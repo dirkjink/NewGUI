@@ -86,29 +86,32 @@ std::vector<std::size_t> code_point_starts(std::string_view text) {
 class PlaceholderTextSystem final : public TextSystem {
  public:
   static constexpr float size = 12;
-  static constexpr float advance = 0.6f * size;
+  static constexpr float advance = 0.6F * size;
 
-  [[nodiscard]] float font_size(FontRole) const override { return size; }
+  [[nodiscard]] float font_size(FontRole /*role*/) const override {
+    return size;
+  }
 
-  [[nodiscard]] FontHeight height(FontRole) const override {
-    return {.ascent = 0.75f * size, .descent = 0.25f * size, .leading = 0};
+  [[nodiscard]] FontHeight height(FontRole /*role*/) const override {
+    return {.ascent = 0.75F * size, .descent = 0.25F * size, .leading = 0};
   }
 
   [[nodiscard]] float string_width(std::string_view text,
-                                   FontRole) const override {
+                                   FontRole /*role*/) const override {
     return advance * static_cast<float>(code_point_starts(text).size());
   }
 
   [[nodiscard]] std::string truncate(std::string_view text, float width,
                                      TruncationMode mode,
-                                     FontRole) const override {
+                                     FontRole /*role*/) const override {
     // Haiku's algorithm with the same advance for every character.
-    const std::vector<float> escapements(code_point_starts(text).size(), 0.6f);
+    const std::vector<float> escapements(code_point_starts(text).size(), 0.6F);
     return details::truncate_string(text, mode, width, escapements, size,
                                     advance);
   }
 
-  [[nodiscard]] ShapedText shape(std::string_view, FontRole) const override {
+  [[nodiscard]] ShapedText shape(std::string_view /*text*/,
+                                 FontRole /*role*/) const override {
     return {};
   }
 };
@@ -191,7 +194,7 @@ std::vector<float> TextSystem::carets_of(std::string_view text,
                                          bool right_to_left,
                                          const FontSpec& font) const {
   const std::size_t size = text.size();
-  std::vector<float> carets(size + 1, 0.0f);
+  std::vector<float> carets(size + 1, 0.0F);
   if (size == 0) {
     return carets;
   }
@@ -237,8 +240,8 @@ std::vector<float> TextSystem::carets_of(std::string_view text,
       for (std::size_t k = first; k < point; k++) {
         const float share =
             static_cast<float>(k - first) / static_cast<float>(count);
-        carets[starts[k]] = right_to_left ? spans[c].right - width * share
-                                          : spans[c].left + width * share;
+        carets[starts[k]] = right_to_left ? spans[c].right - (width * share)
+                                          : spans[c].left + (width * share);
       }
     }
     carets[size] = right_to_left ? spans.back().left : shaped.advance;
@@ -249,19 +252,19 @@ std::vector<float> TextSystem::carets_of(std::string_view text,
     // the defect analysis of 2026-12-06).
     const float width = string_width(text, font);
     const float advance =
-        starts.empty() ? 0.0f : width / static_cast<float>(starts.size());
+        starts.empty() ? 0.0F : width / static_cast<float>(starts.size());
     for (std::size_t k = 0; k < starts.size(); k++) {
       const float before = advance * static_cast<float>(k);
       carets[starts[k]] = right_to_left ? width - before : before;
     }
-    carets[size] = right_to_left ? 0.0f : width;
+    carets[size] = right_to_left ? 0.0F : width;
   } else {
     const float width = string_width(text, font);
     for (const std::size_t start : starts) {
       const float before = string_width(text.substr(0, start), font);
       carets[start] = right_to_left ? width - before : before;
     }
-    carets[size] = right_to_left ? 0.0f : width;
+    carets[size] = right_to_left ? 0.0F : width;
   }
 
   // bytes inside a code point: the value of its start
@@ -281,11 +284,11 @@ ShapedText TextSystem::shape_run(std::string_view text, const FontSpec& font,
 }
 
 ShapedText TextSystem::do_shape_run(std::string_view text, const FontSpec& font,
-                                    TextDirection) const {
+                                    TextDirection /*unused*/) const {
   return do_shape(text, font);
 }
 
-std::vector<DirectionRun> TextSystem::visual_runs(std::string_view,
+std::vector<DirectionRun> TextSystem::visual_runs(std::string_view /*unused*/,
                                                   std::size_t line_start,
                                                   std::size_t line_end) const {
   return {{.start = line_start,
@@ -293,7 +296,8 @@ std::vector<DirectionRun> TextSystem::visual_runs(std::string_view,
            .direction = TextDirection::left_to_right}};
 }
 
-TextDirection TextSystem::paragraph_direction(std::string_view) const {
+TextDirection TextSystem::paragraph_direction(
+    std::string_view /*unused*/) const {
   return TextDirection::left_to_right;
 }
 
@@ -352,7 +356,7 @@ namespace {
 // hinting (specification 13.4).
 float scale_from(const TextSystem& text, FontRole role, float size) {
   const float role_size = text.font_size(role);
-  return role_size > 0 ? size / role_size : 1.0f;
+  return role_size > 0 ? size / role_size : 1.0F;
 }
 
 }  // namespace
@@ -424,8 +428,9 @@ ShapedText TextSystem::do_shape(std::string_view text,
   return shaped;
 }
 
-std::optional<gfx::Path> TextSystem::glyph_outline(gfx::FontId, std::uint32_t,
-                                                   float) const {
+std::optional<gfx::Path> TextSystem::glyph_outline(gfx::FontId /*unused*/,
+                                                   std::uint32_t /*unused*/,
+                                                   float /*unused*/) const {
   return std::nullopt;
 }
 

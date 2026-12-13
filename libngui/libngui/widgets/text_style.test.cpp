@@ -309,7 +309,7 @@ TEST(TextStyleTest, TheClipboardAndUndoKeepTheRuns) {
   source.undo(&clipboard);
 
   // Then
-  ASSERT_EQ(on_clipboard.size(), 2u);
+  ASSERT_EQ(on_clipboard.size(), 2U);
   EXPECT_EQ(on_clipboard[1].offset, 2);
   EXPECT_EQ(name(on_clipboard[1].font), "Default/Bold");
   EXPECT_EQ(on_clipboard[1].color, red);
@@ -361,7 +361,7 @@ TEST(TextStyleTest, RunArraysFlattenAsInHaiku) {
                                          flattened.end() - 1);
 
   // Then
-  ASSERT_EQ(flattened.size(), 12u + 2 * 148);
+  ASSERT_EQ(flattened.size(), 12U + (2 * 148));
   const auto byte = [&](std::size_t at) {
     return static_cast<int>(flattened[at]);
   };
@@ -379,7 +379,7 @@ TEST(TextStyleTest, RunArraysFlattenAsInHaiku) {
   EXPECT_EQ(byte(12 + 148 + 142), 10);
   EXPECT_EQ(byte(12 + 148 + 145), 255);
   ASSERT_TRUE(unflattened.has_value());
-  ASSERT_EQ(unflattened->size(), 2u);
+  ASSERT_EQ(unflattened->size(), 2U);
   EXPECT_EQ((*unflattened)[1].offset, 5);
   EXPECT_EQ((*unflattened)[1].font, bold);
   EXPECT_EQ((*unflattened)[1].color, runs[1].color);

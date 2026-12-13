@@ -276,9 +276,8 @@ TEST(ToolTipTest, TipsAndTheManagerHaveHaikusDefaults) {
   widgets::TextToolTip tip("Hello");
   widgets::TextToolTip two_lines("One\nTwo");
   View view({0, 0, 10, 10}, "view", ResizingMode{}, ViewFlags{});
-  widgets::ToolTipManager* manager = widgets::ToolTipManager::manager();
-  const Clock::Time show_delay = manager->show_delay();
-  const Clock::Time hide_delay = manager->hide_delay();
+  const Clock::Time show_delay = widgets::ToolTipManager::show_delay();
+  const Clock::Time hide_delay = widgets::ToolTipManager::hide_delay();
 
   // When
   tip.set_text("Changed");
@@ -287,16 +286,16 @@ TEST(ToolTipTest, TipsAndTheManagerHaveHaikusDefaults) {
   view.set_tool_tip("Second");
   const std::shared_ptr<widgets::ToolTip> second = view.tool_tip();
   view.set_tool_tip("");
-  manager->set_show_delay(1ms);
-  const Clock::Time shortest_show = manager->show_delay();
-  manager->set_show_delay(5s);
-  const Clock::Time longest_show = manager->show_delay();
-  manager->set_hide_delay(-1ms);
-  const Clock::Time shortest_hide = manager->hide_delay();
-  manager->set_hide_delay(1s);
-  const Clock::Time longest_hide = manager->hide_delay();
-  manager->set_show_delay(show_delay);
-  manager->set_hide_delay(hide_delay);
+  widgets::ToolTipManager::set_show_delay(1ms);
+  const Clock::Time shortest_show = widgets::ToolTipManager::show_delay();
+  widgets::ToolTipManager::set_show_delay(5s);
+  const Clock::Time longest_show = widgets::ToolTipManager::show_delay();
+  widgets::ToolTipManager::set_hide_delay(-1ms);
+  const Clock::Time shortest_hide = widgets::ToolTipManager::hide_delay();
+  widgets::ToolTipManager::set_hide_delay(1s);
+  const Clock::Time longest_hide = widgets::ToolTipManager::hide_delay();
+  widgets::ToolTipManager::set_show_delay(show_delay);
+  widgets::ToolTipManager::set_hide_delay(hide_delay);
 
   // Then
   EXPECT_EQ(tip.alignment(),
@@ -396,16 +395,16 @@ TEST(ToolTipTest, MovesAndKeysHideTheTip) {
   tips.key('a');
   tips.wait(50ms);
   const TipState keyed = tips.ask();
-  widgets::ToolTipManager::manager()->set_show_delay(10ms);
-  widgets::ToolTipManager::manager()->set_hide_delay(500ms);
+  widgets::ToolTipManager::set_show_delay(10ms);
+  widgets::ToolTipManager::set_hide_delay(500ms);
   tips.move({22, 20});
   tips.wait(10ms);
   tips.move({23, 20});
   tips.wait(10ms);
   tips.wait(499ms);
   const TipState kept = tips.ask();
-  widgets::ToolTipManager::manager()->set_show_delay(750ms);
-  widgets::ToolTipManager::manager()->set_hide_delay(50ms);
+  widgets::ToolTipManager::set_show_delay(750ms);
+  widgets::ToolTipManager::set_hide_delay(50ms);
 
   // Then
   EXPECT_EQ(moved.popups, 1);

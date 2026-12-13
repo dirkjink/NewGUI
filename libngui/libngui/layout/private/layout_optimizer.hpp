@@ -44,7 +44,7 @@ class LayoutOptimizer {
 
   bool add_constraint(std::int32_t left, std::int32_t right, double value,
                       bool equality);
-  bool add_constraints_from(const LayoutOptimizer* solver);
+  bool add_constraints_from(const LayoutOptimizer* other);
   void remove_all_constraints();
 
   bool solve(const double* desired, double size, double* values);
@@ -52,7 +52,7 @@ class LayoutOptimizer {
  private:
   bool solve_active_set(const double* desired, double* values);
   bool solve_sub_problem(const double* d, int am, double* p);
-  void set_result(const double* x, double* values);
+  void set_result(const double* x, double* values) const;
 
   struct Constraint;
 

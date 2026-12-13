@@ -53,7 +53,7 @@ class LIBNGUI_EXPORT MenuItem : public Invoker {
   MenuItem& operator=(const MenuItem&) = delete;
 
   /// Sets the label.
-  virtual void set_label(std::string_view label);
+  virtual void set_label(std::string_view string);
   /// Enables or disables the item (and its submenu). A disabled item with a
   /// submenu is not selected and does not open its submenu (Haiku: it did,
   /// ADR-117).

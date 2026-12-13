@@ -230,7 +230,7 @@ TEST(CursorTest, BitmapsAwayFromTheOriginKeepEveryPixel) {
   // from a bitmap one column wider.
   //
   // Given
-  gfx::Bitmap bitmap({4048.1877f, 0, 4219.6436f, 2}, gfx::ColorSpace::rgba32);
+  gfx::Bitmap bitmap({4048.1877F, 0, 4219.6436F, 2}, gfx::ColorSpace::rgba32);
   std::uint8_t* last =
       bitmap.bits().data() + static_cast<std::ptrdiff_t>(171 * 4);
   last[2] = 255;
@@ -323,8 +323,8 @@ class WidgetWindow : public Window {
     add_child(std::move(label));
     auto* split = static_cast<layout::SplitView*>(add_child(
         std::make_unique<layout::SplitView>(layout::Orientation::horizontal)));
-    split->add_child(std::make_unique<View>("left", ViewFlags{}), 1.0f);
-    split->add_child(std::make_unique<View>("right", ViewFlags{}), 1.0f);
+    split->add_child(std::make_unique<View>("left", ViewFlags{}), 1.0F);
+    split->add_child(std::make_unique<View>("right", ViewFlags{}), 1.0F);
     split->move_to({120, 0});
     split->resize_to(180, 100);
     split->layout(true);

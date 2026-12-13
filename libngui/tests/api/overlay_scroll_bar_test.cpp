@@ -56,9 +56,11 @@ class OverlayLook : public StubLook {
 
   bool scroll_bars_overlay() const override { return true; }
 
-  void draw_overlay_scroll_bar(look::DrawContext&, gfx::Rect, gfx::Rect,
-                               const gfx::Color&, look::ControlStateFlags flags,
-                               layout::Orientation,
+  void draw_overlay_scroll_bar(look::DrawContext& /*context*/,
+                               gfx::Rect /*bar*/, gfx::Rect /*thumb*/,
+                               const gfx::Color& /*base*/,
+                               look::ControlStateFlags flags,
+                               layout::Orientation /*orientation*/,
                                float opacity) const override {
     drawn.push_back({opacity, flags});
   }
@@ -117,7 +119,7 @@ TEST(OverlayScrollBarTest, TheStyleIsTheLooksOrTheApplications) {
     const ScopedStyle scoped(style);
     return static_cast<widgets::ScrollBar*>(
         window.add_child(std::make_unique<widgets::ScrollBar>(
-            gfx::Rect{0, 0, 200, 15}, "bar", nullptr, 0.0f, 100.0f,
+            gfx::Rect{0, 0, 200, 15}, "bar", nullptr, 0.0F, 100.0F,
             layout::Orientation::horizontal)));
   };
 
@@ -162,40 +164,40 @@ TEST(OverlayScrollBarTest, ItShowsWhileItScrollsAndFadesOut) {
   use_overlay_look(window);
   auto* bar = static_cast<widgets::ScrollBar*>(
       window.add_child(std::make_unique<widgets::ScrollBar>(
-          gfx::Rect{0, 0, 200, 15}, "bar", nullptr, 0.0f, 100.0f,
+          gfx::Rect{0, 0, 200, 15}, "bar", nullptr, 0.0F, 100.0F,
           layout::Orientation::horizontal)));
-  bar->set_proportion(0.25f);
+  bar->set_proportion(0.25F);
   drawn.clear();
 
   // When / Then
   record(*bar);
   EXPECT_TRUE(drawn.empty());
 
-  bar->set_value(10.0f);
+  bar->set_value(10.0F);
   record(*bar);
-  ASSERT_EQ(drawn.size(), 1u);
+  ASSERT_EQ(drawn.size(), 1U);
   EXPECT_EQ(drawn.back().opacity, 1);
 
   clock.advance(1100ms);
   record(*bar);
-  ASSERT_EQ(drawn.size(), 2u);
-  EXPECT_NEAR(drawn.back().opacity, 0.6f, 0.01f);
+  ASSERT_EQ(drawn.size(), 2U);
+  EXPECT_NEAR(drawn.back().opacity, 0.6F, 0.01F);
 
   clock.advance(200ms);
   record(*bar);
-  EXPECT_EQ(drawn.size(), 2u);
+  EXPECT_EQ(drawn.size(), 2U);
 
   bar->mouse_moved({50, 5}, MouseTransit::entered, nullptr);
   clock.advance(5s);
   record(*bar);
-  ASSERT_EQ(drawn.size(), 3u);
+  ASSERT_EQ(drawn.size(), 3U);
   EXPECT_EQ(drawn.back().opacity, 1);
   EXPECT_TRUE(drawn.back().flags.has(look::ControlState::hover));
 
   bar->mouse_moved({50, 50}, MouseTransit::exited, nullptr);
   clock.advance(1300ms);
   record(*bar);
-  EXPECT_EQ(drawn.size(), 3u);
+  EXPECT_EQ(drawn.size(), 3U);
 
   Clock::set_default(nullptr);
 }

@@ -22,14 +22,14 @@ constexpr Color red_color = {1, 0, 0, 1};
 
 DisplayListRef make_sample() {
   Canvas child({0, 0, 4, 4});
-  child.fill_ellipse({0, 0, 4, 4}, Paint{.color = {0, 0, 1, 0.5f}});
+  child.fill_ellipse({0, 0, 4, 4}, Paint{.color = {0, 0, 1, 0.5F}});
   const DisplayListRef child_list = child.finish();
 
   const std::array<Line, 2> lines = {
-      {{.p0 = {0, 0.5f}, .p1 = {10, 0.5f}, .color = red_color},
-       {.p0 = {0, 1.5f}, .p1 = {10, 1.5f}, .color = {0, 1, 0, 1}}}};
+      {{.p0 = {0, 0.5F}, .p1 = {10, 0.5F}, .color = red_color},
+       {.p0 = {0, 1.5F}, .p1 = {10, 1.5F}, .color = {0, 1, 0, 1}}}};
   Canvas canvas({0, 0, 100, 50});
-  canvas.fill_rect({0.12345f, -0.0001f, 10, 10}, Paint{.color = red_color});
+  canvas.fill_rect({0.12345F, -0.0001F, 10, 10}, Paint{.color = red_color});
   canvas.clip_rect({0, 0, 50, 50});
   canvas.draw_lines(lines, 1, Paint::Cap::square);
   canvas.draw_list(child_list, {20, 20});
@@ -195,7 +195,7 @@ TEST(DumpTest, FalseBoldShowsItsWidth) {
                          .positions = position,
                          .text = {},
                          .clusters = {},
-                         .false_bold_width = 1.25f},
+                         .false_bold_width = 1.25F},
                         {10, 10}, Paint{.color = red_color});
   const DisplayListRef list = canvas.finish();
 
@@ -245,15 +245,15 @@ TEST(DumpTest, DeepNestingEndsInAMarker) {
   const std::string json = dump_json(*list);
 
   // Then
-  EXPECT_EQ(count(text, "DisplayList bounds="), 257u);
+  EXPECT_EQ(count(text, "DisplayList bounds="), 257U);
   EXPECT_EQ(
       count(text, "\n" + std::string(static_cast<std::size_t>(2 * 257), ' ') +
                       "nested too deeply, not written\n"),
-      1u);
-  EXPECT_EQ(count(text, "FillRect"), 0u);
-  EXPECT_EQ(count(json, "\"bounds\""), 257u);
-  EXPECT_EQ(count(json, "\"list\":null"), 1u);
-  EXPECT_EQ(count(json, "FillRect"), 0u);
+      1U);
+  EXPECT_EQ(count(text, "FillRect"), 0U);
+  EXPECT_EQ(count(json, "\"bounds\""), 257U);
+  EXPECT_EQ(count(json, "\"list\":null"), 1U);
+  EXPECT_EQ(count(json, "FillRect"), 0U);
 }
 
 }  // namespace

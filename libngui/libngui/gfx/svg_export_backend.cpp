@@ -39,7 +39,7 @@ std::string number_text(float value) { return details::dump_number(value); }
 
 std::uint8_t to_channel(float value) {
   return static_cast<std::uint8_t>(
-      std::lround(std::clamp(value, 0.0f, 1.0f) * 255.0f));
+      std::lround(std::clamp(value, 0.0F, 1.0F) * 255.0F));
 }
 
 // "#rrggbb" (E3).
@@ -86,8 +86,8 @@ Point on_ellipse(const Rect& oval, float degrees) {
   const double cx = (static_cast<double>(oval.x0) + oval.x1) / 2;
   const double cy = (static_cast<double>(oval.y0) + oval.y1) / 2;
   return {
-      static_cast<float>(cx + (oval.x1 - oval.x0) / 2.0 * std::cos(radians)),
-      static_cast<float>(cy + (oval.y1 - oval.y0) / 2.0 * std::sin(radians))};
+      static_cast<float>(cx + ((oval.x1 - oval.x0) / 2.0 * std::cos(radians))),
+      static_cast<float>(cy + ((oval.y1 - oval.y0) / 2.0 * std::sin(radians)))};
 }
 
 std::string point_text(Point point) {
@@ -201,7 +201,7 @@ class Writer {
   void write_op(const DisplayList& list, const Op& op, int depth);
   std::string fill_attributes(const PaintRecord& paint);
   std::string stroke_attributes(const PaintRecord& paint, float width);
-  [[nodiscard]] std::string crisp_attribute(const PaintRecord& paint) const;
+  [[nodiscard]] static std::string crisp_attribute(const PaintRecord& paint);
   std::string clip_id(std::span<const IntRect> rects);
   std::string clip_shape_id(const RRect& shape);
   std::string gradient_id(const GradientRecord& gradient);
@@ -283,7 +283,7 @@ std::string Writer::stroke_attributes(const PaintRecord& paint, float width) {
 }
 
 // Without antialiasing (Paint::antialias false, rule A2).
-std::string Writer::crisp_attribute(const PaintRecord& paint) const {
+std::string Writer::crisp_attribute(const PaintRecord& paint) {
   return paint.antialias == 0 ? " shape-rendering=\"crispEdges\"" : "";
 }
 
@@ -362,7 +362,7 @@ std::optional<std::string> Writer::image_id(ImageHandle image,
   // the source in whole pixels inside the image
   const auto clamp_to = [](float value, float limit) {
     return static_cast<std::int32_t>(
-        std::clamp(std::floor(value + 0.5f), 0.0f, limit));
+        std::clamp(std::floor(value + 0.5F), 0.0F, limit));
   };
   const std::int32_t x0 = clamp_to(src.x0, size->w);
   const std::int32_t y0 = clamp_to(src.y0, size->h);
@@ -602,10 +602,10 @@ void Writer::write_op(const DisplayList& list, const Op& op, int depth) {
       const float half = record.paint.stroke_width / 2;
       const Radii& radii = record.rrect.radii;
       const RRect inset = {.rect = record.rrect.rect.inset_by_copy(half, half),
-                           .radii = {.tl = std::max(0.0f, radii.tl - half),
-                                     .tr = std::max(0.0f, radii.tr - half),
-                                     .br = std::max(0.0f, radii.br - half),
-                                     .bl = std::max(0.0f, radii.bl - half)}};
+                           .radii = {.tl = std::max(0.0F, radii.tl - half),
+                                     .tr = std::max(0.0F, radii.tr - half),
+                                     .br = std::max(0.0F, radii.br - half),
+                                     .bl = std::max(0.0F, radii.bl - half)}};
       if (inset.rect.is_empty()) {
         break;
       }
@@ -631,7 +631,7 @@ void Writer::write_op(const DisplayList& list, const Op& op, int depth) {
       const Rect& oval = record.oval;
       const float rx = (oval.x1 - oval.x0) / 2;
       const float ry = (oval.y1 - oval.y0) / 2;
-      const float sweep = std::clamp(record.sweep_deg, -360.0f, 360.0f);
+      const float sweep = std::clamp(record.sweep_deg, -360.0F, 360.0F);
       std::string d = "M" + point_text(on_ellipse(oval, record.start_deg));
       // a full turn as two halves; SVG cannot draw an arc to its start
       const int halves = std::abs(sweep) >= 360 ? 2 : 1;
@@ -641,7 +641,7 @@ void Writer::write_op(const DisplayList& list, const Op& op, int depth) {
              (std::abs(step) > 180 ? "1" : "0") + " " + (step > 0 ? "1" : "0") +
              " " +
              point_text(on_ellipse(
-                 oval, record.start_deg + step * static_cast<float>(i)));
+                 oval, record.start_deg + (step * static_cast<float>(i))));
       }
       const auto cap = static_cast<Paint::Cap>(record.paint.cap);
       write_element("<path d=\"" + d + "\"" +
@@ -707,9 +707,9 @@ void Writer::write_op(const DisplayList& list, const Op& op, int depth) {
       const Rect& src = record.src;
       const Rect& dst = record.dst;
       const float scale_x =
-          (dst.x1 - dst.x0) / std::max(src.x1 - src.x0, 1e-6f);
+          (dst.x1 - dst.x0) / std::max(src.x1 - src.x0, 1e-6F);
       const float scale_y =
-          (dst.y1 - dst.y0) / std::max(src.y1 - src.y0, 1e-6f);
+          (dst.y1 - dst.y0) / std::max(src.y1 - src.y0, 1e-6F);
       std::string element = "<use xlink:href=\"#" + *id +
                             "\" transform=\"translate(" + number_text(dst.x0) +
                             " " + number_text(dst.y0) + ")";
@@ -733,7 +733,7 @@ void Writer::write_op(const DisplayList& list, const Op& op, int depth) {
         // turned clockwise around its origin (extended profile)
         const Point origin = op.as<GlyphRunRecord>().origin;
         open_element("<g transform=\"rotate(" +
-                     number_text(static_cast<float>(op.turn()) * 90.0f) + " " +
+                     number_text(static_cast<float>(op.turn()) * 90.0F) + " " +
                      number_text(origin.x) + " " + number_text(origin.y) +
                      ")\">");
         write_glyph_run(op);

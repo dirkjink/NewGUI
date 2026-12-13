@@ -194,7 +194,7 @@ class IconNameColumn : public widgets::StringColumn {
         named != nullptr && named->icon() != nullptr) {
       const gfx::Rect pixels = named->icon()->bounds();
       const float x = rect.x0 + text_margin;
-      const float y = std::round(rect.y0 + (rect.height() - side) / 2);
+      const float y = std::round(rect.y0 + ((rect.height() - side) / 2));
       context.canvas.draw_image(named->icon()->image(),
                                 {0, 0, pixels.width(), pixels.height()},
                                 {x, y, x + side, y + side});
@@ -239,7 +239,7 @@ class IconSheet : public View {
  public:
   IconSheet() : View("icons", ViewFlag::will_draw) {
     const float width =
-        gap + static_cast<float>(names.size()) * (largest + gap);
+        gap + (static_cast<float>(names.size()) * (largest + gap));
     const float height = gap + (16 + gap) + (32 + gap) + (largest + gap);
     set_explicit_min_size({width, height});
     set_explicit_preferred_size({width, height});
@@ -251,7 +251,7 @@ class IconSheet : public View {
       scale_ = context.scale;
     }
     float y = gap;
-    for (const float side : {16.0f, 32.0f, largest}) {
+    for (const float side : {16.0F, 32.0F, largest}) {
       float x = gap;
       for (const std::string_view name : names) {
         const gfx::Bitmap* icon = icon_named(name, side);
@@ -436,8 +436,8 @@ class CounterWindow : public Window {
     auto split =
         std::make_unique<layout::SplitView>(layout::Orientation::horizontal);
     layout::builder::Split<>(split.get())
-        .add(std::move(box), 2.0f)
-        .add(std::move(scroll_view), 1.0f);
+        .add(std::move(box), 2.0F)
+        .add(std::move(scroll_view), 1.0F);
     auto tabs = std::make_unique<widgets::TabView>("tabs");
     tabs->add_tab(std::move(split));
     tabs->tab_at(0)->set_label(LIBNGUI_TRANSLATE("Panels"));
@@ -505,8 +505,8 @@ class CounterWindow : public Window {
     auto lists =
         std::make_unique<layout::SplitView>(layout::Orientation::horizontal);
     layout::builder::Split<>(lists.get())
-        .add(std::move(kits_scroll), 1.0f)
-        .add(std::move(classes_scroll), 1.0f);
+        .add(std::move(kits_scroll), 1.0F)
+        .add(std::move(classes_scroll), 1.0F);
     tabs->add_tab(std::move(lists));
     tabs->tab_at(2)->set_label(LIBNGUI_TRANSLATE("Lists"));
     tabs->add_tab(make_files());
@@ -873,7 +873,7 @@ class CounterWindow : public Window {
     page->set_view_color(look::ColorRole::panel_background);
     color_ = static_cast<widgets::ColorControl*>(
         page->add_child(std::make_unique<widgets::ColorControl>(
-            gfx::Point{10, 10}, widgets::ColorControlLayout::cells32x8, 8.0f,
+            gfx::Point{10, 10}, widgets::ColorControlLayout::cells32x8, 8.0F,
             "color", std::make_unique<Message>(msg_color))));
     color_->set_value(gfx::Color::from_rgba8(51, 102, 152));
     const float below = color_->frame().y1 + 10;
@@ -920,7 +920,7 @@ class CounterWindow : public Window {
     const auto names =
         std::to_array<const char*>({"well", "minimal well", "expanded well"});
     for (std::size_t index = 0; index < 3; index++) {
-      const float top = mixer_top + static_cast<float>(index) * 32;
+      const float top = mixer_top + (static_cast<float>(index) * 32);
       auto well = std::make_unique<widgets::ColorWell>(
           gfx::Rect{330, top, 410, top + 28}, names[index],
           std::make_unique<Message>(msg_well), styles[index]);
@@ -936,15 +936,15 @@ class CounterWindow : public Window {
         "files", ViewFlag::navigable, BorderStyle::plain);
     files->set_accessible_name(LIBNGUI_TRANSLATE("Files"));
     auto name = std::make_unique<IconNameColumn>(LIBNGUI_TRANSLATE("Name"),
-                                                 200.0f, 80.0f, 420.0f);
+                                                 200.0F, 80.0F, 420.0F);
     widgets::Column* name_column = name.get();
     files->add_column(std::move(name), 0);
     files->add_column(std::make_unique<widgets::SizeColumn>(
-                          LIBNGUI_TRANSLATE("Size"), 90.0f, 50.0f, 200.0f,
+                          LIBNGUI_TRANSLATE("Size"), 90.0F, 50.0F, 200.0F,
                           layout::HorizontalAlignment::right),
                       1);
     files->add_column(std::make_unique<widgets::DateColumn>(
-                          LIBNGUI_TRANSLATE("Modified"), 170.0f, 60.0f, 400.0f),
+                          LIBNGUI_TRANSLATE("Modified"), 170.0F, 60.0F, 400.0F),
                       2);
     files->set_sort_column(name_column, false, true);
 

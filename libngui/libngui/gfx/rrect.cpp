@@ -16,7 +16,7 @@ namespace {
 
 // A negative, NaN or infinite radius means "no rounding", as in Skia.
 float sanitized_radius(float radius) {
-  return std::isfinite(radius) && radius > 0.0f ? radius : 0.0f;
+  return std::isfinite(radius) && radius > 0.0F ? radius : 0.0F;
 }
 
 // The largest factor <= 1 for which two adjacent radii fit their edge. In
@@ -31,7 +31,7 @@ double fit_factor(float edge, float first, float second) {
 RRect RRect::normalized() const {
   if (rect.is_empty()) {
     return {.rect = rect,
-            .radii = {.tl = 0.0f, .tr = 0.0f, .br = 0.0f, .bl = 0.0f}};
+            .radii = {.tl = 0.0F, .tr = 0.0F, .br = 0.0F, .bl = 0.0F}};
   }
 
   Radii fitted = {.tl = sanitized_radius(radii.tl),
@@ -49,9 +49,9 @@ RRect RRect::normalized() const {
   // Halving a subnormal extent rounds and may round up; then two radii at
   // the limit would exceed their edge (found by the fuzz target Rect).
   const float shorter = std::min(width, height);
-  float limit = shorter / 2.0f;
+  float limit = shorter / 2.0F;
   if (limit + limit > shorter) {
-    limit = std::nextafter(limit, 0.0f);
+    limit = std::nextafter(limit, 0.0F);
   }
 
   for (float* radius : {&fitted.tl, &fitted.tr, &fitted.br, &fitted.bl}) {

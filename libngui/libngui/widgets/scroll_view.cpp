@@ -21,9 +21,8 @@
  *      John Scipione, jscpione@gmail.com
  */
 
-#include <libngui/widgets/scroll_view.hpp>
-
 #include <algorithm>
+#include <libngui/widgets/scroll_view.hpp>
 
 #include <libngui/app_defs.hpp>
 #include <libngui/layout/layout_utils.hpp>
@@ -191,12 +190,12 @@ void ScrollView::draw(look::DrawContext& context) {
       context.palette.get(look::ColorRole::panel_background);
 
   gfx::Rect vertical_scroll_bar_frame{0, 0, 0, 0};
-  if (vertical_scroll_bar_) {
+  if (vertical_scroll_bar_ != nullptr) {
     vertical_scroll_bar_frame = vertical_scroll_bar_->frame();
   }
 
   gfx::Rect horizontal_scroll_bar_frame{0, 0, 0, 0};
-  if (horizontal_scroll_bar_) {
+  if (horizontal_scroll_bar_ != nullptr) {
     horizontal_scroll_bar_frame = horizontal_scroll_bar_->frame();
   }
 
@@ -218,25 +217,21 @@ void ScrollView::frame_resized(float new_width, float new_height) {
     const float font_size =
         text::TextSystem::get_default().font_size(text::FontRole::plain);
     if (horizontal_scroll_bar_ != nullptr) {
-      float delta = size.w - bounds.Width(),
-            proportion = bounds.Width() / size.w;
-      if (delta < 0) {
-        delta = 0;
-      }
+      float delta = size.w - bounds.Width();
+      float proportion = bounds.Width() / size.w;
+      delta = std::max<float>(delta, 0);
 
       horizontal_scroll_bar_->set_range(0, delta);
-      horizontal_scroll_bar_->set_steps(font_size * 1.33f, bounds.Width());
+      horizontal_scroll_bar_->set_steps(font_size * 1.33F, bounds.Width());
       horizontal_scroll_bar_->set_proportion(proportion);
     }
     if (vertical_scroll_bar_ != nullptr) {
-      float delta = size.h - bounds.Height(),
-            proportion = bounds.Height() / size.h;
-      if (delta < 0) {
-        delta = 0;
-      }
+      float delta = size.h - bounds.Height();
+      float proportion = bounds.Height() / size.h;
+      delta = std::max<float>(delta, 0);
 
       vertical_scroll_bar_->set_range(0, delta);
-      vertical_scroll_bar_->set_steps(font_size * 1.33f, bounds.Height());
+      vertical_scroll_bar_->set_steps(font_size * 1.33F, bounds.Height());
       vertical_scroll_bar_->set_proportion(proportion);
     }
   }
@@ -260,11 +255,11 @@ void ScrollView::window_activated(bool active) {
 void ScrollView::get_preferred_size(float* width, float* height) {
   gfx::Size size = preferred_size();
 
-  if (width) {
+  if (width != nullptr) {
     *width = size.w;
   }
 
-  if (height) {
+  if (height != nullptr) {
     *height = size.h;
   }
 }
@@ -358,17 +353,18 @@ void ScrollView::set_border(BorderStyle border) {
   float offset = border_size_of(border_) - border_size_of(border);
   float resize = 2 * offset;
 
-  float horizontal_gap = 0, vertical_gap = 0;
+  float horizontal_gap = 0;
+  float vertical_gap = 0;
   float change = 0;
   if (border == BorderStyle::none || border_ == BorderStyle::none) {
     if (horizontal_scroll_bar_ != nullptr) {
-      vertical_gap = border != BorderStyle::none ? 1.0f : -1.0f;
+      vertical_gap = border != BorderStyle::none ? 1.0F : -1.0F;
     }
     if (vertical_scroll_bar_ != nullptr) {
-      horizontal_gap = border != BorderStyle::none ? 1.0f : -1.0f;
+      horizontal_gap = border != BorderStyle::none ? 1.0F : -1.0F;
     }
 
-    change = border != BorderStyle::none ? -1.0f : 1.0f;
+    change = border != BorderStyle::none ? -1.0F : 1.0F;
     if (horizontal_scroll_bar_ == nullptr || vertical_scroll_bar_ == nullptr) {
       change *= 2;
     }
@@ -652,14 +648,14 @@ void ScrollView::init(std::unique_ptr<View> target, bool horizontal,
   if (horizontal) {
     horizontal_scroll_bar_ = static_cast<widgets::ScrollBar*>(
         add_child(std::make_unique<widgets::ScrollBar>(
-            gfx::Rect{0, 0, 15, 15}, "_HSB_", target_, 0.0f, 1000.0f,
+            gfx::Rect{0, 0, 15, 15}, "_HSB_", target_, 0.0F, 1000.0F,
             layout::Orientation::horizontal)));
   }
 
   if (vertical) {
     vertical_scroll_bar_ = static_cast<widgets::ScrollBar*>(
         add_child(std::make_unique<widgets::ScrollBar>(
-            gfx::Rect{0, 0, 15, 15}, "_VSB_", target_, 0.0f, 1000.0f,
+            gfx::Rect{0, 0, 15, 15}, "_VSB_", target_, 0.0F, 1000.0F,
             layout::Orientation::vertical)));
   }
 
@@ -672,7 +668,7 @@ void ScrollView::init(std::unique_ptr<View> target, bool horizontal,
   }
 
   BRect target_frame;
-  if (target_) {
+  if (target_ != nullptr) {
     // layout target and add it
     target_->targeted_by_scroll_view(this);
     target_->move_to({0, 0});

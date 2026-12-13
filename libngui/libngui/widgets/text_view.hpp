@@ -191,7 +191,7 @@ class LIBNGUI_EXPORT TextView : public View {
   /// The line of the selection's start.
   [[nodiscard]] std::int32_t current_line() const;
   /// Puts the caret at the start of a line.
-  void go_to_line(std::int32_t line_number);
+  void go_to_line(std::int32_t index);
 
   /// Copies the selection to \a clipboard and deletes it.
   virtual void cut(Clipboard* clipboard);
@@ -563,7 +563,7 @@ class LIBNGUI_EXPORT TextView : public View {
   void update_insets(const gfx::Rect& rect);
   [[nodiscard]] float text_width() const;
   [[nodiscard]] float full_text_height() const;
-  [[nodiscard]] float uneditable_tint() const;
+  [[nodiscard]] static float uneditable_tint();
 
   std::string text_;
   text::TextLayout layout_;

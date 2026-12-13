@@ -150,7 +150,7 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   [[nodiscard]] bool is_empty() const;
   /// Calls \a function with each item until it returns true; \a function may
   /// add and remove items, the walk goes on at the next index.
-  void do_for_each(const std::function<bool(ListItem* item)>& function);
+  void do_for_each(const std::function<bool(ListItem* item)>& function) const;
 
   /// Redraws item \a index.
   void invalidate_item(std::int32_t index);
@@ -173,8 +173,8 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
 
   /// Selects item \a index; without \a extend the others lose their selection.
   void select(std::int32_t index, bool extend = false);
-  /// Selects the items \a from to \a to.
-  void select(std::int32_t from, std::int32_t to, bool extend = false);
+  /// Selects the items \a start to \a finish.
+  void select(std::int32_t start, std::int32_t finish, bool extend = false);
   /// Whether item \a index is selected.
   [[nodiscard]] bool is_item_selected(std::int32_t index) const;
   /// The \a index-th selected item, or -1.
@@ -286,15 +286,15 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   bool do_select(std::int32_t from, std::int32_t to, bool extend);
   bool do_deselect(std::int32_t index);
   bool deselect_all_except(std::int32_t except_from, std::int32_t except_to);
-  std::int32_t calc_first_selected(std::int32_t after);
-  std::int32_t calc_last_selected(std::int32_t before);
+  [[nodiscard]] std::int32_t calc_first_selected(std::int32_t after) const;
+  [[nodiscard]] std::int32_t calc_last_selected(std::int32_t before) const;
   void update_selection_range();
   void notify_selection();
   bool do_swap_items(std::int32_t a, std::int32_t b);
   bool do_move_item(std::int32_t from, std::int32_t to);
   std::unique_ptr<ListItem> do_replace_item(std::int32_t index,
                                             std::unique_ptr<ListItem> item);
-  void recalc_item_tops(std::int32_t start, std::int32_t end = -1);
+  void recalc_item_tops(std::int32_t start, std::int32_t end = -1) const;
   void do_selection(std::int32_t index);
   [[nodiscard]] ModifierFlags modifiers() const;
 

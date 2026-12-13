@@ -74,7 +74,7 @@ struct DbusNotifications::Impl {
         notify(spec, desktopEntry);
       }
       // waits a little for the server's signals (and show() meanwhile)
-      if (!dbus.read_write(connection, 50)) {
+      if (dbus.read_write(connection, 50) == 0U) {
         // disconnected: what show() queued meanwhile is not shown
         std::scoped_lock guard(lock);
         lost = true;
@@ -88,7 +88,7 @@ struct DbusNotifications::Impl {
     }
   }
 
-  void append_string(DBusMessageIter* iter, const std::string& text) {
+  void append_string(DBusMessageIter* iter, const std::string& text) const {
     const char* value = text.c_str();
     (void)dbus.append_basic(iter, DBUS_TYPE_STRING,
                             static_cast<const void*>(&value));
@@ -228,20 +228,21 @@ struct DbusNotifications::Impl {
     DBusError error;
     dbus.error_init(&error);
     dbus_uint32_t id = 0;
-    if (dbus.is_signal(message, notifications_interface, "ActionInvoked")) {
+    if (dbus.is_signal(message, notifications_interface, "ActionInvoked") !=
+        0U) {
       const char* action = nullptr;
-      if (dbus.get_args(message, &error, DBUS_TYPE_UINT32, &id,
-                        DBUS_TYPE_STRING, &action, DBUS_TYPE_INVALID) &&
+      if ((dbus.get_args(message, &error, DBUS_TYPE_UINT32, &id,
+                         DBUS_TYPE_STRING, &action, DBUS_TYPE_INVALID) != 0U) &&
           action != nullptr && std::string_view(action) == "default") {
         if (const auto found = clicks.find(id); found != clicks.end()) {
           (void)found->second.first.send_message(found->second.second);
         }
       }
     } else if (dbus.is_signal(message, notifications_interface,
-                              "NotificationClosed")) {
+                              "NotificationClosed") != 0U) {
       dbus_uint32_t reason = 0;
       if (dbus.get_args(message, &error, DBUS_TYPE_UINT32, &id,
-                        DBUS_TYPE_UINT32, &reason, DBUS_TYPE_INVALID)) {
+                        DBUS_TYPE_UINT32, &reason, DBUS_TYPE_INVALID) != 0U) {
         clicks.erase(id);
         std::erase_if(ids,
                       [id](const auto& entry) { return entry.second == id; });

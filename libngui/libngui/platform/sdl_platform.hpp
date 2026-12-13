@@ -52,7 +52,7 @@ class SdlPlatform final : public extension::Platform {
   /// "sdl3".
   [[nodiscard]] std::string_view name() const override;
   /// SDL's video driver: "x11", "wayland", "windows", "offscreen" ...
-  [[nodiscard]] std::string_view video_driver() const;
+  [[nodiscard]] static std::string_view video_driver();
   /// See Platform.
   std::expected<std::unique_ptr<extension::PlatformWindow>, Error>
   create_platform_window(const extension::WindowSpec& spec) override;

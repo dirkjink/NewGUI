@@ -38,7 +38,7 @@ TranslationContext make_context() {
   TranslationContext context;
   context.when = Clock::Time(1234);
   context.modifiers = ModifierFlags(Modifier::shift).raw();
-  context.scale = [](SDL_WindowID) { return 2.0f; };
+  context.scale = [](SDL_WindowID) { return 2.0F; };
   return context;
 }
 
@@ -111,8 +111,8 @@ TEST(SdlEventsTest, MouseEventsBecomeHaikusMessages) {
   SDL_Event flipped = wheel;
   flipped.wheel.direction = SDL_MOUSEWHEEL_FLIPPED;
   const std::vector<SDL_Event> events = {
-      button_event(true, SDL_BUTTON_LEFT, 10.5f, 20, 2),
-      button_event(false, SDL_BUTTON_LEFT, 10.5f, 20, 2), motion, wheel,
+      button_event(true, SDL_BUTTON_LEFT, 10.5F, 20, 2),
+      button_event(false, SDL_BUTTON_LEFT, 10.5F, 20, 2), motion, wheel,
       flipped};
 
   // When
@@ -120,11 +120,11 @@ TEST(SdlEventsTest, MouseEventsBecomeHaikusMessages) {
       translate(events, make_context());
 
   // Then
-  ASSERT_EQ(messages.size(), 5u);
+  ASSERT_EQ(messages.size(), 5U);
   const Message& down = messages[0].message;
   EXPECT_EQ(messages[0].window, window_id);
   EXPECT_EQ(down.what, msg_mouse_down);
-  EXPECT_EQ(down.get_point("where", {}), (gfx::Point{10.5f, 20}));
+  EXPECT_EQ(down.get_point("where", {}), (gfx::Point{10.5F, 20}));
   EXPECT_EQ(down.get_int32("buttons", -1), 1);
   EXPECT_EQ(down.get_int32("clicks", -1), 2);
   EXPECT_EQ(down.get_int32("modifiers", -1), 1);
@@ -164,7 +164,7 @@ TEST(SdlEventsTest, KeysCarryTheTextTheyType) {
       translate(events, make_context());
 
   // Then
-  ASSERT_EQ(messages.size(), 6u);
+  ASSERT_EQ(messages.size(), 6U);
   EXPECT_EQ(messages[0].message.what, msg_key_down);
   EXPECT_EQ(messages[0].message.get_int32("key", -1), 4);
   EXPECT_EQ(messages[0].message.get_string("bytes", "?"), "A");
@@ -207,7 +207,7 @@ TEST(SdlEventsTest, KeysWithoutTextCarryHaikusBytes) {
       translate(events, make_context());
 
   // Then
-  ASSERT_EQ(messages.size(), 7u);
+  ASSERT_EQ(messages.size(), 7U);
   EXPECT_EQ(messages[0].message.get_string("bytes", "?"), "\n");
   EXPECT_EQ(messages[1].message.get_string("bytes", "?"), "\t");
   EXPECT_EQ(messages[2].message.get_string("bytes", "?"), "\x1b");
@@ -240,7 +240,7 @@ TEST(SdlEventsTest, ShortcutKeysCarryTheirCharacter) {
       translate(events, make_context());
 
   // Then
-  ASSERT_EQ(messages.size(), 4u);
+  ASSERT_EQ(messages.size(), 4U);
   EXPECT_EQ(messages[0].message.get_string("bytes", "?"), "n");
   EXPECT_EQ(messages[0].message.get_int32("modifiers", 0),
             static_cast<std::int32_t>(ModifierFlags(alt_modifier).raw()));
@@ -284,7 +284,7 @@ TEST(SdlEventsTest, CompositionBecomesInputMethodEvents) {
       translate(events, make_context());
 
   // Then
-  ASSERT_EQ(messages.size(), 3u);
+  ASSERT_EQ(messages.size(), 3U);
   const Message& changed = messages[0].message;
   EXPECT_EQ(changed.what, msg_input_method_event);
   EXPECT_EQ(changed.get_int32("be:opcode", -1), input_method_changed);
@@ -324,7 +324,7 @@ TEST(SdlEventsTest, WindowEventsAndModifiers) {
       translate(events, make_context());
 
   // Then
-  ASSERT_EQ(messages.size(), 6u);
+  ASSERT_EQ(messages.size(), 6U);
   EXPECT_EQ(messages[0].message.what, msg_window_resized);
   EXPECT_EQ(messages[0].message.get_float("width", 0), 640);
   EXPECT_EQ(messages[0].message.get_float("height", 0), 480);
@@ -366,7 +366,7 @@ TEST(SdlEventsTest, MinimizingAndRestoringBecomeMinimize) {
       translate(events, make_context());
 
   // Then
-  ASSERT_EQ(messages.size(), 4u);
+  ASSERT_EQ(messages.size(), 4U);
   for (const TranslatedEvent& translated : messages) {
     EXPECT_EQ(translated.message.what, msg_minimize);
   }
@@ -396,7 +396,7 @@ TEST(SdlEventsTest, QuitAsksTheApplication) {
       translate(events, make_context());
 
   // Then
-  ASSERT_EQ(messages.size(), 1u);
+  ASSERT_EQ(messages.size(), 1U);
   EXPECT_EQ(messages[0].window, application_event);
   EXPECT_EQ(messages[0].message.what, msg_quit_requested);
   EXPECT_TRUE(messages[0].message.has_int64("when"));
@@ -420,7 +420,7 @@ TEST(SdlEventsTest, ASwitchOfTheSystemsColorsGoesToTheApplication) {
       translate(events, make_context());
 
   // Then
-  ASSERT_EQ(messages.size(), 1u);
+  ASSERT_EQ(messages.size(), 1U);
   EXPECT_EQ(messages[0].window, application_event);
   EXPECT_EQ(messages[0].message.what, extension::system_colors_changed);
   EXPECT_TRUE(messages[0].message.has_int64("when"));
@@ -458,12 +458,12 @@ TEST(SdlEventsTest, DropsBecomePlatformEvents) {
       translate(events, make_context());
 
   // Then
-  ASSERT_EQ(messages.size(), 6u);
+  ASSERT_EQ(messages.size(), 6U);
   const std::vector<std::uint32_t> expected = {
       msg_drop_begin, msg_drop_position, msg_drop_file,
       msg_drop_file,  msg_drop_text,     msg_drop_complete};
   for (std::size_t i = 0; i < messages.size(); i++) {
-    EXPECT_EQ(messages[i].window, 3u);
+    EXPECT_EQ(messages[i].window, 3U);
     EXPECT_EQ(messages[i].message.what, expected[i]);
     EXPECT_TRUE(messages[i].message.has_int64("when"));
   }
@@ -506,7 +506,7 @@ TEST(SdlEventsTest, CtrlCanBeTheCommandKey) {
   const Modifier from_ctrl = Modifier::command;
   const Modifier from_alt = Modifier::control;
 #endif
-  ASSERT_EQ(messages.size(), 2u);
+  ASSERT_EQ(messages.size(), 2U);
   EXPECT_EQ(messages[0].message.get_string("bytes", "?"), "c");
   EXPECT_EQ(messages[0].message.get_int32("modifiers", 0),
             static_cast<std::int32_t>(ModifierFlags(from_ctrl).raw()));

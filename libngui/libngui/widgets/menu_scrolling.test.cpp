@@ -309,7 +309,7 @@ TEST(MenuScrollingTest, AMenuHigherThanTheScreenScrolls) {
   EXPECT_EQ(opened.popups, 1);
   EXPECT_EQ(opened.frame.y0, -1);
   EXPECT_EQ(opened.frame.y1, 601);
-  EXPECT_EQ(opened.visible, 600 - 2 * widgets::details::menu_scroller_height);
+  EXPECT_EQ(opened.visible, 600 - (2 * widgets::details::menu_scroller_height));
   EXPECT_EQ(opened.value, 0);
   EXPECT_FALSE(opened.upper);
   EXPECT_TRUE(opened.lower);

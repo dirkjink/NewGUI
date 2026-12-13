@@ -53,7 +53,7 @@ using compat::FromBRect;
 
 namespace {
 
-constexpr float mark_tint = 0.75f;
+constexpr float mark_tint = 0.75F;
 
 // map control key shortcuts to drawable Unicode characters
 // cf. http://unicode.org/charts/PDF/U2190.pdf
@@ -245,7 +245,7 @@ void MenuItem::set_shortcut(std::uint32_t shortcut, ModifierFlags modifiers) {
 const std::string& MenuItem::label() const { return label_; }
 
 bool MenuItem::is_enabled() const {
-  if (submenu_) {
+  if (submenu_ != nullptr) {
     return submenu_->is_enabled();
   }
 
@@ -284,10 +284,10 @@ void MenuItem::get_content_size(float* width, float* height) {
   cached_width_ = ngui::details::ViewText::width(
       super_->own_font(), text::TextSystem::get_default(), label_);
 
-  if (width) {
+  if (width != nullptr) {
     *width = std::ceil(cached_width_);
   }
-  if (height) {
+  if (height != nullptr) {
     *height = super_->font_height_;
   }
 }
@@ -628,7 +628,7 @@ void MenuItem::draw_submenu_symbol(look::DrawContext& context) {
   // 14px by default, scaled with font size up to right margin - padding
   BRect symbol_rect(0, 0, symbol_size, symbol_size);
   symbol_rect.OffsetTo(
-      BPoint(rect.left, bounds.top + (bounds.Height() - symbol_size) / 2));
+      BPoint(rect.left, bounds.top + ((bounds.Height() - symbol_size) / 2)));
 
   gfx::Rect frame = FromBRect(symbol_rect);
   super_->look().draw_arrow_shape(context, frame, high_color(context),
@@ -665,8 +665,8 @@ void SeparatorItem::get_content_size(float* width, float* height) {
       if (menu() != nullptr) {
         menu()->get_font(&font);
       }
-      const float line_height = std::floor((font.size() * 0.8f) / 2) * 2;
-      *height = std::max(4.0f, line_height);
+      const float line_height = std::floor((font.size() * 0.8F) / 2) * 2;
+      *height = std::max(4.0F, line_height);
     }
   }
 }
@@ -684,21 +684,21 @@ void SeparatorItem::draw(look::DrawContext& context) {
       compat::ToRgbColor(this->low_color(context));
 
   if (menu->layout() == MenuLayout::in_row) {
-    const float start_left = rect.left + (std::floor(rect.Width())) / 2;
+    const float start_left = rect.left + ((std::floor(rect.Width())) / 2);
     view.SetHighColor(compat::tint_color(low_color, compat::B_DARKEN_1_TINT));
-    view.StrokeLine(BPoint(start_left, rect.top + 1.0f),
-                    BPoint(start_left, rect.bottom - 1.0f));
+    view.StrokeLine(BPoint(start_left, rect.top + 1.0F),
+                    BPoint(start_left, rect.bottom - 1.0F));
     view.SetHighColor(compat::tint_color(low_color, compat::B_LIGHTEN_2_TINT));
-    view.StrokeLine(BPoint(start_left + 1.0f, rect.top + 1.0f),
-                    BPoint(start_left + 1.0f, rect.bottom - 1.0f));
+    view.StrokeLine(BPoint(start_left + 1.0F, rect.top + 1.0F),
+                    BPoint(start_left + 1.0F, rect.bottom - 1.0F));
   } else {
-    const float start_top = rect.top + (std::floor(rect.Height())) / 2;
+    const float start_top = rect.top + ((std::floor(rect.Height())) / 2);
     view.SetHighColor(compat::tint_color(low_color, compat::B_DARKEN_1_TINT));
-    view.StrokeLine(BPoint(rect.left + 1.0f, start_top),
-                    BPoint(rect.right - 1.0f, start_top));
+    view.StrokeLine(BPoint(rect.left + 1.0F, start_top),
+                    BPoint(rect.right - 1.0F, start_top));
     view.SetHighColor(compat::tint_color(low_color, compat::B_LIGHTEN_2_TINT));
-    view.StrokeLine(BPoint(rect.left + 1.0f, start_top + 1.0f),
-                    BPoint(rect.right - 1.0f, start_top + 1.0f));
+    view.StrokeLine(BPoint(rect.left + 1.0F, start_top + 1.0F),
+                    BPoint(rect.right - 1.0F, start_top + 1.0F));
   }
 }
 

@@ -119,7 +119,7 @@ TEST(IconGammaTest, IconsBlendInLinearLight) {
   EXPECT_NEAR(half_bits[0], 186, 1);
   EXPECT_EQ(half_bits[3], 255);
   EXPECT_GT(gradient_bits[static_cast<std::size_t>(4 * 4)], 150);
-  EXPECT_EQ(gradient_bits[7 * 4 + 3], 255);
+  EXPECT_EQ(gradient_bits[(7 * 4) + 3], 255);
 }
 
 }  // namespace

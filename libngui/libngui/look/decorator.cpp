@@ -16,9 +16,9 @@
  *      Jacob Secunda, secundaja@gmail.com
  */
 
+#include <algorithm>
 #include <libngui/look/private/decorator.hpp>
 
-#include <algorithm>
 #include <cmath>
 
 #include <libngui/look/palette.hpp>
@@ -36,8 +36,8 @@ using compat::rgb_color;
 
 namespace {
 
-constexpr float border_resize_length = 22.0f;
-constexpr float resize_knob_size = 18.0f;
+constexpr float border_resize_length = 22.0F;
+constexpr float resize_knob_size = 18.0F;
 
 gfx::Rect half_open(const BRect& rect) {
   if (!rect.IsValid()) {
@@ -149,30 +149,26 @@ bool Decorator::set_tab_location(float location) {
     return false;
   }
 
-  if (location < 0) {
-    location = 0;
-  }
+  location = std::max<float>(location, 0);
 
   // NewGUI: no room below 0 when the tab is wider than the window; the
   // offset is unsigned
   const float max_location = std::max(
-      0.0f, right_border_.right - left_border_.left - tab_rect.Width());
-  if (location > max_location) {
-    location = max_location;
-  }
+      0.0F, right_border_.right - left_border_.left - tab_rect.Width());
+  location = std::min(location, max_location);
 
   const float delta =
       std::floor(location - static_cast<float>(tab->tab_offset));
-  if (delta == 0.0f) {
+  if (delta == 0.0F) {
     return false;
   }
 
   tab_rect.OffsetBy(delta, 0);
   tab->tab_offset = static_cast<std::uint32_t>(location);
   layout_tab_items(tab, tab_rect);
-  tab->tab_location = max_location > 0.0f
+  tab->tab_location = max_location > 0.0F
                           ? static_cast<float>(tab->tab_offset) / max_location
-                          : 0.0f;
+                          : 0.0F;
   title_bar_rect_ = tab_rect;
   return true;
 }
@@ -273,7 +269,7 @@ float Decorator::border_width() const {
 float Decorator::tab_height() const {
   // the rows above the border (the tab's last one lies on it), as Haiku's
   // Window::_GetDecoratorSize()
-  return title_bar_rect_.IsValid() ? title_bar_rect_.Height() : 0.0f;
+  return title_bar_rect_.IsValid() ? title_bar_rect_.Height() : 0.0F;
 }
 
 Decorator::Region Decorator::region_at(gfx::Point where) const {
@@ -352,10 +348,10 @@ void Decorator::get_button_size_and_offset(const BRect& tab_rect, float* offset,
   // TabDecorator::_GetButtonSizeAndOffset()
   const float tab_size = tab_rect.Height();
   const bool small_tab = top_tab_->look == Look::floating;
-  *offset = small_tab ? std::floor(font_.Size() / 2.6f)
-                      : std::floor(font_.Size() / 2.3f);
-  *inset = small_tab ? std::floor(font_.Size() / 5.0f)
-                     : std::floor(font_.Size() / 6.0f);
+  *offset = small_tab ? std::floor(font_.Size() / 2.6F)
+                      : std::floor(font_.Size() / 2.3F);
+  *inset = small_tab ? std::floor(font_.Size() / 5.0F)
+                     : std::floor(font_.Size() / 6.0F);
   // "+ 2" so that the rects are centered within the solid area
   // (without the 2 pixels for the top border)
   *size = tab_size - 2 * *offset + *inset;
@@ -400,13 +396,13 @@ void Decorator::update_colors(const Palette& palette) {
   non_focus_text_color_ = color(ColorRole::window_inactive_text);
 }
 
-bool Decorator::has_focus(const Tab* tab) const { return tab->is_focused; }
+bool Decorator::has_focus(const Tab* tab) { return tab->is_focused; }
 
 void Decorator::do_layout() {
   // TabDecorator::_DoLayout(): every rectangle from the content's
   bool has_tab = false;
 
-  const float scale_factor = std::max(font_.Size() / 12.0f, 1.0f);
+  const float scale_factor = std::max(font_.Size() / 12.0F, 1.0F);
 
   switch (top_tab_->look) {
     case Look::modal:
@@ -449,10 +445,10 @@ void Decorator::do_layout() {
                        frame_.right + border, frame_.bottom + border);
   } else {
     // no border
-    left_border_.Set(0.0f, 0.0f, -1.0f, -1.0f);
-    right_border_.Set(0.0f, 0.0f, -1.0f, -1.0f);
-    top_border_.Set(0.0f, 0.0f, -1.0f, -1.0f);
-    bottom_border_.Set(0.0f, 0.0f, -1.0f, -1.0f);
+    left_border_.Set(0.0F, 0.0F, -1.0F, -1.0F);
+    right_border_.Set(0.0F, 0.0F, -1.0F, -1.0F);
+    top_border_.Set(0.0F, 0.0F, -1.0F, -1.0F);
+    bottom_border_.Set(0.0F, 0.0F, -1.0F, -1.0F);
   }
 
   border_rect_ = BRect(top_border_.LeftTop(), bottom_border_.RightBottom());
@@ -472,10 +468,10 @@ void Decorator::do_layout() {
     return;
   }
   // no tab
-  tab_.tab_rect.Set(0.0f, 0.0f, -1.0f, -1.0f);
-  tab_.close_rect.Set(0.0f, 0.0f, -1.0f, -1.0f);
-  tab_.zoom_rect.Set(0.0f, 0.0f, -1.0f, -1.0f);
-  title_bar_rect_.Set(0.0f, 0.0f, -1.0f, -1.0f);
+  tab_.tab_rect.Set(0.0F, 0.0F, -1.0F, -1.0F);
+  tab_.close_rect.Set(0.0F, 0.0F, -1.0F, -1.0F);
+  tab_.zoom_rect.Set(0.0F, 0.0F, -1.0F, -1.0F);
+  title_bar_rect_.Set(0.0F, 0.0F, -1.0F, -1.0F);
 }
 
 void Decorator::do_tab_layout() {
@@ -493,7 +489,7 @@ void Decorator::do_tab_layout() {
   compat::font_height font_height;
   font_.GetHeight(&font_height);
 
-  const float spacing = border * 1.4f;
+  const float spacing = border * 1.4F;
   tab_rect.Set(
       frame_.left - border,
       frame_.top - border -
@@ -527,18 +523,14 @@ void Decorator::do_tab_layout() {
   // tab->max_tab_size contains tab->min_tab_size + the width required for the
   // title
   tab->max_tab_size = title_width(tab->title);
-  if (tab->max_tab_size > 0.0f) {
+  if (tab->max_tab_size > 0.0F) {
     tab->max_tab_size += tab->text_offset;
   }
   tab->max_tab_size += tab->min_tab_size;
 
   tab_size = frame_.Width() + border * 2;
-  if (tab_size < tab->min_tab_size) {
-    tab_size = tab->min_tab_size;
-  }
-  if (tab_size > tab->max_tab_size) {
-    tab_size = tab->max_tab_size;
-  }
+  tab_size = std::max(tab_size, tab->min_tab_size);
+  tab_size = std::min(tab_size, tab->max_tab_size);
 
   // layout buttons and truncate text
   tab_rect.right = tab_rect.left + tab_size;
@@ -546,11 +538,11 @@ void Decorator::do_tab_layout() {
   // make sure the tab offset is within limits and apply it to
   // the tab_rect
   tab->tab_offset = static_cast<std::uint32_t>(tab_offset);
-  if (tab->tab_location != 0.0f &&
+  if (tab->tab_location != 0.0F &&
       static_cast<float>(tab->tab_offset) >
           (right_border_.right - left_border_.left - tab_rect.Width())) {
     tab->tab_offset = static_cast<std::uint32_t>(std::max(
-        0.0f, right_border_.right - left_border_.left - tab_rect.Width()));
+        0.0F, right_border_.right - left_border_.left - tab_rect.Width()));
   }
   tab_rect.OffsetBy(static_cast<float>(tab->tab_offset), 0);
   tab_offset += tab_rect.Width();
@@ -598,7 +590,7 @@ void Decorator::layout_tab_items(Tab* tab, const BRect& tab_rect) {
   // truncates to nothing, as Haiku's TruncateString() does
   tab->truncated_title = tab->title;
   font_.TruncateString(&tab->truncated_title, compat::B_TRUNCATE_MIDDLE,
-                       std::max(size, 0.0f));
+                       std::max(size, 0.0F));
 }
 
 // NewGUI: the title's width as the truncation measures it. Haiku measures
@@ -623,15 +615,13 @@ float Decorator::title_width(const std::string& title) const {
 float Decorator::default_text_offset() const {
   // TabDecorator::_DefaultTextOffset() of a titled window
   return static_cast<float>(
-      static_cast<std::int32_t>(static_cast<float>(border_width_) * 3.6f));
+      static_cast<std::int32_t>(static_cast<float>(border_width_) * 3.6F));
 }
 
-float Decorator::single_tab_offset_and_size(float& tab_size) {
+float Decorator::single_tab_offset_and_size(float& tab_size) const {
   tab_size = right_border_.right - left_border_.left;
   float max_location = tab_size - tab_.max_tab_size;
-  if (max_location < 0) {
-    max_location = 0;
-  }
+  max_location = std::max<float>(max_location, 0);
 
   return std::floor(tab_.tab_location * max_location);
 }

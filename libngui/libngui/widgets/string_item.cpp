@@ -88,8 +88,8 @@ void StringItem::update(View* owner, const text::TextSystem& text,
   const float height = std::ceil(fheight.ascent) + std::ceil(fheight.descent) +
                        std::ceil(fheight.leading) + 4;
   const float row_height = look.list_row_height(height);
-  baseline_offset_ = 2 + std::ceil(fheight.ascent + fheight.leading / 2) +
-                     std::floor(std::max(row_height - height, 0.0f) / 2);
+  baseline_offset_ = 2 + std::ceil(fheight.ascent + (fheight.leading / 2)) +
+                     std::floor(std::max(row_height - height, 0.0F) / 2);
 
   set_height(row_height);
 }

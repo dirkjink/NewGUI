@@ -370,7 +370,10 @@ std::string NumberFormat::format(double value, int fraction_digits) const {
   std::array<char, 400> buffer{};
   std::to_chars_result result;
   if (!std::isfinite(value)) {
-    return std::isnan(value) ? "nan" : value > 0 ? "inf" : "-inf";
+    if (std::isnan(value)) {
+      return "nan";
+    }
+    return value > 0 ? "inf" : "-inf";
   }
   if (fraction_digits < 0) {
     result = std::to_chars(buffer.data(), buffer.data() + buffer.size(), value,

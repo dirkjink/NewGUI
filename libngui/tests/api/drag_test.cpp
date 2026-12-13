@@ -83,7 +83,7 @@ class SourceView : public View {
  public:
   SourceView(gfx::Rect frame, const std::string& name, Seen& seen)
       : View(frame, name, follow_left_top, ViewFlag::will_draw), seen_(seen) {
-    set_view_color(gfx::Color{0.2f, 0.4f, 0.8f, 1});
+    set_view_color(gfx::Color{0.2F, 0.4F, 0.8F, 1});
   }
 
   void mouse_down(gfx::Point /* where*/) override {
@@ -577,14 +577,14 @@ TEST(DragTest, ADragLeavesForOtherApplications) {
   text::TextSystem::set_default(nullptr);
 
   // Then
-  ASSERT_EQ(first.size(), 1u);
-  ASSERT_EQ(first[0].size(), 2u);
+  ASSERT_EQ(first.size(), 1U);
+  ASSERT_EQ(first[0].size(), 2U);
   EXPECT_EQ(first[0][0].type, "text/plain");
   EXPECT_EQ(text_event(first[0][0].data), "hello");
   EXPECT_EQ(first[0][1].type, "text/uri-list");
   EXPECT_EQ(text_event(first[0][1].data), "file:///tmp/a%20b.txt\r\n");
   EXPECT_EQ(popups, 0);
-  EXPECT_EQ(drags, 1u);
+  EXPECT_EQ(drags, 1U);
 }
 
 // A view that keeps the last msg_simple_data or msg_mime_data dropped on it.
@@ -680,7 +680,7 @@ TEST(DragTest, DataFromOtherApplicationsIsDropped) {
   EXPECT_TRUE(image_only.was_dropped());
   const auto image = image_only.find_data("image/png", TypeCode::mime);
   ASSERT_TRUE(image.has_value());
-  EXPECT_EQ(image->size(), 4u);
+  EXPECT_EQ(image->size(), 4U);
   EXPECT_FALSE(image_only.has_data("paths"));
 }
 
@@ -690,8 +690,8 @@ TEST(DragTest, DataFromOtherApplicationsIsDropped) {
 std::unique_ptr<Window> make_text_window() {
   auto window = make_window({100, 100, 400, 250}, "Texts");
   for (const auto& [name, top, content] :
-       {std::tuple{"a", 10.0f, "one two three"},
-        std::tuple{"b", 60.0f, "xyz"}}) {
+       {std::tuple{"a", 10.0F, "one two three"},
+        std::tuple{"b", 60.0F, "xyz"}}) {
     auto view = std::make_unique<widgets::TextView>(
         gfx::Rect{10, top, 210, top + 30}, name, gfx::Rect{0, 0, 200, 30});
     view->set_text(content);
@@ -702,7 +702,7 @@ std::unique_ptr<Window> make_text_window() {
 
 // The window point of byte \a offset of a text view at \a top.
 gfx::Point in_text(std::int32_t offset, float top) {
-  return {13 + 7.0f * static_cast<float>(offset) + 2, top + 1 + 6};
+  return {13 + (7.0F * static_cast<float>(offset)) + 2, top + 1 + 6};
 }
 
 TEST(DragTest, SelectedTextIsDraggedAndDropped) {
@@ -881,7 +881,7 @@ TEST(DragTest, SelectedTextLeavesForOtherApplications) {
   text::TextSystem::set_default(nullptr);
 
   // Then
-  ASSERT_EQ(drags.size(), 1u);
+  ASSERT_EQ(drags.size(), 1U);
   std::vector<std::string> types;
   std::string plain;
   for (const extension::DragItem& item : drags[0]) {
@@ -998,7 +998,7 @@ TEST(DragTest, ListsDragTheirItemsWhenTheyChooseTo) {
     (void)ref.find("drags").run([&frame, i](View& view) {
       frame = static_cast<widgets::ListView&>(view).item_frame(i);
     });
-    return gfx::Point{x + 20, 10 + (frame.y0 + frame.y1) / 2};
+    return gfx::Point{x + 20, 10 + ((frame.y0 + frame.y1) / 2)};
   };
 
   // When

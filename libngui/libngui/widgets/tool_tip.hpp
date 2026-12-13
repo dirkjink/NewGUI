@@ -120,20 +120,20 @@ class LIBNGUI_EXPORT ToolTipManager {
   /// Shows \a tip for \a owner at \a where on the screen, in a popup of \a
   /// owner's window; from that window's thread. A tip already shown for the
   /// same tooltip only moves.
-  void show_tip(std::shared_ptr<widgets::ToolTip> tip, gfx::Point where,
-                const View* owner);
+  static void show_tip(std::shared_ptr<widgets::ToolTip> tip, gfx::Point where,
+                       const View* owner);
   /// Hides the tooltip of the calling thread's window, after hide_delay().
-  void hide_tip();
+  static void hide_tip();
 
   /// The rest before a tooltip shows, 10 ms .. 3 s (750 ms by default).
-  void set_show_delay(Clock::Time delay);
+  static void set_show_delay(Clock::Time delay);
   /// The rest before a tooltip shows.
-  [[nodiscard]] Clock::Time show_delay() const;
+  [[nodiscard]] static Clock::Time show_delay();
   /// How long a hidden tooltip stays before it closes, 0 .. 0.5 s (50 ms by
   /// default); shown again in that time it stays open.
-  void set_hide_delay(Clock::Time delay);
+  static void set_hide_delay(Clock::Time delay);
   /// How long a hidden tooltip stays.
-  [[nodiscard]] Clock::Time hide_delay() const;
+  [[nodiscard]] static Clock::Time hide_delay();
 
  private:
   ToolTipManager() = default;

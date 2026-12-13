@@ -98,11 +98,11 @@ class MenuTracker : public MenuTracking {
   [[nodiscard]] widgets::Menu* deepest_shown_menu() const;
   // the supermenu of \a menu, none for the root
   widgets::Menu* outer(const widgets::Menu* menu) const;
-  bool on_screen(const widgets::Menu* menu, gfx::Point screen) const;
+  static bool on_screen(const widgets::Menu* menu, gfx::Point screen);
   void update_state_open_select(widgets::Menu* menu, widgets::MenuItem* item,
                                 gfx::Point screen);
-  void update_navigation_area(widgets::Menu* menu, gfx::Point position,
-                              Level& level);
+  static void update_navigation_area(widgets::Menu* menu, gfx::Point screen,
+                                     Level& level);
   void schedule_tick(Clock::Time when);
   void check_tracking_hook();
   static MenuFrame* frame_of(const widgets::Menu* menu);

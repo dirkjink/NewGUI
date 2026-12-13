@@ -85,7 +85,7 @@ TEST(SkiaSmokeTest, EncodesPng) {
 
   // Then
   ASSERT_TRUE(encoded);
-  ASSERT_GE(data->size(), 8u);
+  ASSERT_GE(data->size(), 8U);
   const auto* bytes = static_cast<const std::uint8_t*>(data->data());
   const std::array<std::uint8_t, 8> signature = {0x89, 'P',  'N',  'G',
                                                  '\r', '\n', 0x1a, '\n'};

@@ -33,8 +33,8 @@ class LIBNGUI_EXPORT NumberFormat {
  public:
   /// The user's locale.
   NumberFormat();
-  /// The locale \a locale.
-  explicit NumberFormat(std::string_view locale);
+  /// The locale \a name.
+  explicit NumberFormat(std::string_view name);
 
   /// \a value with \a fractionDigits digits after the separator (rounded), or
   /// as few as it needs (-1); "inf" and "nan" as they are.

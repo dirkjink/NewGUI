@@ -80,7 +80,7 @@ class LIBNGUI_EXPORT Tab {
   [[nodiscard]] View* view() const;
 
   /// The focus line under the label.
-  virtual void draw_focus_mark(look::DrawContext& context, gfx::Rect frame);
+  virtual void draw_focus_mark(look::DrawContext& context, gfx::Rect half_open);
   /// The label centered in \a frame.
   virtual void draw_label(look::DrawContext& context, gfx::Rect frame);
   /// The tab and its label.

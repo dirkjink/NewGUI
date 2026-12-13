@@ -168,13 +168,14 @@ std::span<const std::uint8_t> read_icon(std::string_view name) {
 }  // namespace
 
 std::expected<gfx::Size, Error> VectorIconRenderer::intrinsic_size(
-    std::span<const std::uint8_t>) const {
+    std::span<const std::uint8_t> /*unused*/) const {
   return failure(ErrorCode::not_supported, "the icon renderer tells no sizes");
 }
 
 std::expected<std::optional<gfx::Point>, Error>
-VectorIconRenderer::circle_center(std::span<const std::uint8_t>,
-                                  std::string_view, gfx::Size) const {
+VectorIconRenderer::circle_center(std::span<const std::uint8_t> /*unused*/,
+                                  std::string_view /*unused*/,
+                                  gfx::Size /*unused*/) const {
   return failure(ErrorCode::not_supported,
                  "the icon renderer finds no circles");
 }

@@ -124,7 +124,7 @@ class LIBNGUI_EXPORT Canvas {
 
   /// Draws the part \a src of \a image scaled to \a dst; \a alpha in `[0, 1]`.
   void draw_image(ImageHandle image, const Rect& src, const Rect& dst,
-                  float alpha = 1.0f);
+                  float alpha = 1.0F);
   /// Draws the shaped \a run at \a origin in the color of \a paint (a gradient
   /// is ignored); copies the spans.
   void draw_glyph_run(const GlyphRun& run, Point origin, const Paint& paint);

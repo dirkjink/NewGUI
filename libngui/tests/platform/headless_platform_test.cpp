@@ -265,7 +265,7 @@ TEST(HeadlessPlatformTest, WindowsGetEventsAndKeepTheirFrames) {
   EXPECT_EQ(title, "Headless");
   EXPECT_TRUE(shown);
   EXPECT_EQ(frame, (gfx::Rect{30, 40, 150, 120}));
-  EXPECT_EQ(scale, 2.0f);
+  EXPECT_EQ(scale, 2.0F);
   ASSERT_NE(shown_frame, nullptr);
   EXPECT_EQ(shown_frame->width, 240);
   EXPECT_EQ(shown_frame->height, 160);
@@ -338,7 +338,7 @@ TEST(HeadlessPlatformTest, ClipboardDialogsCursorAndScreenAreVirtual) {
 
   // Then
   ASSERT_TRUE(platform_clipboard.has_value());
-  ASSERT_EQ(platform_clipboard->size(), 1u);
+  ASSERT_EQ(platform_clipboard->size(), 1U);
   EXPECT_EQ(platform_clipboard->front().first, "text/plain");
   EXPECT_EQ(platform_clipboard->front().second.size(), text.size());
   EXPECT_EQ(read, "pasted");
@@ -349,11 +349,11 @@ TEST(HeadlessPlatformTest, ClipboardDialogsCursorAndScreenAreVirtual) {
                 std::to_string(msg_cancel) + " ",
                 std::to_string(msg_refs_received) + " /tmp/a.txt",
                 std::to_string(msg_cancel) + " "}));
-  EXPECT_EQ(app.platform().file_dialogs().size(), 2u);
+  EXPECT_EQ(app.platform().file_dialogs().size(), 2U);
   EXPECT_TRUE(cursor);
-  ASSERT_EQ(displays.size(), 1u);
+  ASSERT_EQ(displays.size(), 1U);
   EXPECT_EQ(displays[0].frame, (gfx::Rect{0, 0, 800, 600}));
-  EXPECT_EQ(displays[0].scale, 2.0f);
+  EXPECT_EQ(displays[0].scale, 2.0F);
   EXPECT_TRUE(displays[0].primary);
 }
 

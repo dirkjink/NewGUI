@@ -148,10 +148,10 @@ TEST(ApplicationActivationTest, WindowsByIndexAndTheApplicationsIdentity) {
   ASSERT_TRUE(driver.wait_for_idle().has_value());
 
   // When
-  const Messenger at0 = app.window_at(0);
-  const Messenger at1 = app.window_at(1);
-  const Messenger at2 = app.window_at(2);
-  const Messenger at_minus = app.window_at(-1);
+  const Messenger at0 = Application::window_at(0);
+  const Messenger at1 = Application::window_at(1);
+  const Messenger at2 = Application::window_at(2);
+  const Messenger at_minus = Application::window_at(-1);
   const AppInfo info = app.get_app_info();
 
   // Then
@@ -233,7 +233,7 @@ TEST(ApplicationActivationTest, FilesToOpenReachRefsReceived) {
   const auto calls = app.calls();
 
   // Then
-  ASSERT_EQ(calls.size(), 2u);
+  ASSERT_EQ(calls.size(), 2U);
   EXPECT_EQ(calls[0], (std::vector<std::string>{"/home/user/a.txt",
                                                 "/home/user/b b.txt"}));
   EXPECT_EQ(calls[1], (std::vector<std::string>{"/home/user/c.txt"}));

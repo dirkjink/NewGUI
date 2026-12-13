@@ -109,7 +109,7 @@ class FakeAccessibilityBus {
     DBusMessage* reply = nullptr;
     DBusMessageIter args;
     if (dbus_message_is_method_call(call, "org.freedesktop.DBus.Properties",
-                                    "GetAll")) {
+                                    "GetAll") != 0U) {
       // org.a11y.Status: enabled, without a screen reader
       reply = dbus_message_new_method_return(call);
       DBusMessageIter dict;
@@ -120,17 +120,18 @@ class FakeAccessibilityBus {
       append_entry(&dict, "ScreenReaderEnabled", FALSE);
       (void)dbus_message_iter_close_container(&args, &dict);
     } else if (dbus_message_is_method_call(
-                   call, "org.freedesktop.DBus.Properties", "Get")) {
+                   call, "org.freedesktop.DBus.Properties", "Get") != 0U) {
       const char* interface = nullptr;
       const char* name = nullptr;
       DBusError error;
       dbus_error_init(&error);
-      const bool read =
-          dbus_message_get_args(call, &error, DBUS_TYPE_STRING, &interface,
-                                DBUS_TYPE_STRING, &name, DBUS_TYPE_INVALID);
+      const bool read = dbus_message_get_args(call, &error, DBUS_TYPE_STRING,
+                                              &interface, DBUS_TYPE_STRING,
+                                              &name, DBUS_TYPE_INVALID) != 0U;
       dbus_error_free(&error);
       reply = dbus_message_new_method_return(call);
-      const dbus_bool_t value = read && std::strcmp(name, "IsEnabled") == 0;
+      const auto value =
+          static_cast<dbus_bool_t>(read && std::strcmp(name, "IsEnabled") == 0);
       DBusMessageIter variant;
       dbus_message_iter_init_append(reply, &args);
       (void)dbus_message_iter_open_container(&args, DBUS_TYPE_VARIANT, "b",
@@ -138,14 +139,14 @@ class FakeAccessibilityBus {
       (void)dbus_message_iter_append_basic(&variant, DBUS_TYPE_BOOLEAN, &value);
       (void)dbus_message_iter_close_container(&args, &variant);
     } else if (dbus_message_is_method_call(call, "org.a11y.Bus",
-                                           "GetAddress")) {
+                                           "GetAddress") != 0U) {
       const char* address = std::getenv("DBUS_SESSION_BUS_ADDRESS");
       reply = dbus_message_new_method_return(call);
       dbus_message_iter_init_append(reply, &args);
       (void)dbus_message_iter_append_basic(&args, DBUS_TYPE_STRING,
                                            static_cast<const void*>(&address));
     } else if (dbus_message_is_method_call(call, "org.a11y.atspi.Socket",
-                                           "Embed")) {
+                                           "Embed") != 0U) {
       // the desktop's root, as the registry answers
       const char* name = dbus_bus_get_unique_name(connection_);
       const char* path = "/org/a11y/atspi/accessible/root";

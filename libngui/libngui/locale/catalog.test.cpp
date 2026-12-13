@@ -74,7 +74,7 @@ TEST(CatalogTest, TranslationsComeFromTheMoFile) {
     EXPECT_STREQ(catalog->get_string("Open", "Toolbar"), "Öffnen");
     EXPECT_EQ(catalog->get_string(close), close);
     EXPECT_EQ(catalog->language(), "de");
-    EXPECT_EQ(catalog->count_items(), 2u);
+    EXPECT_EQ(catalog->count_items(), 2U);
   }
 }
 
@@ -106,7 +106,7 @@ TEST(CatalogTest, ItReadsWhatMsgfmtWrites) {
   EXPECT_STREQ((*catalog)->get_plural_string("Clicked %d time",
                                              "Clicked %d times", 5, "Demo"),
                "%d-mal geklickt");
-  EXPECT_EQ((*catalog)->count_items(), 72u);
+  EXPECT_EQ((*catalog)->count_items(), 72U);
   EXPECT_EQ((*catalog)->language(), "de");
 }
 
@@ -180,7 +180,7 @@ TEST(CatalogTest, PluralsFollowTheCatalogsRule) {
   const auto zero =
       locale::details::PluralForms::parse("nplurals=2; plural=n/0 + n%0;");
   ASSERT_TRUE(zero.has_value());
-  EXPECT_EQ(zero->form_for(7), 0u);
+  EXPECT_EQ(zero->form_for(7), 0U);
 }
 
 TEST(CatalogTest, BrokenFilesAreRejected) {
@@ -246,8 +246,8 @@ std::uint32_t word_at(const std::vector<std::byte>& file, std::size_t at) {
 void share_translation(std::vector<std::byte>& file, std::size_t entry,
                        std::size_t like) {
   const std::size_t translations = word_at(file, 16);
-  std::memcpy(file.data() + translations + 8 * entry,
-              file.data() + translations + 8 * like, 8);
+  std::memcpy(file.data() + translations + (8 * entry),
+              file.data() + translations + (8 * like), 8);
 }
 
 TEST(CatalogTest, SharedStringsCannotMultiplyTheMemory) {

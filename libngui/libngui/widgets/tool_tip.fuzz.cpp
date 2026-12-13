@@ -58,9 +58,9 @@ class SizedToolTip : public widgets::ToolTip {
 // than the screen.
 float size_from(std::uint16_t value) {
   if (value >= 0xff00) {
-    return 70000.0f + static_cast<float>(value & 0xff);
+    return 70000.0F + static_cast<float>(value & 0xff);
   }
-  return static_cast<float>(value % 12000) / 4.0f;
+  return static_cast<float>(value % 12000) / 4.0F;
 }
 
 }  // namespace

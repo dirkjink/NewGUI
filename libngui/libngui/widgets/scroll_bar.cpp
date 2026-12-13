@@ -32,9 +32,9 @@
  *      John Scipione, jscipione@gmail.com
  */
 
+#include <algorithm>
 #include <libngui/widgets/scroll_bar.hpp>
 
-#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <mutex>
@@ -76,8 +76,8 @@ constexpr std::int32_t thumb_button = 4;
 constexpr std::int32_t noarrow = -1;
 
 // B_V_SCROLL_BAR_WIDTH, B_H_SCROLL_BAR_HEIGHT (Haiku's sizes)
-constexpr float v_scroll_bar_width = 14.0f;
-constexpr float h_scroll_bar_height = 14.0f;
+constexpr float v_scroll_bar_width = 14.0F;
+constexpr float h_scroll_bar_height = 14.0F;
 
 constexpr Clock::Time repeat_delay = 300ms;
 constexpr Clock::Time repeat_interval = 25ms;
@@ -148,7 +148,7 @@ class ScrollBar::Private {
         (std::int32_t)((float)scroll_bar_info.min_knob_size *
                        (text::TextSystem::get_default().font_size(
                             text::FontRole::plain) /
-                        12.0f));
+                        12.0F));
   }
 
   widgets::ScrollBar* scroll_bar;
@@ -239,7 +239,7 @@ void ScrollBar::draw(look::DrawContext& context) {
 
   look::ControlStateFlags flags;
   bool scrolling_enabled =
-      min_ < max_ && proportion_ >= 0.0f && proportion_ < 1.0f;
+      min_ < max_ && proportion_ >= 0.0F && proportion_ < 1.0F;
   if (scrolling_enabled) {
     flags |= look::ControlState::partially_activated;
   }
@@ -303,7 +303,7 @@ void ScrollBar::draw(look::DrawContext& context) {
                                 private_data_->button_down == arrow1);
 
     if (double_arrows) {
-      button_frame.OffsetBy(rect.Height() + 1, 0.0f);
+      button_frame.OffsetBy(rect.Height() + 1, 0.0F);
       look.draw_scroll_bar_button(context, FromBRect(button_frame), base, text,
                                   button_flags(arrow2),
                                   look::ArrowDirection::right, orientation_,
@@ -409,14 +409,14 @@ void ScrollBar::message_received(Message* message) {
     case msg_mouse_wheel_changed: {
       // Must handle this here since BView checks for the existence of
       // scrollbars, which a scrollbar itself does not have
-      float delta_x = message->get_float("be:wheel_delta_x", 0.0f);
-      float delta_y = message->get_float("be:wheel_delta_y", 0.0f);
+      float delta_x = message->get_float("be:wheel_delta_x", 0.0F);
+      float delta_y = message->get_float("be:wheel_delta_y", 0.0F);
 
-      if (delta_x == 0.0f && delta_y == 0.0f) {
+      if (delta_x == 0.0F && delta_y == 0.0F) {
         break;
       }
 
-      if (delta_x != 0.0f && delta_y == 0.0f) {
+      if (delta_x != 0.0F && delta_y == 0.0F) {
         delta_y = delta_x;
       }
 
@@ -514,7 +514,7 @@ void ScrollBar::mouse_down(gfx::Point point) {
       break;
   }
 
-  if (scroll_value != 0.0f) {
+  if (scroll_value != 0.0F) {
     set_value(value_ + scroll_value);
     invalidate();
 
@@ -544,8 +544,8 @@ void ScrollBar::mouse_moved(gfx::Point point, MouseTransit transit,
     }
   }
 
-  if (!private_data_->enabled || min_ >= max_ || proportion_ >= 1.0f ||
-      proportion_ < 0.0f) {
+  if (!private_data_->enabled || min_ >= max_ || proportion_ >= 1.0F ||
+      proportion_ < 0.0F) {
     return;
   }
 
@@ -640,10 +640,10 @@ void ScrollBar::value_changed(float new_value) {
 }
 
 void ScrollBar::set_proportion(float value) {
-  if (value < 0.0f) {
-    value = 0.0f;
-  } else if (value > 1.0f) {
-    value = 1.0f;
+  if (value < 0.0F) {
+    value = 0.0F;
+  } else if (value > 1.0F) {
+    value = 1.0F;
   }
 
   if (value == proportion_) {
@@ -651,12 +651,12 @@ void ScrollBar::set_proportion(float value) {
   }
 
   bool old_enabled = private_data_->enabled && min_ < max_ &&
-                     proportion_ < 1.0f && proportion_ >= 0.0f;
+                     proportion_ < 1.0F && proportion_ >= 0.0F;
 
   proportion_ = value;
 
   bool new_enabled = private_data_->enabled && min_ < max_ &&
-                     proportion_ < 1.0f && proportion_ >= 0.0f;
+                     proportion_ < 1.0F && proportion_ >= 0.0F;
 
   update_thumb_frame();
 
@@ -670,8 +670,8 @@ float ScrollBar::proportion() const { return proportion_; }
 void ScrollBar::set_range(float min, float max) {
   if (min > max || std::isnan(min) || std::isnan(max) || std::isinf(min) ||
       std::isinf(max)) {
-    min = 0.0f;
-    max = 0.0f;
+    min = 0.0F;
+    max = 0.0F;
   }
 
   min = std::round(min);
@@ -718,7 +718,7 @@ void ScrollBar::set_steps(float small_step, float large_step) {
   small_step_ = small_step;
   large_step_ = large_step;
 
-  if (proportion_ == 0.0f) {
+  if (proportion_ == 0.0F) {
     // special case, proportion is based on large_step_ if it was never
     // set, so it means we need to invalidate here
     update_thumb_frame();
@@ -740,7 +740,7 @@ void ScrollBar::get_steps(float* small_step, float* large_step) const {
 }
 
 void ScrollBar::set_target(View* target) {
-  if (target_) {
+  if (target_ != nullptr) {
     // unset the previous target's scrollbar pointer
     if (orientation_ == layout::Orientation::vertical) {
       target_->ver_scroller_ = nullptr;
@@ -750,7 +750,7 @@ void ScrollBar::set_target(View* target) {
   }
 
   target_ = target;
-  if (target_) {
+  if (target_ != nullptr) {
     if (orientation_ == layout::Orientation::vertical) {
       target_->ver_scroller_ = this;
     } else {
@@ -802,17 +802,17 @@ void ScrollBar::get_preferred_size(float* width, float* height) {
   const look::ControlLook& look = this->look();
   const text::TextSystem& text = text::TextSystem::get_default();
   if (orientation_ == layout::Orientation::vertical) {
-    if (width) {
+    if (width != nullptr) {
       *width = look.scroll_bar_width(text, layout::Orientation::vertical) + 1;
     }
-    if (height) {
+    if (height != nullptr) {
       *height = minimum_size().h;
     }
   } else if (orientation_ == layout::Orientation::horizontal) {
-    if (width) {
+    if (width != nullptr) {
       *width = minimum_size().w;
     }
-    if (height) {
+    if (height != nullptr) {
       *height =
           look.scroll_bar_width(text, layout::Orientation::horizontal) + 1;
     }
@@ -888,8 +888,8 @@ float ScrollBar::overlay_opacity() const {
   if (faded >= overlay_fade) {
     return 0;
   }
-  return 1 - static_cast<float>(faded.count()) /
-                 static_cast<float>(overlay_fade.count());
+  return 1 - (static_cast<float>(faded.count()) /
+              static_cast<float>(overlay_fade.count()));
 }
 
 bool ScrollBar::double_arrows() const {
@@ -904,9 +904,8 @@ bool ScrollBar::double_arrows() const {
       (float)private_data_->scroll_bar_info.min_knob_size;
   if (orientation_ == layout::Orientation::horizontal) {
     return bounds.Width() > (bounds.Height() + 1) * 4 + min_knob_size * 2;
-  } else {
-    return bounds.Height() > (bounds.Width() + 1) * 4 + min_knob_size * 2;
   }
+  return bounds.Height() > (bounds.Width() + 1) * 4 + min_knob_size * 2;
 }
 
 void ScrollBar::update_thumb_frame() {
@@ -922,10 +921,10 @@ void ScrollBar::update_thumb_frame() {
   // assume square buttons
   if (orientation_ == layout::Orientation::vertical) {
     max_size = bounds.Height();
-    button_size = bounds.Width() + 1.0f;
+    button_size = bounds.Width() + 1.0F;
   } else {
     max_size = bounds.Width();
-    button_size = bounds.Height() + 1.0f;
+    button_size = bounds.Height() + 1.0F;
   }
 
   const bool arrows = this->arrows();
@@ -946,37 +945,33 @@ void ScrollBar::update_thumb_frame() {
   float thumb_size;
   if (private_data_->scroll_bar_info.proportional) {
     float proportion = proportion_;
-    if (min_ >= max_ || proportion > 1.0f || proportion < 0.0f) {
-      proportion = 1.0f;
+    if (min_ >= max_ || proportion > 1.0F || proportion < 0.0F) {
+      proportion = 1.0F;
     }
 
-    if (proportion == 0.0f) {
+    if (proportion == 0.0F) {
       // Special case a proportion of 0.0, use the large step value
       // in that case (NOTE: min_ == fMax already handled above)
       // This calculation is based on the assumption that "large step"
       // scrolls by one "page size".
       proportion = large_step_ / (2 * (max_ - min_));
-      if (proportion > 1.0f) {
-        proportion = 1.0f;
-      }
+      proportion = std::min(proportion, 1.0F);
     }
     thumb_size = max_size * proportion;
-    if (thumb_size < min_size) {
-      thumb_size = min_size;
-    }
+    thumb_size = std::max(thumb_size, min_size);
   } else {
     thumb_size = min_size;
   }
 
-  thumb_size = std::floor(thumb_size + 0.5f);
+  thumb_size = std::floor(thumb_size + 0.5F);
   thumb_size--;
 
   // the thumb can be scrolled within the remaining area "max_size - thumb_size
   // - 1.0" (NewGUI: without arrows up to the bar's end, 18.13)
-  float offset = 0.0f;
+  float offset = 0.0F;
   if (max_ > min_) {
     offset = std::floor(((value_ - min_) / (max_ - min_)) *
-                        (max_size - thumb_size - (arrows ? 1.0f : 0.0f)));
+                        (max_size - thumb_size - (arrows ? 1.0F : 0.0F)));
   }
 
   if (!arrows) {
@@ -1010,7 +1005,7 @@ void ScrollBar::update_thumb_frame() {
 
 float ScrollBar::value_for(gfx::Point where) const {
   BRect bounds = to_brect(this->bounds());
-  bounds.InsetBy(1.0f, 1.0f);
+  bounds.InsetBy(1.0F, 1.0F);
 
   float offset;
   float thumb_size;
@@ -1021,12 +1016,12 @@ float ScrollBar::value_for(gfx::Point where) const {
     offset = where.y;
     thumb_size = private_data_->thumb_frame.Height();
     max_size = bounds.Height();
-    button_size = bounds.Width() + 1.0f;
+    button_size = bounds.Width() + 1.0F;
   } else {
     offset = where.x;
     thumb_size = private_data_->thumb_frame.Width();
     max_size = bounds.Width();
-    button_size = bounds.Height() + 1.0f;
+    button_size = bounds.Height() + 1.0F;
   }
 
   const bool arrows = this->arrows();
@@ -1053,7 +1048,7 @@ float ScrollBar::value_for(gfx::Point where) const {
   }
 
   return std::round(min_ +
-                    (offset / (max_size - thumb_size) * (max_ - min_ + 1.0f)));
+                    (offset / (max_size - thumb_size) * (max_ - min_ + 1.0F)));
 }
 
 std::int32_t ScrollBar::button_for(gfx::Point point) const {
@@ -1064,11 +1059,11 @@ std::int32_t ScrollBar::button_for(gfx::Point point) const {
 
   const BPoint where = to_bpoint(point);
   BRect bounds = to_brect(this->bounds());
-  bounds.InsetBy(1.0f, 1.0f);
+  bounds.InsetBy(1.0F, 1.0F);
 
   float button_size = orientation_ == layout::Orientation::vertical
-                          ? bounds.Width() + 1.0f
-                          : bounds.Height() + 1.0f;
+                          ? bounds.Width() + 1.0F
+                          : bounds.Height() + 1.0F;
 
   BRect rect(bounds.left, bounds.top, bounds.left + button_size,
              bounds.top + button_size);
@@ -1084,7 +1079,7 @@ std::int32_t ScrollBar::button_for(gfx::Point point) const {
         return arrow2;
       }
 
-      rect.OffsetTo(bounds.left, bounds.bottom - 2 * button_size);
+      rect.OffsetTo(bounds.left, bounds.bottom - (2 * button_size));
       if (rect.Contains(where)) {
         return arrow3;
       }
@@ -1104,7 +1099,7 @@ std::int32_t ScrollBar::button_for(gfx::Point point) const {
         return arrow2;
       }
 
-      rect.OffsetTo(bounds.right - 2 * button_size, bounds.top);
+      rect.OffsetTo(bounds.right - (2 * button_size), bounds.top);
       if (rect.Contains(where)) {
         return arrow3;
       }
@@ -1120,14 +1115,14 @@ std::int32_t ScrollBar::button_for(gfx::Point point) const {
 
 gfx::Rect ScrollBar::button_rect_for(std::int32_t button) const {
   BRect bounds = to_brect(this->bounds());
-  bounds.InsetBy(1.0f, 1.0f);
+  bounds.InsetBy(1.0F, 1.0F);
 
   float button_size = orientation_ == layout::Orientation::vertical
-                          ? bounds.Width() + 1.0f
-                          : bounds.Height() + 1.0f;
+                          ? bounds.Width() + 1.0F
+                          : bounds.Height() + 1.0F;
 
-  BRect rect(bounds.left, bounds.top, bounds.left + button_size - 1.0f,
-             bounds.top + button_size - 1.0f);
+  BRect rect(bounds.left, bounds.top, bounds.left + button_size - 1.0F,
+             bounds.top + button_size - 1.0F);
 
   if (orientation_ == layout::Orientation::vertical) {
     switch (button) {
@@ -1139,7 +1134,7 @@ gfx::Rect ScrollBar::button_rect_for(std::int32_t button) const {
         break;
 
       case arrow3:
-        rect.OffsetTo(bounds.left, bounds.bottom - 2 * button_size + 1);
+        rect.OffsetTo(bounds.left, bounds.bottom - (2 * button_size) + 1);
         break;
 
       case arrow4:
@@ -1159,7 +1154,7 @@ gfx::Rect ScrollBar::button_rect_for(std::int32_t button) const {
         break;
 
       case arrow3:
-        rect.OffsetTo(bounds.right - 2 * button_size + 1, bounds.top);
+        rect.OffsetTo(bounds.right - (2 * button_size) + 1, bounds.top);
         break;
 
       case arrow4:
@@ -1177,10 +1172,10 @@ gfx::Rect ScrollBar::button_rect_for(std::int32_t button) const {
 void ScrollBar::update_target_value(gfx::Point where) {
   if (orientation_ == layout::Orientation::vertical) {
     private_data_->stop_value = value_for(
-        {where.x, where.y - private_data_->thumb_frame.Height() / 2.0f});
+        {where.x, where.y - (private_data_->thumb_frame.Height() / 2.0F)});
   } else {
     private_data_->stop_value = value_for(
-        {where.x - private_data_->thumb_frame.Width() / 2.0f, where.y});
+        {where.x - (private_data_->thumb_frame.Width() / 2.0F), where.y});
   }
 }
 
@@ -1210,11 +1205,11 @@ void ScrollBar::repeat() {
     float value = this->value() + private_data_->thumb_inc;
     if (private_data_->button_down == noarrow) {
       // in this case we want to stop when we're under the mouse
-      if (private_data_->thumb_inc > 0.0f &&
+      if (private_data_->thumb_inc > 0.0F &&
           value <= private_data_->stop_value) {
         set_value(value);
       }
-      if (private_data_->thumb_inc < 0.0f &&
+      if (private_data_->thumb_inc < 0.0F &&
           value >= private_data_->stop_value) {
         set_value(value);
       }
@@ -1230,7 +1225,7 @@ gfx::Size ScrollBar::minimum_size() const {
   const auto min_knob_size =
       (float)private_data_->scroll_bar_info.min_knob_size;
   // NewGUI: without arrows (18.13) the thumb's room alone
-  const float arrows = this->arrows() ? 1.0f : 0.0f;
+  const float arrows = this->arrows() ? 1.0F : 0.0F;
   if (orientation_ == layout::Orientation::horizontal) {
     min_size.w = arrows * 2 * v_scroll_bar_width + 2 * min_knob_size + 1;
     min_size.h = h_scroll_bar_height + 1;

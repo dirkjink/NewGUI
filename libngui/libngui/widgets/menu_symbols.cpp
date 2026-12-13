@@ -199,10 +199,10 @@ gfx::ImageHandle register_symbol(MenuSymbol symbol) {
   for (std::size_t i = 0; i < source.bits.size(); i++) {
     // Haiku's system palette: the first 32 entries are grays.
     const auto gray = static_cast<std::uint8_t>(source.bits[i] * 8);
-    rgba[i * 4 + 0] = gray;
-    rgba[i * 4 + 1] = gray;
-    rgba[i * 4 + 2] = gray;
-    rgba[i * 4 + 3] = 255;
+    rgba[(i * 4) + 0] = gray;
+    rgba[(i * 4) + 1] = gray;
+    rgba[(i * 4) + 2] = gray;
+    rgba[(i * 4) + 3] = 255;
   }
   const gfx::extension::PixelData pixels{
       .width = source.width,

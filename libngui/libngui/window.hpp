@@ -121,19 +121,19 @@ enum class WindowType : std::uint8_t {
 
 /// Window options (Haiku's B_NOT_RESIZABLE ...).
 enum class WindowFlag : std::uint32_t {
-  not_resizable = 1u << 0,  ///< B_NOT_RESIZABLE
-  not_closable = 1u << 1,   ///< B_NOT_CLOSABLE: the close button does nothing.
+  not_resizable = 1U << 0,  ///< B_NOT_RESIZABLE
+  not_closable = 1U << 1,   ///< B_NOT_CLOSABLE: the close button does nothing.
   /// B_QUIT_ON_WINDOW_CLOSE: the application quits with it.
-  quit_on_window_close = 1u << 2,
+  quit_on_window_close = 1U << 2,
   /// B_AUTO_UPDATE_SIZE_LIMITS: the size limits follow the root view's minimum
   /// and maximum size.
-  auto_update_size_limits = 1u << 3,
+  auto_update_size_limits = 1U << 3,
   /// B_NOT_ZOOMABLE: no zoom button in the frame NewGUI draws
   /// (WindowFrames::look); zoom() still works.
-  not_zoomable = 1u << 4,
+  not_zoomable = 1U << 4,
   /// B_NOT_MINIMIZABLE: no minimize button in the frame NewGUI draws
   /// (WindowFrames::look), where its look has one; minimize() still works.
-  not_minimizable = 1u << 5
+  not_minimizable = 1U << 5
 };
 LIBNGUI_FLAG_ENUM(WindowFlag)
 
@@ -144,10 +144,10 @@ using WindowFlags = Flags<WindowFlag>;
 enum class MoveOnScreenFlag : std::uint32_t {
   /// B_DO_NOT_RESIZE_TO_FIT: keeps the size, also if the window is larger than
   /// the screen.
-  do_not_resize_to_fit = 1u << 0,
+  do_not_resize_to_fit = 1U << 0,
   /// B_MOVE_IF_PARTIALLY_OFFSCREEN: moves a window that is partly off the
   /// screen just as far as needed (else it is centered).
-  move_if_partially_offscreen = 1u << 1
+  move_if_partially_offscreen = 1U << 1
 };
 LIBNGUI_FLAG_ENUM(MoveOnScreenFlag)
 
@@ -397,7 +397,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   bool is_floating() const;
   /// Always false: NewGUI has no windows that draw into a bitmap (Haiku: those
   /// of BBitmap's views).
-  bool is_offscreen_window() const;
+  static bool is_offscreen_window();
   /// Adds \a window, another window of the application with the normal feel, to
   /// its subset, as Haiku's (which takes a Window*): a modal_subset window then
   /// takes its input, a floating_subset window floats above it.
@@ -675,7 +675,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   void keyboard_navigation();
   View* find_next_navigable(View* focus, ViewFlags flags) const;
   View* find_previous_navigable(View* focus, ViewFlags flags) const;
-  View* last_view_child(View* parent) const;
+  static View* last_view_child(View* parent);
 
   static std::vector<Messenger> windows();
   void update_modal();
@@ -695,8 +695,9 @@ class LIBNGUI_EXPORT Window : public Looper {
   void end_rect_tracking();
   void track_rect(gfx::Point screen);
   gfx::DisplayListRef with_tracking(gfx::DisplayListRef content) const;
-  void to_listeners(const std::vector<View*>& listeners, const View* skip,
-                    const std::function<void(View&)>& send);
+  static void to_listeners(const std::vector<View*>& listeners,
+                           const View* skip,
+                           const std::function<void(View&)>& send);
   bool pulse(View* view);
   const look::Palette& frame_palette() const;
   void look_changed();

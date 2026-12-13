@@ -123,9 +123,9 @@ class LIBNGUI_EXPORT Menu : public View {
   [[nodiscard]] MenuItem* find_item(std::uint32_t command) const;
 
   /// Sends the messages of all items to \a handler.
-  void set_target_for_items(const Handler* handler);
+  void set_target_for_items(const Handler* handler) const;
   /// Sends the messages of all items to \a messenger.
-  void set_target_for_items(Messenger messenger);
+  void set_target_for_items(Messenger messenger) const;
 
   /// Enables or disables the menu and its superitem.
   virtual void set_enabled(bool enable);
@@ -147,7 +147,7 @@ class LIBNGUI_EXPORT Menu : public View {
   /// Whether the triggers are underlined.
   [[nodiscard]] bool are_triggers_enabled() const;
   /// Always false, as Haiku's: a menu that stays open is not redrawn for it.
-  [[nodiscard]] bool is_redraw_after_sticky() const;
+  [[nodiscard]] static bool is_redraw_after_sticky();
   /// The widest label shown, or 0.
   [[nodiscard]] float max_content_width() const;
 
@@ -254,12 +254,12 @@ class LIBNGUI_EXPORT Menu : public View {
                              const gfx::Rect* override_frame, gfx::Rect& frame);
   void compute_row_layout(std::int32_t index, bool best_fit, bool move_items,
                           gfx::Rect& frame);
-  void compute_matrix_layout(gfx::Rect& frame);
+  void compute_matrix_layout(gfx::Rect& frame) const;
   void cache_font_info();
-  void item_marked(MenuItem* item);
-  void install(Window* target);
-  void uninstall();
-  void calc_triggers();
+  void item_marked(MenuItem* item) const;
+  void install(Window* target) const;
+  void uninstall() const;
+  void calc_triggers() const;
 
   bool show_menu(bool select_first_item = false, Window* window = nullptr);
   void hide_menu();
@@ -283,11 +283,11 @@ class LIBNGUI_EXPORT Menu : public View {
   MenuItem* superitem_ = nullptr;
   gfx::Rect pad_;
   // left, top, right, bottom margins (not a rectangle)
-  float ascent_ = -1.0f;
-  float descent_ = -1.0f;
-  float font_height_ = -1.0f;
+  float ascent_ = -1.0F;
+  float descent_ = -1.0F;
+  float font_height_ = -1.0F;
   MenuLayout layout_;
-  float max_content_width_ = 0.0f;
+  float max_content_width_ = 0.0F;
   gfx::Size preferred_ = {layout::size_unset, layout::size_unset};
   // Haiku's size (pixels - 1)
   ResizingMode last_resizing_mode_;

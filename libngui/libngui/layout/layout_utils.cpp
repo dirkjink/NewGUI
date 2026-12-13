@@ -16,9 +16,9 @@
  *      Ingo Weinhold, ingo_weinhold@gmx.de
  */
 
+#include <algorithm>
 #include <libngui/layout/layout_utils.hpp>
 
-#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <format>
@@ -88,9 +88,7 @@ float LayoutUtils::subtract_distances(float a, float b) {
 // fix_size_constraints
 void LayoutUtils::fix_size_constraints(float& min, float& max,
                                        float& preferred) {
-  if (max < min) {
-    max = min;
-  }
+  max = std::max(max, min);
   if (preferred < min) {
     preferred = min;
   } else if (preferred > max) {
@@ -156,7 +154,7 @@ float layout::Alignment::relative_horizontal() const {
     case layout::HorizontalAlignment::right:
       return 1;
     case layout::HorizontalAlignment::center:
-      return 0.5f;
+      return 0.5F;
     case layout::HorizontalAlignment::unset:
       return -1;
     case layout::HorizontalAlignment::use_full_width:
@@ -172,7 +170,7 @@ float layout::Alignment::relative_vertical() const {
     case layout::VerticalAlignment::bottom:
       return 1;
     case layout::VerticalAlignment::middle:
-      return 0.5f;
+      return 0.5F;
     case layout::VerticalAlignment::unset:
       return -1;
     case layout::VerticalAlignment::use_full_height:
@@ -262,17 +260,13 @@ gfx::Rect LayoutUtils::move_into_frame(gfx::Rect rect, gfx::Size frame_size) {
   if (rect.x1 > frame_size.w) {
     left_top.x -= rect.x1 - frame_size.w;
   }
-  if (left_top.x < 0) {
-    left_top.x = 0;
-  }
+  left_top.x = std::max<float>(left_top.x, 0);
 
   // enforce vertical limits; favor top edge
   if (rect.y1 > frame_size.h) {
     left_top.y -= rect.y1 - frame_size.h;
   }
-  if (left_top.y < 0) {
-    left_top.y = 0;
-  }
+  left_top.y = std::max<float>(left_top.y, 0);
 
   return {left_top.x, left_top.y, left_top.x + rect.width(),
           left_top.y + rect.height()};
@@ -294,19 +288,19 @@ float LayoutUtils::compose_spacing(float spacing, const look::ControlLook& look,
     case (int)use_item_spacing:
       return look.default_item_spacing(text);
     case (int)use_half_item_spacing:
-      return std::ceil(look.default_item_spacing(text) * 0.5f);
+      return std::ceil(look.default_item_spacing(text) * 0.5F);
     case (int)use_window_spacing:
       return look.default_item_spacing(text);
     case (int)use_small_spacing:
-      return std::ceil(look.default_item_spacing(text) * 0.7f);
+      return std::ceil(look.default_item_spacing(text) * 0.7F);
     case (int)use_corner_spacing:
-      return std::ceil(look.default_item_spacing(text) * 1.272f);
+      return std::ceil(look.default_item_spacing(text) * 1.272F);
     case (int)use_big_spacing:
-      return std::ceil(look.default_item_spacing(text) * 1.8f);
+      return std::ceil(look.default_item_spacing(text) * 1.8F);
 
     case (int)use_border_spacing:
-      return std::max(1.0f,
-                      std::floor(look.default_item_spacing(text) / 11.0f));
+      return std::max(1.0F,
+                      std::floor(look.default_item_spacing(text) / 11.0F));
 
     default:
       break;

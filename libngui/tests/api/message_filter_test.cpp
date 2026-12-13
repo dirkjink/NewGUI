@@ -55,12 +55,12 @@ TEST(MessageFilterTest, FiltersSkipAndRedirect) {
                                       : FilterResult::dispatch;
           }));
   a.add_filter(std::make_unique<MessageFilter>(
-      2u, [&](Message*, Handler** target, MessageFilter*) {
+      2U, [&](Message*, Handler** target, MessageFilter*) {
         *target = &b;
         return FilterResult::dispatch;
       }));
   MessageFilter* skip_on_b = b.add_filter(std::make_unique<MessageFilter>(
-      3u,
+      3U,
       [](Message*, Handler**, MessageFilter*) { return FilterResult::skip; }));
   const Messenger to_a(&a);
   const Messenger to_b(&b);
@@ -171,7 +171,7 @@ TEST(MessageFilterTest, FiltersAreOwnedAndMatched) {
   // Given
   class Counting : public MessageFilter {
    public:
-    FilterResult filter(Message*, Handler**) override {
+    FilterResult filter(Message* /*message*/, Handler** /*target*/) override {
       calls++;
       return FilterResult::dispatch;
     }
@@ -183,7 +183,7 @@ TEST(MessageFilterTest, FiltersAreOwnedAndMatched) {
   auto* counting =
       static_cast<Counting*>(handler.add_filter(std::make_unique<Counting>()));
   MessageFilter* common =
-      looper.add_common_filter(std::make_unique<MessageFilter>(5u));
+      looper.add_common_filter(std::make_unique<MessageFilter>(5U));
   const Message five(5);
 
   // When / Then
@@ -192,7 +192,7 @@ TEST(MessageFilterTest, FiltersAreOwnedAndMatched) {
   EXPECT_EQ(counting->calls, 1);
   EXPECT_TRUE(common->applies(five));
   EXPECT_FALSE(common->applies(Message(6)));
-  EXPECT_EQ(common->command(), 5u);
+  EXPECT_EQ(common->command(), 5U);
   EXPECT_FALSE(common->filters_any_command());
   EXPECT_FALSE(MessageFilter(MessageDelivery::dropped, MessageSource::any)
                    .applies(five));

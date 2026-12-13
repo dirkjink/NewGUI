@@ -60,7 +60,7 @@ TEST(ClockTest, ManualClockRunsDueActionsInOrder) {
   EXPECT_FALSE(clock.cancel(canceled));
   clock.advance(100ms);
   EXPECT_EQ(ran.back(), "c@30");
-  EXPECT_EQ(ran.size(), 4u);
+  EXPECT_EQ(ran.size(), 4U);
   EXPECT_EQ(clock.next_timer(), std::nullopt);
   EXPECT_EQ(clock.now(), Time(125ms));
 }

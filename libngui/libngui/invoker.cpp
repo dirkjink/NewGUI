@@ -37,7 +37,7 @@ void Invoker::set_target(const Handler* handler, const Looper* looper) {
 
 const Messenger& Invoker::messenger() const { return target_; }
 
-bool Invoker::is_target_local() const { return true; }
+bool Invoker::is_target_local() { return true; }
 
 void Invoker::set_handler_for_reply(Handler* handler) {
   reply_to_ = handler != nullptr ? Messenger(handler) : Messenger();

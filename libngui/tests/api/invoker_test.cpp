@@ -67,12 +67,12 @@ TEST(InvokerTest, InvokeSendsItsMessageToItsTarget) {
   EXPECT_EQ(std::count(received.begin(), received.end(), "target:10"), 2);
   EXPECT_EQ(std::count(received.begin(), received.end(), "replies:11"), 2);
   EXPECT_EQ(std::count(received.begin(), received.end(), "target:12"), 1);
-  EXPECT_EQ(invoker.command(), 10u);
+  EXPECT_EQ(invoker.command(), 10U);
   ASSERT_NE(invoker.message(), nullptr);
   EXPECT_TRUE(invoker.is_target_local());
   EXPECT_TRUE(reply_target);
   EXPECT_EQ(empty.invoke().error().code, ErrorCode::invalid_argument);
-  EXPECT_EQ(empty.command(), 0u);
+  EXPECT_EQ(empty.command(), 0U);
 }
 
 }  // namespace

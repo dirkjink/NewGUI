@@ -134,7 +134,7 @@ void fill_in(Driver& driver) {
   ASSERT_TRUE(driver.type(window.find("card"), "4242").has_value());
   ASSERT_TRUE(driver.click(window.find("remember")).has_value());
   const std::vector<ViewRef> bars = window.find_all<widgets::MenuBar>();
-  ASSERT_EQ(bars.size(), 1u);
+  ASSERT_EQ(bars.size(), 1U);
   ASSERT_TRUE(driver.click(bars.front()).has_value());
   WindowRef popup;
   for (WindowRef& candidate : driver.windows()) {
@@ -271,15 +271,15 @@ TEST(RecordingTest, AFormFilledInIsReplayedHeadless) {
   EXPECT_FALSE(app.is_recording());
   EXPECT_EQ(again.error().code, ErrorCode::invalid_argument);
   EXPECT_EQ(filled.size, "Large");
-  ASSERT_EQ(loaded->start.windows.size(), 1u);
+  ASSERT_EQ(loaded->start.windows.size(), 1U);
   EXPECT_EQ(loaded->start.windows[0].title, "Login");
   EXPECT_EQ(loaded->start.look, "be");
   EXPECT_EQ(loaded->start.signature, "application/x-vnd.ngui-recording-test");
-  ASSERT_GE(loaded->events.size(), 2u);
+  ASSERT_GE(loaded->events.size(), 2U);
   EXPECT_EQ(loaded->events[0].message.what, msg_window_moved);
   EXPECT_EQ(loaded->events[0].window, 0);
   EXPECT_EQ(loaded->events[1].message.what, msg_window_resized);
-  EXPECT_EQ(loaded->events[1].message.get_float("width", 0), 300.0f);
+  EXPECT_EQ(loaded->events[1].message.get_float("width", 0), 300.0F);
   EXPECT_FALSE(contains(bytes, "s3cr"));
   EXPECT_FALSE(contains(bytes, "\xC3\xAB"));
   EXPECT_FALSE(contains(bytes, "4242"));
@@ -376,7 +376,7 @@ TEST(RecordingTest, WriteErrorsAreReported) {
   ASSERT_FALSE(save.has_value());
   EXPECT_EQ(save.error().code, ErrorCode::io_error);
   EXPECT_TRUE(contains(after, "an old file"));
-  EXPECT_EQ(after.size(), 11u);
+  EXPECT_EQ(after.size(), 11U);
   EXPECT_FALSE(partial_left);
 }
 #endif
@@ -483,9 +483,9 @@ TEST(RecordingTest, TheFileIsFramesThatMayBeCutOff) {
   EXPECT_EQ(read->start.signature, "application/x-vnd.test");
   EXPECT_EQ(read->start.look, "haiku");
   EXPECT_EQ(read->start.languages, (std::vector<std::string>{"de", "en"}));
-  ASSERT_EQ(read->start.windows.size(), 1u);
+  ASSERT_EQ(read->start.windows.size(), 1U);
   EXPECT_EQ(read->start.windows[0].title, "Main");
-  ASSERT_EQ(read->events.size(), 3u);
+  ASSERT_EQ(read->events.size(), 3U);
   EXPECT_EQ(read->events[0].time, Clock::Time(250ms));
   EXPECT_TRUE(read->events[0].masked);
   EXPECT_EQ(read->events[0].message.get_string("bytes", ""), "•");
@@ -494,9 +494,9 @@ TEST(RecordingTest, TheFileIsFramesThatMayBeCutOff) {
   EXPECT_EQ(read->events[2].window, -1);
   EXPECT_TRUE(saved.has_value());
   ASSERT_TRUE(loaded.has_value());
-  EXPECT_EQ(loaded->events.size(), 3u);
+  EXPECT_EQ(loaded->events.size(), 3U);
   ASSERT_TRUE(cut.has_value());
-  EXPECT_EQ(cut->events.size(), 2u);
+  EXPECT_EQ(cut->events.size(), 2U);
   EXPECT_EQ(broken.error().code, ErrorCode::bad_data);
   EXPECT_EQ(without_start.error().code, ErrorCode::bad_data);
   EXPECT_EQ(empty.error().code, ErrorCode::bad_data);
@@ -734,9 +734,9 @@ TEST(RecordingTest, ASavedRecordingIsPrivate) {
   EXPECT_TRUE(made.has_value());
   ASSERT_EQ(over_stated, 0);
   ASSERT_EQ(made_stated, 0);
-  EXPECT_EQ(over_status.st_mode & 0777, 0600u)
+  EXPECT_EQ(over_status.st_mode & 0777, 0600U)
       << std::oct << (over_status.st_mode & 0777);
-  EXPECT_EQ(made_status.st_mode & 0777, 0600u)
+  EXPECT_EQ(made_status.st_mode & 0777, 0600U)
       << std::oct << (made_status.st_mode & 0777);
 }
 #endif

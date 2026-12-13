@@ -59,9 +59,9 @@ Cursor::Cursor(const gfx::Bitmap& bitmap, gfx::Point hotspot) {
   image->height = height;
   const auto clamp = [](float value, std::int32_t size) {
     if (!std::isfinite(value)) {
-      return 0.0f;
+      return 0.0F;
     }
-    return std::clamp(std::floor(value), 0.0f, static_cast<float>(size - 1));
+    return std::clamp(std::floor(value), 0.0F, static_cast<float>(size - 1));
   };
   image->hotspot = {clamp(hotspot.x, width), clamp(hotspot.y, height)};
   image->rgba.resize(static_cast<std::size_t>(width) *
@@ -69,11 +69,11 @@ Cursor::Cursor(const gfx::Bitmap& bitmap, gfx::Point hotspot) {
   const std::span<const std::uint8_t> bits = rgba.bits();
   for (std::int32_t y = 0; y < height; y++) {
     const std::uint8_t* from =
-        bits.data() + static_cast<std::size_t>(y) *
-                          static_cast<std::size_t>(rgba.bytes_per_row());
+        bits.data() + (static_cast<std::size_t>(y) *
+                       static_cast<std::size_t>(rgba.bytes_per_row()));
     std::uint8_t* to =
         image->rgba.data() +
-        static_cast<std::size_t>(y) * static_cast<std::size_t>(width) * 4;
+        (static_cast<std::size_t>(y) * static_cast<std::size_t>(width) * 4);
     for (std::int32_t x = 0; x < width; x++) {
       to[0] = from[2];
       to[1] = from[1];
@@ -146,11 +146,11 @@ Cursor::Cursor(std::span<const std::uint8_t> cursor_data) {
   image->rgba.resize(static_cast<std::size_t>(16 * 16 * 4));
   for (std::size_t y = 0; y < 16; y++) {
     for (std::size_t x = 0; x < 16; x++) {
-      const std::size_t byte = y * 2 + x / 8;
+      const std::size_t byte = (y * 2) + (x / 8);
       const auto bit = static_cast<std::uint8_t>(0x80 >> (x % 8));
       const bool black = (cursor_data[4 + byte] & bit) != 0;
       const bool shown = (cursor_data[36 + byte] & bit) != 0;
-      std::uint8_t* pixel = image->rgba.data() + (y * 16 + x) * 4;
+      std::uint8_t* pixel = image->rgba.data() + ((y * 16 + x) * 4);
       const auto level = static_cast<std::uint8_t>(shown && !black ? 255 : 0);
       pixel[0] = level;
       pixel[1] = level;

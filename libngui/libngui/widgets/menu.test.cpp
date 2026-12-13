@@ -100,7 +100,10 @@ TEST(MenuTest, ItemsAreLaidOutAsInHaiku) {
   window.layout(false);
 
   // Then
-  float left, top, right, bottom;
+  float left;
+  float top;
+  float right;
+  float bottom;
   menu.get_item_margins(&left, &top, &right, &bottom);
   EXPECT_EQ((std::vector<float>{left, top, right, bottom}),
             (std::vector<float>{14, 2, 20, 0}));
@@ -2071,7 +2074,7 @@ TEST(MenuFieldTest, ChoosingAnItemChangesTheLabel) {
   // When
   field.click(center(before.item));
   const FieldState opened = field.ask();
-  ASSERT_EQ(opened.items.size(), 3u);
+  ASSERT_EQ(opened.items.size(), 3U);
   field.click(center(opened.items[2]));
   const FieldState chosen = field.ask();
   field.key(keys::down_arrow);
@@ -2150,12 +2153,13 @@ class MarginLook : public test::StubLook {
             .extended_caps = {}};
   }
 
-  look::Insets menu_item_margins(const text::TextSystem&) const override {
+  look::Insets menu_item_margins(
+      const text::TextSystem& /*text*/) const override {
     return {.left = 30, .top = 3, .right = 20, .bottom = 1};
   }
 
-  void draw_menu_item_mark(look::DrawContext&, const gfx::Rect& margin,
-                           const gfx::Color&,
+  void draw_menu_item_mark(look::DrawContext& /*context*/,
+                           const gfx::Rect& margin, const gfx::Color& /*color*/,
                            look::ControlStateFlags flags) const override {
     marks.push_back({margin, flags});
   }
@@ -2247,7 +2251,7 @@ TEST(MenuItemLookTest, TheLooksMarginsAndMarkShapeTheItems) {
             (look::Insets{30, 3, 20, 1}));
   const gfx::Rect frame = two->frame();
   EXPECT_EQ(two->content_location().x, frame.x0 + 30);
-  ASSERT_EQ(marks.size(), 1u);
+  ASSERT_EQ(marks.size(), 1U);
   EXPECT_EQ(marks[0].margin,
             (gfx::Rect{frame.x0, frame.y0, frame.x0 + 30, frame.y1}));
   EXPECT_FALSE(marks[0].flags.has(look::ControlState::disabled));
@@ -2280,7 +2284,7 @@ TEST(MenuItemLookTest, AWiderMarginKeepsTheFieldsLabelInPlace) {
   const FieldState opened = field.ask();
 
   // Then
-  ASSERT_EQ(opened.items.size(), 3u);
+  ASSERT_EQ(opened.items.size(), 3U);
   EXPECT_EQ(opened.items[1].x0, before.item.x0 - 8 - (30 - haiku));
 }
 
@@ -2373,7 +2377,7 @@ TEST(MenuFieldTest, GoOnTheFieldsMenuStaysInThatMenu) {
     const FieldState released_over_bar = field.ask();
     field.go_menu({250, 150});
     const FieldState reopened = field.ask();
-    ASSERT_EQ(reopened.items.size(), 3u);
+    ASSERT_EQ(reopened.items.size(), 3U);
     clock.advance(1s);
     field.mouse(msg_mouse_moved, center(before.item), 0);
     field.mouse(msg_mouse_moved, center(reopened.items[2]), 0);
@@ -2416,7 +2420,7 @@ TEST(MenuTest, AMenuIsNotRedrawnAfterSticky) {
   const widgets::Menu menu("menu");
 
   // When
-  const bool redraw = menu.is_redraw_after_sticky();
+  const bool redraw = ngui::widgets::Menu::is_redraw_after_sticky();
 
   // Then
   EXPECT_FALSE(redraw);

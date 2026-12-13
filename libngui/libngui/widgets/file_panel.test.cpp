@@ -163,17 +163,17 @@ TEST(FilePanelTest, AnOpenPanelSendsThePathsThenCancel) {
   // Then
   EXPECT_TRUE(showing);
   EXPECT_FALSE(panel.is_showing());
-  ASSERT_EQ(dialogs.size(), 1u);
+  ASSERT_EQ(dialogs.size(), 1U);
   EXPECT_EQ(dialogs[0].kind, platform::extension::FileDialogSpec::Kind::open);
   EXPECT_TRUE(dialogs[0].many);
   EXPECT_EQ(dialogs[0].location, "/home");
   EXPECT_EQ(dialogs[0].title, "Open a picture");
   EXPECT_EQ(dialogs[0].accept_label, "Load");
   EXPECT_EQ(dialogs[0].cancel_label, "Never mind");
-  ASSERT_EQ(dialogs[0].filters.size(), 1u);
+  ASSERT_EQ(dialogs[0].filters.size(), 1U);
   EXPECT_EQ(dialogs[0].filters[0].second, "png;jpg");
   EXPECT_EQ(dialogs[0].parent, nullptr);
-  ASSERT_EQ(received.size(), 2u);
+  ASSERT_EQ(received.size(), 2U);
   EXPECT_EQ(received[0].what, msg_refs_received);
   EXPECT_EQ(received[0].get_string("paths", ""), "/home/a.png");
   EXPECT_EQ(received[0].find_string("paths", 1).value_or(""), "/home/b ä.jpg");
@@ -218,13 +218,13 @@ TEST(FilePanelTest, ASavePanelSendsFolderAndName) {
       app.platform().dialogs();
 
   // Then
-  ASSERT_EQ(dialogs.size(), 3u);
+  ASSERT_EQ(dialogs.size(), 3U);
   EXPECT_EQ(dialogs[0].kind, platform::extension::FileDialogSpec::Kind::save);
   EXPECT_FALSE(dialogs[0].many);
   // joined with the system's separator (a backslash under Windows)
   EXPECT_EQ(dialogs[0].location,
             (std::filesystem::path("/tmp/x") / "out.txt").string());
-  ASSERT_EQ(received.size(), 4u);
+  ASSERT_EQ(received.size(), 4U);
   EXPECT_EQ(received[0].what, save_me);
   EXPECT_EQ(received[0].get_string("directory", ""), "/tmp/x/sub");
   EXPECT_EQ(received[0].get_string("name", ""), "out.txt");
@@ -282,10 +282,10 @@ TEST(FilePanelTest, AFilterThatIsNoListOfExtensionsIsRefused) {
         << results[i].error().message;
     EXPECT_FALSE(showing[i]) << refused[i];
   }
-  EXPECT_EQ(dialogs_for_refused, 0u);
+  EXPECT_EQ(dialogs_for_refused, 0U);
   EXPECT_TRUE(shown.has_value());
-  ASSERT_EQ(dialogs.size(), 1u);
-  ASSERT_EQ(dialogs[0].filters.size(), 3u);
+  ASSERT_EQ(dialogs.size(), 1U);
+  ASSERT_EQ(dialogs[0].filters.size(), 3U);
   EXPECT_EQ(dialogs[0].filters[0].second, "tar.gz;7z");
   EXPECT_EQ(dialogs[0].filters[1].second, "*");
   EXPECT_EQ(dialogs[0].filters[2].second, "x-y_1");
@@ -345,7 +345,7 @@ TEST(FilePanelTest, ASaveNameThatIsNoUtf8IsLeftOutOnWindows) {
       app.platform().dialogs();
 
   // Then
-  ASSERT_EQ(dialogs.size(), 1u);
+  ASSERT_EQ(dialogs.size(), 1U);
 #ifdef _WIN32
   EXPECT_EQ(dialogs[0].location, "/tmp/x");
 #else
@@ -399,9 +399,9 @@ TEST(FilePanelTest, FoldersHidingModalityAndNoPlatform) {
   const auto without_platform = orphan.show();
 
   // Then
-  ASSERT_EQ(dialogs.size(), 4u);
+  ASSERT_EQ(dialogs.size(), 4U);
   EXPECT_EQ(dialogs[0].kind, platform::extension::FileDialogSpec::Kind::folder);
-  ASSERT_EQ(received.size(), 2u);
+  ASSERT_EQ(received.size(), 2U);
   EXPECT_EQ(received[0].get_string("paths", ""), "/kept");
   EXPECT_EQ(received[1].what, msg_cancel);
   ASSERT_FALSE(windows.empty());

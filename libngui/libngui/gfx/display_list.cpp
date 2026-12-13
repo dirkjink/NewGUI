@@ -195,8 +195,8 @@ bool is_valid_payload(OpCode code, std::span<const std::byte> payload,
       }
       const auto record = read_value<PointsRecord>(payload.data());
       const bool polygon = code == OpCode::fill_convex_polygon;
-      if (record.count < (polygon ? 3u : 2u) ||
-          record.closed > (polygon ? 0u : 1u) ||
+      if (record.count < (polygon ? 3U : 2U) ||
+          record.closed > (polygon ? 0U : 1U) ||
           payload.size() !=
               sizeof(PointsRecord) + std::uint64_t(record.count) * 8 ||
           !is_valid(record.paint)) {
@@ -214,10 +214,10 @@ bool is_valid_payload(OpCode code, std::span<const std::byte> payload,
       }
       const auto record = read_value<PathRecord>(payload.data());
       const std::uint64_t verb_bytes =
-          (std::uint64_t(record.verb_count) + 3) & ~3ull;
+          (std::uint64_t(record.verb_count) + 3) & ~3ULL;
       if (record.verb_count == 0 || record.reserved[0] != 0 ||
           record.reserved[1] != 0 || record.reserved[2] != 0 ||
-          record.fill_rule > (code == OpCode::fill_path ? 1u : 0u) ||
+          record.fill_rule > (code == OpCode::fill_path ? 1U : 0U) ||
           payload.size() != sizeof(PathRecord) + verb_bytes +
                                 std::uint64_t(record.point_count) * 8 ||
           !is_valid(record.paint)) {
@@ -278,10 +278,10 @@ bool is_valid_payload(OpCode code, std::span<const std::byte> payload,
       const auto record = read_value<GlyphRunRecord>(payload.data());
       const std::uint64_t glyphs = record.glyph_count;
       const std::uint64_t text_padded =
-          (std::uint64_t(record.text_bytes) + 3) & ~3ull;
+          (std::uint64_t(record.text_bytes) + 3) & ~3ULL;
       const std::uint64_t expected =
-          sizeof(GlyphRunRecord) + glyphs * 4 + glyphs * 8 +
-          std::uint64_t(record.cluster_count) * 4 + text_padded;
+          sizeof(GlyphRunRecord) + (glyphs * 4) + (glyphs * 8) +
+          (std::uint64_t(record.cluster_count) * 4) + text_padded;
       if (payload.size() != expected || !is_finite(record.size_px) ||
           record.size_px <= 0 || !record.origin.is_finite() ||
           !record.color.is_valid() || glyphs == 0 ||
@@ -289,10 +289,10 @@ bool is_valid_payload(OpCode code, std::span<const std::byte> payload,
           (record.cluster_count != 0 && record.text_bytes == 0)) {
         return false;
       }
-      const std::size_t positions_at = sizeof(GlyphRunRecord) + glyphs * 4;
-      const std::size_t clusters_at = positions_at + glyphs * 8;
+      const std::size_t positions_at = sizeof(GlyphRunRecord) + (glyphs * 4);
+      const std::size_t clusters_at = positions_at + (glyphs * 8);
       const std::size_t text_at =
-          clusters_at + std::size_t(record.cluster_count) * 4;
+          clusters_at + (std::size_t(record.cluster_count) * 4);
       const auto positions = read_array<Point>(payload, positions_at, glyphs);
       const auto clusters =
           read_array<std::uint32_t>(payload, clusters_at, record.cluster_count);
@@ -366,10 +366,10 @@ std::uint16_t Op::flags() const {
   return read_value<std::uint16_t>(header_ + 2);
 }
 
-QuarterTurn Op::turn() const { return static_cast<QuarterTurn>(flags() & 3u); }
+QuarterTurn Op::turn() const { return static_cast<QuarterTurn>(flags() & 3U); }
 
 float Op::false_bold_width() const {
-  return static_cast<float>(flags() >> 2) / 16.0f;
+  return static_cast<float>(flags() >> 2) / 16.0F;
 }
 
 std::uint32_t Op::clip_index() const {

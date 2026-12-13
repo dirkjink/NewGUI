@@ -18,7 +18,7 @@ class MenuField;
 namespace ngui::widgets::details {
 
 // Haiku's kVMargin: the space between the menu field's frame and its bar.
-inline constexpr float menu_field_margin = 2.0f;
+inline constexpr float menu_field_margin = 2.0F;
 
 class MenuFieldBar : public widgets::MenuBar {
  public:

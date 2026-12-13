@@ -167,7 +167,7 @@ void DisplayListBuilder::stroke_polyline(std::uint32_t clip,
   const PointsRecord record = {
       .paint = PaintRecord::from(paint),
       .count = static_cast<std::uint32_t>(points.size()),
-      .closed = closed ? 1u : 0u};
+      .closed = closed ? 1U : 0U};
   const std::size_t offset =
       begin_op(OpCode::stroke_polyline, clip, record, points.size_bytes());
   write(offset, points.data(), points.size_bytes());
@@ -247,7 +247,7 @@ void DisplayListBuilder::draw_glyph_run(std::uint32_t clip, const GlyphRun& run,
       run.clusters.size_bytes() + padded(run.text.size());
   // the false bold width in 1/16 pixels above the turn (extended profile)
   const auto bold = static_cast<std::uint16_t>(
-      std::clamp(std::lround(run.false_bold_width * 16.0f), 0L, 0x3fffL));
+      std::clamp(std::lround(run.false_bold_width * 16.0F), 0L, 0x3fffL));
   std::size_t offset = begin_op(
       OpCode::draw_glyph_run, clip, record, trailing,
       static_cast<std::uint16_t>(static_cast<std::uint16_t>(bold << 2) |

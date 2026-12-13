@@ -44,9 +44,9 @@ bool LinearGradient::is_valid() const {
     return false;
   }
 
-  float previous = 0.0f;
+  float previous = 0.0F;
   for (const GradientStop& stop : used_stops()) {
-    if (!(stop.offset >= previous && stop.offset <= 1.0f) ||
+    if (!(stop.offset >= previous && stop.offset <= 1.0F) ||
         !stop.color.is_valid()) {
       return false;
     }
@@ -62,13 +62,13 @@ Color LinearGradient::color_at(Point point) const {
   // never NaN.
   const double dx = static_cast<double>(p1.x) - p0.x;
   const double dy = static_cast<double>(p1.y) - p0.y;
-  const double length_squared = dx * dx + dy * dy;
+  const double length_squared = (dx * dx) + (dy * dy);
   if (length_squared == 0.0) {
     return used.back().color;
   }
 
-  const double projection = (static_cast<double>(point.x) - p0.x) * dx +
-                            (static_cast<double>(point.y) - p0.y) * dy;
+  const double projection = ((static_cast<double>(point.x) - p0.x) * dx) +
+                            ((static_cast<double>(point.y) - p0.y) * dy);
   const double unclamped = projection / length_squared;
 
   // Before the first and after the last stop are decided on the unclamped

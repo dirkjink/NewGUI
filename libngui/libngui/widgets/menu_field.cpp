@@ -25,9 +25,9 @@
  *      John Scipione, jscipione@gmail.com
  */
 
+#include <algorithm>
 #include <libngui/widgets/menu_field.hpp>
 
-#include <algorithm>
 #include <cmath>
 #include <utility>
 
@@ -49,7 +49,7 @@ namespace ngui::widgets {
 
 namespace {
 
-constexpr float min_menu_bar_width = 20.0f;
+constexpr float min_menu_bar_width = 20.0F;
 // found by experimenting on BeOS R5
 constexpr float v_margin = details::menu_field_margin;
 
@@ -317,7 +317,7 @@ void MenuField::fit_without_layout() {
     }
   }
 
-  resize_to(width, menu_bar_->bounds().height() + v_margin * 2);
+  resize_to(width, menu_bar_->bounds().height() + (v_margin * 2));
 }
 
 void MenuField::mouse_down(gfx::Point /* where*/) {
@@ -451,7 +451,7 @@ void MenuField::set_divider(float position) {
   position = std::round(position);
 
   float delta = divider_ - position;
-  if (delta == 0.0f) {
+  if (delta == 0.0F) {
     return;
   }
 
@@ -572,13 +572,9 @@ void MenuField::do_layout() {
 
   // validate current size
   gfx::Size size = {bounds().width(), bounds().height()};
-  if (size.w < layout_data_.min.w) {
-    size.w = layout_data_.min.w;
-  }
+  size.w = std::max(size.w, layout_data_.min.w);
 
-  if (size.h < layout_data_.min.h) {
-    size.h = layout_data_.min.h;
-  }
+  size.h = std::max(size.h, layout_data_.min.h);
 
   // divider
   float divider = 0;
@@ -613,7 +609,7 @@ void MenuField::init_object(std::string_view label) {
 
   // NewGUI: Haiku's Frame().width() is one less than the pixel count
   if (!label.empty()) {
-    divider_ = std::floor((frame().width() - 1) / 2.0f);
+    divider_ = std::floor((frame().width() - 1) / 2.0F);
   } else {
     divider_ = 0;
   }
@@ -807,9 +803,7 @@ void MenuField::validate_layout_data() {
     min.w += divider;
   }
 
-  if (layout_data_.label_height > min.h) {
-    min.h = layout_data_.label_height;
-  }
+  min.h = std::max(layout_data_.label_height, min.h);
 
   layout_data_.min = min;
   layout_data_.valid = true;

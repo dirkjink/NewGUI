@@ -19,9 +19,9 @@
  *      John Scipione, jscipione@gmail.com
  */
 
+#include <algorithm>
 #include <libngui/widgets/abstract_spinner.hpp>
 
-#include <algorithm>
 #include <cmath>
 #include <optional>
 #include <string>
@@ -54,7 +54,7 @@ namespace {
 
 // Haiku's margin of the text field's frame around its text view, which
 // the buttons keep from the spinner's edges and sizes them by.
-constexpr float frame_margin = 2.0f;
+constexpr float frame_margin = 2.0F;
 
 // NewGUI: how far the text view lies inside the frame the look draws
 // around it, as in a text control (ControlLook::text_control_insets(), 18.13;
@@ -158,7 +158,7 @@ class AbstractSpinner::Button : public View {
     } else if (is_mouse_down_) {
       fg_tint = look::darken_max_tint;
     } else {
-      fg_tint = 1.777f;  // 216 --> 48.2 (48)
+      fg_tint = 1.777F;  // 216 --> 48.2 (48)
     }
 
     float bg_tint;
@@ -170,11 +170,11 @@ class AbstractSpinner::Button : public View {
 
     const gfx::Color bg_color = view_color().value_or(
         context.palette.get(look::ColorRole::control_background));
-    if (bg_color.r + bg_color.g + bg_color.b <= 128.0f / 255 * 3) {
+    if (bg_color.r + bg_color.g + bg_color.b <= 128.0F / 255 * 3) {
       // if dark background make the tint lighter
-      frame_tint = 2.0f - frame_tint;
-      fg_tint = 2.0f - fg_tint;
-      bg_tint = 2.0f - bg_tint;
+      frame_tint = 2.0F - frame_tint;
+      fg_tint = 2.0F - fg_tint;
+      bg_tint = 2.0F - bg_tint;
     }
 
     look::BorderFlags borders = look::Border::top | look::Border::bottom;
@@ -213,7 +213,7 @@ class AbstractSpinner::Button : public View {
                 ? look::ArrowDirection::right
                 : look::ArrowDirection::left;
 
-        rect.inset_by(0.0f, 1.0f);
+        rect.inset_by(0.0F, 1.0F);
         look.draw_arrow_shape(context, rect, bg_color, arrow_direction, {},
                               fg_tint);
         break;
@@ -225,7 +225,7 @@ class AbstractSpinner::Button : public View {
                 ? look::ArrowDirection::up
                 : look::ArrowDirection::down;
 
-        rect.inset_by(0.0f, 1.0f);
+        rect.inset_by(0.0F, 1.0F);
         look.draw_arrow_shape(context, rect, bg_color, arrow_direction, {},
                               fg_tint);
         break;
@@ -765,7 +765,7 @@ void AbstractSpinner::resize_to_preferred() {
         std::ceil(ngui::details::ViewText::width(own_font(), text, label())) +
         look().default_label_spacing(text);
   } else {
-    divider_ = 0.0f;
+    divider_ = 0.0F;
   }
 
   layout_text_view();
@@ -804,7 +804,7 @@ void AbstractSpinner::set_divider(float position) {
   position = std::round(position);
 
   const float delta = divider_ - position;
-  if (delta == 0.0f) {
+  if (delta == 0.0F) {
     return;
   }
 
@@ -1040,15 +1040,15 @@ void AbstractSpinner::draw_label(look::DrawContext& context) {
   float x;
   switch (alignment_) {
     case layout::HorizontalAlignment::right:
-      x = divider_ - layout_data_.label_width - 3.0f;
+      x = divider_ - layout_data_.label_width - 3.0F;
       break;
 
     case layout::HorizontalAlignment::center:
-      x = divider_ - std::round(layout_data_.label_width / 2.0f);
+      x = divider_ - std::round(layout_data_.label_width / 2.0F);
       break;
 
     default:
-      x = 0.0f;
+      x = 0.0F;
       break;
   }
 
@@ -1059,7 +1059,7 @@ void AbstractSpinner::draw_label(look::DrawContext& context) {
   const float y =
       rect.y0 +
       std::round((rect.height() - font_height.ascent - font_height.descent) /
-                 2.0f) +
+                 2.0F) +
       font_height.ascent;
 
   look::ControlStateFlags flags;
@@ -1105,7 +1105,7 @@ void AbstractSpinner::init_object() {
     divider_ = ngui::details::ViewText::width(own_font(), text, label()) +
                look().default_label_spacing(text);
   } else {
-    divider_ = 0.0f;
+    divider_ = 0.0F;
   }
 
   Control::set_enabled(true);
@@ -1119,7 +1119,7 @@ void AbstractSpinner::init_object() {
   gfx::Rect increment_frame;
   geometry(rect, text_frame, decrement_frame, increment_frame);
   const gfx::Rect text_rect = {0, 0, text_frame.width(),
-                               std::max(text_frame.height(), 0.0f)};
+                               std::max(text_frame.height(), 0.0F)};
   text_view_ = static_cast<Field*>(
       add_child(std::make_unique<Field>(text_frame, text_rect)));
 
@@ -1147,7 +1147,7 @@ void AbstractSpinner::layout_text_view() {
   gfx::Rect decrement_frame;
   gfx::Rect increment_frame;
   geometry(rect, text_frame, decrement_frame, increment_frame);
-  const float height = std::max(text_frame.height(), 0.0f);
+  const float height = std::max(text_frame.height(), 0.0F);
 
   text_view_->move_to({text_frame.x0, text_frame.y0});
   text_view_->resize_to(text_frame.width(), height);
@@ -1172,10 +1172,10 @@ void AbstractSpinner::layout_text_view() {
 void AbstractSpinner::geometry(const gfx::Rect& rect, gfx::Rect& text_frame,
                                gfx::Rect& decrement_frame,
                                gfx::Rect& increment_frame) const {
-  const float width = std::max(rect.height() - 2 * frame_margin, 0.0f);
+  const float width = std::max(rect.height() - (2 * frame_margin), 0.0F);
   const float right = rect.x1 - frame_margin;
-  const float buttons = look().has_stepper() ? 1.0f : 2.0f;
-  const float field_right = std::max(rect.x0, right - buttons * width - 1);
+  const float buttons = look().has_stepper() ? 1.0F : 2.0F;
+  const float field_right = std::max(rect.x0, right - (buttons * width) - 1);
   const look::Insets margin = margin_of(look());
   text_frame = {rect.x0 + margin.left, rect.y0 + margin.top,
                 std::max(rect.x0 + margin.left, field_right - margin.right),
@@ -1186,7 +1186,7 @@ void AbstractSpinner::geometry(const gfx::Rect& rect, gfx::Rect& text_frame,
     decrement_frame = {right - width, middle, right, rect.y1};
     return;
   }
-  decrement_frame = {right - 2 * width, rect.y0, right - width, rect.y1};
+  decrement_frame = {right - (2 * width), rect.y0, right - width, rect.y1};
   increment_frame = {right - width, rect.y0, right, rect.y1};
 }
 
@@ -1286,22 +1286,20 @@ void AbstractSpinner::validate_layout_data() {
     text_view_height = *height;
   }
   // NewGUI: a look's stepper takes one button's width (18.14)
-  const float buttons = look().has_stepper() ? 1.0f : 2.0f;
+  const float buttons = look().has_stepper() ? 1.0F : 2.0F;
   const float text_view_width = min_text_width + margin.left + margin.right -
-                                2 * frame_margin + text_view_height * buttons +
-                                1;
+                                (2 * frame_margin) +
+                                (text_view_height * buttons) + 1;
 
   layout_data_.text_view_width = text_view_width;
   layout_data_.text_view_height = text_view_height;
 
   gfx::Size min(text_view_width, text_view_height);
-  if (divider > 0.0f) {
+  if (divider > 0.0F) {
     min.w += divider;
   }
 
-  if (layout_data_.label_height > min.h) {
-    min.h = layout_data_.label_height;
-  }
+  min.h = std::max(layout_data_.label_height, min.h);
 
   layout_data_.min = min;
   layout_data_.valid = true;

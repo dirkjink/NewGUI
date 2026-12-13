@@ -14,17 +14,17 @@
 namespace test_flags {
 
 enum class State : std::uint32_t {
-  focused = 1u << 0,
-  clicked = 1u << 1,
-  disabled = 1u << 2
+  focused = 1U << 0,
+  clicked = 1U << 1,
+  disabled = 1U << 2
 };
 LIBNGUI_FLAG_ENUM(State)
 
 enum class Border : std::uint8_t {
-  left = 1u << 0,
-  right = 1u << 1,
-  top = 1u << 2,
-  bottom = 1u << 3
+  left = 1U << 0,
+  right = 1U << 1,
+  top = 1U << 2,
+  bottom = 1U << 3
 };
 LIBNGUI_FLAG_ENUM(Border)
 
@@ -60,8 +60,8 @@ TEST(FlagsTest, CombineAndQuery) {
   static_assert(state.has_any(State::clicked | State::disabled));
   static_assert(!StateFlags().has_any(State::focused));
   static_assert(StateFlags().is_empty());
-  static_assert(state.raw() == 0b011u);
-  static_assert(StateFlags::from_raw(0b011u) == state);
+  static_assert(state.raw() == 0b011U);
+  static_assert(StateFlags::from_raw(0b011U) == state);
 }
 
 TEST(FlagsTest, ModifyInPlace) {
@@ -85,9 +85,9 @@ TEST(FlagsTest, ModifyInPlace) {
   EXPECT_EQ(borders, BorderFlags(Border::right));
   borders.clear(Border::right);
   EXPECT_TRUE(borders.is_empty());
-  EXPECT_EQ((~BorderFlags(Border::left)).raw(), 0xfeu);
-  EXPECT_EQ((BorderFlags(Border::left) & Border::right).raw(), 0u);
-  EXPECT_EQ((BorderFlags(Border::left) ^ Border::left).raw(), 0u);
+  EXPECT_EQ((~BorderFlags(Border::left)).raw(), 0xfeU);
+  EXPECT_EQ((BorderFlags(Border::left) & Border::right).raw(), 0U);
+  EXPECT_EQ((BorderFlags(Border::left) ^ Border::left).raw(), 0U);
 }
 
 }  // namespace

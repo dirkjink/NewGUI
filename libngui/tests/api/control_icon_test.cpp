@@ -171,7 +171,7 @@ TEST(ControlIconTest, BitmapsAwayFromTheOriginKeepTheirLastColumn) {
   //
   // Given
   PlainControl control;
-  gfx::Bitmap bitmap({4048.1877f, 0, 4219.6436f, 10}, gfx::ColorSpace::rgba32);
+  gfx::Bitmap bitmap({4048.1877F, 0, 4219.6436F, 10}, gfx::ColorSpace::rgba32);
   ASSERT_EQ(bitmap.pixel_width(), 172);
   for (std::int32_t y = 0; y < 10; y++) {
     std::uint8_t* pixel =

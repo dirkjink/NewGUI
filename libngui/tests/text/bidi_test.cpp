@@ -40,13 +40,14 @@ using namespace ngui;
 using namespace ngui::text;
 using namespace std::chrono_literals;
 
-constexpr float tolerance = 1e-3f;
+constexpr float tolerance = 1e-3F;
 
 // Hebrew and Arabic come from the test fonts (tests/data/fonts/README.md).
 class RightToLeftSource : public FontSource {
  public:
   [[nodiscard]] std::optional<FontLocation> fallback(
-      char32_t code_point, const text::FontFamilyStyle&) const override {
+      char32_t code_point,
+      const text::FontFamilyStyle& /*like*/) const override {
     const std::string directory(LIBNGUI_TEST_FONTS_DIR);
     if (code_point >= 0x0590 && code_point <= 0x05ff) {
       return FontLocation{.path = directory + "/NotoSansHebrew-Subset.ttf",
@@ -149,18 +150,18 @@ TEST(BidiTest, ShapingOrdersMirrorsAndJoins) {
 
   // Then
   EXPECT_EQ(mixed.clusters, (std::vector<std::uint32_t>{0, 1, 2, 9, 7, 5, 3}));
-  ASSERT_EQ(mixed.font_runs.size(), 2u);
-  EXPECT_EQ(mixed.font_runs[0].end, 3u);
-  EXPECT_GE(mixed.font_runs[1].font, 4u);
+  ASSERT_EQ(mixed.font_runs.size(), 2U);
+  EXPECT_EQ(mixed.font_runs[0].end, 3U);
+  EXPECT_GE(mixed.font_runs[1].font, 4U);
   for (std::size_t g = 3; g < mixed.glyphs.size(); g++) {
-    EXPECT_NE(mixed.glyphs[g], 0u);
+    EXPECT_NE(mixed.glyphs[g], 0U);
   }
   EXPECT_EQ(brackets.clusters, (std::vector<std::uint32_t>{5, 3, 2, 0}));
-  ASSERT_EQ(brackets.glyphs.size(), 4u);
+  ASSERT_EQ(brackets.glyphs.size(), 4U);
   EXPECT_EQ(brackets.glyphs[0], open.glyphs[0]);
   EXPECT_EQ(brackets.glyphs[2], close.glyphs[0]);
   ASSERT_FALSE(word.glyphs.empty());
-  EXPECT_EQ(word.clusters.back(), 0u);
+  EXPECT_EQ(word.clusters.back(), 0U);
   EXPECT_NE(word.glyphs.back(), isolated.glyphs[0]);
   EXPECT_EQ(reversed.clusters, (std::vector<std::uint32_t>{1, 0}));
   EXPECT_NEAR(reversed.advance, forward.advance, tolerance);
@@ -201,14 +202,14 @@ TEST(BidiTest, LayoutPutsCaretsWhereTheCharactersAre) {
 
   // Then
   EXPECT_GT(before_shin, after_abc);
-  EXPECT_NEAR(before_shin, line_width - word, 0.5f);
+  EXPECT_NEAR(before_shin, line_width - word, 0.5F);
   EXPECT_GT(before_lamed, before_vav);
   EXPECT_GT(before_vav, before_mem);
   EXPECT_GT(before_mem, before_shin);
-  EXPECT_NEAR(at_end, line_width, 0.5f);
+  EXPECT_NEAR(at_end, line_width, 0.5F);
   EXPECT_NEAR(hebrew.line_at(0).width, word, tolerance);
-  EXPECT_NEAR(hebrew.point_at(0).x, word, 0.5f);
-  EXPECT_NEAR(hebrew.point_at(8).x, 0, 0.5f);
+  EXPECT_NEAR(hebrew.point_at(0).x, word, 0.5F);
+  EXPECT_NEAR(hebrew.point_at(8).x, 0, 0.5F);
 }
 
 // The offsets the caret goes through from \a from, moving with \a move
@@ -266,12 +267,12 @@ TEST(BidiTest, CaretsMoveHitAndSelectVisually) {
                                              15, 16}));
   EXPECT_EQ(left, (std::vector<std::size_t>{15, 14, 13, 12, 6, 8, 10, 4, 3, 2,
                                             1, 0}));
-  EXPECT_EQ(in_shin, 6u);
-  EXPECT_EQ(at_word_end, 12u);
-  ASSERT_EQ(rects.size(), 2u);
-  EXPECT_NEAR(rects[0].x0, layout.point_at(2).x, 0.5f);
-  EXPECT_NEAR(rects[0].x1, layout.point_at(4).x, 0.5f);
-  EXPECT_NEAR(rects[1].x1, layout.point_at(12).x, 0.5f);
+  EXPECT_EQ(in_shin, 6U);
+  EXPECT_EQ(at_word_end, 12U);
+  ASSERT_EQ(rects.size(), 2U);
+  EXPECT_NEAR(rects[0].x0, layout.point_at(2).x, 0.5F);
+  EXPECT_NEAR(rects[0].x1, layout.point_at(4).x, 0.5F);
+  EXPECT_NEAR(rects[1].x1, layout.point_at(12).x, 0.5F);
   EXPECT_GT(rects[1].x0, rects[0].x1);
 }
 
@@ -290,7 +291,7 @@ TEST(BidiTest, TextViewsMoveAndHighlightVisually) {
   const auto text = with_right_to_left();
   text::TextSystem::set_default(text.get());
   widgets::TextView view({0, 0, 300, 50}, "view", {0, 0, 300, 50});
-  view.set_text((std::string("abc ") + shalom).c_str());
+  view.set_text(std::string("abc ") + shalom);
   view.select(3, 3);
 
   // When
@@ -344,8 +345,8 @@ TEST(BidiTest, ParagraphsEndAtEverySeparator) {
         << "separator of " << separator.size() << " bytes";
     EXPECT_EQ(layout.line_at(1).start, start);
     EXPECT_TRUE(layout.has_right_to_left());
-    EXPECT_NEAR(layout.point_at(start).x, word, 0.5f);
-    EXPECT_NEAR(layout.point_at(content.size()).x, 0, 0.5f);
+    EXPECT_NEAR(layout.point_at(start).x, word, 0.5F);
+    EXPECT_NEAR(layout.point_at(content.size()).x, 0, 0.5F);
   }
 }
 
@@ -384,12 +385,12 @@ TEST(BidiTest, TheCaretBeforeALineEndingStaysAfterTheText) {
     ASSERT_EQ(layout.count_lines(), 2);
     EXPECT_EQ(layout.line_at(1).start, 7 + ending.size());
     for (std::size_t offset = 7; offset < 7 + ending.size(); offset++) {
-      EXPECT_NEAR(layout.point_at(offset).x, abc_def, 0.5f)
+      EXPECT_NEAR(layout.point_at(offset).x, abc_def, 0.5F)
           << "offset " << offset;
     }
-    ASSERT_EQ(selection.size(), 1u);
-    EXPECT_NEAR(selection[0].x1 - selection[0].x0, def, 0.5f);
-    EXPECT_EQ(layout.offset_at({400, 5}), 7u);
+    ASSERT_EQ(selection.size(), 1U);
+    EXPECT_NEAR(selection[0].x1 - selection[0].x0, def, 0.5F);
+    EXPECT_EQ(layout.offset_at({400, 5}), 7U);
   }
 }
 
@@ -417,7 +418,7 @@ TEST(BidiTest, ControlsOfClassBInsideALineDoNotEndIt) {
 
   // Then
   ASSERT_EQ(layout.count_lines(), 1);
-  EXPECT_GE(layout.point_at(5).x, abcd - 0.5f);
+  EXPECT_GE(layout.point_at(5).x, abcd - 0.5F);
   EXPECT_GT(layout.point_at(5).x, layout.point_at(3).x);
   EXPECT_GE(layout.line_at(0).width, abcd - tolerance);
 }
@@ -478,7 +479,7 @@ TEST(BidiTest, ASelectionRedrawsOnlyTheLinesUnderIt) {
 
   // Then
   EXPECT_GE(region.count_rects(), 30);
-  EXPECT_GT(with_caret, 0u);
+  EXPECT_GT(with_caret, 0U);
   EXPECT_LT(selected, 5 * with_caret);
 }
 

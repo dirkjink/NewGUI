@@ -387,10 +387,10 @@ TEST(MessengerTest, MessengersHashAsTheyCompare) {
   const std::size_t after = looper.hash_value();
 
   // Then
-  EXPECT_EQ(set.size(), 3u);
+  EXPECT_EQ(set.size(), 3U);
   EXPECT_EQ(looper.hash_value(), Messenger(looper).hash_value());
   EXPECT_EQ(before, after);
-  EXPECT_EQ(set.count(looper), 1u);
+  EXPECT_EQ(set.count(looper), 1U);
 }
 
 TEST(MessengerTest, ALooperKnowsWhetherMessagesWait) {

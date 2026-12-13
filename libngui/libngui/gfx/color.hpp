@@ -5,6 +5,8 @@
  */
 #pragma once
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <initializer_list>
@@ -48,18 +50,15 @@ struct LIBNGUI_EXPORT Color {
 
 constexpr Color Color::from_rgba8(std::uint8_t red, std::uint8_t green,
                                   std::uint8_t blue, std::uint8_t alpha) {
-  return {static_cast<float>(red) / 255.0f, static_cast<float>(green) / 255.0f,
-          static_cast<float>(blue) / 255.0f,
-          static_cast<float>(alpha) / 255.0f};
+  return {static_cast<float>(red) / 255.0F, static_cast<float>(green) / 255.0F,
+          static_cast<float>(blue) / 255.0F,
+          static_cast<float>(alpha) / 255.0F};
 }
 
 inline bool Color::is_valid() const {
-  for (float component : {r, g, b, a}) {
-    if (!(component >= 0.0f && component <= 1.0f)) {
-      return false;
-    }
-  }
-  return true;
+  return std::ranges::all_of(std::array{r, g, b, a}, [](float component) {
+    return component >= 0.0F && component <= 1.0F;
+  });
 }
 
 constexpr Color Color::with_alpha(float alpha) const {

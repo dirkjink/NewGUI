@@ -53,22 +53,22 @@ TEST(LayoutDumpTest, AlignmentsHaveHaikusAccessors) {
   EXPECT_EQ(changed.horizontal, layout::HorizontalAlignment::center);
   EXPECT_FALSE(changed.is_vertical_set());
   for (const auto& [horizontal, expected] :
-       {std::pair{layout::HorizontalAlignment::left, 0.0f},
-        std::pair{layout::HorizontalAlignment::right, 1.0f},
-        std::pair{layout::HorizontalAlignment::center, 0.5f},
-        std::pair{layout::HorizontalAlignment::unset, -1.0f},
-        std::pair{layout::HorizontalAlignment::use_full_width, -2.0f}}) {
+       {std::pair{layout::HorizontalAlignment::left, 0.0F},
+        std::pair{layout::HorizontalAlignment::right, 1.0F},
+        std::pair{layout::HorizontalAlignment::center, 0.5F},
+        std::pair{layout::HorizontalAlignment::unset, -1.0F},
+        std::pair{layout::HorizontalAlignment::use_full_width, -2.0F}}) {
     const layout::Alignment alignment{
         .horizontal = horizontal, .vertical = layout::VerticalAlignment::unset};
     EXPECT_EQ(alignment.relative_horizontal(), expected);
     EXPECT_EQ(layout::LayoutUtils::relative_horizontal(alignment), expected);
   }
   for (const auto& [vertical, expected] :
-       {std::pair{layout::VerticalAlignment::top, 0.0f},
-        std::pair{layout::VerticalAlignment::bottom, 1.0f},
-        std::pair{layout::VerticalAlignment::middle, 0.5f},
-        std::pair{layout::VerticalAlignment::unset, -1.0f},
-        std::pair{layout::VerticalAlignment::use_full_height, -2.0f}}) {
+       {std::pair{layout::VerticalAlignment::top, 0.0F},
+        std::pair{layout::VerticalAlignment::bottom, 1.0F},
+        std::pair{layout::VerticalAlignment::middle, 0.5F},
+        std::pair{layout::VerticalAlignment::unset, -1.0F},
+        std::pair{layout::VerticalAlignment::use_full_height, -2.0F}}) {
     const layout::Alignment alignment{
         .horizontal = layout::HorizontalAlignment::unset, .vertical = vertical};
     EXPECT_EQ(alignment.relative_vertical(), expected);
@@ -126,7 +126,7 @@ TEST(LayoutDumpTest, TheLayoutTreeIsDumpedAsInHaiku) {
     return dump.find(part) != std::string::npos;
   };
   EXPECT_EQ(
-      dump.rfind("view P (ngui::layout::GroupView group):\n  frame: (", 0), 0u)
+      dump.rfind("view P (ngui::layout::GroupView group):\n  frame: (", 0), 0U)
       << dump;
   EXPECT_TRUE(has(")\n  min:   (")) << dump;
   EXPECT_TRUE(has("\n  [layout P (ngui::layout::GroupLayout)]\n")) << dump;
@@ -137,7 +137,7 @@ TEST(LayoutDumpTest, TheLayoutTreeIsDumpedAsInHaiku) {
       << dump;
   EXPECT_EQ(masked(item).rfind(
                 "item P (ngui::layout::SpaceLayoutItem):\n  frame: (", 0),
-            0u)
+            0U)
       << item;
   EXPECT_EQ(none, "<null view>\n");
 }

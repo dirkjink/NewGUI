@@ -100,9 +100,9 @@ LIBNGUI_FUZZ_TARGET(Rect) {
   const RRect normalized = RRect{.rect = a, .radii = radii}.normalized();
   LIBNGUI_FUZZ_CHECK(normalized.normalized() == normalized);
   const Radii fitted = normalized.radii;
-  const float limit = std::min(a.width(), a.height()) / 2.0f;
+  const float limit = std::min(a.width(), a.height()) / 2.0F;
   for (float radius : {fitted.tl, fitted.tr, fitted.br, fitted.bl}) {
-    LIBNGUI_FUZZ_CHECK(radius >= 0.0f && radius <= limit);
+    LIBNGUI_FUZZ_CHECK(radius >= 0.0F && radius <= limit);
   }
   LIBNGUI_FUZZ_CHECK(fitted.tl + fitted.tr <= a.width());
   LIBNGUI_FUZZ_CHECK(fitted.br + fitted.bl <= a.width());

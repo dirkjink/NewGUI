@@ -12,9 +12,9 @@
  *      Stefano Ceccherini, burton666@libero.it
  */
 
+#include <algorithm>
 #include <libngui/widgets/private/text_style_buffer.hpp>
 
-#include <algorithm>
 #include <string>
 
 namespace ngui::widgets::details {
@@ -232,18 +232,14 @@ std::vector<TextStyleRunEntry> TextStyleBuffer::get_style_range(
   const std::int32_t end_index = offset_to_run(end_offset);
 
   std::int32_t num_styles = end_index - start_index + 1;
-  if (num_styles < 1) {
-    num_styles = 1;
-  }
+  num_styles = std::max(num_styles, 1);
 
   std::vector<TextStyleRunEntry> result;
   for (std::int32_t index = 0; index < num_styles; index++) {
     const std::int32_t run_index = start_index + index;
     TextStyleRunEntry run = runs_[static_cast<std::size_t>(run_index)];
     run.offset -= start_offset;
-    if (run.offset < 0) {
-      run.offset = 0;
-    }
+    run.offset = std::max(run.offset, 0);
     result.push_back(run);
   }
 
@@ -377,9 +373,9 @@ std::int32_t TextStyleBuffer::offset_to_run(std::int32_t offset) const {
           // NOLINTNEXTLINE(bugprone-misplaced-widening-cast)
           || offset < runs_[static_cast<std::size_t>(index + 1)].offset) {
         break;
-      } else {
-        min_index = index + 1;
       }
+      min_index = index + 1;
+
     } else {
       max_index = index;
     }

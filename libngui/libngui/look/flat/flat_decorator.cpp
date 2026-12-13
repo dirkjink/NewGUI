@@ -38,7 +38,7 @@ using decor::stroke_rect;
 
 namespace {
 
-constexpr float border_resize_length = 22.0f;
+constexpr float border_resize_length = 22.0F;
 
 }  // namespace
 
@@ -53,16 +53,16 @@ void FlatDecorator::get_component_colors(Component component,
   switch (component) {
     case component_tab:
       if (focus) {
-        colors[color_tab_frame_light] = tint_color(focus_tab_color_, 1.0f);
-        colors[color_tab_frame_dark] = tint_color(focus_tab_color_, 1.2f);
+        colors[color_tab_frame_light] = tint_color(focus_tab_color_, 1.0F);
+        colors[color_tab_frame_dark] = tint_color(focus_tab_color_, 1.2F);
         colors[color_tab] = focus_tab_color_;
         colors[color_tab_light] = focus_tab_color_light_;
         colors[color_tab_bevel] = focus_tab_color_bevel_;
         colors[color_tab_shadow] = focus_tab_color_shadow_;
         colors[color_tab_text] = focus_text_color_;
       } else {
-        colors[color_tab_frame_light] = tint_color(non_focus_tab_color_, 1.0f);
-        colors[color_tab_frame_dark] = tint_color(non_focus_tab_color_, 1.2f);
+        colors[color_tab_frame_light] = tint_color(non_focus_tab_color_, 1.0F);
+        colors[color_tab_frame_dark] = tint_color(non_focus_tab_color_, 1.2F);
         colors[color_tab] = non_focus_tab_color_;
         colors[color_tab_light] = non_focus_tab_color_light_;
         colors[color_tab_bevel] = non_focus_tab_color_bevel_;
@@ -87,66 +87,66 @@ void FlatDecorator::get_component_colors(Component component,
           focus ? focus_tab_color_ : non_focus_tab_color_;
       const rgb_color frame_color =
           focus ? focus_frame_color_ : non_focus_frame_color_;
-      colors[0] = tint_color(tab_color, 1.2f);    // borde exterior
-      colors[1] = tint_color(tab_color, 1.0f);    // borde top
-      colors[2] = tint_color(tab_color, 1.0f);    // borde top
-      colors[3] = tint_color(tab_color, 1.0f);    // borde top
-      colors[4] = tint_color(frame_color, 1.1f);  // borde interior
-      colors[5] = tint_color(frame_color, 1.1f);  // borde menu 1
+      colors[0] = tint_color(tab_color, 1.2F);    // borde exterior
+      colors[1] = tint_color(tab_color, 1.0F);    // borde top
+      colors[2] = tint_color(tab_color, 1.0F);    // borde top
+      colors[3] = tint_color(tab_color, 1.0F);    // borde top
+      colors[4] = tint_color(frame_color, 1.1F);  // borde interior
+      colors[5] = tint_color(frame_color, 1.1F);  // borde menu 1
       break;
     }
     case component_resize_corner:
       if (focus) {
-        colors[0] = tint_color(focus_frame_color_, 1.25f);  // borde exterior
-        colors[1] = tint_color(focus_frame_color_, 1.0f);   // borde top
-        colors[2] = tint_color(focus_frame_color_, 1.0f);   // borde top
-        colors[3] = tint_color(focus_tab_color_, 1.0f);     // borde top
-        colors[4] = tint_color(focus_frame_color_, 1.1f);   // borde interior
-        colors[5] = tint_color(focus_frame_color_, 1.1f);   // borde menu 1
+        colors[0] = tint_color(focus_frame_color_, 1.25F);  // borde exterior
+        colors[1] = tint_color(focus_frame_color_, 1.0F);   // borde top
+        colors[2] = tint_color(focus_frame_color_, 1.0F);   // borde top
+        colors[3] = tint_color(focus_tab_color_, 1.0F);     // borde top
+        colors[4] = tint_color(focus_frame_color_, 1.1F);   // borde interior
+        colors[5] = tint_color(focus_frame_color_, 1.1F);   // borde menu 1
       } else {
         colors[0] =
-            tint_color(non_focus_frame_color_, 1.25f);  // borde exterior
+            tint_color(non_focus_frame_color_, 1.25F);  // borde exterior
         colors[1] = tint_color(non_focus_frame_color_, compat::B_NO_TINT);
         colors[2] = tint_color(non_focus_frame_color_, compat::B_NO_TINT);
         colors[3] = tint_color(non_focus_frame_color_, compat::B_NO_TINT);
-        colors[4] = tint_color(non_focus_frame_color_, 1.1f);  // borde interior
-        colors[5] = tint_color(non_focus_frame_color_, 1.1f);  // borde menu 1
+        colors[4] = tint_color(non_focus_frame_color_, 1.1F);  // borde interior
+        colors[5] = tint_color(non_focus_frame_color_, 1.1F);  // borde menu 1
       }
       break;
     case component_left_border:
     case component_right_border:
       if (focus) {
-        colors[0] = tint_color(focus_frame_color_, 1.25f);  // borde exterior
+        colors[0] = tint_color(focus_frame_color_, 1.25F);  // borde exterior
         colors[1] = tint_color(focus_frame_color_, compat::B_NO_TINT);
         colors[2] = tint_color(focus_frame_color_, compat::B_NO_TINT);
         colors[3] = tint_color(focus_frame_color_, compat::B_NO_TINT);
-        colors[4] = tint_color(focus_frame_color_, 1.05f);  // borde interior
-        colors[5] = tint_color(focus_frame_color_, 1.1f);   // borde menu 1
+        colors[4] = tint_color(focus_frame_color_, 1.05F);  // borde interior
+        colors[5] = tint_color(focus_frame_color_, 1.1F);   // borde menu 1
         colors[6] =
-            tint_color(focus_tab_color_, 1.2f);  // border tab to be part
+            tint_color(focus_tab_color_, 1.2F);  // border tab to be part
       } else {
         colors[0] =
-            tint_color(non_focus_frame_color_, 1.25f);  // borde exterior
+            tint_color(non_focus_frame_color_, 1.25F);  // borde exterior
         colors[1] = tint_color(non_focus_frame_color_, compat::B_NO_TINT);
         colors[2] = tint_color(non_focus_frame_color_, compat::B_NO_TINT);
         colors[3] = tint_color(non_focus_frame_color_, compat::B_NO_TINT);
         colors[4] =
-            tint_color(non_focus_frame_color_, 1.05f);         // borde interior
-        colors[5] = tint_color(non_focus_frame_color_, 1.0f);  // borde menu 1
+            tint_color(non_focus_frame_color_, 1.05F);         // borde interior
+        colors[5] = tint_color(non_focus_frame_color_, 1.0F);  // borde menu 1
         colors[6] =
-            tint_color(non_focus_tab_color_, 1.2f);  // border tab to be part
+            tint_color(non_focus_tab_color_, 1.2F);  // border tab to be part
       }
       break;
     case component_bottom_border:
     default: {
       const rgb_color base =
           focus ? focus_frame_color_ : non_focus_frame_color_;
-      colors[0] = tint_color(base, 1.25f);  // borde exterior
+      colors[0] = tint_color(base, 1.25F);  // borde exterior
       colors[1] = tint_color(base, compat::B_NO_TINT);
       colors[2] = tint_color(base, compat::B_NO_TINT);
       colors[3] = tint_color(base, compat::B_NO_TINT);
-      colors[4] = tint_color(base, 1.1f);  // borde interior
-      colors[5] = tint_color(base, 1.1f);  // borde menu 1
+      colors[4] = tint_color(base, 1.1F);  // borde interior
+      colors[5] = tint_color(base, 1.1F);  // borde menu 1
       break;
     }
   }
@@ -222,11 +222,11 @@ void FlatDecorator::draw_frame(CompatView& view, BRect rect) {
             stroke_line(view, BPoint(r.left + 1, r.top + step),
                         BPoint(r.right - 1, r.top + step),
                         tint_color(colors[static_cast<std::size_t>(i)],
-                                   step * 0.01f + 1));
+                                   (step * 0.01F) + 1));
           } else {
             stroke_line(view, BPoint(r.left + 1, r.top + step),
                         BPoint(r.right - 1, r.top + step),
-                        tint_color(colors[3], 1.1f));
+                        tint_color(colors[3], 1.1F));
           }
         }
       }
@@ -243,7 +243,7 @@ void FlatDecorator::draw_frame(CompatView& view, BRect rect) {
           const auto step = static_cast<float>(i);
           stroke_line(view, BPoint(r.left + step, r.top + step),
                       BPoint(r.right - step, r.top + step),
-                      tint_color(colors[1], 0.95f));
+                      tint_color(colors[1], 0.95F));
         }
         if (title_bar_rect_.IsValid()) {
           // gray along the bottom of the tab
@@ -325,8 +325,8 @@ void FlatDecorator::draw_frame(CompatView& view, BRect rect) {
     BGradientLinear gradient;
     gradient.SetStart(background.LeftTop());
     gradient.SetEnd(background.RightBottom());
-    gradient.AddColor(tint_color(colors[1], 1.05f), 0);
-    gradient.AddColor(tint_color(colors[1], 1.0f), 255);
+    gradient.AddColor(tint_color(colors[1], 1.05F), 0);
+    gradient.AddColor(tint_color(colors[1], 1.0F), 255);
     fill_rect(view, background, gradient);
 
     stroke_line(view, BPoint(x - 15, y - 15), BPoint(x - 15, y - 1), colors[4]);
@@ -336,10 +336,10 @@ void FlatDecorator::draw_frame(CompatView& view, BRect rect) {
         for (int j = 1; j <= i; j++) {
           const auto fj = static_cast<float>(j);
           const auto fi = static_cast<float>(5 - i);
-          stroke_point(view, BPoint(x - 3 * fj + 1, y - 3 * fi + 1),
-                       tint_color(colors[1], 1.5f));
-          stroke_point(view, BPoint(x - 3 * fj + 2, y - 3 * fi + 2),
-                       tint_color(colors[1], 0.75f));
+          stroke_point(view, BPoint(x - (3 * fj) + 1, y - (3 * fi) + 1),
+                       tint_color(colors[1], 1.5F));
+          stroke_point(view, BPoint(x - (3 * fj) + 2, y - (3 * fi) + 2),
+                       tint_color(colors[1], 0.75F));
         }
       }
     }
@@ -359,13 +359,13 @@ void FlatDecorator::draw_frame(CompatView& view, BRect rect) {
                          bottom_border_.bottom - border_resize_length),
                   BPoint(right_border_.right - 1,
                          bottom_border_.bottom - border_resize_length),
-                  tint_color(colors[1], 1.2f));
+                  tint_color(colors[1], 1.2F));
       stroke_line(view,
                   BPoint(right_border_.right - border_resize_length,
                          bottom_border_.top),
                   BPoint(right_border_.right - border_resize_length,
                          bottom_border_.bottom - 1),
-                  tint_color(colors[1], 1.2f));
+                  tint_color(colors[1], 1.2F));
 
       // Try to draw line in yellow to the resize place
       for (int i = 1; i < 4; i++) {
@@ -375,7 +375,7 @@ void FlatDecorator::draw_frame(CompatView& view, BRect rect) {
             BPoint(right_border_.left + step,
                    bottom_border_.bottom - border_resize_length + 1),
             BPoint(right_border_.left + step, bottom_border_.bottom - 1),
-            tint_color(colors[3], (step * 0.06f) + 1));
+            tint_color(colors[3], (step * 0.06F) + 1));
       }
       const auto rez = std::to_array<int>({4, 3, 2, 1});
       for (std::size_t i = 1; i < 4; i++) {
@@ -385,7 +385,7 @@ void FlatDecorator::draw_frame(CompatView& view, BRect rect) {
             BPoint(right_border_.right - border_resize_length + 1,
                    bottom_border_.bottom - step),
             BPoint(right_border_.right - step, bottom_border_.bottom - step),
-            tint_color(colors[3], (static_cast<float>(rez[i]) * 0.06f) + 1));
+            tint_color(colors[3], (static_cast<float>(rez[i]) * 0.06F) + 1));
       }
     }
   }
@@ -417,7 +417,7 @@ void FlatDecorator::draw_tab(CompatView& view, Tab* tab, BRect invalid) {
               BPoint(tab_rect.left + 1, tab_bottom), colors[color_tab]);
   stroke_line(view, BPoint(tab_rect.left + 1, tab_rect.top + 1),
               BPoint(tab_rect.right - 1, tab_rect.top + 1),
-              tint_color(colors[color_tab], 0.9f));
+              tint_color(colors[color_tab], 0.9F));
 
   stroke_line(view, BPoint(tab_rect.right - 1, tab_rect.top + 2),
               BPoint(tab_rect.right - 1, tab_bottom), colors[color_tab]);
@@ -426,11 +426,11 @@ void FlatDecorator::draw_tab(CompatView& view, Tab* tab, BRect invalid) {
   BGradientLinear gradient;
   gradient.SetStart(tab_rect.LeftTop());
   if (tab->button_focus) {
-    gradient.AddColor(tint_color(colors[color_tab], 0.6f), 0);
-    gradient.AddColor(tint_color(colors[color_tab], 1.0f), 200);
+    gradient.AddColor(tint_color(colors[color_tab], 0.6F), 0);
+    gradient.AddColor(tint_color(colors[color_tab], 1.0F), 200);
   } else {
-    gradient.AddColor(tint_color(colors[color_tab], 0.9f), 0);
-    gradient.AddColor(tint_color(colors[color_tab], 1.0f), 150);
+    gradient.AddColor(tint_color(colors[color_tab], 0.9F), 0);
+    gradient.AddColor(tint_color(colors[color_tab], 1.0F), 150);
   }
 
   gradient.SetEnd(tab_rect.LeftBottom());
@@ -462,10 +462,10 @@ void FlatDecorator::draw_title(CompatView& view, Tab* tab, BRect /* rect*/) {
   BPoint title_pos;
   title_pos.x = close_rect.IsValid() ? close_rect.right + tab->text_offset
                                      : tab_rect.left + tab->text_offset;
-  title_pos.y = std::floor(((tab_rect.top + 2.0f) + tab_rect.bottom +
-                            font_height.ascent + font_height.descent) /
-                               2.0f -
-                           font_height.descent + 0.5f);
+  title_pos.y = std::floor((((tab_rect.top + 2.0F) + tab_rect.bottom +
+                             font_height.ascent + font_height.descent) /
+                            2.0F) -
+                           font_height.descent + 0.5F);
 
   view.DrawString(tab->truncated_title.c_str(), title_pos);
 
@@ -509,13 +509,13 @@ void FlatDecorator::draw_zoom(CompatView& view, Tab* tab, BRect frame) {
                    frame.top + height - 1);
   const bool down = tab->button_focus ? tab->zoom_pressed : true;
 
-  float inset = std::floor(width / 4.0f);
+  float inset = std::floor(width / 4.0F);
   BRect zoom_rect(rect);
   zoom_rect.left += inset;
   zoom_rect.top += inset;
   draw_blended_rect(view, zoom_rect, down, colors);
 
-  inset = std::floor(width / 2.1f);
+  inset = std::floor(width / 2.1F);
   zoom_rect = rect;
   zoom_rect.right -= inset;
   zoom_rect.bottom -= inset;
@@ -531,15 +531,15 @@ void FlatDecorator::draw_blended_rect(CompatView& view, const BRect rect,
   rgb_color start_color;
   rgb_color end_color;
   if (down) {
-    start_color = tint_color(colors[color_button], 1.0f);
-    end_color = tint_color(colors[color_button], 0.9f);
+    start_color = tint_color(colors[color_button], 1.0F);
+    end_color = tint_color(colors[color_button], 0.9F);
   } else {
-    start_color = tint_color(colors[color_button], 0.95f);
-    end_color = tint_color(colors[color_button], 0.5f);
+    start_color = tint_color(colors[color_button], 0.95F);
+    end_color = tint_color(colors[color_button], 0.5F);
   }
 
   // fill
-  const BRect interior(rect.InsetByCopy(1.0f, 1.0f));
+  const BRect interior(rect.InsetByCopy(1.0F, 1.0F));
 
   BGradientLinear gradient;
   gradient.SetStart(interior.LeftBottom());
@@ -550,7 +550,7 @@ void FlatDecorator::draw_blended_rect(CompatView& view, const BRect rect,
   fill_rect(view, interior, gradient);
 
   // outline
-  stroke_rect(view, rect, tint_color(colors[color_button], 1.25f));
+  stroke_rect(view, rect, tint_color(colors[color_button], 1.25F));
 }
 
 }  // namespace ngui::look::details

@@ -36,9 +36,9 @@
  *      Rene Gollent (rene@gollent.com)
  */
 
+#include <algorithm>
 #include <libngui/widgets/tab_view.hpp>
 
-#include <algorithm>
 #include <cmath>
 #include <optional>
 
@@ -230,31 +230,31 @@ void Tab::draw_focus_mark(look::DrawContext& context, gfx::Rect half_open) {
   compat::CompatView owner(context);
   owner.SetHighColor(owner.UiColor(compat::B_KEYBOARD_NAVIGATION_COLOR));
 
-  float offset = is_selected() ? 3.0f : 2.0f;
+  float offset = is_selected() ? 3.0F : 2.0F;
   switch (tab_view_->tab_side()) {
     case TabSide::top:
-      owner.StrokeLine(BPoint((frame.left + frame.right - width) / 2.0f,
+      owner.StrokeLine(BPoint((frame.left + frame.right - width) / 2.0F,
                               frame.bottom - offset),
-                       BPoint((frame.left + frame.right + width) / 2.0f,
+                       BPoint((frame.left + frame.right + width) / 2.0F,
                               frame.bottom - offset));
       break;
     case TabSide::bottom:
       owner.StrokeLine(
-          BPoint((frame.left + frame.right - width) / 2.0f, frame.top + offset),
-          BPoint((frame.left + frame.right + width) / 2.0f,
+          BPoint((frame.left + frame.right - width) / 2.0F, frame.top + offset),
+          BPoint((frame.left + frame.right + width) / 2.0F,
                  frame.top + offset));
       break;
     case TabSide::left:
       owner.StrokeLine(BPoint(frame.right - offset,
-                              (frame.top + frame.bottom - width) / 2.0f),
+                              (frame.top + frame.bottom - width) / 2.0F),
                        BPoint(frame.right - offset,
-                              (frame.top + frame.bottom + width) / 2.0f));
+                              (frame.top + frame.bottom + width) / 2.0F));
       break;
     case TabSide::right:
       owner.StrokeLine(BPoint(frame.left + offset,
-                              (frame.top + frame.bottom - width) / 2.0f),
+                              (frame.top + frame.bottom - width) / 2.0F),
                        BPoint(frame.left + offset,
-                              (frame.top + frame.bottom + width) / 2.0f));
+                              (frame.top + frame.bottom + width) / 2.0F));
       break;
   }
 }
@@ -305,8 +305,8 @@ void Tab::draw_label(look::DrawContext& context, gfx::Rect frame) {
   canvas.restore();
 }
 
-void Tab::draw_tab(look::DrawContext& context, gfx::Rect frame, TabPosition,
-                   bool) {
+void Tab::draw_tab(look::DrawContext& context, gfx::Rect frame,
+                   TabPosition /*unused*/, bool /*unused*/) {
   if (tab_view_ == nullptr) {
     return;
   }
@@ -496,7 +496,7 @@ void TabView::select(std::int32_t index) {
 
   Tab* tab = tab_at(selection());
 
-  if (tab) {
+  if (tab != nullptr) {
     tab->deselect();
   }
 
@@ -614,10 +614,13 @@ gfx::Rect TabView::draw_tabs(look::DrawContext& context) {
   // draw the tabs on top of the tab frame
   std::int32_t tab_count = count_tabs();
   for (std::int32_t i = 0; i < tab_count; i++) {
-    this->tab_at(i)->draw_tab(context, this->tab_frame(i),
-                              i == selection_ ? TabPosition::front
-                              : (i == 0)      ? TabPosition::first
-                                              : TabPosition::any,
+    TabPosition position = TabPosition::any;
+    if (i == selection_) {
+      position = TabPosition::front;
+    } else if (i == 0) {
+      position = TabPosition::first;
+    }
+    this->tab_at(i)->draw_tab(context, this->tab_frame(i), position,
                               i != selection_ - 1);
   }
 
@@ -683,15 +686,15 @@ gfx::Rect TabView::tab_frame(std::int32_t index) const {
   }
 
   const text::TextSystem& text = text::TextSystem::get_default();
-  const float padding = std::ceil(look().default_label_spacing(text) * 3.3f);
+  const float padding = std::ceil(look().default_label_spacing(text) * 3.3F);
   const float height = tab_height();
   const BRect bounds(to_brect(this->bounds()));
 
-  float width = padding * 5.0f;
+  float width = padding * 5.0F;
   switch (tab_width_setting_) {
     case ButtonWidth::from_label: {
-      float x = 0.0f;
-      float length = 0.0f;
+      float x = 0.0F;
+      float length = 0.0F;
       for (std::int32_t i = 0; i < count_tabs(); i++) {
         const float tab_width = string_width(tab_at(i)->label()) + padding;
         if (i < index) {
@@ -704,14 +707,14 @@ gfx::Rect TabView::tab_frame(std::int32_t index) const {
       const float label_width = string_width(tab_at(index)->label());
       switch (tab_side_) {
         case TabSide::top:
-          return FromBRect(BRect(offset + x, 0.0f,
+          return FromBRect(BRect(offset + x, 0.0F,
                                  offset + x + label_width + padding, height));
         case TabSide::bottom:
           return FromBRect(BRect(offset + x, bounds.bottom - height,
                                  offset + x + label_width + padding,
                                  bounds.bottom));
         case TabSide::left:
-          return FromBRect(BRect(0.0f, offset + x, height,
+          return FromBRect(BRect(0.0F, offset + x, height,
                                  offset + x + label_width + padding));
         case TabSide::right:
           return FromBRect(BRect(bounds.right - height, offset + x,
@@ -725,24 +728,22 @@ gfx::Rect TabView::tab_frame(std::int32_t index) const {
       width = 0.0;
       for (std::int32_t i = 0; i < count_tabs(); i++) {
         float tab_width = string_width(tab_at(i)->label()) + padding;
-        if (tab_width > width) {
-          width = tab_width;
-        }
+        width = std::max(tab_width, width);
       }
       [[fallthrough]];
 
     case ButtonWidth::as_usual:
     default:
       const float x =
-          tabs_offset((float)count_tabs() * width) + (float)index * width;
+          tabs_offset((float)count_tabs() * width) + ((float)index * width);
       switch (tab_side_) {
         case TabSide::top:
-          return FromBRect(BRect(x, 0.0f, x + width, height));
+          return FromBRect(BRect(x, 0.0F, x + width, height));
         case TabSide::bottom:
           return FromBRect(
               BRect(x, bounds.bottom - height, x + width, bounds.bottom));
         case TabSide::left:
-          return FromBRect(BRect(0.0f, x, height, x + width));
+          return FromBRect(BRect(0.0F, x, height, x + width));
         case TabSide::right:
           return FromBRect(
               BRect(bounds.right - height, x, bounds.right, x + width));
@@ -756,11 +757,9 @@ gfx::Rect TabView::tab_frame(std::int32_t index) const {
 gfx::Size TabView::size(gfx::Size container_size) const {
   // Haiku's sizes (pixels - 1), then the pixel count.
   gfx::Size size = tabs_min_size();
-  gfx::Size container{container_size.w - 1 + 2 * border_width(),
-                      container_size.h - 1 + 2 * border_width()};
-  if (container.w > size.w) {
-    size.w = container.w;
-  }
+  gfx::Size container{container_size.w - 1 + (2 * border_width()),
+                      container_size.h - 1 + (2 * border_width())};
+  size.w = std::max(container.w, size.w);
   size.h += container.h;
 
   return {std::min(size.w + 1, layout::size_unlimited),
@@ -769,7 +768,7 @@ gfx::Size TabView::size(gfx::Size container_size) const {
 
 gfx::Size TabView::min_size() {
   gfx::Size size;
-  if (get_layout()) {
+  if (get_layout() != nullptr) {
     size = get_layout()->min_size();
   } else {
     size = this->size(container_view_->min_size());
@@ -780,7 +779,7 @@ gfx::Size TabView::min_size() {
 
 gfx::Size TabView::max_size() {
   gfx::Size size;
-  if (get_layout()) {
+  if (get_layout() != nullptr) {
     size = get_layout()->max_size();
   } else {
     size = this->size(container_view_->max_size());
@@ -809,7 +808,7 @@ void TabView::add_tab(std::unique_ptr<View> target, std::unique_ptr<Tab> tab) {
     tab->set_view(std::move(target));
   }
 
-  if (container_view_->get_layout()) {
+  if (container_view_->get_layout() != nullptr) {
     container_view_->get_layout()->add_view(count_tabs(), tab->take_view());
   }
 
@@ -836,7 +835,7 @@ std::unique_ptr<Tab> TabView::remove_tab(std::int32_t index) {
   tab->deselect();
   tab->tab_view_ = nullptr;
 
-  if (container_view_->get_layout() && tab->view_ != nullptr &&
+  if ((container_view_->get_layout() != nullptr) && tab->view_ != nullptr &&
       tab->owned_view_ == nullptr) {
     tab->owned_view_ = container_view_->get_layout()->remove_view(tab->view_);
   }
@@ -967,7 +966,7 @@ void TabView::init_object(bool layouted, ButtonWidth width) {
   const text::TextSystem& text = text::TextSystem::get_default();
   const text::FontHeight fh = ngui::details::ViewText::height(own_font(), text);
   tab_height_ = std::ceil(fh.ascent + fh.descent + fh.leading +
-                          (look().default_label_spacing(text) * 1.3f));
+                          (look().default_label_spacing(text) * 1.3F));
 
   container_view_ = nullptr;
   init_container_view(layouted);
@@ -1011,7 +1010,7 @@ void TabView::init_container_view(bool layouted) {
 
 gfx::Size TabView::tabs_min_size() const {
   // Haiku's size
-  gfx::Size size{0.0f, tab_height()};
+  gfx::Size size{0.0F, tab_height()};
   std::int32_t count = std::min(2, count_tabs());
   for (std::int32_t i = 0; i < count; i++) {
     BRect frame = to_brect(tab_frame(i));
@@ -1046,18 +1045,18 @@ float TabView::tabs_offset(float length) const {
   const gfx::Rect bounds = this->bounds();
   const bool across = tab_side_ == TabSide::top || tab_side_ == TabSide::bottom;
   const float side = across ? bounds.width() : bounds.height();
-  return std::max(0.0f, std::floor((side - length) / 2));
+  return std::max(0.0F, std::floor((side - length) / 2));
 }
 
 float TabView::border_width() const {
   switch (border_style_) {
     default:
     case BorderStyle::fancy:
-      return 3.0f;
+      return 3.0F;
     case BorderStyle::plain:
-      return 1.0f;
+      return 1.0F;
     case BorderStyle::none:
-      return 0.0f;
+      return 0.0F;
   }
 }
 
@@ -1068,13 +1067,13 @@ void TabView::layout_container_view(bool layouted) {
     switch (border_style_) {
       default:
       case BorderStyle::fancy:
-        top_border_offset = 1.0f;
+        top_border_offset = 1.0F;
         break;
       case BorderStyle::plain:
-        top_border_offset = 0.0f;
+        top_border_offset = 0.0F;
         break;
       case BorderStyle::none:
-        top_border_offset = -1.0f;
+        top_border_offset = -1.0F;
         break;
     }
     auto* layout = dynamic_cast<layout::GroupLayout*>(get_layout());

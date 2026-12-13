@@ -8,7 +8,6 @@
 #include <libngui/text/font_source.hpp>
 #include <libngui/text/font_text_system.hpp>
 
-#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstddef>
@@ -176,7 +175,8 @@ TEST(TextSkiaTest, GlyphRunsAreDrawnInTheTextSystemsFont) {
 class CollectionSource : public text::FontSource {
  public:
   [[nodiscard]] std::optional<text::FontLocation> fallback(
-      char32_t code_point, const text::FontFamilyStyle&) const override {
+      char32_t code_point,
+      const text::FontFamilyStyle& /*like*/) const override {
     const std::string path =
         std::string(LIBNGUI_TEST_FONTS_DIR) + "/NotoSansCJK-Subset.ttc";
     if (code_point >= 0x4e00 && code_point <= 0x9fff) {
@@ -218,7 +218,7 @@ TEST(TextSkiaTest, FallbackFontsAreDrawnWithTheirFaces) {
   const Rendered wrong_face(list, {60, 32}, 1, {0, 0}, first_faces);
 
   // Then
-  ASSERT_EQ(shaped.font_runs.size(), 2u);
+  ASSERT_EQ(shaped.font_runs.size(), 2U);
   int left_darkest = 0;
   int right_darkest = 0;
   int differing = 0;
@@ -244,7 +244,8 @@ TEST(TextSkiaTest, FallbackFontsAreDrawnWithTheirFaces) {
 class RightToLeftSource : public text::FontSource {
  public:
   [[nodiscard]] std::optional<text::FontLocation> fallback(
-      char32_t code_point, const text::FontFamilyStyle&) const override {
+      char32_t code_point,
+      const text::FontFamilyStyle& /*like*/) const override {
     const std::string directory(LIBNGUI_TEST_FONTS_DIR);
     if (code_point >= 0x0590 && code_point <= 0x05ff) {
       return text::FontLocation{
@@ -287,7 +288,7 @@ TEST(TextSkiaTest, RightToLeftTextMatchesItsSnapshot) {
   layout.draw(canvas, {4, 2}, {0, 0, 0, 1});
   const DisplayListRef list = canvas.finish();
 
-  for (const float scale : {1.0f, 2.0f}) {
+  for (const float scale : {1.0F, 2.0F}) {
     // When
     SkiaBackend backend;
     for (const text::FontFile& font : text->fonts()) {
@@ -374,7 +375,7 @@ TEST(TextSkiaTest, BeButtonLabelMatchesItsSnapshot) {
     const DisplayListRef list = labeled_button(
         *text, pressed ? look::ControlStateFlags(look::ControlState::activated)
                        : look::ControlStateFlags());
-    for (const float scale : {1.0f, 2.0f}) {
+    for (const float scale : {1.0F, 2.0F}) {
       // When
       SkiaBackend backend;
       for (const text::FontFile& font : text->fonts()) {
@@ -434,7 +435,7 @@ TEST(TextSkiaTest, ButtonStatesMatchTheirSnapshots) {
 
   for (const char* state : {"Normal", "Default", "Disabled", "Pressed"}) {
     const DisplayListRef list = button_in(*text, state);
-    for (const float scale : {1.0f, 2.0f}) {
+    for (const float scale : {1.0F, 2.0F}) {
       // When
       SkiaBackend backend;
       for (const text::FontFile& font : text->fonts()) {
@@ -507,7 +508,7 @@ TEST(TextSkiaTest, ChoiceStatesMatchTheirSnapshots) {
        {"RadioButton", "On"}});
   for (const auto& [kind, state] : cases) {
     const DisplayListRef list = choice_in(*text, kind, state);
-    for (const float scale : {1.0f, 2.0f}) {
+    for (const float scale : {1.0F, 2.0F}) {
       // When
       SkiaBackend backend;
       for (const text::FontFile& font : text->fonts()) {
@@ -588,7 +589,7 @@ TEST(TextSkiaTest, SlidersMatchTheirSnapshots) {
   for (const char* kind : {"Horizontal", "Triangle", "Vertical"}) {
     gfx::Size size;
     const DisplayListRef list = slider_in(*text, kind, size);
-    for (const float scale : {1.0f, 2.0f}) {
+    for (const float scale : {1.0F, 2.0F}) {
       // When
       SkiaBackend backend;
       for (const text::FontFile& font : text->fonts()) {
@@ -622,7 +623,7 @@ TEST(TextSkiaTest, StatusBarsMatchTheirSnapshots) {
   const auto text = std::move(*text::FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
 
-  for (const float width : {200.0f, 120.0f}) {
+  for (const float width : {200.0F, 120.0F}) {
     widgets::StatusBar bar("bar", "Copying: ", " of 10");
     bar.set_to(30, "file.txt", "3");
     const gfx::Size size{width, bar.preferred_size().h};
@@ -638,7 +639,7 @@ TEST(TextSkiaTest, StatusBarsMatchTheirSnapshots) {
     const DisplayListRef list = canvas.finish();
     const std::string name = width > 150 ? "StatusBar" : "StatusBarTruncated";
 
-    for (const float scale : {1.0f, 2.0f}) {
+    for (const float scale : {1.0F, 2.0F}) {
       // When
       SkiaBackend backend;
       for (const text::FontFile& font : text->fonts()) {
@@ -681,7 +682,7 @@ TEST(TextSkiaTest, BoxesMatchTheirSnapshots) {
     if (name == "Fancy") {
       box.set_label("Options");
     }
-    const gfx::Size size{140, name == "Separator" ? 2.0f : 60.0f};
+    const gfx::Size size{140, name == "Separator" ? 2.0F : 60.0F};
     box.resize_to(size.w, size.h);
     const gfx::extension::Caps caps;
     Canvas canvas({0, 0, size.w, size.h});
@@ -699,7 +700,7 @@ TEST(TextSkiaTest, BoxesMatchTheirSnapshots) {
     box.draw(context);
     const DisplayListRef list = canvas.finish();
 
-    for (const float scale : {1.0f, 2.0f}) {
+    for (const float scale : {1.0F, 2.0F}) {
       // When
       SkiaBackend backend;
       for (const text::FontFile& font : text->fonts()) {
@@ -776,13 +777,13 @@ TEST(TextSkiaTest, ScrollViewsMatchTheirSnapshots) {
     if (!plain) {
       widgets::ScrollBar* vertical =
           scroll_view.scroll_bar(layout::Orientation::vertical);
-      vertical->set_proportion(0.3f);
+      vertical->set_proportion(0.3F);
       vertical->set_value(300);
     }
     scroll_view.move_to({0, 0});
     const DisplayListRef list = record_tree(scroll_view, *text);
 
-    for (const float scale : {1.0f, 2.0f}) {
+    for (const float scale : {1.0F, 2.0F}) {
       // When
       SkiaBackend backend;
       const auto image = render_to_image(backend, *list, scale);
@@ -824,16 +825,16 @@ TEST(TextSkiaTest, SplitViewsMatchTheirSnapshots) {
     for (const char* name : {"first", "second"}) {
       auto pane = std::make_unique<View>(name);
       pane->set_view_color(gfx::Color::from_rgba8(255, 255, 255));
-      split->add_child(std::move(pane), 1.0f);
+      split->add_child(std::move(pane), 1.0F);
     }
-    split->resize_to(vertical ? 80.0f : 160.0f, vertical ? 100.0f : 60.0f);
+    split->resize_to(vertical ? 80.0F : 160.0F, vertical ? 100.0F : 60.0F);
     split->layout(true);
     if (vertical) {
       split->mouse_down({40, 50});
     }
     const DisplayListRef list = record_tree(*split, *text);
 
-    for (const float scale : {1.0f, 2.0f}) {
+    for (const float scale : {1.0F, 2.0F}) {
       // When
       SkiaBackend backend;
       const auto image = render_to_image(backend, *list, scale);
@@ -899,7 +900,7 @@ TEST(TextSkiaTest, TabViewsMatchTheirSnapshots) {
     tabs->layout(true);
     const DisplayListRef list = record_tree(*tabs, *text);
 
-    for (const float scale : {1.0f, 2.0f}) {
+    for (const float scale : {1.0F, 2.0F}) {
       // When
       SkiaBackend backend;
       for (const text::FontFile& font : text->fonts()) {
@@ -968,7 +969,7 @@ TEST(TextSkiaTest, MenusMatchTheirSnapshots) {
     menu.layout(true);
     const DisplayListRef list = record_tree(menu, *text);
 
-    for (const float scale : {1.0f, 2.0f}) {
+    for (const float scale : {1.0F, 2.0F}) {
       // When
       SkiaBackend backend;
       for (const text::FontFile& font : text->fonts()) {
@@ -1016,7 +1017,7 @@ TEST(TextSkiaTest, NarrowMenuBarsMatchTheirSnapshot) {
   ASSERT_NE(bar->overflow_item(), nullptr);
   EXPECT_EQ(bar->overflow_item()->submenu()->count_items(), 1);
 
-  for (const float scale : {1.0f, 2.0f}) {
+  for (const float scale : {1.0F, 2.0F}) {
     // When
     SkiaBackend backend;
     for (const text::FontFile& font : text->fonts()) {
@@ -1070,7 +1071,7 @@ TEST(TextSkiaTest, LabelHalosMatchTheirSnapshot) {
   const DisplayListRef list = canvas.finish();
 
   // Then
-  for (const float scale : {1.0f, 2.0f}) {
+  for (const float scale : {1.0F, 2.0F}) {
     SkiaBackend backend;
     for (const text::FontFile& font : text->fonts()) {
       ASSERT_TRUE(backend.add_font(font.id, font.data));
@@ -1136,7 +1137,7 @@ TEST(TextSkiaTest, OpenMenusMatchTheirSnapshots) {
   // Then
   for (const auto& [name, list] : {std::pair{"MenuBarOpen", bar_list},
                                    std::pair{"MenuPopup", popup_list}}) {
-    for (const float scale : {1.0f, 2.0f}) {
+    for (const float scale : {1.0F, 2.0F}) {
       SkiaBackend backend;
       for (const text::FontFile& font : text->fonts()) {
         ASSERT_TRUE(backend.add_font(font.id, font.data));
@@ -1182,7 +1183,7 @@ TEST(TextSkiaTest, MenuFieldsMatchTheirSnapshots) {
   Window window({0, 0, 300, 200}, "fields");
   std::array<widgets::MenuField*, 3> fields{};
   for (std::size_t i = 0; i < fields.size(); i++) {
-    const float top = 10 + 40 * static_cast<float>(i);
+    const float top = 10 + (40 * static_cast<float>(i));
     fields[i] = static_cast<widgets::MenuField*>(window.add_child(
         std::make_unique<widgets::MenuField>(gfx::Rect{10, top, 190, top + 24},
                                              "field", "Size:", menu(), true)));
@@ -1207,7 +1208,7 @@ TEST(TextSkiaTest, MenuFieldsMatchTheirSnapshots) {
                                     look::ColorRole::panel_background)});
     canvas.draw_list(record_tree(*fields[i], *text), {0, 0});
     const DisplayListRef list = canvas.finish();
-    for (const float scale : {1.0f, 2.0f}) {
+    for (const float scale : {1.0F, 2.0F}) {
       SkiaBackend backend;
       for (const text::FontFile& font : text->fonts()) {
         ASSERT_TRUE(backend.add_font(font.id, font.data));
@@ -1272,7 +1273,7 @@ TEST(TextSkiaTest, MenuFieldFormMatchesItsSnapshot) {
   const DisplayListRef list = record_tree(form, *text);
 
   // Then
-  for (const float scale : {1.0f, 2.0f}) {
+  for (const float scale : {1.0F, 2.0F}) {
     SkiaBackend backend;
     for (const text::FontFile& font : text->fonts()) {
       ASSERT_TRUE(backend.add_font(font.id, font.data));
@@ -1360,7 +1361,7 @@ TEST(TextSkiaTest, SeparatorsAndOptionPopUpsMatchTheirSnapshots) {
     const DisplayListRef list = canvas.finish();
 
     // Then
-    for (const float scale : {1.0f, 2.0f}) {
+    for (const float scale : {1.0F, 2.0F}) {
       SkiaBackend backend;
       for (const text::FontFile& font : text->fonts()) {
         ASSERT_TRUE(backend.add_font(font.id, font.data));
@@ -1438,7 +1439,7 @@ TEST(TextSkiaTest, SpinnersMatchTheirSnapshots) {
     const DisplayListRef list = canvas.finish();
 
     // Then
-    for (const float scale : {1.0f, 2.0f}) {
+    for (const float scale : {1.0F, 2.0F}) {
       SkiaBackend backend;
       for (const text::FontFile& font : text->fonts()) {
         ASSERT_TRUE(backend.add_font(font.id, font.data));
@@ -1462,14 +1463,14 @@ std::unique_ptr<gfx::Bitmap> disc_icon() {
                                             gfx::ColorSpace::rgba32);
   for (std::int32_t y = 0; y < 16; y++) {
     for (std::int32_t x = 0; x < 16; x++) {
-      const float dx = static_cast<float>(x) + 0.5f - 8;
-      const float dy = static_cast<float>(y) + 0.5f - 8;
+      const float dx = static_cast<float>(x) + 0.5F - 8;
+      const float dy = static_cast<float>(y) + 0.5F - 8;
       const float coverage =
-          std::clamp(7.5f - std::sqrt(dx * dx + dy * dy), 0.0f, 1.0f);
+          std::clamp(7.5F - std::sqrt((dx * dx) + (dy * dy)), 0.0F, 1.0F);
       std::uint8_t* pixel =
           icon->bits().data() +
-          static_cast<std::ptrdiff_t>(y) * icon->bytes_per_row() +
-          static_cast<std::ptrdiff_t>(x) * 4;
+          (static_cast<std::ptrdiff_t>(y) * icon->bytes_per_row()) +
+          (static_cast<std::ptrdiff_t>(x) * 4);
       pixel[0] = 30;
       pixel[1] = 140;
       pixel[2] = 240;
@@ -1541,7 +1542,7 @@ TEST(TextSkiaTest, ControlIconsMatchTheirSnapshots) {
     const DisplayListRef list = canvas.finish();
 
     // Then
-    for (const float scale : {1.0f, 2.0f}) {
+    for (const float scale : {1.0F, 2.0F}) {
       SkiaBackend backend;
       for (const text::FontFile& font : text->fonts()) {
         ASSERT_TRUE(backend.add_font(font.id, font.data));
@@ -1618,7 +1619,7 @@ TEST(TextSkiaTest, ViewFontsMatchTheirSnapshots) {
   const DisplayListRef list = canvas.finish();
 
   // Then
-  for (const float scale : {1.0f, 2.0f}) {
+  for (const float scale : {1.0F, 2.0F}) {
     SkiaBackend backend;
     for (const text::FontFile& font : text->fonts()) {
       ASSERT_TRUE(backend.add_font(font.id, font.data));
@@ -1667,7 +1668,7 @@ TEST(TextSkiaTest, ColorControlsMatchTheirSnapshots) {
           look::Palette::get_default().get(look::ColorRole::panel_background));
       auto* control = static_cast<widgets::ColorControl*>(
           form.add_child(std::make_unique<widgets::ColorControl>(
-              gfx::Point{5, 5}, widgets::ColorControlLayout::cells32x8, 8.0f,
+              gfx::Point{5, 5}, widgets::ColorControlLayout::cells32x8, 8.0F,
               "color")));
       control->set_value(gfx::Color::from_rgba8(200, 100, 50));
       if (std::string_view(name) == "ColorRampsDisabled") {
@@ -1689,7 +1690,7 @@ TEST(TextSkiaTest, ColorControlsMatchTheirSnapshots) {
       const DisplayListRef list = canvas.finish();
 
       // Then
-      for (const float scale : {1.0f, 2.0f}) {
+      for (const float scale : {1.0F, 2.0F}) {
         SkiaBackend backend;
         for (const text::FontFile& font : text->fonts()) {
           ASSERT_TRUE(backend.add_font(font.id, font.data));
@@ -1762,7 +1763,7 @@ TEST(TextSkiaTest, ChannelSlidersMatchTheirSnapshots) {
     const DisplayListRef list = canvas.finish();
 
     // Then
-    for (const float scale : {1.0f, 2.0f}) {
+    for (const float scale : {1.0F, 2.0F}) {
       SkiaBackend backend;
       for (const text::FontFile& font : text->fonts()) {
         ASSERT_TRUE(backend.add_font(font.id, font.data));
@@ -1808,13 +1809,13 @@ TEST(TextSkiaTest, PictureButtonsMatchTheirSnapshots) {
   const auto text = std::move(*text::FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
   const gfx::Picture off =
-      lamp_picture({0.55f, 0.55f, 0.55f, 1}, {0.2f, 0.2f, 0.2f, 1});
+      lamp_picture({0.55F, 0.55F, 0.55F, 1}, {0.2F, 0.2F, 0.2F, 1});
   const gfx::Picture on =
-      lamp_picture({0.1f, 0.6f, 0.2f, 1}, {0.9f, 1, 0.6f, 1});
+      lamp_picture({0.1F, 0.6F, 0.2F, 1}, {0.9F, 1, 0.6F, 1});
   const gfx::Picture disabled_off =
-      lamp_picture({0.8f, 0.8f, 0.8f, 1}, {0.6f, 0.6f, 0.6f, 1});
+      lamp_picture({0.8F, 0.8F, 0.8F, 1}, {0.6F, 0.6F, 0.6F, 1});
   const gfx::Picture disabled_on =
-      lamp_picture({0.6f, 0.8f, 0.65f, 1}, {0.85f, 0.95f, 0.8f, 1});
+      lamp_picture({0.6F, 0.8F, 0.65F, 1}, {0.85F, 0.95F, 0.8F, 1});
   gfx::Bitmap bitmap({0, 0, 32, 32}, gfx::ColorSpace::rgba32);
   ASSERT_TRUE(bitmap.init_check().has_value());
   {
@@ -1824,8 +1825,8 @@ TEST(TextSkiaTest, PictureButtonsMatchTheirSnapshots) {
       for (std::int32_t x = 0; x < 32; x++) {
         std::uint8_t* pixel =
             bits.data() +
-            static_cast<std::ptrdiff_t>(y) * bitmap.bytes_per_row() +
-            static_cast<std::ptrdiff_t>(x) * 4;
+            (static_cast<std::ptrdiff_t>(y) * bitmap.bytes_per_row()) +
+            (static_cast<std::ptrdiff_t>(x) * 4);
         pixel[0] = 40;
         pixel[1] = static_cast<std::uint8_t>(y * 8);
         pixel[2] = static_cast<std::uint8_t>(x * 8);
@@ -1854,8 +1855,8 @@ TEST(TextSkiaTest, PictureButtonsMatchTheirSnapshots) {
       ->set_value(widgets::control_on);
   add(85, off, on, widgets::PictureButtonBehavior::two_state)
       ->set_value(widgets::control_on);
-  for (const auto& [x, value] : {std::pair{125.0f, widgets::control_off},
-                                 std::pair{165.0f, widgets::control_on}}) {
+  for (const auto& [x, value] : {std::pair{125.0F, widgets::control_off},
+                                 std::pair{165.0F, widgets::control_on}}) {
     widgets::PictureButton* disabled =
         add(x, off, on, widgets::PictureButtonBehavior::two_state);
     disabled->set_disabled_off(disabled_off);
@@ -1875,7 +1876,7 @@ TEST(TextSkiaTest, PictureButtonsMatchTheirSnapshots) {
   const DisplayListRef list = canvas.finish();
 
   // Then
-  for (const float scale : {1.0f, 2.0f}) {
+  for (const float scale : {1.0F, 2.0F}) {
     SkiaBackend backend;
     const auto rendered = render_to_image(backend, *list, scale);
     ASSERT_TRUE(rendered.has_value()) << rendered.error().message;
@@ -1922,7 +1923,7 @@ TEST(TextSkiaTest, TextViewsMatchTheirSnapshots) {
 
   const auto snapshot = [&](const char* name) {
     const DisplayListRef list = record_tree(*view, *text);
-    for (const float scale : {1.0f, 2.0f}) {
+    for (const float scale : {1.0F, 2.0F}) {
       SkiaBackend backend;
       for (const text::FontFile& font : text->fonts()) {
         ASSERT_TRUE(backend.add_font(font.id, font.data));
@@ -2007,7 +2008,7 @@ TEST(TextSkiaTest, HiddenTypingLooksLikeBullets) {
   };
 
   // When / Then
-  for (const float scale : {1.0f, 2.0f}) {
+  for (const float scale : {1.0F, 2.0F}) {
     const Image password = render(*hidden, 4, scale);
     const Image dots = render(*shown, 9, scale);
     ASSERT_GT(password.width(), 0);
@@ -2059,7 +2060,7 @@ TEST(TextSkiaTest, StyledTextMatchesItsSnapshot) {
   const DisplayListRef list = record_tree(*view, *text);
 
   // Then
-  for (const float scale : {1.0f, 2.0f}) {
+  for (const float scale : {1.0F, 2.0F}) {
     SkiaBackend backend;
     for (const text::FontFile& font : text->fonts()) {
       ASSERT_TRUE(backend.add_font(font.id, font.data));
@@ -2135,7 +2136,7 @@ TEST(TextSkiaTest, AlertMatchesItsSnapshot) {
   const DisplayListRef list = alert->recorded;
 
   // Then
-  for (const float scale : {1.0f, 2.0f}) {
+  for (const float scale : {1.0F, 2.0F}) {
     SkiaBackend backend;
     for (const text::FontFile& font : text->fonts()) {
       ASSERT_TRUE(backend.add_font(font.id, font.data));
@@ -2182,7 +2183,7 @@ TEST(TextSkiaTest, ToolTipMatchesItsSnapshot) {
   const DisplayListRef list = record_tree(*popup, *text);
 
   // Then
-  for (const float scale : {1.0f, 2.0f}) {
+  for (const float scale : {1.0F, 2.0F}) {
     SkiaBackend backend;
     for (const text::FontFile& font : text->fonts()) {
       ASSERT_TRUE(backend.add_font(font.id, font.data));
@@ -2220,7 +2221,7 @@ TEST(TextSkiaTest, TextControlsMatchTheirSnapshots) {
   Window window({0, 0, 300, 200}, "controls");
   std::array<widgets::TextField*, 4> controls{};
   for (std::size_t i = 0; i < controls.size(); i++) {
-    const float top = 10 + 40 * static_cast<float>(i);
+    const float top = 10 + (40 * static_cast<float>(i));
     controls[i] = static_cast<widgets::TextField*>(
         window.add_child(std::make_unique<widgets::TextField>(
             gfx::Rect{10, top, 210, top + 24}, "control", "Name:", "Haiku",
@@ -2247,7 +2248,7 @@ TEST(TextSkiaTest, TextControlsMatchTheirSnapshots) {
                                     look::ColorRole::panel_background)});
     canvas.draw_list(record_tree(*controls[i], *text), {0, 0});
     const DisplayListRef list = canvas.finish();
-    for (const float scale : {1.0f, 2.0f}) {
+    for (const float scale : {1.0F, 2.0F}) {
       SkiaBackend backend;
       for (const text::FontFile& font : text->fonts()) {
         ASSERT_TRUE(backend.add_font(font.id, font.data));
@@ -2300,7 +2301,7 @@ TEST(TextSkiaTest, ListViewMatchesItsSnapshot) {
   scroll_view.move_to({0, 0});
   const DisplayListRef recorded = record_tree(scroll_view, *text);
 
-  for (const float scale : {1.0f, 2.0f}) {
+  for (const float scale : {1.0F, 2.0F}) {
     // When
     SkiaBackend backend;
     for (const text::FontFile& font : text->fonts()) {
@@ -2363,7 +2364,7 @@ TEST(TextSkiaTest, OutlineListViewMatchesItsSnapshot) {
   scroll_view.move_to({0, 0});
   const DisplayListRef recorded = record_tree(scroll_view, *text);
 
-  for (const float scale : {1.0f, 2.0f}) {
+  for (const float scale : {1.0F, 2.0F}) {
     // When
     SkiaBackend backend;
     for (const text::FontFile& font : text->fonts()) {
@@ -2408,11 +2409,11 @@ TEST(TextSkiaTest, ColumnListViewMatchesItsSnapshot) {
           gfx::Rect{0, 0, 260, 140}, "list", follow_left_top,
           ViewFlag::navigable, BorderStyle::plain)));
   auto name =
-      std::make_unique<widgets::StringColumn>("Name", 130.0f, 40.0f, 300.0f);
+      std::make_unique<widgets::StringColumn>("Name", 130.0F, 40.0F, 300.0F);
   widgets::Column* name_column = name.get();
   list.add_column(std::move(name), 0);
   list.add_column(std::make_unique<widgets::StringColumn>(
-                      "Size", 70.0f, 40.0f, 300.0f, text::TruncationMode::end,
+                      "Size", 70.0F, 40.0F, 300.0F, text::TruncationMode::end,
                       layout::HorizontalAlignment::right),
                   1);
   auto row = [](const char* row_name, const char* size) {
@@ -2441,7 +2442,7 @@ TEST(TextSkiaTest, ColumnListViewMatchesItsSnapshot) {
   window.dispatch_message(&activated, &window);
   const DisplayListRef recorded = record_tree(list, *text);
 
-  for (const float scale : {1.0f, 2.0f}) {
+  for (const float scale : {1.0F, 2.0F}) {
     // When
     SkiaBackend backend;
     for (const text::FontFile& font : text->fonts()) {
@@ -2485,17 +2486,17 @@ TEST(TextSkiaTest, ColumnTypesMatchTheirSnapshot) {
           BorderStyle::none, false)));
   list.add_column(
       std::make_unique<widgets::IntegerColumn>(
-          "Count", 60.0f, 20.0f, 300.0f, layout::HorizontalAlignment::right),
+          "Count", 60.0F, 20.0F, 300.0F, layout::HorizontalAlignment::right),
       0);
   list.add_column(
-      std::make_unique<widgets::SizeColumn>("Size", 90.0f, 20.0f, 300.0f,
+      std::make_unique<widgets::SizeColumn>("Size", 90.0F, 20.0F, 300.0F,
                                             layout::HorizontalAlignment::right),
       1);
   list.add_column(
-      std::make_unique<widgets::GraphColumn>("Done", 80.0f, 20.0f, 300.0f), 2);
+      std::make_unique<widgets::GraphColumn>("Done", 80.0F, 20.0F, 300.0F), 2);
   list.add_column(
       std::make_unique<widgets::BitmapColumn>(
-          "Icon", 40.0f, 20.0f, 300.0f, layout::HorizontalAlignment::center),
+          "Icon", 40.0F, 20.0F, 300.0F, layout::HorizontalAlignment::center),
       3);
   auto square = std::make_shared<gfx::Bitmap>(gfx::Rect{0, 0, 12, 12},
                                               gfx::ColorSpace::rgba32);
@@ -2530,7 +2531,7 @@ TEST(TextSkiaTest, ColumnTypesMatchTheirSnapshot) {
   window.dispatch_message(&activated, &window);
   const DisplayListRef recorded = record_tree(list, *text);
 
-  for (const float scale : {1.0f, 2.0f}) {
+  for (const float scale : {1.0F, 2.0F}) {
     // When
     SkiaBackend backend;
     for (const text::FontFile& font : text->fonts()) {
@@ -2625,7 +2626,7 @@ TEST(TextSkiaTest, ScrollingMenuMatchesItsSnapshot) {
   runner.join();
 
   // Then
-  for (const float scale : {1.0f, 2.0f}) {
+  for (const float scale : {1.0F, 2.0F}) {
     SkiaBackend backend;
     for (const text::FontFile& font : text->fonts()) {
       ASSERT_TRUE(backend.add_font(font.id, font.data));

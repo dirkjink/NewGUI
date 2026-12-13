@@ -29,7 +29,6 @@
 #include <algorithm>
 #include <libngui/widgets/outline_list_view.hpp>
 
-#include <algorithm>
 #include <cstddef>
 #include <ranges>
 #include <utility>
@@ -345,7 +344,7 @@ void OutlineListView::make_empty() {
 bool OutlineListView::full_list_is_empty() const { return full_list_.empty(); }
 
 void OutlineListView::full_list_do_for_each(
-    const std::function<bool(ListItem* item)>& function) {
+    const std::function<bool(ListItem* item)>& function) const {
   // NewGUI: an index loop, as Haiku's BList::DoForEach(): the function
   // may add or remove items
   for (std::int32_t i = 0; i < full_list_count_items(); i++) {
@@ -370,7 +369,7 @@ void OutlineListView::collapse(ListItem* item) {
   expand_or_collapse(item, false);
 }
 
-bool OutlineListView::is_expanded(std::int32_t full_list_index) {
+bool OutlineListView::is_expanded(std::int32_t full_list_index) const {
   ListItem* item = full_list_item_at(full_list_index);
   if (item == nullptr) {
     return false;
@@ -384,17 +383,15 @@ void OutlineListView::get_preferred_size(float* width, float* height) {
 
   if (count > 0) {
     const text::TextSystem& text = text::TextSystem::get_default();
-    float max_width = 0.0f;
+    float max_width = 0.0F;
     for (std::int32_t i = 0; i < count; i++) {
       // The item itself does not take his outline_level into account, so
       // we must make up for that. Also add space for the latch.
       const float item_width =
           item_at(i)->width() + text.font_size(text::FontRole::plain) +
-          static_cast<float>(item_at(i)->outline_level() + 1) *
-              look().default_item_spacing(text);
-      if (item_width > max_width) {
-        max_width = item_width;
-      }
+          (static_cast<float>(item_at(i)->outline_level() + 1) *
+           look().default_item_spacing(text));
+      max_width = std::max(item_width, max_width);
     }
 
     if (width != nullptr) {
@@ -968,7 +965,7 @@ std::unique_ptr<ListItem> OutlineListView::take_item(
     return leaving->is_item_visible() ? ListView::remove_item(leaving)
                                       : take_hidden(leaving);
   };
-  for (auto sub_item : std::ranges::reverse_view(sub_items)) {
+  for (auto* sub_item : std::ranges::reverse_view(sub_items)) {
     (void)take(sub_item);
   }
 

@@ -184,7 +184,7 @@ TEST(RemoteControlTest, ItIsOffUntilAsked) {
   ASSERT_TRUE(path.has_value()) << path.error().message;
   EXPECT_EQ(*path,
             remote::endpoint_path(directory.path(), signature, this_process()));
-  ASSERT_EQ(listed.size(), 1u);
+  ASSERT_EQ(listed.size(), 1U);
   EXPECT_EQ(listed[0].signature, signature);
   EXPECT_EQ(listed[0].process, this_process());
   EXPECT_TRUE(removed);
@@ -312,11 +312,11 @@ TEST(RemoteControlTest, TheEnvironmentTurnsItOn) {
 #ifndef _WIN32
   struct stat status{};
   ASSERT_EQ(stat(directory->c_str(), &status), 0);
-  EXPECT_EQ(status.st_mode & 0777, 0700u);
+  EXPECT_EQ(status.st_mode & 0777, 0700U);
   {
     Application app(signature);
     ASSERT_EQ(stat(app.remote_control_path().c_str(), &status), 0);
-    EXPECT_EQ(status.st_mode & 0777, 0600u);
+    EXPECT_EQ(status.st_mode & 0777, 0600U);
   }
   std::filesystem::permissions(*directory,
                                std::filesystem::perms::owner_all |
@@ -434,7 +434,7 @@ TEST(RemoteControlTest, ConnectionsNeedTheToken) {
 
   // Then
   ASSERT_TRUE(token.has_value()) << token.error().message;
-  EXPECT_EQ(token->size(), 64u);
+  EXPECT_EQ(token->size(), 64U);
   EXPECT_EQ(token->find_first_not_of("0123456789abcdef"), std::string::npos);
   EXPECT_TRUE(scripting_first);
   EXPECT_TRUE(wrong_token);
@@ -447,7 +447,7 @@ TEST(RemoteControlTest, ConnectionsNeedTheToken) {
   EXPECT_TRUE(for_the_user);
 #else
   ASSERT_EQ(stated, 0);
-  EXPECT_EQ(status.st_mode & 0777, 0600u);
+  EXPECT_EQ(status.st_mode & 0777, 0600U);
 #endif
   ASSERT_TRUE(again.has_value()) << again.error().message;
   ASSERT_TRUE(new_token.has_value());
@@ -882,7 +882,7 @@ TEST(RemoteControlTest, ItListensInADirectoryWithAnyName) {
 
   // Then
   ASSERT_TRUE(path.has_value()) << path.error().message;
-  ASSERT_EQ(listed.size(), 1u);
+  ASSERT_EQ(listed.size(), 1U);
   EXPECT_EQ(listed[0].path, *path);
   ASSERT_TRUE(answer.has_value()) << answer.error().message;
   EXPECT_EQ(answer->get_int32("result", -1), 0);
@@ -939,7 +939,7 @@ TEST(RemoteControlTest, ClientsKeepTheirTimeout) {
   EXPECT_EQ(negative.error().code, ErrorCode::timed_out)
       << negative.error().message;
   EXPECT_TRUE(full_in_time) << "a full queue of connections blocked the client";
-  EXPECT_LT(queued.size(), 64u);
+  EXPECT_LT(queued.size(), 64U);
   ASSERT_FALSE(full.has_value());
 #ifdef __linux__
   EXPECT_EQ(full.error().code, ErrorCode::timed_out) << full.error().message;
@@ -1049,7 +1049,7 @@ TEST(RemoteControlTest, ListeningLeavesTheUmaskAlone) {
   EXPECT_EQ(other_mask.load(), -1)
       << "the mask was " << std::oct << other_mask.load();
   ASSERT_EQ(stated, 0);
-  EXPECT_EQ(status.st_mode & 0777, 0600u);
+  EXPECT_EQ(status.st_mode & 0777, 0600U);
 }
 #endif
 

@@ -88,7 +88,7 @@ class LIBNGUI_EXPORT Alert : public Window {
   /// icon without a VectorIconRenderer).
   gfx::Bitmap* icon() const;
   /// Its text.
-  void set_text(std::string_view text);
+  void set_text(std::string_view text) const;
   /// How its buttons are spaced (before go()).
   void set_button_spacing(ButtonSpacing spacing);
   /// How wide its buttons are (before go()).
@@ -133,7 +133,7 @@ class LIBNGUI_EXPORT Alert : public Window {
   void init(std::string_view text, std::string_view button1,
             std::string_view button2, std::string_view button3,
             ButtonWidth width, ButtonSpacing spacing, AlertType type);
-  Button* create_button(std::int32_t which, std::string_view label);
+  static Button* create_button(std::int32_t which, std::string_view label);
   void create_type_icon();
   void prepare(const gfx::Rect* parent_frame);
   gfx::Point position_in(const gfx::Rect& frame) const;

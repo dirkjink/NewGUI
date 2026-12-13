@@ -116,7 +116,7 @@ TEST(ListViewTest, ItemsStackAndKeepTheirSelection) {
   // Then
   EXPECT_EQ(second, (gfx::Rect{0, 17, 100, 34}));
   EXPECT_EQ(list.is_empty(), true);
-  EXPECT_EQ(width, 7 * 5 + list.look().default_label_spacing(fixed));
+  EXPECT_EQ(width, (7 * 5) + list.look().default_label_spacing(fixed));
   EXPECT_EQ(height, 4 * 17);
   EXPECT_EQ(selected, (std::vector<std::int32_t>{1, 3}));
   ASSERT_NE(removed, nullptr);
@@ -159,7 +159,7 @@ TEST(ListViewTest, ItemsAreFoundByTheirPlace) {
 
   // When / Then
   EXPECT_EQ(list.index_of(gfx::Point{5, 0}), 0);
-  EXPECT_EQ(list.index_of(gfx::Point{5, 16.5f}), 0);
+  EXPECT_EQ(list.index_of(gfx::Point{5, 16.5F}), 0);
   EXPECT_EQ(list.index_of(gfx::Point{5, 17}), 1);
   EXPECT_EQ(list.index_of(gfx::Point{5, 50}), 2);
   EXPECT_EQ(list.index_of(gfx::Point{5, 51}), -1);
@@ -179,7 +179,7 @@ class ListWindow : public Window {
  public:
   ListWindow(widgets::ListViewType type, bool disable_item2)
       : Window({0, 0, 200, 150}, "lists") {
-    const float height = disable_item2 ? 102.0f : 50.0f;
+    const float height = disable_item2 ? 102.0F : 50.0F;
     auto list = std::make_unique<widgets::ListView>(
         gfx::Rect{0, 0, 100, height}, "list", type);
     for (int i = 0; i < 6; i++) {
@@ -254,7 +254,7 @@ class RunningList {
   void mouse(std::uint32_t what, std::int32_t item, std::int32_t buttons,
              ModifierFlags modifiers = {}) {
     Message message(what);
-    (void)message.add_point("where", {20, static_cast<float>(item) * 17 + 8});
+    (void)message.add_point("where", {20, (static_cast<float>(item) * 17) + 8});
     (void)message.add_int32("buttons", buttons);
     (void)message.add_int32("modifiers",
                             static_cast<std::int32_t>(modifiers.raw()));
@@ -847,7 +847,7 @@ TEST(ListViewTest, TheScrollBarCoversAllItems) {
   EXPECT_EQ(list.bounds().height(), 50);
   EXPECT_EQ(min, 0);
   EXPECT_EQ(max, 102 - 50);
-  EXPECT_FLOAT_EQ(bar->proportion(), 50.0f / 102);
+  EXPECT_FLOAT_EQ(bar->proportion(), 50.0F / 102);
   EXPECT_EQ(small_step, 17);
   EXPECT_EQ(large_step, 50);
   EXPECT_TRUE(scroll.is_border_highlighted());

@@ -50,7 +50,7 @@ TEST(SkiaBackendTest, RectanglesFollowRuleA1) {
 
   // When
   const Rendered plain(list, {10, 10});
-  const Rendered scaled(list, {15, 15}, 1.5f);
+  const Rendered scaled(list, {15, 15}, 1.5F);
 
   // Then
   EXPECT_EQ(plain.at(1, 1), opaque_red);
@@ -103,9 +103,9 @@ TEST(SkiaBackendTest, AxisParallelLinesFollowRuleA3) {
   //
   // Given
   const std::array<Line, 1> butt = {
-      {{.p0 = {2.5f, 2.5f}, .p1 = {6.5f, 2.5f}, .color = {1, 0, 0, 1}}}};
+      {{.p0 = {2.5F, 2.5F}, .p1 = {6.5F, 2.5F}, .color = {1, 0, 0, 1}}}};
   const std::array<Line, 1> square = {
-      {{.p0 = {2.5f, 5.5f}, .p1 = {6.5f, 5.5f}, .color = {0, 0, 1, 1}}}};
+      {{.p0 = {2.5F, 5.5F}, .p1 = {6.5F, 5.5F}, .color = {0, 0, 1, 1}}}};
   Canvas canvas({0, 0, 10, 10});
   canvas.draw_lines(butt, 1, Paint::Cap::butt);
   canvas.draw_lines(square, 1, Paint::Cap::square);
@@ -247,9 +247,9 @@ TEST(SkiaBackendTest, PathsAreDrawnNatively) {
     path.set_fill_rule(rule);
     for (int i = 0; i < 5; i++) {
       // every second corner of a pentagon of radius 18
-      const double angle = -1.5707963 + i * 2 * 2 * std::numbers::pi / 5;
-      const Point corner = {cx + 18 * static_cast<float>(std::cos(angle)),
-                            20 + 18 * static_cast<float>(std::sin(angle))};
+      const double angle = -1.5707963 + (i * 2 * 2 * std::numbers::pi / 5);
+      const Point corner = {cx + (18 * static_cast<float>(std::cos(angle))),
+                            20 + (18 * static_cast<float>(std::sin(angle)))};
       if (i == 0) {
         path.move_to(corner);
       } else {
@@ -335,7 +335,7 @@ TEST(SkiaBackendTest, ImagesComeFromTheRegistry) {
       *registry.add({.width = 2, .height = 2, .stride = 8, .bytes = pixels});
   Canvas canvas({0, 0, 10, 4});
   canvas.draw_image(image, {0, 0, 2, 2}, {0, 0, 2, 2});
-  canvas.draw_image(image, {0, 0, 2, 2}, {4, 0, 6, 2}, 0.5f);
+  canvas.draw_image(image, {0, 0, 2, 2}, {4, 0, 6, 2}, 0.5F);
   DisplayListRef list = canvas.finish();
   registry.release(image);
 
@@ -351,7 +351,7 @@ TEST(SkiaBackendTest, ImagesComeFromTheRegistry) {
     EXPECT_TRUE(near(rendered.at(4, 0), {255, 128, 128, 255}, 1));
   }
   list.reset();
-  EXPECT_EQ(registry.reference_count(image), 0u);
+  EXPECT_EQ(registry.reference_count(image), 0U);
 }
 
 TEST(SkiaBackendTest, PngsOfBitmapsAwayFromTheOriginKeepEveryPixel) {
@@ -365,9 +365,9 @@ TEST(SkiaBackendTest, PngsOfBitmapsAwayFromTheOriginKeepEveryPixel) {
   //
   // Given
   (void)SkiaBackend::add_to_registry(BackendRegistry::get_default());
-  ngui::gfx::Bitmap bitmap({4048.1877f, 0, 4219.6436f, 2},
+  ngui::gfx::Bitmap bitmap({4048.1877F, 0, 4219.6436F, 2},
                            ngui::gfx::ColorSpace::rgba32);
-  std::uint8_t* last = bitmap.bits().data() + std::size_t{171} * 4;
+  std::uint8_t* last = bitmap.bits().data() + (std::size_t{171} * 4);
   last[2] = 255;
   last[3] = 255;
 
@@ -404,19 +404,19 @@ TEST(SkiaBackendTest, SurfacesAndRegistration) {
 
   // When
   const extension::SurfaceRef surface =
-      backend.create_offscreen_surface({30.4f, 20}, 2);
+      backend.create_offscreen_surface({30.4F, 20}, 2);
   backend.resize_surface(*surface, {12, 8}, 1);
 
   // Then
   ASSERT_NE(surface, nullptr);
   EXPECT_EQ(surface->device_size(), (Size{12, 8}));
-  EXPECT_EQ(surface->scale(), 1.0f);
+  EXPECT_EQ(surface->scale(), 1.0F);
   const auto pixels = surface->pixels();
   if (!pixels.has_value()) {
     FAIL() << "the surface has no pixels";
   }
   EXPECT_EQ(pixels->width, 12);
-  EXPECT_GE(pixels->stride, 48u);
+  EXPECT_GE(pixels->stride, 48U);
   EXPECT_EQ(backend.create_offscreen_surface({0, 10}, 1), nullptr);
   EXPECT_EQ(backend.create_offscreen_surface({10, 10}, 0), nullptr);
   EXPECT_TRUE(SkiaBackend::add_to_registry(registry));

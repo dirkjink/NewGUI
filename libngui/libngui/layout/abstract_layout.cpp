@@ -67,7 +67,9 @@ struct AbstractLayout::DataProxy : Proxy {
 
   void set_frame(const gfx::Rect& new_frame) override { area = new_frame; }
 
-  [[nodiscard]] bool is_visible(bool) const override { return visible; }
+  [[nodiscard]] bool is_visible(bool /*ancestor_hidden*/) const override {
+    return visible;
+  }
 
   void set_visible(bool is_visible) override { visible = is_visible; }
 
@@ -196,7 +198,7 @@ gfx::Rect AbstractLayout::frame() { return explicit_data_->frame(); }
 void AbstractLayout::set_frame(gfx::Rect frame) {
   if (frame != explicit_data_->frame()) {
     explicit_data_->set_frame(frame);
-    if (!owner()) {
+    if (owner() == nullptr) {
       relayout();
     }
   }
@@ -209,7 +211,7 @@ bool AbstractLayout::is_visible() {
 void AbstractLayout::set_visible(bool visible) {
   if (visible != explicit_data_->is_visible(ancestors_visible())) {
     explicit_data_->set_visible(visible);
-    if (layout()) {
+    if (layout() != nullptr) {
       layout()->invalidate_layout(false);
     }
     visibility_changed(visible);

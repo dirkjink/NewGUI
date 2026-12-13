@@ -72,7 +72,7 @@ class LIBNGUI_EXPORT OptionControl : public Control {
 
  protected:
   /// option_control_value with \a value as "be:value".
-  std::unique_ptr<Message> make_value_message(std::int32_t value);
+  static std::unique_ptr<Message> make_value_message(std::int32_t value);
 };
 
 }  // namespace ngui::widgets

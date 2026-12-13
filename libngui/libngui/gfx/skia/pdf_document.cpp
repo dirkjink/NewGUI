@@ -110,8 +110,8 @@ std::expected<void, Error> PdfDocument::draw(const DisplayList& list,
   canvas->save();
   canvas->translate(at.x, at.y);
   canvas->scale(1 / dots_per_point, 1 / dots_per_point);
-  canvas->clipRect(SkRect::MakeWH(std::floor(area.width() * scale + 0.5f),
-                                  std::floor(area.height() * scale + 0.5f)),
+  canvas->clipRect(SkRect::MakeWH(std::floor((area.width() * scale) + 0.5F),
+                                  std::floor((area.height() * scale) + 0.5F)),
                    false);
   data_->backend.render_on_canvas(canvas, list, {-area.x0, -area.y0}, scale,
                                   true);

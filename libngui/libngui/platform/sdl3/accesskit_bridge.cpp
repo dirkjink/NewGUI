@@ -374,7 +374,7 @@ std::optional<Message> action_message(const accesskit_action_request& request) {
         if (id >> 32 != request.target_node) {
           return -1;
         }
-        return static_cast<std::int32_t>(id & 0xffffffffu) - 1;
+        return static_cast<std::int32_t>(id & 0xffffffffU) - 1;
       };
       const auto character = [](std::size_t index) {
         return static_cast<std::int32_t>(std::min<std::size_t>(

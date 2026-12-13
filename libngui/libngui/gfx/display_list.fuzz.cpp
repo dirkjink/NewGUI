@@ -58,7 +58,7 @@ std::uint32_t touch(const DisplayList& list) {
         break;
       case OpCode::draw_lines:
         for (const auto& line : op.lines()) {
-          sum += line.color.a > 0.5f ? 1 : 0;
+          sum += line.color.a > 0.5F ? 1 : 0;
         }
         break;
       case OpCode::draw_glyph_run:

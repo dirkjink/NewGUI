@@ -784,8 +784,8 @@ std::pair<::Window, long> target_at(const Xlib& x, const Drag& drag, int root_x,
     int child_x = 0;
     int child_y = 0;
     ::Window child = 0;
-    if (!x.translate_coordinates(drag.display, root, window, root_x, root_y,
-                                 &child_x, &child_y, &child) ||
+    if ((x.translate_coordinates(drag.display, root, window, root_x, root_y,
+                                 &child_x, &child_y, &child) == 0) ||
         child == 0) {
       break;
     }
@@ -839,9 +839,9 @@ void track(const Xlib& x, Drag& drag) {
   int window_x = 0;
   int window_y = 0;
   unsigned int buttons = 0;
-  if (!x.query_pointer(drag.display, x.root_window_of(drag.display), &root,
-                       &child, &drag.root_x, &drag.root_y, &window_x, &window_y,
-                       &buttons)) {
+  if (x.query_pointer(drag.display, x.root_window_of(drag.display), &root,
+                      &child, &drag.root_x, &drag.root_y, &window_x, &window_y,
+                      &buttons) == 0) {
     return;
   }
   const auto [target, version] = target_at(x, drag, drag.root_x, drag.root_y);

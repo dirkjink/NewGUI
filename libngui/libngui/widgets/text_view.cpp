@@ -59,7 +59,6 @@
 #include <algorithm>
 #include <libngui/widgets/text_view.hpp>
 
-#include <algorithm>
 #include <bit>
 #include <chrono>
 #include <cmath>
@@ -94,8 +93,8 @@ using namespace std::chrono_literals;
 
 namespace {
 
-constexpr float horizontal_scroll_bar_step = 10.0f;
-constexpr float vertical_scroll_bar_step = 12.0f;
+constexpr float horizontal_scroll_bar_step = 10.0F;
+constexpr float vertical_scroll_bar_step = 12.0F;
 
 constexpr std::uint32_t msg_navigate_arrow = four_char_code("_NvA");
 constexpr std::uint32_t msg_navigate_page = four_char_code("_NvP");
@@ -1215,9 +1214,7 @@ bool TextView::message_dropped(Message* message, gfx::Point where) {
   }
 
   std::int32_t drop_offset = offset_at(where);
-  if (drop_offset > text_length()) {
-    drop_offset = text_length();
-  }
+  drop_offset = std::min(drop_offset, text_length());
 
   // if this view initiated the drag, move instead of copy
   if (internal_drop) {
@@ -1621,7 +1618,7 @@ constexpr std::uint32_t flattened_text_run_array_version = 0;
 constexpr std::size_t flattened_header_size = 12;
 constexpr std::size_t font_name_length = 64;  // B_FONT_FAMILY_LENGTH + 1
 constexpr std::size_t flattened_run_size =
-    4 + 2 * font_name_length + 4 + 4 + 2 + 4 + 2;
+    4 + (2 * font_name_length) + 4 + 4 + 2 + 4 + 2;
 
 void put_uint32(std::vector<std::byte>& out, std::uint32_t value) {
   for (int shift = 24; shift >= 0; shift -= 8) {
@@ -1673,7 +1670,7 @@ std::string get_name(std::span<const std::byte> data, std::size_t at) {
 
 std::vector<std::byte> TextView::flatten_run_array(const TextRunArray& runs) {
   std::vector<std::byte> out;
-  out.reserve(flattened_header_size + runs.size() * flattened_run_size);
+  out.reserve(flattened_header_size + (runs.size() * flattened_run_size));
   put_uint32(out, flattened_text_run_array_magic);
   put_uint32(out, flattened_text_run_array_version);
   put_uint32(out, static_cast<std::uint32_t>(runs.size()));
@@ -1687,7 +1684,7 @@ std::vector<std::byte> TextView::flatten_run_array(const TextRunArray& runs) {
     put_name(out, style);
     put_float(out, run.font.size());
     // NewGUI: no shear; Haiku's upright 90 degrees
-    put_float(out, 90.0f);
+    put_float(out, 90.0F);
     put_uint16(out, static_cast<std::uint16_t>(run.font.face().raw()));
     const compat::rgb_color color = compat::ToRgbColor(run.color);
     out.push_back(static_cast<std::byte>(color.red));
@@ -1716,7 +1713,7 @@ std::expected<TextRunArray, Error> TextView::unflatten_run_array(
 
   TextRunArray run_array;
   for (std::size_t i = 0; i < count; i++) {
-    const std::size_t at = flattened_header_size + i * flattened_run_size;
+    const std::size_t at = flattened_header_size + (i * flattened_run_size);
     TextRun run;
     run.offset = static_cast<std::int32_t>(get_uint32(data, at));
 
@@ -1726,7 +1723,7 @@ std::expected<TextRunArray, Error> TextView::unflatten_run_array(
     (void)run.font.set_family_and_style(
         "", get_name(data, at + 4 + font_name_length));
 
-    std::size_t field = at + 4 + 2 * font_name_length;
+    std::size_t field = at + 4 + (2 * font_name_length);
     run.font.set_size(std::bit_cast<float>(get_uint32(data, field)));
     field += 8;  // size and shear (NewGUI: no shear)
 
@@ -1824,7 +1821,7 @@ float TextView::line_width(std::int32_t line_number) const {
 
 float TextView::line_height(std::int32_t line_number) const {
   float line_height = text_height(line_number, line_number);
-  if (line_height == 0.0f) {
+  if (line_height == 0.0F) {
     // We probably don't have text content yet. Take the null style's
     // height (Haiku's _NullStyleHeight()).
     text::FontHeight font_height{};
@@ -1930,7 +1927,7 @@ void TextView::scroll_to_offset(std::int32_t offset) {
   }
 
   // prevent from scrolling out of view
-  if (scroll_by.x != 0.0f) {
+  if (scroll_by.x != 0.0F) {
     const float right_max = text_rect_.x1 - 1 + layout_data_.right_inset;
     if (bounds_right + scroll_by.x > right_max) {
       scroll_by.x = right_max - bounds_right;
@@ -2426,9 +2423,7 @@ void TextView::validate_layout_data() {
   } else {
     float max_width = layout_.max_width() + layout_data_.left_inset +
                       layout_data_.right_inset;
-    if (max_width < min.w) {
-      max_width = min.w;
-    }
+    max_width = std::max(max_width, min.w);
 
     layout_data_.preferred.w = max_width;
     layout_data_.min = layout_data_.preferred;
@@ -2496,7 +2491,7 @@ void TextView::refresh_layout() {
   text_rect_.x0 = left;
   text_rect_.x1 = right;
   text_rect_.y0 = layout_data_.top_inset;
-  text::TextLayoutOptions options{.width = std::max(text_rect_.width(), 0.0f),
+  text::TextLayoutOptions options{.width = std::max(text_rect_.width(), 0.0F),
                                   .wrap = wrap_,
                                   .tab_width = tab_width_,
                                   .alignment = alignment_,
@@ -2511,7 +2506,7 @@ void TextView::refresh_layout() {
                                      .hide_text = hide_typing_,
                                      .line_breaks = nullptr});
     const float min_text_rect_width =
-        std::max(std::round(measured.max_width()), 1.0f);
+        std::max(std::round(measured.max_width()), 1.0F);
     switch (alignment_) {
       default:
       case layout::HorizontalAlignment::left:
@@ -2542,7 +2537,7 @@ void TextView::refresh_layout() {
 
   // always set text rect bottom (Haiku's _ValidateTextRect(): at least
   // one pixel)
-  text_rect_.y1 = text_rect_.y0 + std::max(layout_.height(), 1.0f);
+  text_rect_.y1 = text_rect_.y0 + std::max(layout_.height(), 1.0F);
   if (text_rect_.x1 <= text_rect_.x0) {
     text_rect_.x1 = text_rect_.x0 + 1;
   }
@@ -3760,7 +3755,7 @@ void TextView::update_scrollbars() {
     const float view_width = bounds.width();
     const float data_width = std::ceil(text_width());
 
-    const float max_range = std::max(data_width - view_width, 0.0f);
+    const float max_range = std::max(data_width - view_width, 0.0F);
 
     horizontal_scroll_bar->set_range(0, max_range);
     horizontal_scroll_bar->set_proportion(view_width / data_width);
@@ -3773,7 +3768,7 @@ void TextView::update_scrollbars() {
     const float view_height = bounds.height();
     const float data_height = std::ceil(full_text_height());
 
-    const float max_range = std::max(data_height - view_height, 0.0f);
+    const float max_range = std::max(data_height - view_height, 0.0F);
 
     vertical_scroll_bar->set_range(0, max_range);
     vertical_scroll_bar->set_proportion(view_height / data_height);
@@ -3797,18 +3792,10 @@ void TextView::scroll_text_to(float x, float y) {
   const float max_height =
       text_rect_.y1 + layout_data_.bottom_inset - view_height;
 
-  if (x > max_width) {
-    x = max_width;
-  }
-  if (x < min_width) {
-    x = min_width;
-  }
-  if (y > max_height) {
-    y = max_height;
-  }
-  if (y < min_height) {
-    y = min_height;
-  }
+  x = std::min(x, max_width);
+  x = std::max(x, min_width);
+  y = std::min(y, max_height);
+  y = std::max(y, min_height);
 
   scroll_to({x, y});
 }
@@ -4088,7 +4075,7 @@ void TextView::update_insets(const gfx::Rect& rect) {
   if (rect == bounds && (editable_ || selectable_)) {
     const float h_padding =
         look().default_label_spacing(text::TextSystem::get_default());
-    const float h_inset = std::floor(h_padding / 2.0f);
+    const float h_inset = std::floor(h_padding / 2.0F);
     const float v_inset = 1;
     layout_data_.left_inset += h_inset;
     layout_data_.top_inset += v_inset;
@@ -4107,14 +4094,14 @@ float TextView::full_text_height() const {
          layout_data_.bottom_inset;
 }
 
-float TextView::uneditable_tint() const {
+float TextView::uneditable_tint() {
   // Haiku's rgb_color::IsLight(): brightness above 127
   const gfx::Color background =
       look::Palette::current().get(look::ColorRole::document_background);
   const float brightness =
       (background.r * 299 + background.g * 587 + background.b * 114) * 255 /
       1000;
-  return brightness > 127 ? look::darken1_tint : 0.853f;
+  return brightness > 127 ? look::darken1_tint : 0.853F;
 }
 
 // #pragma mark - accessibility
@@ -4249,7 +4236,7 @@ void TextView::get_accessible_text(
                                 ? x
                                 : point_at(static_cast<std::int32_t>(next)).x;
         run.info.character_positions.push_back(x - start.x);
-        run.info.character_widths.push_back(std::max(after - x, 0.0f));
+        run.info.character_widths.push_back(std::max(after - x, 0.0F));
       }
       float right = start.x;
       if (!run.info.character_positions.empty()) {

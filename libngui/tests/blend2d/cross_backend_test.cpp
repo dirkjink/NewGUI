@@ -78,24 +78,24 @@ TEST(CrossBackendTest, AxisParallelPrimitivesArePixelIdentical) {
   //
   // Given
   Canvas child({0, 0, 20, 20});
-  child.fill_rect({0, 0, 20, 20}, {.color = {0.2f, 0.4f, 0.6f, 1}});
+  child.fill_rect({0, 0, 20, 20}, {.color = {0.2F, 0.4F, 0.6F, 1}});
   child.stroke_rect({2, 2, 18, 18}, {.color = {1, 1, 1, 1}, .stroke_width = 2});
   const DisplayListRef nested = child.finish();
   Canvas canvas({0, 0, 100, 60});
-  canvas.fill_rect({1.3f, 1.6f, 20.5f, 10.4f}, {.color = {1, 0, 0, 1}});
-  canvas.fill_rect({22, 2, 40, 12}, {.color = {0, 0.5f, 0, 0.5f}});
+  canvas.fill_rect({1.3F, 1.6F, 20.5F, 10.4F}, {.color = {1, 0, 0, 1}});
+  canvas.fill_rect({22, 2, 40, 12}, {.color = {0, 0.5F, 0, 0.5F}});
   for (int width = 1; width <= 3; width++) {
-    const float x = 42.0f + 18.0f * static_cast<float>(width - 1);
+    const float x = 42.0F + (18.0F * static_cast<float>(width - 1));
     canvas.stroke_rect(
         {x, 2, x + 16, 16},
         {.color = {0, 0, 1, 1}, .stroke_width = static_cast<float>(width)});
   }
   const std::array<Line, 4> lines = {
-      Line{.p0 = {2.5f, 20.5f}, .p1 = {30.5f, 20.5f}, .color = {1, 0, 0, 1}},
+      Line{.p0 = {2.5F, 20.5F}, .p1 = {30.5F, 20.5F}, .color = {1, 0, 0, 1}},
       Line{.p0 = {2, 24}, .p1 = {30, 24}, .color = {0, 0, 1, 1}},
       Line{
-          .p0 = {34.5f, 20.5f}, .p1 = {34.5f, 40.5f}, .color = {0, 0.6f, 0, 1}},
-      Line{.p0 = {38, 20}, .p1 = {38, 40}, .color = {0.5f, 0, 0.5f, 1}}};
+          .p0 = {34.5F, 20.5F}, .p1 = {34.5F, 40.5F}, .color = {0, 0.6F, 0, 1}},
+      Line{.p0 = {38, 20}, .p1 = {38, 40}, .color = {0.5F, 0, 0.5F, 1}}};
   canvas.draw_lines(lines, 1, Paint::Cap::butt);
   canvas.draw_lines(lines, 2, Paint::Cap::square);
   canvas.save();
@@ -105,7 +105,7 @@ TEST(CrossBackendTest, AxisParallelPrimitivesArePixelIdentical) {
   canvas.restore();
   const DisplayListRef list = canvas.finish();
 
-  for (const float scale : {1.0f, 1.5f, 2.0f}) {
+  for (const float scale : {1.0F, 1.5F, 2.0F}) {
     // When
     const ImageComparison comparison =
         compare(*list, scale, Tolerance::exact());
@@ -232,7 +232,7 @@ TEST(CrossBackendTest, TextLooksTheSame) {
       .draw(canvas, {4, 16}, {.color = {0, 0, 0, 1}});
   (*text)
       ->shape("Quick brown fox", text::FontRole::bold)
-      .draw(canvas, {4, 40}, {.color = {0.2f, 0.2f, 0.6f, 1}});
+      .draw(canvas, {4, 40}, {.color = {0.2F, 0.2F, 0.6F, 1}});
   const DisplayListRef list = canvas.finish();
 
   // When
@@ -344,7 +344,7 @@ TEST(CrossBackendTest, FalseBoldLooksTheSame) {
   const auto [skiaPlain, blend2dPlain] =
       render_both(*drawn(0), 1, (*text)->fonts());
   const auto [skiaBold, blend2dBold] =
-      render_both(*drawn(0.75f), 1, (*text)->fonts());
+      render_both(*drawn(0.75F), 1, (*text)->fonts());
 
   // Then
   const RasterizerComparison plain =
@@ -402,7 +402,7 @@ TEST(CrossBackendTest, PartialFramesKeepTheRest) {
   //
   // Given
   const std::array<Rect, 1> damage = {Rect{2, 2, 5, 4}};
-  const std::array<Rect, 1> fractional = {Rect{1.25f, 1.25f, 2.5f, 2.5f}};
+  const std::array<Rect, 1> fractional = {Rect{1.25F, 1.25F, 2.5F, 2.5F}};
   const std::array<Rect, 1> infinite = {Rect{0, 0, INFINITY, 10}};
   constexpr Rgba8 blue{.r = 0, .g = 0, .b = 255, .a = 255};
   constexpr Rgba8 red_pixel{.r = 255, .g = 0, .b = 0, .a = 255};

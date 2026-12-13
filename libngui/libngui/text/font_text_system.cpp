@@ -258,7 +258,12 @@ std::string_view for_unibreak(std::string_view text, std::string& storage) {
     if (lead < 0xc2 || lead > 0xf4) {
       continue;
     }
-    const std::size_t length = lead < 0xe0 ? 2 : lead < 0xf0 ? 3 : 4;
+    std::size_t length = 4;
+    if (lead < 0xe0) {
+      length = 2;
+    } else if (lead < 0xf0) {
+      length = 3;
+    }
     std::size_t next = 1;
     while (next < length && is_continuation(i + next)) {
       next++;
@@ -364,7 +369,7 @@ struct FontTextSystem::Font {
   [[nodiscard]] bool has(char32_t code_point) const {
     hb_codepoint_t glyph = 0;
     return ignorable(code_point) ||
-           hb_font_get_nominal_glyph(font, code_point, &glyph);
+           (hb_font_get_nominal_glyph(font, code_point, &glyph) != 0);
   }
 };
 
@@ -756,44 +761,47 @@ struct OutlineDrawing {
   }
 };
 
-void move_to(hb_draw_funcs_t*, void* data, hb_draw_state_t*, float x, float y,
-             void*) {
+void move_to(hb_draw_funcs_t* /*unused*/, void* data,
+             hb_draw_state_t* /*unused*/, float x, float y, void* /*unused*/) {
   auto* drawing = static_cast<OutlineDrawing*>(data);
   drawing->path.move_to(drawing->at(x, y));
 }
 
-void line_to(hb_draw_funcs_t*, void* data, hb_draw_state_t*, float x, float y,
-             void*) {
+void line_to(hb_draw_funcs_t* /*unused*/, void* data,
+             hb_draw_state_t* /*unused*/, float x, float y, void* /*unused*/) {
   auto* drawing = static_cast<OutlineDrawing*>(data);
   drawing->path.line_to(drawing->at(x, y));
 }
 
 // A quadratic curve is the cubic one with its control points two thirds of
 // the way from the ends to the quadratic control point.
-void quadratic_to(hb_draw_funcs_t*, void* data, hb_draw_state_t* state,
-                  float control_x, float control_y, float x, float y, void*) {
+void quadratic_to(hb_draw_funcs_t* /*unused*/, void* data,
+                  hb_draw_state_t* state, float control_x, float control_y,
+                  float x, float y, void* /*unused*/) {
   auto* drawing = static_cast<OutlineDrawing*>(data);
-  constexpr float two_thirds = 2.0f / 3.0f;
+  constexpr float two_thirds = 2.0F / 3.0F;
   const float start_x = state->current_x;
   const float start_y = state->current_y;
   drawing->path.cubic_to(
-      drawing->at(start_x + two_thirds * (control_x - start_x),
-                  start_y + two_thirds * (control_y - start_y)),
-      drawing->at(x + two_thirds * (control_x - x),
-                  y + two_thirds * (control_y - y)),
+      drawing->at(start_x + (two_thirds * (control_x - start_x)),
+                  start_y + (two_thirds * (control_y - start_y))),
+      drawing->at(x + (two_thirds * (control_x - x)),
+                  y + (two_thirds * (control_y - y))),
       drawing->at(x, y));
 }
 
-void cubic_to(hb_draw_funcs_t*, void* data, hb_draw_state_t*, float control1_x,
-              float control1_y, float control2_x, float control2_y, float x,
-              float y, void*) {
+void cubic_to(hb_draw_funcs_t* /*unused*/, void* data,
+              hb_draw_state_t* /*unused*/, float control1_x, float control1_y,
+              float control2_x, float control2_y, float x, float y,
+              void* /*unused*/) {
   auto* drawing = static_cast<OutlineDrawing*>(data);
   drawing->path.cubic_to(drawing->at(control1_x, control1_y),
                          drawing->at(control2_x, control2_y),
                          drawing->at(x, y));
 }
 
-void close_path(hb_draw_funcs_t*, void* data, hb_draw_state_t*, void*) {
+void close_path(hb_draw_funcs_t* /*unused*/, void* data,
+                hb_draw_state_t* /*unused*/, void* /*unused*/) {
   static_cast<OutlineDrawing*>(data)->path.close();
 }
 
@@ -929,9 +937,13 @@ FontSpec FontTextSystem::role_font(FontRole role) const {
   if (const std::shared_ptr<const look::ControlLook> look =
           look::LookRegistry::get_default().current()) {
     const look::LookFonts& fonts = look->info().fonts;
-    const look::LookFont& wanted = role == FontRole::bold    ? fonts.bold
-                                   : role == FontRole::fixed ? fonts.fixed
-                                                             : fonts.plain;
+    const look::LookFont* wanted_font = &fonts.plain;
+    if (role == FontRole::bold) {
+      wanted_font = &fonts.bold;
+    } else if (role == FontRole::fixed) {
+      wanted_font = &fonts.fixed;
+    }
+    const look::LookFont& wanted = *wanted_font;
     if (!wanted.family.empty()) {
       static const std::vector<FontFamilyStyle> styles = bundled_styles();
       for (const FontFamilyStyle& style : styles) {
@@ -945,7 +957,7 @@ FontSpec FontTextSystem::role_font(FontRole role) const {
   return {.font = font, .size = size_};
 }
 
-float FontTextSystem::font_size(FontRole) const { return size_; }
+float FontTextSystem::font_size(FontRole /*role*/) const { return size_; }
 
 FontHeight FontTextSystem::height(FontRole role) const {
   return do_height(role_font(role));
@@ -1094,7 +1106,7 @@ void FontTextSystem::shape_range(ShapedText* shaped,
       shaped->glyphs.push_back(infos[i].codepoint);
       // HarfBuzz's y grows upwards, the Canvas's downwards.
       shaped->positions.emplace_back(
-          *pen + x + static_cast<float>(positions[i].x_offset) * scale,
+          *pen + x + (static_cast<float>(positions[i].x_offset) * scale),
           -static_cast<float>(positions[i].y_offset) * scale);
       shaped->clusters.push_back(infos[i].cluster);
       const float advance = static_cast<float>(positions[i].x_advance) * scale;
@@ -1254,7 +1266,7 @@ std::optional<std::vector<CodePointRange>> FontTextSystem::code_points(
   std::vector<CodePointRange> ranges;
   hb_codepoint_t first = HB_SET_VALUE_INVALID;
   hb_codepoint_t last = HB_SET_VALUE_INVALID;
-  while (hb_set_next_range(set, &first, &last)) {
+  while (hb_set_next_range(set, &first, &last) != 0) {
     ranges.push_back(
         {static_cast<char32_t>(first), static_cast<char32_t>(last)});
   }

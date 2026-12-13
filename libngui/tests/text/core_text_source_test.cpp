@@ -143,14 +143,14 @@ TEST(CoreTextSourceTest, ATextSystemUsesTheSystemsFonts) {
   text::TextSystem::set_default(nullptr);
 
   // Then
-  ASSERT_EQ(shaped.font_runs.size(), 2u);
-  EXPECT_EQ(shaped.font_runs[0].font, 1u);
-  EXPECT_GE(shaped.font_runs[1].font, 7u);
-  ASSERT_EQ(shaped.glyphs.size(), 2u);
-  EXPECT_NE(shaped.glyphs[1], 0u);
+  ASSERT_EQ(shaped.font_runs.size(), 2U);
+  EXPECT_EQ(shaped.font_runs[0].font, 1U);
+  EXPECT_GE(shaped.font_runs[1].font, 7U);
+  ASSERT_EQ(shaped.glyphs.size(), 2U);
+  EXPECT_NE(shaped.glyphs[1], 0U);
   EXPECT_TRUE(text->style("Helvetica", "Bold").has_value());
   EXPECT_TRUE(chosen);
-  EXPECT_NEAR(width, 0.722f * 12, 0.02f);
+  EXPECT_NEAR(width, 0.722F * 12, 0.02F);
 }
 
 }  // namespace

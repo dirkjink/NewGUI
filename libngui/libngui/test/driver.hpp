@@ -217,12 +217,14 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
                                    std::int32_t buttons = 1,
                                    std::int32_t clicks = 1);
   /// A click at \a where in \a window (a popup's own coordinates for a popup).
-  std::expected<void, Error> click_at(const WindowRef& window, gfx::Point where,
-                                      std::int32_t buttons = 1,
-                                      std::int32_t clicks = 1);
+  static std::expected<void, Error> click_at(const WindowRef& window,
+                                             gfx::Point where,
+                                             std::int32_t buttons = 1,
+                                             std::int32_t clicks = 1);
   /// Presses at \a from, moves in \a steps to \a to, releases.
-  std::expected<void, Error> drag(const WindowRef& window, gfx::Point from,
-                                  gfx::Point to, std::int32_t steps = 4);
+  static std::expected<void, Error> drag(const WindowRef& window,
+                                         gfx::Point from, gfx::Point to,
+                                         std::int32_t steps = 4);
   /// Turns the mouse wheel over \a view (positive \a dy scrolls down, as Haiku
   /// counts).
   std::expected<void, Error> scroll(const ViewRef& view, float dx, float dy);
@@ -258,16 +260,17 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
   [[nodiscard]] platform::HeadlessWindow* platform_window(
       const Messenger& target) const;
   [[nodiscard]] platform::HeadlessWindow* key_window() const;
-  std::expected<void, Error> send_key(platform::HeadlessWindow* window,
-                                      std::string_view bytes,
-                                      ModifierFlags modifiers);
+  static std::expected<void, Error> send_key(platform::HeadlessWindow* window,
+                                             std::string_view bytes,
+                                             ModifierFlags modifiers);
   std::expected<void, Error> replay_event(
       const remote::RecordedEvent& event,
       const std::vector<std::uint64_t>& start_serials,
       std::uint64_t first_new_serial);
-  std::expected<void, Error> mouse(platform::HeadlessWindow* window,
-                                   std::uint32_t what, gfx::Point where,
-                                   std::int32_t buttons, std::int32_t clicks);
+  static std::expected<void, Error> mouse(platform::HeadlessWindow* window,
+                                          std::uint32_t what, gfx::Point where,
+                                          std::int32_t buttons,
+                                          std::int32_t clicks);
   [[nodiscard]] std::string report() const;
 
   Application& app_;

@@ -55,7 +55,7 @@ class LIBNGUI_EXPORT ListItem {
   void deselect();
 
   /// A disabled item cannot be selected.
-  virtual void set_enabled(bool enabled);
+  virtual void set_enabled(bool on);
   /// Whether it is enabled.
   [[nodiscard]] bool is_enabled() const;
 
@@ -94,7 +94,7 @@ class LIBNGUI_EXPORT ListItem {
   void set_item_visible(bool visible);
   [[nodiscard]] float top() const { return top_; }
   [[nodiscard]] float bottom() const {
-    return top_ + std::ceil(height_) - 1.0f;
+    return top_ + std::ceil(height_) - 1.0F;
   }
   // Haiku's inclusive bottom
   void set_top(float top);

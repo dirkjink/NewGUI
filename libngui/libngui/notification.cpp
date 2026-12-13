@@ -88,8 +88,8 @@ void put_icon(platform::extension::NotificationSpec& spec,
   const std::span<const std::uint8_t> bits = std::as_const(rgba).bits();
   for (std::size_t y = 0; std::cmp_less(y, spec.icon_height); y++) {
     for (std::size_t x = 0; x < width; x++) {
-      const std::uint8_t* from = bits.data() + y * row + x * 4;
-      std::uint8_t* to = spec.icon.data() + (y * width + x) * 4;
+      const std::uint8_t* from = bits.data() + (y * row) + (x * 4);
+      std::uint8_t* to = spec.icon.data() + ((y * width + x) * 4);
       to[0] = from[2];
       to[1] = from[1];
       to[2] = from[0];
@@ -160,7 +160,7 @@ float Notification::progress() const { return progress_; }
 
 void Notification::set_progress(float progress) {
   // Haiku clamps the same way; NaN counts as nothing done
-  progress_ = std::isnan(progress) ? 0.0f : std::clamp(progress, 0.0f, 1.0f);
+  progress_ = std::isnan(progress) ? 0.0F : std::clamp(progress, 0.0F, 1.0F);
 }
 
 const Message* Notification::on_click_message() const {

@@ -38,7 +38,7 @@ LIBNGUI_FUZZ_TARGET(NumberGrouping) {
         !number.empty() && number.back() != '-') {
       number.push_back('.');
     } else {
-      number.push_back(static_cast<char>('0' + data[at] % 10));
+      number.push_back(static_cast<char>('0' + (data[at] % 10)));
     }
   }
   if (number.empty() || number == "-" || number.back() == '.') {

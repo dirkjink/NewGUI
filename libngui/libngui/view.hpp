@@ -56,26 +56,26 @@ class Window;
 
 /// What a view asks of its window (Haiku's B_WILL_DRAW ...).
 enum class ViewFlag : std::uint32_t {
-  will_draw = 1u << 0,     ///< B_WILL_DRAW: draw() is called.
-  pulse_needed = 1u << 1,  ///< B_PULSE_NEEDED: pulse() is called.
+  will_draw = 1U << 0,     ///< B_WILL_DRAW: draw() is called.
+  pulse_needed = 1U << 1,  ///< B_PULSE_NEEDED: pulse() is called.
   navigable_jump =
-      1u << 2,  ///< B_NAVIGABLE_JUMP: a group in keyboard navigation.
+      1U << 2,  ///< B_NAVIGABLE_JUMP: a group in keyboard navigation.
   frame_events =
-      1u << 3,          ///< B_FRAME_EVENTS: frame_moved() and frame_resized().
-  navigable = 1u << 4,  ///< B_NAVIGABLE: may get the focus with Tab.
+      1U << 3,          ///< B_FRAME_EVENTS: frame_moved() and frame_resized().
+  navigable = 1U << 4,  ///< B_NAVIGABLE: may get the focus with Tab.
   draw_on_children =
-      1u << 5,  ///< B_DRAW_ON_CHILDREN: draw_after_children() is called.
+      1U << 5,  ///< B_DRAW_ON_CHILDREN: draw_after_children() is called.
   /// B_FULL_UPDATE_ON_RESIZE: kept for ported code; a view is always recorded
   /// whole (11.4).
-  full_update_on_resize = 1u << 6,
-  input_method_aware = 1u << 7,  ///< B_INPUT_METHOD_AWARE
+  full_update_on_resize = 1U << 6,
+  input_method_aware = 1U << 7,  ///< B_INPUT_METHOD_AWARE
   /// B_SUPPORTS_LAYOUT: a new size lays out its children instead of moving them
   /// by their resizing modes.
-  supports_layout = 1u << 8,
+  supports_layout = 1U << 8,
   /// B_INVALIDATE_AFTER_LAYOUT: invalidated after each layout.
-  invalidate_after_layout = 1u << 9,
+  invalidate_after_layout = 1U << 9,
   /// B_SCROLL_VIEW_AWARE: sets up the scroll bars of its ScrollView itself.
-  scroll_view_aware = 1u << 10
+  scroll_view_aware = 1U << 10
 };
 LIBNGUI_FLAG_ENUM(ViewFlag)
 
@@ -130,8 +130,8 @@ enum class MouseTransit : std::uint8_t {
 /// Events a view asks for beyond those over it (Haiku's B_POINTER_EVENTS,
 /// B_KEYBOARD_EVENTS).
 enum class EventMask : std::uint32_t {
-  pointer = 1u << 0,  ///< All mouse events until the buttons are up.
-  keyboard = 1u << 1  ///< All key events, also without the focus.
+  pointer = 1U << 0,  ///< All mouse events until the buttons are up.
+  keyboard = 1U << 1  ///< All key events, also without the focus.
 };
 LIBNGUI_FLAG_ENUM(EventMask)
 
@@ -682,7 +682,8 @@ class LIBNGUI_EXPORT View : public Handler {
   [[nodiscard]] text::FontRole font_role() const;
   /// Moves \a scrollBar by \a delta wheel steps: three small steps each, a
   /// large one with Shift. False for no bar or no delta.
-  bool scroll_with_mouse_wheel_delta(widgets::ScrollBar* bar, float delta);
+  bool scroll_with_mouse_wheel_delta(widgets::ScrollBar* bar,
+                                     float delta) const;
   /// Hook: invalidate_layout() was called.
   virtual void layout_invalidated(bool descendants);
   /// Lays out its children: its layout's do_layout() by default.

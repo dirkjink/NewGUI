@@ -75,15 +75,15 @@ TEST(ColumnTypesTest, FieldsSortAndMeasureByTheirValues) {
       *window.add_child(std::make_unique<widgets::ColumnListView>(
           gfx::Rect{0, 0, 300, 200}, "list", follow_left_top, ViewFlags{})));
   auto date =
-      std::make_unique<widgets::DateColumn>("Date", 100.0f, 20.0f, 400.0f);
+      std::make_unique<widgets::DateColumn>("Date", 100.0F, 20.0F, 400.0F);
   auto size =
-      std::make_unique<widgets::SizeColumn>("Size", 100.0f, 20.0f, 400.0f);
+      std::make_unique<widgets::SizeColumn>("Size", 100.0F, 20.0F, 400.0F);
   auto integer =
-      std::make_unique<widgets::IntegerColumn>("Count", 100.0f, 20.0f, 400.0f);
+      std::make_unique<widgets::IntegerColumn>("Count", 100.0F, 20.0F, 400.0F);
   auto graph =
-      std::make_unique<widgets::GraphColumn>("Done", 100.0f, 20.0f, 400.0f);
+      std::make_unique<widgets::GraphColumn>("Done", 100.0F, 20.0F, 400.0F);
   auto bitmap =
-      std::make_unique<widgets::BitmapColumn>("Icon", 100.0f, 20.0f, 400.0f);
+      std::make_unique<widgets::BitmapColumn>("Icon", 100.0F, 20.0F, 400.0F);
   widgets::Column* date_column = date.get();
   widgets::Column* size_column = size.get();
   widgets::Column* integer_column = integer.get();
@@ -143,7 +143,7 @@ TEST(ColumnTypesTest, FieldsSortAndMeasureByTheirValues) {
                                                 2'000'000'000}));
   EXPECT_EQ(by_size, (std::vector<std::int64_t>{30'000, 2'000, 10}));
   EXPECT_EQ(by_count, (std::vector<std::int64_t>{-5, 3, 7}));
-  EXPECT_EQ(date_column->get_preferred_width(nullptr, &list), 4 * 7 + 16);
+  EXPECT_EQ(date_column->get_preferred_width(nullptr, &list), (4 * 7) + 16);
   const std::string longest =
       locale::DateFormat().format(times[0],
                                   locale::DateFormatStyle::long_form) +
@@ -151,15 +151,16 @@ TEST(ColumnTypesTest, FieldsSortAndMeasureByTheirValues) {
       locale::TimeFormat().format(times[0],
                                   locale::TimeFormatStyle::short_form);
   EXPECT_EQ(date_column->get_preferred_width(&date_field, &list),
-            7 * static_cast<float>(longest.size()) + 16);
-  EXPECT_EQ(
-      size_column->get_preferred_width(&size_field, &list),
-      7 * static_cast<float>(widgets::SizeColumn::format_size(30'000).size()) +
-          16);
-  EXPECT_EQ(integer_column->get_preferred_width(&integer_field, &list),
-            7 * static_cast<float>(
-                    locale::NumberFormat().format(std::int64_t{-1234}).size()) +
+            (7 * static_cast<float>(longest.size())) + 16);
+  EXPECT_EQ(size_column->get_preferred_width(&size_field, &list),
+            (7 * static_cast<float>(
+                     widgets::SizeColumn::format_size(30'000).size())) +
                 16);
+  EXPECT_EQ(
+      integer_column->get_preferred_width(&integer_field, &list),
+      (7 * static_cast<float>(
+               locale::NumberFormat().format(std::int64_t{-1234}).size())) +
+          16);
   EXPECT_EQ(bitmap_column->get_preferred_width(&bitmap_field, &list), 12 + 16);
   EXPECT_TRUE(date_column->accepts_field(&date_field));
   EXPECT_FALSE(date_column->accepts_field(&size_field));

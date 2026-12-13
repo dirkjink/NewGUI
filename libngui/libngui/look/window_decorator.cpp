@@ -71,7 +71,7 @@ void WindowDecorator::set_focus(bool focused) {
 bool WindowDecorator::is_focus() const { return focus_; }
 
 void WindowDecorator::set_content_size(gfx::Size size) {
-  const gfx::Size limited{std::max(size.w, 0.0f), std::max(size.h, 0.0f)};
+  const gfx::Size limited{std::max(size.w, 0.0F), std::max(size.h, 0.0F)};
   if (limited == content_size_) {
     return;
   }

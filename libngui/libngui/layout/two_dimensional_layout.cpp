@@ -23,7 +23,6 @@
 #include <algorithm>
 #include <libngui/layout/two_dimensional_layout.hpp>
 
-#include <algorithm>
 #include <ranges>
 #include <utility>
 #include <vector>
@@ -257,23 +256,23 @@ void TwoDimensionalLayout::set_insets(float insets) {
 
 void TwoDimensionalLayout::get_insets(float* left, float* top, float* right,
                                       float* bottom) const {
-  if (left) {
+  if (left != nullptr) {
     *left = LayoutUtils::compose_spacing(left_inset_);
   }
-  if (top) {
+  if (top != nullptr) {
     *top = LayoutUtils::compose_spacing(top_inset_);
   }
-  if (right) {
+  if (right != nullptr) {
     *right = LayoutUtils::compose_spacing(right_inset_);
   }
-  if (bottom) {
+  if (bottom != nullptr) {
     *bottom = LayoutUtils::compose_spacing(bottom_inset_);
   }
 }
 
 void TwoDimensionalLayout::align_layout_with(TwoDimensionalLayout* other,
                                              layout::Orientation orientation) {
-  if (!other || other == this) {
+  if ((other == nullptr) || other == this) {
     return;
   }
 
@@ -372,7 +371,7 @@ void TwoDimensionalLayout::do_layout() {
   }
 }
 
-gfx::Size TwoDimensionalLayout::add_insets(gfx::Size size) {
+gfx::Size TwoDimensionalLayout::add_insets(gfx::Size size) const {
   size.w = LayoutUtils::add_distances(
       size.w, LayoutUtils::compose_spacing(left_inset_) +
                   LayoutUtils::compose_spacing(right_inset_));
@@ -383,21 +382,21 @@ gfx::Size TwoDimensionalLayout::add_insets(gfx::Size size) {
 }
 
 void TwoDimensionalLayout::add_insets(float* min_height, float* max_height,
-                                      float* preferred_height) {
+                                      float* preferred_height) const {
   float insets = LayoutUtils::compose_spacing(top_inset_) +
                  LayoutUtils::compose_spacing(bottom_inset_);
-  if (min_height) {
+  if (min_height != nullptr) {
     *min_height = LayoutUtils::add_distances(*min_height, insets);
   }
-  if (max_height) {
+  if (max_height != nullptr) {
     *max_height = LayoutUtils::add_distances(*max_height, insets);
   }
-  if (preferred_height) {
+  if (preferred_height != nullptr) {
     *preferred_height = LayoutUtils::add_distances(*preferred_height, insets);
   }
 }
 
-gfx::Size TwoDimensionalLayout::subtract_insets(gfx::Size size) {
+gfx::Size TwoDimensionalLayout::subtract_insets(gfx::Size size) const {
   size.w = LayoutUtils::subtract_distances(
       size.w, LayoutUtils::compose_spacing(left_inset_) +
                   LayoutUtils::compose_spacing(right_inset_));
@@ -441,7 +440,7 @@ details::LayoutInfo* TwoDimensionalLayout::CompoundLayouter::get_layout_info() {
 
 void TwoDimensionalLayout::CompoundLayouter::add_local_layouter(
     LocalLayouter* local_layouter) {
-  if (local_layouter) {
+  if (local_layouter != nullptr) {
     if (std::ranges::find(local_layouters_, local_layouter) ==
         local_layouters_.end()) {
       local_layouters_.push_back(local_layouter);
@@ -468,7 +467,7 @@ void TwoDimensionalLayout::CompoundLayouter::absorb_compound_layouter(
   // NewGUI: a copy, since set_compound_layouter() removes the layouters from
   // other's list.
   const std::vector<LocalLayouter*> layouters = other->local_layouters_;
-  for (auto layouter : std::ranges::reverse_view(layouters)) {
+  for (auto* layouter : std::ranges::reverse_view(layouters)) {
     add_local_layouter(layouter);
     layouter->set_compound_layouter(shared_from_this(), orientation_);
   }
@@ -670,13 +669,13 @@ void TwoDimensionalLayout::VerticalCompoundLayouter::
         height_for_width_layouter_->preferred_size();
   }
 
-  if (min_height) {
+  if (min_height != nullptr) {
     *min_height = cached_min_height_for_width_;
   }
-  if (max_height) {
+  if (max_height != nullptr) {
     *max_height = cached_max_height_for_width_;
   }
-  if (preferred_height) {
+  if (preferred_height != nullptr) {
     *preferred_height = cached_preferred_height_for_width_;
   }
 }
@@ -685,7 +684,9 @@ void TwoDimensionalLayout::VerticalCompoundLayouter::do_layout(
     float size, LocalLayouter* local_layouter, LayoutContext* context) {
   details::Layouter* layouter;
   if (has_height_for_width()) {
-    float min_height, max_height, preferred_height;
+    float min_height;
+    float max_height;
+    float preferred_height;
     internal_get_height_for_width(local_layouter, context, true, &min_height,
                                   &max_height, &preferred_height);
     size = std::max(size, min_height);
@@ -858,18 +859,16 @@ std::int32_t TwoDimensionalLayout::LocalLayouter::count_elements(
     CompoundLayouter* compound_layouter) {
   if (compound_layouter->orientation() == layout::Orientation::horizontal) {
     return layout_->internal_count_columns();
-  } else {
-    return layout_->internal_count_rows();
   }
+  return layout_->internal_count_rows();
 }
 
 bool TwoDimensionalLayout::LocalLayouter::has_multi_element_items(
     CompoundLayouter* compound_layouter) {
   if (compound_layouter->orientation() == layout::Orientation::horizontal) {
     return layout_->has_multi_column_items();
-  } else {
-    return layout_->has_multi_row_items();
   }
+  return layout_->has_multi_row_items();
 }
 
 void TwoDimensionalLayout::LocalLayouter::add_constraints(
@@ -967,7 +966,9 @@ bool TwoDimensionalLayout::LocalLayouter::add_height_for_width_constraints(
     Dimensions item_dimensions;
     layout_->get_item_dimensions(item, &item_dimensions);
 
-    float min_height, max_height, preferred_height;
+    float min_height;
+    float max_height;
+    float preferred_height;
     item->get_height_for_width(h_layout_info->element_range_size(
                                    item_dimensions.x, item_dimensions.width),
                                &min_height, &max_height, &preferred_height);

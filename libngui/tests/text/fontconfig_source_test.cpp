@@ -189,7 +189,7 @@ TEST(FontconfigSourceTest, ATextSystemOffersTheSystemsFamilies) {
   text::TextSystem::set_default(nullptr);
 
   // Then
-  ASSERT_GE(styles.size(), 8u);
+  ASSERT_GE(styles.size(), 8U);
   EXPECT_EQ(styles[0].family, "Noto Sans");
   EXPECT_EQ(styles[2].family, "Noto Sans Mono");
   int sans_regular = 0;
@@ -203,22 +203,22 @@ TEST(FontconfigSourceTest, ATextSystemOffersTheSystemsFamilies) {
   ASSERT_TRUE(jp.has_value());
   // NOLINTBEGIN(bugprone-unchecked-optional-access): ASSERT_TRUE checked them
   // above
-  EXPECT_GE(kr->font, 7u);
+  EXPECT_GE(kr->font, 7U);
   EXPECT_NE(kr->font, jp->font);
-  EXPECT_EQ(fonts_before, 6u);
+  EXPECT_EQ(fonts_before, 6U);
   EXPECT_EQ(hangul.font, kr->font);
   EXPECT_TRUE(hangul.font_runs.empty());
-  ASSERT_EQ(hangul.glyphs.size(), 1u);
-  EXPECT_NE(hangul.glyphs[0], 0u);
-  ASSERT_EQ(mixed.font_runs.size(), 2u);
+  ASSERT_EQ(hangul.glyphs.size(), 1U);
+  EXPECT_NE(hangul.glyphs[0], 0U);
+  ASSERT_EQ(mixed.font_runs.size(), 2U);
   EXPECT_EQ(mixed.font_runs[1].font, jp->font);
-  ASSERT_EQ(fonts.size(), 8u);
+  ASSERT_EQ(fonts.size(), 8U);
   EXPECT_EQ(fonts[6].id, kr->font);
   // NOLINTEND(bugprone-unchecked-optional-access)
-  EXPECT_EQ(fonts[6].face_index, 1u);
+  EXPECT_EQ(fonts[6].face_index, 1U);
   EXPECT_TRUE(chosen);
-  EXPECT_NEAR(width, 11.04f, 1e-3f);
-  EXPECT_NEAR(width, hangul.advance, 1e-3f);
+  EXPECT_NEAR(width, 11.04F, 1e-3F);
+  EXPECT_NEAR(width, hangul.advance, 1e-3F);
 }
 
 }  // namespace

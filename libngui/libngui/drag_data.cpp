@@ -79,7 +79,7 @@ std::vector<std::string> paths_of(std::string_view list) {
     for (std::size_t i = 0; i < line.size(); i++) {
       if (line[i] == '%' && i + 2 < line.size() && hex(line[i + 1]) >= 0 &&
           hex(line[i + 2]) >= 0) {
-        path += static_cast<char>(hex(line[i + 1]) * 16 + hex(line[i + 2]));
+        path += static_cast<char>((hex(line[i + 1]) * 16) + hex(line[i + 2]));
         i += 2;
       } else {
         path += line[i];

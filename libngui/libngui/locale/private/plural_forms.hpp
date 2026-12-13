@@ -67,7 +67,7 @@ class PluralForms {
   };
   class Parser;
 
-  [[nodiscard]] std::uint64_t evaluate(std::uint32_t node,
+  [[nodiscard]] std::uint64_t evaluate(std::uint32_t index,
                                        std::uint64_t n) const;
 
   std::size_t count_ = 2;

@@ -20,21 +20,24 @@ using namespace ngui;
 // A text system with fixed metrics, enough for looks that only measure.
 class FixedTextSystem : public text::TextSystem {
  public:
-  [[nodiscard]] float font_size(text::FontRole) const override { return 12; }
-  [[nodiscard]] text::FontHeight height(text::FontRole) const override {
+  [[nodiscard]] float font_size(text::FontRole /*role*/) const override {
+    return 12;
+  }
+  [[nodiscard]] text::FontHeight height(
+      text::FontRole /*role*/) const override {
     return {.ascent = 9, .descent = 3, .leading = 1};
   }
   [[nodiscard]] float string_width(std::string_view text,
-                                   text::FontRole) const override {
-    return 7.0f * static_cast<float>(text.size());
+                                   text::FontRole /*role*/) const override {
+    return 7.0F * static_cast<float>(text.size());
   }
-  [[nodiscard]] std::string truncate(std::string_view text, float,
-                                     text::TruncationMode,
-                                     text::FontRole) const override {
+  [[nodiscard]] std::string truncate(std::string_view text, float /*width*/,
+                                     text::TruncationMode /*mode*/,
+                                     text::FontRole /*role*/) const override {
     return std::string(text);
   }
-  [[nodiscard]] text::ShapedText shape(std::string_view,
-                                       text::FontRole) const override {
+  [[nodiscard]] text::ShapedText shape(std::string_view /*text*/,
+                                       text::FontRole /*role*/) const override {
     return {};
   }
 };
@@ -131,20 +134,20 @@ TEST(ControlLookTest, VocabularyMatchesHaiku) {
   //
   // When / Then
   static_assert(look::ControlStateFlags(look::ControlState::focused).raw() ==
-                1u);
+                1U);
   static_assert(look::ControlStateFlags(look::ControlState::is_control).raw() ==
-                1u << 10);
+                1U << 10);
   static_assert(
       look::ControlStateFlags(look::ControlState::blend_frame).raw() ==
-      1u << 16);
-  static_assert(look::BorderFlags(look::Border::bottom).raw() == 8u);
-  static_assert(look::all_borders.raw() == 0b1111u);
+      1U << 16);
+  static_assert(look::BorderFlags(look::Border::bottom).raw() == 8U);
+  static_assert(look::all_borders.raw() == 0b1111U);
   static_assert(look::all_borders.has(look::Border::left) &&
                 look::all_borders.has(look::Border::top));
   static_assert(
       look::ControlStateFlags(look::ControlState::selected_below).raw() ==
-      1u << 12);
-  EXPECT_EQ(look::ControlLook::interface_version, 23u);
+      1U << 12);
+  EXPECT_EQ(look::ControlLook::interface_version, 23U);
 }
 
 }  // namespace

@@ -31,8 +31,8 @@ LIBNGUI_FUZZ_TARGET(PartialFrame) {
   if (data.size() < 2) {
     return;
   }
-  const auto side = static_cast<float>(1 + data[0] % 64);
-  const auto scale = static_cast<float>(1 + data[1] % 4);
+  const auto side = static_cast<float>(1 + (data[0] % 64));
+  const auto scale = static_cast<float>(1 + (data[1] % 4));
   std::vector<ngui::gfx::Rect> damage;
   for (std::size_t at = 2; at + 16 <= data.size() && damage.size() < 16;
        at += 16) {
@@ -87,8 +87,8 @@ LIBNGUI_FUZZ_TARGET(PartialFrame) {
         continue;
       }
       const std::byte* pixel = pixels->bytes.data() +
-                               static_cast<std::size_t>(y) * pixels->stride +
-                               static_cast<std::size_t>(x) * 4;
+                               (static_cast<std::size_t>(y) * pixels->stride) +
+                               (static_cast<std::size_t>(x) * 4);
       // red and opaque in either byte order: R or B is 255, G is 0
       const auto at = [pixel](int i) { return static_cast<int>(pixel[i]); };
       const bool red_pixel =

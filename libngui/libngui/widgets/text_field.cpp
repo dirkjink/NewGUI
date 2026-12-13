@@ -26,9 +26,9 @@
  *      Joseph Groover <looncraz@looncraz.net>
  */
 
+#include <algorithm>
 #include <libngui/widgets/text_field.hpp>
 
-#include <algorithm>
 #include <cmath>
 #include <optional>
 #include <utility>
@@ -76,9 +76,9 @@ gfx::Color with_lightness(const gfx::Color& color,
   float s = 0;
   if (max_c != min_c) {
     const float d = max_c - min_c;
-    s = l > 0.5f ? d / (2 - max_c - min_c) : d / (max_c + min_c);
+    s = l > 0.5F ? d / (2 - max_c - min_c) : d / (max_c + min_c);
     if (max_c == color.r) {
-      h = (color.g - color.b) / d + (color.g < color.b ? 6.0f : 0.0f);
+      h = (color.g - color.b) / d + (color.g < color.b ? 6.0F : 0.0F);
     } else if (max_c == color.g) {
       h = (color.b - color.r) / d + 2;
     } else {
@@ -87,14 +87,14 @@ gfx::Color with_lightness(const gfx::Color& color,
     h /= 6;
   }
 
-  const float new_l = std::clamp(lightness(lightness_of), 0.15f, 0.95f);
+  const float new_l = std::clamp(lightness(lightness_of), 0.15F, 0.95F);
 
   // back to RGB
   if (s == 0) {
     return {new_l, new_l, new_l, color.a};
   }
-  const float q = new_l < 0.5f ? new_l * (1 + s) : new_l + s - new_l * s;
-  const float p = 2 * new_l - q;
+  const float q = new_l < 0.5F ? new_l * (1 + s) : new_l + s - (new_l * s);
+  const float p = (2 * new_l) - q;
   const auto hue_to_rgb = [p, q](float t) {
     if (t < 0) {
       t += 1;
@@ -102,18 +102,18 @@ gfx::Color with_lightness(const gfx::Color& color,
     if (t > 1) {
       t -= 1;
     }
-    if (t < 1.0f / 6) {
-      return p + (q - p) * 6 * t;
+    if (t < 1.0F / 6) {
+      return p + ((q - p) * 6 * t);
     }
-    if (t < 0.5f) {
+    if (t < 0.5F) {
       return q;
     }
-    if (t < 2.0f / 3) {
-      return p + (q - p) * (2.0f / 3 - t) * 6;
+    if (t < 2.0F / 3) {
+      return p + ((q - p) * (2.0F / 3 - t) * 6);
     }
     return p;
   };
-  return {hue_to_rgb(h + 1.0f / 3), hue_to_rgb(h), hue_to_rgb(h - 1.0f / 3),
+  return {hue_to_rgb(h + (1.0F / 3)), hue_to_rgb(h), hue_to_rgb(h - (1.0F / 3)),
           color.a};
 }
 
@@ -379,7 +379,7 @@ void TextField::get_alignment(layout::HorizontalAlignment* label,
 }
 
 void TextField::set_divider(float position) {
-  divider_ = std::floor(position + 0.5f);
+  divider_ = std::floor(position + 0.5F);
 
   layout_text_view();
 
@@ -511,11 +511,11 @@ void TextField::get_preferred_size(float* width, float* height) {
 void TextField::resize_to_preferred() {
   View::resize_to_preferred();
 
-  divider_ = 0.0f;
+  divider_ = 0.0F;
   if (!label().empty()) {
     divider_ = std::ceil(ngui::details::ViewText::width(
                    own_font(), text::TextSystem::get_default(), label())) +
-               2.0f;
+               2.0F;
   }
 
   layout_text_view();
@@ -590,13 +590,9 @@ void TextField::do_layout() {
 
   // validate current size
   gfx::Size size = {bounds().width(), bounds().height()};
-  if (size.w < layout_data_.min.w) {
-    size.w = layout_data_.min.w;
-  }
+  size.w = std::max(size.w, layout_data_.min.w);
 
-  if (size.h < layout_data_.min.h) {
-    size.h = layout_data_.min.h;
-  }
+  size.h = std::max(size.h, layout_data_.min.h);
 
   gfx::Rect text_frame;
 
@@ -656,12 +652,12 @@ void TextField::init_data(std::string_view label) {
   text_ = nullptr;
   modification_message_.reset();
   label_align_ = layout::HorizontalAlignment::left;
-  divider_ = 0.0f;
+  divider_ = 0.0F;
   layout_data_ = LayoutData();
 
   // NewGUI: Haiku's Width() is one less than the pixel count
   if (!label.empty()) {
-    divider_ = std::floor((bounds().width() - 1) / 2.0f);
+    divider_ = std::floor((bounds().width() - 1) / 2.0F);
   }
 
   look_ = {};
@@ -672,8 +668,8 @@ void TextField::init_text(std::string_view initial_text) {
   const look::Insets margin = this->margin();
   const gfx::Rect frame = {divider_ + margin.left, bounds.y0 + margin.top,
                            bounds.x1 - margin.right, bounds.y1 - margin.bottom};
-  const gfx::Rect text_rect = {0, 0, std::max(frame.width(), 0.0f),
-                               std::max(frame.height(), 0.0f)};
+  const gfx::Rect text_rect = {0, 0, std::max(frame.width(), 0.0F),
+                               std::max(frame.height(), 0.0F)};
 
   ViewFlags flags = ViewFlag::will_draw | ViewFlag::frame_events;
   if (this->flags().has(ViewFlag::navigable)) {
@@ -722,8 +718,8 @@ void TextField::layout_text_view() {
            frame.x1 - margin.right, frame.y1 - margin.bottom};
 
   text_->move_to({frame.x0, frame.y0});
-  text_->resize_to(std::max(frame.width(), 0.0f),
-                   std::max(frame.height(), 0.0f));
+  text_->resize_to(std::max(frame.width(), 0.0F),
+                   std::max(frame.height(), 0.0F));
 }
 
 void TextField::update_frame() {
@@ -808,7 +804,7 @@ void TextField::validate_layout_data() {
   if (const std::optional<float> height =
           look().control_height(look::ControlKind::text_control, system)) {
     layout_data_.text_view_min.h =
-        std::max(0.0f, *height - margin.top - margin.bottom);
+        std::max(0.0F, *height - margin.top - margin.bottom);
   }
 
   // compute our minimal (== preferred) size
@@ -820,9 +816,7 @@ void TextField::validate_layout_data() {
     min.w += divider;
   }
 
-  if (layout_data_.label_height > min.h) {
-    min.h = layout_data_.label_height;
-  }
+  min.h = std::max(layout_data_.label_height, min.h);
 
   layout_data_.min = min;
 

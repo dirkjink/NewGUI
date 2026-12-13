@@ -199,7 +199,7 @@ class FontconfigSource final : public FontSource {
       FcCharSet* char_set = nullptr;
       if (fc_->pattern_get_char_set(font, char_set_object, 0, &char_set) !=
               fc_result_match ||
-          !fc_->char_set_has_char(char_set, code_point)) {
+          (fc_->char_set_has_char(char_set, code_point) == 0)) {
         continue;
       }
       found = location(font);
@@ -289,7 +289,7 @@ class FontconfigSource final : public FontSource {
     // the upper 16 bits name an instance of a variable font
     return FontLocation{
         .path = file,
-        .face_index = static_cast<std::uint32_t>(index) & 0xffffu};
+        .face_index = static_cast<std::uint32_t>(index) & 0xffffU};
   }
 
   mutable std::mutex lock_;
@@ -313,9 +313,10 @@ std::expected<std::unique_ptr<FontSource>, Error> create_fontconfig_source(
     config = functions->config_create();
     const std::string file(config_file);
     if (config != nullptr &&
-        (!functions->config_parse_and_load(
-             config, reinterpret_cast<const FcChar8*>(file.c_str()), 1) ||
-         !functions->config_build_fonts(config))) {
+        ((functions->config_parse_and_load(
+              config, reinterpret_cast<const FcChar8*>(file.c_str()), 1) ==
+          0) ||
+         (functions->config_build_fonts(config) == 0))) {
       functions->config_destroy(config);
       config = nullptr;
     }

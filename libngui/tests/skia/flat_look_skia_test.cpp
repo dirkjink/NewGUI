@@ -53,9 +53,9 @@ TEST(FlatLookSkiaTest, TheSliderIsFilledLeftOfItsThumb) {
   const gfx::Color green = gfx::Color::from_rgba8(0, 255, 0, 255);
 
   // When
-  look->draw_slider_bar(context, {10, 10, 110, 16}, panel, red, green, 0.5f, {},
+  look->draw_slider_bar(context, {10, 10, 110, 16}, panel, red, green, 0.5F, {},
                         layout::Orientation::horizontal);
-  look->draw_slider_bar(context, {130, 10, 136, 110}, panel, red, green, 0.5f,
+  look->draw_slider_bar(context, {130, 10, 136, 110}, panel, red, green, 0.5F,
                         {}, layout::Orientation::vertical);
   const Rendered rendered(canvas.finish(), {140, 120});
 
@@ -88,7 +88,7 @@ TEST(FlatLookSkiaTest, GalleryMatchesItsSnapshot) {
   // Given
   const gfx::DisplayListRef list = look_gallery(*look::create_flat_look());
 
-  for (const float scale : {1.0f, 2.0f}) {
+  for (const float scale : {1.0F, 2.0F}) {
     // When
     SkiaBackend backend;
     const auto image = render_to_image(backend, *list, scale);

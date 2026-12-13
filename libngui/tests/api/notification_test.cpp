@@ -79,9 +79,9 @@ TEST(NotificationTest, ANotificationKeepsWhatItIsGiven) {
   notification.set_title("New mail");
   notification.set_content("3 messages");
   notification.set_message_id("fetch");
-  notification.set_progress(0.5f);
+  notification.set_progress(0.5F);
   const float half = notification.progress();
-  notification.set_progress(1.5f);
+  notification.set_progress(1.5F);
   const float over = notification.progress();
   notification.set_progress(-1);
   const float under = notification.progress();
@@ -100,7 +100,7 @@ TEST(NotificationTest, ANotificationKeepsWhatItIsGiven) {
   EXPECT_EQ(notification.title(), "New mail");
   EXPECT_EQ(notification.content(), "3 messages");
   EXPECT_EQ(notification.message_id(), "fetch");
-  EXPECT_FLOAT_EQ(half, 0.5f);
+  EXPECT_FLOAT_EQ(half, 0.5F);
   EXPECT_FLOAT_EQ(over, 1);
   EXPECT_FLOAT_EQ(under, 0);
   EXPECT_FLOAT_EQ(nan, 0);
@@ -159,7 +159,7 @@ TEST(NotificationTest, SendHandsItToThePlatform) {
   // Then
   ASSERT_TRUE(sent.has_value()) << sent.error().message;
   ASSERT_TRUE(sent_plain.has_value());
-  ASSERT_EQ(shown.size(), 2u);
+  ASSERT_EQ(shown.size(), 2U);
   EXPECT_EQ(shown[0].kind, extension::NotificationSpec::Kind::important);
   EXPECT_EQ(shown[0].application, "example-mail");
   EXPECT_EQ(shown[0].group, "Mail");
@@ -210,9 +210,9 @@ TEST(NotificationTest, AClickReachesTheApplication) {
   Notification plain(NotificationType::information);
 
   // When
-  progress.set_progress(0.25f);
+  progress.set_progress(0.25F);
   ASSERT_TRUE(progress.send().has_value());
-  progress.set_progress(0.75f);
+  progress.set_progress(0.75F);
   ASSERT_TRUE(progress.send().has_value());
   ASSERT_TRUE(plain.send().has_value());
   const std::vector<extension::NotificationSpec> shown =
@@ -222,9 +222,9 @@ TEST(NotificationTest, AClickReachesTheApplication) {
   ASSERT_TRUE(driver.wait_for_idle().has_value());
 
   // Then
-  ASSERT_EQ(shown.size(), 2u);
+  ASSERT_EQ(shown.size(), 2U);
   EXPECT_EQ(shown[0].id, "fetch");
-  EXPECT_FLOAT_EQ(shown[0].progress, 0.75f);
+  EXPECT_FLOAT_EQ(shown[0].progress, 0.75F);
   EXPECT_TRUE(clicked.has_value());
   ASSERT_FALSE(refused.has_value());
   EXPECT_EQ(refused.error().code, ErrorCode::invalid_argument);

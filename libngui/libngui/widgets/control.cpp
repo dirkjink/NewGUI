@@ -86,7 +86,7 @@ void Control::key_down(std::string_view bytes) {
       return;
     }
 
-    set_value(value() ? control_off : control_on);
+    set_value((value() != 0) ? control_off : control_on);
     (void)invoke();
   } else {
     View::key_down(bytes);
@@ -135,7 +135,7 @@ void Control::set_enabled(bool enabled) {
     wants_nav_ = false;
   }
 
-  if (window()) {
+  if (window() != nullptr) {
     invalidate();
   }
 }

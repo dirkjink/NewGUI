@@ -7,7 +7,6 @@
 #include <algorithm>
 #include <libngui/text/font.hpp>
 
-#include <algorithm>
 #include <cstddef>
 #include <fstream>
 #include <iterator>

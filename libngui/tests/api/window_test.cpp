@@ -68,7 +68,7 @@ class EventView : public View {
       : View(frame, name, mode, ViewFlag::will_draw | ViewFlag::frame_events),
         record_(std::move(record)) {}
 
-  void draw(look::DrawContext&) override { draws++; }
+  void draw(look::DrawContext& /*context*/) override { draws++; }
 
   void attached_to_window() override { record_->add(name() + " attached"); }
 
@@ -85,7 +85,7 @@ class EventView : public View {
   }
 
   void mouse_moved(gfx::Point where, MouseTransit transit,
-                   const Message*) override {
+                   const Message* /*dragged*/) override {
     record_->add(name() + " " + ::name(transit) + " " + at(where));
   }
 
@@ -284,7 +284,7 @@ TEST(WindowTest, FramesFollowInvalidationAndSize) {
             std::string::npos);
   EXPECT_EQ(
       third.get_string("dump", "").rfind("DisplayList bounds=[0 0 300 150]", 0),
-      0u)
+      0U)
       << third.get_string("dump", "");
 }
 
@@ -326,7 +326,7 @@ TEST(WindowTest, ChangedAreasReachThePresenter) {
   auto locked = std::make_unique<TestWindow>(gfx::Rect{0, 0, 10, 10},
                                              WindowFlag::not_closable);
   const Messenger locked_window = *Looper::run(std::move(locked));
-  ASSERT_EQ(fake->windows().size(), 2u);
+  ASSERT_EQ(fake->windows().size(), 2U);
   FakeWindow* platform_window = fake->windows()[0];
   FakeWindow* locked_platform_window = fake->windows()[1];
 
@@ -348,7 +348,7 @@ TEST(WindowTest, ChangedAreasReachThePresenter) {
 
   // Then
   EXPECT_TRUE(shown);
-  ASSERT_GE(presented.size(), 2u);
+  ASSERT_GE(presented.size(), 2U);
   EXPECT_EQ(presented[0], (std::vector<gfx::IntRect>{{0, 0, 400, 200}}));
   EXPECT_EQ(presented[1], (std::vector<gfx::IntRect>{{20, 20, 60, 40}}));
   EXPECT_EQ(presented_size, (gfx::Size{400, 200}));
@@ -455,7 +455,7 @@ TEST(WindowTest, PopupsAreSurfacesOfTheWindow) {
   // When
   ASSERT_TRUE(window.send_message(msg_open_popup).has_value());
   const Message opened = ask(window);
-  ASSERT_EQ(fake->windows().size(), 2u);
+  ASSERT_EQ(fake->windows().size(), 2U);
   FakeWindow* popup = fake->windows()[1];
   ASSERT_TRUE(popup->wait_for_presents(1));
   const std::size_t main_presents = main->presented().size();
@@ -488,7 +488,7 @@ TEST(WindowTest, PopupsAreSurfacesOfTheWindow) {
   EXPECT_TRUE(popup_is_popup);
   EXPECT_TRUE(parent_is_main);
   EXPECT_TRUE(popup_shown);
-  ASSERT_GE(popup_presented.size(), 3u);
+  ASSERT_GE(popup_presented.size(), 3U);
   EXPECT_EQ(popup_presented[0], (std::vector<gfx::IntRect>{{0, 0, 60, 40}}));
   EXPECT_EQ(moved_frame, (gfx::Rect{140, 130, 200, 170}));
   EXPECT_EQ(moved.get_point("origin", {}), (gfx::Point{140, 130}));
@@ -911,7 +911,8 @@ class OutsideView : public View {
       : View(frame, name, follow_left_top, ViewFlags()),
         record_(std::move(record)) {}
 
-  void mouse_moved(gfx::Point, MouseTransit transit, const Message*) override {
+  void mouse_moved(gfx::Point /*where*/, MouseTransit transit,
+                   const Message* /*dragged*/) override {
     if (window() == nullptr) {
       record_->add(name() + " " + ::name(transit));
     }
@@ -982,12 +983,12 @@ TEST(WindowTest, AMouseHookMayRemoveTheViewUnderTheMouse) {
   auto owned = std::make_unique<TestWindow>(gfx::Rect{0, 0, 100, 100});
   owned->add_child(std::make_unique<RemovingView>(gfx::Rect{0, 0, 50, 50}, "A",
                                                   record, MouseTransit::exited,
-                                                  0.0f, "X", false));
+                                                  0.0F, "X", false));
   owned->add_child(
       std::make_unique<OutsideView>(gfx::Rect{50, 0, 100, 50}, "X", record));
   owned->add_child(
       std::make_unique<RemovingView>(gfx::Rect{0, 90, 10, 100}, "L", record,
-                                     MouseTransit::outside, 60.0f, "Y", true));
+                                     MouseTransit::outside, 60.0F, "Y", true));
   owned->add_child(
       std::make_unique<OutsideView>(gfx::Rect{50, 60, 100, 90}, "Y", record));
   const Messenger window = *Looper::run(std::move(owned));
@@ -1006,7 +1007,7 @@ TEST(WindowTest, AMouseHookMayRemoveTheViewUnderTheMouse) {
 
   // Then
   std::scoped_lock guard(record->lock);
-  EXPECT_EQ(record->removed.size(), 2u);
+  EXPECT_EQ(record->removed.size(), 2U);
   EXPECT_EQ(record->heard, std::vector<std::string>());
   // The removed views hold the record that holds them: released here,
   // or neither is ever freed (LeakSanitizer, preset asan).
@@ -1197,7 +1198,7 @@ class BandWindow : public TestWindow {
 
   void message_received(Message* message) override {
     if (message->what == msg_huge_band) {
-      child_at(0)->begin_rect_tracking({0, 0, 1e8f, 10},
+      child_at(0)->begin_rect_tracking({0, 0, 1e8F, 10},
                                        ngui::RectTracking::corner);
       return;
     }
@@ -1240,7 +1241,7 @@ TEST(WindowTest, AHugeRubberBandIsDrawnInTheWindow) {
   }
   EXPECT_NE(dump.find("FillRect rect=[0 0 100 1]"), std::string::npos) << dump;
   EXPECT_NE(dump.find("FillRect rect=[0 0 2 1]"), std::string::npos);
-  EXPECT_LE(fills, 3u * 25u + 3u + 4u);
+  EXPECT_LE(fills, (3U * 25U) + 3U + 4U);
 }
 
 }  // namespace

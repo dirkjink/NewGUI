@@ -36,7 +36,7 @@ LIBNGUI_FUZZ_TARGET(SvgCursor) {
     Installed() { gfx::VectorIconRenderer::set_default(&renderer); }
     ~Installed() { gfx::VectorIconRenderer::set_default(nullptr); }
   } installed;
-  const float scale = 0.25f * static_cast<float>(1 + data[0] % 16);
+  const float scale = 0.25F * static_cast<float>(1 + (data[0] % 16));
   const auto svg = data.subspan(1);
 
   const std::expected<Cursor, Error> cursor = Cursor::from_svg(svg, scale);
@@ -60,7 +60,7 @@ LIBNGUI_FUZZ_TARGET(SvgCursor) {
                        cursor.error().code == ErrorCode::bad_data);
   }
 
-  const auto side = static_cast<float>(1 + data[0] % 64);
+  const auto side = static_cast<float>(1 + (data[0] % 64));
   const auto center =
       renderer.circle_center(svg, Cursor::svg_hotspot_id, {side, side});
   if (center.has_value()) {

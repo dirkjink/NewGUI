@@ -246,18 +246,18 @@ TEST(ChannelSliderTest, DraggingMovesAllOrOneChannel) {
   const float lane_two = 10 + 20 + 22 + 6;
 
   // When
-  mouse(msg_mouse_down, {10 + 10.5f + 89.5f, lane_one}, 1);
-  mouse(msg_mouse_up, {10 + 10.5f + 89.5f, lane_one}, 0);
+  mouse(msg_mouse_down, {10 + 10.5F + 89.5F, lane_one}, 1);
+  mouse(msg_mouse_up, {10 + 10.5F + 89.5F, lane_one}, 0);
   const std::vector<std::int32_t> together = values();
-  mouse(msg_mouse_down, {10 + 10.5f + 44.75f, lane_two}, 2);
+  mouse(msg_mouse_down, {10 + 10.5F + 44.75F, lane_two}, 2);
   const std::vector<std::int32_t> quarter = values();
   mouse(msg_mouse_moved, {0, lane_two}, 2);
   mouse(msg_mouse_up, {0, lane_two}, 0);
   const std::vector<std::int32_t> alone = values();
   EXPECT_TRUE(window.send_message(Message(four_char_code("MODS"))).has_value());
-  mouse(msg_mouse_down, {10 + 10.5f + 179, lane_one}, 1);
-  mouse(msg_mouse_moved, {10 + 10.5f, lane_one}, 1);
-  mouse(msg_mouse_up, {10 + 10.5f, lane_one}, 0);
+  mouse(msg_mouse_down, {10 + 10.5F + 179, lane_one}, 1);
+  mouse(msg_mouse_moved, {10 + 10.5F, lane_one}, 1);
+  mouse(msg_mouse_up, {10 + 10.5F, lane_one}, 0);
   (void)values();
   const std::vector<Message> messages = mix->messages();
   (void)window.send_message(msg_quit_requested);
@@ -268,7 +268,7 @@ TEST(ChannelSliderTest, DraggingMovesAllOrOneChannel) {
   EXPECT_EQ(together, (std::vector<std::int32_t>{50, 50, 50}));
   EXPECT_EQ(quarter, (std::vector<std::int32_t>{50, 50, 25}));
   EXPECT_EQ(alone, (std::vector<std::int32_t>{50, 50, 0}));
-  ASSERT_GE(messages.size(), 2u);
+  ASSERT_GE(messages.size(), 2U);
   EXPECT_EQ(messages[0].what, msg_changed);
   EXPECT_EQ(messages[0].get_int32("be:current_channel", -1), 1);
   for (std::int32_t i = 0; i < 3; i++) {
@@ -278,7 +278,7 @@ TEST(ChannelSliderTest, DraggingMovesAllOrOneChannel) {
   EXPECT_EQ(messages[1].get_int32("be:current_channel", -1), 2);
   EXPECT_FALSE(messages[1].find_bool("be:channel_changed", 0).value_or(true));
   EXPECT_TRUE(messages[1].find_bool("be:channel_changed", 2).value_or(false));
-  ASSERT_EQ(messages.size(), 5u);
+  ASSERT_EQ(messages.size(), 5U);
   EXPECT_EQ(messages[2].what, msg_modified);
   EXPECT_EQ(messages[3].what, msg_modified);
   EXPECT_EQ(messages[4].what, msg_changed);
@@ -303,12 +303,12 @@ TEST(ChannelSliderTest, ADragEndsWhenItsChannelGoes) {
   const float lane_two = 20 + 22 + 6;
 
   // When
-  slider.mouse_down({10.5f + 89.5f, lane_two});
+  slider.mouse_down({10.5F + 89.5F, lane_two});
   const std::int32_t pressed = slider.value_for(0);
   const auto reduced = slider.set_channel_count(1);
-  slider.mouse_moved({10.5f, lane_two}, MouseTransit::inside, nullptr);
+  slider.mouse_moved({10.5F, lane_two}, MouseTransit::inside, nullptr);
   const std::int32_t moved = slider.value_for(0);
-  slider.mouse_up({10.5f, lane_two});
+  slider.mouse_up({10.5F, lane_two});
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -343,11 +343,11 @@ TEST(ChannelSliderTest, TheWidestLimitsDoNotOverflow) {
   // When
   const auto limited = slider.set_limits(min, max);
   const float delta = slider.thumb_delta_for(0);
-  slider.mouse_down({10.5f + 179, lane_zero});
+  slider.mouse_down({10.5F + 179, lane_zero});
   const std::int32_t at_right = slider.value_for(0);
-  slider.mouse_moved({10.5f + 89.5f, lane_zero}, MouseTransit::inside, nullptr);
+  slider.mouse_moved({10.5F + 89.5F, lane_zero}, MouseTransit::inside, nullptr);
   const std::int32_t halfway = slider.value_for(0);
-  slider.mouse_up({10.5f + 89.5f, lane_zero});
+  slider.mouse_up({10.5F + 89.5F, lane_zero});
   (void)slider.set_value_for(1, max);
   const auto stepped = slider.perform_accessible_item_action(
       1, accessibility::AccessibleAction::increment, Message());
@@ -440,7 +440,7 @@ TEST(ChannelSliderTest, ScriptingAndAssistiveTechnology) {
   EXPECT_EQ(count.get_int32("result", -1), 3);
   EXPECT_EQ(channel.get_int32("result", -1), 2);
   EXPECT_EQ(label.get_string("result", ""), "quiet");
-  ASSERT_EQ(items.size(), 3u);
+  ASSERT_EQ(items.size(), 3U);
   EXPECT_EQ(items[0].info.role, accessibility::AccessibleRole::slider);
   EXPECT_EQ(items[2].info.name, "Channel 3");
   EXPECT_EQ(items[1].info.minimum, 0);

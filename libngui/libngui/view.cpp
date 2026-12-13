@@ -7,7 +7,6 @@
 #include <algorithm>
 #include <libngui/view.hpp>
 
-#include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <string>
@@ -292,8 +291,9 @@ void View::scroll_to(gfx::Point where) {
   }
 
   // make sure scrolling is within valid bounds
-  if (hor_scroller_) {
-    float min, max;
+  if (hor_scroller_ != nullptr) {
+    float min;
+    float max;
     hor_scroller_->get_range(&min, &max);
 
     if (where.x < min) {
@@ -302,8 +302,9 @@ void View::scroll_to(gfx::Point where) {
       where.x = max;
     }
   }
-  if (ver_scroller_) {
-    float min, max;
+  if (ver_scroller_ != nullptr) {
+    float min;
+    float max;
     ver_scroller_->get_range(&min, &max);
 
     if (where.y < min) {
@@ -325,10 +326,10 @@ void View::scroll_to(gfx::Point where) {
   invalidate();
 
   // then set the new values of the scrollbars
-  if (hor_scroller_ && x_diff != 0.0f) {
+  if ((hor_scroller_ != nullptr) && x_diff != 0.0F) {
     hor_scroller_->set_value(scroll_.x);
   }
-  if (ver_scroller_ && y_diff != 0.0f) {
+  if ((ver_scroller_ != nullptr) && y_diff != 0.0F) {
     ver_scroller_->set_value(scroll_.y);
   }
 }
@@ -471,18 +472,18 @@ void View::message_received(Message* message) {
     return;
   }
 
-  float delta_x = 0.0f;
-  float delta_y = 0.0f;
+  float delta_x = 0.0F;
+  float delta_y = 0.0F;
 
   if (horizontal != nullptr) {
-    delta_x = message->get_float("be:wheel_delta_x", 0.0f);
+    delta_x = message->get_float("be:wheel_delta_x", 0.0F);
   }
 
   if (vertical != nullptr) {
-    delta_y = message->get_float("be:wheel_delta_y", 0.0f);
+    delta_y = message->get_float("be:wheel_delta_y", 0.0F);
   }
 
-  if (delta_x == 0.0f && delta_y == 0.0f) {
+  if (delta_x == 0.0F && delta_y == 0.0F) {
     return;
   }
 
@@ -492,19 +493,19 @@ void View::message_received(Message* message) {
     std::swap(horizontal, vertical);
   }
 
-  if (horizontal != nullptr && delta_x != 0.0f) {
+  if (horizontal != nullptr && delta_x != 0.0F) {
     (void)scroll_with_mouse_wheel_delta(horizontal, delta_x);
   }
 
-  if (vertical != nullptr && delta_y != 0.0f) {
+  if (vertical != nullptr && delta_y != 0.0F) {
     (void)scroll_with_mouse_wheel_delta(vertical, delta_y);
   }
 }
 
 bool View::scroll_with_mouse_wheel_delta(widgets::ScrollBar* scroll_bar,
-                                         float delta) {
+                                         float delta) const {
   // Ported from Haiku: src/kits/interface/View.cpp (commit b1d497bb69).
-  if (scroll_bar == nullptr || delta == 0.0f) {
+  if (scroll_bar == nullptr || delta == 0.0F) {
     return false;
   }
 
@@ -688,9 +689,9 @@ bool View::is_printing() const {
   return window_ != nullptr && window_->printing_;
 }
 
-void View::draw(look::DrawContext&) {}
+void View::draw(look::DrawContext& /*unused*/) {}
 
-void View::draw_after_children(look::DrawContext&) {}
+void View::draw_after_children(look::DrawContext& /*unused*/) {}
 
 void View::invalidate() {
   list_.reset();
@@ -921,12 +922,13 @@ void View::draw_view_bitmap(gfx::Canvas& canvas) const {
   // the first tile at the left or top edge: tile.x0 <= bounds.x0 < tile.x1
   if (across_x) {
     const float steps = std::floor((bounds.x0 - tile.x0) / width);
-    tile = {tile.x0 + steps * width, tile.y0, tile.x1 + steps * width, tile.y1};
+    tile = {tile.x0 + (steps * width), tile.y0, tile.x1 + (steps * width),
+            tile.y1};
   }
   if (across_y) {
     const float steps = std::floor((bounds.y0 - tile.y0) / height);
-    tile = {tile.x0, tile.y0 + steps * height, tile.x1,
-            tile.y1 + steps * height};
+    tile = {tile.x0, tile.y0 + (steps * height), tile.x1,
+            tile.y1 + (steps * height)};
   }
   constexpr int max_tiles = 65536;
   int tiles = 0;
@@ -1207,30 +1209,31 @@ void View::detached_from_window() {}
 
 void View::all_detached() {}
 
-void View::mouse_down(gfx::Point) {}
+void View::mouse_down(gfx::Point /*unused*/) {}
 
-void View::mouse_up(gfx::Point) {}
+void View::mouse_up(gfx::Point /*unused*/) {}
 
-void View::mouse_moved(gfx::Point, MouseTransit, const Message*) {}
+void View::mouse_moved(gfx::Point /*unused*/, MouseTransit /*unused*/,
+                       const Message* /*unused*/) {}
 
-void View::key_down(std::string_view) {
+void View::key_down(std::string_view /*unused*/) {
   // As Haiku's: a view that does not use the key lets Tab move the focus.
   if (window_ != nullptr) {
     window_->keyboard_navigation();
   }
 }
 
-void View::key_up(std::string_view) {}
+void View::key_up(std::string_view /*unused*/) {}
 
-bool View::context_menu_requested(gfx::Point) { return false; }
+bool View::context_menu_requested(gfx::Point /*unused*/) { return false; }
 
-void View::window_activated(bool) {}
+void View::window_activated(bool /*unused*/) {}
 
 void View::pulse() {}
 
-void View::frame_moved(gfx::Point) {}
+void View::frame_moved(gfx::Point /*unused*/) {}
 
-void View::frame_resized(float, float) {}
+void View::frame_resized(float /*unused*/, float /*unused*/) {}
 
 void View::attach(Window* window) {
   // As Haiku: attached_to_window() before the children, all_attached()
@@ -1335,7 +1338,8 @@ void View::set_tool_tip(std::string_view text) {
 void View::set_tool_tip(std::shared_ptr<widgets::ToolTip> tip) {
   if (tool_tip_ == tip) {
     return;
-  } else if (tip == nullptr) {
+  }
+  if (tip == nullptr) {
     hide_tool_tip();
   }
 
@@ -1415,7 +1419,7 @@ void View::show_tool_tip(std::shared_ptr<widgets::ToolTip> tip) {
   // NewGUI: where the window saw the mouse last (Haiku's GetMouse())
   const gfx::Point where =
       window_->last_mouse_.value_or(convert_to_screen(gfx::Point{0, 0}));
-  widgets::ToolTipManager::manager()->show_tip(std::move(tip), where, this);
+  widgets::ToolTipManager::show_tip(std::move(tip), where, this);
 }
 
 void View::hide_tool_tip() {
@@ -1624,7 +1628,7 @@ void View::relayout() {
     // layout() is recursive, that is if the parent view is currently laid
     // out, we don't call layout() on this view, but wait for the parent's
     // layout() to do that for us.
-    if (!parent_ || !parent_->layout_in_progress_) {
+    if ((parent_ == nullptr) || !parent_->layout_in_progress_) {
       layout(false);
     }
   }
@@ -1682,13 +1686,14 @@ void View::layout_tree(bool force, layout::LayoutContext* context) {
 }
 
 void View::invalidate_parent_layout() {
-  if (!parent_) {
+  if (parent_ == nullptr) {
     return;
   }
 
   layout::Layout* layout = layout_.get();
-  layout::Layout* layout_parent = layout ? layout->layout() : nullptr;
-  if (layout_parent) {
+  layout::Layout* layout_parent =
+      (layout != nullptr) ? layout->layout() : nullptr;
+  if (layout_parent != nullptr) {
     layout_parent->invalidate_layout();
   } else if (!layout_items_.empty()) {
     // NewGUI: a copy, since invalidation may not change the list, but

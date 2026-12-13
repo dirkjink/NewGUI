@@ -24,7 +24,6 @@
 #include <algorithm>
 #include <libngui/widgets/color_control.hpp>
 
-#include <algorithm>
 #include <array>
 #include <climits>
 #include <cmath>
@@ -53,13 +52,13 @@ namespace ngui::widgets {
 namespace {
 
 constexpr std::uint32_t msg_color_entered = four_char_code("ccol");
-constexpr float min_cell_size = 6.0f;
-constexpr float selector_pen_size = 2.0f;
-constexpr float selector_size = 4.0f;
-constexpr float selector_h_spacing = 2.0f;
-constexpr float text_fields_h_spacing = 6.0f;
-constexpr float default_font_size = 12.0f;
-constexpr float bevel_spacing = 2.0f;
+constexpr float min_cell_size = 6.0F;
+constexpr float selector_pen_size = 2.0F;
+constexpr float selector_size = 4.0F;
+constexpr float selector_h_spacing = 2.0F;
+constexpr float text_fields_h_spacing = 6.0F;
+constexpr float default_font_size = 12.0F;
+constexpr float bevel_spacing = 2.0F;
 constexpr std::uint32_t ramp_count = 4;
 
 using Rgb = std::array<std::uint8_t, 3>;
@@ -134,7 +133,7 @@ constexpr std::array<Rgb, 256> system_palette = {{
 
 std::uint8_t component(float value) {
   return static_cast<std::uint8_t>(
-      std::lround(std::clamp(value, 0.0f, 1.0f) * 255));
+      std::lround(std::clamp(value, 0.0F, 1.0F) * 255));
 }
 
 Rgb to_rgb(const gfx::Color& color) {
@@ -147,9 +146,9 @@ gfx::Color to_color(const Rgb& rgb) {
 
 Rgb from_value(std::int32_t value) {
   const auto bits = static_cast<std::uint32_t>(value);
-  return {static_cast<std::uint8_t>((bits & 0xFF000000u) >> 24),
-          static_cast<std::uint8_t>((bits & 0x00FF0000u) >> 16),
-          static_cast<std::uint8_t>((bits & 0x0000FF00u) >> 8)};
+  return {static_cast<std::uint8_t>((bits & 0xFF000000U) >> 24),
+          static_cast<std::uint8_t>((bits & 0x00FF0000U) >> 16),
+          static_cast<std::uint8_t>((bits & 0x0000FF00U) >> 8)};
 }
 
 std::int32_t to_value(const Rgb& rgb) {
@@ -165,7 +164,7 @@ std::uint32_t color_distance(const Rgb& a, const Rgb& b) {
   const int bd = static_cast<int>(a[2]) - static_cast<int>(b[2]);
   const int rmean = (static_cast<int>(a[0]) + static_cast<int>(b[0])) / 2;
   return static_cast<std::uint32_t>((((512 + rmean) * rd * rd) >> 8) +
-                                    4 * gd * gd +
+                                    (4 * gd * gd) +
                                     (((767 - rmean) * bd * bd) >> 8));
 }
 
@@ -282,8 +281,8 @@ void ColorControl::init_data(ColorControlLayout layout, float size) {
 
 void ColorControl::layout_view() {
   // NewGUI: Haiku's inclusive right and bottom edge, plus one
-  palette_frame_ = {0, 0, static_cast<float>(columns_) * cell_size_ + 1,
-                    static_cast<float>(rows_) * cell_size_ + 1};
+  palette_frame_ = {0, 0, (static_cast<float>(columns_) * cell_size_) + 1,
+                    (static_cast<float>(rows_) * cell_size_) + 1};
   palette_frame_.offset_by(bevel_spacing, bevel_spacing);
   if (!palette_mode_) {
     // Reduce the inner space by 1 pixel so that the frame
@@ -300,7 +299,7 @@ void ColorControl::layout_view() {
     // there is enough room to fit ramp_count labels,
     // shift text controls down by one ramp
     offset = ramp_height;
-    y = std::floor(offset + (offset - text_height) / 2);
+    y = std::floor(offset + ((offset - text_height) / 2));
   }
 
   const gfx::Rect rect = palette_frame();
@@ -438,11 +437,11 @@ void ColorControl::draw_color_area(look::DrawContext& context) {
     // grid
     const gfx::Paint grid{.color = enabled ? darken1 : base};
     for (int xi = 0; xi < columns_ + 1; xi++) {
-      const float x = palette_frame_.x0 + static_cast<float>(xi) * cell_size_;
+      const float x = palette_frame_.x0 + (static_cast<float>(xi) * cell_size_);
       canvas.fill_rect({x, palette_frame_.y0, x + 1, palette_frame_.y1}, grid);
     }
     for (int yi = 0; yi < rows_ + 1; yi++) {
-      const float y = palette_frame_.y0 + static_cast<float>(yi) * cell_size_;
+      const float y = palette_frame_.y0 + (static_cast<float>(yi) * cell_size_);
       canvas.fill_rect({palette_frame_.x0, y, palette_frame_.x1, y + 1}, grid);
     }
 
@@ -451,12 +450,13 @@ void ColorControl::draw_color_area(look::DrawContext& context) {
       for (int row = 0; row < rows_; row++) {
         // A valid index in int.
         // NOLINTBEGIN(bugprone-misplaced-widening-cast)
-        const auto color_index = static_cast<std::size_t>(row * columns_ + col);
+        const auto color_index =
+            static_cast<std::size_t>((row * columns_) + col);
         // NOLINTEND(bugprone-misplaced-widening-cast)
         const float x =
-            palette_frame_.x0 + static_cast<float>(col) * cell_size_;
+            palette_frame_.x0 + (static_cast<float>(col) * cell_size_);
         const float y =
-            palette_frame_.y0 + static_cast<float>(row) * cell_size_;
+            palette_frame_.y0 + (static_cast<float>(row) * cell_size_);
         canvas.fill_rect(
             {x + 1, y + 1, x + cell_size_, y + cell_size_},
             gfx::Paint{.color = to_color(system_palette[color_index])});
@@ -500,7 +500,7 @@ void ColorControl::draw_selectors(look::DrawContext& context) {
     // NewGUI: an ellipse of radius r around Haiku's center pixel
     const auto ring = [&canvas](gfx::Point center, float radius, float pen,
                                 const gfx::Color& c) {
-      const gfx::Point middle{center.x + 0.5f, center.y + 0.5f};
+      const gfx::Point middle{center.x + 0.5F, center.y + 0.5F};
       canvas.stroke_arc({middle.x - radius, middle.y - radius,
                          middle.x + radius, middle.y + radius},
                         0, 360, gfx::Paint{.color = c, .stroke_width = pen});
@@ -547,15 +547,15 @@ void ColorControl::draw_color_ramp(look::DrawContext& context, gfx::Rect rect,
 }
 
 gfx::Point ColorControl::selector_position(const gfx::Rect& ramp_rect,
-                                           std::uint8_t shade) const {
-  const float radius = selector_size / 2 + selector_pen_size / 2;
+                                           std::uint8_t shade) {
+  const float radius = (selector_size / 2) + (selector_pen_size / 2);
 
   // Haiku's inclusive width: one less
-  return {ramp_rect.x0 + selector_h_spacing + radius +
-              static_cast<float>(shade) *
-                  (ramp_rect.width() - 1 - 2 * (selector_h_spacing + radius)) /
-                  255,
-          ramp_rect.y0 + ramp_rect.height() / 2};
+  return {
+      ramp_rect.x0 + selector_h_spacing + radius +
+          (static_cast<float>(shade) *
+           (ramp_rect.width() - 1 - 2 * (selector_h_spacing + radius)) / 255),
+      ramp_rect.y0 + (ramp_rect.height() / 2)};
 }
 
 gfx::Rect ColorControl::palette_frame() const {
@@ -565,10 +565,11 @@ gfx::Rect ColorControl::palette_frame() const {
 gfx::Rect ColorControl::ramp_frame(std::uint8_t ramp_index) const {
   const float ramp_height = static_cast<float>(rows_) * cell_size_ / ramp_count;
 
-  return {palette_frame_.x0,
-          palette_frame_.y0 + static_cast<float>(ramp_index) * ramp_height,
-          palette_frame_.x1,
-          palette_frame_.y0 + static_cast<float>(ramp_index + 1) * ramp_height};
+  return {
+      palette_frame_.x0,
+      palette_frame_.y0 + (static_cast<float>(ramp_index) * ramp_height),
+      palette_frame_.x1,
+      palette_frame_.y0 + (static_cast<float>(ramp_index + 1) * ramp_height)};
 }
 
 void ColorControl::apply_cell_size(float size) {
@@ -587,8 +588,8 @@ gfx::Rect ColorControl::palette_selector_frame(std::uint8_t color_index) const {
   // NOLINTNEXTLINE(bugprone-integer-division): the whole row
   const auto row = static_cast<float>(color_index / columns_);
   const auto column = static_cast<float>(color_index % columns_);
-  const float x = palette_frame_.x0 + column * cell_size_;
-  const float y = palette_frame_.y0 + row * cell_size_;
+  const float x = palette_frame_.x0 + (column * cell_size_);
+  const float y = palette_frame_.y0 + (row * cell_size_);
   // NewGUI: Haiku's inclusive x + fCellSize, plus one
   return {x, y, x + cell_size_ + 1, y + cell_size_ + 1};
 }
@@ -597,7 +598,7 @@ std::uint8_t ColorControl::shade_at(gfx::Point where) const {
   const gfx::Rect ramp = ramp_frame(0);
   // Haiku's inclusive width: one less
   return static_cast<std::uint8_t>(
-      std::clamp((where.x - ramp.x0) * 255 / (ramp.width() - 1), 0.0f, 255.0f));
+      std::clamp((where.x - ramp.x0) * 255 / (ramp.width() - 1), 0.0F, 255.0F));
 }
 
 void ColorControl::choose_palette_cell(gfx::Point where) {
@@ -610,7 +611,7 @@ void ColorControl::choose_palette_cell(gfx::Point where) {
   const int row =
       std::clamp(static_cast<int>((where.y - palette_frame_.y0) / cell_size_),
                  0, static_cast<int>(rows_) - 1);
-  const int color_index = row * static_cast<int>(columns_) + col;
+  const int color_index = (row * static_cast<int>(columns_)) + col;
   if (color_index >= 0 && color_index < 256) {
     selected_palette_color_index_ = static_cast<std::int16_t>(color_index);
     set_value(to_value(system_palette[static_cast<std::size_t>(color_index)]));
@@ -858,7 +859,7 @@ std::expected<void, Error> ColorControl::perform_accessible_action(
   }
   Rgb rgb{};
   for (std::size_t i = 0; i < 3; i++) {
-    const std::string digits(value->substr(1 + 2 * i, 2));
+    const std::string digits(value->substr(1 + (2 * i), 2));
     char* end = nullptr;
     const long component = std::strtol(digits.c_str(), &end, 16);
     if (end != digits.c_str() + 2) {

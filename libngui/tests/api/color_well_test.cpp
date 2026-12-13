@@ -42,8 +42,8 @@ using namespace std::chrono_literals;
 
 constexpr std::uint32_t msg_changed = four_char_code("CHGD");
 constexpr std::uint32_t msg_default = four_char_code("DFLT");
-constexpr std::int32_t red_color = static_cast<std::int32_t>(0xFF000000u);
-constexpr std::int32_t white = static_cast<std::int32_t>(0xFFFFFF00u);
+constexpr std::int32_t red_color = static_cast<std::int32_t>(0xFF000000U);
+constexpr std::int32_t white = static_cast<std::int32_t>(0xFFFFFF00U);
 
 // How often the window heard the well's message, and the default
 // button's.
@@ -176,7 +176,7 @@ TEST(ColorWellTest, AClickOpensThePickerAndItsColorBecomesTheWells) {
   // When
   ASSERT_TRUE(app.drive().click(app.well()).has_value());
   const std::vector<WindowRef> popups = app.popups();
-  ASSERT_EQ(popups.size(), 1u);
+  ASSERT_EQ(popups.size(), 1U);
   const gfx::Rect picker_frame = popups[0].frame();
   std::int32_t picker_value = -1;
   app.with([&picker_value](widgets::ColorWell& well) {
@@ -205,7 +205,7 @@ TEST(ColorWellTest, AClickOpensThePickerAndItsColorBecomesTheWells) {
   EXPECT_EQ(picker_value, red_color);
   EXPECT_EQ(chosen, white);
   EXPECT_EQ(changed_in_picker, 1);
-  EXPECT_EQ(popups_after, 0u);
+  EXPECT_EQ(popups_after, 0U);
   EXPECT_FALSE(app.open());
   EXPECT_EQ(after, white);
   EXPECT_EQ(changed_count, 1);
@@ -249,7 +249,7 @@ TEST(ColorWellTest, TheKeyboardAndTheWellItselfOpenAndCloseThePicker) {
 
   // Then
   EXPECT_EQ(open, (std::vector<bool>{true, false, true, false, false}));
-  EXPECT_EQ(app.popups().size(), 0u);
+  EXPECT_EQ(app.popups().size(), 0U);
   EXPECT_EQ(changed_count, 0);
 }
 
@@ -298,7 +298,7 @@ TEST(ColorWellTest, ThePickerClosesWithTheWindowsDeactivationAndWhenDisabled) {
 
   // Then
   EXPECT_EQ(open, (std::vector<bool>{true, false, false, false}));
-  EXPECT_EQ(popups_left, 0u);
+  EXPECT_EQ(popups_left, 0U);
   EXPECT_FALSE(open_when_removed);
 }
 
@@ -352,7 +352,7 @@ TEST(ColorWellTest, AssistiveTechnologyReadsSetsAndOpensIt) {
   EXPECT_TRUE(clicked.has_value());
   EXPECT_TRUE(
       expanded.info.states.has(accessibility::AccessibleState::expanded));
-  EXPECT_EQ(value, static_cast<std::int32_t>(0x00FF0000u));
+  EXPECT_EQ(value, static_cast<std::int32_t>(0x00FF0000U));
   EXPECT_EQ(changed_count, 1);
   EXPECT_FALSE(refused.has_value());
 }
@@ -407,8 +407,8 @@ TEST(ColorWellTest, AWellGoneWithItsPickerOpenIsNotToldWhenThePickerCloses) {
 
   // Then
   EXPECT_TRUE(open_before);
-  EXPECT_EQ(popups_after_removal, 1u);
-  EXPECT_EQ(popups_left, 0u);
+  EXPECT_EQ(popups_after_removal, 1U);
+  EXPECT_EQ(popups_left, 0U);
 }
 
 TEST(ColorWellTest, ThePickersFieldsTakeTypedNumbers) {
@@ -442,7 +442,7 @@ TEST(ColorWellTest, ThePickersFieldsTakeTypedNumbers) {
     }
   });
   const std::vector<WindowRef> popups = app.popups();
-  ASSERT_EQ(popups.size(), 1u);
+  ASSERT_EQ(popups.size(), 1U);
   ASSERT_TRUE(
       app.drive().click_at(popups[0], {field.x0, field.y0}).has_value());
   (void)app.drive().wait_for_idle();
@@ -458,7 +458,7 @@ TEST(ColorWellTest, ThePickersFieldsTakeTypedNumbers) {
   app.with([&value](widgets::ColorWell& well) { value = well.value(); });
 
   // Then
-  EXPECT_EQ(value, static_cast<std::int32_t>(0xFF800000u));
+  EXPECT_EQ(value, static_cast<std::int32_t>(0xFF800000U));
   EXPECT_GE(changed_count, 1);
   EXPECT_EQ(default_count, 0);
   EXPECT_TRUE(app.open());
@@ -485,13 +485,14 @@ class WellLook : public StubLook {
             .extended_caps = {}};
   }
 
-  gfx::Size color_well_size(const text::TextSystem&,
+  gfx::Size color_well_size(const text::TextSystem& /*text*/,
                             look::ColorWellStyle style) const override {
-    return {style == look::ColorWellStyle::expanded ? 70.0f : 50.0f, 20};
+    return {style == look::ColorWellStyle::expanded ? 70.0F : 50.0F, 20};
   }
 
-  void draw_color_well(look::DrawContext&, gfx::Rect rect, const gfx::Color&,
-                       const gfx::Color& color, look::ColorWellStyle style,
+  void draw_color_well(look::DrawContext& /*context*/, gfx::Rect rect,
+                       const gfx::Color& /*base*/, const gfx::Color& color,
+                       look::ColorWellStyle style,
                        look::ControlStateFlags flags) const override {
     wells.push_back({rect, color, style, flags});
   }
@@ -549,17 +550,17 @@ TEST(ColorWellTest, TheLookSizesAndDrawsIt) {
   // Then
   EXPECT_EQ(plain_size, (gfx::Size{50, 20}));
   EXPECT_EQ(expanded_size, (gfx::Size{70, 20}));
-  ASSERT_EQ(drawn.size(), 1u);
+  ASSERT_EQ(drawn.size(), 1U);
   EXPECT_EQ(drawn[0].rect, (gfx::Rect{0, 10, 50, 30}));
   EXPECT_EQ(drawn[0].color, (gfx::Color{1, 0, 0, 1}));
   EXPECT_EQ(drawn[0].style, look::ColorWellStyle::standard);
   EXPECT_FALSE(drawn[0].flags.has(look::ControlState::activated));
   EXPECT_TRUE(opened);
-  ASSERT_EQ(open.size(), 1u);
+  ASSERT_EQ(open.size(), 1U);
   EXPECT_TRUE(open[0].flags.has(look::ControlState::activated));
   EXPECT_EQ(style, look::ColorWellStyle::minimal);
   EXPECT_EQ(minimal_size, (gfx::Size{50, 20}));
-  ASSERT_EQ(minimal.size(), 1u);
+  ASSERT_EQ(minimal.size(), 1U);
   EXPECT_EQ(minimal[0].style, look::ColorWellStyle::minimal);
 
   text::TextSystem::set_default(nullptr);
@@ -608,7 +609,7 @@ TEST(ColorWellTest, TheDefaultsAreHaikusButtons) {
                               .scale = 1};
     const std::size_t before = look.calls().size();
     pressed_states.clear();
-    look.draw_color_well(context, {0, 0, 54, 18}, {0.85f, 0.85f, 0.85f, 1},
+    look.draw_color_well(context, {0, 0, 54, 18}, {0.85F, 0.85F, 0.85F, 1},
                          {1, 0, 0, 1}, style, flags);
     const std::vector<std::string> calls = look.calls();
     std::string names;

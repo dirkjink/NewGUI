@@ -94,6 +94,7 @@ class Region::Support {
   static int mi_coalesce(Region* p_reg, int prev_start, int cur_start);
   static int mi_union_non_o(Region* p_reg, ClippingRect* r, ClippingRect* r_end,
                             int top, int bottom);
+  // NOLINTNEXTLINE(readability-inconsistent-*): X11 macros use pReg
   static int mi_union_o(Region* p_reg, ClippingRect* r1, ClippingRect* r1_end,
                         ClippingRect* r2, ClippingRect* r2_end, int top,
                         int bottom);

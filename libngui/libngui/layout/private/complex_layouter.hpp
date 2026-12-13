@@ -35,7 +35,7 @@ class ComplexLayouter : public Layouter {
 
   std::unique_ptr<LayoutInfo> create_layout_info() override;
 
-  void layout(LayoutInfo& layout_info, float size) override;
+  void layout(LayoutInfo& result_info, float size) override;
 
   std::unique_ptr<Layouter> clone_layouter() override;
 
@@ -50,8 +50,8 @@ class ComplexLayouter : public Layouter {
   bool layout_elements(std::int32_t size, const Distances& distances,
                        std::int32_t* sizes);
   bool add_optimizer_constraints();
-  bool satisfies_constraints(std::int32_t* sizes) const;
-  bool satisfies_constraints_sums(std::int32_t* sums) const;
+  bool satisfies_constraints(const std::int32_t* sizes) const;
+  bool satisfies_constraints_sums(std::int32_t* sum_values) const;
 
   void validate_layout();
   void add_bound(Distances& distances, std::int32_t from, std::int32_t to,
@@ -62,7 +62,6 @@ class ComplexLayouter : public Layouter {
   Constraint* new_constraint(std::int32_t start, std::int32_t end,
                              std::int32_t min, std::int32_t max);
 
- private:
   std::int32_t element_count_;
   std::int32_t spacing_;
   std::vector<Constraint*> constraints_;

@@ -79,7 +79,7 @@ class MenuFrame : public View {
   float border_;
   MenuScroller* upper_scroller_ = nullptr;
   MenuScroller* lower_scroller_ = nullptr;
-  float scroll_step_ = 19.0f;
+  float scroll_step_ = 19.0F;
   float value_ = 0;
   float limit_ = 0;
 };

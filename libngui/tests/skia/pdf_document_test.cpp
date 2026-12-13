@@ -63,7 +63,7 @@ DisplayListRef gallery(const text::TextSystem& text, ImageHandle picture) {
       .draw(canvas, {6, bounds.height() + 18}, {.color = {0, 0, 0, 1}});
   text.shape("Bold and blue", text::FontRole::bold)
       .draw(canvas, {6, bounds.height() + 38},
-            {.color = {0.1f, 0.2f, 0.7f, 1}});
+            {.color = {0.1F, 0.2F, 0.7F, 1}});
   canvas.draw_image(picture, {0, 0, 16, 16},
                     {150, bounds.height() + 24, 182, bounds.height() + 56});
   return canvas.finish();
@@ -74,7 +74,8 @@ ImageHandle make_picture() {
   std::vector<std::uint8_t> rgba(std::size_t{16} * 16 * 4);
   for (int y = 0; y < 16; y++) {
     for (int x = 0; x < 16; x++) {
-      std::uint8_t* p = rgba.data() + static_cast<std::size_t>(y * 16 + x) * 4;
+      std::uint8_t* p =
+          rgba.data() + (static_cast<std::size_t>((y * 16) + x) * 4);
       const bool right = x >= 8;
       const bool bottom = y >= 8;
       p[0] = right ? std::uint8_t{255} : std::uint8_t{0};
@@ -224,7 +225,7 @@ TEST(PdfDocumentTest, AFactorBeyondFloatIsRefused) {
   //
   // Given
   Canvas canvas({0, 0, 40, 30});
-  canvas.fill_rect({5, 5, 35, 25}, {.color = {0, 0.5f, 0, 1}});
+  canvas.fill_rect({5, 5, 35, 25}, {.color = {0, 0.5F, 0, 1}});
   const DisplayListRef list = canvas.finish();
   SkiaBackend backend;
   std::ostringstream out(std::ios::binary);
@@ -232,7 +233,7 @@ TEST(PdfDocumentTest, AFactorBeyondFloatIsRefused) {
   ASSERT_TRUE(document.begin_page({100, 100}).has_value());
 
   // When
-  const auto huge = document.draw(*list, list->bounds(), {0, 0}, 1e38f);
+  const auto huge = document.draw(*list, list->bounds(), {0, 0}, 1e38F);
   const auto near_max = document.draw(*list, list->bounds(), {0, 0},
                                       std::numeric_limits<float>::max() / 4);
   const auto plain = document.draw(*list, list->bounds(), {0, 0});
@@ -262,7 +263,7 @@ TEST(PdfDocumentTest, ItIsTheSameEveryTimeAndSaysWhatIsWrong) {
   //
   // Given
   Canvas canvas({0, 0, 40, 30});
-  canvas.fill_rect({5, 5, 35, 25}, {.color = {0, 0.5f, 0, 1}});
+  canvas.fill_rect({5, 5, 35, 25}, {.color = {0, 0.5F, 0, 1}});
   const DisplayListRef list = canvas.finish();
   SkiaBackend backend;
   std::ostringstream empty(std::ios::binary);

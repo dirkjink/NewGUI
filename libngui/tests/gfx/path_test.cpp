@@ -7,7 +7,6 @@
 #include <algorithm>
 #include <libngui/gfx/path.hpp>
 
-#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -98,7 +97,7 @@ TEST(PathTest, FlatteningStaysWithinTheTolerance) {
   // (Caps::bezier_paths); it must look like the curve.
   //
   // Given
-  constexpr float c = 55.22847f;
+  constexpr float c = 55.22847F;
   Path arc;
   arc.move_to({100, 0});
   arc.cubic_to({100, c}, {c, 100}, {0, 100});
@@ -115,32 +114,32 @@ TEST(PathTest, FlatteningStaysWithinTheTolerance) {
 
   // When
   const auto coarse = arc.flatten(1);
-  const auto fine = arc.flatten(0.1f);
-  const auto corners = triangle.flatten(0.25f);
+  const auto fine = arc.flatten(0.1F);
+  const auto corners = triangle.flatten(0.25F);
 
   // Then
-  ASSERT_EQ(coarse.size(), 1u);
-  ASSERT_EQ(fine.size(), 1u);
+  ASSERT_EQ(coarse.size(), 1U);
+  ASSERT_EQ(fine.size(), 1U);
   EXPECT_GT(fine[0].points.size(), coarse[0].points.size());
   EXPECT_EQ(fine[0].points.front(), (Point{100, 0}));
   EXPECT_EQ(fine[0].points.back(), (Point{0, 100}));
   EXPECT_FALSE(fine[0].closed);
   for (const auto* flattened : {&coarse, &fine}) {
-    const float tolerance = flattened == &coarse ? 1.0f : 0.1f;
+    const float tolerance = flattened == &coarse ? 1.0F : 0.1F;
     const std::vector<Point>& points = (*flattened)[0].points;
     for (std::size_t i = 1; i < points.size(); i++) {
       // the middle of each line is within the tolerance of the circle
       const Point middle = {(points[i - 1].x + points[i].x) / 2,
                             (points[i - 1].y + points[i].y) / 2};
-      EXPECT_NEAR(std::hypot(middle.x, middle.y), 100, tolerance + 0.03f);
+      EXPECT_NEAR(std::hypot(middle.x, middle.y), 100, tolerance + 0.03F);
     }
   }
-  ASSERT_EQ(corners.size(), 1u);
+  ASSERT_EQ(corners.size(), 1U);
   EXPECT_TRUE(corners[0].closed);
   EXPECT_EQ(corners[0].points, (std::vector<Point>{{0, 0}, {10, 0}, {5, 8}}));
   EXPECT_TRUE(lone.flatten(1).empty());
-  ASSERT_EQ(dot.flatten(1).size(), 1u);
-  EXPECT_EQ(dot.flatten(1)[0].points.size(), 2u);
+  ASSERT_EQ(dot.flatten(1).size(), 1U);
+  EXPECT_EQ(dot.flatten(1)[0].points.size(), 2U);
 }
 
 TEST(PathTest, TinyTolerancesGiveTheFinestCurves) {
@@ -156,27 +155,27 @@ TEST(PathTest, TinyTolerancesGiveTheFinestCurves) {
   // coarsest curve, a single line.
   //
   // Given
-  constexpr float c = 55.22847f;
+  constexpr float c = 55.22847F;
   Path arc;
   arc.move_to({100, 0});
   arc.cubic_to({100, c}, {c, 100}, {0, 100});
   Path spread;
   spread.move_to({0, 0});
-  spread.cubic_to({1e19f, -1e19f}, {-1e19f, 1e19f}, {1, 1});
+  spread.cubic_to({1e19F, -1e19F}, {-1e19F, 1e19F}, {1, 1});
 
   // When
-  const auto tiny = arc.flatten(1e-30f);
-  const auto fine = arc.flatten(1e-4f);
-  const auto wide = spread.flatten(0.25f);
+  const auto tiny = arc.flatten(1e-30F);
+  const auto fine = arc.flatten(1e-4F);
+  const auto wide = spread.flatten(0.25F);
 
   // Then
-  ASSERT_EQ(tiny.size(), 1u);
-  EXPECT_EQ(tiny[0].points.size(), 1025u);
-  ASSERT_EQ(fine.size(), 1u);
-  EXPECT_GT(fine[0].points.size(), 2u);
-  EXPECT_LT(fine[0].points.size(), 1025u);
-  ASSERT_EQ(wide.size(), 1u);
-  EXPECT_EQ(wide[0].points.size(), 1025u);
+  ASSERT_EQ(tiny.size(), 1U);
+  EXPECT_EQ(tiny[0].points.size(), 1025U);
+  ASSERT_EQ(fine.size(), 1U);
+  EXPECT_GT(fine[0].points.size(), 2U);
+  EXPECT_LT(fine[0].points.size(), 1025U);
+  ASSERT_EQ(wide.size(), 1U);
+  EXPECT_EQ(wide[0].points.size(), 1025U);
 }
 
 TEST(PathTest, PathsAreRecordedSerializedAndDumped) {
@@ -235,8 +234,8 @@ TEST(PathTest, PathsAreRecordedSerializedAndDumped) {
   };
 
   // Then
-  EXPECT_EQ(discarded, 1u);
-  ASSERT_EQ(list->op_count(), 2u);
+  EXPECT_EQ(discarded, 1U);
+  ASSERT_EQ(list->op_count(), 2U);
   std::vector<Op> ops(list->ops().begin(), list->ops().end());
   EXPECT_EQ(ops[0].code(), OpCode::fill_path);
   EXPECT_EQ(ops[1].code(), OpCode::stroke_path);

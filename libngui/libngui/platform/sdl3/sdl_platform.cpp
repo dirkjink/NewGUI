@@ -1080,7 +1080,9 @@ class SdlWindow final : public extension::PlatformWindow {
       }
 #endif
 #ifdef LIBNGUI_WITH_X11_DND
-      if (state->x11_drops) details::forget_x11_drops(state->window);
+      if (state->x11_drops) {
+        details::forget_x11_drops(state->window);
+      }
 #endif
 #ifdef __APPLE__
       if (state->cocoa) details::forget_cocoa_drops(state->window);
@@ -1691,7 +1693,7 @@ SdlPlatform::~SdlPlatform() {
 
 std::string_view SdlPlatform::name() const { return "sdl3"; }
 
-std::string_view SdlPlatform::video_driver() const {
+std::string_view SdlPlatform::video_driver() {
   const char* driver = SDL_GetCurrentVideoDriver();
   return driver != nullptr ? driver : "";
 }
@@ -1837,9 +1839,10 @@ SdlPlatform::create_platform_window(const extension::WindowSpec& spec) {
         (void)screen_of(*state);
 #ifdef LIBNGUI_WITH_ACCESSKIT
         // while the window is hidden, as the Windows adapter requires
-        if (!spec.popup)
+        if (!spec.popup) {
           state->accessibility =
               details::AccessKitBridge::create(window, spec.target, spec.title);
+        }
 #endif
         {
           std::scoped_lock guard(data->lock);
@@ -1948,7 +1951,7 @@ void SdlPlatform::process_events() {
       SDL_Window* window = SDL_GetWindowFromID(id);
       const float density =
           window != nullptr ? SDL_GetWindowPixelDensity(window) : 1;
-      return density > 0 ? density : 1.0f;
+      return density > 0 ? density : 1.0F;
     };
     std::vector<details::TranslatedEvent> messages =
         details::translate(events, context);

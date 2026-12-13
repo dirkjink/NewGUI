@@ -27,7 +27,7 @@ float map_coordinate(float value, float source_start, float source_size,
   if (source_size == 0) {
     return destination_start;
   }
-  return (value - source_start) * destination_size / source_size +
+  return ((value - source_start) * destination_size / source_size) +
          destination_start;
 }
 

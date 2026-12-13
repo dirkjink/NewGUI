@@ -37,7 +37,7 @@ namespace ngui::widgets {
 
 namespace {
 
-constexpr float min_border_length = 5.0f;
+constexpr float min_border_length = 5.0F;
 
 }  // namespace
 
@@ -95,7 +95,7 @@ void Separator::draw(look::DrawContext& context) {
 
   gfx::Rect bounds = this->bounds();
   const float border_size = this->border_size();
-  if (border_size > 0.0f) {
+  if (border_size > 0.0F) {
     canvas.save();
     if (has_label) {
       canvas.clip_out_rect(label_bounds);
@@ -129,8 +129,8 @@ void Separator::draw(look::DrawContext& context) {
 }
 
 void Separator::get_preferred_size(float* width, float* height) {
-  float preferred_width = 0.0f;
-  float preferred_height = 0.0f;
+  float preferred_width = 0.0F;
+  float preferred_height = 0.0F;
 
   if (label_view_ != nullptr) {
     label_view_->get_preferred_size(&preferred_width, &preferred_height);
@@ -150,10 +150,10 @@ void Separator::get_preferred_size(float* width, float* height) {
 
   // Add some room for the border
   if (orientation_ == layout::Orientation::horizontal) {
-    preferred_width += min_border_length * 2.0f;
+    preferred_width += min_border_length * 2.0F;
     preferred_height = std::max(preferred_height, border_size);
   } else {
-    preferred_height += min_border_length * 2.0f;
+    preferred_height += min_border_length * 2.0F;
     preferred_width = std::max(preferred_width, border_size);
   }
 
@@ -323,23 +323,23 @@ float Separator::border_size() const {
   // TODO: Get these values from the BControlLook class.
   switch (border_) {
     case BorderStyle::plain:
-      return 1.0f;
+      return 1.0F;
 
     case BorderStyle::fancy:
-      return 2.0f;
+      return 2.0F;
 
     case BorderStyle::none:
     default:
-      return 0.0f;
+      return 0.0F;
   }
 }
 
 gfx::Rect Separator::max_label_bounds() const {
   gfx::Rect bounds = this->bounds();
   if (orientation_ == layout::Orientation::horizontal) {
-    bounds.inset_by(min_border_length, 0.0f);
+    bounds.inset_by(min_border_length, 0.0F);
   } else {
-    bounds.inset_by(0.0f, min_border_length);
+    bounds.inset_by(0.0F, min_border_length);
   }
 
   return bounds;

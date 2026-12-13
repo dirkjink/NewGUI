@@ -118,8 +118,8 @@ std::optional<Palette> current_palette;
 
 // A float component as Haiku's 8-bit value.
 std::uint8_t to_byte(float value) {
-  const float clamped = value < 0.0f ? 0.0f : (value > 1.0f ? 1.0f : value);
-  return static_cast<std::uint8_t>(std::lround(clamped * 255.0f));
+  const float clamped = std::clamp(value, 0.0F, 1.0F);
+  return static_cast<std::uint8_t>(std::lround(clamped * 255.0F));
 }
 
 }  // namespace
@@ -176,8 +176,9 @@ bool Palette::is_dark() const {
   const float red = component(panel.r);
   const float green = component(panel.g);
   const float blue = component(panel.b);
-  const auto brightness = static_cast<std::uint8_t>(std::round(std::sqrt(
-      0.299f * red * red + 0.587f * green * green + 0.114f * blue * blue)));
+  const auto brightness = static_cast<std::uint8_t>(
+      std::round(std::sqrt((0.299F * red * red) + (0.587F * green * green) +
+                           (0.114F * blue * blue))));
   return brightness <= 127;
 }
 
@@ -191,17 +192,17 @@ Palette Palette::with_accent(const gfx::Color& accent) const {
 
   details::HslColor control_highlight = status_color_hsl;
   control_highlight.saturation =
-      std::max(0.2f, control_highlight.saturation / 2.f);
+      std::max(0.2F, control_highlight.saturation / 2.F);
   result.set(ColorRole::control_highlight, control_highlight.to_rgb());
 
   details::HslColor control_mark = status_color_hsl;
-  control_mark.saturation = std::max(0.2f, control_mark.saturation * 0.67f);
-  control_mark.lightness = std::max(0.25f, control_mark.lightness * 0.55f);
+  control_mark.saturation = std::max(0.2F, control_mark.saturation * 0.67F);
+  control_mark.lightness = std::max(0.25F, control_mark.lightness * 0.55F);
   result.set(ColorRole::control_mark, control_mark.to_rgb());
 
   details::HslColor keyboard_nav_hsl = status_color_hsl;
   keyboard_nav_hsl.lightness =
-      std::max(0.2f, keyboard_nav_hsl.lightness * 0.75f);
+      std::max(0.2F, keyboard_nav_hsl.lightness * 0.75F);
   const gfx::Color keyboard_nav = keyboard_nav_hsl.to_rgb();
   // Use primary color channel only.
   const std::uint8_t red = to_byte(keyboard_nav.r);
@@ -235,9 +236,8 @@ gfx::Color tint_color(const gfx::Color& color, float tint) {
   const auto tinted = [tint](float component) {
     const float x = to_byte(component);
     const float value =
-        tint < 1.0f ? 255.0f - (255.0f - x) * tint : x * (2 - tint);
-    const float clamped =
-        value < 0.0f ? 0.0f : (value > 255.0f ? 255.0f : value);
+        tint < 1.0F ? 255.0F - ((255.0F - x) * tint) : x * (2 - tint);
+    const float clamped = std::clamp(value, 0.0F, 255.0F);
     return static_cast<std::uint8_t>(clamped);
   };
   return gfx::Color::from_rgba8(tinted(color.r), tinted(color.g),

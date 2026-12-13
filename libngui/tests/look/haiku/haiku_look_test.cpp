@@ -55,7 +55,9 @@ class SizedText : public FixedTextSystem {
  public:
   explicit SizedText(float size) : size_(size) {}
 
-  [[nodiscard]] float font_size(text::FontRole) const override { return size_; }
+  [[nodiscard]] float font_size(text::FontRole /*unused*/) const override {
+    return size_;
+  }
 
  private:
   float size_;
@@ -168,7 +170,7 @@ TEST(HaikuLookTest, ButtonIsHaikusGradientBevel) {
   // Then
   EXPECT_EQ(frame, (gfx::Rect{2, 2, 98, 22}));
   EXPECT_EQ(rect, (gfx::Rect{3, 3, 97, 21}));
-  EXPECT_GT(gradient_fills(*list), 0u);
+  EXPECT_GT(gradient_fills(*list), 0U);
   LIBNGUI_EXPECT_LIST_SNAPSHOT(*list, "Button", {.look = "haiku"});
 }
 
@@ -196,7 +198,7 @@ TEST(HaikuLookTest, EveryMethodDraws) {
       const gfx::DisplayListRef list = drawing.finish();
 
       // Then
-      EXPECT_GT(list->op_count(), 0u) << call.name << " flags " << state.raw();
+      EXPECT_GT(list->op_count(), 0U) << call.name << " flags " << state.raw();
       EXPECT_TRUE(std::isfinite(rect.x0) && std::isfinite(rect.y0) &&
                   std::isfinite(rect.x1) && std::isfinite(rect.y1))
           << call.name << " flags " << state.raw();

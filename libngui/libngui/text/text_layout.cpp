@@ -32,7 +32,6 @@
 #include <algorithm>
 #include <libngui/text/text_layout.hpp>
 
-#include <algorithm>
 #include <cmath>
 #include <utility>
 
@@ -171,7 +170,8 @@ std::size_t TextLayout::offset_at(gfx::Point point) const {
   // should we even bother?
   if (point.y >= height()) {
     return text_length;
-  } else if (point.y < 0) {
+  }
+  if (point.y < 0) {
     return 0;
   }
 
@@ -186,7 +186,7 @@ std::size_t TextLayout::offset_at(std::int32_t line_num, float x) const {
 
   // convert to text rect coordinates
   x -= alignment_offset(line_num);
-  x = std::max(x, 0.0f);
+  x = std::max(x, 0.0F);
 
   std::size_t offset = line.start;
   const std::size_t limit = line.end;
@@ -308,14 +308,14 @@ std::size_t TextLayout::on_boundary(std::size_t offset) const {
 namespace {
 
 // How close two edges must be to be the same.
-constexpr float slack = 0.01f;
+constexpr float slack = 0.01F;
 
 }  // namespace
 
 // The index of the grapheme right of a caret at \a x: the first that
 // begins there or later and is wider than nothing; the number of graphemes
 // at the line's right end.
-std::size_t TextLayout::cluster_right_of(const LineData& data, float x) const {
+std::size_t TextLayout::cluster_right_of(const LineData& data, float x) {
   for (std::size_t i = 0; i < data.clusters.size(); i++) {
     if (data.clusters[i].left >= x - slack &&
         data.clusters[i].right > x + slack) {
@@ -327,7 +327,7 @@ std::size_t TextLayout::cluster_right_of(const LineData& data, float x) const {
 
 // The index of the grapheme left of a caret at \a x; the number of
 // graphemes at the line's left end.
-std::size_t TextLayout::cluster_left_of(const LineData& data, float x) const {
+std::size_t TextLayout::cluster_left_of(const LineData& data, float x) {
   for (std::size_t i = data.clusters.size(); i-- > 0;) {
     if (data.clusters[i].right <= x + slack &&
         data.clusters[i].left < x - slack) {
@@ -545,7 +545,7 @@ void TextLayout::layout(const TextSystem& system) {
                  .descent = descent,
                  .width = 0};
     const std::size_t visible_end = content_end(data.line);
-    data.carets.assign(to_offset - from_offset + 1, 0.0f);
+    data.carets.assign(to_offset - from_offset + 1, 0.0F);
     std::vector<float> carets;
     data.line.width = measure(system, from_offset, visible_end, 0, &carets,
                               &data.segments, &data, &paragraph);
@@ -573,7 +573,7 @@ void TextLayout::layout(const TextSystem& system) {
                  .ascent = ascent,
                  .descent = descent,
                  .width = 0};
-    data.carets.assign(1, 0.0f);
+    data.carets.assign(1, 0.0F);
     lines_.push_back(std::move(data));
     top = std::ceil(top + ascent + descent) + 1;
   }
@@ -1038,8 +1038,7 @@ bool TextLayout::is_char(std::size_t offset, char c) const {
 // that direction (left to right the left end, then the right end): there
 // the next character typed goes.
 void TextLayout::place_carets(const LineData& data, std::size_t from,
-                              std::size_t to,
-                              std::vector<float>* carets) const {
+                              std::size_t to, std::vector<float>* carets) {
   constexpr auto none = static_cast<std::size_t>(-1);
   std::vector<std::size_t> starting(to - from + 1, none);
   std::vector<std::size_t> ending(to - from + 1, none);

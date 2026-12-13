@@ -59,8 +59,8 @@ LIBNGUI_FUZZ_TARGET(Bitmap) {
   // applications and files; Haiku's version could write past its buffer.
   //
   Bytes bytes(data);
-  const auto width = static_cast<float>(1 + bytes.next() % 64);
-  const auto height = static_cast<float>(1 + bytes.next() % 32);
+  const auto width = static_cast<float>(1 + (bytes.next() % 64));
+  const auto height = static_cast<float>(1 + (bytes.next() % 32));
   const gfx::ColorSpace space = space_from(bytes.next());
   const std::uint8_t row_byte = bytes.next();
   const std::int32_t bytes_per_row =
@@ -85,7 +85,7 @@ LIBNGUI_FUZZ_TARGET(Bitmap) {
       const std::uint8_t raw_row = bytes.next();
       const std::int32_t raw_bpr =
           raw_row == 0 ? gfx::any_bytes_per_row : raw_row - 64;
-      const auto offset = static_cast<std::int32_t>(bytes.next()) * 4 - 8;
+      const auto offset = (static_cast<std::int32_t>(bytes.next()) * 4) - 8;
       const gfx::ColorSpace raw_space = space_from(bytes.next());
       const auto result = bitmap.import_bits(raw, raw_bpr, offset, raw_space);
       const bool valid =
@@ -96,8 +96,8 @@ LIBNGUI_FUZZ_TARGET(Bitmap) {
     } else {
       // a part of another bitmap
       const gfx::ColorSpace other_space = space_from(bytes.next());
-      gfx::Bitmap other({0, 0, static_cast<float>(1 + bytes.next() % 48),
-                         static_cast<float>(1 + bytes.next() % 24)},
+      gfx::Bitmap other({0, 0, static_cast<float>(1 + (bytes.next() % 48)),
+                         static_cast<float>(1 + (bytes.next() % 24))},
                         other_space);
       for (std::uint8_t& byte : other.bits()) {
         byte = pattern++;
@@ -115,7 +115,7 @@ LIBNGUI_FUZZ_TARGET(Bitmap) {
       LIBNGUI_FUZZ_CHECK(result.has_value() == other.is_valid());
       // the rows the target rectangle (moved by a source outside) cannot
       // reach keep their bytes
-      const float top = to_y - std::min(from_y, 0.0f);
+      const float top = to_y - std::min(from_y, 0.0F);
       const float bottom = to_y + size_h;
       const std::span<const std::uint8_t> after = bitmap.bits();
       for (std::int32_t row = 0; row < static_cast<std::int32_t>(height);

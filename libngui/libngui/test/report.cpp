@@ -111,10 +111,10 @@ std::vector<details::DiffLine> details::diff_lines(std::string_view reference,
   std::vector<std::uint32_t> common((a.size() + 1) * width, 0);
   for (std::size_t i = a.size(); i-- > 0;) {
     for (std::size_t j = b.size(); j-- > 0;) {
-      common[i * width + j] = a[i] == b[j]
-                                  ? common[(i + 1) * width + j + 1] + 1
-                                  : std::max(common[(i + 1) * width + j],
-                                             common[i * width + j + 1]);
+      common[(i * width) + j] = a[i] == b[j]
+                                    ? common[((i + 1) * width) + j + 1] + 1
+                                    : std::max(common[((i + 1) * width) + j],
+                                               common[(i * width) + j + 1]);
     }
   }
   std::size_t i = 0;
@@ -126,7 +126,7 @@ std::vector<details::DiffLine> details::diff_lines(std::string_view reference,
       j++;
     } else if (i < a.size() &&
                (j == b.size() ||
-                common[(i + 1) * width + j] >= common[i * width + j + 1])) {
+                common[((i + 1) * width) + j] >= common[(i * width) + j + 1])) {
       // Removed lines before added ones, as diff -u shows a change.
       diff.push_back({'-', std::string(a[i])});
       i++;
@@ -202,9 +202,12 @@ std::filesystem::path details::write_text_report(
           details::escape_html(actual_file) + "</a></p>\n<pre>";
   for (const details::DiffLine& line :
        details::diff_lines(reference != nullptr ? *reference : "", actual)) {
-    const char* css_class = line.kind == '-'   ? "del"
-                            : line.kind == '+' ? "ins"
-                                               : nullptr;
+    const char* css_class = nullptr;
+    if (line.kind == '-') {
+      css_class = "del";
+    } else if (line.kind == '+') {
+      css_class = "ins";
+    }
     body += css_class != nullptr
                 ? std::string("<span class=\"") + css_class + "\">"
                 : "";

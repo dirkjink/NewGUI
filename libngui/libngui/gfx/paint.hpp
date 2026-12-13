@@ -42,7 +42,7 @@ struct LIBNGUI_EXPORT Paint {
   /// draw_glyph_run.
   std::optional<LinearGradient> gradient = std::nullopt;
   /// Width of strokes in logical pixels.
-  float stroke_width = 1.0f;
+  float stroke_width = 1.0F;
   /// Ends of open strokes.
   Cap cap = Cap::butt;
   /// Corners of strokes.
@@ -61,7 +61,7 @@ struct LIBNGUI_EXPORT Paint {
 
 inline bool Paint::is_valid() const {
   return color.is_valid() && (!gradient.has_value() || gradient->is_valid()) &&
-         std::isfinite(stroke_width) && stroke_width >= 0.0f;
+         std::isfinite(stroke_width) && stroke_width >= 0.0F;
 }
 
 }  // namespace ngui::gfx

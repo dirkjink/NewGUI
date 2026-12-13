@@ -191,8 +191,8 @@ constexpr Rect Rect::inset_by_copy(float dx, float dy) const {
 }
 
 inline Rect Rect::rounded() const {
-  return {std::floor(x0 + 0.5f), std::floor(y0 + 0.5f), std::floor(x1 + 0.5f),
-          std::floor(y1 + 0.5f)};
+  return {std::floor(x0 + 0.5F), std::floor(y0 + 0.5F), std::floor(x1 + 0.5F),
+          std::floor(y1 + 0.5F)};
 }
 
 }  // namespace ngui::gfx

@@ -298,7 +298,7 @@ std::expected<void, Error> add_hey_value(Message& message,
   }
   const std::vector<float> numbers = arguments(text);
   const auto at = [&](std::size_t i) {
-    return i < numbers.size() ? numbers[i] : 0.0f;
+    return i < numbers.size() ? numbers[i] : 0.0F;
   };
   // integers as integers (hey: atol()), clamped to their type
   if (starts_with(text, "int8(")) {
@@ -333,8 +333,8 @@ std::expected<void, Error> add_hey_value(Message& message,
   }
   if (starts_with(text, "rgb_color")) {
     return message.add_color(name,
-                             {at(0) / 255.0f, at(1) / 255.0f, at(2) / 255.0f,
-                              numbers.size() > 3 ? at(3) / 255.0f : 1.0f});
+                             {at(0) / 255.0F, at(1) / 255.0F, at(2) / 255.0F,
+                              numbers.size() > 3 ? at(3) / 255.0F : 1.0F});
   }
   // a string, quoted or not
   std::string_view string = text;
@@ -364,6 +364,7 @@ std::expected<Message, Error> parse_hey_command(
        {.word = "delete", .what = msg_delete_property},
        {.word = "count", .what = msg_count_properties},
        {.word = "getsuites", .what = msg_get_supported_suites}});
+  // NOLINTNEXTLINE(readability-qualified-auto): MSVC's iterator is a class
   const auto verb = std::ranges::find_if(verbs, [&](const Verb& candidate) {
     return equals(candidate.word, words[0]);
   });

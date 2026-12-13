@@ -43,7 +43,7 @@ class Bytes {
   float small() {
     const auto high = static_cast<std::uint32_t>(next());
     const std::uint32_t value = (high << 8) | next();
-    return static_cast<float>(static_cast<int>(value % 32001) - 16000) / 16.0f;
+    return static_cast<float>(static_cast<int>(value % 32001) - 16000) / 16.0F;
   }
 
   gfx::Point point(bool wild) {
@@ -65,7 +65,7 @@ class CountingIterator : public gfx::ShapeIterator {
  public:
   std::size_t points = 0;
 
-  void iterate_move_to(gfx::Point) override { points++; }
+  void iterate_move_to(gfx::Point /*point*/) override { points++; }
   void iterate_line_to(std::span<const gfx::Point> line) override {
     points += line.size();
   }
@@ -73,7 +73,9 @@ class CountingIterator : public gfx::ShapeIterator {
     LIBNGUI_FUZZ_CHECK(curves.size() % 3 == 0);
     points += curves.size();
   }
-  void iterate_arc_to(float, float, float, bool, bool, gfx::Point) override {
+  void iterate_arc_to(float /*rx*/, float /*ry*/, float /*angle*/,
+                      bool /*large_arc*/, bool /*counter_clock_wise*/,
+                      gfx::Point /*point*/) override {
     points += 3;
   }
 };
@@ -145,7 +147,8 @@ LIBNGUI_FUZZ_TARGET(Shape) {
     // every step but an arc gives at most one verb plus a Move, an arc
     // at most four curves plus a Move and a line; each step can be
     // followed by one Close (gfx::Shape drops a second one)
-    LIBNGUI_FUZZ_CHECK(path.verbs().size() <=
-                       static_cast<std::size_t>(3 * others + 8 * arcs + 64));
+    LIBNGUI_FUZZ_CHECK(
+        path.verbs().size() <=
+        static_cast<std::size_t>((3 * others) + (8 * arcs) + 64));
   }
 }

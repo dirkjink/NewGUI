@@ -49,7 +49,7 @@ class SurfaceLook : public StubLook {
   }
 
   std::optional<gfx::Color> group_background(
-      const look::Palette&) const override {
+      const look::Palette& /*palette*/) const override {
     return surface;
   }
 };

@@ -105,9 +105,12 @@ std::vector<std::string> details::languages_from_environment(
   if (!ngui.empty()) {
     return details::with_fallbacks(split(ngui));
   }
-  std::string_view locale = !lc_all.empty()        ? lc_all
-                            : !lc_messages.empty() ? lc_messages
-                                                   : lang;
+  std::string_view locale = lang;
+  if (!lc_all.empty()) {
+    locale = lc_all;
+  } else if (!lc_messages.empty()) {
+    locale = lc_messages;
+  }
   if (details::normalize_language(locale).empty() && !locale.empty()) {
     return {};
   }

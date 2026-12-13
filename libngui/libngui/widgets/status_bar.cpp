@@ -76,7 +76,8 @@ void StatusBar::attached_to_window() {
   View::attached_to_window();
 
   // resize so that the height fits
-  float width, height;
+  float width;
+  float height;
   get_preferred_size(&width, &height);
   resize_to(bounds().width(), height);
 }
@@ -87,7 +88,7 @@ void StatusBar::frame_resized(float new_width, float new_height) {
 }
 
 void StatusBar::get_preferred_size(float* width, float* height) {
-  if (width) {
+  if (width != nullptr) {
     // attached_to_window() might not have been called yet
     *width = std::ceil(string_width(label_)) +
              std::ceil(string_width(trailing_label_)) +
@@ -96,7 +97,7 @@ void StatusBar::get_preferred_size(float* width, float* height) {
              1;  // NewGUI: pixel counts
   }
 
-  if (height) {
+  if (height != nullptr) {
     float label_height = 0;
     if (has_text()) {
       const text::FontHeight font_height = ngui::details::ViewText::height(
@@ -109,7 +110,8 @@ void StatusBar::get_preferred_size(float* width, float* height) {
 }
 
 gfx::Size StatusBar::min_size() {
-  float width, height;
+  float width;
+  float height;
   get_preferred_size(&width, &height);
 
   return layout::LayoutUtils::compose_size(explicit_min_size(),
@@ -117,7 +119,8 @@ gfx::Size StatusBar::min_size() {
 }
 
 gfx::Size StatusBar::max_size() {
-  float width, height;
+  float width;
+  float height;
   get_preferred_size(&width, &height);
 
   return layout::LayoutUtils::compose_size(
@@ -125,7 +128,8 @@ gfx::Size StatusBar::max_size() {
 }
 
 gfx::Size StatusBar::preferred_size() {
-  float width, height;
+  float width;
+  float height;
   get_preferred_size(&width, &height);
 
   return layout::LayoutUtils::compose_size(explicit_preferred_size(),
@@ -168,7 +172,7 @@ void StatusBar::draw(look::DrawContext& context) {
     }
 
     if (!left_text.empty()) {
-      float width = std::max(0.0f, text_divider - rect.left);
+      float width = std::max(0.0F, text_divider - rect.left);
       const std::string original = left_text;
       left_text = ngui::details::ViewText::truncate(
           own_font(), text_system, left_text, width, text::TruncationMode::end);
@@ -212,7 +216,7 @@ void StatusBar::draw(look::DrawContext& context) {
 void StatusBar::message_received(Message* message) {
   switch (message->what) {
     case msg_update_status_bar: {
-      const float delta = message->get_float("delta", 0.0f);
+      const float delta = message->get_float("delta", 0.0F);
       std::optional<std::string_view> text;
       std::optional<std::string_view> trailing_text;
       if (auto found = message->find_string("text")) {
@@ -258,7 +262,8 @@ void StatusBar::set_bar_height(float bar_height) {
   if (flags().has(ViewFlag::supports_layout)) {
     invalidate_layout();
   } else {
-    float width, height;
+    float width;
+    float height;
     get_preferred_size(&width, &height);
     resize_to(bounds().width(), height);
   }

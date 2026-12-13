@@ -9,6 +9,7 @@
 // lets clicks through a shadow around it (WindowFrameLayout::input); open
 // menus with the look's rounded corners (ControlLook::menu_corner_radius()).
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <format>
@@ -51,12 +52,9 @@ struct Rendered {
 
   bool contains(const std::string& text) {
     std::scoped_lock locked(lock);
-    for (const std::string& dump : dumps) {
-      if (dump.find(text) != std::string::npos) {
-        return true;
-      }
-    }
-    return false;
+    return std::ranges::any_of(dumps, [&text](const std::string& dump) {
+      return dump.find(text) != std::string::npos;
+    });
   }
 };
 
@@ -96,7 +94,7 @@ class RoundDecorator : public StubDecorator {
 
 // The tint the look "round-glass" draws over a menu's material: white at
 // 25 %.
-constexpr gfx::Color glass_tint{1, 1, 1, 0.25f};
+constexpr gfx::Color glass_tint{1, 1, 1, 0.25F};
 
 // The stub look "round", with the RoundDecorator as its frame and menus
 // rounded by 6; with \a shadow, menus have a shadow 4 beside them, 30 above
@@ -109,7 +107,6 @@ class RoundLook : public StubLook {
   explicit RoundLook(bool shadow = false, bool glass = false)
       : shadow_(shadow), glass_(glass) {}
 
- public:
   look::LookInfo info() const override {
     if (glass_) {
       return {.id = "round-glass",
@@ -132,8 +129,9 @@ class RoundLook : public StubLook {
             .extended_caps = {}};
   }
 
-  std::optional<gfx::Color> material_tint(look::Material material,
-                                          const look::Palette&) const override {
+  std::optional<gfx::Color> material_tint(
+      look::Material material,
+      const look::Palette& /*palette*/) const override {
     if (glass_ && material == look::Material::menu) {
       return glass_tint;
     }
@@ -141,8 +139,9 @@ class RoundLook : public StubLook {
   }
 
   void draw_menu_background(look::DrawContext& context, gfx::Rect& rect,
-                            const gfx::Color&, look::ControlStateFlags,
-                            look::BorderFlags) const override {
+                            const gfx::Color& /*unused*/,
+                            look::ControlStateFlags /*unused*/,
+                            look::BorderFlags /*unused*/) const override {
     context.canvas.fill_rect(
         rect,
         {.color = context.materials ? glass_tint : gfx::Color{0, 1, 0, 1}});
@@ -164,7 +163,7 @@ class RoundLook : public StubLook {
                         gfx::Rect menu) const override {
     context.canvas.fill_rect(
         {menu.x0 - 4, menu.y0 - 30, menu.x1 + 4, menu.y1 + 8},
-        {.color = {0, 0, 0, context.materials ? 0.2f : 0.25f}});
+        {.color = {0, 0, 0, context.materials ? 0.2F : 0.25F}});
   }
 
  private:
@@ -202,14 +201,21 @@ class RoundWindow : public Window {
 
 // The application on the headless platform with frames of the look "round"
 // (or "round-shadow", whose menus have a shadow) and a RoundWindow.
+// The look a RoundApp uses: \a look, else a round look with or without
+// shadow.
+const char* look_name(const char* look, bool shadow) {
+  if (look != nullptr) {
+    return look;
+  }
+  return shadow ? "round-shadow" : "round";
+}
+
 class RoundApp {
  public:
   explicit RoundApp(
       bool shadow = false, const char* look = nullptr, bool materials = false,
       extension::SystemColorScheme scheme = extension::SystemColorScheme::light)
-      : look_((register_backend(), look != nullptr ? look
-                                   : shadow        ? "round-shadow"
-                                                   : "round")),
+      : look_((register_backend(), look_name(look, shadow))),
         app_("application/x-vnd.ngui-rounded-frames-test") {
     text::TextSystem::set_default(&text_);
     Application::set_window_frames(WindowFrames::look);
@@ -273,12 +279,8 @@ std::expected<void, Error> mouse(HeadlessWindow& window, std::uint32_t what,
 
 // Whether \a point lies in one of \a areas.
 bool in_any(const std::vector<gfx::Rect>& areas, gfx::Point point) {
-  for (const gfx::Rect& area : areas) {
-    if (area.contains(point)) {
-      return true;
-    }
-  }
-  return false;
+  return std::ranges::any_of(
+      areas, [point](const gfx::Rect& area) { return area.contains(point); });
 }
 
 TEST(RoundedFramesTest, TheFrameCutsTheContentAndLetsClicksThroughItsShadow) {
@@ -420,7 +422,7 @@ TEST(RoundedFramesTest, AnOpenMenuCastsTheLooksShadow) {
 
   // Then
   EXPECT_TRUE(transparent);
-  ASSERT_EQ(layout.input.size(), 1u);
+  ASSERT_EQ(layout.input.size(), 1U);
   EXPECT_EQ(layout.input[0], menu);
   EXPECT_TRUE(app.rendered->contains(
       std::format("FillRect rect=[0 0 {} {}]", frame.width(), frame.height())));
@@ -456,11 +458,11 @@ TEST(RoundedFramesTest, AMenuOverAMaterialKeepsTheLooksShadowBesideIt) {
   const gfx::Rect frame = popup->frame();
   const gfx::Rect menu{4, 30, frame.width() - 4, frame.height() - 8};
   const std::vector<extension::MaterialArea> materials = popup->materials();
-  ASSERT_EQ(materials.size(), 1u);
+  ASSERT_EQ(materials.size(), 1U);
   EXPECT_EQ(materials[0],
             (extension::MaterialArea{menu, 6, look::Material::menu}));
   const extension::WindowFrameLayout layout = popup->frame_layout();
-  ASSERT_EQ(layout.input.size(), 1u);
+  ASSERT_EQ(layout.input.size(), 1U);
   EXPECT_EQ(layout.input[0], menu);
   EXPECT_TRUE(app.rendered->contains("color=(0 0 0 0.2)"));
   EXPECT_TRUE(app.rendered->contains("color=(1 1 1 0.25)"));
@@ -487,7 +489,7 @@ TEST(RoundedFramesTest, AMenuDrawsItsShadowWhereThePlatformHasNoMaterials) {
   ASSERT_NE(popup, nullptr);
   EXPECT_TRUE(popup->materials().empty());
   const extension::WindowFrameLayout layout = popup->frame_layout();
-  ASSERT_EQ(layout.input.size(), 1u);
+  ASSERT_EQ(layout.input.size(), 1U);
   const gfx::Rect frame = popup->frame();
   EXPECT_EQ(layout.input[0],
             (gfx::Rect{4, 30, frame.width() - 4, frame.height() - 8}));
@@ -536,7 +538,7 @@ TEST(RoundedFramesTest, AMaterialIsDarkWhereTheWindowDrawsDark) {
     HeadlessWindow* popup = open_file_menu(app);
     ASSERT_NE(popup, nullptr);
     const std::vector<extension::MaterialArea> materials = popup->materials();
-    ASSERT_EQ(materials.size(), 1u);
+    ASSERT_EQ(materials.size(), 1U);
     light = materials[0].dark;
   }
 
@@ -546,7 +548,7 @@ TEST(RoundedFramesTest, AMaterialIsDarkWhereTheWindowDrawsDark) {
     HeadlessWindow* popup = open_file_menu(app);
     ASSERT_NE(popup, nullptr);
     const std::vector<extension::MaterialArea> materials = popup->materials();
-    ASSERT_EQ(materials.size(), 1u);
+    ASSERT_EQ(materials.size(), 1U);
     dark = materials[0].dark;
   }
 

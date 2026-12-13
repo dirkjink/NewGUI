@@ -73,10 +73,10 @@ TEST(RectTest, ContainsPointExcludesFarEdges) {
 
   // When / Then
   static_assert(rect.contains(Point{0, 0}));
-  static_assert(rect.contains(Point{9.999f, 9.999f}));
+  static_assert(rect.contains(Point{9.999F, 9.999F}));
   static_assert(!rect.contains(Point{10, 5}));
   static_assert(!rect.contains(Point{5, 10}));
-  static_assert(!rect.contains(Point{-0.001f, 5}));
+  static_assert(!rect.contains(Point{-0.001F, 5}));
   static_assert(!(Rect{0, 0, 0, 0}).contains(Point{0, 0}));
 }
 
@@ -164,7 +164,7 @@ TEST(RectTest, RoundedUsesFloorOfValuePlusHalf) {
   // and shift negative edges by a pixel.
   //
   // When / Then
-  EXPECT_EQ((Rect{0.5f, -0.5f, 2.49f, -0.6f}).rounded(), (Rect{1, 0, 2, -1}));
+  EXPECT_EQ((Rect{0.5F, -0.5F, 2.49F, -0.6F}).rounded(), (Rect{1, 0, 2, -1}));
   EXPECT_EQ((Rect{1, 2, 3, 4}).rounded(), (Rect{1, 2, 3, 4}));
 }
 

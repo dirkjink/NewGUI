@@ -152,13 +152,17 @@ bool JsonChecker::string() {
 bool JsonChecker::utf8() {
   const auto byte = [&](std::size_t i) {
     return at_ + i < text_.size() ? static_cast<unsigned char>(text_[at_ + i])
-                                  : 0u;
+                                  : 0U;
   };
   const unsigned first = byte(0);
-  const std::size_t length = (first & 0xe0) == 0xc0   ? 2
-                             : (first & 0xf0) == 0xe0 ? 3
-                             : (first & 0xf8) == 0xf0 ? 4
-                                                      : 0;
+  std::size_t length = 0;
+  if ((first & 0xe0) == 0xc0) {
+    length = 2;
+  } else if ((first & 0xf0) == 0xe0) {
+    length = 3;
+  } else if ((first & 0xf8) == 0xf0) {
+    length = 4;
+  }
   if (length == 0) {
     return false;
   }

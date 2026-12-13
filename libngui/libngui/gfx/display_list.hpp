@@ -301,7 +301,7 @@ class LIBNGUI_EXPORT DisplayList {
   /// beyond the first (points, path verbs and points, lines, glyphs and text
   /// bytes) and for every rectangle or rounded rectangle of its clip beyond the
   /// first, as drawing and dumping walk through them too.
-  static constexpr std::uint64_t max_drawn_op_count = 1u << 20;
+  static constexpr std::uint64_t max_drawn_op_count = 1U << 20;
 
   /// Gives back the image references the list holds.
   ~DisplayList();

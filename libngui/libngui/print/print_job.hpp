@@ -100,7 +100,7 @@ struct LIBNGUI_EXPORT PrintPage {
     gfx::DisplayListRef list;  ///< What is drawn.
     gfx::Rect area;            ///< The part of it, in its logical pixels.
     gfx::Point at;             ///< Where its top left corner goes, in points.
-    float points_per_pixel = 0.75f;  ///< Its scale.
+    float points_per_pixel = 0.75F;  ///< Its scale.
   };
 
   gfx::Size size;                     ///< The paper as it lies, in points.

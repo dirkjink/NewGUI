@@ -150,12 +150,12 @@ void ChannelSlider::draw(look::DrawContext& context) {
   const float bottom = bounds.y1 - 1;
   if (!label().empty()) {
     const float label_width = string_width(label());
-    draw(label(), {(right - label_width) / 2.0f, base_line_});
+    draw(label(), {(right - label_width) / 2.0F, base_line_});
   }
 
   if (!min_limit_label().empty()) {
     if (is_vertical_) {
-      const float x = (right - string_width(min_limit_label())) / 2.0f;
+      const float x = (right - string_width(min_limit_label())) / 2.0F;
       draw(min_limit_label(), {x, bottom - padding});
     } else {
       draw(min_limit_label(), {padding, bottom - padding});
@@ -164,7 +164,7 @@ void ChannelSlider::draw(look::DrawContext& context) {
 
   if (!max_limit_label().empty()) {
     if (is_vertical_) {
-      const float x = (right - string_width(max_limit_label())) / 2.0f;
+      const float x = (right - string_width(max_limit_label())) / 2.0F;
       draw(max_limit_label(), {x, 2 * line_feed_});
     } else {
       draw(max_limit_label(),
@@ -269,17 +269,17 @@ void ChannelSlider::get_preferred_size(float* width, float* height) {
     w = std::max(w, std::ceil(string_width(label())));
     w = std::max(w, std::ceil(string_width(min_limit_label())));
     w = std::max(w, std::ceil(string_width(max_limit_label())));
-    w += padding * 2.0f;
+    w += padding * 2.0F;
 
-    h = (line_feed_ * 3.0f) + (padding * 2.0f) + 147.0f;
+    h = (line_feed_ * 3.0F) + (padding * 2.0F) + 147.0F;
   } else {
-    w = std::max(64.0f, std::ceil(string_width(label())));
+    w = std::max(64.0F, std::ceil(string_width(label())));
     w = std::max(w, std::ceil(string_width(min_limit_label())) +
-                        std::ceil(string_width(max_limit_label())) + 10.0f);
-    w += padding * 2.0f;
+                        std::ceil(string_width(max_limit_label())) + 10.0F);
+    w += padding * 2.0F;
 
     h = lane_width * static_cast<float>(count_channels()) +
-        (line_feed_ * 2.0f) + (padding * 2.0f);
+        (line_feed_ * 2.0F) + (padding * 2.0F);
   }
 
   // NewGUI: pixel counts
@@ -370,10 +370,10 @@ void ChannelSlider::draw_groove(look::DrawContext& context,
                                 std::int32_t /* channel*/, gfx::Point left_top,
                                 gfx::Point bottom_right) {
   // NewGUI: Haiku's inclusive right and bottom edges, plus one
-  const gfx::Rect rect{std::floor(left_top.x - 2.5f),
-                       std::floor(left_top.y - 2.5f),
-                       std::floor(bottom_right.x + 2.5f) + 1,
-                       std::floor(bottom_right.y + 2.5f) + 1};
+  const gfx::Rect rect{std::floor(left_top.x - 2.5F),
+                       std::floor(left_top.y - 2.5F),
+                       std::floor(bottom_right.x + 2.5F) + 1,
+                       std::floor(bottom_right.y + 2.5F) + 1};
 
   const gfx::Color base =
       context.palette.get(look::ColorRole::panel_background);
@@ -391,8 +391,8 @@ void ChannelSlider::draw_thumb(look::DrawContext& context,
                                bool /* pressed*/) {
   // Haiku: the knob bitmap's frame around where, inset by 1
   const gfx::Size thumb = thumb_size();
-  const float left = std::floor(where.x - (thumb.w - 1) / 2.0f);
-  const float top = std::floor(where.y - (thumb.h - 1) / 2.0f);
+  const float left = std::floor(where.x - ((thumb.w - 1) / 2.0F));
+  const float top = std::floor(where.y - ((thumb.h - 1) / 2.0F));
   gfx::Rect rect{left + 1, top + 1, left + thumb.w, top + thumb.h};
 
   const gfx::Color base =
@@ -444,12 +444,12 @@ float ChannelSlider::thumb_range_for(std::int32_t /* channel*/) {
   const gfx::Size thumb = thumb_size();
   float range;
   if (is_vertical_) {
-    range = bounds.height() - thumb.h - (line_feed_ * 3.0f) - (padding * 2.0f);
+    range = bounds.height() - thumb.h - (line_feed_ * 3.0F) - (padding * 2.0F);
   } else {
-    range = bounds.width() - thumb.w - (padding * 2.0f);
+    range = bounds.width() - thumb.w - (padding * 2.0F);
   }
 
-  return std::max(range, 0.0f);
+  return std::max(range, 0.0F);
 }
 
 void ChannelSlider::update_tool_tip(std::int32_t current_value) {
@@ -605,18 +605,18 @@ gfx::Rect ChannelSlider::channel_area() const {
   float area_height;
   if (is_vertical_) {
     const float range = std::max(
-        bounds.height() - thumb.h - (line_feed * 3.0f) - (padding * 2.0f),
-        0.0f);
+        bounds.height() - thumb.h - (line_feed * 3.0F) - (padding * 2.0F),
+        0.0F);
     width = lanes + thumb.w;
     area_height = thumb.h + range;
   } else {
     const float range =
-        std::max(bounds.width() - thumb.w - (padding * 2.0f), 0.0f);
+        std::max(bounds.width() - thumb.w - (padding * 2.0F), 0.0F);
     width = thumb.w + range;
     area_height = lanes + thumb.h;
   }
 
-  const float x = std::floor((bounds.width() - width) / 2.0f);
+  const float x = std::floor((bounds.width() - width) / 2.0F);
   const float y = bounds.height() - area_height - padding - line_feed;
   return {x, y, x + width, y + area_height};
 }
@@ -647,7 +647,7 @@ std::int32_t ChannelSlider::value_at(std::int32_t channel, gfx::Point where) {
 
   // NewGUI: the difference of the limits without int32 overflow, the value
   // within the limits (Haiku overflowed for wide limits)
-  const float fraction = std::clamp(position / range, 0.0f, 1.0f);
+  const float fraction = std::clamp(position / range, 0.0F, 1.0F);
   const double value =
       static_cast<double>(minimum) +
       std::round(fraction *

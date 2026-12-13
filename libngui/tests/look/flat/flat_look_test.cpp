@@ -93,7 +93,9 @@ TEST(FlatLookTest, InfoAndMetricsAreTheHaikuLooks) {
   const FixedTextSystem text;
   class Larger : public FixedTextSystem {
    public:
-    [[nodiscard]] float font_size(text::FontRole) const override { return 16; }
+    [[nodiscard]] float font_size(text::FontRole /*unused*/) const override {
+      return 16;
+    }
   } larger;
 
   // When / Then
@@ -256,10 +258,10 @@ TEST(FlatLookTest, SliderBarColorFollowsTheBase) {
 
   // When / Then
   EXPECT_EQ(look->slider_bar_color(look::Palette::get_default(), panel),
-            look::tint_color(panel, 1.05f));
+            look::tint_color(panel, 1.05F));
   EXPECT_EQ(look->slider_bar_color(look::Palette::get_default(),
                                    gfx::Color::from_rgba8(40, 40, 40, 255)),
-            look::tint_color(panel, 0.95f));
+            look::tint_color(panel, 0.95F));
 }
 
 }  // namespace

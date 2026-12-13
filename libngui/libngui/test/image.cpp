@@ -84,9 +84,9 @@ Image Image::from_cpu_pixels(const gfx::extension::CpuPixels& pixels) {
   const bool bgra = pixels.format == gfx::extension::PixelFormat::bgra8_premul;
   for (std::int32_t y = 0; y < pixels.height; y++) {
     const std::byte* row =
-        pixels.bytes.data() + static_cast<std::size_t>(y) * pixels.stride;
+        pixels.bytes.data() + (static_cast<std::size_t>(y) * pixels.stride);
     for (std::int32_t x = 0; x < pixels.width; x++) {
-      const std::byte* p = row + static_cast<std::size_t>(x) * 4;
+      const std::byte* p = row + (static_cast<std::size_t>(x) * 4);
       const int c0 = static_cast<int>(p[0]);
       const int c1 = static_cast<int>(p[1]);
       const int c2 = static_cast<int>(p[2]);
@@ -133,8 +133,8 @@ Image Image::from_bitmap(const gfx::Bitmap& bitmap) {
   for (std::int32_t y = 0; y < image.height(); y++) {
     for (std::int32_t x = 0; x < image.width(); x++) {
       const std::uint8_t* p = bgra.data() +
-                              static_cast<std::size_t>(y) * stride +
-                              static_cast<std::size_t>(x) * 4;
+                              (static_cast<std::size_t>(y) * stride) +
+                              (static_cast<std::size_t>(x) * 4);
       image.set(x, y, {.r = p[2], .g = p[1], .b = p[0], .a = p[3]});
     }
   }

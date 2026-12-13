@@ -35,12 +35,12 @@ LIBNGUI_FUZZ_TARGET(VectorIcon) {
     Installed() { ngui::gfx::VectorIconRenderer::set_default(&renderer); }
     ~Installed() { ngui::gfx::VectorIconRenderer::set_default(nullptr); }
   } installed;
-  const auto width = static_cast<float>(1 + data[0] % 64);
-  const auto height = static_cast<float>(1 + data[1] % 64);
+  const auto width = static_cast<float>(1 + (data[0] % 64));
+  const auto height = static_cast<float>(1 + (data[1] % 64));
   // rgba32 mostly, every other color space sometimes
-  const auto space = data[2] < 192
-                         ? ngui::gfx::ColorSpace::rgba32
-                         : static_cast<ngui::gfx::ColorSpace>(1 + data[2] % 14);
+  const auto space =
+      data[2] < 192 ? ngui::gfx::ColorSpace::rgba32
+                    : static_cast<ngui::gfx::ColorSpace>(1 + (data[2] % 14));
   ngui::gfx::Bitmap bitmap({0, 0, width, height}, space);
   LIBNGUI_FUZZ_CHECK(bitmap.is_valid());
 

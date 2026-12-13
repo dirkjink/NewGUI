@@ -24,8 +24,9 @@ namespace ngui::text::details {
 // Haiku's BFont::GetEscapements(); \a ellipsis_width is the width of "…".
 // Too few escapements leave \a string as it is.
 LIBNGUI_EXPORT
-std::string truncate_string(std::string_view string, TruncationMode mode,
-                            float width, std::span<const float> escapements,
+std::string truncate_string(std::string_view text, TruncationMode mode,
+                            float width,
+                            std::span<const float> escapement_array,
                             float font_size, float ellipsis_width);
 
 }  // namespace ngui::text::details

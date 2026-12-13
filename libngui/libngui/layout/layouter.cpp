@@ -50,7 +50,7 @@ std::int32_t layouter_size(float size, std::int32_t not_a_number) {
   if (std::isnan(size)) {
     return not_a_number;
   }
-  return (std::int32_t)std::clamp(size, 0.0f, size_unlimited);
+  return (std::int32_t)std::clamp(size, 0.0F, size_unlimited);
 }
 
 std::int32_t layouter_spacing(float spacing) {

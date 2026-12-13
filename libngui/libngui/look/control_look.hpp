@@ -40,37 +40,37 @@ class WindowDecorator;
 
 /// The state of a control, as a look sees it (Haiku's B_FOCUSED …).
 enum class ControlState : std::uint32_t {
-  focused = 1u << 0,              ///< Has the keyboard focus.
-  clicked = 1u << 1,              ///< Pressed, before the mouse is released.
-  activated = 1u << 2,            ///< On (checked, selected).
-  hover = 1u << 3,                ///< Under the mouse.
-  disabled = 1u << 4,             ///< Not enabled.
-  default_button = 1u << 5,       ///< The default button of its window.
-  ignore_outline = 1u << 6,       ///< Draw without the outer outline.
-  partially_activated = 1u << 7,  ///< The third state of a tri-state control.
-  flat = 1u << 8,                 ///< Flat appearance (e.g. a toolbar button).
-  invalid = 1u << 9,      ///< Invalid value; drawn with the failure color.
-  is_control = 1u << 10,  ///< Use the control colors.
+  focused = 1U << 0,              ///< Has the keyboard focus.
+  clicked = 1U << 1,              ///< Pressed, before the mouse is released.
+  activated = 1U << 2,            ///< On (checked, selected).
+  hover = 1U << 3,                ///< Under the mouse.
+  disabled = 1U << 4,             ///< Not enabled.
+  default_button = 1U << 5,       ///< The default button of its window.
+  ignore_outline = 1U << 6,       ///< Draw without the outer outline.
+  partially_activated = 1U << 7,  ///< The third state of a tri-state control.
+  flat = 1U << 8,                 ///< Flat appearance (e.g. a toolbar button).
+  invalid = 1U << 9,      ///< Invalid value; drawn with the failure color.
+  is_control = 1U << 10,  ///< Use the control colors.
   /// NewGUI: a label that must stay readable on a busy background (wallpaper,
   /// image), the base color the background's: drawn in black or white against
   /// it with a halo (a soft glow, or an outline and a shadow on dark
   /// backgrounds), unless ignore_outline. Haiku did this for labels in its
   /// desktop window. The controls never set it.
-  label_halo = 1u << 11,
+  label_halo = 1U << 11,
   /// NewGUI: a selected list row whose next row is
   ///   selected as well (draw_list_row(), 18.17), so
   /// that the look can join them.
-  selected_below = 1u << 12,
-  blend_frame = 1u << 16  ///< Blend the frame with the background.
+  selected_below = 1U << 12,
+  blend_frame = 1U << 16  ///< Blend the frame with the background.
 };
 LIBNGUI_FLAG_ENUM(ControlState)
 
 /// The sides of a rectangle (Haiku's B_LEFT_BORDER …).
 enum class Border : std::uint8_t {
-  left = 1u << 0,   ///< Left side.
-  right = 1u << 1,  ///< Right side.
-  top = 1u << 2,    ///< Top side.
-  bottom = 1u << 3  ///< Bottom side.
+  left = 1U << 0,   ///< Left side.
+  right = 1U << 1,  ///< Right side.
+  top = 1U << 2,    ///< Top side.
+  bottom = 1U << 3  ///< Bottom side.
 };
 LIBNGUI_FLAG_ENUM(Border)
 

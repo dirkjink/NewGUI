@@ -35,7 +35,7 @@ using decor::stroke_rect;
 
 namespace {
 
-constexpr float border_resize_length = 22.0f;
+constexpr float border_resize_length = 22.0F;
 
 constexpr unsigned char f = 0xff;  // way to write 0xff shorter
 
@@ -74,13 +74,13 @@ constexpr auto glint_bits =
 
 // What _GetBitmapForButton() puts into a bitmap of \a side × \a side pixels
 // and draws at \a left, \a top: the pixels of \a outer that are 0 in
-// \a outer_color, then those of \a inner (if any) that are 0 in
-// \a inner_color; the others are the background, which lies there already.
+// \a shadow_color, then those of \a inner (if any) that are 0 in
+// \a face_color; the others are the background, which lies there already.
 // \a rotated reads the bits backwards (turned by 180°).
 void draw_bits(CompatView& view, const unsigned char* outer,
                const unsigned char* inner, std::size_t side, bool rotated,
-               float left, float top, rgb_color outer_color,
-               rgb_color inner_color) {
+               float left, float top, rgb_color shadow_color,
+               rgb_color face_color) {
   const std::size_t size = side * side;
   for (std::size_t i = 0; i < size; i++) {
     const std::size_t at = rotated ? size - 1 - i : i;
@@ -89,9 +89,9 @@ void draw_bits(CompatView& view, const unsigned char* outer,
         top + static_cast<float>(
                   at / side));  // NOLINT(bugprone-integer-division): the row
     if (outer[i] == 0) {
-      stroke_point(view, point, outer_color);
+      stroke_point(view, point, shadow_color);
     } else if (inner != nullptr && inner[i] == 0) {
-      stroke_point(view, point, inner_color);
+      stroke_point(view, point, face_color);
     }
   }
 }
@@ -356,8 +356,9 @@ void BeDecorator::draw_frame(CompatView& view, BRect invalid) {
         for (int j = 1; j <= i; j++) {
           const auto fj = static_cast<float>(j);
           const auto fi = static_cast<float>(5 - i);
-          stroke_point(view, BPoint(x - 3 * fj + 1, y - 3 * fi + 1), colors[0]);
-          stroke_point(view, BPoint(x - 3 * fj + 2, y - 3 * fi + 2), white);
+          stroke_point(view, BPoint(x - (3 * fj) + 1, y - (3 * fi) + 1),
+                       colors[0]);
+          stroke_point(view, BPoint(x - (3 * fj) + 2, y - (3 * fi) + 2), white);
         }
       }
     }
@@ -449,10 +450,10 @@ void BeDecorator::draw_title(CompatView& view, Tab* tab, BRect /* r*/) {
   BPoint title_pos;
   title_pos.x = close_rect.IsValid() ? close_rect.right + tab->text_offset
                                      : tab_rect.left + tab->text_offset;
-  title_pos.y = std::floor(((tab_rect.top + 2.0f) + tab_rect.bottom +
-                            font_height.ascent + font_height.descent) /
-                               2.0f -
-                           font_height.descent + 0.5f);
+  title_pos.y = std::floor((((tab_rect.top + 2.0F) + tab_rect.bottom +
+                             font_height.ascent + font_height.descent) /
+                            2.0F) -
+                           font_height.descent + 0.5F);
 
   view.DrawString(tab->truncated_title.c_str(), title_pos);
 
@@ -584,13 +585,13 @@ void BeDecorator::draw_zoom(CompatView& view, Tab* tab, BRect frame) {
 
   // big rect
   BRect big_rect(rect);
-  big_rect.left += std::floor(width * 3.0f / 14.0f);
-  big_rect.top += std::floor(height * 3.0f / 14.0f);
+  big_rect.left += std::floor(width * 3.0F / 14.0F);
+  big_rect.top += std::floor(height * 3.0F / 14.0F);
 
   // small rect
   BRect small_rect(rect);
-  small_rect.right -= std::floor(width * 5.0f / 14.0f);
-  small_rect.bottom -= std::floor(height * 5.0f / 14.0f);
+  small_rect.right -= std::floor(width * 5.0F / 14.0F);
+  small_rect.bottom -= std::floor(height * 5.0F / 14.0F);
 
   // draw big rect bevel
   draw_bevel_rect(view, big_rect, tab->zoom_pressed, button_color_light2,
@@ -655,16 +656,16 @@ void BeDecorator::get_button_size_and_offset(const BRect& tab_rect,
                                              float* inset) const {
   const float tab_size = tab_rect.Height();
 
-  *offset = 5.0f;
-  *inset = 0.0f;
+  *offset = 5.0F;
+  *inset = 0.0F;
 
-  *size = std::max(0.0f, tab_size - 7.0f);
+  *size = std::max(0.0F, tab_size - 7.0F);
 }
 
 void BeDecorator::draw_bevel_rect(CompatView& view, const BRect rect, bool down,
                                   rgb_color light, rgb_color shadow) {
   if (down) {
-    const BRect inner(rect.InsetByCopy(1.0f, 1.0f));
+    const BRect inner(rect.InsetByCopy(1.0F, 1.0F));
 
     stroke_line(view, rect.LeftBottom(), rect.LeftTop(), shadow);
     stroke_line(view, rect.LeftTop(), rect.RightTop(), shadow);
@@ -677,12 +678,12 @@ void BeDecorator::draw_bevel_rect(CompatView& view, const BRect rect, bool down,
     stroke_line(view, inner.RightBottom(), inner.LeftBottom(), light);
   } else {
     BRect r1(rect);
-    r1.left += 1.0f;
-    r1.top += 1.0f;
+    r1.left += 1.0F;
+    r1.top += 1.0F;
 
     BRect r2(rect);
-    r2.bottom -= 1.0f;
-    r2.right -= 1.0f;
+    r2.bottom -= 1.0F;
+    r2.right -= 1.0F;
 
     stroke_rect(view, r2, shadow);
     // inner dark box

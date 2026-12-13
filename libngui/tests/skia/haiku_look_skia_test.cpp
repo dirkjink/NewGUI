@@ -66,7 +66,7 @@ TEST(HaikuLookSkiaTest, GalleryMatchesItsSnapshot) {
   // Given
   const DisplayListRef list = gallery();
 
-  for (const float scale : {1.0f, 2.0f}) {
+  for (const float scale : {1.0F, 2.0F}) {
     // When
     SkiaBackend backend;
     const auto image = render_to_image(backend, *list, scale);

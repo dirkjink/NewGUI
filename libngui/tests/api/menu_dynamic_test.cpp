@@ -51,9 +51,13 @@ class DynamicMenu : public widgets::Menu {
   bool add_dynamic_item(AddState state) override {
     static const auto labels =
         std::to_array<const char*>({"First", "Second", "Third"});
-    log_.emplace_back(state == AddState::initial_add  ? "initial"
-                      : state == AddState::processing ? "processing"
-                                                      : "abort");
+    if (state == AddState::initial_add) {
+      log_.emplace_back("initial");
+    } else if (state == AddState::processing) {
+      log_.emplace_back("processing");
+    } else {
+      log_.emplace_back("abort");
+    }
     if (state == AddState::initial_add) {
       (void)remove_items(0, count_items());
     }
@@ -218,7 +222,7 @@ TEST(MenuDynamicTest, DynamicItemsComeWhenTheMenuOpens) {
   EXPECT_EQ(opened.recent,
             (std::vector<std::string>{"First", "Second", "Third"}));
   EXPECT_EQ(again.recent, opened.recent);
-  EXPECT_EQ(again.log.size(), 7u);
+  EXPECT_EQ(again.log.size(), 7U);
 }
 
 TEST(MenuDynamicTest, ATrackingHookEndsTheTracking) {
@@ -305,7 +309,7 @@ TEST(MenuDynamicTest, ListsOfItemsGoInAtOnce) {
                                      std::pair{2, "C"}, std::pair{3, "D"}}) {
     EXPECT_EQ(menu.item_at(index)->label(), label);
   }
-  ASSERT_EQ(items.size(), 3u);
+  ASSERT_EQ(items.size(), 3U);
   for (std::int32_t i = 0; i < 3; i++) {
     EXPECT_EQ(items[static_cast<std::size_t>(i)].get(), list.item_at(i));
   }

@@ -81,7 +81,7 @@ class HearingView : public View {
   }
 
   void mouse_moved(gfx::Point where, MouseTransit transit,
-                   const Message*) override {
+                   const Message* /*dragged*/) override {
     heard_.add(std::string(name()) +
                (transit == MouseTransit::outside ? " outside " : " moved ") +
                at(where));
@@ -91,11 +91,11 @@ class HearingView : public View {
     heard_.add(std::string(name()) + " key " + std::string(bytes));
   }
 
-  void key_up(std::string_view) override {}
+  void key_up(std::string_view /*bytes*/) override {}
 
-  void draw(look::DrawContext&) override { draws++; }
+  void draw(look::DrawContext& /*context*/) override { draws++; }
 
-  void message_received(Message*) override {
+  void message_received(Message* /*message*/) override {
     // deliberately nothing: delayed_invalidate() must work all the same
   }
 
@@ -290,7 +290,7 @@ TEST(EventMaskTest, TheMouseStateAndALaterInvalidation) {
 
   // Then
   EXPECT_EQ(location, (gfx::Point{250, 50}));
-  EXPECT_EQ(buttons, 1u);
+  EXPECT_EQ(buttons, 1U);
   EXPECT_EQ(draws_at50, draws_before);
   EXPECT_EQ(draws_at110, draws_before + 1);
 }

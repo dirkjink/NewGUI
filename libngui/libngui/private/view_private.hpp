@@ -21,7 +21,8 @@ inline constexpr std::uint32_t delayed_invalidate = four_char_code("_DIV");
 // Invalidates the descendants of \a view: they draw anew, as when the
 // surface of a group around them changed (specification 18.11).
 inline void invalidate_descendants(View& view) {
-  for (std::int32_t i = 0; View* child = view.child_at(i); i++) {
+  for (std::int32_t i = 0; i < view.count_children(); i++) {
+    View* child = view.child_at(i);
     child->invalidate();
     invalidate_descendants(*child);
   }

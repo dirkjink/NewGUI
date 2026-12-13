@@ -75,11 +75,11 @@ class LIBNGUI_EXPORT Slider : public Control {
   /// colors; then as Control's.
   void message_received(Message* message) override;
   /// Moves the thumb there and follows the mouse.
-  void mouse_down(gfx::Point where) override;
+  void mouse_down(gfx::Point point) override;
   /// Sends the message if the value changed.
-  void mouse_up(gfx::Point where) override;
+  void mouse_up(gfx::Point point) override;
   /// Moves the thumb while following the mouse.
-  void mouse_moved(gfx::Point where, MouseTransit transit,
+  void mouse_moved(gfx::Point point, MouseTransit transit,
                    const Message* drag_message) override;
 
   /// Sets the label above the bar.
@@ -94,8 +94,8 @@ class LIBNGUI_EXPORT Slider : public Control {
 
   /// Sets the value, kept within the limits.
   void set_value(std::int32_t value) override;
-  /// The value for the thumb at \a point.
-  [[nodiscard]] virtual std::int32_t value_for_point(gfx::Point point) const;
+  /// The value for the thumb at \a location.
+  [[nodiscard]] virtual std::int32_t value_for_point(gfx::Point location) const;
   /// Sets the value from 0 (minimum) to 1 (maximum).
   virtual void set_position(float position);
   /// The value from 0 to 1.
@@ -142,7 +142,7 @@ class LIBNGUI_EXPORT Slider : public Control {
   [[nodiscard]] Message* modification_message() const;
 
   /// Kept for ported code (10 ms to 1 s); the mouse is followed by events.
-  virtual void set_snooze_amount(std::int32_t micro_seconds);
+  virtual void set_snooze_amount(std::int32_t snooze_time);
   /// The snooze amount.
   [[nodiscard]] std::int32_t snooze_amount() const;
 
@@ -177,7 +177,7 @@ class LIBNGUI_EXPORT Slider : public Control {
   /// Horizontal or vertical.
   [[nodiscard]] layout::Orientation orientation() const;
   /// Makes it horizontal or vertical.
-  virtual void set_orientation(layout::Orientation orientation);
+  virtual void set_orientation(layout::Orientation posture);
 
   /// The thickness of the bar (6 by default).
   [[nodiscard]] float bar_thickness() const;
@@ -251,11 +251,11 @@ class LIBNGUI_EXPORT Slider : public Control {
   gfx::Point initial_location_ = {0, 0};
 
   layout::Orientation orientation_;
-  float bar_thickness_ = 6.0f;
+  float bar_thickness_ = 6.0F;
 
   gfx::Size min_size_ = {-1, -1};
   // Haiku's size convention (pixels - 1)
-  float max_update_text_width_ = -1.0f;
+  float max_update_text_width_ = -1.0F;
 };
 
 }  // namespace ngui::widgets

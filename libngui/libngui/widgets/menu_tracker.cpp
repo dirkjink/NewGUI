@@ -108,13 +108,13 @@ std::uint32_t trigger_of(std::string_view bytes) {
   std::uint32_t c = 0;
   if ((lead & 0xe0) == 0xc0) {
     length = 2;
-    c = lead & 0x1fu;
+    c = lead & 0x1fU;
   } else if ((lead & 0xf0) == 0xe0) {
     length = 3;
-    c = lead & 0x0fu;
+    c = lead & 0x0fU;
   } else if ((lead & 0xf8) == 0xf0) {
     length = 4;
-    c = lead & 0x07u;
+    c = lead & 0x07U;
   } else {
     return 0;
   }
@@ -122,7 +122,7 @@ std::uint32_t trigger_of(std::string_view bytes) {
     return 0;
   }
   for (std::size_t i = 1; i < length; i++) {
-    c = (c << 6) | (static_cast<unsigned char>(bytes[i]) & 0x3fu);
+    c = (c << 6) | (static_cast<unsigned char>(bytes[i]) & 0x3fU);
   }
   return c;
 }
@@ -341,7 +341,7 @@ void MenuTracker::stop(widgets::MenuItem* chosen, bool ended_later) {
     // target they go to the window (Haiku: to the menu's own window)
     if (bar_ == nullptr && !chosen->messenger().is_valid() &&
         window != nullptr) {
-      (void)chosen->set_target(Messenger(window));
+      chosen->set_target(Messenger(window));
     }
     (void)chosen->invoke();
   }
@@ -449,8 +449,7 @@ widgets::Menu* MenuTracker::outer(const widgets::Menu* menu) const {
   return menu == root_ ? nullptr : menu->supermenu();
 }
 
-bool MenuTracker::on_screen(const widgets::Menu* menu,
-                            gfx::Point screen) const {
+bool MenuTracker::on_screen(const widgets::Menu* menu, gfx::Point screen) {
   return screen_bounds(menu).Contains(BPoint(screen.x, screen.y));
 }
 
@@ -725,7 +724,7 @@ void MenuTracker::key_down(widgets::Menu* menu, char key,
         break;
       }
 
-      const float delta_y = key == keys::page_up ? -1.0f : 1.0f;
+      const float delta_y = key == keys::page_up ? -1.0F : 1.0F;
 
       float large_step;
       frame->get_steps(nullptr, &large_step);
@@ -811,7 +810,7 @@ widgets::MenuItem* MenuTracker::next_item(const widgets::Menu* menu,
   // item is reached too
   std::int32_t loop_count = index < 0 ? num_items + 1 : num_items;
 
-  while (--loop_count) {
+  while (--loop_count != 0) {
     // Cycle through menu items in the given direction...
     if (forward) {
       index++;
@@ -882,7 +881,8 @@ void MenuTracker::update_state_open_select(widgets::Menu* menu,
       bool is_left =
           menu->convert_from_screen({above_left_top.x, above_left_top.y}).x ==
           0;
-      BPoint p1, p2;
+      BPoint p1;
+      BPoint p2;
       if (in_nav_area_rect_above) {
         if (!is_left) {
           p1 = level.nav_area_rect_above.LeftBottom();

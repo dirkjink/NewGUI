@@ -21,19 +21,19 @@ class HaikuDecorator : public Decorator {
  protected:
   void draw_frame(compat::CompatView& view, compat::BRect rect) override;
   void draw_tab(compat::CompatView& view, Tab* tab,
-                compat::BRect rect) override;
+                compat::BRect invalid) override;
   void draw_title(compat::CompatView& view, Tab* tab,
                   compat::BRect rect) override;
   void draw_close(compat::CompatView& view, Tab* tab,
-                  compat::BRect rect) override;
+                  compat::BRect frame) override;
   void draw_zoom(compat::CompatView& view, Tab* tab,
-                 compat::BRect rect) override;
+                 compat::BRect frame) override;
 
  private:
   void get_component_colors(Component component, ComponentColors& colors,
                             const Tab* tab) const;
-  void draw_blended_rect(compat::CompatView& view, compat::BRect rect,
-                         bool down, const ComponentColors& colors);
+  static void draw_blended_rect(compat::CompatView& view, compat::BRect rect,
+                                bool down, const ComponentColors& colors);
 };
 
 }  // namespace ngui::look::details

@@ -252,7 +252,7 @@ class details::PluralForms::Parser {
       // large numbers saturate
       const auto digit = static_cast<std::uint64_t>(text_[position_] - '0');
       value =
-          value > (UINT64_MAX - digit) / 10 ? UINT64_MAX : value * 10 + digit;
+          value > (UINT64_MAX - digit) / 10 ? UINT64_MAX : (value * 10) + digit;
       position_++;
     }
     Node node;
@@ -311,10 +311,11 @@ std::expected<details::PluralForms, Error> details::PluralForms::parse(
 std::size_t details::PluralForms::count() const { return count_; }
 
 std::size_t details::PluralForms::form_for(std::uint64_t n) const {
-  const std::uint64_t form =
-      nodes_.empty()
-          ? (n != 1 ? 1 : 0)
-          : evaluate(static_cast<std::uint32_t>(nodes_.size() - 1), n);
+  // without a formula, the plural of English and of Haiku's catalogs
+  std::uint64_t form = n != 1 ? 1 : 0;
+  if (!nodes_.empty()) {
+    form = evaluate(static_cast<std::uint32_t>(nodes_.size() - 1), n);
+  }
   return form < count_ ? static_cast<std::size_t>(form) : count_ - 1;
 }
 

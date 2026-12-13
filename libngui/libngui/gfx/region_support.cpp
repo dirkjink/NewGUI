@@ -81,9 +81,9 @@ SOFTWARE.
  * the y-x-banding that's so nice to have...
  */
 
+#include <algorithm>
 #include <libngui/gfx/private/region_support.hpp>
 
-#include <algorithm>
 #include <cstdlib>
 #include <new>
 
@@ -253,12 +253,8 @@ void Region::Support::mi_set_extents(Region* p_reg) {
 
   assert(p_extents->top < p_extents->bottom);
   while (p_box <= p_box_end) {
-    if (p_box->left < p_extents->left) {
-      p_extents->left = p_box->left;
-    }
-    if (p_box->right > p_extents->right) {
-      p_extents->right = p_box->right;
-    }
+    p_extents->left = std::min(p_box->left, p_extents->left);
+    p_extents->right = std::max(p_box->right, p_extents->right);
     p_box++;
   }
   assert(p_extents->left < p_extents->right);
@@ -275,7 +271,7 @@ void Region::Support::x_offset_region(Region* p_region, int x, int y) {
   pbox = p_region->data_;
   nbox = p_region->count_;
 
-  while (nbox--) {
+  while ((nbox--) != 0) {
     pbox->left += x;
     pbox->right += x;
     pbox->top += y;
@@ -287,106 +283,6 @@ void Region::Support::x_offset_region(Region* p_region, int x, int y) {
   p_region->bounds_.top += y;
   p_region->bounds_.bottom += y;
 }
-
-/*
-   Utility procedure Compress:
-   Replace r by the region r', where
-     p in r' iff (Quantifer m <= dx) (p + m in r), and
-     Quantifier is Exists if grow is true, For all if grow is false, and
-     (x,y) + m = (x+m,y) if xdir is true; (x,y+m) if xdir is false.
-
-   Thus, if xdir is true and grow is false, r is replaced by the region
-   of all points p such that p and the next dx points on the same
-   horizontal scan line are all in r.  We do this using by noting
-   that p is the head of a run of length 2^i + k iff p is the head
-   of a run of length 2^i and p+2^i is the head of a run of length
-   k. Thus, the loop invariant: s contains the region corresponding
-   to the runs of length shift.  r contains the region corresponding
-   to the runs of length 1 + dxo & (shift-1), where dxo is the original
-   value of dx.  dx = dxo & ~(shift-1).  As parameters, s and t are
-   scratch regions, so that we don't have to allocate them on every
-   call.
-*/
-
-#if 0
-#define ZOpRegion(a, b, c)                    \
-  if (grow)                                   \
-    Region::Support::x_union_region(a, b, c); \
-  else                                        \
-    Region::Support::x_intersect_region(a, b, c)
-#define ZShiftRegion(a, b)                     \
-  if (xdir)                                    \
-    Region::Support::x_offset_region(a, b, 0); \
-  else                                         \
-    Region::Support::x_offset_region(a, 0, b)
-#define ZCopyRegion(a, b) Region::Support::x_union_region(a, a, b)
-
-static void
-Compress(
-    Region* r, Region* s, Region* t,
-    register unsigned dx,
-    register int xdir, register int grow)
-{
-    register unsigned shift = 1;
-
-    ZCopyRegion(r, s);
-    while (dx) {
-        if (dx & shift) {
-            ZShiftRegion(r, -(int)shift);
-            ZOpRegion(r, s, r);
-            dx -= shift;
-            if (!dx) break;
-        }
-        ZCopyRegion(s, t);
-        ZShiftRegion(s, -(int)shift);
-        ZOpRegion(s, t, s);
-        shift <<= 1;
-    }
-}
-
-#undef ZOpRegion
-#undef ZShiftRegion
-#undef ZCopyRegion
-
-int
-XShrinkRegion(
-    Region* r,
-    int dx, int dy)
-{
-    Region* s;
-    Region* t;
-    int grow;
-
-    if (!dx && !dy) return 0;
-    if ((! (s = create_region()))  || (! (t = create_region()))) return 0;
-    if ((grow = (dx < 0))) dx = -dx;
-    if (dx) Compress(r, s, t, (unsigned) 2*dx, true, grow);
-    if ((grow = (dy < 0))) dy = -dy;
-    if (dy) Compress(r, s, t, (unsigned) 2*dy, false, grow);
-    x_offset_region(r, dx, dy);
-    destroy_region(s);
-    destroy_region(t);
-    return 0;
-}
-
-#ifdef notdef
-/***********************************************************
- *     Bop down the array of data_ until we have passed
- *     scanline y.  count_ is the data_size_ of the array.
- ***********************************************************/
-
-static ClippingRect*
-IndexRects(
-    register ClippingRect *rect,
-    register int rectCount,
-    register int y)
-{
-     while ((rectCount--) && (rect->bottom <= y))
-        rect++;
-     return(rect);
-}
-#endif
-#endif  // 0
 
 /* ======================================================================
  *      Region* Intersection
@@ -459,7 +355,7 @@ int Region::Support::x_intersect_region(
     Region* new_reg)                        /* destination Region* */
 {
   /* check for trivial reject */
-  if ((!(reg1->count_)) || (!(reg2->count_)) ||
+  if (((reg1->count_) == 0) || ((reg2->count_) == 0) ||
       (!EXTENTCHECK(&reg1->bounds_, &reg2->bounds_))) {
     new_reg->count_ = 0;
   } else {
@@ -482,138 +378,6 @@ void Region::Support::mi_region_copy(Region* dstrgn, const Region* rgn)
 {
   *dstrgn = *rgn;
 }
-
-#if 0
-#ifdef notdef
-
-/*
- *  combinRegs(new_reg, reg1, reg2)
- *    if one region is above or below the other.
- */
-
-static void
-combineRegs(
-    register Region* newReg,
-    Region* reg1,
-    Region* reg2)
-{
-    register Region* tempReg;
-    register ClippingRect *rects_;
-    register ClippingRect *rects1;
-    register ClippingRect *rects2;
-    register int total;
-
-    rects1 = reg1->data_;
-    rects2 = reg2->data_;
-
-    total = reg1->count_ + reg2->count_;
-    if (! (tempReg = create_region()))
-	return;
-    tempReg->data_size_ = total;
-    /* region 1 is below region 2  */
-    if (reg1->bounds_.top > reg2->bounds_.top)
-    {
-        mi_region_copy(tempReg, reg2);
-        rects_ = &tempReg->data_[tempReg->count_];
-        total -= tempReg->count_;
-        while (total--)
-            *rects_++ = *rects1++;
-    }
-    else
-    {
-        mi_region_copy(tempReg, reg1);
-        rects_ = &tempReg->data_[tempReg->count_];
-        total -= tempReg->count_;
-        while (total--)
-            *rects_++ = *rects2++;
-    }
-    tempReg->bounds_ = reg1->bounds_;
-    tempReg->count_ = reg1->count_ + reg2->count_;
-    EXTENTS(&reg2->bounds_, tempReg);
-    mi_region_copy(newReg, tempReg);
-
-    destroy_region(tempReg);
-}
-
-/*
- *  QuickCheck checks to see if it does not have to go through all the
- *  the ugly code for the region call.  It returns 1 if it did all
- *  the work for Union, otherwise 0 - still work to be done.
- */
-
-static int
-QuickCheck(Region* newReg, Region* reg1, Region* reg2)
-{
-
-    /* if unioning with itself or no data_ to union with  */
-    if ( (reg1 == reg2) || (!(reg1->count_)) )
-    {
-        mi_region_copy(newReg, reg2);
-        return true;
-    }
-
-    /* if nothing to union   */
-    if (!(reg2->count_))
-    {
-        mi_region_copy(newReg, reg1);
-        return true;
-    }
-
-    /* could put an extent check to see if add above or below */
-
-    if ((reg1->bounds_.top >= reg2->bounds_.bottom) ||
-        (reg2->bounds_.top >= reg1->bounds_.bottom) )
-    {
-        combineRegs(newReg, reg1, reg2);
-        return true;
-    }
-    return false;
-}
-
-/* TopRects(data_, reg1, reg2)
- * N.B. We now assume that reg1 and reg2 intersect.  Therefore we are
- * NOT checking in the two while loops for stepping off the end of the
- * region.
- */
-
-static int
-TopRects(
-    register Region* newReg,
-    register ClippingRect *rects_,
-    register Region* reg1,
-    register Region* reg2,
-    ClippingRect *FirstRect)
-{
-    register ClippingRect *tempRects;
-
-    /* need to add some data_ from region 1 */
-    if (reg1->bounds_.top < reg2->bounds_.top)
-    {
-        tempRects = reg1->data_;
-        while(tempRects->top < reg2->bounds_.top)
-	{
-	    MEMCHECK(newReg, rects_, FirstRect);
-            ADDRECTNOX(newReg,rects_, tempRects->left, tempRects->top,
-		       tempRects->right, std::min(tempRects->bottom, reg2->bounds_.top));
-            tempRects++;
-	}
-    }
-    /* need to add some data_ from region 2 */
-    if (reg2->bounds_.top < reg1->bounds_.top)
-    {
-        tempRects = reg2->data_;
-        while (tempRects->top < reg1->bounds_.top)
-        {
-            MEMCHECK(newReg, rects_, FirstRect);
-            ADDRECTNOX(newReg, rects_, tempRects->left,tempRects->top,
-		       tempRects->right, std::min(tempRects->bottom, reg1->bounds_.top));
-            tempRects++;
-	}
-    }
-    return 1;
-}
-#endif  // notdef
-#endif  // 0
 
 /* ======================================================================
  *      Generic Region* Operator
@@ -1037,7 +801,6 @@ void Region::Support::mi_region_op(
   //	}
   //    }
   //    free ((char *) oldRects);
-  return;
 }
 
 /* ======================================================================
@@ -1157,7 +920,7 @@ int Region::Support::x_union_region(const Region* reg1,
   /*
    * Region* 1 and 2 are the same or region 1 is empty
    */
-  if ((reg1 == reg2) || (!(reg1->count_))) {
+  if ((reg1 == reg2) || ((reg1->count_) == 0)) {
     if (new_reg != reg2) {
       mi_region_copy(new_reg, reg2);
     }
@@ -1167,7 +930,7 @@ int Region::Support::x_union_region(const Region* reg1,
   /*
    * if nothing to union (region 2 empty)
    */
-  if (!(reg2->count_)) {
+  if ((reg2->count_) == 0) {
     if (new_reg != reg1) {
       mi_region_copy(new_reg, reg1);
     }
@@ -1404,7 +1167,7 @@ int Region::Support::mi_subtract_o(Region* p_reg, ClippingRect* r1,
 int Region::Support::x_subtract_region(const Region* reg_m, const Region* reg_s,
                                        Region* reg_d) {
   /* check for trivial reject */
-  if ((!(reg_m->count_)) || (!(reg_s->count_)) ||
+  if (((reg_m->count_) == 0) || ((reg_s->count_) == 0) ||
       (!EXTENTCHECK(&reg_m->bounds_, &reg_s->bounds_))) {
     mi_region_copy(reg_d, reg_m);
     return 1;
@@ -1425,11 +1188,9 @@ int Region::Support::x_subtract_region(const Region* reg_m, const Region* reg_s,
 
 int Region::Support::x_xor_region(const Region* sra, const Region* srb,
                                   Region* dr) {
-  Region* tra = nullptr;
-  Region* trb = nullptr;
-
-  // NOLINTNEXTLINE(bugprone-assignment-in-if-condition): as in X11
-  if ((!(tra = create_region())) || (!(trb = create_region()))) {
+  Region* tra = create_region();
+  Region* trb = create_region();
+  if (tra == nullptr || trb == nullptr) {
     destroy_region(tra);
     destroy_region(trb);
     return 0;
@@ -1471,7 +1232,8 @@ int Region::Support::x_rect_in_region(const Region* region,
   ClippingRect* pbox;
   ClippingRect* pbox_end;
   const ClippingRect* prect = &rect;
-  bool part_in, part_out;
+  bool part_in;
+  bool part_out;
 
   int rx = prect->left;
   int ry = prect->top;
@@ -1536,8 +1298,10 @@ int Region::Support::x_rect_in_region(const Region* region,
     }
   }
 
-  return (part_in ? ((ry < prect->bottom) ? rectangle_part : rectangle_in)
-                  : rectangle_out);
+  if (!part_in) {
+    return rectangle_out;
+  }
+  return ry < prect->bottom ? rectangle_part : rectangle_in;
 }
 
 }  // namespace ngui::gfx

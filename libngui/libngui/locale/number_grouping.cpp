@@ -7,7 +7,6 @@
 #include <algorithm>
 #include <libngui/locale/private/number_grouping.hpp>
 
-#include <algorithm>
 #include <climits>
 #include <vector>
 

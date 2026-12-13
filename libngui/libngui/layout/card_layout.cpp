@@ -21,10 +21,7 @@
 namespace ngui::layout {
 
 CardLayout::CardLayout()
-    : AbstractLayout(),
-      min_{0, 0},
-      max_{size_unlimited, size_unlimited},
-      preferred_{0, 0} {}
+    : min_{0, 0}, max_{size_unlimited, size_unlimited}, preferred_{0, 0} {}
 
 CardLayout::~CardLayout() = default;
 
@@ -126,13 +123,13 @@ void CardLayout::get_height_for_width(float width, float* min, float* max,
   preferred_height = std::max(preferred_height, min_height);
   preferred_height = std::min(preferred_height, max_height);
 
-  if (min) {
+  if (min != nullptr) {
     *min = min_height;
   }
-  if (max) {
+  if (max != nullptr) {
     *max = max_height;
   }
-  if (preferred) {
+  if (preferred != nullptr) {
     *preferred = preferred_height;
   }
 }
@@ -149,7 +146,7 @@ void CardLayout::do_layout() {
 
   // this cannot be done when we are viewless, as our children
   // would not get cut off in the right place.
-  if (owner()) {
+  if (owner() != nullptr) {
     size.w = std::max(size.w, min_.w);
     size.h = std::max(size.h, min_.h);
   }

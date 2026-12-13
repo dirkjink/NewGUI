@@ -254,14 +254,14 @@ std::expected<gfx::Bitmap, Error> SkiaPrintService::render_page_locked(
     // device = (at + (logical - area origin) * ppp) * dots per point
     const float scale = placement.points_per_pixel * dots_per_point;
     const gfx::Point offset{
-        placement.at.x / placement.points_per_pixel - placement.area.x0,
-        placement.at.y / placement.points_per_pixel - placement.area.y0};
+        (placement.at.x / placement.points_per_pixel) - placement.area.x0,
+        (placement.at.y / placement.points_per_pixel) - placement.area.y0};
     canvas->save();
     canvas->clipRect(
-        SkRect::MakeXYWH(std::floor(placement.at.x * dots_per_point + 0.5f),
-                         std::floor(placement.at.y * dots_per_point + 0.5f),
-                         std::floor(placement.area.width() * scale + 0.5f),
-                         std::floor(placement.area.height() * scale + 0.5f)),
+        SkRect::MakeXYWH(std::floor((placement.at.x * dots_per_point) + 0.5F),
+                         std::floor((placement.at.y * dots_per_point) + 0.5F),
+                         std::floor((placement.area.width() * scale) + 0.5F),
+                         std::floor((placement.area.height() * scale) + 0.5F)),
         false);
     data_->backend.render_on_canvas(canvas, *placement.list, offset, scale,
                                     false);

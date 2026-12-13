@@ -111,7 +111,7 @@ TEST(SdlX11WindowTest, OneLimitedSideLeavesTheOtherFree) {
   XCloseDisplay(display);
 
   // Then
-  ASSERT_NE(handle, 0u);
+  ASSERT_NE(handle, 0U);
   ASSERT_NE(read, 0);
   ASSERT_NE(hints.flags & PMaxSize, 0);
   EXPECT_EQ(hints.min_width, 200);
@@ -225,8 +225,8 @@ TEST(SdlX11WindowTest, WindowsGoBehindOthers) {
   XCloseDisplay(display);
 
   // Then
-  ASSERT_NE(one_handle, 0u);
-  ASSERT_NE(two_handle, 0u);
+  ASSERT_NE(one_handle, 0U);
+  ASSERT_NE(two_handle, 0U);
   EXPECT_TRUE(two_sent);
   EXPECT_TRUE(two_below);
   EXPECT_TRUE(one_sent);
@@ -291,7 +291,7 @@ TEST(SdlX11WindowTest, FloatingWindowsAreUtilityWindows) {
   XCloseDisplay(display);
 
   // Then
-  ASSERT_NE(handle, 0u);
+  ASSERT_NE(handle, 0U);
   EXPECT_EQ(type, utility);
 }
 
@@ -353,7 +353,7 @@ TEST(SdlX11WindowTest, FloatingWindowsStayAbove) {
   XCloseDisplay(display);
 
   // Then
-  ASSERT_NE(handle, 0u);
+  ASSERT_NE(handle, 0U);
   EXPECT_TRUE(is_above);
 }
 
@@ -418,7 +418,7 @@ TEST(SdlX11WindowTest, TheNativeHandleIsTheShownWindow) {
 
   // Then
   EXPECT_TRUE(presented);
-  EXPECT_NE(shown, 0u);
+  EXPECT_NE(shown, 0U);
   EXPECT_EQ(native.window, shown);
 }
 

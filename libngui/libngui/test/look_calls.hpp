@@ -156,7 +156,7 @@ inline std::vector<LookCall> every_look_call(const look::ControlLook& look) {
        .draw =
            [=, &look](look::DrawContext& c, gfx::Rect& r,
                       look::ControlStateFlags f) {
-             look.draw_slider_bar(c, r, panel, text, panel, 0.5f, f,
+             look.draw_slider_bar(c, r, panel, text, panel, 0.5F, f,
                                   layout::Orientation::horizontal);
              look.draw_slider_bar(c, r, panel, text, f,
                                   layout::Orientation::vertical);
@@ -364,10 +364,10 @@ inline std::vector<LookCall> every_added_look_call(
        .draw =
            [=, &look](look::DrawContext& c, gfx::Rect& r,
                       look::ControlStateFlags) {
-             look.draw_sort_indicator(c, {r.x0, r.y0, r.x0 + 7, r.y0 + 4.5f},
+             look.draw_sort_indicator(c, {r.x0, r.y0, r.x0 + 7, r.y0 + 4.5F},
                                       panel, true, true);
              look.draw_sort_indicator(c,
-                                      {r.x0 + 20, r.y0, r.x0 + 27, r.y0 + 4.5f},
+                                      {r.x0 + 20, r.y0, r.x0 + 27, r.y0 + 4.5F},
                                       panel, false, true);
            }},
       {.name = "DrawDisclosure",

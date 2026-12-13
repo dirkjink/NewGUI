@@ -55,7 +55,7 @@ class LIBNGUI_EXPORT Messenger {
   /// The looper exists and accepts messages.
   [[nodiscard]] bool is_valid() const;
   /// Always true: there are only local targets.
-  [[nodiscard]] bool is_target_local() const;
+  [[nodiscard]] static bool is_target_local();
 
   /// Sends a message with what = \a command; replies go to \a replyTo.
   std::expected<void, Error> send_message(std::uint32_t command,

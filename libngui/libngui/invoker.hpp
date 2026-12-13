@@ -53,7 +53,7 @@ class LIBNGUI_EXPORT Invoker {
   /// The target.
   [[nodiscard]] const Messenger& messenger() const;
   /// Always true.
-  [[nodiscard]] bool is_target_local() const;
+  [[nodiscard]] static bool is_target_local();
 
   /// Where replies go; nullptr for nowhere.
   void set_handler_for_reply(Handler* handler);

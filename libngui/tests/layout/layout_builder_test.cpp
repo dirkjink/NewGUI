@@ -167,13 +167,13 @@ class WrapItem : public layout::AbstractLayoutItem {
   void get_height_for_width(float width, float* min, float* max,
                             float* preferred) override {
     const float height = std::ceil(1000 / width);
-    if (min) {
+    if (min != nullptr) {
       *min = height;
     }
-    if (max) {
+    if (max != nullptr) {
       *max = layout::size_unlimited;
     }
-    if (preferred) {
+    if (preferred != nullptr) {
       *preferred = height * preferred_factor_;
     }
   }
@@ -184,7 +184,7 @@ class WrapItem : public layout::AbstractLayoutItem {
 
   gfx::Rect frame() override { return {0, 0, 0, 0}; }
 
-  void set_frame(gfx::Rect) override {}
+  void set_frame(gfx::Rect /*frame*/) override {}
 
  private:
   float preferred_factor_;
@@ -207,8 +207,8 @@ TEST(CardLayoutTest, SizesCoverAllPages) {
   auto* cards = static_cast<layout::CardLayout*>(
       view.set_layout(std::make_unique<layout::CardLayout>()));
   layout::LayoutItem* first_page =
-      cards->add_item(std::make_unique<WrapItem>(2.0f));
-  (void)cards->add_item(std::make_unique<WrapItem>(3.0f));
+      cards->add_item(std::make_unique<WrapItem>(2.0F));
+  (void)cards->add_item(std::make_unique<WrapItem>(3.0F));
   WrapItem foreign(1);
   float min = 0;
   float preferred = 0;
@@ -342,7 +342,7 @@ TEST(LayoutBuilderTest, MenusAreBuiltInOneExpression) {
   EXPECT_TRUE(file->submenu_at(3)->item_at(0)->is_marked());
   ASSERT_NE(cut, nullptr);
   EXPECT_EQ(cut->label(), "Cut");
-  EXPECT_EQ(cut->message()->what, 4u);
+  EXPECT_EQ(cut->message()->what, 4U);
 }
 
 TEST(LayoutBuilderTest, AFailedMenuAddAddsNothing) {
@@ -442,7 +442,7 @@ TEST(LayoutBuilderTest, AFailedGridAddAddsNothing) {
                       0, 0)
       .add(std::make_unique<View>("far"), 2000, 0);
   layout::builder::Grid<>& after_group =
-      grid.add_group(layout::Orientation::vertical, 5.0f, 0, 0)
+      grid.add_group(layout::Orientation::vertical, 5.0F, 0, 0)
           .get_layout(&group_layout)
           .add(std::make_unique<View>("inner"))
           .add_glue()
@@ -456,7 +456,7 @@ TEST(LayoutBuilderTest, AFailedGridAddAddsNothing) {
           .get_view(&group_view)
           .add(std::make_unique<View>("inner"))
           .end();
-  layout::builder::Grid<>& after_grid = grid.add_grid(5.0f, 5.0f, 0, 0)
+  layout::builder::Grid<>& after_grid = grid.add_grid(5.0F, 5.0F, 0, 0)
                                             .get_layout(&grid_layout)
                                             .add_text_control(field(), 0, 0)
                                             .add_cards(0, 1)

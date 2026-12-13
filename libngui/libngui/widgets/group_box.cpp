@@ -28,6 +28,7 @@
  *      John Scipione, jscipione@gmail.com
  */
 
+#include <algorithm>
 #include <libngui/widgets/group_box.hpp>
 
 #include <cmath>
@@ -145,7 +146,7 @@ void GroupBox::set_label(std::unique_ptr<View> view_label) {
   clear_label();
 
   if (view_label) {
-    view_label->move_to({10.0f, 0.0f});
+    view_label->move_to({10.0F, 0.0F});
     // NewGUI: not into the layout
     label_view_ = attach_child(std::move(view_label), child_at(0));
   }
@@ -193,13 +194,13 @@ void GroupBox::draw(look::DrawContext& context) {
 
     // offset label up by 1/6 the font height
     float line_height = font_height.ascent + font_height.descent;
-    float y_offset = std::round(line_height / 6.0f);
+    float y_offset = std::round(line_height / 6.0F);
 
     const gfx::Paint paint{
         .color = context.palette.get(look::ColorRole::panel_text)};
     const text::ShapedText shaped = ngui::details::ViewText::shape(
         context.font, context.text, label_, font_role());
-    shaped.draw(canvas, {10.0f, font_height.ascent - y_offset}, paint);
+    shaped.draw(canvas, {10.0F, font_height.ascent - y_offset}, paint);
   }
 }
 
@@ -222,16 +223,13 @@ void GroupBox::frame_resized(float width, float height) {
 }
 
 void GroupBox::resize_to_preferred() {
-  float width, height;
+  float width;
+  float height;
   get_preferred_size(&width, &height);
 
   // make sure the box don't get smaller than it already is
-  if (width < bounds().width()) {
-    width = bounds().width();
-  }
-  if (height < bounds().height()) {
-    height = bounds().height();
-  }
+  width = std::max(width, bounds().width());
+  height = std::max(height, bounds().height());
 
   View::resize_to(width, height);
 }
@@ -239,10 +237,10 @@ void GroupBox::resize_to_preferred() {
 void GroupBox::get_preferred_size(float* width, float* height) {
   validate_layout_data();
 
-  if (width) {
+  if (width != nullptr) {
     *width = layout_data_.preferred.w;
   }
-  if (height) {
+  if (height != nullptr) {
     *height = layout_data_.preferred.h;
   }
 }
@@ -250,25 +248,25 @@ void GroupBox::get_preferred_size(float* width, float* height) {
 gfx::Size GroupBox::min_size() {
   validate_layout_data();
 
-  gfx::Size size = (get_layout() ? get_layout()->min_size() : layout_data_.min);
-  if (size.w < layout_data_.min.w) {
-    size.w = layout_data_.min.w;
-  }
+  gfx::Size size =
+      ((get_layout() != nullptr) ? get_layout()->min_size() : layout_data_.min);
+  size.w = std::max(size.w, layout_data_.min.w);
   return layout::LayoutUtils::compose_size(explicit_min_size(), size);
 }
 
 gfx::Size GroupBox::max_size() {
   validate_layout_data();
 
-  gfx::Size size = (get_layout() ? get_layout()->max_size() : layout_data_.max);
+  gfx::Size size =
+      ((get_layout() != nullptr) ? get_layout()->max_size() : layout_data_.max);
   return layout::LayoutUtils::compose_size(explicit_max_size(), size);
 }
 
 gfx::Size GroupBox::preferred_size() {
   validate_layout_data();
 
-  gfx::Size size =
-      (get_layout() ? get_layout()->preferred_size() : layout_data_.preferred);
+  gfx::Size size = ((get_layout() != nullptr) ? get_layout()->preferred_size()
+                                              : layout_data_.preferred);
   return layout::LayoutUtils::compose_size(explicit_preferred_size(), size);
 }
 
@@ -276,7 +274,8 @@ layout::Alignment GroupBox::layout_alignment() {
   validate_layout_data();
 
   layout::Alignment alignment =
-      (get_layout() ? get_layout()->alignment() : layout_data_.alignment);
+      ((get_layout() != nullptr) ? get_layout()->alignment()
+                                 : layout_data_.alignment);
   return layout::LayoutUtils::compose_alignment(explicit_alignment(),
                                                 alignment);
 }
@@ -378,7 +377,7 @@ void GroupBox::draw_plain(look::DrawContext& context,
       compat::ToRgbColor(this->view_color().value_or(
           context.palette.get(look::ColorRole::panel_background)));
 
-  if (rect.Height() == 0.0f || rect.Width() == 0.0f) {
+  if (rect.Height() == 0.0F || rect.Width() == 0.0F) {
     // used as separator
     compat::rgb_color shadow =
         compat::tint_color(view_color, compat::B_DARKEN_2_TINT);
@@ -393,12 +392,12 @@ void GroupBox::draw_plain(look::DrawContext& context,
     view.BeginLineArray(4);
     view.AddLine(BPoint(rect.left, rect.bottom), BPoint(rect.left, rect.top),
                  light);
-    view.AddLine(BPoint(rect.left + 1.0f, rect.top),
+    view.AddLine(BPoint(rect.left + 1.0F, rect.top),
                  BPoint(rect.right, rect.top), light);
-    view.AddLine(BPoint(rect.left + 1.0f, rect.bottom),
+    view.AddLine(BPoint(rect.left + 1.0F, rect.bottom),
                  BPoint(rect.right, rect.bottom), shadow);
-    view.AddLine(BPoint(rect.right, rect.bottom - 1.0f),
-                 BPoint(rect.right, rect.top + 1.0f), shadow);
+    view.AddLine(BPoint(rect.right, rect.bottom - 1.0F),
+                 BPoint(rect.right, rect.top + 1.0F), shadow);
     view.EndLineArray();
   }
 }
@@ -411,10 +410,10 @@ void GroupBox::draw_fancy(look::DrawContext& context,
   const gfx::Color base = view_color().value_or(
       context.palette.get(look::ColorRole::panel_background));
   gfx::Rect frame = FromBRect(rect);
-  if (rect.Height() == 1.0f) {
+  if (rect.Height() == 1.0F) {
     // used as horizontal separator
     look().draw_group_frame(context, frame, base, look::Border::top);
-  } else if (rect.Width() == 1.0f) {
+  } else if (rect.Width() == 1.0F) {
     // used as vertical separator
     look().draw_group_frame(context, frame, base, look::Border::left);
   } else {
@@ -442,7 +441,8 @@ void GroupBox::clear_label() {
 }
 
 View* GroupBox::content_child() const {
-  for (std::int32_t i = 0; View* view = child_at(i); i++) {
+  for (std::int32_t i = 0; i < count_children(); i++) {
+    View* view = child_at(i);
     if (view != label_view_) {
       return view;
     }
@@ -466,8 +466,8 @@ void GroupBox::validate_layout_data() {
     const text::FontHeight font_height =
         ngui::details::ViewText::height(own_font(), text, font_role());
     layout_data_.label_box =
-        FromBRect(BRect(6.0f, 0,
-                        14.0f + ngui::details::ViewText::width(
+        FromBRect(BRect(6.0F, 0,
+                        14.0F + ngui::details::ViewText::width(
                                     own_font(), text, label_, font_role()),
                         std::ceil(font_height.ascent)));
     label_height = std::ceil(font_height.ascent + font_height.descent) + 1;
@@ -532,7 +532,7 @@ void GroupBox::validate_layout_data() {
 
   // finally consider the child constraints, if we shall support layout
   View* child = content_child();
-  if (child && child->flags().has(ViewFlag::supports_layout)) {
+  if ((child != nullptr) && child->flags().has(ViewFlag::supports_layout)) {
     gfx::Size min = child->min_size();
     gfx::Size max = child->max_size();
     gfx::Size preferred = child->preferred_size();
@@ -544,9 +544,7 @@ void GroupBox::validate_layout_data() {
     max.w = layout::LayoutUtils::add_distances(max.w, add_width);
     max.h = layout::LayoutUtils::add_distances(max.h, add_height);
 
-    if (min.w < min_width) {
-      min.w = min_width;
-    }
+    min.w = std::max(min.w, min_width);
     layout::LayoutUtils::fix_size_constraints(min, max, preferred);
 
     layout_data_.min = min;

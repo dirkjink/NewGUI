@@ -52,9 +52,9 @@ class LIBNGUI_EXPORT StatusBar : public View {
   virtual void set_bar_height(float height);
 
   /// The text after the label.
-  virtual void set_text(std::string_view text);
+  virtual void set_text(std::string_view string);
   /// The text before the trailing label.
-  virtual void set_trailing_text(std::string_view text);
+  virtual void set_trailing_text(std::string_view string);
   /// The value of a full bar (100 by default); does not draw anew, as in BeOS.
   virtual void set_max_value(float max);
 
@@ -113,9 +113,9 @@ class LIBNGUI_EXPORT StatusBar : public View {
   std::string trailing_label_;
   std::string text_;
   std::string trailing_text_;
-  float max_ = 100.0f;
-  float current_ = 0.0f;
-  mutable float bar_height_ = -1.0f;
+  float max_ = 100.0F;
+  float current_ = 0.0F;
+  mutable float bar_height_ = -1.0F;
   std::optional<gfx::Color> bar_color_;
   bool custom_bar_height_ = false;
 };

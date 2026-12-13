@@ -110,7 +110,7 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// Calls \a function with each item until it returns true; \a function may
   /// add and remove items, the walk goes on at the next index.
   void full_list_do_for_each(
-      const std::function<bool(ListItem* item)>& function);
+      const std::function<bool(ListItem* item)>& function) const;
 
   /// The item \a item is a subitem of, or nullptr.
   ListItem* superitem(const ListItem* item);
@@ -119,7 +119,7 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// Hides the subitems of \a item.
   void collapse(ListItem* item);
   /// Whether item \a full_list_index is expanded.
-  bool is_expanded(std::int32_t full_list_index);
+  bool is_expanded(std::int32_t full_list_index) const;
 
   /// The widest item with its indentation and latch, as high as the visible
   /// items.

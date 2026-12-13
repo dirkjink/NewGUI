@@ -152,8 +152,8 @@ std::expected<void, Error> Bitmap::import_bits(
     return failure(ErrorCode::invalid_argument, "invalid bitmap");
   }
   // float(INT_MAX) is 2^31, which does not fit an int32 any more
-  if (!(size.w >= 0) || !(size.h >= 0) || !(size.w < 2147483648.0f) ||
-      !(size.h < 2147483648.0f)) {
+  if (!(size.w >= 0) || !(size.h >= 0) || !(size.w < 2147483648.0F) ||
+      !(size.h < 2147483648.0F)) {
     return failure(ErrorCode::invalid_argument, "bad size");
   }
 

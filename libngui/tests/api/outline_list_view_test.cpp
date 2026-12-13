@@ -119,7 +119,7 @@ TEST(OutlineListViewTest, SubitemsAreShownAndHidden) {
   EXPECT_EQ(all,
             (std::vector<std::string>{"Kits", "Support", "Interface", "BView",
                                       "BWindow", "Storage", "Apps"}));
-  EXPECT_EQ(support_level, 1u);
+  EXPECT_EQ(support_level, 1U);
   EXPECT_EQ(super_of_b_view, interface);
   EXPECT_EQ(direct, 3);
   EXPECT_EQ(under, 5);
@@ -187,7 +187,7 @@ TEST(OutlineListViewTest, SubtreesAreWalkedAndRemoved) {
   });
   list.collapse(list.full_list_item_at(2));
   const std::int32_t fourth_row =
-      list.full_list_index_of(gfx::Point{20, 3 * 17 + 8});
+      list.full_list_index_of(gfx::Point{20, (3 * 17) + 8});
   float width = 0;
   float height = 0;
   list.get_preferred_size(&width, &height);
@@ -580,7 +580,8 @@ TEST(OutlineListViewTest, LatchesAndArrowsExpandAndCollapse) {
   const auto click = [&](float x, std::int32_t item) {
     for (std::uint32_t what : {msg_mouse_down, msg_mouse_up}) {
       Message message(what);
-      (void)message.add_point("where", {x, static_cast<float>(item) * 17 + 8});
+      (void)message.add_point("where",
+                              {x, (static_cast<float>(item) * 17) + 8});
       (void)message.add_int32("buttons", what == msg_mouse_down ? 1 : 0);
       (void)window.send_message(message);
     }

@@ -7,7 +7,6 @@
 #include <algorithm>
 #include <libngui/handler.hpp>
 
-#include <algorithm>
 #include <atomic>
 #include <cassert>
 #include <string>

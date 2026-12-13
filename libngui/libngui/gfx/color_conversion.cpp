@@ -627,8 +627,8 @@ std::expected<void, Error> convert_bits(
   if (source_space == dest_space && from.bits_per_pixel % 8 == 0) {
     const std::int64_t copy_count = (columns * from.bits_per_pixel) >> 3;
     for (std::int64_t row = 0; row < rows; row++) {
-      const std::int64_t src = src_start + row * source_bpr;
-      const std::int64_t dst = dst_start + row * dest_bpr;
+      const std::int64_t src = src_start + (row * source_bpr);
+      const std::int64_t dst = dst_start + (row * dest_bpr);
       const std::int64_t count =
           std::min({copy_count, static_cast<std::int64_t>(source.size()) - src,
                     static_cast<std::int64_t>(dest.size()) - dst});
@@ -655,8 +655,8 @@ std::expected<void, Error> convert_bits(
       alpha_bits > 0 ? component_mask(from.alpha_shift, from.alpha_bits) : 0;
 
   for (std::int64_t row = 0; row < rows; row++) {
-    Cursor src{static_cast<std::size_t>(src_start + row * source_bpr)};
-    Cursor dst{static_cast<std::size_t>(dst_start + row * dest_bpr)};
+    Cursor src{static_cast<std::size_t>(src_start + (row * source_bpr))};
+    Cursor dst{static_cast<std::size_t>(dst_start + (row * dest_bpr))};
     auto src_index = static_cast<std::int32_t>(src_offset_x);
     auto dst_index = static_cast<std::int32_t>(dst_offset_x);
     for (std::int64_t column = 0; column < columns; column++) {

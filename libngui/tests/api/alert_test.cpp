@@ -111,7 +111,7 @@ TEST(AlertTest, ButtonsSitAtTheBottomRightAsInHaiku) {
   // Given
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
-  const float factor = 12.0f / 11.0f;
+  const float factor = 12.0F / 11.0F;
   const auto go = [](ButtonWidth width, widgets::ButtonSpacing spacing) {
     auto alert = std::make_unique<AskableAlert>(
         "Title", "Something happened.", "Cancel", "OK", "", width, spacing,
@@ -133,11 +133,11 @@ TEST(AlertTest, ButtonsSitAtTheBottomRightAsInHaiku) {
                                         [](std::int32_t) {});
 
   // Then
-  ASSERT_EQ(usual_state.buttons.size(), 2u);
+  ASSERT_EQ(usual_state.buttons.size(), 2U);
   EXPECT_GE(usual_state.buttons[1].width(), 55 * factor);
   // on one line (the default button is bigger, as in Haiku)
-  EXPECT_EQ(usual_state.buttons[0].y0 + usual_state.buttons[0].height() / 2,
-            usual_state.buttons[1].y0 + usual_state.buttons[1].height() / 2);
+  EXPECT_EQ(usual_state.buttons[0].y0 + (usual_state.buttons[0].height() / 2),
+            usual_state.buttons[1].y0 + (usual_state.buttons[1].height() / 2));
   EXPECT_LT(usual_state.buttons[0].x1, usual_state.buttons[1].x0);
   EXPECT_GT(usual_state.buttons[1].x1, usual_state.frame.width() - 20);
   EXPECT_GT(usual_state.buttons[1].y1, usual_state.frame.height() - 20);
@@ -145,9 +145,9 @@ TEST(AlertTest, ButtonsSitAtTheBottomRightAsInHaiku) {
   EXPECT_GE(usual_state.frame.width(), 310 * factor);
   EXPECT_EQ(usual_state.text, "Something happened.");
   EXPECT_FALSE(usual_state.editable);
-  ASSERT_EQ(widest_state.buttons.size(), 2u);
+  ASSERT_EQ(widest_state.buttons.size(), 2U);
   EXPECT_EQ(widest_state.buttons[0].width(), widest_state.buttons[1].width());
-  ASSERT_EQ(offset_state.buttons.size(), 2u);
+  ASSERT_EQ(offset_state.buttons.size(), 2U);
   EXPECT_GE(offset_state.buttons[1].x0 - offset_state.buttons[0].x1,
             62 * factor);
   EXPECT_GE(offset_state.frame.width(), 335 * factor);
@@ -261,7 +261,7 @@ class ClickView : public View {
       : View({0, 0, 200, 100}, "clicks", follow_all, {}),
         clicks_(std::move(clicks)) {}
 
-  void mouse_down(gfx::Point) override { (*clicks_)++; }
+  void mouse_down(gfx::Point /*where*/) override { (*clicks_)++; }
 
  private:
   std::shared_ptr<std::atomic<int>> clicks_;

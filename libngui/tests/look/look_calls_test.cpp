@@ -48,7 +48,7 @@ TEST(LookCallsTest, EveryAddedMethodDrawsOnEveryLook) {
     }
     const std::vector<test::LookCall> added =
         test::every_added_look_call(*look);
-    EXPECT_EQ(added.size(), 25u);
+    EXPECT_EQ(added.size(), 25U);
     for (const test::LookCall& call : added) {
       EXPECT_TRUE(names.insert(call.name).second) << call.name;
       for (const look::ControlStateFlags state : test::look_states()) {
@@ -64,7 +64,7 @@ TEST(LookCallsTest, EveryAddedMethodDrawsOnEveryLook) {
             << look->info().id << " " << call.name;
       }
     }
-    EXPECT_EQ(names.size(), 53u) << look->info().id;
+    EXPECT_EQ(names.size(), 53U) << look->info().id;
   }
 }
 

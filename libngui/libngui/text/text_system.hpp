@@ -108,11 +108,11 @@ struct FontHeight {
 enum class TextBoundary : std::uint8_t {
   /// A caret may stand here: between user-perceived characters (UAX #29), never
   /// inside a code point.
-  grapheme = 1u << 0,
-  line = 1u << 1,            ///< A line may begin here (UAX #14).
-  mandatory_line = 1u << 2,  ///< A line must begin here: after a line break.
+  grapheme = 1U << 0,
+  line = 1U << 1,            ///< A line may begin here (UAX #14).
+  mandatory_line = 1U << 2,  ///< A line must begin here: after a line break.
   /// A word, or the run between two words, begins or ends here (UAX #29).
-  word = 1u << 3
+  word = 1U << 3
 };
 LIBNGUI_FLAG_ENUM(TextBoundary)
 

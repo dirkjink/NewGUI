@@ -232,7 +232,7 @@ std::vector<TranslatedEvent> translate(std::span<const SDL_Event> events,
         // SDL counts upwards and to the right as positive; Haiku's
         // delta is positive downwards.
         const float flip =
-            wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -1.0f : 1.0f;
+            wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -1.0F : 1.0F;
         Message message = stamped(msg_mouse_wheel_changed, context);
         (void)message.add_float("be:wheel_delta_x", flip * wheel.x);
         (void)message.add_float("be:wheel_delta_y", -flip * wheel.y);
@@ -326,7 +326,7 @@ std::vector<TranslatedEvent> translate(std::span<const SDL_Event> events,
         (void)message.add_float("width", static_cast<float>(window.data1));
         (void)message.add_float("height", static_cast<float>(window.data2));
         (void)message.add_float(
-            "be:scale", context.scale ? context.scale(window.windowID) : 1.0f);
+            "be:scale", context.scale ? context.scale(window.windowID) : 1.0F);
         translated.push_back({window.windowID, std::move(message)});
         break;
       }

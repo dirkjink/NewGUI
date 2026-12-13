@@ -28,9 +28,9 @@
 // - No archiving, no locking: a tip's content is changed from the thread of
 //   the window that shows it.
 
+#include <algorithm>
 #include <libngui/widgets/tool_tip.hpp>
 
-#include <algorithm>
 #include <atomic>
 
 #include <libngui/layout/group_layout.hpp>
@@ -192,7 +192,7 @@ void ToolTipManager::set_show_delay(Clock::Time delay) {
   show_delay_micros = std::clamp<std::int64_t>(delay.count(), 10000, 3000000);
 }
 
-Clock::Time ToolTipManager::show_delay() const {
+Clock::Time ToolTipManager::show_delay() {
   return Clock::Time(show_delay_micros.load());
 }
 
@@ -201,7 +201,7 @@ void ToolTipManager::set_hide_delay(Clock::Time delay) {
   hide_delay_micros = std::clamp<std::int64_t>(delay.count(), 0, 500000);
 }
 
-Clock::Time ToolTipManager::hide_delay() const {
+Clock::Time ToolTipManager::hide_delay() {
   return Clock::Time(hide_delay_micros.load());
 }
 
@@ -251,7 +251,7 @@ void details::ToolTipPopup::hide() {
   }
 
   hidden_ = true;
-  const Clock::Time delay = ToolTipManager::manager()->hide_delay();
+  const Clock::Time delay = ToolTipManager::hide_delay();
   if (delay > Clock::Time::zero()) {
     closer_ = std::make_unique<MessageRunner>(
         Messenger(window_), Message(details::tool_tip_close), delay, 1);
@@ -357,9 +357,7 @@ void details::ToolTipPopup::reset_frame(gfx::Point screen_where) {
   const BPoint offset(relative.x, relative.y);
 
   // Ensure that the tip can be placed on screen completely
-  if (width > screen_frame.Width()) {
-    width = screen_frame.Width();
-  }
+  width = std::min(width, screen_frame.Width());
 
   if (width > where.x - screen_frame.left &&
       width > screen_frame.right - where.x) {

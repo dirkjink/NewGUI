@@ -220,8 +220,8 @@ TEST(BeLookTest, LabelsSitOnHaikusBaseline) {
       continue;
     }
     const gfx::Line& line = op.lines()[0];
-    underlined = line.p0 == gfx::Point{5.5f, 18.5f} &&
-                 line.p1 == gfx::Point{19.5f, 18.5f} &&
+    underlined = line.p0 == gfx::Point{5.5F, 18.5F} &&
+                 line.p1 == gfx::Point{19.5F, 18.5F} &&
                  line.color == navigation;
   }
   EXPECT_TRUE(underlined) << gfx::dump_text(*list);
@@ -251,7 +251,7 @@ TEST(BeLookTest, EveryMethodDraws) {
       const gfx::DisplayListRef list = drawing.finish();
 
       // Then
-      EXPECT_GT(list->op_count(), 0u) << call.name << " flags " << state.raw();
+      EXPECT_GT(list->op_count(), 0U) << call.name << " flags " << state.raw();
       EXPECT_TRUE(std::isfinite(rect.x0) && std::isfinite(rect.y0) &&
                   std::isfinite(rect.x1) && std::isfinite(rect.y1))
           << call.name << " flags " << state.raw();
@@ -298,7 +298,7 @@ TEST(BeLookTest, ScrollBarsGrowWithTheFont) {
    public:
     explicit SizedText(float size) : size_(size) {}
 
-    [[nodiscard]] float font_size(text::FontRole) const override {
+    [[nodiscard]] float font_size(text::FontRole /*unused*/) const override {
       return size_;
     }
 
