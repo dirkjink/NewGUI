@@ -7,6 +7,7 @@
 #include <libngui/locale/private/plural_forms.hpp>
 
 #include <cctype>
+#include <cstdint>
 #include <string>
 
 namespace ngui::locale {
@@ -15,6 +16,9 @@ namespace {
 
 constexpr int max_depth = 64;
 constexpr std::size_t max_nodes = 512;
+
+// A condition as the formula's value: 1 if true, 0 if not.
+std::uint64_t truth(bool condition) { return condition ? 1 : 0; }
 
 }  // namespace
 
@@ -331,7 +335,7 @@ std::uint64_t details::PluralForms::evaluate(std::uint32_t index,
     case Node::Kind::variable:
       return n;
     case Node::Kind::logical_not:
-      return operand(0) == 0 ? 1 : 0;
+      return truth(operand(0) == 0);
     case Node::Kind::multiply:
       return operand(0) * operand(1);
     case Node::Kind::divide: {
@@ -347,21 +351,21 @@ std::uint64_t details::PluralForms::evaluate(std::uint32_t index,
     case Node::Kind::subtract:
       return operand(0) - operand(1);
     case Node::Kind::less:
-      return operand(0) < operand(1) ? 1 : 0;
+      return truth(operand(0) < operand(1));
     case Node::Kind::greater:
-      return operand(0) > operand(1) ? 1 : 0;
+      return truth(operand(0) > operand(1));
     case Node::Kind::less_equal:
-      return operand(0) <= operand(1) ? 1 : 0;
+      return truth(operand(0) <= operand(1));
     case Node::Kind::greater_equal:
-      return operand(0) >= operand(1) ? 1 : 0;
+      return truth(operand(0) >= operand(1));
     case Node::Kind::equal:
-      return operand(0) == operand(1) ? 1 : 0;
+      return truth(operand(0) == operand(1));
     case Node::Kind::not_equal:
-      return operand(0) != operand(1) ? 1 : 0;
+      return truth(operand(0) != operand(1));
     case Node::Kind::logical_and:
-      return operand(0) != 0 && operand(1) != 0 ? 1 : 0;
+      return truth(operand(0) != 0 && operand(1) != 0);
     case Node::Kind::logical_or:
-      return operand(0) != 0 || operand(1) != 0 ? 1 : 0;
+      return truth(operand(0) != 0 || operand(1) != 0);
     case Node::Kind::choice:
       return operand(0) != 0 ? operand(1) : operand(2);
   }

@@ -81,15 +81,8 @@ std::string names(std::uint32_t bits, std::span<const Name> names) {
 
 std::string number(double value) { return std::format("{:g}", value); }
 
-std::string node_line(const AccessibleNode& node) {
-  const AccessibleInfo& info = node.info;
-  std::string line(accessible_role_name(info.role));
-  if (!info.name.empty()) {
-    line += " \"" + info.name + "\"";
-  }
-  if (!info.value.empty()) {
-    line += " = \"" + info.value + "\"";
-  }
+// Appends the numeric value of \a info and its range to \a line.
+void append_numeric_value(std::string& line, const AccessibleInfo& info) {
   if (info.numeric_value.has_value()) {
     line += " = " + number(*info.numeric_value);
     if (info.minimum.has_value() || info.maximum.has_value()) {
@@ -101,6 +94,10 @@ std::string node_line(const AccessibleNode& node) {
       line += ")";
     }
   }
+}
+
+// Appends the level of \a info and its place in a table to \a line.
+void append_level_and_grid(std::string& line, const AccessibleInfo& info) {
   if (info.level > 0) {
     line += " level " + std::to_string(info.level);
   }
@@ -116,6 +113,10 @@ std::string node_line(const AccessibleNode& node) {
   if (info.column_index.has_value()) {
     line += " column " + std::to_string(*info.column_index);
   }
+}
+
+// Appends the text selection and text run of \a info to \a line.
+void append_text(std::string& line, const AccessibleInfo& info) {
   if (info.text_selection.has_value()) {
     const AccessibleTextSelection& selection = *info.text_selection;
     line += " selection " + std::to_string(selection.anchor.item) + ":" +
@@ -134,6 +135,20 @@ std::string node_line(const AccessibleNode& node) {
     }
     line += ")";
   }
+}
+
+std::string node_line(const AccessibleNode& node) {
+  const AccessibleInfo& info = node.info;
+  std::string line(accessible_role_name(info.role));
+  if (!info.name.empty()) {
+    line += " \"" + info.name + "\"";
+  }
+  if (!info.value.empty()) {
+    line += " = \"" + info.value + "\"";
+  }
+  append_numeric_value(line, info);
+  append_level_and_grid(line, info);
+  append_text(line, info);
   if (info.live == AccessibleLive::polite) {
     line += " live polite";
   } else if (info.live == AccessibleLive::assertive) {

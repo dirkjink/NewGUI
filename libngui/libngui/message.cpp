@@ -170,6 +170,85 @@ std::string code_text(TypeCode type) {
   return text + "'";
 }
 
+// Appends the text of the geometry value \a value (Point, Rect, Size or
+// Color) to \a text.
+template <typename T>
+void append_geometry_text(std::string& text, const T& value) {
+  std::array<char, 64> buffer{};
+  if constexpr (std::is_same_v<T, gfx::Point>) {
+    std::snprintf(buffer.data(), buffer.size(), " (%g %g)",
+                  static_cast<double>(value.x), static_cast<double>(value.y));
+  } else if constexpr (std::is_same_v<T, gfx::Rect>) {
+    std::snprintf(buffer.data(), buffer.size(), " [%g %g %g %g]",
+                  static_cast<double>(value.x0), static_cast<double>(value.y0),
+                  static_cast<double>(value.x1), static_cast<double>(value.y1));
+  } else if constexpr (std::is_same_v<T, gfx::Size>) {
+    std::snprintf(buffer.data(), buffer.size(), " %gx%g",
+                  static_cast<double>(value.w), static_cast<double>(value.h));
+  } else {
+    std::snprintf(buffer.data(), buffer.size(), " (%g %g %g %g)",
+                  static_cast<double>(value.r), static_cast<double>(value.g),
+                  static_cast<double>(value.b), static_cast<double>(value.a));
+  }
+  text += buffer.data();
+}
+
+// Appends the text of the nested message \a message to \a text, indented.
+void append_nested_text(std::string& text, const Message& message) {
+  std::string nested = message.to_string();
+  std::string indented;
+  for (const char c : nested) {
+    indented += c;
+    if (c == '\n') {
+      indented += "  ";
+    }
+  }
+  text += " " + indented.substr(0, indented.size() - 2);
+  text.pop_back();
+}
+
+// Appends the text of the item value \a value to \a text (to_string()).
+template <typename T>
+void append_value_text(std::string& text, const T& value) {
+  std::array<char, 64> buffer{};
+  if constexpr (std::is_same_v<T, bool>) {
+    text += value ? " true" : " false";
+  } else if constexpr (std::is_integral_v<T> && std::is_signed_v<T>) {
+    std::snprintf(buffer.data(), buffer.size(), " %" PRId64,
+                  static_cast<std::int64_t>(value));
+    text += buffer.data();
+  } else if constexpr (std::is_unsigned_v<T>) {
+    std::snprintf(buffer.data(), buffer.size(), " %" PRIu64,
+                  static_cast<std::uint64_t>(value));
+    text += buffer.data();
+  } else if constexpr (std::is_floating_point_v<T>) {
+    std::snprintf(buffer.data(), buffer.size(), " %g",
+                  static_cast<double>(value));
+    text += buffer.data();
+  } else if constexpr (std::is_same_v<T, std::string>) {
+    text += " \"" + value + "\"";
+  } else if constexpr (std::is_same_v<T, gfx::Point> ||
+                       std::is_same_v<T, gfx::Rect> ||
+                       std::is_same_v<T, gfx::Size> ||
+                       std::is_same_v<T, gfx::Color>) {
+    append_geometry_text(text, value);
+  } else if constexpr (std::is_same_v<T, const void*>) {
+    std::snprintf(buffer.data(), buffer.size(), " %p", value);
+    text += buffer.data();
+  } else if constexpr (std::is_same_v<T, layout::Alignment>) {
+    std::snprintf(buffer.data(), buffer.size(), " (%d %d)",
+                  static_cast<int>(value.horizontal),
+                  static_cast<int>(value.vertical));
+    text += buffer.data();
+  } else if constexpr (std::is_same_v<T, Messenger>) {
+    text += value.is_valid() ? " messenger" : " invalid messenger";
+  } else if constexpr (std::is_same_v<T, std::shared_ptr<const Message>>) {
+    append_nested_text(text, *value);
+  } else {
+    text += " " + std::to_string(value.size()) + " bytes";
+  }
+}
+
 }  // namespace
 
 // Writes and reads the flattened form. The format (version 1, all numbers
@@ -245,44 +324,12 @@ class MessageFlattener {
     std::unordered_set<std::string_view> names;
     names.reserve(reservation(field_count));
     for (std::uint32_t f = 0; f < field_count; f++) {
-      std::span<const std::byte> name;
-      std::uint32_t type = 0;
-      std::uint32_t item_count = 0;
-      if (!reader.get_bytes(name) || !reader.get(type) ||
-          !reader.get(item_count)) {
-        return truncated();
+      std::expected<Message::Field, Error> field =
+          read_field(reader, names, depth);
+      if (!field.has_value()) {
+        return std::unexpected(field.error());
       }
-      Message::Field field;
-      field.name.assign(reinterpret_cast<const char*>(name.data()),
-                        name.size());
-      field.type = static_cast<TypeCode>(type);
-      if (field.name.empty() ||
-          !names
-               .emplace(reinterpret_cast<const char*>(name.data()), name.size())
-               .second) {
-        return failure(ErrorCode::bad_data, "empty or repeated field name");
-      }
-      if (item_count == 0 || item_count > reader.left()) {
-        return truncated();
-      }
-      if (field.type == TypeCode::any || field.type == TypeCode::pointer ||
-          field.type == TypeCode::messenger) {
-        return failure(ErrorCode::bad_data,
-                       "a field of type " + code_text(field.type));
-      }
-      if (item_count > reader.left() / minimum_item_size(field.type)) {
-        return truncated();
-      }
-      field.items.reserve(reservation(item_count));
-      for (std::uint32_t i = 0; i < item_count; i++) {
-        std::expected<Message::Item, Error> item =
-            read_item(field.type, reader, depth);
-        if (!item.has_value()) {
-          return std::unexpected(item.error());
-        }
-        field.items.push_back(std::move(*item));
-      }
-      message.fields_.push_back(std::move(field));
+      message.fields_.push_back(std::move(*field));
     }
     if (reader.left() != 0) {
       return failure(ErrorCode::bad_data, "bytes after the message");
@@ -339,6 +386,48 @@ class MessageFlattener {
 
   static std::unexpected<Error> truncated() {
     return failure(ErrorCode::bad_data, "the flattened message is truncated");
+  }
+
+  // Reads a field; \a names holds the names read so far, for the check for
+  // a repeated one.
+  static std::expected<Message::Field, Error> read_field(
+      Reader& reader, std::unordered_set<std::string_view>& names, int depth) {
+    std::span<const std::byte> name;
+    std::uint32_t type = 0;
+    std::uint32_t item_count = 0;
+    if (!reader.get_bytes(name) || !reader.get(type) ||
+        !reader.get(item_count)) {
+      return truncated();
+    }
+    Message::Field field;
+    field.name.assign(reinterpret_cast<const char*>(name.data()), name.size());
+    field.type = static_cast<TypeCode>(type);
+    if (field.name.empty() ||
+        !names.emplace(reinterpret_cast<const char*>(name.data()), name.size())
+             .second) {
+      return failure(ErrorCode::bad_data, "empty or repeated field name");
+    }
+    if (item_count == 0 || item_count > reader.left()) {
+      return truncated();
+    }
+    if (field.type == TypeCode::any || field.type == TypeCode::pointer ||
+        field.type == TypeCode::messenger) {
+      return failure(ErrorCode::bad_data,
+                     "a field of type " + code_text(field.type));
+    }
+    if (item_count > reader.left() / minimum_item_size(field.type)) {
+      return truncated();
+    }
+    field.items.reserve(reservation(item_count));
+    for (std::uint32_t i = 0; i < item_count; i++) {
+      std::expected<Message::Item, Error> item =
+          read_item(field.type, reader, depth);
+      if (!item.has_value()) {
+        return std::unexpected(item.error());
+      }
+      field.items.push_back(std::move(*item));
+    }
+    return field;
   }
 
   // The fewest bytes an item of \a type takes in the flattened form.
@@ -526,28 +615,39 @@ class MessageFlattener {
         }
         return Message::Item(color);
       }
-      case TypeCode::alignment: {
-        std::int8_t horizontal = 0;
-        std::int8_t vertical = 0;
-        if (!reader.get(horizontal) || !reader.get(vertical)) {
-          return truncated();
-        }
-        if (horizontal < 0 ||
-            horizontal > static_cast<std::int8_t>(
-                             layout::HorizontalAlignment::use_full_width) ||
-            vertical < 0 ||
-            vertical > static_cast<std::int8_t>(
-                           layout::VerticalAlignment::use_full_height)) {
-          return failure(ErrorCode::bad_data, "an alignment out of range");
-        }
-        return Message::Item(layout::Alignment{
-            .horizontal = static_cast<layout::HorizontalAlignment>(horizontal),
-            .vertical = static_cast<layout::VerticalAlignment>(vertical)});
-      }
+      case TypeCode::alignment:
+        return read_alignment(reader);
       default:
         break;
     }
+    return read_bytes_item(type, reader, depth);
+  }
 
+  // Reads an alignment item, two i8 in range.
+  static std::expected<Message::Item, Error> read_alignment(Reader& reader) {
+    std::int8_t horizontal = 0;
+    std::int8_t vertical = 0;
+    if (!reader.get(horizontal) || !reader.get(vertical)) {
+      return truncated();
+    }
+    if (horizontal < 0 ||
+        horizontal > static_cast<std::int8_t>(
+                         layout::HorizontalAlignment::use_full_width) ||
+        vertical < 0 ||
+        vertical > static_cast<std::int8_t>(
+                       layout::VerticalAlignment::use_full_height)) {
+      return failure(ErrorCode::bad_data, "an alignment out of range");
+    }
+    return Message::Item(layout::Alignment{
+        .horizontal = static_cast<layout::HorizontalAlignment>(horizontal),
+        .vertical = static_cast<layout::VerticalAlignment>(vertical)});
+  }
+
+  // Reads an item stored as a length and bytes: a string, a nested message
+  // or raw data.
+  static std::expected<Message::Item, Error> read_bytes_item(TypeCode type,
+                                                             Reader& reader,
+                                                             int depth) {
     std::span<const std::byte> bytes;
     if (!reader.get_bytes(bytes)) {
       return truncated();
@@ -1249,75 +1349,8 @@ std::string Message::to_string() const {
   for (const Field& field : fields_) {
     text += "  " + field.name + " " + code_text(field.type) + ":";
     for (const Item& item : field.items) {
-      std::array<char, 64> buffer{};
-      std::visit(
-          [&](const auto& value) {
-            using T = std::decay_t<decltype(value)>;
-            if constexpr (std::is_same_v<T, bool>) {
-              text += value ? " true" : " false";
-            } else if constexpr (std::is_integral_v<T> && std::is_signed_v<T>) {
-              std::snprintf(buffer.data(), buffer.size(), " %" PRId64,
-                            static_cast<std::int64_t>(value));
-              text += buffer.data();
-            } else if constexpr (std::is_unsigned_v<T>) {
-              std::snprintf(buffer.data(), buffer.size(), " %" PRIu64,
-                            static_cast<std::uint64_t>(value));
-              text += buffer.data();
-            } else if constexpr (std::is_floating_point_v<T>) {
-              std::snprintf(buffer.data(), buffer.size(), " %g",
-                            static_cast<double>(value));
-              text += buffer.data();
-            } else if constexpr (std::is_same_v<T, std::string>) {
-              text += " \"" + value + "\"";
-            } else if constexpr (std::is_same_v<T, gfx::Point>) {
-              std::snprintf(buffer.data(), buffer.size(), " (%g %g)",
-                            static_cast<double>(value.x),
-                            static_cast<double>(value.y));
-              text += buffer.data();
-            } else if constexpr (std::is_same_v<T, gfx::Rect>) {
-              std::snprintf(
-                  buffer.data(), buffer.size(), " [%g %g %g %g]",
-                  static_cast<double>(value.x0), static_cast<double>(value.y0),
-                  static_cast<double>(value.x1), static_cast<double>(value.y1));
-              text += buffer.data();
-            } else if constexpr (std::is_same_v<T, gfx::Size>) {
-              std::snprintf(buffer.data(), buffer.size(), " %gx%g",
-                            static_cast<double>(value.w),
-                            static_cast<double>(value.h));
-              text += buffer.data();
-            } else if constexpr (std::is_same_v<T, gfx::Color>) {
-              std::snprintf(
-                  buffer.data(), buffer.size(), " (%g %g %g %g)",
-                  static_cast<double>(value.r), static_cast<double>(value.g),
-                  static_cast<double>(value.b), static_cast<double>(value.a));
-              text += buffer.data();
-            } else if constexpr (std::is_same_v<T, const void*>) {
-              std::snprintf(buffer.data(), buffer.size(), " %p", value);
-              text += buffer.data();
-            } else if constexpr (std::is_same_v<T, layout::Alignment>) {
-              std::snprintf(buffer.data(), buffer.size(), " (%d %d)",
-                            static_cast<int>(value.horizontal),
-                            static_cast<int>(value.vertical));
-              text += buffer.data();
-            } else if constexpr (std::is_same_v<T, Messenger>) {
-              text += value.is_valid() ? " messenger" : " invalid messenger";
-            } else if constexpr (std::is_same_v<
-                                     T, std::shared_ptr<const Message>>) {
-              std::string nested = value->to_string();
-              std::string indented;
-              for (const char c : nested) {
-                indented += c;
-                if (c == '\n') {
-                  indented += "  ";
-                }
-              }
-              text += " " + indented.substr(0, indented.size() - 2);
-              text.pop_back();
-            } else {
-              text += " " + std::to_string(value.size()) + " bytes";
-            }
-          },
-          item);
+      std::visit([&](const auto& value) { append_value_text(text, value); },
+                 item);
     }
     text += "\n";
   }

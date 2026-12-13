@@ -50,11 +50,22 @@ class LayoutOptimizer {
   bool solve(const double* desired, double size, double* values);
 
  private:
+  struct Constraint;
+
+  // Outcome of one active-set iteration.
+  enum class ActiveSetStep { proceed, failed, solved };
+
   bool solve_active_set(const double* desired, double* values);
+  void fill_active_matrix(const std::vector<Constraint*>& active_constraints,
+                          int am, int an);
+  ActiveSetStep drop_negative_multiplier(
+      std::vector<Constraint*>& active_constraints,
+      const std::vector<bool>& independent_rows, const std::vector<double>& gxd,
+      int am, const double* x, double* values);
+  void step_towards_optimum(std::vector<Constraint*>& active_constraints,
+                            const double* p, double* x) const;
   bool solve_sub_problem(const double* d, int am, double* p);
   void set_result(const double* x, double* values) const;
-
-  struct Constraint;
 
   std::int32_t variable_count_;
   std::vector<std::unique_ptr<Constraint>> constraints_;

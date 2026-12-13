@@ -259,6 +259,33 @@ bool solve_equations(double** a, int n, double* b) {
   return true;
 }
 
+// Finds the pivot row for row i: the row with the largest absolute value in
+// the column. Advances the column past columns that are zero from row i on.
+int find_dependency_pivot(double** a, const std::vector<int>& indices, int i,
+                          int m, int n, int& column) {
+  int pivot = i;
+  do {
+    double pivot_value =
+        std::fabs(a[indices[static_cast<std::size_t>(i)]][column]);
+    for (int j = i + 1; j < m; j++) {
+      int index = indices[static_cast<std::size_t>(j)];
+      double value = std::fabs(a[index][column]);
+      if (value > pivot_value) {
+        pivot = j;
+        pivot_value = value;
+      }
+    }
+
+    if (!fuzzy_equals(pivot_value, 0)) {
+      break;
+    }
+
+    column++;
+  } while (column < n);
+
+  return pivot;
+}
+
 int compute_dependencies(double** a, int m, int n,
                          std::vector<bool>& independent) {
   // index array for row permutation
@@ -274,25 +301,7 @@ int compute_dependencies(double** a, int m, int n,
   int column = 0;
   for (; i < iterations && column < n; i++) {
     // find next pivot
-    int pivot = i;
-    do {
-      double pivot_value =
-          std::fabs(a[indices[static_cast<std::size_t>(i)]][column]);
-      for (int j = i + 1; j < m; j++) {
-        int index = indices[static_cast<std::size_t>(j)];
-        double value = std::fabs(a[index][column]);
-        if (value > pivot_value) {
-          pivot = j;
-          pivot_value = value;
-        }
-      }
-
-      if (!fuzzy_equals(pivot_value, 0)) {
-        break;
-      }
-
-      column++;
-    } while (column < n);
+    int pivot = find_dependency_pivot(a, indices, i, m, n, column);
 
     if (column == n) {
       break;
@@ -355,6 +364,50 @@ int remove_linearly_dependent_rows(double** a, double** temp,
   return count;
 }
 
+// Applies the Householder reflection stored in column j of a to the columns
+// right of it (part of qr_decomposition()).
+void apply_householder_to_columns(double** a, int m, int n, int j,
+                                  double beta) {
+  for (int k = j + 1; k < n; k++) {
+    double sum = 0;
+    for (int i = j; i < m; i++) {
+      sum += a[i][j] * a[i][k];
+    }
+    sum *= beta;
+
+    for (int i = j; i < m; i++) {
+      a[i][k] += a[i][j] * sum;
+    }
+  }
+}
+
+// Right-multiplies q with the Householder reflection stored in column j of a;
+// for j == 0 it initializes q with it (part of qr_decomposition()).
+void accumulate_householder_q(double** a, double** q, int m, int j,
+                              double beta2) {
+  if (j == 0) {
+    for (int k = 0; k < m; k++) {
+      for (int i = 0; i < m; i++) {
+        q[k][i] = beta2 * a[k][0] * a[i][0];
+      }
+
+      q[k][k] += 1;
+    }
+  } else {
+    for (int k = 0; k < m; k++) {
+      double sum = 0;
+      for (int i = j; i < m; i++) {
+        sum += q[k][i] * a[i][j];
+      }
+      sum *= beta2;
+
+      for (int i = j; i < m; i++) {
+        q[k][i] += sum * a[i][j];
+      }
+    }
+  }
+}
+
 // QR decomposition using Householder transformations.
 bool qr_decomposition(double** a, int m, int n, double* d, double** q) {
   if (m < n) {
@@ -386,17 +439,7 @@ bool qr_decomposition(double** a, int m, int n, double* d, double** q) {
 
     // left-multiply A_k with Q_k, thus obtaining a row of R and the A_{k+1}
     // for the next iteration
-    for (int k = j + 1; k < n; k++) {
-      double sum = 0;
-      for (int i = j; i < m; i++) {
-        sum += a[i][j] * a[i][k];
-      }
-      sum *= beta;
-
-      for (int i = j; i < m; i++) {
-        a[i][k] += a[i][j] * sum;
-      }
-    }
+    apply_householder_to_columns(a, m, n, j, beta);
 
     // v = u/|u|
     inner_product_u += a[j][j] * a[j][j];
@@ -405,27 +448,7 @@ bool qr_decomposition(double** a, int m, int n, double* d, double** q) {
     // right-multiply Q with Q_k
     // Q_k = I - 2vv^T
     // Q * Q_k = Q - 2 * Q * vv^T
-    if (j == 0) {
-      for (int k = 0; k < m; k++) {
-        for (int i = 0; i < m; i++) {
-          q[k][i] = beta2 * a[k][0] * a[i][0];
-        }
-
-        q[k][k] += 1;
-      }
-    } else {
-      for (int k = 0; k < m; k++) {
-        double sum = 0;
-        for (int i = j; i < m; i++) {
-          sum += q[k][i] * a[i][j];
-        }
-        sum *= beta2;
-
-        for (int i = j; i < m; i++) {
-          q[k][i] += sum * a[i][j];
-        }
-      }
-    }
+    accumulate_householder_q(a, q, m, j, beta2);
   }
 
   return true;
@@ -613,17 +636,7 @@ bool LayoutOptimizer::solve_active_set(const double* desired, double* values) {
     const int an = variable_count_;
     // std::vector<bool> has no data(); one byte per row instead.
     std::vector<bool> independent_rows(static_cast<std::size_t>(active_count));
-    zero_matrix(active_matrix_, am, an);
-
-    for (std::int32_t i = 0; i < active_count; i++) {
-      Constraint* constraint = active_constraints[static_cast<std::size_t>(i)];
-      if (constraint->right >= 0) {
-        active_matrix_[i][constraint->right] = 1;
-      }
-      if (constraint->left >= 0) {
-        active_matrix_[i][constraint->left] = -1;
-      }
-    }
+    fill_active_matrix(active_constraints, am, an);
 
     // TODO: The active_matrix_ is sparse (max 2 entries per row). There should
     // be some room for optimization.
@@ -651,99 +664,142 @@ bool LayoutOptimizer::solve_active_set(const double* desired, double* values) {
       // Which is an system we can solve:
       //   A^Tlambda = Gx_k + d
 
-      // A^T is over-determined, hence we need to reduce the number of
-      // rows before we can solve it.
-      std::vector<bool> independent_columns(static_cast<std::size_t>(an));
-      double** aa = temp1_;
-      transpose_matrix(active_matrix_, aa, am, an);
-      const int aam = remove_linearly_dependent_rows(
-          aa, temp2_, independent_columns, an, am);
-      const int aan = am;
-      if (aam != aan) {
-        // This should not happen, since A has full row rank.
-        return false;
+      const ActiveSetStep result = drop_negative_multiplier(
+          active_constraints, independent_rows, gxd, am, x.data(), values);
+      if (result != ActiveSetStep::proceed) {
+        return result == ActiveSetStep::solved;
       }
-
-      // also reduce the number of rows on the right hand side
-      std::vector<double> lambda(static_cast<std::size_t>(aam));
-      int index = 0;
-      for (int i = 0; i < an; i++) {
-        if (independent_columns[static_cast<std::size_t>(i)]) {
-          lambda[static_cast<std::size_t>(index++)] =
-              gxd[static_cast<std::size_t>(i)];
-        }
-      }
-
-      bool success = solve_equations(aa, aam, lambda.data());
-      if (!success) {
-        // Impossible, since we've removed all linearly dependent rows.
-        return false;
-      }
-
-      // find min lambda_i (only, if it's < 0, though)
-      double min_lambda = 0;
-      int min_index = -1;
-      index = 0;
-      for (int i = 0; i < active_count; i++) {
-        if (independent_rows[static_cast<std::size_t>(i)]) {
-          Constraint* constraint =
-              active_constraints[static_cast<std::size_t>(i)];
-          if (!constraint->equality) {
-            if (lambda[static_cast<std::size_t>(index)] < min_lambda) {
-              min_lambda = lambda[static_cast<std::size_t>(index)];
-              min_index = i;
-            }
-          }
-
-          index++;
-        }
-      }
-
-      // if the min lambda is >= 0, we're done
-      if (min_index < 0 || fuzzy_equals(min_lambda, 0)) {
-        set_result(x.data(), values);
-        return true;
-      }
-
-      // remove i from the active set
-      active_constraints.erase(active_constraints.begin() + min_index);
-
     } else {
-      // compute alpha_k
-      double alpha = 1;
-      int barrier = -1;
-      // if alpha_k < 1, add a barrier constraint to W^k
-      for (std::int32_t i = 0; i < constraint_count; i++) {
-        Constraint* constraint =
-            constraints_[static_cast<std::size_t>(i)].get();
-        if (std::ranges::find(active_constraints, constraint) !=
-            active_constraints.end()) {
-          continue;
-        }
-
-        double divider = constraint->actual_value(p.data());
-        if (divider > 0 || fuzzy_equals(divider, 0)) {
-          continue;
-        }
-
-        // (b_i - a_i^Tx_k) / a_i^Tp_k
-        double alpha_i = constraint->value - constraint->actual_value(x.data());
-        alpha_i /= divider;
-        if (alpha_i < alpha) {
-          alpha = alpha_i;
-          barrier = i;
-        }
-      }
-
-      if (alpha < 1) {
-        active_constraints.push_back(
-            constraints_[static_cast<std::size_t>(barrier)].get());
-      }
-
-      // x += p * alpha;
-      add_vectors_scaled(x.data(), p.data(), alpha, variable_count_);
+      step_towards_optimum(active_constraints, p.data(), x.data());
     }
   }
+}
+
+// Writes one row per active constraint into the active matrix: 1 for its
+// right and -1 for its left variable.
+void LayoutOptimizer::fill_active_matrix(
+    const std::vector<Constraint*>& active_constraints, int am, int an) {
+  auto active_count = (std::int32_t)active_constraints.size();
+  zero_matrix(active_matrix_, am, an);
+
+  for (std::int32_t i = 0; i < active_count; i++) {
+    Constraint* constraint = active_constraints[static_cast<std::size_t>(i)];
+    if (constraint->right >= 0) {
+      active_matrix_[i][constraint->right] = 1;
+    }
+    if (constraint->left >= 0) {
+      active_matrix_[i][constraint->left] = -1;
+    }
+  }
+}
+
+// Computes the Lagrange multipliers of the active constraints and removes the
+// inequality constraint with the smallest negative one from the active set.
+// Writes the result and reports solved when there is none.
+LayoutOptimizer::ActiveSetStep LayoutOptimizer::drop_negative_multiplier(
+    std::vector<Constraint*>& active_constraints,
+    const std::vector<bool>& independent_rows, const std::vector<double>& gxd,
+    int am, const double* x, double* values) {
+  auto active_count = (std::int32_t)active_constraints.size();
+  const int an = variable_count_;
+
+  // A^T is over-determined, hence we need to reduce the number of
+  // rows before we can solve it.
+  std::vector<bool> independent_columns(static_cast<std::size_t>(an));
+  double** aa = temp1_;
+  transpose_matrix(active_matrix_, aa, am, an);
+  const int aam =
+      remove_linearly_dependent_rows(aa, temp2_, independent_columns, an, am);
+  const int aan = am;
+  if (aam != aan) {
+    // This should not happen, since A has full row rank.
+    return ActiveSetStep::failed;
+  }
+
+  // also reduce the number of rows on the right hand side
+  std::vector<double> lambda(static_cast<std::size_t>(aam));
+  int index = 0;
+  for (int i = 0; i < an; i++) {
+    if (independent_columns[static_cast<std::size_t>(i)]) {
+      lambda[static_cast<std::size_t>(index++)] =
+          gxd[static_cast<std::size_t>(i)];
+    }
+  }
+
+  bool success = solve_equations(aa, aam, lambda.data());
+  if (!success) {
+    // Impossible, since we've removed all linearly dependent rows.
+    return ActiveSetStep::failed;
+  }
+
+  // find min lambda_i (only, if it's < 0, though)
+  double min_lambda = 0;
+  int min_index = -1;
+  index = 0;
+  for (int i = 0; i < active_count; i++) {
+    if (independent_rows[static_cast<std::size_t>(i)]) {
+      Constraint* constraint = active_constraints[static_cast<std::size_t>(i)];
+      if (!constraint->equality) {
+        if (lambda[static_cast<std::size_t>(index)] < min_lambda) {
+          min_lambda = lambda[static_cast<std::size_t>(index)];
+          min_index = i;
+        }
+      }
+
+      index++;
+    }
+  }
+
+  // if the min lambda is >= 0, we're done
+  if (min_index < 0 || fuzzy_equals(min_lambda, 0)) {
+    set_result(x, values);
+    return ActiveSetStep::solved;
+  }
+
+  // remove i from the active set
+  active_constraints.erase(active_constraints.begin() + min_index);
+  return ActiveSetStep::proceed;
+}
+
+// Moves x along p as far as the inactive constraints allow; the constraint
+// that stops it short of the full step joins the active set.
+void LayoutOptimizer::step_towards_optimum(
+    std::vector<Constraint*>& active_constraints, const double* p,
+    double* x) const {
+  auto constraint_count = (std::int32_t)constraints_.size();
+
+  // compute alpha_k
+  double alpha = 1;
+  int barrier = -1;
+  // if alpha_k < 1, add a barrier constraint to W^k
+  for (std::int32_t i = 0; i < constraint_count; i++) {
+    Constraint* constraint = constraints_[static_cast<std::size_t>(i)].get();
+    if (std::ranges::find(active_constraints, constraint) !=
+        active_constraints.end()) {
+      continue;
+    }
+
+    double divider = constraint->actual_value(p);
+    if (divider > 0 || fuzzy_equals(divider, 0)) {
+      continue;
+    }
+
+    // (b_i - a_i^Tx_k) / a_i^Tp_k
+    double alpha_i = constraint->value - constraint->actual_value(x);
+    alpha_i /= divider;
+    if (alpha_i < alpha) {
+      alpha = alpha_i;
+      barrier = i;
+    }
+  }
+
+  if (alpha < 1) {
+    active_constraints.push_back(
+        constraints_[static_cast<std::size_t>(barrier)].get());
+  }
+
+  // x += p * alpha;
+  add_vectors_scaled(x, p, alpha, variable_count_);
 }
 
 bool LayoutOptimizer::solve_sub_problem(const double* d, int am, double* p) {

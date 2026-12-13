@@ -391,79 +391,71 @@ const std::vector<PropertyInfoEntry> view_properties = {
 
 }  // namespace
 
-void View::message_received(Message* message) {
-  // Ported from Haiku: src/kits/interface/View.cpp (commit b1d497bb69).
-  if (message->has_specifiers()) {
-    const auto specifier = message->get_current_specifier();
-    const std::int32_t match =
-        specifier.has_value()
-            ? PropertyInfo(view_properties)
-                  .find_match(*message, specifier->index, specifier->form,
-                              specifier->property)
-            : -1;
-    if (match >= 0 && match <= 3) {
-      const bool get = message->what == msg_get_property;
-      Message reply(msg_reply);
-      std::expected<void, Error> result;
-      if (match == 0 && get) {
-        result = reply.add_rect("result", frame());
-      } else if (match == 0) {
-        const auto frame = message->find_rect("data");
-        if (frame.has_value()) {
-          move_to({frame->x0, frame->y0});
-          resize_to(frame->width(), frame->height());
-        }
-        result = frame.has_value() ? std::expected<void, Error>()
-                                   : std::unexpected(frame.error());
-      } else if (match == 1 && get) {
-        result = reply.add_bool("result", is_hidden());
-      } else if (match == 1) {
-        const auto hide = message->find_bool("data");
-        if (hide.has_value()) {
-          if (*hide) {
-            this->hide();
-          } else {
-            show();
-          }
-        }
-        result = hide.has_value() ? std::expected<void, Error>()
-                                  : std::unexpected(hide.error());
-      } else if (match == 2) {
-        result = reply.add_string("result", name());
+// The value of \a match among view_properties, got into \a reply or set
+// from \a message.
+std::expected<void, Error> View::property_result(Message* message,
+                                                 std::int32_t match,
+                                                 Message& reply) {
+  const bool get = message->what == msg_get_property;
+  if (match == 0 && get) {
+    return reply.add_rect("result", frame());
+  }
+  if (match == 0) {
+    const auto frame = message->find_rect("data");
+    if (frame.has_value()) {
+      move_to({frame->x0, frame->y0});
+      resize_to(frame->width(), frame->height());
+    }
+    return frame.has_value() ? std::expected<void, Error>()
+                             : std::unexpected(frame.error());
+  }
+  if (match == 1 && get) {
+    return reply.add_bool("result", is_hidden());
+  }
+  if (match == 1) {
+    const auto hide = message->find_bool("data");
+    if (hide.has_value()) {
+      if (*hide) {
+        this->hide();
       } else {
-        result = reply.add_int32("result", count_children());
+        show();
       }
-      details::send_scripting_reply(*message, std::move(reply), result);
-      return;
     }
+    return hide.has_value() ? std::expected<void, Error>()
+                            : std::unexpected(hide.error());
   }
+  if (match == 2) {
+    return reply.add_string("result", name());
+  }
+  return reply.add_int32("result", count_children());
+}
 
-  // the application's colors changed: drawn anew in them (Haiku's view
-  // takes its UI colors anew here)
-  if (message->what == msg_colors_updated) {
-    invalidate();
-    return;
+// Answers a scripting request for one of view_properties; false if
+// \a message asks for none of them.
+bool View::reply_to_property(Message* message) {
+  if (!message->has_specifiers()) {
+    return false;
   }
-  // the look changed: the window lays out and draws anew already
-  if (message->what == msg_look_changed) {
-    return;
+  const auto specifier = message->get_current_specifier();
+  const std::int32_t match =
+      specifier.has_value()
+          ? PropertyInfo(view_properties)
+                .find_match(*message, specifier->index, specifier->form,
+                            specifier->property)
+          : -1;
+  if (match < 0 || match > 3) {
+    return false;
   }
+  Message reply(msg_reply);
+  const std::expected<void, Error> result =
+      property_result(message, match, reply);
+  details::send_scripting_reply(*message, std::move(reply), result);
+  return true;
+}
 
-  if (message->what == msg_mouse_idle) {
-    std::shared_ptr<widgets::ToolTip> tip;
-    if (get_tool_tip_at(message->get_point("where", {0, 0}), &tip)) {
-      show_tool_tip(tip);
-    } else {
-      Handler::message_received(message);
-    }
-    return;
-  }
-
-  if (message->what != msg_mouse_wheel_changed) {
-    Handler::message_received(message);
-    return;
-  }
-
+// The mouse wheel scrolls with the scroll bars; to the next handler
+// without them.
+void View::scroll_by_wheel(Message* message) {
   widgets::ScrollBar* horizontal = scroll_bar(layout::Orientation::horizontal);
   widgets::ScrollBar* vertical = scroll_bar(layout::Orientation::vertical);
   if (horizontal == nullptr && vertical == nullptr) {
@@ -500,6 +492,41 @@ void View::message_received(Message* message) {
   if (vertical != nullptr && delta_y != 0.0F) {
     (void)scroll_with_mouse_wheel_delta(vertical, delta_y);
   }
+}
+
+void View::message_received(Message* message) {
+  // Ported from Haiku: src/kits/interface/View.cpp (commit b1d497bb69).
+  if (reply_to_property(message)) {
+    return;
+  }
+
+  // the application's colors changed: drawn anew in them (Haiku's view
+  // takes its UI colors anew here)
+  if (message->what == msg_colors_updated) {
+    invalidate();
+    return;
+  }
+  // the look changed: the window lays out and draws anew already
+  if (message->what == msg_look_changed) {
+    return;
+  }
+
+  if (message->what == msg_mouse_idle) {
+    std::shared_ptr<widgets::ToolTip> tip;
+    if (get_tool_tip_at(message->get_point("where", {0, 0}), &tip)) {
+      show_tool_tip(tip);
+    } else {
+      Handler::message_received(message);
+    }
+    return;
+  }
+
+  if (message->what != msg_mouse_wheel_changed) {
+    Handler::message_received(message);
+    return;
+  }
+
+  scroll_by_wheel(message);
 }
 
 bool View::scroll_with_mouse_wheel_delta(widgets::ScrollBar* scroll_bar,

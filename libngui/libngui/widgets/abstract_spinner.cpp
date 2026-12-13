@@ -133,20 +133,7 @@ class AbstractSpinner::Button : public View {
     // NewGUI: a look's stepper, up above down (18.14)
     const look::ControlLook& stepper_look = look();
     if (stepper_look.has_stepper()) {
-      look::ControlStateFlags flags = look::ControlState::is_control;
-      if (is_mouse_down_) {
-        flags |= look::ControlState::activated;
-      }
-      if (!is_enabled_) {
-        flags |= look::ControlState::disabled;
-      }
-      const gfx::Color base = view_color().value_or(
-          context.palette.get(look::ColorRole::control_background));
-      stepper_look.draw_stepper_button(
-          context, rect, base, flags,
-          spinner_direction_ == SpinnerDirection::increment
-              ? look::ArrowDirection::up
-              : look::ArrowDirection::down);
+      draw_stepper(context, rect, stepper_look);
       return;
     }
 
@@ -232,33 +219,8 @@ class AbstractSpinner::Button : public View {
       }
 
       default:
-      case SpinnerButtonStyle::plus_minus: {
-        // NewGUI: the plain font's size; the lines in the control
-        // text color (Haiku's high color)
-        const float inset = std::floor(text::Font::plain().size() / 4);
-        rect.inset_by(inset, inset);
-        // Haiku's inclusive width and height: one less
-        if (static_cast<int>(rect.width() - 1) % 2 != 0) {
-          rect.x1 -= 1;
-        }
-        if (static_cast<int>(rect.height() - 1) % 2 != 0) {
-          rect.y1 -= 1;
-        }
-
-        // draw the +/-
-        const gfx::Paint paint{
-            .color = context.palette.get(look::ColorRole::control_text)};
-        const float half_height = std::floor((rect.height() - 1) / 2);
-        context.canvas.fill_rect({rect.x0, rect.y0 + half_height, rect.x1,
-                                  rect.y0 + half_height + 1},
-                                 paint);
-        if (spinner_direction_ == SpinnerDirection::increment) {
-          const float half_width = std::floor((rect.width() - 1) / 2);
-          context.canvas.fill_rect({rect.x0 + half_width, rect.y0 + 1,
-                                    rect.x0 + half_width + 1, rect.y1 - 1},
-                                   paint);
-        }
-      }
+      case SpinnerButtonStyle::plus_minus:
+        draw_plus_minus(context, rect);
     }
   }
 
@@ -347,6 +309,54 @@ class AbstractSpinner::Button : public View {
   }
 
  private:
+  // Draws the stepper button of a look that has one (18.14).
+  void draw_stepper(look::DrawContext& context, gfx::Rect& rect,
+                    const look::ControlLook& stepper_look) {
+    look::ControlStateFlags flags = look::ControlState::is_control;
+    if (is_mouse_down_) {
+      flags |= look::ControlState::activated;
+    }
+    if (!is_enabled_) {
+      flags |= look::ControlState::disabled;
+    }
+    const gfx::Color base = view_color().value_or(
+        context.palette.get(look::ColorRole::control_background));
+    stepper_look.draw_stepper_button(
+        context, rect, base, flags,
+        spinner_direction_ == SpinnerDirection::increment
+            ? look::ArrowDirection::up
+            : look::ArrowDirection::down);
+  }
+
+  // Draws the + or - of the plus_minus style in \a rect.
+  void draw_plus_minus(look::DrawContext& context, gfx::Rect rect) const {
+    // NewGUI: the plain font's size; the lines in the control
+    // text color (Haiku's high color)
+    const float inset = std::floor(text::Font::plain().size() / 4);
+    rect.inset_by(inset, inset);
+    // Haiku's inclusive width and height: one less
+    if (static_cast<int>(rect.width() - 1) % 2 != 0) {
+      rect.x1 -= 1;
+    }
+    if (static_cast<int>(rect.height() - 1) % 2 != 0) {
+      rect.y1 -= 1;
+    }
+
+    // draw the +/-
+    const gfx::Paint paint{
+        .color = context.palette.get(look::ColorRole::control_text)};
+    const float half_height = std::floor((rect.height() - 1) / 2);
+    context.canvas.fill_rect(
+        {rect.x0, rect.y0 + half_height, rect.x1, rect.y0 + half_height + 1},
+        paint);
+    if (spinner_direction_ == SpinnerDirection::increment) {
+      const float half_width = std::floor((rect.width() - 1) / 2);
+      context.canvas.fill_rect({rect.x0 + half_width, rect.y0 + 1,
+                                rect.x0 + half_width + 1, rect.y1 - 1},
+                               paint);
+    }
+  }
+
   SpinnerDirection spinner_direction_;
   AbstractSpinner* parent_ = nullptr;
   bool is_enabled_ = true;
@@ -715,33 +725,11 @@ void AbstractSpinner::message_received(Message* message) {
       Message reply(msg_reply);
       std::optional<std::expected<void, Error>> result;
       if (specifier->property == "Align") {
-        if (get) {
-          result =
-              reply.add_int32("result", static_cast<std::int32_t>(alignment_));
-        } else if (const auto align = message->find_int32("data")) {
-          set_alignment(static_cast<layout::HorizontalAlignment>(*align));
-          result = std::expected<void, Error>();
-        }
+        result = script_alignment(*message, get, reply);
       } else if (specifier->property == "ButtonStyle") {
-        if (get) {
-          result = reply.add_int32("result",
-                                   static_cast<std::int32_t>(button_style_));
-        } else if (const auto style = message->find_int32("data")) {
-          if (*style < 0 || *style > static_cast<std::int32_t>(
-                                         SpinnerButtonStyle::plus_minus)) {
-            result = failure(ErrorCode::out_of_range, "no such button style");
-          } else {
-            set_button_style(static_cast<SpinnerButtonStyle>(*style));
-            result = std::expected<void, Error>();
-          }
-        }
+        result = script_button_style(*message, get, reply);
       } else if (specifier->property == "Divider") {
-        if (get) {
-          result = reply.add_float("result", divider_);
-        } else if (const auto divider = message->find_float("data")) {
-          set_divider(*divider);
-          result = std::expected<void, Error>();
-        }
+        result = script_divider(*message, get, reply);
       }
       if (result.has_value()) {
         ngui::details::send_scripting_reply(*message, std::move(reply),
@@ -752,6 +740,49 @@ void AbstractSpinner::message_received(Message* message) {
   }
 
   Control::message_received(message);
+}
+
+// Scripting: gets or sets "Align"; none without data to set.
+std::optional<std::expected<void, Error>> AbstractSpinner::script_alignment(
+    const Message& message, bool get, Message& reply) {
+  if (get) {
+    return reply.add_int32("result", static_cast<std::int32_t>(alignment_));
+  }
+  if (const auto align = message.find_int32("data")) {
+    set_alignment(static_cast<layout::HorizontalAlignment>(*align));
+    return std::expected<void, Error>();
+  }
+  return std::nullopt;
+}
+
+// Scripting: gets or sets "ButtonStyle"; none without data to set.
+std::optional<std::expected<void, Error>> AbstractSpinner::script_button_style(
+    const Message& message, bool get, Message& reply) {
+  if (get) {
+    return reply.add_int32("result", static_cast<std::int32_t>(button_style_));
+  }
+  if (const auto style = message.find_int32("data")) {
+    if (*style < 0 ||
+        *style > static_cast<std::int32_t>(SpinnerButtonStyle::plus_minus)) {
+      return failure(ErrorCode::out_of_range, "no such button style");
+    }
+    set_button_style(static_cast<SpinnerButtonStyle>(*style));
+    return std::expected<void, Error>();
+  }
+  return std::nullopt;
+}
+
+// Scripting: gets or sets "Divider"; none without data to set.
+std::optional<std::expected<void, Error>> AbstractSpinner::script_divider(
+    const Message& message, bool get, Message& reply) {
+  if (get) {
+    return reply.add_float("result", divider_);
+  }
+  if (const auto divider = message.find_float("data")) {
+    set_divider(*divider);
+    return std::expected<void, Error>();
+  }
+  return std::nullopt;
 }
 
 void AbstractSpinner::make_focus(bool focus) { text_view_->make_focus(focus); }

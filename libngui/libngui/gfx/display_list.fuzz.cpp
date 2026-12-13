@@ -24,10 +24,8 @@ using ngui::gfx::OpCode;
 // away.
 volatile std::uint64_t sink = 0;
 
-// Reads every array of every operation, of this list and of its children,
-// so that the sanitizers see any access a backend would make; returns the
-// number of operations of this list the iterator yielded.
-std::uint32_t touch(const DisplayList& list) {
+// Sums up the rectangles of every clip of the list.
+std::uint64_t touch_clips(const DisplayList& list) {
   std::uint64_t sum = 0;
   for (std::uint32_t i = 0; i < list.clip_count(); i++) {
     for (const auto& rect : list.clip(i)) {
@@ -35,49 +33,71 @@ std::uint32_t touch(const DisplayList& list) {
              static_cast<std::uint32_t>(rect.y1);
     }
   }
+  return sum;
+}
+
+// Sums up the arrays of a glyph run operation.
+std::uint64_t touch_glyph_run(const Op& op) {
+  std::uint64_t sum = 0;
+  for (std::uint32_t glyph : op.glyphs()) {
+    sum += glyph;
+  }
+  for (const auto& position : op.positions()) {
+    sum += position.x > 0 ? 1 : 0;
+  }
+  for (std::uint32_t cluster : op.clusters()) {
+    sum += cluster;
+  }
+  for (char8_t c : op.text()) {
+    sum += c;
+  }
+  return sum;
+}
+
+// Sums up the arrays of one operation that its code says it has.
+std::uint64_t touch_arrays(const Op& op) {
+  std::uint64_t sum = 0;
+  switch (op.code()) {
+    case OpCode::fill_convex_polygon:
+    case OpCode::stroke_polyline:
+      for (const auto& point : op.points()) {
+        sum += point.x != point.y ? 1 : 0;
+      }
+      break;
+    case OpCode::fill_path:
+    case OpCode::stroke_path:
+      for (const auto verb : op.path_verbs()) {
+        sum += static_cast<std::uint8_t>(verb);
+      }
+      for (const auto& point : op.path_points()) {
+        sum += point.x != point.y ? 1 : 0;
+      }
+      sum += op.to_path().verbs().size();
+      break;
+    case OpCode::draw_lines:
+      for (const auto& line : op.lines()) {
+        sum += line.color.a > 0.5F ? 1 : 0;
+      }
+      break;
+    case OpCode::draw_glyph_run:
+      sum += touch_glyph_run(op);
+      break;
+    default:
+      break;
+  }
+  return sum;
+}
+
+// Reads every array of every operation, of this list and of its children,
+// so that the sanitizers see any access a backend would make; returns the
+// number of operations of this list the iterator yielded.
+std::uint32_t touch(const DisplayList& list) {
+  std::uint64_t sum = touch_clips(list);
   std::uint32_t count = 0;
   for (const Op& op : list.ops()) {
     count++;
     sum += op.clip_index() + op.payload().size();
-    switch (op.code()) {
-      case OpCode::fill_convex_polygon:
-      case OpCode::stroke_polyline:
-        for (const auto& point : op.points()) {
-          sum += point.x != point.y ? 1 : 0;
-        }
-        break;
-      case OpCode::fill_path:
-      case OpCode::stroke_path:
-        for (const auto verb : op.path_verbs()) {
-          sum += static_cast<std::uint8_t>(verb);
-        }
-        for (const auto& point : op.path_points()) {
-          sum += point.x != point.y ? 1 : 0;
-        }
-        sum += op.to_path().verbs().size();
-        break;
-      case OpCode::draw_lines:
-        for (const auto& line : op.lines()) {
-          sum += line.color.a > 0.5F ? 1 : 0;
-        }
-        break;
-      case OpCode::draw_glyph_run:
-        for (std::uint32_t glyph : op.glyphs()) {
-          sum += glyph;
-        }
-        for (const auto& position : op.positions()) {
-          sum += position.x > 0 ? 1 : 0;
-        }
-        for (std::uint32_t cluster : op.clusters()) {
-          sum += cluster;
-        }
-        for (char8_t c : op.text()) {
-          sum += c;
-        }
-        break;
-      default:
-        break;
-    }
+    sum += touch_arrays(op);
   }
   for (const auto& child : list.children()) {
     touch(*child);

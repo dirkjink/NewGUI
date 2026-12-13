@@ -11,6 +11,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <libngui/export.hpp>
@@ -225,14 +226,48 @@ class LIBNGUI_EXPORT TextLayout {
     std::optional<TextDirection> direction;
   };
 
+  // Where measure() puts what it finds: the carets from offset from, the
+  // glyph runs, and the clusters of a line with right-to-left runs (each
+  // nullptr if not wanted).
+  struct MeasureOutput {
+    std::size_t from;
+    std::vector<float>* carets;
+    std::vector<Segment>* segments;
+    std::vector<Cluster>* clusters;
+  };
+
   void layout(const TextSystem& system);
+  void apply_line_breaks();
   std::size_t find_line_break(const TextSystem& system, std::size_t from,
                               float* line_ascent, float* line_descent,
                               float* width) const;
+  std::size_t break_inside_word(const TextSystem& system,
+                                std::size_t from_offset, float max_width,
+                                float* line_ascent, float* line_descent,
+                                float* width) const;
   float measure(const TextSystem& system, std::size_t from, std::size_t to,
                 float x, std::vector<float>* carets,
                 std::vector<Segment>* segments, LineData* visual = nullptr,
                 Paragraph* paragraph = nullptr) const;
+  void order_runs(const TextSystem& system, Paragraph* paragraph,
+                  std::size_t from, std::size_t text_end,
+                  std::vector<DirectionRun>* runs) const;
+  [[nodiscard]] LineData* visual_line(const TextSystem& system,
+                                      Paragraph* paragraph,
+                                      const std::vector<DirectionRun>& runs,
+                                      LineData* visual) const;
+  [[nodiscard]] float measure_run(const TextSystem& system,
+                                  const DirectionRun& run, float position,
+                                  const MeasureOutput& output) const;
+  [[nodiscard]] std::vector<std::pair<std::size_t, std::size_t>> pieces_of(
+      const DirectionRun& run) const;
+  [[nodiscard]] float measure_tab(std::size_t i, bool right_to_left,
+                                  float position,
+                                  const MeasureOutput& output) const;
+  [[nodiscard]] float measure_text(const TextSystem& system,
+                                   const DirectionRun& run, std::size_t i,
+                                   std::size_t j, float position,
+                                   const MeasureOutput& output) const;
   [[nodiscard]] float measure_up_to(const TextSystem& system, std::size_t from,
                                     std::size_t to, float x,
                                     float max_width) const;
@@ -254,6 +289,8 @@ class LIBNGUI_EXPORT TextLayout {
                                         std::size_t index,
                                         bool right_edge) const;
   [[nodiscard]] std::size_t on_boundary(std::size_t offset) const;
+  [[nodiscard]] std::size_t cluster_offset_at(std::int32_t line_num,
+                                              float x) const;
   void metrics(const TextSystem& system, std::size_t from, std::size_t to,
                float* ascent, float* descent) const;
   [[nodiscard]] const TextStyleRun& run_at(std::size_t offset) const;

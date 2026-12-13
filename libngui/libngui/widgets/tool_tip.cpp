@@ -336,29 +336,12 @@ const View* details::ToolTipPopup::owner() const { return owner_; }
 
 bool details::ToolTipPopup::is_hidden() const { return hidden_; }
 
-// Tries to find the right frame to show the tool tip in, trying to use the
-// alignment that the tool tip specifies. Makes sure the tool tip can be shown
-// on screen in its entirety, ie. it will resize the window if necessary.
-void details::ToolTipPopup::reset_frame(gfx::Point screen_where) {
-  where_ = screen_where;
-  if (view_ == nullptr) {
-    return;
-  }
+namespace {
 
-  // NewGUI: Haiku's sizes are one less than the pixel counts of
-  // preferred_size(); the border is outside them.
-  const gfx::Size preferred = view_->preferred_size();
-  float width = preferred.w - 2 - 1;
-  float height = preferred.h - 2 - 1;
-  BPoint where(screen_where.x, screen_where.y);
-  BRect screen_frame =
-      ngui::details::screen_frame_at(screen_where).InsetBySelf(2, 2);
-  const gfx::Point relative = tip_->mouse_relative_location();
-  const BPoint offset(relative.x, relative.y);
-
-  // Ensure that the tip can be placed on screen completely
-  width = std::min(width, screen_frame.Width());
-
+// The height of a tip of \a width at \a where: cut to the room above or
+// below the cursor when there is none beside it.
+float height_beside_cursor(float width, float height, BPoint where,
+                           BPoint offset, const BRect& screen_frame) {
   if (width > where.x - screen_frame.left &&
       width > screen_frame.right - where.x) {
     // There is no space to put the tip to the left or the right of the
@@ -371,12 +354,16 @@ void details::ToolTipPopup::reset_frame(gfx::Point screen_where) {
       height = screen_frame.bottom - where.y - offset.y;
     }
   }
+  return height;
+}
 
-  // Find best alignment, starting with the requested one
-  layout::Alignment alignment = tip_->alignment();
-  BPoint location = where;
+// Places \a location horizontally by \a horizontal; true if the tip does
+// not fit there.
+bool place_horizontally(layout::HorizontalAlignment horizontal, float width,
+                        BPoint offset, const BRect& screen_frame,
+                        BPoint& location) {
   bool does_not_fit = false;
-  switch (alignment.horizontal) {
+  switch (horizontal) {
     case layout::HorizontalAlignment::left:
       location.x -= width + offset.x;
       if (location.x < screen_frame.left) {
@@ -403,26 +390,26 @@ void details::ToolTipPopup::reset_frame(gfx::Point screen_where) {
       }
       break;
   }
+  return does_not_fit;
+}
 
-  if ((does_not_fit &&
-       alignment.vertical == layout::VerticalAlignment::middle) ||
-      (alignment.vertical == layout::VerticalAlignment::middle &&
-       alignment.horizontal == layout::HorizontalAlignment::center)) {
-    alignment.vertical = layout::VerticalAlignment::bottom;
-  }
-
+// Places \a location vertically by \a vertical, on the other side or
+// under the cursor if the tip does not fit there.
+void place_vertically(layout::VerticalAlignment vertical, float height,
+                      BPoint where, BPoint offset, const BRect& screen_frame,
+                      BPoint& location) {
   // Adjust the tooltip position in cases where it would be partly out of the
   // screen frame. Try to fit the tooltip on the requested side of the
   // cursor, if that fails, try the opposite side, and if that fails again,
   // give up and leave the tooltip under the mouse cursor.
   bool first_try = true;
   while (true) {
-    switch (alignment.vertical) {
+    switch (vertical) {
       case layout::VerticalAlignment::top:
         location.y = where.y - height - offset.y;
         if (location.y < screen_frame.top) {
-          alignment.vertical = first_try ? layout::VerticalAlignment::bottom
-                                         : layout::VerticalAlignment::middle;
+          vertical = first_try ? layout::VerticalAlignment::bottom
+                               : layout::VerticalAlignment::middle;
           first_try = false;
           continue;
         }
@@ -440,8 +427,8 @@ void details::ToolTipPopup::reset_frame(gfx::Point screen_where) {
       default:
         location.y = where.y + offset.y;
         if (location.y + height > screen_frame.bottom) {
-          alignment.vertical = first_try ? layout::VerticalAlignment::top
-                                         : layout::VerticalAlignment::middle;
+          vertical = first_try ? layout::VerticalAlignment::top
+                               : layout::VerticalAlignment::middle;
           first_try = false;
           continue;
         }
@@ -449,9 +436,11 @@ void details::ToolTipPopup::reset_frame(gfx::Point screen_where) {
     }
     break;
   }
+}
 
-  where = location;
-
+// Cuts the tip at \a where of \a width and \a height to \a screen_frame.
+void cut_to_screen(const BRect& screen_frame, BPoint& where, float& width,
+                   float& height) {
   // Cut off any out-of-screen areas
   // NewGUI: by the part outside; Haiku subtracted the negative distance on
   // the left and the top (the tip grew) and subtracted the distance at the
@@ -469,6 +458,54 @@ void details::ToolTipPopup::reset_frame(gfx::Point screen_where) {
   } else if (screen_frame.bottom < where.y + height) {
     height = screen_frame.bottom - where.y;
   }
+}
+
+}  // namespace
+
+// Tries to find the right frame to show the tool tip in, trying to use the
+// alignment that the tool tip specifies. Makes sure the tool tip can be shown
+// on screen in its entirety, ie. it will resize the window if necessary.
+void details::ToolTipPopup::reset_frame(gfx::Point screen_where) {
+  where_ = screen_where;
+  if (view_ == nullptr) {
+    return;
+  }
+
+  // NewGUI: Haiku's sizes are one less than the pixel counts of
+  // preferred_size(); the border is outside them.
+  const gfx::Size preferred = view_->preferred_size();
+  float width = preferred.w - 2 - 1;
+  float height = preferred.h - 2 - 1;
+  BPoint where(screen_where.x, screen_where.y);
+  BRect screen_frame =
+      ngui::details::screen_frame_at(screen_where).InsetBySelf(2, 2);
+  const gfx::Point relative = tip_->mouse_relative_location();
+  const BPoint offset(relative.x, relative.y);
+
+  // Ensure that the tip can be placed on screen completely
+  width = std::min(width, screen_frame.Width());
+
+  height = height_beside_cursor(width, height, where, offset, screen_frame);
+
+  // Find best alignment, starting with the requested one
+  layout::Alignment alignment = tip_->alignment();
+  BPoint location = where;
+  const bool does_not_fit = place_horizontally(alignment.horizontal, width,
+                                               offset, screen_frame, location);
+
+  if ((does_not_fit &&
+       alignment.vertical == layout::VerticalAlignment::middle) ||
+      (alignment.vertical == layout::VerticalAlignment::middle &&
+       alignment.horizontal == layout::HorizontalAlignment::center)) {
+    alignment.vertical = layout::VerticalAlignment::bottom;
+  }
+
+  place_vertically(alignment.vertical, height, where, offset, screen_frame,
+                   location);
+
+  where = location;
+
+  cut_to_screen(screen_frame, where, width, height);
 
   // Change window frame: NewGUI: the popup with its border around it
   view_->move_to({where.x - 1, where.y - 1});

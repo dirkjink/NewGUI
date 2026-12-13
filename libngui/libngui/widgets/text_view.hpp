@@ -493,12 +493,40 @@ class LIBNGUI_EXPORT TextView : public View {
       const gfx::Rect& rect) const;
   std::function<bool(std::size_t, bool)> line_breaks();
   void refresh(std::optional<std::int32_t> scroll_to = std::nullopt);
+  void on_look_changed();
+  void on_input_method_event(Message* message);
+  void on_remove_word(const Message& message);
+  void on_track_ping();
+  void on_caret_blink();
+  void paste_text(const Message& clip, std::string_view pasted);
   void handle_backspace(std::int32_t modifiers = -1);
   void handle_arrow_key(std::uint8_t arrow_key, std::int32_t modifiers = -1);
   void select_from_anchor(std::int32_t previous_caret, std::int32_t* sel_start,
                           std::int32_t* sel_end) const;
+  void extend_selection_backward(std::int32_t last_click_offset,
+                                 std::int32_t* sel_start,
+                                 std::int32_t* sel_end) const;
+  void extend_selection_forward(std::int32_t last_click_offset,
+                                std::int32_t* sel_start,
+                                std::int32_t* sel_end) const;
+  void move_caret_left(ModifierFlags flags, std::int32_t* sel_start,
+                       std::int32_t* sel_end);
+  void move_caret_right(ModifierFlags flags, std::int32_t* sel_start,
+                        std::int32_t* sel_end);
+  void move_caret_up(ModifierFlags flags, std::int32_t* sel_start,
+                     std::int32_t* sel_end);
+  void move_caret_down(ModifierFlags flags, std::int32_t* sel_start,
+                       std::int32_t* sel_end);
   void handle_delete(std::int32_t modifiers = -1);
   void handle_page_key(std::uint8_t page_key, std::int32_t modifiers = -1);
+  void move_caret_home(ModifierFlags flags, std::int32_t* sel_start,
+                       std::int32_t* sel_end);
+  void move_caret_end(ModifierFlags flags, std::int32_t* sel_start,
+                      std::int32_t* sel_end);
+  void move_page_up(bool shift_key_down, std::int32_t* sel_start,
+                    std::int32_t* sel_end);
+  void move_page_down(bool shift_key_down, std::int32_t* sel_start,
+                      std::int32_t* sel_end);
   void handle_alpha_key(std::string_view bytes);
   void do_insert_text(std::string_view text, std::int32_t offset,
                       const TextRunArray* runs = nullptr, bool refresh = true);
@@ -537,6 +565,10 @@ class LIBNGUI_EXPORT TextView : public View {
   void stop_mouse_tracking();
   bool perform_mouse_up(gfx::Point where);
   bool perform_mouse_moved(gfx::Point where);
+  void extend_tracking_by_lines(TrackState* tracking,
+                                std::int32_t current_offset) const;
+  void extend_tracking_by_words(TrackState* tracking,
+                                std::int32_t current_offset);
   void perform_auto_scrolling();
   void show_context_menu(gfx::Point where);
   void track_mouse(gfx::Point where, const Message* message);
@@ -564,6 +596,9 @@ class LIBNGUI_EXPORT TextView : public View {
   [[nodiscard]] float text_width() const;
   [[nodiscard]] float full_text_height() const;
   [[nodiscard]] static float uneditable_tint();
+  std::expected<void, Error> replace_accessible_text(
+      accessibility::AccessibleAction action, const Message& data);
+  std::expected<void, Error> select_accessible_text(const Message& data);
 
   std::string text_;
   text::TextLayout layout_;

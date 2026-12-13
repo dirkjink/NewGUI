@@ -52,6 +52,27 @@ bool valid_page(const PrintPage& page) {
          page.size.h <= gfx::pdf_max_page_size;
 }
 
+// Draws \a pages into \a document, each on a page of its own.
+std::expected<void, Error> draw_pages(gfx::PdfDocument& document,
+                                      std::span<const PrintPage> pages) {
+  for (const PrintPage& page : pages) {
+    if (auto begun = document.begin_page(page.size); !begun.has_value()) {
+      return begun;
+    }
+    for (const PrintPage::Placement& placement : page.placements) {
+      if (placement.list == nullptr) {
+        continue;
+      }
+      auto drawn = document.draw(*placement.list, placement.area, placement.at,
+                                 placement.points_per_pixel);
+      if (!drawn.has_value()) {
+        return drawn;
+      }
+    }
+  }
+  return {};
+}
+
 }  // namespace
 
 struct SkiaPrintService::Data {
@@ -170,20 +191,8 @@ std::expected<void, Error> SkiaPrintService::print(
   }
   {
     gfx::PdfDocument document(data_->backend, *out, pdf);
-    for (const PrintPage& page : pages) {
-      if (auto begun = document.begin_page(page.size); !begun.has_value()) {
-        return begun;
-      }
-      for (const PrintPage::Placement& placement : page.placements) {
-        if (placement.list == nullptr) {
-          continue;
-        }
-        auto drawn = document.draw(*placement.list, placement.area,
-                                   placement.at, placement.points_per_pixel);
-        if (!drawn.has_value()) {
-          return drawn;
-        }
-      }
+    if (auto drawn = draw_pages(document, pages); !drawn.has_value()) {
+      return drawn;
     }
     if (auto closed = document.close(); !closed.has_value()) {
       return closed;

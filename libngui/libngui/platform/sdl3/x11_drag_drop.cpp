@@ -385,119 +385,152 @@ void request_next(const Xlib& x, ::Window ours, Target& target) {
   (void)x.flush(target.display);
 }
 
+// The types the source offers in its XdndTypeList, which it has for more
+// than three.
+void read_type_list(const Xlib& x, Target& target) {
+  const Atoms& atoms = target.atoms;
+  // more than three types: in XdndTypeList of the source, which
+  // may be gone
+  const WindowErrorTrap trap(x, target.display);
+  Atom type = None;
+  int format = 0;
+  unsigned long count = 0;
+  unsigned long after = 0;
+  unsigned char* data = nullptr;
+  // Xlib gives 32-bit data as an array of long, other formats as
+  // bytes or shorts
+  if (x.get_window_property(target.display, target.source, atoms.type_list, 0,
+                            1024, False, XA_ATOM, &type, &format, &count,
+                            &after, &data) == Success &&
+      data != nullptr && type == XA_ATOM && format == 32) {
+    const auto* list = reinterpret_cast<const Atom*>(data);
+    target.offered.assign(list, list + count);
+  }
+  if (data != nullptr) {
+    x.free(data);
+  }
+}
+
+// XdndEnter: a drag comes in, with the types its source offers.
+void on_enter(const Xlib& x, const XClientMessageEvent& message,
+              Target& target) {
+  // a drop whose data has not all come is given up: its source stopped
+  // sending it (or the user drags anew before it came); kept, its state
+  // took the next drops' data and held off their leaves
+  if (!target.pending.empty()) {
+    push(SDL_EVENT_DROP_COMPLETE, target);
+    forget_data(target);
+  }
+  target.source = static_cast<::Window>(message.data.l[0]);
+  target.offered.clear();
+  target.begun = false;
+  if ((message.data.l[1] & 1) != 0) {
+    read_type_list(x, target);
+  } else {
+    for (int i = 2; i <= 4; i++) {
+      if (message.data.l[i] != 0) {
+        target.offered.push_back(static_cast<Atom>(message.data.l[i]));
+      }
+    }
+  }
+}
+
+// XdndPosition: the drag moves over the window.
+void on_position(const Xlib& x, const XClientMessageEvent& message,
+                 Target& target) {
+  const Atoms& atoms = target.atoms;
+  const ::Window ours = message.window;
+  const int root_x = static_cast<int>((message.data.l[2] >> 16) & 0xffff);
+  const int root_y = static_cast<int>(message.data.l[2] & 0xffff);
+  int x0 = 0;
+  int y0 = 0;
+  ::Window child = 0;
+  (void)x.translate_coordinates(target.display,
+                                x.root_window_of(target.display), ours, root_x,
+                                root_y, &x0, &y0, &child);
+  const float density = SDL_GetWindowPixelDensity(target.sdl);
+  const float scale = density > 0 ? density : 1;
+  target.where = {static_cast<float>(x0) / scale,
+                  static_cast<float>(y0) / scale};
+  if (!target.begun) {
+    target.begun = true;
+    push(SDL_EVENT_DROP_BEGIN, target);
+  }
+  push(SDL_EVENT_DROP_POSITION, target);
+  // accepted, as a copy; positions wanted anywhere in the window
+  send(x, target, ours, atoms.status, 1 | 2,
+       static_cast<long>(atoms.action_copy));
+}
+
+// XdndLeave: the drag left the window without a drop.
+void on_leave(Target& target) {
+  // not while the drop's data comes: Mutter, which hands drags of
+  // Wayland programs to X11 windows, sends XdndLeave right after
+  // XdndDrop (drag_grab_release() ends its grab, and that leaves the
+  // window); ending the drop here dropped the data on its way, and
+  // nothing arrived
+  if (!target.pending.empty()) {
+    return;
+  }
+  push(SDL_EVENT_DROP_COMPLETE, target);
+  target.source = 0;
+  target.begun = false;
+}
+
+// XdndDrop: the drag ends here; its data is asked for type by type.
+void on_drop(const Xlib& x, const XClientMessageEvent& message,
+             Target& target) {
+  const Atoms& atoms = target.atoms;
+  const ::Window ours = message.window;
+  target.time = static_cast<Time>(message.data.l[2]);
+  forget_data(target);
+  // each MIME type once, in the source's order; text as UTF-8 where
+  // the source offers it
+  for (const Atom atom : target.offered) {
+    const std::string name = name_of(x, target.display, atom);
+    const std::string mime = mime_of(name);
+    if (mime.empty()) {
+      continue;
+    }
+    const bool utf8 =
+        atom == atoms.utf8_string || name.find("utf-8") != std::string::npos;
+    bool known = false;
+    for (auto& [other, otherMime] : target.pending) {
+      if (otherMime != mime) {
+        continue;
+      }
+      known = true;
+      if (utf8) {
+        other = atom;
+      }
+    }
+    if (!known) {
+      target.pending.emplace_back(atom, mime);
+    }
+  }
+  request_next(x, ours, target);
+}
+
 void client_message_of(const Xlib& x, const XClientMessageEvent& message,
                        Target& target) {
   const Atoms& atoms = target.atoms;
-  const ::Window ours = message.window;
   if (message.message_type == atoms.enter) {
-    // a drop whose data has not all come is given up: its source stopped
-    // sending it (or the user drags anew before it came); kept, its state
-    // took the next drops' data and held off their leaves
-    if (!target.pending.empty()) {
-      push(SDL_EVENT_DROP_COMPLETE, target);
-      forget_data(target);
-    }
-    target.source = static_cast<::Window>(message.data.l[0]);
-    target.offered.clear();
-    target.begun = false;
-    if ((message.data.l[1] & 1) != 0) {
-      // more than three types: in XdndTypeList of the source, which
-      // may be gone
-      const WindowErrorTrap trap(x, target.display);
-      Atom type = None;
-      int format = 0;
-      unsigned long count = 0;
-      unsigned long after = 0;
-      unsigned char* data = nullptr;
-      // Xlib gives 32-bit data as an array of long, other formats as
-      // bytes or shorts
-      if (x.get_window_property(target.display, target.source, atoms.type_list,
-                                0, 1024, False, XA_ATOM, &type, &format, &count,
-                                &after, &data) == Success &&
-          data != nullptr && type == XA_ATOM && format == 32) {
-        const auto* list = reinterpret_cast<const Atom*>(data);
-        target.offered.assign(list, list + count);
-      }
-      if (data != nullptr) {
-        x.free(data);
-      }
-    } else {
-      for (int i = 2; i <= 4; i++) {
-        if (message.data.l[i] != 0) {
-          target.offered.push_back(static_cast<Atom>(message.data.l[i]));
-        }
-      }
-    }
+    on_enter(x, message, target);
     return;
   }
   if (std::cmp_not_equal(message.data.l[0], target.source)) {
     return;
   }
   if (message.message_type == atoms.position) {
-    const int root_x = static_cast<int>((message.data.l[2] >> 16) & 0xffff);
-    const int root_y = static_cast<int>(message.data.l[2] & 0xffff);
-    int x0 = 0;
-    int y0 = 0;
-    ::Window child = 0;
-    (void)x.translate_coordinates(target.display,
-                                  x.root_window_of(target.display), ours,
-                                  root_x, root_y, &x0, &y0, &child);
-    const float density = SDL_GetWindowPixelDensity(target.sdl);
-    const float scale = density > 0 ? density : 1;
-    target.where = {static_cast<float>(x0) / scale,
-                    static_cast<float>(y0) / scale};
-    if (!target.begun) {
-      target.begun = true;
-      push(SDL_EVENT_DROP_BEGIN, target);
-    }
-    push(SDL_EVENT_DROP_POSITION, target);
-    // accepted, as a copy; positions wanted anywhere in the window
-    send(x, target, ours, atoms.status, 1 | 2,
-         static_cast<long>(atoms.action_copy));
+    on_position(x, message, target);
     return;
   }
   if (message.message_type == atoms.leave) {
-    // not while the drop's data comes: Mutter, which hands drags of
-    // Wayland programs to X11 windows, sends XdndLeave right after
-    // XdndDrop (drag_grab_release() ends its grab, and that leaves the
-    // window); ending the drop here dropped the data on its way, and
-    // nothing arrived
-    if (!target.pending.empty()) {
-      return;
-    }
-    push(SDL_EVENT_DROP_COMPLETE, target);
-    target.source = 0;
-    target.begun = false;
+    on_leave(target);
     return;
   }
   if (message.message_type == atoms.drop) {
-    target.time = static_cast<Time>(message.data.l[2]);
-    forget_data(target);
-    // each MIME type once, in the source's order; text as UTF-8 where
-    // the source offers it
-    for (const Atom atom : target.offered) {
-      const std::string name = name_of(x, target.display, atom);
-      const std::string mime = mime_of(name);
-      if (mime.empty()) {
-        continue;
-      }
-      const bool utf8 =
-          atom == atoms.utf8_string || name.find("utf-8") != std::string::npos;
-      bool known = false;
-      for (auto& [other, otherMime] : target.pending) {
-        if (otherMime != mime) {
-          continue;
-        }
-        known = true;
-        if (utf8) {
-          other = atom;
-        }
-      }
-      if (!known) {
-        target.pending.emplace_back(atom, mime);
-      }
-    }
-    request_next(x, ours, target);
+    on_drop(x, message, target);
   }
 }
 

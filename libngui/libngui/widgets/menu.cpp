@@ -158,6 +158,104 @@ bool choose_trigger(std::string_view title, std::int32_t& index,
   return false;
 }
 
+// The modifier symbols the shortcuts of a column of items show.
+struct ShortcutSymbols {
+  bool command = false;
+  bool control = false;
+  bool shift = false;
+  bool option = false;
+
+  // Notes the symbols of a shortcut with \a modifiers.
+  void note(ModifierFlags modifiers) {
+    if (modifiers.has(Modifier::command)) {
+      command = true;
+    }
+
+    if (modifiers.has(Modifier::control)) {
+      control = true;
+    }
+
+    if (modifiers.has(Modifier::shift)) {
+      shift = true;
+    }
+
+    if (modifiers.has(Modifier::option)) {
+      option = true;
+    }
+  }
+
+  // Adds the width of each noted symbol to \a right.
+  void add_widths(float& right) const {
+    // NewGUI: the symbols of the keys that are Command and Control (Alt and
+    // Ctrl as in Haiku's default keymap, Application::set_command_key())
+    if (command) {
+      right += details::menu_symbol_width(details::command_symbol()) + 1;
+    }
+
+    if (control) {
+      right += details::menu_symbol_width(details::control_symbol()) + 1;
+    }
+
+    if (option) {
+      right += details::menu_symbol_width(details::MenuSymbol::option) + 1;
+    }
+
+    if (shift) {
+      right += details::menu_symbol_width(details::MenuSymbol::shift) + 1;
+    }
+  }
+};
+
+// calc_frame() of a menu without a supermenu: moves \a frame onto
+// \a screen_frame.
+void move_onto_screen(compat::BRect& frame, const compat::BRect& screen_frame) {
+  if (frame.bottom > screen_frame.bottom) {
+    frame.OffsetBy(0, screen_frame.bottom - frame.bottom);
+  } else if (frame.top < screen_frame.top) {
+    frame.OffsetBy(0, -frame.top);
+  }
+
+  if (frame.right > screen_frame.right) {
+    frame.OffsetBy(screen_frame.right - frame.right, 0);
+  } else if (frame.left < screen_frame.left) {
+    frame.OffsetBy(-frame.left, 0);
+  }
+}
+
+// calc_frame() of a submenu of a column: to the left of its item
+// (\a item_frame) if it does not fit to the right.
+void place_beside_item(compat::BRect& frame, const compat::BRect& screen_frame,
+                       const gfx::Rect& item_frame) {
+  if (frame.right > screen_frame.right) {
+    frame.OffsetBy(-(item_frame.width() - 1) - frame.Width() - 2, 0);
+  }
+
+  if (frame.left < 0) {
+    frame.OffsetBy(-frame.left + 6, 0);
+  }
+
+  if (frame.bottom > screen_frame.bottom) {
+    frame.OffsetBy(0, screen_frame.bottom - frame.bottom);
+  }
+}
+
+// calc_frame() of a submenu of a row: above its item (\a item_frame) if it
+// does not fit below and there is more space above.
+void place_below_item(compat::BRect& frame, const compat::BRect& screen_frame,
+                      const gfx::Rect& item_frame) {
+  if (frame.bottom > screen_frame.bottom) {
+    float space_below = screen_frame.bottom - frame.top;
+    float space_over = frame.top - screen_frame.top - (item_frame.height() - 1);
+    if (space_over > space_below) {
+      frame.OffsetBy(0, -(item_frame.height() - 1) - frame.Height() - 3);
+    }
+  }
+
+  if (frame.right > screen_frame.right) {
+    frame.OffsetBy(screen_frame.right - frame.right, 0);
+  }
+}
+
 }  // namespace
 
 // #pragma mark - Menu
@@ -936,10 +1034,7 @@ void Menu::compute_column_layout(std::int32_t index, bool /* best_fit*/,
                                  bool move_items,
                                  const gfx::Rect* override_frame,
                                  gfx::Rect& frame) {
-  bool command = false;
-  bool control = false;
-  bool shift = false;
-  bool option = false;
+  ShortcutSymbols symbols;
   bool submenu = false;
 
   if (index > 0) {
@@ -966,21 +1061,7 @@ void Menu::compute_column_layout(std::int32_t index, bool /* best_fit*/,
 
     if (item->modifiers_.raw() != 0 && item->shortcut_ != 0) {
       width += font_size;
-      if (item->modifiers_.has(Modifier::command)) {
-        command = true;
-      }
-
-      if (item->modifiers_.has(Modifier::control)) {
-        control = true;
-      }
-
-      if (item->modifiers_.has(Modifier::shift)) {
-        shift = true;
-      }
-
-      if (item->modifiers_.has(Modifier::option)) {
-        option = true;
-      }
+      symbols.note(item->modifiers_);
     }
 
     item->bounds_.x0 = 0.0F;
@@ -996,23 +1077,7 @@ void Menu::compute_column_layout(std::int32_t index, bool /* best_fit*/,
   }
 
   // Compute the extra space needed for shortcuts and submenus
-  // NewGUI: the symbols of the keys that are Command and Control (Alt and
-  // Ctrl as in Haiku's default keymap, Application::set_command_key())
-  if (command) {
-    frame.x1 += details::menu_symbol_width(details::command_symbol()) + 1;
-  }
-
-  if (control) {
-    frame.x1 += details::menu_symbol_width(details::control_symbol()) + 1;
-  }
-
-  if (option) {
-    frame.x1 += details::menu_symbol_width(details::MenuSymbol::option) + 1;
-  }
-
-  if (shift) {
-    frame.x1 += details::menu_symbol_width(details::MenuSymbol::shift) + 1;
-  }
+  symbols.add_widths(frame.x1);
 
   if (submenu) {
     const gfx::Rect& first = item_at(0)->bounds_;
@@ -1198,44 +1263,11 @@ gfx::Rect Menu::calc_frame(gfx::Point where, bool* scroll_on) {
 
   if (super_menu == nullptr || super_item == nullptr || in_menu_field) {
     // just move the window on screen
-    if (frame.bottom > screen_frame.bottom) {
-      frame.OffsetBy(0, screen_frame.bottom - frame.bottom);
-    } else if (frame.top < screen_frame.top) {
-      frame.OffsetBy(0, -frame.top);
-    }
-
-    if (frame.right > screen_frame.right) {
-      frame.OffsetBy(screen_frame.right - frame.right, 0);
-    } else if (frame.left < screen_frame.left) {
-      frame.OffsetBy(-frame.left, 0);
-    }
+    move_onto_screen(frame, screen_frame);
   } else if (super_menu->layout() == MenuLayout::in_column) {
-    const gfx::Rect item_frame = super_item->frame();
-    if (frame.right > screen_frame.right) {
-      frame.OffsetBy(-(item_frame.width() - 1) - frame.Width() - 2, 0);
-    }
-
-    if (frame.left < 0) {
-      frame.OffsetBy(-frame.left + 6, 0);
-    }
-
-    if (frame.bottom > screen_frame.bottom) {
-      frame.OffsetBy(0, screen_frame.bottom - frame.bottom);
-    }
+    place_beside_item(frame, screen_frame, super_item->frame());
   } else {
-    const gfx::Rect item_frame = super_item->frame();
-    if (frame.bottom > screen_frame.bottom) {
-      float space_below = screen_frame.bottom - frame.top;
-      float space_over =
-          frame.top - screen_frame.top - (item_frame.height() - 1);
-      if (space_over > space_below) {
-        frame.OffsetBy(0, -(item_frame.height() - 1) - frame.Height() - 3);
-      }
-    }
-
-    if (frame.right > screen_frame.right) {
-      frame.OffsetBy(screen_frame.right - frame.right, 0);
-    }
+    place_below_item(frame, screen_frame, super_item->frame());
   }
 
   if (scroll_on != nullptr) {

@@ -86,10 +86,18 @@ class MenuTracker : public MenuTracking {
   };
 
   void evaluate(bool buttons_changed);
+  bool scroll_menu_under_mouse(widgets::Menu* deepest);
+  widgets::MenuItem* hover_menu(widgets::Menu* level);
+  widgets::MenuItem* hover_bar(widgets::Menu* deepest);
+  void update_state_close(widgets::Menu* level, widgets::MenuItem* item);
+  void update_bar_state_close(widgets::MenuItem* item);
   void set_sticky(bool sticky);
   void steal_focus();
   void restore_focus();
   void key_down(widgets::Menu* menu, char key, std::string_view bytes);
+  void on_left_arrow(widgets::Menu* menu, char key, std::string_view bytes);
+  static void scroll_page(const widgets::Menu* menu, char key);
+  void choose_by_trigger(widgets::Menu* menu, std::string_view bytes);
   bool select_next_item(widgets::Menu* menu, widgets::MenuItem* item,
                         bool forward);
   widgets::MenuItem* next_item(const widgets::Menu* menu,
@@ -101,6 +109,9 @@ class MenuTracker : public MenuTracking {
   static bool on_screen(const widgets::Menu* menu, gfx::Point screen);
   void update_state_open_select(widgets::Menu* menu, widgets::MenuItem* item,
                                 gfx::Point screen);
+  static bool in_navigation_area(const widgets::Menu* menu, const Level& level,
+                                 compat::BPoint position,
+                                 bool in_nav_area_rect_above);
   static void update_navigation_area(widgets::Menu* menu, gfx::Point screen,
                                      Level& level);
   void schedule_tick(Clock::Time when);

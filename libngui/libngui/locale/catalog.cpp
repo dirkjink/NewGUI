@@ -76,6 +76,19 @@ std::string_view header_field(std::string_view header, std::string_view name) {
   return {};
 }
 
+// The language and the plural rule from the \a header of a .mo file; a
+// plural rule that cannot be read leaves \a plural as it is.
+void read_header(std::string_view header, std::string* language,
+                 details::PluralForms* plural) {
+  *language = header_field(header, "Language");
+  if (const std::string_view rule = header_field(header, "Plural-Forms");
+      !rule.empty()) {
+    if (auto parsed = details::PluralForms::parse(rule)) {
+      *plural = std::move(*parsed);
+    }
+  }
+}
+
 // The \a index'th form of a translation (forms joined by \0), or nullptr.
 const char* form(const std::string& translation, std::size_t index) {
   std::size_t at = 0;
@@ -203,14 +216,8 @@ std::expected<std::shared_ptr<const Catalog>, Error> Catalog::from_data(
         return failure(ErrorCode::bad_data,
                        "the strings of the .mo file overlap too much");
       }
-      catalog->data_->language = header_field(translation, "Language");
-      if (const std::string_view rule =
-              header_field(translation, "Plural-Forms");
-          !rule.empty()) {
-        if (auto plural = details::PluralForms::parse(rule)) {
-          catalog->data_->plural = std::move(*plural);
-        }
-      }
+      read_header(translation, &catalog->data_->language,
+                  &catalog->data_->plural);
       continue;
     }
     // a plural message by its singular

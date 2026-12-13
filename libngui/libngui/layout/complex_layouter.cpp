@@ -389,39 +389,8 @@ bool ComplexLayouter::add_optimizer_constraints() {
   for (std::int32_t i = 0; i < element_count_; i++) {
     Constraint* constraint = constraints_[static_cast<std::size_t>(i)];
     while (constraint != nullptr) {
-      // NewGUI: all constraints go to the optimizer, except maximums of
-      // "unlimited", which no layout reaches. Haiku left out those it
-      // considered redundant because the bounds of the sums were
-      // already stricter than what the constraint gives alone. But the
-      // bounds come from the constraints and the optimizer does not
-      // know them, so it broke constraints it never got (elements of
-      // -10.5 pixels, or -7 where exactly 48 were asked for).
-      bool min_redundant = false;
-      bool max_redundant = constraint->effective_max >= unlimited_;
-
-      if (!min_redundant || !max_redundant) {
-        bool success = true;
-        if (constraint->min == constraint->effective_max) {
-          // min and max equal -- add an equality constraint
-          success = optimizer_->add_constraint(
-              constraint->start - 1, constraint->end, constraint->min, true);
-        } else {
-          // min and max not equal -- add them individually,
-          // unless redundant
-          if (!min_redundant) {
-            success |= optimizer_->add_constraint(
-                constraint->start - 1, constraint->end, constraint->min, false);
-          }
-          if (!max_redundant) {
-            success |= optimizer_->add_constraint(
-                constraint->end, constraint->start - 1,
-                -constraint->effective_max, false);
-          }
-        }
-
-        if (!success) {
-          return false;
-        }
+      if (!add_optimizer_constraint(constraint)) {
+        return false;
       }
 
       constraint = constraint->next;
@@ -429,6 +398,47 @@ bool ComplexLayouter::add_optimizer_constraints() {
   }
 
   optimizer_constraints_added_ = true;
+  return true;
+}
+
+// Adds one constraint to the optimizer, as an equality or as its min and max
+// bounds; returns false when the optimizer refuses it.
+bool ComplexLayouter::add_optimizer_constraint(const Constraint* constraint) {
+  // NewGUI: all constraints go to the optimizer, except maximums of
+  // "unlimited", which no layout reaches. Haiku left out those it
+  // considered redundant because the bounds of the sums were
+  // already stricter than what the constraint gives alone. But the
+  // bounds come from the constraints and the optimizer does not
+  // know them, so it broke constraints it never got (elements of
+  // -10.5 pixels, or -7 where exactly 48 were asked for).
+  bool min_redundant = false;
+  bool max_redundant = constraint->effective_max >= unlimited_;
+
+  if (!min_redundant || !max_redundant) {
+    bool success = true;
+    if (constraint->min == constraint->effective_max) {
+      // min and max equal -- add an equality constraint
+      success = optimizer_->add_constraint(
+          constraint->start - 1, constraint->end, constraint->min, true);
+    } else {
+      // min and max not equal -- add them individually,
+      // unless redundant
+      if (!min_redundant) {
+        success |= optimizer_->add_constraint(
+            constraint->start - 1, constraint->end, constraint->min, false);
+      }
+      if (!max_redundant) {
+        success |=
+            optimizer_->add_constraint(constraint->end, constraint->start - 1,
+                                       -constraint->effective_max, false);
+      }
+    }
+
+    if (!success) {
+      return false;
+    }
+  }
+
   return true;
 }
 

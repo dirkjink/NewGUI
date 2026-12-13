@@ -17,6 +17,36 @@ bool is_uri_character(unsigned char c) {
          c == '~' || c == '/';
 }
 
+// The value of the hex digit \a c, or -1.
+int hex_value(char c) {
+  if (c >= '0' && c <= '9') {
+    return c - '0';
+  }
+  if (c >= 'a' && c <= 'f') {
+    return c - 'a' + 10;
+  }
+  if (c >= 'A' && c <= 'F') {
+    return c - 'A' + 10;
+  }
+  return -1;
+}
+
+// \a line with its %XX escapes decoded.
+std::string percent_decoded(std::string_view line) {
+  std::string path;
+  for (std::size_t i = 0; i < line.size(); i++) {
+    if (line[i] == '%' && i + 2 < line.size() && hex_value(line[i + 1]) >= 0 &&
+        hex_value(line[i + 2]) >= 0) {
+      path += static_cast<char>((hex_value(line[i + 1]) * 16) +
+                                hex_value(line[i + 2]));
+      i += 2;
+    } else {
+      path += line[i];
+    }
+  }
+  return path;
+}
+
 }  // namespace
 
 std::string file_uri(std::string_view path) {
@@ -41,18 +71,6 @@ std::string file_uri(std::string_view path) {
 
 // The paths of the file:// URIs of a text/uri-list, decoded.
 std::vector<std::string> paths_of(std::string_view list) {
-  const auto hex = [](char c) -> int {
-    if (c >= '0' && c <= '9') {
-      return c - '0';
-    }
-    if (c >= 'a' && c <= 'f') {
-      return c - 'a' + 10;
-    }
-    if (c >= 'A' && c <= 'F') {
-      return c - 'A' + 10;
-    }
-    return -1;
-  };
   std::vector<std::string> paths;
   while (!list.empty()) {
     const std::size_t end = list.find('\n');
@@ -75,17 +93,7 @@ std::vector<std::string> paths_of(std::string_view list) {
     if (line.size() >= 3 && line[0] == '/' && line[2] == ':') {
       line.remove_prefix(1);
     }
-    std::string path;
-    for (std::size_t i = 0; i < line.size(); i++) {
-      if (line[i] == '%' && i + 2 < line.size() && hex(line[i + 1]) >= 0 &&
-          hex(line[i + 2]) >= 0) {
-        path += static_cast<char>((hex(line[i + 1]) * 16) + hex(line[i + 2]));
-        i += 2;
-      } else {
-        path += line[i];
-      }
-    }
-    paths.push_back(std::move(path));
+    paths.push_back(percent_decoded(line));
   }
   return paths;
 }

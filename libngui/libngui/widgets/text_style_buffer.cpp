@@ -76,6 +76,25 @@ void fixup_mode(const TextStyle& first_style, const TextStyle& other_style,
   }
 }
 
+// continuous_get_style()'s answer: \a style, \a mode and \a one_color
+// into those of the out parameters that are not nullptr.
+void put_style(const TextStyle& style, text::FontModeFlags mode, bool one_color,
+               text::Font* out_font, text::FontModeFlags* io_mode,
+               std::optional<gfx::Color>* out_color, bool* same_color) {
+  if (io_mode != nullptr) {
+    *io_mode = mode;
+  }
+  if (out_font != nullptr) {
+    *out_font = style.font;
+  }
+  if (out_color != nullptr) {
+    *out_color = style.color;
+  }
+  if (same_color != nullptr) {
+    *same_color = one_color;
+  }
+}
+
 }  // namespace
 
 TextStyleBuffer::TextStyleBuffer(const text::Font& font,
@@ -297,18 +316,8 @@ void TextStyleBuffer::continuous_get_style(text::Font* out_font,
   text::FontModeFlags mode = text::font_all;
 
   if (runs_.empty()) {
-    if (io_mode != nullptr) {
-      *io_mode = mode;
-    }
-    if (out_font != nullptr) {
-      *out_font = null_style_.font;
-    }
-    if (out_color != nullptr) {
-      *out_color = null_style_.color;
-    }
-    if (same_color != nullptr) {
-      *same_color = true;
-    }
+    put_style(null_style_, mode, true, out_font, io_mode, out_color,
+              same_color);
     return;
   }
 
@@ -318,18 +327,7 @@ void TextStyleBuffer::continuous_get_style(text::Font* out_font,
   if (from_index == to_index) {
     const TextStyle& style = runs_[static_cast<std::size_t>(from_index)].style;
 
-    if (io_mode != nullptr) {
-      *io_mode = mode;
-    }
-    if (out_font != nullptr) {
-      *out_font = style.font;
-    }
-    if (out_color != nullptr) {
-      *out_color = style.color;
-    }
-    if (same_color != nullptr) {
-      *same_color = true;
-    }
+    put_style(style, mode, true, out_font, io_mode, out_color, same_color);
   } else {
     bool one_color = true;
     const TextStyle the_style = runs_[static_cast<std::size_t>(to_index)].style;
@@ -339,18 +337,8 @@ void TextStyleBuffer::continuous_get_style(text::Font* out_font,
                  one_color);
     }
 
-    if (io_mode != nullptr) {
-      *io_mode = mode;
-    }
-    if (out_font != nullptr) {
-      *out_font = the_style.font;
-    }
-    if (out_color != nullptr) {
-      *out_color = the_style.color;
-    }
-    if (same_color != nullptr) {
-      *same_color = one_color;
-    }
+    put_style(the_style, mode, one_color, out_font, io_mode, out_color,
+              same_color);
   }
 }
 

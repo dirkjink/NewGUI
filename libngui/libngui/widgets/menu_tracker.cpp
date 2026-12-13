@@ -458,19 +458,8 @@ void MenuTracker::evaluate(bool buttons_changed) {
   // enabled scroller of the menu under the mouse, the menu scrolls, and
   // again after a while as long as the mouse stays there.
   widgets::Menu* deepest = deepest_shown_menu();
-  for (widgets::Menu* menu = deepest; menu != nullptr && menu != bar_;
-       menu = outer(menu)) {
-    MenuFrame* frame = frame_of(menu);
-    if (frame == nullptr) {
-      continue;
-    }
-    if (frame->check_for_scrolling(where_)) {
-      schedule_tick(Clock::get_default().now() + scroll_interval);
-      return;
-    }
-    if (screen_bounds(frame).Contains(BPoint(where_.x, where_.y))) {
-      break;
-    }
+  if (scroll_menu_under_mouse(deepest)) {
+    return;
   }
 
   // The order of the checks is Haiku's: first the open submenus, deepest
@@ -486,16 +475,7 @@ void MenuTracker::evaluate(bool buttons_changed) {
 
   widgets::MenuItem* item = nullptr;
   if (level != nullptr) {
-    item = level->hit_test_items(level->convert_from_screen(where_));
-    if (item != nullptr) {
-      key_navigation_ = false;
-      update_state_open_select(level, item, where_);
-    } else if (!key_navigation_ && level->selected_ != nullptr &&
-               (level->selected_->submenu() == nullptr ||
-                !level->selected_->submenu()->is_shown())) {
-      // over a separator: as outside the menu
-      level->select_item(nullptr);
-    }
+    item = hover_menu(level);
   } else if (bar_ == nullptr) {
     // Haiku's BMenu::_Track() of the root: mouse pointer outside menu:
     // if there's no other submenu opened, deselect the current
@@ -507,31 +487,7 @@ void MenuTracker::evaluate(bool buttons_changed) {
       deepest->select_item(nullptr);
     }
   } else {
-    const gfx::Point local = bar_->convert_from_screen(where_);
-    const bool over_bar = bar_->bounds().contains(local);
-    if (field_bar_) {
-      item = bar_->item_at(0);
-    } else {
-      item = over_bar ? bar_->hit_test_items(local) : nullptr;
-    }
-
-    // Mouse pointer outside the menus: if there's no other submenu
-    // opened, the deepest menu deselects its item.
-    if (deepest != nullptr && !over_bar && !key_navigation_ &&
-        deepest->selected_ != nullptr &&
-        (deepest->selected_->submenu() == nullptr ||
-         !deepest->selected_->submenu()->is_shown())) {
-      deepest->select_item(nullptr);
-    }
-
-    if (item != nullptr) {
-      if (!field_bar_) {
-        key_navigation_ = false;
-      }
-      bar_->select_item(item);
-    } else if (bar_->selected_ != nullptr && !sticky_ && over_bar) {
-      bar_->select_item(nullptr);
-    }
+    item = hover_bar(deepest);
   }
 
   if (!tracking_ || !buttons_changed) {
@@ -543,52 +499,131 @@ void MenuTracker::evaluate(bool buttons_changed) {
   }
 
   if (level != nullptr) {
-    // Haiku's BMenu::_UpdateStateClose()
-    if (buttons_ != 0 && sticky_) {
-      if (item == nullptr) {
-        stop(nullptr);
-        return;
-      }
-      set_sticky(false);
-    } else if (buttons_ == 0 && !sticky_) {
-      if (click_end_.has_value() && Clock::get_default().now() <= *click_end_) {
-        // If it was a click, keep the menu open and tracking
-        // (Haiku: BPopUpMenu::_StartTrack())
-        click_end_.reset();
-        set_sticky(true);
-      } else if (extra_rect_.has_value() && extra_rect_->contains(where_)) {
-        set_sticky(true);
-        extra_rect_.reset();
-      } else {
-        if (item != level->selected_) {
-          level->select_item(item, false);
-        }
-        stop(item);
-        return;
-      }
-    }
+    update_state_close(level, item);
   } else {
-    // Haiku's BMenuBar::_Track()
-    if (buttons_ != 0 && sticky_) {
-      if (item == nullptr ||
-          (item->submenu() != nullptr && item->submenu()->is_shown())) {
-        // clicked outside the menu bar or on item with already
-        // open sub menu
-        stop(nullptr);
-        return;
-      }
-      set_sticky(false);
-    } else if (buttons_ == 0 && !sticky_) {
-      widgets::MenuItem* selected = bar_->selected_;
-      if ((selected != nullptr && selected->submenu() == nullptr) ||
-          item == nullptr) {
-        // clicked on an item without a submenu or clicked and
-        // released the mouse button outside the menu bar
-        stop(selected);
-        return;
-      }
-      set_sticky(true);
+    update_bar_state_close(item);
+  }
+}
+
+// Haiku's CheckForScrolling(): scrolls the menu under the mouse if it is
+// over an enabled scroller; true if it scrolled.
+bool MenuTracker::scroll_menu_under_mouse(widgets::Menu* deepest) {
+  for (widgets::Menu* menu = deepest; menu != nullptr && menu != bar_;
+       menu = outer(menu)) {
+    MenuFrame* frame = frame_of(menu);
+    if (frame == nullptr) {
+      continue;
     }
+    if (frame->check_for_scrolling(where_)) {
+      schedule_tick(Clock::get_default().now() + scroll_interval);
+      return true;
+    }
+    if (screen_bounds(frame).Contains(BPoint(where_.x, where_.y))) {
+      break;
+    }
+  }
+  return false;
+}
+
+// The mouse over the open menu \a level: selects the item under it; returns
+// that item.
+widgets::MenuItem* MenuTracker::hover_menu(widgets::Menu* level) {
+  widgets::MenuItem* item =
+      level->hit_test_items(level->convert_from_screen(where_));
+  if (item != nullptr) {
+    key_navigation_ = false;
+    update_state_open_select(level, item, where_);
+  } else if (!key_navigation_ && level->selected_ != nullptr &&
+             (level->selected_->submenu() == nullptr ||
+              !level->selected_->submenu()->is_shown())) {
+    // over a separator: as outside the menu
+    level->select_item(nullptr);
+  }
+  return item;
+}
+
+// The mouse outside the open menus, with a bar: selects the bar's item under
+// it; returns that item.
+widgets::MenuItem* MenuTracker::hover_bar(widgets::Menu* deepest) {
+  widgets::MenuItem* item = nullptr;
+  const gfx::Point local = bar_->convert_from_screen(where_);
+  const bool over_bar = bar_->bounds().contains(local);
+  if (field_bar_) {
+    item = bar_->item_at(0);
+  } else {
+    item = over_bar ? bar_->hit_test_items(local) : nullptr;
+  }
+
+  // Mouse pointer outside the menus: if there's no other submenu
+  // opened, the deepest menu deselects its item.
+  if (deepest != nullptr && !over_bar && !key_navigation_ &&
+      deepest->selected_ != nullptr &&
+      (deepest->selected_->submenu() == nullptr ||
+       !deepest->selected_->submenu()->is_shown())) {
+    deepest->select_item(nullptr);
+  }
+
+  if (item != nullptr) {
+    if (!field_bar_) {
+      key_navigation_ = false;
+    }
+    bar_->select_item(item);
+  } else if (bar_->selected_ != nullptr && !sticky_ && over_bar) {
+    bar_->select_item(nullptr);
+  }
+  return item;
+}
+
+// Haiku's BMenu::_UpdateStateClose(): the buttons changed over \a level (or
+// outside a stand-alone root).
+void MenuTracker::update_state_close(widgets::Menu* level,
+                                     widgets::MenuItem* item) {
+  if (buttons_ != 0 && sticky_) {
+    if (item == nullptr) {
+      stop(nullptr);
+      return;
+    }
+    set_sticky(false);
+  } else if (buttons_ == 0 && !sticky_) {
+    if (click_end_.has_value() && Clock::get_default().now() <= *click_end_) {
+      // If it was a click, keep the menu open and tracking
+      // (Haiku: BPopUpMenu::_StartTrack())
+      click_end_.reset();
+      set_sticky(true);
+    } else if (extra_rect_.has_value() && extra_rect_->contains(where_)) {
+      set_sticky(true);
+      extra_rect_.reset();
+    } else {
+      if (item != level->selected_) {
+        level->select_item(item, false);
+      }
+      stop(item);
+      return;
+    }
+  }
+}
+
+// Haiku's BMenuBar::_Track(): the buttons changed outside the open menus.
+void MenuTracker::update_bar_state_close(widgets::MenuItem* item) {
+  if (buttons_ != 0 && sticky_) {
+    if (item == nullptr ||
+        (item->submenu() != nullptr && item->submenu()->is_shown())) {
+      // clicked outside the menu bar or on item with already
+      // open sub menu
+      stop(nullptr);
+      return;
+    }
+    set_sticky(false);
+  } else if (buttons_ == 0 && !sticky_) {
+    widgets::MenuItem* selected = bar_->selected_;
+    if ((selected != nullptr && selected->submenu() == nullptr) ||
+        item == nullptr) {
+      // clicked on an item without a submenu or clicked and
+      // released the mouse button outside the menu bar
+      stop(selected);
+      return;
+    }
+    set_sticky(true);
   }
 }
 
@@ -673,26 +708,7 @@ void MenuTracker::key_down(widgets::Menu* menu, char key,
       break;
 
     case keys::left_arrow:
-      if (menu->layout() == widgets::MenuLayout::in_row) {
-        (void)select_next_item(menu, menu->selected_, false);
-      } else if (menu->superitem() != nullptr && outer(menu) != nullptr) {
-        // NewGUI: not above the root (see outer())
-        // this case has to be handled a bit specially.
-        widgets::Menu* super = outer(menu);
-        if (bar_ != nullptr && super == bar_) {
-          // If we're at the top menu below the menu bar, pass
-          // the keypress to the menu bar so we can move to
-          // another top level menu.
-          key_down(bar_, key, bytes);
-        } else {
-          // Haiku's MENU_STATE_KEY_LEAVE_SUBMENU in the supermenu:
-          // close the submenu, but reselect the item itself for
-          // user.
-          widgets::MenuItem* temp = super->selected_;
-          super->select_item(nullptr);
-          super->select_item(temp, false);
-        }
-      }
+      on_left_arrow(menu, key, bytes);
       break;
 
     case keys::right_arrow:
@@ -718,43 +734,78 @@ void MenuTracker::key_down(widgets::Menu* menu, char key,
       break;
 
     case keys::page_up:
-    case keys::page_down: {
-      MenuFrame* frame = frame_of(menu);
-      if (frame == nullptr || !frame->has_scrollers()) {
-        break;
-      }
-
-      const float delta_y = key == keys::page_up ? -1.0F : 1.0F;
-
-      float large_step;
-      frame->get_steps(nullptr, &large_step);
-      (void)frame->try_scroll_by(delta_y * large_step);
+    case keys::page_down:
+      scroll_page(menu, key);
       break;
-    }
 
     case keys::escape:
       stop(nullptr);
       break;
 
-    default: {
+    default:
       if (menu->are_triggers_enabled()) {
-        const std::uint32_t trigger = trigger_of(bytes);
-        // NewGUI: of a menu bar the items that fit (the others have
-        // their stand-ins in the overflow menu)
-        const std::int32_t count =
-            menu == bar_ ? bar_->visible_count() : menu->count_items();
-        for (std::int32_t i = count; i-- > 0;) {
-          widgets::MenuItem* item = menu->item_at(i);
-          if (item->trigger_index_ < 0 || item->trigger_ != trigger) {
-            continue;
-          }
-
-          (void)open_or_choose(menu, item);
-          break;
-        }
+        choose_by_trigger(menu, bytes);
       }
       break;
+  }
+}
+
+// The left arrow in \a menu: the previous item of a bar, else back to the
+// supermenu.
+void MenuTracker::on_left_arrow(widgets::Menu* menu, char key,
+                                std::string_view bytes) {
+  if (menu->layout() == widgets::MenuLayout::in_row) {
+    (void)select_next_item(menu, menu->selected_, false);
+  } else if (menu->superitem() != nullptr && outer(menu) != nullptr) {
+    // NewGUI: not above the root (see outer())
+    // this case has to be handled a bit specially.
+    widgets::Menu* super = outer(menu);
+    if (bar_ != nullptr && super == bar_) {
+      // If we're at the top menu below the menu bar, pass
+      // the keypress to the menu bar so we can move to
+      // another top level menu.
+      key_down(bar_, key, bytes);
+    } else {
+      // Haiku's MENU_STATE_KEY_LEAVE_SUBMENU in the supermenu:
+      // close the submenu, but reselect the item itself for
+      // user.
+      widgets::MenuItem* temp = super->selected_;
+      super->select_item(nullptr);
+      super->select_item(temp, false);
     }
+  }
+}
+
+// Page Up and Page Down: scrolls \a menu by a page if it scrolls.
+void MenuTracker::scroll_page(const widgets::Menu* menu, char key) {
+  MenuFrame* frame = frame_of(menu);
+  if (frame == nullptr || !frame->has_scrollers()) {
+    return;
+  }
+
+  const float delta_y = key == keys::page_up ? -1.0F : 1.0F;
+
+  float large_step;
+  frame->get_steps(nullptr, &large_step);
+  (void)frame->try_scroll_by(delta_y * large_step);
+}
+
+// Opens or chooses the item of \a menu whose trigger \a bytes types.
+void MenuTracker::choose_by_trigger(widgets::Menu* menu,
+                                    std::string_view bytes) {
+  const std::uint32_t trigger = trigger_of(bytes);
+  // NewGUI: of a menu bar the items that fit (the others have
+  // their stand-ins in the overflow menu)
+  const std::int32_t count =
+      menu == bar_ ? bar_->visible_count() : menu->count_items();
+  for (std::int32_t i = count; i-- > 0;) {
+    widgets::MenuItem* item = menu->item_at(i);
+    if (item->trigger_index_ < 0 || item->trigger_ != trigger) {
+      continue;
+    }
+
+    (void)open_or_choose(menu, item);
+    break;
   }
 }
 
@@ -877,33 +928,8 @@ void MenuTracker::update_state_open_select(widgets::Menu* menu,
       level.selected_time = now;
       level.navigation_area_time.reset();
     } else {
-      const BPoint above_left_top = level.nav_area_rect_above.LeftTop();
-      bool is_left =
-          menu->convert_from_screen({above_left_top.x, above_left_top.y}).x ==
-          0;
-      BPoint p1;
-      BPoint p2;
-      if (in_nav_area_rect_above) {
-        if (!is_left) {
-          p1 = level.nav_area_rect_above.LeftBottom();
-          p2 = level.nav_area_rect_above.RightTop();
-        } else {
-          p2 = level.nav_area_rect_above.RightBottom();
-          p1 = level.nav_area_rect_above.LeftTop();
-        }
-      } else {
-        if (!is_left) {
-          p2 = level.nav_area_rect_below.LeftTop();
-          p1 = level.nav_area_rect_below.RightBottom();
-        } else {
-          p1 = level.nav_area_rect_below.RightTop();
-          p2 = level.nav_area_rect_below.LeftBottom();
-        }
-      }
-      bool in_nav_area = (p1.y - p2.y) * position.x +
-                             (p2.x - p1.x) * position.y + (p1.x - p2.x) * p1.y +
-                             (p2.y - p1.y) * p1.x >=
-                         0;
+      bool in_nav_area =
+          in_navigation_area(menu, level, position, in_nav_area_rect_above);
 
       if (!in_nav_area ||
           now - *level.navigation_area_time > navigation_area_timeout) {
@@ -940,6 +966,38 @@ void MenuTracker::update_state_open_select(widgets::Menu* menu,
       update_navigation_area(menu, screen, level);
     }
   }
+}
+
+// Whether \a position is in the triangle of the navigation area that it is
+// in the rectangle of (above or below the item).
+bool MenuTracker::in_navigation_area(const widgets::Menu* menu,
+                                     const Level& level, BPoint position,
+                                     bool in_nav_area_rect_above) {
+  const BPoint above_left_top = level.nav_area_rect_above.LeftTop();
+  bool is_left =
+      menu->convert_from_screen({above_left_top.x, above_left_top.y}).x == 0;
+  BPoint p1;
+  BPoint p2;
+  if (in_nav_area_rect_above) {
+    if (!is_left) {
+      p1 = level.nav_area_rect_above.LeftBottom();
+      p2 = level.nav_area_rect_above.RightTop();
+    } else {
+      p2 = level.nav_area_rect_above.RightBottom();
+      p1 = level.nav_area_rect_above.LeftTop();
+    }
+  } else {
+    if (!is_left) {
+      p2 = level.nav_area_rect_below.LeftTop();
+      p1 = level.nav_area_rect_below.RightBottom();
+    } else {
+      p1 = level.nav_area_rect_below.RightTop();
+      p2 = level.nav_area_rect_below.LeftBottom();
+    }
+  }
+  return (p1.y - p2.y) * position.x + (p2.x - p1.x) * position.y +
+             (p1.x - p2.x) * p1.y + (p2.y - p1.y) * p1.x >=
+         0;
 }
 
 void MenuTracker::update_navigation_area(widgets::Menu* menu, gfx::Point screen,

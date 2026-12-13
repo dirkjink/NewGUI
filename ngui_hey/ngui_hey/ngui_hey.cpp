@@ -13,6 +13,7 @@
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -79,16 +80,23 @@ std::vector<remote::Endpoint> matching(
   return matching;
 }
 
-int run(int argc, char** argv) {
+// The options in front of the application and where it is in argv.
+struct Options {
   bool silent = false;
   bool output = false;
   int at = 1;
+};
+
+// Reads the options into \a options; the exit status when an option ends
+// the program (-l, -h or an unknown one), else nothing.
+std::optional<int> read_options(int argc, char** argv, Options& options) {
+  int& at = options.at;
   for (; at < argc && argv[at][0] == '-'; at++) {
     const std::string_view option = argv[at];
     if (option == "-s") {
-      silent = true;
+      options.silent = true;
     } else if (option == "-o") {
-      output = true;
+      options.output = true;
     } else if (option == "-l") {
       for (const remote::Endpoint& endpoint : remote::list_applications()) {
         std::printf("%lld\t%s\n", static_cast<long long>(endpoint.process),
@@ -103,6 +111,50 @@ int run(int argc, char** argv) {
       return 2;
     }
   }
+  return std::nullopt;
+}
+
+// Sends \a message to each of \a targets until one succeeds; the exit
+// status.
+int send_to(const std::vector<remote::Endpoint>& targets,
+            const Message& message, const Options& options) {
+  const bool silent = options.silent;
+  const bool output = options.output;
+  // as hey 1.2.7: on to the next application of the name while one fails
+  int status = 1;
+  for (const remote::Endpoint& target : targets) {
+    auto client = remote::Client::connect(target.path);
+    if (!client.has_value()) {
+      continue;
+    }
+    const auto reply = client->send(message);
+    if (!reply.has_value()) {
+      if (!silent) {
+        std::fprintf(stderr, "ngui-hey: %s\n", reply.error().message.c_str());
+      }
+      continue;
+    }
+    if (!silent) {
+      const std::string text = output ? remote::details::result_text(*reply)
+                                      : remote::details::describe_reply(*reply);
+      std::fputs(text.c_str(), stdout);
+    }
+    status = scripting_result(*reply).has_value() ? EXIT_SUCCESS : 1;
+    if (status == EXIT_SUCCESS) {
+      break;
+    }
+  }
+  return status;
+}
+
+int run(int argc, char** argv) {
+  Options options;
+  if (const std::optional<int> status = read_options(argc, argv, options);
+      status.has_value()) {
+    return *status;
+  }
+  const bool silent = options.silent;
+  const int at = options.at;
   if (argc - at < 2) {
     std::fputs(usage, stderr);
     return 2;
@@ -128,31 +180,7 @@ int run(int argc, char** argv) {
     return 1;
   }
 
-  // as hey 1.2.7: on to the next application of the name while one fails
-  int status = 1;
-  for (const remote::Endpoint& target : targets) {
-    auto client = remote::Client::connect(target.path);
-    if (!client.has_value()) {
-      continue;
-    }
-    const auto reply = client->send(*message);
-    if (!reply.has_value()) {
-      if (!silent) {
-        std::fprintf(stderr, "ngui-hey: %s\n", reply.error().message.c_str());
-      }
-      continue;
-    }
-    if (!silent) {
-      const std::string text = output ? remote::details::result_text(*reply)
-                                      : remote::details::describe_reply(*reply);
-      std::fputs(text.c_str(), stdout);
-    }
-    status = scripting_result(*reply).has_value() ? EXIT_SUCCESS : 1;
-    if (status == EXIT_SUCCESS) {
-      break;
-    }
-  }
-  return status;
+  return send_to(targets, *message, options);
 }
 
 }  // namespace

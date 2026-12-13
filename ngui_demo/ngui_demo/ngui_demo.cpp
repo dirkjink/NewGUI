@@ -319,6 +319,56 @@ class CounterLabel : public widgets::Label {
   }
 };
 
+// Shows the paths of the files chosen in the file dialog in an alert.
+void show_chosen_paths(const Message& message) {
+  std::string text = LIBNGUI_TRANSLATE("Chosen:");
+  for (std::int32_t i = 0; auto path = message.find_string("paths", i); i++) {
+    text += "\n" + std::string(*path);
+  }
+  (void)widgets::Alert::go(
+      std::make_unique<widgets::Alert>(LIBNGUI_TRANSLATE("Open"), text,
+                                       LIBNGUI_TRANSLATE("OK")),
+      [](std::int32_t) {});
+}
+
+// Shows the paths of files dropped on the window in an alert.
+void show_dropped_paths(const Message& message) {
+  // files dragged from the file manager onto a view that does not
+  // take them (text goes into the notes)
+  std::string text = LIBNGUI_TRANSLATE("Dropped:");
+  for (std::int32_t i = 0; auto path = message.find_string("paths", i); i++) {
+    text += "\n" + std::string(*path);
+  }
+  (void)widgets::Alert::go(
+      std::make_unique<widgets::Alert>(LIBNGUI_TRANSLATE("Drop"), text,
+                                       LIBNGUI_TRANSLATE("OK")),
+      [](std::int32_t) {});
+}
+
+// Sets the look the message names for every window.
+void switch_look(const Message& message) {
+  // the look of every window, at run time (specification 18.5)
+  const std::string id(message.get_string("id", ""));
+  if (const auto result = look::LookRegistry::get_default().set_current(id);
+      !result) {
+    std::fprintf(stderr, "%s\n", result.error().message.c_str());
+  }
+}
+
+// Sends a notification of the type the message names.
+void send_notification(const Message& message) {
+  // a notification of the system, with Haiku's icon of its type
+  const auto type = static_cast<NotificationType>(message.get_int32("type", 0));
+  Notification notification(type);
+  notification.set_group("NewGUI");
+  notification.set_title(LIBNGUI_TRANSLATE("NewGUI demo"));
+  notification.set_content(
+      LIBNGUI_TRANSLATE("A notification with Haiku's icon of its type."));
+  if (const auto sent = notification.send(); !sent.has_value()) {
+    std::fprintf(stderr, "%s\n", sent.error().message.c_str());
+  }
+}
+
 // The window: counts the clicks of its button in its label; shows the
 // value of its slider in its status bar.
 class CounterWindow : public Window {
@@ -614,237 +664,95 @@ class CounterWindow : public Window {
   }
 
   void message_received(Message* message) override {
-    if (message->what == msg_progress) {
-      const std::int32_t value = slider_->value();
-      status_->set_to(static_cast<float>(value), {}, std::to_string(value));
-      // invokes only if the value changed, so no loop
-      exact_->set_value(value);
-      return;
-    }
-    if (message->what == msg_well) {
-      // a well's color into the color control
-      const auto* source =
-          static_cast<const View*>(message->get_pointer("source", nullptr));
-      if (const auto* well = dynamic_cast<const widgets::ColorWell*>(source)) {
-        color_->set_value(well->color());
+    switch (message->what) {
+      case msg_progress: {
+        const std::int32_t value = slider_->value();
+        status_->set_to(static_cast<float>(value), {}, std::to_string(value));
+        // invokes only if the value changed, so no loop
+        exact_->set_value(value);
+        return;
       }
-    }
-    if (message->what == msg_color || message->what == msg_well) {
-      const gfx::Color color = color_->value_as_color();
-      std::array<char, 8> hex{};
-      std::snprintf(hex.data(), hex.size(), "#%02x%02x%02x",
-                    static_cast<unsigned>(std::lround(color.r * 255)),
-                    static_cast<unsigned>(std::lround(color.g * 255)),
-                    static_cast<unsigned>(std::lround(color.b * 255)));
-      label_->set_text(LIBNGUI_TRANSLATE("Color: ") + std::string(hex.data()));
-      return;
-    }
-    if (message->what == msg_mixer) {
-      std::string values;
-      for (std::int32_t i = 0;
-           auto value = message->find_int32("be:channel_value", i); i++) {
-        values += (i > 0 ? ", " : "") + std::to_string(*value);
+      case msg_color:
+      case msg_well:
+        on_color(*message);
+        return;
+      case msg_mixer:
+        on_mixer(*message);
+        return;
+      case msg_mute:
+        label_->set_text(message->get_int32("be:value", 0) ==
+                                 widgets::control_on
+                             ? LIBNGUI_TRANSLATE("Muted")
+                             : LIBNGUI_TRANSLATE("Sound on"));
+        return;
+      case msg_palette_mode:
+        color_->set_palette_mode(palette_->value() == widgets::control_on);
+        return;
+      case msg_exact: {
+        slider_->set_value(exact_->value());
+        const std::int32_t value = slider_->value();
+        status_->set_to(static_cast<float>(value), {}, std::to_string(value));
+        return;
       }
-      label_->set_text(LIBNGUI_TRANSLATE("Mixer: ") + values);
-      return;
-    }
-    if (message->what == msg_mute) {
-      label_->set_text(message->get_int32("be:value", 0) == widgets::control_on
-                           ? LIBNGUI_TRANSLATE("Muted")
-                           : LIBNGUI_TRANSLATE("Sound on"));
-      return;
-    }
-    if (message->what == msg_palette_mode) {
-      color_->set_palette_mode(palette_->value() == widgets::control_on);
-      return;
-    }
-    if (message->what == msg_exact) {
-      slider_->set_value(exact_->value());
-      const std::int32_t value = slider_->value();
-      status_->set_to(static_cast<float>(value), {}, std::to_string(value));
-      return;
-    }
-    if (message->what == msg_name) {
-      const std::string name(name_->text());
-      label_->set_text(name.empty() ? LIBNGUI_TRANSLATE("Not clicked yet")
-                                    : LIBNGUI_TRANSLATE("Hello, ") + name);
-      return;
-    }
-    if (message->what == msg_chosen &&
-        message->get_pointer("source", nullptr) ==
-            static_cast<const View*>(files_)) {
-      // the table: the name of the selected row
-      if (const widgets::Row* row = files_->current_selection()) {
-        if (const auto* name =
-                dynamic_cast<const widgets::StringField*>(row->get_field(0))) {
-          label_->set_text(LIBNGUI_TRANSLATE("Chosen: ") + name->string());
+      case msg_name:
+        on_name();
+        return;
+      case msg_chosen:
+        on_chosen(*message);
+        return;
+      case msg_thumb:
+        slider_->set_style(static_cast<widgets::ThumbStyle>(
+            message->get_int32("be:value", 0)));
+        return;
+      case msg_hash_marks:
+        slider_->set_hash_marks(
+            static_cast<HashMarkLocation>(message->get_int32("where", 0)));
+        return;
+      case msg_reset:
+        on_reset();
+        return;
+      case msg_reset_answered:
+        on_reset_answered(*message);
+        return;
+      case msg_style_plain:
+      case msg_style_bold:
+      case msg_style_large:
+      case msg_style_red:
+        style(message->what);
+        return;
+      case msg_open:
+        on_open();
+        return;
+      case msg_refs_received:
+        show_chosen_paths(*message);
+        return;
+      case msg_cancel:
+        return;
+      case msg_simple_data:
+        if (message->was_dropped()) {
+          show_dropped_paths(*message);
+          return;
         }
-      }
-      return;
+        break;
+      case msg_look:
+        switch_look(*message);
+        return;
+      case msg_blending:
+        on_blending();
+        return;
+      case msg_notify:
+        send_notification(*message);
+        return;
+      case msg_about:
+        on_about();
+        return;
+      case msg_clicked:
+        on_clicked();
+        return;
+      default:
+        break;
     }
-    if (message->what == msg_chosen) {
-      // the list or the outline
-      const widgets::ListView* source = kits_;
-      if (message->get_pointer("source", nullptr) ==
-          static_cast<const widgets::ListView*>(classes_)) {
-        source = classes_;
-      }
-      const auto* item = dynamic_cast<const widgets::StringItem*>(
-          source->item_at(message->get_int32("index", -1)));
-      if (item != nullptr) {
-        label_->set_text(LIBNGUI_TRANSLATE("Chosen: ") + item->text());
-      }
-      return;
-    }
-    if (message->what == msg_thumb) {
-      slider_->set_style(
-          static_cast<widgets::ThumbStyle>(message->get_int32("be:value", 0)));
-      return;
-    }
-    if (message->what == msg_hash_marks) {
-      slider_->set_hash_marks(
-          static_cast<HashMarkLocation>(message->get_int32("where", 0)));
-      return;
-    }
-    if (message->what == msg_reset) {
-      // asks first: "Cancel" (Escape) or "Reset" (Enter); the answer
-      // comes back as msg_reset_answered with "which"
-      auto alert = std::make_unique<widgets::Alert>(
-          LIBNGUI_TRANSLATE("Reset"),
-          LIBNGUI_TRANSLATE("Reset the click counter?"),
-          LIBNGUI_TRANSLATE("Cancel"), LIBNGUI_TRANSLATE("Reset"), "",
-          ButtonWidth::as_usual, widgets::AlertType::warning);
-      alert->set_shortcut(0, keys::escape);
-      (void)widgets::Alert::go(
-          std::move(alert),
-          std::make_unique<Invoker>(
-              std::make_unique<Message>(msg_reset_answered), Messenger(this)));
-      return;
-    }
-    if (message->what == msg_reset_answered) {
-      if (message->get_int32("which", 0) == 1) {
-        clicks_ = 0;
-        label_->set_text(LIBNGUI_TRANSLATE("Not clicked yet"));
-      }
-      return;
-    }
-    if (message->what == msg_style_plain || message->what == msg_style_bold ||
-        message->what == msg_style_large || message->what == msg_style_red) {
-      style(message->what);
-      return;
-    }
-    if (message->what == msg_open) {
-      // the system's file dialog (FilePanel); the choice comes as
-      // msg_refs_received, then msg_cancel as it closes
-      if (open_panel_ == nullptr) {
-        open_panel_ = std::make_unique<widgets::FilePanel>(
-            widgets::FilePanelMode::open, Messenger(this));
-        open_panel_->set_title(LIBNGUI_TRANSLATE("Open files"));
-        open_panel_->add_filter(LIBNGUI_TRANSLATE("Text"), "txt;md");
-        open_panel_->add_filter(LIBNGUI_TRANSLATE("All files"), "*");
-      }
-      if (auto shown = open_panel_->show(); !shown.has_value()) {
-        (void)widgets::Alert::go(
-            std::make_unique<widgets::Alert>(LIBNGUI_TRANSLATE("Open"),
-                                             shown.error().message,
-                                             LIBNGUI_TRANSLATE("OK")),
-            [](std::int32_t) {});
-      }
-      return;
-    }
-    if (message->what == msg_refs_received) {
-      std::string text = LIBNGUI_TRANSLATE("Chosen:");
-      for (std::int32_t i = 0; auto path = message->find_string("paths", i);
-           i++) {
-        text += "\n" + std::string(*path);
-      }
-      (void)widgets::Alert::go(
-          std::make_unique<widgets::Alert>(LIBNGUI_TRANSLATE("Open"), text,
-                                           LIBNGUI_TRANSLATE("OK")),
-          [](std::int32_t) {});
-      return;
-    }
-    if (message->what == msg_cancel) {
-      return;
-    }
-    if (message->was_dropped() && message->what == msg_simple_data) {
-      // files dragged from the file manager onto a view that does not
-      // take them (text goes into the notes)
-      std::string text = LIBNGUI_TRANSLATE("Dropped:");
-      for (std::int32_t i = 0; auto path = message->find_string("paths", i);
-           i++) {
-        text += "\n" + std::string(*path);
-      }
-      (void)widgets::Alert::go(
-          std::make_unique<widgets::Alert>(LIBNGUI_TRANSLATE("Drop"), text,
-                                           LIBNGUI_TRANSLATE("OK")),
-          [](std::int32_t) {});
-      return;
-    }
-    if (message->what == msg_look) {
-      // the look of every window, at run time (specification 18.5)
-      const std::string id(message->get_string("id", ""));
-      if (const auto result = look::LookRegistry::get_default().set_current(id);
-          !result) {
-        std::fprintf(stderr, "%s\n", result.error().message.c_str());
-      }
-      return;
-    }
-    if (message->what == msg_blending) {
-      // every window blends anew, the icons stay as Haiku draws them
-      const bool linear = !blending_->is_marked();
-      blending_->set_marked(linear);
-      Application::set_blending(linear ? gfx::extension::Blending::linear
-                                       : gfx::extension::Blending::encoded);
-      return;
-    }
-    if (message->what == msg_notify) {
-      // a notification of the system, with Haiku's icon of its type
-      const auto type =
-          static_cast<NotificationType>(message->get_int32("type", 0));
-      Notification notification(type);
-      notification.set_group("NewGUI");
-      notification.set_title(LIBNGUI_TRANSLATE("NewGUI demo"));
-      notification.set_content(
-          LIBNGUI_TRANSLATE("A notification with Haiku's icon of its type."));
-      if (const auto sent = notification.send(); !sent.has_value()) {
-        std::fprintf(stderr, "%s\n", sent.error().message.c_str());
-      }
-      return;
-    }
-    if (message->what == msg_about) {
-      // an info alert, which only needs to be closed
-      // the last page, "About"
-      tabs_->select(tabs_->count_tabs() - 1);
-      // with today's date and a number as the user's locale writes them
-      const std::time_t now = std::time(nullptr);
-      const std::string text =
-          std::string(LIBNGUI_TRANSLATE(
-              "NewGUI\n\nHaiku's Interface Kit on SDL3 and Skia.")) +
-          "\n\n" +
-          locale::DateFormat().format(now, locale::DateFormatStyle::long_form) +
-          ", " +
-          locale::TimeFormat().format(now,
-                                      locale::TimeFormatStyle::short_form) +
-          "\n" + locale::NumberFormat().format(1234567.89, 2);
-      (void)widgets::Alert::go(
-          std::make_unique<widgets::Alert>(LIBNGUI_TRANSLATE("About"), text,
-                                           LIBNGUI_TRANSLATE("OK")),
-          [](std::int32_t) {});
-      return;
-    }
-    if (message->what != msg_clicked) {
-      Window::message_received(message);
-      return;
-    }
-    clicks_++;
-    // "Clicked %d times" in the forms of the language
-    std::string text = LIBNGUI_TRANSLATE_PLURAL("Clicked %d time",
-                                                "Clicked %d times", clicks_);
-    if (const std::size_t at = text.find("%d"); at != std::string::npos) {
-      text.replace(at, 2, std::to_string(clicks_));
-    }
-    label_->set_text(text);
+    Window::message_received(message);
   }
 
  private:
@@ -1044,6 +952,166 @@ class CounterWindow : public Window {
       notes_->set_font_and_color(nullptr, text::FontModeFlags{}, &red);
     }
   }
+
+  // A well's color into the color control (msg_well), and the color
+  // control's color as hex in the label.
+  void on_color(const Message& message) {
+    if (message.what == msg_well) {
+      // a well's color into the color control
+      const auto* source =
+          static_cast<const View*>(message.get_pointer("source", nullptr));
+      if (const auto* well = dynamic_cast<const widgets::ColorWell*>(source)) {
+        color_->set_value(well->color());
+      }
+    }
+    const gfx::Color color = color_->value_as_color();
+    std::array<char, 8> hex{};
+    std::snprintf(hex.data(), hex.size(), "#%02x%02x%02x",
+                  static_cast<unsigned>(std::lround(color.r * 255)),
+                  static_cast<unsigned>(std::lround(color.g * 255)),
+                  static_cast<unsigned>(std::lround(color.b * 255)));
+    label_->set_text(LIBNGUI_TRANSLATE("Color: ") + std::string(hex.data()));
+  }
+
+  // The mixer's channel values in the label.
+  void on_mixer(const Message& message) {
+    std::string values;
+    for (std::int32_t i = 0;
+         auto value = message.find_int32("be:channel_value", i); i++) {
+      values += (i > 0 ? ", " : "") + std::to_string(*value);
+    }
+    label_->set_text(LIBNGUI_TRANSLATE("Mixer: ") + values);
+  }
+
+  // The name typed into the text field as a greeting in the label.
+  void on_name() {
+    const std::string name(name_->text());
+    label_->set_text(name.empty() ? LIBNGUI_TRANSLATE("Not clicked yet")
+                                  : LIBNGUI_TRANSLATE("Hello, ") + name);
+  }
+
+  // A row of the table, an item of the list or of the outline chosen.
+  void on_chosen(const Message& message) {
+    if (message.get_pointer("source", nullptr) ==
+        static_cast<const View*>(files_)) {
+      on_row_chosen();
+    } else {
+      on_item_chosen(message);
+    }
+  }
+
+  // The table: the name of the selected row in the label.
+  void on_row_chosen() {
+    // the table: the name of the selected row
+    if (const widgets::Row* row = files_->current_selection()) {
+      if (const auto* name =
+              dynamic_cast<const widgets::StringField*>(row->get_field(0))) {
+        label_->set_text(LIBNGUI_TRANSLATE("Chosen: ") + name->string());
+      }
+    }
+  }
+
+  // The list or the outline: the text of the chosen item in the label.
+  void on_item_chosen(const Message& message) {
+    // the list or the outline
+    const widgets::ListView* source = kits_;
+    if (message.get_pointer("source", nullptr) ==
+        static_cast<const widgets::ListView*>(classes_)) {
+      source = classes_;
+    }
+    const auto* item = dynamic_cast<const widgets::StringItem*>(
+        source->item_at(message.get_int32("index", -1)));
+    if (item != nullptr) {
+      label_->set_text(LIBNGUI_TRANSLATE("Chosen: ") + item->text());
+    }
+  }
+
+  // Asks whether to reset the click counter.
+  void on_reset() {
+    // asks first: "Cancel" (Escape) or "Reset" (Enter); the answer
+    // comes back as msg_reset_answered with "which"
+    auto alert = std::make_unique<widgets::Alert>(
+        LIBNGUI_TRANSLATE("Reset"),
+        LIBNGUI_TRANSLATE("Reset the click counter?"),
+        LIBNGUI_TRANSLATE("Cancel"), LIBNGUI_TRANSLATE("Reset"), "",
+        ButtonWidth::as_usual, widgets::AlertType::warning);
+    alert->set_shortcut(0, keys::escape);
+    (void)widgets::Alert::go(
+        std::move(alert),
+        std::make_unique<Invoker>(std::make_unique<Message>(msg_reset_answered),
+                                  Messenger(this)));
+  }
+
+  // Resets the click counter when the answer was "Reset".
+  void on_reset_answered(const Message& message) {
+    if (message.get_int32("which", 0) == 1) {
+      clicks_ = 0;
+      label_->set_text(LIBNGUI_TRANSLATE("Not clicked yet"));
+    }
+  }
+
+  // Shows the file dialog, made on first use.
+  void on_open() {
+    // the system's file dialog (FilePanel); the choice comes as
+    // msg_refs_received, then msg_cancel as it closes
+    if (open_panel_ == nullptr) {
+      open_panel_ = std::make_unique<widgets::FilePanel>(
+          widgets::FilePanelMode::open, Messenger(this));
+      open_panel_->set_title(LIBNGUI_TRANSLATE("Open files"));
+      open_panel_->add_filter(LIBNGUI_TRANSLATE("Text"), "txt;md");
+      open_panel_->add_filter(LIBNGUI_TRANSLATE("All files"), "*");
+    }
+    if (auto shown = open_panel_->show(); !shown.has_value()) {
+      (void)widgets::Alert::go(
+          std::make_unique<widgets::Alert>(LIBNGUI_TRANSLATE("Open"),
+                                           shown.error().message,
+                                           LIBNGUI_TRANSLATE("OK")),
+          [](std::int32_t) {});
+    }
+  }
+
+  // Switches between linear and encoded blending.
+  void on_blending() {
+    // every window blends anew, the icons stay as Haiku draws them
+    const bool linear = !blending_->is_marked();
+    blending_->set_marked(linear);
+    Application::set_blending(linear ? gfx::extension::Blending::linear
+                                     : gfx::extension::Blending::encoded);
+  }
+
+  // Shows the "About" page and an alert with today's date and a number.
+  void on_about() {
+    // an info alert, which only needs to be closed
+    // the last page, "About"
+    tabs_->select(tabs_->count_tabs() - 1);
+    // with today's date and a number as the user's locale writes them
+    const std::time_t now = std::time(nullptr);
+    const std::string text =
+        std::string(LIBNGUI_TRANSLATE(
+            "NewGUI\n\nHaiku's Interface Kit on SDL3 and Skia.")) +
+        "\n\n" +
+        locale::DateFormat().format(now, locale::DateFormatStyle::long_form) +
+        ", " +
+        locale::TimeFormat().format(now, locale::TimeFormatStyle::short_form) +
+        "\n" + locale::NumberFormat().format(1234567.89, 2);
+    (void)widgets::Alert::go(
+        std::make_unique<widgets::Alert>(LIBNGUI_TRANSLATE("About"), text,
+                                         LIBNGUI_TRANSLATE("OK")),
+        [](std::int32_t) {});
+  }
+
+  // Counts a click and shows the count in the label.
+  void on_clicked() {
+    clicks_++;
+    // "Clicked %d times" in the forms of the language
+    std::string text = LIBNGUI_TRANSLATE_PLURAL("Clicked %d time",
+                                                "Clicked %d times", clicks_);
+    if (const std::size_t at = text.find("%d"); at != std::string::npos) {
+      text.replace(at, 2, std::to_string(clicks_));
+    }
+    label_->set_text(text);
+  }
+
   widgets::TextField* name_ = nullptr;
   int clicks_ = 0;
 };

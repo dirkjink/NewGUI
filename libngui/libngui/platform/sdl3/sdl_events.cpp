@@ -181,6 +181,172 @@ std::int32_t buttons_of(SDL_MouseButtonFlags buttons) {
   return bits;
 }
 
+namespace {
+
+// Appends the messages of a drop with all its data: drop_data, then
+// msg_drop_complete.
+void append_drop_payload(const SDL_Event& event,
+                         const TranslationContext& context,
+                         std::vector<TranslatedEvent>& translated) {
+  if (const auto* payload = static_cast<const DropPayload*>(event.user.data1)) {
+    Message data = stamped(extension::drop_data, context);
+    (void)data.add_point("where", payload->where);
+    for (const extension::DragItem& item : payload->items) {
+      (void)data.add_data(item.type, TypeCode::mime, item.data);
+    }
+    translated.push_back({event.user.windowID, std::move(data)});
+    Message complete = stamped(msg_drop_complete, context);
+    (void)complete.add_point("where", payload->where);
+    translated.push_back({event.user.windowID, std::move(complete)});
+  }
+}
+
+// The message of a mouse button going down or up.
+Message mouse_button_message(const SDL_MouseButtonEvent& button,
+                             const TranslationContext& context) {
+  // "buttons" holds the buttons down after the event.
+  const std::int32_t bit = button_bit(button.button);
+  const std::int32_t buttons =
+      button.down ? (context.buttons | bit) : (context.buttons & ~bit);
+  Message message = mouse_message(button.down ? msg_mouse_down : msg_mouse_up,
+                                  button.x, button.y, buttons, context);
+  if (button.down) {
+    (void)message.add_int32("clicks", button.clicks);
+  }
+  return message;
+}
+
+// The message of the mouse wheel turning.
+Message mouse_wheel_message(const SDL_MouseWheelEvent& wheel,
+                            const TranslationContext& context) {
+  // SDL counts upwards and to the right as positive; Haiku's
+  // delta is positive downwards.
+  const float flip = wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -1.0F : 1.0F;
+  Message message = stamped(msg_mouse_wheel_changed, context);
+  (void)message.add_float("be:wheel_delta_x", flip * wheel.x);
+  (void)message.add_float("be:wheel_delta_y", -flip * wheel.y);
+  return message;
+}
+
+// The message of the key event at \a i; a text input event right after a
+// key down is its text, and \a i moves past it.
+Message key_message(std::span<const SDL_Event> events, std::size_t& i,
+                    const TranslationContext& context) {
+  const SDL_KeyboardEvent& key = events[i].key;
+  Message message = stamped(key.down ? msg_key_down : msg_key_up, context);
+  (void)message.add_int32("key", static_cast<std::int32_t>(key.scancode));
+  (void)message.add_int32("modifiers",
+                          static_cast<std::int32_t>(modifiers_of(key.mod)));
+  std::string_view bytes;
+  if (key.down && i + 1 < events.size() &&
+      events[i + 1].type == SDL_EVENT_TEXT_INPUT &&
+      events[i + 1].text.windowID == key.windowID &&
+      events[i + 1].text.text != nullptr) {
+    bytes = events[i + 1].text.text;
+    i++;
+  }
+  // Keys that type no text carry Haiku's bytes, on key up as
+  // well.
+  if (bytes.empty()) {
+    bytes = control_bytes(key.scancode);
+  }
+  // With Command, Control or Option held SDL types no text:
+  // the key's character of the keyboard layout, as Haiku's
+  // keymaps give it, so that shortcuts work.
+  std::string character;
+  if (bytes.empty() &&
+      (key.mod & (SDL_KMOD_ALT | SDL_KMOD_CTRL | SDL_KMOD_GUI)) != 0 &&
+      key.key >= 0x20 && key.key < 0x7f) {
+    character = std::string(1, static_cast<char>(key.key));
+    bytes = character;
+  }
+  (void)message.add_string("bytes", bytes);
+  if (key.down) {
+    (void)message.add_int32("be:key_repeat", key.repeat ? 1 : 0);
+  }
+  return message;
+}
+
+// The message of the input method's composed text changing.
+Message text_editing_message(const SDL_TextEditingEvent& editing,
+                             const TranslationContext& context) {
+  // Haiku's B_INPUT_METHOD_EVENT: the composed text changed;
+  // empty, the composition ended.
+  const std::string_view text = editing.text != nullptr ? editing.text : "";
+  Message message = stamped(msg_input_method_event, context);
+  if (text.empty()) {
+    (void)message.add_int32("be:opcode", input_method_stopped);
+  } else {
+    (void)message.add_int32("be:opcode", input_method_changed);
+    (void)message.add_string("be:string", text);
+    (void)message.add_bool("be:confirmed", false);
+    // SDL counts characters, Haiku bytes
+    const std::int32_t start = byte_offset(text, std::max(editing.start, 0));
+    const std::int32_t end =
+        editing.length > 0
+            ? byte_offset(text, std::max(editing.start, 0) + editing.length)
+            : start;
+    (void)message.add_int32("be:selection", start);
+    (void)message.add_int32("be:selection", end);
+  }
+  return message;
+}
+
+// The message of text typed without a key before it.
+Message text_input_message(const SDL_TextInputEvent& text,
+                           const TranslationContext& context) {
+  // Text without a key before it: an input method or a
+  // composed character.
+  Message message = stamped(msg_key_down, context);
+  (void)message.add_int32("key", 0);
+  (void)message.add_int32("modifiers",
+                          static_cast<std::int32_t>(context.modifiers));
+  (void)message.add_string("bytes", text.text != nullptr ? text.text : "");
+  (void)message.add_int32("be:key_repeat", 0);
+  return message;
+}
+
+// The message of a window's logical size changing.
+Message window_resized_message(const SDL_WindowEvent& window,
+                               const TranslationContext& context) {
+  // The logical size; the pixel size follows from it and the
+  // scale.
+  Message message = stamped(msg_window_resized, context);
+  (void)message.add_float("width", static_cast<float>(window.data1));
+  (void)message.add_float("height", static_cast<float>(window.data2));
+  (void)message.add_float(
+      "be:scale", context.scale ? context.scale(window.windowID) : 1.0F);
+  return message;
+}
+
+// The message of a drop position, file, text or completion.
+Message drop_message(const SDL_Event& event,
+                     const TranslationContext& context) {
+  // Files and text come one by one before the drop completes;
+  // the window collects them (module P2).
+  const SDL_DropEvent& drop = event.drop;
+  std::uint32_t what = msg_drop_complete;
+  if (event.type == SDL_EVENT_DROP_POSITION) {
+    what = msg_drop_position;
+  } else if (event.type == SDL_EVENT_DROP_FILE) {
+    what = msg_drop_file;
+  } else if (event.type == SDL_EVENT_DROP_TEXT) {
+    what = msg_drop_text;
+  }
+  Message message = stamped(what, context);
+  (void)message.add_point("where", {drop.x, drop.y});
+  if (drop.data != nullptr) {
+    if (what == msg_drop_file) {
+      (void)message.add_string("path", drop.data);
+    } else if (what == msg_drop_text) {
+      (void)message.add_string("text", drop.data);
+    }
+  }
+  return message;
+}
+
+}  // namespace
+
 std::vector<TranslatedEvent> translate(std::span<const SDL_Event> events,
                                        const TranslationContext& context) {
   std::vector<TranslatedEvent> translated;
@@ -188,37 +354,15 @@ std::vector<TranslatedEvent> translate(std::span<const SDL_Event> events,
     const SDL_Event& event = events[i];
     // a drop with all its data: drop_data, then msg_drop_complete
     if (context.drop_data != 0 && event.type == context.drop_data) {
-      if (const auto* payload =
-              static_cast<const DropPayload*>(event.user.data1)) {
-        Message data = stamped(extension::drop_data, context);
-        (void)data.add_point("where", payload->where);
-        for (const extension::DragItem& item : payload->items) {
-          (void)data.add_data(item.type, TypeCode::mime, item.data);
-        }
-        translated.push_back({event.user.windowID, std::move(data)});
-        Message complete = stamped(msg_drop_complete, context);
-        (void)complete.add_point("where", payload->where);
-        translated.push_back({event.user.windowID, std::move(complete)});
-      }
+      append_drop_payload(event, context, translated);
       continue;
     }
     switch (event.type) {
       case SDL_EVENT_MOUSE_BUTTON_DOWN:
-      case SDL_EVENT_MOUSE_BUTTON_UP: {
-        const SDL_MouseButtonEvent& button = event.button;
-        // "buttons" holds the buttons down after the event.
-        const std::int32_t bit = button_bit(button.button);
-        const std::int32_t buttons =
-            button.down ? (context.buttons | bit) : (context.buttons & ~bit);
-        Message message =
-            mouse_message(button.down ? msg_mouse_down : msg_mouse_up, button.x,
-                          button.y, buttons, context);
-        if (button.down) {
-          (void)message.add_int32("clicks", button.clicks);
-        }
-        translated.push_back({button.windowID, std::move(message)});
+      case SDL_EVENT_MOUSE_BUTTON_UP:
+        translated.push_back({event.button.windowID,
+                              mouse_button_message(event.button, context)});
         break;
-      }
       case SDL_EVENT_MOUSE_MOTION: {
         const SDL_MouseMotionEvent& motion = event.motion;
         translated.push_back(
@@ -227,109 +371,28 @@ std::vector<TranslatedEvent> translate(std::span<const SDL_Event> events,
                            buttons_of(motion.state), context)});
         break;
       }
-      case SDL_EVENT_MOUSE_WHEEL: {
-        const SDL_MouseWheelEvent& wheel = event.wheel;
-        // SDL counts upwards and to the right as positive; Haiku's
-        // delta is positive downwards.
-        const float flip =
-            wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -1.0F : 1.0F;
-        Message message = stamped(msg_mouse_wheel_changed, context);
-        (void)message.add_float("be:wheel_delta_x", flip * wheel.x);
-        (void)message.add_float("be:wheel_delta_y", -flip * wheel.y);
-        translated.push_back({wheel.windowID, std::move(message)});
+      case SDL_EVENT_MOUSE_WHEEL:
+        translated.push_back(
+            {event.wheel.windowID, mouse_wheel_message(event.wheel, context)});
         break;
-      }
       case SDL_EVENT_KEY_DOWN:
-      case SDL_EVENT_KEY_UP: {
-        const SDL_KeyboardEvent& key = event.key;
-        Message message =
-            stamped(key.down ? msg_key_down : msg_key_up, context);
-        (void)message.add_int32("key", static_cast<std::int32_t>(key.scancode));
-        (void)message.add_int32(
-            "modifiers", static_cast<std::int32_t>(modifiers_of(key.mod)));
-        std::string_view bytes;
-        if (key.down && i + 1 < events.size() &&
-            events[i + 1].type == SDL_EVENT_TEXT_INPUT &&
-            events[i + 1].text.windowID == key.windowID &&
-            events[i + 1].text.text != nullptr) {
-          bytes = events[i + 1].text.text;
-          i++;
-        }
-        // Keys that type no text carry Haiku's bytes, on key up as
-        // well.
-        if (bytes.empty()) {
-          bytes = control_bytes(key.scancode);
-        }
-        // With Command, Control or Option held SDL types no text:
-        // the key's character of the keyboard layout, as Haiku's
-        // keymaps give it, so that shortcuts work.
-        std::string character;
-        if (bytes.empty() &&
-            (key.mod & (SDL_KMOD_ALT | SDL_KMOD_CTRL | SDL_KMOD_GUI)) != 0 &&
-            key.key >= 0x20 && key.key < 0x7f) {
-          character = std::string(1, static_cast<char>(key.key));
-          bytes = character;
-        }
-        (void)message.add_string("bytes", bytes);
-        if (key.down) {
-          (void)message.add_int32("be:key_repeat", key.repeat ? 1 : 0);
-        }
-        translated.push_back({key.windowID, std::move(message)});
+      case SDL_EVENT_KEY_UP:
+        // \a event stays the key event when key_message() moves \a i on
+        translated.push_back(
+            {event.key.windowID, key_message(events, i, context)});
         break;
-      }
-      case SDL_EVENT_TEXT_EDITING: {
-        // Haiku's B_INPUT_METHOD_EVENT: the composed text changed;
-        // empty, the composition ended.
-        const SDL_TextEditingEvent& editing = event.edit;
-        const std::string_view text =
-            editing.text != nullptr ? editing.text : "";
-        Message message = stamped(msg_input_method_event, context);
-        if (text.empty()) {
-          (void)message.add_int32("be:opcode", input_method_stopped);
-        } else {
-          (void)message.add_int32("be:opcode", input_method_changed);
-          (void)message.add_string("be:string", text);
-          (void)message.add_bool("be:confirmed", false);
-          // SDL counts characters, Haiku bytes
-          const std::int32_t start =
-              byte_offset(text, std::max(editing.start, 0));
-          const std::int32_t end =
-              editing.length > 0
-                  ? byte_offset(text,
-                                std::max(editing.start, 0) + editing.length)
-                  : start;
-          (void)message.add_int32("be:selection", start);
-          (void)message.add_int32("be:selection", end);
-        }
-        translated.push_back({editing.windowID, std::move(message)});
+      case SDL_EVENT_TEXT_EDITING:
+        translated.push_back(
+            {event.edit.windowID, text_editing_message(event.edit, context)});
         break;
-      }
-      case SDL_EVENT_TEXT_INPUT: {
-        // Text without a key before it: an input method or a
-        // composed character.
-        const SDL_TextInputEvent& text = event.text;
-        Message message = stamped(msg_key_down, context);
-        (void)message.add_int32("key", 0);
-        (void)message.add_int32("modifiers",
-                                static_cast<std::int32_t>(context.modifiers));
-        (void)message.add_string("bytes",
-                                 text.text != nullptr ? text.text : "");
-        (void)message.add_int32("be:key_repeat", 0);
-        translated.push_back({text.windowID, std::move(message)});
+      case SDL_EVENT_TEXT_INPUT:
+        translated.push_back(
+            {event.text.windowID, text_input_message(event.text, context)});
         break;
-      }
-      case SDL_EVENT_WINDOW_RESIZED: {
-        // The logical size; the pixel size follows from it and the
-        // scale.
-        const SDL_WindowEvent& window = event.window;
-        Message message = stamped(msg_window_resized, context);
-        (void)message.add_float("width", static_cast<float>(window.data1));
-        (void)message.add_float("height", static_cast<float>(window.data2));
-        (void)message.add_float(
-            "be:scale", context.scale ? context.scale(window.windowID) : 1.0F);
-        translated.push_back({window.windowID, std::move(message)});
+      case SDL_EVENT_WINDOW_RESIZED:
+        translated.push_back({event.window.windowID,
+                              window_resized_message(event.window, context)});
         break;
-      }
       case SDL_EVENT_WINDOW_MOVED: {
         const SDL_WindowEvent& window = event.window;
         Message message = stamped(msg_window_moved, context);
@@ -374,30 +437,10 @@ std::vector<TranslatedEvent> translate(std::span<const SDL_Event> events,
       case SDL_EVENT_DROP_POSITION:
       case SDL_EVENT_DROP_FILE:
       case SDL_EVENT_DROP_TEXT:
-      case SDL_EVENT_DROP_COMPLETE: {
-        // Files and text come one by one before the drop completes;
-        // the window collects them (module P2).
-        const SDL_DropEvent& drop = event.drop;
-        std::uint32_t what = msg_drop_complete;
-        if (event.type == SDL_EVENT_DROP_POSITION) {
-          what = msg_drop_position;
-        } else if (event.type == SDL_EVENT_DROP_FILE) {
-          what = msg_drop_file;
-        } else if (event.type == SDL_EVENT_DROP_TEXT) {
-          what = msg_drop_text;
-        }
-        Message message = stamped(what, context);
-        (void)message.add_point("where", {drop.x, drop.y});
-        if (drop.data != nullptr) {
-          if (what == msg_drop_file) {
-            (void)message.add_string("path", drop.data);
-          } else if (what == msg_drop_text) {
-            (void)message.add_string("text", drop.data);
-          }
-        }
-        translated.push_back({drop.windowID, std::move(message)});
+      case SDL_EVENT_DROP_COMPLETE:
+        translated.push_back(
+            {event.drop.windowID, drop_message(event, context)});
         break;
-      }
       case SDL_EVENT_QUIT:
         // SIGINT, SIGTERM or the session ending: the application is
         // asked to quit (Haiku: B_QUIT_REQUESTED to be_app), and with

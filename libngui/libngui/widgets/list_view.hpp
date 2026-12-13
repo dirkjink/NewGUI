@@ -7,6 +7,7 @@
 #pragma once
 
 #include <cstdint>
+#include <expected>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -296,6 +297,18 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
                                             std::unique_ptr<ListItem> item);
   void recalc_item_tops(std::int32_t start, std::int32_t end = -1) const;
   void do_selection(std::int32_t index);
+  void do_multiple_selection(std::int32_t index, const ListItem& item,
+                             ModifierFlags modifiers);
+  void select_first_enabled();
+  void select_last_enabled();
+  void on_up_arrow(bool extend);
+  void on_down_arrow(bool extend);
+  std::expected<void, Error> execute_specified_items(const Message& specifier,
+                                                     std::uint32_t form);
+  std::expected<void, Error> set_specified_selection(const Message& message,
+                                                     const Message& specifier,
+                                                     std::uint32_t form);
+  std::expected<void, Error> set_whole_selection(const Message& message);
   [[nodiscard]] ModifierFlags modifiers() const;
 
   std::vector<std::unique_ptr<ListItem>> list_;

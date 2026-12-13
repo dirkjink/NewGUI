@@ -692,39 +692,39 @@ void SplitLayout::layout_item(LayoutItem* item, ItemLayoutInfo* info) {
   }
 }
 
-bool SplitLayout::set_splitter_value(std::int32_t index, std::int32_t value) {
-  // if both items are collapsed, nothing can be dragged
-  LayoutItem* previous_item = item_at(index);
-  LayoutItem* next_item = item_at(index + 1);
-  ItemLayoutInfo* previous_info = item_layout_info(previous_item);
-  ItemLayoutInfo* next_info = item_layout_info(next_item);
-  ItemLayoutInfo* splitter_info = item_layout_info(splitter_item_at(index));
-  bool previous_visible = previous_info->is_visible;
-  bool next_visible = next_info->is_visible;
-  if (!previous_visible && !next_visible) {
-    return false;
-  }
+namespace {
 
-  const auto gap = (std::int32_t)spacing();
+// The sizes of the two items next to a splitter and whether they collapse.
+struct SplitterSizes {
+  std::int32_t previous_size;
+  std::int32_t next_size;
+  bool previous_collapsed;
+  bool next_collapsed;
+};
 
-  ValueRange range;
-  get_splitter_value_range(index, range);
+// The limits of a splitter drag: the value range, the spacing and whether the
+// two items may collapse.
+struct SplitterLimits {
+  std::int32_t sum_value;
+  std::int32_t previous_min;
+  std::int32_t previous_max;
+  std::int32_t next_min;
+  std::int32_t next_max;
+  std::int32_t gap;
+  bool previous_collapsible;
+  bool next_collapsible;
+};
 
-  value = std::max(std::min(value, range.sum_value), -gap);
+// Keeps at most one of the items collapsed, and only if the other one can
+// take all the space.
+void resolve_collapsed_items(const SplitterLimits& range,
+                             SplitterSizes& sizes) {
+  const std::int32_t gap = range.gap;
+  std::int32_t& previous_size = sizes.previous_size;
+  std::int32_t& next_size = sizes.next_size;
+  bool& previous_collapsed = sizes.previous_collapsed;
+  bool& next_collapsed = sizes.next_collapsed;
 
-  std::int32_t previous_size = value - gap;
-  std::int32_t next_size = range.sum_value - value - gap;
-
-  // Note: While this collapsed-check is mathematically correct (i.e. we
-  // collapse an item, if it would become smaller than half its minimum
-  // size), we might want to change it, since for the user it looks like
-  // collapsing happens earlier. The reason being that the only visual mark
-  // the user has is the mouse cursor which indeed hasn't crossed the middle
-  // of the item yet.
-  bool previous_collapsed = (previous_size <= range.previous_min / 2) &&
-                            previous_info->is_collapsible;
-  bool next_collapsed =
-      (next_size <= range.next_min / 2) && next_info->is_collapsible;
   if (previous_collapsed && next_collapsed) {
     // we cannot collapse both items; we have to decide for one
     if (previous_size < next_size) {
@@ -756,6 +756,127 @@ bool SplitLayout::set_splitter_value(std::int32_t index, std::int32_t value) {
       }
     }
   }
+}
+
+// Collapses one item when there is not enough space for both; gives both
+// their minimum size when neither is collapsible.
+void collapse_for_lack_of_space(const SplitterLimits& range,
+                                SplitterSizes& sizes) {
+  const std::int32_t gap = range.gap;
+  std::int32_t& previous_size = sizes.previous_size;
+  std::int32_t& next_size = sizes.next_size;
+  bool& previous_collapsed = sizes.previous_collapsed;
+  bool& next_collapsed = sizes.next_collapsed;
+
+  std::int32_t available_space = range.sum_value - gap;
+  // The first and third branches repeat each other as in Haiku.
+  if (previous_size < next_size && available_space >= range.next_min &&
+      available_space <= range.next_max &&
+      range.previous_collapsible) {  // NOLINT(bugprone-branch-clone)
+    previous_collapsed = true;
+  } else if (available_space >= range.previous_min &&
+             available_space <= range.previous_max && range.next_collapsible) {
+    next_collapsed = true;
+  } else if (available_space >= range.next_min &&
+             available_space <= range.next_max && range.previous_collapsible) {
+    previous_collapsed = true;
+  } else {
+    if (previous_size < next_size && range.previous_collapsible) {
+      previous_collapsed = true;
+    } else if (range.next_collapsible) {
+      next_collapsed = true;
+    } else {
+      // Neither item is collapsible although there's not enough
+      // space: Give them both their minimum size.
+      previous_size = range.previous_min;
+      next_size = range.next_min;
+    }
+  }
+}
+
+// Moves the splitter so that both items satisfy their min constraints and,
+// if possible, their max constraints.
+void fit_sizes_to_min_max(const SplitterLimits& range, SplitterSizes& sizes) {
+  const std::int32_t gap = range.gap;
+  std::int32_t& previous_size = sizes.previous_size;
+  std::int32_t& next_size = sizes.next_size;
+
+  // make sure the min constraints are satisfied
+  if (previous_size < range.previous_min) {
+    previous_size = range.previous_min;
+    next_size = range.sum_value - previous_size - 2 * gap;
+  } else if (next_size < range.next_min) {
+    next_size = range.next_min;
+    previous_size = range.sum_value - next_size - 2 * gap;
+  }
+
+  // if we can, also satisfy the max constraints
+  // NewGUI: summed in 64 bits; two unlimited maxima (2^30 each)
+  // overflowed int32 in Haiku.
+  if ((int64_t)range.previous_max + range.next_max +
+          static_cast<int64_t>(2 * gap) >=
+      range.sum_value) {
+    if (previous_size > range.previous_max) {
+      previous_size = range.previous_max;
+      next_size = range.sum_value - previous_size - 2 * gap;
+    } else if (next_size > range.next_max) {
+      next_size = range.next_max;
+      previous_size = range.sum_value - next_size - 2 * gap;
+    }
+  }
+}
+
+}  // namespace
+
+bool SplitLayout::set_splitter_value(std::int32_t index, std::int32_t value) {
+  // if both items are collapsed, nothing can be dragged
+  LayoutItem* previous_item = item_at(index);
+  LayoutItem* next_item = item_at(index + 1);
+  ItemLayoutInfo* previous_info = item_layout_info(previous_item);
+  ItemLayoutInfo* next_info = item_layout_info(next_item);
+  ItemLayoutInfo* splitter_info = item_layout_info(splitter_item_at(index));
+  bool previous_visible = previous_info->is_visible;
+  bool next_visible = next_info->is_visible;
+  if (!previous_visible && !next_visible) {
+    return false;
+  }
+
+  const auto gap = (std::int32_t)spacing();
+
+  ValueRange range;
+  get_splitter_value_range(index, range);
+
+  value = std::max(std::min(value, range.sum_value), -gap);
+
+  const SplitterLimits limits{
+      .sum_value = range.sum_value,
+      .previous_min = range.previous_min,
+      .previous_max = range.previous_max,
+      .next_min = range.next_min,
+      .next_max = range.next_max,
+      .gap = gap,
+      .previous_collapsible = previous_info->is_collapsible,
+      .next_collapsible = next_info->is_collapsible};
+  SplitterSizes sizes{.previous_size = value - gap,
+                      .next_size = range.sum_value - value - gap,
+                      .previous_collapsed = false,
+                      .next_collapsed = false};
+  std::int32_t& previous_size = sizes.previous_size;
+  std::int32_t& next_size = sizes.next_size;
+  bool& previous_collapsed = sizes.previous_collapsed;
+  bool& next_collapsed = sizes.next_collapsed;
+
+  // Note: While this collapsed-check is mathematically correct (i.e. we
+  // collapse an item, if it would become smaller than half its minimum
+  // size), we might want to change it, since for the user it looks like
+  // collapsing happens earlier. The reason being that the only visual mark
+  // the user has is the mouse cursor which indeed hasn't crossed the middle
+  // of the item yet.
+  previous_collapsed = (previous_size <= range.previous_min / 2) &&
+                       previous_info->is_collapsible;
+  next_collapsed =
+      (next_size <= range.next_min / 2) && next_info->is_collapsible;
+  resolve_collapsed_items(limits, sizes);
 
   if (!(previous_collapsed || next_collapsed)) {
     // no collapsed item -- check whether there is a close solution
@@ -764,58 +885,10 @@ bool SplitLayout::set_splitter_value(std::int32_t index, std::int32_t value) {
 
     if (range.previous_min + range.next_min + 2 * gap > range.sum_value) {
       // we don't have enough space to uncollapse both items
-      std::int32_t available_space = range.sum_value - gap;
-      if (previous_size < next_size && available_space >= range.next_min &&
-          available_space <= range.next_max &&
-          previous_info
-              ->is_collapsible) {  // NOLINT(bugprone-branch-clone): as in Haiku
-        previous_collapsed = true;
-      } else if (available_space >= range.previous_min &&
-                 available_space <= range.previous_max &&
-                 next_info->is_collapsible) {
-        next_collapsed = true;
-      } else if (available_space >= range.next_min &&
-                 available_space <= range.next_max &&
-                 previous_info->is_collapsible) {
-        previous_collapsed = true;
-      } else {
-        if (previous_size < next_size && previous_info->is_collapsible) {
-          previous_collapsed = true;
-        } else if (next_info->is_collapsible) {
-          next_collapsed = true;
-        } else {
-          // Neither item is collapsible although there's not enough
-          // space: Give them both their minimum size.
-          previous_size = range.previous_min;
-          next_size = range.next_min;
-        }
-      }
-
+      collapse_for_lack_of_space(limits, sizes);
     } else {
       // there is enough space for both items
-      // make sure the min constraints are satisfied
-      if (previous_size < range.previous_min) {
-        previous_size = range.previous_min;
-        next_size = range.sum_value - previous_size - 2 * gap;
-      } else if (next_size < range.next_min) {
-        next_size = range.next_min;
-        previous_size = range.sum_value - next_size - 2 * gap;
-      }
-
-      // if we can, also satisfy the max constraints
-      // NewGUI: summed in 64 bits; two unlimited maxima (2^30 each)
-      // overflowed int32 in Haiku.
-      if ((int64_t)range.previous_max + range.next_max +
-              static_cast<int64_t>(2 * gap) >=
-          range.sum_value) {
-        if (previous_size > range.previous_max) {
-          previous_size = range.previous_max;
-          next_size = range.sum_value - previous_size - 2 * gap;
-        } else if (next_size > range.next_max) {
-          next_size = range.next_max;
-          previous_size = range.sum_value - next_size - 2 * gap;
-        }
-      }
+      fit_sizes_to_min_max(limits, sizes);
     }
   }
 

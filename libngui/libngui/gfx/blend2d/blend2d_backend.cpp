@@ -330,6 +330,56 @@ void premultiply_pixels(const extension::PixelData& pixels,
   }
 }
 
+// The path of a fill_path or stroke_path operation.
+BLPath path_of(const Op& op) {
+  const std::span<const Point> points = op.path_points();
+  BLPath path;
+  std::size_t next = 0;
+  for (const PathVerb verb : op.path_verbs()) {
+    switch (verb) {
+      case PathVerb::move:
+        (void)path.moveTo(points[next].x, points[next].y);
+        next++;
+        break;
+      case PathVerb::line:
+        (void)path.lineTo(points[next].x, points[next].y);
+        next++;
+        break;
+      case PathVerb::cubic:
+        (void)path.cubicTo(points[next].x, points[next].y, points[next + 1].x,
+                           points[next + 1].y, points[next + 2].x,
+                           points[next + 2].y);
+        next += 3;
+        break;
+      case PathVerb::close:
+        (void)path.close();
+        break;
+    }
+  }
+  return path;
+}
+
+// The device rectangles of clip \a clip of \a list within \a outer.
+std::vector<BLBoxI> clip_boxes(const DisplayList& list, std::uint32_t clip,
+                               const Transform& transform,
+                               const std::vector<BLBoxI>& outer) {
+  std::vector<BLBoxI> own;
+  for (const IntRect& rect : list.clip(clip)) {
+    const BLBoxI box = transform.device_box(rect.to_rect());
+    if (box.x1 > box.x0 && box.y1 > box.y0) {
+      own.push_back(box);
+    }
+  }
+  std::vector<BLBoxI> boxes = intersected(own, outer);
+  for (const RRect& shape : list.clip_shapes(clip)) {
+    if (boxes.empty()) {
+      break;
+    }
+    boxes = intersected(boxes, shape_rows(shape, transform, bounding(boxes)));
+  }
+  return boxes;
+}
+
 }  // namespace
 
 struct Blend2DBackend::Data {
@@ -356,6 +406,14 @@ struct Blend2DBackend::Data {
   void render_list(const DisplayList& list, const Transform& transform,
                    int depth, const std::vector<BLBoxI>& outer);
   void draw(const Op& op, const Transform& transform);
+  void fill_rrect(const Op& op, const Transform& transform);
+  void draw_points(const Op& op, const Transform& transform);
+  void draw_path(const Op& op, const Transform& transform);
+  void stroke_rect(const Op& op, const Transform& transform);
+  void stroke_rrect(const Op& op, const Transform& transform);
+  void draw_lines(const Op& op, const Transform& transform);
+  void draw_image(const Op& op, const Transform& transform);
+  void draw_glyph_run(const Op& op, const Transform& transform);
   void fill_device(const BLBoxI& box, const PaintRecord& paint,
                    const Transform& transform);
   void under(const Transform& transform);
@@ -378,21 +436,7 @@ void Blend2DBackend::Data::render_list(const DisplayList& list,
   for (const Op& op : list.ops()) {
     if (op.clip_index() != clip) {
       clip = op.clip_index();
-      std::vector<BLBoxI> own;
-      for (const IntRect& rect : list.clip(clip)) {
-        const BLBoxI box = transform.device_box(rect.to_rect());
-        if (box.x1 > box.x0 && box.y1 > box.y0) {
-          own.push_back(box);
-        }
-      }
-      boxes = intersected(own, outer);
-      for (const RRect& shape : list.clip_shapes(clip)) {
-        if (boxes.empty()) {
-          break;
-        }
-        boxes =
-            intersected(boxes, shape_rows(shape, transform, bounding(boxes)));
-      }
+      boxes = clip_boxes(list, clip, transform, outer);
     }
     if (op.code() == OpCode::draw_list) {
       const auto& record = op.as<ListRecord>();
@@ -466,23 +510,11 @@ void Blend2DBackend::Data::draw(const Op& op, const Transform& transform) {
     case OpCode::fill_rect: {
       const auto& record = op.as<RectRecord>();
       fill_device(transform.device_box(record.rect), record.paint, transform);
-      break;
+      return;
     }
-    case OpCode::fill_rrect: {
-      const auto& record = op.as<RRectRecord>();
-      const Radii& radii = record.rrect.radii;
-      if (radii.tl <= 0 && radii.tr <= 0 && radii.br <= 0 && radii.bl <= 0) {
-        fill_device(transform.device_box(record.rrect.rect), record.paint,
-                    transform);
-        break;
-      }
-      under(transform);
-      set_fill(record.paint);
-      BLPath path;
-      add_rrect(path, record.rrect);
-      (void)context.fillPath(path);
-      break;
-    }
+    case OpCode::fill_rrect:
+      fill_rrect(op, transform);
+      return;
     case OpCode::fill_ring: {
       const auto& record = op.as<RingRecord>();
       under(transform);
@@ -492,7 +524,7 @@ void Blend2DBackend::Data::draw(const Op& op, const Transform& transform) {
       add_rrect(path, record.inner);
       (void)context.setFillRule(BL_FILL_RULE_EVEN_ODD);
       (void)context.fillPath(path);
-      break;
+      return;
     }
     case OpCode::fill_ellipse: {
       const auto& record = op.as<RectRecord>();
@@ -503,116 +535,22 @@ void Blend2DBackend::Data::draw(const Op& op, const Transform& transform) {
                                 (static_cast<double>(r.y0) + r.y1) / 2,
                                 (static_cast<double>(r.x1) - r.x0) / 2,
                                 (static_cast<double>(r.y1) - r.y0) / 2);
-      break;
+      return;
     }
     case OpCode::fill_convex_polygon:
-    case OpCode::stroke_polyline: {
-      const auto& record = op.as<PointsRecord>();
-      std::vector<BLPoint> points;
-      for (const Point& point : op.points()) {
-        points.emplace_back(point.x, point.y);
-      }
-      under(transform);
-      if (op.code() == OpCode::fill_convex_polygon) {
-        set_fill(record.paint);
-        (void)context.fillPolygon(points.data(), points.size());
-      } else {
-        set_stroke(record.paint);
-        if (record.closed != 0) {
-          (void)context.strokePolygon(points.data(), points.size());
-        } else {
-          (void)context.strokePolyline(points.data(), points.size());
-        }
-      }
-      break;
-    }
+    case OpCode::stroke_polyline:
+      draw_points(op, transform);
+      return;
     case OpCode::fill_path:
-    case OpCode::stroke_path: {
-      const auto& record = op.as<PathRecord>();
-      const std::span<const Point> points = op.path_points();
-      BLPath path;
-      std::size_t next = 0;
-      for (const PathVerb verb : op.path_verbs()) {
-        switch (verb) {
-          case PathVerb::move:
-            (void)path.moveTo(points[next].x, points[next].y);
-            next++;
-            break;
-          case PathVerb::line:
-            (void)path.lineTo(points[next].x, points[next].y);
-            next++;
-            break;
-          case PathVerb::cubic:
-            (void)path.cubicTo(points[next].x, points[next].y,
-                               points[next + 1].x, points[next + 1].y,
-                               points[next + 2].x, points[next + 2].y);
-            next += 3;
-            break;
-          case PathVerb::close:
-            (void)path.close();
-            break;
-        }
-      }
-      under(transform);
-      if (op.code() == OpCode::fill_path) {
-        set_fill(record.paint);
-        (void)context.setFillRule(record.fill_rule == 1
-                                      ? BL_FILL_RULE_EVEN_ODD
-                                      : BL_FILL_RULE_NON_ZERO);
-        (void)context.fillPath(path);
-      } else {
-        set_stroke(record.paint);
-        (void)context.strokePath(path);
-      }
-      break;
-    }
-    case OpCode::stroke_rect: {
-      // Rule A1: the frame inside the rectangle (6.1) as four device
-      // rectangles, as in the Skia backend.
-      const auto& record = op.as<RectRecord>();
-      const BLBoxI outer = transform.device_box(record.rect);
-      const int width = device_int(
-          std::floor((record.paint.stroke_width * transform.scale) + 0.5F));
-      if (width <= 0) {
-        break;
-      }
-      if (2 * width >= outer.x1 - outer.x0 ||
-          2 * width >= outer.y1 - outer.y0) {
-        fill_device(outer, record.paint, transform);
-        break;
-      }
-      fill_device({outer.x0, outer.y0, outer.x1, outer.y0 + width},
-                  record.paint, transform);
-      fill_device({outer.x0, outer.y1 - width, outer.x1, outer.y1},
-                  record.paint, transform);
-      fill_device(
-          {outer.x0, outer.y0 + width, outer.x0 + width, outer.y1 - width},
-          record.paint, transform);
-      fill_device(
-          {outer.x1 - width, outer.y0 + width, outer.x1, outer.y1 - width},
-          record.paint, transform);
-      break;
-    }
-    case OpCode::stroke_rrect: {
-      // inside: inset by half the width, then stroked centered (14.1)
-      const auto& record = op.as<RRectRecord>();
-      const float half = record.paint.stroke_width / 2;
-      const Radii& radii = record.rrect.radii;
-      const RRect inset = {.rect = record.rrect.rect.inset_by_copy(half, half),
-                           .radii = {.tl = std::max(0.0F, radii.tl - half),
-                                     .tr = std::max(0.0F, radii.tr - half),
-                                     .br = std::max(0.0F, radii.br - half),
-                                     .bl = std::max(0.0F, radii.bl - half)}};
-      if (inset.rect.is_empty() || record.paint.stroke_width <= 0) {
-        break;
-      }
-      under(transform);
-      set_stroke(record.paint);
-      BLPath path;
-      add_rrect(path, inset);
-      (void)context.strokePath(path);
-      break;
-    }
+    case OpCode::stroke_path:
+      draw_path(op, transform);
+      return;
+    case OpCode::stroke_rect:
+      stroke_rect(op, transform);
+      return;
+    case OpCode::stroke_rrect:
+      stroke_rrect(op, transform);
+      return;
     case OpCode::stroke_arc: {
       // 0° at 3 o'clock, clockwise with y down: Blend2D's convention
       // in radians.
@@ -627,114 +565,231 @@ void Blend2DBackend::Data::draw(const Op& op, const Transform& transform) {
                               (static_cast<double>(oval.y1) - oval.y0) / 2,
                               record.start_deg * radians,
                               record.sweep_deg * radians);
-      break;
+      return;
     }
-    case OpCode::draw_lines: {
-      const auto& record = op.as<LinesRecord>();
-      const auto cap = static_cast<Paint::Cap>(record.cap);
-      const float half = record.width / 2;
-      for (const Line& line : op.lines()) {
-        PaintRecord paint = PaintRecord::from({.color = line.color});
-        const bool horizontal = line.p0.y == line.p1.y;
-        const bool vertical = line.p0.x == line.p1.x;
-        if ((horizontal || vertical) && cap != Paint::Cap::round) {
-          // Rule A3, as in the Skia backend.
-          const float extend = cap == Paint::Cap::square ? half : 0;
-          const float x_min = std::min(line.p0.x, line.p1.x);
-          const float x_max = std::max(line.p0.x, line.p1.x);
-          const float y_min = std::min(line.p0.y, line.p1.y);
-          const float y_max = std::max(line.p0.y, line.p1.y);
-          const Rect rect = horizontal && !(vertical && cap == Paint::Cap::butt)
-                                ? Rect{x_min - extend, y_min - half,
-                                       x_max + extend, y_max + half}
-                                : Rect{x_min - half, y_min - extend,
-                                       x_max + half, y_max + extend};
-          fill_device(transform.device_box(rect), paint, transform);
-          continue;
-        }
-        under(transform);
-        paint.stroke_width = record.width;
-        paint.cap = record.cap;
-        set_stroke(paint);
-        (void)context.strokeLine(line.p0.x, line.p0.y, line.p1.x, line.p1.y);
-      }
-      break;
-    }
-    case OpCode::draw_image: {
-      const auto& record = op.as<ImageRecord>();
-      const ImageHandle resource =
-          ImageRegistry::get_default().backend_image(record.image, *owner);
-      const BLImage image = image_of(resource);
-      if (image.empty()) {
-        break;
-      }
-      // nearest at 1:1, otherwise linear (6.1), judged in device pixels
-      const bool one_to_one =
-          record.src.width() == record.dst.width() * transform.scale &&
-          record.src.height() == record.dst.height() * transform.scale;
-      under(transform);
-      (void)context.setPatternQuality(one_to_one ? BL_PATTERN_QUALITY_NEAREST
-                                                 : BL_PATTERN_QUALITY_BILINEAR);
-      (void)context.setGlobalAlpha(record.alpha);
-      const BLRectI area(static_cast<int>(std::lround(record.src.x0)),
-                         static_cast<int>(std::lround(record.src.y0)),
-                         static_cast<int>(std::lround(record.src.width())),
-                         static_cast<int>(std::lround(record.src.height())));
-      (void)context.blitImage(BLRect(record.dst.x0, record.dst.y0,
-                                     record.dst.width(), record.dst.height()),
-                              image, area);
-      break;
-    }
-    case OpCode::draw_glyph_run: {
-      const auto& record = op.as<GlyphRunRecord>();
-      const std::shared_ptr<Font> font = font_of(record.font);
-      if (!font) {
-        break;
-      }
-      BLFont sized;
-      if (sized.createFromFace(font->face, record.size_px) != BL_SUCCESS) {
-        break;
-      }
-      const std::span<const std::uint32_t> glyphs = op.glyphs();
-      const std::span<const Point> positions = op.positions();
-      std::vector<BLPoint> placements;
-      for (const Point& position : positions) {
-        placements.emplace_back(position.x, position.y);
-      }
-      BLGlyphRun run{};
-      run.setGlyphData(glyphs.data());
-      run.setPlacementData(placements.data());
-      run.size = glyphs.size();
-      run.placementType = BL_GLYPH_PLACEMENT_TYPE_USER_UNITS;
-      under(transform);
-      // turned clockwise around its origin (extended profile); the next
-      // operation sets its transform anew
-      if (op.turn() != QuarterTurn::none) {
-        (void)context.rotate(
-            static_cast<double>(op.turn()) * std::numbers::pi / 2,
-            BLPoint(record.origin.x, record.origin.y));
-      }
-      (void)context.setFillStyle(to_rgba32(record.color));
-      (void)context.fillGlyphRun(BLPoint(record.origin.x, record.origin.y),
-                                 sized, run);
-      // false bold (extended profile): the outline widened on each
-      // side, as Haiku's contour of twice the width
-      if (const float bold = op.false_bold_width(); bold > 0) {
-        (void)context.setStrokeStyle(to_rgba32(record.color));
-        (void)context.setStrokeWidth(2.0 * bold);
-        // as Skia's miter joins: beveled beyond the miter limit
-        (void)context.setStrokeJoin(BL_STROKE_JOIN_MITER_BEVEL);
-        (void)context.setStrokeMiterLimit(4.0);
-        (void)context.strokeGlyphRun(BLPoint(record.origin.x, record.origin.y),
-                                     sized, run);
-      }
-      break;
-    }
+    case OpCode::draw_lines:
+      draw_lines(op, transform);
+      return;
+    case OpCode::draw_image:
+      draw_image(op, transform);
+      return;
+    case OpCode::draw_glyph_run:
+      draw_glyph_run(op, transform);
+      return;
     // draw_list is drawn by render_list(), once within all its clip's
     // rectangles; unknown opcodes are skipped (specification 12)
     case OpCode::draw_list:
     default:
-      break;
+      return;
+  }
+}
+
+// fill_rrect: whole device pixels without radii (rule A1), else a path.
+void Blend2DBackend::Data::fill_rrect(const Op& op,
+                                      const Transform& transform) {
+  const auto& record = op.as<RRectRecord>();
+  const Radii& radii = record.rrect.radii;
+  if (radii.tl <= 0 && radii.tr <= 0 && radii.br <= 0 && radii.bl <= 0) {
+    fill_device(transform.device_box(record.rrect.rect), record.paint,
+                transform);
+    return;
+  }
+  under(transform);
+  set_fill(record.paint);
+  BLPath path;
+  add_rrect(path, record.rrect);
+  (void)context.fillPath(path);
+}
+
+// fill_convex_polygon and stroke_polyline.
+void Blend2DBackend::Data::draw_points(const Op& op,
+                                       const Transform& transform) {
+  const auto& record = op.as<PointsRecord>();
+  std::vector<BLPoint> points;
+  for (const Point& point : op.points()) {
+    points.emplace_back(point.x, point.y);
+  }
+  under(transform);
+  if (op.code() == OpCode::fill_convex_polygon) {
+    set_fill(record.paint);
+    (void)context.fillPolygon(points.data(), points.size());
+  } else {
+    set_stroke(record.paint);
+    if (record.closed != 0) {
+      (void)context.strokePolygon(points.data(), points.size());
+    } else {
+      (void)context.strokePolyline(points.data(), points.size());
+    }
+  }
+}
+
+// fill_path and stroke_path.
+void Blend2DBackend::Data::draw_path(const Op& op, const Transform& transform) {
+  const auto& record = op.as<PathRecord>();
+  const BLPath path = path_of(op);
+  under(transform);
+  if (op.code() == OpCode::fill_path) {
+    set_fill(record.paint);
+    (void)context.setFillRule(record.fill_rule == 1 ? BL_FILL_RULE_EVEN_ODD
+                                                    : BL_FILL_RULE_NON_ZERO);
+    (void)context.fillPath(path);
+  } else {
+    set_stroke(record.paint);
+    (void)context.strokePath(path);
+  }
+}
+
+// stroke_rect: the frame inside the rectangle.
+void Blend2DBackend::Data::stroke_rect(const Op& op,
+                                       const Transform& transform) {
+  // Rule A1: the frame inside the rectangle (6.1) as four device
+  // rectangles, as in the Skia backend.
+  const auto& record = op.as<RectRecord>();
+  const BLBoxI outer = transform.device_box(record.rect);
+  const int width = device_int(
+      std::floor((record.paint.stroke_width * transform.scale) + 0.5F));
+  if (width <= 0) {
+    return;
+  }
+  if (2 * width >= outer.x1 - outer.x0 || 2 * width >= outer.y1 - outer.y0) {
+    fill_device(outer, record.paint, transform);
+    return;
+  }
+  fill_device({outer.x0, outer.y0, outer.x1, outer.y0 + width}, record.paint,
+              transform);
+  fill_device({outer.x0, outer.y1 - width, outer.x1, outer.y1}, record.paint,
+              transform);
+  fill_device({outer.x0, outer.y0 + width, outer.x0 + width, outer.y1 - width},
+              record.paint, transform);
+  fill_device({outer.x1 - width, outer.y0 + width, outer.x1, outer.y1 - width},
+              record.paint, transform);
+}
+
+// stroke_rrect: the rounded frame inside the rectangle.
+void Blend2DBackend::Data::stroke_rrect(const Op& op,
+                                        const Transform& transform) {
+  // inside: inset by half the width, then stroked centered (14.1)
+  const auto& record = op.as<RRectRecord>();
+  const float half = record.paint.stroke_width / 2;
+  const Radii& radii = record.rrect.radii;
+  const RRect inset = {.rect = record.rrect.rect.inset_by_copy(half, half),
+                       .radii = {.tl = std::max(0.0F, radii.tl - half),
+                                 .tr = std::max(0.0F, radii.tr - half),
+                                 .br = std::max(0.0F, radii.br - half),
+                                 .bl = std::max(0.0F, radii.bl - half)}};
+  if (inset.rect.is_empty() || record.paint.stroke_width <= 0) {
+    return;
+  }
+  under(transform);
+  set_stroke(record.paint);
+  BLPath path;
+  add_rrect(path, inset);
+  (void)context.strokePath(path);
+}
+
+// draw_lines: each line as device rectangles or a stroke.
+void Blend2DBackend::Data::draw_lines(const Op& op,
+                                      const Transform& transform) {
+  const auto& record = op.as<LinesRecord>();
+  const auto cap = static_cast<Paint::Cap>(record.cap);
+  const float half = record.width / 2;
+  for (const Line& line : op.lines()) {
+    PaintRecord paint = PaintRecord::from({.color = line.color});
+    const bool horizontal = line.p0.y == line.p1.y;
+    const bool vertical = line.p0.x == line.p1.x;
+    if ((horizontal || vertical) && cap != Paint::Cap::round) {
+      // Rule A3, as in the Skia backend.
+      const float extend = cap == Paint::Cap::square ? half : 0;
+      const float x_min = std::min(line.p0.x, line.p1.x);
+      const float x_max = std::max(line.p0.x, line.p1.x);
+      const float y_min = std::min(line.p0.y, line.p1.y);
+      const float y_max = std::max(line.p0.y, line.p1.y);
+      const Rect rect =
+          horizontal && !(vertical && cap == Paint::Cap::butt)
+              ? Rect{x_min - extend, y_min - half, x_max + extend, y_max + half}
+              : Rect{x_min - half, y_min - extend, x_max + half,
+                     y_max + extend};
+      fill_device(transform.device_box(rect), paint, transform);
+      continue;
+    }
+    under(transform);
+    paint.stroke_width = record.width;
+    paint.cap = record.cap;
+    set_stroke(paint);
+    (void)context.strokeLine(line.p0.x, line.p0.y, line.p1.x, line.p1.y);
+  }
+}
+
+// draw_image: the source rectangle of the image into the destination.
+void Blend2DBackend::Data::draw_image(const Op& op,
+                                      const Transform& transform) {
+  const auto& record = op.as<ImageRecord>();
+  const ImageHandle resource =
+      ImageRegistry::get_default().backend_image(record.image, *owner);
+  const BLImage image = image_of(resource);
+  if (image.empty()) {
+    return;
+  }
+  // nearest at 1:1, otherwise linear (6.1), judged in device pixels
+  const bool one_to_one =
+      record.src.width() == record.dst.width() * transform.scale &&
+      record.src.height() == record.dst.height() * transform.scale;
+  under(transform);
+  (void)context.setPatternQuality(one_to_one ? BL_PATTERN_QUALITY_NEAREST
+                                             : BL_PATTERN_QUALITY_BILINEAR);
+  (void)context.setGlobalAlpha(record.alpha);
+  const BLRectI area(static_cast<int>(std::lround(record.src.x0)),
+                     static_cast<int>(std::lround(record.src.y0)),
+                     static_cast<int>(std::lround(record.src.width())),
+                     static_cast<int>(std::lround(record.src.height())));
+  (void)context.blitImage(BLRect(record.dst.x0, record.dst.y0,
+                                 record.dst.width(), record.dst.height()),
+                          image, area);
+}
+
+// draw_glyph_run: the glyphs filled, and widened for false bold.
+void Blend2DBackend::Data::draw_glyph_run(const Op& op,
+                                          const Transform& transform) {
+  const auto& record = op.as<GlyphRunRecord>();
+  const std::shared_ptr<Font> font = font_of(record.font);
+  if (!font) {
+    return;
+  }
+  BLFont sized;
+  if (sized.createFromFace(font->face, record.size_px) != BL_SUCCESS) {
+    return;
+  }
+  const std::span<const std::uint32_t> glyphs = op.glyphs();
+  const std::span<const Point> positions = op.positions();
+  std::vector<BLPoint> placements;
+  for (const Point& position : positions) {
+    placements.emplace_back(position.x, position.y);
+  }
+  BLGlyphRun run{};
+  run.setGlyphData(glyphs.data());
+  run.setPlacementData(placements.data());
+  run.size = glyphs.size();
+  run.placementType = BL_GLYPH_PLACEMENT_TYPE_USER_UNITS;
+  under(transform);
+  // turned clockwise around its origin (extended profile); the next
+  // operation sets its transform anew
+  if (op.turn() != QuarterTurn::none) {
+    (void)context.rotate(static_cast<double>(op.turn()) * std::numbers::pi / 2,
+                         BLPoint(record.origin.x, record.origin.y));
+  }
+  (void)context.setFillStyle(to_rgba32(record.color));
+  (void)context.fillGlyphRun(BLPoint(record.origin.x, record.origin.y), sized,
+                             run);
+  // false bold (extended profile): the outline widened on each
+  // side, as Haiku's contour of twice the width
+  if (const float bold = op.false_bold_width(); bold > 0) {
+    (void)context.setStrokeStyle(to_rgba32(record.color));
+    (void)context.setStrokeWidth(2.0 * bold);
+    // as Skia's miter joins: beveled beyond the miter limit
+    (void)context.setStrokeJoin(BL_STROKE_JOIN_MITER_BEVEL);
+    (void)context.setStrokeMiterLimit(4.0);
+    (void)context.strokeGlyphRun(BLPoint(record.origin.x, record.origin.y),
+                                 sized, run);
   }
 }
 

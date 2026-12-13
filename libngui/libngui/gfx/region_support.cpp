@@ -202,6 +202,94 @@ namespace ngui::gfx {
    (((r).top <= y)))
 // NOLINTEND(bugprone-macro-parentheses)
 
+namespace {
+
+// Whether the boxes of two bands of num_rects boxes each have the same left
+// and right edges
+bool bands_line_up(const ClippingRect* p_prev_box,
+                   const ClippingRect* p_cur_box, int num_rects) {
+  do {
+    if ((p_prev_box->left != p_cur_box->left) ||
+        (p_prev_box->right != p_cur_box->right)) {
+      return false;
+    }
+    p_prev_box++;
+    p_cur_box++;
+    num_rects -= 1;
+  } while (num_rects != 0);
+  return true;
+}
+
+// Moves on to the next minuend and resets the left fence to its edge
+void next_minuend(ClippingRect*& r1, const ClippingRect* r1_end, int& left) {
+  r1++;
+  if (r1 != r1_end) {
+    left = r1->left;
+  }
+}
+
+// What x_rect_in_region has learned so far while walking the bands
+struct RectInRegionScan {
+  int rx;
+  int ry;
+  bool part_in;
+  bool part_out;
+};
+
+// Checks one box of the region against the rectangle prect; returns false
+// when the walk can stop
+bool scan_box(const ClippingRect* pbox, const ClippingRect* prect,
+              RectInRegionScan& scan) {
+  if (pbox->bottom <= scan.ry) {
+    return true; /* getting up to speed or skipping remainder of band */
+  }
+
+  if (pbox->top > scan.ry) {
+    scan.part_out = true; /* missed part of rectangle above */
+    if (scan.part_in || (pbox->top >= prect->bottom)) {
+      return false;
+    }
+    scan.ry = pbox->top; /* x guaranteed to be == prect->left */
+  }
+
+  if (pbox->right <= scan.rx) {
+    return true; /* not far enough over yet */
+  }
+
+  if (pbox->left > scan.rx) {
+    scan.part_out = true; /* missed part of rectangle to left */
+    if (scan.part_in) {
+      return false;
+    }
+  }
+
+  if (pbox->left < prect->right) {
+    scan.part_in = true; /* definitely overlap */
+    if (scan.part_out) {
+      return false;
+    }
+  }
+
+  if (pbox->right >= prect->right) {
+    scan.ry = pbox->bottom; /* finished with this band */
+    if (scan.ry >= prect->bottom) {
+      return false;
+    }
+    scan.rx = prect->left; /* reset x out to left again */
+    return true;
+  }
+  /*
+   * Because boxes in a band are maximal width, if the first box
+   * to overlap the rectangle doesn't completely cover it in that
+   * band, the rectangle must be partially out, since some of it
+   * will be uncovered in that band. part_in will have been set true
+   * by now...
+   */
+  return false;
+}
+
+}  // namespace
+
 /* Create a new empty region */
 Region* Region::Support::create_region() { return new (nothrow) Region(); }
 
@@ -447,68 +535,198 @@ int Region::Support::mi_coalesce(
     p_reg_end = p_reg->data_ + p_reg->count_;
   }
 
-  if ((cur_num_rects == prev_num_rects) && (cur_num_rects != 0)) {
-    p_cur_box -= cur_num_rects;
+  if ((cur_num_rects != prev_num_rects) || (cur_num_rects == 0)) {
+    return (cur_start);
+  }
+  p_cur_box -= cur_num_rects;
+  /*
+   * The bands may only be coalesced if the bottom of the previous
+   * matches the top scanline of the current.
+   */
+  if (p_prev_box->bottom != p_cur_box->top) {
+    return (cur_start);
+  }
+  /*
+   * Make sure the bands have boxes in the same places. This
+   * assumes that boxes have been added in such a way that they
+   * cover the most area possible. I.e. two boxes in a band must
+   * have some horizontal space between them.
+   */
+  if (!bands_line_up(p_prev_box, p_cur_box, prev_num_rects)) {
     /*
-     * The bands may only be coalesced if the bottom of the previous
-     * matches the top scanline of the current.
+     * The bands don't line up so they can't be coalesced.
      */
-    if (p_prev_box->bottom == p_cur_box->top) {
-      /*
-       * Make sure the bands have boxes in the same places. This
-       * assumes that boxes have been added in such a way that they
-       * cover the most area possible. I.e. two boxes in a band must
-       * have some horizontal space between them.
-       */
-      do {
-        if ((p_prev_box->left != p_cur_box->left) ||
-            (p_prev_box->right != p_cur_box->right)) {
-          /*
-           * The bands don't line up so they can't be coalesced.
-           */
-          return (cur_start);
-        }
-        p_prev_box++;
-        p_cur_box++;
-        prev_num_rects -= 1;
-      } while (prev_num_rects != 0);
+    return (cur_start);
+  }
 
-      p_reg->count_ -= cur_num_rects;
-      p_cur_box -= cur_num_rects;
-      p_prev_box -= cur_num_rects;
+  p_reg->count_ -= cur_num_rects;
 
-      /*
-       * The bands may be merged, so set the bottom y of each box
-       * in the previous band to that of the corresponding box in
-       * the current band.
-       */
-      do {
-        p_prev_box->bottom = p_cur_box->bottom;
-        p_prev_box++;
-        p_cur_box++;
-        cur_num_rects -= 1;
-      } while (cur_num_rects != 0);
+  /*
+   * The bands may be merged, so set the bottom y of each box
+   * in the previous band to that of the corresponding box in
+   * the current band.
+   */
+  do {
+    p_prev_box->bottom = p_cur_box->bottom;
+    p_prev_box++;
+    p_cur_box++;
+    cur_num_rects -= 1;
+  } while (cur_num_rects != 0);
 
-      /*
-       * If only one band was added to the region, we have to backup
-       * cur_start to the start of the previous band.
-       *
-       * If more than one band was added to the region, copy the
-       * other bands down. The assumption here is that the other bands
-       * came from the same region as the current one and no further
-       * coalescing can be done on them since it's all been done
-       * already... cur_start is already in the right place.
-       */
-      if (p_cur_box == p_reg_end) {
-        cur_start = prev_start;
-      } else {
-        do {
-          *p_prev_box++ = *p_cur_box++;
-        } while (p_cur_box != p_reg_end);
-      }
-    }
+  /*
+   * If only one band was added to the region, we have to backup
+   * cur_start to the start of the previous band.
+   *
+   * If more than one band was added to the region, copy the
+   * other bands down. The assumption here is that the other bands
+   * came from the same region as the current one and no further
+   * coalescing can be done on them since it's all been done
+   * already... cur_start is already in the right place.
+   */
+  if (p_cur_box == p_reg_end) {
+    cur_start = prev_start;
+  } else {
+    do {
+      *p_prev_box++ = *p_cur_box++;
+    } while (p_cur_box != p_reg_end);
   }
   return (cur_start);
+}
+
+// Handles one source band of mi_region_op: first the part where only one
+// region has rectangles, then the part where both have; returns false when
+// the region ran out of memory
+bool Region::Support::mi_region_op_band(Region* new_reg, RegionOpCursor& cursor,
+                                        OverlapProc overlap_func,
+                                        NonOverlapProc non_overlap1_func,
+                                        NonOverlapProc non_overlap2_func) {
+  ClippingRect* const r1 = cursor.r1;
+  ClippingRect* const r2 = cursor.r2;
+  int ytop; /* Top of intersection */
+  int cur_band = new_reg->count_;
+
+  /*
+   * This algorithm proceeds one source-band (as opposed to a
+   * destination band, which is determined by where the two regions
+   * intersect) at a time. r1_band_end and r2_band_end serve to mark the
+   * rectangle after the last one in the current band for their
+   * respective regions.
+   */
+  ClippingRect* r1_band_end = r1; /* End of current band in r1 */
+  while ((r1_band_end != cursor.r1_end) && (r1_band_end->top == r1->top)) {
+    r1_band_end++;
+  }
+
+  ClippingRect* r2_band_end = r2; /* End of current band in r2 */
+  while ((r2_band_end != cursor.r2_end) && (r2_band_end->top == r2->top)) {
+    r2_band_end++;
+  }
+
+  /*
+   * First handle the band that doesn't intersect, if any.
+   *
+   * Note that attention is restricted to one band in the
+   * non-intersecting region at once, so if a region has n
+   * bands between the current position and the next place it overlaps
+   * the other, this entire loop will be passed through n times.
+   */
+  if (r1->top < r2->top) {
+    if (!mi_non_overlap_band(new_reg, r1, r1_band_end, r2->top, cursor.ybot,
+                             non_overlap1_func)) {
+      return false;
+    }
+
+    ytop = r2->top;
+  } else if (r2->top < r1->top) {
+    if (!mi_non_overlap_band(new_reg, r2, r2_band_end, r1->top, cursor.ybot,
+                             non_overlap2_func)) {
+      return false;
+    }
+
+    ytop = r1->top;
+  } else {
+    ytop = r1->top;
+  }
+
+  /*
+   * If any rectangles got added to the region, try and coalesce them
+   * with rectangles from the previous band. Note we could just do
+   * this test in mi_coalesce, but some machines incur a not
+   * inconsiderable cost for function calls, so...
+   */
+  if (new_reg->count_ != cur_band) {
+    cursor.prev_band = mi_coalesce(new_reg, cursor.prev_band, cur_band);
+  }
+
+  /*
+   * Now see if we've hit an intersecting band. The two bands only
+   * intersect if ybot > ytop
+   */
+  cursor.ybot = std::min(r1->bottom, r2->bottom);
+  cur_band = new_reg->count_;
+  if (cursor.ybot > ytop) {
+    (*overlap_func)(new_reg, r1, r1_band_end, r2, r2_band_end, ytop,
+                    cursor.ybot);
+    // NewGUI: MEMCHECK could not grow the region and left it empty
+    if (new_reg->data_ == nullptr) {
+      return false;
+    }
+  }
+
+  if (new_reg->count_ != cur_band) {
+    cursor.prev_band = mi_coalesce(new_reg, cursor.prev_band, cur_band);
+  }
+
+  /*
+   * If we've finished with a band (bottom == ybot) we skip forward
+   * in the region to the next band.
+   */
+  if (r1->bottom == cursor.ybot) {
+    cursor.r1 = r1_band_end;
+  }
+  if (r2->bottom == cursor.ybot) {
+    cursor.r2 = r2_band_end;
+  }
+  return true;
+}
+
+// Hands the part of band r..r_band_end above other_top, clipped to ybot at
+// the top, to func; returns false when the region ran out of memory
+bool Region::Support::mi_non_overlap_band(Region* new_reg, ClippingRect* r,
+                                          ClippingRect* r_band_end,
+                                          int other_top, int ybot,
+                                          NonOverlapProc func) {
+  int top = std::max(r->top, ybot);         /* Top of non-overlapping band */
+  int bot = std::min(r->bottom, other_top); /* Bottom of non-overlapping band */
+
+  if ((top != bot) && (func != nullptr)) {
+    (*func)(new_reg, r, r_band_end, top, bot);
+    // NewGUI: MEMCHECK could not grow the region and left it empty
+    if (new_reg->data_ == nullptr) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// Hands every remaining band of r..r_end to func, clipped to ybot at the
+// top; returns false when the region ran out of memory
+bool Region::Support::mi_remaining_bands(Region* new_reg, ClippingRect* r,
+                                         ClippingRect* r_end, int ybot,
+                                         NonOverlapProc func) {
+  do {
+    ClippingRect* r_band_end = r;
+    while ((r_band_end < r_end) && (r_band_end->top == r->top)) {
+      r_band_end++;
+    }
+    (*func)(new_reg, r, r_band_end, std::max(r->top, ybot), r->bottom);
+    // NewGUI: MEMCHECK could not grow the region and left it empty
+    if (new_reg->data_ == nullptr) {
+      return false;
+    }
+    r = r_band_end;
+  } while (r != r_end);
+  return true;
 }
 
 /* -
@@ -556,24 +774,11 @@ void Region::Support::mi_region_op(
                                            * overlapping bands in region
                                            * 2 */
 {
-  ClippingRect* r1;     /* Pointer into first region */
-  ClippingRect* r2;     /* Pointer into 2d region */
-  ClippingRect* r1_end; /* End of 1st region */
-  ClippingRect* r2_end; /* End of 2d region */
-  int ybot;             /* Bottom of intersection */
-  int ytop;             /* Top of intersection */
+  RegionOpCursor cursor{};
   //   clipping_rect*  	  	oldRects;   	    	/* Old data_ for new_reg
   //   */
-  int prev_band;             /* Index of start of
-                              * previous band in new_reg */
-  int cur_band;              /* Index of start of current
-                              * band in new_reg */
-  ClippingRect* r1_band_end; /* End of current band in r1 */
-  ClippingRect* r2_band_end; /* End of current band in r2 */
-  int top;                   /* Top of non-overlapping
-                              * band */
-  int bot;                   /* Bottom of non-overlapping
-                              * band */
+  int cur_band; /* Index of start of current
+                 * band in new_reg */
 
   /*
    * Initialization:
@@ -582,10 +787,10 @@ void Region::Support::mi_region_op(
    * the two source regions, then mark the "new" region empty, allocating
    * another array of rectangles for it to use.
    */
-  r1 = reg1->data_;
-  r2 = reg2->data_;
-  r1_end = r1 + reg1->count_;
-  r2_end = r2 + reg2->count_;
+  cursor.r1 = reg1->data_;
+  cursor.r2 = reg2->data_;
+  cursor.r1_end = cursor.r1 + reg1->count_;
+  cursor.r2_end = cursor.r2 + reg2->count_;
 
   //    oldRects = new_reg->data_;
 
@@ -616,9 +821,9 @@ void Region::Support::mi_region_op(
    * the top of the rectangles of both regions and ybot clips the bottoms.
    */
   if (reg1->bounds_.top < reg2->bounds_.top) {
-    ybot = reg1->bounds_.top;
+    cursor.ybot = reg1->bounds_.top;
   } else {
-    ybot = reg2->bounds_.top;
+    cursor.ybot = reg2->bounds_.top;
   }
 
   /*
@@ -630,144 +835,35 @@ void Region::Support::mi_region_op(
    * the possible expansion, and resultant moving, of the new region's
    * array of rectangles.
    */
-  prev_band = 0;
+  cursor.prev_band = 0;
 
   do {
-    cur_band = new_reg->count_;
-
-    /*
-     * This algorithm proceeds one source-band (as opposed to a
-     * destination band, which is determined by where the two regions
-     * intersect) at a time. r1_band_end and r2_band_end serve to mark the
-     * rectangle after the last one in the current band for their
-     * respective regions.
-     */
-    r1_band_end = r1;
-    while ((r1_band_end != r1_end) && (r1_band_end->top == r1->top)) {
-      r1_band_end++;
+    if (!mi_region_op_band(new_reg, cursor, overlap_func, non_overlap1_func,
+                           non_overlap2_func)) {
+      return;
     }
-
-    r2_band_end = r2;
-    while ((r2_band_end != r2_end) && (r2_band_end->top == r2->top)) {
-      r2_band_end++;
-    }
-
-    /*
-     * First handle the band that doesn't intersect, if any.
-     *
-     * Note that attention is restricted to one band in the
-     * non-intersecting region at once, so if a region has n
-     * bands between the current position and the next place it overlaps
-     * the other, this entire loop will be passed through n times.
-     */
-    if (r1->top < r2->top) {
-      top = std::max(r1->top, ybot);
-      bot = std::min(r1->bottom, r2->top);
-
-      if ((top != bot) && (non_overlap1_func != nullptr)) {
-        (*non_overlap1_func)(new_reg, r1, r1_band_end, top, bot);
-        // NewGUI: MEMCHECK could not grow the region and left it empty
-        if (new_reg->data_ == nullptr) {
-          return;
-        }
-      }
-
-      ytop = r2->top;
-    } else if (r2->top < r1->top) {
-      top = std::max(r2->top, ybot);
-      bot = std::min(r2->bottom, r1->top);
-
-      if ((top != bot) && (non_overlap2_func != nullptr)) {
-        (*non_overlap2_func)(new_reg, r2, r2_band_end, top, bot);
-        // NewGUI: MEMCHECK could not grow the region and left it empty
-        if (new_reg->data_ == nullptr) {
-          return;
-        }
-      }
-
-      ytop = r1->top;
-    } else {
-      ytop = r1->top;
-    }
-
-    /*
-     * If any rectangles got added to the region, try and coalesce them
-     * with rectangles from the previous band. Note we could just do
-     * this test in mi_coalesce, but some machines incur a not
-     * inconsiderable cost for function calls, so...
-     */
-    if (new_reg->count_ != cur_band) {
-      prev_band = mi_coalesce(new_reg, prev_band, cur_band);
-    }
-
-    /*
-     * Now see if we've hit an intersecting band. The two bands only
-     * intersect if ybot > ytop
-     */
-    ybot = std::min(r1->bottom, r2->bottom);
-    cur_band = new_reg->count_;
-    if (ybot > ytop) {
-      (*overlap_func)(new_reg, r1, r1_band_end, r2, r2_band_end, ytop, ybot);
-      // NewGUI: MEMCHECK could not grow the region and left it empty
-      if (new_reg->data_ == nullptr) {
-        return;
-      }
-    }
-
-    if (new_reg->count_ != cur_band) {
-      prev_band = mi_coalesce(new_reg, prev_band, cur_band);
-    }
-
-    /*
-     * If we've finished with a band (bottom == ybot) we skip forward
-     * in the region to the next band.
-     */
-    if (r1->bottom == ybot) {
-      r1 = r1_band_end;
-    }
-    if (r2->bottom == ybot) {
-      r2 = r2_band_end;
-    }
-  } while ((r1 != r1_end) && (r2 != r2_end));
+  } while ((cursor.r1 != cursor.r1_end) && (cursor.r2 != cursor.r2_end));
 
   /*
    * Deal with whichever region still has rectangles left.
    */
   cur_band = new_reg->count_;
-  if (r1 != r1_end) {
+  if (cursor.r1 != cursor.r1_end) {
     if (non_overlap1_func != nullptr) {
-      do {
-        r1_band_end = r1;
-        while ((r1_band_end < r1_end) && (r1_band_end->top == r1->top)) {
-          r1_band_end++;
-        }
-        (*non_overlap1_func)(new_reg, r1, r1_band_end, std::max(r1->top, ybot),
-                             r1->bottom);
-        // NewGUI: MEMCHECK could not grow the region and left it empty
-        if (new_reg->data_ == nullptr) {
-          return;
-        }
-        r1 = r1_band_end;
-      } while (r1 != r1_end);
-    }
-  } else if ((r2 != r2_end) && (non_overlap2_func != nullptr)) {
-    do {
-      r2_band_end = r2;
-      while ((r2_band_end < r2_end) && (r2_band_end->top == r2->top)) {
-        r2_band_end++;
-      }
-      (*non_overlap2_func)(new_reg, r2, r2_band_end, std::max(r2->top, ybot),
-                           r2->bottom);
-      // NewGUI: MEMCHECK could not grow the region and left it empty
-      if (new_reg->data_ == nullptr) {
+      if (!mi_remaining_bands(new_reg, cursor.r1, cursor.r1_end, cursor.ybot,
+                              non_overlap1_func)) {
         return;
       }
-      r2 = r2_band_end;
-    } while (r2 != r2_end);
+    }
+  } else if ((cursor.r2 != cursor.r2_end) && (non_overlap2_func != nullptr)) {
+    if (!mi_remaining_bands(new_reg, cursor.r2, cursor.r2_end, cursor.ybot,
+                            non_overlap2_func)) {
+      return;
+    }
   }
 
   if (new_reg->count_ != cur_band) {
-    (void)mi_coalesce(new_reg, prev_band, cur_band);
+    (void)mi_coalesce(new_reg, cursor.prev_band, cur_band);
   }
 
   /*
@@ -1063,10 +1159,7 @@ int Region::Support::mi_subtract_o(Region* p_reg, ClippingRect* r1,
          * Minuend completely covered: advance to next minuend and
          * reset left fence to edge of new minuend.
          */
-        r1++;
-        if (r1 != r1_end) {
-          left = r1->left;
-        }
+        next_minuend(r1, r1_end, left);
       } else {
         /*
          * Subtrahend now used up since it doesn't extend beyond
@@ -1095,10 +1188,7 @@ int Region::Support::mi_subtract_o(Region* p_reg, ClippingRect* r1,
         /*
          * Minuend used up: advance to new...
          */
-        r1++;
-        if (r1 != r1_end) {
-          left = r1->left;
-        }
+        next_minuend(r1, r1_end, left);
       } else {
         /*
          * Subtrahend used up
@@ -1119,10 +1209,7 @@ int Region::Support::mi_subtract_o(Region* p_reg, ClippingRect* r1,
         p_next_rect++;
         assert(p_reg->count_ <= p_reg->data_size_);
       }
-      r1++;
-      if (r1 != r1_end) {
-        left = r1->left;
-      }
+      next_minuend(r1, r1_end, left);
     }
   }
 
@@ -1141,10 +1228,7 @@ int Region::Support::mi_subtract_o(Region* p_reg, ClippingRect* r1,
 
     assert(p_reg->count_ <= p_reg->data_size_);
 
-    r1++;
-    if (r1 != r1_end) {
-      left = r1->left;
-    }
+    next_minuend(r1, r1_end, left);
   }
   return 0; /* lint */
 }
@@ -1232,76 +1316,32 @@ int Region::Support::x_rect_in_region(const Region* region,
   ClippingRect* pbox;
   ClippingRect* pbox_end;
   const ClippingRect* prect = &rect;
-  bool part_in;
-  bool part_out;
+  RectInRegionScan scan{};
 
-  int rx = prect->left;
-  int ry = prect->top;
+  scan.rx = prect->left;
+  scan.ry = prect->top;
 
   /* this is (just) a useful optimization */
   if ((region->count_ == 0) || !EXTENTCHECK(&region->bounds_, prect)) {
     return (rectangle_out);
   }
 
-  part_out = false;
-  part_in = false;
+  scan.part_out = false;
+  scan.part_in = false;
 
   /* can stop when both part_out and part_in are true, or we reach prect->bottom
    */
   for (pbox = region->data_, pbox_end = pbox + region->count_; pbox < pbox_end;
        pbox++) {
-    if (pbox->bottom <= ry) {
-      continue; /* getting up to speed or skipping remainder of band */
-    }
-
-    if (pbox->top > ry) {
-      part_out = true; /* missed part of rectangle above */
-      if (part_in || (pbox->top >= prect->bottom)) {
-        break;
-      }
-      ry = pbox->top; /* x guaranteed to be == prect->left */
-    }
-
-    if (pbox->right <= rx) {
-      continue; /* not far enough over yet */
-    }
-
-    if (pbox->left > rx) {
-      part_out = true; /* missed part of rectangle to left */
-      if (part_in) {
-        break;
-      }
-    }
-
-    if (pbox->left < prect->right) {
-      part_in = true; /* definitely overlap */
-      if (part_out) {
-        break;
-      }
-    }
-
-    if (pbox->right >= prect->right) {
-      ry = pbox->bottom; /* finished with this band */
-      if (ry >= prect->bottom) {
-        break;
-      }
-      rx = prect->left; /* reset x out to left again */
-    } else {
-      /*
-       * Because boxes in a band are maximal width, if the first box
-       * to overlap the rectangle doesn't completely cover it in that
-       * band, the rectangle must be partially out, since some of it
-       * will be uncovered in that band. part_in will have been set true
-       * by now...
-       */
+    if (!scan_box(pbox, prect, scan)) {
       break;
     }
   }
 
-  if (!part_in) {
+  if (!scan.part_in) {
     return rectangle_out;
   }
-  return ry < prect->bottom ? rectangle_part : rectangle_in;
+  return scan.ry < prect->bottom ? rectangle_part : rectangle_in;
 }
 
 }  // namespace ngui::gfx

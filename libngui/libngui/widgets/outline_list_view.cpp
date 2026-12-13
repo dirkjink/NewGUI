@@ -96,34 +96,13 @@ void OutlineListView::key_down(std::string_view bytes) {
   if (bytes.size() == 1) {
     const std::int32_t current_sel = current_selection();
     switch (bytes[0]) {
-      case keys::right_arrow: {
-        ListItem* item = item_at(current_sel);
-        if (item != nullptr && item->has_subitems_) {
-          if (!item->is_expanded()) {
-            expand(item);
-          } else {
-            select(current_sel + 1);
-            scroll_to_selection();
-          }
-        }
+      case keys::right_arrow:
+        on_right_arrow(current_sel);
         return;
-      }
 
-      case keys::left_arrow: {
-        ListItem* item = item_at(current_sel);
-        if (item != nullptr) {
-          if (item->has_subitems_ && item->is_expanded()) {
-            collapse(item);
-          } else {
-            item = superitem(item);
-            if (item != nullptr) {
-              select(index_of(item));
-              scroll_to_selection();
-            }
-          }
-        }
+      case keys::left_arrow:
+        on_left_arrow(current_sel);
         return;
-      }
 
       default:
         break;
@@ -131,6 +110,36 @@ void OutlineListView::key_down(std::string_view bytes) {
   }
 
   ListView::key_down(bytes);
+}
+
+// The right arrow: expands the selected item, else selects its first
+// subitem.
+void OutlineListView::on_right_arrow(std::int32_t current_sel) {
+  ListItem* item = item_at(current_sel);
+  if (item != nullptr && item->has_subitems_) {
+    if (!item->is_expanded()) {
+      expand(item);
+    } else {
+      select(current_sel + 1);
+      scroll_to_selection();
+    }
+  }
+}
+
+// The left arrow: collapses the selected item, else selects its superitem.
+void OutlineListView::on_left_arrow(std::int32_t current_sel) {
+  ListItem* item = item_at(current_sel);
+  if (item != nullptr) {
+    if (item->has_subitems_ && item->is_expanded()) {
+      collapse(item);
+    } else {
+      item = superitem(item);
+      if (item != nullptr) {
+        select(index_of(item));
+        scroll_to_selection();
+      }
+    }
+  }
 }
 
 bool OutlineListView::add_under(std::unique_ptr<ListItem> item,
@@ -589,77 +598,92 @@ void OutlineListView::expand_or_collapse(ListItem* item, bool expand) {
   const std::int32_t end = subtree_end(full_list_index);
 
   if (expand) {
-    const std::int32_t start_index = index_of(item) + 1;
-    std::int32_t index = start_index;
-    const text::TextSystem& text = text::TextSystem::get_default();
-
-    std::int32_t i = full_list_index + 1;
-    while (i < end) {
-      ListItem* sub_item = full_list_item_at(i);
-
-      if (!sub_item->is_item_visible()) {
-        list_.insert(list_.begin() + index++, take_hidden(sub_item));
-        sub_item->set_item_visible(true);
-        if (window() != nullptr) {
-          sub_item->update(this, text, own_font());
-        }
-      }
-
-      // skip the subitems of a collapsed subitem
-      if (sub_item->has_subitems() && !sub_item->is_expanded()) {
-        i = subtree_end(i);
-      } else {
-        i++;
-      }
-    }
-
-    const std::int32_t count = index - start_index;
-    if (anchor_index_ >= start_index) {
-      anchor_index_ += count;
-    }
-
-    recalc_item_tops(start_index);
-    update_selection_range();
+    show_subitems(item, full_list_index, end);
   } else {
-    const std::int32_t index = index_of(item);
-    std::int32_t count = 0;
-    bool selection_changed = false;
-
-    // the visible subitems follow the item
-    while (index + 1 < count_items() && item_at(index + 1)->level_ > level) {
-      ListItem* sub_item = item_at(index + 1);
-      std::unique_ptr<ListItem> owned
-          // A valid index in int.
-          // NOLINTNEXTLINE(bugprone-misplaced-widening-cast)
-          = std::move(list_[static_cast<std::size_t>(index + 1)]);
-      list_.erase(list_.begin() + index + 1);
-      sub_item->set_item_visible(false);
-      if (sub_item->is_selected()) {
-        selection_changed = true;
-        sub_item->deselect();
-      }
-      hidden_.emplace(sub_item, std::move(owned));
-      count++;
-    }
-
-    if (anchor_index_ > index + count) {
-      anchor_index_ -= count;
-    } else if (anchor_index_ > index) {
-      anchor_index_ = index;
-    }
-
-    recalc_item_tops(index);
-    update_selection_range();
-
-    // A hidden selected subitem passes its selection to the item.
-    if (selection_changed) {
-      (void)do_select(index, true);
-      notify_selection();
-    }
+    hide_subitems(item, level);
   }
 
   fixup_scroll_bar();
   invalidate();
+}
+
+// expand_or_collapse(): shows the subitems of \a item, which are at
+// [full_list_index + 1, end) of the full list, except those of collapsed
+// subitems.
+void OutlineListView::show_subitems(ListItem* item,
+                                    std::int32_t full_list_index,
+                                    std::int32_t end) {
+  const std::int32_t start_index = index_of(item) + 1;
+  std::int32_t index = start_index;
+  const text::TextSystem& text = text::TextSystem::get_default();
+
+  std::int32_t i = full_list_index + 1;
+  while (i < end) {
+    ListItem* sub_item = full_list_item_at(i);
+
+    if (!sub_item->is_item_visible()) {
+      list_.insert(list_.begin() + index++, take_hidden(sub_item));
+      sub_item->set_item_visible(true);
+      if (window() != nullptr) {
+        sub_item->update(this, text, own_font());
+      }
+    }
+
+    // skip the subitems of a collapsed subitem
+    if (sub_item->has_subitems() && !sub_item->is_expanded()) {
+      i = subtree_end(i);
+    } else {
+      i++;
+    }
+  }
+
+  const std::int32_t count = index - start_index;
+  if (anchor_index_ >= start_index) {
+    anchor_index_ += count;
+  }
+
+  recalc_item_tops(start_index);
+  update_selection_range();
+}
+
+// expand_or_collapse(): hides the visible subitems of \a item, those below
+// it deeper than \a level.
+void OutlineListView::hide_subitems(ListItem* item, std::uint32_t level) {
+  const std::int32_t index = index_of(item);
+  std::int32_t count = 0;
+  bool selection_changed = false;
+
+  // the visible subitems follow the item
+  while (index + 1 < count_items() && item_at(index + 1)->level_ > level) {
+    ListItem* sub_item = item_at(index + 1);
+    std::unique_ptr<ListItem> owned
+        // A valid index in int.
+        // NOLINTNEXTLINE(bugprone-misplaced-widening-cast)
+        = std::move(list_[static_cast<std::size_t>(index + 1)]);
+    list_.erase(list_.begin() + index + 1);
+    sub_item->set_item_visible(false);
+    if (sub_item->is_selected()) {
+      selection_changed = true;
+      sub_item->deselect();
+    }
+    hidden_.emplace(sub_item, std::move(owned));
+    count++;
+  }
+
+  if (anchor_index_ > index + count) {
+    anchor_index_ -= count;
+  } else if (anchor_index_ > index) {
+    anchor_index_ = index;
+  }
+
+  recalc_item_tops(index);
+  update_selection_range();
+
+  // A hidden selected subitem passes its selection to the item.
+  if (selection_changed) {
+    (void)do_select(index, true);
+    notify_selection();
+  }
 }
 
 gfx::Rect OutlineListView::latch_rect(gfx::Rect item_rect,

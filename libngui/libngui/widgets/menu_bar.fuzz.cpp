@@ -70,6 +70,34 @@ void check_owners(const MenuBar& bar) {
   }
 }
 
+// Removes the item at index and checks that its submenu came with it.
+void remove_item(MenuBar& bar, std::int32_t index) {
+  std::unique_ptr<MenuItem> removed = bar.remove_item(index);
+  // Then
+  if (removed != nullptr && removed->submenu() != nullptr &&
+      (removed->submenu()->superitem() != removed.get() ||
+       removed->submenu()->supermenu() != nullptr)) {
+    std::abort();
+  }
+}
+
+// Adds an item to the submenu or removes one or all from index 2 on, as
+// the argument says.
+void change_submenu(Menu& submenu, std::uint8_t arg) {
+  if ((arg & 1) != 0) {
+    (void)submenu.add_item(
+        std::make_unique<MenuItem>("y", std::make_unique<ngui::Message>(3)));
+  } else if ((arg & 0x80) == 0) {
+    (void)submenu.remove_items(0, 1);
+  } else {
+    // Then: the largest count removes all from index 2
+    (void)submenu.remove_items(2, std::numeric_limits<std::int32_t>::max());
+    if (submenu.count_items() > 2) {
+      std::abort();
+    }
+  }
+}
+
 }  // namespace
 
 LIBNGUI_FUZZ_TARGET(MenuBar) {
@@ -107,16 +135,9 @@ LIBNGUI_FUZZ_TARGET(MenuBar) {
           (void)bar.add_item(make_item(arg), arg % (count + 1));
         }
         break;
-      case 2: {
-        std::unique_ptr<MenuItem> removed = bar.remove_item(index);
-        // Then
-        if (removed != nullptr && removed->submenu() != nullptr &&
-            (removed->submenu()->superitem() != removed.get() ||
-             removed->submenu()->supermenu() != nullptr)) {
-          std::abort();
-        }
+      case 2:
+        remove_item(bar, index);
         break;
-      }
       case 3:
         (void)bar.move_item(index, other);
         break;
@@ -144,20 +165,7 @@ LIBNGUI_FUZZ_TARGET(MenuBar) {
         break;
       case 9:
         if (count > 0 && bar.item_at(index)->submenu() != nullptr) {
-          Menu* submenu = bar.item_at(index)->submenu();
-          if ((arg & 1) != 0) {
-            (void)submenu->add_item(std::make_unique<MenuItem>(
-                "y", std::make_unique<ngui::Message>(3)));
-          } else if ((arg & 0x80) == 0) {
-            (void)submenu->remove_items(0, 1);
-          } else {
-            // Then: the largest count removes all from index 2
-            (void)submenu->remove_items(
-                2, std::numeric_limits<std::int32_t>::max());
-            if (submenu->count_items() > 2) {
-              std::abort();
-            }
-          }
+          change_submenu(*bar.item_at(index)->submenu(), arg);
         }
         break;
       default:

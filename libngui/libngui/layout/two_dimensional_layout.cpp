@@ -212,6 +212,9 @@ class TwoDimensionalLayout::LocalLayouter : private LayoutContextListener {
   float horizontal_layout_width_{0};
   bool height_for_width_constraints_added_{false};
 
+  void add_item_constraints(layout::Orientation orientation,
+                            details::Layouter* layouter, int item_count);
+
   void set_horizontal_layout_context(LayoutContext* context, float width);
 
   // LayoutContextListener
@@ -883,30 +886,7 @@ void TwoDimensionalLayout::LocalLayouter::add_constraints(
   }
   int item_count = layout_->count_items();
   if (item_count > 0) {
-    for (int i = 0; i < item_count; i++) {
-      LayoutItem* item = layout_->item_at(i);
-      if (item->is_visible()) {
-        Dimensions item_dimensions;
-        layout_->get_item_dimensions(item, &item_dimensions);
-
-        gfx::Size min = item->min_size();
-        gfx::Size max = item->max_size();
-        gfx::Size preferred = item->preferred_size();
-
-        if (orientation == layout::Orientation::horizontal) {
-          layouter->add_constraints(item_dimensions.x, item_dimensions.width,
-                                    min.w, max.w, preferred.w);
-
-          if (item->has_height_for_width()) {
-            height_for_width_items_.push_back(item);
-          }
-
-        } else {
-          layouter->add_constraints(item_dimensions.y, item_dimensions.height,
-                                    min.h, max.h, preferred.h);
-        }
-      }
-    }
+    add_item_constraints(orientation, layouter, item_count);
 
     // add column/row constraints
     int element_count = count_elements(compound_layouter);
@@ -926,6 +906,37 @@ void TwoDimensionalLayout::LocalLayouter::add_constraints(
       }
       layouter->set_weight(element, constraints.weight);
       layouter->add_constraints(element, 1, min, max, min);
+    }
+  }
+}
+
+// Adds the constraints of the visible items in the orientation; collects the
+// height for width items in the horizontal one.
+void TwoDimensionalLayout::LocalLayouter::add_item_constraints(
+    layout::Orientation orientation, details::Layouter* layouter,
+    int item_count) {
+  for (int i = 0; i < item_count; i++) {
+    LayoutItem* item = layout_->item_at(i);
+    if (item->is_visible()) {
+      Dimensions item_dimensions;
+      layout_->get_item_dimensions(item, &item_dimensions);
+
+      gfx::Size min = item->min_size();
+      gfx::Size max = item->max_size();
+      gfx::Size preferred = item->preferred_size();
+
+      if (orientation == layout::Orientation::horizontal) {
+        layouter->add_constraints(item_dimensions.x, item_dimensions.width,
+                                  min.w, max.w, preferred.w);
+
+        if (item->has_height_for_width()) {
+          height_for_width_items_.push_back(item);
+        }
+
+      } else {
+        layouter->add_constraints(item_dimensions.y, item_dimensions.height,
+                                  min.h, max.h, preferred.h);
+      }
     }
   }
 }

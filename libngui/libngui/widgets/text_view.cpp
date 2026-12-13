@@ -920,71 +920,17 @@ void TextView::message_received(Message* message) {
       undo(&Clipboard::system());
       break;
 
-    case msg_look_changed: {
-      // NewGUI: the role fonts follow the application's look
-      // (LookInfo::fonts); text in the old ones takes the new ones,
-      // fonts the application chose stay
-      const std::array<text::Font, 3> roles = {
-          text::Font::plain(), text::Font::bold(), text::Font::fixed()};
-      for (std::size_t i = 0; i < roles.size(); i++) {
-        styles_->replace_font(role_fonts_[i], roles[i]);
-      }
-      role_fonts_ = roles;
-      invalidate_layout();
-      refresh();
+    case msg_look_changed:
+      on_look_changed();
       break;
-    }
 
     case msg_select_all:
       select_all();
       break;
 
-    case msg_input_method_event: {
-      if (!editable_) {
-        break;
-      }
-      switch (message->get_int32("be:opcode", -1)) {
-        case input_method_started:
-          if (inline_ == nullptr) {
-            inline_ =
-                std::make_unique<InlineInput>(InlineInput{.offset = 0,
-                                                          .length = 0,
-                                                          .selection_offset = 0,
-                                                          .selection_length = 0,
-                                                          .active = false,
-                                                          .clauses = {}});
-          }
-          break;
-
-        case input_method_stopped:
-          // NewGUI: the composition's text goes, its final text
-          // comes as key events
-          remove_inline_input();
-          inline_.reset();
-          break;
-
-        case input_method_changed:
-          if (inline_ == nullptr) {
-            inline_ =
-                std::make_unique<InlineInput>(InlineInput{.offset = 0,
-                                                          .length = 0,
-                                                          .selection_offset = 0,
-                                                          .selection_length = 0,
-                                                          .active = false,
-                                                          .clauses = {}});
-          }
-          handle_input_method_changed(message);
-          break;
-
-        case input_method_location_request:
-          update_text_input_area();
-          break;
-
-        default:
-          break;
-      }
+    case msg_input_method_event:
+      on_input_method_event(message);
       break;
-    }
 
     case msg_navigate_arrow:
       handle_arrow_key(static_cast<std::uint8_t>(message->get_int32("key", 0)),
@@ -996,41 +942,117 @@ void TextView::message_received(Message* message) {
                       message->get_int32("modifiers", 0));
       break;
 
-    case msg_remove_word: {
-      const std::int32_t key = message->get_int32("key", 0);
-      const std::int32_t modifiers = message->get_int32("modifiers", 0);
-      if (key == keys::del) {
-        handle_delete(modifiers);
-      } else if (key == keys::backspace) {
-        handle_backspace(modifiers);
-      }
+    case msg_remove_word:
+      on_remove_word(*message);
       break;
-    }
 
     case msg_track_ping:
-      // Haiku's _PING_ while tracking: the mouse may stand still
-      // outside, so act as if it moved where it was last (on the
-      // screen: the view scrolls under it), then scroll
-      if (tracking_mouse_.has_value()) {
-        perform_mouse_moved(convert_from_screen(tracking_mouse_->where));
-        // NewGUI: unless that ended the tracking (a drag began)
-        if (tracking_mouse_.has_value()) {
-          perform_auto_scrolling();
-        }
-      }
+      on_track_ping();
       break;
 
     case msg_caret_blink:
-      // Haiku's pulse()
-      if (active_ && (editable_ || selectable_) && sel_start_ == sel_end_) {
-        caret_visible_ = !caret_visible_;
-        invalidate_caret();
-      }
+      on_caret_blink();
       break;
 
     default:
       View::message_received(message);
       break;
+  }
+}
+
+// message_received() for msg_look_changed.
+void TextView::on_look_changed() {
+  // NewGUI: the role fonts follow the application's look
+  // (LookInfo::fonts); text in the old ones takes the new ones,
+  // fonts the application chose stay
+  const std::array<text::Font, 3> roles = {
+      text::Font::plain(), text::Font::bold(), text::Font::fixed()};
+  for (std::size_t i = 0; i < roles.size(); i++) {
+    styles_->replace_font(role_fonts_[i], roles[i]);
+  }
+  role_fonts_ = roles;
+  invalidate_layout();
+  refresh();
+}
+
+// message_received() for msg_input_method_event.
+void TextView::on_input_method_event(Message* message) {
+  if (!editable_) {
+    return;
+  }
+  switch (message->get_int32("be:opcode", -1)) {
+    case input_method_started:
+      if (inline_ == nullptr) {
+        inline_ =
+            std::make_unique<InlineInput>(InlineInput{.offset = 0,
+                                                      .length = 0,
+                                                      .selection_offset = 0,
+                                                      .selection_length = 0,
+                                                      .active = false,
+                                                      .clauses = {}});
+      }
+      break;
+
+    case input_method_stopped:
+      // NewGUI: the composition's text goes, its final text
+      // comes as key events
+      remove_inline_input();
+      inline_.reset();
+      break;
+
+    case input_method_changed:
+      if (inline_ == nullptr) {
+        inline_ =
+            std::make_unique<InlineInput>(InlineInput{.offset = 0,
+                                                      .length = 0,
+                                                      .selection_offset = 0,
+                                                      .selection_length = 0,
+                                                      .active = false,
+                                                      .clauses = {}});
+      }
+      handle_input_method_changed(message);
+      break;
+
+    case input_method_location_request:
+      update_text_input_area();
+      break;
+
+    default:
+      break;
+  }
+}
+
+// message_received() for msg_remove_word.
+void TextView::on_remove_word(const Message& message) {
+  const std::int32_t key = message.get_int32("key", 0);
+  const std::int32_t modifiers = message.get_int32("modifiers", 0);
+  if (key == keys::del) {
+    handle_delete(modifiers);
+  } else if (key == keys::backspace) {
+    handle_backspace(modifiers);
+  }
+}
+
+// message_received() for msg_track_ping.
+void TextView::on_track_ping() {
+  // Haiku's _PING_ while tracking: the mouse may stand still
+  // outside, so act as if it moved where it was last (on the
+  // screen: the view scrolls under it), then scroll
+  if (tracking_mouse_.has_value()) {
+    perform_mouse_moved(convert_from_screen(tracking_mouse_->where));
+    // NewGUI: unless that ended the tracking (a drag began)
+    if (tracking_mouse_.has_value()) {
+      perform_auto_scrolling();
+    }
+  }
+}
+
+// message_received() for msg_caret_blink.
+void TextView::on_caret_blink() {
+  // Haiku's pulse()
+  if (active_ && (editable_ || selectable_) && sel_start_ == sel_end_) {
+    caret_visible_ = !caret_visible_;
+    invalidate_caret();
   }
 }
 
@@ -1307,43 +1329,46 @@ void TextView::paste(Clipboard* clipboard) {
 
   if (Message* clip = clipboard->data()) {
     if (auto data = clip->find_data("text/plain", TypeCode::mime)) {
-      const std::string_view pasted(reinterpret_cast<const char*>(data->data()),
-                                    data->size());
-      std::optional<TextRunArray> run_array;
-      if (stylable_) {
-        if (auto runs = clip->find_data(text_run_array_type, TypeCode::mime)) {
-          if (auto unflattened = unflatten_run_array(*runs)) {
-            run_array = std::move(*unflattened);
-          }
-        }
-      }
-
-      const std::string text = filter_disallowed_chars(
-          pasted, run_array.has_value() ? &*run_array : nullptr);
-      // NewGUI: nor a text that does not fit (Haiku deleted the
-      // selection and recorded the paste for undo, then insert()
-      // refused it)
-      if (text.empty() ||
-          exceeds_max_bytes(sel_end_ - sel_start_, text.size())) {
-        // NewGUI: no beep()
-        clipboard->unlock();
-        return;
-      }
-
-      if (undo_) {
-        undo_ = std::make_unique<PasteUndoBuffer>(this, text, run_array);
-      }
-
-      if (sel_start_ != sel_end_) {
-        erase();
-      }
-
-      insert(text, run_array.has_value() ? &*run_array : nullptr);
-      scroll_to_offset(sel_end_);
+      paste_text(*clip,
+                 std::string_view(reinterpret_cast<const char*>(data->data()),
+                                  data->size()));
     }
   }
 
   clipboard->unlock();
+}
+
+// paste() of the text \a pasted from \a clip, with the styles there.
+void TextView::paste_text(const Message& clip, std::string_view pasted) {
+  std::optional<TextRunArray> run_array;
+  if (stylable_) {
+    if (auto runs = clip.find_data(text_run_array_type, TypeCode::mime)) {
+      if (auto unflattened = unflatten_run_array(*runs)) {
+        run_array = std::move(*unflattened);
+      }
+    }
+  }
+
+  const std::string text = filter_disallowed_chars(
+      pasted, run_array.has_value() ? &*run_array : nullptr);
+  // NewGUI: nor a text that does not fit (Haiku deleted the
+  // selection and recorded the paste for undo, then insert()
+  // refused it)
+  if (text.empty() || exceeds_max_bytes(sel_end_ - sel_start_, text.size())) {
+    // NewGUI: no beep()
+    return;
+  }
+
+  if (undo_) {
+    undo_ = std::make_unique<PasteUndoBuffer>(this, text, run_array);
+  }
+
+  if (sel_start_ != sel_end_) {
+    erase();
+  }
+
+  insert(text, run_array.has_value() ? &*run_array : nullptr);
+  scroll_to_offset(sel_end_);
 }
 
 void TextView::clear() {
@@ -2635,162 +2660,23 @@ void TextView::handle_arrow_key(std::uint8_t arrow_key,
   const auto flags =
       ModifierFlags::from_raw(static_cast<std::uint32_t>(modifiers));
   const bool shift_key_down = flags.has(Modifier::shift);
-  const bool control_key_down = flags.has(Modifier::control);
-  const bool option_key_down = flags.has(Modifier::option);
-  const bool command_key_down = flags.has(Modifier::command);
-
-  const std::int32_t last_click_offset = caret_offset_;
 
   switch (arrow_key) {
     case keys::left_arrow:
-      if (!editable_ && !selectable_) {
-        scroll_text_by(-horizontal_scroll_bar_step, 0);
-      } else if (sel_start_ != sel_end_ && !shift_key_down) {
-        caret_offset_ = sel_start_;
-      } else if (layout_.has_right_to_left() && !command_key_down &&
-                 !option_key_down) {
-        // NewGUI: visually over the grapheme left of the caret
-        caret_offset_ = static_cast<std::int32_t>(
-            layout_.caret_left(static_cast<std::size_t>(caret_offset_)));
-        if (shift_key_down) {
-          select_from_anchor(last_click_offset, &sel_start, &sel_end);
-        }
-      } else {
-        if ((command_key_down || option_key_down) && !control_key_down) {
-          caret_offset_ = previous_word_start(caret_offset_ - 1);
-        } else {
-          caret_offset_ = previous_initial_byte(caret_offset_);
-        }
-
-        if (shift_key_down && caret_offset_ != last_click_offset) {
-          if (caret_offset_ < sel_start_) {
-            // extend selection to the left
-            sel_start = caret_offset_;
-            if (last_click_offset > sel_start_) {
-              // caret has jumped across "anchor"
-              sel_end = sel_start_;
-            }
-          } else {
-            // shrink selection from the right
-            sel_end = caret_offset_;
-          }
-        }
-      }
+      move_caret_left(flags, &sel_start, &sel_end);
       break;
 
     case keys::right_arrow:
-      if (!editable_ && !selectable_) {
-        scroll_text_by(horizontal_scroll_bar_step, 0);
-      } else if (sel_start_ != sel_end_ && !shift_key_down) {
-        caret_offset_ = sel_end_;
-      } else if (layout_.has_right_to_left() && !command_key_down &&
-                 !option_key_down) {
-        // NewGUI: visually over the grapheme right of the caret
-        caret_offset_ = static_cast<std::int32_t>(
-            layout_.caret_right(static_cast<std::size_t>(caret_offset_)));
-        if (shift_key_down) {
-          select_from_anchor(last_click_offset, &sel_start, &sel_end);
-        }
-      } else {
-        if ((command_key_down || option_key_down) && !control_key_down) {
-          caret_offset_ = next_word_end(caret_offset_);
-        } else {
-          caret_offset_ = next_initial_byte(caret_offset_);
-        }
-
-        if (shift_key_down && caret_offset_ != last_click_offset) {
-          if (caret_offset_ > sel_end_) {
-            // extend selection to the right
-            sel_end = caret_offset_;
-            if (last_click_offset < sel_end_) {
-              // caret has jumped across "anchor"
-              sel_start = sel_end_;
-            }
-          } else {
-            // shrink selection from the left
-            sel_start = caret_offset_;
-          }
-        }
-      }
+      move_caret_right(flags, &sel_start, &sel_end);
       break;
 
-    case keys::up_arrow: {
-      if (!editable_ && !selectable_) {
-        scroll_text_by(0, -vertical_scroll_bar_step);
-      } else if (sel_start_ != sel_end_ && !shift_key_down) {
-        caret_offset_ = sel_start_;
-      } else {
-        if (option_key_down && !command_key_down && !control_key_down) {
-          caret_offset_ = previous_line_start(caret_offset_);
-        } else if (command_key_down && !option_key_down && !control_key_down) {
-          scroll_text_to(0, 0);
-          caret_offset_ = 0;
-        } else {
-          float height;
-          gfx::Point point = point_at(caret_offset_, &height);
-          // find the caret position on the previous
-          // line by gradually moving the point up
-          for (int i = 1; static_cast<float>(i) <= height; i++) {
-            point.y--;
-            const std::int32_t offset = offset_at(point);
-            if (offset < caret_offset_ || static_cast<float>(i) == height) {
-              caret_offset_ = offset;
-              break;
-            }
-          }
-        }
-
-        if (shift_key_down && caret_offset_ != last_click_offset) {
-          if (caret_offset_ < sel_start_) {
-            // extend selection to the top
-            sel_start = caret_offset_;
-            if (last_click_offset > sel_start_) {
-              // caret has jumped across "anchor"
-              sel_end = sel_start_;
-            }
-          } else {
-            // shrink selection from the bottom
-            sel_end = caret_offset_;
-          }
-        }
-      }
+    case keys::up_arrow:
+      move_caret_up(flags, &sel_start, &sel_end);
       break;
-    }
 
-    case keys::down_arrow: {
-      if (!editable_ && !selectable_) {
-        scroll_text_by(0, vertical_scroll_bar_step);
-      } else if (sel_start_ != sel_end_ && !shift_key_down) {
-        caret_offset_ = sel_end_;
-      } else {
-        if (option_key_down && !command_key_down && !control_key_down) {
-          caret_offset_ = next_line_end(caret_offset_);
-        } else if (command_key_down && !option_key_down && !control_key_down) {
-          scroll_text_to(0, text_rect_.y1 + layout_data_.bottom_inset);
-          caret_offset_ = text_length();
-        } else {
-          float height;
-          gfx::Point point = point_at(caret_offset_, &height);
-          point.y += height;
-          caret_offset_ = offset_at(point);
-        }
-
-        if (shift_key_down && caret_offset_ != last_click_offset) {
-          if (caret_offset_ > sel_end_) {
-            // extend selection to the bottom
-            sel_end = caret_offset_;
-            if (last_click_offset < sel_end_) {
-              // caret has jumped across "anchor"
-              sel_start = sel_end_;
-            }
-          } else {
-            // shrink selection from the top
-            sel_start = caret_offset_;
-          }
-        }
-      }
+    case keys::down_arrow:
+      move_caret_down(flags, &sel_start, &sel_end);
       break;
-    }
 
     default:
       break;
@@ -2807,6 +2693,186 @@ void TextView::handle_arrow_key(std::uint8_t arrow_key,
 
     // scroll if needed
     scroll_to_offset(caret_offset_);
+  }
+}
+
+// The selection after the caret moved back from \a last_click_offset with
+// shift down: extended at its start, or shrunk at its end.
+void TextView::extend_selection_backward(std::int32_t last_click_offset,
+                                         std::int32_t* sel_start,
+                                         std::int32_t* sel_end) const {
+  if (caret_offset_ < sel_start_) {
+    // extend selection to the left (or the top)
+    *sel_start = caret_offset_;
+    if (last_click_offset > sel_start_) {
+      // caret has jumped across "anchor"
+      *sel_end = sel_start_;
+    }
+  } else {
+    // shrink selection from the right (or the bottom)
+    *sel_end = caret_offset_;
+  }
+}
+
+// The selection after the caret moved forward from \a last_click_offset
+// with shift down: extended at its end, or shrunk at its start.
+void TextView::extend_selection_forward(std::int32_t last_click_offset,
+                                        std::int32_t* sel_start,
+                                        std::int32_t* sel_end) const {
+  if (caret_offset_ > sel_end_) {
+    // extend selection to the right (or the bottom)
+    *sel_end = caret_offset_;
+    if (last_click_offset < sel_end_) {
+      // caret has jumped across "anchor"
+      *sel_start = sel_end_;
+    }
+  } else {
+    // shrink selection from the left (or the top)
+    *sel_start = caret_offset_;
+  }
+}
+
+// handle_arrow_key() for the left arrow: the caret and the new selection.
+void TextView::move_caret_left(ModifierFlags flags, std::int32_t* sel_start,
+                               std::int32_t* sel_end) {
+  const bool shift_key_down = flags.has(Modifier::shift);
+  const bool control_key_down = flags.has(Modifier::control);
+  const bool option_key_down = flags.has(Modifier::option);
+  const bool command_key_down = flags.has(Modifier::command);
+
+  const std::int32_t last_click_offset = caret_offset_;
+
+  if (!editable_ && !selectable_) {
+    scroll_text_by(-horizontal_scroll_bar_step, 0);
+  } else if (sel_start_ != sel_end_ && !shift_key_down) {
+    caret_offset_ = sel_start_;
+  } else if (layout_.has_right_to_left() && !command_key_down &&
+             !option_key_down) {
+    // NewGUI: visually over the grapheme left of the caret
+    caret_offset_ = static_cast<std::int32_t>(
+        layout_.caret_left(static_cast<std::size_t>(caret_offset_)));
+    if (shift_key_down) {
+      select_from_anchor(last_click_offset, sel_start, sel_end);
+    }
+  } else {
+    if ((command_key_down || option_key_down) && !control_key_down) {
+      caret_offset_ = previous_word_start(caret_offset_ - 1);
+    } else {
+      caret_offset_ = previous_initial_byte(caret_offset_);
+    }
+
+    if (shift_key_down && caret_offset_ != last_click_offset) {
+      extend_selection_backward(last_click_offset, sel_start, sel_end);
+    }
+  }
+}
+
+// handle_arrow_key() for the right arrow: the caret and the new selection.
+void TextView::move_caret_right(ModifierFlags flags, std::int32_t* sel_start,
+                                std::int32_t* sel_end) {
+  const bool shift_key_down = flags.has(Modifier::shift);
+  const bool control_key_down = flags.has(Modifier::control);
+  const bool option_key_down = flags.has(Modifier::option);
+  const bool command_key_down = flags.has(Modifier::command);
+
+  const std::int32_t last_click_offset = caret_offset_;
+
+  if (!editable_ && !selectable_) {
+    scroll_text_by(horizontal_scroll_bar_step, 0);
+  } else if (sel_start_ != sel_end_ && !shift_key_down) {
+    caret_offset_ = sel_end_;
+  } else if (layout_.has_right_to_left() && !command_key_down &&
+             !option_key_down) {
+    // NewGUI: visually over the grapheme right of the caret
+    caret_offset_ = static_cast<std::int32_t>(
+        layout_.caret_right(static_cast<std::size_t>(caret_offset_)));
+    if (shift_key_down) {
+      select_from_anchor(last_click_offset, sel_start, sel_end);
+    }
+  } else {
+    if ((command_key_down || option_key_down) && !control_key_down) {
+      caret_offset_ = next_word_end(caret_offset_);
+    } else {
+      caret_offset_ = next_initial_byte(caret_offset_);
+    }
+
+    if (shift_key_down && caret_offset_ != last_click_offset) {
+      extend_selection_forward(last_click_offset, sel_start, sel_end);
+    }
+  }
+}
+
+// handle_arrow_key() for the up arrow: the caret and the new selection.
+void TextView::move_caret_up(ModifierFlags flags, std::int32_t* sel_start,
+                             std::int32_t* sel_end) {
+  const bool shift_key_down = flags.has(Modifier::shift);
+  const bool control_key_down = flags.has(Modifier::control);
+  const bool option_key_down = flags.has(Modifier::option);
+  const bool command_key_down = flags.has(Modifier::command);
+
+  const std::int32_t last_click_offset = caret_offset_;
+
+  if (!editable_ && !selectable_) {
+    scroll_text_by(0, -vertical_scroll_bar_step);
+  } else if (sel_start_ != sel_end_ && !shift_key_down) {
+    caret_offset_ = sel_start_;
+  } else {
+    if (option_key_down && !command_key_down && !control_key_down) {
+      caret_offset_ = previous_line_start(caret_offset_);
+    } else if (command_key_down && !option_key_down && !control_key_down) {
+      scroll_text_to(0, 0);
+      caret_offset_ = 0;
+    } else {
+      float height;
+      gfx::Point point = point_at(caret_offset_, &height);
+      // find the caret position on the previous
+      // line by gradually moving the point up
+      for (int i = 1; static_cast<float>(i) <= height; i++) {
+        point.y--;
+        const std::int32_t offset = offset_at(point);
+        if (offset < caret_offset_ || static_cast<float>(i) == height) {
+          caret_offset_ = offset;
+          break;
+        }
+      }
+    }
+
+    if (shift_key_down && caret_offset_ != last_click_offset) {
+      extend_selection_backward(last_click_offset, sel_start, sel_end);
+    }
+  }
+}
+
+// handle_arrow_key() for the down arrow: the caret and the new selection.
+void TextView::move_caret_down(ModifierFlags flags, std::int32_t* sel_start,
+                               std::int32_t* sel_end) {
+  const bool shift_key_down = flags.has(Modifier::shift);
+  const bool control_key_down = flags.has(Modifier::control);
+  const bool option_key_down = flags.has(Modifier::option);
+  const bool command_key_down = flags.has(Modifier::command);
+
+  const std::int32_t last_click_offset = caret_offset_;
+
+  if (!editable_ && !selectable_) {
+    scroll_text_by(0, vertical_scroll_bar_step);
+  } else if (sel_start_ != sel_end_ && !shift_key_down) {
+    caret_offset_ = sel_end_;
+  } else {
+    if (option_key_down && !command_key_down && !control_key_down) {
+      caret_offset_ = next_line_end(caret_offset_);
+    } else if (command_key_down && !option_key_down && !control_key_down) {
+      scroll_text_to(0, text_rect_.y1 + layout_data_.bottom_inset);
+      caret_offset_ = text_length();
+    } else {
+      float height;
+      gfx::Point point = point_at(caret_offset_, &height);
+      point.y += height;
+      caret_offset_ = offset_at(point);
+    }
+
+    if (shift_key_down && caret_offset_ != last_click_offset) {
+      extend_selection_forward(last_click_offset, sel_start, sel_end);
+    }
   }
 }
 
@@ -2857,157 +2923,26 @@ void TextView::handle_page_key(std::uint8_t page_key, std::int32_t modifiers) {
   const auto flags =
       ModifierFlags::from_raw(static_cast<std::uint32_t>(modifiers));
   const bool shift_key_down = flags.has(Modifier::shift);
-  const bool control_key_down = flags.has(Modifier::control);
-  const bool option_key_down = flags.has(Modifier::option);
-  const bool command_key_down = flags.has(Modifier::command);
 
   std::int32_t sel_start = sel_start_;
   std::int32_t sel_end = sel_end_;
 
-  const std::int32_t last_click_offset = caret_offset_;
   switch (page_key) {
     case keys::home:
-      if (!editable_ && !selectable_) {
-        caret_offset_ = 0;
-        scroll_text_to(0, 0);
-        break;
-      } else {
-        if (command_key_down && !option_key_down && !control_key_down) {
-          scroll_text_to(0, 0);
-          caret_offset_ = 0;
-        } else {
-          // move cursor to start of current line
-          caret_offset_ = offset_at(line_at(last_click_offset));
-        }
-
-        if (!shift_key_down) {
-          sel_start = sel_end = caret_offset_;
-        } else if (caret_offset_ != last_click_offset) {
-          if (caret_offset_ < sel_start_) {
-            // extend selection to the left
-            sel_start = caret_offset_;
-            if (last_click_offset > sel_start_) {
-              // caret has jumped across "anchor"
-              sel_end = sel_start_;
-            }
-          } else {
-            // shrink selection from the right
-            sel_end = caret_offset_;
-          }
-        }
-      }
+      move_caret_home(flags, &sel_start, &sel_end);
       break;
 
     case keys::end:
-      if (!editable_ && !selectable_) {
-        caret_offset_ = text_length();
-        scroll_text_to(0, text_rect_.y1 + layout_data_.bottom_inset);
-        break;
-      } else {
-        if (command_key_down && !option_key_down && !control_key_down) {
-          scroll_text_to(0, text_rect_.y1 + layout_data_.bottom_inset);
-          caret_offset_ = text_length();
-        } else {
-          // If we are on the last line, just go to the last
-          // character in the buffer, otherwise get the starting
-          // offset of the next line, and go to the previous
-          // character
-          const std::int32_t current_line = line_at(last_click_offset);
-          if (current_line + 1 < count_lines() &&
-              !is_on_empty_last_line(offset_at(current_line + 1))) {
-            caret_offset_ = previous_initial_byte(offset_at(current_line + 1));
-          } else {
-            if (caret_offset_ != text_length()) {
-              // This check is needed to avoid moving the
-              // cursor when the cursor is on the last line,
-              // and that line is empty
-              caret_offset_ = text_length();
-              if (!hide_typing_ && byte_at(caret_offset_ - 1) == '\n') {
-                caret_offset_--;
-              }
-            }
-          }
-        }
-
-        if (!shift_key_down) {
-          sel_start = sel_end = caret_offset_;
-        } else if (caret_offset_ != last_click_offset) {
-          if (caret_offset_ > sel_end_) {
-            // extend selection to the right
-            sel_end = caret_offset_;
-            if (last_click_offset < sel_end_) {
-              // caret has jumped across "anchor"
-              sel_start = sel_end_;
-            }
-          } else {
-            // shrink selection from the left
-            sel_start = caret_offset_;
-          }
-        }
-      }
+      move_caret_end(flags, &sel_start, &sel_end);
       break;
 
-    case keys::page_up: {
-      float line_height;
-      const gfx::Point current_pos = point_at(caret_offset_, &line_height);
-      gfx::Point next_pos{current_pos.x,
-                          current_pos.y + line_height - bounds().height()};
-      caret_offset_ = offset_at(next_pos);
-      next_pos = point_at(caret_offset_);
-      scroll_text_by(0, next_pos.y - current_pos.y);
-
-      if (!editable_ && !selectable_) {
-        break;
-      }
-
-      if (!shift_key_down) {
-        sel_start = sel_end = caret_offset_;
-      } else if (caret_offset_ != last_click_offset) {
-        if (caret_offset_ < sel_start_) {
-          // extend selection to the top
-          sel_start = caret_offset_;
-          if (last_click_offset > sel_start_) {
-            // caret has jumped across "anchor"
-            sel_end = sel_start_;
-          }
-        } else {
-          // shrink selection from the bottom
-          sel_end = caret_offset_;
-        }
-      }
-
+    case keys::page_up:
+      move_page_up(shift_key_down, &sel_start, &sel_end);
       break;
-    }
 
-    case keys::page_down: {
-      const gfx::Point current_pos = point_at(caret_offset_);
-      gfx::Point next_pos{current_pos.x, current_pos.y + bounds().height()};
-      caret_offset_ = offset_at(next_pos);
-      next_pos = point_at(caret_offset_);
-      scroll_text_by(0, next_pos.y - current_pos.y);
-
-      if (!editable_ && !selectable_) {
-        break;
-      }
-
-      if (!shift_key_down) {
-        sel_start = sel_end = caret_offset_;
-      } else if (caret_offset_ != last_click_offset) {
-        if (caret_offset_ > sel_end_) {
-          // extend selection to the bottom
-          sel_end = caret_offset_;
-          if (last_click_offset < sel_end_) {
-            // caret has jumped across "anchor"
-            sel_start = sel_end_;
-          }
-        } else {
-          // shrink selection from the top
-          sel_start = caret_offset_;
-        }
-      }
-
+    case keys::page_down:
+      move_page_down(shift_key_down, &sel_start, &sel_end);
       break;
-    }
 
     default:
       break;
@@ -3021,6 +2956,133 @@ void TextView::handle_page_key(std::uint8_t page_key, std::int32_t modifiers) {
     }
 
     scroll_to_offset(caret_offset_);
+  }
+}
+
+// handle_page_key() for home: the caret and the new selection.
+void TextView::move_caret_home(ModifierFlags flags, std::int32_t* sel_start,
+                               std::int32_t* sel_end) {
+  const bool shift_key_down = flags.has(Modifier::shift);
+  const bool control_key_down = flags.has(Modifier::control);
+  const bool option_key_down = flags.has(Modifier::option);
+  const bool command_key_down = flags.has(Modifier::command);
+
+  const std::int32_t last_click_offset = caret_offset_;
+
+  if (!editable_ && !selectable_) {
+    caret_offset_ = 0;
+    scroll_text_to(0, 0);
+    return;
+  }
+
+  if (command_key_down && !option_key_down && !control_key_down) {
+    scroll_text_to(0, 0);
+    caret_offset_ = 0;
+  } else {
+    // move cursor to start of current line
+    caret_offset_ = offset_at(line_at(last_click_offset));
+  }
+
+  if (!shift_key_down) {
+    *sel_start = *sel_end = caret_offset_;
+  } else if (caret_offset_ != last_click_offset) {
+    extend_selection_backward(last_click_offset, sel_start, sel_end);
+  }
+}
+
+// handle_page_key() for end: the caret and the new selection.
+void TextView::move_caret_end(ModifierFlags flags, std::int32_t* sel_start,
+                              std::int32_t* sel_end) {
+  const bool shift_key_down = flags.has(Modifier::shift);
+  const bool control_key_down = flags.has(Modifier::control);
+  const bool option_key_down = flags.has(Modifier::option);
+  const bool command_key_down = flags.has(Modifier::command);
+
+  const std::int32_t last_click_offset = caret_offset_;
+
+  if (!editable_ && !selectable_) {
+    caret_offset_ = text_length();
+    scroll_text_to(0, text_rect_.y1 + layout_data_.bottom_inset);
+    return;
+  }
+
+  if (command_key_down && !option_key_down && !control_key_down) {
+    scroll_text_to(0, text_rect_.y1 + layout_data_.bottom_inset);
+    caret_offset_ = text_length();
+  } else {
+    // If we are on the last line, just go to the last
+    // character in the buffer, otherwise get the starting
+    // offset of the next line, and go to the previous
+    // character
+    const std::int32_t current_line = line_at(last_click_offset);
+    if (current_line + 1 < count_lines() &&
+        !is_on_empty_last_line(offset_at(current_line + 1))) {
+      caret_offset_ = previous_initial_byte(offset_at(current_line + 1));
+    } else {
+      if (caret_offset_ != text_length()) {
+        // This check is needed to avoid moving the
+        // cursor when the cursor is on the last line,
+        // and that line is empty
+        caret_offset_ = text_length();
+        if (!hide_typing_ && byte_at(caret_offset_ - 1) == '\n') {
+          caret_offset_--;
+        }
+      }
+    }
+  }
+
+  if (!shift_key_down) {
+    *sel_start = *sel_end = caret_offset_;
+  } else if (caret_offset_ != last_click_offset) {
+    extend_selection_forward(last_click_offset, sel_start, sel_end);
+  }
+}
+
+// handle_page_key() for page up: the caret a page higher, the text
+// scrolled with it, and the new selection.
+void TextView::move_page_up(bool shift_key_down, std::int32_t* sel_start,
+                            std::int32_t* sel_end) {
+  const std::int32_t last_click_offset = caret_offset_;
+
+  float line_height;
+  const gfx::Point current_pos = point_at(caret_offset_, &line_height);
+  gfx::Point next_pos{current_pos.x,
+                      current_pos.y + line_height - bounds().height()};
+  caret_offset_ = offset_at(next_pos);
+  next_pos = point_at(caret_offset_);
+  scroll_text_by(0, next_pos.y - current_pos.y);
+
+  if (!editable_ && !selectable_) {
+    return;
+  }
+
+  if (!shift_key_down) {
+    *sel_start = *sel_end = caret_offset_;
+  } else if (caret_offset_ != last_click_offset) {
+    extend_selection_backward(last_click_offset, sel_start, sel_end);
+  }
+}
+
+// handle_page_key() for page down: the caret a page lower, the text
+// scrolled with it, and the new selection.
+void TextView::move_page_down(bool shift_key_down, std::int32_t* sel_start,
+                              std::int32_t* sel_end) {
+  const std::int32_t last_click_offset = caret_offset_;
+
+  const gfx::Point current_pos = point_at(caret_offset_);
+  gfx::Point next_pos{current_pos.x, current_pos.y + bounds().height()};
+  caret_offset_ = offset_at(next_pos);
+  next_pos = point_at(caret_offset_);
+  scroll_text_by(0, next_pos.y - current_pos.y);
+
+  if (!editable_ && !selectable_) {
+    return;
+  }
+
+  if (!shift_key_down) {
+    *sel_start = *sel_end = caret_offset_;
+  } else if (caret_offset_ != last_click_offset) {
+    extend_selection_forward(last_click_offset, sel_start, sel_end);
   }
 }
 
@@ -3498,32 +3560,12 @@ bool TextView::perform_mouse_moved(gfx::Point where) {
   switch (click_count_) {
     case 3:
       // triple click, extend selection linewise
-      if (current_offset <= tracking.anchor) {
-        tracking.sel_start = offset_at(line_at(current_offset));
-        tracking.sel_end = tracking.shift_down
-                               ? sel_end_
-                               : offset_at(line_at(tracking.anchor) + 1);
-      } else {
-        tracking.sel_start = tracking.shift_down
-                                 ? sel_start_
-                                 : offset_at(line_at(tracking.anchor));
-        tracking.sel_end = offset_at(line_at(current_offset) + 1);
-      }
+      extend_tracking_by_lines(&tracking, current_offset);
       break;
 
     case 2:
       // double click, extend selection wordwise
-      if (current_offset <= tracking.anchor) {
-        tracking.sel_start = previous_word_boundary(current_offset);
-        tracking.sel_end = tracking.shift_down
-                               ? sel_end_
-                               : next_word_boundary(tracking.anchor);
-      } else {
-        tracking.sel_start = tracking.shift_down
-                                 ? sel_start_
-                                 : previous_word_boundary(tracking.anchor);
-        tracking.sel_end = next_word_boundary(current_offset);
-      }
+      extend_tracking_by_words(&tracking, current_offset);
       break;
 
     default:
@@ -3547,6 +3589,39 @@ bool TextView::perform_mouse_moved(gfx::Point where) {
 
   select(tracking.sel_start, tracking.sel_end);
   return true;
+}
+
+// perform_mouse_moved() after a triple click: the selection of the lines
+// from the anchor to \a current_offset.
+void TextView::extend_tracking_by_lines(TrackState* tracking,
+                                        std::int32_t current_offset) const {
+  if (current_offset <= tracking->anchor) {
+    tracking->sel_start = offset_at(line_at(current_offset));
+    tracking->sel_end = tracking->shift_down
+                            ? sel_end_
+                            : offset_at(line_at(tracking->anchor) + 1);
+  } else {
+    tracking->sel_start = tracking->shift_down
+                              ? sel_start_
+                              : offset_at(line_at(tracking->anchor));
+    tracking->sel_end = offset_at(line_at(current_offset) + 1);
+  }
+}
+
+// perform_mouse_moved() after a double click: the selection of the words
+// from the anchor to \a current_offset.
+void TextView::extend_tracking_by_words(TrackState* tracking,
+                                        std::int32_t current_offset) {
+  if (current_offset <= tracking->anchor) {
+    tracking->sel_start = previous_word_boundary(current_offset);
+    tracking->sel_end =
+        tracking->shift_down ? sel_end_ : next_word_boundary(tracking->anchor);
+  } else {
+    tracking->sel_start = tracking->shift_down
+                              ? sel_start_
+                              : previous_word_boundary(tracking->anchor);
+    tracking->sel_end = next_word_boundary(current_offset);
+  }
 }
 
 void TextView::track_mouse(gfx::Point where, const Message* message) {
@@ -4153,6 +4228,84 @@ static std::vector<TextRunPiece> run_pieces(const text::TextLayout& layout,
   return pieces;
 }
 
+namespace {
+
+// The text run of \a piece for get_accessible_text(): its characters (as
+// bullets if \a hidden), where the words begin, and where the characters
+// are in \a view.
+accessibility::AccessibleItem accessible_run(const TextView& view,
+                                             const std::string& text,
+                                             const text::TextLayout& layout,
+                                             const TextRunPiece& piece,
+                                             bool hidden) {
+  accessibility::AccessibleItem run;
+  run.info.role = accessibility::AccessibleRole::text_run;
+  float height = 0;
+  const gfx::Point start =
+      view.point_at(static_cast<std::int32_t>(piece.start), &height);
+  for (std::size_t k = 0; k < piece.characters.size(); k++) {
+    const std::size_t offset = piece.characters[k];
+    // the layout describes the text; should it not, no character
+    // beyond it
+    if (offset >= text.size()) {
+      break;
+    }
+    const std::size_t next = std::min(
+        k + 1 < piece.characters.size() ? piece.characters[k + 1] : piece.end,
+        text.size());
+    if (hidden) {
+      run.info.value += "\u2022";
+      run.info.character_lengths.push_back(3);
+    } else {
+      run.info.value.append(text, offset, next - offset);
+      run.info.character_lengths.push_back(
+          static_cast<std::uint8_t>(std::min<std::size_t>(next - offset, 255)));
+      // a word begins after white space, and where the layout
+      // sees one begin that is no white space
+      if (!is_space(text[offset]) &&
+          layout.is_boundary(offset, text::TextBoundary::word)) {
+        run.info.word_starts.push_back(static_cast<std::uint8_t>(k));
+      }
+    }
+    const float x = view.point_at(static_cast<std::int32_t>(offset)).x;
+    const float after = text[offset] == '\n'
+                            ? x
+                            : view.point_at(static_cast<std::int32_t>(next)).x;
+    run.info.character_positions.push_back(x - start.x);
+    run.info.character_widths.push_back(std::max(after - x, 0.0F));
+  }
+  float right = start.x;
+  if (!run.info.character_positions.empty()) {
+    right = start.x + run.info.character_positions.back() +
+            run.info.character_widths.back();
+  }
+  run.frame = {start.x, start.y, std::max(right, start.x + 1),
+               start.y + height};
+  return run;
+}
+
+// Where byte offset \a at is in the runs \a pieces.
+accessibility::AccessibleTextPosition text_position(
+    const std::vector<TextRunPiece>& pieces, std::size_t at) {
+  for (std::size_t i = 0; i < pieces.size(); i++) {
+    const TextRunPiece& piece = pieces[i];
+    const bool last = i + 1 == pieces.size();
+    if (at < piece.start || (at >= piece.end && !(last && at == piece.end))) {
+      continue;
+    }
+    const auto before = std::ranges::count_if(
+        piece.characters,
+        [&](std::size_t character) { return character < at; });
+    return accessibility::AccessibleTextPosition{
+        .item = static_cast<std::int32_t>(i),
+        .character = static_cast<std::int32_t>(before)};
+  }
+  return accessibility::AccessibleTextPosition{
+      .item = static_cast<std::int32_t>(pieces.size() - 1), .character = 0};
+}
+
+}  // namespace
+
 void TextView::get_accessible_info(accessibility::AccessibleInfo* info) const {
   View::get_accessible_info(info);
   if (info == nullptr) {
@@ -4201,74 +4354,14 @@ void TextView::get_accessible_text(
   const bool hidden = is_typing_hidden();
   if (runs != nullptr) {
     for (const TextRunPiece& piece : pieces) {
-      accessibility::AccessibleItem run;
-      run.info.role = accessibility::AccessibleRole::text_run;
-      float height = 0;
-      const gfx::Point start =
-          point_at(static_cast<std::int32_t>(piece.start), &height);
-      for (std::size_t k = 0; k < piece.characters.size(); k++) {
-        const std::size_t offset = piece.characters[k];
-        // the layout describes the text; should it not, no character
-        // beyond it
-        if (offset >= text_.size()) {
-          break;
-        }
-        const std::size_t next =
-            std::min(k + 1 < piece.characters.size() ? piece.characters[k + 1]
-                                                     : piece.end,
-                     text_.size());
-        if (hidden) {
-          run.info.value += "\u2022";
-          run.info.character_lengths.push_back(3);
-        } else {
-          run.info.value.append(text_, offset, next - offset);
-          run.info.character_lengths.push_back(static_cast<std::uint8_t>(
-              std::min<std::size_t>(next - offset, 255)));
-          // a word begins after white space, and where the layout
-          // sees one begin that is no white space
-          if (!is_space(text_[offset]) &&
-              layout_.is_boundary(offset, text::TextBoundary::word)) {
-            run.info.word_starts.push_back(static_cast<std::uint8_t>(k));
-          }
-        }
-        const float x = point_at(static_cast<std::int32_t>(offset)).x;
-        const float after = text_[offset] == '\n'
-                                ? x
-                                : point_at(static_cast<std::int32_t>(next)).x;
-        run.info.character_positions.push_back(x - start.x);
-        run.info.character_widths.push_back(std::max(after - x, 0.0F));
-      }
-      float right = start.x;
-      if (!run.info.character_positions.empty()) {
-        right = start.x + run.info.character_positions.back() +
-                run.info.character_widths.back();
-      }
-      run.frame = {start.x, start.y, std::max(right, start.x + 1),
-                   start.y + height};
-      runs->push_back(std::move(run));
+      runs->push_back(accessible_run(*this, text_, layout_, piece, hidden));
     }
   }
   if (selection != nullptr) {
     // where a byte offset is in the runs
     const auto position = [&](std::int32_t offset) {
-      const auto at =
-          static_cast<std::size_t>(std::clamp(offset, 0, text_length()));
-      for (std::size_t i = 0; i < pieces.size(); i++) {
-        const TextRunPiece& piece = pieces[i];
-        const bool last = i + 1 == pieces.size();
-        if (at < piece.start ||
-            (at >= piece.end && !(last && at == piece.end))) {
-          continue;
-        }
-        const auto before = std::ranges::count_if(
-            piece.characters,
-            [&](std::size_t character) { return character < at; });
-        return accessibility::AccessibleTextPosition{
-            .item = static_cast<std::int32_t>(i),
-            .character = static_cast<std::int32_t>(before)};
-      }
-      return accessibility::AccessibleTextPosition{
-          .item = static_cast<std::int32_t>(pieces.size() - 1), .character = 0};
+      return text_position(pieces, static_cast<std::size_t>(
+                                       std::clamp(offset, 0, text_length())));
     };
     const bool caret_at_start =
         caret_offset_ == sel_start_ && sel_start_ != sel_end_;
@@ -4300,79 +4393,86 @@ std::expected<void, Error> TextView::perform_accessible_action(
     accessibility::AccessibleAction action, const Message& data) {
   switch (action) {
     case accessibility::AccessibleAction::set_value:
-    case accessibility::AccessibleAction::replace_selected_text: {
-      const auto value = data.find_string("value");
-      if (!value.has_value()) {
-        return failure(ErrorCode::invalid_argument,
-                       "the action needs a \"value\"");
-      }
-      if (!editable_) {
-        return failure(ErrorCode::not_supported, "the text cannot be edited");
-      }
-      // NewGUI: assistive technology types the text (open question Q16
-      // of the defect analysis): the characters disallow_char() names
-      // are dropped, as from a paste, and what does not fit into
-      // max_bytes() is cut at the start of a character. SetValue
-      // replaces the whole text, replace_selected_text the selection;
-      // the caret is after the new text.
-      const bool whole = action == accessibility::AccessibleAction::set_value;
-      const std::int32_t from = whole ? 0 : sel_start_;
-      const std::int32_t to = whole ? text_length() : sel_end_;
-      std::string text = filter_disallowed_chars(*value);
-      const std::int64_t room =
-          std::max<std::int64_t>(static_cast<std::int64_t>(max_bytes()) -
-                                     (text_length() - (to - from)),
-                                 0);
-      if (std::cmp_greater(text.size(), room)) {
-        auto length = static_cast<std::size_t>(room);
-        while (length > 0 &&
-               (static_cast<unsigned char>(text[length]) & 0xC0) == 0x80) {
-          length--;
-        }
-        text.resize(length);
-      }
-      if (from == to && text.empty()) {
-        return {};
-      }
-
-      // the range as the selection, which the undo records and erase()
-      // removes (select() does nothing in a view that cannot select,
-      // where the members are the caret)
-      if (selectable_) {
-        select(from, to);
-      } else {
-        sel_start_ = from;
-        sel_end_ = caret_offset_ = to;
-      }
-      if (TypingUndoBuffer* undo_buffer = typing_undo()) {
-        undo_buffer->input_character(static_cast<std::int32_t>(text.size()));
-      }
-      erase();
-      insert(from, text);
-      const std::int32_t after = from + static_cast<std::int32_t>(text.size());
-      select(after, after);
-      scroll_to_offset(after);
-      return {};
-    }
-    case accessibility::AccessibleAction::set_text_selection: {
-      if (!selectable_) {
-        return failure(ErrorCode::not_supported, "the text cannot be selected");
-      }
-      const std::int32_t anchor = accessible_text_offset(
-          {.item = data.get_int32("anchorItem", -1),
-           .character = data.get_int32("anchorCharacter", -1)});
-      const std::int32_t focus = accessible_text_offset(
-          {.item = data.get_int32("focusItem", -1),
-           .character = data.get_int32("focusCharacter", -1)});
-      if (anchor < 0 || focus < 0) {
-        return failure(ErrorCode::invalid_argument,
-                       "no such place in the text");
-      }
-      select(std::min(anchor, focus), std::max(anchor, focus));
-      return {};
-    }
+    case accessibility::AccessibleAction::replace_selected_text:
+      return replace_accessible_text(action, data);
+    case accessibility::AccessibleAction::set_text_selection:
+      return select_accessible_text(data);
     default:
       return View::perform_accessible_action(action, data);
   }
+}
+
+// perform_accessible_action() for set_value and replace_selected_text.
+std::expected<void, Error> TextView::replace_accessible_text(
+    accessibility::AccessibleAction action, const Message& data) {
+  const auto value = data.find_string("value");
+  if (!value.has_value()) {
+    return failure(ErrorCode::invalid_argument, "the action needs a \"value\"");
+  }
+  if (!editable_) {
+    return failure(ErrorCode::not_supported, "the text cannot be edited");
+  }
+  // NewGUI: assistive technology types the text (open question Q16
+  // of the defect analysis): the characters disallow_char() names
+  // are dropped, as from a paste, and what does not fit into
+  // max_bytes() is cut at the start of a character. SetValue
+  // replaces the whole text, replace_selected_text the selection;
+  // the caret is after the new text.
+  const bool whole = action == accessibility::AccessibleAction::set_value;
+  const std::int32_t from = whole ? 0 : sel_start_;
+  const std::int32_t to = whole ? text_length() : sel_end_;
+  std::string text = filter_disallowed_chars(*value);
+  const std::int64_t room = std::max<std::int64_t>(
+      static_cast<std::int64_t>(max_bytes()) - (text_length() - (to - from)),
+      0);
+  if (std::cmp_greater(text.size(), room)) {
+    auto length = static_cast<std::size_t>(room);
+    while (length > 0 &&
+           (static_cast<unsigned char>(text[length]) & 0xC0) == 0x80) {
+      length--;
+    }
+    text.resize(length);
+  }
+  if (from == to && text.empty()) {
+    return {};
+  }
+
+  // the range as the selection, which the undo records and erase()
+  // removes (select() does nothing in a view that cannot select,
+  // where the members are the caret)
+  if (selectable_) {
+    select(from, to);
+  } else {
+    sel_start_ = from;
+    sel_end_ = caret_offset_ = to;
+  }
+  if (TypingUndoBuffer* undo_buffer = typing_undo()) {
+    undo_buffer->input_character(static_cast<std::int32_t>(text.size()));
+  }
+  erase();
+  insert(from, text);
+  const std::int32_t after = from + static_cast<std::int32_t>(text.size());
+  select(after, after);
+  scroll_to_offset(after);
+  return {};
+}
+
+// perform_accessible_action() for set_text_selection.
+std::expected<void, Error> TextView::select_accessible_text(
+    const Message& data) {
+  if (!selectable_) {
+    return failure(ErrorCode::not_supported, "the text cannot be selected");
+  }
+  const std::int32_t anchor = accessible_text_offset(
+      {.item = data.get_int32("anchorItem", -1),
+       .character = data.get_int32("anchorCharacter", -1)});
+  const std::int32_t focus = accessible_text_offset(
+      {.item = data.get_int32("focusItem", -1),
+       .character = data.get_int32("focusCharacter", -1)});
+  if (anchor < 0 || focus < 0) {
+    return failure(ErrorCode::invalid_argument, "no such place in the text");
+  }
+  select(std::min(anchor, focus), std::max(anchor, focus));
+  return {};
 }
 }  // namespace ngui::widgets

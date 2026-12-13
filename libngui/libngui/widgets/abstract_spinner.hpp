@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <expected>
 #include <memory>
+#include <optional>
 #include <string_view>
 
 #include <libngui/export.hpp>
@@ -176,6 +177,12 @@ class LIBNGUI_EXPORT AbstractSpinner : public Control {
   void update_frame();
   void update_text_view_colors(bool enable);
   void validate_layout_data();
+  std::optional<std::expected<void, Error>> script_alignment(
+      const Message& message, bool get, Message& reply);
+  std::optional<std::expected<void, Error>> script_button_style(
+      const Message& message, bool get, Message& reply);
+  std::optional<std::expected<void, Error>> script_divider(
+      const Message& message, bool get, Message& reply);
 
   layout::HorizontalAlignment alignment_ = layout::HorizontalAlignment::left;
   SpinnerButtonStyle button_style_ = SpinnerButtonStyle::plus_minus;

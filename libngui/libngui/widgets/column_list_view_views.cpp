@@ -54,6 +54,15 @@ void fill_line(gfx::Canvas& canvas, const gfx::Rect& rect,
   canvas.fill_rect(rect, gfx::Paint{.color = color});
 }
 
+// The focus frame: a line of \a color along each edge of \a rect.
+void draw_focus_frame(gfx::Canvas& canvas, const gfx::Rect& rect,
+                      const gfx::Color& color) {
+  fill_line(canvas, {rect.x0, rect.y0, rect.x1, rect.y0 + 1}, color);
+  fill_line(canvas, {rect.x0, rect.y1 - 1, rect.x1, rect.y1}, color);
+  fill_line(canvas, {rect.x0, rect.y0, rect.x0 + 1, rect.y1}, color);
+  fill_line(canvas, {rect.x1 - 1, rect.y0, rect.x1, rect.y1}, color);
+}
+
 }  // namespace
 
 // #pragma mark - ColumnTitleView
@@ -66,7 +75,6 @@ details::ColumnTitleView::ColumnTitleView(ColumnListView* master)
 
 void details::ColumnTitleView::draw(look::DrawContext& context) {
   const gfx::Rect bounds = this->bounds();
-  gfx::Canvas& canvas = context.canvas;
   const gfx::Color base = master_->color_in(
       ColumnListViewColor::header_background, context.palette);
   const gfx::Color text =
@@ -113,20 +121,7 @@ void details::ColumnTitleView::draw(look::DrawContext& context) {
     }
 
     if (column->show_heading_) {
-      canvas.save();
-      canvas.clip_rect(title_rect);
-      if (primary && look.bold_sorted_column_title()) {
-        text::Font bold(context.font != nullptr ? *context.font
-                                                : text::Font::plain());
-        bold.set_face(text::FontFace::bold);
-        const text::Font* const plain = context.font;
-        context.font = &bold;
-        column->draw_title(this, context, title_rect, text);
-        context.font = plain;
-      } else {
-        column->draw_title(this, context, title_rect, text);
-      }
-      canvas.restore();
+      draw_heading(context, *column, title_rect, text, primary);
     }
 
     look.draw_column_title_separator(context, rect, line, light,
@@ -135,6 +130,30 @@ void details::ColumnTitleView::draw(look::DrawContext& context) {
 
   look.draw_column_title_separator(context, bounds, line, light,
                                    layout::Orientation::horizontal);
+}
+
+// Draws the heading of \a column, clipped to \a title_rect; in bold if the
+// look wants the primary sort column so.
+void details::ColumnTitleView::draw_heading(look::DrawContext& context,
+                                            Column& column,
+                                            const gfx::Rect& title_rect,
+                                            const gfx::Color& text,
+                                            bool primary) {
+  gfx::Canvas& canvas = context.canvas;
+  canvas.save();
+  canvas.clip_rect(title_rect);
+  if (primary && look().bold_sorted_column_title()) {
+    text::Font bold(context.font != nullptr ? *context.font
+                                            : text::Font::plain());
+    bold.set_face(text::FontFace::bold);
+    const text::Font* const plain = context.font;
+    context.font = &bold;
+    column.draw_title(this, context, title_rect, text);
+    context.font = plain;
+  } else {
+    column.draw_title(this, context, title_rect, text);
+  }
+  canvas.restore();
 }
 
 void details::ColumnTitleView::mouse_down(gfx::Point where) {
@@ -393,18 +412,8 @@ void details::ColumnRowView::draw(look::DrawContext& context) {
     }
 
     // NewGUI (18.17): the look may draw the selected row
-    look::ControlStateFlags row_flags;
-    if (row->is_selected_) {
-      row_flags |= look::ControlState::activated;
-    }
-    if (highlighted) {
-      row_flags |= look::ControlState::focused;
-    }
-    // and whether the next row continues the selection
-    if (const auto next = std::next(shown);
-        row->is_selected_ && next != rows.end() && next->row->is_selected_) {
-      row_flags |= look::ControlState::selected_below;
-    }
+    const look::ControlStateFlags row_flags =
+        row_state(rows, shown, highlighted);
     // NewGUI: the hook draws the background, by default the look's row or
     // the selection; clipped, so that an override stays in its row
     canvas.save();
@@ -420,54 +429,81 @@ void details::ColumnRowView::draw(look::DrawContext& context) {
                 divider);
     }
 
-    if (row->has_latch() && master_->latch_width_ > 0) {
-      LatchType type = row->is_expanded_ ? LatchType::open : LatchType::closed;
-      if (row == latch_row_ && latch_pressed_) {
-        type = LatchType::pressed;
-      }
-      master_->draw_latch(this, context, master_->latch_rect(*shown), type,
-                          row);
-    }
+    draw_row_latch(context, *shown);
 
     gfx::Color field_text_color = row->is_selected_ ? selected_text : text;
     if (rows_by_look) {
       field_text_color = look.list_item_text_color(palette, row_flags,
                                                    look::ListKind::columns);
     }
-    for (const std::unique_ptr<Column>& column : master_->columns_) {
-      if (!column->visible_) {
-        continue;
-      }
-      const gfx::Rect field_rect = master_->field_rect(*shown, column.get());
-      if (field_rect.is_empty() || field_rect.x1 <= bounds.x0 ||
-          field_rect.x0 >= bounds.x1) {
-        continue;
-      }
-      Field* field = row->get_field(column->field_id_);
-      if (field == nullptr || !column->accepts_field(field)) {
-        continue;
-      }
-
-      canvas.save();
-      canvas.clip_rect(field_rect);
-      column->draw_field(field, this, context, field_rect, field_text_color);
-      canvas.restore();
-    }
+    draw_fields(context, *shown, bounds, field_text_color);
 
     if (row == master_->focus_row_ && highlighted) {
-      fill_line(canvas,
-                {row_rect.x0, row_rect.y0, row_rect.x1, row_rect.y0 + 1},
-                focus);
-      fill_line(canvas,
-                {row_rect.x0, row_rect.y1 - 1, row_rect.x1, row_rect.y1},
-                focus);
-      fill_line(canvas,
-                {row_rect.x0, row_rect.y0, row_rect.x0 + 1, row_rect.y1},
-                focus);
-      fill_line(canvas,
-                {row_rect.x1 - 1, row_rect.y0, row_rect.x1, row_rect.y1},
-                focus);
+      draw_focus_frame(canvas, row_rect, focus);
     }
+  }
+}
+
+// The state of the row \a shown of \a rows for the look: selected, focused
+// and whether the next row continues the selection.
+look::ControlStateFlags details::ColumnRowView::row_state(
+    const std::vector<ColumnListView::VisibleRow>& rows,
+    std::vector<ColumnListView::VisibleRow>::const_iterator shown,
+    bool highlighted) {
+  const Row* row = shown->row;
+  look::ControlStateFlags row_flags;
+  if (row->is_selected_) {
+    row_flags |= look::ControlState::activated;
+  }
+  if (highlighted) {
+    row_flags |= look::ControlState::focused;
+  }
+  // and whether the next row continues the selection
+  if (const auto next = std::next(shown);
+      row->is_selected_ && next != rows.end() && next->row->is_selected_) {
+    row_flags |= look::ControlState::selected_below;
+  }
+  return row_flags;
+}
+
+// Draws the latch of the row \a shown, if it has one.
+void details::ColumnRowView::draw_row_latch(
+    look::DrawContext& context, const ColumnListView::VisibleRow& shown) {
+  Row* row = shown.row;
+  if (row->has_latch() && master_->latch_width_ > 0) {
+    LatchType type = row->is_expanded_ ? LatchType::open : LatchType::closed;
+    if (row == latch_row_ && latch_pressed_) {
+      type = LatchType::pressed;
+    }
+    master_->draw_latch(this, context, master_->latch_rect(shown), type, row);
+  }
+}
+
+// Draws the fields of the row \a shown in the visible columns within
+// \a bounds, each clipped to its rectangle.
+void details::ColumnRowView::draw_fields(
+    look::DrawContext& context, const ColumnListView::VisibleRow& shown,
+    const gfx::Rect& bounds, const gfx::Color& field_text_color) {
+  gfx::Canvas& canvas = context.canvas;
+  Row* row = shown.row;
+  for (const std::unique_ptr<Column>& column : master_->columns_) {
+    if (!column->visible_) {
+      continue;
+    }
+    const gfx::Rect field_rect = master_->field_rect(shown, column.get());
+    if (field_rect.is_empty() || field_rect.x1 <= bounds.x0 ||
+        field_rect.x0 >= bounds.x1) {
+      continue;
+    }
+    Field* field = row->get_field(column->field_id_);
+    if (field == nullptr || !column->accepts_field(field)) {
+      continue;
+    }
+
+    canvas.save();
+    canvas.clip_rect(field_rect);
+    column->draw_field(field, this, context, field_rect, field_text_color);
+    canvas.restore();
   }
 }
 

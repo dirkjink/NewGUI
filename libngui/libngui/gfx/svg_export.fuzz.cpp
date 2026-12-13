@@ -8,6 +8,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -18,6 +19,81 @@
 
 namespace {
 
+// The position after the entity at \a at, or nothing when it is not one of
+// the allowed entities.
+std::optional<std::size_t> skip_entity(std::string_view xml, std::size_t at) {
+  const std::size_t end = xml.find(';', at);
+  if (end == std::string_view::npos) {
+    return std::nullopt;
+  }
+  const std::string_view entity = xml.substr(at, end - at + 1);
+  if (entity != "&amp;" && entity != "&lt;" && entity != "&gt;" &&
+      entity != "&quot;") {
+    return std::nullopt;
+  }
+  return end + 1;
+}
+
+// The position of the '>' that ends the attributes from \a i on, or nothing
+// when an attribute is malformed or the tag does not end; sets
+// \a self_closing when a '/' comes last before the '>'.
+std::optional<std::size_t> skip_attributes(std::string_view xml, std::size_t i,
+                                           bool& self_closing) {
+  // the attributes: name="value", values without '<' or a raw quote
+  while (i < xml.size() && xml[i] != '>') {
+    if (xml[i] == '"') {
+      const std::size_t end = xml.find('"', i + 1);
+      if (end == std::string_view::npos ||
+          xml.substr(i + 1, end - i - 1).find('<') != std::string_view::npos) {
+        return std::nullopt;
+      }
+      i = end + 1;
+      continue;
+    }
+    if (xml[i] == '<') {
+      return std::nullopt;
+    }
+    self_closing = xml[i] == '/';
+    i++;
+  }
+  if (i >= xml.size()) {
+    return std::nullopt;
+  }
+  return i;
+}
+
+// Reads the tag that starts with the '<' at \a at and opens or closes it in
+// \a open; returns the position after it, or nothing when the tag is
+// malformed or closes another than the last open one.
+std::optional<std::size_t> read_tag(std::string_view xml, std::size_t at,
+                                    std::vector<std::string_view>& open) {
+  const bool closing = at + 1 < xml.size() && xml[at + 1] == '/';
+  std::size_t i = at + (closing ? 2 : 1);
+  const std::size_t name_start = i;
+  while (i < xml.size() && xml[i] != ' ' && xml[i] != '>' && xml[i] != '/' &&
+         xml[i] != '\n') {
+    i++;
+  }
+  const std::string_view name = xml.substr(name_start, i - name_start);
+  if (name.empty()) {
+    return std::nullopt;
+  }
+  bool self_closing = false;
+  const std::optional<std::size_t> end = skip_attributes(xml, i, self_closing);
+  if (!end.has_value()) {
+    return std::nullopt;
+  }
+  if (closing) {
+    if (open.empty() || open.back() != name) {
+      return std::nullopt;
+    }
+    open.pop_back();
+  } else if (!self_closing) {
+    open.push_back(name);
+  }
+  return *end + 1;
+}
+
 // Whether \a xml is well-formed as far as the SVG export writes it: tags
 // nested and closed in order, attributes quoted, no stray '<' or '&'
 // outside markup and entities, text only from the allowed entities.
@@ -26,16 +102,11 @@ bool is_well_formed(std::string_view xml) {
   std::size_t at = 0;
   while (at < xml.size()) {
     if (xml[at] == '&') {
-      const std::size_t end = xml.find(';', at);
-      if (end == std::string_view::npos) {
+      const std::optional<std::size_t> next = skip_entity(xml, at);
+      if (!next.has_value()) {
         return false;
       }
-      const std::string_view entity = xml.substr(at, end - at + 1);
-      if (entity != "&amp;" && entity != "&lt;" && entity != "&gt;" &&
-          entity != "&quot;") {
-        return false;
-      }
-      at = end + 1;
+      at = *next;
       continue;
     }
     if (xml[at] != '<') {
@@ -45,48 +116,11 @@ bool is_well_formed(std::string_view xml) {
       at++;
       continue;
     }
-    const bool closing = at + 1 < xml.size() && xml[at + 1] == '/';
-    std::size_t i = at + (closing ? 2 : 1);
-    const std::size_t name_start = i;
-    while (i < xml.size() && xml[i] != ' ' && xml[i] != '>' && xml[i] != '/' &&
-           xml[i] != '\n') {
-      i++;
-    }
-    const std::string_view name = xml.substr(name_start, i - name_start);
-    if (name.empty()) {
+    const std::optional<std::size_t> next = read_tag(xml, at, open);
+    if (!next.has_value()) {
       return false;
     }
-    // the attributes: name="value", values without '<' or a raw quote
-    bool self_closing = false;
-    while (i < xml.size() && xml[i] != '>') {
-      if (xml[i] == '"') {
-        const std::size_t end = xml.find('"', i + 1);
-        if (end == std::string_view::npos ||
-            xml.substr(i + 1, end - i - 1).find('<') !=
-                std::string_view::npos) {
-          return false;
-        }
-        i = end + 1;
-        continue;
-      }
-      if (xml[i] == '<') {
-        return false;
-      }
-      self_closing = xml[i] == '/';
-      i++;
-    }
-    if (i >= xml.size()) {
-      return false;
-    }
-    if (closing) {
-      if (open.empty() || open.back() != name) {
-        return false;
-      }
-      open.pop_back();
-    } else if (!self_closing) {
-      open.push_back(name);
-    }
-    at = i + 1;
+    at = *next;
   }
   return open.empty();
 }

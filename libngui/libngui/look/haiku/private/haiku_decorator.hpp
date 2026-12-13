@@ -32,6 +32,20 @@ class HaikuDecorator : public Decorator {
  private:
   void get_component_colors(Component component, ComponentColors& colors,
                             const Tab* tab) const;
+  // Draws the gray along the bottom of the tab over the top border.
+  void draw_tab_bottom_overdraw(compat::CompatView& view,
+                                const ComponentColors& colors) const;
+  // Draws the border frame of a titled, document or modal window.
+  void draw_titled_border(compat::CompatView& view, compat::BRect rect,
+                          compat::BRect border) const;
+  // Draws the border frame of a floating window.
+  void draw_floating_border(compat::CompatView& view, compat::BRect rect,
+                            compat::BRect border) const;
+  // Draws the resize knob of a document window in the content's corner.
+  void draw_resize_knob(compat::CompatView& view) const;
+  // Draws the two resize lines in the bottom right corner of the border.
+  void draw_resize_corner_lines(compat::CompatView& view,
+                                compat::BRect rect) const;
   static void draw_blended_rect(compat::CompatView& view, compat::BRect rect,
                                 bool down, const ComponentColors& colors);
 };

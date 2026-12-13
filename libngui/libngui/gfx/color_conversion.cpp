@@ -514,6 +514,171 @@ bool write_pixel(std::span<std::uint8_t> buffer, Cursor& cursor,
   }
 }
 
+// The part of the source and the destination a conversion covers, in
+// pixels.
+struct ConvertArea {
+  std::int64_t src_offset_x;
+  std::int64_t src_offset_y;
+  std::int64_t dst_offset_x;
+  std::int64_t dst_offset_y;
+  std::int64_t rows;
+  std::int64_t columns;
+};
+
+// Advance the buffers to reach their offsets: a negative offset on one side
+// moves the other one, and rows above either buffer are dropped.
+void advance_offsets(ConvertArea& area) {
+  if (area.src_offset_x < 0) {
+    area.dst_offset_x -= area.src_offset_x;
+    area.src_offset_x = 0;
+  }
+  if (area.src_offset_y < 0) {
+    area.dst_offset_y -= area.src_offset_y;
+    area.rows += area.src_offset_y;
+    area.src_offset_y = 0;
+  }
+  if (area.dst_offset_x < 0) {
+    area.src_offset_x -= area.dst_offset_x;
+    area.dst_offset_x = 0;
+  }
+  if (area.dst_offset_y < 0) {
+    area.src_offset_y -= area.dst_offset_y;
+    area.rows += area.dst_offset_y;
+    area.dst_offset_y = 0;
+  }
+}
+
+// The buffers of a conversion, their row lengths and the bytes the
+// conversion starts at.
+struct ConvertBuffers {
+  std::span<const std::uint8_t> source;
+  std::span<std::uint8_t> dest;
+  std::int32_t source_bpr;
+  std::int32_t dest_bpr;
+  std::int64_t src_start;
+  std::int64_t dst_start;
+};
+
+// Copies \a rows rows of \a copy_count bytes each, as far as both buffers
+// reach.
+void copy_rows(const ConvertBuffers& buffers, std::int64_t rows,
+               std::int64_t copy_count) {
+  for (std::int64_t row = 0; row < rows; row++) {
+    const std::int64_t src = buffers.src_start + (row * buffers.source_bpr);
+    const std::int64_t dst = buffers.dst_start + (row * buffers.dest_bpr);
+    const std::int64_t count = std::min(
+        {copy_count, static_cast<std::int64_t>(buffers.source.size()) - src,
+         static_cast<std::int64_t>(buffers.dest.size()) - dst});
+    if (count <= 0) {
+      break;
+    }
+    std::memcpy(buffers.dest.data() + dst, buffers.source.data() + src,
+                static_cast<std::size_t>(count));
+  }
+}
+
+// How the components of a source pixel move into a destination pixel.
+struct ComponentMap {
+  std::int32_t red_shift;
+  std::int32_t green_shift;
+  std::int32_t blue_shift;
+  std::int32_t alpha_shift;
+  std::int32_t alpha_bits;
+  std::uint32_t red_mask;
+  std::uint32_t green_mask;
+  std::uint32_t blue_mask;
+  std::uint32_t alpha_mask;
+};
+
+// The ComponentMap from \a from to \a to.
+ComponentMap component_map_of(const SourceLayout& from, const DestLayout& to) {
+  const std::int32_t alpha_bits = to.keeps_alpha ? from.alpha_bits : 0;
+  return {
+      .red_shift = from.red_shift - to.red_offset,
+      .green_shift = from.green_shift - to.green_offset,
+      .blue_shift = from.blue_shift - to.blue_offset,
+      .alpha_shift = from.alpha_shift - to.alpha_offset,
+      .alpha_bits = alpha_bits,
+      .red_mask = component_mask(from.red_shift, from.red_bits),
+      .green_mask = component_mask(from.green_shift, from.green_bits),
+      .blue_mask = component_mask(from.blue_shift, from.blue_bits),
+      .alpha_mask = alpha_bits > 0
+                        ? component_mask(from.alpha_shift, from.alpha_bits)
+                        : 0,
+  };
+}
+
+// A conversion between two color spaces.
+struct Conversion {
+  gfx::ColorSpace source_space;
+  gfx::ColorSpace dest_space;
+  SourceLayout from;
+  DestLayout to;
+  ComponentMap map;
+};
+
+// Converts the source pixel \a pixel into a destination pixel.
+std::uint32_t convert_pixel(std::uint32_t pixel, const Conversion& conversion) {
+  const SourceLayout& from = conversion.from;
+  const DestLayout& to = conversion.to;
+  const ComponentMap& map = conversion.map;
+
+  // This is valid, as only 16 bit modes will need to swap
+  if (from.swap) {
+    pixel = ((pixel << 8) | (pixel >> 8)) & 0xffff;
+  }
+
+  // NewGUI: each component alone; Haiku's masks let the top bits of
+  // the neighboring one into the low bits of a widened component
+  std::uint32_t result =
+      (shift_bits(pixel & map.red_mask, map.red_shift) & to.red_mask) |
+      (shift_bits(pixel & map.green_mask, map.green_shift) & to.green_mask) |
+      (shift_bits(pixel & map.blue_mask, map.blue_shift) & to.blue_mask);
+  if (map.alpha_bits > 0) {
+    result |=
+        shift_bits(pixel & map.alpha_mask, map.alpha_shift) & to.alpha_mask;
+    // if we only had one alpha bit we want it to be 0/255
+    if (map.alpha_bits == 1 && (result & to.alpha_mask) != 0) {
+      result |= to.alpha_mask;
+    }
+  } else {
+    result |= to.alpha_mask;
+  }
+
+  if (to.swap) {
+    result = ((result << 8) | (result >> 8)) & 0xffff;
+  }
+  return result;
+}
+
+// Converts the pixels of \a area from the source into the destination,
+// pixel by pixel, until the end of either buffer.
+void convert_pixels(const ConvertBuffers& buffers, const ConvertArea& area,
+                    const Conversion& conversion) {
+  for (std::int64_t row = 0; row < area.rows; row++) {
+    Cursor src{static_cast<std::size_t>(buffers.src_start +
+                                        (row * buffers.source_bpr))};
+    Cursor dst{
+        static_cast<std::size_t>(buffers.dst_start + (row * buffers.dest_bpr))};
+    auto src_index = static_cast<std::int32_t>(area.src_offset_x);
+    auto dst_index = static_cast<std::int32_t>(area.dst_offset_x);
+    for (std::int64_t column = 0; column < area.columns; column++) {
+      std::uint32_t pixel = 0;
+      if (!read_pixel(buffers.source, src, conversion.source_space, src_index++,
+                      &pixel)) {
+        return;
+      }
+
+      const std::uint32_t result = convert_pixel(pixel, conversion);
+
+      if (!write_pixel(buffers.dest, dst, conversion.dest_space, dst_index++,
+                       result)) {
+        return;
+      }
+    }
+  }
+}
+
 }  // namespace
 
 std::int32_t raw_bytes_per_row(gfx::ColorSpace color_space,
@@ -566,135 +731,68 @@ std::expected<void, Error> convert_bits(
   }
 
   // Advance the buffers to reach their offsets
-  std::int64_t src_offset_x = from_x;
-  std::int64_t src_offset_y = from_y;
-  std::int64_t dst_offset_x = to_x;
-  std::int64_t dst_offset_y = to_y;
-  std::int64_t rows = height;
-  std::int64_t columns = width;
-  if (src_offset_x < 0) {
-    dst_offset_x -= src_offset_x;
-    src_offset_x = 0;
-  }
-  if (src_offset_y < 0) {
-    dst_offset_y -= src_offset_y;
-    rows += src_offset_y;
-    src_offset_y = 0;
-  }
-  if (dst_offset_x < 0) {
-    src_offset_x -= dst_offset_x;
-    dst_offset_x = 0;
-  }
-  if (dst_offset_y < 0) {
-    src_offset_y -= dst_offset_y;
-    rows += dst_offset_y;
-    dst_offset_y = 0;
-  }
+  ConvertArea area{.src_offset_x = from_x,
+                   .src_offset_y = from_y,
+                   .dst_offset_x = to_x,
+                   .dst_offset_y = to_y,
+                   .rows = height,
+                   .columns = width};
+  advance_offsets(area);
 
   const std::int64_t src_bits_per_row = std::int64_t(source_bpr) * 8;
   const std::int64_t dst_bits_per_row = std::int64_t(dest_bpr) * 8;
 
   // Ensure that the width fits
-  columns = std::min(columns,
-                     (src_bits_per_row - src_offset_x * from.bits_per_pixel) /
-                         from.bits_per_pixel);
-  columns =
-      std::min(columns, (dst_bits_per_row - dst_offset_x * to.bits_per_pixel) /
-                            to.bits_per_pixel);
-  if (columns <= 0 || rows <= 0) {
+  area.columns =
+      std::min(area.columns,
+               (src_bits_per_row - area.src_offset_x * from.bits_per_pixel) /
+                   from.bits_per_pixel);
+  area.columns = std::min(
+      area.columns, (dst_bits_per_row - area.dst_offset_x * to.bits_per_pixel) /
+                        to.bits_per_pixel);
+  if (area.columns <= 0 || area.rows <= 0) {
     return {};
   }
 
   // NewGUI: a first row past either buffer leaves nothing to convert, and
   // the start below could overflow for it (both row lengths are positive
   // here, as columns is)
-  if (src_offset_y > static_cast<std::int64_t>(source.size()) / source_bpr ||
-      dst_offset_y > static_cast<std::int64_t>(dest.size()) / dest_bpr) {
+  if (area.src_offset_y >
+          static_cast<std::int64_t>(source.size()) / source_bpr ||
+      area.dst_offset_y > static_cast<std::int64_t>(dest.size()) / dest_bpr) {
     return {};
   }
 
-  const std::int64_t src_start =
-      (src_offset_y * src_bits_per_row + src_offset_x * from.bits_per_pixel) >>
-      3;
-  const std::int64_t dst_start =
-      (dst_offset_y * dst_bits_per_row + dst_offset_x * to.bits_per_pixel) >> 3;
+  const std::int64_t src_start = (area.src_offset_y * src_bits_per_row +
+                                  area.src_offset_x * from.bits_per_pixel) >>
+                                 3;
+  const std::int64_t dst_start = (area.dst_offset_y * dst_bits_per_row +
+                                  area.dst_offset_x * to.bits_per_pixel) >>
+                                 3;
   if (std::cmp_greater_equal(src_start, source.size()) ||
       std::cmp_greater_equal(dst_start, dest.size())) {
     return {};
   }
+  const ConvertBuffers buffers{.source = source,
+                               .dest = dest,
+                               .source_bpr = source_bpr,
+                               .dest_bpr = dest_bpr,
+                               .src_start = src_start,
+                               .dst_start = dst_start};
 
   // Catch the copy case (NewGUI: within both buffers from the offsets)
   if (source_space == dest_space && from.bits_per_pixel % 8 == 0) {
-    const std::int64_t copy_count = (columns * from.bits_per_pixel) >> 3;
-    for (std::int64_t row = 0; row < rows; row++) {
-      const std::int64_t src = src_start + (row * source_bpr);
-      const std::int64_t dst = dst_start + (row * dest_bpr);
-      const std::int64_t count =
-          std::min({copy_count, static_cast<std::int64_t>(source.size()) - src,
-                    static_cast<std::int64_t>(dest.size()) - dst});
-      if (count <= 0) {
-        break;
-      }
-      std::memcpy(dest.data() + dst, source.data() + src,
-                  static_cast<std::size_t>(count));
-    }
+    const std::int64_t copy_count = (area.columns * from.bits_per_pixel) >> 3;
+    copy_rows(buffers, area.rows, copy_count);
     return {};
   }
 
-  const std::int32_t red_shift = from.red_shift - to.red_offset;
-  const std::int32_t green_shift = from.green_shift - to.green_offset;
-  const std::int32_t blue_shift = from.blue_shift - to.blue_offset;
-  const std::int32_t alpha_shift = from.alpha_shift - to.alpha_offset;
-  const std::int32_t alpha_bits = to.keeps_alpha ? from.alpha_bits : 0;
-  const std::uint32_t red_mask = component_mask(from.red_shift, from.red_bits);
-  const std::uint32_t green_mask =
-      component_mask(from.green_shift, from.green_bits);
-  const std::uint32_t blue_mask =
-      component_mask(from.blue_shift, from.blue_bits);
-  const std::uint32_t alpha_mask =
-      alpha_bits > 0 ? component_mask(from.alpha_shift, from.alpha_bits) : 0;
-
-  for (std::int64_t row = 0; row < rows; row++) {
-    Cursor src{static_cast<std::size_t>(src_start + (row * source_bpr))};
-    Cursor dst{static_cast<std::size_t>(dst_start + (row * dest_bpr))};
-    auto src_index = static_cast<std::int32_t>(src_offset_x);
-    auto dst_index = static_cast<std::int32_t>(dst_offset_x);
-    for (std::int64_t column = 0; column < columns; column++) {
-      std::uint32_t pixel = 0;
-      if (!read_pixel(source, src, source_space, src_index++, &pixel)) {
-        return {};
-      }
-
-      // This is valid, as only 16 bit modes will need to swap
-      if (from.swap) {
-        pixel = ((pixel << 8) | (pixel >> 8)) & 0xffff;
-      }
-
-      // NewGUI: each component alone; Haiku's masks let the top bits of
-      // the neighboring one into the low bits of a widened component
-      std::uint32_t result =
-          (shift_bits(pixel & red_mask, red_shift) & to.red_mask) |
-          (shift_bits(pixel & green_mask, green_shift) & to.green_mask) |
-          (shift_bits(pixel & blue_mask, blue_shift) & to.blue_mask);
-      if (alpha_bits > 0) {
-        result |= shift_bits(pixel & alpha_mask, alpha_shift) & to.alpha_mask;
-        // if we only had one alpha bit we want it to be 0/255
-        if (alpha_bits == 1 && (result & to.alpha_mask) != 0) {
-          result |= to.alpha_mask;
-        }
-      } else {
-        result |= to.alpha_mask;
-      }
-
-      if (to.swap) {
-        result = ((result << 8) | (result >> 8)) & 0xffff;
-      }
-
-      if (!write_pixel(dest, dst, dest_space, dst_index++, result)) {
-        return {};
-      }
-    }
-  }
+  convert_pixels(buffers, area,
+                 {.source_space = source_space,
+                  .dest_space = dest_space,
+                  .from = from,
+                  .to = to,
+                  .map = component_map_of(from, to)});
   return {};
 }
 

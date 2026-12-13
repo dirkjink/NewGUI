@@ -116,6 +116,128 @@ bool is_application_signature(std::string_view signature) {
   return signature.size() > prefix.size() && signature.starts_with(prefix);
 }
 
+// Loads the look plugins from the directories in NGUI_LOOK_PATH.
+void load_look_plugins_from_environment() {
+  // Look plugins from the directories in NGUI_LOOK_PATH (specification
+  // 18.6), before the look is chosen, so that the setting may name one;
+  // separated as PATH is (";" under Windows, ":" elsewhere).
+  if (const std::optional<std::string> path =
+          details::environment_variable("NGUI_LOOK_PATH");
+      path.has_value() && !path->empty()) {
+#if defined(_WIN32)
+    constexpr char separator = ';';
+#else
+    constexpr char separator = ':';
+#endif
+    std::size_t start = 0;
+    while (start <= path->size()) {
+      const std::size_t end =
+          std::min(path->find(separator, start), path->size());
+      if (end > start) {
+        const look::LookPluginReport report =
+            look::LookRegistry::get_default().load_plugins(
+                std::filesystem::path(path->substr(start, end - start)));
+        for (const std::string& warning : report.warnings) {
+          std::fprintf(stderr, "ngui: look plugin: %s\n", warning.c_str());
+        }
+      }
+      start = end + 1;
+    }
+  }
+}
+
+// Selects the look that NGUI_CONTROL_LOOK names.
+void select_look_from_environment() {
+  // The look of the user's setting ngui.controlLook (specification 18.4),
+  // until there are settings the environment variable NGUI_CONTROL_LOOK;
+  // a look that does not fit the backend falls back to "be" (L9).
+  if (const std::optional<std::string> look =
+          details::environment_variable("NGUI_CONTROL_LOOK");
+      look.has_value() && !look->empty()) {
+    const auto selection =
+        look::LookRegistry::get_default().select_at_start(*look);
+    if (selection.has_value() && !selection->warning.empty()) {
+      std::fprintf(stderr, "ngui: %s\n", selection->warning.c_str());
+    }
+  }
+}
+
+// Takes the frames of the windows from NGUI_WINDOW_FRAMES.
+void window_frames_from_environment() {
+  // the frames of the windows (WindowFrames)
+  if (const std::optional<std::string> frames =
+          details::environment_variable("NGUI_WINDOW_FRAMES")) {
+    if (*frames == "look") {
+      window_frames_setting = WindowFrames::look;
+    } else if (frames->starts_with("look:") && frames->size() > 5) {
+      window_frames_setting = WindowFrames::look;
+      std::scoped_lock lock(window_frames_look_lock);
+      window_frames_look_setting = frames->substr(5);
+    } else if (*frames == "system") {
+      window_frames_setting = WindowFrames::system;
+    }
+  }
+}
+
+// Takes the colors from NGUI_COLOR_SCHEME.
+void color_scheme_from_environment() {
+  // the colors (ColorScheme)
+  if (const std::optional<std::string> scheme =
+          details::environment_variable("NGUI_COLOR_SCHEME")) {
+    if (*scheme == "light") {
+      color_scheme_setting = ColorScheme::light;
+    } else if (*scheme == "dark") {
+      color_scheme_setting = ColorScheme::dark;
+    } else if (*scheme == "system") {
+      color_scheme_setting = ColorScheme::system;
+    }
+  }
+}
+
+// Takes the accent color from NGUI_ACCENT_COLOR.
+void accent_color_from_environment() {
+  // whose accent color (AccentColor)
+  if (const std::optional<std::string> accent =
+          details::environment_variable("NGUI_ACCENT_COLOR")) {
+    if (*accent == "system") {
+      accent_color_setting = AccentColor::system;
+    } else if (*accent == "look") {
+      accent_color_setting = AccentColor::look;
+    } else if (const std::optional<gfx::Color> color =
+                   details::parse_hex_color(*accent)) {
+      std::scoped_lock lock(custom_accent_lock);
+      custom_accent = *color;
+      accent_color_setting = AccentColor::custom;
+    }
+  }
+}
+
+// Takes the way the windows blend from NGUI_BLENDING.
+void blending_from_environment() {
+  // how the windows blend (specification 24.1)
+  if (const std::optional<std::string> blending =
+          details::environment_variable("NGUI_BLENDING")) {
+    if (*blending == "linear") {
+      blending_setting = gfx::extension::Blending::linear;
+    } else if (*blending == "encoded") {
+      blending_setting = gfx::extension::Blending::encoded;
+    }
+  }
+}
+
+// Takes the key that is Command from NGUI_COMMAND_KEY.
+void command_key_from_environment() {
+  // which key is Command (CommandKey)
+  if (const std::optional<std::string> key =
+          details::environment_variable("NGUI_COMMAND_KEY")) {
+    if (*key == "ctrl") {
+      command_key_setting = CommandKey::control;
+    } else if (*key == "alt") {
+      command_key_setting = CommandKey::alt;
+    }
+  }
+}
+
 }  // namespace
 
 // The platform as event source of the application's loop.
@@ -154,100 +276,13 @@ Application::Application(std::string_view signature, int argc, char** argv)
       registered_ = true;
     }
   }
-  // Look plugins from the directories in NGUI_LOOK_PATH (specification
-  // 18.6), before the look is chosen, so that the setting may name one;
-  // separated as PATH is (";" under Windows, ":" elsewhere).
-  if (const std::optional<std::string> path =
-          details::environment_variable("NGUI_LOOK_PATH");
-      path.has_value() && !path->empty()) {
-#if defined(_WIN32)
-    constexpr char separator = ';';
-#else
-    constexpr char separator = ':';
-#endif
-    std::size_t start = 0;
-    while (start <= path->size()) {
-      const std::size_t end =
-          std::min(path->find(separator, start), path->size());
-      if (end > start) {
-        const look::LookPluginReport report =
-            look::LookRegistry::get_default().load_plugins(
-                std::filesystem::path(path->substr(start, end - start)));
-        for (const std::string& warning : report.warnings) {
-          std::fprintf(stderr, "ngui: look plugin: %s\n", warning.c_str());
-        }
-      }
-      start = end + 1;
-    }
-  }
-  // The look of the user's setting ngui.controlLook (specification 18.4),
-  // until there are settings the environment variable NGUI_CONTROL_LOOK;
-  // a look that does not fit the backend falls back to "be" (L9).
-  if (const std::optional<std::string> look =
-          details::environment_variable("NGUI_CONTROL_LOOK");
-      look.has_value() && !look->empty()) {
-    const auto selection =
-        look::LookRegistry::get_default().select_at_start(*look);
-    if (selection.has_value() && !selection->warning.empty()) {
-      std::fprintf(stderr, "ngui: %s\n", selection->warning.c_str());
-    }
-  }
-  // the frames of the windows (WindowFrames)
-  if (const std::optional<std::string> frames =
-          details::environment_variable("NGUI_WINDOW_FRAMES")) {
-    if (*frames == "look") {
-      window_frames_setting = WindowFrames::look;
-    } else if (frames->starts_with("look:") && frames->size() > 5) {
-      window_frames_setting = WindowFrames::look;
-      std::scoped_lock lock(window_frames_look_lock);
-      window_frames_look_setting = frames->substr(5);
-    } else if (*frames == "system") {
-      window_frames_setting = WindowFrames::system;
-    }
-  }
-  // the colors (ColorScheme)
-  if (const std::optional<std::string> scheme =
-          details::environment_variable("NGUI_COLOR_SCHEME")) {
-    if (*scheme == "light") {
-      color_scheme_setting = ColorScheme::light;
-    } else if (*scheme == "dark") {
-      color_scheme_setting = ColorScheme::dark;
-    } else if (*scheme == "system") {
-      color_scheme_setting = ColorScheme::system;
-    }
-  }
-  // whose accent color (AccentColor)
-  if (const std::optional<std::string> accent =
-          details::environment_variable("NGUI_ACCENT_COLOR")) {
-    if (*accent == "system") {
-      accent_color_setting = AccentColor::system;
-    } else if (*accent == "look") {
-      accent_color_setting = AccentColor::look;
-    } else if (const std::optional<gfx::Color> color =
-                   details::parse_hex_color(*accent)) {
-      std::scoped_lock lock(custom_accent_lock);
-      custom_accent = *color;
-      accent_color_setting = AccentColor::custom;
-    }
-  }
-  // how the windows blend (specification 24.1)
-  if (const std::optional<std::string> blending =
-          details::environment_variable("NGUI_BLENDING")) {
-    if (*blending == "linear") {
-      blending_setting = gfx::extension::Blending::linear;
-    } else if (*blending == "encoded") {
-      blending_setting = gfx::extension::Blending::encoded;
-    }
-  }
-  // which key is Command (CommandKey)
-  if (const std::optional<std::string> key =
-          details::environment_variable("NGUI_COMMAND_KEY")) {
-    if (*key == "ctrl") {
-      command_key_setting = CommandKey::control;
-    } else if (*key == "alt") {
-      command_key_setting = CommandKey::alt;
-    }
-  }
+  load_look_plugins_from_environment();
+  select_look_from_environment();
+  window_frames_from_environment();
+  color_scheme_from_environment();
+  accent_color_from_environment();
+  blending_from_environment();
+  command_key_from_environment();
   // Remote control only when asked (rule T4): here by the environment.
   if (details::environment_variable("NGUI_REMOTE_CONTROL").value_or("") ==
       "1") {
