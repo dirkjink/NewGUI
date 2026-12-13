@@ -131,8 +131,8 @@
 #include <libngui/text/font_source.hpp>
 #include <libngui/text/font_text_system.hpp>
 
-#undef B_TRANSLATION_CONTEXT
-#define B_TRANSLATION_CONTEXT "Demo"
+// The context of this file's texts, for LIBNGUI_TRANSLATE().
+constexpr const char* translation_context = "Demo";
 
 namespace ngui_demo_app {
 

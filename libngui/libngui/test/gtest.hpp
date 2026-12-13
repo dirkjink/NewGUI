@@ -184,6 +184,10 @@ inline ::testing::AssertionResult has_no_lint_errors(const LintReport& report) {
 
 }  // namespace ngui::test
 
+// Macros like GoogleTest's own: EXPECT_TRUE and ASSERT_TRUE report the
+// test's file and line, and ASSERT_TRUE ends the test.
+// NOLINTBEGIN(cppcoreguidelines-macro-usage)
+
 /// Expects the layout of window \a window (a WindowRef) to match snapshot \a
 /// name; optional SnapshotOptions.
 #define LIBNGUI_EXPECT_LAYOUT_SNAPSHOT(window, ...) \
@@ -219,3 +223,5 @@ inline ::testing::AssertionResult has_no_lint_errors(const LintReport& report) {
 /// As LIBNGUI_EXPECT_LIST_SNAPSHOT, but ends the test on failure.
 #define LIBNGUI_ASSERT_LIST_SNAPSHOT(list, ...) \
   ASSERT_TRUE(::ngui::test::matches_list_snapshot((list), __VA_ARGS__))
+
+// NOLINTEND(cppcoreguidelines-macro-usage)
