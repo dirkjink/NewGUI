@@ -5,23 +5,18 @@
  */
 #pragma once
 
-// Haiku's names (CONVENTION.md, section N3).
-// NOLINTBEGIN(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)
-
 // Haiku's BString as far as the ported looks use it: a std::string with
-// String(); BFont::TruncateString() takes it as std::string*.
+// c_string(); Font::truncate_string() takes it as std::string*.
 
 #include <string>
 
 namespace ngui::compat {
 
-class BString : public std::string {
+class String : public std::string {
  public:
   using std::string::string;
 
-  const char* String() const { return c_str(); }
+  [[nodiscard]] const char* c_string() const { return c_str(); }
 };
 
 }  // namespace ngui::compat
-
-// NOLINTEND(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)

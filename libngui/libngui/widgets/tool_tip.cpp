@@ -60,8 +60,8 @@ namespace ngui::widgets {
 
 namespace {
 
-using compat::BPoint;
-using compat::BRect;
+using compat::Point;
+using compat::Rect;
 
 std::atomic<std::int64_t> show_delay_micros{750000};
 std::atomic<std::int64_t> hide_delay_micros{50000};
@@ -87,10 +87,11 @@ class ToolTipView : public View {
     // MenuFrame draws it.
     const gfx::Rect bounds = this->bounds();
     compat::CompatView view(context);
-    view.SetHighColor(compat::tint_color(
-        compat::ToRgbColor(context.palette.get(look::ColorRole::window_border)),
-        compat::B_DARKEN_3_TINT));
-    view.StrokeRect(BRect(bounds.x0, bounds.y0, bounds.x1 - 1, bounds.y1 - 1));
+    view.set_high_color(compat::tint_color(
+        compat::to_rgb_color(
+            context.palette.get(look::ColorRole::window_border)),
+        look::darken3_tint));
+    view.stroke_rect(Rect(bounds.x0, bounds.y0, bounds.x1 - 1, bounds.y1 - 1));
   }
 };
 
@@ -351,17 +352,17 @@ namespace {
 
 // The height of a tip of \a width at \a where: cut to the room above or
 // below the cursor when there is none beside it.
-float height_beside_cursor(float width, float height, BPoint where,
-                           BPoint offset, const BRect& screen_frame) {
+float height_beside_cursor(float width, float height, Point where, Point offset,
+                           const Rect& screen_frame) {
   if (width > where.x - screen_frame.left &&
       width > screen_frame.right - where.x) {
     // There is no space to put the tip to the left or the right of the
     // cursor, it can either be below or above it
     if (height > where.y - screen_frame.top &&
-        where.y - screen_frame.top > screen_frame.Height() / 2) {
+        where.y - screen_frame.top > screen_frame.height() / 2) {
       height = where.y - offset.y - screen_frame.top;
     } else if (height > screen_frame.bottom - where.y &&
-               screen_frame.bottom - where.y > screen_frame.Height() / 2) {
+               screen_frame.bottom - where.y > screen_frame.height() / 2) {
       height = screen_frame.bottom - where.y - offset.y;
     }
   }
@@ -371,8 +372,8 @@ float height_beside_cursor(float width, float height, BPoint where,
 // Places \a location horizontally by \a horizontal; true if the tip does
 // not fit there.
 bool place_horizontally(layout::HorizontalAlignment horizontal, float width,
-                        BPoint offset, const BRect& screen_frame,
-                        BPoint& location) {
+                        Point offset, const Rect& screen_frame,
+                        Point& location) {
   bool does_not_fit = false;
   switch (horizontal) {
     case layout::HorizontalAlignment::left:
@@ -407,8 +408,8 @@ bool place_horizontally(layout::HorizontalAlignment horizontal, float width,
 // Places \a location vertically by \a vertical, on the other side or
 // under the cursor if the tip does not fit there.
 void place_vertically(layout::VerticalAlignment vertical, float height,
-                      BPoint where, BPoint offset, const BRect& screen_frame,
-                      BPoint& location) {
+                      Point where, Point offset, const Rect& screen_frame,
+                      Point& location) {
   // Adjust the tooltip position in cases where it would be partly out of the
   // screen frame. Try to fit the tooltip on the requested side of the
   // cursor, if that fails, try the opposite side, and if that fails again,
@@ -450,7 +451,7 @@ void place_vertically(layout::VerticalAlignment vertical, float height,
 }
 
 // Cuts the tip at \a where of \a width and \a height to \a screen_frame.
-void cut_to_screen(const BRect& screen_frame, BPoint& where, float& width,
+void cut_to_screen(const Rect& screen_frame, Point& where, float& width,
                    float& height) {
   // Cut off any out-of-screen areas
   // NewGUI: by the part outside; Haiku subtracted the negative distance on
@@ -487,20 +488,20 @@ void details::ToolTipPopup::reset_frame(gfx::Point screen_where) {
   const gfx::Size preferred = view_->preferred_size();
   float width = preferred.w - 2 - 1;
   float height = preferred.h - 2 - 1;
-  BPoint where(screen_where.x, screen_where.y);
-  const BRect screen_frame =
-      ngui::details::screen_frame_at(screen_where).InsetBySelf(2, 2);
+  Point where(screen_where.x, screen_where.y);
+  const Rect screen_frame =
+      ngui::details::screen_frame_at(screen_where).inset_by_self(2, 2);
   const gfx::Point relative = tip_->mouse_relative_location();
-  const BPoint offset(relative.x, relative.y);
+  const Point offset(relative.x, relative.y);
 
   // Ensure that the tip can be placed on screen completely
-  width = std::min(width, screen_frame.Width());
+  width = std::min(width, screen_frame.width());
 
   height = height_beside_cursor(width, height, where, offset, screen_frame);
 
   // Find best alignment, starting with the requested one
   layout::Alignment alignment = tip_->alignment();
-  BPoint location = where;
+  Point location = where;
   const bool does_not_fit = place_horizontally(alignment.horizontal, width,
                                                offset, screen_frame, location);
 

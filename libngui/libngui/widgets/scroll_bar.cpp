@@ -67,9 +67,9 @@
 
 namespace ngui::widgets {
 
-using compat::BPoint;
-using compat::BRect;
-using compat::FromBRect;
+using compat::from_rect;
+using compat::Point;
+using compat::Rect;
 using namespace std::chrono_literals;
 
 namespace {
@@ -110,11 +110,11 @@ constexpr std::int32_t secondary_mouse_button = 2;
 std::mutex scroll_bar_info_lock;
 ScrollBarInfo scroll_bar_info;
 
-BRect to_brect(const gfx::Rect& rect) {
+Rect to_brect(const gfx::Rect& rect) {
   return {rect.x0, rect.y0, rect.x1 - 1, rect.y1 - 1};
 }
 
-BPoint to_bpoint(gfx::Point point) { return {point.x, point.y}; }
+Point to_bpoint(gfx::Point point) { return {point.x, point.y}; }
 
 // The modifiers of the message the window is handling.
 ModifierFlags current_modifiers(const View& view) {
@@ -126,27 +126,27 @@ ModifierFlags current_modifiers(const View& view) {
 
 // button_for() of a vertical bar: the arrow at \a where in \a bounds, the
 // inset bounds, with buttons \a button_size high.
-std::int32_t vertical_arrow_at(BPoint where, const BRect& bounds,
+std::int32_t vertical_arrow_at(Point where, const Rect& bounds,
                                float button_size, bool double_arrows) {
-  BRect rect(bounds.left, bounds.top, bounds.left + button_size,
-             bounds.top + button_size);
-  if (rect.Contains(where)) {
+  Rect rect(bounds.left, bounds.top, bounds.left + button_size,
+            bounds.top + button_size);
+  if (rect.contains(where)) {
     return arrow1;
   }
 
   if (double_arrows) {
-    rect.OffsetBy(0.0, button_size);
-    if (rect.Contains(where)) {
+    rect.offset_by(0.0, button_size);
+    if (rect.contains(where)) {
       return arrow2;
     }
 
-    rect.OffsetTo(bounds.left, bounds.bottom - (2 * button_size));
-    if (rect.Contains(where)) {
+    rect.offset_to(bounds.left, bounds.bottom - (2 * button_size));
+    if (rect.contains(where)) {
       return arrow3;
     }
   }
-  rect.OffsetTo(bounds.left, bounds.bottom - button_size);
-  if (rect.Contains(where)) {
+  rect.offset_to(bounds.left, bounds.bottom - button_size);
+  if (rect.contains(where)) {
     return arrow4;
   }
   return noarrow;
@@ -154,27 +154,27 @@ std::int32_t vertical_arrow_at(BPoint where, const BRect& bounds,
 
 // button_for() of a horizontal bar: the arrow at \a where in \a bounds, the
 // inset bounds, with buttons \a button_size wide.
-std::int32_t horizontal_arrow_at(BPoint where, const BRect& bounds,
+std::int32_t horizontal_arrow_at(Point where, const Rect& bounds,
                                  float button_size, bool double_arrows) {
-  BRect rect(bounds.left, bounds.top, bounds.left + button_size,
-             bounds.top + button_size);
-  if (rect.Contains(where)) {
+  Rect rect(bounds.left, bounds.top, bounds.left + button_size,
+            bounds.top + button_size);
+  if (rect.contains(where)) {
     return arrow1;
   }
 
   if (double_arrows) {
-    rect.OffsetBy(button_size, 0.0);
-    if (rect.Contains(where)) {
+    rect.offset_by(button_size, 0.0);
+    if (rect.contains(where)) {
       return arrow2;
     }
 
-    rect.OffsetTo(bounds.right - (2 * button_size), bounds.top);
-    if (rect.Contains(where)) {
+    rect.offset_to(bounds.right - (2 * button_size), bounds.top);
+    if (rect.contains(where)) {
       return arrow3;
     }
   }
-  rect.OffsetTo(bounds.right - button_size, bounds.top);
-  if (rect.Contains(where)) {
+  rect.offset_to(bounds.right - button_size, bounds.top);
+  if (rect.contains(where)) {
     return arrow4;
   }
   return noarrow;
@@ -229,9 +229,9 @@ class ScrollBar::Private {
   std::unique_ptr<MessageRunner> repeater;
   Clock::Time repeater_delay{};
 
-  BRect thumb_frame;
+  Rect thumb_frame;
   bool do_repeat{false};
-  BPoint click_offset;
+  Point click_offset;
   float thumb_inc{0.0};
   float stop_value{0.0};
 
@@ -338,82 +338,81 @@ void ScrollBar::draw(look::DrawContext& context) {
   };
 
   // draw border
-  BRect rect = to_brect(bounds());
-  look.draw_scroll_bar_border(context, FromBRect(rect), base, flags,
+  Rect rect = to_brect(bounds());
+  look.draw_scroll_bar_border(context, from_rect(rect), base, flags,
                               orientation_);
 
   // inset past border
-  rect.InsetBy(1, 1);
+  rect.inset_by(1, 1);
 
   // draw arrows buttons; NewGUI: a look may have none (18.13)
-  BRect thumb_bg = rect;
+  Rect thumb_bg = rect;
   if (!arrows) {
     // the thumb moves along the whole bar
   } else if (orientation_ == layout::Orientation::horizontal) {
-    BRect button_frame(rect.left, rect.top, rect.left + rect.Height(),
-                       rect.bottom);
+    Rect button_frame(rect.left, rect.top, rect.left + rect.height(),
+                      rect.bottom);
 
-    look.draw_scroll_bar_button(context, FromBRect(button_frame), base, text,
+    look.draw_scroll_bar_button(context, from_rect(button_frame), base, text,
                                 button_flags(arrow1),
                                 look::ArrowDirection::left, orientation_,
                                 private_data_->button_down == arrow1);
 
     if (double_arrows) {
-      button_frame.OffsetBy(rect.Height() + 1, 0.0F);
-      look.draw_scroll_bar_button(context, FromBRect(button_frame), base, text,
+      button_frame.offset_by(rect.height() + 1, 0.0F);
+      look.draw_scroll_bar_button(context, from_rect(button_frame), base, text,
                                   button_flags(arrow2),
                                   look::ArrowDirection::right, orientation_,
                                   private_data_->button_down == arrow2);
 
-      button_frame.OffsetTo(rect.right - ((rect.Height() * 2) + 1), rect.top);
-      look.draw_scroll_bar_button(context, FromBRect(button_frame), base, text,
+      button_frame.offset_to(rect.right - ((rect.height() * 2) + 1), rect.top);
+      look.draw_scroll_bar_button(context, from_rect(button_frame), base, text,
                                   button_flags(arrow3),
                                   look::ArrowDirection::left, orientation_,
                                   private_data_->button_down == arrow3);
 
-      thumb_bg.left += rect.Height() * 2 + 2;
-      thumb_bg.right -= rect.Height() * 2 + 2;
+      thumb_bg.left += rect.height() * 2 + 2;
+      thumb_bg.right -= rect.height() * 2 + 2;
     } else {
-      thumb_bg.left += rect.Height() + 1;
-      thumb_bg.right -= rect.Height() + 1;
+      thumb_bg.left += rect.height() + 1;
+      thumb_bg.right -= rect.height() + 1;
     }
 
-    button_frame.OffsetTo(rect.right - rect.Height(), rect.top);
-    look.draw_scroll_bar_button(context, FromBRect(button_frame), base, text,
+    button_frame.offset_to(rect.right - rect.height(), rect.top);
+    look.draw_scroll_bar_button(context, from_rect(button_frame), base, text,
                                 button_flags(arrow4),
                                 look::ArrowDirection::right, orientation_,
                                 private_data_->button_down == arrow4);
   } else {
-    BRect button_frame(rect.left, rect.top, rect.right,
-                       rect.top + rect.Width());
+    Rect button_frame(rect.left, rect.top, rect.right, rect.top + rect.width());
 
-    look.draw_scroll_bar_button(context, FromBRect(button_frame), base, text,
+    look.draw_scroll_bar_button(context, from_rect(button_frame), base, text,
                                 button_flags(arrow1), look::ArrowDirection::up,
                                 orientation_,
                                 private_data_->button_down == arrow1);
 
     if (double_arrows) {
-      button_frame.OffsetBy(0, rect.Width() + 1);
-      look.draw_scroll_bar_button(context, FromBRect(button_frame), base, text,
+      button_frame.offset_by(0, rect.width() + 1);
+      look.draw_scroll_bar_button(context, from_rect(button_frame), base, text,
                                   button_flags(arrow2),
                                   look::ArrowDirection::down, orientation_,
                                   private_data_->button_down == arrow2);
 
-      button_frame.OffsetTo(rect.left, rect.bottom - ((rect.Width() * 2) + 1));
-      look.draw_scroll_bar_button(context, FromBRect(button_frame), base, text,
+      button_frame.offset_to(rect.left, rect.bottom - ((rect.width() * 2) + 1));
+      look.draw_scroll_bar_button(context, from_rect(button_frame), base, text,
                                   button_flags(arrow3),
                                   look::ArrowDirection::up, orientation_,
                                   private_data_->button_down == arrow3);
 
-      thumb_bg.top += rect.Width() * 2 + 2;
-      thumb_bg.bottom -= rect.Width() * 2 + 2;
+      thumb_bg.top += rect.width() * 2 + 2;
+      thumb_bg.bottom -= rect.width() * 2 + 2;
     } else {
-      thumb_bg.top += rect.Width() + 1;
-      thumb_bg.bottom -= rect.Width() + 1;
+      thumb_bg.top += rect.width() + 1;
+      thumb_bg.bottom -= rect.width() + 1;
     }
 
-    button_frame.OffsetTo(rect.left, rect.bottom - rect.Width());
-    look.draw_scroll_bar_button(context, FromBRect(button_frame), base, text,
+    button_frame.offset_to(rect.left, rect.bottom - rect.width());
+    look.draw_scroll_bar_button(context, from_rect(button_frame), base, text,
                                 button_flags(arrow4),
                                 look::ArrowDirection::down, orientation_,
                                 private_data_->button_down == arrow4);
@@ -422,23 +421,23 @@ void ScrollBar::draw(look::DrawContext& context) {
   // fill background besides the thumb
   rect = private_data_->thumb_frame;
   if (orientation_ == layout::Orientation::horizontal) {
-    gfx::Rect left_of_thumb = FromBRect(
-        BRect(thumb_bg.left, thumb_bg.top, rect.left - 1, thumb_bg.bottom));
-    gfx::Rect right_of_thumb = FromBRect(
-        BRect(rect.right + 1, thumb_bg.top, thumb_bg.right, thumb_bg.bottom));
+    gfx::Rect left_of_thumb = from_rect(
+        Rect(thumb_bg.left, thumb_bg.top, rect.left - 1, thumb_bg.bottom));
+    gfx::Rect right_of_thumb = from_rect(
+        Rect(rect.right + 1, thumb_bg.top, thumb_bg.right, thumb_bg.bottom));
     look.draw_scroll_bar_background(context, left_of_thumb, right_of_thumb,
                                     base, flags, orientation_);
   } else {
-    gfx::Rect top_of_thumb = FromBRect(
-        BRect(thumb_bg.left, thumb_bg.top, thumb_bg.right, rect.top - 1));
-    gfx::Rect bottom_of_thumb = FromBRect(
-        BRect(thumb_bg.left, rect.bottom + 1, thumb_bg.right, thumb_bg.bottom));
+    gfx::Rect top_of_thumb = from_rect(
+        Rect(thumb_bg.left, thumb_bg.top, thumb_bg.right, rect.top - 1));
+    gfx::Rect bottom_of_thumb = from_rect(
+        Rect(thumb_bg.left, rect.bottom + 1, thumb_bg.right, thumb_bg.bottom));
     look.draw_scroll_bar_background(context, top_of_thumb, bottom_of_thumb,
                                     base, flags, orientation_);
   }
 
   // draw thumb
-  gfx::Rect thumb = FromBRect(private_data_->thumb_frame);
+  gfx::Rect thumb = from_rect(private_data_->thumb_frame);
   look.draw_scroll_bar_thumb(
       context, thumb, context.palette.get(look::ColorRole::scroll_bar_thumb),
       flags, orientation_, private_data_->scroll_bar_info.knob);
@@ -503,7 +502,7 @@ void ScrollBar::draw_overlay(look::DrawContext& context,
     flags |= look::ControlState::hover;
   }
   look.draw_overlay_scroll_bar(
-      context, bounds(), FromBRect(private_data_->thumb_frame),
+      context, bounds(), from_rect(private_data_->thumb_frame),
       context.palette.get(look::ColorRole::scroll_bar_thumb), flags,
       orientation_, opacity);
 }
@@ -520,7 +519,7 @@ void ScrollBar::mouse_down(gfx::Point point) {
   const std::int32_t buttons =
       current != nullptr ? current->get_int32("buttons", 1) : 1;
 
-  const BPoint where = to_bpoint(point);
+  const Point where = to_bpoint(point);
   if ((buttons & secondary_mouse_button) != 0) {
     // special absolute scrolling: move thumb to where we clicked
     scroll_to_click(point);
@@ -528,9 +527,9 @@ void ScrollBar::mouse_down(gfx::Point point) {
   }
 
   // hit test for the thumb
-  if (private_data_->thumb_frame.Contains(where)) {
+  if (private_data_->thumb_frame.contains(where)) {
     private_data_->button_down = thumb_button;
-    private_data_->click_offset = private_data_->thumb_frame.LeftTop() - where;
+    private_data_->click_offset = private_data_->thumb_frame.left_top() - where;
     invalidate();
     return;
   }
@@ -588,23 +587,23 @@ void ScrollBar::mouse_down(gfx::Point point) {
 
 // A secondary click: moves the middle of the thumb to \a point.
 void ScrollBar::scroll_to_click(gfx::Point point) {
-  const BPoint where = to_bpoint(point);
+  const Point where = to_bpoint(point);
   private_data_->button_down = thumb_button;
-  private_data_->click_offset = private_data_->thumb_frame.LeftTop() - where;
+  private_data_->click_offset = private_data_->thumb_frame.left_top() - where;
   if (orientation() == layout::Orientation::horizontal) {
-    private_data_->click_offset.x = -private_data_->thumb_frame.Width() / 2;
+    private_data_->click_offset.x = -private_data_->thumb_frame.width() / 2;
   } else {
-    private_data_->click_offset.y = -private_data_->thumb_frame.Height() / 2;
+    private_data_->click_offset.y = -private_data_->thumb_frame.height() / 2;
   }
 
-  const BPoint target = where + private_data_->click_offset;
+  const Point target = where + private_data_->click_offset;
   set_value(value_for({target.x, target.y}));
 }
 
 // A click at \a point on the empty area: a large step toward that side of
 // the thumb.
 float ScrollBar::empty_area_step(gfx::Point point) const {
-  const BPoint where = to_bpoint(point);
+  const Point where = to_bpoint(point);
   if (orientation_ == layout::Orientation::vertical) {
     if (where.y < private_data_->thumb_frame.top) {
       return -large_step_;
@@ -638,7 +637,7 @@ void ScrollBar::mouse_moved(gfx::Point point, MouseTransit transit,
 
   if (private_data_->button_down != noarrow) {
     if (private_data_->button_down == thumb_button) {
-      const BPoint target = to_bpoint(point) + private_data_->click_offset;
+      const Point target = to_bpoint(point) + private_data_->click_offset;
       set_value(value_for({target.x, target.y}));
     } else {
       // suspend the repeating if the mouse is not over the button
@@ -987,20 +986,20 @@ bool ScrollBar::double_arrows() const {
 
   // if there is not enough room, switch to single arrows even though
   // double arrows is specified
-  const BRect bounds = to_brect(this->bounds());
+  const Rect bounds = to_brect(this->bounds());
   const auto min_knob_size =
       (float)private_data_->scroll_bar_info.min_knob_size;
   if (orientation_ == layout::Orientation::horizontal) {
-    return bounds.Width() > (bounds.Height() + 1) * 4 + min_knob_size * 2;
+    return bounds.width() > (bounds.height() + 1) * 4 + min_knob_size * 2;
   }
-  return bounds.Height() > (bounds.Width() + 1) * 4 + min_knob_size * 2;
+  return bounds.height() > (bounds.width() + 1) * 4 + min_knob_size * 2;
 }
 
 void ScrollBar::update_thumb_frame() {
-  BRect bounds = to_brect(this->bounds());
-  bounds.InsetBy(1.0, 1.0);
+  Rect bounds = to_brect(this->bounds());
+  bounds.inset_by(1.0, 1.0);
 
-  const BRect old_frame = private_data_->thumb_frame;
+  const Rect old_frame = private_data_->thumb_frame;
   private_data_->thumb_frame = bounds;
   auto min_size = (float)private_data_->scroll_bar_info.min_knob_size;
   float max_size = 0.0F;
@@ -1008,11 +1007,11 @@ void ScrollBar::update_thumb_frame() {
 
   // assume square buttons
   if (orientation_ == layout::Orientation::vertical) {
-    max_size = bounds.Height();
-    button_size = bounds.Width() + 1.0F;
+    max_size = bounds.height();
+    button_size = bounds.width() + 1.0F;
   } else {
-    max_size = bounds.Width();
-    button_size = bounds.Height() + 1.0F;
+    max_size = bounds.width();
+    button_size = bounds.height() + 1.0F;
   }
 
   const bool arrows = this->arrows();
@@ -1078,11 +1077,11 @@ void ScrollBar::update_thumb_frame() {
   if (orientation_ == layout::Orientation::vertical) {
     private_data_->thumb_frame.bottom =
         private_data_->thumb_frame.top + thumb_size;
-    private_data_->thumb_frame.OffsetBy(0.0, offset);
+    private_data_->thumb_frame.offset_by(0.0, offset);
   } else {
     private_data_->thumb_frame.right =
         private_data_->thumb_frame.left + thumb_size;
-    private_data_->thumb_frame.OffsetBy(offset, 0.0);
+    private_data_->thumb_frame.offset_by(offset, 0.0);
   }
 
   // NewGUI: the whole view is recorded anew (11.4).
@@ -1092,8 +1091,8 @@ void ScrollBar::update_thumb_frame() {
 }
 
 float ScrollBar::value_for(gfx::Point where) const {
-  BRect bounds = to_brect(this->bounds());
-  bounds.InsetBy(1.0F, 1.0F);
+  Rect bounds = to_brect(this->bounds());
+  bounds.inset_by(1.0F, 1.0F);
 
   float offset = 0.0F;
   float thumb_size = 0.0F;
@@ -1102,14 +1101,14 @@ float ScrollBar::value_for(gfx::Point where) const {
 
   if (orientation_ == layout::Orientation::vertical) {
     offset = where.y;
-    thumb_size = private_data_->thumb_frame.Height();
-    max_size = bounds.Height();
-    button_size = bounds.Width() + 1.0F;
+    thumb_size = private_data_->thumb_frame.height();
+    max_size = bounds.height();
+    button_size = bounds.width() + 1.0F;
   } else {
     offset = where.x;
-    thumb_size = private_data_->thumb_frame.Width();
-    max_size = bounds.Width();
-    button_size = bounds.Height() + 1.0F;
+    thumb_size = private_data_->thumb_frame.width();
+    max_size = bounds.width();
+    button_size = bounds.height() + 1.0F;
   }
 
   const bool arrows = this->arrows();
@@ -1145,13 +1144,13 @@ std::int32_t ScrollBar::button_for(gfx::Point point) const {
     return noarrow;
   }
 
-  const BPoint where = to_bpoint(point);
-  BRect bounds = to_brect(this->bounds());
-  bounds.InsetBy(1.0F, 1.0F);
+  const Point where = to_bpoint(point);
+  Rect bounds = to_brect(this->bounds());
+  bounds.inset_by(1.0F, 1.0F);
 
   const float button_size = orientation_ == layout::Orientation::vertical
-                                ? bounds.Width() + 1.0F
-                                : bounds.Height() + 1.0F;
+                                ? bounds.width() + 1.0F
+                                : bounds.height() + 1.0F;
 
   if (orientation_ == layout::Orientation::vertical) {
     return vertical_arrow_at(where, bounds, button_size, double_arrows());
@@ -1160,15 +1159,15 @@ std::int32_t ScrollBar::button_for(gfx::Point point) const {
 }
 
 gfx::Rect ScrollBar::button_rect_for(std::int32_t button) const {
-  BRect bounds = to_brect(this->bounds());
-  bounds.InsetBy(1.0F, 1.0F);
+  Rect bounds = to_brect(this->bounds());
+  bounds.inset_by(1.0F, 1.0F);
 
   const float button_size = orientation_ == layout::Orientation::vertical
-                                ? bounds.Width() + 1.0F
-                                : bounds.Height() + 1.0F;
+                                ? bounds.width() + 1.0F
+                                : bounds.height() + 1.0F;
 
-  BRect rect(bounds.left, bounds.top, bounds.left + button_size - 1.0F,
-             bounds.top + button_size - 1.0F);
+  Rect rect(bounds.left, bounds.top, bounds.left + button_size - 1.0F,
+            bounds.top + button_size - 1.0F);
 
   if (orientation_ == layout::Orientation::vertical) {
     switch (button) {
@@ -1176,15 +1175,15 @@ gfx::Rect ScrollBar::button_rect_for(std::int32_t button) const {
         break;
 
       case arrow2:
-        rect.OffsetBy(0.0, button_size);
+        rect.offset_by(0.0, button_size);
         break;
 
       case arrow3:
-        rect.OffsetTo(bounds.left, bounds.bottom - (2 * button_size) + 1);
+        rect.offset_to(bounds.left, bounds.bottom - (2 * button_size) + 1);
         break;
 
       case arrow4:
-        rect.OffsetTo(bounds.left, bounds.bottom - button_size + 1);
+        rect.offset_to(bounds.left, bounds.bottom - button_size + 1);
         break;
 
       default:
@@ -1196,15 +1195,15 @@ gfx::Rect ScrollBar::button_rect_for(std::int32_t button) const {
         break;
 
       case arrow2:
-        rect.OffsetBy(button_size, 0.0);
+        rect.offset_by(button_size, 0.0);
         break;
 
       case arrow3:
-        rect.OffsetTo(bounds.right - (2 * button_size) + 1, bounds.top);
+        rect.offset_to(bounds.right - (2 * button_size) + 1, bounds.top);
         break;
 
       case arrow4:
-        rect.OffsetTo(bounds.right - button_size + 1, bounds.top);
+        rect.offset_to(bounds.right - button_size + 1, bounds.top);
         break;
 
       default:
@@ -1212,16 +1211,16 @@ gfx::Rect ScrollBar::button_rect_for(std::int32_t button) const {
     }
   }
 
-  return FromBRect(rect);
+  return from_rect(rect);
 }
 
 void ScrollBar::update_target_value(gfx::Point where) {
   if (orientation_ == layout::Orientation::vertical) {
     private_data_->stop_value = value_for(
-        {where.x, where.y - (private_data_->thumb_frame.Height() / 2.0F)});
+        {where.x, where.y - (private_data_->thumb_frame.height() / 2.0F)});
   } else {
     private_data_->stop_value = value_for(
-        {where.x - (private_data_->thumb_frame.Width() / 2.0F), where.y});
+        {where.x - (private_data_->thumb_frame.width() / 2.0F), where.y});
   }
 }
 

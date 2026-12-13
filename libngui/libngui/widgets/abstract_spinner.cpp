@@ -1277,10 +1277,10 @@ void AbstractSpinner::update_text_view_colors(bool enable) {
   if (!enable) {
     const gfx::Color panel = this->view_color().value_or(
         palette.get(look::ColorRole::panel_background));
-    view_color = compat::ToColor(compat::disable_color(
-        compat::ToRgbColor(panel), compat::ToRgbColor(view_color)));
-    text_color = compat::ToColor(compat::disable_color(
-        compat::ToRgbColor(text_color), compat::ToRgbColor(panel)));
+    view_color = compat::to_color(compat::disable_color(
+        compat::to_rgb_color(panel), compat::to_rgb_color(view_color)));
+    text_color = compat::to_color(compat::disable_color(
+        compat::to_rgb_color(text_color), compat::to_rgb_color(panel)));
   }
 
   text_view_->set_view_color(view_color);

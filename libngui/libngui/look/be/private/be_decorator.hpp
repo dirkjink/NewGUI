@@ -19,35 +19,35 @@ class BeDecorator : public Decorator {
   explicit BeDecorator(const text::TextSystem& text);
 
  protected:
-  void draw_frame(compat::CompatView& view, compat::BRect invalid) override;
+  void draw_frame(compat::CompatView& view, compat::Rect invalid) override;
   void draw_tab(compat::CompatView& view, Tab* tab,
-                compat::BRect invalid) override;
+                compat::Rect invalid) override;
   void draw_title(compat::CompatView& view, Tab* tab,
-                  compat::BRect rect) override;
+                  compat::Rect rect) override;
   void draw_close(compat::CompatView& view, Tab* tab,
-                  compat::BRect frame) override;
+                  compat::Rect frame) override;
   void draw_zoom(compat::CompatView& view, Tab* tab,
-                 compat::BRect frame) override;
-  void get_button_size_and_offset(const compat::BRect& tab_rect, float* offset,
+                 compat::Rect frame) override;
+  void get_button_size_and_offset(const compat::Rect& tab_rect, float* offset,
                                   float* size, float* inset) const override;
 
  private:
   void get_component_colors(Component component, ComponentColors& colors,
                             const Tab* tab) const;
   // Draws the border frame of a titled, document or modal window.
-  void draw_titled_border(compat::CompatView& view, compat::BRect invalid,
-                          compat::BRect r) const;
+  void draw_titled_border(compat::CompatView& view, compat::Rect invalid,
+                          compat::Rect r) const;
   // Draws the border frame of a floating window.
-  void draw_floating_border(compat::CompatView& view, compat::BRect invalid,
-                            compat::BRect r) const;
+  void draw_floating_border(compat::CompatView& view, compat::Rect invalid,
+                            compat::Rect r) const;
   // Draws the resize knob of a document window in the content's corner.
   void draw_resize_knob(compat::CompatView& view) const;
   // Draws the two resize lines in the bottom right corner of the border.
   void draw_resize_corner_lines(compat::CompatView& view,
-                                compat::BRect invalid) const;
-  static void draw_bevel_rect(compat::CompatView& view, compat::BRect rect,
-                              bool down, compat::rgb_color light,
-                              compat::rgb_color shadow);
+                                compat::Rect invalid) const;
+  static void draw_bevel_rect(compat::CompatView& view, compat::Rect rect,
+                              bool down, compat::RgbColor light,
+                              compat::RgbColor shadow);
 };
 
 }  // namespace ngui::look::details

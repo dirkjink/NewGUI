@@ -20,246 +20,291 @@
  */
 #pragma once
 
-// Haiku's names (CONVENTION.md, section N3).
-// NOLINTBEGIN(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)
-
-#include <libngui/text/text_system.hpp>
-
 #include <libngui/compat/private/control_look.hpp>
 #include <libngui/look/haiku/private/haiku_control_look.hpp>
+#include <libngui/text/text_system.hpp>
 
 namespace ngui::compat {
 
 class FlatControlLook : public HaikuControlLook {
  public:
   FlatControlLook(const text::TextSystem& text, const look::Palette& palette);
-  virtual ~FlatControlLook();
+  ~FlatControlLook() override;
 
-  virtual void DrawButtonFrame(BView* view, BRect& rect,
-                               const BRect& updateRect, const rgb_color& base,
-                               const rgb_color& background, uint32 flags = 0,
-                               uint32 borders = B_ALL_BORDERS);
-  virtual void DrawButtonFrame(BView* view, BRect& rect,
-                               const BRect& updateRect, float radius,
-                               const rgb_color& base,
-                               const rgb_color& background, uint32 flags = 0,
-                               uint32 borders = B_ALL_BORDERS);
-  virtual void DrawButtonFrame(BView* view, BRect& rect,
-                               const BRect& updateRect, float leftTopRadius,
-                               float rightTopRadius, float leftBottomRadius,
-                               float rightBottomRadius, const rgb_color& base,
-                               const rgb_color& background, uint32 flags = 0,
-                               uint32 borders = B_ALL_BORDERS);
+  void draw_button_frame(
+      CompatView* view, Rect& rect, const Rect& update_rect,
+      const RgbColor& base, const RgbColor& background,
+      look::ControlStateFlags flags = {},
+      look::BorderFlags borders = look::all_borders) override;
+  void draw_button_frame(
+      CompatView* view, Rect& rect, const Rect& update_rect, float radius,
+      const RgbColor& base, const RgbColor& background,
+      look::ControlStateFlags flags = {},
+      look::BorderFlags borders = look::all_borders) override;
+  void draw_button_frame(
+      CompatView* view, Rect& rect, const Rect& update_rect,
+      float left_top_radius, float right_top_radius, float left_bottom_radius,
+      float right_bottom_radius, const RgbColor& base,
+      const RgbColor& background, look::ControlStateFlags flags = {},
+      look::BorderFlags borders = look::all_borders) override;
 
-  virtual void DrawMenuBarBackground(BView* view, BRect& rect,
-                                     const BRect& updateRect,
-                                     const rgb_color& base, uint32 flags,
-                                     uint32 borders = B_ALL_BORDERS);
-  virtual void DrawMenuItemBackground(BView* view, BRect& rect,
-                                      const BRect& updateRect,
-                                      const rgb_color& base, uint32 flags = 0,
-                                      uint32 borders = B_ALL_BORDERS);
-  virtual void DrawMenuFieldFrame(BView* view, BRect& rect,
-                                  const BRect& updateRect,
-                                  const rgb_color& base,
-                                  const rgb_color& background, uint32 flags,
-                                  uint32 borders);
-  virtual void DrawMenuFieldFrame(BView* view, BRect& rect,
-                                  const BRect& updateRect, float radius,
-                                  const rgb_color& base,
-                                  const rgb_color& background, uint32 flags,
-                                  uint32 borders);
-  virtual void DrawMenuFieldFrame(BView* view, BRect& rect,
-                                  const BRect& updateRect, float leftTopRadius,
-                                  float rightTopRadius, float leftBottomRadius,
-                                  float rightBottomRadius,
-                                  const rgb_color& base,
-                                  const rgb_color& background, uint32 flags,
-                                  uint32 borders);
+  void draw_menu_bar_background(
+      CompatView* view, Rect& rect, const Rect& update_rect,
+      const RgbColor& base, look::ControlStateFlags flags,
+      look::BorderFlags borders = look::all_borders) override;
+  void draw_menu_item_background(
+      CompatView* view, Rect& rect, const Rect& update_rect,
+      const RgbColor& base, look::ControlStateFlags flags = {},
+      look::BorderFlags borders = look::all_borders) override;
+  void draw_menu_field_frame(CompatView* view, Rect& rect,
+                             const Rect& update_rect, const RgbColor& base,
+                             const RgbColor& background,
+                             look::ControlStateFlags flags,
+                             look::BorderFlags borders) override;
+  void draw_menu_field_frame(CompatView* view, Rect& rect,
+                             const Rect& update_rect, float radius,
+                             const RgbColor& base, const RgbColor& background,
+                             look::ControlStateFlags flags,
+                             look::BorderFlags borders) override;
+  void draw_menu_field_frame(CompatView* view, Rect& rect,
+                             const Rect& update_rect, float left_top_radius,
+                             float right_top_radius, float left_bottom_radius,
+                             float right_bottom_radius, const RgbColor& base,
+                             const RgbColor& background,
+                             look::ControlStateFlags flags,
+                             look::BorderFlags borders) override;
 
-  virtual void DrawMenuBackground(BView* view, BRect& rect,
-                                  const BRect& updateRect,
-                                  const rgb_color& base, uint32 flags = 0,
-                                  uint32 borders = B_ALL_BORDERS);
+  void draw_menu_background(
+      CompatView* view, Rect& rect, const Rect& update_rect,
+      const RgbColor& base, look::ControlStateFlags flags = {},
+      look::BorderFlags borders = look::all_borders) override;
 
-  virtual void DrawScrollBarBorder(BView* view, BRect rect,
-                                   const BRect& updateRect,
-                                   const rgb_color& base, uint32 flags,
-                                   orientation orientation);
-  virtual void DrawScrollBarButton(BView* view, BRect rect,
-                                   const BRect& updateRect,
-                                   const rgb_color& base, const rgb_color& text,
-                                   uint32 flags, int32 direction,
-                                   orientation orientation, bool down = false);
-  virtual void DrawScrollBarBackground(BView* view, BRect& rect1, BRect& rect2,
-                                       const BRect& updateRect,
-                                       const rgb_color& base, uint32 flags,
-                                       orientation orientation);
-  virtual void DrawScrollBarBackground(BView* view, BRect& rect,
-                                       const BRect& updateRect,
-                                       const rgb_color& base, uint32 flags,
-                                       orientation orientation);
-  virtual void DrawScrollBarThumb(BView* view, BRect& rect,
-                                  const BRect& updateRect,
-                                  const rgb_color& base, uint32 flags,
-                                  orientation orientation,
-                                  uint32 knobStyle = B_KNOB_NONE);
+  void draw_scroll_bar_border(CompatView* view, Rect rect,
+                              const Rect& update_rect, const RgbColor& base,
+                              look::ControlStateFlags flags,
+                              layout::Orientation orientation) override;
+  void draw_scroll_bar_button(CompatView* view, Rect rect,
+                              const Rect& update_rect, const RgbColor& base,
+                              const RgbColor& text,
+                              look::ControlStateFlags flags,
+                              look::ArrowDirection direction,
+                              layout::Orientation orientation,
+                              bool down = false) override;
+  void draw_scroll_bar_background(CompatView* view, Rect& rect1, Rect& rect2,
+                                  const Rect& update_rect, const RgbColor& base,
+                                  look::ControlStateFlags flags,
+                                  layout::Orientation orientation) override;
+  void draw_scroll_bar_background(CompatView* view, Rect& rect,
+                                  const Rect& update_rect, const RgbColor& base,
+                                  look::ControlStateFlags flags,
+                                  layout::Orientation orientation) override;
+  void draw_scroll_bar_thumb(
+      CompatView* view, Rect& rect, const Rect& update_rect,
+      const RgbColor& base, look::ControlStateFlags flags,
+      layout::Orientation orientation,
+      look::KnobStyle knob_style = look::KnobStyle::none) override;
 
-  virtual void DrawScrollViewFrame(BView* view, BRect& rect,
-                                   const BRect& updateRect,
-                                   BRect verticalScrollBarFrame,
-                                   BRect horizontalScrollBarFrame,
-                                   const rgb_color& base,
-                                   border_style borderStyle, uint32 flags = 0,
-                                   uint32 borders = B_ALL_BORDERS);
+  void draw_scroll_view_frame(
+      CompatView* view, Rect& rect, const Rect& update_rect,
+      Rect vertical_scroll_bar_frame, Rect horizontal_scroll_bar_frame,
+      const RgbColor& base, BorderStyle border_style,
+      look::ControlStateFlags flags = {},
+      look::BorderFlags borders = look::all_borders) override;
 
-  virtual rgb_color SliderBarColor(const rgb_color& base);
+  RgbColor slider_bar_color(const RgbColor& base) override;
 
-  virtual void DrawSliderBar(BView* view, BRect rect, const BRect& updateRect,
-                             const rgb_color& base, rgb_color leftFillColor,
-                             rgb_color rightFillColor, float sliderScale,
-                             uint32 flags, orientation orientation);
-  virtual void DrawSliderBar(BView* view, BRect rect, const BRect& updateRect,
-                             const rgb_color& base, rgb_color fillColor,
-                             uint32 flags, orientation orientation);
+  void draw_slider_bar(CompatView* view, Rect rect, const Rect& update_rect,
+                       const RgbColor& base, RgbColor left_fill_color,
+                       RgbColor right_fill_color, float slider_scale,
+                       look::ControlStateFlags flags,
+                       layout::Orientation orientation) override;
+  void draw_slider_bar(CompatView* view, Rect rect, const Rect& update_rect,
+                       const RgbColor& base, RgbColor fill_color,
+                       look::ControlStateFlags flags,
+                       layout::Orientation orientation) override;
 
-  virtual void DrawSliderThumb(BView* view, BRect& rect,
-                               const BRect& updateRect, const rgb_color& base,
-                               uint32 flags, orientation orientation);
+  void draw_slider_thumb(CompatView* view, Rect& rect, const Rect& update_rect,
+                         const RgbColor& base, look::ControlStateFlags flags,
+                         layout::Orientation orientation) override;
 
-  virtual void DrawActiveTab(BView* view, BRect& rect, const BRect& updateRect,
-                             const rgb_color& base, uint32 flags = 0,
-                             uint32 borders = B_ALL_BORDERS,
-                             uint32 side = B_TOP_BORDER, int32 index = 0,
-                             int32 selected = -1, int32 first = 0,
-                             int32 last = 0);
+  void draw_active_tab(CompatView* view, Rect& rect, const Rect& update_rect,
+                       const RgbColor& base, look::ControlStateFlags flags = {},
+                       look::BorderFlags borders = look::all_borders,
+                       look::Border side = look::Border::top,
+                       std::int32_t index = 0, std::int32_t selected = -1,
+                       std::int32_t first = 0, std::int32_t last = 0) override;
 
-  virtual void DrawButtonBackground(BView* view, BRect& rect,
-                                    const BRect& updateRect,
-                                    const rgb_color& base, uint32 flags = 0,
-                                    uint32 borders = B_ALL_BORDERS,
-                                    orientation orientation = B_HORIZONTAL);
-  virtual void DrawButtonBackground(BView* view, BRect& rect,
-                                    const BRect& updateRect, float radius,
-                                    const rgb_color& base, uint32 flags = 0,
-                                    uint32 borders = B_ALL_BORDERS,
-                                    orientation orientation = B_HORIZONTAL);
-  virtual void DrawButtonBackground(
-      BView* view, BRect& rect, const BRect& updateRect, float leftTopRadius,
-      float rightTopRadius, float leftBottomRadius, float rightBottomRadius,
-      const rgb_color& base, uint32 flags = 0, uint32 borders = B_ALL_BORDERS,
-      orientation orientation = B_HORIZONTAL);
+  void draw_button_background(CompatView* view, Rect& rect,
+                              const Rect& update_rect, const RgbColor& base,
+                              look::ControlStateFlags flags = {},
+                              look::BorderFlags borders = look::all_borders,
+                              layout::Orientation orientation =
+                                  layout::Orientation::horizontal) override;
+  void draw_button_background(CompatView* view, Rect& rect,
+                              const Rect& update_rect, float radius,
+                              const RgbColor& base,
+                              look::ControlStateFlags flags = {},
+                              look::BorderFlags borders = look::all_borders,
+                              layout::Orientation orientation =
+                                  layout::Orientation::horizontal) override;
+  void draw_button_background(CompatView* view, Rect& rect,
+                              const Rect& update_rect, float left_top_radius,
+                              float right_top_radius, float left_bottom_radius,
+                              float right_bottom_radius, const RgbColor& base,
+                              look::ControlStateFlags flags = {},
+                              look::BorderFlags borders = look::all_borders,
+                              layout::Orientation orientation =
+                                  layout::Orientation::horizontal) override;
 
-  virtual void DrawButtonWithPopUpBackground(
-      BView* view, BRect& rect, const BRect& updateRect, const rgb_color& base,
-      uint32 flags = 0, uint32 borders = B_ALL_BORDERS,
-      orientation orientation = B_HORIZONTAL);
-  virtual void DrawButtonWithPopUpBackground(
-      BView* view, BRect& rect, const BRect& updateRect, float radius,
-      const rgb_color& base, uint32 flags = 0, uint32 borders = B_ALL_BORDERS,
-      orientation orientation = B_HORIZONTAL);
-  virtual void DrawButtonWithPopUpBackground(
-      BView* view, BRect& rect, const BRect& updateRect, float leftTopRadius,
-      float rightTopRadius, float leftBottomRadius, float rightBottomRadius,
-      const rgb_color& base, uint32 flags = 0, uint32 borders = B_ALL_BORDERS,
-      orientation orientation = B_HORIZONTAL);
+  void draw_button_with_pop_up_background(
+      CompatView* view, Rect& rect, const Rect& update_rect,
+      const RgbColor& base, look::ControlStateFlags flags = {},
+      look::BorderFlags borders = look::all_borders,
+      layout::Orientation orientation =
+          layout::Orientation::horizontal) override;
+  void draw_button_with_pop_up_background(
+      CompatView* view, Rect& rect, const Rect& update_rect, float radius,
+      const RgbColor& base, look::ControlStateFlags flags = {},
+      look::BorderFlags borders = look::all_borders,
+      layout::Orientation orientation =
+          layout::Orientation::horizontal) override;
+  void draw_button_with_pop_up_background(
+      CompatView* view, Rect& rect, const Rect& update_rect,
+      float left_top_radius, float right_top_radius, float left_bottom_radius,
+      float right_bottom_radius, const RgbColor& base,
+      look::ControlStateFlags flags = {},
+      look::BorderFlags borders = look::all_borders,
+      layout::Orientation orientation =
+          layout::Orientation::horizontal) override;
 
-  virtual void DrawGroupFrame(BView* view, BRect& rect, const BRect& updateRect,
-                              const rgb_color& base,
-                              uint32 borders = B_ALL_BORDERS);
+  void draw_group_frame(CompatView* view, Rect& rect, const Rect& update_rect,
+                        const RgbColor& base,
+                        look::BorderFlags borders = look::all_borders) override;
 
-  virtual void DrawTextControlBorder(BView* view, BRect& rect,
-                                     const BRect& updateRect,
-                                     const rgb_color& base, uint32 flags = 0,
-                                     uint32 borders = B_ALL_BORDERS);
+  void draw_text_control_border(
+      CompatView* view, Rect& rect, const Rect& update_rect,
+      const RgbColor& base, look::ControlStateFlags flags = {},
+      look::BorderFlags borders = look::all_borders) override;
 
-  virtual void DrawMenuFieldBackground(BView* view, BRect& rect,
-                                       const BRect& updateRect,
-                                       const rgb_color& base,
-                                       bool popupIndicator, uint32 flags);
-  virtual void DrawMenuFieldBackground(BView* view, BRect& rect,
-                                       const BRect& updateRect,
-                                       const rgb_color& base, uint32 flags,
-                                       uint32 borders);
-  virtual void DrawMenuFieldBackground(BView* view, BRect& rect,
-                                       const BRect& updateRect, float radius,
-                                       const rgb_color& base,
-                                       bool popupIndicator, uint32 flags);
-  virtual void DrawMenuFieldBackground(
-      BView* view, BRect& rect, const BRect& updateRect, float leftTopRadius,
-      float rightTopRadius, float leftBottomRadius, float rightBottomRadius,
-      const rgb_color& base, bool popupIndicator, uint32 flags);
-  virtual void DrawSplitter(BView* view, BRect& rect, const BRect& updateRect,
-                            const rgb_color& base, orientation orientation,
-                            uint32 flags, uint32 borders);
-  virtual void DrawRaisedBorder(BView* view, BRect& rect,
-                                const BRect& updateRect, const rgb_color& base,
-                                uint32 flags, uint32 borders);
-  virtual void DrawBorder(BView* view, BRect& rect, const BRect& updateRect,
-                          const rgb_color& base, border_style borderStyle,
-                          uint32 flags, uint32 borders);
+  void draw_menu_field_background(CompatView* view, Rect& rect,
+                                  const Rect& update_rect, const RgbColor& base,
+                                  bool popup_indicator,
+                                  look::ControlStateFlags flags) override;
+  void draw_menu_field_background(CompatView* view, Rect& rect,
+                                  const Rect& update_rect, const RgbColor& base,
+                                  look::ControlStateFlags flags,
+                                  look::BorderFlags borders) override;
+  void draw_menu_field_background(CompatView* view, Rect& rect,
+                                  const Rect& update_rect, float radius,
+                                  const RgbColor& base, bool popup_indicator,
+                                  look::ControlStateFlags flags) override;
+  void draw_menu_field_background(CompatView* view, Rect& rect,
+                                  const Rect& update_rect,
+                                  float left_top_radius, float right_top_radius,
+                                  float left_bottom_radius,
+                                  float right_bottom_radius,
+                                  const RgbColor& base, bool popup_indicator,
+                                  look::ControlStateFlags flags) override;
+  void draw_splitter(CompatView* view, Rect& rect, const Rect& update_rect,
+                     const RgbColor& base, layout::Orientation orientation,
+                     look::ControlStateFlags flags,
+                     look::BorderFlags borders) override;
+  void draw_raised_border(CompatView* view, Rect& rect, const Rect& update_rect,
+                          const RgbColor& base, look::ControlStateFlags flags,
+                          look::BorderFlags borders) override;
+  void draw_border(CompatView* view, Rect& rect, const Rect& update_rect,
+                   const RgbColor& base, BorderStyle border_style,
+                   look::ControlStateFlags flags,
+                   look::BorderFlags borders) override;
 
  protected:
-  void _DrawButtonBackground(BView* view, BRect& rect, const BRect& updateRect,
-                             float leftTopRadius, float rightTopRadius,
-                             float leftBottomRadius, float rightBottomRadius,
-                             const rgb_color& base, bool popupIndicator = false,
-                             uint32 flags = 0, uint32 borders = B_ALL_BORDERS,
-                             orientation orientation = B_HORIZONTAL);
-  void _DrawNonFlatButtonBackground(
-      BView* view, BRect& rect, const BRect& updateRect, BRegion& clipping,
-      float leftTopRadius, float rightTopRadius, float leftBottomRadius,
-      float rightBottomRadius, const rgb_color& base, bool popupIndicator,
-      uint32 flags, uint32 borders, orientation orientation);
+  void draw_button_background_with_radii(
+      CompatView* view, Rect& rect, const Rect& update_rect,
+      float left_top_radius, float right_top_radius, float left_bottom_radius,
+      float right_bottom_radius, const RgbColor& base,
+      bool popup_indicator = false, look::ControlStateFlags flags = {},
+      look::BorderFlags borders = look::all_borders,
+      layout::Orientation orientation = layout::Orientation::horizontal);
+  void draw_non_flat_button_background(
+      CompatView* view, Rect& rect, const Rect& update_rect, Region& clipping,
+      float left_top_radius, float right_top_radius, float left_bottom_radius,
+      float right_bottom_radius, const RgbColor& base, bool popup_indicator,
+      look::ControlStateFlags flags, look::BorderFlags borders,
+      layout::Orientation orientation);
 
-  void _DrawMenuFieldBackgroundInside(
-      BView* view, BRect& rect, const BRect& updateRect, float leftTopRadius,
-      float rightTopRadius, float leftBottomRadius, float rightBottomRadius,
-      const rgb_color& base, uint32 flags, uint32 borders);
-  void _DrawMenuFieldBackgroundOutside(
-      BView* view, BRect& rect, const BRect& updateRect, float leftTopRadius,
-      float rightTopRadius, float leftBottomRadius, float rightBottomRadius,
-      const rgb_color& base, bool popupIndicator, uint32 flags);
+  static void draw_menu_field_background_inside(
+      CompatView* view, Rect& rect, const Rect& update_rect,
+      float left_top_radius, float right_top_radius, float left_bottom_radius,
+      float right_bottom_radius, const RgbColor& base,
+      look::ControlStateFlags flags, look::BorderFlags borders);
+  void draw_menu_field_background_outside(
+      CompatView* view, Rect& rect, const Rect& update_rect,
+      float left_top_radius, float right_top_radius, float left_bottom_radius,
+      float right_bottom_radius, const RgbColor& base, bool popup_indicator,
+      look::ControlStateFlags flags);
 
-  void _DrawOuterResessedFrame(BView* view, BRect& rect, const rgb_color& base,
-                               float contrast, float brightness,
-                               uint32 flags = 0,
-                               uint32 borders = B_ALL_BORDERS);
+  static void draw_outer_resessed_frame(
+      CompatView* view, Rect& rect, const RgbColor& base, float contrast,
+      float brightness, look::ControlStateFlags flags = {},
+      look::BorderFlags borders = look::all_borders);
 
-  void _DrawButtonFrame(BView* view, BRect& rect, const BRect& updateRect,
-                        float leftTopRadius, float rightTopRadius,
-                        float leftBottomRadius, float rightBottomRadius,
-                        const rgb_color& base, const rgb_color& background,
-                        float contrast, float brightness = 1.0f,
-                        uint32 flags = 0, uint32 borders = B_ALL_BORDERS);
+  void draw_button_frame_with_radii(
+      CompatView* view, Rect& rect, const Rect& update_rect,
+      float left_top_radius, float right_top_radius, float left_bottom_radius,
+      float right_bottom_radius, const RgbColor& base,
+      const RgbColor& background, float contrast, float brightness = 1.0F,
+      look::ControlStateFlags flags = {},
+      look::BorderFlags borders = look::all_borders);
 
-  void _DrawPopUpMarker(BView* view, const BRect& rect, const rgb_color& base,
-                        uint32 flags);
+  static void draw_pop_up_marker(CompatView* view, const Rect& rect,
+                                 const RgbColor& base,
+                                 look::ControlStateFlags flags);
 
-  rgb_color _EdgeLightColor(const rgb_color& base, float contrast,
-                            float brightness, uint32 flags);
-  rgb_color _EdgeShadowColor(const rgb_color& base, float contrast,
-                             float brightness, uint32 flags);
+  static RgbColor edge_light_color(const RgbColor& base, float contrast,
+                                   float brightness,
+                                   look::ControlStateFlags flags);
+  static RgbColor edge_shadow_color(const RgbColor& base, float contrast,
+                                    float brightness,
+                                    look::ControlStateFlags flags);
 
-  rgb_color _BevelLightColor(const rgb_color& base, uint32 flags);
+  static RgbColor bevel_light_color(const RgbColor& base,
+                                    look::ControlStateFlags flags);
 
-  rgb_color _BevelShadowColor(const rgb_color& base, uint32 flags);
+  static RgbColor bevel_shadow_color(const RgbColor& base,
+                                     look::ControlStateFlags flags);
 
-  void _MakeGradient(BGradientLinear& gradient, const BRect& rect,
-                     const rgb_color& base, float topTint, float bottomTint,
-                     orientation orientation = B_HORIZONTAL) const;
+  static void make_gradient(
+      GradientLinear& gradient, const Rect& rect, const RgbColor& base,
+      float top_tint, float bottom_tint,
+      layout::Orientation orientation = layout::Orientation::horizontal);
 
-  void _MakeGlossyGradient(BGradientLinear& gradient, const BRect& rect,
-                           const rgb_color& base, float topTint,
-                           float middle1Tint, float middle2Tint,
-                           float bottomTint,
-                           orientation orientation = B_HORIZONTAL) const;
+  static void make_glossy_gradient(
+      GradientLinear& gradient, const Rect& rect, const RgbColor& base,
+      float top_tint, float middle1_tint, float middle2_tint, float bottom_tint,
+      layout::Orientation orientation = layout::Orientation::horizontal);
 
-  void _MakeButtonGradient(BGradientLinear& gradient, BRect& rect,
-                           const rgb_color& base, uint32 flags,
-                           orientation orientation = B_HORIZONTAL) const;
+  static void make_button_gradient(
+      GradientLinear& gradient, Rect& rect, const RgbColor& base,
+      look::ControlStateFlags flags,
+      layout::Orientation orientation = layout::Orientation::horizontal);
+
+ private:
+  // Colors of the rounded corners of a button frame.
+  struct ButtonFrameCornerColors {
+    RgbColor corner_bg_color;
+    RgbColor edge_light_color;
+    RgbColor edge_shadow_color;
+    RgbColor frame_light_color;
+    RgbColor frame_shadow_color;
+  };
+
+  // Draws the rounded corners of a button frame and clips them out of the
+  // view.
+  static void draw_button_frame_corners(
+      CompatView* view, const Rect& rect, const Rect& update_rect,
+      float left_top_radius, float right_top_radius, float left_bottom_radius,
+      float right_bottom_radius, look::BorderFlags borders,
+      const ButtonFrameCornerColors& colors);
 };
 
 }  // namespace ngui::compat
-
-// NOLINTEND(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)

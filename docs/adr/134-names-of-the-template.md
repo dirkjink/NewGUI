@@ -2,9 +2,10 @@
 
 **Status:** Accepted  
 **Date:** 2026-12-09  
+**Last updated:** 2026-12-13  
 **Deciders:** Maintainer  
 **Supersedes:** ADR-010, ADR-130  
-**Related:** ADR-011 (the compatibility layer, which keeps Haiku's names), ADR-018 (names describe the effect),
+**Related:** ADR-011 (the compatibility layer), ADR-135 (which ends the layer's exception), ADR-018 (names describe the effect),
 ADR-129 (no platform macros as public names), ADR-131 (the export macros this renames)
 
 ## Context
@@ -100,9 +101,10 @@ CI checks it. The formatting commit is listed in `.git-blame-ignore-revs`.
 
 ### The compatibility layer
 
-`ngui::compat` (ADR-011) keeps Haiku's names: it stands for Haiku's semantics, and the 1:1 ports of the
-ControlLooks that use it stay comparable with Haiku's text. The naming check leaves it out; the format applies to
-it as to the rest. A diff against Haiku formats Haiku's file with the same `.clang-format` first.
+*Replaced by ADR-135 (2026-12-13): the layer and the ported looks follow the same rules as all other code.*
+Until then `ngui::compat` (ADR-011) kept Haiku's names: it stands for Haiku's semantics, and the 1:1 ports of the
+ControlLooks that use it stayed comparable with Haiku's text. The naming check left it out; the format applied to
+it as to the rest.
 
 ### How the switch is made
 

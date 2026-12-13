@@ -78,8 +78,8 @@ class MenuTracker : public MenuTracking {
  private:
   // What Haiku's _Track() of each menu keeps on its stack.
   struct Level {
-    compat::BRect nav_area_rect_above;
-    compat::BRect nav_area_rect_below;
+    compat::Rect nav_area_rect_above;
+    compat::Rect nav_area_rect_below;
     Clock::Time selected_time{};
     // NewGUI: unset instead of Haiku's 0, which a clock may well show
     std::optional<Clock::Time> navigation_area_time;
@@ -110,7 +110,7 @@ class MenuTracker : public MenuTracking {
   void update_state_open_select(widgets::Menu* menu, widgets::MenuItem* item,
                                 gfx::Point screen);
   static bool in_navigation_area(const widgets::Menu* menu, const Level& level,
-                                 compat::BPoint position,
+                                 compat::Point position,
                                  bool in_nav_area_rect_above);
   static void update_navigation_area(widgets::Menu* menu, gfx::Point screen,
                                      Level& level);

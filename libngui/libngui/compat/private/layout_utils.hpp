@@ -16,16 +16,12 @@
  */
 #pragma once
 
-// Haiku's names (CONVENTION.md, section N3).
-// NOLINTBEGIN(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)
-
-#include <cmath>
-
-#include <libngui/interface_defs.hpp>
-
 #include <libngui/compat/private/interface_defs.hpp>
 #include <libngui/compat/private/rect.hpp>
 #include <libngui/compat/private/size.hpp>
+#include <libngui/interface_defs.hpp>
+
+#include <cmath>
 
 namespace ngui::compat {
 
@@ -34,70 +30,70 @@ namespace ngui::compat {
 
 // BAlignment::RelativeHorizontal() and RelativeVertical(); the unset and
 // full values are Haiku's -1 and -2.
-inline float RelativeHorizontal(const layout::Alignment& alignment) {
+inline float relative_horizontal(const layout::Alignment& alignment) {
   switch (alignment.horizontal) {
-    case B_ALIGN_LEFT:
+    case layout::HorizontalAlignment::left:
       return 0;
-    case B_ALIGN_RIGHT:
+    case layout::HorizontalAlignment::right:
       return 1;
-    case B_ALIGN_HORIZONTAL_CENTER:
-      return 0.5f;
-    case B_ALIGN_HORIZONTAL_UNSET:
+    case layout::HorizontalAlignment::center:
+      return 0.5F;
+    case layout::HorizontalAlignment::unset:
       return -1;
-    case B_ALIGN_USE_FULL_WIDTH:
+    case layout::HorizontalAlignment::use_full_width:
       return -2;
   }
   return 0;
 }
 
-inline float RelativeVertical(const layout::Alignment& alignment) {
+inline float relative_vertical(const layout::Alignment& alignment) {
   switch (alignment.vertical) {
-    case B_ALIGN_TOP:
+    case layout::VerticalAlignment::top:
       return 0;
-    case B_ALIGN_BOTTOM:
+    case layout::VerticalAlignment::bottom:
       return 1;
-    case B_ALIGN_VERTICAL_CENTER:
-      return 0.5f;
-    case B_ALIGN_VERTICAL_UNSET:
+    case layout::VerticalAlignment::middle:
+      return 0.5F;
+    case layout::VerticalAlignment::unset:
       return -1;
-    case B_ALIGN_USE_FULL_HEIGHT:
+    case layout::VerticalAlignment::use_full_height:
       return -2;
   }
   return 0;
 }
 
-class BLayoutUtils {
+class LayoutUtils {
  public:
-  static BRect AlignInFrame(BRect frame, BSize maxSize,
-                            layout::Alignment alignment);
-  static BRect AlignOnRect(BRect rect, BSize size, layout::Alignment alignment);
+  static Rect align_in_frame(Rect frame, Size max_size,
+                             layout::Alignment alignment);
+  static Rect align_on_rect(Rect rect, Size size, layout::Alignment alignment);
 };
 
-inline BRect BLayoutUtils::AlignInFrame(BRect frame, BSize maxSize,
+inline Rect LayoutUtils::align_in_frame(Rect frame, Size max_size,
                                         layout::Alignment alignment) {
   // align according to the given alignment
-  if (maxSize.width < frame.Width() &&
-      alignment.horizontal != B_ALIGN_USE_FULL_WIDTH) {
-    frame.left +=
-        truncf((frame.Width() - maxSize.width) * RelativeHorizontal(alignment));
-    frame.right = frame.left + maxSize.width;
+  if (max_size.width < frame.width() &&
+      alignment.horizontal != layout::HorizontalAlignment::use_full_width) {
+    frame.left += truncf((frame.width() - max_size.width) *
+                         relative_horizontal(alignment));
+    frame.right = frame.left + max_size.width;
   }
-  if (maxSize.height < frame.Height() &&
-      alignment.vertical != B_ALIGN_USE_FULL_HEIGHT) {
-    frame.top +=
-        truncf((frame.Height() - maxSize.height) * RelativeVertical(alignment));
-    frame.bottom = frame.top + maxSize.height;
+  if (max_size.height < frame.height() &&
+      alignment.vertical != layout::VerticalAlignment::use_full_height) {
+    frame.top += truncf((frame.height() - max_size.height) *
+                        relative_vertical(alignment));
+    frame.bottom = frame.top + max_size.height;
   }
 
   return frame;
 }
 
-inline BRect BLayoutUtils::AlignOnRect(BRect rect, BSize size,
+inline Rect LayoutUtils::align_on_rect(Rect rect, Size size,
                                        layout::Alignment alignment) {
   rect.left +=
-      truncf((rect.Width() - size.width) * RelativeHorizontal(alignment));
+      truncf((rect.width() - size.width) * relative_horizontal(alignment));
   rect.top +=
-      truncf(((rect.Height() - size.height)) * RelativeVertical(alignment));
+      truncf(((rect.height() - size.height)) * relative_vertical(alignment));
   rect.right = rect.left + size.width;
   rect.bottom = rect.top + size.height;
 
@@ -105,5 +101,3 @@ inline BRect BLayoutUtils::AlignOnRect(BRect rect, BSize size,
 }
 
 }  // namespace ngui::compat
-
-// NOLINTEND(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)

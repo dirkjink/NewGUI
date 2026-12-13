@@ -15,51 +15,46 @@
  */
 #pragma once
 
-// Haiku's names (CONVENTION.md, section N3).
-// NOLINTBEGIN(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)
-
 namespace ngui::compat {
 
-class BRect;
+class Rect;
 
-class BPoint {
+class Point {
  public:
   float x;
   float y;
 
-  BPoint();
-  BPoint(float x, float y);
-  BPoint(const BPoint& other) = default;
+  Point();
+  Point(float x, float y);
+  Point(const Point& other) = default;
 
-  BPoint& operator=(const BPoint& other) = default;
-  void Set(float x, float y);
+  Point& operator=(const Point& other) = default;
+  void set(float x, float y);
 
-  void ConstrainTo(BRect rect);
-  void PrintToStream() const;
+  void constrain_to(Rect rect);
+  void print_to_stream() const;
 
-  BPoint operator-() const;
-  BPoint operator+(const BPoint& other) const;
-  BPoint operator-(const BPoint& other) const;
-  BPoint& operator+=(const BPoint& other);
-  BPoint& operator-=(const BPoint& other);
+  Point operator-() const;
+  Point operator+(const Point& other) const;
+  Point operator-(const Point& other) const;
+  Point& operator+=(const Point& other);
+  Point& operator-=(const Point& other);
 
-  bool operator!=(const BPoint& other) const;
-  bool operator==(const BPoint& other) const;
+  bool operator!=(const Point& other) const;
+  bool operator==(const Point& other) const;
 };
 
-extern const BPoint B_ORIGIN;
+extern const Point origin;
 // returns (0, 0)
 
-inline BPoint::BPoint() : x(0.0f), y(0.0f) {}
+inline Point::Point() : x(0.0F), y(0.0F) {}
 
-inline BPoint::BPoint(float x, float y) : x(x), y(y) {}
+inline Point::Point(float x, float y) : x(x), y(y) {}
 
-inline void BPoint::Set(float newX, float newY) {
+inline void Point::set(float new_x, float new_y) {
   // Parameters renamed: MSVC warns that they hide the members (C4458).
-  x = newX;
-  y = newY;
+  x = new_x;
+  y = new_y;
 }
 
 }  // namespace ngui::compat
-
-// NOLINTEND(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)

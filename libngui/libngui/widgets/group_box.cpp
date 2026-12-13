@@ -58,13 +58,13 @@
 
 namespace ngui::widgets {
 
-using compat::BPoint;
-using compat::BRect;
-using compat::FromBRect;
+using compat::from_rect;
+using compat::Point;
+using compat::Rect;
 
 namespace {
 
-BRect to_brect(const gfx::Rect& rect) {
+Rect to_brect(const gfx::Rect& rect) {
   return {rect.x0, rect.y0, rect.x1 - 1, rect.y1 - 1};
 }
 
@@ -127,7 +127,7 @@ float GroupBox::top_border_offset() {
     if (layout_data_.surface) {
       return layout_data_.label_height;
     }
-    return to_brect(layout_data_.label_box).Height() / 2;
+    return to_brect(layout_data_.label_box).height() / 2;
   }
 
   return 0;
@@ -379,56 +379,55 @@ void GroupBox::init_object() {
 void GroupBox::draw_plain(look::DrawContext& context,
                           gfx::Rect /* label_box*/) {
   compat::CompatView view(context);
-  BRect rect = to_brect(bounds());
+  Rect rect = to_brect(bounds());
   rect.top += top_border_offset();
 
   float light_tint = 0.0F;
   float shadow_tint = 0.0F;
-  light_tint = compat::B_LIGHTEN_1_TINT;
-  shadow_tint = compat::B_DARKEN_1_TINT;
+  light_tint = look::lighten1_tint;
+  shadow_tint = look::darken1_tint;
 
-  const compat::rgb_color view_color =
-      compat::ToRgbColor(this->view_color().value_or(
+  const compat::RgbColor view_color =
+      compat::to_rgb_color(this->view_color().value_or(
           context.palette.get(look::ColorRole::panel_background)));
 
-  if (rect.Height() == 0.0F || rect.Width() == 0.0F) {
+  if (rect.height() == 0.0F || rect.width() == 0.0F) {
     // used as separator
-    const compat::rgb_color shadow =
-        compat::tint_color(view_color, compat::B_DARKEN_2_TINT);
+    const compat::RgbColor shadow =
+        compat::tint_color(view_color, look::darken2_tint);
 
-    view.SetHighColor(shadow);
-    view.StrokeLine(rect.LeftTop(), rect.RightBottom());
+    view.set_high_color(shadow);
+    view.stroke_line(rect.left_top(), rect.right_bottom());
   } else {
     // used as box
-    const compat::rgb_color light = compat::tint_color(view_color, light_tint);
-    const compat::rgb_color shadow =
-        compat::tint_color(view_color, shadow_tint);
+    const compat::RgbColor light = compat::tint_color(view_color, light_tint);
+    const compat::RgbColor shadow = compat::tint_color(view_color, shadow_tint);
 
-    view.BeginLineArray(4);
-    view.AddLine(BPoint(rect.left, rect.bottom), BPoint(rect.left, rect.top),
-                 light);
-    view.AddLine(BPoint(rect.left + 1.0F, rect.top),
-                 BPoint(rect.right, rect.top), light);
-    view.AddLine(BPoint(rect.left + 1.0F, rect.bottom),
-                 BPoint(rect.right, rect.bottom), shadow);
-    view.AddLine(BPoint(rect.right, rect.bottom - 1.0F),
-                 BPoint(rect.right, rect.top + 1.0F), shadow);
-    view.EndLineArray();
+    view.begin_line_array(4);
+    view.add_line(Point(rect.left, rect.bottom), Point(rect.left, rect.top),
+                  light);
+    view.add_line(Point(rect.left + 1.0F, rect.top),
+                  Point(rect.right, rect.top), light);
+    view.add_line(Point(rect.left + 1.0F, rect.bottom),
+                  Point(rect.right, rect.bottom), shadow);
+    view.add_line(Point(rect.right, rect.bottom - 1.0F),
+                  Point(rect.right, rect.top + 1.0F), shadow);
+    view.end_line_array();
   }
 }
 
 void GroupBox::draw_fancy(look::DrawContext& context,
                           gfx::Rect /* label_box*/) {
-  BRect rect = to_brect(bounds());
+  Rect rect = to_brect(bounds());
   rect.top += top_border_offset();
 
   const gfx::Color base = view_color().value_or(
       context.palette.get(look::ColorRole::panel_background));
-  gfx::Rect frame = FromBRect(rect);
-  if (rect.Height() == 1.0F) {
+  gfx::Rect frame = from_rect(rect);
+  if (rect.height() == 1.0F) {
     // used as horizontal separator
     look().draw_group_frame(context, frame, base, look::Border::top);
-  } else if (rect.Width() == 1.0F) {
+  } else if (rect.width() == 1.0F) {
     // used as vertical separator
     look().draw_group_frame(context, frame, base, look::Border::left);
   } else {
@@ -481,10 +480,10 @@ void GroupBox::validate_layout_data() {
     const text::FontHeight font_height =
         ngui::details::ViewText::height(own_font(), text, font_role());
     layout_data_.label_box =
-        FromBRect(BRect(6.0F, 0,
-                        14.0F + ngui::details::ViewText::width(
-                                    own_font(), text, label_, font_role()),
-                        std::ceil(font_height.ascent)));
+        from_rect(Rect(6.0F, 0,
+                       14.0F + ngui::details::ViewText::width(
+                                   own_font(), text, label_, font_role()),
+                       std::ceil(font_height.ascent)));
     label_height = std::ceil(font_height.ascent + font_height.descent) + 1;
   } else if (label_view_ != nullptr) {
     // the label view is placed at (10, 0) at its preferred size

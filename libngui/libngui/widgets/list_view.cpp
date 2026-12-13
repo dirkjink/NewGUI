@@ -1082,15 +1082,15 @@ void ListView::draw_item(ListItem* item, look::DrawContext& context,
                          gfx::Rect item_rect, bool complete) {
   gfx::Color text_color{};
   if (!item->is_enabled()) {
-    const compat::rgb_color text = compat::ToRgbColor(
+    const compat::RgbColor text = compat::to_rgb_color(
         context.palette.get(look::ColorRole::list_item_text));
-    compat::rgb_color disabled_color{};
+    compat::RgbColor disabled_color{};
     if (text.red + text.green + text.blue > 128 * 3) {
-      disabled_color = compat::tint_color(text, compat::B_DARKEN_2_TINT);
+      disabled_color = compat::tint_color(text, look::darken2_tint);
     } else {
-      disabled_color = compat::tint_color(text, compat::B_LIGHTEN_2_TINT);
+      disabled_color = compat::tint_color(text, look::lighten2_tint);
     }
-    text_color = compat::ToColor(disabled_color);
+    text_color = compat::to_color(disabled_color);
   } else {
     // NewGUI (18.17): as the look has it, selected or not, focused or not
     text_color = look().list_item_text_color(context.palette, row_flags(item),

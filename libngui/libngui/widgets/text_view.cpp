@@ -1730,7 +1730,7 @@ std::vector<std::byte> TextView::flatten_run_array(const TextRunArray& runs) {
     // NewGUI: no shear; Haiku's upright 90 degrees
     put_float(out, 90.0F);
     put_uint16(out, static_cast<std::uint16_t>(run.font.face().raw()));
-    const compat::rgb_color color = compat::ToRgbColor(run.color);
+    const compat::RgbColor color = compat::to_rgb_color(run.color);
     out.push_back(static_cast<std::byte>(color.red));
     out.push_back(static_cast<std::byte>(color.green));
     out.push_back(static_cast<std::byte>(color.blue));

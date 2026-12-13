@@ -28,7 +28,9 @@ effect".
 
 The rule this applies: **a new name says what the element does, so that a reader understands it without knowing
 Haiku or its history.** Inside ported code, Haiku's names stay where they ease the comparison with the original:
-the ported `DrawLabel()` keeps its local variable `isDesktop`, now computed from `B_LABEL_HALO`.
+the ported `DrawLabel()` keeps its local variable `isDesktop`, now computed from `B_LABEL_HALO`. (Since ADR-135
+the ported code has the project's names: `draw_label()` with `is_desktop`, computed from
+`look::ControlState::label_halo`.)
 
 ## Consequences
 

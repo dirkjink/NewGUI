@@ -5,189 +5,185 @@
  */
 #pragma once
 
-// Haiku's names (CONVENTION.md, section N3).
-// NOLINTBEGIN(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)
-
 // Haiku's BFont as far as the ported looks use it: size, width, height and
 // truncation, over the TextSystem of the DrawContext. Metrics scale linearly
 // from the role's own size to the size set here; that is exact without
 // hinting, and hinting is off (specification 13.4).
 
+#include <libngui/text/text_system.hpp>
+
+#include <cstdint>
 #include <optional>
 #include <string>
 
-#include <libngui/compat/private/support_defs.hpp>
-#include <libngui/text/text_system.hpp>
-
 namespace ngui::compat {
 
-struct font_height {
+struct FontHeight {
   float ascent;
   float descent;
   float leading;
 };
 
-// Haiku's truncation modes.
-enum {
-  B_TRUNCATE_END = 0,
-  B_TRUNCATE_BEGINNING = 1,
-  B_TRUNCATE_MIDDLE = 2,
-  B_TRUNCATE_SMART = 3
-};
-
-class BFont {
+class Font {
  public:
-  BFont();
+  Font();
   // Without metrics until GetFont() fills it, as in
   // `BFont font; view->GetFont(&font);`.
-  BFont(const text::TextSystem& text,
-        text::FontRole role = text::FontRole::plain);
-  BFont(const text::TextSystem& text, const text::FontSpec& spec);
-  // a font of NewGUI's (ngui::BFont::Spec()), e.g. a
-  // view's (BView::SetFont())
+  Font(const text::TextSystem& text,
+       text::FontRole role = text::FontRole::plain);
+  Font(const text::TextSystem& text, const text::FontSpec& spec);
+  // a font of NewGUI's (text::Font::spec()), e.g. a
+  // view's (View::set_font())
 
-  float Size() const;
-  void SetSize(float size);
-  float FalseBoldWidth() const;
-  void SetFalseBoldWidth(float width);
-  text::FontRole Role() const;
-  const text::TextSystem& Text() const;
+  [[nodiscard]] float size() const;
+  void set_size(float size);
+  [[nodiscard]] float false_bold_width() const;
+  void set_false_bold_width(float width);
+  [[nodiscard]] text::FontRole role() const;
+  [[nodiscard]] const text::TextSystem& text() const;
 
-  float StringWidth(const char* string) const;
-  void GetHeight(font_height* height) const;
-  void TruncateString(std::string* inOut, uint32 mode, float width) const;
+  float string_width(const char* string) const;
+  void get_height(FontHeight* height) const;
+  void truncate_string(std::string* in_out, text::TruncationMode truncation,
+                       float width) const;
 
   // The scale from the role's size to this font's size; 1 for a
   // FontSpec, which has its size.
-  float Scale() const;
+  [[nodiscard]] float scale() const;
   // \a string shaped in this font at its size.
-  text::ShapedText Shape(const char* string) const;
+  text::ShapedText shape(const char* string) const;
 
  private:
-  static const text::TextSystem& _NoText();
+  static const text::TextSystem& no_text();
 
-  const text::TextSystem* fText;
-  text::FontRole fRole;
-  float fSize;
-  float fFalseBoldWidth = 0;
-  std::optional<text::FontSpec> fSpec;
+  const text::TextSystem* text_;
+  text::FontRole role_;
+  float size_;
+  float false_bold_width_ = 0;
+  std::optional<text::FontSpec> spec_;
 };
 
-inline const text::TextSystem& BFont::_NoText() {
+inline const text::TextSystem& Font::no_text() {
   class NoText : public text::TextSystem {
    public:
-    float font_size(text::FontRole) const override { return 0; }
-
-    text::FontHeight height(text::FontRole) const override { return {0, 0, 0}; }
-
-    float string_width(std::string_view, text::FontRole) const override {
+    [[nodiscard]] float font_size(text::FontRole /*role*/) const override {
       return 0;
     }
 
-    std::string truncate(std::string_view text, float, text::TruncationMode,
-                         text::FontRole) const override {
+    [[nodiscard]] text::FontHeight height(
+        text::FontRole /*role*/) const override {
+      return {.ascent = 0, .descent = 0, .leading = 0};
+    }
+
+    [[nodiscard]] float string_width(std::string_view /*text*/,
+                                     text::FontRole /*role*/) const override {
+      return 0;
+    }
+
+    [[nodiscard]] std::string truncate(std::string_view text, float /*width*/,
+                                       text::TruncationMode /*mode*/,
+                                       text::FontRole /*role*/) const override {
       return std::string(text);
     }
 
-    text::ShapedText shape(std::string_view, text::FontRole) const override {
+    [[nodiscard]] text::ShapedText shape(
+        std::string_view /*text*/, text::FontRole /*role*/) const override {
       return {};
     }
   };
-  static const NoText kNoText;
-  return kNoText;
+  static const NoText instance;
+  return instance;
 }
 
-inline BFont::BFont() : BFont(_NoText()) {}
+inline Font::Font() : Font(no_text()) {}
 
-inline BFont::BFont(const text::TextSystem& text, text::FontRole role)
-    : fText(&text), fRole(role), fSize(text.font_size(role)) {}
+inline Font::Font(const text::TextSystem& text, text::FontRole role)
+    : text_(&text), role_(role), size_(text.font_size(role)) {}
 
-inline BFont::BFont(const text::TextSystem& text, const text::FontSpec& spec)
-    : fText(&text),
-      fRole(text::FontRole::plain),
-      fSize(spec.size),
-      fFalseBoldWidth(spec.false_bold_width),
-      fSpec(spec) {}
+inline Font::Font(const text::TextSystem& text, const text::FontSpec& spec)
+    : text_(&text),
+      role_(text::FontRole::plain),
+      size_(spec.size),
+      false_bold_width_(spec.false_bold_width),
+      spec_(spec) {}
 
-inline float BFont::Size() const { return fSize; }
+inline float Font::size() const { return size_; }
 
-inline void BFont::SetSize(float size) {
+inline void Font::set_size(float size) {
   if (size <= 0) {
     return;
   }
-  fSize = size;
-  if (fSpec.has_value()) {
-    fSpec->size = size;
+  size_ = size;
+  if (spec_.has_value()) {
+    spec_->size = size;
   }
 }
 
-inline float BFont::FalseBoldWidth() const { return fFalseBoldWidth; }
+inline float Font::false_bold_width() const { return false_bold_width_; }
 
-inline void BFont::SetFalseBoldWidth(float width) {
-  fFalseBoldWidth = width > 0 ? width : 0;
+inline void Font::set_false_bold_width(float width) {
+  false_bold_width_ = width > 0 ? width : 0;
 }
 
-inline text::FontRole BFont::Role() const { return fRole; }
+inline text::FontRole Font::role() const { return role_; }
 
-inline const text::TextSystem& BFont::Text() const { return *fText; }
+inline const text::TextSystem& Font::text() const { return *text_; }
 
-inline float BFont::Scale() const {
-  if (fSpec.has_value()) {
-    return 1.0f;
+inline float Font::scale() const {
+  if (spec_.has_value()) {
+    return 1.0F;
   }
-  const float roleSize = fText->font_size(fRole);
-  return roleSize > 0 ? fSize / roleSize : 1.0f;
+  const float role_size = text_->font_size(role_);
+  return role_size > 0 ? size_ / role_size : 1.0F;
 }
 
-inline text::ShapedText BFont::Shape(const char* string) const {
+inline text::ShapedText Font::shape(const char* string) const {
   const std::string_view text = string != nullptr ? string : "";
-  if (fSpec.has_value()) {
-    return fText->shape(text, *fSpec);
+  if (spec_.has_value()) {
+    return text_->shape(text, *spec_);
   }
-  text::ShapedText shaped = fText->shape(text, fRole);
-  const float scale = Scale();
-  shaped.size_px *= scale;
-  shaped.advance *= scale;
+  text::ShapedText shaped = text_->shape(text, role_);
+  const float factor = scale();
+  shaped.size_px *= factor;
+  shaped.advance *= factor;
   for (gfx::Point& position : shaped.positions) {
-    position.x *= scale;
-    position.y *= scale;
+    position.x *= factor;
+    position.y *= factor;
   }
   return shaped;
 }
 
-inline float BFont::StringWidth(const char* string) const {
-  if (fSpec.has_value()) {
-    return fText->string_width(string != nullptr ? string : "", *fSpec);
+inline float Font::string_width(const char* string) const {
+  if (spec_.has_value()) {
+    return text_->string_width(string != nullptr ? string : "", *spec_);
   }
-  return fText->string_width(string != nullptr ? string : "", fRole) * Scale();
+  return text_->string_width(string != nullptr ? string : "", role_) * scale();
 }
 
-inline void BFont::GetHeight(font_height* height) const {
-  if (fSpec.has_value()) {
-    const text::FontHeight metrics = fText->height(*fSpec);
-    *height = {metrics.ascent, metrics.descent, metrics.leading};
+inline void Font::get_height(FontHeight* height) const {
+  if (spec_.has_value()) {
+    const text::FontHeight metrics = text_->height(*spec_);
+    *height = {.ascent = metrics.ascent,
+               .descent = metrics.descent,
+               .leading = metrics.leading};
     return;
   }
-  const text::FontHeight metrics = fText->height(fRole);
-  const float scale = Scale();
-  *height = {metrics.ascent * scale, metrics.descent * scale,
-             metrics.leading * scale};
+  const text::FontHeight metrics = text_->height(role_);
+  const float factor = scale();
+  *height = {.ascent = metrics.ascent * factor,
+             .descent = metrics.descent * factor,
+             .leading = metrics.leading * factor};
 }
 
-inline void BFont::TruncateString(std::string* inOut, uint32 mode,
+inline void Font::truncate_string(std::string* in_out,
+                                  text::TruncationMode truncation,
                                   float width) const {
-  const text::TruncationMode truncation =
-      mode == B_TRUNCATE_BEGINNING ? text::TruncationMode::beginning
-      : mode == B_TRUNCATE_MIDDLE  ? text::TruncationMode::middle
-                                   : text::TruncationMode::end;
   std::string shown =
-      fSpec.has_value()
-          ? fText->truncate(*inOut, width, truncation, *fSpec)
-          : fText->truncate(*inOut, width / Scale(), truncation, fRole);
-  text::TextSystem::report_truncation(*inOut, shown);
-  *inOut = std::move(shown);
+      spec_.has_value()
+          ? text_->truncate(*in_out, width, truncation, *spec_)
+          : text_->truncate(*in_out, width / scale(), truncation, role_);
+  text::TextSystem::report_truncation(*in_out, shown);
+  *in_out = std::move(shown);
 }
 
 }  // namespace ngui::compat
-
-// NOLINTEND(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)

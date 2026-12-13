@@ -47,12 +47,12 @@
 
 namespace ngui::widgets {
 
-using compat::BRect;
-using compat::FromBRect;
+using compat::from_rect;
+using compat::Rect;
 
 namespace {
 
-BRect to_brect(const gfx::Rect& rect) {
+Rect to_brect(const gfx::Rect& rect) {
   return {rect.x0, rect.y0, rect.x1 - 1, rect.y1 - 1};
 }
 
@@ -151,14 +151,14 @@ void StatusBar::draw(look::DrawContext& context) {
   const text::TextSystem& text_system = context.text;
   const text::FontHeight font_height =
       ngui::details::ViewText::height(own_font(), text_system);
-  const BRect bar_frame = to_brect(compute_bar_frame());
-  const BRect outer_frame = bar_frame.InsetByCopy(-2, -2);
+  const Rect bar_frame = to_brect(compute_bar_frame());
+  const Rect outer_frame = bar_frame.inset_by_copy(-2, -2);
 
   // NewGUI: the background is the parent's (no view color)
 
   // Draw labels/texts
 
-  BRect rect = outer_frame;
+  Rect rect = outer_frame;
   rect.top = 0;
   rect.bottom = outer_frame.top - 1;
 
@@ -173,7 +173,7 @@ void StatusBar::draw(look::DrawContext& context) {
     if (!right_text.empty()) {
       const std::string original = right_text;
       right_text = ngui::details::ViewText::truncate(
-          own_font(), text_system, right_text, rect.Width(),
+          own_font(), text_system, right_text, rect.width(),
           text::TruncationMode::beginning);
       text::TextSystem::report_truncation(original, right_text);
       text_divider -=
@@ -192,7 +192,7 @@ void StatusBar::draw(look::DrawContext& context) {
 
     if (background_color !=
         context.palette.get(look::ColorRole::panel_background)) {
-      if (compat::ToRgbColor(background_color).IsLight()) {
+      if (compat::to_rgb_color(background_color).is_light()) {
         text_color = gfx::Color::from_rgba8(0, 0, 0, 255);
       } else {
         text_color = gfx::Color::from_rgba8(255, 255, 255, 255);
@@ -215,7 +215,7 @@ void StatusBar::draw(look::DrawContext& context) {
 
   // Draw bar
 
-  gfx::Rect frame = FromBRect(outer_frame);
+  gfx::Rect frame = from_rect(outer_frame);
   const gfx::Color bar_color =
       bar_color_.value_or(context.palette.get(look::ColorRole::status_bar));
   look().draw_status_bar(context, frame, background_color, bar_color,
@@ -403,18 +403,18 @@ gfx::Rect StatusBar::compute_bar_frame() const {
     top = std::ceil(height.ascent + height.descent) + 6;
   }
 
-  const BRect bounds = to_brect(this->bounds());
-  return FromBRect(BRect(2, top, bounds.right - 2, top + bar_height() - 4));
+  const Rect bounds = to_brect(this->bounds());
+  return from_rect(Rect(2, top, bounds.right - 2, top + bar_height() - 4));
 }
 
 float StatusBar::bar_position(const gfx::Rect& frame) const {
-  const BRect bar_frame = to_brect(frame);
+  const Rect bar_frame = to_brect(frame);
   if (current_ == 0) {
     return bar_frame.left - 1;
   }
 
   return std::round(bar_frame.left - 1 +
-                    (current_ * (bar_frame.Width() + 3) / max_));
+                    (current_ * (bar_frame.width() + 3) / max_));
 }
 
 bool StatusBar::has_text() const {

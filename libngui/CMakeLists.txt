@@ -504,8 +504,6 @@ target_sources(libngui
         libngui/compat/private/shape.hpp
         libngui/compat/private/size.hpp
         libngui/compat/private/string.hpp
-        libngui/compat/private/support_defs.hpp
-        libngui/compat/private/tab_view.hpp
         libngui/look/private/decorator.hpp
         libngui/look/private/drawing_engine.hpp
         libngui/gfx/private/display_list_builder.hpp
@@ -1065,7 +1063,6 @@ libngui_add_unit_test(libngui/widgets/menu_scrolling.test.cpp)
 libngui_add_unit_test(libngui/widgets/text_style.test.cpp)
 libngui_add_unit_test(libngui/text/truncate_string.test.cpp)
 libngui_add_unit_test(libngui/compat/compat_view.test.cpp)
-libngui_add_unit_test(libngui/compat/support_defs.test.cpp)
 libngui_add_unit_test(libngui/look/window_frames.test.cpp)
 libngui_add_unit_test(libngui/gfx/display_list.test.cpp)
 libngui_add_unit_test(libngui/gfx/svg_export.test.cpp)

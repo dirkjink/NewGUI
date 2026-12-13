@@ -19,7 +19,7 @@ namespace ngui::details {
 // The screen \a where is on, as Haiku's inclusive BScreen::Frame(): the
 // first screen if none contains it; without a platform a very large one.
 // Used to place menus and tooltips.
-inline compat::BRect screen_frame_at(gfx::Point where) {
+inline compat::Rect screen_frame_at(gfx::Point where) {
   gfx::Rect frame{0, 0, 65536, 65536};
   const details::PlatformUse use;
   if (platform::extension::Platform* platform = use.get()) {

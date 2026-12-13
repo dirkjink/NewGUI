@@ -4,29 +4,27 @@
  * SPDX-License-Identifier: MIT
  */
 
-// Haiku's names (CONVENTION.md, section N3).
-// NOLINTBEGIN(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)
-
 #include <libngui/compat/private/compat_view.hpp>
+
 #include <libngui/compat/private/font.hpp>
 #include <libngui/compat/private/gradient.hpp>
 #include <libngui/compat/private/interface_defs.hpp>
 #include <libngui/compat/private/point.hpp>
 #include <libngui/compat/private/region.hpp>
 #include <libngui/compat/private/shape.hpp>
-
-#include <cstdint>
-#include <limits>
-#include <string>
-
-#include <gtest/gtest.h>
-
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/dump.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/int_rect.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
+#include <libngui/text/text_system.hpp>
+
+#include <gtest/gtest.h>
+
+#include <cstdint>
+#include <limits>
+#include <string>
 
 #include "support/fixed_text_system.hpp"
 
@@ -38,12 +36,15 @@ using ngui::test::FixedTextSystem;
 
 // The dump of what \a draw records through a CompatView on a 20 × 20 Canvas.
 template <typename Draw>
-std::string Recorded(Draw draw) {
+std::string recorded(Draw draw) {
   gfx::Canvas canvas({0, 0, 20, 20});
   const gfx::extension::Caps caps;
   const FixedTextSystem text;
-  look::DrawContext context = {canvas, caps, look::Palette::get_default(), text,
-                               1};
+  look::DrawContext context = {.canvas = canvas,
+                               .caps = caps,
+                               .palette = look::Palette::get_default(),
+                               .text = text,
+                               .scale = 1};
   {
     CompatView view(context);
     draw(view);
@@ -62,14 +63,14 @@ TEST(CompatViewTest, RectanglesAndLinesBecomeHalfOpen) {
   // (270 AddLine calls in Haiku's BeControlLook).
   //
   // When
-  const std::string dump = Recorded([](CompatView& view) {
-    view.SetHighColor(255, 0, 0);
-    view.FillRect(BRect(0, 0, 9, 9));
-    view.StrokeLine(BPoint(0, 12), BPoint(9, 12));
-    view.BeginLineArray(2);
-    view.AddLine(BPoint(0, 14), BPoint(9, 14), make_color(0, 0, 255));
-    view.AddLine(BPoint(0, 15), BPoint(0, 19), make_color(0, 255, 0));
-    view.EndLineArray();
+  const std::string dump = recorded([](CompatView& view) {
+    view.set_high_color(255, 0, 0);
+    view.fill_rect(Rect(0, 0, 9, 9));
+    view.stroke_line(Point(0, 12), Point(9, 12));
+    view.begin_line_array(2);
+    view.add_line(Point(0, 14), Point(9, 14), make_color(0, 0, 255));
+    view.add_line(Point(0, 15), Point(0, 19), make_color(0, 255, 0));
+    view.end_line_array();
   });
 
   // Then
@@ -94,14 +95,14 @@ TEST(CompatViewTest, StateIsPushedAndPopped) {
   // PopState() (21 times in BeControlLook); state must not leak out.
   //
   // When
-  const std::string dump = Recorded([](CompatView& view) {
-    view.SetHighColor(255, 0, 0);
-    view.PushState();
-    view.ClipToRect(BRect(0, 0, 4, 4));
-    view.SetHighColor(0, 0, 255);
-    view.FillEllipse(BRect(0, 0, 9, 9));
-    view.PopState();
-    view.StrokeArc(BRect(0, 0, 9, 9), 0, 90);
+  const std::string dump = recorded([](CompatView& view) {
+    view.set_high_color(255, 0, 0);
+    view.push_state();
+    view.clip_to_rect(Rect(0, 0, 4, 4));
+    view.set_high_color(0, 0, 255);
+    view.fill_ellipse(Rect(0, 0, 9, 9));
+    view.pop_state();
+    view.stroke_arc(Rect(0, 0, 9, 9), 0, 90);
   });
 
   // Then
@@ -126,15 +127,15 @@ TEST(CompatViewTest, ColorsComeFromThePalette) {
   // from the palette of the DrawContext.
   //
   // Given
-  rgb_color panel{};
-  rgb_color darker{};
+  RgbColor panel{};
+  RgbColor darker{};
 
   // When
-  const std::string dump = Recorded([&](CompatView& view) {
-    panel = view.UiColor(B_PANEL_BACKGROUND_COLOR);
-    darker = tint_color(panel, B_DARKEN_1_TINT);
-    view.SetLowColor(darker);
-    view.FillRect(BRect(0, 0, 0, 0), B_SOLID_LOW);
+  const std::string dump = recorded([&](CompatView& view) {
+    panel = view.ui_color(look::ColorRole::panel_background);
+    darker = tint_color(panel, look::darken1_tint);
+    view.set_low_color(darker);
+    view.fill_rect(Rect(0, 0, 0, 0), Pattern::solid_low);
   });
 
   // Then
@@ -155,25 +156,25 @@ TEST(CompatViewTest, TextGoesThroughTheTextSystem) {
   // own.
   //
   // When
-  float plainWidth = 0;
-  float largeWidth = 0;
+  float plain_width = 0;
+  float large_width = 0;
   std::string truncated = "Label";
-  const std::string dump = Recorded([&](CompatView& view) {
-    plainWidth = view.StringWidth("OK");
+  const std::string dump = recorded([&](CompatView& view) {
+    plain_width = view.string_width("OK");
     // Any BFont to copy the view's font into; GetFont() overwrites it.
-    static const FixedTextSystem kOther;
-    compat::BFont large(kOther);
-    view.GetFont(&large);
-    large.SetSize(24);
-    view.SetFont(&large);
-    largeWidth = view.StringWidth("OK");
-    large.TruncateString(&truncated, B_TRUNCATE_END, 3 * 14.0f);
-    view.DrawString("OK", BPoint(2, 15));
+    static const FixedTextSystem other;
+    compat::Font large(other);
+    view.get_font(&large);
+    large.set_size(24);
+    view.set_font(&large);
+    large_width = view.string_width("OK");
+    large.truncate_string(&truncated, text::TruncationMode::end, 3 * 14.0F);
+    view.draw_string("OK", Point(2, 15));
   });
 
   // Then
-  EXPECT_EQ(plainWidth, 14);
-  EXPECT_EQ(largeWidth, 28);
+  EXPECT_EQ(plain_width, 14);
+  EXPECT_EQ(large_width, 28);
   EXPECT_EQ(truncated, "Lab");
   EXPECT_NE(
       dump.find("DrawGlyphRun font=1 size=24 origin=(2 15) color=(0 0 0 1)"
@@ -194,12 +195,12 @@ TEST(CompatViewTest, CoordinatesAreRoundedLikeHaikus) {
   // both, e.g. for the pop-up marker.
   //
   // When
-  const std::string dump = Recorded([](CompatView& view) {
-    view.FillRect(BRect(0.6f, 0.6f, 9.4f, 9.4f));
-    view.FillTriangle(BPoint(2.5f, 0.5f), BPoint(4, 0), BPoint(3, 2));
-    view.SetFlags(B_SUBPIXEL_PRECISE);
-    view.FillRect(BRect(0.5f, 0.5f, 9.5f, 9.5f));
-    view.FillTriangle(BPoint(2.5f, 0.5f), BPoint(4, 0), BPoint(3, 2));
+  const std::string dump = recorded([](CompatView& view) {
+    view.fill_rect(Rect(0.6F, 0.6F, 9.4F, 9.4F));
+    view.fill_triangle(Point(2.5F, 0.5F), Point(4, 0), Point(3, 2));
+    view.set_flags(CompatViewFlag::subpixel_precise);
+    view.fill_rect(Rect(0.5F, 0.5F, 9.5F, 9.5F));
+    view.fill_triangle(Point(2.5F, 0.5F), Point(4, 0), Point(3, 2));
   });
 
   // Then
@@ -221,7 +222,7 @@ TEST(CompatViewTest, CoordinatesAreRoundedLikeHaikus) {
 
 TEST(CompatViewTest, BRectKeepsHaikusSemantics) {
   // What is tested: The ported BRect: width, integer width, inset, and the
-  // conversions FromBRect() and BRegion::ToIntRect(), also of the largest
+  // conversions from_rect() and Region::to_int_rect(), also of the largest
   // BRect.
   // Success criteria: BRect(0, 0, 9, 9) has Width() 9 and IntegerWidth() 9
   // as in Haiku, covers 10 pixels after FromBRect(), and the region of it
@@ -232,21 +233,21 @@ TEST(CompatViewTest, BRectKeepsHaikusSemantics) {
   // every line; the layer converts only when drawing (specification 17.1).
   //
   // Given
-  const BRect rect(0, 0, 9, 9);
+  const Rect rect(0, 0, 9, 9);
 
   // When / Then
-  EXPECT_EQ(rect.Width(), 9);
-  EXPECT_EQ(rect.IntegerWidth(), 9);
-  EXPECT_EQ(rect.InsetByCopy(1, 1), BRect(1, 1, 8, 8));
-  EXPECT_EQ(FromBRect(rect), (gfx::Rect{0, 0, 10, 10}));
-  EXPECT_EQ(BRegion::ToIntRect(rect), (gfx::IntRect{0, 0, 10, 10}));
-  EXPECT_EQ(BRegion::ToIntRect(BRect()), (gfx::IntRect{0, 0, 0, 0}));
+  EXPECT_EQ(rect.width(), 9);
+  EXPECT_EQ(rect.integer_width(), 9);
+  EXPECT_EQ(rect.inset_by_copy(1, 1), Rect(1, 1, 8, 8));
+  EXPECT_EQ(from_rect(rect), (gfx::Rect{0, 0, 10, 10}));
+  EXPECT_EQ(Region::to_int_rect(rect), (gfx::IntRect{0, 0, 10, 10}));
+  EXPECT_EQ(Region::to_int_rect(Rect()), (gfx::IntRect{0, 0, 0, 0}));
   const float largest = std::numeric_limits<float>::max();
   EXPECT_EQ(
-      BRegion::ToIntRect(BRect(-largest, -largest, largest, largest)),
+      Region::to_int_rect(Rect(-largest, -largest, largest, largest)),
       (gfx::IntRect{-(1 << 30), -(1 << 30), (1 << 30) + 1, (1 << 30) + 1}));
-  EXPECT_EQ(BRegion(rect).Frame(), rect);
-  EXPECT_EQ(PixelCenter(BPoint(3, 4)), (gfx::Point{3.5f, 4.5f}));
+  EXPECT_EQ(Region(rect).frame(), rect);
+  EXPECT_EQ(pixel_center(Point(3, 4)), (gfx::Point{3.5F, 4.5F}));
 }
 
 TEST(CompatViewTest, GradientsAreSampledLikeHaikus) {
@@ -267,25 +268,25 @@ TEST(CompatViewTest, GradientsAreSampledLikeHaikus) {
   // Haiku look is such a gradient.
   //
   // Given
-  BGradientLinear gradient;
-  const std::int32_t second = gradient.AddColor(make_color(0, 0, 255), 255);
-  const std::int32_t first = gradient.AddColor(make_color(255, 0, 0), 0);
-  const std::int32_t refused = gradient.AddColor(make_color(0, 255, 0), 256);
-  const bool recolored = gradient.SetColor(1, make_color(0, 255, 0));
-  gradient.SetStart(BPoint(2, 2));
-  gradient.SetEnd(BPoint(2, 11));
-  BGradientLinear horizontal = gradient;
-  horizontal.SetEnd(BPoint(11, 2));
-  BGradientLinear empty;
-  BGradientLinear single;
-  single.AddColor(make_color(0, 0, 255), 128);
+  GradientLinear gradient;
+  const std::int32_t second = gradient.add_color(make_color(0, 0, 255), 255);
+  const std::int32_t first = gradient.add_color(make_color(255, 0, 0), 0);
+  const std::int32_t refused = gradient.add_color(make_color(0, 255, 0), 256);
+  const bool recolored = gradient.set_color(1, make_color(0, 255, 0));
+  gradient.set_start(Point(2, 2));
+  gradient.set_end(Point(2, 11));
+  GradientLinear horizontal = gradient;
+  horizontal.set_end(Point(11, 2));
+  GradientLinear empty;
+  GradientLinear single;
+  single.add_color(make_color(0, 0, 255), 128);
 
   // When
-  const std::string dump = Recorded([&](CompatView& view) {
-    view.FillRect(BRect(2, 2, 11, 11), gradient);
-    view.FillEllipse(BRect(2, 2, 11, 11), horizontal);
-    view.FillRect(BRect(0, 0, 1, 1), empty);
-    view.FillRect(BRect(0, 0, 1, 1), single);
+  const std::string dump = recorded([&](CompatView& view) {
+    view.fill_rect(Rect(2, 2, 11, 11), gradient);
+    view.fill_ellipse(Rect(2, 2, 11, 11), horizontal);
+    view.fill_rect(Rect(0, 0, 1, 1), empty);
+    view.fill_rect(Rect(0, 0, 1, 1), single);
   });
 
   // Then
@@ -293,7 +294,7 @@ TEST(CompatViewTest, GradientsAreSampledLikeHaikus) {
   EXPECT_EQ(first, 0);
   EXPECT_EQ(refused, -1);
   EXPECT_TRUE(recolored);
-  EXPECT_EQ(gradient.CountColorStops(), 2);
+  EXPECT_EQ(gradient.count_color_stops(), 2);
   EXPECT_EQ(dump,
             "DisplayList bounds=[0 0 20 20] ops=3\n"
             "clip [0 0 20 20]\n"
@@ -324,32 +325,32 @@ TEST(CompatViewTest, ShapesAndRoundRectsAreDrawnLikeHaikus) {
   // default button's ring as a round rectangle.
   //
   // Given
-  BShape triangle;
-  triangle.MoveTo(BPoint(0.5f, 8.5f));
-  triangle.LineTo(BPoint(8.5f, 8.5f));
-  triangle.LineTo(BPoint(4.5f, 0.5f));
-  triangle.Close();
-  BShape open;
-  open.MoveTo(BPoint(9, 9));
-  open.MoveTo(BPoint(0, 0));
-  open.LineTo(BPoint(5, 0));
-  BGradientLinear gradient;
-  gradient.AddColor(make_color(255, 0, 0), 0);
-  gradient.AddColor(make_color(0, 0, 255), 255);
-  gradient.SetStart(BPoint(0, 0));
-  gradient.SetEnd(BPoint(0, 8));
+  Shape triangle;
+  triangle.move_to(Point(0.5F, 8.5F));
+  triangle.line_to(Point(8.5F, 8.5F));
+  triangle.line_to(Point(4.5F, 0.5F));
+  triangle.close();
+  Shape open;
+  open.move_to(Point(9, 9));
+  open.move_to(Point(0, 0));
+  open.line_to(Point(5, 0));
+  GradientLinear gradient;
+  gradient.add_color(make_color(255, 0, 0), 0);
+  gradient.add_color(make_color(0, 0, 255), 255);
+  gradient.set_start(Point(0, 0));
+  gradient.set_end(Point(0, 8));
 
   // When
-  const std::string dump = Recorded([&](CompatView& view) {
-    view.MovePenTo(BPoint(1, 1));
-    view.StrokeShape(&triangle);
-    view.FillShape(&triangle);
-    view.FillShape(&triangle, gradient);
-    view.MovePenTo(B_ORIGIN);
-    view.StrokeShape(&open);
-    view.StrokeRoundRect(BRect(2, 2, 11, 11), 3, 3);
-    view.SetPenSize(2);
-    view.StrokeRoundRect(BRect(2, 2, 11, 11), 3, 3);
+  const std::string dump = recorded([&](CompatView& view) {
+    view.move_pen_to(Point(1, 1));
+    view.stroke_shape(&triangle);
+    view.fill_shape(&triangle);
+    view.fill_shape(&triangle, gradient);
+    view.move_pen_to(origin);
+    view.stroke_shape(&open);
+    view.stroke_round_rect(Rect(2, 2, 11, 11), 3, 3);
+    view.set_pen_size(2);
+    view.stroke_round_rect(Rect(2, 2, 11, 11), 3, 3);
   });
 
   // Then
@@ -378,5 +379,3 @@ TEST(CompatViewTest, ShapesAndRoundRectsAreDrawnLikeHaikus) {
 }
 
 }  // namespace
-
-// NOLINTEND(readability-*,bugprone-reserved-identifier,modernize-*,misc-const-correctness)

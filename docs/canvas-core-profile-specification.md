@@ -526,7 +526,7 @@ The layer provides a BView-like drawing API with state on top of the canvas. It 
 
 - **K2: Internal only.** The layer is **not part of the public API**. Its headers lie in an internal directory and are not installed. Applications and new looks use exclusively the canvas (section 6) or `DrawContext` (18.3).
 - **K3: Temporary.** The layer stays as long as Haiku code exists as a 1:1 port, currently all three looks, their window frames (decorators, 24.9) and the carried-over drawing code of some controls (e.g. `GroupBox`, `Menu`, `ScrollBar`, `Slider`, `TabView`, `ToolTip`). Once this code is rewritten against the canvas, the layer is dropped.
-- Haiku's constants (`B_FOCUSED`, `B_LEFT_BORDER`, `B_OP_*` …) exist only within this layer and are mapped there to the types from L5 (18.3).
+- **Names (ADR-135):** the layer follows the project's conventions. Its classes have no `B` (`compat::Rect` for `BRect`, `compat::CompatView` for `BView`); Haiku's constants (`B_FOCUSED`, `B_LEFT_BORDER`, `B_OP_*` …) are the types from L5 (18.3) or scoped enums of the layer (`compat::DrawingMode`). The tables below name Haiku's calls, which the layer offers under the project's names (`FillRect()` as `fill_rect()`).
 
 ### 17.1 Conversions
 
