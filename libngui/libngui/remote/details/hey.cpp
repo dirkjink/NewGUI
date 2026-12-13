@@ -364,9 +364,10 @@ std::expected<Message, Error> parse_hey_command(
        {.word = "delete", .what = msg_delete_property},
        {.word = "count", .what = msg_count_properties},
        {.word = "getsuites", .what = msg_get_supported_suites}});
-  const auto* const verb = std::ranges::find_if(
-      verbs,
-      [&](const Verb& candidate) { return equals(candidate.word, words[0]); });
+  // NOLINTNEXTLINE(readability-qualified-auto): MSVC's iterator is a class
+  const auto verb = std::ranges::find_if(verbs, [&](const Verb& candidate) {
+    return equals(candidate.word, words[0]);
+  });
   if (verb == std::end(verbs)) {
     return std::unexpected(syntax("bad verb \"" + words[0] + "\""));
   }
