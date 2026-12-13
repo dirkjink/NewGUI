@@ -416,7 +416,8 @@ bool ComplexLayouter::add_optimizer_constraint(const Constraint* constraint) {
   // bounds come from the constraints and the optimizer does not
   // know them, so it broke constraints it never got (elements of
   // -10.5 pixels, or -7 where exactly 48 were asked for).
-  const bool min_redundant = false;
+  // NOLINTNEXTLINE(misc-const-correctness): const, MSVC flags the if (C4127)
+  bool min_redundant = false;
   const bool max_redundant = constraint->effective_max >= unlimited_;
 
   if (!min_redundant || !max_redundant) {

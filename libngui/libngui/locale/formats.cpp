@@ -49,6 +49,9 @@
 #include <locale.h>  // NOLINT(modernize-deprecated-headers): newlocale()
 #include <nl_types.h>
 #include <time.h>  // NOLINT(modernize-deprecated-headers): strftime_l()
+#ifdef __APPLE__
+#include <xlocale.h>  // nl_langinfo_l(), strftime_l()
+#endif
 
 #include <clocale>
 #endif
