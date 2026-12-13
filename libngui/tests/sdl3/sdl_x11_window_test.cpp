@@ -34,6 +34,7 @@
 
 #include "running_app.hpp"
 #include "stack_window.hpp"
+#include "support/bytes.hpp"
 #include "support/scoped_environment.hpp"
 
 // after NewGUI's headers: Xlib defines Bool, Status, None and others as
@@ -289,7 +290,7 @@ TEST(SdlX11WindowTest, FloatingWindowsAreUtilityWindows) {
                          &data) == Success &&
       data != nullptr) {
     if (count > 0) {
-      type = reinterpret_cast<Atom*>(data)[0];
+      type = ngui::test::property_values<Atom>(data)[0];
     }
     XFree(data);
   }
@@ -347,7 +348,8 @@ TEST(SdlX11WindowTest, FloatingWindowsStayAbove) {
                            &data) == Success &&
         data != nullptr) {
       for (unsigned long i = 0; i < count; i++) {
-        is_above = is_above || reinterpret_cast<Atom*>(data)[i] == above;
+        is_above =
+            is_above || ngui::test::property_values<Atom>(data)[i] == above;
       }
       XFree(data);
     }

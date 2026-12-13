@@ -51,23 +51,6 @@
 
 namespace {
 
-// \a values as the data of a property, which Xlib takes as unsigned char*:
-// an array of long for format 32.
-template <typename T>
-const unsigned char* property_data(const T* values) {
-  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-  return reinterpret_cast<const unsigned char*>(values);
-}
-
-// The data of a property of format 32, which Xlib gives as an array of
-// long, as values of \a T, which has the size of long (Atom).
-template <typename T>
-const T* property_values(const unsigned char* data) {
-  static_assert(sizeof(T) == sizeof(long));
-  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-  return reinterpret_cast<const T*>(data);
-}
-
 using namespace ngui;
 using namespace ngui::test;
 using namespace std::chrono_literals;
@@ -218,7 +201,8 @@ class Source {
     const std::size_t count =
         format == 8 ? types.size() * sizeof(Atom) : types.size();
     (void)XChangeProperty(display_, window_, intern("XdndTypeList"), XA_ATOM,
-                          format, PropModeReplace, property_data(types.data()),
+                          format, PropModeReplace,
+                          ngui::test::property_data(types.data()),
                           static_cast<int>(count));
     send(target, "XdndEnter", (5L << 24) | 1, 0, 0, 0);
   }
@@ -336,7 +320,7 @@ class Source {
       (void)XSelectInput(display_, request.requestor, PropertyChangeMask);
       (void)XChangeProperty(display_, request.requestor, request.property,
                             intern("INCR"), 32, PropModeReplace,
-                            property_data(&size), 1);
+                            ngui::test::property_data(&size), 1);
       transfer_ = Transfer{.requestor = request.requestor,
                            .property = request.property,
                            .type = request.target,
@@ -602,7 +586,8 @@ class DropTarget {
     (void)XChangeProperty(
         display, window_, intern("XdndAware"), XA_ATOM, aware_format,
         PropModeReplace,
-        aware_format == 8 ? &version_byte : property_data(&version), 1);
+        aware_format == 8 ? &version_byte : ngui::test::property_data(&version),
+        1);
     (void)XSelectInput(display, window_, PropertyChangeMask);
     (void)XMapRaised(display, window_);
     (void)XSync(display, False);
@@ -659,7 +644,7 @@ class DropTarget {
                              False, XA_ATOM, &type, &format, &count, &after,
                              &data) == Success &&
           (data != nullptr)) {
-        const auto* atoms = property_values<Atom>(data);
+        const auto* atoms = ngui::test::property_values<Atom>(data);
         for (unsigned long i = 0; i < count; i++) {
           char* name = XGetAtomName(display_, atoms[i]);
           types.emplace_back(name);

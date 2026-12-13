@@ -47,4 +47,21 @@ Function function_from_symbol(Symbol symbol) {
   return reinterpret_cast<Function>(symbol);
 }
 
+// \a values as the data of an X11 property, which Xlib takes as unsigned
+// char*: an array of long for format 32.
+template <typename T>
+const unsigned char* property_data(const T* values) {
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+  return reinterpret_cast<const unsigned char*>(values);
+}
+
+// The data of a property of format 32, which Xlib gives as an array of
+// long, as values of \a T, which has the size of long (Atom).
+template <typename T>
+const T* property_values(const unsigned char* data) {
+  static_assert(sizeof(T) == sizeof(long));
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+  return reinterpret_cast<const T*>(data);
+}
+
 }  // namespace ngui::test
