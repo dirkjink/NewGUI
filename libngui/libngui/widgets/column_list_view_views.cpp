@@ -7,7 +7,6 @@
 #include <algorithm>
 #include <libngui/widgets/private/column_list_view_private.hpp>
 
-#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <iterator>
@@ -30,7 +29,7 @@ namespace {
 
 // Haiku's default double click distance and click speed (get_click_speed()),
 // as ListView's
-constexpr float double_click_threshold = 6.0f;
+constexpr float double_click_threshold = 6.0F;
 constexpr Clock::Time click_speed = 500ms;
 
 // B_SECONDARY_MOUSE_BUTTON
@@ -38,11 +37,11 @@ constexpr std::int32_t secondary_mouse_button = 2;
 
 // How far the mouse moves before a pressed title is dragged, and how near
 // the right edge of a title it resizes the column.
-constexpr float drag_threshold = 4.0f;
+constexpr float drag_threshold = 4.0F;
 // How far the mouse moves before a pressed row is dragged (Haiku's
 // kRowDragSensitivity).
-constexpr float row_drag_sensitivity = 5.0f;
-constexpr float edge_slop = 3.0f;
+constexpr float row_drag_sensitivity = 5.0F;
+constexpr float edge_slop = 3.0F;
 
 std::int32_t buttons_of(const View& view) {
   const Message* current =
@@ -167,7 +166,8 @@ void details::ColumnTitleView::mouse_down(gfx::Point where) {
 
   pressed_ = master_->column_at(gfx::Point{where.x, 0});
   if (pressed_ == nullptr) {
-    return View::mouse_down(where);
+    View::mouse_down(where);
+    return;
   }
 
   pressed_inside_ = true;
@@ -184,7 +184,8 @@ void details::ColumnTitleView::mouse_up(gfx::Point where) {
     return;
   }
   if (pressed_ == nullptr) {
-    return View::mouse_up(where);
+    View::mouse_up(where);
+    return;
   }
 
   Column* column = pressed_;
@@ -220,9 +221,10 @@ void details::ColumnTitleView::mouse_moved(gfx::Point where,
   }
 
   if (pressed_ == nullptr) {
-    update_cursor(transit == MouseTransit::exited ? gfx::Point{-1e9f, 0}
+    update_cursor(transit == MouseTransit::exited ? gfx::Point{-1e9F, 0}
                                                   : where);
-    return View::mouse_moved(where, transit, drag_message);
+    View::mouse_moved(where, transit, drag_message);
+    return;
   }
 
   if (!moving_ && master_->column_flags_.has(ColumnFlag::move) &&
@@ -235,7 +237,7 @@ void details::ColumnTitleView::mouse_moved(gfx::Point where,
     Column* target = master_->column_at(gfx::Point{where.x, 0});
     if (target != nullptr && target != pressed_) {
       const float left = master_->column_left(target);
-      const float middle = left + target->width_ / 2;
+      const float middle = left + (target->width_ / 2);
       const float pressed_left = master_->column_left(pressed_);
       if ((left > pressed_left && where.x > middle) ||
           (left < pressed_left && where.x < middle)) {
@@ -256,7 +258,8 @@ void details::ColumnTitleView::mouse_moved(gfx::Point where,
 
 void details::ColumnTitleView::message_received(Message* message) {
   if (message->what != toggle_column) {
-    return View::message_received(message);
+    View::message_received(message);
+    return;
   }
 
   Column* column = master_->column_at(message->get_int32("index", -1));
@@ -316,7 +319,7 @@ void details::ColumnTitleView::open_menu(gfx::Point where) {
     auto item = std::make_unique<MenuItem>(name, std::move(message));
     item->set_marked(column->visible_);
     item->set_enabled(!column->visible_ || !last_shown);
-    (void)item->set_target(this);
+    item->set_target(this);
     (void)menu->add_item(std::move(item));
   }
   if (menu->count_items() == 0) {
@@ -426,6 +429,11 @@ void details::ColumnRowView::draw(look::DrawContext& context) {
                           row);
     }
 
+    gfx::Color field_text_color = row->is_selected_ ? selected_text : text;
+    if (rows_by_look) {
+      field_text_color = look.list_item_text_color(palette, row_flags,
+                                                   look::ListKind::columns);
+    }
     for (const std::unique_ptr<Column>& column : master_->columns_) {
       if (!column->visible_) {
         continue;
@@ -442,12 +450,7 @@ void details::ColumnRowView::draw(look::DrawContext& context) {
 
       canvas.save();
       canvas.clip_rect(field_rect);
-      column->draw_field(field, this, context, field_rect,
-                         rows_by_look
-                             ? look.list_item_text_color(
-                                   palette, row_flags, look::ListKind::columns)
-                         : row->is_selected_ ? selected_text
-                                             : text);
+      column->draw_field(field, this, context, field_rect, field_text_color);
       canvas.restore();
     }
 
@@ -489,7 +492,8 @@ void details::ColumnRowView::mouse_down(gfx::Point where) {
     if (!modifiers.has(Modifier::shift) && !modifiers.has(Modifier::command)) {
       master_->deselect_all();
     }
-    return View::mouse_down(where);
+    View::mouse_down(where);
+    return;
   }
 
   Row* row = shown->row;
@@ -683,7 +687,7 @@ bool details::ColumnRowView::highlighted() const {
 // #pragma mark - ColumnScrollBar
 
 details::ColumnScrollBar::ColumnScrollBar(View* target, View* titles)
-    : ScrollBar(gfx::Rect{0, 0, 14, 14}, "horizontal", target, 0.0f, 0.0f,
+    : ScrollBar(gfx::Rect{0, 0, 14, 14}, "horizontal", target, 0.0F, 0.0F,
                 layout::Orientation::horizontal),
       titles_(titles) {}
 

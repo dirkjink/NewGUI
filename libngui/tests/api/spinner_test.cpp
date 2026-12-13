@@ -385,7 +385,7 @@ TEST(SpinnerTest, TheFieldAndButtonsShareTheFrame) {
   EXPECT_EQ(decrement, (gfx::Rect{158, 0, 178, 24}));
   EXPECT_EQ(increment, (gfx::Rect{178, 0, 198, 24}));
   EXPECT_EQ(field.x1, decrement.x0 - 3);
-  EXPECT_EQ(bare_min, (gfx::Size{35 + 2 * 19 + 1, 19}));
+  EXPECT_EQ(bare_min, (gfx::Size{35 + (2 * 19) + 1, 19}));
   EXPECT_EQ(min.w, bare_min.w + std::ceil(42 + spacing));
   EXPECT_EQ(min.h, 19);
 }

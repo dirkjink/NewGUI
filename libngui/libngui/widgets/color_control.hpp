@@ -136,8 +136,8 @@ class LIBNGUI_EXPORT ColorControl : public Control {
   void draw_color_ramp(look::DrawContext& context, gfx::Rect rect,
                        const std::array<std::uint8_t, 3>& base_color,
                        const std::array<std::uint8_t, 3>& comp_color);
-  [[nodiscard]] gfx::Point selector_position(const gfx::Rect& ramp_rect,
-                                             std::uint8_t shade) const;
+  [[nodiscard]] static gfx::Point selector_position(const gfx::Rect& ramp_rect,
+                                                    std::uint8_t shade);
   [[nodiscard]] gfx::Rect palette_frame() const;
   [[nodiscard]] gfx::Rect palette_selector_frame(
       std::uint8_t color_index) const;

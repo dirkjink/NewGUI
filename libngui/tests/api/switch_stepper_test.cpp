@@ -62,54 +62,61 @@ class SizingLook : public StubLook {
             .extended_caps = {}};
   }
 
-  std::optional<float> control_height(look::ControlKind kind,
-                                      const text::TextSystem&) const override {
+  std::optional<float> control_height(
+      look::ControlKind kind, const text::TextSystem& /*text*/) const override {
     if (kind == look::ControlKind::check_box ||
         kind == look::ControlKind::radio_button) {
-      return 14.0f;
+      return 14.0F;
     }
     return std::nullopt;
   }
 
-  gfx::Size switch_size(const text::TextSystem&) const override {
+  gfx::Size switch_size(const text::TextSystem& /*text*/) const override {
     return {40, 20};
   }
 
-  void draw_switch(look::DrawContext&, gfx::Rect&, const gfx::Color&,
+  void draw_switch(look::DrawContext& /*context*/, gfx::Rect& /*rect*/,
+                   const gfx::Color& /*base*/,
                    look::ControlStateFlags flags) const override {
     seen.switches.push_back(flags);
   }
 
   bool has_stepper() const override { return true; }
 
-  look::Insets text_control_insets(const text::TextSystem&) const override {
+  look::Insets text_control_insets(
+      const text::TextSystem& /*text*/) const override {
     return {.left = 6, .top = 5, .right = 6, .bottom = 5};
   }
 
-  void draw_text_control_border(look::DrawContext&, gfx::Rect& rect,
-                                const gfx::Color&, look::ControlStateFlags,
-                                look::BorderFlags) const override {
+  void draw_text_control_border(look::DrawContext& /*unused*/, gfx::Rect& rect,
+                                const gfx::Color& /*unused*/,
+                                look::ControlStateFlags /*unused*/,
+                                look::BorderFlags /*unused*/) const override {
     seen.text_fields.push_back(rect);
   }
 
-  void draw_stepper_button(look::DrawContext&, gfx::Rect& rect,
-                           const gfx::Color&, look::ControlStateFlags,
+  void draw_stepper_button(look::DrawContext& /*context*/, gfx::Rect& rect,
+                           const gfx::Color& /*base*/,
+                           look::ControlStateFlags /*flags*/,
                            look::ArrowDirection direction) const override {
     seen.stepper.emplace_back(direction, rect);
   }
 
-  void draw_check_box(look::DrawContext&, gfx::Rect& rect, const gfx::Color&,
-                      look::ControlStateFlags) const override {
+  void draw_check_box(look::DrawContext& /*unused*/, gfx::Rect& rect,
+                      const gfx::Color& /*unused*/,
+                      look::ControlStateFlags /*unused*/) const override {
     seen.boxes.push_back(rect);
   }
 
-  void draw_radio_button(look::DrawContext&, gfx::Rect& rect, const gfx::Color&,
-                         look::ControlStateFlags) const override {
+  void draw_radio_button(look::DrawContext& /*unused*/, gfx::Rect& rect,
+                         const gfx::Color& /*unused*/,
+                         look::ControlStateFlags /*unused*/) const override {
     seen.boxes.push_back(rect);
   }
 
   std::optional<gfx::Size> slider_thumb_size(
-      const text::TextSystem&, layout::Orientation orientation) const override {
+      const text::TextSystem& /*text*/,
+      layout::Orientation orientation) const override {
     return orientation == layout::Orientation::horizontal ? gfx::Size{20, 16}
                                                           : gfx::Size{16, 20};
   }
@@ -184,7 +191,7 @@ TEST(SwitchStepperTest, ASwitchIsOnOrOff) {
   EXPECT_EQ(after_click, widgets::control_on);
   EXPECT_EQ(after_outside, widgets::control_on);
   EXPECT_EQ(toggle->value(), widgets::control_on);
-  ASSERT_EQ(seen.switches.size(), 2u);
+  ASSERT_EQ(seen.switches.size(), 2U);
   EXPECT_FALSE(seen.switches[0].has(look::ControlState::activated));
   EXPECT_TRUE(seen.switches[1].has(look::ControlState::activated));
   EXPECT_EQ(info.role, accessibility::AccessibleRole::toggle_switch);
@@ -263,7 +270,7 @@ TEST(SwitchStepperTest, ASpinnersButtonsAreAStepper) {
   EXPECT_EQ(up.y0, 0);
   EXPECT_EQ(down.y1, 24);
   EXPECT_EQ(up.x1, 198);
-  ASSERT_EQ(seen.stepper.size(), 2u);
+  ASSERT_EQ(seen.stepper.size(), 2U);
   EXPECT_TRUE((seen.stepper[0].first == look::ArrowDirection::up &&
                seen.stepper[1].first == look::ArrowDirection::down) ||
               (seen.stepper[0].first == look::ArrowDirection::down &&
@@ -295,7 +302,7 @@ TEST(SwitchStepperTest, ASpinnersFieldHasTheMarginOfATextControl) {
   record(*added);
 
   // Then
-  ASSERT_EQ(seen.text_fields.size(), 1u);
+  ASSERT_EQ(seen.text_fields.size(), 1U);
   EXPECT_EQ(seen.text_fields[0], (gfx::Rect{0, 0, 177, 24}));
   EXPECT_EQ(added->text_view()->frame(), (gfx::Rect{6, 5, 171, 19}));
   const View* increment = added->find_view("increment");
@@ -343,7 +350,7 @@ TEST(SwitchStepperTest, TheLookSetsBoxesAndTheSlidersThumb) {
   const gfx::Rect upright_bar = upright->bar_frame();
 
   // Then
-  ASSERT_EQ(seen.boxes.size(), 2u);
+  ASSERT_EQ(seen.boxes.size(), 2U);
   for (const gfx::Rect& box : seen.boxes) {
     EXPECT_EQ(box.width(), 14);
     EXPECT_EQ(box.height(), 14);
@@ -352,11 +359,11 @@ TEST(SwitchStepperTest, TheLookSetsBoxesAndTheSlidersThumb) {
   EXPECT_EQ(at_minimum.height(), 16);
   EXPECT_GE(at_minimum.x0, 0);
   EXPECT_LE(at_maximum.x1, 200);
-  EXPECT_NEAR((at_minimum.y0 + at_minimum.y1) / 2, (bar.y0 + bar.y1) / 2, 0.5f);
+  EXPECT_NEAR((at_minimum.y0 + at_minimum.y1) / 2, (bar.y0 + bar.y1) / 2, 0.5F);
   EXPECT_EQ(upright_thumb.width(), 16);
   EXPECT_EQ(upright_thumb.height(), 20);
   EXPECT_NEAR((upright_thumb.x0 + upright_thumb.x1) / 2,
-              (upright_bar.x0 + upright_bar.x1) / 2, 0.5f);
+              (upright_bar.x0 + upright_bar.x1) / 2, 0.5F);
 }
 
 }  // namespace

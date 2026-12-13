@@ -43,9 +43,14 @@ bool is_convex(std::span<const Point> points) {
     const Point b = points[(i + 1) % count];
     const Point c = points[(i + 2) % count];
     const double cross =
-        (static_cast<double>(b.x) - a.x) * (static_cast<double>(c.y) - b.y) -
-        (static_cast<double>(b.y) - a.y) * (static_cast<double>(c.x) - b.x);
-    const int turn = cross > 0 ? 1 : (cross < 0 ? -1 : 0);
+        ((static_cast<double>(b.x) - a.x) * (static_cast<double>(c.y) - b.y)) -
+        ((static_cast<double>(b.y) - a.y) * (static_cast<double>(c.x) - b.x));
+    int turn = 0;
+    if (cross > 0) {
+      turn = 1;
+    } else if (cross < 0) {
+      turn = -1;
+    }
     if (turn != 0) {
       if (sign != 0 && turn != sign) {
         return false;

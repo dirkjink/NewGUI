@@ -7,7 +7,6 @@
 #include <algorithm>
 #include <libngui/look/look_registry.hpp>
 
-#include <algorithm>
 #include <utility>
 
 #include <libngui/app_defs.hpp>
@@ -94,7 +93,7 @@ gfx::extension::Caps LookRegistry::backend_caps() const {
   return caps_;
 }
 
-std::shared_ptr<const ControlLook> LookRegistry::look(Entry& entry) const {
+std::shared_ptr<const ControlLook> LookRegistry::look(Entry& entry) {
   // Called with lock_ held. A look whose info().id is not its registered
   // id is refused, so that available() and current() agree.
   if (entry.look == nullptr) {

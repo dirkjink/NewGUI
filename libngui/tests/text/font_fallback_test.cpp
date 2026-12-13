@@ -26,7 +26,7 @@ namespace {
 using namespace ngui;
 using namespace ngui::text;
 
-constexpr float tolerance = 1e-3f;
+constexpr float tolerance = 1e-3F;
 
 // The test collection: face 0 (Noto Sans CJK JP) has 一 日 本 語, face 1
 // (Noto Sans CJK KR) 한 글; tests/data/fonts/README.md.
@@ -104,33 +104,33 @@ TEST(FontFallbackTest, CharactersComeFromTheOtherBundledFonts) {
   const text::ShapedText none = text->shape("一", text::FontRole::plain);
 
   // Then
-  ASSERT_EQ(shaped.glyphs.size(), 3u);
-  ASSERT_EQ(shaped.font_runs.size(), 3u);
-  EXPECT_EQ(shaped.font_runs[0].font, 1u);
-  EXPECT_EQ(shaped.font_runs[1].font, 3u);
-  EXPECT_EQ(shaped.font_runs[1].end, 2u);
-  EXPECT_EQ(shaped.font_runs[2].font, 1u);
-  EXPECT_EQ(shaped.font_of(1), 3u);
-  EXPECT_NE(shaped.glyphs[1], 0u);
+  ASSERT_EQ(shaped.glyphs.size(), 3U);
+  ASSERT_EQ(shaped.font_runs.size(), 3U);
+  EXPECT_EQ(shaped.font_runs[0].font, 1U);
+  EXPECT_EQ(shaped.font_runs[1].font, 3U);
+  EXPECT_EQ(shaped.font_runs[1].end, 2U);
+  EXPECT_EQ(shaped.font_runs[2].font, 1U);
+  EXPECT_EQ(shaped.font_of(1), 3U);
+  EXPECT_NE(shaped.glyphs[1], 0U);
   EXPECT_EQ(shaped.clusters, (std::vector<std::uint32_t>{0, 1, 4}));
-  EXPECT_NEAR(shaped.positions[2].x - shaped.positions[1].x, 7.2f, tolerance);
+  EXPECT_NEAR(shaped.positions[2].x - shaped.positions[1].x, 7.2F, tolerance);
   EXPECT_NEAR(text->string_width("a→b", text::FontRole::plain), shaped.advance,
               tolerance);
-  ASSERT_EQ(runs.size(), 3u);
-  EXPECT_EQ(runs[1].font, 3u);
-  ASSERT_EQ(runs[1].glyphs.size(), 1u);
-  ASSERT_EQ(runs[1].clusters.size(), 1u);
-  EXPECT_EQ(runs[1].clusters[0], 1u);
-  EXPECT_EQ(runs[2].clusters[0], 4u);
-  EXPECT_EQ(runs[1].text.size(), 5u);
-  ASSERT_EQ(none.glyphs.size(), 1u);
-  EXPECT_EQ(none.glyphs[0], 0u);
+  ASSERT_EQ(runs.size(), 3U);
+  EXPECT_EQ(runs[1].font, 3U);
+  ASSERT_EQ(runs[1].glyphs.size(), 1U);
+  ASSERT_EQ(runs[1].clusters.size(), 1U);
+  EXPECT_EQ(runs[1].clusters[0], 1U);
+  EXPECT_EQ(runs[2].clusters[0], 4U);
+  EXPECT_EQ(runs[1].text.size(), 5U);
+  ASSERT_EQ(none.glyphs.size(), 1U);
+  EXPECT_EQ(none.glyphs[0], 0U);
   EXPECT_TRUE(none.font_runs.empty());
-  EXPECT_EQ(none.runs().size(), 1u);
+  EXPECT_EQ(none.runs().size(), 1U);
   EXPECT_EQ(text->truncate("→→→→", 20, text::TruncationMode::end,
                            text::FontRole::plain),
             "→…");
-  EXPECT_EQ(text->fonts().size(), 6u);
+  EXPECT_EQ(text->fonts().size(), 6U);
 }
 
 TEST(FontFallbackTest, ASourceAddsFontsOfTheSystem) {
@@ -170,31 +170,31 @@ TEST(FontFallbackTest, ASourceAddsFontsOfTheSystem) {
   const std::vector<text::FontFile> fonts = text->fonts();
 
   // Then
-  ASSERT_EQ(shaped.font_runs.size(), 4u);
-  EXPECT_EQ(shaped.font_runs[0].font, 1u);
-  EXPECT_EQ(shaped.font_runs[1].font, 7u);
-  EXPECT_EQ(shaped.font_runs[1].end, 3u);
-  EXPECT_EQ(shaped.font_runs[2].font, 8u);
-  EXPECT_EQ(shaped.font_runs[3].font, 1u);
-  EXPECT_NE(shaped.glyphs[1], 0u);
-  EXPECT_NE(shaped.glyphs[3], 0u);
-  EXPECT_EQ(shaped.glyphs.back(), 0u);
-  EXPECT_EQ(asked, 4u);
+  ASSERT_EQ(shaped.font_runs.size(), 4U);
+  EXPECT_EQ(shaped.font_runs[0].font, 1U);
+  EXPECT_EQ(shaped.font_runs[1].font, 7U);
+  EXPECT_EQ(shaped.font_runs[1].end, 3U);
+  EXPECT_EQ(shaped.font_runs[2].font, 8U);
+  EXPECT_EQ(shaped.font_runs[3].font, 1U);
+  EXPECT_NE(shaped.glyphs[1], 0U);
+  EXPECT_NE(shaped.glyphs[3], 0U);
+  EXPECT_EQ(shaped.glyphs.back(), 0U);
+  EXPECT_EQ(asked, 4U);
   EXPECT_EQ(asked_again, asked);
-  ASSERT_GE(requests->size(), 5u);
+  ASSERT_GE(requests->size(), 5U);
   EXPECT_EQ((*requests)[0].family, "Noto Sans");
   EXPECT_EQ((*requests)[0].style, "Regular");
   EXPECT_EQ((*requests)[4].style, "Bold");
-  ASSERT_EQ(bold.font_runs.size(), 1u);
-  EXPECT_EQ(bold.font_runs[0].font, 7u);
+  ASSERT_EQ(bold.font_runs.size(), 1U);
+  EXPECT_EQ(bold.font_runs[0].font, 7U);
   EXPECT_EQ(truncated, "一…");
   EXPECT_TRUE(thai.font_runs.empty());
-  ASSERT_EQ(fonts.size(), 8u);
-  EXPECT_EQ(fonts[6].id, 7u);
-  EXPECT_EQ(fonts[6].face_index, 0u);
-  EXPECT_EQ(fonts[7].id, 8u);
-  EXPECT_EQ(fonts[7].face_index, 1u);
-  EXPECT_GT(fonts[7].data.size(), 1000u);
+  ASSERT_EQ(fonts.size(), 8U);
+  EXPECT_EQ(fonts[6].id, 7U);
+  EXPECT_EQ(fonts[6].face_index, 0U);
+  EXPECT_EQ(fonts[7].id, 8U);
+  EXPECT_EQ(fonts[7].face_index, 1U);
+  EXPECT_GT(fonts[7].data.size(), 1000U);
 }
 
 TEST(FontFallbackTest, ClustersStayTogetherAndThreadsShareTheFonts) {
@@ -241,12 +241,12 @@ TEST(FontFallbackTest, ClustersStayTogetherAndThreadsShareTheFonts) {
   }
 
   // Then
-  ASSERT_EQ(accented.glyphs.size(), 2u);
-  ASSERT_EQ(accented.font_runs.size(), 1u);
-  EXPECT_EQ(accented.font_runs[0].font, 7u);
+  ASSERT_EQ(accented.glyphs.size(), 2U);
+  ASSERT_EQ(accented.font_runs.size(), 1U);
+  EXPECT_EQ(accented.font_runs[0].font, 7U);
   EXPECT_EQ(accented.clusters, (std::vector<std::uint32_t>{0, 0}));
   EXPECT_EQ(wrong, 0);
-  EXPECT_EQ(shared->fonts().size(), 8u);
+  EXPECT_EQ(shared->fonts().size(), 8U);
 }
 
 }  // namespace

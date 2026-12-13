@@ -26,7 +26,6 @@
 #include <algorithm>
 #include <libngui/layout/private/split_layout.hpp>
 
-#include <algorithm>
 #include <cstdint>
 
 #include <libngui/layout/layout_item.hpp>
@@ -41,7 +40,7 @@ namespace ngui::layout::details {
 
 class SplitLayout::ItemLayoutInfo {
  public:
-  float weight = 1.0f;
+  float weight = 1.0F;
   gfx::Rect layout_frame = {0, 0, 0, 0};
   gfx::Size min;
   gfx::Size max;
@@ -68,17 +67,15 @@ class SplitLayout::SplitterItem : public LayoutItem {
     // NewGUI: pixel counts
     if (layout_->orientation() == layout::Orientation::horizontal) {
       return {layout_->splitter_size(), 0};
-    } else {
-      return {0, layout_->splitter_size()};
     }
+    return {0, layout_->splitter_size()};
   }
 
   gfx::Size max_size() override {
     if (layout_->orientation() == layout::Orientation::horizontal) {
       return {layout_->splitter_size(), size_unlimited};
-    } else {
-      return {size_unlimited, layout_->splitter_size()};
     }
+    return {size_unlimited, layout_->splitter_size()};
   }
 
   gfx::Size preferred_size() override { return min_size(); }
@@ -137,16 +134,16 @@ void SplitLayout::set_insets(float left, float top, float right, float bottom) {
 
 void SplitLayout::get_insets(float* left, float* top, float* right,
                              float* bottom) const {
-  if (left) {
+  if (left != nullptr) {
     *left = left_inset();
   }
-  if (top) {
+  if (top != nullptr) {
     *top = top_inset();
   }
-  if (right) {
+  if (right != nullptr) {
     *right = right_inset();
   }
-  if (bottom) {
+  if (bottom != nullptr) {
     *bottom = bottom_inset();
   }
 }
@@ -190,7 +187,7 @@ LayoutItem* SplitLayout::add_view(std::unique_ptr<View> child, float weight) {
 LayoutItem* SplitLayout::add_view(std::int32_t index,
                                   std::unique_ptr<View> child, float weight) {
   LayoutItem* item = add_view(index, std::move(child));
-  if (item) {
+  if (item != nullptr) {
     set_item_weight(item, weight);
   }
 
@@ -206,7 +203,7 @@ LayoutItem* SplitLayout::add_item(std::int32_t index,
                                   std::unique_ptr<LayoutItem> item,
                                   float weight) {
   LayoutItem* added = add_item(index, std::move(item));
-  if (added) {
+  if (added != nullptr) {
     set_item_weight(added, weight);
   }
 
@@ -375,7 +372,9 @@ bool SplitLayout::place_items() {
 
   Layouter* vertical_layouter;
   if (has_height_for_width()) {
-    float min_height, max_height, preferred_height;
+    float min_height;
+    float max_height;
+    float preferred_height;
     internal_get_height_for_width(size.w, true, &min_height, &max_height,
                                   &preferred_height);
     size.h = std::max(size.h, min_height);
@@ -632,16 +631,13 @@ void SplitLayout::get_splitter_value_range(std::int32_t index,
 
 std::int32_t SplitLayout::splitter_value(std::int32_t index) const {
   ItemLayoutInfo* info = item_layout_info(item_at(index));
-  if (info && info->is_visible) {
+  if ((info != nullptr) && info->is_visible) {
     if (orientation_ == layout::Orientation::horizontal) {
       return (std::int32_t)info->layout_frame.width() + (std::int32_t)spacing();
-    } else {
-      return (std::int32_t)info->layout_frame.height() +
-             (std::int32_t)spacing();
     }
-  } else {
-    return 0;
+    return (std::int32_t)info->layout_frame.height() + (std::int32_t)spacing();
   }
+  return 0;
 }
 
 void SplitLayout::layout_item(LayoutItem* item, gfx::Rect frame, bool visible) {
@@ -661,7 +657,8 @@ void SplitLayout::layout_item(LayoutItem* item, gfx::Rect frame, bool visible) {
   if (item->has_height_for_width()) {
     const gfx::Rect area = layout_area();
     gfx::Size size = subtract_insets({area.width(), area.height()});
-    float min_height, max_height;
+    float min_height;
+    float max_height;
     item->get_height_for_width(size.w, &min_height, &max_height, nullptr);
     info->min.h = std::max(info->min.h, min_height);
     info->max.h = std::min(info->max.h, max_height);
@@ -976,7 +973,7 @@ void SplitLayout::validate_min_max() {
 
   // create the layouters
   std::unique_ptr<Layouter> item_layouter =
-      std::make_unique<SimpleLayouter>(item_count, 0.0f);
+      std::make_unique<SimpleLayouter>(item_count, 0.0F);
 
   if (orientation_ == layout::Orientation::horizontal) {
     horizontal_layouter_ = std::move(item_layouter);
@@ -1061,7 +1058,9 @@ void SplitLayout::internal_get_height_for_width(float width, bool real_layout,
       if (found != visible_items_.end()) {
         const auto index =
             static_cast<std::int32_t>(found - visible_items_.begin());
-        float item_min_height, item_max_height, item_preferred_height;
+        float item_min_height;
+        float item_max_height;
+        float item_preferred_height;
         item->get_height_for_width(horizontal_layout_info->element_size(index),
                                    &item_min_height, &item_max_height,
                                    &item_preferred_height);
@@ -1077,13 +1076,13 @@ void SplitLayout::internal_get_height_for_width(float width, bool real_layout,
     cached_preferred_height_for_width_ = vertical_layouter->preferred_size();
   }
 
-  if (min_height) {
+  if (min_height != nullptr) {
     *min_height = cached_min_height_for_width_;
   }
-  if (max_height) {
+  if (max_height != nullptr) {
     *max_height = cached_max_height_for_width_;
   }
-  if (preferred_height) {
+  if (preferred_height != nullptr) {
     *preferred_height = cached_preferred_height_for_width_;
   }
 }
@@ -1137,13 +1136,13 @@ void SplitLayout::add_insets(float* min_height, float* max_height,
   if (orientation_ == layout::Orientation::vertical) {
     insets += splitter_space();
   }
-  if (min_height) {
+  if (min_height != nullptr) {
     *min_height = LayoutUtils::add_distances(*min_height, insets);
   }
-  if (max_height) {
+  if (max_height != nullptr) {
     *max_height = LayoutUtils::add_distances(*max_height, insets);
   }
-  if (preferred_height) {
+  if (preferred_height != nullptr) {
     *preferred_height = LayoutUtils::add_distances(*preferred_height, insets);
   }
 }

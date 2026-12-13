@@ -140,16 +140,16 @@ enum class HashMarkLocation : std::uint8_t {
 ///  Application::set_command_key() swaps Alt and Ctrl, so that Ctrl is Command.
 ///  On Mac keyboards Cmd is Command, Option is Option and Ctrl is Control.
 enum class Modifier : std::uint32_t {
-  shift = 1u << 0,        ///< B_SHIFT_KEY
-  command = 1u << 1,      ///< B_COMMAND_KEY: Alt, or Cmd on a Mac.
-  control = 1u << 2,      ///< B_CONTROL_KEY: Ctrl.
-  caps_lock = 1u << 3,    ///< B_CAPS_LOCK
-  scroll_lock = 1u << 4,  ///< B_SCROLL_LOCK
-  num_lock = 1u << 5,     ///< B_NUM_LOCK
-  option = 1u << 6,  ///< B_OPTION_KEY: Windows or Super key, Option on a Mac.
+  shift = 1U << 0,        ///< B_SHIFT_KEY
+  command = 1U << 1,      ///< B_COMMAND_KEY: Alt, or Cmd on a Mac.
+  control = 1U << 2,      ///< B_CONTROL_KEY: Ctrl.
+  caps_lock = 1U << 3,    ///< B_CAPS_LOCK
+  scroll_lock = 1U << 4,  ///< B_SCROLL_LOCK
+  num_lock = 1U << 5,     ///< B_NUM_LOCK
+  option = 1U << 6,  ///< B_OPTION_KEY: Windows or Super key, Option on a Mac.
   /// B_NO_COMMAND_KEY: only for shortcuts (Window:: add_shortcut(), MenuItem),
   /// which otherwise always need Command.
-  no_command = 1u << 30
+  no_command = 1U << 30
 };
 LIBNGUI_FLAG_ENUM(Modifier)
 

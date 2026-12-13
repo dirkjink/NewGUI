@@ -448,9 +448,9 @@ TEST(ViewTest, HidingNestsAndHidesTheSubtree) {
   parent.show();
   EXPECT_FALSE(child->is_hidden());
   child->hide();
-  EXPECT_EQ(parent.record_tree(environment.environment)->op_count(), 1u);
+  EXPECT_EQ(parent.record_tree(environment.environment)->op_count(), 1U);
   child->show();
-  EXPECT_EQ(parent.record_tree(environment.environment)->op_count(), 2u);
+  EXPECT_EQ(parent.record_tree(environment.environment)->op_count(), 2U);
 }
 
 TEST(ViewTest, RecordingFollowsSection11_4) {
@@ -469,7 +469,7 @@ TEST(ViewTest, RecordingFollowsSection11_4) {
   const Environment environment;
   Probe parent({0, 0, 20, 20}, "parent", follow_left_top,
                ViewFlag::will_draw | ViewFlag::draw_on_children);
-  parent.set_view_color(gfx::Color{0.5f, 0.5f, 0.5f, 1});
+  parent.set_view_color(gfx::Color{0.5F, 0.5F, 0.5F, 1});
   auto* child = static_cast<Probe*>(parent.add_child(
       std::make_unique<Probe>(gfx::Rect{5, 5, 15, 15}, "child")));
   child->set_view_color(std::nullopt);

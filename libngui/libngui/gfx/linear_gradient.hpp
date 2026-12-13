@@ -30,7 +30,7 @@ struct GradientStop {
 /// `[0, 1]` (specification 8). The stops seen in Haiku's looks are 0 and
 /// 255, and 0, 132, 136, 255 for the glossy look.
 constexpr float haiku_gradient_offset(std::uint8_t offset) {
-  return static_cast<float>(offset) / 255.0f;
+  return static_cast<float>(offset) / 255.0F;
 }
 
 /// A linear gradient with 2 to 4 stops, the only gradient of the core profile

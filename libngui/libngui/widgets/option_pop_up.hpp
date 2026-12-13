@@ -67,7 +67,7 @@ class LIBNGUI_EXPORT OptionPopUp : public OptionControl {
   /// Marks the item with \a value.
   void set_value(std::int32_t value) override;
   /// Also the menu field.
-  void set_enabled(bool enabled) override;
+  void set_enabled(bool state) override;
   /// The menu field's, wider by the label and room for the menu's mark.
   void get_preferred_size(float* width, float* height) override;
   /// Resizes to the preferred size; moves the divider.

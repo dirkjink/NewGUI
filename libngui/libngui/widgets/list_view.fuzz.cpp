@@ -26,11 +26,13 @@ class FuzzItem : public ngui::widgets::ListItem {
  public:
   FuzzItem(float height, std::uint8_t key) : key_(key), fixed_height_(height) {}
 
-  void draw_item(ngui::View*, ngui::look::DrawContext&, ngui::gfx::Rect,
-                 const ngui::gfx::Color&, bool) override {}
+  void draw_item(ngui::View* /*owner*/, ngui::look::DrawContext& /*context*/,
+                 ngui::gfx::Rect /*frame*/,
+                 const ngui::gfx::Color& /*text_color*/,
+                 bool /*complete*/) override {}
 
-  void update(ngui::View*, const ngui::text::TextSystem&,
-              const ngui::text::Font*) override {
+  void update(ngui::View* /*owner*/, const ngui::text::TextSystem& /*text*/,
+              const ngui::text::Font* /*font*/) override {
     set_height(fixed_height_);
   }
 
@@ -44,7 +46,7 @@ class FuzzItem : public ngui::widgets::ListItem {
 std::unique_ptr<FuzzItem> make_item(std::uint8_t byte) {
   // heights 0 to 31 in quarter pixels, some disabled
   auto item =
-      std::make_unique<FuzzItem>(static_cast<float>(byte % 128) / 4.0f, byte);
+      std::make_unique<FuzzItem>(static_cast<float>(byte % 128) / 4.0F, byte);
   if ((byte & 0x80) != 0) {
     item->set_enabled(false);
   }
@@ -193,7 +195,7 @@ LIBNGUI_FUZZ_TARGET(ListView) {
       LIBNGUI_FUZZ_CHECK(frame.y1 == top + height);
       if (height > 0) {
         LIBNGUI_FUZZ_CHECK(
-            list.index_of(ngui::gfx::Point{5, top + height / 2}) == j);
+            list.index_of(ngui::gfx::Point{5, top + (height / 2)}) == j);
       }
       top += height;
     }

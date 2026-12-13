@@ -167,10 +167,10 @@ TEST(SdlX11FramesTest, OnlyACompositorMakesTheFrameTheLooks) {
 
   // Then
   EXPECT_FALSE(before);
-  ASSERT_NE(plain, 0u);
-  EXPECT_EQ(plain & (SDL_WINDOW_BORDERLESS | SDL_WINDOW_TRANSPARENT), 0u);
+  ASSERT_NE(plain, 0U);
+  EXPECT_EQ(plain & (SDL_WINDOW_BORDERLESS | SDL_WINDOW_TRANSPARENT), 0U);
   EXPECT_TRUE(after);
-  ASSERT_NE(framed, 0u);
+  ASSERT_NE(framed, 0U);
   EXPECT_EQ(framed & (SDL_WINDOW_BORDERLESS | SDL_WINDOW_TRANSPARENT),
             SDL_WINDOW_BORDERLESS | SDL_WINDOW_TRANSPARENT);
 }
@@ -274,7 +274,7 @@ TEST(SdlX11FramesTest, TheFrameShapesOnlyWhereTheWindowTakesTheMouse) {
 
   // Then
   EXPECT_FALSE(sdl_shape);
-  EXPECT_GE(input.size(), 2u);
+  EXPECT_GE(input.size(), 2U);
   const int x = width - 2;
   constexpr int y = 2;
   const bool right_top =

@@ -207,8 +207,8 @@ bool Region::contains(Point point) const {
   const float y = floorf(point.y);
   // NewGUI: a point beyond int32 lies outside every region; the cast
   // would be undefined.
-  if (!(x >= -2147483648.0f && x < 2147483648.0f && y >= -2147483648.0f &&
-        y < 2147483648.0f)) {
+  if (!(x >= -2147483648.0F && x < 2147483648.0F && y >= -2147483648.0F &&
+        y < 2147483648.0F)) {
     return false;
   }
   return contains((std::int32_t)x, (std::int32_t)y);
@@ -343,10 +343,10 @@ bool Region::set_size(std::int32_t new_size) {
       data_ = (ClippingRect*)malloc(static_cast<std::size_t>(new_size) *
                                     sizeof(ClippingRect));
       data_[0] = bounds_;
-    } else if (data_) {
+    } else if (data_ != nullptr) {
       auto* resized_data = (ClippingRect*)realloc(
           data_, static_cast<std::size_t>(new_size) * sizeof(ClippingRect));
-      if (!resized_data) {
+      if (resized_data == nullptr) {
         // failed to resize, but we cannot keep the
         // previous state of the object
         free(data_);
@@ -364,7 +364,7 @@ bool Region::set_size(std::int32_t new_size) {
     return true;
   }
 
-  if (!data_) {
+  if (data_ == nullptr) {
     // allocation actually failed
     data_size_ = 0;
     make_empty();

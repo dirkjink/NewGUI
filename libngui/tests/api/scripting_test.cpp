@@ -189,11 +189,11 @@ TEST(ScriptingTest, PropertyTablesMatchLikeHaikus) {
 
   // When / Then
   EXPECT_EQ(properties.find_match(get, 1, index_specifier, "View", &data), 0);
-  EXPECT_EQ(data, 10u);
+  EXPECT_EQ(data, 10U);
   EXPECT_EQ(properties.find_match(get, 0, index_specifier, "View"), 0);
   EXPECT_EQ(properties.find_match(get, 1, direct_specifier, "View"), -1);
   EXPECT_EQ(properties.find_match(get, 0, direct_specifier, "Value", &data), 1);
-  EXPECT_EQ(data, 20u);
+  EXPECT_EQ(data, 20U);
   EXPECT_EQ(properties.find_match(get, 1, direct_specifier, "Value"), -1);
   EXPECT_EQ(properties.find_match(execute, 0, direct_specifier, "Value"), -1);
   EXPECT_EQ(properties.find_match(get, 0, direct_specifier, "Missing"), -1);
@@ -337,7 +337,7 @@ TEST(ScriptingTest, PropertyTablesNameTheirValues) {
   };
   const std::vector<PropertyValue> values = {
       {.name = "Invoke",
-       .value = 0x494e564bu,
+       .value = 0x494e564bU,
        .kind = PropertyValueKind::command,
        .usage = "Invokes it.",
        .extra_data = 7},
@@ -362,10 +362,10 @@ TEST(ScriptingTest, PropertyTablesNameTheirValues) {
   ASSERT_TRUE(first.has_value());
   ASSERT_TRUE(second.has_value());
   EXPECT_EQ(first->get_string("name", ""), "Invoke");
-  EXPECT_EQ(first->get_uint32("value", 0), 0x494e564bu);
+  EXPECT_EQ(first->get_uint32("value", 0), 0x494e564bU);
   EXPECT_EQ(first->get_int32("kind", -1), 0);
   EXPECT_EQ(first->get_string("usage", ""), "Invokes it.");
-  EXPECT_EQ(first->get_uint32("extra", 0), 7u);
+  EXPECT_EQ(first->get_uint32("extra", 0), 7U);
   EXPECT_EQ(second->get_int32("kind", -1), 1);
   EXPECT_FALSE(plain.find_message("value", 0).has_value());
 }

@@ -147,7 +147,7 @@ void HaikuDecorator::draw_frame(CompatView& view, BRect rect) {
           // gray along the bottom of the tab
           // (overwrites "white" from frame)
           const int overdraw = static_cast<int>(
-              std::ceil(static_cast<float>(border_width_) / 5.0f));
+              std::ceil(static_cast<float>(border_width_) / 5.0F));
           for (int i = 1; i <= overdraw; i++) {
             const auto step = static_cast<float>(i);
             stroke_line(
@@ -222,7 +222,7 @@ void HaikuDecorator::draw_frame(CompatView& view, BRect rect) {
           // gray along the bottom of the tab
           // (overwrites "white" from frame)
           const int overdraw = static_cast<int>(
-              std::ceil(static_cast<float>(border_width_) / 5.0f));
+              std::ceil(static_cast<float>(border_width_) / 5.0F));
           for (int i = 1; i <= overdraw; i++) {
             const auto step = static_cast<float>(i);
             stroke_line(
@@ -328,8 +328,9 @@ void HaikuDecorator::draw_frame(CompatView& view, BRect rect) {
         for (int j = 1; j <= i; j++) {
           const auto fj = static_cast<float>(j);
           const auto fi = static_cast<float>(5 - i);
-          stroke_point(view, BPoint(x - 3 * fj + 1, y - 3 * fi + 1), colors[0]);
-          stroke_point(view, BPoint(x - 3 * fj + 2, y - 3 * fi + 2), white);
+          stroke_point(view, BPoint(x - (3 * fj) + 1, y - (3 * fi) + 1),
+                       colors[0]);
+          stroke_point(view, BPoint(x - (3 * fj) + 2, y - (3 * fi) + 2), white);
         }
       }
     }
@@ -426,10 +427,10 @@ void HaikuDecorator::draw_title(CompatView& view, Tab* tab, BRect /* rect*/) {
   BPoint title_pos;
   title_pos.x = close_rect.IsValid() ? close_rect.right + tab->text_offset
                                      : tab_rect.left + tab->text_offset;
-  title_pos.y = std::floor(((tab_rect.top + 2.0f) + tab_rect.bottom +
-                            font_height.ascent + font_height.descent) /
-                               2.0f -
-                           font_height.descent + 0.5f);
+  title_pos.y = std::floor((((tab_rect.top + 2.0F) + tab_rect.bottom +
+                             font_height.ascent + font_height.descent) /
+                            2.0F) -
+                           font_height.descent + 0.5F);
 
   view.DrawString(tab->truncated_title.c_str(), title_pos);
 
@@ -472,13 +473,13 @@ void HaikuDecorator::draw_zoom(CompatView& view, Tab* tab, BRect frame) {
   const BRect rect(frame.left, frame.top, frame.left + width - 1,
                    frame.top + height - 1);
 
-  float inset = std::floor(width / 4.0f);
+  float inset = std::floor(width / 4.0F);
   BRect zoom_rect(rect);
   zoom_rect.left += inset;
   zoom_rect.top += inset;
   draw_blended_rect(view, zoom_rect, tab->zoom_pressed, colors);
 
-  inset = std::floor(width / 2.1f);
+  inset = std::floor(width / 2.1F);
   zoom_rect = rect;
   zoom_rect.right -= inset;
   zoom_rect.bottom -= inset;
@@ -500,7 +501,7 @@ void HaikuDecorator::draw_blended_rect(CompatView& view, const BRect rect,
   }
 
   // fill
-  const BRect interior(rect.InsetByCopy(1.0f, 1.0f));
+  const BRect interior(rect.InsetByCopy(1.0F, 1.0F));
 
   BGradientLinear gradient;
   gradient.SetStart(interior.LeftTop());

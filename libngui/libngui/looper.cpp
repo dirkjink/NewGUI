@@ -7,7 +7,6 @@
 #include <algorithm>
 #include <libngui/looper.hpp>
 
-#include <algorithm>
 #include <cassert>
 #include <exception>
 #include <string>
@@ -422,7 +421,7 @@ std::expected<void, Error> Looper::get_supported_suites(Message* data) {
 // Haiku's BLooper::resolve_specifier(): each handler turns the current
 // specifier into the next one, until one keeps the message or none is
 // left; nullptr if a handler replied an error or left the looper.
-Handler* Looper::resolve_specifier(Handler* target, Message* message) {
+Handler* Looper::resolve_specifier(Handler* target, Message* message) const {
   Handler* next = target;
   do {
     const auto specifier = message->get_current_specifier();

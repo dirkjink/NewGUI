@@ -164,7 +164,8 @@ TEST(SdlPlatformTest, WindowsShowWhatIsPresented) {
           shown != nullptr ? SDL_GetWindowSurface(shown) : nullptr;
       std::array<std::uint8_t, 3> rgb{};
       if (surface != nullptr) {
-        SDL_ReadSurfacePixel(surface, x, y, &rgb[0], &rgb[1], &rgb[2], nullptr);
+        SDL_ReadSurfacePixel(surface, x, y, rgb.data(), &rgb[1], &rgb[2],
+                             nullptr);
       }
       return rgb;
     });
@@ -298,7 +299,7 @@ TEST(SdlPlatformTest, PopupsArePlacedRelativeToTheirParent) {
       SDL_free(static_cast<void*>(windows));
       std::array<int, 3> state{-1, -1, 0};
       if (found != nullptr) {
-        SDL_GetWindowPosition(found, &state[0], &state[1]);
+        SDL_GetWindowPosition(found, state.data(), &state[1]);
         state[2] = SDL_GetWindowParent(found) != nullptr ? 1 : 0;
       }
       return state;
@@ -935,9 +936,9 @@ TEST(SdlPlatformTest, AResizedWindowShowsTheWholeFrame) {
     std::array<std::uint8_t, 3> left{};
     std::array<std::uint8_t, 3> right{};
     if (surface != nullptr) {
-      SDL_ReadSurfacePixel(surface, 1, 1, &left[0], &left[1], &left[2],
+      SDL_ReadSurfacePixel(surface, 1, 1, left.data(), &left[1], &left[2],
                            nullptr);
-      SDL_ReadSurfacePixel(surface, 28, 8, &right[0], &right[1], &right[2],
+      SDL_ReadSurfacePixel(surface, 28, 8, right.data(), &right[1], &right[2],
                            nullptr);
     }
     return std::pair{left, right};

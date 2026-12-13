@@ -62,16 +62,16 @@ View* LayoutItem::view() { return nullptr; }
 
 void LayoutItem::invalidate_layout(bool children) {
   layout_invalidated(children);
-  if (layout_) {
+  if (layout_ != nullptr) {
     layout_->invalidate_layout(children);
   }
 }
 
 void LayoutItem::relayout(bool immediate) {
   View* target = view();
-  if (target && !immediate) {
+  if ((target != nullptr) && !immediate) {
     target->relayout();
-  } else if (target && immediate) {
+  } else if ((target != nullptr) && immediate) {
     target->layout(false);
   }
 }
@@ -113,19 +113,19 @@ void LayoutItem::set_layout(Layout* layout) {
   Layout* old_layout = layout_;
   layout_ = layout;
 
-  if (old_layout) {
+  if (old_layout != nullptr) {
     detached_from_layout(old_layout);
   }
 
   if (View* target = view()) {
-    if (old_layout && !layout_) {
+    if ((old_layout != nullptr) && (layout_ == nullptr)) {
       target->deregister_layout_item(this);
-    } else if (layout_ && !old_layout) {
+    } else if ((layout_ != nullptr) && (old_layout == nullptr)) {
       target->register_layout_item(this);
     }
   }
 
-  if (layout_) {
+  if (layout_ != nullptr) {
     attached_to_layout();
   }
 }

@@ -23,19 +23,20 @@ bool PixelData::is_valid() const {
          (bytes.size() - row) / stride >= rows_before_last;
 }
 
-bool Backend::add_font(FontId, std::span<const std::byte>, std::uint32_t) {
+bool Backend::add_font(FontId /*unused*/, std::span<const std::byte> /*unused*/,
+                       std::uint32_t /*unused*/) {
   return false;
 }
 
-void Backend::set_blending(Blending) {}
+void Backend::set_blending(Blending /*unused*/) {}
 
 void Backend::begin_partial_frame(Surface& surface, const Color& clear,
-                                  std::span<const Rect>) {
+                                  std::span<const Rect> /*unused*/) {
   begin_frame(surface, clear);
 }
 
 std::expected<std::vector<std::byte>, Error> Backend::encode_png(
-    const PixelData&) {
+    const PixelData& /*unused*/) {
   return failure(ErrorCode::not_supported, "this backend encodes no PNG");
 }
 

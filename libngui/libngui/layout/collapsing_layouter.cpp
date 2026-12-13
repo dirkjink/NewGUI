@@ -34,7 +34,7 @@ class CollapsingLayouter::ProxyLayoutInfo : public LayoutInfo {
         element_count_(element_count) {}
 
   void layout_target(Layouter* layouter, float size) {
-    if (layouter) {
+    if (layouter != nullptr) {
       layouter->layout(*target_, size);
     }
   }
@@ -130,7 +130,7 @@ void CollapsingLayouter::add_constraints(std::int32_t element,
   std::int32_t valid_elements = valid_element_count_;
 
   for (std::int32_t i = element; i < element + length; i++) {
-    if (elements_[static_cast<std::size_t>(i)].valid == false) {
+    if (!elements_[static_cast<std::size_t>(i)].valid) {
       elements_[static_cast<std::size_t>(i)].valid = true;
       valid_element_count_++;
     }
@@ -250,9 +250,8 @@ void CollapsingLayouter::do_collapse() {
       shift++;
       element.position = -1;
       continue;
-    } else {
-      element.position = i - shift;
     }
+    element.position = i - shift;
   }
 }
 

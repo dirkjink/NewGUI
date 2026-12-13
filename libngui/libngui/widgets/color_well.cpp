@@ -42,7 +42,7 @@ constexpr float picker_gap = 4;
 // \a color's components as bytes.
 std::uint8_t byte(float component) {
   return static_cast<std::uint8_t>(
-      std::lround(std::clamp(component, 0.0f, 1.0f) * 255));
+      std::lround(std::clamp(component, 0.0F, 1.0F) * 255));
 }
 
 // \a color as ColorControl's value: red, green and blue in the upper three
@@ -75,7 +75,7 @@ class ColorWell::PickerView : public View {
         well_(well) {
     auto control = std::make_unique<ColorControl>(
         gfx::Point{picker_border + picker_inset, picker_border + picker_inset},
-        ColorControlLayout::cells32x8, 8.0f, "color",
+        ColorControlLayout::cells32x8, 8.0F, "color",
         std::make_unique<Message>(picker_color));
     control->set_value(to_value(well->color()));
     control_ = static_cast<ColorControl*>(add_child(std::move(control)));
@@ -87,7 +87,7 @@ class ColorWell::PickerView : public View {
 
   void attached_to_window() override {
     View::attached_to_window();
-    (void)control_->set_target(well_);
+    control_->set_target(well_);
   }
 
   void detached_from_window() override {
@@ -147,7 +147,7 @@ gfx::Color ColorWell::color() const { return from_value(value()); }
 void ColorWell::set_value(std::int32_t value) {
   // only the color's bytes
   value = static_cast<std::int32_t>(static_cast<std::uint32_t>(value) &
-                                    0xFFFFFF00u);
+                                    0xFFFFFF00U);
   if (value == this->value()) {
     return;
   }
@@ -409,10 +409,14 @@ std::expected<void, Error> ColorWell::perform_accessible_action(
   std::uint32_t bytes = 0;
   for (std::size_t i = 1; i < 7; i++) {
     const char c = (*value)[i];
-    const int digit = c >= '0' && c <= '9'   ? c - '0'
-                      : c >= 'a' && c <= 'f' ? c - 'a' + 10
-                      : c >= 'A' && c <= 'F' ? c - 'A' + 10
-                                             : -1;
+    int digit = -1;
+    if (c >= '0' && c <= '9') {
+      digit = c - '0';
+    } else if (c >= 'a' && c <= 'f') {
+      digit = c - 'a' + 10;
+    } else if (c >= 'A' && c <= 'F') {
+      digit = c - 'A' + 10;
+    }
     if (digit < 0) {
       return failure(ErrorCode::invalid_argument,
                      "SetValue needs a \"value\" as #rrggbb");

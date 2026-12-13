@@ -33,7 +33,7 @@ TEST(PaintTest, DefaultsFollowTheSpecification) {
   // When / Then
   EXPECT_EQ(paint.color, (Color{0, 0, 0, 1}));
   EXPECT_FALSE(paint.gradient.has_value());
-  EXPECT_EQ(paint.stroke_width, 1.0f);
+  EXPECT_EQ(paint.stroke_width, 1.0F);
   EXPECT_EQ(paint.cap, Paint::Cap::butt);
   EXPECT_EQ(paint.join, Paint::Join::miter);
   EXPECT_TRUE(paint.antialias);

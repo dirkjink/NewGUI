@@ -34,7 +34,7 @@ namespace ngui::widgets::details {
 
 namespace {
 
-constexpr float pop_up_indicator_width = 13.0f;
+constexpr float pop_up_indicator_width = 13.0F;
 
 }  // namespace
 
@@ -145,7 +145,7 @@ void MenuFieldBar::get_preferred_size(float* width, float* height) {
   if (height != nullptr) {
     if (const std::optional<float> look_height = look().control_height(
             look::ControlKind::menu_field, text::TextSystem::get_default())) {
-      *height = std::max(0.0f, *look_height - 2 * menu_field_margin);
+      *height = std::max(0.0F, *look_height - (2 * menu_field_margin));
     }
   }
 }
@@ -174,7 +174,10 @@ void MenuFieldBar::init() {
   set_flags(flags() | ViewFlag::frame_events | ViewFlag::full_update_on_resize);
   set_border(widgets::MenuBarBorder::contents);
 
-  float left, top, right, bottom;
+  float left;
+  float top;
+  float right;
+  float bottom;
   get_item_margins(&left, &top, &right, &bottom);
 
   // TODO: Fix content location properly. This is just a quick fix to

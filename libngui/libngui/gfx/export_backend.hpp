@@ -32,7 +32,7 @@ struct LIBNGUI_EXPORT ExportOptions {
   bool embed_images = true;
   bool pretty = false;  ///< Indentation and line breaks.
   /// Factor for the size of the result; its coordinates stay logical.
-  float scale = 1.0f;
+  float scale = 1.0F;
 };
 
 /// Writes a DisplayList to a file format without rasterizing it (specification

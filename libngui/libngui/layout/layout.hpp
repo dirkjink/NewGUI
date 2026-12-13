@@ -97,7 +97,7 @@ class LIBNGUI_EXPORT Layout : public LayoutItem {
   /// Marks that the items must be laid out again.
   void require_layout();
   /// Whether no layout is pending.
-  bool is_valid();
+  [[nodiscard]] bool is_valid() const;
   /// Undoes one disable_layout_invalidation().
   void enable_layout_invalidation();
   /// Ignores invalidate_layout() until enabled again.
@@ -134,7 +134,7 @@ class LIBNGUI_EXPORT Layout : public LayoutItem {
   /// Nested: takes over the target of its layout.
   void attached_to_layout() override;
   /// Nested: drops the target and its items.
-  void detached_from_layout(Layout* layout) override;
+  void detached_from_layout(Layout* from) override;
   /// Passes the visibility on.
   void ancestor_visibility_changed(bool shown) override;
 

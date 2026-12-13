@@ -78,7 +78,7 @@ TEST(TextControlTest, TheFieldSitsRightOfTheDivider) {
   EXPECT_EQ(lines.text(), "a b");
   EXPECT_EQ(field_left(first), field_left(second));
   EXPECT_EQ(field_left(second), second->frame().x0 + second->divider() + 2);
-  EXPECT_EQ(second->divider(), 7 * 8 + 6 + 1 + 5);
+  EXPECT_EQ(second->divider(), (7 * 8) + 6 + 1 + 5);
   text::TextSystem::set_default(nullptr);
 }
 

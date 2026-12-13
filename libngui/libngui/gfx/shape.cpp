@@ -72,11 +72,11 @@ void add_arc(gfx::Path& path, gfx::Point from, float rx, float ry, float angle,
   const double dx = (static_cast<double>(from.x) - to.x) / 2;
   const double dy = (static_cast<double>(from.y) - to.y) / 2;
   // F.6.5.1
-  const double x1 = cos_phi * dx + sin_phi * dy;
-  const double y1 = -sin_phi * dx + cos_phi * dy;
+  const double x1 = (cos_phi * dx) + (sin_phi * dy);
+  const double y1 = (-sin_phi * dx) + (cos_phi * dy);
   // F.6.6: radii too small are scaled up
   const double lambda =
-      (x1 * x1) / (radius_x * radius_x) + (y1 * y1) / (radius_y * radius_y);
+      ((x1 * x1) / (radius_x * radius_x)) + ((y1 * y1) / (radius_y * radius_y));
   if (lambda > 1) {
     radius_x *= std::sqrt(lambda);
     radius_y *= std::sqrt(lambda);
@@ -84,7 +84,7 @@ void add_arc(gfx::Path& path, gfx::Point from, float rx, float ry, float angle,
   // F.6.5.2
   const double rx2 = radius_x * radius_x;
   const double ry2 = radius_y * radius_y;
-  const double denominator = rx2 * y1 * y1 + ry2 * x1 * x1;
+  const double denominator = (rx2 * y1 * y1) + (ry2 * x1 * x1);
   double coefficient =
       denominator > 0
           ? std::sqrt(std::max(0.0, (rx2 * ry2 - denominator) / denominator))
@@ -95,13 +95,13 @@ void add_arc(gfx::Path& path, gfx::Point from, float rx, float ry, float angle,
   const double cx1 = coefficient * radius_x * y1 / radius_y;
   const double cy1 = -coefficient * radius_y * x1 / radius_x;
   // F.6.5.3
-  const double cx =
-      cos_phi * cx1 - sin_phi * cy1 + (static_cast<double>(from.x) + to.x) / 2;
-  const double cy =
-      sin_phi * cx1 + cos_phi * cy1 + (static_cast<double>(from.y) + to.y) / 2;
+  const double cx = (cos_phi * cx1) - (sin_phi * cy1) +
+                    ((static_cast<double>(from.x) + to.x) / 2);
+  const double cy = (sin_phi * cx1) + (cos_phi * cy1) +
+                    ((static_cast<double>(from.y) + to.y) / 2);
   // F.6.5.5 and 6
   const auto angle_of = [](double ux, double uy, double vx, double vy) {
-    return std::atan2(ux * vy - uy * vx, ux * vx + uy * vy);
+    return std::atan2((ux * vy) - (uy * vx), (ux * vx) + (uy * vy));
   };
   const double ux = (x1 - cx1) / radius_x;
   const double uy = (y1 - cy1) / radius_y;
@@ -122,26 +122,26 @@ void add_arc(gfx::Path& path, gfx::Point from, float rx, float ry, float angle,
   // at most a quarter turn per curve
   const int segments = std::max(
       1, static_cast<int>(
-             std::ceil(std::fabs(extent) / (std::numbers::pi / 2) - 1e-9)));
+             std::ceil((std::fabs(extent) / (std::numbers::pi / 2)) - 1e-9)));
   const double step = extent / segments;
   const double handle = 4.0 / 3.0 * std::tan(step / 4);
   const auto map = [&](double x, double y) {
-    return gfx::Point{static_cast<float>(cx + radius_x * cos_phi * x -
-                                         radius_y * sin_phi * y),
-                      static_cast<float>(cy + radius_x * sin_phi * x +
-                                         radius_y * cos_phi * y)};
+    return gfx::Point{static_cast<float>(cx + (radius_x * cos_phi * x) -
+                                         (radius_y * sin_phi * y)),
+                      static_cast<float>(cy + (radius_x * sin_phi * x) +
+                                         (radius_y * cos_phi * y))};
   };
   for (int i = 0; i < segments; i++) {
-    const double a = start + step * i;
+    const double a = start + (step * i);
     const double b = a + step;
     const double cos_a = std::cos(a);
     const double sin_a = std::sin(a);
     const double cos_b = std::cos(b);
     const double sin_b = std::sin(b);
     const gfx::Point control1 =
-        map(cos_a - handle * sin_a, sin_a + handle * cos_a);
+        map(cos_a - (handle * sin_a), sin_a + (handle * cos_a));
     const gfx::Point control2 =
-        map(cos_b + handle * sin_b, sin_b - handle * cos_b);
+        map(cos_b + (handle * sin_b), sin_b - (handle * cos_b));
     // the last curve ends exactly at the target
     const gfx::Point end = i == segments - 1 ? to : map(cos_b, sin_b);
     path.cubic_to(control1, control2, end);
@@ -336,7 +336,7 @@ void Shape::arc_to(float rx, float ry, float angle, bool large_arc,
   }
 
   points_.emplace_back(rx, ry);
-  points_.emplace_back(angle, 0.0f);
+  points_.emplace_back(angle, 0.0F);
   points_.push_back(point);
 }
 
@@ -376,7 +376,7 @@ gfx::Path Shape::to_path() const {
         path.cubic_to(points[i], points[i + 1], points[i + 2]);
       }
       if (points.size() >= 3) {
-        current = points[points.size() / 3 * 3 - 1];
+        current = points[(points.size() / 3 * 3) - 1];
       }
     }
 

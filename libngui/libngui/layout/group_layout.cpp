@@ -16,7 +16,6 @@
 #include <algorithm>
 #include <libngui/layout/group_layout.hpp>
 
-#include <algorithm>
 #include <utility>
 
 #include <libngui/layout/layout_utils.hpp>
@@ -25,7 +24,7 @@
 namespace ngui::layout {
 
 GroupLayout::GroupLayout(layout::Orientation orientation, float spacing)
-    : TwoDimensionalLayout(), orientation_(orientation) {
+    : orientation_(orientation) {
   h_spacing_ = spacing;
   v_spacing_ = spacing;
 }
@@ -108,7 +107,7 @@ LayoutItem* GroupLayout::add_item(std::int32_t index,
 }
 
 bool GroupLayout::item_added(LayoutItem* item, std::int32_t /* at_index*/) {
-  weights_.emplace_back(item, 1.0f);
+  weights_.emplace_back(item, 1.0F);
   return true;
 }
 

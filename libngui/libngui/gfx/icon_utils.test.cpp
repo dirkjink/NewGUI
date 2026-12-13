@@ -37,8 +37,8 @@ std::span<const std::uint8_t> bytes(std::string_view text) {
 // B, G, R, A of pixel (\a x, \a y) of a B_RGBA32 bitmap.
 std::array<std::uint8_t, 4> pixel(const gfx::Bitmap& bitmap, std::int32_t x,
                                   std::int32_t y) {
-  // NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a byte offset in int
-  const auto at = static_cast<std::size_t>(y * bitmap.bytes_per_row() + x * 4);
+  const int offset = (y * bitmap.bytes_per_row()) + (x * 4);
+  const auto at = static_cast<std::size_t>(offset);
   const std::span<const std::uint8_t> bits = bitmap.bits();
   return {bits[at], bits[at + 1], bits[at + 2], bits[at + 3]};
 }
@@ -131,7 +131,7 @@ TEST(IconUtilsTest, BitmapsAwayFromTheOriginAreFilled) {
   //
   // Given
   InstalledRenderer renderer;
-  gfx::Bitmap bitmap({4048.1877f, 0, 4219.6436f, 172}, gfx::ColorSpace::rgba32);
+  gfx::Bitmap bitmap({4048.1877F, 0, 4219.6436F, 172}, gfx::ColorSpace::rgba32);
   ASSERT_EQ(bitmap.pixel_width(), 172);
 
   // When
@@ -496,13 +496,13 @@ TEST(IconUtilsTest, EveryHaikuIconDraws) {
   }
 
   // When / Then
-  EXPECT_EQ(files.size(), 708u);
+  EXPECT_EQ(files.size(), 708U);
   for (const std::filesystem::path& file : files) {
     SCOPED_TRACE(file.string());
     std::ifstream stream(file, std::ios::binary);
     const std::string text((std::istreambuf_iterator<char>(stream)),
                            std::istreambuf_iterator<char>());
-    for (const float size : {16.0f, 32.0f, 64.0f}) {
+    for (const float size : {16.0F, 32.0F, 64.0F}) {
       gfx::Bitmap icon({0, 0, size, size}, gfx::ColorSpace::rgba32);
       const auto drawn = gfx::IconUtils::get_vector_icon(bytes(text), &icon);
       ASSERT_TRUE(drawn.has_value()) << size << ": " << drawn.error().message;
@@ -549,7 +549,7 @@ TEST(IconUtilsTest, HaikusIconsMatchTheirSnapshots) {
         // NOLINTNEXTLINE(bugprone-misplaced-widening-cast)
         const auto source = static_cast<std::size_t>(y * icon.bytes_per_row());
         const auto target = static_cast<std::size_t>(y * row.bytes_per_row()) +
-                            i * static_cast<std::size_t>(size) * 4;
+                            (i * static_cast<std::size_t>(size) * 4);
         std::copy_n(from.begin() + static_cast<std::ptrdiff_t>(source),
                     size * 4, to.begin() + static_cast<std::ptrdiff_t>(target));
       }

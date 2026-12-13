@@ -6,6 +6,7 @@
 
 #include <libngui/widgets/picture_button.hpp>
 
+#include <algorithm>
 #include <chrono>
 #include <memory>
 #include <mutex>
@@ -51,12 +52,10 @@ bool draws(const gfx::DisplayListRef& list, const gfx::Picture& picture) {
   if (list == nullptr) {
     return false;
   }
-  for (const gfx::DisplayListRef& child : list->children()) {
-    if (child == picture.display_list() || draws(child, picture)) {
-      return true;
-    }
-  }
-  return false;
+  return std::ranges::any_of(
+      list->children(), [&picture](const gfx::DisplayListRef& child) {
+        return child == picture.display_list() || draws(child, picture);
+      });
 }
 
 TEST(PictureTest, PicturesComeFromRecordingsAndBitmaps) {
@@ -107,17 +106,17 @@ TEST(PictureTest, PicturesComeFromRecordingsAndBitmaps) {
   EXPECT_EQ(empty.bounds(), (gfx::Rect{}));
   EXPECT_TRUE(recorded.is_valid());
   EXPECT_EQ(recorded.bounds(), (gfx::Rect{0, 0, 20, 10}));
-  ASSERT_EQ(drawn->op_count(), 1u);
+  ASSERT_EQ(drawn->op_count(), 1U);
   const gfx::Op op = *drawn->ops().begin();
   EXPECT_EQ(op.code(), gfx::OpCode::draw_list);
-  ASSERT_EQ(drawn->children().size(), 1u);
+  ASSERT_EQ(drawn->children().size(), 1U);
   EXPECT_EQ(drawn->children()[0], recorded.display_list());
-  EXPECT_NE(image, 0u);
+  EXPECT_NE(image, 0U);
   EXPECT_TRUE(live_with_picture);
   EXPECT_TRUE(live_with_copy);
   EXPECT_EQ(copy_bounds, (gfx::Rect{0, 0, 8, 6}));
   ASSERT_NE(copied, nullptr);
-  ASSERT_EQ(copied->images().size(), 1u);
+  ASSERT_EQ(copied->images().size(), 1U);
   EXPECT_EQ(copied->images()[0], image);
   // the list still holds the image while it exists
   EXPECT_TRUE(live_after);
@@ -143,10 +142,10 @@ TEST(PictureButtonTest, ItShowsThePictureOfItsState) {
                                     .palette = look::Palette::get_default(),
                                     .text = text,
                                     .scale = 1};
-  const gfx::Picture off = filled(30, 20, {0.5f, 0.5f, 0.5f, 1});
-  const gfx::Picture on = filled(24, 26, {0, 0.6f, 0, 1});
-  const gfx::Picture disabled_off = filled(30, 20, {0.8f, 0.8f, 0.8f, 1});
-  const gfx::Picture disabled_on = filled(24, 26, {0.6f, 0.8f, 0.6f, 1});
+  const gfx::Picture off = filled(30, 20, {0.5F, 0.5F, 0.5F, 1});
+  const gfx::Picture on = filled(24, 26, {0, 0.6F, 0, 1});
+  const gfx::Picture disabled_off = filled(30, 20, {0.8F, 0.8F, 0.8F, 1});
+  const gfx::Picture disabled_on = filled(24, 26, {0.6F, 0.8F, 0.6F, 1});
   widgets::PictureButton button({0, 0, 30, 26}, "picture", off, on, nullptr);
   const auto shows = [&](const gfx::Picture& picture) {
     button.invalidate();
@@ -198,8 +197,8 @@ class PictureWindow : public Window {
     button_ = static_cast<widgets::PictureButton*>(
         add_child(std::make_unique<widgets::PictureButton>(
             gfx::Rect{10, 10, 50, 40}, "pictures",
-            filled(40, 30, {0.5f, 0.5f, 0.5f, 1}),
-            filled(40, 30, {0, 0.6f, 0, 1}),
+            filled(40, 30, {0.5F, 0.5F, 0.5F, 1}),
+            filled(40, 30, {0, 0.6F, 0, 1}),
             std::make_unique<Message>(msg_pressed), behavior)));
   }
 

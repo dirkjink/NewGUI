@@ -6,6 +6,7 @@
 
 #include <libngui/widgets/control.hpp>
 
+#include <algorithm>
 #include <chrono>
 #include <condition_variable>
 #include <limits>
@@ -81,12 +82,7 @@ class Target {
 
   bool all_have_a_source() {
     std::scoped_lock guard(lock_);
-    for (bool has : has_source_) {
-      if (!has) {
-        return false;
-      }
-    }
-    return true;
+    return std::ranges::all_of(has_source_, [](bool has) { return has; });
   }
 
  private:
@@ -191,7 +187,7 @@ TEST(ControlTest, InvokeSendsTheValue) {
   EXPECT_TRUE(invoked.has_value());
   EXPECT_EQ(target.values(3), (std::vector<std::int32_t>{1, 0, 1}));
   EXPECT_TRUE(target.all_have_a_source());
-  EXPECT_EQ(target.received().size(), 3u);
+  EXPECT_EQ(target.received().size(), 3U);
   EXPECT_EQ(failed.error().code, ErrorCode::invalid_argument);
 }
 
@@ -291,7 +287,7 @@ TEST(ButtonTest, AClickInsideInvokesOnce) {
   EXPECT_EQ(toggle->value(), widgets::control_off);
   EXPECT_EQ(disabled->value(), widgets::control_off);
   EXPECT_EQ(target.values(3), (std::vector<std::int32_t>{1, 1, 0}));
-  EXPECT_EQ(target.received().size(), 3u);
+  EXPECT_EQ(target.received().size(), 3U);
 }
 
 TEST(ButtonTest, EnterGoesToTheDefaultButton) {
@@ -371,10 +367,10 @@ TEST(StringViewTest, SizesAndAlignment) {
   view.resize_to_preferred();
 
   // Then
-  EXPECT_EQ(preferred, (gfx::Size{44.2f, 25}));
+  EXPECT_EQ(preferred, (gfx::Size{44.2F, 25}));
   EXPECT_EQ(left, (layout::Alignment{layout::HorizontalAlignment::left,
                                      layout::VerticalAlignment::middle}));
-  EXPECT_NEAR(short_width, 2 * 7.2f + 1, 1e-4f);
+  EXPECT_NEAR(short_width, (2 * 7.2F) + 1, 1e-4F);
   EXPECT_EQ(view.layout_alignment(),
             (layout::Alignment{layout::HorizontalAlignment::right,
                                layout::VerticalAlignment::middle}));
@@ -526,8 +522,8 @@ TEST(RadioButtonTest, OnlyOneSiblingIsOn) {
   for (int i = 0; i < 3; i++) {
     radios.push_back(static_cast<widgets::RadioButton*>(
         parent->add_child(std::make_unique<widgets::RadioButton>(
-            gfx::Rect{10.0f + 90.0f * float(i), 10, 90.0f + 90.0f * float(i),
-                      30},
+            gfx::Rect{10.0F + (90.0F * float(i)), 10,
+                      90.0F + (90.0F * float(i)), 30},
             "radio", "Radio", pressed()))));
     radios.back()->set_target(target.messenger());
   }
@@ -561,7 +557,7 @@ TEST(RadioButtonTest, OnlyOneSiblingIsOn) {
   EXPECT_EQ(c->value(), widgets::control_off);
   EXPECT_EQ(check->value(), widgets::control_on);
   EXPECT_EQ(target.values(2), (std::vector<std::int32_t>{1, 1}));
-  EXPECT_EQ(target.received().size(), 2u);
+  EXPECT_EQ(target.received().size(), 2U);
   EXPECT_EQ(b->preferred_size(), (gfx::Size{55, 19}));
   EXPECT_EQ(b->layout_alignment(),
             (layout::Alignment{layout::HorizontalAlignment::left,
@@ -594,13 +590,13 @@ TEST(SliderTest, SizesFollowHaikusFormula) {
   limited.set_limit_labels("Low", "High");
 
   // Then
-  EXPECT_EQ(volume.min_size(), (gfx::Size{44.2f, 35}));
+  EXPECT_EQ(volume.min_size(), (gfx::Size{44.2F, 35}));
   EXPECT_EQ(volume.preferred_size(), (gfx::Size{101, 35}));
   EXPECT_EQ(volume.max_size(), (gfx::Size{layout::size_unlimited, 35}));
-  EXPECT_EQ(limited.min_size(), (gfx::Size{65.8f, 51}));
+  EXPECT_EQ(limited.min_size(), (gfx::Size{65.8F, 51}));
   EXPECT_EQ(limited.frame(), (gfx::Rect{0, 0, 200, 51}));
-  EXPECT_EQ(vertical.min_size(), (gfx::Size{22.6f, 45}));
-  EXPECT_EQ(vertical.preferred_size(), (gfx::Size{22.6f, 101}));
+  EXPECT_EQ(vertical.min_size(), (gfx::Size{22.6F, 45}));
+  EXPECT_EQ(vertical.preferred_size(), (gfx::Size{22.6F, 101}));
   EXPECT_EQ(limited.min_limit_label(), "Low");
 }
 
@@ -631,14 +627,14 @@ TEST(SliderTest, GeometryIsHaikus) {
   EXPECT_EQ(slider.thumb_frame(), (gfx::Rect{91, 18, 109, 32}));
   EXPECT_EQ(slider.value_for_point({9, 0}), 0);
   EXPECT_EQ(slider.value_for_point({190, 0}), 100);
-  EXPECT_EQ(slider.value_for_point({99.5f, 0}), 50);
+  EXPECT_EQ(slider.value_for_point({99.5F, 0}), 50);
   EXPECT_EQ(slider.value_for_point({55, 0}), 25);
   EXPECT_EQ(slider.value_for_point({-20, 0}), 0);
   EXPECT_EQ(slider.value_for_point({300, 0}), 100);
-  EXPECT_FLOAT_EQ(slider.position(), 0.5f);
+  EXPECT_FLOAT_EQ(slider.position(), 0.5F);
   EXPECT_EQ(triangle.bar_frame(), (gfx::Rect{7, 6, 193, 13}));
   EXPECT_EQ(triangle.thumb_frame(), (gfx::Rect{185, 9, 198, 18}));
-  slider.set_position(0.25f);
+  slider.set_position(0.25F);
   EXPECT_EQ(slider.value(), 25);
 }
 
@@ -673,12 +669,12 @@ TEST(SliderTest, TheWidestLimitsDoNotOverflow) {
   const std::int32_t stepped = wide.value();
   const std::int32_t left = wide.value_for_point({9, 0});
   const std::int32_t right = wide.value_for_point({190, 0});
-  wide.set_position(0.75f);
+  wide.set_position(0.75F);
 
   // Then
   EXPECT_EQ(middle, reference.thumb_frame());
-  EXPECT_FLOAT_EQ(half, 0.5f);
-  EXPECT_FLOAT_EQ(full, 1.0f);
+  EXPECT_FLOAT_EQ(half, 0.5F);
+  EXPECT_FLOAT_EQ(full, 1.0F);
   EXPECT_EQ(stepped, max);
   EXPECT_EQ(left, min);
   EXPECT_EQ(right, max);
@@ -768,9 +764,9 @@ TEST(SliderTest, ArrowKeysStepWithinTheLimits) {
   slider.set_bar_thickness(10);
   const float thick = slider.bar_thickness();
   const gfx::Size thick_min = slider.min_size();
-  slider.set_bar_thickness(0.3f);
+  slider.set_bar_thickness(0.3F);
   const float thin = slider.bar_thickness();
-  slider.set_bar_thickness(6.6f);
+  slider.set_bar_thickness(6.6F);
   const float rounded = slider.bar_thickness();
   slider.set_snooze_amount(5);
   const std::int32_t shortest = slider.snooze_amount();

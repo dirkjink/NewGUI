@@ -34,7 +34,6 @@
 #include <algorithm>
 #include <libngui/widgets/menu.hpp>
 
-#include <algorithm>
 #include <cmath>
 #include <set>
 
@@ -62,9 +61,7 @@ namespace {
 
 class TriggerList {
  public:
-  bool has_trigger(std::uint32_t c) {
-    return list_.find(to_lower(c)) != list_.end();
-  }
+  bool has_trigger(std::uint32_t c) { return list_.contains(to_lower(c)); }
   bool add_trigger(std::uint32_t c) {
     list_.insert(to_lower(c));
     return true;
@@ -273,11 +270,11 @@ void Menu::get_preferred_size(float* width, float* height) {
   validate_preferred_size();
 
   // NewGUI: pixel counts
-  if (width) {
+  if (width != nullptr) {
     *width = preferred_.w + 1;
   }
 
-  if (height) {
+  if (height != nullptr) {
     *height = preferred_.h + 1;
   }
 }
@@ -503,7 +500,7 @@ MenuItem* Menu::find_item(std::uint32_t command) const {
   return nullptr;
 }
 
-void Menu::set_target_for_items(const Handler* handler) {
+void Menu::set_target_for_items(const Handler* handler) const {
   for (std::int32_t i = 0; i < count_items(); i++) {
     item_at(i)->set_target(handler);
   }
@@ -511,7 +508,7 @@ void Menu::set_target_for_items(const Handler* handler) {
 
 void
 // NOLINTNEXTLINE(performance-unnecessary-value-param): Haiku's API
-Menu::set_target_for_items(Messenger messenger) {
+Menu::set_target_for_items(Messenger messenger) const {
   for (std::int32_t i = 0; i < count_items(); i++) {
     item_at(i)->set_target(messenger);
   }
@@ -528,7 +525,7 @@ void Menu::set_enabled(bool enable) {
     supermenu()->set_enabled(enable);
   }
 
-  if (superitem_) {
+  if (superitem_ != nullptr) {
     superitem_->set_enabled(enable);
   }
 
@@ -563,14 +560,14 @@ bool Menu::is_enabled() const {
     return false;
   }
 
-  return super_ ? super_->is_enabled() : true;
+  return (super_ != nullptr) ? super_->is_enabled() : true;
 }
 
 bool Menu::is_radio_mode() const { return radio_mode_; }
 
 bool Menu::are_triggers_enabled() const { return trigger_enabled_; }
 
-bool Menu::is_redraw_after_sticky() const { return false; }
+bool Menu::is_redraw_after_sticky() { return false; }
 
 float Menu::max_content_width() const { return max_content_width_; }
 
@@ -918,11 +915,11 @@ void Menu::compute_layout(std::int32_t index, bool best_fit, bool move_items,
 
   size.h = frame.y1 - frame.y0;
 
-  if (width) {
+  if (width != nullptr) {
     *width = size.w;
   }
 
-  if (height) {
+  if (height != nullptr) {
     *height = size.h;
   }
 
@@ -986,8 +983,8 @@ void Menu::compute_column_layout(std::int32_t index, bool /* best_fit*/,
       }
     }
 
-    item->bounds_.x0 = 0.0f;
-    item->bounds_.y0 = frame.y1 + 1.0f;
+    item->bounds_.x0 = 0.0F;
+    item->bounds_.y0 = frame.y1 + 1.0F;
     item->bounds_.y1 = item->bounds_.y0 + height + pad_.y0 + pad_.y1;
 
     if (item->submenu_ != nullptr) {
@@ -1044,20 +1041,21 @@ void Menu::compute_row_layout(std::int32_t /* index*/, bool best_fit,
                               bool move_items, gfx::Rect& frame) {
   const text::FontHeight fh = ngui::details::ViewText::height(
       own_font(), text::TextSystem::get_default());
-  frame = {0.0f, 0.0f, 0.0f,
+  frame = {0.0F, 0.0F, 0.0F,
            std::ceil(fh.ascent + fh.descent + pad_.y0 + pad_.y1)};
 
   for (std::int32_t i = 0; i < count_items(); i++) {
     MenuItem* item = item_at(i);
 
-    float width, height;
+    float width;
+    float height;
     item->get_content_size(&width, &height);
 
     item->bounds_.x0 = frame.x1;
-    item->bounds_.y0 = 0.0f;
+    item->bounds_.y0 = 0.0F;
     item->bounds_.x1 = item->bounds_.x0 + width + pad_.x0 + pad_.x1;
 
-    frame.x1 = item->bounds_.x1 + 1.0f;
+    frame.x1 = item->bounds_.x1 + 1.0F;
     frame.y1 = std::max(frame.y1, height + pad_.y0 + pad_.y1);
   }
 
@@ -1074,7 +1072,7 @@ void Menu::compute_row_layout(std::int32_t /* index*/, bool best_fit,
   }
 }
 
-void Menu::compute_matrix_layout(gfx::Rect& frame) {
+void Menu::compute_matrix_layout(gfx::Rect& frame) const {
   frame = {0, 0, 0, 0};
   for (std::int32_t i = 0; i < count_items(); i++) {
     MenuItem* item = item_at(i);
@@ -1095,7 +1093,7 @@ void Menu::cache_font_info() {
   font_height_ = std::ceil(fh.ascent + fh.descent + fh.leading);
 }
 
-void Menu::item_marked(MenuItem* item) {
+void Menu::item_marked(MenuItem* item) const {
   if (is_radio_mode()) {
     for (std::int32_t i = 0; i < count_items(); i++) {
       if (item_at(i) != item) {
@@ -1109,19 +1107,19 @@ void Menu::item_marked(MenuItem* item) {
   }
 }
 
-void Menu::install(Window* target) {
+void Menu::install(Window* target) const {
   for (std::int32_t i = 0; i < count_items(); i++) {
     item_at(i)->install(target);
   }
 }
 
-void Menu::uninstall() {
+void Menu::uninstall() const {
   for (std::int32_t i = 0; i < count_items(); i++) {
     item_at(i)->uninstall();
   }
 }
 
-void Menu::calc_triggers() {
+void Menu::calc_triggers() const {
   TriggerList trigger_list;
 
   // Gathers the existing triggers set by the user
@@ -1195,7 +1193,7 @@ gfx::Rect Menu::calc_frame(gfx::Point where, bool* scroll_on) {
     const text::TextSystem& text = text::TextSystem::get_default();
     const float wider =
         pad_.x0 - look().look::ControlLook::menu_item_margins(text).left;
-    frame.OffsetBy(-8.0f - wider, 0.0f);
+    frame.OffsetBy(-8.0F - wider, 0.0F);
   }
 
   if (super_menu == nullptr || super_item == nullptr || in_menu_field) {
@@ -1318,7 +1316,7 @@ bool Menu::show_menu(bool select_first_item, Window* window) {
   // Haiku's border of B_BORDERED_WINDOW_LOOK around the menu, 1 pixel.
   // NewGUI (18.16): none where the look rounds menus; it draws their edge
   // itself (DrawMenuBackground()), and the border would lie around it.
-  const float border = window->look().menu_corner_radius() > 0 ? 0.0f : 1.0f;
+  const float border = window->look().menu_corner_radius() > 0 ? 0.0F : 1.0F;
   auto popup = std::make_unique<details::MenuFrame>(
       gfx::Rect{frame.x0 - border, frame.y0 - border, frame.x1 + border,
                 frame.y1 + border},
@@ -1478,7 +1476,8 @@ void details::MenuFrame::draw(look::DrawContext& context) {
     gfx::Rect rect = bounds;
     look().draw_menu_background(
         context, rect, context.palette.get(look::ColorRole::menu_background));
-    float left, top;
+    float left;
+    float top;
     menu_->get_item_margins(&left, &top, nullptr, nullptr);
     const text::FontHeight height =
         ngui::details::ViewText::height(menu_->own_font(), context.text);
@@ -1519,13 +1518,13 @@ void details::MenuFrame::attach_scrollers() {
   }
 
   const gfx::Rect bounds = this->bounds();
-  const float width = bounds.width() - 2 * border_;
-  const float height = bounds.height() - 2 * border_;
+  const float width = bounds.width() - (2 * border_);
+  const float height = bounds.height() - (2 * border_);
 
   value_ = 0;
   limit_ = std::max(
       menu_->bounds().height() - (height - 2 * details::menu_scroller_height),
-      0.0f);
+      0.0F);
 
   upper_scroller_ = static_cast<details::MenuScroller*>(
       add_child(std::make_unique<details::MenuScroller>(
@@ -1542,7 +1541,7 @@ void details::MenuFrame::attach_scrollers() {
   lower_scroller_->set_enabled(value_ < limit_);
 
   menu_->move_to({border_, border_ + details::menu_scroller_height});
-  menu_->resize_to(width, height - 2 * details::menu_scroller_height);
+  menu_->resize_to(width, height - (2 * details::menu_scroller_height));
 }
 
 void details::MenuFrame::content_resized(float height) {
@@ -1551,7 +1550,7 @@ void details::MenuFrame::content_resized(float height) {
     return;
   }
 
-  const float new_limit = std::max(height - menu_->bounds().height(), 0.0f);
+  const float new_limit = std::max(height - menu_->bounds().height(), 0.0F);
   if (value_ > new_limit) {
     scroll_items_by(new_limit - value_);
   }

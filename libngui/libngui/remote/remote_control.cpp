@@ -423,7 +423,7 @@ std::expected<std::string, Error> read_token(
     return failure(ErrorCode::io_error,
                    "cannot read " + ngui::details::utf8_from_path(path));
   }
-  std::string token(2 * token_bytes + 1, '\0');
+  std::string token((2 * token_bytes) + 1, '\0');
   file.read(token.data(), static_cast<std::streamsize>(token.size()));
   token.resize(static_cast<std::size_t>(file.gcount()));
   if (token.size() != 2 * token_bytes) {

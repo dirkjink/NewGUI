@@ -11,8 +11,6 @@
 #include <algorithm>
 #include <libngui/layout/layout_context.hpp>
 
-#include <algorithm>
-
 namespace ngui::layout {
 
 // constructor
@@ -36,14 +34,14 @@ LayoutContext::~LayoutContext() {
 
 // AddListener
 void LayoutContext::add_listener(LayoutContextListener* listener) {
-  if (listener) {
+  if (listener != nullptr) {
     listeners_.push_back(listener);
   }
 }
 
 // remove_listener
 void LayoutContext::remove_listener(LayoutContextListener* listener) {
-  if (listener) {
+  if (listener != nullptr) {
     const auto found = std::ranges::find(listeners_, listener);
     if (found != listeners_.end()) {
       listeners_.erase(found);

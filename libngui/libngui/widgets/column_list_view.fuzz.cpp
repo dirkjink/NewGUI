@@ -26,9 +26,9 @@ namespace {
 // as field 1.
 std::unique_ptr<ngui::widgets::Row> make_row(std::uint8_t key) {
   auto row =
-      std::make_unique<ngui::widgets::Row>(static_cast<float>(key % 32) / 2.0f);
+      std::make_unique<ngui::widgets::Row>(static_cast<float>(key % 32) / 2.0F);
   row->set_field(std::make_unique<ngui::widgets::StringField>(
-                     std::string(1, char('a' + key % 26))),
+                     std::string(1, char('a' + (key % 26)))),
                  0);
   if ((key & 0x40) != 0) {
     row->set_field(
@@ -86,10 +86,10 @@ LIBNGUI_FUZZ_TARGET(ColumnListView) {
           ngui::gfx::Rect{0, 0, 200, 120}, "list", ngui::follow_left_top,
           ngui::ViewFlags{})));
   list.add_column(
-      std::make_unique<ngui::widgets::StringColumn>("A", 60.0f, 10.0f, 200.0f),
+      std::make_unique<ngui::widgets::StringColumn>("A", 60.0F, 10.0F, 200.0F),
       0);
   list.add_column(
-      std::make_unique<ngui::widgets::StringColumn>("B", 60.0f, 10.0f, 200.0f),
+      std::make_unique<ngui::widgets::StringColumn>("B", 60.0F, 10.0F, 200.0F),
       1);
 
   for (std::size_t i = 0; i + 1 < data.size(); i += 2) {
@@ -101,7 +101,7 @@ LIBNGUI_FUZZ_TARGET(ColumnListView) {
         before.empty() ? nullptr : before[arg % before.size()].row;
     ngui::widgets::Row* other =
         before.empty() ? nullptr
-                       : before[(op / 16u + arg / 16u) % before.size()].row;
+                       : before[(op / 16U + arg / 16U) % before.size()].row;
 
     // When
     switch (op % 16) {
@@ -142,7 +142,7 @@ LIBNGUI_FUZZ_TARGET(ColumnListView) {
       case 7:
         if (some != nullptr) {
           some->set_field(std::make_unique<ngui::widgets::StringField>(
-                              std::string(1, char('a' + arg % 7))),
+                              std::string(1, char('a' + (arg % 7)))),
                           (op & 0x10) != 0 ? 1 : 0);
           list.update_row(some);
         }

@@ -50,7 +50,7 @@ class ClickView : public View {
       : View(frame, "content", follow_all, ViewFlags()),
         record_(std::move(record)) {}
 
-  void mouse_down(gfx::Point) override {
+  void mouse_down(gfx::Point /*where*/) override {
     std::scoped_lock lock(record_->lock);
     record_->clicks.emplace_back(window()->title());
   }
@@ -281,10 +281,10 @@ TEST(WindowStateTest, WindowsHearWhenTheirScreenChanges) {
   quit(window);
 
   // Then
-  ASSERT_EQ(screens.size(), 1u);
+  ASSERT_EQ(screens.size(), 1U);
   EXPECT_EQ(screens[0].first, (gfx::Rect{0, 0, 1280, 720}));
   EXPECT_EQ(screens[0].second, 2);
-  ASSERT_EQ(displays.size(), 1u);
+  ASSERT_EQ(displays.size(), 1U);
   EXPECT_EQ(displays[0].frame, (gfx::Rect{0, 0, 1280, 720}));
   EXPECT_EQ(displays[0].scale, 2);
 }

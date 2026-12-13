@@ -107,17 +107,17 @@ enum class AccessibleLive : std::uint8_t {
 
 /// A state of an accessible view.
 enum class AccessibleState : std::uint32_t {
-  disabled = 1u << 0,    ///< It takes no input.
-  focusable = 1u << 1,   ///< It can take the keyboard focus.
-  focused = 1u << 2,     ///< It has the keyboard focus (in the active window).
-  checked = 1u << 3,     ///< A check box or radio button that is on.
-  mixed = 1u << 4,       ///< A check box that is partly on.
-  selected = 1u << 5,    ///< A selected item.
-  expanded = 1u << 6,    ///< An item whose children show.
-  collapsed = 1u << 7,   ///< An item whose children are hidden.
-  read_only = 1u << 8,   ///< A text that cannot be edited.
-  is_default = 1u << 9,  ///< The default button of its window.
-  modal = 1u << 10       ///< A window that blocks the others.
+  disabled = 1U << 0,    ///< It takes no input.
+  focusable = 1U << 1,   ///< It can take the keyboard focus.
+  focused = 1U << 2,     ///< It has the keyboard focus (in the active window).
+  checked = 1U << 3,     ///< A check box or radio button that is on.
+  mixed = 1U << 4,       ///< A check box that is partly on.
+  selected = 1U << 5,    ///< A selected item.
+  expanded = 1U << 6,    ///< An item whose children show.
+  collapsed = 1U << 7,   ///< An item whose children are hidden.
+  read_only = 1U << 8,   ///< A text that cannot be edited.
+  is_default = 1U << 9,  ///< The default button of its window.
+  modal = 1U << 10       ///< A window that blocks the others.
 };
 LIBNGUI_FLAG_ENUM(AccessibleState)
 
@@ -126,19 +126,19 @@ using AccessibleStates = Flags<AccessibleState>;
 
 /// What assistive technology can ask an accessible view to do.
 enum class AccessibleAction : std::uint32_t {
-  click = 1u << 0,      ///< Activate it, as Space does (Control::key_down()).
-  focus = 1u << 1,      ///< Give it the keyboard focus.
-  increment = 1u << 2,  ///< Step its value up (sliders, scroll bars).
-  decrement = 1u << 3,  ///< Step its value down.
+  click = 1U << 0,      ///< Activate it, as Space does (Control::key_down()).
+  focus = 1U << 1,      ///< Give it the keyboard focus.
+  increment = 1U << 2,  ///< Step its value up (sliders, scroll bars).
+  decrement = 1U << 3,  ///< Step its value down.
   /// Set its value: a text ("value") or a number ("number").
-  set_value = 1u << 4,
-  expand = 1u << 5,    ///< Show an item's children (outline lists).
-  collapse = 1u << 6,  ///< Hide an item's children.
+  set_value = 1U << 4,
+  expand = 1U << 5,    ///< Show an item's children (outline lists).
+  collapse = 1U << 6,  ///< Hide an item's children.
   /// Select a text, or place the caret: "anchorItem", "anchorCharacter",
   /// "focusItem", "focusCharacter" (int32), positions in the node's text runs.
-  set_text_selection = 1u << 7,
+  set_text_selection = 1U << 7,
   /// Replace the selected text by "value" (string), as typing does.
-  replace_selected_text = 1u << 8
+  replace_selected_text = 1U << 8
 };
 LIBNGUI_FLAG_ENUM(AccessibleAction)
 

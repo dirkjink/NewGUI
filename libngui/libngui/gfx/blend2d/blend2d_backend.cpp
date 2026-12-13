@@ -90,7 +90,7 @@ BLImage make_image(Size device) {
 
 std::uint32_t to_channel(float value) {
   return static_cast<std::uint32_t>(
-      std::lround(std::clamp(value, 0.0f, 1.0f) * 255.0f));
+      std::lround(std::clamp(value, 0.0F, 1.0F) * 255.0F));
 }
 
 BLRgba32 to_rgba32(const Color& color) {
@@ -140,16 +140,16 @@ std::vector<BLBoxI> shape_rows(const RRect& shape, const Transform& transform,
   // from its edge
   const auto inset = [](float radius, float from_edge) {
     if (radius <= 0 || from_edge >= radius) {
-      return 0.0f;
+      return 0.0F;
     }
     const float dy = radius - from_edge;
-    return radius - std::sqrt(std::max(0.0f, radius * radius - dy * dy));
+    return radius - std::sqrt(std::max(0.0F, (radius * radius) - (dy * dy)));
   };
   std::vector<BLBoxI> rows;
   const int top = std::max(device_int(std::floor(r.y0)), bounds.y0);
   const int bottom = std::min(device_int(std::ceil(r.y1)), bounds.y1);
   for (int y = top; y < bottom; y++) {
-    const float center = static_cast<float>(y) + 0.5f;
+    const float center = static_cast<float>(y) + 0.5F;
     if (center < r.y0 || center >= r.y1) {
       continue;
     }
@@ -159,8 +159,8 @@ std::vector<BLBoxI> shape_rows(const RRect& shape, const Transform& transform,
                                        inset(radii.bl, from_bottom));
     const float right = r.x1 - std::max(inset(radii.tr, from_top),
                                         inset(radii.br, from_bottom));
-    const int x0 = std::max(device_int(std::ceil(left - 0.5f)), bounds.x0);
-    const int x1 = std::min(device_int(std::ceil(right - 0.5f)), bounds.x1);
+    const int x0 = std::max(device_int(std::ceil(left - 0.5F)), bounds.x0);
+    const int x1 = std::min(device_int(std::ceil(right - 0.5F)), bounds.x1);
     if (x1 <= x0) {
       continue;
     }
@@ -207,7 +207,7 @@ std::vector<BLBoxI> intersected(const std::vector<BLBoxI>& boxes,
 
 // Rule A1: an edge rounded to whole device pixels after scaling.
 float Transform::device(float logical, float shift) const {
-  return std::floor((logical + shift) * scale + 0.5f);
+  return std::floor(((logical + shift) * scale) + 0.5F);
 }
 
 BLBoxI Transform::device_box(const Rect& rect) const {
@@ -241,7 +241,7 @@ BLGradient make_gradient(const PaintRecord& paint, Map map) {
         constexpr int steps = 16;
         for (int step = 1; step < steps; step++) {
           const float t = static_cast<float>(step) / steps;
-          const auto mix = [t](float a, float b) { return a + (b - a) * t; };
+          const auto mix = [t](float a, float b) { return a + ((b - a) * t); };
           const Color color{mix(previous.color.r, stop.color.r),
                             mix(previous.color.g, stop.color.g),
                             mix(previous.color.b, stop.color.b),
@@ -313,8 +313,8 @@ void premultiply_pixels(const extension::PixelData& pixels,
                         const BLImageData& data) {
   for (std::int32_t y = 0; y < pixels.height; y++) {
     const std::uint8_t* from =
-        pixels.bytes.data() + static_cast<std::size_t>(y) * pixels.stride;
-    auto* to = static_cast<std::uint8_t*>(data.pixelData) + y * data.stride;
+        pixels.bytes.data() + (static_cast<std::size_t>(y) * pixels.stride);
+    auto* to = static_cast<std::uint8_t*>(data.pixelData) + (y * data.stride);
     for (std::int32_t x = 0; x < pixels.width; x++) {
       const std::uint32_t alpha = from[3];
       const auto premultiply = [alpha](std::uint32_t value) {
@@ -572,7 +572,7 @@ void Blend2DBackend::Data::draw(const Op& op, const Transform& transform) {
       const auto& record = op.as<RectRecord>();
       const BLBoxI outer = transform.device_box(record.rect);
       const int width = device_int(
-          std::floor(record.paint.stroke_width * transform.scale + 0.5f));
+          std::floor((record.paint.stroke_width * transform.scale) + 0.5F));
       if (width <= 0) {
         break;
       }
@@ -599,10 +599,10 @@ void Blend2DBackend::Data::draw(const Op& op, const Transform& transform) {
       const float half = record.paint.stroke_width / 2;
       const Radii& radii = record.rrect.radii;
       const RRect inset = {.rect = record.rrect.rect.inset_by_copy(half, half),
-                           .radii = {.tl = std::max(0.0f, radii.tl - half),
-                                     .tr = std::max(0.0f, radii.tr - half),
-                                     .br = std::max(0.0f, radii.br - half),
-                                     .bl = std::max(0.0f, radii.bl - half)}};
+                           .radii = {.tl = std::max(0.0F, radii.tl - half),
+                                     .tr = std::max(0.0F, radii.tr - half),
+                                     .br = std::max(0.0F, radii.br - half),
+                                     .bl = std::max(0.0F, radii.bl - half)}};
       if (inset.rect.is_empty() || record.paint.stroke_width <= 0) {
         break;
       }
@@ -934,8 +934,8 @@ void Blend2DBackend::begin_partial_frame(extension::Surface& surface,
     x1 = std::max(x1, std::ceil(rect.x1 * scale));
     y1 = std::max(y1, std::ceil(rect.y1 * scale));
   }
-  x0 = std::clamp(x0, 0.0f, device.w);
-  y0 = std::clamp(y0, 0.0f, device.h);
+  x0 = std::clamp(x0, 0.0F, device.w);
+  y0 = std::clamp(y0, 0.0F, device.h);
   x1 = std::clamp(x1, x0, device.w);
   y1 = std::clamp(y1, y0, device.h);
   (void)data_->context.clipToRect(

@@ -84,7 +84,7 @@ TEST(LookPluginTest, ADirectoryOfPluginsIsLoadedAndChecked) {
 
   // Then
   EXPECT_EQ(report.ids, (std::vector<std::string>{"plugin-look"}));
-  ASSERT_EQ(report.warnings.size(), 4u);
+  ASSERT_EQ(report.warnings.size(), 4U);
   const auto mentions = [&report](std::size_t index, const char* text) {
     return report.warnings[index].find(text) != std::string::npos;
   };

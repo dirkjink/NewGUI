@@ -15,7 +15,6 @@
 #include <algorithm>
 #include <libngui/layout/private/layout_optimizer.hpp>
 
-#include <algorithm>
 #include <cstring>
 #include <utility>
 
@@ -368,7 +367,7 @@ bool qr_decomposition(double** a, int m, int n, double* d, double** q) {
     for (int i = j + 1; i < m; i++) {
       inner_product_u = inner_product_u + a[i][j] * a[i][j];
     }
-    double inner_product = inner_product_u + a[j][j] * a[j][j];
+    double inner_product = inner_product_u + (a[j][j] * a[j][j]);
     if (fuzzy_equals(inner_product, 0)) {
       // a zero column
       return false;
@@ -467,7 +466,7 @@ struct LayoutOptimizer::Constraint {
 // constructor
 LayoutOptimizer::LayoutOptimizer(std::int32_t variable_count)
     : variable_count_(variable_count),
-      constraints_(),
+
       temp1_(variable_count, variable_count),
       temp2_(variable_count, variable_count),
       ztrans_(variable_count, variable_count),
@@ -500,7 +499,7 @@ bool LayoutOptimizer::add_constraint(std::int32_t left, std::int32_t right,
 
 // add_constraints_from
 bool LayoutOptimizer::add_constraints_from(const LayoutOptimizer* other) {
-  if (!other || other->variable_count_ != variable_count_) {
+  if ((other == nullptr) || other->variable_count_ != variable_count_) {
     return false;
   }
 
@@ -808,7 +807,7 @@ bool LayoutOptimizer::solve_sub_problem(const double* d, int am, double* p) {
 }
 
 // set_result
-void LayoutOptimizer::set_result(const double* x, double* values) {
+void LayoutOptimizer::set_result(const double* x, double* values) const {
   values[0] = x[0];
   for (int i = 1; i < variable_count_; i++) {
     values[i] = x[i] - x[i - 1];

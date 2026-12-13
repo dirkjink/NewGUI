@@ -27,8 +27,8 @@ using ngui::widgets::MenuItem;
 
 // An item labeled by \a byte: with a submenu of one item, or without.
 std::unique_ptr<MenuItem> make_item(std::uint8_t byte) {
-  const std::string label(static_cast<std::size_t>(byte % 12 + 1),
-                          static_cast<char>('a' + byte % 26));
+  const std::string label(static_cast<std::size_t>((byte % 12) + 1),
+                          static_cast<char>('a' + (byte % 26)));
   if ((byte & 1) == 0) {
     return std::make_unique<MenuItem>(label,
                                       std::make_unique<ngui::Message>(1));
@@ -129,7 +129,7 @@ LIBNGUI_FUZZ_TARGET(MenuBar) {
       case 6:
         if (count > 0) {
           bar.item_at(index)->set_label(
-              std::string(static_cast<std::size_t>(arg % 9 + 1), 'm'));
+              std::string(static_cast<std::size_t>((arg % 9) + 1), 'm'));
         }
         break;
       case 7:

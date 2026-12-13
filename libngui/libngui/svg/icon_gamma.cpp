@@ -69,14 +69,14 @@ std::optional<std::string> linear_hex(std::string_view value) {
   const bool short_form = digits == 3 || digits == 4;
   std::string result = "#";
   for (std::size_t component = 0;
-       component < (digits == 3 || digits == 6 ? 3u : 4u); component++) {
+       component < (digits == 3 || digits == 6 ? 3U : 4U); component++) {
     int byte = 0;
     if (short_form) {
       const int digit = hex_digit(value[1 + component]);
       byte = digit * 16 + digit;
     } else {
-      byte = hex_digit(value[1 + component * 2]) * 16 +
-             hex_digit(value[2 + component * 2]);
+      byte = hex_digit(value[1 + (component * 2)]) * 16 +
+             hex_digit(value[2 + (component * 2)]);
     }
     // the alpha stays
     const int out =

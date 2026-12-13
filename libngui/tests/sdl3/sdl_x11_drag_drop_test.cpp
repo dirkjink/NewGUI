@@ -390,7 +390,7 @@ TEST(SdlX11DragDropTest, AWindowTakesDropsWithAllTheirData) {
       std::this_thread::sleep_for(20ms);
     }
   }
-  ASSERT_NE(target, 0u);
+  ASSERT_NE(target, 0U);
   const auto serve = [](const std::string& type) -> std::string {
     if (type == "text/uri-list") {
       return "file:///tmp/a%20b.txt\r\n";
@@ -487,7 +487,7 @@ TEST(SdlX11DragDropTest, ALeaveRightAfterTheDropKeepsTheDrop) {
   owned->show();
   (void)Looper::run(std::move(owned));
   const ::Window target = window_of(app, "Drops");
-  ASSERT_NE(target, 0u);
+  ASSERT_NE(target, 0U);
   const auto serve = [](const std::string& type) -> std::string {
     return type == "text/uri-list" ? "file:///tmp/a.zip\r\n" : "";
   };
@@ -630,7 +630,7 @@ class DropTarget {
           XGetWindowProperty(display_, source, intern("XdndTypeList"), 0, 64,
                              False, XA_ATOM, &type, &format, &count, &after,
                              &data) == Success &&
-          data) {
+          (data != nullptr)) {
         const auto* atoms = reinterpret_cast<const Atom*>(data);
         for (unsigned long i = 0; i < count; i++) {
           char* name = XGetAtomName(display_, atoms[i]);
@@ -775,7 +775,7 @@ TEST(SdlX11DragDropTest, DragsGoToOtherPrograms) {
   int error = 0;
   int major = 0;
   int minor = 0;
-  if (!XTestQueryExtension(display, &event, &error, &major, &minor)) {
+  if (XTestQueryExtension(display, &event, &error, &major, &minor) == 0) {
     XCloseDisplay(display);
     GTEST_SKIP() << "no XTest";
   }
@@ -811,7 +811,7 @@ TEST(SdlX11DragDropTest, DragsGoToOtherPrograms) {
       std::this_thread::sleep_for(20ms);
     }
   }
-  ASSERT_NE(window, 0u);
+  ASSERT_NE(window, 0U);
   // the window drawn and taking the mouse
   std::this_thread::sleep_for(200ms);
   int start_x = 0;
@@ -838,8 +838,8 @@ TEST(SdlX11DragDropTest, DragsGoToOtherPrograms) {
   unsigned long no_drop = 0;
   for (int step = 1; step <= 20; step++) {
     (void)XTestFakeMotionEvent(
-        display, -1, start_x + (700 - start_x) * step / 20,
-        start_y + (270 - start_y) * step / 20, CurrentTime);
+        display, -1, start_x + (((700 - start_x) * step) / 20),
+        start_y + (((270 - start_y) * step) / 20), CurrentTime);
     (void)XFlush(display);
     pause(40ms);
     // between the windows (x about 520)
@@ -870,7 +870,7 @@ TEST(SdlX11DragDropTest, DragsGoToOtherPrograms) {
   EXPECT_EQ(target.text, "hello");
   EXPECT_TRUE(target.incremental);
   EXPECT_EQ(target.png, big_png());
-  ASSERT_NE(before, 0u);
+  ASSERT_NE(before, 0U);
   EXPECT_NE(no_drop, before);
   EXPECT_NE(copy, before);
   EXPECT_NE(copy, no_drop);
@@ -903,7 +903,7 @@ TEST(SdlX11DragDropTest, ADragImageUnderThePointerIsNoTarget) {
   int error = 0;
   int major = 0;
   int minor = 0;
-  if (!XTestQueryExtension(display, &event, &error, &major, &minor)) {
+  if (XTestQueryExtension(display, &event, &error, &major, &minor) == 0) {
     XCloseDisplay(display);
     GTEST_SKIP() << "no XTest";
   }
@@ -917,7 +917,7 @@ TEST(SdlX11DragDropTest, ADragImageUnderThePointerIsNoTarget) {
   owned->show();
   (void)Looper::run(std::move(owned));
   const ::Window window = window_of(app, "Drags");
-  ASSERT_NE(window, 0u);
+  ASSERT_NE(window, 0U);
   // the window drawn and taking the mouse
   std::this_thread::sleep_for(200ms);
   int start_x = 0;
@@ -942,8 +942,8 @@ TEST(SdlX11DragDropTest, ADragImageUnderThePointerIsNoTarget) {
   pause(100ms);
   for (int step = 1; step <= 20; step++) {
     (void)XTestFakeMotionEvent(
-        display, -1, start_x + (700 - start_x) * step / 20,
-        start_y + (270 - start_y) * step / 20, CurrentTime);
+        display, -1, start_x + (((700 - start_x) * step) / 20),
+        start_y + (((270 - start_y) * step) / 20), CurrentTime);
     (void)XFlush(display);
     pause(40ms);
   }
@@ -992,7 +992,7 @@ TEST(SdlX11DragDropTest, ATypeListOfBytesOffersNothing) {
   owned->show();
   (void)Looper::run(std::move(owned));
   const ::Window target = window_of(app, "Drops");
-  ASSERT_NE(target, 0u);
+  ASSERT_NE(target, 0U);
   int requests = 0;
   const auto serve = [&requests](const std::string& type) -> std::string {
     requests++;
@@ -1045,7 +1045,7 @@ TEST(SdlX11DragDropTest, AnXdndAwareOfBytesTakesNoDrags) {
   int error = 0;
   int major = 0;
   int minor = 0;
-  if (!XTestQueryExtension(display, &event, &error, &major, &minor)) {
+  if (XTestQueryExtension(display, &event, &error, &major, &minor) == 0) {
     XCloseDisplay(display);
     GTEST_SKIP() << "no XTest";
   }
@@ -1059,7 +1059,7 @@ TEST(SdlX11DragDropTest, AnXdndAwareOfBytesTakesNoDrags) {
   owned->show();
   (void)Looper::run(std::move(owned));
   const ::Window window = window_of(app, "Drags");
-  ASSERT_NE(window, 0u);
+  ASSERT_NE(window, 0U);
   // the window drawn and taking the mouse
   std::this_thread::sleep_for(200ms);
   int start_x = 0;
@@ -1084,8 +1084,8 @@ TEST(SdlX11DragDropTest, AnXdndAwareOfBytesTakesNoDrags) {
   pause(100ms);
   for (int step = 1; step <= 20; step++) {
     (void)XTestFakeMotionEvent(
-        display, -1, start_x + (700 - start_x) * step / 20,
-        start_y + (270 - start_y) * step / 20, CurrentTime);
+        display, -1, start_x + (((700 - start_x) * step) / 20),
+        start_y + (((270 - start_y) * step) / 20), CurrentTime);
     (void)XFlush(display);
     pause(40ms);
   }
@@ -1129,7 +1129,7 @@ TEST(SdlX11DragDropTest, ADropOnAnotherWindowKeepsItsEvents) {
   int error = 0;
   int major = 0;
   int minor = 0;
-  if (!XTestQueryExtension(display, &event, &error, &major, &minor)) {
+  if (XTestQueryExtension(display, &event, &error, &major, &minor) == 0) {
     XCloseDisplay(display);
     GTEST_SKIP() << "no XTest";
   }
@@ -1151,8 +1151,8 @@ TEST(SdlX11DragDropTest, ADropOnAnotherWindowKeepsItsEvents) {
   (void)Looper::run(std::move(drags));
   const ::Window drops_window = window_of(app, "Drops");
   const ::Window drags_window = window_of(app, "Drags");
-  ASSERT_NE(drops_window, 0u);
-  ASSERT_NE(drags_window, 0u);
+  ASSERT_NE(drops_window, 0U);
+  ASSERT_NE(drags_window, 0U);
   // the windows drawn and taking the mouse
   std::this_thread::sleep_for(200ms);
   XWindowAttributes attributes{};
@@ -1177,8 +1177,8 @@ TEST(SdlX11DragDropTest, ADropOnAnotherWindowKeepsItsEvents) {
   std::this_thread::sleep_for(100ms);
   for (int step = 1; step <= 20; step++) {
     (void)XTestFakeMotionEvent(
-        display, -1, start_x + (end_x - start_x) * step / 20,
-        start_y + (end_y - start_y) * step / 20, CurrentTime);
+        display, -1, start_x + (((end_x - start_x) * step) / 20),
+        start_y + (((end_y - start_y) * step) / 20), CurrentTime);
     (void)XFlush(display);
     std::this_thread::sleep_for(40ms);
   }
@@ -1266,11 +1266,11 @@ TEST(SdlX11DragDropTest, ADropTakesNoMoreThan64MiBOfAType) {
   owned->show();
   (void)Looper::run(std::move(owned));
   const ::Window target = window_of(app, "Drops");
-  ASSERT_NE(target, 0u);
+  ASSERT_NE(target, 0U);
   const auto serve = [](const std::string& type) -> std::string {
     // one byte more than a drop takes of a type
     if (type == "image/png" || type == "application/x-large") {
-      std::string too_large(std::size_t{64} * 1024 * 1024 + 1, 'x');
+      std::string too_large((std::size_t{64} * 1024 * 1024) + 1, 'x');
       return too_large;
     }
     if (type == "UTF8_STRING") {
@@ -1352,7 +1352,7 @@ TEST(SdlX11DragDropTest, ADropWhoseSourceStopsKeepsNoLaterDrop) {
   owned->show();
   (void)Looper::run(std::move(owned));
   const ::Window target = window_of(app, "Drops");
-  ASSERT_NE(target, 0u);
+  ASSERT_NE(target, 0U);
   int root_x = 0;
   int root_y = 0;
   ::Window child = 0;

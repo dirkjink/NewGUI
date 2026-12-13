@@ -8,7 +8,6 @@
 #include <array>
 #include <libngui/window.hpp>
 
-#include <algorithm>
 #include <cmath>
 #include <format>
 #include <functional>
@@ -306,7 +305,7 @@ class Window::PopupSurface : public Handler {
 
   // Tells the platform window to take the mouse only on the menu, not on
   // its shadow, for the root's \a frame.
-  void set_input_shape(const gfx::Rect& frame) {
+  void set_input_shape(const gfx::Rect& frame) const {
     if (platform_window == nullptr || !has_shadow()) {
       return;
     }
@@ -777,8 +776,8 @@ void Window::set_size_limits(float min_width, float max_width, float min_height,
 
   // what the app_server does: no size below 0, the maximum at least the
   // minimum
-  min_width = std::max(min_width, 0.0f);
-  min_height = std::max(min_height, 0.0f);
+  min_width = std::max(min_width, 0.0F);
+  min_height = std::max(min_height, 0.0F);
   max_width = std::max(max_width, min_width);
   max_height = std::max(max_height, min_height);
   min_size_ = {min_width, min_height};
@@ -929,8 +928,8 @@ void Window::resize_by(float dw, float dh) {
 void Window::center_in(const gfx::Rect& rect) {
   // Haiku's BLayoutUtils::AlignInFrame() with both centered, on whole
   // pixels
-  const float x = std::round(rect.x0 + (rect.width() - frame_.width()) / 2);
-  const float y = std::round(rect.y0 + (rect.height() - frame_.height()) / 2);
+  const float x = std::round(rect.x0 + ((rect.width() - frame_.width()) / 2));
+  const float y = std::round(rect.y0 + ((rect.height() - frame_.height()) / 2));
   move_to({x, y});
 }
 
@@ -1006,14 +1005,17 @@ gfx::Rect Window::decorator_frame() const {
     }
   }
   // Haiku's values without decorator settings: a border, no tab
-  const float border = window_look_ == WindowLook::no_border  ? 0.0f
-                       : window_look_ == WindowLook::bordered ? 1.0f
-                                                              : 5.0f;
+  float border = 5.0F;
+  if (window_look_ == WindowLook::no_border) {
+    border = 0.0F;
+  } else if (window_look_ == WindowLook::bordered) {
+    border = 1.0F;
+  }
   return {frame_.x0 - border, frame_.y0 - border, frame_.x1 + border,
           frame_.y1 + border};
 }
 
-bool Window::is_offscreen_window() const { return false; }
+bool Window::is_offscreen_window() { return false; }
 
 bool Window::needs_update() const {
   return update_pending_ || update_deferred_;
@@ -1473,7 +1475,7 @@ void Window::minimize(bool minimize) {
 
 bool Window::is_minimized() const { return minimized_; }
 
-void Window::screen_changed(gfx::Rect, float) {}
+void Window::screen_changed(gfx::Rect /*unused*/, float /*unused*/) {}
 
 bool Window::is_modal() const {
   return feel_ == WindowFeel::modal_app || feel_ == WindowFeel::modal_subset ||
@@ -1671,11 +1673,11 @@ bool Window::pulse(View* view) {
   return needed;
 }
 
-void Window::frame_moved(gfx::Point) {}
+void Window::frame_moved(gfx::Point /*unused*/) {}
 
-void Window::frame_resized(float, float) {}
+void Window::frame_resized(float /*unused*/, float /*unused*/) {}
 
-void Window::window_activated(bool) {}
+void Window::window_activated(bool /*unused*/) {}
 
 void Window::menus_beginning() {}
 
@@ -1838,10 +1840,10 @@ void Window::dispatch_message(Message* message, Handler* handler) {
       // content is then empty, never negative
       const gfx::Rect outer = platform_frame(frame_);
       const float width =
-          std::max(0.0f, message->get_float("width", outer.width()) -
+          std::max(0.0F, message->get_float("width", outer.width()) -
                              (outer.width() - frame_.width()));
       const float height =
-          std::max(0.0f, message->get_float("height", outer.height()) -
+          std::max(0.0F, message->get_float("height", outer.height()) -
                              (outer.height() - frame_.height()));
       if (decorator_ != nullptr) {
         decorator_->set_content_size({width, height});
@@ -2097,7 +2099,7 @@ void Window::root_frame_changed(View* root) {
   // A new size needs a new surface.
   popup->surface.reset();
   popup->dirty.clear();
-  popup->dirty.emplace_back(0.0f, 0.0f, outer.width(), outer.height());
+  popup->dirty.emplace_back(0.0F, 0.0F, outer.width(), outer.height());
   schedule_update();
 }
 
@@ -2118,7 +2120,7 @@ View* Window::open_popup_surface(std::unique_ptr<View> view, bool tooltip) {
   // platform's windows can be transparent there
   const bool menu =
       dynamic_cast<const widgets::details::MenuFrame*>(view.get()) != nullptr;
-  popup->corner_radius = menu ? look().menu_corner_radius() : 0.0f;
+  popup->corner_radius = menu ? look().menu_corner_radius() : 0.0F;
   if (menu) {
     // and its shadow around it, none where the look gives no sensible
     // one
@@ -2126,7 +2128,7 @@ View* Window::open_popup_surface(std::unique_ptr<View> view, bool tooltip) {
     const auto reach = [](float value) {
       return std::isfinite(value) && value > 0
                  ? std::min(value, max_menu_shadow)
-                 : 0.0f;
+                 : 0.0F;
     };
     popup->shadow = {.left = reach(insets.left),
                      .top = reach(insets.top),
@@ -2172,7 +2174,7 @@ View* Window::open_popup_surface(std::unique_ptr<View> view, bool tooltip) {
   popup->root = std::move(view);
   View* root = popup->root.get();
   const gfx::Rect outer = popup->outer(frame);
-  popup->dirty.emplace_back(0.0f, 0.0f, outer.width(), outer.height());
+  popup->dirty.emplace_back(0.0F, 0.0F, outer.width(), outer.height());
   popups_.push_back(std::move(popup));
   root->attach(this);
   schedule_update();
@@ -2445,8 +2447,8 @@ gfx::DisplayListRef Window::with_tracking(gfx::DisplayListRef content) const {
   canvas.draw_list(content, {0, 0});
   const gfx::Paint light{.color = gfx::Color{1, 1, 1, 1}};
   const gfx::Paint dark{.color = gfx::Color{0, 0, 0, 1}};
-  const float width = std::max(rect.width(), 1.0f);
-  const float height = std::max(rect.height(), 1.0f);
+  const float width = std::max(rect.width(), 1.0F);
+  const float height = std::max(rect.height(), 1.0F);
   const std::array<gfx::Rect, 4> edges = {
       gfx::Rect{rect.x0, rect.y0, rect.x0 + width, rect.y0 + 1},
       gfx::Rect{rect.x0, rect.y0 + height - 1, rect.x0 + width,
@@ -2473,9 +2475,10 @@ gfx::DisplayListRef Window::with_tracking(gfx::DisplayListRef content) const {
     const auto count =
         static_cast<std::int64_t>(std::ceil((to - first) / period));
     for (std::int64_t i = 0; i < count; i++) {
-      const double at = std::max(first + static_cast<double>(i) * period, from);
+      const double at =
+          std::max(first + (static_cast<double>(i) * period), from);
       const double end =
-          std::min(first + static_cast<double>(i) * period + dash, to);
+          std::min(first + (static_cast<double>(i) * period) + dash, to);
       if (end <= at) {
         continue;
       }
@@ -2511,7 +2514,7 @@ void Window::mouse_moved_for_tool_tip(gfx::Point screen) {
   if (idle_runner_ == nullptr) {
     idle_runner_ = std::make_unique<MessageRunner>(
         Messenger(this), Message(widgets::details::mouse_idle_check),
-        widgets::ToolTipManager::manager()->show_delay(), 1);
+        widgets::ToolTipManager::show_delay(), 1);
   }
 }
 
@@ -2520,7 +2523,7 @@ void Window::mouse_idle_check() {
   if (!idle_pending_) {
     return;
   }
-  const Clock::Time delay = widgets::ToolTipManager::manager()->show_delay();
+  const Clock::Time delay = widgets::ToolTipManager::show_delay();
   const Clock::Time rested = Clock::get_default().now() - last_move_;
   if (rested < delay) {
     idle_runner_ = std::make_unique<MessageRunner>(
@@ -3255,7 +3258,7 @@ View* Window::find_previous_navigable(View* focus, ViewFlags flags) const {
   }
 }
 
-View* Window::last_view_child(View* parent) const {
+View* Window::last_view_child(View* parent) {
   while (true) {
     const std::int32_t count = parent->count_children();
     if (count == 0) {
@@ -3439,7 +3442,7 @@ void Window::accessible_action(Message* message) {
   const auto id = static_cast<std::uint64_t>(node);
   const std::uint64_t token = id >> 32 != 0 ? id >> 32 : id;
   const auto item =
-      static_cast<std::int64_t>(id >> 32 != 0 ? (id & 0xffffffffu) : 0) - 1;
+      static_cast<std::int64_t>(id >> 32 != 0 ? (id & 0xffffffffU) : 0) - 1;
   View* view =
       node > 0 && token <= static_cast<std::uint64_t>(
                                std::numeric_limits<std::int32_t>::max())
@@ -4018,7 +4021,7 @@ void Window::update() {
       const gfx::Rect outer = platform_frame(frame_);
       const gfx::Point offset = content_offset();
       if (frame_dirty_) {
-        areas.emplace_back(0.0f, 0.0f, outer.width(), outer.height());
+        areas.emplace_back(0.0F, 0.0F, outer.width(), outer.height());
       } else {
         for (const gfx::Rect& rect : dirty_) {
           areas.emplace_back(rect.x0 + offset.x, rect.y0 + offset.y,
@@ -4102,7 +4105,7 @@ void Window::update_popup(PopupSurface& popup, const gfx::extension::Caps& caps,
       return;
     }
     popup.dirty.clear();
-    popup.dirty.emplace_back(0.0f, 0.0f, outer.width(), outer.height());
+    popup.dirty.emplace_back(0.0F, 0.0F, outer.width(), outer.height());
   }
 
   const DrawEnvironment environment{.caps = caps,
@@ -4178,11 +4181,11 @@ std::expected<gfx::Bitmap, Error> bitmap_of(
   const auto bytes_per_row = static_cast<std::size_t>(bitmap.bytes_per_row());
   for (std::int32_t y = 0; y < pixels.height; y++) {
     const std::byte* row =
-        pixels.bytes.data() + static_cast<std::size_t>(y) * pixels.stride;
+        pixels.bytes.data() + (static_cast<std::size_t>(y) * pixels.stride);
     std::uint8_t* out =
-        bits.data() + static_cast<std::size_t>(y) * bytes_per_row;
+        bits.data() + (static_cast<std::size_t>(y) * bytes_per_row);
     for (std::int32_t x = 0; x < pixels.width; x++) {
-      const std::byte* p = row + static_cast<std::size_t>(x) * 4;
+      const std::byte* p = row + (static_cast<std::size_t>(x) * 4);
       const int alpha = static_cast<int>(p[3]);
       const auto straight = [alpha](std::byte value) {
         if (alpha == 0) {
@@ -4194,7 +4197,7 @@ std::expected<gfx::Bitmap, Error> bitmap_of(
       };
       const std::byte red = bgra ? p[2] : p[0];
       const std::byte blue = bgra ? p[0] : p[2];
-      std::uint8_t* q = out + static_cast<std::size_t>(x) * 4;
+      std::uint8_t* q = out + (static_cast<std::size_t>(x) * 4);
       q[0] = straight(blue);
       q[1] = straight(p[1]);
       q[2] = straight(red);

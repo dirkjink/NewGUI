@@ -308,7 +308,7 @@ TEST(AccessibilityTest, ActionsComeToTheViews) {
   const std::optional<std::int32_t> after_step = window.find("volume").value();
   const auto set = driver.perform_accessible_action(
       window, volume, accessibility::AccessibleAction::set_value, eighty);
-  (void)driver.click_at(window, {395, 395});
+  (void)ngui::test::Driver::click_at(window, {395, 395});
   const auto named = driver.perform_accessible_action(
       window, name, accessibility::AccessibleAction::set_value, grace);
   const auto focused = driver.perform_accessible_action(
@@ -391,7 +391,7 @@ TEST(AccessibilityTest, TheLintWarnsOfControlsWithoutAName) {
   const std::vector<LintFinding> after = unnamed(lint(window));
 
   // Then
-  ASSERT_EQ(before.size(), 1u);
+  ASSERT_EQ(before.size(), 1U);
   EXPECT_EQ(before[0].path, "off");
   EXPECT_EQ(before[0].severity, LintSeverity::warning);
   EXPECT_NE(before[0].message.find("button"), std::string::npos);
@@ -441,8 +441,8 @@ TEST(AccessibilityTest, TheWindowPassesItsTreeOnWhileSomeoneListens) {
   const std::size_t stopped = platform_window->count_accessible_updates();
 
   // Then
-  EXPECT_EQ(before, 0u);
-  EXPECT_EQ(first, 1u);
+  EXPECT_EQ(before, 0U);
+  EXPECT_EQ(first, 1U);
   ASSERT_TRUE(initial.has_value());
   // ASSERT_TRUE checked it above.
   // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
@@ -539,7 +539,7 @@ TEST(AccessibilityTest, ItemsAreNodesOfTheirViews) {
   WindowApp<ItemsWindow> app("Items");
   Driver& driver = app.drive();
   WindowRef window = app.window();
-  (void)driver.click_at(window, {395, 395});
+  (void)ngui::test::Driver::click_at(window, {395, 395});
   const accessibility::AccessibleTree tree = window.accessible_tree();
   const accessibility::AccessibleNode* fruits = tree.find_by_name("Fruits");
   const accessibility::AccessibleNode* food = tree.find_by_name("Food");
@@ -611,7 +611,7 @@ TEST(AccessibilityTest, ItemsAreNodesOfTheirViews) {
       << tree.text();
   EXPECT_TRUE(apple.has_value()) << apple.error().message;
   EXPECT_TRUE(collapsed.has_value());
-  EXPECT_EQ(while_collapsed, 2u);
+  EXPECT_EQ(while_collapsed, 2U);
   EXPECT_TRUE(expanded.has_value());
   EXPECT_TRUE(advanced.has_value());
   EXPECT_TRUE(opened.has_value()) << opened.error().message;
@@ -652,11 +652,11 @@ class TableWindow : public Window {
         ViewFlag::navigable);
     list->set_accessible_name("Files");
     auto name =
-        std::make_unique<widgets::StringColumn>("Name", 150.0f, 20.0f, 300.0f);
+        std::make_unique<widgets::StringColumn>("Name", 150.0F, 20.0F, 300.0F);
     widgets::Column* name_column = name.get();
     list->add_column(std::move(name), 0);
     list->add_column(
-        std::make_unique<widgets::SizeColumn>("Size", 80.0f, 20.0f, 300.0f), 1);
+        std::make_unique<widgets::SizeColumn>("Size", 80.0F, 20.0F, 300.0F), 1);
     list->set_sort_column(name_column, false, true);
     auto documents = std::make_unique<widgets::Row>();
     documents->set_field(std::make_unique<widgets::StringField>("Documents"),
@@ -697,7 +697,7 @@ TEST(AccessibilityTest, TablesAreRowsOfCells) {
   WindowApp<TableWindow> app("Table");
   Driver& driver = app.drive();
   WindowRef window = app.window();
-  (void)driver.click_at(window, {395, 395});
+  (void)ngui::test::Driver::click_at(window, {395, 395});
   const accessibility::AccessibleTree tree = window.accessible_tree();
   const accessibility::AccessibleNode* files = tree.find_by_name("Files");
   ASSERT_NE(files, nullptr);
@@ -808,7 +808,7 @@ TEST(AccessibilityTest, TablesAreRowsOfCells) {
       << table(after);
   EXPECT_EQ(table(after).find("Notes.md"), std::string::npos);
   EXPECT_TRUE(named.empty());
-  ASSERT_EQ(nameless.size(), 1u);
+  ASSERT_EQ(nameless.size(), 1U);
   EXPECT_EQ(nameless[0].substr(0, 18), "files: a treetable");
 }
 
@@ -1028,30 +1028,30 @@ TEST(AccessibilityTest, TextHasRunsAndASelection) {
             (accessibility::AccessibleTextSelection{{0, 7}, {0, 9}}));
   const std::vector<const accessibility::AccessibleNode*> runs =
       runs_of(lines, "Editor");
-  ASSERT_EQ(runs.size(), 2u);
+  ASSERT_EQ(runs.size(), 2U);
   ASSERT_TRUE(runs[0] != nullptr && runs[1] != nullptr);
   EXPECT_EQ(runs[0]->info.role, accessibility::AccessibleRole::text_run);
   EXPECT_EQ(runs[0]->info.value, "Hello w\xC3\xB6rld\n");
   EXPECT_EQ(runs[0]->info.character_lengths,
             (std::vector<std::uint8_t>{1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1}));
   EXPECT_EQ(runs[0]->info.word_starts, (std::vector<std::uint8_t>{0, 6}));
-  ASSERT_EQ(runs[0]->info.character_positions.size(), 12u);
-  EXPECT_EQ(runs[0]->info.character_positions[1], 7.0f);
-  EXPECT_EQ(runs[0]->info.character_positions[7], 49.0f);
-  EXPECT_EQ(runs[0]->info.character_widths[7], 14.0f);
-  EXPECT_EQ(runs[0]->info.character_positions[8], 63.0f);
-  EXPECT_EQ(runs[0]->info.character_widths[11], 0.0f);
+  ASSERT_EQ(runs[0]->info.character_positions.size(), 12U);
+  EXPECT_EQ(runs[0]->info.character_positions[1], 7.0F);
+  EXPECT_EQ(runs[0]->info.character_positions[7], 49.0F);
+  EXPECT_EQ(runs[0]->info.character_widths[7], 14.0F);
+  EXPECT_EQ(runs[0]->info.character_positions[8], 63.0F);
+  EXPECT_EQ(runs[0]->info.character_widths[11], 0.0F);
   EXPECT_EQ(runs[1]->info.value, "Second line");
   EXPECT_EQ(runs[1]->info.word_starts, (std::vector<std::uint8_t>{0, 7}));
   EXPECT_GT(runs[1]->bounds.y0, runs[0]->bounds.y0);
   const std::vector<const accessibility::AccessibleNode*> long_runs =
       runs_of(long_line, "Editor");
-  ASSERT_EQ(long_runs.size(), 2u);
-  EXPECT_EQ(long_runs[0]->info.character_lengths.size(), 255u);
-  EXPECT_EQ(long_runs[1]->info.character_lengths.size(), 45u);
+  ASSERT_EQ(long_runs.size(), 2U);
+  EXPECT_EQ(long_runs[0]->info.character_lengths.size(), 255U);
+  EXPECT_EQ(long_runs[1]->info.character_lengths.size(), 45U);
   const std::vector<const accessibility::AccessibleNode*> ended_runs =
       runs_of(ended, "Editor");
-  ASSERT_EQ(ended_runs.size(), 2u);
+  ASSERT_EQ(ended_runs.size(), 2U);
   EXPECT_EQ(ended_runs[1]->info.value, "");
   EXPECT_EQ(ended.find_by_name("Editor")->info.text_selection,
             (accessibility::AccessibleTextSelection{{1, 0}, {1, 0}}));

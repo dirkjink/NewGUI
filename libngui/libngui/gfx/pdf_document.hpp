@@ -33,7 +33,7 @@ class SkiaBackend;
 
 /// Points (1/72 inch) per logical pixel at 96 logical pixels per inch, as in
 /// CSS: a window of 800 logical pixels is 600 points (21.2 cm) wide.
-inline constexpr float pdf_points_per_pixel = 0.75f;
+inline constexpr float pdf_points_per_pixel = 0.75F;
 
 /// The largest side of a page in points, 200 inches (5.08 m): what PDF viewers
 /// take without a user unit.

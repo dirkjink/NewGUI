@@ -11,9 +11,9 @@
  * BList became std::vector.
  */
 
+#include <algorithm>
 #include <libngui/layout/private/simple_layouter.hpp>
 
-#include <algorithm>
 #include <cmath>
 
 #include <libngui/layout/layout_utils.hpp>
@@ -313,9 +313,7 @@ void SimpleLayouter::validate_min_max() {
     ElementInfo& info = elements_[static_cast<std::size_t>(i)];
 
     // correct the preferred and maximum sizes
-    if (info.max < info.min) {
-      info.max = info.min;
-    }
+    info.max = std::max(info.max, info.min);
     if (info.preferred < info.min) {
       info.preferred = info.min;
     } else if (info.preferred > info.max) {
@@ -360,7 +358,7 @@ void SimpleLayouter::layout_max() {
 
 // layout_standard
 void SimpleLayouter::layout_standard() {
-  std::int32_t space = layout_info_->size - (element_count_ - 1) * spacing_;
+  std::int32_t space = layout_info_->size - ((element_count_ - 1) * spacing_);
 
   std::vector<ElementInfo*> infos_to_layout;
   infos_to_layout.reserve(static_cast<std::size_t>(element_count_));

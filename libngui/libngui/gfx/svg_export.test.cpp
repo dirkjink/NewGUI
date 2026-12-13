@@ -34,8 +34,8 @@ using ngui::test::FixedTextSystem;
 // pixels standing on the baseline; glyph 0 has none (unknown).
 class OutlineText : public FixedTextSystem {
  public:
-  [[nodiscard]] std::optional<Path> glyph_outline(FontId, std::uint32_t glyph,
-                                                  float) const override {
+  [[nodiscard]] std::optional<Path> glyph_outline(
+      FontId /*font*/, std::uint32_t glyph, float /*size_px*/) const override {
     if (glyph == 0) {
       return std::nullopt;
     }
@@ -95,7 +95,7 @@ DisplayListRef every_operation(ImageHandle image) {
       std::array<GradientStop, 2>{{{.offset = 0, .color = {1, 0, 0, 1}},
                                    {.offset = 1, .color = {0, 0, 1, 1}}}});
   canvas.fill_rect({0, 0, 20, 10}, {.gradient = *gradient});
-  canvas.fill_rect({20, 0, 40, 10}, {.color = {0, 0.5f, 0, 0.5f}});
+  canvas.fill_rect({20, 0, 40, 10}, {.color = {0, 0.5F, 0, 0.5F}});
   canvas.fill_rrect(
       {.rect = {40, 0, 60, 10}, .radii = {.tl = 2, .tr = 2, .br = 4, .bl = 4}},
       black);
@@ -121,11 +121,11 @@ DisplayListRef every_operation(ImageHandle image) {
                           .join = Paint::Join::round});
   canvas.stroke_arc({60, 12, 80, 22}, 0, 90, black);
   const std::array<Line, 2> lines = {
-      Line{.p0 = {80.5f, 12}, .p1 = {100.5f, 12}, .color = {1, 0, 0, 1}},
+      Line{.p0 = {80.5F, 12}, .p1 = {100.5F, 12}, .color = {1, 0, 0, 1}},
       Line{.p0 = {100, 12}, .p1 = {120, 22}, .color = {0, 0, 1, 1}}};
   canvas.draw_lines(lines, 1, Paint::Cap::butt);
   canvas.draw_image(image, {0, 0, 2, 2}, {0, 30, 2, 32});
-  canvas.draw_image(image, {0, 0, 2, 2}, {4, 30, 8, 34}, 0.5f);
+  canvas.draw_image(image, {0, 0, 2, 2}, {4, 30, 8, 34}, 0.5F);
   draw_text(canvas, {65, 98});
   draw_text(canvas, {65, 98}, {0, 1}, {10, 70});
   Canvas child({0, 0, 20, 20});
@@ -189,11 +189,11 @@ TEST(SvgExportTest, EveryOperationHasItsElement) {
             std::string::npos);
   EXPECT_NE(svg->find("fill-rule=\"evenodd\""), std::string::npos);
   EXPECT_NE(svg->find("gradientUnits=\"userSpaceOnUse\""), std::string::npos);
-  EXPECT_EQ(count_of(*svg, "<image "), 1u);
-  EXPECT_EQ(count_of(*svg, "xlink:href=\"#i"), 2u);
+  EXPECT_EQ(count_of(*svg, "<image "), 1U);
+  EXPECT_EQ(count_of(*svg, "xlink:href=\"#i"), 2U);
   EXPECT_NE(svg->find("scale(2 2)\" opacity=\"0.5\""), std::string::npos);
-  EXPECT_EQ(count_of(*svg, "<path id=\"p"), 2u);
-  EXPECT_EQ(count_of(*svg, "xlink:href=\"#p"), 4u);
+  EXPECT_EQ(count_of(*svg, "<path id=\"p"), 2U);
+  EXPECT_EQ(count_of(*svg, "xlink:href=\"#p"), 4U);
   EXPECT_NE(svg->find("<g transform=\"translate(60 30)\">"), std::string::npos);
   LIBNGUI_EXPECT_SVG_SNAPSHOT(*list, "EveryOperation", {}, {}, &text);
 }
@@ -228,12 +228,12 @@ TEST(SvgExportTest, TheOutputIsDeterministic) {
   ASSERT_TRUE(first.has_value() && second.has_value() && doubled.has_value());
   EXPECT_EQ(*first, *second);
   EXPECT_EQ(first->find('\n'), std::string::npos);
-  EXPECT_EQ(count_of(*first, "<clipPath "), 2u);
+  EXPECT_EQ(count_of(*first, "<clipPath "), 2U);
   EXPECT_NE(
       first->find("<clipPath id=\"c1\"><rect x=\"0\" y=\"0\" width=\"30\""),
       std::string::npos)
       << *first;
-  EXPECT_EQ(count_of(*first, "url(#c2)"), 2u) << *first;
+  EXPECT_EQ(count_of(*first, "url(#c2)"), 2U) << *first;
   EXPECT_NE(doubled->find("width=\"80\" height=\"40\" viewBox=\"0 0 40 20\""),
             std::string::npos);
 }
@@ -277,9 +277,9 @@ TEST(SvgExportTest, TextIsTextWhereItMapsToCharacters) {
                     "</text>"),
       std::string::npos)
       << *written;
-  EXPECT_EQ(count_of(*outlined, "<text"), 0u);
-  EXPECT_EQ(count_of(*outlined, "<use "), 2u);
-  EXPECT_EQ(count_of(*fallback, "<text"), 1u) << *fallback;
+  EXPECT_EQ(count_of(*outlined, "<text"), 0U);
+  EXPECT_EQ(count_of(*outlined, "<use "), 2U);
+  EXPECT_EQ(count_of(*fallback, "<text"), 1U) << *fallback;
 }
 
 TEST(SvgExportTest, TurnedTextIsRotatedAroundItsOrigin) {
@@ -312,7 +312,7 @@ TEST(SvgExportTest, TurnedTextIsRotatedAroundItsOrigin) {
   EXPECT_NE(outlined->find("<g transform=\"rotate(270 10 50)\">"),
             std::string::npos)
       << *outlined;
-  EXPECT_EQ(count_of(*outlined, "<use "), 2u);
+  EXPECT_EQ(count_of(*outlined, "<use "), 2U);
 }
 
 TEST(SvgExportTest, FalseBoldIsAStroke) {
@@ -335,7 +335,7 @@ TEST(SvgExportTest, FalseBoldIsAStroke) {
                          .positions = positions,
                          .text = chars,
                          .clusters = clusters,
-                         .false_bold_width = 0.5f},
+                         .false_bold_width = 0.5F},
                         {10, 50}, {.color = {0, 0, 0, 1}});
   const DisplayListRef list = canvas.finish();
   const OutlineText text;

@@ -172,7 +172,7 @@ TEST(LookRegistryTest, SetCurrentRefusesIncompatibleLooks) {
   registry.set_backend_caps(with_radial_gradients());
   EXPECT_TRUE(registry.set_current("fancy").has_value());
   EXPECT_EQ(registry.current()->info().id, "fancy");
-  EXPECT_EQ(registry.available().size(), 4u);
+  EXPECT_EQ(registry.available().size(), 4U);
 
   ASSERT_TRUE(registry.set_current("counted").has_value());
   const std::shared_ptr<const look::ControlLook> first = registry.current();

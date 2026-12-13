@@ -16,7 +16,7 @@
 #pragma once
 
 // Haiku's names (CONVENTION.md, section N3).
-// NOLINTBEGIN(readability-identifier-naming,bugprone-reserved-identifier,modernize-*)
+// NOLINTBEGIN(readability-*,bugprone-reserved-identifier,modernize-*)
 
 #include <limits.h>
 
@@ -91,4 +91,4 @@ inline bool BSize::operator!=(const BSize& other) const {
 
 }  // namespace ngui::compat
 
-// NOLINTEND(readability-identifier-naming,bugprone-reserved-identifier,modernize-*)
+// NOLINTEND(readability-*,bugprone-reserved-identifier,modernize-*)

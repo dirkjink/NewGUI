@@ -81,12 +81,12 @@ class LIBNGUI_EXPORT TwoDimensionalLayout : public AbstractLayout {
   void do_layout() override;
 
   /// \a size with the insets.
-  gfx::Size add_insets(gfx::Size size);
+  [[nodiscard]] gfx::Size add_insets(gfx::Size size) const;
   /// The heights with the top and bottom insets.
   void add_insets(float* min_height, float* max_height,
-                  float* preferred_height);
+                  float* preferred_height) const;
   /// \a size without the insets.
-  gfx::Size subtract_insets(gfx::Size size);
+  [[nodiscard]] gfx::Size subtract_insets(gfx::Size size) const;
 
   /// Before the constraints of \a orientation are asked for.
   virtual void prepare_items(layout::Orientation orientation);

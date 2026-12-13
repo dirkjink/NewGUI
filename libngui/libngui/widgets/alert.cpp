@@ -17,9 +17,9 @@
  *      John Scipione, jscipione@gmail.com
  */
 
+#include <algorithm>
 #include <libngui/widgets/alert.hpp>
 
-#include <algorithm>
 #include <cmath>
 #include <string>
 #include <utility>
@@ -50,19 +50,19 @@ namespace {
 
 constexpr std::uint32_t alert_button_msg = four_char_code("ALTB");
 
-constexpr float button_offset_spacing = 62.0f;
-constexpr float button_usual_width = 55.0f;
-constexpr float icon_stripe_width_factor = 5.0f;
+constexpr float button_offset_spacing = 62.0F;
+constexpr float button_usual_width = 55.0F;
+constexpr float icon_stripe_width_factor = 5.0F;
 
-constexpr float window_min_width = 310.0f;
-constexpr float window_offset_min_width = 335.0f;
+constexpr float window_min_width = 310.0F;
+constexpr float window_offset_min_width = 335.0F;
 
 // Haiku's BControlLook::ComposeIconSize(B_LARGE_ICON): 32 pixels, scaled
 // with the plain font (12 pixels: 32).
 float large_icon_size() {
   return std::ceil(
-      32.0f * text::TextSystem::get_default().font_size(text::FontRole::plain) /
-      12.0f);
+      32.0F * text::TextSystem::get_default().font_size(text::FontRole::plain) /
+      12.0F);
 }
 
 // The screen the point is on (the primary one, without a platform 640 ×
@@ -182,7 +182,7 @@ class AlertIconView : public View {
     const float spacing = look().default_label_spacing(context.text);
     const gfx::Rect icon_bounds = icon_->bounds();
     const gfx::Rect target{spacing * 3, spacing,
-                           spacing * 3 + icon_bounds.width(),
+                           (spacing * 3) + icon_bounds.width(),
                            spacing + icon_bounds.height()};
     const gfx::Bitmap* icon = icon_.get();
     // NewGUI: a type icon is drawn for the device pixels
@@ -300,7 +300,9 @@ void Alert::create_type_icon() {
   static_cast<AlertIconView*>(icon_view_)->set_bitmap(std::move(icon), name);
 }
 
-void Alert::set_text(std::string_view text) { text_view()->set_text(text); }
+void Alert::set_text(std::string_view text) const {
+  text_view()->set_text(text);
+}
 
 void Alert::set_button_spacing(ButtonSpacing spacing) {
   button_spacing_ = spacing;
@@ -343,7 +345,8 @@ std::expected<Messenger, Error> Alert::go(
 
 void Alert::message_received(Message* message) {
   if (message->what != alert_button_msg) {
-    return Window::message_received(message);
+    Window::message_received(message);
+    return;
   }
 
   const std::int32_t which = message->get_int32("which", -1);
@@ -406,9 +409,9 @@ gfx::Point Alert::alert_position(float width, float height) {
   }
   const gfx::Rect screen_frame = screen_frame_at(where);
 
-  result.x = screen_frame.x0 + (screen_frame.width() / 2.0f) - (width / 2.0f);
-  result.y = screen_frame.y0 + (screen_frame.height() / 4.0f) -
-             std::ceil(height / 3.0f);
+  result.x = screen_frame.x0 + (screen_frame.width() / 2.0F) - (width / 2.0F);
+  result.y = screen_frame.y0 + (screen_frame.height() / 4.0F) -
+             std::ceil(height / 3.0F);
 
   return result;
 }
@@ -471,7 +474,7 @@ Button* Alert::create_button(std::int32_t which, std::string_view label) {
 void Alert::prepare(const gfx::Rect* parent_frame) {
   // Tweaks the layout according to the configuration.
   const float font_factor =
-      text::TextSystem::get_default().font_size(text::FontRole::plain) / 11.0f;
+      text::TextSystem::get_default().font_size(text::FontRole::plain) / 11.0F;
 
   auto* icon_view = static_cast<AlertIconView*>(icon_view_);
   if (icon_view->bitmap() == nullptr) {
@@ -494,9 +497,7 @@ void Alert::prepare(const gfx::Rect* parent_frame) {
       float width;
       button->get_preferred_size(&width, nullptr);
 
-      if (width > max_width) {
-        max_width = width;
-      }
+      max_width = std::max(width, max_width);
     }
     for (std::int32_t index = 0; index < count_buttons(); index++) {
       Button* button = button_at(index);
@@ -533,8 +534,8 @@ gfx::Point Alert::position_in(const gfx::Rect& frame) const {
   const float height = bounds().height();
 
   gfx::Point point{
-      frame.x0 + (frame.width() / 2.0f) - (width / 2.0f),
-      frame.y0 + (frame.height() / 4.0f) - std::ceil(height / 3.0f)};
+      frame.x0 + (frame.width() / 2.0F) - (width / 2.0F),
+      frame.y0 + (frame.height() / 4.0F) - std::ceil(height / 3.0F)};
 
   const gfx::Rect screen_frame =
       screen_frame_at(gfx::Point{frame.x0, frame.y0});
@@ -551,9 +552,7 @@ gfx::Point Alert::position_in(const gfx::Rect& frame) const {
   }
 
   // lower the window down if it is covering the window tab
-  if (point.y < frame.y0) {
-    point.y = frame.y0;
-  }
+  point.y = std::max(point.y, frame.y0);
 
   // clip the y position within the vertical edges of the screen
   if (point.y < screen_frame.y0) {

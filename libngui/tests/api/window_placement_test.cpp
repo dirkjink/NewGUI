@@ -233,7 +233,7 @@ TEST(WindowPlacementTest, UpdatesWaitWhileDisabled) {
   app.on_window([&](Window& window) { after_second = window.frame_count(); });
 
   // Then
-  EXPECT_GT(before, 0u);
+  EXPECT_GT(before, 0U);
   EXPECT_EQ(while_disabled, before);
   EXPECT_EQ(after_enabled, before + 1);
   EXPECT_EQ(after_second, after_enabled);
@@ -392,7 +392,7 @@ TEST(WindowPlacementTest, TheFrameAroundTheWindowAndItsAlignment) {
     (void)settings.add_float("tab location", 20);
     set_settings = window.set_decorator_settings(settings);
     get_settings = window.get_decorator_settings(&settings);
-    offscreen = window.is_offscreen_window();
+    offscreen = ngui::Window::is_offscreen_window();
     initial = window.get_window_alignment();
     aligned =
         window.set_window_alignment(WindowAlignment::pixel, 8, 2, 4, 0, 16);

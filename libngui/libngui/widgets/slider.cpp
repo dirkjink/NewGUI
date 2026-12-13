@@ -25,9 +25,9 @@
  *      Marc Flerackers (mflerackers@androme.be)
  */
 
+#include <algorithm>
 #include <libngui/widgets/slider.hpp>
 
-#include <algorithm>
 #include <cmath>
 #include <optional>
 
@@ -128,7 +128,7 @@ void Slider::init_object() {
 
   update_text_.clear();
   min_size_ = {-1, -1};
-  max_update_text_width_ = -1.0f;
+  max_update_text_width_ = -1.0F;
 }
 
 void Slider::attached_to_window() {
@@ -160,7 +160,7 @@ void Slider::frame_resized(float w, float h) {
 
   BRect bounds(to_brect(this->bounds()));
 
-  if (bounds.right <= 0.0f || bounds.bottom <= 0.0f) {
+  if (bounds.right <= 0.0F || bounds.bottom <= 0.0F) {
     return;
   }
 
@@ -199,13 +199,9 @@ void Slider::key_down(std::string_view bytes) {
       return;
   }
 
-  if (new_value < min_value_) {
-    new_value = min_value_;
-  }
+  new_value = std::max<int64_t>(new_value, min_value_);
 
-  if (new_value > max_value_) {
-    new_value = max_value_;
-  }
+  new_value = std::min<int64_t>(new_value, max_value_);
 
   if (new_value != value()) {
     initial_location_ = location();
@@ -333,13 +329,9 @@ const std::string& Slider::min_limit_label() const { return min_limit_label_; }
 const std::string& Slider::max_limit_label() const { return max_limit_label_; }
 
 void Slider::set_value(std::int32_t value) {
-  if (value < min_value_) {
-    value = min_value_;
-  }
+  value = std::max(value, min_value_);
 
-  if (value > max_value_) {
-    value = max_value_;
-  }
+  value = std::min(value, max_value_);
 
   if (value == this->value()) {
     return;
@@ -369,13 +361,9 @@ std::int32_t Slider::value_for_point(gfx::Point location) const {
     position = min + (max - location.y);
   }
 
-  if (position < min) {
-    position = min;
-  }
+  position = std::max(position, min);
 
-  if (position > max) {
-    position = max;
-  }
+  position = std::min(position, max);
 
   // NewGUI: no room to move gives the minimum (Haiku divided by zero)
   if (max <= min) {
@@ -392,13 +380,13 @@ std::int32_t Slider::value_for_point(gfx::Point location) const {
 }
 
 void Slider::set_position(float position) {
-  if (position <= 0.0f) {
+  if (position <= 0.0F) {
     set_value(min_value_);
-  } else if (position >= 1.0f) {
+  } else if (position >= 1.0F) {
     set_value(max_value_);
   } else {
     set_value((std::int32_t)std::clamp(
-        (double)(position * distance(min_value_, max_value_) +
+        (double)((position * distance(min_value_, max_value_)) +
                  (float)min_value_),
         (double)min_value_, (double)max_value_));
   }
@@ -406,8 +394,8 @@ void Slider::set_position(float position) {
 
 float Slider::position() const {
   float range = distance(min_value_, max_value_);
-  if (range == 0.0f) {
-    range = 1.0f;
+  if (range == 0.0F) {
+    range = 1.0F;
   }
 
   return distance(min_value_, value()) / range;
@@ -487,18 +475,18 @@ void Slider::draw_focus_mark(look::DrawContext& context) {
   view.SetHighColor(view.UiColor(compat::B_KEYBOARD_NAVIGATION_COLOR));
 
   if (style_ == ThumbStyle::block) {
-    frame.left += 2.0f;
-    frame.top += 2.0f;
-    frame.right -= 3.0f;
-    frame.bottom -= 3.0f;
+    frame.left += 2.0F;
+    frame.top += 2.0F;
+    frame.right -= 3.0F;
+    frame.bottom -= 3.0F;
     view.StrokeRect(frame);
   } else {
     if (orientation_ == layout::Orientation::horizontal) {
-      view.StrokeLine(BPoint(frame.left, frame.bottom + 2.0f),
-                      BPoint(frame.right, frame.bottom + 2.0f));
+      view.StrokeLine(BPoint(frame.left, frame.bottom + 2.0F),
+                      BPoint(frame.right, frame.bottom + 2.0F));
     } else {
-      view.StrokeLine(BPoint(frame.left - 2.0f, frame.top),
-                      BPoint(frame.left - 2.0f, frame.bottom));
+      view.StrokeLine(BPoint(frame.left - 2.0F, frame.top),
+                      BPoint(frame.left - 2.0F, frame.bottom));
     }
   }
 
@@ -523,7 +511,7 @@ void Slider::draw_text(look::DrawContext& context) {
   if (orientation() == layout::Orientation::horizontal) {
     if (!label().empty()) {
       look.draw_label(context, label(), base, flags,
-                      gfx::Point{0.0f, std::ceil(font_height.ascent)}, &text);
+                      gfx::Point{0.0F, std::ceil(font_height.ascent)}, &text);
     }
 
     // the update text is updated in set_value() only
@@ -536,7 +524,7 @@ void Slider::draw_text(look::DrawContext& context) {
 
     if (!min_limit_label_.empty()) {
       look.draw_label(context, min_limit_label_, base, flags,
-                      gfx::Point{0.0f, bounds.bottom - font_height.descent},
+                      gfx::Point{0.0F, bounds.bottom - font_height.descent},
                       &text);
     }
 
@@ -555,7 +543,7 @@ void Slider::draw_text(look::DrawContext& context) {
     if (!label().empty()) {
       look.draw_label(
           context, label(), base, flags,
-          gfx::Point{(bounds.Width() - string_width(label())) / 2.0f,
+          gfx::Point{(bounds.Width() - string_width(label())) / 2.0F,
                      base_line},
           &text);
       base_line += line_height;
@@ -564,7 +552,7 @@ void Slider::draw_text(look::DrawContext& context) {
     if (!max_limit_label_.empty()) {
       look.draw_label(
           context, max_limit_label_, base, flags,
-          gfx::Point{(bounds.Width() - string_width(max_limit_label_)) / 2.0f,
+          gfx::Point{(bounds.Width() - string_width(max_limit_label_)) / 2.0F,
                      base_line},
           &text);
     }
@@ -574,7 +562,7 @@ void Slider::draw_text(look::DrawContext& context) {
     if (!min_limit_label_.empty()) {
       look.draw_label(
           context, min_limit_label_, base, flags,
-          gfx::Point{(bounds.Width() - string_width(min_limit_label_)) / 2.0f,
+          gfx::Point{(bounds.Width() - string_width(min_limit_label_)) / 2.0F,
                      base_line},
           &text);
       base_line -= line_height;
@@ -583,7 +571,7 @@ void Slider::draw_text(look::DrawContext& context) {
     if (!update_text_.empty()) {
       look.draw_label(
           context, update_text_, base, flags,
-          gfx::Point{(bounds.Width() - string_width(update_text_)) / 2.0f,
+          gfx::Point{(bounds.Width() - string_width(update_text_)) / 2.0F,
                      base_line},
           &text);
     }
@@ -621,9 +609,9 @@ gfx::Rect Slider::bar_frame() const {
 
   float thumb_inset;
   if (style_ == ThumbStyle::block) {
-    thumb_inset = 8.0f;
+    thumb_inset = 8.0F;
   } else {
-    thumb_inset = 7.0f;
+    thumb_inset = 7.0F;
   }
   // NewGUI: room for the look's thumb at the ends (18.14)
   if (const std::optional<gfx::Size> thumb = look_thumb_size()) {
@@ -636,11 +624,11 @@ gfx::Rect Slider::bar_frame() const {
   if (orientation() == layout::Orientation::horizontal) {
     frame.left = thumb_inset;
     frame.top =
-        6.0f + (has_label || !update_text_.empty() ? text_height + 4.0f : 0.0f);
+        6.0F + (has_label || !update_text_.empty() ? text_height + 4.0F : 0.0F);
     frame.right -= thumb_inset;
     frame.bottom = frame.top + bar_thickness_;
   } else {
-    frame.left = std::floor((frame.Width() - bar_thickness_) / 2.0f);
+    frame.left = std::floor((frame.Width() - bar_thickness_) / 2.0F);
     frame.top = thumb_inset;
     if (has_label) {
       frame.top += text_height;
@@ -674,11 +662,11 @@ gfx::Rect Slider::hash_marks_frame() const {
   BRect frame(to_brect(bar_frame()));
 
   if (orientation_ == layout::Orientation::horizontal) {
-    frame.top -= 6.0f;
-    frame.bottom += 6.0f;
+    frame.top -= 6.0F;
+    frame.bottom += 6.0F;
   } else {
-    frame.left -= 6.0f;
-    frame.right += 6.0f;
+    frame.left -= 6.0F;
+    frame.right += 6.0F;
   }
 
   return FromBRect(frame);
@@ -702,17 +690,19 @@ gfx::Rect Slider::thumb_frame() const {
   if (const std::optional<gfx::Size> thumb =
           style_ == ThumbStyle::block ? look_thumb_size() : std::nullopt) {
     const BRect bar(to_brect(bar_frame()));
-    const float position = std::floor(
-        this->position() * (max_position() - min_position()) + min_position());
+    const float position =
+        std::floor((this->position() * (max_position() - min_position())) +
+                   min_position());
     if (orientation() == layout::Orientation::horizontal) {
       frame.left = position - std::floor((thumb->w - 1) / 2);
       frame.right = frame.left + thumb->w - 1;
-      frame.top = std::round((bar.top + bar.bottom + 1) / 2 - thumb->h / 2);
+      frame.top = std::round(((bar.top + bar.bottom + 1) / 2) - (thumb->h / 2));
       frame.bottom = frame.top + thumb->h - 1;
     } else {
       frame.top = position - std::floor((thumb->h - 1) / 2);
       frame.bottom = frame.top + thumb->h - 1;
-      frame.left = std::round((bar.left + bar.right + 1) / 2 - thumb->w / 2);
+      frame.left =
+          std::round(((bar.left + bar.right + 1) / 2) - (thumb->w / 2));
       frame.right = frame.left + thumb->w - 1;
     }
     return FromBRect(frame);
@@ -720,7 +710,7 @@ gfx::Rect Slider::thumb_frame() const {
 
   if (style_ == ThumbStyle::block) {
     if (orientation() == layout::Orientation::horizontal) {
-      frame.left = std::floor(position() * (max_position() - min_position()) +
+      frame.left = std::floor((position() * (max_position() - min_position())) +
                               min_position()) -
                    8;
       frame.top =
@@ -729,7 +719,7 @@ gfx::Rect Slider::thumb_frame() const {
       frame.bottom = frame.top + bar_thickness_ + 7;
     } else {
       frame.left = std::floor((frame.Width() - bar_thickness_) / 2) - 4;
-      frame.top = std::floor(position() * (max_position() - min_position()) +
+      frame.top = std::floor((position() * (max_position() - min_position())) +
                              min_position()) -
                   8;
       frame.right = frame.left + bar_thickness_ + 7;
@@ -737,7 +727,7 @@ gfx::Rect Slider::thumb_frame() const {
     }
   } else {
     if (orientation() == layout::Orientation::horizontal) {
-      frame.left = std::floor(position() * (max_position() - min_position()) +
+      frame.left = std::floor((position() * (max_position() - min_position())) +
                               min_position()) -
                    6;
       frame.right = frame.left + 12;
@@ -855,7 +845,7 @@ gfx::Color Slider::bar_color() const { return bar_color_; }
 void Slider::use_fill_color(bool use_fill, const gfx::Color* bar_color) {
   use_fill_color_ = use_fill;
 
-  if (use_fill && bar_color) {
+  if (use_fill && (bar_color != nullptr)) {
     fill_color_ = *bar_color;
   }
 
@@ -863,7 +853,7 @@ void Slider::use_fill_color(bool use_fill, const gfx::Color* bar_color) {
 }
 
 bool Slider::fill_color(gfx::Color* bar_color) const {
-  if (bar_color && use_fill_color_) {
+  if ((bar_color != nullptr) && use_fill_color_) {
     *bar_color = fill_color_;
   }
 
@@ -885,8 +875,8 @@ void Slider::set_orientation(layout::Orientation posture) {
 float Slider::bar_thickness() const { return bar_thickness_; }
 
 void Slider::set_bar_thickness(float thickness) {
-  if (thickness < 1.0f) {
-    thickness = 1.0f;
+  if (thickness < 1.0F) {
+    thickness = 1.0F;
   } else {
     thickness = std::round(thickness);
   }
@@ -952,9 +942,9 @@ gfx::Size Slider::max_size() {
 gfx::Size Slider::preferred_size() {
   gfx::Size preferred_size = validate_min_size();
   if (orientation_ == layout::Orientation::horizontal) {
-    preferred_size.w = std::max(100.0f, preferred_size.w);
+    preferred_size.w = std::max(100.0F, preferred_size.w);
   } else {
-    preferred_size.h = std::max(100.0f, preferred_size.h);
+    preferred_size.h = std::max(100.0F, preferred_size.h);
   }
 
   // NewGUI: pixel counts
@@ -1021,19 +1011,19 @@ std::optional<gfx::Size> Slider::look_thumb_size() const {
 float Slider::min_position() const {
   BRect bar(to_brect(bar_frame()));
   if (orientation_ == layout::Orientation::horizontal) {
-    return bar.left + 1.0f;
+    return bar.left + 1.0F;
   }
 
-  return bar.bottom - 1.0f;
+  return bar.bottom - 1.0F;
 }
 
 float Slider::max_position() const {
   BRect bar(to_brect(bar_frame()));
   if (orientation_ == layout::Orientation::horizontal) {
-    return bar.right - 1.0f;
+    return bar.right - 1.0F;
   }
 
-  return bar.top + 1.0f;
+  return bar.top + 1.0F;
 }
 
 gfx::Size Slider::validate_min_size() {
@@ -1044,16 +1034,16 @@ gfx::Size Slider::validate_min_size() {
 
   const text::FontHeight font_height = font_height_of(*this);
 
-  float width = 0.0f;
-  float height = 0.0f;
+  float width = 0.0F;
+  float height = 0.0F;
 
-  if (max_update_text_width_ < 0.0f) {
+  if (max_update_text_width_ < 0.0F) {
     max_update_text_width_ = max_update_text_width();
   }
 
   const bool has_label = !label().empty();
   if (orientation() == layout::Orientation::horizontal) {
-    height = 12.0f + bar_thickness_;
+    height = 12.0F + bar_thickness_;
     std::int32_t rows = 0;
 
     float label_width = 0;
@@ -1063,7 +1053,7 @@ gfx::Size Slider::validate_min_size() {
       label_width = string_width(label());
       label_rows = 1;
     }
-    if (max_update_text_width_ > 0.0f) {
+    if (max_update_text_width_ > 0.0F) {
       if (label_width > 0) {
         label_width += label_spacing;
       }
@@ -1084,23 +1074,19 @@ gfx::Size Slider::validate_min_size() {
       width += string_width(max_limit_label());
     }
 
-    if (label_width > width) {
-      width = label_width;
-    }
-    if (width < 32.0f) {
-      width = 32.0f;
-    }
+    width = std::max(label_width, width);
+    width = std::max(width, 32.0F);
 
     if (!min_limit_label().empty() || !max_limit_label().empty()) {
       rows++;
     }
 
     height += (float)rows * (std::ceil(font_height.ascent) +
-                             std::ceil(font_height.descent) + 4.0f);
+                             std::ceil(font_height.descent) + 4.0F);
   } else {
     // B_VERTICAL
-    width = 12.0f + bar_thickness_;
-    height = 32.0f;
+    width = 12.0F + bar_thickness_;
+    height = 32.0F;
 
     float line_height_no_leading =
         std::ceil(font_height.ascent) + std::ceil(font_height.descent);
@@ -1120,7 +1106,7 @@ gfx::Size Slider::validate_min_size() {
       label_width = std::max(label_width, string_width(min_limit_label()));
       height += line_height_no_leading;
     }
-    if (max_update_text_width_ > 0.0f) {
+    if (max_update_text_width_ > 0.0F) {
       label_width = std::max(label_width, max_update_text_width_);
       height +=
           !min_limit_label().empty() ? line_height : line_height_no_leading;

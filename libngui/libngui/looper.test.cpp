@@ -182,7 +182,7 @@ TEST(LooperTest, ManyThreadsCanSendAtOnce) {
   for (std::uint32_t sender = 0; sender < 4; sender++) {
     senders.emplace_back([&, sender] {
       for (std::uint32_t i = 0; i < 1000; i++) {
-        (void)looper.send_message(sender * 10000 + i);
+        (void)looper.send_message((sender * 10000) + i);
       }
     });
   }
@@ -201,7 +201,7 @@ TEST(LooperTest, ManyThreadsCanSendAtOnce) {
     }
     const auto what = static_cast<std::uint32_t>(std::stoul(entry.substr(7)));
     const std::uint32_t sender = what / 10000;
-    ASSERT_LT(sender, 4u);
+    ASSERT_LT(sender, 4U);
     if (count[sender] > 0) {
       EXPECT_GT(what % 10000, last[sender]);
     }

@@ -27,12 +27,14 @@ class OutlineFuzzItem : public ngui::widgets::ListItem {
   OutlineFuzzItem(std::uint8_t key)
       : ngui::widgets::ListItem(key % 4, (key & 0x10) != 0), key_(key) {}
 
-  void draw_item(ngui::View*, ngui::look::DrawContext&, ngui::gfx::Rect,
-                 const ngui::gfx::Color&, bool) override {}
+  void draw_item(ngui::View* /*owner*/, ngui::look::DrawContext& /*context*/,
+                 ngui::gfx::Rect /*frame*/,
+                 const ngui::gfx::Color& /*text_color*/,
+                 bool /*complete*/) override {}
 
-  void update(ngui::View*, const ngui::text::TextSystem&,
-              const ngui::text::Font*) override {
-    set_height(static_cast<float>(key_ % 32) / 2.0f);
+  void update(ngui::View* /*owner*/, const ngui::text::TextSystem& /*text*/,
+              const ngui::text::Font* /*font*/) override {
+    set_height(static_cast<float>(key_ % 32) / 2.0F);
   }
 
   [[nodiscard]] std::uint8_t key() const { return key_; }

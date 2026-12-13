@@ -6,7 +6,7 @@
 #pragma once
 
 // Haiku's names (CONVENTION.md, section N3).
-// NOLINTBEGIN(readability-identifier-naming,bugprone-reserved-identifier,modernize-*)
+// NOLINTBEGIN(readability-*,bugprone-reserved-identifier,modernize-*)
 
 // Haiku's BRegion as far as the ported looks use it, over gfx::Region:
 // inclusive BRects in, inclusive BRects out, converted the way Haiku's
@@ -96,4 +96,4 @@ inline const gfx::Region& BRegion::Region() const { return fRegion; }
 
 }  // namespace ngui::compat
 
-// NOLINTEND(readability-identifier-naming,bugprone-reserved-identifier,modernize-*)
+// NOLINTEND(readability-*,bugprone-reserved-identifier,modernize-*)

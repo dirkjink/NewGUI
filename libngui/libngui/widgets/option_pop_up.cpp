@@ -154,7 +154,7 @@ void OptionPopUp::attached_to_window() {
   Menu* menu = menu_field_->menu();
   if (menu != nullptr) {
     float label_width = string_width(menu_field_->label());
-    if (label_width > 0.f) {
+    if (label_width > 0.F) {
       label_width += label_space;
     }
     menu_field_->set_divider(label_width);
@@ -172,7 +172,7 @@ void OptionPopUp::set_label(std::string_view text) {
   // We are not sure the menu can keep the whole
   // string as label, so we check against the current label
   float new_width = string_width(menu_field_->label());
-  if (new_width > 0.f) {
+  if (new_width > 0.F) {
     new_width += label_space;
   }
   menu_field_->set_divider(new_width);

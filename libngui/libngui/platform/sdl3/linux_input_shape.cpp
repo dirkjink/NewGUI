@@ -299,7 +299,7 @@ bool set_input_shape_x11(void* display, std::uint64_t window,
   }
   int event_base = 0;
   int error_base = 0;
-  if (!shape->query_extension(x_display, &event_base, &error_base)) {
+  if (shape->query_extension(x_display, &event_base, &error_base) == 0) {
     return false;
   }
   const auto x_window = static_cast<::Window>(window);

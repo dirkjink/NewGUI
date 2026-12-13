@@ -23,11 +23,16 @@ bool is_valid_utf8(std::string_view text) {
   std::size_t i = 0;
   while (i < text.size()) {
     const auto lead = static_cast<unsigned char>(text[i]);
-    const std::size_t length = lead < 0x80           ? 1
-                               : (lead >> 5) == 0x6  ? 2
-                               : (lead >> 4) == 0xe  ? 3
-                               : (lead >> 3) == 0x1e ? 4
-                                                     : 0;
+    std::size_t length = 0;
+    if (lead < 0x80) {
+      length = 1;
+    } else if ((lead >> 5) == 0x6) {
+      length = 2;
+    } else if ((lead >> 4) == 0xe) {
+      length = 3;
+    } else if ((lead >> 3) == 0x1e) {
+      length = 4;
+    }
     if (length == 0 || i + length > text.size()) {
       return false;
     }

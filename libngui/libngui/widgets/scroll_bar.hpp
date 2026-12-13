@@ -89,9 +89,9 @@ class LIBNGUI_EXPORT ScrollBar : public View {
   /// The mouse wheel and the repeat of a held button.
   void message_received(Message* message) override;
   /// Starts dragging the thumb or scrolling by a step.
-  void mouse_down(gfx::Point where) override;
+  void mouse_down(gfx::Point point) override;
   /// Drags the thumb, or pauses a repeat outside its button.
-  void mouse_moved(gfx::Point where, MouseTransit transit,
+  void mouse_moved(gfx::Point point, MouseTransit transit,
                    const Message* drag_message) override;
   /// Ends dragging or repeating.
   void mouse_up(gfx::Point where) override;
@@ -168,7 +168,7 @@ class LIBNGUI_EXPORT ScrollBar : public View {
   [[nodiscard]] bool double_arrows() const;
   void update_thumb_frame();
   [[nodiscard]] float value_for(gfx::Point where) const;
-  [[nodiscard]] std::int32_t button_for(gfx::Point where) const;
+  [[nodiscard]] std::int32_t button_for(gfx::Point point) const;
   [[nodiscard]] gfx::Rect button_rect_for(std::int32_t button) const;
   void update_target_value(gfx::Point where);
   void update_arrow_buttons();
@@ -177,10 +177,10 @@ class LIBNGUI_EXPORT ScrollBar : public View {
 
   float min_;
   float max_;
-  float small_step_ = 1.0f;
-  float large_step_ = 10.0f;
-  float value_ = 0.0f;
-  float proportion_ = 0.0f;
+  float small_step_ = 1.0F;
+  float large_step_ = 10.0F;
+  float value_ = 0.0F;
+  float proportion_ = 0.0F;
   View* target_ = nullptr;
   layout::Orientation orientation_;
 

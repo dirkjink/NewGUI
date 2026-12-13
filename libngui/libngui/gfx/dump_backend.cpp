@@ -49,7 +49,7 @@ ImageHandle DumpBackend::create_image(const extension::PixelData& pixels) {
   return ++last_image_;
 }
 
-void DumpBackend::release_image(ImageHandle) {}
+void DumpBackend::release_image(ImageHandle /*image*/) {}
 
 extension::SurfaceRef DumpBackend::create_window_surface(
     const extension::NativeWindow& window, extension::SurfaceKind kind) {

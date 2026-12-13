@@ -17,9 +17,9 @@
  *      Ingo Weinhold <ingo_weinhold@gmx.de>
  */
 
+#include <algorithm>
 #include <libngui/widgets/label.hpp>
 
-#include <algorithm>
 #include <cmath>
 #include <vector>
 
@@ -76,11 +76,11 @@ void Label::attached_to_window() {
 void Label::get_preferred_size(float* width, float* height) {
   validate_preferred_size();
 
-  if (width) {
+  if (width != nullptr) {
     *width = preferred_size_.w;
   }
 
-  if (height) {
+  if (height != nullptr) {
     *height = preferred_size_.h;
   }
 }
@@ -101,7 +101,8 @@ gfx::Size Label::preferred_size() {
 }
 
 void Label::resize_to_preferred() {
-  float width, height;
+  float width;
+  float height;
   get_preferred_size(&width, &height);
 
   // Resize the width only for B_ALIGN_LEFT (if its large enough already, that
@@ -152,9 +153,9 @@ void Label::draw(look::DrawContext& context) {
     }
 
     float y = (bounds.y0 + bounds_bottom - std::ceil(font_height.descent)) -
-              std::ceil(font_height.ascent + font_height.descent +
-                        font_height.leading) *
-                  static_cast<float>(lines.size() - i - 1);
+              (std::ceil(font_height.ascent + font_height.descent +
+                         font_height.leading) *
+               static_cast<float>(lines.size() - i - 1));
     float x;
     switch (align_) {
       case layout::HorizontalAlignment::right:
@@ -162,11 +163,11 @@ void Label::draw(look::DrawContext& context) {
         break;
 
       case layout::HorizontalAlignment::center:
-        x = (bounds_width - width) / 2.0f;
+        x = (bounds_width - width) / 2.0F;
         break;
 
       default:
-        x = 0.0f;
+        x = 0.0F;
         break;
     }
 
@@ -248,16 +249,14 @@ gfx::Size Label::validate_preferred_size() {
 
 float Label::label_width(std::string_view text) {
   if (text.empty()) {
-    return 0.0f;
+    return 0.0F;
   }
 
-  float max_width = 0.0f;
+  float max_width = 0.0F;
   for (std::string_view line : split_lines(text)) {
     float width = ngui::details::ViewText::width(
         own_font(), text::TextSystem::get_default(), line);
-    if (max_width < width) {
-      max_width = width;
-    }
+    max_width = std::max(max_width, width);
   }
 
   return max_width;

@@ -38,7 +38,10 @@ float text_width(const View* parent, std::string_view text) {
 
 template <typename T>
 int compare_values(T a, T b) {
-  return a < b ? -1 : (a > b ? 1 : 0);
+  if (a < b) {
+    return -1;
+  }
+  return a > b ? 1 : 0;
 }
 
 unsigned char fold_case(char c) {
@@ -72,14 +75,14 @@ float TitledColumn::get_preferred_width(Field* field, View* parent) const {
   if (field != nullptr) {
     return Column::get_preferred_width(field, parent);
   }
-  return text_width(parent, title_) + 2 * text_margin;
+  return text_width(parent, title_) + (2 * text_margin);
 }
 
 void TitledColumn::draw_string(std::string_view string, View* /* owner*/,
                                look::DrawContext& context, gfx::Rect rect,
                                const gfx::Color& color) {
   const text::TextSystem& text = context.text;
-  const float available = rect.width() - 2 * text_margin;
+  const float available = rect.width() - (2 * text_margin);
   if (string.empty() || available <= 0) {
     return;
   }
@@ -139,7 +142,7 @@ void StringColumn::draw_field(Field* field, View* owner,
                               look::DrawContext& context, gfx::Rect rect,
                               const gfx::Color& text_color) {
   const std::string& string = static_cast<StringField*>(field)->string();
-  const float available = rect.width() - 2 * text_margin;
+  const float available = rect.width() - (2 * text_margin);
   if (available <= 0) {
     return;
   }
@@ -166,7 +169,7 @@ int StringColumn::compare_fields(Field* field1, Field* field2) {
   }
 
   const int bytes = first.compare(second);
-  return bytes < 0 ? -1 : (bytes > 0 ? 1 : 0);
+  return compare_values(bytes, 0);
 }
 
 bool StringColumn::accepts_field(const Field* field) const {
@@ -184,7 +187,7 @@ float StringColumn::get_preferred_width(Field* field, View* parent) const {
     return TitledColumn::get_preferred_width(field, parent);
   }
   return text_width(parent, static_cast<StringField*>(field)->string()) +
-         2 * text_margin;
+         (2 * text_margin);
 }
 
 // #pragma mark - DateField
@@ -205,7 +208,7 @@ void DateColumn::draw_field(Field* field, View* owner,
                             look::DrawContext& context, gfx::Rect rect,
                             const gfx::Color& text_color) {
   const std::time_t time = static_cast<DateField*>(field)->unix_time();
-  const float available = rect.width() - 2 * text_margin;
+  const float available = rect.width() - (2 * text_margin);
   for (int form = 0; form < date_forms - 1; form++) {
     const std::string text = format_time(time, form);
     if (ngui::details::ViewText::width(context.font, context.text, text) <=
@@ -241,7 +244,7 @@ float DateColumn::get_preferred_width(Field* field, View* parent) const {
   return text_width(
              parent,
              format_time(static_cast<DateField*>(field)->unix_time(), 0)) +
-         2 * text_margin;
+         (2 * text_margin);
 }
 
 std::string DateColumn::format_time(std::time_t time, int form) const {
@@ -301,7 +304,7 @@ float SizeColumn::get_preferred_width(Field* field, View* parent) const {
   }
   return text_width(parent,
                     format_size(static_cast<SizeField*>(field)->size())) +
-         2 * text_margin;
+         (2 * text_margin);
 }
 
 std::string SizeColumn::format_size(std::uint64_t size) {
@@ -365,7 +368,7 @@ float IntegerColumn::get_preferred_width(Field* field, View* parent) const {
   }
   return text_width(parent, number_format_.format(std::int64_t{
                                 static_cast<IntegerField*>(field)->value()})) +
-         2 * text_margin;
+         (2 * text_margin);
 }
 
 // #pragma mark - GraphColumn
@@ -381,8 +384,8 @@ void GraphColumn::draw_field(Field* field, View* owner,
       std::clamp(static_cast<IntegerField*>(field)->value(), 0, 100);
 
   // a frame inside the margins, two pixels off the row's edges
-  const gfx::Rect frame = {rect.x0 + text_margin / 2, rect.y0 + 2,
-                           rect.x1 - text_margin / 2, rect.y1 - 3};
+  const gfx::Rect frame = {rect.x0 + (text_margin / 2), rect.y0 + 2,
+                           rect.x1 - (text_margin / 2), rect.y1 - 3};
   if (frame.width() < 2 || frame.height() < 2) {
     return;
   }
@@ -437,13 +440,13 @@ void BitmapColumn::draw_field(Field* field, View* /* owner*/,
   }
 
   const gfx::Rect pixels = bitmap->bounds();
-  const float available = rect.width() - 2 * text_margin;
+  const float available = rect.width() - (2 * text_margin);
   if (pixels.is_empty() || available <= 0 || rect.height() <= 0) {
     return;
   }
 
   const float scale = std::min(
-      {1.0f, available / pixels.width(), rect.height() / pixels.height()});
+      {1.0F, available / pixels.width(), rect.height() / pixels.height()});
   const float width = std::round(pixels.width() * scale);
   const float height = std::round(pixels.height() * scale);
 
@@ -453,14 +456,14 @@ void BitmapColumn::draw_field(Field* field, View* /* owner*/,
       x = rect.x1 - text_margin - width;
       break;
     case layout::HorizontalAlignment::center:
-      x = std::round(rect.x0 + (rect.width() - width) / 2);
+      x = std::round(rect.x0 + ((rect.width() - width) / 2));
       break;
     case layout::HorizontalAlignment::left:
     case layout::HorizontalAlignment::unset:
     case layout::HorizontalAlignment::use_full_width:
       break;
   }
-  const float y = std::round(rect.y0 + (rect.height() - height) / 2);
+  const float y = std::round(rect.y0 + ((rect.height() - height) / 2));
   context.canvas.draw_image(bitmap->image(),
                             {0, 0, pixels.width(), pixels.height()},
                             {x, y, x + width, y + height});
@@ -479,8 +482,8 @@ float BitmapColumn::get_preferred_width(Field* field, View* parent) const {
     return TitledColumn::get_preferred_width(field, parent);
   }
   const gfx::Bitmap* bitmap = static_cast<BitmapField*>(field)->bitmap();
-  return (bitmap != nullptr ? bitmap->bounds().width() : 0.0f) +
-         2 * text_margin;
+  return (bitmap != nullptr ? bitmap->bounds().width() : 0.0F) +
+         (2 * text_margin);
 }
 
 }  // namespace ngui::widgets

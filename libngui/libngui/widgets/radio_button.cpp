@@ -108,7 +108,7 @@ void RadioButton::key_down(std::string_view bytes) {
       (bytes[0] == keys::enter || bytes[0] == keys::space)) {
     // override B_RETURN, which Control would use to toggle the value
     // but we don't allow setting the control to "off", only "on"
-    if (is_enabled() && !value()) {
+    if (is_enabled() && (value() == 0)) {
       set_value(control_on);
       (void)invoke();
     }
@@ -173,7 +173,7 @@ void RadioButton::get_preferred_size(float* width, float* height) {
         std::ceil(ngui::details::ViewText::width(own_font(), text, label()));
     preferred_height =
         std::max(preferred_height,
-                 std::ceil(6.0f + font_height.ascent + font_height.descent));
+                 std::ceil(6.0F + font_height.ascent + font_height.descent));
   }
 
   // NewGUI: pixel counts
@@ -224,7 +224,8 @@ void RadioButton::frame_resized(float new_width, float new_height) {
 }
 
 gfx::Size RadioButton::max_size() {
-  float width, height;
+  float width;
+  float height;
   get_preferred_size(&width, &height);
 
   return layout::LayoutUtils::compose_size(explicit_max_size(),
@@ -251,16 +252,16 @@ gfx::Rect RadioButton::knob_frame(const text::FontHeight& font_height) const {
   const look::Insets room =
       look().mark_focus_insets(text::TextSystem::get_default());
   const float left =
-      std::isfinite(room.left) ? std::max(0.0f, room.left) : 0.0f;
-  const float top = std::isfinite(room.top) ? std::max(2.0f, room.top) : 2.0f;
+      std::isfinite(room.left) ? std::max(0.0F, room.left) : 0.0F;
+  const float top = std::isfinite(room.top) ? std::max(2.0F, room.top) : 2.0F;
   if (const std::optional<float> side = look().control_height(
           look::ControlKind::radio_button, text::TextSystem::get_default())) {
     return {left, top, left + *side, top + *side};
   }
   // Same as CheckBox: Haiku's BRect(0, 2, ceilf(3 + ascent),
   // ceilf(5 + ascent)), inclusive
-  return {left, top, left + std::ceil(3.0f + font_height.ascent) + 1,
-          top - 2.0f + std::ceil(5.0f + font_height.ascent) + 1};
+  return {left, top, left + std::ceil(3.0F + font_height.ascent) + 1,
+          top - 2.0F + std::ceil(5.0F + font_height.ascent) + 1};
 }
 
 // #pragma mark - accessibility

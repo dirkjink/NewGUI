@@ -153,21 +153,21 @@ TEST(PrintJobTest, AJobHandsItsPagesToTheService) {
   EXPECT_EQ(dpi, 1200);
   EXPECT_EQ(service.name, "Report");
   EXPECT_EQ(service.last_settings.copies, 1);
-  ASSERT_EQ(service.printed.size(), 3u);
+  ASSERT_EQ(service.printed.size(), 3U);
   const print::PrintPage& first = service.printed[0];
   EXPECT_EQ(first.size, (gfx::Size{612, 792}));
-  ASSERT_EQ(first.placements.size(), 1u);
+  ASSERT_EQ(first.placements.size(), 1U);
   EXPECT_EQ(first.placements[0].list, square);
   EXPECT_EQ(first.placements[0].area, (gfx::Rect{0, 0, 100, 50}));
   EXPECT_EQ(first.placements[0].at, (gfx::Point{46, 56}));
-  EXPECT_FLOAT_EQ(first.placements[0].points_per_pixel, 0.75f);
+  EXPECT_FLOAT_EQ(first.placements[0].points_per_pixel, 0.75F);
   EXPECT_EQ(service.printed[1].size, (gfx::Size{612, 792}));
   EXPECT_TRUE(service.printed[1].placements.empty());
   const print::PrintPage& third = service.printed[2];
   EXPECT_EQ(third.size, (gfx::Size{792, 612}));
-  ASSERT_EQ(third.placements.size(), 1u);
+  ASSERT_EQ(third.placements.size(), 1U);
   EXPECT_EQ(third.placements[0].at, (gfx::Point{36, 36}));
-  EXPECT_FLOAT_EQ(third.placements[0].points_per_pixel, 1.5f);
+  EXPECT_FLOAT_EQ(third.placements[0].points_per_pixel, 1.5F);
 }
 
 // A view that notes is_printing() whenever it draws, into \a log ("P" or
@@ -179,7 +179,7 @@ class PrintSpy : public View {
       : View(frame, name, follow_left_top, ViewFlag::will_draw),
         log_(std::move(log)) {}
 
-  void draw(look::DrawContext&) override {
+  void draw(look::DrawContext& /*context*/) override {
     const std::scoped_lock lock(log_lock);
     log_->push_back((is_printing() ? "P" : "S") + std::string(name()));
   }
@@ -315,8 +315,8 @@ TEST(PrintJobTest, DrawViewPrintsWhatTheViewShows) {
   ASSERT_TRUE(drawn.has_value()) << drawn.error().message;
   ASSERT_TRUE(committed.has_value());
   ASSERT_TRUE(shot.has_value());
-  ASSERT_EQ(service.printed.size(), 1u);
-  ASSERT_EQ(service.printed[0].placements.size(), 1u);
+  ASSERT_EQ(service.printed.size(), 1U);
+  ASSERT_EQ(service.printed[0].placements.size(), 1U);
   const print::PrintPage::Placement& placement =
       service.printed[0].placements[0];
   EXPECT_EQ(placement.area, (gfx::Rect{5, 5, 45, 25}));
@@ -390,8 +390,8 @@ TEST(PrintJobTest, ItSaysWhatIsWrong) {
   EXPECT_EQ(jammed.error().code, ErrorCode::io_error);
 
   const print::Paper a4 = print::Paper::a4();
-  EXPECT_NEAR(a4.size.w, 595.28f, 0.01f);
-  EXPECT_NEAR(a4.size.h, 841.89f, 0.01f);
+  EXPECT_NEAR(a4.size.w, 595.28F, 0.01F);
+  EXPECT_NEAR(a4.size.h, 841.89F, 0.01F);
   EXPECT_EQ(print::Paper::standard().front(), a4);
   EXPECT_EQ(job.first_page(), 1);
   EXPECT_GE(job.last_page(), job.first_page());

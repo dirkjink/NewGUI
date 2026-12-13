@@ -54,7 +54,6 @@ class SimpleLayouter : public Layouter {
   void layout_max();
   void layout_standard();
 
- private:
   std::int32_t element_count_;
   std::int32_t spacing_;
   std::vector<ElementInfo> elements_;

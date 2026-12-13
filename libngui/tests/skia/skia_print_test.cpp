@@ -115,7 +115,7 @@ TEST(SkiaPrintTest, ThePdfPrinterWritesTheJob) {
 
   // Then
   ASSERT_TRUE(printed.has_value()) << printed.error().message;
-  ASSERT_EQ(printers.size(), 1u);
+  ASSERT_EQ(printers.size(), 1U);
   EXPECT_EQ(printers[0].name, print::pdf_file_printer);
   EXPECT_TRUE(printers[0].is_default);
   EXPECT_TRUE(printers[0].writes_file);
@@ -214,7 +214,7 @@ TEST(SkiaPrintTest, CupsGetsTheDocument) {
   const auto refused = print_squares(broken);
 
   // Then
-  ASSERT_EQ(printers.size(), 5u);
+  ASSERT_EQ(printers.size(), 5U);
   EXPECT_EQ(printers[0].name, "Office");
   EXPECT_EQ(printers[0].description, "Office printer");
   EXPECT_TRUE(printers[0].is_default);
@@ -264,7 +264,7 @@ TEST(SkiaPrintTest, WithoutCupsThereIsOnlyThePdfPrinter) {
   const auto without_file = print_squares(no_file);
 
   // Then
-  ASSERT_EQ(printers.size(), 1u);
+  ASSERT_EQ(printers.size(), 1U);
   EXPECT_TRUE(printers[0].is_default);
   ASSERT_FALSE(unknown.has_value());
   EXPECT_EQ(unknown.error().code, ErrorCode::not_found);
@@ -290,7 +290,7 @@ TEST(SkiaPrintTest, RasterPagesLookAsThePdf) {
   ASSERT_TRUE(text.has_value());
   print::SkiaPrintService service(text->get(), {.system_printers = false});
   gfx::Canvas canvas({0, 0, 240, 160});
-  canvas.fill_rect({0, 0, 240, 160}, {.color = {0.9f, 0.9f, 0.9f, 1}});
+  canvas.fill_rect({0, 0, 240, 160}, {.color = {0.9F, 0.9F, 0.9F, 1}});
   canvas.draw_list(look_gallery(*look::create_haiku_look()), {0, 0});
   (*text)
       ->shape("Printed", text::FontRole::plain)
@@ -299,11 +299,11 @@ TEST(SkiaPrintTest, RasterPagesLookAsThePdf) {
                               .placements = {{.list = canvas.finish(),
                                               .area = {0, 0, 240, 160},
                                               .at = {0, 0},
-                                              .points_per_pixel = 0.75f},
+                                              .points_per_pixel = 0.75F},
                                              {.list = make_square(),
                                               .area = {0, 0, 100, 100},
                                               .at = {200, 20},
-                                              .points_per_pixel = 0.5f}}};
+                                              .points_per_pixel = 0.5F}}};
   const std::filesystem::path file =
       std::filesystem::path(testing::TempDir()) / "page.pdf";
   print::PrintSettings settings;

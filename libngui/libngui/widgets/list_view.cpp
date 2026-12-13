@@ -35,7 +35,6 @@
 #include <algorithm>
 #include <libngui/widgets/list_view.hpp>
 
-#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <utility>
@@ -63,7 +62,7 @@ using namespace std::chrono_literals;
 
 namespace {
 
-constexpr float double_click_threshold = 6.0f;
+constexpr float double_click_threshold = 6.0F;
 // Haiku's default click speed (get_click_speed())
 constexpr Clock::Time click_speed = 500ms;
 
@@ -270,7 +269,7 @@ void ListView::key_down(std::string_view bytes) {
 
     case keys::page_up: {
       gfx::Point scroll_offset{bounds().x0, bounds().y0};
-      scroll_offset.y = std::max(0.0f, scroll_offset.y - bounds().height());
+      scroll_offset.y = std::max(0.0F, scroll_offset.y - bounds().height());
       scroll_to(scroll_offset);
       break;
     }
@@ -300,7 +299,8 @@ void ListView::key_down(std::string_view bytes) {
 
 void ListView::mouse_down(gfx::Point where) {
   if (track_.is_active) {
-    return View::mouse_down(where);
+    View::mouse_down(where);
+    return;
   }
 
   if (!is_focus()) {
@@ -323,10 +323,11 @@ void ListView::mouse_down(gfx::Point where) {
   }
 
   if (double_click && index >= first_selected_ && index <= last_selected_) {
-    track_.drag_start = {1e9f, 1e9f};
+    track_.drag_start = {1e9F, 1e9F};
     track_.last_click_time.reset();
     (void)invoke();
-    return View::mouse_down(where);
+    View::mouse_down(where);
+    return;
   }
 
   if (!double_click) {
@@ -352,7 +353,8 @@ void ListView::mouse_down(gfx::Point where) {
 
 void ListView::mouse_up(gfx::Point where) {
   if (!track_.is_active) {
-    return View::mouse_up(where);
+    View::mouse_up(where);
+    return;
   }
 
   const bool was_dragging = track_.is_dragging;
@@ -365,12 +367,14 @@ void ListView::mouse_up(gfx::Point where) {
   // selection updating on drag is for single selection lists only
   // do not alter selection on drag and drop end
   if (list_type_ == ListViewType::multiple_selection || was_dragging) {
-    return View::mouse_up(where);
+    View::mouse_up(where);
+    return;
   }
 
   std::int32_t index = index_of(where);
   if (index == track_.item_index) {
-    return View::mouse_up(where);
+    View::mouse_up(where);
+    return;
   }
 
   if (index == -1) {
@@ -378,7 +382,8 @@ void ListView::mouse_up(gfx::Point where) {
   }
 
   if (index == -1) {
-    return View::mouse_up(where);
+    View::mouse_up(where);
+    return;
   }
 
   ListItem* item = item_at(index);
@@ -393,14 +398,15 @@ void ListView::mouse_up(gfx::Point where) {
 void ListView::mouse_moved(gfx::Point where, MouseTransit transit,
                            const Message* drag_message) {
   if (!track_.is_active) {
-    return View::mouse_moved(where, transit, drag_message);
+    View::mouse_moved(where, transit, drag_message);
+    return;
   }
 
   if (track_.item_index >= 0 && track_.try_drag) {
     // initiate a drag if the mouse was moved far enough
     const float dx = where.x - track_.drag_start.x;
     const float dy = where.y - track_.drag_start.y;
-    if (std::sqrt(dx * dx + dy * dy) >= 5.0f) {
+    if (std::sqrt((dx * dx) + (dy * dy)) >= 5.0F) {
       track_.try_drag = false;
       track_.is_dragging = initiate_drag(track_.drag_start, track_.item_index,
                                          track_.was_selected);
@@ -420,11 +426,13 @@ void ListView::mouse_moved(gfx::Point where, MouseTransit transit,
 
   const std::int32_t last_index = first_selected_;
   if (index == -1) {
-    return View::mouse_moved(where, transit, drag_message);
+    View::mouse_moved(where, transit, drag_message);
+    return;
   }
 
   if (where.x < bounds().x0 || where.x >= bounds().x1) {
-    return View::mouse_moved(where, transit, drag_message);
+    View::mouse_moved(where, transit, drag_message);
+    return;
   }
 
   scroll_to(index);
@@ -459,12 +467,10 @@ void ListView::get_preferred_size(float* width, float* height) {
   const std::int32_t count = count_items();
 
   if (count > 0) {
-    float max_width = 0.0f;
+    float max_width = 0.0F;
     for (std::int32_t i = 0; i < count; i++) {
       const float item_width = item_at(i)->width();
-      if (item_width > max_width) {
-        max_width = item_width;
-      }
+      max_width = std::max(item_width, max_width);
     }
 
     if (width != nullptr) {
@@ -539,7 +545,7 @@ bool ListView::add_item(std::unique_ptr<ListItem> item, std::int32_t index) {
   }
 
   if (window() != nullptr) {
-    added->set_top((index > 0) ? item_at(index - 1)->bottom() + 1.0f : 0.0f);
+    added->set_top((index > 0) ? item_at(index - 1)->bottom() + 1.0F : 0.0F);
 
     added->update(this, text::TextSystem::get_default(), own_font());
     recalc_item_tops(index + 1);
@@ -585,7 +591,7 @@ bool ListView::add_list(std::vector<std::unique_ptr<ListItem>> items,
 
   if (window() != nullptr) {
     for (std::int32_t i = index; i <= (index + count - 1); i++) {
-      item_at(i)->set_top((i > 0) ? item_at(i - 1)->bottom() + 1.0f : 0.0f);
+      item_at(i)->set_top((i > 0) ? item_at(i - 1)->bottom() + 1.0F : 0.0F);
       item_at(i)->update(this, text::TextSystem::get_default(), own_font());
     }
 
@@ -822,7 +828,7 @@ void ListView::make_empty() {
 bool ListView::is_empty() const { return list_.empty(); }
 
 void ListView::do_for_each(
-    const std::function<bool(ListItem* item)>& function) {
+    const std::function<bool(ListItem* item)>& function) const {
   // NewGUI: an index loop, as Haiku's BList::DoForEach(): the function
   // may add or remove items
   for (std::int32_t i = 0; i < count_items(); i++) {
@@ -838,12 +844,8 @@ void ListView::invalidate_item(std::int32_t /* index*/) {
 }
 
 void ListView::scroll_to(std::int32_t index) {
-  if (index < 0) {
-    index = 0;
-  }
-  if (index > count_items() - 1) {
-    index = count_items() - 1;
-  }
+  index = std::max(index, 0);
+  index = std::min(index, count_items() - 1);
   if (index < 0) {
     return;
   }
@@ -1129,17 +1131,17 @@ void ListView::fixup_scroll_bar() {
     const std::int32_t count = count_items();
 
     // NewGUI: the pixel count of all items
-    float item_height = 0.0f;
+    float item_height = 0.0F;
     if (count > 0) {
       item_height = item_at(count - 1)->bottom() + 1;
     }
 
     if (bounds.height() >= item_height) {
       // no scrolling
-      vert_scroller->set_range(0.0f, 0.0f);
-      vert_scroller->set_value(0.0f);
+      vert_scroller->set_range(0.0F, 0.0F);
+      vert_scroller->set_value(0.0F);
     } else {
-      vert_scroller->set_range(0.0f, item_height - bounds.height());
+      vert_scroller->set_range(0.0F, item_height - bounds.height());
       vert_scroller->set_proportion(bounds.height() / item_height);
     }
 
@@ -1158,8 +1160,8 @@ void ListView::fixup_scroll_bar() {
 
     if (w <= scroll_bar_size.width()) {
       // no scrolling
-      horizontal_scroller->set_range(0.0f, 0.0f);
-      horizontal_scroller->set_value(0.0f);
+      horizontal_scroller->set_range(0.0F, 0.0F);
+      horizontal_scroller->set_value(0.0F);
     } else {
       horizontal_scroller->set_range(0, w - scroll_bar_size.width());
       horizontal_scroller->set_proportion(scroll_bar_size.width() / w);
@@ -1175,7 +1177,7 @@ void ListView::invalidate_from(std::int32_t /* index*/) {
 void ListView::update_items() {
   const text::TextSystem& text = text::TextSystem::get_default();
   for (std::int32_t i = 0; i < count_items(); i++) {
-    item_at(i)->set_top((i > 0) ? item_at(i - 1)->bottom() + 1.0f : 0.0f);
+    item_at(i)->set_top((i > 0) ? item_at(i - 1)->bottom() + 1.0F : 0.0F);
     item_at(i)->update(this, text, own_font());
   }
 }
@@ -1322,7 +1324,7 @@ bool ListView::deselect_all_except(std::int32_t except_from,
   return true;
 }
 
-std::int32_t ListView::calc_first_selected(std::int32_t after) {
+std::int32_t ListView::calc_first_selected(std::int32_t after) const {
   if (after >= count_items()) {
     return -1;
   }
@@ -1337,7 +1339,7 @@ std::int32_t ListView::calc_first_selected(std::int32_t after) {
   return -1;
 }
 
-std::int32_t ListView::calc_last_selected(std::int32_t before) {
+std::int32_t ListView::calc_last_selected(std::int32_t before) const {
   if (before < 0) {
     return -1;
   }
@@ -1509,7 +1511,7 @@ std::unique_ptr<ListItem> ListView::do_replace_item(
   return replaced;
 }
 
-void ListView::recalc_item_tops(std::int32_t start, std::int32_t end) {
+void ListView::recalc_item_tops(std::int32_t start, std::int32_t end) const {
   std::int32_t count = count_items();
   if ((start < 0) || (start >= count)) {
     return;
@@ -1519,7 +1521,7 @@ void ListView::recalc_item_tops(std::int32_t start, std::int32_t end) {
     count = end + 1;
   }
 
-  float top = (start == 0) ? 0.0f : item_at(start - 1)->bottom() + 1.0f;
+  float top = (start == 0) ? 0.0F : item_at(start - 1)->bottom() + 1.0F;
 
   for (std::int32_t i = start; i < count; i++) {
     ListItem* item = item_at(i);
@@ -1538,7 +1540,8 @@ void ListView::do_selection(std::int32_t index) {
 
   // deselect all items if disabled item clicked
   if (!item->is_enabled()) {
-    return deselect_all();
+    deselect_all();
+    return;
   }
 
   const ModifierFlags modifiers = this->modifiers();

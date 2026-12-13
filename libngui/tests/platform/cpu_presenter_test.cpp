@@ -26,10 +26,10 @@ std::vector<std::byte> numbered(std::size_t stride) {
   std::vector<std::byte> bytes(stride * 3, std::byte{0xee});
   for (std::size_t y = 0; y < 3; y++) {
     for (std::size_t x = 0; x < 4; x++) {
-      std::byte* p = bytes.data() + y * stride + x * 4;
+      std::byte* p = bytes.data() + (y * stride) + (x * 4);
       p[0] = static_cast<std::byte>(x);
       p[1] = static_cast<std::byte>(y);
-      p[2] = static_cast<std::byte>(10 * x + y);
+      p[2] = static_cast<std::byte>((10 * x) + y);
       p[3] = std::byte{255};
     }
   }

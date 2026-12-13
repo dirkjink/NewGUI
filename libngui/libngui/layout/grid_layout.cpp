@@ -80,7 +80,7 @@ void GridLayout::set_spacing(float horizontal, float vertical) {
 
 float GridLayout::column_weight(std::int32_t column) const {
   const Info* info = info_at(column_infos_, column);
-  return info ? info->weight : 1;
+  return (info != nullptr) ? info->weight : 1;
 }
 
 void GridLayout::set_column_weight(std::int32_t column, float weight) {
@@ -92,7 +92,7 @@ void GridLayout::set_column_weight(std::int32_t column, float weight) {
 
 float GridLayout::min_column_width(std::int32_t column) const {
   const Info* info = info_at(column_infos_, column);
-  return info ? info->min_size : size_unset;
+  return (info != nullptr) ? info->min_size : size_unset;
 }
 
 void GridLayout::set_min_column_width(std::int32_t column, float width) {
@@ -104,7 +104,7 @@ void GridLayout::set_min_column_width(std::int32_t column, float width) {
 
 float GridLayout::max_column_width(std::int32_t column) const {
   const Info* info = info_at(column_infos_, column);
-  return info ? info->max_size : size_unset;
+  return (info != nullptr) ? info->max_size : size_unset;
 }
 
 void GridLayout::set_max_column_width(std::int32_t column, float width) {
@@ -116,7 +116,7 @@ void GridLayout::set_max_column_width(std::int32_t column, float width) {
 
 float GridLayout::row_weight(std::int32_t row) const {
   const Info* info = info_at(row_infos_, row);
-  return info ? info->weight : 1;
+  return (info != nullptr) ? info->weight : 1;
 }
 
 void GridLayout::set_row_weight(std::int32_t row, float weight) {
@@ -128,7 +128,7 @@ void GridLayout::set_row_weight(std::int32_t row, float weight) {
 
 float GridLayout::min_row_height(std::int32_t row) const {
   const Info* info = info_at(row_infos_, row);
-  return info ? info->min_size : size_unset;
+  return (info != nullptr) ? info->min_size : size_unset;
 }
 
 void GridLayout::set_min_row_height(std::int32_t row, float height) {
@@ -140,7 +140,7 @@ void GridLayout::set_min_row_height(std::int32_t row, float height) {
 
 float GridLayout::max_row_height(std::int32_t row) const {
   const Info* info = info_at(row_infos_, row);
-  return info ? info->max_size : size_unset;
+  return (info != nullptr) ? info->max_size : size_unset;
 }
 
 void GridLayout::set_max_row_height(std::int32_t row, float height) {
@@ -174,7 +174,7 @@ LayoutItem* GridLayout::add_view(std::unique_ptr<View> child,
 LayoutItem* GridLayout::add_view(View* child, std::int32_t column,
                                  std::int32_t row, std::int32_t column_count,
                                  std::int32_t row_count) {
-  if (!child) {
+  if (child == nullptr) {
     return nullptr;
   }
 
@@ -210,7 +210,7 @@ LayoutItem* GridLayout::add_item(std::unique_ptr<LayoutItem> item,
   }
 
   LayoutItem* added = TwoDimensionalLayout::add_item(-1, std::move(item));
-  if (!added) {
+  if (added == nullptr) {
     return nullptr;
   }
 

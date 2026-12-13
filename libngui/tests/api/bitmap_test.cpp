@@ -55,7 +55,7 @@ TEST(BitmapTest, RowsArePaddedToFourBytes) {
   const gfx::Bitmap rgb16({0, 0, 5, 3}, gfx::ColorSpace::rgb16);
   const gfx::Bitmap gray8({0, 0, 5, 3}, gfx::ColorSpace::gray8);
   const gfx::Bitmap gray1({0, 0, 9, 3}, gfx::ColorSpace::gray1);
-  const gfx::Bitmap rounded({5, 5, 15.2f, 8}, gfx::ColorSpace::rgba32);
+  const gfx::Bitmap rounded({5, 5, 15.2F, 8}, gfx::ColorSpace::rgba32);
   const gfx::Bitmap wide({0, 0, 5, 3}, gfx::ColorSpace::rgb32, 100);
   const gfx::Bitmap empty({0, 0, 0, 3}, gfx::ColorSpace::rgb32);
   const gfx::Bitmap none({0, 0, 5, 3}, gfx::ColorSpace::no_color_space);
@@ -69,7 +69,7 @@ TEST(BitmapTest, RowsArePaddedToFourBytes) {
   EXPECT_EQ(rgb16.bytes_per_row(), 12);
   EXPECT_EQ(gray8.bytes_per_row(), 8);
   EXPECT_EQ(gray1.bytes_per_row(), 4);
-  EXPECT_EQ(rgb24.bits_length(), 48u);
+  EXPECT_EQ(rgb24.bits_length(), 48U);
   EXPECT_EQ(rgb24.color_space(), gfx::ColorSpace::rgb24);
   bool zeros = true;
   for (std::uint8_t byte : rgb24.bits()) {
@@ -79,13 +79,13 @@ TEST(BitmapTest, RowsArePaddedToFourBytes) {
   EXPECT_EQ(rounded.bounds(), (gfx::Rect{5, 5, 16, 8}));
   EXPECT_EQ(rounded.bytes_per_row(), 44);
   EXPECT_EQ(wide.bytes_per_row(), 100);
-  EXPECT_EQ(wide.bits_length(), 300u);
+  EXPECT_EQ(wide.bits_length(), 300U);
   for (const gfx::Bitmap* bad : {&empty, &none, &narrow, &huge}) {
     EXPECT_FALSE(bad->is_valid());
     ASSERT_FALSE(bad->init_check().has_value());
     EXPECT_EQ(bad->init_check().error().code, ErrorCode::invalid_argument);
-    EXPECT_EQ(bad->bits_length(), 0u);
-    EXPECT_EQ(bad->image(), 0u);
+    EXPECT_EQ(bad->bits_length(), 0U);
+    EXPECT_EQ(bad->image(), 0U);
   }
 }
 
@@ -179,8 +179,8 @@ TEST(BitmapTest, PartsAreImportedAndClipped) {
     for (std::int32_t x = 0; x < 3; x++) {
       // The index fits in int32.
       // NOLINTNEXTLINE(bugprone-misplaced-widening-cast)
-      source.bits()[static_cast<std::size_t>(y * 4 + x)] =
-          static_cast<std::uint8_t>(10 * (y + 1) + x);
+      source.bits()[static_cast<std::size_t>((y * 4) + x)] =
+          static_cast<std::uint8_t>((10 * (y + 1)) + x);
     }
   }
   gfx::Bitmap target({0, 0, 4, 3}, gfx::ColorSpace::gray8);
@@ -243,11 +243,11 @@ TEST(BitmapTest, SizesBeyondInt32AreRefused) {
 
   // When
   const auto wide = target.import_bits(raw, 4, gfx::ColorSpace::gray8, {0, 0},
-                                       {0, 0}, {2147483648.0f, 1});
+                                       {0, 0}, {2147483648.0F, 1});
   const auto tall = target.import_bits(raw, 4, gfx::ColorSpace::gray8, {0, 0},
-                                       {0, 0}, {1, 2147483648.0f});
+                                       {0, 0}, {1, 2147483648.0F});
   const auto below = target.import_bits(raw, 4, gfx::ColorSpace::gray8, {0, 0},
-                                        {0, 0}, {2147483520.0f, 1});
+                                        {0, 0}, {2147483520.0F, 1});
 
   // Then
   ASSERT_FALSE(wide.has_value());
@@ -277,7 +277,7 @@ TEST(BitmapTest, RowsFarPastTheDataImportNothing) {
   // When
   const auto imported =
       target.import_bits(data, 2147483647, gfx::ColorSpace::rgba32,
-                         {268435424.0f, 1073741824.0f}, {-28, 0}, {4, 1});
+                         {268435424.0F, 1073741824.0F}, {-28, 0}, {4, 1});
 
   // Then
   EXPECT_TRUE(imported.has_value());
@@ -296,13 +296,13 @@ TEST(BitmapTest, PixelCountsAreExactAwayFromTheOrigin) {
   // counts the bitmap was made with are exact.
   //
   // Given
-  const gfx::Bitmap away({4048.1877f, 0.5f, 4219.6436f, 10},
+  const gfx::Bitmap away({4048.1877F, 0.5F, 4219.6436F, 10},
                          gfx::ColorSpace::rgba32);
   const gfx::Bitmap plain({0, 0, 3, 2}, gfx::ColorSpace::gray8);
   const gfx::Bitmap invalid({0, 0, -1, -1}, gfx::ColorSpace::rgba32);
 
   // When / Then
-  EXPECT_LT(away.bounds().width(), 172.0f);
+  EXPECT_LT(away.bounds().width(), 172.0F);
   EXPECT_EQ(away.pixel_width(), 172);
   EXPECT_EQ(away.pixel_height(), 10);
   EXPECT_EQ(away.bits_length(),
@@ -332,22 +332,22 @@ TEST(BitmapTest, TheImageFollowsThePixels) {
   {
     gfx::Bitmap bitmap({0, 0, 3, 2}, gfx::ColorSpace::rgb32);
     const gfx::ImageHandle first = bitmap.image();
-    ASSERT_NE(first, 0u);
+    ASSERT_NE(first, 0U);
     EXPECT_EQ(bitmap.image(), first);
-    EXPECT_EQ(registry.reference_count(first), 1u);
+    EXPECT_EQ(registry.reference_count(first), 1U);
     EXPECT_EQ(registry.pixel_size(first), (gfx::Size{3, 2}));
     bitmap.bits()[0] = 0xff;
-    EXPECT_EQ(registry.reference_count(first), 0u);
+    EXPECT_EQ(registry.reference_count(first), 0U);
     last = bitmap.image();
     EXPECT_NE(last, first);
     const gfx::Bitmap copy(bitmap);
     EXPECT_EQ(copy.bits()[0], 0xff);
     copied = copy.image();
     EXPECT_NE(copied, last);
-    EXPECT_EQ(registry.reference_count(copied), 1u);
+    EXPECT_EQ(registry.reference_count(copied), 1U);
   }
-  EXPECT_EQ(registry.reference_count(last), 0u);
-  EXPECT_EQ(registry.reference_count(copied), 0u);
+  EXPECT_EQ(registry.reference_count(last), 0U);
+  EXPECT_EQ(registry.reference_count(copied), 0U);
 }
 
 }  // namespace

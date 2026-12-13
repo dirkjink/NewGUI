@@ -4,9 +4,9 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <algorithm>
 #include <libngui/print/print_job.hpp>
 
-#include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <mutex>
@@ -26,7 +26,7 @@ std::atomic<PrintService*> default_service = nullptr;
 
 // Millimeters in points.
 constexpr float millimeters(float millimeters) {
-  return millimeters * 72 / 25.4f;
+  return millimeters * 72 / 25.4F;
 }
 
 }  // namespace
@@ -111,8 +111,8 @@ std::expected<Messenger, Error> PrintJob::show_panel(
     const gfx::Rect frame = parent->frame();
     const gfx::Rect own = panel->frame();
     panel->move_to(
-        {std::floor(frame.x0 + (frame.width() - own.width()) / 2),
-         std::floor(frame.y0 + (frame.height() - own.height()) / 3)});
+        {std::floor(frame.x0 + ((frame.width() - own.width()) / 2)),
+         std::floor(frame.y0 + ((frame.height() - own.height()) / 3))});
   }
   panel->show();
   return Looper::run(std::move(panel));
@@ -198,7 +198,7 @@ std::expected<void, Error> PrintJob::draw_list(gfx::DisplayListRef list,
   page.placements.push_back({std::move(list),
                              area,
                              {printable.x0 + where.x, printable.y0 + where.y},
-                             0.75f * settings().scale / 100});
+                             0.75F * settings().scale / 100});
   return {};
 }
 
@@ -268,12 +268,8 @@ gfx::Rect PrintJob::printable_rect() const {
   const PrintMargins margins = settings().margins;
   gfx::Rect printable{paper.x0 + margins.left, paper.y0 + margins.top,
                       paper.x1 - margins.right, paper.y1 - margins.bottom};
-  if (printable.x1 < printable.x0) {
-    printable.x1 = printable.x0;
-  }
-  if (printable.y1 < printable.y0) {
-    printable.y1 = printable.y0;
-  }
+  printable.x1 = std::max(printable.x1, printable.x0);
+  printable.y1 = std::max(printable.y1, printable.y0);
   return printable;
 }
 

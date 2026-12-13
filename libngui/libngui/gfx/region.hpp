@@ -107,7 +107,6 @@ class LIBNGUI_EXPORT Region {
   class Support;
   friend class Support;
 
- private:
   Region(const ClippingRect& clipping);
 
   void adopt_region_data(Region& region);
@@ -116,7 +115,6 @@ class LIBNGUI_EXPORT Region {
   static ClippingRect convert_to_internal(const IntRect& rect);
   static IntRect convert_from_internal(const ClippingRect& rect);
 
- private:
   std::int32_t count_;
   std::int32_t data_size_;
   ClippingRect bounds_;

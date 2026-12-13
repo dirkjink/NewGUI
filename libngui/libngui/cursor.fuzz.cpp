@@ -41,8 +41,8 @@ LIBNGUI_FUZZ_TARGET(Cursor) {
   if (data.size() < 11) {
     return;
   }
-  const auto width = static_cast<float>(1 + data[0] % 32);
-  const auto height = static_cast<float>(1 + data[1] % 32);
+  const auto width = static_cast<float>(1 + (data[0] % 32));
+  const auto height = static_cast<float>(1 + (data[1] % 32));
   const auto space = static_cast<gfx::ColorSpace>(data[2] % 15);
   float hotspot_x = 0;
   float hotspot_y = 0;

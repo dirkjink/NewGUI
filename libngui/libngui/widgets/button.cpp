@@ -214,12 +214,12 @@ void Button::make_default(bool flag) {
       if (flags().has(ViewFlag::supports_layout)) {
         invalidate_layout();
       } else {
-        resize_by(6.0f, 6.0f);
-        move_by(-3.0f, -3.0f);
+        resize_by(6.0F, 6.0F);
+        move_by(-3.0F, -3.0F);
       }
     }
 
-    if (window && old_default != this) {
+    if ((window != nullptr) && old_default != this) {
       window->set_default_button(this);
     }
   } else {
@@ -230,11 +230,11 @@ void Button::make_default(bool flag) {
     if (flags().has(ViewFlag::supports_layout)) {
       invalidate_layout();
     } else {
-      resize_by(-6.0f, -6.0f);
-      move_by(3.0f, 3.0f);
+      resize_by(-6.0F, -6.0F);
+      move_by(3.0F, 3.0F);
     }
 
-    if (window && old_default == this) {
+    if ((window != nullptr) && old_default == this) {
       window->set_default_button(nullptr);
     }
   }
@@ -316,11 +316,11 @@ void Button::set_value(std::int32_t value) {
 void Button::get_preferred_size(float* width, float* height) {
   validate_preferred_size();
 
-  if (width) {
+  if (width != nullptr) {
     *width = preferred_size_.w;
   }
 
-  if (height) {
+  if (height != nullptr) {
     *height = preferred_size_.h;
   }
 }
@@ -374,7 +374,7 @@ gfx::Size Button::validate_preferred_size() {
 
     const bool has_label = !label().empty();
     if (has_label) {
-      width = std::max(width, std::ceil(label_spacing * 3.3f));
+      width = std::max(width, std::ceil(label_spacing * 3.3F));
       width +=
           std::ceil(ngui::details::ViewText::width(own_font(), text, label()));
     }
@@ -396,7 +396,7 @@ gfx::Size Button::validate_preferred_size() {
       const text::FontHeight font_height =
           ngui::details::ViewText::height(own_font(), text);
       float text_height = font_height.ascent + font_height.descent;
-      height = std::ceil(text_height * 1.8f);
+      height = std::ceil(text_height * 1.8F);
       float margins = height - std::ceil(text_height);
       if (margins < min_horizontal_margins) {
         height += min_horizontal_margins - margins;
@@ -411,7 +411,7 @@ gfx::Size Button::validate_preferred_size() {
 
     // force some minimum width/height values
     width =
-        std::max(width, has_label ? (label_spacing * 12.5f) : label_spacing);
+        std::max(width, has_label ? (label_spacing * 12.5F) : label_spacing);
     height = std::max(height, label_spacing);
 
     // NewGUI: the look may set the height (18.13), a pixel count

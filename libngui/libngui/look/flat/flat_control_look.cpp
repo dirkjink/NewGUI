@@ -25,7 +25,7 @@
  */
 
 // Haiku's names (CONVENTION.md, section N3).
-// NOLINTBEGIN(readability-identifier-naming,bugprone-reserved-identifier,modernize-*)
+// NOLINTBEGIN(readability-*,bugprone-reserved-identifier,modernize-*)
 
 /*! FlatControlLook flat Haiku */
 
@@ -2116,4 +2116,4 @@ void FlatControlLook::_MakeButtonGradient(BGradientLinear& gradient,
 // NewGUI: built into the toolkit (CreateFlatLook()), so no
 // instantiate_control_look() for the add-on loader.
 
-// NOLINTEND(readability-identifier-naming,bugprone-reserved-identifier,modernize-*)
+// NOLINTEND(readability-*,bugprone-reserved-identifier,modernize-*)

@@ -67,7 +67,7 @@ class RecordingIterator : public gfx::ShapeIterator {
 // The points of \a path flattened finely, all contours.
 std::vector<gfx::Point> flattened(const gfx::Path& path) {
   std::vector<gfx::Point> points;
-  for (const gfx::Path::Polyline& line : path.flatten(0.01f)) {
+  for (const gfx::Path::Polyline& line : path.flatten(0.01F)) {
     points.insert(points.end(), line.points.begin(), line.points.end());
   }
   return points;
@@ -219,26 +219,26 @@ TEST(ShapeTest, ArcsBecomeBezierCurves) {
   bounded.arc_to(500, 500, 0, false, false, {20, 0});
 
   // Then
-  EXPECT_NEAR(extreme_y(clockwise, true), -10, 0.01f);
-  EXPECT_NEAR(extreme_y(clockwise, false), 0, 0.01f);
-  EXPECT_NEAR(extreme_y(counter, false), 10, 0.01f);
+  EXPECT_NEAR(extreme_y(clockwise, true), -10, 0.01F);
+  EXPECT_NEAR(extreme_y(clockwise, false), 0, 0.01F);
+  EXPECT_NEAR(extreme_y(counter, false), 10, 0.01F);
   for (const gfx::Point& point : flattened(clockwise)) {
-    EXPECT_NEAR(std::hypot(point.x - 10, point.y), 10, 0.02f);
+    EXPECT_NEAR(std::hypot(point.x - 10, point.y), 10, 0.02F);
   }
-  EXPECT_NEAR(extreme_y(small, false), 2.68f, 0.02f);
-  EXPECT_NEAR(extreme_y(large, false), 37.32f, 0.02f);
-  EXPECT_NEAR(extreme_y(too_small, true), -10, 0.01f);
+  EXPECT_NEAR(extreme_y(small, false), 2.68F, 0.02F);
+  EXPECT_NEAR(extreme_y(large, false), 37.32F, 0.02F);
+  EXPECT_NEAR(extreme_y(too_small, true), -10, 0.01F);
   EXPECT_EQ(
       std::vector<gfx::PathVerb>(zero.verbs().begin(), zero.verbs().end()),
       (std::vector<gfx::PathVerb>{gfx::PathVerb::move, gfx::PathVerb::line}));
-  EXPECT_EQ(same.verbs().size(), 1u);
+  EXPECT_EQ(same.verbs().size(), 1U);
   float sideways = 0;
   for (const gfx::Point& point : flattened(turned)) {
     sideways = std::max(sideways, std::fabs(point.x));
   }
-  EXPECT_NEAR(sideways, 5, 0.01f);
+  EXPECT_NEAR(sideways, 5, 0.01F);
   EXPECT_EQ(flattened(turned).back(), (gfx::Point{0, 20}));
-  EXPECT_EQ(first.to_path().points().size(), 1u);
+  EXPECT_EQ(first.to_path().points().size(), 1U);
   EXPECT_EQ(first.to_path().points()[0], (gfx::Point{20, 0}));
   EXPECT_LT(bounded.bounds().height(), 10);
   EXPECT_EQ(bounded.bounds().x0, 0);
@@ -281,7 +281,7 @@ TEST(PolygonTest, PointsFrameMappingAndPath) {
   EXPECT_EQ(mapped.frame(), (gfx::Rect{100, 50, 120, 60}));
   EXPECT_EQ(flat.points()[2], (gfx::Point{10, 30}));
   EXPECT_EQ(closed.verbs().back(), gfx::PathVerb::close);
-  EXPECT_EQ(closed.points().size(), 4u);
+  EXPECT_EQ(closed.points().size(), 4U);
   EXPECT_EQ(open.verbs().back(), gfx::PathVerb::line);
   EXPECT_TRUE(single.to_path().is_empty());
   EXPECT_EQ(gfx::Polygon().frame(), (gfx::Rect{0, 0, 0, 0}));

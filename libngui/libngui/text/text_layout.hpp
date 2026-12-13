@@ -234,7 +234,8 @@ class LIBNGUI_EXPORT TextLayout {
                 std::vector<Segment>* segments, LineData* visual = nullptr,
                 Paragraph* paragraph = nullptr) const;
   [[nodiscard]] float measure_up_to(const TextSystem& system, std::size_t from,
-                                    std::size_t to, float x, float limit) const;
+                                    std::size_t to, float x,
+                                    float max_width) const;
   [[nodiscard]] std::size_t separator_at(std::size_t offset) const;
   [[nodiscard]] std::size_t separator_before(std::size_t offset) const;
   [[nodiscard]] std::size_t paragraph_end(std::size_t from) const;
@@ -243,12 +244,12 @@ class LIBNGUI_EXPORT TextLayout {
                        std::size_t to, float x, std::vector<float>* carets,
                        std::vector<Segment>* segments) const;
   [[nodiscard]] bool is_char(std::size_t offset, char c) const;
-  void place_carets(const LineData& data, std::size_t from, std::size_t to,
-                    std::vector<float>* carets) const;
-  [[nodiscard]] std::size_t cluster_right_of(const LineData& data,
-                                             float x) const;
-  [[nodiscard]] std::size_t cluster_left_of(const LineData& data,
-                                            float x) const;
+  static void place_carets(const LineData& data, std::size_t from,
+                           std::size_t to, std::vector<float>* carets);
+  [[nodiscard]] static std::size_t cluster_right_of(const LineData& data,
+                                                    float x);
+  [[nodiscard]] static std::size_t cluster_left_of(const LineData& data,
+                                                   float x);
   [[nodiscard]] std::size_t edge_offset(std::int32_t line_num,
                                         std::size_t index,
                                         bool right_edge) const;

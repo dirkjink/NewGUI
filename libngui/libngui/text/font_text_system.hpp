@@ -105,7 +105,7 @@ class LIBNGUI_TEXT_EXPORT FontTextSystem final : public TextSystem {
   FontSpec role_font(FontRole role) const override;
   /// The glyph's outline from HarfBuzz (hb_font_draw_glyph()), quadratic curves
   /// as cubic ones.
-  std::optional<gfx::Path> glyph_outline(gfx::FontId font, std::uint32_t glyph,
+  std::optional<gfx::Path> glyph_outline(gfx::FontId id, std::uint32_t glyph,
                                          float size_px) const override;
   std::vector<FontFile> fonts() const override;
   /// From the font's cmap; an unknown font has the plain font's.
@@ -128,24 +128,24 @@ class LIBNGUI_TEXT_EXPORT FontTextSystem final : public TextSystem {
 
  protected:
   /// The font's ascender, descender and line gap at the size.
-  FontHeight do_height(const FontSpec& font) const override;
+  FontHeight do_height(const FontSpec& spec) const override;
   /// The advance of \a text shaped.
   float do_string_width(std::string_view text,
-                        const FontSpec& font) const override;
+                        const FontSpec& spec) const override;
   /// Haiku's truncation with "…".
   std::string do_truncate(std::string_view text, float width,
                           TruncationMode mode,
-                          const FontSpec& font) const override;
+                          const FontSpec& spec) const override;
   /// Glyphs, positions and clusters at the size, in visual order: each
   /// paragraph's runs reordered by the bidirectional algorithm (UAX #9),
   /// right-to-left runs shaped right to left.
   ShapedText do_shape(std::string_view text,
-                      const FontSpec& font) const override;
+                      const FontSpec& spec) const override;
   /// One run in \a direction.
-  ShapedText do_shape_run(std::string_view text, const FontSpec& font,
+  ShapedText do_shape_run(std::string_view text, const FontSpec& spec,
                           TextDirection direction) const override;
   /// The font's box from its "head" table.
-  gfx::Rect do_font_bounds(const FontSpec& font) const override;
+  gfx::Rect do_font_bounds(const FontSpec& spec) const override;
 
  private:
   struct Font;

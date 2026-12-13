@@ -149,12 +149,12 @@ class Decorator : public WindowDecorator {
     bool is_focused = false;
     std::string title;
     std::uint32_t tab_offset = 0;
-    float tab_location = 0.0f;
-    float text_offset = 10.0f;
+    float tab_location = 0.0F;
+    float text_offset = 10.0F;
     std::string truncated_title;
     bool button_focus = false;
-    float min_tab_size = 0.0f;
-    float max_tab_size = 0.0f;
+    float min_tab_size = 0.0F;
+    float max_tab_size = 0.0F;
   };
 
   virtual void draw_frame(compat::CompatView& view, compat::BRect rect) = 0;
@@ -174,7 +174,7 @@ class Decorator : public WindowDecorator {
                     const compat::BRect& invalid);
   void update_colors(const Palette& palette);
 
-  bool has_focus(const Tab* tab) const;
+  static bool has_focus(const Tab* tab);
 
   // TabDecorator's layout
   void do_layout();
@@ -182,7 +182,7 @@ class Decorator : public WindowDecorator {
   void layout_tab_items(Tab* tab, const compat::BRect& tab_rect);
   [[nodiscard]] float default_text_offset() const;
   [[nodiscard]] float title_width(const std::string& title) const;
-  float single_tab_offset_and_size(float& tab_size);
+  float single_tab_offset_and_size(float& tab_size) const;
 
   const text::TextSystem& text_;
   compat::BFont font_;

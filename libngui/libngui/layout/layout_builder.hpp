@@ -96,7 +96,6 @@ class Group : public Base<ParentBuilder> {
   using SplitBuilder = Split<ThisBuilder>;   ///< For a nested split view.
   using CardBuilder = Cards<ThisBuilder>;    ///< For nested cards.
 
- public:
   /// A group as the layout of \a window.
   Group(Window* window,
         layout::Orientation orientation = layout::Orientation::horizontal,
@@ -168,13 +167,13 @@ class Group : public Base<ParentBuilder> {
   /// Adds a nested group and builds it.
   GroupBuilder add_group(layout::Orientation orientation,
                          float spacing = use_default_spacing,
-                         float weight = 1.0f) {
+                         float weight = 1.0F) {
     return add_group(std::make_unique<GroupLayout>(orientation, spacing),
                      weight);
   }
   /// Adds \a group_view and builds its layout.
   GroupBuilder add_group(std::unique_ptr<GroupView> group_view,
-                         float weight = 1.0f) {
+                         float weight = 1.0F) {
     GroupView* view = group_view.get();
     if (layout_ == nullptr ||
         layout_->add_view(std::move(group_view), weight) == nullptr) {
@@ -186,7 +185,7 @@ class Group : public Base<ParentBuilder> {
   }
   /// Adds \a group_layout nested and builds it.
   GroupBuilder add_group(std::unique_ptr<GroupLayout> group_layout,
-                         float weight = 1.0f) {
+                         float weight = 1.0F) {
     GroupBuilder builder(static_cast<GroupLayout*>(
         layout_ != nullptr ? layout_->add_item(std::move(group_layout), weight)
                            : nullptr));
@@ -197,12 +196,12 @@ class Group : public Base<ParentBuilder> {
   /// Adds a nested grid and builds it.
   GridBuilder add_grid(float horizontal = use_default_spacing,
                        float vertical = use_default_spacing,
-                       float weight = 1.0f) {
+                       float weight = 1.0F) {
     return add_grid(std::make_unique<GridLayout>(horizontal, vertical), weight);
   }
   /// Adds \a grid_layout nested and builds it.
   GridBuilder add_grid(std::unique_ptr<GridLayout> grid_layout,
-                       float weight = 1.0f) {
+                       float weight = 1.0F) {
     GridBuilder builder(static_cast<GridLayout*>(
         layout_ != nullptr ? layout_->add_item(std::move(grid_layout), weight)
                            : nullptr));
@@ -211,7 +210,7 @@ class Group : public Base<ParentBuilder> {
   }
   /// Adds \a grid_view and builds its layout.
   GridBuilder add_grid(std::unique_ptr<GridView> grid_view,
-                       float weight = 1.0f) {
+                       float weight = 1.0F) {
     GridView* view = grid_view.get();
     if (layout_ == nullptr ||
         layout_->add_view(std::move(grid_view), weight) == nullptr) {
@@ -225,12 +224,12 @@ class Group : public Base<ParentBuilder> {
   /// Adds a split view and builds it.
   SplitBuilder add_split(layout::Orientation orientation,
                          float spacing = use_default_spacing,
-                         float weight = 1.0f) {
+                         float weight = 1.0F) {
     return add_split(std::make_unique<SplitView>(orientation, spacing), weight);
   }
   /// Adds \a split_view and builds it.
   SplitBuilder add_split(std::unique_ptr<SplitView> split_view,
-                         float weight = 1.0f) {
+                         float weight = 1.0F) {
     SplitView* view = split_view.get();
     if (layout_ == nullptr ||
         layout_->add_view(std::move(split_view), weight) == nullptr) {
@@ -242,13 +241,13 @@ class Group : public Base<ParentBuilder> {
   }
 
   /// Adds a card view and builds its layout.
-  CardBuilder add_cards(float weight = 1.0f) {
+  CardBuilder add_cards(float weight = 1.0F) {
     return add_cards(std::make_unique<CardView>(), weight);
   }
   /// Adds \a card_layout nested and builds it (Haiku added its owner, which it
   /// does not have).
   CardBuilder add_cards(std::unique_ptr<CardLayout> card_layout,
-                        float weight = 1.0f) {
+                        float weight = 1.0F) {
     CardBuilder builder(static_cast<CardLayout*>(
         layout_ != nullptr ? layout_->add_item(std::move(card_layout), weight)
                            : nullptr));
@@ -257,7 +256,7 @@ class Group : public Base<ParentBuilder> {
   }
   /// Adds \a card_view and builds its layout.
   CardBuilder add_cards(std::unique_ptr<CardView> card_view,
-                        float weight = 1.0f) {
+                        float weight = 1.0F) {
     CardView* view = card_view.get();
     if (layout_ == nullptr ||
         layout_->add_view(std::move(card_view), weight) == nullptr) {
@@ -269,7 +268,7 @@ class Group : public Base<ParentBuilder> {
   }
 
   /// Adds glue with \a weight.
-  ThisBuilder& add_glue(float weight = 1.0f) {
+  ThisBuilder& add_glue(float weight = 1.0F) {
     if (layout_ != nullptr) {
       layout_->add_item(SpaceLayoutItem::create_glue(), weight);
     }
@@ -356,7 +355,6 @@ class Grid : public Base<ParentBuilder> {
   using SplitBuilder = Split<ThisBuilder>;  ///< For a nested split view.
   using CardBuilder = Cards<ThisBuilder>;   ///< For nested cards.
 
- public:
   /// A grid as the layout of \a window.
   Grid(Window* window, float horizontal = use_default_spacing,
        float vertical = use_default_spacing)
@@ -731,7 +729,6 @@ class Split : public Base<ParentBuilder> {
   using SplitBuilder = Split<ThisBuilder>;   ///< For a nested split view.
   using CardBuilder = Cards<ThisBuilder>;    ///< For nested cards.
 
- public:
   /// Builds on \a view. (Haiku's Split(orientation) made a view without an
   /// owner.) nullptr makes a builder without view, as after a failed add (see
   /// Base).
@@ -752,7 +749,7 @@ class Split : public Base<ParentBuilder> {
 
   /// Adds \a view.
   ThisBuilder& add(std::unique_ptr<View> view) {
-    return add(std::move(view), 1.0f);
+    return add(std::move(view), 1.0F);
   }
   /// Adds \a view with \a weight.
   ThisBuilder& add(std::unique_ptr<View> view, float weight) {
@@ -763,7 +760,7 @@ class Split : public Base<ParentBuilder> {
   }
   /// Adds \a item.
   ThisBuilder& add(std::unique_ptr<LayoutItem> item) {
-    return add(std::move(item), 1.0f);
+    return add(std::move(item), 1.0F);
   }
   /// Adds \a item with \a weight.
   ThisBuilder& add(std::unique_ptr<LayoutItem> item, float weight) {
@@ -776,13 +773,13 @@ class Split : public Base<ParentBuilder> {
   /// Adds a nested group and builds it.
   GroupBuilder add_group(layout::Orientation orientation,
                          float spacing = use_default_spacing,
-                         float weight = 1.0f) {
+                         float weight = 1.0F) {
     return add_group(std::make_unique<GroupLayout>(orientation, spacing),
                      weight);
   }
   /// Adds \a group_view and builds its layout.
   GroupBuilder add_group(std::unique_ptr<GroupView> group_view,
-                         float weight = 1.0f) {
+                         float weight = 1.0F) {
     GroupView* view = group_view.get();
     if (view_ == nullptr ||
         view_->add_child(std::move(group_view), weight) == nullptr) {
@@ -794,7 +791,7 @@ class Split : public Base<ParentBuilder> {
   }
   /// Adds \a group_layout nested and builds it.
   GroupBuilder add_group(std::unique_ptr<GroupLayout> group_layout,
-                         float weight = 1.0f) {
+                         float weight = 1.0F) {
     GroupBuilder builder(static_cast<GroupLayout*>(
         view_ != nullptr ? view_->add_child(std::move(group_layout), weight)
                          : nullptr));
@@ -805,12 +802,12 @@ class Split : public Base<ParentBuilder> {
   /// Adds a nested grid and builds it.
   GridBuilder add_grid(float horizontal = use_default_spacing,
                        float vertical = use_default_spacing,
-                       float weight = 1.0f) {
+                       float weight = 1.0F) {
     return add_grid(std::make_unique<GridLayout>(horizontal, vertical), weight);
   }
   /// Adds \a grid_view and builds its layout.
   GridBuilder add_grid(std::unique_ptr<GridView> grid_view,
-                       float weight = 1.0f) {
+                       float weight = 1.0F) {
     GridView* view = grid_view.get();
     if (view_ == nullptr ||
         view_->add_child(std::move(grid_view), weight) == nullptr) {
@@ -822,7 +819,7 @@ class Split : public Base<ParentBuilder> {
   }
   /// Adds \a grid_layout nested and builds it.
   GridBuilder add_grid(std::unique_ptr<GridLayout> grid_layout,
-                       float weight = 1.0f) {
+                       float weight = 1.0F) {
     GridBuilder builder(static_cast<GridLayout*>(
         view_ != nullptr ? view_->add_child(std::move(grid_layout), weight)
                          : nullptr));
@@ -833,12 +830,12 @@ class Split : public Base<ParentBuilder> {
   /// Adds a nested split view and builds it.
   SplitBuilder add_split(layout::Orientation orientation,
                          float spacing = use_default_spacing,
-                         float weight = 1.0f) {
+                         float weight = 1.0F) {
     return add_split(std::make_unique<SplitView>(orientation, spacing), weight);
   }
   /// Adds \a split_view and builds it.
   SplitBuilder add_split(std::unique_ptr<SplitView> split_view,
-                         float weight = 1.0f) {
+                         float weight = 1.0F) {
     SplitView* view = split_view.get();
     if (view_ == nullptr ||
         view_->add_child(std::move(split_view), weight) == nullptr) {
@@ -850,12 +847,12 @@ class Split : public Base<ParentBuilder> {
   }
 
   /// Adds a card view and builds its layout.
-  CardBuilder add_cards(float weight = 1.0f) {
+  CardBuilder add_cards(float weight = 1.0F) {
     return add_cards(std::make_unique<CardView>(), weight);
   }
   /// Adds \a card_layout nested and builds it.
   CardBuilder add_cards(std::unique_ptr<CardLayout> card_layout,
-                        float weight = 1.0f) {
+                        float weight = 1.0F) {
     CardBuilder builder(static_cast<CardLayout*>(
         view_ != nullptr ? view_->add_child(std::move(card_layout), weight)
                          : nullptr));
@@ -864,7 +861,7 @@ class Split : public Base<ParentBuilder> {
   }
   /// Adds \a card_view and builds its layout.
   CardBuilder add_cards(std::unique_ptr<CardView> card_view,
-                        float weight = 1.0f) {
+                        float weight = 1.0F) {
     CardView* view = card_view.get();
     if (view_ == nullptr ||
         view_->add_child(std::move(card_view), weight) == nullptr) {
@@ -937,7 +934,6 @@ class Cards : public Base<ParentBuilder> {
   using SplitBuilder = Split<ThisBuilder>;   ///< For a nested split view.
   using CardBuilder = Cards<ThisBuilder>;    ///< For nested cards.
 
- public:
   /// Cards as the layout of \a window.
   Cards(Window* window)
       : layout_(static_cast<CardLayout*>(
@@ -1135,7 +1131,6 @@ class Menu : public Base<ParentBuilder> {
   using ItemBuilder = MenuItem<ParentBuilder>;  ///< For the item just added.
   using MenuBuilder = Menu<ThisBuilder>;        ///< For a submenu.
 
- public:
   /// Builds on \a menu; nullptr discards all adds.
   Menu(widgets::Menu* menu) : menu_(menu) {}
 
@@ -1214,7 +1209,6 @@ class MenuItem : public Menu<ParentBuilder> {
  public:
   using ThisBuilder = MenuItem<ParentBuilder>;  ///< This builder.
 
- public:
   /// For \a item of \a menu.
   MenuItem(ParentBuilder* parent_builder, widgets::Menu* menu,
            widgets::MenuItem* item)

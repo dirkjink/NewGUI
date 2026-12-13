@@ -61,17 +61,17 @@ class SizedLook : public StubLook {
             .extended_caps = {}};
   }
 
-  std::optional<float> control_height(look::ControlKind kind,
-                                      const text::TextSystem&) const override {
+  std::optional<float> control_height(
+      look::ControlKind kind, const text::TextSystem& /*text*/) const override {
     switch (kind) {
       case look::ControlKind::button:
-        return 30.0f;
+        return 30.0F;
       case look::ControlKind::menu_field:
-        return 26.0f;
+        return 26.0F;
       case look::ControlKind::text_control:
-        return 24.0f;
+        return 24.0F;
       case look::ControlKind::tab_bar:
-        return 28.0f;
+        return 28.0F;
       case look::ControlKind::check_box:
       case look::ControlKind::radio_button:
         break;
@@ -79,33 +79,38 @@ class SizedLook : public StubLook {
     return std::nullopt;
   }
 
-  look::Insets text_control_insets(const text::TextSystem&) const override {
+  look::Insets text_control_insets(
+      const text::TextSystem& /*text*/) const override {
     return {.left = 5, .top = 4, .right = 5, .bottom = 4};
   }
 
   bool has_scroll_bar_arrows() const override { return false; }
 
-  void draw_scroll_bar_thumb(look::DrawContext&, gfx::Rect& rect,
-                             const gfx::Color&, look::ControlStateFlags,
-                             layout::Orientation,
-                             look::KnobStyle) const override {
+  void draw_scroll_bar_thumb(look::DrawContext& /*unused*/, gfx::Rect& rect,
+                             const gfx::Color& /*unused*/,
+                             look::ControlStateFlags /*unused*/,
+                             layout::Orientation /*unused*/,
+                             look::KnobStyle /*unused*/) const override {
     thumbs.push_back(rect);
   }
 
-  void draw_scroll_bar_button(look::DrawContext&, gfx::Rect, const gfx::Color&,
-                              const gfx::Color&, look::ControlStateFlags,
-                              look::ArrowDirection, layout::Orientation,
-                              bool) const override {
+  void draw_scroll_bar_button(
+      look::DrawContext& /*unused*/, gfx::Rect /*unused*/,
+      const gfx::Color& /*unused*/, const gfx::Color& /*unused*/,
+      look::ControlStateFlags /*unused*/, look::ArrowDirection /*unused*/,
+      layout::Orientation /*unused*/, bool /*unused*/) const override {
     drawn_calls.emplace_back("DrawScrollBarButton");
   }
 
-  void draw_group_frame(look::DrawContext&, gfx::Rect&, const gfx::Color&,
-                        look::BorderFlags) const override {
+  void draw_group_frame(look::DrawContext& /*unused*/, gfx::Rect& /*rect*/,
+                        const gfx::Color& /*unused*/,
+                        look::BorderFlags /*unused*/) const override {
     drawn_calls.emplace_back("DrawGroupFrame");
   }
 
-  void draw_tab_content_frame(look::DrawContext&, gfx::Rect&, const gfx::Color&,
-                              look::BorderFlags) const override {
+  void draw_tab_content_frame(look::DrawContext& /*context*/,
+                              gfx::Rect& /*rect*/, const gfx::Color& /*base*/,
+                              look::BorderFlags /*borders*/) const override {
     drawn_calls.emplace_back("DrawTabContentFrame");
   }
 };
@@ -187,26 +192,29 @@ class FocusRoomLook : public StubLook {
             .extended_caps = {}};
   }
 
-  std::optional<float> control_height(look::ControlKind kind,
-                                      const text::TextSystem&) const override {
+  std::optional<float> control_height(
+      look::ControlKind kind, const text::TextSystem& /*text*/) const override {
     if (kind == look::ControlKind::check_box ||
         kind == look::ControlKind::radio_button) {
-      return 16.0f;
+      return 16.0F;
     }
     return std::nullopt;
   }
 
-  look::Insets mark_focus_insets(const text::TextSystem&) const override {
+  look::Insets mark_focus_insets(
+      const text::TextSystem& /*text*/) const override {
     return {.left = 3, .top = 3, .right = 3, .bottom = 3};
   }
 
-  void draw_check_box(look::DrawContext&, gfx::Rect& rect, const gfx::Color&,
-                      look::ControlStateFlags) const override {
+  void draw_check_box(look::DrawContext& /*unused*/, gfx::Rect& rect,
+                      const gfx::Color& /*unused*/,
+                      look::ControlStateFlags /*unused*/) const override {
     check_box_rect = rect;
   }
 
-  void draw_radio_button(look::DrawContext&, gfx::Rect& rect, const gfx::Color&,
-                         look::ControlStateFlags) const override {
+  void draw_radio_button(look::DrawContext& /*unused*/, gfx::Rect& rect,
+                         const gfx::Color& /*unused*/,
+                         look::ControlStateFlags /*unused*/) const override {
     radio_rect = rect;
   }
 };
@@ -264,8 +272,8 @@ class BarLook : public SizedLook {
             .extended_caps = {}};
   }
 
-  gfx::Color slider_bar_color(const look::Palette&,
-                              const gfx::Color&) const override {
+  gfx::Color slider_bar_color(const look::Palette& /*unused*/,
+                              const gfx::Color& /*unused*/) const override {
     return gfx::Color::from_rgba8(1, 2, 3, 255);
   }
 };
@@ -320,9 +328,9 @@ TEST(LookMetricsTest, AScrollBarWithoutArrowsMovesItsThumbAlongTheWholeBar) {
   use_sized_look(window);
   auto* bar = static_cast<widgets::ScrollBar*>(
       window.add_child(std::make_unique<widgets::ScrollBar>(
-          gfx::Rect{0, 0, 200, 15}, "bar", nullptr, 0.0f, 100.0f,
+          gfx::Rect{0, 0, 200, 15}, "bar", nullptr, 0.0F, 100.0F,
           layout::Orientation::horizontal)));
-  bar->set_proportion(0.25f);
+  bar->set_proportion(0.25F);
   const FixedTextSystem text;
   const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::current();
@@ -341,10 +349,10 @@ TEST(LookMetricsTest, AScrollBarWithoutArrowsMovesItsThumbAlongTheWholeBar) {
   EXPECT_EQ(
       std::count(drawn_calls.begin(), drawn_calls.end(), "DrawScrollBarButton"),
       0);
-  ASSERT_EQ(thumbs.size(), 2u);
+  ASSERT_EQ(thumbs.size(), 2U);
   EXPECT_EQ(thumbs[0].x0, 1);
   EXPECT_EQ(thumbs[1].x1, 199);
-  EXPECT_NEAR(thumbs[0].width(), 198 * 0.25f, 1);
+  EXPECT_NEAR(thumbs[0].width(), 198 * 0.25F, 1);
 }
 
 TEST(LookMetricsTest, ATabViewsPagesHaveTheirOwnFrame) {

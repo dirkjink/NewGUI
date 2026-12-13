@@ -33,12 +33,12 @@ using NativeSocket = int;
 
 // The largest frame read: a scripting message is small, and a client must
 // not make the application allocate what it likes.
-inline constexpr std::uint32_t max_frame_size = 16u * 1024 * 1024;
+inline constexpr std::uint32_t max_frame_size = 16U * 1024 * 1024;
 
 // The largest first frame of a connection (remote_hello with the token):
 // before it proves itself, a peer must not make the application allocate
 // more than a hello needs.
-inline constexpr std::uint32_t max_hello_size = 64u * 1024;
+inline constexpr std::uint32_t max_hello_size = 64U * 1024;
 
 // The time \a timeout from now: now for a negative one, never (the
 // clock's last time) for one beyond the clock's range.
@@ -77,8 +77,8 @@ class Socket {
   void close();
 
   // A connection, or nullopt if none came within \a timeout.
-  std::expected<std::optional<Socket>, Error> accept(
-      std::chrono::milliseconds timeout);
+  [[nodiscard]] std::expected<std::optional<Socket>, Error> accept(
+      std::chrono::milliseconds timeout) const;
   // Whether the other end runs as the same user (SO_PEERCRED,
   // getpeereid()); true where the platform cannot tell (Windows: the
   // socket's directory in the user's profile keeps others out).
@@ -87,15 +87,15 @@ class Socket {
   // Writes all of \a bytes; timed_out unless the other end took all of
   // them within \a timeout (in all, not for each piece), or as soon as
   // \a stop becomes true.
-  std::expected<void, Error> write_all(std::span<const std::byte> bytes,
-                                       std::chrono::milliseconds timeout,
-                                       const std::atomic<bool>* stop = nullptr);
+  std::expected<void, Error> write_all(
+      std::span<const std::byte> bytes, std::chrono::milliseconds timeout,
+      const std::atomic<bool>* stop = nullptr) const;
   // Reads exactly \a bytes.size() bytes; timed_out unless all of them came
   // within \a timeout (in all, not for each piece), not_found if the other
   // end closed, timed_out as well if \a stop becomes true.
   std::expected<void, Error> read_exact(
       std::span<std::byte> bytes, std::chrono::milliseconds timeout,
-      const std::atomic<bool>* stop = nullptr);
+      const std::atomic<bool>* stop = nullptr) const;
 
  private:
   NativeSocket native_;

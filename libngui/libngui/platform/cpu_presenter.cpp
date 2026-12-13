@@ -46,11 +46,11 @@ std::int64_t copy_pixels(const gfx::extension::CpuPixels& source,
     const auto row_bytes = static_cast<std::size_t>(x1 - x0) * 4;
     for (std::int32_t y = y0; y < y1; y++) {
       const std::byte* from = source.bytes.data() +
-                              static_cast<std::size_t>(y) * source.stride +
-                              static_cast<std::size_t>(x0) * 4;
+                              (static_cast<std::size_t>(y) * source.stride) +
+                              (static_cast<std::size_t>(x0) * 4);
       std::byte* to = target.bytes.data() +
-                      static_cast<std::size_t>(y) * target.stride +
-                      static_cast<std::size_t>(x0) * 4;
+                      (static_cast<std::size_t>(y) * target.stride) +
+                      (static_cast<std::size_t>(x0) * 4);
       if (!swap) {
         std::memcpy(to, from, row_bytes);
         continue;

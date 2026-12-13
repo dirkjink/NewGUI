@@ -8,7 +8,6 @@
 #include <algorithm>
 #include <libngui/look/private/hsl.hpp>
 
-#include <algorithm>
 #include <cmath>
 #include <cstdint>
 
@@ -18,7 +17,7 @@ namespace {
 
 // A component as Haiku's 8-bit value.
 float byte(float value) {
-  return std::round(std::clamp(value, 0.0f, 1.0f) * 255.0f);
+  return std::round(std::clamp(value, 0.0F, 1.0F) * 255.0F);
 }
 
 }  // namespace
@@ -26,9 +25,9 @@ float byte(float value) {
 HslColor HslColor::from_rgb(const gfx::Color& rgb) {
   HslColor result;
 
-  const float r = byte(rgb.r) / 255.0f;
-  const float g = byte(rgb.g) / 255.0f;
-  const float b = byte(rgb.b) / 255.0f;
+  const float r = byte(rgb.r) / 255.0F;
+  const float g = byte(rgb.g) / 255.0F;
+  const float b = byte(rgb.b) / 255.0F;
 
   const float max = std::max({r, g, b});
   const float min = std::min({r, g, b});
@@ -40,11 +39,11 @@ HslColor HslColor::from_rgb(const gfx::Color& rgb) {
     result.hue = result.saturation = 0;
   } else {
     const float diff = max - min;
-    result.saturation = (result.lightness > 0.5f) ? (diff / (2 - max - min))
+    result.saturation = (result.lightness > 0.5F) ? (diff / (2 - max - min))
                                                   : (diff / (max + min));
 
     if (max == r) {
-      result.hue = (g - b) / diff + (g < b ? 6.0f : 0.0f);
+      result.hue = (g - b) / diff + (g < b ? 6.0F : 0.0F);
     } else if (max == g) {
       result.hue = (b - r) / diff + 2;
     } else {
@@ -60,20 +59,20 @@ HslColor HslColor::from_rgb(const gfx::Color& rgb) {
 gfx::Color HslColor::to_rgb() const {
   // uint8(x * 255): truncated, as Haiku's to_rgb()
   const auto byte = [](float value) {
-    return static_cast<std::uint8_t>(std::clamp(value, 0.0f, 1.0f) * 255);
+    return static_cast<std::uint8_t>(std::clamp(value, 0.0F, 1.0F) * 255);
   };
   if (saturation == 0) {
     // grayscale
     const std::uint8_t gray = byte(lightness);
     return gfx::Color::from_rgba8(gray, gray, gray, 255);
   }
-  const float q = lightness < 0.5f
+  const float q = lightness < 0.5F
                       ? (lightness * (1 + saturation))
-                      : (lightness + saturation - lightness * saturation);
-  const float p = 2 * lightness - q;
-  return gfx::Color::from_rgba8(byte(hue_to_rgb(p, q, hue + 1.0f / 3)),
+                      : (lightness + saturation - (lightness * saturation));
+  const float p = (2 * lightness) - q;
+  return gfx::Color::from_rgba8(byte(hue_to_rgb(p, q, hue + (1.0F / 3))),
                                 byte(hue_to_rgb(p, q, hue)),
-                                byte(hue_to_rgb(p, q, hue - 1.0f / 3)), 255);
+                                byte(hue_to_rgb(p, q, hue - (1.0F / 3))), 255);
 }
 
 // reference:
@@ -86,14 +85,14 @@ float HslColor::hue_to_rgb(float p, float q, float t) {
   if (t > 1) {
     t -= 1;
   }
-  if (t < 1.0f / 6) {
-    return p + (q - p) * 6 * t;
+  if (t < 1.0F / 6) {
+    return p + ((q - p) * 6 * t);
   }
-  if (t < 1.0f / 2) {
+  if (t < 1.0F / 2) {
     return q;
   }
-  if (t < 2.0f / 3) {
-    return p + (q - p) * (2.0f / 3 - t) * 6;
+  if (t < 2.0F / 3) {
+    return p + ((q - p) * (2.0F / 3 - t) * 6);
   }
 
   return p;

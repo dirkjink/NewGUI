@@ -55,7 +55,7 @@ inline IntRect IntRect::rounded_from(const Rect& rect) {
   static constexpr auto limit = static_cast<float>(1 << 30);
   const auto round = [](float value) {
     return static_cast<std::int32_t>(
-        std::clamp(std::floor(value + 0.5f), -limit, limit));
+        std::clamp(std::floor(value + 0.5F), -limit, limit));
   };
   return {.x0 = round(rect.x0),
           .y0 = round(rect.y0),

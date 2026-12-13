@@ -181,13 +181,13 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// an alert or use the clipboard.
   bool quit_requested() override;
   /// The windows of the application.
-  std::int32_t count_windows() const;
+  static std::int32_t count_windows();
   /// Messengers to its windows, in the order they were made; there are no
   /// pointers to them (CONVENTION.md, section N2.4).
-  std::vector<Messenger> windows() const;
+  static std::vector<Messenger> windows();
   /// Window \a index of windows(), an invalid messenger if there is none (Haiku
   /// returns a Window*).
-  Messenger window_at(std::int32_t index) const;
+  static Messenger window_at(std::int32_t index);
 
   // Cursor control
 

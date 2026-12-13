@@ -87,10 +87,10 @@ TEST(LabelHaloTest, LabelsGetHaikusHalo) {
     return color;
   };
   const auto expect_color = [](gfx::Color actual, gfx::Color expected) {
-    EXPECT_NEAR(actual.r, expected.r, 1e-3f);
-    EXPECT_NEAR(actual.g, expected.g, 1e-3f);
-    EXPECT_NEAR(actual.b, expected.b, 1e-3f);
-    EXPECT_NEAR(actual.a, expected.a, 1e-3f);
+    EXPECT_NEAR(actual.r, expected.r, 1e-3F);
+    EXPECT_NEAR(actual.g, expected.g, 1e-3F);
+    EXPECT_NEAR(actual.b, expected.b, 1e-3F);
+    EXPECT_NEAR(actual.a, expected.a, 1e-3F);
   };
 
   for (const auto& look : {look::create_haiku_look(), look::create_be_look(),
@@ -108,28 +108,28 @@ TEST(LabelHaloTest, LabelsGetHaikusHalo) {
     const std::vector<LabelRun> plain = runs_of(*look, light, {});
 
     // Then
-    ASSERT_EQ(glow.size(), 3u);
-    EXPECT_EQ(glow[0].bold, 2.0f);
+    ASSERT_EQ(glow.size(), 3U);
+    EXPECT_EQ(glow[0].bold, 2.0F);
     expect_color(glow[0].color, with_alpha(white, 30));
-    EXPECT_EQ(glow[1].bold, 1.0f);
+    EXPECT_EQ(glow[1].bold, 1.0F);
     expect_color(glow[1].color, with_alpha(white, 65));
-    EXPECT_EQ(glow[2].bold, 0.0f);
+    EXPECT_EQ(glow[2].bold, 0.0F);
     expect_color(glow[2].color, black);
     EXPECT_EQ(glow[2].origin, glow[0].origin);
 
-    ASSERT_EQ(outline.size(), 3u);
-    EXPECT_EQ(outline[0].bold, 1.0f);
+    ASSERT_EQ(outline.size(), 3U);
+    EXPECT_EQ(outline[0].bold, 1.0F);
     expect_color(outline[0].color, with_alpha(black, 30));
-    EXPECT_EQ(outline[1].bold, 0.0f);
+    EXPECT_EQ(outline[1].bold, 0.0F);
     expect_color(outline[1].color, with_alpha(black, 200));
     EXPECT_EQ(outline[1].origin.x, outline[0].origin.x + 1);
     EXPECT_EQ(outline[1].origin.y, outline[0].origin.y + 1);
     expect_color(outline[2].color, white);
 
-    ASSERT_EQ(ignored.size(), 1u);
-    EXPECT_EQ(ignored[0].bold, 0.0f);
-    ASSERT_EQ(plain.size(), 1u);
-    EXPECT_EQ(plain[0].bold, 0.0f);
+    ASSERT_EQ(ignored.size(), 1U);
+    EXPECT_EQ(ignored[0].bold, 0.0F);
+    ASSERT_EQ(plain.size(), 1U);
+    EXPECT_EQ(plain[0].bold, 0.0F);
     expect_color(plain[0].color,
                  look::Palette::get_default().get(look::ColorRole::panel_text));
   }

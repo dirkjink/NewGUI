@@ -39,7 +39,7 @@ float minimum_height() {
   const text::FontHeight font_height =
       text::TextSystem::get_default().height(text::FontRole::plain);
   // NewGUI: a pixel count
-  return std::ceil(6.0f + font_height.ascent + font_height.descent) + 1;
+  return std::ceil(6.0F + font_height.ascent + font_height.descent) + 1;
 }
 
 }  // namespace
@@ -175,11 +175,11 @@ void CheckBox::mouse_moved(gfx::Point where, MouseTransit /* transit*/,
 void CheckBox::get_preferred_size(float* width, float* height) {
   validate_preferred_size();
 
-  if (width) {
+  if (width != nullptr) {
     *width = preferred_size_.w;
   }
 
-  if (height) {
+  if (height != nullptr) {
     *height = preferred_size_.h;
   }
 }
@@ -242,15 +242,15 @@ gfx::Rect CheckBox::check_box_frame(const text::FontHeight& font_height) const {
   const look::Insets room =
       look().mark_focus_insets(text::TextSystem::get_default());
   const float left =
-      std::isfinite(room.left) ? std::max(0.0f, room.left) : 0.0f;
-  const float top = std::isfinite(room.top) ? std::max(2.0f, room.top) : 2.0f;
+      std::isfinite(room.left) ? std::max(0.0F, room.left) : 0.0F;
+  const float top = std::isfinite(room.top) ? std::max(2.0F, room.top) : 2.0F;
   if (const std::optional<float> side = look().control_height(
           look::ControlKind::check_box, text::TextSystem::get_default())) {
     return {left, top, left + *side, top + *side};
   }
   // Haiku's BRect(0, 2, ceilf(3 + ascent), ceilf(5 + ascent)), inclusive
-  return {left, top, left + std::ceil(3.0f + font_height.ascent) + 1,
-          top - 2.0f + std::ceil(5.0f + font_height.ascent) + 1};
+  return {left, top, left + std::ceil(3.0F + font_height.ascent) + 1,
+          top - 2.0F + std::ceil(5.0F + font_height.ascent) + 1};
 }
 
 gfx::Rect CheckBox::check_box_frame() const {
@@ -282,7 +282,7 @@ gfx::Size CheckBox::validate_preferred_size() {
           look().default_label_spacing(text) +
           std::ceil(ngui::details::ViewText::width(own_font(), text, label()));
       height = std::max(
-          height, std::ceil(6.0f + font_height.ascent + font_height.descent));
+          height, std::ceil(6.0F + font_height.ascent + font_height.descent));
     }
 
     // NewGUI: pixel counts

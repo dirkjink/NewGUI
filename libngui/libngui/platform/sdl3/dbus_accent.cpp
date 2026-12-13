@@ -114,7 +114,7 @@ class DbusAccent final : public SystemAccent {
     }
     std::optional<gfx::Color> color;
     DBusMessageIter value;
-    if (dbus_.iter_init(reply, &value)) {
+    if (dbus_.iter_init(reply, &value) != 0U) {
       color = color_of(dbus_, &value);
     }
     dbus_.message_unref(reply);
@@ -123,7 +123,7 @@ class DbusAccent final : public SystemAccent {
 
   void run() {
     while (!stop_) {
-      if (!dbus_.read_write(connection_, 50)) {
+      if (dbus_.read_write(connection_, 50) == 0U) {
         break;
       }
       while (DBusMessage* message = dbus_.pop_message(connection_)) {
@@ -135,11 +135,11 @@ class DbusAccent final : public SystemAccent {
 
   // SettingChanged(namespace, key, value) of the accent color.
   void received(DBusMessage* message) {
-    if (!dbus_.is_signal(message, settings_interface, "SettingChanged")) {
+    if (dbus_.is_signal(message, settings_interface, "SettingChanged") == 0U) {
       return;
     }
     DBusMessageIter args;
-    if (!dbus_.iter_init(message, &args)) {
+    if (dbus_.iter_init(message, &args) == 0U) {
       return;
     }
     std::array<const char*, 2> strings{};

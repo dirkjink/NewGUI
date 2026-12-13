@@ -358,7 +358,7 @@ std::expected<Socket, Error> Socket::connect(
 }
 
 std::expected<std::optional<Socket>, Error> Socket::accept(
-    std::chrono::milliseconds timeout) {
+    std::chrono::milliseconds timeout) const {
   const auto readable = wait(native_, false, timeout);
   if (!readable.has_value()) {
     return std::unexpected(readable.error());
@@ -405,9 +405,9 @@ bool Socket::peer_is_same_user() const {
 #endif
 }
 
-std::expected<void, Error> Socket::write_all(std::span<const std::byte> bytes,
-                                             std::chrono::milliseconds timeout,
-                                             const std::atomic<bool>* stop) {
+std::expected<void, Error> Socket::write_all(
+    std::span<const std::byte> bytes, std::chrono::milliseconds timeout,
+    const std::atomic<bool>* stop) const {
   // all of it within \a timeout, not each piece: a peer that takes a byte
   // now and then must not hold the connection for longer
   const auto deadline = deadline_after(timeout);
@@ -451,9 +451,9 @@ std::expected<void, Error> Socket::write_all(std::span<const std::byte> bytes,
   return {};
 }
 
-std::expected<void, Error> Socket::read_exact(std::span<std::byte> bytes,
-                                              std::chrono::milliseconds timeout,
-                                              const std::atomic<bool>* stop) {
+std::expected<void, Error> Socket::read_exact(
+    std::span<std::byte> bytes, std::chrono::milliseconds timeout,
+    const std::atomic<bool>* stop) const {
   // all of it within \a timeout, not each piece: a peer that sends a byte
   // now and then must not hold the connection for longer
   const auto deadline = deadline_after(timeout);

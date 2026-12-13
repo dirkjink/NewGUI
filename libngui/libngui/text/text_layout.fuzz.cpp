@@ -52,7 +52,7 @@ LIBNGUI_FUZZ_TARGET(TextLayout) {
           text_system
               ->role_font(static_cast<ngui::text::FontRole>((data[0] >> 3) % 3))
               .font,
-      .size = 6.0f + static_cast<float>(data[0] >> 5) * 4.0f};
+      .size = 6.0F + (static_cast<float>(data[0] >> 5) * 4.0F)};
   const std::vector<ngui::text::TextStyleRun> runs = {
       {.start = 0, .font = text_system->role_font(ngui::text::FontRole::plain)},
       {.start = text.empty() ? 0 : data[2] % (text.size() + 1),

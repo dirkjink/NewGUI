@@ -44,10 +44,10 @@ TEST(DumpBackendTest, FramesBecomeText) {
   // When
   backend.begin_frame(*surface, {1, 1, 1, 1});
   backend.render(*list, {0, 0});
-  backend.render(*list, {12.5f, 0});
+  backend.render(*list, {12.5F, 0});
   backend.end_frame(*surface);
   const std::string first = dynamic_cast<DumpSurface&>(*surface).text();
-  backend.resize_surface(*surface, {300, 100}, 1.5f);
+  backend.resize_surface(*surface, {300, 100}, 1.5F);
   backend.begin_frame(*surface, {0, 0, 0, 1});
   backend.end_frame(*surface);
 
@@ -66,7 +66,7 @@ TEST(DumpBackendTest, FramesBecomeText) {
             "join=Miter aa=1\n");
   EXPECT_EQ(dynamic_cast<DumpSurface&>(*surface).text(),
             "frame device=[300 100] scale=1.5 clear=(0 0 0 1)\n");
-  EXPECT_EQ(surface->logical_size(), (Size{200, 66.6666641f}));
+  EXPECT_EQ(surface->logical_size(), (Size{200, 66.6666641F}));
   EXPECT_FALSE(surface->pixels().has_value());
 }
 
@@ -92,9 +92,9 @@ TEST(DumpBackendTest, CoreProfileOnly) {
       {.width = 1, .height = 1, .stride = 4, .bytes = pixel});
   const ImageHandle b = backend.create_image(
       {.width = 1, .height = 1, .stride = 4, .bytes = pixel});
-  EXPECT_NE(a, 0u);
+  EXPECT_NE(a, 0U);
   EXPECT_NE(a, b);
-  EXPECT_EQ(backend.create_image({0, 1, 4, pixel}), 0u);
+  EXPECT_EQ(backend.create_image({0, 1, 4, pixel}), 0U);
   EXPECT_FALSE(backend.add_font(1, std::as_bytes(std::span(pixel))));
 }
 

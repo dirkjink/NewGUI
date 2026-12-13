@@ -51,7 +51,7 @@ class LIBNGUI_EXPORT TitledColumn : public Column {
   [[nodiscard]] const std::string& title() const;
 
   /// The space left and right of text.
-  static constexpr float text_margin = 8.0f;
+  static constexpr float text_margin = 8.0F;
 
  private:
   std::string title_;

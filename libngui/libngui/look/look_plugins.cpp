@@ -12,7 +12,6 @@
 #include <algorithm>
 #include <libngui/look/look_registry.hpp>
 
-#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <memory>

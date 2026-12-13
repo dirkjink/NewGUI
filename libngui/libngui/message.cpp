@@ -7,7 +7,6 @@
 #include <algorithm>
 #include <libngui/message.hpp>
 
-#include <algorithm>
 #include <array>
 #include <bit>
 #include <cinttypes>
@@ -1184,6 +1183,7 @@ std::expected<void, Error> Message::add_specifier(std::string_view property,
   }
   Message message(name_specifier);
   (void)message.add_string(property_field, property);
+  // NOLINTNEXTLINE(readability-suspicious-call-argument): name is the value
   (void)message.add_string(name_field, name);
   return add_specifier(message);
 }

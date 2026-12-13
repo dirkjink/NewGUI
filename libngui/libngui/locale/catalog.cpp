@@ -189,8 +189,8 @@ std::expected<std::shared_ptr<const Catalog>, Error> Catalog::from_data(
   for (std::uint64_t i = 0; i < count; i++) {
     std::string_view original;
     std::string_view translation;
-    if (!string(originals + i * 8, &original) ||
-        !string(translations + i * 8, &translation)) {
+    if (!string(originals + (i * 8), &original) ||
+        !string(translations + (i * 8), &translation)) {
       return failure(ErrorCode::bad_data,
                      "a string of the .mo file is cut off");
     }
@@ -251,7 +251,7 @@ std::shared_ptr<const Catalog> Catalog::pseudo() {
 }
 
 const char* Catalog::get_string(const char* string, const char* context,
-                                const char*) const {
+                                const char* /*unused*/) const {
   if (string == nullptr) {
     return nullptr;
   }

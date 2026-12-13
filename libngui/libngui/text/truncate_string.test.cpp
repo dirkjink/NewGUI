@@ -18,7 +18,7 @@ using namespace ngui;
 // Every character 1 em, at size 10; the ellipsis 10 wide.
 std::string truncated(std::string_view text, text::TruncationMode mode,
                       float width, std::size_t chars) {
-  const std::vector<float> escapements(chars, 1.0f);
+  const std::vector<float> escapements(chars, 1.0F);
   return text::details::truncate_string(text, mode, width, escapements, 10, 10);
 }
 

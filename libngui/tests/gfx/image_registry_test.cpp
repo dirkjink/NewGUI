@@ -89,18 +89,18 @@ TEST(ImageRegistryTest, ReferencesKeepImagesAlive) {
   registry.retain(a);
 
   // Then
-  EXPECT_NE(a, 0u);
+  EXPECT_NE(a, 0U);
   EXPECT_NE(a, b);
-  EXPECT_EQ(registry.reference_count(a), 2u);
+  EXPECT_EQ(registry.reference_count(a), 2U);
   EXPECT_EQ(registry.pixel_size(a), (Size{2, 2}));
   registry.release(a);
-  EXPECT_EQ(registry.reference_count(a), 1u);
+  EXPECT_EQ(registry.reference_count(a), 1U);
   registry.release(a);
-  EXPECT_EQ(registry.reference_count(a), 0u);
+  EXPECT_EQ(registry.reference_count(a), 0U);
   EXPECT_FALSE(registry.pixel_size(a).has_value());
   EXPECT_FALSE(registry.retain(a));
   registry.release(a);
-  EXPECT_EQ(registry.reference_count(b), 1u);
+  EXPECT_EQ(registry.reference_count(b), 1U);
 }
 
 TEST(ImageRegistryTest, BackendResourcesFollowTheImage) {
@@ -134,14 +134,14 @@ TEST(ImageRegistryTest, BackendResourcesFollowTheImage) {
   EXPECT_EQ(second.created, 1);
   EXPECT_EQ(first.released, (std::vector<ImageHandle>{a}));
   EXPECT_EQ(second.released, (std::vector<ImageHandle>{b}));
-  EXPECT_EQ(registry.backend_image(image, first), 0u);
+  EXPECT_EQ(registry.backend_image(image, first), 0U);
 
   const ImageHandle other =
       *registry.add({.width = 1, .height = 1, .stride = 4, .bytes = bytes});
   registry.backend_image(other, first);
   registry.detach_backend(first);
   registry.release(other);
-  EXPECT_EQ(first.released.size(), 1u);
+  EXPECT_EQ(first.released.size(), 1U);
 }
 
 TEST(ImageRegistryTest, DisplayListsHoldTheirImages) {
@@ -167,11 +167,11 @@ TEST(ImageRegistryTest, DisplayListsHoldTheirImages) {
 
   // Then
   ASSERT_TRUE(copy.has_value());
-  EXPECT_EQ(registry.reference_count(image), 2u);
+  EXPECT_EQ(registry.reference_count(image), 2U);
   list.reset();
-  EXPECT_EQ(registry.reference_count(image), 1u);
+  EXPECT_EQ(registry.reference_count(image), 1U);
   copy->reset();
-  EXPECT_EQ(registry.reference_count(image), 0u);
+  EXPECT_EQ(registry.reference_count(image), 0U);
 }
 
 }  // namespace

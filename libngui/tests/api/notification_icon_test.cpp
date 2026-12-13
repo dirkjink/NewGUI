@@ -38,7 +38,7 @@ std::vector<std::uint8_t> rgba_of(std::string_view name) {
   const std::span<const std::uint8_t> bits = std::as_const(icon).bits();
   for (std::size_t y = 0; y < 64; y++) {
     for (std::size_t x = 0; x < 64; x++) {
-      const std::uint8_t* pixel = bits.data() + y * row + x * 4;
+      const std::uint8_t* pixel = bits.data() + (y * row) + (x * 4);
       rgba.insert(rgba.end(), {pixel[2], pixel[1], pixel[0], pixel[3]});
     }
   }
@@ -85,7 +85,7 @@ TEST(NotificationIconTest, WithoutAnIconTheTypeGivesOne) {
 
   // Then
   ASSERT_TRUE(without_renderer.has_value());
-  ASSERT_EQ(shown.size(), 6u);
+  ASSERT_EQ(shown.size(), 6U);
   gfx::VectorIconRenderer::set_default(&renderer);
   const std::vector<std::uint8_t> notice = rgba_of("Notify_Notice");
   const std::vector<std::uint8_t> achtung = rgba_of("Notify_Achtung");

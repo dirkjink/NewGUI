@@ -29,9 +29,9 @@ TEST(ColorTest, FromRgba8DividesBy255) {
   //
   // When / Then
   static_assert(Color::from_rgba8(0, 255, 51) ==
-                Color{0.0f, 1.0f, 51 / 255.0f, 1.0f});
-  static_assert(Color::from_rgba8(0, 0, 0, 0).a == 0.0f);
-  EXPECT_FLOAT_EQ(Color::from_rgba8(51, 0, 0).r, 0.2f);
+                Color{0.0F, 1.0F, 51 / 255.0F, 1.0F});
+  static_assert(Color::from_rgba8(0, 0, 0, 0).a == 0.0F);
+  EXPECT_FLOAT_EQ(Color::from_rgba8(51, 0, 0).r, 0.2F);
 }
 
 TEST(ColorTest, IsValidRequiresUnitRange) {
@@ -44,12 +44,12 @@ TEST(ColorTest, IsValidRequiresUnitRange) {
   // When / Then
   EXPECT_TRUE((Color{0, 0, 0, 0}).is_valid());
   EXPECT_TRUE((Color{1, 1, 1, 1}).is_valid());
-  EXPECT_FALSE((Color{-0.01f, 0, 0, 1}).is_valid());
-  EXPECT_FALSE((Color{0, 1.01f, 0, 1}).is_valid());
+  EXPECT_FALSE((Color{-0.01F, 0, 0, 1}).is_valid());
+  EXPECT_FALSE((Color{0, 1.01F, 0, 1}).is_valid());
   EXPECT_FALSE(
       (Color{0, 0, std::numeric_limits<float>::quiet_NaN(), 1}).is_valid());
-  static_assert((Color{0.1f, 0.2f, 0.3f, 1}).with_alpha(0.5f) ==
-                Color{0.1f, 0.2f, 0.3f, 0.5f});
+  static_assert((Color{0.1F, 0.2F, 0.3F, 1}).with_alpha(0.5F) ==
+                Color{0.1F, 0.2F, 0.3F, 0.5F});
 }
 
 }  // namespace

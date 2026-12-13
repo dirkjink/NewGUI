@@ -66,10 +66,10 @@ TEST(RRectTest, NormalizedScalesAllRadiiProportionally) {
   const Radii radii = rrect.normalized().radii;
 
   // Then
-  EXPECT_FLOAT_EQ(radii.tl, 5.0f);
-  EXPECT_FLOAT_EQ(radii.tr, 2.0f * 10.0f / 12.0f);
-  EXPECT_EQ(radii.br, 0.0f);
-  EXPECT_EQ(radii.bl, 0.0f);
+  EXPECT_FLOAT_EQ(radii.tl, 5.0F);
+  EXPECT_FLOAT_EQ(radii.tr, 2.0F * 10.0F / 12.0F);
+  EXPECT_EQ(radii.br, 0.0F);
+  EXPECT_EQ(radii.bl, 0.0F);
 }
 
 TEST(RRectTest, NormalizedDropsInvalidRadii) {
@@ -102,9 +102,9 @@ TEST(RRectTest, NormalizedFitsSubnormalExtents) {
   // reject as an invalid rounded rectangle.
   //
   // Given
-  const float height = 7.598821182494186e-41f;
-  const RRect rrect = {.rect = {0, 0, 1e30f, height},
-                       .radii = Radii::uniform(1e30f)};
+  const float height = 7.598821182494186e-41F;
+  const RRect rrect = {.rect = {0, 0, 1e30F, height},
+                       .radii = Radii::uniform(1e30F)};
 
   // When
   const Radii radii = rrect.normalized().radii;
@@ -112,7 +112,7 @@ TEST(RRectTest, NormalizedFitsSubnormalExtents) {
   // Then
   EXPECT_LE(radii.tr + radii.br, height);
   EXPECT_LE(radii.tl + radii.bl, height);
-  EXPECT_GT(radii.tl, 0.0f);
+  EXPECT_GT(radii.tl, 0.0F);
 }
 
 }  // namespace

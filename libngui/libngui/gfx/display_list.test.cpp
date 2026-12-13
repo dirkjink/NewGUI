@@ -80,7 +80,7 @@ DisplayListRef every_operation() {
       Paint{.cap = Paint::Cap::round, .join = Paint::Join::bevel});
   builder.stroke_arc(full, {0, 0, 20, 20}, 0, 270, Paint{});
   builder.draw_lines(full, lines, 1, Paint::Cap::square);
-  builder.draw_image(full, 7, {0, 0, 16, 16}, {20, 20, 36, 36}, 0.5f);
+  builder.draw_image(full, 7, {0, 0, 16, 16}, {20, 20, 36, 36}, 0.5F);
   builder.draw_glyph_run(full,
                          {.font = 3,
                           .size_px = 12,
@@ -110,7 +110,7 @@ TEST(DisplayListTest, RecordsOperationsInOrder) {
   const DisplayListRef list = every_operation();
 
   // Then
-  EXPECT_EQ(list->op_count(), 13u);
+  EXPECT_EQ(list->op_count(), 13U);
   EXPECT_EQ(list->bounds(), (Rect{0, 0, 100, 100}));
   EXPECT_EQ(
       codes_of(*list),
@@ -132,35 +132,35 @@ TEST(DisplayListTest, RecordsOperationsInOrder) {
         break;
       }
       case OpCode::fill_convex_polygon:
-        EXPECT_EQ(op.points().size(), 3u);
+        EXPECT_EQ(op.points().size(), 3U);
         EXPECT_EQ(op.points()[2], (Point{5, 8}));
-        EXPECT_EQ(op.clip_index(), 1u);
+        EXPECT_EQ(op.clip_index(), 1U);
         break;
       case OpCode::stroke_polyline:
-        EXPECT_EQ(op.as<PointsRecord>().closed, 1u);
+        EXPECT_EQ(op.as<PointsRecord>().closed, 1U);
         EXPECT_EQ(op.as<PointsRecord>().paint.to_paint().join,
                   Paint::Join::bevel);
         break;
       case OpCode::draw_lines:
-        ASSERT_EQ(op.lines().size(), 2u);
+        ASSERT_EQ(op.lines().size(), 2U);
         EXPECT_EQ(op.lines()[1].color, blue);
         EXPECT_EQ(op.as<LinesRecord>().cap, std::uint8_t(Paint::Cap::square));
         break;
       case OpCode::draw_glyph_run:
-        EXPECT_EQ(op.glyphs()[1], 72u);
+        EXPECT_EQ(op.glyphs()[1], 72U);
         EXPECT_EQ(op.positions()[1], (Point{7, 0}));
-        EXPECT_EQ(op.clusters()[1], 1u);
+        EXPECT_EQ(op.clusters()[1], 1U);
         // Compared as bool: vcpkg builds GoogleTest in an older
         // language mode, without a printer for char8_t strings.
         EXPECT_TRUE(op.text() == u8"Hi");
         EXPECT_EQ(op.as<GlyphRunRecord>().origin, (Point{10, 50}));
         break;
       case OpCode::draw_list:
-        EXPECT_EQ(op.as<ListRecord>().child, 0u);
+        EXPECT_EQ(op.as<ListRecord>().child, 0U);
         EXPECT_EQ(op.as<ListRecord>().offset, (Point{50, 50}));
         break;
       default:
-        EXPECT_EQ(op.flags(), 0u);
+        EXPECT_EQ(op.flags(), 0U);
         break;
     }
   }
@@ -213,14 +213,14 @@ TEST(DisplayListTest, SharesClipsAndResources) {
   // Then
   EXPECT_EQ(a, b);
   EXPECT_NE(a, c);
-  EXPECT_EQ(list->clip_count(), 2u);
-  EXPECT_EQ(list->clip(c).size(), 1u);
+  EXPECT_EQ(list->clip_count(), 2U);
+  EXPECT_EQ(list->clip(c).size(), 1U);
   EXPECT_TRUE(list->clip(99).empty());
   EXPECT_EQ(
       std::vector<ImageHandle>(list->images().begin(), list->images().end()),
       (std::vector<ImageHandle>{9, 4}));
-  EXPECT_EQ(list->fonts().size(), 1u);
-  EXPECT_EQ(list->children().size(), 1u);
+  EXPECT_EQ(list->fonts().size(), 1U);
+  EXPECT_EQ(list->children().size(), 1U);
 }
 
 TEST(DisplayListTest, SerializationRoundTrips) {
@@ -241,9 +241,9 @@ TEST(DisplayListTest, SerializationRoundTrips) {
   ASSERT_TRUE(restored.has_value()) << restored.error().message;
   EXPECT_EQ((*restored)->serialize(), bytes);
   EXPECT_EQ(codes_of(**restored), codes_of(*every_operation()));
-  ASSERT_EQ((*restored)->children().size(), 1u);
-  EXPECT_EQ((*restored)->children()[0]->op_count(), 1u);
-  EXPECT_EQ((*restored)->clip(1).size(), 4u);
+  ASSERT_EQ((*restored)->children().size(), 1U);
+  EXPECT_EQ((*restored)->children()[0]->op_count(), 1U);
+  EXPECT_EQ((*restored)->clip(1).size(), 4U);
 }
 
 TEST(DisplayListTest, DeserializeRejectsDamagedInput) {
@@ -317,7 +317,7 @@ TEST(DisplayListTest, UnknownOpcodesAreKept) {
   // Then
   ASSERT_TRUE(list.has_value()) << list.error().message;
   const Op op = *(*list)->ops().begin();
-  EXPECT_EQ(static_cast<std::uint16_t>(op.code()), 999u);
+  EXPECT_EQ(static_cast<std::uint16_t>(op.code()), 999U);
   EXPECT_EQ(op.payload().size(), sizeof(ArcRecord));
   EXPECT_EQ((*list)->serialize(), bytes);
 }
@@ -340,7 +340,7 @@ TEST(DisplayListTest, GlyphRunsKeepTheirTurnAndBold) {
       builder.add_clip(Region(IntRect{.x0 = 0, .y0 = 0, .x1 = 10, .y1 = 10}));
   const std::array<std::uint32_t, 1> glyph = {3};
   const std::array<Point, 1> position = {Point{0, 0}};
-  for (const float bold : {1.53f, 2000.0f, 0.0f}) {
+  for (const float bold : {1.53F, 2000.0F, 0.0F}) {
     builder.draw_glyph_run(clip,
                            {.font = 1,
                             .size_px = 10,
@@ -362,13 +362,13 @@ TEST(DisplayListTest, GlyphRunsKeepTheirTurnAndBold) {
   for (const Op op : (*list)->ops()) {
     ops.push_back(op);
   }
-  ASSERT_EQ(ops.size(), 3u);
+  ASSERT_EQ(ops.size(), 3U);
   for (const Op& op : ops) {
     EXPECT_EQ(op.turn(), QuarterTurn::half);
   }
-  EXPECT_EQ(ops[0].false_bold_width(), 1.5f);
-  EXPECT_EQ(ops[1].false_bold_width(), 1023.9375f);
-  EXPECT_EQ(ops[2].false_bold_width(), 0.0f);
+  EXPECT_EQ(ops[0].false_bold_width(), 1.5F);
+  EXPECT_EQ(ops[1].false_bold_width(), 1023.9375F);
+  EXPECT_EQ(ops[2].false_bold_width(), 0.0F);
   EXPECT_EQ((*list)->serialize(), bytes);
 }
 
@@ -450,12 +450,12 @@ TEST(DisplayListTest, ChildListsCountAsOftenAsTheyAreDrawn) {
   const auto doubled = DisplayList::deserialize(doubling_bytes);
 
   // Then
-  EXPECT_EQ(DisplayList::max_drawn_op_count, 1024u + 1024u * 1023u);
+  EXPECT_EQ(DisplayList::max_drawn_op_count, 1024U + (1024U * 1023U));
   ASSERT_TRUE(limit.has_value()) << limit.error().message;
-  EXPECT_EQ((*limit)->op_count(), 1024u);
+  EXPECT_EQ((*limit)->op_count(), 1024U);
   ASSERT_FALSE(beyond.has_value());
   EXPECT_EQ(beyond.error().code, ngui::ErrorCode::bad_data);
-  EXPECT_LT(doubling_bytes.size(), 10000u);
+  EXPECT_LT(doubling_bytes.size(), 10000U);
   ASSERT_FALSE(doubled.has_value());
   EXPECT_EQ(doubled.error().code, ngui::ErrorCode::bad_data);
 }
@@ -489,7 +489,7 @@ TEST(DisplayListTest, ItemsAndClipPartsCountAsOperations) {
 
   Region bands;
   for (int i = 0; i < 1024; i++) {
-    bands.include(IntRect{.x0 = 0, .y0 = 2 * i, .x1 = 1, .y1 = 2 * i + 1});
+    bands.include(IntRect{.x0 = 0, .y0 = 2 * i, .x1 = 1, .y1 = (2 * i) + 1});
   }
   details::DisplayListBuilder clipped_builder({0, 0, 1, 2048});
   clipped_builder.fill_rect(clipped_builder.add_clip(bands), {0, 0, 1, 2048},
@@ -536,7 +536,7 @@ TEST(DisplayListTest, ItemsAndClipPartsCountAsOperations) {
   EXPECT_TRUE(clipped_limit.has_value()) << clipped_limit.error().message;
   ASSERT_FALSE(clipped_beyond.has_value());
   EXPECT_EQ(clipped_beyond.error().code, ngui::ErrorCode::bad_data);
-  EXPECT_LT(doubling_bytes.size(), 10000u);
+  EXPECT_LT(doubling_bytes.size(), 10000U);
   ASSERT_FALSE(doubled.has_value());
   EXPECT_EQ(doubled.error().code, ngui::ErrorCode::bad_data);
 }
@@ -581,7 +581,7 @@ TEST(DisplayListTest, ManyImagesDeserializeInLinearTime) {
     put(static_cast<std::uint32_t>(sizeof(ImageRecord)));
     put(std::uint32_t{0});
     put(ImageRecord{.image = image,
-                    .alpha = 1.0f,
+                    .alpha = 1.0F,
                     .src = {0, 0, 1, 1},
                     .dst = {0, 0, 1, 1}});
   }

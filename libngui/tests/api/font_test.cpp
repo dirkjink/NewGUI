@@ -132,7 +132,7 @@ TEST(FontTest, SizesThatCannotBeLaidOutAreIgnored) {
   for (const float size :
        {std::numeric_limits<float>::infinity(),
         -std::numeric_limits<float>::infinity(),
-        std::numeric_limits<float>::quiet_NaN(), 0.0f, -3.0f}) {
+        std::numeric_limits<float>::quiet_NaN(), 0.0F, -3.0F}) {
     font.set_size(size);
     sizes.push_back(font.size());
   }
@@ -173,7 +173,7 @@ TEST(FontTest, MetricsFollowTheSize) {
       text::TextSystem::get_default().shape("ab", spec);
 
   // Then
-  EXPECT_EQ(spec.font, 2u);
+  EXPECT_EQ(spec.font, 2U);
   EXPECT_EQ(spec.size, 24);
   EXPECT_EQ(height.ascent, 18);
   EXPECT_EQ(height.descent, 6);
@@ -181,7 +181,7 @@ TEST(FontTest, MetricsFollowTheSize) {
   EXPECT_EQ(width, 42);
   EXPECT_EQ(truncated, "abc");
   EXPECT_EQ(shaped.size_px, 24);
-  ASSERT_EQ(shaped.positions.size(), 2u);
+  ASSERT_EQ(shaped.positions.size(), 2U);
   EXPECT_EQ(shaped.positions[1].x, 14);
   text::TextSystem::set_default(nullptr);
 }
@@ -208,7 +208,7 @@ TEST(FontTest, CharactersAreMeasuredOneByOne) {
   text::TextSystem::set_default(&fixed);
   text::Font font = text::Font::plain();
   font.set_size(14);
-  const text::EscapementDelta delta{.nonspace = 1.4f, .space = 2.8f};
+  const text::EscapementDelta delta{.nonspace = 1.4F, .space = 2.8F};
   const std::vector<std::string_view> strings = {"abcdef", "ab"};
 
   // When
@@ -229,22 +229,22 @@ TEST(FontTest, CharactersAreMeasuredOneByOne) {
   text::TextSystem::set_default(nullptr);
 
   // Then
-  ASSERT_EQ(plain.size(), 4u);
+  ASSERT_EQ(plain.size(), 4U);
   for (const float escapement : plain) {
-    EXPECT_FLOAT_EQ(escapement, 7.0f / 12);
+    EXPECT_FLOAT_EQ(escapement, 7.0F / 12);
   }
-  ASSERT_EQ(spaced.size(), 4u);
-  EXPECT_FLOAT_EQ(spaced[0], (7.0f / 12 * 14 + 1.4f) / 14);
-  EXPECT_FLOAT_EQ(spaced[2], (7.0f / 12 * 14 + 2.8f) / 14);
+  ASSERT_EQ(spaced.size(), 4U);
+  EXPECT_FLOAT_EQ(spaced[0], (7.0F / 12 * 14 + 1.4F) / 14);
+  EXPECT_FLOAT_EQ(spaced[2], (7.0F / 12 * 14 + 2.8F) / 14);
   EXPECT_EQ(edges, (std::vector<text::EdgeInfo>{{0, 0}, {0, 0}}));
-  ASSERT_EQ(boxes.size(), 2u);
+  ASSERT_EQ(boxes.size(), 2U);
   EXPECT_TRUE(boxes[1].is_empty());
-  ASSERT_EQ(shapes.size(), 2u);
+  ASSERT_EQ(shapes.size(), 2U);
   EXPECT_TRUE(shapes[0]->bounds().is_empty());
   EXPECT_EQ(has, (std::vector<bool>{true, true}));
-  EXPECT_EQ(box, (gfx::Rect{0, -10.5f, 14, 3.5f}));
+  EXPECT_EQ(box, (gfx::Rect{0, -10.5F, 14, 3.5F}));
   EXPECT_EQ(widths, expected_widths);
-  ASSERT_EQ(truncated.size(), 2u);
+  ASSERT_EQ(truncated.size(), 2U);
   EXPECT_EQ(truncated[0], first);
   EXPECT_EQ(truncated[1], "ab");
 }

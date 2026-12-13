@@ -165,9 +165,9 @@ TEST(RegionTest, ContainsPointRoundsDown) {
   const Region region(IntRect{.x0 = 0, .y0 = 0, .x1 = 10, .y1 = 10});
 
   // When / Then
-  EXPECT_FALSE(region.contains(Point{-0.5f, 0}));
+  EXPECT_FALSE(region.contains(Point{-0.5F, 0}));
   EXPECT_TRUE(region.contains(Point{0, 0}));
-  EXPECT_TRUE(region.contains(Point{9.99f, 0}));
+  EXPECT_TRUE(region.contains(Point{9.99F, 0}));
   EXPECT_FALSE(region.contains(Point{10, 0}));
   EXPECT_FALSE(
       region.contains(Point{std::numeric_limits<float>::quiet_NaN(), 0}));
@@ -188,10 +188,10 @@ TEST(RegionTest, PointsBeyondInt32AreOutside) {
   const Region region(IntRect{.x0 = min, .y0 = 0, .x1 = min + 10, .y1 = 10});
 
   // When / Then
-  EXPECT_TRUE(region.contains(Point{-2147483648.0f, 0}));
-  EXPECT_FALSE(region.contains(Point{3e9f, 0}));
-  EXPECT_FALSE(region.contains(Point{-3e9f, 0}));
-  EXPECT_FALSE(Region(IntRect{0, min, 10, min + 10}).contains(Point{0, 3e9f}));
+  EXPECT_TRUE(region.contains(Point{-2147483648.0F, 0}));
+  EXPECT_FALSE(region.contains(Point{3e9F, 0}));
+  EXPECT_FALSE(region.contains(Point{-3e9F, 0}));
+  EXPECT_FALSE(Region(IntRect{0, min, 10, min + 10}).contains(Point{0, 3e9F}));
 }
 
 TEST(RegionTest, AFailedAllocationLeavesTheRegionEmpty) {
@@ -216,8 +216,9 @@ TEST(RegionTest, AFailedAllocationLeavesTheRegionEmpty) {
   Region rows;
   Region columns;
   for (std::int32_t i = 0; i < 1000; i++) {
-    rows.include(IntRect{.x0 = 0, .y0 = 2 * i, .x1 = 2000, .y1 = 2 * i + 1});
-    columns.include(IntRect{.x0 = 2 * i, .y0 = 0, .x1 = 2 * i + 1, .y1 = 2000});
+    rows.include(IntRect{.x0 = 0, .y0 = 2 * i, .x1 = 2000, .y1 = (2 * i) + 1});
+    columns.include(
+        IntRect{.x0 = 2 * i, .y0 = 0, .x1 = (2 * i) + 1, .y1 = 2000});
   }
   ASSERT_EQ(rows.count_rects(), 1000);
   const auto limit_address_space = [] {
@@ -230,7 +231,7 @@ TEST(RegionTest, AFailedAllocationLeavesTheRegionEmpty) {
     }
     const auto page_size =
         static_cast<unsigned long long>(sysconf(_SC_PAGESIZE));
-    limit.rlim_cur = static_cast<rlim_t>(pages * page_size + (4u << 20));
+    limit.rlim_cur = static_cast<rlim_t>((pages * page_size) + (4U << 20));
     if (limit.rlim_max != RLIM_INFINITY && limit.rlim_cur > limit.rlim_max) {
       return false;
     }

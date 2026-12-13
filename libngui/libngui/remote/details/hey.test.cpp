@@ -121,7 +121,7 @@ TEST(HeyTest, CommandsBecomeScriptingMessages) {
   EXPECT_EQ(label->get_string("data", ""), "Save");
   EXPECT_FALSE(flag->get_bool("data", true));
   EXPECT_EQ(number->get_int32("data", 0), 42);
-  EXPECT_EQ(real->get_float("data", 0), 1.5f);
+  EXPECT_EQ(real->get_float("data", 0), 1.5F);
 
   ASSERT_TRUE(created.has_value()) << created.error().message;
   EXPECT_EQ(created->what, msg_create_property);

@@ -74,13 +74,13 @@ LIBNGUI_FUZZ_TARGET(GridLayout) {
     if (kind == 3) {
       const std::int32_t column = bytes.next() % 6;
       grid->set_min_column_width(column, (float)(bytes.next() % 64));
-      grid->set_max_column_width(column, maximum(64.0f, bytes.next()));
+      grid->set_max_column_width(column, maximum(64.0F, bytes.next()));
       continue;
     }
     const std::int32_t column = bytes.next() % 6;
     const std::int32_t row = bytes.next() % 6;
-    const std::int32_t columns = 1 + bytes.next() % 3;
-    const std::int32_t rows = 1 + bytes.next() % 3;
+    const std::int32_t columns = 1 + (bytes.next() % 3);
+    const std::int32_t rows = 1 + (bytes.next() % 3);
     layout::LayoutItem* item =
         grid->add_view(std::make_unique<View>("v"), column, row, columns, rows);
     if (item == nullptr) {

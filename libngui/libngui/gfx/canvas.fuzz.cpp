@@ -82,10 +82,10 @@ Rect Reader::next_rect() {
 
 Color Reader::next_color() {
   // Byte / 200 also gives values above 1, which are invalid on purpose.
-  const float r = static_cast<float>(byte()) / 200.0f;
-  const float g = static_cast<float>(byte()) / 200.0f;
-  const float b = static_cast<float>(byte()) / 200.0f;
-  const float a = static_cast<float>(byte()) / 200.0f;
+  const float r = static_cast<float>(byte()) / 200.0F;
+  const float g = static_cast<float>(byte()) / 200.0F;
+  const float b = static_cast<float>(byte()) / 200.0F;
+  const float a = static_cast<float>(byte()) / 200.0F;
   return {r, g, b, a};
 }
 
@@ -247,7 +247,7 @@ LIBNGUI_FUZZ_TARGET(Canvas) {
         const Rect src = reader.next_rect();
         const Rect dst = reader.next_rect();
         canvas.draw_image(image, src, dst,
-                          static_cast<float>(reader.byte()) / 200.0f);
+                          static_cast<float>(reader.byte()) / 200.0F);
         break;
       }
       case 16: {
@@ -268,7 +268,7 @@ LIBNGUI_FUZZ_TARGET(Canvas) {
                                   : std::span<const std::uint32_t>(),
             // false bold (extended profile), NaN and negative included
             .false_bold_width =
-                reader.byte() % 2 == 0 ? reader.next_float() : 0.0f};
+                reader.byte() % 2 == 0 ? reader.next_float() : 0.0F};
         const Point origin = reader.next_point();
         canvas.draw_glyph_run(run, origin, reader.next_paint());
         break;

@@ -802,15 +802,16 @@ class PortedLook final : public ControlLook {
                                   to_rgb(base), to_haiku(flags), orientation);
   }
 
-  [[nodiscard]] float scroll_bar_width(const text::TextSystem& text,
-                                       layout::Orientation) const override {
+  [[nodiscard]] float scroll_bar_width(
+      const text::TextSystem& text,
+      layout::Orientation /*orientation*/) const override {
     // Haiku's BControlLook::GetScrollBarWidth():
     // max(ComposeSpacing(B_USE_CORNER_SPACING), 14) with
     // ComposeSpacing(B_USE_CORNER_SPACING) = ceilf(default_item_spacing()
     // * 1.272f).
     const float item_spacing =
         Look(text, Palette::get_default()).DefaultItemSpacing();
-    return std::max(std::ceil(item_spacing * 1.272f), 14.0f);
+    return std::max(std::ceil(item_spacing * 1.272F), 14.0F);
   }
 
   // Haiku's decorator of this look (BeDecorator, DefaultDecorator,

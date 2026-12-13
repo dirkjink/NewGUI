@@ -58,10 +58,10 @@ class LIBNGUI_EXPORT GroupBox : public View {
   gfx::Rect inner_frame();
 
   /// A label string (bold); empty for none. Removes a label view.
-  void set_label(std::string_view label);
+  void set_label(std::string_view string);
   /// A label view in the top border, at its preferred size; nullptr for none.
   /// Removes a label string.
-  void set_label(std::unique_ptr<View> label_view);
+  void set_label(std::unique_ptr<View> view_label);
   /// The label string, empty if there is none.
   [[nodiscard]] const std::string& label() const;
   /// The label view, or nullptr.

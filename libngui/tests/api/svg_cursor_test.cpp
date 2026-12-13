@@ -156,9 +156,9 @@ TEST(SvgCursorTest, TheCircleCenterNeedsTheSizeOfABitmap) {
   const auto undefined =
       renderer.circle_center(bytes(arrow), "ngui.hotspot", {na_n, na_n});
   const auto huge =
-      renderer.circle_center(bytes(arrow), "ngui.hotspot", {3e9f, 22});
+      renderer.circle_center(bytes(arrow), "ngui.hotspot", {3e9F, 22});
   const auto thin =
-      renderer.circle_center(bytes(arrow), "ngui.hotspot", {22, 0.5f});
+      renderer.circle_center(bytes(arrow), "ngui.hotspot", {22, 0.5F});
   const auto negative =
       renderer.circle_center(bytes(arrow), "ngui.hotspot", {22, -1});
   const auto tiny =

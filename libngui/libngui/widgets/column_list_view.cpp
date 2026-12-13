@@ -7,7 +7,6 @@
 #include <algorithm>
 #include <libngui/widgets/column_list_view.hpp>
 
-#include <algorithm>
 #include <cmath>
 #include <iterator>
 #include <unordered_set>
@@ -31,16 +30,16 @@ namespace ngui::widgets {
 namespace {
 
 // The space left of text in a field (as TitledColumn::text_margin).
-constexpr float text_margin = 8.0f;
+constexpr float text_margin = 8.0F;
 
 // What the titles add to a line of the plain font.
-constexpr float title_extra = 6.0f;
+constexpr float title_extra = 6.0F;
 
 // The rows preferred_size() makes room for.
-constexpr float preferred_rows = 8.0f;
+constexpr float preferred_rows = 8.0F;
 
 // How much darker than the background the line below a row is.
-constexpr float row_divider_tint = 1.07f;
+constexpr float row_divider_tint = 1.07F;
 
 // A line of the plain font and 4 pixels, as StringItem's.
 float plain_row_height() {
@@ -53,13 +52,13 @@ float plain_row_height() {
 float border_size_of(BorderStyle border) {
   switch (border) {
     case BorderStyle::fancy:
-      return 2.0f;
+      return 2.0F;
     case BorderStyle::plain:
-      return 1.0f;
+      return 1.0F;
     case BorderStyle::none:
       break;
   }
-  return 0.0f;
+  return 0.0F;
 }
 
 // Whether row is root or lies below it.
@@ -78,7 +77,7 @@ bool is_in_subtree(const Row* row, const Row* root, Row* const Row::* parent) {
 float details::column_text_baseline(const gfx::Rect& rect,
                                     const text::FontHeight& height) {
   return std::round(rect.y0 +
-                    (rect.height() - height.ascent - height.descent) / 2 +
+                    ((rect.height() - height.ascent - height.descent) / 2) +
                     height.ascent);
 }
 
@@ -92,7 +91,7 @@ Field::~Field() = default;
 
 Row::Row() : height_(plain_row_height()) {}
 
-Row::Row(float height) : height_(std::max(height, 0.0f)) {}
+Row::Row(float height) : height_(std::max(height, 0.0F)) {}
 
 Row::~Row() = default;
 
@@ -146,8 +145,8 @@ void Row::invalidate() {
 
 Column::Column(float width, float min_width, float max_width,
                layout::HorizontalAlignment alignment)
-    : min_width_(std::max(min_width, 0.0f)),
-      max_width_(std::max({max_width, min_width, 0.0f})),
+    : min_width_(std::max(min_width, 0.0F)),
+      max_width_(std::max({max_width, min_width, 0.0F})),
       alignment_(alignment) {
   width_ = std::clamp(width, min_width_, max_width_);
 }
@@ -489,7 +488,7 @@ Column* ColumnListView::sort_column_at(std::int32_t index) const {
   return sort_columns_[static_cast<std::size_t>(index)];
 }
 
-bool ColumnListView::is_sort_ascending(const Column* column) const {
+bool ColumnListView::is_sort_ascending(const Column* column) {
   return column != nullptr && column->sort_ascending_;
 }
 
@@ -636,7 +635,7 @@ void ColumnListView::resize_column_to_preferred(std::int32_t index) {
   // the title in the titles' font (Haiku: the rows')
   float width = column->show_heading_
                     ? column->get_preferred_width(nullptr, title_view_)
-                    : 0.0f;
+                    : 0.0F;
   const bool indented = column == first_visible_column();
 
   // all rows, also hidden ones: expanding must not cut fields off
@@ -977,7 +976,7 @@ gfx::Rect ColumnListView::get_field_rect(const Row* row,
 }
 
 void ColumnListView::set_latch_width(float width) {
-  latch_width_ = std::max(width, 0.0f);
+  latch_width_ = std::max(width, 0.0F);
   rows_changed();
 }
 
@@ -995,8 +994,8 @@ void ColumnListView::draw_latch(View* view, look::DrawContext& context,
                               ? context.font->size()
                               : context.text.font_size(text::FontRole::plain);
   const float size = std::min({font_size, frame.width(), frame.height()});
-  const float left = std::floor(frame.x0 + (frame.width() - size) / 2);
-  const float top = std::floor(frame.y0 + (frame.height() - size) / 2);
+  const float left = std::floor(frame.x0 + ((frame.width() - size) / 2));
+  const float top = std::floor(frame.y0 + ((frame.height() - size) / 2));
   gfx::Rect latch = {left, top, left + size, top + size};
 
   // NewGUI (18.17): the look's latch, by default Haiku's arrow
@@ -1189,7 +1188,8 @@ void ColumnListView::frame_resized(float new_width, float new_height) {
 
 void ColumnListView::key_down(std::string_view bytes) {
   if (bytes.empty()) {
-    return View::key_down(bytes);
+    View::key_down(bytes);
+    return;
   }
 
   const ModifierFlags modifiers = this->modifiers();
@@ -1285,15 +1285,15 @@ gfx::Size ColumnListView::min_size() {
   const text::TextSystem& text = text::TextSystem::get_default();
   const float scroll_bar =
       bars_overlay()
-          ? 0.0f
+          ? 0.0F
           : look().scroll_bar_width(text, layout::Orientation::vertical);
   const float horizontal = bottom_row_height();
   const float status =
-      status_view_ != nullptr ? status_view_->frame().width() : 0.0f;
+      status_view_ != nullptr ? status_view_->frame().width() : 0.0F;
   return layout::LayoutUtils::compose_size(
       explicit_min_size(),
-      {2 * border + latch_width_ + scroll_bar + status + 2 * text_margin,
-       2 * border + title_height() + default_row_height() + horizontal});
+      {(2 * border) + latch_width_ + scroll_bar + status + (2 * text_margin),
+       (2 * border) + title_height() + default_row_height() + horizontal});
 }
 
 gfx::Size ColumnListView::preferred_size() {
@@ -1301,13 +1301,13 @@ gfx::Size ColumnListView::preferred_size() {
   const text::TextSystem& text = text::TextSystem::get_default();
   const float scroll_bar =
       bars_overlay()
-          ? 0.0f
+          ? 0.0F
           : look().scroll_bar_width(text, layout::Orientation::vertical);
   const float horizontal = bottom_row_height();
   return layout::LayoutUtils::compose_size(
       explicit_preferred_size(),
-      {2 * border + content_width() + scroll_bar,
-       2 * border + title_height() + preferred_rows * default_row_height() +
+      {(2 * border) + content_width() + scroll_bar,
+       (2 * border) + title_height() + (preferred_rows * default_row_height()) +
            horizontal});
 }
 
@@ -1491,7 +1491,7 @@ void ColumnListView::init(BorderStyle border, bool show_horizontal_scroll_bar) {
 
   vertical_scroll_bar_ = static_cast<widgets::ScrollBar*>(
       add_child(std::make_unique<widgets::ScrollBar>(
-          gfx::Rect{0, 0, 14, 14}, "vertical", row_view_, 0.0f, 0.0f,
+          gfx::Rect{0, 0, 14, 14}, "vertical", row_view_, 0.0F, 0.0F,
           layout::Orientation::vertical)));
   vertical_scroll_bar_->set_resizing_mode(follow_left_top);
   if (show_horizontal_scroll_bar) {
@@ -1512,31 +1512,31 @@ void ColumnListView::layout_children() {
   const float horizontal =
       horizontal_scroll_bar_ != nullptr
           ? look().scroll_bar_width(text, layout::Orientation::horizontal)
-          : 0.0f;
+          : 0.0F;
   const float title_height = this->title_height();
   const float left = border;
   const float top = border;
   const float right = bounds.width() - border;
   const float bottom = bounds.height() - border;
   const float bar_height =
-      std::max(bottom - horizontal - top - title_height, 0.0f);
+      std::max(bottom - horizontal - top - title_height, 0.0F);
   // NewGUI: the rows under the bars when the look lays them over the
   // content, as a ScrollView's target (18.15); the bars keep their place,
   // drawn over the rows (they are later children)
   const bool overlay = bars_overlay();
   const float rows_height =
-      std::max(bottom - bottom_row_height() - top - title_height, 0.0f);
+      std::max(bottom - bottom_row_height() - top - title_height, 0.0F);
   const float rows_right = overlay ? right : right - scroll_bar;
 
   title_view_->move_to({left, top});
-  title_view_->resize_to(std::max(right - left, 0.0f), title_height);
+  title_view_->resize_to(std::max(right - left, 0.0F), title_height);
   row_view_->move_to({left, top + title_height});
-  row_view_->resize_to(std::max(rows_right - left, 0.0f), rows_height);
+  row_view_->resize_to(std::max(rows_right - left, 0.0F), rows_height);
   vertical_scroll_bar_->move_to({right - scroll_bar, top + title_height});
   vertical_scroll_bar_->resize_to(scroll_bar, bar_height);
 
   const float status =
-      status_view_ != nullptr ? status_view_->frame().width() : 0.0f;
+      status_view_ != nullptr ? status_view_->frame().width() : 0.0F;
   if (status_view_ != nullptr) {
     status_view_->move_to({left, bottom - horizontal});
     status_view_->resize_to(status, horizontal);
@@ -1544,7 +1544,7 @@ void ColumnListView::layout_children() {
   if (horizontal_scroll_bar_ != nullptr) {
     horizontal_scroll_bar_->move_to({left + status, bottom - horizontal});
     horizontal_scroll_bar_->resize_to(
-        std::max(right - scroll_bar - left - status, 0.0f), horizontal);
+        std::max(right - scroll_bar - left - status, 0.0F), horizontal);
   }
 
   fix_scroll_bars();
@@ -1722,8 +1722,8 @@ gfx::Rect ColumnListView::field_rect(const VisibleRow& row,
 
   gfx::Rect rect = {left, row.top, left + column->width_, row.top + row.height};
   if (column == first_visible_column()) {
-    rect.x0 = std::min(rect.x1,
-                       rect.x0 + static_cast<float>(row.level) * latch_width_);
+    rect.x0 = std::min(
+        rect.x1, rect.x0 + (static_cast<float>(row.level) * latch_width_));
   }
   return rect;
 }

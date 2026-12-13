@@ -35,7 +35,7 @@ LIBNGUI_FUZZ_TARGET(PdfExport) {
     bounds = {0, 0, 1, 1};
   }
   const float scale =
-      data.empty() ? 1 : 0.25f + static_cast<float>(data[0] % 8) / 2;
+      data.empty() ? 1 : 0.25F + (static_cast<float>(data[0] % 8) / 2);
 
   // When
   const auto first = ngui::gfx::export_pdf(**list, bounds, {.scale = scale});

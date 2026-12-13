@@ -208,7 +208,7 @@ TEST(SkiaGpuTest, TheGalleriesLookAsOnTheCpu) {
   // differences are allowed only where rasterizers differ (edges,
   // gradients).
   //
-  for (const float scale : {1.0f, 2.0f}) {
+  for (const float scale : {1.0F, 2.0F}) {
     // Given
     const int width = static_cast<int>(240 * scale);
     const int height = static_cast<int>(136 * scale);
@@ -268,9 +268,9 @@ TEST(SkiaGpuTest, TextAndImagesLookAsOnTheCpu) {
   std::vector<std::uint8_t> ramp(std::size_t{32} * 32 * 4);
   for (std::size_t i = 0; i < std::size_t{32} * 32; i++) {
     ramp[i * 4] = static_cast<std::uint8_t>(i % 32 * 8);
-    ramp[i * 4 + 1] = static_cast<std::uint8_t>(i / 32 * 8);
-    ramp[i * 4 + 2] = 128;
-    ramp[i * 4 + 3] = 255;
+    ramp[(i * 4) + 1] = static_cast<std::uint8_t>(i / 32 * 8);
+    ramp[(i * 4) + 2] = 128;
+    ramp[(i * 4) + 3] = 255;
   }
   ImageRegistry& registry = ImageRegistry::get_default();
   const ImageHandle image = *registry.add({.width = 32,
@@ -282,14 +282,14 @@ TEST(SkiaGpuTest, TextAndImagesLookAsOnTheCpu) {
   text->shape("Haiku's Interface Kit on the GPU", text::FontRole::plain)
       .draw(canvas, {4, 16}, {.color = {0, 0, 0, 1}});
   text->shape("Quick brown fox", text::FontRole::bold)
-      .draw(canvas, {4, 36}, {.color = {0.2f, 0.2f, 0.6f, 1}});
+      .draw(canvas, {4, 36}, {.color = {0.2F, 0.2F, 0.6F, 1}});
   canvas.draw_image(image, {0, 0, 32, 32}, {4, 48, 36, 80});
   canvas.draw_image(image, {0, 0, 32, 32}, {44, 46, 108, 94});
-  canvas.draw_image(image, {0, 0, 32, 32}, {116, 48, 148, 80}, 0.5f);
+  canvas.draw_image(image, {0, 0, 32, 32}, {116, 48, 148, 80}, 0.5F);
   const DisplayListRef list = canvas.finish();
   registry.release(image);
 
-  for (const float scale : {1.0f, 2.0f}) {
+  for (const float scale : {1.0F, 2.0F}) {
     // Given
     const int width = static_cast<int>(240 * scale);
     const int height = static_cast<int>(100 * scale);
@@ -348,7 +348,7 @@ TEST(SkiaGpuTest, TheGpuBlendsInLinearLightToo) {
       PbufferContext::window(8, 8, 1), gfx::extension::SurfaceKind::gpu);
   ASSERT_NE(surface, nullptr);
   Canvas canvas({0, 0, 8, 8});
-  canvas.fill_rect({0, 0, 8, 8}, {.color = {0, 0, 0, 0.5f}});
+  canvas.fill_rect({0, 0, 8, 8}, {.color = {0, 0, 0, 0.5F}});
   const DisplayListRef list = canvas.finish();
 
   // When

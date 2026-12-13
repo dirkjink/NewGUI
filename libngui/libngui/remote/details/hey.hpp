@@ -64,6 +64,6 @@ std::string message_name(std::uint32_t what);
 // A line per item of \a message, each after \a indent, as describe_reply()
 // prints them.
 LIBNGUI_EXPORT
-std::string describe_fields(const Message& message, std::string_view indent);
+std::string describe_fields(const Message& reply, std::string_view indent);
 
 }  // namespace ngui::remote::details

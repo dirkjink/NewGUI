@@ -32,9 +32,9 @@
  * - clone_layouter() copies the relaxed maximums and the bounds.
  */
 
+#include <algorithm>
 #include <libngui/layout/private/complex_layouter.hpp>
 
-#include <algorithm>
 #include <cmath>
 
 #include <libngui/layout/layout_utils.hpp>
@@ -91,7 +91,6 @@ class ComplexLayouter::MyLayoutInfo : public LayoutInfo {
                    locations[static_cast<std::size_t>(position)] - spacing);
   }
 
- public:
   std::int32_t count;
   std::int32_t spacing;
   std::vector<std::int32_t> locations;
@@ -113,19 +112,13 @@ struct ComplexLayouter::Constraint {
         effective_max(std::max(min_size, max_size)) {}
 
   void restrict(std::int32_t new_min, std::int32_t new_max) {
-    if (new_min > min) {
-      min = new_min;
-    }
-    if (new_max < max) {
-      max = new_max;
-    }
-    if (min > max) {
-      max = min;
-    }
+    min = std::max(new_min, min);
+    max = std::min(new_max, max);
+    max = std::max(min, max);
     effective_max = max;
   }
 
-  bool is_satisfied(std::int32_t* sum_values) const {
+  bool is_satisfied(const std::int32_t* sum_values) const {
     // sum_values[k] is the sum of the first k elements, so elements
     // start to end sum up to sum_values[end + 1] - sum_values[start].
     // Haiku reads sum_values[end] - sum_values[start - 1]: one element
@@ -158,7 +151,7 @@ ComplexLayouter::ComplexLayouter(std::int32_t element_count, float spacing)
       // NewGUI: NaN and huge spacings are not converted (undefined)
       spacing_(layouter_spacing(spacing)),
       constraints_(static_cast<std::size_t>(element_count), nullptr),
-      weights_(static_cast<std::size_t>(element_count), 1.0f),
+      weights_(static_cast<std::size_t>(element_count), 1.0F),
       optimizer_(std::make_unique<LayoutOptimizer>(element_count)),
 
       unlimited_((std::int32_t)size_unlimited /
@@ -199,12 +192,8 @@ void ComplexLayouter::add_constraints(std::int32_t element, std::int32_t length,
   std::int32_t max =
       layouter_size(requested_max, (std::int32_t)size_unlimited) - spacing;
 
-  if (min < 0) {
-    min = 0;
-  }
-  if (max > unlimited_) {
-    max = unlimited_;
-  }
+  min = std::max(min, 0);
+  max = std::min(max, unlimited_);
 
   std::int32_t end = element + length - 1;
   Constraint** slot = &constraints_[static_cast<std::size_t>(end)];
@@ -275,13 +264,9 @@ void ComplexLayouter::layout(LayoutInfo& result_info, float requested_size) {
   auto max = (std::int32_t)distances_[static_cast<std::size_t>(element_count_)];
 
   std::int32_t size =
-      layouter_size(requested_size) - (element_count_ - 1) * spacing_;
-  if (size < min) {
-    size = min;
-  }
-  if (size > max) {
-    size = max;
-  }
+      layouter_size(requested_size) - ((element_count_ - 1) * spacing_);
+  size = std::max(size, min);
+  size = std::min(size, max);
 
   // fix the total: c[n] = size
   Distances distances = distances_;
@@ -308,7 +293,7 @@ std::unique_ptr<Layouter> ComplexLayouter::clone_layouter() {
     Constraint* constraint = constraints_[static_cast<std::size_t>(i)];
     layouter->constraints_[static_cast<std::size_t>(i)] = nullptr;
     Constraint** end = &layouter->constraints_[static_cast<std::size_t>(i)];
-    while (constraint) {
+    while (constraint != nullptr) {
       *end = layouter->new_constraint(constraint->start, constraint->end,
                                       constraint->min, constraint->max);
       // NewGUI: the relaxed maximum as well, since the clone takes
@@ -448,7 +433,7 @@ bool ComplexLayouter::add_optimizer_constraints() {
 }
 
 // satisfies_constraints
-bool ComplexLayouter::satisfies_constraints(std::int32_t* sizes) const {
+bool ComplexLayouter::satisfies_constraints(const std::int32_t* sizes) const {
   std::vector<std::int32_t> sum_values(
       static_cast<std::size_t>(element_count_) + 1);
   sum_values[0] = 0;
@@ -465,7 +450,7 @@ bool ComplexLayouter::satisfies_constraints_sums(
     std::int32_t* sum_values) const {
   for (std::int32_t i = 0; i < element_count_; i++) {
     Constraint* constraint = constraints_[static_cast<std::size_t>(i)];
-    while (constraint) {
+    while (constraint != nullptr) {
       if (!constraint->is_satisfied(sum_values)) {
         return false;
       }
@@ -501,7 +486,7 @@ void ComplexLayouter::validate_layout() {
   distances_.assign((std::size_t)nodes * static_cast<std::size_t>(nodes),
                     infinite);
   for (std::int32_t i = 0; i < nodes; i++) {
-    distances_[(std::size_t)i * static_cast<std::size_t>(nodes) +
+    distances_[((std::size_t)i * static_cast<std::size_t>(nodes)) +
                static_cast<std::size_t>(i)] = 0;
   }
 
@@ -564,7 +549,7 @@ void ComplexLayouter::add_bound(Distances& distances, std::int32_t from,
         continue;
       }
       std::int64_t& distance =
-          distances[(std::size_t)a * static_cast<std::size_t>(nodes) +
+          distances[((std::size_t)a * static_cast<std::size_t>(nodes)) +
                     static_cast<std::size_t>(b)];
       distance = std::min(distance, to_from + bound + from_to);
     }
@@ -575,8 +560,8 @@ void ComplexLayouter::add_bound(Distances& distances, std::int32_t from,
 std::int64_t ComplexLayouter::distance(const Distances& distances,
                                        std::int32_t from,
                                        std::int32_t to) const {
-  return distances[(std::size_t)from *
-                       (static_cast<std::size_t>(element_count_ + 1)) +
+  return distances[((std::size_t)from *
+                    (static_cast<std::size_t>(element_count_ + 1))) +
                    static_cast<std::size_t>(to)];
 }
 

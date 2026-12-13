@@ -106,15 +106,15 @@ class LIBNGUI_EXPORT Palette {
 // the result of tint_color() for a component of 216. (Haiku's comments say
 // 240 and 232 for the lighten tints, but tint_color() truncates.)
 inline constexpr float lighten_max_tint =
-    0.0f;  ///< B_LIGHTEN_MAX_TINT: 216 → 255
-inline constexpr float lighten2_tint = 0.385f;  ///< B_LIGHTEN_2_TINT: 216 → 239
-inline constexpr float lighten1_tint = 0.590f;  ///< B_LIGHTEN_1_TINT: 216 → 231
-inline constexpr float no_tint = 1.0f;          ///< B_NO_TINT: 216 → 216
-inline constexpr float darken1_tint = 1.147f;   ///< B_DARKEN_1_TINT: 216 → 184
-inline constexpr float darken2_tint = 1.295f;   ///< B_DARKEN_2_TINT: 216 → 152
-inline constexpr float darken3_tint = 1.407f;   ///< B_DARKEN_3_TINT: 216 → 128
-inline constexpr float darken4_tint = 1.555f;   ///< B_DARKEN_4_TINT: 216 → 96
-inline constexpr float darken_max_tint = 2.0f;  ///< B_DARKEN_MAX_TINT: 216 → 0
+    0.0F;  ///< B_LIGHTEN_MAX_TINT: 216 → 255
+inline constexpr float lighten2_tint = 0.385F;  ///< B_LIGHTEN_2_TINT: 216 → 239
+inline constexpr float lighten1_tint = 0.590F;  ///< B_LIGHTEN_1_TINT: 216 → 231
+inline constexpr float no_tint = 1.0F;          ///< B_NO_TINT: 216 → 216
+inline constexpr float darken1_tint = 1.147F;   ///< B_DARKEN_1_TINT: 216 → 184
+inline constexpr float darken2_tint = 1.295F;   ///< B_DARKEN_2_TINT: 216 → 152
+inline constexpr float darken3_tint = 1.407F;   ///< B_DARKEN_3_TINT: 216 → 128
+inline constexpr float darken4_tint = 1.555F;   ///< B_DARKEN_4_TINT: 216 → 96
+inline constexpr float darken_max_tint = 2.0F;  ///< B_DARKEN_MAX_TINT: 216 → 0
 inline constexpr float disabled_label_tint =
     darken3_tint;  ///< B_DISABLED_LABEL_TINT
 inline constexpr float highlight_background_tint =

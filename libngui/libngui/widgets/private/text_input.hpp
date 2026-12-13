@@ -27,7 +27,7 @@ class TextInput : public widgets::TextView {
 
   void mouse_down(gfx::Point where) override;
   void key_down(std::string_view bytes) override;
-  void make_focus(bool focus = true) override;
+  void make_focus(bool state = true) override;
   gfx::Size min_size() override;
 
   void set_initial_text();

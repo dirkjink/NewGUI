@@ -20,7 +20,7 @@ using ngui::look::tint_color;
 std::uint8_t byte(float value) {
   // Values in [0, 1], as in the library.
   // NOLINTNEXTLINE(bugprone-incorrect-roundings)
-  return static_cast<std::uint8_t>(value * 255.0f + 0.5f);
+  return static_cast<std::uint8_t>((value * 255.0F) + 0.5F);
 }
 
 TEST(PaletteTest, DefaultsAreHaikus) {

@@ -111,7 +111,7 @@ std::optional<float> user_units(std::string_view text) {
     text.remove_suffix(1);
   }
   if (text.empty()) {
-    return 0.0f;
+    return 0.0F;
   }
   if (text.ends_with("px")) {
     text.remove_suffix(2);
@@ -155,7 +155,7 @@ std::optional<float> user_units(std::string_view text) {
     bool exponent_digits = false;
     for (; at < text.size() && text[at] >= '0' && text[at] <= '9'; at++) {
       exponent_digits = true;
-      exponent = std::min(exponent * 10 + (text[at] - '0'), 1000);
+      exponent = std::min((exponent * 10) + (text[at] - '0'), 1000);
     }
     if (!exponent_digits) {
       return std::nullopt;
@@ -234,10 +234,10 @@ std::expected<void, Error> LunaSvgRenderer::render(
   const lunasvg::Box box = document->boundingBox();
   if (box.w >= 0 && box.h >= 0) {
     constexpr float limit = 65536;
-    const float left = box.x * scale + x;
-    const float top = box.y * scale + y;
-    const float right = (box.x + box.w) * scale + x;
-    const float bottom = (box.y + box.h) * scale + y;
+    const float left = (box.x * scale) + x;
+    const float top = (box.y * scale) + y;
+    const float right = ((box.x + box.w) * scale) + x;
+    const float bottom = ((box.y + box.h) * scale) + y;
     for (const float edge : {left, top, right, bottom}) {
       if (!(std::fabs(edge) <= limit)) {
         return failure(ErrorCode::bad_data, "the SVG reaches too far out");
@@ -260,16 +260,16 @@ std::expected<void, Error> LunaSvgRenderer::render(
   const auto bytes_per_row = static_cast<std::size_t>(result.bytes_per_row());
   for (int row = 0; row < height; row++) {
     const std::uint8_t* from =
-        canvas.data() + static_cast<std::size_t>(row) * stride;
+        canvas.data() + (static_cast<std::size_t>(row) * stride);
     std::uint8_t* to =
-        bits.data() + static_cast<std::size_t>(row) * bytes_per_row;
+        bits.data() + (static_cast<std::size_t>(row) * bytes_per_row);
     for (int column = 0; column < width; column++) {
       const std::uint32_t alpha = from[3];
       for (int component = 0; component < 3; component++) {
         const std::uint32_t value =
             alpha == 0 ? 0
                        : std::min<std::uint32_t>(
-                             255, (from[component] * 255u + alpha / 2) / alpha);
+                             255, (from[component] * 255U + alpha / 2) / alpha);
         to[component] = gamma.inv[value];
       }
       to[3] = static_cast<std::uint8_t>(alpha);
@@ -293,8 +293,8 @@ std::expected<std::optional<gfx::Point>, Error> LunaSvgRenderer::circle_center(
     std::span<const std::uint8_t> icon, std::string_view id,
     gfx::Size size) const {
   // the size of a bitmap render() could draw into: whole pixels as int
-  if (!(size.w >= 1) || !(size.h >= 1) || !(size.w < 2147483648.0f) ||
-      !(size.h < 2147483648.0f)) {
+  if (!(size.w >= 1) || !(size.h >= 1) || !(size.w < 2147483648.0F) ||
+      !(size.h < 2147483648.0F)) {
     return failure(ErrorCode::invalid_argument, "no bitmap has this size");
   }
   const auto document = load(icon);
@@ -317,12 +317,12 @@ std::expected<std::optional<gfx::Point>, Error> LunaSvgRenderer::circle_center(
   // Through its transforms and the view box into the document's pixels,
   // then placed as render() places the document.
   const lunasvg::Matrix matrix = element.getGlobalMatrix();
-  const float document_x = matrix.a * *cx + matrix.c * *cy + matrix.e;
-  const float document_y = matrix.b * *cx + matrix.d * *cy + matrix.f;
+  const float document_x = (matrix.a * *cx) + (matrix.c * *cy) + matrix.e;
+  const float document_y = (matrix.b * *cx) + (matrix.d * *cy) + matrix.f;
   const auto [scale, x, y] =
       fit_into((*document)->width(), (*document)->height(),
                static_cast<int>(size.w), static_cast<int>(size.h));
-  const gfx::Point center{document_x * scale + x, document_y * scale + y};
+  const gfx::Point center{(document_x * scale) + x, (document_y * scale) + y};
   if (!std::isfinite(center.x) || !std::isfinite(center.y)) {
     return failure(ErrorCode::bad_data, "the circle's center is not finite");
   }

@@ -68,7 +68,7 @@ TEST(SnapshotTest, FileNamesFollowTheSpecification) {
   // When / Then
   EXPECT_EQ((SnapshotKey{"Button", "be", "skia", 2}).file_name("png"),
             "Button.be.skia.2x.png");
-  EXPECT_EQ((SnapshotKey{"Button", "be", "skia", 1.5f}).file_name("png"),
+  EXPECT_EQ((SnapshotKey{"Button", "be", "skia", 1.5F}).file_name("png"),
             "Button.be.skia.1.5x.png");
   EXPECT_EQ((SnapshotKey{"List"}).file_name("txt"), "List.none.none.1x.txt");
 }

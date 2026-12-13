@@ -48,13 +48,13 @@ Message message_with_every_type() {
   (void)message.add_uint32("uint32", 0xdeadbeef);
   (void)message.add_int64("int64", std::numeric_limits<std::int64_t>::min());
   (void)message.add_uint64("uint64", std::numeric_limits<std::uint64_t>::max());
-  (void)message.add_float("float", -0.0f);
+  (void)message.add_float("float", -0.0F);
   (void)message.add_double("double", std::numeric_limits<double>::quiet_NaN());
   (void)message.add_string("string", "Grüße\n");
-  (void)message.add_point("point", {1.5f, -2});
+  (void)message.add_point("point", {1.5F, -2});
   (void)message.add_rect("rect", {0, 0, 10, 20});
   (void)message.add_size("size", {3, 4});
-  (void)message.add_color("color", {0.25f, 0.5f, 0.75f, 1});
+  (void)message.add_color("color", {0.25F, 0.5F, 0.75F, 1});
   (void)message.add_message("message", nested);
   const std::array<std::byte, 3> raw = {std::byte{1}, std::byte{0},
                                         std::byte{255}};
@@ -127,7 +127,7 @@ TEST(MessageTest, ErrorsMatchHaikusStatusCodes) {
             ErrorCode::not_found);
   EXPECT_EQ(message.replace_int32("value", 1, 5).error().code,
             ErrorCode::out_of_range);
-  EXPECT_EQ(message.replace_float("value", 1.0f).error().code,
+  EXPECT_EQ(message.replace_float("value", 1.0F).error().code,
             ErrorCode::bad_type);
   EXPECT_EQ(message.get_info("value")->count, 1);
 }
@@ -213,7 +213,7 @@ TEST(MessageTest, NestedMessagesAndRawDataAreValues) {
   EXPECT_EQ(std::vector<std::byte>(found->begin(), found->end()),
             std::vector<std::byte>(bytes.begin(), bytes.end()));
   EXPECT_TRUE(outer.replace_data("raw", own_type, 0, other).has_value());
-  EXPECT_EQ(outer.find_data("raw", TypeCode::any)->size(), 1u);
+  EXPECT_EQ(outer.find_data("raw", TypeCode::any)->size(), 1U);
   EXPECT_EQ(outer.add_data("n", TypeCode::int32, bytes).error().code,
             ErrorCode::bad_type);
   EXPECT_EQ(outer.add_data("n", TypeCode::any, bytes).error().code,
@@ -440,10 +440,10 @@ TEST(MessageTest, EveryTypeHasTheWholeFamily) {
   CHECK_FAMILY(int16, std::int16_t{-16}, std::int16_t{16});
   CHECK_FAMILY(uint16, std::uint16_t{16}, std::uint16_t{65000});
   CHECK_FAMILY(int32, -32, 32);
-  CHECK_FAMILY(uint32, 32u, 4000000000u);
+  CHECK_FAMILY(uint32, 32U, 4000000000U);
   CHECK_FAMILY(int64, std::int64_t{-64}, std::int64_t{1} << 40);
   CHECK_FAMILY(uint64, std::uint64_t{64}, std::uint64_t{1} << 63);
-  CHECK_FAMILY(float, 0.5f, -1.25f);
+  CHECK_FAMILY(float, 0.5F, -1.25F);
   CHECK_FAMILY(double, 0.25, -2.5);
   CHECK_FAMILY(pointer, static_cast<const void*>(&pointee),
                static_cast<const void*>(&nested_a));
@@ -451,7 +451,7 @@ TEST(MessageTest, EveryTypeHasTheWholeFamily) {
   CHECK_FAMILY(point, (gfx::Point{1, 2}), (gfx::Point{3, 4}));
   CHECK_FAMILY(rect, (gfx::Rect{1, 2, 3, 4}), (gfx::Rect{5, 6, 7, 8}));
   CHECK_FAMILY(size, (gfx::Size{1, 2}), (gfx::Size{3, 4}));
-  CHECK_FAMILY(color, (gfx::Color{1, 0, 0, 1}), (gfx::Color{0, 0, 1, 0.5f}));
+  CHECK_FAMILY(color, (gfx::Color{1, 0, 0, 1}), (gfx::Color{0, 0, 1, 0.5F}));
   CHECK_FAMILY(message, nested_a, nested_b);
 
   CHECK_GET(bool, true, false);
@@ -459,10 +459,10 @@ TEST(MessageTest, EveryTypeHasTheWholeFamily) {
   CHECK_GET(uint8, std::uint8_t{8}, std::uint8_t{0});
   CHECK_GET(int16, std::int16_t{-16}, std::int16_t{0});
   CHECK_GET(uint16, std::uint16_t{16}, std::uint16_t{0});
-  CHECK_GET(uint32, 32u, 0u);
+  CHECK_GET(uint32, 32U, 0U);
   CHECK_GET(int64, std::int64_t{-64}, std::int64_t{0});
   CHECK_GET(uint64, std::uint64_t{64}, std::uint64_t{0});
-  CHECK_GET(float, 0.5f, 0.0f);
+  CHECK_GET(float, 0.5F, 0.0F);
   CHECK_GET(double, 0.25, 0.0);
   CHECK_GET(pointer, static_cast<const void*>(&pointee),
             static_cast<const void*>(nullptr));
@@ -494,7 +494,7 @@ TEST(MessageTest, RawDataAndDamagedInputAreChecked) {
 
   // When / Then
   EXPECT_TRUE(message.replace_data("raw", TypeCode::raw, 0, other).has_value());
-  EXPECT_EQ(message.find_data("raw", TypeCode::raw)->size(), 1u);
+  EXPECT_EQ(message.find_data("raw", TypeCode::raw)->size(), 1U);
   EXPECT_EQ(message.replace_data("raw", TypeCode::int32, 0, other).error().code,
             ErrorCode::bad_type);
   EXPECT_EQ(message.replace_data("raw", TypeCode::any, 0, other).error().code,
@@ -521,7 +521,7 @@ TEST(MessageTest, ToStringShowsEveryType) {
   Message message(0x41420143);  // 'AB', 0x01, 'C'
   (void)message.add_int8("i", -3);
   (void)message.add_uint64("u", 7);
-  (void)message.add_float("f", 0.5f);
+  (void)message.add_float("f", 0.5F);
   (void)message.add_point("p", {1, 2});
   (void)message.add_rect("r", {1, 2, 3, 4});
   (void)message.add_size("s", {5, 6});
@@ -590,7 +590,7 @@ TEST(MessageTest, SetReplacesTheFirstItemOrAdds) {
             (layout::Alignment{layout::HorizontalAlignment::right,
                                layout::VerticalAlignment::bottom}));
   ASSERT_TRUE(message.find_data("raw", own).has_value());
-  EXPECT_EQ(message.find_data("raw", own)->size(), 1u);
+  EXPECT_EQ(message.find_data("raw", own)->size(), 1U);
   ASSERT_FALSE(wrong.has_value());
   EXPECT_EQ(wrong.error().code, ErrorCode::bad_type);
   EXPECT_EQ(message.get_string("name", ""), "b");
@@ -847,7 +847,7 @@ std::vector<std::byte> many_fields(std::uint32_t count, bool repeat_first) {
   put32(four_char_code("MANY"));
   put32(count);
   for (std::uint32_t f = 0; f < count; f++) {
-    const std::uint32_t number = repeat_first && f == count - 1 ? 0u : f;
+    const std::uint32_t number = repeat_first && f == count - 1 ? 0U : f;
     std::string name = std::to_string(number);
     // Readable test data.
     // NOLINTNEXTLINE(performance-inefficient-string-concatenation)

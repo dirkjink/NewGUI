@@ -31,12 +31,8 @@ bool is_valid_mime_char(char c) {
   if (value <= 32 || value >= 127) {
     return false;
   }
-  for (const char separator : std::string_view("/<>@,;:\"()[]?=\\")) {
-    if (c == separator) {
-      return false;
-    }
-  }
-  return true;
+  return std::string_view("/<>@,;:\"()[]?=\\").find(c) ==
+         std::string_view::npos;
 }
 
 char lower(char c) {

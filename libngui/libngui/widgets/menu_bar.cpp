@@ -151,7 +151,7 @@ gfx::Size MenuBar::min_size() {
     item_at(0)->get_content_size(&width, nullptr);
     const float overflow = string_width("»");
     size.w = std::min(
-        size.w, std::ceil(width + overflow + 2 * (pad_.x0 + pad_.x1)) + 2);
+        size.w, std::ceil(width + overflow + (2 * (pad_.x0 + pad_.x1))) + 2);
   }
   return layout::LayoutUtils::compose_size(explicit_min_size(), size);
 }
@@ -330,7 +330,8 @@ void MenuBar::start_menu_bar(std::int32_t menu_index, bool sticky,
 void MenuBar::init_data() {
   const float font_size =
       text::TextSystem::get_default().font_size(text::FontRole::plain);
-  float lr = font_size * 2.0f / 3.0f, tb = font_size / 6.0f;
+  float lr = font_size * 2.0F / 3.0F;
+  float tb = font_size / 6.0F;
   set_item_margins(lr, tb, lr, tb);
 
   borders_ = look::all_borders;

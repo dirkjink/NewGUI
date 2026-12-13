@@ -39,19 +39,19 @@ class LIBNGUI_EXPORT ChannelSlider : public ChannelControl {
  public:
   /// Sliders at \a area, vertical if it is higher than wide.
   ChannelSlider(gfx::Rect area, std::string_view name, std::string_view label,
-                std::unique_ptr<Message> message, std::int32_t channels = 1,
-                ResizingMode resizing_mode = follow_left_top,
+                std::unique_ptr<Message> model, std::int32_t channels = 1,
+                ResizingMode resize_mode = follow_left_top,
                 ViewFlags flags = ViewFlag::will_draw);
   /// Sliders at \a area in \a orientation.
   ChannelSlider(gfx::Rect area, std::string_view name, std::string_view label,
-                std::unique_ptr<Message> message,
-                layout::Orientation orientation, std::int32_t channels = 1,
-                ResizingMode resizing_mode = follow_left_top,
+                std::unique_ptr<Message> model, layout::Orientation orientation,
+                std::int32_t channels = 1,
+                ResizingMode resize_mode = follow_left_top,
                 ViewFlags flags = ViewFlag::will_draw);
   /// Sliders for a layout.
   ChannelSlider(std::string_view name, std::string_view label,
-                std::unique_ptr<Message> message,
-                layout::Orientation orientation, std::int32_t channels = 1,
+                std::unique_ptr<Message> model, layout::Orientation orientation,
+                std::int32_t channels = 1,
                 ViewFlags flags = ViewFlag::will_draw);
   ~ChannelSlider() override;
 
@@ -97,7 +97,7 @@ class LIBNGUI_EXPORT ChannelSlider : public ChannelControl {
                             gfx::Rect area, bool pressed);
   /// The look's slider bar along the line.
   virtual void draw_groove(look::DrawContext& context, std::int32_t channel,
-                           gfx::Point left_top, gfx::Point right_bottom);
+                           gfx::Point left_top, gfx::Point bottom_right);
   /// The look's slider thumb centered at \a where.
   virtual void draw_thumb(look::DrawContext& context, std::int32_t channel,
                           gfx::Point where, bool pressed);

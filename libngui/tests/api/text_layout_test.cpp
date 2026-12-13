@@ -115,14 +115,14 @@ TEST(TextLayoutTest, PointsAndOffsetsAsInHaikusTextView) {
   EXPECT_EQ(after_h, (gfx::Point{7, 0}));
   EXPECT_EQ(height, 14);
   EXPECT_EQ(wrapped, (gfx::Point{0, 14}));
-  EXPECT_EQ(layout.offset_at({10, 5}), 1u);
-  EXPECT_EQ(layout.offset_at({12, 5}), 2u);
-  EXPECT_EQ(layout.offset_at({200, 5}), 5u);
-  EXPECT_EQ(layout.offset_at({200, 20}), 11u);
-  EXPECT_EQ(layout.offset_at({200, 30}), 15u);
-  EXPECT_EQ(layout.offset_at({5, -1}), 0u);
-  EXPECT_EQ(layout.offset_at({5, 100}), 15u);
-  EXPECT_EQ(breaks.offset_at({100, 5}), 2u);
+  EXPECT_EQ(layout.offset_at({10, 5}), 1U);
+  EXPECT_EQ(layout.offset_at({12, 5}), 2U);
+  EXPECT_EQ(layout.offset_at({200, 5}), 5U);
+  EXPECT_EQ(layout.offset_at({200, 20}), 11U);
+  EXPECT_EQ(layout.offset_at({200, 30}), 15U);
+  EXPECT_EQ(layout.offset_at({5, -1}), 0U);
+  EXPECT_EQ(layout.offset_at({5, 100}), 15U);
+  EXPECT_EQ(breaks.offset_at({100, 5}), 2U);
   EXPECT_EQ(breaks.line_at_offset(3), 1);
   EXPECT_EQ(last, (gfx::Point{0, 14}));
   EXPECT_EQ(last_height, 13);
@@ -164,7 +164,7 @@ TEST(TextLayoutTest, AlignmentTabsAndRoles) {
 
   // Then
   EXPECT_EQ(centered.point_at(0).x, 43);
-  EXPECT_EQ(centered.offset_at({50, 5}), 1u);
+  EXPECT_EQ(centered.offset_at({50, 5}), 1U);
   EXPECT_EQ(right.point_at(2).x, 100);
   EXPECT_EQ(tabs.point_at(2).x, 28);
   EXPECT_EQ(tabs.point_at(3).x, 35);
@@ -190,18 +190,18 @@ TEST(TextLayoutTest, TheCaretMovesByGraphemes) {
                                 {.wrap = false});
 
   // When / Then
-  EXPECT_EQ(layout.caret_right(1), 3u);
-  EXPECT_EQ(layout.caret_left(3), 1u);
-  EXPECT_EQ(layout.next_boundary(0, text::TextBoundary::word), 3u);
-  EXPECT_EQ(layout.next_boundary(3, text::TextBoundary::word), 4u);
-  EXPECT_EQ(layout.next_boundary(4, text::TextBoundary::word), 5u);
-  EXPECT_EQ(layout.previous_boundary(7, text::TextBoundary::word), 6u);
+  EXPECT_EQ(layout.caret_right(1), 3U);
+  EXPECT_EQ(layout.caret_left(3), 1U);
+  EXPECT_EQ(layout.next_boundary(0, text::TextBoundary::word), 3U);
+  EXPECT_EQ(layout.next_boundary(3, text::TextBoundary::word), 4U);
+  EXPECT_EQ(layout.next_boundary(4, text::TextBoundary::word), 5U);
+  EXPECT_EQ(layout.previous_boundary(7, text::TextBoundary::word), 6U);
   EXPECT_TRUE(layout.is_boundary(4, text::TextBoundary::line));
   EXPECT_FALSE(layout.is_boundary(3, text::TextBoundary::line));
   EXPECT_TRUE(layout.is_boundary(8, text::TextBoundary::mandatory_line));
   EXPECT_TRUE(layout.is_boundary(0, text::TextBoundary::word));
-  EXPECT_EQ(layout.caret_right(8), 8u);
-  EXPECT_EQ(layout.caret_left(0), 0u);
+  EXPECT_EQ(layout.caret_right(8), 8U);
+  EXPECT_EQ(layout.caret_left(0), 0U);
 }
 
 TEST(TextLayoutTest, HiddenTextIsBulletsAtTheTextsOffsets) {
@@ -238,21 +238,21 @@ TEST(TextLayoutTest, HiddenTextIsBulletsAtTheTextsOffsets) {
   // Then
   EXPECT_EQ(hidden.count_lines(), 1);
   EXPECT_EQ(hidden.max_width(), shown.max_width());
-  EXPECT_EQ(hidden.max_width(), 126.0f);
-  EXPECT_EQ(hidden.point_at(1).x, 21.0f);
-  EXPECT_EQ(hidden.point_at(3).x, 42.0f);
-  EXPECT_EQ(hidden.point_at(7).x, 126.0f);
-  EXPECT_EQ(hidden.offset_at({43, 5}), 3u);
-  EXPECT_EQ(hidden.caret_right(1), 3u);
-  EXPECT_EQ(hidden.caret_left(3), 1u);
-  EXPECT_EQ(hidden.next_boundary(0, text::TextBoundary::word), 7u);
-  EXPECT_EQ(hidden.previous_boundary(7, text::TextBoundary::word), 0u);
+  EXPECT_EQ(hidden.max_width(), 126.0F);
+  EXPECT_EQ(hidden.point_at(1).x, 21.0F);
+  EXPECT_EQ(hidden.point_at(3).x, 42.0F);
+  EXPECT_EQ(hidden.point_at(7).x, 126.0F);
+  EXPECT_EQ(hidden.offset_at({43, 5}), 3U);
+  EXPECT_EQ(hidden.caret_right(1), 3U);
+  EXPECT_EQ(hidden.caret_left(3), 1U);
+  EXPECT_EQ(hidden.next_boundary(0, text::TextBoundary::word), 7U);
+  EXPECT_EQ(hidden.previous_boundary(7, text::TextBoundary::word), 0U);
   EXPECT_FALSE(hidden.is_boundary(4, text::TextBoundary::line));
   EXPECT_FALSE(hidden.is_boundary(6, text::TextBoundary::mandatory_line));
   EXPECT_FALSE(hidden.has_right_to_left());
   ASSERT_GE(wrapped.count_lines(), 2);
-  EXPECT_EQ(wrapped.line_at(0).end, 3u);
-  EXPECT_EQ(wrapped.line_at(0).width, 42.0f);
+  EXPECT_EQ(wrapped.line_at(0).end, 3U);
+  EXPECT_EQ(wrapped.line_at(0).width, 42.0F);
 }
 
 // FixedTextSystem that counts the bytes it shapes.
@@ -289,9 +289,9 @@ TEST(TextLayoutTest, AWordWiderThanManyLinesIsNotMeasuredWholeForEachLine) {
 
   // Then
   EXPECT_EQ(layout.count_lines(), 715);
-  EXPECT_EQ(layout.line_at(0).end, 28u);
-  EXPECT_EQ(layout.line_at(714).start, 714u * 28u);
-  EXPECT_LT(text.shaped_bytes, 20u * word.size());
+  EXPECT_EQ(layout.line_at(0).end, 28U);
+  EXPECT_EQ(layout.line_at(714).start, 714U * 28U);
+  EXPECT_LT(text.shaped_bytes, 20U * word.size());
 }
 
 // FixedTextSystem that counts the bytes of the paragraphs it orders.
@@ -334,8 +334,8 @@ TEST(TextLayoutTest, ALongLeftToRightParagraphIsOrderedOnce) {
 
   // Then
   EXPECT_EQ(layout.count_lines(), 200);
-  EXPECT_EQ(layout.line_at(0).end, 25u);
-  EXPECT_LT(text.ordered_bytes, 2u * paragraph.size());
+  EXPECT_EQ(layout.line_at(0).end, 25U);
+  EXPECT_LT(text.ordered_bytes, 2U * paragraph.size());
 }
 
 TEST(TextLayoutTest, TheDefaultTextSystemMeasuresLongTextInLinearTime) {

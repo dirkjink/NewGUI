@@ -213,8 +213,8 @@ class RunningText {
 // The window point in the middle of the byte \a offset of line \a line
 // (7 pixels per byte, 14 per line, text at (13, 11)).
 gfx::Point at(std::int32_t offset, std::int32_t line = 0) {
-  return {13 + 7.0f * static_cast<float>(offset) + 2,
-          11 + 14.0f * static_cast<float>(line) + 5};
+  return {13 + (7.0F * static_cast<float>(offset)) + 2,
+          11 + (14.0F * static_cast<float>(line)) + 5};
 }
 
 TEST(TextViewTest, TheKeyboardEditsTheText) {
@@ -724,9 +724,9 @@ TEST(TextViewTest, HiddenTypingKeepsThePasswordIn) {
     EXPECT_EQ(typed.text, "ab cd\n");
     EXPECT_EQ(typed.lines, 1);
     clock.advance(1s);
-    text.click({13 + 21 * 2 + 3, 16});
+    text.click({13 + (21 * 2) + 3, 16});
     EXPECT_EQ(text.ask().end, 2);
-    text.click({13 + 21 * 2 + 3, 16});
+    text.click({13 + (21 * 2) + 3, 16});
     const TextState word = text.ask();
     EXPECT_EQ(word.start, 0);
     EXPECT_EQ(word.end, 6);
@@ -986,9 +986,9 @@ TEST(TextViewTest, SizesForTheLayout) {
   EXPECT_EQ(wide, 14 + 6 + 8);
   EXPECT_GT(narrow, wide);
   EXPECT_EQ(std::fmod(narrow - 14, 14), 0);
-  EXPECT_EQ(min.w, 3 * 14 + 5 + 7);
+  EXPECT_EQ(min.w, (3 * 14) + 5 + 7);
   EXPECT_EQ(min.h, 14 + 6 + 8);
-  EXPECT_EQ(unwrapped.w, 7 * 19 + 5 + 7);
+  EXPECT_EQ(unwrapped.w, (7 * 19) + 5 + 7);
   EXPECT_EQ(preferred.w, unwrapped.w);
   text::TextSystem::set_default(nullptr);
 }
@@ -1068,7 +1068,7 @@ TEST(TextViewTest, WhatDoesNotFitChangesNothing) {
   EXPECT_EQ(over.text(), "abcd");
   EXPECT_EQ(over_start, 1);
   EXPECT_EQ(over_end, 3);
-  ASSERT_EQ(runs.size(), 1u);
+  ASSERT_EQ(runs.size(), 1U);
   EXPECT_EQ(runs[0].info.value, "abcd");
   EXPECT_EQ(typed_undo, widgets::UndoState::unavailable);
   EXPECT_EQ(typed.text(), "abcdefghij");
@@ -1263,7 +1263,8 @@ class SelectionLook : public test::StubLook {
   }
 
   std::optional<gfx::Color> text_selection_background(
-      const look::Palette&, look::ControlStateFlags) const override {
+      const look::Palette& /*palette*/,
+      look::ControlStateFlags /*flags*/) const override {
     return gfx::Color{1, 0, 0, 1};
   }
 };

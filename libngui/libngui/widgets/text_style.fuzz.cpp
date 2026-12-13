@@ -46,10 +46,13 @@ LIBNGUI_FUZZ_TARGET(TextStyle) {
   view.set_max_bytes(2048);
 
   const auto font = [](std::uint8_t byte) {
-    ngui::text::Font result = (byte & 1) != 0   ? ngui::text::Font::bold()
-                              : (byte & 2) != 0 ? ngui::text::Font::fixed()
-                                                : ngui::text::Font::plain();
-    result.set_size(8.0f + static_cast<float>((byte >> 2) % 4) * 6.0f);
+    ngui::text::Font result = ngui::text::Font::plain();
+    if ((byte & 1) != 0) {
+      result = ngui::text::Font::bold();
+    } else if ((byte & 2) != 0) {
+      result = ngui::text::Font::fixed();
+    }
+    result.set_size(8.0F + (static_cast<float>((byte >> 2) % 4) * 6.0F));
     return result;
   };
   const auto colors = std::to_array<ngui::gfx::Color>(
@@ -72,8 +75,8 @@ LIBNGUI_FUZZ_TARGET(TextStyle) {
     // When
     switch (op % 10) {
       case 0:
-        view.insert(from, std::string(static_cast<std::size_t>(b % 5 + 1),
-                                      static_cast<char>('a' + op % 26)));
+        view.insert(from, std::string(static_cast<std::size_t>((b % 5) + 1),
+                                      static_cast<char>('a' + (op % 26))));
         break;
       case 1:
         view.erase(low, high);

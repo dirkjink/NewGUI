@@ -77,7 +77,7 @@ std::string details::truncate_string(std::string_view text, TruncationMode mode,
 
   // add a tiny amount to the width to make floating point inaccuracy
   // not drop chars that would actually fit exactly
-  width += 1.f / 128;
+  width += 1.F / 128;
 
   switch (mode) {
     case TruncationMode::beginning: {

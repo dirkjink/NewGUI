@@ -45,7 +45,7 @@ DisplayListRef half_black_and_gradient() {
       {{.offset = 0, .color = {0, 0, 0, 1}},
        {.offset = 1, .color = {1, 1, 1, 1}}}};
   Canvas canvas({0, 0, 20, 11});
-  canvas.fill_rect({0, 0, 10, 11}, {.color = {0, 0, 0, 0.5f}});
+  canvas.fill_rect({0, 0, 10, 11}, {.color = {0, 0, 0, 0.5F}});
   canvas.fill_rect({10, 0, 20, 11}, {.gradient = *LinearGradient::create(
                                          {0, 0}, {0, 11}, gray)});
   return canvas.finish();
@@ -83,7 +83,7 @@ TEST(SkiaBlendingTest, LinearLightAddsUpAsLightDoes) {
   // Given
   const DisplayListRef list = half_black_and_gradient();
   Canvas opaque({0, 0, 2, 1});
-  opaque.fill_rect({0, 0, 1, 1}, {.color = {0.5f, 0.5f, 0.5f, 1}});
+  opaque.fill_rect({0, 0, 1, 1}, {.color = {0.5F, 0.5F, 0.5F, 1}});
   opaque.fill_rect({1, 0, 2, 1}, {.color = {1, 0, 0, 1}});
   const DisplayListRef colors = opaque.finish();
   SkiaBackend backend;
@@ -123,7 +123,7 @@ TEST(SkiaBlendingTest, ThePresenterGetsItsFormat) {
   //
   // Given
   Canvas canvas({0, 0, 4, 4});
-  canvas.fill_rect({0, 0, 4, 4}, {.color = {1, 1, 1, 0.5f}});
+  canvas.fill_rect({0, 0, 4, 4}, {.color = {1, 1, 1, 0.5F}});
   const DisplayListRef list = canvas.finish();
   SkiaBackend backend;
   backend.set_blending(gfx::extension::Blending::linear);
@@ -185,7 +185,7 @@ class HalfBlackView : public View {
 
   void draw(look::DrawContext& context) override {
     context.canvas.fill_rect({0, 0, 40, 20}, {.color = {1, 1, 1, 1}});
-    context.canvas.fill_rect({0, 0, 20, 20}, {.color = {0, 0, 0, 0.5f}});
+    context.canvas.fill_rect({0, 0, 20, 20}, {.color = {0, 0, 0, 0.5F}});
   }
 };
 

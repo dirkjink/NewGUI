@@ -47,10 +47,10 @@ TEST(IntRectTest, RoundedFromFollowsTheClipRule) {
   //
   // Given
   const float nan = std::numeric_limits<float>::quiet_NaN();
-  const float huge = 1e20f;
+  const float huge = 1e20F;
 
   // When / Then
-  EXPECT_EQ(IntRect::rounded_from(Rect{0.5f, -0.5f, 9.49f, 9.5f}),
+  EXPECT_EQ(IntRect::rounded_from(Rect{0.5F, -0.5F, 9.49F, 9.5F}),
             (IntRect{1, 0, 9, 10}));
   EXPECT_EQ(IntRect::rounded_from(Rect{-huge, 0, huge, 1}),
             (IntRect{-(1 << 30), 0, 1 << 30, 1}));

@@ -106,7 +106,7 @@ class Server {
       (void)dbus_connection_read_write(connection_, 20);
       while (DBusMessage* message = dbus_connection_pop_message(connection_)) {
         if (dbus_message_is_method_call(
-                message, "org.freedesktop.Notifications", "Notify")) {
+                message, "org.freedesktop.Notifications", "Notify") != 0U) {
           calls.push_back(parse(message));
           const dbus_uint32_t id =
               calls.back().replaces != 0 ? calls.back().replaces : ++last_id_;
@@ -440,23 +440,23 @@ TEST(DbusNotificationsTest, NotificationsGoToTheDesktop) {
   progress.application = "example-mail";
   progress.title = "Fetching";
   progress.id = "fetch";
-  progress.progress = 0.25f;
+  progress.progress = 0.25F;
 
   // When
   ASSERT_TRUE(app.platform()->show_notification(mail).has_value());
   ASSERT_TRUE(app.platform()->show_notification(progress).has_value());
   server.serve(2, 5s);
-  progress.progress = 0.75f;
+  progress.progress = 0.75F;
   ASSERT_TRUE(app.platform()->show_notification(progress).has_value());
   server.serve(3, 5s);
   server.click(1);
   const bool clicked = record->wait_for(1);
 
   // Then
-  ASSERT_EQ(server.calls.size(), 3u);
+  ASSERT_EQ(server.calls.size(), 3U);
   const Call& first = server.calls[0];
   EXPECT_EQ(first.application, "Mail");
-  EXPECT_EQ(first.replaces, 0u);
+  EXPECT_EQ(first.replaces, 0U);
   EXPECT_EQ(first.summary, "New mail");
   EXPECT_EQ(first.body, "From Ada");
   EXPECT_EQ(first.actions, (std::vector<std::string>{"default", "Open"}));
@@ -473,7 +473,7 @@ TEST(DbusNotificationsTest, NotificationsGoToTheDesktop) {
   EXPECT_TRUE(second.actions.empty());
   EXPECT_EQ(second.timeout, -1);
   const Call& third = server.calls[2];
-  EXPECT_EQ(third.replaces, 2u);
+  EXPECT_EQ(third.replaces, 2U);
   EXPECT_EQ(third.value, 75);
   ASSERT_TRUE(clicked);
   std::scoped_lock guard(record->lock);
@@ -520,7 +520,7 @@ TEST(DbusNotificationsTest, NotificationsNameTheDesktopFile) {
   server.serve(2, 5s);
 
   // Then
-  ASSERT_EQ(server.calls.size(), 2u);
+  ASSERT_EQ(server.calls.size(), 2U);
   EXPECT_EQ(server.calls[0].desktop_entry, "org.example.Mail");
   EXPECT_EQ(server.calls[1].desktop_entry, "");
 }

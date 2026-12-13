@@ -52,7 +52,7 @@ class ColorWindow : public Window {
   ColorWindow() : Window({0, 0, 500, 200}, "color") {
     control_ = static_cast<widgets::ColorControl*>(
         add_child(std::make_unique<widgets::ColorControl>(
-            gfx::Point{10, 10}, widgets::ColorControlLayout::cells32x8, 8.0f,
+            gfx::Point{10, 10}, widgets::ColorControlLayout::cells32x8, 8.0F,
             "color", std::make_unique<Message>(msg_picked))));
     control_->make_focus(true);
   }
@@ -163,7 +163,7 @@ TEST(ColorControlTest, TheValueIsThePackedColor) {
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   widgets::ColorControl control({0, 0}, widgets::ColorControlLayout::cells32x8,
-                                8.0f, "color");
+                                8.0F, "color");
 
   // When
   control.set_value(gfx::Color::from_rgba8(200, 100, 50));
@@ -199,7 +199,7 @@ TEST(ColorControlTest, CellsAndFieldsMakeItsSize) {
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   widgets::ColorControl control({0, 0}, widgets::ColorControlLayout::cells32x8,
-                                8.0f, "color");
+                                8.0F, "color");
   const View* red = control.find_view("_red");
 
   // When
@@ -224,7 +224,7 @@ TEST(ColorControlTest, CellsAndFieldsMakeItsSize) {
   EXPECT_EQ(square.height(), 132);
   EXPECT_EQ(minimum, 6);
   EXPECT_EQ(control.layout(), widgets::ColorControlLayout::cells32x8);
-  EXPECT_EQ(palette.height(), std::max(69.0f, bounds.height()));
+  EXPECT_EQ(palette.height(), std::max(69.0F, bounds.height()));
 }
 
 TEST(ColorControlTest, TheMouseSetsAComponent) {
@@ -314,7 +314,7 @@ TEST(ColorControlTest, TheFieldsTakeNumbers) {
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   widgets::ColorControl control({0, 0}, widgets::ColorControlLayout::cells32x8,
-                                8.0f, "color");
+                                8.0F, "color");
   auto* green = static_cast<widgets::TextField*>(control.find_view("_green"));
   auto* blue = static_cast<widgets::TextField*>(control.find_view("_blue"));
 
@@ -363,8 +363,8 @@ TEST(ColorControlTest, ThePaletteShowsHaikusSystemColors) {
       widgets::SystemPalette::index_for_color(
           gfx::Color::from_rgba8(100, 150, 200)));
   control.send(on);
-  control.mouse(msg_mouse_down, {left + 3 * 8 + 4, left + 8 + 4}, 1);
-  control.mouse(msg_mouse_up, {left + 3 * 8 + 4, left + 8 + 4}, 0);
+  control.mouse(msg_mouse_down, {left + (3 * 8) + 4, left + 8 + 4}, 1);
+  control.mouse(msg_mouse_up, {left + (3 * 8) + 4, left + 8 + 4}, 0);
   const ColorState clicked = control.ask();
   control.key(std::string(1, keys::right_arrow));
   const ColorState keys = control.ask();
@@ -375,8 +375,8 @@ TEST(ColorControlTest, ThePaletteShowsHaikusSystemColors) {
   EXPECT_EQ(black, 0);
   EXPECT_EQ(red, 42);
   EXPECT_EQ(white, 31);
-  EXPECT_LT(std::abs(nearest.r - 100.0f / 255), 0.1f);
-  EXPECT_LT(std::abs(nearest.b - 200.0f / 255), 0.1f);
+  EXPECT_LT(std::abs(nearest.r - (100.0F / 255)), 0.1F);
+  EXPECT_LT(std::abs(nearest.b - (200.0F / 255)), 0.1F);
   EXPECT_EQ(clicked.value, packed_color(0, 0, 179));
   EXPECT_EQ(clicked.texts, (std::vector<std::string>{"0", "0", "179"}));
   EXPECT_EQ(clicked.picked, 1);
@@ -406,9 +406,9 @@ TEST(ColorControlTest, ThePalettesRightBorderIsTheLastColumn) {
   };
 
   // When
-  const ColorState border = click({left + 32 * 8, left + 8 + 4});
-  const ColorState last_cell = click({left + 31 * 8 + 4, left + 8 + 4});
-  const ColorState next_row = click({left + 4, left + 2 * 8 + 4});
+  const ColorState border = click({left + (32 * 8), left + 8 + 4});
+  const ColorState last_cell = click({left + (31 * 8) + 4, left + 8 + 4});
+  const ColorState next_row = click({left + 4, left + (2 * 8) + 4});
 
   // Then
   EXPECT_EQ(border.value, last_cell.value);
@@ -429,7 +429,7 @@ TEST(ColorControlTest, AssistiveTechnologyReadsAndSetsIt) {
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   widgets::ColorControl control({0, 0}, widgets::ColorControlLayout::cells32x8,
-                                8.0f, "color");
+                                8.0F, "color");
   control.set_value(gfx::Color::from_rgba8(40, 80, 120));
 
   // When
@@ -501,7 +501,7 @@ TEST(ColorControlTest, ADroppedColorSetsIt) {
   auto owned = std::make_unique<Window>(gfx::Rect{100, 100, 600, 300}, "Colors",
                                         WindowLook::titled);
   (void)owned->add_child(std::make_unique<widgets::ColorControl>(
-      gfx::Point{10, 10}, widgets::ColorControlLayout::cells32x8, 8.0f,
+      gfx::Point{10, 10}, widgets::ColorControlLayout::cells32x8, 8.0F,
       "color"));
   (void)owned->add_child(std::make_unique<Swatch>());
   owned->show();

@@ -126,16 +126,16 @@ TEST(ViewBitmapTest, ABitmapLiesBehindTheView) {
 
   // Then
   EXPECT_EQ(once, std::vector<std::string>{"[20 20 30 30]"});
-  ASSERT_EQ(both.size(), 60u);
+  ASSERT_EQ(both.size(), 60U);
   EXPECT_EQ(both.front(), "[0 0 10 10]");
   EXPECT_EQ(both.back(), "[90 50 100 60]");
-  ASSERT_EQ(row.size(), 10u);
+  ASSERT_EQ(row.size(), 10U);
   EXPECT_EQ(row.front(), "[0 20 10 30]");
-  ASSERT_EQ(column.size(), 6u);
+  ASSERT_EQ(column.size(), 6U);
   EXPECT_EQ(column.front(), "[20 0 30 10]");
   EXPECT_EQ(followed, std::vector<std::string>{"[70 60 80 70]"});
   EXPECT_EQ(own, std::vector<std::string>{"[0 0 10 10]"});
-  EXPECT_EQ(tiny.size(), 65536u);
+  EXPECT_EQ(tiny.size(), 65536U);
   EXPECT_TRUE(cleared.empty());
 }
 

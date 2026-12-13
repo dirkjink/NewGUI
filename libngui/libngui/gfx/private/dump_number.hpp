@@ -16,7 +16,10 @@ namespace ngui::gfx::details {
 // locale-independent and rounds exactly on every platform.
 inline std::string dump_number(float value) {
   if (!std::isfinite(value)) {
-    return std::isnan(value) ? "nan" : (value > 0 ? "inf" : "-inf");
+    if (std::isnan(value)) {
+      return "nan";
+    }
+    return value > 0 ? "inf" : "-inf";
   }
   std::string text = std::format("{:.3f}", value);
   while (text.back() == '0') {

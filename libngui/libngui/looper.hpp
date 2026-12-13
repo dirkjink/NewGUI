@@ -163,13 +163,13 @@ class LIBNGUI_EXPORT Looper : public Handler {
 
   bool on_own_thread() const;
   Handler* target(const Message& message) const;
-  Handler* apply_filters(
+  static Handler* apply_filters(
       const std::vector<std::unique_ptr<MessageFilter>>& filters,
       Message* message, Handler* target);
   Handler* filtered_target(Message* message, Handler* target);
   void loop();
   void dispatch(std::unique_ptr<Message> message);
-  Handler* resolve_specifier(Handler* target, Message* message);
+  Handler* resolve_specifier(Handler* target, Message* message) const;
 
   std::shared_ptr<details::LooperPort> port_;
   Locker lock_;

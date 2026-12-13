@@ -85,7 +85,7 @@ std::optional<float> decimal(std::string_view text) {
 }
 
 std::string format(float value) {
-  if (value == std::floor(value) && std::fabs(value) < 1e9f) {
+  if (value == std::floor(value) && std::fabs(value) < 1e9F) {
     return std::to_string(static_cast<long long>(value));
   }
   return std::to_string(value);
@@ -129,9 +129,9 @@ class PrintPanel : public Window {
   // The settings as the panel shows them.
   virtual PrintSettings accepted() = 0;
 
-  std::unique_ptr<widgets::Button> make_button(std::string_view name,
-                                               std::string_view label,
-                                               std::uint32_t what) {
+  static std::unique_ptr<widgets::Button> make_button(std::string_view name,
+                                                      std::string_view label,
+                                                      std::uint32_t what) {
     return std::make_unique<widgets::Button>(name, label,
                                              std::make_unique<Message>(what));
   }

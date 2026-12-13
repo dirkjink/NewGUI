@@ -57,30 +57,39 @@ class RecordingLook : public StubLook {
             .extended_caps = {}};
   }
 
-  void draw_group_frame(look::DrawContext&, gfx::Rect& rect, const gfx::Color&,
+  void draw_group_frame(look::DrawContext& /*unused*/, gfx::Rect& rect,
+                        const gfx::Color& /*unused*/,
                         look::BorderFlags borders) const override {
     seen.order.emplace_back("box");
     seen.box = rect;
     seen.borders = borders;
   }
 
-  void draw_active_tab(look::DrawContext&, gfx::Rect&, const gfx::Color&,
-                       look::ControlStateFlags, look::BorderFlags, look::Border,
-                       std::int32_t, std::int32_t, std::int32_t,
-                       std::int32_t) const override {
+  void draw_active_tab(look::DrawContext& /*unused*/, gfx::Rect& /*unused*/,
+                       const gfx::Color& /*unused*/,
+                       look::ControlStateFlags /*unused*/,
+                       look::BorderFlags /*unused*/, look::Border /*unused*/,
+                       std::int32_t /*unused*/, std::int32_t /*unused*/,
+                       std::int32_t /*unused*/,
+                       std::int32_t /*unused*/) const override {
     seen.order.emplace_back("tab");
   }
 
-  void draw_inactive_tab(look::DrawContext&, gfx::Rect&, const gfx::Color&,
-                         look::ControlStateFlags, look::BorderFlags,
-                         look::Border, std::int32_t, std::int32_t, std::int32_t,
-                         std::int32_t) const override {
+  void draw_inactive_tab(look::DrawContext& /*unused*/, gfx::Rect& /*unused*/,
+                         const gfx::Color& /*unused*/,
+                         look::ControlStateFlags /*unused*/,
+                         look::BorderFlags /*unused*/, look::Border /*unused*/,
+                         std::int32_t /*unused*/, std::int32_t /*unused*/,
+                         std::int32_t /*unused*/,
+                         std::int32_t /*unused*/) const override {
     seen.order.emplace_back("tab");
   }
 
-  void draw_label(look::DrawContext&, std::string_view label, gfx::Rect,
-                  const gfx::Color&, look::ControlStateFlags flags,
-                  const layout::Alignment&, const gfx::Color*) const override {
+  void draw_label(look::DrawContext& /*unused*/, std::string_view label,
+                  gfx::Rect /*unused*/, const gfx::Color& /*unused*/,
+                  look::ControlStateFlags flags,
+                  const layout::Alignment& /*unused*/,
+                  const gfx::Color* /*unused*/) const override {
     seen.labels.emplace_back(std::string(label), flags);
   }
 };

@@ -25,7 +25,7 @@ namespace ngui::layout::details {
 // can drag, collapsing items that become too small.
 class SplitLayout : public AbstractLayout {
  public:
-  SplitLayout(layout::Orientation orientation, float spacing = 0.0f);
+  SplitLayout(layout::Orientation orientation, float spacing = 0.0F);
   ~SplitLayout() override;
 
   void set_insets(float left, float top, float right, float bottom);
@@ -129,7 +129,6 @@ class SplitLayout : public AbstractLayout {
                   float* preferred_height);
   gfx::Size subtract_insets(gfx::Size size);
 
- private:
   layout::Orientation orientation_;
   float left_inset_ = 0;
   float right_inset_ = 0;

@@ -64,7 +64,7 @@ LayoutItem* Layout::add_view(std::unique_ptr<View> child) {
 }
 
 LayoutItem* Layout::add_view(std::int32_t index, std::unique_ptr<View> child) {
-  if (!target_ || !child) {
+  if ((target_ == nullptr) || !child) {
     return nullptr;
   }
 
@@ -104,7 +104,7 @@ LayoutItem* Layout::add_item(std::unique_ptr<LayoutItem> item) {
 
 LayoutItem* Layout::add_item(std::int32_t index,
                              std::unique_ptr<LayoutItem> item) {
-  if (!target_ || !item || index_of_item(item.get()) >= 0) {
+  if ((target_ == nullptr) || !item || index_of_item(item.get()) >= 0) {
     return nullptr;
   }
   if (auto* layout = dynamic_cast<Layout*>(item.get());
@@ -117,7 +117,7 @@ LayoutItem* Layout::add_item(std::int32_t index,
   // is given back to the target; any other must be a child already)
   View* view = item->view();
   bool view_added = false;
-  if (view && view->parent_ != target_) {
+  if ((view != nullptr) && view->parent_ != target_) {
     if (item->removed_view_.get() != view) {
       return nullptr;
     }
@@ -195,8 +195,8 @@ std::unique_ptr<LayoutItem> Layout::remove_item(std::int32_t index) {
   // in which case we leave the view as is. (See set_target() for more info)
   // NewGUI: the item takes the view along.
   View* view = item->view();
-  if (target_ && view && view->layout_items_.empty() &&
-      view->parent_ == target_) {
+  if ((target_ != nullptr) && (view != nullptr) &&
+      view->layout_items_.empty() && view->parent_ == target_) {
     item->removed_view_ = view->remove_self();
   }
 
@@ -241,7 +241,7 @@ std::int32_t Layout::index_of_view(View* child) const {
 bool Layout::ancestors_visible() const { return ancestors_visible_; }
 
 void Layout::invalidate_layout(bool children) {
-  if (target_ && target_->is_layout_invalidation_disabled()) {
+  if ((target_ != nullptr) && target_->is_layout_invalidation_disabled()) {
     return;
   }
   if (invalidation_disabled_ > 0 ||
@@ -258,13 +258,13 @@ void Layout::invalidate_layout(bool children) {
     }
   }
 
-  if (owner_) {
+  if (owner_ != nullptr) {
     owner_->invalidate_layout(children);
   }
 
   if (Layout* nested_in = layout()) {
     nested_in->invalidate_layout();
-  } else if (owner_) {
+  } else if (owner_ != nullptr) {
     // If we weren't added as a LayoutItem, we still have to invalidate
     // whatever layout our owner is in.
     owner_->invalidate_parent_layout();
@@ -273,7 +273,7 @@ void Layout::invalidate_layout(bool children) {
 
 void Layout::require_layout() { state_ |= layout_required; }
 
-bool Layout::is_valid() { return (state_ & layout_invalid) == 0; }
+bool Layout::is_valid() const { return (state_ & layout_invalid) == 0; }
 
 void Layout::disable_layout_invalidation() { invalidation_disabled_++; }
 
@@ -288,11 +288,11 @@ void Layout::layout_items(bool force) {
     return;
   }
 
-  if (layout() && (layout()->state_ & layout_in_progress) != 0) {
+  if ((layout() != nullptr) && (layout()->state_ & layout_in_progress) != 0) {
     return;  // wait for parent layout to lay us out.
   }
 
-  if (target_ && target_->layout_context()) {
+  if ((target_ != nullptr) && (target_->layout_context() != nullptr)) {
     return;
   }
 
@@ -315,7 +315,7 @@ void Layout::layout_within_context(bool force, LayoutContext* context) {
   LayoutContext* old_context = context_;
   context_ = context;
 
-  if (owner_ && owner_->will_layout()) {
+  if ((owner_ != nullptr) && owner_->will_layout()) {
     // in this case, let our owner decide whether or not to have us
     // do our layout, if they do, we won't end up here again.
     owner_->layout_tree(force, context);
@@ -341,7 +341,7 @@ void Layout::layout_within_context(bool force, LayoutContext* context) {
 
 gfx::Rect Layout::layout_area() {
   gfx::Rect area = frame();
-  if (owner_) {
+  if (owner_ != nullptr) {
     area = {0, 0, area.width(), area.height()};
   }
   return area;
@@ -359,14 +359,14 @@ void Layout::layout_invalidated(bool /* children*/) {}
 void Layout::owner_changed(View* /* was*/) {}
 
 void Layout::attached_to_layout() {
-  if (!owner_) {
+  if (owner_ == nullptr) {
     layout()->nested_layouts_.push_back(this);
     set_target(layout()->target_view());
   }
 }
 
 void Layout::detached_from_layout(Layout* from) {
-  if (!owner_) {
+  if (owner_ == nullptr) {
     std::erase(from->nested_layouts_, this);
     set_target(nullptr);
   }
@@ -382,7 +382,7 @@ void Layout::ancestor_visibility_changed(bool shown) {
 }
 
 void Layout::visibility_changed(bool show) {
-  if (owner_) {
+  if (owner_ != nullptr) {
     return;
   }
 

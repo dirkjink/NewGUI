@@ -148,13 +148,13 @@ class TypicalWindow : public Window {
     auto split =
         std::make_unique<layout::SplitView>(layout::Orientation::horizontal);
     layout::builder::Split<>(split.get())
-        .add(std::move(list_scroll), 1.0f)
-        .add(std::move(text_scroll), 2.0f);
+        .add(std::move(list_scroll), 1.0F)
+        .add(std::move(text_scroll), 2.0F);
 
     layout::builder::Group<>(this, layout::Orientation::vertical)
         .set_insets(layout::use_window_insets)
         .add(std::move(box))
-        .add(std::move(split), 1.0f)
+        .add(std::move(split), 1.0F)
         .add(std::make_unique<widgets::Slider>("slider", "Value", nullptr, 0,
                                                100,
                                                layout::Orientation::horizontal))
@@ -272,7 +272,7 @@ void raster_benchmark(benchmark::State& state, DeviceSize size, float scale,
   const Scene scene(size, scale);
   const auto recorded = Window::record(scene.window()).get();
   if (!recorded.has_value()) {
-    state.SkipWithError(recorded.error().message.c_str());
+    state.SkipWithError(recorded.error().message);
     return;
   }
   Backend backend;

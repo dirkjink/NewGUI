@@ -58,14 +58,14 @@ TEST(ClipRRectTest, TheCanvasRecordsTheShapeWithTheRegion) {
   const DisplayListRef list = canvas.finish();
 
   // Then
-  ASSERT_EQ(list->op_count(), 2u);
+  ASSERT_EQ(list->op_count(), 2U);
   auto op = list->ops().begin();
   const std::uint32_t first = (*op).clip_index();
   ++op;
   const std::uint32_t second = (*op).clip_index();
-  ASSERT_EQ(list->clip(first).size(), 1u);
+  ASSERT_EQ(list->clip(first).size(), 1U);
   EXPECT_EQ(list->clip(first)[0], (IntRect{5, 5, 45, 35}));
-  ASSERT_EQ(list->clip_shapes(first).size(), 1u);
+  ASSERT_EQ(list->clip_shapes(first).size(), 1U);
   EXPECT_EQ(list->clip_shapes(first)[0],
             (RRect{{5, 5, 45, 35}, Radii::uniform(8)}));
   EXPECT_TRUE(list->clip_shapes(second).empty());
@@ -112,7 +112,7 @@ TEST(ClipRRectTest, TheShapeIsSerializedDumpedAndExported) {
   // Then
   ASSERT_TRUE(restored.has_value()) << restored.error().message;
   EXPECT_EQ((*restored)->serialize(), bytes);
-  ASSERT_EQ((*restored)->clip_shapes(0).size(), 1u);
+  ASSERT_EQ((*restored)->clip_shapes(0).size(), 1U);
   EXPECT_EQ((*restored)->clip_shapes(0)[0], list->clip_shapes(0)[0]);
   EXPECT_FALSE(rejected.has_value());
   EXPECT_NE(

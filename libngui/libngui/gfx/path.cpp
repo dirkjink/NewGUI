@@ -114,7 +114,7 @@ void Path::translate(float dx, float dy) {
 
 std::vector<Path::Polyline> Path::flatten(float tolerance) const {
   if (!(tolerance > 0)) {
-    tolerance = 0.25f;
+    tolerance = 0.25F;
   }
 
   std::vector<Polyline> contours;
@@ -147,11 +147,11 @@ std::vector<Path::Polyline> Path::flatten(float tolerance) const {
             std::max(length(p0 - p1 - p1 + p2), length(p1 - p2 - p2 + p3));
         // clamped as a float: a tiny tolerance or far control points
         // want more segments than an int holds
-        const float wanted = std::ceil(std::sqrt(0.75f * d / tolerance));
+        const float wanted = std::ceil(std::sqrt(0.75F * d / tolerance));
         const int segments =
             std::isfinite(wanted)
                 ? static_cast<int>(std::clamp(
-                      wanted, 1.0f, static_cast<float>(max_segments_per_curve)))
+                      wanted, 1.0F, static_cast<float>(max_segments_per_curve)))
                 : max_segments_per_curve;
         for (int i = 1; i <= segments; i++) {
           const float t = static_cast<float>(i) / static_cast<float>(segments);
@@ -161,8 +161,8 @@ std::vector<Path::Polyline> Path::flatten(float tolerance) const {
           const float c = 3 * u * t * t;
           const float e = t * t * t;
           current.points.emplace_back(
-              a * p0.x + b * p1.x + c * p2.x + e * p3.x,
-              a * p0.y + b * p1.y + c * p2.y + e * p3.y);
+              (a * p0.x) + (b * p1.x) + (c * p2.x) + (e * p3.x),
+              (a * p0.y) + (b * p1.y) + (c * p2.y) + (e * p3.y));
         }
         break;
       }

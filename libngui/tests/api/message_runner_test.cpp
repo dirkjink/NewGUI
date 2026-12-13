@@ -270,8 +270,8 @@ TEST(MessageRunnerTest, AChangeWhileItFiresKeepsOneChain) {
                          {}, &interval_clock);
   MessageRunner count(target.messenger(), Message(msg_tick), Time(100ms), -1,
                       {}, &count_clock);
-  ASSERT_EQ(interval_clock.pending(), 1u);
-  ASSERT_EQ(count_clock.pending(), 1u);
+  ASSERT_EQ(interval_clock.pending(), 1U);
+  ASSERT_EQ(count_clock.pending(), 1U);
 
   // When
   const std::function<void()> late_interval = interval_clock.take();
@@ -283,8 +283,8 @@ TEST(MessageRunnerTest, AChangeWhileItFiresKeepsOneChain) {
   late_count();
 
   // Then
-  EXPECT_EQ(interval_clock.pending(), 1u);
-  EXPECT_EQ(count_clock.pending(), 1u);
+  EXPECT_EQ(interval_clock.pending(), 1U);
+  EXPECT_EQ(count_clock.pending(), 1U);
   EXPECT_EQ(interval_clock.next_timer(), Time(50ms));
   EXPECT_EQ(target.ticks(), 0);
   EXPECT_EQ(interval.count(), -1);

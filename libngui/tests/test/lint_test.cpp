@@ -154,8 +154,8 @@ TEST(LintTest, TheLintFindsBrokenLayouts) {
             (std::vector<std::string>{"small"}));
   EXPECT_EQ(findings(report, LintCheck::focus_order),
             (std::vector<std::string>{"upper"}));
-  EXPECT_EQ(report.count(LintSeverity::error), 4u);
-  EXPECT_EQ(report.count(LintSeverity::warning), 1u);
+  EXPECT_EQ(report.count(LintSeverity::error), 4U);
+  EXPECT_EQ(report.count(LintSeverity::warning), 1U);
   EXPECT_TRUE(report.has_errors());
   EXPECT_NE(
       report.text().find("Broken: cut (truncated): it cuts \"Truncated text\""),
@@ -229,13 +229,13 @@ TEST(LintTest, TheMatrixFindsWhatLongerTextsBreak) {
   text::TextSystem::set_default(nullptr);
 
   // Then
-  ASSERT_EQ(report.findings.size(), 1u) << report.text();
+  ASSERT_EQ(report.findings.size(), 1U) << report.text();
   EXPECT_EQ(report.findings[0].check, LintCheck::truncated);
   EXPECT_EQ(report.findings[0].configuration, "pseudo");
   EXPECT_EQ(report.findings[0].path, "box/label");
   EXPECT_EQ(after, &text);
   EXPECT_TRUE(catalog_back);
-  EXPECT_EQ(matrix.size(), 4u);
+  EXPECT_EQ(matrix.size(), 4U);
 }
 
 }  // namespace

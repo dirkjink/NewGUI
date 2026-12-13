@@ -90,7 +90,7 @@ TEST(SdlHiddenTest, AnApplicationRunsOnTheHiddenSdl) {
   }
 
   // When
-  const std::string driver(platform->video_driver());
+  const std::string driver(ngui::platform::SdlPlatform::video_driver());
   const std::vector<extension::DisplayInfo> displays = platform->displays();
   extension::WindowSpec spec;
   spec.title = "hidden";

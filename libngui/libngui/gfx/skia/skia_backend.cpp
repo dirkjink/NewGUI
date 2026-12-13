@@ -258,6 +258,32 @@ SkColor4f to_sk_color(const Color& color) {
   return {color.r, color.g, color.b, color.a};
 }
 
+// Butt for any other value, as a record read from bytes may hold one.
+SkPaint::Cap to_sk_cap(Paint::Cap cap) {
+  switch (cap) {
+    case Paint::Cap::round:
+      return SkPaint::kRound_Cap;
+    case Paint::Cap::square:
+      return SkPaint::kSquare_Cap;
+    case Paint::Cap::butt:
+      break;
+  }
+  return SkPaint::kButt_Cap;
+}
+
+// Miter for any other value, as a record read from bytes may hold one.
+SkPaint::Join to_sk_join(Paint::Join join) {
+  switch (join) {
+    case Paint::Join::round:
+      return SkPaint::kRound_Join;
+    case Paint::Join::bevel:
+      return SkPaint::kBevel_Join;
+    case Paint::Join::miter:
+      break;
+  }
+  return SkPaint::kMiter_Join;
+}
+
 // Where the logical coordinates of a list end up: shifted by the offset of
 // render() and of enclosing DrawLists, then scaled (specification 4.2).
 struct Transform {
@@ -277,7 +303,7 @@ SkMatrix Transform::matrix() const {
 
 // Rule A1: an edge rounded to whole device pixels after scaling.
 float Transform::device(float logical, float shift) const {
-  return std::floor((logical + shift) * scale + 0.5f);
+  return std::floor(((logical + shift) * scale) + 0.5F);
 }
 
 // A device coordinate as an int: lists may hold any finite number, Skia
@@ -306,17 +332,8 @@ SkPaint to_sk_paint(const PaintRecord& record, const SkMatrix* shader_matrix) {
   paint.setColor4f(to_sk_color(record.color), nullptr);
   paint.setAntiAlias(record.antialias != 0);
   paint.setStrokeWidth(record.stroke_width);
-  paint.setStrokeCap(static_cast<Paint::Cap>(record.cap) == Paint::Cap::round
-                         ? SkPaint::kRound_Cap
-                     : static_cast<Paint::Cap>(record.cap) == Paint::Cap::square
-                         ? SkPaint::kSquare_Cap
-                         : SkPaint::kButt_Cap);
-  paint.setStrokeJoin(
-      static_cast<Paint::Join>(record.join) == Paint::Join::round
-          ? SkPaint::kRound_Join
-      : static_cast<Paint::Join>(record.join) == Paint::Join::bevel
-          ? SkPaint::kBevel_Join
-          : SkPaint::kMiter_Join);
+  paint.setStrokeCap(to_sk_cap(static_cast<Paint::Cap>(record.cap)));
+  paint.setStrokeJoin(to_sk_join(static_cast<Paint::Join>(record.join)));
   if (record.has_gradient != 0) {
     const GradientRecord& gradient = record.gradient;
     const std::uint32_t count = std::min<std::uint32_t>(gradient.count, 4);
@@ -385,7 +402,8 @@ struct SkiaBackend::Data {
 
   // Rule A1: fills a rectangle in device pixels, without
   // antialiasing.
-  void fill_device(SkCanvas* canvas, const SkIRect& rect, const SkPaint& paint);
+  static void fill_device(SkCanvas* canvas, const SkIRect& rect,
+                          const SkPaint& paint);
   sk_sp<SkImage> image_of(ImageHandle image);
   sk_sp<SkTypeface> typeface_of(FontId font);
   SkiaBackend* owner = nullptr;
@@ -548,7 +566,7 @@ void SkiaBackend::Data::draw(SkCanvas* canvas, const DisplayList& list,
       const auto& record = op.as<RectRecord>();
       const SkIRect outer = transform.device_rect(record.rect);
       const int width = device_int(
-          std::floor(record.paint.stroke_width * transform.scale + 0.5f));
+          std::floor((record.paint.stroke_width * transform.scale) + 0.5F));
       if (width <= 0) {
         break;
       }
@@ -590,10 +608,10 @@ void SkiaBackend::Data::draw(SkCanvas* canvas, const DisplayList& list,
       const float half = record.paint.stroke_width / 2;
       const RRect inset = {
           .rect = record.rrect.rect.inset_by_copy(half, half),
-          .radii = {.tl = std::max(0.0f, record.rrect.radii.tl - half),
-                    .tr = std::max(0.0f, record.rrect.radii.tr - half),
-                    .br = std::max(0.0f, record.rrect.radii.br - half),
-                    .bl = std::max(0.0f, record.rrect.radii.bl - half)}};
+          .radii = {.tl = std::max(0.0F, record.rrect.radii.tl - half),
+                    .tr = std::max(0.0F, record.rrect.radii.tr - half),
+                    .br = std::max(0.0F, record.rrect.radii.br - half),
+                    .bl = std::max(0.0F, record.rrect.radii.bl - half)}};
       if (inset.rect.is_empty() || record.paint.stroke_width <= 0) {
         break;
       }
@@ -641,9 +659,7 @@ void SkiaBackend::Data::draw(SkCanvas* canvas, const DisplayList& list,
         paint.setAntiAlias(true);
         paint.setStyle(SkPaint::kStroke_Style);
         paint.setStrokeWidth(record.width);
-        paint.setStrokeCap(cap == Paint::Cap::round    ? SkPaint::kRound_Cap
-                           : cap == Paint::Cap::square ? SkPaint::kSquare_Cap
-                                                       : SkPaint::kButt_Cap);
+        paint.setStrokeCap(to_sk_cap(cap));
         under_matrix([&] {
           canvas->drawLine(line.p0.x, line.p0.y, line.p1.x, line.p1.y, paint);
         });
@@ -707,7 +723,7 @@ void SkiaBackend::Data::draw(SkCanvas* canvas, const DisplayList& list,
         paint.setStrokeWidth(2 * bold);
       }
       // turned clockwise around its origin (extended profile)
-      const auto degrees = static_cast<float>(op.turn()) * 90.0f;
+      const auto degrees = static_cast<float>(op.turn()) * 90.0F;
       under_matrix([&] {
         if (degrees != 0) {
           canvas->rotate(degrees, record.origin.x, record.origin.y);
@@ -977,7 +993,7 @@ void SkiaBackend::begin_partial_frame(extension::Surface& surface,
     // within the surface (and int32), whatever the caller passed
     const Size device = data_->frame->device_size();
     const auto pixel = [](float value, float limit) {
-      return static_cast<int32_t>(std::clamp(value, 0.0f, limit));
+      return static_cast<int32_t>(std::clamp(value, 0.0F, limit));
     };
     std::vector<SkIRect> rects;
     for (const Rect& rect : damage) {

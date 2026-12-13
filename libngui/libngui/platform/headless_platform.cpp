@@ -186,7 +186,8 @@ void HeadlessWindow::activate() {
 }
 
 std::expected<void, Error> HeadlessWindow::present(
-    const gfx::extension::CpuPixels& pixels, std::span<const gfx::IntRect>) {
+    const gfx::extension::CpuPixels& pixels,
+    std::span<const gfx::IntRect> /*dirty*/) {
   auto frame = std::make_shared<PresentedFrame>();
   frame->width = pixels.width;
   frame->height = pixels.height;

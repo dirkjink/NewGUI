@@ -153,7 +153,7 @@ TEST(DriverTest, InputTakesTheWayOfRealInput) {
   ASSERT_TRUE(ok.is_valid());
   EXPECT_TRUE(by_label.is_valid());
   EXPECT_TRUE(by_path.is_valid());
-  EXPECT_EQ(buttons.size(), 2u);
+  EXPECT_EQ(buttons.size(), 2U);
   ASSERT_TRUE(frame.has_value());
   // ASSERT_TRUE checked it above.
   // NOLINTNEXTLINE(bugprone-unchecked-optional-access)

@@ -22,7 +22,7 @@ std::uint32_t crc32(std::span<const std::uint8_t> bytes,
     for (std::uint32_t n = 0; n < 256; n++) {
       std::uint32_t c = n;
       for (int k = 0; k < 8; k++) {
-        c = (c & 1) != 0 ? 0xedb88320u ^ (c >> 1) : c >> 1;
+        c = (c & 1) != 0 ? 0xedb88320U ^ (c >> 1) : c >> 1;
       }
       entries[n] = c;
     }

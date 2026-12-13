@@ -47,7 +47,7 @@ TEST(LinearGradientTest, InterpolatesAlongTheAxis) {
   // When / Then
   EXPECT_EQ(gradient.color_at({0, 0}), black);
   EXPECT_EQ(gradient.color_at({10, 0}), white);
-  EXPECT_FLOAT_EQ(gradient.color_at({5, 0}).r, 0.5f);
+  EXPECT_FLOAT_EQ(gradient.color_at({5, 0}).r, 0.5F);
   EXPECT_EQ(gradient.color_at({5, 100}), gradient.color_at({5, -100}));
 }
 
@@ -84,16 +84,16 @@ TEST(LinearGradientTest, HardEdgesTakeTheLaterStop) {
   // Given
   const Color red = {1, 0, 0, 1};
   const std::array<GradientStop, 2> middle = {
-      {{.offset = 0.5f, .color = black}, {.offset = 0.5f, .color = red}}};
+      {{.offset = 0.5F, .color = black}, {.offset = 0.5F, .color = red}}};
   const std::array<GradientStop, 2> at_end = {
       {{.offset = 1, .color = black}, {.offset = 1, .color = red}}};
   const LinearGradient edge = *LinearGradient::create({0, 0}, {10, 0}, middle);
   const LinearGradient end = *LinearGradient::create({0, 0}, {2, 0}, at_end);
 
   // When / Then
-  EXPECT_EQ(edge.color_at({4.9f, 0}), black);
+  EXPECT_EQ(edge.color_at({4.9F, 0}), black);
   EXPECT_EQ(edge.color_at({5, 0}), red);
-  EXPECT_EQ(edge.color_at({5.1f, 0}), red);
+  EXPECT_EQ(edge.color_at({5.1F, 0}), red);
   EXPECT_EQ(end.color_at({1, 0}), black);
   EXPECT_EQ(end.color_at({4, 0}), red);
 }
@@ -108,10 +108,10 @@ TEST(LinearGradientTest, GlossyStopsFromHaiku) {
   // gloss edge.
   //
   // Given
-  const Color top = {0.9f, 0.9f, 0.9f, 1};
-  const Color edge_above = {0.8f, 0.8f, 0.8f, 1};
-  const Color edge_below = {0.6f, 0.6f, 0.6f, 1};
-  const Color bottom = {0.7f, 0.7f, 0.7f, 1};
+  const Color top = {0.9F, 0.9F, 0.9F, 1};
+  const Color edge_above = {0.8F, 0.8F, 0.8F, 1};
+  const Color edge_below = {0.6F, 0.6F, 0.6F, 1};
+  const Color bottom = {0.7F, 0.7F, 0.7F, 1};
   const std::array<GradientStop, 4> stops = {
       {{.offset = haiku_gradient_offset(0), .color = top},
        {.offset = haiku_gradient_offset(132), .color = edge_above},
@@ -123,10 +123,10 @@ TEST(LinearGradientTest, GlossyStopsFromHaiku) {
 
   // Then
   ASSERT_TRUE(gradient.has_value());
-  EXPECT_NEAR(stops[1].offset, 0.518f, 0.001f);
-  EXPECT_NEAR(stops[2].offset, 0.533f, 0.001f);
-  EXPECT_NEAR(gradient->color_at({0, 131.9f}).r, 0.8f, 0.001f);
-  EXPECT_NEAR(gradient->color_at({0, 136.1f}).r, 0.6f, 0.001f);
+  EXPECT_NEAR(stops[1].offset, 0.518F, 0.001F);
+  EXPECT_NEAR(stops[2].offset, 0.533F, 0.001F);
+  EXPECT_NEAR(gradient->color_at({0, 131.9F}).r, 0.8F, 0.001F);
+  EXPECT_NEAR(gradient->color_at({0, 136.1F}).r, 0.6F, 0.001F);
 }
 
 TEST(LinearGradientTest, CreateRejectsInvalidStops) {
@@ -141,14 +141,14 @@ TEST(LinearGradientTest, CreateRejectsInvalidStops) {
   const float nan = std::numeric_limits<float>::quiet_NaN();
   const std::array<GradientStop, 1> one = {{{.offset = 0, .color = black}}};
   const std::array<GradientStop, 5> five = {{{.offset = 0, .color = black},
-                                             {.offset = 0.2f, .color = black},
-                                             {.offset = 0.4f, .color = black},
-                                             {.offset = 0.6f, .color = black},
+                                             {.offset = 0.2F, .color = black},
+                                             {.offset = 0.4F, .color = black},
+                                             {.offset = 0.6F, .color = black},
                                              {.offset = 1, .color = black}}};
   const std::array<GradientStop, 2> descending = {
-      {{.offset = 0.8f, .color = black}, {.offset = 0.2f, .color = white}}};
+      {{.offset = 0.8F, .color = black}, {.offset = 0.2F, .color = white}}};
   const std::array<GradientStop, 2> out_of_range = {
-      {{.offset = 0, .color = black}, {.offset = 1.5f, .color = white}}};
+      {{.offset = 0, .color = black}, {.offset = 1.5F, .color = white}}};
   const std::array<GradientStop, 2> nan_offset = {
       {{.offset = nan, .color = black}, {.offset = 1, .color = white}}};
   const std::array<GradientStop, 2> bad_color = {

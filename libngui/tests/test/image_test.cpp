@@ -24,14 +24,14 @@ using namespace ngui::test;
 
 // The CRC-32 of PNG chunks (ISO 3309).
 std::uint32_t crc32(std::span<const std::byte> bytes) {
-  std::uint32_t crc = 0xffffffffu;
+  std::uint32_t crc = 0xffffffffU;
   for (const std::byte byte : bytes) {
     crc ^= static_cast<std::uint32_t>(byte);
     for (int bit = 0; bit < 8; bit++) {
-      crc = (crc >> 1) ^ (0xedb88320u & (0u - (crc & 1u)));
+      crc = (crc >> 1) ^ (0xedb88320U & (0U - (crc & 1U)));
     }
   }
-  return crc ^ 0xffffffffu;
+  return crc ^ 0xffffffffU;
 }
 
 TEST(ImageTest, PngRoundTripKeepsEveryByte) {
@@ -169,7 +169,7 @@ TEST(ImageTest, BitmapsAwayFromTheOriginKeepEveryPixel) {
   // truncated from it lost the last column of a snapshot.
   //
   // Given
-  gfx::Bitmap bitmap({4048.1877f, 0, 4219.6436f, 2}, gfx::ColorSpace::rgba32);
+  gfx::Bitmap bitmap({4048.1877F, 0, 4219.6436F, 2}, gfx::ColorSpace::rgba32);
   std::uint8_t* last =
       bitmap.bits().data() + static_cast<std::ptrdiff_t>(171 * 4);
   last[2] = 255;

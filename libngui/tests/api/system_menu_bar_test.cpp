@@ -174,17 +174,17 @@ TEST(SystemMenuBarTest, TheKeyMenuBarGoesIntoTheSystemMenuBar) {
   text::TextSystem::set_default(nullptr);
 
   // Then
-  ASSERT_EQ(menus.size(), 2u);
+  ASSERT_EQ(menus.size(), 2U);
   EXPECT_EQ(menus[0].label, "File");
   EXPECT_EQ(menus[1].label, "Edit");
   const std::vector<extension::SystemMenuItem>& file = menus[0].items;
-  ASSERT_EQ(file.size(), 4u);
+  ASSERT_EQ(file.size(), 4U);
   EXPECT_EQ(file[0].label, "Open");
   EXPECT_EQ(file[0].shortcut, static_cast<std::uint32_t>('O'));
   EXPECT_TRUE(file[0].enabled);
   EXPECT_TRUE(file[1].separator);
   EXPECT_EQ(file[2].label, "Recent");
-  ASSERT_EQ(file[2].items.size(), 1u);
+  ASSERT_EQ(file[2].items.size(), 1U);
   EXPECT_EQ(file[2].items[0].label, "a.txt");
   EXPECT_TRUE(file[2].items[0].marked);
   EXPECT_EQ(file[3].label, "Quit");
@@ -193,7 +193,7 @@ TEST(SystemMenuBarTest, TheKeyMenuBarGoesIntoTheSystemMenuBar) {
   EXPECT_EQ(undo.shortcut, static_cast<std::uint32_t>('Z'));
   EXPECT_TRUE(undo.modifiers.has(Modifier::shift));
   EXPECT_FALSE(bar_visible);
-  EXPECT_NE(open.id, 0u);
+  EXPECT_NE(open.id, 0U);
   EXPECT_EQ(opened_once, 1);
   EXPECT_EQ(beginnings, 2);
   EXPECT_EQ(endings, 2);
@@ -235,7 +235,7 @@ TEST(SystemMenuBarTest, WithoutASystemMenuBarTheBarStaysInTheWindow) {
 
   // Then
   EXPECT_TRUE(visible);
-  EXPECT_EQ(updates, 0u);
+  EXPECT_EQ(updates, 0U);
 }
 
 }  // namespace

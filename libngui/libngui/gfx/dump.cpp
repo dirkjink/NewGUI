@@ -80,6 +80,20 @@ char verb_letter(PathVerb verb) {
   return '?';
 }
 
+// How many points a path verb takes.
+std::size_t point_count(PathVerb verb) {
+  switch (verb) {
+    case PathVerb::cubic:
+      return 3;
+    case PathVerb::close:
+      return 0;
+    case PathVerb::move:
+    case PathVerb::line:
+      break;
+  }
+  return 1;
+}
+
 const char* cap_name(std::uint8_t cap) {
   static const auto names =
       std::to_array<const char*>({"Butt", "Round", "Square"});
@@ -389,9 +403,7 @@ std::string TextWriter::op_text(const Op& op) {
       text += " path=";
       for (const PathVerb verb : op.path_verbs()) {
         text += verb_letter(verb);
-        const std::size_t count = verb == PathVerb::cubic   ? 3
-                                  : verb == PathVerb::close ? 0
-                                                            : 1;
+        const std::size_t count = point_count(verb);
         for (std::size_t i = 0; i < count; i++) {
           text += point_text(points[next++]);
         }
@@ -588,9 +600,7 @@ void JsonWriter::write_op(const DisplayList& list, const Op& op, int depth) {
         out_ +=
             std::format("{}[\"{}\"", first_verb ? "" : ",", verb_letter(verb));
         first_verb = false;
-        const std::size_t count = verb == PathVerb::cubic   ? 3
-                                  : verb == PathVerb::close ? 0
-                                                            : 1;
+        const std::size_t count = point_count(verb);
         for (std::size_t i = 0; i < count; i++) {
           out_ += "," + point_json(points[next++]);
         }

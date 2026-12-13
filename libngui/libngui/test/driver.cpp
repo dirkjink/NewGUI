@@ -632,8 +632,8 @@ std::expected<void, Error> Driver::drag(const WindowRef& window_ref,
   steps = std::max(steps, 1);
   for (std::int32_t i = 1; i <= steps; i++) {
     const float t = static_cast<float>(i) / static_cast<float>(steps);
-    const gfx::Point at{from.x + (to.x - from.x) * t,
-                        from.y + (to.y - from.y) * t};
+    const gfx::Point at{from.x + ((to.x - from.x) * t),
+                        from.y + ((to.y - from.y) * t)};
     if (auto moved = mouse(window, msg_mouse_moved, at, 1, 0);
         !moved.has_value()) {
       return moved;

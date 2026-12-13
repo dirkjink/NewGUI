@@ -60,7 +60,7 @@ std::expected<std::unique_ptr<gfx::Bitmap>, Error> trimmed_bitmap(
   std::int32_t bottom = -1;
   for (std::int32_t y = 0; y < height; y++) {
     for (std::int32_t x = 0; x < width; x++) {
-      if (bits[y * bpr + x * 4 + 3] != 0) {
+      if (bits[(y * bpr) + (x * 4) + 3] != 0) {
         left = std::min(left, x);
         right = std::max(right, x);
         top = std::min(top, y);
@@ -215,7 +215,7 @@ std::expected<void, Error> ControlIcon::make_bitmaps(const gfx::Bitmap& bitmap,
   const std::int32_t lines =
       std::min(bitmap.pixel_height(), normal->pixel_height());
   const auto byte = [](float value) {
-    return static_cast<std::uint8_t>(std::clamp(value, 0.0f, 255.0f));
+    return static_cast<std::uint8_t>(std::clamp(value, 0.0F, 255.0F));
   };
   // transparent version (B_RGBA32: blue, green, red, alpha)
   for (std::int32_t y = 0; y < lines; y++) {
@@ -233,9 +233,9 @@ std::expected<void, Error> ControlIcon::make_bitmaps(const gfx::Bitmap& bitmap,
       if (c_bits != nullptr) {
         std::uint8_t* c =
             c_bits + static_cast<std::ptrdiff_t>(y * nbpr) + offset;
-        c[0] = byte(static_cast<float>(n[0]) * 0.8f);
-        c[1] = byte(static_cast<float>(n[1]) * 0.8f);
-        c[2] = byte(static_cast<float>(n[2]) * 0.8f);
+        c[0] = byte(static_cast<float>(n[0]) * 0.8F);
+        c[1] = byte(static_cast<float>(n[1]) * 0.8F);
+        c[2] = byte(static_cast<float>(n[2]) * 0.8F);
         c[3] = f[3];
       }
 
@@ -248,19 +248,19 @@ std::expected<void, Error> ControlIcon::make_bitmaps(const gfx::Bitmap& bitmap,
         const auto gray =
             static_cast<float>((n[0] * 10 + n[1] * 60 + n[2] * 30) / 100);
         // NOLINTEND(bugprone-integer-division)
-        d[0] = byte(gray + (static_cast<float>(n[0]) - gray) * 0.3f);
-        d[1] = byte(gray + (static_cast<float>(n[1]) - gray) * 0.3f);
-        d[2] = byte(gray + (static_cast<float>(n[2]) - gray) * 0.3f);
-        d[3] = byte(static_cast<float>(f[3]) * 0.3f);
+        d[0] = byte(gray + ((static_cast<float>(n[0]) - gray) * 0.3F));
+        d[1] = byte(gray + ((static_cast<float>(n[1]) - gray) * 0.3F));
+        d[2] = byte(gray + ((static_cast<float>(n[2]) - gray) * 0.3F));
+        d[3] = byte(static_cast<float>(f[3]) * 0.3F);
 
         // disabled bits have less contrast (lame method...)
         if (dc_bits != nullptr) {
           std::uint8_t* dc =
               dc_bits + static_cast<std::ptrdiff_t>(y * nbpr) + offset;
-          dc[0] = byte(static_cast<float>(d[0]) * 0.8f);
-          dc[1] = byte(static_cast<float>(d[1]) * 0.8f);
-          dc[2] = byte(static_cast<float>(d[2]) * 0.8f);
-          dc[3] = byte(static_cast<float>(f[3]) * 0.3f);
+          dc[0] = byte(static_cast<float>(d[0]) * 0.8F);
+          dc[1] = byte(static_cast<float>(d[1]) * 0.8F);
+          dc[2] = byte(static_cast<float>(d[2]) * 0.8F);
+          dc[3] = byte(static_cast<float>(f[3]) * 0.3F);
         }
       }
     }

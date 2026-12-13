@@ -126,14 +126,14 @@ void ControlLook::draw_switch(DrawContext& context, gfx::Rect& rect,
   }
   const bool on = flags.has(ControlState::activated);
   const float height = rect.y1 - rect.y0;
-  const float thickness = std::max(1.0f, std::round(height / 3));
+  const float thickness = std::max(1.0F, std::round(height / 3));
   const float middle = (rect.y0 + rect.y1) / 2;
-  const gfx::Rect bar{rect.x0 + height / 2, middle - thickness / 2,
-                      rect.x1 - height / 2, middle + thickness / 2};
+  const gfx::Rect bar{rect.x0 + (height / 2), middle - (thickness / 2),
+                      rect.x1 - (height / 2), middle + (thickness / 2)};
   const gfx::Color track = slider_bar_color(context.palette, base);
   const gfx::Color fill =
       on ? context.palette.get(ColorRole::control_mark) : track;
-  draw_slider_bar(context, bar, base, fill, track, on ? 1.0f : 0.0f, flags,
+  draw_slider_bar(context, bar, base, fill, track, on ? 1.0F : 0.0F, flags,
                   layout::Orientation::horizontal);
   gfx::Rect thumb = on ? gfx::Rect{rect.x1 - height, rect.y0, rect.x1, rect.y1}
                        : gfx::Rect{rect.x0, rect.y0, rect.x0 + height, rect.y1};
@@ -198,7 +198,7 @@ void ControlLook::draw_disclosure(DrawContext& context, gfx::Rect rect,
   // 128 * 3) lighter
   const auto byte = [](float value) {
     // NOLINTNEXTLINE(bugprone-incorrect-roundings): the value is not negative
-    return static_cast<int>(std::clamp(value, 0.0f, 1.0f) * 255.0f + 0.5f);
+    return static_cast<int>((std::clamp(value, 0.0F, 1.0F) * 255.0F) + 0.5F);
   };
   const bool dark = byte(base.r) + byte(base.g) + byte(base.b) <= 128 * 3;
   float tint = dark ? lighten2_tint : darken4_tint;
@@ -259,14 +259,14 @@ void ControlLook::draw_column_title_separator(
 
 gfx::Rect ControlLook::sort_indicator_frame(gfx::Rect title) const {
   // Haiku's BColumnListView: 7 pixels, 4 from the right
-  constexpr float size = 7.0f;
-  constexpr float margin = 4.0f;
+  constexpr float size = 7.0F;
+  constexpr float margin = 4.0F;
   if (title.width() <= size + 2 * margin) {
     return {};
   }
 
   const float x = title.x1 - margin - size;
-  const float y = std::floor(title.y0 + (title.height() - size) / 2);
+  const float y = std::floor(title.y0 + ((title.height() - size) / 2));
   return {x, y, x + size, y + size};
 }
 
@@ -283,10 +283,10 @@ bool ControlLook::bold_sorted_column_title() const { return false; }
 Insets ControlLook::menu_item_margins(const text::TextSystem& text) const {
   // Haiku's BMenu::_InitData()
   const float label_spacing = default_label_spacing(text);
-  return {.left = std::ceil(label_spacing * 2.3f),
-          .top = std::ceil(label_spacing / 3.0f),
-          .right = std::ceil((label_spacing / 3.0f) * 10.0f),
-          .bottom = 0.0f};
+  return {.left = std::ceil(label_spacing * 2.3F),
+          .top = std::ceil(label_spacing / 3.0F),
+          .right = std::ceil((label_spacing / 3.0F) * 10.0F),
+          .bottom = 0.0F};
 }
 
 bool ControlLook::column_row_dividers() const { return true; }
@@ -339,13 +339,13 @@ void ControlLook::draw_color_well(DrawContext& context, gfx::Rect rect,
   // the color dimmed as a disabled control's
   const gfx::Color shown =
       flags.has(ControlState::disabled)
-          ? gfx::Color{color.r, color.g, color.b, color.a * 0.5f}
+          ? gfx::Color{color.r, color.g, color.b, color.a * 0.5F}
           : color;
   // a line around the color, darker (lighter in dark mode) than it
   const auto line = [&context](gfx::Rect frame) {
     const gfx::Color edge = context.palette.is_dark()
-                                ? gfx::Color{1, 1, 1, 0.3f}
-                                : gfx::Color{0, 0, 0, 0.3f};
+                                ? gfx::Color{1, 1, 1, 0.3F}
+                                : gfx::Color{0, 0, 0, 0.3F};
     // StrokeRect() strokes inside the frame
     context.canvas.stroke_rect(frame, {.color = edge, .stroke_width = 1});
   };
@@ -394,7 +394,7 @@ OutlineRowLayout ControlLook::outline_row(const text::TextSystem& text,
   const float indent_offset =
       static_cast<float>(level) * default_item_spacing(text);
   // Haiku's inclusive height
-  const float height_offset = (row.height() - 1) / 2 - latch_height / 2;
+  const float height_offset = ((row.height() - 1) / 2) - (latch_height / 2);
 
   const float left = row.x0 + indent_offset;
   const float top = row.y0 + height_offset;
@@ -414,24 +414,24 @@ void ControlLook::draw_menu_item_mark(DrawContext& context,
   // twelfth on the left
   const float left_margin = margin.width();
   const float gap = left_margin / 4;
-  const float left = margin.x0 + gap / 3;
+  const float left = margin.x0 + (gap / 3);
   const float right = margin.x0 + left_margin - gap;
   const float top = margin.y0;
   const float bottom = margin.y1 - 1;
-  gfx::Point center{std::floor((left + right) / 2.0f),
-                    std::floor((top + bottom) / 2.0f)};
+  gfx::Point center{std::floor((left + right) / 2.0F),
+                    std::floor((top + bottom) / 2.0F)};
   float size = std::min(bottom - top - 2, right - left);
-  center.x += 0.5f;
-  center.y += 0.5f;
-  size *= 0.3f;
+  center.x += 0.5F;
+  center.y += 0.5F;
+  size *= 0.3F;
 
   // Haiku's BShape, stroked with a pen of 2
   const std::array<gfx::Point, 3> arrow = {
-      gfx::Point{center.x - size, center.y - size * 0.25f},
-      gfx::Point{center.x - size * 0.25f, center.y + size},
+      gfx::Point{center.x - size, center.y - (size * 0.25F)},
+      gfx::Point{center.x - (size * 0.25F), center.y + size},
       gfx::Point{center.x + size, center.y - size}};
   context.canvas.stroke_polyline(
-      arrow, false, gfx::Paint{.color = color, .stroke_width = 2.0f});
+      arrow, false, gfx::Paint{.color = color, .stroke_width = 2.0F});
 }
 
 }  // namespace ngui::look

@@ -173,7 +173,7 @@ TEST(MenuPopupEventsTest, ALeaveDoesNotMoveTheMenus) {
   ASSERT_TRUE(main->send(mouse(msg_mouse_up, in_main, 0)).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::vector<HeadlessWindow*> opened = popups_of(driver, main);
-  ASSERT_EQ(opened.size(), 1u);
+  ASSERT_EQ(opened.size(), 1U);
   HeadlessWindow* edit_menu = opened[0];
   const gfx::Point paste_as = middle_of({"Edit", "Paste as"});
   ASSERT_TRUE(
@@ -181,7 +181,7 @@ TEST(MenuPopupEventsTest, ALeaveDoesNotMoveTheMenus) {
           .has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::vector<HeadlessWindow*> with_submenu = popups_of(driver, main);
-  ASSERT_EQ(with_submenu.size(), 2u);
+  ASSERT_EQ(with_submenu.size(), 2U);
   HeadlessWindow* submenu = with_submenu[1];
 
   ASSERT_TRUE(
@@ -204,9 +204,9 @@ TEST(MenuPopupEventsTest, ALeaveDoesNotMoveTheMenus) {
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(after_leave, 2u);
-  EXPECT_EQ(chosen, 4u);
-  EXPECT_EQ(after_click, 0u);
+  EXPECT_EQ(after_leave, 2U);
+  EXPECT_EQ(chosen, 4U);
+  EXPECT_EQ(after_click, 0U);
 }
 
 }  // namespace

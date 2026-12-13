@@ -88,7 +88,7 @@ class LIBNGUI_EXPORT TextField : public Control {
   void mouse_down(gfx::Point where) override;
   void attached_to_window() override;
   /// Focuses the field and selects its text.
-  void make_focus(bool focus = true) override;
+  void make_focus(bool state = true) override;
   /// Enables or disables the field too.
   void set_enabled(bool enable) override;
   void window_activated(bool active) override;

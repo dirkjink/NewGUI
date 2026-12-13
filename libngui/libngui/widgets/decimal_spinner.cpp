@@ -66,7 +66,7 @@ const std::vector<PropertyInfoEntry> decimal_properties = {
 };
 
 double round_to(double value, std::uint32_t n) {
-  return std::floor(value * std::pow(10.0, n) + 0.5) / std::pow(10.0, n);
+  return std::floor((value * std::pow(10.0, n)) + 0.5) / std::pow(10.0, n);
 }
 
 }  // namespace
@@ -145,10 +145,14 @@ void DecimalSpinner::message_received(Message* message) {
     } else if (property == "MaxValue" || property == "MinValue" ||
                property == "Step" || property == "Value") {
       if (get) {
-        const double value = property == "MaxValue"   ? max_value_
-                             : property == "MinValue" ? min_value_
-                             : property == "Step"     ? step_
-                                                      : value_;
+        double value = value_;
+        if (property == "MaxValue") {
+          value = max_value_;
+        } else if (property == "MinValue") {
+          value = min_value_;
+        } else if (property == "Step") {
+          value = step_;
+        }
         result = reply.add_double("result", value);
       } else if (const auto value = message->find_double("data")) {
         if (property == "MaxValue") {

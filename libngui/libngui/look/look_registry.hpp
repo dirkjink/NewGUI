@@ -140,7 +140,7 @@ class LIBNGUI_EXPORT LookRegistry {
     std::shared_ptr<const ControlLook> look;
   };
 
-  std::shared_ptr<const ControlLook> look(Entry& entry) const;
+  static std::shared_ptr<const ControlLook> look(Entry& entry);
 
   mutable std::mutex lock_;
   mutable std::vector<Entry> entries_;

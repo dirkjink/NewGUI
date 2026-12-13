@@ -90,7 +90,7 @@ TEST(DirectWriteSourceTest, ItListsAndFindsTheSystemsFonts) {
   ASSERT_NE(courier, nullptr);
   EXPECT_TRUE(ends_with(regular->location.path, "arial.ttf"))
       << regular->location.path;
-  EXPECT_EQ(regular->location.face_index, 0u);
+  EXPECT_EQ(regular->location.face_index, 0U);
   EXPECT_TRUE(bold->face.has(text::FontFace::bold));
   EXPECT_TRUE(courier->fixed);
   EXPECT_FALSE(regular->fixed);
@@ -137,14 +137,14 @@ TEST(DirectWriteSourceTest, ATextSystemUsesTheSystemsFonts) {
   text::TextSystem::set_default(nullptr);
 
   // Then
-  ASSERT_EQ(shaped.font_runs.size(), 2u);
-  EXPECT_EQ(shaped.font_runs[0].font, 1u);
-  EXPECT_GE(shaped.font_runs[1].font, 7u);
-  ASSERT_EQ(shaped.glyphs.size(), 2u);
-  EXPECT_NE(shaped.glyphs[1], 0u);
+  ASSERT_EQ(shaped.font_runs.size(), 2U);
+  EXPECT_EQ(shaped.font_runs[0].font, 1U);
+  EXPECT_GE(shaped.font_runs[1].font, 7U);
+  ASSERT_EQ(shaped.glyphs.size(), 2U);
+  EXPECT_NE(shaped.glyphs[1], 0U);
   EXPECT_TRUE(text->style("Arial", "Bold").has_value());
   EXPECT_TRUE(chosen);
-  EXPECT_NEAR(width, 1479.0f * 12 / 2048, 0.01f);
+  EXPECT_NEAR(width, 1479.0F * 12 / 2048, 0.01F);
 }
 
 }  // namespace

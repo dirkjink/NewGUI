@@ -10,9 +10,9 @@
  */
 
 #include <algorithm>
+#include <array>
 #include <libngui/text/font.hpp>
 
-#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -206,13 +206,9 @@ namespace {
 
 // Haiku's GlyphLayoutEngine::IsWhiteSpace()
 bool is_white_space(std::string_view character) {
-  for (const std::string_view space :
-       {"\t", "\v", "\f", " ", "\u00a0", "\n", "\r", "\u2028", "\u2029"}) {
-    if (character == space) {
-      return true;
-    }
-  }
-  return false;
+  constexpr auto spaces = std::to_array<std::string_view>(
+      {"\t", "\v", "\f", " ", "\u00a0", "\n", "\r", "\u2028", "\u2029"});
+  return std::ranges::find(spaces, character) != spaces.end();
 }
 
 // The characters of \a text: a lead byte and its continuation bytes each.

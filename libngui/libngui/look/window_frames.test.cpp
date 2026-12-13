@@ -305,7 +305,7 @@ TEST(WindowFramesTest, AWindowGetsTheFrameOfItsLook) {
   ASSERT_TRUE(outer.has_value());
   EXPECT_EQ(*outer, (gfx::Rect{95, 76, 305, 205}));
   EXPECT_EQ(layout.content_offset, (gfx::Point{5, 24}));
-  EXPECT_EQ(layout.shape.size(), 5u);
+  EXPECT_EQ(layout.shape.size(), 5U);
   EXPECT_EQ(content, (gfx::Rect{100, 100, 300, 200}));
   EXPECT_EQ(plain_outer, (gfx::Rect{100, 100, 300, 200}));
   EXPECT_EQ(plain_layout.content_offset, (gfx::Point{0, 0}));
@@ -658,16 +658,16 @@ TEST(WindowFramesTest, TheLookChangesWhileTheWindowIsThere) {
 
   // Then
   EXPECT_EQ(bordered.outer, (gfx::Rect{99, 99, 301, 201}));
-  EXPECT_EQ(bordered.shapes, 4u);
+  EXPECT_EQ(bordered.shapes, 4U);
   EXPECT_EQ(bordered.content, (gfx::Rect{100, 100, 300, 200}));
   EXPECT_EQ(bordered.look, static_cast<std::int32_t>(WindowLook::bordered));
   EXPECT_EQ(none.outer, (gfx::Rect{100, 100, 300, 200}));
-  EXPECT_EQ(none.shapes, 0u);
+  EXPECT_EQ(none.shapes, 0U);
   EXPECT_EQ(none_layout.content_size, (gfx::Size{0, 0}));
   EXPECT_EQ(none.content, (gfx::Rect{100, 100, 300, 200}));
   EXPECT_EQ(none.look, static_cast<std::int32_t>(WindowLook::no_border));
   EXPECT_EQ(titled.outer, (gfx::Rect{95, 76, 305, 205}));
-  EXPECT_EQ(titled.shapes, 5u);
+  EXPECT_EQ(titled.shapes, 5U);
   EXPECT_EQ(titled.content, (gfx::Rect{100, 100, 300, 200}));
   EXPECT_EQ(titled.look, static_cast<std::int32_t>(WindowLook::titled));
 }
@@ -804,8 +804,8 @@ TEST(WindowFramesTest, FloatingModalAndDocumentFramesHaveTheirGeometry) {
   // Then
   EXPECT_EQ(floating, (gfx::Rect{97, 84, 303, 203}));
   EXPECT_EQ(modal, (gfx::Rect{95, 95, 305, 205}));
-  EXPECT_EQ(modal_shapes, 4u);
-  EXPECT_EQ(document_shapes, 6u);
+  EXPECT_EQ(modal_shapes, 4U);
+  EXPECT_EQ(document_shapes, 6U);
   // the knob lies in the content's corner (content at {5, 24} in the window)
   EXPECT_GT(knob.x0, 5 + 200 - 20);
   EXPECT_EQ(knob.x1, 5 + 200);
@@ -884,7 +884,7 @@ TEST(WindowFramesTest, ATabLocationOfNaNLeavesTheTab) {
   (void)app.window().find("probe").run([&](View& view) {
     Window& window = *view.window();
     const auto locations =
-        std::to_array<float>({30.0f, std::numeric_limits<float>::quiet_NaN(),
+        std::to_array<float>({30.0F, std::numeric_limits<float>::quiet_NaN(),
                               std::numeric_limits<float>::infinity()});
     for (std::size_t i = 0; i < after.size(); i++) {
       Message settings;
@@ -1236,11 +1236,11 @@ TEST(WindowFramesTest, AFrameMayResizeAtItsEdges) {
   {
     FramedApp app;
     areas = resizing(app.platform()->frame_layout());
-    (void)app.drive().drag(app.window(), {202, 50}, {232, 50});
+    (void)Driver::drag(app.window(), {202, 50}, {232, 50});
     wider = app.frame();
     // one step: the driver gives its points relative to the window, which
     // moves left as it grows
-    (void)app.drive().drag(app.window(), {-2, 50}, {-22, 50}, 1);
+    (void)Driver::drag(app.window(), {-2, 50}, {-22, 50}, 1);
     leftward = app.frame();
   }
   FramedApp fixed(WindowFlag::not_resizable);

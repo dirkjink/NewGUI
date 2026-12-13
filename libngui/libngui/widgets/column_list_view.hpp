@@ -45,15 +45,15 @@ enum class LatchType : std::uint8_t {
 /// What the user may do with the columns of a column list view (Haiku's
 /// column_flags).
 enum class ColumnFlag : std::uint32_t {
-  move = 1u << 0,  ///< B_ALLOW_COLUMN_MOVE: drag a title to another place.
+  move = 1U << 0,  ///< B_ALLOW_COLUMN_MOVE: drag a title to another place.
   /// B_ALLOW_COLUMN_RESIZE: drag the right edge of a title; a double click on
   /// it fits the column to its fields.
-  resize = 1u << 1,
+  resize = 1U << 1,
   /// B_ALLOW_COLUMN_POPUP: a secondary click on the titles opens a menu that
   /// shows and hides columns.
-  pop_up = 1u << 2,
+  pop_up = 1U << 2,
   /// B_ALLOW_COLUMN_REMOVE: a title dragged off the titles hides its column.
-  remove = 1u << 3
+  remove = 1U << 3
 };
 LIBNGUI_FLAG_ENUM(ColumnFlag)
 
@@ -398,7 +398,7 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// The \a index-th column it sorts by, or nullptr.
   Column* sort_column_at(std::int32_t index) const;
   /// Whether \a column sorts ascending.
-  bool is_sort_ascending(const Column* column) const;
+  static bool is_sort_ascending(const Column* column);
 
   // Status view
 
@@ -637,7 +637,7 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   void attach(Row* row, Row* parent);
   std::unique_ptr<Row> take_row(Row* row, bool* selection_changed);
   bool deselect_hidden();
-  bool deselect_subtree(Row* row, bool include_self);
+  static bool deselect_subtree(Row* row, bool include_self);
   void forget_subtree(Row* row);
   void fix_focus_after_hiding(std::int32_t visible_index);
 
@@ -667,7 +667,7 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   std::unique_ptr<Message> selection_message_;
   ListViewType selection_mode_ = ListViewType::multiple_selection;
   BorderStyle border_style_ = BorderStyle::none;
-  float latch_width_ = 15.0f;
+  float latch_width_ = 15.0F;
   bool sorting_enabled_ = true;
   ColumnFlags column_flags_ = ColumnFlag::move | ColumnFlag::resize |
                               ColumnFlag::pop_up | ColumnFlag::remove;

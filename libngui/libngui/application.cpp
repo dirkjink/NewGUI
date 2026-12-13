@@ -500,17 +500,17 @@ void Application::dispatch_message(Message* message, Handler* handler) {
   }
 }
 
-void Application::argv_received(std::span<const std::string>) {}
+void Application::argv_received(std::span<const std::string> /*unused*/) {}
 
 void Application::ready_to_run() {}
 
 void Application::pulse() {}
 
-void Application::app_activated(bool) {}
+void Application::app_activated(bool /*unused*/) {}
 
 void Application::about_requested() {}
 
-void Application::refs_received(Message*) {}
+void Application::refs_received(Message* /*unused*/) {}
 
 bool Application::quit_requested() {
   // As Haiku's _WindowQuitLoop(): a window that agrees quits on its own
@@ -534,16 +534,14 @@ bool Application::quit_requested() {
   return true;
 }
 
-std::int32_t Application::count_windows() const {
+std::int32_t Application::count_windows() {
   return static_cast<std::int32_t>(windows().size());
 }
 
-std::vector<Messenger> Application::windows() const {
-  return Window::windows();
-}
+std::vector<Messenger> Application::windows() { return Window::windows(); }
 
-Messenger Application::window_at(std::int32_t index) const {
-  const std::vector<Messenger> windows = this->windows();
+Messenger Application::window_at(std::int32_t index) {
+  const std::vector<Messenger> windows = ngui::Application::windows();
   if (index < 0 || static_cast<std::size_t>(index) >= windows.size()) {
     return {};
   }

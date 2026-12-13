@@ -38,7 +38,7 @@ namespace {
 using namespace std::chrono_literals;
 
 // How far a view may reach out or be too small before it counts.
-constexpr float slack = 0.5f;
+constexpr float slack = 0.5F;
 
 // The class of \a view without namespaces, the same with every compiler.
 std::string class_name(const View& view) {
@@ -385,7 +385,7 @@ std::vector<LintConfiguration> default_lint_matrix() {
            .text = nullptr,
            .look = {}},
           {.name = "1.5x",
-           .scale = 1.5f,
+           .scale = 1.5F,
            .pseudo_localized = false,
            .text = nullptr,
            .look = {}},

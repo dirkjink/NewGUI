@@ -55,7 +55,7 @@ TEST(CanvasTest, TranslationIsAppliedAndRestored) {
 
   // Then
   const std::vector<Op> ops = operations(*list);
-  ASSERT_EQ(ops.size(), 4u);
+  ASSERT_EQ(ops.size(), 4U);
   EXPECT_EQ(ops[0].as<RectRecord>().rect, (Rect{10, 20, 15, 25}));
   EXPECT_EQ(ops[1].as<RectRecord>().rect, (Rect{11, 21, 16, 26}));
   EXPECT_EQ(ops[2].as<RectRecord>().rect, (Rect{10, 20, 15, 25}));
@@ -75,15 +75,15 @@ TEST(CanvasTest, ClipIsRoundedAfterTranslation) {
   Canvas canvas({0, 0, 100, 100});
 
   // When
-  canvas.translate(0.2f, 0);
-  canvas.clip_rect({0.3f, 0, 40.2f, 40});
-  canvas.clip_out_rect({9.8f, 10, 19.8f, 20});
+  canvas.translate(0.2F, 0);
+  canvas.clip_rect({0.3F, 0, 40.2F, 40});
+  canvas.clip_out_rect({9.8F, 10, 19.8F, 20});
   canvas.fill_rect({0, 0, 100, 100}, Paint{});
   const DisplayListRef list = canvas.finish();
 
   // Then
   const std::vector<Op> ops = operations(*list);
-  ASSERT_EQ(ops.size(), 1u);
+  ASSERT_EQ(ops.size(), 1U);
   EXPECT_EQ(
       clip_of(*list, ops[0]),
       (std::vector<IntRect>{
@@ -113,7 +113,7 @@ TEST(CanvasTest, ClipsAreSharedUntilTheyChange) {
 
   // Then
   const std::vector<Op> ops = operations(*list);
-  ASSERT_EQ(ops.size(), 4u);
+  ASSERT_EQ(ops.size(), 4U);
   EXPECT_EQ(ops[0].clip_index(), ops[1].clip_index());
   EXPECT_NE(ops[1].clip_index(), ops[2].clip_index());
   EXPECT_EQ(clip_of(*list, ops[2]), (std::vector<IntRect>{{0, 0, 50, 50}}));
@@ -141,8 +141,8 @@ TEST(CanvasTest, EmptyClipDropsDrawingUntilRestore) {
   const DisplayListRef list = canvas.finish();
 
   // Then
-  EXPECT_EQ(list->op_count(), 1u);
-  EXPECT_EQ(canvas.discarded_operations(), 0u);
+  EXPECT_EQ(list->op_count(), 1U);
+  EXPECT_EQ(canvas.discarded_operations(), 0U);
 }
 
 TEST(CanvasTest, InvalidInputIsDropped) {
@@ -179,7 +179,7 @@ TEST(CanvasTest, InvalidInputIsDropped) {
   canvas.stroke_arc({0, 0, 10, 10}, nan, 90, Paint{});
   canvas.draw_lines({}, 1, Paint::Cap::butt);
   canvas.draw_image(0, {0, 0, 1, 1}, {0, 0, 1, 1});
-  canvas.draw_image(1, {0, 0, 1, 1}, {0, 0, 1, 1}, 1.5f);
+  canvas.draw_image(1, {0, 0, 1, 1}, {0, 0, 1, 1}, 1.5F);
   canvas.draw_glyph_run({.font = 1,
                          .size_px = 12,
                          .glyphs = {},
@@ -200,8 +200,8 @@ TEST(CanvasTest, InvalidInputIsDropped) {
   const DisplayListRef list = canvas.finish();
 
   // Then
-  EXPECT_EQ(canvas.discarded_operations(), 17u);
-  ASSERT_EQ(list->op_count(), 1u);
+  EXPECT_EQ(canvas.discarded_operations(), 17U);
+  ASSERT_EQ(list->op_count(), 1U);
   EXPECT_EQ(operations(*list)[0].as<RectRecord>().rect, (Rect{0, 0, 1, 1}));
 }
 
@@ -226,8 +226,8 @@ TEST(CanvasTest, EmptyRectanglesHaveNoEffect) {
   const DisplayListRef list = canvas.finish();
 
   // Then
-  EXPECT_EQ(list->op_count(), 0u);
-  EXPECT_EQ(canvas.discarded_operations(), 0u);
+  EXPECT_EQ(list->op_count(), 0U);
+  EXPECT_EQ(canvas.discarded_operations(), 0U);
 }
 
 TEST(CanvasTest, GradientsAndRadiiAreRecordedReadyToDraw) {
@@ -256,7 +256,7 @@ TEST(CanvasTest, GradientsAndRadiiAreRecordedReadyToDraw) {
 
   // Then
   const std::vector<Op> ops = operations(*list);
-  ASSERT_EQ(ops.size(), 2u);
+  ASSERT_EQ(ops.size(), 2U);
   const Paint recorded = ops[0].as<RectRecord>().paint.to_paint();
   ASSERT_TRUE(recorded.gradient.has_value());
   // NOLINTBEGIN(bugprone-unchecked-optional-access): ASSERT_TRUE checked them
@@ -298,15 +298,15 @@ TEST(CanvasTest, GlyphRunsAreCopied) {
 
   // Then
   const std::vector<Op> ops = operations(*list);
-  ASSERT_EQ(ops.size(), 2u);
-  EXPECT_EQ(ops[0].glyphs()[0], 10u);
-  EXPECT_EQ(ops[0].clusters().size(), 2u);
+  ASSERT_EQ(ops.size(), 2U);
+  EXPECT_EQ(ops[0].glyphs()[0], 10U);
+  EXPECT_EQ(ops[0].clusters().size(), 2U);
   EXPECT_EQ(ops[0].as<GlyphRunRecord>().origin, (Point{11, 22}));
   EXPECT_EQ(ops[0].as<GlyphRunRecord>().color, red_color);
-  EXPECT_EQ(ops[1].glyphs()[0], 99u);
+  EXPECT_EQ(ops[1].glyphs()[0], 99U);
   EXPECT_TRUE(ops[1].text().empty());
   EXPECT_TRUE(ops[1].clusters().empty());
-  EXPECT_EQ(list->fonts().size(), 1u);
+  EXPECT_EQ(list->fonts().size(), 1U);
 }
 
 TEST(CanvasTest, TextTurnsAroundItsPivot) {
@@ -352,13 +352,13 @@ TEST(CanvasTest, TextTurnsAroundItsPivot) {
   canvas.set_text_turn(QuarterTurn::half,
                        {std::numeric_limits<float>::infinity(), 0});
   draw();
-  canvas.set_text_turn(QuarterTurn::clockwise, {-3e38f, 0});
-  canvas.draw_glyph_run(run, {3e38f, 0}, Paint{.color = red_color});
+  canvas.set_text_turn(QuarterTurn::clockwise, {-3e38F, 0});
+  canvas.draw_glyph_run(run, {3e38F, 0}, Paint{.color = red_color});
   const DisplayListRef list = canvas.finish();
 
   // Then
   const std::vector<Op> ops = operations(*list);
-  ASSERT_EQ(ops.size(), 7u);
+  ASSERT_EQ(ops.size(), 7U);
   const std::array<Point, 4> origins = {Point{31, 22}, Point{21, 32},
                                         Point{11, 22}, Point{21, 12}};
   for (std::size_t i = 0; i < 4; i++) {
@@ -367,7 +367,7 @@ TEST(CanvasTest, TextTurnsAroundItsPivot) {
     EXPECT_EQ(ops[i].flags(), i);
   }
   EXPECT_EQ(ops[4].as<RectRecord>().rect, (Rect{1, 2, 6, 7}));
-  EXPECT_EQ(ops[4].flags(), 0u);
+  EXPECT_EQ(ops[4].flags(), 0U);
   EXPECT_EQ(ops[5].turn(), QuarterTurn::counterclockwise);
   EXPECT_EQ(ops[5].as<GlyphRunRecord>().origin, (Point{21, 12}));
   EXPECT_EQ(ops[6].turn(), QuarterTurn::counterclockwise);
@@ -398,11 +398,11 @@ TEST(CanvasTest, NestedListsAndFinish) {
 
   // Then
   ASSERT_NE(list, nullptr);
-  ASSERT_EQ(list->children().size(), 1u);
+  ASSERT_EQ(list->children().size(), 1U);
   EXPECT_EQ(list->children()[0], child);
   EXPECT_EQ(operations(*list)[0].as<ListRecord>().offset, (Point{35, 45}));
   EXPECT_EQ(canvas.finish(), nullptr);
-  EXPECT_EQ(list->op_count(), 1u);
+  EXPECT_EQ(list->op_count(), 1U);
 }
 
 TEST(CanvasTest, RecordedListsDeserialize) {
@@ -438,7 +438,7 @@ TEST(CanvasTest, RecordedListsDeserialize) {
   canvas.stroke_polyline(triangle, false, Paint{});
   canvas.stroke_arc({0, 0, 10, 10}, 0, 180, Paint{});
   canvas.draw_lines(lines, 1, Paint::Cap::butt);
-  canvas.draw_image(3, {0, 0, 4, 4}, {0, 0, 8, 8}, 0.25f);
+  canvas.draw_image(3, {0, 0, 4, 4}, {0, 0, 8, 8}, 0.25F);
   canvas.draw_glyph_run({.font = 1,
                          .size_px = 12,
                          .glyphs = glyph,
@@ -452,7 +452,7 @@ TEST(CanvasTest, RecordedListsDeserialize) {
   // Then
   const auto restored = DisplayList::deserialize(bytes);
   ASSERT_TRUE(restored.has_value()) << restored.error().message;
-  EXPECT_EQ((*restored)->op_count(), 13u);
+  EXPECT_EQ((*restored)->op_count(), 13U);
   EXPECT_EQ((*restored)->serialize(), bytes);
 }
 
@@ -469,7 +469,7 @@ TEST(CanvasTest, RestoreWithoutSaveIsAProgrammingError) {
   // When / Then
   EXPECT_DEBUG_DEATH(canvas.restore(), "without a matching save");
   canvas.fill_rect({0, 0, 1, 1}, Paint{});
-  EXPECT_EQ(canvas.finish()->op_count(), 1u);
+  EXPECT_EQ(canvas.finish()->op_count(), 1U);
 }
 
 }  // namespace

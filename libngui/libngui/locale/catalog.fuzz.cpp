@@ -40,7 +40,7 @@ LIBNGUI_FUZZ_TARGET(Catalog) {
     }
   }
   const auto counts = std::to_array<std::uint64_t>(
-      {0, 1, 2, 5, 11, 21, 101, data.empty() ? 7u : data[0]});
+      {0, 1, 2, 5, 11, 21, 101, data.empty() ? 7U : data[0]});
   for (const std::uint64_t count : counts) {
     const char* form =
         (*catalog)->get_plural_string("%d file", "%d files", count, "Menu");

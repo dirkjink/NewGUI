@@ -50,7 +50,7 @@ class BoxItem : public layout::AbstractLayoutItem {
 
   bool is_visible() override { return true; }
 
-  void set_visible(bool) override {}
+  void set_visible(bool /*visible*/) override {}
 
   gfx::Rect frame() override { return frame_; }
 
