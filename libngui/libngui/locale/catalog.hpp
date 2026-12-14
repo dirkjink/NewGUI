@@ -50,6 +50,13 @@ class LIBNGUI_EXPORT Catalog {
   /// not translated. Language "x-pseudo", English plural rule.
   static std::shared_ptr<const Catalog> pseudo();
 
+  /// Frees the translations.
+  ~Catalog();
+  Catalog(const Catalog&) = delete;
+  Catalog& operator=(const Catalog&) = delete;
+  Catalog(Catalog&&) = delete;
+  Catalog& operator=(Catalog&&) = delete;
+
   /// The translation of \a string in \a context (or without one), \a string
   /// itself without one; the comment is for translators only.
   const char* get_string(const char* string, const char* context = nullptr,

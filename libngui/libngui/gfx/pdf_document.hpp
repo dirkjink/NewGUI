@@ -123,6 +123,11 @@ class LIBNGUI_SKIA_EXPORT PdfExportBackend final : public ExportBackend {
   /// each export; \a options for the documents.
   explicit PdfExportBackend(const text::TextSystem* text = nullptr,
                             PdfOptions options = {});
+  ~PdfExportBackend() override;
+  PdfExportBackend(const PdfExportBackend&) = delete;
+  PdfExportBackend& operator=(const PdfExportBackend&) = delete;
+  PdfExportBackend(PdfExportBackend&&) = delete;
+  PdfExportBackend& operator=(PdfExportBackend&&) = delete;
 
   /// What the Skia backend draws: the core profile, paths and concave polygons.
   [[nodiscard]] extension::Caps capabilities() const override;

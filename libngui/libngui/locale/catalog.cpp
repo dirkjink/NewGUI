@@ -163,6 +163,8 @@ std::string pseudo_text(std::string_view text) {
 
 Catalog::Catalog() : data_(std::make_unique<Data>()) {}
 
+Catalog::~Catalog() = default;
+
 std::expected<std::shared_ptr<const Catalog>, Error> Catalog::from_data(
     std::span<const std::byte> data) {
   if (data.size() < 28) {
