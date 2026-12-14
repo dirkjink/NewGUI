@@ -312,7 +312,7 @@ void ColorControl::init_data(ColorControlLayout layout, float size) {
 
   // NewGUI: the labels draw in the panel text color already
 
-  resize_to_preferred();
+  ColorControl::resize_to_preferred();
 }
 
 void ColorControl::layout_view() {
@@ -562,7 +562,8 @@ void ColorControl::draw_color_ramp(look::DrawContext& context, gfx::Rect rect,
   const float width = rect.width();
   Rgb color = from_value(value());
 
-  for (float i = 0; i < width; i++) {
+  for (int column = 0; static_cast<float>(column) < width; column++) {
+    const auto i = static_cast<float>(column);
     const auto shade = [i, width](std::uint8_t comp) {
       return static_cast<std::uint8_t>(
           static_cast<std::uint8_t>(i * 255 / width) + comp);

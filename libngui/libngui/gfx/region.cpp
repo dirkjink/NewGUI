@@ -94,7 +94,7 @@ Region& Region::operator=(const Region& other) {
   if (set_size(other.data_size_)) {
     // As in operator==: no memcpy() from the null buffer of a moved-from
     // region.
-    if (other.count_ > 0) {
+    if (other.count_ > 0 && data_ != nullptr) {
       memcpy(data_, other.data_,
              static_cast<std::size_t>(other.count_) * sizeof(ClippingRect));
     }

@@ -47,7 +47,7 @@ Control::Control(gfx::Rect frame, std::string_view name, std::string_view label,
                  ViewFlags flags)
     : View(frame, name, resizing_mode, flags) {
   init_data();
-  set_label(label);
+  Control::set_label(label);
   set_message(std::move(message));
 }
 
@@ -55,7 +55,7 @@ Control::Control(std::string_view name, std::string_view label,
                  std::unique_ptr<Message> message, ViewFlags flags)
     : View(name, flags) {
   init_data();
-  set_label(label);
+  Control::set_label(label);
   set_message(std::move(message));
 }
 

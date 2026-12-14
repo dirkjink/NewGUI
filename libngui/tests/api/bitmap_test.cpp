@@ -381,7 +381,8 @@ TEST(BitmapTest, MovingTakesThePixelsAndTheImage) {
   EXPECT_EQ(std::as_const(moved).bits()[0], 0xff);
   EXPECT_EQ(moved.image(), image);
   EXPECT_EQ(registry.reference_count(image), 1U);
-  // NOLINTNEXTLINE(bugprone-use-after-move): the moved-from state is tested
+  // the moved-from state is tested
+  // NOLINTNEXTLINE(bugprone-use-after-move,clang-analyzer-cplusplus.Move)
   EXPECT_FALSE(source.is_valid());
   EXPECT_EQ(source.bits_length(), 0U);
 
@@ -392,7 +393,8 @@ TEST(BitmapTest, MovingTakesThePixelsAndTheImage) {
   EXPECT_EQ(registry.reference_count(third_image), 0U);
   EXPECT_EQ(third.image(), image);
   EXPECT_EQ(registry.reference_count(image), 1U);
-  // NOLINTNEXTLINE(bugprone-use-after-move): the moved-from state is tested
+  // the moved-from state is tested
+  // NOLINTNEXTLINE(bugprone-use-after-move,clang-analyzer-cplusplus.Move)
   EXPECT_FALSE(moved.is_valid());
 }
 

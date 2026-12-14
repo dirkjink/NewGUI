@@ -532,9 +532,9 @@ void MenuItem::init_menu_data(std::unique_ptr<Menu> menu) {
 
   if (submenu_->is_radio_mode() && submenu_->is_label_from_marked() &&
       item != nullptr) {
-    set_label(item->label());
+    MenuItem::set_label(item->label());
   } else {
-    set_label(submenu_->name());
+    MenuItem::set_label(submenu_->name());
   }
 }
 

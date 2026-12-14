@@ -78,6 +78,8 @@ TEST(PathTest, ContoursAreBuiltAsInSkia) {
   EXPECT_FALSE(Path::is_valid_sequence(path.verbs(), path.points().size() - 1));
   const std::vector<PathVerb> starts_with_line = {V::line};
   EXPECT_FALSE(Path::is_valid_sequence(starts_with_line, 1));
+  // a verb that does not exist, on purpose
+  // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
   const std::vector<PathVerb> unknown = {V::move, static_cast<PathVerb>(7)};
   EXPECT_FALSE(Path::is_valid_sequence(unknown, 1));
   path.clear();

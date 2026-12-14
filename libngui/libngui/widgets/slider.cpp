@@ -93,7 +93,7 @@ Slider::Slider(gfx::Rect frame, std::string_view name, std::string_view label,
       orientation_(layout::Orientation::horizontal) {
   init_bar_color();
   init_object();
-  set_value(0);
+  Slider::set_value(0);
 }
 
 Slider::Slider(gfx::Rect frame, std::string_view name, std::string_view label,
@@ -108,7 +108,7 @@ Slider::Slider(gfx::Rect frame, std::string_view name, std::string_view label,
       orientation_(posture) {
   init_bar_color();
   init_object();
-  set_value(0);
+  Slider::set_value(0);
 }
 
 Slider::Slider(std::string_view name, std::string_view label,
@@ -122,16 +122,16 @@ Slider::Slider(std::string_view name, std::string_view label,
       orientation_(posture) {
   init_bar_color();
   init_object();
-  set_value(0);
+  Slider::set_value(0);
 }
 
 void Slider::init_bar_color() {
   const look::Palette palette = look::Palette::current();
-  set_bar_color(look().slider_bar_color(
+  Slider::set_bar_color(look().slider_bar_color(
       palette, palette.get(look::ColorRole::panel_background)));
   // NewGUI: the bar follows the application's colors until set
   default_bar_color_ = true;
-  use_fill_color(false, nullptr);
+  Slider::use_fill_color(false, nullptr);
 }
 
 void Slider::init_object() {
@@ -598,12 +598,16 @@ void Slider::update_text_changed() {
   // update text label (NewGUI: the whole view is recorded anew, so there
   // is no area to invalidate)
   const std::string old_update_text = update_text_;
+  // from the constructors' set_value(0) the slider's own function is meant
+  // NOLINTNEXTLINE(clang-analyzer-optin.cplusplus.VirtualCall)
   update_text_ = update_text();
   if (update_text_ != old_update_text) {
     invalidate();
   }
 
   const float old_max_update_text_width = max_update_text_width_;
+  // from the constructors' set_value(0) the slider's own function is meant
+  // NOLINTNEXTLINE(clang-analyzer-optin.cplusplus.VirtualCall)
   max_update_text_width_ = max_update_text_width();
   if (old_max_update_text_width != max_update_text_width_) {
     invalidate_layout();
@@ -920,10 +924,14 @@ float Slider::max_update_text_width() {
   // at the maximum value
   const std::int32_t value = this->value();
   set_value_no_update(max_value_);
+  // from the constructors' set_value(0) the slider's own function is meant
+  // NOLINTNEXTLINE(clang-analyzer-optin.cplusplus.VirtualCall)
   const float width = string_width(update_text());
   set_value_no_update(value);
   // in case the derived class uses a fixed buffer, the contents
   // should be reset for the old value
+  // from the constructors' set_value(0) the slider's own function is meant
+  // NOLINTNEXTLINE(clang-analyzer-optin.cplusplus.VirtualCall)
   (void)update_text();
 
   return width;
@@ -1021,6 +1029,8 @@ std::optional<gfx::Size> Slider::look_thumb_size() const {
 }
 
 float Slider::min_position() const {
+  // from the constructors' set_value(0) the slider's own function is meant
+  // NOLINTNEXTLINE(clang-analyzer-optin.cplusplus.VirtualCall)
   const Rect bar(to_brect(bar_frame()));
   if (orientation_ == layout::Orientation::horizontal) {
     return bar.left + 1.0F;
@@ -1030,6 +1040,8 @@ float Slider::min_position() const {
 }
 
 float Slider::max_position() const {
+  // from the constructors' set_value(0) the slider's own function is meant
+  // NOLINTNEXTLINE(clang-analyzer-optin.cplusplus.VirtualCall)
   const Rect bar(to_brect(bar_frame()));
   if (orientation_ == layout::Orientation::horizontal) {
     return bar.right - 1.0F;

@@ -148,7 +148,7 @@ bool Region::Support::make_room(Region* reg, ClippingRect*& next) {
 // \a reg at \a next and moves \a next on; false if there was no room.
 bool Region::Support::append_rect(Region* reg, ClippingRect*& next, int left,
                                   int top, int right, int bottom) {
-  if (!make_room(reg, next)) {
+  if (!make_room(reg, next) || next == nullptr) {
     return false;
   }
   next->left = left;

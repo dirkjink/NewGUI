@@ -276,7 +276,8 @@ TEST(RegionTest, CopyMoveAndOffset) {
   // Then
   EXPECT_EQ(moved, region);
   EXPECT_EQ(target, region);
-  // NOLINTNEXTLINE(bugprone-use-after-move): checks the moved-from state
+  // checks the moved-from state
+  // NOLINTNEXTLINE(bugprone-use-after-move,clang-analyzer-cplusplus.Move)
   EXPECT_TRUE(copy.is_empty());
   EXPECT_TRUE(assigned.is_empty());
   region.offset_by(5, -5);
@@ -309,7 +310,8 @@ TEST(RegionTest, MoveIntoRegionWithData) {
 
   // Then
   EXPECT_EQ(target, expected);
-  // NOLINTNEXTLINE(bugprone-use-after-move): checks the moved-from state
+  // checks the moved-from state
+  // NOLINTNEXTLINE(bugprone-use-after-move,clang-analyzer-cplusplus.Move)
   EXPECT_TRUE(source.is_empty());
 }
 

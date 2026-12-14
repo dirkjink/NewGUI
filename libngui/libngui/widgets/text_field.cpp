@@ -707,7 +707,7 @@ void TextField::init_text(std::string_view initial_text) {
       flags);
   text_ = dynamic_cast<details::TextInput*>(add_child(std::move(text)));
 
-  set_text(initial_text);
+  TextField::set_text(initial_text);
   text_->set_alignment(layout::HorizontalAlignment::left);
 
   // Although this is not strictly initializing the text view,
@@ -956,8 +956,8 @@ void TextField::get_accessible_info(accessibility::AccessibleInfo* info) const {
   const bool hidden = text != nullptr && text->is_typing_hidden();
   info->role = hidden ? accessibility::AccessibleRole::password_input
                       : accessibility::AccessibleRole::text_input;
-  if (!hidden) {
-    info->value = this->text();
+  if (!hidden && text != nullptr) {
+    info->value = text->text();
   }
   if (text != nullptr) {
     text->get_accessible_text(nullptr, &info->text_selection);

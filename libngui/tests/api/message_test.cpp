@@ -61,8 +61,11 @@ Message message_with_every_type() {
   (void)message.add_message("message", nested);
   const std::array<std::byte, 3> raw = {std::byte{1}, std::byte{0},
                                         std::byte{255}};
+  // an application's own type code, as Haiku allows
+  // NOLINTBEGIN(clang-analyzer-optin.core.EnumCastOutOfRange)
   (void)message.add_data("raw", static_cast<TypeCode>(four_char_code("MyTy")),
                          raw);
+  // NOLINTEND(clang-analyzer-optin.core.EnumCastOutOfRange)
   return message;
 }
 
@@ -196,6 +199,8 @@ TEST(MessageTest, NestedMessagesAndRawDataAreValues) {
   (void)inner.add_int32("x", 1);
   Message outer;
   (void)outer.add_message("inner", inner);
+  // an application's own type code, as Haiku allows
+  // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
   const auto own_type = static_cast<TypeCode>(four_char_code("MyTy"));
   const std::array<std::byte, 2> bytes = {std::byte{7}, std::byte{8}};
   const std::array<std::byte, 1> other = {std::byte{9}};
@@ -563,6 +568,8 @@ TEST(MessageTest, SetReplacesTheFirstItemOrAdds) {
   Message message(kWhat);
   const std::array<std::byte, 2> first = {std::byte{1}, std::byte{2}};
   const std::array<std::byte, 1> second = {std::byte{9}};
+  // an application's own type code, as Haiku allows
+  // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
   const auto own = static_cast<TypeCode>(four_char_code("MyTy"));
 
   // When

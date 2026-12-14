@@ -100,6 +100,8 @@ namespace {
 // The state of one window, shared by the window object, the work queued
 // for the main thread and the event routing, so that none of them outlives
 // what it uses. SDL objects are touched on the main thread only.
+// The fields stay grouped by their use; there is one per window.
+// NOLINTNEXTLINE(clang-analyzer-optin.performance.Padding)
 struct WindowState {
   std::mutex lock;
   SDL_Window* window = nullptr;
@@ -541,7 +543,9 @@ void show_frame(WindowState& state) {
 
 }  // namespace
 
-// What the platform and its windows share; the windows keep it alive.
+// What the platform and its windows share; the windows keep it alive. The
+// fields stay grouped by their use; there is one per process.
+// NOLINTNEXTLINE(clang-analyzer-optin.performance.Padding)
 class details::PlatformState {
  public:
   std::thread::id main_thread;

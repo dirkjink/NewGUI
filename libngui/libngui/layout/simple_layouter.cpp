@@ -247,7 +247,8 @@ void SimpleLayouter::distribute_size(std::int32_t size,
     ElementInfo* info = element_infos[static_cast<std::size_t>(i)];
     weight += info->temp_weight;
     const std::int32_t old_sum_size = sum_size;
-    sum_size = (std::int32_t)(size * weight / sum_weight);
+    // no weight at all (no elements): nothing to share out
+    sum_size = sum_weight != 0 ? (std::int32_t)(size * weight / sum_weight) : 0;
     sizes[static_cast<std::size_t>(i)] = sum_size - old_sum_size;
   }
 }
@@ -395,7 +396,9 @@ void SimpleLayouter::layout_standard() {
       // the current one minus the total excluding the current one.
       assigned_weight += info->temp_weight;
       const std::int32_t old_assigned_size = assigned_size;
-      assigned_size = (std::int32_t)(space * assigned_weight / sum_weight);
+      assigned_size = sum_weight != 0
+                          ? (std::int32_t)(space * assigned_weight / sum_weight)
+                          : 0;
       layout_info.size += assigned_size - old_assigned_size;
 
       if (layout_info.size < info->min) {

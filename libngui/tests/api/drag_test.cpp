@@ -514,7 +514,7 @@ TEST(DragTest, ADragCrossesIntoAnotherWindow) {
 // and, if \a withFile, "paths" ("/tmp/a b.txt") when pressed.
 class MimeSourceView : public View {
  public:
-  MimeSourceView(gfx::Rect frame, bool& with_data)
+  MimeSourceView(gfx::Rect frame, const std::atomic<bool>& with_data)
       : View(frame, "mime source", follow_left_top, ViewFlag::will_draw),
         with_data_(with_data) {}
 
@@ -530,7 +530,7 @@ class MimeSourceView : public View {
   }
 
  private:
-  bool& with_data_;
+  const std::atomic<bool>& with_data_;
 };
 
 std::string text_event(const std::vector<std::byte>& bytes) {
@@ -560,7 +560,8 @@ TEST(DragTest, ADragLeavesForOtherApplications) {
                            HeadlessPlatform::Options{.system_drag = true}))
           .has_value());
   Driver driver(app);
-  bool with_data = true;
+  // read by the window's thread
+  std::atomic<bool> with_data = true;
   auto owned = make_window({100, 100, 300, 200}, "Out");
   owned->add_child(
       std::make_unique<MimeSourceView>(gfx::Rect{10, 10, 60, 60}, with_data));
