@@ -60,6 +60,10 @@ class LIBNGUI_EXPORT Menu : public View {
   Menu(std::string_view name, float width, float height);
   /// Destroys the menu and its items.
   ~Menu() override;
+  Menu(const Menu&) = delete;
+  Menu& operator=(const Menu&) = delete;
+  Menu(Menu&&) = delete;
+  Menu& operator=(Menu&&) = delete;
 
   /// Installs the items in the window and lays them out.
   void attached_to_window() override;

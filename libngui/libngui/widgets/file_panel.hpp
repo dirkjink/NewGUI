@@ -90,6 +90,8 @@ class LIBNGUI_EXPORT FilePanel {
 
   FilePanel(const FilePanel&) = delete;
   FilePanel& operator=(const FilePanel&) = delete;
+  FilePanel(FilePanel&&) = delete;
+  FilePanel& operator=(FilePanel&&) = delete;
 
   /// Shows the dialog and returns at once; nothing if it shows already.
   /// not_supported without file dialogs.

@@ -72,8 +72,6 @@ Label::Label(std::string_view name, std::string_view text, ViewFlags flags)
       text_(text),
       preferred_size_{label_width(text) + 1, -1} {}
 
-Label::~Label() = default;
-
 void Label::attached_to_window() {
   // Haiku takes the parent's view color (and the panel text color as high
   // color, which draw() uses): its role if it has one, so that the label

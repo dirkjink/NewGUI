@@ -26,8 +26,6 @@ class LIBNGUI_EXPORT GridView : public View {
   GridView(std::string_view name,
            float horizontal_spacing = use_default_spacing,
            float vertical_spacing = use_default_spacing);
-  /// Destroys the view.
-  ~GridView() override;
 
   /// Takes only a GridLayout; nullptr for others.
   layout::Layout* set_layout(std::unique_ptr<layout::Layout> layout) override;

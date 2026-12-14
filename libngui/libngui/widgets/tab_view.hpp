@@ -50,6 +50,8 @@ class LIBNGUI_EXPORT Tab {
 
   Tab(const Tab&) = delete;
   Tab& operator=(const Tab&) = delete;
+  Tab(Tab&&) = delete;
+  Tab& operator=(Tab&&) = delete;
 
   /// The label.
   [[nodiscard]] const std::string& label() const;
@@ -129,6 +131,10 @@ class LIBNGUI_EXPORT TabView : public View {
                             ViewFlag::frame_events | ViewFlag::navigable);
   /// Destroys it with its tabs and views.
   ~TabView() override;
+  TabView(const TabView&) = delete;
+  TabView& operator=(const TabView&) = delete;
+  TabView(TabView&&) = delete;
+  TabView& operator=(TabView&&) = delete;
 
   /// Selects the first tab if none is; places the pages below the tabs at the
   /// height of the window's look.

@@ -48,6 +48,10 @@ class Probe : public View {
       *destroyed = true;
     }
   }
+  Probe(const Probe&) = delete;
+  Probe& operator=(const Probe&) = delete;
+  Probe(Probe&&) = delete;
+  Probe& operator=(Probe&&) = delete;
 
   void draw(look::DrawContext& context) override {
     draws++;

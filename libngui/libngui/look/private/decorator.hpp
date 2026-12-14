@@ -58,7 +58,6 @@ class Decorator : public WindowDecorator {
   };
 
   explicit Decorator(const text::TextSystem& text);
-  ~Decorator() override;
 
   /// Whether \a look has a tab (Titled, Document, Floating).
   static bool has_tab(Look look);

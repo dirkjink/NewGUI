@@ -100,6 +100,10 @@ class Server {
       dbus_connection_unref(connection_);
     }
   }
+  Server(const Server&) = delete;
+  Server& operator=(const Server&) = delete;
+  Server(Server&&) = delete;
+  Server& operator=(Server&&) = delete;
 
   [[nodiscard]] bool is_owner() const { return owner_; }
 
@@ -262,6 +266,10 @@ class Daemon {
       (void)waitpid(process_, nullptr, 0);
     }
   }
+  Daemon(const Daemon&) = delete;
+  Daemon& operator=(const Daemon&) = delete;
+  Daemon(Daemon&&) = delete;
+  Daemon& operator=(Daemon&&) = delete;
 
   // Whether it takes connections; false after 5 s.
   [[nodiscard]] bool wait_until_ready() const {

@@ -72,6 +72,8 @@ class LoopScope {
 
   LoopScope(const LoopScope&) = delete;
   LoopScope& operator=(const LoopScope&) = delete;
+  LoopScope(LoopScope&&) = delete;
+  LoopScope& operator=(LoopScope&&) = delete;
 
  private:
   Looper* previous_;
@@ -432,7 +434,7 @@ std::expected<void, Error> Looper::get_supported_suites(Message* data) {
 // left; nullptr if a handler replied an error or left the looper.
 Handler* Looper::resolve_specifier(Handler* target, Message* message) const {
   Handler* next = target;
-  do {
+  while (true) {
     const auto specifier = message->get_current_specifier();
     if (!specifier.has_value()) {
       Message reply(msg_reply);
@@ -449,7 +451,10 @@ Handler* Looper::resolve_specifier(Handler* target, Message* message) const {
     if (next == nullptr || index_of(next) < 0) {
       return nullptr;
     }
-  } while (next != target && message->current_specifier_index() >= 0);
+    if (next == target || message->current_specifier_index() < 0) {
+      break;
+    }
+  }
   return next;
 }
 

@@ -52,6 +52,10 @@ class LIBNGUI_EXPORT Catalog {
 
   /// Frees the translations.
   ~Catalog();
+  Catalog(const Catalog&) = delete;
+  Catalog& operator=(const Catalog&) = delete;
+  Catalog(Catalog&&) = delete;
+  Catalog& operator=(Catalog&&) = delete;
 
   /// The translation of \a string in \a context (or without one), \a string
   /// itself without one; the comment is for translators only.

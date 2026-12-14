@@ -40,7 +40,12 @@ struct LIBNGUI_EXPORT ExportOptions {
 /// R3), with the whole core profile.
 class LIBNGUI_EXPORT ExportBackend {
  public:
+  ExportBackend() = default;
   virtual ~ExportBackend() = default;
+  ExportBackend(const ExportBackend&) = delete;
+  ExportBackend& operator=(const ExportBackend&) = delete;
+  ExportBackend(ExportBackend&&) = delete;
+  ExportBackend& operator=(ExportBackend&&) = delete;
 
   /// What it can write; at least the core profile.
   [[nodiscard]] virtual extension::Caps capabilities() const = 0;

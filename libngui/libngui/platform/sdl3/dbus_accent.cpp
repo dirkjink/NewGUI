@@ -86,6 +86,10 @@ class DbusAccent final : public SystemAccent {
     dbus_.connection_close(connection_);
     dbus_.connection_unref(connection_);
   }
+  DbusAccent(const DbusAccent&) = delete;
+  DbusAccent& operator=(const DbusAccent&) = delete;
+  DbusAccent(DbusAccent&&) = delete;
+  DbusAccent& operator=(DbusAccent&&) = delete;
 
   std::optional<gfx::Color> color() const override {
     const std::scoped_lock lock(lock_);

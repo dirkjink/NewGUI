@@ -502,6 +502,10 @@ class RunningMenus {
     (void)window_.send_message(msg_quit_requested);
     (void)window_.wait_for_looper_quit(5s);
   }
+  RunningMenus(const RunningMenus&) = delete;
+  RunningMenus& operator=(const RunningMenus&) = delete;
+  RunningMenus(RunningMenus&&) = delete;
+  RunningMenus& operator=(RunningMenus&&) = delete;
 
   void mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons) {
     Message message(what);
@@ -1449,6 +1453,10 @@ class CountingMenu : public widgets::PopUpMenu {
   }
 
   ~CountingMenu() override { menus_destroyed++; }
+  CountingMenu(const CountingMenu&) = delete;
+  CountingMenu& operator=(const CountingMenu&) = delete;
+  CountingMenu(CountingMenu&&) = delete;
+  CountingMenu& operator=(CountingMenu&&) = delete;
 };
 
 // A view that opens a pop-up menu where the mouse is pressed: its own
@@ -1579,6 +1587,10 @@ class RunningPopUps {
     (void)window_.send_message(msg_quit_requested);
     (void)window_.wait_for_looper_quit(5s);
   }
+  RunningPopUps(const RunningPopUps&) = delete;
+  RunningPopUps& operator=(const RunningPopUps&) = delete;
+  RunningPopUps(RunningPopUps&&) = delete;
+  RunningPopUps& operator=(RunningPopUps&&) = delete;
 
   void mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons) {
     Message message(what);
@@ -2025,6 +2037,10 @@ class RunningField {
     (void)window_.send_message(msg_quit_requested);
     (void)window_.wait_for_looper_quit(5s);
   }
+  RunningField(const RunningField&) = delete;
+  RunningField& operator=(const RunningField&) = delete;
+  RunningField(RunningField&&) = delete;
+  RunningField& operator=(RunningField&&) = delete;
 
   void mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons) {
     Message message(what);

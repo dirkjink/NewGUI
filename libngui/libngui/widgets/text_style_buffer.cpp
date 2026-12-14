@@ -197,7 +197,7 @@ void TextStyleBuffer::set_style_range(std::int32_t from_offset,
   std::int32_t offset = from_offset;
   std::int32_t run_index = offset_to_run(offset);
   TextStyle last_style;
-  do {
+  while (offset < to_offset) {
     const TextStyleRunEntry run_desc =
         runs_[static_cast<std::size_t>(run_index)];
     std::int32_t run_end = text_len;
@@ -232,7 +232,7 @@ void TextStyleBuffer::set_style_range(std::int32_t from_offset,
 
     run_index++;
     offset = run_end;
-  } while (offset < to_offset);
+  }
 
   if (offset == to_offset && run_index < num_runs() &&
       runs_[static_cast<std::size_t>(run_index)].style == last_style) {

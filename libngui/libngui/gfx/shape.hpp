@@ -28,7 +28,12 @@ class Shape;
 class LIBNGUI_EXPORT ShapeIterator {
  public:
   /// Default.
+  ShapeIterator() = default;
   virtual ~ShapeIterator();
+  ShapeIterator(const ShapeIterator&) = delete;
+  ShapeIterator& operator=(const ShapeIterator&) = delete;
+  ShapeIterator(ShapeIterator&&) = delete;
+  ShapeIterator& operator=(ShapeIterator&&) = delete;
 
   /// A contour starts at \a point.
   virtual void iterate_move_to(gfx::Point point);
@@ -71,6 +76,8 @@ class LIBNGUI_EXPORT Shape {
   Shape& operator=(const Shape& other) = default;
   /// Takes over the steps of \a other, which becomes empty.
   Shape& operator=(Shape&& other) noexcept;
+  /// Destroys the steps.
+  ~Shape() = default;
 
   /// The same steps and points.
   bool operator==(const Shape& other) const;

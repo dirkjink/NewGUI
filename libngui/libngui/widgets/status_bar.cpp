@@ -79,8 +79,6 @@ StatusBar::StatusBar(std::string_view name, std::string_view label,
   set_view_color(std::nullopt);
 }
 
-StatusBar::~StatusBar() = default;
-
 void StatusBar::attached_to_window() {
   View::attached_to_window();
 

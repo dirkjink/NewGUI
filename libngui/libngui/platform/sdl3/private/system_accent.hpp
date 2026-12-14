@@ -26,7 +26,12 @@ class SystemAccent {
   using Changed = std::function<void()>;
 
   /// Ends hearing the changes.
+  SystemAccent() = default;
   virtual ~SystemAccent() = default;
+  SystemAccent(const SystemAccent&) = delete;
+  SystemAccent& operator=(const SystemAccent&) = delete;
+  SystemAccent(SystemAccent&&) = delete;
+  SystemAccent& operator=(SystemAccent&&) = delete;
 
   /// The accent color as last heard, in 8-bit components; std::nullopt when the
   /// user chose none. From any thread.

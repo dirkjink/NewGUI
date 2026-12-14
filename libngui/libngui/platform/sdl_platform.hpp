@@ -48,6 +48,10 @@ class SdlPlatform final : public extension::Platform {
   static bool add_to_registry(PlatformRegistry& registry, int priority = 100);
   /// Shuts SDL down; all windows must be gone.
   ~SdlPlatform() override;
+  SdlPlatform(const SdlPlatform&) = delete;
+  SdlPlatform& operator=(const SdlPlatform&) = delete;
+  SdlPlatform(SdlPlatform&&) = delete;
+  SdlPlatform& operator=(SdlPlatform&&) = delete;
 
   /// "sdl3".
   [[nodiscard]] std::string_view name() const override;

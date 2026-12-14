@@ -85,6 +85,10 @@ class CounterLooper : public Looper {
   CounterLooper() : Looper("counters") { add_handler(&counter_); }
 
   ~CounterLooper() override { remove_handler(&counter_); }
+  CounterLooper(const CounterLooper&) = delete;
+  CounterLooper& operator=(const CounterLooper&) = delete;
+  CounterLooper(CounterLooper&&) = delete;
+  CounterLooper& operator=(CounterLooper&&) = delete;
 
  private:
   Counter counter_;

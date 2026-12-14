@@ -40,6 +40,8 @@ class LIBNGUI_EXPORT LayoutItem {
   LayoutItem& operator=(const LayoutItem&) = delete;
   /// Destroys a view it was given on removal.
   virtual ~LayoutItem();
+  LayoutItem(LayoutItem&&) = delete;
+  LayoutItem& operator=(LayoutItem&&) = delete;
 
   /// The layout it belongs to, or nullptr.
   [[nodiscard]] Layout* layout() const;

@@ -84,8 +84,6 @@ OptionPopUp::OptionPopUp(std::string_view name, std::string_view label,
       std::make_unique<MenuField>("_menu", label, std::move(pop_up))));
 }
 
-OptionPopUp::~OptionPopUp() = default;
-
 MenuField* OptionPopUp::menu_field() { return menu_field_; }
 
 bool OptionPopUp::get_option_at(std::int32_t index, std::string_view* out_name,

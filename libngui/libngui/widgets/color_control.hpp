@@ -68,7 +68,6 @@ class LIBNGUI_EXPORT ColorControl : public Control {
   ColorControl(gfx::Point left_top, ColorControlLayout layout, float cell_size,
                std::string_view name,
                std::unique_ptr<Message> message = nullptr);
-  ~ColorControl() override;
 
   using Control::set_layout;
   /// The packed color; shown in the ramps (or the nearest palette cell) and the

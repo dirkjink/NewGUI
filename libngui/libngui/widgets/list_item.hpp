@@ -42,6 +42,8 @@ class LIBNGUI_EXPORT ListItem {
   virtual ~ListItem();
   ListItem(const ListItem&) = delete;
   ListItem& operator=(const ListItem&) = delete;
+  ListItem(ListItem&&) = delete;
+  ListItem& operator=(ListItem&&) = delete;
 
   /// Its height in pixels.
   [[nodiscard]] float height() const;

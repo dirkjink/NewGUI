@@ -53,7 +53,6 @@ class LIBNGUI_EXPORT ChannelSlider : public ChannelControl {
                 std::unique_ptr<Message> model, layout::Orientation orientation,
                 std::int32_t channels = 1,
                 ViewFlags flags = ViewFlag::will_draw);
-  ~ChannelSlider() override;
 
   /// Takes its parent's colors.
   void attached_to_window() override;

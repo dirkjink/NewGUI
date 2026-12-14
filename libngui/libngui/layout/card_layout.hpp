@@ -18,8 +18,6 @@ namespace ngui::layout {
 class LIBNGUI_EXPORT CardLayout : public AbstractLayout {
  public:
   CardLayout();
-  /// Destroys the layout.
-  ~CardLayout() override;
 
   /// The item shown, or nullptr.
   [[nodiscard]] LayoutItem* visible_item() const;

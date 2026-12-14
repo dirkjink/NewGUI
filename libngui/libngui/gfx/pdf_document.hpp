@@ -79,6 +79,8 @@ class LIBNGUI_SKIA_EXPORT PdfDocument {
   ~PdfDocument();
   PdfDocument(const PdfDocument&) = delete;
   PdfDocument& operator=(const PdfDocument&) = delete;
+  PdfDocument(PdfDocument&&) = delete;
+  PdfDocument& operator=(PdfDocument&&) = delete;
 
   /// Starts a page of \a size points, ending the open one. invalid_argument for
   /// a size that is not positive or larger than pdf_max_page_size, or for a
@@ -122,6 +124,10 @@ class LIBNGUI_SKIA_EXPORT PdfExportBackend final : public ExportBackend {
   explicit PdfExportBackend(const text::TextSystem* text = nullptr,
                             PdfOptions options = {});
   ~PdfExportBackend() override;
+  PdfExportBackend(const PdfExportBackend&) = delete;
+  PdfExportBackend& operator=(const PdfExportBackend&) = delete;
+  PdfExportBackend(PdfExportBackend&&) = delete;
+  PdfExportBackend& operator=(PdfExportBackend&&) = delete;
 
   /// What the Skia backend draws: the core profile, paths and concave polygons.
   [[nodiscard]] extension::Caps capabilities() const override;

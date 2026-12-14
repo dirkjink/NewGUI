@@ -31,8 +31,6 @@ class LIBNGUI_EXPORT Label : public View {
   /// A text for a layout.
   Label(std::string_view name, std::string_view text,
         ViewFlags flags = ViewFlag::will_draw);
-  /// Destroys the view.
-  ~Label() override;
 
   /// Sets the text.
   void set_text(std::string_view text);

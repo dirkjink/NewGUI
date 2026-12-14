@@ -43,6 +43,10 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
 
   /// Leaves its platform's list.
   ~HeadlessWindow() override;
+  HeadlessWindow(const HeadlessWindow&) = delete;
+  HeadlessWindow& operator=(const HeadlessWindow&) = delete;
+  HeadlessWindow(HeadlessWindow&&) = delete;
+  HeadlessWindow& operator=(HeadlessWindow&&) = delete;
 
   /// Keeps the title.
   void set_title(std::string_view title) override;
@@ -237,8 +241,6 @@ class LIBNGUI_EXPORT HeadlessPlatform final : public extension::Platform {
   HeadlessPlatform();
   /// The screen of \a options.
   explicit HeadlessPlatform(const Options& options);
-  /// Its windows must be gone.
-  ~HeadlessPlatform() override;
 
   /// "headless".
   [[nodiscard]] std::string_view name() const override;

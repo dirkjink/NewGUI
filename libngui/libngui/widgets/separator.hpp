@@ -64,8 +64,6 @@ class LIBNGUI_EXPORT Separator : public View {
       layout::Alignment alignment = {
           .horizontal = layout::HorizontalAlignment::center,
           .vertical = layout::VerticalAlignment::middle});
-  /// Destroys it and its label view.
-  ~Separator() override;
 
   /// The line, interrupted by the label.
   void draw(look::DrawContext& context) override;

@@ -87,6 +87,10 @@ class MenuField::LabelLayoutItem : public layout::AbstractLayoutItem {
       parent_->layout_data_.label_layout_item = nullptr;
     }
   }
+  LabelLayoutItem(const LabelLayoutItem&) = delete;
+  LabelLayoutItem& operator=(const LabelLayoutItem&) = delete;
+  LabelLayoutItem(LabelLayoutItem&&) = delete;
+  LabelLayoutItem& operator=(LabelLayoutItem&&) = delete;
 
   [[nodiscard]] gfx::Rect frame_in_parent() const {
     const gfx::Rect parent = parent_->frame();
@@ -165,6 +169,10 @@ class MenuField::MenuBarLayoutItem : public layout::AbstractLayoutItem {
       parent_->layout_data_.menu_bar_layout_item = nullptr;
     }
   }
+  MenuBarLayoutItem(const MenuBarLayoutItem&) = delete;
+  MenuBarLayoutItem& operator=(const MenuBarLayoutItem&) = delete;
+  MenuBarLayoutItem(MenuBarLayoutItem&&) = delete;
+  MenuBarLayoutItem& operator=(MenuBarLayoutItem&&) = delete;
 
   bool is_visible() override {
     return parent_ != nullptr && !parent_->is_hidden();

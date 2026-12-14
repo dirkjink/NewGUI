@@ -187,7 +187,7 @@ namespace {
 // and right edges
 bool bands_line_up(const ClippingRect* p_prev_box,
                    const ClippingRect* p_cur_box, int num_rects) {
-  do {
+  while (num_rects != 0) {
     if ((p_prev_box->left != p_cur_box->left) ||
         (p_prev_box->right != p_cur_box->right)) {
       return false;
@@ -195,7 +195,7 @@ bool bands_line_up(const ClippingRect* p_prev_box,
     p_prev_box++;
     p_cur_box++;
     num_rects -= 1;
-  } while (num_rects != 0);
+  }
   return true;
 }
 
@@ -552,12 +552,12 @@ int Region::Support::mi_coalesce(
    * in the previous band to that of the corresponding box in
    * the current band.
    */
-  do {
+  while (cur_num_rects != 0) {
     p_prev_box->bottom = p_cur_box->bottom;
     p_prev_box++;
     p_cur_box++;
     cur_num_rects -= 1;
-  } while (cur_num_rects != 0);
+  }
 
   /*
    * If only one band was added to the region, we have to backup
@@ -572,9 +572,9 @@ int Region::Support::mi_coalesce(
   if (p_cur_box == p_reg_end) {
     cur_start = prev_start;
   } else {
-    do {
+    while (p_cur_box != p_reg_end) {
       *p_prev_box++ = *p_cur_box++;
-    } while (p_cur_box != p_reg_end);
+    }
   }
   return (cur_start);
 }
@@ -701,7 +701,7 @@ bool Region::Support::mi_non_overlap_band(Region* new_reg, ClippingRect* r,
 bool Region::Support::mi_remaining_bands(Region* new_reg, ClippingRect* r,
                                          ClippingRect* r_end, int ybot,
                                          NonOverlapProc func) {
-  do {
+  while (r != r_end) {
     ClippingRect* r_band_end = r;
     while ((r_band_end < r_end) && (r_band_end->top == r->top)) {
       r_band_end++;
@@ -712,7 +712,7 @@ bool Region::Support::mi_remaining_bands(Region* new_reg, ClippingRect* r,
       return false;
     }
     r = r_band_end;
-  } while (r != r_end);
+  }
   return true;
 }
 
@@ -824,12 +824,12 @@ void Region::Support::mi_region_op(
    */
   cursor.prev_band = 0;
 
-  do {
+  while ((cursor.r1 != cursor.r1_end) && (cursor.r2 != cursor.r2_end)) {
     if (!mi_region_op_band(new_reg, cursor, overlap_func, non_overlap1_func,
                            non_overlap2_func)) {
       return;
     }
-  } while ((cursor.r1 != cursor.r1_end) && (cursor.r2 != cursor.r2_end));
+  }
 
   /*
    * Deal with whichever region still has rectangles left.

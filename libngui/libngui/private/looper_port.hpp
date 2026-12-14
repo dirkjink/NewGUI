@@ -169,6 +169,8 @@ class ReplyToken {
 
   ReplyToken(const ReplyToken&) = delete;
   ReplyToken& operator=(const ReplyToken&) = delete;
+  ReplyToken(ReplyToken&&) = delete;
+  ReplyToken& operator=(ReplyToken&&) = delete;
 
   [[nodiscard]] bool is_waiting() const;
   // Marks the token answered; false if it was already.
@@ -209,6 +211,8 @@ class WaitingWork {
 
   WaitingWork(const WaitingWork&) = delete;
   WaitingWork& operator=(const WaitingWork&) = delete;
+  WaitingWork(WaitingWork&&) = delete;
+  WaitingWork& operator=(WaitingWork&&) = delete;
 
   // The work of the calling thread, nullptr if it has none.
   static const std::function<void()>* current();

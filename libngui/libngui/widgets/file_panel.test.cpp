@@ -119,6 +119,10 @@ class RunningPanels {
     (void)app_messenger().send_message(msg_quit_requested);
     runner_.join();
   }
+  RunningPanels(const RunningPanels&) = delete;
+  RunningPanels& operator=(const RunningPanels&) = delete;
+  RunningPanels(RunningPanels&&) = delete;
+  RunningPanels& operator=(RunningPanels&&) = delete;
 
   FakePlatform& platform() { return *platform_; }
 

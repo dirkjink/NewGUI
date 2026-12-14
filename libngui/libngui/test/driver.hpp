@@ -49,6 +49,8 @@ class LIBNGUI_TESTKIT_EXPORT TestEnvironment {
 
   TestEnvironment(const TestEnvironment&) = delete;
   TestEnvironment& operator=(const TestEnvironment&) = delete;
+  TestEnvironment(TestEnvironment&&) = delete;
+  TestEnvironment& operator=(TestEnvironment&&) = delete;
 
   /// The clock of the test.
   ManualClock& clock();
@@ -188,6 +190,8 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
 
   Driver(const Driver&) = delete;
   Driver& operator=(const Driver&) = delete;
+  Driver(Driver&&) = delete;
+  Driver& operator=(Driver&&) = delete;
 
   /// invalid_argument if the application has another platform.
   [[nodiscard]] std::expected<void, Error> init_check() const;

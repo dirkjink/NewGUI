@@ -100,7 +100,12 @@ struct CpuPixels {
 /// the backend, a DisplayList does not know it (specification 4.2).
 class LIBNGUI_EXPORT Surface {
  public:
+  Surface() = default;
   virtual ~Surface() = default;
+  Surface(const Surface&) = delete;
+  Surface& operator=(const Surface&) = delete;
+  Surface(Surface&&) = delete;
+  Surface& operator=(Surface&&) = delete;
 
   /// Size in device pixels.
   [[nodiscard]] virtual Size device_size() const = 0;
@@ -143,7 +148,12 @@ struct NativeWindow;
 /// everything else runs on the render thread.
 class LIBNGUI_EXPORT Backend {
  public:
+  Backend() = default;
   virtual ~Backend() = default;
+  Backend(const Backend&) = delete;
+  Backend& operator=(const Backend&) = delete;
+  Backend(Backend&&) = delete;
+  Backend& operator=(Backend&&) = delete;
 
   /// What this backend supports.
   [[nodiscard]] virtual Caps capabilities() const = 0;

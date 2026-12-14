@@ -372,7 +372,7 @@ TEST(MessageTest, ToStringListsTheFields) {
 // Every method of one type family on a field "f" with two items, \a first
 // and \a second, next to a field "raw" of raw data.
 #define CHECK_FAMILY(Name, first, second)                                    \
-  do {                                                                       \
+  {                                                                          \
     SCOPED_TRACE(#Name);                                                     \
     Message message(kWhat);                                                  \
     EXPECT_TRUE(message.add_##Name("f", first).has_value());                 \
@@ -403,17 +403,17 @@ TEST(MessageTest, ToStringListsTheFields) {
     EXPECT_TRUE(copy == message);                                            \
     (void)copy.replace_##Name("f", first);                                   \
     EXPECT_FALSE(copy == message);                                           \
-  } while (false)
+  }
 
 // get_##Name with a missing field and with an item.
 #define CHECK_GET(Name, value, fallback)                                \
-  do {                                                                  \
+  {                                                                     \
     SCOPED_TRACE(#Name);                                                \
     Message message;                                                    \
     (void)message.add_##Name("f", value);                               \
     EXPECT_TRUE(message.get_##Name("f", fallback) == (value));          \
     EXPECT_TRUE(message.get_##Name("missing", fallback) == (fallback)); \
-  } while (false)
+  }
 
 constexpr std::array<std::byte, 3> kRawBytes = {std::byte{1}, std::byte{2},
                                                 std::byte{3}};

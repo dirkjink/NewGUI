@@ -116,6 +116,10 @@ class RunningColor {
     (void)window_.wait_for_looper_quit(5s);
     text::TextSystem::set_default(nullptr);
   }
+  RunningColor(const RunningColor&) = delete;
+  RunningColor& operator=(const RunningColor&) = delete;
+  RunningColor(RunningColor&&) = delete;
+  RunningColor& operator=(RunningColor&&) = delete;
 
   void send(const Message& message) {
     EXPECT_TRUE(window_.send_message(message).has_value());

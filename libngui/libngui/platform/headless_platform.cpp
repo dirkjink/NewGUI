@@ -430,8 +430,6 @@ HeadlessPlatform::HeadlessPlatform(const Options& options)
   shared_->system_drag = options.system_drag;
 }
 
-HeadlessPlatform::~HeadlessPlatform() = default;
-
 std::string_view HeadlessPlatform::name() const { return "headless"; }
 
 std::expected<std::unique_ptr<extension::PlatformWindow>, Error>

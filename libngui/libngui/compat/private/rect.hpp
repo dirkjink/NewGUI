@@ -30,14 +30,12 @@ class Rect {
   float bottom;
 
   Rect();
-  Rect(const Rect& other) = default;
   Rect(float left, float top, float right, float bottom);
   Rect(Point left_top, Point right_bottom);
   Rect(Point left_top, Size size);
   Rect(float side);
   Rect(float width, float height);
 
-  Rect& operator=(const Rect& other) = default;
   void set(float left, float top, float right, float bottom);
 
   void print_to_stream() const;

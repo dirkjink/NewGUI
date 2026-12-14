@@ -25,6 +25,7 @@ class Matrix {
   Matrix(Matrix&&) = default;
   Matrix& operator=(const Matrix&) = delete;
   Matrix& operator=(Matrix&&) = default;
+  ~Matrix() = default;
   // Moving keeps the rows valid: the vector's
   // block moves with it.
 
@@ -39,6 +40,10 @@ class LayoutOptimizer {
  public:
   LayoutOptimizer(std::int32_t variable_count);
   ~LayoutOptimizer();
+  LayoutOptimizer(const LayoutOptimizer&) = delete;
+  LayoutOptimizer& operator=(const LayoutOptimizer&) = delete;
+  LayoutOptimizer(LayoutOptimizer&&) = delete;
+  LayoutOptimizer& operator=(LayoutOptimizer&&) = delete;
 
   [[nodiscard]] std::unique_ptr<LayoutOptimizer> clone() const;
 

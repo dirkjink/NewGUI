@@ -32,7 +32,12 @@ class Bitmap;
 class LIBNGUI_EXPORT VectorIconRenderer {
  public:
   /// Default.
+  VectorIconRenderer() = default;
   virtual ~VectorIconRenderer() = default;
+  VectorIconRenderer(const VectorIconRenderer&) = delete;
+  VectorIconRenderer& operator=(const VectorIconRenderer&) = delete;
+  VectorIconRenderer(VectorIconRenderer&&) = delete;
+  VectorIconRenderer& operator=(VectorIconRenderer&&) = delete;
 
   /// Draws \a icon into all of \a result, a valid ColorSpace::rgba32 bitmap:
   /// scaled evenly to fit, centered, transparent around it. bad_data for an

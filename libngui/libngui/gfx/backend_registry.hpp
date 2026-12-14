@@ -35,6 +35,9 @@ class LIBNGUI_EXPORT BackendRegistry {
   BackendRegistry(const BackendRegistry&) = delete;
   /// Not copyable.
   BackendRegistry& operator=(const BackendRegistry&) = delete;
+  BackendRegistry(BackendRegistry&&) = delete;
+  BackendRegistry& operator=(BackendRegistry&&) = delete;
+  ~BackendRegistry() = default;
 
   /// The registry of the process, with "dump".
   static BackendRegistry& get_default();

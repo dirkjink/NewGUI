@@ -29,7 +29,6 @@ class Size {
   float height;
 
   inline Size();
-  Size(const Size& other) = default;
   inline Size(float width, float height);
 
   inline void set(float width, float height);
@@ -44,8 +43,6 @@ class Size {
 
   inline bool operator==(const Size& other) const;
   inline bool operator!=(const Size& other) const;
-
-  Size& operator=(const Size& other) = default;
 };
 
 inline Size::Size() : width(layout::size_unset), height(layout::size_unset) {}

@@ -72,8 +72,6 @@ RadioButton::RadioButton(std::string_view label,
           "", label, std::move(message),
           ViewFlag::will_draw | ViewFlag::navigable | ViewFlag::frame_events) {}
 
-RadioButton::~RadioButton() = default;
-
 void RadioButton::draw(look::DrawContext& context) {
   const gfx::Color base = view_color().value_or(
       context.palette.get(look::ColorRole::panel_background));

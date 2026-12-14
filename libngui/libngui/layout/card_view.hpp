@@ -21,8 +21,6 @@ class LIBNGUI_EXPORT CardView : public View {
  public:
   /// A card view called \a name.
   CardView(std::string_view name = "");
-  /// Destroys the view.
-  ~CardView() override;
 
   /// Takes only a CardLayout; nullptr for others.
   layout::Layout* set_layout(std::unique_ptr<layout::Layout> layout) override;

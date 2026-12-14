@@ -16,7 +16,6 @@ namespace ngui::layout::details {
 class ViewLayoutItem : public LayoutItem {
  public:
   ViewLayoutItem(View* view);
-  ~ViewLayoutItem() override;
 
   gfx::Size min_size() override;
   gfx::Size max_size() override;

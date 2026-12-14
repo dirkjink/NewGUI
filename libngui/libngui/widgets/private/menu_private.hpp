@@ -94,7 +94,12 @@ inline constexpr std::uint32_t menu_tracker_hook_tick = four_char_code("_MTH");
 
 class MenuTracking {
  public:
+  MenuTracking() = default;
   virtual ~MenuTracking() = default;
+  MenuTracking(const MenuTracking&) = delete;
+  MenuTracking& operator=(const MenuTracking&) = delete;
+  MenuTracking(MenuTracking&&) = delete;
+  MenuTracking& operator=(MenuTracking&&) = delete;
 
   virtual void track_mouse(std::uint32_t what, gfx::Point screen,
                            std::uint32_t buttons) = 0;

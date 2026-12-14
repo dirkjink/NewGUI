@@ -37,7 +37,12 @@ class LIBNGUI_EXPORT Clock {
   /// Identifies a scheduled action; never 0.
   using TimerId = std::uint64_t;
 
+  Clock() = default;
   virtual ~Clock() = default;
+  Clock(const Clock&) = delete;
+  Clock& operator=(const Clock&) = delete;
+  Clock(Clock&&) = delete;
+  Clock& operator=(Clock&&) = delete;
 
   /// The current time.
   [[nodiscard]] virtual Time now() const = 0;
@@ -66,6 +71,10 @@ class LIBNGUI_EXPORT SystemClock final : public Clock {
   SystemClock();
   /// Drops pending actions and joins the thread.
   ~SystemClock() override;
+  SystemClock(const SystemClock&) = delete;
+  SystemClock& operator=(const SystemClock&) = delete;
+  SystemClock(SystemClock&&) = delete;
+  SystemClock& operator=(SystemClock&&) = delete;
 
   /// The clock of the process.
   static SystemClock& instance();

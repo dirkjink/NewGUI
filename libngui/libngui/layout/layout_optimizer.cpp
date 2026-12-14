@@ -268,7 +268,7 @@ bool solve_equations(double** a, int n, double* b) {
 int find_dependency_pivot(double** a, const std::vector<int>& indices, int i,
                           int m, int n, int& column) {
   int pivot = i;
-  do {
+  while (column < n) {
     double pivot_value =
         std::fabs(a[indices[static_cast<std::size_t>(i)]][column]);
     for (int j = i + 1; j < m; j++) {
@@ -285,7 +285,7 @@ int find_dependency_pivot(double** a, const std::vector<int>& indices, int i,
     }
 
     column++;
-  } while (column < n);
+  }
 
   return pivot;
 }

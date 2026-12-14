@@ -53,6 +53,10 @@ class LIBNGUI_EXPORT TextField : public Control {
             std::unique_ptr<Message> message);
   /// Destroys the control and its text view.
   ~TextField() override;
+  TextField(const TextField&) = delete;
+  TextField& operator=(const TextField&) = delete;
+  TextField(TextField&&) = delete;
+  TextField& operator=(TextField&&) = delete;
 
   /// Replaces the text; while focused, it is selected.
   virtual void set_text(std::string_view text);

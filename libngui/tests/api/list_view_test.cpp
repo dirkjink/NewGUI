@@ -248,6 +248,10 @@ class RunningList {
     text::TextSystem::set_default(nullptr);
     Clock::set_default(nullptr);
   }
+  RunningList(const RunningList&) = delete;
+  RunningList& operator=(const RunningList&) = delete;
+  RunningList(RunningList&&) = delete;
+  RunningList& operator=(RunningList&&) = delete;
 
   void key(std::string_view bytes, ModifierFlags modifiers = {}) {
     Message message(msg_key_down);

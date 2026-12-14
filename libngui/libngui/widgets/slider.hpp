@@ -60,8 +60,6 @@ class LIBNGUI_EXPORT Slider : public Control {
          ThumbStyle thumb_type = ThumbStyle::block,
          ViewFlags flags = ViewFlag::navigable | ViewFlag::will_draw |
                            ViewFlag::frame_events);
-  /// Destroys the slider and its messages.
-  ~Slider() override;
 
   /// Takes the panel colors, its preferred size and checks its value.
   void attached_to_window() override;

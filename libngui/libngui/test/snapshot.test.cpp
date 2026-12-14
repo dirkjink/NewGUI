@@ -46,6 +46,10 @@ class TemporarySnapshots {
     std::error_code error;
     std::filesystem::remove_all(root_, error);
   }
+  TemporarySnapshots(const TemporarySnapshots&) = delete;
+  TemporarySnapshots& operator=(const TemporarySnapshots&) = delete;
+  TemporarySnapshots(TemporarySnapshots&&) = delete;
+  TemporarySnapshots& operator=(TemporarySnapshots&&) = delete;
 
   SnapshotSettings settings;
 

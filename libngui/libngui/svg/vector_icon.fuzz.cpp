@@ -36,6 +36,10 @@ LIBNGUI_FUZZ_TARGET(VectorIcon) {
   const struct Installed {
     Installed() { ngui::gfx::VectorIconRenderer::set_default(&renderer); }
     ~Installed() { ngui::gfx::VectorIconRenderer::set_default(nullptr); }
+    Installed(const Installed&) = delete;
+    Installed& operator=(const Installed&) = delete;
+    Installed(Installed&&) = delete;
+    Installed& operator=(Installed&&) = delete;
   } installed;
   const auto width = static_cast<float>(1 + (data[0] % 64));
   const auto height = static_cast<float>(1 + (data[1] % 64));

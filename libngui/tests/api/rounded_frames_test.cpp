@@ -256,6 +256,10 @@ class RoundApp {
     Application::set_window_frames(WindowFrames::system);
     text::TextSystem::set_default(nullptr);
   }
+  RoundApp(const RoundApp&) = delete;
+  RoundApp& operator=(const RoundApp&) = delete;
+  RoundApp(RoundApp&&) = delete;
+  RoundApp& operator=(RoundApp&&) = delete;
 
   Driver& drive() { return *driver_; }
 

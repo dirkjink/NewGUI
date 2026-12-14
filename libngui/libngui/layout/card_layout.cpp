@@ -26,8 +26,6 @@ namespace ngui::layout {
 CardLayout::CardLayout()
     : min_{0, 0}, max_{size_unlimited, size_unlimited}, preferred_{0, 0} {}
 
-CardLayout::~CardLayout() = default;
-
 LayoutItem* CardLayout::visible_item() const { return visible_item_; }
 
 std::int32_t CardLayout::visible_index() const {

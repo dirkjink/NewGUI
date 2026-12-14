@@ -91,8 +91,6 @@ ChannelControl::ChannelControl(std::string_view name, std::string_view label,
       channel_values_(static_cast<std::size_t>(std::max(channel_count, 0)), 0) {
 }
 
-ChannelControl::~ChannelControl() = default;
-
 void ChannelControl::message_received(Message* message) {
   if ((message->what == msg_get_property ||
        message->what == msg_set_property) &&

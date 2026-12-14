@@ -27,6 +27,10 @@ class SplitLayout : public AbstractLayout {
  public:
   SplitLayout(layout::Orientation orientation, float spacing = 0.0F);
   ~SplitLayout() override;
+  SplitLayout(const SplitLayout&) = delete;
+  SplitLayout& operator=(const SplitLayout&) = delete;
+  SplitLayout(SplitLayout&&) = delete;
+  SplitLayout& operator=(SplitLayout&&) = delete;
 
   void set_insets(float left, float top, float right, float bottom);
   void get_insets(float* left, float* top, float* right, float* bottom) const;

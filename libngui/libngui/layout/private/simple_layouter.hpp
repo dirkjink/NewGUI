@@ -24,6 +24,10 @@ class SimpleLayouter : public Layouter {
  public:
   SimpleLayouter(std::int32_t element_count, float spacing);
   ~SimpleLayouter() override;
+  SimpleLayouter(const SimpleLayouter&) = delete;
+  SimpleLayouter& operator=(const SimpleLayouter&) = delete;
+  SimpleLayouter(SimpleLayouter&&) = delete;
+  SimpleLayouter& operator=(SimpleLayouter&&) = delete;
 
   void add_constraints(std::int32_t element, std::int32_t length, float min,
                        float max, float preferred) override;

@@ -69,6 +69,10 @@ class LIBNGUI_EXPORT PopUpMenu : public Menu {
             MenuLayout layout = MenuLayout::in_column);
   /// Closes it first if it is open.
   ~PopUpMenu() override;
+  PopUpMenu(const PopUpMenu&) = delete;
+  PopUpMenu& operator=(const PopUpMenu&) = delete;
+  PopUpMenu(PopUpMenu&&) = delete;
+  PopUpMenu& operator=(PopUpMenu&&) = delete;
 
   /// Opens the menu with its left top corner at \a where (on the screen, moved
   /// onto it if needed) and tracks it; returns at once. Call it in the thread

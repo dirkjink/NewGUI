@@ -26,9 +26,6 @@ class Point {
 
   Point();
   Point(float x, float y);
-  Point(const Point& other) = default;
-
-  Point& operator=(const Point& other) = default;
   void set(float x, float y);
 
   void constrain_to(Rect rect);

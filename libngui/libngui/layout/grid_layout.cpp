@@ -81,8 +81,6 @@ GridLayout::GridLayout(float horizontal, float vertical) {
   v_spacing_ = vertical;
 }
 
-GridLayout::~GridLayout() = default;
-
 std::int32_t GridLayout::count_columns() const { return column_count_; }
 
 std::int32_t GridLayout::count_rows() const { return row_count_; }

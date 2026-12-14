@@ -54,6 +54,10 @@ class LIBNGUI_EXPORT DumpBackend : public extension::Backend {
   DumpBackend() = default;
   /// Detaches from ImageRegistry::get_default().
   ~DumpBackend() override;
+  DumpBackend(const DumpBackend&) = delete;
+  DumpBackend& operator=(const DumpBackend&) = delete;
+  DumpBackend(DumpBackend&&) = delete;
+  DumpBackend& operator=(DumpBackend&&) = delete;
 
   /// The core profile only.
   [[nodiscard]] extension::Caps capabilities() const override;

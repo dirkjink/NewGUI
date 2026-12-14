@@ -39,7 +39,6 @@ class LIBNGUI_EXPORT OptionPopUp : public OptionControl {
   OptionPopUp(std::string_view name, std::string_view label,
               std::unique_ptr<Message> message,
               ViewFlags flags = ViewFlag::will_draw);
-  ~OptionPopUp() override;
 
   /// Its menu field.
   MenuField* menu_field();

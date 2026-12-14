@@ -255,8 +255,6 @@ ColorControl::ColorControl(gfx::Point left_top, ColorControlLayout layout,
   init_data(layout, cell_size);
 }
 
-ColorControl::~ColorControl() = default;
-
 void ColorControl::init_data(ColorControlLayout layout, float size) {
   // NewGUI: the palette mode is chosen with set_palette_mode() (Haiku: the
   // main screen's color space was B_CMAP8)

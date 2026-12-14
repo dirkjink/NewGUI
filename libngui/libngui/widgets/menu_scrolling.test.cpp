@@ -200,6 +200,10 @@ class RunningLongMenu {
     text::TextSystem::set_default(nullptr);
     Clock::set_default(nullptr);
   }
+  RunningLongMenu(const RunningLongMenu&) = delete;
+  RunningLongMenu& operator=(const RunningLongMenu&) = delete;
+  RunningLongMenu(RunningLongMenu&&) = delete;
+  RunningLongMenu& operator=(RunningLongMenu&&) = delete;
 
   void mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons) {
     Message message(what);

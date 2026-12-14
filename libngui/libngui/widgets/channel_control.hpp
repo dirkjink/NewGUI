@@ -50,7 +50,6 @@ class LIBNGUI_EXPORT ChannelControl : public Control {
   ChannelControl(std::string_view name, std::string_view label,
                  std::unique_ptr<Message> model, std::int32_t channel_count = 1,
                  ViewFlags flags = ViewFlag::will_draw);
-  ~ChannelControl() override;
 
   void draw(look::DrawContext& context) override = 0;
   void mouse_down(gfx::Point where) override = 0;

@@ -70,6 +70,8 @@ class LookFrames {
 
   LookFrames(const LookFrames&) = delete;
   LookFrames& operator=(const LookFrames&) = delete;
+  LookFrames(LookFrames&&) = delete;
+  LookFrames& operator=(LookFrames&&) = delete;
 };
 
 // The look "stub-frame" (StubFrameLook, whose frame is the StubDecorator)
@@ -150,6 +152,10 @@ class FramedApp {
     driver_.reset();
     text::TextSystem::set_default(nullptr);
   }
+  FramedApp(const FramedApp&) = delete;
+  FramedApp& operator=(const FramedApp&) = delete;
+  FramedApp(FramedApp&&) = delete;
+  FramedApp& operator=(FramedApp&&) = delete;
 
   Driver& drive() { return *driver_; }
 

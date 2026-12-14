@@ -137,6 +137,10 @@ class RunningText {
     (void)window_.wait_for_looper_quit(5s);
     text::TextSystem::set_default(nullptr);
   }
+  RunningText(const RunningText&) = delete;
+  RunningText& operator=(const RunningText&) = delete;
+  RunningText(RunningText&&) = delete;
+  RunningText& operator=(RunningText&&) = delete;
 
   void key(std::string_view bytes, ModifierFlags modifiers = {}) {
     Message message(msg_key_down);

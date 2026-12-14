@@ -38,6 +38,10 @@ LIBNGUI_FUZZ_TARGET(SvgCursor) {
   const struct Installed {
     Installed() { gfx::VectorIconRenderer::set_default(&renderer); }
     ~Installed() { gfx::VectorIconRenderer::set_default(nullptr); }
+    Installed(const Installed&) = delete;
+    Installed& operator=(const Installed&) = delete;
+    Installed(Installed&&) = delete;
+    Installed& operator=(Installed&&) = delete;
   } installed;
   const float scale = 0.25F * static_cast<float>(1 + (data[0] % 16));
   const auto svg = data.subspan(1);

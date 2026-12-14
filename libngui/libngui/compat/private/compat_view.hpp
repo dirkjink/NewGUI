@@ -58,6 +58,8 @@ class CompatView {
 
   CompatView(const CompatView&) = delete;
   CompatView& operator=(const CompatView&) = delete;
+  CompatView(CompatView&&) = delete;
+  CompatView& operator=(CompatView&&) = delete;
 
   // Colors
 

@@ -166,6 +166,10 @@ class FontconfigSource final : public FontSource {
       : fc_(functions), config_(config) {}
 
   ~FontconfigSource() override { fc_->config_destroy(config_); }
+  FontconfigSource(const FontconfigSource&) = delete;
+  FontconfigSource& operator=(const FontconfigSource&) = delete;
+  FontconfigSource(FontconfigSource&&) = delete;
+  FontconfigSource& operator=(FontconfigSource&&) = delete;
 
   std::optional<FontLocation> fallback(
       char32_t code_point, const FontFamilyStyle& like) const override {

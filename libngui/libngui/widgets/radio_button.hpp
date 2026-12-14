@@ -37,8 +37,6 @@ class LIBNGUI_EXPORT RadioButton : public Control {
   /// A radio button for a layout, without a name.
   RadioButton(std::string_view label,
               std::unique_ptr<Message> message = nullptr);
-  /// Destroys the radio button.
-  ~RadioButton() override;
 
   /// The knob and the label by the look.
   void draw(look::DrawContext& context) override;

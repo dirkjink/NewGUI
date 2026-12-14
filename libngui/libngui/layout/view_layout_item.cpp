@@ -20,8 +20,6 @@ namespace ngui::layout::details {
 
 ViewLayoutItem::ViewLayoutItem(View* view) : view_(view) {}
 
-ViewLayoutItem::~ViewLayoutItem() = default;
-
 gfx::Size ViewLayoutItem::min_size() { return view_->min_size(); }
 
 gfx::Size ViewLayoutItem::max_size() { return view_->max_size(); }

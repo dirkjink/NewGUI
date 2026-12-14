@@ -74,8 +74,6 @@ class LIBNGUI_EXPORT Alert : public Window {
   Alert(std::string_view title, std::string_view text, std::string_view button1,
         std::string_view button2, std::string_view button3, ButtonWidth width,
         ButtonSpacing spacing, AlertType type = AlertType::info);
-  /// Destroys it.
-  ~Alert() override;
 
   /// What it is about.
   AlertType type() const;

@@ -46,6 +46,10 @@ class LIBNGUI_BLEND2D_EXPORT Blend2DBackend : public extension::Backend {
   Blend2DBackend();
   /// Detaches from ImageRegistry::get_default().
   ~Blend2DBackend() override;
+  Blend2DBackend(const Blend2DBackend&) = delete;
+  Blend2DBackend& operator=(const Blend2DBackend&) = delete;
+  Blend2DBackend(Blend2DBackend&&) = delete;
+  Blend2DBackend& operator=(Blend2DBackend&&) = delete;
 
   /// Adds "blend2d" to \a registry, after Skia (100) by default; false if it is
   /// there.

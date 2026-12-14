@@ -37,8 +37,6 @@ OptionControl::OptionControl(std::string_view name, std::string_view label,
                              std::unique_ptr<Message> message, ViewFlags flags)
     : Control(name, label, std::move(message), flags) {}
 
-OptionControl::~OptionControl() = default;
-
 void OptionControl::message_received(Message* message) {
   switch (message->what) {
     case option_control_value: {

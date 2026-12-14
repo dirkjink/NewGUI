@@ -342,7 +342,12 @@ class LIBNGUI_EXPORT ControlLook {
   /// Version of this interface, checked by look plugins (L12).
   static constexpr std::uint32_t interface_version = 23;
 
+  ControlLook() = default;
   virtual ~ControlLook() = default;
+  ControlLook(const ControlLook&) = delete;
+  ControlLook& operator=(const ControlLook&) = delete;
+  ControlLook(ControlLook&&) = delete;
+  ControlLook& operator=(ControlLook&&) = delete;
 
   /// Who this look is.
   [[nodiscard]] virtual LookInfo info() const = 0;

@@ -41,7 +41,6 @@ class LIBNGUI_EXPORT OptionControl : public Control {
   OptionControl(std::string_view name, std::string_view label,
                 std::unique_ptr<Message> message,
                 ViewFlags flags = ViewFlag::will_draw);
-  ~OptionControl() override;
 
   /// option_control_value: takes its "be:value" and invokes; otherwise as
   /// Control's.

@@ -69,11 +69,16 @@ struct Recorder {
   std::uint64_t first_new_serial = 0;
   // the serial of window n
 
+  Recorder() = default;
   ~Recorder() {
     if (file != nullptr) {
       (void)std::fclose(file);
     }
   }
+  Recorder(const Recorder&) = delete;
+  Recorder& operator=(const Recorder&) = delete;
+  Recorder(Recorder&&) = delete;
+  Recorder& operator=(Recorder&&) = delete;
 };
 
 // The running recorder. Not std::atomic<std::shared_ptr>: libc++ (Xcode's)

@@ -254,6 +254,10 @@ class TextView::UndoBuffer {
   }
 
   virtual ~UndoBuffer() = default;
+  UndoBuffer(const UndoBuffer&) = delete;
+  UndoBuffer& operator=(const UndoBuffer&) = delete;
+  UndoBuffer(UndoBuffer&&) = delete;
+  UndoBuffer& operator=(UndoBuffer&&) = delete;
 
   void undo(Clipboard* clipboard) {
     redo_ ? redo_self(clipboard) : undo_self(clipboard);

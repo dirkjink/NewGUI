@@ -58,6 +58,8 @@ class InstalledRenderer {
   ~InstalledRenderer() { gfx::VectorIconRenderer::set_default(nullptr); }
   InstalledRenderer(const InstalledRenderer&) = delete;
   InstalledRenderer& operator=(const InstalledRenderer&) = delete;
+  InstalledRenderer(InstalledRenderer&&) = delete;
+  InstalledRenderer& operator=(InstalledRenderer&&) = delete;
 
  private:
   svg::LunaSvgRenderer renderer_;

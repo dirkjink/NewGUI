@@ -113,7 +113,12 @@ struct LIBNGUI_EXPORT PrintPage {
 /// with set_default(); PrintJob uses that one.
 class LIBNGUI_EXPORT PrintService {
  public:
+  PrintService() = default;
   virtual ~PrintService() = default;
+  PrintService(const PrintService&) = delete;
+  PrintService& operator=(const PrintService&) = delete;
+  PrintService(PrintService&&) = delete;
+  PrintService& operator=(PrintService&&) = delete;
 
   /// The printers there are now.
   [[nodiscard]] virtual std::vector<PrinterInfo> printers() const = 0;
@@ -161,6 +166,8 @@ class LIBNGUI_EXPORT PrintJob {
   ~PrintJob();
   PrintJob(const PrintJob&) = delete;
   PrintJob& operator=(const PrintJob&) = delete;
+  PrintJob(PrintJob&&) = delete;
+  PrintJob& operator=(PrintJob&&) = delete;
 
   /// Shows the page setup panel (paper, orientation, scale) in front of the
   /// window whose thread calls, and returns at once with the panel's messenger.

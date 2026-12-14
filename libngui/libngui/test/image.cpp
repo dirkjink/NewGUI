@@ -53,6 +53,8 @@ class PngImage {
 
   PngImage(const PngImage&) = delete;
   PngImage& operator=(const PngImage&) = delete;
+  PngImage(PngImage&&) = delete;
+  PngImage& operator=(PngImage&&) = delete;
 
   png_image* operator->() { return &image_; }
 

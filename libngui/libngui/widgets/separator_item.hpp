@@ -17,8 +17,6 @@ class LIBNGUI_EXPORT SeparatorItem : public MenuItem {
  public:
   /// A separator.
   SeparatorItem();
-  /// Destroys it.
-  ~SeparatorItem() override;
 
   /// Does nothing: a separator stays disabled.
   void set_enabled(bool enable) override;

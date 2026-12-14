@@ -25,8 +25,6 @@ class LIBNGUI_EXPORT GroupLayout : public TwoDimensionalLayout {
   /// A row (Horizontal) or a column (Vertical).
   GroupLayout(layout::Orientation orientation,
               float spacing = use_default_spacing);
-  /// Destroys the layout.
-  ~GroupLayout() override;
 
   /// The spacing between items, constants resolved.
   [[nodiscard]] float spacing() const;

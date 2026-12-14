@@ -119,6 +119,10 @@ class WellApp {
     driver_.reset();
     text::TextSystem::set_default(nullptr);
   }
+  WellApp(const WellApp&) = delete;
+  WellApp& operator=(const WellApp&) = delete;
+  WellApp(WellApp&&) = delete;
+  WellApp& operator=(WellApp&&) = delete;
 
   Driver& drive() { return *driver_; }
 

@@ -28,6 +28,10 @@ class LIBNGUI_EXPORT TwoDimensionalLayout : public AbstractLayout {
   TwoDimensionalLayout();
   /// Leaves the layouts it is aligned with.
   ~TwoDimensionalLayout() override;
+  TwoDimensionalLayout(const TwoDimensionalLayout&) = delete;
+  TwoDimensionalLayout& operator=(const TwoDimensionalLayout&) = delete;
+  TwoDimensionalLayout(TwoDimensionalLayout&&) = delete;
+  TwoDimensionalLayout& operator=(TwoDimensionalLayout&&) = delete;
 
   /// Space between the layout area and the items.
   void set_insets(float left, float top, float right, float bottom);

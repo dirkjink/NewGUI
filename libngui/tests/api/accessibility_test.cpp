@@ -173,6 +173,10 @@ class WindowApp {
     (void)window_.wait_for_looper_quit(5s);
     text::TextSystem::set_default(nullptr);
   }
+  WindowApp(const WindowApp&) = delete;
+  WindowApp& operator=(const WindowApp&) = delete;
+  WindowApp(WindowApp&&) = delete;
+  WindowApp& operator=(WindowApp&&) = delete;
 
   Driver& drive() { return driver_; }
 

@@ -389,10 +389,15 @@ std::atomic<int> farewell_count = 0;
 // A thread_local object whose destructor takes its time, as a thread's
 // cleanup may: it counts in farewell_count only after a pause.
 struct LateFarewell {
+  LateFarewell() = default;
   ~LateFarewell() {
     std::this_thread::sleep_for(200ms);
     farewell_count++;
   }
+  LateFarewell(const LateFarewell&) = delete;
+  LateFarewell& operator=(const LateFarewell&) = delete;
+  LateFarewell(LateFarewell&&) = delete;
+  LateFarewell& operator=(LateFarewell&&) = delete;
 };
 
 // Gives the calling thread its LateFarewell.

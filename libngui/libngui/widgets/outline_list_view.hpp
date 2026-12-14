@@ -56,8 +56,6 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
                            ViewFlags flags = ViewFlag::will_draw |
                                              ViewFlag::frame_events |
                                              ViewFlag::navigable);
-  /// Destroys the view and all its items.
-  ~OutlineListView() override;
 
   /// A click on a latch expands or collapses.
   void mouse_down(gfx::Point where) override;

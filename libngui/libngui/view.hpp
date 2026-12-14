@@ -223,6 +223,10 @@ class LIBNGUI_EXPORT View : public Handler {
   explicit View(std::string_view name, ViewFlags flags = ViewFlag::will_draw);
   /// Destroys its children; a parent must remove it first (remove_child()).
   ~View() override;
+  View(const View&) = delete;
+  View& operator=(const View&) = delete;
+  View(View&&) = delete;
+  View& operator=(View&&) = delete;
 
   // The tree
 

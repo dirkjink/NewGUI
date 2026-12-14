@@ -288,8 +288,6 @@ Alert::Alert(std::string_view title, std::string_view text,
   init(text, button1, button2, button3, width, spacing, type);
 }
 
-Alert::~Alert() = default;
-
 AlertType Alert::type() const { return type_; }
 
 void Alert::set_type(AlertType type) { type_ = type; }

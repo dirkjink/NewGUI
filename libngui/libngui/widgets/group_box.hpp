@@ -45,6 +45,10 @@ class LIBNGUI_EXPORT GroupBox : public View {
   explicit GroupBox(BorderStyle border, std::unique_ptr<View> child = nullptr);
   /// Destroys the box, its label view and children.
   ~GroupBox() override;
+  GroupBox(const GroupBox&) = delete;
+  GroupBox& operator=(const GroupBox&) = delete;
+  GroupBox(GroupBox&&) = delete;
+  GroupBox& operator=(GroupBox&&) = delete;
 
   /// Plain, fancy or no border.
   virtual void set_border(BorderStyle border);

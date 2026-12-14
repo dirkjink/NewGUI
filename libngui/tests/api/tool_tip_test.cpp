@@ -192,6 +192,10 @@ class RunningTips {
     text::TextSystem::set_default(nullptr);
     Clock::set_default(nullptr);
   }
+  RunningTips(const RunningTips&) = delete;
+  RunningTips& operator=(const RunningTips&) = delete;
+  RunningTips(RunningTips&&) = delete;
+  RunningTips& operator=(RunningTips&&) = delete;
 
   // The mouse moved to \a where in the window's content area.
   void move(gfx::Point where, bool exited = false) {

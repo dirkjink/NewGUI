@@ -100,8 +100,6 @@ ListView::ListView(std::string_view name, ListViewType type, ViewFlags flags)
   init_object(type);
 }
 
-ListView::~ListView() = default;
-
 // #pragma mark -
 
 void ListView::draw(look::DrawContext& context) {
@@ -291,9 +289,10 @@ void ListView::on_up_arrow(bool extend) {
       // NewGUI: selection_changed() may have changed the list
       // (and the anchor with it)
       if (anchor_index_ > 0) {
-        do {
+        anchor_index_--;
+        while (anchor_index_ > 0 && !item_at(anchor_index_)->is_enabled()) {
           anchor_index_--;
-        } while (anchor_index_ > 0 && !item_at(anchor_index_)->is_enabled());
+        }
       }
     }
   }
@@ -320,9 +319,10 @@ void ListView::on_down_arrow(bool extend) {
       // (and the anchor with it)
       const std::int32_t last = count_items() - 1;
       if (anchor_index_ < last) {
-        do {
+        anchor_index_++;
+        while (anchor_index_ < last && !item_at(anchor_index_)->is_enabled()) {
           anchor_index_++;
-        } while (anchor_index_ < last && !item_at(anchor_index_)->is_enabled());
+        }
       }
     }
   }

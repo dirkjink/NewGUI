@@ -125,8 +125,6 @@ Slider::Slider(std::string_view name, std::string_view label,
   set_value(0);
 }
 
-Slider::~Slider() = default;
-
 void Slider::init_bar_color() {
   const look::Palette palette = look::Palette::current();
   set_bar_color(look().slider_bar_color(

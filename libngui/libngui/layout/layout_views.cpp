@@ -37,8 +37,6 @@ GroupView::GroupView(std::string_view name, layout::Orientation orientation,
   View::set_layout(std::make_unique<GroupLayout>(orientation, spacing));
 }
 
-GroupView::~GroupView() = default;
-
 layout::Layout* GroupView::set_layout(std::unique_ptr<layout::Layout> layout) {
   // only BGroupLayouts are allowed
   if (dynamic_cast<GroupLayout*>(layout.get()) == nullptr) {
@@ -65,8 +63,6 @@ GridView::GridView(std::string_view name, float horizontal_spacing,
       std::make_unique<GridLayout>(horizontal_spacing, vertical_spacing));
 }
 
-GridView::~GridView() = default;
-
 layout::Layout* GridView::set_layout(std::unique_ptr<layout::Layout> layout) {
   // only BGridLayouts are allowed
   if (dynamic_cast<GridLayout*>(layout.get()) == nullptr) {
@@ -86,8 +82,6 @@ CardView::CardView(std::string_view name) : View(name, ViewFlags()) {
   set_view_color(look::ColorRole::panel_background);
   View::set_layout(std::make_unique<CardLayout>());
 }
-
-CardView::~CardView() = default;
 
 layout::Layout* CardView::set_layout(std::unique_ptr<layout::Layout> layout) {
   if (dynamic_cast<CardLayout*>(layout.get()) == nullptr) {

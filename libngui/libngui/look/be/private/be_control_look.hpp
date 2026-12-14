@@ -32,6 +32,10 @@ class BeControlLook : public ControlLook {
  public:
   BeControlLook(const text::TextSystem& text, const look::Palette& palette);
   virtual ~BeControlLook();
+  BeControlLook(const BeControlLook&) = delete;
+  BeControlLook& operator=(const BeControlLook&) = delete;
+  BeControlLook(BeControlLook&&) = delete;
+  BeControlLook& operator=(BeControlLook&&) = delete;
 
   [[nodiscard]] virtual layout::Alignment default_label_alignment() const;
   [[nodiscard]] virtual float default_label_spacing() const;

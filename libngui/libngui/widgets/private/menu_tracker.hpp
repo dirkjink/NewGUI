@@ -42,6 +42,10 @@ class MenuTracker : public MenuTracking {
   // \a root is a menu bar or a stand-alone pop-up menu.
   explicit MenuTracker(widgets::Menu* root);
   ~MenuTracker() override;
+  MenuTracker(const MenuTracker&) = delete;
+  MenuTracker& operator=(const MenuTracker&) = delete;
+  MenuTracker(MenuTracker&&) = delete;
+  MenuTracker& operator=(MenuTracker&&) = delete;
 
   [[nodiscard]] bool is_tracking() const;
   // Expires with the tracker: who calls stop() and goes on

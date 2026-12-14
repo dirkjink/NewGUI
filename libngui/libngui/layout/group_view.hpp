@@ -26,8 +26,6 @@ class LIBNGUI_EXPORT GroupView : public View {
   GroupView(std::string_view name,
             layout::Orientation orientation = layout::Orientation::horizontal,
             float spacing = use_default_spacing);
-  /// Destroys the view.
-  ~GroupView() override;
 
   /// Takes only a GroupLayout; nullptr for others.
   layout::Layout* set_layout(std::unique_ptr<layout::Layout> layout) override;

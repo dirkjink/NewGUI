@@ -45,6 +45,10 @@ class RemoteServer {
   static std::expected<std::unique_ptr<RemoteServer>, Error> start(
       const std::filesystem::path& path, const Messenger& application);
   ~RemoteServer();
+  RemoteServer(const RemoteServer&) = delete;
+  RemoteServer& operator=(const RemoteServer&) = delete;
+  RemoteServer(RemoteServer&&) = delete;
+  RemoteServer& operator=(RemoteServer&&) = delete;
   // stops the thread and removes the socket
 
   [[nodiscard]] const std::filesystem::path& path() const;

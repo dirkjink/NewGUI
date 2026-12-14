@@ -128,6 +128,10 @@ class LIBNGUI_EXPORT Application : public Looper {
   Application(std::string_view signature, int argc = 0, char** argv = nullptr);
   /// Ends app_messenger().
   ~Application() override;
+  Application(const Application&) = delete;
+  Application& operator=(const Application&) = delete;
+  Application(Application&&) = delete;
+  Application& operator=(Application&&) = delete;
 
   /// The window system for this application, before run(); its loop then waits
   /// for the platform's events and the messages together, and

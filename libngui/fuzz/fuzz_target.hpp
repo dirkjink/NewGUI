@@ -26,6 +26,15 @@ class FuzzTargetRegistration {
 /// (and thus a finding) in the libFuzzer build.
 void fuzz_check_failed(const char* expression, const char* file, int line);
 
+/// Calls fuzz_check_failed() unless \a passed: the function behind
+/// LIBNGUI_FUZZ_CHECK.
+inline void fuzz_check(bool passed, const char* expression, const char* file,
+                       int line) {
+  if (!passed) {
+    fuzz_check_failed(expression, file, line);
+  }
+}
+
 }  // namespace ngui::test
 
 /// Defines the fuzz target \a Name; the function body follows the macro. The
@@ -45,8 +54,6 @@ void fuzz_check_failed(const char* expression, const char* file, int line);
   void NguiFuzz##Name::run(std::span<const std::uint8_t> data)
 
 /// Checks an invariant inside a fuzz target.
-#define LIBNGUI_FUZZ_CHECK(condition)                                  \
-  do {                                                                 \
-    if (!(condition))                                                  \
-      ::ngui::test::fuzz_check_failed(#condition, __FILE__, __LINE__); \
-  } while (false)
+#define LIBNGUI_FUZZ_CHECK(condition)                                          \
+  ::ngui::test::fuzz_check(static_cast<bool>(condition), #condition, __FILE__, \
+                           __LINE__)

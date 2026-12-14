@@ -114,6 +114,10 @@ class Session {
     (void)window_.wait_for_looper_quit(5s);
     text::TextSystem::set_default(nullptr);
   }
+  Session(const Session&) = delete;
+  Session& operator=(const Session&) = delete;
+  Session(Session&&) = delete;
+  Session& operator=(Session&&) = delete;
 
   // \a message to the application, the reply.
   Message ask(const Message& message) {

@@ -213,6 +213,10 @@ class FileSizeLimit {
     }
     (void)std::signal(SIGXFSZ, previous_handler_);
   }
+  FileSizeLimit(const FileSizeLimit&) = delete;
+  FileSizeLimit& operator=(const FileSizeLimit&) = delete;
+  FileSizeLimit(FileSizeLimit&&) = delete;
+  FileSizeLimit& operator=(FileSizeLimit&&) = delete;
 
   [[nodiscard]] bool is_set() const { return set_; }
 

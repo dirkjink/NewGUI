@@ -98,8 +98,6 @@ DecimalSpinner::DecimalSpinner(std::string_view name, std::string_view label,
   init_object();
 }
 
-DecimalSpinner::~DecimalSpinner() = default;
-
 std::expected<void, Error> DecimalSpinner::get_supported_suites(
     Message* message) {
   if (message == nullptr) {

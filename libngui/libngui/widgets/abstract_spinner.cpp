@@ -509,6 +509,10 @@ class AbstractSpinner::LabelLayoutItem : public layout::AbstractLayoutItem {
       parent_->layout_data_.label_layout_item = nullptr;
     }
   }
+  LabelLayoutItem(const LabelLayoutItem&) = delete;
+  LabelLayoutItem& operator=(const LabelLayoutItem&) = delete;
+  LabelLayoutItem(LabelLayoutItem&&) = delete;
+  LabelLayoutItem& operator=(LabelLayoutItem&&) = delete;
 
   [[nodiscard]] gfx::Rect frame_in_parent() const {
     const gfx::Rect parent = parent_->frame();
@@ -583,6 +587,10 @@ class AbstractSpinner::TextViewLayoutItem : public layout::AbstractLayoutItem {
       parent_->layout_data_.text_view_layout_item = nullptr;
     }
   }
+  TextViewLayoutItem(const TextViewLayoutItem&) = delete;
+  TextViewLayoutItem& operator=(const TextViewLayoutItem&) = delete;
+  TextViewLayoutItem(TextViewLayoutItem&&) = delete;
+  TextViewLayoutItem& operator=(TextViewLayoutItem&&) = delete;
 
   [[nodiscard]] gfx::Rect frame_in_parent() const {
     const gfx::Rect parent = parent_->frame();
