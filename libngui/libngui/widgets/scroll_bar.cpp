@@ -107,8 +107,14 @@ constexpr std::uint32_t msg_repeat = four_char_code("_SBR");
 // B_SECONDARY_MOUSE_BUTTON
 constexpr std::int32_t secondary_mouse_button = 2;
 
-std::mutex scroll_bar_info_lock;
-ScrollBarInfo scroll_bar_info;
+std::mutex& scroll_bar_info_lock() {
+  static std::mutex value;
+  return value;
+}
+ScrollBarInfo& shared_scroll_bar_info() {
+  static ScrollBarInfo value;
+  return value;
+}
 
 Rect to_brect(const gfx::Rect& rect) {
   return {rect.x0, rect.y0, rect.x1 - 1, rect.y1 - 1};
@@ -183,8 +189,8 @@ std::int32_t horizontal_arrow_at(Point where, const Rect& bounds,
 }  // namespace
 
 ScrollBarInfo get_scroll_bar_info() {
-  const std::lock_guard lock(scroll_bar_info_lock);
-  return scroll_bar_info;
+  const std::lock_guard lock(scroll_bar_info_lock());
+  return shared_scroll_bar_info();
 }
 
 std::expected<void, Error> set_scroll_bar_info(const ScrollBarInfo& info) {
@@ -195,8 +201,8 @@ std::expected<void, Error> set_scroll_bar_info(const ScrollBarInfo& info) {
         Error{.code = ErrorCode::invalid_argument,
               .message = "minKnobSize must be within 9 .. 50"});
   }
-  const std::lock_guard lock(scroll_bar_info_lock);
-  scroll_bar_info = info;
+  const std::lock_guard lock(scroll_bar_info_lock());
+  shared_scroll_bar_info() = info;
   return {};
 }
 

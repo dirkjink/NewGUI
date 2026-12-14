@@ -17,9 +17,9 @@
 
 #include <array>
 #include <bit>
-#include <cinttypes>
 #include <cstdio>
 #include <cstring>
+#include <format>
 #include <string_view>
 #include <type_traits>
 #include <unordered_set>
@@ -188,23 +188,23 @@ std::string code_text(TypeCode type) {
 // Color) to \a text.
 template <typename T>
 void append_geometry_text(std::string& text, const T& value) {
-  std::array<char, 64> buffer{};
   if constexpr (std::is_same_v<T, gfx::Point>) {
-    std::snprintf(buffer.data(), buffer.size(), " (%g %g)",
-                  static_cast<double>(value.x), static_cast<double>(value.y));
+    text += std::format(" ({:g} {:g})", static_cast<double>(value.x),
+                        static_cast<double>(value.y));
   } else if constexpr (std::is_same_v<T, gfx::Rect>) {
-    std::snprintf(buffer.data(), buffer.size(), " [%g %g %g %g]",
-                  static_cast<double>(value.x0), static_cast<double>(value.y0),
-                  static_cast<double>(value.x1), static_cast<double>(value.y1));
+    text += std::format(" [{:g} {:g} {:g} {:g}]", static_cast<double>(value.x0),
+                        static_cast<double>(value.y0),
+                        static_cast<double>(value.x1),
+                        static_cast<double>(value.y1));
   } else if constexpr (std::is_same_v<T, gfx::Size>) {
-    std::snprintf(buffer.data(), buffer.size(), " %gx%g",
-                  static_cast<double>(value.w), static_cast<double>(value.h));
+    text += std::format(" {:g}x{:g}", static_cast<double>(value.w),
+                        static_cast<double>(value.h));
   } else {
-    std::snprintf(buffer.data(), buffer.size(), " (%g %g %g %g)",
-                  static_cast<double>(value.r), static_cast<double>(value.g),
-                  static_cast<double>(value.b), static_cast<double>(value.a));
+    text +=
+        std::format(" ({:g} {:g} {:g} {:g})", static_cast<double>(value.r),
+                    static_cast<double>(value.g), static_cast<double>(value.b),
+                    static_cast<double>(value.a));
   }
-  text += buffer.data();
 }
 
 // Appends the text of the nested message \a message to \a text, indented.
@@ -224,22 +224,14 @@ void append_nested_text(std::string& text, const Message& message) {
 // Appends the text of the item value \a value to \a text (to_string()).
 template <typename T>
 void append_value_text(std::string& text, const T& value) {
-  // NOLINTNEXTLINE(misc-const-correctness): snprintf() writes it
-  std::array<char, 64> buffer{};
   if constexpr (std::is_same_v<T, bool>) {
     text += value ? " true" : " false";
   } else if constexpr (std::is_integral_v<T> && std::is_signed_v<T>) {
-    std::snprintf(buffer.data(), buffer.size(), " %" PRId64,
-                  static_cast<std::int64_t>(value));
-    text += buffer.data();
+    text += std::format(" {}", static_cast<std::int64_t>(value));
   } else if constexpr (std::is_unsigned_v<T>) {
-    std::snprintf(buffer.data(), buffer.size(), " %" PRIu64,
-                  static_cast<std::uint64_t>(value));
-    text += buffer.data();
+    text += std::format(" {}", static_cast<std::uint64_t>(value));
   } else if constexpr (std::is_floating_point_v<T>) {
-    std::snprintf(buffer.data(), buffer.size(), " %g",
-                  static_cast<double>(value));
-    text += buffer.data();
+    text += std::format(" {:g}", static_cast<double>(value));
   } else if constexpr (std::is_same_v<T, std::string>) {
     text += " \"" + value + "\"";
   } else if constexpr (std::is_same_v<T, gfx::Point> ||
@@ -248,13 +240,10 @@ void append_value_text(std::string& text, const T& value) {
                        std::is_same_v<T, gfx::Color>) {
     append_geometry_text(text, value);
   } else if constexpr (std::is_same_v<T, const void*>) {
-    std::snprintf(buffer.data(), buffer.size(), " %p", value);
-    text += buffer.data();
+    text += std::format(" {}", value);
   } else if constexpr (std::is_same_v<T, layout::Alignment>) {
-    std::snprintf(buffer.data(), buffer.size(), " (%d %d)",
-                  static_cast<int>(value.horizontal),
-                  static_cast<int>(value.vertical));
-    text += buffer.data();
+    text += std::format(" ({} {})", static_cast<int>(value.horizontal),
+                        static_cast<int>(value.vertical));
   } else if constexpr (std::is_same_v<T, Messenger>) {
     text += value.is_valid() ? " messenger" : " invalid messenger";
   } else if constexpr (std::is_same_v<T, std::shared_ptr<const Message>>) {

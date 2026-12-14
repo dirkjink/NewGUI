@@ -46,7 +46,10 @@ struct Drawn {
   float opacity;
   look::ControlStateFlags flags;
 };
-std::vector<Drawn> drawn;
+std::vector<Drawn>& drawn() {
+  static std::vector<Drawn> value;
+  return value;
+}
 
 // A look whose scroll bars lie over the content; it records them into
 // drawn.
@@ -68,7 +71,7 @@ class OverlayLook : public StubLook {
                                look::ControlStateFlags flags,
                                layout::Orientation /*orientation*/,
                                float opacity) const override {
-    drawn.push_back({opacity, flags});
+    drawn().push_back({opacity, flags});
   }
 };
 
@@ -177,37 +180,37 @@ TEST(OverlayScrollBarTest, ItShowsWhileItScrollsAndFadesOut) {
           gfx::Rect{0, 0, 200, 15}, "bar", nullptr, 0.0F, 100.0F,
           layout::Orientation::horizontal)));
   bar->set_proportion(0.25F);
-  drawn.clear();
+  drawn().clear();
 
   // When / Then
   record(*bar);
-  EXPECT_TRUE(drawn.empty());
+  EXPECT_TRUE(drawn().empty());
 
   bar->set_value(10.0F);
   record(*bar);
-  ASSERT_EQ(drawn.size(), 1U);
-  EXPECT_EQ(drawn.back().opacity, 1);
+  ASSERT_EQ(drawn().size(), 1U);
+  EXPECT_EQ(drawn().back().opacity, 1);
 
   clock.advance(1100ms);
   record(*bar);
-  ASSERT_EQ(drawn.size(), 2U);
-  EXPECT_NEAR(drawn.back().opacity, 0.6F, 0.01F);
+  ASSERT_EQ(drawn().size(), 2U);
+  EXPECT_NEAR(drawn().back().opacity, 0.6F, 0.01F);
 
   clock.advance(200ms);
   record(*bar);
-  EXPECT_EQ(drawn.size(), 2U);
+  EXPECT_EQ(drawn().size(), 2U);
 
   bar->mouse_moved({50, 5}, MouseTransit::entered, nullptr);
   clock.advance(5s);
   record(*bar);
-  ASSERT_EQ(drawn.size(), 3U);
-  EXPECT_EQ(drawn.back().opacity, 1);
-  EXPECT_TRUE(drawn.back().flags.has(look::ControlState::hover));
+  ASSERT_EQ(drawn().size(), 3U);
+  EXPECT_EQ(drawn().back().opacity, 1);
+  EXPECT_TRUE(drawn().back().flags.has(look::ControlState::hover));
 
   bar->mouse_moved({50, 50}, MouseTransit::exited, nullptr);
   clock.advance(1300ms);
   record(*bar);
-  EXPECT_EQ(drawn.size(), 3U);
+  EXPECT_EQ(drawn().size(), 3U);
 
   Clock::set_default(nullptr);
 }

@@ -114,8 +114,8 @@ void CompatView::set_drawing_mode(DrawingMode mode) {
   // counterpart in the core profile (16).
 #ifndef NDEBUG
   if (mode == DrawingMode::invert) {
-    std::fprintf(stderr,
-                 "ngui::compat::CompatView: B_OP_INVERT is not supported\n");
+    std::fputs("ngui::compat::CompatView: B_OP_INVERT is not supported\n",
+               stderr);
   }
 #endif
   state_.mode = mode;
@@ -210,9 +210,10 @@ std::optional<gfx::Paint> CompatView::make_paint(const GradientLinear& gradient,
   }
 #ifndef NDEBUG
   if (color_stops.size() > 4) {
-    std::fprintf(stderr,
-                 "ngui::compat::CompatView: a gradient with more than four "
-                 "stops is cut to four\n");
+    std::fputs(
+        "ngui::compat::CompatView: a gradient with more than four stops is cut "
+        "to four\n",
+        stderr);
   }
 #endif
   std::vector<gfx::GradientStop> stops;

@@ -26,6 +26,7 @@
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
+#include <format>
 #include <memory>
 #include <optional>
 #include <string>
@@ -383,7 +384,7 @@ int run(int argc, char** argv) {
   gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
   auto text = text::FontTextSystem::create_bundled();
   if (!text.has_value()) {
-    std::fprintf(stderr, "%s\n", text.error().message.c_str());
+    std::fputs(std::format("{}\n", text.error().message).c_str(), stderr);
     return 1;
   }
   text::TextSystem::set_default(text->get());

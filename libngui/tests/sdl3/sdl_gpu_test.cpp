@@ -25,6 +25,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <expected>
+#include <format>
 #include <future>
 #include <memory>
 #include <string>
@@ -243,7 +244,7 @@ TEST(SdlGpuTest, AWindowShowsOnTheGpuWhatItDraws) {
 // ever. Each test runs in a process of its own (gtest_discover_tests), so
 // only this test fails.
 [[noreturn]] void fail_deadlocked(const char* what) {
-  std::fprintf(stderr, "FAILED: deadlock: %s\n", what);
+  std::fputs(std::format("FAILED: deadlock: {}\n", what).c_str(), stderr);
   std::fflush(stderr);
   std::_Exit(1);
 }

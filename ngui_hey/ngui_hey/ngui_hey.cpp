@@ -13,6 +13,7 @@
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
+#include <format>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -100,8 +101,11 @@ std::optional<int> read_options(int argc, char** argv, Options& options) {
       options.output = true;
     } else if (option == "-l") {
       for (const remote::Endpoint& endpoint : remote::list_applications()) {
-        std::printf("%lld\t%s\n", static_cast<long long>(endpoint.process),
-                    endpoint.signature.c_str());
+        std::fputs(
+            std::format("{}\t{}\n", static_cast<long long>(endpoint.process),
+                        endpoint.signature)
+                .c_str(),
+            stdout);
       }
       return EXIT_SUCCESS;
     } else if (option == "-h" || option == "--help") {
@@ -131,7 +135,8 @@ int send_to(const std::vector<remote::Endpoint>& targets,
     const auto reply = client->send(message);
     if (!reply.has_value()) {
       if (!silent) {
-        std::fprintf(stderr, "ngui-hey: %s\n", reply.error().message.c_str());
+        std::fputs(std::format("ngui-hey: {}\n", reply.error().message).c_str(),
+                   stderr);
       }
       continue;
     }
@@ -165,7 +170,8 @@ int run(int argc, char** argv) {
   const auto message = remote::details::parse_hey_command(words);
   if (!message.has_value()) {
     if (!silent) {
-      std::fprintf(stderr, "ngui-hey: %s\n", message.error().message.c_str());
+      std::fputs(std::format("ngui-hey: {}\n", message.error().message).c_str(),
+                 stderr);
     }
     return 2;
   }
@@ -173,10 +179,11 @@ int run(int argc, char** argv) {
       matching(remote::list_applications(), argv[at]);
   if (targets.empty()) {
     if (!silent) {
-      std::fprintf(stderr,
-                   "ngui-hey: no application \"%s\" allows remote control "
-                   "(see ngui-hey -l)\n",
-                   argv[at]);
+      std::fputs(std::format("ngui-hey: no application \"{}\" allows remote "
+                             "control (see ngui-hey -l)\n",
+                             argv[at])
+                     .c_str(),
+                 stderr);
     }
     return 1;
   }

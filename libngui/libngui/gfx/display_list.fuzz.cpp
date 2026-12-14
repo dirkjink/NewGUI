@@ -22,7 +22,10 @@ using ngui::gfx::OpCode;
 
 // Where the values read by touch() go, so that the reads are not optimized
 // away.
-volatile std::uint64_t sink = 0;
+volatile std::uint64_t& sink() {
+  static volatile std::uint64_t value = 0;
+  return value;
+}
 
 // Sums up the rectangles of every clip of the list.
 std::uint64_t touch_clips(const DisplayList& list) {
@@ -102,7 +105,7 @@ std::uint32_t touch(const DisplayList& list) {
   for (const auto& child : list.children()) {
     touch(*child);
   }
-  sink = sink + sum;
+  sink() = sink() + sum;
   return count;
 }
 

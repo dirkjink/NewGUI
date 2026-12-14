@@ -1819,8 +1819,11 @@ std::expected<CreatedWindow, Error> create_top_level_window(
       created.gpu_surface = std::move(made->surface);
     } else if (!data.gpu_warned) {
       data.gpu_warned = true;
-      std::fprintf(stderr, "ngui: no GPU rendering (%s), drawing on the CPU\n",
-                   made.error().c_str());
+      std::fputs(
+          std::format("ngui: no GPU rendering ({}), drawing on the CPU\n",
+                      made.error())
+              .c_str(),
+          stderr);
     }
   }
   if (created.window == nullptr) {

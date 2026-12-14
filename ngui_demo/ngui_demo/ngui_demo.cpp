@@ -51,6 +51,7 @@
 #include <cstdio>
 #include <ctime>
 #include <filesystem>
+#include <format>
 #include <functional>
 #include <map>
 #include <memory>
@@ -366,7 +367,7 @@ void switch_look(const Message& message) {
   const std::string id(message.get_string("id", ""));
   if (const auto result = look::LookRegistry::get_default().set_current(id);
       !result) {
-    std::fprintf(stderr, "%s\n", result.error().message.c_str());
+    std::fputs(std::format("{}\n", result.error().message).c_str(), stderr);
   }
 }
 
@@ -380,7 +381,7 @@ void send_notification(const Message& message) {
   notification.set_content(
       LIBNGUI_TRANSLATE("A notification with Haiku's icon of its type."));
   if (const auto sent = notification.send(); !sent.has_value()) {
-    std::fprintf(stderr, "%s\n", sent.error().message.c_str());
+    std::fputs(std::format("{}\n", sent.error().message).c_str(), stderr);
   }
 }
 
@@ -980,12 +981,12 @@ class CounterWindow : public Window {
       }
     }
     const gfx::Color color = color_->value_as_color();
-    std::array<char, 8> hex{};
-    std::snprintf(hex.data(), hex.size(), "#%02x%02x%02x",
-                  static_cast<unsigned>(std::lround(color.r * 255)),
-                  static_cast<unsigned>(std::lround(color.g * 255)),
-                  static_cast<unsigned>(std::lround(color.b * 255)));
-    label_->set_text(LIBNGUI_TRANSLATE("Color: ") + std::string(hex.data()));
+    const std::string hex =
+        std::format("#{:02x}{:02x}{:02x}",
+                    static_cast<unsigned>(std::lround(color.r * 255)),
+                    static_cast<unsigned>(std::lround(color.g * 255)),
+                    static_cast<unsigned>(std::lround(color.b * 255)));
+    label_->set_text(LIBNGUI_TRANSLATE("Color: ") + hex);
   }
 
   // The mixer's channel values in the label.
@@ -1154,7 +1155,7 @@ int run(int argc, char** argv) {
   // they lack.
   auto fonts = text::FontTextSystem::create(text::system_font_source());
   if (!fonts.has_value()) {
-    std::fprintf(stderr, "%s\n", fonts.error().message.c_str());
+    std::fputs(std::format("{}\n", fonts.error().message).c_str(), stderr);
     return 1;
   }
   text::TextSystem::set_default(fonts->get());
@@ -1180,7 +1181,7 @@ int run(int argc, char** argv) {
       platform::PlatformRegistry::get_default());
   DemoApp app(argc, argv);
   if (auto used = app.use_platform(std::string_view()); !used.has_value()) {
-    std::fprintf(stderr, "%s\n", used.error().message.c_str());
+    std::fputs(std::format("{}\n", used.error().message).c_str(), stderr);
     return 1;
   }
   const int result = app.run();

@@ -13,6 +13,7 @@
 // Exit status: 0, 1 if the file is no recording, 2 for wrong arguments.
 
 #include <cstdio>
+#include <format>
 #include <string>
 #include <string_view>
 
@@ -52,8 +53,9 @@ int run(int argc, char** argv) {
   }
   const auto recording = ngui::remote::Recording::load(argv[2]);
   if (!recording.has_value()) {
-    std::fprintf(stderr, "ngui-replay: %s\n",
-                 recording.error().message.c_str());
+    std::fputs(
+        std::format("ngui-replay: {}\n", recording.error().message).c_str(),
+        stderr);
     return 1;
   }
 
@@ -64,15 +66,21 @@ int run(int argc, char** argv) {
   for (const std::string& language : start.languages) {
     languages += (languages.empty() ? "" : ", ") + language;
   }
-  std::printf("Recording of %s, look \"%s\", languages %s\n",
-              start.signature.c_str(), start.look.c_str(),
-              languages.empty() ? "-" : languages.c_str());
-  std::printf("%s at the start, %s:\n",
-              plural(start.windows.size(), "window", "windows").c_str(),
-              plural(recording->events.size(), "event", "events").c_str());
+  std::fputs(std::format("Recording of {}, look \"{}\", languages {}\n",
+                         start.signature, start.look,
+                         languages.empty() ? "-" : languages)
+                 .c_str(),
+             stdout);
+  std::fputs(std::format("{} at the start, {}:\n",
+                         plural(start.windows.size(), "window", "windows"),
+                         plural(recording->events.size(), "event", "events"))
+                 .c_str(),
+             stdout);
   for (std::size_t i = 0; i < start.windows.size(); i++) {
-    std::printf("   window %s: \"%s\"\n", std::to_string(i).c_str(),
-                start.windows[i].title.c_str());
+    std::fputs(std::format("   window {}: \"{}\"\n", std::to_string(i),
+                           start.windows[i].title)
+                   .c_str(),
+               stdout);
   }
   for (const ngui::remote::RecordedEvent& event : recording->events) {
     std::string where = event.window < 0
@@ -82,9 +90,11 @@ int run(int argc, char** argv) {
       where += ", popup " + std::to_string(event.popup);
     }
     const double seconds = static_cast<double>(event.time.count()) / 1e6;
-    std::printf("%10.3f s  %-20s %s%s\n", seconds, where.c_str(),
-                message_name(event.message.what).c_str(),
-                event.masked ? "  (masked)" : "");
+    std::fputs(std::format("{:10.3f} s  {:<20} {}{}\n", seconds, where,
+                           message_name(event.message.what),
+                           event.masked ? "  (masked)" : "")
+                   .c_str(),
+               stdout);
     std::fputs(describe_fields(event.message, "      ").c_str(), stdout);
   }
   return 0;

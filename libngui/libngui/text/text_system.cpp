@@ -127,18 +127,21 @@ class PlaceholderTextSystem final : public TextSystem {
   }
 };
 
-std::atomic<const TextSystem*> default_text_system = nullptr;
+std::atomic<const TextSystem*>& default_text_system() {
+  static std::atomic<const TextSystem*> value = nullptr;
+  return value;
+}
 
 }  // namespace
 
 const TextSystem& TextSystem::get_default() {
   static const PlaceholderTextSystem placeholder;
-  const TextSystem* text = default_text_system.load();
+  const TextSystem* text = default_text_system().load();
   return text != nullptr ? *text : placeholder;
 }
 
 void TextSystem::set_default(const TextSystem* text) {
-  default_text_system.store(text);
+  default_text_system().store(text);
 }
 
 std::vector<TextBoundaryFlags> TextSystem::boundaries(
@@ -482,18 +485,21 @@ std::expected<void, Error> TextSystem::remove_font(
 
 namespace {
 
-thread_local TextSystem::TruncationObserver truncation_observer;
+TextSystem::TruncationObserver& truncation_observer() {
+  thread_local TextSystem::TruncationObserver value;
+  return value;
+}
 
 }  // namespace
 
 void TextSystem::set_truncation_observer(TruncationObserver observer) {
-  truncation_observer = std::move(observer);
+  truncation_observer() = std::move(observer);
 }
 
 void TextSystem::report_truncation(std::string_view text,
                                    std::string_view shown) {
-  if (truncation_observer && shown != text) {
-    truncation_observer(text, shown);
+  if (truncation_observer() && shown != text) {
+    truncation_observer()(text, shown);
   }
 }
 

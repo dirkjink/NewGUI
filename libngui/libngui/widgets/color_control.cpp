@@ -33,6 +33,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <format>
 #include <string>
 #include <utility>
 
@@ -210,10 +211,7 @@ void increase_component(std::uint8_t& c, bool go_faster) {
 
 // "#rrggbb" of \a rgb.
 std::string hex(const Rgb& rgb) {
-  std::array<char, 8> text{};
-  std::snprintf(text.data(), text.size(), "#%02x%02x%02x", rgb[0], rgb[1],
-                rgb[2]);
-  return text.data();
+  return std::format("#{:02x}{:02x}{:02x}", rgb[0], rgb[1], rgb[2]);
 }
 
 }  // namespace

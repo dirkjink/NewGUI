@@ -115,8 +115,14 @@ constexpr std::array<std::array<std::uint8_t, 4>, color_role_count>
     }};
 
 // The application's colors (Palette::current()), from any thread.
-std::mutex current_palette_lock;
-std::optional<Palette> current_palette;
+std::mutex& current_palette_lock() {
+  static std::mutex value;
+  return value;
+}
+std::optional<Palette>& current_palette() {
+  static std::optional<Palette> value;
+  return value;
+}
 
 // A float component as Haiku's 8-bit value.
 std::uint8_t to_byte(float value) {
@@ -151,17 +157,17 @@ const Palette& Palette::dark() {
 }
 
 Palette Palette::current() {
-  const std::scoped_lock lock(current_palette_lock);
-  return current_palette.value_or(get_default());
+  const std::scoped_lock lock(current_palette_lock());
+  return current_palette().value_or(get_default());
 }
 
 void Palette::set_current(const Palette& palette) {
   {
-    const std::scoped_lock lock(current_palette_lock);
-    if (current_palette.value_or(get_default()) == palette) {
+    const std::scoped_lock lock(current_palette_lock());
+    if (current_palette().value_or(get_default()) == palette) {
       return;
     }
-    current_palette = palette;
+    current_palette() = palette;
   }
   // every window draws anew in the new colors (B_COLORS_UPDATED)
   ngui::details::post_to_windows(msg_colors_updated);

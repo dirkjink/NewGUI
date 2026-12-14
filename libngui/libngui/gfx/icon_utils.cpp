@@ -68,7 +68,10 @@ namespace ngui::gfx {
 
 namespace {
 
-std::atomic<const VectorIconRenderer*> default_renderer{nullptr};
+std::atomic<const VectorIconRenderer*>& default_renderer() {
+  static std::atomic<const VectorIconRenderer*> value{nullptr};
+  return value;
+}
 
 struct SystemIcon {
   std::string_view name;
@@ -108,11 +111,22 @@ constexpr std::uintmax_t largest_icon_file =
 
 // The icon directory set and the icons read from it, by path: read once,
 // kept for the process so their spans stay valid.
-std::mutex icon_lock;
-std::optional<std::filesystem::path> icon_directory;
+std::mutex& icon_lock() {
+  static std::mutex value;
+  return value;
+}
+std::optional<std::filesystem::path>& icon_directory() {
+  static std::optional<std::filesystem::path> value;
+  return value;
+}
 std::map<std::filesystem::path,
-         std::unique_ptr<const std::vector<std::uint8_t>>>
-    read_icons;
+         std::unique_ptr<const std::vector<std::uint8_t>>>&
+read_icons() {
+  static std::map<std::filesystem::path,
+                  std::unique_ptr<const std::vector<std::uint8_t>>>
+      value;
+  return value;
+}
 
 // Whether \a name names a file below the icon directory: relative, without
 // "..", "." or empty parts, without a backslash, colon or NUL.
@@ -152,8 +166,8 @@ std::span<const std::uint8_t> read_icon(std::string_view name) {
   }
   const std::filesystem::path path = directory / *file;
 
-  const std::scoped_lock lock(icon_lock);
-  if (const auto found = read_icons.find(path); found != read_icons.end()) {
+  const std::scoped_lock lock(icon_lock());
+  if (const auto found = read_icons().find(path); found != read_icons().end()) {
     return *found->second;
   }
   std::error_code error;
@@ -172,7 +186,7 @@ std::span<const std::uint8_t> read_icon(std::string_view name) {
     return {};
   }
   const std::span<const std::uint8_t> read(*data);
-  read_icons.emplace(path, std::move(data));
+  read_icons().emplace(path, std::move(data));
   return read;
 }
 
@@ -192,11 +206,11 @@ VectorIconRenderer::circle_center(std::span<const std::uint8_t> /*unused*/,
 }
 
 const VectorIconRenderer* VectorIconRenderer::get_default() {
-  return default_renderer.load();
+  return default_renderer().load();
 }
 
 void VectorIconRenderer::set_default(const VectorIconRenderer* renderer) {
-  default_renderer.store(renderer);
+  default_renderer().store(renderer);
 }
 
 std::expected<void, Error> IconUtils::get_vector_icon(
@@ -325,19 +339,20 @@ std::span<const std::uint8_t> IconUtils::system_icon_data(
 
 void IconUtils::set_system_icon_directory(
     const std::filesystem::path& directory) {
-  const std::scoped_lock lock(icon_lock);
+  const std::scoped_lock lock(icon_lock());
   if (directory.empty()) {
-    icon_directory.reset();
+    icon_directory().reset();
   } else {
-    icon_directory = directory;
+    icon_directory() = directory;
   }
 }
 
 std::filesystem::path IconUtils::system_icon_directory() {
   {
-    const std::scoped_lock lock(icon_lock);
-    if (icon_directory.has_value()) {
-      return *icon_directory;
+    const std::scoped_lock lock(icon_lock());
+    if (const std::optional<std::filesystem::path>& set = icon_directory();
+        set.has_value()) {
+      return *set;
     }
   }
   if (const std::optional<std::string> variable =

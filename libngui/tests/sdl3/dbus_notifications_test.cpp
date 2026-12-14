@@ -16,6 +16,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <format>
 #include <fstream>
 #include <memory>
 #include <mutex>
@@ -120,8 +121,9 @@ class Server {
           const dbus_uint32_t id =
               calls.back().replaces != 0 ? calls.back().replaces : ++last_id_;
           DBusMessage* reply = dbus_message_new_method_return(message);
-          (void)dbus_message_append_args(reply, DBUS_TYPE_UINT32, &id,
-                                         DBUS_TYPE_INVALID);
+          DBusMessageIter args;
+          dbus_message_iter_init_append(reply, &args);
+          (void)dbus_message_iter_append_basic(&args, DBUS_TYPE_UINT32, &id);
           (void)dbus_connection_send(connection_, reply, nullptr);
           dbus_message_unref(reply);
           dbus_connection_flush(connection_);
@@ -137,9 +139,11 @@ class Server {
         "/org/freedesktop/Notifications", "org.freedesktop.Notifications",
         "ActionInvoked");
     const char* action = "default";
-    (void)dbus_message_append_args(signal, DBUS_TYPE_UINT32, &id,
-                                   DBUS_TYPE_STRING, &action,
-                                   DBUS_TYPE_INVALID);
+    DBusMessageIter args;
+    dbus_message_iter_init_append(signal, &args);
+    (void)dbus_message_iter_append_basic(&args, DBUS_TYPE_UINT32, &id);
+    (void)dbus_message_iter_append_basic(&args, DBUS_TYPE_STRING,
+                                         static_cast<const void*>(&action));
     (void)dbus_connection_send(connection_, signal, nullptr);
     dbus_message_unref(signal);
     dbus_connection_flush(connection_);
@@ -316,7 +320,7 @@ class Daemon {
 
 // What went wrong, on stderr, and \a code.
 int failed(int code, const std::string& what) {
-  (void)std::fprintf(stderr, "%s\n", what.c_str());
+  (void)std::fputs(std::format("{}\n", what).c_str(), stderr);
   return code;
 }
 

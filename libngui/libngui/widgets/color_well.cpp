@@ -11,12 +11,12 @@
 #include <libngui/widgets/color_well.hpp>
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <expected>
+#include <format>
 #include <memory>
 #include <string>
 #include <utility>
@@ -380,10 +380,8 @@ void ColorWell::get_accessible_info(accessibility::AccessibleInfo* info) const {
   }
   info->role = accessibility::AccessibleRole::color_well;
   const gfx::Color color = this->color();
-  std::array<char, 8> hex{};
-  (void)std::snprintf(hex.data(), hex.size(), "#%02x%02x%02x", byte(color.r),
-                      byte(color.g), byte(color.b));
-  info->value = hex.data();
+  info->value = std::format("#{:02x}{:02x}{:02x}", byte(color.r), byte(color.g),
+                            byte(color.b));
   if (picker_ != nullptr) {
     info->states |= accessibility::AccessibleState::expanded;
   }

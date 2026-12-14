@@ -123,17 +123,16 @@ class FakeAccessibilityBus {
       (void)dbus_message_iter_close_container(&args, &dict);
     } else if (dbus_message_is_method_call(
                    call, "org.freedesktop.DBus.Properties", "Get") != 0U) {
-      const char* interface = nullptr;
+      // the second argument: the name of the property
       const char* name = nullptr;
-      DBusError error;
-      dbus_error_init(&error);
-      const bool read = dbus_message_get_args(call, &error, DBUS_TYPE_STRING,
-                                              &interface, DBUS_TYPE_STRING,
-                                              &name, DBUS_TYPE_INVALID) != 0U;
-      dbus_error_free(&error);
+      if (dbus_message_iter_init(call, &args) != 0U &&
+          dbus_message_iter_next(&args) != 0U &&
+          dbus_message_iter_get_arg_type(&args) == DBUS_TYPE_STRING) {
+        dbus_message_iter_get_basic(&args, static_cast<void*>(&name));
+      }
       reply = dbus_message_new_method_return(call);
-      const auto value =
-          static_cast<dbus_bool_t>(read && std::strcmp(name, "IsEnabled") == 0);
+      const auto value = static_cast<dbus_bool_t>(
+          name != nullptr && std::strcmp(name, "IsEnabled") == 0);
       DBusMessageIter variant;
       dbus_message_iter_init_append(reply, &args);
       (void)dbus_message_iter_open_container(&args, DBUS_TYPE_VARIANT, "b",

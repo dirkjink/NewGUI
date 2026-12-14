@@ -58,8 +58,14 @@ constexpr std::int32_t white = static_cast<std::int32_t>(0xFFFFFF00U);
 
 // How often the window heard the well's message, and the default
 // button's.
-std::atomic<int> changed_count{0};
-std::atomic<int> default_count{0};
+std::atomic<int>& changed_count() {
+  static std::atomic<int> value{0};
+  return value;
+}
+std::atomic<int>& default_count() {
+  static std::atomic<int> value{0};
+  return value;
+}
 
 // A window "Wells" of 300 x 200 with the color well "well" at (10, 10),
 // red, sending msg_changed to the window, which counts it into changed_count;
@@ -85,11 +91,11 @@ class WellWindow : public Window {
 
   void message_received(Message* message) override {
     if (message->what == msg_changed) {
-      changed_count++;
+      changed_count()++;
       return;
     }
     if (message->what == msg_default) {
-      default_count++;
+      default_count()++;
       return;
     }
     Window::message_received(message);
@@ -102,8 +108,8 @@ class WellApp {
  public:
   explicit WellApp(bool with_default_button = false)
       : app_("application/x-vnd.ngui-color-well-test") {
-    changed_count = 0;
-    default_count = 0;
+    changed_count() = 0;
+    default_count() = 0;
     text::TextSystem::set_default(&text_);
     (void)app_.use_platform(std::make_unique<HeadlessPlatform>());
     driver_ = std::make_unique<Driver>(app_);
@@ -207,7 +213,7 @@ TEST(ColorWellTest, AClickOpensThePickerAndItsColorBecomesTheWells) {
   (void)app.drive().wait_for_idle();
   std::int32_t chosen = -1;
   app.with([&chosen](widgets::ColorWell& well) { chosen = well.value(); });
-  const int changed_in_picker = changed_count;
+  const int changed_in_picker = changed_count();
   ASSERT_TRUE(app.drive().click_at(app.window(), {200, 150}).has_value());
   const std::size_t popups_after = app.popups().size();
   std::int32_t after = -1;
@@ -223,7 +229,7 @@ TEST(ColorWellTest, AClickOpensThePickerAndItsColorBecomesTheWells) {
   EXPECT_EQ(popups_after, 0U);
   EXPECT_FALSE(app.open());
   EXPECT_EQ(after, white);
-  EXPECT_EQ(changed_count, 1);
+  EXPECT_EQ(changed_count(), 1);
 }
 
 TEST(ColorWellTest, TheKeyboardAndTheWellItselfOpenAndCloseThePicker) {
@@ -265,7 +271,7 @@ TEST(ColorWellTest, TheKeyboardAndTheWellItselfOpenAndCloseThePicker) {
   // Then
   EXPECT_EQ(open, (std::vector<bool>{true, false, true, false, false}));
   EXPECT_EQ(app.popups().size(), 0U);
-  EXPECT_EQ(changed_count, 0);
+  EXPECT_EQ(changed_count(), 0);
 }
 
 TEST(ColorWellTest, ThePickerClosesWithTheWindowsDeactivationAndWhenDisabled) {
@@ -368,7 +374,7 @@ TEST(ColorWellTest, AssistiveTechnologyReadsSetsAndOpensIt) {
   EXPECT_TRUE(
       expanded.info.states.has(accessibility::AccessibleState::expanded));
   EXPECT_EQ(value, static_cast<std::int32_t>(0x00FF0000U));
-  EXPECT_EQ(changed_count, 1);
+  EXPECT_EQ(changed_count(), 1);
   EXPECT_FALSE(refused.has_value());
 }
 
@@ -474,8 +480,8 @@ TEST(ColorWellTest, ThePickersFieldsTakeTypedNumbers) {
 
   // Then
   EXPECT_EQ(value, static_cast<std::int32_t>(0xFF800000U));
-  EXPECT_GE(changed_count, 1);
-  EXPECT_EQ(default_count, 0);
+  EXPECT_GE(changed_count(), 1);
+  EXPECT_EQ(default_count(), 0);
   EXPECT_TRUE(app.open());
 }
 
@@ -486,7 +492,10 @@ struct DrawnWell {
   look::ColorWellStyle style;
   look::ControlStateFlags flags;
 };
-std::vector<DrawnWell> wells;
+std::vector<DrawnWell>& wells() {
+  static std::vector<DrawnWell> value;
+  return value;
+}
 
 // A look whose wells are 50 x 20 (the expanded one 70 x 20) and that
 // records what it draws into wells.
@@ -509,7 +518,7 @@ class WellLook : public StubLook {
                        const gfx::Color& /*base*/, const gfx::Color& color,
                        look::ColorWellStyle style,
                        look::ControlStateFlags flags) const override {
-    wells.push_back({rect, color, style, flags});
+    wells().push_back({rect, color, style, flags});
   }
 };
 
@@ -543,10 +552,10 @@ TEST(ColorWellTest, TheLookSizesAndDrawsIt) {
   const look::Palette palette = look::Palette::current();
   const auto record = [&](View& view) {
     view.invalidate();
-    wells.clear();
+    wells().clear();
     (void)view.record_tree(
         {.caps = caps, .palette = palette, .text = text, .scale = 1});
-    return wells;
+    return wells();
   };
 
   // When
@@ -583,14 +592,17 @@ TEST(ColorWellTest, TheLookSizesAndDrawsIt) {
 
 // A stub look that records whether each button frame it is asked for is
 // pressed (ControlState::clicked) into pressed_states.
-std::vector<bool> pressed_states;
+std::vector<bool>& pressed_states() {
+  static std::vector<bool> value;
+  return value;
+}
 class PressLook : public StubLook {
  public:
   void draw_button_frame(look::DrawContext& context, gfx::Rect& rect,
                          const gfx::Color& base, const gfx::Color& background,
                          look::ControlStateFlags flags,
                          look::BorderFlags borders) const override {
-    pressed_states.push_back(flags.has(look::ControlState::clicked));
+    pressed_states().push_back(flags.has(look::ControlState::clicked));
     StubLook::draw_button_frame(context, rect, base, background, flags,
                                 borders);
   }
@@ -623,7 +635,7 @@ TEST(ColorWellTest, TheDefaultsAreHaikusButtons) {
                               .text = text,
                               .scale = 1};
     const std::size_t before = look.calls().size();
-    pressed_states.clear();
+    pressed_states().clear();
     look.draw_color_well(context, {0, 0, 54, 18}, {0.85F, 0.85F, 0.85F, 1},
                          {1, 0, 0, 1}, style, flags);
     const std::vector<std::string> calls = look.calls();
@@ -642,13 +654,13 @@ TEST(ColorWellTest, TheDefaultsAreHaikusButtons) {
   const gfx::Size expanded =
       look.color_well_size(text, look::ColorWellStyle::expanded);
   const auto drawn_default = draw(look::ColorWellStyle::standard, {});
-  const std::vector<bool> released = pressed_states;
+  const std::vector<bool> released = pressed_states();
   const auto drawn_minimal = draw(look::ColorWellStyle::minimal, {});
   const auto drawn_expanded = draw(look::ColorWellStyle::expanded, {});
   (void)draw(look::ColorWellStyle::standard, look::ControlState::clicked);
-  const std::vector<bool> pressed = pressed_states;
+  const std::vector<bool> pressed = pressed_states();
   (void)draw(look::ColorWellStyle::expanded, look::ControlState::activated);
-  const std::vector<bool> active = pressed_states;
+  const std::vector<bool> active = pressed_states();
 
   // Then
   EXPECT_EQ(plain, (gfx::Size{36, 18}));

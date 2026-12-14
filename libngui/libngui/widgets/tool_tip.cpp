@@ -63,8 +63,14 @@ namespace {
 using compat::Point;
 using compat::Rect;
 
-std::atomic<std::int64_t> show_delay_micros{750000};
-std::atomic<std::int64_t> hide_delay_micros{50000};
+std::atomic<std::int64_t>& show_delay_micros() {
+  static std::atomic<std::int64_t> value{750000};
+  return value;
+}
+std::atomic<std::int64_t>& hide_delay_micros() {
+  static std::atomic<std::int64_t> value{50000};
+  return value;
+}
 
 // The view of the popup (Haiku's ToolTipView): the tip's view in a group
 // layout with half the item spacing around it, and the border.
@@ -201,20 +207,20 @@ void ToolTipManager::hide_tip() {
 
 void ToolTipManager::set_show_delay(Clock::Time delay) {
   // between 10ms and 3s
-  show_delay_micros = std::clamp<std::int64_t>(delay.count(), 10000, 3000000);
+  show_delay_micros() = std::clamp<std::int64_t>(delay.count(), 10000, 3000000);
 }
 
 Clock::Time ToolTipManager::show_delay() {
-  return Clock::Time(show_delay_micros.load());
+  return Clock::Time(show_delay_micros().load());
 }
 
 void ToolTipManager::set_hide_delay(Clock::Time delay) {
   // between 0 and 0.5s
-  hide_delay_micros = std::clamp<std::int64_t>(delay.count(), 0, 500000);
+  hide_delay_micros() = std::clamp<std::int64_t>(delay.count(), 0, 500000);
 }
 
 Clock::Time ToolTipManager::hide_delay() {
-  return Clock::Time(hide_delay_micros.load());
+  return Clock::Time(hide_delay_micros().load());
 }
 
 // #pragma mark - ToolTipPopup
