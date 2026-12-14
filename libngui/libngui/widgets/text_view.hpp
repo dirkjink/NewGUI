@@ -127,6 +127,10 @@ class LIBNGUI_EXPORT TextView : public View {
            ViewFlags flags = ViewFlag::will_draw);
   /// Destroys the view and its text.
   ~TextView() override;
+  TextView(const TextView&) = delete;
+  TextView& operator=(const TextView&) = delete;
+  TextView(TextView&&) = delete;
+  TextView& operator=(TextView&&) = delete;
 
   void attached_to_window() override;
   void detached_from_window() override;

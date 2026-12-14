@@ -47,6 +47,8 @@ class BackToBe {
 
   BackToBe(const BackToBe&) = delete;
   BackToBe& operator=(const BackToBe&) = delete;
+  BackToBe(BackToBe&&) = delete;
+  BackToBe& operator=(BackToBe&&) = delete;
 };
 
 // A window of 120 × 60 with a button "ok", on the pixel backend; its

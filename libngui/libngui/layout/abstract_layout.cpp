@@ -22,7 +22,12 @@
 namespace ngui::layout {
 
 struct AbstractLayout::Proxy {
+  Proxy() = default;
   virtual ~Proxy() = default;
+  Proxy(const Proxy&) = delete;
+  Proxy& operator=(const Proxy&) = delete;
+  Proxy(Proxy&&) = delete;
+  Proxy& operator=(Proxy&&) = delete;
 
   [[nodiscard]] virtual gfx::Size min_size() const = 0;
   virtual void set_min_size(const gfx::Size&) = 0;

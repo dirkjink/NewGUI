@@ -54,6 +54,10 @@ class LIBNGUI_SKIA_EXPORT SkiaBackend : public extension::Backend {
   SkiaBackend();
   /// Detaches from ImageRegistry::get_default().
   ~SkiaBackend() override;
+  SkiaBackend(const SkiaBackend&) = delete;
+  SkiaBackend& operator=(const SkiaBackend&) = delete;
+  SkiaBackend(SkiaBackend&&) = delete;
+  SkiaBackend& operator=(SkiaBackend&&) = delete;
 
   /// Adds "skia" to \a registry; false if it is there.
   static bool add_to_registry(BackendRegistry& registry, int priority = 100);

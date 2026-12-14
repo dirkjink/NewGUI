@@ -93,6 +93,10 @@ class SkiaSurface : public extension::Surface {
  public:
   SkiaSurface(sk_sp<SkSurface> surface, float scale);
   ~SkiaSurface() override;
+  SkiaSurface(const SkiaSurface&) = delete;
+  SkiaSurface& operator=(const SkiaSurface&) = delete;
+  SkiaSurface(SkiaSurface&&) = delete;
+  SkiaSurface& operator=(SkiaSurface&&) = delete;
 
   Size device_size() const override;
   float scale() const override;

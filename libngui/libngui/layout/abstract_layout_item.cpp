@@ -20,8 +20,6 @@ namespace ngui::layout {
 
 AbstractLayoutItem::AbstractLayoutItem() = default;
 
-AbstractLayoutItem::~AbstractLayoutItem() = default;
-
 gfx::Size AbstractLayoutItem::min_size() {
   return LayoutUtils::compose_size(min_size_, base_min_size());
 }

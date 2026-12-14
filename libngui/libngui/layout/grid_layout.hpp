@@ -29,8 +29,6 @@ class LIBNGUI_EXPORT GridLayout : public TwoDimensionalLayout {
   /// A grid with these spacings between columns and rows.
   GridLayout(float horizontal = use_default_spacing,
              float vertical = use_default_spacing);
-  /// Destroys the layout.
-  ~GridLayout() override;
 
   /// The columns of the grid.
   [[nodiscard]] std::int32_t count_columns() const;

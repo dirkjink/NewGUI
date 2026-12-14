@@ -98,6 +98,10 @@ class LIBNGUI_EXPORT Field {
   /// An empty field.
   Field();
   virtual ~Field();
+  Field(const Field&) = delete;
+  Field& operator=(const Field&) = delete;
+  Field(Field&&) = delete;
+  Field& operator=(Field&&) = delete;
 };
 
 /// A row of a column list view (Haiku's BRow): its fields, its height and its
@@ -117,6 +121,8 @@ class LIBNGUI_EXPORT Row {
   Row& operator=(const Row&) = delete;
   /// Destroys its fields and subrows.
   virtual ~Row();
+  Row(Row&&) = delete;
+  Row& operator=(Row&&) = delete;
 
   /// Whether it shows a latch: it has subrows.
   [[nodiscard]] virtual bool has_latch() const;
@@ -170,6 +176,8 @@ class LIBNGUI_EXPORT Column {
   Column(const Column&) = delete;
   Column& operator=(const Column&) = delete;
   virtual ~Column();
+  Column(Column&&) = delete;
+  Column& operator=(Column&&) = delete;
 
   /// Its width in pixels.
   [[nodiscard]] float width() const;
@@ -316,6 +324,10 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
                  bool show_horizontal_scroll_bar = true);
   /// Destroys the rows and columns.
   ~ColumnListView() override;
+  ColumnListView(const ColumnListView&) = delete;
+  ColumnListView& operator=(const ColumnListView&) = delete;
+  ColumnListView(ColumnListView&&) = delete;
+  ColumnListView& operator=(ColumnListView&&) = delete;
 
   // Interaction
 

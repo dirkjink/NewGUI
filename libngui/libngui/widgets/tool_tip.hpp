@@ -44,9 +44,10 @@ class LIBNGUI_EXPORT ToolTip {
   explicit ToolTip(std::unique_ptr<View> view);
   /// Destroys the content view.
   virtual ~ToolTip();
-
-  ToolTip(const widgets::ToolTip&) = delete;
-  widgets::ToolTip& operator=(const widgets::ToolTip&) = delete;
+  ToolTip(const ToolTip&) = delete;
+  ToolTip& operator=(const ToolTip&) = delete;
+  ToolTip(ToolTip&&) = delete;
+  ToolTip& operator=(ToolTip&&) = delete;
 
   /// The content view; while shown, a child of the popup.
   [[nodiscard]] View* view() const;

@@ -38,6 +38,10 @@ class LIBNGUI_EXPORT ColorWell : public Control {
             ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /// Destroys the well; its picker closes.
   ~ColorWell() override;
+  ColorWell(const ColorWell&) = delete;
+  ColorWell& operator=(const ColorWell&) = delete;
+  ColorWell(ColorWell&&) = delete;
+  ColorWell& operator=(ColorWell&&) = delete;
 
   /// Shows \a color (opaque), also in an open picker; invokes nothing.
   void set_color(const gfx::Color& color);

@@ -83,8 +83,6 @@ Spinner::Spinner(std::string_view name, std::string_view label,
   init_object();
 }
 
-Spinner::~Spinner() = default;
-
 void Spinner::increment() {
   // NewGUI: not past the largest int32
   if (value() < max_value_) {

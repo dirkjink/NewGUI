@@ -29,8 +29,6 @@ class LIBNGUI_EXPORT Switch : public Control {
   Switch(std::string_view name, std::string_view label,
          std::unique_ptr<Message> message,
          ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
-  /// Destroys the switch.
-  ~Switch() override;
 
   /// The switch and the label by the look.
   void draw(look::DrawContext& context) override;

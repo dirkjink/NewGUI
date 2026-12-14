@@ -101,8 +101,6 @@ Button::Button(std::string_view label, std::unique_ptr<Message> message)
               ViewFlag::will_draw | ViewFlag::navigable |
                   ViewFlag::full_update_on_resize) {}
 
-Button::~Button() = default;
-
 void Button::draw(look::DrawContext& context) {
   gfx::Rect rect = bounds();
   const gfx::Color background = view_color().value_or(

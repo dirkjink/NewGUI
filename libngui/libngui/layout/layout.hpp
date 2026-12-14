@@ -38,6 +38,10 @@ class LIBNGUI_EXPORT Layout : public LayoutItem {
   Layout();
   /// Destroys its items; views stay children of the target.
   ~Layout() override;
+  Layout(const Layout&) = delete;
+  Layout& operator=(const Layout&) = delete;
+  Layout(Layout&&) = delete;
+  Layout& operator=(Layout&&) = delete;
 
   /// The view whose layout this is, or nullptr.
   [[nodiscard]] View* owner() const;

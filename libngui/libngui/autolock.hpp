@@ -31,6 +31,8 @@ class Autolock {
   Autolock(const Autolock&) = delete;
   /// Not copyable.
   Autolock& operator=(const Autolock&) = delete;
+  Autolock(Autolock&&) = delete;
+  Autolock& operator=(Autolock&&) = delete;
 
   /// Whether this object holds the lock.
   [[nodiscard]] bool is_locked() const;

@@ -89,8 +89,6 @@ Decorator::Decorator(const text::TextSystem& text)
   do_layout();
 }
 
-Decorator::~Decorator() = default;
-
 bool Decorator::has_tab(Look look) {
   return look == Look::titled || look == Look::document ||
          look == Look::floating;

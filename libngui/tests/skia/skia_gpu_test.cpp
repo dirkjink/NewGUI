@@ -105,6 +105,8 @@ class PbufferContext {
 
   PbufferContext(const PbufferContext&) = delete;
   PbufferContext& operator=(const PbufferContext&) = delete;
+  PbufferContext(PbufferContext&&) = delete;
+  PbufferContext& operator=(PbufferContext&&) = delete;
 
   [[nodiscard]] bool valid() const { return valid_; }
 

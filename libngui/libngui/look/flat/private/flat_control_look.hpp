@@ -30,6 +30,10 @@ class FlatControlLook : public HaikuControlLook {
  public:
   FlatControlLook(const text::TextSystem& text, const look::Palette& palette);
   ~FlatControlLook() override;
+  FlatControlLook(const FlatControlLook&) = delete;
+  FlatControlLook& operator=(const FlatControlLook&) = delete;
+  FlatControlLook(FlatControlLook&&) = delete;
+  FlatControlLook& operator=(FlatControlLook&&) = delete;
 
   void draw_button_frame(
       CompatView* view, Rect& rect, const Rect& update_rect,

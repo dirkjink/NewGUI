@@ -22,6 +22,10 @@ class LIBNGUI_EXPORT AbstractLayout : public Layout {
   AbstractLayout();
   /// Destroys the layout.
   ~AbstractLayout() override;
+  AbstractLayout(const AbstractLayout&) = delete;
+  AbstractLayout& operator=(const AbstractLayout&) = delete;
+  AbstractLayout(AbstractLayout&&) = delete;
+  AbstractLayout& operator=(AbstractLayout&&) = delete;
 
   /// Explicit minimum over base_min_size().
   gfx::Size min_size() override;

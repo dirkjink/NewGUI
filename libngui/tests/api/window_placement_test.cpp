@@ -87,6 +87,10 @@ class PlaceApp {
     (void)window_.wait_for_looper_quit(5s);
     driver_.reset();
   }
+  PlaceApp(const PlaceApp&) = delete;
+  PlaceApp& operator=(const PlaceApp&) = delete;
+  PlaceApp(PlaceApp&&) = delete;
+  PlaceApp& operator=(PlaceApp&&) = delete;
 
   Driver& drive() { return *driver_; }
 

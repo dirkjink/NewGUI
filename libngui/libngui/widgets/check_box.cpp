@@ -80,8 +80,6 @@ CheckBox::CheckBox(std::string_view label, std::unique_ptr<Message> message)
     : Control("", label, std::move(message),
               ViewFlag::will_draw | ViewFlag::navigable) {}
 
-CheckBox::~CheckBox() = default;
-
 void CheckBox::draw(look::DrawContext& context) {
   const gfx::Color base = view_color().value_or(
       context.palette.get(look::ColorRole::panel_background));

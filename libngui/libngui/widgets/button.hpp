@@ -46,8 +46,6 @@ class LIBNGUI_EXPORT Button : public Control {
                            ViewFlag::full_update_on_resize);
   /// A button for a layout, without a name.
   Button(std::string_view label, std::unique_ptr<Message> message = nullptr);
-  /// Destroys the button.
-  ~Button() override;
 
   /// Frame, background and label by the look.
   void draw(look::DrawContext& context) override;

@@ -63,6 +63,10 @@ class TestConfig {
     std::error_code ignored;
     std::filesystem::remove_all(directory_, ignored);
   }
+  TestConfig(const TestConfig&) = delete;
+  TestConfig& operator=(const TestConfig&) = delete;
+  TestConfig(TestConfig&&) = delete;
+  TestConfig& operator=(TestConfig&&) = delete;
 
   [[nodiscard]] std::string file() const {
     return (directory_ / "fonts.conf").string();

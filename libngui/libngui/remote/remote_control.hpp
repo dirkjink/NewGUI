@@ -92,6 +92,10 @@ class LIBNGUI_EXPORT Client {
   Client(Client&& other) noexcept;
   /// Takes the connection.
   Client& operator=(Client&& other) noexcept;
+  /// Not copyable.
+  Client(const Client&) = delete;
+  /// Not copyable.
+  Client& operator=(const Client&) = delete;
 
   /// Connects to the socket \a path and sends the token of its token_path();
   /// not_found if no application listens there or the token file is missing,

@@ -234,6 +234,8 @@ struct SystemLocale {
 
   SystemLocale(const SystemLocale&) = delete;
   SystemLocale& operator=(const SystemLocale&) = delete;
+  SystemLocale(SystemLocale&&) = delete;
+  SystemLocale& operator=(SystemLocale&&) = delete;
 
   [[nodiscard]] bool valid() const {
     return handle != static_cast<locale_t>(nullptr);

@@ -1125,6 +1125,10 @@ class SdlWindow final : public extension::PlatformWindow {
       state->window = nullptr;
     });
   }
+  SdlWindow(const SdlWindow&) = delete;
+  SdlWindow& operator=(const SdlWindow&) = delete;
+  SdlWindow(SdlWindow&&) = delete;
+  SdlWindow& operator=(SdlWindow&&) = delete;
 
   [[nodiscard]] bool can_drag_to_system() const override {
 #ifdef _WIN32

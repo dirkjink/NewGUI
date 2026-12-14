@@ -20,8 +20,6 @@ class LIBNGUI_EXPORT StringItem : public ListItem {
   /// An item showing \a text.
   explicit StringItem(std::string_view text, std::uint32_t outline_level = 0,
                       bool expanded = true);
-  /// Destroys the item.
-  ~StringItem() override;
 
   /// The text, on the selection color if selected, unless the look draws the
   /// list's rows (ControlLook::list_rows_by_look(), 18.17), the look's

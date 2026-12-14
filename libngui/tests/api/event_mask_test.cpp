@@ -137,6 +137,10 @@ class EventApp {
     (void)window_.send_message(msg_quit_requested);
     (void)window_.wait_for_looper_quit(5s);
   }
+  EventApp(const EventApp&) = delete;
+  EventApp& operator=(const EventApp&) = delete;
+  EventApp(EventApp&&) = delete;
+  EventApp& operator=(EventApp&&) = delete;
 
   Driver& drive() { return driver_; }
 

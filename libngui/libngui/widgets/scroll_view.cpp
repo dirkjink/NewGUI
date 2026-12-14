@@ -188,8 +188,6 @@ ScrollView::ScrollView(std::string_view name, std::unique_ptr<View> target,
   init(std::move(target), horizontal, vertical);
 }
 
-ScrollView::~ScrollView() = default;
-
 // #pragma mark - Hook methods
 
 void ScrollView::draw(look::DrawContext& context) {

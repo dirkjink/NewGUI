@@ -22,6 +22,10 @@ class LIBNGUI_EXPORT LayoutContextListener {
   /// Does not remove itself from contexts; a listener must outlive the contexts
   /// it listens to.
   virtual ~LayoutContextListener();
+  LayoutContextListener(const LayoutContextListener&) = delete;
+  LayoutContextListener& operator=(const LayoutContextListener&) = delete;
+  LayoutContextListener(LayoutContextListener&&) = delete;
+  LayoutContextListener& operator=(LayoutContextListener&&) = delete;
 
   /// \a context ends: the layout pass is over.
   virtual void layout_context_left(LayoutContext* context) = 0;
@@ -36,6 +40,8 @@ class LIBNGUI_EXPORT LayoutContext {
   LayoutContext& operator=(const LayoutContext&) = delete;
   /// Tells the listeners that the pass is over.
   ~LayoutContext();
+  LayoutContext(LayoutContext&&) = delete;
+  LayoutContext& operator=(LayoutContext&&) = delete;
 
   /// Adds \a listener; nullptr is ignored.
   void add_listener(LayoutContextListener* listener);

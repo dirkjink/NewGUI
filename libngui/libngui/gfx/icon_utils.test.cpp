@@ -58,6 +58,10 @@ class InstalledRenderer {
   InstalledRenderer() { gfx::VectorIconRenderer::set_default(&renderer_); }
 
   ~InstalledRenderer() { gfx::VectorIconRenderer::set_default(nullptr); }
+  InstalledRenderer(const InstalledRenderer&) = delete;
+  InstalledRenderer& operator=(const InstalledRenderer&) = delete;
+  InstalledRenderer(InstalledRenderer&&) = delete;
+  InstalledRenderer& operator=(InstalledRenderer&&) = delete;
 
  private:
   svg::LunaSvgRenderer renderer_;
@@ -380,6 +384,10 @@ class IconDirectory {
   }
 
   ~IconDirectory() { gfx::IconUtils::set_system_icon_directory({}); }
+  IconDirectory(const IconDirectory&) = delete;
+  IconDirectory& operator=(const IconDirectory&) = delete;
+  IconDirectory(IconDirectory&&) = delete;
+  IconDirectory& operator=(IconDirectory&&) = delete;
 };
 
 // Whether some pixel of \a bitmap is not transparent.

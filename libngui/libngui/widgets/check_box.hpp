@@ -34,8 +34,6 @@ class LIBNGUI_EXPORT CheckBox : public Control {
            ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /// A check box for a layout, without a name.
   CheckBox(std::string_view label, std::unique_ptr<Message> message = nullptr);
-  /// Destroys the check box.
-  ~CheckBox() override;
 
   /// The box and the label by the look.
   void draw(look::DrawContext& context) override;

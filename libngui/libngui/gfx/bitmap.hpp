@@ -72,6 +72,10 @@ class LIBNGUI_EXPORT Bitmap {
   Bitmap(const Bitmap& source);
   /// Becomes a copy of \a source.
   Bitmap& operator=(const Bitmap& source);
+  /// Takes the pixels of \a source, which becomes invalid.
+  Bitmap(Bitmap&& source) noexcept;
+  /// Takes the pixels of \a source, which becomes invalid.
+  Bitmap& operator=(Bitmap&& source) noexcept;
   /// Gives its image back to the registry.
   ~Bitmap();
 

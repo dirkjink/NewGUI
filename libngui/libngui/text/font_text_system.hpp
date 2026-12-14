@@ -64,6 +64,10 @@ class LIBNGUI_TEXT_EXPORT FontTextSystem final : public TextSystem {
       std::unique_ptr<FontSource> fonts, float size = default_size);
   /// Frees the fonts.
   ~FontTextSystem() override;
+  FontTextSystem(const FontTextSystem&) = delete;
+  FontTextSystem& operator=(const FontTextSystem&) = delete;
+  FontTextSystem(FontTextSystem&&) = delete;
+  FontTextSystem& operator=(FontTextSystem&&) = delete;
 
   /// The size of \a role.
   float font_size(FontRole role) const override;

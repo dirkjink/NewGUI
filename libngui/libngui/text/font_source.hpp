@@ -49,7 +49,12 @@ struct SourceFont {
 /// threads shape at once.
 class LIBNGUI_TEXT_EXPORT FontSource {
  public:
+  FontSource() = default;
   virtual ~FontSource() = default;
+  FontSource(const FontSource&) = delete;
+  FontSource& operator=(const FontSource&) = delete;
+  FontSource(FontSource&&) = delete;
+  FontSource& operator=(FontSource&&) = delete;
 
   /// A font that has \a code_point, as like the font \a like as the system can
   /// find; nullopt if it has none.

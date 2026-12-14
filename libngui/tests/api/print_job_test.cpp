@@ -100,6 +100,10 @@ class ScopedService {
   }
 
   ~ScopedService() { print::PrintService::set_default(nullptr); }
+  ScopedService(const ScopedService&) = delete;
+  ScopedService& operator=(const ScopedService&) = delete;
+  ScopedService(ScopedService&&) = delete;
+  ScopedService& operator=(ScopedService&&) = delete;
 };
 
 gfx::DisplayListRef make_square() {

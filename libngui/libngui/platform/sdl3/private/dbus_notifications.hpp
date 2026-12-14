@@ -28,6 +28,10 @@ class DbusNotifications {
   static std::expected<std::unique_ptr<DbusNotifications>, Error> create();
   /// Ends the thread and the connection.
   ~DbusNotifications();
+  DbusNotifications(const DbusNotifications&) = delete;
+  DbusNotifications& operator=(const DbusNotifications&) = delete;
+  DbusNotifications(DbusNotifications&&) = delete;
+  DbusNotifications& operator=(DbusNotifications&&) = delete;
 
   /// Sends \a spec on the thread, at once, with the application's ID \a
   /// desktop_entry as the hint desktop-entry (none if empty); from any thread.

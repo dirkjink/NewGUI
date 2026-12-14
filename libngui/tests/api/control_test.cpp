@@ -76,6 +76,10 @@ class Target {
     (void)messenger_.send_message(msg_quit_requested);
     (void)messenger_.wait_for_looper_quit(5s);
   }
+  Target(const Target&) = delete;
+  Target& operator=(const Target&) = delete;
+  Target(Target&&) = delete;
+  Target& operator=(Target&&) = delete;
 
   [[nodiscard]] const Messenger& messenger() const { return messenger_; }
 

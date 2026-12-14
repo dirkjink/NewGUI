@@ -85,8 +85,6 @@ OutlineListView::OutlineListView(std::string_view name, ListViewType type,
                                  ViewFlags flags)
     : ListView(name, type, flags) {}
 
-OutlineListView::~OutlineListView() = default;
-
 void OutlineListView::mouse_down(gfx::Point where) {
   make_focus();
 

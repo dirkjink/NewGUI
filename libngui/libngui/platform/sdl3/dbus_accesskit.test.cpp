@@ -72,6 +72,8 @@ class FakeAccessibilityBus {
 
   FakeAccessibilityBus(const FakeAccessibilityBus&) = delete;
   FakeAccessibilityBus& operator=(const FakeAccessibilityBus&) = delete;
+  FakeAccessibilityBus(FakeAccessibilityBus&&) = delete;
+  FakeAccessibilityBus& operator=(FakeAccessibilityBus&&) = delete;
 
   // Whether the test's bus owns the names (the desktop's does not run).
   [[nodiscard]] bool is_owner() const { return owner_; }

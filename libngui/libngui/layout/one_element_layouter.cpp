@@ -34,9 +34,6 @@ class OneElementLayouter::MyLayoutInfo : public LayoutInfo {
 // constructor
 OneElementLayouter::OneElementLayouter() : max_(size_unlimited) {}
 
-// destructor
-OneElementLayouter::~OneElementLayouter() = default;
-
 // AddConstraints
 void OneElementLayouter::add_constraints(std::int32_t /* element*/,
                                          std::int32_t /* length*/, float min,

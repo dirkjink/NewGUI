@@ -60,6 +60,10 @@ class LIBNGUI_SKIA_EXPORT SkiaPrintService final : public PrintService {
   explicit SkiaPrintService(const text::TextSystem* text = nullptr,
                             SkiaPrintOptions options = {});
   ~SkiaPrintService() override;
+  SkiaPrintService(const SkiaPrintService&) = delete;
+  SkiaPrintService& operator=(const SkiaPrintService&) = delete;
+  SkiaPrintService(SkiaPrintService&&) = delete;
+  SkiaPrintService& operator=(SkiaPrintService&&) = delete;
 
   /// The system's printers, then the PDF printer.
   [[nodiscard]] std::vector<PrinterInfo> printers() const override;

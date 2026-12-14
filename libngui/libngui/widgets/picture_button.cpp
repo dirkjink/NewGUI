@@ -48,8 +48,6 @@ PictureButton::PictureButton(std::string_view name, const gfx::Picture& off,
       enabled_on_(on),
       behavior_(behavior) {}
 
-PictureButton::~PictureButton() = default;
-
 void PictureButton::draw(look::DrawContext& context) {
   if (const gfx::Picture* picture = picture_now(); picture != nullptr) {
     picture->draw(context.canvas);

@@ -73,6 +73,10 @@ class LIBNGUI_EXPORT MenuBar : public Menu {
           ViewFlags flags = {});
   /// Closes its menus and destroys it.
   ~MenuBar() override;
+  MenuBar(const MenuBar&) = delete;
+  MenuBar& operator=(const MenuBar&) = delete;
+  MenuBar(MenuBar&&) = delete;
+  MenuBar& operator=(MenuBar&&) = delete;
 
   /// Becomes the window's key menu bar.
   void attached_to_window() override;

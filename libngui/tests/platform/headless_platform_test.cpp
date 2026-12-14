@@ -134,6 +134,10 @@ class HeadlessApp {
     (void)app_messenger().send_message(msg_quit_requested);
     runner_.join();
   }
+  HeadlessApp(const HeadlessApp&) = delete;
+  HeadlessApp& operator=(const HeadlessApp&) = delete;
+  HeadlessApp(HeadlessApp&&) = delete;
+  HeadlessApp& operator=(HeadlessApp&&) = delete;
 
   HeadlessPlatform& platform() { return *platform_; }
 

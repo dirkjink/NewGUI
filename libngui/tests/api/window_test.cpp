@@ -1061,6 +1061,10 @@ class MenuWindow : public Window {
         record_(std::move(record)) {}
 
   ~MenuWindow() override { record_->add("subclass gone"); }
+  MenuWindow(const MenuWindow&) = delete;
+  MenuWindow& operator=(const MenuWindow&) = delete;
+  MenuWindow(MenuWindow&&) = delete;
+  MenuWindow& operator=(MenuWindow&&) = delete;
 
   void message_received(Message* message) override {
     switch (message->what) {

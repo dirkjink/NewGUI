@@ -116,6 +116,10 @@ class ListFixture {
   }
 
   ~ListFixture() { text::TextSystem::set_default(nullptr); }
+  ListFixture(const ListFixture&) = delete;
+  ListFixture& operator=(const ListFixture&) = delete;
+  ListFixture(ListFixture&&) = delete;
+  ListFixture& operator=(ListFixture&&) = delete;
 
   widgets::ColumnListView& list() { return *list_; }
 
@@ -517,6 +521,10 @@ class RunningList {
     text::TextSystem::set_default(nullptr);
     Clock::set_default(nullptr);
   }
+  RunningList(const RunningList&) = delete;
+  RunningList& operator=(const RunningList&) = delete;
+  RunningList(RunningList&&) = delete;
+  RunningList& operator=(RunningList&&) = delete;
 
   void key(char byte, ModifierFlags modifiers = {}) {
     Message message(msg_key_down);
@@ -1144,6 +1152,10 @@ class RunningTitles {
     text::TextSystem::set_default(nullptr);
     Clock::set_default(nullptr);
   }
+  RunningTitles(const RunningTitles&) = delete;
+  RunningTitles& operator=(const RunningTitles&) = delete;
+  RunningTitles(RunningTitles&&) = delete;
+  RunningTitles& operator=(RunningTitles&&) = delete;
 
   void mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons) {
     Message message(what);

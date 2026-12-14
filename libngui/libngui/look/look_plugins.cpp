@@ -104,6 +104,8 @@ class PluginLibrary {
     ::dlclose(handle_);
 #endif
   }
+  PluginLibrary(PluginLibrary&&) = delete;
+  PluginLibrary& operator=(PluginLibrary&&) = delete;
 
   // The function \a name exports, or nullptr.
   template <typename Function>

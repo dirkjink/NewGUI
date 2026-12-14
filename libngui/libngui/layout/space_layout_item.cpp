@@ -39,8 +39,6 @@ SpaceLayoutItem::SpaceLayoutItem(gfx::Size min_size, gfx::Size max_size,
       preferred_size_(preferred_size),
       alignment_(alignment) {}
 
-SpaceLayoutItem::~SpaceLayoutItem() = default;
-
 std::unique_ptr<SpaceLayoutItem> SpaceLayoutItem::create_glue() {
   return std::make_unique<SpaceLayoutItem>(
       gfx::Size{0, 0}, gfx::Size{size_unlimited, size_unlimited},

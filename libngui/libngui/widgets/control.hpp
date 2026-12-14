@@ -52,6 +52,10 @@ class LIBNGUI_EXPORT Control : public View, public Invoker {
           std::unique_ptr<Message> message, ViewFlags flags);
   /// Destroys the control and its message.
   ~Control() override;
+  Control(const Control&) = delete;
+  Control& operator=(const Control&) = delete;
+  Control(Control&&) = delete;
+  Control& operator=(Control&&) = delete;
 
   /// Draws the focus anew.
   void window_activated(bool active) override;

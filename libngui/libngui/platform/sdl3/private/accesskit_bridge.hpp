@@ -52,6 +52,8 @@ class AccessKitBridge {
 
   AccessKitBridge(const AccessKitBridge&) = delete;
   AccessKitBridge& operator=(const AccessKitBridge&) = delete;
+  AccessKitBridge(AccessKitBridge&&) = delete;
+  AccessKitBridge& operator=(AccessKitBridge&&) = delete;
 
   // Whether assistive technology listens (any thread).
   bool is_active() const;

@@ -175,8 +175,6 @@ PdfExportBackend::PdfExportBackend(const text::TextSystem* text,
       options_(std::move(options)),
       backend_(std::make_unique<SkiaBackend>()) {}
 
-PdfExportBackend::~PdfExportBackend() = default;
-
 extension::Caps PdfExportBackend::capabilities() const {
   extension::Caps caps;
   caps.bezier_paths = true;

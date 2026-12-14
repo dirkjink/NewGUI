@@ -655,8 +655,6 @@ SeparatorItem::SeparatorItem() : MenuItem("", nullptr) {
   MenuItem::set_enabled(false);
 }
 
-SeparatorItem::~SeparatorItem() = default;
-
 void SeparatorItem::set_enabled(bool /* enable*/) {
   // Don't do anything - we don't want to get enabled ever
 }

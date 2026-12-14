@@ -205,6 +205,8 @@ class Bidi {
 
   Bidi(const Bidi&) = delete;
   Bidi& operator=(const Bidi&) = delete;
+  Bidi(Bidi&&) = delete;
+  Bidi& operator=(Bidi&&) = delete;
 
   // The offset after the paragraph (its separator included).
   [[nodiscard]] std::size_t paragraph_end() const {
@@ -360,11 +362,16 @@ struct FontTextSystem::Font {
   hb_font_t* font = nullptr;
   float units_per_em = 1000;
 
+  Font() = default;
   ~Font() {
     hb_font_destroy(font);
     hb_face_destroy(face);
     hb_blob_destroy(blob);
   }
+  Font(const Font&) = delete;
+  Font& operator=(const Font&) = delete;
+  Font(Font&&) = delete;
+  Font& operator=(Font&&) = delete;
 
   // HarfBuzz's objects over \a blob (taken over); false if it is no font.
   bool open(hb_blob_t* font_blob, unsigned int index) {

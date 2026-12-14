@@ -18,8 +18,6 @@ namespace ngui::layout {
 class LIBNGUI_EXPORT AbstractLayoutItem : public LayoutItem {
  public:
   AbstractLayoutItem();
-  /// Destroys the item.
-  ~AbstractLayoutItem() override;
 
   /// Explicit minimum over base_min_size().
   gfx::Size min_size() override;

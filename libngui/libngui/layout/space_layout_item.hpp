@@ -24,8 +24,6 @@ class LIBNGUI_EXPORT SpaceLayoutItem : public LayoutItem {
   /// A space with these sizes and alignment.
   SpaceLayoutItem(gfx::Size min_size, gfx::Size max_size,
                   gfx::Size preferred_size, layout::Alignment alignment);
-  /// Destroys the item.
-  ~SpaceLayoutItem() override;
 
   /// Space from 0 to unlimited in both directions.
   static std::unique_ptr<SpaceLayoutItem> create_glue();

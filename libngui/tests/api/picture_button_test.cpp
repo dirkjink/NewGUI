@@ -261,6 +261,10 @@ class RunningPictures {
     (void)window_.send_message(msg_quit_requested);
     (void)window_.wait_for_looper_quit(5s);
   }
+  RunningPictures(const RunningPictures&) = delete;
+  RunningPictures& operator=(const RunningPictures&) = delete;
+  RunningPictures(RunningPictures&&) = delete;
+  RunningPictures& operator=(RunningPictures&&) = delete;
 
   void mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons) {
     Message message(what);

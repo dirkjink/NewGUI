@@ -92,6 +92,8 @@ class LIBNGUI_EXPORT WindowDecorator {
   WindowDecorator(const WindowDecorator&) = delete;
   /// Not copyable.
   WindowDecorator& operator=(const WindowDecorator&) = delete;
+  WindowDecorator(WindowDecorator&&) = delete;
+  WindowDecorator& operator=(WindowDecorator&&) = delete;
 
   // The window's state, set by the window. Each setter that changes it
   // calls state_changed().

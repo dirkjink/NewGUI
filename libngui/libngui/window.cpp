@@ -1924,6 +1924,10 @@ void Window::dispatch_message(Message* message, Handler* handler) {
         window->disposals_.clear();
       }
     }
+    Scope(const Scope&) = delete;
+    Scope& operator=(const Scope&) = delete;
+    Scope(Scope&&) = delete;
+    Scope& operator=(Scope&&) = delete;
   } scope(this);
 
   // View::delayed_invalidate(): before the view's own message_received()

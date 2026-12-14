@@ -34,7 +34,6 @@ class LIBNGUI_EXPORT Spinner : public AbstractSpinner {
   Spinner(std::string_view name, std::string_view label,
           std::unique_ptr<Message> message,
           ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
-  ~Spinner() override;
 
   /// The value plus 1.
   void increment() override;

@@ -39,6 +39,8 @@ class LIBNGUI_EXPORT Clipboard {
   ~Clipboard();
   Clipboard(const Clipboard&) = delete;
   Clipboard& operator=(const Clipboard&) = delete;
+  Clipboard(Clipboard&&) = delete;
+  Clipboard& operator=(Clipboard&&) = delete;
 
   /// Its name.
   const std::string& name() const;

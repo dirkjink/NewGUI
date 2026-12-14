@@ -56,7 +56,6 @@ class LIBNGUI_EXPORT PictureButton : public Control {
       std::unique_ptr<Message> message,
       PictureButtonBehavior behavior = PictureButtonBehavior::one_state,
       ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
-  ~PictureButton() override;
 
   /// The picture of its state, and the focus frame.
   void draw(look::DrawContext& context) override;

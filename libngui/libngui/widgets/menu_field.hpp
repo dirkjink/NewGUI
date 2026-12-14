@@ -68,6 +68,10 @@ class LIBNGUI_EXPORT MenuField : public View {
             ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /// Destroys the field, its menu bar and menu.
   ~MenuField() override;
+  MenuField(const MenuField&) = delete;
+  MenuField& operator=(const MenuField&) = delete;
+  MenuField(MenuField&&) = delete;
+  MenuField& operator=(MenuField&&) = delete;
 
   void draw(look::DrawContext& context) override;
   /// Takes its parent's view color.

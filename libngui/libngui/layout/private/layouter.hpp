@@ -22,6 +22,10 @@ class LayoutInfo {
  public:
   LayoutInfo();
   virtual ~LayoutInfo();
+  LayoutInfo(const LayoutInfo&) = delete;
+  LayoutInfo& operator=(const LayoutInfo&) = delete;
+  LayoutInfo(LayoutInfo&&) = delete;
+  LayoutInfo& operator=(LayoutInfo&&) = delete;
 
   virtual float element_location(std::int32_t element) = 0;
   virtual float element_size(std::int32_t element) = 0;
@@ -34,6 +38,10 @@ class Layouter {
  public:
   Layouter();
   virtual ~Layouter();
+  Layouter(const Layouter&) = delete;
+  Layouter& operator=(const Layouter&) = delete;
+  Layouter(Layouter&&) = delete;
+  Layouter& operator=(Layouter&&) = delete;
 
   virtual void add_constraints(std::int32_t element, std::int32_t length,
                                float min, float max, float preferred) = 0;

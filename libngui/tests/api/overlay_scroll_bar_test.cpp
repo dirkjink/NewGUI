@@ -101,6 +101,10 @@ class ScopedStyle {
   }
 
   ~ScopedStyle() { (void)widgets::set_scroll_bar_info(saved_); }
+  ScopedStyle(const ScopedStyle&) = delete;
+  ScopedStyle& operator=(const ScopedStyle&) = delete;
+  ScopedStyle(ScopedStyle&&) = delete;
+  ScopedStyle& operator=(ScopedStyle&&) = delete;
 
  private:
   widgets::ScrollBarInfo saved_;

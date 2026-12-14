@@ -33,8 +33,6 @@ GroupLayout::GroupLayout(layout::Orientation orientation, float spacing)
   v_spacing_ = spacing;
 }
 
-GroupLayout::~GroupLayout() = default;
-
 float GroupLayout::spacing() const {
   return LayoutUtils::compose_spacing(h_spacing_);
 }

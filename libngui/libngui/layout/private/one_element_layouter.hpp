@@ -18,7 +18,6 @@ namespace ngui::layout::details {
 class OneElementLayouter : public Layouter {
  public:
   OneElementLayouter();
-  ~OneElementLayouter() override;
 
   void add_constraints(std::int32_t element, std::int32_t length, float min,
                        float max, float preferred) override;

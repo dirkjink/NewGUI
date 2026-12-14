@@ -34,8 +34,6 @@ class LIBNGUI_EXPORT StatusBar : public View {
   /// A status bar for a layout.
   StatusBar(std::string_view name, std::string_view label = {},
             std::string_view trailing_label = {});
-  /// Destroys the status bar.
-  ~StatusBar() override;
 
   /// Takes its preferred height.
   void attached_to_window() override;

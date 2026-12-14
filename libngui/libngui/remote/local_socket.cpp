@@ -188,10 +188,10 @@ std::expected<bool, Error> wait(NativeSocket native, bool write,
   pollfd entry{.fd = native,
                .events = static_cast<short>(write ? POLLOUT : POLLIN),
                .revents = 0};
-  int ready = 0;
-  do {
+  int ready = poll(&entry, 1, milliseconds);
+  while (ready < 0 && errno == EINTR) {
     ready = poll(&entry, 1, milliseconds);
-  } while (ready < 0 && errno == EINTR);
+  }
 #endif
   if (ready < 0) {
     return failure(ErrorCode::io_error, "poll: " + last_error());

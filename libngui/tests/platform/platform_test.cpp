@@ -174,6 +174,10 @@ class EndingPlatform : public FakePlatform {
     const std::scoped_lock lock(state_->lock);
     state_->destroyed = true;
   }
+  EndingPlatform(const EndingPlatform&) = delete;
+  EndingPlatform& operator=(const EndingPlatform&) = delete;
+  EndingPlatform(EndingPlatform&&) = delete;
+  EndingPlatform& operator=(EndingPlatform&&) = delete;
 
   [[nodiscard]] platform::extension::SystemColorScheme color_scheme()
       const override {

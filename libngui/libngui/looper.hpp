@@ -55,6 +55,10 @@ class LIBNGUI_EXPORT Looper : public Handler {
   explicit Looper(std::string_view name = {});
   /// Detaches its handlers; on its own thread once it ran.
   ~Looper() override;
+  Looper(const Looper&) = delete;
+  Looper& operator=(const Looper&) = delete;
+  Looper(Looper&&) = delete;
+  Looper& operator=(Looper&&) = delete;
 
   /// Starts the thread of \a looper, which owns it from now on; the messenger
   /// targets the looper itself, as Haiku's BMessenger(looper), so
@@ -137,7 +141,12 @@ class LIBNGUI_EXPORT Looper : public Handler {
   class LIBNGUI_EXPORT EventSource {
    public:
     /// Default.
+    EventSource() = default;
     virtual ~EventSource() = default;
+    EventSource(const EventSource&) = delete;
+    EventSource& operator=(const EventSource&) = delete;
+    EventSource(EventSource&&) = delete;
+    EventSource& operator=(EventSource&&) = delete;
     /// Handles the pending events without waiting.
     virtual void process_events() = 0;
     /// Blocks until an event arrives or wake() is called.

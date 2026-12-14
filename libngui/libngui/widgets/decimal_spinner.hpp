@@ -38,7 +38,6 @@ class LIBNGUI_EXPORT DecimalSpinner : public AbstractSpinner {
   DecimalSpinner(std::string_view name, std::string_view label,
                  std::unique_ptr<Message> message,
                  ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
-  ~DecimalSpinner() override;
 
   /// "suite/vnd.Haiku-decimal-spinner" and the abstract spinner's.
   std::expected<void, Error> get_supported_suites(Message* message) override;

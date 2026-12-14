@@ -73,6 +73,9 @@ class LIBNGUI_EXPORT LookRegistry {
   LookRegistry(const LookRegistry&) = delete;
   /// Not copyable.
   LookRegistry& operator=(const LookRegistry&) = delete;
+  LookRegistry(LookRegistry&&) = delete;
+  LookRegistry& operator=(LookRegistry&&) = delete;
+  ~LookRegistry() = default;
 
   /// The registry of the process, with the built-in looks and "be" as the
   /// current one.

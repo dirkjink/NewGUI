@@ -173,6 +173,10 @@ class RunningDrops {
     (void)window_.wait_for_looper_quit(5s);
     text::TextSystem::set_default(nullptr);
   }
+  RunningDrops(const RunningDrops&) = delete;
+  RunningDrops& operator=(const RunningDrops&) = delete;
+  RunningDrops(RunningDrops&&) = delete;
+  RunningDrops& operator=(RunningDrops&&) = delete;
 
   void event(std::uint32_t what, gfx::Point where, std::string_view field = {},
              std::string_view value = {}) {

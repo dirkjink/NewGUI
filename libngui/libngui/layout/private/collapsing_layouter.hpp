@@ -26,6 +26,10 @@ class CollapsingLayouter : public Layouter {
  public:
   CollapsingLayouter(std::int32_t element_count, float spacing);
   ~CollapsingLayouter() override;
+  CollapsingLayouter(const CollapsingLayouter&) = delete;
+  CollapsingLayouter& operator=(const CollapsingLayouter&) = delete;
+  CollapsingLayouter(CollapsingLayouter&&) = delete;
+  CollapsingLayouter& operator=(CollapsingLayouter&&) = delete;
 
   void add_constraints(std::int32_t element, std::int32_t length, float min,
                        float max, float preferred) override;

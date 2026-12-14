@@ -216,7 +216,12 @@ struct LIBNGUI_EXPORT ShapedText {
 /// Thread-safe: several window threads use it at once.
 class LIBNGUI_EXPORT TextSystem {
  public:
+  TextSystem() = default;
   virtual ~TextSystem() = default;
+  TextSystem(const TextSystem&) = delete;
+  TextSystem& operator=(const TextSystem&) = delete;
+  TextSystem(TextSystem&&) = delete;
+  TextSystem& operator=(TextSystem&&) = delete;
 
   /// Size of the font in logical pixels, as Font::size().
   [[nodiscard]] virtual float font_size(FontRole role) const = 0;

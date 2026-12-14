@@ -59,8 +59,6 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
                     ViewFlags flags = ViewFlag::will_draw |
                                       ViewFlag::frame_events |
                                       ViewFlag::navigable);
-  /// Destroys the view and its items.
-  ~ListView() override;
 
   /// Its items, one below the other; first the look's row backgrounds where it
   /// draws them (ControlLook::list_rows_by_look(), 18.17).

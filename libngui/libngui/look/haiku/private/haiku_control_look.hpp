@@ -33,6 +33,10 @@ class HaikuControlLook : public ControlLook {
  public:
   HaikuControlLook(const text::TextSystem& text, const look::Palette& palette);
   virtual ~HaikuControlLook();
+  HaikuControlLook(const HaikuControlLook&) = delete;
+  HaikuControlLook& operator=(const HaikuControlLook&) = delete;
+  HaikuControlLook(HaikuControlLook&&) = delete;
+  HaikuControlLook& operator=(HaikuControlLook&&) = delete;
 
   [[nodiscard]] virtual layout::Alignment default_label_alignment() const;
   [[nodiscard]] virtual float default_label_spacing() const;

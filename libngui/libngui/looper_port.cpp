@@ -378,6 +378,8 @@ class LooperThreadExit {
 
   LooperThreadExit(const LooperThreadExit&) = delete;
   LooperThreadExit& operator=(const LooperThreadExit&) = delete;
+  LooperThreadExit(LooperThreadExit&&) = delete;
+  LooperThreadExit& operator=(LooperThreadExit&&) = delete;
 
  private:
   std::uint64_t serial_;

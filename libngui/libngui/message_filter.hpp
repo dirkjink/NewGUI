@@ -75,6 +75,8 @@ class LIBNGUI_EXPORT MessageFilter {
   MessageFilter(const MessageFilter&) = delete;
   /// Not copyable.
   MessageFilter& operator=(const MessageFilter&) = delete;
+  MessageFilter(MessageFilter&&) = delete;
+  MessageFilter& operator=(MessageFilter&&) = delete;
 
   /// Decides about \a message, which goes to \a *target; calls the hook, or
   /// dispatches if there is none.

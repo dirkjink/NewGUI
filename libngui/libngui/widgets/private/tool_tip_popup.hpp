@@ -44,6 +44,8 @@ class ToolTipPopup {
 
   ToolTipPopup(const ToolTipPopup&) = delete;
   ToolTipPopup& operator=(const ToolTipPopup&) = delete;
+  ToolTipPopup(ToolTipPopup&&) = delete;
+  ToolTipPopup& operator=(ToolTipPopup&&) = delete;
 
   // Shows \a tip for \a owner at \a where (screen); the tip already
   // shown only moves there and stays.

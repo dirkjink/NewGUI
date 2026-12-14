@@ -59,6 +59,10 @@ class LIBNGUI_EXPORT AbstractSpinner : public Control {
                   std::unique_ptr<Message> message,
                   ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   ~AbstractSpinner() override;
+  AbstractSpinner(const AbstractSpinner&) = delete;
+  AbstractSpinner& operator=(const AbstractSpinner&) = delete;
+  AbstractSpinner(AbstractSpinner&&) = delete;
+  AbstractSpinner& operator=(AbstractSpinner&&) = delete;
 
   /// "suite/vnd.Haiku-spinner" and Control's.
   std::expected<void, Error> get_supported_suites(Message* message) override;

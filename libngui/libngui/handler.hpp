@@ -46,6 +46,8 @@ class LIBNGUI_EXPORT Handler {
   Handler(const Handler&) = delete;
   /// Not copyable.
   Handler& operator=(const Handler&) = delete;
+  Handler(Handler&&) = delete;
+  Handler& operator=(Handler&&) = delete;
 
   /// Handles \a message; the default answers the scripting messages of Handler
   /// and passes the rest to the next handler.

@@ -136,6 +136,10 @@ class ColorApp {
     driver_.reset();
     text::TextSystem::set_default(nullptr);
   }
+  ColorApp(const ColorApp&) = delete;
+  ColorApp& operator=(const ColorApp&) = delete;
+  ColorApp(ColorApp&&) = delete;
+  ColorApp& operator=(ColorApp&&) = delete;
 
   Driver& drive() { return *driver_; }
 

@@ -38,6 +38,8 @@ class LIBNGUI_EXPORT Invoker {
   Invoker(const Invoker&) = delete;
   /// Not copyable.
   Invoker& operator=(const Invoker&) = delete;
+  Invoker(Invoker&&) = delete;
+  Invoker& operator=(Invoker&&) = delete;
 
   /// Replaces the message; nullptr for none.
   void set_message(std::unique_ptr<Message> message);

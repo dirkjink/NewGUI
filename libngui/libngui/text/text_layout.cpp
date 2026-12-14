@@ -550,7 +550,8 @@ void TextLayout::layout(const TextSystem& system) {
                       .end = 0,
                       .left_to_right = std::nullopt,
                       .direction = std::nullopt};
-  do {
+  // one line at least, also for an empty text
+  for (bool first = true; first || from_offset < text_length; first = false) {
     float ascent = 0.0F;
     float descent = 0.0F;
     float width = 0.0F;
@@ -595,7 +596,7 @@ void TextLayout::layout(const TextSystem& system) {
 
     top = std::ceil(top + ascent + descent) + 1;
     from_offset = to_offset;
-  } while (from_offset < text_length);
+  }
 
   if (is_on_empty_last_line(text_length)) {
     // NewGUI: the empty line after a final line break
@@ -1193,12 +1194,13 @@ void TextLayout::metrics(const TextSystem& system, std::size_t from,
   *ascent = 0;
   *descent = 0;
   std::size_t offset = from;
-  do {
+  // the font at from at least, also if from and to are equal
+  for (bool first = true; first || offset < to; first = false) {
     const FontHeight height = system.height(run_at(offset).font);
     *ascent = std::max(*ascent, height.ascent);
     *descent = std::max(*descent, height.descent + height.leading);
     offset = run_end(offset);
-  } while (offset < to);
+  }
 }
 
 const TextStyleRun& TextLayout::run_at(std::size_t offset) const {

@@ -48,6 +48,8 @@ class PlatformUse {
 
   PlatformUse(const PlatformUse&) = delete;
   PlatformUse& operator=(const PlatformUse&) = delete;
+  PlatformUse(PlatformUse&&) = delete;
+  PlatformUse& operator=(PlatformUse&&) = delete;
 
   [[nodiscard]] platform::extension::Platform* get() const;
 

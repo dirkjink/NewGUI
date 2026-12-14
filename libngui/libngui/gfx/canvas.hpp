@@ -62,6 +62,8 @@ class LIBNGUI_EXPORT Canvas {
   Canvas(const Canvas&) = delete;
   /// Not copyable.
   Canvas& operator=(const Canvas&) = delete;
+  Canvas(Canvas&&) = delete;
+  Canvas& operator=(Canvas&&) = delete;
 
   /// Pushes translation and clip.
   void save();

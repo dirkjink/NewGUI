@@ -99,6 +99,34 @@ Bitmap& Bitmap::operator=(const Bitmap& source) {
   return *this;
 }
 
+Bitmap::Bitmap(Bitmap&& source) noexcept
+    : bits_(std::move(source.bits_)),
+      bounds_(std::exchange(source.bounds_, {})),
+      width_(std::exchange(source.width_, 0)),
+      height_(std::exchange(source.height_, 0)),
+      bytes_per_row_(std::exchange(source.bytes_per_row_, 0)),
+      color_space_(
+          std::exchange(source.color_space_, ColorSpace::no_color_space)),
+      image_(std::exchange(source.image_, 0)) {
+  source.bits_.clear();
+}
+
+Bitmap& Bitmap::operator=(Bitmap&& source) noexcept {
+  if (this == &source) {
+    return *this;
+  }
+  changed();
+  bits_ = std::move(source.bits_);
+  source.bits_.clear();
+  bounds_ = std::exchange(source.bounds_, {});
+  width_ = std::exchange(source.width_, 0);
+  height_ = std::exchange(source.height_, 0);
+  bytes_per_row_ = std::exchange(source.bytes_per_row_, 0);
+  color_space_ = std::exchange(source.color_space_, ColorSpace::no_color_space);
+  image_ = std::exchange(source.image_, 0);
+  return *this;
+}
+
 Bitmap::~Bitmap() { changed(); }
 
 std::expected<void, Error> Bitmap::init_check() const {

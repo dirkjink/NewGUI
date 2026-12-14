@@ -76,9 +76,11 @@ std::vector<std::uint8_t> encode_stored_png(
   // zlib: header, stored blocks of at most 65535 bytes, Adler-32
   std::vector<std::uint8_t> zlib = {0x78, 0x01};
   std::size_t at = 0;
-  do {
+  // one block at least, also for no bytes
+  bool last = false;
+  while (!last) {
     const std::size_t length = std::min<std::size_t>(raw.size() - at, 65535);
-    const bool last = at + length == raw.size();
+    last = at + length == raw.size();
     zlib.push_back(static_cast<std::uint8_t>(last ? 1 : 0));
     zlib.push_back(static_cast<std::uint8_t>(length));
     zlib.push_back(static_cast<std::uint8_t>(length >> 8));
@@ -87,7 +89,7 @@ std::vector<std::uint8_t> encode_stored_png(
     zlib.insert(zlib.end(), raw.begin() + static_cast<std::ptrdiff_t>(at),
                 raw.begin() + static_cast<std::ptrdiff_t>(at + length));
     at += length;
-  } while (at < raw.size());
+  }
   std::uint32_t a = 1;
   std::uint32_t b = 0;
   for (const std::uint8_t byte : raw) {

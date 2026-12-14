@@ -181,6 +181,10 @@ class RunningCursors {
     runner_.join();
     text::TextSystem::set_default(nullptr);
   }
+  RunningCursors(const RunningCursors&) = delete;
+  RunningCursors& operator=(const RunningCursors&) = delete;
+  RunningCursors(RunningCursors&&) = delete;
+  RunningCursors& operator=(RunningCursors&&) = delete;
 
   // The mouse moved to \a where in the window; handled when this returns.
   void move(gfx::Point where, bool exited = false) {

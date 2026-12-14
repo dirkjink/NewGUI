@@ -172,6 +172,10 @@ class Source {
     XDestroyWindow(display_, window_);
     XCloseDisplay(display_);
   }
+  Source(const Source&) = delete;
+  Source& operator=(const Source&) = delete;
+  Source(Source&&) = delete;
+  Source& operator=(Source&&) = delete;
 
   Atom intern(const char* name) const {
     return XInternAtom(display_, name, False);
@@ -597,6 +601,10 @@ class DropTarget {
     XDestroyWindow(display_, window_);
     XCloseDisplay(display_);
   }
+  DropTarget(const DropTarget&) = delete;
+  DropTarget& operator=(const DropTarget&) = delete;
+  DropTarget(DropTarget&&) = delete;
+  DropTarget& operator=(DropTarget&&) = delete;
 
   Atom intern(const char* name) const {
     return XInternAtom(display_, name, False);

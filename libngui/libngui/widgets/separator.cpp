@@ -86,8 +86,6 @@ Separator::Separator(std::unique_ptr<View> label_view,
   init({}, std::move(label_view), orientation, alignment, border);
 }
 
-Separator::~Separator() = default;
-
 void Separator::draw(look::DrawContext& context) {
   gfx::Color bg_color = context.palette.get(look::ColorRole::panel_background);
   if (View* parent = this->parent()) {

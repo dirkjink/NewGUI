@@ -37,6 +37,9 @@ class LIBNGUI_EXPORT PlatformRegistry {
   PlatformRegistry(const PlatformRegistry&) = delete;
   /// Not copyable.
   PlatformRegistry& operator=(const PlatformRegistry&) = delete;
+  PlatformRegistry(PlatformRegistry&&) = delete;
+  PlatformRegistry& operator=(PlatformRegistry&&) = delete;
+  ~PlatformRegistry() = default;
 
   /// The registry of the process, with "headless" at priority -1.
   static PlatformRegistry& get_default();

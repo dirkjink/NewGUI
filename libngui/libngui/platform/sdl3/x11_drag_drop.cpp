@@ -177,6 +177,8 @@ class WindowErrorTrap {
 
   WindowErrorTrap(const WindowErrorTrap&) = delete;
   WindowErrorTrap& operator=(const WindowErrorTrap&) = delete;
+  WindowErrorTrap(WindowErrorTrap&&) = delete;
+  WindowErrorTrap& operator=(WindowErrorTrap&&) = delete;
 
   // Whether a request since the trap was set met a window that is gone
   // (after a round trip, which brings the errors).

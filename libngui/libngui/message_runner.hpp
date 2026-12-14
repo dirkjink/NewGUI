@@ -40,6 +40,8 @@ class LIBNGUI_EXPORT MessageRunner {
   MessageRunner(const MessageRunner&) = delete;
   /// Not copyable.
   MessageRunner& operator=(const MessageRunner&) = delete;
+  MessageRunner(MessageRunner&&) = delete;
+  MessageRunner& operator=(MessageRunner&&) = delete;
 
   /// invalid_argument for an interval <= 0, a count of 0 or an invalid target.
   [[nodiscard]] std::expected<void, Error> init_check() const;

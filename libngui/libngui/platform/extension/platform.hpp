@@ -202,7 +202,12 @@ struct WindowFrameLayout {
 class LIBNGUI_EXPORT PlatformWindow {
  public:
   /// Closes the window.
+  PlatformWindow() = default;
   virtual ~PlatformWindow() = default;
+  PlatformWindow(const PlatformWindow&) = delete;
+  PlatformWindow& operator=(const PlatformWindow&) = delete;
+  PlatformWindow(PlatformWindow&&) = delete;
+  PlatformWindow& operator=(PlatformWindow&&) = delete;
 
   /// Changes the title.
   virtual void set_title(std::string_view title) = 0;
@@ -437,7 +442,12 @@ struct AppMetadata {
 class LIBNGUI_EXPORT Platform {
  public:
   /// Default.
+  Platform() = default;
   virtual ~Platform() = default;
+  Platform(const Platform&) = delete;
+  Platform& operator=(const Platform&) = delete;
+  Platform(Platform&&) = delete;
+  Platform& operator=(Platform&&) = delete;
 
   /// Its id, e.g. "sdl3", "headless".
   [[nodiscard]] virtual std::string_view name() const = 0;

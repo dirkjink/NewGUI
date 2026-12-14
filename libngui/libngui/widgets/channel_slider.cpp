@@ -111,8 +111,6 @@ ChannelSlider::ChannelSlider(std::string_view name, std::string_view label,
   set_orientation(orientation);
 }
 
-ChannelSlider::~ChannelSlider() = default;
-
 void ChannelSlider::attached_to_window() {
   adopt_parent_colors();
   ChannelControl::attached_to_window();

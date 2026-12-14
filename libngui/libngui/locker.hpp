@@ -55,6 +55,8 @@ class LIBNGUI_EXPORT Locker {
   Locker(const Locker&) = delete;
   /// Not copyable.
   Locker& operator=(const Locker&) = delete;
+  Locker(Locker&&) = delete;
+  Locker& operator=(Locker&&) = delete;
 
   /// Waits until the calling thread holds the lock; always true. With unlock()
   /// and try_lock() for std::scoped_lock.

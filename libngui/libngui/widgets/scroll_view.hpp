@@ -44,8 +44,6 @@ class LIBNGUI_EXPORT ScrollView : public View {
   ScrollView(std::string_view name, std::unique_ptr<View> target,
              ViewFlags flags, bool horizontal, bool vertical,
              BorderStyle border = BorderStyle::fancy);
-  /// Destroys it with its target and scroll bars.
-  ~ScrollView() override;
 
   /// The frame around the target and the bars.
   void draw(look::DrawContext& context) override;

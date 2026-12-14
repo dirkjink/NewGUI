@@ -78,6 +78,10 @@ class LIBNGUI_EXPORT ScrollBar : public View {
             layout::Orientation direction);
   /// Stops scrolling its target.
   ~ScrollBar() override;
+  ScrollBar(const ScrollBar&) = delete;
+  ScrollBar& operator=(const ScrollBar&) = delete;
+  ScrollBar(ScrollBar&&) = delete;
+  ScrollBar& operator=(ScrollBar&&) = delete;
 
   /// NewGUI: places the thumb for the window's look, which may have no arrows
   /// or lie over the content.

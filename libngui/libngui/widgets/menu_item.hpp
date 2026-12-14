@@ -51,6 +51,8 @@ class LIBNGUI_EXPORT MenuItem : public Invoker {
 
   MenuItem(const MenuItem&) = delete;
   MenuItem& operator=(const MenuItem&) = delete;
+  MenuItem(MenuItem&&) = delete;
+  MenuItem& operator=(MenuItem&&) = delete;
 
   /// Sets the label.
   virtual void set_label(std::string_view string);

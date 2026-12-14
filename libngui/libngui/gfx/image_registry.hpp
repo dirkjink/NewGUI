@@ -47,6 +47,8 @@ class LIBNGUI_EXPORT ImageRegistry {
   ImageRegistry(const ImageRegistry&) = delete;
   /// Not copyable.
   ImageRegistry& operator=(const ImageRegistry&) = delete;
+  ImageRegistry(ImageRegistry&&) = delete;
+  ImageRegistry& operator=(ImageRegistry&&) = delete;
 
   /// The registry of the process; the one DisplayLists use.
   static ImageRegistry& get_default();

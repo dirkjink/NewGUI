@@ -213,6 +213,10 @@ class LIBNGUI_EXPORT Window : public Looper {
          WindowFeel feel, WindowFlags flags = {});
   /// Destroys its views and closes its platform window.
   ~Window() override;
+  Window(const Window&) = delete;
+  Window& operator=(const Window&) = delete;
+  Window(Window&&) = delete;
+  Window& operator=(Window&&) = delete;
 
   /// The backend to render with, before the first frame; otherwise the one of
   /// BackendRegistry::get_default() with the highest priority. The window adds

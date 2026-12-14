@@ -305,6 +305,10 @@ class LIBNGUI_EXPORT DisplayList {
 
   /// Gives back the image references the list holds.
   ~DisplayList();
+  DisplayList(const DisplayList&) = delete;
+  DisplayList& operator=(const DisplayList&) = delete;
+  DisplayList(DisplayList&&) = delete;
+  DisplayList& operator=(DisplayList&&) = delete;
 
   /// Bounds of the recording View.
   [[nodiscard]] Rect bounds() const;

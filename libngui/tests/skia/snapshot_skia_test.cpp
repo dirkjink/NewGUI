@@ -101,6 +101,10 @@ class FormApp {
     driver_.reset();
     text::TextSystem::set_default(nullptr);
   }
+  FormApp(const FormApp&) = delete;
+  FormApp& operator=(const FormApp&) = delete;
+  FormApp(FormApp&&) = delete;
+  FormApp& operator=(FormApp&&) = delete;
 
   Driver& drive() { return *driver_; }
 
@@ -206,6 +210,8 @@ class CurrentLook {
 
   CurrentLook(const CurrentLook&) = delete;
   CurrentLook& operator=(const CurrentLook&) = delete;
+  CurrentLook(CurrentLook&&) = delete;
+  CurrentLook& operator=(CurrentLook&&) = delete;
 };
 
 TEST(SnapshotSkiaTest, TheFormInTheHaikuLook) {

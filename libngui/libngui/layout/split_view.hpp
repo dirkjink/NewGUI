@@ -35,8 +35,6 @@ class LIBNGUI_EXPORT SplitView : public View {
   /// A row (Horizontal) or a column (Vertical) for a layout.
   SplitView(layout::Orientation orientation = layout::Orientation::horizontal,
             float spacing = use_default_spacing);
-  /// Destroys it with its children.
-  ~SplitView() override;
 
   /// The insets (pixels or spacing constants).
   void set_insets(float left, float top, float right, float bottom);

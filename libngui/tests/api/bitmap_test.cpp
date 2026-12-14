@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -352,6 +353,47 @@ TEST(BitmapTest, TheImageFollowsThePixels) {
   }
   EXPECT_EQ(registry.reference_count(last), 0U);
   EXPECT_EQ(registry.reference_count(copied), 0U);
+}
+
+TEST(BitmapTest, MovingTakesThePixelsAndTheImage) {
+  // What is tested: A 3 × 2 B_RGB32 bitmap with its image registered, moved
+  // into a new bitmap and then by assignment into a third one, which has an
+  // image of its own.
+  // Success criteria: The target has the bounds, the pixels and the image
+  // of the source, still registered once; the source is invalid and has
+  // no pixels. The image the third bitmap had is released.
+  // Why it matters: Bitmaps are returned by value; a move must neither copy
+  // the pixels nor leave two bitmaps that release the same image.
+  //
+  // Given
+  gfx::ImageRegistry const& registry = gfx::ImageRegistry::get_default();
+  gfx::Bitmap source({0, 0, 3, 2}, gfx::ColorSpace::rgb32);
+  source.bits()[0] = 0xff;
+  const gfx::ImageHandle image = source.image();
+  gfx::Bitmap third({0, 0, 1, 1}, gfx::ColorSpace::rgb32);
+  const gfx::ImageHandle third_image = third.image();
+
+  // When
+  gfx::Bitmap moved(std::move(source));
+
+  // Then
+  EXPECT_EQ(moved.bounds(), (gfx::Rect{0, 0, 3, 2}));
+  EXPECT_EQ(std::as_const(moved).bits()[0], 0xff);
+  EXPECT_EQ(moved.image(), image);
+  EXPECT_EQ(registry.reference_count(image), 1U);
+  // NOLINTNEXTLINE(bugprone-use-after-move): the moved-from state is tested
+  EXPECT_FALSE(source.is_valid());
+  EXPECT_EQ(source.bits_length(), 0U);
+
+  // When
+  third = std::move(moved);
+
+  // Then
+  EXPECT_EQ(registry.reference_count(third_image), 0U);
+  EXPECT_EQ(third.image(), image);
+  EXPECT_EQ(registry.reference_count(image), 1U);
+  // NOLINTNEXTLINE(bugprone-use-after-move): the moved-from state is tested
+  EXPECT_FALSE(moved.is_valid());
 }
 
 }  // namespace

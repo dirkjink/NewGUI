@@ -77,6 +77,10 @@ class TwoDimensionalLayout::CompoundLayouter
  public:
   CompoundLayouter(layout::Orientation orientation);
   virtual ~CompoundLayouter();
+  CompoundLayouter(const CompoundLayouter&) = delete;
+  CompoundLayouter& operator=(const CompoundLayouter&) = delete;
+  CompoundLayouter(CompoundLayouter&&) = delete;
+  CompoundLayouter& operator=(CompoundLayouter&&) = delete;
 
   layout::Orientation orientation();
 
@@ -123,6 +127,10 @@ class TwoDimensionalLayout::VerticalCompoundLayouter
  public:
   VerticalCompoundLayouter();
   ~VerticalCompoundLayouter() override;
+  VerticalCompoundLayouter(const VerticalCompoundLayouter&) = delete;
+  VerticalCompoundLayouter& operator=(const VerticalCompoundLayouter&) = delete;
+  VerticalCompoundLayouter(VerticalCompoundLayouter&&) = delete;
+  VerticalCompoundLayouter& operator=(VerticalCompoundLayouter&&) = delete;
 
   details::Layouter* get_layouter(bool min_max) override;
 
@@ -159,6 +167,10 @@ class TwoDimensionalLayout::LocalLayouter : private LayoutContextListener {
  public:
   LocalLayouter(TwoDimensionalLayout* layout);
   ~LocalLayouter() override;
+  LocalLayouter(const LocalLayouter&) = delete;
+  LocalLayouter& operator=(const LocalLayouter&) = delete;
+  LocalLayouter(LocalLayouter&&) = delete;
+  LocalLayouter& operator=(LocalLayouter&&) = delete;
 
   // interface for the TwoDimensionalLayout class
 
