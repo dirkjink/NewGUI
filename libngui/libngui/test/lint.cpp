@@ -10,11 +10,11 @@
 #include <libngui/test/lint.hpp>
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <format>
 #include <functional>
 #include <memory>
 #include <set>
@@ -81,10 +81,7 @@ std::string class_name(const View& view) {
 }
 
 std::string number(float value) {
-  std::array<char, 32> buffer{};
-  (void)std::snprintf(buffer.data(), buffer.size(), "%g",
-                      static_cast<double>(value));
-  return buffer.data();
+  return std::format("{:g}", static_cast<double>(value));
 }
 
 std::string rect_text(const gfx::Rect& rect) {

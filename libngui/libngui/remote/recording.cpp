@@ -83,16 +83,25 @@ struct Recorder {
 
 // The running recorder. Not std::atomic<std::shared_ptr>: libc++ (Xcode's)
 // does not have it; the flag keeps the check of every event cheap.
-std::mutex recorder_lock;
-std::shared_ptr<Recorder> running_recorder;
-std::atomic<bool> recorder_runs = false;
+std::mutex& recorder_lock() {
+  static std::mutex value;
+  return value;
+}
+std::shared_ptr<Recorder>& running_recorder() {
+  static std::shared_ptr<Recorder> value;
+  return value;
+}
+std::atomic<bool>& recorder_runs() {
+  static std::atomic<bool> value = false;
+  return value;
+}
 
 std::shared_ptr<Recorder> current_recorder() {
-  if (!recorder_runs.load(std::memory_order_acquire)) {
+  if (!recorder_runs().load(std::memory_order_acquire)) {
     return nullptr;
   }
-  const std::scoped_lock lock(recorder_lock);
-  return running_recorder;
+  const std::scoped_lock lock(recorder_lock());
+  return running_recorder();
 }
 
 // The number of the window with \a serial in the recording.
@@ -146,8 +155,11 @@ std::FILE* open_private(const std::filesystem::path& path) {
   }
   return file;
 #else
+  // POSIX's open() is variadic: only it takes the mode of a new file
+  // NOLINTBEGIN(cppcoreguidelines-pro-type-vararg)
   const int fd =
       open(path.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
+  // NOLINTEND(cppcoreguidelines-pro-type-vararg)
   if (fd < 0) {
     return nullptr;
   }
@@ -246,12 +258,12 @@ std::expected<void, Error> start_recorder(const std::filesystem::path& path,
   recorder->first_new_serial = ngui::details::next_window_serial();
   recorder->begin = Clock::get_default().now();
   {
-    const std::scoped_lock lock(recorder_lock);
-    if (running_recorder != nullptr) {
+    const std::scoped_lock lock(recorder_lock());
+    if (running_recorder() != nullptr) {
       return failure(ErrorCode::invalid_argument, "a recording is running");
     }
-    running_recorder = recorder;
-    recorder_runs.store(true, std::memory_order_release);
+    running_recorder() = recorder;
+    recorder_runs().store(true, std::memory_order_release);
   }
   // the windows' frames and scales as their first events
   for (const ngui::details::WindowEntry& window : windows) {
@@ -263,10 +275,10 @@ std::expected<void, Error> start_recorder(const std::filesystem::path& path,
 std::expected<void, Error> stop_recorder() {
   std::shared_ptr<Recorder> recorder;
   {
-    const std::scoped_lock lock(recorder_lock);
-    recorder = std::move(running_recorder);
-    running_recorder = nullptr;
-    recorder_runs.store(false, std::memory_order_release);
+    const std::scoped_lock lock(recorder_lock());
+    recorder = std::move(running_recorder());
+    running_recorder() = nullptr;
+    recorder_runs().store(false, std::memory_order_release);
   }
   if (recorder == nullptr) {
     return {};
@@ -286,7 +298,7 @@ std::expected<void, Error> stop_recorder() {
   return {};
 }
 
-bool is_recording() { return recorder_runs.load(std::memory_order_acquire); }
+bool is_recording() { return recorder_runs().load(std::memory_order_acquire); }
 
 void record_platform_event(Looper& looper, const Handler* target,
                            const Message& message) {

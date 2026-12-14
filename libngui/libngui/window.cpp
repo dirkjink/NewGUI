@@ -93,13 +93,28 @@ constexpr std::uint32_t msg_activate_request = four_char_code("_ACQ");
 
 // The windows of the process, in the order they were made, for the
 // application (Haiku's looper list).
-std::mutex windows_lock;
-std::vector<Messenger> all_windows;
+std::mutex& windows_lock() {
+  static std::mutex value;
+  return value;
+}
+std::vector<Messenger>& all_windows() {
+  static std::vector<Messenger> value;
+  return value;
+}
 // their titles, in the same order (window_entries())
-std::vector<std::string> window_titles;
+std::vector<std::string>& window_titles() {
+  static std::vector<std::string> value;
+  return value;
+}
 // their serials, in the same order, and the next one
-std::vector<std::uint64_t> window_serials;
-std::uint64_t window_serial_counter = 0;
+std::vector<std::uint64_t>& window_serials() {
+  static std::vector<std::uint64_t> value;
+  return value;
+}
+std::uint64_t& window_serial_counter() {
+  static std::uint64_t value = 0;
+  return value;
+}
 
 // Where they are on the screen, in the same order: for a drag from one of
 // them, which must find the window under the mouse (module P4).
@@ -111,8 +126,14 @@ struct WindowPlace {
   // its platform window, while the window lives (send_behind())
   platform::extension::PlatformWindow* platform_window = nullptr;
 };
-std::vector<WindowPlace> window_places;
-std::uint64_t next_front = 1;
+std::vector<WindowPlace>& window_places() {
+  static std::vector<WindowPlace> value;
+  return value;
+}
+std::uint64_t& next_front() {
+  static std::uint64_t value = 1;
+  return value;
+}
 
 // A drag of the application over a window (drag_message()): to the window
 // under the mouse, with "where" (screen), "message", "offset", "reply"
@@ -124,19 +145,28 @@ constexpr std::int32_t drag_gone = 2;
 
 // Where the replies to a running drag go, by the drag's number ("drag" of
 // msg_drag_track): a Message carries no messenger.
-std::mutex drag_replies_lock;
-std::map<std::int64_t, Messenger> drag_replies;
-std::int64_t next_drag = 1;
+std::mutex& drag_replies_lock() {
+  static std::mutex value;
+  return value;
+}
+std::map<std::int64_t, Messenger>& drag_replies() {
+  static std::map<std::int64_t, Messenger> value;
+  return value;
+}
+std::int64_t& next_drag() {
+  static std::int64_t value = 1;
+  return value;
+}
 
 // The window of the application in front at \a screen, if any.
 Messenger window_at(gfx::Point screen) {
-  const std::scoped_lock lock(windows_lock);
+  const std::scoped_lock lock(windows_lock());
   Messenger found;
   std::uint64_t front = 0;
-  for (std::size_t i = 0; i < all_windows.size(); i++) {
-    const WindowPlace& place = window_places[i];
+  for (std::size_t i = 0; i < all_windows().size(); i++) {
+    const WindowPlace& place = window_places()[i];
     if (place.shown && place.frame.contains(screen) && place.front >= front) {
-      found = all_windows[i];
+      found = all_windows()[i];
       front = place.front;
     }
   }
@@ -174,7 +204,10 @@ struct ModalWindow {
   WindowFeel feel;
   std::vector<Messenger> subset;  // modal_subset: the windows it blocks
 };
-std::vector<ModalWindow> modal_windows;
+std::vector<ModalWindow>& modal_windows() {
+  static std::vector<ModalWindow> value;
+  return value;
+}
 
 // Mouse and keyboard input, which a modal window takes from the others.
 bool is_input(std::uint32_t what) {
@@ -381,7 +414,10 @@ gfx::DisplayListRef popup_list(const gfx::DisplayListRef& root, gfx::Size size,
 
 // The window whose message this thread dispatches (Haiku's
 // BLooper::LooperForThread(find_thread(NULL))).
-thread_local Window* window_dispatching_now = nullptr;
+Window*& window_dispatching_now() {
+  thread_local Window* value = nullptr;
+  return value;
+}
 
 }  // namespace
 
@@ -460,12 +496,12 @@ Window::Window(gfx::Rect frame, std::string_view title, WindowLook look,
       frame_(frame),
       window_look_(look) {
   {
-    const std::scoped_lock lock(windows_lock);
-    all_windows.emplace_back(this);
-    window_titles.push_back(title_);
-    serial_ = window_serial_counter++;
-    window_serials.push_back(serial_);
-    window_places.push_back({frame, false, 0});
+    const std::scoped_lock lock(windows_lock());
+    all_windows().emplace_back(this);
+    window_titles().push_back(title_);
+    serial_ = window_serial_counter()++;
+    window_serials().push_back(serial_);
+    window_places().push_back({frame, false, 0});
   }
   look_ = look::LookRegistry::default_look();
   palette_ = look::Palette::current();
@@ -506,10 +542,10 @@ Window::Window(gfx::Rect frame, std::string_view title, WindowLook look,
     if (window.has_value()) {
       platform_window_ = std::move(*window);
       scale_ = platform_window_->scale();
-      const std::scoped_lock lock(windows_lock);
-      const auto own = std::ranges::find(all_windows, Messenger(this));
-      if (own != all_windows.end()) {
-        window_places[static_cast<std::size_t>(own - all_windows.begin())]
+      const std::scoped_lock lock(windows_lock());
+      const auto own = std::ranges::find(all_windows(), Messenger(this));
+      if (own != all_windows().end()) {
+        window_places()[static_cast<std::size_t>(own - all_windows().begin())]
             .platform_window = platform_window_.get();
       }
     }
@@ -546,18 +582,18 @@ Window::Window(gfx::Rect frame, std::string_view title, WindowLook look,
 Window::~Window() {
   {
     const Messenger self(this);
-    const std::scoped_lock lock(windows_lock);
-    const auto found = std::ranges::find(all_windows, self);
-    if (found != all_windows.end()) {
-      window_titles.erase(window_titles.begin() +
-                          (found - all_windows.begin()));
-      window_serials.erase(window_serials.begin() +
-                           (found - all_windows.begin()));
-      window_places.erase(window_places.begin() +
-                          (found - all_windows.begin()));
-      all_windows.erase(found);
+    const std::scoped_lock lock(windows_lock());
+    const auto found = std::ranges::find(all_windows(), self);
+    if (found != all_windows().end()) {
+      window_titles().erase(window_titles().begin() +
+                            (found - all_windows().begin()));
+      window_serials().erase(window_serials().begin() +
+                             (found - all_windows().begin()));
+      window_places().erase(window_places().begin() +
+                            (found - all_windows().begin()));
+      all_windows().erase(found);
     }
-    std::erase_if(modal_windows, [this](const ModalWindow& modal) {
+    std::erase_if(modal_windows(), [this](const ModalWindow& modal) {
       return modal.window == this;
     });
   }
@@ -1257,10 +1293,10 @@ void Window::set_title(std::string_view title) {
   title_ = title;
   {
     const Messenger self(this);
-    const std::scoped_lock lock(windows_lock);
-    const auto found = std::ranges::find(all_windows, self);
-    if (found != all_windows.end()) {
-      window_titles[static_cast<std::size_t>(found - all_windows.begin())] =
+    const std::scoped_lock lock(windows_lock());
+    const auto found = std::ranges::find(all_windows(), self);
+    if (found != all_windows().end()) {
+      window_titles()[static_cast<std::size_t>(found - all_windows().begin())] =
           title_;
     }
   }
@@ -1424,39 +1460,41 @@ WindowFeel Window::feel() const { return feel_; }
 
 bool Window::is_front() const {
   const Messenger self(this);
-  const std::scoped_lock lock(windows_lock);
-  const auto found = std::ranges::find(all_windows, self);
-  if (found == all_windows.end()) {
+  const std::scoped_lock lock(windows_lock());
+  const auto found = std::ranges::find(all_windows(), self);
+  if (found == all_windows().end()) {
     return false;
   }
   const WindowPlace& own =
-      window_places[static_cast<std::size_t>(found - all_windows.begin())];
+      window_places()[static_cast<std::size_t>(found - all_windows().begin())];
   if (!own.shown) {
     return false;
   }
-  return std::ranges::none_of(window_places, [&own](const WindowPlace& place) {
-    return place.shown && place.front > own.front;
-  });
+  return std::ranges::none_of(window_places(),
+                              [&own](const WindowPlace& place) {
+                                return place.shown && place.front > own.front;
+                              });
 }
 
 std::expected<void, Error> Window::send_behind(const Messenger& window) {
   const Messenger self(this);
-  std::unique_lock lock(windows_lock);
-  const auto own = std::ranges::find(all_windows, self);
-  if (own == all_windows.end()) {
+  std::unique_lock lock(windows_lock());
+  const auto own = std::ranges::find(all_windows(), self);
+  if (own == all_windows().end()) {
     return failure(ErrorCode::invalid_argument, "the window is not registered");
   }
-  const auto other = window.is_valid() ? std::ranges::find(all_windows, window)
-                                       : all_windows.end();
-  if (window.is_valid() && (other == all_windows.end() || other == own)) {
+  const auto other = window.is_valid()
+                         ? std::ranges::find(all_windows(), window)
+                         : all_windows().end();
+  if (window.is_valid() && (other == all_windows().end() || other == own)) {
     return failure(ErrorCode::invalid_argument,
                    "no other window of the application");
   }
   WindowPlace& place =
-      window_places[static_cast<std::size_t>(own - all_windows.begin())];
-  WindowPlace* behind = other != all_windows.end()
-                            ? &window_places[static_cast<std::size_t>(
-                                  other - all_windows.begin())]
+      window_places()[static_cast<std::size_t>(own - all_windows().begin())];
+  WindowPlace* behind = other != all_windows().end()
+                            ? &window_places()[static_cast<std::size_t>(
+                                  other - all_windows().begin())]
                             : nullptr;
   // under the lock: the other window's platform window lives meanwhile
   if (platform_window_ != nullptr) {
@@ -1469,28 +1507,28 @@ std::expected<void, Error> Window::send_behind(const Messenger& window) {
   // the order of the application's windows: right behind, or behind all
   if (behind == nullptr) {
     std::uint64_t lowest = place.front;
-    for (const WindowPlace& each : window_places) {
+    for (const WindowPlace& each : window_places()) {
       lowest = std::min(lowest, each.front);
     }
-    for (WindowPlace& each : window_places) {
+    for (WindowPlace& each : window_places()) {
       if (&each != &place) {
         each.front++;
       }
     }
     place.front = lowest;
-    next_front++;
+    next_front()++;
     lock.unlock();
     tell_floating_subsets();
     return {};
   }
   const std::uint64_t target = behind->front;
-  for (WindowPlace& each : window_places) {
+  for (WindowPlace& each : window_places()) {
     if (&each != &place && each.front >= target) {
       each.front++;
     }
   }
   place.front = target;
-  next_front++;
+  next_front()++;
   lock.unlock();
   tell_floating_subsets();
   return {};
@@ -1527,13 +1565,13 @@ std::expected<void, Error> Window::add_to_subset(const Messenger& window) {
                    "the window has no subset feel");
   }
   {
-    const std::scoped_lock lock(windows_lock);
-    const auto found = std::ranges::find(all_windows, window);
-    if (found == all_windows.end() || window == Messenger(this)) {
+    const std::scoped_lock lock(windows_lock());
+    const auto found = std::ranges::find(all_windows(), window);
+    if (found == all_windows().end() || window == Messenger(this)) {
       return failure(ErrorCode::invalid_argument,
                      "no other window of the application");
     }
-    if (window_places[static_cast<std::size_t>(found - all_windows.begin())]
+    if (window_places()[static_cast<std::size_t>(found - all_windows().begin())]
             .feel != WindowFeel::normal) {
       return failure(ErrorCode::invalid_argument,
                      "the window has not the normal feel");
@@ -1559,15 +1597,15 @@ std::expected<void, Error> Window::remove_from_subset(const Messenger& window) {
 
 bool Window::front_in_subset() const {
   // the application's front window of the normal feel is in the subset
-  const std::scoped_lock lock(windows_lock);
+  const std::scoped_lock lock(windows_lock());
   std::uint64_t front = 0;
   Messenger front_window;
-  for (std::size_t i = 0; i < all_windows.size(); i++) {
-    const WindowPlace& place = window_places[i];
+  for (std::size_t i = 0; i < all_windows().size(); i++) {
+    const WindowPlace& place = window_places()[i];
     if (place.shown && place.feel == WindowFeel::normal &&
         place.front >= front) {
       front = place.front;
-      front_window = all_windows[i];
+      front_window = all_windows()[i];
     }
   }
   return front_window.is_valid() &&
@@ -1581,10 +1619,10 @@ void Window::tell_floating_subsets() const {
   }
   std::vector<Messenger> floating;
   {
-    const std::scoped_lock lock(windows_lock);
-    for (std::size_t i = 0; i < all_windows.size(); i++) {
-      if (window_places[i].feel == WindowFeel::floating_subset) {
-        floating.push_back(all_windows[i]);
+    const std::scoped_lock lock(windows_lock());
+    for (std::size_t i = 0; i < all_windows().size(); i++) {
+      if (window_places()[i].feel == WindowFeel::floating_subset) {
+        floating.push_back(all_windows()[i]);
       }
     }
   }
@@ -1603,12 +1641,12 @@ View* Window::last_mouse_moved_view() const { return mouse_view_; }
 
 void Window::update_modal() {
   // registered while shown with the modal feel
-  const std::scoped_lock lock(windows_lock);
-  std::erase_if(modal_windows, [this](const ModalWindow& modal) {
+  const std::scoped_lock lock(windows_lock());
+  std::erase_if(modal_windows(), [this](const ModalWindow& modal) {
     return modal.window == this;
   });
   if (is_modal() && !is_hidden()) {
-    modal_windows.push_back({this, Messenger(this), feel_, subset_});
+    modal_windows().push_back({this, Messenger(this), feel_, subset_});
   }
 }
 
@@ -1617,8 +1655,8 @@ bool Window::blocked_by_modal(Messenger* modal) const {
   // modal ones too, are blocked. A modal_subset window only those of its
   // subset.
   const Messenger self(this);
-  const std::scoped_lock lock(windows_lock);
-  for (auto& modal_window : std::ranges::reverse_view(modal_windows)) {
+  const std::scoped_lock lock(windows_lock());
+  for (auto& modal_window : std::ranges::reverse_view(modal_windows())) {
     if (modal_window.window == this) {
       return false;
     }
@@ -1914,12 +1952,12 @@ void Window::dispatch_message(Message* message, Handler* handler) {
   // dispatching goes when the outermost dispatch is done.
   const struct Scope {
     Window* window;
-    Window* previous = window_dispatching_now;
+    Window* previous = window_dispatching_now();
     explicit Scope(Window* self) : window(self) {
-      window_dispatching_now = self;
+      window_dispatching_now() = self;
     }
     ~Scope() {
-      window_dispatching_now = previous;
+      window_dispatching_now() = previous;
       if (previous != window) {
         window->disposals_.clear();
       }
@@ -2818,9 +2856,9 @@ void Window::start_drag(const Message& message,
   drag_->reply_to = std::move(reply_to);
   drag_->offset = offset;
   {
-    const std::scoped_lock lock(drag_replies_lock);
-    drag_->number = next_drag++;
-    drag_replies[drag_->number] = drag_->reply_to;
+    const std::scoped_lock lock(drag_replies_lock());
+    drag_->number = next_drag()++;
+    drag_replies()[drag_->number] = drag_->reply_to;
   }
   const gfx::Point mouse =
       last_mouse_.value_or(gfx::Point{frame_.x0, frame_.y0});
@@ -2914,8 +2952,8 @@ void Window::end_drag() {
     return;
   }
   if (drag->number != 0) {
-    const std::scoped_lock lock(drag_replies_lock);
-    drag_replies.erase(drag->number);
+    const std::scoped_lock lock(drag_replies_lock());
+    drag_replies().erase(drag->number);
   }
   if (drag->image != nullptr) {
     (void)close_popup_surface(drag->image);
@@ -2967,11 +3005,11 @@ void Window::drag_track(Message* track) {
   drag.drop_offset_ = track->get_point("offset", {0, 0});
   Messenger reply_to;
   {
-    const std::scoped_lock lock(drag_replies_lock);
-    const auto found = drag_replies.find(track->get_int64("drag", 0));
-    if (found != drag_replies.end()) {
+    const std::scoped_lock lock(drag_replies_lock());
+    const auto found = drag_replies().find(track->get_int64("drag", 0));
+    if (found != drag_replies().end()) {
       reply_to = found->second;
-      drag_replies.erase(found);
+      drag_replies().erase(found);
     }
   }
   if (reply_to.is_valid()) {
@@ -2986,20 +3024,20 @@ void Window::drag_track(Message* track) {
 
 void Window::publish_place(bool to_front) {
   const Messenger self(this);
-  const std::scoped_lock lock(windows_lock);
-  const auto found = std::ranges::find(all_windows, self);
-  if (found == all_windows.end()) {
+  const std::scoped_lock lock(windows_lock());
+  const auto found = std::ranges::find(all_windows(), self);
+  if (found == all_windows().end()) {
     return;
   }
   WindowPlace& place =
-      window_places[static_cast<std::size_t>(found - all_windows.begin())];
+      window_places()[static_cast<std::size_t>(found - all_windows().begin())];
   place.frame = frame_;
   // on the screen: neither hidden nor minimized nor away with the
   // application
   place.shown = !is_hidden() && !minimized_ && !hidden_by_feel_;
   place.feel = feel_;
   if (to_front) {
-    place.front = next_front++;
+    place.front = next_front()++;
   }
 }
 
@@ -3675,23 +3713,24 @@ void Window::accessible_action(Message* message) {
 }
 
 std::vector<Messenger> Window::windows() {
-  const std::scoped_lock lock(windows_lock);
-  return all_windows;
+  const std::scoped_lock lock(windows_lock());
+  return all_windows();
 }
 
 std::vector<details::WindowEntry> details::window_entries() {
-  const std::scoped_lock lock(windows_lock);
+  const std::scoped_lock lock(windows_lock());
   std::vector<details::WindowEntry> entries;
-  entries.reserve(all_windows.size());
-  for (std::size_t i = 0; i < all_windows.size(); i++) {
-    entries.push_back({all_windows[i], window_titles[i], window_serials[i]});
+  entries.reserve(all_windows().size());
+  for (std::size_t i = 0; i < all_windows().size(); i++) {
+    entries.push_back(
+        {all_windows()[i], window_titles()[i], window_serials()[i]});
   }
   return entries;
 }
 
 std::uint64_t details::next_window_serial() {
-  const std::scoped_lock lock(windows_lock);
-  return window_serial_counter;
+  const std::scoped_lock lock(windows_lock());
+  return window_serial_counter();
 }
 
 std::uint64_t details::WindowAccess::serial(const Window& window) {
@@ -3725,8 +3764,8 @@ bool details::WindowAccess::masks_input(const Window& window) {
 void details::post_to_windows(std::uint32_t what) {
   std::vector<Messenger> windows;
   {
-    const std::scoped_lock lock(windows_lock);
-    windows = all_windows;
+    const std::scoped_lock lock(windows_lock());
+    windows = all_windows();
   }
   for (const Messenger& window : windows) {
     (void)window.send_message(what);
@@ -4823,7 +4862,7 @@ std::expected<gfx::Bitmap, Error> Window::capture_frame_now() {
 
 // #pragma mark - menus
 
-Window* Window::dispatching_window() { return window_dispatching_now; }
+Window* Window::dispatching_window() { return window_dispatching_now(); }
 
 void Window::dispose_later(std::unique_ptr<View> view) {
   disposals_.push_back(std::move(view));

@@ -32,11 +32,17 @@ namespace ngui::details {
 namespace {
 
 // The WaitingWork of this thread.
-thread_local const std::function<void()>* t_waiting_work = nullptr;
+const std::function<void()>*& t_waiting_work() {
+  thread_local const std::function<void()>* value = nullptr;
+  return value;
+}
 
 // The ports of the process, for states(); expired ones are dropped as
 // they are found.
-std::mutex ports_lock;
+std::mutex& ports_lock() {
+  static std::mutex value;
+  return value;
+}
 std::vector<std::weak_ptr<LooperPort>>& port_registry() {
   static std::vector<std::weak_ptr<LooperPort>> ports;
   return ports;
@@ -46,7 +52,7 @@ std::vector<std::weak_ptr<LooperPort>>& port_registry() {
 
 std::shared_ptr<LooperPort> LooperPort::create() {
   auto port = std::make_shared<LooperPort>();
-  const std::scoped_lock lock(ports_lock);
+  const std::scoped_lock lock(ports_lock());
   std::erase_if(port_registry(), [](const std::weak_ptr<LooperPort>& old) {
     return old.expired();
   });
@@ -57,7 +63,7 @@ std::shared_ptr<LooperPort> LooperPort::create() {
 std::vector<LooperPort::State> LooperPort::states() {
   std::vector<std::shared_ptr<LooperPort>> ports;
   {
-    const std::scoped_lock lock(ports_lock);
+    const std::scoped_lock lock(ports_lock());
     for (const std::weak_ptr<LooperPort>& weak : port_registry()) {
       if (auto port = weak.lock()) {
         ports.push_back(std::move(port));
@@ -115,9 +121,18 @@ struct RequestedWork {
   bool done = false;
 };
 
-std::mutex work_lock;
-std::condition_variable work_changed;
-std::uint64_t next_work = 1;
+std::mutex& work_lock() {
+  static std::mutex value;
+  return value;
+}
+std::condition_variable& work_changed() {
+  static std::condition_variable value;
+  return value;
+}
+std::uint64_t& next_work() {
+  static std::uint64_t value = 1;
+  return value;
+}
 
 std::unordered_map<std::uint64_t, RequestedWork>& requested_work_table() {
   static std::unordered_map<std::uint64_t, RequestedWork> work;
@@ -131,8 +146,8 @@ std::expected<void, Error> run_on_looper(const Messenger& looper,
                                          std::chrono::microseconds timeout) {
   std::uint64_t number = 0;
   {
-    const std::scoped_lock lock(work_lock);
-    number = next_work++;
+    const std::scoped_lock lock(work_lock());
+    number = next_work()++;
     requested_work_table().emplace(number,
                                    RequestedWork{.work = std::move(work)});
   }
@@ -141,8 +156,8 @@ std::expected<void, Error> run_on_looper(const Messenger& looper,
   Message reply;
   const auto sent = looper.send_message(request, &reply, timeout);
   {
-    std::unique_lock lock(work_lock);
-    work_changed.wait(lock, [&] {
+    std::unique_lock lock(work_lock());
+    work_changed().wait(lock, [&] {
       const auto found = requested_work_table().find(number);
       return found == requested_work_table().end() || !found->second.running;
     });
@@ -164,7 +179,7 @@ bool run_requested_work(Looper& looper, Message& message) {
   const auto number = static_cast<std::uint64_t>(message.get_int64("work", 0));
   std::function<void(Looper&)>* work = nullptr;
   {
-    const std::scoped_lock lock(work_lock);
+    const std::scoped_lock lock(work_lock());
     const auto found = requested_work_table().find(number);
     if (found != requested_work_table().end() && !found->second.done) {
       found->second.running = true;
@@ -176,14 +191,14 @@ bool run_requested_work(Looper& looper, Message& message) {
     (*work)(looper);
   }
   {
-    const std::scoped_lock lock(work_lock);
+    const std::scoped_lock lock(work_lock());
     if (const auto found = requested_work_table().find(number);
         found != requested_work_table().end()) {
       found->second.running = false;
       found->second.done = true;
     }
   }
-  work_changed.notify_all();
+  work_changed().notify_all();
   (void)message.send_reply(Message(msg_run_on_looper));
   return true;
 }
@@ -325,13 +340,13 @@ std::optional<Message> ReplyWaiter::wait(std::chrono::microseconds timeout) {
 }
 
 WaitingWork::WaitingWork(std::function<void()> work)
-    : work_(std::move(work)), previous_(t_waiting_work) {
-  t_waiting_work = &work_;
+    : work_(std::move(work)), previous_(t_waiting_work()) {
+  t_waiting_work() = &work_;
 }
 
-WaitingWork::~WaitingWork() { t_waiting_work = previous_; }
+WaitingWork::~WaitingWork() { t_waiting_work() = previous_; }
 
-const std::function<void()>* WaitingWork::current() { return t_waiting_work; }
+const std::function<void()>* WaitingWork::current() { return t_waiting_work(); }
 
 namespace {
 

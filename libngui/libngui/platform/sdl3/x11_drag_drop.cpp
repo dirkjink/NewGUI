@@ -279,9 +279,18 @@ struct Target {
   std::vector<std::byte> incoming;
 };
 
-std::map<::Window, Target> drop_targets;
-std::uint32_t drop_event = 0;
-bool hook_installed = false;
+std::map<::Window, Target>& drop_targets() {
+  static std::map<::Window, Target> value;
+  return value;
+}
+std::uint32_t& drop_event() {
+  static std::uint32_t value = 0;
+  return value;
+}
+bool& hook_installed() {
+  static bool value = false;
+  return value;
+}
 
 // A drag out of the application: NewGUI's window is the XDND source and
 // owns XdndSelection; the drop target under the pointer, as far as known.
@@ -321,7 +330,10 @@ struct Drag {
   std::vector<Transfer> transfers;
 };
 
-std::optional<Drag> running_drag;
+std::optional<Drag>& running_drag() {
+  static std::optional<Drag> value;
+  return value;
+}
 
 std::string name_of(const Xlib& x, Display* display, Atom atom) {
   char* name = x.get_atom_name(display, atom);
@@ -375,7 +387,7 @@ void finish(const Xlib& x, ::Window ours, Target& target) {
   const Atoms& atoms = target.atoms;
   const bool any = !target.items.empty();
   SDL_Event event{};
-  event.type = drop_event;
+  event.type = drop_event();
   event.user.windowID = target.id;
   event.user.data1 =
       new DropPayload{.items = std::move(target.items), .where = target.where};
@@ -653,10 +665,11 @@ void restore_cursor(Drag& drag) {
 // The drag is over (\a window_gone: with its window): SDL's cursor back, the
 // drag's cursors freed.
 void end_drag(const Xlib& x, bool window_gone = false) {
-  if (!running_drag.has_value()) {
+  std::optional<Drag>& running = running_drag();
+  if (!running.has_value()) {
     return;
   }
-  Drag& drag = *running_drag;
+  Drag& drag = *running;
   if (!window_gone) {
     restore_cursor(drag);
   }
@@ -665,7 +678,7 @@ void end_drag(const Xlib& x, bool window_gone = false) {
       (void)x.free_cursor(drag.display, cursor);
     }
   }
-  running_drag.reset();
+  running.reset();
 }
 
 // A piece of data coming in pieces (INCR): appended, or with an empty one
@@ -796,7 +809,7 @@ void lose_target(Drag& drag) {
 // application and is closed right then; as the target it was gone at the
 // next message. Main thread.
 bool own_without_drops(::Window window) {
-  if (drop_targets.contains(window)) {
+  if (drop_targets().contains(window)) {
     return false;
   }
   int count = 0;
@@ -942,10 +955,11 @@ void track(const Xlib& x, Drag& drag) {
 
 // The target's answers: XdndStatus and XdndFinished.
 bool source_message_of(const Xlib& x, const XClientMessageEvent& message) {
-  if (!running_drag.has_value() || message.window != running_drag->source) {
+  std::optional<Drag>& running = running_drag();
+  if (!running.has_value() || message.window != running->source) {
     return false;
   }
-  Drag& drag = *running_drag;
+  Drag& drag = *running;
   if (message.message_type == drag.atoms.status) {
     if (std::cmp_equal(message.data.l[0], drag.target)) {
       drag.accepted = (message.data.l[1] & 1) != 0;
@@ -970,11 +984,12 @@ bool source_message_of(const Xlib& x, const XClientMessageEvent& message) {
 
 // A request of the target for the data of a type.
 bool request_of(const Xlib& x, const XSelectionRequestEvent& request) {
-  if (!running_drag.has_value() || request.owner != running_drag->source ||
-      request.selection != running_drag->atoms.selection) {
+  std::optional<Drag>& running = running_drag();
+  if (!running.has_value() || request.owner != running->source ||
+      request.selection != running->atoms.selection) {
     return false;
   }
-  Drag& drag = *running_drag;
+  Drag& drag = *running;
   // the requestor may be gone
   const WindowErrorTrap trap(x, drag.display);
   const Atom property =
@@ -1030,17 +1045,18 @@ bool request_of(const Xlib& x, const XSelectionRequestEvent& request) {
 // being taken, or the deletion of the last piece sent to a target; whether
 // it was one.
 bool property_of(const Xlib& x, const XPropertyEvent& property) {
-  const auto found = drop_targets.find(property.window);
-  if (found != drop_targets.end() && found->second.incremental &&
+  const auto found = drop_targets().find(property.window);
+  if (found != drop_targets().end() && found->second.incremental &&
       property.atom == found->second.atoms.property &&
       property.state == PropertyNewValue) {
     piece_of(x, property, found->second);
     return true;
   }
-  if (!running_drag.has_value() || property.state != PropertyDelete) {
+  std::optional<Drag>& running = running_drag();
+  if (!running.has_value() || property.state != PropertyDelete) {
     return false;
   }
-  Drag& drag = *running_drag;
+  Drag& drag = *running;
   for (auto transfer = drag.transfers.begin(); transfer != drag.transfers.end();
        ++transfer) {
     if (transfer->requestor != property.window ||
@@ -1078,10 +1094,11 @@ bool SDLCALL hook(void* /* userdata*/, XEvent* event) {
   }
   // the pointer of a drag out, whichever event moved or released it
   // (core or XInput 2)
-  if (running_drag.has_value() &&
+  if (std::optional<Drag>& running = running_drag();
+      running.has_value() &&
       (event->type == MotionNotify || event->type == ButtonRelease ||
        event->type == GenericEvent)) {
-    track(*x, *running_drag);
+    track(*x, *running);
   }
   if (event->type == SelectionRequest) {
     return !request_of(*x, event->xselectionrequest);
@@ -1093,8 +1110,8 @@ bool SDLCALL hook(void* /* userdata*/, XEvent* event) {
     if (source_message_of(*x, event->xclient)) {
       return false;
     }
-    const auto found = drop_targets.find(event->xclient.window);
-    if (found == drop_targets.end()) {
+    const auto found = drop_targets().find(event->xclient.window);
+    if (found == drop_targets().end()) {
       return true;
     }
     const Atoms& atoms = found->second.atoms;
@@ -1108,8 +1125,8 @@ bool SDLCALL hook(void* /* userdata*/, XEvent* event) {
   }
   if (event->type == SelectionNotify) {
     // only the answers to the requests of a drop being taken
-    const auto found = drop_targets.find(event->xselection.requestor);
-    if (found == drop_targets.end() || found->second.pending.empty()) {
+    const auto found = drop_targets().find(event->xselection.requestor);
+    if (found == drop_targets().end() || found->second.pending.empty()) {
       return true;
     }
     if (event->xselection.property != None &&
@@ -1136,8 +1153,8 @@ bool accept_x11_drops(SDL_Window* window, std::uint32_t event_type) {
   if (display == nullptr || handle == 0) {
     return false;
   }
-  drop_event = event_type;
-  drop_targets.insert_or_assign(
+  drop_event() = event_type;
+  drop_targets().insert_or_assign(
       handle, Target(window, display, Atoms(*load_xlib(), display)));
   // the property changes of data coming in pieces (INCR), besides what SDL
   // asked for
@@ -1147,8 +1164,8 @@ bool accept_x11_drops(SDL_Window* window, std::uint32_t event_type) {
     (void)load_xlib()->select_input(
         display, handle, attributes.your_event_mask | PropertyChangeMask);
   }
-  if (!hook_installed) {
-    hook_installed = true;
+  if (!hook_installed()) {
+    hook_installed() = true;
     SDL_SetX11EventHook(&hook, nullptr);
   }
   return true;
@@ -1157,16 +1174,18 @@ bool accept_x11_drops(SDL_Window* window, std::uint32_t event_type) {
 void forget_x11_drops(SDL_Window* window) {
   const auto handle = static_cast<::Window>(SDL_GetNumberProperty(
       SDL_GetWindowProperties(window), SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0));
-  drop_targets.erase(handle);
-  if (const Xlib* x = load_xlib(); x != nullptr && running_drag.has_value() &&
-                                   running_drag->source == handle) {
+  drop_targets().erase(handle);
+  const std::optional<Drag>& running = running_drag();
+  if (const Xlib* x = load_xlib();
+      x != nullptr && running.has_value() && running->source == handle) {
     end_drag(*x, true);
   }
 }
 
 void show_x11_drag_cursor() {
-  if (const Xlib* x = load_xlib(); x != nullptr && running_drag.has_value()) {
-    show_cursor(*x, *running_drag, true);
+  std::optional<Drag>& running = running_drag();
+  if (const Xlib* x = load_xlib(); x != nullptr && running.has_value()) {
+    show_cursor(*x, *running, true);
   }
 }
 
@@ -1197,14 +1216,14 @@ bool start_x11_drag(SDL_Window* window,
       properties, SDL_PROP_WINDOW_X11_DISPLAY_POINTER, nullptr));
   const auto handle = static_cast<::Window>(
       SDL_GetNumberProperty(properties, SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0));
-  const auto found = drop_targets.find(handle);
-  if (x == nullptr || display == nullptr || found == drop_targets.end()) {
+  const auto found = drop_targets().find(handle);
+  if (x == nullptr || display == nullptr || found == drop_targets().end()) {
     return false;
   }
   // a drag before it that never finished is given up
-  if (running_drag.has_value() && running_drag->target != 0 &&
-      !running_drag->dropped) {
-    (void)send_to(*x, *running_drag, running_drag->atoms.leave, 0, 0, 0, 0);
+  if (std::optional<Drag>& running = running_drag();
+      running.has_value() && running->target != 0 && !running->dropped) {
+    (void)send_to(*x, *running, running->atoms.leave, 0, 0, 0, 0);
   }
   end_drag(*x);
   Drag drag(display, handle, found->second.atoms);
@@ -1238,8 +1257,7 @@ bool start_x11_drag(SDL_Window* window,
   drag.copy_cursor = cursor_of(*x, display, {"dnd-copy", "copy"}, XC_plus);
   drag.no_drop_cursor = cursor_of(
       *x, display, {"dnd-no-drop", "no-drop", "not-allowed"}, XC_circle);
-  running_drag.emplace(std::move(drag));
-  track(*x, *running_drag);
+  track(*x, running_drag().emplace(std::move(drag)));
   return true;
 }
 

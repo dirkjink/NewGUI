@@ -34,7 +34,10 @@ namespace ngui::print {
 
 namespace {
 
-std::atomic<PrintService*> default_service = nullptr;
+std::atomic<PrintService*>& default_service() {
+  static std::atomic<PrintService*> value = nullptr;
+  return value;
+}
 
 // Millimeters in points.
 constexpr float millimeters(float millimeters) {
@@ -61,10 +64,10 @@ std::int32_t PrintService::resolution(std::string_view /* printer*/) const {
   return 300;
 }
 
-PrintService* PrintService::get_default() { return default_service.load(); }
+PrintService* PrintService::get_default() { return default_service().load(); }
 
 void PrintService::set_default(PrintService* service) {
-  default_service.store(service);
+  default_service().store(service);
 }
 
 struct PrintJob::Data {

@@ -14,11 +14,11 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
-#include <cinttypes>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <expected>
+#include <format>
 #include <limits>
 #include <span>
 #include <string>
@@ -543,13 +543,6 @@ std::string type_name(TypeCode type) {
   }
 }
 
-std::string format(const char* format, double a, double b = 0, double c = 0,
-                   double d = 0) {
-  std::array<char, 128> buffer{};
-  (void)std::snprintf(buffer.data(), buffer.size(), format, a, b, c, d);
-  return buffer.data();
-}
-
 // One item of a field, as hey's format_data() writes it.
 std::string item_text(const Message& message, const FieldInfo& field,
                       std::int32_t index) {
@@ -563,45 +556,45 @@ std::string item_text(const Message& message, const FieldInfo& field,
       return std::to_string(message.find_int16(name, index).value_or(0));
     case TypeCode::int32: {
       const std::int32_t value = message.find_int32(name, index).value_or(0);
-      std::array<char, 48> buffer{};
-      (void)std::snprintf(buffer.data(), buffer.size(),
-                          "%" PRId32 " (0x%08" PRIx32 ")", value,
-                          static_cast<std::uint32_t>(value));
-      return buffer.data();
+      return std::format("{} (0x{:08x})", value,
+                         static_cast<std::uint32_t>(value));
     }
     case TypeCode::int64:
       return std::to_string(message.find_int64(name, index).value_or(0));
     case TypeCode::uint32:
       return std::to_string(message.find_uint32(name, index).value_or(0));
     case TypeCode::float32:
-      return format("%.3f", static_cast<double>(
-                                message.find_float(name, index).value_or(0)));
+      return std::format(
+          "{:.3f}",
+          static_cast<double>(message.find_float(name, index).value_or(0)));
     case TypeCode::float64:
-      return format("%.3f", message.find_double(name, index).value_or(0));
+      return std::format("{:.3f}",
+                         message.find_double(name, index).value_or(0));
     case TypeCode::string:
       return "\"" + std::string(message.find_string(name, index).value_or("")) +
              "\"";
     case TypeCode::point: {
       const gfx::Point point =
           message.find_point(name, index).value_or(gfx::Point{});
-      return format("BPoint(%.1f, %.1f)", static_cast<double>(point.x),
-                    static_cast<double>(point.y));
+      return std::format("BPoint({:.1f}, {:.1f})", static_cast<double>(point.x),
+                         static_cast<double>(point.y));
     }
     case TypeCode::rect: {
       const gfx::Rect rect =
           message.find_rect(name, index).value_or(gfx::Rect{});
-      return format("BRect(%.1f, %.1f, %.1f, %.1f)",
-                    static_cast<double>(rect.x0), static_cast<double>(rect.y0),
-                    static_cast<double>(rect.x1), static_cast<double>(rect.y1));
+      return std::format(
+          "BRect({:.1f}, {:.1f}, {:.1f}, {:.1f})", static_cast<double>(rect.x0),
+          static_cast<double>(rect.y0), static_cast<double>(rect.x1),
+          static_cast<double>(rect.y1));
     }
     case TypeCode::color: {
       const gfx::Color color =
           message.find_color(name, index).value_or(gfx::Color{});
-      return format("rgb_color(%.0f, %.0f, %.0f, %.0f)",
-                    static_cast<double>(color.r * 255),
-                    static_cast<double>(color.g * 255),
-                    static_cast<double>(color.b * 255),
-                    static_cast<double>(color.a * 255));
+      return std::format("rgb_color({:.0f}, {:.0f}, {:.0f}, {:.0f})",
+                         static_cast<double>(color.r * 255),
+                         static_cast<double>(color.g * 255),
+                         static_cast<double>(color.b * 255),
+                         static_cast<double>(color.a * 255));
     }
     default:
       return "(" + type_name(field.type) + ")";

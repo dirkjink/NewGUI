@@ -47,7 +47,10 @@ struct Seen {
   look::BorderFlags borders;
   std::vector<std::pair<std::string, look::ControlStateFlags>> labels;
 };
-Seen seen;
+Seen& seen() {
+  static Seen value;
+  return value;
+}
 
 // The stub look, recording the box, the tabs and the labels of a tab view
 // into seen; Haiku's tab bar.
@@ -66,9 +69,9 @@ class RecordingLook : public StubLook {
   void draw_group_frame(look::DrawContext& /*unused*/, gfx::Rect& rect,
                         const gfx::Color& /*unused*/,
                         look::BorderFlags borders) const override {
-    seen.order.emplace_back("box");
-    seen.box = rect;
-    seen.borders = borders;
+    seen().order.emplace_back("box");
+    seen().box = rect;
+    seen().borders = borders;
   }
 
   void draw_active_tab(look::DrawContext& /*unused*/, gfx::Rect& /*unused*/,
@@ -78,7 +81,7 @@ class RecordingLook : public StubLook {
                        std::int32_t /*unused*/, std::int32_t /*unused*/,
                        std::int32_t /*unused*/,
                        std::int32_t /*unused*/) const override {
-    seen.order.emplace_back("tab");
+    seen().order.emplace_back("tab");
   }
 
   void draw_inactive_tab(look::DrawContext& /*unused*/, gfx::Rect& /*unused*/,
@@ -88,7 +91,7 @@ class RecordingLook : public StubLook {
                          std::int32_t /*unused*/, std::int32_t /*unused*/,
                          std::int32_t /*unused*/,
                          std::int32_t /*unused*/) const override {
-    seen.order.emplace_back("tab");
+    seen().order.emplace_back("tab");
   }
 
   void draw_label(look::DrawContext& /*unused*/, std::string_view label,
@@ -96,7 +99,7 @@ class RecordingLook : public StubLook {
                   look::ControlStateFlags flags,
                   const layout::Alignment& /*unused*/,
                   const gfx::Color* /*unused*/) const override {
-    seen.labels.emplace_back(std::string(label), flags);
+    seen().labels.emplace_back(std::string(label), flags);
   }
 };
 
@@ -138,7 +141,7 @@ widgets::TabView* recorded_tabs(Window& window, std::string_view id) {
   }
   tabs->select(1);
 
-  seen = {};
+  seen() = {};
   const FixedTextSystem text;
   const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::current();
@@ -149,7 +152,7 @@ widgets::TabView* recorded_tabs(Window& window, std::string_view id) {
 
 // The flags the label \a label was drawn with.
 look::ControlStateFlags label_flags(std::string_view label) {
-  for (const auto& [drawn, flags] : seen.labels) {
+  for (const auto& [drawn, flags] : seen().labels) {
     if (drawn == label) {
       return flags;
     }
@@ -179,9 +182,10 @@ TEST(TabBarTest, HaikusTabsStartAboveTheBox) {
   // Then
   EXPECT_EQ(tabs->tab_frame(0).x0,
             layout::LayoutUtils::compose_spacing(layout::use_window_spacing));
-  EXPECT_EQ(seen.order, (std::vector<std::string>{"tab", "tab", "tab", "box"}));
-  EXPECT_EQ(seen.box.y0, tabs->tab_height());
-  EXPECT_EQ(seen.borders,
+  EXPECT_EQ(seen().order,
+            (std::vector<std::string>{"tab", "tab", "tab", "box"}));
+  EXPECT_EQ(seen().box.y0, tabs->tab_height());
+  EXPECT_EQ(seen().borders,
             look::all_borders & ~look::BorderFlags(look::Border::top));
   EXPECT_TRUE(label_flags("Two").has(look::ControlState::activated));
   EXPECT_FALSE(label_flags("One").has(look::ControlState::activated));
@@ -211,9 +215,10 @@ TEST(TabBarTest, ALookCanCenterTheTabsOverTheBox) {
   const float width = tabs->tab_frame(0).width() - 1;
   EXPECT_EQ(tabs->tab_frame(0).x0, std::floor((300 - 3 * width) / 2));
   EXPECT_EQ(tabs->tab_frame(1).x0, tabs->tab_frame(0).x0 + width);
-  EXPECT_EQ(seen.order, (std::vector<std::string>{"box", "tab", "tab", "tab"}));
-  EXPECT_EQ(seen.box.y0, std::floor(tabs->tab_height() / 2));
-  EXPECT_EQ(seen.borders, look::all_borders);
+  EXPECT_EQ(seen().order,
+            (std::vector<std::string>{"box", "tab", "tab", "tab"}));
+  EXPECT_EQ(seen().box.y0, std::floor(tabs->tab_height() / 2));
+  EXPECT_EQ(seen().borders, look::all_borders);
   EXPECT_TRUE(label_flags("Two").has(look::ControlState::activated));
   EXPECT_FALSE(label_flags("One").has(look::ControlState::activated));
 }

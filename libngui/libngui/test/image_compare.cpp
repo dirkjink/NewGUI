@@ -9,30 +9,25 @@
 #include <libngui/test/image.hpp>
 
 #include <algorithm>
-#include <array>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <format>
 #include <string>
 
 namespace ngui::test {
 
 std::string ImageComparison::describe() const {
-  std::array<char, 200> line{};
   if (!sizes_match) {
-    std::snprintf(line.data(), line.size(), "the sizes differ");
-    return line.data();
+    return "the sizes differ";
   }
   const double percent = pixel_count > 0
                              ? 100.0 * static_cast<double>(differing_pixels) /
                                    static_cast<double>(pixel_count)
                              : 0;
-  std::snprintf(
-      line.data(), line.size(),
-      "%lld of %lld pixels differ (%.3f %%), largest component difference %d",
-      static_cast<long long>(differing_pixels),
-      static_cast<long long>(pixel_count), percent, max_channel_difference);
-  return line.data();
+  return std::format(
+      "{} of {} pixels differ ({:.3f} %), largest component difference {}",
+      differing_pixels, pixel_count, percent, max_channel_difference);
 }
 
 ImageComparison compare_images(const Image& reference, const Image& actual,

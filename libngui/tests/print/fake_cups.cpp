@@ -30,12 +30,30 @@ struct Dest {
   Option* options;
 };
 
-std::string last_error;
-std::string job_printer;
-std::string job_title;
-std::string job_copies;
-std::string job_format;
-std::string job_document;
+std::string& last_error() {
+  static std::string value;
+  return value;
+}
+std::string& job_printer() {
+  static std::string value;
+  return value;
+}
+std::string& job_title() {
+  static std::string value;
+  return value;
+}
+std::string& job_copies() {
+  static std::string value;
+  return value;
+}
+std::string& job_format() {
+  static std::string value;
+  return value;
+}
+std::string& job_document() {
+  static std::string value;
+  return value;
+}
 
 char* copy(const char* text) {
   if (text == nullptr) {
@@ -118,47 +136,47 @@ void cupsFreeDests(int count, Dest* dests) {
 int cupsCreateJob(void* /* http*/, const char* name, const char* title,
                   int count, Option* options) {
   if (std::strcmp(name, "Broken") == 0) {
-    last_error = "the printer is broken";
+    last_error() = "the printer is broken";
     return 0;
   }
-  job_printer = name;
-  job_title = title;
+  job_printer() = name;
+  job_title() = title;
   const char* copies = cupsGetOption("copies", count, options);
-  job_copies = copies != nullptr ? copies : "";
-  job_document.clear();
+  job_copies() = copies != nullptr ? copies : "";
+  job_document().clear();
   return 7;
 }
 
 int cupsStartDocument(void* /* http*/, const char* /* name*/, int job,
                       const char* /* document*/, const char* format,
                       int /* last*/) {
-  job_format = format;
+  job_format() = format;
   return job == 7 ? 100 : 400;
 }
 
 int cupsWriteRequestData(void* /* http*/, const char* buffer,
                          std::size_t length) {
-  job_document.append(buffer, length);
+  job_document().append(buffer, length);
   return 100;
 }
 
 int cupsFinishDocument(void* /* http*/, const char* /* name*/) {
   const char* directory = std::getenv("FAKE_CUPS_DIR");
   if (directory == nullptr) {
-    last_error = "FAKE_CUPS_DIR is not set";
+    last_error() = "FAKE_CUPS_DIR is not set";
     return 0x0500;
   }
   std::ofstream(std::string(directory) + "/job.pdf", std::ios::binary)
-      << job_document;
+      << job_document();
   std::ofstream(std::string(directory) + "/job.txt")
-      << "printer=" << job_printer << "\ntitle=" << job_title
-      << "\nformat=" << job_format << "\ncopies=" << job_copies << "\n";
+      << "printer=" << job_printer() << "\ntitle=" << job_title()
+      << "\nformat=" << job_format() << "\ncopies=" << job_copies() << "\n";
   return 0;
 }
 
 int cupsCancelJob(const char* /* name*/, int /* job*/) { return 1; }
 
-const char* cupsLastErrorString() { return last_error.c_str(); }
+const char* cupsLastErrorString() { return last_error().c_str(); }
 
 }  // extern "C"
 // NOLINTEND(readability-identifier-naming)

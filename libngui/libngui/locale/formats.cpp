@@ -27,6 +27,7 @@
 #include <cstdio>
 #include <ctime>
 #include <expected>
+#include <format>
 #include <memory>
 #include <optional>
 #include <string>
@@ -81,29 +82,21 @@ std::string c_date(const std::tm& time, DateFormatStyle style) {
       "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
   // in 64 bits: a 64-bit time_t reaches tm_year up to INT_MAX
   const long long year = static_cast<long long>(time.tm_year) + 1900;
-  std::array<char, 64> buffer{};
   if (style == DateFormatStyle::short_form) {
-    (void)std::snprintf(buffer.data(), buffer.size(), "%02d/%02d/%02lld",
-                        time.tm_mon + 1, time.tm_mday, year % 100);
-  } else {
-    (void)std::snprintf(buffer.data(), buffer.size(), "%s %s %2d %lld",
-                        days[static_cast<std::size_t>(time.tm_wday % 7)],
-                        months[static_cast<std::size_t>(time.tm_mon % 12)],
-                        time.tm_mday, year);
+    return std::format("{:02}/{:02}/{:02}", time.tm_mon + 1, time.tm_mday,
+                       year % 100);
   }
-  return buffer.data();
+  return std::format(
+      "{} {} {:2} {}", days[static_cast<std::size_t>(time.tm_wday % 7)],
+      months[static_cast<std::size_t>(time.tm_mon % 12)], time.tm_mday, year);
 }
 
 std::string c_time(const std::tm& time, TimeFormatStyle style) {
-  std::array<char, 32> buffer{};
   if (style == TimeFormatStyle::short_form) {
-    (void)std::snprintf(buffer.data(), buffer.size(), "%02d:%02d", time.tm_hour,
-                        time.tm_min);
-  } else {
-    (void)std::snprintf(buffer.data(), buffer.size(), "%02d:%02d:%02d",
-                        time.tm_hour, time.tm_min, time.tm_sec);
+    return std::format("{:02}:{:02}", time.tm_hour, time.tm_min);
   }
-  return buffer.data();
+  return std::format("{:02}:{:02}:{:02}", time.tm_hour, time.tm_min,
+                     time.tm_sec);
 }
 
 #ifdef _WIN32

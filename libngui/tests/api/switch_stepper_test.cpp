@@ -59,7 +59,10 @@ struct Seen {
   std::vector<gfx::Rect> boxes;
   std::vector<gfx::Rect> text_fields;
 };
-Seen seen;
+Seen& seen() {
+  static Seen value;
+  return value;
+}
 
 // A look with a switch of 40 x 20, a stepper, boxes 14 on a side, a
 // slider thumb of 20 x 16 (14 x 20 upright) and text fields whose text lies
@@ -90,7 +93,7 @@ class SizingLook : public StubLook {
   void draw_switch(look::DrawContext& /*context*/, gfx::Rect& /*rect*/,
                    const gfx::Color& /*base*/,
                    look::ControlStateFlags flags) const override {
-    seen.switches.push_back(flags);
+    seen().switches.push_back(flags);
   }
 
   bool has_stepper() const override { return true; }
@@ -104,26 +107,26 @@ class SizingLook : public StubLook {
                                 const gfx::Color& /*unused*/,
                                 look::ControlStateFlags /*unused*/,
                                 look::BorderFlags /*unused*/) const override {
-    seen.text_fields.push_back(rect);
+    seen().text_fields.push_back(rect);
   }
 
   void draw_stepper_button(look::DrawContext& /*context*/, gfx::Rect& rect,
                            const gfx::Color& /*base*/,
                            look::ControlStateFlags /*flags*/,
                            look::ArrowDirection direction) const override {
-    seen.stepper.emplace_back(direction, rect);
+    seen().stepper.emplace_back(direction, rect);
   }
 
   void draw_check_box(look::DrawContext& /*unused*/, gfx::Rect& rect,
                       const gfx::Color& /*unused*/,
                       look::ControlStateFlags /*unused*/) const override {
-    seen.boxes.push_back(rect);
+    seen().boxes.push_back(rect);
   }
 
   void draw_radio_button(look::DrawContext& /*unused*/, gfx::Rect& rect,
                          const gfx::Color& /*unused*/,
                          look::ControlStateFlags /*unused*/) const override {
-    seen.boxes.push_back(rect);
+    seen().boxes.push_back(rect);
   }
 
   std::optional<gfx::Size> slider_thumb_size(
@@ -170,7 +173,7 @@ TEST(SwitchStepperTest, ASwitchIsOnOrOff) {
   use_sizing_look(window);
   auto* toggle = dynamic_cast<widgets::Switch*>(window.add_child(
       std::make_unique<widgets::Switch>("wifi", "Wi-Fi", nullptr)));
-  seen = {};
+  seen() = {};
 
   // When
   const gfx::Size preferred = toggle->preferred_size();
@@ -203,9 +206,9 @@ TEST(SwitchStepperTest, ASwitchIsOnOrOff) {
   EXPECT_EQ(after_click, widgets::control_on);
   EXPECT_EQ(after_outside, widgets::control_on);
   EXPECT_EQ(toggle->value(), widgets::control_on);
-  ASSERT_EQ(seen.switches.size(), 2U);
-  EXPECT_FALSE(seen.switches[0].has(look::ControlState::activated));
-  EXPECT_TRUE(seen.switches[1].has(look::ControlState::activated));
+  ASSERT_EQ(seen().switches.size(), 2U);
+  EXPECT_FALSE(seen().switches[0].has(look::ControlState::activated));
+  EXPECT_TRUE(seen().switches[1].has(look::ControlState::activated));
   EXPECT_EQ(info.role, accessibility::AccessibleRole::toggle_switch);
   EXPECT_TRUE(info.states.has(accessibility::AccessibleState::checked));
   EXPECT_EQ(accessibility::accessible_role_name(
@@ -262,7 +265,7 @@ TEST(SwitchStepperTest, ASpinnersButtonsAreAStepper) {
   use_sizing_look(window);
   auto spinner = std::make_unique<widgets::Spinner>(gfx::Rect{0, 0, 200, 24},
                                                     "spinner", "", nullptr);
-  seen = {};
+  seen() = {};
 
   // When
   auto* added =
@@ -282,11 +285,11 @@ TEST(SwitchStepperTest, ASpinnersButtonsAreAStepper) {
   EXPECT_EQ(up.y0, 0);
   EXPECT_EQ(down.y1, 24);
   EXPECT_EQ(up.x1, 198);
-  ASSERT_EQ(seen.stepper.size(), 2U);
-  EXPECT_TRUE((seen.stepper[0].first == look::ArrowDirection::up &&
-               seen.stepper[1].first == look::ArrowDirection::down) ||
-              (seen.stepper[0].first == look::ArrowDirection::down &&
-               seen.stepper[1].first == look::ArrowDirection::up));
+  ASSERT_EQ(seen().stepper.size(), 2U);
+  EXPECT_TRUE((seen().stepper[0].first == look::ArrowDirection::up &&
+               seen().stepper[1].first == look::ArrowDirection::down) ||
+              (seen().stepper[0].first == look::ArrowDirection::down &&
+               seen().stepper[1].first == look::ArrowDirection::up));
 }
 
 TEST(SwitchStepperTest, ASpinnersFieldHasTheMarginOfATextControl) {
@@ -306,7 +309,7 @@ TEST(SwitchStepperTest, ASpinnersFieldHasTheMarginOfATextControl) {
   use_sizing_look(window);
   auto spinner = std::make_unique<widgets::Spinner>(gfx::Rect{0, 0, 200, 24},
                                                     "spinner", "", nullptr);
-  seen = {};
+  seen() = {};
 
   // When
   auto* added =
@@ -314,8 +317,8 @@ TEST(SwitchStepperTest, ASpinnersFieldHasTheMarginOfATextControl) {
   record(*added);
 
   // Then
-  ASSERT_EQ(seen.text_fields.size(), 1U);
-  EXPECT_EQ(seen.text_fields[0], (gfx::Rect{0, 0, 177, 24}));
+  ASSERT_EQ(seen().text_fields.size(), 1U);
+  EXPECT_EQ(seen().text_fields[0], (gfx::Rect{0, 0, 177, 24}));
   EXPECT_EQ(added->text_view()->frame(), (gfx::Rect{6, 5, 171, 19}));
   const View* increment = added->find_view("increment");
   ASSERT_NE(increment, nullptr);
@@ -348,7 +351,7 @@ TEST(SwitchStepperTest, TheLookSetsBoxesAndTheSlidersThumb) {
       window.add_child(std::make_unique<widgets::Slider>(
           gfx::Rect{210, 0, 250, 200}, "upright", "", nullptr, 0, 10)));
   upright->set_orientation(layout::Orientation::vertical);
-  seen = {};
+  seen() = {};
 
   // When
   record(*check);
@@ -362,8 +365,8 @@ TEST(SwitchStepperTest, TheLookSetsBoxesAndTheSlidersThumb) {
   const gfx::Rect upright_bar = upright->bar_frame();
 
   // Then
-  ASSERT_EQ(seen.boxes.size(), 2U);
-  for (const gfx::Rect& box : seen.boxes) {
+  ASSERT_EQ(seen().boxes.size(), 2U);
+  for (const gfx::Rect& box : seen().boxes) {
     EXPECT_EQ(box.width(), 14);
     EXPECT_EQ(box.height(), 14);
   }

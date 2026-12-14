@@ -18,7 +18,10 @@ namespace ngui {
 
 namespace {
 
-std::atomic<Clock*> default_text_system = nullptr;
+std::atomic<Clock*>& default_text_system() {
+  static std::atomic<Clock*> value = nullptr;
+  return value;
+}
 
 // The latest time the steady clock can wait for.
 constexpr Clock::Time latest = std::chrono::duration_cast<Clock::Time>(
@@ -40,11 +43,11 @@ bool erase(Timers& timers, Clock::TimerId id) {
 }  // namespace
 
 Clock& Clock::get_default() {
-  Clock* clock = default_text_system.load();
+  Clock* clock = default_text_system().load();
   return clock != nullptr ? *clock : SystemClock::instance();
 }
 
-void Clock::set_default(Clock* clock) { default_text_system.store(clock); }
+void Clock::set_default(Clock* clock) { default_text_system().store(clock); }
 
 SystemClock::SystemClock() : thread_([this] { run(); }) {}
 

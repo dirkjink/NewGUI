@@ -19,6 +19,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <format>
 
 namespace ngui::compat {
 
@@ -151,7 +152,10 @@ Rect Rect::offset_to_copy(float x, float y) const {
 }
 
 void Rect::print_to_stream() const {
-  printf("BRect(l:%.1f, t:%.1f, r:%.1f, b:%.1f)\n", left, top, right, bottom);
+  std::fputs(std::format("BRect(l:{:.1f}, t:{:.1f}, r:{:.1f}, b:{:.1f})\n",
+                         left, top, right, bottom)
+                 .c_str(),
+             stdout);
 }
 
 bool Rect::operator==(Rect other) const {

@@ -16,6 +16,7 @@
 #include <cstdio>
 #include <expected>
 #include <filesystem>
+#include <format>
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -92,36 +93,87 @@ bool is_app_id(std::string_view id) {
 
 // The one application of the process, as its messenger; the object itself
 // is not reachable from other threads.
-std::mutex application_lock;
-bool exists = false;
-Messenger application_messenger;
-std::string application_signature;
-platform::extension::Platform* running_platform = nullptr;
+std::mutex& application_lock() {
+  static std::mutex value;
+  return value;
+}
+bool& exists() {
+  static bool value = false;
+  return value;
+}
+Messenger& application_messenger() {
+  static Messenger value;
+  return value;
+}
+std::string& application_signature() {
+  static std::string value;
+  return value;
+}
+platform::extension::Platform*& running_platform() {
+  static platform::extension::Platform* value = nullptr;
+  return value;
+}
 // the calls of other threads that hold running_platform (detail::PlatformUse);
 // signaled as the last one ends
-int platform_uses = 0;
-std::condition_variable platform_released;
+int& platform_uses() {
+  static int value = 0;
+  return value;
+}
+std::condition_variable& platform_released() {
+  static std::condition_variable value;
+  return value;
+}
 // whether the application is active (msg_app_activated); floating windows
 // follow it
-std::atomic<bool> app_active = true;
+std::atomic<bool>& app_active() {
+  static std::atomic<bool> value = true;
+  return value;
+}
 // who draws the frames of new windows (from any thread)
-std::atomic<WindowFrames> window_frames_setting = WindowFrames::system;
+std::atomic<WindowFrames>& window_frames_setting() {
+  static std::atomic<WindowFrames> value = WindowFrames::system;
+  return value;
+}
 // the look whose frames the windows get (empty: their own look's); a lock of
 // its own, as windows read it from their threads
-std::mutex window_frames_look_lock;
-std::string window_frames_look_setting;
+std::mutex& window_frames_look_lock() {
+  static std::mutex value;
+  return value;
+}
+std::string& window_frames_look_setting() {
+  static std::string value;
+  return value;
+}
 // which colors the application shows (from any thread)
-std::atomic<ColorScheme> color_scheme_setting = ColorScheme::system;
-std::atomic<AccentColor> accent_color_setting = AccentColor::system;
+std::atomic<ColorScheme>& color_scheme_setting() {
+  static std::atomic<ColorScheme> value = ColorScheme::system;
+  return value;
+}
+std::atomic<AccentColor>& accent_color_setting() {
+  static std::atomic<AccentColor> value = AccentColor::system;
+  return value;
+}
 // The application's own accent color (AccentColor::custom); a lock of its
 // own, as apply_color_scheme() reads it from any thread
-std::mutex custom_accent_lock;
-gfx::Color custom_accent{};
-std::atomic<gfx::extension::Blending> blending_setting =
-    gfx::extension::Blending::encoded;
+std::mutex& custom_accent_lock() {
+  static std::mutex value;
+  return value;
+}
+gfx::Color& custom_accent() {
+  static gfx::Color value{};
+  return value;
+}
+std::atomic<gfx::extension::Blending>& blending_setting() {
+  static std::atomic<gfx::extension::Blending> value =
+      gfx::extension::Blending::encoded;
+  return value;
+}
 // which key of a PC keyboard is Command (from any thread: the platform's
 // events, the menus' symbols)
-std::atomic<CommandKey> command_key_setting = CommandKey::alt;
+std::atomic<CommandKey>& command_key_setting() {
+  static std::atomic<CommandKey> value = CommandKey::alt;
+  return value;
+}
 
 // How long the end of run() waits for the loopers and for the platform's
 // callers before it says so.
@@ -154,7 +206,8 @@ void load_look_plugins_from_environment() {
             look::LookRegistry::get_default().load_plugins(
                 std::filesystem::path(path->substr(start, end - start)));
         for (const std::string& warning : report.warnings) {
-          std::fprintf(stderr, "ngui: look plugin: %s\n", warning.c_str());
+          std::fputs(std::format("ngui: look plugin: {}\n", warning).c_str(),
+                     stderr);
         }
       }
       start = end + 1;
@@ -173,7 +226,7 @@ void select_look_from_environment() {
     const auto selection =
         look::LookRegistry::get_default().select_at_start(*look);
     if (selection.has_value() && !selection->warning.empty()) {
-      std::fprintf(stderr, "ngui: %s\n", selection->warning.c_str());
+      std::fputs(std::format("ngui: {}\n", selection->warning).c_str(), stderr);
     }
   }
 }
@@ -184,13 +237,13 @@ void window_frames_from_environment() {
   if (const std::optional<std::string> frames =
           details::environment_variable("NGUI_WINDOW_FRAMES")) {
     if (*frames == "look") {
-      window_frames_setting = WindowFrames::look;
+      window_frames_setting() = WindowFrames::look;
     } else if (frames->starts_with("look:") && frames->size() > 5) {
-      window_frames_setting = WindowFrames::look;
-      const std::scoped_lock lock(window_frames_look_lock);
-      window_frames_look_setting = frames->substr(5);
+      window_frames_setting() = WindowFrames::look;
+      const std::scoped_lock lock(window_frames_look_lock());
+      window_frames_look_setting() = frames->substr(5);
     } else if (*frames == "system") {
-      window_frames_setting = WindowFrames::system;
+      window_frames_setting() = WindowFrames::system;
     }
   }
 }
@@ -201,11 +254,11 @@ void color_scheme_from_environment() {
   if (const std::optional<std::string> scheme =
           details::environment_variable("NGUI_COLOR_SCHEME")) {
     if (*scheme == "light") {
-      color_scheme_setting = ColorScheme::light;
+      color_scheme_setting() = ColorScheme::light;
     } else if (*scheme == "dark") {
-      color_scheme_setting = ColorScheme::dark;
+      color_scheme_setting() = ColorScheme::dark;
     } else if (*scheme == "system") {
-      color_scheme_setting = ColorScheme::system;
+      color_scheme_setting() = ColorScheme::system;
     }
   }
 }
@@ -216,14 +269,14 @@ void accent_color_from_environment() {
   if (const std::optional<std::string> accent =
           details::environment_variable("NGUI_ACCENT_COLOR")) {
     if (*accent == "system") {
-      accent_color_setting = AccentColor::system;
+      accent_color_setting() = AccentColor::system;
     } else if (*accent == "look") {
-      accent_color_setting = AccentColor::look;
+      accent_color_setting() = AccentColor::look;
     } else if (const std::optional<gfx::Color> color =
                    details::parse_hex_color(*accent)) {
-      const std::scoped_lock lock(custom_accent_lock);
-      custom_accent = *color;
-      accent_color_setting = AccentColor::custom;
+      const std::scoped_lock lock(custom_accent_lock());
+      custom_accent() = *color;
+      accent_color_setting() = AccentColor::custom;
     }
   }
 }
@@ -234,9 +287,9 @@ void blending_from_environment() {
   if (const std::optional<std::string> blending =
           details::environment_variable("NGUI_BLENDING")) {
     if (*blending == "linear") {
-      blending_setting = gfx::extension::Blending::linear;
+      blending_setting() = gfx::extension::Blending::linear;
     } else if (*blending == "encoded") {
-      blending_setting = gfx::extension::Blending::encoded;
+      blending_setting() = gfx::extension::Blending::encoded;
     }
   }
 }
@@ -247,9 +300,9 @@ void command_key_from_environment() {
   if (const std::optional<std::string> key =
           details::environment_variable("NGUI_COMMAND_KEY")) {
     if (*key == "ctrl") {
-      command_key_setting = CommandKey::control;
+      command_key_setting() = CommandKey::control;
     } else if (*key == "alt") {
-      command_key_setting = CommandKey::alt;
+      command_key_setting() = CommandKey::alt;
     }
   }
 }
@@ -282,13 +335,13 @@ Application::Application(std::string_view signature, int argc, char** argv)
     }
   }
   {
-    const std::scoped_lock lock(application_lock);
-    if (!exists) {
-      exists = true;
-      application_messenger = Messenger(this);
+    const std::scoped_lock lock(application_lock());
+    if (!exists()) {
+      exists() = true;
+      application_messenger() = Messenger(this);
       // active until told otherwise (floating windows show)
-      app_active = true;
-      application_signature = signature_;
+      app_active() = true;
+      application_signature() = signature_;
       registered_ = true;
     }
   }
@@ -303,8 +356,9 @@ Application::Application(std::string_view signature, int argc, char** argv)
   if (details::environment_variable("NGUI_REMOTE_CONTROL").value_or("") ==
       "1") {
     if (const auto path = enable_remote_control(); !path.has_value()) {
-      std::fprintf(stderr, "ngui: remote control: %s\n",
-                   path.error().message.c_str());
+      std::fputs(std::format("ngui: remote control: {}\n", path.error().message)
+                     .c_str(),
+                 stderr);
     }
   }
   // Recording only when asked (rule T5): here by the environment, which
@@ -313,8 +367,9 @@ Application::Application(std::string_view signature, int argc, char** argv)
           details::environment_variable("NGUI_RECORD");
       file.has_value() && !file->empty()) {
     if (const auto started = start_recording(*file); !started.has_value()) {
-      std::fprintf(stderr, "ngui: recording: %s\n",
-                   started.error().message.c_str());
+      std::fputs(
+          std::format("ngui: recording: {}\n", started.error().message).c_str(),
+          stderr);
     }
   }
 }
@@ -323,15 +378,16 @@ Application::~Application() {
   // no requests any more, before the looper goes
   remote_.reset();
   if (const auto stopped = stop_recording(); !stopped.has_value()) {
-    std::fprintf(stderr, "ngui: recording: %s\n",
-                 stopped.error().message.c_str());
+    std::fputs(
+        std::format("ngui: recording: {}\n", stopped.error().message).c_str(),
+        stderr);
   }
   pulse_runner_.reset();
-  const std::scoped_lock lock(application_lock);
+  const std::scoped_lock lock(application_lock());
   if (registered_) {
-    exists = false;
-    application_messenger = Messenger();
-    application_signature.clear();
+    exists() = false;
+    application_messenger() = Messenger();
+    application_signature().clear();
   }
 }
 
@@ -420,8 +476,8 @@ int Application::run() {
     waiting_work.emplace(
         [platform = platform_.get()] { platform->run_queued_work(); });
     {
-      const std::scoped_lock lock(application_lock);
-      running_platform = platform_.get();
+      const std::scoped_lock lock(application_lock());
+      running_platform() = platform_.get();
     }
     // the process's cursor on the new platform
     details::CursorState::get_default().platform_changed();
@@ -455,27 +511,28 @@ int Application::run() {
     for (const std::string& name : left) {
       names += (names.empty() ? "\"" : ", \"") + name + "\"";
     }
-    std::fprintf(
-        stderr,
-        "ngui: the application ends while %zu looper threads still run "
-        "(%s)\n",
-        left.size(), names.c_str());
+    std::fputs(std::format("ngui: the application ends while {} looper threads "
+                           "still run ({})\n",
+                           left.size(), names)
+                   .c_str(),
+               stderr);
   }
   {
     // NewGUI: no new calls of other threads get the platform; those
     // that have it end first, served with the work they queue for
     // the main thread (waiting_work), since the platform goes with the
     // application.
-    std::unique_lock lock(application_lock);
-    running_platform = nullptr;
-    const auto released = [] { return platform_uses == 0; };
-    if (!details::wait_serving_work(platform_released, lock, ending_patience,
+    std::unique_lock lock(application_lock());
+    running_platform() = nullptr;
+    const auto released = [] { return platform_uses() == 0; };
+    if (!details::wait_serving_work(platform_released(), lock, ending_patience,
                                     released)) {
-      std::fprintf(stderr,
-                   "ngui: the application waits for %d platform calls of other "
-                   "threads\n",
-                   platform_uses);
-      (void)details::wait_serving_work(platform_released, lock,
+      std::fputs(std::format("ngui: the application waits for {} platform "
+                             "calls of other threads\n",
+                             platform_uses())
+                     .c_str(),
+                 stderr);
+      (void)details::wait_serving_work(platform_released(), lock,
                                        Messenger::infinite_timeout, released);
     }
   }
@@ -534,7 +591,7 @@ void Application::dispatch_message(Message* message, Handler* handler) {
       break;
     case msg_app_activated: {
       const bool active = message->get_bool("active", false);
-      app_active = active;
+      app_active() = active;
       app_activated(active);
       // the windows show or hide their floating ones (floating_app)
       for (const Messenger& window : windows()) {
@@ -621,53 +678,55 @@ bool Application::is_launching() const { return launching_; }
 
 const std::string& Application::signature() const { return signature_; }
 
-bool details::app_is_active() { return app_active; }
+bool details::app_is_active() { return app_active(); }
 
 Messenger app_messenger() {
-  const std::scoped_lock lock(application_lock);
-  return application_messenger;
+  const std::scoped_lock lock(application_lock());
+  return application_messenger();
 }
 
 void Application::set_color_scheme(ColorScheme scheme) {
-  color_scheme_setting = scheme;
+  color_scheme_setting() = scheme;
   details::apply_color_scheme();
 }
 
-ColorScheme Application::color_scheme() { return color_scheme_setting; }
+ColorScheme Application::color_scheme() { return color_scheme_setting(); }
 
 void Application::set_accent_color(AccentColor accent) {
-  accent_color_setting = accent;
+  accent_color_setting() = accent;
   details::apply_color_scheme();
 }
 
 void Application::set_accent_color(const gfx::Color& color) {
   {
-    const std::scoped_lock lock(custom_accent_lock);
-    custom_accent = color;
+    const std::scoped_lock lock(custom_accent_lock());
+    custom_accent() = color;
   }
-  accent_color_setting = AccentColor::custom;
+  accent_color_setting() = AccentColor::custom;
   details::apply_color_scheme();
 }
 
-AccentColor Application::accent_color() { return accent_color_setting; }
+AccentColor Application::accent_color() { return accent_color_setting(); }
 
 gfx::Color Application::custom_accent_color() {
-  const std::scoped_lock lock(custom_accent_lock);
-  return custom_accent;
+  const std::scoped_lock lock(custom_accent_lock());
+  return custom_accent();
 }
 
 void Application::set_blending(gfx::extension::Blending blending) {
-  if (blending_setting.exchange(blending) == blending) {
+  if (blending_setting().exchange(blending) == blending) {
     return;
   }
   details::post_to_windows(msg_blending_changed);
 }
 
-gfx::extension::Blending Application::blending() { return blending_setting; }
+gfx::extension::Blending Application::blending() { return blending_setting(); }
 
-void Application::set_command_key(CommandKey key) { command_key_setting = key; }
+void Application::set_command_key(CommandKey key) {
+  command_key_setting() = key;
+}
 
-CommandKey Application::command_key() { return command_key_setting; }
+CommandKey Application::command_key() { return command_key_setting(); }
 
 void details::apply_color_scheme() {
   // Haiku's light or dark ui colors, by the application's choice or the
@@ -675,19 +734,19 @@ void details::apply_color_scheme() {
   // application keeps the look's (AccentColor::look) or has its own
   // (AccentColor::custom, in every scheme). NewGUI: the current look's
   // colors instead, if it has its own.
-  bool dark = color_scheme_setting == ColorScheme::dark;
+  bool dark = color_scheme_setting() == ColorScheme::dark;
   std::optional<gfx::Color> accent;
-  if (color_scheme_setting == ColorScheme::system) {
+  if (color_scheme_setting() == ColorScheme::system) {
     const details::PlatformUse use;
     if (platform::extension::Platform* platform = use.get()) {
       dark = platform->color_scheme() ==
              platform::extension::SystemColorScheme::dark;
-      if (accent_color_setting == AccentColor::system) {
+      if (accent_color_setting() == AccentColor::system) {
         accent = platform->accent_color();
       }
     }
   }
-  if (accent_color_setting == AccentColor::custom) {
+  if (accent_color_setting() == AccentColor::custom) {
     accent = Application::custom_accent_color();
   }
   // NewGUI: the current look's colors, if it has its own (18.10)
@@ -711,22 +770,22 @@ void Application::set_window_frames(WindowFrames frames) {
 void Application::set_window_frames(WindowFrames frames,
                                     std::string_view frame_look) {
   {
-    const std::scoped_lock lock(window_frames_look_lock);
-    window_frames_look_setting = frame_look;
+    const std::scoped_lock lock(window_frames_look_lock());
+    window_frames_look_setting() = frame_look;
   }
-  window_frames_setting = frames;
+  window_frames_setting() = frames;
 }
 
 std::string Application::window_frames_look() {
-  const std::scoped_lock lock(window_frames_look_lock);
-  return window_frames_look_setting;
+  const std::scoped_lock lock(window_frames_look_lock());
+  return window_frames_look_setting();
 }
 
-WindowFrames Application::window_frames() { return window_frames_setting; }
+WindowFrames Application::window_frames() { return window_frames_setting(); }
 
 std::string details::app_signature() {
-  const std::scoped_lock lock(application_lock);
-  return application_signature;
+  const std::scoped_lock lock(application_lock());
+  return application_signature();
 }
 
 void platform::extension::PlatformWindow::activate() {}
@@ -882,17 +941,17 @@ platform::extension::Platform::clipboard() const {
 }
 
 platform::extension::Platform* platform::extension::current() {
-  const std::scoped_lock lock(application_lock);
-  return running_platform;
+  const std::scoped_lock lock(application_lock());
+  return running_platform();
 }
 
 details::PlatformUse::PlatformUse() {
-  const std::scoped_lock lock(application_lock);
+  const std::scoped_lock lock(application_lock());
   // Read under the application's lock.
   // NOLINTNEXTLINE(cppcoreguidelines-prefer-member-initializer)
-  platform_ = running_platform;
+  platform_ = running_platform();
   if (platform_ != nullptr) {
-    platform_uses++;
+    platform_uses()++;
   }
 }
 
@@ -902,9 +961,9 @@ details::PlatformUse::~PlatformUse() {
   }
   // signaled under the lock: the application may go on as soon as it
   // has the lock again
-  const std::scoped_lock lock(application_lock);
-  if (--platform_uses == 0) {
-    platform_released.notify_all();
+  const std::scoped_lock lock(application_lock());
+  if (--platform_uses() == 0) {
+    platform_released().notify_all();
   }
 }
 

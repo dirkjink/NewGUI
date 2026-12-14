@@ -66,17 +66,35 @@ struct Latch {
   bool expanded;
   look::ControlStateFlags flags;
 };
-std::vector<Row> drawn_rows;
-std::vector<Latch> drawn_latches;
-std::vector<look::ControlStateFlags> text_colors;
+std::vector<Row>& drawn_rows() {
+  static std::vector<Row> value;
+  return value;
+}
+std::vector<Latch>& drawn_latches() {
+  static std::vector<Latch> value;
+  return value;
+}
+std::vector<look::ControlStateFlags>& text_colors() {
+  static std::vector<look::ControlStateFlags> value;
+  return value;
+}
 
 // The color a RowsLook gives the text of a selected row with the focus.
 constexpr gfx::Color focused_text{1, 0, 0, 1};
 
 // What a SidebarLook was asked.
-std::vector<look::ListKind> text_kinds;
-std::vector<look::ListKind> latch_kinds;
-std::vector<gfx::Color> latch_bases;
+std::vector<look::ListKind>& text_kinds() {
+  static std::vector<look::ListKind> value;
+  return value;
+}
+std::vector<look::ListKind>& latch_kinds() {
+  static std::vector<look::ListKind> value;
+  return value;
+}
+std::vector<gfx::Color>& latch_bases() {
+  static std::vector<gfx::Color> value;
+  return value;
+}
 
 // The background a SidebarLook gives a sidebar, green.
 constexpr gfx::Color sidebar_background{0, 1, 0, 1};
@@ -104,7 +122,7 @@ class RowsLook : public StubLook {
   void draw_list_row(look::DrawContext& context, gfx::Rect row,
                      const gfx::Color& /*base*/, look::ControlStateFlags flags,
                      look::ListKind kind) const override {
-    drawn_rows.push_back({row, flags, kind});
+    drawn_rows().push_back({row, flags, kind});
     if (flags.has(look::ControlState::activated)) {
       context.canvas.fill_rrect({.rect = row, .radii = gfx::Radii::uniform(3)},
                                 {.color = {0, 0, 1, 1}});
@@ -113,7 +131,7 @@ class RowsLook : public StubLook {
 
   gfx::Color list_row_text_color(const look::Palette& palette,
                                  look::ControlStateFlags flags) const override {
-    text_colors.push_back(flags);
+    text_colors().push_back(flags);
     if (flags.has(look::ControlState::activated) &&
         flags.has(look::ControlState::focused)) {
       return focused_text;
@@ -124,7 +142,7 @@ class RowsLook : public StubLook {
   void draw_disclosure(look::DrawContext& /*context*/, gfx::Rect rect,
                        const gfx::Color& /*base*/, bool expanded,
                        look::ControlStateFlags flags) const override {
-    drawn_latches.push_back({rect, expanded, flags});
+    drawn_latches().push_back({rect, expanded, flags});
   }
 };
 
@@ -150,7 +168,7 @@ class SidebarLook : public RowsLook {
   gfx::Color list_item_text_color(const look::Palette& palette,
                                   look::ControlStateFlags flags,
                                   look::ListKind kind) const override {
-    text_kinds.push_back(kind);
+    text_kinds().push_back(kind);
     return RowsLook::list_item_text_color(palette, flags, kind);
   }
 
@@ -158,8 +176,8 @@ class SidebarLook : public RowsLook {
                        const gfx::Color& base, bool expanded,
                        look::ControlStateFlags flags,
                        look::ListKind kind) const override {
-    latch_kinds.push_back(kind);
-    latch_bases.push_back(base);
+    latch_kinds().push_back(kind);
+    latch_bases().push_back(base);
     RowsLook::draw_list_latch(context, rect, base, expanded, flags, kind);
   }
 };
@@ -167,7 +185,10 @@ class SidebarLook : public RowsLook {
 // A RowsLook that places an outline row's latch 20 + 30 per level in, 2
 // below the row's top, 10 x 12, and the item from 50 + 30 per level; it
 // records the kinds it is asked for into layout_kinds.
-std::vector<look::ListKind> layout_kinds;
+std::vector<look::ListKind>& layout_kinds() {
+  static std::vector<look::ListKind> value;
+  return value;
+}
 class LayoutLook : public RowsLook {
  public:
   look::LookInfo info() const override {
@@ -181,7 +202,7 @@ class LayoutLook : public RowsLook {
   look::OutlineRowLayout outline_row(const text::TextSystem& /*text*/,
                                      gfx::Rect row, std::int32_t level,
                                      look::ListKind kind) const override {
-    layout_kinds.push_back(kind);
+    layout_kinds().push_back(kind);
     const float in = 30.0F * static_cast<float>(level);
     return {
         .latch = {row.x0 + 20 + in, row.y0 + 2, row.x0 + 30 + in, row.y0 + 14},
@@ -224,10 +245,22 @@ struct Indicator {
   bool ascending;
   bool primary;
 };
-std::vector<look::ListKind> inset_kinds;
-std::vector<TitleBackground> title_backgrounds;
-std::vector<Separator> separators;
-std::vector<Indicator> indicators;
+std::vector<look::ListKind>& inset_kinds() {
+  static std::vector<look::ListKind> value;
+  return value;
+}
+std::vector<TitleBackground>& title_backgrounds() {
+  static std::vector<TitleBackground> value;
+  return value;
+}
+std::vector<Separator>& separators() {
+  static std::vector<Separator> value;
+  return value;
+}
+std::vector<Indicator>& indicators() {
+  static std::vector<Indicator> value;
+  return value;
+}
 
 // A look with rows at least 30 high, their text 20 from the left (7 in an
 // outline list), titles at least 40 high and the sort indicator 10 square,
@@ -250,7 +283,7 @@ class MetricsLook : public StubLook {
 
   float list_row_text_inset(const text::TextSystem& /*text*/,
                             look::ListKind kind) const override {
-    inset_kinds.push_back(kind);
+    inset_kinds().push_back(kind);
     return kind == look::ListKind::outline ? 7.0F : 20.0F;
   }
 
@@ -262,14 +295,14 @@ class MetricsLook : public StubLook {
       look::DrawContext& /*context*/, gfx::Rect rect,
       const gfx::Color& /*base*/,
       look::ControlStateFlags flags) const override {
-    title_backgrounds.push_back({rect, flags});
+    title_backgrounds().push_back({rect, flags});
   }
 
   void draw_column_title_separator(
       look::DrawContext& /*context*/, gfx::Rect rect,
       const gfx::Color& /*line*/, const gfx::Color& /*light*/,
       layout::Orientation orientation) const override {
-    separators.push_back({rect, orientation});
+    separators().push_back({rect, orientation});
   }
 
   gfx::Rect sort_indicator_frame(gfx::Rect title) const override {
@@ -279,7 +312,7 @@ class MetricsLook : public StubLook {
   void draw_sort_indicator(look::DrawContext& /*context*/, gfx::Rect rect,
                            const gfx::Color& /*base*/, bool ascending,
                            bool primary) const override {
-    indicators.push_back({rect, ascending, primary});
+    indicators().push_back({rect, ascending, primary});
   }
 
   bool bold_sorted_column_title() const override { return true; }
@@ -329,9 +362,9 @@ std::string record_of(View& view) {
   const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::current();
   view.invalidate();
-  drawn_rows.clear();
-  drawn_latches.clear();
-  text_colors.clear();
+  drawn_rows().clear();
+  drawn_latches().clear();
+  text_colors().clear();
   return gfx::dump_text(*view.record_tree(
       {.caps = caps, .palette = palette, .text = text, .scale = 1}));
 }
@@ -365,8 +398,8 @@ TEST(ListRowsTest, AListLetsTheLookDrawItsSelectedRows) {
 
   // When
   const std::string unfocused = record_of(*list);
-  const std::vector<Row> rows = drawn_rows;
-  const std::vector<look::ControlStateFlags> colors = text_colors;
+  const std::vector<Row> rows = drawn_rows();
+  const std::vector<look::ControlStateFlags> colors = text_colors();
   activate(window);
   list->make_focus(true);
   const std::string focused = record_of(*list);
@@ -384,9 +417,9 @@ TEST(ListRowsTest, AListLetsTheLookDrawItsSelectedRows) {
                                        b_row.y0, b_row.x1, b_row.y1)),
             std::string::npos)
       << unfocused;
-  ASSERT_EQ(drawn_rows.size(), 3U);
-  EXPECT_TRUE(drawn_rows[1].flags.has(look::ControlState::focused));
-  EXPECT_TRUE(drawn_rows[0].flags.has(look::ControlState::focused));
+  ASSERT_EQ(drawn_rows().size(), 3U);
+  EXPECT_TRUE(drawn_rows()[1].flags.has(look::ControlState::focused));
+  EXPECT_TRUE(drawn_rows()[0].flags.has(look::ControlState::focused));
   EXPECT_NE(focused.find("color=(1 0 0 1)"), std::string::npos) << focused;
   EXPECT_EQ(unfocused.find("color=(1 0 0 1)"), std::string::npos) << unfocused;
 
@@ -433,16 +466,16 @@ TEST(ListRowsTest, ASidebarIsAKindOfListOfItsOwn) {
   // When
   list->set_sidebar(true);
   outline->set_sidebar(true);
-  text_kinds.clear();
+  text_kinds().clear();
   const std::string list_dump = record_of(*list);
-  const std::vector<Row> list_rows = drawn_rows;
-  const std::vector<look::ListKind> list_text = text_kinds;
-  text_kinds.clear();
-  latch_kinds.clear();
-  latch_bases.clear();
+  const std::vector<Row> list_rows = drawn_rows();
+  const std::vector<look::ListKind> list_text = text_kinds();
+  text_kinds().clear();
+  latch_kinds().clear();
+  latch_bases().clear();
   (void)record_of(*outline);
-  const std::vector<Row> outline_rows = drawn_rows;
-  const std::vector<look::ListKind> outline_text = text_kinds;
+  const std::vector<Row> outline_rows = drawn_rows();
+  const std::vector<look::ListKind> outline_text = text_kinds();
   list->set_sidebar(false);
   const std::string plain_dump = record_of(*list);
 
@@ -467,13 +500,13 @@ TEST(ListRowsTest, ASidebarIsAKindOfListOfItsOwn) {
   EXPECT_EQ(outline_text,
             (std::vector<look::ListKind>{look::ListKind::sidebar_outline,
                                          look::ListKind::sidebar_outline}));
-  EXPECT_EQ(latch_kinds,
+  EXPECT_EQ(latch_kinds(),
             (std::vector<look::ListKind>{look::ListKind::sidebar_outline}));
-  EXPECT_EQ(latch_bases, (std::vector<gfx::Color>{sidebar_background}));
+  EXPECT_EQ(latch_bases(), (std::vector<gfx::Color>{sidebar_background}));
   EXPECT_EQ(plain_dump.find("color=(0 1 0 1)"), std::string::npos)
       << plain_dump;
-  EXPECT_EQ(drawn_rows.size(), 2U);
-  EXPECT_EQ(drawn_rows[1].kind, look::ListKind::list);
+  EXPECT_EQ(drawn_rows().size(), 2U);
+  EXPECT_EQ(drawn_rows()[1].kind, look::ListKind::list);
 
   text::TextSystem::set_default(nullptr);
 }
@@ -561,15 +594,15 @@ TEST(ListRowsTest, TheLookPlacesAnOutlineRowsLatchAndItem) {
   const gfx::Rect a_row = list->item_frame(0);
 
   // When
-  layout_kinds.clear();
+  layout_kinds().clear();
   (void)record_of(*list);
-  const std::vector<Latch> latches = drawn_latches;
-  const std::vector<look::ListKind> kinds = layout_kinds;
+  const std::vector<Latch> latches = drawn_latches();
+  const std::vector<look::ListKind> kinds = layout_kinds();
   const gfx::Rect latch = list->latch_rect(a_row, 0);
   list->mouse_down({25, a_row.y0 + 8});
   const bool collapsed = !a_item->is_expanded();
   list->set_sidebar(true);
-  layout_kinds.clear();
+  layout_kinds().clear();
   (void)record_of(*list);
 
   // Then
@@ -582,8 +615,8 @@ TEST(ListRowsTest, TheLookPlacesAnOutlineRowsLatchAndItem) {
   EXPECT_TRUE(collapsed);
   ASSERT_FALSE(kinds.empty());
   EXPECT_EQ(kinds.front(), look::ListKind::outline);
-  ASSERT_FALSE(layout_kinds.empty());
-  EXPECT_EQ(layout_kinds.front(), look::ListKind::sidebar_outline);
+  ASSERT_FALSE(layout_kinds().empty());
+  EXPECT_EQ(layout_kinds().front(), look::ListKind::sidebar_outline);
 
   text::TextSystem::set_default(nullptr);
 }
@@ -651,15 +684,15 @@ TEST(ListRowsTest, AnOutlineListsRowsIncludeItsLatches) {
   (void)record_of(*list);
 
   // Then
-  ASSERT_EQ(drawn_latches.size(), 2U);
-  EXPECT_TRUE(drawn_latches[0].expanded);
-  EXPECT_FALSE(drawn_latches[1].expanded);
-  EXPECT_EQ(drawn_latches[0].rect, list->latch_rect(list->item_frame(0), 0));
-  ASSERT_EQ(drawn_rows.size(), 3U);
-  EXPECT_EQ(drawn_rows[1].kind, look::ListKind::outline);
-  EXPECT_TRUE(drawn_rows[1].flags.has(look::ControlState::activated));
-  EXPECT_EQ(drawn_rows[1].rect.x0, 0);
-  EXPECT_EQ(drawn_rows[1].rect.x1, 200);
+  ASSERT_EQ(drawn_latches().size(), 2U);
+  EXPECT_TRUE(drawn_latches()[0].expanded);
+  EXPECT_FALSE(drawn_latches()[1].expanded);
+  EXPECT_EQ(drawn_latches()[0].rect, list->latch_rect(list->item_frame(0), 0));
+  ASSERT_EQ(drawn_rows().size(), 3U);
+  EXPECT_EQ(drawn_rows()[1].kind, look::ListKind::outline);
+  EXPECT_TRUE(drawn_rows()[1].flags.has(look::ControlState::activated));
+  EXPECT_EQ(drawn_rows()[1].rect.x0, 0);
+  EXPECT_EQ(drawn_rows()[1].rect.x1, 200);
 
   text::TextSystem::set_default(nullptr);
 }
@@ -704,9 +737,9 @@ TEST(ListRowsTest, AColumnListLetsTheLookDrawItsRowsAndLatches) {
 
   // When
   (void)record_of(*list);
-  const std::vector<Row> rows = drawn_rows;
-  const std::vector<Latch> latches = drawn_latches;
-  const std::vector<look::ControlStateFlags> colors = text_colors;
+  const std::vector<Row> rows = drawn_rows();
+  const std::vector<Latch> latches = drawn_latches();
+  const std::vector<look::ControlStateFlags> colors = text_colors();
   activate(window);
   list->make_focus(true);
   (void)record_of(*list);
@@ -721,8 +754,8 @@ TEST(ListRowsTest, AColumnListLetsTheLookDrawItsRowsAndLatches) {
   EXPECT_FALSE(latches[0].expanded);
   ASSERT_EQ(colors.size(), 2U);
   EXPECT_TRUE(colors[1].has(look::ControlState::activated));
-  ASSERT_EQ(drawn_rows.size(), 2U);
-  EXPECT_TRUE(drawn_rows[1].flags.has(look::ControlState::focused));
+  ASSERT_EQ(drawn_rows().size(), 2U);
+  EXPECT_TRUE(drawn_rows()[1].flags.has(look::ControlState::focused));
 
   text::TextSystem::set_default(nullptr);
 }
@@ -771,9 +804,9 @@ TEST(ListRowsTest, ASelectedRowKnowsWhetherTheNextIsSelectedToo) {
 
   // When
   (void)record_of(*list);
-  const std::vector<Row> list_rows = drawn_rows;
+  const std::vector<Row> list_rows = drawn_rows();
   (void)record_of(*columns);
-  const std::vector<Row> column_rows = drawn_rows;
+  const std::vector<Row> column_rows = drawn_rows();
 
   // Then
   ASSERT_EQ(list_rows.size(), 4U);
@@ -904,13 +937,13 @@ TEST(ListRowsTest, TheLooksRowHeightAndTextInsetShapeTheItems) {
   auto* outline = dynamic_cast<widgets::OutlineListView*>(
       window.add_child(std::make_unique<widgets::OutlineListView>(
           gfx::Rect{0, 100, 200, 200}, "outline")));
-  inset_kinds.clear();
+  inset_kinds().clear();
 
   // When
   ASSERT_TRUE(list->add_item(std::make_unique<widgets::StringItem>("a")));
   ASSERT_TRUE(list->add_item(std::make_unique<widgets::StringItem>("b")));
   ASSERT_TRUE(outline->add_item(std::make_unique<widgets::StringItem>("c")));
-  const std::vector<look::ListKind> kinds = inset_kinds;
+  const std::vector<look::ListKind> kinds = inset_kinds();
   const std::string recorded = record_of(*list);
 
   // Then
@@ -1037,28 +1070,28 @@ TEST(ListRowsTest, AColumnListTakesTheLooksHeightsAndTitles) {
   // When
   gfx::Rect b_rect{};
   ASSERT_TRUE(list->get_row_rect(b_row, &b_rect));
-  title_backgrounds.clear();
-  separators.clear();
-  indicators.clear();
+  title_backgrounds().clear();
+  separators().clear();
+  indicators().clear();
   (void)record_of(*titles);
 
   // Then
   EXPECT_EQ(b_rect.y0, 30.0F);
   EXPECT_EQ(b_rect.height(), 30.0F);
   EXPECT_EQ(titles->bounds().height(), 40.0F);
-  ASSERT_EQ(title_backgrounds.size(), 1U);
-  EXPECT_EQ(title_backgrounds[0].rect, titles->bounds());
-  EXPECT_EQ(title_backgrounds[0].flags, look::ControlStateFlags{});
-  ASSERT_EQ(separators.size(), 3U);
-  EXPECT_EQ(separators[0].orientation, layout::Orientation::vertical);
-  EXPECT_EQ(separators[1].orientation, layout::Orientation::vertical);
-  EXPECT_EQ(separators[2].orientation, layout::Orientation::horizontal);
-  EXPECT_EQ(separators[2].rect, titles->bounds());
-  ASSERT_EQ(indicators.size(), 1U);
-  EXPECT_TRUE(indicators[0].ascending);
-  EXPECT_TRUE(indicators[0].primary);
-  EXPECT_EQ(indicators[0].rect.x1, separators[0].rect.x1 - 5);
-  EXPECT_EQ(indicators[0].rect.width(), 10.0F);
+  ASSERT_EQ(title_backgrounds().size(), 1U);
+  EXPECT_EQ(title_backgrounds()[0].rect, titles->bounds());
+  EXPECT_EQ(title_backgrounds()[0].flags, look::ControlStateFlags{});
+  ASSERT_EQ(separators().size(), 3U);
+  EXPECT_EQ(separators()[0].orientation, layout::Orientation::vertical);
+  EXPECT_EQ(separators()[1].orientation, layout::Orientation::vertical);
+  EXPECT_EQ(separators()[2].orientation, layout::Orientation::horizontal);
+  EXPECT_EQ(separators()[2].rect, titles->bounds());
+  ASSERT_EQ(indicators().size(), 1U);
+  EXPECT_TRUE(indicators()[0].ascending);
+  EXPECT_TRUE(indicators()[0].primary);
+  EXPECT_EQ(indicators()[0].rect.x1, separators()[0].rect.x1 - 5);
+  EXPECT_EQ(indicators()[0].rect.width(), 10.0F);
   EXPECT_TRUE(name->bold);
   EXPECT_FALSE(size->bold);
 

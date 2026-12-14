@@ -19,6 +19,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <format>
 
 namespace ngui::compat {
 
@@ -29,7 +30,9 @@ void Point::constrain_to(Rect rect) {
   y = std::max(std::min(y, rect.bottom), rect.top);
 }
 
-void Point::print_to_stream() const { printf("BPoint(x:%f, y:%f)\n", x, y); }
+void Point::print_to_stream() const {
+  std::fputs(std::format("BPoint(x:{:f}, y:{:f})\n", x, y).c_str(), stdout);
+}
 
 Point Point::operator-() const { return {-x, -y}; }
 

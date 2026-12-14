@@ -181,15 +181,25 @@ accesskit_tree_info* tree_info(std::uint64_t root) {
 // AccessKit's thread (accesskit_unix 0.24, Adapter::drop), which may still
 // call the handlers while and after the bridge goes. A handler finds its
 // bridge under live_bridges_lock, which a bridge takes to leave.
-std::mutex live_bridges_lock;
-std::map<std::uintptr_t, AccessKitBridge*> live_bridges;
-std::uintptr_t last_bridge = 0;
+std::mutex& live_bridges_lock() {
+  static std::mutex value;
+  return value;
+}
+std::map<std::uintptr_t, AccessKitBridge*>& live_bridges() {
+  static std::map<std::uintptr_t, AccessKitBridge*> value;
+  return value;
+}
+std::uintptr_t& last_bridge() {
+  static std::uintptr_t value = 0;
+  return value;
+}
 
 // The bridge of a handler's \a userdata, nullptr once it is gone; under
 // live_bridges_lock.
 AccessKitBridge* bridge_of(void* userdata) {
-  const auto found = live_bridges.find(std::bit_cast<std::uintptr_t>(userdata));
-  return found != live_bridges.end() ? found->second : nullptr;
+  const auto found =
+      live_bridges().find(std::bit_cast<std::uintptr_t>(userdata));
+  return found != live_bridges().end() ? found->second : nullptr;
 }
 
 // Sets the label, description and value of \a made.
@@ -431,11 +441,11 @@ std::optional<Message> action_message(const accesskit_action_request& request) {
 
 AccessKitBridge::AccessKitBridge(Messenger target, std::string title)
     : target_(std::move(target)), title_(std::move(title)) {
-  const std::scoped_lock bridges(live_bridges_lock);
+  const std::scoped_lock bridges(live_bridges_lock());
   // Counted under the bridges' lock.
   // NOLINTNEXTLINE(cppcoreguidelines-prefer-member-initializer)
-  number_ = ++last_bridge;
-  live_bridges.emplace(number_, this);
+  number_ = ++last_bridge();
+  live_bridges().emplace(number_, this);
 }
 
 std::unique_ptr<AccessKitBridge> AccessKitBridge::create(SDL_Window* window,
@@ -489,8 +499,8 @@ std::unique_ptr<AccessKitBridge> AccessKitBridge::create(SDL_Window* window,
 AccessKitBridge::~AccessKitBridge() {
   // a handler running now ends first; later ones find no bridge
   {
-    const std::scoped_lock bridges(live_bridges_lock);
-    live_bridges.erase(number_);
+    const std::scoped_lock bridges(live_bridges_lock());
+    live_bridges().erase(number_);
   }
 #if defined(_WIN32)
   if (adapter_ != nullptr) {
@@ -581,7 +591,7 @@ accesskit_tree_update* AccessKitBridge::current_update() {
 accesskit_tree_update* AccessKitBridge::activated(void* userdata) {
   Messenger target;
   {
-    const std::scoped_lock bridges(live_bridges_lock);
+    const std::scoped_lock bridges(live_bridges_lock());
     AccessKitBridge* bridge = bridge_of(userdata);
     // gone: no tree, AccessKit removes the adapter next
     if (bridge == nullptr) {
@@ -593,7 +603,7 @@ accesskit_tree_update* AccessKitBridge::activated(void* userdata) {
   }
   // sent without live_bridges_lock, which a bridge going elsewhere waits for
   (void)target.send_message(accessibility::accessibility_requested);
-  const std::scoped_lock bridges(live_bridges_lock);
+  const std::scoped_lock bridges(live_bridges_lock());
   AccessKitBridge* bridge = bridge_of(userdata);
   return bridge != nullptr ? bridge->current_update() : nullptr;
 }
@@ -607,7 +617,7 @@ void AccessKitBridge::action(accesskit_action_request* request,
   }
   Messenger target;
   {
-    const std::scoped_lock bridges(live_bridges_lock);
+    const std::scoped_lock bridges(live_bridges_lock());
     AccessKitBridge* bridge = bridge_of(userdata);
     if (bridge == nullptr) {
       return;
@@ -619,7 +629,7 @@ void AccessKitBridge::action(accesskit_action_request* request,
 }
 
 void AccessKitBridge::deactivated(void* userdata) {
-  const std::scoped_lock bridges(live_bridges_lock);
+  const std::scoped_lock bridges(live_bridges_lock());
   if (AccessKitBridge* bridge = bridge_of(userdata)) {
     bridge->active_ = false;
   }

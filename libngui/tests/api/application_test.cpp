@@ -384,7 +384,10 @@ TEST(ApplicationTest, TheEnvironmentChoosesTheCommandKey) {
 }
 
 // How many threads have destroyed their LateFarewell.
-std::atomic<int> farewell_count = 0;
+std::atomic<int>& farewell_count() {
+  static std::atomic<int> value = 0;
+  return value;
+}
 
 // A thread_local object whose destructor takes its time, as a thread's
 // cleanup may: it counts in farewell_count only after a pause.
@@ -392,7 +395,7 @@ struct LateFarewell {
   LateFarewell() = default;
   ~LateFarewell() {
     std::this_thread::sleep_for(200ms);
-    farewell_count++;
+    farewell_count()++;
   }
   LateFarewell(const LateFarewell&) = delete;
   LateFarewell& operator=(const LateFarewell&) = delete;
@@ -419,7 +422,7 @@ TEST(ApplicationTest, ItsEndWaitsForTheThreadsOfLoopers) {
   // unloads look plugins. In Haiku the loopers end with the team.
   //
   // Given
-  farewell_count = 0;
+  farewell_count() = 0;
   auto record = std::make_shared<LooperRecord>();
   auto app = std::make_unique<TestApp>(record);
   app->set_pulse_rate(Clock::Time::zero());
@@ -441,7 +444,7 @@ TEST(ApplicationTest, ItsEndWaitsForTheThreadsOfLoopers) {
   const bool quit_gone = quit.wait_for_looper_quit(5s).has_value();
   ASSERT_TRUE(app_messenger().send_message(msg_stop_app).has_value());
   runner.join();
-  const int farewells = farewell_count;
+  const int farewells = farewell_count();
   const bool left_runs = left.is_valid();
   app.reset();
 

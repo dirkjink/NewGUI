@@ -59,16 +59,19 @@ const std::vector<PropertyInfoEntry> looper_properties = {
 
 // The looper whose loop runs on this thread (Haiku's
 // BLooper::LooperForThread(find_thread(NULL))).
-thread_local Looper* t_looper_of_this_thread = nullptr;
+Looper*& t_looper_of_this_thread() {
+  thread_local Looper* value = nullptr;
+  return value;
+}
 
 // Makes a looper the one of this thread while its loop runs.
 class LoopScope {
  public:
-  explicit LoopScope(Looper* looper) : previous_(t_looper_of_this_thread) {
-    t_looper_of_this_thread = looper;
+  explicit LoopScope(Looper* looper) : previous_(t_looper_of_this_thread()) {
+    t_looper_of_this_thread() = looper;
   }
 
-  ~LoopScope() { t_looper_of_this_thread = previous_; }
+  ~LoopScope() { t_looper_of_this_thread() = previous_; }
 
   LoopScope(const LoopScope&) = delete;
   LoopScope& operator=(const LoopScope&) = delete;
@@ -81,7 +84,7 @@ class LoopScope {
 
 }  // namespace
 
-Looper* details::looper_of_this_thread() { return t_looper_of_this_thread; }
+Looper* details::looper_of_this_thread() { return t_looper_of_this_thread(); }
 
 Looper::Looper(std::string_view name)
     : Handler(name), port_(details::LooperPort::create()), lock_(name) {

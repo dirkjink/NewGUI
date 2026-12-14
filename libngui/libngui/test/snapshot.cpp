@@ -11,12 +11,12 @@
 #include <libngui/test/image_compare.hpp>
 #include <libngui/test/private/report.hpp>
 
-#include <array>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <expected>
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <functional>
 #include <ios>
@@ -32,11 +32,8 @@ namespace ngui::test {
 namespace {
 
 std::string stem(const SnapshotKey& key) {
-  std::array<char, 32> scale{};
-  std::snprintf(scale.data(), scale.size(), "%g",
-                static_cast<double>(key.scale));
-  return key.name + "." + key.look + "." + key.backend + "." + scale.data() +
-         "x";
+  return std::format("{}.{}.{}.{:g}x", key.name, key.look, key.backend,
+                     static_cast<double>(key.scale));
 }
 
 std::optional<std::string> read_text(const std::filesystem::path& path) {

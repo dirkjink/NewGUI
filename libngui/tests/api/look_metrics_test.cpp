@@ -51,8 +51,14 @@ using namespace ngui::test;
 
 // What a SizedLook drew: the thumbs, in order, and the names of the
 // methods for scroll bar buttons and the frames of groups and pages.
-std::vector<gfx::Rect> thumbs;
-std::vector<std::string> drawn_calls;
+std::vector<gfx::Rect>& thumbs() {
+  static std::vector<gfx::Rect> value;
+  return value;
+}
+std::vector<std::string>& drawn_calls() {
+  static std::vector<std::string> value;
+  return value;
+}
 
 // A look that sets sizes: buttons 30 high, menu fields 26, text controls
 // 24 with a margin of 5 and 4 around the text view, tabs 28; scroll bars
@@ -97,7 +103,7 @@ class SizedLook : public StubLook {
                              look::ControlStateFlags /*unused*/,
                              layout::Orientation /*unused*/,
                              look::KnobStyle /*unused*/) const override {
-    thumbs.push_back(rect);
+    thumbs().push_back(rect);
   }
 
   void draw_scroll_bar_button(
@@ -105,19 +111,19 @@ class SizedLook : public StubLook {
       const gfx::Color& /*unused*/, const gfx::Color& /*unused*/,
       look::ControlStateFlags /*unused*/, look::ArrowDirection /*unused*/,
       layout::Orientation /*unused*/, bool /*unused*/) const override {
-    drawn_calls.emplace_back("DrawScrollBarButton");
+    drawn_calls().emplace_back("DrawScrollBarButton");
   }
 
   void draw_group_frame(look::DrawContext& /*unused*/, gfx::Rect& /*rect*/,
                         const gfx::Color& /*unused*/,
                         look::BorderFlags /*unused*/) const override {
-    drawn_calls.emplace_back("DrawGroupFrame");
+    drawn_calls().emplace_back("DrawGroupFrame");
   }
 
   void draw_tab_content_frame(look::DrawContext& /*context*/,
                               gfx::Rect& /*rect*/, const gfx::Color& /*base*/,
                               look::BorderFlags /*borders*/) const override {
-    drawn_calls.emplace_back("DrawTabContentFrame");
+    drawn_calls().emplace_back("DrawTabContentFrame");
   }
 };
 
@@ -182,8 +188,14 @@ TEST(LookMetricsTest, TheLookSetsTheHeightOfControls) {
 
 // Where the look "focus-room" last drew a check box's and a radio
 // button's box.
-gfx::Rect check_box_rect;
-gfx::Rect radio_rect;
+gfx::Rect& check_box_rect() {
+  static gfx::Rect value;
+  return value;
+}
+gfx::Rect& radio_rect() {
+  static gfx::Rect value;
+  return value;
+}
 
 // The look "focus-room": check boxes and radio buttons of 16, with room of 3
 // around the box for the focus ring (mark_focus_insets()); it notes where it
@@ -215,13 +227,13 @@ class FocusRoomLook : public StubLook {
   void draw_check_box(look::DrawContext& /*unused*/, gfx::Rect& rect,
                       const gfx::Color& /*unused*/,
                       look::ControlStateFlags /*unused*/) const override {
-    check_box_rect = rect;
+    check_box_rect() = rect;
   }
 
   void draw_radio_button(look::DrawContext& /*unused*/, gfx::Rect& rect,
                          const gfx::Color& /*unused*/,
                          look::ControlStateFlags /*unused*/) const override {
-    radio_rect = rect;
+    radio_rect() = rect;
   }
 };
 
@@ -261,8 +273,8 @@ TEST(LookMetricsTest, TheLookKeepsRoomAroundABoxForTheFocusRing) {
                             .scale = 1});
 
   // Then
-  EXPECT_EQ(check_box_rect, (gfx::Rect{3, 3, 19, 19}));
-  EXPECT_EQ(radio_rect, (gfx::Rect{3, 3, 19, 19}));
+  EXPECT_EQ(check_box_rect(), (gfx::Rect{3, 3, 19, 19}));
+  EXPECT_EQ(radio_rect(), (gfx::Rect{3, 3, 19, 19}));
   EXPECT_EQ(check->preferred_size(), (gfx::Size{22, 22}));
   EXPECT_EQ(radio->preferred_size(), (gfx::Size{22, 22}));
 }
@@ -342,8 +354,8 @@ TEST(LookMetricsTest, AScrollBarWithoutArrowsMovesItsThumbAlongTheWholeBar) {
   const look::Palette palette = look::Palette::current();
   const DrawEnvironment environment{
       .caps = caps, .palette = palette, .text = text, .scale = 1};
-  thumbs.clear();
-  drawn_calls.clear();
+  thumbs().clear();
+  drawn_calls().clear();
 
   // When
   bar->set_value(0);
@@ -352,13 +364,13 @@ TEST(LookMetricsTest, AScrollBarWithoutArrowsMovesItsThumbAlongTheWholeBar) {
   (void)bar->record_tree(environment);
 
   // Then
-  EXPECT_EQ(
-      std::count(drawn_calls.begin(), drawn_calls.end(), "DrawScrollBarButton"),
-      0);
-  ASSERT_EQ(thumbs.size(), 2U);
-  EXPECT_EQ(thumbs[0].x0, 1);
-  EXPECT_EQ(thumbs[1].x1, 199);
-  EXPECT_NEAR(thumbs[0].width(), 198 * 0.25F, 1);
+  EXPECT_EQ(std::count(drawn_calls().begin(), drawn_calls().end(),
+                       "DrawScrollBarButton"),
+            0);
+  ASSERT_EQ(thumbs().size(), 2U);
+  EXPECT_EQ(thumbs()[0].x0, 1);
+  EXPECT_EQ(thumbs()[1].x1, 199);
+  EXPECT_NEAR(thumbs()[0].width(), 198 * 0.25F, 1);
 }
 
 TEST(LookMetricsTest, ATabViewsPagesHaveTheirOwnFrame) {
@@ -380,18 +392,19 @@ TEST(LookMetricsTest, ATabViewsPagesHaveTheirOwnFrame) {
   const FixedTextSystem text;
   const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::current();
-  drawn_calls.clear();
+  drawn_calls().clear();
 
   // When
   (void)tabs->record_tree(
       {.caps = caps, .palette = palette, .text = text, .scale = 1});
 
   // Then
+  EXPECT_EQ(std::count(drawn_calls().begin(), drawn_calls().end(),
+                       "DrawTabContentFrame"),
+            1);
   EXPECT_EQ(
-      std::count(drawn_calls.begin(), drawn_calls.end(), "DrawTabContentFrame"),
-      1);
-  EXPECT_EQ(
-      std::count(drawn_calls.begin(), drawn_calls.end(), "DrawGroupFrame"), 0);
+      std::count(drawn_calls().begin(), drawn_calls().end(), "DrawGroupFrame"),
+      0);
 }
 
 }  // namespace

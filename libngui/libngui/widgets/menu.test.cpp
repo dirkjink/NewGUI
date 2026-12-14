@@ -1000,7 +1000,10 @@ TEST(MenuBarTest, ItemShortcutsLiveWithTheirItems) {
 constexpr std::uint32_t pop_up_mode = four_char_code("PMOD");
 
 // Pop-up menus destroyed so far.
-std::atomic<int> menus_destroyed = 0;
+std::atomic<int>& menus_destroyed() {
+  static std::atomic<int> value = 0;
+  return value;
+}
 
 constexpr std::uint32_t msg_resize = four_char_code("RSZE");
 // A menu item in the one slot of OneSlot: a new one takes the address of
@@ -1452,7 +1455,7 @@ class CountingMenu : public widgets::PopUpMenu {
     add_item(item("Four", 14));
   }
 
-  ~CountingMenu() override { menus_destroyed++; }
+  ~CountingMenu() override { menus_destroyed()++; }
   CountingMenu(const CountingMenu&) = delete;
   CountingMenu& operator=(const CountingMenu&) = delete;
   CountingMenu(CountingMenu&&) = delete;
@@ -1711,7 +1714,7 @@ TEST(PopUpMenuTest, AHandedOverMenuDestroysItself) {
   // use, nor leave a popup behind (Haiku's SetAsyncAutoDestruct()).
   //
   // Given
-  const int destroyed_before = menus_destroyed;
+  const int destroyed_before = menus_destroyed();
   CountingMenu standalone;
   PopUpState chosen;
   PopUpState submenu;
@@ -1728,7 +1731,7 @@ TEST(PopUpMenuTest, AHandedOverMenuDestroysItself) {
     pop_ups.mouse(msg_mouse_moved, {120, 147}, 0);
     submenu = pop_ups.ask();
   }
-  const int destroyed = menus_destroyed - destroyed_before;
+  const int destroyed = menus_destroyed() - destroyed_before;
 
   // Then
   EXPECT_TRUE(outside_fails);
@@ -1753,7 +1756,7 @@ TEST(PopUpMenuTest, AMenuOpenedWhileTheWindowQuitsIsDestroyedOnce) {
   // destroyed twice, by its popup and by its owner.
   //
   // Given
-  const int destroyed_before = menus_destroyed;
+  const int destroyed_before = menus_destroyed();
   auto pop_ups = std::make_unique<RunningPopUps>();
   pop_ups->mode(4);
   pop_ups->click({100, 100});
@@ -1761,7 +1764,7 @@ TEST(PopUpMenuTest, AMenuOpenedWhileTheWindowQuitsIsDestroyedOnce) {
 
   // When
   pop_ups.reset();
-  const int destroyed = menus_destroyed - destroyed_before;
+  const int destroyed = menus_destroyed() - destroyed_before;
 
   // Then
   EXPECT_EQ(opened.popups, 1);
@@ -1783,7 +1786,7 @@ TEST(PopUpMenuTest, TheDoneCallbackMayDestroyTheMenu) {
   // and the key handling).
   //
   // Given
-  const int destroyed_before = menus_destroyed;
+  const int destroyed_before = menus_destroyed();
   PopUpState state;
   int destroyed = 0;
   {
@@ -1799,7 +1802,7 @@ TEST(PopUpMenuTest, TheDoneCallbackMayDestroyTheMenu) {
     pop_ups.click({100, 100});
     pop_ups.key(keys::escape);
     state = pop_ups.ask();
-    destroyed = menus_destroyed - destroyed_before;
+    destroyed = menus_destroyed() - destroyed_before;
   }
 
   // Then
@@ -2192,7 +2195,10 @@ struct DrawnMark {
   gfx::Rect margin;
   look::ControlStateFlags flags;
 };
-std::vector<DrawnMark> marks;
+std::vector<DrawnMark>& marks() {
+  static std::vector<DrawnMark> value;
+  return value;
+}
 
 // A look with wider menu item margins (30 left, 3 top, 20 right, 1 bottom)
 // that records the marks it draws into marks.
@@ -2214,7 +2220,7 @@ class MarginLook : public test::StubLook {
   void draw_menu_item_mark(look::DrawContext& /*context*/,
                            const gfx::Rect& margin, const gfx::Color& /*color*/,
                            look::ControlStateFlags flags) const override {
-    marks.push_back({margin, flags});
+    marks().push_back({margin, flags});
   }
 };
 
@@ -2277,7 +2283,7 @@ TEST(MenuItemLookTest, TheLooksMarginsAndMarkShapeTheItems) {
   // Given
   register_margin_look();
   const test::ScopedLook look("menu-margins");
-  marks.clear();
+  marks().clear();
   widgets::Menu menu("menu");
   (void)menu.add_item(std::make_unique<PlacedItem>("One", nullptr));
   auto owned = std::make_unique<PlacedItem>("Two", nullptr);
@@ -2304,10 +2310,10 @@ TEST(MenuItemLookTest, TheLooksMarginsAndMarkShapeTheItems) {
             (look::Insets{30, 3, 20, 1}));
   const gfx::Rect frame = two->frame();
   EXPECT_EQ(two->content_location().x, frame.x0 + 30);
-  ASSERT_EQ(marks.size(), 1U);
-  EXPECT_EQ(marks[0].margin,
+  ASSERT_EQ(marks().size(), 1U);
+  EXPECT_EQ(marks()[0].margin,
             (gfx::Rect{frame.x0, frame.y0, frame.x0 + 30, frame.y1}));
-  EXPECT_FALSE(marks[0].flags.has(look::ControlState::disabled));
+  EXPECT_FALSE(marks()[0].flags.has(look::ControlState::disabled));
 }
 
 TEST(MenuItemLookTest, AWiderMarginKeepsTheFieldsLabelInPlace) {

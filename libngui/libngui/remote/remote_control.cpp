@@ -405,6 +405,8 @@ std::expected<void, Error> write_token(const std::filesystem::path& path,
       written == token.size();
   CloseHandle(file);
 #else
+  // POSIX's open() is variadic: only it takes the mode of a new file
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg)
   const int file = open(
       path.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600);
   if (file < 0) {
