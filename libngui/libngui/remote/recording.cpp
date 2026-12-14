@@ -72,6 +72,8 @@ struct Recorder {
   Recorder() = default;
   ~Recorder() {
     if (file != nullptr) {
+      // a C stream: closed where it ends
+      // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
       (void)std::fclose(file);
     }
   }
@@ -513,6 +515,8 @@ std::expected<void, Error> Recording::save(
   std::FILE* file = details::open_private(partial);
   bool written = file != nullptr && std::fwrite(bytes->data(), 1, bytes->size(),
                                                 file) == bytes->size();
+  // a C stream: closed where it ends
+  // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
   if (file != nullptr && std::fclose(file) != 0) {
     written = false;
   }

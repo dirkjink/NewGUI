@@ -103,7 +103,8 @@ configure_file(libngui/version.hpp.in "${PROJECT_BINARY_DIR}/libngui/version.hpp
 
 # The system icons NewGUI shows itself, Haiku's (data/icons/haiku/svg/),
 # embedded as generated sources; drawn by the vector icon renderer
-# (ngui::svg). The list matches kSystemIcons in gfx/icon_utils.cpp.
+# (ngui::svg). The list matches system_icons in gfx/icon_utils.cpp and
+# gfx/private/embedded_icons.hpp.
 set(libngui_embedded_icons)
 foreach(icon IN ITEMS
         "Alert_Info|alert_info"
@@ -122,6 +123,7 @@ foreach(icon IN ITEMS
         OUTPUT "${output}"
         COMMAND "${CMAKE_COMMAND}" "-DINPUT=${input}" "-DOUTPUT=${output}"
             -DNAMESPACE=ngui::gfx::embedded "-DSYMBOL=${symbol}"
+            -DHEADER=libngui/gfx/private/embedded_icons.hpp
             -P "${PROJECT_SOURCE_DIR}/cmake/NguiEmbedFile.cmake"
         DEPENDS "${input}" "${PROJECT_SOURCE_DIR}/cmake/NguiEmbedFile.cmake"
         COMMENT "Embedding ${file}.svg"
@@ -467,6 +469,8 @@ target_sources(libngui
         libngui/widgets/private/control_icon.hpp
         libngui/private/cursor_state.hpp
         libngui/private/drag_data.hpp
+        libngui/text/private/embedded_fonts.hpp
+        libngui/gfx/private/embedded_icons.hpp
         libngui/private/environment.hpp
         libngui/private/frame_trace.hpp
         libngui/private/function_symbol.hpp
@@ -697,6 +701,7 @@ if(LIBNGUI_WITH_TEXT)
             OUTPUT "${output}"
             COMMAND "${CMAKE_COMMAND}" "-DINPUT=${input}" "-DOUTPUT=${output}"
                 -DNAMESPACE=ngui::text::embedded "-DSYMBOL=${symbol}"
+                -DHEADER=libngui/text/private/embedded_fonts.hpp
                 -P "${PROJECT_SOURCE_DIR}/cmake/NguiEmbedFile.cmake"
             DEPENDS "${input}" "${PROJECT_SOURCE_DIR}/cmake/NguiEmbedFile.cmake"
             COMMENT "Embedding ${file}.ttf"

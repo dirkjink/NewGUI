@@ -12,10 +12,12 @@
 // CI); without one the tests are skipped.
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <cstdlib>
 #include <cstring>
+#include <iterator>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -50,6 +52,27 @@
 #include <X11/extensions/Xfixes.h>
 
 namespace {
+
+// A client message of format 32, as XDND sends them, with \a values as its
+// data. Xlib's data is a C union of bytes, shorts and longs.
+XEvent client_message(Display* display, ::Window window, Atom type,
+                      const std::array<long, 5>& values) {
+  XEvent event{};
+  event.xclient.type = ClientMessage;
+  event.xclient.display = display;
+  event.xclient.window = window;
+  event.xclient.message_type = type;
+  event.xclient.format = 32;
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-union-access)
+  std::ranges::copy(values, std::begin(event.xclient.data.l));
+  return event;
+}
+
+// The data of a client message of format 32 (XDND's): its five longs.
+std::span<const long, 5> client_longs(const XClientMessageEvent& message) {
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-union-access)
+  return message.data.l;
+}
 
 using namespace ngui;
 using namespace ngui::test;
@@ -183,17 +206,8 @@ class Source {
 
   void send(::Window target, const char* type, long l1, long l2, long l3,
             long l4) {
-    XEvent event{};
-    event.xclient.type = ClientMessage;
-    event.xclient.display = display_;
-    event.xclient.window = target;
-    event.xclient.message_type = intern(type);
-    event.xclient.format = 32;
-    event.xclient.data.l[0] = static_cast<long>(window_);
-    event.xclient.data.l[1] = l1;
-    event.xclient.data.l[2] = l2;
-    event.xclient.data.l[3] = l3;
-    event.xclient.data.l[4] = l4;
+    XEvent event = client_message(display_, target, intern(type),
+                                  {static_cast<long>(window_), l1, l2, l3, l4});
     (void)XSendEvent(display_, target, False, NoEventMask, &event);
     (void)XFlush(display_);
   }
@@ -449,10 +463,10 @@ TEST(SdlX11DragDropTest, AWindowTakesDropsWithAllTheirData) {
 
   // Then
   ASSERT_TRUE(answered);
-  EXPECT_EQ(status.data.l[1] & 1, 1);
+  EXPECT_EQ(client_longs(status)[1] & 1, 1);
   ASSERT_TRUE(ended);
-  EXPECT_EQ(finished.data.l[1] & 1, 1);
-  EXPECT_EQ(static_cast<Atom>(finished.data.l[2]),
+  EXPECT_EQ(client_longs(finished)[1] & 1, 1);
+  EXPECT_EQ(static_cast<Atom>(client_longs(finished)[2]),
             source.intern("XdndActionCopy"));
   ASSERT_TRUE(done);
   const std::scoped_lock guard(lock);
@@ -534,7 +548,7 @@ TEST(SdlX11DragDropTest, ALeaveRightAfterTheDropKeepsTheDrop) {
   // Then
   ASSERT_TRUE(answered);
   ASSERT_TRUE(ended);
-  EXPECT_EQ(finished.data.l[1] & 1, 1);
+  EXPECT_EQ(client_longs(finished)[1] & 1, 1);
   ASSERT_TRUE(done);
   const std::scoped_lock guard(lock);
   EXPECT_EQ(dropped.what, msg_simple_data);
@@ -638,7 +652,7 @@ class DropTarget {
 
  private:
   void handle_message(const XClientMessageEvent& message) {
-    const auto source = static_cast<::Window>(message.data.l[0]);
+    const auto source = static_cast<::Window>(client_longs(message)[0]);
     if (message.message_type == intern("XdndEnter")) {
       source_ = source;
       types.clear();
@@ -647,7 +661,7 @@ class DropTarget {
       unsigned long count = 0;
       unsigned long after = 0;
       unsigned char* data = nullptr;
-      if ((message.data.l[1] & 1) != 0 &&
+      if ((client_longs(message)[1] & 1) != 0 &&
           XGetWindowProperty(display_, source, intern("XdndTypeList"), 0, 64,
                              False, XA_ATOM, &type, &format, &count, &after,
                              &data) == Success &&
@@ -670,7 +684,7 @@ class DropTarget {
       left = true;
     } else if (message.message_type == intern("XdndDrop")) {
       dropped = true;
-      time_ = static_cast<Time>(message.data.l[2]);
+      time_ = static_cast<Time>(client_longs(message)[2]);
       ask("UTF8_STRING");
     }
   }
@@ -743,16 +757,8 @@ class DropTarget {
   }
 
   void send(Atom type, long l1, long l2, long l4) {
-    XEvent event{};
-    event.xclient.type = ClientMessage;
-    event.xclient.display = display_;
-    event.xclient.window = source_;
-    event.xclient.message_type = type;
-    event.xclient.format = 32;
-    event.xclient.data.l[0] = static_cast<long>(window_);
-    event.xclient.data.l[1] = l1;
-    event.xclient.data.l[2] = l2;
-    event.xclient.data.l[4] = l4;
+    XEvent event = client_message(display_, source_, type,
+                                  {static_cast<long>(window_), l1, l2, 0, l4});
     (void)XSendEvent(display_, source_, False, NoEventMask, &event);
     (void)XFlush(display_);
   }
@@ -1039,7 +1045,7 @@ TEST(SdlX11DragDropTest, ATypeListOfBytesOffersNothing) {
   // Then
   ASSERT_TRUE(answered);
   ASSERT_TRUE(ended);
-  EXPECT_EQ(finished.data.l[1] & 1, 0);
+  EXPECT_EQ(client_longs(finished)[1] & 1, 0);
   EXPECT_EQ(requests, 0);
 }
 
@@ -1325,7 +1331,7 @@ TEST(SdlX11DragDropTest, ADropTakesNoMoreThan64MiBOfAType) {
   // Then
   ASSERT_TRUE(answered);
   ASSERT_TRUE(ended);
-  EXPECT_EQ(finished.data.l[1] & 1, 1);
+  EXPECT_EQ(client_longs(finished)[1] & 1, 1);
   EXPECT_FALSE(source.transferring());
   ASSERT_TRUE(done);
   const std::scoped_lock guard(lock);
@@ -1419,7 +1425,7 @@ TEST(SdlX11DragDropTest, ADropWhoseSourceStopsKeepsNoLaterDrop) {
   ASSERT_TRUE(first_stopped);
   ASSERT_TRUE(answered);
   ASSERT_TRUE(ended);
-  EXPECT_EQ(finished.data.l[1] & 1, 1);
+  EXPECT_EQ(client_longs(finished)[1] & 1, 1);
   ASSERT_TRUE(done);
   const std::scoped_lock guard(lock);
   EXPECT_EQ(dropped.what, msg_simple_data);

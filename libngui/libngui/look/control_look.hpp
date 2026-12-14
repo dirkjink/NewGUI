@@ -234,11 +234,14 @@ struct LIBNGUI_EXPORT LookInfo {
 /// Everything a look draws with (specification 18.3, L1): the Canvas, the
 /// capabilities of the active backend, the palette and the text system.
 struct DrawContext {
+  // Made for one call and never assigned; references: never null.
+  // NOLINTBEGIN(cppcoreguidelines-avoid-const-or-ref-data-members)
   gfx::Canvas& canvas;               ///< Core profile (specification 6).
   const gfx::extension::Caps& caps;  ///< Capabilities of the active backend.
   const Palette& palette;            ///< System colors.
   const text::TextSystem& text;      ///< Metrics and shaping.
-  float scale{};                     ///< Only informative, e.g. for icon sizes.
+  // NOLINTEND(cppcoreguidelines-avoid-const-or-ref-data-members)
+  float scale{};  ///< Only informative, e.g. for icon sizes.
   /// The font of the view being drawn (View::set_font()); nullptr for the plain
   /// one. The looks draw labels in it.
   const text::Font* font = nullptr;

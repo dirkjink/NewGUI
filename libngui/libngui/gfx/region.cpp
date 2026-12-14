@@ -81,6 +81,8 @@ Region::Region(const ClippingRect& clipping)
 
 Region::~Region() {
   if (data_ != &bounds_) {
+    // Haiku's region keeps its rectangles in a buffer that realloc() grows
+    // NOLINTNEXTLINE(cppcoreguidelines-owning-memory,cppcoreguidelines-no-malloc)
     free(data_);
   }
 }
@@ -160,6 +162,8 @@ void Region::move_from(Region& other) {
   // buffer of every region that is moved into (still so in Haiku's
   // commit 80fcf2df19; found by the fuzz target Region).
   if (data_ != &bounds_) {
+    // Haiku's region keeps its rectangles in a buffer that realloc() grows
+    // NOLINTNEXTLINE(cppcoreguidelines-owning-memory,cppcoreguidelines-no-malloc)
     free(data_);
   }
 
@@ -309,6 +313,8 @@ void Region::adopt_region_data(Region& region) {
   data_size_ = region.data_size_;
   bounds_ = region.bounds_;
   if (data_ != &bounds_) {
+    // Haiku's region keeps its rectangles in a buffer that realloc() grows
+    // NOLINTNEXTLINE(cppcoreguidelines-owning-memory,cppcoreguidelines-no-malloc)
     free(data_);
   }
   if (region.data_ != &region.bounds_) {
@@ -341,6 +347,8 @@ bool Region::set_size(std::int32_t new_size) {
   new_size =
       ((new_size + data_block_size - 1) / data_block_size) * data_block_size;
 
+  // Haiku's region keeps its rectangles in a buffer that realloc() grows
+  // NOLINTBEGIN(cppcoreguidelines-owning-memory,cppcoreguidelines-no-malloc)
   if (new_size > 0) {
     if (data_ == &bounds_) {
       data_ = static_cast<ClippingRect*>(
@@ -366,6 +374,7 @@ bool Region::set_size(std::int32_t new_size) {
     make_empty();
     return true;
   }
+  // NOLINTEND(cppcoreguidelines-owning-memory,cppcoreguidelines-no-malloc)
 
   if (data_ == nullptr) {
     // allocation actually failed

@@ -27,6 +27,7 @@ namespace ngui::gfx {
 BackendRegistry& BackendRegistry::get_default() {
   // Never destroyed, like ImageRegistry::get_default().
   static BackendRegistry* const registry = [] {
+    // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
     auto* created = new BackendRegistry();
     created->add("dump", 0, [] { return std::make_unique<DumpBackend>(); });
     return created;

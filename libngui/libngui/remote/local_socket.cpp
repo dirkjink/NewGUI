@@ -141,7 +141,7 @@ std::expected<sockaddr_un, Error> address_of(
     return failure(ErrorCode::invalid_argument,
                    "the socket path is too long: " + text);
   }
-  std::memcpy(address.sun_path, text.c_str(), text.size() + 1);
+  *std::ranges::copy(text, std::begin(address.sun_path)).out = '\0';
   return address;
 }
 

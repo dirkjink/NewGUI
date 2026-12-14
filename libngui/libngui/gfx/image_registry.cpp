@@ -26,6 +26,7 @@ ImageRegistry& ImageRegistry::get_default() {
   // Never destroyed: DisplayLists give their references back in their
   // destructors, and a list in a static variable may outlive any registry
   // object destroyed at exit.
+  // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
   static auto* const registry = new ImageRegistry();
   return *registry;
 }

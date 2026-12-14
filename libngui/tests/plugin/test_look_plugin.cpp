@@ -45,7 +45,10 @@ class PluginLook : public ngui::test::StubLook {
 };
 
 #if LIBNGUI_TEST_PLUGIN_VARIANT != 1 && LIBNGUI_TEST_PLUGIN_VARIANT != 3
-ngui::look::ControlLook* create_plugin_look() { return new PluginLook(); }
+// handed over by a raw pointer: the plugin interface is a C one
+ngui::look::ControlLook* create_plugin_look() {
+  return std::make_unique<PluginLook>().release();
+}
 #endif
 
 }  // namespace
@@ -64,7 +67,7 @@ LIBNGUI_LOOK_PLUGIN_EXPORT ngui::look::ControlLook* ngui_create_control_look(
 
 LIBNGUI_LOOK_PLUGIN_EXPORT void ngui_destroy_control_look(
     ngui::look::ControlLook* look) {
-  delete look;
+  const std::unique_ptr<ngui::look::ControlLook> owned(look);
 }
 
 LIBNGUI_LOOK_PLUGIN_EXPORT const char* ngui_look_plugin_build_key() {
@@ -81,7 +84,7 @@ LIBNGUI_LOOK_PLUGIN_EXPORT ngui::look::ControlLook* ngui_create_control_look(
 
 LIBNGUI_LOOK_PLUGIN_EXPORT void ngui_destroy_control_look(
     ngui::look::ControlLook* look) {
-  delete look;
+  const std::unique_ptr<ngui::look::ControlLook> owned(look);
 }
 
 LIBNGUI_LOOK_PLUGIN_EXPORT const char* ngui_look_plugin_build_key() {

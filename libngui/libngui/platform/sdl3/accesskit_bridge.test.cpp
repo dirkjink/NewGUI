@@ -217,10 +217,14 @@ TEST(AccessKitBridgeTest, TextRunsAndTheirSelection) {
   select.target_node = 16;
   select.data.has_value = true;
   select.data.value.tag = ACCESSKIT_ACTION_DATA_SET_TEXT_SELECTION;
+  // AccessKit's C API: a tagged union
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-union-access)
   select.data.value.set_text_selection = {
       .anchor = {.node = run_id, .character_index = 0},
       .focus = {.node = run_id, .character_index = 2}};
   accesskit_action_request foreign = select;
+  // AccessKit's C API: a tagged union
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-union-access)
   foreign.data.value.set_text_selection = {
       .anchor = {.node = (std::uint64_t{17} << 32) | 1, .character_index = 0},
       .focus = {.node = run_id, .character_index = 2}};
@@ -356,6 +360,8 @@ TEST(AccessKitBridgeTest, ActionRequestsBecomeMessages) {
   number.target_node = 10;
   number.data.has_value = true;
   number.data.value.tag = ACCESSKIT_ACTION_DATA_NUMERIC_VALUE;
+  // AccessKit's C API: a tagged union
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-union-access)
   number.data.value.numeric_value = 80;
   std::string grace = "Grace";
   accesskit_action_request text{};
@@ -363,6 +369,8 @@ TEST(AccessKitBridgeTest, ActionRequestsBecomeMessages) {
   text.target_node = 11;
   text.data.has_value = true;
   text.data.value.tag = ACCESSKIT_ACTION_DATA_VALUE;
+  // AccessKit's C API: a tagged union
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-union-access)
   text.data.value.value = grace.data();
   accesskit_action_request increment{};
   increment.action = ACCESSKIT_ACTION_INCREMENT;

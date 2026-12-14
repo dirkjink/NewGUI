@@ -6,6 +6,7 @@
 
 #include <libngui/test/image.hpp>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -60,7 +61,10 @@ class PngImage {
 
   png_image* get() { return &image_; }
 
-  [[nodiscard]] std::string message() const { return image_.message; }
+  [[nodiscard]] std::string message() const {
+    return {std::begin(image_.message),
+            std::ranges::find(image_.message, '\0')};
+  }
 
  private:
   png_image image_{};

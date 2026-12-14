@@ -4,13 +4,17 @@
 # clang-tidy versions than CI.
 # The template's check groups come in stages, one pull request each, as in
 # Beezer (ADR-134, CONVENTION.md, section N1): so far bugprone-*,
-# clang-analyzer-*, misc-*, modernize-*, performance-*, portability-* and
-# readability-*; of cppcoreguidelines-*, which comes check by check, those
-# named in the list. Left out:
+# clang-analyzer-*, cppcoreguidelines-*, misc-*, modernize-*, performance-*,
+# portability-* and readability-*. Left out:
 # - bugprone-easily-swappable-parameters,
 #   misc-non-private-member-variables-in-classes,
 #   modernize-use-trailing-return-type, readability-magic-numbers,
-#   readability-identifier-length: off in the template as well.
+#   readability-identifier-length and their cppcoreguidelines-* aliases,
+#   cppcoreguidelines-pro-bounds-avoid-unchecked-container-access: off in
+#   the template as well.
+# - cppcoreguidelines-pro-bounds-constant-array-index and
+#   cppcoreguidelines-pro-bounds-pointer-arithmetic: not yet; they come in
+#   pull requests of their own.
 # - misc-no-recursion: views, menus and layouts are trees, DisplayLists and
 #   Messages nest, the plural forms are parsed by recursive descent; where
 #   the input comes from outside, a fixed depth limit bounds the recursion
@@ -26,25 +30,18 @@ Checks: >
   -*,
   bugprone-*,
   clang-analyzer-*,
+  cppcoreguidelines-*,
   misc-*,
   modernize-*,
   performance-*,
   portability-*,
   readability-*,
-  cppcoreguidelines-avoid-do-while,
-  cppcoreguidelines-avoid-non-const-global-variables,
-  cppcoreguidelines-init-variables,
-  cppcoreguidelines-macro-usage,
-  cppcoreguidelines-prefer-member-initializer,
-  cppcoreguidelines-pro-type-const-cast,
-  cppcoreguidelines-pro-type-cstyle-cast,
-  cppcoreguidelines-pro-type-member-init,
-  cppcoreguidelines-pro-type-reinterpret-cast,
-  cppcoreguidelines-pro-type-static-cast-downcast,
-  cppcoreguidelines-pro-type-vararg,
-  cppcoreguidelines-special-member-functions,
-  cppcoreguidelines-virtual-class-destructor,
   -bugprone-easily-swappable-parameters,
+  -cppcoreguidelines-avoid-magic-numbers,
+  -cppcoreguidelines-non-private-member-variables-in-classes,
+  -cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,
+  -cppcoreguidelines-pro-bounds-constant-array-index,
+  -cppcoreguidelines-pro-bounds-pointer-arithmetic,
   -misc-non-private-member-variables-in-classes,
   -misc-no-recursion,
   -modernize-use-trailing-return-type,

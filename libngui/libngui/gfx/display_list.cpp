@@ -440,10 +440,10 @@ std::expected<void, Error> check_header(std::span<const std::byte> data,
 
 // The clip table of the list being read.
 struct ClipTable {
-  std::vector<std::uint32_t>& starts;
-  std::vector<IntRect>& rects;
-  std::vector<std::uint32_t>& shape_starts;
-  std::vector<RRect>& shapes;
+  std::vector<std::uint32_t>* starts;
+  std::vector<IntRect>* rects;
+  std::vector<std::uint32_t>* shape_starts;
+  std::vector<RRect>* shapes;
 };
 
 // Reads the rectangles of one clip, which must be a canonical region, into
@@ -468,8 +468,8 @@ std::expected<void, Error> read_clip_rects(ByteReader& reader,
     return invalid_list("clip region not in canonical form");
   }
 
-  table.rects.insert(table.rects.end(), rects.begin(), rects.end());
-  table.starts.push_back(static_cast<std::uint32_t>(table.rects.size()));
+  table.rects->insert(table.rects->end(), rects.begin(), rects.end());
+  table.starts->push_back(static_cast<std::uint32_t>(table.rects->size()));
   return {};
 }
 
@@ -497,8 +497,9 @@ std::expected<void, Error> read_clip_shapes(ByteReader& reader,
       return invalid_list("clip shape not finite and normalized");
     }
   }
-  table.shapes.insert(table.shapes.end(), shapes.begin(), shapes.end());
-  table.shape_starts.push_back(static_cast<std::uint32_t>(table.shapes.size()));
+  table.shapes->insert(table.shapes->end(), shapes.begin(), shapes.end());
+  table.shape_starts->push_back(
+      static_cast<std::uint32_t>(table.shapes->size()));
   return {};
 }
 
@@ -506,8 +507,8 @@ std::expected<void, Error> read_clip_shapes(ByteReader& reader,
 std::expected<void, Error> read_clip_table(ByteReader& reader,
                                            std::uint32_t clip_count,
                                            ClipTable table) {
-  table.starts.push_back(0);
-  table.shape_starts.push_back(0);
+  table.starts->push_back(0);
+  table.shape_starts->push_back(0);
   for (std::uint32_t i = 0; i < clip_count; i++) {
     if (auto rects = read_clip_rects(reader, table); !rects) {
       return std::unexpected(std::move(rects.error()));
@@ -889,10 +890,10 @@ std::expected<DisplayListRef, Error> DisplayList::deserialize_nested(
   // Clip table: every clip must be a canonical region, its rounded
   // rectangles normalized and finite.
   if (auto clips = read_clip_table(reader, clip_count,
-                                   {.starts = list->clip_starts_,
-                                    .rects = list->clip_rects_,
-                                    .shape_starts = list->clip_shape_starts_,
-                                    .shapes = list->clip_shapes_});
+                                   {.starts = &list->clip_starts_,
+                                    .rects = &list->clip_rects_,
+                                    .shape_starts = &list->clip_shape_starts_,
+                                    .shapes = &list->clip_shapes_});
       !clips) {
     return std::unexpected(std::move(clips.error()));
   }

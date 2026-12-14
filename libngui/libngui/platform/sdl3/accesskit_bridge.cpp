@@ -408,6 +408,8 @@ std::optional<Message> action_message(const accesskit_action_request& request) {
   (void)message.add_int32("action", static_cast<std::int32_t>(pair->ours));
   if (request.data.has_value) {
     const accesskit_action_data& data = request.data.value;
+    // AccessKit's C API: a tagged union, read by its tag
+    // NOLINTBEGIN(cppcoreguidelines-pro-type-union-access)
     if (data.tag == ACCESSKIT_ACTION_DATA_VALUE && data.value != nullptr) {
       (void)message.add_string("value", data.value);
     } else if (data.tag == ACCESSKIT_ACTION_DATA_NUMERIC_VALUE) {
@@ -433,6 +435,7 @@ std::optional<Message> action_message(const accesskit_action_request& request) {
       (void)message.add_int32("focusCharacter",
                               character(selection.focus.character_index));
     }
+    // NOLINTEND(cppcoreguidelines-pro-type-union-access)
   }
   return message;
 }
