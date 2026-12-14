@@ -29,6 +29,7 @@ Checks: >
   performance-*,
   readability-*,
   cppcoreguidelines-init-variables,
+  cppcoreguidelines-macro-usage,
   cppcoreguidelines-prefer-member-initializer,
   cppcoreguidelines-pro-type-const-cast,
   cppcoreguidelines-pro-type-cstyle-cast,

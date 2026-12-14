@@ -31,12 +31,11 @@
 
 #if defined(__unix__) && !defined(__APPLE__)
 #include <dlfcn.h>
-#define LIBNGUI_WITH_FONTCONFIG 1
 #endif
 
 namespace ngui::text {
 
-#ifdef LIBNGUI_WITH_FONTCONFIG
+#if defined(__unix__) && !defined(__APPLE__)
 
 namespace {
 

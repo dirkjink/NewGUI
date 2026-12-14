@@ -174,10 +174,12 @@ constexpr Flags<E>& Flags<E>::operator^=(Flags other) {
 ///
 /// using ControlStateFlags = ngui::Flags<ControlState>;
 /// \endcode
-// NOLINTBEGIN(bugprone-macro-parentheses): E is a type in a declaration
+// A macro: it declares the operator in the namespace of E, where
+// argument-dependent lookup finds it; E is a type in a declaration.
+// NOLINTBEGIN(bugprone-macro-parentheses,cppcoreguidelines-macro-usage)
 #define LIBNGUI_FLAG_ENUM(E)                                            \
   [[maybe_unused]] constexpr bool ngui_is_flag_enum(E) { return true; } \
   constexpr ::ngui::Flags<E> operator|(E first, E second) {             \
     return ::ngui::Flags<E>(first) | ::ngui::Flags<E>(second);          \
   }
-// NOLINTEND(bugprone-macro-parentheses)
+// NOLINTEND(bugprone-macro-parentheses,cppcoreguidelines-macro-usage)

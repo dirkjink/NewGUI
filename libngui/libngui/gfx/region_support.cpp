@@ -104,103 +104,82 @@ namespace ngui::gfx {
 #define LIBNGUI_REGION_ASSERT(expr)
 #endif
 
-/* 1 if two clipping_rects overlap.
- *  0 if two clipping_rects do not overlap.
- *  Remember, right and bottom are not in the region
- */
-#define EXTENTCHECK(r1, r2)                                \
-  ((r1)->right > (r2)->left && (r1)->left < (r2)->right && \
-   (r1)->bottom > (r2)->top && (r1)->top < (r2)->bottom)
+namespace {
 
-/*
- *  update region bounds_
- */
-#define EXTENTS(r, idRect)                                                  \
-  {                                                                         \
-    if ((r)->left < (idRect)->bounds_.left)                                 \
-      (idRect)->bounds_.left = (r)->left;                                   \
-    if ((r)->top < (idRect)->bounds_.top) (idRect)->bounds_.top = (r)->top; \
-    if ((r)->right > (idRect)->bounds_.right)                               \
-      (idRect)->bounds_.right = (r)->right;                                 \
-    if ((r)->bottom > (idRect)->bounds_.bottom)                             \
-      (idRect)->bounds_.bottom = (r)->bottom;                               \
+// Whether \a a and \a b overlap; right and bottom are not in a region.
+bool extents_overlap(const ClippingRect& a, const ClippingRect& b) {
+  return a.right > b.left && a.left < b.right && a.bottom > b.top &&
+         a.top < b.bottom;
+}
+
+// Whether (\a x, \a y) is in \a r.
+bool box_contains(const ClippingRect& r, int x, int y) {
+  return r.right > x && r.left <= x && r.bottom > y && r.top <= y;
+}
+
+}  // namespace
+
+// Makes room for one more rectangle in \a reg, moving \a next along with
+// its data. NewGUI: when realloc() fails, the old rectangles are freed and
+// the region is left empty without rectangles (data_ NULL, as
+// Region::set_size() leaves it), and false tells mi_region_op() to stop;
+// X11 lost the old rectangles and kept the counts.
+bool Region::Support::make_room(Region* reg, ClippingRect*& next) {
+  if (reg->count_ < reg->data_size_ - 1) {
+    return true;
   }
-
-/*
- *   Check to see if there is enough memory in the present region.
- *
- *   NewGUI: when realloc() fails, the old rectangles are freed and the
- *   region is left empty without rectangles (data_ NULL, as
- *   Region::set_size() leaves it), which tells mi_region_op() to stop; X11
- *   lost the old rectangles and kept the counts.
- */
-#define MEMCHECK(reg, rect, firstrect)                                    \
-  {                                                                       \
-    if ((reg)->count_ >= ((reg)->data_size_ - 1)) {                       \
-      auto* grown = static_cast<ClippingRect*>(realloc(                   \
-          (firstrect), 2 * sizeof(ClippingRect) *                         \
-                           static_cast<std::size_t>((reg)->data_size_))); \
-      if (grown == 0) {                                                   \
-        free(firstrect);                                                  \
-        (firstrect) = 0;                                                  \
-        (reg)->data_size_ = 0;                                            \
-        EMPTY_REGION(reg);                                                \
-        return (0);                                                       \
-      }                                                                   \
-      (firstrect) = grown;                                                \
-      (reg)->data_size_ *= 2;                                             \
-      (rect) = &(firstrect)[(reg)->count_];                               \
-    }                                                                     \
+  auto* grown = static_cast<ClippingRect*>(realloc(
+      reg->data_,
+      2 * sizeof(ClippingRect) * static_cast<std::size_t>(reg->data_size_)));
+  if (grown == nullptr) {
+    free(reg->data_);
+    reg->data_ = nullptr;
+    reg->data_size_ = 0;
+    reg->make_empty();
+    return false;
   }
+  reg->data_ = grown;
+  reg->data_size_ *= 2;
+  next = &reg->data_[reg->count_];
+  return true;
+}
 
-// NOLINTBEGIN(bugprone-macro-parentheses): X11's macros, unchanged; the
-// callers pass only names and member accesses
-/* this routine checks to see if the previous rectangle is the same
- *  or subsumes the new rectangle to add.
- */
-
-#define CHECK_PREVIOUS(Reg, R, Rx1, Ry1, Rx2, Ry2)             \
-  (!(((Reg)->count_ > 0) && ((R - 1)->top == (Ry1)) &&         \
-     ((R - 1)->bottom == (Ry2)) && ((R - 1)->left <= (Rx1)) && \
-     ((R - 1)->right >= (Rx2))))
-
-/* add a rectangle to the given Region */
-#define ADDRECT(reg, r, rx1, ry1, rx2, ry2)                       \
-  {                                                               \
-    if (((rx1) < (rx2)) && ((ry1) < (ry2)) &&                     \
-        CHECK_PREVIOUS((reg), (r), (rx1), (ry1), (rx2), (ry2))) { \
-      (r)->left = (rx1);                                          \
-      (r)->top = (ry1);                                           \
-      (r)->right = (rx2);                                         \
-      (r)->bottom = (ry2);                                        \
-      EXTENTS((r), (reg));                                        \
-      (reg)->count_++;                                            \
-      (r)++;                                                      \
-    }                                                             \
+// Adds the rectangle from (\a left, \a top) to (\a right, \a bottom) to
+// \a reg at \a next and moves \a next on; false if there was no room.
+bool Region::Support::append_rect(Region* reg, ClippingRect*& next, int left,
+                                  int top, int right, int bottom) {
+  if (!make_room(reg, next)) {
+    return false;
   }
+  next->left = left;
+  next->top = top;
+  next->right = right;
+  next->bottom = bottom;
+  reg->count_ += 1;
+  next++;
+  LIBNGUI_REGION_ASSERT(reg->count_ <= reg->data_size_);
+  return true;
+}
 
-/* add a rectangle to the given Region */
-#define ADDRECTNOX(reg, r, rx1, ry1, rx2, ry2)                    \
-  {                                                               \
-    if ((rx1 < rx2) && (ry1 < ry2) &&                             \
-        CHECK_PREVIOUS((reg), (r), (rx1), (ry1), (rx2), (ry2))) { \
-      (r)->left = (rx1);                                          \
-      (r)->top = (ry1);                                           \
-      (r)->right = (rx2);                                         \
-      (r)->bottom = (ry2);                                        \
-      (reg)->count_++;                                            \
-      (r)++;                                                      \
-    }                                                             \
+// Adds \a r, the band from \a top to \a bottom, to \a reg at \a next,
+// merged with the rectangle before it where they touch, and moves \a r on;
+// false if there was no room.
+bool Region::Support::merge_rect(Region* reg, ClippingRect*& next,
+                                 ClippingRect*& r, int top, int bottom) {
+  ClippingRect* previous = reg->count_ != 0 ? next - 1 : nullptr;
+  if (previous != nullptr && previous->top == top &&
+      previous->bottom == bottom && previous->right >= r->left) {
+    if (previous->right < r->right) {
+      previous->right = r->right;
+      LIBNGUI_REGION_ASSERT(previous->left < previous->right);
+    }
+  } else if (!append_rect(reg, next, r->left, top, r->right, bottom)) {
+    return false;
   }
-
-#define EMPTY_REGION(p_reg) p_reg->make_empty()
-
-#define REGION_NOT_EMPTY(p_reg) p_reg->count_
-
-#define INBOX(r, x, y)                                             \
-  ((((r).right > x)) && (((r).left <= x)) && (((r).bottom > y)) && \
-   (((r).top <= y)))
-// NOLINTEND(bugprone-macro-parentheses)
+  LIBNGUI_REGION_ASSERT(reg->count_ <= reg->data_size_);
+  r++;
+  return true;
+}
 
 namespace {
 
@@ -225,6 +204,18 @@ void next_minuend(ClippingRect*& r1, const ClippingRect* r1_end, int& left) {
   r1++;
   if (r1 != r1_end) {
     left = r1->left;
+  }
+}
+
+// Moves the left fence past subtrahend \a r2, then on to the next minuend
+// if that covers the rest of \a r1, else to the next subtrahend
+void pass_subtrahend(ClippingRect*& r1, const ClippingRect* r1_end,
+                     ClippingRect*& r2, int& left) {
+  left = r2->right;
+  if (left >= r1->right) {
+    next_minuend(r1, r1_end, left);
+  } else {
+    r2++;
   }
 }
 
@@ -411,14 +402,9 @@ int Region::Support::mi_intersect_o(Region* p_reg, ClippingRect* r1,
     if (left < right) {
       LIBNGUI_REGION_ASSERT(top < bottom);
 
-      MEMCHECK(p_reg, p_next_rect, p_reg->data_);
-      p_next_rect->left = left;
-      p_next_rect->top = top;
-      p_next_rect->right = right;
-      p_next_rect->bottom = bottom;
-      p_reg->count_ += 1;
-      p_next_rect++;
-      LIBNGUI_REGION_ASSERT(p_reg->count_ <= p_reg->data_size_);
+      if (!append_rect(p_reg, p_next_rect, left, top, right, bottom)) {
+        return 0;
+      }
     }
 
     /*
@@ -444,7 +430,7 @@ int Region::Support::x_intersect_region(
 {
   /* check for trivial reject */
   if (((reg1->count_) == 0) || ((reg2->count_) == 0) ||
-      (!EXTENTCHECK(&reg1->bounds_, &reg2->bounds_))) {
+      (!extents_overlap(reg1->bounds_, reg2->bounds_))) {
     new_reg->count_ = 0;
   } else {
     mi_region_op(new_reg, reg1, reg2, mi_intersect_o, nullptr, nullptr);
@@ -667,7 +653,7 @@ bool Region::Support::mi_region_op_band(Region* new_reg, RegionOpCursor& cursor,
   if (cursor.ybot > ytop) {
     (*overlap_func)(new_reg, r1, r1_band_end, r2, r2_band_end, ytop,
                     cursor.ybot);
-    // NewGUI: MEMCHECK could not grow the region and left it empty
+    // NewGUI: make_room() could not grow the region and left it empty
     if (new_reg->data_ == nullptr) {
       return false;
     }
@@ -702,7 +688,7 @@ bool Region::Support::mi_non_overlap_band(Region* new_reg, ClippingRect* r,
 
   if ((top != bot) && (func != nullptr)) {
     (*func)(new_reg, r, r_band_end, top, bot);
-    // NewGUI: MEMCHECK could not grow the region and left it empty
+    // NewGUI: make_room() could not grow the region and left it empty
     if (new_reg->data_ == nullptr) {
       return false;
     }
@@ -721,7 +707,7 @@ bool Region::Support::mi_remaining_bands(Region* new_reg, ClippingRect* r,
       r_band_end++;
     }
     (*func)(new_reg, r, r_band_end, std::max(r->top, ybot), r->bottom);
-    // NewGUI: MEMCHECK could not grow the region and left it empty
+    // NewGUI: make_room() could not grow the region and left it empty
     if (new_reg->data_ == nullptr) {
       return false;
     }
@@ -795,7 +781,7 @@ void Region::Support::mi_region_op(
 
   //    oldRects = new_reg->data_;
 
-  EMPTY_REGION(new_reg);
+  new_reg->make_empty();
 
   /*
    * Allocate a reasonable number of rectangles for the new region. The idea
@@ -877,7 +863,7 @@ void Region::Support::mi_region_op(
    */
   //    if (new_reg->count_ < (new_reg->data_size_ >> 1))
   //    {
-  //	if (REGION_NOT_EMPTY(new_reg))
+  //	if (new_reg->count_ != 0)
   //	{
   //	    clipping_rect* prev_rects = new_reg->data_;
   //	    new_reg->data_size_ = new_reg->count_;
@@ -928,15 +914,9 @@ int Region::Support::mi_union_non_o(Region* p_reg, ClippingRect* r,
 
   while (r != r_end) {
     LIBNGUI_REGION_ASSERT(r->left < r->right);
-    MEMCHECK(p_reg, p_next_rect, p_reg->data_);
-    p_next_rect->left = r->left;
-    p_next_rect->top = top;
-    p_next_rect->right = r->right;
-    p_next_rect->bottom = bottom;
-    p_reg->count_ += 1;
-    p_next_rect++;
-
-    LIBNGUI_REGION_ASSERT(p_reg->count_ <= p_reg->data_size_);
+    if (!append_rect(p_reg, p_next_rect, r->left, top, r->right, bottom)) {
+      return 0;
+    }
     r++;
   }
   return 0;
@@ -958,51 +938,35 @@ int Region::Support::mi_union_non_o(Region* p_reg, ClippingRect* r,
  *-----------------------------------------------------------------------
  */
 
-int Region::Support::mi_union_o(Region* pReg, ClippingRect* r1,
+int Region::Support::mi_union_o(Region* p_reg, ClippingRect* r1,
                                 ClippingRect* r1_end, ClippingRect* r2,
                                 ClippingRect* r2_end, int top, int bottom) {
-  ClippingRect* pNextRect = nullptr;
-
-  pNextRect = &pReg->data_[pReg->count_];
-
-// NOLINTBEGIN(bugprone-macro-parentheses): X11's macro, unchanged; r is a
-// plain name
-#define MERGERECT(r)                                                          \
-  if ((pReg->count_ != 0) && (pNextRect[-1].top == top) &&                    \
-      (pNextRect[-1].bottom == bottom) && (pNextRect[-1].right >= r->left)) { \
-    if (pNextRect[-1].right < r->right) {                                     \
-      pNextRect[-1].right = r->right;                                         \
-      LIBNGUI_REGION_ASSERT(pNextRect[-1].left < pNextRect[-1].right);        \
-    }                                                                         \
-  } else {                                                                    \
-    MEMCHECK(pReg, pNextRect, pReg->data_);                                   \
-    pNextRect->top = top;                                                     \
-    pNextRect->bottom = bottom;                                               \
-    pNextRect->left = r->left;                                                \
-    pNextRect->right = r->right;                                              \
-    pReg->count_ += 1;                                                        \
-    pNextRect += 1;                                                           \
-  }                                                                           \
-  LIBNGUI_REGION_ASSERT(p_reg->count_ <= p_reg->data_size_);                  \
-  r++;
-  // NOLINTEND(bugprone-macro-parentheses)
+  ClippingRect* p_next_rect = &p_reg->data_[p_reg->count_];
 
   LIBNGUI_REGION_ASSERT(top < bottom);
   while ((r1 != r1_end) && (r2 != r2_end)) {
     if (r1->left < r2->left) {
-      MERGERECT(r1);
+      if (!merge_rect(p_reg, p_next_rect, r1, top, bottom)) {
+        return 0;
+      }
     } else {
-      MERGERECT(r2);
+      if (!merge_rect(p_reg, p_next_rect, r2, top, bottom)) {
+        return 0;
+      }
     }
   }
 
   if (r1 != r1_end) {
-    do {
-      MERGERECT(r1);
-    } while (r1 != r1_end);
+    while (r1 != r1_end) {
+      if (!merge_rect(p_reg, p_next_rect, r1, top, bottom)) {
+        return 0;
+      }
+    }
   } else {
     while (r2 != r2_end) {
-      MERGERECT(r2);
+      if (!merge_rect(p_reg, p_next_rect, r2, top, bottom)) {
+        return 0;
+      }
     }
   }
   return 0; /* lint */
@@ -1104,15 +1068,9 @@ int Region::Support::mi_subtract_non_o1(Region* p_reg, ClippingRect* r,
 
   while (r != r_end) {
     LIBNGUI_REGION_ASSERT(r->left < r->right);
-    MEMCHECK(p_reg, p_next_rect, p_reg->data_);
-    p_next_rect->left = r->left;
-    p_next_rect->top = top;
-    p_next_rect->right = r->right;
-    p_next_rect->bottom = bottom;
-    p_reg->count_ += 1;
-    p_next_rect++;
-
-    LIBNGUI_REGION_ASSERT(p_reg->count_ <= p_reg->data_size_);
+    if (!append_rect(p_reg, p_next_rect, r->left, top, r->right, bottom)) {
+      return 0;
+    }
 
     r++;
   }
@@ -1154,61 +1112,24 @@ int Region::Support::mi_subtract_o(Region* p_reg, ClippingRect* r1,
       /*
        * Subtrahend precedes minuend: nuke left edge of minuend.
        */
-      left = r2->right;
-      if (left >= r1->right) {
-        /*
-         * Minuend completely covered: advance to next minuend and
-         * reset left fence to edge of new minuend.
-         */
-        next_minuend(r1, r1_end, left);
-      } else {
-        /*
-         * Subtrahend now used up since it doesn't extend beyond
-         * minuend
-         */
-        r2++;
-      }
+      pass_subtrahend(r1, r1_end, r2, left);
     } else if (r2->left < r1->right) {
       /*
        * Left part of subtrahend covers part of minuend: add uncovered
        * part of minuend to region and skip to next subtrahend.
        */
       LIBNGUI_REGION_ASSERT(left < r2->left);
-      MEMCHECK(p_reg, p_next_rect, p_reg->data_);
-      p_next_rect->left = left;
-      p_next_rect->top = top;
-      p_next_rect->right = r2->left;
-      p_next_rect->bottom = bottom;
-      p_reg->count_ += 1;
-      p_next_rect++;
-
-      LIBNGUI_REGION_ASSERT(p_reg->count_ <= p_reg->data_size_);
-
-      left = r2->right;
-      if (left >= r1->right) {
-        /*
-         * Minuend used up: advance to new...
-         */
-        next_minuend(r1, r1_end, left);
-      } else {
-        /*
-         * Subtrahend used up
-         */
-        r2++;
+      if (!append_rect(p_reg, p_next_rect, left, top, r2->left, bottom)) {
+        return 0;
       }
+      pass_subtrahend(r1, r1_end, r2, left);
     } else {
       /*
        * Minuend used up: add any remaining piece before advancing.
        */
-      if (r1->right > left) {
-        MEMCHECK(p_reg, p_next_rect, p_reg->data_);
-        p_next_rect->left = left;
-        p_next_rect->top = top;
-        p_next_rect->right = r1->right;
-        p_next_rect->bottom = bottom;
-        p_reg->count_ += 1;
-        p_next_rect++;
-        LIBNGUI_REGION_ASSERT(p_reg->count_ <= p_reg->data_size_);
+      if (r1->right > left &&
+          !append_rect(p_reg, p_next_rect, left, top, r1->right, bottom)) {
+        return 0;
       }
       next_minuend(r1, r1_end, left);
     }
@@ -1219,15 +1140,9 @@ int Region::Support::mi_subtract_o(Region* p_reg, ClippingRect* r1,
    */
   while (r1 != r1_end) {
     LIBNGUI_REGION_ASSERT(left < r1->right);
-    MEMCHECK(p_reg, p_next_rect, p_reg->data_);
-    p_next_rect->left = left;
-    p_next_rect->top = top;
-    p_next_rect->right = r1->right;
-    p_next_rect->bottom = bottom;
-    p_reg->count_ += 1;
-    p_next_rect++;
-
-    LIBNGUI_REGION_ASSERT(p_reg->count_ <= p_reg->data_size_);
+    if (!append_rect(p_reg, p_next_rect, left, top, r1->right, bottom)) {
+      return 0;
+    }
 
     next_minuend(r1, r1_end, left);
   }
@@ -1253,7 +1168,7 @@ int Region::Support::x_subtract_region(const Region* reg_m, const Region* reg_s,
                                        Region* reg_d) {
   /* check for trivial reject */
   if (((reg_m->count_) == 0) || ((reg_s->count_) == 0) ||
-      (!EXTENTCHECK(&reg_m->bounds_, &reg_s->bounds_))) {
+      (!extents_overlap(reg_m->bounds_, reg_s->bounds_))) {
     mi_region_copy(reg_d, reg_m);
     return 1;
   }
@@ -1285,7 +1200,7 @@ int Region::Support::x_xor_region(const Region* sra, const Region* srb,
   // NewGUI: out of memory in a part, the region is left empty rather than
   // with only the other part
   if (tra->data_ == nullptr || trb->data_ == nullptr) {
-    EMPTY_REGION(dr);
+    dr->make_empty();
   } else {
     (void)x_union_region(tra, trb, dr);
   }
@@ -1301,11 +1216,11 @@ bool Region::Support::x_point_in_region(const Region* p_region, int x, int y) {
   if (p_region->count_ == 0) {
     return false;
   }
-  if (!INBOX(p_region->bounds_, x, y)) {
+  if (!box_contains(p_region->bounds_, x, y)) {
     return false;
   }
   for (i = 0; i < p_region->count_; i++) {
-    if (INBOX(p_region->data_[i], x, y)) {
+    if (box_contains(p_region->data_[i], x, y)) {
       return true;
     }
   }
@@ -1323,7 +1238,7 @@ int Region::Support::x_rect_in_region(const Region* region,
   scan.ry = prect->top;
 
   /* this is (just) a useful optimization */
-  if ((region->count_ == 0) || !EXTENTCHECK(&region->bounds_, prect)) {
+  if ((region->count_ == 0) || !extents_overlap(region->bounds_, *prect)) {
     return (rectangle_out);
   }
 

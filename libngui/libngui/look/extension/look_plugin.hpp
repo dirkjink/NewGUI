@@ -86,6 +86,8 @@ inline std::string look_plugin_build_key() {
 /// Canvas, Palette and TextSystem), as rule L3 asks of every look: the
 /// toolkit's global objects (TextSystem::get_default(), Palette::get_default(),
 /// images of BBitmap) are other ones in the plugin.
+// A macro: it defines the plugin's exported C functions in the plugin.
+// NOLINTBEGIN(cppcoreguidelines-macro-usage)
 #define LIBNGUI_LOOK_PLUGIN(create)                                       \
   LIBNGUI_LOOK_PLUGIN_EXPORT ::ngui::look::ControlLook*                   \
   ngui_create_control_look(std::uint32_t interfaceVersion) {              \
@@ -106,3 +108,4 @@ inline std::string look_plugin_build_key() {
         ::ngui::look::extension::look_plugin_build_key();                 \
     return key.c_str();                                                   \
   }
+// NOLINTEND(cppcoreguidelines-macro-usage)

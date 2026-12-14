@@ -29,7 +29,7 @@ namespace ngui::locale {
 /// not Haiku's catkeys; a context is gettext's msgctxt, and a text without a
 /// translation in its context is looked up without one, so that catalogs made
 /// by xgettext from LIBNGUI_TRANSLATE() (which cannot see
-/// B_TRANSLATION_CONTEXT) work. Plural messages are gettext's (ngettext), with
+/// translation_context) work. Plural messages are gettext's (ngettext), with
 /// LIBNGUI_TRANSLATE_PLURAL(), instead of BStringFormat's ICU patterns.
 /// pseudo() makes a catalog for pseudo-localization (specification 20.6).
 /// Immutable and thread-safe; the strings it returns live as long as it.
@@ -92,11 +92,17 @@ const char* translate_plural(const char* singular, const char* plural,
 
 }  // namespace ngui::locale
 
-/// \a string translated in the context B_TRANSLATION_CONTEXT, which the file
-/// defines (Haiku: #define B_TRANSLATION_CONTEXT "Name"), by the catalog of
+// Macros: they read the translation_context of the calling file, and
+// xgettext collects the texts by their names (--keyword=LIBNGUI_TRANSLATE).
+// NOLINTBEGIN(cppcoreguidelines-macro-usage)
+
+/// \a string translated in the context translation_context, a constant the
+/// calling file declares where the call sees it
+/// (`constexpr const char* translation_context = "Name";`; Haiku's
+/// `#define B_TRANSLATION_CONTEXT "Name"`), by the catalog of
 /// LocaleRoster::get_default().
 #define LIBNGUI_TRANSLATE(string) \
-  ::ngui::locale::details::translate((string), B_TRANSLATION_CONTEXT)
+  ::ngui::locale::details::translate((string), translation_context)
 
 /// \a string translated in \a context.
 #define LIBNGUI_TRANSLATE_CONTEXT(string, context) \
@@ -104,7 +110,7 @@ const char* translate_plural(const char* singular, const char* plural,
 
 /// \a string translated, with a \a comment for translators.
 #define LIBNGUI_TRANSLATE_COMMENT(string, comment) \
-  ::ngui::locale::details::translate((string), B_TRANSLATION_CONTEXT)
+  ::ngui::locale::details::translate((string), translation_context)
 
 /// \a string translated in \a context, with a \a comment.
 #define LIBNGUI_TRANSLATE_ALL(string, context, comment) \
@@ -119,11 +125,13 @@ const char* translate_plural(const char* singular, const char* plural,
 
 /// \a string translated without being collected (a marked text in a variable).
 #define LIBNGUI_TRANSLATE_NOCOLLECT(string) \
-  ::ngui::locale::details::translate((string), B_TRANSLATION_CONTEXT)
+  ::ngui::locale::details::translate((string), translation_context)
 
 /// NewGUI: the plural message \a singular / \a plural for \a count (gettext's
 /// ngettext), e.g. LIBNGUI_TRANSLATE_PLURAL("%d file", "%d files", n).
 #define LIBNGUI_TRANSLATE_PLURAL(singular, plural, count)                      \
   ::ngui::locale::details::translate_plural((singular), (plural),              \
                                             static_cast<std::uint64_t>(count), \
-                                            B_TRANSLATION_CONTEXT)
+                                            translation_context)
+
+// NOLINTEND(cppcoreguidelines-macro-usage)

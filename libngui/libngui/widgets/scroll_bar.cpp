@@ -74,8 +74,8 @@ using namespace std::chrono_literals;
 
 namespace {
 
-#define SCROLL_BAR_MAXIMUM_KNOB_SIZE 50
-#define SCROLL_BAR_MINIMUM_KNOB_SIZE 9
+constexpr std::int32_t maximum_knob_size = 50;
+constexpr std::int32_t minimum_knob_size = 9;
 
 // Quick constants for determining which arrow is down and are defined with
 // respect to double arrow mode. arrow1 and arrow4 refer to the outer pair of
@@ -189,8 +189,8 @@ ScrollBarInfo get_scroll_bar_info() {
 
 std::expected<void, Error> set_scroll_bar_info(const ScrollBarInfo& info) {
   // The limits of Haiku's control_scrollbar().
-  if (info.min_knob_size < SCROLL_BAR_MINIMUM_KNOB_SIZE ||
-      info.min_knob_size > SCROLL_BAR_MAXIMUM_KNOB_SIZE) {
+  if (info.min_knob_size < minimum_knob_size ||
+      info.min_knob_size > maximum_knob_size) {
     return std::unexpected(
         Error{.code = ErrorCode::invalid_argument,
               .message = "minKnobSize must be within 9 .. 50"});

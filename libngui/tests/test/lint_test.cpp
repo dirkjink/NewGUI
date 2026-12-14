@@ -34,8 +34,8 @@
 
 #include "support/fixed_text_system.hpp"
 
-#undef B_TRANSLATION_CONTEXT
-#define B_TRANSLATION_CONTEXT "LintTest"
+// The context of this file's texts, for LIBNGUI_TRANSLATE().
+constexpr const char* translation_context = "LintTest";
 
 namespace {
 

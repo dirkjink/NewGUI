@@ -30,8 +30,8 @@
 #include <libngui/private/byte_view.hpp>
 #include "support/mo_file.hpp"
 
-#undef B_TRANSLATION_CONTEXT
-#define B_TRANSLATION_CONTEXT "CatalogTest"
+// The context of this file's texts, for LIBNGUI_TRANSLATE().
+constexpr const char* translation_context = "CatalogTest";
 
 namespace {
 

@@ -2,8 +2,10 @@
 
 **Status:** Accepted  
 **Date:** 2026-11-25  
+**Last updated:** 2026-12-13  
 **Deciders:** Maintainer  
-**Related:** ADR-042 (the text stack, also without ICU), ADR-087 (the test environment that fixes the language)
+**Related:** ADR-042 (the text stack, also without ICU), ADR-087 (the test environment that fixes the language),
+ADR-134 (the macros' names)
 
 ## Context
 
@@ -27,6 +29,10 @@ Option 2, "own small implementations instead of large libraries" (overview 24.2)
 - Haiku's `B_TRANSLATE*` macros are kept; new `B_TRANSLATE_PLURAL(singular, plural, n)` maps to `ngettext`. A text
   without translation in its context is looked up without context, because `xgettext` does not see
   `B_TRANSLATION_CONTEXT`.
+
+  Since ADR-134 the macros are `LIBNGUI_TRANSLATE*`, and a file gives its context as a constant instead of
+  Haiku's macro: `constexpr const char* translation_context = "Name";`, which the macros find where they are
+  called. `cppcoreguidelines-macro-usage` flags a `#define` of a constant, and the name had Haiku's `B_`.
 - Language: `NGUI_LANGUAGE`, then `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG` (Windows: the user's display
   languages); catalogs under `locale/<lang>/LC_MESSAGES/<domain>.mo` next to the program or in `../share/locale`.
 - `NGUI_LANGUAGE=x-pseudo` gives pseudo-localisation (specification 20.6): accented, a third longer, bracketed,
