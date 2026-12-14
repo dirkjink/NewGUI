@@ -6,6 +6,7 @@
 
 #include <libngui/remote/remote_control.hpp>
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <chrono>
@@ -985,7 +986,7 @@ TEST(RemoteControlTest, ItListensOnAfterAConnectionFailed) {
   address.sun_family = AF_UNIX;
   const std::string name = path->string();
   ASSERT_LT(name.size(), sizeof(address.sun_path));
-  std::memcpy(address.sun_path, name.c_str(), name.size() + 1);
+  *std::ranges::copy(name, std::begin(address.sun_path)).out = '\0';
   rlimit files{};
   ASSERT_EQ(getrlimit(RLIMIT_NOFILE, &files), 0);
   rlimit none = files;

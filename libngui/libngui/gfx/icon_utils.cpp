@@ -40,29 +40,9 @@
 #include <libngui/gfx/size.hpp>
 #include <libngui/mime_type.hpp>
 
+#include <libngui/gfx/private/embedded_icons.hpp>
 #include <libngui/private/environment.hpp>
 #include <libngui/private/utf8_path.hpp>
-
-namespace ngui::gfx::embedded {
-
-// NOLINTBEGIN(*-avoid-c-arrays): defined by NguiEmbedFile.cmake
-extern const unsigned char alert_info[];
-extern const std::size_t alert_info_size;
-extern const unsigned char alert_idea[];
-extern const std::size_t alert_idea_size;
-extern const unsigned char alert_warning[];
-extern const std::size_t alert_warning_size;
-extern const unsigned char alert_stop[];
-extern const std::size_t alert_stop_size;
-extern const unsigned char notify_notice[];
-extern const std::size_t notify_notice_size;
-extern const unsigned char notify_achtung[];
-extern const std::size_t notify_achtung_size;
-extern const unsigned char notify_danger[];
-extern const std::size_t notify_danger_size;
-// NOLINTEND(*-avoid-c-arrays)
-
-}  // namespace ngui::gfx::embedded
 
 namespace ngui::gfx {
 
@@ -75,34 +55,19 @@ std::atomic<const VectorIconRenderer*>& default_renderer() {
 
 struct SystemIcon {
   std::string_view name;
-  const unsigned char* data;
-  const std::size_t* size;
+  std::span<const unsigned char> (*bytes)();
 };
 
 // The icons NewGUI shows itself, built into the library (the list in
 // src/CMakeLists.txt).
 const std::array<SystemIcon, 7> system_icons = {{
-    {.name = "Alert_Info",
-     .data = gfx::embedded::alert_info,
-     .size = &gfx::embedded::alert_info_size},
-    {.name = "Alert_Idea",
-     .data = gfx::embedded::alert_idea,
-     .size = &gfx::embedded::alert_idea_size},
-    {.name = "Alert_Warning",
-     .data = gfx::embedded::alert_warning,
-     .size = &gfx::embedded::alert_warning_size},
-    {.name = "Alert_Stop",
-     .data = gfx::embedded::alert_stop,
-     .size = &gfx::embedded::alert_stop_size},
-    {.name = "Notify_Notice",
-     .data = gfx::embedded::notify_notice,
-     .size = &gfx::embedded::notify_notice_size},
-    {.name = "Notify_Achtung",
-     .data = gfx::embedded::notify_achtung,
-     .size = &gfx::embedded::notify_achtung_size},
-    {.name = "Notify_Danger",
-     .data = gfx::embedded::notify_danger,
-     .size = &gfx::embedded::notify_danger_size},
+    {.name = "Alert_Info", .bytes = gfx::embedded::alert_info},
+    {.name = "Alert_Idea", .bytes = gfx::embedded::alert_idea},
+    {.name = "Alert_Warning", .bytes = gfx::embedded::alert_warning},
+    {.name = "Alert_Stop", .bytes = gfx::embedded::alert_stop},
+    {.name = "Notify_Notice", .bytes = gfx::embedded::notify_notice},
+    {.name = "Notify_Achtung", .bytes = gfx::embedded::notify_achtung},
+    {.name = "Notify_Danger", .bytes = gfx::embedded::notify_danger},
 }};
 
 // Larger files are no icons (Haiku's largest SVG has some 100 KB).
@@ -331,7 +296,7 @@ std::span<const std::uint8_t> IconUtils::system_icon_data(
     std::string_view name) {
   for (const SystemIcon& icon : system_icons) {
     if (icon.name == name) {
-      return {icon.data, *icon.size};
+      return icon.bytes();
     }
   }
   return read_icon(name);

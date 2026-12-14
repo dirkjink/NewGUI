@@ -22,6 +22,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -79,7 +80,7 @@ class LookFrames {
 // registry on first use.
 class StubFrame {
  public:
-  StubFrame() : look_((register_look(), "stub-frame")) {}
+  StubFrame() : look_((register_look(), std::string_view("stub-frame"))) {}
 
  private:
   static bool register_look() {
@@ -1186,7 +1187,7 @@ class EdgeDecorator : public StubDecorator {
 // duration of a test.
 class EdgeFrame {
  public:
-  EdgeFrame() : look_((register_look(), "edge-frame")) {}
+  EdgeFrame() : look_((register_look(), std::string_view("edge-frame"))) {}
 
  private:
   class Look : public StubLook {

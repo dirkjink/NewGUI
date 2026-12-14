@@ -339,6 +339,8 @@ std::string class_name(const T& object) {
   char* demangled = abi::__cxa_demangle(name, nullptr, nullptr, &status);
   if (status == 0 && demangled != nullptr) {
     std::string result = demangled;
+    // __cxa_demangle() returns memory of malloc()
+    // NOLINTNEXTLINE(cppcoreguidelines-owning-memory,cppcoreguidelines-no-malloc)
     std::free(demangled);
     return result;
   }

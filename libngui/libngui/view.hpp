@@ -164,10 +164,13 @@ struct SnapshotOptions {
 /// What views draw with besides their Canvas, given by the window for one frame
 /// (specification 18.3, L1).
 struct DrawEnvironment {
+  // Made for one call and never assigned; references: never null.
+  // NOLINTBEGIN(cppcoreguidelines-avoid-const-or-ref-data-members)
   const gfx::extension::Caps& caps;  ///< Capabilities of the active backend.
   const look::Palette& palette;      ///< System colors.
   const text::TextSystem& text;      ///< Metrics and shaping.
-  float scale{};                     ///< Device pixels per logical pixel.
+  // NOLINTEND(cppcoreguidelines-avoid-const-or-ref-data-members)
+  float scale{};  ///< Device pixels per logical pixel.
   /// NewGUI (18.20): the window system draws the look's materials behind this
   /// surface (DrawContext::materials).
   bool materials = false;

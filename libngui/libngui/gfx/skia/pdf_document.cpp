@@ -47,8 +47,8 @@ bool is_positive(float value) { return std::isfinite(value) && value > 0; }
 
 struct PdfDocument::Data {
   Data(SkiaBackend& drawing, std::ostream& target, const PdfOptions& options)
-      : backend(drawing),
-        out(target),
+      : backend(&drawing),
+        out(&target),
         resolution(is_positive(options.resolution) ? options.resolution : 576) {
     SkPDF::Metadata metadata;
     metadata.fTitle = SkString(options.title.c_str());
@@ -63,8 +63,8 @@ struct PdfDocument::Data {
     document = SkPDF::MakeDocument(&stream, metadata);
   }
 
-  SkiaBackend& backend;
-  std::ostream& out;
+  SkiaBackend* backend;
+  std::ostream* out;
   // Skia is built without RTTI, so its streams cannot be derived
   // from here: the document is written to memory, then to out.
   SkDynamicMemoryWStream stream;
@@ -129,8 +129,8 @@ std::expected<void, Error> PdfDocument::draw(const DisplayList& list,
   canvas->clipRect(SkRect::MakeWH(std::floor((area.width() * scale) + 0.5F),
                                   std::floor((area.height() * scale) + 0.5F)),
                    false);
-  data_->backend.render_on_canvas(canvas, list, {-area.x0, -area.y0}, scale,
-                                  true);
+  data_->backend->render_on_canvas(canvas, list, {-area.x0, -area.y0}, scale,
+                                   true);
   canvas->restore();
   return {};
 }
@@ -158,10 +158,10 @@ std::expected<void, Error> PdfDocument::close() {
   }
   data_->document = nullptr;
   const sk_sp<SkData> bytes = data_->stream.detachAsData();
-  data_->out.write(static_cast<const char*>(bytes->data()),
-                   static_cast<std::streamsize>(bytes->size()));
-  data_->out.flush();
-  if (!data_->out) {
+  data_->out->write(static_cast<const char*>(bytes->data()),
+                    static_cast<std::streamsize>(bytes->size()));
+  data_->out->flush();
+  if (!*data_->out) {
     return failure(ErrorCode::io_error, "the PDF could not be written");
   }
   return {};

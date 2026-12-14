@@ -32,6 +32,7 @@ namespace ngui::locale {
 
 LocaleRoster* LocaleRoster::get_default() {
   // never destroyed: LIBNGUI_TRANSLATE() may be used until the end
+  // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
   static auto* const roster = new LocaleRoster();
   return roster;
 }

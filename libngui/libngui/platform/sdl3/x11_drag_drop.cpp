@@ -10,12 +10,16 @@
 #include <libngui/platform/sdl3/private/x11_drag_drop.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <deque>
 #include <initializer_list>
+#include <iterator>
 #include <map>
+#include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <type_traits>
 #include <utility>
@@ -37,6 +41,27 @@
 namespace ngui::platform::details {
 
 namespace {
+
+// A client message of format 32, as XDND sends them, with \a values as its
+// data. Xlib's data is a C union of bytes, shorts and longs.
+XEvent client_message(Display* display, ::Window window, Atom type,
+                      const std::array<long, 5>& values) {
+  XEvent event{};
+  event.xclient.type = ClientMessage;
+  event.xclient.display = display;
+  event.xclient.window = window;
+  event.xclient.message_type = type;
+  event.xclient.format = 32;
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-union-access)
+  std::ranges::copy(values, std::begin(event.xclient.data.l));
+  return event;
+}
+
+// The data of a client message of format 32 (XDND's): its five longs.
+std::span<const long, 5> client_longs(const XClientMessageEvent& message) {
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-union-access)
+  return message.data.l;
+}
 
 // \a values as the data of a property of format 32, which Xlib takes as
 // unsigned char* to an array of long.
@@ -366,17 +391,8 @@ void push(std::uint32_t type, const Target& target) {
 
 void send(const Xlib& x, const Target& target, ::Window ours, Atom type,
           long l1, long l4, long l2 = 0) {
-  XEvent event{};
-  event.xclient.type = ClientMessage;
-  event.xclient.display = target.display;
-  event.xclient.window = target.source;
-  event.xclient.message_type = type;
-  event.xclient.format = 32;
-  event.xclient.data.l[0] = static_cast<long>(ours);
-  event.xclient.data.l[1] = l1;
-  event.xclient.data.l[2] = l2;
-  event.xclient.data.l[3] = 0;
-  event.xclient.data.l[4] = l4;
+  XEvent event = client_message(target.display, target.source, type,
+                                {static_cast<long>(ours), l1, l2, 0, l4});
   // the source may be gone
   const WindowErrorTrap trap(x, target.display);
   (void)x.send_event(target.display, target.source, False, NoEventMask, &event);
@@ -389,10 +405,12 @@ void finish(const Xlib& x, ::Window ours, Target& target) {
   SDL_Event event{};
   event.type = drop_event();
   event.user.windowID = target.id;
-  event.user.data1 =
-      new DropPayload{.items = std::move(target.items), .where = target.where};
-  if (!SDL_PushEvent(&event)) {
-    delete static_cast<DropPayload*>(event.user.data1);
+  auto payload = std::make_unique<DropPayload>(
+      DropPayload{.items = std::move(target.items), .where = target.where});
+  event.user.data1 = payload.get();
+  if (SDL_PushEvent(&event)) {
+    // the platform takes it back from SDL's queue
+    (void)payload.release();
   }
   // XdndFinished: accepted in l[1], the action in l[2]
   send(x, target, ours, atoms.finished, any ? 1 : 0, 0,
@@ -461,15 +479,16 @@ void on_enter(const Xlib& x, const XClientMessageEvent& message,
     push(SDL_EVENT_DROP_COMPLETE, target);
     forget_data(target);
   }
-  target.source = static_cast<::Window>(message.data.l[0]);
+  target.source = static_cast<::Window>(client_longs(message)[0]);
   target.offered.clear();
   target.begun = false;
-  if ((message.data.l[1] & 1) != 0) {
+  if ((client_longs(message)[1] & 1) != 0) {
     read_type_list(x, target);
   } else {
-    for (int i = 2; i <= 4; i++) {
-      if (message.data.l[i] != 0) {
-        target.offered.push_back(static_cast<Atom>(message.data.l[i]));
+    // up to three types in l[2] to l[4]
+    for (const long type : client_longs(message).subspan<2>()) {
+      if (type != 0) {
+        target.offered.push_back(static_cast<Atom>(type));
       }
     }
   }
@@ -480,8 +499,9 @@ void on_position(const Xlib& x, const XClientMessageEvent& message,
                  Target& target) {
   const Atoms& atoms = target.atoms;
   const ::Window ours = message.window;
-  const int root_x = static_cast<int>((message.data.l[2] >> 16) & 0xffff);
-  const int root_y = static_cast<int>(message.data.l[2] & 0xffff);
+  const int root_x =
+      static_cast<int>((client_longs(message)[2] >> 16) & 0xffff);
+  const int root_y = static_cast<int>(client_longs(message)[2] & 0xffff);
   int x0 = 0;
   int y0 = 0;
   ::Window child = 0;
@@ -522,7 +542,7 @@ void on_drop(const Xlib& x, const XClientMessageEvent& message,
              Target& target) {
   const Atoms& atoms = target.atoms;
   const ::Window ours = message.window;
-  target.time = static_cast<Time>(message.data.l[2]);
+  target.time = static_cast<Time>(client_longs(message)[2]);
   forget_data(target);
   // each MIME type once, in the source's order; text as UTF-8 where
   // the source offers it
@@ -558,7 +578,7 @@ void client_message_of(const Xlib& x, const XClientMessageEvent& message,
     on_enter(x, message, target);
     return;
   }
-  if (std::cmp_not_equal(message.data.l[0], target.source)) {
+  if (std::cmp_not_equal(client_longs(message)[0], target.source)) {
     return;
   }
   if (message.message_type == atoms.position) {
@@ -779,17 +799,9 @@ bool send_piece(const Xlib& x, const Drag& drag, Drag::Transfer& transfer) {
 // A message to the drag's target; false if the target is gone.
 bool send_to(const Xlib& x, const Drag& drag, Atom type, long l1, long l2,
              long l3, long l4) {
-  XEvent event{};
-  event.xclient.type = ClientMessage;
-  event.xclient.display = drag.display;
-  event.xclient.window = drag.target;
-  event.xclient.message_type = type;
-  event.xclient.format = 32;
-  event.xclient.data.l[0] = static_cast<long>(drag.source);
-  event.xclient.data.l[1] = l1;
-  event.xclient.data.l[2] = l2;
-  event.xclient.data.l[3] = l3;
-  event.xclient.data.l[4] = l4;
+  XEvent event =
+      client_message(drag.display, drag.target, type,
+                     {static_cast<long>(drag.source), l1, l2, l3, l4});
   WindowErrorTrap trap(x, drag.display);
   (void)x.send_event(drag.display, drag.target, False, NoEventMask, &event);
   return !trap.failed();
@@ -961,8 +973,8 @@ bool source_message_of(const Xlib& x, const XClientMessageEvent& message) {
   }
   Drag& drag = *running;
   if (message.message_type == drag.atoms.status) {
-    if (std::cmp_equal(message.data.l[0], drag.target)) {
-      drag.accepted = (message.data.l[1] & 1) != 0;
+    if (std::cmp_equal(client_longs(message)[0], drag.target)) {
+      drag.accepted = (client_longs(message)[1] & 1) != 0;
       drag.waiting = false;
       show_cursor(x, drag);
       if (drag.released) {
@@ -974,7 +986,7 @@ bool source_message_of(const Xlib& x, const XClientMessageEvent& message) {
     return true;
   }
   if (message.message_type == drag.atoms.finished) {
-    if (drag.dropped && std::cmp_equal(message.data.l[0], drag.target)) {
+    if (drag.dropped && std::cmp_equal(client_longs(message)[0], drag.target)) {
       end_drag(x);
     }
     return true;

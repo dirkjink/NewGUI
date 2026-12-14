@@ -2126,7 +2126,8 @@ void deliver_events(details::PlatformState& data,
   // the payloads of drops are translated now
   for (const SDL_Event& taken : events) {
     if (data.drop_data_event != 0 && taken.type == data.drop_data_event) {
-      delete static_cast<details::DropPayload*>(taken.user.data1);
+      const std::unique_ptr<details::DropPayload> payload(
+          static_cast<details::DropPayload*>(taken.user.data1));
     }
   }
   for (details::TranslatedEvent& translated : messages) {
@@ -2353,7 +2354,9 @@ struct ClipboardOffer {
   }
 
   static void cleanup(void* userdata) {
-    delete static_cast<ClipboardOffer*>(userdata);
+    // taken back from SDL, which held it since set_clipboard()
+    const std::unique_ptr<ClipboardOffer> offer(
+        static_cast<ClipboardOffer*>(userdata));
   }
 };
 

@@ -208,7 +208,7 @@ const char* join_name(Paint::Join join) {
 class Writer {
  public:
   Writer(const text::TextSystem& text, const ExportOptions& options)
-      : text_(text), options_(options) {}
+      : text_(&text), options_(options) {}
 
   void write_list(const DisplayList& list, int depth);
   [[nodiscard]] std::string document(const Rect& bounds) const;
@@ -241,8 +241,8 @@ class Writer {
   static std::string bold_stroke(const Op& op);
   void write_definition(const std::string& element);
 
-  const text::TextSystem& text_;
-  const ExportOptions& options_;
+  const text::TextSystem* text_;
+  ExportOptions options_;
   std::string body_;
   int depth_ = 1;
   std::string defs_;
@@ -440,7 +440,7 @@ std::optional<std::string> Writer::glyph_id(FontId font, std::uint32_t glyph,
   }
   std::optional<std::string> id;
   if (const std::optional<Path> outline =
-          text_.glyph_outline(font, glyph, size_px)) {
+          text_->glyph_outline(font, glyph, size_px)) {
     id = "p" + std::to_string(next_id_++);
     write_definition("<path id=\"" + *id + "\" d=\"" +
                      path_data(outline->verbs(), outline->points()) + "\"/>");
@@ -493,7 +493,7 @@ bool Writer::write_text_run(const Op& op) {
   std::string family = "sans-serif";
   std::string weight;
   std::string style;
-  for (const text::FontFamilyStyle& font : text_.styles()) {
+  for (const text::FontFamilyStyle& font : text_->styles()) {
     if (font.font == record.font) {
       family = font.family;
       if (font.face.has(text::FontFace::bold)) {

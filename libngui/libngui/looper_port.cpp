@@ -367,6 +367,8 @@ struct LooperThreadList {
 };
 
 LooperThreadList& thread_list() {
+  // never destroyed: looper threads may still end after static destruction
+  // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
   static auto* const list = new LooperThreadList;
   return *list;
 }

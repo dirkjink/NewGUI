@@ -43,26 +43,8 @@
 #include <libngui/text/text_system.hpp>
 
 #include <libngui/private/byte_view.hpp>
+#include <libngui/text/private/embedded_fonts.hpp>
 #include <libngui/text/private/truncate_string.hpp>
-
-namespace ngui::text::embedded {
-
-// NOLINTBEGIN(*-avoid-c-arrays): defined by NguiEmbedFile.cmake
-extern const unsigned char noto_sans_regular[];
-extern const std::size_t noto_sans_regular_size;
-extern const unsigned char noto_sans_bold[];
-extern const std::size_t noto_sans_bold_size;
-extern const unsigned char noto_sans_mono_regular[];
-extern const std::size_t noto_sans_mono_regular_size;
-extern const unsigned char liberation_sans_regular[];
-extern const std::size_t liberation_sans_regular_size;
-extern const unsigned char liberation_sans_bold[];
-extern const std::size_t liberation_sans_bold_size;
-extern const unsigned char liberation_mono_regular[];
-extern const std::size_t liberation_mono_regular_size;
-// NOLINTEND(*-avoid-c-arrays)
-
-}  // namespace ngui::text::embedded
 
 namespace ngui::text {
 
@@ -426,46 +408,35 @@ std::expected<std::unique_ptr<FontTextSystem>, Error> FontTextSystem::create(
   struct Bundled {
     gfx::FontId id;
     FontRole role;
-    const unsigned char* data;
-    std::size_t size;
+    std::span<const unsigned char> (*bytes)();
   };
   const auto bundled = std::to_array<Bundled>(
-      {{.id = 1,
-        .role = FontRole::plain,
-        .data = embedded::noto_sans_regular,
-        .size = embedded::noto_sans_regular_size},
-       {.id = 2,
-        .role = FontRole::bold,
-        .data = embedded::noto_sans_bold,
-        .size = embedded::noto_sans_bold_size},
+      {{.id = 1, .role = FontRole::plain, .bytes = embedded::noto_sans_regular},
+       {.id = 2, .role = FontRole::bold, .bytes = embedded::noto_sans_bold},
        {.id = 3,
         .role = FontRole::fixed,
-        .data = embedded::noto_sans_mono_regular,
-        .size = embedded::noto_sans_mono_regular_size},
+        .bytes = embedded::noto_sans_mono_regular},
        // the BeOS look's (LookInfo::fonts)
        {.id = 4,
         .role = FontRole::plain,
-        .data = embedded::liberation_sans_regular,
-        .size = embedded::liberation_sans_regular_size},
+        .bytes = embedded::liberation_sans_regular},
        {.id = 5,
         .role = FontRole::bold,
-        .data = embedded::liberation_sans_bold,
-        .size = embedded::liberation_sans_bold_size},
+        .bytes = embedded::liberation_sans_bold},
        {.id = 6,
         .role = FontRole::fixed,
-        .data = embedded::liberation_mono_regular,
-        .size = embedded::liberation_mono_regular_size}});
+        .bytes = embedded::liberation_mono_regular}});
   const std::vector<FontFamilyStyle> styles = bundled_styles();
   for (std::size_t i = 0; i < std::size(bundled); i++) {
     const Bundled& entry = bundled[i];
+    const std::span<const unsigned char> bytes = entry.bytes();
     auto font = std::make_unique<Font>();
-    font->file = {.id = entry.id,
-                  .role = entry.role,
-                  .data = std::as_bytes(std::span(entry.data, entry.size))};
+    font->file = {
+        .id = entry.id, .role = entry.role, .data = std::as_bytes(bytes)};
     font->look = styles[i];
     if (!font->open(
-            hb_blob_create(ngui::details::byte_pointer<char>(entry.data),
-                           static_cast<unsigned int>(entry.size),
+            hb_blob_create(ngui::details::byte_pointer<char>(bytes.data()),
+                           static_cast<unsigned int>(bytes.size()),
                            HB_MEMORY_MODE_READONLY, nullptr, nullptr),
             0)) {
       return failure(ErrorCode::bad_data, "a bundled font cannot be read");
@@ -1322,11 +1293,16 @@ std::expected<FontFamilyStyle, Error> FontTextSystem::add_font(
     return failure(ErrorCode::bad_data, "no font in these bytes");
   }
   // a copy, freed with the blob: the caller's bytes may go
-  auto* copy = new std::vector<std::byte>(data.begin(), data.end());
+  auto copy =
+      std::make_unique<std::vector<std::byte>>(data.begin(), data.end());
+  // read before the blob takes the copy over: arguments come in any order
+  const char* bytes = ngui::details::byte_pointer<char>(copy->data());
+  const auto length = static_cast<unsigned int>(copy->size());
   hb_blob_t* blob = hb_blob_create(
-      ngui::details::byte_pointer<char>(copy->data()),
-      static_cast<unsigned int>(copy->size()), HB_MEMORY_MODE_READONLY, copy,
-      [](void* owned) { delete static_cast<std::vector<std::byte>*>(owned); });
+      bytes, length, HB_MEMORY_MODE_READONLY, copy.release(), [](void* owned) {
+        const std::unique_ptr<std::vector<std::byte>> taken(
+            static_cast<std::vector<std::byte>*>(owned));
+      });
   auto font = std::make_unique<Font>();
   if (face_index >= hb_face_count(blob) || !font->open(blob, face_index)) {
     if (font->blob == nullptr) {

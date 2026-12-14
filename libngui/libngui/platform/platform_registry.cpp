@@ -25,6 +25,8 @@ namespace ngui::platform {
 
 PlatformRegistry& PlatformRegistry::get_default() {
   static PlatformRegistry* const registry = [] {
+    // never destroyed, like ImageRegistry::get_default()
+    // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
     auto* defaults = new PlatformRegistry();
     // only by name: a program without a display must not run unseen
     (void)defaults->add(

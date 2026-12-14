@@ -131,7 +131,8 @@ class LIBNGUI_EXPORT Alert : public Window {
   void init(std::string_view text, std::string_view button1,
             std::string_view button2, std::string_view button3,
             ButtonWidth width, ButtonSpacing spacing, AlertType type);
-  static Button* create_button(std::int32_t which, std::string_view label);
+  static std::unique_ptr<Button> create_button(std::int32_t which,
+                                               std::string_view label);
   void create_type_icon();
   void prepare(const gfx::Rect* parent_frame);
   gfx::Point position_in(const gfx::Rect& frame) const;

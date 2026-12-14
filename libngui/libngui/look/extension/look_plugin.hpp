@@ -9,6 +9,7 @@
 // and what the toolkit checks before it uses one.
 
 #include <cstdint>
+#include <memory>
 #include <string>
 
 #include <libngui/look/control_look.hpp>
@@ -101,7 +102,7 @@ inline std::string look_plugin_build_key() {
   }                                                                       \
   LIBNGUI_LOOK_PLUGIN_EXPORT void ngui_destroy_control_look(              \
       ::ngui::look::ControlLook* look) {                                  \
-    delete look;                                                          \
+    const std::unique_ptr<::ngui::look::ControlLook> owned(look);         \
   }                                                                       \
   LIBNGUI_LOOK_PLUGIN_EXPORT const char* ngui_look_plugin_build_key() {   \
     static const std::string key =                                        \

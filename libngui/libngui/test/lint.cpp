@@ -66,6 +66,8 @@ std::string class_name(const View& view) {
   if (status == 0 && demangled != nullptr) {
     name = demangled;
   }
+  // __cxa_demangle() returns memory of malloc()
+  // NOLINTNEXTLINE(cppcoreguidelines-owning-memory,cppcoreguidelines-no-malloc)
   std::free(demangled);
 #endif
   for (const std::string_view prefix : {"class ", "struct "}) {

@@ -393,7 +393,7 @@ void Alert::add_button(std::string_view label, char key) {
     return;
   }
 
-  auto button = std::unique_ptr<Button>(create_button(count_buttons(), label));
+  std::unique_ptr<Button> button = create_button(count_buttons(), label);
   Button* added = button.get();
   buttons_.push_back(added);
   keys_.push_back(key);
@@ -479,12 +479,13 @@ void Alert::init(std::string_view text, std::string_view button1,
   (void)add_common_filter(std::make_unique<KeyFilter>(this));
 }
 
-Button* Alert::create_button(std::int32_t which, std::string_view label) {
+std::unique_ptr<Button> Alert::create_button(std::int32_t which,
+                                             std::string_view label) {
   auto message = std::make_unique<Message>(alert_button_msg);
   (void)message->add_int32("which", which);
 
   const std::string name = "_b" + std::to_string(which) + "_";
-  return new Button(name, label, std::move(message));
+  return std::make_unique<Button>(name, label, std::move(message));
 }
 
 void Alert::prepare(const gfx::Rect* parent_frame) {
