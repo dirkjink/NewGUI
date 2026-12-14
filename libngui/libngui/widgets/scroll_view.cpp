@@ -640,7 +640,9 @@ void ScrollView::update_overlay() {
       }
     }
   }
-  place_view(target_, to_brect(target_frame(overlay)));
+  if (target_ != nullptr) {
+    place_view(target_, to_brect(target_frame(overlay)));
+  }
   align_scroll_bars(horizontal_scroll_bar_, vertical_scroll_bar_, border_,
                     to_brect(target_frame(false)));
   invalidate();

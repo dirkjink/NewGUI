@@ -31,6 +31,8 @@ namespace ngui::test {
 ///
 /// Returns false at the first violation.
 inline bool is_canonical(const gfx::Region& region) {
+  // the fuzz target checks moved-from regions too
+  // NOLINTNEXTLINE(clang-analyzer-cplusplus.Move)
   const std::int32_t count = region.count_rects();
   if (count == 0) {
     return region.frame() == gfx::IntRect{.x0 = 0, .y0 = 0, .x1 = 0, .y1 = 0};

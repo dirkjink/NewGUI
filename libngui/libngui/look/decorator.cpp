@@ -486,7 +486,7 @@ void Decorator::do_layout() {
 void Decorator::do_tab_layout() {
   // TabDecorator::_DoTabLayout() for one tab
   float tab_size = 0;
-  float tab_offset = single_tab_offset_and_size(tab_size);
+  const float tab_offset = single_tab_offset_and_size(tab_size);
   const auto border = static_cast<float>(border_width_);
 
   Tab* tab = &tab_;
@@ -554,7 +554,6 @@ void Decorator::do_tab_layout() {
         0.0F, right_border_.right - left_border_.left - tab_rect.width()));
   }
   tab_rect.offset_by(static_cast<float>(tab->tab_offset), 0);
-  tab_offset += tab_rect.width();
 
   // finally, layout the buttons and text within the tab rect
   title_bar_rect_ = tab->tab_rect;
@@ -612,7 +611,9 @@ float Decorator::title_width(const std::string& title) const {
     return shaped;
   }
   const float scale = font_.scale();
-  for (float width = shaped; width < shaped * 2 + 16; width += 1) {
+  // whole widths from the shaped one up to twice it and 16 more
+  for (int extra = 0; static_cast<float>(extra) < shaped + 16; extra++) {
+    const float width = shaped + static_cast<float>(extra);
     if (text_.truncate(title, width / scale, text::TruncationMode::middle,
                        font_.role()) == title) {
       return width;

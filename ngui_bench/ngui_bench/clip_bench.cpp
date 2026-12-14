@@ -60,8 +60,11 @@ gfx::DisplayListRef clipped_controls(int count) {
   const text::ShapedText label =
       text::TextSystem::get_default().shape("Button", text::FontRole::plain);
   const std::vector<gfx::GlyphRun> runs = label.runs();
-  for (float y = 0; y < side; y += cell_size) {
-    for (float x = 0; x < side; x += cell_size) {
+  for (int row = 0; static_cast<float>(row) * cell_size < side; row++) {
+    const float y = static_cast<float>(row) * cell_size;
+    for (int column = 0; static_cast<float>(column) * cell_size < side;
+         column++) {
+      const float x = static_cast<float>(column) * cell_size;
       const gfx::Rect cell{x + 4, y + 4, x + cell_size - 4, y + cell_size - 4};
       const auto gradient = gfx::LinearGradient::create(
           {x, y + 4}, {x, y + cell_size - 4}, stops);
@@ -101,7 +104,7 @@ void clip_benchmark(benchmark::State& state, int count) {
   }
   const gfx::extension::SurfaceRef surface =
       backend.create_offscreen_surface({side, side}, 1);
-  for (auto _ : state) {
+  for ([[maybe_unused]] auto _ : state) {
     backend.begin_frame(*surface, {1, 1, 1, 1});
     backend.render(*list, {0, 0});
     backend.end_frame(*surface);

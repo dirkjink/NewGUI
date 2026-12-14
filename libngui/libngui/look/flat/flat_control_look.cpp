@@ -1955,9 +1955,9 @@ void FlatControlLook::draw_menu_field_background_outside(
     const Point left_bottom_corner(floorf(right_rect.left - spacing),
                                    floorf(right_rect.bottom + spacing));
 
-    for (float i = 0; i < spacing; i++) {
-      view->stroke_line(left_top_corner + Point(i, 0),
-                        left_bottom_corner + Point(i, 0));
+    for (int i = 0; static_cast<float>(i) < spacing; i++) {
+      const Point offset(static_cast<float>(i), 0);
+      view->stroke_line(left_top_corner + offset, left_bottom_corner + offset);
     }
 
     rect = left_rect;

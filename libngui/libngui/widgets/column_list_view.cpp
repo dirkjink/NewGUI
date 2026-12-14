@@ -2079,7 +2079,7 @@ void ColumnListView::fix_focus_after_hiding(std::int32_t visible_index) {
 bool ColumnListView::select_only(Row* row) {
   bool changed = false;
   for (const VisibleRow& shown : visible_rows()) {
-    const bool selected = shown.row == row;
+    const bool selected = row != nullptr && shown.row == row;
     if (shown.row->is_selected_ != selected) {
       shown.row->is_selected_ = selected;
       changed = true;

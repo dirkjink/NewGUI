@@ -37,7 +37,7 @@ namespace ngui::widgets {
 StringItem::StringItem(std::string_view text, std::uint32_t level,
                        bool expanded)
     : ListItem(level, expanded) {
-  set_text(text);
+  StringItem::set_text(text);
 }
 
 void StringItem::draw_item(View* owner, look::DrawContext& context,
@@ -65,10 +65,10 @@ void StringItem::draw_item(View* owner, look::DrawContext& context,
 
   const text::ShapedText shaped =
       ngui::details::ViewText::shape(context.font, context.text, text_);
-  shaped.draw(
-      context.canvas,
-      {frame.x0 + text_inset(owner, context.text), frame.y0 + baseline_offset_},
-      gfx::Paint{.color = text_color});
+  shaped.draw(context.canvas,
+              {frame.x0 + text_inset(*owner, context.text),
+               frame.y0 + baseline_offset_},
+              gfx::Paint{.color = text_color});
 }
 
 void StringItem::set_text(std::string_view text) { text_ = text; }
@@ -80,7 +80,7 @@ void StringItem::update(View* owner, const text::TextSystem& text,
   const look::ControlLook& look = owner->look();
   if (!text_.empty()) {
     set_width(ngui::details::ViewText::width(font, text, text_) +
-              text_inset(owner, text));
+              text_inset(*owner, text));
   }
 
   const text::FontHeight fheight = ngui::details::ViewText::height(font, text);
@@ -96,12 +96,12 @@ void StringItem::update(View* owner, const text::TextSystem& text,
   set_height(row_height);
 }
 
-float StringItem::text_inset(const View* owner, const text::TextSystem& text) {
+float StringItem::text_inset(const View& owner, const text::TextSystem& text) {
   // NewGUI (18.17): by the kind of list
-  const auto* list = dynamic_cast<const ListView*>(owner);
+  const auto* list = dynamic_cast<const ListView*>(&owner);
   const look::ListKind kind =
       list != nullptr ? list->look_kind() : look::ListKind::list;
-  return owner->look().list_row_text_inset(text, kind);
+  return owner.look().list_row_text_inset(text, kind);
 }
 
 float StringItem::baseline_offset() const { return baseline_offset_; }

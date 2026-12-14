@@ -23,6 +23,7 @@
 #include <cstdint>
 #include <initializer_list>
 #include <memory>
+#include <string_view>
 #include <utility>
 
 #include <gtest/gtest.h>
@@ -41,11 +42,10 @@ namespace {
 
 using namespace ngui;
 
-// A view of exactly \a size, its pointer in \a stored.
-std::unique_ptr<View> fixed(gfx::Size size, View** stored) {
-  auto view = std::make_unique<View>("fixed");
+// A view of exactly \a size, named \a name.
+std::unique_ptr<View> fixed(gfx::Size size, std::string_view name) {
+  auto view = std::make_unique<View>(name);
   view->set_explicit_size(size);
-  *stored = view.get();
   return view;
 }
 
@@ -65,23 +65,23 @@ TEST(LayoutBuilderTest, ADialogIsBuiltInOneExpression) {
   //
   // Given
   Window window({0, 0, 300, 200}, "dialog");
-  View* label = nullptr;
-  View* cancel = nullptr;
-  View* ok = nullptr;
   layout::builder::Group<> builder(&window, layout::Orientation::vertical, 5);
 
   // When
   layout::builder::Group<> const& ended =
       builder.set_insets(10)
-          .add(fixed({100, 20}, &label))
+          .add(fixed({100, 20}, "label"))
           .add_glue()
           .add_group(layout::Orientation::horizontal, 5)
           .add_glue()
-          .add(fixed({60, 24}, &cancel))
-          .add(fixed({60, 24}, &ok))
+          .add(fixed({60, 24}, "cancel"))
+          .add(fixed({60, 24}, "ok"))
           .end();
   const gfx::Size min = window.root_view()->min_size();
   window.layout(false);
+  const View* label = window.find_view("label");
+  const View* cancel = window.find_view("cancel");
+  const View* ok = window.find_view("ok");
 
   // Then
   EXPECT_EQ(&ended, &builder);
@@ -106,18 +106,17 @@ TEST(LayoutBuilderTest, GridsHoldNestedGroupsAndGlue) {
   //
   // Given
   View view({0, 0, 200, 100}, "form");
-  View* in_group = nullptr;
-  View* unused = nullptr;
   layout::builder::Grid<> builder(&view, 5, 5);
 
   // When
-  View* group_view = builder.add(fixed({10, 10}, &unused), 0, 0)
-                         .add(fixed({10, 10}, &unused), 1, 0)
+  View* group_view = builder.add(fixed({10, 10}, "left"), 0, 0)
+                         .add(fixed({10, 10}, "right"), 1, 0)
                          .add_group(layout::Orientation::horizontal, 0, 0, 1, 2)
-                         .add(fixed({30, 10}, &in_group))
+                         .add(fixed({30, 10}, "in group"))
                          .view();
   builder.add_glue(0, 2).set_column_weight(1, 2);
   layout::GridLayout* grid = builder;
+  const View* in_group = view.find_view("in group");
 
   // Then
   EXPECT_EQ(grid->count_columns(), 2);
@@ -144,22 +143,21 @@ TEST(LayoutBuilderTest, CardsShowOnePage) {
   //
   // Given
   View view({0, 0, 200, 100}, "pages");
-  View* first = nullptr;
-  View* second = nullptr;
   View owner({0, 0, 100, 100}, "owner");
 
   // When
   layout::builder::Cards<>(&view)
-      .add(fixed({50, 40}, &first))
-      .add([&] {
+      .add(fixed({50, 40}, "first"))
+      .add([] {
         auto page = std::make_unique<View>("second");
         page->set_explicit_min_size({80, 20});
-        second = page.get();
         return page;
       }())
       .set_visible_item(1);
   view.layout(false);
   View* card_view = layout::builder::Group<>(&owner).add_cards().view();
+  const View* first = view.find_view("first");
+  const View* second = view.find_view("second");
 
   // Then
   EXPECT_TRUE(first->is_hidden());
@@ -272,14 +270,17 @@ TEST(LayoutBuilderTest, MenuFieldsLineUpInAGrid) {
       "size", "Size:", choices({"Small", "Large"}));
   auto orientation = std::make_unique<widgets::MenuField>(
       "orientation", "Orientation:", choices({"Portrait", "Landscape"}));
-  widgets::MenuField* first = size.get();
-  widgets::MenuField* second = orientation.get();
 
   // When
   layout::builder::Grid<>(&window, 5, 5)
       .add_menu_field(std::move(size), 0, 0)
       .add_menu_field(std::move(orientation), 0, 1);
   window.layout(false);
+  auto* first = dynamic_cast<widgets::MenuField*>(window.find_view("size"));
+  auto* second =
+      dynamic_cast<widgets::MenuField*>(window.find_view("orientation"));
+  ASSERT_NE(first, nullptr);
+  ASSERT_NE(second, nullptr);
   const auto bar_left = [](widgets::MenuField* field) {
     return field->frame().x0 + field->menu_bar()->frame().x0;
   };

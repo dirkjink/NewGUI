@@ -55,7 +55,7 @@ Layout::~Layout() {
   // the target. Subclass hooks are not called any more, as in Haiku.
   target_ = nullptr;
   for (std::int32_t i = count_items() - 1; i >= 0; i--) {
-    (void)remove_item(i);
+    (void)Layout::remove_item(i);
   }
 }
 
@@ -193,6 +193,8 @@ std::unique_ptr<LayoutItem> Layout::remove_item(std::int32_t index) {
   std::unique_ptr<LayoutItem> item =
       std::move(items_[static_cast<std::size_t>(index)]);
   items_.erase(items_.begin() + index);
+  // from the destructor the layout's own function is meant
+  // NOLINTNEXTLINE(clang-analyzer-optin.cplusplus.VirtualCall)
   item_removed(item.get(), index);
   item->set_layout(nullptr);
 
@@ -206,6 +208,8 @@ std::unique_ptr<LayoutItem> Layout::remove_item(std::int32_t index) {
     item->removed_view_ = view->remove_self();
   }
 
+  // from the destructor the layout's own function is meant
+  // NOLINTNEXTLINE(clang-analyzer-optin.cplusplus.VirtualCall)
   invalidate_layout();
 
   return item;

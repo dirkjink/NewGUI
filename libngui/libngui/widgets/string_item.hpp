@@ -41,7 +41,7 @@ class LIBNGUI_EXPORT StringItem : public ListItem {
   [[nodiscard]] float baseline_offset() const;
 
  private:
-  static float text_inset(const View* owner, const text::TextSystem& text);
+  static float text_inset(const View& owner, const text::TextSystem& text);
 
   std::string text_;
   float baseline_offset_ = 0;

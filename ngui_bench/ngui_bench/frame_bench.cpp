@@ -273,7 +273,7 @@ std::string name(const char* kind, DeviceSize size, float scale) {
 void frame_benchmark(benchmark::State& state, std::uint32_t what,
                      DeviceSize size, float scale) {
   const Scene scene(size, scale);
-  for (auto _ : state) {
+  for ([[maybe_unused]] auto _ : state) {
     state.SetIterationTime(scene.frame(what).count());
   }
   state.counters["pixels"] = static_cast<double>(size.width) * size.height;
@@ -295,7 +295,7 @@ void raster_benchmark(benchmark::State& state, DeviceSize size, float scale,
   }
   const gfx::extension::SurfaceRef surface = backend.create_offscreen_surface(
       {static_cast<float>(size.width), static_cast<float>(size.height)}, scale);
-  for (auto _ : state) {
+  for ([[maybe_unused]] auto _ : state) {
     backend.begin_frame(*surface, {1, 1, 1, 1});
     backend.render(**recorded, {0, 0});
     backend.end_frame(*surface);
@@ -319,7 +319,7 @@ void present_benchmark(benchmark::State& state, DeviceSize size, float scale) {
   const std::vector<gfx::IntRect> areas = {
       {.x0 = 0, .y0 = 0, .x1 = size.width, .y1 = size.height}};
   platform::HeadlessWindow* window = scene.platform_window();
-  for (auto _ : state) {
+  for ([[maybe_unused]] auto _ : state) {
     benchmark::DoNotOptimize(window->present(*pixels, areas));
   }
   state.counters["pixels"] = static_cast<double>(size.width) * size.height;
