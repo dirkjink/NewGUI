@@ -215,4 +215,60 @@ TEST(MenuPopupEventsTest, ALeaveDoesNotMoveTheMenus) {
   EXPECT_EQ(after_click, 0U);
 }
 
+TEST(MenuPopupEventsTest, TheWindowSystemClosingAMenuEndsTheMenus) {
+  // What is tested: The menu "Edit" opened by a click on its title; the
+  // wheel and a key sent to its popup, then msg_quit_requested to its
+  // popup, as Wayland sends when the user clicks elsewhere.
+  // Success criteria: The wheel and the key leave the menu open; the
+  // close request ends the menus: no popup is left and no item was
+  // chosen.
+  // Why it matters: Wayland closes a popup on a click outside the
+  // application by itself; the menus have to end with it, or the window
+  // stays in menu tracking with no menu on the screen.
+  //
+  // Given
+  const TestEnvironment environment;
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  Application app("application/x-vnd.ngui-menu-popup-events-test");
+  Driver driver(app);
+  std::atomic<std::uint32_t> chosen = 0;
+  auto owned = std::make_unique<PopupMenuWindow>(chosen);
+  owned->show();
+  const Messenger messenger = *Looper::run(std::move(owned));
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  HeadlessWindow* main = driver.window("Popups").platform_window();
+  ASSERT_NE(main, nullptr);
+  // "Edit" lies right of "File", within the first 80 pixels of the bar
+  const gfx::Point edit_title{60, 10};
+  Message wheel(msg_mouse_wheel_changed);
+  (void)wheel.add_float("be:wheel_delta_y", 1);
+  Message key(msg_key_down);
+  (void)key.add_string("bytes", "z");
+  (void)key.add_int32("modifiers", 0);
+
+  // When
+  ASSERT_TRUE(main->send(mouse(msg_mouse_moved, edit_title, 0)).has_value());
+  ASSERT_TRUE(main->send(mouse(msg_mouse_down, edit_title, 1)).has_value());
+  ASSERT_TRUE(main->send(mouse(msg_mouse_up, edit_title, 0)).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const std::vector<HeadlessWindow*> opened = popups_of(driver, main);
+  ASSERT_EQ(opened.size(), 1U);
+  ASSERT_TRUE(opened[0]->send(wheel).has_value());
+  ASSERT_TRUE(opened[0]->send(key).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const std::size_t after_wheel = popups_of(driver, main).size();
+  ASSERT_TRUE(opened[0]->send(Message(msg_quit_requested)).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const std::size_t after_close = popups_of(driver, main).size();
+  ASSERT_TRUE(messenger.send_message(msg_quit_requested).has_value());
+  ASSERT_TRUE(messenger.wait_for_looper_quit(5s).has_value());
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(after_wheel, 1U);
+  EXPECT_EQ(after_close, 0U);
+  EXPECT_EQ(chosen, 0U);
+}
+
 }  // namespace

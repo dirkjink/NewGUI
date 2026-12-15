@@ -248,6 +248,23 @@ class RunningTips {
     return state;
   }
 
+  // Sends \a message to the last tooltip popup made on the platform, as
+  // the window system would; false if there is none.
+  bool send_to_tip(const Message& message) {
+    const std::vector<test::FakeWindow*> windows = platform_->windows();
+    test::FakeWindow* tip = nullptr;
+    for (test::FakeWindow* window : windows) {
+      if (window->is_tool_tip()) {
+        tip = window;
+      }
+    }
+    if (tip == nullptr) {
+      return false;
+    }
+    tip->send(message);
+    return true;
+  }
+
   // Whether the last window made on the platform is a tooltip popup.
   bool last_is_tool_tip() {
     const std::vector<test::FakeWindow*> windows = platform_->windows();
@@ -375,6 +392,53 @@ TEST(ToolTipTest, ARestingMouseShowsTheTip) {
   EXPECT_EQ(shown.frame.width(), shown.text_frame.width() + 14);
   EXPECT_EQ(shown.frame.height(), shown.text_frame.height() + 2 + 14);
   EXPECT_GE(shown.text_frame.width(), 35);
+}
+
+TEST(ToolTipTest, TheMouseOverTheTipClosesItOrMovesIt) {
+  // What is tested: The tooltip "Hello" shown, then a click and a move
+  // the window system sends to the tooltip's own popup; then the sticky
+  // tooltip "Follow" shown and a move sent to its popup.
+  // Success criteria: The click is ignored (the tip stays); the move over
+  // "Hello" closes it; the sticky tip stays and follows the mouse to a
+  // new place.
+  // Why it matters: A tooltip takes no input, but a window system may
+  // still send the mouse to it when the user is fast enough; as Haiku's
+  // ToolTipView::MouseMoved() it then gets out of the way or follows.
+  //
+  // Given
+  RunningTips tips;
+  Message click(msg_mouse_down);
+  (void)click.add_point("where", {2, 2});
+  (void)click.add_int32("buttons", 1);
+  Message over(msg_mouse_moved);
+  (void)over.add_point("where", {3, 3});
+  (void)over.add_int32("buttons", 0);
+
+  // When
+  tips.move({20, 20});
+  tips.wait(750ms);
+  const TipState shown = tips.ask();
+  const bool clicked = tips.send_to_tip(click);
+  const TipState after_click = tips.ask();
+  const bool moved = tips.send_to_tip(over);
+  const TipState after_move = tips.ask();
+  tips.move({20, 120});
+  tips.wait(750ms);
+  const TipState sticky = tips.ask();
+  const bool sticky_moved = tips.send_to_tip(over);
+  const TipState followed = tips.ask();
+
+  // Then
+  EXPECT_EQ(shown.popups, 1);
+  EXPECT_TRUE(clicked);
+  EXPECT_EQ(after_click.popups, 1);
+  EXPECT_TRUE(moved);
+  EXPECT_EQ(after_move.popups, 0);
+  ASSERT_EQ(sticky.popups, 1);
+  EXPECT_EQ(sticky.text, "Follow");
+  EXPECT_TRUE(sticky_moved);
+  ASSERT_EQ(followed.popups, 1);
+  EXPECT_NE(followed.frame.x0, sticky.frame.x0);
 }
 
 TEST(ToolTipTest, MovesAndKeysHideTheTip) {
