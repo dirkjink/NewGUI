@@ -1087,6 +1087,9 @@ if(LIBNGUI_WITH_SVG)
 endif()
 if(LIBNGUI_WITH_SKIA)
     libngui_add_unit_test(libngui/compat/compat_skia.test.cpp)
+    if(NOT WIN32)
+        libngui_add_unit_test(libngui/print/cups_printers.test.cpp LIBRARIES ngui::skia)
+    endif()
 endif()
 # The SDL3 platform with SDL visible: the tests look at SDL's windows and
 # events themselves, with SDL's offscreen video driver, so that they run
