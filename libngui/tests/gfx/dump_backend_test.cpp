@@ -8,13 +8,16 @@
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/dump_backend.hpp>
 #include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/extension/native_window.hpp>
 #include <libngui/gfx/glyph_run.hpp>
 #include <libngui/gfx/paint.hpp>
 
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <limits>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -181,6 +184,184 @@ TEST(BackendRegistryTest, TheEnvironmentChoosesTheBackend) {
 
   // Then
   EXPECT_EQ(made, (std::vector<std::string>{"other", "fast", "fast"}));
+}
+
+// A surface of no backend, as another backend's surface looks to this one.
+class ForeignSurface : public extension::Surface {
+ public:
+  [[nodiscard]] Size device_size() const override { return {10, 10}; }
+  [[nodiscard]] float scale() const override { return 1; }
+  [[nodiscard]] extension::SurfaceKind kind() const override {
+    return extension::SurfaceKind::cpu_raster;
+  }
+  [[nodiscard]] std::optional<extension::CpuPixels> pixels() const override {
+    return std::nullopt;
+  }
+};
+
+TEST(DumpBackendTest, WindowSurfacesAndForeignSurfaces) {
+  // What is tested: create_window_surface() for a CPU and a GPU surface,
+  // resize_surface() with a foreign surface, an empty size and a scale
+  // that is not a number, frames begun on a foreign surface, ended on
+  // another surface or not begun, release_image() and encode_png().
+  // Success criteria: The CPU window surface has the window's size in
+  // device pixels and is a cpu_raster; there is no GPU surface; the
+  // invalid resizes change nothing; a frame on a foreign surface renders
+  // nothing and ends nothing, ending a frame on another surface keeps
+  // it open; releasing an image keeps the next handle distinct; encoding
+  // a PNG is not supported (Backend's default).
+  // Why it matters: The platform hands any surface back to the backend
+  // it got it from; the fallback backend must stay consistent when it is
+  // handed something else (specification 12).
+  //
+  // Given
+  DumpBackend backend;
+  const extension::NativeWindow window{.size = {100, 50}, .scale = 2};
+  ForeignSurface foreign;
+  Canvas canvas({0, 0, 10, 10});
+  canvas.fill_rect({0, 0, 10, 10}, Paint{});
+  const DisplayListRef list = canvas.finish();
+  const std::array<std::uint8_t, 4> pixel = {1, 2, 3, 4};
+  const extension::PixelData one{
+      .width = 1, .height = 1, .stride = 4, .bytes = pixel};
+
+  // When
+  const extension::SurfaceRef surface =
+      backend.create_window_surface(window, extension::SurfaceKind::cpu_raster);
+  const extension::SurfaceRef gpu =
+      backend.create_window_surface(window, extension::SurfaceKind::gpu);
+  ASSERT_NE(surface, nullptr);
+  backend.resize_surface(foreign, {20, 20}, 1);
+  backend.resize_surface(*surface, {0, 20}, 1);
+  backend.resize_surface(*surface, {20, 20},
+                         std::numeric_limits<float>::quiet_NaN());
+  backend.begin_frame(foreign, {1, 1, 1, 1});
+  backend.render(*list, {0, 0});
+  backend.end_frame(foreign);
+  backend.begin_frame(*surface, {0, 0, 0, 1});
+  backend.end_frame(foreign);
+  backend.render(*list, {1, 2});
+  backend.end_frame(*surface);
+  backend.end_frame(*surface);
+  const ImageHandle first = backend.create_image(one);
+  backend.release_image(first);
+  const ImageHandle second = backend.create_image(one);
+  const auto png = backend.encode_png(one);
+
+  // Then
+  EXPECT_EQ(surface->device_size(), (Size{200, 100}));
+  EXPECT_EQ(surface->scale(), 2.0F);
+  EXPECT_EQ(surface->kind(), extension::SurfaceKind::cpu_raster);
+  EXPECT_EQ(gpu, nullptr);
+  EXPECT_EQ(dynamic_cast<DumpSurface&>(*surface).text(),
+            "frame device=[200 100] scale=2 clear=(0 0 0 1)\n"
+            "render offset=(1 2)\n"
+            "DisplayList bounds=[0 0 10 10] ops=1\n"
+            "clip [0 0 10 10]\n"
+            "FillRect rect=[0 0 10 10] color=(0 0 0 1) width=1 cap=Butt "
+            "join=Miter aa=1\n");
+  EXPECT_NE(first, second);
+  ASSERT_FALSE(png.has_value());
+  EXPECT_EQ(png.error().code, ngui::ErrorCode::not_supported);
+}
+
+TEST(DumpBackendTest, ImagesNeedEveryRowOfPixels) {
+  // What is tested: create_image() with pixel data of no width, of no
+  // height, a stride shorter than a row, fewer bytes than one row, three
+  // rows whose last one is cut short, and three rows whose last one has
+  // just its pixels.
+  // Success criteria: Only the last one gets a handle: PixelData::
+  // is_valid() wants a positive extent, a stride of at least a row and
+  // the full stride for every row but the last.
+  // Why it matters: Backends copy the rows by the stride; pixel data
+  // that is too short must be refused, not read beyond its end
+  // (specification 9).
+  //
+  // Given
+  DumpBackend backend;
+  const std::array<std::uint8_t, 40> bytes{};
+  const std::span<const std::uint8_t> all = bytes;
+
+  // When / Then
+  EXPECT_EQ(backend.create_image(
+                {.width = 0, .height = 1, .stride = 8, .bytes = all}),
+            0U);
+  EXPECT_EQ(backend.create_image(
+                {.width = 1, .height = 0, .stride = 8, .bytes = all}),
+            0U);
+  EXPECT_EQ(backend.create_image(
+                {.width = 2, .height = 1, .stride = 4, .bytes = all}),
+            0U);
+  EXPECT_EQ(backend.create_image(
+                {.width = 2, .height = 1, .stride = 8, .bytes = all.first(7)}),
+            0U);
+  EXPECT_EQ(
+      backend.create_image(
+          {.width = 2, .height = 3, .stride = 16, .bytes = all.first(39)}),
+      0U);
+  EXPECT_NE(
+      backend.create_image(
+          {.width = 2, .height = 3, .stride = 16, .bytes = all.first(40)}),
+      0U);
+}
+
+TEST(DumpBackendTest, CapsAreEqualOnlyInEveryFlag) {
+  // What is tested: Caps::operator== of the default capabilities against
+  // capabilities that differ in one flag, for every flag.
+  // Success criteria: Each differs from the default; each equals itself.
+  // Why it matters: Programs and tests compare capabilities to decide
+  // what a backend draws (specification 12); a flag left out of the
+  // comparison would hide a missing feature.
+  //
+  // Given
+  const auto flags = std::to_array<bool extension::Caps::*>(
+      {&extension::Caps::core, &extension::Caps::gpu_surfaces,
+       &extension::Caps::affine_transform, &extension::Caps::path_clip,
+       &extension::Caps::bezier_paths, &extension::Caps::concave_polygons,
+       &extension::Caps::radial_gradient, &extension::Caps::conic_gradient,
+       &extension::Caps::blend_modes, &extension::Caps::offscreen_targets,
+       &extension::Caps::blur_filter, &extension::Caps::linear_blending});
+  const extension::Caps defaults;
+
+  for (bool extension::Caps::* const flag : flags) {
+    // When
+    extension::Caps changed;
+    changed.*flag = !(changed.*flag);
+
+    // Then
+    EXPECT_FALSE(changed == defaults);
+    EXPECT_TRUE(changed == changed);
+  }
+}
+
+TEST(BackendRegistryTest, FailingAndMissingFactoriesAreErrors) {
+  // What is tested: add() without a factory, create() of a backend whose
+  // factory gives none, and create_preferred() of a registry without
+  // backends.
+  // Success criteria: add() refuses; create() fails with
+  // ErrorCode::not_supported naming the backend; create_preferred()
+  // fails with ErrorCode::not_found.
+  // Why it matters: A backend may fail to start (no GPU, a library
+  // missing); the program must get an error it can report, not a null
+  // backend (specification 14).
+  //
+  // Given
+  BackendRegistry registry;
+  const BackendRegistry empty;
+
+  // When
+  const bool added_nothing = registry.add("none", 1, {});
+  registry.add("broken", 1, [] { return nullptr; });
+  const auto broken = registry.create("broken");
+  const auto nothing = empty.create_preferred("dump");
+
+  // Then
+  EXPECT_FALSE(added_nothing);
+  ASSERT_FALSE(broken.has_value());
+  EXPECT_EQ(broken.error().code, ngui::ErrorCode::not_supported);
+  EXPECT_NE(broken.error().message.find("broken"), std::string::npos);
+  ASSERT_FALSE(nothing.has_value());
+  EXPECT_EQ(nothing.error().code, ngui::ErrorCode::not_found);
 }
 
 }  // namespace
