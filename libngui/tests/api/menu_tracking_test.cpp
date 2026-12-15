@@ -627,10 +627,13 @@ TEST(MenuTrackingTest, GoFailsWhileMenusAreOpen) {
 TEST(MenuTrackingTest, KeysMoveThroughAPopUpMenu) {
   // What is tested: A sticky pop-up menu with One, Two (disabled), Sub
   // (Été, €, 😀), a separator and Last, triggers on: Down, Down, Right,
+  // the wheel (the mouse not seen yet), Down, Down, Right,
   // Left, Up, Up, Page Down, Down, Down, Enter, the lone bytes 0x80 and
   // 0xc3, then "€". Opened again, "t" (Two's trigger), "s" and Escape;
   // opened again, Down, Down, Right and "😀"; opened again, "s" and "T".
-  // Success criteria: Down skips the disabled Two to Sub; Right opens its
+  // Success criteria: The wheel does nothing (the menu does not scroll,
+  // and the mouse is not over it). Down skips the disabled Two to Sub;
+  // Right opens its
   // submenu (two popups), Left closes it (one); Up from One wraps to Last
   // past the separator; Page Down changes nothing in a menu that does not
   // scroll; Enter on Sub opens it; the lone bytes choose nothing; "€"
@@ -649,6 +652,8 @@ TEST(MenuTrackingTest, KeysMoveThroughAPopUpMenu) {
 
   // When
   session.go({50, 50});
+  wheel(session, session.popups()[0], 1, false);
+  counts.push_back(session.popups().size());
   for (const char key :
        {keys::down_arrow, keys::down_arrow, keys::right_arrow, keys::left_arrow,
         keys::up_arrow, keys::up_arrow, keys::page_down, keys::down_arrow,
@@ -673,8 +678,8 @@ TEST(MenuTrackingTest, KeysMoveThroughAPopUpMenu) {
   session.type("T");
 
   // Then
-  EXPECT_EQ(counts, (std::vector<std::size_t>{1, 1, 2, 1, 1, 1, 1, 1, 1, 2, 2,
-                                              2, 0, 1, 2}));
+  EXPECT_EQ(counts, (std::vector<std::size_t>{1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2,
+                                              2, 2, 0, 1, 2}));
   EXPECT_EQ(session.log().all(),
             (std::vector<std::string>{"done \xe2\x82\xac", "got 4", "done none",
                                       "done \xf0\x9f\x98\x80", "got 5",
@@ -692,13 +697,14 @@ TEST(MenuTrackingTest, AssistiveTechnologyClicksItemsOfOpenMenus) {
   // click on Sub, on index 99, on Two, on the separator, the focus action
   // on One; after Escape a click on One. On a bar with M and the disabled
   // menu Off a click on index 99, on Off, the focus action, a click on M,
-  // then, M open, a click on Off.
+  // then, M open, a click on Off; the mouse over Off's title and Down.
   // Success criteria: The click on Sub opens its submenu (two popups).
   // Index 99 is "no such item", the disabled item and the separator "the
   // item is disabled", other actions are the view's ("the view has no
   // items"), a closed pop-up menu "the menu is not open". The bar opens
   // M (one popup); while it tracks, a click goes to the item as in a
-  // menu (Off: "the item is disabled").
+  // menu (Off: "the item is disabled"). Over Off M closes, and Down
+  // opens nothing.
   // Why it matters: Assistive technology clicks menu items as a user
   // does; what cannot be clicked must say why.
   //
@@ -738,6 +744,9 @@ TEST(MenuTrackingTest, AssistiveTechnologyClicksItemsOfOpenMenus) {
   act(true, 0, focus);
   act(true, 0, click);
   act(true, 1, click);
+  session.mouse(msg_mouse_moved, session.middle_of({"Off"}), 0);
+  session.key(keys::down_arrow);
+  results.push_back(std::to_string(session.popups().size()));
   session.key(keys::escape);
 
   // Then
@@ -762,7 +771,8 @@ TEST(MenuTrackingTest, AssistiveTechnologyClicksItemsOfOpenMenus) {
                                                "ok",
                                                "1",
                                                "the item is disabled",
-                                               "1"}));
+                                               "1",
+                                               "0"}));
 }
 
 TEST(MenuTrackingTest, AMenuInTheOverflowOpensThere) {
@@ -872,11 +882,12 @@ TEST(MenuTrackingTest, ABarItemWithoutMenuTakesKeysAndClicks) {
 TEST(MenuTrackingTest, TheMouseOffTheItemsSelectsNothing) {
   // What is tested: A sticky pop-up menu (One, Two disabled, Sub, a
   // separator, Last): One hovered, then the separator, Enter; One
-  // hovered, then a point off the menu, Enter; Sub hovered, then a point
-  // off the menus; Escape.
+  // hovered, then a point off the menu, Enter; Sub hovered, the wheel
+  // turned over it, also with Shift; then a point off the menus; Escape.
   // Success criteria: Over the separator and off the menu nothing is
   // selected: Enter chooses nothing and the menu stays open. Sub's
-  // submenu opens and stays open when the mouse leaves the menus. Escape
+  // submenu opens; the wheel over a menu that does not scroll changes
+  // nothing; the submenu stays open when the mouse leaves the menus. Escape
   // ends without a choice.
   // Why it matters: As in Haiku, an item is chosen only where the mouse
   // shows it; an open submenu waits for the mouse to come back.
@@ -900,12 +911,15 @@ TEST(MenuTrackingTest, TheMouseOffTheItemsSelectsNothing) {
   note();
   session.mouse(msg_mouse_moved, session.middle_of({"Sub"}, true), 0);
   note();
+  wheel(session, session.popups()[0], 1, false);
+  wheel(session, session.popups()[0], 1, true);
+  note();
   session.mouse(msg_mouse_moved, {250, 250}, 0);
   note();
   session.key(keys::escape);
 
   // Then
-  EXPECT_EQ(counts, (std::vector<std::size_t>{1, 1, 2, 2}));
+  EXPECT_EQ(counts, (std::vector<std::size_t>{1, 1, 2, 2, 2}));
   EXPECT_EQ(session.log().all(), (std::vector<std::string>{"done none"}));
 }
 
@@ -988,6 +1002,105 @@ TEST(MenuTrackingTest, TheNavigationAreaLeadsToSubmenusOnBothSides) {
   EXPECT_LT(left_frame.x0, far_frame.x0);
   EXPECT_LT(left_frame.y0, left.y - 8);
   EXPECT_EQ(counts, (std::vector<std::size_t>{2, 1, 1, 2, 2, 2, 2}));
+}
+
+// The labels of the bar's menu \a name.
+std::string labels_of(Session& session, std::string_view name) {
+  std::string labels;
+  session.run([&](TrackWindow& window) {
+    auto* bar = dynamic_cast<widgets::Menu*>(window.find_view("bar"));
+    widgets::Menu* menu = bar->find_item(name)->submenu();
+    for (std::int32_t i = 0; i < menu->count_items(); i++) {
+      labels += std::string(menu->item_at(i)->label()) + ",";
+    }
+  });
+  return labels;
+}
+
+int by_label(const widgets::MenuItem* a, const widgets::MenuItem* b) {
+  return a->label().compare(b->label());
+}
+
+TEST(MenuTrackingTest, MenusChangedWhileOpenStayUsable) {
+  // What is tested: A focused view, then the bar's menu M (three items)
+  // opened with a click; while it is open: "Added" put at index 1, items
+  // 0 and 3 swapped, item 0 moved to 2, swaps and moves with index 99,
+  // the items sorted by label; the focused view taken out of the window;
+  // Escape. Then the menu Long (25 items, Item 20 marked, scrolled to the
+  // end) opened and 20 of its items removed.
+  // Success criteria: The changes are made in order (Added, Item 2, Item
+  // 3, Item 1; sorted Added, Item 1, Item 2, Item 3), those with index 99
+  // refused. After Escape no view has the focus: the menus do not give it
+  // back to the view that is gone. Long stays open with its five items
+  // scrolled back into view.
+  // Why it matters: Applications change menus while they are open (Haiku
+  // lays them out anew); the tracking must not hold on to a view that
+  // left, nor show a menu scrolled past its end.
+  //
+  // Given
+  std::vector<std::unique_ptr<widgets::Menu>> menus;
+  menus.push_back(numbered("M", "Item", 3));
+  menus.push_back(numbered("Long", "Item", 25));
+  menus.back()->item_at(19)->set_marked(true);
+  Session session({300, 300}, {0, 0, 300, 300}, bar_of(300, std::move(menus)),
+                  std::make_unique<widgets::PopUpMenu>("popup"));
+  View* focused = nullptr;
+  session.run([&focused](TrackWindow& window) {
+    focused = window.add_child(
+        std::make_unique<View>(gfx::Rect{0, 100, 50, 120}, "focus",
+                               follow_left_top, ViewFlag::navigable));
+    focused->make_focus();
+  });
+  const auto bar_menu = [](TrackWindow& window, std::int32_t index) {
+    auto* bar = dynamic_cast<widgets::Menu*>(window.find_view("bar"));
+    return bar->item_at(index)->submenu();
+  };
+
+  // When
+  session.click(session.middle_of({"M"}));
+  std::vector<bool> results;
+  session.run([&](TrackWindow& window) {
+    widgets::Menu* menu = bar_menu(window, 0);
+    results.push_back(menu->add_item(item("Added", 9), 1));
+    results.push_back(menu->swap_items(0, 3));
+    results.push_back(menu->move_item(0, 2));
+    results.push_back(menu->swap_items(0, 99));
+    results.push_back(menu->swap_items(99, 0));
+    results.push_back(menu->move_item(99, 0));
+    results.push_back(menu->move_item(0, 99));
+  });
+  const std::string changed = labels_of(session, "M");
+  std::unique_ptr<View> removed;
+  session.run([&](TrackWindow& window) {
+    bar_menu(window, 0)->sort_items(by_label);
+    removed = window.remove_child(focused);
+  });
+  const std::string sorted = labels_of(session, "M");
+  session.key(keys::escape);
+  bool no_focus = false;
+  session.run([&no_focus](TrackWindow& window) {
+    no_focus = window.current_focus() == nullptr;
+  });
+  session.click(session.middle_of({"Long"}));
+  bool items_removed = false;
+  session.run([&](TrackWindow& window) {
+    items_removed = bar_menu(window, 1)->remove_items(5, 20);
+  });
+  const std::size_t still_open = session.popups().size();
+  const float fifth = session.middle_of({"Long", "Item 5"}).y;
+  session.key(keys::escape);
+
+  // Then
+  EXPECT_EQ(results,
+            (std::vector<bool>{true, true, true, false, false, false, false}));
+  EXPECT_EQ(changed, "Added,Item 2,Item 3,Item 1,");
+  EXPECT_EQ(sorted, "Added,Item 1,Item 2,Item 3,");
+  EXPECT_NE(removed, nullptr);
+  EXPECT_TRUE(no_focus);
+  EXPECT_TRUE(items_removed);
+  EXPECT_EQ(still_open, 1U);
+  EXPECT_GT(fifth, 17);
+  EXPECT_LT(fifth, 120);
 }
 
 }  // namespace
