@@ -1065,6 +1065,7 @@ endfunction()
 
 libngui_add_unit_test(libngui/widgets/file_panel.test.cpp)
 libngui_add_unit_test(libngui/looper.test.cpp)
+libngui_add_unit_test(libngui/cursor.test.cpp)
 libngui_add_unit_test(libngui/drag_data.test.cpp)
 libngui_add_unit_test(libngui/widgets/menu.test.cpp)
 libngui_add_unit_test(libngui/widgets/menu_scrolling.test.cpp)
