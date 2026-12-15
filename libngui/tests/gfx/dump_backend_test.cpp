@@ -201,15 +201,16 @@ class ForeignSurface : public extension::Surface {
 
 TEST(DumpBackendTest, WindowSurfacesAndForeignSurfaces) {
   // What is tested: create_window_surface() for a CPU and a GPU surface,
-  // resize_surface() with a foreign surface, an empty size and a scale
-  // that is not a number, frames begun on a foreign surface, ended on
+  // offscreen surfaces of an infinite size or scale, resize_surface()
+  // with a foreign surface, an empty or infinite size and a scale that is
+  // not a number, 0 or infinite, frames begun on a foreign surface, ended on
   // another surface or not begun, release_image() and encode_png().
   // Success criteria: The CPU window surface has the window's size in
-  // device pixels and is a cpu_raster; there is no GPU surface; the
-  // invalid resizes change nothing; a frame on a foreign surface renders
-  // nothing and ends nothing, ending a frame on another surface keeps
-  // it open; releasing an image keeps the next handle distinct; encoding
-  // a PNG is not supported (Backend's default).
+  // device pixels and is a cpu_raster; there is no GPU surface and no
+  // infinite one; the invalid resizes change nothing; a frame on a
+  // foreign surface renders nothing and ends nothing, ending a frame on
+  // another surface keeps it open; releasing an image keeps the next
+  // handle distinct; encoding a PNG is not supported (Backend's default).
   // Why it matters: The platform hands any surface back to the backend
   // it got it from; the fallback backend must stay consistent when it is
   // handed something else (specification 12).
@@ -217,6 +218,7 @@ TEST(DumpBackendTest, WindowSurfacesAndForeignSurfaces) {
   // Given
   DumpBackend backend;
   const extension::NativeWindow window{.size = {100, 50}, .scale = 2};
+  const float inf = std::numeric_limits<float>::infinity();
   ForeignSurface foreign;
   Canvas canvas({0, 0, 10, 10});
   canvas.fill_rect({0, 0, 10, 10}, Paint{});
@@ -235,6 +237,13 @@ TEST(DumpBackendTest, WindowSurfacesAndForeignSurfaces) {
   backend.resize_surface(*surface, {0, 20}, 1);
   backend.resize_surface(*surface, {20, 20},
                          std::numeric_limits<float>::quiet_NaN());
+  backend.resize_surface(*surface, {inf, 20}, 1);
+  backend.resize_surface(*surface, {20, 20}, 0);
+  backend.resize_surface(*surface, {20, 20}, inf);
+  const extension::SurfaceRef endless =
+      backend.create_offscreen_surface({inf, 10}, 1);
+  const extension::SurfaceRef endless_scale =
+      backend.create_offscreen_surface({10, 10}, inf);
   backend.begin_frame(foreign, {1, 1, 1, 1});
   backend.render(*list, {0, 0});
   backend.end_frame(foreign);
@@ -253,6 +262,8 @@ TEST(DumpBackendTest, WindowSurfacesAndForeignSurfaces) {
   EXPECT_EQ(surface->scale(), 2.0F);
   EXPECT_EQ(surface->kind(), extension::SurfaceKind::cpu_raster);
   EXPECT_EQ(gpu, nullptr);
+  EXPECT_EQ(endless, nullptr);
+  EXPECT_EQ(endless_scale, nullptr);
   EXPECT_EQ(dynamic_cast<DumpSurface&>(*surface).text(),
             "frame device=[200 100] scale=2 clear=(0 0 0 1)\n"
             "render offset=(1 2)\n"
