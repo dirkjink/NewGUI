@@ -10,9 +10,11 @@
 #include <libngui/widgets/tool_tip.hpp>
 
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -44,6 +46,8 @@ constexpr std::uint32_t msg_ask = four_char_code("ASK ");
 constexpr std::uint32_t msg_detach = four_char_code("DTCH");
 constexpr std::uint32_t msg_remove_tip = four_char_code("RMTP");
 constexpr std::uint32_t msg_close_all = four_char_code("CLAL");
+constexpr std::uint32_t msg_show_tip = four_char_code("SHTP");
+constexpr std::uint32_t msg_hide_tip = four_char_code("HDTP");
 
 // A view with a tooltip for each half: "Left" and "Right".
 class HalvesView : public View {
@@ -71,7 +75,12 @@ class HalvesView : public View {
 // right corner. It answers msg_ask with its popups and the tooltip's frame
 // and text; msg_detach removes the tipped view, msg_remove_tip the sticky
 // view's tooltip; msg_close_all asks close_popup() for every popup and answers
-// how many it gave back.
+// how many it gave back. msg_show_tip shows a TextToolTip with its "text" (a
+// custom ToolTip with a 30 × 20 view if "custom", none if "null"), alignment
+// "h" and "v" (if given) and "sticky", at "where" on the screen through
+// ToolTipManager::show_tip(), for the view named "owner" (none if empty, a
+// view outside the window for "loose"); msg_hide_tip calls
+// ToolTipManager::hide_tip(). Both answer.
 class TipWindow : public Window {
  public:
   explicit TipWindow(gfx::Rect frame) : Window(frame, "tips") {
@@ -102,6 +111,16 @@ class TipWindow : public Window {
   }
 
   void message_received(Message* message) override {
+    if (message->what == msg_show_tip) {
+      show_tip(*message);
+      (void)message->send_reply(Message(msg_show_tip));
+      return;
+    }
+    if (message->what == msg_hide_tip) {
+      widgets::ToolTipManager::hide_tip();
+      (void)message->send_reply(Message(msg_hide_tip));
+      return;
+    }
     if (message->what == msg_detach) {
       detached_ = remove_child(find_view("tipped"));
       return;
@@ -147,8 +166,45 @@ class TipWindow : public Window {
   }
 
  private:
+  void show_tip(const Message& message) {
+    std::shared_ptr<widgets::ToolTip> tip;
+    if (message.get_bool("null", false)) {
+      widgets::ToolTipManager::show_tip(
+          nullptr, message.get_point("where", {0, 0}), find_view("tipped"));
+      return;
+    }
+    if (message.get_bool("custom", false)) {
+      tip = std::make_shared<widgets::ToolTip>(std::make_unique<View>(
+          gfx::Rect{0, 0, 30, 20}, "custom", ResizingMode{}, ViewFlags{}));
+    } else {
+      tip = std::make_shared<widgets::TextToolTip>(
+          message.get_string("text", ""));
+    }
+    layout::Alignment alignment = tip->alignment();
+    if (message.has_int32("h")) {
+      alignment.horizontal =
+          static_cast<layout::HorizontalAlignment>(message.get_int32("h", 0));
+    }
+    if (message.has_int32("v")) {
+      alignment.vertical =
+          static_cast<layout::VerticalAlignment>(message.get_int32("v", 0));
+    }
+    tip->set_alignment(alignment);
+    tip->set_sticky(message.get_bool("sticky", false));
+    const std::string owner(message.get_string("owner", "tipped"));
+    const View* view = nullptr;
+    if (owner == "loose") {
+      view = &loose_;
+    } else if (!owner.empty()) {
+      view = find_view(owner);
+    }
+    widgets::ToolTipManager::show_tip(tip, message.get_point("where", {0, 0}),
+                                      view);
+  }
+
   std::unique_ptr<View> detached_;
   std::vector<std::unique_ptr<View>> closed_;
+  View loose_{gfx::Rect{0, 0, 10, 10}, "loose", ResizingMode{}, ViewFlags{}};
 };
 
 // What a TipWindow answers.
@@ -218,6 +274,36 @@ class RunningTips {
     EXPECT_TRUE(window_.send_message(what).has_value());
   }
 
+  // Shows the tip of \a request (see TipWindow) at once.
+  void show_tip(Message request) {
+    request.what = msg_show_tip;
+    Message reply;
+    EXPECT_TRUE(window_.send_message(request, &reply).has_value());
+  }
+
+  // ToolTipManager::hide_tip() on the window's thread.
+  void hide_tip() {
+    Message reply;
+    EXPECT_TRUE(
+        window_.send_message(Message(msg_hide_tip), &reply).has_value());
+  }
+
+  // The mouse moved to \a where on the screen, over the popup of the tip,
+  // in its coordinates, as the window system sends it.
+  void move_over_tip(gfx::Point where) {
+    const std::vector<test::FakeWindow*> windows = platform_->windows();
+    if (windows.empty() || !windows.back()->is_tool_tip()) {
+      ADD_FAILURE() << "no tooltip popup";
+      return;
+    }
+    test::FakeWindow* popup = windows.back();
+    const gfx::Rect frame = popup->frame();
+    Message message(msg_mouse_moved);
+    (void)message.add_point("where", {where.x - frame.x0, where.y - frame.y0});
+    (void)message.add_int32("buttons", 0);
+    popup->send(message);
+  }
+
   // The popups close_popup() gave back when asked for each one.
   std::int32_t close_all() {
     Message reply;
@@ -284,7 +370,8 @@ class RunningTips {
 TEST(ToolTipTest, TipsAndTheManagerHaveHaikusDefaults) {
   // What is tested: A new TextToolTip, its text changed; one of two
   // lines; a view given a text twice, then an empty one; the manager's
-  // delays set beyond their limits.
+  // delays set beyond their limits; a ToolTip with a view of its own,
+  // destroyed.
   // Success criteria: Haiku's defaults: right of and below the mouse
   // (alignment Right, Bottom), at the big spacing (ceil(11 · 1.8) = 20)
   // in both directions, not sticky; the content is a read-only text view
@@ -292,7 +379,8 @@ TEST(ToolTipTest, TipsAndTheManagerHaveHaikusDefaults) {
   // off word wrap scrolled to the caret). A second text changes the view's text
   // tooltip instead of making a new one; an empty text removes it. The show
   // delay stays within 10 ms .. 3 s (750 ms by default), the hide delay within
-  // 0 .. 500 ms (50 ms by default).
+  // 0 .. 500 ms (50 ms by default). A ToolTip made with a view shows that
+  // view, and goes with it.
   // Why it matters: Applications rely on Haiku's defaults and limits.
   //
   // Given
@@ -321,6 +409,13 @@ TEST(ToolTipTest, TipsAndTheManagerHaveHaikusDefaults) {
   const Clock::Time longest_hide = widgets::ToolTipManager::hide_delay();
   widgets::ToolTipManager::set_show_delay(show_delay);
   widgets::ToolTipManager::set_hide_delay(hide_delay);
+  auto own_view = std::make_unique<View>(gfx::Rect{0, 0, 30, 20}, "own",
+                                         ResizingMode{}, ViewFlags{});
+  const View* given_view = own_view.get();
+  std::unique_ptr<widgets::ToolTip> custom =
+      std::make_unique<widgets::ToolTip>(std::move(own_view));
+  const bool keeps_view = custom->view() == given_view;
+  custom.reset();
 
   // Then
   EXPECT_EQ(tip.alignment(),
@@ -346,6 +441,7 @@ TEST(ToolTipTest, TipsAndTheManagerHaveHaikusDefaults) {
   EXPECT_EQ(longest_show, 3s);
   EXPECT_EQ(shortest_hide, 0ms);
   EXPECT_EQ(longest_hide, 500ms);
+  EXPECT_TRUE(keeps_view);
   text::TextSystem::set_default(nullptr);
 }
 
@@ -640,6 +736,281 @@ TEST(ToolTipTest, AtTheScreensEdgeTheTipGoesToTheOtherSide) {
   EXPECT_EQ(shown.text, "Corner");
   EXPECT_EQ(shown.frame.x1, 798 + 1);
   EXPECT_EQ(shown.frame.y1, 570 + 1 + 1);
+}
+
+// A request to show the tip \a text at \a where with the alignment \a h and
+// \a v.
+Message tip_request(std::string_view text, gfx::Point where,
+                    layout::HorizontalAlignment h,
+                    layout::VerticalAlignment v) {
+  Message request(msg_show_tip);
+  (void)request.add_string("text", text);
+  (void)request.add_point("where", where);
+  (void)request.add_int32("h", static_cast<std::int32_t>(h));
+  (void)request.add_int32("v", static_cast<std::int32_t>(v));
+  return request;
+}
+
+// \a count lines of \a width bytes.
+std::string lines(int count, std::size_t width) {
+  std::string text;
+  for (int i = 0; i < count; i++) {
+    if (i > 0) {
+      text += '\n';
+    }
+    text += std::string(width, 'x');
+  }
+  return text;
+}
+
+// The frame of the tip \a text shown by \a tips at \a where with the
+// alignment \a h and \a v.
+gfx::Rect frame_of(RunningTips& tips, std::string_view text, gfx::Point where,
+                   layout::HorizontalAlignment h, layout::VerticalAlignment v) {
+  tips.show_tip(tip_request(text, where, h, v));
+  return tips.ask().frame;
+}
+
+TEST(ToolTipTest, ATipIsPlacedByItsAlignment) {
+  // What is tested: On the 800 × 600 screen (2 pixels kept free at each
+  // edge, Haiku's inclusive right and bottom 797), tips shown through
+  // ToolTipManager::show_tip(), 20 pixels from the mouse: "Hello" (62 ×
+  // 30 with its border) left, centered and right of the mouse at (300,
+  // 300) and near the edges; five lines (62 × 86) in the middle, above
+  // and below the mouse, near the top and the bottom edge.
+  // Success criteria: Left: ending 18 pixels left of the mouse (282),
+  // or at the left edge (1). Centered: its content's middle 20 pixels
+  // right of the mouse (x0 289.5), else kept at the edge (1, or ending
+  // at 799); centered in the middle goes below instead. Middle: its
+  // middle 20 pixels below the mouse (y0 277.5), kept inside at the top
+  // (1) and the bottom (599); in the middle, a tip that does not fit
+  // beside the mouse goes below it. Above: ending 18 pixels above the
+  // mouse (282); with no room above it goes below (29).
+  // Why it matters: Haiku's tooltips honor their alignment and stay on
+  // the screen.
+  //
+  // Given
+  RunningTips tips;
+  using H = layout::HorizontalAlignment;
+  using V = layout::VerticalAlignment;
+  const std::string five = lines(5, 3);
+  const gfx::Point middle{300, 300};
+
+  // When
+  const gfx::Rect right = frame_of(tips, "Hello", middle, H::right, V::bottom);
+  const gfx::Rect left = frame_of(tips, "Hello", middle, H::left, V::bottom);
+  const gfx::Rect left_edge =
+      frame_of(tips, "Hello", {10, 300}, H::left, V::bottom);
+  const gfx::Rect center =
+      frame_of(tips, "Hello", middle, H::center, V::bottom);
+  const gfx::Rect center_middle =
+      frame_of(tips, "Hello", middle, H::center, V::middle);
+  const gfx::Rect center_left =
+      frame_of(tips, "Hello", {5, 300}, H::center, V::bottom);
+  const gfx::Rect center_right =
+      frame_of(tips, "Hello", {795, 300}, H::center, V::bottom);
+  const gfx::Rect beside = frame_of(tips, five, middle, H::right, V::middle);
+  const gfx::Rect no_room_beside =
+      frame_of(tips, five, {790, 300}, H::right, V::middle);
+  const gfx::Rect at_top = frame_of(tips, five, {300, 5}, H::left, V::middle);
+  const gfx::Rect at_bottom =
+      frame_of(tips, five, {300, 595}, H::left, V::middle);
+  const gfx::Rect above = frame_of(tips, five, middle, H::right, V::top);
+  const gfx::Rect no_room_above =
+      frame_of(tips, five, {300, 10}, H::right, V::top);
+
+  // Then
+  EXPECT_EQ(right, (gfx::Rect{319, 319, 381, 349}));
+  EXPECT_EQ(left, (gfx::Rect{220, 319, 282, 349}));
+  EXPECT_EQ(left_edge, (gfx::Rect{1, 319, 63, 349}));
+  EXPECT_EQ(center, (gfx::Rect{289.5F, 319, 351.5F, 349}));
+  EXPECT_EQ(center_middle, center);
+  EXPECT_EQ(center_left, (gfx::Rect{1, 319, 63, 349}));
+  EXPECT_EQ(center_right, (gfx::Rect{737, 319, 799, 349}));
+  EXPECT_EQ(beside, (gfx::Rect{319, 277.5F, 381, 363.5F}));
+  EXPECT_EQ(no_room_beside, (gfx::Rect{737, 319, 799, 405}));
+  EXPECT_EQ(at_top, (gfx::Rect{220, 1, 282, 87}));
+  EXPECT_EQ(at_bottom, (gfx::Rect{220, 513, 282, 599}));
+  EXPECT_EQ(above, (gfx::Rect{319, 196, 381, 282}));
+  EXPECT_EQ(no_room_above, (gfx::Rect{319, 29, 381, 115}));
+}
+
+TEST(ToolTipTest, ATipLargerThanTheRoomIsCut) {
+  // What is tested: Tips too large for the 800 × 600 screen, shown
+  // through ToolTipManager::show_tip() at (300, 300) unless said: 30
+  // lines (436 high) above and below the mouse; 50 lines of 130 bytes
+  // (wider than the screen) with the mouse at (300, 500) and at (300,
+  // 100) and (300, 299.5), the middle of the room; 50 lines of 3 bytes
+  // left of the mouse at (300, 300).
+  // Success criteria: Fitting neither above nor below, a tip goes to the
+  // middle - from the last side tried, as in Haiku: above first, it ends
+  // at 558.5; below first, at the top (1). A tip wider than the screen is
+  // as wide as the room (1 .. 799) and, in the lower half, cut to the
+  // room above the mouse (1 .. 482); in the upper half, to the room below
+  // it (119 .. 599); with the mouse in the middle, where neither half is
+  // larger, it is not cut beside the mouse but to the screen (1 .. 599). One
+  // taller than the screen is cut to it (1 .. 599). Why it matters: However
+  // large its content, a tooltip stays wholly on the screen, as in Haiku.
+  //
+  // Given
+  RunningTips tips;
+  using H = layout::HorizontalAlignment;
+  using V = layout::VerticalAlignment;
+  const std::string tall = lines(30, 3);
+  const std::string huge = lines(50, 130);
+  const gfx::Point middle{300, 300};
+
+  // When
+  const gfx::Rect tall_above = frame_of(tips, tall, middle, H::right, V::top);
+  const gfx::Rect tall_below =
+      frame_of(tips, tall, middle, H::right, V::bottom);
+  const gfx::Rect huge_low =
+      frame_of(tips, huge, {300, 500}, H::right, V::bottom);
+  const gfx::Rect huge_high =
+      frame_of(tips, huge, {300, 100}, H::right, V::bottom);
+  const gfx::Rect huge_middle =
+      frame_of(tips, huge, {300, 299.5F}, H::right, V::bottom);
+  const gfx::Rect taller =
+      frame_of(tips, lines(50, 3), middle, H::left, V::middle);
+
+  // Then
+  EXPECT_EQ(tall_above, (gfx::Rect{319, 122.5F, 381, 558.5F}));
+  EXPECT_EQ(tall_below, (gfx::Rect{319, 1, 381, 437}));
+  EXPECT_EQ(huge_low, (gfx::Rect{1, 1, 799, 482}));
+  EXPECT_EQ(huge_high, (gfx::Rect{1, 119, 799, 599}));
+  EXPECT_EQ(huge_middle, (gfx::Rect{1, 1, 799, 599}));
+  EXPECT_EQ(taller.y0, 1);
+  EXPECT_EQ(taller.y1, 599);
+  EXPECT_EQ(taller.x1, 282);
+}
+
+TEST(ToolTipTest, TheManagerShowsAndHidesTipsAtOnce) {
+  // What is tested: ToolTipManager::manager() twice; show_tip() for no
+  // view, for a view outside any window, of no tip, for the view "tipped"
+  // (a text tip and a custom ToolTip with a 30 × 20 view); hide_tip() on the
+  // window's thread before any tip, twice, and from the test's thread;
+  // with a hide delay of 0; then a key and a view removed.
+  // Success criteria: manager() is always the same. Without a view, for a
+  // view without a window, or without a tip, nothing shows. For "tipped" the
+  // tip shows at once at its place (319, 319 for the mouse at 300, 300); the
+  // custom tip shows its own view, with the border and half the spacing
+  // around it (30 + 14 by 20 + 14). hide_tip() hides it after the hide
+  // delay, a second call changes nothing; from a thread without a window
+  // it does nothing. With a hide delay of 0 it goes at once; a tip shown
+  // anew before the window closes the hidden one stays. Without a tip,
+  // hide_tip(), a key and a view leaving change nothing.
+  // Why it matters: Haiku's BToolTipManager lets views show and hide
+  // tips themselves, e.g. for a part of a view or after a click.
+  //
+  // Given
+  RunningTips tips;
+  Message request =
+      tip_request("Hello", {300, 300}, layout::HorizontalAlignment::right,
+                  layout::VerticalAlignment::bottom);
+
+  // When
+  const widgets::ToolTipManager* first_manager =
+      widgets::ToolTipManager::manager();
+  const widgets::ToolTipManager* second_manager =
+      widgets::ToolTipManager::manager();
+  tips.hide_tip();
+  (void)request.replace_string("owner", "");
+  (void)request.add_string("owner", "");
+  tips.show_tip(request);
+  const TipState for_none = tips.ask();
+  (void)request.replace_string("owner", "loose");
+  tips.show_tip(request);
+  const TipState for_loose = tips.ask();
+  (void)request.replace_string("owner", "tipped");
+  (void)request.add_bool("null", true);
+  tips.show_tip(request);
+  const TipState for_no_tip = tips.ask();
+  (void)request.replace_bool("null", false);
+  tips.show_tip(request);
+  const TipState shown = tips.ask();
+  widgets::ToolTipManager::hide_tip();
+  const TipState after_foreign_hide = tips.ask();
+  tips.hide_tip();
+  tips.hide_tip();
+  tips.wait(49ms);
+  const TipState hiding = tips.ask();
+  tips.wait(1ms);
+  const TipState hidden = tips.ask();
+  (void)request.add_bool("custom", true);
+  tips.show_tip(request);
+  const TipState custom = tips.ask();
+  widgets::ToolTipManager::set_hide_delay(Clock::Time::zero());
+  tips.hide_tip();
+  const TipState at_once = tips.ask();
+  // hidden, and shown anew before the window closes the hidden one
+  tips.show_tip(request);
+  tips.send(msg_hide_tip);
+  tips.show_tip(request);
+  const TipState shown_anew = tips.ask();
+  tips.hide_tip();
+  const TipState closed = tips.ask();
+  // nothing to hide, nothing for keys and views leaving
+  tips.hide_tip();
+  tips.key('a');
+  tips.send(msg_detach);
+  const TipState after_close = tips.ask();
+  widgets::ToolTipManager::set_hide_delay(50ms);
+
+  // Then
+  EXPECT_NE(first_manager, nullptr);
+  EXPECT_EQ(first_manager, second_manager);
+  EXPECT_EQ(for_none.popups, 0);
+  EXPECT_EQ(for_loose.popups, 0);
+  EXPECT_EQ(for_no_tip.popups, 0);
+  ASSERT_EQ(shown.popups, 1);
+  EXPECT_EQ(shown.text, "Hello");
+  EXPECT_EQ(shown.frame.x0, 319);
+  EXPECT_EQ(shown.frame.y0, 319);
+  EXPECT_EQ(after_foreign_hide.popups, 1);
+  EXPECT_EQ(hiding.popups, 1);
+  EXPECT_EQ(hidden.popups, 0);
+  ASSERT_EQ(custom.popups, 1);
+  EXPECT_EQ(custom.text, "");
+  EXPECT_EQ(custom.frame, (gfx::Rect{319, 319, 319 + 44, 319 + 34}));
+  EXPECT_EQ(at_once.popups, 0);
+  EXPECT_EQ(shown_anew.popups, 1);
+  EXPECT_EQ(closed.popups, 0);
+  EXPECT_EQ(after_close.popups, 0);
+}
+
+TEST(ToolTipTest, TheMouseOverTheTipClosesOrMovesIt) {
+  // What is tested: The tip "Hello" shown through show_tip() at (300,
+  // 300), then the mouse moved onto its popup (325, 325), as a window
+  // system sends it when the mouse reaches the tip; the same with a sticky
+  // tip.
+  // Success criteria: A tip that is not sticky closes at once. A sticky
+  // tip follows the mouse: its border 19 pixels right of and below
+  // (325, 325).
+  // Why it matters: A tooltip must not catch the mouse (Haiku's
+  // ToolTipView::MouseMoved()); a sticky tip stays with the mouse.
+  //
+  // Given
+  RunningTips tips;
+  Message request =
+      tip_request("Hello", {300, 300}, layout::HorizontalAlignment::right,
+                  layout::VerticalAlignment::bottom);
+
+  // When
+  tips.show_tip(request);
+  const TipState shown = tips.ask();
+  tips.move_over_tip({325, 325});
+  const TipState plain = tips.ask();
+  (void)request.add_bool("sticky", true);
+  tips.show_tip(request);
+  tips.move_over_tip({325, 325});
+  const TipState sticky = tips.ask();
+
+  // Then
+  EXPECT_EQ(shown.popups, 1);
+  EXPECT_EQ(plain.popups, 0);
+  ASSERT_EQ(sticky.popups, 1);
+  EXPECT_EQ(sticky.frame.x0, 344);
+  EXPECT_EQ(sticky.frame.y0, 344);
 }
 
 }  // namespace
