@@ -291,4 +291,60 @@ TEST(WindowPopupTest, AnOpenPopupFollowsColorsLookAndTheWindowsScale) {
   EXPECT_EQ(width_at_2, 2 * width_at_1);
 }
 
+TEST(WindowPopupTest, APopupWindowFollowsTheSizeOfItsView) {
+  // What is tested: open_popup() of nullptr; a popup of 80 × 60 opened,
+  // then its view resized to 120 × 90 and moved by 10, 10.
+  // Success criteria: nullptr is refused (nullptr back); the popup's
+  // window of the window system follows its view: 120 × 90, 10 further
+  // right and down.
+  // Why it matters: A menu that grows (an item added while it is open)
+  // needs a larger window, or its new items would be cut off.
+  //
+  // Given
+  const TestEnvironment environment;
+  Application app("application/x-vnd.ngui-window-popup-test");
+  Driver driver(app);
+  auto seen = std::make_shared<Seen>();
+  auto owned = std::make_unique<HostWindow>(seen);
+  owned->show();
+  const Messenger host = *Looper::run(std::move(owned));
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const WindowRef window = driver.window("Host");
+  bool refused_nothing = false;
+  (void)window.find("keys").run([&](View& view) {
+    Window& target = *view.window();
+    refused_nothing = target.open_popup(nullptr) == nullptr;
+    (void)target.open_popup(std::make_unique<NotingView>(
+        gfx::Rect{150, 150, 230, 210}, "popup", seen));
+  });
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  HeadlessWindow* popup = nullptr;
+  for (HeadlessWindow* candidate : driver.platform().windows()) {
+    if (candidate->is_popup() &&
+        candidate->parent() == window.platform_window()) {
+      popup = candidate;
+    }
+  }
+  ASSERT_NE(popup, nullptr);
+  const gfx::Rect before = popup->frame();
+
+  // When
+  (void)window.find("keys").run([](View& view) {
+    View* root = view.window()->popup_at(0);
+    root->resize_to(120, 90);
+    root->move_by(10, 10);
+  });
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const gfx::Rect after = popup->frame();
+  (void)host.send_message(msg_quit_requested);
+  (void)host.wait_for_looper_quit();
+
+  // Then
+  EXPECT_TRUE(refused_nothing);
+  EXPECT_EQ(after.width(), 120);
+  EXPECT_EQ(after.height(), 90);
+  EXPECT_EQ(after.x0, before.x0 + 10);
+  EXPECT_EQ(after.y0, before.y0 + 10);
+}
+
 }  // namespace

@@ -13,6 +13,7 @@
 // is read once.
 
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -22,6 +23,7 @@
 
 #include <gtest/gtest.h>
 
+#include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/cursor.hpp>
@@ -535,6 +537,45 @@ TEST(WindowFrameTrackingTest, TheFrameTraceTellsWhatAPressDoes) {
                        "the frame\n"),
             std::string::npos)
       << trace;
+}
+
+TEST(WindowFrameTrackingTest, AssistiveTechnologyGetsBoundsInsideTheFrame) {
+  // What is tested: A window with NewGUI's frame whose platform window
+  //   says that assistive technology listens: the tree the window hands to
+  //   the platform, compared with the window's own tree.
+  // Success criteria: The platform gets the same nodes, each moved by the
+  //   content's offset in the platform's window (8, 28), as the frame lies
+  //   around the content there.
+  // Why it matters: A screen reader highlights the node at its bounds on
+  //   the screen; without the frame's offset the outline would sit up and
+  //   left of the view it reads.
+  //
+  // Given
+  const TestEnvironment environment;
+  const RingFrame look;
+  RingApp app;
+  const gfx::Point offset = app.platform()->frame_layout().content_offset;
+
+  // When
+  app.platform()->set_accessibility_active(true);
+  (void)app.drive().wait_for_idle();
+  (void)app.window().find("probe").run([](View& view) { view.invalidate(); });
+  (void)app.drive().wait_for_idle();
+  const accessibility::AccessibleTree shown =
+      app.platform()->last_accessible_tree().value_or(
+          accessibility::AccessibleTree{});
+  const accessibility::AccessibleTree own = app.window().accessible_tree();
+
+  // Then
+  EXPECT_EQ(offset, (gfx::Point{8, 28}));
+  ASSERT_EQ(shown.nodes.size(), own.nodes.size());
+  ASSERT_FALSE(own.nodes.empty());
+  for (std::size_t i = 0; i < own.nodes.size(); i++) {
+    const gfx::Rect bounds = own.nodes[i].bounds;
+    EXPECT_EQ(shown.nodes[i].bounds,
+              (gfx::Rect{bounds.x0 + offset.x, bounds.y0 + offset.y,
+                         bounds.x1 + offset.x, bounds.y1 + offset.y}));
+  }
 }
 
 }  // namespace
