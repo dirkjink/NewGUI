@@ -1276,6 +1276,49 @@ TEST(TextViewKeysTest, ControlAndEdgesTurnWordAndLineKeysIntoPlainOnes) {
   EXPECT_EQ(indented.start, 3);
 }
 
+TEST(TextViewKeysTest, ShiftKeysThatCannotMoveKeepTheSelection) {
+  // What is tested: In "ab\ncd": Shift+Page Up and Shift+Home from the
+  //   start (caret at 0, nothing selected), Shift+Page Down and Shift+End
+  //   from the end (caret at 5); then the alignment set to right and to
+  //   center.
+  // Success criteria: Keys that cannot move the caret leave the selection
+  //   empty where it was (0 to 0, 5 to 5). The text keeps its contents
+  //   under either alignment, and the first line's start moves right
+  //   (right) and back left of it (center).
+  // Why it matters: Haiku's BTextView extends a selection only when the
+  //   caret moves; at the edges nothing must be selected by accident.
+  //
+  // Given
+  Editing editing("ab\ncd");
+
+  // When
+  editing.select(0, 0);
+  editing.key(keys::page_up, Modifier::shift);
+  editing.key(keys::home, Modifier::shift);
+  const TextState at_start = editing.state();
+  editing.select(5, 5);
+  editing.key(keys::page_down, Modifier::shift);
+  editing.key(keys::end, Modifier::shift);
+  const TextState at_end = editing.state();
+  float left = 0;
+  float right = 0;
+  float center = 0;
+  editing.run([&](widgets::TextView& view) {
+    left = view.point_at(0).x;
+    view.set_alignment(layout::HorizontalAlignment::right);
+    right = view.point_at(0).x;
+    view.set_alignment(layout::HorizontalAlignment::center);
+    center = view.point_at(0).x;
+  });
+
+  // Then
+  EXPECT_EQ(at_start, (TextState{"ab\ncd", 0, 0}));
+  EXPECT_EQ(at_end, (TextState{"ab\ncd", 5, 5}));
+  EXPECT_GT(right, left);
+  EXPECT_GT(center, left);
+  EXPECT_LT(center, right);
+}
+
 // Which items of the popup menus open in the window of \a view are
 // enabled, by label.
 std::vector<std::string> enabled_items(const widgets::TextView& view) {
