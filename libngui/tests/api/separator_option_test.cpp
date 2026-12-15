@@ -16,6 +16,7 @@
 #include <libngui/widgets/option_pop_up.hpp>
 #include <libngui/widgets/separator.hpp>
 
+#include <algorithm>
 #include <chrono>
 #include <cstdint>
 #include <memory>
@@ -468,6 +469,134 @@ TEST(OptionPopUpTest, ALayoutedPopUpSelectsByValueAndName) {
   EXPECT_EQ(no_value.error().code, ErrorCode::not_found);
   EXPECT_EQ(no_name.error().code, ErrorCode::not_found);
   EXPECT_EQ(pop_up.value(), 2);
+}
+
+TEST(OptionPopUpTest, EveryConstructorSizesItselfByItsLabel) {
+  // What is tested: With the fixed text system (7 pixels a byte, ascent 9,
+  // descent 3, leading 1): a fixed-size pop-up "Mode:" made with a frame,
+  // a layout pop-up "Color:" made without one, a pop-up without a label;
+  // get_preferred_size() with and without out pointers,
+  // resize_to_preferred(); all three attached to a window; set_label("").
+  // Success criteria: The preferred width is the menu field's plus the
+  // label (7 a byte), 8 and 25; the height at least 9 + 3 + 1 + 10 + 1 =
+  // 24. resize_to_preferred() takes that size and puts the divider 8 after
+  // the label. Attached, the divider is after the label, or at 0 without
+  // one; the layout pop-up has a menu field; set_label("") puts the
+  // divider at 0.
+  // Why it matters: Haiku's three BOptionPopUp constructors; the label
+  // and its space are part of the control's size.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  Window window({0, 0, 400, 300}, "options");
+  auto* fixed = dynamic_cast<widgets::OptionPopUp*>(
+      window.add_child(std::make_unique<widgets::OptionPopUp>(
+          gfx::Rect{0, 0, 150, 24}, "mode", "Mode:", nullptr, true)));
+  auto* unlabeled = dynamic_cast<widgets::OptionPopUp*>(
+      window.add_child(std::make_unique<widgets::OptionPopUp>(
+          gfx::Rect{0, 40, 150, 64}, "plain", "", nullptr)));
+  widgets::OptionPopUp layouted("color", "Color:", nullptr);
+  ASSERT_TRUE(fixed->add_option("Fast", 1).has_value());
+  ASSERT_TRUE(layouted.add_option("Red", 1).has_value());
+
+  // When
+  float field_width = 0;
+  float field_height = 0;
+  fixed->menu_field()->get_preferred_size(&field_width, &field_height);
+  float width = 0;
+  float height = 0;
+  fixed->get_preferred_size(&width, &height);
+  float width_only = 0;
+  fixed->get_preferred_size(&width_only, nullptr);
+  float height_only = 0;
+  fixed->get_preferred_size(nullptr, &height_only);
+  fixed->resize_to_preferred();
+  const gfx::Rect resized = fixed->bounds();
+  const float resized_divider = fixed->menu_field()->divider();
+  const float unlabeled_divider = unlabeled->menu_field()->divider();
+  fixed->set_label("");
+  const float divider_without_label = fixed->menu_field()->divider();
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(width, field_width + (5 * 7) + 8 + 25);
+  EXPECT_EQ(height, std::max(field_height, 24.0F));
+  EXPECT_EQ(width_only, width);
+  EXPECT_EQ(height_only, height);
+  EXPECT_EQ(resized.width(), width);
+  EXPECT_EQ(resized.height(), height);
+  EXPECT_EQ(resized_divider, (5 * 7) + 8);
+  EXPECT_EQ(unlabeled_divider, 0);
+  EXPECT_EQ(divider_without_label, 0);
+  ASSERT_NE(layouted.menu_field(), nullptr);
+  EXPECT_EQ(layouted.count_options(), 1);
+  EXPECT_EQ(layouted.value(), 1);
+}
+
+TEST(OptionPopUpTest, ItemsWithoutAValueAreSkipped) {
+  // What is tested: A pop-up with the options One (1) and Two (2) and an
+  // item "Plain" added to its menu without a message: set_value(2),
+  // set_value(5) that no option has, get_option_at() of the plain item,
+  // of One for its name only and of an index past the end;
+  // add_option_at() at index -1; selected_option() with nothing marked
+  // and with the plain item marked; get_accessible_info(nullptr).
+  // Success criteria: set_value(2) marks Two, past the plain item;
+  // set_value(5) keeps the mark on Two but the value is 5. The plain item
+  // has its name but leaves the value as it was (9); One gives its name;
+  // past the end there is no option; index -1 is out_of_range. With no
+  // item marked selected_option() is -1; with the plain item marked it is
+  // 0 and the value stays 9. A null info is ignored.
+  // Why it matters: Programs add their own items (a separator, a
+  // command) to the menu of a pop-up; they must not be taken for options.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::OptionPopUp pop_up({0, 0, 200, 24}, "count", "Count:", nullptr);
+  widgets::Menu* menu = pop_up.menu_field()->menu();
+  menu->add_item(std::make_unique<widgets::MenuItem>("Plain", nullptr));
+  ASSERT_TRUE(pop_up.add_option("One", 1).has_value());
+  ASSERT_TRUE(pop_up.add_option("Two", 2).has_value());
+  widgets::OptionPopUp empty({0, 0, 200, 24}, "empty", "Empty:", nullptr);
+  empty.menu_field()->menu()->add_item(
+      std::make_unique<widgets::MenuItem>("Unmarked", nullptr));
+
+  // When
+  pop_up.set_value(2);
+  const bool two_marked = menu->item_at(2)->is_marked();
+  pop_up.set_value(5);
+  const std::int32_t value = pop_up.value();
+  const bool still_two = menu->item_at(2)->is_marked();
+  std::string_view plain_name;
+  std::int32_t plain_value = 9;
+  const bool plain = pop_up.get_option_at(0, &plain_name, &plain_value);
+  const bool past_end = pop_up.get_option_at(3, nullptr, nullptr);
+  std::string_view name_only;
+  const bool by_name_only = pop_up.get_option_at(1, &name_only, nullptr);
+  const auto before_first = pop_up.add_option_at("Zero", 0, -1);
+  const std::int32_t none_marked = empty.selected_option(nullptr, nullptr);
+  menu->item_at(0)->set_marked(true);
+  std::int32_t marked_value = 9;
+  const std::int32_t marked = pop_up.selected_option(nullptr, &marked_value);
+  pop_up.get_accessible_info(nullptr);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_TRUE(two_marked);
+  EXPECT_EQ(value, 5);
+  EXPECT_TRUE(still_two);
+  EXPECT_TRUE(plain);
+  EXPECT_EQ(plain_name, "Plain");
+  EXPECT_EQ(plain_value, 9);
+  EXPECT_FALSE(past_end);
+  EXPECT_TRUE(by_name_only);
+  EXPECT_EQ(name_only, "One");
+  ASSERT_FALSE(before_first.has_value());
+  EXPECT_EQ(before_first.error().code, ErrorCode::out_of_range);
+  EXPECT_EQ(none_marked, -1);
+  EXPECT_EQ(marked, 0);
+  EXPECT_EQ(marked_value, 9);
 }
 
 }  // namespace
