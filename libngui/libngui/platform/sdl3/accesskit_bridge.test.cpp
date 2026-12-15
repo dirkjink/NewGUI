@@ -423,4 +423,148 @@ TEST(AccessKitBridgeTest, ActionRequestsBecomeMessages) {
   EXPECT_FALSE(scrolled.has_value());
 }
 
+TEST(AccessKitBridgeTest, EveryRoleAndStateHasAccessKitsName) {
+  // What is tested: make_tree_update() of a window whose children have
+  // every role not covered by the other tests, and nodes with the states
+  // mixed, selected, collapsed, read-only and modal, a description, an
+  // assertive live region and a toggle switch that is off; and of an empty
+  // tree.
+  // Success criteria: Each role becomes AccessKit's matching one (a node
+  // without a role or a generic one a GenericContainer); the states,
+  // the description and the live region appear as AccessKit's fields; the
+  // switch is toggled False; the empty tree gives the placeholder window.
+  // Why it matters: Screen readers announce a control by its role and
+  // states; a role mapped wrong reads a menu as a group or a slider as a
+  // button.
+  //
+  // Given
+  using Role = accessibility::AccessibleRole;
+  const std::vector<std::pair<Role, std::string>> roles = {
+      {Role::dialog, "Dialog"},
+      {Role::alert, "AlertDialog"},
+      {Role::group, "Group"},
+      {Role::text_input, "TextInput"},
+      {Role::multiline_text_input, "MultilineTextInput"},
+      {Role::combo_box, "ComboBox"},
+      {Role::list, "ListBox"},
+      {Role::list_item, "ListBoxOption"},
+      {Role::tree, "Tree"},
+      {Role::menu_bar, "MenuBar"},
+      {Role::menu, "Menu"},
+      {Role::menu_item, "MenuItem"},
+      {Role::scroll_bar, "ScrollBar"},
+      {Role::scroll_view, "ScrollView"},
+      {Role::tab_list, "TabList"},
+      {Role::tab, "Tab"},
+      {Role::tab_panel, "TabPanel"},
+      {Role::progress_indicator, "ProgressIndicator"},
+      {Role::splitter, "Splitter"},
+      {Role::image, "Image"},
+      {Role::table, "Table"},
+      {Role::spin_button, "SpinButton"},
+      {Role::color_well, "ColorWell"},
+      {Role::toggle_switch, "Switch"},
+      {Role::none, "GenericContainer"},
+      {Role::generic, "GenericContainer"}};
+  accessibility::AccessibleTree tree;
+  tree.nodes.push_back(
+      make_accessible_node(1, Role::window, "All", {0, 0, 100, 100}, {}));
+  std::uint64_t id = 100;
+  for (const auto& role : roles) {
+    tree.nodes.push_back(
+        make_accessible_node(id, role.first, "", {0, 0, 10, 10}));
+    id++;
+  }
+  accessibility::AccessibleNode mixed =
+      make_accessible_node(2, Role::check_box, "Some", {0, 0, 10, 10});
+  mixed.info.states = accessibility::AccessibleState::mixed |
+                      accessibility::AccessibleState::selected |
+                      accessibility::AccessibleState::read_only;
+  mixed.info.description = "Some of the files";
+  tree.nodes.push_back(mixed);
+  accessibility::AccessibleNode folded =
+      make_accessible_node(3, Role::tree_item, "Folded", {0, 0, 10, 10});
+  folded.info.states = accessibility::AccessibleState::collapsed;
+  folded.info.live = accessibility::AccessibleLive::assertive;
+  tree.nodes.push_back(folded);
+  accessibility::AccessibleNode modal =
+      make_accessible_node(4, Role::dialog, "Modal", {0, 0, 10, 10});
+  modal.info.states = accessibility::AccessibleState::modal;
+  tree.nodes.push_back(modal);
+  tree.focus = 1;
+
+  // When
+  const std::string text =
+      debug_text(platform::details::make_tree_update(tree, 1));
+  const std::string empty = debug_text(
+      platform::details::make_tree_update(accessibility::AccessibleTree{}, 1));
+
+  // Then
+  const auto has = [&](const std::string& part) {
+    return text.find(part) != std::string::npos;
+  };
+  id = 100;
+  for (const auto& role : roles) {
+    EXPECT_TRUE(
+        has("(#" + std::to_string(id) + ", Node { role: " + role.second + ","))
+        << role.second << " in " << text;
+    id++;
+  }
+  EXPECT_TRUE(has("role: Switch, toggled: False")) << text;
+  EXPECT_TRUE(has("toggled: Mixed")) << text;
+  EXPECT_TRUE(has("is_selected: true")) << text;
+  EXPECT_TRUE(has("is_read_only: true")) << text;
+  EXPECT_TRUE(has("description: \"Some of the files\"")) << text;
+  EXPECT_TRUE(has("expanded: false")) << text;
+  EXPECT_TRUE(has("live: Assertive")) << text;
+  EXPECT_TRUE(has("is_modal: true")) << text;
+  EXPECT_NE(empty.find("role: Window"), std::string::npos) << empty;
+  EXPECT_EQ(empty.find("GenericContainer"), std::string::npos) << empty;
+}
+
+TEST(AccessKitBridgeTest, RequestsNewGuiCannotTakeGiveNoMessage) {
+  // What is tested: action_message() of a Click of a node beyond the
+  // int64 range; of a SetValue whose text is null; of a SetValue with data
+  // of another kind (a custom action).
+  // Success criteria: The node beyond int64 gives no message; the two
+  // SetValues give accessible_action messages for their node with neither
+  // "value" nor "number".
+  // Why it matters: Requests that do not fit NewGUI's messages must not
+  // reach a window with a wrong node or a value that was never sent.
+  //
+  // Given
+  accesskit_action_request far{};
+  far.action = ACCESSKIT_ACTION_CLICK;
+  far.target_node = std::uint64_t{1} << 63;
+  accesskit_action_request null_text{};
+  null_text.action = ACCESSKIT_ACTION_SET_VALUE;
+  null_text.target_node = 11;
+  null_text.data.has_value = true;
+  null_text.data.value.tag = ACCESSKIT_ACTION_DATA_VALUE;
+  // AccessKit's C API: a tagged union
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-union-access)
+  null_text.data.value.value = nullptr;
+  accesskit_action_request custom{};
+  custom.action = ACCESSKIT_ACTION_SET_VALUE;
+  custom.target_node = 12;
+  custom.data.has_value = true;
+  custom.data.value.tag = ACCESSKIT_ACTION_DATA_CUSTOM_ACTION;
+
+  // When
+  const auto far_message = platform::details::action_message(far);
+  const auto null_message = platform::details::action_message(null_text);
+  const auto custom_message = platform::details::action_message(custom);
+
+  // Then
+  EXPECT_FALSE(far_message.has_value());
+  if (!null_message.has_value() || !custom_message.has_value()) {
+    FAIL() << "a SetValue gave no message";
+  }
+  EXPECT_EQ(null_message->get_int64("node", 0), 11);
+  EXPECT_FALSE(null_message->has_string("value"));
+  EXPECT_EQ(custom_message->get_int64("node", 0), 12);
+  EXPECT_FALSE(custom_message->has_string("value"));
+  EXPECT_FALSE(custom_message->has_double("number"));
+}
+
 }  // namespace
