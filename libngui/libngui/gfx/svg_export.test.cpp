@@ -5,6 +5,7 @@
  */
 
 #include <libngui/error.hpp>
+#include <libngui/gfx/color.hpp>
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/export_backend.hpp>
 #include <libngui/gfx/extension/backend.hpp>
@@ -13,6 +14,7 @@
 #include <libngui/gfx/linear_gradient.hpp>
 #include <libngui/gfx/paint.hpp>
 #include <libngui/gfx/path.hpp>
+#include <libngui/gfx/rrect.hpp>
 #include <libngui/gfx/svg_export_backend.hpp>
 #include <libngui/text/text_system.hpp>
 
@@ -20,7 +22,9 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <ios>
+#include <limits>
 #include <optional>
 #include <span>
 #include <sstream>
@@ -436,6 +440,380 @@ TEST(SvgExportTest, EmbeddedImagesArePngs) {
   EXPECT_EQ(gfx::details::base64(std::span(man).first(1)), "TQ==");
   EXPECT_EQ(gfx::details::base64(std::span(man).first(2)), "TWE=");
   EXPECT_EQ(gfx::details::base64(man), "TWFu");
+}
+
+// The fixed metrics, the outlines of OutlineText, and two fonts: font 2
+// "Other" and font 3 "Serif & <Co>" in italic.
+class ItalicText : public OutlineText {
+ public:
+  [[nodiscard]] std::vector<text::FontFamilyStyle> styles() const override {
+    return {{.family = "Other",
+             .style = "Regular",
+             .font = 2,
+             .face = text::FontFace::regular,
+             .fixed = false},
+            {.family = "Serif & <Co>",
+             .style = "Italic",
+             .font = 3,
+             .face = text::FontFace::italic,
+             .fixed = false}};
+  }
+};
+
+// The run \a glyphs of \a font at 12 px with \a chars and \a clusters, at
+// (10, 50) in \a color, widened by \a bold.
+void draw_run(Canvas& canvas, FontId font,
+              std::span<const std::uint32_t> glyphs, std::u8string_view chars,
+              std::span<const std::uint32_t> clusters, const Color& color,
+              float bold = 0) {
+  std::vector<Point> positions(glyphs.size(), Point{0, 0});
+  for (std::size_t i = 0; i < positions.size(); i++) {
+    positions[i].x = 7.0F * static_cast<float>(i);
+  }
+  canvas.draw_glyph_run({.font = font,
+                         .size_px = 12,
+                         .glyphs = glyphs,
+                         .positions = positions,
+                         .text = chars,
+                         .clusters = clusters,
+                         .false_bold_width = bold},
+                        {10, 50}, {.color = color});
+}
+
+TEST(SvgExportTest, StrokesCarryTheirCapsJoinsAndPaints) {
+  // What is tested: Strokes of every kind with every cap and join: a
+  // path with square caps and bevel joins, a closed polyline with miter
+  // joins, a frame with a gradient, a translucent rounded frame with a
+  // square corner, full, negative and large arcs, frames too thick for
+  // their rectangle, an even-odd path and a ring without antialiasing,
+  // and a gradient with a translucent stop used twice.
+  // Success criteria: Each element carries its stroke-linecap,
+  // stroke-linejoin, stroke-opacity, gradient and fill-rule; the square
+  // corner is a line ("L"); a full circle is two arcs, a sweep of -270 a
+  // large arc counterclockwise; the frames too thick are left out; the
+  // gradient is defined once with its stop-opacity; crispEdges without
+  // antialiasing.
+  // Why it matters: The SVG must show what the render backends show
+  // (specification 19.3): a dropped cap, join or opacity changes the
+  // drawing.
+  //
+  // Given
+  const std::array<GradientStop, 2> stops = {
+      {{.offset = 0, .color = {1, 0, 0, 0.5F}},
+       {.offset = 1, .color = {0, 0, 1, 1}}}};
+  const LinearGradient gradient =
+      *LinearGradient::create({0, 0}, {0, 10}, stops);
+  Canvas canvas({0, 0, 200, 100});
+  Path open;
+  open.move_to({0, 0});
+  open.line_to({10, 0});
+  open.line_to({10, 10});
+  canvas.stroke_path(open, {.color = {0, 0, 0, 1},
+                            .cap = Paint::Cap::square,
+                            .join = Paint::Join::bevel});
+  const std::array<Point, 3> triangle = {Point{20, 0}, Point{30, 0},
+                                         Point{25, 8}};
+  canvas.stroke_polyline(triangle, true, {.color = {0, 0, 0, 1}});
+  canvas.stroke_rect({40, 0, 60, 10}, {.gradient = gradient});
+  canvas.stroke_rrect(
+      {.rect = {60, 0, 80, 10}, .radii = {.tl = 0, .tr = 3, .br = 3, .bl = 3}},
+      {.color = {0, 0, 0, 0.25F}});
+  canvas.stroke_arc({0, 20, 20, 40}, 0, 360, {.color = {0, 0, 0, 1}});
+  canvas.stroke_arc({20, 20, 40, 40}, 0, -270,
+                    {.color = {0, 0, 0, 1}, .cap = Paint::Cap::square});
+  canvas.stroke_rect({80, 0, 84, 4},
+                     {.color = {0, 1, 0, 1}, .stroke_width = 6});
+  canvas.stroke_rrect({.rect = {84, 0, 88, 4}, .radii = Radii::uniform(1)},
+                      {.color = {0, 1, 0, 1}, .stroke_width = 6});
+  Path odd;
+  odd.move_to({100, 0});
+  odd.line_to({110, 0});
+  odd.line_to({110, 10});
+  odd.close();
+  odd.set_fill_rule(FillRule::even_odd);
+  canvas.fill_path(odd, {.gradient = gradient});
+  canvas.fill_ring({.rect = {120, 0, 140, 20}, .radii = Radii::uniform(4)},
+                   {.rect = {124, 4, 136, 16}, .radii = Radii::uniform(2)},
+                   {.color = {0, 0, 0, 1}, .antialias = false});
+  const DisplayListRef list = canvas.finish();
+  const FixedTextSystem text;
+
+  // When
+  const auto svg = export_svg(*list, list->bounds(), {}, &text);
+
+  // Then
+  ASSERT_TRUE(svg.has_value()) << svg.error().message;
+  EXPECT_NE(svg->find("stroke-linecap=\"square\" stroke-linejoin=\"bevel\""),
+            std::string::npos)
+      << *svg;
+  EXPECT_NE(svg->find("<polygon points=\"20,0 30,0 25,8\" fill=\"none\""),
+            std::string::npos);
+  EXPECT_NE(svg->find("stroke-linecap=\"butt\" stroke-linejoin=\"miter\""),
+            std::string::npos);
+  EXPECT_NE(svg->find("<rect x=\"40.5\" y=\"0.5\" width=\"19\" height=\"9\" "
+                      "fill=\"none\" stroke=\"url(#g"),
+            std::string::npos);
+  EXPECT_NE(svg->find("A2.5 2.5 0 0 1 60.5 7L60.5 0.5L60.5 0.5Z\" "
+                      "fill=\"none\" stroke=\"#000000\" "
+                      "stroke-opacity=\"0.25\""),
+            std::string::npos)
+      << *svg;
+  EXPECT_NE(svg->find("<path d=\"M20 30A10 10 0 0 1 0 30A10 10 0 0 1 20 30\""),
+            std::string::npos);
+  EXPECT_NE(svg->find("A10 10 0 1 0 30 40\""), std::string::npos);
+  EXPECT_EQ(count_of(*svg, "#00ff00"), 0U);
+  EXPECT_NE(svg->find("fill-rule=\"evenodd\" fill=\"url(#g"),
+            std::string::npos);
+  EXPECT_EQ(count_of(*svg, "<linearGradient "), 1U);
+  EXPECT_NE(svg->find("stop-color=\"#ff0000\" stop-opacity=\"0.5\""),
+            std::string::npos);
+  EXPECT_NE(svg->find("fill=\"#000000\" shape-rendering=\"crispEdges\"/>"),
+            std::string::npos);
+}
+
+TEST(SvgExportTest, LinesBecomeRectanglesUnlessRoundOrDiagonal) {
+  // What is tested: draw_lines with a vertical line, a horizontal line
+  // with square caps, a horizontal line with round caps, a translucent
+  // diagonal, a translucent vertical line, and lines of no length with
+  // butt and square caps.
+  // Success criteria: The vertical line is a <rect> one pixel wide, the
+  // square caps lengthen the horizontal one by half the width on each
+  // side; the round caps and the diagonal are <line>s with their cap and
+  // stroke-opacity, the translucent vertical line a <rect> with
+  // fill-opacity; the line of no length is left out with butt caps and a
+  // square of the width with square caps.
+  // Why it matters: Rule A3: axis-parallel lines are crisp rectangles in
+  // all backends; the SVG must match them.
+  //
+  // Given
+  Canvas canvas({0, 0, 100, 40});
+  const std::array<Line, 3> butt = {
+      Line{.p0 = {10.5F, 0}, .p1 = {10.5F, 20}, .color = {1, 0, 0, 1}},
+      Line{.p0 = {20, 5}, .p1 = {20, 5}, .color = {0, 0, 1, 1}},
+      Line{.p0 = {30.5F, 0}, .p1 = {30.5F, 20}, .color = {1, 0, 0, 0.5F}}};
+  canvas.draw_lines(butt, 1, Paint::Cap::butt);
+  const std::array<Line, 2> square = {
+      Line{.p0 = {40, 10.5F}, .p1 = {60, 10.5F}, .color = {0, 1, 0, 1}},
+      Line{.p0 = {70, 5}, .p1 = {70, 5}, .color = {0, 0, 1, 1}}};
+  canvas.draw_lines(square, 2, Paint::Cap::square);
+  const std::array<Line, 2> round = {
+      Line{.p0 = {40, 30}, .p1 = {60, 30}, .color = {0, 0, 0, 1}},
+      Line{.p0 = {60, 0}, .p1 = {80, 20}, .color = {0, 0, 0, 0.5F}}};
+  canvas.draw_lines(round, 1, Paint::Cap::round);
+  const DisplayListRef list = canvas.finish();
+  const FixedTextSystem text;
+
+  // When
+  const auto svg = export_svg(*list, list->bounds(), {}, &text);
+
+  // Then
+  ASSERT_TRUE(svg.has_value()) << svg.error().message;
+  EXPECT_NE(svg->find("<rect x=\"10\" y=\"0\" width=\"1\" height=\"20\" "
+                      "fill=\"#ff0000\" shape-rendering=\"crispEdges\"/>"),
+            std::string::npos)
+      << *svg;
+  EXPECT_NE(svg->find("<rect x=\"30\" y=\"0\" width=\"1\" height=\"20\" "
+                      "fill=\"#ff0000\" fill-opacity=\"0.5\""),
+            std::string::npos);
+  EXPECT_NE(svg->find("<rect x=\"39\" y=\"9.5\" width=\"22\" height=\"2\" "
+                      "fill=\"#00ff00\""),
+            std::string::npos);
+  EXPECT_NE(svg->find("<rect x=\"69\" y=\"4\" width=\"2\" height=\"2\" "
+                      "fill=\"#0000ff\""),
+            std::string::npos);
+  EXPECT_EQ(count_of(*svg, "fill=\"#0000ff\""), 1U);
+  EXPECT_NE(svg->find("<line x1=\"40\" y1=\"30\" x2=\"60\" y2=\"30\" "
+                      "stroke=\"#000000\" stroke-width=\"1\" "
+                      "stroke-linecap=\"round\"/>"),
+            std::string::npos);
+  EXPECT_NE(svg->find("<line x1=\"60\" y1=\"0\" x2=\"80\" y2=\"20\" "
+                      "stroke=\"#000000\" stroke-opacity=\"0.5\""),
+            std::string::npos);
+}
+
+TEST(SvgExportTest, TextKeepsItsFontAndEscapesItsCharacters) {
+  // What is tested: Glyph runs exported as text: "<a&b>\"" in the italic
+  // font "Serif & <Co>"; "Äb" (a character of two bytes) in a translucent
+  // color with a translucent false bold; a run of a font without a style;
+  // runs whose text does not map to their glyphs (no clusters, more
+  // characters than glyphs, no text at all); and as paths a translucent
+  // run.
+  // Success criteria: The family and the text are escaped as XML, the
+  // italic font has font-style; the run of two-byte characters is text
+  // with fill-opacity and stroke-opacity; the unknown font is
+  // "sans-serif"; the runs that do not map are drawn as paths; the
+  // translucent group of paths has fill-opacity.
+  // Why it matters: Text in an SVG must be well-formed XML whatever the
+  // characters and font names are (specification 19.3), and must not
+  // lose its look.
+  //
+  // Given
+  const std::array<std::uint32_t, 5> five = {65, 66, 67, 68, 69};
+  const std::array<std::uint32_t, 5> five_clusters = {0, 1, 2, 3, 4};
+  const std::array<std::uint32_t, 2> two = {65, 66};
+  const std::array<std::uint32_t, 2> umlaut_clusters = {0, 2};
+  const std::array<std::uint32_t, 2> two_clusters = {0, 1};
+  const auto canvas_with = [](const auto& draw) {
+    Canvas canvas({0, 0, 100, 60});
+    draw(canvas);
+    return canvas.finish();
+  };
+  const DisplayListRef escaped = canvas_with([&](Canvas& canvas) {
+    draw_run(canvas, 3, five, u8"<a&b>\"", {}, {0, 0, 0, 1});
+    draw_run(canvas, 3, five, u8"<&b>\"", five_clusters, {0, 0, 0, 1});
+  });
+  const DisplayListRef translucent = canvas_with([&](Canvas& canvas) {
+    draw_run(canvas, 2, two, u8"Äb", umlaut_clusters, {0, 0, 0, 0.5F}, 0.5F);
+    draw_run(canvas, 9, two, u8"Ab", two_clusters, {0, 0, 0, 1});
+  });
+  const DisplayListRef unmapped = canvas_with([&](Canvas& canvas) {
+    draw_run(canvas, 2, two, u8"Abc", two_clusters, {0, 0, 0, 1});
+    draw_run(canvas, 2, two, {}, {}, {0, 0, 0, 0.5F});
+  });
+  const ItalicText text;
+  const ExportOptions as_text{.text = ExportOptions::TextMode::text};
+
+  // When
+  const auto first = export_svg(*escaped, escaped->bounds(), as_text, &text);
+  const auto second =
+      export_svg(*translucent, translucent->bounds(), as_text, &text);
+  const auto third = export_svg(*unmapped, unmapped->bounds(), as_text, &text);
+
+  // Then
+  ASSERT_TRUE(first.has_value() && second.has_value() && third.has_value());
+  EXPECT_NE(first->find("font-family=\"Serif &amp; &lt;Co&gt;\" "
+                        "font-size=\"12\" font-style=\"italic\""),
+            std::string::npos)
+      << *first;
+  EXPECT_NE(first->find(">&lt;&amp;b&gt;&quot;</text>"), std::string::npos);
+  EXPECT_EQ(count_of(*first, "<text"), 1U);
+  EXPECT_NE(second->find("font-family=\"Other\" font-size=\"12\" "
+                         "fill=\"#000000\" fill-opacity=\"0.5\" "
+                         "stroke=\"#000000\" stroke-width=\"1\" "
+                         "stroke-opacity=\"0.5\" xml:space=\"preserve\">"
+                         "\xc3\x84"
+                         "b</text>"),
+            std::string::npos)
+      << *second;
+  EXPECT_NE(second->find("font-family=\"sans-serif\""), std::string::npos);
+  EXPECT_EQ(count_of(*third, "<text"), 0U) << *third;
+  EXPECT_EQ(count_of(*third, "<use "), 4U);
+  EXPECT_NE(third->find("<g fill=\"#000000\" fill-opacity=\"0.5\">"),
+            std::string::npos);
+}
+
+TEST(SvgExportTest, ImagesWithoutPixelsAreLeftOutOrEmpty) {
+  // What is tested: draw_image of a handle the registry does not know, of
+  // a source rectangle outside the image, and of an image drawn 1:1
+  // without embedding.
+  // Success criteria: The first two are left out; the third is an <image>
+  // of 2 × 2 without pixels (no data: URI), used without a scale.
+  // Why it matters: An export must not fail or write broken references
+  // for images that are gone; without embedding (ExportOptions::
+  // embed_images false) the file stays small.
+  //
+  // Given
+  const ImageHandle image = four_pixels();
+  Canvas canvas({0, 0, 20, 20});
+  canvas.draw_image(0x7fffffff, {0, 0, 2, 2}, {0, 0, 2, 2});
+  canvas.draw_image(image, {4, 4, 6, 6}, {0, 0, 2, 2});
+  canvas.draw_image(image, {0, 0, 2, 2}, {10, 10, 12, 12});
+  const DisplayListRef list = canvas.finish();
+  const FixedTextSystem text;
+
+  // When
+  const auto svg =
+      export_svg(*list, list->bounds(), {.embed_images = false}, &text);
+  ImageRegistry::get_default().release(image);
+
+  // Then
+  ASSERT_TRUE(svg.has_value()) << svg.error().message;
+  EXPECT_EQ(count_of(*svg, "<image "), 1U) << *svg;
+  EXPECT_NE(
+      svg->find("width=\"2\" height=\"2\" preserveAspectRatio=\"none\"/>"),
+      std::string::npos);
+  EXPECT_EQ(count_of(*svg, "data:"), 0U);
+  EXPECT_NE(svg->find("transform=\"translate(10 10)\"/>"), std::string::npos);
+  EXPECT_EQ(count_of(*svg, "<use "), 1U);
+}
+
+TEST(SvgExportTest, RoundedClipsDeepNestingAndUnknownOperations) {
+  // What is tested: Two runs of operations under the same rounded clip
+  // with a clip in between, lists nested 70 deep, an operation of an
+  // opcode this version does not know, a list without operations, and
+  // export_svg() with bounds that are not finite and a scale that is not
+  // a number.
+  // Success criteria: The rounded clip is one clipPath used twice; 64
+  // levels of nesting are written and the deeper ones left out; the
+  // unknown operation is skipped; the empty list has no <defs>; the bad
+  // arguments are invalid_argument errors.
+  // Why it matters: The export takes the same lists as the render
+  // backends, which skip unknown opcodes (specification 12) and limit the
+  // nesting; a deep list must not overflow the stack.
+  //
+  // Given
+  Canvas clipped({0, 0, 40, 40});
+  clipped.save();
+  clipped.clip_rrect({.rect = {0, 0, 30, 30}, .radii = Radii::uniform(5)});
+  clipped.fill_rect({0, 0, 40, 40}, {.color = {0, 0, 0, 1}});
+  clipped.save();
+  clipped.clip_rect({0, 0, 20, 20});
+  clipped.fill_rect({0, 0, 40, 40}, {.color = {0, 0, 0, 1}});
+  clipped.restore();
+  clipped.fill_ellipse({0, 0, 40, 40}, {.color = {0, 0, 0, 1}});
+  clipped.restore();
+  const DisplayListRef rounded = clipped.finish();
+
+  Canvas leaf({0, 0, 4, 4});
+  leaf.fill_rect({0, 0, 4, 4}, {.color = {1, 0, 0, 1}});
+  DisplayListRef deep = leaf.finish();
+  for (int level = 1; level < 70; level++) {
+    Canvas canvas({0, 0, 4, 4});
+    canvas.draw_list(deep, {0, 0});
+    deep = canvas.finish();
+  }
+
+  Canvas arc({0, 0, 10, 10});
+  arc.stroke_arc({0, 0, 10, 10}, 0, 90, {.color = {0, 0, 0, 1}});
+  std::vector<std::byte> bytes = arc.finish()->serialize();
+  // the operation behind the header and the clip (one rectangle, no
+  // rounded rectangles), as in DisplayListTest.UnknownOpcodesAreKept
+  const std::uint16_t unknown = 999;
+  std::memcpy(&bytes.at(48 + 24), &unknown, sizeof(unknown));
+  const auto strange = DisplayList::deserialize(bytes);
+  ASSERT_TRUE(strange.has_value()) << strange.error().message;
+  Canvas nothing({0, 0, 10, 10});
+  const DisplayListRef empty = nothing.finish();
+  const FixedTextSystem text;
+  const float inf = std::numeric_limits<float>::infinity();
+
+  // When
+  const auto with_shape = export_svg(*rounded, rounded->bounds(), {}, &text);
+  const auto nested = export_svg(*deep, deep->bounds(), {}, &text);
+  const auto skipped = export_svg(**strange, (*strange)->bounds(), {}, &text);
+  const auto bare = export_svg(*empty, empty->bounds(), {}, &text);
+  const auto unbounded = export_svg(*empty, {0, 0, inf, 10}, {}, &text);
+  const auto unscaled =
+      export_svg(*empty, empty->bounds(),
+                 {.scale = std::numeric_limits<float>::quiet_NaN()}, &text);
+
+  // Then
+  ASSERT_TRUE(with_shape.has_value() && nested.has_value() &&
+              skipped.has_value() && bare.has_value());
+  EXPECT_EQ(count_of(*with_shape, "<clipPath "), 3U) << *with_shape;
+  EXPECT_EQ(count_of(*with_shape, "url(#c2)"), 3U) << *with_shape;
+  EXPECT_EQ(count_of(*nested, "<g transform=\"translate(0 0)\">"), 64U);
+  EXPECT_EQ(count_of(*nested, "#ff0000"), 0U);
+  EXPECT_EQ(count_of(*skipped, "<path"), 0U) << *skipped;
+  EXPECT_EQ(count_of(*bare, "<defs>"), 0U);
+  EXPECT_EQ(*bare,
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" "
+            "xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"10\" "
+            "height=\"10\" viewBox=\"0 0 10 10\"></svg>");
+  ASSERT_FALSE(unbounded.has_value());
+  EXPECT_EQ(unbounded.error().code, ErrorCode::invalid_argument);
+  ASSERT_FALSE(unscaled.has_value());
+  EXPECT_EQ(unscaled.error().code, ErrorCode::invalid_argument);
 }
 
 }  // namespace
