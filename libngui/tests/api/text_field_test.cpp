@@ -171,7 +171,8 @@ std::array<float, 3> hsl(const gfx::Color& color) {
 
 TEST(TextFieldTest, AnInvalidFieldTakesTheHueOfTheFailureColor) {
   // What is tested: mark_as_invalid(true) on a text control while the
-  //   application's failure color is green, blue, purple and gray in
+  //   application's failure color is green, blue, purple, cyan, crimson
+  //   and gray in
   //   turn (Palette::set_current()), on Haiku's white document background;
   //   then mark_as_invalid(false).
   // Success criteria: The text view's background takes the hue and
@@ -192,9 +193,10 @@ TEST(TextFieldTest, AnInvalidFieldTakesTheHueOfTheFailureColor) {
     field.mark_as_invalid(true);
     return field.text_view()->view_color().value_or(gfx::Color{0, 0, 0, 0});
   };
-  const std::array<gfx::Color, 3> failures = {
+  const std::array<gfx::Color, 5> failures = {
       gfx::Color::from_rgba8(0, 200, 0), gfx::Color::from_rgba8(0, 0, 200),
-      gfx::Color::from_rgba8(200, 0, 255)};
+      gfx::Color::from_rgba8(200, 0, 255), gfx::Color::from_rgba8(0, 200, 200),
+      gfx::Color::from_rgba8(200, 0, 100)};
 
   // When
   std::vector<gfx::Color> colors;
@@ -305,6 +307,50 @@ TEST(TextFieldTest, InAGroupItPlacesItsTextViewRightOfTheLabel) {
   EXPECT_GT(field->divider(), 35);
   EXPECT_GE(field->text_view()->frame().x0, field->divider());
   EXPECT_EQ(items->divider(), 0);
+}
+
+TEST(TextFieldTest, FocusingTwiceChangesNothing) {
+  // What is tested: A text control "abc" in a window that is not running:
+  //   make_focus(true) twice on the control and on its text view; a mouse
+  //   press on the control while its text view has the focus;
+  //   make_focus(false) twice; get_preferred_size() of the height only.
+  // Success criteria: The first make_focus(true) focuses the text view and
+  //   selects all the text (0 to 3); focusing again, directly or by the
+  //   mouse, keeps that. make_focus(false) takes the focus away once. The
+  //   height alone is the minimum height (20).
+  // Why it matters: Ported code focuses controls without asking whether
+  //   they have the focus; a selection must not be reset by it.
+  //
+  // Given
+  const FixedText fixed;
+  Window window({0, 0, 300, 100}, "form");
+  auto* field = dynamic_cast<widgets::TextField*>(
+      window.add_child(std::make_unique<widgets::TextField>(
+          gfx::Rect{0, 0, 200, 30}, "field", "Name:", "abc", nullptr)));
+  ASSERT_NE(field, nullptr);
+  widgets::TextView* text = field->text_view();
+
+  // When
+  field->make_focus(true);
+  const bool focused = text->is_focus();
+  field->make_focus(true);
+  text->make_focus(true);
+  field->mouse_down({5, 5});
+  std::int32_t start = -1;
+  std::int32_t end = -1;
+  text->get_selection(&start, &end);
+  field->make_focus(false);
+  field->make_focus(false);
+  const bool unfocused = !text->is_focus();
+  float height = 0;
+  field->get_preferred_size(nullptr, &height);
+
+  // Then
+  EXPECT_TRUE(focused);
+  EXPECT_EQ(start, 0);
+  EXPECT_EQ(end, 3);
+  EXPECT_TRUE(unfocused);
+  EXPECT_EQ(height, 20);
 }
 
 TEST(TextFieldTest, AssistiveTechnologyMeetsTheFieldsState) {

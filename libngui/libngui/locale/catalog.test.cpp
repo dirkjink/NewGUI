@@ -555,13 +555,15 @@ TEST(CatalogTest, TheRosterFindsTheCatalogOfTheUsersLanguage) {
 
 TEST(CatalogTest, TheRosterLooksBesideTheExecutableAndInTheEnvironment) {
   // What is tested: languages_from_environment() with LC_MESSAGES only,
-  //   with a locale that is "C", with nothing set and with "fr::POSIX:fr"
+  //   with a locale that is "C", with nothing set, with LANGUAGE only, and
+  //   with "fr::POSIX:fr"
   //   as NGUI_LANGUAGE; a roster without preferred languages; its
   //   catalog_directories() and executable_directory(); load_catalog() of
   //   a domain nobody has for "ja" in those directories;
   //   LIBNGUI_TRANSLATE_PLURAL() without a catalog.
   // Success criteria: LC_MESSAGES is the locale when LC_ALL is not set;
-  //   "C" and an empty environment give no languages; empty items and
+  //   "C" and an empty environment give no languages; LANGUAGE alone
+  //   counts without a locale; empty items and
   //   POSIX are left out and "fr" is taken once. Without preferred
   //   languages the roster has those of the environment. The catalog
   //   directories are "locale" beside the executable and "share/locale"
@@ -581,6 +583,7 @@ TEST(CatalogTest, TheRosterLooksBesideTheExecutableAndInTheEnvironment) {
       languages_from_environment("", "", "", "it_IT.UTF-8", "de_DE");
   const auto in_c = languages_from_environment("", "", "C", "", "");
   const auto none = languages_from_environment("", "", "", "", "");
+  const auto language_only = languages_from_environment("", "fr", "", "", "");
   const auto listed =
       languages_from_environment("fr::POSIX:fr", "", "", "", "");
   const std::vector<std::string> preferred = roster->preferred_languages();
@@ -598,6 +601,7 @@ TEST(CatalogTest, TheRosterLooksBesideTheExecutableAndInTheEnvironment) {
   EXPECT_EQ(from_messages, (std::vector<std::string>{"it_IT", "it"}));
   EXPECT_TRUE(in_c.empty());
   EXPECT_TRUE(none.empty());
+  EXPECT_EQ(language_only, (std::vector<std::string>{"fr"}));
   EXPECT_EQ(listed, (std::vector<std::string>{"fr"}));
   EXPECT_EQ(preferred, system);
   ASSERT_FALSE(executable.empty());

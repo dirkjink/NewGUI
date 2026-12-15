@@ -385,13 +385,16 @@ TEST(TextLayoutTest, RunsLateOrMissingBeginInThePlainFont) {
   // What is tested: "abcdef" laid out with no style runs, and with one
   //   bold run (ascent 15) from offset 3 only; text() and options();
   //   selection_rects() of an empty range; "a\tb" with tab stops every 7.4
-  //   px.
+  //   px and without tab stops (0); the base class's word boundaries of
+  //   "a_Z9 x.".
   // Success criteria: Without runs the line has the plain ascent (9); with
   //   the late bold run the text before it is plain and the line takes the
   //   bold ascent (15). The layout keeps its text and options. An empty
   //   range has no rectangles. After "a" (7 px) the next stop is 0.4 px
   //   away, which rounds to nothing, so the tab goes to the stop after it:
-  //   the line is 7 + 7.4 + 7 = 21.4 px wide.
+  //   the line is 7 + 7.4 + 7 = 21.4 px wide. Without tab stops a tab has
+  //   no width (14 px). Letters, "_" and digits make one word; the space,
+  //   "x" and "." each begin one.
   // Why it matters: TextView hands its style runs as they are; a tab
   //   never has no width (Haiku's _ActualTabWidth()).
   //
@@ -406,6 +409,9 @@ TEST(TextLayoutTest, RunsLateOrMissingBeginInThePlainFont) {
   const text::TextLayout styled(text, "abcdef", late, {.width = 300});
   const text::TextLayout tabbed(text, "a\tb", text::FontRole::plain,
                                 {.width = 300, .tab_width = 7.4F});
+  const text::TextLayout no_tabs(text, "a\tb", text::FontRole::plain,
+                                 {.width = 300, .tab_width = 0});
+  const std::vector<text::TextBoundaryFlags> words = text.boundaries("a_Z9 x.");
 
   // Then
   EXPECT_EQ(none.line_at(0).ascent, 9);
@@ -414,6 +420,14 @@ TEST(TextLayoutTest, RunsLateOrMissingBeginInThePlainFont) {
   EXPECT_EQ(styled.options().width, 300);
   EXPECT_TRUE(styled.selection_rects(2, 2).empty());
   EXPECT_NEAR(tabbed.line_at(0).width, 21.4F, 1e-3F);
+  EXPECT_EQ(no_tabs.line_at(0).width, 14);
+  ASSERT_EQ(words.size(), 8U);
+  for (const std::size_t inside : {1U, 2U, 3U}) {
+    EXPECT_FALSE(words[inside].has(text::TextBoundary::word)) << inside;
+  }
+  for (const std::size_t edge : {4U, 5U, 6U, 7U}) {
+    EXPECT_TRUE(words[edge].has(text::TextBoundary::word)) << edge;
+  }
 }
 
 }  // namespace

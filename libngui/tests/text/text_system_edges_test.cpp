@@ -8,8 +8,11 @@
 // the placeholder's carets, the scripts that make a paragraph right to left,
 // and fonts a source lists that are used before they are loaded.
 
+#include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <initializer_list>
+#include <ios>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -380,6 +383,78 @@ TEST(TextSystemEdgesTest, FontsCopeWithOddStylesAndNoArguments) {
   EXPECT_EQ(style, "Bold");
   EXPECT_EQ(not_a_number, 0);
   EXPECT_EQ(negative, 0);
+}
+
+// \a c in UTF-8.
+std::string utf8(char32_t c) {
+  std::string bytes;
+  const auto byte = [&bytes](char32_t value) {
+    bytes.push_back(static_cast<char>(static_cast<unsigned char>(value)));
+  };
+  if (c < 0x80) {
+    byte(c);
+  } else if (c < 0x800) {
+    byte(0xc0 | (c >> 6));
+    byte(0x80 | (c & 0x3f));
+  } else if (c < 0x10000) {
+    byte(0xe0 | (c >> 12));
+    byte(0x80 | ((c >> 6) & 0x3f));
+    byte(0x80 | (c & 0x3f));
+  } else {
+    byte(0xf0 | (c >> 18));
+    byte(0x80 | ((c >> 12) & 0x3f));
+    byte(0x80 | ((c >> 6) & 0x3f));
+    byte(0x80 | (c & 0x3f));
+  }
+  return bytes;
+}
+
+TEST(TextSystemEdgesTest, InvisibleCharactersNeedNoOtherFont) {
+  // What is tested: The bundled text system shaping "a", a character and
+  //   "b" in the plain role, for the first and last character of each
+  //   range of characters a font need not have (controls, the soft
+  //   hyphen, joiners, fillers, variation selectors, format characters,
+  //   tags, ...), and for the character after each range.
+  // Success criteria: No invisible character takes the text to another
+  //   font: all of it stays in Noto Sans (font 1). The characters after
+  //   the ranges are shaped too, in whatever font has them.
+  // Why it matters: A font lacks these characters by design; looking for
+  //   another font for each would split the text into runs of fonts for
+  //   nothing.
+  //
+  // Given
+  const auto text = std::move(*FontTextSystem::create_bundled());
+  const std::vector<char32_t> invisible = {
+      0x01,   0x1f,   0x7f,    0x9f,    0xad,    0x34f,   0x61c,   0x115f,
+      0x1160, 0x17b4, 0x17b5,  0x180b,  0x180f,  0x200b,  0x200f,  0x202a,
+      0x202e, 0x2060, 0x206f,  0x3164,  0xfe00,  0xfe0f,  0xfeff,  0xffa0,
+      0xfff0, 0xfff8, 0x1bca0, 0x1bca3, 0x1d173, 0x1d17a, 0xe0000, 0xe0fff};
+  const std::vector<char32_t> after = {0xa0,   0x1161,  0x17b6,  0x1810,
+                                       0x2010, 0x202f,  0x2070,  0xfe10,
+                                       0xfff9, 0x1bca4, 0x1d17b, 0xe1000};
+
+  // When
+  std::vector<bool> in_plain;
+  in_plain.reserve(invisible.size());
+  for (const char32_t c : invisible) {
+    const ShapedText shaped = text->shape("a" + utf8(c) + "b", FontRole::plain);
+    in_plain.push_back(std::ranges::all_of(
+        shaped.font_runs,
+        [](const ShapedFontRun& run) { return run.font == 1; }));
+  }
+  std::size_t shaped_after = 0;
+  for (const char32_t c : after) {
+    if (!text->shape("a" + utf8(c) + "b", FontRole::plain).glyphs.empty()) {
+      shaped_after++;
+    }
+  }
+
+  // Then
+  for (std::size_t i = 0; i < invisible.size(); i++) {
+    EXPECT_TRUE(in_plain[i])
+        << std::hex << static_cast<std::uint32_t>(invisible[i]);
+  }
+  EXPECT_EQ(shaped_after, after.size());
 }
 
 }  // namespace

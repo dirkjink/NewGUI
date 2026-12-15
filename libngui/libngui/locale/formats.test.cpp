@@ -164,8 +164,7 @@ TEST(FormatsTest, DigitsAreGroupedAsCSays) {
   EXPECT_EQ(locale::details::localize_number("1234567", none), "1234567");
   EXPECT_EQ(locale::details::localize_number("-42", minus), "−42");
   EXPECT_EQ(locale::details::localize_number("inf", german), "inf");
-  EXPECT_EQ(locale::details::localize_number("1234567", repeated),
-            "1,234,567");
+  EXPECT_EQ(locale::details::localize_number("1234567", repeated), "1,234,567");
   EXPECT_EQ(locale::details::localize_number(".5", german), ".5");
 }
 
@@ -275,12 +274,16 @@ TEST(FormatsTest, NumbersAreReadWhateverTheirBlanksAndLength) {
 TEST(FormatsTest, PatternsWithFlagsAndSecondsLoseTheTime) {
   // What is tested: The long date of 2026-11-25 (UTC) in Czech, whose
   //   date and time pattern of the C library has "%-d" and ", %H:%M:%S";
+  //   the long date and the short time in Finnish, whose time parts the C
+  //   library separates with dots ("%H.%M.%S");
   //   the short time in "C.UTF-8", whose time pattern is "%H:%M:%S"; the
   //   parse() of "1,,2" and "1," in American English. Each part skipped
   //   where the system lacks the locale.
   // Success criteria: The Czech date has the year and the day without a
   //   leading zero ("25."), and no colon or comma at its end; the short
-  //   time is "21:05", its seconds and their colon gone. A grouping
+  //   time is "21:05", its seconds and their colon gone. The Finnish date
+  //   has no time and ends without a dot, its short time is "21.05" (with
+  //   glibc; other systems write their own). A grouping
   //   separator must stand between digits: both texts are bad data.
   // Why it matters: Every locale's patterns, flags included, must give a
   //   date without leftovers of the time (module G7).
@@ -288,9 +291,10 @@ TEST(FormatsTest, PatternsWithFlagsAndSecondsLoseTheTime) {
   // Given
   const bool czech = locale::NumberFormat("cs_CZ").is_system_locale();
   const bool c_utf8 = locale::NumberFormat("C.UTF-8").is_system_locale();
+  const bool finnish = locale::NumberFormat("fi_FI").is_system_locale();
   const locale::NumberFormat english("en_US");
-  if (!czech && !c_utf8 && !english.is_system_locale()) {
-    GTEST_SKIP() << "the system has neither cs_CZ, C.UTF-8 nor en_US";
+  if (!czech && !c_utf8 && !finnish && !english.is_system_locale()) {
+    GTEST_SKIP() << "the system has none of cs_CZ, C.UTF-8, fi_FI and en_US";
   }
 
   // When / Then
@@ -301,6 +305,18 @@ TEST(FormatsTest, PatternsWithFlagsAndSecondsLoseTheTime) {
     EXPECT_NE(date.find("25."), std::string::npos) << date;
     EXPECT_EQ(date.find(':'), std::string::npos) << date;
     EXPECT_FALSE(date.ends_with(',')) << date;
+  }
+  if (finnish) {
+    const std::string date = locale::DateFormat("fi_FI").format(
+        time, locale::DateFormatStyle::long_form, true);
+    EXPECT_NE(date.find("2026"), std::string::npos) << date;
+    EXPECT_EQ(date.find("21"), std::string::npos) << date;
+    EXPECT_FALSE(date.ends_with('.')) << date;
+#ifdef __GLIBC__
+    EXPECT_EQ(locale::TimeFormat("fi_FI").format(
+                  time, locale::TimeFormatStyle::short_form, true),
+              "21.05");
+#endif
   }
   if (c_utf8) {
     EXPECT_EQ(locale::TimeFormat("C.UTF-8").format(
