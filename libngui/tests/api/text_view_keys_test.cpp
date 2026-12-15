@@ -1,0 +1,1028 @@
+/*
+ * Copyright 2026, The NewGUI Authors. All rights reserved.
+ * Distributed under the terms of the MIT License.
+ * SPDX-License-Identifier: MIT
+ */
+
+// A TextView in a running window, driven by the test kit as a user would:
+// the keys that move and delete by words and lines, autoindent, selecting
+// with the mouse by words and lines, input methods and the caret.
+
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/text/font.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/text_view.hpp>
+
+#include <chrono>
+#include <cstdint>
+#include <functional>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <utility>
+
+#include <gtest/gtest.h>
+
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/gfx/dump.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/widgets/scroll_bar.hpp>
+#include <libngui/widgets/scroll_view.hpp>
+#include <libngui/window.hpp>
+
+#include "support/fixed_text_system.hpp"
+#include "support/pixel_backend.hpp"
+
+namespace {
+
+using namespace ngui;
+using namespace std::chrono_literals;
+
+// What a text view shows: its text and its selection.
+struct TextState {
+  std::string text;
+  std::int32_t start = -1;
+  std::int32_t end = -1;
+
+  bool operator==(const TextState&) const = default;
+};
+
+// The window point in the middle of byte \a offset of line \a line of the
+// text view (7 pixels a byte, 14 a line, the text at (13, 11)).
+gfx::Point at(std::int32_t offset, std::int32_t line = 0) {
+  return {13 + (7.0F * static_cast<float>(offset)) + 2,
+          11 + (14.0F * static_cast<float>(line)) + 5};
+}
+
+// The window point in the middle of byte \a offset of the text view
+// "other".
+gfx::Point other_at(std::int32_t offset) {
+  return {13 + (7.0F * static_cast<float>(offset)) + 2, 121 + 5};
+}
+
+// A running application with a shown window "Edit" of 300 × 200 holding a
+// text view "text" of 200 × 100 at (10, 10) with \a content and an empty
+// one "other" of 200 × 40 at (10, 120), under the test kit's driver and the
+// fixed text system. "text" is clicked once (focused, its window active)
+// and the clock moved on, so that the next click is a single one.
+class Editing {
+ public:
+  explicit Editing(std::string_view content)
+      : app_("application/x-vnd.ngui-text-view-keys-test"), driver_(app_) {
+    text::TextSystem::set_default(&text_);
+    auto window = std::make_unique<Window>(gfx::Rect{100, 100, 400, 300},
+                                           "Edit", WindowLook::titled);
+    (void)window->use_backend(std::make_unique<test::PixelBackend>());
+    auto view = std::make_unique<widgets::TextView>(
+        gfx::Rect{10, 10, 210, 110}, "text", gfx::Rect{0, 0, 200, 100});
+    view->set_text(content);
+    (void)window->add_child(std::move(view));
+    (void)window->add_child(std::make_unique<widgets::TextView>(
+        gfx::Rect{10, 120, 210, 160}, "other", gfx::Rect{0, 0, 200, 40}));
+    window->show();
+    window_ = *Looper::run(std::move(window));
+    EXPECT_TRUE(driver_.wait_for_idle().has_value());
+    ref_ = driver_.window("Edit");
+    EXPECT_TRUE(driver_.click(ref_.find("text")).has_value());
+    EXPECT_TRUE(driver_.advance(1s).has_value());
+  }
+
+  ~Editing() {
+    (void)window_.send_message(msg_quit_requested);
+    (void)window_.wait_for_looper_quit(5s);
+    text::TextSystem::set_default(nullptr);
+  }
+  Editing(const Editing&) = delete;
+  Editing& operator=(const Editing&) = delete;
+  Editing(Editing&&) = delete;
+  Editing& operator=(Editing&&) = delete;
+
+  test::Driver& driver() { return driver_; }
+  const text::TextSystem& text() const { return text_; }
+  test::WindowRef& window() { return ref_; }
+
+  // Posts \a message to the window.
+  void post(const Message& message) {
+    EXPECT_TRUE(window_.send_message(message).has_value());
+    EXPECT_TRUE(driver_.wait_for_idle().has_value());
+  }
+
+  // Runs \a work with the text view \a name on its window's thread.
+  void run(const std::function<void(widgets::TextView&)>& work,
+           std::string_view name = "text") {
+    EXPECT_TRUE(ref_.find(name)
+                    .run([&work](View& view) {
+                      work(dynamic_cast<widgets::TextView&>(view));
+                    })
+                    .has_value());
+  }
+
+  // Presses \a key with \a modifiers and waits until it is handled.
+  void key(char key, ModifierFlags modifiers = {}) {
+    EXPECT_TRUE(driver_.key(key, modifiers).has_value());
+    EXPECT_TRUE(driver_.wait_for_idle().has_value());
+  }
+
+  // A click at \a where after the click time (a single click).
+  void click(gfx::Point where) {
+    EXPECT_TRUE(driver_.advance(1s).has_value());
+    EXPECT_TRUE(test::Driver::click_at(ref_, where).has_value());
+    EXPECT_TRUE(driver_.wait_for_idle().has_value());
+  }
+
+  // A mouse event \a what at \a where (window coordinates) as the
+  // platform sends it, with \a modifiers.
+  void mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons,
+             ModifierFlags modifiers = {}) {
+    Message message(what);
+    (void)message.add_point("where", where);
+    (void)message.add_int32("buttons", buttons);
+    (void)message.add_int32("modifiers",
+                            static_cast<std::int32_t>(modifiers.raw()));
+    post(message);
+  }
+
+  // The display list of the text view on white, as text.
+  std::string drawn() {
+    std::string dump;
+    run([this, &dump](widgets::TextView& view) {
+      view.set_view_color(gfx::Color{1, 1, 1, 1});
+      const gfx::extension::Caps caps;
+      dump = gfx::dump_text(
+          *view.record_tree({.caps = caps,
+                             .palette = look::Palette::get_default(),
+                             .text = text_,
+                             .scale = 1}));
+    });
+    return dump;
+  }
+
+  // The bounds of the text view: where it is scrolled to.
+  gfx::Rect bounds() {
+    gfx::Rect bounds{0, 0, 0, 0};
+    run([&bounds](widgets::TextView& view) { bounds = view.bounds(); });
+    return bounds;
+  }
+
+  void select(std::int32_t start, std::int32_t end) {
+    run([start, end](widgets::TextView& view) { view.select(start, end); });
+  }
+
+  TextState state(std::string_view name = "text") {
+    TextState state;
+    run(
+        [&state](widgets::TextView& view) {
+          state.text = view.text();
+          view.get_selection(&state.start, &state.end);
+        },
+        name);
+    return state;
+  }
+
+ private:
+  test::TestEnvironment environment_;
+  test::FixedTextSystem text_;
+  Application app_;
+  test::Driver driver_;
+  Messenger window_;
+  test::WindowRef ref_;
+};
+
+TEST(TextViewKeysTest, WordKeysDeleteWholeWords) {
+  // What is tested: In "alpha beta, gamma delta" with the caret at the
+  //   end: Command+Backspace twice; Control+Option+Backspace; Home, then
+  //   Option+Delete and Command+Delete; then in "x  " with the caret after
+  //   "x", Option+Delete; in "ab, " with the caret at the end,
+  //   Command+Backspace.
+  // Success criteria: Command+Backspace deletes the word before the caret
+  //   ("delta"), then the white space and the word before it (" gamma"
+  //   with the space before "delta": "alpha beta, "). With Control too it
+  //   is a plain Backspace (the space). Option+Delete deletes the word
+  //   after the caret and the character after it ("alpha "), Command+Delete
+  //   the next ("beta,"). After "x", only white space follows: Option+Delete
+  //   deletes it to the end. Command+Backspace after ", " deletes the
+  //   punctuation and the word before it.
+  // Why it matters: Deleting by words is how users edit text quickly, as
+  //   in Haiku (the shortcuts the text view installs in its window).
+  //
+  // Given
+  Editing editing("alpha beta, gamma delta");
+  editing.click(at(23));
+
+  // When
+  editing.key(keys::backspace, Modifier::command);
+  const TextState first = editing.state();
+  editing.key(keys::backspace, Modifier::command);
+  const TextState second = editing.state();
+  editing.key(keys::backspace, Modifier::control | Modifier::option);
+  const TextState plain = editing.state();
+  editing.key(keys::home);
+  editing.key(keys::del, Modifier::option);
+  const TextState forward = editing.state();
+  editing.key(keys::del, Modifier::command);
+  const TextState next = editing.state();
+  editing.run([](widgets::TextView& view) {
+    view.set_text("x  ");
+    view.select(1, 1);
+  });
+  editing.key(keys::del, Modifier::option);
+  const TextState trailing = editing.state();
+  editing.run([](widgets::TextView& view) {
+    view.set_text("ab, ");
+    view.select(4, 4);
+  });
+  editing.key(keys::backspace, Modifier::command);
+  const TextState punctuation = editing.state();
+
+  // Then
+  EXPECT_EQ(first, (TextState{"alpha beta, gamma ", 18, 18}));
+  EXPECT_EQ(second, (TextState{"alpha beta, ", 12, 12}));
+  EXPECT_EQ(plain, (TextState{"alpha beta,", 11, 11}));
+  EXPECT_EQ(forward, (TextState{"beta,", 0, 0}));
+  EXPECT_EQ(next, (TextState{"", 0, 0}));
+  EXPECT_EQ(trailing, (TextState{"x", 1, 1}));
+  EXPECT_EQ(punctuation, (TextState{"", 0, 0}));
+}
+
+TEST(TextViewKeysTest, OptionArrowsGoToTheLinesEnds) {
+  // What is tested: In "ab\ncd\nef" with the caret in "cd" (4): Option+Up
+  //   twice; Option+Down twice; Command+Home, then Option+Up at the
+  //   text's start; Command+End, then Option+Down at its end;
+  //   Option+Shift+Up from there.
+  // Success criteria: Option+Up goes to the start of the line (3) and
+  //   stays there; Option+Down to its end (5) and stays; Command+Home and
+  //   Command+End go to the text's ends (0, 8), where Option+Up and
+  //   Option+Down stay. Option+Shift+Up selects from the line's start to
+  //   the caret (6, 8).
+  // Why it matters: Haiku's text views move to the line's ends with
+  //   Option; editors rely on it.
+  //
+  // Given
+  Editing editing("ab\ncd\nef");
+  editing.click(at(1, 1));
+
+  // When
+  editing.key(keys::up_arrow, Modifier::option);
+  const TextState up = editing.state();
+  editing.key(keys::up_arrow, Modifier::option);
+  const TextState up_again = editing.state();
+  editing.key(keys::down_arrow, Modifier::option);
+  const TextState down = editing.state();
+  editing.key(keys::down_arrow, Modifier::option);
+  const TextState down_again = editing.state();
+  editing.key(keys::home, Modifier::command);
+  editing.key(keys::up_arrow, Modifier::option);
+  const TextState start_stays = editing.state();
+  editing.key(keys::end, Modifier::command);
+  editing.key(keys::down_arrow, Modifier::option);
+  const TextState end_stays = editing.state();
+  editing.key(keys::up_arrow, Modifier::option | Modifier::shift);
+  const TextState selected = editing.state();
+
+  // Then
+  EXPECT_EQ(up.start, 3);
+  EXPECT_EQ(up_again.start, 3);
+  EXPECT_EQ(down.start, 5);
+  EXPECT_EQ(down_again.start, 5);
+  EXPECT_EQ(start_stays.start, 0);
+  EXPECT_EQ(end_stays.start, 8);
+  EXPECT_EQ(selected, (TextState{"ab\ncd\nef", 6, 8}));
+}
+
+TEST(TextViewKeysTest, ShiftKeysGrowShrinkAndCrossTheAnchor) {
+  // What is tested: In "ab cd efgh" with "c" selected by Shift+Left from
+  //   4 (the caret at 3): Option+Shift+Right; then with "d" selected by
+  //   Shift+Right from 4 (the caret at 5): Option+Shift+Left; Shift+Down
+  //   then Shift+Up in "ab\ncd\nef"; Up and Down with a selection;
+  //   Shift+End then Shift+Home.
+  // Success criteria: A word-wise move past the anchor makes the anchor
+  //   the other end (Haiku): Option+Shift+Right from 3 with (3, 4)
+  //   selects (4, 5); Option+Shift+Left from 5 with (4, 5) selects (3, 4).
+  //   Shift+Down grows the selection to the next line, Shift+Up shrinks it
+  //   back. Up with a selection goes to its start, Down to its end.
+  //   Shift+End selects to the line's end, Shift+Home shrinks it back.
+  // Why it matters: Extending and shrinking a selection with the keyboard
+  //   must keep its anchor, as in every editor.
+  //
+  // Given
+  Editing editing("ab cd efgh");
+  editing.click(at(4));
+  editing.key(keys::left_arrow, Modifier::shift);
+
+  // When
+  editing.key(keys::right_arrow, Modifier::option | Modifier::shift);
+  const TextState crossed_forward = editing.state();
+  editing.click(at(4));
+  editing.key(keys::right_arrow, Modifier::shift);
+  editing.key(keys::left_arrow, Modifier::option | Modifier::shift);
+  const TextState crossed_backward = editing.state();
+  editing.run([](widgets::TextView& view) {
+    view.set_text("ab\ncd\nef");
+    view.select(1, 1);
+  });
+  editing.key(keys::down_arrow, Modifier::shift);
+  const TextState grown = editing.state();
+  editing.key(keys::up_arrow, Modifier::shift);
+  editing.key(keys::down_arrow, Modifier::shift);
+  editing.key(keys::up_arrow);
+  const TextState up = editing.state();
+  editing.key(keys::down_arrow, Modifier::shift);
+  editing.key(keys::down_arrow);
+  const TextState down = editing.state();
+  editing.key(keys::end, Modifier::shift);
+  const TextState to_end = editing.state();
+  editing.key(keys::home, Modifier::shift);
+  const TextState back_home = editing.state();
+
+  // Then
+  EXPECT_EQ(crossed_forward.start, 4);
+  EXPECT_EQ(crossed_forward.end, 5);
+  EXPECT_EQ(crossed_backward.start, 3);
+  EXPECT_EQ(crossed_backward.end, 4);
+  EXPECT_EQ(grown.start, 1);
+  EXPECT_EQ(grown.end, 4);
+  EXPECT_EQ(up.start, 1);
+  EXPECT_EQ(up.end, 1);
+  EXPECT_EQ(down.start, 4);
+  EXPECT_EQ(down.end, 4);
+  EXPECT_EQ(to_end.start, 4);
+  EXPECT_EQ(to_end.end, 5);
+  EXPECT_EQ(back_home.start, 3);
+  EXPECT_EQ(back_home.end, 4);
+}
+
+TEST(TextViewKeysTest, AutoindentKeepsTheIndentOfTheLine) {
+  // What is tested: With set_autoindent(true): Enter at the end of "  ab";
+  //   of "\tx"; of "y"; Enter in the middle of "  cd" (after "c").
+  // Success criteria: The new line begins with the white space the line
+  //   began with ("  ab\n  ", "\tx\n\t"), none for "y". In the middle, only
+  //   the white space before the caret is repeated and the rest of the
+  //   line follows it ("  c\n  d").
+  // Why it matters: Editors of code and lists keep the indent (Haiku's
+  //   SetAutoindent()).
+  //
+  // Given
+  Editing editing("");
+  editing.run([](widgets::TextView& view) { view.set_autoindent(true); });
+  const auto enter_after = [&editing](std::string_view text,
+                                      std::int32_t offset) {
+    editing.run([&](widgets::TextView& view) {
+      view.set_text(text);
+      view.select(offset, offset);
+    });
+    editing.key(keys::enter);
+    return editing.state();
+  };
+
+  // When
+  const TextState spaces = enter_after("  ab", 4);
+  const TextState tab = enter_after("\tx", 2);
+  const TextState none = enter_after("y", 1);
+  const TextState middle = enter_after("  cd", 3);
+
+  // Then
+  EXPECT_EQ(spaces, (TextState{"  ab\n  ", 7, 7}));
+  EXPECT_EQ(tab, (TextState{"\tx\n\t", 4, 4}));
+  EXPECT_EQ(none, (TextState{"y\n", 2, 2}));
+  EXPECT_EQ(middle, (TextState{"  c\n  d", 6, 6}));
+}
+
+TEST(TextViewKeysTest, MultipleClicksDragByWordsAndLines) {
+  // What is tested: In "aa bb cc\ndd ee\nff": a double click on "bb", the
+  //   second press dragged forward to "dd"; then a triple click on the
+  //   first line, the third press dragged down to the last line; then a
+  //   double click on "ee" dragged back to "aa".
+  // Success criteria: Dragged after a double click the selection grows by
+  //   whole words from the word clicked (3, 11); after a triple click by
+  //   whole lines (0, 17); backwards from "ee" it reaches the start of
+  //   "aa" and the end of "ee" (0, 14).
+  // Why it matters: Selecting words or lines by dragging after a double or
+  //   triple click is how users select prose quickly, as in Haiku.
+  //
+  // Given
+  Editing editing("aa bb cc\ndd ee\nff");
+  const test::WindowRef& window = editing.window();
+
+  // When
+  editing.click(at(4));
+  ASSERT_TRUE(test::Driver::drag(window, at(4), at(1, 1)).has_value());
+  ASSERT_TRUE(editing.driver().wait_for_idle().has_value());
+  const TextState words = editing.state();
+  editing.click(at(1));
+  ASSERT_TRUE(test::Driver::click_at(window, at(1)).has_value());
+  ASSERT_TRUE(test::Driver::drag(window, at(1), at(1, 2)).has_value());
+  ASSERT_TRUE(editing.driver().wait_for_idle().has_value());
+  const TextState lines = editing.state();
+  editing.click(at(4, 1));
+  ASSERT_TRUE(test::Driver::drag(window, at(4, 1), at(0)).has_value());
+  ASSERT_TRUE(editing.driver().wait_for_idle().has_value());
+  const TextState backwards = editing.state();
+
+  // Then
+  EXPECT_EQ(words.start, 3);
+  EXPECT_EQ(words.end, 11);
+  EXPECT_EQ(lines.start, 0);
+  EXPECT_EQ(lines.end, 17);
+  EXPECT_EQ(backwards.start, 0);
+  EXPECT_EQ(backwards.end, 14);
+}
+
+// An input method event with \a opcode to the window; for
+// input_method_changed with \a text, \a confirmed and the selection's start
+// (no end).
+Message input_method(std::int32_t opcode, std::string_view text = {},
+                     bool confirmed = false) {
+  Message message(msg_input_method_event);
+  (void)message.add_int32("be:opcode", opcode);
+  if (opcode == input_method_changed) {
+    (void)message.add_string("be:string", text);
+    (void)message.add_bool("be:confirmed", confirmed);
+    (void)message.add_int32("be:selection", 0);
+  }
+  return message;
+}
+
+TEST(TextViewKeysTest, AnInputMethodComposesAtTheCaret) {
+  // What is tested: In "abcd" with the caret at 2: input_method_started
+  //   (twice); a change without "be:string"; "xy" composed with two clauses
+  //   (the second without an end) and a selection without an end; a
+  //   location request; "abxycd" selected from 3 to 5 (into the
+  //   composition and beyond), then "xyz" composed; all selected, then "q"
+  //   confirmed; "k" composed, then Left and "m" typed; input_method_stopped
+  //   without a composition; an unknown opcode; read-only, "zz" composed.
+  // Success criteria: Starting and the change without text change nothing.
+  //   The composition is inserted at the caret ("abxycd"); a new one
+  //   replaces it at its place whatever is selected ("abxyzcd"); confirmed
+  //   text replaces it as typed ("abqcd", the caret after "q"). Keys of
+  //   the input method (Left) are its own; a typed letter ends the
+  //   composition and is inserted ("abqmcd"). The rest changes nothing.
+  // Why it matters: Chinese, Japanese and Korean are typed through input
+  //   methods; their text must land where the caret was, whatever the
+  //   user selects meanwhile.
+  //
+  // Given
+  Editing editing("abcd");
+  editing.click(at(2));
+
+  // When
+  editing.post(input_method(input_method_started));
+  editing.post(input_method(input_method_started));
+  Message without_text(msg_input_method_event);
+  (void)without_text.add_int32("be:opcode", input_method_changed);
+  editing.post(without_text);
+  const TextState nothing = editing.state();
+  Message clauses = input_method(input_method_changed, "xy");
+  (void)clauses.add_int32("be:clause_start", 0);
+  (void)clauses.add_int32("be:clause_end", 1);
+  (void)clauses.add_int32("be:clause_start", 1);
+  editing.post(clauses);
+  editing.post(input_method(input_method_location_request));
+  const TextState composed = editing.state();
+  editing.select(3, 5);
+  editing.post(input_method(input_method_changed, "xyz"));
+  const TextState recomposed = editing.state();
+  editing.select(0, 7);
+  editing.post(input_method(input_method_changed, "q", true));
+  const TextState confirmed = editing.state();
+  editing.post(input_method(input_method_changed, "k"));
+  editing.key(keys::left_arrow);
+  const TextState left = editing.state();
+  editing.key('m');
+  const TextState typed = editing.state();
+  editing.post(input_method(input_method_stopped));
+  editing.post(input_method(99));
+  editing.run([](widgets::TextView& view) { view.make_editable(false); });
+  editing.post(input_method(input_method_changed, "zz"));
+  const TextState read_only = editing.state();
+
+  // Then
+  EXPECT_EQ(nothing, (TextState{"abcd", 2, 2}));
+  EXPECT_EQ(composed, (TextState{"abxycd", 4, 4}));
+  EXPECT_EQ(recomposed, (TextState{"abxyzcd", 5, 5}));
+  EXPECT_EQ(confirmed, (TextState{"abqcd", 3, 3}));
+  EXPECT_EQ(left, (TextState{"abqkcd", 4, 4}));
+  EXPECT_EQ(typed, (TextState{"abqmcd", 4, 4}));
+  EXPECT_EQ(read_only, (TextState{"abqmcd", 4, 4}));
+}
+
+TEST(TextViewKeysTest, DroppedTextKeepsItsStyles) {
+  // What is tested: Both text views stylable; "plain bold" with "bold"
+  //   red; "bold" selected and dragged into "other".
+  // Success criteria: "other" gets "bold" in red (the runs travel with
+  //   the drag as "application/x-vnd.Be-text_run_array"); "text" keeps its
+  //   text (a drop into another view copies).
+  // Why it matters: Styled text moved between documents keeps its look,
+  //   as in Haiku's StyledEdit.
+  //
+  // Given
+  Editing editing("plain bold");
+  editing.run([](widgets::TextView& view) { view.set_stylable(true); },
+              "other");
+  editing.run([](widgets::TextView& view) {
+    view.set_stylable(true);
+    const gfx::Color red{1, 0, 0, 1};
+    view.set_font_and_color(6, 10, nullptr, text::font_all, &red);
+    view.select(6, 10);
+  });
+
+  // When
+  ASSERT_TRUE(
+      test::Driver::drag(editing.window(), at(7), other_at(0)).has_value());
+  ASSERT_TRUE(editing.driver().wait_for_idle().has_value());
+  gfx::Color color{0, 0, 0, 0};
+  editing.run(
+      [&color](widgets::TextView& view) {
+        view.get_font_and_color(1, nullptr, &color);
+      },
+      "other");
+
+  // Then
+  EXPECT_EQ(editing.state("other").text, "bold");
+  EXPECT_EQ(editing.state().text, "plain bold");
+  EXPECT_EQ(color, (gfx::Color{1, 0, 0, 1}));
+}
+
+TEST(TextViewKeysTest, AMovedSelectionIsRedone) {
+  // What is tested: In "one two three", "two" dragged behind "three";
+  //   undo(); undo() again; undo_state() after the drop and after the
+  //   undo.
+  // Success criteria: The drop moves the text ("one  threetwo"), its undo
+  //   state is UndoState::drop; undo restores the text, the second undo
+  //   (redo) moves it again.
+  // Why it matters: Redo after an undone drag is what users expect of
+  //   Edit ▸ Redo (Haiku's DropUndoBuffer).
+  //
+  // Given
+  Editing editing("one two three");
+  editing.select(4, 7);
+
+  // When
+  ASSERT_TRUE(test::Driver::drag(editing.window(), at(5), at(13)).has_value());
+  ASSERT_TRUE(editing.driver().wait_for_idle().has_value());
+  const TextState moved = editing.state();
+  widgets::UndoState state = widgets::UndoState::unavailable;
+  editing.run([&state](widgets::TextView& view) {
+    state = view.undo_state(nullptr);
+    view.undo(nullptr);
+  });
+  const TextState undone = editing.state();
+  bool is_redo = false;
+  editing.run([&is_redo](widgets::TextView& view) {
+    (void)view.undo_state(&is_redo);
+    view.undo(nullptr);
+  });
+  const TextState redone = editing.state();
+
+  // Then
+  EXPECT_EQ(moved.text, "one  threetwo");
+  EXPECT_EQ(state, widgets::UndoState::drop);
+  EXPECT_EQ(undone.text, "one two three");
+  EXPECT_TRUE(is_redo);
+  EXPECT_EQ(redone.text, "one  threetwo");
+}
+
+TEST(TextViewKeysTest, ADropThatCannotBeTakenChangesNothing) {
+  // What is tested: "bold" of "plain bold" dragged into "other", which
+  //   disallows each of its letters; then into "other" allowing them but
+  //   limited to 2 bytes.
+  // Success criteria: Both times "other" stays empty and "text" keeps its
+  //   text: nothing is left of the filtered text, and the whole text does
+  //   not fit.
+  // Why it matters: The limits of a field (forbidden characters, a
+  //   maximum length) hold for drops as for typing.
+  //
+  // Given
+  Editing editing("plain bold");
+  editing.run(
+      [](widgets::TextView& view) {
+        for (const char c : std::string_view("bold")) {
+          view.disallow_char(static_cast<std::uint32_t>(c));
+        }
+      },
+      "other");
+  editing.select(6, 10);
+
+  // When
+  ASSERT_TRUE(
+      test::Driver::drag(editing.window(), at(7), other_at(0)).has_value());
+  ASSERT_TRUE(editing.driver().wait_for_idle().has_value());
+  const TextState filtered = editing.state("other");
+  editing.run(
+      [](widgets::TextView& view) {
+        for (const char c : std::string_view("bold")) {
+          view.allow_char(static_cast<std::uint32_t>(c));
+        }
+        view.set_max_bytes(2);
+      },
+      "other");
+  editing.select(6, 10);
+  ASSERT_TRUE(editing.driver().advance(1s).has_value());
+  ASSERT_TRUE(
+      test::Driver::drag(editing.window(), at(7), other_at(0)).has_value());
+  ASSERT_TRUE(editing.driver().wait_for_idle().has_value());
+  const TextState too_long = editing.state("other");
+
+  // Then
+  EXPECT_EQ(filtered.text, "");
+  EXPECT_EQ(too_long.text, "");
+  EXPECT_EQ(editing.state().text, "plain bold");
+}
+
+TEST(TextViewKeysTest, TheCaretBlinksAndFollowsTheSettings) {
+  // What is tested: In "abcd" with the caret at 2 (the fixed text
+  //   system: at x 17, 14 high), the display list of the text view: as
+  //   clicked; 500 ms later; 500 ms more; made read-only; then not
+  //   selectable either; then with "ab" selected and made not selectable.
+  // Success criteria: The caret, a black line [17 1 18 15], is drawn after
+  //   the click, not 500 ms later, again after 1 s (it blinks). A
+  //   read-only view that can select shows it; one that can neither edit
+  //   nor select does not. A selection is not drawn while the view cannot
+  //   select.
+  // Why it matters: The caret shows where typing goes; read-only text
+  //   should not pretend to take typing.
+  //
+  // Given
+  Editing editing("abcd");
+  editing.click(at(2));
+  const auto drawn = [&editing] { return editing.drawn(); };
+  const std::string caret = "FillRect rect=[17 1 18 15]";
+
+  // When
+  const std::string clicked = drawn();
+  ASSERT_TRUE(editing.driver().advance(500ms).has_value());
+  const std::string blinked = drawn();
+  ASSERT_TRUE(editing.driver().advance(500ms).has_value());
+  const std::string back = drawn();
+  editing.run([](widgets::TextView& view) { view.make_editable(false); });
+  const std::string read_only = drawn();
+  editing.run([](widgets::TextView& view) { view.make_selectable(false); });
+  const std::string inert = drawn();
+  editing.run([](widgets::TextView& view) {
+    view.make_selectable(true);
+    view.select(0, 2);
+    view.make_selectable(false);
+  });
+  const std::string hidden_selection = drawn();
+
+  // Then
+  EXPECT_NE(clicked.find(caret), std::string::npos) << clicked;
+  EXPECT_EQ(blinked.find(caret), std::string::npos) << blinked;
+  EXPECT_NE(back.find(caret), std::string::npos) << back;
+  EXPECT_NE(read_only.find(caret), std::string::npos) << read_only;
+  EXPECT_EQ(inert.find(caret), std::string::npos) << inert;
+  EXPECT_EQ(hidden_selection.find("FillRect rect=[3 1 17 15]"),
+            std::string::npos)
+      << hidden_selection;
+}
+
+TEST(TextViewKeysTest, ScrollBarsFollowTheText) {
+  // What is tested: A text view of 200 × 100 in a scroll view with both
+  //   bars, in a window (not running), given 20 lines.
+  // Success criteria: The vertical bar's range is the text's height (21
+  //   lines of 14, with the empty one after the last line break, and the
+  //   insets of 1: 296) less the view's 100, its proportion 100 / 296; the
+  //   horizontal bar's range is 0 (the lines wrap at the view's width), its
+  //   proportion 1.
+  // Why it matters: The scroll bars show how much of the text is in sight
+  //   and let the user scroll through the rest.
+  //
+  // Given
+  test::FixedTextSystem fixed;
+  text::TextSystem::set_default(&fixed);
+  Window window({0, 0, 300, 200}, "scroll");
+  auto owned = std::make_unique<widgets::TextView>(
+      gfx::Rect{0, 0, 200, 100}, "text", gfx::Rect{0, 0, 200, 100});
+  widgets::TextView* view = owned.get();
+  (void)window.add_child(std::make_unique<widgets::ScrollView>(
+      "scroll", std::move(owned), follow_left_top, ViewFlags{}, true, true));
+  std::string lines;
+  for (int i = 0; i < 20; i++) {
+    lines += "line " + std::to_string(i) + "\n";
+  }
+
+  // When
+  view->set_text(lines);
+  float vertical_min = -1;
+  float vertical_max = -1;
+  view->scroll_bar(layout::Orientation::vertical)
+      ->get_range(&vertical_min, &vertical_max);
+  float horizontal_min = -1;
+  float horizontal_max = -1;
+  view->scroll_bar(layout::Orientation::horizontal)
+      ->get_range(&horizontal_min, &horizontal_max);
+  const float vertical_proportion =
+      view->scroll_bar(layout::Orientation::vertical)->proportion();
+  const float horizontal_proportion =
+      view->scroll_bar(layout::Orientation::horizontal)->proportion();
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(vertical_min, 0);
+  EXPECT_EQ(vertical_max, 196);
+  EXPECT_FLOAT_EQ(vertical_proportion, 100.0F / 296.0F);
+  EXPECT_EQ(horizontal_min, 0);
+  EXPECT_EQ(horizontal_max, 0);
+  EXPECT_FLOAT_EQ(horizontal_proportion, 1.0F);
+}
+
+TEST(TextViewKeysTest, ShiftExtendsTheSelectionAfterMultipleClicks) {
+  // What is tested: In "aa bb cc\ndd ee\nff": a click on "bb", a second
+  //   press there with Shift, moved to "dd"; later a click, a second click
+  //   and a third press with Shift on "aa", moved to "ff"; later a single
+  //   click, (3, 17) selected and a press with Shift at 1.
+  // Success criteria: With Shift the second press keeps the start of the
+  //   selection it extends: words from "bb" to "dd" (3, 11); the third
+  //   press lines from the first to the last (0, 17); a single Shift+press
+  //   before the selection extends it to there, keeping its end (1, 17).
+  // Why it matters: Shift+click extends a selection in every editor,
+  //   also by words and lines after a double or triple click (Haiku).
+  //
+  // Given
+  Editing editing("aa bb cc\ndd ee\nff");
+
+  // When
+  editing.click(at(4));
+  editing.mouse(msg_mouse_down, at(4), 1, Modifier::shift);
+  editing.mouse(msg_mouse_moved, at(1, 1), 1, Modifier::shift);
+  editing.mouse(msg_mouse_up, at(1, 1), 0, Modifier::shift);
+  const TextState words = editing.state();
+  editing.click(at(1));
+  ASSERT_TRUE(test::Driver::click_at(editing.window(), at(1)).has_value());
+  editing.mouse(msg_mouse_down, at(1), 1, Modifier::shift);
+  editing.mouse(msg_mouse_moved, at(1, 2), 1, Modifier::shift);
+  editing.mouse(msg_mouse_up, at(1, 2), 0, Modifier::shift);
+  const TextState lines = editing.state();
+  editing.click(at(8));
+  editing.select(3, 17);
+  ASSERT_TRUE(editing.driver().advance(1s).has_value());
+  editing.mouse(msg_mouse_down, at(1), 1, Modifier::shift);
+  editing.mouse(msg_mouse_moved, at(1), 1, Modifier::shift);
+  editing.mouse(msg_mouse_up, at(1), 0, Modifier::shift);
+  const TextState extended = editing.state();
+
+  // Then
+  EXPECT_EQ(words.start, 3);
+  EXPECT_EQ(words.end, 11);
+  EXPECT_EQ(lines.start, 0);
+  EXPECT_EQ(lines.end, 17);
+  EXPECT_EQ(extended.start, 1);
+  EXPECT_EQ(extended.end, 17);
+}
+
+TEST(TextViewKeysTest, AFifthQuickClickStartsTheCountOver) {
+  // What is tested: Six clicks on "bb" of "aa bb cc" without time passing.
+  // Success criteria: After the fifth the count starts over, so the sixth
+  //   is a single click again: the caret at the click (4), nothing
+  //   selected.
+  // Why it matters: Clicking on and on must not leave the view in a
+  //   multiple click for ever (Haiku counts up to three).
+  //
+  // Given
+  Editing editing("aa bb cc");
+  editing.click(at(4));
+
+  // When
+  for (int i = 0; i < 5; i++) {
+    ASSERT_TRUE(test::Driver::click_at(editing.window(), at(4)).has_value());
+  }
+  ASSERT_TRUE(editing.driver().wait_for_idle().has_value());
+
+  // Then
+  EXPECT_EQ(editing.state(), (TextState{"aa bb cc", 4, 4}));
+}
+
+TEST(TextViewKeysTest, ViewsThatCannotSelectOrEditIgnoreClicks) {
+  // What is tested: "text" (with "abc") made not selectable, clicked at 1
+  //   and "z" typed; then neither editable nor selectable, after a click
+  //   into "other", clicked.
+  // Success criteria: A view that edits but cannot select takes the focus
+  //   and typing at its caret, but no selection ("zabc", reported as (0,
+  //   0)). One that does neither does not take the focus from "other".
+  // Why it matters: Labels made of text views must not steal the focus;
+  //   a field without selection still takes typing (Haiku).
+  //
+  // Given
+  Editing editing("abc");
+  editing.run([](widgets::TextView& view) {
+    view.select(0, 0);
+    view.make_selectable(false);
+  });
+
+  // When
+  editing.click(at(1));
+  editing.key('z');
+  const TextState unselectable = editing.state();
+  editing.run([](widgets::TextView& view) { view.make_editable(false); });
+  editing.click(other_at(0));
+  editing.click(at(1));
+  const bool other_focused = editing.window().find("other").has_focus();
+
+  // Then
+  EXPECT_EQ(unselectable, (TextState{"zabc", 0, 0}));
+  EXPECT_TRUE(other_focused);
+}
+
+TEST(TextViewKeysTest, TheCaretGoesWithTheWindowsActivation) {
+  // What is tested: "abcd" with the caret at 2; the window deactivated,
+  //   then activated again (msg_window_activated).
+  // Success criteria: Inactive the caret is not drawn; active again it is.
+  // Why it matters: Only the active window shows where typing goes.
+  //
+  // Given
+  Editing editing("abcd");
+  editing.click(at(2));
+  const std::string caret = "FillRect rect=[17 1 18 15]";
+  Message deactivated(msg_window_activated);
+  (void)deactivated.add_bool("active", false);
+  Message activated(msg_window_activated);
+  (void)activated.add_bool("active", true);
+
+  // When
+  editing.post(deactivated);
+  const std::string inactive = editing.drawn();
+  editing.post(activated);
+  const std::string active = editing.drawn();
+
+  // Then
+  EXPECT_EQ(inactive.find(caret), std::string::npos) << inactive;
+  EXPECT_NE(active.find(caret), std::string::npos) << active;
+}
+
+TEST(TextViewKeysTest, LongLinesScrollSideways) {
+  // What is tested: 20 lines of 39 bytes (273 pixels, wider than the view's
+  //   200), not wrapping: End and Home; then a press on the text, the mouse
+  //   moved 30 pixels right of the view and the clock on by 25 ms, then
+  //   30 pixels left of it and on, then scrolled down and the mouse above
+  //   the view and on.
+  // Success criteria: End scrolls right so that the line's end is in sight
+  //   (the text's right edge at the view's), Home back to 0. While
+  //   selecting, the view scrolls towards the mouse: right, then back left
+  //   to 0, then up from where it was scrolled to.
+  // Why it matters: Lines longer than the view must be reachable by the
+  //   keyboard and by selecting with the mouse.
+  //
+  // Given
+  Editing editing("");
+  std::string lines;
+  for (int i = 0; i < 20; i++) {
+    lines += "line " + std::to_string(i) + (i < 10 ? " " : "") +
+             " is long enough to scroll it\n";
+  }
+  editing.run([&lines](widgets::TextView& view) {
+    view.set_word_wrap(false);
+    view.set_text(lines);
+    view.select(0, 0);
+  });
+
+  // When
+  editing.key(keys::end);
+  const gfx::Rect at_end = editing.bounds();
+  editing.key(keys::home);
+  const gfx::Rect at_home = editing.bounds();
+  editing.mouse(msg_mouse_down, at(2), 1);
+  editing.mouse(msg_mouse_moved, {240, 20}, 1);
+  ASSERT_TRUE(editing.driver().advance(25ms).has_value());
+  const gfx::Rect right = editing.bounds();
+  editing.mouse(msg_mouse_moved, {-20, 20}, 1);
+  ASSERT_TRUE(editing.driver().advance(25ms).has_value());
+  ASSERT_TRUE(editing.driver().advance(25ms).has_value());
+  const gfx::Rect left = editing.bounds();
+  editing.mouse(msg_mouse_up, {-20, 20}, 0);
+  editing.run([](widgets::TextView& view) { view.scroll_to({0, 100}); });
+  editing.mouse(msg_mouse_down, at(2, 1), 1);
+  editing.mouse(msg_mouse_moved, {20, 0}, 1);
+  ASSERT_TRUE(editing.driver().advance(25ms).has_value());
+  const gfx::Rect up = editing.bounds();
+  editing.mouse(msg_mouse_up, {20, 0}, 0);
+
+  // Then
+  EXPECT_GT(at_end.x0, 0);
+  EXPECT_EQ(at_home.x0, 0);
+  EXPECT_GT(right.x0, 0);
+  EXPECT_EQ(left.x0, 0);
+  EXPECT_LT(up.y0, 100);
+}
+
+TEST(TextViewKeysTest, ShortTextDoesNotScrollWhileSelecting) {
+  // What is tested: "ab\ncd" (two lines, in sight); a press on "a", the
+  //   mouse moved 30 pixels below the view, the clock on by 25 ms.
+  // Success criteria: The view does not scroll; the selection reaches the
+  //   end of the text.
+  // Why it matters: Text that fits needs no scrolling (Haiku's
+  //   _PerformAutoScrolling()).
+  //
+  // Given
+  Editing editing("ab\ncd");
+
+  // When
+  editing.mouse(msg_mouse_down, at(0), 1);
+  editing.mouse(msg_mouse_moved, {20, 140}, 1);
+  ASSERT_TRUE(editing.driver().advance(25ms).has_value());
+  const gfx::Rect bounds = editing.bounds();
+  editing.mouse(msg_mouse_up, {20, 140}, 0);
+
+  // Then
+  EXPECT_EQ(bounds.y0, 0);
+  EXPECT_EQ(editing.state(), (TextState{"ab\ncd", 0, 5}));
+}
+
+TEST(TextViewKeysTest, ATinyMoveInTheSelectionIsAClick) {
+  // What is tested: "two" of "one two three" selected; pressed in it,
+  //   moved by one pixel (the same byte), released.
+  // Success criteria: No drag begins; the release places the caret where
+  //   it was pressed (5) and the text stays.
+  // Why it matters: A shaky click into a selection must not start a drag
+  //   (Haiku waits for 3 pixels or another byte).
+  //
+  // Given
+  Editing editing("one two three");
+  editing.select(4, 7);
+
+  // When
+  editing.mouse(msg_mouse_down, at(5), 1);
+  editing.mouse(msg_mouse_moved, {at(5).x + 1, at(5).y}, 1);
+  editing.mouse(msg_mouse_up, {at(5).x + 1, at(5).y}, 0);
+
+  // Then
+  EXPECT_EQ(editing.state(), (TextState{"one two three", 5, 5}));
+}
+
+TEST(TextViewKeysTest, DeletingAfterTypingIsUndoneAsOneChange) {
+  // What is tested: "abc" typed, Home, Delete, undo(); then Delete twice
+  //   more at the start and undo().
+  // Success criteria: Delete removes "a" ("bc"); undo brings it back
+  //   ("abc"). Two Deletes in a row are undone together ("abc" again).
+  // Why it matters: Undo after deleting is what users expect; Haiku
+  //   collects forward deletions in one typing undo.
+  //
+  // Given
+  Editing editing("");
+  ASSERT_TRUE(editing.driver().type("abc").has_value());
+  ASSERT_TRUE(editing.driver().wait_for_idle().has_value());
+
+  // When
+  editing.key(keys::home);
+  editing.key(keys::del);
+  const TextState deleted = editing.state();
+  editing.run([](widgets::TextView& view) { view.undo(nullptr); });
+  const TextState undone = editing.state();
+  editing.key(keys::home);
+  editing.key(keys::del);
+  editing.key(keys::del);
+  const TextState twice = editing.state();
+  editing.run([](widgets::TextView& view) { view.undo(nullptr); });
+  const TextState both_undone = editing.state();
+
+  // Then
+  EXPECT_EQ(deleted.text, "bc");
+  EXPECT_EQ(undone.text, "abc");
+  EXPECT_EQ(twice.text, "c");
+  EXPECT_EQ(both_undone.text, "abc");
+}
+
+TEST(TextViewKeysTest, TextDroppedFromOutsideIsUndoneAndRedone) {
+  // What is tested: " world" dropped from another application at the end
+  //   of "Hello"; undo(); undo() again.
+  // Success criteria: The drop inserts the text ("Hello world"); undo takes
+  //   it out, redo inserts it again at the same place.
+  // Why it matters: Redo of a drop from outside must not move other text
+  //   (Haiku's DropUndoBuffer, not internal).
+  //
+  // Given
+  Editing editing("Hello");
+  const auto drop = [&editing](std::uint32_t what, std::string_view text) {
+    Message message(what);
+    (void)message.add_point("where", at(5));
+    if (!text.empty()) {
+      (void)message.add_string("text", text);
+    }
+    editing.post(message);
+  };
+
+  // When
+  drop(msg_drop_begin, {});
+  drop(msg_drop_text, " world");
+  drop(msg_drop_complete, {});
+  const TextState dropped = editing.state();
+  editing.run([](widgets::TextView& view) { view.undo(nullptr); });
+  const TextState undone = editing.state();
+  editing.run([](widgets::TextView& view) { view.undo(nullptr); });
+  const TextState redone = editing.state();
+
+  // Then
+  EXPECT_EQ(dropped.text, "Hello world");
+  EXPECT_EQ(undone.text, "Hello");
+  EXPECT_EQ(redone, (TextState{"Hello world", 5, 11}));
+}
+
+}  // namespace
