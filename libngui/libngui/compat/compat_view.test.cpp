@@ -6,6 +6,7 @@
 
 #include <libngui/compat/private/compat_view.hpp>
 
+#include <libngui/compat/private/bitmap.hpp>
 #include <libngui/compat/private/font.hpp>
 #include <libngui/compat/private/gradient.hpp>
 #include <libngui/compat/private/interface_defs.hpp>
@@ -376,6 +377,97 @@ TEST(CompatViewTest, ShapesAndRoundRectsAreDrawnLikeHaikus) {
       " cap=Butt join=Miter aa=1\n"
       "StrokeRRect rrect=[1 1 12 12] radii=(4 4 4 4) color=(0 0 0 1) width=2"
       " cap=Butt join=Miter aa=1\n");
+}
+
+TEST(CompatViewTest, EmptyAndMissingArgumentsDrawNothing) {
+  // What is tested: The CompatView calls with what the ported looks may
+  // pass at the edges: PopState() without PushState(), PushState() without
+  // PopState() before the view ends, SetFont() and GetFont() with nullptr,
+  // AddLine() outside a line array, an empty line array, a gradient with
+  // six stops and one with an infinite end, shapes with too few points,
+  // nullptr shapes, regions, strings, bitmaps and an unknown bitmap, the
+  // low color, the pen location, StrokeLine() from the pen and
+  // B_OP_INVERT.
+  // Success criteria: Nothing is drawn for what is missing or too short;
+  // the gradient keeps its first four stops, the infinite one draws
+  // nothing; StrokeLine(end) starts at the pen; the canvas saves of an
+  // open PushState() are restored (the clip after the view is the full
+  // one); the drawing mode reads back as set.
+  // Why it matters: Haiku's BView ignores these calls the same way; a look
+  // that hits one must neither crash nor draw garbage, and an unbalanced
+  // PushState() must not leave its clip on the window's canvas.
+  //
+  // Given
+  GradientLinear six;
+  for (int i = 0; i < 6; i++) {
+    six.add_color(make_color(static_cast<std::uint8_t>(40 * i), 0, 0),
+                  static_cast<float>(50 * i));
+  }
+  six.set_start(Point(0, 0));
+  six.set_end(Point(8, 0));
+  GradientLinear endless;
+  endless.add_color(make_color(255, 0, 0), 0);
+  endless.add_color(make_color(0, 0, 255), 255);
+  endless.set_end(Point(std::numeric_limits<float>::infinity(), 0));
+  Shape two_points;
+  two_points.move_to(Point(0, 0));
+  two_points.line_to(Point(5, 5));
+  Shape one_point;
+  one_point.move_to(Point(3, 3));
+  const Region region(Rect(1, 1, 2, 2));
+  const Bitmap unknown(0);
+  RgbColor low{};
+  Point pen;
+  DrawingMode mode = DrawingMode::copy;
+
+  // When
+  const std::string dump = recorded([&](CompatView& view) {
+    view.pop_state();
+    view.set_font(nullptr);
+    view.get_font(nullptr);
+    view.add_line(Point(0, 0), Point(5, 0), make_color(255, 0, 0));
+    view.begin_line_array(0);
+    view.end_line_array();
+    view.fill_rect(Rect(0, 0, 9, 0), six);
+    view.fill_rect(Rect(0, 0, 9, 0), endless);
+    view.fill_ellipse(Rect(0, 0, 9, 9), endless);
+    view.fill_shape(&two_points, endless);
+    view.fill_shape(&two_points);
+    view.stroke_shape(&one_point);
+    view.fill_shape(nullptr);
+    view.fill_region(nullptr);
+    view.fill_region(&region);
+    view.draw_string(nullptr, Point(0, 10));
+    view.draw_string("", Point(0, 10));
+    view.draw_bitmap(static_cast<const Bitmap*>(nullptr), Point(0, 0));
+    view.draw_bitmap(&unknown, Point(0, 0));
+    view.set_low_color(1, 2, 3, 4);
+    low = view.low_color();
+    view.move_pen_to(Point(2, 18));
+    view.stroke_line(Point(6, 18));
+    pen = view.pen_location();
+    view.set_drawing_mode(DrawingMode::invert);
+    mode = view.drawing_mode();
+    view.push_state();
+    view.clip_to_rect(Rect(0, 0, 1, 1));
+    view.push_state();
+  });
+
+  // Then
+  EXPECT_EQ(low, make_color(1, 2, 3, 4));
+  EXPECT_EQ(pen, Point(6, 18));
+  EXPECT_EQ(mode, DrawingMode::invert);
+  EXPECT_TRUE(unknown.bounds() == Rect());
+  EXPECT_EQ(
+      dump,
+      "DisplayList bounds=[0 0 20 20] ops=3\n"
+      "clip [0 0 20 20]\n"
+      "FillRect rect=[0 0 10 1] color=(0 0 0 1) width=1 cap=Butt join=Miter "
+      "aa=1 gradient=(0 0)->(8 0) stop=0:(0 0 0 1) stop=0.196:(0.157 0 0 1) "
+      "stop=0.392:(0.314 0 0 1) stop=0.588:(0.471 0 0 1)\n"
+      "FillRect rect=[1 1 3 3] color=(0 0 0 1) width=1 cap=Butt join=Miter "
+      "aa=1\n"
+      "DrawLines width=1 cap=Square line=(2.5 18.5)->(6.5 18.5):(0 0 0 1)\n");
 }
 
 }  // namespace
