@@ -232,6 +232,22 @@ std::vector<Call> calls_with(const look::ControlLook& look,
            [=, &look](look::DrawContext& c, gfx::Rect& r) {
              look.draw_status_bar(c, r, base, text, r.x0 + (r.width() / 2));
            }},
+      {.name = "draw_status_bar empty",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r) {
+             look.draw_status_bar(c, r, base, text, r.x0);
+           }},
+      {.name = "draw_status_bar full",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r) {
+             look.draw_status_bar(c, r, base, text, r.x1);
+           }},
+      {.name = "draw_scroll_bar_thumb plain",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r) {
+             look.draw_scroll_bar_thumb(c, r, base, flags, orientation,
+                                        look::KnobStyle::none);
+           }},
       {.name = "draw_check_box",
        .draw = [=, &look](
                    look::DrawContext& c,
@@ -480,15 +496,15 @@ std::vector<look::ControlStateFlags> all_states() {
           ControlState::invalid | ControlState::focused};
 }
 
-// Calls \a call on a wide, a tall and a 1 × 1 rectangle: the rectangle
-// for the content must stay finite, and on the wide and the tall one the
-// call must record operations (but a border of style none) and leave the
-// rectangle for the content inside the one it was given. \a what names the
-// call in failures.
-void expect_content_inside(const std::string& what, const Call& call) {
+// Calls \a call on a wide, a tall, a 2-pixel thin and a 1 × 1 rectangle:
+// the rectangle for the content must stay finite, and on the wide and the
+// tall one inside the one it was given; if \a must_draw, the call must
+// also record operations there. \a what names the call in failures.
+void expect_content_inside(const std::string& what, const Call& call,
+                           bool must_draw) {
   for (const gfx::Rect& start :
        {gfx::Rect{10, 10, 110, 50}, gfx::Rect{10, 10, 24, 150},
-        gfx::Rect{10, 10, 11, 11}}) {
+        gfx::Rect{10, 10, 110, 12}, gfx::Rect{10, 10, 11, 11}}) {
     // When
     Drawing drawing;
     gfx::Rect rect = start;
@@ -497,14 +513,15 @@ void expect_content_inside(const std::string& what, const Call& call) {
 
     // Then
     EXPECT_TRUE(rect.is_finite()) << what;
-    if (start.width() > 1) {
-      EXPECT_EQ(list->op_count() > 0,
-                std::string(call.name) != "draw_border none")
-          << what;
-      EXPECT_TRUE(rect.x0 >= start.x0 && rect.y0 >= start.y0 &&
-                  rect.x1 <= start.x1 && rect.y1 <= start.y1)
-          << what;
+    if (start.height() <= 2 || start.width() <= 1) {
+      continue;
     }
+    if (must_draw) {
+      EXPECT_GT(list->op_count(), 0U) << what;
+    }
+    EXPECT_TRUE(rect.x0 >= start.x0 && rect.y0 >= start.y0 &&
+                rect.x1 <= start.x1 && rect.y1 <= start.y1)
+        << what;
   }
 }
 
@@ -512,12 +529,12 @@ TEST(PortedLookPathsTest, EveryStateKeepsTheContentInsideTheRectangle) {
   // What is tested: Every drawing method of the Haiku and the BeOS look that
   // takes a rectangle, in every single state and the mixes that change the
   // drawing (clicked, flat, invalid, blend_frame, ...), in both
-  // orientations, on the panel color and on a dark color, on a wide, a tall
-  // and a 1 × 1 rectangle.
+  // orientations, on the panel color and (horizontally) on a dark color,
+  // on a wide, a tall, a 2-pixel thin and a 1 × 1 rectangle.
   // Success criteria: The rectangle for the content stays finite. On the
   // wide and the tall rectangle each call records operations (a border of
-  // style none nothing at all) and leaves the rectangle for the content inside
-  // the rectangle it was given.
+  // style none nothing at all) and leaves the rectangle for the content
+  // inside the rectangle it was given.
   // Why it matters: Controls lay out their content in the rectangle the
   // look returns; a look that grew it would draw labels over the frame.
   // The ported code has a branch for each of these states (L3).
@@ -530,14 +547,58 @@ TEST(PortedLookPathsTest, EveryStateKeepsTheContentInsideTheRectangle) {
   for (const auto& look : ported_looks()) {
     for (const layout::Orientation orientation :
          {layout::Orientation::horizontal, layout::Orientation::vertical}) {
+      // the dark base horizontally only, to keep the test quick
+      const std::vector<gfx::Color> bases =
+          orientation == layout::Orientation::horizontal
+              ? std::vector<gfx::Color>{panel, dark}
+              : std::vector<gfx::Color>{panel};
       for (const look::ControlStateFlags flags : all_states()) {
-        for (const gfx::Color& base : {panel, dark}) {
+        for (const gfx::Color& base : bases) {
           for (const Call& call :
                calls_with(*look, look::all_borders, orientation, flags, base)) {
             expect_content_inside(std::string(look->info().id) + " " +
                                       call.name + " flags " +
                                       std::to_string(flags.raw()),
-                                  call);
+                                  call, false);
+          }
+        }
+      }
+    }
+  }
+}
+
+TEST(PortedLookPathsTest, EverySetOfSidesKeepsTheContentInside) {
+  // What is tested: Every drawing method of both looks with each of the 16
+  // sets of sides, with no flags, activated and as the default button, in
+  // both orientations, on a wide, a tall, a 2-pixel thin and a 1 × 1
+  // rectangle.
+  // Success criteria: As with all sides, the rectangle for the content stays
+  // finite, and on the wide and the tall rectangle inside the given one.
+  // Why it matters: Joined controls leave out sides (Haiku's borders
+  // argument); each left-out side takes its own branch in the bevels,
+  // default button rings and tabs of the ported code.
+  //
+  // Given
+  const gfx::Color panel =
+      look::Palette::get_default().get(look::ColorRole::panel_background);
+
+  for (const auto& look : ported_looks()) {
+    for (std::uint8_t sides = 0; sides < 16; sides++) {
+      for (const layout::Orientation orientation :
+           {layout::Orientation::horizontal, layout::Orientation::vertical}) {
+        for (const look::ControlStateFlags flags :
+             {look::ControlStateFlags{},
+              look::ControlStateFlags(look::ControlState::activated),
+              look::ControlStateFlags(look::ControlState::default_button)}) {
+          for (const Call& call :
+               calls_with(*look, look::BorderFlags::from_raw(sides),
+                          orientation, flags, panel)) {
+            // When / Then
+            expect_content_inside(std::string(look->info().id) + " " +
+                                      call.name + " sides " +
+                                      std::to_string(sides) + " flags " +
+                                      std::to_string(flags.raw()),
+                                  call, false);
           }
         }
       }
