@@ -25,17 +25,22 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 #include <gtest/gtest.h>
 
+#include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
+#include <libngui/clipboard.hpp>
 #include <libngui/gfx/dump.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/test/driver.hpp>
+#include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/menu_item.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
 #include <libngui/widgets/scroll_view.hpp>
 #include <libngui/window.hpp>
@@ -1023,6 +1028,173 @@ TEST(TextViewKeysTest, TextDroppedFromOutsideIsUndoneAndRedone) {
   EXPECT_EQ(dropped.text, "Hello world");
   EXPECT_EQ(undone.text, "Hello");
   EXPECT_EQ(redone, (TextState{"Hello world", 5, 11}));
+}
+
+TEST(TextViewKeysTest, TypingWithoutUndoAndASelectionBackwards) {
+  // What is tested: A text view "hello world" without undo: "X" typed at
+  //   5, then Backspace, then Delete; Option+Left at offset 1; Shift+Left
+  //   twice from 5, then the selection as assistive technology reads it.
+  // Success criteria: The keys edit as with undo ("helloX world", "hello
+  //   world", "helloworld") and nothing can be undone. Option+Left from 1
+  //   goes to the start (0). The backward selection is 3 to 5 with the
+  //   caret at 3: its anchor is character 5, its focus character 3.
+  // Why it matters: Undo is optional (Haiku's SetDoesUndo()); screen
+  //   readers follow the end of the selection the caret is at.
+  //
+  // Given
+  Editing editing("hello world");
+  editing.run([](widgets::TextView& view) { view.set_does_undo(false); });
+
+  // When
+  editing.select(5, 5);
+  editing.key('X');
+  const TextState typed = editing.state();
+  editing.key(keys::backspace);
+  const TextState erased = editing.state();
+  editing.key(keys::del);
+  const TextState deleted = editing.state();
+  widgets::UndoState undo = widgets::UndoState::typing;
+  editing.run(
+      [&undo](widgets::TextView& view) { undo = view.undo_state(nullptr); });
+  editing.select(1, 1);
+  editing.key(keys::left_arrow, Modifier::option);
+  const TextState word_start = editing.state();
+  editing.select(5, 5);
+  editing.key(keys::left_arrow, Modifier::shift);
+  editing.key(keys::left_arrow, Modifier::shift);
+  const TextState backwards = editing.state();
+  accessibility::AccessibleInfo info;
+  editing.run(
+      [&info](widgets::TextView& view) { view.get_accessible_info(&info); });
+
+  // Then
+  EXPECT_EQ(typed, (TextState{"helloX world", 6, 6}));
+  EXPECT_EQ(erased, (TextState{"hello world", 5, 5}));
+  EXPECT_EQ(deleted, (TextState{"helloworld", 5, 5}));
+  EXPECT_EQ(undo, widgets::UndoState::unavailable);
+  EXPECT_EQ(word_start, (TextState{"helloworld", 0, 0}));
+  EXPECT_EQ(backwards, (TextState{"helloworld", 3, 5}));
+  ASSERT_TRUE(info.text_selection.has_value());
+  // NOLINTBEGIN(bugprone-unchecked-optional-access): ASSERT_TRUE checked it
+  EXPECT_EQ(info.text_selection->anchor.character, 5);
+  EXPECT_EQ(info.text_selection->focus.character, 3);
+  // NOLINTEND(bugprone-unchecked-optional-access)
+}
+
+TEST(TextViewKeysTest, TheWindowsOwnShortcutsWin) {
+  // What is tested: The focused text view "hello" loses the focus; the
+  //   window gets a shortcut of its own for Command+Left; the view is
+  //   clicked again (focused) and Command+Left pressed with the caret at
+  //   4.
+  // Success criteria: The view leaves the window's shortcut as it is: the
+  //   window still has it, and Command+Left does not move the caret to the
+  //   line's start (it stays at 4).
+  // Why it matters: An application's shortcuts come before the text
+  //   view's navigation keys.
+  //
+  // Given
+  Editing editing("hello");
+  editing.run([](widgets::TextView& view) { view.make_focus(false); });
+  editing.run([](widgets::TextView& view) {
+    view.window()->add_shortcut(keys::left_arrow, Modifier::command,
+                                std::make_unique<Message>(0x6e677531));
+  });
+
+  // When
+  editing.click(at(2));
+  editing.select(4, 4);
+  editing.key(keys::left_arrow, Modifier::command);
+  const TextState after = editing.state();
+  bool kept = false;
+  editing.run([&kept](widgets::TextView& view) {
+    kept = view.window()->has_shortcut(keys::left_arrow, Modifier::command);
+  });
+
+  // Then
+  EXPECT_EQ(after, (TextState{"hello", 4, 4}));
+  EXPECT_TRUE(kept);
+}
+
+// Which items of the popup menus open in the window of \a view are
+// enabled, by label.
+std::vector<std::string> enabled_items(const widgets::TextView& view) {
+  std::vector<std::string> enabled;
+  const Window* window = view.window();
+  for (std::int32_t p = 0; p < window->count_popups(); p++) {
+    // the popup's root frames the menu
+    const View* frame = window->popup_at(p);
+    const auto* menu =
+        frame->count_children() > 0
+            ? dynamic_cast<const widgets::Menu*>(frame->child_at(0))
+            : nullptr;
+    for (std::int32_t i = 0; menu != nullptr && i < menu->count_items(); i++) {
+      const widgets::MenuItem* item = menu->item_at(i);
+      if (item->is_enabled() && !item->label().empty()) {
+        enabled.emplace_back(item->label());
+      }
+    }
+  }
+  return enabled;
+}
+
+TEST(TextViewKeysTest, TheContextMenuOffersWhatTheViewCanDo) {
+  // What is tested: The context menu of the focused text view "hello"
+  //   (the Menu key), the system clipboard cleared before (a change of
+  //   it): read-only with all the text selected; editable with "!" typed
+  //   at the end; and after that typing is undone.
+  // Success criteria: Read-only with everything selected only Copy is
+  //   enabled. After typing, Undo, Paste and Select all are; after
+  //   undoing, Redo, Paste and Select all.
+  // Why it matters: The menu must not offer what the view cannot do
+  //   (Haiku's _ShowContextMenu()).
+  //
+  // Given
+  Clipboard& clipboard = Clipboard::system();
+  if (clipboard.lock()) {
+    (void)clipboard.clear();
+    (void)clipboard.commit();
+    clipboard.unlock();
+  }
+  const auto open_menu = [](std::string_view content,
+                            const std::function<void(Editing&)>& prepare) {
+    Editing editing(content);
+    prepare(editing);
+    // the Menu key
+    Message menu_key(msg_key_down);
+    (void)menu_key.add_int32("key", keys::menu_key_code);
+    (void)menu_key.add_string("bytes", "");
+    (void)menu_key.add_int32("modifiers", 0);
+    editing.post(menu_key);
+    std::vector<std::string> enabled;
+    editing.run(
+        [&enabled](widgets::TextView& view) { enabled = enabled_items(view); });
+    return enabled;
+  };
+
+  // When
+  const std::vector<std::string> read_only =
+      open_menu("hello", [](Editing& editing) {
+        editing.run([](widgets::TextView& view) {
+          view.make_editable(false);
+          view.select_all();
+        });
+      });
+  const std::vector<std::string> typed =
+      open_menu("hello", [](Editing& editing) {
+        editing.select(5, 5);
+        editing.key('!');
+      });
+  const std::vector<std::string> undone =
+      open_menu("hello", [](Editing& editing) {
+        editing.select(5, 5);
+        editing.key('!');
+        editing.run([](widgets::TextView& view) { view.undo(nullptr); });
+      });
+
+  // Then
+  EXPECT_EQ(read_only, (std::vector<std::string>{"Copy"}));
+  EXPECT_EQ(typed, (std::vector<std::string>{"Undo", "Paste", "Select all"}));
+  EXPECT_EQ(undone, (std::vector<std::string>{"Redo", "Paste", "Select all"}));
 }
 
 }  // namespace

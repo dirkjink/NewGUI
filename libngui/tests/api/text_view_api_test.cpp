@@ -28,6 +28,7 @@
 #include <libngui/clipboard.hpp>
 #include <libngui/error.hpp>
 #include <libngui/interface_defs.hpp>
+#include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
 
 #include "support/bytes.hpp"
@@ -881,6 +882,47 @@ TEST(TextViewApiTest, EndStopsBeforeTheLastLineBreak) {
   // Then
   EXPECT_EQ(end, (std::pair{2, 2}));
   EXPECT_EQ(last, (std::pair{3, 3}));
+}
+
+TEST(TextViewApiTest, AReadOnlyViewOnADarkBackgroundIsLightened) {
+  // What is tested: A text view of 200 × 100 under a palette whose
+  //   document background is dark gray (26 of 255): made read-only, then
+  //   editable again; its text rectangle and insets set to what they are.
+  // Success criteria: Read-only, its background is not the document
+  //   background (Haiku tints a dark one lighter, 0.853, as darkening it
+  //   would not show); editable again, it is the document background.
+  //   Setting the same text rectangle and insets changes nothing.
+  // Why it matters: A read-only field must look different in dark color
+  //   schemes too.
+  //
+  // Given
+  const FixedText fixed;
+  look::Palette dark = look::Palette::get_default();
+  const gfx::Color background = gfx::Color::from_rgba8(26, 26, 26);
+  dark.set(look::ColorRole::document_background, background);
+  look::Palette::set_current(dark);
+  widgets::TextView view({0, 0, 200, 100}, "text", {0, 0, 200, 100});
+  view.set_text("abc");
+  const gfx::Rect rect = view.text_rect();
+
+  // When
+  view.make_editable(false);
+  const gfx::Color read_only = view.view_color().value_or(background);
+  view.make_editable(true);
+  const gfx::Color editable = view.view_color().value_or(gfx::Color{});
+  view.set_text_rect(rect);
+  float left = -1;
+  float top = -1;
+  float right = -1;
+  float bottom = -1;
+  view.get_insets(&left, &top, &right, &bottom);
+  view.set_insets(left, top, right, bottom);
+  look::Palette::set_current(look::Palette::get_default());
+
+  // Then
+  EXPECT_NE(read_only, background);
+  EXPECT_EQ(editable, background);
+  EXPECT_EQ(view.text_rect(), rect);
 }
 
 }  // namespace
