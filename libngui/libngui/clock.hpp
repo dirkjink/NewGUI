@@ -49,21 +49,34 @@ class LIBNGUI_EXPORT Clock {
   Clock& operator=(Clock&&) = delete;
 
   /// The current time.
+  /// \return The current time, in microseconds since the clock's epoch.
   [[nodiscard]] virtual Time now() const = 0;
   /// Runs \a action once at \a when, or as soon as possible if that has passed.
+  /// \param when When to run it, in microseconds since the clock's epoch.
+  /// \param action What to run; it runs once, without a lock of the clock held.
+  /// \return The id of the scheduled action, for cancel(); never 0.
   virtual TimerId schedule(Time when, std::function<void()> action) = 0;
   /// Cancels \a timer; false if it ran or is unknown. An action that is running
   /// is not waited for.
+  /// \param timer The id schedule() returned.
+  /// \return true if the action was still pending and is now canceled, false if
+  /// it ran or is unknown.
   virtual bool cancel(TimerId timer) = 0;
   /// When the earliest scheduled action is due, for the idle check of the test
   /// driver (20.4, T3).
+  /// \return The due time of the earliest scheduled action; std::nullopt if
+  /// none is scheduled.
   [[nodiscard]] virtual std::optional<Time> next_timer() const = 0;
 
   /// The clock of the process: the system clock, unless set_default() replaced
   /// it.
+  /// \return The default clock: the one set_default() set, else
+  /// SystemClock::instance().
   static Clock& get_default();
   /// Replaces the default clock, e.g. with a ManualClock in tests (M22);
   /// nullptr restores the system clock. Set it before anything schedules on it.
+  /// \param clock The new default clock, not owned: it must outlive its use as
+  /// the default; nullptr restores the system clock.
   static void set_default(Clock* clock);
 };
 
@@ -81,15 +94,25 @@ class LIBNGUI_EXPORT SystemClock final : public Clock {
   SystemClock& operator=(SystemClock&&) = delete;
 
   /// The clock of the process.
+  /// \return The system clock of the process, made at the first call.
   static SystemClock& instance();
 
   /// Microseconds since the steady clock's epoch.
+  /// \return The current time, in microseconds since the steady clock's epoch.
   Time now() const override;
   /// See Clock.
+  /// \param when When to run it, in microseconds since the clock's epoch.
+  /// \param action What to run; it runs once, without a lock of the clock held.
+  /// \return The id of the scheduled action, for cancel(); never 0.
   TimerId schedule(Time when, std::function<void()> action) override;
   /// See Clock.
+  /// \param timer The id schedule() returned.
+  /// \return true if the action was still pending and is now canceled, false if
+  /// it ran or is unknown.
   bool cancel(TimerId timer) override;
   /// See Clock.
+  /// \return The due time of the earliest scheduled action; std::nullopt if
+  /// none is scheduled.
   std::optional<Time> next_timer() const override;
 
  private:
@@ -109,20 +132,32 @@ class LIBNGUI_EXPORT SystemClock final : public Clock {
 class LIBNGUI_EXPORT ManualClock final : public Clock {
  public:
   /// A clock at \a start.
+  /// \param start The clock's first time, in microseconds since its epoch.
   explicit ManualClock(Time start = Time::zero());
 
   /// The time the clock was advanced to.
+  /// \return The time the clock was advanced to, in microseconds since its
+  /// epoch.
   Time now() const override;
   /// See Clock; nothing runs until advance().
+  /// \param when When to run it, in microseconds since the clock's epoch.
+  /// \param action What to run; it runs on the thread that calls advance().
+  /// \return The id of the scheduled action, for cancel(); never 0.
   TimerId schedule(Time when, std::function<void()> action) override;
   /// See Clock.
+  /// \param timer The id schedule() returned.
+  /// \return true if the action was still pending and is now canceled, false if
+  /// it ran or is unknown.
   bool cancel(TimerId timer) override;
   /// See Clock.
+  /// \return The due time of the earliest scheduled action; std::nullopt if
+  /// none is scheduled.
   std::optional<Time> next_timer() const override;
 
   /// Moves time forward by \a duration. Each due action runs with now() at its
   /// own time, so that actions it schedules in turn are due when they should
   /// be.
+  /// \param duration How far to advance; a negative duration counts as 0.
   void advance(Time duration);
 
  private:

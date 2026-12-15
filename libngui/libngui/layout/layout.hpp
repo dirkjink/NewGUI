@@ -47,63 +47,117 @@ class LIBNGUI_EXPORT Layout : public LayoutItem {
   Layout& operator=(Layout&&) = delete;
 
   /// The view whose layout this is, or nullptr.
+  /// \return The owning view; nullptr for a nested layout or one not set on a
+  /// view yet.
   [[nodiscard]] View* owner() const;
   /// The view the items' views are children of.
+  /// \return The target view; nullptr while the layout is neither owned nor
+  /// nested in a layout with a target.
   [[nodiscard]] View* target_view() const;
   /// The owner.
+  /// \return The owner; nullptr if it has none.
   View* view() override;
 
   // methods dealing with items
 
   /// Makes \a child a child of the target view and adds an item for it; returns
   /// the item, nullptr if there is no target.
+  /// \param child The view to add; the layout's target view takes ownership.
+  /// \return The new item, owned by the layout; nullptr if there is no target,
+  /// \a child is nullptr or the item is refused (then \a child is destroyed).
   LayoutItem* add_view(std::unique_ptr<View> child);
   /// The same at \a index (at the end if out of range).
+  /// \param index Where to insert the item; out of range (negative included)
+  /// appends it.
+  /// \param child The view to add; the layout's target view takes ownership.
+  /// \return The new item, owned by the layout; nullptr if there is no target,
+  /// \a child is nullptr or the item is refused (then \a child is destroyed).
   LayoutItem* add_view(std::int32_t index, std::unique_ptr<View> child);
   /// Adds an item for \a child, which must be a child of the target view
   /// already; nullptr otherwise.
+  /// \param child A child of the target view; not owned.
+  /// \return The new item, owned by the layout; nullptr if there is no target,
+  /// \a child is nullptr, not a child of the target or refused.
   LayoutItem* add_view(View* child);
   /// The same at \a index.
+  /// \param index Where to insert the item; out of range (negative included)
+  /// appends it.
+  /// \param child A child of the target view; not owned.
+  /// \return The new item, owned by the layout; nullptr if there is no target,
+  /// \a child is nullptr, not a child of the target or refused.
   LayoutItem* add_view(std::int32_t index, View* child);
   /// Adds \a item at the end; returns it, nullptr if there is no target, \a
   /// item is nullptr, a layout with an owner, or refused by item_added().
+  /// \param item The item to add; the layout takes ownership.
+  /// \return The item, owned by the layout; nullptr if it was not added (it is
+  /// then destroyed).
   LayoutItem* add_item(std::unique_ptr<LayoutItem> item);
   /// The same at \a index (at the end if out of range).
+  /// \param index Where to insert \a item; out of range (negative included)
+  /// appends it.
+  /// \param item The item to add; the layout takes ownership.
+  /// \return The item, owned by the layout; nullptr if it was not added (it is
+  /// then destroyed).
   virtual LayoutItem* add_item(std::int32_t index,
                                std::unique_ptr<LayoutItem> item);
 
   /// Removes all items of \a child and takes it out of the target view; nullptr
   /// if it has no item here.
+  /// \param child The view whose items to remove; may be nullptr.
+  /// \return The view, now owned by the caller; nullptr if it had no item here
+  /// or \a child is nullptr.
   std::unique_ptr<View> remove_view(View* child);
   /// Removes \a item and gives it back, with its view if it was the view's last
   /// item; nullptr if it is not here.
+  /// \param item The item to remove.
+  /// \return The item, now owned by the caller (holding its view if it took it
+  /// along); nullptr if \a item is not in this layout.
   std::unique_ptr<LayoutItem> remove_item(LayoutItem* item);
   /// The same for the item at \a index.
+  /// \param index The index of the item to remove, from 0.
+  /// \return The item, now owned by the caller (holding its view if it took it
+  /// along); nullptr if \a index is out of range.
   virtual std::unique_ptr<LayoutItem> remove_item(std::int32_t index);
 
   /// The item at \a index, or nullptr.
+  /// \param index The index of the item, from 0.
+  /// \return The item, owned by the layout; nullptr if \a index is out of
+  /// range.
   [[nodiscard]] LayoutItem* item_at(std::int32_t index) const;
   /// The number of items.
+  /// \return The number of items; 0 if there are none.
   [[nodiscard]] std::int32_t count_items() const;
   /// The index of \a item, or -1.
+  /// \param item The item to look for.
+  /// \return Its index, from 0; -1 if it is not in this layout.
   std::int32_t index_of_item(const LayoutItem* item) const;
   /// The index of the first item of \a child, or -1.
+  /// \param child The view to look for; may be nullptr.
+  /// \return The index of its first item in this layout, from 0; -1 if it has
+  /// none here or \a child is nullptr.
   std::int32_t index_of_view(View* child) const;
 
   /// Whether the layouts it is nested in are shown.
+  /// \return true if all layouts it is nested in are shown, false if one is
+  /// hidden.
   [[nodiscard]] bool ancestors_visible() const;
 
   // Layouting related methods
 
   /// Its sizes must be computed again; tells the owner and the layout it is
   /// nested in.
+  /// \param children Whether to invalidate the items as well, down the whole
+  /// tree.
   void invalidate_layout(bool children = false) override;
   /// Lays the items out again.
+  /// \param immediate Whether to lay out even while a relayout is not allowed.
   void relayout(bool immediate = false) override;
 
   /// Marks that the items must be laid out again.
   void require_layout();
   /// Whether no layout is pending.
+  /// \return true if no layout is pending, false if the items must be laid out
+  /// again.
   [[nodiscard]] bool is_valid() const;
   /// Undoes one disable_layout_invalidation().
   void enable_layout_invalidation();
@@ -111,42 +165,62 @@ class LIBNGUI_EXPORT Layout : public LayoutItem {
   void disable_layout_invalidation();
 
   /// Lays out the items if needed (always if \a force).
+  /// \param force Whether to lay out even if nothing was invalidated.
   void layout_items(bool force = false);
   /// The area to place the items in: the owner's bounds, or the frame of a
   /// nested layout.
+  /// \return For an owned layout the owner's bounds (origin 0, 0); for a nested
+  /// one its frame, in the target view's coordinates.
   gfx::Rect layout_area();
   /// The layout pass running, or nullptr.
+  /// \return The context of the pass that is laying this layout out; nullptr
+  /// outside a pass.
   [[nodiscard]] LayoutContext* layout_context() const;
 
  protected:
   /// The item add_view() makes for a new view: added with add_item(), the view
   /// becomes a child of the target; destroyed unadded, it destroys the view.
+  /// \param view The view; the returned item holds it until it is added.
+  /// \return The item for \a view; nullptr if \a view is nullptr.
   static std::unique_ptr<LayoutItem> item_for_view(std::unique_ptr<View> view);
   /// The item add_view() makes for a child of the target.
+  /// \param view A child of the target view; not owned.
+  /// \return The item for \a view; nullptr if \a view is nullptr.
   static std::unique_ptr<LayoutItem> item_for_view(View* view);
 
   // Layout hook methods
   /// \a item was added at \a at_index; false refuses it.
+  /// \param item The new item, owned by the layout.
+  /// \param at_index Its index, from 0.
+  /// \return true to keep \a item, false to refuse it; the default keeps every
+  /// item.
   virtual bool item_added(LayoutItem* item, std::int32_t at_index);
   /// \a item was removed from \a from_index.
+  /// \param item The removed item; no longer in the list.
+  /// \param from_index The index it had, from 0.
   virtual void item_removed(LayoutItem* item, std::int32_t from_index);
   /// The sizes must be computed again.
+  /// \param children Whether the items are invalidated as well.
   void layout_invalidated(bool children) override;
   /// Places the items in layout_area().
   virtual void do_layout() = 0;
   /// The owner changed from \a was to owner().
+  /// \param was The previous owner; nullptr if there was none.
   virtual void owner_changed(View* was);
 
   // LayoutItem hook methods
   /// Nested: takes over the target of its layout.
   void attached_to_layout() override;
   /// Nested: drops the target and its items.
+  /// \param from The layout it was nested in.
   void detached_from_layout(Layout* from) override;
   /// Passes the visibility on.
+  /// \param shown Whether the layouts it is nested in are now all shown.
   void ancestor_visibility_changed(bool shown) override;
 
   // To be called by sub-classes in set_visible().
   /// Tells the items of a nested layout.
+  /// \param show Whether the layout is now shown.
   void visibility_changed(bool show);
   // To be called when layout data is known to be good
   /// The sizes are computed.

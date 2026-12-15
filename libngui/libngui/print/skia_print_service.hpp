@@ -61,6 +61,9 @@ class LIBNGUI_SKIA_EXPORT SkiaPrintService final : public PrintService {
  public:
   /// A service drawing glyph runs in the fonts of \a text
   /// (TextSystem::get_default() if nullptr).
+  /// \param text The text system whose fonts draw glyph runs; not owned, must
+  /// outlive the service. nullptr for TextSystem::get_default().
+  /// \param options How it finds printers and the options of the PDF it makes.
   explicit SkiaPrintService(const text::TextSystem* text = nullptr,
                             SkiaPrintOptions options = {});
   ~SkiaPrintService() override;
@@ -70,14 +73,26 @@ class LIBNGUI_SKIA_EXPORT SkiaPrintService final : public PrintService {
   SkiaPrintService& operator=(SkiaPrintService&&) = delete;
 
   /// The system's printers, then the PDF printer.
+  /// \return The printers; never empty, since the PDF printer is always last.
   [[nodiscard]] std::vector<PrinterInfo> printers() const override;
   /// invalid_argument for the PDF printer without a file or for a page without
   /// a size; not_found for an unknown printer; io_error if CUPS, GDI or the
   /// file fail. Copies count for the system's printers.
+  /// \param job_name The job's name, for the printer's queue and as the PDF's
+  /// title unless SkiaPrintOptions::pdf names one.
+  /// \param pages The pages, in order; must not be empty.
+  /// \param settings The printer (empty for the default one), the copies and
+  /// the file.
+  /// \return Nothing on success; ErrorCode::invalid_argument also for no pages,
+  /// otherwise the errors named above.
   std::expected<void, Error> print(std::string_view job_name,
                                    std::span<const PrintPage> pages,
                                    const PrintSettings& settings) override;
   /// 576 for PDF and CUPS (the grid of the PDF), the printer's for GDI.
+  /// \param printer The printer's name; empty for the default one.
+  /// \return The dots per inch: SkiaPrintOptions::pdf's resolution (576 by
+  /// default) for PDF and CUPS; for GDI the printer's, 300 if it cannot be
+  /// asked.
   [[nodiscard]] std::int32_t resolution(
       std::string_view printer) const override;
 
@@ -85,11 +100,20 @@ class LIBNGUI_SKIA_EXPORT SkiaPrintService final : public PrintService {
   /// prints it; also for a preview. invalid_argument for a page without a size
   /// or a resolution that is not positive, out_of_range if the bitmap would be
   /// too large.
+  /// \param page The page to raster.
+  /// \param dpi Pixels per inch; must be positive.
+  /// \return The page as a bitmap, its size the page's size in points / 72 × \a
+  /// dpi, rounded; the errors named above (out_of_range beyond 16384 pixels a
+  /// side), or ErrorCode::out_of_memory if no raster could be made.
   std::expected<gfx::Bitmap, Error> render_page(const PrintPage& page,
                                                 float dpi);
 
   /// Makes a service of the process (with \a text) the default one, unless
   /// there is one; false then.
+  /// \param text The text system for the service, as in the constructor;
+  /// nullptr for TextSystem::get_default().
+  /// \return true if the service was installed, false if a default print
+  /// service was there already.
   static bool install(const text::TextSystem* text = nullptr);
 
  private:

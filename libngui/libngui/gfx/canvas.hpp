@@ -58,6 +58,8 @@ class LIBNGUI_EXPORT Canvas {
  public:
   /// A Canvas for a View with the given bounds; bounds that are not finite give
   /// an empty Canvas.
+  /// \param bounds The view's bounds, in its coordinates; also the initial
+  /// clip, rounded to whole pixels.
   explicit Canvas(const Rect& bounds);
   ~Canvas();
 
@@ -74,78 +76,134 @@ class LIBNGUI_EXPORT Canvas {
   /// (an assertion in debug builds, ignored otherwise).
   void restore();
   /// Moves all following coordinates by `(dx, dy)`.
+  /// \param dx Horizontal offset, in logical pixels; adds to earlier
+  /// translations. A result that is not finite drops the call.
+  /// \param dy Vertical offset, in logical pixels.
   void translate(float dx, float dy);
 
   /// Turns the glyph runs drawn after it by \a turn clockwise around \a pivot
   /// (instead of an earlier turn; QuarterTurn::none for none), as Haiku's
   /// SetTransform() turned the labels of side tabs. Other operations and the
   /// clip are not turned.
+  /// \param turn The clockwise turn; QuarterTurn::none turns nothing.
+  /// \param pivot The point turned around, in the current (translated)
+  /// coordinates.
   void set_text_turn(QuarterTurn turn, Point pivot);
 
   /// `clip := clip ∩ round(rect)`.
+  /// \param rect The rectangle to intersect with, in the current coordinates.
   void clip_rect(const Rect& rect);
   /// `clip := clip \ round(rect)`.
+  /// \param rect The rectangle to subtract, in the current coordinates.
   void clip_out_rect(const Rect& rect);
   /// `clip := clip ∩ rrect`: the region is cut to the
   /// rectangle's rounded bounds, and drawing besides to
   /// the rounded rectangle, anti-aliased where the backend
   /// can (specification 7.1).
+  /// \param rrect The rounded rectangle to clip to, in the current
+  /// coordinates.
   void clip_rrect(const RRect& rrect);
 
   /// Fills \a rect (rule A1).
+  /// \param rect The rectangle, in the current coordinates.
+  /// \param paint Color or gradient; an invalid paint drops the operation.
   void fill_rect(const Rect& rect, const Paint& paint);
   /// Fills the rounded rectangle.
+  /// \param rrect The rounded rectangle, in the current coordinates.
+  /// \param paint Color or gradient; an invalid paint drops the operation.
   void fill_rrect(const RRect& rrect, const Paint& paint);
   /// Fills between \a outer and \a inner, which must lie inside \a outer.
+  /// \param outer The outer edge of the ring, in the current coordinates.
+  /// \param inner The inner edge (the hole), in the current coordinates.
+  /// \param paint Color or gradient; an invalid paint drops the operation.
   void fill_ring(const RRect& outer, const RRect& inner, const Paint& paint);
   /// Fills the ellipse inscribed in \a rect.
+  /// \param rect The ellipse's bounding box, in the current coordinates.
+  /// \param paint Color or gradient; an invalid paint drops the operation.
   void fill_ellipse(const Rect& rect, const Paint& paint);
   /// Fills a convex polygon of at least 3 points; debug builds warn about a
   /// non-convex one.
+  /// \param points The corners in order, in the current coordinates; fewer
+  /// than 3 drop the operation.
+  /// \param paint Color or gradient; an invalid paint drops the operation.
   void fill_convex_polygon(std::span<const Point> points, const Paint& paint);
 
   /// Extended profile (Caps::bezier_paths, Caps::concave_polygons): fills \a
   /// path by its fill rule, every contour closed. A backend without them fills
   /// Path::flatten(). Dropped if empty or not finite.
+  /// \param path The path, in the current coordinates.
+  /// \param paint Color or gradient; an invalid paint drops the operation.
   void fill_path(const Path& path, const Paint& paint);
 
   /// Strokes inside \a rect, the outer edge flush with it.
+  /// \param rect The rectangle, in the current coordinates.
+  /// \param paint Color or gradient and stroke width.
   void stroke_rect(const Rect& rect, const Paint& paint);
   /// Strokes inside the rounded rectangle.
+  /// \param rrect The rounded rectangle, in the current coordinates.
+  /// \param paint Color or gradient and stroke width.
   void stroke_rrect(const RRect& rrect, const Paint& paint);
   /// Strokes at least 2 points, centered on the line.
+  /// \param points The points in order, in the current coordinates.
+  /// \param closed Whether the last point is joined back to the first.
+  /// \param paint Color or gradient, stroke width, cap and join.
   void stroke_polyline(std::span<const Point> points, bool closed,
                        const Paint& paint);
   /// Extended profile (Caps::bezier_paths): strokes \a path, centered on its
   /// lines, with the paint's width, cap and join. A backend without it strokes
   /// Path::flatten().
+  /// \param path The path, in the current coordinates.
+  /// \param paint Color or gradient, stroke width, cap and join.
   void stroke_path(const Path& path, const Paint& paint);
   /// Strokes an arc of the ellipse inscribed in \a oval; degrees, 0° at 3
   /// o'clock, positive clockwise.
+  /// \param oval The ellipse's bounding box, in the current coordinates.
+  /// \param start_deg Where the arc starts, in degrees.
+  /// \param sweep_deg How far the arc runs from \a start_deg, in degrees;
+  /// negative runs counterclockwise.
+  /// \param paint Color or gradient, stroke width and cap.
   void stroke_arc(const Rect& oval, float start_deg, float sweep_deg,
                   const Paint& paint);
   /// Independent lines, each with its color (rule A3).
+  /// \param lines The lines, their points in the current coordinates; an
+  /// empty span drops the operation.
+  /// \param width Stroke width of every line, in logical pixels; not negative.
+  /// \param cap End cap of every line.
   void draw_lines(std::span<const Line> lines, float width, Paint::Cap cap);
 
   /// Draws the part \a src of \a image scaled to \a dst; \a alpha in `[0, 1]`.
+  /// \param image The registered image; 0 drops the operation.
+  /// \param src The part of the image to draw, in image pixels.
+  /// \param dst Where to draw it, in the current coordinates.
+  /// \param alpha Opacity, 0 transparent to 1 opaque; outside `[0, 1]` the
+  /// operation is dropped.
   void draw_image(ImageHandle image, const Rect& src, const Rect& dst,
                   float alpha = 1.0F);
   /// Draws the shaped \a run at \a origin in the color of \a paint (a gradient
   /// is ignored); copies the spans.
+  /// \param run The shaped glyphs; the Canvas copies them.
+  /// \param origin The run's origin, in the current coordinates.
+  /// \param paint Its color is used; a gradient is ignored.
   void draw_glyph_run(const GlyphRun& run, Point origin, const Paint& paint);
   /// Inserts \a child at \a offset under the current clip.
+  /// \param child The list to insert; nullptr drops the operation.
+  /// \param offset Where the child's origin goes, in the current coordinates.
   void draw_list(const DisplayListRef& child, Point offset);
 
   /// Whether draw_glyph_run() keeps the text and clusters of a run (default
   /// true; specification 10).
+  /// \param record true to keep text and clusters, false to record only the
+  /// glyphs.
   void set_record_glyph_text(bool record);
 
   /// The recorded list; closes open save() calls. The Canvas records nothing
   /// afterwards, and a second call returns nullptr.
+  /// \return The recorded list; nullptr on a second call.
   DisplayListRef finish();
 
   /// How many operations were dropped as invalid so far; operations on empty
   /// rectangles or under an empty clip do not count.
+  /// \return The number of operations dropped as invalid.
   [[nodiscard]] std::uint32_t discarded_operations() const;
 
  private:

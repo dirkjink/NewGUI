@@ -25,6 +25,8 @@ struct Line {
   Color color;  ///< Color of this line.
 
   /// Exact comparison of both points and the color.
+  /// \param other The line to compare with.
+  /// \return Whether both points and the color are equal.
   constexpr bool operator==(const Line& other) const = default;
 };
 

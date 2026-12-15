@@ -178,7 +178,9 @@ struct WindowAlignmentInfo {
   std::int32_t height_offset = 0;  ///< Offset of the height.
 
   /// All the same.
-  bool operator==(const WindowAlignmentInfo&) const = default;
+  /// \param other The alignment to compare with.
+  /// \return true if the mode and all steps and offsets are equal.
+  bool operator==(const WindowAlignmentInfo& other) const = default;
 };
 
 /// A window (module G9), as Haiku's BWindow: a looper with a window of the
@@ -209,9 +211,18 @@ struct WindowAlignmentInfo {
 class LIBNGUI_EXPORT Window : public Looper {
  public:
   /// A hidden window; \a frame is the content area on the desktop.
+  /// \param frame The content area, in screen coordinates.
+  /// \param title The title, UTF-8.
+  /// \param look The kind of frame and tab (window_look()).
+  /// \param flags How the window behaves (flags()).
   Window(gfx::Rect frame, std::string_view title,
          WindowLook look = WindowLook::titled, WindowFlags flags = {});
   /// A hidden window with \a feel.
+  /// \param frame The content area, in screen coordinates.
+  /// \param title The title, UTF-8.
+  /// \param look The kind of frame and tab (window_look()).
+  /// \param feel How it stays above other windows (feel()).
+  /// \param flags How the window behaves (flags()).
   Window(gfx::Rect frame, std::string_view title, WindowLook look,
          WindowFeel feel, WindowFlags flags = {});
   /// Destroys its views and closes its platform window.
@@ -224,30 +235,54 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// The backend to render with, before the first frame; otherwise the one of
   /// BackendRegistry::get_default() with the highest priority. The window adds
   /// the fonts of TextSystem::get_default() to it (Backend::add_font()).
+  /// \param backend The backend, taken over.
+  /// \return Nothing on success; ErrorCode::invalid_argument if \a backend is
+  /// nullptr or the window has drawn a frame already.
   std::expected<void, Error> use_backend(
       std::unique_ptr<gfx::extension::Backend> backend);
 
   // Views
 
   /// Adds \a child to the root view.
+  /// \param child The view to add; the root view takes ownership.
+  /// \param before The child of the root view to insert it before; nullptr
+  /// appends it.
+  /// \return The added view, owned by the root view; nullptr if \a child is
+  /// nullptr or \a before is not a child of the root view.
   View* add_child(std::unique_ptr<View> child, View* before = nullptr);
   /// Takes a child of the root view back.
+  /// \param child The child to remove.
+  /// \return The removed view, now owned by the caller; nullptr if \a child is
+  /// not a child of the root view.
   std::unique_ptr<View> remove_child(View* child);
   /// The children of the root view.
+  /// \return The number of direct children of the root view.
   std::int32_t count_children() const;
   /// Child \a index of the root view.
+  /// \param index The position among the root view's children, from 0.
+  /// \return The child, owned by the root view; nullptr if \a index is out of
+  /// range.
   View* child_at(std::int32_t index) const;
   /// The first view called \a name.
+  /// \param name The name to look for (Handler::name()), compared exactly.
+  /// \return The view found, depth first from the root view, owned by its
+  /// parent; nullptr if none.
   View* find_view(std::string_view name) const;
   /// The visible view deepest in the tree at \a where (content-area
   /// coordinates), the root view if no other; nullptr outside.
+  /// \param where The point, in content-area coordinates.
+  /// \return The view, owned by its parent; nullptr if \a where is outside
+  /// the content area.
   View* find_view(gfx::Point where) const;
   /// The view with the focus, nullptr if none.
+  /// \return The focus view, owned by its parent; nullptr if none.
   View* current_focus() const;
   /// The view the mouse was last over in the content area (the one that got
   /// mouse_moved()), nullptr if none or it was removed. On the window's thread.
+  /// \return The view, owned by its parent; nullptr if none.
   View* last_mouse_moved_view() const;
   /// The view that covers the content area.
+  /// \return The root view, owned by the window; never nullptr.
   View* root_view() const;
 
   // Look and default button (module W2)
@@ -255,41 +290,65 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// The look of this cycle: taken at the start of each layout and drawing
   /// cycle (rule L10), the window's own (set_control_look()) or
   /// LookRegistry::default_look(), and kept until the next one.
+  /// \return The look, valid until the next layout or drawing cycle.
   const look::ControlLook& look() const;
   /// Gives the window a look of its own that overrides the current one (18.5),
   /// e.g. for a live preview; an empty \a id goes back to the current one. Lays
   /// out and draws anew. not_found or not_supported as LookRegistry::find() for
   /// the window's backend; the look is unchanged then. Call with the window
   /// locked.
+  /// \param id The look's id, e.g. "be"; empty to go back to the current one.
+  /// \return Nothing on success; ErrorCode::not_found or
+  /// ErrorCode::not_supported as above.
   std::expected<void, Error> set_control_look(std::string_view id);
   /// The button Enter invokes, or nullptr; while the focus is in a popup, Enter
   /// goes to the focus.
+  /// \return The default button, owned by its parent; nullptr if none.
   widgets::Button* default_button() const;
   /// Makes \a button (a view of this window) the default button, the old one an
   /// ordinary one; nullptr for none.
+  /// \param button The new default button, a view of this window; nullptr for
+  /// none.
   void set_default_button(widgets::Button* button);
 
   // Layout (module G10)
 
   /// The layout of the root view (View::set_layout()).
+  /// \param layout The new layout, taken over; nullptr removes the layout.
+  /// \return The new layout, owned by the root view; nullptr if \a layout was
+  /// nullptr.
   layout::Layout* set_layout(std::unique_ptr<layout::Layout> layout);
   /// The root view's layout, or nullptr.
+  /// \return The layout, owned by the root view; nullptr if it has none.
   layout::Layout* get_layout() const;
   /// Adds \a child to the root view's layout.
+  /// \param child The layout item to add; the layout takes ownership.
+  /// \return The added item, owned by the layout; nullptr without a layout or
+  /// if the layout refuses it.
   layout::LayoutItem* add_child(std::unique_ptr<layout::LayoutItem> child);
   /// View::invalidate_layout() of the root view.
+  /// \param descendants true to invalidate the layouts of all views too.
   void invalidate_layout(bool descendants = false);
   /// Updates the size limits (auto_update_size_limits) and lays out the views.
   /// Done before each frame in which a layout was invalidated.
+  /// \param force true to lay out all views, false only those that need it.
   void layout(bool force);
   /// Resizes to the root view's preferred size within its minimum and maximum.
   void resize_to_preferred();
   /// Limits the size of the content area (ignored if a minimum is above its
   /// maximum; a negative minimum becomes 0, a maximum below it the minimum);
   /// resizes the window into the limits.
+  /// \param min_width The smallest width, in logical pixels.
+  /// \param max_width The largest width, in logical pixels.
+  /// \param min_height The smallest height, in logical pixels.
+  /// \param max_height The largest height, in logical pixels.
   void set_size_limits(float min_width, float max_width, float min_height,
                        float max_height);
   /// The limits; each pointer may be nullptr.
+  /// \param min_width Receives the smallest width, in logical pixels.
+  /// \param max_width Receives the largest width, in logical pixels.
+  /// \param min_height Receives the smallest height, in logical pixels.
+  /// \param max_height Receives the largest height, in logical pixels.
   void get_size_limits(float* min_width, float* max_width, float* min_height,
                        float* max_height) const;
   /// With auto_update_size_limits: the limits from the root view's minimum and
@@ -303,26 +362,38 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// Hides it.
   void hide();
   /// Hidden.
+  /// \return true while it is hidden; a new window is hidden until show().
   bool is_hidden() const;
   /// The content area on the desktop.
+  /// \return The content area, in screen coordinates.
   gfx::Rect frame() const;
   /// The window with its frame (border and tab) on the desktop: the one NewGUI
   /// draws (WindowFrames::look), else the window system's if it tells it; else,
   /// as Haiku without decorator settings, a border of 5 (Bordered: 1,
   /// no_border: none) and no tab.
+  /// \return The frame with border and tab, in screen coordinates.
   gfx::Rect decorator_frame() const;
   /// The content area in its own coordinates.
+  /// \return The content area with its left top corner at 0, 0.
   gfx::Rect bounds() const;
   /// Moves the content area's left top corner.
+  /// \param where The new left top corner, in screen coordinates.
   void move_to(gfx::Point where);
   /// Resizes the content area, within the size limits.
+  /// \param width The new width, in logical pixels.
+  /// \param height The new height, in logical pixels.
   void resize_to(float width, float height);
   /// Moves the content area by \a dx, \a dy.
+  /// \param dx The horizontal distance, in logical pixels.
+  /// \param dy The vertical distance, in logical pixels.
   void move_by(float dx, float dy);
   /// Grows the content area by \a dw, \a dh, within the size limits.
+  /// \param dw What to add to the width, in logical pixels; negative shrinks.
+  /// \param dh What to add to the height, in logical pixels; negative shrinks.
   void resize_by(float dw, float dh);
   /// Moves the content area into the middle of \a rect (on the desktop), on
   /// whole pixels; it keeps its size.
+  /// \param rect The area to center in, in screen coordinates.
   void center_in(const gfx::Rect& rect);
   /// center_in() the screen the window is on (its middle; else the first
   /// screen), without the system's panels (Haiku: the whole screen). Nothing
@@ -333,14 +404,23 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// (unless do_not_resize_to_fit); a window wholly off the screen, or partly
   /// without move_if_partially_offscreen, is centered (center_on_screen()),
   /// else moved just as far as needed. Nothing without a platform.
+  /// \param flags do_not_resize_to_fit and move_if_partially_offscreen.
   void move_on_screen(MoveOnScreenFlags flags = {});
   /// \a point of the content area on the desktop.
+  /// \param point A point, in content-area coordinates.
+  /// \return The point, in screen coordinates.
   gfx::Point convert_to_screen(gfx::Point point) const;
   /// \a rect of the content area on the desktop.
+  /// \param rect A rectangle, in content-area coordinates.
+  /// \return The rectangle, in screen coordinates.
   gfx::Rect convert_to_screen(const gfx::Rect& rect) const;
   /// \a point of the desktop in the content area.
+  /// \param point A point, in screen coordinates.
+  /// \return The point, in content-area coordinates.
   gfx::Point convert_from_screen(gfx::Point point) const;
   /// \a rect of the desktop in the content area.
+  /// \param rect A rectangle, in screen coordinates.
+  /// \return The rectangle, in content-area coordinates.
   gfx::Rect convert_from_screen(const gfx::Rect& rect) const;
   /// Haiku's zoom(): makes the window as large as the screen allows without the
   /// system's panels (Haiku: Deskbar), within the zoom and size limits and with
@@ -349,75 +429,108 @@ class LIBNGUI_EXPORT Window : public Looper {
   void zoom();
   /// The hook of zoom(): moves the content area's left top corner to \a origin
   /// and resizes it.
+  /// \param origin The new left top corner, in screen coordinates.
+  /// \param width The new width of the content area, in logical pixels.
+  /// \param height The new height of the content area, in logical pixels.
   virtual void zoom(gfx::Point origin, float width, float height);
   /// The largest content area zoom() gives.
+  /// \param max_width The largest width, in logical pixels.
+  /// \param max_height The largest height, in logical pixels.
   void set_zoom_limits(float max_width, float max_height);
   /// The title.
+  /// \return The title, UTF-8.
   const std::string& title() const;
   /// Changes the title.
+  /// \param title The new title, UTF-8.
   void set_title(std::string_view title);
   /// Its flags.
+  /// \return The flags given to the constructor or set since.
   WindowFlags flags() const;
   /// It has the focus of the window system.
+  /// \return true while the window is active.
   bool is_active() const;
   /// It is shown, not minimized, and in front of the application's other such
   /// windows (the one activated or shown last). Haiku asks the app_server for
   /// the front window of the whole screen; other programs' windows are not
   /// known here.
+  /// \return true if it is the application's front window.
   bool is_front() const;
   /// Minimizes it, or with false brings it back, as Haiku's: not a modal or
   /// hidden window. Also the hook of msg_minimize: called so when the user
   /// minimizes it or brings it back.
+  /// \param minimize true to minimize, false to bring it back.
   virtual void minimize(bool minimize);
   /// It is minimized.
+  /// \return true while the window is minimized.
   bool is_minimized() const;
   /// Puts it right behind \a window, another window of the application (Haiku
   /// takes a Window*), or with an invalid messenger behind all windows;
   /// is_front() follows. invalid_argument for itself or a messenger that is no
   /// window of the application; not_supported where the window system does not
   /// let a program restack its windows (Wayland), the order then unchanged.
+  /// \param window The window to go behind; an invalid messenger for behind
+  /// all windows.
+  /// \return Nothing on success; ErrorCode::invalid_argument or
+  /// ErrorCode::not_supported as above.
   std::expected<void, Error> send_behind(const Messenger& window);
   /// Brings it to the front with the focus (Haiku: false gives the focus away;
   /// NewGUI: does nothing).
+  /// \param active true to bring it to the front; false does nothing.
   void activate(bool active = true);
   /// Changes how it looks while it is there, as Haiku's: the frame NewGUI draws
   /// (WindowFrames::look) or the window system's follows, the content keeps its
   /// place and size. A window made without a frame of NewGUI's gets the
   /// system's; the system's utility window of Floating comes only with the
   /// window as made (SDL).
+  /// \param look The new look of the window's frame.
   void set_look(WindowLook look);
   /// How it looks (Haiku's Look(); here look() is the control look of its
   /// views).
+  /// \return The look of the window's frame.
   WindowLook window_look() const;
   /// Its look and feel as \a type says (Haiku's set_type()); nothing for
   /// WindowType::untyped.
+  /// \param type The type whose look and feel to take.
   void set_type(WindowType type);
   /// The type of its look and feel, Untyped for a pair no type has.
+  /// \return The type; WindowType::untyped if no type has this look and feel.
   WindowType type() const;
   /// How it behaves towards the other windows.
+  /// \param feel The new feel.
   void set_feel(WindowFeel feel);
   /// Its feel.
+  /// \return The feel.
   WindowFeel feel() const;
   /// Its feel is modal (modal_app, modal_subset, modal_all).
+  /// \return true for a modal feel.
   bool is_modal() const;
   /// Its feel is floating (floating_app, floating_all, floating_subset).
+  /// \return true for a floating feel.
   bool is_floating() const;
   /// Always false: NewGUI has no windows that draw into a bitmap (Haiku: those
   /// of BBitmap's views).
+  /// \return false.
   static bool is_offscreen_window();
   /// Adds \a window, another window of the application with the normal feel, to
   /// its subset, as Haiku's (which takes a Window*): a modal_subset window then
   /// takes its input, a floating_subset window floats above it.
   /// invalid_argument for another feel of either, or a messenger that is no
   /// window.
+  /// \param window A messenger to the window to add.
+  /// \return Nothing on success; ErrorCode::invalid_argument as above.
   std::expected<void, Error> add_to_subset(const Messenger& window);
   /// Takes \a window out of its subset; invalid_argument if it is not in it.
+  /// \param window A messenger to the window to take out.
+  /// \return Nothing on success; ErrorCode::invalid_argument if \a window is
+  /// not in the subset.
   std::expected<void, Error> remove_from_subset(const Messenger& window);
 
   /// The DisplayList of the last frame (for screenshots, specification 19.1);
   /// nullptr before the first.
+  /// \return The list, shared; nullptr before the first frame.
   gfx::DisplayListRef display_list() const;
   /// Frames drawn so far.
+  /// \return The number of frames drawn since the window was made.
   std::uint64_t frame_count() const;
   /// Draws a frame now if one is due, as Haiku's.
   void update_if_needed();
@@ -429,6 +542,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   void enable_updates();
   /// Whether a frame is due that has not been drawn yet (also one
   /// disable_updates() or a view transaction holds back).
+  /// \return true if a frame is due.
   bool needs_update() const;
   /// Holds the frames back, like disable_updates(), until
   /// end_view_transaction(), so that changes to several views show together
@@ -437,6 +551,8 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// Ends it; a held back frame is drawn.
   void end_view_transaction();
   /// Between the two.
+  /// \return true between begin_view_transaction() and
+  /// end_view_transaction().
   bool in_view_transaction() const;
   /// Nothing: NewGUI talks to no app_server; each frame goes out when it is
   /// drawn.
@@ -446,33 +562,55 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// Sets the float "tab location" (pixels from the left of the frame) of the
   /// frame NewGUI draws, as Haiku's decorators take it. not_supported for a
   /// window in the window system's frame.
+  /// \param settings The settings; only the float "tab location" is read.
+  /// \return Nothing on success; ErrorCode::not_supported as above.
   std::expected<void, Error> set_decorator_settings(const Message& settings);
   /// The rect "tab frame" (on the desktop, as Haiku's), float "border width"
   /// and float "tab location" of the frame NewGUI draws, added to \a settings.
   /// not_supported for a window in the window system's frame.
+  /// \param settings The message to add the fields to.
+  /// \return Nothing on success; ErrorCode::not_supported as above,
+  /// ErrorCode::invalid_argument if \a settings is nullptr.
   std::expected<void, Error> get_decorator_settings(Message* settings) const;
   /// Keeps the alignment for get_window_alignment(); it does not move or size
   /// the window, as Haiku's app_server does not either. invalid_argument for a
   /// negative step or an offset not below its step.
+  /// \param mode What the values count: bytes or pixels.
+  /// \param h The step of the content area's left edge; 0 for none.
+  /// \param h_offset The offset of the left edge.
+  /// \param width The step of the width; 0 for none.
+  /// \param width_offset The offset of the width.
+  /// \param v The step of the top edge; 0 for none.
+  /// \param v_offset The offset of the top edge.
+  /// \param height The step of the height; 0 for none.
+  /// \param height_offset The offset of the height.
+  /// \return Nothing on success; ErrorCode::invalid_argument as above.
   std::expected<void, Error> set_window_alignment(
       WindowAlignment mode, std::int32_t h, std::int32_t h_offset = 0,
       std::int32_t width = 0, std::int32_t width_offset = 0, std::int32_t v = 0,
       std::int32_t v_offset = 0, std::int32_t height = 0,
       std::int32_t height_offset = 0);
   /// As set; no steps at first.
+  /// \return The alignment of the last successful set_window_alignment().
   WindowAlignmentInfo get_window_alignment() const;
 
   /// The interval at which the views with ViewFlag::pulse_needed get
   /// View::pulse(); 0 stops it. 500 ms by default, as Haiku's. The pulse runs
   /// only while such a view is in the window.
+  /// \param rate The interval, in microseconds; 0 stops the pulse, a negative
+  /// one is ignored.
   void set_pulse_rate(Clock::Time rate);
   /// The interval of the views' pulse().
+  /// \return The interval, in microseconds; 0 if stopped.
   Clock::Time pulse_rate() const;
 
   /// The window rendered anew into a bitmap (B_RGBA32, specification 19.1,
   /// level a): its current views, after pending layout and drawing (S1), as its
   /// backend draws them in CPU raster at the same scale, bit for bit (S2); also
   /// hidden. From any thread while it lives (see the Messenger form).
+  /// \param options The area, scale and backend; the defaults give all of the
+  /// window at its scale.
+  /// \return A future of the bitmap, or of the error of rendering it.
   std::future<std::expected<gfx::Bitmap, Error>> snapshot(
       const SnapshotOptions& options = {});
   /// snapshot() of the window \a window; not_found if it is gone. On that
@@ -482,13 +620,23 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// window may need it), and the result is ready then. From another window's
   /// thread, waiting for the future deadlocks if \a window waits for that one
   /// at the same time.
+  /// \param window A messenger to the window.
+  /// \param options The area, scale and backend; the defaults give all of the
+  /// window at its scale.
+  /// \return A future of the bitmap; ErrorCode::not_found if the window is
+  /// gone, else the errors of rendering.
   static std::future<std::expected<gfx::Bitmap, Error>> snapshot(
       const Messenger& window, const SnapshotOptions& options = {});
   /// The frame shown last, as it is (level b); not_found before the first. From
   /// any thread while it lives.
+  /// \return A future of the bitmap; ErrorCode::not_found before the first
+  /// frame.
   std::future<std::expected<gfx::Bitmap, Error>> capture_frame();
   /// capture_frame() of the window \a window; on its own thread and on the main
   /// thread at once, as snapshot().
+  /// \param window A messenger to the window.
+  /// \return A future of the bitmap; ErrorCode::not_found if the window is
+  /// gone or has shown no frame yet.
   static std::future<std::expected<gfx::Bitmap, Error>> capture_frame(
       const Messenger& window);
   /// The window recorded anew as a DisplayList, for an export
@@ -497,10 +645,18 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// background, over its bounds or \a options' area, which become the list's
   /// bounds(); drawn for \a options' backend (the window's if empty) at its
   /// scale. From any thread while it lives.
+  /// \param options The area, scale and backend; the defaults give all of the
+  /// window at its scale.
+  /// \return A future of the list, or of the error of recording it.
   std::future<std::expected<gfx::DisplayListRef, Error>> record(
       const SnapshotOptions& options = {});
   /// record() of the window \a window; not_found if it is gone. On its own
   /// thread and on the main thread at once, as snapshot().
+  /// \param window A messenger to the window.
+  /// \param options The area, scale and backend; the defaults give all of the
+  /// window at its scale.
+  /// \return A future of the list; ErrorCode::not_found if the window is
+  /// gone, else the errors of recording.
   static std::future<std::expected<gfx::DisplayListRef, Error>> record(
       const Messenger& window, const SnapshotOptions& options = {});
 
@@ -509,20 +665,37 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// Sends \a message to the window when \a key is typed with \a modifiers;
   /// Command is always needed, unless Modifier::no_command is given. Replaces a
   /// shortcut of the same keys.
+  /// \param key The character of the key; a to z count as A to Z.
+  /// \param modifiers The modifier keys; Command is added unless
+  /// Modifier::no_command is among them.
+  /// \param message The message to send, taken over; nullptr adds nothing.
   void add_shortcut(std::uint32_t key, ModifierFlags modifiers,
                     std::unique_ptr<Message> message);
   /// As above, to \a target; nullptr for the focus view (or the window without
   /// one). A shortcut for a view is removed when the view leaves the window.
+  /// \param key The character of the key; a to z count as A to Z.
+  /// \param modifiers The modifier keys; Command is added unless
+  /// Modifier::no_command is among them.
+  /// \param message The message to send, taken over; nullptr adds nothing.
+  /// \param target The handler the message goes to, not owned; nullptr for
+  /// the focus view.
   void add_shortcut(std::uint32_t key, ModifierFlags modifiers,
                     std::unique_ptr<Message> message, Handler* target);
   /// Removes the shortcut; Command+Q too, which is not a real one.
+  /// \param key The character of the key, as given to add_shortcut().
+  /// \param modifiers The modifier keys, as given to add_shortcut().
   void remove_shortcut(std::uint32_t key, ModifierFlags modifiers);
   /// Whether there is such a shortcut.
+  /// \param key The character of the key, as given to add_shortcut().
+  /// \param modifiers The modifier keys, as given to add_shortcut().
+  /// \return true if the window has a shortcut for these keys.
   bool has_shortcut(std::uint32_t key, ModifierFlags modifiers) const;
 
   /// The menu bar Command+Escape opens (a menu bar sets itself when attached).
+  /// \param bar The menu bar, a view of this window; nullptr for none.
   void set_key_menu_bar(widgets::MenuBar* bar);
   /// The menu bar Command+Escape opens, or nullptr.
+  /// \return The menu bar, owned by its parent; nullptr if none.
   widgets::MenuBar* key_menu_bar() const;
 
   // Popups (NewGUI): menus and tooltips of the window
@@ -533,28 +706,45 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// not to the default button. It is drawn and gets its mouse events in the
   /// window's thread; moving or resizing \a view moves or resizes the popup.
   /// From the window's thread.
+  /// \param view The view to show, taken over; its frame is in screen
+  /// coordinates. It must not be in a window or have a parent.
+  /// \return The view, owned by the popup; nullptr if \a view is nullptr, has
+  /// a parent or is in a window.
   View* open_popup(std::unique_ptr<View> view);
   /// Closes the popup of \a view and gives the view back; nullptr if \a view
   /// has no popup, or if it is one of the window's own (an open menu, the
   /// tooltip, a drag image), which close with what opened them.
+  /// \param view The view open_popup() returned.
+  /// \return The view, now owned by the caller; nullptr as above.
   std::unique_ptr<View> close_popup(View* view);
   /// The open popups.
+  /// \return The number of open popups, the window's own included.
   std::int32_t count_popups() const;
   /// The view of popup \a index, or nullptr.
+  /// \param index The popup's position, from 0.
+  /// \return The view, owned by the popup; nullptr if \a index is out of
+  /// range.
   View* popup_at(std::int32_t index) const;
 
   // Hooks
 
   /// The window moved.
+  /// \param new_position The content area's new left top corner, in screen
+  /// coordinates.
   virtual void frame_moved(gfx::Point new_position);
   /// The content area changed its size.
+  /// \param new_width The content area's new width, in logical pixels.
+  /// \param new_height The content area's new height, in logical pixels.
   virtual void frame_resized(float new_width, float new_height);
   /// It became active or inactive; then the views' hooks are called.
+  /// \param active true if it became active, false if inactive.
   virtual void window_activated(bool active);
   /// Its screen changed (msg_screen_changed): it moved to another one, or the
   /// screen's size or scale changed; \a screen_frame on the desktop, \a scale
   /// device pixels per logical pixel (Haiku: a color space). Nothing by
   /// default.
+  /// \param screen_frame The screen's frame, in screen coordinates.
+  /// \param scale Device pixels per logical pixel.
   virtual void screen_changed(gfx::Rect screen_frame, float scale);
   /// Hook: a menu of the window is about to open.
   virtual void menus_beginning();
@@ -565,27 +755,45 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// menus_ended() may use the subclass.
   void quit() override;
   /// The platform's events to the views, then as Looper's.
+  /// \param message The message to dispatch; owned by the looper, not nullptr.
+  /// \param handler The target handler, after the filters; in this looper, not
+  /// nullptr.
   void dispatch_message(Message* message, Handler* handler) override;
   /// Answers its scripting properties "Active", "Frame", "Hidden" and "Title"
   /// (get and set); otherwise as Looper's.
+  /// \param message The message to handle; owned by the looper, not nullptr.
   void message_received(Message* message) override;
   /// Its properties; "View" leads to the root view, whose children are the top
   /// views (Haiku: the top view), without taking the specifier.
+  /// \param message The scripting message being resolved.
+  /// \param index The index of the current specifier in \a message.
+  /// \param specifier The current specifier itself.
+  /// \param form Its form, e.g. direct_specifier or index_specifier.
+  /// \param property The property it names.
+  /// \return This window for its own properties, the root view for "View",
+  /// else Looper's answer; nullptr after an error was replied to \a message.
   Handler* resolve_specifier(Message* message, std::int32_t index,
                              const Message& specifier, std::uint32_t form,
                              std::string_view property) override;
   /// "suite/vnd.Be-window" and Looper's.
+  /// \param data The message to add the "suites" and "messages" fields to.
+  /// \return Nothing on success; ErrorCode::invalid_argument if \a data is
+  /// nullptr, or the error of adding a field.
   std::expected<void, Error> get_supported_suites(Message* data) override;
 
   // Accessibility (toolkit scope 11.3, ngui/Accessibility.h)
 
   /// The window's: role window (dialog and modal for WindowFeel::modal_app),
   /// its title as name.
+  /// \param info Receives the description; nothing happens for nullptr.
   virtual void get_accessible_info(accessibility::AccessibleInfo* info) const;
   /// Has assistive technology announce \a text ("Saved", "3 results"): a node
   /// of its own below the window, new for each announcement, so that the same
   /// text is announced again; empty \a text takes the last one away. On the
   /// window's thread; other threads send announce to its messenger.
+  /// \param text The text to announce, UTF-8; empty takes the last one away.
+  /// \param live How urgently it is announced: polite waits until the user is
+  /// idle, assertive interrupts.
   void announce(std::string_view text,
                 accessibility::AccessibleLive live =
                     accessibility::AccessibleLive::polite);
@@ -594,6 +802,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// with its bounds in window coordinates. The focus is the focus view or the
   /// nearest exposed view it is in, focused while the window is active.
   /// accessible_action does an action of a node.
+  /// \return The tree, a snapshot of this moment.
   accessibility::AccessibleTree get_accessible_tree() const;
 
  private:

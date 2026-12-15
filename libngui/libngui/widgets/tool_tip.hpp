@@ -45,6 +45,7 @@ class LIBNGUI_EXPORT ToolTip {
  public:
   /// A tooltip showing \a view, which it owns: below and right of the mouse
   /// (alignment Right, Bottom), at the big spacing from it, not sticky.
+  /// \param view The content view; the tooltip takes ownership.
   explicit ToolTip(std::unique_ptr<View> view);
   /// Destroys the content view.
   virtual ~ToolTip();
@@ -54,21 +55,32 @@ class LIBNGUI_EXPORT ToolTip {
   ToolTip& operator=(ToolTip&&) = delete;
 
   /// The content view; while shown, a child of the popup.
+  /// \return The content view, owned by the tooltip (a child of the popup while
+  /// shown).
   [[nodiscard]] View* view() const;
 
   /// A sticky tooltip follows the mouse and stays when a key is pressed; it
   /// hides when the mouse leaves the view.
+  /// \param enable true to make the tooltip sticky, false for a normal one.
   virtual void set_sticky(bool enable);
   /// It is sticky.
+  /// \return true if the tooltip is sticky, false otherwise (the default).
   [[nodiscard]] bool is_sticky() const;
   /// The distance from the mouse in both directions.
+  /// \param location The horizontal and vertical distance from the mouse, in
+  /// logical pixels.
   void set_mouse_relative_location(gfx::Point location);
   /// The distance from the mouse.
+  /// \return The horizontal and vertical distance from the mouse, in logical
+  /// pixels; the look's big spacing by default.
   [[nodiscard]] gfx::Point mouse_relative_location() const;
   /// Which side of the mouse it prefers: Left, Center or Right; Top, Middle or
   /// Bottom. Where it does not fit on the screen, it goes to the other side.
+  /// \param alignment The preferred horizontal and vertical side of the mouse.
   void set_alignment(layout::Alignment alignment);
   /// The preferred side.
+  /// \return The preferred horizontal and vertical side of the mouse; right and
+  /// bottom by default.
   [[nodiscard]] layout::Alignment alignment() const;
 
   /// Hook: it is about to be shown.
@@ -100,11 +112,14 @@ class LIBNGUI_EXPORT ToolTip {
 class LIBNGUI_EXPORT TextToolTip : public ToolTip {
  public:
   /// A tooltip showing \a text; lines break at '\\n'.
+  /// \param text The text to show; may be empty.
   explicit TextToolTip(std::string_view text);
 
   /// The text.
+  /// \return A copy of the text shown.
   [[nodiscard]] std::string text() const;
   /// Changes the text; a shown tooltip takes the new size.
+  /// \param text The new text; lines break at '\\n'.
   void set_text(std::string_view text);
 
  private:
@@ -120,24 +135,34 @@ class LIBNGUI_EXPORT TextToolTip : public ToolTip {
 class LIBNGUI_EXPORT ToolTipManager {
  public:
   /// The manager of the application.
+  /// \return The application's manager; never nullptr, valid for the life of
+  /// the process.
   static ToolTipManager* manager();
 
   /// Shows \a tip for \a owner at \a where on the screen, in a popup of \a
   /// owner's window; from that window's thread. A tip already shown for the
   /// same tooltip only moves.
+  /// \param tip The tooltip to show; shared with the views that have it.
+  /// \param where The position of the mouse, in screen coordinates.
+  /// \param owner The view the tooltip belongs to; nothing happens if it is
+  /// nullptr or not in a window.
   static void show_tip(std::shared_ptr<widgets::ToolTip> tip, gfx::Point where,
                        const View* owner);
   /// Hides the tooltip of the calling thread's window, after hide_delay().
   static void hide_tip();
 
   /// The rest before a tooltip shows, 10 ms .. 3 s (750 ms by default).
+  /// \param delay The new delay, in microseconds; clamped to 10 ms .. 3 s.
   static void set_show_delay(Clock::Time delay);
   /// The rest before a tooltip shows.
+  /// \return The delay before a tooltip shows, in microseconds.
   [[nodiscard]] static Clock::Time show_delay();
   /// How long a hidden tooltip stays before it closes, 0 .. 0.5 s (50 ms by
   /// default); shown again in that time it stays open.
+  /// \param delay The new delay, in microseconds; clamped to 0 .. 0.5 s.
   static void set_hide_delay(Clock::Time delay);
   /// How long a hidden tooltip stays.
+  /// \return How long a hidden tooltip stays, in microseconds.
   [[nodiscard]] static Clock::Time hide_delay();
 
  private:

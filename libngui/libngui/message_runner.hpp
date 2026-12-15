@@ -33,6 +33,16 @@ class LIBNGUI_EXPORT MessageRunner {
  public:
   /// Starts sending copies of \a message; \a count -1 is unlimited.
   /// init_check() tells whether it runs.
+  /// \param target Where the messages go; must be valid. A target that is gone
+  /// ends the runner.
+  /// \param message The message to send; copied.
+  /// \param interval The time between two messages, and before the first, in
+  /// microseconds; must be greater than 0.
+  /// \param count How many messages to send; -1 for no limit, 0 is invalid.
+  /// \param reply_to Where replies to the messages go; none by default.
+  /// \param clock The clock that times the runner, not owned; it must outlive
+  /// the
+  /// runner. nullptr for Clock::get_default().
   MessageRunner(Messenger target, const Message& message, Clock::Time interval,
                 std::int32_t count = -1, Messenger reply_to = {},
                 Clock* clock = nullptr);
@@ -47,18 +57,41 @@ class LIBNGUI_EXPORT MessageRunner {
   MessageRunner& operator=(MessageRunner&&) = delete;
 
   /// invalid_argument for an interval <= 0, a count of 0 or an invalid target.
+  /// \return Nothing if the runner runs; ErrorCode::invalid_argument if not.
   [[nodiscard]] std::expected<void, Error> init_check() const;
   /// A new interval, counted from now.
+  /// \param interval The new time between two messages, in microseconds; must
+  /// be
+  /// greater than 0.
+  /// \return Nothing on success; ErrorCode::invalid_argument for an interval of
+  /// 0
+  /// or less, or if init_check() fails.
   std::expected<void, Error> set_interval(Clock::Time interval);
   /// How many messages are still to be sent; -1 for no limit, 0 stops.
+  /// \param count The messages still to be sent; -1 for no limit, 0 stops.
+  /// \return Nothing on success; ErrorCode::invalid_argument for a count below
+  /// -1, or if init_check() fails.
   std::expected<void, Error> set_count(std::int32_t count);
   /// The interval.
+  /// \return The time between two messages, in microseconds.
   [[nodiscard]] Clock::Time interval() const;
   /// The messages still to be sent; -1 for no limit.
+  /// \return The number of messages still to be sent; -1 for no limit, 0 when
+  /// the runner has stopped.
   [[nodiscard]] std::int32_t count() const;
 
   /// Sends \a count copies without a runner object; invalid_argument for an
   /// unlimited count.
+  /// \param target Where the messages go; must be valid.
+  /// \param message The message to send; copied.
+  /// \param interval The time between two messages, and before the first, in
+  /// microseconds; must be greater than 0.
+  /// \param count How many messages to send; at least 1.
+  /// \param clock The clock that times the messages, not owned; it must outlive
+  /// them. nullptr for Clock::get_default().
+  /// \return Nothing if sending started; ErrorCode::invalid_argument for a
+  /// count
+  /// below 1, an interval of 0 or less, or an invalid target.
   static std::expected<void, Error> start_sending(Messenger target,
                                                   const Message& message,
                                                   Clock::Time interval,

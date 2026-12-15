@@ -47,26 +47,53 @@ class MenuItem;
 class LIBNGUI_EXPORT MenuField : public View {
  public:
   /// A field at \a frame whose menu bar grows with its item.
+  /// \param frame Its frame, in the future parent's coordinates.
+  /// \param name Its name, as find_view() looks it up.
+  /// \param label The label left of the menu; empty for none.
+  /// \param menu The menu; the field takes ownership. nullptr for none.
+  /// \param resizing_mode How it follows its parent's size (resizing_mode()).
+  /// \param flags What it asks of its window (flags()).
   MenuField(gfx::Rect frame, std::string_view name, std::string_view label,
             std::unique_ptr<Menu> menu,
             ResizingMode resizing_mode = follow_left_top,
             ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /// A field at \a frame; with \a fixed_size the menu bar reaches to the right
   /// edge.
+  /// \param frame Its frame, in the future parent's coordinates.
+  /// \param name Its name, as find_view() looks it up.
+  /// \param label The label left of the menu; empty for none.
+  /// \param menu The menu; the field takes ownership. nullptr for none.
+  /// \param fixed_size Whether the menu bar reaches to the right edge instead
+  /// of growing with its item.
+  /// \param resizing_mode How it follows its parent's size (resizing_mode()).
+  /// \param flags What it asks of its window (flags()).
   MenuField(gfx::Rect frame, std::string_view name, std::string_view label,
             std::unique_ptr<Menu> menu, bool fixed_size,
             ResizingMode resizing_mode = follow_left_top,
             ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /// A field for a layout.
+  /// \param name Its name, as find_view() looks it up.
+  /// \param label The label left of the menu; empty for none.
+  /// \param menu The menu; the field takes ownership. nullptr for none.
+  /// \param flags What it asks of its window (flags()).
   MenuField(std::string_view name, std::string_view label,
             std::unique_ptr<Menu> menu,
             ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /// A field for a layout; without \a fixed_size the menu bar keeps to the
   /// left.
+  /// \param name Its name, as find_view() looks it up.
+  /// \param label The label left of the menu; empty for none.
+  /// \param menu The menu; the field takes ownership. nullptr for none.
+  /// \param fixed_size Whether the menu bar takes the full width instead of
+  /// keeping to the left.
+  /// \param flags What it asks of its window (flags()).
   MenuField(std::string_view name, std::string_view label,
             std::unique_ptr<Menu> menu, bool fixed_size,
             ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /// An unnamed field for a layout.
+  /// \param label The label left of the menu; empty for none.
+  /// \param menu The menu; the field takes ownership. nullptr for none.
+  /// \param flags What it asks of its window (flags()).
   MenuField(std::string_view label, std::unique_ptr<Menu> menu,
             ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /// Destroys the field, its menu bar and menu.
@@ -83,39 +110,55 @@ class LIBNGUI_EXPORT MenuField : public View {
   void all_attached() override;
   /// NewGUI: when the look changes, without layout the menu bar and the field
   /// take the heights of the new look's font (specification 18.7).
+  /// \param message The message to handle; not nullptr.
   void message_received(Message* message) override;
   /// Opens the menu.
+  /// \param where The mouse position, in its coordinates; unused, the menu
+  /// opens at the field.
   void mouse_down(gfx::Point where) override;
   /// Space, Down or Right opens the menu.
+  /// \param bytes The typed text, UTF-8; possibly empty.
   void key_down(std::string_view bytes) override;
   void make_focus(bool focused = true) override;
   void window_activated(bool active) override;
   void frame_resized(float new_width, float new_height) override;
 
   /// The menu.
+  /// \return The menu, owned by the field; nullptr if it was made without one.
   [[nodiscard]] Menu* menu() const;
   /// The menu bar inside the field.
+  /// \return The menu bar, owned by the field.
   [[nodiscard]] MenuBar* menu_bar() const;
   /// The bar's item, which shows the chosen label.
+  /// \return The item, owned by the menu bar; nullptr if the field has no menu.
   [[nodiscard]] MenuItem* menu_item() const;
 
   /// The label left of the menu.
+  /// \param label The new label; empty for none.
   void set_label(std::string_view label);
   /// The label.
+  /// \return The label; empty if none is set.
   [[nodiscard]] const std::string& label() const;
 
   /// Enables or disables the field and its menu bar.
+  /// \param on true to enable the field, false to disable it.
   void set_enabled(bool on);
   /// Whether it is enabled.
+  /// \return true if enabled (the default), false if disabled.
   [[nodiscard]] bool is_enabled() const;
 
   /// How the label is aligned left of the divider.
+  /// \param label The label's alignment, e.g. left (the default).
   void set_alignment(layout::HorizontalAlignment label);
   /// The label's alignment.
+  /// \return The alignment; left by default.
   [[nodiscard]] layout::HorizontalAlignment alignment() const;
   /// Where the menu bar begins (without layout).
+  /// \param position The x where the menu bar begins, in the field's
+  /// coordinates; rounded to whole pixels.
   void set_divider(float position);
   /// Where the menu bar begins.
+  /// \return The x where the menu bar begins, in the field's coordinates.
   [[nodiscard]] float divider() const;
 
   /// Shows the arrow right in the menu bar.
@@ -128,6 +171,8 @@ class LIBNGUI_EXPORT MenuField : public View {
 
   gfx::Size min_size() override;
   /// Unlimited width.
+  /// \return The maximum size, in logical pixels: the explicit maximum where
+  /// set, otherwise the minimum height and layout::size_unlimited wide.
   gfx::Size max_size() override;
   gfx::Size preferred_size() override;
 
@@ -136,16 +181,25 @@ class LIBNGUI_EXPORT MenuField : public View {
   /// layout owns it, so it is created once, and nullptr comes back while it
   /// lives (Haiku gave the same item again). A field without parent must come
   /// into the layout with one of its items (LayoutItem::take_view()).
+  /// \return The item, owned by the caller; nullptr while one made before still
+  /// lives.
   std::unique_ptr<layout::LayoutItem> create_label_layout_item();
   /// An item for the menu bar, as create_label_layout_item(); unlimited in
   /// width.
+  /// \return The item, owned by the caller; nullptr while one made before still
+  /// lives.
   std::unique_ptr<layout::LayoutItem> create_menu_bar_layout_item();
 
   // Accessibility
 
   /// Role combo_box: its label as name, the marked item as value; click.
+  /// \param info Receives the description; nothing happens for nullptr.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
   /// Click opens its menu, as Space does.
+  /// \param action The action asked for.
+  /// \param data What the action needs; unused by click.
+  /// \return Nothing on success; ErrorCode::not_supported for click while
+  /// disabled; other actions as View's.
   std::expected<void, Error> perform_accessible_action(
       accessibility::AccessibleAction action, const Message& data) override;
 

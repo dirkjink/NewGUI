@@ -26,12 +26,16 @@ struct GradientStop {
   Color color;   ///< Color at this position.
 
   /// Same offset and color.
+  /// \param other The stop to compare with.
+  /// \return Whether offset and color are equal.
   constexpr bool operator==(const GradientStop& other) const = default;
 };
 
 /// The offset of a Haiku gradient stop, given in `[0, 255]`, as an offset in
 /// `[0, 1]` (specification 8). The stops seen in Haiku's looks are 0 and
 /// 255, and 0, 132, 136, 255 for the glossy look.
+/// \param offset The Haiku offset, 0 to 255.
+/// \return `offset / 255`, in `[0, 1]`.
 constexpr float haiku_gradient_offset(std::uint8_t offset) {
   return static_cast<float>(offset) / 255.0F;
 }
@@ -58,18 +62,31 @@ struct LIBNGUI_EXPORT LinearGradient {
 
   /// The gradient from \a p0 to \a p1 with \a stops;
   /// ErrorCode::invalid_argument unless is_valid() would hold.
+  /// \param p0 The start, in Canvas coordinates before translation.
+  /// \param p1 The end, in Canvas coordinates before translation.
+  /// \param stops The stops, 2 to 4, with ascending offsets in `[0, 1]`;
+  /// copied.
+  /// \return The gradient; ErrorCode::invalid_argument if it would not be valid
+  /// (see is_valid()).
   static std::expected<LinearGradient, Error> create(
       Point p0, Point p1, std::span<const GradientStop> stops);
 
   /// Same points and the same used stops.
+  /// \param other The gradient to compare with.
+  /// \return Whether points, count and the first #count stops are equal; unused
+  /// stops are ignored.
   bool operator==(const LinearGradient& other) const;
 
   /// The used stops.
+  /// \return The first #count stops, valid while the gradient lives.
   [[nodiscard]] std::span<const GradientStop> used_stops() const;
   /// 2 to 4 stops with finite, ascending offsets in
   /// `[0, 1]` and valid colors, and finite points.
+  /// \return Whether count, stops and points meet these conditions.
   [[nodiscard]] bool is_valid() const;
   /// The color at \a point, see above. Requires is_valid().
+  /// \param point The point, in the coordinates of #p0 and #p1.
+  /// \return The interpolated color, not premultiplied.
   [[nodiscard]] Color color_at(Point point) const;
 };
 

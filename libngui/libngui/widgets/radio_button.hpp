@@ -29,50 +29,92 @@ namespace ngui::widgets {
 class LIBNGUI_EXPORT RadioButton : public Control {
  public:
   /// A radio button at \a frame, at least as high as it needs.
+  /// \param frame Its frame, in the future parent's coordinates; made higher
+  /// if it is lower than the preferred height.
+  /// \param name Its name, as find_view() and scripting look it up.
+  /// \param label The label; empty for none.
+  /// \param message The message it sends when it is turned on; the radio
+  /// button owns it. nullptr for none.
+  /// \param resizing_mode How it follows its parent's size (resizing_mode()).
+  /// \param flags What it asks of its window (flags()).
   RadioButton(gfx::Rect frame, std::string_view name, std::string_view label,
               std::unique_ptr<Message> message,
               ResizingMode resizing_mode = follow_left_top,
               ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /// A radio button for a layout.
+  /// \param name Its name, as find_view() and scripting look it up.
+  /// \param label The label; empty for none.
+  /// \param message The message it sends when it is turned on; the radio
+  /// button owns it. nullptr for none.
+  /// \param flags What it asks of its window (flags()).
   RadioButton(std::string_view name, std::string_view label,
               std::unique_ptr<Message> message,
               ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /// A radio button for a layout, without a name.
+  /// \param label The label; empty for none.
+  /// \param message The message it sends when it is turned on; the radio
+  /// button owns it. nullptr for none.
   RadioButton(std::string_view label,
               std::unique_ptr<Message> message = nullptr);
 
   /// The knob and the label by the look.
+  /// \param context The canvas, look and environment to draw with, valid for
+  /// this call only.
   void draw(look::DrawContext& context) override;
 
   /// Outlines the knob and follows the mouse.
+  /// \param where The mouse position, in its coordinates.
   void mouse_down(gfx::Point where) override;
   /// Turns it on if released inside.
+  /// \param where The mouse position, in its coordinates.
   void mouse_up(gfx::Point where) override;
   /// Outlined while the mouse is inside.
+  /// \param where The mouse position, in its coordinates.
+  /// \param transit Whether the mouse entered, moved inside, left or moved
+  /// outside the view.
+  /// \param drag_message The dragged message, owned by the toolkit and valid
+  /// during the call; nullptr if nothing is dragged.
   void mouse_moved(gfx::Point where, MouseTransit transit,
                    const Message* drag_message) override;
   /// Enter and space turn it on.
+  /// \param bytes The typed text, UTF-8; possibly empty. Other keys go to
+  /// Control::key_down().
   void key_down(std::string_view bytes) override;
   /// Draws it anew.
+  /// \param new_width The frame's new width, in logical pixels.
+  /// \param new_height The frame's new height, in logical pixels.
   void frame_resized(float new_width, float new_height) override;
 
   /// Sets the value; on turns off its siblings.
+  /// \param value The new value, control_off or control_on; any value but
+  /// control_off turns off the sibling radio buttons.
   void set_value(std::int32_t value) override;
 
   /// The knob, the label spacing and the label.
+  /// \param width Receives the preferred width, in logical pixels; may be
+  /// nullptr.
+  /// \param height Receives the preferred height, in logical pixels; may be
+  /// nullptr.
   void get_preferred_size(float* width, float* height) override;
   /// The preferred size unless set explicitly.
+  /// \return The maximum size, in logical pixels.
   gfx::Size max_size() override;
   /// Left, vertically centered.
+  /// \return How layouts align it in a larger cell.
   layout::Alignment layout_alignment() override;
 
   // Accessibility
 
   /// As Control's, with disabled ones made too (as in Haiku).
+  /// \param bitmap The bitmap to copy, which stays the caller's; nullptr
+  /// removes the icon.
+  /// \param flags How the icon is prepared; create_disabled is always added.
+  /// \return Nothing on success; Control::set_icon()'s errors.
   std::expected<void, Error> set_icon(const gfx::Bitmap* bitmap,
                                       IconFlags flags = {}) override;
 
   /// Role radio_button, checked when on.
+  /// \param info Receives the description; nothing happens for nullptr.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
 
  private:

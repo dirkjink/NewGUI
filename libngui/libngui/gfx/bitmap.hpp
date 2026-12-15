@@ -69,62 +69,119 @@ class LIBNGUI_EXPORT Bitmap {
   /// A bitmap of the size of \a bounds (rounded up to whole pixels);
   /// init_check() tells whether it could be made (a valid, not too large size,
   /// a supported color space, \a bytes_per_row at least what a row needs).
+  /// \param bounds The rectangle it covers, in pixels; its size is rounded up
+  /// to whole pixels.
+  /// \param color_space The pixel layout; not every one is supported.
+  /// \param bytes_per_row Bytes of one row, at least what a row of \a
+  /// color_space needs; any_bytes_per_row for rows padded to four bytes.
   Bitmap(gfx::Rect bounds, ColorSpace color_space,
          std::int32_t bytes_per_row = any_bytes_per_row);
   /// A copy of the pixels.
+  /// \param source The bitmap to copy.
   Bitmap(const Bitmap& source);
   /// Becomes a copy of \a source.
+  /// \param source The bitmap to copy.
+  /// \return This bitmap.
   Bitmap& operator=(const Bitmap& source);
   /// Takes the pixels of \a source, which becomes invalid.
+  /// \param source The bitmap to move from.
   Bitmap(Bitmap&& source) noexcept;
   /// Takes the pixels of \a source, which becomes invalid.
+  /// \param source The bitmap to move from.
+  /// \return This bitmap.
   Bitmap& operator=(Bitmap&& source) noexcept;
   /// Gives its image back to the registry.
   ~Bitmap();
 
   /// Whether the bitmap was made; invalid_argument otherwise.
+  /// \return Nothing if the bitmap was made; ErrorCode::invalid_argument
+  /// otherwise.
   std::expected<void, Error> init_check() const;
   /// init_check() succeeded.
+  /// \return Whether init_check() succeeded.
   bool is_valid() const;
 
   /// The pixels to change; image() takes them anew the next time.
+  /// \return The pixels, row after row, bits_length() bytes; empty for an
+  /// invalid bitmap.
   std::span<std::uint8_t> bits();
   /// The pixels.
+  /// \return The pixels, row after row, bits_length() bytes; empty for an
+  /// invalid bitmap.
   std::span<const std::uint8_t> bits() const;
   /// Bytes of all rows.
+  /// \return The number of bytes of all rows, padding included; 0 for an
+  /// invalid bitmap.
   std::size_t bits_length() const;
   /// Bytes of one row, with its padding.
+  /// \return The number of bytes of one row, padding included; 0 for an invalid
+  /// bitmap.
   std::int32_t bytes_per_row() const;
   /// The pixel layout.
+  /// \return The pixel layout; ColorSpace::no_color_space for an invalid
+  /// bitmap.
   ColorSpace color_space() const;
   /// The rectangle it was made with, at whole pixels.
+  /// \return The rectangle, half-open, its size rounded up to whole pixels;
+  /// empty for an invalid bitmap.
   gfx::Rect bounds() const;
   /// NewGUI: the number of pixels in a row, 0 for an invalid bitmap. Exact
   /// where bounds().width() of a bitmap away from 0, 0 can lose a pixel to
   /// float rounding.
+  /// \return The number of pixels in a row; 0 for an invalid bitmap.
   std::int32_t pixel_width() const;
   /// NewGUI: the number of rows, 0 for an invalid bitmap; exact as
   /// pixel_width().
+  /// \return The number of rows; 0 for an invalid bitmap.
   std::int32_t pixel_height() const;
 
   /// Converts \a data (rows of \a bytes_per_row bytes, or any_bytes_per_row for
   /// padded rows of the bitmap's width, in \a color_space) into its pixels,
   /// starting \a offset bytes into them; as far as both reach.
+  /// \param data The source pixels, which stay the caller's.
+  /// \param bytes_per_row Bytes of one row of \a data; any_bytes_per_row for
+  /// rows of the bitmap's width padded to four bytes.
+  /// \param offset Where in the bitmap's pixels the data starts, in bytes; 0 to
+  /// bits_length().
+  /// \param color_space The pixel layout of \a data.
+  /// \return Nothing on success; ErrorCode::invalid_argument if this bitmap is
+  /// invalid, \a offset is out of range, \a bytes_per_row is otherwise not
+  /// positive or \a color_space is not supported.
   std::expected<void, Error> import_bits(std::span<const std::uint8_t> data,
                                          std::int32_t bytes_per_row,
                                          std::int32_t offset,
                                          ColorSpace color_space);
   /// Converts the part of \a data at \a from of \a size pixels into its pixels
   /// at \a to, clipped to both.
+  /// \param data The source pixels, which stay the caller's.
+  /// \param bytes_per_row Bytes of one row of \a data; any_bytes_per_row for
+  /// rows of the bitmap's width padded to four bytes.
+  /// \param color_space The pixel layout of \a data.
+  /// \param from The top left of the part to copy, in pixels of \a data.
+  /// \param to Where it goes, in pixels of the bitmap from its top left.
+  /// \param size The part's width and height, in pixels; not negative.
+  /// \return Nothing on success; ErrorCode::invalid_argument if this bitmap is
+  /// invalid, \a size is negative or too large, \a bytes_per_row is otherwise
+  /// not positive or \a color_space is not supported.
   std::expected<void, Error> import_bits(std::span<const std::uint8_t> data,
                                          std::int32_t bytes_per_row,
                                          ColorSpace color_space,
                                          gfx::Point from, gfx::Point to,
                                          gfx::Size size);
   /// Converts the pixels of \a bitmap, which must have the same bounds.
+  /// \param bitmap The source bitmap.
+  /// \return Nothing on success; ErrorCode::invalid_argument if this bitmap is
+  /// invalid, \a bitmap is invalid or has other bounds.
   std::expected<void, Error> import_bits(const Bitmap& bitmap);
   /// Converts the part of \a bitmap at \a from of \a size pixels into its
   /// pixels at \a to, clipped to both.
+  /// \param bitmap The source bitmap.
+  /// \param from The top left of the part to copy, in pixels of \a bitmap from
+  /// its top left.
+  /// \param to Where it goes, in pixels of this bitmap from its top left.
+  /// \param size The part's width and height, in pixels; not negative.
+  /// \return Nothing on success; ErrorCode::invalid_argument if this bitmap is
+  /// invalid, \a bitmap is invalid, or \a size is negative or too large.
   std::expected<void, Error> import_bits(const Bitmap& bitmap, gfx::Point from,
                                          gfx::Point to, gfx::Size size);
 
@@ -132,6 +189,8 @@ class LIBNGUI_EXPORT Bitmap {
   /// Canvas::draw_image() (source rectangle in pixels from 0, 0); 0 for an
   /// invalid bitmap. The bitmap keeps the reference; changed pixels give a new
   /// image.
+  /// \return The handle of the image, owned by the bitmap; 0 for an invalid
+  /// bitmap or if the image cannot be made.
   gfx::ImageHandle image() const;
 
  private:
@@ -150,6 +209,12 @@ class LIBNGUI_EXPORT Bitmap {
 /// \a bitmap as a PNG file (specification 19.1, S4), by the encoder of the
 /// backend \a backend (empty: the preferred one; with Skia, SkPngEncoder);
 /// not_supported if it has none, invalid_argument for an invalid bitmap.
+/// \param bitmap The bitmap to encode.
+/// \param backend The name of the backend whose encoder is used; empty for the
+/// preferred one.
+/// \return The bytes of the PNG file; ErrorCode::invalid_argument for an
+/// invalid bitmap, ErrorCode::not_supported if the backend has no encoder, or
+/// the error of creating the backend.
 LIBNGUI_EXPORT
 std::expected<std::vector<std::byte>, Error> encode_png(
     const Bitmap& bitmap, std::string_view backend = {});

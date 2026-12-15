@@ -30,6 +30,10 @@ namespace ngui::look {
 /// completely, linear gradients included (R3); the conformance levels of 21.4
 /// describe how far a backend is tested, not what it reports. Level Extended
 /// needs every capability set in LookInfo::extended_caps.
+/// \param info The look's description, with its level and extended
+/// capabilities.
+/// \param caps The backend's capabilities.
+/// \return true if the look can run on the backend, false otherwise.
 LIBNGUI_EXPORT
 bool is_compatible(const LookInfo& info, const gfx::extension::Caps& caps);
 
@@ -82,43 +86,70 @@ class LIBNGUI_EXPORT LookRegistry {
 
   /// The registry of the process, with the built-in looks and "be" as the
   /// current one.
+  /// \return The process-wide registry, which lives until the process ends.
   static LookRegistry& get_default();
 
   /// Adds a look; false if \a id is taken or empty or \a factory is empty.
+  /// \param id The look's id, not empty and not yet registered.
+  /// \param factory Makes the look when it is first needed; not empty.
+  /// \return true if the look was registered, false otherwise.
   bool add(std::string id, Factory factory);
   /// All registered ids, in order of registration.
+  /// \return The ids, built-in looks and plugins alike; empty if none are
+  /// registered.
   std::vector<std::string> ids() const;
 
   /// The capabilities of the active backend, for L9.
+  /// \param caps The capabilities the active backend reports.
   void set_backend_caps(const gfx::extension::Caps& caps);
   /// As set; the core profile by default.
+  /// \return The capabilities last set; the core profile if none were set.
   gfx::extension::Caps backend_caps() const;
 
   /// The looks compatible with backend_caps().
+  /// \return The looks' descriptions, in order of registration; looks whose
+  /// factory fails are left out.
   std::vector<LookInfo> available() const;
   /// The looks compatible with \a caps (L9). A look whose factory fails is left
   /// out.
+  /// \param caps The backend's capabilities to check against.
+  /// \return The looks' descriptions, in order of registration.
   std::vector<LookInfo> available(const gfx::extension::Caps& caps) const;
 
   /// The look \a id for a backend with \a caps: not_found if it is not
   /// registered, not_supported if it is incompatible with \a caps (L9) or its
   /// factory fails or makes a look with another id.
+  /// \param id The look's id.
+  /// \param caps The capabilities of the backend the look must run on.
+  /// \return The look, made once and shared; ErrorCode::not_found or
+  /// ErrorCode::not_supported as described.
   std::expected<std::shared_ptr<const ControlLook>, Error> find(
       std::string_view id, const gfx::extension::Caps& caps) const;
   /// The current look, atomically; nullptr until one is selected.
+  /// \return The current look, shared; nullptr until one is selected.
   std::shared_ptr<const ControlLook> current() const;
   /// The current look of get_default(), the BeOS look if none is selected: what
   /// windows take at the start of each layout and drawing cycle (L10).
+  /// \return The current look of get_default(), or the BeOS look; never
+  /// nullptr.
   static std::shared_ptr<const ControlLook> default_look();
   /// Makes \a id current: not_found if it is not registered, not_supported if
   /// it is incompatible with backend_caps() (L9) or its factory fails or makes
   /// a look with another id. The current look is unchanged on failure. In
   /// get_default(), a change is sent to every window as msg_look_changed
   /// (18.5).
+  /// \param id The id of a registered look.
+  /// \return Nothing on success; ErrorCode::not_found or
+  /// ErrorCode::not_supported as described.
   std::expected<void, Error> set_current(std::string_view id);
   /// The selection at start (18.4): the look named by the setting, fallback_id
   /// if it is empty. If that fails, fallback_id with a warning (L9). Fails only
   /// if the fallback fails as well.
+  /// \param setting The value of the setting #setting_name; empty for
+  /// #fallback_id.
+  /// \return The look made current, with a warning if it is the fallback
+  /// instead of \a setting; the fallback's error if it cannot be made current
+  /// either.
   std::expected<LookSelection, Error> select_at_start(std::string_view setting);
 
   /// Loads the look plugin \a file (18.6, made with
@@ -132,11 +163,17 @@ class LIBNGUI_EXPORT LookRegistry {
   /// interface version (L12). Plugins run with the rights
   /// of the program: load only what the program or its
   /// user chose.
+  /// \param file The path of the plugin's shared library.
+  /// \return The id of the look registered; ErrorCode::not_found,
+  /// ErrorCode::invalid_argument or ErrorCode::not_supported as described.
   std::expected<std::string, Error> load_plugin(
       const std::filesystem::path& file);
   /// load_plugin() for every shared library in \a directory (.so, under Windows
   /// .dll, under macOS .dylib or .so), in the order of their names, not in
   /// subdirectories.
+  /// \param directory The directory to search.
+  /// \return The ids registered and a warning per plugin refused; a warning
+  /// also if \a directory cannot be read.
   LookPluginReport load_plugins(const std::filesystem::path& directory);
 
  private:

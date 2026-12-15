@@ -32,75 +32,119 @@ namespace ngui::widgets {
 class LIBNGUI_EXPORT StatusBar : public View {
  public:
   /// A status bar at \a frame; it always has room for the texts, as in BeOS.
+  /// \param frame Its frame, in the future parent's coordinates.
+  /// \param name Its name, as find_view() and scripting look it up.
+  /// \param label The label on the left; empty for none.
+  /// \param trailing_label The label on the right; empty for none.
   StatusBar(gfx::Rect frame, std::string_view name, std::string_view label = {},
             std::string_view trailing_label = {});
   /// A status bar for a layout.
+  /// \param name Its name, as find_view() and scripting look it up.
+  /// \param label The label on the left; empty for none.
+  /// \param trailing_label The label on the right; empty for none.
   StatusBar(std::string_view name, std::string_view label = {},
             std::string_view trailing_label = {});
 
   /// Takes its preferred height.
   void attached_to_window() override;
   /// Draws it anew.
+  /// \param width The frame's new width, in logical pixels.
+  /// \param height The frame's new height, in logical pixels.
   void frame_resized(float width, float height) override;
   /// The texts, shortened to fit, and the bar.
+  /// \param context The canvas, look and environment to draw with, valid for
+  /// this call only.
   void draw(look::DrawContext& context) override;
   /// msg_update_status_bar and msg_reset_status_bar.
+  /// \param message The message to handle; owned by the looper, not nullptr.
   void message_received(Message* message) override;
 
   /// A bar color of its own instead of the palette's.
+  /// \param color The bar's color; it no longer follows the palette.
   virtual void set_bar_color(gfx::Color color);
   /// The height of the bar.
+  /// \param height The bar's height, in logical pixels; without a layout the
+  /// status bar takes its new preferred height.
   virtual void set_bar_height(float height);
 
   /// The text after the label.
+  /// \param string The new text; empty for none.
   virtual void set_text(std::string_view string);
   /// The text before the trailing label.
+  /// \param string The new trailing text; empty for none.
   virtual void set_trailing_text(std::string_view string);
   /// The value of a full bar (100 by default); does not draw anew, as in BeOS.
+  /// \param max The value of a full bar.
   virtual void set_max_value(float max);
 
   /// Adds \a delta to the value; the texts stay for std::nullopt.
+  /// \param delta What to add to the value; the sum is kept in 0 ..
+  /// max_value().
+  /// \param text The new text; std::nullopt keeps the current one.
+  /// \param trailing_text The new trailing text; std::nullopt keeps the
+  /// current one.
   virtual void update(
       float delta, std::optional<std::string_view> text = std::nullopt,
       std::optional<std::string_view> trailing_text = std::nullopt);
   /// New labels, no texts, value 0 of 100.
+  /// \param label The new label on the left; empty for none.
+  /// \param trailing_label The new label on the right; empty for none.
   virtual void reset(std::string_view label = {},
                      std::string_view trailing_label = {});
   /// Sets the value (kept in 0 .. max_value()) and the texts.
+  /// \param value The new value.
+  /// \param text The new text; empty for none.
+  /// \param trailing_text The new trailing text; empty for none.
   virtual void set_to(float value, std::string_view text = {},
                       std::string_view trailing_text = {});
 
   /// The value.
+  /// \return The value, from 0 to max_value().
   float current_value() const;
   /// The value of a full bar.
+  /// \return The maximum; 100 by default.
   float max_value() const;
   /// Its own bar color, or the palette's.
+  /// \return The bar's color.
   gfx::Color bar_color() const;
   /// The height of the bar; by default the height of the text plus 5.
+  /// \return The height, in logical pixels, rounded up.
   float bar_height() const;
 
   /// The text after the label.
+  /// \return The text; empty if none is set.
   const std::string& text() const;
   /// The text before the trailing label.
+  /// \return The trailing text; empty if none is set.
   const std::string& trailing_text() const;
   /// The label on the left.
+  /// \return The label; empty if none is set.
   const std::string& label() const;
   /// The label on the right.
+  /// \return The trailing label; empty if none is set.
   const std::string& trailing_label() const;
 
   /// Room for all texts and the bar.
+  /// \param width Receives the preferred width, in logical pixels; may be
+  /// nullptr.
+  /// \param height Receives the preferred height, in logical pixels; may be
+  /// nullptr.
   void get_preferred_size(float* width, float* height) override;
   /// The preferred size.
+  /// \return The minimum size, in logical pixels.
   gfx::Size min_size() override;
   /// Unlimited width, the preferred height.
+  /// \return The maximum size, in logical pixels.
   gfx::Size max_size() override;
   /// Room for all texts and the bar.
+  /// \return The preferred size, in logical pixels.
   gfx::Size preferred_size() override;
 
   // Accessibility
 
   /// Role progress_indicator: its label as name, its text as value, the value
   /// from 0 to max_value().
+  /// \param info Receives the description; nothing happens for nullptr.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
 
  private:

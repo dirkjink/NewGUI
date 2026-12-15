@@ -34,6 +34,12 @@ struct PixelTarget {
 /// \a source, device pixels clipped to both images, to \a target, swapping red
 /// and blue if the byte orders differ. Returns the number of pixels copied; 0
 /// if a buffer is smaller than its size and stride say.
+/// \param source The CPU surface to read from.
+/// \param target The window pixels to write to.
+/// \param regions The areas to copy, in device pixels; each is clipped to both
+/// images. An empty span copies nothing.
+/// \return The number of pixels copied, summed over \a regions (overlapping
+/// regions count twice); 0 if a buffer is smaller than its size and stride say.
 LIBNGUI_EXPORT
 std::int64_t copy_pixels(const gfx::extension::CpuPixels& source,
                          const PixelTarget& target,

@@ -96,28 +96,39 @@ struct LIBNGUI_EXPORT Alignment {
   layout::VerticalAlignment vertical = layout::VerticalAlignment::unset;
 
   /// Sets the horizontal part.
+  /// \param value The new horizontal part; HorizontalAlignment::unset to unset
+  /// it.
   constexpr void set_horizontal(layout::HorizontalAlignment value) {
     horizontal = value;
   }
   /// Sets the vertical part.
+  /// \param value The new vertical part; VerticalAlignment::unset to unset it.
   constexpr void set_vertical(layout::VerticalAlignment value) {
     vertical = value;
   }
   /// Whether the horizontal part is set.
+  /// \return true unless the horizontal part is HorizontalAlignment::unset.
   [[nodiscard]] constexpr bool is_horizontal_set() const {
     return horizontal != layout::HorizontalAlignment::unset;
   }
   /// Whether the vertical part is set.
+  /// \return true unless the vertical part is VerticalAlignment::unset.
   [[nodiscard]] constexpr bool is_vertical_set() const {
     return vertical != layout::VerticalAlignment::unset;
   }
   /// 0 left, 1 right, 0.5 center; -1 unset, -2 full width (Haiku's values of
   /// the enum).
+  /// \return The horizontal part as a fraction: 0 left, 1 right, 0.5 center; -1
+  /// unset, -2 full width.
   [[nodiscard]] float relative_horizontal() const;
   /// 0 top, 1 bottom, 0.5 middle; -1 unset, -2 full height.
+  /// \return The vertical part as a fraction: 0 top, 1 bottom, 0.5 middle; -1
+  /// unset, -2 full height.
   [[nodiscard]] float relative_vertical() const;
 
   /// Both parts equal.
+  /// \param other The alignment to compare with.
+  /// \return Whether both parts are equal.
   constexpr bool operator==(const layout::Alignment& other) const = default;
 };
 

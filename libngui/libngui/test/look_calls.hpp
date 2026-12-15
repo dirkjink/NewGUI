@@ -44,6 +44,8 @@ struct LookCall {
 /// Every drawing method of Haiku's BControlLook in \a look, the overloads of
 /// one method in one call, on a rectangle of about 100 x 40. \a look must
 /// outlive the calls. The methods NewGUI added are in every_added_look_call().
+/// \param look The look whose methods the calls draw with; kept by reference.
+/// \return One LookCall per method of Haiku's BControlLook, named after it.
 inline std::vector<LookCall> every_look_call(const look::ControlLook& look) {
   const gfx::Color panel =
       look::Palette::get_default().get(look::ColorRole::panel_background);
@@ -295,6 +297,9 @@ inline std::vector<LookCall> every_look_call(const look::ControlLook& look) {
 /// of about 100 x 40. \a look must outlive the calls. Together with
 /// every_look_call() every drawing method of ControlLook up to its interface
 /// version 23.
+/// \param look The look whose methods the calls draw with; kept by reference.
+/// \return One LookCall per added method and per variant that draws a
+/// different shape, named after the method and its variant.
 inline std::vector<LookCall> every_added_look_call(
     const look::ControlLook& look) {
   const gfx::Color panel =
@@ -439,6 +444,7 @@ inline std::vector<LookCall> every_added_look_call(
 
 /// No flags and every state that changes the drawing: disabled, activated,
 /// focused, default button, hover, partially activated, and a mix.
+/// \return The states, the empty flags first.
 inline std::vector<look::ControlStateFlags> look_states() {
   return {{},
           look::ControlState::disabled,

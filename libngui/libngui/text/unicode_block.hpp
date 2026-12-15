@@ -24,24 +24,35 @@ class UnicodeBlock {
   constexpr UnicodeBlock() = default;
   /// The blocks of the bits of \a high and \a low, as Haiku's
   /// unicode_block(block2, block1).
+  /// \param high The bits of the blocks from 64 on (Haiku's block2).
+  /// \param low The bits of the blocks 0 to 63 (Haiku's block1).
   constexpr UnicodeBlock(std::uint64_t high, std::uint64_t low)
       : low_(low), high_(high) {}
 
   /// Whether it has all blocks of \a block.
+  /// \param block The blocks to look for.
+  /// \return true if every block of \a block is in this set (also for an empty
+  /// \a block), false otherwise.
   [[nodiscard]] constexpr bool includes(const UnicodeBlock& block) const {
     return (low_ & block.low_) == block.low_ &&
            (high_ & block.high_) == block.high_;
   }
   /// The blocks of both.
+  /// \param block The other set.
+  /// \return The blocks in this set and in \a block.
   constexpr UnicodeBlock operator&(const UnicodeBlock& block) const {
     return {high_ & block.high_, low_ & block.low_};
   }
   /// The blocks of either.
+  /// \param block The other set.
+  /// \return The blocks in this set or in \a block.
   constexpr UnicodeBlock operator|(const UnicodeBlock& block) const {
     return {high_ | block.high_, low_ | block.low_};
   }
   /// The same blocks.
-  constexpr bool operator==(const UnicodeBlock&) const = default;
+  /// \param other The set to compare with.
+  /// \return true if both sets have the same blocks, false otherwise.
+  constexpr bool operator==(const UnicodeBlock& other) const = default;
 
  private:
   std::uint64_t low_ = 0;
@@ -56,6 +67,7 @@ struct UnicodeBlockRange {
   UnicodeBlock block;  ///< Its block.
 
   /// How many code points it has.
+  /// \return The number of code points from start to end, both included.
   [[nodiscard]] constexpr std::uint32_t count() const {
     return static_cast<std::uint32_t>(end + 1 - start);
   }

@@ -46,64 +46,103 @@ class LIBNGUI_EXPORT Region {
   /// The empty region.
   Region();
   /// A copy of \a other.
+  /// \param other The region to copy.
   Region(const Region& other);
   /// The region covering \a rect; empty if \a rect is.
+  /// \param rect The rectangle, in whole pixels, right and bottom exclusive.
   explicit Region(const IntRect& rect);
   /// Takes over the rectangles of \a other, which becomes empty.
+  /// \param other The region to take the rectangles from.
   Region(Region&& other) noexcept;
   // NewGUI: noexcept; a move throws nothing, it calls
   // malloc() at most.
   ~Region();
 
   /// Copies \a other.
+  /// \param other The region to copy.
+  /// \return This region.
   Region& operator=(const Region& other);
   /// Takes over the rectangles of \a other, which becomes empty.
+  /// \param other The region to take the rectangles from.
+  /// \return This region.
   Region& operator=(Region&& other) noexcept;
   /// Both cover the same area.
+  /// \param other The region to compare with.
+  /// \return Whether both cover the same pixels.
   bool operator==(const Region& other) const;
 
   /// Replaces the region by \a rect.
+  /// \param rect The rectangle, in whole pixels; an empty one empties the
+  /// region.
   void set(const IntRect& rect);
   /// Takes over the rectangles of \a other, which becomes empty.
+  /// \param other The region to take the rectangles from; taking from itself
+  /// does nothing.
   void move_from(Region& other);
 
   /// The bounding rectangle; `{0, 0, 0, 0}` if empty.
+  /// \return The smallest rectangle containing all pixels of the region; `{0,
+  /// 0, 0, 0}` if empty.
   [[nodiscard]] IntRect frame() const;
   /// The rectangle at \a index in banded order; an empty rectangle if \a index
   /// is out of range.
+  /// \param index The rectangle's index, from 0 to count_rects() - 1.
+  /// \return The rectangle, right and bottom exclusive; `{0, 0, 0, 0}` if
+  /// \a index is out of range.
   [[nodiscard]] IntRect rect_at(std::int32_t index) const;
   /// The number of rectangles.
+  /// \return The number of rectangles in banded order; 0 if empty.
   [[nodiscard]] std::int32_t count_rects() const;
   /// The region covers no pixel.
+  /// \return Whether the region covers no pixel.
   [[nodiscard]] bool is_empty() const;
 
   /// At least one pixel of \a rect is in the region.
+  /// \param rect The rectangle to test, in whole pixels.
+  /// \return Whether at least one pixel of \a rect is in the region; false for
+  /// an empty \a rect.
   [[nodiscard]] bool intersects(const IntRect& rect) const;
   /// The pixel containing \a point, `(floor(x), floor(y))`, is in the region.
+  /// \param point The point to test.
+  /// \return Whether its pixel is in the region; false for a NaN or infinite
+  /// coordinate.
   [[nodiscard]] bool contains(Point point) const;
   /// The pixel `(x, y)` is in the region.
+  /// \param x The pixel's column.
+  /// \param y The pixel's row.
+  /// \return Whether the pixel is in the region.
   [[nodiscard]] bool contains(std::int32_t x, std::int32_t y) const;
 
   /// Moves the region; the coordinates must not overflow.
+  /// \param x The horizontal distance in pixels, positive to the right.
+  /// \param y The vertical distance in pixels, positive downwards.
   void offset_by(std::int32_t x, std::int32_t y);
 
   /// Removes all rectangles.
   void make_empty();
 
   /// Union with \a rect.
+  /// \param rect The rectangle to add; an empty one changes nothing.
   void include(const IntRect& rect);
   /// Union with \a region.
+  /// \param region The region to add.
   void include(const Region& region);
 
   /// Difference: removes \a rect.
+  /// \param rect The rectangle to remove.
   void exclude(const IntRect& rect);
   /// Difference: removes \a region.
+  /// \param region The region to remove.
   void exclude(const Region& region);
 
   /// Intersection with \a region.
+  /// \param region The region to intersect with; what lies outside it is
+  /// removed.
   void intersect_with(const Region& region);
 
   /// Symmetric difference with \a region.
+  /// \param region The region to combine with: pixels in both are removed,
+  /// pixels in only one are kept.
   void exclusive_include(const Region& region);
 
  private:

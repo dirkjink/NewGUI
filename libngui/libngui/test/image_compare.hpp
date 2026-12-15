@@ -28,16 +28,22 @@ struct Tolerance {
   int max_channel_difference = 0;
 
   /// Pixel-identical: axis-parallel primitives (A1/A3).
+  /// \return No deviating pixel and no component difference.
   static constexpr Tolerance exact();
   /// ≤ 1 % of the pixels, ≤ 32/255: ellipses, rounded corners, arcs, diagonals.
+  /// \return At most 1 % deviating pixels, components at most 32 apart.
   static constexpr Tolerance anti_aliased();
   /// Any number of pixels, ≤ 3/255: gradients.
+  /// \return Any share of deviating pixels, components at most 3 apart.
   static constexpr Tolerance gradient();
   /// ≤ 3 % of the pixels, any difference: text; meant for an image cut to the
   /// text's bounding box.
+  /// \return At most 3 % deviating pixels, components any distance apart.
   static constexpr Tolerance text();
 
   /// Same limits.
+  /// \param other The tolerance to compare with.
+  /// \return true if both limits are equal, false otherwise.
   constexpr bool operator==(const Tolerance& other) const = default;
 };
 
@@ -58,10 +64,18 @@ struct LIBNGUI_TESTKIT_EXPORT ImageComparison {
   Image difference;
 
   /// One line for a test failure.
+  /// \return The number and share of differing pixels and the largest component
+  /// difference; "the sizes differ" if they do.
   [[nodiscard]] std::string describe() const;
 };
 
 /// Compares \a actual with \a reference under \a tolerance.
+/// \param reference The expected image.
+/// \param actual The image to check.
+/// \param tolerance How far \a actual may deviate from \a reference.
+/// \return Whether \a actual passed, the counts and the difference image;
+/// passed and sizes_match are false and difference is empty if the sizes
+/// differ.
 LIBNGUI_TESTKIT_EXPORT
 ImageComparison compare_images(const Image& reference, const Image& actual,
                                const Tolerance& tolerance);
@@ -78,6 +92,8 @@ struct LIBNGUI_TESTKIT_EXPORT RasterizerComparison {
   int max_channel_difference = 0;
 
   /// One line for a test failure.
+  /// \return The mean difference, the number of pixels more than 64/255 apart
+  /// and the largest component difference.
   [[nodiscard]] std::string describe() const;
 };
 
@@ -86,6 +102,10 @@ struct LIBNGUI_TESTKIT_EXPORT RasterizerComparison {
 /// pixels cover differently, so many pixels differ a little and a few, at thin
 /// diagonals, a lot. Alike means a mean difference of at most 3/255 and at most
 /// 0.5 % of the pixels more than 64/255 apart.
+/// \param reference The drawing of one rasterizer.
+/// \param actual The same drawing by the other rasterizer, of the same size.
+/// \return The differences and whether they look alike; not passed if the sizes
+/// differ or the images are empty.
 LIBNGUI_TESTKIT_EXPORT
 RasterizerComparison compare_rasterizers(const Image& reference,
                                          const Image& actual);

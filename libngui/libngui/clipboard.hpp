@@ -37,6 +37,8 @@ namespace ngui {
 class LIBNGUI_EXPORT Clipboard {
  public:
   /// The clipboard \a name ("system" is the system's).
+  /// \param name The clipboard's name; clipboards of the same name share their
+  /// content within the process, "system" is the system clipboard.
   explicit Clipboard(std::string_view name);
   /// Default.
   ~Clipboard();
@@ -46,34 +48,57 @@ class LIBNGUI_EXPORT Clipboard {
   Clipboard& operator=(Clipboard&&) = delete;
 
   /// Its name.
+  /// \return The name given to the constructor.
   const std::string& name() const;
   /// The count of the content last fetched.
+  /// \return The commit count of this name when lock() or revert() last fetched
+  /// the content, or after this clipboard's own last commit(); 0 before any.
   std::uint32_t local_count() const;
   /// The count of the content now: it grows with each commit() of a clipboard
   /// of this name.
+  /// \return The number of commits to clipboards of this name in this process.
   std::uint32_t system_count() const;
 
   /// Locks it and fetches the content; recursive.
+  /// \return true once the calling thread holds the lock; false only if the
+  /// lock could not be taken.
   bool lock();
   /// Unlocks it.
   void unlock();
   /// Whether the calling thread holds the lock.
+  /// \return true if the calling thread holds the lock, false otherwise.
   bool is_locked() const;
 
   /// Empties data(); while locked.
+  /// \return Nothing on success, or ErrorCode::invalid_argument if the
+  /// clipboard is not locked.
   std::expected<void, Error> clear();
   /// Publishes data(); while locked.
+  /// \return Nothing on success; ErrorCode::invalid_argument if the clipboard
+  /// is not locked, or the platform's error if setting the system clipboard
+  /// failed.
   std::expected<void, Error> commit();
   /// As commit(); with \a failIfChanged it fails (invalid_argument) if the
   /// content changed since it was fetched.
+  /// \param fail_if_changed Whether to fail if another commit to a clipboard of
+  /// this name happened since the content was fetched; false is commit().
+  /// \return Nothing on success; ErrorCode::invalid_argument if the clipboard
+  /// is not locked or, with \a fail_if_changed, the content changed; or the
+  /// platform's error if setting the system clipboard failed.
   std::expected<void, Error> commit(bool fail_if_changed);
   /// Fetches the content again, dropping changes.
+  /// \return Nothing on success, or ErrorCode::invalid_argument if the
+  /// clipboard is not locked.
   std::expected<void, Error> revert();
 
   /// The content; nullptr unless locked.
+  /// \return The clipboard's message, owned by the clipboard; nullptr unless
+  /// the calling thread holds the lock.
   Message* data() const;
 
   /// The system clipboard (Haiku's be_clipboard).
+  /// \return The process-wide clipboard named "system"; it lives until the
+  /// process ends.
   static Clipboard& system();
 
  private:

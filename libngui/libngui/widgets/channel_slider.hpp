@@ -41,17 +41,44 @@ namespace ngui::widgets {
 class LIBNGUI_EXPORT ChannelSlider : public ChannelControl {
  public:
   /// Sliders at \a area, vertical if it is higher than wide.
+  /// \param area Its frame, in the future parent's coordinates.
+  /// \param name Its name, as find_view() and scripting look it up.
+  /// \param label The label; empty for none.
+  /// \param model The message it sends when it is used; the control owns it.
+  /// nullptr for none.
+  /// \param channels The number of channels, each with limits 0 and 100 and
+  /// value 0.
+  /// \param resize_mode How it follows its parent's size (resizing_mode()).
+  /// \param flags What it asks of its window (flags()).
   ChannelSlider(gfx::Rect area, std::string_view name, std::string_view label,
                 std::unique_ptr<Message> model, std::int32_t channels = 1,
                 ResizingMode resize_mode = follow_left_top,
                 ViewFlags flags = ViewFlag::will_draw);
   /// Sliders at \a area in \a orientation.
+  /// \param area Its frame, in the future parent's coordinates.
+  /// \param name Its name, as find_view() and scripting look it up.
+  /// \param label The label; empty for none.
+  /// \param model The message it sends when it is used; the control owns it.
+  /// nullptr for none.
+  /// \param orientation Horizontal or vertical sliders.
+  /// \param channels The number of channels, each with limits 0 and 100 and
+  /// value 0.
+  /// \param resize_mode How it follows its parent's size (resizing_mode()).
+  /// \param flags What it asks of its window (flags()).
   ChannelSlider(gfx::Rect area, std::string_view name, std::string_view label,
                 std::unique_ptr<Message> model, layout::Orientation orientation,
                 std::int32_t channels = 1,
                 ResizingMode resize_mode = follow_left_top,
                 ViewFlags flags = ViewFlag::will_draw);
   /// Sliders for a layout.
+  /// \param name Its name, as find_view() and scripting look it up.
+  /// \param label The label; empty for none.
+  /// \param model The message it sends when it is used; the control owns it.
+  /// nullptr for none.
+  /// \param orientation Horizontal or vertical sliders.
+  /// \param channels The number of channels, each with limits 0 and 100 and
+  /// value 0.
+  /// \param flags What it asks of its window (flags()).
   ChannelSlider(std::string_view name, std::string_view label,
                 std::unique_ptr<Message> model, layout::Orientation orientation,
                 std::int32_t channels = 1,
@@ -60,68 +87,133 @@ class LIBNGUI_EXPORT ChannelSlider : public ChannelControl {
   /// Takes its parent's colors.
   void attached_to_window() override;
   /// Scripting of "Orientation"; otherwise as ChannelControl's.
+  /// \param message The message to handle; not nullptr.
   void message_received(Message* message) override;
   /// Labels and channels.
+  /// \param context The canvas, look and environment to draw with, valid for
+  /// this call only.
   void draw(look::DrawContext& context) override;
   /// Starts dragging the channel under it.
+  /// \param where The mouse position, in its coordinates.
   void mouse_down(gfx::Point where) override;
   /// Ends the drag and invokes.
+  /// \param where The mouse position, in its coordinates.
   void mouse_up(gfx::Point where) override;
   /// Follows the drag.
+  /// \param where The mouse position, in its coordinates.
+  /// \param transit Whether the mouse entered, moved inside, left or moved
+  /// outside the view.
+  /// \param drag_message The dragged message, valid during the call; nullptr if
+  /// nothing is dragged.
   void mouse_moved(gfx::Point where, MouseTransit transit,
                    const Message* drag_message) override;
   /// As BView's (see the class).
+  /// \param bytes The typed text, UTF-8; possibly empty.
   void key_down(std::string_view bytes) override;
   void frame_resized(float width, float height) override;
   void make_focus(bool focus_state = true) override;
   /// Room for the labels and 11 pixels a channel; a vertical one 147 high plus
   /// three lines of text.
+  /// \param width Receives the preferred width, in logical pixels; may be
+  /// nullptr.
+  /// \param height Receives the preferred height, in logical pixels; may be
+  /// nullptr.
   void get_preferred_size(float* width, float* height) override;
   /// Itself for "Orientation".
+  /// \param message The scripting message being resolved.
+  /// \param index The index of the current specifier in \a message.
+  /// \param specifier The current specifier itself.
+  /// \param form Its form, e.g. direct_specifier.
+  /// \param property The property it names.
+  /// \return This slider for "Orientation"; otherwise what
+  /// ChannelControl::resolve_specifier() returns (nullptr after an error was
+  /// replied).
   Handler* resolve_specifier(Message* message, std::int32_t index,
                              const Message& specifier, std::uint32_t form,
                              std::string_view property) override;
   /// "suite/vnd.Be-channel-slider" and the channel control's.
+  /// \param data The message to add the "suites" and "messages" fields to.
+  /// \return Nothing on success; ErrorCode::invalid_argument if \a data is
+  /// nullptr, or the error of adding a field.
   std::expected<void, Error> get_supported_suites(Message* data) override;
 
   /// Horizontal or vertical.
+  /// \return horizontal or vertical.
   [[nodiscard]] virtual layout::Orientation orientation() const;
   /// Lays the sliders out anew.
+  /// \param orientation Horizontal or vertical; the same as now changes
+  /// nothing.
   void set_orientation(layout::Orientation orientation);
   /// 32.
+  /// \return Always 32.
   [[nodiscard]] std::int32_t max_channel_count() const override;
   /// false.
+  /// \return Always false: all channels share their limits.
   [[nodiscard]] bool supports_individual_limits() const override;
 
   /// \a channel's groove and thumb in \a area (its thumb frame at the start of
   /// the groove).
+  /// \param context The canvas, look and environment to draw with.
+  /// \param channel The channel's index, from 0.
+  /// \param area The channel's thumb frame at the start of its groove, in the
+  /// view's coordinates.
+  /// \param pressed Whether its thumb is being dragged.
   virtual void draw_channel(look::DrawContext& context, std::int32_t channel,
                             gfx::Rect area, bool pressed);
   /// The look's slider bar along the line.
+  /// \param context The canvas, look and environment to draw with.
+  /// \param channel The channel's index, from 0; unused by default.
+  /// \param left_top The start of the groove's middle line, in the view's
+  /// coordinates.
+  /// \param bottom_right The end of the groove's middle line, in the view's
+  /// coordinates.
   virtual void draw_groove(look::DrawContext& context, std::int32_t channel,
                            gfx::Point left_top, gfx::Point bottom_right);
   /// The look's slider thumb centered at \a where.
+  /// \param context The canvas, look and environment to draw with.
+  /// \param channel The channel's index, from 0; unused by default.
+  /// \param where The thumb's center, in the view's coordinates.
+  /// \param pressed Whether it is being dragged; unused by default.
   virtual void draw_thumb(look::DrawContext& context, std::int32_t channel,
                           gfx::Point where, bool pressed);
   /// Where \a channel's thumb is at the start of its groove (left, or top), in
   /// the view.
+  /// \param channel The channel's index, from 0.
+  /// \return The thumb's frame, in the view's coordinates.
   virtual gfx::Rect thumb_frame_for(std::int32_t channel);
   /// How far \a channel's thumb is from there (a vertical one's maximum is at
   /// the top).
+  /// \param channel The channel's index, from 0.
+  /// \return The distance along the groove, in logical pixels; 0 for a channel
+  /// that does not exist.
   virtual float thumb_delta_for(std::int32_t channel);
   /// How far a thumb can move.
+  /// \param channel The channel's index, from 0; unused by default, all share
+  /// the range.
+  /// \return The length of the groove, in logical pixels; at least 0.
   virtual float thumb_range_for(std::int32_t channel);
   /// Sets the tooltip to \a current_value.
+  /// \param current_value The value of the channel being dragged.
   virtual void update_tool_tip(std::int32_t current_value);
 
   // Accessibility
   /// Role group, its label as name.
+  /// \param info Receives the description; nothing happens for nullptr.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
   /// A Slider per channel ("Channel 1" …), its value, limits and step 1;
   /// Increment, Decrement and SetValue ("number") while enabled.
+  /// \param items Receives one item per channel, in channel order; nothing
+  /// happens for nullptr.
   void get_accessible_items(
       std::vector<accessibility::AccessibleItem>* items) const override;
   /// Steps or sets that channel and invokes as a drag of it would.
+  /// \param index The channel's index, from 0.
+  /// \param action The action asked for.
+  /// \param data What the action needs: "number" (a double) for set_value.
+  /// \return Nothing on success; ErrorCode::not_found for a channel that does
+  /// not exist, ErrorCode::not_supported while disabled,
+  /// ErrorCode::invalid_argument for set_value without "number"; other actions
+  /// as ChannelControl's.
   std::expected<void, Error> perform_accessible_item_action(
       std::int32_t index, accessibility::AccessibleAction action,
       const Message& data) override;

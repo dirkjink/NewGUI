@@ -111,72 +111,131 @@ class LIBNGUI_EXPORT TextLayout {
   /// An empty text, one empty plain line.
   TextLayout();
   /// \a text in one font role.
+  /// \param system The text system that measures and shapes; used only
+  /// during the call.
+  /// \param text The text, UTF-8; the layout keeps a copy.
+  /// \param role The font role of the whole text.
+  /// \param options Width, wrapping, tabs, alignment and the like.
   TextLayout(const TextSystem& system, std::string_view text, FontRole role,
              TextLayoutOptions options = {});
   /// \a text in the fonts of \a runs (sorted by start; before the first, the
   /// plain font). A run that begins inside a code point begins at its start.
+  /// \param system The text system that measures and shapes; used only
+  /// during the call.
+  /// \param text The text, UTF-8; the layout keeps a copy.
+  /// \param runs The style runs, sorted by start.
+  /// \param options Width, wrapping, tabs, alignment and the like.
   TextLayout(const TextSystem& system, std::string_view text,
              std::span<const TextStyleRun> runs,
              TextLayoutOptions options = {});
 
   /// The text laid out.
+  /// \return The layout's copy of the text, UTF-8; valid as long as the
+  /// layout.
   [[nodiscard]] std::string_view text() const;
   /// How it was laid out.
+  /// \return The options it was made with.
   [[nodiscard]] const TextLayoutOptions& options() const;
 
   /// The number of lines, at least one.
+  /// \return The number of lines, at least 1.
   [[nodiscard]] std::int32_t count_lines() const;
   /// Line \a index (clamped).
+  /// \param index The line, from 0; clamped to the lines there are.
+  /// \return The line, valid as long as the layout.
   [[nodiscard]] const Line& line_at(std::int32_t index) const;
   /// The line of \a offset; an offset where a wrapped line ends belongs to the
   /// next one (Haiku's LineAt()).
+  /// \param offset A byte offset into the text; clamped to the text's size.
+  /// \return The line's index, from 0.
   [[nodiscard]] std::int32_t line_at_offset(std::size_t offset) const;
   /// The line at \a y (clamped).
+  /// \param y A vertical position, relative to the text rectangle's top.
+  /// \return The line's index, from 0; the first above it, the last below it.
   [[nodiscard]] std::int32_t line_at_y(float y) const;
   /// From the top of line \a index to the next.
+  /// \param index The line, from 0; clamped to the lines there are.
+  /// \return The height, in pixels; for the last line to the text's bottom.
   [[nodiscard]] float line_height(std::int32_t index) const;
   /// Where line \a index is drawn: top + ascent + 1, as Haiku's _DrawLine().
+  /// \param index The line, from 0; clamped to the lines there are.
+  /// \return The baseline's y, relative to the text rectangle's top.
   [[nodiscard]] float baseline(std::int32_t index) const;
   /// All lines, as Haiku's TextHeight().
+  /// \return The height of all lines, rounded up to whole pixels.
   [[nodiscard]] float height() const;
   /// The widest line.
+  /// \return The width of the widest line, in pixels.
   [[nodiscard]] float max_width() const;
   /// How far line \a index is moved right by the alignment.
+  /// \param index The line, from 0; clamped to the lines there are.
+  /// \return The offset, in pixels; 0 for left alignment.
   [[nodiscard]] float alignment_offset(std::int32_t index) const;
 
   /// The top of the caret at \a offset, rounded, and the line's height (Haiku's
   /// PointAt()).
+  /// \param offset A byte offset into the text.
+  /// \param height Receives the line's height (line_height()); may be
+  /// nullptr.
+  /// \return The caret's top, relative to the text rectangle.
   gfx::Point point_at(std::size_t offset, float* height = nullptr) const;
   /// The caret offset nearest to \a point (Haiku's OffsetAt(): never after a
   /// line break, nor after the space where a line wraps).
+  /// \param point A position relative to the text rectangle.
+  /// \return The byte offset of the caret position.
   [[nodiscard]] std::size_t offset_at(gfx::Point point) const;
   /// The caret offset of \a line nearest to \a x.
+  /// \param line The line, from 0.
+  /// \param x A horizontal position, relative to the text rectangle.
+  /// \return The byte offset of the caret position in \a line.
   [[nodiscard]] std::size_t offset_at(std::int32_t line, float x) const;
 
   /// The caret position right of \a offset on the screen: over the grapheme
   /// right of the caret. In a line with right-to-left runs this is not the next
   /// grapheme boundary in the text (next_boundary()), and at the start of a
   /// right-to-left first line it stays.
+  /// \param offset The caret's byte offset.
+  /// \return The byte offset of the caret position right of it; \a offset if
+  /// it cannot move.
   [[nodiscard]] std::size_t caret_right(std::size_t offset) const;
   /// The caret position left of \a offset on the screen, the counterpart of
   /// caret_right(); for the previous grapheme in the text, previous_boundary().
+  /// \param offset The caret's byte offset.
+  /// \return The byte offset of the caret position left of it; \a offset if
+  /// it cannot move.
   [[nodiscard]] std::size_t caret_left(std::size_t offset) const;
   /// The first boundary of \a kind after \a offset, or the end.
+  /// \param offset The byte offset to start from.
+  /// \param kind The kind of boundary (grapheme, word, line ...).
+  /// \return The byte offset of the boundary; the text's size if there is
+  /// none.
   [[nodiscard]] std::size_t next_boundary(std::size_t offset,
                                           TextBoundary kind) const;
   /// The last boundary of \a kind before \a offset, or 0.
+  /// \param offset The byte offset to start from.
+  /// \param kind The kind of boundary (grapheme, word, line ...).
+  /// \return The byte offset of the boundary; 0 if there is none.
   [[nodiscard]] std::size_t previous_boundary(std::size_t offset,
                                               TextBoundary kind) const;
   /// Whether \a offset is a boundary of \a kind.
+  /// \param offset A byte offset into the text.
+  /// \param kind The kind of boundary (grapheme, word, line ...).
+  /// \return true if there is a boundary of \a kind at \a offset, false
+  /// otherwise.
   [[nodiscard]] bool is_boundary(std::size_t offset, TextBoundary kind) const;
 
   /// The parts of the lines between \a from and \a to, one rectangle per line
   /// (from its top to the next line's); in a line with right-to-left runs, one
   /// per piece of the range on the screen.
+  /// \param from One end of the range, a byte offset.
+  /// \param to The other end, a byte offset; the ends may come in any order.
+  /// \return The rectangles, relative to the text rectangle; empty for an
+  /// empty range.
   [[nodiscard]] std::vector<gfx::Rect> selection_rects(std::size_t from,
                                                        std::size_t to) const;
   /// Whether a line has right-to-left runs: then carets move, hit and select
   /// visually (module X3).
+  /// \return true if any line has right-to-left runs, false otherwise.
   [[nodiscard]] bool has_right_to_left() const;
 
   /// Maps the color of a run as it is drawn, e.g. inverted.
@@ -185,6 +244,14 @@ class LIBNGUI_EXPORT TextLayout {
   /// Draws lines \a first_line to \a last_line (-1: the last) with the text
   /// rectangle at \a origin, the runs without a color in \a color; \a map, if
   /// given, changes each color.
+  /// \param canvas The canvas to draw on.
+  /// \param origin The text rectangle's top left corner, in the canvas's
+  /// coordinates.
+  /// \param color The color of the runs without one of their own.
+  /// \param first_line The first line to draw, from 0.
+  /// \param last_line The last line to draw; -1 (or past the end) for the
+  /// last.
+  /// \param map Changes each color before it is drawn; nullptr for none.
   void draw(gfx::Canvas& canvas, gfx::Point origin, const gfx::Color& color,
             std::int32_t first_line = 0, std::int32_t last_line = -1,
             ColorMap map = nullptr) const;

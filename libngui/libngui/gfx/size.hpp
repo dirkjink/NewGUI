@@ -26,14 +26,21 @@ struct LIBNGUI_EXPORT Size {
   /// Uninitialized, as a float is; `Size{}` is `0 × 0`.
   constexpr Size() = default;
   /// The extent `w × h`.
+  /// \param w The width, in logical pixels.
+  /// \param h The height, in logical pixels.
   constexpr Size(float w, float h) : w(w), h(h) {}
 
   /// Exact comparison of both extents.
+  /// \param other The size to compare with.
+  /// \return true if both widths and both heights are equal; false if any
+  /// differ or one is NaN.
   constexpr bool operator==(const Size& other) const = default;
 
   /// Not both extents are positive (NaN counts as empty).
+  /// \return true unless both the width and the height are greater than 0.
   [[nodiscard]] constexpr bool is_empty() const;
   /// Neither extent is NaN or infinite.
+  /// \return true if both the width and the height are finite numbers.
   [[nodiscard]] bool is_finite() const;
 };
 

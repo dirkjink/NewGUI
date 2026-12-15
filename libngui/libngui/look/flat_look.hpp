@@ -26,6 +26,8 @@ namespace ngui::look {
 ///   parent's low color, as in the Haiku look.
 /// - A slider's bar is filled left of the thumb with the left fill color,
 ///   as in the Haiku look (Haiku's flat look swaps the two colors).
+/// \return A new instance of the flat look, never nullptr; its info has the id
+/// "flat" and requires ConformanceLevel::c2.
 LIBNGUI_EXPORT
 std::shared_ptr<const ControlLook> create_flat_look();
 

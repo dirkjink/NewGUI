@@ -67,10 +67,16 @@ struct LIBNGUI_TESTKIT_EXPORT LintReport {
   std::vector<LintFinding> findings;  ///< All of them, in order.
 
   /// Whether a finding is an error.
+  /// \return true if at least one finding has LintSeverity::error; false for
+  /// none or only warnings.
   [[nodiscard]] bool has_errors() const;
   /// How many findings of \a severity.
+  /// \param severity The severity to count.
+  /// \return The number of findings of \a severity; 0 for none.
   [[nodiscard]] std::size_t count(LintSeverity severity) const;
   /// One line per finding, for test output.
+  /// \return One line per finding, "severity: [configuration] window: path
+  /// (check): message", each ending in a newline; empty without findings.
   [[nodiscard]] std::string text() const;
 };
 
@@ -95,18 +101,30 @@ struct LIBNGUI_TESTKIT_EXPORT LintConfiguration {
 /// sliders, text fields, menu fields, lists). Runs on the window's thread;
 /// hidden views are left out. The truncation check draws each view anew; a view
 /// that cuts a text is not reported below its minimum as well (the same cause).
+/// \param window The window to check, of a test::Driver on the headless
+/// platform.
+/// \param options Views to leave out and which warnings to give.
+/// \return The findings, in order; empty if there are none or \a window has no
+/// headless platform window.
 LIBNGUI_TESTKIT_EXPORT
 LintReport lint(const WindowRef& window, const LintOptions& options = {});
 
 /// The layout snapshot of \a window (specification 20.5): a line per view,
 /// indented by depth, with its class, name, frame in its parent and whether it
 /// is hidden. Stable across compilers.
+/// \param window The window to describe, of a test::Driver on the headless
+/// platform.
+/// \return The snapshot text, one line per view; empty if \a window has no
+/// headless platform window.
 LIBNGUI_TESTKIT_EXPORT
 std::string layout_text(const WindowRef& window);
 
 /// The default matrix: scales 1, 1.5 and 2, and pseudo-localized at 1. A larger
 /// font needs a text system of the application's, given as a configuration's
 /// text.
+/// \return The four configurations "1x", "1.5x", "2x" and "pseudo"
+/// (pseudo-localized at scale 1), all with the default text system and the
+/// current look.
 LIBNGUI_TESTKIT_EXPORT
 std::vector<LintConfiguration> default_lint_matrix();
 
@@ -114,6 +132,16 @@ std::vector<LintConfiguration> default_lint_matrix();
 /// one (on the headless platform at the configuration's scale), \a open_windows
 /// opens its windows through the driver; then every window that is no popup is
 /// linted. Restores the default text system, look and catalog afterwards.
+/// \param configurations The configurations to lint in, e.g.
+/// default_lint_matrix(); each names its findings.
+/// \param make_application Called once per configuration; returns a new
+/// application, never nullptr, which the lint then puts on a headless platform.
+/// \param open_windows Called once per configuration with the driver of the new
+/// application, to open the windows to lint.
+/// \param options Views to leave out and which warnings to give, for every
+/// window.
+/// \return The findings of all configurations and windows, each with its
+/// configuration's name.
 LIBNGUI_TESTKIT_EXPORT
 LintReport lint_matrix(
     std::span<const LintConfiguration> configurations,

@@ -23,6 +23,7 @@ namespace ngui::look {
 /// - The pressed button is darkened with half transparency instead of
 ///   inverted (specification 16).
 /// - No labels on the Tracker desktop (L4).
+/// \return A new instance of the look, shared.
 LIBNGUI_EXPORT
 std::shared_ptr<const ControlLook> create_be_look();
 

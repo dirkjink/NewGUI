@@ -53,11 +53,25 @@ enum class SpinnerButtonStyle : std::uint8_t {
 class LIBNGUI_EXPORT AbstractSpinner : public Control {
  public:
   /// A spinner at \a frame that sends \a message.
+  /// \param frame Its frame, in the future parent's coordinates.
+  /// \param name Its name, as find_view() and scripting look it up.
+  /// \param label The label left of the text field; empty for none.
+  /// \param message The message it sends when the value changes; the spinner
+  /// owns it. nullptr for none.
+  /// \param resizing_mode How it follows its parent's size (resizing_mode()).
+  /// \param flags What it asks of its window (flags()); will_draw and
+  /// frame_events are always added, navigable goes to the text field.
   AbstractSpinner(gfx::Rect frame, std::string_view name,
                   std::string_view label, std::unique_ptr<Message> message,
                   ResizingMode resizing_mode = follow_left_top,
                   ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /// A spinner for a layout.
+  /// \param name Its name, as find_view() and scripting look it up.
+  /// \param label The label left of the text field; empty for none.
+  /// \param message The message it sends when the value changes; the spinner
+  /// owns it. nullptr for none.
+  /// \param flags What it asks of its window (flags()); will_draw and
+  /// frame_events are always added, navigable goes to the text field.
   AbstractSpinner(std::string_view name, std::string_view label,
                   std::unique_ptr<Message> message,
                   ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
@@ -68,8 +82,18 @@ class LIBNGUI_EXPORT AbstractSpinner : public Control {
   AbstractSpinner& operator=(AbstractSpinner&&) = delete;
 
   /// "suite/vnd.Haiku-spinner" and Control's.
+  /// \param message The message to add the "suites" and "messages" fields to.
+  /// \return Nothing on success; ErrorCode::invalid_argument if \a message is
+  /// nullptr, or the error of adding a field.
   std::expected<void, Error> get_supported_suites(Message* message) override;
   /// Itself for "Align", "button_style" and "Divider".
+  /// \param message The scripting message being resolved.
+  /// \param index The index of the current specifier in \a message.
+  /// \param specifier The current specifier itself.
+  /// \param form Its form, e.g. direct_specifier or index_specifier.
+  /// \param property The property it names.
+  /// \return This spinner for its own properties, else Control's answer;
+  /// nullptr after an error was replied to \a message.
   Handler* resolve_specifier(Message* message, std::int32_t index,
                              const Message& specifier, std::uint32_t form,
                              std::string_view property) override;
@@ -77,11 +101,14 @@ class LIBNGUI_EXPORT AbstractSpinner : public Control {
   /// Sets the text and the buttons from the value.
   void attached_to_window() override;
   /// The label and the frame of the text field.
+  /// \param context The canvas, look and environment to draw with, valid for
+  /// this call only.
   void draw(look::DrawContext& context) override;
   void frame_resized(float width, float height) override;
   /// Hook: the value changed (by a step or the text).
   virtual void value_changed();
   /// Scripting ("Align", "button_style", "Divider"); otherwise as Control's.
+  /// \param message The message to handle; owned by the looper, not nullptr.
   void message_received(Message* message) override;
 
   /// One step down.
@@ -90,26 +117,38 @@ class LIBNGUI_EXPORT AbstractSpinner : public Control {
   virtual void increment() = 0;
 
   /// Focuses the text field.
+  /// \param focus true to give the text field the focus, false to take it
+  /// away.
   void make_focus(bool focus = true) override;
   /// Also puts the divider after the label.
   void resize_to_preferred() override;
   /// Draws the focus anew.
+  /// \param active true if the window became active, false if it became
+  /// inactive.
   void window_activated(bool active) override;
 
   /// How the label is aligned left of the divider.
+  /// \return The label's alignment; left by default.
   [[nodiscard]] layout::HorizontalAlignment alignment() const;
   /// Aligns the label.
+  /// \param align The label's alignment left of the divider.
   virtual void set_alignment(layout::HorizontalAlignment align);
   /// What the buttons show.
+  /// \return The button style; plus_minus by default.
   [[nodiscard]] SpinnerButtonStyle button_style() const;
   /// Arrows or plus and minus.
+  /// \param button_style What the buttons show.
   virtual void set_button_style(SpinnerButtonStyle button_style);
   /// Where the text field begins.
+  /// \return The divider's x, in the spinner's coordinates, in logical pixels.
   [[nodiscard]] float divider() const;
   /// Moves the text field's left edge.
+  /// \param position The new divider's x, in the spinner's coordinates, in
+  /// logical pixels; rounded to a whole pixel.
   virtual void set_divider(float position);
 
   /// Also the text field (editable, navigable) and its colors.
+  /// \param enable true to enable, false to disable.
   void set_enabled(bool enable) override;
   void set_label(std::string_view label) override;
 
@@ -117,38 +156,59 @@ class LIBNGUI_EXPORT AbstractSpinner : public Control {
   virtual void set_value_from_text() = 0;
 
   /// Whether the down button works.
+  /// \return true if the down button is enabled.
   [[nodiscard]] bool is_decrement_enabled() const;
   /// Enables or disables the down button.
+  /// \param enable true to enable, false to disable.
   virtual void set_decrement_enabled(bool enable);
   /// Whether the up button works.
+  /// \return true if the up button is enabled.
   [[nodiscard]] bool is_increment_enabled() const;
   /// Enables or disables the up button.
+  /// \param enable true to enable, false to disable.
   virtual void set_increment_enabled(bool enable);
 
   /// Label, spacing and a field for "99999" with its two buttons.
+  /// \return The minimum size, in logical pixels.
   gfx::Size min_size() override;
   /// Unlimited in width.
+  /// \return The maximum size, in logical pixels.
   gfx::Size max_size() override;
   /// The minimum size.
+  /// \return The preferred size, in logical pixels.
   gfx::Size preferred_size() override;
   /// Left, vertically centered.
+  /// \return The alignment in a larger layout cell.
   layout::Alignment layout_alignment() override;
 
   /// The label's part, for a grid; nullptr after the first call.
+  /// \return The layout item, owned by the caller; nullptr after the first
+  /// call.
   std::unique_ptr<layout::LayoutItem> create_label_layout_item();
   /// The field's part, with the buttons; nullptr after the first call.
+  /// \return The layout item, owned by the caller; nullptr after the first
+  /// call.
   std::unique_ptr<layout::LayoutItem> create_text_view_layout_item();
 
   /// The text field.
+  /// \return The text field, owned by the spinner.
   [[nodiscard]] TextView* text_view() const;
 
   // Accessibility
   /// Role spin_button, its label as name, its text as value; increment,
   /// decrement and set_value while enabled.
+  /// \param info Receives the description; nothing happens for nullptr.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
   /// Increment and Decrement step as the buttons do (if enabled); SetValue
   /// ("value") takes it as the text would be taken; Focus focuses the text
   /// field.
+  /// \param action The action asked for.
+  /// \param data What the action needs: the string "value" for set_value;
+  /// unused by the others.
+  /// \return Nothing on success; ErrorCode::not_supported while disabled,
+  /// ErrorCode::out_of_range if the button of the step is disabled,
+  /// ErrorCode::invalid_argument for set_value without "value", else
+  /// Control's errors.
   std::expected<void, Error> perform_accessible_action(
       accessibility::AccessibleAction action, const Message& data) override;
 

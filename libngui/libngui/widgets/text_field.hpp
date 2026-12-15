@@ -43,15 +43,34 @@ class TextView;
 class LIBNGUI_EXPORT TextField : public Control {
  public:
   /// A text control at \a frame, as high as it needs.
+  /// \param frame Its frame, in the future parent's coordinates; the height
+  /// follows the font.
+  /// \param name Its name, as find_view() and scripting look it up.
+  /// \param label The label left of the field; empty for none.
+  /// \param text The initial text.
+  /// \param message The message sent on Enter or when the field is left with
+  /// changed text; the control owns it. nullptr for none.
+  /// \param resizing_mode How it follows its parent's size.
+  /// \param flags What it asks of its window.
   TextField(gfx::Rect frame, std::string_view name, std::string_view label,
             std::string_view text, std::unique_ptr<Message> message,
             ResizingMode resizing_mode = follow_left_top,
             ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /// A text control for a layout.
+  /// \param name Its name, as find_view() and scripting look it up.
+  /// \param label The label left of the field; empty for none.
+  /// \param text The initial text.
+  /// \param message The message sent on Enter or when the field is left with
+  /// changed text; the control owns it. nullptr for none.
+  /// \param flags What it asks of its window.
   TextField(std::string_view name, std::string_view label,
             std::string_view text, std::unique_ptr<Message> message,
             ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /// An unnamed text control for a layout.
+  /// \param label The label left of the field; empty for none.
+  /// \param text The initial text.
+  /// \param message The message sent on Enter or when the field is left with
+  /// changed text; the control owns it. nullptr for none.
   TextField(std::string_view label, std::string_view text,
             std::unique_ptr<Message> message);
   /// Destroys the control and its text view.
@@ -62,66 +81,104 @@ class LIBNGUI_EXPORT TextField : public Control {
   TextField& operator=(TextField&&) = delete;
 
   /// Replaces the text; while focused, it is selected.
+  /// \param text The new text, UTF-8.
   virtual void set_text(std::string_view text);
   /// The text.
+  /// \return The text, UTF-8; valid until the text changes.
   [[nodiscard]] std::string_view text() const;
   /// Its length in bytes.
+  /// \return The number of bytes of text().
   [[nodiscard]] std::int32_t text_length() const;
   /// Shows the field in the failure color.
+  /// \param invalid true to show the failure color, false to show the normal
+  /// colors again.
   void mark_as_invalid(bool invalid);
 
   /// The text view of the field.
+  /// \return The text view, owned by the control.
   [[nodiscard]] TextView* text_view() const;
 
   /// Sent on every change of the text.
+  /// \param message The message; the control owns it. nullptr for none.
   virtual void set_modification_message(std::unique_ptr<Message> message);
   /// The modification message, or nullptr.
+  /// \return The message, owned by the control; nullptr if none is set.
   [[nodiscard]] Message* modification_message() const;
 
   /// How the label and the text are aligned.
+  /// \param label How the label is aligned.
+  /// \param text How the text is aligned in the field.
   virtual void set_alignment(layout::HorizontalAlignment label,
                              layout::HorizontalAlignment text);
   /// The alignments; pointers may be nullptr.
+  /// \param label Receives the label's alignment; may be nullptr.
+  /// \param text Receives the text's alignment; may be nullptr.
   void get_alignment(layout::HorizontalAlignment* label,
                      layout::HorizontalAlignment* text) const;
   /// Where the field begins (without layout).
+  /// \param position The field's left edge, in the control's coordinates
+  /// (logical pixels); rounded to a whole pixel.
   virtual void set_divider(float position);
   /// Where the field begins.
+  /// \return The field's left edge, in the control's coordinates (logical
+  /// pixels).
   [[nodiscard]] float divider() const;
 
   /// The label and the field's frame.
+  /// \param context The canvas, look and environment to draw with, valid for
+  /// this call only.
   void draw(look::DrawContext& context) override;
   /// Focuses the field.
+  /// \param where The mouse position, in its coordinates.
   void mouse_down(gfx::Point where) override;
   void attached_to_window() override;
   /// Focuses the field and selects its text.
+  /// \param state true to focus the field and select its text, false to give
+  /// the focus up.
   void make_focus(bool state = true) override;
   /// Enables or disables the field too.
+  /// \param enable true to enable the control and its field, false to disable
+  /// them.
   void set_enabled(bool enable) override;
   void window_activated(bool active) override;
   /// Scripting: gets and sets the text as "Value" (Haiku) or "Text"; otherwise
   /// as Control's.
+  /// \param message The message to handle; owned by the looper, not nullptr.
   void message_received(Message* message) override;
   /// Its scripting properties; otherwise as Control's.
+  /// \param message The scripting message being resolved.
+  /// \param index The index of the current specifier in \a message.
+  /// \param specifier The current specifier itself.
+  /// \param form Its form, e.g. direct_specifier.
+  /// \param property The property it names.
+  /// \return This control for its own properties; otherwise Control's result.
   Handler* resolve_specifier(Message* message, std::int32_t index,
                              const Message& specifier, std::uint32_t form,
                              std::string_view property) override;
   /// "suite/vnd.Be-text-control" and Control's.
+  /// \param data The message to add the "suites" and "messages" fields to.
+  /// \return Nothing on success; ErrorCode::invalid_argument if \a data is
+  /// nullptr, or the error of adding a field.
   std::expected<void, Error> get_supported_suites(Message* data) override;
 
   void get_preferred_size(float* width, float* height) override;
   void resize_to_preferred() override;
   gfx::Size min_size() override;
   /// Unlimited width.
+  /// \return The maximum size, in logical pixels: unlimited width, unless set
+  /// explicitly.
   gfx::Size max_size() override;
   gfx::Size preferred_size() override;
   /// Left, vertically centered.
+  /// \return Left and vertically centered, unless set explicitly.
   layout::Alignment layout_alignment() override;
 
   /// An item for the label, beside create_text_view_layout_item(); created once
   /// while it lives, else nullptr.
+  /// \return The item, owned by the caller; nullptr while an earlier one lives.
   std::unique_ptr<layout::LayoutItem> create_label_layout_item();
   /// An item for the field, unlimited in width.
+  /// \return The item, owned by the caller; nullptr while an earlier one lives.
   std::unique_ptr<layout::LayoutItem> create_text_view_layout_item();
 
   // Accessibility
@@ -130,13 +187,23 @@ class LIBNGUI_EXPORT TextField : public Control {
   /// as name, its text as value (never a password), its text view's selection;
   /// read_only if it cannot be edited; focus, click, set_value,
   /// set_text_selection and replace_selected_text.
+  /// \param info Receives the description; nothing happens for nullptr.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
   /// Its text view's text runs.
+  /// \param items Receives the text runs, in the control's coordinates,
+  /// appended; nothing happens for nullptr.
   void get_accessible_items(
       std::vector<accessibility::AccessibleItem>* items) const override;
   /// focus and click make its text view the focus; set_value ("value") sets the
   /// text as its text view's set_value (under its max_bytes() and
   /// disallow_char()) and invokes it; the text actions as its text view's.
+  /// \param action The action asked for.
+  /// \param data What the action needs: the string "value" for set_value, and
+  /// as the text view needs for the text actions.
+  /// \return Nothing on success; ErrorCode::not_supported while the control is
+  /// disabled or for set_value if the text cannot be edited,
+  /// ErrorCode::invalid_argument for set_value without "value", or the text
+  /// view's error.
   std::expected<void, Error> perform_accessible_action(
       accessibility::AccessibleAction action, const Message& data) override;
 

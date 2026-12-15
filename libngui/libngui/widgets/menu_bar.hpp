@@ -66,12 +66,22 @@ enum class MenuBarBorder : std::uint8_t {
 class LIBNGUI_EXPORT MenuBar : public Menu {
  public:
   /// A menu bar at \a frame.
+  /// \param frame Its frame, in the future parent's coordinates.
+  /// \param name Its name (Handler::name()).
+  /// \param resizing_mode How it follows its parent's size; by default it
+  /// grows in width and stays at the top.
+  /// \param layout How the items are arranged; in a row by default.
+  /// \param resize_to_fit Whether it sizes itself to its items.
   MenuBar(
       gfx::Rect frame, std::string_view name,
       ResizingMode resizing_mode = {.horizontal = HorizontalFollow::left_right,
                                     .vertical = VerticalFollow::top},
       MenuLayout layout = MenuLayout::in_row, bool resize_to_fit = true);
   /// A menu bar for a layout.
+  /// \param name Its name (Handler::name()).
+  /// \param layout How the items are arranged; in a row by default.
+  /// \param flags More view flags; will_draw, frame_events and
+  /// supports_layout are always added.
   MenuBar(std::string_view name, MenuLayout layout = MenuLayout::in_row,
           ViewFlags flags = {});
   /// Closes its menus and destroys it.
@@ -88,46 +98,69 @@ class LIBNGUI_EXPORT MenuBar : public Menu {
   /// which is being detached).
   void detached_from_window() override;
   /// Border, background and items.
+  /// \param context The canvas, look and environment to draw with.
   void draw(look::DrawContext& context) override;
   /// Starts tracking the menus.
+  /// \param where The mouse position, in its coordinates.
   void mouse_down(gfx::Point where) override;
 
   /// Lays the items out anew (which fit).
+  /// \param width The new width of the frame, in logical pixels.
+  /// \param height The new height of the frame, in logical pixels.
   void frame_resized(float width, float height) override;
   /// NewGUI: a row as narrow as its first item and "»".
+  /// \return The minimum size, in logical pixels; explicit parts win.
   gfx::Size min_size() override;
   /// Unlimited width.
+  /// \return The maximum size: unlimited width, the menu's height; explicit
+  /// parts win.
   gfx::Size max_size() override;
 
   /// Kept for ported code.
+  /// \param border The border; only stored.
   virtual void set_border(MenuBarBorder border);
   /// Kept for ported code.
+  /// \return The border set_border() stored.
   [[nodiscard]] MenuBarBorder border() const;
   /// The sides of the bar's background frame.
+  /// \param borders The sides to draw.
   void set_borders(look::BorderFlags borders);
   /// The sides of the bar's background frame.
+  /// \return The sides that are drawn.
   [[nodiscard]] look::BorderFlags borders() const;
 
   /// Whether its menus are open.
+  /// \return true while its menus are open, false otherwise.
   [[nodiscard]] bool is_tracking() const;
   /// NewGUI: the item "»" while not all items fit, its submenu holding the
   /// others; nullptr while all fit. Read-only: the bar fills the submenu with
   /// stand-ins for its items, lends them their submenus and takes them back;
   /// adding, removing or moving its items is not supported.
+  /// \return The item "»", owned by the bar; nullptr while all items fit.
   [[nodiscard]] MenuItem* overflow_item() const;
 
   /// Whether, as the key menu bar, it goes into the system's menu bar where
   /// there is one (macOS) and hides in the window; true by default.
+  /// \param uses true to go into the system's menu bar, false to stay in the
+  /// window.
   void set_uses_system_menu_bar(bool uses);
   /// Whether it goes into the system's menu bar.
+  /// \return The value of set_uses_system_menu_bar(); true by default.
   [[nodiscard]] bool uses_system_menu_bar() const;
 
   // Accessibility
 
   /// Role menu_bar; its items as Menu's.
+  /// \param info Receives the description.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
   /// Click opens the item's menu, as the keyboard does; while its menus are
   /// open, as Menu's.
+  /// \param index The item's index in the bar, from 0.
+  /// \param action The action asked for.
+  /// \param data What the action needs; passed on to Menu's.
+  /// \return Nothing on success; for a click ErrorCode::not_found for no such
+  /// item, ErrorCode::not_supported for a disabled one; otherwise Menu's
+  /// result.
   std::expected<void, Error> perform_accessible_item_action(
       std::int32_t index, accessibility::AccessibleAction action,
       const Message& data) override;

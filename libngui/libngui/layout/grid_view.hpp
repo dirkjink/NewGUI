@@ -23,16 +23,30 @@ namespace ngui::layout {
 class LIBNGUI_EXPORT GridView : public View {
  public:
   /// A grid without a name.
+  /// \param horizontal_spacing The space between columns, in logical pixels, or
+  /// a spacing constant such as use_default_spacing.
+  /// \param vertical_spacing The space between rows, in logical pixels, or a
+  /// spacing constant.
   GridView(float horizontal_spacing = use_default_spacing,
            float vertical_spacing = use_default_spacing);
   /// A grid called \a name.
+  /// \param name The view's name.
+  /// \param horizontal_spacing The space between columns, in logical pixels, or
+  /// a spacing constant such as use_default_spacing.
+  /// \param vertical_spacing The space between rows, in logical pixels, or a
+  /// spacing constant.
   GridView(std::string_view name,
            float horizontal_spacing = use_default_spacing,
            float vertical_spacing = use_default_spacing);
 
   /// Takes only a GridLayout; nullptr for others.
+  /// \param layout The new layout; the view takes ownership. Another kind of
+  /// layout is destroyed and the current one kept.
+  /// \return The layout now owned by the view; nullptr if \a layout was no
+  /// GridLayout.
   layout::Layout* set_layout(std::unique_ptr<layout::Layout> layout) override;
   /// Its layout.
+  /// \return The grid layout, owned by the view; nullptr if it has none.
   [[nodiscard]] GridLayout* grid_layout() const;
 };
 

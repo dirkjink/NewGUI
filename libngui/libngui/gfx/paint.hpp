@@ -55,10 +55,13 @@ struct LIBNGUI_EXPORT Paint {
   bool antialias = true;
 
   /// All fields equal.
+  /// \param other The paint to compare with.
+  /// \return true if every field of \a other equals this paint's.
   bool operator==(const Paint& other) const = default;
 
   /// The color and the gradient (if set) are valid, and the stroke width is
   /// finite and not negative (specification 6.2).
+  /// \return Whether the paint can be drawn with.
   [[nodiscard]] bool is_valid() const;
 };
 

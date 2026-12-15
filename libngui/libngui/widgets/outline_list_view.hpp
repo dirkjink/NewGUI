@@ -47,6 +47,11 @@ namespace ngui::widgets {
 class LIBNGUI_EXPORT OutlineListView : public ListView {
  public:
   /// An outline list view at \a frame.
+  /// \param frame Its frame, in the future parent's coordinates.
+  /// \param name Its name, as find_view() and scripting look it up.
+  /// \param type Whether it selects one item or several.
+  /// \param resizing_mode How it follows its parent's size (resizing_mode()).
+  /// \param flags What it asks of its window (flags()).
   OutlineListView(gfx::Rect frame, std::string_view name,
                   ListViewType type = ListViewType::single_selection,
                   ResizingMode resizing_mode = follow_left_top,
@@ -54,6 +59,9 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
                                     ViewFlag::frame_events |
                                     ViewFlag::navigable);
   /// An outline list view for a layout.
+  /// \param name Its name, as find_view() and scripting look it up.
+  /// \param type Whether it selects one item or several.
+  /// \param flags What it asks of its window (flags()).
   explicit OutlineListView(std::string_view name,
                            ListViewType type = ListViewType::single_selection,
                            ViewFlags flags = ViewFlag::will_draw |
@@ -61,102 +69,221 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
                                              ViewFlag::navigable);
 
   /// A click on a latch expands or collapses.
+  /// \param where The mouse position, in the list view's coordinates; off a
+  /// latch the press goes to ListView::mouse_down().
   void mouse_down(gfx::Point where) override;
   /// Right expands the selected item or selects its first subitem; Left
   /// collapses it or selects its superitem.
+  /// \param bytes The typed text, UTF-8; possibly empty. Other keys go to
+  /// ListView::key_down().
   void key_down(std::string_view bytes) override;
 
   /// Adds \a item as the first subitem of \a super_item (at the top level
   /// without one).
+  /// \param item The item to add, one level deeper than \a super_item; the
+  /// outline view takes ownership.
+  /// \param super_item The item to add it under, in the outline; nullptr
+  /// appends \a item to the full list at its own level.
+  /// \return true if it was added; false if \a item is nullptr or \a super_item
+  /// is not in the outline (then \a item is destroyed).
   virtual bool add_under(std::unique_ptr<ListItem> item, ListItem* super_item);
   /// Appends \a item to the full list.
+  /// \param item The item to append, at its own outline level; the outline view
+  /// takes ownership.
+  /// \return true if it was added, false if \a item is nullptr.
   bool add_item(std::unique_ptr<ListItem> item) override;
   /// Inserts \a item at \a full_list_index; its level makes it a subitem of the
   /// item before.
+  /// \param item The item to insert, at its own outline level; the outline view
+  /// takes ownership.
+  /// \param full_list_index Where to insert it in the full list; clamped to 0
+  /// to full_list_count_items().
+  /// \return true if it was added, false if \a item is nullptr.
   bool add_item(std::unique_ptr<ListItem> item,
                 std::int32_t full_list_index) override;
   /// Appends \a items.
+  /// \param items The items to append, in order; the outline view takes
+  /// ownership. A nullptr among them is skipped.
+  /// \return true if \a items was not empty, false if it was.
   bool add_list(std::vector<std::unique_ptr<ListItem>> items) override;
   /// Inserts \a items at \a full_list_index.
+  /// \param items The items to insert, in order; the outline view takes
+  /// ownership. A nullptr among them is skipped.
+  /// \param full_list_index Where to insert the first in the full list; clamped
+  /// as by add_item().
+  /// \return true if \a items was not empty, false if it was.
   bool add_list(std::vector<std::unique_ptr<ListItem>> items,
                 std::int32_t full_list_index) override;
   /// Takes \a item out and gives it back; its subitems are destroyed.
+  /// \param item The item to take out, visible or hidden; nullptr or an item
+  /// not in the outline does nothing.
+  /// \return \a item, now owned by the caller, deselected and without subitems;
+  /// nullptr if it is not in the outline.
   std::unique_ptr<ListItem> remove_item(ListItem* item) override;
   /// Takes item \a full_list_index out with its subitems.
+  /// \param full_list_index The item's index in the full list, from 0.
+  /// \return The item, now owned by the caller, deselected and without subitems
+  /// (which are destroyed); nullptr if \a full_list_index is out of range.
   std::unique_ptr<ListItem> remove_item(std::int32_t full_list_index) override;
   /// Removes \a count items (with their subitems) at \a full_list_index; false
   /// if \a full_list_index is out of range or \a count negative.
+  /// \param full_list_index The first item's index in the full list, from 0.
+  /// \param count How many items to remove, each with its subitems; fewer if
+  /// the list ends before.
+  /// \return true if the items were removed, false if \a full_list_index is out
+  /// of range or \a count is negative.
   bool remove_items(std::int32_t full_list_index, std::int32_t count) override;
 
   /// Item \a full_list_index, or nullptr.
+  /// \param full_list_index The item's index in the full list, from 0.
+  /// \return The item, owned by the outline view; nullptr if \a full_list_index
+  /// is out of range.
   ListItem* full_list_item_at(std::int32_t full_list_index) const;
   /// The full list index of the item at \a where.
+  /// \param where A point in the list view's coordinates; only its y counts.
+  /// \return The full list index of the visible item at \a where; -1 if there
+  /// is none.
   std::int32_t full_list_index_of(gfx::Point where) const;
   /// The full list index of \a item, or -1.
+  /// \param item The item to look for; may be nullptr.
+  /// \return Its index in the full list, from 0; -1 if it is nullptr or not in
+  /// the outline.
   std::int32_t full_list_index_of(const ListItem* item) const;
   /// The first item, or nullptr.
+  /// \return The first item of the full list, owned by the outline view;
+  /// nullptr if it has no items.
   ListItem* full_list_first_item() const;
   /// The last item, or nullptr.
+  /// \return The last item of the full list, owned by the outline view; nullptr
+  /// if it has no items.
   ListItem* full_list_last_item() const;
   /// Whether \a item is in the outline.
+  /// \param item The item to look for; may be nullptr.
+  /// \return true if \a item is in the outline, visible or hidden; false
+  /// otherwise.
   bool full_list_has_item(const ListItem* item) const;
   /// The number of all items.
+  /// \return The number of items, visible and hidden; 0 for none.
   std::int32_t full_list_count_items() const;
   /// The full list index of the \a index-th selected item, or -1.
+  /// \param index Which of the selected items, from 0 for the first.
+  /// \return The item's index in the full list, from 0; -1 if fewer items are
+  /// selected.
   std::int32_t full_list_current_selection(std::int32_t index = 0) const;
   /// Destroys all items.
   void make_empty() override;
   /// Whether it has no items.
+  /// \return true if the outline has no items, visible or hidden; false
+  /// otherwise.
   bool full_list_is_empty() const;
   /// Calls \a function with each item until it returns true; \a function may
   /// add and remove items, the walk goes on at the next index.
+  /// \param function Called with each item of the full list in order, owned by
+  /// the outline view; returns true to stop.
   void full_list_do_for_each(
       const std::function<bool(ListItem* item)>& function) const;
 
   /// The item \a item is a subitem of, or nullptr.
+  /// \param item The item whose superitem is wanted.
+  /// \return The nearest item before it with a smaller outline level, owned by
+  /// the outline view; nullptr for an item at the top level or not in the
+  /// outline.
   ListItem* superitem(const ListItem* item);
   /// Shows the subitems of \a item.
+  /// \param item The item to expand; nullptr, an expanded item or one not in
+  /// the outline does nothing. A hidden item is marked expanded, its subitems
+  /// stay hidden.
   void expand(ListItem* item);
   /// Hides the subitems of \a item.
+  /// \param item The item to collapse; nullptr, a collapsed item or one not in
+  /// the outline does nothing. A selected subitem that is hidden passes its
+  /// selection to \a item.
   void collapse(ListItem* item);
   /// Whether item \a full_list_index is expanded.
+  /// \param full_list_index The item's index in the full list, from 0.
+  /// \return true if the item is expanded; false if it is collapsed or \a
+  /// full_list_index is out of range.
   bool is_expanded(std::int32_t full_list_index) const;
 
   /// The widest item with its indentation and latch, as high as the visible
   /// items.
+  /// \param width Receives the preferred width, in logical pixels; may be
+  /// nullptr.
+  /// \param height Receives the height of the visible items together, in
+  /// logical pixels; may be nullptr. Without visible items, both are the
+  /// current size.
   void get_preferred_size(float* width, float* height) override;
 
   /// Sorts the tree, as full_list_sort_items().
+  /// \param compare Compares two items: less than 0 if the first comes first.
   void sort_items(int (*compare)(const ListItem*, const ListItem*)) override;
   /// Sorts the items of each level among themselves, each with its subitems.
+  /// \param compare Compares two items of the same level: less than 0 if \a
+  /// first comes first.
   void full_list_sort_items(int (*compare)(const ListItem* first,
                                            const ListItem* second));
   /// Sorts the subitems of \a super_item (all items without one), only its
   /// direct subitems if \a one_level_only.
+  /// \param super_item The item whose subitems are sorted; nullptr for all
+  /// items. An item not in the outline does nothing.
+  /// \param one_level_only true to sort only the direct subitems, false to sort
+  /// every level below \a super_item.
+  /// \param compare Compares two items of the same level: less than 0 if \a
+  /// first comes first.
   void sort_items_under(ListItem* super_item, bool one_level_only,
                         int (*compare)(const ListItem* first,
                                        const ListItem* second));
   /// The number of subitems of \a super_item.
+  /// \param super_item The item whose subitems are counted; nullptr for the
+  /// whole outline.
+  /// \param one_level_only true to count only the direct subitems (the top
+  /// level for nullptr), false to count all.
+  /// \return The number of subitems; 0 if \a super_item is not in the outline.
   std::int32_t count_items_under(ListItem* super_item,
                                  bool one_level_only) const;
   /// Calls \a function with each subitem until it returns an item, and returns
   /// that.
+  /// \param super_item The item whose subitems are visited, in full list order;
+  /// nullptr for the whole outline.
+  /// \param one_level_only true to visit only the direct subitems (the top
+  /// level for nullptr), false to visit all.
+  /// \param function Called with each subitem; returns nullptr to go on or an
+  /// item to stop.
+  /// \return The item \a function returned; nullptr if it never returned one or
+  /// \a super_item is not in the outline.
   ListItem* each_item_under(
       ListItem* super_item, bool one_level_only,
       const std::function<ListItem*(ListItem* item)>& function);
   /// The \a index-th subitem of \a super_item.
+  /// \param super_item The item whose subitems are counted; nullptr for the
+  /// whole outline.
+  /// \param one_level_only true to count only the direct subitems (the top
+  /// level for nullptr), false to count all.
+  /// \param index Which subitem, from 0, in full list order.
+  /// \return The subitem, owned by the outline view; nullptr if there are fewer
+  /// or \a super_item is not in the outline.
   ListItem* item_under_at(ListItem* super_item, bool one_level_only,
                           std::int32_t index) const;
 
   // Accessibility
 
   /// Role tree.
+  /// \param info Receives the description; nothing happens for nullptr.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
   /// Its shown items: tree_item with their level (from 1); Expanded or
   /// Collapsed, Expand or Collapse, if they have subitems.
+  /// \param items Receives the visible items, in their order, appended; nothing
+  /// happens for nullptr.
   void get_accessible_items(
       std::vector<accessibility::AccessibleItem>* items) const override;
   /// Expand and Collapse as expand() and collapse(); the rest as ListView's.
+  /// \param index The index of the visible item, from 0.
+  /// \param action The action asked for; others than expand and collapse go to
+  /// ListView::perform_accessible_item_action().
+  /// \param data What the action needs; unused by expand and collapse.
+  /// \return Nothing on success; for expand and collapse ErrorCode::not_found
+  /// for an index out of range and ErrorCode::not_supported for an item without
+  /// subitems; otherwise ListView's answer.
   std::expected<void, Error> perform_accessible_item_action(
       std::int32_t index, accessibility::AccessibleAction action,
       const Message& data) override;
@@ -164,18 +291,45 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
  protected:
   /// Swaps items with their subitems, replaces in the full list too; refuses to
   /// move.
+  /// \param code What to do; MiscCode::move is refused.
+  /// \param data The indices of visible items and, for a replacement, the new
+  /// item; receives the old item then. Must not be nullptr.
+  /// \return true if the items were changed; false for move, no_op or an
+  /// invalid index or item.
   bool do_miscellaneous(MiscCode code, MiscData* data) override;
 
   /// Shows or hides the subitems of \a super_item.
+  /// \param super_item The item to expand or collapse; nullptr, an item already
+  /// so or one not in the outline does nothing.
+  /// \param expand true to show the subitems, false to hide them.
   virtual void expand_or_collapse(ListItem* super_item, bool expand);
   /// Where the latch of an item at \a level in \a item_rect is.
+  /// \param item_rect The item's frame, in the list view's coordinates.
+  /// \param level The item's outline level, 0 for the top level.
+  /// \return The latch's rectangle as the look places it, in the list view's
+  /// coordinates.
   virtual gfx::Rect latch_rect(gfx::Rect item_rect, std::int32_t level) const;
   /// The look's latch (ControlLook::draw_disclosure(), 18.17), by default an
   /// arrow pointing right (collapsed) or down.
+  /// \param context The canvas, look and environment to draw with, valid for
+  /// this call only.
+  /// \param item_rect The item's frame, in the list view's coordinates.
+  /// \param level The item's outline level, 0 for the top level.
+  /// \param collapsed true for a collapsed item, false for an expanded one.
+  /// \param highlighted Whether the item is selected or drawn completely; not
+  /// used by default.
+  /// \param mis_tracked Haiku's latch tracking state; not used by default.
   virtual void draw_latch(look::DrawContext& context, gfx::Rect item_rect,
                           std::int32_t level, bool collapsed, bool highlighted,
                           bool mis_tracked);
   /// The latch, then the item right of it.
+  /// \param item The item to draw, owned by the list.
+  /// \param context The canvas, look and environment to draw with, valid for
+  /// this call only.
+  /// \param item_rect The item's frame, in the list view's coordinates; the
+  /// item itself is drawn from where the look begins its content.
+  /// \param complete true to draw the background as well, also where the item
+  /// is not selected.
   void draw_item(ListItem* item, look::DrawContext& context,
                  gfx::Rect item_rect, bool complete = false) override;
 

@@ -33,18 +33,31 @@ namespace ngui::widgets {
 class LIBNGUI_EXPORT GroupBox : public View {
  public:
   /// A box at \a frame.
+  /// \param frame Its frame, in the future parent's coordinates.
+  /// \param name Its name, as find_view() and scripting look it up.
+  /// \param resizing_mode How it follows its parent's size.
+  /// \param flags What it asks of its window; will_draw and frame_events are
+  /// always added.
+  /// \param border The border style.
   GroupBox(gfx::Rect frame, std::string_view name = {},
            ResizingMode resizing_mode = follow_left_top,
            ViewFlags flags = ViewFlag::will_draw | ViewFlag::frame_events |
                              ViewFlag::navigable_jump,
            BorderStyle border = BorderStyle::fancy);
   /// A box for a layout around \a child.
+  /// \param name Its name, as find_view() and scripting look it up.
+  /// \param flags What it asks of its window; will_draw and frame_events are
+  /// always added.
+  /// \param border The border style.
+  /// \param child The view inside the box, taken over; nullptr for none.
   GroupBox(std::string_view name,
            ViewFlags flags = ViewFlag::will_draw | ViewFlag::frame_events |
                              ViewFlag::navigable_jump,
            BorderStyle border = BorderStyle::fancy,
            std::unique_ptr<View> child = nullptr);
   /// An unnamed box for a layout around \a child.
+  /// \param border The border style.
+  /// \param child The view inside the box, taken over; nullptr for none.
   explicit GroupBox(BorderStyle border, std::unique_ptr<View> child = nullptr);
   /// Destroys the box, its label view and children.
   ~GroupBox() override;
@@ -54,58 +67,83 @@ class LIBNGUI_EXPORT GroupBox : public View {
   GroupBox& operator=(GroupBox&&) = delete;
 
   /// Plain, fancy or no border.
+  /// \param border BorderStyle::plain, BorderStyle::fancy or BorderStyle::none.
   virtual void set_border(BorderStyle border);
   /// The border style.
+  /// \return BorderStyle::plain, BorderStyle::fancy or BorderStyle::none.
   [[nodiscard]] BorderStyle border() const;
 
   /// How far the top border is below the top: half the height of the label; on
   /// a surface (18.11) the whole height, the label above it.
+  /// \return The offset in logical pixels; 0 without a label.
   float top_border_offset();
   /// The bounds without the border and the label.
+  /// \return The inner frame, in the box's own coordinates.
   gfx::Rect inner_frame();
 
   /// A label string (bold); empty for none. Removes a label view.
+  /// \param string The label, UTF-8; empty for none.
   void set_label(std::string_view string);
   /// A label view in the top border, at its preferred size; nullptr for none.
   /// Removes a label string.
+  /// \param view_label The label view, taken over; nullptr removes the label.
   void set_label(std::unique_ptr<View> view_label);
   /// The label string, empty if there is none.
+  /// \return The label string, UTF-8; empty if there is none or a label view.
   [[nodiscard]] const std::string& label() const;
   /// The label view, or nullptr.
+  /// \return The label view, owned by the box; nullptr if there is none.
   [[nodiscard]] View* label_view() const;
 
   /// The border, interrupted by the label.
+  /// \param context The canvas, look and environment to draw with, valid for
+  /// this call only.
   void draw(look::DrawContext& context) override;
   /// Takes its parent's view color.
   void attached_to_window() override;
   /// Draws the border anew.
+  /// \param width The new width, in logical pixels.
+  /// \param height The new height, in logical pixels.
   void frame_resized(float width, float height) override;
 
   /// Grows to its preferred size, never shrinks.
   void resize_to_preferred() override;
   /// The preferred size.
+  /// \param width Receives the preferred width, in logical pixels; may be
+  /// nullptr.
+  /// \param height Receives the preferred height, in logical pixels; may be
+  /// nullptr.
   void get_preferred_size(float* width, float* height) override;
 
   /// Its layout's, or the child's plus border and label; at least as wide as
   /// the label.
+  /// \return The minimum size, in logical pixels.
   gfx::Size min_size() override;
   /// Its layout's, or the child's plus border and label.
+  /// \return The maximum size, in logical pixels.
   gfx::Size max_size() override;
   /// Its layout's, or the child's plus border and label.
+  /// \return The preferred size, in logical pixels.
   gfx::Size preferred_size() override;
   /// Centered, or full width and height if the child wants them.
+  /// \return The alignment within the space a layout gives it.
   layout::Alignment layout_alignment() override;
 
   /// Sets a layout for its children; the label view stays out of it.
+  /// \param layout The new layout, taken over; nullptr removes the layout.
+  /// \return The new layout, owned by the box; nullptr if \a layout was
+  /// nullptr.
   layout::Layout* set_layout(std::unique_ptr<layout::Layout> layout) override;
 
   // Accessibility
 
   /// Role group, its label as name.
+  /// \param info Receives the description; nothing happens for nullptr.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
 
  protected:
   /// Drops the cached sizes.
+  /// \param descendants Whether the descendants' layouts are invalidated too.
   void layout_invalidated(bool descendants) override;
   /// Places the label view and lays out the child or the layout.
   void do_layout() override;

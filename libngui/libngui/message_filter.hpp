@@ -66,9 +66,19 @@ class LIBNGUI_EXPORT MessageFilter {
 
   /// Filters all messages, or those with what = \a command; any delivery and
   /// source.
+  /// \param command The `what` of the messages it looks at; std::nullopt for
+  /// all.
+  /// \param hook Called by filter() with the message, its target and this
+  /// filter; empty to dispatch every message.
   explicit MessageFilter(std::optional<std::uint32_t> command = {},
                          Hook hook = {});
   /// Filters only \a delivery from \a source.
+  /// \param delivery The deliveries it looks at.
+  /// \param source The sources it looks at.
+  /// \param command The `what` of the messages it looks at; std::nullopt for
+  /// all.
+  /// \param hook Called by filter() with the message, its target and this
+  /// filter; empty to dispatch every message.
   MessageFilter(MessageDelivery delivery, MessageSource source,
                 std::optional<std::uint32_t> command = {}, Hook hook = {});
   /// Default.
@@ -83,20 +93,34 @@ class LIBNGUI_EXPORT MessageFilter {
 
   /// Decides about \a message, which goes to \a *target; calls the hook, or
   /// dispatches if there is none.
+  /// \param message The message; it stays its looper's.
+  /// \param target The handler the message goes to; the filter may set \a
+  /// *target to another handler of the same looper.
+  /// \return FilterResult::skip to drop the message, FilterResult::dispatch to
+  /// let it go on; the hook's result, or dispatch without a hook.
   virtual FilterResult filter(Message* message, Handler** target);
 
   /// The deliveries it looks at.
+  /// \return The deliveries it looks at; MessageDelivery::any unless given.
   [[nodiscard]] MessageDelivery message_delivery() const;
   /// The sources it looks at.
+  /// \return The sources it looks at; MessageSource::any unless given.
   [[nodiscard]] MessageSource message_source() const;
   /// The command it looks at, all if none.
+  /// \return The `what` it looks at; std::nullopt for all.
   [[nodiscard]] std::optional<std::uint32_t> command() const;
   /// No command given.
+  /// \return Whether it looks at every command.
   [[nodiscard]] bool filters_any_command() const;
   /// The looper of the handler or looper it is on.
+  /// \return The looper; nullptr if the filter is on no handler or looper, or
+  /// that is in no looper.
   [[nodiscard]] Looper* looper() const;
 
   /// Whether \a message matches command, delivery and source.
+  /// \param message The message to test.
+  /// \return Whether \a message has its command (if any), a delivery and a
+  /// source it looks at.
   [[nodiscard]] bool applies(const Message& message) const;
 
  private:

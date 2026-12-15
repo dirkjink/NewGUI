@@ -129,6 +129,11 @@ class LIBNGUI_EXPORT Application : public Looper {
 
   /// The application with MIME type \a signature; \a argc and \a argv as main
   /// got them. init_check() tells whether it can run.
+  /// \param signature The application's MIME type, "application/..."; otherwise
+  /// init_check() fails.
+  /// \param argc The number of entries in \a argv.
+  /// \param argv The program name, then the arguments, which go to
+  /// argv_received(); may be nullptr. Copied; null entries are skipped.
   Application(std::string_view signature, int argc = 0, char** argv = nullptr);
   /// Ends app_messenger().
   ~Application() override;
@@ -141,17 +146,28 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// for the platform's events and the messages together, and
   /// platform::extension::current() gives it to other threads. invalid_argument
   /// for nullptr or while it runs.
+  /// \param platform The window system; the application takes ownership.
+  /// \return Nothing on success; ErrorCode::invalid_argument if \a platform is
+  /// nullptr or the application runs already.
   std::expected<void, Error> use_platform(
       std::unique_ptr<platform::extension::Platform> platform);
   /// The platform \a name of platform::PlatformRegistry::get_default(), or with
   /// an empty name the one it prefers (NGUI_PLATFORM, e.g. "headless" for
   /// tests, else the first that can run); its error otherwise.
+  /// \param name The platform's name in
+  /// platform::PlatformRegistry::get_default(); empty for the preferred one.
+  /// \return Nothing on success; the registry's error if no such platform can
+  /// be made, or ErrorCode::invalid_argument if the application runs already.
   std::expected<void, Error> use_platform(std::string_view name);
   /// The platform, nullptr without one.
+  /// \return The platform, owned by the application; nullptr if use_platform()
+  /// was not called.
   platform::extension::Platform* platform() const;
 
   /// invalid_argument for a signature that is not an application MIME type
   /// ("application/..."), or if another application exists in the process.
+  /// \return Nothing if the application can run; ErrorCode::invalid_argument
+  /// for an invalid signature or if another application exists.
   std::expected<void, Error> init_check() const;
   /// Runs the loop on the calling thread until the application quits; first
   /// argv_received() (if there are arguments) and ready_to_run(). At its end it
@@ -160,14 +176,19 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// that does not end within 10 s is reported on stderr); then it waits for
   /// the calls of other threads that use the platform
   /// (platform::extension::current()). 0, or 1 if init_check() fails.
+  /// \return 0 after the application quit, or 1 if init_check() fails.
   int run();
 
   /// The arguments after the program name.
+  /// \param arguments The arguments of the constructor's \a argv without the
+  /// program name; not empty.
   virtual void argv_received(std::span<const std::string> arguments);
   /// Files to open (msg_refs_received, their paths in "paths"): from a
   /// FilePanel whose target is the application, or from the system, such as
   /// documents opened with it in the Finder or dropped on its Dock icon (macOS;
   /// SDL reports them as a drop without a window). Nothing by default.
+  /// \param message The msg_refs_received message, the files in its "paths"
+  /// field; owned by the caller.
   virtual void refs_received(Message* message);
   /// The application is about to process messages.
   virtual void ready_to_run();
@@ -176,6 +197,8 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// The application became active (one of its windows has the input focus) or
   /// inactive (none has it); nothing by default. Not called when the focus
   /// moves between its windows.
+  /// \param active true if the application became active, false if it became
+  /// inactive.
   virtual void app_activated(bool active);
   /// The user asks for the about box; nothing by default until alerts exist
   /// (W6).
@@ -187,20 +210,28 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// The platform's work for the main thread goes on
   /// (platform::extension::Platform::run_queued_work()), so the window may make
   /// an alert or use the clipboard.
+  /// \return true if all windows asked agreed to quit, false if one refused.
   bool quit_requested() override;
   /// The windows of the application.
+  /// \return The number of windows, as windows() has them.
   static std::int32_t count_windows();
   /// Messengers to its windows, in the order they were made; there are no
   /// pointers to them (CONVENTION.md, section N2.4).
+  /// \return A messenger per window, in the order they were made; empty if
+  /// there are none.
   static std::vector<Messenger> windows();
   /// Window \a index of windows(), an invalid messenger if there is none (Haiku
   /// returns a Window*).
+  /// \param index The window's index in windows(), from 0.
+  /// \return A messenger to the window; an invalid messenger if \a index is
+  /// negative or not less than count_windows().
   static Messenger window_at(std::int32_t index);
 
   // Cursor control
 
   /// The cursor shown where no view has one of its own
   /// (View::set_view_cursor()); the arrow by default.
+  /// \param cursor The cursor to show; copied.
   static void set_cursor(const Cursor& cursor);
   /// Undoes one hide_cursor().
   static void show_cursor();
@@ -209,13 +240,17 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// Hides the cursor until the mouse moves.
   static void obscure_cursor();
   /// hide_cursor() was called more often than show_cursor().
+  /// \return Whether hide_cursor() was called more often than show_cursor().
   static bool is_cursor_hidden();
 
   /// The interval of pulse(); 0 stops it.
+  /// \param rate The interval between two pulse() calls; 0 or a negative value
+  /// stops the pulse.
   void set_pulse_rate(Clock::Time rate);
   /// NewGUI: who draws the frames of the windows made from now on; System by
   /// default, Look with the environment variable NGUI_WINDOW_FRAMES=look. With
   /// Look, each window's frame is its own look's.
+  /// \param frames Who draws the frames: the system or the look.
   static void set_window_frames(WindowFrames frames);
   /// NewGUI: as set_window_frames(frames), but with Look the frames of the look
   /// \a frameLook (its id in LookRegistry::get_default()), whatever look the
@@ -224,12 +259,17 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// id, or a look that is not registered, does not fit the backend (L9) or has
   /// no frame, leaves each window its own look's frame. A window keeps this
   /// frame when the looks change.
+  /// \param frames Who draws the frames: the system or the look.
+  /// \param frame_look The id of the look whose frames windows get with Look;
+  /// empty for each window's own look.
   static void set_window_frames(WindowFrames frames,
                                 std::string_view frame_look);
   /// Who draws the frames of new windows.
+  /// \return Who draws the frames of new windows: System unless set otherwise.
   static WindowFrames window_frames();
   /// The id of the look whose frames new windows get with Look; empty for each
   /// window's own look.
+  /// \return The look's id; empty for each window's own look.
   static std::string window_frames_look();
   /// NewGUI: which colors the application shows (Palette::current()); System by
   /// default, or as the environment variable NGUI_COLOR_SCHEME=light, dark or
@@ -237,26 +277,33 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// application runs, with the system's accent color (Palette::with_accent()).
   /// From any thread, at any time; without a running application System shows
   /// the light colors.
+  /// \param scheme Light, dark, or following the system.
   static void set_color_scheme(ColorScheme scheme);
   /// Which colors the application shows.
+  /// \return The color scheme last set; System by default.
   static ColorScheme color_scheme();
   /// NewGUI: whose accent color the application shows while it follows the
   /// system's colors: System by default, or as the environment variable
   /// NGUI_ACCENT_COLOR=system or look says; Custom with the color of
   /// set_accent_color(const gfx::Color&). The colors change at once. From any
   /// thread, at any time.
+  /// \param accent Whose accent color: the system's, the look's, or the custom
+  /// one.
   static void set_accent_color(AccentColor accent);
   /// NewGUI: \a color as the application's own accent color
   /// (AccentColor::custom), light and dark, in every color scheme; a change of
   /// the system's accent or scheme keeps it. As the environment variable
   /// NGUI_ACCENT_COLOR=\#rrggbb. The colors change at once. From any thread, at
   /// any time.
+  /// \param color The accent color; also selects AccentColor::custom.
   static void set_accent_color(const gfx::Color& color);
   /// Whose accent color the application shows.
+  /// \return Whose accent color the application shows; System by default.
   static AccentColor accent_color();
   /// The color of the last set_accent_color() with a color, or of
   /// NGUI_ACCENT_COLOR=\#rrggbb; what accent_color() Custom shows. Transparent
   /// black before any.
+  /// \return The custom accent color; transparent black if none was set.
   static gfx::Color custom_accent_color();
   /// NewGUI: how the windows blend colors and interpolate gradients
   /// (specification 24.1): Encoded (gamma-naive, as Haiku's app_server) by
@@ -264,8 +311,10 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// says. Every window draws anew; a backend without
   /// gfx::Caps::linear_blending stays encoded. Icons always blend in linear
   /// light, as Haiku's.
+  /// \param blending Encoded or linear blending.
   static void set_blending(gfx::extension::Blending blending);
   /// How the windows blend.
+  /// \return The blending last set; Encoded by default.
   static gfx::extension::Blending blending();
   /// NewGUI: which key of a PC keyboard is Command, for the keys pressed from
   /// now on: Alt by default (as Haiku), or as the environment variable
@@ -273,17 +322,24 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// roles: Ctrl+C copies and Alt is Control. Menus show the key's symbol
   /// beside their shortcuts. Without effect on macOS, whose keyboards have
   /// their own Command key (Cmd, ⌘ in menus).
+  /// \param key The key that acts as Command: Alt or Control.
   static void set_command_key(CommandKey key);
   /// Which key of a PC keyboard is Command.
+  /// \return The key that acts as Command; Alt by default.
   static CommandKey command_key();
   /// The interval of pulse(), 0 if stopped.
+  /// \return The interval of pulse(); 0 if the pulse is stopped.
   Clock::Time pulse_rate() const;
   /// True until ready_to_run() has returned.
+  /// \return true until ready_to_run() has returned, false afterwards.
   bool is_launching() const;
   /// The MIME type given to the constructor.
+  /// \return The MIME type, as given to the constructor even if it is invalid.
   const std::string& signature() const;
   /// What identifies the running application (Haiku's get_app_info() into an
   /// app_info).
+  /// \return The application's signature, process id, thread and executable
+  /// path.
   AppInfo get_app_info() const;
   /// NewGUI: what the desktop knows the application by: its name for people
   /// ("Beezer"), its version and its ID in reverse DNS
@@ -296,26 +352,50 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// reverse DNS (at least two parts of letters, digits, "_" and "-" joined by
   /// ".", none starting with a digit, at most 255 characters), or while the
   /// application runs.
+  /// \param name The name people know the application by; empty for the
+  /// platform's default.
+  /// \param version The application's version; empty for the platform's
+  /// default.
+  /// \param id The ID in reverse DNS, e.g. "io.github.example.App"; empty for
+  /// the platform's default.
+  /// \return Nothing on success; ErrorCode::invalid_argument for an \a id that
+  /// is not reverse DNS, or while the application runs.
   std::expected<void, Error> set_app_metadata(std::string_view name,
                                               std::string_view version,
                                               std::string_view id);
   /// NewGUI: as set_app_metadata() set it; empty values before.
+  /// \return The metadata; empty values if set_app_metadata() was not called.
   const platform::extension::AppMetadata& app_metadata() const;
 
   /// The system commands of AppDefs.h, then as Looper's.
+  /// \param message The message to dispatch; owned by the looper.
+  /// \param handler The handler it is addressed to.
   void dispatch_message(Message* message, Handler* handler) override;
 
   // Scripting (specification 20.7)
 
   /// Answers "Name" (its signature) and the count of "Window"; otherwise as
   /// Looper's.
+  /// \param message The message to handle; owned by the looper, not nullptr.
   void message_received(Message* message) override;
   /// "Window" by index, reverse index or title passes the message on to that
   /// window (Haiku forwards it so); otherwise as Looper's.
+  /// \param message The scripting message being resolved.
+  /// \param index The index of the current specifier in \a message.
+  /// \param specifier The current specifier itself.
+  /// \param form Its form, e.g. direct_specifier or index_specifier.
+  /// \param property The property it names.
+  /// \return This application for its own properties; nullptr after forwarding
+  /// the message to the window, or after replying ErrorCode::out_of_range or
+  /// ErrorCode::not_found if there is no such window; otherwise Looper's
+  /// result.
   Handler* resolve_specifier(Message* message, std::int32_t index,
                              const Message& specifier, std::uint32_t form,
                              std::string_view property) override;
   /// "suite/vnd.Be-application" and Looper's.
+  /// \param data The message to add the "suites" and "messages" fields to.
+  /// \return Nothing on success; ErrorCode::invalid_argument if \a data is
+  /// nullptr, or the error of adding a field.
   std::expected<void, Error> get_supported_suites(Message* data) override;
 
   // Remote control (specification 20.7, rule T4)
@@ -325,11 +405,16 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// (remote::default_directory() if empty) and returns the socket. Off until
   /// this is called or the application starts with NGUI_REMOTE_CONTROL=1. Again
   /// moves it.
+  /// \param directory The directory of the socket; empty for
+  /// remote::default_directory().
+  /// \return The path of the socket; the error of remote::default_directory()
+  /// or of starting to listen otherwise.
   std::expected<std::filesystem::path, Error> enable_remote_control(
       const std::filesystem::path& directory = {});
   /// Stops listening and removes the socket.
   void disable_remote_control();
   /// The socket, empty while remote control is off.
+  /// \return The path of the socket; empty while remote control is off.
   std::filesystem::path remote_control_path() const;
 
   // Record & Replay (specification 20.8, rule T5)
@@ -341,13 +426,19 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// views marked private (View::set_input_private()) is masked.
   /// invalid_argument while a recording runs, io_error if \a file cannot be
   /// written. Test::Driver::replay() plays it back.
+  /// \param file The file to record into; readable only by the user.
+  /// \return Nothing once the recording runs; ErrorCode::invalid_argument while
+  /// a recording runs, ErrorCode::io_error if \a file cannot be written.
   std::expected<void, Error> start_recording(const std::filesystem::path& file);
   /// Ends the recording and closes its file (also when the application goes,
   /// which writes the error to stderr). io_error if writing the file failed:
   /// the recording ends with the last event written whole before it. Nothing to
   /// do without a recording.
+  /// \return Nothing on success or without a recording; ErrorCode::io_error if
+  /// writing the file failed.
   std::expected<void, Error> stop_recording();
   /// Whether a recording runs.
+  /// \return Whether a recording runs.
   bool is_recording() const;
 
  private:
@@ -371,6 +462,8 @@ class LIBNGUI_EXPORT Application : public Looper {
 
 /// The messenger of the application, from any thread: Haiku's be_app_messenger.
 /// Invalid when there is no application or it has quit.
+/// \return The application's messenger; an invalid messenger when there is no
+/// application or it has quit.
 LIBNGUI_EXPORT
 Messenger app_messenger();
 

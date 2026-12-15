@@ -46,11 +46,18 @@ class LIBNGUI_EXPORT VectorIconRenderer {
   /// Draws \a icon into all of \a result, a valid ColorSpace::rgba32 bitmap:
   /// scaled evenly to fit, centered, transparent around it. bad_data for an
   /// icon it cannot read. Thread-safe.
+  /// \param icon The icon's bytes, such as an SVG document.
+  /// \param result The bitmap to draw into; its size sets the icon's size.
+  /// \return Nothing on success; ErrorCode::bad_data for an icon the renderer
+  /// cannot read.
   virtual std::expected<void, Error> render(std::span<const std::uint8_t> icon,
                                             Bitmap& result) const = 0;
   /// The size \a icon is meant to be drawn at, in pixels (an SVG's width and
   /// height). not_supported by default, bad_data for an icon the renderer
   /// cannot read. Thread-safe.
+  /// \param icon The icon's bytes, such as an SVG document.
+  /// \return The size in pixels; ErrorCode::not_supported if the renderer
+  /// tells no sizes, ErrorCode::bad_data for an icon it cannot read.
   [[nodiscard]] virtual std::expected<gfx::Size, Error> intrinsic_size(
       std::span<const std::uint8_t> icon) const;
   /// Where the center of the circle with the id \a id lies when render() draws
@@ -61,13 +68,21 @@ class LIBNGUI_EXPORT VectorIconRenderer {
   /// not_supported by default, bad_data for an icon the renderer cannot read
   /// or a center it cannot tell, such as that of a clipped circle or of an
   /// ellipse. Thread-safe.
+  /// \param icon The icon's bytes, such as an SVG document.
+  /// \param id The id of the circle element.
+  /// \param size The size of the bitmap render() would draw into, in pixels.
+  /// \return The center in the bitmap's pixels; std::nullopt if \a icon has
+  /// no element \a id; ErrorCode::not_supported by default,
+  /// ErrorCode::bad_data as above.
   [[nodiscard]] virtual std::expected<std::optional<gfx::Point>, Error>
   circle_center(std::span<const std::uint8_t> icon, std::string_view id,
                 gfx::Size size) const;
 
   /// The renderer of the process, nullptr if none was set.
+  /// \return The default renderer, not owned; nullptr if none was set.
   static const VectorIconRenderer* get_default();
   /// Replaces the default; nullptr removes it. The object must outlive its use.
+  /// \param renderer The new default, or nullptr; not owned.
   static void set_default(const VectorIconRenderer* renderer);
 };
 
@@ -87,6 +102,12 @@ class LIBNGUI_EXPORT IconUtils {
   /// (drawn in rgba32 and converted). invalid_argument for a missing or invalid
   /// bitmap, not_supported without a renderer, bad_data for an icon that cannot
   /// be read.
+  /// \param icon The icon's bytes, such as an SVG document.
+  /// \param result The bitmap to draw into; its size sets the icon's size.
+  /// \return Nothing on success; ErrorCode::invalid_argument if \a result is
+  /// nullptr or invalid, ErrorCode::not_supported without a renderer,
+  /// ErrorCode::bad_data for an icon that cannot be read,
+  /// ErrorCode::out_of_memory if the temporary rgba32 bitmap cannot be made.
   static std::expected<void, Error> get_vector_icon(
       std::span<const std::uint8_t> icon, Bitmap* result);
   /// Draws the system icon \a name, the name of Haiku's icon file without
@@ -94,12 +115,20 @@ class LIBNGUI_EXPORT IconUtils {
   /// result; not_found for an icon neither built in nor in the icon directory.
   /// Built in: Alert_Info, Alert_Idea, Alert_Warning, Alert_Stop (Alert),
   /// Notify_Notice, Notify_Achtung, Notify_Danger (Notification).
+  /// \param name The icon's name, without ".svg".
+  /// \param result The bitmap to draw into; its size sets the icon's size.
+  /// \return Nothing on success; ErrorCode::not_found for an unknown \a name,
+  /// else the errors of get_vector_icon().
   static std::expected<void, Error> get_system_icon(std::string_view name,
                                                     Bitmap* result);
   /// NewGUI: the icon of \a type as Tracker finds it
   /// (BNodeInfo::GetTrackerIcon()): the type's own (MimeType::get_icon()), else
   /// its supertype's; application/octet-stream so gets the generic file icon.
   /// not_found if neither has one.
+  /// \param type The MIME type whose icon to draw.
+  /// \param result The bitmap to draw into; its size sets the icon's size.
+  /// \return Nothing on success; ErrorCode::not_found if neither the type nor
+  /// its supertype gives an icon (also when drawing it fails).
   static std::expected<void, Error> get_type_icon(const MimeType& type,
                                                   Bitmap* result);
   /// NewGUI: the icon of the file \a path (UTF-8) as Tracker shows it: a
@@ -108,18 +137,27 @@ class LIBNGUI_EXPORT IconUtils {
   /// name (MimeType::guess_mime_type(), then get_type_icon()), a program's for
   /// a file of no known type that can be run (the owner may run it; on Windows
   /// .exe, .com, .bat, .cmd). not_found for a path that does not exist.
+  /// \param path The file's path, UTF-8.
+  /// \param result The bitmap to draw into; its size sets the icon's size.
+  /// \return Nothing on success; ErrorCode::not_found for a path that does not
+  /// exist or cannot be converted, else the errors of get_type_icon().
   static std::expected<void, Error> get_file_icon(std::string_view path,
                                                   Bitmap* result);
   /// NewGUI: the SVG of the system icon \a name, empty for an unknown one. An
   /// icon from the directory is read once and kept for the process; a name with
   /// "..", ".", an empty part, a backslash or colon is none.
+  /// \param name The icon's name, without ".svg".
+  /// \return The SVG bytes, valid for the lifetime of the process; empty for
+  /// an unknown or invalid \a name.
   static std::span<const std::uint8_t> system_icon_data(std::string_view name);
   /// NewGUI: the directory of the system icons that are not built in, a copy of
   /// data/icons/haiku/svg/; overrides NGUI_ICON_DIR, an empty path returns to
   /// it.
+  /// \param directory The icon directory; empty to use NGUI_ICON_DIR again.
   static void set_system_icon_directory(const std::filesystem::path& directory);
   /// NewGUI: the directory set_system_icon_directory() set, else the
   /// environment variable NGUI_ICON_DIR, else none (empty).
+  /// \return The icon directory; empty if there is none.
   static std::filesystem::path system_icon_directory();
 };
 

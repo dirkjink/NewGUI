@@ -103,8 +103,12 @@ struct LIBNGUI_EXPORT PaintRecord {
   GradientRecord gradient;    ///< Paint::gradient; all zero if not set.
 
   /// The record of \a paint.
+  /// \param paint The paint to store.
+  /// \return The record, with unused gradient stops zero and an absent gradient
+  /// all zero.
   static PaintRecord from(const Paint& paint);
   /// The Paint this record stands for.
+  /// \return The paint, with a gradient only if #has_gradient is set.
   [[nodiscard]] Paint to_paint() const;
 };
 
@@ -193,41 +197,66 @@ struct ListRecord {
 class LIBNGUI_EXPORT Op {
  public:
   /// The opcode; may be one this version does not know.
+  /// \return The opcode, possibly a value outside OpCode's enumerators.
   [[nodiscard]] OpCode code() const;
   /// For the extended profile (draw_glyph_run: its QuarterTurn), kept as
   /// recorded.
+  /// \return The flags as recorded.
   [[nodiscard]] std::uint16_t flags() const;
   /// draw_glyph_run: how far it is turned around its origin.
+  /// \return The turn, from bits 0 and 1 of flags().
   [[nodiscard]] QuarterTurn turn() const;
   /// draw_glyph_run: how far its glyphs are thickened on each side, in pixels
   /// (0 for none).
+  /// \return The width added on each side, in pixels, from bits 2 to 15 of
+  /// flags() in 1/16 pixels; 0 for none.
   [[nodiscard]] float false_bold_width() const;
   /// Index of the clip region, see DisplayList::clip().
+  /// \return The index into the clip table, less than
+  /// DisplayList::clip_count().
   [[nodiscard]] std::uint32_t clip_index() const;
   /// The payload: the record and what follows it.
+  /// \return The payload's bytes, valid while the list lives.
   [[nodiscard]] std::span<const std::byte> payload() const;
 
   /// The record at the start of the payload.
+  /// \tparam Record The record type of the opcode, e.g. RectRecord for
+  /// fill_rect.
+  /// \return The record, valid while the list lives.
   template <typename Record>
   const Record& as() const;
 
   /// fill_convex_polygon, stroke_polyline: the points.
+  /// \return The points that follow the PointsRecord, PointsRecord::count of
+  /// them.
   [[nodiscard]] std::span<const Point> points() const;
   /// fill_path, stroke_path: the verbs.
+  /// \return The verbs that follow the PathRecord, PathRecord::verb_count of
+  /// them.
   [[nodiscard]] std::span<const PathVerb> path_verbs() const;
   /// fill_path, stroke_path: the points.
+  /// \return The points that follow the verbs, PathRecord::point_count of them.
   [[nodiscard]] std::span<const Point> path_points() const;
   /// fill_path, stroke_path: the path, with its fill rule.
+  /// \return A new Path made of path_verbs() and path_points(), with the
+  /// record's fill rule.
   [[nodiscard]] Path to_path() const;
   /// draw_lines: the lines.
+  /// \return The lines that follow the LinesRecord, LinesRecord::count of them.
   [[nodiscard]] std::span<const Line> lines() const;
   /// draw_glyph_run: the glyph indices.
+  /// \return The glyph indices in the font, GlyphRunRecord::glyph_count of
+  /// them.
   [[nodiscard]] std::span<const std::uint32_t> glyphs() const;
   /// draw_glyph_run: the glyph positions.
+  /// \return A position per glyph, GlyphRunRecord::glyph_count of them.
   [[nodiscard]] std::span<const Point> positions() const;
   /// draw_glyph_run: the cluster offsets, may be empty.
+  /// \return A byte offset into text() per glyph; empty if none were recorded.
   [[nodiscard]] std::span<const std::uint32_t> clusters() const;
   /// draw_glyph_run: the source text, may be empty.
+  /// \return The UTF-8 text the glyphs were shaped from, valid while the list
+  /// lives; empty if none was recorded.
   [[nodiscard]] std::u8string_view text() const;
 
  private:
@@ -266,12 +295,17 @@ class LIBNGUI_EXPORT DisplayList {
     /// The end of any list.
     Iterator() = default;
     /// The current operation.
+    /// \return The operation at this position; not for the end.
     Op operator*() const;
     /// Moves to the next operation.
+    /// \return This iterator, at the next operation.
     Iterator& operator++();
     /// Moves to the next operation, returns the old position.
+    /// \return A copy of the iterator before it moved.
     Iterator operator++(int);
     /// Same position.
+    /// \param other The iterator to compare with.
+    /// \return Whether both are at the same position.
     bool operator==(const Iterator& other) const = default;
 
    private:
@@ -287,8 +321,12 @@ class LIBNGUI_EXPORT DisplayList {
     Iterator first;  ///< First operation.
     Iterator last;   ///< Behind the last operation.
 
-    [[nodiscard]] Iterator begin() const { return first; }  ///< #first
-    [[nodiscard]] Iterator end() const { return last; }     ///< #last
+    /// #first
+    /// \return The first operation; equal to end() if there are none.
+    [[nodiscard]] Iterator begin() const { return first; }
+    /// #last
+    /// \return The position behind the last operation.
+    [[nodiscard]] Iterator end() const { return last; }
   };
 
   /// The current version of the binary format.
@@ -315,36 +353,54 @@ class LIBNGUI_EXPORT DisplayList {
   DisplayList& operator=(DisplayList&&) = delete;
 
   /// Bounds of the recording View.
+  /// \return The bounds of the recording View, in the list's coordinates.
   [[nodiscard]] Rect bounds() const;
   /// Number of operations.
+  /// \return The number of operations, its own only (not those of children()).
   [[nodiscard]] std::uint32_t op_count() const;
   /// The operations in recording order.
+  /// \return The range of its operations; empty if there are none.
   [[nodiscard]] OpRange ops() const;
 
   /// Number of clip regions.
+  /// \return The number of entries in the clip table.
   [[nodiscard]] std::uint32_t clip_count() const;
   /// The canonical rectangles of clip region \a index.
+  /// \param index The clip region, e.g. Op::clip_index().
+  /// \return The rectangles, valid while the list lives; empty if \a index is
+  /// not less than clip_count().
   [[nodiscard]] std::span<const IntRect> clip(std::uint32_t index) const;
   /// The rounded rectangles clip region \a index is cut to as well
   /// (Canvas::clip_rrect()), normalized; empty for most.
+  /// \param index The clip region, e.g. Op::clip_index().
+  /// \return The rounded rectangles, valid while the list lives; empty if there
+  /// are none or \a index is not less than clip_count().
   [[nodiscard]] std::span<const RRect> clip_shapes(std::uint32_t index) const;
 
   /// All images the operations use, in order of first use. The list holds a
   /// reference to each of them in ImageRegistry::get_default(), as far as it
   /// knows them.
+  /// \return The handles, each once; empty if no operation draws an image.
   [[nodiscard]] std::span<const ImageHandle> images() const;
   /// All fonts the operations use, in order of first use.
+  /// \return The font ids, each once; empty if no operation draws text.
   [[nodiscard]] std::span<const FontId> fonts() const;
   /// All nested lists, in order of first use.
+  /// \return The nested lists, each once; empty if there is no draw_list.
   [[nodiscard]] std::span<const DisplayListRef> children() const;
 
   /// The binary form (specification 11.3).
+  /// \return The canonical bytes, little endian, which deserialize() reads
+  /// back.
   [[nodiscard]] std::vector<std::byte> serialize() const;
   /// Reads a binary form; ErrorCode::bad_data unless \a data is exactly what
   /// serialize() would give for a list the Canvas could have recorded (finite
   /// coordinates, valid paints, indices in range, at most #max_depth levels)
   /// and draws at most #max_drawn_op_count operations, counted with their items
   /// and clips as there.
+  /// \param data The bytes of a binary form.
+  /// \return The list, its own copy of the data; ErrorCode::bad_data if \a data
+  /// is not valid as described.
   static std::expected<DisplayListRef, Error> deserialize(
       std::span<const std::byte> data);
 

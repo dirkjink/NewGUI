@@ -45,21 +45,40 @@ class LIBNGUI_EXPORT PlatformRegistry {
   ~PlatformRegistry() = default;
 
   /// The registry of the process, with "headless" at priority -1.
+  /// \return The registry of the process, made at the first call and never
+  /// destroyed.
   static PlatformRegistry& get_default();
 
   /// Adds a platform; false if \a name is taken or empty or \a factory is
   /// empty.
+  /// \param name The platform's name, as create() takes it; not empty and not
+  /// taken.
+  /// \param priority Its rank for create_preferred(), highest first; negative
+  /// to create it only by its name.
+  /// \param factory Creates the platform; not empty.
+  /// \return true if it was added, false if \a name is taken or empty or \a
+  /// factory is empty.
   bool add(std::string name, int priority, Factory factory);
   /// The registered names, highest priority first.
+  /// \return The registered names, highest priority first; among equal
+  /// priorities in the order they were added.
   std::vector<std::string> names() const;
   /// A new platform \a name; not_found if there is none, else its factory's
   /// result.
+  /// \param name The platform's name.
+  /// \return The new platform; ErrorCode::not_found if no platform \a name is
+  /// registered, else the error of its factory.
   std::expected<std::unique_ptr<extension::Platform>, Error> create(
       std::string_view name) const;
   /// The platform \a preferred, else the one the environment variable
   /// NGUI_PLATFORM names (tests run with "headless"), else the first of
   /// priority 0 or more that can be created. not_found (with the last error) if
   /// none can.
+  /// \param preferred The name of the platform wanted; empty to choose as
+  /// described.
+  /// \return The new platform; for a name given or set in NGUI_PLATFORM the
+  /// result of create(), otherwise ErrorCode::not_found, with the last
+  /// factory's error message, if none can be created.
   std::expected<std::unique_ptr<extension::Platform>, Error> create_preferred(
       std::string_view preferred = {}) const;
 

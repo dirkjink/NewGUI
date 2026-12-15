@@ -28,6 +28,10 @@ namespace ngui::svg {
 /// (other features or media types, `not`) does not hold, as a browser treats
 /// a query it does not know. A rule without its closing brace takes the rest
 /// of the text, as CSS reads it.
+/// \param svg The SVG document's text.
+/// \param width The width the icon is drawn at, in pixels, compared with the
+/// queries' `px` values.
+/// \return The SVG text without `@media` rules; the rest unchanged.
 LIBNGUI_SVG_EXPORT
 std::string resolve_media_queries(std::string_view svg, float width);
 

@@ -55,6 +55,7 @@ namespace ngui {
 class LIBNGUI_EXPORT Looper : public Handler {
  public:
   /// A looper that does not run yet; it is its own first handler.
+  /// \param name The name of the looper, its lock and its thread; may be empty.
   explicit Looper(std::string_view name = {});
   /// Detaches its handlers; on its own thread once it ran.
   ~Looper() override;
@@ -68,74 +69,141 @@ class LIBNGUI_EXPORT Looper : public Handler {
   /// msg_quit_requested through it quits. invalid_argument for nullptr;
   /// out_of_memory if the system starts no thread, and \a looper is then
   /// destroyed as one that never ran.
+  /// \param looper The looper to run, taken over by its new thread; must not be
+  /// running yet.
+  /// \return A messenger that targets the looper; ErrorCode::invalid_argument
+  /// for nullptr or a looper that runs already, ErrorCode::out_of_memory if no
+  /// thread can be started.
   static std::expected<Messenger, Error> run(std::unique_ptr<Looper> looper);
 
   /// Ends the loop after the current message; queued messages are dropped. On
   /// the looper's thread. An override calls this one.
   virtual void quit();
   /// Asked by msg_quit_requested; true lets it quit.
+  /// \return true to let the looper quit (the default), false to keep it
+  /// running.
   virtual bool quit_requested();
   /// Calls \a handler; msg_quit_requested to the looper itself asks
   /// quit_requested(), replying with the bool "result" to a waiting sender.
+  /// \param message The message to dispatch; owned by the looper, not nullptr.
+  /// \param handler The target handler, after the filters; in this looper, not
+  /// nullptr.
   virtual void dispatch_message(Message* message, Handler* handler);
   /// Counts its handlers (msg_count_properties of "Handler"), otherwise as
   /// Handler's.
+  /// \param message The message to handle; owned by the looper, not nullptr.
   void message_received(Message* message) override;
   /// "Handler" by index or reverse index leads to that handler; otherwise as
   /// Handler's.
+  /// \param message The scripting message being resolved.
+  /// \param index The index of the current specifier in \a message.
+  /// \param specifier The current specifier itself.
+  /// \param form Its form, e.g. direct_specifier or index_specifier.
+  /// \param property The property it names.
+  /// \return The handler that resolves the specifier: this looper, the handler
+  /// at the index, or Handler's answer; nullptr after an error was replied to
+  /// \a message (ErrorCode::out_of_range for a handler index outside).
   Handler* resolve_specifier(Message* message, std::int32_t index,
                              const Message& specifier, std::uint32_t form,
                              std::string_view property) override;
   /// "suite/vnd.Be-looper" and Handler's.
+  /// \param data The message to add the "suites" and "messages" fields to.
+  /// \return Nothing on success; ErrorCode::invalid_argument if \a data is
+  /// nullptr, or the error of adding a field.
   std::expected<void, Error> get_supported_suites(Message* data) override;
 
   /// Queues a message for the preferred handler.
+  /// \param command The `what` of the message to queue.
+  /// \return Nothing on success, or the error of queuing the message.
   std::expected<void, Error> post_message(std::uint32_t command);
   /// Queues a copy for \a handler (nullptr: the preferred one);
   /// invalid_argument if \a handler is in another looper.
+  /// \param message The message to queue; a copy is queued.
+  /// \param handler The handler to deliver it to, in this looper; nullptr for
+  /// the preferred handler at the time of dispatch.
+  /// \param reply_to The handler that gets replies, not owned; nullptr for
+  /// none.
+  /// \return Nothing on success; ErrorCode::invalid_argument if \a handler is
+  /// in another looper, otherwise the error of queuing the message.
   std::expected<void, Error> post_message(const Message& message,
                                           Handler* handler = nullptr,
                                           Handler* reply_to = nullptr);
 
   /// Adds \a handler, not owned; its next handler becomes this looper.
+  /// \param handler The handler to add; not owned, must stay alive while it is
+  /// added. nullptr or a handler that is in a looper already is ignored (an
+  /// assertion in debug builds).
   void add_handler(Handler* handler);
   /// Removes \a handler; false if it is not here. The looper itself cannot be
   /// removed.
+  /// \param handler The handler to remove; it is no longer the preferred
+  /// handler, and handlers that passed messages on to it pass them to the
+  /// looper.
+  /// \return true if it was removed; false for nullptr, the looper itself or a
+  /// handler that is not in this looper.
   bool remove_handler(Handler* handler);
   /// Its handlers, itself included.
+  /// \return The number of handlers, at least 1 (the looper itself).
   std::int32_t count_handlers() const;
   /// Handler \a index, nullptr outside.
+  /// \param index The index, 0 for the looper itself.
+  /// \return The handler, not owned; nullptr for an index below 0 or at least
+  /// count_handlers().
   Handler* handler_at(std::int32_t index) const;
   /// The index of \a handler, -1 if it is not here.
+  /// \param handler The handler to look for.
+  /// \return Its index, 0 for the looper itself; -1 if \a handler is not in
+  /// this looper.
   std::int32_t index_of(const Handler* handler) const;
   /// Where messages without a handler go; nullptr means the looper itself.
+  /// \return The preferred handler, not owned; nullptr if none is set, which
+  /// means the looper itself.
   Handler* preferred_handler() const;
   /// Sets it; \a handler must be in this looper.
+  /// \param handler The new preferred handler, in this looper; nullptr for the
+  /// looper itself. A handler of another looper is ignored (an assertion in
+  /// debug builds).
   void set_preferred_handler(Handler* handler);
 
   /// Adds a filter for every message of this looper; it runs before the filters
   /// of the target handler.
+  /// \param filter The filter, taken over by the looper; nullptr adds nothing.
+  /// \return The filter, owned by the looper; nullptr if \a filter was nullptr.
   MessageFilter* add_common_filter(std::unique_ptr<MessageFilter> filter);
   /// Takes \a filter back; nullptr if it is not here.
+  /// \param filter The common filter to remove.
+  /// \return The filter, owned by the caller now; nullptr if it is not a common
+  /// filter of this looper.
   std::unique_ptr<MessageFilter> remove_common_filter(MessageFilter* filter);
   /// The common filters, in order.
+  /// \return The common filters in the order they run, owned by the looper;
+  /// empty for none.
   std::vector<MessageFilter*> common_filter_list() const;
 
   /// The message being dispatched, nullptr between them.
+  /// \return The message being dispatched, owned by the looper and valid during
+  /// its dispatch; nullptr between messages or after detach_current_message().
   Message* current_message() const;
   /// Takes the current message, e.g. to reply later.
+  /// \return The message being dispatched, owned by the caller now; nullptr
+  /// between messages or if it was detached already.
   std::unique_ptr<Message> detach_current_message();
 
   /// Locks it recursively; on its own thread.
+  /// \return true once the calling thread holds the lock.
   bool lock();
   /// Unlocks one level.
   void unlock();
   /// Whether the calling thread holds the lock.
+  /// \return true if the calling thread holds the lock, false otherwise.
   bool is_locked() const;
   /// A message waits in its queue, besides the one being dispatched (Haiku's
   /// IsMessageWaiting()). From any thread; the answer may be old at once.
+  /// \return true if a message is queued, false if the queue is empty.
   bool is_message_waiting() const;
   /// Its thread; std::thread::id() before run().
+  /// \return The id of the looper's thread; std::thread::id() before run()
+  /// (Application: until its loop runs).
   std::thread::id thread() const;
 
  protected:
@@ -162,11 +230,16 @@ class LIBNGUI_EXPORT Looper : public Handler {
   /// loop belongs to the main thread. With \a source it alternates between its
   /// events and the messages; a new message wakes it. The caller keeps the
   /// object.
+  /// \param source The events to handle besides the messages, not owned; must
+  /// outlive the loop. nullptr to handle messages only.
   void run_on_this_thread(EventSource* source = nullptr);
   /// Delivers \a message, made while another message is dispatched (Window's
   /// drops), at once as if it came from the queue: through the common filters
   /// and those of \a target, then dispatch_message(). Meanwhile it is
   /// current_message(); on the looper's thread.
+  /// \param message The message to deliver, taken over; nullptr delivers
+  /// nothing.
+  /// \param target The handler to deliver it to; nullptr delivers nothing.
   void dispatch_nested(std::unique_ptr<Message> message, Handler* target);
 
  private:

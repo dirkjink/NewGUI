@@ -41,16 +41,23 @@ class LIBNGUI_EXPORT Catalog {
   /// The catalog of the .mo file \a data (copied); bad_data if it is none or is
   /// broken, also if its entries share so many bytes that their copies would
   /// take more than four times its size.
+  /// \param data The bytes of a .mo file; copied, so they need not outlive
+  /// the call.
+  /// \return The catalog, shared; ErrorCode::bad_data as above.
   static std::expected<std::shared_ptr<const Catalog>, Error> from_data(
       std::span<const std::byte> data);
   /// The catalog of the .mo file at \a path (UTF-8); io_error if it cannot be
   /// read.
+  /// \param path The file's path, UTF-8.
+  /// \return The catalog, shared; ErrorCode::io_error if the file cannot be
+  /// read, ErrorCode::bad_data if it is no valid .mo file.
   static std::expected<std::shared_ptr<const Catalog>, Error> load(
       std::string_view path);
   /// A catalog that translates every text into a longer, accented form of
   /// itself ("Open" becomes "[Ópéñ~~]"), keeping printf conversions and {...}
   /// placeholders, so that a layout shows where it is too tight or a text is
   /// not translated. Language "x-pseudo", English plural rule.
+  /// \return A new pseudo-localization catalog, shared.
   static std::shared_ptr<const Catalog> pseudo();
 
   /// Frees the translations.
@@ -62,18 +69,32 @@ class LIBNGUI_EXPORT Catalog {
 
   /// The translation of \a string in \a context (or without one), \a string
   /// itself without one; the comment is for translators only.
+  /// \param string The text to translate, as in the source (msgid).
+  /// \param context The gettext context (msgctxt); nullptr for none.
+  /// \param comment A note for translators; ignored here.
+  /// \return The translation, living as long as the catalog; \a string
+  /// itself if there is none.
   const char* get_string(const char* string, const char* context = nullptr,
                          const char* comment = nullptr) const;
   /// The form of the plural message \a singular / \a plural for \a count;
   /// without a translation \a singular for 1, else \a plural.
+  /// \param singular The singular form, as in the source (msgid).
+  /// \param plural The plural form, as in the source (msgid_plural).
+  /// \param count The number that chooses the form, by the catalog's plural
+  /// rule.
+  /// \param context The gettext context (msgctxt); nullptr for none.
+  /// \return The chosen form, living as long as the catalog, or \a singular
+  /// or \a plural as above.
   const char* get_plural_string(const char* singular, const char* plural,
                                 std::uint64_t count,
                                 const char* context = nullptr) const;
 
   /// The language of the catalog (its header's "Language"), e.g. "de"; may be
   /// empty.
+  /// \return The language code; empty if the header names none.
   [[nodiscard]] const std::string& language() const;
   /// The number of translated texts.
+  /// \return The number of translated texts.
   [[nodiscard]] std::size_t count_items() const;
 
  private:

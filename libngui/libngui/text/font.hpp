@@ -60,7 +60,9 @@ struct EdgeInfo {
   float right = 0;  ///< The right edge from the escapement.
 
   /// Both edges equal.
-  bool operator==(const EdgeInfo&) const = default;
+  /// \param other The edges to compare with.
+  /// \return true if both left and right are equal.
+  bool operator==(const EdgeInfo& other) const = default;
 };
 
 /// Extra space after each character, in pixels (Haiku's escapement_delta): \a
@@ -116,99 +118,174 @@ class LIBNGUI_EXPORT Font {
   Font();
 
   /// The font of labels and most controls (be_plain_font).
+  /// \return The plain role's font at its size.
   static Font plain();
   /// The font of titles (be_bold_font).
+  /// \return The bold role's font at its size.
   static Font bold();
   /// The monospaced font (be_fixed_font).
+  /// \return The fixed role's font at its size.
   static Font fixed();
   /// The font of \a role at its size.
+  /// \param role The role whose font to return.
+  /// \return The text system's font of \a role, with its family, style and
+  /// size.
   static Font of_role(FontRole role);
 
   /// Family and style; an empty family keeps the family, an empty style takes
   /// the family's regular style (or its first).
+  /// \param family The family; empty keeps the current one.
+  /// \param style The style; empty for the family's regular or first style.
+  /// \return Nothing on success; ErrorCode::not_found for an unknown family or
+  /// style, which leaves the font unchanged.
   std::expected<void, Error> set_family_and_style(std::string_view family,
                                                   std::string_view style);
   /// The style of \a family that has \a face; an empty family keeps the family.
+  /// \param family The family; empty keeps the current one.
+  /// \param face The face the style must have.
+  /// \return Nothing on success; ErrorCode::not_found if \a family is unknown
+  /// or has no style of \a face, which leaves the font unchanged.
   std::expected<void, Error> set_family_and_face(std::string_view family,
                                                  FontFaceFlags face);
   /// In logical pixels; a size not above 0 or not finite is ignored.
+  /// \param size The new size, in logical pixels.
   void set_size(float size);
   /// How the characters are spaced (FontSpacing).
+  /// \param spacing The new spacing.
   void set_spacing(FontSpacing spacing);
   /// How the characters are spaced; string by default.
+  /// \return The spacing.
   [[nodiscard]] FontSpacing spacing() const;
   /// Draws the glyphs thickened by \a width pixels on each side (0: not; below
   /// 0 or not finite: 0); the advances stay.
+  /// \param width The thickening on each side, in pixels.
   void set_false_bold_width(float width);
   /// The false bold width; 0 by default.
+  /// \return The thickening on each side, in pixels; 0 for none.
   [[nodiscard]] float false_bold_width() const;
   /// The style of the family with \a face (only Bold and Italic choose; other
   /// flags are ignored).
+  /// \param face The face to pick a style for; the font stays as it was if
+  /// the family has no style of that face.
   void set_face(FontFaceFlags face);
 
   /// Its family and style.
+  /// \param family Receives the family; may be nullptr.
+  /// \param style Receives the style; may be nullptr.
   void get_family_and_style(std::string* family, std::string* style) const;
   /// Its size.
+  /// \return The size, in logical pixels.
   [[nodiscard]] float size() const;
   /// The face of its style.
+  /// \return The face; FontFace::regular if the text system does not have the
+  /// font.
   [[nodiscard]] FontFaceFlags face() const;
   /// Whether it is monospaced.
+  /// \return true if the font is monospaced; false also if the text system
+  /// does not have it.
   [[nodiscard]] bool is_fixed() const;
 
   /// Ascent, descent and leading.
+  /// \param height Receives the metrics, in logical pixels; nullptr does
+  /// nothing.
   void get_height(FontHeight* height) const;
   /// The width of \a string (UTF-8).
+  /// \param string The text to measure, UTF-8.
+  /// \return The width, in logical pixels.
   [[nodiscard]] float string_width(std::string_view string) const;
   /// Shortens \a in_out with an ellipsis to fit \a width.
+  /// \param in_out The text, UTF-8; replaced by the shortened text. nullptr
+  /// does nothing.
+  /// \param mode Where the ellipsis goes.
+  /// \param width The width to fit, in logical pixels.
   void truncate_string(std::string* in_out, TruncationMode mode,
                        float width) const;
 
   /// The box every glyph fits in, at the size: the origin on the baseline, y
   /// down.
+  /// \return The box, in logical pixels.
   [[nodiscard]] gfx::Rect bounding_box() const;
   /// truncate_string() of each.
+  /// \param strings The texts, UTF-8.
+  /// \param mode Where the ellipsis goes.
+  /// \param width The width to fit, in logical pixels.
+  /// \return The shortened texts, in the order of \a strings.
   [[nodiscard]] std::vector<std::string> get_truncated_strings(
       std::span<const std::string_view> strings, TruncationMode mode,
       float width) const;
   /// string_width() of each.
+  /// \param strings The texts to measure, UTF-8.
+  /// \return The widths in logical pixels, in the order of \a strings.
   [[nodiscard]] std::vector<float> get_string_widths(
       std::span<const std::string_view> strings) const;
   /// The width of each character in ems (its advance, with \a delta, divided by
   /// the size).
+  /// \param characters The characters, UTF-8.
+  /// \param delta Extra space after each character, in pixels; nullptr for
+  /// none.
+  /// \return One width in ems per character; 0 each if the size is not above
+  /// 0.
   std::vector<float> get_escapements(
       std::string_view characters,
       const EscapementDelta* delta = nullptr) const;
   /// How far each character's glyph reaches beyond its escapement (0 for none).
+  /// \param characters The characters, UTF-8.
+  /// \return One EdgeInfo in ems per character; both 0 for a character
+  /// without an outline.
   [[nodiscard]] std::vector<EdgeInfo> get_edges(
       std::string_view characters) const;
   /// Each character's glyph box in pixels from its own origin (empty for none).
+  /// \param characters The characters, UTF-8.
+  /// \param mode Ignored; both modes give the same.
+  /// \return One box per character, y down.
   [[nodiscard]] std::vector<gfx::Rect> get_bounding_boxes_as_glyphs(
       std::string_view characters,
       FontMetricMode mode = FontMetricMode::screen) const;
   /// Each character's glyph box in pixels from the string's origin.
+  /// \param characters The characters, UTF-8.
+  /// \param mode Ignored; both modes give the same.
+  /// \param delta Extra space after each character, in pixels; nullptr for
+  /// none.
+  /// \return One box per character, y down; empty for a character without a
+  /// glyph.
   std::vector<gfx::Rect> get_bounding_boxes_as_string(
       std::string_view characters, FontMetricMode mode = FontMetricMode::screen,
       const EscapementDelta* delta = nullptr) const;
   /// The box of each string's glyphs (with its delta, if given).
+  /// \param strings The texts, UTF-8.
+  /// \param mode Ignored; both modes give the same.
+  /// \param deltas Extra space after each character, one per string; strings
+  /// beyond its end get none.
+  /// \return One box in pixels per string, from the string's origin, y down;
+  /// `{0, 0, 0, 0}` for a string without glyphs.
   [[nodiscard]] std::vector<gfx::Rect> get_bounding_boxes_for_strings(
       std::span<const std::string_view> strings,
       FontMetricMode mode = FontMetricMode::screen,
       std::span<const EscapementDelta> deltas = {}) const;
   /// Each character's outline at the size from its origin, y down (empty
   /// without one).
+  /// \param characters The characters, UTF-8.
+  /// \return One shape per character, owned by the caller, in pixels.
   [[nodiscard]] std::vector<std::unique_ptr<gfx::Shape>> get_glyph_shapes(
       std::string_view characters) const;
   /// Whether there is a glyph for each character, in this font or, with \a
   /// use_fallbacks, in the text system's fallback fonts.
+  /// \param characters The characters, UTF-8.
+  /// \param use_fallbacks true to count glyphs of the fallback fonts too.
+  /// \return One entry per character: true if it has a glyph.
   [[nodiscard]] std::vector<bool> get_has_glyphs(
       std::string_view characters, bool use_fallbacks = true) const;
 
   /// The blocks of unicode_block_ranges that it has a glyph in (Haiku: those of
   /// its character map); all of them if the text system cannot tell, as Haiku's
   /// when the app_server cannot.
+  /// \return The set of blocks; all bits set if the text system cannot tell.
   [[nodiscard]] UnicodeBlock blocks() const;
   /// Whether it has a glyph for a code point from \a start to \a end; false if
   /// the text system cannot tell.
+  /// \param start The first code point of the range.
+  /// \param end The last code point of the range, inclusive.
+  /// \return true if the font has a glyph in `[start, end]`.
   [[nodiscard]] bool includes_block(char32_t start, char32_t end) const;
 
   /// Adds the font \a index of \a file (a collection has several) to the text
@@ -217,25 +294,43 @@ class LIBNGUI_EXPORT Font {
   /// style exists, not_found or bad_data if the file cannot be read or is no
   /// font, not_supported if the text system cannot add fonts; the font stays as
   /// it was then.
+  /// \param file The font file.
+  /// \param index The font's index in a collection; 0 for a single font.
+  /// \return Nothing on success; ErrorCode::invalid_argument,
+  /// ErrorCode::not_found, ErrorCode::bad_data or ErrorCode::not_supported
+  /// as above.
   std::expected<void, Error> load_font(const std::filesystem::path& file,
                                        std::uint32_t index = 0);
   /// As above, from the bytes of a font file; they are copied.
+  /// \param data The bytes of a font file; copied.
+  /// \param index The font's index in a collection; 0 for a single font.
+  /// \return Nothing on success; the errors of the other overload, bad_data
+  /// for bytes that are no font.
   std::expected<void, Error> load_font(std::span<const std::byte> data,
                                        std::uint32_t index = 0);
   /// Takes the font that load_font() added out of the text system and becomes
   /// the plain font, at its size (Haiku resets the family and style too).
   /// not_found if this font was not loaded or is gone already.
+  /// \return Nothing on success; ErrorCode::not_found as above, which leaves
+  /// the font unchanged.
   std::expected<void, Error> unload_font();
 
   /// The text system's font file and the size: what it measures and shapes.
+  /// \return The spec, with the spacing and false bold width; the text
+  /// system's plain font if it does not have this family and style.
   [[nodiscard]] FontSpec spec() const;
 
   /// Same family, style, size, spacing and false bold.
+  /// \param other The font to compare with.
+  /// \return true if all five are equal.
   bool operator==(const Font& other) const;
 
   /// The font families, in the text system's order.
+  /// \return The family names, each once.
   static std::vector<std::string> families();
   /// The styles of \a family.
+  /// \param family The family's name.
+  /// \return The style names; empty for an unknown family.
   static std::vector<std::string> styles(std::string_view family);
 
  private:

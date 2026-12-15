@@ -61,9 +61,18 @@ class LIBNGUI_TEXT_EXPORT FontTextSystem final : public TextSystem {
   /// The text system with the bundled fonts at \a size, without fonts of the
   /// system; invalid_argument for a size that is not positive, bad_data if a
   /// font cannot be read.
+  /// \param size The size of all roles, in logical pixels.
+  /// \return The text system, owned by the caller; ErrorCode::invalid_argument
+  /// or ErrorCode::bad_data as above.
   static std::expected<std::unique_ptr<FontTextSystem>, Error> create_bundled(
       float size = default_size);
   /// create_bundled() with the fallback fonts \a fonts finds (none if nullptr).
+  /// \param fonts Finds fallback fonts in the system, taken over; nullptr for
+  /// none.
+  /// \param size The size of all roles, in logical pixels.
+  /// \return The text system, owned by the caller; ErrorCode::invalid_argument
+  /// for a size that is not positive, ErrorCode::bad_data if a bundled font
+  /// cannot be read.
   static std::expected<std::unique_ptr<FontTextSystem>, Error> create(
       std::unique_ptr<FontSource> fonts, float size = default_size);
   /// Frees the fonts.
@@ -74,35 +83,64 @@ class LIBNGUI_TEXT_EXPORT FontTextSystem final : public TextSystem {
   FontTextSystem& operator=(FontTextSystem&&) = delete;
 
   /// The size of \a role.
+  /// \param role The font's role.
+  /// \return The size, in logical pixels: the size the system was made with.
   float font_size(FontRole role) const override;
   /// Ascent, descent and leading at that size.
+  /// \param role The font's role.
+  /// \return Ascent, descent and leading, in logical pixels.
   FontHeight height(FontRole role) const override;
   /// The advance of \a text shaped.
+  /// \param text The text, UTF-8.
+  /// \param role The font's role.
+  /// \return The width, in logical pixels, kerning included.
   float string_width(std::string_view text, FontRole role) const override;
   /// Haiku's truncation with "…".
+  /// \param text The text, UTF-8.
+  /// \param width The width to fit, in logical pixels.
+  /// \param mode Where the ellipsis goes.
+  /// \param role The font's role.
+  /// \return The shortened text, UTF-8.
   std::string truncate(std::string_view text, float width, TruncationMode mode,
                        FontRole role) const override;
   /// Glyphs, positions and clusters (byte offsets in \a text) of \a text, in
   /// left-to-right order.
+  /// \param text The text, UTF-8.
+  /// \param role The font's role.
+  /// \return The shaped text, in logical pixels, in one run per font used.
   ShapedText shape(std::string_view text, FontRole role) const override;
   /// Unicode's boundaries (libunibreak): lines after UAX #14, graphemes and
   /// words after UAX #29; malformed UTF-8 is broken at each code point start.
+  /// \param text The text, UTF-8.
+  /// \return text.size() + 1 sets of flags, one per byte offset; the one at i
+  /// is the boundary before byte i.
   std::vector<TextBoundaryFlags> boundaries(
       std::string_view text) const override;
 
   /// UAX #9 with SheenBidi; one left-to-right run if the paragraph has no
   /// right-to-left characters.
+  /// \param paragraph The paragraph, UTF-8.
+  /// \param line_start The byte offset of the line's start in \a paragraph.
+  /// \param line_end The byte offset after the line's end in \a paragraph.
+  /// \return The runs, with offsets in \a paragraph, in visual order.
   std::vector<DirectionRun> visual_runs(std::string_view paragraph,
                                         std::size_t line_start,
                                         std::size_t line_end) const override;
   /// UAX #9, rules P2 and P3, with SheenBidi.
+  /// \param paragraph The paragraph, UTF-8.
+  /// \return The direction of its first strong character; left to right
+  /// without one.
   TextDirection paragraph_direction(std::string_view paragraph) const override;
 
   /// "Noto Sans" Regular (font 1) and Bold (font 2), "Noto Sans Mono" Regular
   /// (font 3), "Liberation Sans" Regular (font 4) and Bold (font 5),
   /// "Liberation Mono" Regular (font 6), then the system's.
+  /// \return The families and styles, the bundled ones first.
   std::vector<FontFamilyStyle> styles() const override;
   /// The style from styles(), looked up by name.
+  /// \param family The family, e.g. "Noto Sans"; compared exactly.
+  /// \param style The style, e.g. "Bold"; compared exactly.
+  /// \return The style; std::nullopt if it has no font for it.
   std::optional<FontFamilyStyle> style(std::string_view family,
                                        std::string_view style) const override;
   /// The current look's font of \a role if it names a bundled one
@@ -110,13 +148,22 @@ class LIBNGUI_TEXT_EXPORT FontTextSystem final : public TextSystem {
   /// fonts 4 to 6), else font 1, 2 or 3 (Noto); at the size of the text system.
   /// What a Liberation font lacks comes from Noto (its role's first), then from
   /// the system's fonts.
+  /// \param role The font's role.
+  /// \return The font of \a role at the text system's size.
   FontSpec role_font(FontRole role) const override;
   /// The glyph's outline from HarfBuzz (hb_font_draw_glyph()), quadratic curves
   /// as cubic ones.
+  /// \param id The font file.
+  /// \param glyph The glyph index in the font file.
+  /// \param size_px The font size, in logical pixels.
+  /// \return The outline, in logical pixels from the glyph's origin, y down;
+  /// std::nullopt for an unknown font or glyph.
   std::optional<gfx::Path> glyph_outline(gfx::FontId id, std::uint32_t glyph,
                                          float size_px) const override;
   std::vector<FontFile> fonts() const override;
   /// From the font's cmap; an unknown font has the plain font's.
+  /// \param font The font file.
+  /// \return The ranges of code points with a glyph, ascending.
   std::optional<std::vector<CodePointRange>> code_points(
       gfx::FontId font) const override;
   std::expected<FontFamilyStyle, Error> add_font(
@@ -126,6 +173,10 @@ class LIBNGUI_TEXT_EXPORT FontTextSystem final : public TextSystem {
       std::span<const std::byte> data,
       std::uint32_t face_index = 0) const override;
   /// The six bundled fonts, ids 1 to 6, then the fallback fonts loaded so far.
+  /// \param family The family of the font add_font() added.
+  /// \param style Its style.
+  /// \return Nothing once the font is out of styles(); ErrorCode::not_found
+  /// for a bundled font or one that was not added.
   std::expected<void, Error> remove_font(std::string_view family,
                                          std::string_view style) const override;
 
@@ -136,23 +187,43 @@ class LIBNGUI_TEXT_EXPORT FontTextSystem final : public TextSystem {
 
  protected:
   /// The font's ascender, descender and line gap at the size.
+  /// \param spec The font at its size.
+  /// \return Ascent, descent and leading, in logical pixels.
   FontHeight do_height(const FontSpec& spec) const override;
   /// The advance of \a text shaped.
+  /// \param text The text, UTF-8.
+  /// \param spec The font at its size.
+  /// \return The width, in logical pixels.
   float do_string_width(std::string_view text,
                         const FontSpec& spec) const override;
   /// Haiku's truncation with "…".
+  /// \param text The text, UTF-8.
+  /// \param width The width to fit, in logical pixels.
+  /// \param mode Where the ellipsis goes.
+  /// \param spec The font at its size.
+  /// \return The shortened text, UTF-8.
   std::string do_truncate(std::string_view text, float width,
                           TruncationMode mode,
                           const FontSpec& spec) const override;
   /// Glyphs, positions and clusters at the size, in visual order: each
   /// paragraph's runs reordered by the bidirectional algorithm (UAX #9),
   /// right-to-left runs shaped right to left.
+  /// \param text The text, UTF-8.
+  /// \param spec The font at its size.
+  /// \return The shaped text, in logical pixels.
   ShapedText do_shape(std::string_view text,
                       const FontSpec& spec) const override;
   /// One run in \a direction.
+  /// \param text The run, UTF-8.
+  /// \param spec The font at its size.
+  /// \param direction The run's direction.
+  /// \return The shaped run, in logical pixels.
   ShapedText do_shape_run(std::string_view text, const FontSpec& spec,
                           TextDirection direction) const override;
   /// The font's box from its "head" table.
+  /// \param spec The font at its size.
+  /// \return The box, in logical pixels relative to the origin on the
+  /// baseline.
   gfx::Rect do_font_bounds(const FontSpec& spec) const override;
 
  private:

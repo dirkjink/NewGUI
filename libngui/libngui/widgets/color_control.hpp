@@ -37,10 +37,14 @@ enum class ColorControlLayout : std::uint8_t {
 /// components.
 struct LIBNGUI_EXPORT SystemPalette {
   /// The color of \a index.
+  /// \param index The palette index, 0 to 255.
+  /// \return The palette color, opaque.
   static gfx::Color color_for_index(std::uint8_t index);
   /// The index of the palette color nearest to \a color, as Haiku's
   /// BScreen::IndexForColor(): the color reduced to 5 bits a component, then
   /// the closest by Haiku's perceptual distance.
+  /// \param color The color to look up; its alpha is ignored.
+  /// \return The index of the nearest palette color.
   static std::uint8_t index_for_color(const gfx::Color& color);
 };
 
@@ -68,6 +72,14 @@ class LIBNGUI_EXPORT ColorControl : public Control {
  public:
   /// A control with its left top at \a left_top, its cells \a cell_size pixels
   /// at the plain font's 12 points (at least 6), sized to its preferred size.
+  /// \param left_top Its left top corner, in the future parent's coordinates.
+  /// \param layout How many columns of cells it has.
+  /// \param cell_size The size of a cell in logical pixels at 12 points; scaled
+  /// to the plain font's size.
+  /// \param name Its name, as find_view() and scripting look it up.
+  /// \param message The message sent when the color changes, taken over;
+  /// nullptr
+  /// for none.
   ColorControl(gfx::Point left_top, ColorControlLayout layout, float cell_size,
                std::string_view name,
                std::unique_ptr<Message> message = nullptr);
@@ -75,58 +87,92 @@ class LIBNGUI_EXPORT ColorControl : public Control {
   using Control::set_layout;
   /// The packed color; shown in the ramps (or the nearest palette cell) and the
   /// text fields.
+  /// \param value The color packed as Haiku's: `0xRRGGBB00`.
   void set_value(std::int32_t value) override;
   /// \a color, its components rounded to 8 bits.
+  /// \param color The new color; its alpha is ignored.
   void set_value(const gfx::Color& color);
   /// The value as a color, opaque.
+  /// \return The color of the value, with alpha 1.
   [[nodiscard]] gfx::Color value_as_color() const;
 
   /// Also the text fields; disabled, the ramps are dimmed.
+  /// \param enabled true to enable it, false to disable it.
   void set_enabled(bool enabled) override;
   /// Targets the text fields at the control.
   void attached_to_window() override;
   /// A dropped color; a text field's Enter (the three numbers, each at most
   /// 255, invoke).
+  /// \param message The message to handle; owned by the looper, not nullptr.
   void message_received(Message* message) override;
   /// The frame, the ramps or the cells, the selectors.
+  /// \param context The canvas, look and environment to draw with, valid for
+  /// this call only.
   void draw(look::DrawContext& context) override;
   /// Sets the component under it (or the cell) and invokes; tracks the mouse.
+  /// \param where The mouse position, in the control's coordinates.
   void mouse_down(gfx::Point where) override;
   /// While tracking: the same for the clicked ramp.
+  /// \param where The mouse position, in the control's coordinates.
+  /// \param transit Whether the mouse entered, moved inside, left or moved
+  /// outside the control.
+  /// \param drag_message The dragged message; nullptr if nothing is dragged.
   void mouse_moved(gfx::Point where, MouseTransit transit,
                    const Message* drag_message) override;
   /// Ends the tracking.
+  /// \param where The mouse position, in the control's coordinates.
   void mouse_up(gfx::Point where) override;
   /// Chooses and steps a ramp (not in palette mode).
+  /// \param bytes The typed text, UTF-8; arrow keys as their key codes.
   void key_down(std::string_view bytes) override;
 
   /// Cells of \a size at 12 points; resizes to the preferred size.
+  /// \param size The size of a cell in logical pixels at 12 points; scaled to
+  /// the plain font's size.
   virtual void set_cell_size(float size);
   /// The size of a cell.
+  /// \return The size of a cell in logical pixels, as scaled to the plain font,
+  /// at least 6.
   [[nodiscard]] float cell_size() const;
   /// Columns and rows of cells; resizes.
+  /// \param layout How many columns of cells it has.
   virtual void set_layout(ColorControlLayout layout);
   /// Columns and rows of cells.
+  /// \return How many columns of cells it has.
   [[nodiscard]] ColorControlLayout layout() const;
   using Control::layout;
 
   /// NewGUI: the system palette's cells (true) or the ramps (false, the
   /// default); resizes.
+  /// \param palette true for the palette's cells, false for the ramps.
   void set_palette_mode(bool palette);
   /// Whether it shows the palette.
+  /// \return true if it shows the palette's cells, false for the ramps.
   [[nodiscard]] bool is_palette_mode() const;
 
   /// The frame of the cells and the text fields beside it.
+  /// \param width Receives the preferred width, in logical pixels; may be
+  /// nullptr.
+  /// \param height Receives the preferred height, in logical pixels; may be
+  /// nullptr.
   void get_preferred_size(float* width, float* height) override;
   /// Places the text fields and resizes.
   void resize_to_preferred() override;
   /// Focuses the red ramp (not in palette mode).
+  /// \param focused true to take the focus, false to give it up.
   void make_focus(bool focused = true) override;
 
   // Accessibility
   /// Role color_well, the value "#rrggbb"; focus and set_value.
+  /// \param info Filled in; nothing happens if it is nullptr.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
   /// SetValue: "value" as "#rrggbb", which invokes; Focus.
+  /// \param action The action to do; others than set_value and focus go to
+  /// Control::perform_accessible_action().
+  /// \param data For set_value, a string field "value" as `#rrggbb`.
+  /// \return Nothing on success; ErrorCode::not_supported for set_value while
+  /// disabled, ErrorCode::invalid_argument for a missing or malformed
+  /// "value", otherwise the result of Control::perform_accessible_action().
   std::expected<void, Error> perform_accessible_action(
       accessibility::AccessibleAction action, const Message& data) override;
 

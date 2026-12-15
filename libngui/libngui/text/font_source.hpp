@@ -31,6 +31,7 @@ struct FontLocation {
   std::uint32_t face_index = 0;
 
   /// The same file and face.
+  /// \return Whether path and face index are equal.
   bool operator==(const FontLocation&) const = default;
 };
 
@@ -62,16 +63,22 @@ class LIBNGUI_TEXT_EXPORT FontSource {
 
   /// A font that has \a code_point, as like the font \a like as the system can
   /// find; nullopt if it has none.
+  /// \param code_point The Unicode code point the font must have.
+  /// \param like The family and style the font should resemble.
+  /// \return The font's file and face; std::nullopt if the system has no font
+  /// with \a code_point.
   [[nodiscard]] virtual std::optional<FontLocation> fallback(
       char32_t code_point, const FontFamilyStyle& like) const = 0;
   /// The fonts of the system, a family and style once, for Haiku's
   /// get_font_family(); none by default.
+  /// \return The fonts, each family and style once; empty by default.
   [[nodiscard]] virtual std::vector<SourceFont> list() const;
 };
 
 /// The font source of this system: DirectWrite under Windows, CoreText under
 /// macOS, fontconfig under Linux and other Unix systems (if its library is
 /// there), else none (nullptr).
+/// \return The source, owned by the caller; nullptr if the system has none.
 LIBNGUI_TEXT_EXPORT
 std::unique_ptr<FontSource> system_font_source();
 
@@ -87,6 +94,10 @@ std::unique_ptr<FontSource> system_font_source();
 /// and aliases included) and takes the first TrueType or CFF font that has the
 /// character. list() lists those fonts. A variable font stands for its default
 /// instance.
+/// \param config_file The path of a fonts.conf to use instead of the system's
+/// configuration; empty for the system's.
+/// \return The source; ErrorCode::not_supported on other systems or without the
+/// library, ErrorCode::io_error if fontconfig cannot read its configuration.
 LIBNGUI_TEXT_EXPORT
 std::expected<std::unique_ptr<FontSource>, Error> create_fontconfig_source(
     std::string_view config_file = {});
@@ -101,6 +112,8 @@ std::expected<std::unique_ptr<FontSource>, Error> create_fontconfig_source(
 /// without the faces DirectWrite only simulates (an emboldened or slanted
 /// regular face) and fonts that are not local files. A variable font stands for
 /// its default instance.
+/// \return The source; ErrorCode::not_supported on other systems,
+/// ErrorCode::io_error if DirectWrite cannot be started.
 LIBNGUI_TEXT_EXPORT
 std::expected<std::unique_ptr<FontSource>, Error> create_directwrite_source();
 
@@ -121,6 +134,7 @@ std::expected<std::unique_ptr<FontSource>, Error> create_directwrite_source();
 ///  without the system's own (their family starts with "."). The face of a
 ///  collection (.ttc) is found by its PostScript name. A variable font stands
 /// for its default instance.
+/// \return The source; ErrorCode::not_supported on other systems.
 LIBNGUI_TEXT_EXPORT
 std::expected<std::unique_ptr<FontSource>, Error> create_core_text_source();
 

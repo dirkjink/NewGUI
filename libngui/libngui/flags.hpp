@@ -38,40 +38,71 @@ class Flags {
   /// The empty set.
   constexpr Flags() = default;
   /// The set with the single \a flag; implicit, so that an `E` converts.
+  /// \param flag The flag to contain; may itself combine several bits.
   constexpr Flags(E flag);
 
   /// The set whose value is \a bits.
+  /// \param bits The raw bit value; bits without an enumerator are kept.
+  /// \return The set with exactly \a bits.
   static constexpr Flags from_raw(Underlying bits);
   /// The bitwise or of all contained flags.
+  /// \return The raw bit value; 0 for the empty set.
   [[nodiscard]] constexpr Underlying raw() const;
 
   /// All bits of \a flag are set.
+  /// \param flag The flag to test.
+  /// \return true if every bit of \a flag is in the set.
   [[nodiscard]] constexpr bool has(E flag) const;
   /// At least one bit of \a other is set.
+  /// \param other The flags to test.
+  /// \return true if the set shares at least one bit with \a other; false if
+  /// \a other is empty.
   [[nodiscard]] constexpr bool has_any(Flags other) const;
   /// No bit is set.
+  /// \return true if the set is empty.
   [[nodiscard]] constexpr bool is_empty() const;
 
   /// Sets the bits of \a flag, or clears them if \a on is false.
+  /// \param flag The flag to change.
+  /// \param on true to set the bits of \a flag, false to clear them.
+  /// \return This set, for chaining.
   constexpr Flags& set(E flag, bool on = true);
   /// Clears the bits of \a flag.
+  /// \param flag The flag to remove.
+  /// \return This set, for chaining.
   constexpr Flags& clear(E flag);
 
   /// The same bits are set.
+  /// \param other The set to compare with.
+  /// \return true if both sets have the same raw value.
   constexpr bool operator==(const Flags& other) const = default;
   /// Union.
+  /// \param other The set to combine with.
+  /// \return The flags in this set or in \a other.
   constexpr Flags operator|(Flags other) const;
   /// Intersection.
+  /// \param other The set to intersect with.
+  /// \return The flags in both this set and \a other.
   constexpr Flags operator&(Flags other) const;
   /// Symmetric difference.
+  /// \param other The set to compare with.
+  /// \return The flags in exactly one of this set and \a other.
   constexpr Flags operator^(Flags other) const;
   /// Complement over all bits of #Underlying.
+  /// \return The set with every bit flipped, including bits without an
+  /// enumerator.
   constexpr Flags operator~() const;
   /// Adds the flags of \a other.
+  /// \param other The flags to add.
+  /// \return This set.
   constexpr Flags& operator|=(Flags other);
   /// Keeps only the flags also in \a other.
+  /// \param other The flags to keep.
+  /// \return This set.
   constexpr Flags& operator&=(Flags other);
   /// Toggles the flags of \a other.
+  /// \param other The flags to toggle.
+  /// \return This set.
   constexpr Flags& operator^=(Flags other);
 
  private:

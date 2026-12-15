@@ -22,13 +22,17 @@ class LIBNGUI_EXPORT SeparatorItem : public MenuItem {
   SeparatorItem();
 
   /// Does nothing: a separator stays disabled.
+  /// \param enable Ignored.
   void set_enabled(bool enable) override;
 
  protected:
   /// 2 wide; in a column 0.8 times the font size high (even, at least 4); in a
   /// row 2.
+  /// \param width Receives the width in logical pixels; may be nullptr.
+  /// \param height Receives the height in logical pixels; may be nullptr.
   void get_content_size(float* width, float* height) override;
   /// An etched line across the middle.
+  /// \param context The canvas, look and environment to draw with.
   void draw(look::DrawContext& context) override;
 };
 

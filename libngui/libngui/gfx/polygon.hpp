@@ -31,24 +31,43 @@ class LIBNGUI_EXPORT Polygon {
   /// No points.
   Polygon() = default;
   /// A polygon of \a points.
+  /// \param points The corners in order; copied. More than 10 000 000 points
+  /// give an empty polygon.
   explicit Polygon(std::span<const gfx::Point> points);
 
   /// The smallest rectangle around the points.
+  /// \return The half-open rectangle from the smallest to the largest
+  /// coordinates of the points; {0, 0, 0, 0} without points.
   [[nodiscard]] gfx::Rect frame() const;
   /// Appends \a points; nothing beyond 10 000 000 points in all.
+  /// \param points The points to append, in order; copied. If the polygon would
+  /// then have more than 10 000 000 points, none of them is added.
   void add_points(std::span<const gfx::Point> points);
   /// The number of points.
+  /// \return The number of points; 0 for none.
   [[nodiscard]] int32_t count_points() const;
   /// The points.
+  /// \return The points in order; valid until the polygon changes or is
+  /// destroyed.
   [[nodiscard]] std::span<const gfx::Point> points() const;
   /// Scales and moves the points so that \a source becomes \a destination.
+  /// \param source The rectangle that the points are mapped from; an axis of
+  /// zero size maps every coordinate to the start of \a destination on that
+  /// axis.
+  /// \param destination The rectangle that \a source maps onto.
   void map_to(gfx::Rect source, gfx::Rect destination);
 
   /// NewGUI: the polygon as a gfx::Path, closed unless \a closed is false;
   /// empty with fewer than two points.
+  /// \param closed Whether to close the path from the last point back to the
+  /// first.
+  /// \return A path that moves to the first point and draws lines through the
+  /// others; an empty path with fewer than two points.
   [[nodiscard]] gfx::Path to_path(bool closed = true) const;
 
   /// The same points.
+  /// \param other The polygon to compare with.
+  /// \return true if both have the same points in the same order.
   bool operator==(const Polygon& other) const = default;
 
  private:

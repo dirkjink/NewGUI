@@ -26,23 +26,37 @@ struct LIBNGUI_EXPORT Point {
   /// Uninitialized, as a float is; `Point{}` is `(0, 0)`.
   constexpr Point() = default;
   /// The point `(x, y)`.
+  /// \param x Horizontal coordinate, in logical pixels.
+  /// \param y Vertical coordinate, in logical pixels; the y axis points down.
   constexpr Point(float x, float y) : x(x), y(y) {}
 
   /// Exact comparison of both coordinates.
+  /// \param other The point to compare with.
+  /// \return true if both coordinates are exactly equal.
   constexpr bool operator==(const Point& other) const = default;
 
   /// Component-wise sum.
+  /// \param other The point to add.
+  /// \return `(x + other.x, y + other.y)`.
   constexpr Point operator+(const Point& other) const;
   /// Component-wise difference.
+  /// \param other The point to subtract.
+  /// \return `(x - other.x, y - other.y)`.
   constexpr Point operator-(const Point& other) const;
   /// Both coordinates negated.
+  /// \return `(-x, -y)`.
   constexpr Point operator-() const;
   /// Adds \a other component-wise.
+  /// \param other The point to add.
+  /// \return This point, after the addition.
   constexpr Point& operator+=(const Point& other);
   /// Subtracts \a other component-wise.
+  /// \param other The point to subtract.
+  /// \return This point, after the subtraction.
   constexpr Point& operator-=(const Point& other);
 
   /// Neither coordinate is NaN or infinite.
+  /// \return true if both coordinates are finite.
   [[nodiscard]] bool is_finite() const;
 };
 

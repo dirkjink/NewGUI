@@ -37,25 +37,41 @@ class LIBNGUI_EXPORT NumberFormat {
   /// The user's locale.
   NumberFormat();
   /// The locale \a name.
+  /// \param name The locale, in gettext's form or as a BCP 47 tag ("de_DE",
+  /// "de-DE"); empty for the user's locale.
   explicit NumberFormat(std::string_view name);
 
   /// \a value with \a fractionDigits digits after the separator (rounded), or
   /// as few as it needs (-1); "inf" and "nan" as they are.
+  /// \param value The number to write.
+  /// \param fraction_digits The number of digits after the decimal separator,
+  /// at most 50; -1 (any negative value) for as many as \a value needs.
+  /// \return The number with the locale's separators, grouping and minus sign;
+  /// "nan", "inf" or "-inf" for a value that is not finite.
   [[nodiscard]] std::string format(double value,
                                    int fraction_digits = -1) const;
   /// \a value, grouped.
+  /// \param value The number to write.
+  /// \return The number with the locale's grouping separator and minus sign.
   [[nodiscard]] std::string format(std::int64_t value) const;
   /// The number \a text writes in this locale: an optional minus sign (the
   /// locale's or "-") or "+", digits with the grouping separator between them,
   /// an optional decimal separator and fraction; spaces around it. bad_data for
   /// anything else (Haiku's parse(): B_BAD_DATA).
+  /// \param text The text to read.
+  /// \return The number, or ErrorCode::bad_data if \a text is not a number in
+  /// this locale.
   [[nodiscard]] std::expected<double, Error> parse(std::string_view text) const;
 
   /// E.g. "," in German.
+  /// \return The decimal separator; "." if the system gives none.
   [[nodiscard]] const std::string& decimal_separator() const;
   /// E.g. "." in German; empty if the locale does not group.
+  /// \return The grouping separator; empty if the locale does not group.
   [[nodiscard]] const std::string& grouping_separator() const;
   /// Whether the system had the locale (otherwise it writes as "C").
+  /// \return true if the system had the locale, false if numbers are written as
+  /// in "C".
   [[nodiscard]] bool is_system_locale() const;
 
  private:

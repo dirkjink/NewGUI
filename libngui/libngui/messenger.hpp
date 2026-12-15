@@ -48,31 +48,63 @@ class LIBNGUI_EXPORT Messenger {
   /// Targets \a handler in its looper, or, if \a handler is nullptr, the
   /// preferred handler of \a looper; invalid if neither is in a looper. On the
   /// looper's thread, or before it runs.
+  /// \param handler The target handler, not owned; nullptr for the preferred
+  /// handler of \a looper.
+  /// \param looper The target looper, not owned; nullptr for the looper of
+  /// \a handler.
   explicit Messenger(const Handler* handler, const Looper* looper = nullptr);
 
   /// Targets as the constructor does; invalid_argument (the messenger then
   /// invalid) if neither is in a looper, or if \a handler belongs to another
   /// looper than \a looper (Haiku's B_MISMATCHED_VALUES).
+  /// \param handler The target handler, not owned; nullptr for the preferred
+  /// handler of \a looper.
+  /// \param looper The target looper, not owned; nullptr for the looper of
+  /// \a handler.
+  /// \return Nothing on success; ErrorCode::invalid_argument as above.
   std::expected<void, Error> set_to(const Handler* handler,
                                     const Looper* looper = nullptr);
 
   /// The looper exists and accepts messages.
+  /// \return true if the target's looper exists and accepts messages, false
+  /// otherwise.
   [[nodiscard]] bool is_valid() const;
   /// Always true: there are only local targets.
+  /// \return true.
   [[nodiscard]] static bool is_target_local();
 
   /// Sends a message with what = \a command; replies go to \a replyTo.
+  /// \param command The `what` of the message to send.
+  /// \param reply_to The handler that gets replies, not owned; nullptr for
+  /// none.
+  /// \return Nothing on success; ErrorCode::not_found if the looper is gone,
+  /// or the error of queuing the message.
   std::expected<void, Error> send_message(std::uint32_t command,
                                           Handler* reply_to = nullptr) const;
   /// Sends a copy of \a message; not_found if the looper is gone.
+  /// \param message The message to send; a copy is sent.
+  /// \return Nothing on success; ErrorCode::not_found if the looper is gone,
+  /// or the error of queuing the message.
   [[nodiscard]] std::expected<void, Error> send_message(
       const Message& message) const;
   /// As above; replies go to \a replyTo.
+  /// \param message The message to send; a copy is sent.
+  /// \param reply_to Where replies go; an invalid messenger for none.
+  /// \return Nothing on success; ErrorCode::not_found if the looper is gone,
+  /// or the error of queuing the message.
   [[nodiscard]] std::expected<void, Error> send_message(
       const Message& message, const Messenger& reply_to) const;
   /// Sends a copy of \a message and waits for the reply, msg_no_reply if the
   /// message is destroyed unanswered. timed_out after \a replyTimeout;
   /// invalid_argument on the target's own thread, where it would deadlock.
+  /// \param message The message to send; a copy is sent.
+  /// \param reply Receives the reply (msg_no_reply if there is none); must
+  /// not be nullptr.
+  /// \param reply_timeout How long to wait for the reply; infinite_timeout
+  /// for no limit.
+  /// \return Nothing once \a reply is filled in; ErrorCode::invalid_argument
+  /// for a nullptr \a reply or on the target's thread, ErrorCode::not_found
+  /// if the looper is gone, ErrorCode::timed_out without a reply in time.
   std::expected<void, Error> send_message(
       const Message& message, Message* reply,
       std::chrono::microseconds reply_timeout = infinite_timeout) const;
@@ -81,18 +113,28 @@ class LIBNGUI_EXPORT Messenger {
   /// e.g. the application passes a scripting message on to a window
   /// (Looper::detach_current_message()). not_found if the looper is gone: the
   /// message is destroyed, a waiting sender gets msg_no_reply.
+  /// \param message The delivered message to pass on, taken over.
+  /// \return Nothing on success; ErrorCode::invalid_argument for nullptr,
+  /// ErrorCode::not_found if the looper is gone.
   [[nodiscard]] std::expected<void, Error> forward_message(
       std::unique_ptr<Message> message) const;
 
   /// Waits until the target's looper has ended and its object is destroyed;
   /// timed_out after \a timeout.
+  /// \param timeout How long to wait at most; infinite_timeout for no limit.
+  /// \return Nothing once the looper is gone (at once if it already was);
+  /// ErrorCode::invalid_argument on the looper's own thread,
+  /// ErrorCode::timed_out if it still runs after \a timeout.
   [[nodiscard]] std::expected<void, Error> wait_for_looper_quit(
       std::chrono::microseconds timeout = infinite_timeout) const;
 
   /// Same looper and same handler.
+  /// \param other The messenger to compare with.
+  /// \return Whether both target the same handler in the same looper.
   bool operator==(const Messenger& other) const;
   /// A hash that is equal for equal messengers (Haiku's hash_value());
   /// std::hash<Messenger> uses it.
+  /// \return The hash value.
   [[nodiscard]] std::size_t hash_value() const;
 
  private:

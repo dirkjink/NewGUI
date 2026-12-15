@@ -83,6 +83,17 @@ class LIBNGUI_EXPORT FilePanel {
   /// A panel that sends its choice to \a target (nothing without one), starting
   /// in \a directory (the platform's choice if empty). \a modal makes the
   /// dialog modal to the window whose thread calls show().
+  /// \param mode Whether it opens or saves.
+  /// \param target Where the choice goes; an invalid messenger for nowhere.
+  /// \param directory The folder to start in, UTF-8; empty for the
+  /// platform's choice.
+  /// \param node_flavors What an open panel picks (set_node_flavors()).
+  /// \param allow_multiple_selection Whether an open panel lets the user pick
+  /// more than one.
+  /// \param message The message the choice comes in, taken over; nullptr for
+  /// the default.
+  /// \param modal Whether the dialog is modal to the calling window.
+  /// \param hide_when_done Kept for Haiku's API (set_hide_when_done()).
   FilePanel(FilePanelMode mode = FilePanelMode::open, Messenger target = {},
             std::string_view directory = {}, NodeFlavors node_flavors = {},
             bool allow_multiple_selection = true,
@@ -98,41 +109,61 @@ class LIBNGUI_EXPORT FilePanel {
 
   /// Shows the dialog and returns at once; nothing if it shows already.
   /// not_supported without file dialogs.
+  /// \return Nothing if the dialog shows (or already did);
+  /// ErrorCode::not_supported without file dialogs,
+  /// ErrorCode::invalid_argument for a bad filter pattern.
   std::expected<void, Error> show();
   /// Drops the result of the dialog showing (it cannot be closed from here).
   void hide();
   /// A dialog of this panel shows.
+  /// \return true while a dialog of this panel shows, false otherwise.
   bool is_showing() const;
 
   /// Open or Save.
+  /// \return The mode it was made with.
   FilePanelMode panel_mode() const;
   /// Where the choice goes.
+  /// \param target Where the choice goes; an invalid messenger for nowhere.
   void set_target(Messenger target);
   /// The message the choice comes in; nullptr for the default
   /// (msg_refs_received, msg_save_requested).
+  /// \param message The message, taken over; nullptr for the default.
   void set_message(std::unique_ptr<Message> message);
   /// The file name a save panel suggests.
+  /// \param text The file name, UTF-8.
   void set_save_text(std::string_view text);
   /// The label of a button; empty for the system's.
+  /// \param button Which button.
+  /// \param label The label, UTF-8; empty for the system's.
   void set_button_label(FilePanelButton button, std::string_view label);
   /// What an open panel picks: Directory alone picks folders, anything else
   /// files.
+  /// \param flavors The kinds of nodes to pick.
   void set_node_flavors(NodeFlavors flavors);
   /// The folder the next dialog starts in.
+  /// \param directory The folder, UTF-8; empty for the platform's choice.
   void set_panel_directory(std::string_view directory);
   /// The folder the next dialog starts in (Haiku's GetPanelDirectory()).
+  /// \return The folder, UTF-8; empty if none was given.
   std::string panel_directory() const;
   /// Kept for Haiku's API: system dialogs always close when done.
+  /// \param hide_when_done The value hides_when_done() returns; it changes
+  /// nothing else.
   void set_hide_when_done(bool hide_when_done);
   /// See set_hide_when_done().
+  /// \return The value of the last set_hide_when_done() (or of the
+  /// constructor).
   bool hides_when_done() const;
 
   /// NewGUI: the dialog's title (Haiku: window()->set_title()).
+  /// \param title The title, UTF-8; empty for the system's.
   void set_title(std::string_view title);
   /// NewGUI: a choice of files by their extension: \a patterns like "png;jpg"
   /// or "tar.gz" (letters, digits, "-", "_" and ".", without "*."), "*" for
   /// all. show() refuses other patterns (invalid_argument), as the system's
   /// dialogs do. Instead of Haiku's BRefFilter.
+  /// \param name The filter's name, shown in the dialog, e.g. "Images".
+  /// \param patterns The extensions, separated by ";", or "*" for all.
   void add_filter(std::string_view name, std::string_view patterns);
   /// NewGUI: removes the filters.
   void clear_filters();

@@ -33,23 +33,46 @@ namespace ngui::widgets {
 class LIBNGUI_EXPORT DecimalSpinner : public AbstractSpinner {
  public:
   /// A spinner at \a frame that sends \a message.
+  /// \param frame Its frame, in the future parent's coordinates.
+  /// \param name Its name, as find_view() and scripting look it up.
+  /// \param label The label left of the text field; empty for none.
+  /// \param message The message it sends when the value changes; the spinner
+  /// owns it. nullptr for none.
+  /// \param resizing_mode How it follows its parent's size (resizing_mode()).
+  /// \param flags What it asks of its window (flags()).
   DecimalSpinner(gfx::Rect frame, std::string_view name, std::string_view label,
                  std::unique_ptr<Message> message,
                  ResizingMode resizing_mode = follow_left_top,
                  ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /// A spinner for a layout.
+  /// \param name Its name, as find_view() and scripting look it up.
+  /// \param label The label left of the text field; empty for none.
+  /// \param message The message it sends when the value changes; the spinner
+  /// owns it. nullptr for none.
+  /// \param flags What it asks of its window (flags()).
   DecimalSpinner(std::string_view name, std::string_view label,
                  std::unique_ptr<Message> message,
                  ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
 
   /// "suite/vnd.Haiku-decimal-spinner" and the abstract spinner's.
+  /// \param message The message to add the "suites" and "messages" fields to.
+  /// \return Nothing on success; ErrorCode::invalid_argument if \a message is
+  /// nullptr, or the error of adding a field.
   std::expected<void, Error> get_supported_suites(Message* message) override;
   /// Itself for its properties.
+  /// \param message The scripting message being resolved.
+  /// \param index The index of the current specifier in \a message.
+  /// \param specifier The current specifier itself.
+  /// \param form Its form, e.g. direct_specifier or index_specifier.
+  /// \param property The property it names.
+  /// \return This spinner for its own properties, else the abstract
+  /// spinner's answer; nullptr after an error was replied to \a message.
   Handler* resolve_specifier(Message* message, std::int32_t index,
                              const Message& specifier, std::uint32_t form,
                              std::string_view property) override;
   /// Scripting of "MaxValue", "MinValue", "Precision", "Step" and "Value"
   /// (doubles; "Precision" int32).
+  /// \param message The message to handle; owned by the looper, not nullptr.
   void message_received(Message* message) override;
   /// Shows the value.
   void attached_to_window() override;
@@ -60,35 +83,51 @@ class LIBNGUI_EXPORT DecimalSpinner : public AbstractSpinner {
   void decrement() override;
 
   /// Also the buttons, as far as the range allows.
+  /// \param enable true to enable, false to disable.
   void set_enabled(bool enable) override;
 
   /// Digits after the decimal separator.
+  /// \return The number of digits; 2 by default.
   [[nodiscard]] std::uint32_t precision() const;
   /// Sets them (the text follows at the next change).
+  /// \param precision The number of digits after the decimal separator.
   virtual void set_precision(std::uint32_t precision);
   /// The smallest value.
+  /// \return The lower limit; 0 by default.
   [[nodiscard]] double min_value() const;
   /// Sets it; the value is clipped to the range.
+  /// \param min The new lower limit.
   virtual void set_min_value(double min);
   /// The largest value.
+  /// \return The upper limit; 100 by default.
   [[nodiscard]] double max_value() const;
   /// Sets it; the value is clipped to the range.
+  /// \param max The new upper limit.
   virtual void set_max_value(double max);
   /// Both limits.
+  /// \param min Receives the lower limit; may be nullptr.
+  /// \param max Receives the upper limit; may be nullptr.
   void range(double* min, double* max) const;
   /// Sets both limits.
+  /// \param min The new lower limit.
+  /// \param max The new upper limit.
   virtual void set_range(double min, double max);
   /// What a step adds.
+  /// \return The step; 1 by default.
   [[nodiscard]] double step() const;
   /// Sets it.
+  /// \param step What increment() adds and decrement() subtracts.
   virtual void set_step(double step);
 
   /// The value (it hides Control's int32 value()).
+  /// \return The value, within the range.
   [[nodiscard]] double value() const;
   /// As SetValue(double).
+  /// \param value The new value, converted to double.
   void set_value(std::int32_t value) override;
   /// Clipped to the range; shows it, enables the buttons that can still step,
   /// and invokes if it changed.
+  /// \param value The new value; clipped to min_value() and max_value().
   virtual void set_value(double value);
   /// The text in the user's number format, rounded to precision(); text that is
   /// no number is ignored.
@@ -96,6 +135,7 @@ class LIBNGUI_EXPORT DecimalSpinner : public AbstractSpinner {
 
   // Accessibility
   /// Also the value, the limits and the step as numbers.
+  /// \param info Receives the description; nothing happens for nullptr.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
 
  private:

@@ -40,6 +40,8 @@ namespace ngui::widgets {
 class LIBNGUI_EXPORT ListItem {
  public:
   /// An item at \a outline_level.
+  /// \param outline_level Its level in an outline; 0 for the top level.
+  /// \param expanded Whether its subitems show (OutlineListView).
   explicit ListItem(std::uint32_t outline_level = 0, bool expanded = true);
   /// Destroys the item.
   virtual ~ListItem();
@@ -49,10 +51,13 @@ class LIBNGUI_EXPORT ListItem {
   ListItem& operator=(ListItem&&) = delete;
 
   /// Its height in pixels.
+  /// \return Its height, in logical pixels; 0 until set or measured.
   [[nodiscard]] float height() const;
   /// Its width.
+  /// \return Its width, in logical pixels; 0 until set or measured.
   [[nodiscard]] float width() const;
   /// Whether it is selected.
+  /// \return Whether it is selected; false at first.
   [[nodiscard]] bool is_selected() const;
   /// Marks it selected (the list does it).
   void select();
@@ -60,33 +65,51 @@ class LIBNGUI_EXPORT ListItem {
   void deselect();
 
   /// A disabled item cannot be selected.
+  /// \param on true to enable it, false to disable it.
   virtual void set_enabled(bool on);
   /// Whether it is enabled.
+  /// \return Whether it is enabled; true at first.
   [[nodiscard]] bool is_enabled() const;
 
   /// Its height in pixels.
+  /// \param height The new height, in logical pixels.
   void set_height(float height);
   /// Its width.
+  /// \param width The new width, in logical pixels.
   void set_width(float width);
 
   /// Draws it into \a frame of \a owner; \a complete asks for the background
   /// too.
+  /// \param owner The list it is drawn in.
+  /// \param context The canvas, look and environment to draw with; its font is
+  /// the list's.
+  /// \param frame Where to draw it, in \a owner's coordinates.
+  /// \param text_color The text color the list chose.
+  /// \param complete true to draw the background too.
   virtual void draw_item(View* owner, look::DrawContext& context,
                          gfx::Rect frame, const gfx::Color& text_color,
                          bool complete = false) = 0;
   /// Measures it for \a owner: the owner's width and the height of a line of \a
   /// font, the list's (View::set_font()); nullptr for the plain one. As high as
   /// the look makes such a row (ControlLook::list_row_height(), 18.17).
+  /// \param owner The list it is in; not nullptr.
+  /// \param text The text system to measure with.
+  /// \param font The list's font; nullptr for the plain one.
   virtual void update(View* owner, const text::TextSystem& text,
                       const text::Font* font);
 
   /// Whether its subitems show (OutlineListView).
+  /// \return Whether its subitems show; as given to the constructor, true by
+  /// default.
   [[nodiscard]] bool is_expanded() const;
   /// Whether its subitems show.
+  /// \param expanded true to show its subitems.
   void set_expanded(bool expanded);
   /// Its level in an outline.
+  /// \return Its level; 0 for the top level.
   [[nodiscard]] std::uint32_t outline_level() const;
   /// Its level in an outline.
+  /// \param level The new level; 0 for the top level.
   void set_outline_level(std::uint32_t level);
 
  private:

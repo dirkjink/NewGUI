@@ -60,6 +60,8 @@ struct PropertyValue {
 class LIBNGUI_EXPORT PropertyInfo {
  public:
   /// Over \a properties and \a values, which must outlive it.
+  /// \param properties The table of properties; not copied.
+  /// \param values The named values; not copied, may be empty.
   explicit PropertyInfo(std::span<const PropertyInfoEntry> properties,
                         std::span<const PropertyValue> values = {});
 
@@ -67,22 +69,36 @@ class LIBNGUI_EXPORT PropertyInfo {
   /// that has none, if \a index is not 0, the last specifier) and whose
   /// specifiers take \a form; its extraData into \a extraData. -1 if none
   /// matches.
+  /// \param message The scripting message; its `what` is the command.
+  /// \param index The index of the specifier being resolved; 0 is the last one,
+  /// the one the command acts on.
+  /// \param form The specifier's form, e.g. direct_specifier.
+  /// \param property The property the specifier names.
+  /// \param extra_data Receives the matching entry's extra_data; may be
+  /// nullptr, left unchanged if nothing matches.
+  /// \return The index of the matching entry in the table, from 0; -1 if none
+  /// matches.
   std::int32_t find_match(const Message& message, std::int32_t index,
                           std::uint32_t form, std::string_view property,
                           std::uint32_t* extra_data = nullptr) const;
   /// The table.
+  /// \return The entries given to the constructor.
   [[nodiscard]] std::span<const PropertyInfoEntry> properties() const;
   /// Its entries (Haiku's CountProperties()).
+  /// \return The number of entries.
   [[nodiscard]] std::int32_t count_properties() const;
   /// The named values (Haiku's Values()).
+  /// \return The named values given to the constructor; empty if none.
   [[nodiscard]] std::span<const PropertyValue> values() const;
   /// How many there are (Haiku's CountValues()).
+  /// \return The number of named values.
   [[nodiscard]] std::int32_t count_values() const;
   /// The table as a message, one message "property" per entry with "name",
   /// "commands", "specifiers", "usage" and "types", and one message "value" per
   /// named value with "name", "value", "kind" (0 command, 1 type code), "usage"
   /// and "extra"; what msg_get_supported_suites replies in "messages" (Haiku
   /// flattens the PropertyInfo).
+  /// \return The new message, as described above.
   [[nodiscard]] Message to_message() const;
 
  private:
@@ -92,18 +108,28 @@ class LIBNGUI_EXPORT PropertyInfo {
 
 /// The int32 "error" of a scripting reply: 0 for success, otherwise the error's
 /// code plus 1 (Haiku: a status_t).
+/// \param result The outcome of the scripting command.
+/// \return 0 for success, otherwise the ErrorCode's value plus 1.
 LIBNGUI_EXPORT
 std::int32_t scripting_status(const std::expected<void, Error>& result);
 
 /// What a scripting reply says: success, or the error of its "error" and
 /// "message" fields; a msg_message_not_understood without them is
 /// bad_script_syntax.
+/// \param reply The reply to a scripting message.
+/// \return Nothing for success; the Error of the reply's "error" and "message"
+/// fields, or ErrorCode::bad_script_syntax for a msg_message_not_understood
+/// without a known code.
 LIBNGUI_EXPORT
 std::expected<void, Error> scripting_result(const Message& reply);
 
 /// Answers the scripting message \a message with \a error: a
 /// msg_message_not_understood with "error" and "message" (Haiku's
 /// B_MESSAGE_NOT_UNDERSTOOD with B_BAD_SCRIPT_SYNTAX).
+/// \param message The scripting message to answer; the reply goes to its
+/// sender.
+/// \param error The error to report; its code goes into "error" as
+/// scripting_status() makes it, its message into "message".
 LIBNGUI_EXPORT
 void reply_scripting_error(Message& message, const Error& error);
 

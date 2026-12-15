@@ -54,32 +54,50 @@ class LIBNGUI_EXPORT ImageRegistry {
   ImageRegistry& operator=(ImageRegistry&&) = delete;
 
   /// The registry of the process; the one DisplayLists use.
+  /// \return The process-wide registry; it lives until the process ends.
   static ImageRegistry& get_default();
 
   /// A new handle for a copy of \a pixels, with one reference;
   /// ErrorCode::invalid_argument if \a pixels is not valid.
+  /// \param pixels The pixels to copy; the registry keeps no reference to them.
+  /// \return The new handle, whose one reference belongs to the caller, or
+  /// ErrorCode::invalid_argument if \a pixels is not valid.
   std::expected<ImageHandle, Error> add(const extension::PixelData& pixels);
   /// Adds a reference; false (and nothing changes) for an unknown handle.
+  /// \param image The handle to add a reference to.
+  /// \return true if the reference was added, false for an unknown handle.
   bool retain(ImageHandle image);
   /// Gives a reference back; the last one frees the image. Unknown handles are
   /// ignored.
+  /// \param image The handle whose reference is given back.
   void release(ImageHandle image);
 
   /// References of \a image; 0 for an unknown handle.
+  /// \param image The handle to look up.
+  /// \return The number of references; 0 for an unknown handle.
   std::uint32_t reference_count(ImageHandle image) const;
   /// Width and height in pixels, if \a image is known.
+  /// \param image The handle to look up.
+  /// \return Width and height in pixels; std::nullopt for an unknown handle.
   std::optional<Size> pixel_size(ImageHandle image) const;
   /// A copy of the pixels of \a image, if it is known: pixel_size() rows of
   /// RGBA, 8 bits each, not premultiplied, without padding; for export
   /// backends, which encode them themselves.
+  /// \param image The handle to look up.
+  /// \return The RGBA bytes; std::nullopt for an unknown handle.
   std::optional<std::vector<std::uint8_t>> pixels(ImageHandle image) const;
 
   /// The resource of \a backend for \a image, created with
   /// Backend::create_image() on first use; 0 for an unknown handle or if the
   /// backend fails.
+  /// \param image The frontend handle.
+  /// \param backend The backend whose resource is wanted.
+  /// \return The backend's own handle for the image; 0 for an unknown handle or
+  /// if the backend fails.
   ImageHandle backend_image(ImageHandle image, extension::Backend& backend);
   /// Forgets all resources of \a backend, without calling it; for its
   /// destructor.
+  /// \param backend The backend being destroyed; it is not called.
   void detach_backend(extension::Backend& backend);
 
  private:

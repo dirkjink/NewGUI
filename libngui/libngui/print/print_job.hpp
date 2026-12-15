@@ -39,13 +39,25 @@ struct LIBNGUI_EXPORT Paper {
   gfx::Size size;    ///< Width and height in points, portrait.
 
   /// Same name and size.
+  /// \param other The paper to compare with.
+  /// \return Whether name and size are equal.
   bool operator==(const Paper& other) const = default;
 
-  static Paper a4();                     ///< 210 × 297 mm.
-  static Paper a5();                     ///< 148 × 210 mm.
-  static Paper letter();                 ///< US Letter, 8.5 × 11 inches.
-  static Paper legal();                  ///< US Legal, 8.5 × 14 inches.
-  static std::vector<Paper> standard();  ///< The four above, A4 first.
+  /// 210 × 297 mm.
+  /// \return The paper "A4", in points.
+  static Paper a4();
+  /// 148 × 210 mm.
+  /// \return The paper "A5", in points.
+  static Paper a5();
+  /// US Letter, 8.5 × 11 inches.
+  /// \return The paper "Letter", in points.
+  static Paper letter();
+  /// US Legal, 8.5 × 14 inches.
+  /// \return The paper "Legal", in points.
+  static Paper legal();
+  /// The four above, A4 first.
+  /// \return A4, A5, Letter and Legal.
+  static std::vector<Paper> standard();
 };
 
 /// How a page lies on the paper.
@@ -125,21 +137,30 @@ class LIBNGUI_EXPORT PrintService {
   PrintService& operator=(PrintService&&) = delete;
 
   /// The printers there are now.
+  /// \return The printers; empty if there are none.
   [[nodiscard]] virtual std::vector<PrinterInfo> printers() const = 0;
   /// Prints \a pages on the printer of \a settings (its default printer if
   /// empty), \a settings.copies times. not_found for an unknown printer,
   /// not_supported where it cannot print, io_error if the printer or file
   /// fails.
+  /// \param job_name The job's name, as the printer's queue shows it.
+  /// \param pages The pages, in order.
+  /// \param settings The printer, paper, copies and file to print with.
+  /// \return Nothing on success, or the error as above.
   virtual std::expected<void, Error> print(std::string_view job_name,
                                            std::span<const PrintPage> pages,
                                            const PrintSettings& settings) = 0;
   /// Dots per inch of \a printer, for PrintJob::GetResolution(); 300 by
   /// default.
+  /// \param printer The printer's name (PrinterInfo::name).
+  /// \return The resolution, in dots per inch.
   [[nodiscard]] virtual std::int32_t resolution(std::string_view printer) const;
 
   /// The service of the program; nullptr if none is installed.
+  /// \return The installed service, not owned by the caller; nullptr if none.
   static PrintService* get_default();
   /// Installs \a service (nullptr: none); it must outlive its use.
+  /// \param service The service, not owned; nullptr for none.
   static void set_default(PrintService* service);
 };
 
@@ -166,6 +187,7 @@ class LIBNGUI_EXPORT PrintJob {
  public:
   /// A job called \a name with the default settings: A4 upright, margins of
   /// half an inch, the default printer of the print service.
+  /// \param name The job's name, passed to PrintService::print().
   explicit PrintJob(std::string name);
   ~PrintJob();
   PrintJob(const PrintJob&) = delete;
@@ -178,24 +200,43 @@ class LIBNGUI_EXPORT PrintJob {
   /// OK makes its choices the job's settings, then \a done gets true; Cancel or
   /// closing it leaves them, \a done gets false. \a done runs on the panel's
   /// thread, the job must live until then.
+  /// \param done Called with whether the user accepted; may be empty.
+  /// \return The messenger of the panel's window, or the error of starting
+  /// it.
   std::expected<Messenger, Error> config_page(
       std::function<void(bool accepted)> done = nullptr);
   /// As config_page() with the print panel: the printers of the print service,
   /// the file for one that writes files, copies, all pages or a range.
   /// not_supported without a print service.
+  /// \param done Called with whether the user accepted; may be empty.
+  /// \return The messenger of the panel's window; ErrorCode::not_supported
+  /// without a print service, or the error of starting it.
   std::expected<Messenger, Error> config_job(
       std::function<void(bool accepted)> done = nullptr);
 
   /// Starts the job without pages. not_supported without a print service,
   /// not_found if it has no printer of the settings' name.
+  /// \return Nothing on success, or the error as above.
   std::expected<void, Error> begin_job();
   /// Draws \a rect of \a view (its coordinates) and its children on the current
   /// page, the top left corner at \a where (points from printable_rect()'s top
   /// left). On the view's window thread. invalid_argument without a begun job,
   /// a view in a window or a rectangle.
+  /// \param view The view to draw, not owned; must be in a window.
+  /// \param rect The part of \a view to draw, in its coordinates.
+  /// \param where Where the top left corner of \a rect goes, in points from
+  /// printable_rect()'s top left.
+  /// \return Nothing on success; ErrorCode::invalid_argument as above.
   std::expected<void, Error> draw_view(View* view, gfx::Rect rect,
                                        gfx::Point where);
   /// As draw_view() for \a area of a DisplayList, from any thread.
+  /// \param list The list to draw, shared; the job keeps it until it is over.
+  /// \param area The part of \a list to draw, in its logical pixels.
+  /// \param where Where the top left corner of \a area goes, in points from
+  /// printable_rect()'s top left.
+  /// \return Nothing on success; ErrorCode::invalid_argument without a begun
+  /// job, for a nullptr \a list, an empty or not finite \a area or a not
+  /// finite \a where.
   std::expected<void, Error> draw_list(gfx::DisplayListRef list, gfx::Rect area,
                                        gfx::Point where);
   /// Ends the current page; the next drawing starts a new one.
@@ -203,29 +244,45 @@ class LIBNGUI_EXPORT PrintJob {
   /// Ends the current page and prints the job; it is over then.
   /// invalid_argument without a begun job or without pages, else what the
   /// service reports.
+  /// \return Nothing on success, or the error as above.
   std::expected<void, Error> commit_job();
   /// Drops the job and its pages.
   void cancel_job();
   /// Whether the job is begun and not canceled, committed or failed.
+  /// \return true between begin_job() and the end of the job, false
+  /// otherwise.
   [[nodiscard]] bool can_continue() const;
 
   /// The settings (a copy: a panel may change them on its thread).
+  /// \return A copy of the settings.
   [[nodiscard]] PrintSettings settings() const;
   /// Replaces them; copies below 1 become 1, a scale that is not positive 100.
+  /// \param settings The new settings.
   void set_settings(const PrintSettings& settings);
 
   /// The paper as it lies, in points: (0, 0) to its width and height, swapped
   /// in landscape.
+  /// \return The paper's rectangle, in points.
   [[nodiscard]] gfx::Rect paper_rect() const;
   /// The paper inside the margins, in points.
+  /// \return The printable rectangle, in points from the paper's top left;
+  /// never of negative size.
   [[nodiscard]] gfx::Rect printable_rect() const;
   /// The printer's dots per inch.
+  /// \param x_dpi Receives the horizontal dots per inch (300 without a print
+  /// service); may be nullptr.
+  /// \param y_dpi Receives the vertical dots per inch, the same; may be
+  /// nullptr.
   void get_resolution(std::int32_t* x_dpi, std::int32_t* y_dpi) const;
   /// The first page the user wants, from 1.
+  /// \return The first page, at least 1.
   [[nodiscard]] std::int32_t first_page() const;
   /// The last page the user wants.
+  /// \return The last page, at least first_page(); the largest int32 for
+  /// all.
   [[nodiscard]] std::int32_t last_page() const;
   /// The pages so far, the current one included.
+  /// \return The number of pages.
   [[nodiscard]] std::int32_t spooled_pages() const;
 
  private:

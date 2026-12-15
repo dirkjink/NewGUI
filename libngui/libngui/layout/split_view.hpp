@@ -37,88 +37,169 @@ namespace ngui::layout {
 class LIBNGUI_EXPORT SplitView : public View {
  public:
   /// A row (Horizontal) or a column (Vertical) for a layout.
+  /// \param orientation Orientation::horizontal for a row,
+  /// Orientation::vertical
+  /// for a column.
+  /// \param spacing The space on both sides of a splitter, in logical pixels or
+  /// a
+  /// spacing constant; the look's default spacing by default.
   SplitView(layout::Orientation orientation = layout::Orientation::horizontal,
             float spacing = use_default_spacing);
 
   /// The insets (pixels or spacing constants).
+  /// \param left The left inset, in logical pixels or a spacing constant.
+  /// \param top The top inset, in logical pixels or a spacing constant.
+  /// \param right The right inset, in logical pixels or a spacing constant.
+  /// \param bottom The bottom inset, in logical pixels or a spacing constant.
   void set_insets(float left, float top, float right, float bottom);
   /// The insets (pixels or spacing constants).
+  /// \param horizontal The left and right inset, in logical pixels or a spacing
+  /// constant.
+  /// \param vertical The top and bottom inset, in logical pixels or a spacing
+  /// constant.
   void set_insets(float horizontal, float vertical);
   /// The insets (pixels or spacing constants).
+  /// \param insets All four insets, in logical pixels or a spacing constant.
   void set_insets(float insets);
   /// The insets, constants resolved; each pointer may be nullptr.
+  /// \param left Receives the left inset in logical pixels; may be nullptr.
+  /// \param top Receives the top inset in logical pixels; may be nullptr.
+  /// \param right Receives the right inset in logical pixels; may be nullptr.
+  /// \param bottom Receives the bottom inset in logical pixels; may be nullptr.
   void get_insets(float* left, float* top, float* right, float* bottom) const;
 
   /// The space on both sides of a splitter.
+  /// \return The spacing in logical pixels, constants resolved.
   [[nodiscard]] float spacing() const;
   /// Sets the spacing (pixels or a spacing constant).
+  /// \param spacing The space on both sides of a splitter, in logical pixels or
+  /// a spacing constant.
   void set_spacing(float spacing);
 
   /// Row or column.
+  /// \return Orientation::horizontal for a row, Orientation::vertical for a
+  /// column.
   [[nodiscard]] layout::Orientation orientation() const;
   /// Makes it a row or a column.
+  /// \param orientation Orientation::horizontal for a row,
+  /// Orientation::vertical for a column.
   void set_orientation(layout::Orientation orientation);
 
   /// The thickness of a splitter (6).
+  /// \return The thickness of a splitter, in logical pixels.
   [[nodiscard]] float splitter_size() const;
   /// Sets the thickness of the splitters.
+  /// \param size The thickness of every splitter, in logical pixels.
   void set_splitter_size(float size);
 
   /// The number of items (not counting splitters).
+  /// \return The number of items.
   [[nodiscard]] std::int32_t count_items() const;
   /// The weight of item \a index; 0 if there is none.
+  /// \param index The item's index, from 0.
+  /// \return The weight; 0 for an index out of range.
   [[nodiscard]] float item_weight(std::int32_t index) const;
   /// The weight of \a item.
+  /// \param item An item of this view.
+  /// \return The weight; 0 for an item that is not in this view.
   float item_weight(LayoutItem* item) const;
   /// Sets the weight of item \a index.
+  /// \param index The item's index, from 0; out of range is ignored.
+  /// \param weight The item's share of the extra space.
+  /// \param invalidate_layout Whether to lay the items out anew.
   void set_item_weight(std::int32_t index, float weight,
                        bool invalidate_layout);
   /// Sets the weight of \a item.
+  /// \param item An item of this view; another item is ignored.
+  /// \param weight The item's share of the extra space; takes
+  /// effect at the next layout.
   void set_item_weight(LayoutItem* item, float weight);
 
   /// Whether item \a index may collapse.
+  /// \param index The item's index, from 0.
+  /// \return true if it may collapse; false for an index out of range.
   [[nodiscard]] bool is_collapsible(std::int32_t index) const;
   /// Whether all items may collapse (true by default).
+  /// \param collapsible Whether the items present now may collapse.
   void set_collapsible(bool collapsible);
   /// Whether item \a index may collapse.
+  /// \param index The item's index, from 0; out of range is ignored.
+  /// \param collapsible Whether it may collapse.
   void set_collapsible(std::int32_t index, bool collapsible);
   /// Whether items \a first to \a last may collapse.
+  /// \param first The first item's index, from 0.
+  /// \param last The last item's index, included; indexes out of range are
+  /// skipped.
+  /// \param collapsible Whether they may collapse.
   void set_collapsible(std::int32_t first, std::int32_t last, bool collapsible);
 
   /// Whether item \a index is collapsed.
+  /// \param index The item's index, from 0.
+  /// \return true if it is collapsed; false for an index out of range.
   [[nodiscard]] bool is_item_collapsed(std::int32_t index) const;
   /// Collapses or shows item \a index.
+  /// \param index The item's index, from 0; out of range is ignored.
+  /// \param collapsed true hides the item, false shows it.
   void set_item_collapsed(std::int32_t index, bool collapsed);
 
   using View::add_child;
   /// Adds \a child at the end with \a weight.
+  /// \param child The view to add; this view takes ownership.
+  /// \param weight Its share of the extra space.
+  /// \return The new item, owned by the layout; nullptr if it was not added.
   LayoutItem* add_child(std::unique_ptr<View> child, float weight);
   /// Adds \a child at \a index with \a weight.
+  /// \param index Where to insert it; out of range (negative included) appends
+  /// it.
+  /// \param child The view to add; this view takes ownership.
+  /// \param weight Its share of the extra space.
+  /// \return The new item, owned by the layout; nullptr if it was not added.
   LayoutItem* add_child(std::int32_t index, std::unique_ptr<View> child,
                         float weight);
   /// Adds \a child at the end with \a weight.
+  /// \param child The item to add; the layout takes ownership.
+  /// \param weight Its share of the extra space.
+  /// \return The item, owned by the layout; nullptr if it was not added.
   LayoutItem* add_child(std::unique_ptr<LayoutItem> child, float weight);
   /// Adds \a child at \a index with \a weight.
+  /// \param index Where to insert it; out of range (negative included) appends
+  /// it.
+  /// \param child The item to add; the layout takes ownership.
+  /// \param weight Its share of the extra space.
+  /// \return The item, owned by the layout; nullptr if it was not added.
   LayoutItem* add_child(std::int32_t index, std::unique_ptr<LayoutItem> child,
                         float weight);
 
   /// Takes its parent's view color.
   void attached_to_window() override;
   /// The splitters, the dragged one pressed.
+  /// \param context The canvas, look and environment to draw with, valid for
+  /// this call only.
   void draw(look::DrawContext& context) override;
   /// Starts dragging the splitter under the mouse.
+  /// \param where The mouse position, in the view's coordinates.
   void mouse_down(gfx::Point where) override;
   /// Ends dragging and lays the items out anew.
+  /// \param where The mouse position; unused.
   void mouse_up(gfx::Point where) override;
   /// Drags the splitter.
+  /// \param where The mouse position, in the view's coordinates.
+  /// \param transit Whether the mouse entered, moved inside or left; unused.
+  /// \param drag_message The dragged message; unused.
   void mouse_moved(gfx::Point where, MouseTransit transit,
                    const Message* drag_message) override;
 
   /// Not allowed: returns nullptr.
+  /// \param layout Ignored and destroyed; the view keeps its own layout.
+  /// \return Always nullptr.
   layout::Layout* set_layout(std::unique_ptr<layout::Layout> layout) override;
 
  protected:
   /// Hook: draws one splitter in \a frame.
+  /// \param context The canvas, look and environment to draw with.
+  /// \param frame The splitter's frame, in the view's coordinates.
+  /// \param orientation The view's orientation.
+  /// \param pressed Whether the splitter is being dragged.
   virtual void draw_splitter(look::DrawContext& context, gfx::Rect frame,
                              layout::Orientation orientation, bool pressed);
 

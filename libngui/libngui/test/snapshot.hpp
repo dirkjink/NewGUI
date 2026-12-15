@@ -34,6 +34,9 @@ struct LIBNGUI_TESTKIT_EXPORT SnapshotSettings {
   /// The defaults, changed by NGUI_SNAPSHOT_DIR, NGUI_SNAPSHOT_REPORT_DIR and
   /// NGUI_UPDATE_SNAPSHOTS=1. \a lookup reads a variable; nullptr reads the
   /// environment of the process.
+  /// \param lookup Returns the value of the named variable, std::nullopt if it
+  /// is not set; nullptr for the process environment.
+  /// \return The settings.
   static SnapshotSettings from_environment(
       const std::function<std::optional<std::string>(const char*)>& lookup =
           nullptr);
@@ -42,12 +45,18 @@ struct LIBNGUI_TESTKIT_EXPORT SnapshotSettings {
 /// The process-wide settings, from the environment at first use; the main of
 /// the GoogleTest adapter applies the command line with
 /// consume_snapshot_flags().
+/// \return The settings, valid for the lifetime of the process; changes made
+/// through the reference apply to later checks.
 LIBNGUI_TESTKIT_EXPORT
 SnapshotSettings& snapshots();
 
 /// Applies and removes the snapshot arguments of a command line:
 /// `--update-snapshots`, `--snapshot-dir=<path>` and
 /// `--snapshot-report-dir=<path>`. They override the environment.
+/// \param argc The argument count; reduced by the removed arguments.
+/// \param argv The arguments as main() gets them, ending in nullptr; the
+/// remaining ones move to the front. nullptr does nothing.
+/// \param settings The settings the arguments change.
 LIBNGUI_TESTKIT_EXPORT
 void consume_snapshot_flags(int& argc, char** argv, SnapshotSettings& settings);
 
@@ -61,6 +70,8 @@ struct LIBNGUI_TESTKIT_EXPORT SnapshotKey {
   float scale = 1;               ///< Scale of the rendering.
 
   /// The file name with \a extension (without dot).
+  /// \param extension The file extension without dot, e.g. "png".
+  /// \return `<name>.<look>.<backend>.<scale>x.<extension>`.
   [[nodiscard]] std::string file_name(std::string_view extension) const;
 };
 
@@ -81,6 +92,7 @@ struct LIBNGUI_TESTKIT_EXPORT SnapshotResult {
   std::filesystem::path report;
 
   /// Not Failed.
+  /// \return true if the outcome is matched or updated.
   [[nodiscard]] bool passed() const;
 };
 
@@ -88,6 +100,11 @@ struct LIBNGUI_TESTKIT_EXPORT SnapshotResult {
 /// missing or different reference fails with a report, or is written in update
 /// mode. A reference within the tolerance is never rewritten, so updates change
 /// only what really changed.
+/// \param settings The directories and whether to update.
+/// \param key What the snapshot is of; gives the reference's file name.
+/// \param actual The rendered image.
+/// \param tolerance How far \a actual may differ from the reference.
+/// \return The outcome; on failure with a message and the report's path.
 LIBNGUI_TESTKIT_EXPORT
 SnapshotResult check_image_snapshot(
     const SnapshotSettings& settings, const SnapshotKey& key,
@@ -96,6 +113,11 @@ SnapshotResult check_image_snapshot(
 /// Compares \a actual with the text reference of \a key (file extension \a
 /// extension), exactly, after converting CR LF to LF in the reference. Failures
 /// report a line diff.
+/// \param settings The directories and whether to update.
+/// \param key What the snapshot is of; gives the reference's file name.
+/// \param extension The reference's file extension without dot.
+/// \param actual The text to compare.
+/// \return The outcome; on failure with a message and the report's path.
 LIBNGUI_TESTKIT_EXPORT
 SnapshotResult check_text_snapshot(const SnapshotSettings& settings,
                                    const SnapshotKey& key,
