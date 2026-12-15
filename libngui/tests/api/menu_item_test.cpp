@@ -17,19 +17,26 @@
 
 #include <gtest/gtest.h>
 
+#include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/error.hpp>
+#include <libngui/gfx/dump.hpp>
+#include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
+#include <libngui/layout/card_layout.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
 #include <libngui/widgets/menu.hpp>
 #include <libngui/widgets/menu_bar.hpp>
+#include <libngui/widgets/menu_field.hpp>
 #include <libngui/widgets/pop_up_menu.hpp>
 #include <libngui/window.hpp>
 
@@ -324,6 +331,166 @@ TEST(MenuBarPartsTest, BordersAndTheMaximumSizeAreKept) {
   EXPECT_EQ(limited, (gfx::Size{100, 10}));
   EXPECT_TRUE(initial_system);
   EXPECT_FALSE(bar.uses_system_menu_bar());
+}
+
+// The display list of \a view as text, recorded anew.
+std::string dump_of(View& view) {
+  const gfx::extension::Caps caps;
+  view.invalidate();
+  return gfx::dump_text(
+      *view.record_tree({.caps = caps,
+                         .palette = look::Palette::current(),
+                         .text = text::TextSystem::get_default(),
+                         .scale = 1}));
+}
+
+TEST(MenuItemTest, AMenuShownAsAViewDrawsItsState) {
+  // What is tested: A menu with One and Two shown as a view in a box
+  // inside a window (not touching its top or bottom), focusable: drawn
+  // enabled, disabled, and enabled with the focus. Then given a card
+  // layout: its minimum, maximum and preferred size; laid out.
+  // Success criteria: Disabled, the labels are drawn in a lighter color
+  // than enabled; with the focus the menu draws as enabled. With the
+  // layout the sizes are the layout's (0 × 0 minimum of an empty card
+  // layout), not the items' (preferred width + 1).
+  // Why it matters: Haiku's BMenu can be a view of its own (e.g. a list
+  // of choices); it draws its state and defers to a layout set on it.
+  //
+  // Given
+  test::FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  Window window({0, 0, 300, 200}, "menus");
+  View* box = window.add_child(std::make_unique<View>(
+      gfx::Rect{0, 10, 300, 190}, "box", follow_left_top, ViewFlags{}));
+  auto owned = std::make_unique<widgets::Menu>("shown");
+  owned->add_item(item("One", 1));
+  owned->add_item(item("Two", 2));
+  owned->set_flags(owned->flags() | ViewFlag::navigable);
+  auto* menu = dynamic_cast<widgets::Menu*>(box->add_child(std::move(owned)));
+  menu->resize_to_preferred();
+  window.layout(false);
+
+  // When
+  const gfx::Size own_minimum = menu->min_size();
+  const std::string enabled = dump_of(*menu);
+  menu->set_enabled(false);
+  const std::string disabled = dump_of(*menu);
+  menu->set_enabled(true);
+  menu->make_focus();
+  const std::string focused = dump_of(*menu);
+  const bool has_focus = menu->is_focus();
+  menu->set_layout(std::make_unique<layout::CardLayout>());
+  const gfx::Size minimum = menu->min_size();
+  const gfx::Size maximum = menu->max_size();
+  const gfx::Size preferred = menu->preferred_size();
+  window.layout(false);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_NE(enabled.find("color=(0 0 0 1) glyphs="), std::string::npos);
+  EXPECT_EQ(disabled.find("color=(0 0 0 1) glyphs="), std::string::npos);
+  EXPECT_NE(disabled.find("glyphs="), std::string::npos);
+  EXPECT_TRUE(has_focus);
+  EXPECT_EQ(focused, enabled);
+  EXPECT_GT(own_minimum.w, 0);
+  EXPECT_EQ(minimum, (gfx::Size{0, 0}));
+  EXPECT_GE(maximum.w, minimum.w);
+  EXPECT_GE(preferred.w, minimum.w);
+}
+
+TEST(MenuItemTest, MenusDescribeThemselvesToAssistiveTechnology) {
+  // What is tested: A menu with One, a separator, Two (disabled) and the
+  // submenu Sub: its accessible info and items, enabled and disabled;
+  // a null info and a null item list.
+  // Success criteria: The menu is a menu, disabled only when it is.
+  // Enabled, One and Sub can be clicked, Two is disabled, the separator
+  // is a splitter, Sub is collapsed. Disabled, every item is disabled and
+  // none can be clicked. The null arguments are ignored.
+  // Why it matters: Screen readers read menus from this; a disabled menu
+  // must not offer items that do nothing.
+  //
+  // Given
+  test::FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::Menu menu("menu");
+  menu.add_item(item("One", 1));
+  menu.add_separator_item();
+  menu.add_item(item("Two", 2));
+  menu.item_at(2)->set_enabled(false);
+  auto sub = std::make_unique<widgets::Menu>("Sub");
+  sub->add_item(item("Inner", 3));
+  menu.add_item(std::move(sub));
+  const auto describe = [&menu] {
+    accessibility::AccessibleInfo info;
+    menu.get_accessible_info(&info);
+    std::vector<accessibility::AccessibleItem> items;
+    menu.get_accessible_items(&items);
+    std::string out = info.states.has(accessibility::AccessibleState::disabled)
+                          ? "menu disabled:"
+                          : "menu:";
+    for (const accessibility::AccessibleItem& entry : items) {
+      out += " ";
+      out += entry.info.role == accessibility::AccessibleRole::splitter
+                 ? "|"
+                 : entry.info.name;
+      if (entry.info.states.has(accessibility::AccessibleState::disabled)) {
+        out += "(disabled)";
+      }
+      if (entry.info.states.has(accessibility::AccessibleState::collapsed)) {
+        out += "(collapsed)";
+      }
+      if (entry.info.actions.has(accessibility::AccessibleAction::click)) {
+        out += "(click)";
+      }
+    }
+    return out;
+  };
+
+  // When
+  const std::string enabled = describe();
+  menu.set_enabled(false);
+  const std::string disabled = describe();
+  menu.get_accessible_info(nullptr);
+  menu.get_accessible_items(nullptr);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(enabled, "menu: One(click) | Two(disabled) Sub(collapsed)(click)");
+  EXPECT_EQ(disabled,
+            "menu disabled: One(disabled) | Two(disabled) "
+            "Sub(disabled)(collapsed)");
+}
+
+TEST(MenuItemTest, ModesAndStatesReachTheirOwners) {
+  // What is tested: A pop-up menu in radio mode with labels from the
+  // marked item: set_radio_mode(false). A menu field's menu disabled
+  // through the menu.
+  // Success criteria: Leaving radio mode ends the labels from the marked
+  // item. The field is disabled with its menu.
+  // Why it matters: Haiku's SetRadioMode(false) turns off
+  // SetLabelFromMarked(), which needs it; a field whose menu is disabled
+  // must not look as if it could be opened.
+  //
+  // Given
+  test::FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::PopUpMenu radio("radio");
+  auto choices = std::make_unique<widgets::PopUpMenu>("choices");
+  choices->add_item(item("A", 1));
+  const widgets::MenuField field({0, 0, 200, 20}, "field",
+                                 "Field:", std::move(choices));
+
+  // When
+  const bool from_marked = radio.is_label_from_marked();
+  radio.set_radio_mode(false);
+  field.menu()->set_enabled(false);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_TRUE(from_marked);
+  EXPECT_FALSE(radio.is_radio_mode());
+  EXPECT_FALSE(radio.is_label_from_marked());
+  EXPECT_FALSE(field.is_enabled());
 }
 
 }  // namespace
