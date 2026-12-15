@@ -236,6 +236,13 @@ class Source {
     send(target, "XdndEnter", (5L << 24) | 1, 0, 0, 0);
   }
 
+  // Offers up to three \a types in XdndEnter itself, without a type list.
+  void enter_inline(::Window target, const std::array<Atom, 3>& types) {
+    (void)XSetSelectionOwner(display_, selection_, window_, CurrentTime);
+    send(target, "XdndEnter", 5L << 24, static_cast<long>(types[0]),
+         static_cast<long>(types[1]), static_cast<long>(types[2]));
+  }
+
   // The next client message of \a type, serving requests for the data
   // (\a serve: the bytes of a type) meanwhile; false after \a timeout.
   template <typename Serve>
@@ -1434,6 +1441,84 @@ TEST(SdlX11DragDropTest, ADropWhoseSourceStopsKeepsNoLaterDrop) {
   const std::scoped_lock guard(lock);
   EXPECT_EQ(dropped.what, msg_simple_data);
   EXPECT_EQ(dropped.get_string("paths", ""), "/tmp/b.txt");
+}
+
+TEST(SdlX11DragDropTest, ADragThatLeavesDropsNothingAndTheNextOneDrops) {
+  // What is tested: An application on the SDL platform with SDL's X11
+  // driver and a window "Drops" with a view; the test, as another
+  // program, offers text/plain in XdndEnter itself (no type list), moves
+  // over the window and leaves without dropping; then offers nothing and
+  // text/uri-list in XdndEnter, moves over the window and drops
+  // file:///tmp/b.zip.
+  // Success criteria: The window answers both positions (XdndStatus);
+  // the second drag ends with XdndFinished (accepted) and the view gets
+  // msg_simple_data with the path "/tmp/b.zip" and no text of the first
+  // drag's type. Skipped without an X server.
+  // Why it matters: Most sources name their types in XdndEnter; a drag
+  // that only passes over a window must end there without data, and must
+  // not leave anything behind for the next drag.
+  //
+  // Given
+  Display* display = open_display();
+  if (display == nullptr) {
+    GTEST_SKIP() << "no X server";
+  }
+  Source source(display);
+  const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
+  RunningApp app;
+  if (app.platform() == nullptr) {
+    GTEST_SKIP() << "no X11 video";
+  }
+  std::mutex lock;
+  Message dropped;
+  std::atomic<bool> done = false;
+  auto owned = std::make_unique<DropWindow>(lock, dropped, done);
+  owned->show();
+  (void)Looper::run(std::move(owned));
+  const ::Window target = window_of(app, "Drops");
+  ASSERT_NE(target, 0U);
+  const auto serve = [](const std::string& type) -> std::string {
+    return type == "text/uri-list" ? "file:///tmp/b.zip\r\n" : "text";
+  };
+  int root_x = 0;
+  int root_y = 0;
+  ::Window child = 0;
+  (void)XTranslateCoordinates(display, target, DefaultRootWindow(display), 50,
+                              40, &root_x, &root_y, &child);
+  const auto move_over = [&] {
+    source.send(target, "XdndPosition", 0,
+                (static_cast<long>(root_x) << 16) | root_y, CurrentTime,
+                static_cast<long>(source.intern("XdndActionCopy")));
+  };
+
+  // When
+  source.enter_inline(target, {source.intern("text/plain"), 0, 0});
+  move_over();
+  XClientMessageEvent passing{};
+  const bool passed = source.wait_for("XdndStatus", serve, &passing);
+  source.send(target, "XdndLeave", 0, 0, 0, 0);
+  source.enter_inline(target, {0, source.intern("text/uri-list"), 0});
+  move_over();
+  XClientMessageEvent status{};
+  const bool answered = source.wait_for("XdndStatus", serve, &status);
+  source.send(target, "XdndDrop", 0, CurrentTime, 0, 0);
+  XClientMessageEvent finished{};
+  const bool ended = source.wait_for("XdndFinished", serve, &finished);
+  const auto wait_end = std::chrono::steady_clock::now() + 5s;
+  while (!done && std::chrono::steady_clock::now() < wait_end) {
+    std::this_thread::sleep_for(10ms);
+  }
+
+  // Then
+  EXPECT_TRUE(passed);
+  ASSERT_TRUE(answered);
+  ASSERT_TRUE(ended);
+  EXPECT_EQ(client_longs(finished)[1] & 1, 1);
+  ASSERT_TRUE(done);
+  const std::scoped_lock guard(lock);
+  EXPECT_EQ(dropped.what, msg_simple_data);
+  EXPECT_EQ(dropped.get_string("paths", ""), "/tmp/b.zip");
+  EXPECT_FALSE(dropped.has_string("text"));
 }
 
 }  // namespace
