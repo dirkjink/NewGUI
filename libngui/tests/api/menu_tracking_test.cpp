@@ -1179,10 +1179,12 @@ TEST(MenuTrackingTest, AFieldOpensItsMenuAtAChoiceInASubmenu) {
 
 TEST(MenuTrackingTest, DisabledItemsAndTitlesTakeNothing) {
   // What is tested: A sticky pop-up menu whose items One and Two are both
-  // disabled, triggers off: Down, "o", Enter, Escape. A bar with M and the
+  // disabled, triggers off: the mouse over One, Enter, Down, "o", Enter,
+  // Escape. A bar with M and the
   // disabled menu Off: M opened with a click, the mouse over Off's title,
   // pressed and released there, then over M again; Escape.
-  // Success criteria: In the pop-up menu Down finds nothing to select,
+  // Success criteria: In the pop-up menu the mouse selects nothing, Down
+  // finds nothing to select,
   // "o" is no trigger, Enter chooses nothing: the menu stays open until
   // Escape, which ends it without a choice. Over Off M's menu closes and
   // Off's does not open, also not with the click; the menus stay sticky,
@@ -1207,6 +1209,8 @@ TEST(MenuTrackingTest, DisabledItemsAndTitlesTakeNothing) {
 
   // When
   session.go({50, 50});
+  session.mouse(msg_mouse_moved, session.middle_of({"One"}, true), 0);
+  session.key(keys::enter);
   session.key(keys::down_arrow);
   session.type("o");
   session.key(keys::enter);

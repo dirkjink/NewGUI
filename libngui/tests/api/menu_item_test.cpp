@@ -173,11 +173,12 @@ TEST(MenuItemTest, ALooseItemWorksWithoutAMenu) {
   // What is tested: An item in no menu: is_enabled(), set_trigger("x"),
   // set_trigger(0); invoke() with an explicit message to a looper,
   // disabled, and without any message; shortcut() without asking for the
-  // modifiers.
+  // modifiers; set_shortcut() to Option+M.
   // Success criteria: It is enabled until disabled. The trigger is what
   // was set, then none. The explicit message arrives (not the item's),
   // with index -1; disabled it is "not_supported", without a message
-  // "invalid_argument". shortcut() gives the key alone.
+  // "invalid_argument". shortcut() gives the key alone; the new shortcut
+  // is kept with its modifiers, though no window has it.
   // Why it matters: Items are made, set up and sometimes invoked before
   // they are added to a menu, as in Haiku.
   //
@@ -206,6 +207,9 @@ TEST(MenuItemTest, ALooseItemWorksWithoutAMenu) {
   const bool disabled = loose.is_enabled();
   const std::expected<void, Error> refused = loose.invoke(&explicit_message);
   const std::uint32_t key = loose.shortcut();
+  loose.set_shortcut('M', Modifier::option);
+  ModifierFlags modifiers;
+  const std::uint32_t changed_key = loose.shortcut(&modifiers);
   (void)target.send_message(msg_quit_requested);
   (void)target.wait_for_looper_quit(std::chrono::seconds(5));
 
@@ -223,16 +227,19 @@ TEST(MenuItemTest, ALooseItemWorksWithoutAMenu) {
   ASSERT_FALSE(refused.has_value());
   EXPECT_EQ(refused.error().code, ErrorCode::not_supported);
   EXPECT_EQ(key, static_cast<std::uint32_t>('L'));
+  EXPECT_EQ(changed_key, static_cast<std::uint32_t>('M'));
+  EXPECT_EQ(modifiers, ModifierFlags(Modifier::option));
 }
 
 TEST(MenuItemTest, ShortcutsFollowTheirItemInAWindow) {
   // What is tested: An item Save (Command+S) in a menu of a bar in a
   // window; set_shortcut() to Option+D while installed; set_shortcut(0)
-  // with Shift.
+  // with Shift; set_shortcut('O') on the item Open, which had none.
   // Success criteria: The window has Command+S at first. After the change
   // it has Command+Option+D and no longer Command+S (shortcuts of the
   // window always include Command). After set_shortcut(0) it has neither,
-  // and the item has no key and no modifiers.
+  // and the item has no key and no modifiers. Open's new shortcut is the
+  // window's (Command+O).
   // Why it matters: Haiku's BMenuItem::SetShortcut() replaces the
   // window's shortcut of an installed item; a stale one would still fire.
   //
@@ -247,6 +254,10 @@ TEST(MenuItemTest, ShortcutsFollowTheirItemInAWindow) {
       "Save", std::make_unique<Message>(1), 'S');
   widgets::MenuItem* save = owned.get();
   file->add_item(std::move(owned));
+  auto plain =
+      std::make_unique<widgets::MenuItem>("Open", std::make_unique<Message>(2));
+  widgets::MenuItem* open = plain.get();
+  file->add_item(std::move(plain));
   bar->add_item(std::move(file));
   window.add_child(std::move(bar));
 
@@ -259,6 +270,8 @@ TEST(MenuItemTest, ShortcutsFollowTheirItemInAWindow) {
   save->set_shortcut(0, Modifier::shift);
   const bool after_none = window.has_shortcut(
       'd', ModifierFlags(Modifier::command) | Modifier::option);
+  open->set_shortcut('O', {});
+  const bool open_added = window.has_shortcut('o', Modifier::command);
   ModifierFlags modifiers = Modifier::control;
   const std::uint32_t key = save->shortcut(&modifiers);
   text::TextSystem::set_default(nullptr);
@@ -268,6 +281,7 @@ TEST(MenuItemTest, ShortcutsFollowTheirItemInAWindow) {
   EXPECT_FALSE(old_one);
   EXPECT_TRUE(new_one);
   EXPECT_FALSE(after_none);
+  EXPECT_TRUE(open_added);
   EXPECT_EQ(key, 0U);
   EXPECT_EQ(modifiers.raw(), 0U);
 }

@@ -121,13 +121,16 @@ TEST(MenuFieldTest, LayoutItemsOutliveTheirField) {
   // What is tested: Fields for layouts made by the constructors with a
   // name, label, menu and fixed size, and with a label and menu only;
   // the label and menu bar items of the first asked for twice, then the
-  // field destroyed while the items live; set_visible() on the items.
+  // field hidden, then destroyed while the items live; set_visible() and
+  // set_frame() on the items; the label item of a field without a label.
   // Success criteria: The second request gives no item. While the field
   // lives the items are visible and have its sizes (the label 6 bytes of
   // 7 pixels and the spacing wide); set_visible(false) changes nothing.
   // Once the field is gone they are invisible and of size 0 × 0, not a
-  // dangling field's. The field with only a label and menu has no name
-  // and the label.
+  // dangling field's; they keep a frame set then. Hidden, the field's
+  // items are invisible too. The label item of a field without a label
+  // needs no room. The field with only a label and menu has no name and
+  // the label.
   // Why it matters: A layout may keep the items longer than the field
   // (Haiku's BMenuField::LabelLayoutItem); they must not reach it then.
   //
@@ -150,7 +153,14 @@ TEST(MenuFieldTest, LayoutItemsOutliveTheirField) {
   const bool bar_visible = bar->is_visible();
   const gfx::Size label_size = label->min_size();
   const gfx::Size bar_size = bar->min_size();
+  field->hide();
+  const bool hidden_label_visible = label->is_visible();
+  const bool hidden_bar_visible = bar->is_visible();
   field.reset();
+  label->set_frame({0, 0, 50, 20});
+  bar->set_frame({50, 0, 150, 20});
+  widgets::MenuField unlabeled("", choices({"C"}));
+  const gfx::Size no_label = unlabeled.create_label_layout_item()->min_size();
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -160,6 +170,10 @@ TEST(MenuFieldTest, LayoutItemsOutliveTheirField) {
   EXPECT_TRUE(bar_visible);
   EXPECT_GE(label_size.w, 6 * 7);
   EXPECT_GT(bar_size.w, 0);
+  EXPECT_FALSE(hidden_label_visible);
+  EXPECT_FALSE(hidden_bar_visible);
+  EXPECT_EQ(label->frame(), (gfx::Rect{0, 0, 50, 20}));
+  EXPECT_EQ(no_label, (gfx::Size{0, 0}));
   EXPECT_FALSE(label->is_visible());
   EXPECT_FALSE(bar->is_visible());
   EXPECT_EQ(label->min_size(), (gfx::Size{0, 0}));
@@ -212,7 +226,8 @@ TEST(MenuFieldTest, TheFieldStartsWithTheFirstEnabledChoice) {
   // Success criteria: The first shows "C", the first enabled item that
   // is no separator. With nothing to show, the field's item has the
   // menu's name. Without a menu there is none (menu() is nullptr), and
-  // the field still works.
+  // the field still works: assistive technology gets its label and no
+  // value.
   // Why it matters: Haiku's BMenuField shows the marked item, else the
   // first one that could be chosen.
   //
@@ -231,6 +246,8 @@ TEST(MenuFieldTest, TheFieldStartsWithTheFirstEnabledChoice) {
   const widgets::MenuField none({0, 0, 200, 20}, "none",
                                 "None:", std::move(disabled));
   const widgets::MenuField empty({0, 0, 200, 20}, "empty", "Empty:", nullptr);
+  accessibility::AccessibleInfo info;
+  empty.get_accessible_info(&info);
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -239,6 +256,8 @@ TEST(MenuFieldTest, TheFieldStartsWithTheFirstEnabledChoice) {
   EXPECT_EQ(empty.menu(), nullptr);
   EXPECT_EQ(empty.menu_item(), nullptr);
   EXPECT_EQ(empty.label(), "Empty:");
+  EXPECT_EQ(info.name, "Empty:");
+  EXPECT_TRUE(info.value.empty());
 }
 
 // The display list of \a view as text.
