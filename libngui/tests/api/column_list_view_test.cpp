@@ -2550,4 +2550,54 @@ TEST(ColumnListViewTest, OnlyWhatIsInViewIsDrawn) {
   EXPECT_EQ(scrolled_rows.find(glyphs_of("s00")), std::string::npos);
 }
 
+TEST(ColumnListViewTest, ColumnsRemovedWhilePressedAreForgotten) {
+  // What is tested: A list with the columns Name, Size and Kind and no
+  //   rows, its titles and rows driven directly: the rows drawn; the title
+  //   Size pressed, Size removed, the mouse released there; the right edge
+  //   of Name pressed, Name removed, the mouse moved and released; then
+  //   the titles and the rows told that the colors changed.
+  // Success criteria: Empty rows draw no field. A column removed while
+  //   its title or edge is pressed is let go: the release sorts nothing
+  //   and the move resizes nothing. Other messages pass on to the views'
+  //   default handling.
+  // Why it matters: Applications change columns at any time, also during
+  //   a drag; the titles must not use a column that is gone.
+  //
+  // Given
+  ListFixture fixture;
+  widgets::ColumnListView& list = fixture.list();
+  auto kind =
+      std::make_unique<widgets::StringColumn>("Kind", 80.0F, 20.0F, 400.0F);
+  widgets::Column* kind_column = kind.get();
+  list.add_column(std::move(kind), 2);
+  View* titles = list.child_at(1);
+  View* rows = list.scroll_view();
+  const float y = titles_height / 2;
+  Message colors(msg_colors_updated);
+
+  // When
+  const std::string empty = recorded(*rows);
+  titles->mouse_down({150, y});
+  const std::unique_ptr<widgets::Column> size =
+      list.remove_column(fixture.size());
+  titles->mouse_up({150, y});
+  const std::int32_t sorted_after_size = list.count_sort_columns();
+  titles->mouse_down({115, y});
+  const std::unique_ptr<widgets::Column> name =
+      list.remove_column(fixture.name());
+  titles->mouse_moved({200, y}, MouseTransit::inside, nullptr);
+  titles->mouse_up({200, y});
+  titles->message_received(&colors);
+  rows->message_received(&colors);
+
+  // Then
+  EXPECT_EQ(empty.find("glyphs="), std::string::npos);
+  EXPECT_NE(size, nullptr);
+  EXPECT_NE(name, nullptr);
+  EXPECT_EQ(sorted_after_size, 0);
+  EXPECT_EQ(list.count_sort_columns(), 0);
+  EXPECT_EQ(list.count_columns(), 1);
+  EXPECT_EQ(kind_column->width(), 80);
+}
+
 }  // namespace
