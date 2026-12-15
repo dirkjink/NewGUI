@@ -149,7 +149,9 @@ TEST(MenuDrawingTest, TriggersUnderlineWholeCharacters) {
   // "€€", "😀", the byte 0xFF, spaces of several kinds (U+0020, U+00A0,
   // U+2003, U+202F, U+205F, U+3000) before ".", a cut UTF-8 sequence, "Ä"
   // again and an empty label, chosen automatically; and "Paste", "Select"
-  // and "Zoom" given the triggers a, S and q by set_trigger(); drawn.
+  // and "Zoom" given the triggers a, S and q by set_trigger(); "@[`{:"
+  // (ASCII next to the letters and digits) and Tab, CR, U+2000 and U+200A
+  // before "#", chosen automatically; drawn.
   // Success criteria: Without an ASCII letter or digit, the first
   // character that is no space is the trigger, underlined over all its
   // bytes: 14, 21 and 28 pixels from the label's start (13.5), 7 for the
@@ -157,7 +159,8 @@ TEST(MenuDrawingTest, TriggersUnderlineWholeCharacters) {
   // The cut sequence, the Ä already taken and the empty label get none.
   // set_trigger() takes the uppercase letter first, else the lowercase
   // one (Paste: "a" at 20.5, Select: "S"); a letter the label lacks gives
-  // none. trigger() gives back what set_trigger() got.
+  // none. trigger() gives back what set_trigger() got. "@" is the
+  // trigger of "@[`{:", "#" (at 69.5) after the other spaces.
   // Why it matters: Labels in any script get a trigger; the line must
   // cover the character, not a part of its bytes.
   //
@@ -171,7 +174,8 @@ TEST(MenuDrawingTest, TriggersUnderlineWholeCharacters) {
   for (const char* label :
        {"\xc3\x84\xc3\x96", "\xe2\x82\xac\xe2\x82\xac", "\xf0\x9f\x98\x80",
         "\xff", " \xc2\xa0\xe2\x80\x83\xe2\x80\xaf\xe2\x81\x9f\xe3\x80\x80.",
-        "\xe2\x82", "\xc3\x84", "", "Paste", "Select", "Zoom"}) {
+        "\xe2\x82", "\xc3\x84", "", "Paste", "Select", "Zoom",
+        "@[`{:", "\t\r\xe2\x80\x80\xe2\x80\x8a#"}) {
     menu->add_item(item(label));
   }
 
@@ -190,7 +194,9 @@ TEST(MenuDrawingTest, TriggersUnderlineWholeCharacters) {
                                                   {13.5F, 7},
                                                   {118.5F, 7},
                                                   {20.5F, 7},
-                                                  {13.5F, 7}}));
+                                                  {13.5F, 7},
+                                                  {13.5F, 7},
+                                                  {69.5F, 7}}));
   EXPECT_EQ(menu->item_at(8)->trigger(), 'a');
   EXPECT_EQ(menu->item_at(9)->trigger(), 'S');
   EXPECT_EQ(menu->item_at(10)->trigger(), 'q');

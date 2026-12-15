@@ -27,6 +27,7 @@
 
 #include <libngui/gfx/dump.hpp>
 #include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
@@ -253,12 +254,14 @@ std::string dump_of(View& view) {
 TEST(MenuFieldTest, AFieldForALayoutTakesADividerAndALayout) {
   // What is tested: A field for a layout in a window: set_divider(50);
   // focused while outside any window, then in the window; a key without
-  // bytes; a card layout set on it and the window laid out; a field
+  // bytes; its menu bar focused twice and the mouse moved into, inside
+  // and out of it; a card layout set on it and the window laid out; a field
   // without a label drawn; a field "Edge:" drawn, and drawn again with the
   // divider at -1.
   // Success criteria: The divider is 50. The field outside a window takes
   // the focus flag without a window to tell; in the window it has the
-  // focus; the empty key is ignored. With its own layout the field is
+  // focus; the empty key is ignored; the bar takes the focus once and
+  // follows the mouse in and out. With its own layout the field is
   // laid out by it without trouble. Without a label nothing is drawn for
   // it, the menu bar is. "Edge:" is drawn ("E"), but not once the
   // divider is left of the field: its label has no room.
@@ -282,6 +285,14 @@ TEST(MenuFieldTest, AFieldForALayoutTakesADividerAndALayout) {
   field->make_focus(true);
   field->key_down("");
   const bool focused = field->is_focus();
+  widgets::MenuBar* bar = field->menu_bar();
+  bar->make_focus(true);
+  bar->make_focus(true);
+  const bool bar_focused = bar->is_focus();
+  const gfx::Point inside{2, 2};
+  bar->mouse_moved(inside, MouseTransit::entered, nullptr);
+  bar->mouse_moved(inside, MouseTransit::inside, nullptr);
+  bar->mouse_moved(inside, MouseTransit::exited, nullptr);
   field->set_layout(std::make_unique<layout::CardLayout>());
   window.layout(false);
   auto* unlabeled = dynamic_cast<widgets::MenuField*>(
@@ -299,6 +310,7 @@ TEST(MenuFieldTest, AFieldForALayoutTakesADividerAndALayout) {
   // Then
   EXPECT_EQ(field->divider(), 50);
   EXPECT_TRUE(focused);
+  EXPECT_TRUE(bar_focused);
   EXPECT_NE(drawn.find("glyphs="), std::string::npos);
   EXPECT_EQ(drawn.find("origin=(0 "), std::string::npos);
   EXPECT_NE(with_label.find("glyphs=69@"), std::string::npos);

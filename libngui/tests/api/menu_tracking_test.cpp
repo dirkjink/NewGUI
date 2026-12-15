@@ -49,6 +49,7 @@
 #include <libngui/widgets/menu_item.hpp>
 #include <libngui/widgets/pop_up_menu.hpp>
 #include <libngui/widgets/separator_item.hpp>
+#include <libngui/widgets/tool_tip.hpp>
 #include <libngui/window.hpp>
 
 #include "support/fixed_text_system.hpp"
@@ -116,6 +117,9 @@ class TrackWindow : public Window {
     if (message->what == msg_go) {
       widgets::PopUpOptions options;
       options.keep_open = message->get_bool("keep_open", false);
+      if (message->has_rect("open_rect")) {
+        options.click_to_open = message->get_rect("open_rect", {});
+      }
       options.auto_invoke = true;
       const auto went = popup_->go(
           message->get_point("where", {0, 0}), options,
@@ -277,6 +281,11 @@ class Session {
     Message message(msg_go);
     (void)message.add_point("where", where);
     (void)message.add_bool("keep_open", keep_open);
+    (void)messenger_.send_message(message);
+    (void)driver_.wait_for_idle();
+  }
+
+  void post(const Message& message) {
     (void)messenger_.send_message(message);
     (void)driver_.wait_for_idle();
   }
@@ -1220,6 +1229,64 @@ TEST(MenuTrackingTest, DisabledItemsAndTitlesTakeNothing) {
   // Then
   EXPECT_EQ(counts, (std::vector<std::size_t>{1, 0, 1, 0, 0, 1, 0}));
   EXPECT_EQ(session.log().all(), (std::vector<std::string>{"done none"}));
+}
+
+TEST(MenuTrackingTest, AClickAreaKeepsAPopUpOpenAndMenusCloseATip) {
+  // What is tested: With the mouse pressed at (150, 150), a pop-up menu
+  // opened (not sticky) with the click-to-open area (140, 140)-(160, 160);
+  // after the click time the mouse released at (150, 150). Again, the
+  // mouse released at (200, 200). Then a tooltip shown and the pop-up menu
+  // opened.
+  // Success criteria: Released in the area the menu stays open (sticky)
+  // until Escape; released outside the area and the menu, it closes. Both
+  // end without a choice. The tooltip closes when the menu opens: one
+  // popup before and after.
+  // Why it matters: Haiku's Go() with an open rectangle lets a press on
+  // a button open its menu for a later click; a tooltip must not cover
+  // open menus.
+  //
+  // Given
+  auto popup = std::make_unique<widgets::PopUpMenu>("popup", false, false);
+  popup->add_item(item("One", 1));
+  Session session({800, 600}, {0, 0, 300, 300}, bar_of(300, {}),
+                  std::move(popup));
+  const auto go_pressed = [&session] {
+    session.mouse(msg_mouse_moved, {150, 150}, 0);
+    session.mouse(msg_mouse_down, {150, 150}, 1);
+    Message message(msg_go);
+    (void)message.add_point("where", {50, 50});
+    (void)message.add_bool("keep_open", false);
+    (void)message.add_rect("open_rect", {140, 140, 160, 160});
+    session.post(message);
+    (void)session.driver().advance(600ms);
+  };
+  std::vector<std::size_t> counts;
+  const auto note = [&] { counts.push_back(session.popups().size()); };
+
+  // When
+  go_pressed();
+  note();
+  session.mouse(msg_mouse_up, {150, 150}, 0);
+  note();
+  session.key(keys::escape);
+  go_pressed();
+  session.mouse(msg_mouse_moved, {200, 200}, 1);
+  session.mouse(msg_mouse_up, {200, 200}, 0);
+  note();
+  session.run([](TrackWindow& window) {
+    widgets::ToolTipManager::show_tip(
+        std::make_shared<widgets::TextToolTip>("Tip"), {100, 250},
+        window.find_view("bar"));
+  });
+  note();
+  session.go({50, 50});
+  note();
+  session.key(keys::escape);
+
+  // Then
+  EXPECT_EQ(counts, (std::vector<std::size_t>{1, 1, 0, 1, 1}));
+  EXPECT_EQ(session.log().all(),
+            (std::vector<std::string>{"done none", "done none", "done none"}));
 }
 
 }  // namespace
