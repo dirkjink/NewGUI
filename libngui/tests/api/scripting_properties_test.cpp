@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <limits>
 #include <memory>
+#include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -23,6 +24,7 @@
 #include <libngui/application.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/test/driver.hpp>
+#include <libngui/view.hpp>
 #include <libngui/widgets/check_box.hpp>
 #include <libngui/widgets/group_box.hpp>
 #include <libngui/widgets/list_view.hpp>
@@ -545,6 +547,102 @@ TEST(ScriptingPropertiesTest, ListsSelectAndInvokeByScript) {
   EXPECT_EQ(scripting_result(beyond).error().code, ErrorCode::out_of_range);
   EXPECT_EQ(scripting_result(overflowing).error().code,
             ErrorCode::out_of_range);
+}
+
+TEST(ScriptingPropertiesTest, SuitesFailOnFieldsOfAnotherType) {
+  // What is tested: get_supported_suites() of a view, a window and an
+  // application: with nullptr, with a message whose "suites" is an
+  // int32, with one whose "messages" is an int32, and with an empty one.
+  // Success criteria: nullptr is invalid_argument; the fields of another
+  // type give an error (the type mismatch of add_string() and
+  // add_message()); the empty message gets the object's suite first and
+  // those of the classes it derives from after it.
+  // Why it matters: A subclass adds its own suites and calls its base; an
+  // error on the way must come back to the caller (ngui-hey) instead of
+  // an answer that lacks suites without saying so.
+  //
+  // Given
+  const TestEnvironment environment;
+  Application app("application/x-vnd.ngui-scripting-suites-test");
+  Window window({0, 0, 100, 100}, "suites", WindowLook::titled);
+  View view({0, 0, 10, 10}, "view", follow_left_top, ViewFlags());
+  const auto taken = [](std::string_view field) {
+    Message message;
+    (void)message.add_int32(field, 1);
+    return message;
+  };
+  const std::vector<Handler*> handlers = {&view, &window, &app};
+
+  // When
+  std::vector<bool> without;
+  std::vector<bool> suites_taken;
+  std::vector<bool> messages_taken;
+  std::vector<std::string> first;
+  std::vector<std::string> last;
+  for (Handler* handler : handlers) {
+    const auto none = handler->get_supported_suites(nullptr);
+    without.push_back(!none.has_value() &&
+                      none.error().code == ErrorCode::invalid_argument);
+    Message suites = taken("suites");
+    suites_taken.push_back(!handler->get_supported_suites(&suites).has_value());
+    Message messages = taken("messages");
+    messages_taken.push_back(
+        !handler->get_supported_suites(&messages).has_value());
+    Message all;
+    (void)handler->get_supported_suites(&all);
+    first.emplace_back(all.get_string("suites", ""));
+    const std::int32_t count =
+        all.get_info("suites")
+            .transform([](const FieldInfo& info) { return info.count; })
+            .value_or(0);
+    last.emplace_back(all.find_string("suites", count - 1).value_or(""));
+  }
+
+  // Then
+  EXPECT_EQ(without, (std::vector<bool>{true, true, true}));
+  EXPECT_EQ(suites_taken, (std::vector<bool>{true, true, true}));
+  EXPECT_EQ(messages_taken, (std::vector<bool>{true, true, true}));
+  EXPECT_EQ(first, (std::vector<std::string>{"suite/vnd.Be-view",
+                                             "suite/vnd.Be-window",
+                                             "suite/vnd.Be-application"}));
+  EXPECT_EQ(last, (std::vector<std::string>{"suite/vnd.Be-handler",
+                                            "suite/vnd.Be-handler",
+                                            "suite/vnd.Be-handler"}));
+}
+
+TEST(ScriptingPropertiesTest, TheApplicationPassesOnWhatItDoesNotKnow) {
+  // What is tested: Scripting messages to the application: its "Suites";
+  // a msg_get_property whose only specifier is "Handler" 0, which leaves
+  // no specifier for the application; "Name" of the window 5 from the end
+  // when there is one window.
+  // Success criteria: The suites are the application's, then the
+  // looper's; the message without a specifier left is not understood
+  // (bad_script_syntax); the window from the end is out_of_range.
+  // Why it matters: What the application does not answer itself goes to
+  // its base classes, as in Haiku; ngui-hey must get an answer for each.
+  //
+  // Given
+  Session session;
+  Message no_property(msg_get_property);
+  (void)no_property.add_specifier("Handler", 0);
+  Message from_the_end = script(msg_get_property, {{.property = "Name"}});
+  Message reverse(reverse_index_specifier);
+  (void)reverse.add_string("property", "Window");
+  (void)reverse.add_int32("index", 5);
+  (void)from_the_end.add_specifier(reverse);
+
+  // When
+  const Message suites = session.get({{.property = "Suites"}});
+  const Message nothing_left = session.ask(no_property);
+  const Message too_far = session.ask(from_the_end);
+
+  // Then
+  EXPECT_EQ(suites.get_string("suites", ""), "suite/vnd.Be-application");
+  EXPECT_EQ(suites.find_string("suites", 1).value_or(""),
+            "suite/vnd.Be-looper");
+  EXPECT_EQ(scripting_result(nothing_left).error().code,
+            ErrorCode::bad_script_syntax);
+  EXPECT_EQ(scripting_result(too_far).error().code, ErrorCode::out_of_range);
 }
 
 }  // namespace

@@ -113,4 +113,41 @@ TEST(CursorStateTest, BadHotSpotsAndR5DataOutOfRangeAreHandled) {
   EXPECT_FALSE(cursor == from_small);
 }
 
+TEST(CursorStateTest, ImageCursorsCompareByTheirPixels) {
+  // What is tested: The CursorSpecs of two cursors made from the same
+  // 2 × 2 bitmap, of a copy of one, of a cursor from another bitmap and of
+  // a system cursor, compared.
+  // Success criteria: Cursors of equal pixels are equal although their
+  // images are separate; a copy equals its original; other pixels and a
+  // system cursor are not equal to an image cursor, either way round.
+  // Why it matters: The cursor state shows a cursor on the platform only
+  // when it changes; image cursors made anew for each view must not be
+  // set again and again, and a different one must not be skipped.
+  //
+  // Given
+  gfx::Bitmap bitmap({0, 0, 2, 2}, gfx::ColorSpace::rgba32);
+  bitmap.bits()[3] = 255;
+  gfx::Bitmap other({0, 0, 2, 2}, gfx::ColorSpace::rgba32);
+  other.bits()[7] = 255;
+
+  // When
+  const platform::extension::CursorSpec first = Cursor(bitmap, {0, 0}).shape();
+  const platform::extension::CursorSpec second = Cursor(bitmap, {0, 0}).shape();
+  // The copy is under test.
+  // NOLINTNEXTLINE(performance-unnecessary-copy-initialization)
+  const platform::extension::CursorSpec copy = first;
+  const platform::extension::CursorSpec different =
+      Cursor(other, {0, 0}).shape();
+  const platform::extension::CursorSpec system =
+      Cursor(StandardCursor::system_default).shape();
+
+  // Then
+  EXPECT_NE(first.image, second.image);
+  EXPECT_TRUE(first == second);
+  EXPECT_TRUE(first == copy);
+  EXPECT_FALSE(first == different);
+  EXPECT_FALSE(first == system);
+  EXPECT_FALSE(system == first);
+}
+
 }  // namespace

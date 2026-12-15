@@ -22,6 +22,7 @@
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
 
+#include <array>
 #include <cstdint>
 #include <expected>
 #include <memory>
@@ -204,6 +205,91 @@ TEST(ApplicationSettingsTest, DroppedFilesArriveAsOneRefsReceived) {
   EXPECT_EQ(
       record->all_received(),
       (std::vector<std::string>{"refs:/tmp/a,/tmp/b,", "marker", "stop"}));
+}
+
+// An application that records its arguments, the marker and the end.
+class ArgumentsApp : public Application {
+ public:
+  ArgumentsApp(std::shared_ptr<LooperRecord> record, int argc, char** argv)
+      : Application("application/x-vnd.ngui-arguments-test", argc, argv),
+        record_(std::move(record)) {}
+
+  void argv_received(std::span<const std::string> arguments) override {
+    std::string joined;
+    for (const std::string& argument : arguments) {
+      joined += argument + ",";
+    }
+    record_->add("argv:" + joined);
+  }
+
+  void message_received(Message* message) override {
+    if (message->what == msg_marker) {
+      record_->add("marker");
+      return;
+    }
+    if (message->what == msg_stop_app) {
+      record_->add("stop");
+      quit();
+      return;
+    }
+    Application::message_received(message);
+  }
+
+ private:
+  std::shared_ptr<LooperRecord> record_;
+};
+
+TEST(ApplicationSettingsTest, ArgumentsArriveAndMetadataWaitsForTheStart) {
+  // What is tested: An application made with argc 1; then one made with
+  // the arguments "prog", nullptr and "file.txt" that runs: its metadata
+  // set before and while it runs; msg_refs_received, which it does not
+  // override, sent while it runs.
+  // Success criteria: The first gets no arguments; the second gets
+  // "file.txt" alone in argv_received(), the program's name and the null
+  // argument left out; the metadata is taken before the start and refused
+  // with invalid_argument while it runs, keeping the first; the default
+  // refs_received() ignores its message and the application goes on.
+  // Why it matters: main() passes its arguments as it got them; the
+  // window system reads the metadata when the application starts, so a
+  // change later would never show.
+  //
+  // Given
+  {
+    std::string name = "prog";
+    std::array<char*, 2> just_the_name = {name.data(), nullptr};
+    const Application alone("application/x-vnd.ngui-arguments-test", 1,
+                            just_the_name.data());
+    EXPECT_TRUE(alone.init_check().has_value());
+  }
+  auto record = std::make_shared<LooperRecord>();
+  std::string name = "prog";
+  std::string file = "file.txt";
+  std::array<char*, 4> argv = {name.data(), nullptr, file.data(), nullptr};
+  ArgumentsApp app(record, 3, argv.data());
+  const auto before =
+      app.set_app_metadata("Arguments", "1.0", "org.example.Arguments");
+  app.set_pulse_rate(Clock::Time::zero());
+  std::thread runner([&app] { (void)app.run(); });
+  const Messenger target = app_messenger();
+  // run() posts the arguments; messages sent before it could come first
+  ASSERT_TRUE(record->wait_for_entry("argv:file.txt,", 1));
+  ASSERT_TRUE(target.send_message(msg_refs_received).has_value());
+  ASSERT_TRUE(target.send_message(msg_marker).has_value());
+  ASSERT_TRUE(record->wait_for_entry("marker", 1));
+
+  // When
+  const auto running = app.set_app_metadata("Later", "2.0", {});
+  ASSERT_TRUE(target.send_message(msg_stop_app).has_value());
+  ASSERT_TRUE(record->wait_for_entry("stop", 1));
+  runner.join();
+
+  // Then
+  EXPECT_TRUE(before.has_value());
+  ASSERT_FALSE(running.has_value());
+  EXPECT_EQ(running.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(app.app_metadata().name, "Arguments");
+  EXPECT_EQ(record->all_received(),
+            (std::vector<std::string>{"argv:file.txt,", "marker", "stop"}));
 }
 
 // A platform window and a platform with only what they must implement.
