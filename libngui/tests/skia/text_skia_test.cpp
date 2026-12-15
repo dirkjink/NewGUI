@@ -1481,8 +1481,9 @@ std::unique_ptr<gfx::Bitmap> disc_icon() {
       const float dy = static_cast<float>(y) + 0.5F - 8;
       const float coverage =
           std::clamp(7.5F - std::sqrt((dx * dx) + (dy * dy)), 0.0F, 1.0F);
-      const std::span<std::uint8_t> pixel = icon->bits().subspan(
-          static_cast<std::size_t>((y * icon->bytes_per_row()) + (x * 4)), 4);
+      const std::int32_t offset = (y * icon->bytes_per_row()) + (x * 4);
+      const std::span<std::uint8_t> pixel =
+          icon->bits().subspan(static_cast<std::size_t>(offset), 4);
       pixel[0] = 30;
       pixel[1] = 140;
       pixel[2] = 240;
@@ -1835,9 +1836,9 @@ TEST(TextSkiaTest, PictureButtonsMatchTheirSnapshots) {
     const std::span<std::uint8_t> bits = bitmap.bits();
     for (std::int32_t y = 0; y < 32; y++) {
       for (std::int32_t x = 0; x < 32; x++) {
-        const std::span<std::uint8_t> pixel = bits.subspan(
-            static_cast<std::size_t>((y * bitmap.bytes_per_row()) + (x * 4)),
-            4);
+        const std::int32_t offset = (y * bitmap.bytes_per_row()) + (x * 4);
+        const std::span<std::uint8_t> pixel =
+            bits.subspan(static_cast<std::size_t>(offset), 4);
         pixel[0] = 40;
         pixel[1] = static_cast<std::uint8_t>(y * 8);
         pixel[2] = static_cast<std::uint8_t>(x * 8);

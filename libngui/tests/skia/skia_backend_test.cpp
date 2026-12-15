@@ -376,7 +376,8 @@ TEST(SkiaBackendTest, PngsOfBitmapsAwayFromTheOriginKeepEveryPixel) {
   (void)SkiaBackend::add_to_registry(BackendRegistry::get_default());
   ngui::gfx::Bitmap bitmap({4048.1877F, 0, 4219.6436F, 2},
                            ngui::gfx::ColorSpace::rgba32);
-  const std::span<std::uint8_t> last = bitmap.bits().subspan(171 * 4, 4);
+  const std::span<std::uint8_t> last =
+      bitmap.bits().subspan(std::size_t{171} * 4, 4);
   last[2] = 255;
   last[3] = 255;
 
