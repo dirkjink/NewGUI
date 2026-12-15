@@ -329,9 +329,12 @@ Application::Application(std::string_view signature, int argc, char** argv)
     : Looper("application"),
       signature_(signature),
       valid_signature_(is_application_signature(signature)) {
-  for (int i = 1; i < argc && argv != nullptr; i++) {
-    if (argv[i] != nullptr) {
-      arguments_.emplace_back(argv[i]);
+  if (argv != nullptr && argc > 1) {
+    for (const char* argument :
+         std::span(argv, static_cast<std::size_t>(argc)).subspan(1)) {
+      if (argument != nullptr) {
+        arguments_.emplace_back(argument);
+      }
     }
   }
   {

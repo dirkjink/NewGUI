@@ -11,7 +11,9 @@
  */
 #pragma once
 
+#include <cstdint>
 #include <memory>
+#include <span>
 #include <vector>
 
 #include <libngui/layout/private/layouter.hpp>
@@ -52,11 +54,13 @@ class ComplexLayouter : public Layouter {
   using Distances = std::vector<std::int64_t>;
 
   bool layout_elements(std::int32_t size, const Distances& distances,
-                       std::int32_t* sizes);
+                       std::span<std::int32_t> sizes);
   bool add_optimizer_constraints();
   bool add_optimizer_constraint(const Constraint* constraint);
-  bool satisfies_constraints(const std::int32_t* sizes) const;
-  bool satisfies_constraints_sums(std::int32_t* sum_values) const;
+  [[nodiscard]] bool satisfies_constraints(
+      std::span<const std::int32_t> sizes) const;
+  [[nodiscard]] bool satisfies_constraints_sums(
+      std::span<const std::int32_t> sum_values) const;
 
   void validate_layout();
   void add_bound(Distances& distances, std::int32_t from, std::int32_t to,

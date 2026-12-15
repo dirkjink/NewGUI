@@ -133,8 +133,11 @@ std::vector<PrinterInfo> details::cups_printers(const std::string& library) {
   cups_dest_t* dests = nullptr;
   const int count = cups->get_dests(&dests);
   std::vector<PrinterInfo> printers;
-  for (int i = 0; i < count; i++) {
-    const cups_dest_t& dest = dests[i];
+  const std::span<const cups_dest_t> list =
+      dests != nullptr && count > 0
+          ? std::span(dests, static_cast<std::size_t>(count))
+          : std::span<const cups_dest_t>();
+  for (const cups_dest_t& dest : list) {
     if (dest.name == nullptr) {
       continue;
     }

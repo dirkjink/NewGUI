@@ -16,6 +16,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 
 #include <lunasvg.h>
 
@@ -248,23 +249,24 @@ void copy_from_linear(const lunasvg::Bitmap& canvas, gfx::Bitmap& result,
   const std::span<std::uint8_t> bits = result.bits();
   const auto stride = static_cast<std::size_t>(canvas.stride());
   const auto bytes_per_row = static_cast<std::size_t>(result.bytes_per_row());
-  for (int row = 0; row < height; row++) {
-    const std::uint8_t* from =
-        canvas.data() + (static_cast<std::size_t>(row) * stride);
-    std::uint8_t* to =
-        bits.data() + (static_cast<std::size_t>(row) * bytes_per_row);
-    for (int column = 0; column < width; column++) {
-      const std::uint32_t alpha = from[3];
-      for (int component = 0; component < 3; component++) {
+  const std::span<const std::uint8_t> source(
+      canvas.data(), stride * static_cast<std::size_t>(height));
+  const std::size_t row_bytes = static_cast<std::size_t>(width) * 4;
+  for (std::size_t row = 0; std::cmp_less(row, height); row++) {
+    const std::span<const std::uint8_t> from =
+        source.subspan(row * stride, row_bytes);
+    const std::span<std::uint8_t> to =
+        bits.subspan(row * bytes_per_row, row_bytes);
+    for (std::size_t pixel = 0; pixel < row_bytes; pixel += 4) {
+      const std::uint32_t alpha = from[pixel + 3];
+      for (std::size_t component = pixel; component < pixel + 3; component++) {
         const std::uint32_t value =
             alpha == 0 ? 0
                        : std::min<std::uint32_t>(
                              255, (from[component] * 255U + alpha / 2) / alpha);
         to[component] = gamma.inv.at(value);
       }
-      to[3] = static_cast<std::uint8_t>(alpha);
-      from += 4;
-      to += 4;
+      to[pixel + 3] = static_cast<std::uint8_t>(alpha);
     }
   }
 }

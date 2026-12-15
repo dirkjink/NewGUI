@@ -35,8 +35,7 @@ from Haiku's Interface Kit in Haiku's coding style (the port phase, ADR-010).
 converted to this document in stages, one pull request each, in this order:
 formatting (done), file names and header directories (done), names per
 area (done), then the full clang-tidy check list, one check group at a
-time. Until its stage is done, a row marked *(until converted)* below
-describes the code as it is. The table of the new names is
+time (done). The table of the new names is
 [docs/naming/api-names.md](docs/naming/api-names.md).
 
 The section numbers N1 to N6 are NewGUI's; the numbers 1 to 10 are the
@@ -52,7 +51,6 @@ template's.
 | Include order (section 3) | a header another one requires first (`<winsock2.h>` before `<afunix.h>`, `<windows.h>` before `<ole2.h>`, `<X11/Xlib.h>` before `<X11/Xutil.h>`) stands in a group of its own | clang-format sorts inside a group and would put it after the headers that need it |
 | Releases | [docs/RELEASE.md](docs/RELEASE.md), the template's procedure without submodules | NewGUI has none |
 | Directories (section 5, rule 3) | the sources of a platform or an implementation keep a directory of their own below their area (`platform/sdl3/`, `gfx/skia/`, `gfx/blend2d/`, `look/be/`, `look/flat/`, `look/haiku/`), with their internal headers in its `private/` | these directories sort files and open no namespace, as the template's `posix/` |
-| clang-tidy (section 10, Appendix B) *(until converted)* | `bugprone-*`, `clang-analyzer-*`, `cppcoreguidelines-*`, `misc-*`, `modernize-*`, `performance-*`, `portability-*`, `readability-*`, with the exclusions in `.clang-tidy`; `cppcoreguidelines-pro-bounds-pointer-arithmetic` not yet | the check follows in a pull request of its own |
 | `misc-no-recursion` (section 10) | off | views, menus and layouts are trees, DisplayLists and Messages nest, the plural forms are parsed by recursive descent (about 100 functions); where the input comes from outside, a fixed depth limit bounds the recursion and the fuzz targets check it |
 | `readability-redundant-member-init` (section 10) | off | it removes the `{}` of members such as `std::string title{};`; without it, a designated initializer that leaves the member out makes GCC warn (`-Wmissing-field-initializers`) |
 | `modernize-use-std-print` (section 10) | off | `std::print` needs `<print>`, which the libstdc++ of GCC 13, the oldest compiler above, does not have |

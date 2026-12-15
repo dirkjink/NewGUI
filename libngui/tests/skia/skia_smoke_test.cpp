@@ -10,6 +10,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <span>
 
 #include <gtest/gtest.h>
 #include <include/core/SkRefCnt.h>
@@ -87,7 +88,8 @@ TEST(SkiaSmokeTest, EncodesPng) {
   // Then
   ASSERT_TRUE(encoded);
   ASSERT_GE(data->size(), 8U);
-  const auto* bytes = static_cast<const std::uint8_t*>(data->data());
+  const std::span<const std::uint8_t> bytes(
+      static_cast<const std::uint8_t*>(data->data()), data->size());
   const std::array<std::uint8_t, 8> signature = {0x89, 'P',  'N',  'G',
                                                  '\r', '\n', 0x1a, '\n'};
   for (std::size_t i = 0; i < 8; i++) {

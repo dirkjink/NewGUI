@@ -413,7 +413,7 @@ void CompatView::fill_region(const Region* region, Pattern pattern) {
 }
 
 void CompatView::draw_string(const char* string, Point where) {
-  if (string == nullptr || string[0] == '\0') {
+  if (string == nullptr || *string == '\0') {
     return;
   }
   // Shaped by the text subsystem, scaled to the size of the current font,

@@ -19,6 +19,7 @@
 #include <ios>
 #include <memory>
 #include <ostream>
+#include <span>
 #include <sstream>
 #include <utility>
 #include <vector>
@@ -32,7 +33,6 @@
 #include "include/docs/SkPDFDocument.h"
 
 #include <libngui/gfx/skia_backend.hpp>
-#include <libngui/private/byte_view.hpp>
 #include <libngui/text/text_system.hpp>
 
 #include <include/core/SkRefCnt.h>
@@ -227,8 +227,8 @@ std::expected<std::vector<std::byte>, Error> export_pdf(
     return std::unexpected(exported.error());
   }
   const std::string bytes = std::move(out).str();
-  const auto* data = ngui::details::byte_pointer<std::byte>(bytes.data());
-  return std::vector<std::byte>(data, data + bytes.size());
+  const std::span<const std::byte> data = std::as_bytes(std::span(bytes));
+  return std::vector<std::byte>(data.begin(), data.end());
 }
 
 }  // namespace ngui::gfx

@@ -11,6 +11,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -28,7 +29,8 @@ std::vector<std::byte> numbered(std::size_t stride) {
   std::vector<std::byte> bytes(stride * 3, std::byte{0xee});
   for (std::size_t y = 0; y < 3; y++) {
     for (std::size_t x = 0; x < 4; x++) {
-      std::byte* p = bytes.data() + (y * stride) + (x * 4);
+      const std::span<std::byte> p =
+          std::span(bytes).subspan((y * stride) + (x * 4), 4);
       p[0] = static_cast<std::byte>(x);
       p[1] = static_cast<std::byte>(y);
       p[2] = static_cast<std::byte>((10 * x) + y);
@@ -75,9 +77,9 @@ TEST(CpuPresenterTest, OnlyTheDirtyRegionsAreCopied) {
   // Then
   EXPECT_EQ(copied, 3);
   const auto at = [&](int x, int y) {
-    const std::byte* p = target_bytes.data() +
-                         static_cast<std::ptrdiff_t>(y * 16) +
-                         static_cast<std::ptrdiff_t>(x * 4);
+    const int at = (y * 16) + (x * 4);
+    const std::span<const std::byte> p =
+        std::span(target_bytes).subspan(static_cast<std::size_t>(at), 4);
     return std::array<int, 4>{static_cast<int>(p[0]), static_cast<int>(p[1]),
                               static_cast<int>(p[2]), static_cast<int>(p[3])};
   };

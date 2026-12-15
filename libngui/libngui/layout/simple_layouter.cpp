@@ -337,18 +337,19 @@ void SimpleLayouter::validate_min_max() {
 
 // layout_max
 void SimpleLayouter::layout_max() {
-  ElementInfo* infos = elements_.data();
   const std::int32_t count = element_count_;
   if (count == 0) {
     return;
   }
+  const std::span<const ElementInfo> infos =
+      std::span(elements_).first(static_cast<std::size_t>(count));
 
   const std::int32_t additional_space = layout_info_->size - max_;
 
   // layout to the maximum first
-  for (int i = 0; i < count; i++) {
-    layout_info_->elements[static_cast<std::size_t>(infos[i].index)].size =
-        infos[i].max;
+  for (const ElementInfo& info : infos) {
+    layout_info_->elements[static_cast<std::size_t>(info.index)].size =
+        info.max;
   }
 
   // Haiku: "Mmh, distributing according to the weights doesn't look that
@@ -356,10 +357,11 @@ void SimpleLayouter::layout_max() {
 
   // distribute the additional space equally
   std::int64_t sum_size = 0;
-  for (int i = 0; i < count; i++) {
+  std::int64_t done = 0;
+  for (const ElementInfo& info : infos) {
     const std::int64_t old_sum_size = sum_size;
-    sum_size = (std::int64_t)additional_space * (i + 1) / count;
-    layout_info_->elements[static_cast<std::size_t>(infos[i].index)].size +=
+    sum_size = (std::int64_t)additional_space * ++done / count;
+    layout_info_->elements[static_cast<std::size_t>(info.index)].size +=
         std::int32_t(sum_size - old_sum_size);
   }
 }

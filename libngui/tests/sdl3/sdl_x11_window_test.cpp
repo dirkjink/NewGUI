@@ -8,12 +8,14 @@
 // (WM_NORMAL_HINTS). Needs an X server (Xvfb in the CI); without one the
 // test is skipped.
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <memory>
+#include <span>
 #include <string>
 #include <thread>
 #include <utility>
@@ -49,6 +51,20 @@ namespace {
 using namespace ngui;
 using namespace ngui::test;
 using namespace std::chrono_literals;
+
+// SDL's windows, on the main thread.
+std::vector<SDL_Window*> sdl_windows() {
+  int count = 0;
+  SDL_Window** list = SDL_GetWindows(&count);
+  std::vector<SDL_Window*> windows;
+  if (list != nullptr) {
+    const std::span<SDL_Window* const> all(list,
+                                           static_cast<std::size_t>(count));
+    windows.assign(all.begin(), all.end());
+  }
+  SDL_free(static_cast<void*>(list));
+  return windows;
+}
 
 TEST(SdlX11WindowTest, OneLimitedSideLeavesTheOtherFree) {
   // What is tested: SDL's X11 driver; a window "Limited" whose width is
@@ -86,17 +102,14 @@ TEST(SdlX11WindowTest, OneLimitedSideLeavesTheOtherFree) {
   while (handle == 0 && std::chrono::steady_clock::now() < deadline) {
     handle = app.on_main([] {
       ::Window found = 0;
-      int count = 0;
-      SDL_Window** windows = SDL_GetWindows(&count);
-      for (int i = 0; windows != nullptr && i < count; i++) {
-        const char* title = SDL_GetWindowTitle(windows[i]);
+      for (SDL_Window* sdl_window : sdl_windows()) {
+        const char* title = SDL_GetWindowTitle(sdl_window);
         if (title != nullptr && std::strcmp(title, "Limited") == 0) {
           found = static_cast<::Window>(
-              SDL_GetNumberProperty(SDL_GetWindowProperties(windows[i]),
+              SDL_GetNumberProperty(SDL_GetWindowProperties(sdl_window),
                                     SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0));
         }
       }
-      SDL_free(static_cast<void*>(windows));
       return found;
     });
     if (handle == 0) {
@@ -132,17 +145,14 @@ TEST(SdlX11WindowTest, OneLimitedSideLeavesTheOtherFree) {
 ::Window handle_of(RunningApp& app, const char* title) {
   return app.on_main([title] {
     ::Window found = 0;
-    int count = 0;
-    SDL_Window** windows = SDL_GetWindows(&count);
-    for (int i = 0; windows != nullptr && i < count; i++) {
-      const char* own = SDL_GetWindowTitle(windows[i]);
+    for (SDL_Window* sdl_window : sdl_windows()) {
+      const char* own = SDL_GetWindowTitle(sdl_window);
       if (own != nullptr && std::strcmp(own, title) == 0) {
         found = static_cast<::Window>(
-            SDL_GetNumberProperty(SDL_GetWindowProperties(windows[i]),
+            SDL_GetNumberProperty(SDL_GetWindowProperties(sdl_window),
                                   SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0));
       }
     }
-    SDL_free(static_cast<void*>(windows));
     return found;
   });
 }
@@ -160,13 +170,15 @@ bool is_below(Display* display, ::Window lower, ::Window upper) {
   }
   int lower_at = -1;
   int upper_at = -1;
-  for (unsigned int i = 0; i < count; i++) {
-    if (children[i] == lower) {
-      lower_at = static_cast<int>(i);
+  int at = 0;
+  for (const ::Window child : std::span(children, count)) {
+    if (child == lower) {
+      lower_at = at;
     }
-    if (children[i] == upper) {
-      upper_at = static_cast<int>(i);
+    if (child == upper) {
+      upper_at = at;
     }
+    at++;
   }
   if (children != nullptr) {
     XFree(children);
@@ -290,7 +302,7 @@ TEST(SdlX11WindowTest, FloatingWindowsAreUtilityWindows) {
                          &data) == Success &&
       data != nullptr) {
     if (count > 0) {
-      type = ngui::test::property_values<Atom>(data)[0];
+      type = *ngui::test::property_values<Atom>(data);
     }
     XFree(data);
   }
@@ -347,10 +359,9 @@ TEST(SdlX11WindowTest, FloatingWindowsStayAbove) {
                            &actual_type, &format, &count, &after,
                            &data) == Success &&
         data != nullptr) {
-      for (unsigned long i = 0; i < count; i++) {
-        is_above =
-            is_above || ngui::test::property_values<Atom>(data)[i] == above;
-      }
+      const std::span<const Atom> states(
+          ngui::test::property_values<Atom>(data), count);
+      is_above = is_above || std::ranges::find(states, above) != states.end();
       XFree(data);
     }
     if (!is_above) {
@@ -413,10 +424,8 @@ TEST(SdlX11WindowTest, TheNativeHandleIsTheShownWindow) {
           .has_value();
   // the frame is shown on the main thread, before this work
   const auto shown = app.on_main([] {
-    int count = 0;
-    SDL_Window** windows = SDL_GetWindows(&count);
-    SDL_Window* found = count > 0 ? windows[0] : nullptr;
-    SDL_free(static_cast<void*>(windows));
+    const std::vector<SDL_Window*> windows = sdl_windows();
+    SDL_Window* found = windows.empty() ? nullptr : windows.front();
     return found == nullptr ? std::uintptr_t{0}
                             : static_cast<std::uintptr_t>(SDL_GetNumberProperty(
                                   SDL_GetWindowProperties(found),
@@ -464,10 +473,8 @@ TEST(SdlX11WindowTest, TheAppIdNamesTheWindows) {
       *app.platform()->create_platform_window(spec);
   window->show();
   const auto handle = app.on_main([] {
-    int count = 0;
-    SDL_Window** windows = SDL_GetWindows(&count);
-    SDL_Window* found = count > 0 ? windows[0] : nullptr;
-    SDL_free(static_cast<void*>(windows));
+    const std::vector<SDL_Window*> windows = sdl_windows();
+    SDL_Window* found = windows.empty() ? nullptr : windows.front();
     return found == nullptr ? std::uintptr_t{0}
                             : static_cast<std::uintptr_t>(SDL_GetNumberProperty(
                                   SDL_GetWindowProperties(found),

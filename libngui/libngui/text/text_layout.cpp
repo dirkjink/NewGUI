@@ -927,8 +927,8 @@ float TextLayout::measure(const TextSystem& system, std::size_t from,
 void TextLayout::order_runs(const TextSystem& system, Paragraph* paragraph,
                             std::size_t from, std::size_t text_end,
                             std::vector<DirectionRun>* runs) const {
-  const std::string_view text(text_.data() + paragraph->start,
-                              paragraph->end - paragraph->start);
+  const std::string_view text = std::string_view(text_).substr(
+      paragraph->start, paragraph->end - paragraph->start);
   if (!paragraph->left_to_right.has_value()) {
     // NewGUI: a paragraph that is one left-to-right run as a whole
     // has only level 0, and so has each of its lines (UAX #9, L1):
@@ -966,8 +966,8 @@ TextLayout::LineData* TextLayout::visual_line(
        runs.front().direction == TextDirection::right_to_left)) {
     // NewGUI: once for all lines of the paragraph
     if (!paragraph->direction.has_value()) {
-      const std::string_view text(text_.data() + paragraph->start,
-                                  paragraph->end - paragraph->start);
+      const std::string_view text = std::string_view(text_).substr(
+          paragraph->start, paragraph->end - paragraph->start);
       paragraph->direction = system.paragraph_direction(text);
     }
     visual->right_to_left =
@@ -1056,7 +1056,7 @@ float TextLayout::measure_text(const TextSystem& system,
                                std::size_t j, float position,
                                const MeasureOutput& output) const {
   const bool right_to_left = run.direction == TextDirection::right_to_left;
-  const std::string_view piece(text_.data() + i, j - i);
+  const std::string_view piece = std::string_view(text_).substr(i, j - i);
   const TextStyleRun& style = run_at(i);
   const std::vector<float> piece_carets =
       system.caret_positions(piece, style.font, run.direction);

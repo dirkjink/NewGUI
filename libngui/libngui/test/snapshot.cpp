@@ -11,6 +11,7 @@
 #include <libngui/test/image_compare.hpp>
 #include <libngui/test/private/report.hpp>
 
+#include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -22,6 +23,7 @@
 #include <ios>
 #include <iterator>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -143,37 +145,39 @@ SnapshotSettings& snapshots() {
 
 void consume_snapshot_flags(int& argc, char** argv,
                             SnapshotSettings& settings) {
-  const auto value = [](const char* argument,
+  if (argv == nullptr || argc <= 0) {
+    return;
+  }
+  const auto value = [](std::string_view argument,
                         std::string_view prefix) -> const char* {
-    return std::strncmp(argument, prefix.data(), prefix.size()) == 0
-               ? argument + prefix.size()
-               : nullptr;
+    return argument.starts_with(prefix) ? argument.substr(prefix.size()).data()
+                                        : nullptr;
   };
-  int kept = 0;
-  for (int i = 0; i < argc; i++) {
+  // argv[argc] is the null pointer that ends the list.
+  const std::span<char*> arguments(argv, static_cast<std::size_t>(argc) + 1);
+  std::size_t kept = 0;
+  for (std::size_t i = 0; i + 1 < arguments.size(); i++) {
+    char* argument = arguments[i];
     if (i > 0) {
-      if (std::strcmp(argv[i], "--update-snapshots") == 0) {
+      if (std::string_view(argument) == "--update-snapshots") {
         settings.update = true;
         continue;
       }
-      if (const char* path = value(argv[i], "--snapshot-dir=");
+      if (const char* path = value(argument, "--snapshot-dir=");
           path != nullptr) {
         settings.reference_directory = path;
         continue;
       }
-      if (const char* path = value(argv[i], "--snapshot-report-dir=");
+      if (const char* path = value(argument, "--snapshot-report-dir=");
           path != nullptr) {
         settings.report_directory = path;
         continue;
       }
     }
-    argv[kept++] = argv[i];
+    arguments[kept++] = argument;
   }
-  argc = kept;
-  // argv[argc] is the null pointer that ends the list.
-  if (argv != nullptr) {
-    argv[kept] = nullptr;
-  }
+  argc = static_cast<int>(kept);
+  arguments[kept] = nullptr;
 }
 
 std::string SnapshotKey::file_name(std::string_view extension) const {

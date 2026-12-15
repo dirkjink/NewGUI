@@ -92,6 +92,10 @@ using std::nothrow;
 
 namespace ngui::gfx {
 
+// X11's region code, as Haiku took it over: it walks the rectangle buffers
+// with pointers.
+// NOLINTBEGIN(cppcoreguidelines-pro-bounds-pointer-arithmetic)
+
 #ifdef DEBUG
 #include <stdio.h>
 #define LIBNGUI_REGION_ASSERT(expr)                                     \
@@ -1265,5 +1269,7 @@ int Region::Support::x_rect_in_region(const Region* region,
   }
   return scan.ry < prect->bottom ? rectangle_part : rectangle_in;
 }
+
+// NOLINTEND(cppcoreguidelines-pro-bounds-pointer-arithmetic)
 
 }  // namespace ngui::gfx

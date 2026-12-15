@@ -20,6 +20,7 @@
 #include <fstream>
 #include <memory>
 #include <mutex>
+#include <span>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -192,7 +193,9 @@ class Server {
       int length = 0;
       dbus_message_iter_get_fixed_array(&bytes, static_cast<void*>(&data),
                                         &length);
-      call.image_bytes.assign(data, data + length);
+      const std::span<const unsigned char> image_bytes(
+          data, static_cast<std::size_t>(length));
+      call.image_bytes.assign(image_bytes.begin(), image_bytes.end());
     }
   }
 

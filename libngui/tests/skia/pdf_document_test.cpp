@@ -79,8 +79,8 @@ ImageHandle make_picture() {
   std::vector<std::uint8_t> rgba(std::size_t{16} * 16 * 4);
   for (int y = 0; y < 16; y++) {
     for (int x = 0; x < 16; x++) {
-      std::uint8_t* p =
-          rgba.data() + (static_cast<std::size_t>((y * 16) + x) * 4);
+      const std::span<std::uint8_t> p = std::span(rgba).subspan(
+          static_cast<std::size_t>((y * 16) + x) * 4, 4);
       const bool right = x >= 8;
       const bool bottom = y >= 8;
       p[0] = right ? std::uint8_t{255} : std::uint8_t{0};

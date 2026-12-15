@@ -250,16 +250,17 @@ std::vector<float> arguments(std::string_view text) {
     return values;
   }
   const std::string inside(text.substr(open + 1));
-  const char* at = inside.c_str();
-  while (*at != '\0') {
+  std::size_t at = 0;
+  while (at < inside.size()) {
+    const char* start = &inside[at];
     char* end = nullptr;
-    const float value = std::strtof(at, &end);
-    if (end == at) {
+    const float value = std::strtof(start, &end);
+    if (end == start) {
       break;
     }
     values.push_back(value);
-    at = end;
-    while (*at == ',' || *at == ' ') {
+    at += static_cast<std::size_t>(end - start);
+    while (at < inside.size() && (inside[at] == ',' || inside[at] == ' ')) {
       at++;
     }
   }

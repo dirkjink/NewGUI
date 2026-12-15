@@ -50,6 +50,20 @@ namespace {
 using namespace ngui;
 using namespace ngui::platform;
 using namespace ngui::test;
+
+// SDL's windows, on the main thread.
+std::vector<SDL_Window*> sdl_windows() {
+  int count = 0;
+  SDL_Window** list = SDL_GetWindows(&count);
+  std::vector<SDL_Window*> windows;
+  if (list != nullptr) {
+    const std::span<SDL_Window* const> all(list,
+                                           static_cast<std::size_t>(count));
+    windows.assign(all.begin(), all.end());
+  }
+  SDL_free(static_cast<void*>(list));
+  return windows;
+}
 using namespace std::chrono_literals;
 
 TEST(SdlPlatformTest, ItRunsWithoutADisplay) {
@@ -158,11 +172,8 @@ TEST(SdlPlatformTest, WindowsShowWhatIsPresented) {
   };
   // The SDL window behind it: the only one there is.
   const auto sdl_window = [] {
-    int count = 0;
-    SDL_Window** windows = SDL_GetWindows(&count);
-    SDL_Window* first = count > 0 ? windows[0] : nullptr;
-    SDL_free(static_cast<void*>(windows));
-    return first;
+    const std::vector<SDL_Window*> windows = sdl_windows();
+    return windows.empty() ? nullptr : windows.front();
   };
   const auto pixel_at = [&](int x, int y) {
     return app.on_main([&] {
@@ -242,10 +253,8 @@ TEST(SdlPlatformTest, WindowsHaveTheirSurfaceBeforeTheyShow) {
   std::unique_ptr<extension::PlatformWindow> window =
       *app.platform()->create_platform_window(spec);
   const auto [hidden, hasSurface] = app.on_main([] {
-    int count = 0;
-    SDL_Window** windows = SDL_GetWindows(&count);
-    SDL_Window* found = count > 0 ? windows[0] : nullptr;
-    SDL_free(static_cast<void*>(windows));
+    const std::vector<SDL_Window*> windows = sdl_windows();
+    SDL_Window* found = windows.empty() ? nullptr : windows.front();
     return std::pair<bool, bool>{
         found != nullptr &&
             (SDL_GetWindowFlags(found) & SDL_WINDOW_HIDDEN) != 0,
@@ -295,15 +304,12 @@ TEST(SdlPlatformTest, PopupsArePlacedRelativeToTheirParent) {
   const gfx::Rect frame = popup->frame();
   const auto sdl_state = [&] {
     return app.on_main([] {
-      int count = 0;
-      SDL_Window** windows = SDL_GetWindows(&count);
       SDL_Window* found = nullptr;
-      for (int i = 0; i < count; i++) {
-        if ((SDL_GetWindowFlags(windows[i]) & SDL_WINDOW_POPUP_MENU) != 0) {
-          found = windows[i];
+      for (SDL_Window* window : sdl_windows()) {
+        if ((SDL_GetWindowFlags(window) & SDL_WINDOW_POPUP_MENU) != 0) {
+          found = window;
         }
       }
-      SDL_free(static_cast<void*>(windows));
       std::array<int, 3> state{-1, -1, 0};
       if (found != nullptr) {
         SDL_GetWindowPosition(found, state.data(), &state[1]);
@@ -793,15 +799,12 @@ TEST(SdlPlatformTest, PopupsLeaveTheKeyboardFocusToTheirWindow) {
   std::unique_ptr<extension::PlatformWindow> popup = std::move(*created);
   popup->show();
   const auto [notFocusable, focused] = app.on_main([] {
-    int count = 0;
-    SDL_Window** windows = SDL_GetWindows(&count);
     SDL_Window* found = nullptr;
-    for (int i = 0; i < count; i++) {
-      if ((SDL_GetWindowFlags(windows[i]) & SDL_WINDOW_POPUP_MENU) != 0) {
-        found = windows[i];
+    for (SDL_Window* window : sdl_windows()) {
+      if ((SDL_GetWindowFlags(window) & SDL_WINDOW_POPUP_MENU) != 0) {
+        found = window;
       }
     }
-    SDL_free(static_cast<void*>(windows));
     const bool flag = found != nullptr && (SDL_GetWindowFlags(found) &
                                            SDL_WINDOW_NOT_FOCUSABLE) != 0;
     return std::pair{flag, found != nullptr && SDL_GetKeyboardFocus() == found};
@@ -917,12 +920,10 @@ TEST(SdlPlatformTest, AResizedWindowShowsTheWholeFrame) {
                   .has_value());
   const auto resize = [&](int w, int h) {
     (void)app.on_main([w, h] {
-      int count = 0;
-      SDL_Window** windows = SDL_GetWindows(&count);
-      if (count > 0) {
-        SDL_SetWindowSize(windows[0], w, h);
+      const std::vector<SDL_Window*> windows = sdl_windows();
+      if (!windows.empty()) {
+        SDL_SetWindowSize(windows.front(), w, h);
       }
-      SDL_free(static_cast<void*>(windows));
       return 0;
     });
   };
@@ -934,10 +935,8 @@ TEST(SdlPlatformTest, AResizedWindowShowsTheWholeFrame) {
   (void)app.on_main([] { return 0; });
   (void)app.on_main([] { return 0; });
   const auto pixels = app.on_main([] {
-    int count = 0;
-    SDL_Window** windows = SDL_GetWindows(&count);
-    SDL_Window* shown = count > 0 ? windows[0] : nullptr;
-    SDL_free(static_cast<void*>(windows));
+    const std::vector<SDL_Window*> windows = sdl_windows();
+    SDL_Window* shown = windows.empty() ? nullptr : windows.front();
     SDL_Surface* surface =
         shown != nullptr ? SDL_GetWindowSurface(shown) : nullptr;
     std::array<std::uint8_t, 3> left{};

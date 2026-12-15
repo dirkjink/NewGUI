@@ -645,7 +645,7 @@ TEST(MessageTest, AlignmentsFlattenMessengersDoNot) {
   std::vector<std::byte> forged = *message.flatten();
   // the field's type: 'ALGN' becomes 'MSNG' (little-endian)
   const std::uint32_t messenger_type = four_char_code("MSNG");
-  std::memcpy(forged.data() + 13 + 4 + 5, &messenger_type, 4);
+  std::memcpy(&forged.at(13 + 4 + 5), &messenger_type, 4);
   const auto forged_back = Message::from_flattened(forged);
 
   // Then

@@ -51,14 +51,16 @@ std::int64_t copy_pixels(const gfx::extension::CpuPixels& source,
     const std::int32_t y1 = std::clamp(region.y1, y0, std::max(height, 0));
     const auto row_bytes = static_cast<std::size_t>(x1 - x0) * 4;
     for (std::int32_t y = y0; y < y1; y++) {
-      const std::byte* from = source.bytes.data() +
-                              (static_cast<std::size_t>(y) * source.stride) +
-                              (static_cast<std::size_t>(x0) * 4);
-      std::byte* to = target.bytes.data() +
-                      (static_cast<std::size_t>(y) * target.stride) +
-                      (static_cast<std::size_t>(x0) * 4);
+      const std::span<const std::byte> from =
+          source.bytes.subspan((static_cast<std::size_t>(y) * source.stride) +
+                                   (static_cast<std::size_t>(x0) * 4),
+                               row_bytes);
+      const std::span<std::byte> to =
+          target.bytes.subspan((static_cast<std::size_t>(y) * target.stride) +
+                                   (static_cast<std::size_t>(x0) * 4),
+                               row_bytes);
       if (!swap) {
-        std::memcpy(to, from, row_bytes);
+        std::ranges::copy(from, to.begin());
         continue;
       }
       for (std::size_t i = 0; i < row_bytes; i += 4) {

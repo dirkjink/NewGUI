@@ -1169,7 +1169,7 @@ int run(int argc, char** argv) {
   const svg::LunaSvgRenderer icons;
   gfx::VectorIconRenderer::set_default(&icons);
   if (argc > 0) {
-    const std::string executable(argv[0]);
+    const std::string executable(*argv);
     const std::filesystem::path directory =
         std::filesystem::path(
             std::u8string(executable.begin(), executable.end()))

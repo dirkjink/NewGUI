@@ -105,7 +105,7 @@ TEST(ClipRRectTest, TheShapeIsSerializedDumpedAndExported) {
   // header 48, the clip's count 4 and rectangle 16, its shape count 4,
   // then the shape: rect 16, radii tl at 16
   const float huge = 1000;
-  std::memcpy(damaged.data() + 48 + 4 + 16 + 4 + 16, &huge, sizeof(huge));
+  std::memcpy(&damaged.at(48 + 4 + 16 + 4 + 16), &huge, sizeof(huge));
   const ngui::test::FixedTextSystem text;
 
   // When

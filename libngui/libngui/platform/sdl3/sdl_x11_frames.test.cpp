@@ -13,7 +13,9 @@
 #include <algorithm>
 #include <chrono>
 #include <cstring>
+#include <iterator>
 #include <memory>
+#include <span>
 #include <string>
 #include <thread>
 #include <tuple>
@@ -89,10 +91,13 @@ SDL_Window* window_titled(const char* title) {
   int count = 0;
   SDL_Window** windows = SDL_GetWindows(&count);
   SDL_Window* found = nullptr;
-  for (int i = 0; windows != nullptr && i < count; i++) {
-    const char* name = SDL_GetWindowTitle(windows[i]);
-    if (name != nullptr && std::strcmp(name, title) == 0) {
-      found = windows[i];
+  if (windows != nullptr) {
+    for (SDL_Window* window :
+         std::span(windows, static_cast<std::size_t>(count))) {
+      const char* name = SDL_GetWindowTitle(window);
+      if (name != nullptr && std::strcmp(name, title) == 0) {
+        found = window;
+      }
     }
   }
   SDL_free(static_cast<void*>(windows));
@@ -257,8 +262,10 @@ TEST(SdlX11FramesTest, TheFrameShapesOnlyWhereTheWindowTakesTheMouse) {
         int ordering = 0;
         XRectangle* rectangles = XShapeGetRectangles(
             display, xWindow, ShapeInput, &count, &ordering);
-        for (int i = 0; rectangles != nullptr && i < count; i++) {
-          input.push_back(rectangles[i]);
+        if (rectangles != nullptr) {
+          std::ranges::copy(
+              std::span(rectangles, static_cast<std::size_t>(count)),
+              std::back_inserter(input));
         }
         if (rectangles != nullptr) {
           XFree(rectangles);

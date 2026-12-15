@@ -37,6 +37,7 @@
 #include <cstdint>
 #include <libngui/layout/private/complex_layouter.hpp>
 #include <memory>
+#include <span>
 #include <vector>
 
 #include <cmath>
@@ -60,11 +61,10 @@ class ComplexLayouter::MyLayoutInfo : public LayoutInfo {
         // (not considering spacing).
         locations(static_cast<std::size_t>(element_count) + 1) {}
 
-  void init_from_sizes(const std::int32_t* sizes) {
+  void init_from_sizes(std::span<const std::int32_t> sizes) {
     locations[0] = 0;
-    for (std::int32_t i = 0; i < count; i++) {
-      locations[static_cast<std::size_t>(i) + 1] =
-          locations[static_cast<std::size_t>(i)] + sizes[i] + spacing;
+    for (std::size_t i = 0; i < sizes.size(); i++) {
+      locations[i + 1] = locations[i] + sizes[i] + spacing;
     }
   }
 
@@ -123,13 +123,15 @@ struct ComplexLayouter::Constraint {
     effective_max = max;
   }
 
-  bool is_satisfied(const std::int32_t* sum_values) const {
+  [[nodiscard]] bool is_satisfied(
+      std::span<const std::int32_t> sum_values) const {
     // sum_values[k] is the sum of the first k elements, so elements
     // start to end sum up to sum_values[end + 1] - sum_values[start].
     // Haiku reads sum_values[end] - sum_values[start - 1]: one element
     // too early, and before the array for start = 0. The maximum is
     // the relaxed one, which the layout is computed with.
-    const std::int32_t value = sum_values[end + 1] - sum_values[start];
+    const std::int32_t value = sum_values[static_cast<std::size_t>(end) + 1] -
+                               sum_values[static_cast<std::size_t>(start)];
     return (value >= min && value <= effective_max);
   }
 
@@ -279,10 +281,10 @@ void ComplexLayouter::layout(LayoutInfo& result_info, float requested_size) {
   add_bound(distances, element_count_, 0, -size);
 
   std::vector<std::int32_t> sizes(static_cast<std::size_t>(element_count_));
-  if (!layout_elements(size, distances, sizes.data())) {
+  if (!layout_elements(size, distances, sizes)) {
   }
 
-  layout_info->init_from_sizes(sizes.data());
+  layout_info->init_from_sizes(sizes);
 }
 
 // clone_layouter
@@ -323,21 +325,18 @@ std::unique_ptr<Layouter> ComplexLayouter::clone_layouter() {
 // layout_tree
 bool ComplexLayouter::layout_elements(std::int32_t size,
                                       const Distances& distances,
-                                      std::int32_t* sizes) {
+                                      std::span<std::int32_t> sizes) {
   // prepare the desired solution
   SimpleLayouter::distribute_size(
       size,
       std::span(weights_.data(), static_cast<std::size_t>(element_count_)),
-      std::span(sizes, static_cast<std::size_t>(element_count_)));
+      sizes);
   if (satisfies_constraints(sizes)) {
     // The desired solution already satisfies all constraints.
     return true;
   }
 
-  std::vector<double> real_sizes(static_cast<std::size_t>(element_count_));
-  for (std::int32_t i = 0; i < element_count_; i++) {
-    real_sizes[static_cast<std::size_t>(i)] = sizes[i];
-  }
+  const std::vector<double> real_sizes(sizes.begin(), sizes.end());
 
   if (!add_optimizer_constraints()) {
     return false;
@@ -375,7 +374,8 @@ bool ComplexLayouter::layout_elements(std::int32_t size,
       rounded_real_sum += 1;
       real_sum = rounded_real_sum;
     }
-    sizes[i] = std::int32_t(rounded_real_sum - previous_sum);
+    sizes[static_cast<std::size_t>(i)] =
+        std::int32_t(rounded_real_sum - previous_sum);
     previous_sum = rounded_real_sum;
   }
 
@@ -449,21 +449,23 @@ bool ComplexLayouter::add_optimizer_constraint(const Constraint* constraint) {
 }
 
 // satisfies_constraints
-bool ComplexLayouter::satisfies_constraints(const std::int32_t* sizes) const {
+bool ComplexLayouter::satisfies_constraints(
+    std::span<const std::int32_t> sizes) const {
   std::vector<std::int32_t> sum_values(
       static_cast<std::size_t>(element_count_) + 1);
   sum_values[0] = 0;
   for (std::int32_t i = 0; i < element_count_; i++) {
     sum_values[static_cast<std::size_t>(i) + 1] =
-        sum_values[static_cast<std::size_t>(i)] + sizes[i];
+        sum_values[static_cast<std::size_t>(i)] +
+        sizes[static_cast<std::size_t>(i)];
   }
 
-  return satisfies_constraints_sums(sum_values.data());
+  return satisfies_constraints_sums(sum_values);
 }
 
 // satisfies_constraints_sums
 bool ComplexLayouter::satisfies_constraints_sums(
-    std::int32_t* sum_values) const {
+    std::span<const std::int32_t> sum_values) const {
   for (std::int32_t i = 0; i < element_count_; i++) {
     Constraint* constraint = constraints_[static_cast<std::size_t>(i)];
     while (constraint != nullptr) {

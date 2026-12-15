@@ -71,9 +71,9 @@ std::vector<CodePoint> decoded_code_points(std::string_view text) {
   unsigned int count = 0;
   const hb_glyph_info_t* infos = hb_buffer_get_glyph_infos(buffer, &count);
   code_points.reserve(count);
-  for (unsigned int i = 0; i < count; i++) {
+  for (const hb_glyph_info_t& info : std::span(infos, count)) {
     code_points.push_back(
-        {static_cast<char32_t>(infos[i].codepoint), infos[i].cluster});
+        {static_cast<char32_t>(info.codepoint), info.cluster});
   }
   hb_buffer_destroy(buffer);
   return code_points;
@@ -215,12 +215,11 @@ class Bidi {
     if (line == nullptr) {
       return runs;
     }
-    const SBRun* items = SBLineGetRunsPtr(line);
-    for (SBUInteger i = 0; i < SBLineGetRunCount(line); i++) {
-      runs.push_back({items[i].offset, items[i].offset + items[i].length,
-                      (items[i].level & 1) != 0
-                          ? TextDirection::right_to_left
-                          : TextDirection::left_to_right});
+    for (const SBRun& item :
+         std::span(SBLineGetRunsPtr(line), SBLineGetRunCount(line))) {
+      runs.push_back({item.offset, item.offset + item.length,
+                      (item.level & 1) != 0 ? TextDirection::right_to_left
+                                            : TextDirection::left_to_right});
     }
     SBLineRelease(line);
     return runs;
@@ -319,10 +318,11 @@ FontFaceFlags face_of(hb_font_t* font) {
 bool is_fixed_pitch(hb_face_t* face) {
   hb_blob_t* post = hb_face_reference_table(face, HB_TAG('p', 'o', 's', 't'));
   unsigned int length = 0;
-  const char* data = hb_blob_get_data(post, &length);
+  const char* bytes = hb_blob_get_data(post, &length);
+  const std::span<const char> data(bytes, length);
   bool fixed = false;
-  if (length >= 16) {
-    const auto at = [data](unsigned int index) {
+  if (data.size() >= 16) {
+    const auto at = [data](std::size_t index) {
       return static_cast<std::uint32_t>(
           static_cast<unsigned char>(data[index]));
     };
@@ -866,10 +866,11 @@ gfx::Rect FontTextSystem::do_font_bounds(const FontSpec& spec) const {
   hb_blob_t* head =
       hb_face_reference_table(font->face, HB_TAG('h', 'e', 'a', 'd'));
   unsigned int length = 0;
-  const char* data = hb_blob_get_data(head, &length);
+  const char* bytes = hb_blob_get_data(head, &length);
+  const std::span<const char> data(bytes, length);
   gfx::Rect bounds = TextSystem::do_font_bounds(spec);
-  if (data != nullptr && length >= 44) {
-    const auto value = [data](unsigned int at) {
+  if (data.size() >= 44) {
+    const auto value = [data](std::size_t at) {
       const auto high = static_cast<std::uint8_t>(data[at]);
       const auto low = static_cast<std::uint8_t>(data[at + 1]);
       return static_cast<float>(static_cast<std::int16_t>(
@@ -1091,12 +1092,15 @@ void FontTextSystem::shape_range(ShapedText* shaped,
              by_character ? static_cast<unsigned int>(unjoined.size()) : 0);
 
     unsigned int count = 0;
-    const hb_glyph_info_t* infos = hb_buffer_get_glyph_infos(buffer, &count);
-    const hb_glyph_position_t* positions =
+    const hb_glyph_info_t* info_list =
+        hb_buffer_get_glyph_infos(buffer, &count);
+    const std::span<const hb_glyph_info_t> infos(info_list, count);
+    const hb_glyph_position_t* position_list =
         hb_buffer_get_glyph_positions(buffer, &count);
+    const std::span<const hb_glyph_position_t> positions(position_list, count);
     const float scale = shaped->size_px / piece.font->units_per_em;
     float x = 0;  // in pixels
-    for (unsigned int i = 0; i < count; i++) {
+    for (std::size_t i = 0; i < infos.size(); i++) {
       shaped->glyphs.push_back(infos[i].codepoint);
       // HarfBuzz's y grows upwards, the Canvas's downwards.
       shaped->positions.emplace_back(

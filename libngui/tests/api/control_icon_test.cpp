@@ -14,6 +14,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <span>
 
 #include <gtest/gtest.h>
 
@@ -38,10 +39,9 @@ std::unique_ptr<gfx::Bitmap> make_sample() {
                                               gfx::ColorSpace::rgba32);
   for (std::int32_t y = 1; y <= 4; y++) {
     for (std::int32_t x = 2; x <= 5; x++) {
-      std::uint8_t* pixel =
-          bitmap->bits().data() +
-          static_cast<std::ptrdiff_t>(y * bitmap->bytes_per_row()) +
-          static_cast<std::ptrdiff_t>(x * 4);
+      const std::int32_t at = (y * bitmap->bytes_per_row()) + (x * 4);
+      const std::span<std::uint8_t> pixel =
+          bitmap->bits().subspan(static_cast<std::size_t>(at), 4);
       pixel[0] = 200;
       pixel[1] = 100;
       pixel[2] = 50;
@@ -54,10 +54,9 @@ std::unique_ptr<gfx::Bitmap> make_sample() {
 // The bytes of pixel (\a x, \a y) of \a bitmap.
 std::array<std::uint8_t, 4> pixel_of(const gfx::Bitmap& bitmap, std::int32_t x,
                                      std::int32_t y) {
-  const std::uint8_t* pixel =
-      bitmap.bits().data() +
-      static_cast<std::ptrdiff_t>(y * bitmap.bytes_per_row()) +
-      static_cast<std::ptrdiff_t>(x * 4);
+  const std::int32_t at = (y * bitmap.bytes_per_row()) + (x * 4);
+  const std::span<const std::uint8_t> pixel =
+      bitmap.bits().subspan(static_cast<std::size_t>(at), 4);
   return {pixel[0], pixel[1], pixel[2], pixel[3]};
 }
 
@@ -178,10 +177,9 @@ TEST(ControlIconTest, BitmapsAwayFromTheOriginKeepTheirLastColumn) {
   gfx::Bitmap bitmap({4048.1877F, 0, 4219.6436F, 10}, gfx::ColorSpace::rgba32);
   ASSERT_EQ(bitmap.pixel_width(), 172);
   for (std::int32_t y = 0; y < 10; y++) {
-    std::uint8_t* pixel =
-        bitmap.bits().data() +
-        static_cast<std::ptrdiff_t>(y * bitmap.bytes_per_row()) +
-        static_cast<std::ptrdiff_t>(171 * 4);
+    const std::int32_t at = (y * bitmap.bytes_per_row()) + (171 * 4);
+    const std::span<std::uint8_t> pixel =
+        bitmap.bits().subspan(static_cast<std::size_t>(at), 4);
     pixel[0] = 200;
     pixel[1] = 100;
     pixel[2] = 50;

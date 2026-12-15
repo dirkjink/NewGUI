@@ -56,8 +56,9 @@ std::string& job_document() {
 }
 
 // CUPS's C API: its callers free what it gives with cupsFreeDests() and
-// cupsFreeOptions(), so this memory is malloc()'s.
-// NOLINTBEGIN(cppcoreguidelines-owning-memory,cppcoreguidelines-no-malloc)
+// cupsFreeOptions(), so this memory is malloc()'s, and its lists are a
+// pointer and a count.
+// NOLINTBEGIN(cppcoreguidelines-owning-memory,cppcoreguidelines-no-malloc,cppcoreguidelines-pro-bounds-pointer-arithmetic)
 char* copy(const char* text) {
   if (text == nullptr) {
     return nullptr;
@@ -183,4 +184,4 @@ const char* cupsLastErrorString() { return last_error().c_str(); }
 
 }  // extern "C"
 // NOLINTEND(readability-identifier-naming)
-// NOLINTEND(cppcoreguidelines-owning-memory,cppcoreguidelines-no-malloc)
+// NOLINTEND(cppcoreguidelines-owning-memory,cppcoreguidelines-no-malloc,cppcoreguidelines-pro-bounds-pointer-arithmetic)

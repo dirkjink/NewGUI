@@ -241,8 +241,8 @@ TEST(CursorTest, BitmapsAwayFromTheOriginKeepEveryPixel) {
   //
   // Given
   gfx::Bitmap bitmap({4048.1877F, 0, 4219.6436F, 2}, gfx::ColorSpace::rgba32);
-  std::uint8_t* last =
-      bitmap.bits().data() + static_cast<std::ptrdiff_t>(171 * 4);
+  const std::span<std::uint8_t> last =
+      bitmap.bits().subspan(std::size_t{171} * 4, 4);
   last[2] = 255;
   last[3] = 255;
 

@@ -27,8 +27,7 @@ LIBNGUI_FUZZ_TARGET(MediaQueries) {
     return;
   }
   const auto width = static_cast<float>(data[0]);
-  const std::string_view text(
-      ngui::details::byte_pointer<char>(data.data()) + 1, data.size() - 1);
+  const std::string_view text = ngui::details::as_chars(data.subspan(1));
 
   const std::string resolved = ngui::svg::resolve_media_queries(text, width);
 

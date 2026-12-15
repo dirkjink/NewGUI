@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <cstring>
 #include <optional>
+#include <span>
 #include <vector>
 
 #include <libngui/gfx/canvas.hpp>
@@ -89,11 +90,14 @@ LIBNGUI_FUZZ_TARGET(PartialFrame) {
       if (fx >= x0 && fx < x1 && fy >= y0 && fy < y1) {
         continue;
       }
-      const std::byte* pixel = pixels->bytes.data() +
-                               (static_cast<std::size_t>(y) * pixels->stride) +
-                               (static_cast<std::size_t>(x) * 4);
+      const std::span<const std::byte> pixel =
+          pixels->bytes.subspan((static_cast<std::size_t>(y) * pixels->stride) +
+                                    (static_cast<std::size_t>(x) * 4),
+                                4);
       // red and opaque in either byte order: R or B is 255, G is 0
-      const auto at = [pixel](int i) { return static_cast<int>(pixel[i]); };
+      const auto at = [pixel](std::size_t i) {
+        return static_cast<int>(pixel[i]);
+      };
       const bool red_pixel =
           at(1) == 0 && at(3) == 255 &&
           ((pixels->format == ngui::gfx::extension::PixelFormat::rgba8_premul &&

@@ -110,7 +110,9 @@ const char* form(const std::string& translation, std::size_t index) {
     }
     at++;
   }
-  return at <= translation.size() ? translation.c_str() + at : nullptr;
+  return at <= translation.size()
+             ? std::string_view(translation).substr(at).data()
+             : nullptr;
 }
 
 // The pseudo-localized form of \a text: letters accented, printf
@@ -199,9 +201,8 @@ std::expected<std::shared_ptr<const Catalog>, Error> Catalog::from_data(
     if (offset + length > data.size()) {
       return false;
     }
-    *out = std::string_view(
-        ngui::details::byte_pointer<char>(data.data()) + offset,
-        static_cast<std::size_t>(length));
+    *out = ngui::details::as_chars(data.subspan(
+        static_cast<std::size_t>(offset), static_cast<std::size_t>(length)));
     return true;
   };
 

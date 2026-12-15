@@ -1020,7 +1020,7 @@ int current_umask() {
   std::ifstream status("/proc/self/status");
   for (std::string line; std::getline(status, line);) {
     if (line.starts_with("Umask:")) {
-      return static_cast<int>(std::strtol(line.c_str() + 6, nullptr, 8));
+      return static_cast<int>(std::strtol(line.substr(6).c_str(), nullptr, 8));
     }
   }
   return -1;
