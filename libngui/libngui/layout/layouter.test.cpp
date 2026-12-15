@@ -346,4 +346,81 @@ TEST(LayouterTest, OneElementLayouterAndEmptyLayouters) {
   }
 }
 
+TEST(LayouterTest, ElementsOutsideAndBadConstraintsAreIgnored) {
+  // What is tested: Simple, Complex and Collapsing layouters given
+  // constraints and weights for elements before the first and after the
+  // last, constraints of no or too many elements, a preferred size below
+  // the minimum and one above the maximum, weights of 0 for all elements;
+  // their layout infos asked for elements outside; the collapsing one
+  // cloned before its first layout and given weights after it, for an
+  // element that collapsed and for one that did not.
+  // Success criteria: What is outside is ignored: the sizes come from the
+  // valid constraints only (simple: minimum 20 and maximum 40; preferred
+  // 20, the minimum, as Haiku's SimpleLayouter ignores preferred sizes),
+  // and the infos give 0 outside and for the collapsed element. Weights
+  // of 0 still lay out the whole size; the one element left of the
+  // collapsing layouter takes all 30. The clone lays out like the
+  // original.
+  // Why it matters: Layouts pass indices computed from their items; a
+  // wrong one must not read or write outside the layouter's elements.
+  //
+  // Given
+  layout::details::SimpleLayouter simple(2, 0);
+  layout::details::ComplexLayouter complex(2, 0);
+  layout::details::CollapsingLayouter collapsing(3, 0);
+  for (layout::details::Layouter* layouter :
+       std::vector<layout::details::Layouter*>{&simple, &complex,
+                                               &collapsing}) {
+    layouter->add_constraints(-1, 1, 5, 5, 5);
+    layouter->add_constraints(1, 5, 5, 5, 5);
+    layouter->add_constraints(0, 0, 5, 5, 5);
+    layouter->set_weight(-1, 1);
+    layouter->set_weight(5, 1);
+  }
+  simple.add_constraints(0, 2, 5, 5, 5);
+  simple.add_constraints(0, 1, 10, 20, 5);
+  simple.add_constraints(1, 1, 10, 20, 30);
+  simple.set_weight(0, 0);
+  simple.set_weight(1, 0);
+  complex.add_constraints(0, 1, 10, 20, 15);
+  collapsing.add_constraints(0, 1, 10, 20, 15);
+  const std::unique_ptr<layout::details::Layouter> early =
+      collapsing.clone_layouter();
+
+  // When
+  const std::unique_ptr<layout::details::LayoutInfo> simple_info =
+      simple.create_layout_info();
+  simple.layout(*simple_info, 35);
+  const std::unique_ptr<layout::details::LayoutInfo> complex_info =
+      complex.create_layout_info();
+  complex.layout(*complex_info, 30);
+  const std::unique_ptr<layout::details::LayoutInfo> collapsing_info =
+      collapsing.create_layout_info();
+  collapsing.layout(*collapsing_info, 30);
+  collapsing.set_weight(1, 2);
+  collapsing.set_weight(0, 2);
+
+  // Then
+  EXPECT_EQ(simple.min_size(), 20);
+  EXPECT_EQ(simple.preferred_size(), 20);
+  EXPECT_EQ(simple.max_size(), 40);
+  EXPECT_EQ(simple_info->element_size(0) + simple_info->element_size(1), 35);
+  for (layout::details::LayoutInfo* info :
+       std::vector<layout::details::LayoutInfo*>{
+           simple_info.get(), complex_info.get(), collapsing_info.get()}) {
+    EXPECT_EQ(info->element_location(-1), 0);
+    EXPECT_EQ(info->element_size(-1), 0);
+    EXPECT_EQ(info->element_location(3), 0);
+    EXPECT_EQ(info->element_size(3), 0);
+  }
+  EXPECT_EQ(complex_info->element_range_size(-1, 1), 0);
+  EXPECT_EQ(complex_info->element_range_size(0, 3), 0);
+  EXPECT_EQ(collapsing_info->element_location(1), 0);
+  EXPECT_EQ(collapsing_info->element_size(1), 0);
+  EXPECT_EQ(collapsing_info->element_range_size(1, 1), 0);
+  EXPECT_EQ(collapsing_info->element_range_size(-1, 1), 0);
+  EXPECT_EQ(collapsing_info->element_size(0), 30);
+  EXPECT_EQ(lay_out(*early, 30, 3), lay_out(collapsing, 30, 3));
+}
+
 }  // namespace

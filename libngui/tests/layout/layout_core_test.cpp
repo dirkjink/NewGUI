@@ -17,6 +17,7 @@
 #include <cmath>
 #include <cstdint>
 #include <memory>
+#include <string>
 #include <utility>
 
 #include <gtest/gtest.h>
@@ -652,6 +653,185 @@ TEST(GridLayoutTest, RowsSpacingsAndPlacesOfItems) {
   EXPECT_EQ(columns_tall, 4);
   EXPECT_EQ(grid->count_columns(), 2);
   EXPECT_EQ(grid->count_rows(), 2);
+}
+
+// A view of at most 40 pixels in width whose text wraps: 400 square pixels
+// at any width.
+class WrapView : public View {
+ public:
+  WrapView() : View(gfx::Rect{0, 0, 10, 10}, "wrap") {
+    set_explicit_max_size({40, layout::size_unlimited});
+    set_explicit_alignment({.horizontal = layout::HorizontalAlignment::right,
+                            .vertical = layout::VerticalAlignment::top});
+  }
+
+  bool has_height_for_width() override { return true; }
+
+  void get_height_for_width(float width, float* min, float* max,
+                            float* preferred) override {
+    *min = std::ceil(400 / width);
+    *max = *min;
+    *preferred = *min;
+  }
+};
+
+TEST(LayoutUtilsTest, ArithmeticAlignmentAndDumps) {
+  // What is tested: subtract_sizes_int32() and fix_size_constraints() on
+  // both sides of their limits; move_into_frame() of a rectangle beyond
+  // the frame; align_in_frame() of a view with height for width that is
+  // narrower than the frame; the tree dump of a view without layout that
+  // has a child, and of no item.
+  // Success criteria: 5 - 3 is 2, 3 - 5 is 0. A preferred size above the
+  // maximum becomes the maximum, a maximum below the minimum the minimum.
+  // The rectangle moves left and up into the frame. The view goes right
+  // (its alignment) at its maximum width, as high as 400 pixels need at
+  // that width (10), at the top. The dump has the child one level deeper
+  // after "---"; no item is "<null item>".
+  // Why it matters: Every layout computes with these helpers, and the
+  // dump is the tool for finding why a layout came out wrong.
+  //
+  // Given
+  float min = 10;
+  float max = 50;
+  float preferred = 80;
+  float low_max_min = 30;
+  float low_max = 20;
+  float low_max_preferred = 25;
+  WrapView wrap;
+  View parent(gfx::Rect{0, 0, 50, 50}, "parent");
+  parent.add_child(std::make_unique<View>(gfx::Rect{0, 0, 10, 10}, "child"));
+
+  // When
+  layout::LayoutUtils::fix_size_constraints(min, max, preferred);
+  layout::LayoutUtils::fix_size_constraints(low_max_min, low_max,
+                                            low_max_preferred);
+  const gfx::Rect moved = layout::LayoutUtils::move_into_frame(
+      gfx::Rect{80, 70, 120, 90}, gfx::Size{100, 80});
+  layout::LayoutUtils::align_in_frame(&wrap, gfx::Rect{0, 0, 100, 50});
+  const std::string dump = layout::LayoutUtils::get_layout_tree_dump(&parent);
+  const std::string none = layout::LayoutUtils::get_layout_tree_dump(
+      static_cast<layout::LayoutItem*>(nullptr));
+
+  // Then
+  EXPECT_EQ(layout::LayoutUtils::subtract_sizes_int32(5, 3), 2);
+  EXPECT_EQ(layout::LayoutUtils::subtract_sizes_int32(3, 5), 0);
+  EXPECT_EQ(preferred, 50);
+  EXPECT_EQ(low_max, 30);
+  EXPECT_EQ(low_max_preferred, 30);
+  EXPECT_EQ(moved, (gfx::Rect{60, 60, 100, 80}));
+  EXPECT_EQ(wrap.frame(), (gfx::Rect{60, 0, 100, 10}));
+  EXPECT_NE(dump.find("    ---\n    view "), std::string::npos) << dump;
+  EXPECT_NE(dump.find(" child):\n"), std::string::npos) << dump;
+  EXPECT_EQ(none, "<null item>\n");
+}
+
+TEST(TwoDimensionalLayoutTest, AligningAgainAndInsetsByParts) {
+  // What is tested: A grid aligned with nothing, with itself, then with
+  // another grid twice in the same orientation, and the other grid
+  // aligned back; get_insets() with only some of its pointers;
+  // get_height_for_width() of a grid without such items.
+  // Success criteria: Nothing and itself change nothing; aligning again
+  // or back keeps the columns shared: both grids' first columns are
+  // equally wide. The insets asked for are given, the others left alone.
+  // Without items of height for width the values stay as they were.
+  // Why it matters: Windows align their boxes from several places; doing
+  // it twice must not tear the shared columns apart.
+  //
+  // Given
+  View first({0, 0, 300, 50}, "first");
+  View second({0, 0, 300, 50}, "second");
+  auto* first_grid = dynamic_cast<layout::GridLayout*>(
+      first.set_layout(std::make_unique<layout::GridLayout>(0.0F, 0.0F)));
+  auto* second_grid = dynamic_cast<layout::GridLayout*>(
+      second.set_layout(std::make_unique<layout::GridLayout>(0.0F, 0.0F)));
+  auto wide_view = std::make_unique<View>(gfx::Rect{0, 0, 10, 10}, "wide");
+  wide_view->set_explicit_min_size({100, 10});
+  wide_view->set_explicit_max_size({120, layout::size_unlimited});
+  View* wide = wide_view.get();
+  (void)first_grid->add_view(std::move(wide_view), 0, 0);
+  (void)first_grid->add_view(
+      std::make_unique<View>(gfx::Rect{0, 0, 10, 10}, "rest"), 1, 0);
+  auto narrow_view = std::make_unique<View>(gfx::Rect{0, 0, 10, 10}, "narrow");
+  View* narrow = narrow_view.get();
+  (void)second_grid->add_view(std::move(narrow_view), 0, 0);
+  (void)second_grid->add_view(
+      std::make_unique<View>(gfx::Rect{0, 0, 10, 10}, "other"), 1, 0);
+  first_grid->set_insets(1, 2, 3, 4);
+  float left = -1;
+  float bottom = -1;
+  float min = -1;
+  float max = -1;
+  float preferred = -1;
+
+  // When
+  second_grid->align_layout_with(nullptr, layout::Orientation::horizontal);
+  second_grid->align_layout_with(second_grid, layout::Orientation::horizontal);
+  second_grid->align_layout_with(first_grid, layout::Orientation::horizontal);
+  second_grid->align_layout_with(first_grid, layout::Orientation::horizontal);
+  first_grid->align_layout_with(second_grid, layout::Orientation::horizontal);
+  first.layout(false);
+  second.layout(false);
+  first_grid->get_insets(&left, nullptr, nullptr, &bottom);
+  second_grid->get_height_for_width(100, &min, &max, &preferred);
+
+  // Then
+  EXPECT_EQ(wide->frame().width(), narrow->frame().width());
+  EXPECT_EQ(wide->frame().width(), 120);
+  EXPECT_EQ(left, 1);
+  EXPECT_EQ(bottom, 4);
+  EXPECT_EQ(min, -1);
+  EXPECT_EQ(max, -1);
+  EXPECT_EQ(preferred, -1);
+}
+
+TEST(GridLayoutTest, CellsAndColumnsOutsideTheGridAreRefused) {
+  // What is tested: A grid of one item at (0, 0): item_at() left of,
+  // above, right of and below the grid; the settings of column and row
+  // -1; the same spacing again; a view added at column -1, a null view
+  // added; the column and row settings read for columns that were never
+  // set.
+  // Success criteria: Outside the grid there is no item; the settings of
+  // -1 change nothing (column -1 still reads as unset, weight 1); the
+  // view at -1 and the null view are not added. Unset columns read as
+  // unset with weight 1.
+  // Why it matters: Grids are filled by index from application code; a
+  // wrong index must be refused, not write outside the grid.
+  //
+  // Given
+  View owner({0, 0, 100, 100}, "owner");
+  auto* grid = dynamic_cast<layout::GridLayout*>(
+      owner.set_layout(std::make_unique<layout::GridLayout>(2.0F, 3.0F)));
+  (void)grid->add_view(std::make_unique<View>(gfx::Rect{0, 0, 10, 10}, "a"), 0,
+                       0);
+
+  // When
+  grid->set_spacing(2, 3);
+  grid->set_column_weight(-1, 5);
+  grid->set_min_column_width(-1, 5);
+  grid->set_max_column_width(-1, 5);
+  grid->set_row_weight(-1, 5);
+  grid->set_min_row_height(-1, 5);
+  grid->set_max_row_height(-1, 5);
+  const layout::LayoutItem* at_minus = grid->add_view(
+      std::make_unique<View>(gfx::Rect{0, 0, 10, 10}, "minus"), -1, 0);
+  const layout::LayoutItem* none =
+      grid->add_view(static_cast<View*>(nullptr), 1, 0);
+
+  // Then
+  EXPECT_EQ(grid->item_at(-1, 0), nullptr);
+  EXPECT_EQ(grid->item_at(0, -1), nullptr);
+  EXPECT_EQ(grid->item_at(1, 0), nullptr);
+  EXPECT_EQ(grid->item_at(0, 1), nullptr);
+  EXPECT_NE(grid->item_at(0, 0), nullptr);
+  EXPECT_EQ(grid->horizontal_spacing(), 2);
+  EXPECT_EQ(grid->vertical_spacing(), 3);
+  EXPECT_EQ(grid->column_weight(-1), 1);
+  EXPECT_EQ(grid->min_column_width(-1), layout::size_unset);
+  EXPECT_EQ(grid->max_column_width(7), layout::size_unset);
+  EXPECT_EQ(grid->row_weight(-1), 1);
+  EXPECT_EQ(at_minus, nullptr);
+  EXPECT_EQ(none, nullptr);
+  EXPECT_EQ(grid->count_items(), 1);
 }
 
 }  // namespace
