@@ -179,4 +179,51 @@ TEST(ImageRegistryTest, DisplayListsHoldTheirImages) {
   EXPECT_EQ(registry.reference_count(image), 0U);
 }
 
+// A backend that cannot make images.
+class RefusingBackend : public DumpBackend {
+ public:
+  ImageHandle create_image(const extension::PixelData& /*pixels*/) override {
+    asked++;
+    return 0;
+  }
+
+  int asked = 0;
+};
+
+TEST(ImageRegistryTest, PixelsArePackedAndFailedResourcesAreNotKept) {
+  // What is tested: pixels() of an image of 2 × 2 added with a stride of
+  // 12 bytes and of a handle that is not registered; backend_image() twice
+  // with a backend whose create_image() fails.
+  // Success criteria: pixels() gives the 16 bytes of the two rows without
+  // the padding, and nothing for the unknown handle; the failing backend
+  // gets 0 and is asked again the second time, since no resource was kept.
+  // Why it matters: Backends and exports read the registered pixels as
+  // packed rows (specification 9); a resource that failed once (no GPU
+  // memory) must not be remembered as made.
+  //
+  // Given
+  ImageRegistry registry;
+  std::vector<std::uint8_t> bytes(24, 0);
+  for (std::size_t i = 0; i < bytes.size(); i++) {
+    bytes[i] = static_cast<std::uint8_t>(i);
+  }
+  const ImageHandle image =
+      *registry.add({.width = 2, .height = 2, .stride = 12, .bytes = bytes});
+  RefusingBackend refusing;
+
+  // When
+  const auto packed = registry.pixels(image);
+  const auto unknown = registry.pixels(image + 1);
+  const ImageHandle first = registry.backend_image(image, refusing);
+  const ImageHandle second = registry.backend_image(image, refusing);
+
+  // Then
+  EXPECT_EQ(packed, (std::vector<std::uint8_t>{0, 1, 2, 3, 4, 5, 6, 7, 12, 13,
+                                               14, 15, 16, 17, 18, 19}));
+  EXPECT_FALSE(unknown.has_value());
+  EXPECT_EQ(first, 0U);
+  EXPECT_EQ(second, 0U);
+  EXPECT_EQ(refusing.asked, 2);
+}
+
 }  // namespace

@@ -10,6 +10,8 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <expected>
+#include <limits>
 #include <span>
 #include <utility>
 #include <vector>
@@ -17,6 +19,7 @@
 #include <gtest/gtest.h>
 
 #include <libngui/gfx/image_registry.hpp>
+#include <libngui/gfx/picture.hpp>
 
 namespace {
 
@@ -396,6 +399,145 @@ TEST(BitmapTest, MovingTakesThePixelsAndTheImage) {
   // the moved-from state is tested
   // NOLINTNEXTLINE(bugprone-use-after-move,clang-analyzer-cplusplus.Move)
   EXPECT_FALSE(moved.is_valid());
+}
+
+TEST(BitmapTest, CopyAssignmentCopiesThePixelsButNotTheImage) {
+  // What is tested: A 3 × 2 B_RGB32 bitmap with its image registered,
+  // assigned by copy to a 1 × 1 B_GRAY8 bitmap that has an image of its
+  // own; both assigned to themselves by copy and by move.
+  // Success criteria: The target gets the source's bounds, color space,
+  // row length and pixels; its old image is released, its new image is
+  // registered anew and is not the source's, which stays registered once.
+  // Assigning a bitmap to itself changes nothing and keeps its image.
+  // Why it matters: Bitmaps are values; a copy that shared the image
+  // handle would release it twice, one that kept the old image would show
+  // old pixels.
+  //
+  // Given
+  gfx::ImageRegistry const& registry = gfx::ImageRegistry::get_default();
+  gfx::Bitmap source({0, 0, 3, 2}, gfx::ColorSpace::rgb32);
+  source.bits()[0] = 0xff;
+  const gfx::ImageHandle source_image = source.image();
+  gfx::Bitmap target({0, 0, 1, 1}, gfx::ColorSpace::gray8);
+  const gfx::ImageHandle old_image = target.image();
+
+  // When
+  target = source;
+  gfx::Bitmap& alias = source;
+  source = alias;
+  source = std::move(alias);
+
+  // Then
+  EXPECT_EQ(target.bounds(), (gfx::Rect{0, 0, 3, 2}));
+  EXPECT_EQ(target.color_space(), gfx::ColorSpace::rgb32);
+  EXPECT_EQ(target.bytes_per_row(), 12);
+  EXPECT_EQ(std::as_const(target).bits()[0], 0xff);
+  EXPECT_EQ(registry.reference_count(old_image), 0U);
+  const gfx::ImageHandle copied_image = target.image();
+  EXPECT_NE(copied_image, 0U);
+  EXPECT_NE(copied_image, source_image);
+  EXPECT_EQ(source.image(), source_image);
+  EXPECT_EQ(registry.reference_count(source_image), 1U);
+  EXPECT_TRUE(source.is_valid());
+  EXPECT_EQ(std::as_const(source).bits()[0], 0xff);
+}
+
+TEST(BitmapTest, InvalidBitmapsImportNothing) {
+  // What is tested: Every import_bits() into an invalid bitmap; the
+  // bitmap overloads from an invalid bitmap into a valid one; a part with
+  // any_bytes_per_row, with a negative row length, and with points far
+  // outside the int32 range and not a number; a bitmap whose rows would
+  // add up to more than 2^31 bytes; one without height; encode_png() of an
+  // invalid bitmap and by a backend that is not registered.
+  // Success criteria: The invalid cases fail with invalid_argument and
+  // leave the target as it was; any_bytes_per_row reads rows of the
+  // bitmap's own length; points beyond int32 land outside the bitmap and
+  // copy nothing; the oversized and the flat bitmap are invalid;
+  // encode_png() fails with invalid_argument and not_found.
+  // Why it matters: Sizes and offsets come from files and callers; none
+  // may write outside a bitmap or turn into undefined casts.
+  //
+  // Given
+  gfx::Bitmap invalid({0, 0, 0, 0}, gfx::ColorSpace::gray8);
+  gfx::Bitmap target({0, 0, 4, 2}, gfx::ColorSpace::gray8);
+  const gfx::Bitmap source({0, 0, 4, 2}, gfx::ColorSpace::gray8);
+  const std::vector<std::uint8_t> raw = {1, 2, 3, 4, 5, 6, 7, 8};
+  constexpr float far = 1e10F;
+  constexpr float nan = std::numeric_limits<float>::quiet_NaN();
+  using Bytes = std::vector<std::uint8_t>;
+
+  // When
+  const std::vector<std::expected<void, Error>> refused = {
+      invalid.import_bits(raw, 4, 0, gfx::ColorSpace::gray8),
+      invalid.import_bits(raw, 4, gfx::ColorSpace::gray8, {0, 0}, {0, 0},
+                          {1, 1}),
+      invalid.import_bits(source),
+      invalid.import_bits(source, {0, 0}, {0, 0}, {1, 1}),
+      target.import_bits(invalid),
+      target.import_bits(invalid, {0, 0}, {0, 0}, {1, 1}),
+      target.import_bits(raw, -2, gfx::ColorSpace::gray8, {0, 0}, {0, 0},
+                         {1, 1}),
+      target.import_bits(raw, 4, gfx::ColorSpace::gray8, {0, 0}, {0, 0},
+                         {1, nan})};
+  const Bytes untouched = first_bytes(target, 8);
+  const auto rows =
+      target.import_bits(raw, gfx::any_bytes_per_row, gfx::ColorSpace::gray8,
+                         {1, 0}, {0, 0}, {2, 2});
+  const Bytes from_rows = first_bytes(target, 8);
+  const auto far_right = target.import_bits(raw, 4, gfx::ColorSpace::gray8,
+                                            {0, 0}, {far, 0}, {4, 2});
+  const auto far_left = target.import_bits(raw, 4, gfx::ColorSpace::gray8,
+                                           {0, 0}, {-far, nan}, {4, 2});
+  const Bytes after_far = first_bytes(target, 8);
+  const gfx::Bitmap oversized({0, 0, 1, 3}, gfx::ColorSpace::gray8, 1073741824);
+  const gfx::Bitmap flat({0, 0, 5, 0}, gfx::ColorSpace::gray8);
+  const auto no_png = gfx::encode_png(invalid);
+  const auto no_backend = gfx::encode_png(target, "no-such-backend");
+
+  // Then
+  for (const auto& result : refused) {
+    ASSERT_FALSE(result.has_value());
+    EXPECT_EQ(result.error().code, ErrorCode::invalid_argument);
+  }
+  EXPECT_EQ(untouched, Bytes(8, 0));
+  ASSERT_TRUE(rows.has_value());
+  EXPECT_EQ(from_rows, (Bytes{2, 3, 0, 0, 6, 7, 0, 0}));
+  EXPECT_TRUE(far_right.has_value());
+  EXPECT_TRUE(far_left.has_value());
+  EXPECT_EQ(after_far, from_rows);
+  EXPECT_FALSE(oversized.is_valid());
+  EXPECT_FALSE(flat.is_valid());
+  ASSERT_FALSE(no_png.has_value());
+  EXPECT_EQ(no_png.error().code, ErrorCode::invalid_argument);
+  ASSERT_FALSE(no_backend.has_value());
+  EXPECT_EQ(no_backend.error().code, ErrorCode::not_found);
+}
+
+TEST(BitmapTest, APictureOfABitmapDrawsItsImage) {
+  // What is tested: gfx::Picture made from a 3 × 2 B_RGB32 bitmap and
+  // from an invalid bitmap.
+  // Success criteria: The first is valid: a list of 3 × 2 with one
+  // operation, which holds a reference to the bitmap's image. The second
+  // is invalid and has no list.
+  // Why it matters: Picture buttons are made from bitmaps; one made from a
+  // bitmap that failed must say so instead of drawing garbage.
+  //
+  // Given
+  gfx::ImageRegistry const& registry = gfx::ImageRegistry::get_default();
+  const gfx::Bitmap bitmap({0, 0, 3, 2}, gfx::ColorSpace::rgb32);
+  const gfx::Bitmap invalid({0, 0, 0, 0}, gfx::ColorSpace::rgb32);
+
+  // When
+  const gfx::Picture picture(bitmap);
+  const gfx::Picture nothing(invalid);
+
+  // Then
+  ASSERT_TRUE(picture.is_valid());
+  EXPECT_EQ(picture.display_list()->bounds(), (gfx::Rect{0, 0, 3, 2}));
+  EXPECT_EQ(picture.display_list()->op_count(), 1U);
+  EXPECT_EQ(registry.reference_count(bitmap.image()), 2U);
+  EXPECT_FALSE(nothing.is_valid());
+  EXPECT_EQ(nothing.display_list(), nullptr);
 }
 
 }  // namespace
