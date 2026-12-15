@@ -21,6 +21,7 @@
 
 #include <libngui/test/image.hpp>
 #include <libngui/test/private/report.hpp>
+#include "support/scoped_environment.hpp"
 
 #ifndef _WIN32
 #include <unistd.h>
@@ -317,5 +318,129 @@ TEST(SnapshotTest, AnUnreadableReferenceDirectoryIsNoException) {
   EXPECT_FALSE(result->report.empty());
 }
 #endif
+
+TEST(SnapshotTest, BrokenFilesAndDirectoriesAreReported) {
+  // What is tested: check_image_snapshot() with a reference that is no
+  // PNG, without and with update; snapshots whose report directory or
+  // reference directory is a file; a reference with a lone CR; a large
+  // image's report; escape_html() of every character it escapes;
+  // diff_lines() of texts too long to compare line by line and of a text
+  // without a final newline; consume_snapshot_flags() without arguments.
+  // Success criteria: The unreadable reference fails naming it, and is
+  // replaced in update mode. Without a report directory the failure says
+  // there is no report; without a reference directory the update fails.
+  // A lone CR is kept, so the text differs. The large image is shown at
+  // its size, the small one four times as large. The escapes are
+  // "&amp;", "&lt;", "&gt;" and "&quot;". The long texts are all removed,
+  // then all added; the last line counts without a newline. No arguments
+  // stay none.
+  // Why it matters: A snapshot that cannot be checked must say why, and
+  // the report must show any text and image as it is.
+  //
+  // Given
+  const TemporarySnapshots snapshots("broken");
+  const SnapshotKey key{
+      .name = "Broken", .look = "be", .backend = "skia", .scale = 1};
+  const Image image(4, 4, {.r = 255, .g = 255, .b = 255, .a = 255});
+  const Image large(300, 2, {.r = 0, .g = 0, .b = 255, .a = 255});
+  std::filesystem::create_directories(snapshots.settings.reference_directory);
+  {
+    std::ofstream file(
+        snapshots.settings.reference_directory / key.file_name("png"),
+        std::ios::binary);
+    file << "no PNG";
+  }
+  {
+    std::ofstream file(
+        snapshots.settings.reference_directory / key.file_name("txt"),
+        std::ios::binary);
+    file << "a\rb\n";
+  }
+  SnapshotSettings update = snapshots.settings;
+  update.update = true;
+  SnapshotSettings no_report = snapshots.settings;
+  no_report.report_directory =
+      snapshots.settings.reference_directory / key.file_name("png");
+  SnapshotSettings no_references = update;
+  no_references.reference_directory = no_report.report_directory;
+  std::string long_text;
+  for (int i = 0; i < 4001; i++) {
+    long_text += "line\n";
+  }
+  int argc = 0;
+
+  // When
+  const SnapshotResult unreadable =
+      check_image_snapshot(snapshots.settings, key, image);
+  const SnapshotResult replaced = check_image_snapshot(update, key, image);
+  const SnapshotResult without_report =
+      check_text_snapshot(no_report, key, "txt", "other\n");
+  const SnapshotResult without_references =
+      check_text_snapshot(no_references, key, "txt", "text");
+  const SnapshotResult lone_cr =
+      check_text_snapshot(snapshots.settings, key, "txt", "ab\n");
+  const std::filesystem::path large_report =
+      details::write_image_report(snapshots.settings.report_directory, "large",
+                                  nullptr, large, nullptr, "large");
+  const std::filesystem::path no_image_report = details::write_image_report(
+      no_report.report_directory, "large", nullptr, large, nullptr, "large");
+  const std::string escaped = details::escape_html("&<>\"x");
+  const std::vector<details::DiffLine> long_diff =
+      details::diff_lines(long_text, "other");
+  const std::vector<details::DiffLine> open_end =
+      details::diff_lines("a\nb", "a\nc");
+  consume_snapshot_flags(argc, nullptr, update);
+
+  // Then
+  EXPECT_EQ(unreadable.outcome, SnapshotOutcome::failed);
+  EXPECT_NE(unreadable.message.find("unreadable reference"), std::string::npos)
+      << unreadable.message;
+  EXPECT_EQ(replaced.outcome, SnapshotOutcome::updated);
+  EXPECT_EQ(without_report.outcome, SnapshotOutcome::failed);
+  EXPECT_NE(without_report.message.find("no report"), std::string::npos)
+      << without_report.message;
+  EXPECT_EQ(without_references.outcome, SnapshotOutcome::failed);
+  EXPECT_NE(without_references.message.find("cannot write the reference"),
+            std::string::npos);
+  EXPECT_EQ(lone_cr.outcome, SnapshotOutcome::failed);
+  EXPECT_NE(contents(large_report).find("width=\"300\" height=\"2\""),
+            std::string::npos);
+  EXPECT_TRUE(no_image_report.empty());
+  EXPECT_EQ(escaped, "&amp;&lt;&gt;&quot;x");
+  ASSERT_EQ(long_diff.size(), 4002U);
+  EXPECT_EQ(long_diff.front().kind, '-');
+  EXPECT_EQ(long_diff.back().kind, '+');
+  EXPECT_EQ(long_diff.back().text, "other");
+  ASSERT_EQ(open_end.size(), 3U);
+  EXPECT_EQ(open_end[1].text, "b");
+  EXPECT_EQ(argc, 0);
+}
+
+TEST(SnapshotTest, TheProcessEnvironmentAndEmptyValuesAreRead) {
+  // What is tested: SnapshotSettings::from_environment() without a lookup,
+  // with NGUI_SNAPSHOT_REPORT_DIR set in the process and
+  // NGUI_SNAPSHOT_DIR unset; with a lookup that gives empty values.
+  // Success criteria: The process's report directory is taken and the
+  // reference directory stays the default; empty values keep both
+  // defaults.
+  // Why it matters: CI sets the directories in the environment; an empty
+  // variable must not make the working directory the reference.
+  //
+  // Given
+  const ScopedEnvironment report("NGUI_SNAPSHOT_REPORT_DIR", "env-report");
+  const auto empty = [](const char*) -> std::optional<std::string> {
+    return "";
+  };
+
+  // When
+  const SnapshotSettings from_process = SnapshotSettings::from_environment();
+  const SnapshotSettings from_empty = SnapshotSettings::from_environment(empty);
+
+  // Then
+  EXPECT_EQ(from_process.report_directory, "env-report");
+  EXPECT_EQ(from_empty.reference_directory, "snapshots");
+  EXPECT_EQ(from_empty.report_directory, "snapshot-report");
+  EXPECT_FALSE(from_empty.update);
+}
 
 }  // namespace

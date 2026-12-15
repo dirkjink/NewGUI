@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <span>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -185,6 +186,72 @@ TEST(ImageTest, BitmapsAwayFromTheOriginKeepEveryPixel) {
   EXPECT_EQ(image.height(), 2);
   ASSERT_EQ(image.width(), 172);
   EXPECT_EQ(image.at(171, 0), (Rgba8{255, 0, 0, 255}));
+}
+
+TEST(ImageTest, PixelsOutsideAndShortBuffersAreRefused) {
+  // What is tested: Images of zero or negative size; at() and set() left
+  // of, above, right of and below an image; pixels() of an image;
+  // from_cpu_pixels() of zero width, of a stride shorter than a row and
+  // of too few bytes; from_bitmap() of an invalid bitmap; write_png() of
+  // an empty image and into a missing directory.
+  // Success criteria: The sizes give empty images. Outside, at() is the
+  // empty pixel and set() changes nothing. pixels() has the image's size,
+  // a stride of four bytes per pixel and its bytes. The short buffers and
+  // the invalid bitmap give empty images. The empty image cannot be
+  // written (invalid_argument), the missing directory is io_error.
+  // Why it matters: Images come from backends and files; wrong sizes
+  // must give an empty image, not a read past a buffer.
+  //
+  // Given
+  Image image(2, 2, {.r = 1, .g = 2, .b = 3, .a = 4});
+  const std::vector<std::byte> bytes(8, std::byte{0xff});
+  const auto cpu = [&bytes](std::int32_t width, std::size_t stride,
+                            std::size_t size) {
+    return gfx::extension::CpuPixels{
+        .width = width,
+        .height = 2,
+        .stride = stride,
+        .format = gfx::extension::PixelFormat::rgba8_premul,
+        .bytes = std::span(bytes).first(size)};
+  };
+  const gfx::Bitmap invalid(gfx::Rect{0, 0, -1, -1}, gfx::ColorSpace::rgba32);
+
+  // When
+  for (const auto& [x, y] : std::vector<std::pair<std::int32_t, std::int32_t>>{
+           {-1, 0}, {0, -1}, {2, 0}, {0, 2}}) {
+    image.set(x, y, {.r = 9, .g = 9, .b = 9, .a = 9});
+  }
+  const gfx::extension::PixelData pixels = image.pixels();
+
+  // Then
+  EXPECT_TRUE(Image(0, 1).is_empty());
+  EXPECT_TRUE(Image(1, 0).is_empty());
+  EXPECT_TRUE(Image(-1, -1).is_empty());
+  EXPECT_EQ(image.at(-1, 0), Rgba8{});
+  EXPECT_EQ(image.at(0, -1), Rgba8{});
+  EXPECT_EQ(image.at(2, 0), Rgba8{});
+  EXPECT_EQ(image.at(0, 2), Rgba8{});
+  for (std::int32_t y = 0; y < 2; y++) {
+    for (std::int32_t x = 0; x < 2; x++) {
+      EXPECT_EQ(image.at(x, y), (Rgba8{.r = 1, .g = 2, .b = 3, .a = 4}));
+    }
+  }
+  EXPECT_EQ(pixels.width, 2);
+  EXPECT_EQ(pixels.height, 2);
+  EXPECT_EQ(pixels.stride, 8U);
+  EXPECT_EQ(pixels.bytes.size(), 16U);
+  EXPECT_TRUE(Image::from_cpu_pixels(cpu(0, 8, 8)).is_empty());
+  EXPECT_TRUE(Image::from_cpu_pixels(cpu(2, 4, 8)).is_empty());
+  EXPECT_TRUE(Image::from_cpu_pixels(cpu(2, 8, 8)).is_empty());
+  EXPECT_FALSE(Image::from_cpu_pixels(cpu(1, 4, 8)).is_empty());
+  EXPECT_TRUE(Image::from_bitmap(invalid).is_empty());
+  EXPECT_EQ(write_png(Image(), "ngui-empty.png").error().code,
+            ErrorCode::invalid_argument);
+  EXPECT_EQ(write_png(image, std::filesystem::temp_directory_path() /
+                                 "ngui-missing-directory" / "image.png")
+                .error()
+                .code,
+            ErrorCode::io_error);
 }
 
 }  // namespace
