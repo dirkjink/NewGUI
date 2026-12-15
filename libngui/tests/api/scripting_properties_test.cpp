@@ -283,6 +283,92 @@ TEST(ScriptingPropertiesTest, WindowsAreShownHiddenMovedAndActivated) {
             ErrorCode::bad_script_syntax);
 }
 
+TEST(ScriptingPropertiesTest, ViewsAreMovedHiddenAndFoundByScript) {
+  // What is tested: Scripting the view "box" of Window "Settings": get
+  // and set "Frame", set "Hidden" to true and to false, each set once
+  // without "data"; its children counted and found by index, by reverse
+  // index and by name, and a missing child by each form; "Suites" of the
+  // view; a property the view does not have.
+  // Success criteria: The frame moves and resizes as set; Hidden reads
+  // back as set; a set without "data" fails; the children are "check" at
+  // index 0 and "password" at reverse index 1; a missing name is
+  // not_found, a missing index out_of_range; the view reports the suites
+  // of a view with a property table; the unknown property is
+  // bad_script_syntax.
+  // Why it matters: hey reaches every view of a window through these
+  // specifiers (specification 20.7), as Haiku's BView answers them.
+  //
+  // Given
+  Session session;
+  const Target box{.property = "View", .name = "box"};
+  const auto nothing = [](Message& /*message*/) {};
+
+  // When
+  const Message moved =
+      session.set({{.property = "Frame"}, box, settings}, [](Message& message) {
+        (void)message.add_rect("data", {5, 6, 285, 186});
+      });
+  const Message frame = session.get({{.property = "Frame"}, box, settings});
+  const Message frame_without =
+      session.set({{.property = "Frame"}, box, settings}, nothing);
+  const Message hide = session.set(
+      {{.property = "Hidden"}, box, settings},
+      [](Message& message) { (void)message.add_bool("data", true); });
+  const Message hidden = session.get({{.property = "Hidden"}, box, settings});
+  (void)session.set(
+      {{.property = "Hidden"}, box, settings},
+      [](Message& message) { (void)message.add_bool("data", false); });
+  const Message shown = session.get({{.property = "Hidden"}, box, settings});
+  const Message hidden_without =
+      session.set({{.property = "Hidden"}, box, settings}, nothing);
+  const Message children = session.ask(
+      script(msg_count_properties, {{.property = "View"}, box, settings}));
+  const Message first =
+      session.get({{.property = "Name"},
+                   {.property = "View", .name = {}, .index = 0},
+                   box,
+                   settings});
+  Message reverse = script(msg_get_property, {{.property = "Name"}});
+  Message reverse_specifier(reverse_index_specifier);
+  (void)reverse_specifier.add_string("property", "View");
+  (void)reverse_specifier.add_int32("index", 1);
+  (void)reverse.add_specifier(reverse_specifier);
+  (void)reverse.add_specifier("View", "box");
+  (void)reverse.add_specifier("Window", "Settings");
+  const Message last = session.ask(reverse);
+  const Message missing_name =
+      session.get({{.property = "Name"},
+                   {.property = "View", .name = "nothing"},
+                   box,
+                   settings});
+  const Message missing_index =
+      session.get({{.property = "Name"},
+                   {.property = "View", .name = {}, .index = 9},
+                   box,
+                   settings});
+  const Message suites = session.get({{.property = "Suites"}, box, settings});
+  const Message unknown = session.get({{.property = "Bogus"}, box, settings});
+
+  // Then
+  EXPECT_TRUE(scripting_result(moved).has_value()) << moved.to_string();
+  EXPECT_EQ(frame.get_rect("result", {}), (gfx::Rect{5, 6, 285, 186}));
+  EXPECT_FALSE(scripting_result(frame_without).has_value());
+  EXPECT_TRUE(scripting_result(hide).has_value());
+  EXPECT_TRUE(hidden.get_bool("result", false));
+  EXPECT_FALSE(shown.get_bool("result", true));
+  EXPECT_FALSE(scripting_result(hidden_without).has_value());
+  EXPECT_EQ(children.get_int32("result", 0), 4);
+  EXPECT_EQ(first.get_string("result", ""), "check") << first.to_string();
+  EXPECT_EQ(last.get_string("result", ""), "password") << last.to_string();
+  EXPECT_EQ(scripting_result(missing_name).error().code, ErrorCode::not_found);
+  EXPECT_EQ(scripting_result(missing_index).error().code,
+            ErrorCode::out_of_range);
+  EXPECT_EQ(suites.get_string("suites", ""), "suite/vnd.Be-view");
+  EXPECT_TRUE(suites.has_message("messages"));
+  EXPECT_EQ(scripting_result(unknown).error().code,
+            ErrorCode::bad_script_syntax);
+}
+
 TEST(ScriptingPropertiesTest, ControlsAnswerTheirProperties) {
   // What is tested: The check box and the text control of the window,
   // named from the window down (View "check" is a grandchild): get and

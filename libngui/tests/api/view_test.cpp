@@ -4,11 +4,17 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/cursor.hpp>
+#include <libngui/error.hpp>
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/paint.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/layout/layout_item.hpp>
+#include <libngui/layout/space_layout_item.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/view.hpp>
@@ -23,8 +29,10 @@
 
 #include <gtest/gtest.h>
 
+#include <libngui/app_defs.hpp>
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/dump.hpp>
+#include <libngui/widgets/scroll_bar.hpp>
 #include <libngui/window.hpp>
 
 #include "support/fixed_text_system.hpp"
@@ -524,6 +532,143 @@ TEST(ViewTest, RecordingFollowsSection11_4) {
             "  clip [0 0 20 20]\n"
             "  StrokeRect rect=[0 0 20 20] color=(0 0 1 1) width=1 cap=Butt "
             "join=Miter aa=1\n");
+}
+
+// A wheel message with the deltas \a dx, \a dy and \a modifiers.
+Message wheel_message(float dx, float dy, ModifierFlags modifiers = {}) {
+  Message message(msg_mouse_wheel_changed);
+  (void)message.add_float("be:wheel_delta_x", dx);
+  (void)message.add_float("be:wheel_delta_y", dy);
+  (void)message.add_int32("modifiers",
+                          static_cast<std::int32_t>(modifiers.raw()));
+  return message;
+}
+
+TEST(ViewTest, TheWheelScrollsWithTheScrollBars) {
+  // What is tested: msg_mouse_wheel_changed given to views without a
+  // window: one without scroll bars, one with a vertical bar only (a
+  // horizontal delta, then a vertical one), one with both bars (both
+  // deltas, then a vertical delta with Control); scroll_to() onto the
+  // current position and beyond both ends of the horizontal range.
+  // Success criteria: Without bars nothing scrolls; a delta without its
+  // bar is ignored; a delta of 1 moves a bar by three small steps (3);
+  // with Control the vertical wheel scrolls horizontally; scroll_to()
+  // stays within the bars' ranges.
+  // Why it matters: Every scrollable view of Haiku scrolls with the
+  // wheel this way (BView::MessageReceived()); Control is how a mouse
+  // with one wheel scrolls sideways.
+  //
+  // Given
+  View plain({0, 0, 50, 50}, "plain", follow_left_top, ViewFlag::will_draw);
+  View column({0, 0, 50, 50}, "column", follow_left_top, ViewFlag::will_draw);
+  const widgets::ScrollBar column_bar({0, 0, 15, 50}, "column bar", &column, 0,
+                                      100, layout::Orientation::vertical);
+  View both({0, 0, 50, 50}, "both", follow_left_top, ViewFlag::will_draw);
+  const widgets::ScrollBar across({0, 0, 50, 15}, "across", &both, 0, 100,
+                                  layout::Orientation::horizontal);
+  const widgets::ScrollBar down({0, 0, 15, 50}, "down", &both, 0, 100,
+                                layout::Orientation::vertical);
+
+  // When
+  Message plain_wheel = wheel_message(0, 1);
+  plain.message_received(&plain_wheel);
+  Message sideways = wheel_message(1, 0);
+  column.message_received(&sideways);
+  const float column_after_sideways = column_bar.value();
+  Message downwards = wheel_message(0, 1);
+  column.message_received(&downwards);
+  Message diagonal = wheel_message(1, 1);
+  both.message_received(&diagonal);
+  const gfx::Point after_diagonal{both.bounds().x0, both.bounds().y0};
+  Message with_control = wheel_message(0, 1, Modifier::control);
+  both.message_received(&with_control);
+  const gfx::Point after_control{both.bounds().x0, both.bounds().y0};
+  both.scroll_to({6, 3});
+  both.scroll_to({-20, 3});
+  const float at_start = both.bounds().x0;
+  both.scroll_to({500, 3});
+  const float at_end = both.bounds().x0;
+
+  // Then
+  EXPECT_EQ(plain.bounds().y0, 0);
+  EXPECT_EQ(column_after_sideways, 0);
+  EXPECT_EQ(column_bar.value(), 3);
+  EXPECT_EQ(column.bounds().y0, 3);
+  EXPECT_EQ(after_diagonal, (gfx::Point{3, 3}));
+  EXPECT_EQ(after_control, (gfx::Point{6, 3}));
+  EXPECT_EQ(at_start, 0);
+  EXPECT_EQ(at_end, 100);
+}
+
+TEST(ViewTest, AccessibleTextCursorAndLayoutItemsHaveDefaults) {
+  // What is tested: set_accessible_name(), set_accessible_description(),
+  // set_live_region() and their getters; get_accessible_info() with
+  // nullptr, with a tooltip and no description, and with both;
+  // perform_accessible_action(focus) of a view that is not navigable and
+  // perform_accessible_item_action(); set_view_cursor(),
+  // clear_view_cursor() and view_cursor();
+  // add_child() of a layout item and get_height_for_width() without a
+  // layout; the empty hooks pulse() and draw_after_children().
+  // Success criteria: The accessible texts read back as set; the tooltip's
+  // text is the description only while there is none of its own; actions
+  // the view cannot take are not_supported; the cursor is there until
+  // cleared; without a layout no item is taken
+  // and the height for a width is left as it was.
+  // Why it matters: Screen readers read these texts (specification 22);
+  // ported code calls the hooks and getters of BView without checks.
+  //
+  // Given
+  View view({0, 0, 40, 20}, "view", follow_left_top, ViewFlag::will_draw);
+  view.set_tool_tip("Tip");
+  accessibility::AccessibleInfo with_tip;
+  accessibility::AccessibleInfo with_description;
+  float min = -1;
+  float max = -1;
+  float preferred = -1;
+  const FixedTextSystem text;
+  gfx::Canvas canvas({0, 0, 40, 20});
+  const gfx::extension::Caps caps;
+  look::DrawContext context = {.canvas = canvas,
+                               .caps = caps,
+                               .palette = look::Palette::get_default(),
+                               .text = text,
+                               .scale = 1};
+
+  // When
+  view.get_accessible_info(nullptr);
+  view.get_accessible_info(&with_tip);
+  view.set_accessible_name("Name");
+  view.set_accessible_description("Description");
+  view.set_live_region(accessibility::AccessibleLive::polite);
+  view.get_accessible_info(&with_description);
+  const auto focus = view.perform_accessible_action(
+      accessibility::AccessibleAction::focus, Message());
+  const auto item = view.perform_accessible_item_action(
+      0, accessibility::AccessibleAction::click, Message());
+  view.set_view_cursor(Cursor(StandardCursor::i_beam));
+  const bool had_cursor = view.view_cursor() != nullptr;
+  view.clear_view_cursor();
+  layout::LayoutItem* taken =
+      view.add_child(layout::SpaceLayoutItem::create_glue());
+  view.get_height_for_width(10, &min, &max, &preferred);
+  view.pulse();
+  view.draw_after_children(context);
+
+  // Then
+  EXPECT_EQ(with_tip.description, "Tip");
+  EXPECT_EQ(view.accessible_name(), "Name");
+  EXPECT_EQ(view.accessible_description(), "Description");
+  EXPECT_EQ(view.live_region(), accessibility::AccessibleLive::polite);
+  EXPECT_EQ(with_description.name, "Name");
+  EXPECT_EQ(with_description.description, "Description");
+  EXPECT_EQ(with_description.live, accessibility::AccessibleLive::polite);
+  EXPECT_EQ(focus.error().code, ErrorCode::not_supported);
+  EXPECT_EQ(item.error().code, ErrorCode::not_supported);
+  EXPECT_TRUE(had_cursor);
+  EXPECT_EQ(view.view_cursor(), nullptr);
+  EXPECT_EQ(taken, nullptr);
+  EXPECT_EQ(min, -1);
+  EXPECT_EQ(preferred, -1);
 }
 
 }  // namespace
