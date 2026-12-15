@@ -10,6 +10,8 @@
 // registry).
 
 #include <libngui/error.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/int_rect.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/looper.hpp>
@@ -22,6 +24,7 @@
 #include <array>
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <future>
 #include <memory>
 #include <optional>
@@ -676,6 +679,96 @@ TEST(SdlWindowTest, AScreenChangeLeavesWindowsOnTheSameScreenAlone) {
   EXPECT_EQ(std::count(received.begin(), received.end(),
                        "window:" + std::to_string(msg_screen_changed)),
             0);
+}
+
+TEST(SdlWindowTest, FramesPresentedWhileTheMainThreadIsBusyShowTogether) {
+  // What is tested: A window of 20 × 10 on the offscreen driver; while the
+  // main thread is busy, a red frame presented whole, then a frame whose
+  // left half is blue presented with only that half dirty; then
+  // clear_composition() and outer_frame().
+  // Success criteria: Both presents succeed; once the main thread shows
+  // them, the window's surface is blue on the left and red on the right;
+  // clear_composition() leaves the window shown; outer_frame() is empty,
+  // as the offscreen driver has no frame of the window system.
+  // Why it matters: A window draws faster than the main thread shows;
+  // its frames must not queue up, and no dirty area of an earlier frame
+  // may be lost.
+  //
+  // Given
+  RunningApp app;
+  ASSERT_NE(app.platform(), nullptr);
+  std::unique_ptr<extension::PlatformWindow> window =
+      *app.platform()->create_platform_window(
+          spec_of("busy", {10, 20, 30, 30}));
+  window->show();
+  const auto frame_of = [](std::array<std::uint8_t, 4> left,
+                           std::array<std::uint8_t, 4> right) {
+    std::vector<std::byte> bytes(std::size_t{20} * 10 * 4);
+    for (std::size_t i = 0; i < 200; i++) {
+      const std::array<std::uint8_t, 4>& color = i % 20 < 10 ? left : right;
+      for (std::size_t c = 0; c < 4; c++) {
+        bytes.at((i * 4) + c) = static_cast<std::byte>(color.at(c));
+      }
+    }
+    return bytes;
+  };
+  // BGRA
+  const std::array<std::uint8_t, 4> red = {0, 0, 255, 255};
+  const std::array<std::uint8_t, 4> blue = {255, 0, 0, 255};
+  const std::vector<std::byte> all_red = frame_of(red, red);
+  const std::vector<std::byte> blue_left = frame_of(blue, red);
+  const std::array<gfx::IntRect, 1> whole = {
+      {{.x0 = 0, .y0 = 0, .x1 = 20, .y1 = 10}}};
+  const std::array<gfx::IntRect, 1> left = {
+      {{.x0 = 0, .y0 = 0, .x1 = 10, .y1 = 10}}};
+  const auto pixels_of = [](const std::vector<std::byte>& bytes) {
+    return gfx::extension::CpuPixels{
+        .width = 20,
+        .height = 10,
+        .stride = 80,
+        .format = gfx::extension::PixelFormat::bgra8_premul,
+        .bytes = bytes};
+  };
+
+  // When
+  std::promise<void> release;
+  const std::shared_future<void> released = release.get_future().share();
+  app.platform()->run_on_main_thread([released] { released.wait(); });
+  const auto first = window->present(pixels_of(all_red), whole);
+  const auto second = window->present(pixels_of(blue_left), left);
+  release.set_value();
+  window->clear_composition();
+  const std::array<int, 2> shown = app.on_main([] {
+    std::array<int, 2> blues{-1, -1};  // blue on the left, red on the right
+    SDL_Window* found = sdl_window_titled("busy");
+    SDL_Surface* surface =
+        found != nullptr ? SDL_GetWindowSurface(found) : nullptr;
+    if (surface != nullptr) {
+      std::array<Uint8, 4> rgba{};
+      (void)SDL_ReadSurfacePixel(surface, 5, 5, rgba.data(), &rgba[1], &rgba[2],
+                                 &rgba[3]);
+      blues[0] = rgba[2];
+      (void)SDL_ReadSurfacePixel(surface, 15, 5, rgba.data(), &rgba[1],
+                                 &rgba[2], &rgba[3]);
+      // the right half's red
+      blues[1] = rgba[0];
+    }
+    return blues;
+  });
+  const bool still_shown = app.on_main([] {
+    SDL_Window* found = sdl_window_titled("busy");
+    return found != nullptr &&
+           (SDL_GetWindowFlags(found) & SDL_WINDOW_HIDDEN) == 0;
+  });
+  const std::optional<gfx::Rect> outer = window->outer_frame();
+  window.reset();
+
+  // Then
+  EXPECT_TRUE(first.has_value());
+  EXPECT_TRUE(second.has_value());
+  EXPECT_EQ(shown, (std::array<int, 2>{255, 255}));
+  EXPECT_TRUE(still_shown);
+  EXPECT_FALSE(outer.has_value());
 }
 
 }  // namespace
