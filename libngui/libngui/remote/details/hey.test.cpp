@@ -8,6 +8,7 @@
 
 #include <array>
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <expected>
@@ -255,6 +256,327 @@ TEST(HeyTest, RepliesArePrintedAsHeyDoes) {
   EXPECT_EQ(indices, "1\n3\n");
 }
 
+TEST(HeyTest, ArticlesBracketsAndNamesAreRead) {
+  // What is tested: parse_hey_command() with "of the" in front of a
+  // property, a reverse index in brackets, an index closed by "]", an
+  // open bracket at the end, a bare reverse index, a name with an opening
+  // quote only, "to" and "with" right after a property, "to to" for a
+  // value after a doubled "to", words in upper case, create with an
+  // unnamed value, "of the" after an index, "with" after an index, a
+  // lone "[" and a lone "-".
+  // Success criteria: "of the" is skipped; "[-2]" is reverse index 2,
+  // "[3]" and a trailing "[4" are index 3 and 4; "-5" is reverse index 5;
+  // "\"open" is the name "open"; a property followed by "to" or "with" is
+  // direct; "set Title to to 5" takes the second "to" as the one before
+  // the value; "GET" is get; "create Item with true" adds true to "data";
+  // "of the" and "with" after an index are read as after a property; "["
+  // is index 0 and "-" a name.
+  // Why it matters: hey accepts all these spellings; a script that works
+  // with hey must not fail or mean something else here.
+  //
+  // When
+  const auto of_the = parse("get Title of the Window 0");
+  const auto reverse = parse("get Item [-2] of View list");
+  const auto closed = parse("get Item [3]");
+  const auto open_end = parse("get Item [4");
+  const auto bare_reverse = parse("get Item -5");
+  const auto half_quoted = parse("get View \"open");
+  const auto direct_to = parse("set Title to x");
+  const auto direct_with = parse("do Reset with flag=bool(true)");
+  const auto to_value = parse("set Title to to 5");
+  const auto upper = parse("GET Title OF Window 0");
+  const auto created = parse("create Item with true");
+  const auto index_of_the = parse("get Item 3 of the Window 0");
+  const auto index_with = parse("get Item 3 with x=int32(1)");
+  const auto lone_bracket = parse("get Item [");
+  const auto lone_minus = parse("get Item -");
+
+  // Then
+  ASSERT_TRUE(of_the.has_value()) << of_the.error().message;
+  EXPECT_EQ(specifier_at(*of_the, 1).get_string("property", ""), "Window");
+  EXPECT_EQ(specifier_at(*of_the, 1).get_int32("index", -1), 0);
+  ASSERT_TRUE(reverse.has_value()) << reverse.error().message;
+  EXPECT_EQ(specifier_at(*reverse, 0).what, reverse_index_specifier);
+  EXPECT_EQ(specifier_at(*reverse, 0).get_int32("index", 0), 2);
+  ASSERT_TRUE(closed.has_value());
+  EXPECT_EQ(specifier_at(*closed, 0).what, index_specifier);
+  EXPECT_EQ(specifier_at(*closed, 0).get_int32("index", 0), 3);
+  ASSERT_TRUE(open_end.has_value());
+  EXPECT_EQ(specifier_at(*open_end, 0).get_int32("index", 0), 4);
+  ASSERT_TRUE(bare_reverse.has_value());
+  EXPECT_EQ(specifier_at(*bare_reverse, 0).what, reverse_index_specifier);
+  EXPECT_EQ(specifier_at(*bare_reverse, 0).get_int32("index", 0), 5);
+  ASSERT_TRUE(half_quoted.has_value());
+  EXPECT_EQ(specifier_at(*half_quoted, 0).get_string("name", ""), "open");
+  ASSERT_TRUE(direct_to.has_value()) << direct_to.error().message;
+  EXPECT_EQ(specifier_at(*direct_to, 0).what, direct_specifier);
+  EXPECT_EQ(direct_to->get_string("data", ""), "x");
+  ASSERT_TRUE(direct_with.has_value()) << direct_with.error().message;
+  EXPECT_EQ(specifier_at(*direct_with, 0).what, direct_specifier);
+  EXPECT_TRUE(direct_with->get_bool("flag", false));
+  ASSERT_TRUE(to_value.has_value()) << to_value.error().message;
+  EXPECT_EQ(to_value->get_int32("data", 0), 5);
+  ASSERT_TRUE(upper.has_value()) << upper.error().message;
+  EXPECT_EQ(upper->what, msg_get_property);
+  ASSERT_TRUE(created.has_value()) << created.error().message;
+  EXPECT_TRUE(created->get_bool("data", false));
+  ASSERT_TRUE(index_of_the.has_value()) << index_of_the.error().message;
+  EXPECT_EQ(specifier_at(*index_of_the, 1).get_string("property", ""),
+            "Window");
+  ASSERT_TRUE(index_with.has_value()) << index_with.error().message;
+  EXPECT_EQ(specifier_at(*index_with, 0).get_int32("index", -1), 3);
+  EXPECT_EQ(index_with->get_int32("x", 0), 1);
+  ASSERT_TRUE(lone_bracket.has_value());
+  EXPECT_EQ(specifier_at(*lone_bracket, 0).get_int32("index", -1), 0);
+  ASSERT_TRUE(lone_minus.has_value());
+  EXPECT_EQ(specifier_at(*lone_minus, 0).get_string("name", ""), "-");
+}
+
+TEST(HeyTest, EveryValueTypeIsRead) {
+  // What is tested: add_hey_value() with int8(), int16(), int32(),
+  // int64(), bool() of true, false, a number and 0, float(), double(),
+  // BPoint(), BRect without numbers, rgb_color with three numbers, a
+  // negative integer, a negative float, a lone minus, a word with digits,
+  // a field name, a value starting with "=", a quoted string without its
+  // closing quote, "TRUE", a lone "-", a BPoint with spaces and without
+  // its closing parenthesis, and an empty value.
+  // Success criteria: Each value lands with its type and value ("data"
+  // unless named; a named value is typed only by its "type(…)", so
+  // "neg=-1.5" is a string); integers are clamped to their type
+  // (int8(300) is 127);
+  // rgb_color without alpha is opaque; missing numbers are 0; an empty
+  // value is bad_script_syntax.
+  // Why it matters: hey's value syntax is the only way to give typed
+  // values from a shell; each type must arrive as what the property
+  // expects.
+  //
+  // Given
+  Message message(msg_set_property);
+  const std::vector<std::string> values = {"small=int8(300)",
+                                           "short=int16(-5)",
+                                           "long=int32(7)",
+                                           "huge=int64(9000000000)",
+                                           "yes=bool(true)",
+                                           "no=bool(false)",
+                                           "one=bool(2)",
+                                           "zero=bool(0)",
+                                           "real=float(2.5)",
+                                           "double=double(0.25)",
+                                           "at=BPoint(3,4)",
+                                           "box=BRect",
+                                           "red=rgb_color(255,0,0)",
+                                           "neg=-1.5",
+                                           "dash=-",
+                                           "mixed=12ab",
+                                           "quoted=\"open"};
+
+  // When
+  bool all_added = true;
+  for (const std::string& value : values) {
+    all_added = add_hey_value(message, value).has_value() && all_added;
+  }
+  const auto empty = add_hey_value(message, "");
+  const auto alone = [](const std::string& value) {
+    Message single(msg_set_property);
+    (void)add_hey_value(single, value);
+    return single;
+  };
+  const Message negative = alone("-12");
+  const Message negative_real = alone("-1.5");
+  const Message equals = alone("=equals");
+  const Message loud = alone("TRUE");
+  const Message minus = alone("-");
+  const Message open_point = alone("BPoint(1 , 2");
+
+  // Then
+  EXPECT_TRUE(all_added);
+  EXPECT_EQ(message.get_int8("small", 0), 127);
+  EXPECT_EQ(message.get_int16("short", 0), -5);
+  EXPECT_EQ(message.get_int32("long", 0), 7);
+  EXPECT_EQ(message.get_int64("huge", 0), 9000000000);
+  EXPECT_TRUE(message.get_bool("yes", false));
+  EXPECT_FALSE(message.get_bool("no", true));
+  EXPECT_TRUE(message.get_bool("one", false));
+  EXPECT_FALSE(message.get_bool("zero", true));
+  EXPECT_EQ(message.get_float("real", 0), 2.5F);
+  EXPECT_EQ(message.get_double("double", 0), 0.25);
+  EXPECT_EQ(message.get_point("at", {0, 0}), (gfx::Point{3, 4}));
+  EXPECT_EQ(message.get_rect("box", {1, 1, 1, 1}), (gfx::Rect{0, 0, 0, 0}));
+  EXPECT_EQ(message.get_color("red", {}), (gfx::Color{1, 0, 0, 1}));
+  EXPECT_EQ(negative.get_int32("data", 0), -12);
+  EXPECT_EQ(message.get_string("neg", ""), "-1.5");
+  EXPECT_EQ(negative_real.get_float("data", 0), -1.5F);
+  EXPECT_EQ(message.get_string("dash", ""), "-");
+  EXPECT_EQ(message.get_string("mixed", ""), "12ab");
+  EXPECT_EQ(equals.get_string("data", ""), "=equals");
+  EXPECT_EQ(message.get_string("quoted", ""), "open");
+  EXPECT_TRUE(loud.get_bool("data", false));
+  EXPECT_EQ(minus.get_string("data", ""), "-");
+  EXPECT_EQ(open_point.get_point("data", {0, 0}), (gfx::Point{1, 2}));
+  ASSERT_FALSE(empty.has_value());
+  EXPECT_EQ(empty.error().code, ErrorCode::bad_script_syntax);
+}
+
+TEST(HeyTest, MoreBadCommandsSayWhy) {
+  // What is tested: parse_hey_command() with "of" and "the" at the end,
+  // "of the" at the end, an open range without its end, "with" without a
+  // value, "with … and" without a value, "set … to" without a value, a
+  // set value that clashes with the specifiers field, a with value that
+  // clashes, "of the" at the end after an index, and two with values
+  // without "and".
+  // Success criteria: Each is bad_script_syntax with a message.
+  // Why it matters: Half a command must be refused with a reason, not
+  // sent with a guessed meaning.
+  //
+  // When / Then
+  const std::vector<std::string> bad = {"get Title of Window of",
+                                        "get the",
+                                        "get of the",
+                                        "get Item [1 to",
+                                        "do Reset with",
+                                        "do Reset with a=1 and",
+                                        "set Title to to",
+                                        "set Title to",
+                                        "set Title to specifiers=int32(1)",
+                                        "do Reset with specifiers=int32(1)",
+                                        "get Item 3 of the",
+                                        "do Reset with a=1 b=2"};
+  for (const std::string& command : bad) {
+    const auto parsed = parse(command);
+    ASSERT_FALSE(parsed.has_value()) << command;
+    EXPECT_EQ(parsed.error().code, ErrorCode::bad_script_syntax) << command;
+    EXPECT_FALSE(parsed.error().message.empty()) << command;
+  }
+}
+
+TEST(HeyTest, EveryTypeFormAndCodeIsNamed) {
+  // What is tested: describe_reply() of a reply with a field of every
+  // type (bool, int8, int16, int64, uint8, uint16, uint32, uint64, float,
+  // double, point, size, color, pointer, a nested message, raw data and
+  // MIME data) and a property table with a long name, an entry without
+  // commands and forms, an entry with many commands and every specifier
+  // form; message_name() of each named message code and an unknown one;
+  // result_text() of a bool result.
+  // Success criteria: Each field shows hey's type name (B_BOOL_TYPE …,
+  // RGB_FLOAT_TYPE, the four characters of other types) and its value
+  // as hey writes it ("TRUE", "FALSE", "2.500", "BPoint(1.0, 2.0)",
+  // "rgb_color(255, 0, 0, 255)", "(B_SIZE_TYPE)" for types without a
+  // value format); each code has its B_ name or its four characters in
+  // quotes; the table pads short names, says "(leads on)" and "(any)" for
+  // empty lists and names every form (DIRECT … ID, unknown ones as
+  // numbers); result_text() writes the bare bool.
+  // Why it matters: hey's output is what users read to understand a
+  // reply; every type must be readable, not a crash or an empty line.
+  //
+  // Given
+  Message reply(msg_reply);
+  (void)reply.add_bool("result", true);
+  (void)reply.add_bool("off", false);
+  (void)reply.add_int8("int8", -3);
+  (void)reply.add_int16("int16", -300);
+  (void)reply.add_int64("int64", 1234567890123);
+  (void)reply.add_uint8("uint8", 3);
+  (void)reply.add_uint16("uint16", 300);
+  (void)reply.add_uint32("uint32", 70000);
+  (void)reply.add_uint64("uint64", 5);
+  (void)reply.add_float("float", 2.5F);
+  (void)reply.add_double("double", 0.125);
+  (void)reply.add_point("point", {1, 2});
+  (void)reply.add_size("size", {3, 4});
+  (void)reply.add_color("color", {1, 0, 0, 1});
+  int pointee = 0;
+  (void)reply.add_pointer("pointer", &pointee);
+  (void)reply.add_message("nested", Message(msg_no_reply));
+  const std::array<std::byte, 2> bytes = {std::byte{1}, std::byte{2}};
+  (void)reply.add_data("raw", TypeCode::raw, bytes);
+  (void)reply.add_data("text/plain", TypeCode::mime, bytes);
+  const std::vector<PropertyInfoEntry> entries = {
+      {.name = "AVeryLongPropertyName",
+       .commands = {msg_get_property, msg_set_property, msg_create_property,
+                    msg_delete_property, msg_count_properties},
+       .specifiers = {direct_specifier, index_specifier,
+                      reverse_index_specifier, range_specifier,
+                      reverse_range_specifier, name_specifier, id_specifier,
+                      42},
+       .usage = "",
+       .extra_data = 0,
+       .types = {}},
+      {.name = "Window",
+       .commands = {},
+       .specifiers = {},
+       .usage = "",
+       .extra_data = 0,
+       .types = {}}};
+  (void)reply.add_message("messages", PropertyInfo(entries).to_message());
+  const std::vector<std::uint32_t> codes = {msg_message_not_understood,
+                                            msg_no_reply,
+                                            msg_get_property,
+                                            msg_set_property,
+                                            msg_create_property,
+                                            msg_delete_property,
+                                            msg_count_properties,
+                                            msg_execute_property,
+                                            msg_get_supported_suites,
+                                            msg_mouse_down,
+                                            msg_mouse_up,
+                                            msg_mouse_moved,
+                                            msg_mouse_wheel_changed,
+                                            msg_key_down,
+                                            msg_key_up,
+                                            msg_input_method_event,
+                                            msg_window_resized,
+                                            msg_window_moved,
+                                            msg_window_activated,
+                                            msg_quit_requested};
+
+  // When
+  const std::string text = describe_reply(reply);
+  std::string names;
+  for (const std::uint32_t code : codes) {
+    names += message_name(code) + " ";
+  }
+  const std::string unknown = message_name(four_char_code("abcd"));
+  const std::string result = result_text(reply);
+
+  // Then
+  for (const char* expected :
+       {"\"result\" (B_BOOL_TYPE) : TRUE",
+        "\"off\" (B_BOOL_TYPE) : FALSE",
+        "\"int8\" (B_INT8_TYPE) : -3",
+        "\"int16\" (B_INT16_TYPE) : -300",
+        "\"int64\" (B_INT64_TYPE) : 1234567890123",
+        "\"uint8\" (B_UINT8_TYPE) : (B_UINT8_TYPE)",
+        "\"uint16\" (B_UINT16_TYPE) : (B_UINT16_TYPE)",
+        "\"uint32\" (B_UINT32_TYPE) : 70000",
+        "\"uint64\" (B_UINT64_TYPE) : (B_UINT64_TYPE)",
+        "\"float\" (B_FLOAT_TYPE) : 2.500",
+        "\"double\" (B_DOUBLE_TYPE) : 0.125",
+        "\"point\" (B_POINT_TYPE) : BPoint(1.0, 2.0)",
+        "\"size\" (B_SIZE_TYPE) : (B_SIZE_TYPE)",
+        "\"color\" (RGB_FLOAT_TYPE) : rgb_color(255, 0, 0, 255)",
+        "\"pointer\" ('PNTR') : ('PNTR')",
+        "\"nested\" (B_MESSAGE_TYPE) : (B_MESSAGE_TYPE)",
+        "\"raw\" ('RAWT') : ('RAWT')",
+        "\"text/plain\" ('MIME') : ('MIME')",
+        "AVeryLongPropertyName   B_GET_PROPERTY",
+        "DIRECT INDEX REV.INDEX RANGE REV.RANGE NAME ID 42",
+        "          Window   (leads on)",
+        "(any)"}) {
+    EXPECT_NE(text.find(expected), std::string::npos) << expected << "\n"
+                                                      << text;
+  }
+  EXPECT_EQ(text.find("Usage:"), std::string::npos);
+  EXPECT_EQ(names,
+            "B_MESSAGE_NOT_UNDERSTOOD B_NO_REPLY B_GET_PROPERTY "
+            "B_SET_PROPERTY B_CREATE_PROPERTY B_DELETE_PROPERTY "
+            "B_COUNT_PROPERTIES B_EXECUTE_PROPERTY B_GET_SUPPORTED_SUITES "
+            "B_MOUSE_DOWN B_MOUSE_UP B_MOUSE_MOVED B_MOUSE_WHEEL_CHANGED "
+            "B_KEY_DOWN B_KEY_UP B_INPUT_METHOD_EVENT B_WINDOW_RESIZED "
+            "B_WINDOW_MOVED B_WINDOW_ACTIVATED B_QUIT_REQUESTED ");
+  EXPECT_EQ(unknown, "'abcd'");
+  EXPECT_EQ(result, "TRUE\n");
+}
+
 #ifdef LIBNGUI_TEST_HEY
 // What ngui-hey prints for \a arguments, and its exit status.
 struct HeyRun {
@@ -293,10 +615,16 @@ TEST(HeyTest, TheToolScriptsARunningApplication) {
   // remote control in the user's runtime directory (a temporary one):
   // list the applications; get the title of Window 0 with -o; set the
   // check box by name chain and read it back; an application that does
-  // not exist; a bad verb.
+  // not exist; a bad verb; -h, an unknown option, too few words, the
+  // errors without -s, the application by its process id, a property the
+  // window does not have, and a silent get.
   // Success criteria: -l lists the process with its signature; the title
   // is "Settings"; after "set … to 1" the value is 1 and the status 0;
-  // a missing application is status 1, a bad command status 2.
+  // a missing application is status 1, a bad command status 2; -h prints
+  // the usage with status 0, an unknown option or a lone application is
+  // status 2; the process id finds the application; a property that is
+  // not understood is printed as the reply with status 1; -s prints
+  // nothing.
   // Why it matters: This is the tool of specification 20.7 end to end:
   // another process, the socket, scripting, the reply on stdout.
   //
@@ -340,6 +668,15 @@ TEST(HeyTest, TheToolScriptsARunningApplication) {
       run_hey("-o nh-test get Value of View check of Window Settings");
   const HeyRun missing = run_hey("-s no-such-app get Title of Window 0");
   const HeyRun bad = run_hey("-s nh-test jump Title");
+  const HeyRun help = run_hey("-h");
+  const HeyRun unknown_option = run_hey("--bogus nh-test get Title");
+  const HeyRun too_short = run_hey("nh-test");
+  const HeyRun loud_bad = run_hey("nh-test jump Title");
+  const HeyRun loud_missing = run_hey("no-such-app get Title of Window 0");
+  const HeyRun by_process =
+      run_hey("-o " + std::to_string(process) + " get Title of Window 0");
+  const HeyRun not_understood = run_hey("nh-test get Nothing of Window 0");
+  const HeyRun silent = run_hey("-s nh-test get Title of Window 0");
   app.disable_remote_control();
   (void)window_messenger.send_message(msg_quit_requested);
   (void)window_messenger.wait_for_looper_quit(5s);
@@ -358,6 +695,19 @@ TEST(HeyTest, TheToolScriptsARunningApplication) {
   EXPECT_EQ(value.output, "1\n");
   EXPECT_EQ(missing.status, 1);
   EXPECT_EQ(bad.status, 2);
+  EXPECT_EQ(help.status, 0);
+  EXPECT_NE(help.output.find("usage: ngui-hey"), std::string::npos);
+  EXPECT_EQ(unknown_option.status, 2);
+  EXPECT_EQ(unknown_option.output, "");
+  EXPECT_EQ(too_short.status, 2);
+  EXPECT_EQ(loud_bad.status, 2);
+  EXPECT_EQ(loud_missing.status, 1);
+  EXPECT_EQ(by_process.output, "Settings\n");
+  EXPECT_EQ(by_process.status, 0);
+  EXPECT_EQ(not_understood.status, 1);
+  EXPECT_NE(not_understood.output.find("Reply BMessage("), std::string::npos);
+  EXPECT_EQ(silent.status, 0);
+  EXPECT_EQ(silent.output, "");
 }
 #endif
 
