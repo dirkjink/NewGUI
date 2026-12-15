@@ -30,6 +30,7 @@
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
+#include <libngui/layout/card_layout.hpp>
 #include <libngui/layout/layout_item.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
@@ -247,6 +248,51 @@ std::string dump_of(View& view) {
                          .palette = look::Palette::current(),
                          .text = text::TextSystem::get_default(),
                          .scale = 1}));
+}
+
+TEST(MenuFieldTest, AFieldForALayoutTakesADividerAndALayout) {
+  // What is tested: A field for a layout in a window: set_divider(50);
+  // focused while outside any window, then in the window; a key without
+  // bytes; a card layout set on it and the window laid out; the label-less
+  // field of an earlier test drawn.
+  // Success criteria: The divider is 50. The field outside a window takes
+  // the focus flag without a window to tell; in the window it has the
+  // focus; the empty key is ignored. With its own layout the field is
+  // laid out by it without trouble. Without a label nothing is drawn for
+  // it, the menu bar is.
+  // Why it matters: Ported code sets a divider and a layout on fields made
+  // for layouts (Haiku relays out then); a field may be focused before it
+  // is shown.
+  //
+  // Given
+  test::FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  Window window({0, 0, 400, 300}, "fields");
+  auto owned = std::make_unique<widgets::MenuField>(
+      "layout", "Layout:", choices({"A", "B"}));
+  widgets::MenuField loose("", choices({"C"}));
+
+  // When
+  loose.make_focus(true);
+  auto* field =
+      dynamic_cast<widgets::MenuField*>(window.add_child(std::move(owned)));
+  field->set_divider(50);
+  field->make_focus(true);
+  field->key_down("");
+  const bool focused = field->is_focus();
+  field->set_layout(std::make_unique<layout::CardLayout>());
+  window.layout(false);
+  auto* unlabeled = dynamic_cast<widgets::MenuField*>(
+      window.add_child(std::make_unique<widgets::MenuField>(
+          gfx::Rect{0, 100, 20, 120}, "unlabeled", "", choices({"Medium"}))));
+  const std::string drawn = dump_of(*unlabeled);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(field->divider(), 50);
+  EXPECT_TRUE(focused);
+  EXPECT_NE(drawn.find("glyphs="), std::string::npos);
+  EXPECT_EQ(drawn.find("origin=(0 "), std::string::npos);
 }
 
 TEST(MenuFieldTest, KeysFocusAndAssistiveTechnology) {

@@ -45,6 +45,7 @@
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/menu_bar.hpp>
+#include <libngui/widgets/menu_field.hpp>
 #include <libngui/widgets/menu_item.hpp>
 #include <libngui/widgets/pop_up_menu.hpp>
 #include <libngui/widgets/separator_item.hpp>
@@ -776,15 +777,16 @@ TEST(MenuTrackingTest, AssistiveTechnologyClicksItemsOfOpenMenus) {
 }
 
 TEST(MenuTrackingTest, AMenuInTheOverflowOpensThere) {
-  // What is tested: A bar 100 wide with Alpha, Beta, Gamma and Delta, of
-  // which not all fit: assistive technology clicks Delta (index 3); then
-  // Left, Left and Right.
-  // Success criteria: The overflow menu opens with Delta's stand-in and
-  // its menu (two popups). Left goes back to the last title that fits,
-  // whose menu opens (one popup), and on; Right goes forward again; a
-  // menu stays open throughout.
+  // What is tested: A bar 100 wide with Alpha, Beta, Gamma (disabled) and
+  // Delta, of which none fits: Beta's item marked, Gamma's enabled and
+  // Delta's relabeled Omega; at once assistive technology clicks Omega
+  // (index 3); then Left, Left and Right.
+  // Success criteria: The overflow menu opens with Omega's stand-in and
+  // its menu (two popups); the stand-ins show the items as they are now
+  // (Beta marked, Gamma enabled, Omega's label). The keys move from menu
+  // to menu; one stays open throughout.
   // Why it matters: A menu that does not fit the bar is still reached as
-  // the others are, in the overflow menu "»".
+  // the others are, in the overflow menu "»", and looks as its item does.
   //
   // Given
   std::vector<std::unique_ptr<widgets::Menu>> menus;
@@ -792,15 +794,28 @@ TEST(MenuTrackingTest, AMenuInTheOverflowOpensThere) {
   menus.push_back(numbered("Beta", "Item", 2));
   menus.push_back(numbered("Gamma", "Item", 2));
   menus.push_back(numbered("Delta", "Item", 2));
-  Session session({800, 600}, {0, 0, 100, 100}, bar_of(100, std::move(menus)),
+  auto bar = bar_of(100, std::move(menus));
+  bar->item_at(2)->set_enabled(false);
+  Session session({800, 600}, {0, 0, 100, 100}, std::move(bar),
                   std::make_unique<widgets::PopUpMenu>("popup"));
   std::string clicked;
+  std::string stand_ins;
 
   // When
-  session.run([&clicked](TrackWindow& window) {
-    auto* bar = dynamic_cast<widgets::Menu*>(window.find_view("bar"));
+  session.run([&](TrackWindow& window) {
+    auto* bar = dynamic_cast<widgets::MenuBar*>(window.find_view("bar"));
+    bar->item_at(1)->set_marked(true);
+    bar->item_at(2)->set_enabled(true);
+    bar->item_at(3)->set_label("Omega");
     clicked = outcome(bar->perform_accessible_item_action(
         3, accessibility::AccessibleAction::click, Message()));
+    widgets::Menu* overflow = bar->find_item("Omega")->menu();
+    for (std::int32_t i = 0; i < overflow->count_items(); i++) {
+      const widgets::MenuItem* stand_in = overflow->item_at(i);
+      stand_ins += std::string(stand_in->label()) +
+                   (stand_in->is_marked() ? "+" : "") +
+                   (stand_in->is_enabled() ? "" : "-") + ",";
+    }
   });
   std::vector<std::size_t> counts{session.popups().size()};
   for (const char key :
@@ -812,6 +827,7 @@ TEST(MenuTrackingTest, AMenuInTheOverflowOpensThere) {
 
   // Then
   EXPECT_EQ(clicked, "ok");
+  EXPECT_EQ(stand_ins, "Alpha,Beta+,Gamma,Omega,");
   EXPECT_EQ(counts, (std::vector<std::size_t>{2, 1, 1, 1}));
 }
 
@@ -1101,6 +1117,55 @@ TEST(MenuTrackingTest, MenusChangedWhileOpenStayUsable) {
   EXPECT_EQ(still_open, 1U);
   EXPECT_GT(fifth, 17);
   EXPECT_LT(fifth, 120);
+}
+
+TEST(MenuTrackingTest, AFieldOpensItsMenuAtAChoiceInASubmenu) {
+  // What is tested: A menu field with A, B and the submenu More (C, Deep),
+  // showing "Deep", opened with a click on its bar.
+  // Success criteria: The menu opens so that More, the item that leads to
+  // Deep, lies at the height of the field's bar.
+  // Why it matters: Haiku's BMenuField opens its menu with the current
+  // choice over the field; a choice in a submenu is found through the
+  // item that leads to it.
+  //
+  // Given
+  Session session({800, 600}, {0, 0, 300, 300}, bar_of(300, {}),
+                  std::make_unique<widgets::PopUpMenu>("popup"));
+  widgets::MenuField* field = nullptr;
+  session.run([&field](TrackWindow& window) {
+    auto choices = std::make_unique<widgets::PopUpMenu>("choices");
+    choices->add_item(item("A", 1));
+    choices->add_item(item("B", 2));
+    auto more = std::make_unique<widgets::Menu>("More");
+    more->add_item(item("C", 3));
+    more->add_item(item("Deep", 4));
+    choices->add_item(std::move(more));
+    field = dynamic_cast<widgets::MenuField*>(
+        window.add_child(std::make_unique<widgets::MenuField>(
+            gfx::Rect{20, 100, 220, 120}, "field",
+            "Field:", std::move(choices))));
+    field->menu_item()->set_label("Deep");
+  });
+  gfx::Point bar_item{};
+  session.run([&](TrackWindow&) {
+    const gfx::Rect frame = field->menu_item()->frame();
+    bar_item = field->menu_bar()->convert_to_screen({frame.x0, frame.y0});
+  });
+
+  // When
+  session.click({bar_item.x + 5, bar_item.y + 5});
+  const bool opened = !session.popups().empty();
+  gfx::Point more_at{};
+  session.run([&](TrackWindow&) {
+    widgets::Menu* menu = field->menu();
+    const gfx::Rect frame = menu->find_item("More")->frame();
+    more_at = menu->convert_to_screen({frame.x0, frame.y0});
+  });
+  session.key(keys::escape);
+
+  // Then
+  EXPECT_TRUE(opened);
+  EXPECT_EQ(more_at.y, bar_item.y);
 }
 
 }  // namespace

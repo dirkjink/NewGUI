@@ -288,15 +288,25 @@ TEST(MenuItemTest, ASubmenuItemShowsTheMarkedLabel) {
   EXPECT_EQ(plain.label(), "Choices");
 }
 
+// The message of \a result's error, "ok" if it succeeded.
+std::string outcome(const std::expected<void, Error>& result) {
+  return result.has_value() ? "ok" : result.error().message;
+}
+
 TEST(MenuBarPartsTest, BordersAndTheMaximumSizeAreKept) {
   // What is tested: A menu bar with an item: border() and borders() at
   // first, set_border(contents), set_borders(top and bottom);
   // max_size() without and with an explicit maximum of 100 × 10;
-  // set_uses_system_menu_bar() with the value it has, then false twice.
+  // set_uses_system_menu_bar() with the value it has, then false twice;
+  // assistive technology clicking its item outside a window, and with the
+  // bar disabled; its accessible info, also into nothing; an item added
+  // and removed.
   // Success criteria: It starts with the frame border on all sides and
   // keeps what is set. Its maximum is unlimited in width and its
   // preferred height, or the explicit one. The system menu bar flag
-  // follows the calls.
+  // follows the calls. Outside a window the click is taken (nothing can
+  // open); disabled, "the item is disabled". It is a menu bar to
+  // assistive technology. The item comes and goes.
   // Why it matters: Ported code sets Haiku's border values; layouts
   // stretch a bar across its window but not higher than it is.
   //
@@ -319,6 +329,16 @@ TEST(MenuBarPartsTest, BordersAndTheMaximumSizeAreKept) {
   bar.set_uses_system_menu_bar(true);
   bar.set_uses_system_menu_bar(false);
   bar.set_uses_system_menu_bar(false);
+  const std::string outside_window = outcome(bar.perform_accessible_item_action(
+      0, accessibility::AccessibleAction::click, Message()));
+  bar.set_enabled(false);
+  const std::string disabled = outcome(bar.perform_accessible_item_action(
+      0, accessibility::AccessibleAction::click, Message()));
+  bar.get_accessible_info(nullptr);
+  accessibility::AccessibleInfo info;
+  bar.get_accessible_info(&info);
+  bar.add_item(item("Second", 2));
+  const bool removed = bar.remove_item(1) != nullptr;
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -331,6 +351,11 @@ TEST(MenuBarPartsTest, BordersAndTheMaximumSizeAreKept) {
   EXPECT_EQ(limited, (gfx::Size{100, 10}));
   EXPECT_TRUE(initial_system);
   EXPECT_FALSE(bar.uses_system_menu_bar());
+  EXPECT_EQ(outside_window, "ok");
+  EXPECT_EQ(disabled, "the item is disabled");
+  EXPECT_EQ(info.role, accessibility::AccessibleRole::menu_bar);
+  EXPECT_TRUE(removed);
+  EXPECT_EQ(bar.count_items(), 1);
 }
 
 // The display list of \a view as text, recorded anew.
