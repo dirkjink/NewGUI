@@ -1131,6 +1131,23 @@ if(LIBNGUI_WITH_SDL3)
                 ENVIRONMENT ${libngui_sdl3_test_environment}
                 RESOURCE_LOCK display)
         endif()
+        # Where transparent windows take the mouse under Wayland: the test is
+        # the compositor, in its own process (libwayland-server).
+        find_library(LIBNGUI_WAYLAND_SERVER_LIBRARY wayland-server)
+        find_library(LIBNGUI_WAYLAND_CLIENT_LIBRARY wayland-client)
+        if(LIBNGUI_WAYLAND_INCLUDE_DIR AND LIBNGUI_WAYLAND_SERVER_LIBRARY
+                AND LIBNGUI_WAYLAND_CLIENT_LIBRARY)
+            libngui_add_unit_test(libngui/platform/sdl3/wayland_input_shape.test.cpp
+                LIBRARIES ${libngui_sdl3_test_libraries}
+                    ${LIBNGUI_WAYLAND_SERVER_LIBRARY} ${LIBNGUI_WAYLAND_CLIENT_LIBRARY}
+                ENVIRONMENT ${libngui_sdl3_test_environment})
+            if(TARGET libngui.platform.sdl3.wayland_input_shape.test)
+                target_include_directories(libngui.platform.sdl3.wayland_input_shape.test
+                    SYSTEM PRIVATE "${LIBNGUI_WAYLAND_INCLUDE_DIR}")
+                target_compile_definitions(libngui.platform.sdl3.wayland_input_shape.test
+                    PRIVATE LIBNGUI_WITH_WAYLAND_INPUT_SHAPE=1)
+            endif()
+        endif()
         # The desktop's accent color through its portal (module G6) and
         # AccessKit's adapter on the accessibility bus: the tests need a
         # session bus (dbus-run-session in the CI) and are skipped without one.
