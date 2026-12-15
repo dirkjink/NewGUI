@@ -95,6 +95,11 @@ class NotingView : public View {
       seen_->add(name() + " wheel");
       return;
     }
+    if (message->what == msg_colors_updated) {
+      seen_->add(name() + " colors");
+    } else if (message->what == msg_look_changed) {
+      seen_->add(name() + " look");
+    }
     View::message_received(message);
   }
 
@@ -235,6 +240,55 @@ TEST(WindowPopupTest, APopupPassesWheelKeysAndScaleOn) {
   EXPECT_TRUE(out_of_range);
   EXPECT_TRUE(refused);
   EXPECT_TRUE(closed);
+}
+
+TEST(WindowPopupTest, AnOpenPopupFollowsColorsLookAndTheWindowsScale) {
+  // What is tested: With a popup of window "Host" open: msg_colors_updated
+  // and msg_look_changed sent to the window; then the window system tells
+  // the window a scale of 2 at the same size.
+  // Success criteria: The window's view and the popup's view both hear of
+  // the new colors and the new look, the window's first; at the scale of
+  // 2 the window draws its frame anew at twice the pixels.
+  // Why it matters: An open menu must not keep the old colors when the
+  // user switches to dark mode, nor the old look; and a window moved to a
+  // screen of another density draws all its views anew, not only the
+  // ones that changed.
+  //
+  // Given
+  const TestEnvironment environment;
+  Application app("application/x-vnd.ngui-window-popup-test");
+  Driver driver(app);
+  auto seen = std::make_shared<Seen>();
+  auto owned = std::make_unique<HostWindow>(seen);
+  owned->show();
+  const Messenger host = *Looper::run(std::move(owned));
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const WindowRef window = driver.window("Host");
+  (void)window.find("keys").run([&seen](View& view) {
+    (void)view.window()->open_popup(std::make_unique<NotingView>(
+        gfx::Rect{150, 150, 230, 210}, "popup", seen));
+  });
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  HeadlessWindow* main = window.platform_window();
+  ASSERT_NE(main, nullptr);
+  ASSERT_NE(main->last_frame(), nullptr);
+  const std::int32_t width_at_1 = main->last_frame()->width;
+
+  // When
+  ASSERT_TRUE(host.send_message(msg_colors_updated).has_value());
+  ASSERT_TRUE(host.send_message(msg_look_changed).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  ASSERT_TRUE(main->send(scale(2)).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const std::int32_t width_at_2 = main->last_frame()->width;
+  (void)host.send_message(msg_quit_requested);
+  (void)host.wait_for_looper_quit();
+
+  // Then
+  EXPECT_EQ(seen->all(),
+            (std::vector<std::string>{"keys colors", "popup colors",
+                                      "keys look", "popup look"}));
+  EXPECT_EQ(width_at_2, 2 * width_at_1);
 }
 
 }  // namespace

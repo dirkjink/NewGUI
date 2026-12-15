@@ -5,6 +5,7 @@
  */
 
 #include <libngui/compat/private/font.hpp>
+#include <libngui/compat/private/interface_defs.hpp>
 #include <libngui/compat/private/layout_utils.hpp>
 #include <libngui/compat/private/point.hpp>
 #include <libngui/compat/private/rect.hpp>
@@ -522,6 +523,33 @@ TEST(CompatFontTest, MetricsScaleFromTheRoleOrComeFromTheSpec) {
   std::string untouched = "abc";
   no_font.truncate_string(&untouched, text::TruncationMode::end, 1);
   EXPECT_EQ(untouched, "abc");
+}
+
+TEST(CompatColorTest, RgbColorsAreSetAndCompareByEveryComponent) {
+  // What is tested: An RgbColor set with set_to() to 10, 20, 30 and the
+  // default alpha, compared with make_color() of the same components and
+  // with colors that differ in one component at a time.
+  // Success criteria: set_to() returns the color itself with alpha 255;
+  // it equals make_color(10, 20, 30); a change of any one component makes
+  // it unequal.
+  // Why it matters: Ported Haiku code compares rgb_color values to skip
+  // redrawing what did not change; a component left out would keep an old
+  // color on screen.
+  //
+  // Given
+  compat::RgbColor color{};
+
+  // When
+  const compat::RgbColor& set = color.set_to(10, 20, 30);
+
+  // Then
+  EXPECT_EQ(&set, &color);
+  EXPECT_EQ(color.alpha, 255);
+  EXPECT_TRUE(color == compat::make_color(10, 20, 30));
+  EXPECT_FALSE(color == compat::make_color(11, 20, 30));
+  EXPECT_FALSE(color == compat::make_color(10, 21, 30));
+  EXPECT_FALSE(color == compat::make_color(10, 20, 31));
+  EXPECT_FALSE(color == compat::make_color(10, 20, 30, 254));
 }
 
 }  // namespace
