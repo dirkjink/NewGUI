@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief MessageRunner: sends a message at regular intervals.
+
 #include <cstdint>
 #include <expected>
 #include <memory>

@@ -5,6 +5,10 @@
  */
 #pragma once
 
+/// \file
+/// \brief Images compared with a Tolerance, and rasterizers compared with each
+/// other.
+
 #include <cstdint>
 #include <string>
 

@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief BackendRegistry: the drawing backends a program can choose from.
+
 #include <expected>
 #include <functional>
 #include <memory>

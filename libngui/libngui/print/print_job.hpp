@@ -5,6 +5,10 @@
  */
 #pragma once
 
+/// \file
+/// \brief PrintJob and PrintService: pages for a printer, with the paper and
+/// settings they are printed with.
+
 #include <cstdint>
 #include <expected>
 #include <functional>

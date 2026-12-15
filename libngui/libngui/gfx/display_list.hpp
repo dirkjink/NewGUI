@@ -5,6 +5,10 @@
  */
 #pragma once
 
+/// \file
+/// \brief DisplayList: the recorded drawing operations of a view, and their
+/// binary form.
+
 #include <array>
 #include <cstddef>
 #include <cstdint>

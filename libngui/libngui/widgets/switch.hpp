@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Switch: a switch that is on or off.
+
 #include <memory>
 #include <string_view>
 

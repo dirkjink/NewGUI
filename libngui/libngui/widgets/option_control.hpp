@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief OptionControl: the base of controls that offer a choice of options.
+
 #include <cstdint>
 #include <expected>
 #include <memory>

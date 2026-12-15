@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Control: the base of the controls.
+
 #include <expected>
 #include <memory>
 #include <optional>

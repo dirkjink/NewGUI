@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Rect: a half-open rectangle in logical pixels.
+
 #include <algorithm>
 #include <cmath>
 

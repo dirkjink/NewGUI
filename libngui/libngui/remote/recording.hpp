@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Recording: what an application did, recorded to be replayed in tests.
+
 #include <cstddef>
 #include <cstdint>
 #include <expected>

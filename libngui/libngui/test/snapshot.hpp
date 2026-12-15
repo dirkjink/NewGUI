@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Snapshot tests: images and text compared with reference files.
+
 #include <filesystem>
 #include <functional>
 #include <optional>

@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Message: typed, named fields sent between handlers.
+
 #include <cstddef>
 #include <cstdint>
 #include <expected>

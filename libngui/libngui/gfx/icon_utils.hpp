@@ -6,6 +6,10 @@
  */
 #pragma once
 
+/// \file
+/// \brief VectorIconRenderer, which turns vector icons into pixels, and
+/// IconUtils with the system, type and file icons.
+
 #include <cstdint>
 #include <expected>
 #include <filesystem>

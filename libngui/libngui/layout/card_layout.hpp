@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief CardLayout: shows one of its items at a time.
+
 #include <libngui/export.hpp>
 #include <libngui/layout/abstract_layout.hpp>
 

@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Blend2DBackend: the second CPU backend, drawing with Blend2D.
+
 #include <cstddef>
 #include <memory>
 #include <span>

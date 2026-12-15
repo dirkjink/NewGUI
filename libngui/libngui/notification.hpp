@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Notification: a message shown by the desktop's notification service.
+
 #include <cstdint>
 #include <expected>
 #include <memory>

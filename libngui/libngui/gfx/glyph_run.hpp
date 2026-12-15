@@ -5,6 +5,10 @@
  */
 #pragma once
 
+/// \file
+/// \brief GlyphRun: positioned glyphs of one font, as a Canvas draws them;
+/// FontId and ImageHandle.
+
 #include <cstdint>
 #include <span>
 #include <string_view>

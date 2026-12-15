@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief ChannelSlider: sliders for the channels of a ChannelControl.
+
 #include <expected>
 #include <memory>
 #include <string_view>

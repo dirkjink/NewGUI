@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief CardView: a view with a CardLayout.
+
 #include <memory>
 #include <string_view>
 

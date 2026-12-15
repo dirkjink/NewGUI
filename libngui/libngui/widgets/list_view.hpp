@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief ListView: a list of items to select.
+
 #include <cstdint>
 #include <expected>
 #include <functional>

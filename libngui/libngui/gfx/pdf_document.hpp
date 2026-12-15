@@ -5,6 +5,10 @@
  */
 #pragma once
 
+/// \file
+/// \brief PdfDocument: DisplayLists drawn as the pages of a PDF document;
+/// PdfExportBackend.
+
 #include <cstddef>
 #include <cstdint>
 #include <expected>

@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief SvgExportBackend: a DisplayList as an SVG document.
+
 #include <expected>
 #include <string>
 

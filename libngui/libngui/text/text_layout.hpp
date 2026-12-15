@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief TextLayout: text broken into lines and shaped into glyph runs.
+
 #include <cstddef>
 #include <functional>
 #include <optional>

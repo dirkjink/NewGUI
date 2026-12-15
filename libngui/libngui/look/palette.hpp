@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Palette: the system colors, by ColorRole, and tint_color().
+
 #include <array>
 #include <cstddef>
 #include <cstdint>

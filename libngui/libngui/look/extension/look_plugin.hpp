@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief What a look plugin exports, and the macro that marks it.
+
 // Looks as plugins (specification 18.6, module M17c): what a plugin defines
 // and what the toolkit checks before it uses one.
 

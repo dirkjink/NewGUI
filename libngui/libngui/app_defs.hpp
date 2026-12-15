@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Message codes of the application kit, such as msg_quit_requested.
+
 #include <cstdint>
 
 #include <libngui/message.hpp>

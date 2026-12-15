@@ -6,6 +6,10 @@
  */
 #pragma once
 
+/// \file
+/// \brief ToolTip: a view shown near the mouse when it rests over a view;
+/// TextToolTip and ToolTipManager.
+
 #include <memory>
 #include <string>
 #include <string_view>

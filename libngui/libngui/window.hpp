@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Window: a window of the application, its looks, feels and flags.
+
 #include <cstdint>
 #include <expected>
 #include <functional>

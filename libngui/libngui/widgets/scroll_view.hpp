@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief ScrollView: a target view with a border and scroll bars.
+
 #include <expected>
 #include <memory>
 #include <string_view>

@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief HeadlessPlatform: windows without a window system, for tests.
+
 #include <condition_variable>
 #include <cstddef>
 #include <cstdint>

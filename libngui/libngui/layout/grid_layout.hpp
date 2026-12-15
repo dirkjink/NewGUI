@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief GridLayout: places its items in the cells of a grid.
+
 #include <memory>
 #include <utility>
 #include <vector>

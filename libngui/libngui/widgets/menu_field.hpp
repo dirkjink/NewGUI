@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief MenuField: a label and a menu, shown as its chosen item.
+
 #include <memory>
 #include <string>
 #include <string_view>

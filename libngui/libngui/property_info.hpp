@@ -5,6 +5,10 @@
  */
 #pragma once
 
+/// \file
+/// \brief PropertyInfo: the properties a handler understands in scripting
+/// messages.
+
 #include <cstdint>
 #include <expected>
 #include <span>

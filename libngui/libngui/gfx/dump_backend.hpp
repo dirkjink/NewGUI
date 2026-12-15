@@ -5,6 +5,10 @@
  */
 #pragma once
 
+/// \file
+/// \brief DumpBackend: a backend that keeps each frame as text instead of
+/// pixels.
+
 #include <atomic>
 #include <cstdint>
 #include <optional>

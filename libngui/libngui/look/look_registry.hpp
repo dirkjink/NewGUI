@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief LookRegistry: the looks a program can choose from.
+
 #include <atomic>
 #include <expected>
 #include <filesystem>

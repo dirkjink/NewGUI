@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief CheckBox: a box that is checked, not checked or partially checked.
+
 #include <memory>
 #include <optional>
 #include <string_view>

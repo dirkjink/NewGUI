@@ -5,6 +5,10 @@
  */
 #pragma once
 
+/// \file
+/// \brief A DisplayList as deterministic text or JSON, for snapshot tests and
+/// debugging.
+
 #include <string>
 
 #include <libngui/export.hpp>

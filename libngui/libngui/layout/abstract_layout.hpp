@@ -6,6 +6,10 @@
  */
 #pragma once
 
+/// \file
+/// \brief AbstractLayout: a layout with explicit sizes, an alignment and a
+/// frame.
+
 #include <memory>
 
 #include <libngui/export.hpp>

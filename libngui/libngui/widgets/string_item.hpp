@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief StringItem: a list item that shows a line of text.
+
 #include <string>
 #include <string_view>
 

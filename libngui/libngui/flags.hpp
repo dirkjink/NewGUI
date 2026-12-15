@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Flags: a set of the values of a flag enumeration.
+
 #include <concepts>
 #include <type_traits>
 

@@ -5,6 +5,10 @@
  */
 #pragma once
 
+/// \file
+/// \brief The columns of a ColumnListView: titled, string, date, size, integer,
+/// graph and bitmap columns.
+
 #include <cstdint>
 #include <ctime>
 #include <memory>

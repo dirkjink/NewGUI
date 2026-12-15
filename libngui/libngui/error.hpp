@@ -5,6 +5,10 @@
  */
 #pragma once
 
+/// \file
+/// \brief ErrorCode and Error, the error value of the toolkit's std::expected
+/// results.
+
 #include <cstdint>
 #include <expected>
 #include <string>

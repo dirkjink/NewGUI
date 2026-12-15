@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Label: a text that cannot be edited.
+
 #include <optional>
 #include <string>
 #include <string_view>

@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief OptionPopUp: options as the items of a pop-up menu.
+
 #include <expected>
 #include <memory>
 #include <string_view>

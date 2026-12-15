@@ -8,6 +8,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Region: an area made of rectangles, such as a clip.
+
 #include <libngui/export.hpp>
 #include <libngui/gfx/int_rect.hpp>
 #include <libngui/gfx/point.hpp>

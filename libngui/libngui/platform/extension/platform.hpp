@@ -5,6 +5,10 @@
  */
 #pragma once
 
+/// \file
+/// \brief The interface a window system implements: Platform and
+/// PlatformWindow.
+
 #include <chrono>
 #include <cstddef>
 #include <cstdint>

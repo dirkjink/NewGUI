@@ -5,6 +5,10 @@
  */
 #pragma once
 
+/// \file
+/// \brief Driver: drives an application in tests, with repeatable time and
+/// input.
+
 #include <chrono>
 #include <cstdint>
 #include <expected>

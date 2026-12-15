@@ -5,6 +5,10 @@
  */
 #pragma once
 
+/// \file
+/// \brief ControlLook: how a look draws controls, and the states it draws them
+/// in.
+
 #include <cstdint>
 #include <memory>
 #include <optional>

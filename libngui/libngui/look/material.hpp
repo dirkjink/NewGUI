@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Material: what the window system draws behind a window's pixels.
+
 #include <cstdint>
 
 namespace ngui::look {

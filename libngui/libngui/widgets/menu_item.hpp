@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief MenuItem: an item of a Menu.
+
 #include <memory>
 #include <string>
 #include <string_view>

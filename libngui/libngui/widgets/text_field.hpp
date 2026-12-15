@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief TextField: a label and a one-line text field.
+
 #include <memory>
 #include <string>
 #include <string_view>

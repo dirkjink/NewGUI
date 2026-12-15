@@ -5,6 +5,10 @@
  */
 #pragma once
 
+/// \file
+/// \brief Messenger: the address of a handler, for sending messages from any
+/// thread.
+
 #include <chrono>
 #include <cstddef>
 #include <cstdint>

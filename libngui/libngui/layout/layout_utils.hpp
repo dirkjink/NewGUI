@@ -6,6 +6,10 @@
  */
 #pragma once
 
+/// \file
+/// \brief Layout constants (unset and unlimited sizes, spacing, insets) and
+/// LayoutUtils, which adds, composes and aligns sizes.
+
 #include <string>
 
 #include <libngui/export.hpp>

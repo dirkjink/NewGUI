@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief AbstractLayoutItem: a layout item with explicit sizes and alignment.
+
 #include <libngui/export.hpp>
 #include <libngui/layout/layout_item.hpp>
 #include <libngui/layout/layout_utils.hpp>

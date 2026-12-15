@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief FilePanel: a window to choose files to open or a place to save to.
+
 #include <atomic>
 #include <cstdint>
 #include <expected>

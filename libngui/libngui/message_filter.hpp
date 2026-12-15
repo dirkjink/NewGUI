@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief MessageFilter: looks at messages before their handler does.
+
 #include <cstdint>
 #include <functional>
 #include <optional>

@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief OutlineListView: a list view whose items form a tree.
+
 #include <functional>
 #include <memory>
 #include <string_view>

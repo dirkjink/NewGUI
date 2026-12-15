@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief GroupBox: a frame around a group of views.
+
 #include <memory>
 #include <string>
 #include <string_view>

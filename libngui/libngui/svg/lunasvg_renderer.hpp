@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief LunaSvgRenderer: the vector icon renderer for SVG.
+
 #include <cstdint>
 #include <expected>
 #include <optional>

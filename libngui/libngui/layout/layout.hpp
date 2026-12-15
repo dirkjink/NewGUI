@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Layout: places layout items in the bounds of a view.
+
 #include <cstdint>
 #include <memory>
 #include <vector>

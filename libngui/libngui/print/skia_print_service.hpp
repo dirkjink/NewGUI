@@ -5,6 +5,10 @@
  */
 #pragma once
 
+/// \file
+/// \brief SkiaPrintService: printing through the system's printers, and into
+/// PDF files.
+
 #include <expected>
 #include <memory>
 #include <span>

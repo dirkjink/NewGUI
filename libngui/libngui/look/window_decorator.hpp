@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief WindowDecorator: the window frame NewGUI draws itself.
+
 // The frame NewGUI draws around a window (specification 18.9): what a look
 // supplies with ControlLook::create_window_decorator(), and what Window asks
 // of it.

@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Slider: picks a value by dragging a thumb along a bar.
+
 #include <memory>
 #include <optional>
 #include <string>

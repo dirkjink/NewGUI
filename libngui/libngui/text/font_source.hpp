@@ -5,6 +5,10 @@
  */
 #pragma once
 
+/// \file
+/// \brief FontSource: where fonts come from, and FontLocation, a face in a
+/// file.
+
 #include <cstdint>
 #include <expected>
 #include <memory>
