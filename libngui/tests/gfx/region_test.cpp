@@ -30,6 +30,13 @@ using ngui::gfx::Point;
 using ngui::gfx::Region;
 using ngui::test::is_canonical;
 
+#if defined(__linux__)
+// Ends a death-test child with \a code: with std::exit(), not
+// std::_Exit(), so that the handlers at exit run, which in coverage builds
+// write the counters of the code under test the child ran.
+[[noreturn]] void exit_child(int code) { std::exit(code); }
+#endif
+
 TEST(RegionTest, RectangleIsHalfOpen) {
   // What is tested: A region made from IntRect{0, 0, 10, 10}: its frame, its
   // rectangle and which pixels it contains.
@@ -197,11 +204,12 @@ TEST(RegionTest, PointsBeyondInt32AreOutside) {
 }
 
 TEST(RegionTest, AFailedAllocationLeavesTheRegionEmpty) {
-  // What is tested: intersect_with() of 1000 horizontal and 1000 vertical
-  // stripes (a result of a million rectangles, 16 MB) in a child process
+  // What is tested: intersect_with(), include(), exclude() and
+  // exclusive_include() of 1000 horizontal and 1000 vertical stripes (each
+  // a result of a million rectangles, 16 MB), each in a child process
   // whose address space may grow by 4 MB only (Linux; skipped elsewhere
   // and under AddressSanitizer, which reserves its memory up front).
-  // Success criteria: The child does not crash, and the region is empty.
+  // Success criteria: No child crashes, and in each the region is empty.
   // Why it matters: The region code grows its rectangles with realloc();
   // on failure it lost the old buffer and wrote through a null pointer.
   // Region documents that a failed allocation leaves the region empty.
@@ -244,10 +252,37 @@ TEST(RegionTest, AFailedAllocationLeavesTheRegionEmpty) {
   EXPECT_EXIT(
       {
         if (!limit_address_space()) {
-          std::_Exit(2);
+          exit_child(2);
         }
         rows.intersect_with(columns);
-        std::_Exit(rows.is_empty() && rows.count_rects() == 0 ? 0 : 1);
+        exit_child(rows.is_empty() && rows.count_rects() == 0 ? 0 : 1);
+      },
+      ::testing::ExitedWithCode(0), "");
+  EXPECT_EXIT(
+      {
+        if (!limit_address_space()) {
+          exit_child(2);
+        }
+        rows.include(columns);
+        exit_child(rows.is_empty() && rows.count_rects() == 0 ? 0 : 1);
+      },
+      ::testing::ExitedWithCode(0), "");
+  EXPECT_EXIT(
+      {
+        if (!limit_address_space()) {
+          exit_child(2);
+        }
+        rows.exclude(columns);
+        exit_child(rows.is_empty() && rows.count_rects() == 0 ? 0 : 1);
+      },
+      ::testing::ExitedWithCode(0), "");
+  EXPECT_EXIT(
+      {
+        if (!limit_address_space()) {
+          exit_child(2);
+        }
+        rows.exclusive_include(columns);
+        exit_child(rows.is_empty() && rows.count_rects() == 0 ? 0 : 1);
       },
       ::testing::ExitedWithCode(0), "");
 #endif
@@ -313,6 +348,128 @@ TEST(RegionTest, MoveIntoRegionWithData) {
   // checks the moved-from state
   // NOLINTNEXTLINE(bugprone-use-after-move,clang-analyzer-cplusplus.Move)
   EXPECT_TRUE(source.is_empty());
+}
+
+TEST(RegionTest, SelfOperationsAndEdgeCases) {
+  // What is tested: Assigning a region to itself, comparing it with
+  // itself, including and intersecting it with itself, rect_at() before
+  // the first and after the last rectangle, offset_by() by zero, of an
+  // empty region and of a region of one rectangle, move_from() of a
+  // region of one rectangle and of an empty one, a moved-from region that
+  // is used again, and a region of one rectangle assigned one of several.
+  // Success criteria: Self-assignment, self-include and self-intersection
+  // keep the region; rect_at() out of range gives an empty rectangle;
+  // offset_by(0, 0) and offset_by() of an empty region change nothing; a
+  // single rectangle moves with its frame; move_from() of one rectangle
+  // copies it and empties the source; the moved-from region takes new
+  // rectangles; the region of one rectangle takes all of the others.
+  // Why it matters: The clip of the Canvas is copied, moved and combined
+  // with itself on every save() and restore() (specification 6.1).
+  //
+  // Given
+  Region region(IntRect{.x0 = 0, .y0 = 0, .x1 = 30, .y1 = 30});
+  region.exclude(IntRect{.x0 = 10, .y0 = 10, .x1 = 20, .y1 = 20});
+  const Region expected = region;
+  const Region& alias = region;
+  Region single(IntRect{.x0 = 1, .y0 = 2, .x1 = 3, .y1 = 4});
+  Region empty;
+  Region target(IntRect{.x0 = 0, .y0 = 0, .x1 = 5, .y1 = 5});
+  Region empty_target(IntRect{.x0 = 0, .y0 = 0, .x1 = 5, .y1 = 5});
+  Region source = expected;
+  const Region reused = std::move(source);
+  Region grown(IntRect{.x0 = 0, .y0 = 0, .x1 = 1, .y1 = 1});
+
+  // When
+  region = alias;
+  const bool equal_to_itself = region == alias;
+  region.include(alias);
+  region.intersect_with(alias);
+  region.offset_by(0, 0);
+  empty.offset_by(3, 3);
+  single.offset_by(10, 0);
+  target.move_from(single);
+  empty_target.move_from(empty);
+  // reuses the moved-from region, as the test means to
+  // NOLINTNEXTLINE(bugprone-use-after-move,clang-analyzer-cplusplus.Move)
+  source.set(IntRect{.x0 = 7, .y0 = 7, .x1 = 9, .y1 = 9});
+  grown = expected;
+
+  // Then
+  EXPECT_TRUE(equal_to_itself);
+  EXPECT_EQ(region, expected);
+  EXPECT_TRUE(is_canonical(region));
+  EXPECT_EQ(region.rect_at(-1), (IntRect{0, 0, 0, 0}));
+  EXPECT_EQ(region.rect_at(region.count_rects()), (IntRect{0, 0, 0, 0}));
+  EXPECT_TRUE(empty.is_empty());
+  EXPECT_EQ(empty.frame(), (IntRect{0, 0, 0, 0}));
+  EXPECT_EQ(target.count_rects(), 1);
+  EXPECT_EQ(target.frame(), (IntRect{11, 2, 13, 4}));
+  EXPECT_TRUE(single.is_empty());
+  EXPECT_TRUE(empty_target.is_empty());
+  EXPECT_EQ(source.frame(), (IntRect{7, 7, 9, 9}));
+  EXPECT_EQ(reused, expected);
+  EXPECT_EQ(grown, expected);
+}
+
+TEST(RegionTest, PointsAndRectanglesAtTheEdges) {
+  // What is tested: contains() of points beyond int32 in each direction
+  // and of a NaN point; intersects() of rectangles inside, across the
+  // edge, between two bands, beside a band and of an empty rectangle;
+  // include() of a region contained in the other and of an empty region,
+  // and exclusive_include() of disjoint and equal regions.
+  // Success criteria: Points beyond int32 and NaN are outside; intersects()
+  // is true exactly for the rectangles that share a pixel; including a
+  // contained or empty region changes nothing; the symmetric difference of
+  // equal regions is empty and of disjoint ones their union.
+  // Why it matters: Hit testing and the update regions of windows use
+  // these on every mouse move and every paint (specification 4.1).
+  //
+  // Given
+  Region region(IntRect{.x0 = 0, .y0 = 0, .x1 = 10, .y1 = 10});
+  region.include(IntRect{.x0 = 0, .y0 = 20, .x1 = 10, .y1 = 30});
+  const Region expected = region;
+  constexpr float huge = 3e9F;
+  const Region inner(IntRect{.x0 = 2, .y0 = 2, .x1 = 4, .y1 = 4});
+  const Region outer(IntRect{.x0 = -5, .y0 = -5, .x1 = 50, .y1 = 50});
+  const Region other(IntRect{.x0 = 40, .y0 = 0, .x1 = 50, .y1 = 10});
+
+  // When
+  Region with_inner = region;
+  with_inner.include(inner);
+  Region with_empty = region;
+  with_empty.include(Region());
+  Region empty_with = Region();
+  empty_with.include(region);
+  Region in_outer = inner;
+  in_outer.include(outer);
+  Region same = region;
+  same.exclusive_include(region);
+  Region disjoint = region;
+  disjoint.exclusive_include(other);
+  Region union_of = region;
+  union_of.include(other);
+
+  // Then
+  EXPECT_FALSE(region.contains(Point{huge, 5}));
+  EXPECT_FALSE(region.contains(Point{-huge, 5}));
+  EXPECT_FALSE(region.contains(Point{5, huge}));
+  EXPECT_FALSE(region.contains(Point{5, -huge}));
+  EXPECT_FALSE(
+      region.contains(Point{5, std::numeric_limits<float>::quiet_NaN()}));
+  EXPECT_TRUE(region.intersects(IntRect{.x0 = 2, .y0 = 2, .x1 = 4, .y1 = 4}));
+  EXPECT_TRUE(region.intersects(IntRect{.x0 = 8, .y0 = 8, .x1 = 12, .y1 = 22}));
+  EXPECT_FALSE(
+      region.intersects(IntRect{.x0 = 0, .y0 = 12, .x1 = 10, .y1 = 18}));
+  EXPECT_FALSE(
+      region.intersects(IntRect{.x0 = 12, .y0 = 0, .x1 = 20, .y1 = 30}));
+  EXPECT_FALSE(region.intersects(IntRect{.x0 = 2, .y0 = 2, .x1 = 2, .y1 = 4}));
+  EXPECT_EQ(with_inner, expected);
+  EXPECT_EQ(with_empty, expected);
+  EXPECT_EQ(empty_with, expected);
+  EXPECT_EQ(in_outer, outer);
+  EXPECT_TRUE(same.is_empty());
+  EXPECT_EQ(disjoint, union_of);
+  EXPECT_TRUE(is_canonical(disjoint));
 }
 
 }  // namespace
