@@ -7,6 +7,7 @@
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/dump.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/glyph_run.hpp>
 #include <libngui/gfx/paint.hpp>
@@ -20,6 +21,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -37,6 +39,7 @@
 #include <libngui/widgets/button.hpp>
 #include <libngui/window.hpp>
 
+#include "support/control_window.hpp"
 #include "support/fixed_text_system.hpp"
 
 namespace {
@@ -432,6 +435,76 @@ TEST(PictureButtonTest, ATwoStateButtonToggles) {
   EXPECT_EQ(accessibility::accessible_role_name(
                 accessibility::AccessibleRole::toggle_button),
             "togglebutton");
+}
+
+TEST(PictureButtonTest, ALayoutedButtonTakesNewPicturesAndIgnoresStrayEvents) {
+  // What is tested: A two-state picture button for a layout with an empty
+  //   off and an on picture of 16 × 12: its preferred size, also into
+  //   nothing; new enabled pictures of 30 × 20 and 10 × 40; the key "a";
+  //   moves and a release without a press; disabled, a release; its
+  //   behavior; its accessible info into nothing; in an active window with
+  //   the focus, drawn.
+  // Success criteria: The preferred size covers both enabled pictures,
+  //   16 × 12, then 30 × 40, and resized to it the button draws the new
+  //   off picture. Without a press moves and releases change nothing;
+  //   other keys pass to Control.
+  //   With the focus in an active window the button is outlined.
+  // Why it matters: Haiku's BPictureButton may get its pictures after it
+  //   is made; a stray event must not toggle it.
+  //
+  // Given
+  const gfx::extension::Caps caps;
+  const FixedTextSystem text;
+  const DrawEnvironment environment{.caps = caps,
+                                    .palette = look::Palette::get_default(),
+                                    .text = text,
+                                    .scale = 1};
+  const gfx::Picture on = filled(16, 12, {0, 0.6F, 0, 1});
+  const gfx::Picture new_off = filled(30, 20, {0.5F, 0.5F, 0.5F, 1});
+  const gfx::Picture new_on = filled(10, 40, {0, 0.8F, 0, 1});
+  widgets::PictureButton button("layouted", gfx::Picture(), on, nullptr,
+                                widgets::PictureButtonBehavior::two_state);
+
+  // When
+  float width = 0;
+  float height = 0;
+  button.get_preferred_size(&width, &height);
+  button.get_preferred_size(nullptr, nullptr);
+  button.set_enabled_off(new_off);
+  button.set_enabled_on(new_on);
+  float new_width = 0;
+  float new_height = 0;
+  button.get_preferred_size(&new_width, &new_height);
+  button.resize_to(new_width, new_height);
+  const bool draws_new_off = draws(button.record_tree(environment), new_off);
+  button.key_down("a");
+  button.mouse_moved({5, 5}, MouseTransit::entered, nullptr);
+  button.mouse_up({5, 5});
+  button.set_enabled(false);
+  button.mouse_up({5, 5});
+  button.set_enabled(true);
+  button.get_accessible_info(nullptr);
+  ControlWindow window(
+      "Pictures", {100, 100, 300, 200}, [&new_off, &new_on](Window& built) {
+        (void)built.add_child(std::make_unique<widgets::PictureButton>(
+            gfx::Rect{10, 10, 50, 40}, "focused", new_off, new_on, nullptr));
+      });
+  const std::string drawn = window.with<widgets::PictureButton>(
+      "focused", [&environment](widgets::PictureButton& focused) {
+        focused.make_focus(true);
+        focused.invalidate();
+        return gfx::dump_text(*focused.record_tree(environment));
+      });
+
+  // Then
+  EXPECT_EQ(width, 16);
+  EXPECT_EQ(height, 12);
+  EXPECT_EQ(new_width, 30);
+  EXPECT_EQ(new_height, 40);
+  EXPECT_TRUE(draws_new_off);
+  EXPECT_EQ(button.value(), widgets::control_off);
+  EXPECT_EQ(button.behavior(), widgets::PictureButtonBehavior::two_state);
+  EXPECT_NE(drawn.find("StrokeRect"), std::string::npos);
 }
 
 }  // namespace

@@ -381,4 +381,71 @@ TEST(SwitchStepperTest, TheLookSetsBoxesAndTheSlidersThumb) {
               (upright_bar.x0 + upright_bar.x1) / 2, 0.5F);
 }
 
+TEST(SwitchStepperTest, ASwitchShowsItsPressAndIgnoresWhatIsNotForIt) {
+  // What is tested: A switch made with a frame and without a label: its
+  //   sizes, its alignment, its preferred size into nothing and into both;
+  //   pressed and drawn; moved, released without a press; disabled and
+  //   pressed; "a" and "ab"; set_value() to its value; its accessible
+  //   info into nothing; then given the label "Wi-Fi".
+  // Success criteria: Without a label the switch is as large as the look's
+  //   switch (40 × 20) in every size and aligned left in the middle; it
+  //   draws only the switch, clicked while pressed. Moves and releases
+  //   without a press and presses while disabled change nothing; other
+  //   keys pass to View; the same value changes nothing. The label widens
+  //   it by the spacing (5) and the label (35).
+  // Why it matters: Switch is NewGUI's own control (18.14); a look decides
+  //   its size and it must not toggle by accident.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  Window window({0, 0, 300, 100}, "switch");
+  use_sizing_look(window);
+  auto* toggle = dynamic_cast<widgets::Switch*>(
+      window.add_child(std::make_unique<widgets::Switch>(
+          gfx::Rect{0, 0, 60, 30}, "plain", "", nullptr)));
+  seen() = {};
+
+  // When
+  const gfx::Size min = toggle->min_size();
+  const gfx::Size max = toggle->max_size();
+  const layout::Alignment alignment = toggle->layout_alignment();
+  toggle->get_preferred_size(nullptr, nullptr);
+  float width = 0;
+  float height = 0;
+  toggle->get_preferred_size(&width, &height);
+  toggle->mouse_down({5, 5});
+  toggle->invalidate();
+  record(*toggle);
+  toggle->mouse_moved({6, 5}, MouseTransit::inside, nullptr);
+  toggle->mouse_up({6, 5});
+  const std::int32_t clicked = toggle->value();
+  toggle->mouse_moved({500, 5}, MouseTransit::exited, nullptr);
+  toggle->mouse_up({5, 5});
+  toggle->set_enabled(false);
+  toggle->mouse_down({5, 5});
+  toggle->mouse_up({5, 5});
+  toggle->set_enabled(true);
+  toggle->key_down("a");
+  toggle->key_down("ab");
+  toggle->set_value(widgets::control_on);
+  toggle->get_accessible_info(nullptr);
+  toggle->set_label("Wi-Fi");
+  const gfx::Size labeled = toggle->preferred_size();
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(min, (gfx::Size{40, 20}));
+  EXPECT_EQ(max, (gfx::Size{40, 20}));
+  EXPECT_EQ(alignment.horizontal, layout::HorizontalAlignment::left);
+  EXPECT_EQ(alignment.vertical, layout::VerticalAlignment::middle);
+  EXPECT_EQ(width, 40);
+  EXPECT_EQ(height, 20);
+  ASSERT_EQ(seen().switches.size(), 1U);
+  EXPECT_TRUE(seen().switches[0].has(look::ControlState::clicked));
+  EXPECT_EQ(clicked, widgets::control_on);
+  EXPECT_EQ(toggle->value(), widgets::control_on);
+  EXPECT_EQ(labeled, (gfx::Size{40 + 5 + (7 * 5), 20}));
+}
+
 }  // namespace
