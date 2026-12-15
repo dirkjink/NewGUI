@@ -14,8 +14,10 @@
 
 #include <atomic>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <expected>
+#include <limits>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -621,6 +623,435 @@ TEST(PrintJobTest, APaperPrinterGetsNoFile) {
   EXPECT_EQ(accepted, 1);
   EXPECT_EQ(settings.printer, "Office");
   EXPECT_EQ(settings.file, "");
+}
+
+// A print service with no printers and the base class's resolution.
+class EmptyService : public print::PrintService {
+ public:
+  [[nodiscard]] std::vector<print::PrinterInfo> printers() const override {
+    return {};
+  }
+
+  std::expected<void, Error> print(
+      std::string_view /*job_name*/,
+      std::span<const print::PrintPage> /*pages*/,
+      const print::PrintSettings& /*settings*/) override {
+    return {};
+  }
+};
+
+TEST(PrintJobTest, TheResolutionIs300DpiUnlessTheServiceKnowsBetter) {
+  // What is tested: get_resolution() without a print service, with a
+  // service that does not override PrintService::resolution(), and with
+  // one that does, asking for both, one or none of the two values.
+  // Success criteria: 300 × 300 without a service and with the base
+  // class's resolution; the service's 1200 for its default printer; a
+  // null pointer is skipped, the other value still set.
+  // Why it matters: Programs size their bitmaps for print by the
+  // resolution (Haiku's BPrintJob::GetResolution()); every service must
+  // answer, also one that has no idea of its printers' dots.
+  //
+  // Given
+  const print::PrintJob job("Resolution");
+  EmptyService empty;
+  RecordingService recording;
+  std::int32_t x_dpi = 0;
+  std::int32_t y_dpi = 0;
+  std::int32_t base_x = 0;
+  std::int32_t base_y = 0;
+  std::int32_t only_y = 0;
+
+  // When
+  job.get_resolution(&x_dpi, &y_dpi);
+  {
+    const ScopedService installed(&empty);
+    job.get_resolution(&base_x, &base_y);
+  }
+  {
+    const ScopedService installed(&recording);
+    job.get_resolution(nullptr, &only_y);
+    job.get_resolution(nullptr, nullptr);
+  }
+
+  // Then
+  EXPECT_EQ(x_dpi, 300);
+  EXPECT_EQ(y_dpi, 300);
+  EXPECT_EQ(base_x, 300);
+  EXPECT_EQ(base_y, 300);
+  EXPECT_EQ(only_y, 1200);
+}
+
+TEST(PrintJobTest, BadPlacementsAndLateServicesAreRefused) {
+  // What is tested: draw_view() before begin_job() and with no view;
+  // draw_view() of an empty part of a view in a window; draw_list() with
+  // no list, a non-finite area, an area without height or width and a
+  // non-finite place; spool_page() before begin_job(); a scale that is not a
+  // number in set_settings(); two lists drawn, then commit_job() after the
+  // service went away. Success criteria: Every call fails with invalid_argument
+  // (the empty part with the window's own message), spool_page() before the job
+  // adds no page, the scale becomes 100, and the commit without a service is
+  // not_supported. The refused placements add no page; the two lists share
+  // one.
+  // Why it matters: A program learns why nothing was printed instead of
+  // getting a blank or misplaced page.
+  //
+  // Given
+  const TestEnvironment environment;
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  Application app("application/x-vnd.ngui-print-errors-test");
+  Driver driver(app);
+  const Messenger window = open_window();
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  RecordingService service;
+  print::PrintJob job("Errors");
+  const gfx::DisplayListRef square = make_square();
+  constexpr float nan = std::numeric_limits<float>::quiet_NaN();
+  print::PrintSettings settings;
+  settings.scale = nan;
+
+  // When
+  job.set_settings(settings);
+  const float scale = job.settings().scale;
+  job.spool_page();
+  const std::int32_t spooled_early = job.spooled_pages();
+  std::expected<void, Error> early = {};
+  std::expected<void, Error> empty_part = {};
+  std::expected<void, Error> no_view = {};
+  std::expected<void, Error> no_place = {};
+  std::expected<void, Error> nan_area = {};
+  std::expected<void, Error> flat_area = {};
+  std::expected<void, Error> narrow_area = {};
+  std::expected<void, Error> no_list = {};
+  std::expected<void, Error> late = {};
+  std::int32_t spooled = -1;
+  std::int32_t spooled_twice = -1;
+  {
+    const ScopedService installed(&service);
+    (void)driver.window("Print").find("inner").run([&](View& view) {
+      early = job.draw_view(&view, {0, 0, 10, 10}, {0, 0});
+      EXPECT_TRUE(job.begin_job().has_value());
+      empty_part = job.draw_view(&view, {0, 0, 0, 10}, {0, 0});
+    });
+    no_view = job.draw_view(nullptr, {0, 0, 10, 10}, {0, 0});
+    no_place = job.draw_list(square, {0, 0, 100, 50}, {nan, 0});
+    nan_area = job.draw_list(square, {nan, 0, 100, 50}, {0, 0});
+    flat_area = job.draw_list(square, {0, 0, 100, 0}, {0, 0});
+    narrow_area = job.draw_list(square, {0, 0, 0, 50}, {0, 0});
+    no_list = job.draw_list(nullptr, {0, 0, 100, 50}, {0, 0});
+    spooled = job.spooled_pages();
+    ASSERT_TRUE(job.draw_list(square, {0, 0, 100, 50}, {0, 0}).has_value());
+    ASSERT_TRUE(job.draw_list(square, {0, 0, 100, 50}, {10, 0}).has_value());
+    spooled_twice = job.spooled_pages();
+  }
+  late = job.commit_job();
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
+  ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_FLOAT_EQ(scale, 100);
+  EXPECT_EQ(spooled_early, 0);
+  EXPECT_EQ(spooled, 0);
+  EXPECT_EQ(spooled_twice, 1);
+  for (const auto* wrong : {&early, &empty_part, &no_view, &no_place, &nan_area,
+                            &flat_area, &narrow_area}) {
+    ASSERT_FALSE(wrong->has_value());
+    EXPECT_EQ(wrong->error().code, ErrorCode::invalid_argument);
+  }
+  EXPECT_EQ(empty_part.error().message, "an empty area");
+  ASSERT_FALSE(late.has_value());
+  EXPECT_EQ(late.error().code, ErrorCode::not_supported);
+  EXPECT_TRUE(service.printed.empty());
+}
+
+// A window of 120 × 80 at (50, 50) that opens the page setup panel of
+// \a job when it gets the message \a ask.
+class AskingWindow : public Window {
+ public:
+  static constexpr std::uint32_t ask = 0x61736b21;  // 'ask!'
+
+  explicit AskingWindow(print::PrintJob& job)
+      : Window({50, 50, 170, 130}, "Asking", WindowLook::titled), job_(job) {}
+
+  void message_received(Message* message) override {
+    if (message->what == ask) {
+      shown = job_.config_page();
+      return;
+    }
+    Window::message_received(message);
+  }
+
+  std::expected<Messenger, Error> shown = failure(ErrorCode::not_found);
+
+ private:
+  print::PrintJob& job_;
+};
+
+TEST(PrintJobTest, APanelOpensOverTheWindowThatAsks) {
+  // What is tested: config_page() called while a window of 120 × 80 at
+  // (50, 50) handles a message, without a callback; the panel then sent a
+  // message it does not know and canceled.
+  // Success criteria: The panel is centered horizontally on the window and
+  // a third of the free height below its top (Haiku's alerts' place); the
+  // unknown message leaves it open; Cancel closes it and the settings stay.
+  // Why it matters: A panel that opens away from the window that asked
+  // for it is easily lost behind other windows.
+  //
+  // Given
+  const TestEnvironment environment;
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  Application app("application/x-vnd.ngui-print-place-test");
+  Driver driver(app);
+  print::PrintJob job("Placed");
+  const print::PrintSettings before = job.settings();
+  auto made = std::make_unique<AskingWindow>(job);
+  (void)made->use_backend(std::make_unique<PixelBackend>());
+  AskingWindow* asking = made.get();
+  made->show();
+  const Messenger window = *Looper::run(std::move(made));
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+
+  // When
+  ASSERT_TRUE(window.send_message(AskingWindow::ask).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const gfx::Rect parent = driver.window("Asking").frame();
+  const WindowRef panel = driver.window("Page setup");
+  const gfx::Rect placed = panel.frame();
+  const std::expected<Messenger, Error> shown = asking->shown;
+  ASSERT_TRUE(shown.has_value()) << shown.error().message;
+  ASSERT_TRUE(shown->send_message(0x7a7a7a7a).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const bool open_after_unknown = panel.is_valid();
+  ASSERT_TRUE(driver.click(panel.find("cancel")).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  ASSERT_TRUE(shown->wait_for_looper_quit(5s).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const bool closed = !panel.is_valid();
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
+  ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_FLOAT_EQ(
+      placed.x0,
+      std::floor(parent.x0 + ((parent.width() - placed.width()) / 2)));
+  EXPECT_FLOAT_EQ(
+      placed.y0,
+      std::floor(parent.y0 + ((parent.height() - placed.height()) / 3)));
+  EXPECT_TRUE(open_after_unknown);
+  EXPECT_TRUE(closed);
+  EXPECT_EQ(job.settings().paper, before.paper);
+  EXPECT_EQ(job.settings().orientation, before.orientation);
+  EXPECT_FLOAT_EQ(job.settings().scale, before.scale);
+}
+
+TEST(PrintJobTest, ThePageSetupPanelKeepsWhatItCannotRead) {
+  // What is tested: config_page() of a job on a paper of its own, named
+  // "Letter" but of 288 × 432 points, landscape, at 87.5 %: OK with the scale
+  // " 62,5 "; then with "abc", "1.2.3", "", "0" and 10^40 as the scale;
+  // then portrait with no paper marked; then opened at a scale of 4 × 10^9.
+  // Success criteria: The panel lists the job's paper after the standard
+  // ones (the standard Letter is another paper), marked, starts on landscape
+  // and shows "87.500000"; OK keeps the paper and landscape and takes 62.5 (a
+  // decimal comma, spaces around it). Scales that are no number, not positive
+  // or beyond float leave 62.5; without a marked paper the paper stays,
+  // portrait is taken. The large scale is shown with its decimals, as a float.
+  // Why it matters: What a user types by mistake must not become a scale
+  // of zero or garbage, and a paper the program chose must survive the
+  // panel.
+  //
+  // Given
+  const TestEnvironment environment;
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  Application app("application/x-vnd.ngui-page-setup-test");
+  Driver driver(app);
+  print::PrintJob job("Postcards");
+  // named as a standard paper, but of another size
+  const print::Paper postcard{.name = "Letter", .size = {288, 432}};
+  print::PrintSettings settings;
+  settings.paper = postcard;
+  settings.orientation = print::PrintOrientation::landscape;
+  settings.scale = 87.5F;
+  job.set_settings(settings);
+  // The panel with \a scale typed, OK clicked, optionally no paper marked.
+  const auto accept = [&](const char* scale, bool unmark) {
+    const auto shown = job.config_page();
+    EXPECT_TRUE(driver.wait_for_idle().has_value());
+    const WindowRef panel = driver.window("Page setup");
+    set_text(panel.find("scale"), scale);
+    if (unmark) {
+      EXPECT_TRUE(driver.click(panel.find("portrait")).has_value());
+      (void)panel.find("paper").run([](View& view) {
+        widgets::Menu* menu = dynamic_cast<widgets::MenuField&>(view).menu();
+        menu->item_at(menu->find_marked_index())->set_marked(false);
+      });
+    }
+    EXPECT_TRUE(driver.click(panel.find("ok")).has_value());
+    EXPECT_TRUE(shown.has_value() &&
+                shown->wait_for_looper_quit(5s).has_value());
+    EXPECT_TRUE(driver.wait_for_idle().has_value());
+  };
+
+  // When
+  const auto first_shown = job.config_page();
+  ASSERT_TRUE(first_shown.has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const WindowRef first = driver.window("Page setup");
+  std::int32_t papers = 0;
+  std::int32_t marked = -1;
+  (void)first.find("paper").run([&](View& view) {
+    const widgets::Menu* menu = dynamic_cast<widgets::MenuField&>(view).menu();
+    papers = menu->count_items();
+    marked = menu->find_marked_index();
+  });
+  const std::optional<std::int32_t> landscape = first.find("landscape").value();
+  const std::string shown_scale = first.find("scale").text();
+  ASSERT_TRUE(driver.click(first.find("cancel")).has_value());
+  ASSERT_TRUE(first_shown->wait_for_looper_quit(5s).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  accept(" 62,5 ", false);
+  const print::PrintSettings after_ok = job.settings();
+  std::vector<float> kept;
+  const std::string overflowing = "1" + std::string(40, '0');
+  for (const char* wrong : {"abc", "1.2.3", "", "0", overflowing.c_str()}) {
+    accept(wrong, false);
+    kept.push_back(job.settings().scale);
+  }
+  accept("50", true);
+  const print::PrintSettings unmarked = job.settings();
+  settings.scale = 4e9F;
+  job.set_settings(settings);
+  const auto large_shown = job.config_page();
+  ASSERT_TRUE(large_shown.has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const std::string large_scale =
+      driver.window("Page setup").find("scale").text();
+  ASSERT_TRUE(large_shown->send_message(msg_quit_requested).has_value());
+  ASSERT_TRUE(large_shown->wait_for_looper_quit(5s).has_value());
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(papers, 5);
+  EXPECT_EQ(marked, 4);
+  EXPECT_EQ(landscape, widgets::control_on);
+  EXPECT_EQ(shown_scale, "87.500000");
+  EXPECT_EQ(after_ok.paper, postcard);
+  EXPECT_EQ(after_ok.orientation, print::PrintOrientation::landscape);
+  EXPECT_FLOAT_EQ(after_ok.scale, 62.5F);
+  EXPECT_EQ(kept, (std::vector<float>{62.5F, 62.5F, 62.5F, 62.5F, 62.5F}));
+  EXPECT_EQ(unmarked.paper, postcard);
+  EXPECT_EQ(unmarked.orientation, print::PrintOrientation::portrait);
+  EXPECT_FLOAT_EQ(unmarked.scale, 50);
+  EXPECT_EQ(large_scale, "4000000000.000000");
+}
+
+TEST(PrintJobTest, ThePrintPanelStartsFromTheJobsSettings) {
+  // What is tested: config_job() of a job set to the printer Lab, 2
+  // copies, pages 3 to 5: the panel's fields; then OK with copies "2x",
+  // from "abc" and to "7"; then again, a range of 6 to 2. config_job()
+  // with a service without printers, OK clicked.
+  // Success criteria: The panel starts on Lab with the range chosen, from
+  // 3 and to 5, the file disabled. Copies with letters become 1, an
+  // unreadable start 1; pages 1 to 7 open as a range again; an end before
+  // the start becomes the start. Without printers the job keeps its
+  // printer and gets no file.
+  // Why it matters: Reopening the panel must show what was chosen before,
+  // and what a user types by mistake must still print something sensible.
+  //
+  // Given
+  const TestEnvironment environment;
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  Application app("application/x-vnd.ngui-print-panel-test");
+  Driver driver(app);
+  RecordingService service;
+  print::PrintJob job("Ranges");
+  print::PrintSettings settings;
+  settings.printer = "Lab";
+  settings.copies = 2;
+  settings.first_page = 3;
+  settings.last_page = 5;
+  job.set_settings(settings);
+
+  // When
+  std::string first_printer;
+  bool range_on = false;
+  bool range_again = false;
+  std::string from;
+  std::string to;
+  bool file_enabled = true;
+  print::PrintSettings typed;
+  print::PrintSettings reversed;
+  {
+    const ScopedService installed(&service);
+    const auto shown = job.config_job();
+    ASSERT_TRUE(shown.has_value());
+    ASSERT_TRUE(driver.wait_for_idle().has_value());
+    const WindowRef panel = driver.window("Print");
+    (void)panel.find("printer").run([&](View& view) {
+      if (const widgets::MenuItem* item =
+              dynamic_cast<widgets::MenuField&>(view).menu()->find_marked()) {
+        first_printer = item->label();
+      }
+    });
+    range_on = panel.find("range").value() == widgets::control_on;
+    from = panel.find("from").text();
+    to = panel.find("to").text();
+    file_enabled = panel.find("file").is_enabled();
+    set_text(panel.find("copies"), "2x");
+    set_text(panel.find("from"), "abc");
+    set_text(panel.find("to"), "7");
+    ASSERT_TRUE(driver.click(panel.find("print")).has_value());
+    ASSERT_TRUE(shown->wait_for_looper_quit(5s).has_value());
+    ASSERT_TRUE(driver.wait_for_idle().has_value());
+    typed = job.settings();
+
+    const auto shown_again = job.config_job();
+    ASSERT_TRUE(shown_again.has_value());
+    ASSERT_TRUE(driver.wait_for_idle().has_value());
+    const WindowRef again = driver.window("Print");
+    range_again = again.find("range").value() == widgets::control_on;
+    ASSERT_TRUE(driver.click(again.find("range")).has_value());
+    set_text(again.find("from"), "6");
+    set_text(again.find("to"), "2");
+    ASSERT_TRUE(driver.click(again.find("print")).has_value());
+    ASSERT_TRUE(shown_again->wait_for_looper_quit(5s).has_value());
+    ASSERT_TRUE(driver.wait_for_idle().has_value());
+    reversed = job.settings();
+  }
+  EmptyService empty;
+  print::PrintSettings without_printers;
+  {
+    const ScopedService installed(&empty);
+    const auto shown = job.config_job();
+    ASSERT_TRUE(shown.has_value());
+    ASSERT_TRUE(driver.wait_for_idle().has_value());
+    const WindowRef panel = driver.window("Print");
+    ASSERT_TRUE(driver.click(panel.find("print")).has_value());
+    ASSERT_TRUE(shown->wait_for_looper_quit(5s).has_value());
+    ASSERT_TRUE(driver.wait_for_idle().has_value());
+    without_printers = job.settings();
+  }
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(first_printer, "Lab");
+  EXPECT_TRUE(range_on);
+  EXPECT_EQ(from, "3");
+  EXPECT_EQ(to, "5");
+  EXPECT_FALSE(file_enabled);
+  EXPECT_EQ(typed.printer, "Lab");
+  EXPECT_EQ(typed.copies, 1);
+  EXPECT_EQ(typed.first_page, 1);
+  EXPECT_EQ(typed.last_page, 7);
+  EXPECT_TRUE(range_again);
+  EXPECT_EQ(reversed.first_page, 6);
+  EXPECT_EQ(reversed.last_page, 6);
+  EXPECT_EQ(without_printers.printer, "Lab");
+  EXPECT_EQ(without_printers.file, "");
 }
 
 }  // namespace
