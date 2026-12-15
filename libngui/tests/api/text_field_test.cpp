@@ -70,6 +70,14 @@ class FixedText {
   test::FixedTextSystem text_;
 };
 
+// The selection of \a view as a pair.
+std::pair<std::int32_t, std::int32_t> selection(const widgets::TextView& view) {
+  std::int32_t start = -1;
+  std::int32_t end = -1;
+  view.get_selection(&start, &end);
+  return {start, end};
+}
+
 TEST(TextFieldTest, ItSizesItselfWithoutALayout) {
   // What is tested: The constructor for a layout without a name, with
   //   "Name:" and "abc"; text_length(); get_preferred_size() and
@@ -351,6 +359,113 @@ TEST(TextFieldTest, FocusingTwiceChangesNothing) {
   EXPECT_EQ(end, 3);
   EXPECT_TRUE(unfocused);
   EXPECT_EQ(height, 20);
+}
+
+TEST(TextFieldTest, EnterSelectsTheTextAndOtherKeysEditIt) {
+  // What is tested: A focused text control "abc" with a modification
+  //   message, in a window that is not running: a key without bytes;
+  //   Enter; "x" typed at the end; Backspace; "y" typed; Enter; the focus
+  //   taken away.
+  // Success criteria: The empty key changes nothing; Enter selects all
+  //   the text (0 to 3, then 0 to 4 after "abcy"); typing and Backspace
+  //   edit the field ("abcx", "abc", "abcy"). The field keeps its text
+  //   when it loses the focus.
+  // Why it matters: Enter confirms a field and selects its text for the
+  //   next entry (Haiku's _BTextInput_::KeyDown()).
+  //
+  // Given
+  const FixedText fixed;
+  Window window({0, 0, 300, 100}, "form");
+  auto* field = dynamic_cast<widgets::TextField*>(
+      window.add_child(std::make_unique<widgets::TextField>(
+          gfx::Rect{0, 0, 200, 30}, "field", "Name:", "abc",
+          std::make_unique<Message>(1))));
+  ASSERT_NE(field, nullptr);
+  field->set_modification_message(std::make_unique<Message>(2));
+  widgets::TextView* text = field->text_view();
+  field->make_focus(true);
+
+  // When
+  text->select(1, 1);
+  text->key_down("");
+  const auto after_nothing =
+      std::pair(std::string(field->text()), selection(*text));
+  text->key_down("\n");
+  const auto after_enter = selection(*text);
+  text->select(3, 3);
+  text->key_down("x");
+  const std::string typed(field->text());
+  text->key_down(std::string(1, keys::backspace));
+  const std::string erased(field->text());
+  text->key_down("y");
+  text->key_down("\n");
+  const auto after_second_enter = selection(*text);
+  field->make_focus(false);
+
+  // Then
+  EXPECT_EQ(after_nothing.first, "abc");
+  EXPECT_EQ(after_nothing.second, std::pair(1, 1));
+  EXPECT_EQ(after_enter, std::pair(0, 3));
+  EXPECT_EQ(typed, "abcx");
+  EXPECT_EQ(erased, "abc");
+  EXPECT_EQ(after_second_enter, std::pair(0, 4));
+  EXPECT_EQ(field->text(), "abcy");
+}
+
+TEST(TextFieldTest, ItsLayoutItemsPlaceItAndItsTextView) {
+  // What is tested: A text control "Name:" for a layout: its text view
+  //   item given the frame (60, 0, 200, 20) before a label item exists;
+  //   then its label item given (0, 0, 50, 20); then set_divider(30). A
+  //   text control made without the navigable flag; one with a layout of
+  //   its own, laid out.
+  // Success criteria: With the text view item alone the control takes its
+  //   frame (from x 60) and has no divider. With the label item it spans
+  //   both (from x 0, 200 wide), the divider where the text view item
+  //   begins (60). The divider set afterwards is kept (30), but the text
+  //   view stays where its item is (from x 60). The control made without
+  //   the navigable flag gives none to its text view (the other's text
+  //   view is navigable, the control itself not). With a layout of its own
+  //   the layout places the text view (from x 0, no longer after the
+  //   label).
+  // Why it matters: In a grid the label and the field are placed in
+  //   separate cells (Haiku's BTextControl::CreateTextViewLayoutItem()).
+  //
+  // Given
+  const FixedText fixed;
+  widgets::TextField field("field", "Name:", "abc", nullptr);
+  const widgets::TextField plain({0, 0, 200, 30}, "plain", "Name:", "abc",
+                                 nullptr, follow_left_top, ViewFlag::will_draw);
+  widgets::TextField own("own", "Name:", "abc", nullptr);
+  const gfx::Rect own_text = own.text_view()->frame();
+
+  // When
+  std::unique_ptr<layout::LayoutItem> text =
+      field.create_text_view_layout_item();
+  text->set_frame({60, 0, 200, 20});
+  const gfx::Rect alone = field.frame();
+  const float alone_divider = field.divider();
+  std::unique_ptr<layout::LayoutItem> label = field.create_label_layout_item();
+  label->set_frame({0, 0, 50, 20});
+  const gfx::Rect both = field.frame();
+  const float both_divider = field.divider();
+  field.set_divider(30);
+  (void)own.set_layout(
+      std::make_unique<layout::GroupLayout>(layout::Orientation::horizontal));
+  own.layout(true);
+
+  // Then
+  EXPECT_EQ(alone.x0, 60);
+  EXPECT_EQ(alone_divider, 0);
+  EXPECT_EQ(both.x0, 0);
+  EXPECT_EQ(both.width(), 200);
+  EXPECT_EQ(both_divider, 60);
+  EXPECT_EQ(field.divider(), 30);
+  EXPECT_GE(field.text_view()->frame().x0, 60);
+  EXPECT_FALSE(plain.text_view()->flags().has(ViewFlag::navigable));
+  EXPECT_TRUE(field.text_view()->flags().has(ViewFlag::navigable));
+  EXPECT_FALSE(field.flags().has(ViewFlag::navigable));
+  EXPECT_GT(own_text.x0, 0);
+  EXPECT_EQ(own.text_view()->frame().x0, 0);
 }
 
 TEST(TextFieldTest, AssistiveTechnologyMeetsTheFieldsState) {

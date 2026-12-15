@@ -191,7 +191,8 @@ TEST(CatalogTest, PluralFormulasKnowEveryOperator) {
   // What is tested: PluralForms::parse() and form_for() with "!n", "n*2-1",
   //   "n>3", a number of 25 digits, spaces before the count; rules without a
   //   count, with 0 or 99999 forms, without "plural=", with an unknown
-  //   name, with "?" but no ":"; 100 "!" in a row; chains of 300 and 301
+  //   name, with "?" but no ":" or nothing after it, with "(" not closed;
+  //   100 "!" in a row; chains of 300 and 301
   //   operands of each binary operator.
   // Success criteria: "!n" is 1 for 0 and 0 for 5; "n*2-1" is 5 for 3 and,
   //   below 0, wraps to the last form; "n>3" is 1 for 4, 0 for 3; the long
@@ -227,6 +228,8 @@ TEST(CatalogTest, PluralFormulasKnowEveryOperator) {
       "nplurals=2;",
       "nplurals=2; plural=x;",
       "nplurals=2; plural=n ? 1;",
+      "nplurals=2; plural=n ? 1 :;",
+      "nplurals=2; plural=(n;",
       "nplurals=2; plural=" + std::string(100, '!') + "n;"};
   std::vector<std::string> chains;
   for (const std::string_view op :
@@ -433,18 +436,21 @@ TEST(CatalogTest, PseudoTextKeepsEveryConversionAndNoStringIsNoText) {
   //   50%" (a conversion with flags and one cut off at the end), of
   //   "{open" (a brace never closed) and of nullptr; get_plural_string()
   //   with nullptr as the singular; a catalog whose Plural-Forms cannot be
-  //   read.
+  //   read and whose Language is blank: a plural in the empty context,
+  //   and plurals with nullptr as one of the forms.
   // Success criteria: The conversions stay whole, the last "%" too;
   //   "{open" is no placeholder, so its letters are accented. nullptr
   //   stays nullptr; without a singular the plural is given for 2. A rule
-  //   that cannot be read leaves English plurals (the second form for 2).
+  //   that cannot be read leaves English plurals (the second form for 2);
+  //   a blank language is none. With a form missing, the given one is
+  //   returned for 1 (nullptr if that is the missing one).
   // Why it matters: Pseudo-localization must not break printf formats,
   //   and broken catalogs or calls must not crash the application.
   //
   // Given
   const auto pseudo = locale::Catalog::pseudo();
   const auto broken_rule =
-      catalog(mo_file({{"", "Language: de\nPlural-Forms: nonsense\n"},
+      catalog(mo_file({{"", "Language:   \nPlural-Forms: nonsense\n"},
                        {std::string("%d file\0%d files", 16),
                         std::string("%d Datei\0%d Dateien", 19)}}));
 
@@ -454,7 +460,9 @@ TEST(CatalogTest, PseudoTextKeepsEveryConversionAndNoStringIsNoText) {
   const char* none = pseudo->get_string(nullptr);
   const char* no_singular = pseudo->get_plural_string(nullptr, "x", 2);
   const std::string two =
-      broken_rule->get_plural_string("%d file", "%d files", 2);
+      broken_rule->get_plural_string("%d file", "%d files", 2, "");
+  const char* no_plural = broken_rule->get_plural_string("a", nullptr, 1);
+  const char* only_plural = broken_rule->get_plural_string(nullptr, "b", 1);
 
   // Then
   EXPECT_EQ(conversions, "[%1$s \u00e1\u00f1d %-5.2f, 50%~]");
@@ -462,6 +470,9 @@ TEST(CatalogTest, PseudoTextKeepsEveryConversionAndNoStringIsNoText) {
   EXPECT_EQ(none, nullptr);
   EXPECT_STREQ(no_singular, "x");
   EXPECT_EQ(two, "%d Dateien");
+  EXPECT_STREQ(no_plural, "a");
+  EXPECT_EQ(only_plural, nullptr);
+  EXPECT_EQ(broken_rule->language(), "");
 }
 
 TEST(CatalogTest, TheRosterFindsTheCatalogOfTheUsersLanguage) {

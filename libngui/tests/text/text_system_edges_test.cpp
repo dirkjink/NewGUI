@@ -297,10 +297,12 @@ TEST(TextSystemEdgesTest, ListedFontsAreLoadedWhenFirstUsed) {
 TEST(TextSystemEdgesTest, FontsThatAreThereOrNoFontsAreNotAdded) {
   // What is tested: FontTextSystem::add_font() of no bytes and of the
   //   bytes of the bundled Noto Sans Bold (font 2) and Liberation Mono
-  //   (font 6); remove_font() of the bundled Noto Sans Regular.
+  //   (font 6); remove_font() of the bundled Noto Sans Regular; face 5
+  //   of a file and of bytes that have one face.
   // Success criteria: No bytes are bad data; the bundled fonts exist under
   //   their family and style (invalid argument); a bundled font is not
-  //   removed (not found), and stays in styles().
+  //   removed (not found), and stays in styles(). A face the file or the
+  //   bytes do not have is bad data.
   // Why it matters: Haiku's load_font() may be handed any file; the fonts
   //   every control draws in must stay.
   //
@@ -314,6 +316,10 @@ TEST(TextSystemEdgesTest, FontsThatAreThereOrNoFontsAreNotAdded) {
   const auto bold = text->add_font(files[1].data);
   const auto mono = text->add_font(files[5].data);
   const auto removed = text->remove_font("Noto Sans", "Regular");
+  const std::string hebrew =
+      std::string(LIBNGUI_TEST_FONTS_DIR) + "/NotoSansHebrew-Subset.ttf";
+  const auto beyond_file = text->add_font(hebrew, 5);
+  const auto beyond_bytes = text->add_font(files[0].data, 5);
 
   // Then
   ASSERT_FALSE(none.has_value());
@@ -325,6 +331,10 @@ TEST(TextSystemEdgesTest, FontsThatAreThereOrNoFontsAreNotAdded) {
   ASSERT_FALSE(removed.has_value());
   EXPECT_EQ(removed.error().code, ErrorCode::not_found);
   EXPECT_TRUE(text->style("Noto Sans", "Regular").has_value());
+  ASSERT_FALSE(beyond_file.has_value());
+  EXPECT_EQ(beyond_file.error().code, ErrorCode::bad_data);
+  ASSERT_FALSE(beyond_bytes.has_value());
+  EXPECT_EQ(beyond_bytes.error().code, ErrorCode::bad_data);
 }
 
 // A text system whose roles use font 9, which none of its styles has, and
@@ -407,6 +417,50 @@ std::string utf8(char32_t c) {
     byte(0x80 | (c & 0x3f));
   }
   return bytes;
+}
+
+TEST(TextSystemEdgesTest, ShapingAndOutlinesAtTheEdges) {
+  // What is tested: The bundled text system: glyph_outline() of glyph 1
+  //   at size 0 and of a glyph beyond the font's; shape_run() of no text;
+  //   caret_positions() of "x" with a combining acute accent (two glyphs,
+  //   one cluster); paragraph_direction() of "a" before Hebrew.
+  // Success criteria: No outline at size 0 or for a glyph the font lacks;
+  //   no text shapes into no glyphs and no advance. The accent shares the
+  //   cluster of its "x": the caret inside the cluster stands within it
+  //   (between the first and the last caret), the last caret at the
+  //   advance. The first strong character "a" makes the paragraph left to
+  //   right although Hebrew follows.
+  // Why it matters: The SVG export, the layout and the caret ask for
+  //   these with whatever they have.
+  //
+  // Given
+  const auto text = std::move(*FontTextSystem::create_bundled());
+  const FontSpec plain = text->role_font(FontRole::plain);
+  // U+0301 COMBINING ACUTE ACCENT, U+05D0 HEBREW LETTER ALEF
+  const std::string accented = "x" + utf8(0x301);
+  const std::string mixed = "a " + utf8(0x5d0);
+
+  // When
+  const std::optional<gfx::Path> sizeless = text->glyph_outline(1, 1, 0);
+  const std::optional<gfx::Path> beyond = text->glyph_outline(1, 1000000, 12);
+  const ShapedText nothing =
+      text->shape_run("", plain, TextDirection::left_to_right);
+  const ShapedText shaped = text->shape(accented, plain);
+  const std::vector<float> carets = text->caret_positions(accented, plain);
+  const TextDirection direction = text->paragraph_direction(mixed);
+
+  // Then
+  EXPECT_FALSE(sizeless.has_value());
+  EXPECT_FALSE(beyond.has_value());
+  EXPECT_TRUE(nothing.glyphs.empty());
+  EXPECT_EQ(nothing.advance, 0);
+  ASSERT_EQ(shaped.glyphs.size(), 2U);
+  EXPECT_EQ(shaped.clusters[0], shaped.clusters[1]);
+  ASSERT_EQ(carets.size(), 4U);
+  EXPECT_GT(carets[1], carets[0]);
+  EXPECT_LT(carets[1], carets[3]);
+  EXPECT_NEAR(carets[3], shaped.advance, tolerance);
+  EXPECT_EQ(direction, TextDirection::left_to_right);
 }
 
 TEST(TextSystemEdgesTest, InvisibleCharactersNeedNoOtherFont) {

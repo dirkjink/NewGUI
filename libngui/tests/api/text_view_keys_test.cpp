@@ -557,6 +557,45 @@ TEST(TextViewKeysTest, DroppedTextKeepsItsStyles) {
   EXPECT_EQ(color, (gfx::Color{1, 0, 0, 1}));
 }
 
+TEST(TextViewKeysTest, ADragShowsWhereTheTextWouldGo) {
+  // What is tested: "bold" of "plain bold" pressed, then the mouse moved
+  //   with the button held to the start of the empty view "other" (in
+  //   steps, as a user drags); "other" drawn while the drag is over it;
+  //   then the release.
+  // Success criteria: "other" draws a caret one pixel wide where the text
+  //   would go (its start, x 3 to 4, the line's height); the release drops
+  //   "bold" there.
+  // Why it matters: Users see where a drop lands before they let go
+  //   (Haiku's _DragCaret()).
+  //
+  // Given
+  Editing editing("plain bold");
+  editing.select(6, 10);
+
+  // When
+  editing.mouse(msg_mouse_down, at(7), 1);
+  editing.mouse(msg_mouse_moved, at(9), 1);
+  editing.mouse(msg_mouse_moved, other_at(2), 1);
+  editing.mouse(msg_mouse_moved, other_at(0), 1);
+  std::string dump;
+  editing.run(
+      [&editing, &dump](widgets::TextView& view) {
+        view.set_view_color(gfx::Color{1, 1, 1, 1});
+        const gfx::extension::Caps caps;
+        dump = gfx::dump_text(
+            *view.record_tree({.caps = caps,
+                               .palette = look::Palette::get_default(),
+                               .text = editing.text(),
+                               .scale = 1}));
+      },
+      "other");
+  editing.mouse(msg_mouse_up, other_at(0), 0);
+
+  // Then
+  EXPECT_NE(dump.find("FillRect rect=[3 1 4 14]"), std::string::npos) << dump;
+  EXPECT_EQ(editing.state("other").text, "bold");
+}
+
 TEST(TextViewKeysTest, AMovedSelectionIsRedone) {
   // What is tested: In "one two three", "two" dragged behind "three";
   //   undo(); undo() again; undo_state() after the drop and after the

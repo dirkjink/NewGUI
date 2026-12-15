@@ -925,4 +925,65 @@ TEST(TextViewApiTest, AReadOnlyViewOnADarkBackgroundIsLightened) {
   EXPECT_EQ(view.text_rect(), rect);
 }
 
+TEST(TextViewApiTest, QueriesOutsideTheTextAnswerNothing) {
+  // What is tested: A text view "abc": get_text() before the text, of no
+  //   length, after it and of 2 bytes from 1; byte_at() before and after
+  //   the text; can_end_line() outside it; get_selection() into one
+  //   pointer only; set_does_undo() twice on and twice off; set_alignment()
+  //   to what it is and to a value that is no alignment of text (unset);
+  //   an empty text inserted.
+  // Success criteria: Outside the text get_text() is empty and byte_at()
+  //   0, no line ends there; "bc" is read. The one pointer gets its end of
+  //   the selection (1 to 2). Undo stays as set; the alignment stays left;
+  //   the empty text changes nothing (still "abc", selection 1 to 2).
+  // Why it matters: Ported code calls these with any offset and argument,
+  //   as Haiku's BTextView allows.
+  //
+  // Given
+  const FixedText fixed;
+  widgets::TextView view({0, 0, 200, 100}, "text", {0, 0, 200, 100});
+  view.set_text("abc");
+  view.select(1, 2);
+
+  // When
+  const std::string before = view.get_text(-1, 2);
+  const std::string none = view.get_text(0, 0);
+  const std::string after = view.get_text(3, 1);
+  const std::string inside = view.get_text(1, 2);
+  const std::uint8_t byte_before = view.byte_at(-1);
+  const std::uint8_t byte_after = view.byte_at(3);
+  const bool line_before = view.can_end_line(-1);
+  const bool line_after = view.can_end_line(4);
+  std::int32_t start = -1;
+  std::int32_t end = -1;
+  view.get_selection(&start, nullptr);
+  view.get_selection(nullptr, &end);
+  view.set_does_undo(true);
+  view.set_does_undo(true);
+  const bool undo_on = view.does_undo();
+  view.set_does_undo(false);
+  view.set_does_undo(false);
+  const bool undo_off = !view.does_undo();
+  view.set_alignment(layout::HorizontalAlignment::left);
+  view.set_alignment(layout::HorizontalAlignment::unset);
+  view.insert("");
+
+  // Then
+  EXPECT_EQ(before, "");
+  EXPECT_EQ(none, "");
+  EXPECT_EQ(after, "");
+  EXPECT_EQ(inside, "bc");
+  EXPECT_EQ(byte_before, 0);
+  EXPECT_EQ(byte_after, 0);
+  EXPECT_FALSE(line_before);
+  EXPECT_FALSE(line_after);
+  EXPECT_EQ(start, 1);
+  EXPECT_EQ(end, 2);
+  EXPECT_TRUE(undo_on);
+  EXPECT_TRUE(undo_off);
+  EXPECT_EQ(view.alignment(), layout::HorizontalAlignment::left);
+  EXPECT_EQ(view.text(), "abc");
+  EXPECT_EQ(selection(view), std::pair(1, 2));
+}
+
 }  // namespace

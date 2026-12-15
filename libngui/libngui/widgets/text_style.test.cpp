@@ -116,14 +116,16 @@ TEST(TextStyleBufferTest, AnEmptyBufferAnswersWithItsNullStyle) {
   //   parameter, then into none), a removed range; the null style made
   //   invalid, then set at offset 2 of a text with a bold run from 0 to 4;
   //   a reversed range; a range styled like the run after it; only a color
-  //   given with all modes, and a color with the face mode only.
+  //   given with all modes, and a color with the face mode only; a bold
+  //   run between plain ones made plain again.
   // Success criteria: Without runs, everything answers with the null style
   //   (plain, one color, all modes) and nothing is removed. The invalid
   //   null style is taken from the run before the offset (bold) and is
   //   valid again. A reversed range styles nothing. Bold set on a plain
   //   run before a bold one merges them into one run. A color alone with
   //   all modes colors the run and keeps its font; with the face mode only
-  //   it is not applied.
+  //   it is not applied. Plain set on a bold run between plain ones
+  //   joins the three runs into one.
   // Why it matters: TextView asks its style buffer before any text has a
   //   style, and its typing style follows the caret (Haiku's
   //   _BStyleBuffer_).
@@ -164,6 +166,13 @@ TEST(TextStyleBufferTest, AnEmptyBufferAnswersWithItsNullStyle) {
   const widgets::details::TextStyle recolored = buffer.get_style(1);
   buffer.set_style_range(0, 8, 8, text::FontMode::face, &plain, &optional_red);
   const widgets::details::TextStyle face_only = buffer.get_style(1);
+  widgets::details::TextStyleBuffer between(text::Font::plain(), std::nullopt);
+  const std::optional<gfx::Color> no_color;
+  between.set_style_range(0, 6, 6, text::font_all, &plain, &no_color);
+  between.set_style_range(2, 4, 6, text::font_all, &bold, &no_color);
+  const std::int32_t split_runs = between.num_runs();
+  between.set_style_range(2, 4, 6, text::font_all, &plain, &no_color);
+  const std::int32_t joined_runs = between.num_runs();
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -185,6 +194,8 @@ TEST(TextStyleBufferTest, AnEmptyBufferAnswersWithItsNullStyle) {
   EXPECT_EQ(recolored.color, optional_blue);
   EXPECT_EQ(name(face_only.font), "Default/Regular");
   EXPECT_EQ(face_only.color, optional_blue);
+  EXPECT_EQ(split_runs, 3);
+  EXPECT_EQ(joined_runs, 1);
 }
 
 TEST(TextStyleTest, RunsHaveTheirFontsAndColors) {
