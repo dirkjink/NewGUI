@@ -144,7 +144,8 @@ void draw_polygon(Canvas& canvas, Reader& reader, std::vector<Point>& points,
   if (step % 2 == 0) {
     canvas.fill_convex_polygon(points, reader.next_paint());
   } else {
-    canvas.stroke_polyline(points, reader.byte() % 2 == 0, reader.next_paint());
+    const bool closed = reader.byte() % 2 == 0;
+    canvas.stroke_polyline(points, closed, reader.next_paint());
   }
 }
 
@@ -258,9 +259,11 @@ LIBNGUI_FUZZ_TARGET(Canvas) {
       case 4:
         canvas.clip_out_rect(reader.next_rect());
         break;
-      case 5:
-        canvas.fill_rect(reader.next_rect(), reader.next_paint());
+      case 5: {
+        const Rect rect = reader.next_rect();
+        canvas.fill_rect(rect, reader.next_paint());
         break;
+      }
       case 6: {
         const Rect rect = reader.next_rect();
         const Radii radii = {.tl = reader.next_float(),
@@ -273,27 +276,32 @@ LIBNGUI_FUZZ_TARGET(Canvas) {
       case 7: {
         const Rect outer = reader.next_rect();
         const Rect inner = reader.next_rect();
-        canvas.fill_ring(
-            {.rect = outer, .radii = Radii::uniform(reader.next_float())},
-            {.rect = inner, .radii = Radii::uniform(reader.next_float())},
-            reader.next_paint());
+        const float outer_radius = reader.next_float();
+        const float inner_radius = reader.next_float();
+        canvas.fill_ring({.rect = outer, .radii = Radii::uniform(outer_radius)},
+                         {.rect = inner, .radii = Radii::uniform(inner_radius)},
+                         reader.next_paint());
         break;
       }
-      case 8:
-        canvas.fill_ellipse(reader.next_rect(), reader.next_paint());
+      case 8: {
+        const Rect oval = reader.next_rect();
+        canvas.fill_ellipse(oval, reader.next_paint());
         break;
+      }
       case 9:
       case 10:
         draw_polygon(canvas, reader, points, step);
         break;
-      case 11:
-        canvas.stroke_rect(reader.next_rect(), reader.next_paint());
+      case 11: {
+        const Rect rect = reader.next_rect();
+        canvas.stroke_rect(rect, reader.next_paint());
         break;
+      }
       case 12: {
         const Rect rect = reader.next_rect();
-        canvas.stroke_rrect(
-            {.rect = rect, .radii = Radii::uniform(reader.next_float())},
-            reader.next_paint());
+        const float radius = reader.next_float();
+        canvas.stroke_rrect({.rect = rect, .radii = Radii::uniform(radius)},
+                            reader.next_paint());
         break;
       }
       case 13: {
@@ -326,10 +334,11 @@ LIBNGUI_FUZZ_TARGET(Canvas) {
       case 16:
         draw_glyph_run(canvas, reader, points, glyphs, clusters);
         break;
-      case 17:
-        canvas.draw_list(reader.byte() % 2 == 0 ? child : nullptr,
-                         reader.next_point());
+      case 17: {
+        const DisplayListRef nested = reader.byte() % 2 == 0 ? child : nullptr;
+        canvas.draw_list(nested, reader.next_point());
         break;
+      }
       case 18:
         canvas.set_record_glyph_text(reader.byte() % 2 == 0);
         break;
@@ -351,12 +360,13 @@ LIBNGUI_FUZZ_TARGET(Canvas) {
         break;
       }
       case 20:
-      case 22:
+      case 22: {
         // text turned around a point (extended profile); a byte
         // beyond the four turns is dropped
-        canvas.set_text_turn(static_cast<QuarterTurn>(reader.byte() % 5),
-                             reader.next_point());
+        const auto turn = static_cast<QuarterTurn>(reader.byte() % 5);
+        canvas.set_text_turn(turn, reader.next_point());
         break;
+      }
       case 21:
         // a path of up to 6 steps (extended profile)
         draw_path(canvas, reader, step);
