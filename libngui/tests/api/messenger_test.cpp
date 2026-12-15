@@ -11,6 +11,7 @@
 #include <functional>
 #include <future>
 #include <memory>
+#include <optional>
 #include <string>
 #include <thread>
 #include <unordered_set>
@@ -480,6 +481,44 @@ TEST(MessengerTest, ForwardingAndWaitingRefuseWhatTheyCannotDo) {
   EXPECT_EQ(after_quit.error().code, ErrorCode::not_found);
   EXPECT_EQ(record->all_received().front(),
             "looper:" + std::to_string(msg_forwarded));
+}
+
+TEST(MessengerTest, AReplyAfterTheSenderGaveUpIsRefused) {
+  // What is tested: A looper that holds msg_ask until the test lets it
+  // go; the test sends msg_ask waiting 1 ms for the reply, then lets the
+  // looper reply.
+  // Success criteria: The sender gets timed_out; the looper's
+  // send_reply() afterwards fails with not_found.
+  // Why it matters: A handler cannot know that its sender stopped waiting;
+  // the reply must fail visibly instead of landing in a waiter that is
+  // gone.
+  //
+  // Given
+  auto record = std::make_shared<LooperRecord>();
+  std::promise<void> release;
+  std::shared_future<void> released = release.get_future().share();
+  std::promise<std::optional<ErrorCode>> replied;
+  const Messenger looper = run_looper(record, [&](Message& message) {
+    if (message.what != msg_ask) {
+      return;
+    }
+    released.wait();
+    const auto sent = message.send_reply(Message(msg_answer));
+    replied.set_value(sent.has_value() ? std::nullopt
+                                       : std::optional(sent.error().code));
+  });
+
+  // When
+  Message reply;
+  const auto waited = looper.send_message(Message(msg_ask), &reply, 1ms);
+  release.set_value();
+  const std::optional<ErrorCode> late = replied.get_future().get();
+  quit_and_wait(looper);
+
+  // Then
+  ASSERT_FALSE(waited.has_value());
+  EXPECT_EQ(waited.error().code, ErrorCode::timed_out);
+  EXPECT_EQ(late, ErrorCode::not_found);
 }
 
 }  // namespace

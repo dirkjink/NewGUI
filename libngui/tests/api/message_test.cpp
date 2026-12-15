@@ -27,6 +27,10 @@
 #include <gtest/gtest.h>
 
 #include <libngui/app_defs.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
 
 #include "support/address_space_limit.hpp"
 
@@ -1127,6 +1131,138 @@ TEST(MessageTest, ManyFieldsUnflattenInLinearTime) {
   EXPECT_TRUE(read->get_bool("f0199999", false));
   ASSERT_FALSE(refused.has_value());
   EXPECT_EQ(refused.error().code, ErrorCode::bad_data);
+}
+
+TEST(MessageTest, GeometryComparesByEachComponentAndPrintsInItsForm) {
+  // What is tested: Messages with a point, a rect, a size and a color
+  // compared with copies in which one component differs at a time; two
+  // messages whose only field differs in name, in type or in its count;
+  // to_string() of a message with a bool true and false, an int8, a
+  // uint64, a float, a string, a point, a rect, a size, a color, raw data
+  // and a what of bytes that cannot be printed.
+  // Success criteria: A copy is equal, a copy with any one component
+  // changed is not; a field of another name, type or count makes the
+  // messages unequal; to_string() shows each value in its form ("true",
+  // "(1 2)", "[1 2 3 4]", "5x6", "(0.5 0.25 0 1)", "3 bytes") and the
+  // unprintable bytes of what as "?".
+  // Why it matters: Message equality decides whether a recorded event
+  // replays as the same (Record & Replay); a component that is not
+  // compared would let two different frames pass as one, and to_string()
+  // is what a failing test prints.
+  //
+  // Given
+  Message base(kWhat);
+  (void)base.add_point("p", {1, 2});
+  (void)base.add_rect("r", {1, 2, 3, 4});
+  (void)base.add_size("s", {5, 6});
+  (void)base.add_color("c", {0.5F, 0.25F, 0, 1});
+  const auto changed = [&base](const auto& change) {
+    Message copy = base;
+    change(copy);
+    return copy == base;
+  };
+
+  // When
+  const std::vector<bool> equal = {
+      changed([](Message&) {}),
+      changed([](Message& m) { (void)m.replace_point("p", {9, 2}); }),
+      changed([](Message& m) { (void)m.replace_point("p", {1, 9}); }),
+      changed([](Message& m) { (void)m.replace_rect("r", {9, 2, 3, 4}); }),
+      changed([](Message& m) { (void)m.replace_rect("r", {1, 9, 3, 4}); }),
+      changed([](Message& m) { (void)m.replace_rect("r", {1, 2, 9, 4}); }),
+      changed([](Message& m) { (void)m.replace_rect("r", {1, 2, 3, 9}); }),
+      changed([](Message& m) { (void)m.replace_size("s", {9, 6}); }),
+      changed([](Message& m) { (void)m.replace_size("s", {5, 9}); }),
+      changed(
+          [](Message& m) { (void)m.replace_color("c", {0.75F, 0.25F, 0, 1}); }),
+      changed(
+          [](Message& m) { (void)m.replace_color("c", {0.5F, 0.75F, 0, 1}); }),
+      changed([](Message& m) {
+        (void)m.replace_color("c", {0.5F, 0.25F, 0.75F, 1});
+      }),
+      changed([](Message& m) {
+        (void)m.replace_color("c", {0.5F, 0.25F, 0, 0.75F});
+      }),
+  };
+  Message one(kWhat);
+  (void)one.add_int32("x", 1);
+  Message renamed(kWhat);
+  (void)renamed.add_int32("y", 1);
+  Message retyped(kWhat);
+  (void)retyped.add_int64("x", 1);
+  Message longer(kWhat);
+  (void)longer.add_int32("x", 1);
+  (void)longer.add_int32("x", 1);
+  Message text_message(0x01414243);
+  (void)text_message.add_bool("yes", true);
+  (void)text_message.add_bool("no", false);
+  (void)text_message.add_int8("i8", -8);
+  (void)text_message.add_uint64("u64", 64);
+  (void)text_message.add_float("f", 0.5F);
+  (void)text_message.add_string("s", "text");
+  (void)text_message.add_point("p", {1, 2});
+  (void)text_message.add_rect("r", {1, 2, 3, 4});
+  (void)text_message.add_size("z", {5, 6});
+  (void)text_message.add_color("c", {0.5F, 0.25F, 0, 1});
+  const std::array<std::byte, 3> raw{};
+  (void)text_message.add_data("raw", TypeCode::raw, raw);
+  const std::string text = text_message.to_string();
+
+  // Then
+  EXPECT_EQ(equal,
+            (std::vector<bool>{true, false, false, false, false, false, false,
+                               false, false, false, false, false, false}));
+  EXPECT_FALSE(one == renamed);
+  EXPECT_FALSE(one == retyped);
+  EXPECT_FALSE(one == longer);
+  EXPECT_NE(text.find("BMessage('?ABC')"), std::string::npos) << text;
+  EXPECT_NE(text.find(" true\n"), std::string::npos) << text;
+  EXPECT_NE(text.find(" false\n"), std::string::npos) << text;
+  EXPECT_NE(text.find(" -8\n"), std::string::npos) << text;
+  EXPECT_NE(text.find(" 64\n"), std::string::npos) << text;
+  EXPECT_NE(text.find(" 0.5\n"), std::string::npos) << text;
+  EXPECT_NE(text.find(" \"text\"\n"), std::string::npos) << text;
+  EXPECT_NE(text.find(" (1 2)\n"), std::string::npos) << text;
+  EXPECT_NE(text.find(" [1 2 3 4]\n"), std::string::npos) << text;
+  EXPECT_NE(text.find(" 5x6\n"), std::string::npos) << text;
+  EXPECT_NE(text.find(" (0.5 0.25 0 1)\n"), std::string::npos) << text;
+  EXPECT_NE(text.find(" 3 bytes\n"), std::string::npos) << text;
+}
+
+TEST(MessageTest, UndeliveredMessagesHaveNoSenderAndNoDrop) {
+  // What is tested: A message that was never sent: was_delivered(),
+  // is_source_waiting(), is_reply(), return_address(), drop_point() with
+  // an offset, is_system() for '_ABC', '_aBC', 'ABCD'; a message assigned
+  // to itself.
+  // Success criteria: It is not delivered, nobody waits, it is no reply,
+  // its return address is invalid; drop_point() gives (0, 0) for point and
+  // offset; only '_ABC' is a system message; assigned to itself it keeps
+  // its fields.
+  // Why it matters: Hooks ask these of any message, also of one the
+  // program made itself and passed on directly (Haiku's
+  // MessageReceived(&message)); none of them may assume a delivery.
+  //
+  // Given
+  Message message(kWhat);
+  (void)message.add_int32("kept", 7);
+  gfx::Point offset{3, 4};
+
+  // When
+  const gfx::Point drop = message.drop_point(&offset);
+  const Message& same = message;
+  message = same;
+
+  // Then
+  EXPECT_FALSE(message.was_delivered());
+  EXPECT_FALSE(message.is_source_waiting());
+  EXPECT_FALSE(message.is_reply());
+  EXPECT_FALSE(message.return_address().is_valid());
+  EXPECT_EQ(drop, (gfx::Point{0, 0}));
+  EXPECT_EQ(offset, (gfx::Point{0, 0}));
+  EXPECT_TRUE(Message(four_char_code("_ABC")).is_system());
+  EXPECT_FALSE(Message(four_char_code("_aBC")).is_system());
+  EXPECT_FALSE(Message(four_char_code("ABCD")).is_system());
+  EXPECT_EQ(message.get_int32("kept", 0), 7);
 }
 
 }  // namespace
