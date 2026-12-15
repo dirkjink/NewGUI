@@ -9,8 +9,10 @@
 #include <libngui/widgets/column_types.hpp>
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <ctime>
+#include <format>
 #include <memory>
 #include <string>
 #include <utility>
@@ -19,8 +21,12 @@
 #include <gtest/gtest.h>
 
 #include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/dump.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/locale/date_format.hpp>
 #include <libngui/locale/number_format.hpp>
+#include <libngui/look/palette.hpp>
 #include <libngui/widgets/column_list_view.hpp>
 #include <libngui/window.hpp>
 
@@ -176,6 +182,289 @@ TEST(ColumnTypesTest, FieldsSortAndMeasureByTheirValues) {
   EXPECT_FALSE(bitmap_column->accepts_field(&string_field));
   EXPECT_EQ(bitmap_column->compare_fields(&bitmap_field, &bitmap_field), 0);
   text::TextSystem::set_default(nullptr);
+}
+
+// The rows of \a list recorded anew, as a dump.
+std::string recorded_rows(const widgets::ColumnListView& list) {
+  const test::FixedTextSystem text;
+  const gfx::extension::Caps caps;
+  const look::Palette palette = look::Palette::current();
+  list.scroll_view()->invalidate();
+  return gfx::dump_text(*list.scroll_view()->record_tree(
+      {.caps = caps, .palette = palette, .text = text, .scale = 1}));
+}
+
+// The glyphs of \a text as the dump writes them with the fixed text
+// system: each byte its own glyph, 7 pixels after the one before.
+std::string run_of(const std::string& text) {
+  std::string run = "glyphs=";
+  for (std::size_t i = 0; i < text.size(); i++) {
+    run += std::format("{}{}@({} 0)", i == 0 ? "" : ",",
+                       static_cast<unsigned char>(text[i]), 7 * i);
+  }
+  return run + "\n";
+}
+
+// A list of 1200 × 100 without latches in a window, with the fixed text
+// system for the duration of a test.
+class TypesFixture {
+ public:
+  TypesFixture() : window_({0, 0, 1300, 300}, "columns") {
+    text::TextSystem::set_default(&text_);
+    list_ = dynamic_cast<widgets::ColumnListView*>(
+        window_.add_child(std::make_unique<widgets::ColumnListView>(
+            gfx::Rect{0, 0, 1200, 100}, "list", follow_left_top, ViewFlags{})));
+    list_->set_latch_width(0);
+    list_->set_sorting_enabled(false);
+  }
+
+  ~TypesFixture() { text::TextSystem::set_default(nullptr); }
+  TypesFixture(const TypesFixture&) = delete;
+  TypesFixture& operator=(const TypesFixture&) = delete;
+  TypesFixture(TypesFixture&&) = delete;
+  TypesFixture& operator=(TypesFixture&&) = delete;
+
+  widgets::ColumnListView& list() { return *list_; }
+
+  // Adds \a column for field \a field and gives it back.
+  template <typename T>
+  T* add(std::unique_ptr<T> column, std::int32_t field) {
+    T* added = column.get();
+    list_->add_column(std::move(column), field);
+    return added;
+  }
+
+ private:
+  test::FixedTextSystem text_;
+  Window window_;
+  widgets::ColumnListView* list_ = nullptr;
+};
+
+TEST(ColumnTypesTest, DatesTakeTheLongestFormThatFits) {
+  // What is tested: Three date columns for the same date: as wide as its
+  //   long form with the time and the margins (16), as its short form
+  //   with the time, and as its short date alone; the rows drawn; then
+  //   the date changed with set_unix_time() and drawn again; the text
+  //   assistive technology gets.
+  // Success criteria: Each column draws the longest form that fits: the
+  //   long date with the time, the short one with the time, the short
+  //   date alone. After set_unix_time() the new date is drawn. The field
+  //   text is the long form with the time.
+  // Why it matters: Narrow date columns must still show the date, not a
+  //   truncated long form.
+  //
+  // Given
+  TypesFixture fixture;
+  const std::time_t first = 1'000'000'000;
+  const std::time_t second = 1'500'000'000;
+  const locale::DateFormat dates;
+  const locale::TimeFormat times;
+  auto forms = [&dates, &times](std::time_t time) {
+    return std::to_array<std::string>(
+        {dates.format(time, locale::DateFormatStyle::long_form) + " " +
+             times.format(time, locale::TimeFormatStyle::short_form),
+         dates.format(time, locale::DateFormatStyle::short_form) + " " +
+             times.format(time, locale::TimeFormatStyle::short_form),
+         dates.format(time, locale::DateFormatStyle::short_form)});
+  };
+  const std::array<std::string, 3> before = forms(first);
+  const std::array<std::string, 3> after = forms(second);
+  auto width_of = [](const std::string& text) {
+    return (7 * static_cast<float>(text.size())) + 16;
+  };
+  for (const std::string& form : before) {
+    fixture.add(std::make_unique<widgets::DateColumn>("Date", width_of(form),
+                                                      5.0F, 1000.0F),
+                0);
+  }
+  auto row = std::make_unique<widgets::Row>();
+  row->set_field(std::make_unique<widgets::DateField>(first), 0);
+  widgets::ColumnListView& list = fixture.list();
+  ASSERT_TRUE(list.add_row(std::move(row)));
+  auto* field = dynamic_cast<widgets::DateField*>(list.row_at(0)->get_field(0));
+  ASSERT_NE(field, nullptr);
+
+  // When
+  const std::string drawn = recorded_rows(list);
+  field->set_unix_time(second);
+  const std::string drawn_after = recorded_rows(list);
+  std::string text;
+  list.column_at(0)->get_field_text(field, &text);
+  list.column_at(0)->get_field_text(field, nullptr);
+
+  // Then
+  for (const std::string& form : before) {
+    EXPECT_NE(drawn.find(run_of(form)), std::string::npos) << form;
+  }
+  EXPECT_NE(drawn_after.find(run_of(after[2])), std::string::npos);
+  EXPECT_EQ(field->unix_time(), second);
+  EXPECT_EQ(text, after[0]);
+}
+
+TEST(ColumnTypesTest, BitmapsAreAlignedAndLeftOutWhereTheyCannotBe) {
+  // What is tested: Four bitmap columns 50 pixels wide aligned right,
+  //   center, left and use_full_width, and one only the margins (16)
+  //   wide, over a row with a 12 × 10 bitmap and a row whose field has no
+  //   bitmap; the rows drawn; then the bitmap of the first row replaced
+  //   with set_bitmap() by a 20 × 10 one; the widths the columns want for
+  //   their title and the fields.
+  // Success criteria: The bitmap is drawn at its size centered in the
+  //   row's height, a margin (8) from the right or left edge or centered;
+  //   use_full_width is drawn as left. The column without room and the
+  //   field without a bitmap draw nothing. After set_bitmap() the new
+  //   bitmap is drawn. A bitmap column wants its title's width without a
+  //   field, the bitmap's width with one and only the margins without a
+  //   bitmap.
+  // Why it matters: Icons in tables must line up as their column says and
+  //   never spill into the next column.
+  //
+  // Given
+  TypesFixture fixture;
+  widgets::ColumnListView& list = fixture.list();
+  const auto aligns = std::to_array<layout::HorizontalAlignment>(
+      {layout::HorizontalAlignment::right, layout::HorizontalAlignment::center,
+       layout::HorizontalAlignment::left,
+       layout::HorizontalAlignment::use_full_width});
+  widgets::BitmapColumn* first = nullptr;
+  for (const layout::HorizontalAlignment align : aligns) {
+    widgets::BitmapColumn* column =
+        fixture.add(std::make_unique<widgets::BitmapColumn>("Icon", 50.0F, 5.0F,
+                                                            100.0F, align),
+                    0);
+    if (first == nullptr) {
+      first = column;
+    }
+  }
+  fixture.add(
+      std::make_unique<widgets::BitmapColumn>("Tiny", 16.0F, 5.0F, 100.0F), 0);
+  auto icon = std::make_shared<gfx::Bitmap>(gfx::Rect{0, 0, 12, 10},
+                                            gfx::ColorSpace::rgba32);
+  auto wide = std::make_shared<gfx::Bitmap>(gfx::Rect{0, 0, 20, 10},
+                                            gfx::ColorSpace::rgba32);
+  auto with = std::make_unique<widgets::Row>();
+  with->set_field(std::make_unique<widgets::BitmapField>(icon), 0);
+  auto without = std::make_unique<widgets::Row>();
+  without->set_field(std::make_unique<widgets::BitmapField>(nullptr), 0);
+  ASSERT_TRUE(list.add_row(std::move(with)));
+  ASSERT_TRUE(list.add_row(std::move(without)));
+  auto* field =
+      dynamic_cast<widgets::BitmapField*>(list.row_at(0)->get_field(0));
+  ASSERT_NE(field, nullptr);
+  widgets::BitmapField empty(nullptr);
+
+  // When
+  const std::string drawn = recorded_rows(list);
+  field->set_bitmap(wide);
+  const std::string drawn_wide = recorded_rows(list);
+  const float for_title = first->get_preferred_width(nullptr, &list);
+  const float for_field = first->get_preferred_width(field, &list);
+  const float for_empty = first->get_preferred_width(&empty, &list);
+
+  // Then
+  auto count = [](const std::string& dump, const std::string& needle) {
+    std::size_t found = 0;
+    for (std::size_t at = dump.find(needle); at != std::string::npos;
+         at = dump.find(needle, at + 1)) {
+      found++;
+    }
+    return found;
+  };
+  EXPECT_EQ(count(drawn, "DrawImage"), 4U);
+  EXPECT_NE(drawn.find("dst=[30 4 42 14]"), std::string::npos);
+  EXPECT_NE(drawn.find("dst=[69 4 81 14]"), std::string::npos);
+  EXPECT_NE(drawn.find("dst=[108 4 120 14]"), std::string::npos);
+  EXPECT_NE(drawn.find("dst=[158 4 170 14]"), std::string::npos);
+  EXPECT_NE(drawn_wide.find("dst=[22 4 42 14]"), std::string::npos);
+  EXPECT_EQ(field->bitmap(), wide.get());
+  EXPECT_EQ(for_title, (4 * 7) + 16);
+  EXPECT_EQ(for_field, 20 + 16);
+  EXPECT_EQ(for_empty, 16);
+}
+
+TEST(ColumnTypesTest, ValuesChangeInTheirFieldsAndNarrowColumnsStayEmpty) {
+  // What is tested: A string, a size, an integer and a graph column with
+  //   their titles changed by set_title(), over a row with "abc", 2048
+  //   bytes and 50; the fields changed with set_string(), set_size() and
+  //   set_value() to "xyz", 10 bytes and 150; the rows drawn; the field
+  //   texts and preferred widths without a field; then the string and the
+  //   graph column made 9 pixels wide and the rows drawn again; a titled
+  //   column of its own measured without a view.
+  // Success criteria: The columns draw and report the changed values; the
+  //   graph shows values above 100 as 100%. Without a field the columns
+  //   want their new title's width with the margins (16). Columns narrower
+  //   than their margins draw no text and no graph. A titled column wants
+  //   its width for a field and measures its title in the default text
+  //   system without a view.
+  // Why it matters: Applications update rows in place and users shrink
+  //   columns to nothing.
+  //
+  // Given
+  TypesFixture fixture;
+  widgets::ColumnListView& list = fixture.list();
+  auto* string = fixture.add(
+      std::make_unique<widgets::StringColumn>("S", 100.0F, 5.0F, 400.0F), 0);
+  auto* size = fixture.add(
+      std::make_unique<widgets::SizeColumn>("Z", 100.0F, 5.0F, 400.0F), 1);
+  auto* integer = fixture.add(
+      std::make_unique<widgets::IntegerColumn>("I", 100.0F, 5.0F, 400.0F), 2);
+  auto* graph = fixture.add(
+      std::make_unique<widgets::GraphColumn>("G", 100.0F, 5.0F, 400.0F), 2);
+  auto row = std::make_unique<widgets::Row>();
+  row->set_field(std::make_unique<widgets::StringField>("abc"), 0);
+  row->set_field(std::make_unique<widgets::SizeField>(2048), 1);
+  row->set_field(std::make_unique<widgets::IntegerField>(50), 2);
+  ASSERT_TRUE(list.add_row(std::move(row)));
+  widgets::Row* added = list.row_at(0);
+  auto* string_field = dynamic_cast<widgets::StringField*>(added->get_field(0));
+  auto* size_field = dynamic_cast<widgets::SizeField*>(added->get_field(1));
+  auto* integer_field =
+      dynamic_cast<widgets::IntegerField*>(added->get_field(2));
+  ASSERT_NE(string_field, nullptr);
+  ASSERT_NE(size_field, nullptr);
+  ASSERT_NE(integer_field, nullptr);
+  const widgets::TitledColumn titled("Title", 50.0F, 10.0F, 100.0F);
+  const locale::NumberFormat numbers;
+
+  // When
+  string->set_title("Name");
+  size->set_title("Bytes");
+  integer->set_title("Count");
+  graph->set_title("Done");
+  string_field->set_string("xyz");
+  size_field->set_size(10);
+  integer_field->set_value(150);
+  const std::string drawn = recorded_rows(list);
+  std::string integer_text;
+  integer->get_field_text(integer_field, &integer_text);
+  integer->get_field_text(integer_field, nullptr);
+  std::string graph_text;
+  graph->get_field_text(integer_field, &graph_text);
+  graph->get_field_text(integer_field, nullptr);
+  const float size_title = size->get_preferred_width(nullptr, &list);
+  const float integer_title = integer->get_preferred_width(nullptr, &list);
+  string->set_width(9);
+  graph->set_width(9);
+  const std::string narrow = recorded_rows(list);
+  const float titled_field = titled.get_preferred_width(string_field, nullptr);
+  const float titled_title = titled.get_preferred_width(nullptr, nullptr);
+
+  // Then
+  EXPECT_EQ(string->title(), "Name");
+  EXPECT_EQ(graph->title(), "Done");
+  EXPECT_NE(drawn.find(run_of("xyz")), std::string::npos);
+  EXPECT_NE(drawn.find(run_of("10 bytes")), std::string::npos);
+  EXPECT_NE(drawn.find(run_of(numbers.format(std::int64_t{150}))),
+            std::string::npos);
+  EXPECT_NE(drawn.find(run_of("100%")), std::string::npos);
+  EXPECT_EQ(integer_text, numbers.format(std::int64_t{150}));
+  EXPECT_EQ(graph_text, "100%");
+  EXPECT_EQ(size_title, (5 * 7) + 16);
+  EXPECT_EQ(integer_title, (5 * 7) + 16);
+  EXPECT_EQ(narrow.find(run_of("xyz")), std::string::npos);
+  EXPECT_EQ(narrow.find(run_of("100%")), std::string::npos);
+  EXPECT_NE(narrow.find(run_of("10 bytes")), std::string::npos);
+  EXPECT_EQ(titled_field, 50);
+  EXPECT_EQ(titled_title, (5 * 7) + 16);
 }
 
 }  // namespace
