@@ -5,6 +5,7 @@
  */
 
 #include <libngui/clipboard.hpp>
+#include <libngui/error.hpp>
 #include <libngui/message.hpp>
 
 #include <atomic>
@@ -136,6 +137,39 @@ TEST(ClipboardTest, LocalCountMayBeReadWhileAnotherThreadCommits) {
   EXPECT_TRUE(monotonic);
   EXPECT_EQ(clipboard.local_count(), clipboard.system_count());
   EXPECT_EQ(clipboard.system_count(), before + 200);
+}
+
+TEST(ClipboardTest, CommitAndRevertNeedTheLock) {
+  // What is tested: commit(), commit(true) and revert() of a clipboard
+  // that is not locked, and is_locked() before, while and after it is
+  // locked.
+  // Success criteria: All three fail with invalid_argument and change
+  // nothing (the count stays); is_locked() is true only while locked.
+  // Why it matters: Haiku's BClipboard refuses these without Lock(); a
+  // commit without the lock would publish content another thread is still
+  // writing.
+  //
+  // Given
+  Clipboard clipboard("unlocked");
+  const std::uint32_t count = clipboard.system_count();
+  const bool before = clipboard.is_locked();
+
+  // When
+  const auto committed = clipboard.commit();
+  const auto committed_if_unchanged = clipboard.commit(true);
+  const auto reverted = clipboard.revert();
+  ASSERT_TRUE(clipboard.lock());
+  const bool while_locked = clipboard.is_locked();
+  clipboard.unlock();
+
+  // Then
+  EXPECT_EQ(committed.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(committed_if_unchanged.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(reverted.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(clipboard.system_count(), count);
+  EXPECT_FALSE(before);
+  EXPECT_TRUE(while_locked);
+  EXPECT_FALSE(clipboard.is_locked());
 }
 
 }  // namespace

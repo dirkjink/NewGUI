@@ -11,6 +11,7 @@
 #include <functional>
 #include <future>
 #include <memory>
+#include <string>
 #include <thread>
 #include <unordered_set>
 #include <utility>
@@ -438,6 +439,47 @@ TEST(MessengerTest, ALooperKnowsWhetherMessagesWait) {
   EXPECT_FALSE(alone);
   EXPECT_TRUE(second);
   EXPECT_FALSE(afterwards);
+}
+
+TEST(MessengerTest, ForwardingAndWaitingRefuseWhatTheyCannotDo) {
+  // What is tested: forward_message() of nullptr and of two new
+  // messages; send_message() with a reply message of nullptr;
+  // wait_for_looper_quit() with a timeout of 0 while the looper runs;
+  // forward_message() after the looper quit.
+  // Success criteria: nullptr is invalid_argument; the new messages
+  // arrive in order; a reply message of nullptr is invalid_argument;
+  // waiting without time is timed_out while the looper runs; forwarding
+  // to a looper that quit is not_found.
+  // Why it matters: forward_message() also takes messages that were never
+  // delivered; a waiting sender must be told why it got nothing.
+  //
+  // Given
+  constexpr std::uint32_t msg_forwarded = four_char_code("FWRD");
+  constexpr std::uint32_t msg_sent = four_char_code("SENT");
+  auto record = std::make_shared<LooperRecord>();
+  const Messenger looper = run_looper(record, {});
+
+  // When
+  const auto forward_nothing = looper.forward_message(nullptr);
+  const auto forwarded =
+      looper.forward_message(std::make_unique<Message>(msg_forwarded));
+  const auto sent = looper.forward_message(std::make_unique<Message>(msg_sent));
+  const auto without_reply = looper.send_message(Message(msg_ask), nullptr);
+  const auto no_time = looper.wait_for_looper_quit(0us);
+  ASSERT_TRUE(record->wait_for_entry("looper:" + std::to_string(msg_sent), 1));
+  quit_and_wait(looper);
+  const auto after_quit =
+      looper.forward_message(std::make_unique<Message>(msg_sent));
+
+  // Then
+  EXPECT_EQ(forward_nothing.error().code, ErrorCode::invalid_argument);
+  EXPECT_TRUE(forwarded.has_value());
+  EXPECT_TRUE(sent.has_value());
+  EXPECT_EQ(without_reply.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(no_time.error().code, ErrorCode::timed_out);
+  EXPECT_EQ(after_quit.error().code, ErrorCode::not_found);
+  EXPECT_EQ(record->all_received().front(),
+            "looper:" + std::to_string(msg_forwarded));
 }
 
 }  // namespace
