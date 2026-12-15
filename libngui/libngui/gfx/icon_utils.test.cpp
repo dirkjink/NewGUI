@@ -760,4 +760,101 @@ TEST(IconUtilsTest, NamesThatAreNoUtf8FindNoIcon) {
   EXPECT_EQ(system.error().code, ErrorCode::not_found);
 }
 
+// A renderer that only draws: it paints every pixel opaque green.
+class GreenRenderer : public gfx::VectorIconRenderer {
+ public:
+  GreenRenderer() = default;
+
+  std::expected<void, Error> render(std::span<const std::uint8_t> icon,
+                                    gfx::Bitmap& result) const override {
+    if (icon.empty()) {
+      return failure(ErrorCode::bad_data, "no icon");
+    }
+    const std::span<std::uint8_t> bits = result.bits();
+    for (std::size_t at = 0; at + 3 < bits.size(); at += 4) {
+      bits[at] = 0;
+      bits[at + 1] = 255;
+      bits[at + 2] = 0;
+      bits[at + 3] = 255;
+    }
+    return {};
+  }
+};
+
+TEST(IconUtilsTest, ARendererNeedsOnlyToDraw) {
+  // What is tested: A renderer that implements only render(): its
+  // intrinsic_size() and circle_center(), and get_vector_icon() through it
+  // into a B_GRAY8 bitmap, with an icon it draws and one it refuses.
+  // Success criteria: intrinsic_size() and circle_center() are
+  // not_supported; the gray bitmap gets the brightness of green (149) in
+  // every pixel; the refused icon's error (bad_data) reaches the caller.
+  // Why it matters: Applications may install their own renderer
+  // (specification 12.3); the other two methods have defaults, and bitmaps
+  // in other color spaces are drawn through a B_RGBA32 one.
+  //
+  // Given
+  const GreenRenderer green;
+  gfx::VectorIconRenderer::set_default(&green);
+  gfx::Bitmap gray({0, 0, 4, 4}, gfx::ColorSpace::gray8);
+  gfx::Bitmap refused({0, 0, 4, 4}, gfx::ColorSpace::gray8);
+
+  // When
+  const auto size = green.intrinsic_size(bytes(red_square));
+  const auto center = green.circle_center(bytes(red_square), "dot", {4, 4});
+  const auto drawn = gfx::IconUtils::get_vector_icon(bytes(red_square), &gray);
+  const auto refusal = gfx::IconUtils::get_vector_icon({}, &refused);
+  gfx::VectorIconRenderer::set_default(nullptr);
+
+  // Then
+  ASSERT_FALSE(size.has_value());
+  EXPECT_EQ(size.error().code, ErrorCode::not_supported);
+  ASSERT_FALSE(center.has_value());
+  EXPECT_EQ(center.error().code, ErrorCode::not_supported);
+  EXPECT_TRUE(drawn.has_value());
+  EXPECT_EQ(gray.bits()[0], 149);
+  EXPECT_EQ(gray.bits()[static_cast<std::size_t>(3 * gray.bytes_per_row()) + 3],
+            149);
+  ASSERT_FALSE(refusal.has_value());
+  EXPECT_EQ(refusal.error().code, ErrorCode::bad_data);
+}
+
+TEST(IconUtilsTest, FilesThatAreNoIconsAreNotRead) {
+  // What is tested: system_icon_data() in an icon directory with a
+  // directory named like an icon, an empty icon file, one of 5 MB and a
+  // valid one.
+  // Success criteria: Only the valid one gives data; the directory, the
+  // empty and the oversized file give none.
+  // Why it matters: The icon directory is the user's (NGUI_ICON_DIR); a
+  // name must not make the library read a huge file into memory or
+  // something that is no file.
+  //
+  // Given
+  const std::filesystem::path folder =
+      std::filesystem::temp_directory_path() /
+      ("ngui-odd-icons-" +
+       std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
+  std::filesystem::remove_all(folder);
+  std::filesystem::create_directories(folder / "Folder.svg");
+  std::ofstream(folder / "Empty.svg").close();
+  std::ofstream(folder / "Huge.svg").close();
+  std::filesystem::resize_file(folder / "Huge.svg", std::uintmax_t{5} << 20U);
+  std::ofstream(folder / "Good.svg", std::ios::binary) << red_square;
+  const IconDirectory directory(folder);
+
+  // When
+  const bool folder_read = !gfx::IconUtils::system_icon_data("Folder").empty();
+  const bool empty_read = !gfx::IconUtils::system_icon_data("Empty").empty();
+  const bool huge_read = !gfx::IconUtils::system_icon_data("Huge").empty();
+  const std::span<const std::uint8_t> good =
+      gfx::IconUtils::system_icon_data("Good");
+
+  // Then
+  EXPECT_FALSE(folder_read);
+  EXPECT_FALSE(empty_read);
+  EXPECT_FALSE(huge_read);
+  EXPECT_EQ(good.size(), red_square.size());
+  std::error_code ignored;
+  std::filesystem::remove_all(folder, ignored);
+}
+
 }  // namespace
