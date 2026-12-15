@@ -12,6 +12,7 @@
 #include <libngui/gfx/line.hpp>
 #include <libngui/gfx/linear_gradient.hpp>
 #include <libngui/gfx/paint.hpp>
+#include <libngui/gfx/path.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rrect.hpp>
 
@@ -20,6 +21,7 @@
 #include <cstdint>
 #include <limits>
 #include <span>
+#include <string_view>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -481,6 +483,241 @@ TEST(CanvasTest, RestoreWithoutSaveIsAProgrammingError) {
   EXPECT_DEBUG_DEATH(canvas.restore(), "without a matching save");
   canvas.fill_rect({0, 0, 1, 1}, Paint{});
   EXPECT_EQ(canvas.finish()->op_count(), 1U);
+}
+
+TEST(CanvasTest, EveryArgumentIsChecked) {
+  // What is tested: Each drawing operation once for each of its arguments
+  // made invalid on its own: every edge and radius of the rounded
+  // rectangles, each rectangle, angle, point, line end, color, width,
+  // image rectangle, glyph position, size, false bold width and cluster
+  // list, the turned origin of a glyph run and the offset of a child.
+  // Success criteria: Each call is dropped and counted as discarded; a
+  // valid call of each kind after them is recorded.
+  // Why it matters: Specification 6.2 drops any operation with one invalid
+  // argument; checking only some of them would let a list through that
+  // DisplayList::deserialize() rejects.
+  //
+  // Given
+  Canvas canvas({0, 0, 100, 100});
+  const Paint bad = {.color = {0, 0, 0, -1}};
+  const RRect good_rrect = {.rect = {0, 0, 10, 10}, .radii = Radii::uniform(2)};
+  const std::array<std::uint32_t, 2> glyphs = {1, 2};
+  const std::array<Point, 2> positions = {{{0, 0}, {5, 0}}};
+  const std::array<Point, 2> nan_position = {{{0, 0}, {nan, 0}}};
+  const std::array<std::uint32_t, 2> ascending = {0, 1};
+  const std::array<std::uint32_t, 2> descending = {1, 0};
+  const std::array<std::uint32_t, 3> unordered = {0, 2, 1};
+  const std::array<std::uint32_t, 2> past_the_text = {0, 5};
+  const std::array<std::uint32_t, 1> one_cluster = {0};
+  const auto run = [&](float size, std::span<const Point> where,
+                       std::span<const std::uint32_t> clusters,
+                       std::u8string_view text, float bold) {
+    return GlyphRun{.font = 1,
+                    .size_px = size,
+                    .glyphs = std::span(glyphs).first(where.size()),
+                    .positions = where,
+                    .text = text,
+                    .clusters = clusters,
+                    .false_bold_width = bold};
+  };
+  const std::array<Point, 3> three_glyph_positions = {{{0, 0}, {5, 0}, {9, 0}}};
+  const std::array<std::uint32_t, 3> three_glyphs = {1, 2, 3};
+  Path nan_path;
+  nan_path.move_to({0, 0});
+  nan_path.line_to({nan, 5});
+  Path path;
+  path.move_to({0, 0});
+  path.line_to({10, 0});
+  path.line_to({5, 5});
+  const std::array<Point, 3> nan_triangle = {{{0, 0}, {10, nan}, {5, 8}}};
+  const std::array<Point, 3> triangle = {{{0, 0}, {10, 0}, {5, 8}}};
+  const auto line = [](Point p0, Point p1, Color color) {
+    return std::array<Line, 1>{{{.p0 = p0, .p1 = p1, .color = color}}};
+  };
+  const auto lines = line({0, 0}, {1, 1}, red_color);
+  const auto nan_start = line({nan, 0}, {1, 1}, red_color);
+  const auto nan_end = line({0, 0}, {1, nan}, red_color);
+  const auto bad_color = line({0, 0}, {1, 1}, {0, 0, 3, 1});
+  Canvas child_canvas({0, 0, 1, 1});
+  const DisplayListRef child = child_canvas.finish();
+
+  // When
+  std::uint32_t dropped = 0;
+  const auto expect_dropped = [&canvas, &dropped](const char* what) {
+    dropped++;
+    EXPECT_EQ(canvas.discarded_operations(), dropped) << what;
+    dropped = canvas.discarded_operations();
+  };
+  for (int field = 0; field < 8; field++) {
+    RRect shape = good_rrect;
+    std::array<float*, 8> fields = {
+        &shape.rect.x0,  &shape.rect.y0,  &shape.rect.x1,  &shape.rect.y1,
+        &shape.radii.tl, &shape.radii.tr, &shape.radii.br, &shape.radii.bl};
+    *fields.at(static_cast<std::size_t>(field)) = nan;
+    canvas.fill_rrect(shape, Paint{});
+    expect_dropped("FillRRect");
+  }
+  canvas.fill_rrect(good_rrect, bad);
+  expect_dropped("FillRRect paint");
+  canvas.stroke_rrect({.rect = {0, nan, 10, 10}, .radii = {}}, Paint{});
+  expect_dropped("StrokeRRect");
+  canvas.fill_ring({.rect = {nan, 0, 10, 10}, .radii = {}}, good_rrect,
+                   Paint{});
+  expect_dropped("FillRing outer");
+  canvas.fill_ring(good_rrect, good_rrect, bad);
+  expect_dropped("FillRing paint");
+  canvas.fill_ellipse({0, nan, 10, 10}, Paint{});
+  expect_dropped("FillEllipse");
+  canvas.stroke_rect({0, 0, 1, 1}, bad);
+  expect_dropped("StrokeRect paint");
+  canvas.fill_convex_polygon(nan_triangle, Paint{});
+  expect_dropped("FillConvexPolygon point");
+  canvas.fill_convex_polygon(triangle, bad);
+  expect_dropped("FillConvexPolygon paint");
+  canvas.stroke_polyline(nan_triangle, true, Paint{});
+  expect_dropped("StrokePolyline point");
+  canvas.stroke_polyline(triangle, true, bad);
+  expect_dropped("StrokePolyline paint");
+  canvas.fill_path(nan_path, Paint{});
+  expect_dropped("FillPath point");
+  canvas.fill_path(path, bad);
+  expect_dropped("FillPath paint");
+  canvas.stroke_path(nan_path, Paint{});
+  expect_dropped("StrokePath point");
+  canvas.stroke_path(path, bad);
+  expect_dropped("StrokePath paint");
+  canvas.stroke_arc({0, 0, nan, 10}, 0, 90, Paint{});
+  expect_dropped("StrokeArc oval");
+  canvas.stroke_arc({0, 0, 10, 10}, 0, nan, Paint{});
+  expect_dropped("StrokeArc sweep");
+  canvas.stroke_arc({0, 0, 10, 10}, 0, 90, bad);
+  expect_dropped("StrokeArc paint");
+  canvas.draw_lines(lines, nan, Paint::Cap::butt);
+  expect_dropped("DrawLines width");
+  canvas.draw_lines(lines, -1, Paint::Cap::butt);
+  expect_dropped("DrawLines negative width");
+  canvas.draw_lines(nan_start, 1, Paint::Cap::butt);
+  expect_dropped("DrawLines start");
+  canvas.draw_lines(nan_end, 1, Paint::Cap::butt);
+  expect_dropped("DrawLines end");
+  canvas.draw_lines(bad_color, 1, Paint::Cap::butt);
+  expect_dropped("DrawLines color");
+  canvas.draw_image(1, {nan, 0, 1, 1}, {0, 0, 1, 1});
+  expect_dropped("DrawImage source");
+  canvas.draw_image(1, {0, 0, 1, 1}, {0, 0, nan, 1});
+  expect_dropped("DrawImage destination");
+  canvas.draw_image(1, {0, 0, 1, 1}, {0, 0, 1, 1}, -0.5F);
+  expect_dropped("DrawImage alpha");
+  canvas.draw_glyph_run(run(12, positions, {}, {}, 0), {nan, 0}, Paint{});
+  expect_dropped("DrawGlyphRun origin");
+  canvas.draw_glyph_run(run(12, positions, {}, {}, 0), {0, 0}, bad);
+  expect_dropped("DrawGlyphRun color");
+  canvas.draw_glyph_run(run(nan, positions, {}, {}, 0), {0, 0}, Paint{});
+  expect_dropped("DrawGlyphRun size");
+  canvas.draw_glyph_run(run(0, positions, {}, {}, 0), {0, 0}, Paint{});
+  expect_dropped("DrawGlyphRun zero size");
+  canvas.draw_glyph_run(run(12, nan_position, {}, {}, 0), {0, 0}, Paint{});
+  expect_dropped("DrawGlyphRun position");
+  canvas.draw_glyph_run(run(12, positions, {}, {}, nan), {0, 0}, Paint{});
+  expect_dropped("DrawGlyphRun bold");
+  canvas.draw_glyph_run(run(12, positions, {}, {}, -1), {0, 0}, Paint{});
+  expect_dropped("DrawGlyphRun negative bold");
+  canvas.draw_glyph_run(run(12, positions, one_cluster, u8"ab", 0), {0, 0},
+                        Paint{});
+  expect_dropped("DrawGlyphRun cluster count");
+  canvas.draw_glyph_run(run(12, positions, ascending, {}, 0), {0, 0}, Paint{});
+  expect_dropped("DrawGlyphRun clusters without text");
+  canvas.draw_glyph_run({.font = 1,
+                         .size_px = 12,
+                         .glyphs = three_glyphs,
+                         .positions = three_glyph_positions,
+                         .text = u8"abc",
+                         .clusters = unordered},
+                        {0, 0}, Paint{});
+  expect_dropped("DrawGlyphRun unordered clusters");
+  canvas.draw_glyph_run(run(12, positions, past_the_text, u8"ab", 0), {0, 0},
+                        Paint{});
+  expect_dropped("DrawGlyphRun cluster past the text");
+  canvas.draw_list(child, {0, nan});
+  expect_dropped("DrawList offset");
+
+  canvas.fill_rrect(good_rrect, Paint{});
+  canvas.fill_ring(good_rrect, {.rect = {2, 2, 8, 8}, .radii = {}}, Paint{});
+  canvas.fill_path(path, Paint{});
+  canvas.stroke_path(path, Paint{});
+  canvas.draw_glyph_run(run(12, positions, ascending, u8"ab", 0), {0, 0},
+                        Paint{});
+  canvas.draw_glyph_run(run(12, positions, descending, u8"ab", 0), {0, 0},
+                        Paint{});
+  const DisplayListRef list = canvas.finish();
+
+  // Then
+  ASSERT_NE(list, nullptr);
+  EXPECT_EQ(list->op_count(), 6U);
+}
+
+TEST(CanvasTest, ClipsAndStateAreCheckedToo) {
+  // What is tested: clip_rect(), clip_rrect() and clip_out_rect() with a
+  // NaN edge or radius, clip_rrect() of an empty rectangle, a path without
+  // segments, a non-convex polygon, a Canvas made with bounds that are not
+  // finite, and every state and drawing call after finish().
+  // Success criteria: The invalid clips are dropped and counted, the clip
+  // stays as it was; the empty rounded clip empties the clip without
+  // adding a shape, so nothing is drawn under it; the empty path records
+  // nothing; the non-convex polygon is recorded (convexity is the
+  // caller's promise, checked only by a warning in debug builds); the
+  // Canvas with bad bounds records a list of bounds [0 0 0 0]; after
+  // finish() nothing is recorded or counted.
+  // Why it matters: A clip that is not finite would make every following
+  // operation unusable, and calls after finish() must be harmless
+  // (specification 6.1 and 6.2).
+  //
+  // Given
+  Canvas canvas({0, 0, 100, 100});
+  const std::array<Point, 4> dart = {{{0, 0}, {10, 0}, {2, 2}, {0, 10}}};
+  const Path empty_path;
+  Canvas unbounded({0, 0, nan, 10});
+
+  // When
+  canvas.clip_rect({0, nan, 50, 50});
+  canvas.clip_rrect({.rect = {0, 0, 50, 50},
+                     .radii = {.tl = 0, .tr = nan, .br = 0, .bl = 0}});
+  canvas.clip_out_rect({nan, 0, 50, 50});
+  const std::uint32_t dropped_clips = canvas.discarded_operations();
+  canvas.fill_path(empty_path, Paint{});
+  canvas.fill_convex_polygon(dart, Paint{});
+  canvas.save();
+  canvas.clip_rrect({.rect = {5, 5, 5, 5}, .radii = Radii::uniform(1)});
+  canvas.fill_rect({0, 0, 10, 10}, Paint{});
+  canvas.restore();
+  const DisplayListRef list = canvas.finish();
+  const std::uint32_t dropped = canvas.discarded_operations();
+  canvas.save();
+  canvas.set_text_turn(QuarterTurn::half, {0, 0});
+  canvas.clip_rect({0, 0, 1, 1});
+  canvas.clip_rrect({.rect = {0, 0, 1, 1}, .radii = {}});
+  canvas.clip_out_rect({0, 0, 1, 1});
+  canvas.fill_convex_polygon(dart, Paint{});
+  canvas.fill_path(empty_path, Paint{});
+  canvas.stroke_path(empty_path, Paint{});
+  canvas.stroke_polyline(dart, false, Paint{});
+  canvas.draw_lines({}, 1, Paint::Cap::butt);
+  const DisplayListRef unbounded_list = unbounded.finish();
+
+  // Then
+  EXPECT_EQ(dropped_clips, 3U);
+  ASSERT_NE(list, nullptr);
+  const std::vector<Op> ops = operations(*list);
+  ASSERT_EQ(ops.size(), 1U);
+  EXPECT_EQ(ops[0].code(), OpCode::fill_convex_polygon);
+  EXPECT_EQ(clip_of(*list, ops[0]),
+            (std::vector<IntRect>{{.x0 = 0, .y0 = 0, .x1 = 100, .y1 = 100}}));
+  EXPECT_TRUE(list->clip_shapes(ops[0].clip_index()).empty());
+  EXPECT_EQ(canvas.discarded_operations(), dropped);
+  EXPECT_EQ(dropped, 3U);
+  EXPECT_EQ(canvas.finish(), nullptr);
+  ASSERT_NE(unbounded_list, nullptr);
+  EXPECT_EQ(unbounded_list->bounds(), (Rect{0, 0, 0, 0}));
 }
 
 }  // namespace
