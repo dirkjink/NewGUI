@@ -50,6 +50,7 @@ class LIBNGUI_EXPORT Locker {
       (std::chrono::microseconds::max)();
 
   /// An unlocked locker; \a name is for debugging.
+  /// \param name A name for debugging, returned by name(); may be empty.
   Locker(std::string_view name = {});
   /// See the class description.
   ~Locker();
@@ -63,26 +64,42 @@ class LIBNGUI_EXPORT Locker {
 
   /// Waits until the calling thread holds the lock; always true. With unlock()
   /// and try_lock() for std::scoped_lock.
+  /// \return true once the calling thread holds the lock.
   bool lock();
   /// As lock(), but waits at most \a timeout; timed_out if the lock stays held
   /// by another thread.
+  /// \param timeout The longest wait; 0 fails at once if another thread holds
+  /// the lock, #infinite_timeout waits without a limit.
+  /// \return Nothing once the calling thread holds the lock (at once if it held
+  /// it already); ErrorCode::timed_out if another thread held it for all of
+  /// \a timeout.
   std::expected<void, Error> lock_with_timeout(
       std::chrono::microseconds timeout);
   /// Releases one level; the lock is free when every lock() is matched.
   void unlock();
 
   /// The holder; std::thread::id() if it is free.
+  /// \return The id of the thread that holds the lock; std::thread::id() if it
+  /// is free.
   std::thread::id locking_thread() const;
   /// Whether the calling thread holds the lock.
+  /// \return true if the calling thread holds the lock, false if it is free or
+  /// another thread holds it.
   bool is_locked() const;
   /// How often the holder has locked it, 0 if free.
+  /// \return The holder's number of locks not yet unlocked; 0 if the lock is
+  /// free.
   std::int32_t count_locks() const;
   /// Threads that hold or wait for the lock.
+  /// \return The number of threads waiting, plus one if the lock is held.
   std::int32_t count_lock_requests() const;
   /// The name given to the constructor.
+  /// \return The name; empty if none was given.
   const std::string& name() const;
 
   /// lock_with_timeout(0) succeeded.
+  /// \return true if the calling thread now holds the lock, false if another
+  /// thread holds it.
   bool try_lock();
 
  private:

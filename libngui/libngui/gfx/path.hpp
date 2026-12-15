@@ -50,10 +50,17 @@ class LIBNGUI_EXPORT Path {
   };
 
   /// Starts a contour at \a point.
+  /// \param point The start of the new contour; a move_to() right after another
+  /// replaces that one's point.
   void move_to(Point point);
   /// A line to \a point.
+  /// \param point The end of the line; it starts at the current point, or at
+  /// the start of the last contour if none is open.
   void line_to(Point point);
   /// A cubic Bézier curve to \a end.
+  /// \param control1 The first control point, which the curve leaves toward.
+  /// \param control2 The second control point, which the curve arrives from.
+  /// \param end The end of the curve.
   void cubic_to(Point control1, Point control2, Point end);
   /// Closes the contour; nothing without one or when it is closed already.
   void close();
@@ -61,35 +68,59 @@ class LIBNGUI_EXPORT Path {
   void clear();
 
   /// How it is filled; non_zero by default.
+  /// \param rule Which areas fill_path() covers; kept by clear().
   void set_fill_rule(FillRule rule);
   /// How it is filled.
+  /// \return The fill rule; FillRule::non_zero unless set_fill_rule() changed
+  /// it.
   [[nodiscard]] FillRule rule() const;
 
   /// Nothing was added.
+  /// \return true if the path has no steps, as after construction or clear().
   [[nodiscard]] bool is_empty() const;
   /// No point is NaN or infinite.
+  /// \return true if every point is finite; true for an empty path.
   [[nodiscard]] bool is_finite() const;
   /// The steps, in order.
+  /// \return The steps in the order they were added; valid until the path
+  /// changes or is destroyed.
   [[nodiscard]] std::span<const PathVerb> verbs() const;
   /// The points of the steps: one for Move and Line, three for Cubic, none for
   /// Close.
+  /// \return The points of all steps in order; valid until the path changes or
+  /// is destroyed.
   [[nodiscard]] std::span<const Point> points() const;
   /// The smallest rectangle around all points, control points included; empty
   /// for an empty path.
+  /// \return The rectangle from the smallest to the largest coordinates of all
+  /// points; {0, 0, 0, 0} for an empty path.
   [[nodiscard]] Rect bounds() const;
 
   /// Moves all points.
+  /// \param dx Added to the x of every point.
+  /// \param dy Added to the y of every point.
   void translate(float dx, float dy);
   /// The contours as straight lines, the curves within \a tolerance of their
   /// exact shape (at most 1024 lines per curve): the fallback for a backend
   /// without Caps::bezier_paths. A contour of a single point is dropped.
+  /// \param tolerance How far the lines may deviate from the curves, in the
+  /// path's units; not positive (or NaN) means 0.25.
+  /// \return One Polyline per contour of at least two points, in order; empty
+  /// for an empty path.
   [[nodiscard]] std::vector<Polyline> flatten(float tolerance) const;
 
   /// Same steps, points and fill rule.
+  /// \param other The path to compare with.
+  /// \return true if both have the same steps, the same points and the same
+  /// fill rule.
   bool operator==(const Path& other) const = default;
 
   /// The verbs are known, start with Move (if any) and need exactly \a
   /// point_count points.
+  /// \param verbs The steps to check, e.g. read from a DisplayList.
+  /// \param point_count The number of points that come with \a verbs.
+  /// \return true if every verb is known, the first (if any) is PathVerb::move
+  /// and the verbs need exactly \a point_count points; false otherwise.
   static bool is_valid_sequence(std::span<const PathVerb> verbs,
                                 std::size_t point_count);
 

@@ -24,8 +24,10 @@ namespace ngui {
 class Autolock {
  public:
   /// Locks \a locker.
+  /// \param locker The lock to take; it must outlive this object.
   explicit Autolock(Locker& locker);
   /// Locks \a locker; holds nothing if it is nullptr.
+  /// \param locker The lock to take, or nullptr; it must outlive this object.
   explicit Autolock(Locker* locker);
   /// Unlocks, unless unlock() did already.
   ~Autolock();
@@ -38,6 +40,8 @@ class Autolock {
   Autolock& operator=(Autolock&&) = delete;
 
   /// Whether this object holds the lock.
+  /// \return true if the lock was taken and not yet released by unlock();
+  /// false if locking failed or the locker was nullptr.
   [[nodiscard]] bool is_locked() const;
   /// Unlocks early; the destructor then does nothing.
   void unlock();

@@ -47,10 +47,22 @@ inline constexpr std::int32_t control_partially_on =
 class LIBNGUI_EXPORT Control : public View, public Invoker {
  public:
   /// A control at \a frame that sends \a message.
+  /// \param frame Its frame, in the future parent's coordinates.
+  /// \param name Its name, as find_view() and scripting look it up.
+  /// \param label The label; empty for none.
+  /// \param message The message it sends when it is used; the control owns
+  /// it. nullptr for none.
+  /// \param resizing_mode How it follows its parent's size (resizing_mode()).
+  /// \param flags What it asks of its window (flags()).
   Control(gfx::Rect frame, std::string_view name, std::string_view label,
           std::unique_ptr<Message> message, ResizingMode resizing_mode,
           ViewFlags flags);
   /// A control for a layout.
+  /// \param name Its name, as find_view() and scripting look it up.
+  /// \param label The label; empty for none.
+  /// \param message The message it sends when it is used; the control owns
+  /// it. nullptr for none.
+  /// \param flags What it asks of its window (flags()).
   Control(std::string_view name, std::string_view label,
           std::unique_ptr<Message> message, ViewFlags flags);
   /// Destroys the control and its message.
@@ -61,73 +73,128 @@ class LIBNGUI_EXPORT Control : public View, public Invoker {
   Control& operator=(Control&&) = delete;
 
   /// Draws the focus anew.
+  /// \param active Whether the window became active.
   void window_activated(bool active) override;
   /// Makes the window the target if none is set.
   void attached_to_window() override;
 
   /// Draws the focus anew.
+  /// \param focus true to take the keyboard focus, false to give it up.
   void make_focus(bool focus = true) override;
   /// Enter and space toggle the value and invoke.
+  /// \param bytes The text the key types, possibly empty; other keys go to
+  /// View::key_down().
   void key_down(std::string_view bytes) override;
 
   /// Sets the label; empty for none.
+  /// \param label The new label; empty for none.
   virtual void set_label(std::string_view label);
   /// The label; empty if there is none.
+  /// \return The label; empty if there is none.
   [[nodiscard]] const std::string& label() const;
 
   /// Sets the value (control_off, control_on ...).
+  /// \param value The new value, e.g. control_off or control_on; the control
+  /// is drawn anew if it changes.
   virtual void set_value(std::int32_t value);
   /// The value.
+  /// \return The value, e.g. control_off (the default) or control_on.
   [[nodiscard]] std::int32_t value() const;
 
   /// Enables or disables it; a disabled control is not Navigable.
+  /// \param enabled true to enable it, false to disable it.
   virtual void set_enabled(bool enabled);
   /// Whether it is enabled.
+  /// \return Whether it is enabled; true by default.
   [[nodiscard]] bool is_enabled() const;
 
   /// Sends a copy of \a message (message() by default) with "when", "source"
   /// and "be:value".
+  /// \param message The message to send a copy of, which stays the caller's;
+  /// nullptr for message().
+  /// \return Nothing on success; ErrorCode::invalid_argument if there is no
+  /// message to send, or the error of Invoker::invoke().
   std::expected<void, Error> invoke(const Message* message = nullptr) override;
   /// Scripting: gets and sets "Enabled", "Label" and "Value"; otherwise as
   /// BView's.
+  /// \param message The message to handle; owned by the looper, not nullptr.
   void message_received(Message* message) override;
   /// Its scripting properties; otherwise as BView's.
+  /// \param message The scripting message being resolved.
+  /// \param index The index of the current specifier in \a message.
+  /// \param specifier The current specifier itself.
+  /// \param form Its form, e.g. direct_specifier.
+  /// \param property The property it names.
+  /// \return This control for "Enabled", "Label" and "Value"; otherwise the
+  /// result of View::resolve_specifier().
   Handler* resolve_specifier(Message* message, std::int32_t index,
                              const Message& specifier, std::uint32_t form,
                              std::string_view property) override;
   /// "suite/vnd.Be-control" and BView's.
+  /// \param data The message to add the "suites" and "messages" fields to.
+  /// \return Nothing on success; ErrorCode::invalid_argument if \a data is
+  /// nullptr, or the error of adding a field.
   std::expected<void, Error> get_supported_suites(Message* data) override;
 
   /// Haiku's SetIcon(): a copy of \a bitmap as the icon (nullptr: none),
   /// prepared by \a flags (trimmed, with derived active and disabled bitmaps);
   /// converted to rgba32. invalid_argument for an invalid bitmap.
+  /// \param bitmap The bitmap to copy, which stays the caller's; nullptr
+  /// removes the icon.
+  /// \param flags How the icon is prepared: trimmed, with derived active and
+  /// disabled bitmaps.
+  /// \return Nothing on success; ErrorCode::invalid_argument for an invalid
+  /// bitmap or, when trimmed, a fully transparent one;
+  /// ErrorCode::out_of_memory if no bitmap for the icon can be made.
   virtual std::expected<void, Error> set_icon(const gfx::Bitmap* bitmap,
                                               IconFlags flags = {});
   /// One of the icon's bitmaps: a copy of \a bitmap, converted to rgba32
   /// (nullptr: none).
+  /// \param bitmap The bitmap to copy, which stays the caller's; nullptr
+  /// removes this one bitmap (the icon goes when none is left).
+  /// \param which The state the bitmap is drawn in.
+  /// \param disabled true for the bitmap drawn while the control is disabled.
+  /// \return Nothing on success; ErrorCode::invalid_argument for an invalid
+  /// bitmap, ErrorCode::out_of_memory if the copy cannot be made.
   std::expected<void, Error> set_icon_bitmap(const gfx::Bitmap* bitmap,
                                              IconState which,
                                              bool disabled = false);
   /// One of the icon's bitmaps, nullptr if there is none.
+  /// \param which The state the bitmap is drawn in.
+  /// \param disabled true for the bitmap drawn while the control is disabled.
+  /// \return The bitmap, owned by the control; nullptr if there is none.
   [[nodiscard]] const gfx::Bitmap* icon_bitmap(IconState which,
                                                bool disabled = false) const;
 
   // Accessibility
 
   /// Its label as name, disabled, click while enabled.
+  /// \param info Filled in; nothing happens if it is nullptr.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
   /// Click as Space does (key_down()), while enabled.
+  /// \param action The action to do; others than click go to
+  /// View::perform_accessible_action().
+  /// \param data The action's data, as View::perform_accessible_action()
+  /// takes it; unused for click.
+  /// \return Nothing on success; ErrorCode::not_supported for click while the
+  /// control is disabled, otherwise the result of
+  /// View::perform_accessible_action().
   std::expected<void, Error> perform_accessible_action(
       accessibility::AccessibleAction action, const Message& data) override;
 
  protected:
   /// Inside make_focus().
+  /// \return true while make_focus() draws the focus change, false
+  /// otherwise.
   [[nodiscard]] bool is_focus_changing() const;
   /// Whether it follows the mouse.
+  /// \return Whether it follows the mouse; false by default.
   [[nodiscard]] bool is_tracking() const;
   /// Sets whether it follows the mouse.
+  /// \param state true while it follows the mouse.
   void set_tracking(bool state);
   /// Sets the value without drawing.
+  /// \param value The new value, e.g. control_off or control_on.
   void set_value_no_update(std::int32_t value);
 
  private:

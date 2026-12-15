@@ -27,27 +27,34 @@ class PlatformState;
 namespace ngui::platform {
 
 /// The platform on SDL3 (module P2), for Linux (X11, Wayland) and Windows;
-///    part of the library ngui_sdl3, built with LIBNGUI_WITH_SDL3. This header
-///    includes no SDL header.
+/// part of the library ngui_sdl3, built with LIBNGUI_WITH_SDL3. This header
+/// includes no SDL header.
 ///
-///    SDL wants its video functions on one thread, the main thread: create()
-///    must be called there, and so must the application's run(). Calls from
-///    other threads (create_platform_window(), the methods of the windows) are
-///   handed to the main thread; create_platform_window() waits for its result,
+/// SDL wants its video functions on one thread, the main thread: create()
+/// must be called there, and so must the application's run(). Calls from
+/// other threads (create_platform_window(), the methods of the windows) are
+/// handed to the main thread; create_platform_window() waits for its result,
 /// so the main thread must be running the application's loop then, or be
-/// waiting
-///  in it for a window (run_queued_work()).
+/// waiting in it for a window (run_queued_work()).
 ///
-///    Events become the messages of app_defs.hpp. "key" is the USB HID usage of
-///    the key (the keyboard page, as SDL's scancodes); "bytes" is the text a
-///    key types, taken from the text input that follows it.
+/// Events become the messages of app_defs.hpp. "key" is the USB HID usage of
+/// the key (the keyboard page, as SDL's scancodes); "bytes" is the text a
+/// key types, taken from the text input that follows it.
 class SdlPlatform final : public extension::Platform {
  public:
   /// Initializes SDL's video on the calling thread, the main thread;
   /// not_supported if SDL cannot.
+  /// \return The platform, owned by the caller; ErrorCode::not_supported with
+  /// SDL's message if SDL cannot initialize its video or has no user events
+  /// left.
   static std::expected<std::unique_ptr<SdlPlatform>, Error> create();
   /// Adds "sdl3" to \a registry (normally PlatformRegistry::get_default());
   /// false if it is there already.
+  /// \param registry The registry to add the "sdl3" entry to; the entry calls
+  /// create() when chosen.
+  /// \param priority The entry's priority in \a registry.
+  /// \return true if the entry was added, false if \a registry has "sdl3"
+  /// already.
   static bool add_to_registry(PlatformRegistry& registry, int priority = 100);
   /// Shuts SDL down; all windows must be gone.
   ~SdlPlatform() override;
@@ -57,13 +64,24 @@ class SdlPlatform final : public extension::Platform {
   SdlPlatform& operator=(SdlPlatform&&) = delete;
 
   /// "sdl3".
+  /// \return Always "sdl3".
   [[nodiscard]] std::string_view name() const override;
   /// SDL's video driver: "x11", "wayland", "windows", "offscreen" ...
+  /// \return The name of the current driver; empty if SDL's video is not
+  /// initialized.
   [[nodiscard]] static std::string_view video_driver();
   /// See Platform.
+  /// \param spec What the window looks like and where it goes; a popup needs an
+  /// SdlPlatform window as its parent.
+  /// \return The new, hidden window, owned by the caller;
+  /// ErrorCode::invalid_argument for a popup without an SDL parent window or
+  /// with a closed one, ErrorCode::not_supported with SDL's message if SDL
+  /// cannot make the window.
   std::expected<std::unique_ptr<extension::PlatformWindow>, Error>
   create_platform_window(const extension::WindowSpec& spec) override;
   /// See Platform.
+  /// \return The screens SDL knows, the primary one first; a screen whose
+  /// bounds SDL cannot tell is left out.
   [[nodiscard]] std::vector<extension::DisplayInfo> displays() const override;
   /// See Platform.
   void process_events() override;
@@ -77,37 +95,52 @@ class SdlPlatform final : public extension::Platform {
   void run_queued_work() override;
   /// SDL's clipboard: text with SDL_SetClipboardText(), other types with
   /// SDL_SetClipboardData().
+  /// \param data The types and their bytes; empty clears the clipboard.
+  /// \return Nothing on success; ErrorCode::io_error with SDL's message if SDL
+  /// refuses.
   std::expected<void, Error> set_clipboard(
       const extension::ClipboardData& data) override;
   /// SDL's clipboard: "text/plain" from SDL_GetClipboardText(), the other types
   /// as offered.
+  /// \return The types with their bytes, "text/plain" first if there is text;
+  /// empty if the clipboard is empty.
   [[nodiscard]] std::expected<extension::ClipboardData, Error> clipboard()
       const override;
 
   /// SDL's system cursor nearest to the StandardCursor, or a color cursor of
   /// the image; the transparent pixel for no_cursor.
+  /// \param cursor The system cursor or the image with its hot spot.
   void set_cursor(const extension::CursorSpec& cursor) override;
   /// SDL_ShowCursor() or SDL_HideCursor().
+  /// \param visible Whether to show the cursor.
   void set_cursor_visible(bool visible) override;
   /// SDL_ShowFileDialogWithProperties(): the system's dialog (Windows' and
   /// macOS' own; under Linux the xdg-desktop-portal's, without one zenity's).
+  /// \param spec The kind of dialog, its filters and its parent window.
+  /// \param done Gets the result later, on any thread; must not be empty.
+  /// \return Nothing once the dialog is requested; ErrorCode::invalid_argument
+  /// for an empty \a done.
   std::expected<void, Error> show_file_dialog(
       const extension::FileDialogSpec& spec,
       std::function<void(extension::FileDialogResult)> done) override;
   /// SDL_GetSystemTheme(): under Linux the desktop's portal
   /// (org.freedesktop.appearance color-scheme), under Windows and macOS their
   /// own setting; SDL_EVENT_SYSTEM_THEME_CHANGED becomes system_colors_changed.
+  /// \return Light or dark as SDL reports it; unknown if SDL cannot tell.
   [[nodiscard]] extension::SystemColorScheme color_scheme() const override;
   /// Under Linux the desktop's portal (org.freedesktop.appearance
   /// accent-color), under Windows the desktop window manager's (the registry),
   /// under macOS NSColor's controlAccentColor; a change becomes
   /// system_colors_changed. Asked on first use.
+  /// \return The accent color; std::nullopt if the system names none.
   [[nodiscard]] std::optional<gfx::Color> accent_color() const override;
   /// Under Wayland, Windows and macOS; under X11 while a compositing manager
   /// runs; not with the offscreen driver.
+  /// \return Whether windows may be transparent, as described above.
   [[nodiscard]] bool has_transparent_windows() const override;
   /// Under macOS (the video driver "cocoa"): NSVisualEffectView behind the
   /// window's pixels (18.20).
+  /// \return true under macOS (the video driver "cocoa"), false otherwise.
   [[nodiscard]] bool has_materials() const override;
   /// The system's notifications: under Linux org.freedesktop.Notifications on
   /// the session bus (not_supported without one; after it went away a new
@@ -115,11 +148,17 @@ class SdlPlatform final : public extension::Platform {
   /// balloon of an icon in the notification area (Shell_NotifyIcon(), shown as
   /// a toast), under macOS UNUserNotificationCenter, in an application bundle
   /// only (not_supported otherwise).
+  /// \param spec The notification: its texts, how long it shows and where a
+  /// click goes.
+  /// \return Nothing once it is handed over; ErrorCode::not_supported or
+  /// ErrorCode::io_error as described above.
   std::expected<void, Error> show_notification(
       const extension::NotificationSpec& spec) override;
   /// SDL_SetAppMetadata(): the ID names the windows opened after it (Wayland's
   /// app_id, X11's WM_CLASS) and goes with the notifications as their
   /// desktop-entry; empty values leave SDL's (the program's name).
+  /// \param metadata The application's name, version and ID; empty values keep
+  /// SDL's.
   void set_app_metadata(const extension::AppMetadata& metadata) override;
 
   /// Whether windows made from now on render on the GPU (phase G): the main
@@ -128,11 +167,15 @@ class SdlPlatform final : public extension::Platform {
   /// a backend or a context they draw on the CPU (said once on stderr). Popups
   /// always draw on the CPU. Off by default; NGUI_RENDERER=gpu turns it on at
   /// create().
+  /// \param gpu Whether windows made from now on render on the GPU.
   void set_gpu_rendering(bool gpu);
   /// Whether new windows render on the GPU.
+  /// \return true if new windows render on the GPU (asked for, not necessarily
+  /// available), false if on the CPU.
   [[nodiscard]] bool gpu_rendering() const;
   /// Runs \a work on the main thread: at once if called there, otherwise during
   /// the next process_events().
+  /// \param work The work to run; run once, on the main thread.
   void run_on_main_thread(std::function<void()> work);
 
  private:

@@ -77,14 +77,19 @@ enum class StandardCursor : std::uint8_t {
 class LIBNGUI_EXPORT Cursor {
  public:
   /// A system cursor.
+  /// \param id Which of the system's cursors.
   Cursor(StandardCursor id);
   /// A cursor of the pixels of \a bitmap, its hot spot at \a hotspot (in the
   /// bitmap's pixels, clamped to it); init_check() fails for an invalid or
   /// empty bitmap.
+  /// \param bitmap The image; its pixels are copied, in any color space.
+  /// \param hotspot The pixel that points, in the bitmap's pixels; clamped to
+  /// the bitmap, rounded down.
   Cursor(const gfx::Bitmap& bitmap, gfx::Point hotspot);
   /// A cursor of R5's format: 16 × 16 pixels at 1 bit, size 16, depth 1, the
   /// hot spot's y and x, 32 bytes of colors (1 for black), 32 bytes of mask (1
   /// for shown). init_check() fails for other data.
+  /// \param cursor_data The 68 bytes of an R5 cursor, as described above.
   explicit Cursor(std::span<const std::uint8_t> cursor_data);
   /// NewGUI: a cursor drawn from the SVG \a svg by
   /// VectorIconRenderer::get_default(), at the SVG's width and height times \a
@@ -99,6 +104,10 @@ class LIBNGUI_EXPORT Cursor {
   /// without a renderer, invalid_argument for a scale that is not positive or a
   /// cursor larger than svg_max_size pixels, bad_data for an SVG the renderer
   /// cannot read or a hot spot it cannot tell.
+  /// \param svg The SVG document as bytes; not kept after the call.
+  /// \param scale Factor for the SVG's width and height; must be positive.
+  /// \return The cursor, or the error named above (not_supported,
+  /// invalid_argument, bad_data; out_of_memory if no bitmap could be made).
   static std::expected<Cursor, Error> from_svg(
       std::span<const std::uint8_t> svg, float scale = 1);
   /// The id of the circle that marks the hot spot of a cursor drawn from SVG
@@ -108,11 +117,18 @@ class LIBNGUI_EXPORT Cursor {
   static constexpr float svg_max_size = 512;
 
   /// Whether the cursor was made; invalid_argument otherwise.
+  /// \return Nothing if the cursor was made, ErrorCode::invalid_argument if its
+  /// bitmap or data were invalid.
   [[nodiscard]] std::expected<void, Error> init_check() const;
   /// The same system cursor, or the same image.
+  /// \param other The cursor to compare with.
+  /// \return true if both show the same system cursor or the same image (and
+  /// both are valid or both invalid), false otherwise.
   bool operator==(const Cursor& other) const;
 
   /// NewGUI: what the platform shows.
+  /// \return The system cursor id or the image with its hot spot, as handed to
+  /// the platform; valid as long as the cursor.
   [[nodiscard]] const platform::extension::CursorSpec& shape() const;
 
  private:

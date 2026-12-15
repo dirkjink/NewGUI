@@ -138,6 +138,7 @@ struct DirectionRun {
   TextDirection direction = TextDirection::left_to_right;
 
   /// The same stretch and direction.
+  /// \return true if start, end and direction are all equal, false otherwise.
   bool operator==(const DirectionRun&) const = default;
 };
 
@@ -202,11 +203,19 @@ struct LIBNGUI_EXPORT ShapedText {
   /// Views of this text as GlyphRuns, one per stretch in a font (none without
   /// glyphs); valid as long as this object is not changed. Clusters stay
   /// offsets in the whole #text.
+  /// \return The runs, pointing into this object's glyphs, positions, text and
+  /// clusters; empty if there are no glyphs.
   [[nodiscard]] std::vector<gfx::GlyphRun> runs() const;
   /// Draws all runs at \a origin (the start of the baseline).
+  /// \param canvas The canvas to draw on.
+  /// \param origin The start of the baseline, in the canvas's coordinates.
+  /// \param paint How to fill the glyphs.
   void draw(gfx::Canvas& canvas, gfx::Point origin,
             const gfx::Paint& paint) const;
   /// The font of glyph \a glyph.
+  /// \param glyph The index of the glyph in #glyphs, from 0.
+  /// \return Its font: the one of its stretch in #font_runs, otherwise #font
+  /// (also for an index past the last stretch).
   [[nodiscard]] gfx::FontId font_of(std::size_t glyph) const;
 };
 
@@ -228,19 +237,35 @@ class LIBNGUI_EXPORT TextSystem {
   TextSystem& operator=(TextSystem&&) = delete;
 
   /// Size of the font in logical pixels, as Font::size().
+  /// \param role The font's role.
+  /// \return The size, in logical pixels.
   [[nodiscard]] virtual float font_size(FontRole role) const = 0;
   /// Vertical metrics, as Font::get_height().
+  /// \param role The font's role.
+  /// \return Ascent, descent and leading, in logical pixels.
   [[nodiscard]] virtual FontHeight height(FontRole role) const = 0;
   /// Width of \a text (UTF-8), as Font::string_width().
+  /// \param text The text, UTF-8.
+  /// \param role The font's role.
+  /// \return The width, in logical pixels; 0 for an empty text.
   [[nodiscard]] virtual float string_width(std::string_view text,
                                            FontRole role) const = 0;
   /// \a text shortened with an ellipsis so that it fits \a width, as
   /// Font::truncate_string().
+  /// \param text The text, UTF-8.
+  /// \param width The width to fit, in logical pixels.
+  /// \param mode Where the ellipsis goes.
+  /// \param role The font's role.
+  /// \return The shortened text, UTF-8.
   [[nodiscard]] virtual std::string truncate(std::string_view text, float width,
                                              TruncationMode mode,
                                              FontRole role) const = 0;
   /// \a text shaped into glyphs, positions relative to the start of the
   /// baseline.
+  /// \param text The text, UTF-8.
+  /// \param role The font's role.
+  /// \return The shaped text, in logical pixels; without glyphs if the text
+  /// system shapes nothing (the placeholder).
   [[nodiscard]] virtual ShapedText shape(std::string_view text,
                                          FontRole role) const = 0;
   /// The boundaries of \a text (UTF-8): text.size() + 1 flags, the first and
@@ -248,6 +273,9 @@ class LIBNGUI_EXPORT TextSystem {
   /// point, lines after spaces and tabs, mandatory after "\n", words of ASCII
   /// letters, digits, "_" and non-ASCII characters. The text subsystem follows
   /// Unicode (UAX #14 and #29, libunibreak).
+  /// \param text The text, UTF-8.
+  /// \return text.size() + 1 sets of flags, one per byte offset; the one at i
+  /// is the boundary before byte i.
   [[nodiscard]] virtual std::vector<TextBoundaryFlags> boundaries(
       std::string_view text) const;
   /// The x of a caret before each byte of \a text and after it (text.size() + 1
@@ -255,47 +283,85 @@ class LIBNGUI_EXPORT TextSystem {
   /// shape(), shared evenly by the code points of a cluster; without clusters
   /// from string_width() of each beginning. A byte inside a code point has the
   /// value of its start.
+  /// \param text The text, UTF-8.
+  /// \param role The font's role.
+  /// \return text.size() + 1 x positions, in logical pixels.
   [[nodiscard]] std::vector<float> caret_positions(std::string_view text,
                                                    FontRole role) const;
   /// The families and styles it has fonts for, as Haiku's get_font_family() and
   /// get_font_style(). By default the three roles: "Default" (Regular, font 1;
   /// Bold, font 2) and "Default Mono" (Regular, font 3).
+  /// \return The families and styles; empty if it has none.
   [[nodiscard]] virtual std::vector<FontFamilyStyle> styles() const;
   /// The style \a style of \a family, if it has a font for it; by default from
   /// styles(). For BFont, which looks its font up for every measurement.
+  /// \param family The family, e.g. "Noto Sans"; compared exactly.
+  /// \param style The style, e.g. "Bold"; compared exactly.
+  /// \return The style; std::nullopt if it has no font for it.
   [[nodiscard]] virtual std::optional<FontFamilyStyle> style(
       std::string_view family, std::string_view style) const;
   /// The font of \a role at its size. By default font 1, 2 or 3 at font_size().
+  /// \param role The font's role.
+  /// \return The font file of \a role at font_size(), with string spacing and
+  /// no false bold.
   [[nodiscard]] virtual FontSpec role_font(FontRole role) const;
   /// Vertical metrics of \a font (do_height()).
+  /// \param font The font at its size.
+  /// \return Ascent, descent and leading, in logical pixels.
   [[nodiscard]] FontHeight height(const FontSpec& font) const;
   /// Width of \a text in \a font (do_string_width()).
+  /// \param text The text, UTF-8.
+  /// \param font The font at its size.
+  /// \return The width, in logical pixels; 0 for an empty text.
   [[nodiscard]] float string_width(std::string_view text,
                                    const FontSpec& font) const;
   /// truncate() in \a font (do_truncate()).
+  /// \param text The text, UTF-8.
+  /// \param width The width to fit, in logical pixels.
+  /// \param mode Where the ellipsis goes.
+  /// \param font The font at its size.
+  /// \return The shortened text, UTF-8.
   [[nodiscard]] std::string truncate(std::string_view text, float width,
                                      TruncationMode mode,
                                      const FontSpec& font) const;
   /// \a text shaped in \a font (do_shape()).
+  /// \param text The text, UTF-8.
+  /// \param font The font at its size; its false bold goes into the result.
+  /// \return The shaped text, in logical pixels.
   [[nodiscard]] ShapedText shape(std::string_view text,
                                  const FontSpec& font) const;
   /// caret_positions() in \a font.
+  /// \param text The text, UTF-8.
+  /// \param font The font at its size.
+  /// \return text.size() + 1 x positions, in logical pixels.
   [[nodiscard]] std::vector<float> caret_positions(std::string_view text,
                                                    const FontSpec& font) const;
   /// The box every glyph of \a font fits in, at its size, the origin on the
   /// baseline, y down (do_font_bounds()).
+  /// \param font The font at its size.
+  /// \return The box, in logical pixels relative to the origin on the baseline
+  /// (top negative).
   [[nodiscard]] gfx::Rect font_bounds(const FontSpec& font) const;
 
   /// \a text shaped as one run in \a direction, without the bidirectional
   /// algorithm (do_shape_run()): for a layout that orders its runs itself. The
   /// glyphs are in visual order, left to right; a right-to-left run's clusters
   /// decrease.
+  /// \param text The run, UTF-8.
+  /// \param font The font at its size; its false bold goes into the result.
+  /// \param direction The run's direction.
+  /// \return The shaped run, in logical pixels.
   [[nodiscard]] ShapedText shape_run(std::string_view text,
                                      const FontSpec& font,
                                      TextDirection direction) const;
   /// caret_positions() of the run shape_run() gives: x relative to the run's
   /// left edge. A caret before a character of a right-to-left run stands at its
   /// right edge, so the first value is the run's width and the last 0.
+  /// \param text The run, UTF-8.
+  /// \param font The font at its size.
+  /// \param direction The run's direction.
+  /// \return text.size() + 1 x positions, in logical pixels from the run's left
+  /// edge.
   [[nodiscard]] std::vector<float> caret_positions(
       std::string_view text, const FontSpec& font,
       TextDirection direction) const;
@@ -303,17 +369,28 @@ class LIBNGUI_EXPORT TextSystem {
   /// (offsets in it), in visual order (UAX #9 with rule L1 and L2). By default
   /// one left-to-right run; the text subsystem follows Unicode with SheenBidi,
   /// the paragraph's direction from its first strong character.
+  /// \param paragraph The paragraph, UTF-8.
+  /// \param line_start The byte offset of the line's start in \a paragraph.
+  /// \param line_end The byte offset after the line's end in \a paragraph.
+  /// \return The runs, with offsets in \a paragraph, in visual order; by
+  /// default the one run from \a line_start to \a line_end.
   [[nodiscard]] virtual std::vector<DirectionRun> visual_runs(
       std::string_view paragraph, std::size_t line_start,
       std::size_t line_end) const;
   /// The direction of \a paragraph: that of its first strong character (UAX #9,
   /// rules P2 and P3), left to right without one. By default left to right.
+  /// \param paragraph The paragraph, UTF-8.
+  /// \return Its direction.
   [[nodiscard]] virtual TextDirection paragraph_direction(
       std::string_view paragraph) const;
   /// The outline of \a glyph of \a font at \a size_px, in logical pixels from
   /// the glyph's origin on the baseline, y down (specification 19.3: glyphs as
   /// paths in the SVG export); an empty path for a glyph without one (a space).
   /// nullopt for an unknown font or glyph, and by default.
+  /// \param font The font file.
+  /// \param glyph The glyph index in the font file.
+  /// \param size_px The font size, in logical pixels.
+  /// \return The outline; std::nullopt as described above.
   [[nodiscard]] virtual std::optional<gfx::Path> glyph_outline(
       gfx::FontId font, std::uint32_t glyph, float size_px) const;
   /// The font files of the glyph runs of shape(), for the backends; none by
@@ -321,10 +398,14 @@ class LIBNGUI_EXPORT TextSystem {
   /// doubles). A text system may load fonts while shaping (a fallback); it only
   /// appends them, so a caller that has handed the first n to a backend hands
   /// the rest.
+  /// \return The font files in the order they were loaded; empty by default.
   [[nodiscard]] virtual std::vector<FontFile> fonts() const;
   /// The code points \a font has a glyph for (its cmap), ascending; for
   /// Font::blocks() and includes_block(). nullopt if the text system cannot
   /// tell, by default.
+  /// \param font The font file.
+  /// \return The ranges, ascending; std::nullopt if the text system cannot
+  /// tell.
   [[nodiscard]] virtual std::optional<std::vector<CodePointRange>> code_points(
       gfx::FontId font) const;
   /// Adds the font \a face_index of \a file (a collection has several) for the
@@ -332,14 +413,24 @@ class LIBNGUI_EXPORT TextSystem {
   /// style from its name table, now in styles(). invalid_argument if a font of
   /// that family and style exists, not_found or bad_data if the file cannot be
   /// read or is no font; not_supported by default.
+  /// \param file The font file.
+  /// \param face_index The font in a collection, from 0; 0 for a single font.
+  /// \return The family and style added; or the errors named above.
   [[nodiscard]] virtual std::expected<FontFamilyStyle, Error> add_font(
       const std::filesystem::path& file, std::uint32_t face_index = 0) const;
   /// As above, from the bytes of a font file (copied).
+  /// \param data The bytes of the font file; copied.
+  /// \param face_index The font in a collection, from 0; 0 for a single font.
+  /// \return The family and style added; or the errors named above.
   [[nodiscard]] virtual std::expected<FontFamilyStyle, Error> add_font(
       std::span<const std::byte> data, std::uint32_t face_index = 0) const;
   /// Takes a font that add_font() added out of styles() (Haiku's
   /// BFont::UnloadFont()); the file stays loaded, since glyph runs and backends
   /// may still draw it. not_found for any other font; not_supported by default.
+  /// \param family The family of the font add_font() added.
+  /// \param style Its style.
+  /// \return Nothing once the font is out of styles(); ErrorCode::not_found or
+  /// ErrorCode::not_supported as named above.
   [[nodiscard]] virtual std::expected<void, Error> remove_font(
       std::string_view family, std::string_view style) const;
 
@@ -347,9 +438,11 @@ class LIBNGUI_EXPORT TextSystem {
   /// a placeholder until the text subsystem exists (modules X1 to X6). The
   /// placeholder measures a 12 px font approximately (0.6 em per character,
   /// ascent 0.75 em, descent 0.25 em) and shapes nothing, so no text is drawn.
+  /// \return The default text system; valid until set_default() replaces it.
   static const TextSystem& get_default();
   /// Replaces the default; nullptr restores the placeholder. The object must
   /// outlive its use.
+  /// \param text The new default, not owned; nullptr for the placeholder.
   static void set_default(const TextSystem* text);
 
   /// Told about each text a view cut to fit (the layout lint, specification
@@ -358,36 +451,62 @@ class LIBNGUI_EXPORT TextSystem {
       std::function<void(std::string_view text, std::string_view shown)>;
 
   /// Observes the cuts on the calling thread (a window's); nullptr ends it.
+  /// \param observer Called with each text and its shown part; an empty
+  /// function ends the observation.
   static void set_truncation_observer(TruncationObserver observer);
   /// Tells the observer of the calling thread, if \a shown differs from \a
   /// text; called where views cut their labels (Label, StatusBar, MenuItem,
   /// Font::truncate_string()).
+  /// \param text The whole text.
+  /// \param shown What is shown of it.
   static void report_truncation(std::string_view text, std::string_view shown);
 
  protected:
   /// height() of a FontSpec. By default the metrics of the role of its font
   /// file, scaled to its size.
+  /// \param font The font at its size.
+  /// \return Ascent, descent and leading, in logical pixels.
   [[nodiscard]] virtual FontHeight do_height(const FontSpec& font) const;
   /// string_width() in a FontSpec; by default scaled from the role.
+  /// \param text The text, UTF-8.
+  /// \param font The font at its size.
+  /// \return The width, in logical pixels.
   [[nodiscard]] virtual float do_string_width(std::string_view text,
                                               const FontSpec& font) const;
   /// truncate() in a FontSpec; by default by the role with the width scaled.
+  /// \param text The text, UTF-8.
+  /// \param width The width to fit, in logical pixels.
+  /// \param mode Where the ellipsis goes.
+  /// \param font The font at its size.
+  /// \return The shortened text, UTF-8.
   [[nodiscard]] virtual std::string do_truncate(std::string_view text,
                                                 float width,
                                                 TruncationMode mode,
                                                 const FontSpec& font) const;
   /// shape() in a FontSpec; by default the role's run, scaled.
+  /// \param text The text, UTF-8.
+  /// \param font The font at its size.
+  /// \return The shaped text, in logical pixels; shape() adds the false bold.
   [[nodiscard]] virtual ShapedText do_shape(std::string_view text,
                                             const FontSpec& font) const;
   /// shape_run(); by default do_shape(), which is left to right in the
   /// defaults.
+  /// \param text The run, UTF-8.
+  /// \param font The font at its size.
+  /// \param direction The run's direction; ignored by default.
+  /// \return The shaped run, in logical pixels; shape_run() adds the false
+  /// bold.
   [[nodiscard]] virtual ShapedText do_shape_run(std::string_view text,
                                                 const FontSpec& font,
                                                 TextDirection direction) const;
   /// font_bounds(); by default one em wide, from the ascent to the descent of
   /// do_height().
+  /// \param font The font at its size.
+  /// \return The box, in logical pixels relative to the origin on the baseline.
   [[nodiscard]] virtual gfx::Rect do_font_bounds(const FontSpec& font) const;
   /// The role of font 1, 2 or 3 (others: plain), for the defaults.
+  /// \param font The font file.
+  /// \return bold for font 2, fixed for font 3, plain for any other.
   static FontRole role_of(gfx::FontId font);
 
  private:

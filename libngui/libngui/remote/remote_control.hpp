@@ -51,6 +51,9 @@ namespace ngui::remote {
 /// $XDG_RUNTIME_DIR/ngui, otherwise /tmp/ngui-\<uid\>; on Windows
 /// %LOCALAPPDATA%\\ngui\\remote. Made with mode 0700 if missing; refused
 /// (invalid_argument) if it exists but is not the user's own and private.
+/// \return The directory; ErrorCode::invalid_argument if it is not private to
+/// the user, ErrorCode::io_error if it cannot be made, on Windows
+/// ErrorCode::not_found without %LOCALAPPDATA%.
 LIBNGUI_EXPORT
 std::expected<std::filesystem::path, Error> default_directory();
 
@@ -65,6 +68,8 @@ inline constexpr std::uint32_t remote_welcome = four_char_code("_RWL");
 /// It holds 64 hexadecimal digits, made anew each time the application starts
 /// listening, and only the user may read it (mode 0600; on Windows an access
 /// list with only the user, not inherited). It goes with the socket.
+/// \param socket The path of an application's socket, ending in ".sock".
+/// \return The path of its token file, beside the socket.
 LIBNGUI_EXPORT
 std::filesystem::path token_path(const std::filesystem::path& socket);
 
@@ -77,6 +82,10 @@ struct LIBNGUI_EXPORT Endpoint {
 
 /// The socket of the application \a signature in process \a process in \a
 /// directory: "ngui-\<signature, / as _\>-\<process\>.sock".
+/// \param directory The socket directory, such as default_directory().
+/// \param signature The application's MIME signature.
+/// \param process The application's process id.
+/// \return The path of the socket; whether it exists is not checked.
 LIBNGUI_EXPORT
 std::filesystem::path endpoint_path(const std::filesystem::path& directory,
                                     std::string_view signature,
@@ -84,6 +93,9 @@ std::filesystem::path endpoint_path(const std::filesystem::path& directory,
 
 /// The applications with remote control in \a directory (default_directory() if
 /// empty) whose processes still run, in order of their paths.
+/// \param directory The socket directory; empty for default_directory().
+/// \return The running applications; empty if there are none or the
+/// directory cannot be read.
 LIBNGUI_EXPORT
 std::vector<Endpoint> list_applications(
     const std::filesystem::path& directory = {});
@@ -93,8 +105,11 @@ class LIBNGUI_EXPORT Client {
  public:
   ~Client();
   /// Takes the connection.
+  /// \param other The client to take the connection from.
   Client(Client&& other) noexcept;
   /// Takes the connection.
+  /// \param other The client to take the connection from.
+  /// \return This client.
   Client& operator=(Client&& other) noexcept;
   /// Not copyable.
   Client(const Client&) = delete;
@@ -106,6 +121,13 @@ class LIBNGUI_EXPORT Client {
   /// invalid_argument if the application refuses the token, timed_out if it
   /// takes no connection or does not answer within \a timeout (all of it within
   /// that; a negative one is none).
+  /// \param path The application's socket, such as Endpoint::path.
+  /// \param timeout The time for connecting and the welcome together;
+  /// negative for no limit.
+  /// \return The connected client; ErrorCode::not_found,
+  /// ErrorCode::invalid_argument or ErrorCode::timed_out as above,
+  /// ErrorCode::bad_data if the application answers with something else
+  /// than remote_welcome, ErrorCode::io_error if the socket fails.
   static std::expected<Client, Error> connect(
       const std::filesystem::path& path,
       std::chrono::milliseconds timeout = std::chrono::seconds(10));
@@ -113,6 +135,10 @@ class LIBNGUI_EXPORT Client {
   /// negative one is none), not_found if the application went away. After any
   /// error the connection is closed, since a late reply could otherwise be
   /// taken for the next one's: each later send() is not_found, connect() again.
+  /// \param message The scripting message to send.
+  /// \param timeout The time to wait for the reply; negative for no limit.
+  /// \return The application's reply; ErrorCode::timed_out or
+  /// ErrorCode::not_found as above.
   std::expected<Message, Error> send(
       const Message& message,
       std::chrono::milliseconds timeout = std::chrono::seconds(10));

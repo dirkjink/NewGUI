@@ -67,6 +67,12 @@ class LIBNGUI_EXPORT PopUpMenu : public Menu {
   using DoneFunction = std::function<void(MenuItem* item)>;
 
   /// A pop-up menu named \a name.
+  /// \param name The menu's name.
+  /// \param radio_mode Whether marking an item unmarks the others (radio
+  /// mode).
+  /// \param label_from_marked Whether the superitem shows the marked item's
+  /// label.
+  /// \param layout How the items are arranged.
   PopUpMenu(std::string_view name, bool radio_mode = true,
             bool label_from_marked = true,
             MenuLayout layout = MenuLayout::in_column);
@@ -83,20 +89,38 @@ class LIBNGUI_EXPORT PopUpMenu : public Menu {
   /// mouse_down()). Fails if there is no such window, if menus of that window
   /// are open, or if this menu is. With a supermenu (a MenuField's menu), only
   /// this menu is tracked.
+  /// \param where The menu's left top corner, in screen coordinates.
+  /// \param options How the menu is tracked.
+  /// \param done Called when the menu closes, with the chosen item or nullptr;
+  /// may be empty.
+  /// \return Nothing once the menu is open; ErrorCode::invalid_argument if no
+  /// window is handling a message in this thread, if menus of that window or
+  /// this menu are open, or if the menu cannot be shown.
   std::expected<void, Error> go(gfx::Point where, GoOptions options = {},
                                 DoneFunction done = {});
   /// As above, owning \a menu: it is destroyed after it closed and \a done was
   /// called (Haiku's SetAsyncAutoDestruct()).
+  /// \param menu The menu to open; ownership passes to the call. If it fails,
+  /// the menu is destroyed on return.
+  /// \param where The menu's left top corner, in screen coordinates.
+  /// \param options How the menu is tracked.
+  /// \param done Called when the menu closes, with the chosen item or nullptr,
+  /// before the menu is destroyed; may be empty.
+  /// \return Nothing once the menu is open; ErrorCode::invalid_argument if
+  /// \a menu is nullptr or for the reasons of the other overload.
   static std::expected<void, Error> go(std::unique_ptr<PopUpMenu> menu,
                                        gfx::Point where, GoOptions options = {},
                                        DoneFunction done = {});
 
   /// Whether it is open after go().
+  /// \return true from a successful go() until the menu closes.
   [[nodiscard]] bool is_tracking() const;
 
  protected:
   /// Where go() opens it; in a MenuField, so that the marked item lies over the
   /// field.
+  /// \return The left top corner, in screen coordinates: the point given to
+  /// go(), else the superitem's corner moved up by the marked item's offset.
   gfx::Point screen_location() override;
 
  private:

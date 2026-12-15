@@ -29,11 +29,23 @@ namespace ngui::widgets {
 class LIBNGUI_EXPORT Spinner : public AbstractSpinner {
  public:
   /// A spinner at \a frame that sends \a message.
+  /// \param frame Its frame, in the future parent's coordinates.
+  /// \param name Its name, as find_view() and scripting look it up.
+  /// \param label The label left of the text field; empty for none.
+  /// \param message The message it sends when the value changes; the spinner
+  /// owns it. nullptr for none.
+  /// \param resizing_mode How it follows its parent's size.
+  /// \param flags What it asks of its window, as for AbstractSpinner.
   Spinner(gfx::Rect frame, std::string_view name, std::string_view label,
           std::unique_ptr<Message> message,
           ResizingMode resizing_mode = follow_left_top,
           ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /// A spinner for a layout.
+  /// \param name Its name, as find_view() and scripting look it up.
+  /// \param label The label left of the text field; empty for none.
+  /// \param message The message it sends when the value changes; the spinner
+  /// owns it. nullptr for none.
+  /// \param flags What it asks of its window, as for AbstractSpinner.
   Spinner(std::string_view name, std::string_view label,
           std::unique_ptr<Message> message,
           ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
@@ -44,39 +56,62 @@ class LIBNGUI_EXPORT Spinner : public AbstractSpinner {
   void decrement() override;
 
   /// "suite/vnd.Haiku-intenger-spinner" (sic) and the abstract spinner's.
+  /// \param message The message to add the "suites" and "messages" fields to.
+  /// \return Nothing on success; ErrorCode::invalid_argument if \a message is
+  /// nullptr, or the error of adding a field.
   std::expected<void, Error> get_supported_suites(Message* message) override;
   /// Itself for "MinValue" and "MaxValue".
+  /// \param message The scripting message being resolved.
+  /// \param index The index of the current specifier in \a message.
+  /// \param specifier The current specifier itself.
+  /// \param form Its form, e.g. direct_specifier.
+  /// \param property The property it names.
+  /// \return This spinner for "MinValue" and "MaxValue"; otherwise the abstract
+  /// spinner's result.
   Handler* resolve_specifier(Message* message, std::int32_t index,
                              const Message& specifier, std::uint32_t form,
                              std::string_view property) override;
   /// Scripting of "MinValue" and "MaxValue".
+  /// \param message The message to handle; owned by the looper, not nullptr.
   void message_received(Message* message) override;
   /// Shows the value.
   void attached_to_window() override;
   /// Also the buttons, as far as the range allows.
+  /// \param enable true to enable the spinner, false to disable it and its
+  /// buttons.
   void set_enabled(bool enable) override;
 
   /// The smallest value.
+  /// \return The lower limit, inclusive.
   [[nodiscard]] std::int32_t min_value() const;
   /// Sets it; the value is clipped to the range.
+  /// \param min The new lower limit, inclusive.
   virtual void set_min_value(std::int32_t min);
   /// The largest value.
+  /// \return The upper limit, inclusive.
   [[nodiscard]] std::int32_t max_value() const;
   /// Sets it; the value is clipped to the range.
+  /// \param max The new upper limit, inclusive.
   virtual void set_max_value(std::int32_t max);
   /// Both limits.
+  /// \param min Receives min_value(); may be nullptr.
+  /// \param max Receives max_value(); may be nullptr.
   void range(std::int32_t* min, std::int32_t* max) const;
   /// Sets both limits.
+  /// \param min The new lower limit, inclusive; set first.
+  /// \param max The new upper limit, inclusive.
   virtual void set_range(std::int32_t min, std::int32_t max);
 
   /// Clipped to the range; shows it, enables the buttons that can still step,
   /// and invokes if it changed.
+  /// \param value The new value; clipped to min_value() and max_value().
   void set_value(std::int32_t value) override;
   /// The text as a decimal number (atol(): what is not a number is 0).
   void set_value_from_text() override;
 
   // Accessibility
   /// Also the value, the limits and the step 1 as numbers.
+  /// \param info Receives the description; nothing happens for nullptr.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
 
  private:

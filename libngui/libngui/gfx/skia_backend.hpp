@@ -63,50 +63,90 @@ class LIBNGUI_SKIA_EXPORT SkiaBackend : public extension::Backend {
   SkiaBackend& operator=(SkiaBackend&&) = delete;
 
   /// Adds "skia" to \a registry; false if it is there.
+  /// \param registry The registry to add the "skia" factory to.
+  /// \param priority Its priority in \a registry; the highest priority is the
+  /// default backend.
+  /// \return true if it was added, false if "skia" is already registered.
   static bool add_to_registry(BackendRegistry& registry, int priority = 100);
 
   /// Makes a typeface for \a font from the font file the text subsystem uses
   /// (SkFontMgr::makeFromData, a copy of the bytes); false if Skia cannot read
   /// it. Thread-safe.
+  /// \param font The font the glyph runs name; replaces an earlier typeface.
+  /// \param font_file The font file's bytes; copied, so they may go after the
+  /// call.
+  /// \param face_index The face in a font collection; 0 for a single font file,
+  /// above 0xffff fails.
+  /// \return true if Skia read the face, false if not.
   bool add_font(FontId font, std::span<const std::byte> font_file,
                 std::uint32_t face_index = 0) override;
   /// SkPngEncoder with its default options.
+  /// \param pixels The pixels to encode.
+  /// \return The PNG file's bytes; ErrorCode::invalid_argument for invalid
+  /// \a pixels, ErrorCode::io_error if Skia cannot encode them.
   std::expected<std::vector<std::byte>, Error> encode_png(
       const extension::PixelData& pixels) override;
 
   /// The core profile, paths, linear blending, and GPU surfaces if Skia is
   /// built with OpenGL (phase G).
+  /// \return The capabilities; gpu_surfaces only if Skia has OpenGL.
   [[nodiscard]] extension::Caps capabilities() const override;
   /// encoded or linear for the frames begun from now on.
+  /// \param blending Blending::encoded or Blending::linear.
   void set_blending(extension::Blending blending) override;
   /// An SkImage copy of \a pixels; 0 if invalid.
+  /// \param pixels The pixels to copy.
+  /// \return This backend's handle for the image; 0 if \a pixels is invalid.
   ImageHandle create_image(const extension::PixelData& pixels) override;
   /// Frees the image.
+  /// \param image This backend's handle, from create_image().
   void release_image(ImageHandle image) override;
   /// A CPU raster surface of the window's size, or for SurfaceKind::gpu one
   /// over the default framebuffer of the window's OpenGL context
   /// (NativeWindow::gl_proc_address, current on this thread, which must also be
   /// current when the surface is resized, drawn and destroyed); nullptr if that
   /// fails or Skia has no OpenGL.
+  /// \param window The native window to draw into.
+  /// \param kind SurfaceKind::cpu for a raster surface, SurfaceKind::gpu for
+  /// the
+  /// window's OpenGL framebuffer.
+  /// \return The surface; nullptr if it cannot be made.
   extension::SurfaceRef create_window_surface(
       const extension::NativeWindow& window,
       extension::SurfaceKind kind) override;
   /// A CPU raster surface of \a device pixels, rounded.
+  /// \param device The size in device pixels; rounded.
+  /// \param scale Device pixels per logical pixel; greater than 0.
+  /// \return The surface; nullptr for a size or scale that is not finite, or
+  /// if Skia cannot make it.
   extension::SurfaceRef create_offscreen_surface(Size device,
                                                  float scale) override;
   /// A new raster of the given size; the content is lost.
+  /// \param surface A surface of this backend.
+  /// \param device The new size in device pixels.
+  /// \param scale The new number of device pixels per logical pixel.
   void resize_surface(extension::Surface& surface, Size device,
                       float scale) override;
   /// Clears \a surface to \a clear.
+  /// \param surface A surface of this backend.
+  /// \param clear The color the whole surface is cleared to.
   void begin_frame(extension::Surface& surface, const Color& clear) override;
   /// Clips the frame to \a damage (an SkRegion of its device rectangles) and
   /// clears it there; the whole surface after it was adapted to the blending.
+  /// \param surface A surface of this backend.
+  /// \param clear The color the damaged area is cleared to.
+  /// \param damage The rectangles to draw anew, in logical pixels; empty draws
+  /// the whole surface.
   void begin_partial_frame(extension::Surface& surface, const Color& clear,
                            std::span<const Rect> damage) override;
   /// Draws \a list at \a offset (logical pixels).
+  /// \param list The list to draw.
+  /// \param offset Where the list's origin goes, in logical pixels of the
+  /// surface.
   void render(const DisplayList& list, Point offset) override;
   /// Ends the frame; a GPU surface's commands go to the GPU, the caller swaps
   /// the buffers.
+  /// \param surface The surface the frame was begun on.
   void end_frame(extension::Surface& surface) override;
 
  private:

@@ -94,7 +94,7 @@ enum class UndoState : std::uint8_t {
 /// palette; get_font_and_color() and run_array() report that color, and runs in
 /// that color (set_run_array(), pasting) follow it too. The selection and the
 /// caret are drawn by draw() (Haiku inverted them on the screen); the caret
-/// blinks on a timer of its own (Haiku: pulse()), so the default flags have no
+/// blinks on a timer of its own (Haiku: Pulse()), so the default flags have no
 /// ViewFlag::pulse_needed (Haiku's have B_PULSE_NEEDED) and its window does not
 /// wake up for nothing; a subclass that wants pulse() sets the flag.
 /// count_lines() counts the empty line after a final line break. Input methods
@@ -111,20 +111,38 @@ class LIBNGUI_EXPORT TextView : public View {
  public:
   /// A text view at \a frame whose text goes into \a text_rect (its own
   /// coordinates).
+  /// \param frame Its frame, in the future parent's coordinates.
+  /// \param name Its name, as find_view() and scripting look it up.
+  /// \param text_rect Where the text goes, in the view's own coordinates.
+  /// \param resizing_mode How it follows its parent's size (resizing_mode()).
+  /// \param flags What it asks of its window (flags()).
   TextView(gfx::Rect frame, std::string_view name, gfx::Rect text_rect,
            ResizingMode resizing_mode = follow_left_top,
            ViewFlags flags = ViewFlag::will_draw);
   /// As above; its text has \a initial_font (nullptr: the view's font) and \a
   /// initial_color (nullptr: the text color).
+  /// \param frame Its frame, in the future parent's coordinates.
+  /// \param name Its name, as find_view() and scripting look it up.
+  /// \param text_rect Where the text goes, in the view's own coordinates.
+  /// \param initial_font The text's font, copied; nullptr for the view's font.
+  /// \param initial_color The text's color, copied; nullptr for the text color.
+  /// \param resizing_mode How it follows its parent's size (resizing_mode()).
+  /// \param flags What it asks of its window (flags()).
   TextView(gfx::Rect frame, std::string_view name, gfx::Rect text_rect,
            const text::Font* initial_font, const gfx::Color* initial_color,
            ResizingMode resizing_mode = follow_left_top,
            ViewFlags flags = ViewFlag::will_draw);
   /// A text view for a layout.
+  /// \param name Its name, as find_view() and scripting look it up.
+  /// \param flags What it asks of its window (flags()).
   explicit TextView(std::string_view name,
                     ViewFlags flags = ViewFlag::will_draw);
   /// As above, with \a initial_font and \a initial_color as for the other
   /// constructor.
+  /// \param name Its name, as find_view() and scripting look it up.
+  /// \param initial_font The text's font, copied; nullptr for the view's font.
+  /// \param initial_color The text's color, copied; nullptr for the text color.
+  /// \param flags What it asks of its window (flags()).
   TextView(std::string_view name, const text::Font* initial_font,
            const gfx::Color* initial_color,
            ViewFlags flags = ViewFlag::will_draw);
@@ -138,87 +156,152 @@ class LIBNGUI_EXPORT TextView : public View {
   void attached_to_window() override;
   void detached_from_window() override;
   /// The text, the selection (inverted, while active) and the caret.
+  /// \param context The canvas, look and environment to draw with, valid for
+  /// this call only.
   void draw(look::DrawContext& context) override;
   /// Places the caret, selects words (double click) or lines (triple click),
   /// extends with Shift.
+  /// \param where The mouse position, in its coordinates.
   void mouse_down(gfx::Point where) override;
   void mouse_up(gfx::Point where) override;
   /// Extends the selection while the button is down.
+  /// \param where The mouse position, in its coordinates.
+  /// \param transit Whether the mouse entered, moved inside, left or moved
+  /// outside the view.
+  /// \param drag_message The dragged message, valid during the call; nullptr if
+  /// nothing is dragged.
   void mouse_moved(gfx::Point where, MouseTransit transit,
                    const Message* drag_message) override;
   void window_activated(bool active) override;
   /// Edits the text and moves the caret.
+  /// \param bytes The typed text, UTF-8; possibly empty.
   void key_down(std::string_view bytes) override;
   /// NewGUI: the context menu below the caret (at \a where if the caret is out
   /// of sight).
+  /// \param where The middle of its bounds, in its coordinates.
+  /// \return Always true: it shows its context menu.
   bool context_menu_requested(gfx::Point where) override;
   void frame_resized(float new_width, float new_height) override;
   void make_focus(bool focus = true) override;
   /// msg_cut, msg_copy, msg_paste (the system clipboard), msg_undo,
   /// msg_select_all, msg_input_method_event, and the navigation shortcuts it
   /// installs while active; dropped messages it accepts.
+  /// \param message The message to handle; not nullptr.
   void message_received(Message* message) override;
   /// Whether it takes a dropped message: editable, and text ("text/plain") in
   /// it.
+  /// \param message The dropped or dragged message; may be nullptr.
+  /// \return true if the view is editable and \a message has "text/plain",
+  /// false otherwise (also for nullptr).
   virtual bool accepts_drop(const Message* message);
   /// What dragging the selection drags (Haiku's GetDragParameters()): adds
   /// "be:originator" (this view), the text as "text/plain" and its runs as
   /// "application/x-vnd.Be-text_run_array" (both TypeCode::mime) to \a drag; no
   /// bitmap (the selection itself is shown) and no handler for replies (the
   /// view).
+  /// \param drag The drag message to add to; nothing happens for nullptr.
+  /// \param bitmap Receives nullptr (no bitmap); may be nullptr.
+  /// \param point Where the mouse is in the bitmap; left as it is.
+  /// \param handler Receives nullptr (the view gets the replies); may be
+  /// nullptr.
   virtual void get_drag_parameters(Message* drag,
                                    std::unique_ptr<gfx::Bitmap>* bitmap,
                                    gfx::Point* point, Handler** handler);
 
   /// Replaces the text, styled by \a runs if stylable; the caret goes to 0.
+  /// \param text The new text, UTF-8; not limited by max_bytes().
+  /// \param runs Its styles, offsets relative to its start; nullptr (or a view
+  /// that is not stylable) for the null style.
   void set_text(std::string_view text, const TextRunArray* runs = nullptr);
   /// Inserts \a text at the selection's start.
+  /// \param text The text to insert, UTF-8; nothing happens if it would exceed
+  /// max_bytes().
+  /// \param runs Its styles, offsets relative to its start; nullptr (or a view
+  /// that is not stylable) for the null style.
   void insert(std::string_view text, const TextRunArray* runs = nullptr);
   /// Inserts \a text at \a offset.
+  /// \param offset The byte offset to insert at; clamped to the text.
+  /// \param text The text to insert, UTF-8; nothing happens if it would exceed
+  /// max_bytes().
+  /// \param runs Its styles, offsets relative to its start; nullptr (or a view
+  /// that is not stylable) for the null style.
   void insert(std::int32_t offset, std::string_view text,
               const TextRunArray* runs = nullptr);
   /// Deletes the selection.
   void erase();
   /// Deletes the text from \a start_offset to \a end_offset; nothing if \a
   /// start_offset is after \a end_offset.
+  /// \param start_offset The byte offset of the first byte to delete; clamped
+  /// to the text.
+  /// \param end_offset The byte offset after the last; clamped to the text.
   void erase(std::int32_t start_offset, std::int32_t end_offset);
 
   /// The text.
+  /// \return The text, UTF-8; valid until the text changes.
   [[nodiscard]] std::string_view text() const;
   /// Its length in bytes.
+  /// \return The number of bytes.
   [[nodiscard]] std::int32_t text_length() const;
   /// \a length bytes from \a offset.
+  /// \param offset The byte offset of the first byte.
+  /// \param length The number of bytes; cut at the end of the text.
+  /// \return The bytes; empty if \a offset is outside the text or \a length is
+  /// below 1.
   [[nodiscard]] std::string get_text(std::int32_t offset,
                                      std::int32_t length) const;
   /// The byte at \a offset, 0 outside the text.
+  /// \param offset The byte offset.
+  /// \return The byte; 0 outside the text.
   [[nodiscard]] std::uint8_t byte_at(std::int32_t offset) const;
 
   /// The number of lines.
+  /// \return The number of lines, the empty line after a final line break
+  /// included.
   [[nodiscard]] std::int32_t count_lines() const;
   /// The line of the selection's start.
+  /// \return The line's index, from 0.
   [[nodiscard]] std::int32_t current_line() const;
   /// Puts the caret at the start of a line.
+  /// \param index The line's index, from 0; below 0 the start of the text, past
+  /// the last line its end.
   void go_to_line(std::int32_t index);
 
   /// Copies the selection to \a clipboard and deletes it.
+  /// \param clipboard The clipboard; not nullptr. Nothing happens if the view
+  /// is not editable.
   virtual void cut(Clipboard* clipboard);
   /// Puts the selection on \a clipboard as "text/plain".
+  /// \param clipboard The clipboard; not nullptr. A stylable view adds the
+  /// runs.
   virtual void copy(Clipboard* clipboard);
   /// Replaces the selection with the "text/plain" of \a clipboard, without
   /// disallowed characters.
+  /// \param clipboard The clipboard; not nullptr. Nothing happens if the view
+  /// is not editable or the text would exceed max_bytes().
   virtual void paste(Clipboard* clipboard);
   /// Deletes the selection, to be undone as such.
   void clear();
   /// Whether \a clipboard has text to paste here.
+  /// \param clipboard The clipboard; may be nullptr.
+  /// \return true if the view is editable and \a clipboard has "text/plain",
+  /// false otherwise.
   virtual bool accepts_paste(Clipboard* clipboard);
 
   /// Undoes the last change, or redoes what was undone.
+  /// \param clipboard The clipboard, for undoing a cut or paste.
   virtual void undo(Clipboard* clipboard);
   /// What undo() would undo; \a is_redo tells whether it would redo.
+  /// \param is_redo Receives whether undo() would redo; may be nullptr.
+  /// \return What undo() would undo; unavailable if nothing, or if undoing is
+  /// off.
   UndoState undo_state(bool* is_redo) const;
   /// Whether changes can be undone (by default).
+  /// \param undo true to record changes for undo(), false to stop and forget
+  /// them.
   void set_does_undo(bool undo);
   /// Whether changes can be undone.
+  /// \return true if changes are recorded for undo() (the default), false
+  /// otherwise.
   [[nodiscard]] bool does_undo() const;
   /// Whether the text is shown as bullets "•", one per character, for passwords
   /// (Haiku's password mode). Turning it on deletes the text (as Haiku) and
@@ -226,14 +309,23 @@ class LIBNGUI_EXPORT TextView : public View {
   /// the shortcuts (msg_cut, msg_copy), a double click selects all of it, and
   /// scripting (TextField's "Value" and "Text") cannot read it; text() still
   /// has it.
+  /// \param enabled true to show bullets, false to show the text.
   void hide_typing(bool enabled);
   /// Whether the text is shown as bullets.
+  /// \return true if the text is shown as bullets, false otherwise.
   [[nodiscard]] bool is_typing_hidden() const;
   /// Selects the text between the offsets; equal offsets place the caret.
+  /// \param start_offset The byte offset of the selection's start; clamped to
+  /// the text.
+  /// \param end_offset The byte offset of its end; clamped to the text. Nothing
+  /// happens if it lies before \a start_offset or the view is not selectable.
   virtual void select(std::int32_t start_offset, std::int32_t end_offset);
   /// Selects all of the text.
   void select_all();
   /// The selection; 0, 0 if not selectable.
+  /// \param start Receives the byte offset of the selection's start; may be
+  /// nullptr.
+  /// \param end Receives the byte offset of its end; may be nullptr.
   void get_selection(std::int32_t* start, std::int32_t* end) const;
 
   /// The document colors of the palette (a tint darker when not editable).
@@ -241,158 +333,279 @@ class LIBNGUI_EXPORT TextView : public View {
   /// The color of the text without a color of its own; std::nullopt for the
   /// palette's document text color. NewGUI: the text follows it as long as no
   /// set_font_and_color() gave it a color.
+  /// \param color The color; std::nullopt to follow the palette's color again.
   void set_text_color(std::optional<gfx::Color> color);
   /// The color set by set_text_color().
+  /// \return The color; std::nullopt if none is set and the text follows the
+  /// palette.
   [[nodiscard]] std::optional<gfx::Color> text_color() const;
   /// NewGUI, as Haiku's SetHighUIColor(): the text without a color of its own
   /// is the palette's color \a which and follows the application's colors
   /// (B_DOCUMENT_TEXT_COLOR by default).
+  /// \param which The palette's color the text takes.
   void set_text_color(look::ColorRole which);
 
   /// Styles the selection (or, without one, what is typed next); \a mode says
   /// which properties of \a font count, the color counts with all or none. Not
   /// stylable: all of the text.
+  /// \param font The font to take the properties from; nullptr for the null
+  /// style's font (that of the caret).
+  /// \param mode Which properties of \a font to take.
+  /// \param color The new color, copied; nullptr for the null style's color. It
+  /// counts only with all of \a mode or none.
   void set_font_and_color(const text::Font* font,
                           text::FontModeFlags mode = text::font_all,
                           const gfx::Color* color = nullptr);
   /// Styles the text between the offsets.
+  /// \param start_offset The byte offset of the start; clamped to the text,
+  /// ignored if not stylable.
+  /// \param end_offset The byte offset of the end; clamped to the text, ignored
+  /// if not stylable.
+  /// \param font The font to take the properties from; nullptr for the null
+  /// style's font (that of the caret).
+  /// \param mode Which properties of \a font to take.
+  /// \param color The new color, copied; nullptr for the null style's color. It
+  /// counts only with all of \a mode or none.
   void set_font_and_color(std::int32_t start_offset, std::int32_t end_offset,
                           const text::Font* font,
                           text::FontModeFlags mode = text::font_all,
                           const gfx::Color* color = nullptr);
   /// The style at \a offset.
+  /// \param offset The byte offset.
+  /// \param font Receives the font; may be nullptr.
+  /// \param color Receives the color, the text color if the text has none of
+  /// its own; may be nullptr.
   void get_font_and_color(std::int32_t offset, text::Font* font,
                           gfx::Color* color = nullptr) const;
   /// The style of the selection: \a mode keeps what all of it shares, \a
   /// same_color whether it has one color.
+  /// \param font Receives the font of the selection; may be nullptr.
+  /// \param mode Receives the properties all of the selection shares; may be
+  /// nullptr.
+  /// \param color Receives the color, the text color if the text has none of
+  /// its own; may be nullptr.
+  /// \param same_color Receives whether all of the selection has one color; may
+  /// be nullptr.
   void get_font_and_color(text::Font* font, text::FontModeFlags* mode,
                           gfx::Color* color = nullptr,
                           bool* same_color = nullptr) const;
   /// Styles the text between the offsets by \a runs (offsets relative to \a
   /// start_offset). Not stylable: all of the text by the first run.
+  /// \param start_offset The byte offset of the start; clamped to the text.
+  /// \param end_offset The byte offset of the end; clamped to the text.
+  /// \param runs The runs, sorted by offset; nothing happens for none in a view
+  /// that is not stylable.
   void set_run_array(std::int32_t start_offset, std::int32_t end_offset,
                      const TextRunArray& runs);
   /// The runs between the offsets, relative to \a start_offset.
+  /// \param start_offset The byte offset of the start; clamped to the text.
+  /// \param end_offset The byte offset of the end; clamped to the text.
+  /// \return The runs, sorted by offset, colors resolved to the text color
+  /// where the text has none of its own.
   [[nodiscard]] TextRunArray run_array(std::int32_t start_offset,
                                        std::int32_t end_offset) const;
   /// Whether runs of the text can have their own style (not by default).
+  /// \param stylable true to let runs have their own style, false for one style
+  /// for all of the text.
   void set_stylable(bool stylable);
   /// Whether it is stylable.
+  /// \return true if runs can have their own style, false otherwise.
   [[nodiscard]] bool is_stylable() const;
 
   /// \a runs in Haiku's flattened format ('Ali!', big endian), as on the
   /// clipboard.
+  /// \param runs The runs to flatten.
+  /// \return The bytes: a 12-byte header and 148 bytes per run; family and
+  /// style names cut to 63 bytes.
   static std::vector<std::byte> flatten_run_array(const TextRunArray& runs);
   /// The runs of flattened \a data; bad_data if it is not in that format.
+  /// \param data The flattened bytes.
+  /// \return The runs; ErrorCode::bad_data for a wrong header or data cut off.
   static std::expected<TextRunArray, Error> unflatten_run_array(
       std::span<const std::byte> data);
 
   /// The line of \a offset.
+  /// \param offset The byte offset; clamped to the text.
+  /// \return The line's index, from 0.
   [[nodiscard]] std::int32_t line_at(std::int32_t offset) const;
   /// The line at \a point.
+  /// \param point The point, in the view's coordinates; only its y counts.
+  /// \return The line's index, from 0.
   [[nodiscard]] std::int32_t line_at(gfx::Point point) const;
   /// The top of the caret at \a offset, and the line's height.
+  /// \param offset The byte offset; clamped to the text.
+  /// \param height Receives the line's height, in logical pixels; may be
+  /// nullptr.
+  /// \return The top of the caret, in the view's coordinates, rounded to whole
+  /// pixels.
   gfx::Point point_at(std::int32_t offset, float* height = nullptr) const;
   /// The offset nearest to \a point.
+  /// \param point The point, in the view's coordinates.
+  /// \return The byte offset.
   [[nodiscard]] std::int32_t offset_at(gfx::Point point) const;
   /// The first offset of \a line.
+  /// \param line The line's index, from 0.
+  /// \return The byte offset; 0 for a negative \a line, text_length() past the
+  /// last line.
   [[nodiscard]] std::int32_t offset_at(std::int32_t line) const;
   /// The word around \a offset, as a double click selects it.
+  /// \param offset The byte offset.
+  /// \param from_offset Receives the word's start, 0 for a negative \a offset
+  /// and text_length() past the text; may be nullptr.
+  /// \param to_offset Receives the word's end, likewise; may be nullptr.
   virtual void find_word(std::int32_t offset, std::int32_t* from_offset,
                          std::int32_t* to_offset);
 
   /// The width of a line without its line break.
+  /// \param line_number The line's index, from 0.
+  /// \return The width, in logical pixels; 0 for a line that does not exist.
   [[nodiscard]] float line_width(std::int32_t line_number = 0) const;
   /// The height of a line.
+  /// \param line_number The line's index, from 0; clamped to the lines.
+  /// \return The height, in logical pixels, rounded up; without text the height
+  /// of the null style's font.
   [[nodiscard]] float line_height(std::int32_t line_number = 0) const;
   /// The height of lines \a start_line to \a end_line.
+  /// \param start_line The first line's index, from 0; clamped to the lines.
+  /// \param end_line The last line's index, included; clamped to the lines.
+  /// \return The height, in logical pixels, rounded up.
   [[nodiscard]] float text_height(std::int32_t start_line,
                                   std::int32_t end_line) const;
   /// The area the text between the offsets takes, as the selection is drawn.
+  /// \param start_offset The byte offset of the start; clamped to the text.
+  /// \param end_offset The byte offset of the end; clamped to the text.
+  /// \param out_region Receives the area, in the view's coordinates; empty for
+  /// an empty range. Nothing happens for nullptr.
   void get_text_region(std::int32_t start_offset, std::int32_t end_offset,
                        gfx::Region* out_region) const;
 
   /// Scrolls so that \a offset is visible.
+  /// \param offset The byte offset; clamped to the text.
   virtual void scroll_to_offset(std::int32_t offset);
   /// Scrolls to the selection's start.
   void scroll_to_selection();
   /// Redraws the text between the offsets (Haiku inverted it).
+  /// \param start_offset The byte offset of the start; clamped to the text.
+  /// \param end_offset The byte offset of the end; clamped to the text. Nothing
+  /// happens for an empty range.
   void highlight(std::int32_t start_offset, std::int32_t end_offset);
 
   /// Where the text goes; the insets follow.
+  /// \param rect The text rectangle, in the view's coordinates; without
+  /// wrapping it reaches to the bounds' right and bottom edges.
   void set_text_rect(gfx::Rect rect);
   /// Where the text is.
+  /// \return The text rectangle, in the view's coordinates.
   [[nodiscard]] gfx::Rect text_rect() const;
   /// The space between the bounds and the text.
+  /// \param left The space left of the text, in logical pixels.
+  /// \param top The space above the text, in logical pixels.
+  /// \param right The space right of the text, in logical pixels.
+  /// \param bottom The space below the text, in logical pixels.
   void set_insets(float left, float top, float right, float bottom);
   /// The insets; pointers may be nullptr.
+  /// \param left Receives the space left of the text, in logical pixels; may be
+  /// nullptr.
+  /// \param top Receives the space above the text; may be nullptr.
+  /// \param right Receives the space right of the text; may be nullptr.
+  /// \param bottom Receives the space below the text; may be nullptr.
   void get_insets(float* left, float* top, float* right, float* bottom) const;
 
   /// The distance of tab stops (28 by default).
+  /// \param width The distance, in logical pixels.
   void set_tab_width(float width);
   /// The distance of tab stops.
+  /// \return The distance, in logical pixels.
   [[nodiscard]] float tab_width() const;
   /// Whether the text can be selected.
+  /// \param selectable true to let the text be selected, false otherwise.
   void make_selectable(bool selectable = true);
   /// Whether the text can be selected.
+  /// \return true if the text can be selected, false otherwise.
   [[nodiscard]] bool is_selectable() const;
   /// Whether the text can be changed.
+  /// \param editable true to let the text be changed, false otherwise.
   void make_editable(bool editable = true);
   /// Whether the text can be changed.
+  /// \return true if the text can be changed, false otherwise.
   [[nodiscard]] bool is_editable() const;
   /// Whether lines wrap at the text rectangle.
+  /// \param wrap true to wrap lines at the text rectangle, false otherwise.
   void set_word_wrap(bool wrap);
   /// Whether lines wrap.
+  /// \return true if lines wrap, false otherwise.
   [[nodiscard]] bool does_word_wrap() const;
   /// Whether a line may begin at the byte \a offset when the text wraps: by
   /// default as UAX #14 says. Asked at each caret position inside the text, not
   /// at line breaks, while the lines are laid out. Haiku asks whether a line
   /// may end after the character at \a offset, by its own character classes.
+  /// \param offset The byte offset.
+  /// \return true if a line may begin there, false otherwise (also outside the
+  /// text).
   virtual bool can_end_line(std::int32_t offset);
   /// With \a resize, \a resize_view (usually a parent of this view, laid out so
   /// that the view follows it) grows and shrinks to the width of the text,
   /// moved for a centered or right alignment, as Tracker's rename field; this
   /// turns wrapping off and makes the right inset the left one. Without, the
   /// view keeps its size. \a resize_view must outlive the setting.
+  /// \param resize Whether \a resize_view follows the text's width.
+  /// \param resize_view The view to resize, not owned; ignored without \a
+  /// resize.
   void make_resizable(bool resize, View* resize_view = nullptr);
   /// Whether make_resizable() is on.
+  /// \return true if make_resizable() is on, false otherwise.
   [[nodiscard]] bool is_resizable() const;
   /// The most bytes the text may have; longer text is cut. A typed character, a
   /// paste or a drop that would make it longer changes nothing (Haiku deleted
   /// the selection it replaced); text that assistive technology sets is cut to
   /// fit, at the start of a character. set_text() is not limited by it.
+  /// \param max The most bytes; a longer text is cut at the start of a
+  /// character.
   void set_max_bytes(std::int32_t max);
   /// The most bytes the text may have.
+  /// \return The most bytes.
   [[nodiscard]] std::int32_t max_bytes() const;
   /// \a character cannot be typed: it is dropped from typing, a paste, a drop
   /// and text that assistive technology sets, not from set_text() or insert().
+  /// \param character The code point.
   void disallow_char(std::uint32_t character);
   /// \a character can be typed again.
+  /// \param character The code point.
   void allow_char(std::uint32_t character);
   /// Left, Center or Right.
+  /// \param alignment left, center or right; other values are ignored.
   void set_alignment(layout::HorizontalAlignment alignment);
   /// The lines' alignment.
+  /// \return left, center or right.
   [[nodiscard]] layout::HorizontalAlignment alignment() const;
   /// A new line starts with the white space of the one before.
+  /// \param state Whether new lines are indented.
   void set_autoindent(bool state);
   /// Whether new lines are indented.
+  /// \return true if new lines are indented, false otherwise.
   [[nodiscard]] bool does_autoindent() const;
   /// Kept for color_space() only: the view draws without an offscreen bitmap
   /// (Haiku: the color space of the one it draws into while being resized).
+  /// \param colors The color space to report.
   void set_color_space(gfx::ColorSpace colors);
   /// As set; ColorSpace::rgb32 at first (Haiku: B_CMAP8, which NewGUI does not
   /// have).
+  /// \return The color space set.
   [[nodiscard]] gfx::ColorSpace color_space() const;
 
   void resize_to_preferred() override;
   void get_preferred_size(float* width, float* height) override;
   /// Three lines' height wide, one line high, with the insets; without wrapping
   /// as wide as the text.
+  /// \return The minimum size, in logical pixels; the explicit minimum where
+  /// set.
   gfx::Size min_size() override;
   /// Unlimited.
+  /// \return The explicit maximum where set, otherwise layout::size_unlimited.
   gfx::Size max_size() override;
   gfx::Size preferred_size() override;
   /// True if not editable.
+  /// \return true if not editable, otherwise View's answer.
   bool has_height_for_width() override;
   void get_height_for_width(float width, float* min, float* max,
                             float* preferred) override;
@@ -403,8 +616,10 @@ class LIBNGUI_EXPORT TextView : public View {
   /// can be neither edited nor selected; its text as value (never a password),
   /// its selection in its text runs, read_only; set_text_selection if
   /// selectable; set_value and replace_selected_text if editable.
+  /// \param info Receives the description; nothing happens for nullptr.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
   /// Its text runs (get_accessible_text()), not for a label.
+  /// \param items Receives the text runs; nothing happens for nullptr.
   void get_accessible_items(
       std::vector<accessibility::AccessibleItem>* items) const override;
   /// SetValue ("value") sets the text; set_text_selection selects between the
@@ -412,6 +627,12 @@ class LIBNGUI_EXPORT TextView : public View {
   /// edits count as typing: characters disallow_char() names are dropped, the
   /// text is cut to max_bytes() at the start of a character, the caret goes
   /// after the new text, and undo() takes the edit back.
+  /// \param action The action asked for.
+  /// \param data What the action needs: "value" (a string) for set_value and
+  /// replace_selected_text, the positions for set_text_selection.
+  /// \return Nothing on success; ErrorCode::invalid_argument without "value" or
+  /// for a position that does not exist, ErrorCode::not_supported if the view
+  /// cannot be edited or selected for the action; other actions as View's.
   std::expected<void, Error> perform_accessible_action(
       accessibility::AccessibleAction action, const Message& data) override;
   /// Its text as text runs, for its node or the node of a control it is part
@@ -420,20 +641,31 @@ class LIBNGUI_EXPORT TextView : public View {
   /// graphemes; a text that hides typing gives a bullet per character and no
   /// words. Frames in its own coordinates. \a selection, if not nullptr, is its
   /// selection in them, the focus where the caret is.
+  /// \param runs Receives the text runs; may be nullptr.
+  /// \param selection Receives the selection in the runs; may be nullptr.
   void get_accessible_text(
       std::vector<accessibility::AccessibleItem>* runs,
       std::optional<accessibility::AccessibleTextSelection>* selection) const;
   /// The byte offset of \a position in its text runs,
   /// -1 if there is no such place.
+  /// \param position The run and the character in it.
+  /// \return The byte offset; -1 if there is no such place.
   [[nodiscard]] std::int32_t accessible_text_offset(
       accessibility::AccessibleTextPosition position) const;
 
  protected:
   /// Hook: puts \a text into the text at \a offset, styled by \a runs (or the
   /// null style); the selection follows.
+  /// \param text The text to insert, UTF-8.
+  /// \param offset The byte offset; clamped to the text.
+  /// \param runs Its styles, offsets relative to its start; nullptr (or a view
+  /// that is not stylable) for the null style.
   virtual void insert_text(std::string_view text, std::int32_t offset,
                            const TextRunArray* runs);
   /// Hook: takes the bytes out of the text; the selection follows.
+  /// \param from_offset The byte offset of the first byte; clamped to the text.
+  /// \param to_offset The byte offset after the last; clamped to the text.
+  /// Nothing happens for an empty range.
   virtual void delete_text(std::int32_t from_offset, std::int32_t to_offset);
 
   void layout_invalidated(bool descendants) override;

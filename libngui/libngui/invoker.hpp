@@ -33,6 +33,9 @@ class LIBNGUI_EXPORT Invoker {
   /// No message, no target.
   Invoker();
   /// Sends \a message to \a target.
+  /// \param message The message to send; the invoker owns it. nullptr for
+  /// none.
+  /// \param target Where the message is sent.
   Invoker(std::unique_ptr<Message> message, Messenger target);
   /// Frees the message.
   virtual ~Invoker();
@@ -45,28 +48,50 @@ class LIBNGUI_EXPORT Invoker {
   Invoker& operator=(Invoker&&) = delete;
 
   /// Replaces the message; nullptr for none.
+  /// \param message The new message; the invoker takes ownership and frees
+  /// the previous one. nullptr for none.
   void set_message(std::unique_ptr<Message> message);
   /// The message, nullptr if none.
+  /// \return The message, still owned by the invoker; nullptr if none.
   [[nodiscard]] Message* message() const;
   /// What of the message, 0 if none.
+  /// \return The message's what code; 0 if there is no message.
   [[nodiscard]] std::uint32_t command() const;
 
   /// Sets the target.
+  /// \param target The messenger the message is sent to from now on.
   void set_target(Messenger target);
   /// Targets \a handler, as Messenger(handler, looper).
+  /// \param handler The handler to target; nullptr targets the preferred
+  /// handler of \a looper.
+  /// \param looper The looper whose preferred handler is targeted if
+  /// \a handler is nullptr. The target is invalid if neither is in a
+  /// looper.
   void set_target(const Handler* handler, const Looper* looper = nullptr);
   /// The target.
+  /// \return The messenger the message is sent to; an invalid messenger if
+  /// no target was set.
   [[nodiscard]] const Messenger& messenger() const;
   /// Always true.
+  /// \return true: there are only local targets.
   [[nodiscard]] static bool is_target_local();
 
   /// Where replies go; nullptr for nowhere.
+  /// \param handler The handler that receives the replies; nullptr for
+  /// nowhere.
   void set_handler_for_reply(Handler* handler);
   /// Where replies go.
+  /// \return The messenger that receives the replies; an invalid messenger
+  /// if none was set.
   [[nodiscard]] const Messenger& handler_for_reply() const;
 
   /// Sends \a message, or a copy of the own one if it is nullptr;
   /// invalid_argument if there is neither.
+  /// \param message The message to send, which stays the caller's; nullptr
+  /// sends the invoker's own message.
+  /// \return Nothing on success; ErrorCode::invalid_argument if there is no
+  /// message to send, or the error of Messenger::send_message(), such
+  /// as ErrorCode::not_found if the target's looper is gone.
   virtual std::expected<void, Error> invoke(const Message* message = nullptr);
 
  private:

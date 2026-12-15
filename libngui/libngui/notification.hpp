@@ -51,67 +51,100 @@ enum class NotificationType : std::uint8_t {
 class LIBNGUI_EXPORT Notification {
  public:
   /// An empty notification of \a type, from the running application.
+  /// \param type How the notification matters; also picks its default icon.
   explicit Notification(NotificationType type);
   /// A copy, with a copy of the icon.
+  /// \param other The notification to copy.
   Notification(const Notification& other);
   /// Becomes a copy of \a other.
+  /// \param other The notification to copy, with its icon.
+  /// \return This notification.
   Notification& operator=(const Notification& other);
   /// Takes over \a other.
+  /// \param other The notification to take over.
   Notification(Notification&& other) noexcept;
   /// Takes over \a other.
+  /// \param other The notification to take over.
+  /// \return This notification.
   Notification& operator=(Notification&& other) noexcept;
   /// Default.
   ~Notification();
 
   /// The signature of the application that made it, empty without one.
+  /// \return The application's MIME signature; empty without one.
   [[nodiscard]] const std::string& source_signature() const;
   /// The application's name: the end of its signature
   /// ("application/x-vnd.example-mail" gives "example-mail").
+  /// \return The name; empty without a signature.
   [[nodiscard]] const std::string& source_name() const;
   /// How it matters.
+  /// \return The type given to the constructor.
   [[nodiscard]] NotificationType type() const;
 
   /// The group it shows in, empty for the application's.
+  /// \return The group, UTF-8; empty for the application's.
   [[nodiscard]] const std::string& group() const;
   /// Sets the group.
+  /// \param group The group, UTF-8; empty for the application's.
   void set_group(std::string_view group);
   /// The headline.
+  /// \return The headline, UTF-8; empty if none was set.
   [[nodiscard]] const std::string& title() const;
   /// Sets the headline.
+  /// \param title The headline, UTF-8.
   void set_title(std::string_view title);
   /// The text.
+  /// \return The text, UTF-8; empty if none was set.
   [[nodiscard]] const std::string& content() const;
   /// Sets the text.
+  /// \param content The text, UTF-8.
   void set_content(std::string_view content);
   /// Its id: sent again with the same id, it takes the place of the one shown
   /// before (a progress, say).
+  /// \return The id; empty if none was set.
   [[nodiscard]] const std::string& message_id() const;
   /// Sets the id; empty for a new notification each time.
+  /// \param id The id; empty for a new notification each time.
   void set_message_id(std::string_view id);
   /// How far the task has come, from 0 to 1 (type Progress).
+  /// \return The progress in `[0, 1]`; 0 if none was set.
   [[nodiscard]] float progress() const;
   /// Sets the progress, limited to 0 to 1.
+  /// \param progress The progress; values outside `[0, 1]` are clamped,
+  /// NaN becomes 0.
   void set_progress(float progress);
 
   /// What a click sends to the application, nullptr for none.
+  /// \return The message, owned by this notification; nullptr for none.
   [[nodiscard]] const Message* on_click_message() const;
   /// NewGUI: a click on it sends \a message to the application
   /// (app_messenger()).
+  /// \param message The message to send on a click; copied.
   void set_on_click_message(const Message& message);
   /// NewGUI: no message for a click.
   void clear_on_click_message();
 
   /// The icon, nullptr for none (send() then shows Haiku's notification icon of
   /// the type).
+  /// \return The icon, owned by this notification; nullptr for none.
   [[nodiscard]] const gfx::Bitmap* icon() const;
   /// Takes a copy of \a icon; nullptr for none. invalid_argument for an invalid
   /// bitmap.
+  /// \param icon The icon to copy; not taken over; nullptr removes the icon.
+  /// \return Nothing on success; ErrorCode::invalid_argument for an invalid
+  /// bitmap, which leaves the icon unchanged.
   std::expected<void, Error> set_icon(const gfx::Bitmap* icon);
 
   /// Hands it to the system's notifications, to show for \a timeout (negative:
   /// as long as the system likes). not_supported without a platform that has
   /// them, or without a running application. From any thread, at any time: once
   /// the application's run() is ending, not_supported as well.
+  /// \param timeout How long to show it, in microseconds (shown to the system
+  /// in milliseconds); negative, the default, for as long as the system
+  /// likes.
+  /// \return Nothing on success; ErrorCode::not_supported without a running
+  /// application or a platform with notifications, else the platform's
+  /// error.
   [[nodiscard]] std::expected<void, Error> send(
       Clock::Time timeout = Clock::Time(-1)) const;
 

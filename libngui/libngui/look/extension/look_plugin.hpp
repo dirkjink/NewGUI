@@ -37,6 +37,7 @@ namespace ngui::look::extension {
 ///
 /// Each side computes the key with the compiler it is built with, which is why
 /// this function is inline.
+/// \return The key, for example `ngui 0.1; gcc 14; libstdc++`.
 inline std::string look_plugin_build_key() {
   std::string key = "ngui " + std::to_string(version_major) + "." +
                     std::to_string(version_minor);
@@ -89,7 +90,7 @@ inline std::string look_plugin_build_key() {
 /// it uses. It must draw only through the DrawContext it is given (its
 /// Canvas, Palette and TextSystem), as rule L3 asks of every look: the
 /// toolkit's global objects (TextSystem::get_default(), Palette::get_default(),
-/// images of BBitmap) are other ones in the plugin.
+/// images of gfx::Bitmap) are other ones in the plugin.
 // A macro: it defines the plugin's exported C functions in the plugin.
 // NOLINTBEGIN(cppcoreguidelines-macro-usage)
 #define LIBNGUI_LOOK_PLUGIN(create)                                       \

@@ -42,60 +42,110 @@ struct LIBNGUI_EXPORT Rect {
   constexpr Rect() = default;
   /// The rectangle with the edges \a x0, \a y0 (inclusive) and \a x1,
   /// \a y1 (exclusive).
+  /// \param x0 The left edge, inclusive, in logical pixels.
+  /// \param y0 The top edge, inclusive, in logical pixels.
+  /// \param x1 The right edge, exclusive; at most \a x0 makes it empty.
+  /// \param y1 The bottom edge, exclusive; at most \a y0 makes it empty.
   constexpr Rect(float x0, float y0, float x1, float y1)
       : x0(x0), y0(y0), x1(x1), y1(y1) {}
 
   /// The rectangle at \a origin with the extent \a size.
+  /// \param origin The left top corner, inclusive.
+  /// \param size The width and height; zero or negative gives an empty
+  /// rectangle.
+  /// \return `{origin.x, origin.y, origin.x + size.w, origin.y + size.h}`.
   static constexpr Rect from_size(Point origin, gfx::Size size);
 
   /// Exact comparison of all four edges.
+  /// \param other The rectangle to compare with.
+  /// \return Whether all four edges are equal; two empty rectangles with
+  /// different edges are not.
   constexpr bool operator==(const Rect& other) const = default;
 
   /// `x1 - x0`; zero or negative if empty.
+  /// \return The width in logical pixels.
   [[nodiscard]] constexpr float width() const;
   /// `y1 - y0`; zero or negative if empty.
+  /// \return The height in logical pixels.
   [[nodiscard]] constexpr float height() const;
   /// Width and height.
+  /// \return width() and height(); negative if the rectangle is inverted.
   [[nodiscard]] constexpr gfx::Size size() const;
   /// The inclusive corner `(x0, y0)`.
+  /// \return `(x0, y0)`.
   [[nodiscard]] constexpr Point left_top() const;
   /// Covers no point: `!(x0 < x1 && y0 < y1)`.
+  /// \return true if it covers no point, also with a NaN edge.
   [[nodiscard]] constexpr bool is_empty() const;
   /// No edge is NaN or infinite.
+  /// \return true if all four edges are finite, false otherwise.
   [[nodiscard]] bool is_finite() const;
 
   /// `x0 <= x < x1` and `y0 <= y < y1`.
+  /// \param point The point to test, in the rectangle's coordinates.
+  /// \return Whether the point lies inside; points on the right or bottom edge
+  /// do not.
   [[nodiscard]] constexpr bool contains(Point point) const;
   /// \a other is empty or lies completely inside.
+  /// \param other The rectangle to test.
+  /// \return true if \a other is empty or lies completely inside, false
+  /// otherwise.
   [[nodiscard]] constexpr bool contains(const Rect& other) const;
   /// Both share at least one point; touching edges do not.
+  /// \param other The rectangle to test.
+  /// \return Whether both share at least one point; false if either is empty.
   [[nodiscard]] constexpr bool intersects(const Rect& other) const;
 
   /// The intersection; empty if the two do not intersect.
+  /// \param other The rectangle to intersect with.
+  /// \return The intersection; an empty rectangle if they do not intersect.
   constexpr Rect operator&(const Rect& other) const;
   /// The smallest rectangle containing both; an empty operand is ignored.
+  /// \param other The rectangle to unite with.
+  /// \return The bounding rectangle of both; the other operand if one is empty.
   constexpr Rect operator|(const Rect& other) const;
 
   /// Moves the rectangle by `(dx, dy)`.
+  /// \param dx The horizontal distance, positive to the right.
+  /// \param dy The vertical distance, positive downwards.
   constexpr void offset_by(float dx, float dy);
   /// Moves the rectangle by \a delta.
+  /// \param delta The distance, positive to the right and downwards.
   constexpr void offset_by(Point delta);
   /// Moves the rectangle so that left_top() is \a origin.
+  /// \param origin The new left top corner; the size stays.
   constexpr void offset_to(Point origin);
   /// Moves the left and right edges inwards by \a dx, top and bottom by \a dy.
+  /// \param dx The distance for the left and right edges; negative moves them
+  /// outwards.
+  /// \param dy The distance for the top and bottom edges; negative moves them
+  /// outwards.
   constexpr void inset_by(float dx, float dy);
 
   /// A copy moved by `(dx, dy)`.
+  /// \param dx The horizontal distance, positive to the right.
+  /// \param dy The vertical distance, positive downwards.
+  /// \return The moved copy; this rectangle stays.
   [[nodiscard]] constexpr Rect offset_by_copy(float dx, float dy) const;
   /// A copy moved by \a delta.
+  /// \param delta The distance, positive to the right and downwards.
+  /// \return The moved copy; this rectangle stays.
   [[nodiscard]] constexpr Rect offset_by_copy(Point delta) const;
   /// A copy moved so that left_top() is \a origin.
+  /// \param origin The left top corner of the copy; the size stays.
+  /// \return The moved copy; this rectangle stays.
   [[nodiscard]] constexpr Rect offset_to_copy(Point origin) const;
   /// A copy inset by `(dx, dy)`, see inset_by().
+  /// \param dx The distance for the left and right edges; negative moves them
+  /// outwards.
+  /// \param dy The distance for the top and bottom edges; negative moves them
+  /// outwards.
+  /// \return The inset copy; this rectangle stays.
   [[nodiscard]] constexpr Rect inset_by_copy(float dx, float dy) const;
 
   /// Every edge rounded to the nearest whole number,
   /// `floor(v + 0.5)` (specification 4.4 and 7).
+  /// \return The rounded copy; this rectangle stays.
   [[nodiscard]] Rect rounded() const;
 };
 

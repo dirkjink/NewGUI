@@ -34,18 +34,27 @@ struct LIBNGUI_EXPORT IntRect {
   /// Every edge of \a rect rounded with `floor(v + 0.5)` (specification 7),
   /// clamped to ±2^30 so that widths do not overflow; a rectangle with a NaN
   /// edge gives the empty `IntRect{0, 0, 0, 0}`.
+  /// \param rect The rectangle to round, in logical pixels.
+  /// \return The rounded rectangle; `IntRect{0, 0, 0, 0}` if an edge of \a rect
+  /// is NaN.
   static IntRect rounded_from(const Rect& rect);
 
   /// Exact comparison of all four edges.
+  /// \param other The rectangle to compare with.
+  /// \return Whether all four edges are equal.
   constexpr bool operator==(const IntRect& other) const = default;
 
   /// `x1 - x0`; zero or negative if empty.
+  /// \return The width in logical pixels; zero or negative if empty.
   [[nodiscard]] constexpr std::int32_t width() const;
   /// `y1 - y0`; zero or negative if empty.
+  /// \return The height in logical pixels; zero or negative if empty.
   [[nodiscard]] constexpr std::int32_t height() const;
   /// Covers no pixel: `!(x0 < x1 && y0 < y1)`.
+  /// \return Whether it covers no pixel.
   [[nodiscard]] constexpr bool is_empty() const;
   /// The same rectangle in float coordinates.
+  /// \return The same edges as a Rect.
   [[nodiscard]] constexpr Rect to_rect() const;
 };
 

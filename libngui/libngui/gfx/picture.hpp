@@ -35,18 +35,27 @@ class LIBNGUI_EXPORT Picture {
   /// An empty picture: it draws nothing.
   Picture();
   /// The drawing of \a recording (gfx::Canvas::finish()); empty for nullptr.
+  /// \param recording The recording, shared with the caller; nullptr for an
+  /// empty picture.
   explicit Picture(gfx::DisplayListRef recording);
   /// \a bitmap at 0, 0, one pixel per unit; empty for an invalid bitmap.
+  /// \param bitmap The bitmap to draw; an invalid one gives an empty picture.
   explicit Picture(const Bitmap& bitmap);
 
   /// It has a drawing.
+  /// \return true if it has a recording, false for an empty picture.
   [[nodiscard]] bool is_valid() const;
   /// The recording, nullptr for an empty picture.
+  /// \return The shared recording; nullptr for an empty picture.
   [[nodiscard]] const gfx::DisplayListRef& display_list() const;
   /// The bounds it was recorded in; empty for an empty picture.
+  /// \return The recording's bounds, in the picture's coordinates; an empty
+  /// rectangle for an empty picture.
   [[nodiscard]] gfx::Rect bounds() const;
 
   /// Draws it with its origin at \a where (Haiku's BView::DrawPicture()).
+  /// \param canvas The canvas to draw on.
+  /// \param where Where its origin goes, in the canvas's coordinates.
   void draw(gfx::Canvas& canvas, gfx::Point where = {0, 0}) const;
 
  private:

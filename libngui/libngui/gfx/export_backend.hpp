@@ -51,10 +51,20 @@ class LIBNGUI_EXPORT ExportBackend {
   ExportBackend& operator=(ExportBackend&&) = delete;
 
   /// What it can write; at least the core profile.
+  /// \return The capabilities this backend writes; always includes the core
+  /// profile.
   [[nodiscard]] virtual extension::Caps capabilities() const = 0;
   /// Writes \a list, cut to \a bounds (logical pixels), to \a out.
   /// invalid_argument for empty bounds or a scale that is not positive,
   /// io_error if \a out fails.
+  /// \param list The drawing to write.
+  /// \param bounds The area to write, in logical pixels; must not be empty.
+  /// \param out The stream to write to.
+  /// \param options Text mode, image embedding, indentation and scale; the
+  /// scale must be positive.
+  /// \return Nothing on success; ErrorCode::invalid_argument for empty \a
+  /// bounds or a scale that is not positive, ErrorCode::io_error if \a out
+  /// fails.
   virtual std::expected<void, Error> write(const DisplayList& list,
                                            const Rect& bounds,
                                            std::ostream& out,

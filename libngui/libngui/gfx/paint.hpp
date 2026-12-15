@@ -23,7 +23,7 @@ namespace ngui::gfx {
 /// Canvas has no equivalent for: every operation gets its Paint.
 ///
 /// An aggregate and trivially copyable, as the DisplayList requires:
-/// `Paint{.color = red, .strokeWidth = 2}`.
+/// `Paint{.color = red, .stroke_width = 2}`.
 struct LIBNGUI_EXPORT Paint {
   /// The end of an open stroke.
   enum class Cap : std::uint8_t {
@@ -55,10 +55,13 @@ struct LIBNGUI_EXPORT Paint {
   bool antialias = true;
 
   /// All fields equal.
+  /// \param other The paint to compare with.
+  /// \return true if every field of \a other equals this paint's.
   bool operator==(const Paint& other) const = default;
 
   /// The color and the gradient (if set) are valid, and the stroke width is
   /// finite and not negative (specification 6.2).
+  /// \return Whether the paint can be drawn with.
   [[nodiscard]] bool is_valid() const;
 };
 

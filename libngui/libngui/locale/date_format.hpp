@@ -52,9 +52,15 @@ class LIBNGUI_EXPORT DateFormat {
   /// The user's locale.
   DateFormat();
   /// The locale \a locale.
+  /// \param locale The locale's name, in gettext's form ("de_DE") or as a BCP
+  /// 47 tag ("de-DE"); one the system lacks writes as "C".
   explicit DateFormat(std::string_view locale);
 
   /// The date of \a time, in the local time zone or in UTC.
+  /// \param time The point in time, in seconds since the epoch.
+  /// \param style The short or the long form.
+  /// \param utc true for UTC, false for the local time zone.
+  /// \return The date as the locale writes it.
   [[nodiscard]] std::string format(std::time_t time, DateFormatStyle style,
                                    bool utc = false) const;
 
@@ -72,9 +78,15 @@ class LIBNGUI_EXPORT TimeFormat {
   /// The user's locale.
   TimeFormat();
   /// The locale \a locale.
+  /// \param locale The locale's name, in gettext's form ("de_DE") or as a BCP
+  /// 47 tag ("de-DE"); one the system lacks writes as "C".
   explicit TimeFormat(std::string_view locale);
 
   /// The time of day of \a time.
+  /// \param time The point in time, in seconds since the epoch.
+  /// \param style With or without the seconds.
+  /// \param utc true for UTC, false for the local time zone.
+  /// \return The time as the locale writes it.
   [[nodiscard]] std::string format(std::time_t time, TimeFormatStyle style,
                                    bool utc = false) const;
 

@@ -29,6 +29,8 @@ inline constexpr const char* version_string = "@PROJECT_VERSION@";
 
 /// Returns the version of the library the program is linked against.
 ///  It differs from version_string if headers and library do not match.
+/// \return The library's version as "major.minor.patch", a static string
+/// the caller must not free.
 LIBNGUI_EXPORT
 const char* library_version_string();
 

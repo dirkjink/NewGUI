@@ -77,16 +77,30 @@ struct LIBNGUI_EXPORT Recording {
 
   /// The recording in \a bytes: bad_data if it does not begin with a start
   /// frame or a whole frame is no part of a recording.
+  /// \param bytes The frames of a recording, as write() gives them or a
+  /// recording file holds; a frame cut off at the end ends the recording.
+  /// \return The recording; ErrorCode::bad_data if the start frame is missing
+  /// or of another format, or a whole frame is too large, damaged or no event.
   static std::expected<Recording, Error> read(std::span<const std::byte> bytes);
   /// read() of the file \a path; io_error if it cannot be read.
+  /// \param path The recording file to read.
+  /// \return The recording; ErrorCode::io_error if the file cannot be read,
+  /// otherwise the errors of read().
   static std::expected<Recording, Error> load(
       const std::filesystem::path& path);
   /// Its frames, as read() takes them.
+  /// \return The bytes of the recording: the start frame, then one frame per
+  /// event; an error if a message cannot be flattened or is too large for a
+  /// frame.
   [[nodiscard]] std::expected<std::vector<std::byte>, Error> write() const;
   /// write() into the file \a path: into "\a path.part" first, which then
   /// replaces \a path, so that a save that fails (io_error) leaves an old file
   /// as it was. Only the user may read the file, as the one
   /// Application::start_recording() writes: what they typed is in it.
+  /// \param path The file to write; replaced if it exists, readable only by the
+  /// user.
+  /// \return Nothing on success; ErrorCode::io_error if the file cannot be
+  /// written or replaced (\a path is then unchanged), or the errors of write().
   [[nodiscard]] std::expected<void, Error> save(
       const std::filesystem::path& path) const;
 };

@@ -153,6 +153,8 @@ struct AccessibleTextPosition {
   std::int32_t character = 0;
 
   /// Whether both are the same.
+  /// \param other The position to compare with.
+  /// \return Whether item and character are equal.
   bool operator==(const AccessibleTextPosition& other) const = default;
 };
 
@@ -163,6 +165,8 @@ struct AccessibleTextSelection {
   AccessibleTextPosition focus;   ///< Where it ends, the caret.
 
   /// Whether both are the same.
+  /// \param other The selection to compare with.
+  /// \return Whether anchor and focus are equal.
   bool operator==(const AccessibleTextSelection& other) const = default;
 };
 
@@ -209,6 +213,8 @@ struct AccessibleInfo {
   std::vector<float> character_widths;
 
   /// Whether all of it is the same.
+  /// \param other The info to compare with.
+  /// \return Whether every member is equal.
   bool operator==(const AccessibleInfo& other) const = default;
 };
 
@@ -223,6 +229,8 @@ struct AccessibleItem {
   std::int32_t parent = -1;
 
   /// Whether all of it is the same.
+  /// \param other The item to compare with.
+  /// \return Whether info, frame and parent are equal.
   bool operator==(const AccessibleItem& other) const = default;
 };
 
@@ -238,6 +246,8 @@ struct AccessibleNode {
   std::vector<std::uint64_t> children;
 
   /// Whether all of it is the same.
+  /// \param other The node to compare with.
+  /// \return Whether id, info, bounds and children are equal.
   bool operator==(const AccessibleNode& other) const = default;
 };
 
@@ -249,19 +259,33 @@ struct LIBNGUI_EXPORT AccessibleTree {
   std::uint64_t focus = 0;
 
   /// The node \a id, nullptr if there is none.
+  /// \param id The node's id (AccessibleNode::id).
+  /// \return The node in #nodes, valid while #nodes is unchanged; nullptr if
+  /// no node has \a id.
   [[nodiscard]] const AccessibleNode* find(std::uint64_t id) const;
   /// The first node called \a name, or nullptr.
+  /// \param name The name to look for, compared exactly with
+  /// AccessibleInfo::name.
+  /// \return The first such node in #nodes, valid while #nodes is unchanged;
+  /// nullptr if there is none.
   [[nodiscard]] const AccessibleNode* find_by_name(std::string_view name) const;
   /// A line per node, indented by depth: role, name, value, states and actions
   /// (the accessibility snapshot). Stable across platforms.
+  /// \return The lines, each ending in a newline, indented by two spaces per
+  /// level, from the first node down its children; empty if there are no
+  /// nodes.
   [[nodiscard]] std::string text() const;
 
   /// Whether nodes and focus are the same (a window passes a tree on only when
   /// it changed).
+  /// \param other The tree to compare with.
+  /// \return Whether nodes and focus are equal.
   bool operator==(const AccessibleTree& other) const = default;
 };
 
 /// The name of \a role in AccessibleTree::text(), e.g. "checkbox".
+/// \param role The role to name.
+/// \return The lowercase name, a static string; "none" for an unknown value.
 LIBNGUI_EXPORT
 std::string_view accessible_role_name(AccessibleRole role);
 

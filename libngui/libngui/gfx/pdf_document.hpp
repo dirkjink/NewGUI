@@ -77,6 +77,11 @@ class LIBNGUI_SKIA_EXPORT PdfDocument {
  public:
   /// A document without pages that \a backend draws and that is written to \a
   /// out; both must outlive it.
+  /// \param backend Draws the lists, with its fonts and images; not owned, must
+  /// outlive the document and not render elsewhere meanwhile.
+  /// \param out Receives the whole PDF at close(); not owned, must outlive the
+  /// document.
+  /// \param options The metadata and the resolution of the document; copied.
   PdfDocument(SkiaBackend& backend, std::ostream& out,
               const PdfOptions& options = {});
   /// close()s it if that has not happened.
@@ -89,6 +94,11 @@ class LIBNGUI_SKIA_EXPORT PdfDocument {
   /// Starts a page of \a size points, ending the open one. invalid_argument for
   /// a size that is not positive or larger than pdf_max_page_size, or for a
   /// closed document.
+  /// \param size The page's width and height in points (1/72 inch); both must
+  /// be positive and at most pdf_max_page_size.
+  /// \return Nothing on success; ErrorCode::invalid_argument for a closed
+  /// document or a size that is not positive or too large,
+  /// ErrorCode::not_supported if Skia cannot begin the page.
   std::expected<void, Error> begin_page(Size size);
   /// Draws \a area of \a list (logical pixels, cut to it) on the open page with
   /// its top left corner at \a at (points), \a points_per_pixel points per
@@ -96,17 +106,32 @@ class LIBNGUI_SKIA_EXPORT PdfDocument {
   /// for an empty or not finite area, a position that is not finite or a factor
   /// that is not positive or, times the resolution in dots per point, not
   /// finite.
+  /// \param list The drawing to place on the page.
+  /// \param area The part of \a list to draw, in the list's logical pixels;
+  /// must be finite and not empty.
+  /// \param at Where the top left corner of \a area goes, in points from the
+  /// page's top left corner; must be finite.
+  /// \param points_per_pixel The size of a logical pixel on the page, in
+  /// points; must be positive.
+  /// \return Nothing on success, or ErrorCode::invalid_argument without an open
+  /// page, for an empty or not finite \a area, a position that is not finite or
+  /// a factor that is not positive or too large for the resolution.
   std::expected<void, Error> draw(
       const DisplayList& list, const Rect& area, Point at,
       float points_per_pixel = pdf_points_per_pixel);
   /// Ends the open page; nothing without one.
+  /// \return Always nothing (success), with or without an open page.
   std::expected<void, Error> end_page();
   /// Ends the open page and writes the document to the stream; a document
   /// without pages has one empty page of 1 × 1 point, as PDF has no empty
   /// documents. io_error if the stream fails; a second close() does nothing.
+  /// \return Nothing on success or if already closed; ErrorCode::io_error if
+  /// writing to the stream failed.
   std::expected<void, Error> close();
 
   /// The pages begun so far.
+  /// \return The number of pages begun so far, including the empty page close()
+  /// adds to a document without pages; 0 for a new document.
   [[nodiscard]] int page_count() const;
 
  private:
@@ -125,6 +150,9 @@ class LIBNGUI_SKIA_EXPORT PdfExportBackend final : public ExportBackend {
  public:
   /// Fonts from \a text (TextSystem::get_default() if nullptr), added before
   /// each export; \a options for the documents.
+  /// \param text The text system whose loaded fonts each export embeds; not
+  /// owned, must outlive the backend; nullptr for TextSystem::get_default().
+  /// \param options The metadata and the resolution of the documents written.
   explicit PdfExportBackend(const text::TextSystem* text = nullptr,
                             PdfOptions options = {});
   ~PdfExportBackend() override;
@@ -134,10 +162,21 @@ class LIBNGUI_SKIA_EXPORT PdfExportBackend final : public ExportBackend {
   PdfExportBackend& operator=(PdfExportBackend&&) = delete;
 
   /// What the Skia backend draws: the core profile, paths and concave polygons.
+  /// \return Caps with bezier_paths and concave_polygons set.
   [[nodiscard]] extension::Caps capabilities() const override;
   /// Writes \a list, cut to \a bounds, as a PDF page. invalid_argument for
   /// empty or not finite bounds, a scale that is not positive or a page larger
   /// than pdf_max_page_size, io_error if \a out fails.
+  /// \param list The drawing to write.
+  /// \param bounds The area of \a list to write, in logical pixels; must be
+  /// finite and not empty. The page is its size times pdf_points_per_pixel
+  /// times the scale of \a options, in points.
+  /// \param out The stream the PDF is written to.
+  /// \param options Only its scale applies; it must be positive.
+  /// \return Nothing on success; ErrorCode::invalid_argument for empty or not
+  /// finite \a bounds, a scale that is not positive or a page larger than
+  /// pdf_max_page_size; ErrorCode::not_supported if Skia cannot begin the page;
+  /// ErrorCode::io_error if \a out fails.
   std::expected<void, Error> write(const DisplayList& list, const Rect& bounds,
                                    std::ostream& out,
                                    const ExportOptions& options) override;
@@ -151,6 +190,15 @@ class LIBNGUI_SKIA_EXPORT PdfExportBackend final : public ExportBackend {
 
 /// \a list as a PDF document of one page over \a bounds, through
 /// PdfExportBackend with \a text (TextSystem::get_default() if nullptr).
+/// \param list The drawing to export.
+/// \param bounds The area of \a list to export, in logical pixels; must be
+/// finite and not empty.
+/// \param options Only its scale applies; it must be positive.
+/// \param text The text system whose loaded fonts are embedded; nullptr for
+/// TextSystem::get_default().
+/// \param pdf The metadata and the resolution of the document.
+/// \return The bytes of the PDF file; the errors of PdfExportBackend::write()
+/// otherwise.
 LIBNGUI_SKIA_EXPORT
 std::expected<std::vector<std::byte>, Error> export_pdf(
     const DisplayList& list, const Rect& bounds,

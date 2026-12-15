@@ -31,6 +31,8 @@ namespace ngui::gfx {
 /// FillRect rect=[0 0 50 50] color=(1 0 0 1) width=1 cap=Butt join=Miter aa=1
 /// StrokeArc oval=[0 0 20 20] start=0 sweep=270 color=(0 0 0 1) width=1 …
 /// \endcode
+/// \param list The list to write, with its nested lists.
+/// \return The text, one line per operation, each ending in a newline.
 LIBNGUI_EXPORT
 std::string dump_text(const DisplayList& list);
 
@@ -40,6 +42,8 @@ std::string dump_text(const DisplayList& list);
 /// nested list as `list`, which is `null` for a list nested deeper than
 /// dump_text() writes. Numbers are rounded like in dump_text(); text is valid
 /// UTF-8 (invalid bytes become U+FFFD).
+/// \param list The list to write, with its nested lists.
+/// \return The JSON document.
 LIBNGUI_EXPORT
 std::string dump_json(const DisplayList& list);
 

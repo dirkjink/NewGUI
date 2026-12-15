@@ -41,19 +41,27 @@ namespace ngui::locale {
 class LIBNGUI_EXPORT LocaleRoster {
  public:
   /// The roster of the process.
+  /// \return The roster; never nullptr and never destroyed.
   static LocaleRoster* get_default();
 
   /// The user's languages, the most preferred first (see the class), or those
   /// set.
+  /// \return The language codes in gettext's form, each followed by its
+  /// language alone; empty if the system names none.
   std::vector<std::string> preferred_languages() const;
   /// Uses \a languages (in gettext's form or as BCP 47 tags) instead of the
   /// system's; empty for the system's again.
+  /// \param languages The languages, the most preferred first; each gets its
+  /// language alone added after it. Empty returns to the system's.
   void set_preferred_languages(std::vector<std::string> languages);
 
   /// The catalog of LIBNGUI_TRANSLATE(); nullptr: none, the texts stay as they
   /// are.
+  /// \return The catalog, shared; nullptr if none is set.
   std::shared_ptr<const Catalog> catalog() const;
   /// Makes \a catalog the one of LIBNGUI_TRANSLATE().
+  /// \param catalog The new catalog, shared with the roster; nullptr for none.
+  /// The one it replaces is kept alive.
   void set_catalog(std::shared_ptr<const Catalog> catalog);
   /// Makes the catalog of \a domain for the first
   /// preferred language that has one the catalog of
@@ -63,11 +71,19 @@ class LIBNGUI_EXPORT LocaleRoster {
   /// English language before any catalog takes none (the
   /// texts are English). not_found, and no catalog, if
   /// none is there.
+  /// \param domain The catalog's name, the file name without ".mo".
+  /// \param directories The directories to search, in order, as UTF-8 paths;
+  /// empty for catalog_directories().
+  /// \return Nothing if a catalog was set (or none is needed for English);
+  /// ErrorCode::not_found if no preferred language has a catalog, and then the
+  /// catalog is unset.
   std::expected<void, Error> load_catalog(
       std::string_view domain, std::vector<std::string> directories = {});
 
   /// Where load_catalog() looks by default: "locale" beside the executable and
   /// "../share/locale" from it.
+  /// \return The two directories as UTF-8 paths; empty if the executable's
+  /// directory is unknown.
   static std::vector<std::string> catalog_directories();
 
  private:

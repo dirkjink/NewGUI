@@ -39,18 +39,32 @@ class LIBNGUI_EXPORT ShapeIterator {
   ShapeIterator& operator=(ShapeIterator&&) = delete;
 
   /// A contour starts at \a point.
+  /// \param point The start of the contour.
   virtual void iterate_move_to(gfx::Point point);
   /// Lines to each of \a points in turn.
+  /// \param points The end points of the lines, in order; each line starts at
+  /// the end of the previous step.
   virtual void iterate_line_to(std::span<const gfx::Point> points);
   /// Cubic Bézier curves, three points each: two control points, then the end.
+  /// \param points The curves' points, a multiple of three: control point 1,
+  /// control point 2, end point for each curve.
   virtual void iterate_bezier_to(std::span<const gfx::Point> points);
   /// The contour is closed.
   virtual void iterate_close();
   /// An elliptical arc to \a point, as arc_to() took it.
+  /// \param rx The ellipse's horizontal radius.
+  /// \param ry The ellipse's vertical radius.
+  /// \param angle The rotation of the ellipse, in radians.
+  /// \param large_arc true for the larger of the two possible arcs, false for
+  /// the smaller one.
+  /// \param counter_clock_wise true if the arc runs against the clock, false if
+  /// with it.
+  /// \param point The end point of the arc.
   virtual void iterate_arc_to(float rx, float ry, float angle, bool large_arc,
                               bool counter_clock_wise, gfx::Point point);
 
   /// Calls the hooks for the steps of \a shape.
+  /// \param shape The shape whose steps are walked through.
   void iterate(const Shape& shape);
 };
 
@@ -59,7 +73,7 @@ class LIBNGUI_EXPORT ShapeIterator {
 /// to_path(); add a translation for Haiku's pen position:
 ///
 /// \code
-/// context.canvas.FillPath(shape.to_path(), gfx::Paint{.color = blue});
+/// context.canvas.fill_path(shape.to_path(), gfx::Paint{.color = blue});
 /// \endcode
 ///
 /// Differences to Haiku: no archiving; building returns nothing (no
@@ -72,43 +86,71 @@ class LIBNGUI_EXPORT Shape {
   /// An empty shape.
   Shape() = default;
   /// A copy.
+  /// \param other The shape to copy.
   Shape(const Shape& other) = default;
   /// Takes over the steps of \a other, which becomes empty.
+  /// \param other The shape to take the steps from; empty afterwards.
   Shape(Shape&& other) noexcept;
   /// Becomes a copy.
+  /// \param other The shape to copy.
+  /// \return This shape.
   Shape& operator=(const Shape& other) = default;
   /// Takes over the steps of \a other, which becomes empty.
+  /// \param other The shape to take the steps from; empty afterwards.
+  /// \return This shape.
   Shape& operator=(Shape&& other) noexcept;
   /// Destroys the steps.
   ~Shape() = default;
 
   /// The same steps and points.
+  /// \param other The shape to compare with.
+  /// \return true if both shapes have the same steps with the same points,
+  /// false otherwise.
   bool operator==(const Shape& other) const;
 
   /// Removes everything.
   void clear();
   /// Takes over the steps of \a other, which becomes empty.
+  /// \param other The shape to take the steps from; empty afterwards.
   void move_from(Shape& other);
   /// The smallest rectangle around the points, control points included; empty
   /// for an empty shape.
+  /// \return The bounds, half-open; empty for an empty shape.
   [[nodiscard]] gfx::Rect bounds() const;
   /// The last point added, (0, 0) for none.
+  /// \return The last point added; (0, 0) for an empty shape.
   [[nodiscard]] gfx::Point current_position() const;
 
   /// Appends the steps of \a other.
+  /// \param other The shape whose steps are appended; may be this shape itself.
   void add_shape(const Shape& other);
   /// Starts a contour; replaces the point of a move_to() right before.
+  /// \param point The start of the new contour.
   void move_to(gfx::Point point);
   /// A line to \a point.
+  /// \param point The end point of the line; it starts at the current position.
   void line_to(gfx::Point point);
   /// A cubic Bézier curve: two control points, then the end.
+  /// \param control_points The first control point, the second control point
+  /// and the end point, in this order.
   void bezier_to(std::span<const gfx::Point, 3> control_points);
   /// A cubic Bézier curve to \a end_point.
+  /// \param control1 The first control point.
+  /// \param control2 The second control point.
+  /// \param end_point The end point of the curve.
   void bezier_to(gfx::Point control1, gfx::Point control2,
                  gfx::Point end_point);
   /// An elliptical arc to \a point, as SVG's "A": radii \a rx and \a ry, the
   /// ellipse turned by \a angle (radians, as Haiku's app_server takes it), the
   /// large or the small one of the two arcs, drawn against or with the clock.
+  /// \param rx The ellipse's horizontal radius; 0 makes the arc a line.
+  /// \param ry The ellipse's vertical radius; 0 makes the arc a line.
+  /// \param angle The rotation of the ellipse, in radians.
+  /// \param large_arc true for the larger of the two possible arcs, false for
+  /// the smaller one.
+  /// \param counter_clock_wise true to draw against the clock, false to draw
+  /// with it.
+  /// \param point The end point of the arc.
   void arc_to(float rx, float ry, float angle, bool large_arc,
               bool counter_clock_wise, gfx::Point point);
   /// Closes the contour; nothing after close() or move_to().
@@ -117,6 +159,7 @@ class LIBNGUI_EXPORT Shape {
   /// NewGUI: the shape as a gfx::Path, arcs as cubic Bézier curves (as SVG's
   /// implementation notes F.6; an arc with a zero radius is a line, one to its
   /// own start nothing).
+  /// \return The path with the same contours; empty for an empty shape.
   [[nodiscard]] gfx::Path to_path() const;
 
  private:

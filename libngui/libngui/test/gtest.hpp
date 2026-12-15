@@ -45,6 +45,11 @@ struct SnapshotOptions {
 };
 
 /// The key of snapshot \a name in the running test.
+/// \param name The snapshot's name; the running test's suite name is put in
+/// front of it in the file name.
+/// \param options Look, backend and scale for the key.
+/// \return The key: the test suite's name and \a name, with the options' look,
+/// backend and scale.
 inline SnapshotKey current_snapshot_key(std::string_view name,
                                         const SnapshotOptions& options) {
   const ::testing::TestInfo* test =
@@ -58,6 +63,13 @@ inline SnapshotKey current_snapshot_key(std::string_view name,
 }
 
 /// \a image against its reference, for LIBNGUI_EXPECT_IMAGE_SNAPSHOT.
+/// \param image The image to compare.
+/// \param name The snapshot's name; the running test's suite name is put in
+/// front of it in the file name.
+/// \param options Look, backend and scale for the file name; for images also
+/// the tolerance.
+/// \return Success if it matches (or update mode wrote the reference), failure
+/// with the message of the comparison otherwise.
 inline ::testing::AssertionResult matches_image_snapshot(
     const Image& image, std::string_view name,
     const SnapshotOptions& options = {}) {
@@ -71,7 +83,14 @@ inline ::testing::AssertionResult matches_image_snapshot(
 }
 
 /// \a bitmap (a snapshot) against its reference, for
-/// * LIBNGUI_EXPECT_IMAGE_SNAPSHOT.
+/// LIBNGUI_EXPECT_IMAGE_SNAPSHOT.
+/// \param bitmap The bitmap to compare.
+/// \param name The snapshot's name; the running test's suite name is put in
+/// front of it in the file name.
+/// \param options Look, backend and scale for the file name; for images also
+/// the tolerance.
+/// \return Success if it matches (or update mode wrote the reference), failure
+/// with the message of the comparison otherwise.
 inline ::testing::AssertionResult matches_image_snapshot(
     const gfx::Bitmap& bitmap, std::string_view name,
     const SnapshotOptions& options = {}) {
@@ -79,8 +98,15 @@ inline ::testing::AssertionResult matches_image_snapshot(
 }
 
 /// A snapshot of \a window (WindowRef::snapshot() at the options' scale)
-///  against its reference, for LIBNGUI_EXPECT_IMAGE_SNAPSHOT
+/// against its reference, for LIBNGUI_EXPECT_IMAGE_SNAPSHOT
 /// (specification 20.5).
+/// \param window The window to take the snapshot of.
+/// \param name The snapshot's name; the running test's suite name is put in
+/// front of it in the file name.
+/// \param options Look, backend and scale for the file name; for images also
+/// the tolerance.
+/// \return Success if it matches (or update mode wrote the reference), failure
+/// with the message of the comparison or of a failed snapshot otherwise.
 inline ::testing::AssertionResult matches_image_snapshot(
     const WindowRef& window, std::string_view name,
     const SnapshotOptions& options = {}) {
@@ -97,6 +123,12 @@ inline ::testing::AssertionResult matches_image_snapshot(
 /// The dump of \a list (dump_text()) against its reference, for
 /// LIBNGUI_EXPECT_LIST_SNAPSHOT. The backend in the file name is "dump" unless
 /// \a options says otherwise.
+/// \param list The display list to dump.
+/// \param name The snapshot's name; the running test's suite name is put in
+/// front of it in the file name.
+/// \param options Look, backend and scale for the file name.
+/// \return Success if it matches (or update mode wrote the reference), failure
+/// with the message of the comparison otherwise.
 inline ::testing::AssertionResult matches_list_snapshot(
     const gfx::DisplayList& list, std::string_view name,
     SnapshotOptions options = {}) {
@@ -117,6 +149,15 @@ inline ::testing::AssertionResult matches_list_snapshot(
 /// LIBNGUI_EXPECT_SVG_SNAPSHOT; the backend in the file name is "svg", the
 /// extension ".svg". Glyph outlines and font names come from \a text
 /// (TextSystem::get_default() if nullptr).
+/// \param list The display list to export.
+/// \param name The snapshot's name; the running test's suite name is put in
+/// front of it in the file name.
+/// \param options Look, backend and scale for the file name.
+/// \param export_options Options of the SVG export; `pretty` is always set.
+/// \param text The text system for glyph outlines and font names; nullptr
+/// for TextSystem::get_default().
+/// \return Success if it matches (or update mode wrote the reference), failure
+/// with the message of the comparison or of a failed export otherwise.
 inline ::testing::AssertionResult matches_svg_snapshot(
     const gfx::DisplayList& list, std::string_view name,
     SnapshotOptions options = {}, gfx::ExportOptions export_options = {},
@@ -140,6 +181,12 @@ inline ::testing::AssertionResult matches_svg_snapshot(
 
 /// The layout of \a window (layout_text()) against its reference, for
 /// LIBNGUI_EXPECT_LAYOUT_SNAPSHOT; the backend in the file name is "layout".
+/// \param window The window whose layout is written out.
+/// \param name The snapshot's name; the running test's suite name is put in
+/// front of it in the file name.
+/// \param options Look, backend and scale for the file name.
+/// \return Success if it matches (or update mode wrote the reference), failure
+/// with the message of the comparison otherwise.
 inline ::testing::AssertionResult matches_layout_snapshot(
     const WindowRef& window, std::string_view name,
     SnapshotOptions options = {}) {
@@ -158,6 +205,12 @@ inline ::testing::AssertionResult matches_layout_snapshot(
 /// The accessibility tree of \a window (AccessibleTree::text()) against its
 ///  reference, for LIBNGUI_EXPECT_ACCESSIBILITY_SNAPSHOT; the backend in the
 /// file name is "a11y".
+/// \param window The window whose accessibility tree is written out.
+/// \param name The snapshot's name; the running test's suite name is put in
+/// front of it in the file name.
+/// \param options Look, backend and scale for the file name.
+/// \return Success if it matches (or update mode wrote the reference), failure
+/// with the message of the comparison otherwise.
 inline ::testing::AssertionResult matches_accessibility_snapshot(
     const WindowRef& window, std::string_view name,
     SnapshotOptions options = {}) {
@@ -175,6 +228,9 @@ inline ::testing::AssertionResult matches_accessibility_snapshot(
 
 /// Whether \a report has no errors, for LIBNGUI_EXPECT_LINT_CLEAN; lists them
 /// otherwise (warnings too).
+/// \param report The report of a layout lint.
+/// \return Success with the report's text if it has no errors, failure with
+/// it otherwise.
 inline ::testing::AssertionResult has_no_lint_errors(const LintReport& report) {
   if (!report.has_errors()) {
     return ::testing::AssertionSuccess() << report.text();

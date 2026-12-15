@@ -33,21 +33,37 @@ struct LIBNGUI_EXPORT Color {
   /// Uninitialized, as a float is; `Color{}` is transparent black.
   constexpr Color() = default;
   /// The color with the components \a r, \a g, \a b and the alpha \a a.
+  /// \param r Red, sRGB-encoded in `[0, 1]`.
+  /// \param g Green, sRGB-encoded in `[0, 1]`.
+  /// \param b Blue, sRGB-encoded in `[0, 1]`.
+  /// \param a Alpha in `[0, 1]`; 1 is opaque.
   constexpr Color(float r, float g, float b, float a)
       : r(r), g(g), b(b), a(a) {}
 
   /// Converts 8-bit components, `value / 255`.
+  /// \param red Red, sRGB-encoded in `[0, 255]`.
+  /// \param green Green, sRGB-encoded in `[0, 255]`.
+  /// \param blue Blue, sRGB-encoded in `[0, 255]`.
+  /// \param alpha Alpha in `[0, 255]`; 255 (the default) is opaque.
+  /// \return The color with components in `[0, 1]`.
   static constexpr Color from_rgba8(std::uint8_t red, std::uint8_t green,
                                     std::uint8_t blue,
                                     std::uint8_t alpha = 255);
 
   /// Exact comparison of all components.
+  /// \param other The color to compare with.
+  /// \return true if all four components are equal.
   constexpr bool operator==(const Color& other) const = default;
 
   /// Every component is a number in `[0, 1]`.
+  /// \return true if all four components lie in `[0, 1]`; false if one is
+  /// out of range or NaN.
   [[nodiscard]] bool is_valid() const;
 
   /// The same color with the alpha \a alpha.
+  /// \param alpha The new alpha in `[0, 1]`; 1 is opaque.
+  /// \return A copy with \a alpha replacing the alpha; red, green and blue
+  /// unchanged.
   [[nodiscard]] constexpr Color with_alpha(float alpha) const;
 };
 

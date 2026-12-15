@@ -43,11 +43,21 @@ class LIBNGUI_EXPORT SvgExportBackend final : public ExportBackend {
  public:
   /// Glyphs from \a text (outlines, family names); TextSystem::get_default() if
   /// nullptr.
+  /// \param text The text system for glyph outlines and family names, or
+  /// nullptr for the default; not owned, it must outlive the backend.
   explicit SvgExportBackend(const text::TextSystem* text = nullptr);
 
   /// The core profile, Bézier paths and concave polygons.
+  /// \return The capabilities: core, `bezier_paths` and `concave_polygons`.
   [[nodiscard]] extension::Caps capabilities() const override;
   /// Writes \a list as SVG.
+  /// \param list The list to write.
+  /// \param bounds The area to export, in logical pixels; becomes the viewBox.
+  /// \param out The stream the SVG document is written to.
+  /// \param options The scale and the text mode.
+  /// \return Nothing on success; ErrorCode::invalid_argument for empty or
+  /// non-finite \a bounds or a scale that is not positive and finite,
+  /// ErrorCode::io_error if \a out fails.
   std::expected<void, Error> write(const DisplayList& list, const Rect& bounds,
                                    std::ostream& out,
                                    const ExportOptions& options) override;
@@ -58,6 +68,12 @@ class LIBNGUI_EXPORT SvgExportBackend final : public ExportBackend {
 
 /// \a list as an SVG document of \a bounds, through SvgExportBackend with \a
 /// text (TextSystem::get_default() if nullptr).
+/// \param list The list to export.
+/// \param bounds The area to export, in logical pixels; becomes the viewBox.
+/// \param options The scale and the text mode.
+/// \param text The text system for glyphs, or nullptr for the default.
+/// \return The SVG document; ErrorCode::invalid_argument for empty bounds or
+/// a scale that is not positive.
 LIBNGUI_EXPORT
 std::expected<std::string, Error> export_svg(
     const DisplayList& list, const Rect& bounds,

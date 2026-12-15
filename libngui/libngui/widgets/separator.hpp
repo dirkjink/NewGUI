@@ -35,9 +35,16 @@ namespace ngui::widgets {
 class LIBNGUI_EXPORT Separator : public View {
  public:
   /// A line without a label.
+  /// \param orientation Horizontal or vertical.
+  /// \param border The line's style; plain by default.
   explicit Separator(layout::Orientation orientation,
                      BorderStyle border = BorderStyle::plain);
   /// A line named \a name with \a label.
+  /// \param name Its name, as find_view() and scripting look it up.
+  /// \param label The label string, drawn in the bold font; empty for none.
+  /// \param orientation Horizontal or vertical.
+  /// \param border The line's style.
+  /// \param alignment Where the label goes, see set_alignment().
   Separator(std::string_view name, std::string_view label,
             layout::Orientation orientation = layout::Orientation::horizontal,
             BorderStyle border = BorderStyle::fancy,
@@ -45,6 +52,12 @@ class LIBNGUI_EXPORT Separator : public View {
                 .horizontal = layout::HorizontalAlignment::center,
                 .vertical = layout::VerticalAlignment::middle});
   /// A line named \a name with \a label_view in it.
+  /// \param name Its name, as find_view() and scripting look it up.
+  /// \param label_view The label view; the separator takes ownership. May be
+  /// nullptr.
+  /// \param orientation Horizontal or vertical.
+  /// \param border The line's style.
+  /// \param alignment Where the label goes, see set_alignment().
   Separator(std::string_view name, std::unique_ptr<View> label_view,
             layout::Orientation orientation = layout::Orientation::horizontal,
             BorderStyle border = BorderStyle::fancy,
@@ -52,6 +65,10 @@ class LIBNGUI_EXPORT Separator : public View {
                 .horizontal = layout::HorizontalAlignment::center,
                 .vertical = layout::VerticalAlignment::middle});
   /// An unnamed line with \a label.
+  /// \param label The label string, drawn in the bold font; empty for none.
+  /// \param orientation Horizontal or vertical.
+  /// \param border The line's style.
+  /// \param alignment Where the label goes, see set_alignment().
   explicit Separator(
       std::string_view label = {},
       layout::Orientation orientation = layout::Orientation::horizontal,
@@ -60,6 +77,11 @@ class LIBNGUI_EXPORT Separator : public View {
           .horizontal = layout::HorizontalAlignment::center,
           .vertical = layout::VerticalAlignment::middle});
   /// An unnamed line with \a label_view in it.
+  /// \param label_view The label view; the separator takes ownership. May be
+  /// nullptr.
+  /// \param orientation Horizontal or vertical.
+  /// \param border The line's style.
+  /// \param alignment Where the label goes, see set_alignment().
   explicit Separator(
       std::unique_ptr<View> label_view,
       layout::Orientation orientation = layout::Orientation::horizontal,
@@ -69,42 +91,67 @@ class LIBNGUI_EXPORT Separator : public View {
           .vertical = layout::VerticalAlignment::middle});
 
   /// The line, interrupted by the label.
+  /// \param context The canvas, look and environment to draw with, valid for
+  /// this call only.
   void draw(look::DrawContext& context) override;
   /// The label's size plus 5 pixels at each end.
+  /// \param width Receives the preferred width, in logical pixels; may be
+  /// nullptr.
+  /// \param height Receives the preferred height, in logical pixels; may be
+  /// nullptr.
   void get_preferred_size(float* width, float* height) override;
   /// The preferred size.
+  /// \return The minimum size, in logical pixels, unless set explicitly.
   gfx::Size min_size() override;
   /// Unlimited along the line.
+  /// \return The maximum size, in logical pixels: unlimited along the line,
+  /// min_size() across it, unless set explicitly.
   gfx::Size max_size() override;
   /// The preferred size.
+  /// \return The preferred size, in logical pixels, unless set explicitly.
   gfx::Size preferred_size() override;
 
   /// Horizontal or vertical.
+  /// \param orientation The new orientation.
   void set_orientation(layout::Orientation orientation);
   /// Its orientation.
+  /// \return Horizontal or vertical.
   [[nodiscard]] layout::Orientation orientation() const;
   /// Where the label goes: the horizontal part for a horizontal line, the
   /// vertical part for a vertical one.
+  /// \param alignment The label's alignment; only the part along the line is
+  /// used.
   void set_alignment(layout::Alignment alignment);
   /// Where the label goes.
+  /// \return The alignment as set; centered by default.
   [[nodiscard]] layout::Alignment alignment() const;
   /// Plain, fancy or no line.
+  /// \param border The line's style: plain (one pixel), fancy (two) or none.
   void set_border_style(BorderStyle border);
   /// The line's style.
+  /// \return Plain, fancy or none.
   [[nodiscard]] BorderStyle border_style() const;
   /// A label string; empty for none.
+  /// \param label The label string, drawn in the bold font; empty for none.
   void set_label(std::string_view label);
   /// A label view, placed at its maximum size by the alignment; nullptr for
   /// none. Returns the previous one.
+  /// \param label_view The new label view, added as a child; the separator
+  /// takes ownership. nullptr for none.
+  /// \return The previous label view, removed from the separator; nullptr if
+  /// there was none. \a label_view itself if it is the current one.
   std::unique_ptr<View> set_label(std::unique_ptr<View> label_view);
   /// The label string, empty if there is none.
+  /// \return The label string; empty if there is none.
   [[nodiscard]] const std::string& label() const;
   /// The label view, or nullptr.
+  /// \return The label view, owned by the separator; nullptr if there is none.
   [[nodiscard]] View* label_view() const;
 
   // Accessibility
   /// With a label string: role label, named by it; otherwise not exposed (a
   /// line is decoration).
+  /// \param info Receives the description; nothing happens for nullptr.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
 
  protected:

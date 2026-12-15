@@ -45,6 +45,8 @@ struct Caps {
   bool linear_blending = false;
 
   /// All flags equal.
+  /// \param other The capabilities to compare with.
+  /// \return Whether every flag is the same in both.
   bool operator==(const Caps& other) const = default;
 };
 
@@ -79,6 +81,8 @@ struct LIBNGUI_EXPORT PixelData {
   std::span<const std::uint8_t> bytes;
 
   /// Positive extent, a sufficient stride, enough bytes.
+  /// \return true if width and height are positive, the stride holds a row
+  /// and \a bytes holds all rows; false otherwise.
   [[nodiscard]] bool is_valid() const;
 };
 
@@ -112,16 +116,22 @@ class LIBNGUI_EXPORT Surface {
   Surface& operator=(Surface&&) = delete;
 
   /// Size in device pixels.
+  /// \return The width and height, in device pixels.
   [[nodiscard]] virtual Size device_size() const = 0;
   /// Device pixels per logical pixel, > 0.
+  /// \return The scale, device pixels per logical pixel; greater than 0.
   [[nodiscard]] virtual float scale() const = 0;
   /// CPU or GPU.
+  /// \return Whether the CPU or the GPU renders it.
   [[nodiscard]] virtual SurfaceKind kind() const = 0;
   /// The pixels of a CPU surface; nothing for a GPU surface or a backend that
   /// does not rasterize.
+  /// \return Read access to the pixels, valid until the next frame or resize;
+  /// std::nullopt for a GPU surface or a backend that does not rasterize.
   [[nodiscard]] virtual std::optional<CpuPixels> pixels() const = 0;
 
   /// device_size() divided by scale().
+  /// \return The size, in logical pixels.
   [[nodiscard]] Size logical_size() const;
 };
 
@@ -160,38 +170,64 @@ class LIBNGUI_EXPORT Backend {
   Backend& operator=(Backend&&) = delete;
 
   /// What this backend supports.
+  /// \return The flags of what it supports beyond the core profile.
   [[nodiscard]] virtual Caps capabilities() const = 0;
 
   /// A resource for \a pixels; 0 if it cannot be created. Thread-safe.
+  /// \param pixels The image, borrowed for the call.
+  /// \return The backend's own handle for the image; 0 if it cannot be
+  /// created.
   virtual ImageHandle create_image(const PixelData& pixels) = 0;
   /// Frees the resource \a image. Thread-safe.
+  /// \param image A handle create_image() of this backend returned.
   virtual void release_image(ImageHandle image) = 0;
 
   /// Makes face \a face_index of \a font_file (0 unless it is a collection) the
   /// font of the glyph runs in \a font, replacing an earlier one; false if the
   /// backend cannot read it. The bytes are only borrowed for the call. By
   /// default false: a backend that does not draw text keeps it. Thread-safe.
+  /// \param font The id the glyph runs use for the font.
+  /// \param font_file The bytes of the font file, borrowed for the call.
+  /// \param face_index The face in a collection; 0 for a single font.
+  /// \return true if the backend took the font, false if it cannot read it
+  /// (always false by default).
   virtual bool add_font(FontId font, std::span<const std::byte> font_file,
                         std::uint32_t face_index = 0);
   /// \a pixels as a PNG file, by the backend's encoder (specification 19.1,
   /// S4); not_supported by default. Thread-safe.
+  /// \param pixels The image to encode, borrowed for the call.
+  /// \return The bytes of the PNG file, or an Error; ErrorCode::not_supported
+  /// by default.
   virtual std::expected<std::vector<std::byte>, Error> encode_png(
       const PixelData& pixels);
 
   /// How the frames begun from now on blend; a surface made for the other way
   /// is adapted at begin_frame(). Ignored by default: a backend without
   /// Caps::linear_blending blends Encoded. Render thread only.
+  /// \param blending Whether to blend in the encoded values or in linear
+  /// light.
   virtual void set_blending(Blending blending);
   /// A surface for \a window; nullptr if \a kind is not supported. Render
   /// thread only.
+  /// \param window The platform's window the surface shows in.
+  /// \param kind Whether the CPU or the GPU renders the surface.
+  /// \return The new surface, shared; nullptr if \a kind is not supported.
   virtual SurfaceRef create_window_surface(const NativeWindow& window,
                                            SurfaceKind kind) = 0;
   /// A CPU surface without a window, for tests.
+  /// \param device The size, in device pixels.
+  /// \param scale Device pixels per logical pixel, greater than 0.
+  /// \return The new surface, shared.
   virtual SurfaceRef create_offscreen_surface(Size device, float scale) = 0;
   /// Changes size and scale of \a surface.
+  /// \param surface A surface of this backend.
+  /// \param device The new size, in device pixels.
+  /// \param scale The new device pixels per logical pixel, greater than 0.
   virtual void resize_surface(Surface& surface, Size device, float scale) = 0;
 
   /// Starts a frame on \a surface, cleared to \a clear.
+  /// \param surface The surface to render into, of this backend.
+  /// \param clear The color the whole surface is cleared to.
   virtual void begin_frame(Surface& surface, const Color& clear) = 0;
   /// Starts a frame that draws only \a damage anew (logical rectangles at the
   /// surface's scale, rounded outwards to device pixels): cleared to \a clear
@@ -199,11 +235,19 @@ class LIBNGUI_EXPORT Backend {
   /// the frames before (specification 24.12). The caller draws the whole
   /// surface after making or resizing it. By default, and for an empty \a
   /// damage, begin_frame(): a backend may always draw more than \a damage.
+  /// \param surface The surface to render into, of this backend.
+  /// \param clear The color the damaged area is cleared to.
+  /// \param damage The rectangles to draw anew, in logical pixels; empty for
+  /// the whole surface.
   virtual void begin_partial_frame(Surface& surface, const Color& clear,
                                    std::span<const Rect> damage);
   /// Renders \a list at \a offset into the current frame.
+  /// \param list The display list to render.
+  /// \param offset Where the list's origin goes on the surface, in logical
+  /// pixels.
   virtual void render(const DisplayList& list, Point offset) = 0;
   /// Ends the frame and presents it.
+  /// \param surface The surface the frame was begun on.
   virtual void end_frame(Surface& surface) = 0;
 };
 

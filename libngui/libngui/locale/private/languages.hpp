@@ -22,7 +22,7 @@ std::vector<std::string> with_fallbacks(
 
 /// The languages of the environment variables, as gettext reads them: \a ngui
 /// (NGUI_LANGUAGE) first, else \a language (LANGUAGE) unless the locale (the
-/// first of \a lcAll, \a lcMessages, \a lang that is set) is "C", else that
+/// first of \a lc_all, \a lc_messages, \a lang that is set) is "C", else that
 /// locale. Lists are separated by ":".
 std::vector<std::string> languages_from_environment(
     std::string_view ngui, std::string_view language, std::string_view lc_all,

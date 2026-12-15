@@ -79,6 +79,8 @@ struct SystemMenuItem {
   std::vector<SystemMenuItem> items{};  ///< The items of its submenu.
 
   /// Everything the same.
+  /// \param other The item to compare with.
+  /// \return Whether all fields, the submenu's items included, are equal.
   bool operator==(const SystemMenuItem& other) const = default;
 };
 
@@ -105,6 +107,8 @@ struct DragItem {
   std::vector<std::byte> data{};  ///< The bytes.
 
   /// Same type and bytes.
+  /// \param other The item to compare with.
+  /// \return Whether the MIME types and the bytes are equal.
   bool operator==(const DragItem& other) const = default;
 };
 
@@ -162,6 +166,8 @@ struct WindowFrameArea {
   WindowFrameHit hit = WindowFrameHit::move;  ///< What a press does.
 
   /// Same area, same action.
+  /// \param other The area to compare with.
+  /// \return Whether the rectangles and the actions are equal.
   bool operator==(const WindowFrameArea& other) const = default;
 };
 
@@ -177,6 +183,8 @@ struct MaterialArea {
   bool dark = false;
 
   /// Same area, same material.
+  /// \param other The area to compare with.
+  /// \return Whether rectangle, radius, material and variant are equal.
   bool operator==(const MaterialArea& other) const = default;
 };
 
@@ -205,8 +213,9 @@ struct WindowFrameLayout {
 /// the main thread where the window system needs that.
 class LIBNGUI_EXPORT PlatformWindow {
  public:
-  /// Closes the window.
+  /// A window of the platform; Platform::create_platform_window() makes them.
   PlatformWindow() = default;
+  /// Closes the window.
   virtual ~PlatformWindow() = default;
   PlatformWindow(const PlatformWindow&) = delete;
   PlatformWindow& operator=(const PlatformWindow&) = delete;
@@ -214,49 +223,70 @@ class LIBNGUI_EXPORT PlatformWindow {
   PlatformWindow& operator=(PlatformWindow&&) = delete;
 
   /// Changes the title.
+  /// \param title The new title, UTF-8.
   virtual void set_title(std::string_view title) = 0;
   /// Makes it visible.
   virtual void show() = 0;
   /// Hides it.
   virtual void hide() = 0;
   /// Moves the content area's left top corner.
+  /// \param where The new left top corner, in logical pixels on the desktop.
   virtual void move_to(gfx::Point where) = 0;
   /// Changes the size of the content area.
+  /// \param size The new size of the content area, in logical pixels.
   virtual void resize_to(gfx::Size size) = 0;
   /// The smallest and largest size the user may give the content area
   /// (Window::set_size_limits()); sizes of layout::size_unlimited or more mean
   /// no limit.
+  /// \param min The smallest size, in logical pixels.
+  /// \param max The largest size, in logical pixels.
   virtual void set_size_limits(gfx::Size min, gfx::Size max) = 0;
   /// The content area, logical pixels on the desktop.
+  /// \return The content area, in logical pixels on the desktop.
   [[nodiscard]] virtual gfx::Rect frame() const = 0;
   /// The window with the window system's frame around the content area, if the
   /// window system tells it; nullopt by default.
+  /// \return The window with its frame, in logical pixels on the desktop;
+  /// std::nullopt if the window system does not tell it.
   [[nodiscard]] virtual std::optional<gfx::Rect> outer_frame() const;
   /// Device pixels per logical pixel.
+  /// \return The scale, device pixels per logical pixel.
   [[nodiscard]] virtual float scale() const = 0;
   /// For Backend::create_window_surface().
+  /// \return The native window that a backend makes its surface for.
   [[nodiscard]] virtual gfx::extension::NativeWindow native() const = 0;
   /// Where its events go from now on.
+  /// \param target Where its events go; an invalid messenger for nowhere.
   virtual void set_target(Messenger target) = 0;
   /// Raises it and gives it the focus, as far as the window system lets a
   /// program do that. Nothing by default.
   virtual void activate();
   /// Above all other windows, also of other programs (a floating window), or
   /// not. Nothing by default.
+  /// \param on_top true to keep it above all other windows, false for a
+  /// normal window.
   virtual void set_always_on_top(bool on_top);
   /// With or without the window system's frame (WindowSpec::decorated), after
   /// it was made. Nothing by default.
+  /// \param decorated true for the window system's frame, false for none.
   virtual void set_decorated(bool decorated);
   /// Minimizes it, or with false brings it back. The window system answers with
   /// msg_minimize. Nothing by default.
+  /// \param minimize true to minimize it, false to bring it back.
   virtual void minimize(bool minimize);
   /// Puts it right behind \a other, a window of the same platform, or with
   /// nullptr behind all windows, as far as the window system lets a program; \a
   /// other is valid only during the call. not_supported by default and where
   /// the window system does not let a program restack its windows (Wayland).
+  /// \param other The window to go behind, not owned; nullptr for behind all
+  /// windows.
+  /// \return Nothing on success; ErrorCode::not_supported as above.
   virtual std::expected<void, Error> send_behind(PlatformWindow* other);
   /// Where text is typed, in window coordinates, and the cursor's offset in it:
   /// input methods show their candidates there. Nothing by default.
+  /// \param rect The area where text is typed, in window coordinates.
+  /// \param cursor The cursor's offset in \a rect, in logical pixels from its
+  /// left.
   virtual void set_text_input_area(gfx::Rect rect, std::int32_t cursor);
   /// Ends an input method's composition, dropping its text. Nothing by default.
   virtual void clear_composition();
@@ -264,13 +294,18 @@ class LIBNGUI_EXPORT PlatformWindow {
   /// the window passes its accessibility tree on when it changes. False by
   /// default. A platform that begins to listen sends accessibility_requested to
   /// the target; actions come as accessible_action.
+  /// \return true while assistive technology listens, false otherwise.
   [[nodiscard]] virtual bool is_accessibility_active() const;
   /// The window's accessibility tree, from the window's thread, while
   /// is_accessibility_active(). Nothing by default.
+  /// \param tree The whole accessibility tree of the window.
   virtual void update_accessibility(const accessibility::AccessibleTree& tree);
   /// Shows the \a dirty device-pixel areas of \a pixels, a CPU surface of the
   /// window's size (the CPU presenter, specification 12). The pixels are copied
   /// before it returns.
+  /// \param pixels The CPU surface to show, borrowed for the call.
+  /// \param dirty The areas to show anew, in device pixels.
+  /// \return Nothing on success, or the error of the window system.
   virtual std::expected<void, Error> present(
       const gfx::extension::CpuPixels& pixels,
       std::span<const gfx::IntRect> dirty) = 0;
@@ -281,41 +316,55 @@ class LIBNGUI_EXPORT PlatformWindow {
   /// Whether the platform renders this window's frames itself (e.g. on the
   /// GPU), so that the window calls present_list() instead of present(); false
   /// by default.
+  /// \return true if the platform renders the DisplayLists, false if the
+  /// window presents pixels.
   [[nodiscard]] virtual bool draws_lists() const;
   /// Shows \a frame, the whole content area in logical pixels, on \a clear,
   /// rendered by the platform at the window's scale; from the window's thread,
   /// the list is kept. not_supported by default.
+  /// \param frame The frame's DisplayList, shared; the platform keeps it.
+  /// \param clear The color behind the list.
+  /// \return Nothing on success; ErrorCode::not_supported by default.
   virtual std::expected<void, Error> present_list(gfx::DisplayListRef frame,
                                                   const gfx::Color& clear);
   /// What the window shows of the last present_list()
   /// (Window::capture_frame()). not_supported by default.
+  /// \return The pixels shown; ErrorCode::not_supported by default.
   virtual std::expected<ShownFrame, Error> read_shown_frame();
 
   /// Whether a drag can go on to other applications (start_system_drag());
   /// false by default.
+  /// \return true if start_system_drag() works here, false otherwise.
   [[nodiscard]] virtual bool can_drag_to_system() const;
   /// Hands a drag that left the application's windows to the system: \a items
   /// go to the program it is dropped on, from the main thread, while the mouse
   /// button is down (module P4). The window then gets a msg_mouse_up when it
   /// ends. not_supported by default.
+  /// \param items The data to drag, one item per MIME type.
+  /// \return Nothing if the system took the drag; ErrorCode::not_supported by
+  /// default.
   virtual std::expected<void, Error> start_system_drag(
       std::vector<DragItem> items);
 
   /// Whether the window's menus belong in a menu bar of the system (macOS,
   /// module P3): its key menu bar then hides and passes its menus on. False by
   /// default.
+  /// \return true if the menus go to the system menu bar, false otherwise.
   [[nodiscard]] virtual bool has_system_menu_bar() const;
   /// The window's menus for the system menu bar, empty for none; shown while
   /// the window is the one in front. Ignored by default.
+  /// \param menus The menus of the bar, each with its items; empty for none.
   virtual void set_system_menu_bar(std::vector<SystemMenuItem> menus);
   /// The frame its Window draws around the content (WindowFrames::look): mouse
-  /// positions come in window coordinates, the content at layout.contentOffset.
-  /// Ignored by default.
+  /// positions come in window coordinates, the content at
+  /// layout.content_offset. Ignored by default.
+  /// \param layout Where the content lies and which areas the frame covers.
   virtual void set_frame_layout(const WindowFrameLayout& layout);
   /// NewGUI (18.20): the window system draws these materials behind the
   /// window's pixels, which show them where they are translucent; none for an
   /// empty \a areas. Only for a transparent window (WindowSpec::transparent),
   /// where Platform::has_materials(). Ignored by default.
+  /// \param areas The areas and their materials; empty for none.
   virtual void set_materials(const std::vector<MaterialArea>& areas);
 };
 
@@ -332,6 +381,8 @@ struct CursorImage {
   std::vector<std::uint8_t> rgba;  ///< `width * height * 4` bytes.
 
   /// Same size, hot spot and pixels.
+  /// \param other The image to compare with.
+  /// \return Whether size, hot spot and pixels are equal.
   bool operator==(const CursorImage& other) const = default;
 };
 
@@ -344,6 +395,9 @@ struct LIBNGUI_EXPORT CursorSpec {
   std::shared_ptr<const CursorImage> image;
 
   /// The same system cursor, or images with the same pixels.
+  /// \param other The cursor to compare with.
+  /// \return Whether both show the same system cursor or images with the same
+  /// pixels.
   bool operator==(const CursorSpec& other) const;
 };
 
@@ -454,11 +508,16 @@ class LIBNGUI_EXPORT Platform {
   Platform& operator=(Platform&&) = delete;
 
   /// Its id, e.g. "sdl3", "headless".
+  /// \return The platform's id; lives as long as the platform.
   [[nodiscard]] virtual std::string_view name() const = 0;
   /// A new, hidden window.
+  /// \param spec What the window looks like and where its events go.
+  /// \return The window, owned by the caller, or the error of the window
+  /// system.
   virtual std::expected<std::unique_ptr<PlatformWindow>, Error>
   create_platform_window(const WindowSpec& spec) = 0;
   /// The screens, the primary one first.
+  /// \return The screens; the primary one first.
   [[nodiscard]] virtual std::vector<DisplayInfo> displays() const = 0;
 
   /// Delivers the pending events as messages and runs the work queued for the
@@ -476,40 +535,60 @@ class LIBNGUI_EXPORT Platform {
 
   /// Puts \a data on the system clipboard; from any thread. not_supported by
   /// default.
+  /// \param data The data, one entry per MIME type.
+  /// \return Nothing on success; ErrorCode::not_supported by default.
   virtual std::expected<void, Error> set_clipboard(const ClipboardData& data);
   /// What the system clipboard holds; from any thread. not_supported by
+  /// default.
+  /// \return The data, one entry per MIME type; ErrorCode::not_supported by
   /// default.
   [[nodiscard]] virtual std::expected<ClipboardData, Error> clipboard() const;
 
   /// Shows \a cursor for the mouse; from any thread. Nothing by default.
+  /// \param cursor The system cursor or image to show.
   virtual void set_cursor(const CursorSpec& cursor);
   /// Shows or hides the mouse cursor; from any thread. Nothing by default.
+  /// \param visible true to show the cursor, false to hide it.
   virtual void set_cursor_visible(bool visible);
 
   /// Shows the system's file dialog and returns at once; \a done gets the
   /// result later, on any thread. From any thread. not_supported by default.
+  /// \param spec What the dialog asks for.
+  /// \param done Called once with the chosen paths, empty if canceled, or an
+  /// error.
+  /// \return Nothing if the dialog was shown; ErrorCode::not_supported by
+  /// default.
   virtual std::expected<void, Error> show_file_dialog(
       const FileDialogSpec& spec, std::function<void(FileDialogResult)> done);
 
   /// Light or dark as the user chose for the system; system_colors_changed to
   /// the application when it changes. Unknown by default.
+  /// \return The scheme; SystemColorScheme::unknown if the system does not
+  /// say.
   [[nodiscard]] virtual SystemColorScheme color_scheme() const;
   /// The accent color the user chose for the system; system_colors_changed to
   /// the application when it changes. std::nullopt (none) by default.
+  /// \return The accent color; std::nullopt if the system has none.
   [[nodiscard]] virtual std::optional<gfx::Color> accent_color() const;
   /// Whether windows may be transparent (WindowSpec:: transparent), for the
   /// frames NewGUI draws. False by default.
+  /// \return true if windows may be transparent, false otherwise.
   [[nodiscard]] virtual bool has_transparent_windows() const;
   /// NewGUI (18.20): whether the window system draws materials behind
   /// transparent windows (PlatformWindow::set_materials()). False by default.
+  /// \return true if the window system draws materials, false otherwise.
   [[nodiscard]] virtual bool has_materials() const;
   /// Hands \a spec to the system's notifications and returns at once; a click
   /// later sends its on_click to its target. From any thread. not_supported by
+  /// default.
+  /// \param spec The notification.
+  /// \return Nothing if the system took it; ErrorCode::not_supported by
   /// default.
   virtual std::expected<void, Error> show_notification(
       const NotificationSpec& spec);
   /// What the desktop knows the application by, for the windows that open after
   /// it and the notifications. Nothing by default.
+  /// \param metadata The application's name, version and ID.
   virtual void set_app_metadata(const AppMetadata& metadata);
 };
 
@@ -522,6 +601,7 @@ class LIBNGUI_EXPORT Platform {
 /// Clipboard, the cursor functions, FilePanel::show(), the windows) therefore
 /// hold the platform for the length of their call: the end of run() waits for
 /// them, and once it has begun they do nothing, or return not_supported.
+/// \return The platform, not owned by the caller; nullptr without one.
 LIBNGUI_EXPORT
 Platform* current();
 

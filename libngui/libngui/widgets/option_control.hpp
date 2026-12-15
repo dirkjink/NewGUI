@@ -21,7 +21,7 @@
 
 namespace ngui::widgets {
 
-/// What an option of a OptionControl sends to it: its value as "be:value"
+/// What an option of an OptionControl sends to it: its value as "be:value"
 /// (Haiku's B_OPTION_CONTROL_VALUE).
 inline constexpr std::uint32_t option_control_value = four_char_code("_BMV");
 
@@ -36,44 +36,89 @@ inline constexpr std::uint32_t option_control_value = four_char_code("_BMV");
 class LIBNGUI_EXPORT OptionControl : public Control {
  public:
   /// A control at \a frame that sends \a message.
+  /// \param frame Its frame, in the future parent's coordinates.
+  /// \param name Its name, as find_view() and scripting look it up.
+  /// \param label The label; empty for none.
+  /// \param message The message it sends when an option is chosen; the control
+  /// owns it. nullptr for none.
+  /// \param resizing_mode How it follows its parent's size (resizing_mode()).
+  /// \param flags What it asks of its window (flags()).
   OptionControl(gfx::Rect frame, std::string_view name, std::string_view label,
                 std::unique_ptr<Message> message,
                 ResizingMode resizing_mode = follow_left_top,
                 ViewFlags flags = ViewFlag::will_draw);
   /// A control for a layout.
+  /// \param name Its name, as find_view() and scripting look it up.
+  /// \param label The label; empty for none.
+  /// \param message The message it sends when an option is chosen; the control
+  /// owns it. nullptr for none.
+  /// \param flags What it asks of its window (flags()).
   OptionControl(std::string_view name, std::string_view label,
                 std::unique_ptr<Message> message,
                 ViewFlags flags = ViewFlag::will_draw);
 
   /// option_control_value: takes its "be:value" and invokes; otherwise as
   /// Control's.
+  /// \param message The message to handle; owned by the looper, not nullptr. An
+  /// option_control_value without "be:value" is ignored.
   void message_received(Message* message) override;
 
   /// Adds an option after the last.
+  /// \param name The option's name, shown to the user.
+  /// \param value The value the control takes when the option is chosen.
+  /// \return Nothing on success; the error of add_option_at() otherwise.
   std::expected<void, Error> add_option(std::string_view name,
                                         std::int32_t value);
   /// The option at \a index; false if there is none.
+  /// \param index The option's index, from 0.
+  /// \param name Receives the option's name, valid until the option changes;
+  /// may be nullptr.
+  /// \param value Receives the option's value; may be nullptr.
+  /// \return true if there is an option at \a index, false otherwise (then
+  /// nothing is written).
   virtual bool get_option_at(std::int32_t index, std::string_view* name,
                              std::int32_t* value) = 0;
   /// Removes the option at \a index.
+  /// \param index The option's index, from 0; nothing happens if there is none.
   virtual void remove_option_at(std::int32_t index) = 0;
   /// How many options there are.
+  /// \return The number of options; 0 for none.
   [[nodiscard]] virtual std::int32_t count_options() const = 0;
   /// Adds an option at \a index (0 to count_options()).
+  /// \param name The option's name, shown to the user.
+  /// \param value The value the control takes when the option is chosen.
+  /// \param index Where to insert the option, from 0 to count_options().
+  /// \return Nothing on success; ErrorCode::out_of_range if \a index is outside
+  /// 0 to count_options(), or another error if the option cannot be added.
   virtual std::expected<void, Error> add_option_at(std::string_view name,
                                                    std::int32_t value,
                                                    std::int32_t index) = 0;
   /// The index of the chosen option, -1 if none.
+  /// \param name Receives the chosen option's name, valid until the option
+  /// changes; may be nullptr.
+  /// \param value Receives the chosen option's value; may be nullptr.
+  /// \return The index of the chosen option, from 0; -1 if none is chosen (then
+  /// nothing is written).
   virtual std::int32_t selected_option(std::string_view* name = nullptr,
                                        std::int32_t* value = nullptr) const = 0;
   /// Chooses the option with \a value (set_value()); not_found if there is
   /// none.
+  /// \param value The value of the option to choose.
+  /// \return Nothing on success; ErrorCode::not_found if no option has \a
+  /// value.
   virtual std::expected<void, Error> select_option_for(std::int32_t value);
   /// Chooses the option named \a name; not_found if there is none.
+  /// \param name The name of the option to choose; the first option with that
+  /// name is chosen.
+  /// \return Nothing on success; ErrorCode::not_found if no option is named \a
+  /// name.
   virtual std::expected<void, Error> select_option_for(std::string_view name);
 
  protected:
   /// option_control_value with \a value as "be:value".
+  /// \param value The option's value.
+  /// \return The new message, owned by the caller; nullptr if the value cannot
+  /// be added.
   static std::unique_ptr<Message> make_value_message(std::int32_t value);
 };
 

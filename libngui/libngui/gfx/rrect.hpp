@@ -22,9 +22,13 @@ struct LIBNGUI_EXPORT Radii {
   float bl;  ///< Bottom left.
 
   /// The same \a radius at all four corners.
+  /// \param radius The radius of every corner, in logical pixels.
+  /// \return Radii with \a radius at all four corners.
   static constexpr Radii uniform(float radius);
 
   /// Exact comparison of all four radii.
+  /// \param other The radii to compare with.
+  /// \return Whether all four radii are exactly equal.
   constexpr bool operator==(const Radii& other) const = default;
 };
 
@@ -40,6 +44,8 @@ struct LIBNGUI_EXPORT RRect {
   Radii radii;  ///< The requested corner radii.
 
   /// Exact comparison of rectangle and radii.
+  /// \param other The rounded rectangle to compare with.
+  /// \return Whether the rectangles and all four radii are exactly equal.
   constexpr bool operator==(const RRect& other) const = default;
 
   /// The radii made to fit, in this order: a negative, NaN or infinite radius
@@ -47,6 +53,7 @@ struct LIBNGUI_EXPORT RRect {
   /// radii add up to more than their edge, all radii shrink by the same factor
   /// (as in CSS and Skia); finally every radius is limited to `min(width,
   /// height) / 2`.
+  /// \return The same rectangle with the radii that are drawn.
   [[nodiscard]] RRect normalized() const;
 };
 

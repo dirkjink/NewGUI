@@ -57,6 +57,8 @@ class LIBNGUI_TESTKIT_EXPORT TestEnvironment {
   TestEnvironment& operator=(TestEnvironment&&) = delete;
 
   /// The clock of the test.
+  /// \return The test's clock, owned by the environment; Clock::get_default()
+  /// while it lives.
   ManualClock& clock();
 
  private:
@@ -72,32 +74,55 @@ class LIBNGUI_TESTKIT_EXPORT ViewRef {
   ViewRef() = default;
 
   /// Whether the query found a view.
+  /// \return true if the query found a view, false for an empty reference.
   [[nodiscard]] bool is_valid() const;
   /// Whether the view is still in its window.
+  /// \return true if the view is still in its window, false if it or its window
+  /// is gone.
   [[nodiscard]] bool exists() const;
   /// Its name.
+  /// \return The view's name; empty if the view is gone.
   [[nodiscard]] std::string name() const;
   /// Its bounds in window coordinates.
+  /// \return The view's bounds, in its window's coordinates; std::nullopt if
+  /// the view is gone.
   [[nodiscard]] std::optional<gfx::Rect> frame() const;
   /// Neither it nor a parent is hidden.
+  /// \return true if neither the view nor a parent is hidden, false otherwise
+  /// or if the view is gone.
   [[nodiscard]] bool is_visible() const;
   /// A Control's is_enabled(), true for other views.
+  /// \return The Control's is_enabled(), true for other views; false if the
+  /// view is gone.
   [[nodiscard]] bool is_enabled() const;
   /// Whether it is the focus of its window.
+  /// \return true if the view is the focus of its window, false otherwise or if
+  /// it is gone.
   [[nodiscard]] bool has_focus() const;
   /// A Control's value.
+  /// \return The Control's value; std::nullopt for other views or if the view
+  /// is gone.
   [[nodiscard]] std::optional<std::int32_t> value() const;
   /// The text of a TextView, TextField or Label, else a Control's label.
+  /// \return The text or label; empty for other views or if the view is gone.
   [[nodiscard]] std::string text() const;
   /// A Control's label.
+  /// \return The Control's label; empty for other views or if the view is gone.
   [[nodiscard]] std::string label() const;
 
   /// Runs \a work with the view on its window's thread; not_found if it is
   /// gone.
+  /// \param work Called with the view on its window's thread; not called if the
+  /// view is gone.
+  /// \return Nothing on success; ErrorCode::not_found for an empty reference or
+  /// a view that is gone, or the error of reaching the window's thread.
   std::expected<void, Error> run(const std::function<void(View&)>& work) const;
 
   /// \a work's result for the view as a \a T, on its window's thread; nullopt
   /// if it is gone or no \a T.
+  /// \param work Called with the view as a \a T on its window's thread.
+  /// \return The result of \a work; std::nullopt if the view is gone or no \a
+  /// T.
   template <typename T, typename Work>
   auto with(Work work) const
       -> std::optional<decltype(work(std::declval<T&>()))>;
@@ -120,38 +145,70 @@ class LIBNGUI_TESTKIT_EXPORT WindowRef {
   WindowRef() = default;
 
   /// Whether it refers to a window that is still there.
+  /// \return true while the window is there, false for an empty reference or a
+  /// window that closed.
   [[nodiscard]] bool is_valid() const;
   /// Its title.
+  /// \return The window's title; empty if it closed.
   [[nodiscard]] std::string title() const;
   /// Its content area on the virtual screen.
+  /// \return The content area, in logical pixels on the virtual screen (inside
+  /// the frame NewGUI draws, if it draws one); an empty rectangle if the window
+  /// closed.
   [[nodiscard]] gfx::Rect frame() const;
   /// Its window of the headless platform, nullptr if it closed.
+  /// \return The window of the headless platform, not owned; nullptr if it
+  /// closed.
   [[nodiscard]] platform::HeadlessWindow* platform_window() const;
   /// Window::snapshot() of the window (its popups' Window for a popup), waited
   /// for.
+  /// \param options The area, scale and backend; the defaults give all of the
+  /// window at its scale.
+  /// \return The bitmap; ErrorCode::not_found if the window is gone, else the
+  /// errors of rendering.
   [[nodiscard]] std::expected<gfx::Bitmap, Error> snapshot(
       const ngui::SnapshotOptions& options = {}) const;
   /// Window::capture_frame(), waited for.
+  /// \return The bitmap; ErrorCode::not_found if the window is gone or has
+  /// shown no frame yet.
   [[nodiscard]] std::expected<gfx::Bitmap, Error> capture_frame() const;
 
   /// The first view, depth first, that \a matches.
+  /// \param matches Called with the views on the window's thread; true for a
+  /// match.
+  /// \return The first match; an empty reference if there is none or the window
+  /// is gone.
   ViewRef find_if(const std::function<bool(View&)>& matches) const;
   /// All views that \a matches, depth first.
+  /// \param matches Called with each view on the window's thread; true for a
+  /// match.
+  /// \return The matches, depth first; empty if there is none or the window is
+  /// gone.
   std::vector<ViewRef> find_all_if(
       const std::function<bool(View&)>& matches) const;
   /// The first \a T named \a name.
+  /// \param name The view's name.
+  /// \return The first match, depth first; an empty reference if there is none.
   template <typename T = View>
   [[nodiscard]] ViewRef find(std::string_view name) const;
   /// All \a Ts.
+  /// \return The views of type \a T, depth first; empty if there is none.
   template <typename T = View>
   [[nodiscard]] std::vector<ViewRef> find_all() const;
   /// The first view whose label (or a string view's text) is \a label.
+  /// \param label The label of a Control or the text of a Label.
+  /// \return The first match, depth first; an empty reference if there is none.
   [[nodiscard]] ViewRef find_by_label(std::string_view label) const;
   /// The view at \a path of names from the window's top views down, separated
   /// by "/" ("box/ok").
+  /// \param path The names, separated by "/".
+  /// \return The view; an empty reference if a name is not found or \a path is
+  /// empty.
   [[nodiscard]] ViewRef find_by_path(std::string_view path) const;
   /// Window::get_accessible_tree() of the window, from its thread; empty if it
   /// is gone.
+  /// \return The window's accessibility tree; an empty tree if the window is
+  /// gone.
   [[nodiscard]] ngui::accessibility::AccessibleTree accessible_tree() const;
 
  private:
@@ -188,6 +245,7 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
   /// Runs \a app on the headless platform (choosing it if \a app has no
   /// platform yet) on a thread of its own. init_check() tells whether that
   /// worked.
+  /// \param app The application to run; it must outlive the driver.
   explicit Driver(Application& app);
   /// Quits the application and waits for its thread.
   ~Driver();
@@ -198,56 +256,116 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
   Driver& operator=(Driver&&) = delete;
 
   /// invalid_argument if the application has another platform.
+  /// \return Nothing if the application runs on the headless platform;
+  /// ErrorCode::invalid_argument if it has another platform, or the error of
+  /// choosing the headless one.
   [[nodiscard]] std::expected<void, Error> init_check() const;
   /// The headless platform.
+  /// \return The application's headless platform; only valid if init_check()
+  /// succeeded.
   [[nodiscard]] platform::HeadlessPlatform& platform() const;
 
   /// Waits until the application is idle: no looper has a message queued or in
   /// hand, the platform has no work, and no timer of Clock::get_default() is
   /// due (layout and drawing go as messages). timed_out with a report of what
   /// is busy otherwise.
+  /// \param timeout The longest time to wait, in real time (not the test's
+  /// clock).
+  /// \return Nothing once idle; ErrorCode::timed_out with a report of what is
+  /// busy, or the error of init_check().
   std::expected<void, Error> wait_for_idle(
       std::chrono::milliseconds timeout = default_timeout);
   /// Moves the TestEnvironment's clock forward (its timers run) and waits until
   /// idle; invalid_argument without a ManualClock.
+  /// \param duration How far to move the clock, in microseconds.
+  /// \return Nothing on success; ErrorCode::invalid_argument if
+  /// Clock::get_default() is no ManualClock, or the error of wait_for_idle().
   std::expected<void, Error> advance(Clock::Time duration);
 
   /// The first window with \a title, after waiting until idle; invalid if there
   /// is none.
+  /// \param title The window's title.
+  /// \return The window; an invalid reference if no window has \a title.
   WindowRef window(std::string_view title);
   /// The windows (popups too), after waiting until idle.
+  /// \return The windows, oldest first; empty if there is none.
   std::vector<WindowRef> windows();
 
   /// Moves the mouse to the middle of \a view, presses and releases \a buttons,
   /// as a click of the user; its window is activated first, as a window system
   /// does. not_found if the view is gone.
+  /// \param view The view to click.
+  /// \param buttons The pressed mouse buttons as a bit mask: 1 the primary, 2
+  /// the secondary, 4 the tertiary button.
+  /// \param clicks The click count: 2 for a double click.
+  /// \return Nothing on success; ErrorCode::not_found if the view or its window
+  /// is gone, the error of wait_for_idle(), or the error of sending an event.
   std::expected<void, Error> click(const ViewRef& view,
                                    std::int32_t buttons = 1,
                                    std::int32_t clicks = 1);
   /// A click at \a where in \a window (a popup's own coordinates for a popup).
+  /// \param window The window or popup to click in; a window that is no popup
+  /// is activated first.
+  /// \param where The mouse position, in the window's coordinates.
+  /// \param buttons The pressed mouse buttons as a bit mask: 1 the primary, 2
+  /// the secondary, 4 the tertiary button.
+  /// \param clicks The click count: 2 for a double click.
+  /// \return Nothing on success; ErrorCode::not_found if the window is gone, or
+  /// the error of sending an event.
   static std::expected<void, Error> click_at(const WindowRef& window,
                                              gfx::Point where,
                                              std::int32_t buttons = 1,
                                              std::int32_t clicks = 1);
   /// Presses at \a from, moves in \a steps to \a to, releases.
+  /// \param window The window or popup to drag in; a window that is no popup is
+  /// activated first.
+  /// \param from Where the primary button is pressed, in the window's
+  /// coordinates.
+  /// \param to Where it is released, in the window's coordinates.
+  /// \param steps The number of mouse moves from \a from to \a to; at least 1.
+  /// \return Nothing on success; ErrorCode::not_found if the window is gone, or
+  /// the error of sending an event.
   static std::expected<void, Error> drag(const WindowRef& window,
                                          gfx::Point from, gfx::Point to,
                                          std::int32_t steps = 4);
   /// Turns the mouse wheel over \a view (positive \a dy scrolls down, as Haiku
   /// counts).
+  /// \param view The view the mouse is moved over first.
+  /// \param dx The horizontal wheel delta, sent as "be:wheel_delta_x".
+  /// \param dy The vertical wheel delta, sent as "be:wheel_delta_y"; positive
+  /// scrolls down.
+  /// \return Nothing on success; ErrorCode::not_found if the view is gone, the
+  /// error of wait_for_idle(), or the error of sending an event.
   std::expected<void, Error> scroll(const ViewRef& view, float dx, float dy);
   /// Clicks into \a view, then types \a text.
+  /// \param view The view to click into.
+  /// \param text The text to type, UTF-8.
+  /// \return Nothing on success; the error of click() or of typing.
   std::expected<void, Error> type(const ViewRef& view, std::string_view text);
   /// Types \a text into the active window, one key per character (UTF-8).
+  /// \param text The text to type, UTF-8.
+  /// \return Nothing on success; ErrorCode::not_found without an active window,
+  /// or the error of sending a key.
   std::expected<void, Error> type(std::string_view text);
   /// Presses and releases a key of InterfaceDefs.h's keys (keys::tab,
   /// keys::enter, an arrow, ...) or a character, with \a modifiers, in the
   /// active window.
+  /// \param key A key of keys (keys::tab, keys::enter ...) or a character.
+  /// \param modifiers The modifier keys held down.
+  /// \return Nothing on success; ErrorCode::not_found without an active window,
+  /// or the error of sending the key.
   std::expected<void, Error> key(char key, ModifierFlags modifiers = {});
   /// Asks the view \a node of \a window's accessibility tree to do \a action,
   /// as assistive technology does (accessible_action with the items of \a
   /// data), and waits until idle: the view's answer, not_found if there is no
   /// such node.
+  /// \param window The window whose tree has the node.
+  /// \param node The node's id in the window's accessibility tree.
+  /// \param action The action asked for.
+  /// \param data What the action needs (the value for set_value); its "node"
+  /// and "action" fields are replaced.
+  /// \return The view's answer; ErrorCode::not_found if there is no such node,
+  /// or the error of wait_for_idle() or of sending.
   std::expected<void, Error> perform_accessible_action(
       const WindowRef& window, std::uint64_t node,
       accessibility::AccessibleAction action, const Message& data = Message());
@@ -260,6 +378,10 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
   /// the window or popup of an event is not there when it comes (the
   /// application went another way); invalid_argument without a ManualClock.
   /// Masked typing comes as it was recorded, as bullets.
+  /// \param recording The recorded start and events.
+  /// \return Nothing on success; ErrorCode::not_found or
+  /// ErrorCode::invalid_argument as above, the error of making the look
+  /// current, of sending an event, or of wait_for_idle().
   std::expected<void, Error> replay(const remote::Recording& recording);
 
  private:

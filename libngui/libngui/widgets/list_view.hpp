@@ -36,27 +36,35 @@ enum class ListViewType : std::uint8_t {
 };
 
 /// A list of items, one below the other (Haiku's BListView): selected
-///   with the mouse (Shift extends, Command toggles in a multiple selection
-///   list) and the arrow keys, Home and End; a double click, Enter or Space
-///   invokes it. Each change of the selection sends the selection message;
-///   invoking sends the invocation message, both with the selected indices
-///   ("index"). In a ScrollView it sets up the scroll bars.
+/// with the mouse (Shift extends, Command toggles in a multiple selection
+/// list) and the arrow keys, Home and End; a double click, Enter or Space
+/// invokes it. Each change of the selection sends the selection message;
+/// invoking sends the invocation message, both with the selected indices
+/// ("index"). In a ScrollView it sets up the scroll bars.
 ///
-///   Differences to Haiku: the list owns its items (add_item() takes them as
-///   std::unique_ptr, remove_item() and replace_item() give them back,
-///   make_empty() destroys them); no archiving and scripting; the scroll range
-/// is the pixel count (Haiku's is one less). The selection stays right where
-///   Haiku's lost track: after selecting a range with a disabled end and
-///   after moving, swapping or replacing items.
+/// Differences to Haiku: the list owns its items (add_item() takes them as
+/// std::unique_ptr, remove_item() and replace_item() give them back,
+/// make_empty() destroys them); no archiving; the scroll range is the pixel
+/// count (Haiku's is one less). The selection stays right where Haiku's lost
+/// track: after selecting a range with a disabled end and after moving,
+/// swapping or replacing items.
 class LIBNGUI_EXPORT ListView : public View, public Invoker {
  public:
   /// A list view at \a frame.
+  /// \param frame Its frame, in the future parent's coordinates.
+  /// \param name Its name, as find_view() and scripting look it up.
+  /// \param type Whether it selects one item or several.
+  /// \param resizing_mode How it follows its parent's size (resizing_mode()).
+  /// \param flags What it asks of its window (flags()).
   ListView(gfx::Rect frame, std::string_view name,
            ListViewType type = ListViewType::single_selection,
            ResizingMode resizing_mode = follow_left_top,
            ViewFlags flags = ViewFlag::will_draw | ViewFlag::frame_events |
                              ViewFlag::navigable);
   /// A list view for a layout.
+  /// \param name Its name, as find_view() and scripting look it up.
+  /// \param type Whether it selects one item or several.
+  /// \param flags What it asks of its window (flags()).
   explicit ListView(std::string_view name,
                     ListViewType type = ListViewType::single_selection,
                     ViewFlags flags = ViewFlag::will_draw |
@@ -65,141 +73,256 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
 
   /// Its items, one below the other; first the look's row backgrounds where it
   /// draws them (ControlLook::list_rows_by_look(), 18.17).
+  /// \param context The canvas, look and environment to draw with, valid for
+  /// this call only.
   void draw(look::DrawContext& context) override;
   /// Measures the items; the window is the target if none is set.
   void attached_to_window() override;
   void frame_resized(float new_width, float new_height) override;
   /// As BView's; the items are measured anew in it (Haiku: while in a window;
   /// NewGUI: always).
+  /// \param font The font to take the parts from.
+  /// \param mode Which parts of \a font to take; all by default.
   void set_font(const text::Font& font,
                 text::FontModeFlags mode = text::font_all) override;
   void targeted_by_scroll_view(ScrollView* view) override;
   /// Up, Down, Home, End select; Page Up and Down scroll; Enter and Space
   /// invoke.
+  /// \param bytes The typed text, UTF-8; possibly empty.
   void key_down(std::string_view bytes) override;
   /// Selects; a double click invokes.
+  /// \param where The mouse position, in the list view's coordinates.
   void mouse_down(gfx::Point where) override;
   void mouse_up(gfx::Point where) override;
   /// In a single selection list, the selection follows the pressed mouse.
+  /// \param where The mouse position, in the list view's coordinates.
+  /// \param transit Whether the mouse entered, moved inside, left or moved
+  /// outside the view.
+  /// \param drag_message The dragged message, owned by the toolkit and valid
+  /// during the call; nullptr if nothing is dragged.
   void mouse_moved(gfx::Point where, MouseTransit transit,
                    const Message* drag_message) override;
 
   /// As wide as the widest item, as high as all.
+  /// \param width Receives the width of the widest item, in logical pixels; may
+  /// be nullptr.
+  /// \param height Receives the height of all items together, in logical
+  /// pixels; may be nullptr.
   void get_preferred_size(float* width, float* height) override;
   /// 10 × 10.
+  /// \return The minimum size, in logical pixels.
   gfx::Size min_size() override;
   /// 100 × 50.
+  /// \return The preferred size, in logical pixels.
   gfx::Size preferred_size() override;
   /// Highlights the border of its scroll view; draws anew where the look shows
   /// the focus in the selected rows (18.17).
+  /// \param focused true to take the keyboard focus, false to give it up.
   void make_focus(bool focused = true) override;
   /// Draws anew where the look shows the focus in the selected rows (18.17).
+  /// \param active true if the window became active, false if inactive.
   void window_activated(bool active) override;
 
   /// Appends \a item.
+  /// \param item The item to append; the list takes ownership.
+  /// \return true if it was added, false if \a item is nullptr (then it is
+  /// destroyed).
   virtual bool add_item(std::unique_ptr<ListItem> item);
   /// Inserts \a item at \a at_index.
+  /// \param item The item to insert; the list takes ownership.
+  /// \param at_index Where to insert it, from 0 to count_items().
+  /// \return true if it was added, false if \a item is nullptr or \a at_index
+  /// is out of range (then \a item is destroyed).
   virtual bool add_item(std::unique_ptr<ListItem> item, std::int32_t at_index);
   /// Inserts \a items at \a at_index.
+  /// \param items The items to insert, in order; the list takes ownership.
+  /// \param at_index Where to insert them, from 0 to count_items().
+  /// \return true if they were added, false if one of them is nullptr or \a
+  /// at_index is out of range (then none is added and all are destroyed).
   virtual bool add_list(std::vector<std::unique_ptr<ListItem>> items,
                         std::int32_t at_index);
   /// Appends \a items.
+  /// \param items The items to append, in order; the list takes ownership.
+  /// \return true if they were added, false if one of them is nullptr (then
+  /// none is added and all are destroyed).
   virtual bool add_list(std::vector<std::unique_ptr<ListItem>> items);
   /// Takes item \a index out and gives it back.
+  /// \param index The item's index, from 0.
+  /// \return The item, now owned by the caller and deselected; nullptr if \a
+  /// index is out of range or selection_changed() took the item out.
   virtual std::unique_ptr<ListItem> remove_item(std::int32_t index);
   /// Takes \a item out and gives it back.
+  /// \param item The item to take out; nullptr or an item not in the list does
+  /// nothing.
+  /// \return \a item, now owned by the caller and deselected; nullptr if it is
+  /// not in the list or selection_changed() took it out.
   virtual std::unique_ptr<ListItem> remove_item(ListItem* item);
   /// Takes \a count items out and destroys them.
+  /// \param index The first item's index, from 0.
+  /// \param count How many items to destroy; fewer if the list ends before.
+  /// \return true if the items were removed, false if \a index is out of range
+  /// or \a count is negative.
   virtual bool remove_items(std::int32_t index, std::int32_t count);
 
   /// Sent when the selection changes.
+  /// \param message The new selection message; the list owns it. nullptr for
+  /// none.
   virtual void set_selection_message(std::unique_ptr<Message> message);
   /// Sent when it is invoked (Invoker's message).
+  /// \param message The new invocation message; the list owns it. nullptr for
+  /// none.
   virtual void set_invocation_message(std::unique_ptr<Message> message);
   /// The selection message, or nullptr.
+  /// \return The selection message, owned by the list; nullptr if there is
+  /// none.
   [[nodiscard]] Message* selection_message() const;
   /// Its what, or 0.
+  /// \return The what of the selection message; 0 if there is none.
   [[nodiscard]] std::uint32_t selection_command() const;
   /// The invocation message, or nullptr.
+  /// \return The invocation message, owned by the list; nullptr if there is
+  /// none.
   [[nodiscard]] Message* invocation_message() const;
   /// Its what, or 0.
+  /// \return The what of the invocation message; 0 if there is none.
   [[nodiscard]] std::uint32_t invocation_command() const;
 
   /// Single or multiple selection.
+  /// \param type The new type; from multiple to single selection only the first
+  /// selected item stays selected.
   virtual void set_list_type(ListViewType type);
   /// Single or multiple selection.
+  /// \return Whether it selects one item or several.
   [[nodiscard]] ListViewType list_type() const;
 
   /// Item \a index, or nullptr.
+  /// \param index The item's index, from 0.
+  /// \return The item, owned by the list; nullptr if \a index is out of range.
   [[nodiscard]] ListItem* item_at(std::int32_t index) const;
   /// The item at \a point, or -1.
+  /// \param point A point in the list view's coordinates; only its y counts.
+  /// \return The index of the item at \a point, from 0; -1 if there is none.
   [[nodiscard]] std::int32_t index_of(gfx::Point point) const;
   /// The index of \a item, or -1.
+  /// \param item The item to look for; may be nullptr.
+  /// \return Its index, from 0; -1 if it is nullptr or not in the list.
   std::int32_t index_of(const ListItem* item) const;
   /// The first item, or nullptr.
+  /// \return The first item, owned by the list; nullptr for an empty list.
   [[nodiscard]] ListItem* first_item() const;
   /// The last item, or nullptr.
+  /// \return The last item, owned by the list; nullptr for an empty list.
   [[nodiscard]] ListItem* last_item() const;
   /// Whether \a item is in the list.
+  /// \param item The item to look for; may be nullptr.
+  /// \return true if \a item is in the list, false otherwise.
   bool has_item(const ListItem* item) const;
   /// The number of items.
+  /// \return The number of items; 0 for an empty list.
   [[nodiscard]] std::int32_t count_items() const;
   /// All items in order (Haiku's Items(), the array of the list).
+  /// \return The items, owned by the list; valid until the list changes.
   [[nodiscard]] std::span<const std::unique_ptr<ListItem>> items() const;
   /// Destroys all items.
   virtual void make_empty();
   /// Whether it has no items.
+  /// \return true if the list has no items, false otherwise.
   [[nodiscard]] bool is_empty() const;
   /// Calls \a function with each item until it returns true; \a function may
   /// add and remove items, the walk goes on at the next index.
+  /// \param function Called with each item, owned by the list; returns true to
+  /// stop.
   void do_for_each(const std::function<bool(ListItem* item)>& function) const;
 
-  /// Redraws item \a index.
+  /// Redraws the view, which NewGUI records whole (Haiku: item \a index only).
+  /// \param index The item's index, from 0; NewGUI redraws the whole view.
   void invalidate_item(std::int32_t index);
 
   /// NewGUI (18.17): marks the list as a sidebar, a list of places or sources
   /// beside a window's content (macOS's source list), which the look may draw
   /// differently (ListKind::sidebar_list, sidebar_outline); redraws it. Not by
   /// default.
+  /// \param sidebar true to mark the list as a sidebar, false for a normal
+  /// list.
   void set_sidebar(bool sidebar);
   /// Whether the list is marked as a sidebar.
+  /// \return true if the list is marked as a sidebar, false otherwise (the
+  /// default).
   [[nodiscard]] bool is_sidebar() const;
   /// NewGUI (18.17): the kind of list the look draws it as: ListKind::list or
   /// Outline, as a sidebar sidebar_list or sidebar_outline.
+  /// \return ListKind::list or ListKind::outline (for an OutlineListView);
+  /// ListKind::sidebar_list or ListKind::sidebar_outline for one marked as a
+  /// sidebar.
   [[nodiscard]] look::ListKind look_kind() const;
   using View::scroll_to;
   /// Scrolls so that item \a index is visible.
+  /// \param index The item's index, from 0; clamped to the list. Nothing
+  /// happens for an empty list.
   void scroll_to(std::int32_t index);
   /// Scrolls to the first selected item.
   void scroll_to_selection();
 
   /// Selects item \a index; without \a extend the others lose their selection.
+  /// \param index The item's index, from 0; out of range does nothing.
+  /// \param extend true to keep the other selected items, false to deselect
+  /// them.
   void select(std::int32_t index, bool extend = false);
   /// Selects the items \a start to \a finish.
+  /// \param start The first item's index, from 0; clamped to the list.
+  /// \param finish The last item's index, included; clamped to the list.
+  /// Nothing happens if it is less than \a start.
+  /// \param extend true to keep the other selected items, false to deselect
+  /// them.
   void select(std::int32_t start, std::int32_t finish, bool extend = false);
   /// Whether item \a index is selected.
+  /// \param index The item's index, from 0.
+  /// \return true if the item is selected, false if not or \a index is out of
+  /// range.
   [[nodiscard]] bool is_item_selected(std::int32_t index) const;
   /// The \a index-th selected item, or -1.
+  /// \param index Which of the selected items, from 0 for the first.
+  /// \return The item's index in the list, from 0; -1 if fewer items are
+  /// selected.
   [[nodiscard]] std::int32_t current_selection(std::int32_t index = 0) const;
   /// Sends \a message (or the invocation message) with "when", "source" and the
   /// selected "index"es.
+  /// \param message The message to send a copy of, which stays the caller's;
+  /// nullptr for the invocation message.
+  /// \return Nothing on success; ErrorCode::invalid_argument if there is no
+  /// message to send, or the error of Invoker::invoke().
   std::expected<void, Error> invoke(const Message* message = nullptr) override;
   /// Scripting: counts "Item" and invokes items by index or range; counts,
   /// gets, sets and invokes the "Selection" (Haiku's properties); otherwise as
   /// BView's.
+  /// \param message The message to handle; owned by the looper, not nullptr.
   void message_received(Message* message) override;
   /// Its scripting properties; otherwise as BView's.
+  /// \param message The scripting message being resolved.
+  /// \param index The index of the current specifier in \a message.
+  /// \param specifier The current specifier itself.
+  /// \param form Its form, e.g. direct_specifier or index_specifier.
+  /// \param property The property it names.
+  /// \return This list view for "Item" and "Selection"; otherwise
+  /// View::resolve_specifier()'s answer.
   Handler* resolve_specifier(Message* message, std::int32_t index,
                              const Message& specifier, std::uint32_t form,
                              std::string_view property) override;
   /// "suite/vnd.Be-list-view" and BView's.
+  /// \param data The message to add the "suites" and "messages" fields to.
+  /// \return Nothing on success; ErrorCode::invalid_argument if \a data is
+  /// nullptr, or the error of adding a field.
   std::expected<void, Error> get_supported_suites(Message* data) override;
 
   /// Deselects all items.
   void deselect_all();
   /// Deselects all items but these.
+  /// \param except_from The first item to keep selected, from 0.
+  /// \param except_to The last item to keep selected, included. Nothing happens
+  /// if either is negative or \a except_from is larger.
   void deselect_except(std::int32_t except_from, std::int32_t except_to);
   /// Deselects item \a index.
+  /// \param index The item's index, from 0.
   void deselect(std::int32_t index);
   /// Hook: the selection changed. It may change the list; remove_item() then
   /// still takes out the item it was called for (nullptr if the hook took it
@@ -210,32 +333,61 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// it was selected before) and moved 5 pixels away. A list that drags its
   /// items starts the drag here (drag_message()) and returns true; the
   /// selection then stays as it is. Nothing by default (false), as in Haiku.
+  /// \param where Where the mouse was pressed, in the list view's coordinates.
+  /// \param index The index of the pressed item.
+  /// \param was_selected Whether the item was selected before the press.
+  /// \return true if a drag was started, false otherwise (the default).
   virtual bool initiate_drag(gfx::Point where, std::int32_t index,
                              bool was_selected);
 
   /// Sorts the items by \a compare (less than 0: the first comes first);
   /// deselects all.
+  /// \param compare Compares two items: less than 0 if the first comes first.
+  /// Equal items keep their order.
   virtual void sort_items(int (*compare)(const ListItem*, const ListItem*));
   /// Swaps two items.
+  /// \param a The index of one item, from 0.
+  /// \param b The index of the other item, from 0.
+  /// \return true if the items were swapped (or \a a equals \a b), false if an
+  /// index is out of range.
   bool swap_items(std::int32_t a, std::int32_t b);
   /// Moves an item.
+  /// \param from The item's index, from 0.
+  /// \param to The index it gets, from 0 to count_items() - 1.
+  /// \return true if the item was moved, false if an index is out of range.
   bool move_item(std::int32_t from, std::int32_t to);
   /// Puts \a item in place of item \a index and gives that back; nullptr if \a
   /// index is invalid.
+  /// \param index The index of the item to replace, from 0.
+  /// \param item The new item; the list takes ownership.
+  /// \return The old item, now owned by the caller; nullptr if \a index is out
+  /// of range or \a item is nullptr.
   std::unique_ptr<ListItem> replace_item(std::int32_t index,
                                          std::unique_ptr<ListItem> item);
   /// Where item \a index is drawn.
+  /// \param index The item's index, from 0.
+  /// \return The item's frame, as wide as the view, in the list view's
+  /// coordinates; an empty rectangle at y 0 if \a index is out of range.
   [[nodiscard]] gfx::Rect item_frame(std::int32_t index) const;
 
   // Accessibility
 
   /// Role list; focus.
+  /// \param info Receives the description; nothing happens for nullptr.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
   /// Its items: list_item, the text of a StringItem as name, Selected,
   /// Disabled; Click.
+  /// \param items Receives the items, in their order; nothing happens for
+  /// nullptr.
   void get_accessible_items(
       std::vector<accessibility::AccessibleItem>* items) const override;
   /// Click selects the item (alone), as a click does.
+  /// \param index The item's index, from 0.
+  /// \param action The action asked for.
+  /// \param data What the action needs; unused by Click.
+  /// \return Nothing on success; ErrorCode::not_found for an index out of
+  /// range, ErrorCode::not_supported for a disabled item, or
+  /// View::perform_accessible_item_action()'s answer for other actions.
   std::expected<void, Error> perform_accessible_item_action(
       std::int32_t index, accessibility::AccessibleAction action,
       const Message& data) override;
@@ -258,9 +410,20 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   };
 
   /// Replaces, moves or swaps items; OutlineListView changes what that means.
+  /// \param code What to do.
+  /// \param data The indices and, for a replacement, the new item; receives the
+  /// old item then. Must not be nullptr.
+  /// \return true if the items were changed, false for no_op or an invalid
+  /// index or item.
   virtual bool do_miscellaneous(MiscCode code, MiscData* data);
   /// Draws \a item in its text color (ControlLook::list_item_text_color(),
   /// 18.17; dimmed when disabled).
+  /// \param item The item to draw, owned by the list.
+  /// \param context The canvas, look and environment to draw with, valid for
+  /// this call only.
+  /// \param item_rect The item's frame, in the list view's coordinates.
+  /// \param complete true to draw the item's background too, as
+  /// ListItem::draw_item() takes it.
   virtual void draw_item(ListItem* item, look::DrawContext& context,
                          gfx::Rect item_rect, bool complete = false);
 

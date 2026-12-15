@@ -76,29 +76,44 @@ inline constexpr std::size_t color_role_count =
 class LIBNGUI_EXPORT Palette {
  public:
   /// Haiku's default light colors.
+  /// \return The light palette, valid for the lifetime of the process.
   static const Palette& get_default();
   /// Haiku's default dark colors (_kDefaultColorsDark).
+  /// \return The dark palette, valid for the lifetime of the process.
   static const Palette& dark();
   /// The application's colors now, Haiku's ui_color(): light or dark as
   /// Application::color_scheme() says, get_default() until set. From any
   /// thread.
+  /// \return A copy of the application's palette.
   static Palette current();
   /// Makes \a palette the application's colors; every window hears
   /// msg_colors_updated and draws anew. From any thread.
+  /// \param palette The new colors; copied.
   static void set_current(const Palette& palette);
 
   /// The color for \a which.
+  /// \param which The role whose color to return.
+  /// \return The color of \a which.
   [[nodiscard]] gfx::Color get(ColorRole which) const;
   /// Changes the color for \a which.
+  /// \param which The role whose color to change.
+  /// \param color The new color.
   void set(ColorRole which, const gfx::Color& color);
 
   /// The same colors.
+  /// \param other The palette to compare with.
+  /// \return true if every role has exactly the same color in both.
   bool operator==(const Palette& other) const = default;
   /// Its panel background is dark, as Haiku's rgb_color::IsDark().
+  /// \return true if the perceived brightness of the panel background is at
+  /// most 127 of 255.
   [[nodiscard]] bool is_dark() const;
   /// These colors with \a accent as the status bar color and the colors Haiku's
   /// Appearance preferences derive from it: control highlight, control mark,
   /// keyboard navigation (the focus and selection of controls).
+  /// \param accent The accent color, the new status bar color.
+  /// \return A copy of this palette with the accent and its derived colors;
+  /// this palette is unchanged.
   [[nodiscard]] Palette with_accent(const gfx::Color& accent) const;
 
  private:
@@ -128,6 +143,10 @@ inline constexpr float disabled_mark_tint =
 /// \a color lightened (tint < 1) or darkened (tint > 1) exactly like Haiku's
 /// tint_color(): on 8-bit components, truncated, alpha unchanged. The 8-bit
 /// steps are what makes the ported looks pixel-identical to Haiku.
+/// \param color The color to tint.
+/// \param tint The tint factor, such as darken1_tint: 1 leaves the color,
+/// 0 gives white, 2 black.
+/// \return The tinted color, with the alpha of \a color.
 LIBNGUI_EXPORT
 gfx::Color tint_color(const gfx::Color& color, float tint);
 

@@ -23,11 +23,17 @@ namespace ngui::layout {
 class LIBNGUI_EXPORT CardView : public View {
  public:
   /// A card view called \a name.
+  /// \param name The view's name; may be empty.
   CardView(std::string_view name = "");
 
   /// Takes only a CardLayout; nullptr for others.
+  /// \param layout The new layout; anything but a CardLayout (nullptr included)
+  /// is destroyed and the old layout stays.
+  /// \return The new layout, owned by the view; nullptr if \a layout is not a
+  /// CardLayout.
   layout::Layout* set_layout(std::unique_ptr<layout::Layout> layout) override;
   /// Its layout.
+  /// \return The view's CardLayout, owned by the view; nullptr if it has none.
   [[nodiscard]] CardLayout* card_layout() const;
 };
 

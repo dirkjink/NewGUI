@@ -119,6 +119,7 @@ class LIBNGUI_EXPORT Row {
   /// A row as high as a line of the plain font and 4 pixels.
   Row();
   /// A row of \a height pixels.
+  /// \param height Its height in logical pixels.
   explicit Row(float height);
   Row(const Row&) = delete;
   Row& operator=(const Row&) = delete;
@@ -128,24 +129,36 @@ class LIBNGUI_EXPORT Row {
   Row& operator=(Row&&) = delete;
 
   /// Whether it shows a latch: it has subrows.
+  /// \return true if it has subrows.
   [[nodiscard]] virtual bool has_latch() const;
 
   /// One more than the highest logical field index set.
+  /// \return The number of field places; 0 without fields.
   [[nodiscard]] std::int32_t count_fields() const;
   /// The field of \a logical_field_index, or nullptr.
+  /// \param logical_field_index The logical field index, from 0.
+  /// \return The field, owned by the row; nullptr if none is set there.
   Field* get_field(std::int32_t logical_field_index);
   /// The field of \a logical_field_index, or nullptr.
+  /// \param logical_field_index The logical field index, from 0.
+  /// \return The field, owned by the row; nullptr if none is set there.
   [[nodiscard]] const Field* get_field(std::int32_t logical_field_index) const;
   /// Puts \a field at \a logical_field_index (0 or more) and destroys the one
   /// there; redraws the row. ColumnListView::update_row() sorts it anew.
+  /// \param field The field, taken over; nullptr empties the place.
+  /// \param logical_field_index Where it goes, 0 or more; a negative index is
+  /// ignored.
   void set_field(std::unique_ptr<Field> field,
                  std::int32_t logical_field_index);
 
   /// Its height in pixels.
+  /// \return The height in logical pixels.
   [[nodiscard]] float height() const;
   /// Whether its subrows are shown.
+  /// \return true if its subrows are shown.
   [[nodiscard]] bool is_expanded() const;
   /// Whether it is selected.
+  /// \return true if it is selected.
   [[nodiscard]] bool is_selected() const;
   /// Redraws it, if it is in a list.
   void invalidate();
@@ -173,6 +186,10 @@ class LIBNGUI_EXPORT Row {
 class LIBNGUI_EXPORT Column {
  public:
   /// A column of \a width pixels, kept between \a min_width and \a max_width.
+  /// \param width Its width in logical pixels.
+  /// \param min_width The smallest width set_width() and the user allow.
+  /// \param max_width The largest width set_width() and the user allow.
+  /// \param alignment How fields and title are aligned.
   Column(float width, float min_width, float max_width,
          layout::HorizontalAlignment alignment =
              layout::HorizontalAlignment::left);
@@ -183,67 +200,120 @@ class LIBNGUI_EXPORT Column {
   Column& operator=(Column&&) = delete;
 
   /// Its width in pixels.
+  /// \return The width in logical pixels.
   [[nodiscard]] float width() const;
   /// Sets the width, kept between min_width() and max_width(); the list
   /// follows.
+  /// \param width The new width in logical pixels.
   void set_width(float width);
   /// The smallest width.
+  /// \return The smallest width in logical pixels.
   [[nodiscard]] float min_width() const;
   /// The largest width.
+  /// \return The largest width in logical pixels.
   [[nodiscard]] float max_width() const;
 
   /// Hook: draws the title in \a rect; draws nothing.
+  /// \param owner The view of the titles.
+  /// \param context The canvas, look and font to draw with.
+  /// \param rect The title's place, in \a owner's coordinates.
+  /// \param text_color The color to draw the title's text in.
   virtual void draw_title(View* owner, look::DrawContext& context,
                           gfx::Rect rect, const gfx::Color& text_color);
   /// Hook: draws \a field in \a rect, clipped to it; draws nothing.
+  /// \param field The field to draw; accepted by accepts_field().
+  /// \param owner The view of the rows, scroll_view().
+  /// \param context The canvas, look and font to draw with.
+  /// \param rect The field's place, in \a owner's coordinates.
+  /// \param text_color The color to draw text in, the selection's text color
+  /// for selected rows.
   virtual void draw_field(Field* field, View* owner, look::DrawContext& context,
                           gfx::Rect rect, const gfx::Color& text_color);
   /// Hook: less than 0 if \a field1 comes first, more than 0 if \a field2
   /// does; 0.
+  /// \param field1 The first field.
+  /// \param field2 The second field.
+  /// \return Negative if \a field1 comes first, positive if \a field2 does, 0
+  /// if
+  /// they are equal.
   virtual int compare_fields(const Field* field1, const Field* field2);
 
   /// Hook for wants_events(): the mouse moved over \a field, or pressed on it.
+  /// \param parent The list.
+  /// \param row The row under the mouse, or the row pressed on.
+  /// \param field The row's field of this column; nullptr if it has none.
+  /// \param field_rect The field's place, in the coordinates of the rows.
+  /// \param point The mouse position, in the coordinates of the rows.
+  /// \param buttons The pressed mouse buttons; 0 for none.
+  /// \param transit Whether the mouse entered, moved inside or left the rows.
   virtual void mouse_moved(ColumnListView* parent, Row* row, Field* field,
                            gfx::Rect field_rect, gfx::Point point,
                            std::int32_t buttons, MouseTransit transit);
   /// Hook for wants_events(): pressed on \a field.
+  /// \param parent The list.
+  /// \param row The row pressed on.
+  /// \param field The row's field of this column; nullptr if it has none.
+  /// \param field_rect The field's place, in the coordinates of the rows.
+  /// \param point The mouse position, in the coordinates of the rows.
+  /// \param buttons The pressed mouse buttons.
   virtual void mouse_down(ColumnListView* parent, Row* row, Field* field,
                           gfx::Rect field_rect, gfx::Point point,
                           std::int32_t buttons);
   /// Hook for wants_events(): released after mouse_down().
+  /// \param parent The list.
+  /// \param row The row pressed on.
+  /// \param field The row's field of this column; nullptr if it has none.
   virtual void mouse_up(ColumnListView* parent, Row* row, Field* field);
 
   /// Hook: its name, as in the menu of columns; empty (the column is not in the
   /// menu).
+  /// \param into Receives the name, UTF-8.
   virtual void get_column_name(std::string* into) const;
   /// Hook: \a field as text, for assistive technology (the name of its cell);
   /// empty.
+  /// \param field The field.
+  /// \param into Receives the text, UTF-8.
   virtual void get_field_text(Field* field, std::string* into) const;
   /// Hook: how wide the column wants to be for \a field, or for its title if \a
   /// field is nullptr; its width.
+  /// \param field The field to measure; nullptr for the title.
+  /// \param parent The view it is drawn in: the rows' for a field, the titles'
+  /// for the title.
+  /// \return The wanted width in logical pixels; width() by default.
   virtual float get_preferred_width(Field* field, View* parent) const;
 
   /// Whether it is shown.
+  /// \return true if the column is shown.
   [[nodiscard]] bool is_visible() const;
   /// Shows or hides it.
+  /// \param visible true to show it, false to hide it.
   void set_visible(bool visible);
   /// Whether it gets the mouse hooks.
+  /// \return true if it gets mouse_down(), mouse_moved() and mouse_up().
   [[nodiscard]] bool wants_events() const;
   /// Whether it gets the mouse hooks (default no).
+  /// \param wants true to get the mouse hooks.
   void set_wants_events(bool wants);
   /// Whether its title is drawn.
+  /// \return true if its title is drawn.
   [[nodiscard]] bool show_heading() const;
   /// Whether its title is drawn (default yes).
+  /// \param show true to draw its title.
   void set_show_heading(bool show);
   /// How fields and title are aligned.
+  /// \return The horizontal alignment; left by default.
   [[nodiscard]] layout::HorizontalAlignment alignment() const;
   /// How fields and title are aligned.
+  /// \param alignment The horizontal alignment.
   void set_alignment(layout::HorizontalAlignment alignment);
   /// The logical field index it shows, -1 before ColumnListView::add_column().
+  /// \return The logical field index; -1 before it is added to a list.
   [[nodiscard]] std::int32_t logical_field_num() const;
 
   /// Hook: whether it can draw and compare \a field; true. A field it does not
   /// accept is not drawn and sorts as missing.
+  /// \param field The field to check.
+  /// \return true if the column can draw and compare it.
   virtual bool accepts_field(const Field* field) const;
 
  private:
@@ -299,8 +369,7 @@ class LIBNGUI_EXPORT Column {
 /// - Only visible rows are selected: collapsing a row deselects its
 ///   subrows; current_selection() goes through the selection in the order
 ///   of the rows.
-/// - No fonts per part (rows and titles use the plain font), no
-///   deprecated color methods; SetEditMode() does not exist.
+/// - No deprecated color methods; SetEditMode() does not exist.
 /// - Drag and drop: a press on a row that is selected already, in a
 ///   multiple selection list and without Shift or Command, changes the
 ///   selection when the button goes up (as Haiku's BListView), so that a
@@ -317,11 +386,22 @@ class LIBNGUI_EXPORT Column {
 class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
  public:
   /// A list at \a frame.
+  /// \param frame Its frame, in the future parent's coordinates.
+  /// \param name Its name, as find_view() and scripting look it up.
+  /// \param resizing_mode How it follows its parent's size.
+  /// \param flags What it asks of its window; will_draw and frame_events are
+  /// always added.
+  /// \param border The border style.
+  /// \param show_horizontal_scroll_bar Whether it has a horizontal scroll bar.
   ColumnListView(gfx::Rect frame, std::string_view name,
                  ResizingMode resizing_mode, ViewFlags flags,
                  BorderStyle border = BorderStyle::none,
                  bool show_horizontal_scroll_bar = true);
   /// A list for a layout.
+  /// \param name Its name, as find_view() and scripting look it up.
+  /// \param flags What it asks of its window.
+  /// \param border The border style.
+  /// \param show_horizontal_scroll_bar Whether it has a horizontal scroll bar.
   ColumnListView(std::string_view name, ViewFlags flags,
                  BorderStyle border = BorderStyle::none,
                  bool show_horizontal_scroll_bar = true);
@@ -336,12 +416,19 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
 
   /// Shows or hides the subrows of \a row; collapsing deselects them and moves
   /// the focus row out of them.
+  /// \param row A row of the list; nullptr is ignored.
+  /// \param expand true to show its subrows, false to hide them.
   virtual void expand_or_collapse(Row* row, bool expand);
   /// Sends \a message (or the invocation message) with "when" and "source".
+  /// \param message The message to send a copy of, which stays the caller's;
+  /// nullptr for the invocation message.
+  /// \return Nothing on success; ErrorCode::invalid_argument if there is no
+  /// message to send, or the error of Invoker::invoke().
   std::expected<void, Error> invoke(const Message* message = nullptr) override;
   /// Hook: a row was invoked; calls invoke().
   virtual void item_invoked();
   /// The message item_invoked() sends.
+  /// \param message The message, taken over; nullptr for none.
   virtual void set_invocation_message(std::unique_ptr<Message> message);
   /// Hook: the mouse was pressed on a row at \a where (in the coordinates of
   /// the rows, as row_at()) and moved more than 5 pixels away with the button
@@ -349,109 +436,173 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// starts the drag here (drag_message() of scroll_view()) and returns true;
   /// the selection then stays as it is. Nothing by default (false), as in
   /// Haiku.
+  /// \param where Where the mouse was pressed, in the coordinates of the rows.
+  /// \param was_selected Whether the pressed row is selected.
+  /// \return true if a drag was started, false otherwise.
   virtual bool initiate_drag(gfx::Point where, bool was_selected);
   /// Hook: \a message was dropped on the rows at \a where (in the coordinates
   /// of the rows, as row_at()): rows dragged with drag_message(), or files
   /// (msg_simple_data with "paths") and data from other applications. By
   /// default it goes on to message_received().
+  /// \param message The dropped message; owned by the caller.
+  /// \param where The drop position, in the coordinates of the rows.
   virtual void message_dropped(Message* message, gfx::Point where);
   /// The invocation message, or nullptr.
+  /// \return The message, owned by the list; nullptr if none is set.
   Message* invocation_message() const;
   /// Its what, or 0.
+  /// \return The invocation message's what; 0 if there is none.
   std::uint32_t invocation_command() const;
 
   /// The row the keys work on, or nullptr.
+  /// \return The focus row, owned by the list; nullptr if none.
   Row* focus_row() const;
   /// Makes top level row \a index the focus row.
+  /// \param index The top level row's index, from 0; out of range clears the
+  /// focus row.
+  /// \param select true to also select it alone.
   void set_focus_row(std::int32_t index, bool select = false);
   /// Makes \a row the focus row, a visible row of the list; selects it alone
   /// with \a select.
+  /// \param row A visible row of the list; nullptr clears the focus row, a row
+  /// that is not shown is ignored.
+  /// \param select true to also select it alone.
   void set_focus_row(Row* row, bool select = false);
   /// Whether columns that want events get mouse_moved() also without a pressed
   /// button.
+  /// \param enabled true to call mouse_moved() also without a pressed button.
   void set_mouse_tracking_enabled(bool enabled);
 
   // Selection
 
   /// Single or multiple selection.
+  /// \return ListViewType::single_selection or ListViewType::multiple_selection
+  /// (the default).
   ListViewType selection_mode() const;
   /// Single or multiple selection; a single selection keeps the first selected
   /// row.
+  /// \param mode ListViewType::single_selection or
+  /// ListViewType::multiple_selection.
   void set_selection_mode(ListViewType mode);
   /// Deselects \a row.
+  /// \param row A row of the list; another row or nullptr is ignored.
   void deselect(Row* row);
   /// Selects \a row, a visible row of the list; in a single selection list
   /// instead of the selected one.
+  /// \param row A visible row of the list; another row or nullptr is ignored.
   void add_to_selection(Row* row);
   /// Deselects all rows.
   void deselect_all();
   /// The first selected row after \a last_selected (nullptr: the first), in the
   /// order of the rows; or nullptr.
+  /// \param last_selected The row to continue after; nullptr to start at the
+  /// first row.
+  /// \return The next selected row; nullptr if there is none, or if \a
+  /// last_selected is not shown.
   Row* current_selection(Row* last_selected = nullptr) const;
   /// Hook: the selection changed; sends the selection message.
   virtual void selection_changed();
   /// The message selection_changed() sends.
+  /// \param message The message, taken over; nullptr for none.
   virtual void set_selection_message(std::unique_ptr<Message> message);
   /// The selection message, or nullptr.
+  /// \return The message, owned by the list; nullptr if none is set.
   Message* selection_message() const;
   /// Its what, or 0.
+  /// \return The selection message's what; 0 if there is none.
   std::uint32_t selection_command() const;
 
   // Sorting
 
   /// Whether the rows are sorted and the titles sort (default yes).
+  /// \param enabled true to sort the rows and let the titles sort.
   void set_sorting_enabled(bool enabled);
   /// Whether sorting is enabled.
+  /// \return true if sorting is enabled.
   bool sorting_enabled() const;
   /// Sorts by \a column, \a ascending or descending; with \a add after the
   /// columns it sorts by already, otherwise alone.
+  /// \param column A column of the list; another column or nullptr is ignored.
+  /// \param add true to sort by it after the columns already sorted by, false
+  /// to sort by it alone.
+  /// \param ascending true for ascending, false for descending.
   void set_sort_column(Column* column, bool add, bool ascending);
   /// Sorts by no column; the rows keep their order.
   void clear_sort_columns();
   /// How many columns it sorts by.
+  /// \return The number of sort columns; 0 if the rows keep their order.
   std::int32_t count_sort_columns() const;
   /// The \a index-th column it sorts by, or nullptr.
+  /// \param index The place among the sort columns, from 0.
+  /// \return The column, owned by the list; nullptr for an index out of range.
   Column* sort_column_at(std::int32_t index) const;
   /// Whether \a column sorts ascending.
+  /// \param column The column; may be nullptr.
+  /// \return true if it sorts ascending; false for descending or nullptr.
   static bool is_sort_ascending(const Column* column);
 
   // Status view
 
   /// Puts \a view left of the horizontal scroll bar, as wide as its frame;
   /// replaces one there.
+  /// \param view The status view, taken over; nullptr is ignored.
   void add_status_view(std::unique_ptr<View> view);
   /// Takes the status view out and gives it back.
+  /// \return The status view, now the caller's; nullptr if there is none.
   std::unique_ptr<View> remove_status_view();
 
   // Columns
 
   /// Appends \a column, showing the fields of \a logical_field_index (0 or
   /// more).
+  /// \param column The column, taken over; nullptr or a column of a list is
+  /// ignored.
+  /// \param logical_field_index The field index of the rows it shows, 0 or
+  /// more; a negative one is ignored.
   void add_column(std::unique_ptr<Column> column,
                   std::int32_t logical_field_index);
   /// Moves \a column to place \a index.
+  /// \param column A column of the list; another column is ignored.
+  /// \param index The new place, from 0; clamped to the columns.
   void move_column(Column* column, std::int32_t index);
   /// Takes \a column out and gives it back.
+  /// \param column A column of the list.
+  /// \return The column, now the caller's; nullptr if it is not in the list.
   std::unique_ptr<Column> remove_column(Column* column);
   /// The number of columns, hidden ones too.
+  /// \return The number of columns.
   std::int32_t count_columns() const;
   /// The column at place \a index, or nullptr.
+  /// \param index The place, from 0.
+  /// \return The column, owned by the list; nullptr for an index out of range.
   Column* column_at(std::int32_t index) const;
   /// The visible column at \a point, or nullptr.
+  /// \param point The position, in the coordinates of the rows.
+  /// \return The column, owned by the list; nullptr if no visible column is
+  /// there.
   Column* column_at(gfx::Point point) const;
   /// Shows or hides \a column.
+  /// \param column The column; nullptr is ignored.
+  /// \param visible true to show it, false to hide it.
   void set_column_visible(Column* column, bool visible);
   /// Shows or hides the column at place \a index.
+  /// \param index The place, from 0; out of range is ignored.
+  /// \param visible true to show it, false to hide it.
   void set_column_visible(std::int32_t index, bool visible);
   /// Whether the column at place \a index is shown.
+  /// \param index The place, from 0.
+  /// \return true if it is shown; false for an index out of range.
   bool is_column_visible(std::int32_t index) const;
   /// What the user may do with the columns (default: all).
+  /// \param flags What the user may do with the columns.
   void set_column_flags(ColumnFlags flags);
   /// What the user may do with the columns.
+  /// \return What the user may do with the columns.
   ColumnFlags column_flags() const;
   /// Fits the column at place \a index to its title and the fields of all rows
   /// (Column:: get_preferred_width()), the first visible column with their
   /// indentation.
+  /// \param index The place, from 0; out of range is ignored.
   void resize_column_to_preferred(std::int32_t index);
   /// Fits every column.
   void resize_all_columns_to_preferred();
@@ -459,79 +610,156 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   // Rows
 
   /// Subrow \a index of \a parent (nullptr: of the top level), or nullptr.
+  /// \param index The subrow's index, from 0.
+  /// \param parent A row of the list; nullptr for the top level.
+  /// \return The row, owned by the list; nullptr for an index out of range or a
+  /// \a parent not in the list.
   Row* row_at(std::int32_t index, Row* parent = nullptr) const;
   /// The visible row at \a point, or nullptr.
+  /// \param point The position, in the coordinates of the rows.
+  /// \return The row, owned by the list; nullptr if no visible row is there.
   Row* row_at(gfx::Point point) const;
   /// Where \a row is, if it is visible.
+  /// \param row The row.
+  /// \param rect Receives its rectangle, in the coordinates of the rows, across
+  /// the width of the rows; may be nullptr.
+  /// \return true if the row is visible, false otherwise.
   bool get_row_rect(const Row* row, gfx::Rect* rect) const;
   /// The parent of \a row and whether it is visible; false for a top level row
   /// or one not in the list.
+  /// \param row The row.
+  /// \param parent Receives its parent; may be nullptr.
+  /// \param is_visible Receives whether the parent is shown; may be nullptr.
+  /// \return true if \a row has a parent in the list, false otherwise.
   bool find_parent(const Row* row, Row** parent, bool* is_visible) const;
   /// The index of \a row among its parent's subrows, or -1.
+  /// \param row The row.
+  /// \return Its index among its siblings, from 0; -1 if it is not in the list.
   std::int32_t index_of(const Row* row) const;
   /// The number of subrows of \a parent (nullptr: of the top level).
+  /// \param parent A row of the list; nullptr for the top level.
+  /// \return The number of its subrows; 0 for a \a parent not in the list.
   std::int32_t count_rows(Row* parent = nullptr) const;
   /// Appends \a row, with its subrows, to \a parent (nullptr: the top level),
   /// sorted in when sorting.
+  /// \param row The row, taken over.
+  /// \param parent A row of the list; nullptr for the top level.
+  /// \return true if it was added; false (and the row is destroyed) for
+  /// nullptr,
+  /// a row of a list, or a \a parent not in the list.
   bool add_row(std::unique_ptr<Row> row, Row* parent = nullptr);
   /// Inserts \a row at \a index of \a parent; sorted in instead when sorting.
+  /// \param row The row, taken over.
+  /// \param index Its place among the subrows of \a parent, from 0; out of
+  /// range appends it. Ignored when sorting.
+  /// \param parent A row of the list; nullptr for the top level.
+  /// \return true if it was added; false (and the row is destroyed) for
+  /// nullptr,
+  /// a row of a list, or a \a parent not in the list.
   bool add_row(std::unique_ptr<Row> row, std::int32_t index,
                Row* parent = nullptr);
   /// Inserts \a rows from \a index on.
+  /// \param rows The rows, taken over.
+  /// \param index The place of the first among the subrows of \a parent,
+  /// from 0; out of range appends them. Ignored when sorting.
+  /// \param parent A row of the list; nullptr for the top level.
+  /// \return true if all were added; false if one was not (it is destroyed).
   bool add_rows(std::vector<std::unique_ptr<Row>> rows, std::int32_t index,
                 Row* parent = nullptr);
   /// Takes \a row out with its subrows and gives it back, deselected.
+  /// \param row A row of the list.
+  /// \return The row, now the caller's; nullptr if it is not in the list.
   std::unique_ptr<Row> remove_row(Row* row);
   /// Takes \a rows out; those in a removed row come with it.
+  /// \param rows Rows of the list; others are skipped.
+  /// \return The rows taken out, now the caller's.
   std::vector<std::unique_ptr<Row>> remove_rows(const std::vector<Row*>& rows);
   /// \a row changed: sorts it in anew and redraws.
+  /// \param row A row of the list; another row or nullptr is ignored.
   void update_row(Row* row);
   /// Swaps subrow \a index1 of \a parent1 with subrow \a index2 of \a parent2;
   /// false if one contains the other.
+  /// \param index1 The index of the first row among the subrows of \a parent1.
+  /// \param index2 The index of the second row among the subrows of \a parent2.
+  /// \param parent1 A row of the list; nullptr for the top level.
+  /// \param parent2 A row of the list; nullptr for the top level.
+  /// \return true if the rows were swapped (or are the same), false for an
+  /// index
+  /// out of range, a parent not in the list, or one row containing the other.
   bool swap_rows(std::int32_t index1, std::int32_t index2,
                  Row* parent1 = nullptr, Row* parent2 = nullptr);
   /// Destroys all rows.
   void clear();
   /// Redraws \a row.
+  /// \param row A row of the list.
   void invalidate_row(Row* row);
   using View::scroll_to;
   /// Scrolls the rows so that \a row is visible.
+  /// \param row A visible row of the list; another row is ignored.
   void scroll_to(const Row* row);
 
   // Appearance
 
   /// The font of the rows and of the titles (Haiku: deprecated, but kept).
+  /// \param font The new font.
+  /// \param mode Which parts of \a font to take; all by default.
   void set_font(const text::Font& font,
                 text::FontModeFlags mode = text::font_all) override;
   /// The font of the rows or of the titles; the titles' height follows theirs
   /// (Haiku: the plain font's, and row heights stay as set, as Haiku's).
+  /// \param which The rows or the titles.
+  /// \param font The new font.
+  /// \param mode Which parts of \a font to take; all by default.
   void set_font(ColumnListViewFont which, const text::Font& font,
                 text::FontModeFlags mode = text::font_all);
   /// The font of the rows or of the titles.
+  /// \param which The rows or the titles.
+  /// \param font Receives the font.
   void get_font(ColumnListViewFont which, text::Font* font) const;
   using View::get_font;
   /// Sets a color instead of the palette's.
+  /// \param which The color to set.
+  /// \param color The new color.
   void set_color(ColumnListViewColor which, gfx::Color color);
   /// All colors follow the palette again.
   void reset_colors();
   /// A color, from the default palette unless set.
+  /// \param which The color to get.
+  /// \return The color set with set_color(), or else the current palette's.
   gfx::Color color(ColumnListViewColor which) const;
   /// Where text starts in the field of \a row and \a column (nullptr: the first
-  /// visible one): its left plus a margin, on the baseline of the plain font
+  /// visible one): its left plus a margin, on the baseline of the rows' font
   /// centered in the row.
+  /// \param row A visible row of the list.
+  /// \param column A visible column of the list; nullptr for the first visible
+  /// one.
+  /// \return The position, in the coordinates of the rows; `(0, 0)` if the row
+  /// or column is not visible.
   gfx::Point suggest_text_position(const Row* row,
                                    const Column* column = nullptr) const;
   /// Where the field of \a row and \a column is drawn; empty if one is not
   /// visible.
+  /// \param row A visible row of the list.
+  /// \param column A visible column of the list.
+  /// \return The field's place, in the coordinates of the rows; empty if the
+  /// row
+  /// or column is not visible.
   gfx::Rect get_field_rect(const Row* row, const Column* column) const;
   /// The width of the latch area and of each level of indentation (default 15;
   /// 0: no latches).
+  /// \param width The width in logical pixels; a negative one counts as 0.
   void set_latch_width(float width);
   /// The width of the latch area.
+  /// \return The width in logical pixels; 0 for no latches.
   float latch_width() const;
   /// Hook: draws the latch of \a row in \a frame, the look's
   /// (ControlLook::draw_disclosure(), 18.17), by default an arrow pointing
   /// right (closed) or down (open).
+  /// \param view The view of the rows.
+  /// \param context The canvas, look and font to draw with.
+  /// \param frame The latch's place, in the coordinates of the rows.
+  /// \param type Which latch to draw; LatchType::none draws nothing.
+  /// \param row The row the latch belongs to.
   virtual void draw_latch(View* view, look::DrawContext& context,
                           gfx::Rect frame, LatchType type, Row* row);
   /// Hook (NewGUI): draws the background of \a row in \a frame, the row across
@@ -546,18 +774,27 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// divider line, the latch, the fields and the focus frame are drawn over it.
   /// Override it to color rows by their data, and call it for the rows you
   /// leave as they are.
+  /// \param view The view of the rows.
+  /// \param context The canvas, look and font to draw with.
+  /// \param frame The row's place, in the coordinates of the rows.
+  /// \param row The row.
+  /// \param shown_index The row's place among the shown rows, from 0.
+  /// \param state The row's state, as described above.
   virtual void draw_row_background(View* view, look::DrawContext& context,
                                    gfx::Rect frame, Row* row,
                                    std::int32_t shown_index,
                                    look::ControlStateFlags state);
   /// Adds the order, widths and visibility of the columns ("columnID",
   /// "columnWidth", "columnVisible", in order) and the sorting ("sortID",
-  /// "sortAscending", "sorting_enabled") to \a state.
+  /// "sortAscending", "sortingEnabled") to \a state.
+  /// \param state Receives the fields; nullptr is ignored.
   void save_state(Message* state) const;
   /// Puts the columns named in \a state (by logical field index) first, in its
   /// order, with its widths and visibility, and sorts as it says.
+  /// \param state A message filled by save_state().
   void load_state(const Message& state);
   /// The view the rows are drawn in.
+  /// \return The view of the rows, owned by the list.
   View* scroll_view() const;
   /// Sorts all rows anew and redraws.
   void refresh();
@@ -565,8 +802,11 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   // BView
 
   /// Highlights the border and the selection.
+  /// \param focus true to take the focus, false to give it up.
   void make_focus(bool focus = true) override;
   /// The border.
+  /// \param context The canvas, look and environment to draw with, valid for
+  /// this call only.
   void draw(look::DrawContext& context) override;
   /// The window is the target if none is set.
   void attached_to_window() override;
@@ -574,16 +814,22 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   void all_attached() override;
   /// msg_look_changed lays the rows out anew: under the scroll bars if the look
   /// lays them over the content (18.15).
+  /// \param message The message to handle; owned by the looper, not nullptr.
   void message_received(Message* message) override;
   void window_activated(bool active) override;
   void frame_resized(float new_width, float new_height) override;
   /// Moves the focus row, selects and invokes.
+  /// \param bytes The typed text, UTF-8; arrow and other keys as their key
+  /// codes.
   void key_down(std::string_view bytes) override;
   /// The titles, a row and the scroll bars (those beside the rows, 18.15).
+  /// \return The minimum size, in logical pixels.
   gfx::Size min_size() override;
   /// The visible columns, the titles and eight rows.
+  /// \return The preferred size, in logical pixels.
   gfx::Size preferred_size() override;
   /// Unlimited.
+  /// \return The explicit maximum where set, else layout::size_unlimited.
   gfx::Size max_size() override;
   /// Places titles, rows, scroll bars and status view.
   void do_layout() override;
@@ -592,16 +838,26 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
 
   /// Role table (tree_table if a row has subrows), with the number of rows (the
   /// titles' row too) and of visible columns.
+  /// \param info Filled in; nothing happens if it is nullptr.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
   /// A Row of ColumnHeaders (the column names), then a Row for each shown row
   /// (Selected, Expanded or Collapsed, Focused for the focus row; its level in
   /// a tree_table) with a Cell for each visible column
   /// (Column::get_field_text()).
+  /// \param items Receives the items, in their order; nothing happens if it is
+  /// nullptr.
   void get_accessible_items(
       std::vector<accessibility::AccessibleItem>* items) const override;
   /// On a column header, Click sorts as a click on the title. On a row or its
   /// cells, Click selects the row alone, Focus makes it the focus row (and
   /// focuses the list), Expand and Collapse show and hide its subrows.
+  /// \param index The item's position in get_accessible_items(), from 0.
+  /// \param action The action asked for.
+  /// \param data What the action needs; unused.
+  /// \return Nothing on success; ErrorCode::not_found for an index out of
+  /// range,
+  /// ErrorCode::not_supported for an action the item does not take (Expand
+  /// and Collapse on a row without subrows).
   std::expected<void, Error> perform_accessible_item_action(
       std::int32_t index, accessibility::AccessibleAction action,
       const Message& data) override;

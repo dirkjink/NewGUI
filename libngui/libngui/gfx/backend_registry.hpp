@@ -43,20 +43,44 @@ class LIBNGUI_EXPORT BackendRegistry {
   ~BackendRegistry() = default;
 
   /// The registry of the process, with "dump".
+  /// \return The process-wide registry; it is never destroyed and has "dump"
+  /// with priority 0 from the start.
   static BackendRegistry& get_default();
 
   /// Adds a backend; false if \a name is taken or empty or \a factory is empty.
+  /// \param name The name to register the backend under, e.g. "skia"; must not
+  /// be empty or taken.
+  /// \param priority Its rank: create_preferred() picks the highest priority
+  /// when nothing else is asked for; equal priorities keep the order of
+  /// registration.
+  /// \param factory Creates a new backend for create(); must not be empty. It
+  /// runs outside the registry's lock and may return nullptr if the backend
+  /// cannot start.
+  /// \return true if the backend was added; false if \a name is empty or taken
+  /// or \a factory is empty.
   bool add(std::string name, int priority, Factory factory);
   /// The registered names, highest priority first.
+  /// \return A copy of the registered names, highest priority first; equal
+  /// priorities in the order of registration.
   std::vector<std::string> names() const;
 
   /// A new backend \a name; ErrorCode::not_found if there is none,
   /// ErrorCode::not_supported if its factory fails.
+  /// \param name The registered name of the backend.
+  /// \return The new backend, owned by the caller; ErrorCode::not_found if no
+  /// backend is registered as \a name, ErrorCode::not_supported if its factory
+  /// returned nullptr.
   std::expected<std::unique_ptr<extension::Backend>, Error> create(
       std::string_view name) const;
   /// The backend \a preferred if it is registered (for a setting); without one,
   /// the backend the environment variable NGUI_BACKEND names if it is
   /// registered; otherwise the one with the highest priority.
+  /// \param preferred The name of the backend wanted, e.g. from a setting;
+  /// empty to fall back to NGUI_BACKEND. A name that is not registered falls
+  /// back to the highest priority.
+  /// \return The new backend, owned by the caller; ErrorCode::not_found if no
+  /// backend is registered at all, ErrorCode::not_supported if the chosen
+  /// backend's factory returned nullptr.
   std::expected<std::unique_ptr<extension::Backend>, Error> create_preferred(
       std::string_view preferred) const;
 

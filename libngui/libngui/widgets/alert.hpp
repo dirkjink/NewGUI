@@ -69,63 +69,117 @@ class LIBNGUI_EXPORT Alert : public Window {
   /// An empty info alert, buttons as wide as the widest.
   Alert();
   /// An alert with \a text and the buttons that have a label.
+  /// \param title The window title.
+  /// \param text The text it shows.
+  /// \param button1 The first button's label; empty for none.
+  /// \param button2 The second button's label; empty for none.
+  /// \param button3 The third button's label; empty for none.
+  /// \param width How wide the buttons are.
+  /// \param type What it is about; it chooses the icon.
   Alert(std::string_view title, std::string_view text, std::string_view button1,
         std::string_view button2 = {}, std::string_view button3 = {},
         ButtonWidth width = ButtonWidth::as_usual,
         AlertType type = AlertType::info);
   /// The same with the buttons' \a spacing.
+  /// \param title The window title.
+  /// \param text The text it shows.
+  /// \param button1 The first button's label; empty for none.
+  /// \param button2 The second button's label; empty for none.
+  /// \param button3 The third button's label; empty for none.
+  /// \param width How wide the buttons are.
+  /// \param spacing How the buttons are spaced.
+  /// \param type What it is about; it chooses the icon.
   Alert(std::string_view title, std::string_view text, std::string_view button1,
         std::string_view button2, std::string_view button3, ButtonWidth width,
         ButtonSpacing spacing, AlertType type = AlertType::info);
 
   /// What it is about.
+  /// \return What it is about; AlertType::info by default.
   AlertType type() const;
   /// What it is about; its icon, unless set_icon() gave one.
+  /// \param type What it is about.
   void set_type(AlertType type);
   /// The icon left of the text instead of the type's (Haiku took ownership of
   /// the pointer); nullptr brings the type's back.
+  /// \param bitmap The icon; the alert takes ownership. nullptr brings the
+  /// type's icon back.
   void set_icon(std::unique_ptr<gfx::Bitmap> bitmap);
   /// The icon, once shown: set_icon()'s or the type's; nullptr if none (no type
   /// icon without a VectorIconRenderer).
+  /// \return The icon, owned by the alert; nullptr if there is none.
   gfx::Bitmap* icon() const;
   /// Its text.
+  /// \param text The text it shows.
   void set_text(std::string_view text) const;
   /// How its buttons are spaced (before go()).
+  /// \param spacing How the buttons are spaced.
   void set_button_spacing(ButtonSpacing spacing);
   /// How wide its buttons are (before go()).
+  /// \param width How wide the buttons are.
   void set_button_width(ButtonWidth width);
   /// \a key presses button \a button_index, e.g. keys::escape for "Cancel".
+  /// \param button_index The button's index, from 0; nothing happens for an
+  /// index without a button.
+  /// \param key The key's byte; 0 for none.
   void set_shortcut(std::int32_t button_index, char key);
   /// The key of a button, 0 if none.
+  /// \param button_index The button's index, from 0.
+  /// \return The key's byte; 0 if the button has none or there is no button \a
+  /// button_index.
   char shortcut(std::int32_t button_index) const;
 
   /// Shows \a alert (in front of the window whose thread calls) and returns at
   /// once; when a button is pressed, \a invoker's message goes out with its
   /// index in "which". invalid_argument without buttons.
+  /// \param alert The alert to show; it runs on its own thread from now on.
+  /// \param invoker Sends its message, with the button's index in "which", when
+  /// a button is pressed; nullptr for none.
+  /// \return The messenger of the alert's looper; ErrorCode::invalid_argument
+  /// if \a alert is nullptr or has no buttons, or the error of starting its
+  /// looper.
   static std::expected<Messenger, Error> go(
       std::unique_ptr<Alert> alert, std::unique_ptr<Invoker> invoker = nullptr);
   /// The same with a callback; \a done runs on the alert's thread, so send a
   /// message to reach a window.
+  /// \param alert The alert to show; it runs on its own thread from now on.
+  /// \param done Called once with the pressed button's index, from 0.
+  /// \return The messenger of the alert's looper; ErrorCode::invalid_argument
+  /// if \a alert is nullptr or has no buttons, or the error of starting its
+  /// looper.
   static std::expected<Messenger, Error> go(
       std::unique_ptr<Alert> alert,
       std::function<void(std::int32_t which)> done);
 
   /// A button pressed: reports it and quits.
+  /// \param message The message to handle; owned by the looper, not nullptr.
+  /// Other messages go to Window::message_received().
   void message_received(Message* message) override;
 
   /// Adds a button, which becomes the default button.
+  /// \param label The button's label; an empty label adds no button.
+  /// \param key The key that presses it; 0 for none.
   void add_button(std::string_view label, char key = 0);
   /// The number of buttons.
+  /// \return The number of buttons.
   std::int32_t count_buttons() const;
   /// Button \a index, or nullptr.
+  /// \param index The button's index, from 0.
+  /// \return The button, owned by the alert's layout; nullptr if there is no
+  /// button \a index.
   Button* button_at(std::int32_t index) const;
   /// The view that shows the text.
+  /// \return The text view, owned by the alert.
   TextView* text_view() const;
 
   /// Where an alert of that size goes on the screen: centered, a quarter down.
+  /// \param width The alert's width, in logical pixels.
+  /// \param height The alert's height, in logical pixels.
+  /// \return The alert's left top corner, in screen coordinates, on the screen
+  /// of the window whose thread calls, if any.
   static gfx::Point alert_position(float width, float height);
 
   /// Role alert, its text as description.
+  /// \param info Filled in; nothing happens if it is nullptr.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
 
  private:

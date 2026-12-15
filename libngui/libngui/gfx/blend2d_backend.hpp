@@ -56,41 +56,76 @@ class LIBNGUI_BLEND2D_EXPORT Blend2DBackend : public extension::Backend {
 
   /// Adds "blend2d" to \a registry, after Skia (100) by default; false if it is
   /// there.
+  /// \param registry The registry to add the backend to.
+  /// \param priority Its priority there; higher is preferred.
+  /// \return true if it was added, false if "blend2d" is already there.
   static bool add_to_registry(BackendRegistry& registry, int priority = 50);
 
   /// Makes a font face for \a font from the font file the text subsystem uses
   /// (a copy of the bytes); false if Blend2D cannot read it. Thread-safe.
+  /// \param font The id the glyph runs use for the font.
+  /// \param font_file The bytes of the font file; the backend copies them.
+  /// \param face_index The face in a collection; 0 for a single font.
+  /// \return true if the face was made, false if Blend2D cannot read it.
   bool add_font(FontId font, std::span<const std::byte> font_file,
                 std::uint32_t face_index = 0) override;
   /// Blend2D's PNG codec.
+  /// \param pixels The image to encode, borrowed for the call.
+  /// \return The bytes of the PNG file; ErrorCode::invalid_argument for
+  /// invalid \a pixels, ErrorCode::out_of_memory or ErrorCode::io_error if
+  /// Blend2D fails.
   std::expected<std::vector<std::byte>, Error> encode_png(
       const extension::PixelData& pixels) override;
 
   /// The core profile, Bézier paths and concave polygons.
+  /// \return The capabilities: core, bezier_paths and concave_polygons.
   [[nodiscard]] extension::Caps capabilities() const override;
   /// A premultiplied copy of \a pixels; 0 if invalid.
+  /// \param pixels The image, borrowed for the call.
+  /// \return The backend's handle for the copy; 0 if \a pixels is invalid.
   ImageHandle create_image(const extension::PixelData& pixels) override;
   /// Frees the image.
+  /// \param image A handle create_image() of this backend returned.
   void release_image(ImageHandle image) override;
   /// A CPU image of the window's size; nullptr for SurfaceKind::gpu.
+  /// \param window The platform's window the surface shows in.
+  /// \param kind Must be SurfaceKind::cpu_raster.
+  /// \return The new surface, shared; nullptr for SurfaceKind::gpu.
   extension::SurfaceRef create_window_surface(
       const extension::NativeWindow& window,
       extension::SurfaceKind kind) override;
   /// A CPU image of \a device pixels, rounded.
+  /// \param device The size, in device pixels; rounded to whole pixels.
+  /// \param scale Device pixels per logical pixel, greater than 0.
+  /// \return The new surface, shared; nullptr if \a device is not finite,
+  /// \a scale is not above 0 or the image cannot be made.
   extension::SurfaceRef create_offscreen_surface(Size device,
                                                  float scale) override;
   /// A new image of the given size; the content is lost.
+  /// \param surface A surface of this backend.
+  /// \param device The new size, in device pixels.
+  /// \param scale The new device pixels per logical pixel, greater than 0.
   void resize_surface(extension::Surface& surface, Size device,
                       float scale) override;
   /// Clears \a surface to \a clear.
+  /// \param surface The surface to render into, of this backend.
+  /// \param clear The color the whole surface is cleared to.
   void begin_frame(extension::Surface& surface, const Color& clear) override;
   /// Clips the frame to the rectangle around \a damage (Blend2D clips to
   /// rectangles only) and clears it there.
+  /// \param surface The surface to render into, of this backend.
+  /// \param clear The color the damaged area is cleared to.
+  /// \param damage The rectangles to draw anew, in logical pixels; empty for
+  /// the whole surface.
   void begin_partial_frame(extension::Surface& surface, const Color& clear,
                            std::span<const Rect> damage) override;
   /// Draws \a list at \a offset (logical pixels).
+  /// \param list The display list to render.
+  /// \param offset Where the list's origin goes on the surface, in logical
+  /// pixels.
   void render(const DisplayList& list, Point offset) override;
   /// Ends the frame.
+  /// \param surface The surface the frame was begun on.
   void end_frame(extension::Surface& surface) override;
 
  private:
