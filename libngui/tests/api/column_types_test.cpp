@@ -105,9 +105,9 @@ TEST(ColumnTypesTest, FieldsSortAndMeasureByTheirValues) {
   const auto counts = std::to_array<std::int32_t>({-5, 7, 3});
   for (std::size_t i = 0; i < 3; i++) {
     auto row = std::make_unique<widgets::Row>();
-    row->set_field(std::make_unique<widgets::DateField>(times[i]), 0);
-    row->set_field(std::make_unique<widgets::SizeField>(sizes[i]), 1);
-    row->set_field(std::make_unique<widgets::IntegerField>(counts[i]), 2);
+    row->set_field(std::make_unique<widgets::DateField>(times.at(i)), 0);
+    row->set_field(std::make_unique<widgets::SizeField>(sizes.at(i)), 1);
+    row->set_field(std::make_unique<widgets::IntegerField>(counts.at(i)), 2);
     row->set_field(std::make_unique<widgets::BitmapField>(icon), 3);
     ASSERT_TRUE(list.add_row(std::move(row)));
   }

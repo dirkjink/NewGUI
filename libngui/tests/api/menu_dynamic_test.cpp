@@ -64,7 +64,7 @@ class DynamicMenu : public widgets::Menu {
     if (state == AddState::initial_add) {
       (void)remove_items(0, count_items());
     }
-    (void)add_item(item(labels[static_cast<std::size_t>(count_items())]));
+    (void)add_item(item(labels.at(static_cast<std::size_t>(count_items()))));
     return count_items() < 3;
   }
 

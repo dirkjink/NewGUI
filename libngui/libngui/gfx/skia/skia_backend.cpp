@@ -11,6 +11,7 @@
 #include <libngui/gfx/glyph_run.hpp>
 #include <libngui/gfx/int_rect.hpp>
 #include <libngui/gfx/line.hpp>
+#include <libngui/gfx/linear_gradient.hpp>
 #include <libngui/gfx/paint.hpp>
 #include <libngui/gfx/path.hpp>
 #include <libngui/gfx/point.hpp>
@@ -370,10 +371,12 @@ SkPaint to_sk_paint(const PaintRecord& record, const SkMatrix* shader_matrix) {
     const std::uint32_t count = std::min<std::uint32_t>(gradient.count, 4);
     std::array<SkColor4f, 4> colors{};
     std::array<float, 4> positions{};
-    for (std::uint32_t i = 0; i < count; i++) {
-      colors[i] = to_sk_color(gradient.stops[i].color);
-      positions[i] = gradient.stops[i].offset;
-    }
+    const std::span<const GradientStop> stops =
+        std::span(gradient.stops).first(count);
+    std::ranges::transform(stops, colors.begin(), [](const GradientStop& stop) {
+      return to_sk_color(stop.color);
+    });
+    std::ranges::transform(stops, positions.begin(), &GradientStop::offset);
     const std::array<SkPoint, 2> points = {
         {{.fX = gradient.p0.x, .fY = gradient.p0.y},
          {.fX = gradient.p1.x, .fY = gradient.p1.y}}};

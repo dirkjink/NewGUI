@@ -83,7 +83,7 @@ std::optional<std::string> linear_hex(std::string_view value) {
     }
     // the alpha stays
     const int out =
-        component < 3 ? gamma.dir[static_cast<std::size_t>(byte)] : byte;
+        component < 3 ? gamma.dir.at(static_cast<std::size_t>(byte)) : byte;
     result += hex[static_cast<std::size_t>(out / 16)];
     result += hex[static_cast<std::size_t>(out % 16)];
   }
@@ -156,7 +156,7 @@ std::optional<std::string> linear_rgb(std::string_view value) {
     if (!number) {
       return std::nullopt;
     }
-    result += std::to_string(gamma.dir[round(std::min(*number, 255.0))]);
+    result += std::to_string(gamma.dir.at(round(std::min(*number, 255.0))));
     skip_spaces(inner);
     if (component < 2) {
       if (inner.empty() || inner.front() != ',') {
@@ -273,8 +273,8 @@ const IconGamma& IconGamma::haiku() {
     IconGamma made{};
     for (std::size_t i = 0; i < 256; i++) {
       const double value = static_cast<double>(i) / 255.0;
-      made.dir[i] = round(std::pow(value, 2.2) * 255.0);
-      made.inv[i] = round(std::pow(value, 1.0 / 2.2) * 255.0);
+      made.dir.at(i) = round(std::pow(value, 2.2) * 255.0);
+      made.inv.at(i) = round(std::pow(value, 1.0 / 2.2) * 255.0);
     }
     return made;
   }();

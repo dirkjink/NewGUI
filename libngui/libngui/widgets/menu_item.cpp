@@ -584,11 +584,11 @@ void MenuItem::draw_shortcut_symbol(look::DrawContext& context, bool submenus) {
 
   const float ascent = super_->ascent_;
   std::string symbol;
-  if ((shortcut_ <= space_key && utf8_control_map[shortcut_] != nullptr) ||
+  if ((shortcut_ <= space_key && utf8_control_map.at(shortcut_) != nullptr) ||
       shortcut_ == delete_key) {
     // ASCII control character
     symbol = shortcut_ == delete_key ? delete_shortcut_utf8
-                                     : utf8_control_map[shortcut_];
+                                     : utf8_control_map.at(shortcut_);
   } else if (shortcut_ >= space_key && shortcut_ < delete_key) {
     // ASCII printable character
     symbol = std::string(1, static_cast<char>(shortcut_));

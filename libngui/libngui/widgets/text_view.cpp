@@ -992,7 +992,7 @@ void TextView::on_look_changed() {
   const std::array<text::Font, 3> roles = {
       text::Font::plain(), text::Font::bold(), text::Font::fixed()};
   for (std::size_t i = 0; i < roles.size(); i++) {
-    styles_->replace_font(role_fonts_[i], roles[i]);
+    styles_->replace_font(role_fonts_.at(i), roles.at(i));
   }
   role_fonts_ = roles;
   invalidate_layout();

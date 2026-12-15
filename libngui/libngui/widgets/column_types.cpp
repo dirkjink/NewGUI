@@ -335,7 +335,7 @@ std::string SizeColumn::format_size(std::uint64_t size) {
     value /= 1024;
     unit++;
   }
-  return locale::NumberFormat().format(value, 2) + " " + units[unit];
+  return locale::NumberFormat().format(value, 2) + " " + units.at(unit);
 }
 
 // #pragma mark - IntegerField

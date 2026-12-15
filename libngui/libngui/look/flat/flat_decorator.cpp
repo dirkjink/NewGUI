@@ -225,7 +225,7 @@ void FlatDecorator::draw_titled_border(CompatView& view, Rect rect,
       const auto step = static_cast<float>(i);
       stroke_line(view, Point(r.left + step, r.top + step),
                   Point(r.left + step, r.bottom - step),
-                  colors[static_cast<std::size_t>(i)]);
+                  colors.at(static_cast<std::size_t>(i)));
     }
     // redraw line to be part of tab title
     stroke_line(view, Point(r.left, r.top), Point(r.left, r.top + 4),
@@ -240,7 +240,7 @@ void FlatDecorator::draw_titled_border(CompatView& view, Rect rect,
       const auto step = static_cast<float>(i);
       stroke_line(view, Point(r.left + step, r.bottom - step),
                   Point(r.right - step, r.bottom - step),
-                  colors[static_cast<std::size_t>(i)]);
+                  colors.at(static_cast<std::size_t>(i)));
     }
   }
   // right
@@ -253,7 +253,7 @@ void FlatDecorator::draw_titled_border(CompatView& view, Rect rect,
       const auto step = static_cast<float>(i);
       stroke_line(view, Point(r.right - step, r.top + step),
                   Point(r.right - step, r.bottom - step),
-                  colors[static_cast<std::size_t>(i)]);
+                  colors.at(static_cast<std::size_t>(i)));
     }
     // redraw line to be part of tab title
     stroke_line(view, Point(r.right, r.top), Point(r.right, r.top + 4),
@@ -269,7 +269,7 @@ void FlatDecorator::draw_titled_border(CompatView& view, Rect rect,
       if (i < 4) {
         stroke_line(view, Point(r.left + 1, r.top + step),
                     Point(r.right - 1, r.top + step),
-                    tint_color(colors[static_cast<std::size_t>(i)],
+                    tint_color(colors.at(static_cast<std::size_t>(i)),
                                (step * 0.01F) + 1));
       } else {
         stroke_line(view, Point(r.left + 1, r.top + step),
@@ -313,7 +313,7 @@ void FlatDecorator::draw_floating_border(CompatView& view, Rect rect,
       const auto step = static_cast<float>(i);
       stroke_line(view, Point(r.left + step, r.top + step),
                   Point(r.left + step, r.bottom - step),
-                  colors[static_cast<std::size_t>(i) * 2]);
+                  colors.at(static_cast<std::size_t>(i) * 2));
     }
   }
   // bottom
@@ -326,7 +326,7 @@ void FlatDecorator::draw_floating_border(CompatView& view, Rect rect,
       stroke_line(
           view, Point(r.left + step, r.bottom - step),
           Point(r.right - step, r.bottom - step),
-          colors[static_cast<std::size_t>((2 - i) == 2 ? 5 : (2 - i) * 2)]);
+          colors.at(static_cast<std::size_t>((2 - i) == 2 ? 5 : (2 - i) * 2)));
     }
   }
   // right
@@ -340,7 +340,7 @@ void FlatDecorator::draw_floating_border(CompatView& view, Rect rect,
       stroke_line(
           view, Point(r.right - step, r.top + step),
           Point(r.right - step, r.bottom - step),
-          colors[static_cast<std::size_t>((2 - i) == 2 ? 5 : (2 - i) * 2)]);
+          colors.at(static_cast<std::size_t>((2 - i) == 2 ? 5 : (2 - i) * 2)));
     }
   }
 }
@@ -417,7 +417,7 @@ void FlatDecorator::draw_resize_corner_lines(CompatView& view,
           Point(right_border_.right - border_resize_length + 1,
                 bottom_border_.bottom - step),
           Point(right_border_.right - step, bottom_border_.bottom - step),
-          tint_color(colors[3], (static_cast<float>(rez[i]) * 0.06F) + 1));
+          tint_color(colors[3], (static_cast<float>(rez.at(i)) * 0.06F) + 1));
     }
   }
 }

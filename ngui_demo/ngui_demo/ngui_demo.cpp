@@ -846,8 +846,8 @@ class CounterWindow : public Window {
     for (std::size_t index = 0; index < 3; index++) {
       const float top = mixer_top + (static_cast<float>(index) * 32);
       auto well = std::make_unique<widgets::ColorWell>(
-          gfx::Rect{330, top, 410, top + 28}, names[index],
-          std::make_unique<Message>(msg_well), styles[index]);
+          gfx::Rect{330, top, 410, top + 28}, names.at(index),
+          std::make_unique<Message>(msg_well), styles.at(index));
       well->set_color(gfx::Color::from_rgba8(51, 102, 152));
       well->set_accessible_name(LIBNGUI_TRANSLATE("Color"));
       (void)page->add_child(std::move(well));

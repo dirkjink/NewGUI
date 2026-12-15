@@ -140,7 +140,7 @@ void apply(ngui::widgets::OutlineListView& list, std::uint8_t op,
       const auto keys = std::to_array<char>(
           {ngui::keys::up_arrow, ngui::keys::down_arrow, ngui::keys::left_arrow,
            ngui::keys::right_arrow, ngui::keys::home, ngui::keys::end});
-      list.key_down(std::string(1, keys[arg % sizeof(keys)]));
+      list.key_down(std::string(1, keys.at(arg % keys.size())));
       break;
     }
     case 14:

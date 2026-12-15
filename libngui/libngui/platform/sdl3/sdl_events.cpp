@@ -38,7 +38,7 @@ std::string_view control_bytes(SDL_Scancode scancode) {
        keys::del, keys::home, keys::end, keys::page_up, keys::page_down,
        keys::function_key});
   const auto byte = [](std::size_t index) {
-    return std::string_view(&bytes[index], 1);
+    return std::string_view(&bytes.at(index), 1);
   };
   switch (scancode) {
     case SDL_SCANCODE_RETURN:

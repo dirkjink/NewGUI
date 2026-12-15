@@ -256,7 +256,7 @@ void copy_from_linear(const lunasvg::Bitmap& canvas, gfx::Bitmap& result,
             alpha == 0 ? 0
                        : std::min<std::uint32_t>(
                              255, (from[component] * 255U + alpha / 2) / alpha);
-        to[component] = gamma.inv[value];
+        to[component] = gamma.inv.at(value);
       }
       to[3] = static_cast<std::uint8_t>(alpha);
       from += 4;

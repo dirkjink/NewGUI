@@ -358,7 +358,7 @@ SDL_HitTestResult SDLCALL frame_hit_test(SDL_Window* /* window*/,
     const auto index = static_cast<std::size_t>(hit);
     ngui::details::frame_trace(
         std::format("window system at ({}, {}): {}", area->x, area->y,
-                    index < std::size(hits) ? hits[index] : "?"));
+                    index < std::size(hits) ? hits.at(index) : "?"));
   }
   state->last_hit = hit;
   return hit;

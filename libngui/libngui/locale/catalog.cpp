@@ -146,7 +146,7 @@ std::string pseudo_text(std::string_view text) {
     }
     const std::size_t at = plain.find(c);
     if (at != std::string_view::npos) {
-      result.append(accented[at]);
+      result.append(accented.at(at));
     } else {
       result.push_back(c);
     }

@@ -903,7 +903,7 @@ TEST(WindowFramesTest, ATabLocationOfNaNLeavesTheTab) {
                               std::numeric_limits<float>::infinity()});
     for (std::size_t i = 0; i < after.size(); i++) {
       Message settings;
-      (void)settings.add_float("tab location", locations[i]);
+      (void)settings.add_float("tab location", locations.at(i));
       (void)window.set_decorator_settings(settings);
       (void)window.get_decorator_settings(&after[i]);
     }

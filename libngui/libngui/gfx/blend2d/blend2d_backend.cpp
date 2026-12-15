@@ -252,11 +252,12 @@ BLGradient make_gradient(const PaintRecord& paint, Map map) {
   const BLPoint p0 = map(record.p0);
   const BLPoint p1 = map(record.p1);
   BLGradient gradient(BLLinearGradientValues(p0.x, p0.y, p1.x, p1.y));
-  const std::uint32_t count = std::min<std::uint32_t>(record.count, 4);
-  for (std::uint32_t i = 0; i < count; i++) {
-    const GradientStop& stop = record.stops[i];
+  const std::span<const GradientStop> stops =
+      std::span(record.stops).first(std::min<std::size_t>(record.count, 4));
+  for (std::size_t i = 0; i < stops.size(); i++) {
+    const GradientStop& stop = stops[i];
     if (i > 0) {
-      const GradientStop& previous = record.stops[i - 1];
+      const GradientStop& previous = stops[i - 1];
       if (previous.color.a != stop.color.a && stop.offset > previous.offset) {
         constexpr int steps = 16;
         for (int step = 1; step < steps; step++) {

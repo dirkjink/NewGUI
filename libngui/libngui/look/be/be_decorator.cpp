@@ -242,7 +242,7 @@ void BeDecorator::draw_titled_border(CompatView& view, Rect invalid,
       const auto step = static_cast<float>(i);
       stroke_line(view, Point(r.left + step, r.top + step),
                   Point(r.right - step, r.top + step),
-                  colors[static_cast<std::size_t>(i)]);
+                  colors.at(static_cast<std::size_t>(i)));
     }
     if (title_bar_rect_.is_valid()) {
       // gray along the bottom of the tab
@@ -263,7 +263,7 @@ void BeDecorator::draw_titled_border(CompatView& view, Rect invalid,
       const auto step = static_cast<float>(i);
       stroke_line(view, Point(r.left + step, r.top + step),
                   Point(r.left + step, r.bottom - step),
-                  colors[static_cast<std::size_t>(i)]);
+                  colors.at(static_cast<std::size_t>(i)));
     }
   }
   // bottom
@@ -273,9 +273,10 @@ void BeDecorator::draw_titled_border(CompatView& view, Rect invalid,
 
     for (int i = 0; i < 5; i++) {
       const auto step = static_cast<float>(i);
-      stroke_line(view, Point(r.left + step, r.bottom - step),
-                  Point(r.right - step, r.bottom - step),
-                  colors[static_cast<std::size_t>((4 - i) == 4 ? 5 : (4 - i))]);
+      stroke_line(
+          view, Point(r.left + step, r.bottom - step),
+          Point(r.right - step, r.bottom - step),
+          colors.at(static_cast<std::size_t>((4 - i) == 4 ? 5 : (4 - i))));
     }
   }
   // right
@@ -286,9 +287,10 @@ void BeDecorator::draw_titled_border(CompatView& view, Rect invalid,
 
     for (int i = 0; i < 5; i++) {
       const auto step = static_cast<float>(i);
-      stroke_line(view, Point(r.right - step, r.top + step),
-                  Point(r.right - step, r.bottom - step),
-                  colors[static_cast<std::size_t>((4 - i) == 4 ? 5 : (4 - i))]);
+      stroke_line(
+          view, Point(r.right - step, r.top + step),
+          Point(r.right - step, r.bottom - step),
+          colors.at(static_cast<std::size_t>((4 - i) == 4 ? 5 : (4 - i))));
     }
   }
 }
@@ -305,7 +307,7 @@ void BeDecorator::draw_floating_border(CompatView& view, Rect invalid,
       const auto step = static_cast<float>(i);
       stroke_line(view, Point(r.left + step, r.top + step),
                   Point(r.right - step, r.top + step),
-                  colors[static_cast<std::size_t>(i) * 2]);
+                  colors.at(static_cast<std::size_t>(i) * 2));
     }
     if (title_bar_rect_.is_valid()) {
       // gray along the bottom of the tab
@@ -326,7 +328,7 @@ void BeDecorator::draw_floating_border(CompatView& view, Rect invalid,
       const auto step = static_cast<float>(i);
       stroke_line(view, Point(r.left + step, r.top + step),
                   Point(r.left + step, r.bottom - step),
-                  colors[static_cast<std::size_t>(i) * 2]);
+                  colors.at(static_cast<std::size_t>(i) * 2));
     }
   }
   // bottom
@@ -339,7 +341,7 @@ void BeDecorator::draw_floating_border(CompatView& view, Rect invalid,
       stroke_line(
           view, Point(r.left + step, r.bottom - step),
           Point(r.right - step, r.bottom - step),
-          colors[static_cast<std::size_t>((2 - i) == 2 ? 5 : (2 - i) * 2)]);
+          colors.at(static_cast<std::size_t>((2 - i) == 2 ? 5 : (2 - i) * 2)));
     }
   }
   // right
@@ -353,7 +355,7 @@ void BeDecorator::draw_floating_border(CompatView& view, Rect invalid,
       stroke_line(
           view, Point(r.right - step, r.top + step),
           Point(r.right - step, r.bottom - step),
-          colors[static_cast<std::size_t>((2 - i) == 2 ? 5 : (2 - i) * 2)]);
+          colors.at(static_cast<std::size_t>((2 - i) == 2 ? 5 : (2 - i) * 2)));
     }
   }
 }

@@ -163,7 +163,7 @@ TEST(CatalogTest, PluralsFollowTheCatalogsRule) {
                "%d plików");
   const auto counts = std::to_array<std::uint64_t>({0, 1, 2, 3, 11, 100});
   for (std::size_t i = 0; i < std::size(counts); i++) {
-    EXPECT_EQ(arabic->get_plural_string("x", "y", counts[i]),
+    EXPECT_EQ(arabic->get_plural_string("x", "y", counts.at(i)),
               std::to_string(i));
   }
   EXPECT_STREQ(german->get_plural_string("%d file", "%d files", 1), "%d Datei");

@@ -208,7 +208,7 @@ void HaikuDecorator::draw_titled_border(CompatView& view, Rect rect,
       const auto step = static_cast<float>(i);
       stroke_line(view, Point(border.left + step, border.top + step),
                   Point(border.right - step, border.top + step),
-                  colors[static_cast<std::size_t>(color_index)]);
+                  colors.at(static_cast<std::size_t>(color_index)));
     }
     draw_tab_bottom_overdraw(view, colors);
   }
@@ -223,7 +223,7 @@ void HaikuDecorator::draw_titled_border(CompatView& view, Rect rect,
       const auto step = static_cast<float>(i);
       stroke_line(view, Point(border.left + step, border.top + step),
                   Point(border.left + step, border.bottom - step),
-                  colors[static_cast<std::size_t>(color_index)]);
+                  colors.at(static_cast<std::size_t>(color_index)));
     }
   }
   // bottom
@@ -236,8 +236,8 @@ void HaikuDecorator::draw_titled_border(CompatView& view, Rect rect,
       const auto step = static_cast<float>(i);
       stroke_line(view, Point(border.left + step, border.bottom - step),
                   Point(border.right - step, border.bottom - step),
-                  colors[static_cast<std::size_t>(
-                      (4 - color_index) == 4 ? 5 : (4 - color_index))]);
+                  colors.at(static_cast<std::size_t>(
+                      (4 - color_index) == 4 ? 5 : (4 - color_index))));
     }
   }
   // right
@@ -251,8 +251,8 @@ void HaikuDecorator::draw_titled_border(CompatView& view, Rect rect,
       const auto step = static_cast<float>(i);
       stroke_line(view, Point(border.right - step, border.top + step),
                   Point(border.right - step, border.bottom - step),
-                  colors[static_cast<std::size_t>(
-                      (4 - color_index) == 4 ? 5 : (4 - color_index))]);
+                  colors.at(static_cast<std::size_t>(
+                      (4 - color_index) == 4 ? 5 : (4 - color_index))));
     }
   }
 }
@@ -270,7 +270,7 @@ void HaikuDecorator::draw_floating_border(CompatView& view, Rect rect,
       const auto step = static_cast<float>(i);
       stroke_line(view, Point(border.left + step, border.top + step),
                   Point(border.right - step, border.top + step),
-                  colors[static_cast<std::size_t>(color_index) * 2]);
+                  colors.at(static_cast<std::size_t>(color_index) * 2));
     }
     draw_tab_bottom_overdraw(view, colors);
   }
@@ -285,7 +285,7 @@ void HaikuDecorator::draw_floating_border(CompatView& view, Rect rect,
       const auto step = static_cast<float>(i);
       stroke_line(view, Point(border.left + step, border.top + step),
                   Point(border.left + step, border.bottom - step),
-                  colors[static_cast<std::size_t>(color_index) * 2]);
+                  colors.at(static_cast<std::size_t>(color_index) * 2));
     }
   }
   // bottom
@@ -298,8 +298,8 @@ void HaikuDecorator::draw_floating_border(CompatView& view, Rect rect,
       const auto step = static_cast<float>(i);
       stroke_line(view, Point(border.left + step, border.bottom - step),
                   Point(border.right - step, border.bottom - step),
-                  colors[static_cast<std::size_t>(
-                      (2 - color_index) == 2 ? 5 : (2 - color_index) * 2)]);
+                  colors.at(static_cast<std::size_t>(
+                      (2 - color_index) == 2 ? 5 : (2 - color_index) * 2)));
     }
   }
   // right
@@ -313,8 +313,8 @@ void HaikuDecorator::draw_floating_border(CompatView& view, Rect rect,
       const auto step = static_cast<float>(i);
       stroke_line(view, Point(border.right - step, border.top + step),
                   Point(border.right - step, border.bottom - step),
-                  colors[static_cast<std::size_t>(
-                      (2 - color_index) == 2 ? 5 : (2 - color_index) * 2)]);
+                  colors.at(static_cast<std::size_t>(
+                      (2 - color_index) == 2 ? 5 : (2 - color_index) * 2)));
     }
   }
 }

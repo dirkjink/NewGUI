@@ -91,7 +91,7 @@ TEST(SkiaSmokeTest, EncodesPng) {
   const std::array<std::uint8_t, 8> signature = {0x89, 'P',  'N',  'G',
                                                  '\r', '\n', 0x1a, '\n'};
   for (std::size_t i = 0; i < 8; i++) {
-    EXPECT_EQ(bytes[i], signature[i]) << "byte " << i;
+    EXPECT_EQ(bytes[i], signature.at(i)) << "byte " << i;
   }
 }
 
