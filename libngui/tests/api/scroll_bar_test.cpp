@@ -22,6 +22,7 @@
 #include <libngui/view.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
 
+#include <array>
 #include <chrono>
 #include <cstdint>
 #include <limits>
@@ -292,6 +293,42 @@ TEST(ScrollBarTest, TheSettingsAreCheckedAndShared) {
   EXPECT_TRUE(smallest.has_value());
   EXPECT_TRUE(largest.has_value());
   EXPECT_EQ(taken, info);
+}
+
+TEST(ScrollBarTest, SettingsDifferInAnyOfTheirFields) {
+  // What is tested: Haiku's default settings compared with themselves and
+  //   with copies that differ in one field each: proportional, double
+  //   arrows, knob, smallest thumb and style.
+  // Success criteria: The defaults equal themselves; each copy differs.
+  // Why it matters: Bars made from now on follow the settings only when a
+  //   change is seen as one.
+  //
+  // Given
+  const widgets::ScrollBarInfo defaults;
+  auto changed = [&defaults](auto change) {
+    widgets::ScrollBarInfo info = defaults;
+    change(info);
+    return info;
+  };
+
+  // When
+  const auto copies = std::to_array<widgets::ScrollBarInfo>(
+      {changed([](widgets::ScrollBarInfo& info) { info.proportional = false; }),
+       changed([](widgets::ScrollBarInfo& info) { info.double_arrows = true; }),
+       changed([](widgets::ScrollBarInfo& info) {
+         info.knob = look::KnobStyle::dots;
+       }),
+       changed([](widgets::ScrollBarInfo& info) { info.min_knob_size = 20; }),
+       changed([](widgets::ScrollBarInfo& info) {
+         info.style = widgets::ScrollBarStyle::overlay;
+       })});
+
+  // Then
+  EXPECT_TRUE(defaults == widgets::ScrollBarInfo{});
+  for (const widgets::ScrollBarInfo& copy : copies) {
+    EXPECT_FALSE(copy == defaults);
+    EXPECT_TRUE(copy != defaults);
+  }
 }
 
 TEST(ScrollBarTest, TheValueStaysWithinTheRange) {
