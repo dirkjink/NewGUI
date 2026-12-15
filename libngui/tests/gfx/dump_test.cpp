@@ -8,12 +8,20 @@
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/dump.hpp>
 #include <libngui/gfx/line.hpp>
+#include <libngui/gfx/linear_gradient.hpp>
 #include <libngui/gfx/paint.hpp>
+#include <libngui/gfx/path.hpp>
+#include <libngui/gfx/rrect.hpp>
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
+#include <format>
+#include <initializer_list>
 #include <string>
+#include <string_view>
+#include <vector>
 
 #include <gtest/gtest.h>
 
@@ -259,6 +267,264 @@ TEST(DumpTest, DeepNestingEndsInAMarker) {
   EXPECT_EQ(count(json, "\"bounds\""), 257U);
   EXPECT_EQ(count(json, "\"list\":null"), 1U);
   EXPECT_EQ(count(json, "FillRect"), 0U);
+}
+
+// A list with every operation the Canvas records that make_sample() lacks:
+// rounded clips, a gradient with three stops, round caps and bevel joins
+// without antialiasing, closed and open polylines, an arc, an image, a
+// glyph run with clusters, and paths of both fill rules.
+DisplayListRef make_every_operation() {
+  const std::array<GradientStop, 3> stops = {
+      {{.offset = 0, .color = red_color},
+       {.offset = 0.5F, .color = {0, 1, 0, 1}},
+       {.offset = 1, .color = {0, 0, 1, 1}}}};
+  const Paint gradient = {
+      .gradient = *LinearGradient::create({0, 0}, {0, 10}, stops),
+      .cap = Paint::Cap::round,
+      .join = Paint::Join::bevel,
+      .antialias = false};
+  const Paint round_join = {
+      .color = red_color, .stroke_width = 2, .join = Paint::Join::round};
+  const std::array<Point, 3> triangle = {{{0, 0}, {10, 0}, {5, 8}}};
+  const std::array<std::uint32_t, 2> glyphs = {36, 72};
+  const std::array<Point, 2> positions = {{{0, 0}, {7, 0}}};
+  const std::array<std::uint32_t, 2> clusters = {0, 1};
+  Path curve;
+  curve.move_to({0, 0});
+  curve.line_to({10, 0});
+  curve.cubic_to({10, 5}, {5, 10}, {0, 10});
+  curve.close();
+  Path odd = curve;
+  odd.set_fill_rule(FillRule::even_odd);
+
+  Canvas canvas({0, 0, 100, 50});
+  canvas.save();
+  canvas.clip_rrect({.rect = {0, 0, 80, 40}, .radii = Radii::uniform(4)});
+  canvas.clip_rrect({.rect = {2, 2, 60, 30}, .radii = {1, 2, 3, 4}});
+  canvas.fill_rrect({.rect = {0, 0, 30, 20}, .radii = Radii::uniform(4)},
+                    gradient);
+  canvas.stroke_rrect({.rect = {0, 0, 30, 20}, .radii = Radii::uniform(2)},
+                      round_join);
+  canvas.fill_ring({.rect = {0, 0, 30, 20}, .radii = Radii::uniform(4)},
+                   {.rect = {2, 2, 28, 18}, .radii = Radii::uniform(2)},
+                   Paint{.color = red_color});
+  canvas.stroke_rect({1, 1, 9, 9}, Paint{.color = red_color});
+  canvas.fill_convex_polygon(triangle, Paint{.color = red_color});
+  canvas.stroke_polyline(triangle, true, Paint{.color = red_color});
+  canvas.stroke_polyline(triangle, false, Paint{.color = red_color});
+  canvas.stroke_arc({0, 0, 10, 10}, 45, -90, Paint{.color = red_color});
+  canvas.draw_image(3, {0, 0, 4, 4}, {10, 10, 18, 18}, 0.5F);
+  canvas.set_record_glyph_text(true);
+  canvas.draw_glyph_run({.font = 1,
+                         .size_px = 12,
+                         .glyphs = glyphs,
+                         .positions = positions,
+                         .text = u8"ab",
+                         .clusters = clusters},
+                        {1, 9}, Paint{.color = red_color});
+  canvas.fill_path(curve, Paint{.color = red_color});
+  canvas.fill_path(odd, Paint{.color = red_color});
+  canvas.stroke_path(curve, Paint{.color = red_color});
+  canvas.restore();
+  canvas.clip_out_rect({10, 10, 20, 20});
+  canvas.fill_rect({0, 0, 5, 5}, Paint{.color = red_color});
+  return canvas.finish();
+}
+
+TEST(DumpTest, EveryOperationIsWrittenInFull) {
+  // What is tested: dump_text() and dump_json() of a list with every kind
+  // of operation the Canvas records, rounded clips, a gradient, every cap
+  // and join, both fill rules, both kinds of polyline.
+  // Success criteria: Both forms equal the expected text, which names each
+  // operation with all its fields.
+  // Why it matters: Snapshot tests compare these dumps (specification 15);
+  // an operation or option the writer drops would let a drawing change
+  // without the snapshot noticing.
+  //
+  // When
+  const DisplayListRef list = make_every_operation();
+  const std::string text = dump_text(*list);
+  const std::string json = dump_json(*list);
+
+  // Then
+  const std::string paint = "color=(1 0 0 1) width=1 cap=Butt join=Miter aa=1";
+  const std::string curve = "path=M(0 0)L(10 0)C(10 5)(5 10)(0 10)Z";
+  EXPECT_EQ(
+      text,
+      "DisplayList bounds=[0 0 100 50] ops=14\n"
+      "clip [2 2 60 30] rrect=[0 0 80 40] radii=(4 4 4 4)"
+      " rrect=[2 2 60 30] radii=(1 2 3 4)\n"
+      "FillRRect rrect=[0 0 30 20] radii=(4 4 4 4) color=(0 0 0 1) width=1"
+      " cap=Round join=Bevel aa=0 gradient=(0 0)->(0 10) stop=0:(1 0 0 1)"
+      " stop=0.5:(0 1 0 1) stop=1:(0 0 1 1)\n"
+      "StrokeRRect rrect=[0 0 30 20] radii=(2 2 2 2) color=(1 0 0 1)"
+      " width=2 cap=Butt join=Round aa=1\n"
+      "FillRing outer=[0 0 30 20] radii=(4 4 4 4) inner=[2 2 28 18]"
+      " radii=(2 2 2 2) " +
+          paint +
+          "\n"
+          "StrokeRect rect=[1 1 9 9] " +
+          paint +
+          "\n"
+          "FillConvexPolygon points=(0 0)(10 0)(5 8) " +
+          paint +
+          "\n"
+          "StrokePolyline points=(0 0)(10 0)(5 8) closed=1 " +
+          paint +
+          "\n"
+          "StrokePolyline points=(0 0)(10 0)(5 8) closed=0 " +
+          paint +
+          "\n"
+          "StrokeArc oval=[0 0 10 10] start=45 sweep=-90 " +
+          paint +
+          "\n"
+          "DrawImage image=3 src=[0 0 4 4] dst=[10 10 18 18] alpha=0.5\n"
+          "DrawGlyphRun font=1 size=12 origin=(1 9) color=(1 0 0 1)"
+          " glyphs=36@(0 0),72@(7 0) text=\"ab\" clusters=0,1\n"
+          "FillPath " +
+          curve + " rule=nonzero " + paint + "\nFillPath " + curve +
+          " rule=evenodd " + paint + "\nStrokePath " + curve + " " + paint +
+          "\n"
+          "clip [0 0 100 10] [0 10 10 20] [20 10 100 20] [0 20 100 50]\n"
+          "FillRect rect=[0 0 5 5] " +
+          paint + "\n");
+  const auto has = [&json](const std::string& part) {
+    return json.find(part) != std::string::npos;
+  };
+  EXPECT_TRUE(has(R"({"op":"FillRRect","clip":[[2,2,60,30]],"clipShapes":)"
+                  R"([{"rect":[0,0,80,40],"radii":[4,4,4,4]},)"
+                  R"({"rect":[2,2,60,30],"radii":[1,2,3,4]}],)"
+                  R"("rrect":{"rect":[0,0,30,20],"radii":[4,4,4,4]},)"
+                  R"("paint":{"color":[0,0,0,1],"width":1,"cap":"Round",)"
+                  R"("join":"Bevel","antialias":false,"gradient":{"p0":[0,0],)"
+                  R"("p1":[0,10],"stops":[{"offset":0,"color":[1,0,0,1]},)"
+                  R"({"offset":0.5,"color":[0,1,0,1]},)"
+                  R"({"offset":1,"color":[0,0,1,1]}]}}})"))
+      << json;
+  EXPECT_TRUE(has(R"("width":2,"cap":"Butt","join":"Round")")) << json;
+  EXPECT_TRUE(has(R"("outer":{"rect":[0,0,30,20],"radii":[4,4,4,4]},)"
+                  R"("inner":{"rect":[2,2,28,18],"radii":[2,2,2,2]})"))
+      << json;
+  EXPECT_TRUE(has(R"("op":"StrokeRect")")) << json;
+  EXPECT_TRUE(has(R"("op":"FillConvexPolygon")"
+                  R"(,"clip":[[2,2,60,30]],"clipShapes":)"))
+      << json;
+  EXPECT_TRUE(has(R"("points":[[0,0],[10,0],[5,8]],"paint")")) << json;
+  EXPECT_TRUE(has(R"("points":[[0,0],[10,0],[5,8]],"closed":true)")) << json;
+  EXPECT_TRUE(has(R"("points":[[0,0],[10,0],[5,8]],"closed":false)")) << json;
+  EXPECT_TRUE(has(R"("oval":[0,0,10,10],"start":45,"sweep":-90)")) << json;
+  EXPECT_TRUE(has(R"("image":3,"src":[0,0,4,4],"dst":[10,10,18,18],)"
+                  R"("alpha":0.5})"))
+      << json;
+  EXPECT_TRUE(has(R"("glyphs":[{"glyph":36,"at":[0,0]},)"
+                  R"({"glyph":72,"at":[7,0]}],"text":"ab","clusters":[0,1]})"))
+      << json;
+  EXPECT_TRUE(has(R"("path":[["M",[0,0]],["L",[10,0]],)"
+                  R"(["C",[10,5],[5,10],[0,10]],["Z"]],"rule":"nonzero")"))
+      << json;
+  EXPECT_TRUE(has(R"(["Z"]],"rule":"evenodd")")) << json;
+  EXPECT_TRUE(has(R"({"op":"StrokePath","clip":[[2,2,60,30]])")) << json;
+  EXPECT_TRUE(has(R"(["Z"]],"paint":)")) << json;
+  EXPECT_TRUE(has(R"({"op":"FillRect","clip":[[0,0,100,10],[0,10,10,20],)"
+                  R"([20,10,100,20],[0,20,100,50]],"rect":[0,0,5,5])"))
+      << json;
+}
+
+TEST(DumpTest, TextOfEveryLengthIsValidUtf8) {
+  // What is tested: The text of glyph runs with code points of two, three
+  // and four bytes, a backslash, and broken sequences: a lone continuation
+  // byte, a sequence cut short at the end, a lead byte followed by a
+  // non-continuation byte, an overlong form, a surrogate and a value above
+  // U+10FFFF; in dump_text() and dump_json().
+  // Success criteria: Valid code points are kept byte for byte, the
+  // backslash is escaped, each broken byte becomes U+FFFD and the bytes
+  // after it are read again.
+  // Why it matters: The dumps must stay valid UTF-8 and JSON whatever bytes
+  // a caller recorded as text (specification 15).
+  //
+  // Given
+  const auto text_of = [](std::u8string_view bytes) {
+    const std::array<std::uint32_t, 1> glyph = {5};
+    const std::array<Point, 1> position = {Point{0, 0}};
+    Canvas canvas({0, 0, 10, 10});
+    canvas.draw_glyph_run({.font = 2,
+                           .size_px = 12,
+                           .glyphs = glyph,
+                           .positions = position,
+                           .text = bytes,
+                           .clusters = {}},
+                          {1, 9}, Paint{.color = red_color});
+    const DisplayListRef list = canvas.finish();
+    const std::string dumped = dump_text(*list);
+    const std::string json = dump_json(*list);
+    const std::size_t start = dumped.find("text=\"") + 6;
+    const std::string from_text =
+        dumped.substr(start, dumped.rfind('"') - start);
+    const std::size_t json_start = json.find("\"text\":\"") + 8;
+    const std::string from_json =
+        json.substr(json_start, json.find("\",\"clusters\"") - json_start);
+    EXPECT_EQ(from_text, from_json);
+    return from_text;
+  };
+  const std::string replacement = "\xef\xbf\xbd";
+  const auto bytes = [](std::initializer_list<unsigned char> values) {
+    std::u8string text;
+    for (const unsigned char value : values) {
+      text += static_cast<char8_t>(value);
+    }
+    return text;
+  };
+
+  // When / Then
+  EXPECT_EQ(text_of(u8"\u00e4\u20ac\U0001F600\\"),
+            "\xc3\xa4\xe2\x82\xac\xf0\x9f\x98\x80\\\\");
+  EXPECT_EQ(text_of(bytes({0x80, 'a'})), replacement + "a");
+  EXPECT_EQ(text_of(bytes({'a', 0xe2, 0x82})), "a" + replacement + replacement);
+  EXPECT_EQ(text_of(bytes({0xc3, 'a'})), replacement + "a");
+  EXPECT_EQ(text_of(bytes({0xc0, 0x80})), replacement + replacement);
+  EXPECT_EQ(text_of(bytes({0xed, 0xa0, 0x80})),
+            replacement + replacement + replacement);
+  EXPECT_EQ(text_of(bytes({0xf4, 0x90, 0x80, 0x80})),
+            replacement + replacement + replacement + replacement);
+  EXPECT_EQ(text_of(bytes({0xf8, 'b'})), replacement + "b");
+}
+
+TEST(DumpTest, UnknownOperationsShowTheirCodeAndSize) {
+  // What is tested: dump_text() and dump_json() of a deserialized list
+  // whose only operation has an opcode this version does not know.
+  // Success criteria: The text writes "Unknown code=999 flags=0 bytes=N"
+  // and the JSON {"op":"Unknown",...,"code":999,"flags":0,"bytes":N}
+  // with N the size of the payload.
+  // Why it matters: deserialize() keeps operations of newer versions
+  // (specification 11.2); a dump of such a list must still be complete and
+  // show what it could not name.
+  //
+  // Given
+  Canvas canvas({0, 0, 10, 10});
+  canvas.stroke_arc({0, 0, 10, 10}, 0, 90, Paint{.color = red_color});
+  std::vector<std::byte> bytes = canvas.finish()->serialize();
+  // The operation starts behind the header (48 bytes) and the clip (its
+  // rectangle and no rounded rectangles, 24 bytes).
+  const std::uint16_t unknown = 999;
+  std::memcpy(&bytes.at(48 + 24), &unknown, sizeof(unknown));
+  const auto list = DisplayList::deserialize(bytes);
+  ASSERT_TRUE(list.has_value()) << list.error().message;
+  const std::size_t size = (*(*list)->ops().begin()).payload().size();
+
+  // When
+  const std::string text = dump_text(**list);
+  const std::string json = dump_json(**list);
+
+  // Then
+  EXPECT_EQ(text, std::format("DisplayList bounds=[0 0 10 10] ops=1\n"
+                              "clip [0 0 10 10]\n"
+                              "Unknown code=999 flags=0 bytes={}\n",
+                              size));
+  EXPECT_EQ(json,
+            std::format(R"({{"bounds":[0,0,10,10],"ops":[{{"op":"Unknown",)"
+                        R"("clip":[[0,0,10,10]],"code":999,"flags":0,)"
+                        R"("bytes":{}}}]}})",
+                        size));
 }
 
 }  // namespace
