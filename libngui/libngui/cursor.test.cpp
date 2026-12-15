@@ -85,9 +85,9 @@ TEST(CursorStateTest, BadHotSpotsAndR5DataOutOfRangeAreHandled) {
   //
   // Given
   const gfx::Bitmap bitmap({0, 0, 3, 3}, gfx::ColorSpace::rgba32);
-  std::array<std::uint8_t, 68> small{};
-  small[0] = 8;
-  small[1] = 1;
+  std::array<std::uint8_t, 68> tiny{};
+  tiny[0] = 8;
+  tiny[1] = 1;
   std::array<std::uint8_t, 68> low{};
   low[0] = 16;
   low[1] = 1;
@@ -100,17 +100,17 @@ TEST(CursorStateTest, BadHotSpotsAndR5DataOutOfRangeAreHandled) {
   // When
   const Cursor cursor(bitmap, {std::numeric_limits<float>::quiet_NaN(),
                                std::numeric_limits<float>::infinity()});
-  const Cursor from_small{std::span<const std::uint8_t>(small)};
+  const Cursor from_tiny{std::span<const std::uint8_t>(tiny)};
   const Cursor from_low{std::span<const std::uint8_t>(low)};
   const Cursor from_right{std::span<const std::uint8_t>(right)};
 
   // Then
   ASSERT_TRUE(cursor.init_check().has_value());
   EXPECT_EQ(cursor.shape().image->hotspot, (gfx::Point{0, 0}));
-  EXPECT_FALSE(from_small.init_check().has_value());
+  EXPECT_FALSE(from_tiny.init_check().has_value());
   EXPECT_FALSE(from_low.init_check().has_value());
   EXPECT_FALSE(from_right.init_check().has_value());
-  EXPECT_FALSE(cursor == from_small);
+  EXPECT_FALSE(cursor == from_tiny);
 }
 
 TEST(CursorStateTest, ImageCursorsCompareByTheirPixels) {

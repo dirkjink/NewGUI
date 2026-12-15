@@ -188,15 +188,15 @@ TEST(MenuDrawingTest, TriggersUnderlineWholeCharacters) {
 
   // Then
   EXPECT_EQ(underlines_of(dump),
-            (std::vector<std::pair<float, float>>{{13.5F, 14},
-                                                  {13.5F, 21},
-                                                  {13.5F, 28},
-                                                  {13.5F, 7},
-                                                  {118.5F, 7},
-                                                  {20.5F, 7},
-                                                  {13.5F, 7},
-                                                  {13.5F, 7},
-                                                  {69.5F, 7}}));
+            (std::vector<std::pair<float, float>>{{13.5F, 14.0F},
+                                                  {13.5F, 21.0F},
+                                                  {13.5F, 28.0F},
+                                                  {13.5F, 7.0F},
+                                                  {118.5F, 7.0F},
+                                                  {20.5F, 7.0F},
+                                                  {13.5F, 7.0F},
+                                                  {13.5F, 7.0F},
+                                                  {69.5F, 7.0F}}));
   EXPECT_EQ(menu->item_at(8)->trigger(), 'a');
   EXPECT_EQ(menu->item_at(9)->trigger(), 'S');
   EXPECT_EQ(menu->item_at(10)->trigger(), 'q');

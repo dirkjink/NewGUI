@@ -533,9 +533,9 @@ TEST(AccessKitBridgeTest, RequestsNewGuiCannotTakeGiveNoMessage) {
   // reach a window with a wrong node or a value that was never sent.
   //
   // Given
-  accesskit_action_request far{};
-  far.action = ACCESSKIT_ACTION_CLICK;
-  far.target_node = std::uint64_t{1} << 63;
+  accesskit_action_request beyond{};
+  beyond.action = ACCESSKIT_ACTION_CLICK;
+  beyond.target_node = std::uint64_t{1} << 63;
   accesskit_action_request null_text{};
   null_text.action = ACCESSKIT_ACTION_SET_VALUE;
   null_text.target_node = 11;
@@ -551,12 +551,12 @@ TEST(AccessKitBridgeTest, RequestsNewGuiCannotTakeGiveNoMessage) {
   custom.data.value.tag = ACCESSKIT_ACTION_DATA_CUSTOM_ACTION;
 
   // When
-  const auto far_message = platform::details::action_message(far);
+  const auto beyond_message = platform::details::action_message(beyond);
   const auto null_message = platform::details::action_message(null_text);
   const auto custom_message = platform::details::action_message(custom);
 
   // Then
-  EXPECT_FALSE(far_message.has_value());
+  EXPECT_FALSE(beyond_message.has_value());
   if (!null_message.has_value() || !custom_message.has_value()) {
     FAIL() << "a SetValue gave no message";
   }
