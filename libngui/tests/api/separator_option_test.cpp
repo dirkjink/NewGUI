@@ -6,8 +6,13 @@
 
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/error.hpp>
+#include <libngui/gfx/dump.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/widgets/option_control.hpp>
 #include <libngui/widgets/option_pop_up.hpp>
 #include <libngui/widgets/separator.hpp>
 
@@ -15,6 +20,7 @@
 #include <cstdint>
 #include <memory>
 #include <mutex>
+#include <regex>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -26,6 +32,7 @@
 #include <libngui/application.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_utils.hpp>
+#include <libngui/look/palette.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/test/driver.hpp>
@@ -126,6 +133,92 @@ TEST(SeparatorViewTest, ALabelNamesItForAssistiveTechnology) {
   EXPECT_EQ(labeled_info.role, accessibility::AccessibleRole::label);
   EXPECT_EQ(labeled_info.name, "Options");
   EXPECT_EQ(bare_info.role, accessibility::AccessibleRole::none);
+}
+
+// Where the first text of \a view, recorded anew, is drawn.
+gfx::Point label_origin(View& view) {
+  static const std::regex origin(R"(origin=\(([-0-9.]+) ([-0-9.]+)\))");
+  view.invalidate();
+  const FixedTextSystem text;
+  const gfx::extension::Caps caps;
+  const look::Palette palette = look::Palette::current();
+  const std::string dump = gfx::dump_text(*view.record_tree(
+      {.caps = caps, .palette = palette, .text = text, .scale = 1}));
+  std::smatch match;
+  if (!std::regex_search(dump, match, origin)) {
+    return {-1000, -1000};
+  }
+  return {std::stof(match[1].str()), std::stof(match[2].str())};
+}
+
+TEST(SeparatorViewTest, TheAlignmentPlacesTheLabelAndTheSettersKeepTheirState) {
+  // What is tested: With the fixed text system, a horizontal separator 200
+  //   × 20 "Options" (49 wide) aligned left, right and center; a vertical
+  //   one 20 × 200 "V" aligned top and bottom; the setters, each also with
+  //   the value it has; a separator made with a name and a label view (a
+  //   label "abc"): its preferred size; its accessible info into nothing.
+  // Success criteria: The label begins 5 from the left end, ends 5 from
+  //   the right end, or is centered (75); upright it begins 5 from the top
+  //   (baseline 14) or ends 5 above the bottom (baseline 191). The getters
+  //   give what was set. The label view decides the preferred size: its
+  //   own, 10 longer for the line's ends.
+  // Why it matters: Haiku's BSeparatorView places its label by the
+  //   alignment, at either end or in the middle.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::Separator line("Options");
+  line.resize_to(200, 20);
+  widgets::Separator upright("V", layout::Orientation::vertical);
+  upright.resize_to(20, 200);
+  const layout::Alignment left{.horizontal = layout::HorizontalAlignment::left,
+                               .vertical = layout::VerticalAlignment::top};
+  const layout::Alignment right{
+      .horizontal = layout::HorizontalAlignment::right,
+      .vertical = layout::VerticalAlignment::bottom};
+  const layout::Alignment center{
+      .horizontal = layout::HorizontalAlignment::center,
+      .vertical = layout::VerticalAlignment::middle};
+  auto label = std::make_unique<widgets::Label>("label", "abc");
+  const gfx::Size label_size = label->preferred_size();
+  widgets::Separator named("named", std::move(label),
+                           layout::Orientation::horizontal, BorderStyle::fancy,
+                           center);
+
+  // When
+  line.set_alignment(left);
+  line.set_alignment(left);
+  const gfx::Point at_left = label_origin(line);
+  line.set_alignment(right);
+  const gfx::Point at_right = label_origin(line);
+  line.set_alignment(center);
+  const gfx::Point at_center = label_origin(line);
+  upright.set_alignment(left);
+  const gfx::Point at_top = label_origin(upright);
+  upright.set_alignment(right);
+  const gfx::Point at_bottom = label_origin(upright);
+  line.set_orientation(layout::Orientation::horizontal);
+  line.set_border_style(BorderStyle::fancy);
+  line.set_border_style(BorderStyle::fancy);
+  line.set_label("Options");
+  const gfx::Size named_size = named.preferred_size();
+  named.get_accessible_info(nullptr);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(at_left.x, 5);
+  EXPECT_EQ(at_left.y, 9);
+  EXPECT_EQ(at_right.x, 195 - 49);
+  EXPECT_EQ(at_center.x, 75);
+  EXPECT_EQ(at_top.y, 5 + 9);
+  EXPECT_EQ(at_bottom.y, 195 - 13 + 9);
+  EXPECT_EQ(line.orientation(), layout::Orientation::horizontal);
+  EXPECT_EQ(line.alignment().horizontal, layout::HorizontalAlignment::center);
+  EXPECT_EQ(line.border_style(), BorderStyle::fancy);
+  EXPECT_EQ(line.label(), "Options");
+  EXPECT_EQ(named_size, (gfx::Size{label_size.w + 10, label_size.h}));
+  EXPECT_NE(named.label_view(), nullptr);
 }
 
 TEST(OptionPopUpTest, OptionsAreItemsOfItsMenu) {
@@ -322,6 +415,47 @@ TEST(OptionPopUpTest, ChoosingFromTheMenuInvokes) {
   EXPECT_EQ(*values, (std::vector<std::int32_t>{2}));
   EXPECT_EQ(field_label, "Dimension:");
   EXPECT_EQ(divider, 78);
+}
+
+TEST(OptionPopUpTest, ALayoutedPopUpSelectsByValueAndName) {
+  // What is tested: An option pop-up for a layout with the options "One"
+  //   (1) and "Two" (2): select_option_for() 2, "One", 9 and "Nine"; a
+  //   message that is no option's; option_control_value with "be:value" 2.
+  // Success criteria: Selecting by value or name sets the value; unknown
+  //   ones are not_found and change nothing. Other messages pass to
+  //   Control; option_control_value takes its value.
+  // Why it matters: Haiku's BOptionControl is driven by its menu's
+  //   messages and by the program.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::OptionPopUp pop_up("pop up", "Pick", nullptr);
+  (void)pop_up.add_option("One", 1);
+  (void)pop_up.add_option("Two", 2);
+
+  // When
+  const auto by_value = pop_up.select_option_for(2);
+  const std::int32_t two = pop_up.value();
+  const auto by_name = pop_up.select_option_for("One");
+  const std::int32_t one = pop_up.value();
+  const auto no_value = pop_up.select_option_for(9);
+  const auto no_name = pop_up.select_option_for("Nine");
+  Message other(four_char_code("OTHR"));
+  pop_up.message_received(&other);
+  Message chosen(widgets::option_control_value);
+  (void)chosen.add_int32("be:value", 2);
+  pop_up.message_received(&chosen);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_TRUE(by_value.has_value());
+  EXPECT_EQ(two, 2);
+  EXPECT_TRUE(by_name.has_value());
+  EXPECT_EQ(one, 1);
+  EXPECT_EQ(no_value.error().code, ErrorCode::not_found);
+  EXPECT_EQ(no_name.error().code, ErrorCode::not_found);
+  EXPECT_EQ(pop_up.value(), 2);
 }
 
 }  // namespace
