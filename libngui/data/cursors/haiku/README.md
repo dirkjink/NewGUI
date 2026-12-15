@@ -11,7 +11,8 @@
   All artwork lies inside that area. Each file names its hotspot in `<desc>`.
   For NewGUI (`BCursor::FromSvg()`) each file also marks its hotspot with a circle of radius 0,
   which draws nothing: `<circle id="ngui.hotspot" cx="3" cy="3" r="0"/>`, in user units at the
-  center of the hotspot pixel. `VerticalText` has none. These are the files meant for
+  center of the hotspot pixel. `VerticalText` has none. A circle with a radius and `fill="none"` works as
+  well and is easier to pick in an editor (see `Cursor::from_svg()`). These are the files meant for
   NewGUI; `tools/set_hotspots.py` sets the circles in both folders from `hotspots.json`.
 - `hotspots.json` – Haiku cursor ID and hotspot per file, taken from
   `CursorManager::InitializeCursors` (Haiku master): in pixels at 22 px and in SVG user units

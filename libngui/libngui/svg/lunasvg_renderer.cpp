@@ -54,6 +54,10 @@ Fit fit_into(float icon_width, float icon_height, int width, int height) {
 // minutes (found by the fuzz target SvgCursor); 8 cost 256 at most.
 constexpr int max_svg_elements = 8;
 
+// How far the width and height of a hot spot circle's box may differ,
+// relative to the larger: float rounding of a stroked outline, never a cut.
+constexpr float square_tolerance = 1e-3F;
+
 // Whether \a text has more than max_svg_elements start tags of <svg> as
 // lunasvg reads them: the name right after the '<', ended by a character
 // that cannot continue it. Occurrences in comments or ignored elements
@@ -357,20 +361,37 @@ std::expected<std::optional<gfx::Point>, Error> LunaSvgRenderer::circle_center(
   if (element.isNull()) {
     return std::optional<gfx::Point>();
   }
-  // The center in the circle's user units; lunasvg gives the attributes
-  // as written. Its bounding box does not do: a circle of radius 0 has
-  // none.
-  const std::optional<float> cx = user_units(element.getAttribute("cx"));
-  const std::optional<float> cy = user_units(element.getAttribute("cy"));
-  if (!cx.has_value() || !cy.has_value()) {
-    return failure(ErrorCode::bad_data,
-                   "the circle's center is no number in user units");
+  // The center in the document's pixels, through the circle's transforms
+  // and the view box.
+  float document_x = 0;
+  float document_y = 0;
+  const lunasvg::Box own_box = element.getBoundingBox();
+  if (own_box.w > 0 || own_box.h > 0) {
+    // A circle with a radius: the center of the box lunasvg draws, in any
+    // unit lunasvg knows. A circle's box is square, also with a stroke; a
+    // clip or a mask of its own cuts it, and its center would move.
+    if (std::abs(own_box.w - own_box.h) >
+        square_tolerance * std::max(own_box.w, own_box.h)) {
+      return failure(ErrorCode::bad_data,
+                     "the circle is clipped or is no circle");
+    }
+    const lunasvg::Box box = element.getGlobalBoundingBox();
+    document_x = box.x + (box.w / 2);
+    document_y = box.y + (box.h / 2);
+  } else {
+    // A circle of radius 0 has no box (lunasvg gives 0, 0), so its center
+    // comes from the attributes as written, in user units.
+    const std::optional<float> cx = user_units(element.getAttribute("cx"));
+    const std::optional<float> cy = user_units(element.getAttribute("cy"));
+    if (!cx.has_value() || !cy.has_value()) {
+      return failure(ErrorCode::bad_data,
+                     "the circle's center is no number in user units");
+    }
+    const lunasvg::Matrix matrix = element.getGlobalMatrix();
+    document_x = (matrix.a * *cx) + (matrix.c * *cy) + matrix.e;
+    document_y = (matrix.b * *cx) + (matrix.d * *cy) + matrix.f;
   }
-  // Through its transforms and the view box into the document's pixels,
-  // then placed as render() places the document.
-  const lunasvg::Matrix matrix = element.getGlobalMatrix();
-  const float document_x = (matrix.a * *cx) + (matrix.c * *cy) + matrix.e;
-  const float document_y = (matrix.b * *cx) + (matrix.d * *cy) + matrix.f;
+  // Placed as render() places the document.
   const auto [scale, x, y] =
       fit_into((*document)->width(), (*document)->height(),
                static_cast<int>(size.w), static_cast<int>(size.h));

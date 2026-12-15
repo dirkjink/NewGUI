@@ -86,13 +86,15 @@ class LIBNGUI_EXPORT Cursor {
   /// VectorIconRenderer::get_default(), at the SVG's width and height times \a
   /// scale (2 on a screen of double density), whole pixels rounded up. The hot
   /// spot is the center of a circle element in the SVG whose id is
-  /// svg_hotspot_id, given with cx and cy in the SVG's user units and r="0", so
-  /// that it draws nothing; its transforms and the view box count. Without one
-  /// it is the top left pixel. The hot spot lies on the pixel it falls into, as
-  /// the gfx::Bitmap constructor places it. not_supported without a renderer,
-  /// invalid_argument for a scale that is not positive or a cursor larger than
-  /// svg_max_size pixels, bad_data for an SVG the renderer cannot read or a hot
-  /// spot it cannot tell.
+  /// svg_hotspot_id; its transforms and the view box count. Either r="0", so
+  /// that it draws nothing, with cx and cy in the SVG's user units; or a
+  /// radius with fill="none" and no stroke, which an SVG editor can pick and
+  /// move, with cx and cy in any unit, and neither clipped nor masked itself.
+  /// Without one it is the top left pixel. The hot spot lies on the pixel it
+  /// falls into, as the gfx::Bitmap constructor places it. not_supported
+  /// without a renderer, invalid_argument for a scale that is not positive or a
+  /// cursor larger than svg_max_size pixels, bad_data for an SVG the renderer
+  /// cannot read or a hot spot it cannot tell.
   static std::expected<Cursor, Error> from_svg(
       std::span<const std::uint8_t> svg, float scale = 1);
   /// The id of the circle that marks the hot spot of a cursor drawn from SVG
