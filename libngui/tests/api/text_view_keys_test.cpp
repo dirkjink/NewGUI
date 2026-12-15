@@ -1154,6 +1154,128 @@ TEST(TextViewKeysTest, TheWindowsOwnShortcutsWin) {
   EXPECT_TRUE(kept);
 }
 
+TEST(TextViewKeysTest, AViewThatCannotBeSelectedEditsWithoutHighlighting) {
+  // What is tested: The focused text view "hello" with 1 to 3 selected
+  //   made unselectable, its text set to "abc"; selectable again with 1 to
+  //   2 selected, unselectable, 1 to 2 erased; then read-only, its word
+  //   wrap turned off and the caret's blink time passed; the result drawn.
+  // Success criteria: The text changes as asked ("abc", then "ac"); the
+  //   unselectable, read-only view draws no caret and no highlight (only
+  //   its background and text).
+  // Why it matters: Programs turn selecting off and on at any time (Haiku's
+  //   MakeSelectable()); a view that cannot be selected must not show a
+  //   selection or a caret.
+  //
+  // Given
+  Editing editing("hello");
+  editing.select(1, 3);
+
+  // When
+  editing.run([](widgets::TextView& view) {
+    view.make_selectable(false);
+    view.set_text("abc");
+  });
+  const TextState replaced = editing.state();
+  editing.run([](widgets::TextView& view) {
+    view.make_selectable(true);
+    view.select(1, 2);
+    view.make_selectable(false);
+    view.erase(1, 2);
+    view.make_editable(false);
+    view.set_word_wrap(false);
+  });
+  const TextState erased = editing.state();
+  EXPECT_TRUE(editing.driver().advance(2s).has_value());
+  const std::string dump = editing.drawn();
+
+  // Then
+  EXPECT_EQ(replaced.text, "abc");
+  EXPECT_EQ(erased.text, "ac");
+  // the background is the only rectangle
+  EXPECT_EQ(dump.find("FillRect"), dump.rfind("FillRect")) << dump;
+  EXPECT_NE(dump.find("FillRect rect=[0 0 200 100]"), std::string::npos)
+      << dump;
+}
+
+TEST(TextViewKeysTest, ControlAndEdgesTurnWordAndLineKeysIntoPlainOnes) {
+  // What is tested: In "  ab cd\nef": Option+Control+Up from 9 and
+  //   Option+Control+Down back; Option+Control+Left and Right from 9;
+  //   Home at a line's start, End at the text's end, Page Up at its start
+  //   and Page Down at its end; then in "   b" Option+Left from 3 and in
+  //   "a  b" from 3; then with autoindent "x" typed, "é" typed and Enter
+  //   inside the indent of "  ab" (at 1).
+  // Success criteria: With Control the word and line moves of Option are
+  //   plain moves: Up and Down go by a line (to 1 and back to 9), Left and
+  //   Right by a character (8, 9). Keys at the edge they go to stay (8,
+  //   10, 0, 10). Option+Left over spaces only goes to the start (0); over
+  //   spaces after a word to the word's start (0). Autoindent copies only
+  //   the indent before the caret (one space): " \n" is inserted.
+  // Why it matters: Haiku's BTextView takes Option for words and lines only
+  //   without Control; keys at an edge must not move anything.
+  //
+  // Given
+  Editing editing("  ab cd\nef");
+  const ModifierFlags option_control =
+      ModifierFlags(Modifier::option) | Modifier::control;
+
+  // When
+  editing.select(9, 9);
+  editing.key(keys::up_arrow, option_control);
+  const TextState up = editing.state();
+  editing.key(keys::down_arrow, option_control);
+  const TextState down = editing.state();
+  editing.key(keys::left_arrow, option_control);
+  const TextState left = editing.state();
+  editing.key(keys::right_arrow, option_control);
+  const TextState right = editing.state();
+  editing.select(8, 8);
+  editing.key(keys::home);
+  const TextState home = editing.state();
+  editing.select(10, 10);
+  editing.key(keys::end);
+  const TextState end = editing.state();
+  editing.select(0, 0);
+  editing.key(keys::page_up);
+  const TextState page_up = editing.state();
+  editing.select(10, 10);
+  editing.key(keys::page_down);
+  const TextState page_down = editing.state();
+  editing.run([](widgets::TextView& view) { view.set_text("   b"); });
+  editing.select(3, 3);
+  editing.key(keys::left_arrow, Modifier::option);
+  const TextState spaces = editing.state();
+  editing.run([](widgets::TextView& view) { view.set_text("a  b"); });
+  editing.select(3, 3);
+  editing.key(keys::left_arrow, Modifier::option);
+  const TextState after_word = editing.state();
+  editing.run([](widgets::TextView& view) {
+    view.set_text("  ab");
+    view.set_autoindent(true);
+  });
+  editing.select(4, 4);
+  editing.key('x');
+  EXPECT_TRUE(editing.driver()
+                  .type(editing.window().find("text"), "\xc3\xa9")
+                  .has_value());
+  editing.select(1, 1);
+  editing.key(keys::enter);
+  const TextState indented = editing.state();
+
+  // Then
+  EXPECT_EQ(up.start, 1);
+  EXPECT_EQ(down.start, 9);
+  EXPECT_EQ(left.start, 8);
+  EXPECT_EQ(right.start, 9);
+  EXPECT_EQ(home.start, 8);
+  EXPECT_EQ(end.start, 10);
+  EXPECT_EQ(page_up.start, 0);
+  EXPECT_EQ(page_down.start, 10);
+  EXPECT_EQ(spaces, (TextState{"   b", 0, 0}));
+  EXPECT_EQ(after_word, (TextState{"a  b", 0, 0}));
+  EXPECT_EQ(indented.text, " \n  abx\xc3\xa9");
+  EXPECT_EQ(indented.start, 3);
+}
+
 // Which items of the popup menus open in the window of \a view are
 // enabled, by label.
 std::vector<std::string> enabled_items(const widgets::TextView& view) {

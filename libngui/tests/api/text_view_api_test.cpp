@@ -16,6 +16,8 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -28,6 +30,7 @@
 #include <libngui/clipboard.hpp>
 #include <libngui/error.hpp>
 #include <libngui/interface_defs.hpp>
+#include <libngui/layout/group_layout.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
 
@@ -984,6 +987,110 @@ TEST(TextViewApiTest, QueriesOutsideTheTextAnswerNothing) {
   EXPECT_EQ(view.alignment(), layout::HorizontalAlignment::left);
   EXPECT_EQ(view.text(), "abc");
   EXPECT_EQ(selection(view), std::pair(1, 2));
+}
+
+TEST(TextViewApiTest, RunsThatStyleNothingAreSkipped) {
+  // What is tested: A stylable text view: "abc" inserted with an empty run
+  //   array; "de" inserted at the end with runs bold at 0, plain at 0 and
+  //   bold at 5 (beyond the 2 inserted bytes).
+  // Success criteria: The empty array leaves the plain font. Of the second
+  //   array only the plain run styles text: the bold run at 0 ends where it
+  //   begins, the one at 5 begins after the inserted text. All of "abcde"
+  //   is in one plain run.
+  // Why it matters: Run arrays come from drops and callers with any
+  //   offsets (Haiku's text_run_array); a run must not style text outside
+  //   its range.
+  //
+  // Given
+  const FixedText fixed;
+  widgets::TextView view({0, 0, 200, 100}, "text", {0, 0, 200, 100});
+  view.set_stylable(true);
+  const widgets::TextRunArray none;
+  const gfx::Color black{0, 0, 0, 1};
+  const widgets::TextRunArray runs = {
+      {.offset = 0, .font = text::Font::bold(), .color = black},
+      {.offset = 0, .font = text::Font::plain(), .color = black},
+      {.offset = 5, .font = text::Font::bold(), .color = black}};
+
+  // When
+  view.insert("abc", &none);
+  view.insert(3, "de", &runs);
+  const widgets::TextRunArray result = view.run_array(0, 5);
+
+  // Then
+  EXPECT_EQ(view.text(), "abcde");
+  ASSERT_EQ(result.size(), 1U);
+  EXPECT_EQ(result[0].font, text::Font::plain());
+}
+
+// A text view whose delete_text() hook can be called.
+class Deleting : public widgets::TextView {
+ public:
+  using TextView::delete_text;
+  using TextView::TextView;
+};
+
+TEST(TextViewApiTest, ErasingAroundTheSelectionKeepsWhatIsLeftOfIt) {
+  // What is tested: "abcdefgh" with 2 to 5 selected: 3 to 6 deleted
+  //   (delete_text()); with 2 to 5 selected again (of "abcdefgh"), 3 to 4
+  //   deleted. Then insets
+  //   changed one side at a time; the text color set and set back to the
+  //   text role twice; made read-only while it has a text color of its
+  //   own; a layout of its own laid out; the height of a line it does not
+  //   have.
+  // Success criteria: A selection ending inside the erased range ends
+  //   where it began (2 to 3); one around it shrinks by its length (2 to
+  //   4). Each changed inset is kept. With a color of its own the view
+  //   keeps it when made read-only (it does not use the system colors).
+  //   The layout leaves the text as it is. A line it does not have is as
+  //   high as the null style's (the font's height, more than 0).
+  // Why it matters: The selection must stay on the text the user chose
+  //   (Haiku's DeleteText()); colors a program chose are not replaced.
+  //
+  // Given
+  const FixedText fixed;
+  Deleting view({0, 0, 200, 100}, "text", {0, 0, 200, 100});
+  view.set_text("abcdefgh");
+  const gfx::Color red{1, 0, 0, 1};
+
+  // When
+  view.select(2, 5);
+  view.delete_text(3, 6);
+  const auto ends_inside = selection(view);
+  view.set_text("abcdefgh");
+  view.select(2, 5);
+  view.delete_text(3, 4);
+  const auto around = selection(view);
+  view.set_insets(1, 1, 1, 1);
+  view.set_insets(1, 1, 2, 1);
+  view.set_insets(1, 1, 2, 3);
+  view.set_insets(1, 4, 2, 3);
+  float left = 0;
+  float top = 0;
+  float right = 0;
+  float bottom = 0;
+  view.get_insets(&left, &top, &right, &bottom);
+  view.set_text_color(red);
+  view.set_text_color(look::ColorRole::document_text);
+  view.set_text_color(look::ColorRole::document_text);
+  view.set_text_color(red);
+  view.make_editable(false);
+  const std::optional<gfx::Color> kept = view.text_color();
+  (void)view.set_layout(
+      std::make_unique<layout::GroupLayout>(layout::Orientation::horizontal));
+  view.layout(true);
+  const float missing_line = view.line_height(99);
+
+  // Then
+  EXPECT_EQ(ends_inside, std::pair(2, 3));
+  EXPECT_EQ(around, std::pair(2, 4));
+  EXPECT_EQ(left, 1);
+  EXPECT_EQ(top, 4);
+  EXPECT_EQ(right, 2);
+  EXPECT_EQ(bottom, 3);
+  EXPECT_EQ(kept, std::optional<gfx::Color>(red));
+  EXPECT_EQ(view.text(), "abcefgh");
+  EXPECT_GT(missing_line, 0);
 }
 
 }  // namespace

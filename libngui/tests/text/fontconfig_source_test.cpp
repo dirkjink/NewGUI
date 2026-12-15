@@ -291,4 +291,60 @@ TEST(FontconfigSourceTest, FallbacksFollowTheWeightAndSlantAsked) {
   }
 }
 
+TEST(FontconfigSourceTest, AFamilyAndStyleIsListedOnce) {
+  // What is tested: list() over a configuration of two directories that
+  //   both hold Noto Sans Regular (a copy of the bundled file). Skipped
+  //   without fontconfig.
+  // Success criteria: "Noto Sans" "Regular" is listed once.
+  // Why it matters: Systems often have a font twice (the distribution's
+  //   and the user's copy); the font menus must not show it twice.
+  //
+  // Given
+  const std::filesystem::path directory =
+      std::filesystem::temp_directory_path() /
+      ("ngui-fontconfig-twice-" +
+       std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
+  std::filesystem::create_directories(directory / "a");
+  std::filesystem::create_directories(directory / "b");
+  const std::string bundled = LIBNGUI_BUNDLED_FONTS_DIR;
+  for (const char* copy : {"a", "b"}) {
+    std::filesystem::copy_file(
+        bundled + "/NotoSans-Regular.ttf",
+        directory / copy / "NotoSans-Regular.ttf",
+        std::filesystem::copy_options::overwrite_existing);
+  }
+  const std::filesystem::path file = directory / "fonts.conf";
+  {
+    std::ofstream out(file);
+    out << "<?xml version=\"1.0\"?>\n"
+        << "<!DOCTYPE fontconfig SYSTEM \"urn:fontconfig:fonts.dtd\">\n"
+        << "<fontconfig>\n"
+        << "  <dir>" << (directory / "a").string() << "</dir>\n"
+        << "  <dir>" << (directory / "b").string() << "</dir>\n"
+        << "  <cachedir>" << (directory / "cache").string() << "</cachedir>\n"
+        << "</fontconfig>\n";
+  }
+  auto source = create_fontconfig_source(file.string());
+  if (!source.has_value() && source.error().code == ErrorCode::not_supported) {
+    std::error_code ignored;
+    std::filesystem::remove_all(directory, ignored);
+    GTEST_SKIP() << source.error().message;
+  }
+  ASSERT_TRUE(source.has_value()) << source.error().message;
+
+  // When
+  const std::vector<SourceFont> fonts = (*source)->list();
+  std::error_code ignored;
+  std::filesystem::remove_all(directory, ignored);
+
+  // Then
+  std::size_t regular = 0;
+  for (const SourceFont& font : fonts) {
+    if (font.family == "Noto Sans" && font.style == "Regular") {
+      regular++;
+    }
+  }
+  EXPECT_EQ(regular, 1U);
+}
+
 }  // namespace
