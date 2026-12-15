@@ -13,6 +13,7 @@
 #include <cstdio>
 #include <expected>
 #include <filesystem>
+#include <fstream>
 #include <limits>
 #include <memory>
 #include <sstream>
@@ -30,6 +31,7 @@
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/property_info.hpp>
+#include <libngui/remote/remote_control.hpp>
 #include <libngui/test/driver.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/widgets/check_box.hpp>
@@ -617,14 +619,16 @@ TEST(HeyTest, TheToolScriptsARunningApplication) {
   // check box by name chain and read it back; an application that does
   // not exist; a bad verb; -h, an unknown option, too few words, the
   // errors without -s, the application by its process id, a property the
-  // window does not have, and a silent get.
+  // window does not have, a silent get, --help, a process id that no
+  // application has, and a name whose only match is a stale socket file.
   // Success criteria: -l lists the process with its signature; the title
   // is "Settings"; after "set … to 1" the value is 1 and the status 0;
   // a missing application is status 1, a bad command status 2; -h prints
   // the usage with status 0, an unknown option or a lone application is
   // status 2; the process id finds the application; a property that is
   // not understood is printed as the reply with status 1; -s prints
-  // nothing.
+  // nothing. --help is status 0; an unknown process id and a socket
+  // file nothing listens at are status 1.
   // Why it matters: This is the tool of specification 20.7 end to end:
   // another process, the socket, scripting, the reply on stdout.
   //
@@ -658,6 +662,12 @@ TEST(HeyTest, TheToolScriptsARunningApplication) {
   const Messenger window_messenger = *Looper::run(std::move(window));
   (void)driver.wait_for_idle();
   ASSERT_TRUE(app.enable_remote_control().has_value());
+  const auto directory = remote::default_directory();
+  ASSERT_TRUE(directory.has_value()) << directory.error().message;
+  // a socket file of a running process that nothing listens at
+  std::ofstream(
+      remote::endpoint_path(*directory, "application/x-vnd.nh-stale", process))
+      << "stale";
 
   // When
   const HeyRun list = run_hey("-l");
@@ -677,6 +687,9 @@ TEST(HeyTest, TheToolScriptsARunningApplication) {
       run_hey("-o " + std::to_string(process) + " get Title of Window 0");
   const HeyRun not_understood = run_hey("nh-test get Nothing of Window 0");
   const HeyRun silent = run_hey("-s nh-test get Title of Window 0");
+  const HeyRun long_help = run_hey("--help");
+  const HeyRun unknown_process = run_hey("-s 1 get Title of Window 0");
+  const HeyRun stale = run_hey("-s nh-stale get Title of Window 0");
   app.disable_remote_control();
   (void)window_messenger.send_message(msg_quit_requested);
   (void)window_messenger.wait_for_looper_quit(5s);
@@ -708,6 +721,9 @@ TEST(HeyTest, TheToolScriptsARunningApplication) {
   EXPECT_NE(not_understood.output.find("Reply BMessage("), std::string::npos);
   EXPECT_EQ(silent.status, 0);
   EXPECT_EQ(silent.output, "");
+  EXPECT_EQ(long_help.status, 0);
+  EXPECT_EQ(unknown_process.status, 1);
+  EXPECT_EQ(stale.status, 1);
 }
 #endif
 

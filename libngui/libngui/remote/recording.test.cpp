@@ -928,6 +928,66 @@ TEST(RecordingTest, TheToolShowsWhatWasRecorded) {
   EXPECT_EQ(usage.status, 2);
   EXPECT_NE(usage.output.find("usage: ngui-replay"), std::string::npos);
 }
+
+TEST(RecordingTest, TheToolCountsAndNamesEveryKindOfStart) {
+  // What is tested: The built ngui-replay with --dump of a recording
+  // without languages, with two windows and one event of the
+  // application; of one with two languages and no window; with -h, with
+  // --help and with another option.
+  // Success criteria: Without languages it prints "-", "2 windows" and
+  // "1 event", the event at "application"; two languages are separated
+  // by a comma, with "0 windows" and "0 events". -h and --help print the
+  // usage with status 0; another option is status 2.
+  // Why it matters: The dump is read by people deciding whether to pass a
+  // recording on; it must describe any recording correctly.
+  //
+  // Given
+  remote::Recording windows;
+  windows.start = {.signature = "application/x-vnd.windows",
+                   .look = "flat",
+                   .languages = {},
+                   .windows = {{"One"}, {"Two"}}};
+  windows.events.push_back({0s, -1, -1, false, Message(msg_quit_requested)});
+  remote::Recording languages;
+  languages.start = {.signature = "application/x-vnd.languages",
+                     .look = "be",
+                     .languages = {"de", "fr"},
+                     .windows = {}};
+  const std::filesystem::path windows_file = temporary_file("ngui-windows");
+  const std::filesystem::path languages_file = temporary_file("ngui-langs");
+  ASSERT_TRUE(windows.save(windows_file).has_value());
+  ASSERT_TRUE(languages.save(languages_file).has_value());
+
+  // When
+  const ToolRun windows_dump =
+      run_replay("--dump \"" + windows_file.string() + "\"");
+  const ToolRun languages_dump =
+      run_replay("--dump \"" + languages_file.string() + "\"");
+  const ToolRun short_help = run_replay("-h");
+  const ToolRun long_help = run_replay("--help");
+  const ToolRun other = run_replay("--other x 2>&1");
+  std::error_code ignored;
+  std::filesystem::remove(windows_file, ignored);
+  std::filesystem::remove(languages_file, ignored);
+
+  // Then
+  EXPECT_EQ(windows_dump.status, 0);
+  EXPECT_NE(windows_dump.output.find("look \"flat\", languages -\n"),
+            std::string::npos)
+      << windows_dump.output;
+  EXPECT_NE(windows_dump.output.find("2 windows at the start, 1 event:"),
+            std::string::npos);
+  EXPECT_NE(windows_dump.output.find("window 1: \"Two\""), std::string::npos);
+  EXPECT_NE(windows_dump.output.find("application"), std::string::npos);
+  EXPECT_NE(languages_dump.output.find("languages de, fr\n"), std::string::npos)
+      << languages_dump.output;
+  EXPECT_NE(languages_dump.output.find("0 windows at the start, 0 events:"),
+            std::string::npos);
+  EXPECT_EQ(short_help.status, 0);
+  EXPECT_NE(short_help.output.find("usage: ngui-replay"), std::string::npos);
+  EXPECT_EQ(long_help.status, 0);
+  EXPECT_EQ(other.status, 2);
+}
 #endif
 
 }  // namespace
