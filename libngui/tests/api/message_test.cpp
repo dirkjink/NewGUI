@@ -6,6 +6,7 @@
 
 #include <libngui/error.hpp>
 #include <libngui/interface_defs.hpp>
+#include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 
@@ -730,6 +731,227 @@ TEST(MessageTest, StringListsComparingAndAppending) {
   ASSERT_FALSE(clashed.has_value());
   EXPECT_EQ(clashed.error().code, ErrorCode::bad_type);
   EXPECT_EQ(printed, ab.to_string());
+}
+
+// set_##Name on a missing field, on the field and on a field of raw data.
+#define CHECK_SET(Name, first, second)                        \
+  {                                                           \
+    SCOPED_TRACE(#Name);                                      \
+    Message message(kWhat);                                   \
+    EXPECT_TRUE(message.set_##Name("f", first).has_value());  \
+    EXPECT_TRUE(message.add_##Name("f", first).has_value());  \
+    EXPECT_TRUE(message.set_##Name("f", second).has_value()); \
+    EXPECT_TRUE(message.find_##Name("f", 0) == (second));     \
+    EXPECT_TRUE(message.find_##Name("f", 1) == (first));      \
+    (void)message.add_data("raw", TypeCode::raw, kRawBytes);  \
+    EXPECT_EQ(message.set_##Name("raw", first).error().code,  \
+              ErrorCode::bad_type);                           \
+    EXPECT_EQ(message.find_##Name("f", -1).error().code,      \
+              ErrorCode::out_of_range);                       \
+    EXPECT_EQ(message.add_##Name("", first).error().code,     \
+              ErrorCode::invalid_argument);                   \
+  }
+
+TEST(MessageTest, SetWorksForEveryType) {
+  // What is tested: For each type with a Set method (bool to alignment):
+  // Set on a message without the field, Add, Set again, Set on a field of
+  // raw data; Find with index -1 and Add with an empty name.
+  // Success criteria: The first Set adds, the second replaces item 0 and
+  // keeps item 1; Set on raw data is bad_type; index -1 is out_of_range;
+  // an empty name is invalid_argument.
+  // Why it matters: Each type's Set is its own generated method (Haiku's
+  // SetBool() to SetAlignment()); ported code calls them for settings
+  // without checking first.
+  //
+  // Given
+  int pointee = 0;
+  const int other = 0;
+
+  // When / Then
+  CHECK_SET(bool, true, false);
+  CHECK_SET(int8, std::int8_t{-8}, std::int8_t{8});
+  CHECK_SET(uint8, std::uint8_t{8}, std::uint8_t{250});
+  CHECK_SET(int16, std::int16_t{-16}, std::int16_t{16});
+  CHECK_SET(uint16, std::uint16_t{16}, std::uint16_t{65000});
+  CHECK_SET(int32, -32, 32);
+  CHECK_SET(uint32, 32U, 4000000000U);
+  CHECK_SET(int64, std::int64_t{-64}, std::int64_t{1} << 40);
+  CHECK_SET(uint64, std::uint64_t{64}, std::uint64_t{1} << 63);
+  CHECK_SET(float, 0.5F, -1.25F);
+  CHECK_SET(double, 0.25, -2.5);
+  CHECK_SET(pointer, static_cast<const void*>(&pointee),
+            static_cast<const void*>(&other));
+  CHECK_SET(string, "one", "two");
+  CHECK_SET(point, (gfx::Point{1, 2}), (gfx::Point{3, 4}));
+  CHECK_SET(rect, (gfx::Rect{1, 2, 3, 4}), (gfx::Rect{5, 6, 7, 8}));
+  CHECK_SET(size, (gfx::Size{1, 2}), (gfx::Size{3, 4}));
+  CHECK_SET(color, (gfx::Color{1, 0, 0, 1}), (gfx::Color{0, 0, 1, 0.5F}));
+  CHECK_SET(alignment,
+            (layout::Alignment{.horizontal = layout::HorizontalAlignment::left,
+                               .vertical = layout::VerticalAlignment::top}),
+            (layout::Alignment{.horizontal = layout::HorizontalAlignment::right,
+                               .vertical = layout::VerticalAlignment::bottom}));
+}
+
+#undef CHECK_SET
+
+TEST(MessageTest, AlignmentsAndMessengersHaveTheWholeFamily) {
+  // What is tested: Alignment and messenger fields: Add twice, Find,
+  // Replace by index, Get; messages compared that hold messengers to the
+  // same and to different loopers; to_string() of a message with an
+  // int16, uint8, uint16, uint32, int64, double, a null pointer, an
+  // alignment, a valid and an invalid messenger and a nested message.
+  // Success criteria: The items come back as added and replaced;
+  // messages with the same messenger are equal, with another one not;
+  // to_string() shows every item in its form, the nested message
+  // indented, the messengers as valid or invalid.
+  // Why it matters: Replies to other handlers travel as messengers in
+  // messages (Haiku's B_MESSENGER_TYPE); a test that hangs prints its
+  // pending messages with to_string() (rule T3).
+  //
+  // Given
+  Looper first_looper("first");
+  Looper second_looper("second");
+  const Messenger first(&first_looper);
+  const Messenger second(&second_looper);
+  const layout::Alignment left_top{
+      .horizontal = layout::HorizontalAlignment::left,
+      .vertical = layout::VerticalAlignment::top};
+  const layout::Alignment center{
+      .horizontal = layout::HorizontalAlignment::center,
+      .vertical = layout::VerticalAlignment::middle};
+  Message message(kWhat);
+  Message same(kWhat);
+  Message other(kWhat);
+  Message nested(four_char_code("NEST"));
+  (void)nested.add_int32("n", 1);
+
+  // When
+  (void)message.add_alignment("a", left_top);
+  (void)message.add_alignment("a", left_top);
+  const auto replaced_alignment = message.replace_alignment("a", 1, center);
+  (void)message.add_messenger("m", first);
+  (void)message.add_messenger("m", first);
+  const auto replaced_messenger = message.replace_messenger("m", 1, second);
+  (void)same.add_messenger("m", first);
+  (void)other.add_messenger("m", second);
+  const Message copy = same;
+  Message text_message(kWhat);
+  (void)text_message.add_int16("i16", -16);
+  (void)text_message.add_uint8("u8", 8);
+  (void)text_message.add_uint16("u16", 16);
+  (void)text_message.add_uint32("u32", 32);
+  (void)text_message.add_int64("i64", -64);
+  (void)text_message.add_double("d", 0.25);
+  (void)text_message.add_pointer("p", nullptr);
+  (void)text_message.add_alignment("a", center);
+  (void)text_message.add_messenger("valid", first);
+  (void)text_message.add_messenger("invalid", Messenger());
+  (void)text_message.add_message("nested", nested);
+  const std::string text = text_message.to_string();
+
+  // Then
+  EXPECT_TRUE(replaced_alignment.has_value());
+  EXPECT_TRUE(message.find_alignment("a", 1) == center);
+  EXPECT_TRUE(message.get_alignment("a", center) == left_top);
+  EXPECT_TRUE(replaced_messenger.has_value());
+  EXPECT_TRUE(message.find_messenger("m", 1) == second);
+  EXPECT_TRUE(message.get_messenger("m", Messenger()) == first);
+  EXPECT_TRUE(copy == same);
+  EXPECT_FALSE(same == other);
+  EXPECT_FALSE(same.has_same_data(other));
+  EXPECT_NE(text.find("i16 'SHRT': -16"), std::string::npos) << text;
+  EXPECT_NE(text.find(" 8\n"), std::string::npos) << text;
+  EXPECT_NE(text.find(" 16\n"), std::string::npos) << text;
+  EXPECT_NE(text.find(" 32\n"), std::string::npos) << text;
+  EXPECT_NE(text.find(" -64\n"), std::string::npos) << text;
+  EXPECT_NE(text.find(" 0.25\n"), std::string::npos) << text;
+  EXPECT_NE(text.find(" 0x0\n"), std::string::npos) << text;
+  EXPECT_NE(text.find(" (2 1)\n"), std::string::npos) << text;
+  EXPECT_NE(text.find(" messenger\n"), std::string::npos) << text;
+  EXPECT_NE(text.find(" invalid messenger\n"), std::string::npos) << text;
+  EXPECT_NE(text.find("BMessage('NEST') {\n    n 'LONG': 1\n  }"),
+            std::string::npos)
+      << text;
+}
+
+TEST(MessageTest, ListsComparisonsAndSpecifiersRefuseWhatDoesNotFit) {
+  // What is tested: add_strings() into a field of int32 and find_strings()
+  // of a missing field; has_same_data() of a message with itself, with
+  // one of more fields, ignoring the order with a name the other lacks,
+  // and deep with nested messages that differ; rename() of a missing
+  // field; unflatten() of good data into a message with fields;
+  // from_flattened() of a message whose "specifiers" field holds
+  // strings; add_specifier() of each form with an empty property and with
+  // "specifiers" taken by strings; set_current_specifier() out of range.
+  // Success criteria: Each refusal has its code (bad_type, not_found,
+  // invalid_argument, out_of_range) and leaves the message; comparisons
+  // are true only for the same data; unflatten() replaces what and the
+  // fields; a "specifiers" field of strings is no specifier.
+  // Why it matters: Messages come from other code and from outside;
+  // every way in must refuse what does not fit, as Haiku's BMessage does.
+  //
+  // Given
+  Message numbers(kWhat);
+  (void)numbers.add_int32("n", 1);
+  Message two_fields(kWhat);
+  (void)two_fields.add_int32("n", 1);
+  (void)two_fields.add_int32("m", 2);
+  Message other_name(kWhat);
+  (void)other_name.add_int32("x", 1);
+  Message inner_a(1);
+  (void)inner_a.add_int32("v", 1);
+  Message inner_b(1);
+  (void)inner_b.add_int32("v", 2);
+  Message outer_a(2);
+  (void)outer_a.add_message("inner", inner_a);
+  Message outer_b(2);
+  (void)outer_b.add_message("inner", inner_b);
+  Message source(four_char_code("SRCE"));
+  (void)source.add_string("s", "x");
+  const std::vector<std::byte> source_bytes = *source.flatten();
+  Message fake_specifiers(kWhat);
+  (void)fake_specifiers.add_string("specifiers", "not one");
+  const std::vector<std::byte> fake_bytes = *fake_specifiers.flatten();
+  const std::vector<std::string> strings = {"a"};
+
+  // When
+  const auto into_numbers = numbers.add_strings("n", strings);
+  const auto missing_strings = numbers.find_strings("missing");
+  const auto renamed = numbers.rename("missing", "other");
+  Message target = two_fields;
+  const auto unflattened = target.unflatten(source_bytes);
+  const auto with_fake = Message::from_flattened(fake_bytes);
+  Message specifiers(msg_get_property);
+  const auto empty_index = specifiers.add_specifier("", 1);
+  const auto empty_range = specifiers.add_specifier("", 1, 2);
+  const auto empty_name = specifiers.add_specifier("", "name");
+  Message taken = fake_specifiers;
+  const auto onto_strings = taken.add_specifier("Frame");
+  const auto out_of_range = specifiers.set_current_specifier(0);
+
+  // Then
+  EXPECT_EQ(into_numbers.error().code, ErrorCode::bad_type);
+  EXPECT_EQ(numbers.find_int32("n", 1).error().code, ErrorCode::out_of_range);
+  EXPECT_EQ(missing_strings.error().code, ErrorCode::not_found);
+  EXPECT_EQ(renamed.error().code, ErrorCode::not_found);
+  EXPECT_TRUE(numbers.has_same_data(numbers));
+  EXPECT_FALSE(numbers.has_same_data(two_fields));
+  EXPECT_FALSE(numbers.has_same_data(other_name, true));
+  EXPECT_FALSE(outer_a.has_same_data(outer_b, true, true));
+  ASSERT_TRUE(unflattened.has_value());
+  EXPECT_EQ(target.what, four_char_code("SRCE"));
+  EXPECT_FALSE(target.has_int32("n"));
+  EXPECT_EQ(target.get_string("s", ""), "x");
+  ASSERT_TRUE(with_fake.has_value());
+  EXPECT_EQ(with_fake->current_specifier_index(), -1);
+  EXPECT_FALSE(with_fake->has_message("specifiers"));
+  EXPECT_EQ(empty_index.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(empty_range.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(empty_name.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(onto_strings.error().code, ErrorCode::bad_type);
+  EXPECT_EQ(taken.current_specifier_index(), -1);
+  EXPECT_EQ(out_of_range.error().code, ErrorCode::out_of_range);
 }
 
 TEST(MessageTest, SystemCodesAndTheFlattenedSize) {
