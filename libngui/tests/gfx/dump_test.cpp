@@ -300,7 +300,8 @@ DisplayListRef make_every_operation() {
   Canvas canvas({0, 0, 100, 50});
   canvas.save();
   canvas.clip_rrect({.rect = {0, 0, 80, 40}, .radii = Radii::uniform(4)});
-  canvas.clip_rrect({.rect = {2, 2, 60, 30}, .radii = {1, 2, 3, 4}});
+  canvas.clip_rrect(
+      {.rect = {2, 2, 60, 30}, .radii = {.tl = 1, .tr = 2, .br = 3, .bl = 4}});
   canvas.fill_rrect({.rect = {0, 0, 30, 20}, .radii = Radii::uniform(4)},
                     gradient);
   canvas.stroke_rrect({.rect = {0, 0, 30, 20}, .radii = Radii::uniform(2)},
@@ -457,12 +458,12 @@ TEST(DumpTest, TextOfEveryLengthIsValidUtf8) {
     const DisplayListRef list = canvas.finish();
     const std::string dumped = dump_text(*list);
     const std::string json = dump_json(*list);
-    const std::size_t start = dumped.find("text=\"") + 6;
+    const std::size_t start = dumped.find(R"(text=")") + 6;
     const std::string from_text =
         dumped.substr(start, dumped.rfind('"') - start);
-    const std::size_t json_start = json.find("\"text\":\"") + 8;
+    const std::size_t json_start = json.find(R"("text":")") + 8;
     const std::string from_json =
-        json.substr(json_start, json.find("\",\"clusters\"") - json_start);
+        json.substr(json_start, json.find(R"(","clusters")") - json_start);
     EXPECT_EQ(from_text, from_json);
     return from_text;
   };

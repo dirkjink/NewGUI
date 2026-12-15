@@ -711,7 +711,7 @@ TEST(SdlEventsTest, ADropPayloadBecomesItsDataAndTheCompletion) {
   // Given
   TranslationContext context = make_context();
   context.drop_data = SDL_EVENT_USER + 2;
-  DropPayload payload;
+  DropPayload payload{};
   payload.where = {12, 34};
   payload.items.push_back(
       {.type = "text/plain", .data = {std::byte{'h'}, std::byte{'i'}}});
