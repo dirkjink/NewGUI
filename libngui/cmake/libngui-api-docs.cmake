@@ -29,6 +29,9 @@ set(DOXYGEN_EXCLUDE_PATTERNS "*/private/*")
 set(DOXYGEN_EXCLUDE_SYMBOLS "ngui::details" "details")
 set(DOXYGEN_EXTRACT_ALL NO)
 set(DOXYGEN_WARN_IF_UNDOCUMENTED YES)
+# A documented function without \param for each parameter, or without
+# \return for its value, is incomplete as well (CONVENTION.md, N1).
+set(DOXYGEN_WARN_NO_PARAMDOC YES)
 set(DOXYGEN_WARN_AS_ERROR FAIL_ON_WARNINGS)
 set(DOXYGEN_QUIET YES)
 # The sources have no tabs since they are formatted (CONVENTION.md,

@@ -56,6 +56,7 @@ template's.
 | `modernize-use-std-print` (section 10) | off | `std::print` needs `<print>`, which the libstdc++ of GCC 13, the oldest compiler above, does not have |
 | Platform macro names | no name in a public header is a macro of `<windows.h>` (without `WIN32_LEAN_AND_MEAN` and `NOMINMAX`) or of Xlib; `std::min`, `std::max` and `max()` members are put in parentheses there: `(std::max)(a, b)` | ADR-129; the target `ngui_platform_macro_check` (`libngui/tests/platform_macros/`) compiles every public header after these headers. Xlib's types `Window` and `Cursor` have the names of `ngui::Window` and `ngui::Cursor`; the API reference page "NewGUI and the platform's headers" says how to write them |
 | Programs | namespace `<package>_app` (`ngui_hey_app`); `main()` only calls `<package>_app::run()` | section 5, rule 5 |
+| API reference (section 8) | Doxygen also fails on a documented function without `\param` for each parameter or without `\return` for its value (`WARN_NO_PARAMDOC`) | the template asks for both tags but does not check them; NewGUI's API is large enough that unchecked tags would not stay complete |
 
 ### N2. API rules
 
@@ -286,8 +287,9 @@ checked in.
 
   A finding (artifact `fuzz-finding-<target>`) goes into the corpus first,
   then the code is fixed. Targets are found by their file names.
-- **API reference:** every element of the public headers is documented;
-  Doxygen fails on an undocumented one. Namespaces and the main page are in
+- **API reference:** every element of the public headers is documented,
+  every function with `\param` and `\return`; Doxygen fails on an
+  undocumented one or a missing tag. Namespaces and the main page are in
   `libngui/docs/*.dox`. The comments' form is in N1.
 
 ---
