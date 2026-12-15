@@ -10,21 +10,30 @@
 #include <libngui/widgets/alert.hpp>
 
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <mutex>
 #include <optional>
+#include <set>
+#include <string>
 #include <utility>
 
 #include <gtest/gtest.h>
 
 #include <libngui/app_defs.hpp>
 #include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/dump.hpp>
 #include <libngui/gfx/icon_utils.hpp>
+#include <libngui/gfx/point.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/svg/lunasvg_renderer.hpp>
+#include <libngui/window.hpp>
 
 #include "support/fixed_text_system.hpp"
+#include "support/pixel_backend.hpp"
 
 namespace {
 
@@ -115,6 +124,142 @@ TEST(AlertIconTest, TheTypeGivesTheIcon) {
   EXPECT_EQ(given, (gfx::Rect{0, 0, 16, 16}));
   EXPECT_EQ(without_renderer, std::nullopt);
   text::TextSystem::set_default(nullptr);
+}
+
+TEST(AlertIconTest, SetIconReplacesTheIconOrBringsBackTheType) {
+  // What is tested: set_icon() on a warning alert before go(): nullptr, a
+  // 16 × 16 icon, another 16 × 16 one, a 24 × 24 one, then nullptr; shown
+  // with the lunasvg renderer.
+  // Success criteria: icon() is the last icon given at each step (24 × 24
+  // after the third); after nullptr there is none until go(), which shows
+  // the type's icon, 32 × 32.
+  // Why it matters: Haiku's SetIcon(NULL) brings back the type's icon; a
+  // program may change the icon until the alert shows.
+  //
+  // Given
+  test::FixedTextSystem fixed;
+  text::TextSystem::set_default(&fixed);
+  const svg::LunaSvgRenderer renderer;
+  gfx::VectorIconRenderer::set_default(&renderer);
+  auto alert = std::make_unique<IconAlert>("Title", "Text", "OK", "", "",
+                                           ButtonWidth::as_usual,
+                                           widgets::AlertType::warning);
+  const auto icon = [](float size) {
+    return std::make_unique<gfx::Bitmap>(gfx::Rect{0, 0, size, size},
+                                         gfx::ColorSpace::rgba32);
+  };
+
+  // When
+  alert->set_icon(nullptr);
+  const bool none_at_first = alert->icon() == nullptr;
+  alert->set_icon(icon(16));
+  const gfx::Rect first = alert->icon()->bounds();
+  alert->set_icon(icon(16));
+  const gfx::Rect same = alert->icon()->bounds();
+  alert->set_icon(icon(24));
+  const gfx::Rect larger = alert->icon()->bounds();
+  alert->set_icon(nullptr);
+  const bool none = alert->icon() == nullptr;
+  const Messenger shown =
+      *widgets::Alert::go(std::move(alert), [](std::int32_t) {});
+  Message reply;
+  (void)shown.send_message(Message(msg_ask), &reply);
+  (void)shown.send_message(msg_quit_requested);
+  (void)shown.wait_for_looper_quit(5s);
+  gfx::VectorIconRenderer::set_default(nullptr);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_TRUE(none_at_first);
+  EXPECT_EQ(first, (gfx::Rect{0, 0, 16, 16}));
+  EXPECT_EQ(same, (gfx::Rect{0, 0, 16, 16}));
+  EXPECT_EQ(larger, (gfx::Rect{0, 0, 24, 24}));
+  EXPECT_TRUE(none);
+  EXPECT_EQ(reply.get_rect("icon", {}), (gfx::Rect{0, 0, 32, 32}));
+}
+
+// A backend that draws nothing but keeps the source rectangles of the images
+// drawn, as the display list dump gives it ("[x0 y0 x1 y1]").
+class ImageSourceBackend : public test::PixelBackend {
+ public:
+  void render(const gfx::DisplayList& list, gfx::Point origin) override {
+    test::PixelBackend::render(list, origin);
+    const std::string dump = gfx::dump_text(list);
+    const std::scoped_lock guard(lock_);
+    for (std::size_t at = dump.find("DrawImage"); at != std::string::npos;
+         at = dump.find("DrawImage", at + 1)) {
+      const std::size_t src = dump.find(" src=", at) + 5;
+      sources_.insert(dump.substr(src, dump.find(" dst=", src) - src));
+    }
+  }
+
+  // The sources since the last call.
+  std::set<std::string> take() {
+    const std::scoped_lock guard(lock_);
+    return std::exchange(sources_, {});
+  }
+
+ private:
+  std::mutex lock_;
+  std::set<std::string> sources_;
+};
+
+TEST(AlertIconTest, TheTypeIconIsDrawnForTheDevicePixels) {
+  // What is tested: A warning alert shown with the lunasvg renderer, its
+  // window's scale changed (msg_window_resized with "be:scale") and drawn
+  // for a snapshot after each change: at 2 without a renderer, then with
+  // it at 3, 2, 1 and 2 again.
+  // Success criteria: Without a renderer the icon cannot be drawn anew:
+  // the 32 × 32 one is drawn (stretched). With the renderer it is drawn
+  // from 96 × 96 pixels at scale 3, from 64 × 64 at scale 2, from the 32 ×
+  // 32 icon at scale 1, and from 64 × 64 again at scale 2.
+  // Why it matters: On a HiDPI screen the icon is drawn for the device
+  // pixels, sharp, not a blurred enlargement; moving the window between
+  // screens draws it for the new one.
+  //
+  // Given
+  test::FixedTextSystem fixed;
+  text::TextSystem::set_default(&fixed);
+  const svg::LunaSvgRenderer renderer;
+  gfx::VectorIconRenderer::set_default(&renderer);
+  auto alert = std::make_unique<IconAlert>("Title", "Text", "OK", "", "",
+                                           ButtonWidth::as_usual,
+                                           widgets::AlertType::warning);
+  auto backend = std::make_unique<ImageSourceBackend>();
+  ImageSourceBackend* sources = backend.get();
+  ASSERT_TRUE(alert->use_backend(std::move(backend)).has_value());
+  const Messenger shown =
+      *widgets::Alert::go(std::move(alert), [](std::int32_t) {});
+  // The icon's sources drawn at \a scale.
+  const auto drawn_at = [&](float scale) {
+    Message resized(msg_window_resized);
+    (void)resized.add_float("be:scale", scale);
+    (void)shown.send_message(resized);
+    (void)sources->take();
+    (void)Window::snapshot(shown).get();
+    return sources->take();
+  };
+
+  // When
+  gfx::VectorIconRenderer::set_default(nullptr);
+  const std::set<std::string> stretched = drawn_at(2);
+  gfx::VectorIconRenderer::set_default(&renderer);
+  const std::set<std::string> three = drawn_at(3);
+  const std::set<std::string> two = drawn_at(2);
+  const std::set<std::string> one = drawn_at(1);
+  const std::set<std::string> two_again = drawn_at(2);
+  (void)shown.send_message(msg_quit_requested);
+  (void)shown.wait_for_looper_quit(5s);
+  gfx::VectorIconRenderer::set_default(nullptr);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  const std::set<std::string> small = {"[0 0 32 32]"};
+  EXPECT_EQ(stretched, small);
+  EXPECT_EQ(three, (std::set<std::string>{"[0 0 96 96]"}));
+  EXPECT_EQ(two, (std::set<std::string>{"[0 0 64 64]"}));
+  EXPECT_EQ(one, small);
+  EXPECT_EQ(two_again, two);
 }
 
 }  // namespace
