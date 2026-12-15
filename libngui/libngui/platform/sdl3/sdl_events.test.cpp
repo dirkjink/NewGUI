@@ -8,6 +8,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -18,6 +19,7 @@
 #include <libngui/interface_defs.hpp>
 #include <libngui/message.hpp>
 #include <libngui/platform/extension/platform.hpp>
+#include <libngui/platform/sdl3/private/drop_payload.hpp>
 namespace {
 
 using namespace ngui;
@@ -519,6 +521,221 @@ TEST(SdlEventsTest, CtrlCanBeTheCommandKey) {
   EXPECT_EQ(ctrl, ModifierFlags(from_ctrl).raw());
   EXPECT_EQ(alt, ModifierFlags(from_alt).raw());
   EXPECT_EQ(super, ModifierFlags(gui_modifier).raw());
+}
+
+TEST(SdlEventsTest, EveryKeyWithoutTextCarriesItsHaikuByte) {
+  // What is tested: translate() of the keys that type no text and are not
+  // in KeysWithoutTextCarryHaikusBytes: Enter of the keypad, Backspace,
+  // the right, up and down arrows, Insert, Delete, Home, End, Page Up,
+  // Page Down, F1, F12 and F13.
+  // Success criteria: Each carries its byte of Haiku's (B_ENTER,
+  // B_BACKSPACE, B_RIGHT_ARROW, ..., B_FUNCTION_KEY for F1 and F12); F13,
+  // beyond Haiku's function keys, carries none.
+  // Why it matters: Text views move the cursor and delete with these
+  // bytes, list views page with them; a key mapped wrong does nothing or
+  // the wrong thing.
+  //
+  // Given
+  struct Expected {
+    SDL_Scancode scancode;
+    std::string bytes;
+  };
+  const std::vector<Expected> keys = {
+      {.scancode = SDL_SCANCODE_KP_ENTER, .bytes = std::string(1, keys::enter)},
+      {.scancode = SDL_SCANCODE_BACKSPACE,
+       .bytes = std::string(1, keys::backspace)},
+      {.scancode = SDL_SCANCODE_RIGHT,
+       .bytes = std::string(1, keys::right_arrow)},
+      {.scancode = SDL_SCANCODE_UP, .bytes = std::string(1, keys::up_arrow)},
+      {.scancode = SDL_SCANCODE_DOWN,
+       .bytes = std::string(1, keys::down_arrow)},
+      {.scancode = SDL_SCANCODE_INSERT, .bytes = std::string(1, keys::insert)},
+      {.scancode = SDL_SCANCODE_DELETE, .bytes = std::string(1, keys::del)},
+      {.scancode = SDL_SCANCODE_HOME, .bytes = std::string(1, keys::home)},
+      {.scancode = SDL_SCANCODE_END, .bytes = std::string(1, keys::end)},
+      {.scancode = SDL_SCANCODE_PAGEUP, .bytes = std::string(1, keys::page_up)},
+      {.scancode = SDL_SCANCODE_PAGEDOWN,
+       .bytes = std::string(1, keys::page_down)},
+      {.scancode = SDL_SCANCODE_F1,
+       .bytes = std::string(1, keys::function_key)},
+      {.scancode = SDL_SCANCODE_F12,
+       .bytes = std::string(1, keys::function_key)},
+      {.scancode = SDL_SCANCODE_F13, .bytes = std::string()}};
+  std::vector<SDL_Event> events;
+  events.reserve(keys.size());
+  for (const Expected& key : keys) {
+    events.push_back(key_event(true, key.scancode, SDL_KMOD_NONE));
+  }
+
+  // When
+  const std::vector<TranslatedEvent> messages =
+      translate(events, make_context());
+
+  // Then
+  ASSERT_EQ(messages.size(), keys.size());
+  for (std::size_t i = 0; i < keys.size(); i++) {
+    EXPECT_EQ(messages[i].message.get_string("bytes", "?"), keys[i].bytes)
+        << "scancode " << keys[i].scancode;
+  }
+}
+
+TEST(SdlEventsTest, OnlyPrintableKeysWithAModifierCarryTheirCharacter) {
+  // What is tested: translate() of keys held with Ctrl whose key code is
+  // not a printable ASCII character: one below the space (0x1f) and one
+  // above the tilde (0x7f, SDL's Delete key code on a letter's scancode);
+  // and a key down followed by a text input event without text.
+  // Success criteria: None of the keys carries bytes; the text input
+  // event without text is not taken as the key's text but stays a key
+  // down of its own (key 0) with empty bytes.
+  // Why it matters: A shortcut is found by its character; a control
+  // character or a key outside ASCII must not become one, and a key must
+  // not swallow an event that brings no text.
+  //
+  // Given
+  const std::vector<SDL_Event> events = {
+      key_event(true, SDL_SCANCODE_A, SDL_KMOD_LCTRL, false, 0x1f),
+      key_event(true, SDL_SCANCODE_A, SDL_KMOD_LCTRL, false, 0x7f),
+      key_event(true, SDL_SCANCODE_A, SDL_KMOD_NONE), text_event(nullptr)};
+
+  // When
+  const std::vector<TranslatedEvent> messages =
+      translate(events, make_context());
+
+  // Then
+  ASSERT_EQ(messages.size(), 4U);
+  EXPECT_EQ(messages[0].message.get_string("bytes", "?"), "");
+  EXPECT_EQ(messages[1].message.get_string("bytes", "?"), "");
+  EXPECT_EQ(messages[2].message.get_string("bytes", "?"), "");
+  EXPECT_EQ(messages[2].message.get_int32("key", -1), SDL_SCANCODE_A);
+  EXPECT_EQ(messages[3].message.what, msg_key_down);
+  EXPECT_EQ(messages[3].message.get_int32("key", -1), 0);
+  EXPECT_EQ(messages[3].message.get_string("bytes", "?"), "");
+}
+
+TEST(SdlEventsTest, TheRightAndMiddleButtonsHaveTheirBits) {
+  // What is tested: translate() of presses and releases of the right and
+  // middle buttons and of a fourth button (X1), while the left button is
+  // held (context.buttons 1).
+  // Success criteria: "buttons" after the right press is 3, after the
+  // middle press 5; after the right release 1; the X1 button adds no bit
+  // and its release removes none. A release has no "clicks".
+  // Why it matters: Views tell a context menu click (right button) and a
+  // paste click (middle button) by these bits, as in Haiku.
+  //
+  // Given
+  TranslationContext context = make_context();
+  context.buttons = 1;
+  const std::vector<SDL_Event> events = {
+      button_event(true, SDL_BUTTON_RIGHT, 1, 2, 1),
+      button_event(true, SDL_BUTTON_MIDDLE, 1, 2, 1),
+      button_event(false, SDL_BUTTON_RIGHT, 1, 2, 1),
+      button_event(true, SDL_BUTTON_X1, 1, 2, 1),
+      button_event(false, SDL_BUTTON_X1, 1, 2, 1)};
+
+  // When
+  const std::vector<TranslatedEvent> messages = translate(events, context);
+
+  // Then
+  ASSERT_EQ(messages.size(), 5U);
+  EXPECT_EQ(messages[0].message.get_int32("buttons", -1), 3);
+  EXPECT_EQ(messages[1].message.get_int32("buttons", -1), 5);
+  EXPECT_EQ(messages[2].message.get_int32("buttons", -1), 1);
+  EXPECT_FALSE(messages[2].message.has_int32("clicks"));
+  EXPECT_EQ(messages[3].message.get_int32("buttons", -1), 1);
+  EXPECT_EQ(messages[4].message.get_int32("buttons", -1), 1);
+}
+
+TEST(SdlEventsTest, EventsWithoutTheirTextOrScaleStillTranslate) {
+  // What is tested: translate() of a text editing event and a text input
+  // event whose text is null, a drop position and a drop completion
+  // carrying data, a resize with a context that has no scale function,
+  // and an event of the payload type without a payload.
+  // Success criteria: The editing event stops the composition; the text
+  // input is a key down with empty "bytes"; the drop position and
+  // completion carry neither "path" nor "text"; the resize has
+  // "be:scale" 1; the empty payload event gives no message.
+  // Why it matters: SDL may hand out events without their strings; the
+  // translation must not crash on them nor invent data.
+  //
+  // Given
+  TranslationContext context = make_context();
+  context.scale = nullptr;
+  context.drop_data = SDL_EVENT_USER + 1;
+  SDL_Event editing{};
+  editing.type = SDL_EVENT_TEXT_EDITING;
+  editing.edit.windowID = window_id;
+  editing.edit.text = nullptr;
+  SDL_Event drop_position{};
+  drop_position.type = SDL_EVENT_DROP_POSITION;
+  drop_position.drop.windowID = window_id;
+  drop_position.drop.data = "ignored";
+  SDL_Event drop_complete = drop_position;
+  drop_complete.type = SDL_EVENT_DROP_COMPLETE;
+  SDL_Event no_payload{};
+  no_payload.type = context.drop_data;
+  no_payload.user.windowID = window_id;
+  no_payload.user.data1 = nullptr;
+  const std::vector<SDL_Event> events = {
+      editing,       text_event(nullptr),
+      drop_position, drop_complete,
+      no_payload,    window_event(SDL_EVENT_WINDOW_RESIZED, 300, 200)};
+
+  // When
+  const std::vector<TranslatedEvent> messages = translate(events, context);
+
+  // Then
+  ASSERT_EQ(messages.size(), 5U);
+  EXPECT_EQ(messages[0].message.get_int32("be:opcode", -1),
+            input_method_stopped);
+  EXPECT_EQ(messages[1].message.what, msg_key_down);
+  EXPECT_EQ(messages[1].message.get_string("bytes", "?"), "");
+  EXPECT_EQ(messages[2].message.what, msg_drop_position);
+  EXPECT_FALSE(messages[2].message.has_string("path"));
+  EXPECT_FALSE(messages[2].message.has_string("text"));
+  EXPECT_EQ(messages[3].message.what, msg_drop_complete);
+  EXPECT_FALSE(messages[3].message.has_string("text"));
+  EXPECT_EQ(messages[4].message.what, msg_window_resized);
+  EXPECT_EQ(messages[4].message.get_float("be:scale", 0), 1);
+}
+
+TEST(SdlEventsTest, ADropPayloadBecomesItsDataAndTheCompletion) {
+  // What is tested: translate() of an event of the payload type
+  // (context.drop_data) carrying a DropPayload with two items, as the
+  // drag & drop with other programs queues it (module P4).
+  // Success criteria: Two messages for the window: extension::drop_data
+  // with "where" and each item's data under its MIME type, then
+  // msg_drop_complete with the same "where".
+  // Why it matters: A drop from another program reaches the window with
+  // all its data at once; a view under the drop point takes it.
+  //
+  // Given
+  TranslationContext context = make_context();
+  context.drop_data = SDL_EVENT_USER + 2;
+  DropPayload payload;
+  payload.where = {12, 34};
+  payload.items.push_back(
+      {.type = "text/plain", .data = {std::byte{'h'}, std::byte{'i'}}});
+  payload.items.push_back({.type = "text/uri-list", .data = {std::byte{'f'}}});
+  SDL_Event event{};
+  event.type = context.drop_data;
+  event.user.windowID = window_id;
+  event.user.data1 = &payload;
+  const std::vector<SDL_Event> events = {event};
+
+  // When
+  const std::vector<TranslatedEvent> messages = translate(events, context);
+
+  // Then
+  ASSERT_EQ(messages.size(), 2U);
+  EXPECT_EQ(messages[0].window, window_id);
+  EXPECT_EQ(messages[0].message.what, extension::drop_data);
+  EXPECT_EQ(messages[0].message.get_point("where", {}), (gfx::Point{12, 34}));
+  const auto text = messages[0].message.find_data("text/plain", TypeCode::mime);
+  ASSERT_TRUE(text.has_value());
+  EXPECT_EQ(text->size(), 2U);
+  EXPECT_TRUE(messages[0].message.has_data("text/uri-list", TypeCode::mime));
+  EXPECT_EQ(messages[1].message.what, msg_drop_complete);
+  EXPECT_EQ(messages[1].message.get_point("where", {}), (gfx::Point{12, 34}));
 }
 
 }  // namespace
