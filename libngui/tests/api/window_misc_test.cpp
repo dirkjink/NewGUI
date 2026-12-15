@@ -16,6 +16,7 @@
 #include <libngui/messenger.hpp>
 #include <libngui/view.hpp>
 
+#include <atomic>
 #include <chrono>
 #include <memory>
 #include <utility>
@@ -24,6 +25,7 @@
 
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
+#include <libngui/clock.hpp>
 #include <libngui/error.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/test/driver.hpp>
@@ -154,6 +156,149 @@ TEST(WindowMiscTest, AlignmentStepsAndLayoutItemsAreChecked) {
   // the child view, which set_layout() took in, and the glue
   EXPECT_EQ(window.get_layout()->count_items(), 2);
   EXPECT_EQ(window.frame(), (gfx::Rect{0, 0, 200, 100}));
+}
+
+// An application that counts the quit requests of the Command+Q shortcut
+// and refuses them.
+class QuitCountingApp : public Application {
+ public:
+  QuitCountingApp() : Application("application/x-vnd.ngui-window-misc-test") {}
+
+  bool quit_requested() override {
+    const Message* message = current_message();
+    if (message != nullptr && message->get_bool("shortcut", false)) {
+      shortcut_quits++;
+      return false;
+    }
+    return Application::quit_requested();
+  }
+
+  std::atomic<int> shortcut_quits = 0;
+};
+
+TEST(WindowMiscTest, CommandQAsksTheApplicationUnlessItsShortcutIsRemoved) {
+  // What is tested: Command+Q typed in a window; then remove_shortcut()
+  // of Command+Q on the window, which has no such shortcut of its own, and
+  // Command+Q typed again.
+  // Success criteria: The first Command+Q sends the application one
+  // msg_quit_requested marked as from the shortcut; after the shortcut is
+  // removed, Command+Q sends nothing more.
+  // Why it matters: Haiku's BWindow quits the application on Command+Q,
+  // a fake shortcut that RemoveShortcut('Q', B_COMMAND_KEY) turns off;
+  // programs that must not quit that way (a kiosk, an editor that asks
+  // first) rely on it.
+  //
+  // Given
+  const TestEnvironment environment;
+  QuitCountingApp app;
+  Driver driver(app);
+  auto owned = std::make_unique<Window>(gfx::Rect{100, 100, 200, 180}, "Quit");
+  (void)owned->use_backend(std::make_unique<PixelBackend>());
+  owned->add_child(std::make_unique<View>(gfx::Rect{0, 0, 100, 80}, "content",
+                                          follow_all, ViewFlags()));
+  owned->show();
+  const Messenger window = *Looper::run(std::move(owned));
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+
+  // When
+  ASSERT_TRUE(driver.key('q', Modifier::command).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const int first = app.shortcut_quits;
+  (void)driver.window("Quit").find("content").run([](View& view) {
+    view.window()->remove_shortcut('q', Modifier::command);
+  });
+  ASSERT_TRUE(driver.key('q', Modifier::command).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const int second = app.shortcut_quits;
+  (void)window.send_message(msg_quit_requested);
+  (void)window.wait_for_looper_quit(5s);
+
+  // Then
+  EXPECT_EQ(first, 1);
+  EXPECT_EQ(second, 1);
+}
+
+// A view that needs the pulse and counts it.
+class PulsingView : public View {
+ public:
+  PulsingView()
+      : View({0, 0, 10, 10}, "pulsing", follow_left_top,
+             ViewFlag::pulse_needed) {}
+
+  void pulse() override { pulses++; }
+
+  int pulses = 0;
+};
+
+TEST(WindowMiscTest, PulseRatesAndSizeLimitsAreKeptAsGiven) {
+  // What is tested: On the thread of a window with a view that needs the
+  // pulse: set_pulse_rate() of -1, of 0 and of 100 ms, the pulse then
+  // given by the test clock; set_type() to document and back to titled;
+  // get_size_limits() with nullptr for every value and with all four.
+  // Success criteria: A negative rate is refused and the rate stays; 0
+  // stops the pulse; 100 ms starts it again for the view that needs it,
+  // which pulses after 100 ms; set_type(titled) gives the titled look and
+  // the normal feel back; get_size_limits() with nullptr writes nothing
+  // and with pointers the limits.
+  // Why it matters: Haiku's BWindow::SetPulseRate() restarts the pulse
+  // for views that need it (a clock, a blinking caret), and ported code
+  // asks only for the limits it wants.
+  //
+  // Given
+  const TestEnvironment environment;
+  Application app("application/x-vnd.ngui-window-misc-test");
+  Driver driver(app);
+  auto owned = std::make_unique<Window>(gfx::Rect{100, 100, 200, 180}, "Pulse");
+  (void)owned->use_backend(std::make_unique<PixelBackend>());
+  owned->add_child(std::make_unique<PulsingView>());
+  owned->set_size_limits(50, 500, 40, 400);
+  owned->show();
+  const Messenger window = *Looper::run(std::move(owned));
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const auto with_window = [&driver](auto work) {
+    (void)driver.window("Pulse").find("pulsing").run(
+        [&work](View& view) { work(view); });
+    (void)driver.wait_for_idle();
+  };
+  Clock::Time refused{};
+  WindowLook look = WindowLook::no_border;
+  WindowFeel feel = WindowFeel::modal_all;
+  float min_width = -1;
+  float max_width = -1;
+  float min_height = -1;
+  float max_height = -1;
+  int pulses = 0;
+
+  // When
+  with_window([&](View& view) {
+    Window& target = *view.window();
+    target.set_pulse_rate(Clock::Time(-1));
+    refused = target.pulse_rate();
+    target.set_pulse_rate(Clock::Time::zero());
+    target.set_pulse_rate(std::chrono::milliseconds(100));
+    target.set_type(WindowType::document);
+    target.set_type(WindowType::titled);
+    look = target.window_look();
+    feel = target.feel();
+    target.get_size_limits(nullptr, nullptr, nullptr, nullptr);
+    target.get_size_limits(&min_width, &max_width, &min_height, &max_height);
+  });
+  ASSERT_TRUE(driver.advance(std::chrono::milliseconds(100)).has_value());
+  with_window([&pulses](View& view) {
+    pulses = dynamic_cast<PulsingView&>(view).pulses;
+  });
+  (void)window.send_message(msg_quit_requested);
+  (void)window.wait_for_looper_quit(5s);
+
+  // Then
+  EXPECT_EQ(refused, std::chrono::milliseconds(500));
+  EXPECT_EQ(look, WindowLook::titled);
+  EXPECT_EQ(feel, WindowFeel::normal);
+  EXPECT_EQ(min_width, 50.0F);
+  EXPECT_EQ(max_width, 500.0F);
+  EXPECT_EQ(min_height, 40.0F);
+  EXPECT_EQ(max_height, 400.0F);
+  EXPECT_GE(pulses, 1);
 }
 
 }  // namespace
