@@ -230,4 +230,65 @@ TEST(FontconfigSourceTest, ATextSystemOffersTheSystemsFamilies) {
   EXPECT_NEAR(width, hangul.advance, 1e-3F);
 }
 
+TEST(FontconfigSourceTest, FallbacksFollowTheWeightAndSlantAsked) {
+  // What is tested: fallback() for "A" over the test configuration like
+  //   Noto Sans Bold, Heavy, Light and Bold Italic, and like no family;
+  //   system_font_source() and the system's configuration (an empty
+  //   configuration file). Skipped without fontconfig.
+  // Success criteria: Bold finds Noto Sans Bold, Light the regular Noto
+  //   Sans (no lighter font is there); Heavy, Bold Italic and no family
+  //   find some font with "A". The system's source lists fonts with a
+  //   family, a style and a file each, and system_font_source() is
+  //   fontconfig's (none where the system's configuration cannot be read).
+  // Why it matters: A fallback should look like the text around it
+  //   (fontconfig's matching by weight and slant, module X1).
+  //
+  // Given
+  const TestConfig config;
+  auto source = create_fontconfig_source(config.file());
+  if (!source.has_value() && source.error().code == ErrorCode::not_supported) {
+    GTEST_SKIP() << source.error().message;
+  }
+  ASSERT_TRUE(source.has_value()) << source.error().message;
+  const auto like = [](text::FontFaceFlags face) {
+    return text::FontFamilyStyle{.family = "Noto Sans",
+                                 .style = "Regular",
+                                 .font = 1,
+                                 .face = face,
+                                 .fixed = false};
+  };
+  const std::string bundled = LIBNGUI_BUNDLED_FONTS_DIR;
+
+  // When
+  const auto bold = (*source)->fallback(U'A', like(text::FontFace::bold));
+  const auto heavy = (*source)->fallback(U'A', like(text::FontFace::heavy));
+  const auto light = (*source)->fallback(U'A', like(text::FontFace::light));
+  const auto italic = (*source)->fallback(
+      U'A', like(text::FontFace::bold | text::FontFace::italic));
+  const auto any = (*source)->fallback(U'A', text::FontFamilyStyle{});
+  const std::unique_ptr<FontSource> system = system_font_source();
+  auto system_config = create_fontconfig_source();
+
+  // Then
+  ASSERT_TRUE(bold.has_value());
+  ASSERT_TRUE(light.has_value());
+  // NOLINTBEGIN(bugprone-unchecked-optional-access): ASSERT_TRUE checked them
+  // above
+  EXPECT_EQ(bold->path, bundled + "/NotoSans-Bold.ttf");
+  EXPECT_EQ(light->path, bundled + "/NotoSans-Regular.ttf");
+  // NOLINTEND(bugprone-unchecked-optional-access)
+  EXPECT_TRUE(heavy.has_value());
+  EXPECT_TRUE(italic.has_value());
+  EXPECT_TRUE(any.has_value());
+  // a system without a configuration of fontconfig has no source
+  EXPECT_EQ(system != nullptr, system_config.has_value());
+  if (system_config.has_value()) {
+    for (const SourceFont& font : (*system_config)->list()) {
+      EXPECT_FALSE(font.family.empty());
+      EXPECT_FALSE(font.style.empty());
+      EXPECT_FALSE(font.location.path.empty());
+    }
+  }
+}
+
 }  // namespace

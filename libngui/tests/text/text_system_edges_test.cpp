@@ -1,0 +1,385 @@
+/*
+ * Copyright 2026, The NewGUI Authors. All rights reserved.
+ * Distributed under the terms of the MIT License.
+ * SPDX-License-Identifier: MIT
+ */
+
+// The edges of the text systems: what the base class answers without fonts,
+// the placeholder's carets, the scripts that make a paragraph right to left,
+// and fonts a source lists that are used before they are loaded.
+
+#include <cstddef>
+#include <initializer_list>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+#include <gtest/gtest.h>
+
+#include <libngui/error.hpp>
+#include <libngui/gfx/path.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/text/font.hpp>
+#include <libngui/text/font_source.hpp>
+#include <libngui/text/font_text_system.hpp>
+#include <libngui/text/text_system.hpp>
+
+#include "support/fixed_text_system.hpp"
+
+namespace {
+
+using namespace ngui;
+using namespace ngui::text;
+
+constexpr float tolerance = 1e-3F;
+
+// A text system whose roles have no size: requests in a size cannot be
+// scaled from them.
+class SizelessTextSystem : public test::FixedTextSystem {
+ public:
+  [[nodiscard]] float font_size(FontRole /*role*/) const override { return 0; }
+};
+
+TEST(TextSystemEdgesTest, TheBaseClassAnswersWithoutFonts) {
+  // What is tested: On the fixed test text system (the base class's
+  //   defaults): paragraph_direction() of "abc" and of a Hebrew word;
+  //   add_font() from a file and from bytes; remove_font(); style() of a
+  //   family it lacks; caret_positions() of "" and of "ab" right to left;
+  //   height() in 10 px of a text system whose roles have size 0.
+  // Success criteria: Every paragraph is left to right; adding and
+  //   removing fonts is not supported; the family is not found; "" has one
+  //   caret at 0; "ab" right to left has its carets at 14, 7 and 0 (from
+  //   string_width(), since the shaped glyphs have no clusters); without a
+  //   role size the height is the role's, unscaled.
+  // Why it matters: Text systems without fonts (the placeholder, test
+  //   doubles) must answer every request of BFont and TextView sensibly.
+  //
+  // Given
+  const test::FixedTextSystem text;
+  const SizelessTextSystem sizeless;
+  const std::vector<std::byte> bytes(4, std::byte{0});
+  const FontSpec plain{.font = 1, .size = 12};
+
+  // When
+  const TextDirection latin = text.paragraph_direction("abc");
+  const TextDirection hebrew = text.paragraph_direction("שלום");
+  const auto from_file = text.add_font("font.ttf");
+  const auto from_bytes = text.add_font(std::span<const std::byte>(bytes));
+  const auto removed = text.remove_font("Default", "Regular");
+  const std::optional<FontFamilyStyle> unknown = text.style("Nope", "Regular");
+  const std::vector<float> empty = text.caret_positions("", FontRole::plain);
+  const std::vector<float> right_to_left =
+      text.caret_positions("ab", plain, TextDirection::right_to_left);
+  const TextSystem& base = sizeless;
+  const FontHeight height = base.height(FontSpec{.font = 1, .size = 10});
+
+  // Then
+  EXPECT_EQ(latin, TextDirection::left_to_right);
+  EXPECT_EQ(hebrew, TextDirection::left_to_right);
+  ASSERT_FALSE(from_file.has_value());
+  EXPECT_EQ(from_file.error().code, ErrorCode::not_supported);
+  ASSERT_FALSE(from_bytes.has_value());
+  EXPECT_EQ(from_bytes.error().code, ErrorCode::not_supported);
+  ASSERT_FALSE(removed.has_value());
+  EXPECT_EQ(removed.error().code, ErrorCode::not_supported);
+  EXPECT_FALSE(unknown.has_value());
+  EXPECT_EQ(empty, (std::vector<float>{0}));
+  EXPECT_EQ(right_to_left, (std::vector<float>{14, 7, 0}));
+  EXPECT_EQ(height.ascent, 9);
+  EXPECT_EQ(height.descent, 3);
+}
+
+TEST(TextSystemEdgesTest, ThePlaceholderPlacesCaretsWithoutMeasuringEach) {
+  // What is tested: The placeholder text system (the default without one
+  //   set): caret_positions() of a lone continuation byte; of "ab" right
+  //   to left; truncate() of "abcdef" to 20 px in a font of size 0, and
+  //   at its beginning to 1 px.
+  // Success criteria: The lone byte has no character: both carets at 0.
+  //   Right to left, "ab" (7.2 px a character) has its carets at 14.4, 7.2
+  //   and 0. A font of size 0 cannot be scaled to, so the width applies as
+  //   in the role's size: two characters fit before the ellipsis, as for
+  //   the plain role. In 1 px not even the ellipsis fits: nothing is
+  //   left.
+  // Why it matters: Until a text subsystem is set, every control measures
+  //   with the placeholder; malformed text must not break it.
+  //
+  // Given
+  const TextSystem* previous = &TextSystem::get_default();
+  TextSystem::set_default(nullptr);
+  const TextSystem& placeholder = TextSystem::get_default();
+  const FontSpec plain{.font = 1, .size = 12};
+
+  // When
+  const std::vector<float> lone = placeholder.caret_positions("\x80", plain);
+  const std::vector<float> right_to_left =
+      placeholder.caret_positions("ab", plain, TextDirection::right_to_left);
+  const std::string sizeless = placeholder.truncate(
+      "abcdef", 20, TruncationMode::end, FontSpec{.font = 1, .size = 0});
+  const std::string in_role =
+      placeholder.truncate("abcdef", 20, TruncationMode::end, FontRole::plain);
+  const std::string no_room = placeholder.truncate(
+      "abcdef", 1, TruncationMode::beginning, FontRole::plain);
+  TextSystem::set_default(previous);
+
+  // Then
+  EXPECT_EQ(lone, (std::vector<float>{0, 0}));
+  ASSERT_EQ(right_to_left.size(), 3U);
+  EXPECT_NEAR(right_to_left[0], 14.4F, tolerance);
+  EXPECT_NEAR(right_to_left[1], 7.2F, tolerance);
+  EXPECT_NEAR(right_to_left[2], 0, tolerance);
+  EXPECT_EQ(sizeless, in_role);
+  EXPECT_EQ(no_room, "");
+}
+
+TEST(TextSystemEdgesTest, RightToLeftScriptsAndMarksAreFound) {
+  // What is tested: FontTextSystem::paragraph_direction() of a Samaritan
+  //   letter (U+0800), a Phoenician (U+10900) and an Adlam one (U+1E900),
+  //   each in 3 or 4 bytes; of RLM before "a"; of RLE, RLO and RLI before
+  //   "a"; of Devanagari, an arrow, an emoji and a lead byte cut off at the
+  //   end of the text.
+  // Success criteria: The three letters and RLM make the paragraph right
+  //   to left; RLE, RLO and RLI are no strong characters (UAX #9, P2 skips
+  //   an isolate), so "a" makes it left to right; so do the others, which
+  //   are no right-to-left characters.
+  // Why it matters: The quick check that skips the bidirectional
+  //   algorithm must not miss right-to-left scripts outside Hebrew and
+  //   Arabic, nor the marks that turn a paragraph.
+  //
+  // Given
+  const auto text = std::move(*FontTextSystem::create_bundled());
+  // made of bytes at run time: compilers and clang-tidy warn of
+  // bidirectional controls in the source
+  const auto bytes = [](std::initializer_list<unsigned char> list) {
+    std::string made;
+    for (const unsigned char byte : list) {
+      made.push_back(static_cast<char>(byte));
+    }
+    return made;
+  };
+  const std::vector<std::string> right_to_left = {
+      bytes({0xe0, 0xa0, 0x80}),        // U+0800 SAMARITAN LETTER ALAF
+      bytes({0xf0, 0x90, 0xa4, 0x80}),  // U+10900 PHOENICIAN LETTER ALF
+      bytes({0xf0, 0x9e, 0xa4, 0x80}),  // U+1E900 ADLAM CAPITAL LETTER ALIF
+      bytes({0xe2, 0x80, 0x8f, 'a'})};  // RLM
+  const std::vector<std::string> left_to_right = {
+      bytes({0xe2, 0x80, 0xab, 'a'}),   // RLE
+      bytes({0xe2, 0x80, 0xae, 'a'}),   // RLO
+      bytes({0xe2, 0x81, 0xa7, 'a'}),   // RLI
+      bytes({0xe0, 0xa4, 0x80}),        // U+0900 DEVANAGARI SIGN INVERTED
+                                        // CANDRABINDU
+      bytes({0xe2, 0x86, 0x92}),        // U+2192 RIGHTWARDS ARROW
+      bytes({0xf0, 0x9f, 0x98, 0x80}),  // U+1F600 GRINNING FACE
+      bytes({'a', 0xe2})};              // a lead byte cut off
+
+  // When
+  std::vector<TextDirection> found_right;
+  found_right.reserve(right_to_left.size());
+  for (const std::string& paragraph : right_to_left) {
+    found_right.push_back(text->paragraph_direction(paragraph));
+  }
+  std::vector<TextDirection> found_left;
+  found_left.reserve(left_to_right.size());
+  for (const std::string& paragraph : left_to_right) {
+    found_left.push_back(text->paragraph_direction(paragraph));
+  }
+
+  // Then
+  for (std::size_t i = 0; i < found_right.size(); i++) {
+    EXPECT_EQ(found_right[i], TextDirection::right_to_left) << i;
+  }
+  for (std::size_t i = 0; i < found_left.size(); i++) {
+    EXPECT_EQ(found_left[i], TextDirection::left_to_right) << i;
+  }
+}
+
+// A source that lists the Hebrew test font, the first face of the test
+// collection, a file that does not exist and Noto Sans Regular again; it
+// finds no fallbacks.
+class ListingSource : public FontSource {
+ public:
+  [[nodiscard]] std::optional<FontLocation> fallback(
+      char32_t /*code_point*/, const FontFamilyStyle& /*like*/) const override {
+    return std::nullopt;
+  }
+
+  [[nodiscard]] std::vector<SourceFont> list() const override {
+    const std::string fonts = LIBNGUI_TEST_FONTS_DIR;
+    return {{.location = {.path = fonts + "/NotoSansHebrew-Subset.ttf"},
+             .family = "Listed Hebrew",
+             .style = "Regular",
+             .face = FontFace::regular,
+             .fixed = false},
+            {.location = {.path = fonts + "/NotoSansCJK-Subset.ttc"},
+             .family = "Listed CJK",
+             .style = "Regular",
+             .face = FontFace::regular,
+             .fixed = false},
+            {.location = {.path = fonts + "/missing.ttf"},
+             .family = "Listed Missing",
+             .style = "Regular",
+             .face = FontFace::regular,
+             .fixed = false},
+            {.location = {.path = fonts + "/NotoSansHebrew-Subset.ttf"},
+             .family = "Noto Sans",
+             .style = "Regular",
+             .face = FontFace::regular,
+             .fixed = false}};
+  }
+};
+
+TEST(TextSystemEdgesTest, ListedFontsAreLoadedWhenFirstUsed) {
+  // What is tested: A FontTextSystem over a source that lists two fonts, a
+  //   missing file and Noto Sans Regular again: style() asked before
+  //   styles(); glyph_outline() of glyph 1 of the listed Hebrew font and
+  //   font_bounds() of the listed CJK font, neither loaded before;
+  //   shape() and glyph_outline() in the missing font; font_bounds() and
+  //   height() of a font id nobody has.
+  // Success criteria: style() lists the fonts first and finds the Hebrew
+  //   one, with a new font id; Noto Sans Regular stays the bundled font 1.
+  //   The outline and the bounds come from the fonts, loaded on the spot
+  //   (bounds with height). Text in the missing font is shaped in the
+  //   bundled plain font (font 1); it has no outlines. An unknown font
+  //   is measured as the plain one: its bounds span its ascent and descent.
+  // Why it matters: BFont and the SVG export may use a family of the
+  //   system before any text was shaped in it, and a font file may vanish.
+  //
+  // Given
+  const auto text =
+      std::move(*FontTextSystem::create(std::make_unique<ListingSource>()));
+
+  // When
+  const std::optional<FontFamilyStyle> hebrew =
+      text->style("Listed Hebrew", "Regular");
+  const std::optional<FontFamilyStyle> cjk =
+      text->style("Listed CJK", "Regular");
+  const std::optional<FontFamilyStyle> missing =
+      text->style("Listed Missing", "Regular");
+  const std::optional<FontFamilyStyle> noto =
+      text->style("Noto Sans", "Regular");
+  ASSERT_TRUE(hebrew.has_value());
+  ASSERT_TRUE(cjk.has_value());
+  ASSERT_TRUE(missing.has_value());
+  ASSERT_TRUE(noto.has_value());
+  // NOLINTBEGIN(bugprone-unchecked-optional-access): ASSERT_TRUE checked them
+  // above
+  const std::optional<gfx::Path> outline =
+      text->glyph_outline(hebrew->font, 1, 12);
+  const gfx::Rect bounds =
+      text->font_bounds(FontSpec{.font = cjk->font, .size = 12});
+  const ShapedText shaped =
+      text->shape("a", FontSpec{.font = missing->font, .size = 12});
+  const std::optional<gfx::Path> missing_outline =
+      text->glyph_outline(missing->font, 1, 12);
+  const FontSpec unknown{.font = 99, .size = 12};
+  const gfx::Rect unknown_bounds = text->font_bounds(unknown);
+  const FontHeight unknown_height = text->height(unknown);
+
+  // Then
+  EXPECT_GT(hebrew->font, 6U);
+  EXPECT_EQ(noto->font, 1U);
+  // NOLINTEND(bugprone-unchecked-optional-access)
+  EXPECT_TRUE(outline.has_value());
+  EXPECT_GT(bounds.height(), 0);
+  EXPECT_EQ(shaped.font, 1U);
+  EXPECT_FALSE(missing_outline.has_value());
+  EXPECT_NEAR(unknown_bounds.y0, -unknown_height.ascent, tolerance);
+  EXPECT_NEAR(unknown_bounds.y1, unknown_height.descent, tolerance);
+}
+
+TEST(TextSystemEdgesTest, FontsThatAreThereOrNoFontsAreNotAdded) {
+  // What is tested: FontTextSystem::add_font() of no bytes and of the
+  //   bytes of the bundled Noto Sans Bold (font 2) and Liberation Mono
+  //   (font 6); remove_font() of the bundled Noto Sans Regular.
+  // Success criteria: No bytes are bad data; the bundled fonts exist under
+  //   their family and style (invalid argument); a bundled font is not
+  //   removed (not found), and stays in styles().
+  // Why it matters: Haiku's load_font() may be handed any file; the fonts
+  //   every control draws in must stay.
+  //
+  // Given
+  const auto text = std::move(*FontTextSystem::create_bundled());
+  const std::vector<FontFile> files = text->fonts();
+  ASSERT_GE(files.size(), 6U);
+
+  // When
+  const auto none = text->add_font(std::span<const std::byte>());
+  const auto bold = text->add_font(files[1].data);
+  const auto mono = text->add_font(files[5].data);
+  const auto removed = text->remove_font("Noto Sans", "Regular");
+
+  // Then
+  ASSERT_FALSE(none.has_value());
+  EXPECT_EQ(none.error().code, ErrorCode::bad_data);
+  ASSERT_FALSE(bold.has_value());
+  EXPECT_EQ(bold.error().code, ErrorCode::invalid_argument);
+  ASSERT_FALSE(mono.has_value());
+  EXPECT_EQ(mono.error().code, ErrorCode::invalid_argument);
+  ASSERT_FALSE(removed.has_value());
+  EXPECT_EQ(removed.error().code, ErrorCode::not_found);
+  EXPECT_TRUE(text->style("Noto Sans", "Regular").has_value());
+}
+
+// A text system whose roles use font 9, which none of its styles has, and
+// whose only family, "Only Bold", has no regular style.
+class OddStyles : public test::FixedTextSystem {
+ public:
+  [[nodiscard]] FontSpec role_font(FontRole /*role*/) const override {
+    return {.font = 9, .size = 12};
+  }
+  [[nodiscard]] std::vector<FontFamilyStyle> styles() const override {
+    return {{.family = "Only Bold",
+             .style = "Bold",
+             .font = 2,
+             .face = FontFace::bold,
+             .fixed = false}};
+  }
+};
+
+TEST(TextSystemEdgesTest, FontsCopeWithOddStylesAndNoArguments) {
+  // What is tested: With a text system whose role fonts are in no style
+  //   and whose only family has just a bold style: Font::plain();
+  //   set_family_and_style("Only Bold", "") on it; get_height() and
+  //   truncate_string() into nullptr; get_family_and_style() of the style
+  //   only; set_false_bold_width() of NaN and of -1.
+  // Success criteria: The plain font has no family, but the role's size
+  //   (12). Without a style the family's first style is taken (Bold), as
+  //   it has no regular one. The calls without a place to answer change
+  //   nothing; the style alone is "Bold". A false bold width that is no
+  //   positive number is 0.
+  // Why it matters: BFont is called by ported code with nullptr out
+  //   parameters and with families of the system of any shape.
+  //
+  // Given
+  const OddStyles odd;
+  TextSystem::set_default(&odd);
+
+  // When
+  Font plain = Font::plain();
+  std::string family = "unset";
+  plain.get_family_and_style(&family, nullptr);
+  const auto set = plain.set_family_and_style("Only Bold", "");
+  std::string style;
+  plain.get_family_and_style(nullptr, &style);
+  plain.get_height(nullptr);
+  plain.truncate_string(nullptr, TruncationMode::end, 10);
+  plain.set_false_bold_width(std::numeric_limits<float>::quiet_NaN());
+  const float not_a_number = plain.false_bold_width();
+  plain.set_false_bold_width(-1);
+  const float negative = plain.false_bold_width();
+  TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(family, "");
+  EXPECT_EQ(plain.size(), 12);
+  EXPECT_TRUE(set.has_value());
+  EXPECT_EQ(style, "Bold");
+  EXPECT_EQ(not_a_number, 0);
+  EXPECT_EQ(negative, 0);
+}
+
+}  // namespace

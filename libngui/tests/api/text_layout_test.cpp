@@ -14,6 +14,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -378,6 +379,41 @@ TEST(TextLayoutTest, TheDefaultTextSystemMeasuresLongTextInLinearTime) {
   EXPECT_FLOAT_EQ(carets.back(),
                   text.string_width(accents, text::FontRole::plain));
   EXPECT_LT(elapsed, std::chrono::seconds(1));
+}
+
+TEST(TextLayoutTest, RunsLateOrMissingBeginInThePlainFont) {
+  // What is tested: "abcdef" laid out with no style runs, and with one
+  //   bold run (ascent 15) from offset 3 only; text() and options();
+  //   selection_rects() of an empty range; "a\tb" with tab stops every 7.4
+  //   px.
+  // Success criteria: Without runs the line has the plain ascent (9); with
+  //   the late bold run the text before it is plain and the line takes the
+  //   bold ascent (15). The layout keeps its text and options. An empty
+  //   range has no rectangles. After "a" (7 px) the next stop is 0.4 px
+  //   away, which rounds to nothing, so the tab goes to the stop after it:
+  //   the line is 7 + 7.4 + 7 = 21.4 px wide.
+  // Why it matters: TextView hands its style runs as they are; a tab
+  //   never has no width (Haiku's _ActualTabWidth()).
+  //
+  // Given
+  const TallBold text;
+  const text::FontSpec bold = text.role_font(text::FontRole::bold);
+  const std::vector<text::TextStyleRun> late = {{.start = 3, .font = bold}};
+
+  // When
+  const text::TextLayout none(
+      text, "abcdef", std::span<const text::TextStyleRun>(), {.width = 300});
+  const text::TextLayout styled(text, "abcdef", late, {.width = 300});
+  const text::TextLayout tabbed(text, "a\tb", text::FontRole::plain,
+                                {.width = 300, .tab_width = 7.4F});
+
+  // Then
+  EXPECT_EQ(none.line_at(0).ascent, 9);
+  EXPECT_EQ(styled.line_at(0).ascent, 15);
+  EXPECT_EQ(styled.text(), "abcdef");
+  EXPECT_EQ(styled.options().width, 300);
+  EXPECT_TRUE(styled.selection_rects(2, 2).empty());
+  EXPECT_NEAR(tabbed.line_at(0).width, 21.4F, 1e-3F);
 }
 
 }  // namespace
