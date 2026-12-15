@@ -231,11 +231,12 @@ TEST(DriverTest, GoneViewsAndWindowsAnswerWithNothing) {
   // window, then closed; a driver for an application that has another
   // platform.
   // Success criteria: The removed view no longer exists: no value, no
-  // frame, no text, and a click on it is not_found. The closed window is
-  // invalid and has no title. The driver of the other application says
-  // invalid_argument.
-  // Why it matters: A test must not reach into views that are gone; the
-  // queries run on the window's thread and check first.
+  // frame, no text, and a click, a scroll or typing on it is not_found.
+  // The closed window is invalid and has no title; nothing is found in
+  // it, nothing runs on its views, and a click into it is not_found. The driver
+  // of the other application says invalid_argument. Why it matters: A test must
+  // not reach into views that are gone; the queries run on the window's thread
+  // and check first.
   //
   // Given
   const TestEnvironment environment;
@@ -263,9 +264,15 @@ TEST(DriverTest, GoneViewsAndWindowsAnswerWithNothing) {
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const bool exists = name.exists();
   const auto click = driver.click(name);
+  const auto scrolled = driver.scroll(name, 0, 1);
+  const auto typed = driver.type(name, "x");
   ASSERT_TRUE(form.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(form.wait_for_looper_quit(5s).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const std::vector<ViewRef> all_after = window.find_all<View>();
+  const ViewRef any_after = window.find_if([](View&) { return true; });
+  const auto ran_after = name.run([](View&) {});
+  const auto clicked_after = Driver::click_at(window, {1, 1});
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -276,6 +283,12 @@ TEST(DriverTest, GoneViewsAndWindowsAnswerWithNothing) {
   EXPECT_EQ(name.text(), "");
   ASSERT_FALSE(click.has_value());
   EXPECT_EQ(click.error().code, ErrorCode::not_found);
+  EXPECT_EQ(scrolled.error().code, ErrorCode::not_found);
+  EXPECT_EQ(typed.error().code, ErrorCode::not_found);
+  EXPECT_TRUE(all_after.empty());
+  EXPECT_FALSE(any_after.is_valid());
+  EXPECT_EQ(ran_after.error().code, ErrorCode::not_found);
+  EXPECT_EQ(clicked_after.error().code, ErrorCode::not_found);
   EXPECT_FALSE(window.is_valid());
   EXPECT_EQ(window.title(), "");
   ASSERT_TRUE(other_error.has_value());
