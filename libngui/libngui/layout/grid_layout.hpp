@@ -23,7 +23,7 @@ namespace ngui::layout {
 /// minimum and maximum size; columns and rows without items take no space. The
 /// grid grows with the items, up to 1024 columns and rows.
 ///
-/// NewGUI: ItemAt(column, row) gives the item that covers the cell, also for
+/// NewGUI: item_at(column, row) gives the item that covers the cell, also for
 /// the cells after the first of a spanning item (Haiku gave a placeholder
 /// pointer there); weights and limits of columns and rows invalidate the layout
 /// when they are set.

@@ -88,7 +88,8 @@ class LIBNGUI_SKIA_EXPORT SkiaPrintService final : public PrintService {
   std::expected<void, Error> print(std::string_view job_name,
                                    std::span<const PrintPage> pages,
                                    const PrintSettings& settings) override;
-  /// 576 for PDF and CUPS (the grid of the PDF), the printer's for GDI.
+  /// SkiaPrintOptions::pdf's resolution for PDF and CUPS (the grid of the PDF;
+  /// 576 by default or if not positive), the printer's for GDI.
   /// \param printer The printer's name; empty for the default one.
   /// \return The dots per inch: SkiaPrintOptions::pdf's resolution (576 by
   /// default) for PDF and CUPS; for GDI the printer's, 300 if it cannot be

@@ -160,6 +160,9 @@ class LIBNGUI_TEXT_EXPORT FontTextSystem final : public TextSystem {
   /// std::nullopt for an unknown font or glyph.
   std::optional<gfx::Path> glyph_outline(gfx::FontId id, std::uint32_t glyph,
                                          float size_px) const override;
+  /// The six bundled fonts, ids 1 to 6, then the fonts loaded so far
+  /// (fallbacks and add_font()'s), in the order they were loaded.
+  /// \return The font files, the bundled ones first.
   std::vector<FontFile> fonts() const override;
   /// From the font's cmap; an unknown font has the plain font's.
   /// \param font The font file.
@@ -172,7 +175,8 @@ class LIBNGUI_TEXT_EXPORT FontTextSystem final : public TextSystem {
   std::expected<FontFamilyStyle, Error> add_font(
       std::span<const std::byte> data,
       std::uint32_t face_index = 0) const override;
-  /// The six bundled fonts, ids 1 to 6, then the fallback fonts loaded so far.
+  /// Takes a font that add_font() added out of styles(); its file stays
+  /// loaded. not_found for any other font.
   /// \param family The family of the font add_font() added.
   /// \param style Its style.
   /// \return Nothing once the font is out of styles(); ErrorCode::not_found

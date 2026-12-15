@@ -191,7 +191,7 @@ enum class ListKind : std::uint8_t {
   /// A ListView marked as a sidebar (ListView::set_sidebar(), interface version
   /// 19).
   sidebar_list,
-  /// A OutlineListView marked as a sidebar (interface version 19).
+  /// An OutlineListView marked as a sidebar (interface version 19).
   sidebar_outline
 };
 
@@ -1732,10 +1732,10 @@ class LIBNGUI_EXPORT ControlLook {
   [[nodiscard]] virtual gfx::Size color_well_size(const text::TextSystem& text,
                                                   ColorWellStyle style) const;
   /// A color well showing \a color in \a rect on \a base (18.19):
-  /// ControlState::activated while its picker is open, Clicked while pressed,
-  /// Focused, Disabled. By default as Haiku's buttons: Default a button with
-  /// the color inside its frame, Minimal the color with a line around it,
-  /// Expanded the color in a button and a button with an arrow down beside it;
+  /// ControlState::activated while its picker is open, clicked while pressed,
+  /// focused, disabled. By default as Haiku's buttons: standard a button with
+  /// the color inside its frame, minimal the color with a line around it,
+  /// expanded the color in a button and a button with an arrow down beside it;
   /// pressed or activated the buttons are pressed.
   /// \param context The canvas, palette, text system and font to draw with,
   /// valid for this call only.

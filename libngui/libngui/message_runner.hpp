@@ -31,7 +31,7 @@ namespace ngui {
 /// count is reached or the target is gone.
 class LIBNGUI_EXPORT MessageRunner {
  public:
-  /// Starts sending copies of \a message; \a count -1 is unlimited.
+  /// Starts sending copies of \a message; a negative \a count is unlimited.
   /// init_check() tells whether it runs.
   /// \param target Where the messages go; must be valid. A target that is gone
   /// ends the runner.
@@ -75,9 +75,9 @@ class LIBNGUI_EXPORT MessageRunner {
   /// The interval.
   /// \return The time between two messages, in microseconds.
   [[nodiscard]] Clock::Time interval() const;
-  /// The messages still to be sent; -1 for no limit.
-  /// \return The number of messages still to be sent; -1 for no limit, 0 when
-  /// the runner has stopped.
+  /// The messages still to be sent; negative for no limit.
+  /// \return The number of messages still to be sent; negative for no limit, 0
+  /// when the runner has stopped.
   [[nodiscard]] std::int32_t count() const;
 
   /// Sends \a count copies without a runner object; invalid_argument for an

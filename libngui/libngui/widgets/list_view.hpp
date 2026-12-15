@@ -36,18 +36,18 @@ enum class ListViewType : std::uint8_t {
 };
 
 /// A list of items, one below the other (Haiku's BListView): selected
-///   with the mouse (Shift extends, Command toggles in a multiple selection
-///   list) and the arrow keys, Home and End; a double click, Enter or Space
-///   invokes it. Each change of the selection sends the selection message;
-///   invoking sends the invocation message, both with the selected indices
-///   ("index"). In a ScrollView it sets up the scroll bars.
+/// with the mouse (Shift extends, Command toggles in a multiple selection
+/// list) and the arrow keys, Home and End; a double click, Enter or Space
+/// invokes it. Each change of the selection sends the selection message;
+/// invoking sends the invocation message, both with the selected indices
+/// ("index"). In a ScrollView it sets up the scroll bars.
 ///
-///   Differences to Haiku: the list owns its items (add_item() takes them as
-///   std::unique_ptr, remove_item() and replace_item() give them back,
-///   make_empty() destroys them); no archiving and scripting; the scroll range
-/// is the pixel count (Haiku's is one less). The selection stays right where
-///   Haiku's lost track: after selecting a range with a disabled end and
-///   after moving, swapping or replacing items.
+/// Differences to Haiku: the list owns its items (add_item() takes them as
+/// std::unique_ptr, remove_item() and replace_item() give them back,
+/// make_empty() destroys them); no archiving; the scroll range is the pixel
+/// count (Haiku's is one less). The selection stays right where Haiku's lost
+/// track: after selecting a range with a disabled end and after moving,
+/// swapping or replacing items.
 class LIBNGUI_EXPORT ListView : public View, public Invoker {
  public:
   /// A list view at \a frame.
@@ -234,7 +234,7 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// stop.
   void do_for_each(const std::function<bool(ListItem* item)>& function) const;
 
-  /// Redraws item \a index.
+  /// Redraws the view, which NewGUI records whole (Haiku: item \a index only).
   /// \param index The item's index, from 0; NewGUI redraws the whole view.
   void invalidate_item(std::int32_t index);
 

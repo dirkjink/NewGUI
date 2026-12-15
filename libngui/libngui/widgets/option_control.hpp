@@ -21,7 +21,7 @@
 
 namespace ngui::widgets {
 
-/// What an option of a OptionControl sends to it: its value as "be:value"
+/// What an option of an OptionControl sends to it: its value as "be:value"
 /// (Haiku's B_OPTION_CONTROL_VALUE).
 inline constexpr std::uint32_t option_control_value = four_char_code("_BMV");
 

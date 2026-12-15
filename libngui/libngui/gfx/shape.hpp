@@ -73,7 +73,7 @@ class LIBNGUI_EXPORT ShapeIterator {
 /// to_path(); add a translation for Haiku's pen position:
 ///
 /// \code
-/// context.canvas.FillPath(shape.to_path(), gfx::Paint{.color = blue});
+/// context.canvas.fill_path(shape.to_path(), gfx::Paint{.color = blue});
 /// \endcode
 ///
 /// Differences to Haiku: no archiving; building returns nothing (no

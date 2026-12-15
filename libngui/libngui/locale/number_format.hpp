@@ -41,8 +41,9 @@ class LIBNGUI_EXPORT NumberFormat {
   /// "de-DE"); empty for the user's locale.
   explicit NumberFormat(std::string_view name);
 
-  /// \a value with \a fractionDigits digits after the separator (rounded), or
-  /// as few as it needs (-1); "inf" and "nan" as they are.
+  /// \a value with \a fraction_digits digits after the separator (rounded), or
+  /// as few as it needs (-1); "inf", "-inf" and "nan" for values that are not
+  /// finite.
   /// \param value The number to write.
   /// \param fraction_digits The number of digits after the decimal separator,
   /// at most 50; -1 (any negative value) for as many as \a value needs.
@@ -57,7 +58,7 @@ class LIBNGUI_EXPORT NumberFormat {
   /// The number \a text writes in this locale: an optional minus sign (the
   /// locale's or "-") or "+", digits with the grouping separator between them,
   /// an optional decimal separator and fraction; spaces around it. bad_data for
-  /// anything else (Haiku's parse(): B_BAD_DATA).
+  /// anything else (Haiku's Parse(): B_BAD_DATA).
   /// \param text The text to read.
   /// \return The number, or ErrorCode::bad_data if \a text is not a number in
   /// this locale.

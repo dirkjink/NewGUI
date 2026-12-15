@@ -209,7 +209,7 @@ class LIBNGUI_EXPORT TabView : public View {
   [[nodiscard]] std::int32_t focus_tab() const;
 
   /// Tabs, box and focus mark; the box first if the look runs it through the
-  /// tabs (TabBar()).
+  /// tabs (look::ControlLook::tab_bar()).
   /// \param context The canvas, look and environment to draw with, valid for
   /// this call only.
   void draw(look::DrawContext& context) override;
@@ -219,14 +219,15 @@ class LIBNGUI_EXPORT TabView : public View {
   /// none is selected.
   virtual gfx::Rect draw_tabs(look::DrawContext& context);
   /// The frame around the pages; from the middle of the tabs if the look runs
-  /// it through them (TabBar()).
+  /// it through them (look::ControlLook::tab_bar()).
   /// \param context The canvas, look and environment to draw with.
   /// \param selected_tab_rect The selected tab's frame; unused.
   virtual void draw_box(look::DrawContext& context,
                         gfx::Rect selected_tab_rect);
   /// Where tab \a index is; empty for an invalid index. Neighboring tabs share
   /// a pixel, as in Haiku. The tabs start after the window spacing, or lie in
-  /// the middle of their side if the look centers them (TabBar()).
+  /// the middle of their side if the look centers them
+  /// (look::ControlLook::tab_bar()).
   /// \param index The tab's index, from 0.
   /// \return The tab's frame, in the tab view's coordinates; empty for an index
   /// out of range.

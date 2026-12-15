@@ -39,7 +39,8 @@ class LIBNGUI_EXPORT Polygon {
   /// \return The half-open rectangle from the smallest to the largest
   /// coordinates of the points; {0, 0, 0, 0} without points.
   [[nodiscard]] gfx::Rect frame() const;
-  /// Appends \a points; nothing beyond 10 000 000 points in all.
+  /// Appends \a points; none of them if the polygon would then have more than
+  /// 10 000 000 points.
   /// \param points The points to append, in order; copied. If the polygon would
   /// then have more than 10 000 000 points, none of them is added.
   void add_points(std::span<const gfx::Point> points);

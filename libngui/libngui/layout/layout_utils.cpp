@@ -6,10 +6,10 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/LayoutUtils.cpp and Alignment.cpp
- * (commit b1d497bb69). NewGUI counts sizes in pixels (see LayoutUtils.h), so
+ * (commit b1d497bb69). NewGUI counts sizes in pixels (see layout_utils.hpp), so
  * the "+ 1" and "- 1" of add_distances() and subtract_distances() are gone;
  * the rectangle functions use the half-open gfx::Rect, whose width is the
- * pixel count, with Haiku's formulas. The layout tree dump is not ported.
+ * pixel count, with Haiku's formulas.
  *
  * Authors (Haiku):
  *      John Scipione, jscipione@gmail.com

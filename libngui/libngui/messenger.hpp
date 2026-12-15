@@ -73,7 +73,7 @@ class LIBNGUI_EXPORT Messenger {
   /// \return true.
   [[nodiscard]] static bool is_target_local();
 
-  /// Sends a message with what = \a command; replies go to \a replyTo.
+  /// Sends a message with what = \a command; replies go to \a reply_to.
   /// \param command The `what` of the message to send.
   /// \param reply_to The handler that gets replies, not owned; nullptr for
   /// none.
@@ -87,7 +87,7 @@ class LIBNGUI_EXPORT Messenger {
   /// or the error of queuing the message.
   [[nodiscard]] std::expected<void, Error> send_message(
       const Message& message) const;
-  /// As above; replies go to \a replyTo.
+  /// As above; replies go to \a reply_to.
   /// \param message The message to send; a copy is sent.
   /// \param reply_to Where replies go; an invalid messenger for none.
   /// \return Nothing on success; ErrorCode::not_found if the looper is gone,
@@ -95,7 +95,7 @@ class LIBNGUI_EXPORT Messenger {
   [[nodiscard]] std::expected<void, Error> send_message(
       const Message& message, const Messenger& reply_to) const;
   /// Sends a copy of \a message and waits for the reply, msg_no_reply if the
-  /// message is destroyed unanswered. timed_out after \a replyTimeout;
+  /// message is destroyed unanswered. timed_out after \a reply_timeout;
   /// invalid_argument on the target's own thread, where it would deadlock.
   /// \param message The message to send; a copy is sent.
   /// \param reply Receives the reply (msg_no_reply if there is none); must
@@ -132,7 +132,7 @@ class LIBNGUI_EXPORT Messenger {
   /// \param other The messenger to compare with.
   /// \return Whether both target the same handler in the same looper.
   bool operator==(const Messenger& other) const;
-  /// A hash that is equal for equal messengers (Haiku's hash_value());
+  /// A hash that is equal for equal messengers (Haiku's HashValue());
   /// std::hash<Messenger> uses it.
   /// \return The hash value.
   [[nodiscard]] std::size_t hash_value() const;

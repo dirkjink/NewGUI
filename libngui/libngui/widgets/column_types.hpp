@@ -382,7 +382,7 @@ class LIBNGUI_EXPORT IntegerColumn : public TitledColumn {
   /// \return Less than 0 if \a field1 is smaller, more than 0 if it is larger,
   /// 0 for the same value.
   int compare_fields(const Field* field1, const Field* field2) override;
-  /// Whether \a field is a IntegerField.
+  /// Whether \a field is an IntegerField.
   /// \param field The field to check; may be nullptr.
   /// \return true if \a field is an IntegerField, false otherwise (also for
   /// nullptr).

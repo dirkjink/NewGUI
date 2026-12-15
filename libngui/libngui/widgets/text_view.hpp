@@ -94,7 +94,7 @@ enum class UndoState : std::uint8_t {
 /// palette; get_font_and_color() and run_array() report that color, and runs in
 /// that color (set_run_array(), pasting) follow it too. The selection and the
 /// caret are drawn by draw() (Haiku inverted them on the screen); the caret
-/// blinks on a timer of its own (Haiku: pulse()), so the default flags have no
+/// blinks on a timer of its own (Haiku: Pulse()), so the default flags have no
 /// ViewFlag::pulse_needed (Haiku's have B_PULSE_NEEDED) and its window does not
 /// wake up for nothing; a subclass that wants pulse() sets the flag.
 /// count_lines() counts the empty line after a final line break. Input methods

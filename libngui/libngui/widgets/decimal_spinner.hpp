@@ -122,7 +122,7 @@ class LIBNGUI_EXPORT DecimalSpinner : public AbstractSpinner {
   /// The value (it hides Control's int32 value()).
   /// \return The value, within the range.
   [[nodiscard]] double value() const;
-  /// As SetValue(double).
+  /// As set_value(double).
   /// \param value The new value, converted to double.
   void set_value(std::int32_t value) override;
   /// Clipped to the range; shows it, enables the buttons that can still step,

@@ -51,7 +51,8 @@ struct Error {
   bool operator==(const Error& other) const = default;
 };
 
-/// The name of \a code as written in the source, e.g. "invalid_argument".
+/// The name of \a code in CamelCase, e.g. "InvalidArgument" for
+/// ErrorCode::invalid_argument.
 /// \param code The code to name.
 /// \return The name, a static string that is never freed; "Unknown" for a value
 /// outside the enum.
@@ -59,7 +60,7 @@ LIBNGUI_EXPORT
 const char* error_code_name(ErrorCode code);
 
 /// The error value for a `std::expected<T, ngui::Error>`:
-/// `return ngui::Failure(ngui::ErrorCode::invalid_argument, "negative width");`
+/// `return ngui::failure(ngui::ErrorCode::invalid_argument, "negative width");`
 /// \param code What went wrong.
 /// \param message Details for a human; may be empty.
 /// \return An std::unexpected holding Error{code, message}, which converts to

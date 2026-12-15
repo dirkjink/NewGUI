@@ -41,7 +41,7 @@ namespace ngui::svg {
 ///
 /// \code
 /// ngui::svg::LunaSvgRenderer icons;
-/// ngui::VectorIconRenderer::set_default(&icons);
+/// ngui::gfx::VectorIconRenderer::set_default(&icons);
 /// \endcode
 class LIBNGUI_SVG_EXPORT LunaSvgRenderer : public gfx::VectorIconRenderer {
  public:

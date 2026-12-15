@@ -422,7 +422,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// \param rect A rectangle, in screen coordinates.
   /// \return The rectangle, in content-area coordinates.
   gfx::Rect convert_from_screen(const gfx::Rect& rect) const;
-  /// Haiku's zoom(): makes the window as large as the screen allows without the
+  /// Haiku's Zoom(): makes the window as large as the screen allows without the
   /// system's panels (Haiku: Deskbar), within the zoom and size limits and with
   /// its frame, or puts it back where it was if it has that size; through the
   /// hook zoom(origin, width, height). The zoom button calls it.
@@ -488,7 +488,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// views).
   /// \return The look of the window's frame.
   WindowLook window_look() const;
-  /// Its look and feel as \a type says (Haiku's set_type()); nothing for
+  /// Its look and feel as \a type says (Haiku's SetType()); nothing for
   /// WindowType::untyped.
   /// \param type The type whose look and feel to take.
   void set_type(WindowType type);

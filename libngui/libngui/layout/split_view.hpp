@@ -31,9 +31,8 @@ namespace ngui::layout {
 /// drag.
 ///
 /// Differences to Haiku: children are owned (add_child() takes them as
-/// std::unique_ptr); the mouse cursor does not change over a splitter yet (no
-/// cursors); insets and spacing may be spacing constants, resolved when they
-/// are used. Sizes are pixel counts.
+/// std::unique_ptr); insets and spacing may be spacing constants, resolved when
+/// they are used. Sizes are pixel counts.
 class LIBNGUI_EXPORT SplitView : public View {
  public:
   /// A row (Horizontal) or a column (Vertical) for a layout.

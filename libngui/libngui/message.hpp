@@ -118,31 +118,30 @@ struct FieldInfo {
 };
 
 /// A message (module G2): a command `what` and named fields, each a list of
-///    items of one type, as Haiku's BMessage. Messages travel between loopers
-///    (G3), and, flattened, to the clipboard, through drag and drop and to
-///    remote control (specification 20.7).
+/// items of one type, as Haiku's BMessage. Messages travel between loopers
+/// (G3), and, flattened, to the clipboard, through drag and drop and to
+/// remote control (specification 20.7).
 ///
-///    Differences to Haiku:
-///    - Results are std::expected: not_found for a missing field
+/// Differences to Haiku:
+/// - Results are std::expected: not_found for a missing field
 ///   (B_NAME_NOT_FOUND), out_of_range for a missing index (B_BAD_INDEX),
-/// bad_type for an item of another type (B_BAD_TYPE), invalid_argument for an
-/// empty name.
-///    - Strings are std::string_view in and out. Find results that are views
-///      (find_string(), find_data()) stay valid until the message changes.
-///    - Geometry and color are gfx::Point, Rect (half-open), Size and Color.
-///    - add_data() takes only types without a typed method of their own; the
-///      typed methods are the only way to the built-in types.
-///    - flatten() writes a format of NewGUI's own, not Haiku's: versioned,
-///      little-endian, canonical (equal messages give equal bytes), with the
-///      fields in the order they were added. Pointer and messenger fields
-///      cannot be flattened.
-///    - A copy of a message carries no delivery: it is not a reply and owes
-///      none. To reply later, keep the delivered message itself
-///      (Looper::detach_current_message()).
-///    - The specifiers of scripting (specification 20.7) are the messages of
-///    the
-///      field "specifiers"; the current one is not flattened: a message read
-///      from flatten() output starts at its last specifier, as a new one does.
+///   bad_type for an item of another type (B_BAD_TYPE), invalid_argument for
+///   an empty name.
+/// - Strings are std::string_view in and out. Find results that are views
+///   (find_string(), find_data()) stay valid until the message changes.
+/// - Geometry and color are gfx::Point, Rect (half-open), Size and Color.
+/// - add_data() takes only types without a typed method of their own; the
+///   typed methods are the only way to the built-in types.
+/// - flatten() writes a format of NewGUI's own, not Haiku's: versioned,
+///   little-endian, canonical (equal messages give equal bytes), with the
+///   fields in the order they were added. Pointer and messenger fields
+///   cannot be flattened.
+/// - A copy of a message carries no delivery: it is not a reply and owes
+///   none. To reply later, keep the delivered message itself
+///   (Looper::detach_current_message()).
+/// - The specifiers of scripting (specification 20.7) are the messages of the
+///   field "specifiers"; the current one is not flattened: a message read
+///   from flatten() output starts at its last specifier, as a new one does.
 class LIBNGUI_EXPORT Message {
  public:
   /// The command, e.g. four_char_code("_QRQ").
@@ -244,7 +243,7 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::invalid_argument if \a property is
   /// empty, ErrorCode::bad_type if the field "specifiers" holds another type.
   std::expected<void, Error> add_specifier(std::string_view property);
-  /// Adds a index_specifier: item \a index of \a property.
+  /// Adds an index_specifier: item \a index of \a property.
   /// \param property The property it names; not empty.
   /// \param index The item's index.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a property is
@@ -346,7 +345,7 @@ class LIBNGUI_EXPORT Message {
   /// name, ErrorCode::out_of_range if it has no item \a index.
   std::expected<void, Error> remove_data(std::string_view name,
                                          std::int32_t index = 0);
-  /// Renames a field; invalid_argument if \a newName is empty or taken.
+  /// Renames a field; invalid_argument if \a new_name is empty or taken.
   /// \param old_name The field's current name.
   /// \param new_name Its new name; not empty and not taken by another field.
   /// \return Nothing on success; ErrorCode::not_found if there is no field \a
@@ -1559,7 +1558,7 @@ class LIBNGUI_EXPORT Message {
   // Comparing and joining
 
   /// Whether both have the same fields with the same items, whatever their
-  /// `what`: in any order with \a ignoreFieldOrder; nested messages compared
+  /// `what`: in any order with \a ignore_field_order; nested messages compared
   /// with has_same_data() too with \a deep, else exactly (operator==).
   /// \param other The message to compare with.
   /// \param ignore_field_order true to accept the fields in any order.

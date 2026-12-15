@@ -23,7 +23,7 @@ namespace ngui::gfx {
 /// Canvas has no equivalent for: every operation gets its Paint.
 ///
 /// An aggregate and trivially copyable, as the DisplayList requires:
-/// `Paint{.color = red, .strokeWidth = 2}`.
+/// `Paint{.color = red, .stroke_width = 2}`.
 struct LIBNGUI_EXPORT Paint {
   /// The end of an open stroke.
   enum class Cap : std::uint8_t {

@@ -67,11 +67,11 @@ using NodeFlavors = Flags<NodeFlavor>;
 ///
 /// Differences to Haiku: the dialog is the system's (with SDL: Windows' and
 /// macOS' own, under Linux the xdg-desktop-portal's, without a portal
-/// zenity's), so there is no BRefFilter, window() or SelectionChanged(), no
+/// zenity's), so there is no BRefFilter, Window() or SelectionChanged(), no
 /// Rewind() or GetNextSelectedRef(); filters by file name pattern
 /// (add_filter()) take the place of BRefFilter. A dialog cannot be closed by
 /// the program: after hide() its result is dropped. The dialog always closes
-/// when done (hideWhenDone is kept for the API). An open panel whose only
+/// when done (hide_when_done is kept for the API). An open panel whose only
 /// flavor is NodeFlavor::directory picks folders. The panel may be destroyed
 /// while its dialog shows; the result then still goes to the target. show()
 /// returns not_supported without a platform that has file dialogs,
@@ -155,7 +155,7 @@ class LIBNGUI_EXPORT FilePanel {
   /// constructor).
   bool hides_when_done() const;
 
-  /// NewGUI: the dialog's title (Haiku: window()->set_title()).
+  /// NewGUI: the dialog's title (Haiku: Window()->SetTitle()).
   /// \param title The title, UTF-8; empty for the system's.
   void set_title(std::string_view title);
   /// NewGUI: a choice of files by their extension: \a patterns like "png;jpg"

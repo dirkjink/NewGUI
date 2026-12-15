@@ -57,10 +57,9 @@ enum class OpCode : std::uint16_t {
   stroke_arc = 9,           ///< ArcRecord
   draw_lines = 10,          ///< LinesRecord, then the lines
   draw_image = 11,          ///< ImageRecord
-  /// GlyphRunRecord, then glyphs, positions, clusters,
-  ///         text;     the flags (extended profile): its
-  ///     QuarterTurn in bits     0 and        1, its false
-  /// bold     width     in 1/16 pixels in bits 2     to 15
+  /// GlyphRunRecord, then glyphs, positions, clusters, text; the flags
+  /// (extended profile): its QuarterTurn in bits 0 and 1, its false bold width
+  /// in 1/16 pixels in bits 2 to 15
   draw_glyph_run = 12,
   draw_list = 13,  ///< ListRecord
   fill_path = 14,  ///< PathRecord, then the verbs and points (extended profile)

@@ -127,7 +127,7 @@ class LIBNGUI_EXPORT SystemClock final : public Clock {
 };
 
 /// A clock that stands still until the test advances it (specification 20.3,
-/// T1): `clock.Advance(500ms)` runs every action due until then, in order of
+/// T1): `clock.advance(500ms)` runs every action due until then, in order of
 /// time, on the calling thread.
 class LIBNGUI_EXPORT ManualClock final : public Clock {
  public:

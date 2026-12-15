@@ -21,21 +21,21 @@
 namespace ngui::widgets {
 
 /// Sliders for the channels of a ChannelControl side by side (Haiku's
-///   BChannelSlider), as in a mixer: the label on top, the limit labels at
-///   the ends, one groove and thumb per channel, all drawn through the look
-///   (its slider bar and thumb). Up to 32 channels share their limits. A
-///   drag with the primary button moves all channels to the same value, with
-///   the secondary button only the one under the mouse; while dragging, the
-///   value shows as a tooltip and the modification message (if any) is sent,
-///   at the end the message.
+/// BChannelSlider), as in a mixer: the label on top, the limit labels at
+/// the ends, one groove and thumb per channel, all drawn through the look
+/// (its slider bar and thumb). Up to 32 channels share their limits. A
+/// drag with the primary button moves all channels to the same value, with
+/// the secondary button only the one under the mouse; while dragging, the
+/// value shows as a tooltip and the modification message (if any) is sent,
+/// at the end the message.
 ///
-///   Differences to Haiku: the mouse maps the position along the groove to
-///   the value (Haiku's horizontal mapping was off, a TODO there) and a value
-///   beyond the limits is clamped; the grooves begin at the thumb's half
-///   size (Haiku moved them by some odd pixels); no knob bitmaps and no
-///   ThumbFor() (Haiku drew through the look too and used them only for
-///   their size: 12 × 15 pixels, 15 × 12 lying; draw_thumb() and
-///   thumb_frame_for() are the hooks here); no backing bitmap; Space and Enter
+/// Differences to Haiku: the mouse maps the position along the groove to
+/// the value (Haiku's horizontal mapping was off, a TODO there) and a value
+/// beyond the limits is clamped; the grooves begin at the thumb's half
+/// size (Haiku moved them by some odd pixels); no knob bitmaps and no
+/// ThumbFor() (Haiku drew through the look too and used them only for
+/// their size: 12 × 15 pixels, 15 × 12 lying; draw_thumb() and
+/// thumb_frame_for() are the hooks here); no backing bitmap; Space and Enter
 /// do not set the current channel to 0 or 1 (Control::key_down()). Sizes are
 /// pixel counts, one more than Haiku's. No archiving.
 class LIBNGUI_EXPORT ChannelSlider : public ChannelControl {

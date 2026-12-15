@@ -25,9 +25,9 @@ namespace ngui {
 /// property_info, specification 20.7).
 struct PropertyInfoEntry {
   std::string_view name;  ///< The property, e.g. "Value".
-  /// msg_get_property, msg_set_property …; empty: any command, but only for a
-  /// specifier that is not the last one, which leads on to another handler
-  /// (e.g. "View").
+  /// msg_get_property, msg_set_property …, taken only at the last specifier;
+  /// empty: any command at any specifier, e.g. for a property that leads on to
+  /// another handler ("View").
   std::vector<std::uint32_t> commands;
   /// The specifier forms it takes; empty: any.
   std::vector<std::uint32_t> specifiers;
@@ -48,7 +48,7 @@ enum class PropertyValueKind : std::uint8_t {
 struct PropertyValue {
   std::string_view name;    ///< E.g. "Invoke".
   std::uint32_t value = 0;  ///< The command or type code.
-  /// What \a value is.
+  /// What #value is.
   PropertyValueKind kind = PropertyValueKind::command;
   std::string_view usage;  ///< What it does.
   /// A value of the handler's.
@@ -65,10 +65,10 @@ class LIBNGUI_EXPORT PropertyInfo {
   explicit PropertyInfo(std::span<const PropertyInfoEntry> properties,
                         std::span<const PropertyValue> values = {});
 
-  /// The first entry for \a property whose commands take message's `what` (or
-  /// that has none, if \a index is not 0, the last specifier) and whose
-  /// specifiers take \a form; its extraData into \a extraData. -1 if none
-  /// matches.
+  /// The first entry for \a property whose specifiers take \a form and whose
+  /// commands take message's `what`: an entry without commands at any \a
+  /// index, one with commands only at the last specifier (\a index 0). Its
+  /// extra_data into \a extra_data; -1 if none matches.
   /// \param message The scripting message; its `what` is the command.
   /// \param index The index of the specifier being resolved; 0 is the last one,
   /// the one the command acts on.

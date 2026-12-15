@@ -35,11 +35,11 @@ namespace ngui::widgets {
 /// "be:channel_changed".
 ///
 /// Differences to Haiku: the values are kept in vectors (Haiku's
-/// SetChannelCount() copied too few bytes, get_limits() wrote one value per
+/// SetChannelCount() copied too few bytes, GetLimits() wrote one value per
 /// channel into its two pointers: NewGUI's gives channel 0's); errors as
 /// std::expected (out_of_range for a channel, invalid_argument for a minimum
 /// above its maximum); labels as std::string_view, empty for none. The
-/// scripting properties Haiku lists ("ChannelCount", "current_channel",
+/// scripting properties Haiku lists ("ChannelCount", "CurrentChannel",
 /// "MaxLimitLabel", "MinLimitLabel") are answered; Haiku only listed them. No
 /// archiving and no InvokeNotifyChannel() (no notices to watchers).
 class LIBNGUI_EXPORT ChannelControl : public Control {

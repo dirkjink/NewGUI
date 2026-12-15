@@ -59,8 +59,8 @@ class UnicodeBlock {
   std::uint64_t high_ = 0;
 };
 
-/// The code points of a block, as Haiku's unicode_block_range: \a start to \a
-/// end, both included.
+/// The code points of a block, as Haiku's unicode_block_range: #start to #end,
+/// both included.
 struct UnicodeBlockRange {
   char32_t start{};    ///< The first code point.
   char32_t end{};      ///< The last code point.

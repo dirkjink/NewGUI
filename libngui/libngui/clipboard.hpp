@@ -78,7 +78,7 @@ class LIBNGUI_EXPORT Clipboard {
   /// is not locked, or the platform's error if setting the system clipboard
   /// failed.
   std::expected<void, Error> commit();
-  /// As commit(); with \a failIfChanged it fails (invalid_argument) if the
+  /// As commit(); with \a fail_if_changed it fails (invalid_argument) if the
   /// content changed since it was fetched.
   /// \param fail_if_changed Whether to fail if another commit to a clipboard of
   /// this name happened since the content was fetched; false is commit().

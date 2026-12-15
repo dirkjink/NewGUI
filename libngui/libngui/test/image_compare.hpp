@@ -20,7 +20,7 @@ namespace ngui::test {
 /// How far an image may deviate from its reference (specification 21.2). A
 /// pixel deviates if any component differs. An image passes if at most
 /// max_differing_fraction of its pixels deviate and no component differs by
-/// more than maxChannelDifference.
+/// more than max_channel_difference.
 struct Tolerance {
   /// Share of deviating pixels, 0 to 1.
   double max_differing_fraction = 0;

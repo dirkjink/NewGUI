@@ -20,7 +20,7 @@ namespace ngui::widgets {
 
 class MenuField;
 
-/// A OptionControl whose options are the items of a pop-up menu in a MenuField
+/// An OptionControl whose options are the items of a pop-up menu in a MenuField
 /// (Haiku's BOptionPopUp): the field shows the label and the chosen option; the
 /// first option added is chosen.
 ///

@@ -22,8 +22,8 @@ namespace ngui::widgets {
 /// Enter or space moves to the next state: off to on, on to off, partially on
 /// to on (or to off, see set_partial_state_to_off()).
 ///
-/// Differences to Haiku: the mouse is always followed asynchronously; no icons
-/// (W7); sizes are pixel counts, one more than Haiku's.
+/// Differences to Haiku: the mouse is always followed asynchronously; sizes are
+/// pixel counts, one more than Haiku's.
 class LIBNGUI_EXPORT CheckBox : public Control {
  public:
   /// A check box at \a frame, at least as high as the font needs.

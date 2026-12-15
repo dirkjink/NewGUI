@@ -369,8 +369,7 @@ class LIBNGUI_EXPORT Column {
 /// - Only visible rows are selected: collapsing a row deselects its
 ///   subrows; current_selection() goes through the selection in the order
 ///   of the rows.
-/// - No fonts per part (rows and titles use the plain font), no
-///   deprecated color methods; SetEditMode() does not exist.
+/// - No deprecated color methods; SetEditMode() does not exist.
 /// - Drag and drop: a press on a row that is selected already, in a
 ///   multiple selection list and without Shift or Command, changes the
 ///   selection when the button goes up (as Haiku's BListView), so that a
@@ -729,7 +728,7 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// \return The color set with set_color(), or else the current palette's.
   gfx::Color color(ColumnListViewColor which) const;
   /// Where text starts in the field of \a row and \a column (nullptr: the first
-  /// visible one): its left plus a margin, on the baseline of the plain font
+  /// visible one): its left plus a margin, on the baseline of the rows' font
   /// centered in the row.
   /// \param row A visible row of the list.
   /// \param column A visible column of the list; nullptr for the first visible
@@ -787,7 +786,7 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
                                    look::ControlStateFlags state);
   /// Adds the order, widths and visibility of the columns ("columnID",
   /// "columnWidth", "columnVisible", in order) and the sorting ("sortID",
-  /// "sortAscending", "sorting_enabled") to \a state.
+  /// "sortAscending", "sortingEnabled") to \a state.
   /// \param state Receives the fields; nullptr is ignored.
   void save_state(Message* state) const;
   /// Puts the columns named in \a state (by logical field index) first, in its

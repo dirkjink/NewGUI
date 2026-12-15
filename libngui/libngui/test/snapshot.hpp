@@ -91,7 +91,7 @@ struct LIBNGUI_TESTKIT_EXPORT SnapshotResult {
   /// The HTML report of a failure, else empty.
   std::filesystem::path report;
 
-  /// Not Failed.
+  /// Not SnapshotOutcome::failed.
   /// \return true if the outcome is matched or updated.
   [[nodiscard]] bool passed() const;
 };

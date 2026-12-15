@@ -38,8 +38,8 @@ class TextView;
 /// layout::builder::Grid::add_text_control()).
 ///
 /// Differences to Haiku: the layout items are handed out once while they live
-/// (see menu_field::create_label_layout_item()); no archiving and scripting;
-/// the text's color is set with TextView::set_text_color().
+/// (see MenuField::create_label_layout_item()); no archiving; the text's color
+/// is set with TextView::set_text_color().
 class LIBNGUI_EXPORT TextField : public Control {
  public:
   /// A text control at \a frame, as high as it needs.

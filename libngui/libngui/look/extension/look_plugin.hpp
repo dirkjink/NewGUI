@@ -90,7 +90,7 @@ inline std::string look_plugin_build_key() {
 /// it uses. It must draw only through the DrawContext it is given (its
 /// Canvas, Palette and TextSystem), as rule L3 asks of every look: the
 /// toolkit's global objects (TextSystem::get_default(), Palette::get_default(),
-/// images of BBitmap) are other ones in the plugin.
+/// images of gfx::Bitmap) are other ones in the plugin.
 // A macro: it defines the plugin's exported C functions in the plugin.
 // NOLINTBEGIN(cppcoreguidelines-macro-usage)
 #define LIBNGUI_LOOK_PLUGIN(create)                                       \

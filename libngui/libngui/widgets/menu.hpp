@@ -61,7 +61,8 @@ class LIBNGUI_EXPORT Menu : public View {
   /// \param name Its name, also the label of the item that opens it.
   /// \param layout How it arranges its items.
   Menu(std::string_view name, MenuLayout layout = MenuLayout::in_column);
-  /// A matrix menu of \a width × \a height pixels.
+  /// A matrix menu; \a width and \a height are ignored, as in Haiku: its size
+  /// comes from the items' frames.
   /// \param name Its name, also the label of the item that opens it.
   /// \param width The width, in pixels; unused, the size comes from the items'
   /// frames.
@@ -247,7 +248,7 @@ class LIBNGUI_EXPORT Menu : public View {
   /// Always false, as Haiku's: a menu that stays open is not redrawn for it.
   /// \return Always false.
   [[nodiscard]] static bool is_redraw_after_sticky();
-  /// The widest label shown, or 0.
+  /// The limit of set_max_content_width(), or 0.
   /// \return The limit of set_max_content_width(), in logical pixels; 0 for
   /// none.
   [[nodiscard]] float max_content_width() const;

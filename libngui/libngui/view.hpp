@@ -197,7 +197,7 @@ enum class ViewBitmapTiling : std::uint8_t {
 ///  of the DrawContext its draw() gets. Each view keeps the DisplayList it
 ///  recorded last; invalidate() drops only that list. The window's list is
 ///  put together from the views' lists for every frame, each child placed
-///  with DrawList() and clipped to its frame.
+///  with Canvas::draw_list() and clipped to its frame.
 ///
 ///  Differences to Haiku:
 ///  - Rectangles are half-open (specification 4.1): a view of frame
@@ -551,13 +551,13 @@ class LIBNGUI_EXPORT View : public Handler {
 
   // Drag & drop (module P4)
 
-  /// Starts dragging a copy of \a message, shown as the part \a dragRect of the
-  /// view (its coordinates) under the mouse; usually from mouse_down() or
+  /// Starts dragging a copy of \a message, shown as the part \a drag_rect of
+  /// the view (its coordinates) under the mouse; usually from mouse_down() or
   /// mouse_moved() with a button down. Until the button goes up, the views the
   /// mouse passes in the application's windows get mouse_moved() with the
   /// message; then the view under the mouse gets it, was_dropped(),
   /// drop_point() on the screen with the offset of the mouse in the image.
-  /// Replies go to \a replyTo (this view if nullptr). NewGUI: Haiku showed the
+  /// Replies go to \a reply_to (this view if nullptr). NewGUI: Haiku showed the
   /// rectangle's outline, NewGUI shows its contents. On the window's thread;
   /// nothing without a window.
   /// \param message The message to drag; a copy is taken.
@@ -611,13 +611,13 @@ class LIBNGUI_EXPORT View : public Handler {
   /// \param buttons Receives the buttons held down, as a bit set of mouse
   /// buttons; may be nullptr.
   void get_mouse(gfx::Point* location, std::uint32_t* buttons) const;
-  /// invalidate() after \a delay (Haiku's delayed_invalidate(); the whole view,
+  /// invalidate() after \a delay (Haiku's DelayedInvalidate(); the whole view,
   /// as its list is recorded whole), by Clock::get_default(). Nothing outside a
   /// window.
   /// \param delay The time until invalidate(), in microseconds.
   void delayed_invalidate(Clock::Time delay);
-  /// Shows a dotted rectangle at \a startRect (its coordinates) over the window
-  /// that follows the mouse as \a style says, until end_rect_tracking()
+  /// Shows a dotted rectangle at \a start_rect (its coordinates) over the
+  /// window that follows the mouse as \a style says, until end_rect_tracking()
   /// (Haiku's rubber band of the app_server). One per window: a new one
   /// replaces it.
   /// \param start_rect The rectangle shown first, in its coordinates.
@@ -954,7 +954,7 @@ class LIBNGUI_EXPORT View : public Handler {
   /// The role of set_font_role().
   /// \return The font role; text::FontRole::plain by default.
   [[nodiscard]] text::FontRole font_role() const;
-  /// Moves \a scrollBar by \a delta wheel steps: three small steps each, a
+  /// Moves \a bar by \a delta wheel steps: three small steps each, a
   /// large one with Shift. False for no bar or no delta.
   /// \param bar The scroll bar to move; may be nullptr.
   /// \param delta The wheel steps; negative scrolls up or left.

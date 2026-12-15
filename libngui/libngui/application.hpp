@@ -253,7 +253,7 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// \param frames Who draws the frames: the system or the look.
   static void set_window_frames(WindowFrames frames);
   /// NewGUI: as set_window_frames(frames), but with Look the frames of the look
-  /// \a frameLook (its id in LookRegistry::get_default()), whatever look the
+  /// \a frame_look (its id in LookRegistry::get_default()), whatever look the
   /// windows draw their controls in, as Haiku chooses its decorator apart from
   /// its control look; also NGUI_WINDOW_FRAMES=look:haiku for "haiku". An empty
   /// id, or a look that is not registered, does not fit the backend (L9) or has
@@ -336,7 +336,7 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// The MIME type given to the constructor.
   /// \return The MIME type, as given to the constructor even if it is invalid.
   const std::string& signature() const;
-  /// What identifies the running application (Haiku's get_app_info() into an
+  /// What identifies the running application (Haiku's GetAppInfo() into an
   /// app_info).
   /// \return The application's signature, process id, thread and executable
   /// path.
@@ -401,10 +401,10 @@ class LIBNGUI_EXPORT Application : public Looper {
   // Remote control (specification 20.7, rule T4)
 
   /// Lets other processes of the user send scripting messages
-  /// (ngui/RemoteControl.h): listens at remote::endpoint_path() in \a directory
-  /// (remote::default_directory() if empty) and returns the socket. Off until
-  /// this is called or the application starts with NGUI_REMOTE_CONTROL=1. Again
-  /// moves it.
+  /// (libngui/remote/remote_control.hpp): listens at remote::endpoint_path() in
+  /// \a directory (remote::default_directory() if empty) and returns the
+  /// socket. Off until this is called or the application starts with
+  /// NGUI_REMOTE_CONTROL=1. Again moves it.
   /// \param directory The directory of the socket; empty for
   /// remote::default_directory().
   /// \return The path of the socket; the error of remote::default_directory()
@@ -419,13 +419,14 @@ class LIBNGUI_EXPORT Application : public Looper {
 
   // Record & Replay (specification 20.8, rule T5)
 
-  /// Records the events of the platform into \a file (ngui/Recording.h), only
-  /// the user may read it, until stop_recording(): what they type is in it.
-  /// Call it only after the user agreed (rule T5); starting with
-  /// NGUI_RECORD=\<file\> is that agreement. Typing into password fields and
-  /// views marked private (View::set_input_private()) is masked.
-  /// invalid_argument while a recording runs, io_error if \a file cannot be
-  /// written. Test::Driver::replay() plays it back.
+  /// Records the events of the platform into \a file
+  /// (libngui/remote/recording.hpp), only the user may read it, until
+  /// stop_recording(): what they type is in it. Call it only after the user
+  /// agreed (rule T5); starting with NGUI_RECORD=\<file\> is that agreement.
+  /// Typing into password fields and views marked private
+  /// (View::set_input_private()) is masked. invalid_argument while a recording
+  /// runs, io_error if \a file cannot be written. Test::Driver::replay() plays
+  /// it back.
   /// \param file The file to record into; readable only by the user.
   /// \return Nothing once the recording runs; ErrorCode::invalid_argument while
   /// a recording runs, ErrorCode::io_error if \a file cannot be written.

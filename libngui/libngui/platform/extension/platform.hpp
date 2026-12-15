@@ -213,8 +213,9 @@ struct WindowFrameLayout {
 /// the main thread where the window system needs that.
 class LIBNGUI_EXPORT PlatformWindow {
  public:
-  /// Closes the window.
+  /// A window of the platform; Platform::create_platform_window() makes them.
   PlatformWindow() = default;
+  /// Closes the window.
   virtual ~PlatformWindow() = default;
   PlatformWindow(const PlatformWindow&) = delete;
   PlatformWindow& operator=(const PlatformWindow&) = delete;
@@ -355,8 +356,8 @@ class LIBNGUI_EXPORT PlatformWindow {
   /// \param menus The menus of the bar, each with its items; empty for none.
   virtual void set_system_menu_bar(std::vector<SystemMenuItem> menus);
   /// The frame its Window draws around the content (WindowFrames::look): mouse
-  /// positions come in window coordinates, the content at layout.contentOffset.
-  /// Ignored by default.
+  /// positions come in window coordinates, the content at
+  /// layout.content_offset. Ignored by default.
   /// \param layout Where the content lies and which areas the frame covers.
   virtual void set_frame_layout(const WindowFrameLayout& layout);
   /// NewGUI (18.20): the window system draws these materials behind the

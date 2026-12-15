@@ -25,18 +25,18 @@ class Looper;
 class Message;
 
 /// Something that receives messages in a looper (module G3), as Haiku's
-///  Handler: a looper calls message_received() on its thread. A handler that
-///  does not handle a message passes it to its next handler.
+/// BHandler: a looper calls message_received() on its thread. A handler that
+/// does not handle a message passes it to its next handler.
 ///
-///  A looper does not own its handlers; a handler that is destroyed leaves
-///  its looper. It owns its filters. Observers come later.
+/// A looper does not own its handlers; a handler that is destroyed leaves
+/// its looper. It owns its filters. Observers come later.
 ///
-///  **Scripting** (specification 20.7): a message with specifiers is
-///  resolved by the looper before it is handled; each handler on the way
-///  turns the current specifier into the handler that holds the property
-///  (resolve_specifier()), the last one handles the message. Every handler
-///  answers msg_get_property for "Suites" and "InternalName" and
-///  msg_get_supported_suites, and replies msg_message_not_understood to a
+/// **Scripting** (specification 20.7): a message with specifiers is
+/// resolved by the looper before it is handled; each handler on the way
+/// turns the current specifier into the handler that holds the property
+/// (resolve_specifier()), the last one handles the message. Every handler
+/// answers msg_get_property for "Suites" and "InternalName" and
+/// msg_get_supported_suites, and replies msg_message_not_understood to a
 /// scripting message nobody handles.
 class LIBNGUI_EXPORT Handler {
  public:

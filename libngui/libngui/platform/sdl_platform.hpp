@@ -27,20 +27,19 @@ class PlatformState;
 namespace ngui::platform {
 
 /// The platform on SDL3 (module P2), for Linux (X11, Wayland) and Windows;
-///    part of the library ngui_sdl3, built with LIBNGUI_WITH_SDL3. This header
-///    includes no SDL header.
+/// part of the library ngui_sdl3, built with LIBNGUI_WITH_SDL3. This header
+/// includes no SDL header.
 ///
-///    SDL wants its video functions on one thread, the main thread: create()
-///    must be called there, and so must the application's run(). Calls from
-///    other threads (create_platform_window(), the methods of the windows) are
-///   handed to the main thread; create_platform_window() waits for its result,
+/// SDL wants its video functions on one thread, the main thread: create()
+/// must be called there, and so must the application's run(). Calls from
+/// other threads (create_platform_window(), the methods of the windows) are
+/// handed to the main thread; create_platform_window() waits for its result,
 /// so the main thread must be running the application's loop then, or be
-/// waiting
-///  in it for a window (run_queued_work()).
+/// waiting in it for a window (run_queued_work()).
 ///
-///    Events become the messages of app_defs.hpp. "key" is the USB HID usage of
-///    the key (the keyboard page, as SDL's scancodes); "bytes" is the text a
-///    key types, taken from the text input that follows it.
+/// Events become the messages of app_defs.hpp. "key" is the USB HID usage of
+/// the key (the keyboard page, as SDL's scancodes); "bytes" is the text a
+/// key types, taken from the text input that follows it.
 class SdlPlatform final : public extension::Platform {
  public:
   /// Initializes SDL's video on the calling thread, the main thread;

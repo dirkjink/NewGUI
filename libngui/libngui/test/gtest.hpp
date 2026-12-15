@@ -83,7 +83,7 @@ inline ::testing::AssertionResult matches_image_snapshot(
 }
 
 /// \a bitmap (a snapshot) against its reference, for
-/// * LIBNGUI_EXPECT_IMAGE_SNAPSHOT.
+/// LIBNGUI_EXPECT_IMAGE_SNAPSHOT.
 /// \param bitmap The bitmap to compare.
 /// \param name The snapshot's name; the running test's suite name is put in
 /// front of it in the file name.
@@ -98,7 +98,7 @@ inline ::testing::AssertionResult matches_image_snapshot(
 }
 
 /// A snapshot of \a window (WindowRef::snapshot() at the options' scale)
-///  against its reference, for LIBNGUI_EXPECT_IMAGE_SNAPSHOT
+/// against its reference, for LIBNGUI_EXPECT_IMAGE_SNAPSHOT
 /// (specification 20.5).
 /// \param window The window to take the snapshot of.
 /// \param name The snapshot's name; the running test's suite name is put in
