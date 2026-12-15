@@ -467,4 +467,71 @@ TEST(ColumnTypesTest, ValuesChangeInTheirFieldsAndNarrowColumnsStayEmpty) {
   EXPECT_EQ(titled_title, (5 * 7) + 16);
 }
 
+TEST(ColumnTypesTest, EmptyTitlesAndLowRowsDrawWhatFits) {
+  // What is tested: A string column with an empty title and no alignment
+  //   set (unset), one titled "R" aligned right, a graph column and a
+  //   bitmap column, over a row only 4 pixels high with "abc", 50 and a
+  //   12 × 10 bitmap; titles and rows drawn; the names and field texts
+  //   asked into nothing.
+  // Success criteria: The empty title draws no text; "R" ends a margin (8)
+  //   from the right edge of its column. In the low row the graph draws no
+  //   bar, while the bitmap shrinks to the row's height. Asking into
+  //   nothing does nothing.
+  // Why it matters: Applications make compact rows and columns without
+  //   titles; neither may draw outside its place.
+  //
+  // Given
+  TypesFixture fixture;
+  widgets::ColumnListView& list = fixture.list();
+  auto* untitled =
+      fixture.add(std::make_unique<widgets::StringColumn>(
+                      "", 60.0F, 5.0F, 400.0F, text::TruncationMode::end,
+                      layout::HorizontalAlignment::unset),
+                  0);
+  auto* right =
+      fixture.add(std::make_unique<widgets::StringColumn>(
+                      "R", 60.0F, 5.0F, 400.0F, text::TruncationMode::end,
+                      layout::HorizontalAlignment::right),
+                  0);
+  fixture.add(std::make_unique<widgets::GraphColumn>("G", 100.0F, 5.0F, 400.0F),
+              1);
+  fixture.add(
+      std::make_unique<widgets::BitmapColumn>("B", 100.0F, 5.0F, 400.0F), 2);
+  auto icon = std::make_shared<gfx::Bitmap>(gfx::Rect{0, 0, 12, 10},
+                                            gfx::ColorSpace::rgba32);
+  auto row = std::make_unique<widgets::Row>(4.0F);
+  row->set_field(std::make_unique<widgets::StringField>("abc"), 0);
+  row->set_field(std::make_unique<widgets::IntegerField>(50), 1);
+  row->set_field(std::make_unique<widgets::BitmapField>(icon), 2);
+  ASSERT_TRUE(list.add_row(std::move(row)));
+  widgets::Field* string_field = list.row_at(0)->get_field(0);
+  widgets::SizeField size_field(10);
+  const widgets::SizeColumn size("Z", 60.0F, 5.0F, 400.0F);
+  View* titles = list.child_at(1);
+  const test::FixedTextSystem text;
+  const gfx::extension::Caps caps;
+  const look::Palette palette = look::Palette::current();
+  titles->invalidate();
+
+  // When
+  const std::string titles_drawn = gfx::dump_text(*titles->record_tree(
+      {.caps = caps, .palette = palette, .text = text, .scale = 1}));
+  const std::string rows_drawn = recorded_rows(list);
+  untitled->get_column_name(nullptr);
+  untitled->get_field_text(string_field, nullptr);
+  size.get_field_text(&size_field, nullptr);
+  std::string name = "x";
+  untitled->get_column_name(&name);
+
+  // Then
+  EXPECT_EQ(titles_drawn.find(run_of("")), std::string::npos);
+  EXPECT_NE(titles_drawn.find("origin=(105 "), std::string::npos)
+      << titles_drawn;
+  EXPECT_EQ(rows_drawn.find(run_of("50%")), std::string::npos);
+  EXPECT_NE(rows_drawn.find("dst=[228 0 233 4]"), std::string::npos)
+      << rows_drawn;
+  EXPECT_TRUE(name.empty());
+  EXPECT_EQ(right->alignment(), layout::HorizontalAlignment::right);
+}
+
 }  // namespace
