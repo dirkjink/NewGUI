@@ -20,6 +20,7 @@
 #include <cstdlib>
 #include <expected>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <thread>
@@ -39,6 +40,7 @@
 #include <libngui/window.hpp>
 
 #include "support/bytes.hpp"
+#include "support/fake_platform.hpp"
 #include "support/pixel_backend.hpp"
 #include "support/recording_looper.hpp"
 #include "support/scoped_environment.hpp"
@@ -217,6 +219,44 @@ TEST(HeadlessPlatformTest, PlatformsAreChosenByName) {
   PlatformRegistry only_hidden;
   ASSERT_TRUE(only_hidden.add("hidden", -1, make(true)));
   ASSERT_FALSE(only_hidden.create_preferred().has_value());
+}
+
+TEST(HeadlessPlatformTest, TheRegistryTellsWhyNoPlatformStarted) {
+  // What is tested: PlatformRegistry::add() of a name without a factory;
+  // create_preferred() of a registry whose only platform cannot start,
+  // without a name and with NGUI_PLATFORM set but empty.
+  // Success criteria: The entry without a factory is refused and not
+  // listed; create_preferred() fails with not_found and the message of the
+  // platform that failed, also with the empty NGUI_PLATFORM, which names
+  // none.
+  // Why it matters: A program without a display must say why it cannot
+  // show its windows, not just that nothing is registered.
+  //
+  // Given
+  PlatformRegistry registry;
+  const bool without_factory = registry.add("empty", 1, nullptr);
+  ASSERT_TRUE(registry.add(
+      "broken", 1,
+      []() -> std::expected<std::unique_ptr<extension::Platform>, Error> {
+        return failure(ErrorCode::not_supported, "no display here");
+      }));
+
+  // When
+  const auto preferred = registry.create_preferred();
+  std::expected<std::unique_ptr<extension::Platform>, Error> with_empty_name;
+  {
+    const ScopedEnvironment environment("NGUI_PLATFORM", "");
+    with_empty_name = registry.create_preferred();
+  }
+
+  // Then
+  EXPECT_FALSE(without_factory);
+  EXPECT_EQ(registry.names(), (std::vector<std::string>{"broken"}));
+  ASSERT_FALSE(preferred.has_value());
+  EXPECT_EQ(preferred.error().code, ErrorCode::not_found);
+  EXPECT_EQ(preferred.error().message, "no display here");
+  ASSERT_FALSE(with_empty_name.has_value());
+  EXPECT_EQ(with_empty_name.error().message, "no display here");
 }
 
 TEST(HeadlessPlatformTest, WindowsGetEventsAndKeepTheirFrames) {
@@ -450,6 +490,197 @@ TEST(HeadlessPlatformTest, AWindowGoingAwayWaitsForItsDeactivation) {
   }
   EXPECT_EQ(late, 0);
   EXPECT_EQ(std::count(received.begin(), received.end(), "gone"), rounds);
+}
+
+TEST(HeadlessPlatformTest, WindowsRefuseWhatTheyCannotDo) {
+  // What is tested: HeadlessWindow::send_behind() of a window of another
+  // platform and of itself; HeadlessPlatform::create_platform_window() of
+  // a popup without a parent; a popup's can_drag_to_system(),
+  // has_system_menu_bar() and start_system_drag() on a platform that
+  // offers both; choose_system_menu_item() of a window without a target;
+  // show_file_dialog() without a callback; click_notification() of an
+  // index past the notifications.
+  // Success criteria: send_behind() and the parentless popup fail with
+  // invalid_argument and leave the stacking order alone; the popup can
+  // neither drag to the system nor take a menu bar and its drag fails with
+  // not_supported; the menu choice fails; the dialog without a callback
+  // and the click of no notification fail with invalid_argument and the
+  // dialog is not kept.
+  // Why it matters: Tests run on the headless platform as programs on a
+  // real one; it must refuse what a real window system refuses, not act on
+  // it.
+  //
+  // Given
+  HeadlessPlatform platform({.system_drag = true, .system_menu_bar = true});
+  extension::WindowSpec spec;
+  spec.title = "main";
+  spec.frame = {0, 0, 100, 80};
+  auto window = platform.create_platform_window(spec);
+  ASSERT_TRUE(window.has_value());
+  (*window)->show();
+  extension::WindowSpec popup_spec = spec;
+  popup_spec.popup = true;
+  popup_spec.parent = window->get();
+  auto popup = platform.create_platform_window(popup_spec);
+  ASSERT_TRUE(popup.has_value());
+  test::FakeWindow foreign(spec, 1.0F);
+  extension::WindowSpec orphan_spec = spec;
+  orphan_spec.popup = true;
+  const std::vector<HeadlessWindow*> before = platform.stacking_order();
+  auto* headless_window = dynamic_cast<HeadlessWindow*>(window->get());
+  ASSERT_NE(headless_window, nullptr);
+
+  // When
+  const auto behind_foreign = (*window)->send_behind(&foreign);
+  const auto behind_itself = (*window)->send_behind(window->get());
+  const auto orphan = platform.create_platform_window(orphan_spec);
+  const bool popup_drags = (*popup)->can_drag_to_system();
+  const bool popup_menu_bar = (*popup)->has_system_menu_bar();
+  const auto popup_drag = (*popup)->start_system_drag(
+      {{.type = "text/plain", .data = {std::byte{'x'}}}});
+  const auto chosen = headless_window->choose_system_menu_item(7);
+  const auto dialog = platform.show_file_dialog({}, nullptr);
+  const auto clicked = platform.click_notification(3);
+
+  // Then
+  ASSERT_FALSE(behind_foreign.has_value());
+  EXPECT_EQ(behind_foreign.error().code, ErrorCode::invalid_argument);
+  ASSERT_FALSE(behind_itself.has_value());
+  EXPECT_EQ(behind_itself.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(platform.stacking_order(), before);
+  ASSERT_FALSE(orphan.has_value());
+  EXPECT_EQ(orphan.error().code, ErrorCode::invalid_argument);
+  EXPECT_TRUE((*window)->can_drag_to_system());
+  EXPECT_TRUE((*window)->has_system_menu_bar());
+  EXPECT_FALSE(popup_drags);
+  EXPECT_FALSE(popup_menu_bar);
+  ASSERT_FALSE(popup_drag.has_value());
+  EXPECT_EQ(popup_drag.error().code, ErrorCode::not_supported);
+  EXPECT_FALSE(chosen.has_value());
+  ASSERT_FALSE(dialog.has_value());
+  EXPECT_EQ(dialog.error().code, ErrorCode::invalid_argument);
+  EXPECT_TRUE(platform.file_dialogs().empty());
+  ASSERT_FALSE(clicked.has_value());
+  EXPECT_EQ(clicked.error().code, ErrorCode::invalid_argument);
+}
+
+TEST(HeadlessPlatformTest, WindowsKeepWhatTheyAreTold) {
+  // What is tested: HeadlessWindow::set_target() of a window made without
+  // a target, then send() and set_screen(); set_size_limits() read back
+  // with size_limits(); HeadlessPlatform::set_cursor_visible() read back
+  // with cursor_visible(); show_notification() of a notification with the
+  // id of an earlier one, after one with another id; set_accent_color()
+  // and set_color_scheme() to the values they have.
+  // Success criteria: The message sent after set_target() and the screen
+  // change reach the new target, the popup's target gets no screen change;
+  // the limits are those set; the cursor is hidden; the second notification
+  // of an id takes the first one's place, behind the one of the other id;
+  // the colors stay as they were.
+  // Why it matters: The window driver of the tests reads what the toolkit
+  // asked of the window system from these; a value lost or a notification
+  // doubled makes tests pass or fail for the wrong reason.
+  //
+  // Given
+  HeadlessPlatform platform(
+      {.accent_color = gfx::Color{0.25F, 0.5F, 0.75F, 1}});
+  auto record = std::make_shared<LooperRecord>();
+  const auto started =
+      Looper::run(std::make_unique<test::RecordingLooper>(record));
+  ASSERT_TRUE(started.has_value());
+  const Messenger& looper = *started;
+  auto popup_record = std::make_shared<LooperRecord>();
+  const auto popup_started =
+      Looper::run(std::make_unique<test::RecordingLooper>(popup_record));
+  ASSERT_TRUE(popup_started.has_value());
+  extension::WindowSpec spec;
+  spec.title = "untargeted";
+  spec.frame = {0, 0, 100, 80};
+  auto window = platform.create_platform_window(spec);
+  ASSERT_TRUE(window.has_value());
+  extension::WindowSpec popup_spec = spec;
+  popup_spec.popup = true;
+  popup_spec.parent = window->get();
+  popup_spec.target = *popup_started;
+  auto popup = platform.create_platform_window(popup_spec);
+  ASSERT_TRUE(popup.has_value());
+  auto* headless_window = dynamic_cast<HeadlessWindow*>(window->get());
+  ASSERT_NE(headless_window, nullptr);
+  extension::NotificationSpec first;
+  first.id = "build";
+  first.title = "Building";
+  extension::NotificationSpec other;
+  other.id = "mail";
+  other.title = "Mail";
+  extension::NotificationSpec second = first;
+  second.title = "Built";
+
+  // When
+  (*window)->set_target(looper);
+  const auto sent = headless_window->send(Message(msg_minimize));
+  platform.set_screen({640, 480}, 1);
+  (*window)->set_size_limits({50, 40}, {500, 400});
+  platform.set_cursor_visible(false);
+  ASSERT_TRUE(platform.show_notification(first).has_value());
+  ASSERT_TRUE(platform.show_notification(other).has_value());
+  ASSERT_TRUE(platform.show_notification(second).has_value());
+  platform.set_accent_color(gfx::Color{0.25F, 0.5F, 0.75F, 1});
+  platform.set_color_scheme(extension::SystemColorScheme::light);
+  const bool delivered = record->wait_for(2);
+  (void)looper.send_message(msg_quit_requested);
+  (void)looper.wait_for_looper_quit(5s);
+  (void)popup_started->send_message(msg_quit_requested);
+  (void)popup_started->wait_for_looper_quit(5s);
+
+  // Then
+  EXPECT_TRUE(sent.has_value());
+  EXPECT_TRUE(delivered);
+  EXPECT_EQ(record->all_received(),
+            (std::vector<std::string>{
+                "looper:" + std::to_string(msg_minimize),
+                "looper:" + std::to_string(msg_screen_changed)}));
+  EXPECT_TRUE(popup_record->all_received().empty());
+  EXPECT_EQ(headless_window->target(), looper);
+  EXPECT_EQ(headless_window->size_limits(),
+            (std::pair<gfx::Size, gfx::Size>{{50, 40}, {500, 400}}));
+  EXPECT_FALSE(platform.cursor_visible());
+  const std::vector<extension::NotificationSpec> shown =
+      platform.notifications();
+  ASSERT_EQ(shown.size(), 2U);
+  EXPECT_EQ(shown[0].title, "Built");
+  EXPECT_EQ(shown[1].title, "Mail");
+  EXPECT_EQ(platform.accent_color(),
+            (std::optional<gfx::Color>{gfx::Color{0.25F, 0.5F, 0.75F, 1}}));
+  EXPECT_EQ(platform.color_scheme(), extension::SystemColorScheme::light);
+}
+
+TEST(HeadlessPlatformTest, ThePlatformIsIdleOnlyWithoutWork) {
+  // What is tested: HeadlessPlatform::is_idle() and activity() before
+  // work is posted, with work posted, while process_events() runs it, and
+  // after.
+  // Success criteria: Idle before; not idle with work waiting nor while
+  // it runs; idle again afterwards; activity() grew by the post and by the
+  // run.
+  // Why it matters: The test driver's wait_for_idle() waits on this; a
+  // platform idle too early lets a test look before the work ran.
+  //
+  // Given
+  HeadlessPlatform platform;
+  const bool idle_before = platform.is_idle();
+  const std::uint64_t activity_before = platform.activity();
+  bool idle_while_running = true;
+
+  // When
+  platform.post([&] { idle_while_running = platform.is_idle(); });
+  const bool idle_with_work = platform.is_idle();
+  platform.process_events();
+  const bool idle_after = platform.is_idle();
+
+  // Then
+  EXPECT_TRUE(idle_before);
+  EXPECT_FALSE(idle_with_work);
+  EXPECT_FALSE(idle_while_running);
+  EXPECT_TRUE(idle_after);
+  EXPECT_EQ(platform.activity(), activity_before + 2);
 }
 
 }  // namespace

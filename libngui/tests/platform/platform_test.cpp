@@ -6,12 +6,14 @@
 
 #include <libngui/clock.hpp>
 #include <libngui/error.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/message.hpp>
 #include <libngui/platform/extension/platform.hpp>
 
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
+#include <cstddef>
 #include <deque>
 #include <functional>
 #include <memory>
@@ -326,6 +328,77 @@ TEST(PlatformTest, CallsFromOtherThreadsAreSafeWhileRunEnds) {
   EXPECT_FALSE(state->timed_out);
   EXPECT_EQ(state->used_destroyed, 0);
   EXPECT_EQ(state->calls, calls_at_end);
+}
+
+TEST(PlatformTest, ValuesForThePlatformCompareEveryField) {
+  // What is tested: operator== of extension::CursorSpec with images (and
+  // so of CursorImage), of SystemMenuItem and of MaterialArea: equal
+  // values held apart, and values that differ in one field each.
+  // Success criteria: Equal values compare equal, also cursors whose equal
+  // images are different objects; a difference in any single field (a
+  // cursor's width, height, hot spot or pixels; a menu item's id, label,
+  // separator, enabled, marked, shortcut, modifiers or submenu; a
+  // material's rectangle, radius or dark variant) makes them unequal.
+  // Why it matters: The toolkit hands the platform a cursor, a menu bar
+  // or materials again only when they changed; a field left out of the
+  // comparison leaves a change unseen.
+  //
+  // Given
+  using platform::extension::CursorImage;
+  using platform::extension::CursorSpec;
+  using platform::extension::MaterialArea;
+  using platform::extension::SystemMenuItem;
+  const auto cursor = [](const CursorImage& image) {
+    CursorSpec spec;
+    spec.image = std::make_shared<const CursorImage>(image);
+    return spec;
+  };
+  const CursorImage image{
+      .width = 1, .height = 1, .hotspot = {0, 0}, .rgba = {1, 2, 3, 4}};
+  CursorImage wider = image;
+  wider.width = 2;
+  CursorImage taller = image;
+  taller.height = 2;
+  CursorImage moved = image;
+  moved.hotspot = {1, 0};
+  CursorImage other_pixels = image;
+  other_pixels.rgba = {4, 3, 2, 1};
+  SystemMenuItem item;
+  item.id = 1;
+  item.label = "Open";
+  item.shortcut = 'O';
+  item.items.push_back(SystemMenuItem{.id = 2, .label = "Recent"});
+  std::vector<SystemMenuItem> changed_items(8, item);
+  changed_items[0].id = 9;
+  changed_items[1].label = "Close";
+  changed_items[2].separator = true;
+  changed_items[3].enabled = false;
+  changed_items[4].marked = true;
+  changed_items[5].shortcut = 'C';
+  changed_items[6].modifiers = ModifierFlags(Modifier::shift);
+  changed_items[7].items.clear();
+  const MaterialArea area{.rect = {0, 0, 10, 10}, .radius = 4, .dark = false};
+  MaterialArea other_rect = area;
+  other_rect.rect = {0, 0, 20, 10};
+  MaterialArea other_radius = area;
+  other_radius.radius = 6;
+  MaterialArea dark = area;
+  dark.dark = true;
+
+  // When / Then
+  EXPECT_TRUE(cursor(image) == cursor(image));
+  EXPECT_FALSE(cursor(image) == cursor(wider));
+  EXPECT_FALSE(cursor(image) == cursor(taller));
+  EXPECT_FALSE(cursor(image) == cursor(moved));
+  EXPECT_FALSE(cursor(image) == cursor(other_pixels));
+  EXPECT_TRUE(item == SystemMenuItem(item));
+  for (std::size_t i = 0; i < changed_items.size(); i++) {
+    EXPECT_FALSE(item == changed_items[i]) << "field " << i;
+  }
+  EXPECT_TRUE(area == MaterialArea(area));
+  EXPECT_FALSE(area == other_rect);
+  EXPECT_FALSE(area == other_radius);
+  EXPECT_FALSE(area == dark);
 }
 
 }  // namespace
