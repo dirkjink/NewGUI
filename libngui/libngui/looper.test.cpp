@@ -433,4 +433,66 @@ TEST(LooperTest, FiltersThatLoseTheTargetAndBadSpecifiersDropTheMessage) {
   EXPECT_NE(reply.get_int32("error", 0), 0);
 }
 
+TEST(LooperTest,
+     FiltersThatPassATargetBackAndForthEndAndRepliesFindTheirHandler) {
+  // What is tested: A running looper with two handlers whose filters for
+  // 'PING' send it on to each other, without end; then post_message() of
+  // 'ASK' from within to the second handler with the first as reply_to,
+  // which the second answers with 'ANSR'.
+  // Success criteria: 'PING' is delivered once, after the filters gave up
+  // (an even number of rounds: to the first handler); the answer to 'ASK'
+  // reaches the first handler. Why it matters: Filters that disagree must not
+  // hang the looper's thread (Haiku's _TopLevelFilter() follows each new
+  // target); and Haiku's PostMessage(message, handler, replyTo) sends replies
+  // to a handler of the same looper.
+  //
+  // Given
+  constexpr std::uint32_t ping = four_char_code("PING");
+  constexpr std::uint32_t ask = four_char_code("ASK ");
+  static constexpr std::uint32_t answer = four_char_code("ANSR");
+  constexpr std::uint32_t start = four_char_code("STRT");
+  auto record = std::make_shared<LooperRecord>();
+  auto owned = std::make_unique<RecordingLooper>(record);
+  RecordingLooper* looper = owned.get();
+  RecordingHandler first("first", record);
+  RecordingHandler second("second", record);
+  looper->add_handler(&first);
+  looper->add_handler(&second);
+  first.add_filter(std::make_unique<MessageFilter>(
+      ping, [&second](Message*, Handler** target, MessageFilter*) {
+        *target = &second;
+        return FilterResult::dispatch;
+      }));
+  second.add_filter(std::make_unique<MessageFilter>(
+      ping, [&first](Message*, Handler** target, MessageFilter*) {
+        *target = &first;
+        return FilterResult::dispatch;
+      }));
+  first.action = [&](const Message& message) {
+    if (message.what == start) {
+      (void)looper->post_message(Message(ask), &second, &first);
+    }
+  };
+  second.action = [](Message& message) {
+    if (message.what == ask) {
+      (void)message.send_reply(Message(answer));
+    }
+  };
+  const Messenger to_first(&first);
+
+  // When
+  const Messenger to_looper = *Looper::run(std::move(owned));
+  ASSERT_TRUE(to_first.send_message(ping).has_value());
+  ASSERT_TRUE(to_first.send_message(start).has_value());
+  ASSERT_TRUE(record->wait_for(4));
+  quit_and_wait(to_looper);
+
+  // Then
+  EXPECT_EQ(
+      record->all_received(),
+      (std::vector<std::string>{
+          "first:" + std::to_string(ping), "first:" + std::to_string(start),
+          "second:" + std::to_string(ask), "first:" + std::to_string(answer)}));
+}
+
 }  // namespace
