@@ -448,7 +448,7 @@ class RecordingList : public widgets::ColumnListView {
 // "Row 0" to "Row 5" and below Row 1 "Row 1a" and "Row 1b" (collapsed). It
 // counts the selection (msg_selected) and invocation (msg_invoked) messages and
 // answers msg_ask with the records, the count, the names of the top level
-// rows and the scroll offset.
+// rows, the scroll offset and whether Row 1 is expanded.
 class ListWindow : public Window {
  public:
   explicit ListWindow(float height) : Window({0, 0, 400, 300}, "columns") {
@@ -494,6 +494,7 @@ class ListWindow : public Window {
       (void)reply.add_string("name", name);
     }
     (void)reply.add_float("scroll", list_->scroll_view()->bounds().y0);
+    (void)reply.add_bool("expanded", list_->row_at(1)->is_expanded());
     for (const std::string& drag : recording_->drags) {
       (void)reply.add_string("drag", drag);
     }
@@ -598,6 +599,13 @@ class RunningList {
       event(msg_drop_file, path);
     }
     event(msg_drop_complete);
+  }
+
+  // Whether Row 1 is expanded.
+  bool row1_expanded() {
+    Message reply;
+    (void)window_.send_message(Message(msg_ask), &reply);
+    return reply.get_bool("expanded", false);
   }
 
   // The drag records of the list.
@@ -2219,6 +2227,94 @@ TEST(ColumnListViewTest, StateOfUnknownColumnsIsSkipped) {
   EXPECT_EQ(list->count_children(), 3);
   EXPECT_EQ(max.w, layout::size_unlimited);
   text::TextSystem::set_default(nullptr);
+}
+
+TEST(ColumnListViewTest, ALatchActsOnlyWhereItIsReleased) {
+  // What is tested: In a running multiple selection list: the latch of
+  //   Row 1 pressed, the mouse moved off it and released there; pressed
+  //   again, moved off and back onto it and released; then Row 0 clicked,
+  //   Row 2 Shift clicked and Row 0 pressed and released without a
+  //   modifier; then a Shift click below the rows.
+  // Success criteria: Released off the latch, Row 1 stays collapsed;
+  //   released back on it, Row 1 expands. A press on the first of several
+  //   selected rows keeps them until the button goes up, which selects the
+  //   row alone. A Shift click below the rows keeps the selection.
+  // Why it matters: Users cancel a press by moving away; and a selection
+  //   of several rows must survive a press that may start dragging them.
+  //
+  // Given
+  RunningList list;
+  const gfx::Point latch = {7, titles_height + row_height + (row_height / 2)};
+  const gfx::Point away = {100, latch.y};
+
+  // When
+  list.mouse(msg_mouse_down, latch, 1);
+  list.mouse(msg_mouse_moved, away, 1);
+  list.mouse(msg_mouse_up, away, 0);
+  const bool expanded_off = list.row1_expanded();
+  list.mouse(msg_mouse_down, latch, 1);
+  list.mouse(msg_mouse_moved, away, 1);
+  list.mouse(msg_mouse_moved, latch, 1);
+  list.mouse(msg_mouse_up, latch, 0);
+  const bool expanded_back = list.row1_expanded();
+  list.click(0);
+  list.click(4, Modifier::shift);
+  list.click(0);
+  list.click(20, Modifier::shift);
+  const std::vector<std::string> received = list.received();
+
+  // Then
+  EXPECT_FALSE(expanded_off);
+  EXPECT_TRUE(expanded_back);
+  EXPECT_EQ(received,
+            (std::vector<std::string>{
+                "s Row 0", "s Row 0,Row 1,Row 1a,Row 1b,Row 2", "s Row 0"}));
+}
+
+TEST(ColumnListViewTest, TitlesWithoutAColumnOrFlagsChangeNothing) {
+  // What is tested: In a running list with the columns Name (100), Size
+  //   (60) and Kind (80) after the latch area of 15: the mouse moved over
+  //   the titles and down to the rows; a click on the titles right of the
+  //   columns; with only the remove flag: the title Size dragged onto Kind
+  //   and the right edge of Name dragged 30 pixels; with all flags: Name
+  //   dragged far above the titles, then Size and Kind far below.
+  // Success criteria: Moves without a press and a click beside the columns
+  //   change nothing. Without the move and resize flags a title stays in
+  //   place and keeps its width, and a press released over another title
+  //   does not sort. A title dragged above the titles hides its column as
+  //   one dragged below does; the last visible column stays.
+  // Why it matters: The column flags are how applications fix a table's
+  //   arrangement, and a table must always show a column.
+  //
+  // Given
+  RunningTitles titles;
+  const std::vector<std::string> start = titles.columns();
+
+  // When
+  titles.mouse(msg_mouse_moved, {50, titles_height / 2}, 0);
+  titles.mouse(msg_mouse_moved, {50, 100}, 0);
+  titles.drag(290, {290, titles_height / 2});
+  std::int32_t sorted_beside = -1;
+  const std::vector<std::string> beside = titles.columns(&sorted_beside);
+  titles.set_flags(widgets::ColumnFlag::remove);
+  titles.drag(140, {230, titles_height / 2});
+  titles.drag(114, {144, titles_height / 2});
+  std::int32_t sorted_fixed = -1;
+  const std::vector<std::string> fixed = titles.columns(&sorted_fixed);
+  titles.set_flags(widgets::ColumnFlag::move | widgets::ColumnFlag::resize |
+                   widgets::ColumnFlag::remove);
+  titles.drag(50, {50, -60});
+  titles.drag(50, {50, 120});
+  titles.drag(50, {50, 120});
+  const std::vector<std::string> last = titles.columns();
+
+  // Then
+  EXPECT_EQ(beside, start);
+  EXPECT_EQ(sorted_beside, 0);
+  EXPECT_EQ(fixed, start);
+  EXPECT_EQ(sorted_fixed, 0);
+  EXPECT_EQ(last, (std::vector<std::string>{"Name hidden", "Size hidden",
+                                            "Kind 80"}));
 }
 
 }  // namespace
