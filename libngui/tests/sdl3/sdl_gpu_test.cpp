@@ -21,7 +21,9 @@
 
 #include <array>
 #include <chrono>
+#include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <expected>
@@ -37,6 +39,7 @@
 
 #include <libngui/gfx/backend_registry.hpp>
 #include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/skia_backend.hpp>
 #include <libngui/look/flat_look.hpp>
 #include <libngui/look/haiku_look.hpp>
@@ -299,6 +302,90 @@ TEST(SdlGpuTest, TheMainThreadCapturesAGpuWindow) {
   // Then
   ASSERT_TRUE(frame.has_value()) << frame.error().message;
   EXPECT_EQ(frame->bounds(), shown->bounds());
+}
+
+// The color of the pixel in the middle of \a shown, 0 for each channel of an
+// empty frame.
+std::array<int, 4> middle_of(const extension::ShownFrame& shown) {
+  if (shown.width <= 0 || shown.height <= 0) {
+    return {};
+  }
+  const std::size_t at = ((static_cast<std::size_t>(shown.height) / 2) *
+                              static_cast<std::size_t>(shown.width) +
+                          static_cast<std::size_t>(shown.width) / 2) *
+                         4;
+  return {std::to_integer<int>(shown.rgba.at(at)),
+          std::to_integer<int>(shown.rgba.at(at + 1)),
+          std::to_integer<int>(shown.rgba.at(at + 2)),
+          std::to_integer<int>(shown.rgba.at(at + 3))};
+}
+
+TEST(SdlGpuTest, AGpuWindowShowsOnlyItsNewestFrameAtItsNewSize) {
+  // What is tested: A GPU window of 40 × 30: read_shown_frame() before any
+  // frame; two empty lists on red and on blue presented while the main
+  // thread is busy; the window resized to 60 × 40 and a list on green
+  // presented; then present_list() without a list.
+  // Success criteria: Before any frame read_shown_frame() is not_found;
+  // both presents succeed and the window shows blue, at 40 × 30 times its
+  // scale; after the resize it shows green at 60 × 40 times its scale;
+  // without a list it still shows green. Skipped where there is no
+  // OpenGL.
+  // Why it matters: A window that draws faster than the main thread shows
+  // must not queue frames up, and a resized window must render at its new
+  // size, not stretch the old surface.
+  //
+  // Given
+  (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
+  const RunningApp app;
+  ASSERT_NE(app.platform(), nullptr);
+  app.platform()->set_gpu_rendering(true);
+  extension::WindowSpec spec;
+  spec.title = "newest";
+  spec.frame = {10, 20, 50, 50};
+  auto created = app.platform()->create_platform_window(spec);
+  ASSERT_TRUE(created.has_value()) << created.error().message;
+  std::unique_ptr<extension::PlatformWindow> window = std::move(*created);
+  if (!window->draws_lists()) {
+    GTEST_SKIP() << "no OpenGL for the offscreen driver";
+  }
+  window->show();
+  gfx::Canvas canvas({0, 0, 10, 10});
+  const gfx::DisplayListRef empty = canvas.finish();
+  const float scale = window->scale();
+
+  // When
+  const auto before = window->read_shown_frame();
+  std::promise<void> release;
+  const std::shared_future<void> released = release.get_future().share();
+  app.platform()->run_on_main_thread([released] { released.wait(); });
+  const auto red = window->present_list(empty, {1, 0, 0, 1});
+  const auto blue = window->present_list(empty, {0, 0, 1, 1});
+  release.set_value();
+  const auto first = window->read_shown_frame();
+  window->resize_to({60, 40});
+  (void)window->present_list(empty, {0, 1, 0, 1});
+  const auto resized = window->read_shown_frame();
+  const auto without = window->present_list(nullptr, {1, 0, 0, 1});
+  const auto last = window->read_shown_frame();
+  window.reset();
+
+  // Then
+  ASSERT_FALSE(before.has_value());
+  EXPECT_EQ(before.error().code, ErrorCode::not_found);
+  EXPECT_TRUE(red.has_value());
+  EXPECT_TRUE(blue.has_value());
+  ASSERT_TRUE(first.has_value()) << first.error().message;
+  EXPECT_EQ(first->width, static_cast<std::int32_t>(std::lround(40 * scale)));
+  EXPECT_EQ(first->height, static_cast<std::int32_t>(std::lround(30 * scale)));
+  EXPECT_EQ(middle_of(*first), (std::array<int, 4>{0, 0, 255, 255}));
+  ASSERT_TRUE(resized.has_value()) << resized.error().message;
+  EXPECT_EQ(resized->width, static_cast<std::int32_t>(std::lround(60 * scale)));
+  EXPECT_EQ(resized->height,
+            static_cast<std::int32_t>(std::lround(40 * scale)));
+  EXPECT_EQ(middle_of(*resized), (std::array<int, 4>{0, 255, 0, 255}));
+  EXPECT_TRUE(without.has_value());
+  ASSERT_TRUE(last.has_value()) << last.error().message;
+  EXPECT_EQ(middle_of(*last), (std::array<int, 4>{0, 255, 0, 255}));
 }
 
 }  // namespace
