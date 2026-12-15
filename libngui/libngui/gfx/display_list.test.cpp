@@ -273,7 +273,7 @@ TEST(DisplayListTest, DeserializeRejectsDamagedInput) {
   };
   const auto patched = [&bytes](std::size_t offset, auto value) {
     std::vector<std::byte> copy = bytes;
-    std::memcpy(copy.data() + offset, &value, sizeof(value));
+    std::memcpy(&copy.at(offset), &value, sizeof(value));
     return copy;
   };
   // The first operation starts behind the header (48 bytes) and the two
@@ -319,7 +319,7 @@ TEST(DisplayListTest, UnknownOpcodesAreKept) {
   // The stroke_arc operation starts behind the header and the clip (its
   // rectangle and no rounded rectangles).
   const std::uint16_t unknown = 999;
-  std::memcpy(bytes.data() + 48 + 24, &unknown, sizeof(unknown));
+  std::memcpy(&bytes.at(48 + 24), &unknown, sizeof(unknown));
 
   // When
   const auto list = DisplayList::deserialize(bytes);

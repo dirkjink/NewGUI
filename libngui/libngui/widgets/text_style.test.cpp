@@ -375,12 +375,12 @@ TEST(TextStyleTest, RunArraysFlattenAsInHaiku) {
             "Ali!");
   EXPECT_EQ(byte(11), 2);
   EXPECT_EQ(byte(12 + 148 + 3), 5);
-  EXPECT_EQ(
-      std::string(ngui::details::byte_pointer<char>(flattened.data()) + 16),
-      "Default");
-  EXPECT_EQ(std::string(ngui::details::byte_pointer<char>(flattened.data()) +
-                        12 + 148 + 68),
-            "Bold");
+  // The family name, ended by a zero byte, at \a at.
+  const auto name_at = [&](std::size_t at) {
+    return std::string(ngui::details::byte_pointer<char>(&flattened.at(at)));
+  };
+  EXPECT_EQ(name_at(16), "Default");
+  EXPECT_EQ(name_at(12 + 148 + 68), "Bold");
   // face (B_BOLD_FACE) and color of the second run
   EXPECT_EQ(byte(12 + 148 + 141), 0x20);
   EXPECT_EQ(byte(12 + 148 + 142), 10);

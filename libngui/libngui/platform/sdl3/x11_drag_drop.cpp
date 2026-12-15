@@ -461,8 +461,8 @@ void read_type_list(const Xlib& x, Target& target) {
                             1024, False, XA_ATOM, &type, &format, &count,
                             &after, &data) == Success &&
       data != nullptr && type == XA_ATOM && format == 32) {
-    const auto* list = property_values<Atom>(data);
-    target.offered.assign(list, list + count);
+    const std::span<const Atom> list(property_values<Atom>(data), count);
+    target.offered.assign(list.begin(), list.end());
   }
   if (data != nullptr) {
     x.free(data);
@@ -628,9 +628,11 @@ void selection_of(const Xlib& x, const XSelectionEvent& selection,
                               atoms.property);
     }
     if (read && data != nullptr && format == 8 && after == 0) {
-      const auto* bytes = ngui::details::byte_pointer<std::byte>(data);
-      target.items.push_back({target.pending.front().second,
-                              std::vector<std::byte>(bytes, bytes + count)});
+      const std::span<const std::byte> bytes(
+          ngui::details::byte_pointer<std::byte>(data), count);
+      target.items.push_back(
+          {target.pending.front().second,
+           std::vector<std::byte>(bytes.begin(), bytes.end())});
     }
     if (data != nullptr) {
       x.free(data);
@@ -722,8 +724,9 @@ void piece_of(const Xlib& x, const XPropertyEvent& property, Target& target) {
       target.refused = true;
       std::vector<std::byte>().swap(target.incoming);
     } else {
-      const auto* bytes = ngui::details::byte_pointer<std::byte>(data);
-      target.incoming.insert(target.incoming.end(), bytes, bytes + count);
+      const std::span<const std::byte> bytes(
+          ngui::details::byte_pointer<std::byte>(data), count);
+      target.incoming.insert(target.incoming.end(), bytes.begin(), bytes.end());
     }
   }
   if (data != nullptr) {
@@ -789,7 +792,7 @@ bool send_piece(const Xlib& x, const Drag& drag, Drag::Transfer& transfer) {
   (void)x.change_property(drag.display, transfer.requestor, transfer.property,
                           drag.offered[transfer.type].first, 8, PropModeReplace,
                           ngui::details::byte_pointer<unsigned char>(
-                              bytes.data() + transfer.offset),
+                              std::span(bytes).subspan(transfer.offset).data()),
                           static_cast<int>(size));
   const bool done = size == 0 || trap.failed();
   transfer.offset += size;
@@ -827,11 +830,15 @@ bool own_without_drops(::Window window) {
   int count = 0;
   SDL_Window** windows = SDL_GetWindows(&count);
   bool own = false;
-  for (int i = 0; windows != nullptr && i < count && !own; i++) {
-    own = std::cmp_equal(
-        SDL_GetNumberProperty(SDL_GetWindowProperties(windows[i]),
-                              SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0),
-        window);
+  if (windows != nullptr) {
+    own = std::ranges::any_of(
+        std::span(windows, static_cast<std::size_t>(count)),
+        [window](SDL_Window* sdl_window) {
+          return std::cmp_equal(
+              SDL_GetNumberProperty(SDL_GetWindowProperties(sdl_window),
+                                    SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0),
+              window);
+        });
   }
   SDL_free(static_cast<void*>(windows));
   return own;

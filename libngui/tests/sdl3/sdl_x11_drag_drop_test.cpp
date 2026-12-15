@@ -78,6 +78,20 @@ using namespace ngui;
 using namespace ngui::test;
 using namespace std::chrono_literals;
 
+// SDL's windows, on the main thread.
+std::vector<SDL_Window*> sdl_windows() {
+  int count = 0;
+  SDL_Window** list = SDL_GetWindows(&count);
+  std::vector<SDL_Window*> windows;
+  if (list != nullptr) {
+    const std::span<SDL_Window* const> all(list,
+                                           static_cast<std::size_t>(count));
+    windows.assign(all.begin(), all.end());
+  }
+  SDL_free(static_cast<void*>(list));
+  return windows;
+}
+
 // A connection to the X server, nullptr without one; with a few tries,
 // since the server may be starting over after the clients of the last test
 // left.
@@ -100,18 +114,15 @@ Display* open_display() {
   while (window == 0 && std::chrono::steady_clock::now() < deadline) {
     window = app.on_main([title] {
       ::Window found = 0;
-      int count = 0;
-      SDL_Window** windows = SDL_GetWindows(&count);
-      for (int i = 0; windows != nullptr && i < count; i++) {
-        const char* shown = SDL_GetWindowTitle(windows[i]);
+      for (SDL_Window* sdl_window : sdl_windows()) {
+        const char* shown = SDL_GetWindowTitle(sdl_window);
         if (shown != nullptr && std::strcmp(shown, title) == 0 &&
-            (SDL_GetWindowFlags(windows[i]) & SDL_WINDOW_HIDDEN) == 0) {
+            (SDL_GetWindowFlags(sdl_window) & SDL_WINDOW_HIDDEN) == 0) {
           found = static_cast<::Window>(
-              SDL_GetNumberProperty(SDL_GetWindowProperties(windows[i]),
+              SDL_GetNumberProperty(SDL_GetWindowProperties(sdl_window),
                                     SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0));
         }
       }
-      SDL_free(static_cast<void*>(windows));
       return found;
     });
     if (window == 0) {
@@ -292,11 +303,12 @@ class Source {
     // the next piece of data in pieces (INCR), empty at the end
     const std::size_t size =
         std::min(piece_, transfer.data.size() - transfer.offset);
-    (void)XChangeProperty(display_, transfer.requestor, transfer.property,
-                          transfer.type, 8, PropModeReplace,
-                          ngui::test::byte_pointer<unsigned char>(
-                              transfer.data.data() + transfer.offset),
-                          static_cast<int>(size));
+    (void)XChangeProperty(
+        display_, transfer.requestor, transfer.property, transfer.type, 8,
+        PropModeReplace,
+        ngui::test::byte_pointer<unsigned char>(
+            std::span(transfer.data).subspan(transfer.offset).data()),
+        static_cast<int>(size));
     (void)XFlush(display_);
     transfer.offset += size;
     if (size == 0) {
@@ -325,11 +337,12 @@ class Source {
       // in one piece, appended in requests of the piece's size
       for (std::size_t offset = 0; offset < data.size(); offset += piece_) {
         const std::size_t size = std::min(piece_, data.size() - offset);
-        (void)XChangeProperty(
-            display_, request.requestor, request.property, request.target, 8,
-            offset == 0 ? PropModeReplace : PropModeAppend,
-            ngui::test::byte_pointer<unsigned char>(data.data() + offset),
-            static_cast<int>(size));
+        (void)XChangeProperty(display_, request.requestor, request.property,
+                              request.target, 8,
+                              offset == 0 ? PropModeReplace : PropModeAppend,
+                              ngui::test::byte_pointer<unsigned char>(
+                                  std::span(data).subspan(offset).data()),
+                              static_cast<int>(size));
       }
       reply.xselection.property = request.property;
     } else if (data.size() > piece_) {
@@ -404,18 +417,15 @@ TEST(SdlX11DragDropTest, AWindowTakesDropsWithAllTheirData) {
   while (target == 0 && std::chrono::steady_clock::now() < deadline) {
     target = app.on_main([] {
       ::Window found = 0;
-      int count = 0;
-      SDL_Window** windows = SDL_GetWindows(&count);
-      for (int i = 0; windows != nullptr && i < count; i++) {
-        const char* title = SDL_GetWindowTitle(windows[i]);
+      for (SDL_Window* sdl_window : sdl_windows()) {
+        const char* title = SDL_GetWindowTitle(sdl_window);
         if (title != nullptr && std::strcmp(title, "Drops") == 0 &&
-            (SDL_GetWindowFlags(windows[i]) & SDL_WINDOW_HIDDEN) == 0) {
+            (SDL_GetWindowFlags(sdl_window) & SDL_WINDOW_HIDDEN) == 0) {
           found = static_cast<::Window>(
-              SDL_GetNumberProperty(SDL_GetWindowProperties(windows[i]),
+              SDL_GetNumberProperty(SDL_GetWindowProperties(sdl_window),
                                     SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0));
         }
       }
-      SDL_free(static_cast<void*>(windows));
       return found;
     });
     if (target == 0) {
@@ -666,9 +676,9 @@ class DropTarget {
                              False, XA_ATOM, &type, &format, &count, &after,
                              &data) == Success &&
           (data != nullptr)) {
-        const auto* atoms = ngui::test::property_values<Atom>(data);
-        for (unsigned long i = 0; i < count; i++) {
-          char* name = XGetAtomName(display_, atoms[i]);
+        for (const Atom atom :
+             std::span(ngui::test::property_values<Atom>(data), count)) {
+          char* name = XGetAtomName(display_, atom);
           types.emplace_back(name);
           XFree(name);
         }
@@ -820,18 +830,15 @@ TEST(SdlX11DragDropTest, DragsGoToOtherPrograms) {
   while (window == 0 && std::chrono::steady_clock::now() < deadline) {
     window = app.on_main([] {
       ::Window found = 0;
-      int count = 0;
-      SDL_Window** windows = SDL_GetWindows(&count);
-      for (int i = 0; windows != nullptr && i < count; i++) {
-        const char* title = SDL_GetWindowTitle(windows[i]);
+      for (SDL_Window* sdl_window : sdl_windows()) {
+        const char* title = SDL_GetWindowTitle(sdl_window);
         if (title != nullptr && std::strcmp(title, "Drags") == 0 &&
-            (SDL_GetWindowFlags(windows[i]) & SDL_WINDOW_HIDDEN) == 0) {
+            (SDL_GetWindowFlags(sdl_window) & SDL_WINDOW_HIDDEN) == 0) {
           found = static_cast<::Window>(
-              SDL_GetNumberProperty(SDL_GetWindowProperties(windows[i]),
+              SDL_GetNumberProperty(SDL_GetWindowProperties(sdl_window),
                                     SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0));
         }
       }
-      SDL_free(static_cast<void*>(windows));
       return found;
     });
     if (window == 0) {
@@ -1225,10 +1232,8 @@ TEST(SdlX11DragDropTest, ADropOnAnotherWindowKeepsItsEvents) {
     // SDL waits for an event it no longer gets when it hides the window:
     // its events given back, so that the test ends
     app.on_main([drops_window, before] {
-      int count = 0;
-      SDL_Window** windows = SDL_GetWindows(&count);
-      for (int i = 0; windows != nullptr && i < count; i++) {
-        const SDL_PropertiesID properties = SDL_GetWindowProperties(windows[i]);
+      for (SDL_Window* sdl_window : sdl_windows()) {
+        const SDL_PropertiesID properties = SDL_GetWindowProperties(sdl_window);
         auto* connection = static_cast<Display*>(SDL_GetPointerProperty(
             properties, SDL_PROP_WINDOW_X11_DISPLAY_POINTER, nullptr));
         if (connection != nullptr &&
@@ -1240,7 +1245,6 @@ TEST(SdlX11DragDropTest, ADropOnAnotherWindowKeepsItsEvents) {
           (void)XFlush(connection);
         }
       }
-      SDL_free(static_cast<void*>(windows));
     });
   }
 

@@ -14,6 +14,7 @@
 
 #include <cstdio>
 #include <format>
+#include <span>
 #include <string>
 #include <string_view>
 
@@ -42,7 +43,8 @@ std::string plural(std::size_t count, const char* one, const char* many) {
 }
 
 int run(int argc, char** argv) {
-  const std::string_view first = argc > 1 ? argv[1] : "";
+  const std::span<char* const> arguments(argv, static_cast<std::size_t>(argc));
+  const std::string_view first = argc > 1 ? arguments[1] : "";
   if (argc == 2 && (first == "-h" || first == "--help")) {
     usage(stdout);
     return 0;
@@ -51,7 +53,7 @@ int run(int argc, char** argv) {
     usage(stderr);
     return 2;
   }
-  const auto recording = ngui::remote::Recording::load(argv[2]);
+  const auto recording = ngui::remote::Recording::load(arguments[2]);
   if (!recording.has_value()) {
     std::fputs(
         std::format("ngui-replay: {}\n", recording.error().message).c_str(),

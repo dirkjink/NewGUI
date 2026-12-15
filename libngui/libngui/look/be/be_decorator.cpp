@@ -27,6 +27,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <span>
 
 #include <libngui/look/private/drawing_engine.hpp>
 
@@ -83,12 +84,12 @@ constexpr auto glint_bits =
 
 // What _GetBitmapForButton() puts into a bitmap of \a side × \a side pixels
 // and draws at \a left, \a top: the pixels of \a outer that are 0 in
-// \a shadow_color, then those of \a inner (if any) that are 0 in
+// \a shadow_color, then those of \a inner (if not empty) that are 0 in
 // \a face_color; the others are the background, which lies there already.
 // \a rotated reads the bits backwards (turned by 180°).
-void draw_bits(CompatView& view, const unsigned char* outer,
-               const unsigned char* inner, std::size_t side, bool rotated,
-               float left, float top, RgbColor shadow_color,
+void draw_bits(CompatView& view, std::span<const unsigned char> outer,
+               std::span<const unsigned char> inner, std::size_t side,
+               bool rotated, float left, float top, RgbColor shadow_color,
                RgbColor face_color) {
   const std::size_t size = side * side;
   for (std::size_t i = 0; i < size; i++) {
@@ -99,7 +100,7 @@ void draw_bits(CompatView& view, const unsigned char* outer,
                   at / side));  // NOLINT(bugprone-integer-division): the row
     if (outer[i] == 0) {
       stroke_point(view, point, shadow_color);
-    } else if (inner != nullptr && inner[i] == 0) {
+    } else if (!inner.empty() && inner[i] == 0) {
       stroke_point(view, point, face_color);
     }
   }
@@ -550,16 +551,16 @@ void BeDecorator::draw_close(CompatView& view, Tab* tab, Rect frame) {
   if (tab->close_pressed) {
     // Draw glint in bottom right, then combined inner and outer
     // shadow in top left, the bitmaps turned by 180°.
-    draw_bits(view, glint_bits.data(), nullptr, 3, true, rect.right - 2,
-              rect.bottom - 2, button_color_light2, button_color_light2);
-    draw_bits(view, outer_shadow_bits.data(), inner_shadow_bits.data(), 10,
-              true, rect.left, rect.top, button_color_shadow1, button_color);
+    draw_bits(view, glint_bits, {}, 3, true, rect.right - 2, rect.bottom - 2,
+              button_color_light2, button_color_light2);
+    draw_bits(view, outer_shadow_bits, inner_shadow_bits, 10, true, rect.left,
+              rect.top, button_color_shadow1, button_color);
   } else {
     // draw glint, then draw combined outer and inner shadows
-    draw_bits(view, glint_bits.data(), nullptr, 3, false, rect.left, rect.top,
+    draw_bits(view, glint_bits, {}, 3, false, rect.left, rect.top,
               button_color_light2, button_color_light2);
-    draw_bits(view, outer_shadow_bits.data(), inner_shadow_bits.data(), 10,
-              false, rect.right - 9, rect.bottom - 9, button_color_shadow1,
+    draw_bits(view, outer_shadow_bits, inner_shadow_bits, 10, false,
+              rect.right - 9, rect.bottom - 9, button_color_shadow1,
               button_color);
   }
 }
@@ -637,13 +638,13 @@ void BeDecorator::draw_zoom(CompatView& view, Tab* tab, Rect frame) {
   // so only draw the parts that get shown
   if (tab->zoom_pressed) {
     // draw glint, turned by 180°
-    draw_bits(view, glint_bits.data(), nullptr, 3, true, big_rect.right - 2,
+    draw_bits(view, glint_bits, {}, 3, true, big_rect.right - 2,
               big_rect.bottom - 2, button_color_light2, button_color_light2);
   } else {
     // draw combined inner and outer shadow
-    draw_bits(view, big_outer_shadow_bits.data(), big_inner_shadow_bits.data(),
-              7, false, big_rect.right - 6, big_rect.bottom - 6,
-              button_color_shadow1, button_color);
+    draw_bits(view, big_outer_shadow_bits, big_inner_shadow_bits, 7, false,
+              big_rect.right - 6, big_rect.bottom - 6, button_color_shadow1,
+              button_color);
   }
 
   // draw small rect bevel
@@ -665,14 +666,14 @@ void BeDecorator::draw_zoom(CompatView& view, Tab* tab, Rect frame) {
   // draw small bitmap
   if (tab->zoom_pressed) {
     // draw combined inner and outer shadow, turned by 180°
-    draw_bits(view, small_outer_shadow_bits.data(),
-              small_inner_shadow_bits.data(), 5, true, small_rect.left,
-              small_rect.top, button_color_shadow1, button_color);
+    draw_bits(view, small_outer_shadow_bits, small_inner_shadow_bits, 5, true,
+              small_rect.left, small_rect.top, button_color_shadow1,
+              button_color);
   } else {
     // draw combined inner and outer shadow
-    draw_bits(view, small_outer_shadow_bits.data(),
-              small_inner_shadow_bits.data(), 5, false, small_rect.right - 4,
-              small_rect.bottom - 4, button_color_shadow1, button_color);
+    draw_bits(view, small_outer_shadow_bits, small_inner_shadow_bits, 5, false,
+              small_rect.right - 4, small_rect.bottom - 4, button_color_shadow1,
+              button_color);
   }
 
   // draw glint last (single pixel)

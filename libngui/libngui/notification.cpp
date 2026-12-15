@@ -97,8 +97,10 @@ void put_icon(platform::extension::NotificationSpec& spec,
   const std::span<const std::uint8_t> bits = std::as_const(rgba).bits();
   for (std::size_t y = 0; std::cmp_less(y, spec.icon_height); y++) {
     for (std::size_t x = 0; x < width; x++) {
-      const std::uint8_t* from = bits.data() + (y * row) + (x * 4);
-      std::uint8_t* to = spec.icon.data() + ((y * width + x) * 4);
+      const std::span<const std::uint8_t> from =
+          bits.subspan((y * row) + (x * 4), 4);
+      const std::span<std::uint8_t> to =
+          std::span(spec.icon).subspan((y * width + x) * 4, 4);
       to[0] = from[2];
       to[1] = from[1];
       to[2] = from[0];

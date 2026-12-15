@@ -16,12 +16,14 @@
 #include <libngui/text/text_system.hpp>
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <memory>
 #include <mutex>
 #include <optional>
 #include <set>
+#include <span>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -52,6 +54,15 @@ struct FcFontSet {
   int sfont;
   FcPattern** fonts;
 };
+
+// The patterns of \a set; none without a set.
+std::span<FcPattern* const> patterns(const FcFontSet* set) {
+  if (set == nullptr || set->nfont <= 0) {
+    return {};
+  }
+  return {set->fonts, static_cast<std::size_t>(set->nfont)};
+}
+
 enum FcResult { fc_result_match = 0 };
 enum FcMatchKind { fc_match_pattern = 0 };
 
@@ -204,9 +215,10 @@ class FontconfigSource final : public FontSource {
     FcFontSet* sorted = fc_->font_sort(config_, pattern, 0, nullptr, &result);
     fc_->pattern_destroy(pattern);
     std::optional<FontLocation> found;
-    for (int i = 0;
-         sorted != nullptr && i < sorted->nfont && !found.has_value(); i++) {
-      const FcPattern* font = sorted->fonts[i];
+    for (const FcPattern* font : patterns(sorted)) {
+      if (found.has_value()) {
+        break;
+      }
       FcCharSet* char_set = nullptr;
       if (fc_->pattern_get_char_set(font, char_set_object, 0, &char_set) !=
               fc_result_match ||
@@ -236,8 +248,7 @@ class FontconfigSource final : public FontSource {
 
     std::vector<SourceFont> list;
     std::set<std::pair<std::string, std::string>> seen;
-    for (int i = 0; fonts != nullptr && i < fonts->nfont; i++) {
-      const FcPattern* font = fonts->fonts[i];
+    for (const FcPattern* font : patterns(fonts)) {
       std::optional<FontLocation> found = location(font);
       const std::string family = string(font, family_object);
       const std::string style = string(font, style_object);

@@ -24,6 +24,10 @@
 
 namespace ngui::layout::details {
 
+// Haiku's solver, line by line: its matrices are arrays of row pointers
+// (Matrix) and its vectors pointers with a length, indexed as in Haiku.
+// NOLINTBEGIN(cppcoreguidelines-pro-bounds-pointer-arithmetic)
+
 // \class LayoutOptimizer
 //
 // Given a set of layout constraints, a feasible solution, and a desired
@@ -873,5 +877,7 @@ void LayoutOptimizer::set_result(const double* x, double* values) const {
     values[i] = x[i] - x[i - 1];
   }
 }
+
+// NOLINTEND(cppcoreguidelines-pro-bounds-pointer-arithmetic)
 
 }  // namespace ngui::layout::details

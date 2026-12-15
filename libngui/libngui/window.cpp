@@ -190,9 +190,9 @@ std::vector<platform::extension::DragItem> drag_items_of(
     uris += details::file_uri(*path) + "\r\n";
   }
   if (!uris.empty() && !message.has_data("text/uri-list", TypeCode::mime)) {
-    const auto* bytes = ngui::details::byte_pointer<std::byte>(uris.data());
+    const std::span<const std::byte> bytes = std::as_bytes(std::span(uris));
     items.push_back(
-        {"text/uri-list", std::vector<std::byte>(bytes, bytes + uris.size())});
+        {"text/uri-list", std::vector<std::byte>(bytes.begin(), bytes.end())});
   }
   return items;
 }
@@ -4536,13 +4536,14 @@ std::expected<gfx::Bitmap, Error> bitmap_of(
   const bool bgra = pixels.format == gfx::extension::PixelFormat::bgra8_premul;
   const std::span<std::uint8_t> bits = bitmap.bits();
   const auto bytes_per_row = static_cast<std::size_t>(bitmap.bytes_per_row());
-  for (std::int32_t y = 0; y < pixels.height; y++) {
-    const std::byte* row =
-        pixels.bytes.data() + (static_cast<std::size_t>(y) * pixels.stride);
-    std::uint8_t* out =
-        bits.data() + (static_cast<std::size_t>(y) * bytes_per_row);
-    for (std::int32_t x = 0; x < pixels.width; x++) {
-      const std::byte* p = row + (static_cast<std::size_t>(x) * 4);
+  const std::size_t row_bytes = static_cast<std::size_t>(pixels.width) * 4;
+  for (std::size_t y = 0; std::cmp_less(y, pixels.height); y++) {
+    const std::span<const std::byte> row =
+        pixels.bytes.subspan(y * pixels.stride, row_bytes);
+    const std::span<std::uint8_t> out =
+        bits.subspan(y * bytes_per_row, row_bytes);
+    for (std::size_t x = 0; x < row_bytes; x += 4) {
+      const std::span<const std::byte> p = row.subspan(x, 4);
       const int alpha = static_cast<int>(p[3]);
       const auto straight = [alpha](std::byte value) {
         if (alpha == 0) {
@@ -4554,7 +4555,7 @@ std::expected<gfx::Bitmap, Error> bitmap_of(
       };
       const std::byte red = bgra ? p[2] : p[0];
       const std::byte blue = bgra ? p[0] : p[2];
-      std::uint8_t* q = out + (static_cast<std::size_t>(x) * 4);
+      const std::span<std::uint8_t> q = out.subspan(x, 4);
       q[0] = straight(blue);
       q[1] = straight(p[1]);
       q[2] = straight(red);

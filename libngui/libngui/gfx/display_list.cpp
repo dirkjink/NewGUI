@@ -43,10 +43,11 @@ namespace {
 constexpr std::uint32_t magic = 0x4c44474e;
 constexpr std::size_t header_size = 48;
 
+// The value at \a offset in \a data, which must hold it.
 template <typename T>
-T read_value(const std::byte* data) {
+T read_value(std::span<const std::byte> data, std::size_t offset = 0) {
   T value{};
-  std::memcpy(&value, data, sizeof(T));
+  std::memcpy(&value, data.subspan(offset, sizeof(T)).data(), sizeof(T));
   return value;
 }
 
@@ -61,14 +62,20 @@ void append_bytes(std::vector<std::byte>& out,
   out.insert(out.end(), bytes.begin(), bytes.end());
 }
 
+// The operation whose header is at \a header: the header and the payload.
+std::span<const std::byte> op_span(const std::byte* header) {
+  const std::span<const std::byte> fixed(header, op_header_size);
+  return {header, op_header_size + read_value<std::uint32_t>(fixed, 4)};
+}
+
 // The array that follows the record of an operation whose header is at
-// \a header.
+// \a header, \a skip bytes further.
 template <typename T, typename Record>
-const T* trailing(const std::byte* header) {
-  constexpr std::size_t offset = op_header_size + sizeof(Record);
+const T* trailing(const std::byte* header, std::size_t skip = 0) {
+  const std::size_t offset = op_header_size + sizeof(Record) + skip;
   // Written with memcpy as the record (Op::as()).
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-  return reinterpret_cast<const T*>(header + offset);
+  return reinterpret_cast<const T*>(op_span(header).subspan(offset).data());
 }
 
 std::unexpected<Error> invalid_list(const char* what) {
@@ -177,7 +184,7 @@ bool is_valid_points_payload(OpCode code, std::span<const std::byte> payload) {
   if (payload.size() < sizeof(PointsRecord)) {
     return false;
   }
-  const auto record = read_value<PointsRecord>(payload.data());
+  const auto record = read_value<PointsRecord>(payload);
   const bool polygon = code == OpCode::fill_convex_polygon;
   if (record.count < (polygon ? 3U : 2U) ||
       record.closed > (polygon ? 0U : 1U) ||
@@ -197,7 +204,7 @@ bool is_valid_path_payload(OpCode code, std::span<const std::byte> payload) {
   if (payload.size() < sizeof(PathRecord)) {
     return false;
   }
-  const auto record = read_value<PathRecord>(payload.data());
+  const auto record = read_value<PathRecord>(payload);
   const std::uint64_t verb_bytes =
       (std::uint64_t(record.verb_count) + 3) & ~3ULL;
   if (record.verb_count == 0 || record.reserved[0] != 0 ||
@@ -227,7 +234,7 @@ bool is_valid_lines_payload(std::span<const std::byte> payload) {
   if (payload.size() < sizeof(LinesRecord)) {
     return false;
   }
-  const auto record = read_value<LinesRecord>(payload.data());
+  const auto record = read_value<LinesRecord>(payload);
   if (!is_finite(record.width) || record.width < 0 || record.cap > 2 ||
       record.reserved[0] != 0 || record.reserved[1] != 0 ||
       record.reserved[2] != 0 || record.count == 0 ||
@@ -247,7 +254,7 @@ bool is_valid_glyph_run_payload(std::span<const std::byte> payload) {
   if (payload.size() < sizeof(GlyphRunRecord)) {
     return false;
   }
-  const auto record = read_value<GlyphRunRecord>(payload.data());
+  const auto record = read_value<GlyphRunRecord>(payload);
   const std::uint64_t glyphs = record.glyph_count;
   const std::uint64_t text_padded =
       (std::uint64_t(record.text_bytes) + 3) & ~3ULL;
@@ -287,7 +294,7 @@ bool is_valid_list_payload(std::span<const std::byte> payload,
   if (payload.size() != sizeof(ListRecord)) {
     return false;
   }
-  const auto record = read_value<ListRecord>(payload.data());
+  const auto record = read_value<ListRecord>(payload);
   if (record.child >= child_count || !record.offset.is_finite()) {
     return false;
   }
@@ -310,7 +317,7 @@ bool is_valid_payload(OpCode code, std::span<const std::byte> payload,
       if (payload.size() != sizeof(RectRecord)) {
         return false;
       }
-      const auto record = read_value<RectRecord>(payload.data());
+      const auto record = read_value<RectRecord>(payload);
       return record.rect.is_finite() && is_valid(record.paint);
     }
     case OpCode::fill_rrect:
@@ -318,14 +325,14 @@ bool is_valid_payload(OpCode code, std::span<const std::byte> payload,
       if (payload.size() != sizeof(RRectRecord)) {
         return false;
       }
-      const auto record = read_value<RRectRecord>(payload.data());
+      const auto record = read_value<RRectRecord>(payload);
       return is_finite(record.rrect) && is_valid(record.paint);
     }
     case OpCode::fill_ring: {
       if (payload.size() != sizeof(RingRecord)) {
         return false;
       }
-      const auto record = read_value<RingRecord>(payload.data());
+      const auto record = read_value<RingRecord>(payload);
       return is_finite(record.outer) && is_finite(record.inner) &&
              is_valid(record.paint);
     }
@@ -339,7 +346,7 @@ bool is_valid_payload(OpCode code, std::span<const std::byte> payload,
       if (payload.size() != sizeof(ArcRecord)) {
         return false;
       }
-      const auto record = read_value<ArcRecord>(payload.data());
+      const auto record = read_value<ArcRecord>(payload);
       return record.oval.is_finite() && is_finite(record.start_deg) &&
              is_finite(record.sweep_deg) && is_valid(record.paint);
     }
@@ -349,7 +356,7 @@ bool is_valid_payload(OpCode code, std::span<const std::byte> payload,
       if (payload.size() != sizeof(ImageRecord)) {
         return false;
       }
-      const auto record = read_value<ImageRecord>(payload.data());
+      const auto record = read_value<ImageRecord>(payload);
       return record.image != 0 && record.alpha >= 0 && record.alpha <= 1 &&
              record.src.is_finite() && record.dst.is_finite();
     }
@@ -425,14 +432,14 @@ std::expected<void, Error> check_header(std::span<const std::byte> data,
     return invalid_list("display list shorter than its header");
   }
 
-  const std::byte* header = data.data();
+  const std::span<const std::byte> header = data.first(header_size);
   if (read_value<std::uint32_t>(header) != magic) {
     return invalid_list("not a display list");
   }
-  if (read_value<std::uint16_t>(header + 4) != DisplayList::version) {
+  if (read_value<std::uint16_t>(header, 4) != DisplayList::version) {
     return invalid_list("unsupported display list version");
   }
-  if (read_value<std::uint16_t>(header + 6) != 0) {
+  if (read_value<std::uint16_t>(header, 6) != 0) {
     return invalid_list("reserved header field not zero");
   }
   return {};
@@ -454,7 +461,7 @@ std::expected<void, Error> read_clip_rects(ByteReader& reader,
   if (!count_bytes) {
     return invalid_list("clip table truncated");
   }
-  const auto count = read_value<std::uint32_t>(count_bytes->data());
+  const auto count = read_value<std::uint32_t>(*count_bytes);
   const auto rect_bytes = reader.take(std::uint64_t(count) * sizeof(IntRect));
   if (!rect_bytes) {
     return invalid_list("clip table truncated");
@@ -481,7 +488,7 @@ std::expected<void, Error> read_clip_shapes(ByteReader& reader,
   if (!shape_count_bytes) {
     return invalid_list("clip table truncated");
   }
-  const auto shape_count = read_value<std::uint32_t>(shape_count_bytes->data());
+  const auto shape_count = read_value<std::uint32_t>(*shape_count_bytes);
   const auto shape_bytes =
       reader.take(std::uint64_t(shape_count) * sizeof(RRect));
   if (!shape_bytes) {
@@ -566,12 +573,12 @@ std::expected<std::uint32_t, Error> check_op_header(
   if (ops.size() - at < op_header_size) {
     return invalid_list("operation header truncated");
   }
-  const std::byte* op_header = ops.data() + at;
-  const auto size = read_value<std::uint32_t>(op_header + 4);
+  const std::span<const std::byte> op_header = ops.subspan(at, op_header_size);
+  const auto size = read_value<std::uint32_t>(op_header, 4);
   if (size % 4 != 0 || size > ops.size() - at - op_header_size) {
     return invalid_list("operation size invalid");
   }
-  const auto clip = read_value<std::uint32_t>(op_header + 8);
+  const auto clip = read_value<std::uint32_t>(op_header, 8);
   if (clip >= clip_count) {
     return invalid_list("clip index out of range");
   }
@@ -649,11 +656,11 @@ bool add_child_draws(std::uint64_t& drawn_units,
 Op::Op(const std::byte* header) : header_(header) {}
 
 OpCode Op::code() const {
-  return static_cast<OpCode>(read_value<std::uint16_t>(header_));
+  return static_cast<OpCode>(read_value<std::uint16_t>(op_span(header_)));
 }
 
 std::uint16_t Op::flags() const {
-  return read_value<std::uint16_t>(header_ + 2);
+  return read_value<std::uint16_t>(op_span(header_), 2);
 }
 
 QuarterTurn Op::turn() const { return static_cast<QuarterTurn>(flags() & 3U); }
@@ -663,11 +670,11 @@ float Op::false_bold_width() const {
 }
 
 std::uint32_t Op::clip_index() const {
-  return read_value<std::uint32_t>(header_ + 8);
+  return read_value<std::uint32_t>(op_span(header_), 8);
 }
 
 std::span<const std::byte> Op::payload() const {
-  return {header_ + op_header_size, read_value<std::uint32_t>(header_ + 4)};
+  return op_span(header_).subspan(op_header_size);
 }
 
 std::span<const Point> Op::points() const {
@@ -685,7 +692,7 @@ std::span<const Point> Op::path_points() const {
   // The points follow the verbs, written with memcpy as the record (as()).
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
   const auto* points = reinterpret_cast<const Point*>(
-      trailing<std::byte, PathRecord>(header_) + verb_bytes);
+      trailing<std::byte, PathRecord>(header_, verb_bytes));
   return {points, record.point_count};
 }
 
@@ -757,7 +764,7 @@ DisplayList::Iterator::Iterator(const std::byte* position)
 Op DisplayList::Iterator::operator*() const { return {position_}; }
 
 DisplayList::Iterator& DisplayList::Iterator::operator++() {
-  position_ += op_header_size + read_value<std::uint32_t>(position_ + 4);
+  position_ = std::to_address(op_span(position_).end());
   return *this;
 }
 
@@ -795,7 +802,7 @@ DisplayList::OpRange DisplayList::ops() const {
     return {};
   }
   return {.first = Iterator(ops_.data()),
-          .last = Iterator(ops_.data() + ops_.size())};
+          .last = Iterator(std::to_address(ops_.end()))};
 }
 
 std::uint32_t DisplayList::clip_count() const {
@@ -872,15 +879,15 @@ std::expected<DisplayListRef, Error> DisplayList::deserialize_nested(
     return std::unexpected(std::move(checked.error()));
   }
 
-  const std::byte* header = data.data();
+  const std::span<const std::byte> header = data.first(header_size);
   std::shared_ptr<DisplayList> list(new DisplayList());
-  list->bounds_ = read_value<Rect>(header + 8);
-  list->op_count_ = read_value<std::uint32_t>(header + 24);
-  const auto op_bytes = read_value<std::uint32_t>(header + 28);
-  const auto clip_count = read_value<std::uint32_t>(header + 32);
-  const auto image_count = read_value<std::uint32_t>(header + 36);
-  const auto font_count = read_value<std::uint32_t>(header + 40);
-  const auto child_count = read_value<std::uint32_t>(header + 44);
+  list->bounds_ = read_value<Rect>(header, 8);
+  list->op_count_ = read_value<std::uint32_t>(header, 24);
+  const auto op_bytes = read_value<std::uint32_t>(header, 28);
+  const auto clip_count = read_value<std::uint32_t>(header, 32);
+  const auto image_count = read_value<std::uint32_t>(header, 36);
+  const auto font_count = read_value<std::uint32_t>(header, 40);
+  const auto child_count = read_value<std::uint32_t>(header, 44);
   if (!list->bounds_.is_finite()) {
     return invalid_list("display list bounds not finite");
   }
@@ -919,7 +926,7 @@ std::expected<DisplayListRef, Error> DisplayList::deserialize_nested(
     if (!size) {
       return std::unexpected(size.error());
     }
-    const Op op(list->ops_.data() + at);
+    const Op op(std::span(list->ops_).subspan(at).data());
     if (auto checked = check_op(op, limits, use); !checked) {
       return std::unexpected(std::move(checked.error()));
     }
@@ -953,7 +960,7 @@ std::expected<DisplayListRef, Error> DisplayList::deserialize_nested(
       return invalid_list("child list truncated");
     }
     const auto child_bytes =
-        reader.take(read_value<std::uint32_t>(size_bytes->data()));
+        reader.take(read_value<std::uint32_t>(*size_bytes));
     if (!child_bytes) {
       return invalid_list("child list truncated");
     }

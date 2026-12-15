@@ -79,19 +79,19 @@ Cursor::Cursor(const gfx::Bitmap& bitmap, gfx::Point hotspot) {
                      static_cast<std::size_t>(height) * 4);
   const std::span<const std::uint8_t> bits = rgba.bits();
   for (std::int32_t y = 0; y < height; y++) {
-    const std::uint8_t* from =
-        bits.data() + (static_cast<std::size_t>(y) *
-                       static_cast<std::size_t>(rgba.bytes_per_row()));
-    std::uint8_t* to =
-        image->rgba.data() +
-        (static_cast<std::size_t>(y) * static_cast<std::size_t>(width) * 4);
-    for (std::int32_t x = 0; x < width; x++) {
-      to[0] = from[2];
-      to[1] = from[1];
-      to[2] = from[0];
-      to[3] = from[3];
-      from += 4;
-      to += 4;
+    const std::size_t row_bytes = static_cast<std::size_t>(width) * 4;
+    const std::span<const std::uint8_t> from =
+        bits.subspan(static_cast<std::size_t>(y) *
+                         static_cast<std::size_t>(rgba.bytes_per_row()),
+                     row_bytes);
+    const std::span<std::uint8_t> to =
+        std::span(image->rgba)
+            .subspan(static_cast<std::size_t>(y) * row_bytes, row_bytes);
+    for (std::size_t x = 0; x < row_bytes; x += 4) {
+      to[x] = from[x + 2];
+      to[x + 1] = from[x + 1];
+      to[x + 2] = from[x];
+      to[x + 3] = from[x + 3];
     }
   }
   shape_.image = std::move(image);
@@ -161,7 +161,8 @@ Cursor::Cursor(std::span<const std::uint8_t> cursor_data) {
       const auto bit = static_cast<std::uint8_t>(0x80 >> (x % 8));
       const bool black = (cursor_data[4 + byte] & bit) != 0;
       const bool shown = (cursor_data[36 + byte] & bit) != 0;
-      std::uint8_t* pixel = image->rgba.data() + ((y * 16 + x) * 4);
+      const std::span<std::uint8_t> pixel =
+          std::span(image->rgba).subspan((y * 16 + x) * 4, 4);
       const auto level = static_cast<std::uint8_t>(shown && !black ? 255 : 0);
       pixel[0] = level;
       pixel[1] = level;

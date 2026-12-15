@@ -99,10 +99,12 @@ Image Image::from_cpu_pixels(const gfx::extension::CpuPixels& pixels) {
   }
   const bool bgra = pixels.format == gfx::extension::PixelFormat::bgra8_premul;
   for (std::int32_t y = 0; y < pixels.height; y++) {
-    const std::byte* row =
-        pixels.bytes.data() + (static_cast<std::size_t>(y) * pixels.stride);
+    const std::span<const std::byte> row =
+        pixels.bytes.subspan(static_cast<std::size_t>(y) * pixels.stride,
+                             static_cast<std::size_t>(pixels.width) * 4);
     for (std::int32_t x = 0; x < pixels.width; x++) {
-      const std::byte* p = row + (static_cast<std::size_t>(x) * 4);
+      const std::span<const std::byte> p =
+          row.subspan(static_cast<std::size_t>(x) * 4, 4);
       const int c0 = static_cast<int>(p[0]);
       const int c1 = static_cast<int>(p[1]);
       const int c2 = static_cast<int>(p[2]);
@@ -148,9 +150,10 @@ Image Image::from_bitmap(const gfx::Bitmap& bitmap) {
   }
   for (std::int32_t y = 0; y < image.height(); y++) {
     for (std::int32_t x = 0; x < image.width(); x++) {
-      const std::uint8_t* p = bgra.data() +
-                              (static_cast<std::size_t>(y) * stride) +
-                              (static_cast<std::size_t>(x) * 4);
+      const std::span<const std::uint8_t> p =
+          std::span(bgra).subspan((static_cast<std::size_t>(y) * stride) +
+                                      (static_cast<std::size_t>(x) * 4),
+                                  4);
       image.set(x, y, {.r = p[2], .g = p[1], .b = p[0], .a = p[3]});
     }
   }
@@ -167,7 +170,8 @@ Rgba8 Image::at(std::int32_t x, std::int32_t y) const {
   if (x < 0 || y < 0 || x >= width_ || y >= height_) {
     return {};
   }
-  const std::uint8_t* p = bytes_.data() + offset(width_, x, y);
+  const std::span<const std::uint8_t> p =
+      std::span(bytes_).subspan(offset(width_, x, y), 4);
   return {.r = p[0], .g = p[1], .b = p[2], .a = p[3]};
 }
 
@@ -175,7 +179,8 @@ void Image::set(std::int32_t x, std::int32_t y, Rgba8 pixel) {
   if (x < 0 || y < 0 || x >= width_ || y >= height_) {
     return;
   }
-  std::uint8_t* p = bytes_.data() + offset(width_, x, y);
+  const std::span<std::uint8_t> p =
+      std::span(bytes_).subspan(offset(width_, x, y), 4);
   p[0] = pixel.r;
   p[1] = pixel.g;
   p[2] = pixel.b;
@@ -211,7 +216,8 @@ std::expected<Image, Error> decode_png(std::span<const std::byte> data) {
   }
   for (std::int32_t y = 0; y < image.height(); y++) {
     for (std::int32_t x = 0; x < image.width(); x++) {
-      const std::uint8_t* p = buffer.data() + offset(image.width(), x, y);
+      const std::span<const std::uint8_t> p =
+          std::span(buffer).subspan(offset(image.width(), x, y), 4);
       image.set(x, y, {.r = p[0], .g = p[1], .b = p[2], .a = p[3]});
     }
   }

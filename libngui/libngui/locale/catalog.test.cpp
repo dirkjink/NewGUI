@@ -6,6 +6,7 @@
 
 #include <libngui/locale/catalog.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -249,8 +250,9 @@ std::uint32_t word_at(const std::vector<std::byte>& file, std::size_t at) {
 void share_translation(std::vector<std::byte>& file, std::size_t entry,
                        std::size_t like) {
   const std::size_t translations = word_at(file, 16);
-  std::memcpy(file.data() + translations + (8 * entry),
-              file.data() + translations + (8 * like), 8);
+  const std::span<std::byte> table = std::span(file).subspan(translations);
+  std::ranges::copy(table.subspan(8 * like, 8),
+                    table.subspan(8 * entry, 8).begin());
 }
 
 TEST(CatalogTest, SharedStringsCannotMultiplyTheMemory) {

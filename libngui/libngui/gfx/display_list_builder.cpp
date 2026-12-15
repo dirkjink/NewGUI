@@ -323,7 +323,8 @@ std::size_t DisplayListBuilder::begin_op(OpCode code, std::uint32_t clip,
 void DisplayListBuilder::write(std::size_t offset, const void* data,
                                std::size_t size) {
   if (size > 0) {
-    std::memcpy(list_->ops_.data() + offset, data, size);
+    std::memcpy(std::span(list_->ops_).subspan(offset, size).data(), data,
+                size);
   }
 }
 

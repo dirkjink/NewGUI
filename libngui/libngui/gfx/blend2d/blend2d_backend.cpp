@@ -43,7 +43,6 @@
 #include <libngui/gfx/extension/native_window.hpp>
 #include <libngui/gfx/image_registry.hpp>
 #include <libngui/gfx/rrect.hpp>
-#include <libngui/private/byte_view.hpp>
 
 namespace ngui::gfx {
 
@@ -332,21 +331,26 @@ void add_rrect(BLPath& path, const RRect& rrect) {
 // memory), premultiplied as Skia does it: (c * a + 127) / 255.
 void premultiply_pixels(const extension::PixelData& pixels,
                         const BLImageData& data) {
-  for (std::int32_t y = 0; y < pixels.height; y++) {
-    const std::uint8_t* from =
-        pixels.bytes.data() + (static_cast<std::size_t>(y) * pixels.stride);
-    auto* to = static_cast<std::uint8_t*>(data.pixelData) + (y * data.stride);
-    for (std::int32_t x = 0; x < pixels.width; x++) {
-      const std::uint32_t alpha = from[3];
+  // The image was made with the size of the pixels, so its stride is
+  // positive and its rows hold them.
+  const auto stride = static_cast<std::size_t>(data.stride);
+  const std::span<std::uint8_t> image(
+      static_cast<std::uint8_t*>(data.pixelData),
+      stride * static_cast<std::size_t>(pixels.height));
+  const std::size_t row_bytes = static_cast<std::size_t>(pixels.width) * 4;
+  for (std::size_t y = 0; std::cmp_less(y, pixels.height); y++) {
+    const std::span<const std::uint8_t> from =
+        pixels.bytes.subspan(y * pixels.stride, row_bytes);
+    const std::span<std::uint8_t> to = image.subspan(y * stride, row_bytes);
+    for (std::size_t x = 0; x < row_bytes; x += 4) {
+      const std::uint32_t alpha = from[x + 3];
       const auto premultiply = [alpha](std::uint32_t value) {
         return static_cast<std::uint8_t>((value * alpha + 127) / 255);
       };
-      to[0] = premultiply(from[2]);
-      to[1] = premultiply(from[1]);
-      to[2] = premultiply(from[0]);
-      to[3] = static_cast<std::uint8_t>(alpha);
-      from += 4;
-      to += 4;
+      to[x] = premultiply(from[x + 2]);
+      to[x + 1] = premultiply(from[x + 1]);
+      to[x + 2] = premultiply(from[x]);
+      to[x + 3] = static_cast<std::uint8_t>(alpha);
     }
   }
 }
@@ -880,8 +884,9 @@ std::expected<std::vector<std::byte>, Error> Blend2DBackend::encode_png(
       image.writeToData(encoded, codec) != BL_SUCCESS) {
     return failure(ErrorCode::io_error, "Blend2D cannot encode the PNG");
   }
-  const auto* bytes = ngui::details::byte_pointer<std::byte>(encoded.data());
-  return std::vector<std::byte>(bytes, bytes + encoded.size());
+  const std::span<const std::byte> bytes =
+      std::as_bytes(std::span(encoded.data(), encoded.size()));
+  return std::vector<std::byte>(bytes.begin(), bytes.end());
 }
 
 extension::Caps Blend2DBackend::capabilities() const {

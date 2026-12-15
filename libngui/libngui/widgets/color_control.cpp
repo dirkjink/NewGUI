@@ -885,7 +885,7 @@ std::expected<void, Error> ColorControl::perform_accessible_action(
     const std::string digits(value->substr(1 + (2 * i), 2));
     char* end = nullptr;
     const long component = std::strtol(digits.c_str(), &end, 16);
-    if (end != digits.c_str() + 2) {
+    if (end - digits.c_str() != 2) {
       return failure(ErrorCode::invalid_argument,
                      "SetValue needs a \"value\" as #rrggbb");
     }

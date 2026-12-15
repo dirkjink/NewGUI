@@ -42,7 +42,8 @@ std::vector<std::uint8_t> rgba_of(std::string_view name) {
   const std::span<const std::uint8_t> bits = std::as_const(icon).bits();
   for (std::size_t y = 0; y < 64; y++) {
     for (std::size_t x = 0; x < 64; x++) {
-      const std::uint8_t* pixel = bits.data() + (y * row) + (x * 4);
+      const std::span<const std::uint8_t> pixel =
+          bits.subspan((y * row) + (x * 4), 4);
       rgba.insert(rgba.end(), {pixel[2], pixel[1], pixel[0], pixel[3]});
     }
   }

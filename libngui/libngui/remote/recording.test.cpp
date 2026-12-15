@@ -19,6 +19,7 @@
 #include <ios>
 #include <iterator>
 #include <memory>
+#include <span>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -172,8 +173,8 @@ std::vector<std::byte> read_bytes(const std::filesystem::path& path) {
   std::ifstream file(path, std::ios::binary);
   std::vector<char> chars((std::istreambuf_iterator<char>(file)),
                           std::istreambuf_iterator<char>());
-  return {ngui::details::byte_pointer<std::byte>(chars.data()),
-          ngui::details::byte_pointer<std::byte>(chars.data()) + chars.size()};
+  const std::span<const std::byte> bytes = std::as_bytes(std::span(chars));
+  return {bytes.begin(), bytes.end()};
 }
 
 bool contains(const std::vector<std::byte>& bytes, std::string_view text) {

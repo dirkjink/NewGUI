@@ -820,10 +820,14 @@ void SkiaBackend::Data::draw_glyph_run(SkCanvas* canvas, const Op& op,
   SkTextBlobBuilder builder;
   const SkTextBlobBuilder::RunBuffer& run =
       builder.allocRunPos(font, static_cast<int>(glyphs.size()));
-  for (std::size_t i = 0; i < glyphs.size(); i++) {
-    run.glyphs[i] = static_cast<SkGlyphID>(glyphs[i]);
-    run.points()[i] = {.fX = positions[i].x, .fY = positions[i].y};
-  }
+  std::ranges::transform(
+      glyphs, std::span(run.glyphs, glyphs.size()).begin(),
+      [](std::uint32_t glyph) { return static_cast<SkGlyphID>(glyph); });
+  std::ranges::transform(positions,
+                         std::span(run.points(), positions.size()).begin(),
+                         [](const Point& position) {
+                           return SkPoint{.fX = position.x, .fY = position.y};
+                         });
   const sk_sp<SkTextBlob> blob = builder.make();
   SkPaint paint;
   paint.setColor4f(to_sk_color(record.color), nullptr);
@@ -913,8 +917,9 @@ std::expected<std::vector<std::byte>, Error> SkiaBackend::encode_png(
     return failure(ErrorCode::io_error, "Skia cannot encode the PNG");
   }
   const sk_sp<SkData> data = stream.detachAsData();
-  const auto* bytes = static_cast<const std::byte*>(data->data());
-  return std::vector<std::byte>(bytes, bytes + data->size());
+  const std::span<const std::byte> bytes(
+      static_cast<const std::byte*>(data->data()), data->size());
+  return std::vector<std::byte>(bytes.begin(), bytes.end());
 }
 
 void SkiaBackend::set_blending(extension::Blending blending) {

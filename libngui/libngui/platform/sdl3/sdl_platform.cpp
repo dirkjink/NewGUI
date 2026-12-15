@@ -1942,23 +1942,27 @@ std::vector<extension::DisplayInfo> SdlPlatform::displays() const {
   return data_->on_main([] {
     std::vector<extension::DisplayInfo> displays;
     int count = 0;
-    SDL_DisplayID* ids = SDL_GetDisplays(&count);
+    SDL_DisplayID* list = SDL_GetDisplays(&count);
+    const std::span<const SDL_DisplayID> ids =
+        list != nullptr && count > 0
+            ? std::span(list, static_cast<std::size_t>(count))
+            : std::span<const SDL_DisplayID>();
     const SDL_DisplayID primary = SDL_GetPrimaryDisplay();
-    for (int i = 0; i < count && ids != nullptr; i++) {
+    for (const SDL_DisplayID id : ids) {
       SDL_Rect bounds{};
-      if (!SDL_GetDisplayBounds(ids[i], &bounds)) {
+      if (!SDL_GetDisplayBounds(id, &bounds)) {
         continue;
       }
-      const float scale = SDL_GetDisplayContentScale(ids[i]);
+      const float scale = SDL_GetDisplayContentScale(id);
       extension::DisplayInfo display{
           .frame = {static_cast<float>(bounds.x), static_cast<float>(bounds.y),
                     static_cast<float>(bounds.x + bounds.w),
                     static_cast<float>(bounds.y + bounds.h)},
           .scale = scale > 0 ? scale : 1,
-          .primary = ids[i] == primary};
+          .primary = id == primary};
       // without the system's panels (GNOME's top bar, a task bar)
       SDL_Rect usable{};
-      if (SDL_GetDisplayUsableBounds(ids[i], &usable) && usable.w > 0 &&
+      if (SDL_GetDisplayUsableBounds(id, &usable) && usable.w > 0 &&
           usable.h > 0) {
         display.usable = {static_cast<float>(usable.x),
                           static_cast<float>(usable.y),
@@ -1971,7 +1975,7 @@ std::vector<extension::DisplayInfo> SdlPlatform::displays() const {
         displays.push_back(display);
       }
     }
-    SDL_free(ids);
+    SDL_free(list);
     return displays;
   });
 }
@@ -2230,6 +2234,8 @@ struct FileDialogRequest {
       return;
     }
     std::vector<std::string> paths;
+    // SDL's list of paths ends with a null pointer.
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
     for (const char* const* file = files; *file != nullptr; file++) {
       paths.emplace_back(*file);
     }
@@ -2542,19 +2548,23 @@ std::expected<extension::ClipboardData, Error> SdlPlatform::clipboard() const {
 
     std::size_t count = 0;
     char** mime_types = SDL_GetClipboardMimeTypes(&count);
-    for (std::size_t i = 0; mime_types != nullptr && i < count; i++) {
-      const std::string_view mime(mime_types[i]);
+    const std::span<char* const> types = mime_types != nullptr
+                                             ? std::span(mime_types, count)
+                                             : std::span<char* const>();
+    for (const char* type : types) {
+      const std::string_view mime(type);
       if (is_text_mime_type(mime)) {
         continue;
       }
       std::size_t size = 0;
-      void* data = SDL_GetClipboardData(mime_types[i], &size);
+      void* data = SDL_GetClipboardData(type, &size);
       if (data == nullptr) {
         continue;
       }
-      const auto* bytes = static_cast<const std::byte*>(data);
+      const std::span<const std::byte> bytes(
+          static_cast<const std::byte*>(data), size);
       result.emplace_back(std::string(mime),
-                          std::vector<std::byte>(bytes, bytes + size));
+                          std::vector<std::byte>(bytes.begin(), bytes.end()));
       SDL_free(data);
     }
     SDL_free(static_cast<void*>(mime_types));

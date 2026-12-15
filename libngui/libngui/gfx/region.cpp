@@ -14,9 +14,11 @@
 #include <libngui/gfx/region.hpp>
 
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <span>
 
 #include <libngui/gfx/int_rect.hpp>
 #include <libngui/gfx/point.hpp>
@@ -32,6 +34,11 @@ inline void offset_rect(ClippingRect& rect, std::int32_t x, std::int32_t y) {
   rect.top += y;
   rect.right += x;
   rect.bottom += y;
+}
+
+// The \a count rectangles of a region's buffer \a data.
+std::span<ClippingRect> rectangles(ClippingRect* data, std::int32_t count) {
+  return {data, static_cast<std::size_t>(count)};
 }
 
 }  // namespace
@@ -138,7 +145,7 @@ void Region::set(const IntRect& rect) {
 
   if (!rect.is_empty() && data_ != nullptr) {
     count_ = 1;
-    data_[0] = bounds_ = convert_to_internal(rect);
+    *data_ = bounds_ = convert_to_internal(rect);
   } else {
     make_empty();
   }
@@ -182,7 +189,8 @@ IntRect Region::frame() const { return convert_from_internal(bounds_); }
 
 IntRect Region::rect_at(std::int32_t index) const {
   if (index >= 0 && index < count_) {
-    return convert_from_internal(data_[index]);
+    return convert_from_internal(
+        rectangles(data_, count_)[static_cast<std::size_t>(index)]);
   }
 
   return IntRect{.x0 = 0, .y0 = 0, .x1 = 0, .y1 = 0};
@@ -232,8 +240,8 @@ void Region::offset_by(std::int32_t x, std::int32_t y) {
 
   if (count_ > 0) {
     if (data_ != &bounds_) {
-      for (std::int32_t i = 0; i < count_; i++) {
-        offset_rect(data_[i], x, y);
+      for (ClippingRect& rect : rectangles(data_, count_)) {
+        offset_rect(rect, x, y);
       }
     }
 
@@ -353,7 +361,7 @@ bool Region::set_size(std::int32_t new_size) {
     if (data_ == &bounds_) {
       data_ = static_cast<ClippingRect*>(
           malloc(static_cast<std::size_t>(new_size) * sizeof(ClippingRect)));
-      data_[0] = bounds_;
+      *data_ = bounds_;
     } else if (data_ != nullptr) {
       auto* resized_data = static_cast<ClippingRect*>(realloc(
           data_, static_cast<std::size_t>(new_size) * sizeof(ClippingRect)));

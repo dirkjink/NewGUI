@@ -376,7 +376,7 @@ const Record& Op::as() const {
   // implicitly creates the record there (C++20, P0593); it is 4-byte
   // aligned like every record.
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-  return *reinterpret_cast<const Record*>(header_ + op_header_size);
+  return *reinterpret_cast<const Record*>(payload().data());
 }
 
 static_assert(sizeof(GradientRecord) == 100);

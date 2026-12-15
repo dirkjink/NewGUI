@@ -15,6 +15,7 @@
 #include <cstdlib>
 #include <format>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -92,9 +93,12 @@ struct Options {
 // Reads the options into \a options; the exit status when an option ends
 // the program (-l, -h or an unknown one), else nothing.
 std::optional<int> read_options(int argc, char** argv, Options& options) {
+  const std::span<char* const> arguments(argv, static_cast<std::size_t>(argc));
   int& at = options.at;
-  for (; at < argc && argv[at][0] == '-'; at++) {
-    const std::string_view option = argv[at];
+  for (; at < argc && std::string_view(arguments[static_cast<std::size_t>(at)])
+                          .starts_with('-');
+       at++) {
+    const std::string_view option = arguments[static_cast<std::size_t>(at)];
     if (option == "-s") {
       options.silent = true;
     } else if (option == "-o") {
@@ -166,7 +170,11 @@ int run(int argc, char** argv) {
     return 2;
   }
 
-  const std::vector<std::string> words(argv + at + 1, argv + argc);
+  const std::span<char* const> arguments(argv, static_cast<std::size_t>(argc));
+  const std::span<char* const> command =
+      arguments.subspan(static_cast<std::size_t>(at) + 1);
+  const std::vector<std::string> words(command.begin(), command.end());
+  const char* application = arguments[static_cast<std::size_t>(at)];
   const auto message = remote::details::parse_hey_command(words);
   if (!message.has_value()) {
     if (!silent) {
@@ -176,12 +184,12 @@ int run(int argc, char** argv) {
     return 2;
   }
   const std::vector<remote::Endpoint> targets =
-      matching(remote::list_applications(), argv[at]);
+      matching(remote::list_applications(), application);
   if (targets.empty()) {
     if (!silent) {
       std::fputs(std::format("ngui-hey: no application \"{}\" allows remote "
                              "control (see ngui-hey -l)\n",
-                             argv[at])
+                             application)
                      .c_str(),
                  stderr);
     }

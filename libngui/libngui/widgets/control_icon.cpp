@@ -25,6 +25,7 @@
 #include <expected>
 #include <limits>
 #include <memory>
+#include <span>
 #include <utility>
 
 namespace ngui::widgets::details {
@@ -55,7 +56,7 @@ std::expected<std::unique_ptr<gfx::Bitmap>, Error> to_rgba32(
 // \a keep_aspect the same margin cut from every side (Haiku's _TrimBitmap()).
 std::expected<std::unique_ptr<gfx::Bitmap>, Error> trimmed_bitmap(
     const gfx::Bitmap& bitmap, bool keep_aspect) {
-  const std::uint8_t* bits = bitmap.bits().data();
+  const std::span<const std::uint8_t> bits = bitmap.bits();
   const std::int32_t bpr = bitmap.bytes_per_row();
   // NewGUI: the pixel counts instead of bounds().width(), which can lose a
   // pixel away from 0, 0
@@ -67,7 +68,8 @@ std::expected<std::unique_ptr<gfx::Bitmap>, Error> trimmed_bitmap(
   std::int32_t bottom = -1;
   for (std::int32_t y = 0; y < height; y++) {
     for (std::int32_t x = 0; x < width; x++) {
-      if (bits[(y * bpr) + (x * 4) + 3] != 0) {
+      const std::int32_t alpha_at = (y * bpr) + (x * 4) + 3;
+      if (bits[static_cast<std::size_t>(alpha_at)] != 0) {
         left = std::min(left, x);
         right = std::max(right, x);
         top = std::min(top, y);
@@ -96,13 +98,14 @@ std::expected<std::unique_ptr<gfx::Bitmap>, Error> trimmed_bitmap(
   if (!trimmed->is_valid()) {
     return failure(ErrorCode::out_of_memory, "no bitmap for the icon");
   }
-  std::uint8_t* dst = trimmed->bits().data();
+  const std::span<std::uint8_t> dst = trimmed->bits();
   const std::int32_t dst_bpr = trimmed->bytes_per_row();
+  const auto row_bytes = static_cast<std::size_t>(right - left + 1) * 4;
   for (std::int32_t y = top; y <= bottom; y++) {
-    std::memcpy(dst + static_cast<std::ptrdiff_t>((y - top) * dst_bpr),
-                bits + static_cast<std::ptrdiff_t>(y * bpr) +
-                    static_cast<std::ptrdiff_t>(left * 4),
-                static_cast<std::size_t>(right - left + 1) * 4);
+    const std::int32_t from = (y * bpr) + (left * 4);
+    const std::int32_t to = (y - top) * dst_bpr;
+    std::ranges::copy(bits.subspan(static_cast<std::size_t>(from), row_bytes),
+                      dst.subspan(static_cast<std::size_t>(to)).begin());
   }
   return trimmed;
 }
@@ -112,30 +115,34 @@ std::uint8_t to_byte(float value) {
   return static_cast<std::uint8_t>(std::clamp(value, 0.0F, 255.0F));
 }
 
-// Line \a y of \a bits, \a bpr bytes per row; none without bits.
-std::uint8_t* row_at(std::uint8_t* bits, std::int32_t y, std::int32_t bpr) {
-  return bits != nullptr ? bits + static_cast<std::ptrdiff_t>(y * bpr)
-                         : nullptr;
+// Line \a y of \a bits and the lines after it, \a bpr bytes per row; none
+// without bits.
+template <typename Byte>
+std::span<Byte> row_at(std::span<Byte> bits, std::int32_t y, std::int32_t bpr) {
+  return bits.empty() ? bits
+                      : bits.subspan(static_cast<std::size_t>(y) *
+                                     static_cast<std::size_t>(bpr));
 }
 
 // make_bitmaps(): one line of \a pixels pixels from \a f_row into the normal
-// line \a n_row and, if there, the clicked, disabled and disabled clicked
+// line \a n_row and, if not empty, the clicked, disabled and disabled clicked
 // lines.
-void derive_row(const std::uint8_t* f_row, std::uint8_t* n_row,
-                std::uint8_t* c_row, std::uint8_t* d_row, std::uint8_t* dc_row,
+void derive_row(std::span<const std::uint8_t> f_row,
+                std::span<std::uint8_t> n_row, std::span<std::uint8_t> c_row,
+                std::span<std::uint8_t> d_row, std::span<std::uint8_t> dc_row,
                 std::int32_t pixels) {
   for (std::int32_t x = 0; x < pixels; x++) {
-    const std::int32_t offset = 4 * x;
-    const std::uint8_t* f = f_row + offset;
-    std::uint8_t* n = n_row + offset;
+    const std::size_t offset = static_cast<std::size_t>(x) * 4;
+    const std::span<const std::uint8_t> f = f_row.subspan(offset, 4);
+    const std::span<std::uint8_t> n = n_row.subspan(offset, 4);
     n[0] = f[0];
     n[1] = f[1];
     n[2] = f[2];
     n[3] = f[3];
 
     // clicked bits are darker (lame method...)
-    if (c_row != nullptr) {
-      std::uint8_t* c = c_row + offset;
+    if (!c_row.empty()) {
+      const std::span<std::uint8_t> c = c_row.subspan(offset, 4);
       c[0] = to_byte(static_cast<float>(n[0]) * 0.8F);
       c[1] = to_byte(static_cast<float>(n[1]) * 0.8F);
       c[2] = to_byte(static_cast<float>(n[2]) * 0.8F);
@@ -143,8 +150,8 @@ void derive_row(const std::uint8_t* f_row, std::uint8_t* n_row,
     }
 
     // disabled bits have less opacity
-    if (d_row != nullptr) {
-      std::uint8_t* d = d_row + offset;
+    if (!d_row.empty()) {
+      const std::span<std::uint8_t> d = d_row.subspan(offset, 4);
       // A whole gray value, as in Haiku.
       // NOLINTBEGIN(bugprone-integer-division)
       const auto gray =
@@ -156,8 +163,8 @@ void derive_row(const std::uint8_t* f_row, std::uint8_t* n_row,
       d[3] = to_byte(static_cast<float>(f[3]) * 0.3F);
 
       // disabled bits have less contrast (lame method...)
-      if (dc_row != nullptr) {
-        std::uint8_t* dc = dc_row + offset;
+      if (!dc_row.empty()) {
+        const std::span<std::uint8_t> dc = dc_row.subspan(offset, 4);
         dc[0] = to_byte(static_cast<float>(d[0]) * 0.8F);
         dc[1] = to_byte(static_cast<float>(d[1]) * 0.8F);
         dc[2] = to_byte(static_cast<float>(d[2]) * 0.8F);
@@ -266,13 +273,15 @@ std::expected<void, Error> ControlIcon::make_bitmaps(const gfx::Bitmap& bitmap,
     return failure(ErrorCode::out_of_memory, "no bitmap for the icon");
   }
 
-  const std::uint8_t* bits = bitmap.bits().data();
-  std::uint8_t* n_bits = normal->bits().data();
-  std::uint8_t* d_bits =
-      disabled != nullptr ? disabled->bits().data() : nullptr;
-  std::uint8_t* c_bits = clicked != nullptr ? clicked->bits().data() : nullptr;
-  std::uint8_t* dc_bits =
-      disabled_clicked != nullptr ? disabled_clicked->bits().data() : nullptr;
+  // Empty for the bitmaps not made.
+  const auto bits_of = [](const std::unique_ptr<gfx::Bitmap>& made) {
+    return made != nullptr ? made->bits() : std::span<std::uint8_t>();
+  };
+  const std::span<const std::uint8_t> bits = bitmap.bits();
+  const std::span<std::uint8_t> n_bits = normal->bits();
+  const std::span<std::uint8_t> d_bits = bits_of(disabled);
+  const std::span<std::uint8_t> c_bits = bits_of(clicked);
+  const std::span<std::uint8_t> dc_bits = bits_of(disabled_clicked);
   const std::int32_t nbpr = normal->bytes_per_row();
   const std::int32_t fbpr = bitmap.bytes_per_row();
   // NewGUI: the pixel counts instead of bounds().width(), which can lose a
@@ -283,8 +292,7 @@ std::expected<void, Error> ControlIcon::make_bitmaps(const gfx::Bitmap& bitmap,
       std::min(bitmap.pixel_height(), normal->pixel_height());
   // transparent version (B_RGBA32: blue, green, red, alpha)
   for (std::int32_t y = 0; y < lines; y++) {
-    derive_row(bits + static_cast<std::ptrdiff_t>(y * fbpr),
-               n_bits + static_cast<std::ptrdiff_t>(y * nbpr),
+    derive_row(row_at(bits, y, fbpr), row_at(n_bits, y, nbpr),
                row_at(c_bits, y, nbpr), row_at(d_bits, y, nbpr),
                row_at(dc_bits, y, nbpr), pixels);
   }
