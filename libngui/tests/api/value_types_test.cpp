@@ -7,6 +7,7 @@
 // The small value types of the core API and their accessors: what they
 // compare, what they keep and what they answer when empty.
 
+#include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/error.hpp>
 #include <libngui/interface_defs.hpp>
@@ -146,6 +147,36 @@ TEST(ValueTypesTest, FiltersTablesAndTypesTellWhatTheyWereGiven) {
   EXPECT_TRUE(scripting_result(Message(msg_reply)).has_value());
   EXPECT_TRUE(type.type().empty());
   EXPECT_FALSE(type.init_check().has_value());
+}
+
+TEST(ValueTypesTest, AModalWindowIsADialogToAssistiveTechnology) {
+  // What is tested: get_accessible_info() of a window with the modal_app
+  // feel, of one with the normal feel, and with nullptr.
+  // Success criteria: The modal window is a dialog with the modal state;
+  // the normal one a window without it; both named by their titles;
+  // nullptr is ignored.
+  // Why it matters: A screen reader tells the user that a dialog waits
+  // for an answer and keeps them in it.
+  //
+  // Given
+  Window modal({0, 0, 100, 100}, "Question", WindowLook::modal, WindowFlags());
+  modal.set_feel(WindowFeel::modal_app);
+  const Window normal({0, 0, 100, 100}, "Document");
+  accessibility::AccessibleInfo modal_info;
+  accessibility::AccessibleInfo normal_info;
+
+  // When
+  modal.get_accessible_info(&modal_info);
+  normal.get_accessible_info(&normal_info);
+  normal.get_accessible_info(nullptr);
+
+  // Then
+  EXPECT_EQ(modal_info.role, accessibility::AccessibleRole::dialog);
+  EXPECT_TRUE(modal_info.states.has(accessibility::AccessibleState::modal));
+  EXPECT_EQ(modal_info.name, "Question");
+  EXPECT_EQ(normal_info.role, accessibility::AccessibleRole::window);
+  EXPECT_FALSE(normal_info.states.has(accessibility::AccessibleState::modal));
+  EXPECT_EQ(normal_info.name, "Document");
 }
 
 }  // namespace

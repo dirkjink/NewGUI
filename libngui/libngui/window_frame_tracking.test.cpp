@@ -578,4 +578,38 @@ TEST(WindowFrameTrackingTest, AssistiveTechnologyGetsBoundsInsideTheFrame) {
   }
 }
 
+TEST(WindowFrameTrackingTest,
+     ANewTitleRedrawsTheFrameAndTheSameLookChangesNothing) {
+  // What is tested: A window with NewGUI's frame: set_title() to "Ring
+  //   again" and back to "Ring"; then set_look() to the look it has.
+  // Success criteria: The platform's window has the last title; the
+  //   title change draws a new frame (the title bar shows the title); the
+  //   same look keeps the frame layout as it was.
+  // Why it matters: NewGUI's frame draws the title itself, so a new title
+  //   must reach the decorator and the screen; ported code sets the look
+  //   it already has, which must not rebuild the frame.
+  //
+  // Given
+  const TestEnvironment environment;
+  const RingFrame look;
+  RingApp app;
+  const std::size_t frames = app.platform()->count_frames();
+  const platform::extension::WindowFrameLayout layout =
+      app.platform()->frame_layout();
+
+  // When
+  (void)app.window().find("probe").run([](View& view) {
+    view.window()->set_title("Ring again");
+    view.window()->set_title("Ring");
+    view.window()->set_look(WindowLook::titled);
+  });
+  (void)app.drive().wait_for_idle();
+
+  // Then
+  EXPECT_EQ(app.platform()->title(), "Ring");
+  EXPECT_GT(app.platform()->count_frames(), frames);
+  EXPECT_EQ(app.platform()->frame_layout().content_offset,
+            layout.content_offset);
+}
+
 }  // namespace
