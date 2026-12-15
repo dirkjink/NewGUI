@@ -15,6 +15,7 @@
 #include <fstream>
 #include <ios>
 #include <iterator>
+#include <limits>
 #include <optional>
 #include <span>
 #include <string>
@@ -855,6 +856,120 @@ TEST(IconUtilsTest, FilesThatAreNoIconsAreNotRead) {
   EXPECT_EQ(good.size(), red_square.size());
   std::error_code ignored;
   std::filesystem::remove_all(folder, ignored);
+}
+
+// An SVG of 10 × 10 with a circle of radius 0 at (\a cx, \a cy), as written,
+// under \a transform.
+std::string dot(std::string_view cx, std::string_view cy,
+                std::string_view transform = "") {
+  return std::string(R"(<svg xmlns="http://www.w3.org/2000/svg" width="10")"
+                     R"( height="10"><circle id="dot" r="0" cx=")") +
+         std::string(cx) + R"(" cy=")" + std::string(cy) + R"(" transform=")" +
+         std::string(transform) + R"("/></svg>)";
+}
+
+TEST(IconUtilsTest, CircleCentersAreReadAsSvgNumbers) {
+  // What is tested: LunaSvgRenderer::circle_center() of circles of radius
+  // 0 whose center is written with white space, a plus sign, "px", a
+  // decimal point first, exponents with and without a sign; written as
+  // something that is no user unit ("2em", "1.2.3", "3e", "-", "1e31");
+  // moved beyond float by a transform; and asked for bitmaps of no size,
+  // of a NaN size and of a size beyond int.
+  // Success criteria: The numbers give their value in the bitmap of
+  // 10 × 10 ((2, 2.5) for " 2 " and "+2.5px", (0.5, 30) for ".5" and
+  // "3e1", (0.3, 10) for "3E-1" and "1e+1"); the others are bad_data; the
+  // sizes are invalid_argument.
+  // Why it matters: A cursor's hot spot is such a circle (Cursor::from_svg());
+  // SVG numbers must be read without the locale, and a center that cannot
+  // be told must be an error, not a wrong hot spot.
+  //
+  // Given
+  const svg::LunaSvgRenderer renderer;
+  const auto center = [&renderer](const std::string& svg,
+                                  gfx::Size size = {10, 10}) {
+    return renderer.circle_center(bytes(svg), "dot", size);
+  };
+  const auto code_of = [](const auto& result) {
+    return result.has_value() ? std::optional<ErrorCode>()
+                              : result.error().code;
+  };
+  const auto point_of = [](const auto& result) {
+    return result.has_value() && result->has_value() ? **result
+                                                     : gfx::Point{-1, -1};
+  };
+  const float nan = std::numeric_limits<float>::quiet_NaN();
+
+  // When / Then
+  EXPECT_EQ(point_of(center(dot(" 2 ", "+2.5px"))), (gfx::Point{2, 2.5F}));
+  EXPECT_EQ(point_of(center(dot(".5", "3e1"))), (gfx::Point{0.5F, 30}));
+  EXPECT_EQ(point_of(center(dot("3E-1", "1e+1"))), (gfx::Point{0.3F, 10}));
+  for (const std::string_view bad : {"2em", "1.2.3", "3e", "-", "1e31"}) {
+    EXPECT_EQ(code_of(center(dot(bad, "1"))), ErrorCode::bad_data) << bad;
+  }
+  EXPECT_EQ(code_of(center(dot("1e20", "1", "scale(1e30)"))),
+            ErrorCode::bad_data);
+  EXPECT_EQ(code_of(center(dot("1", "1"), {0, 10})),
+            ErrorCode::invalid_argument);
+  EXPECT_EQ(code_of(center(dot("1", "1"), {10, nan})),
+            ErrorCode::invalid_argument);
+  EXPECT_EQ(code_of(center(dot("1", "1"), {3e9F, 10})),
+            ErrorCode::invalid_argument);
+  EXPECT_EQ(code_of(center(dot("1", "1"), {10, 3e9F})),
+            ErrorCode::invalid_argument);
+  EXPECT_EQ(code_of(renderer.circle_center({}, "dot", {10, 10})),
+            ErrorCode::bad_data);
+}
+
+TEST(IconUtilsTest, NestedSvgElementsAreCounted) {
+  // What is tested: intrinsic_size() and render() of an SVG with nine
+  // nested <svg> elements, and of one with eight and names that only
+  // start like it ("<svgA", "<svg1", "<svg_", "<svg:", "<svg-", "<svg.",
+  // "<svgz") in a comment; intrinsic_size() of nothing.
+  // Success criteria: Nine <svg> elements are bad_data for both; the
+  // other names do not count, so eight elements and the comment are read
+  // (10 × 10) and drawn; nothing is bad_data.
+  // Why it matters: lunasvg's work grows exponentially with nested <svg>
+  // elements (found by the fuzz target SvgCursor); the count must not
+  // refuse icons for names that merely start with "svg".
+  //
+  // Given
+  const svg::LunaSvgRenderer renderer;
+  const auto nested = [](int count, std::string_view comment) {
+    std::string text = std::string("<!--") + std::string(comment) + "-->";
+    for (int i = 0; i < count; i++) {
+      text += R"(<svg xmlns="http://www.w3.org/2000/svg" width="10")"
+              R"( height="10">)";
+    }
+    text += R"(<rect width="10" height="10" fill="#ff0000"/>)";
+    for (int i = 0; i < count; i++) {
+      text += "</svg>";
+    }
+    return text;
+  };
+  const std::string nine = nested(9, "");
+  const std::string eight =
+      nested(8, "<svgA <svg1 <svg_ <svg: <svg- <svg. <svgz");
+  gfx::Bitmap bitmap({0, 0, 10, 10}, gfx::ColorSpace::rgba32);
+  gfx::Bitmap refused({0, 0, 10, 10}, gfx::ColorSpace::rgba32);
+
+  // When
+  const auto nine_size = renderer.intrinsic_size(bytes(nine));
+  const auto nine_drawn = renderer.render(bytes(nine), refused);
+  const auto eight_size = renderer.intrinsic_size(bytes(eight));
+  const auto eight_drawn = renderer.render(bytes(eight), bitmap);
+  const auto empty_size = renderer.intrinsic_size({});
+
+  // Then
+  ASSERT_FALSE(nine_size.has_value());
+  EXPECT_EQ(nine_size.error().code, ErrorCode::bad_data);
+  ASSERT_FALSE(nine_drawn.has_value());
+  EXPECT_EQ(nine_drawn.error().code, ErrorCode::bad_data);
+  ASSERT_TRUE(eight_size.has_value()) << eight_size.error().message;
+  EXPECT_EQ(*eight_size, (gfx::Size{10, 10}));
+  EXPECT_TRUE(eight_drawn.has_value());
+  EXPECT_EQ(pixel(bitmap, 5, 5), (std::array<std::uint8_t, 4>{0, 0, 255, 255}));
+  ASSERT_FALSE(empty_size.has_value());
+  EXPECT_EQ(empty_size.error().code, ErrorCode::bad_data);
 }
 
 }  // namespace

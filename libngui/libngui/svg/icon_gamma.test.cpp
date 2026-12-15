@@ -80,6 +80,41 @@ TEST(IconGammaTest, ColorsGoIntoLinearLight) {
   }
 }
 
+TEST(IconGammaTest, ColorsAreReadStrictly) {
+  // What is tested: linearize_colors() on colors in upper case, with
+  // fractions, percentages and components above 255, with white space and
+  // form feeds around them and around "="; then on what is no color it can
+  // read: hex digits that are none, a number with two points, a component
+  // that is no number, components without commas, hsl(), rgb without
+  // parentheses or without the closing one, an empty value, white space
+  // only, an unquoted value and a quote that is never closed.
+  // Success criteria: The readable colors go through the table (128 to
+  // 56, upper case hex written in lower case, components capped at 255);
+  // everything else stays exactly as written.
+  // Why it matters: SVGs come from anywhere (NGUI_ICON_DIR, applications);
+  // a color must either be linearized correctly or left alone, never
+  // garbled.
+  //
+  // Then
+  EXPECT_EQ(svg::details::linearize_colors(R"x(<a fill = "#F0F"/>)x"),
+            R"x(<a fill = "#ff00ff"/>)x");
+  EXPECT_EQ(svg::details::linearize_colors(
+                "<style>*{fill:\f RGB(127.6, 100%, 300)\t}</style>"),
+            "<style>*{fill:rgb(56,255,255)}</style>");
+  EXPECT_EQ(svg::details::linearize_colors(R"x(<a fill="#FfFfFf"/>)x"),
+            R"x(<a fill="#ffffff"/>)x");
+  for (const std::string_view unchanged :
+       {R"x(<a fill="#ggg" stroke="#12g"/>)x",
+        R"x(<a fill="rgb(1.2.3, 0, 0)" stroke="rgb(a, 0, 0)"/>)x",
+        R"x(<a fill="rgb(1 2 3)" stroke="hsl(1,2,3)"/>)x",
+        R"x(<a fill="rgb 1" stroke="rgb(1,2,3"/>)x",
+        R"x(<a fill="" stroke="  "/>)x", "<a fill=#808080/>",
+        "<a fill='#808080/>"}) {
+    SCOPED_TRACE(unchanged);
+    EXPECT_EQ(svg::details::linearize_colors(unchanged), unchanged);
+  }
+}
+
 TEST(IconGammaTest, IconsBlendInLinearLight) {
   // What is tested: The lunasvg renderer drawing black at half opacity
   // over white, and a gradient from black to white, into 8 × 1 bitmaps.
