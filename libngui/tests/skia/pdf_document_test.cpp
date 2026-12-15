@@ -11,6 +11,7 @@
 
 #include <libngui/error.hpp>
 #include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/glyph_run.hpp>
 #include <libngui/gfx/pdf_document.hpp>
 #include <libngui/gfx/rect.hpp>
@@ -319,6 +320,77 @@ TEST(PdfDocumentTest, ItIsTheSameEveryTimeAndSaysWhatIsWrong) {
   }
   ASSERT_FALSE(failed.has_value());
   EXPECT_EQ(failed.error().code, ErrorCode::io_error);
+}
+
+TEST(PdfDocumentTest, EveryArgumentIsChecked) {
+  // What is tested: begin_page() with a height of 0, a width beyond
+  // pdf_max_page_size and a width that is not a number; draw() with an
+  // area of no height or not finite, a place that is not finite and a
+  // factor that is not a number; export_pdf() with bounds of no height,
+  // bounds that make a page larger than PDF allows, and a resolution so
+  // high that the page's factor overflows; a resolution of 0; the export
+  // backend's capabilities and two exports through one backend.
+  // Success criteria: The wrong uses are invalid_argument; a resolution
+  // of 0 gives the same bytes as the default 576 it falls back to; the
+  // export backend reports Bézier paths and concave polygons, nothing
+  // else; both exports through one backend succeed with the same bytes.
+  // Why it matters: Printing passes sizes and factors from the user's
+  // settings (specification 19.4); a wrong one must be refused with a
+  // reason instead of giving a broken document.
+  //
+  // Given
+  Canvas canvas({0, 0, 40, 30});
+  canvas.fill_rect({5, 5, 35, 25}, {.color = {0, 0.5F, 0, 1}});
+  const DisplayListRef list = canvas.finish();
+  const float nan = std::numeric_limits<float>::quiet_NaN();
+  SkiaBackend backend;
+  std::ostringstream unused(std::ios::binary);
+  PdfDocument document(backend, unused);
+  const auto text = text::FontTextSystem::create_bundled(12);
+  ASSERT_TRUE(text.has_value());
+  PdfExportBackend exporter(text->get());
+  std::ostringstream once(std::ios::binary);
+  std::ostringstream twice(std::ios::binary);
+
+  // When
+  const auto flat_page = document.begin_page({10, 0});
+  const auto wide_page = document.begin_page({pdf_max_page_size + 1, 10});
+  const auto unknown_page = document.begin_page({nan, 10});
+  ASSERT_TRUE(document.begin_page({10, 10}).has_value());
+  const auto flat_area = document.draw(*list, {0, 0, 10, 0}, {0, 0});
+  const auto unknown_area = document.draw(*list, {0, 0, nan, 10}, {0, 0});
+  const auto unknown_place = document.draw(*list, list->bounds(), {nan, 0});
+  const auto unknown_factor = document.draw(*list, list->bounds(), {0, 0}, nan);
+  const auto flat_bounds = export_pdf(*list, {0, 0, 10, 0});
+  const auto too_large = export_pdf(*list, {0, 0, 100000, 10});
+  const auto overflowing =
+      export_pdf(*list, {0, 0, 0.001F, 0.001F}, {.scale = 1e6F}, nullptr,
+                 {.resolution = 3e38F});
+  const auto unresolved =
+      export_pdf(*list, list->bounds(), {}, nullptr, {.resolution = 0});
+  const auto resolved = export_pdf(*list, list->bounds(), {}, nullptr, {});
+  const auto first = exporter.write(*list, list->bounds(), once, {});
+  const auto second = exporter.write(*list, list->bounds(), twice, {});
+
+  // Then
+  for (const auto* wrong : {&flat_page, &wide_page, &unknown_page, &flat_area,
+                            &unknown_area, &unknown_place, &unknown_factor}) {
+    ASSERT_FALSE(wrong->has_value());
+    EXPECT_EQ(wrong->error().code, ErrorCode::invalid_argument);
+  }
+  for (const auto* wrong : {&flat_bounds, &too_large, &overflowing}) {
+    ASSERT_FALSE(wrong->has_value());
+    EXPECT_EQ(wrong->error().code, ErrorCode::invalid_argument);
+  }
+  ASSERT_TRUE(unresolved.has_value() && resolved.has_value());
+  EXPECT_EQ(*unresolved, *resolved);
+  extension::Caps caps;
+  caps.bezier_paths = true;
+  caps.concave_polygons = true;
+  EXPECT_EQ(exporter.capabilities(), caps);
+  EXPECT_TRUE(first.has_value());
+  EXPECT_TRUE(second.has_value());
+  EXPECT_EQ(once.str(), twice.str());
 }
 
 }  // namespace
