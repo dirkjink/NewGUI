@@ -119,12 +119,19 @@ class Server {
         if (dbus_message_is_method_call(
                 message, "org.freedesktop.Notifications", "Notify") != 0U) {
           calls.push_back(parse(message));
-          const dbus_uint32_t id =
-              calls.back().replaces != 0 ? calls.back().replaces : ++last_id_;
-          DBusMessage* reply = dbus_message_new_method_return(message);
-          DBusMessageIter args;
-          dbus_message_iter_init_append(reply, &args);
-          (void)dbus_message_iter_append_basic(&args, DBUS_TYPE_UINT32, &id);
+          DBusMessage* reply = nullptr;
+          if (refuse_next) {
+            refuse_next = false;
+            reply = dbus_message_new_error(message, DBUS_ERROR_LIMITS_EXCEEDED,
+                                           "too many notifications");
+          } else {
+            const dbus_uint32_t id =
+                calls.back().replaces != 0 ? calls.back().replaces : ++last_id_;
+            reply = dbus_message_new_method_return(message);
+            DBusMessageIter args;
+            dbus_message_iter_init_append(reply, &args);
+            (void)dbus_message_iter_append_basic(&args, DBUS_TYPE_UINT32, &id);
+          }
           (void)dbus_connection_send(connection_, reply, nullptr);
           dbus_message_unref(reply);
           dbus_connection_flush(connection_);
@@ -150,7 +157,25 @@ class Server {
     dbus_connection_flush(connection_);
   }
 
+  // The notification \a id goes away (NotificationClosed), dismissed by
+  // the user.
+  void close(dbus_uint32_t id) {
+    DBusMessage* signal = dbus_message_new_signal(
+        "/org/freedesktop/Notifications", "org.freedesktop.Notifications",
+        "NotificationClosed");
+    const dbus_uint32_t dismissed = 2;
+    DBusMessageIter args;
+    dbus_message_iter_init_append(signal, &args);
+    (void)dbus_message_iter_append_basic(&args, DBUS_TYPE_UINT32, &id);
+    (void)dbus_message_iter_append_basic(&args, DBUS_TYPE_UINT32, &dismissed);
+    (void)dbus_connection_send(connection_, signal, nullptr);
+    dbus_message_unref(signal);
+    dbus_connection_flush(connection_);
+  }
+
   std::vector<Call> calls;
+  // The next Notify call is answered with an error instead of an id.
+  bool refuse_next = false;
 
  private:
   static void parse_hint(DBusMessageIter* entry, Call& call) {
@@ -569,6 +594,92 @@ TEST(DbusNotificationsTest, NotificationsGoOnAfterTheBusRestarted) {
 
   // When / Then
   EXPECT_EXIT(std::_Exit(restarted_bus()), testing::ExitedWithCode(0), "");
+}
+
+TEST(DbusNotificationsTest, ClosedOrRefusedNotificationsAreForgotten) {
+  // What is tested: The SDL platform under Linux and the test as the
+  // desktop's notification server on a session bus. A notification with
+  // the click message "probe" is shown (server id 1), then one with the id
+  // "mail" and the click message "first" (server id 2); the user closes 2
+  // (NotificationClosed) and clicks 1. Then "mail" is shown again with the
+  // click message "second" (server id 3); the user clicks 2, then 3.
+  // Then a notification with the id "fetch" is refused by the server (an
+  // error instead of an id) and shown again.
+  // Success criteria: The probe's click arrives, so the close came before
+  // it; "mail" shown after the close is a new notification (replaces 0),
+  // and only the click of 3 reaches the looper ("second", never
+  // "first"); "fetch" shown after the refusal is a new one too. Skipped
+  // without a session bus or when another server owns the name.
+  // Why it matters: A notification the user closed is gone; showing it
+  // again must not replace a notification the desktop no longer has, and
+  // a click on its old id must not reach the application.
+  //
+  // Given
+  if (std::getenv("DBUS_SESSION_BUS_ADDRESS") == nullptr) {
+    GTEST_SKIP() << "no session bus";
+  }
+  Server server;
+  if (!server.is_owner()) {
+    GTEST_SKIP() << "another notification server runs";
+  }
+  const RunningApp app;
+  ASSERT_NE(app.platform(), nullptr);
+  auto record = std::make_shared<LooperRecord>();
+  const auto started = Looper::run(std::make_unique<RecordingLooper>(record));
+  ASSERT_TRUE(started.has_value());
+  const Messenger& looper = *started;
+  constexpr std::uint32_t msg_probe = 0x70726f62;   // 'prob'
+  constexpr std::uint32_t msg_first = 0x66697273;   // 'firs'
+  constexpr std::uint32_t msg_second = 0x7365636f;  // 'seco'
+  extension::NotificationSpec probe;
+  probe.application = "example-mail";
+  probe.title = "Probe";
+  probe.target = looper;
+  probe.on_click = Message(msg_probe);
+  extension::NotificationSpec mail;
+  mail.application = "example-mail";
+  mail.title = "New mail";
+  mail.id = "mail";
+  mail.target = looper;
+  mail.on_click = Message(msg_first);
+  extension::NotificationSpec fetch;
+  fetch.application = "example-mail";
+  fetch.title = "Fetching";
+  fetch.id = "fetch";
+
+  // When
+  ASSERT_TRUE(app.platform()->show_notification(probe).has_value());
+  server.serve(1, 5s);
+  ASSERT_TRUE(app.platform()->show_notification(mail).has_value());
+  server.serve(2, 5s);
+  server.close(2);
+  server.click(1);
+  const bool probed =
+      record->wait_for_entry("looper:" + std::to_string(msg_probe), 1);
+  mail.on_click = Message(msg_second);
+  ASSERT_TRUE(app.platform()->show_notification(mail).has_value());
+  server.serve(3, 5s);
+  server.click(2);
+  server.click(3);
+  const bool clicked =
+      record->wait_for_entry("looper:" + std::to_string(msg_second), 1);
+  server.refuse_next = true;
+  ASSERT_TRUE(app.platform()->show_notification(fetch).has_value());
+  server.serve(4, 5s);
+  ASSERT_TRUE(app.platform()->show_notification(fetch).has_value());
+  server.serve(5, 5s);
+  const std::vector<std::string> received = record->all_received();
+  (void)looper.send_message(msg_quit_requested);
+
+  // Then
+  EXPECT_TRUE(probed);
+  ASSERT_EQ(server.calls.size(), 5U);
+  EXPECT_EQ(server.calls[2].replaces, 0U);
+  EXPECT_EQ(server.calls[4].replaces, 0U);
+  EXPECT_TRUE(clicked);
+  for (const std::string& entry : received) {
+    EXPECT_NE(entry, "looper:" + std::to_string(msg_first));
+  }
 }
 
 }  // namespace
