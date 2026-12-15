@@ -337,7 +337,7 @@ class RunningTips {
   // Sends \a message to the last tooltip popup made on the platform, as
   // the window system would; false if there is none.
   bool send_to_tip(const Message& message) {
-    const std::vector<test::FakeWindow*> windows = platform_->windows();
+    const std::vector<test::FakeWindow*> windows = platform_->live_windows();
     test::FakeWindow* tip = nullptr;
     for (test::FakeWindow* window : windows) {
       if (window->is_tool_tip()) {
@@ -353,7 +353,7 @@ class RunningTips {
 
   // Whether the last window made on the platform is a tooltip popup.
   bool last_is_tool_tip() {
-    const std::vector<test::FakeWindow*> windows = platform_->windows();
+    const std::vector<test::FakeWindow*> windows = platform_->live_windows();
     return !windows.empty() && windows.back()->is_popup() &&
            windows.back()->is_tool_tip();
   }

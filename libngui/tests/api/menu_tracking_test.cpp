@@ -560,6 +560,8 @@ TEST(MenuTrackingTest, AnEmptyMenuSaysSo) {
   session.click(session.middle_of({"Empty"}));
   const std::vector<HeadlessWindow*> open = session.popups();
   ASSERT_EQ(open.size(), 1U);
+  // read while the popup is open: Escape destroys its window
+  const float open_width = open[0]->frame().width();
   std::string drawn;
   session.run([&drawn](TrackWindow& window) {
     auto* bar = dynamic_cast<widgets::Menu*>(window.find_view("bar"));
@@ -577,7 +579,7 @@ TEST(MenuTrackingTest, AnEmptyMenuSaysSo) {
   session.key(keys::escape);
 
   // Then
-  EXPECT_GE(open[0]->frame().width(), 7 * 7);
+  EXPECT_GE(open_width, 7 * 7);
   EXPECT_NE(drawn.find("<empty>"), std::string::npos) << drawn;
   EXPECT_EQ(after_keys, 1U);
   EXPECT_TRUE(session.popups().empty());

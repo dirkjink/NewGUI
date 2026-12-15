@@ -278,6 +278,10 @@ TEST(ControlIconTest, SingleBitmapsComeAndGo) {
       control.icon_bitmap(IconState::inactive, false);
   const auto set = control.set_icon_bitmap(sample.get(), IconState::active);
   const gfx::Bitmap* active = control.icon_bitmap(IconState::active);
+  // read before the bitmap goes away with the next call
+  const bool is_copy = active != nullptr && active != sample.get();
+  const gfx::Rect active_bounds =
+      active != nullptr ? active->bounds() : gfx::Rect{0, 0, -1, -1};
   const auto removed = control.set_icon_bitmap(nullptr, IconState::active);
 
   // Then
@@ -285,9 +289,8 @@ TEST(ControlIconTest, SingleBitmapsComeAndGo) {
   EXPECT_EQ(refused.error().code, ErrorCode::invalid_argument);
   EXPECT_EQ(after_refused, nullptr);
   EXPECT_TRUE(set.has_value());
-  ASSERT_NE(active, nullptr);
-  EXPECT_NE(active, sample.get());
-  EXPECT_EQ(active->bounds(), sample->bounds());
+  EXPECT_TRUE(is_copy);
+  EXPECT_EQ(active_bounds, sample->bounds());
   EXPECT_TRUE(removed.has_value());
   EXPECT_EQ(control.icon_bitmap(IconState::active), nullptr);
   EXPECT_EQ(control.icon_bitmap(IconState::inactive), nullptr);
