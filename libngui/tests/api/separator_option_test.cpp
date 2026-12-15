@@ -156,12 +156,14 @@ TEST(SeparatorViewTest, TheAlignmentPlacesTheLabelAndTheSettersKeepTheirState) {
   //   × 20 "Options" (49 wide) aligned left, right and center; a vertical
   //   one 20 × 200 "V" aligned top and bottom; the setters, each also with
   //   the value it has; a separator made with a name and a label view (a
-  //   label "abc"): its preferred size; its accessible info into nothing.
+  //   label "abc"): its preferred size; laid out at 200 × 20 and drawn;
+  //   its accessible info into nothing.
   // Success criteria: The label begins 5 from the left end, ends 5 from
   //   the right end, or is centered (75); upright it begins 5 from the top
   //   (baseline 14) or ends 5 above the bottom (baseline 191). The getters
   //   give what was set. The label view decides the preferred size: its
-  //   own, 10 longer for the line's ends.
+  //   own, 10 longer for the line's ends; drawn, the line is clipped
+  //   around the label view.
   // Why it matters: Haiku's BSeparatorView places its label by the
   //   alignment, at either end or in the middle.
   //
@@ -199,10 +201,19 @@ TEST(SeparatorViewTest, TheAlignmentPlacesTheLabelAndTheSettersKeepTheirState) {
   upright.set_alignment(right);
   const gfx::Point at_bottom = label_origin(upright);
   line.set_orientation(layout::Orientation::horizontal);
+  line.set_border_style(BorderStyle::plain);
   line.set_border_style(BorderStyle::fancy);
   line.set_border_style(BorderStyle::fancy);
   line.set_label("Options");
   const gfx::Size named_size = named.preferred_size();
+  named.resize_to(200, 20);
+  named.layout(true);
+  named.invalidate();
+  const FixedTextSystem recording_text;
+  const gfx::extension::Caps caps;
+  const look::Palette palette = look::Palette::current();
+  const std::string named_dump = gfx::dump_text(*named.record_tree(
+      {.caps = caps, .palette = palette, .text = recording_text, .scale = 1}));
   named.get_accessible_info(nullptr);
   text::TextSystem::set_default(nullptr);
 
@@ -219,6 +230,7 @@ TEST(SeparatorViewTest, TheAlignmentPlacesTheLabelAndTheSettersKeepTheirState) {
   EXPECT_EQ(line.label(), "Options");
   EXPECT_EQ(named_size, (gfx::Size{label_size.w + 10, label_size.h}));
   EXPECT_NE(named.label_view(), nullptr);
+  EXPECT_NE(named_dump.find("clip"), std::string::npos) << named_dump;
 }
 
 TEST(OptionPopUpTest, OptionsAreItemsOfItsMenu) {
