@@ -225,7 +225,7 @@ if(TARGET libngui_sdl3_exposed)
     if(NOT TARGET SDL3::SDL3)
         find_package(SDL3 CONFIG REQUIRED)
     endif()
-    set(sources sdl3/sdl_platform_test.cpp)
+    set(sources sdl3/sdl_platform_test.cpp sdl3/sdl_window_test.cpp)
     set(libraries libngui_sdl3_exposed
         # SDL's headers; the library comes once, through libngui_sdl3_exposed.
         $<COMPILE_ONLY:SDL3::SDL3>)
