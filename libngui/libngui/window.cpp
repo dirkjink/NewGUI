@@ -4127,7 +4127,7 @@ void Window::frame_mouse_moved(const Message& message, gfx::Point where) {
   if (hover != decorator_->hover()) {
     details::frame_trace(
         std::format("hover ({}, {}): {}", where.x, where.y,
-                    frame_region_names[static_cast<std::size_t>(hover)]));
+                    frame_region_names.at(static_cast<std::size_t>(hover))));
     decorator_->set_hover(hover);
     frame_changed();
   }
@@ -4194,12 +4194,12 @@ bool Window::frame_mouse_down(const Message& message, gfx::Point where,
          "button"});
     details::frame_trace(std::format(
         "press ({}, {}) buttons {}: {}, {}{}", where.x, where.y, buttons,
-        frame_region_names[static_cast<std::size_t>(region)],
-        actions[static_cast<std::size_t>(action)],
+        frame_region_names.at(static_cast<std::size_t>(region)),
+        actions.at(static_cast<std::size_t>(action)),
         resizing.has_value()
-            ? std::format(
-                  " (resize area: {})",
-                  frame_region_names[static_cast<std::size_t>(tracked_region)])
+            ? std::format(" (resize area: {})",
+                          frame_region_names.at(
+                              static_cast<std::size_t>(tracked_region)))
             : ""));
   }
 

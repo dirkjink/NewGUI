@@ -6,6 +6,7 @@
 
 #include <libngui/gfx/dump.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -20,6 +21,7 @@
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/int_rect.hpp>
 #include <libngui/gfx/line.hpp>
+#include <libngui/gfx/linear_gradient.hpp>
 #include <libngui/gfx/path.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/private/dump_number.hpp>
@@ -107,13 +109,13 @@ std::size_t point_count(PathVerb verb) {
 const char* cap_name(std::uint8_t cap) {
   static const auto names =
       std::to_array<const char*>({"Butt", "Round", "Square"});
-  return cap < 3 ? names[cap] : "?";
+  return cap < names.size() ? names.at(cap) : "?";
 }
 
 const char* join_name(std::uint8_t join) {
   static const auto names =
       std::to_array<const char*>({"Miter", "Round", "Bevel"});
-  return join < 3 ? names[join] : "?";
+  return join < names.size() ? names.at(join) : "?";
 }
 
 // Appends the code point to UTF-8.
@@ -294,10 +296,11 @@ std::string TextWriter::paint_text(const PaintRecord& paint) {
     const GradientRecord& gradient = paint.gradient;
     text += std::format(" gradient={}->{}", point_text(gradient.p0),
                         point_text(gradient.p1));
-    for (std::uint32_t i = 0; i < gradient.count && i < 4; i++) {
-      text += std::format(" stop={}:{}",
-                          details::dump_number(gradient.stops[i].offset),
-                          color_text(gradient.stops[i].color));
+    for (const GradientStop& stop :
+         std::span(gradient.stops)
+             .first(std::min<std::size_t>(gradient.count, 4))) {
+      text += std::format(" stop={}:{}", details::dump_number(stop.offset),
+                          color_text(stop.color));
     }
   }
   return text;
@@ -712,10 +715,13 @@ std::string JsonWriter::paint_json(const PaintRecord& paint) {
     const GradientRecord& gradient = paint.gradient;
     text += std::format(R"(,"gradient":{{"p0":{},"p1":{},"stops":[)",
                         point_json(gradient.p0), point_json(gradient.p1));
-    for (std::uint32_t i = 0; i < gradient.count && i < 4; i++) {
-      text += std::format(R"({}{{"offset":{},"color":{}}})", i == 0 ? "" : ",",
-                          json_number(gradient.stops[i].offset),
-                          color_json(gradient.stops[i].color));
+    const char* separator = "";
+    for (const GradientStop& stop :
+         std::span(gradient.stops)
+             .first(std::min<std::size_t>(gradient.count, 4))) {
+      text += std::format(R"({}{{"offset":{},"color":{}}})", separator,
+                          json_number(stop.offset), color_json(stop.color));
+      separator = ",";
     }
     text += "]}";
   }

@@ -954,7 +954,7 @@ void ColumnListView::get_font(ColumnListViewFont which,
 }
 
 void ColumnListView::set_color(ColumnListViewColor which, gfx::Color color) {
-  colors_[static_cast<std::size_t>(which)] = color;
+  colors_.at(static_cast<std::size_t>(which)) = color;
   invalidate();
   title_view_->invalidate();
   row_view_->invalidate();
@@ -1812,7 +1812,7 @@ float ColumnListView::default_row_height() const {
 gfx::Color ColumnListView::color_in(ColumnListViewColor which,
                                     const look::Palette& palette) const {
   const std::optional<gfx::Color>& set =
-      colors_[static_cast<std::size_t>(which)];
+      colors_.at(static_cast<std::size_t>(which));
   if (set.has_value()) {
     return *set;
   }

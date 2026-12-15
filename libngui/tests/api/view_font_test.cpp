@@ -132,8 +132,8 @@ TEST(ViewFontTest, ControlsMeasureAndDrawInTheirFont) {
   std::array<gfx::Size, 4> before{};
   std::array<std::string, 4> sizes_before{};
   for (std::size_t i = 0; i < 4; i++) {
-    before[i] = preferred(*views[i]);
-    sizes_before[i] = glyph_sizes(*views[i], text);
+    before.at(i) = preferred(*views.at(i));
+    sizes_before.at(i) = glyph_sizes(*views.at(i), text);
   }
 
   // When
@@ -143,8 +143,8 @@ TEST(ViewFontTest, ControlsMeasureAndDrawInTheirFont) {
   std::array<gfx::Size, 4> after{};
   std::array<std::string, 4> sizes_after{};
   for (std::size_t i = 0; i < 4; i++) {
-    after[i] = preferred(*views[i]);
-    sizes_after[i] = glyph_sizes(*views[i], text);
+    after.at(i) = preferred(*views.at(i));
+    sizes_after.at(i) = glyph_sizes(*views.at(i), text);
   }
   text::Font other = text::Font::fixed();
   other.set_size(18);
@@ -155,11 +155,11 @@ TEST(ViewFontTest, ControlsMeasureAndDrawInTheirFont) {
 
   // Then
   for (std::size_t i = 0; i < 4; i++) {
-    SCOPED_TRACE(views[i]->name());
-    EXPECT_GT(after[i].w, before[i].w);
-    EXPECT_GT(after[i].h, before[i].h);
-    EXPECT_EQ(sizes_before[i], "12 ");
-    EXPECT_EQ(sizes_after[i], "24 ");
+    SCOPED_TRACE(views.at(i)->name());
+    EXPECT_GT(after.at(i).w, before.at(i).w);
+    EXPECT_GT(after.at(i).h, before.at(i).h);
+    EXPECT_EQ(sizes_before.at(i), "12 ");
+    EXPECT_EQ(sizes_after.at(i), "24 ");
   }
   EXPECT_EQ(only_size.size(), 18);
   EXPECT_FALSE(only_size.is_fixed());
@@ -201,7 +201,7 @@ TEST(ViewFontTest, TheOtherControlsMeasureInTheirFont) {
   status.get_font(&status_font);
   std::array<gfx::Size, 6> before{};
   for (std::size_t i = 0; i < 6; i++) {
-    before[i] = preferred(*views[i]);
+    before.at(i) = preferred(*views.at(i));
   }
   const std::string box_before = glyph_sizes(box, text);
   const std::string separator_before = glyph_sizes(separator, text);
@@ -212,7 +212,7 @@ TEST(ViewFontTest, TheOtherControlsMeasureInTheirFont) {
   }
   std::array<gfx::Size, 6> after{};
   for (std::size_t i = 0; i < 6; i++) {
-    after[i] = preferred(*views[i]);
+    after.at(i) = preferred(*views.at(i));
   }
   const std::string box_after = glyph_sizes(box, text);
   const std::string separator_after = glyph_sizes(separator, text);
@@ -223,8 +223,9 @@ TEST(ViewFontTest, TheOtherControlsMeasureInTheirFont) {
   EXPECT_EQ(separator_font, text::Font::bold());
   EXPECT_EQ(status_font, text::Font::plain());
   for (std::size_t i = 0; i < 6; i++) {
-    SCOPED_TRACE(views[i]->name());
-    EXPECT_TRUE(after[i].w > before[i].w || after[i].h > before[i].h);
+    SCOPED_TRACE(views.at(i)->name());
+    EXPECT_TRUE(after.at(i).w > before.at(i).w ||
+                after.at(i).h > before.at(i).h);
   }
   EXPECT_EQ(box_before, "12 ");
   EXPECT_EQ(box_after, "24 ");

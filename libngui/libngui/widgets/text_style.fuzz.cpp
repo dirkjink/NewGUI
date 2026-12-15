@@ -84,8 +84,8 @@ LIBNGUI_FUZZ_TARGET(TextStyle) {
       case 2: {
         const ngui::text::Font the_font = font(a);
         const ngui::gfx::Color* color =
-            (op & 0x10) != 0 ? &colors[b & 1] : nullptr;
-        view.set_font_and_color(low, high, &the_font, modes[(op >> 5) % 4],
+            (op & 0x10) != 0 ? &colors.at(b & 1) : nullptr;
+        view.set_font_and_color(low, high, &the_font, modes.at((op >> 5) % 4),
                                 color);
         break;
       }
@@ -93,8 +93,8 @@ LIBNGUI_FUZZ_TARGET(TextStyle) {
         // the caret's style, for what is typed next
         view.select(from, from);
         const ngui::text::Font the_font = font(b);
-        view.set_font_and_color(&the_font, modes[(op >> 5) % 4],
-                                &colors[a & 1]);
+        view.set_font_and_color(&the_font, modes.at((op >> 5) % 4),
+                                &colors.at(a & 1));
         break;
       }
       case 4: {

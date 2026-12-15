@@ -86,9 +86,10 @@ std::string c_date(const std::tm& time, DateFormatStyle style) {
     return std::format("{:02}/{:02}/{:02}", time.tm_mon + 1, time.tm_mday,
                        year % 100);
   }
-  return std::format(
-      "{} {} {:2} {}", days[static_cast<std::size_t>(time.tm_wday % 7)],
-      months[static_cast<std::size_t>(time.tm_mon % 12)], time.tm_mday, year);
+  return std::format("{} {} {:2} {}",
+                     days.at(static_cast<std::size_t>(time.tm_wday % 7)),
+                     months.at(static_cast<std::size_t>(time.tm_mon % 12)),
+                     time.tm_mday, year);
 }
 
 std::string c_time(const std::tm& time, TimeFormatStyle style) {

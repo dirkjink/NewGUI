@@ -172,7 +172,7 @@ void derive_row(const std::uint8_t* f_row, std::uint8_t* n_row,
 std::unique_ptr<gfx::Bitmap>& ControlIcon::slot(IconState which,
                                                 bool disabled) {
   auto& list = disabled ? disabled_ : enabled_;
-  return list[static_cast<std::size_t>(which)];
+  return list.at(static_cast<std::size_t>(which));
 }
 
 std::expected<void, Error> ControlIcon::set_to(const gfx::Bitmap& bitmap,
@@ -218,7 +218,7 @@ std::expected<void, Error> ControlIcon::set_bitmap(const gfx::Bitmap* bitmap,
 
 const gfx::Bitmap* ControlIcon::bitmap(IconState which, bool disabled) const {
   const auto& list = disabled ? disabled_ : enabled_;
-  return list[static_cast<std::size_t>(which)].get();
+  return list.at(static_cast<std::size_t>(which)).get();
 }
 
 bool ControlIcon::is_empty() const {

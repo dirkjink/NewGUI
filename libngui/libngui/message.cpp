@@ -371,7 +371,8 @@ class MessageFlattener {
       Bits bits = 0;
       for (std::size_t i = 0; i < sizeof(T); i++) {
         bits = static_cast<Bits>(
-            bits | static_cast<Bits>(static_cast<Bits>(bytes[i]) << (8 * i)));
+            bits |
+            static_cast<Bits>(static_cast<Bits>(bytes.at(i)) << (8 * i)));
       }
       value = std::bit_cast<T>(bits);
       return true;

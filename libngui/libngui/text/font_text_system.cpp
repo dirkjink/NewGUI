@@ -428,7 +428,7 @@ std::expected<std::unique_ptr<FontTextSystem>, Error> FontTextSystem::create(
         .bytes = embedded::liberation_mono_regular}});
   const std::vector<FontFamilyStyle> styles = bundled_styles();
   for (std::size_t i = 0; i < std::size(bundled); i++) {
-    const Bundled& entry = bundled[i];
+    const Bundled& entry = bundled.at(i);
     const std::span<const unsigned char> bytes = entry.bytes();
     auto font = std::make_unique<Font>();
     font->file = {

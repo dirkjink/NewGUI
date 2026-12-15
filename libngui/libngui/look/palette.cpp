@@ -136,8 +136,8 @@ const Palette& Palette::get_default() {
   static const Palette light = [] {
     Palette palette;
     for (std::size_t i = 0; i < color_role_count; i++) {
-      const auto& c = default_colors[i];
-      palette.colors_[i] = gfx::Color::from_rgba8(c[0], c[1], c[2], c[3]);
+      const auto& c = default_colors.at(i);
+      palette.colors_.at(i) = gfx::Color::from_rgba8(c[0], c[1], c[2], c[3]);
     }
     return palette;
   }();
@@ -148,8 +148,8 @@ const Palette& Palette::dark() {
   static const Palette dark = [] {
     Palette palette;
     for (std::size_t i = 0; i < color_role_count; i++) {
-      const auto& c = dark_colors[i];
-      palette.colors_[i] = gfx::Color::from_rgba8(c[0], c[1], c[2], c[3]);
+      const auto& c = dark_colors.at(i);
+      palette.colors_.at(i) = gfx::Color::from_rgba8(c[0], c[1], c[2], c[3]);
     }
     return palette;
   }();
@@ -230,11 +230,11 @@ Palette Palette::with_accent(const gfx::Color& accent) const {
 }
 
 gfx::Color Palette::get(ColorRole which) const {
-  return colors_[static_cast<std::size_t>(which)];
+  return colors_.at(static_cast<std::size_t>(which));
 }
 
 void Palette::set(ColorRole which, const gfx::Color& color) {
-  colors_[static_cast<std::size_t>(which)] = color;
+  colors_.at(static_cast<std::size_t>(which)) = color;
 }
 
 gfx::Color tint_color(const gfx::Color& color, float tint) {

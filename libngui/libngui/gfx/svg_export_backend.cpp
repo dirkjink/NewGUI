@@ -353,9 +353,9 @@ std::string Writer::gradient_id(const GradientRecord& gradient) {
                      number_text(gradient.p0.y) + "\" x2=\"" +
                      number_text(gradient.p1.x) + "\" y2=\"" +
                      number_text(gradient.p1.y) + "\">";
-  for (std::uint32_t i = 0; i < std::min<std::uint32_t>(gradient.count, 4);
-       i++) {
-    const GradientStop& stop = gradient.stops[i];
+  for (const GradientStop& stop :
+       std::span(gradient.stops)
+           .first(std::min<std::size_t>(gradient.count, 4))) {
     body += "<stop offset=\"" + number_text(stop.offset) + "\" stop-color=\"" +
             hex_color(stop.color) + "\"";
     if (stop.color.a < 1) {

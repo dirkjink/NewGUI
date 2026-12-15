@@ -150,7 +150,7 @@ void apply(ngui::widgets::ColumnListView& list, std::uint8_t op,
           {ngui::keys::up_arrow, ngui::keys::down_arrow, ngui::keys::left_arrow,
            ngui::keys::right_arrow, ngui::keys::home, ngui::keys::end,
            ngui::keys::page_up, ngui::keys::page_down, ngui::keys::space});
-      list.key_down(std::string(1, keys[arg % sizeof(keys)]));
+      list.key_down(std::string(1, keys.at(arg % keys.size())));
       break;
     }
     case 11:

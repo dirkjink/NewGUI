@@ -373,7 +373,7 @@ TEST(CanvasTest, TextTurnsAroundItsPivot) {
   const std::array<Point, 4> origins = {Point{31, 22}, Point{21, 32},
                                         Point{11, 22}, Point{21, 12}};
   for (std::size_t i = 0; i < 4; i++) {
-    EXPECT_EQ(ops[i].as<GlyphRunRecord>().origin, origins[i]) << i;
+    EXPECT_EQ(ops[i].as<GlyphRunRecord>().origin, origins.at(i)) << i;
     EXPECT_EQ(ops[i].turn(), static_cast<QuarterTurn>(i)) << i;
     EXPECT_EQ(ops[i].flags(), i);
   }

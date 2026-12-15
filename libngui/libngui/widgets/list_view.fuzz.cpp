@@ -134,7 +134,7 @@ void apply(ngui::widgets::ListView& list, std::uint8_t op, std::uint8_t arg,
       const auto keys = std::to_array<char>(
           {ngui::keys::up_arrow, ngui::keys::down_arrow, ngui::keys::home,
            ngui::keys::end, ngui::keys::page_up, ngui::keys::page_down});
-      list.key_down(std::string(1, keys[arg % sizeof(keys)]));
+      list.key_down(std::string(1, keys.at(arg % keys.size())));
       break;
     }
     case 13:

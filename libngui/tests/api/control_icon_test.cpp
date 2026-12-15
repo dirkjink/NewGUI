@@ -234,20 +234,20 @@ TEST(ControlIconTest, ButtonsAndBoxesMakeRoomForTheirIcon) {
 
   // When
   for (std::size_t i = 0; i < 3; i++) {
-    controls[i]->get_preferred_size(&before[i].w, &before[i].h);
+    controls.at(i)->get_preferred_size(&before.at(i).w, &before.at(i).h);
   }
   for (widgets::Control* control : controls) {
     ASSERT_TRUE(control->set_icon(icon.get()).has_value());
   }
   for (std::size_t i = 0; i < 3; i++) {
-    controls[i]->get_preferred_size(&after[i].w, &after[i].h);
+    controls.at(i)->get_preferred_size(&after.at(i).w, &after.at(i).h);
   }
   text::TextSystem::set_default(nullptr);
 
   // Then
   for (std::size_t i = 0; i < 3; i++) {
-    EXPECT_EQ(after[i].w, before[i].w + 8 + spacing) << i;
-    EXPECT_GE(after[i].h, before[i].h) << i;
+    EXPECT_EQ(after.at(i).w, before.at(i).w + 8 + spacing) << i;
+    EXPECT_GE(after.at(i).h, before.at(i).h) << i;
   }
   EXPECT_NE(button.icon_bitmap(IconState::active), nullptr);
   EXPECT_NE(button.icon_bitmap(IconState::inactive, true), nullptr);

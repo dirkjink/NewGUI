@@ -24,18 +24,19 @@ std::uint32_t crc32(std::span<const std::uint8_t> bytes,
                     std::uint32_t crc = 0) {
   static const std::array<std::uint32_t, 256> table = [] {
     std::array<std::uint32_t, 256> entries{};
-    for (std::uint32_t n = 0; n < 256; n++) {
-      std::uint32_t c = n;
+    std::uint32_t n = 0;
+    for (std::uint32_t& entry : entries) {
+      std::uint32_t c = n++;
       for (int k = 0; k < 8; k++) {
         c = (c & 1) != 0 ? 0xedb88320U ^ (c >> 1) : c >> 1;
       }
-      entries[n] = c;
+      entry = c;
     }
     return entries;
   }();
   crc = ~crc;
   for (const std::uint8_t byte : bytes) {
-    crc = table[(crc ^ byte) & 0xff] ^ (crc >> 8);
+    crc = table.at((crc ^ byte) & 0xff) ^ (crc >> 8);
   }
   return ~crc;
 }

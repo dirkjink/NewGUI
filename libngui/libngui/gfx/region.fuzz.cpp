@@ -6,6 +6,7 @@
 
 #include "fuzz_target.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -49,12 +50,12 @@ std::size_t pixel_index(int x, int y) {
   return static_cast<std::size_t>(index);
 }
 
-bool Bitmap::get(int x, int y) const { return pixels_[pixel_index(x, y)]; }
+bool Bitmap::get(int x, int y) const { return pixels_.at(pixel_index(x, y)); }
 
 void Bitmap::set(const IntRect& rect, bool value) {
   for (int y = rect.y0; y < rect.y1; y++) {
     for (int x = rect.x0; x < rect.x1; x++) {
-      pixels_[pixel_index(x, y)] = value;
+      pixels_.at(pixel_index(x, y)) = value;
     }
   }
 }
@@ -72,9 +73,7 @@ bool Bitmap::any_in(const IntRect& rect) const {
 
 template <typename Function>
 void Bitmap::combine(const Bitmap& other, Function function) {
-  for (std::size_t i = 0; i < pixels_.size(); i++) {
-    pixels_[i] = function(pixels_[i], other.pixels_[i]);
-  }
+  std::ranges::transform(pixels_, other.pixels_, pixels_.begin(), function);
 }
 
 // Reads the operations; missing bytes count as zero.

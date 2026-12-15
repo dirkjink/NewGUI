@@ -225,10 +225,10 @@ gfx::ImageHandle menu_symbol_image(MenuSymbol symbol) {
       handles;
   std::call_once(once, [] {
     for (std::size_t i = 0; i < handles.size(); i++) {
-      handles[i] = register_symbol(static_cast<MenuSymbol>(i));
+      handles.at(i) = register_symbol(static_cast<MenuSymbol>(i));
     }
   });
-  return handles[static_cast<std::size_t>(symbol)];
+  return handles.at(static_cast<std::size_t>(symbol));
 }
 
 float menu_symbol_width(MenuSymbol symbol) {

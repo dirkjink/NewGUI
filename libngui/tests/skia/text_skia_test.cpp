@@ -1198,10 +1198,10 @@ TEST(TextSkiaTest, MenuFieldsMatchTheirSnapshots) {
   std::array<widgets::MenuField*, 3> fields{};
   for (std::size_t i = 0; i < fields.size(); i++) {
     const float top = 10 + (40 * static_cast<float>(i));
-    fields[i] = dynamic_cast<widgets::MenuField*>(window.add_child(
+    fields.at(i) = dynamic_cast<widgets::MenuField*>(window.add_child(
         std::make_unique<widgets::MenuField>(gfx::Rect{10, top, 190, top + 24},
                                              "field", "Size:", menu(), true)));
-    fields[i]->set_divider(40);
+    fields.at(i)->set_divider(40);
   }
   fields[1]->set_enabled(false);
   window.layout(false);
@@ -1215,12 +1215,12 @@ TEST(TextSkiaTest, MenuFieldsMatchTheirSnapshots) {
   const std::array<const char*, 3> names = {"MenuField", "MenuFieldDisabled",
                                             "MenuFieldOpen"};
   for (std::size_t i = 0; i < fields.size(); i++) {
-    const gfx::Rect bounds = fields[i]->bounds();
+    const gfx::Rect bounds = fields.at(i)->bounds();
     Canvas canvas({0, 0, bounds.width(), bounds.height()});
     canvas.fill_rect({0, 0, bounds.width(), bounds.height()},
                      gfx::Paint{.color = look::Palette::get_default().get(
                                     look::ColorRole::panel_background)});
-    canvas.draw_list(record_tree(*fields[i], *text), {0, 0});
+    canvas.draw_list(record_tree(*fields.at(i), *text), {0, 0});
     const DisplayListRef list = canvas.finish();
     for (const float scale : {1.0F, 2.0F}) {
       SkiaBackend backend;
@@ -1229,7 +1229,7 @@ TEST(TextSkiaTest, MenuFieldsMatchTheirSnapshots) {
       }
       const auto image = render_to_image(backend, *list, scale);
       ASSERT_TRUE(image.has_value()) << image.error().message;
-      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, names[i],
+      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, names.at(i),
                                     {.look = "be",
                                      .backend = "skia",
                                      .scale = scale,
@@ -2236,11 +2236,11 @@ TEST(TextSkiaTest, TextControlsMatchTheirSnapshots) {
   std::array<widgets::TextField*, 4> controls{};
   for (std::size_t i = 0; i < controls.size(); i++) {
     const float top = 10 + (40 * static_cast<float>(i));
-    controls[i] = dynamic_cast<widgets::TextField*>(
+    controls.at(i) = dynamic_cast<widgets::TextField*>(
         window.add_child(std::make_unique<widgets::TextField>(
             gfx::Rect{10, top, 210, top + 24}, "control", "Name:", "Haiku",
             nullptr)));
-    controls[i]->set_divider(50);
+    controls.at(i)->set_divider(50);
   }
   controls[2]->set_enabled(false);
   controls[3]->mark_as_invalid(true);
@@ -2255,12 +2255,12 @@ TEST(TextSkiaTest, TextControlsMatchTheirSnapshots) {
                                             "TextControlDisabled",
                                             "TextControlInvalid"};
   for (std::size_t i = 0; i < controls.size(); i++) {
-    const gfx::Rect bounds = controls[i]->bounds();
+    const gfx::Rect bounds = controls.at(i)->bounds();
     Canvas canvas({0, 0, bounds.width(), bounds.height()});
     canvas.fill_rect({0, 0, bounds.width(), bounds.height()},
                      gfx::Paint{.color = look::Palette::get_default().get(
                                     look::ColorRole::panel_background)});
-    canvas.draw_list(record_tree(*controls[i], *text), {0, 0});
+    canvas.draw_list(record_tree(*controls.at(i), *text), {0, 0});
     const DisplayListRef list = canvas.finish();
     for (const float scale : {1.0F, 2.0F}) {
       SkiaBackend backend;
@@ -2269,7 +2269,7 @@ TEST(TextSkiaTest, TextControlsMatchTheirSnapshots) {
       }
       const auto image = render_to_image(backend, *list, scale);
       ASSERT_TRUE(image.has_value()) << image.error().message;
-      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, names[i],
+      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, names.at(i),
                                     {.look = "be",
                                      .backend = "skia",
                                      .scale = scale,

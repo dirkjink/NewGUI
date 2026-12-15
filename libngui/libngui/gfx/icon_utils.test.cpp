@@ -557,8 +557,9 @@ TEST(IconUtilsTest, HaikusIconsMatchTheirSnapshots) {
                     gfx::ColorSpace::rgba32);
     for (std::size_t i = 0; i < names.size(); i++) {
       gfx::Bitmap icon({0, 0, side, side}, gfx::ColorSpace::rgba32);
-      ASSERT_TRUE(gfx::IconUtils::get_system_icon(names[i], &icon).has_value())
-          << names[i];
+      ASSERT_TRUE(
+          gfx::IconUtils::get_system_icon(names.at(i), &icon).has_value())
+          << names.at(i);
       const std::span<const std::uint8_t> from = icon.bits();
       const std::span<std::uint8_t> to = row.bits();
       for (int y = 0; y < size; y++) {

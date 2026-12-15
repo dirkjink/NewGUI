@@ -9,7 +9,6 @@
 
 #include <array>
 #include <charconv>
-#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <optional>
@@ -43,12 +42,13 @@ std::optional<gfx::Color> parse_hex_color(std::string_view text) {
     return std::nullopt;
   }
   std::array<std::uint8_t, 3> rgb{};
-  for (std::size_t i = 0; i < 3; i++) {
-    const char* first = text.data() + 1 + (2 * i);
-    const auto [end, error] = std::from_chars(first, first + 2, rgb[i], 16);
+  const char* first = text.data() + 1;
+  for (std::uint8_t& component : rgb) {
+    const auto [end, error] = std::from_chars(first, first + 2, component, 16);
     if (error != std::errc() || end != first + 2) {
       return std::nullopt;
     }
+    first = end;
   }
   return gfx::Color::from_rgba8(rgb[0], rgb[1], rgb[2], 255);
 }

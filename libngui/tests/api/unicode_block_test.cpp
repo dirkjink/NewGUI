@@ -59,13 +59,13 @@ TEST(UnicodeBlockTest, TheRangesAscendAndHaveABlockEach) {
 
   // When / Then
   for (std::size_t i = 0; i < ranges.size(); i++) {
-    EXPECT_LE(ranges[i].start, ranges[i].end) << i;
-    EXPECT_GE(ranges[i].count(), 1U) << i;
+    EXPECT_LE(ranges.at(i).start, ranges.at(i).end) << i;
+    EXPECT_GE(ranges.at(i).count(), 1U) << i;
     if (i > 0) {
-      EXPECT_GT(ranges[i].start, ranges[i - 1].end) << i;
+      EXPECT_GT(ranges.at(i).start, ranges.at(i - 1).end) << i;
     }
     for (std::size_t j = 0; j < i; j++) {
-      EXPECT_EQ(ranges[i].block & ranges[j].block, text::UnicodeBlock())
+      EXPECT_EQ(ranges.at(i).block & ranges.at(j).block, text::UnicodeBlock())
           << i << " " << j;
     }
   }

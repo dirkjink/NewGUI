@@ -556,7 +556,7 @@ std::expected<void, Error> ChannelSlider::perform_accessible_item_action(
 
   // as a drag of that channel alone
   std::array<bool, max_channels> mask{};
-  mask[at] = true;
+  mask.at(at) = true;
   // as Slider: the change stands also without a message to send
   (void)invoke_channel(
       nullptr, 0, count_channels(),
@@ -583,7 +583,7 @@ void ChannelSlider::finish_change(bool update) {
     std::array<bool, max_channels> in_mask{};
     std::span<const bool> mask;
     if (!all_channels_ && drag_channel_ >= 0) {
-      in_mask[static_cast<std::size_t>(drag_channel_)] = true;
+      in_mask.at(static_cast<std::size_t>(drag_channel_)) = true;
       mask = std::span<const bool>(in_mask.data(),
                                    static_cast<std::size_t>(num_channels));
     }

@@ -92,7 +92,7 @@ TEST(ImageTest, BadInputIsAnErrorNotACrash) {
   // CRC over type and data (bytes 12 to 28) follows at byte 29.
   const std::array<std::uint8_t, 8> size = {0, 1, 0x86, 0xa0, 0, 1, 0x86, 0xa0};
   for (std::size_t i = 0; i < size.size(); i++) {
-    huge[16 + i] = static_cast<std::byte>(size[i]);
+    huge[16 + i] = static_cast<std::byte>(size.at(i));
   }
   const std::uint32_t crc = crc32(std::span(huge).subspan(12, 17));
   for (std::size_t i = 0; i < 4; i++) {
@@ -126,10 +126,10 @@ TEST(ImageTest, CpuPixelsAreUnpremultiplied) {
   std::array<std::byte, 24> bytes{};
   const auto put = [&](std::size_t offset, std::uint8_t c0, std::uint8_t c1,
                        std::uint8_t c2, std::uint8_t alpha) {
-    bytes[offset] = std::byte{c0};
-    bytes[offset + 1] = std::byte{c1};
-    bytes[offset + 2] = std::byte{c2};
-    bytes[offset + 3] = std::byte{alpha};
+    bytes.at(offset) = std::byte{c0};
+    bytes.at(offset + 1) = std::byte{c1};
+    bytes.at(offset + 2) = std::byte{c2};
+    bytes.at(offset + 3) = std::byte{alpha};
   };
   put(0, 0, 0, 255, 255);
   put(4, 0, 0, 64, 128);

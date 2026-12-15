@@ -73,7 +73,8 @@ LIBNGUI_FUZZ_TARGET(Gradient) {
   const Point after = p1 + (p1 - p0);
   if (p0 != p1 && before.is_finite() && after.is_finite() && before != p0 &&
       after != p1) {
-    LIBNGUI_FUZZ_CHECK(gradient->color_at(before) == stops[0].color);
-    LIBNGUI_FUZZ_CHECK(gradient->color_at(after) == stops[count - 1].color);
+    LIBNGUI_FUZZ_CHECK(gradient->color_at(before) == stops.front().color);
+    LIBNGUI_FUZZ_CHECK(gradient->color_at(after) ==
+                       std::span(stops).first(count).back().color);
   }
 }

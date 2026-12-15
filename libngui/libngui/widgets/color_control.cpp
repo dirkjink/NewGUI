@@ -219,7 +219,7 @@ std::string hex(const Rgb& rgb) {
 // #pragma mark - SystemPalette
 
 gfx::Color SystemPalette::color_for_index(std::uint8_t index) {
-  return to_color(system_palette[index]);
+  return to_color(system_palette.at(index));
 }
 
 std::uint8_t SystemPalette::index_for_color(const gfx::Color& color) {
@@ -233,7 +233,7 @@ std::uint8_t SystemPalette::index_for_color(const gfx::Color& color) {
   std::uint8_t closest_index = 0;
   std::uint32_t closest_distance = UINT_MAX;
   for (std::size_t i = 0; i < system_palette.size(); i++) {
-    const std::uint32_t distance = color_distance(rgb, system_palette[i]);
+    const std::uint32_t distance = color_distance(rgb, system_palette.at(i));
     if (distance < closest_distance) {
       closest_index = static_cast<std::uint8_t>(i);
       closest_distance = distance;
@@ -356,15 +356,15 @@ void ColorControl::set_value(std::int32_t value) {
   if (palette_mode_) {
     // workaround when two indexes have the same color
     if (selected_palette_color_index_ == -1 ||
-        system_palette[static_cast<std::size_t>(
-            selected_palette_color_index_)] != c2) {
+        system_palette.at(
+            static_cast<std::size_t>(selected_palette_color_index_)) != c2) {
       // here SetValue hasn't been called by mouse tracking
       selected_palette_color_index_ =
           SystemPalette::index_for_color(to_color(c2));
     }
 
-    c2 =
-        system_palette[static_cast<std::size_t>(selected_palette_color_index_)];
+    c2 = system_palette.at(
+        static_cast<std::size_t>(selected_palette_color_index_));
     invalidate();
   } else if (c1 != c2) {
     invalidate();
@@ -495,7 +495,7 @@ void ColorControl::draw_color_area(look::DrawContext& context) {
             palette_frame_.y0 + (static_cast<float>(row) * cell_size_);
         canvas.fill_rect(
             {x + 1, y + 1, x + cell_size_, y + cell_size_},
-            gfx::Paint{.color = to_color(system_palette[color_index])});
+            gfx::Paint{.color = to_color(system_palette.at(color_index))});
       }
     }
   } else {
@@ -545,7 +545,7 @@ void ColorControl::draw_selectors(look::DrawContext& context) {
     for (int i = 1; i < 4; i++) {
       const gfx::Point center =
           selector_position(ramp_frame(static_cast<std::uint8_t>(i)),
-                            color[static_cast<std::size_t>(i - 1)]);
+                            color.at(static_cast<std::size_t>(i - 1)));
       ring(center, selector_size / 2, selector_pen_size, white);
       ring(center, selector_size, selector_pen_size / 2, black);
       if (i == focused_ramp_) {
@@ -651,7 +651,8 @@ void ColorControl::choose_palette_cell(gfx::Point where) {
   const int color_index = (row * static_cast<int>(columns_)) + col;
   if (color_index >= 0 && color_index < 256) {
     selected_palette_color_index_ = static_cast<std::int16_t>(color_index);
-    set_value(to_value(system_palette[static_cast<std::size_t>(color_index)]));
+    set_value(
+        to_value(system_palette.at(static_cast<std::size_t>(color_index))));
   }
 }
 
@@ -699,7 +700,7 @@ void ColorControl::key_down(std::string_view bytes) {
     const bool go_faster = is_fast_key_repeat(window());
     const auto component = [&color, this]() -> std::uint8_t* {
       if (focused_ramp_ >= 1 && focused_ramp_ <= 3) {
-        return &color[static_cast<std::size_t>(focused_ramp_ - 1)];
+        return &color.at(static_cast<std::size_t>(focused_ramp_ - 1));
       }
       return nullptr;
     };
@@ -811,7 +812,7 @@ void ColorControl::mouse_moved(gfx::Point where, MouseTransit /* transit*/,
     if (clicked_ramp_ == 0) {
       color = {shade, shade, shade};
     } else {
-      color[static_cast<std::size_t>(clicked_ramp_ - 1)] = shade;
+      color.at(static_cast<std::size_t>(clicked_ramp_ - 1)) = shade;
     }
 
     set_value(to_value(color));
@@ -888,7 +889,7 @@ std::expected<void, Error> ColorControl::perform_accessible_action(
       return failure(ErrorCode::invalid_argument,
                      "SetValue needs a \"value\" as #rrggbb");
     }
-    rgb[i] = static_cast<std::uint8_t>(component);
+    rgb.at(i) = static_cast<std::uint8_t>(component);
   }
   set_value(to_value(rgb));
   (void)invoke();
