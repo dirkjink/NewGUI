@@ -1381,4 +1381,40 @@ TEST(RemoteControlTest, ALargeFrameWaitsForTheReader) {
   EXPECT_EQ(read->get_string("text", "").size(), large_size);
 }
 
+#ifndef _WIN32
+TEST(RemoteControlTest, AMissingRuntimeDirectoryAndAnUnreadableTokenFail) {
+  // What is tested: default_directory() with a runtime directory
+  // (XDG_RUNTIME_DIR) whose parent does not exist; read_token() of a
+  // token file that may not be read (mode 0). The second is skipped for
+  // root, who may read any file.
+  // Success criteria: The directory cannot be made: io_error. The token
+  // file that exists but cannot be read is io_error, not not_found.
+  // Why it matters: ngui-hey and the application report why remote
+  // control cannot start or connect, instead of a wrong reason.
+  //
+  // Given
+  const TemporaryDirectory directory;
+  const std::filesystem::path runtime = directory.path() / "missing" / "run";
+  const std::filesystem::path token = directory.path() / "locked.token";
+  std::ofstream(token) << std::string(64, 'a');
+  std::filesystem::permissions(token, std::filesystem::perms::none);
+
+  // When
+  std::expected<std::filesystem::path, Error> made;
+  {
+    const ScopedEnvironment place("XDG_RUNTIME_DIR", runtime.c_str());
+    made = remote::default_directory();
+  }
+  const auto read = remote::details::read_token(token);
+
+  // Then
+  ASSERT_FALSE(made.has_value());
+  EXPECT_EQ(made.error().code, ErrorCode::io_error);
+  if (geteuid() != 0) {
+    ASSERT_FALSE(read.has_value());
+    EXPECT_EQ(read.error().code, ErrorCode::io_error);
+  }
+}
+#endif
+
 }  // namespace
