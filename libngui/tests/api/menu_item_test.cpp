@@ -38,6 +38,7 @@
 #include <libngui/widgets/menu_bar.hpp>
 #include <libngui/widgets/menu_field.hpp>
 #include <libngui/widgets/pop_up_menu.hpp>
+#include <libngui/widgets/separator_item.hpp>
 #include <libngui/window.hpp>
 
 #include "support/fixed_text_system.hpp"
@@ -57,11 +58,12 @@ TEST(MenuItemTest, AMatrixMenuKeepsTheFramesItWasGiven) {
   // What is tested: A menu made for a matrix (name, width, height) with
   // an item added at (10, 5)-(60, 25) and a submenu at (0, 30)-(50, 50);
   // an item added by index; no item. A column menu given an item with a
-  // frame.
+  // frame, and no item; the matrix's preferred width alone.
   // Success criteria: The matrix takes the items with frames and keeps
   // them where they were put; its preferred size reaches to their right
-  // and bottom edges (60 × 50). It refuses an item by index and no item;
-  // the column menu refuses an item with a frame.
+  // and bottom edges (60 × 50), also asked for the width alone. It refuses
+  // an item by index and no item; the column menu refuses an item with a
+  // frame and no item.
   // Why it matters: Haiku's B_ITEMS_IN_MATRIX menus (e.g. a palette of
   // colors) place each item themselves; the other layouts place items.
   //
@@ -86,7 +88,11 @@ TEST(MenuItemTest, AMatrixMenuKeepsTheFramesItWasGiven) {
   float width = 0;
   float height = 0;
   matrix.get_preferred_size(&width, &height);
+  float width_only = 0;
+  matrix.get_preferred_size(&width_only, nullptr);
   const bool in_column = column.add_item(item("x", 4), gfx::Rect{0, 0, 9, 9});
+  const bool none_in_column =
+      column.add_item(std::unique_ptr<widgets::MenuItem>());
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -95,6 +101,8 @@ TEST(MenuItemTest, AMatrixMenuKeepsTheFramesItWasGiven) {
   EXPECT_FALSE(by_index);
   EXPECT_FALSE(none);
   EXPECT_FALSE(in_column);
+  EXPECT_FALSE(none_in_column);
+  EXPECT_EQ(width_only, 60);
   EXPECT_EQ(matrix.count_items(), 2);
   EXPECT_EQ(matrix.layout(), widgets::MenuLayout::in_matrix);
   EXPECT_EQ(first->frame(), (gfx::Rect{10, 5, 60, 25}));
@@ -106,10 +114,12 @@ TEST(MenuItemTest, AMatrixMenuKeepsTheFramesItWasGiven) {
 
 TEST(MenuItemTest, SubmenusAreFoundAndRemovedByTheirMenu) {
   // What is tested: A column menu with the item One and the submenu Sub
-  // added by index 0: index_of() and remove_item() with Sub and with a
-  // menu that is not in it; set_target_for_items() with a messenger.
+  // (Inner, 5) added by index 0: index_of() and remove_item() with Sub
+  // and with a menu that is not in it; find_item() by the commands 5 and
+  // 6; find_marked_index(); set_target_for_items() with a messenger.
   // Success criteria: Sub is at index 0; the other menu is at -1 and
-  // removes nothing. The target reaches every item. Removed, Sub's item
+  // removes nothing. Command 5 is found in the submenu, 6 nowhere; no
+  // item is marked (-1). The target reaches every item. Removed, Sub's item
   // comes back with Sub, and One is left.
   // Why it matters: Haiku's BMenu finds and removes submenus by their
   // menu, and gives all items one target.
@@ -121,6 +131,7 @@ TEST(MenuItemTest, SubmenusAreFoundAndRemovedByTheirMenu) {
   menu.add_item(item("One", 1));
   auto owned = std::make_unique<widgets::Menu>("Sub");
   widgets::Menu* sub = owned.get();
+  sub->add_item(item("Inner", 5));
   widgets::Menu other("other");
   auto record = std::make_shared<test::LooperRecord>();
   const Messenger target =
@@ -130,6 +141,9 @@ TEST(MenuItemTest, SubmenusAreFoundAndRemovedByTheirMenu) {
   const bool added = menu.add_item(std::move(owned), 0);
   const std::int32_t index = menu.index_of(sub);
   const std::int32_t other_index = menu.index_of(&other);
+  const widgets::MenuItem* inner = menu.find_item(5U);
+  const widgets::MenuItem* missing = menu.find_item(6U);
+  const std::int32_t marked = menu.find_marked_index();
   menu.set_target_for_items(target);
   const bool targets = menu.item_at(0)->messenger() == target &&
                        menu.item_at(1)->messenger() == target;
@@ -143,6 +157,10 @@ TEST(MenuItemTest, SubmenusAreFoundAndRemovedByTheirMenu) {
   EXPECT_TRUE(added);
   EXPECT_EQ(index, 0);
   EXPECT_EQ(other_index, -1);
+  ASSERT_NE(inner, nullptr);
+  EXPECT_EQ(inner->label(), "Inner");
+  EXPECT_EQ(missing, nullptr);
+  EXPECT_EQ(marked, -1);
   EXPECT_TRUE(targets);
   EXPECT_FALSE(other_removed);
   ASSERT_NE(removed, nullptr);
@@ -288,6 +306,56 @@ TEST(MenuItemTest, ASubmenuItemShowsTheMarkedLabel) {
   EXPECT_EQ(plain.label(), "Choices");
 }
 
+// A separator whose content size can be asked for.
+class MeasuredSeparator : public widgets::SeparatorItem {
+ public:
+  using widgets::SeparatorItem::get_content_size;
+};
+
+TEST(MenuItemTest, SeparatorsAreThinInEitherDirection) {
+  // What is tested: A separator in no menu, one in a column menu and one
+  // in a row menu: their content sizes, also into no variables; enabling
+  // one.
+  // Success criteria: Each is 2 wide. In a row it is 2 high; in a column
+  // or alone, 0.8 of the menu's (or the plain) font size rounded down to
+  // an even number, at least 4: 8 for the plain size of 12 (Haiku's
+  // sizes). Asking into no variables changes nothing. It stays disabled.
+  // Why it matters: Separators keep menus readable; in a bar they stand
+  // upright and must not take a line's height.
+  //
+  // Given
+  test::FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  MeasuredSeparator loose;
+  widgets::Menu column("column");
+  auto in_column = std::make_unique<MeasuredSeparator>();
+  MeasuredSeparator* column_separator = in_column.get();
+  column.add_item(std::move(in_column));
+  widgets::Menu row("row", widgets::MenuLayout::in_row);
+  auto in_row = std::make_unique<MeasuredSeparator>();
+  MeasuredSeparator* row_separator = in_row.get();
+  row.add_item(std::move(in_row));
+  const auto size_of = [](MeasuredSeparator& separator) {
+    gfx::Size size{};
+    separator.get_content_size(&size.w, &size.h);
+    separator.get_content_size(nullptr, nullptr);
+    return size;
+  };
+
+  // When
+  const gfx::Size alone = size_of(loose);
+  const gfx::Size columned = size_of(*column_separator);
+  const gfx::Size rowed = size_of(*row_separator);
+  loose.set_enabled(true);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(alone, (gfx::Size{2, 8}));
+  EXPECT_EQ(columned, (gfx::Size{2, 8}));
+  EXPECT_EQ(rowed, (gfx::Size{2, 2}));
+  EXPECT_FALSE(loose.is_enabled());
+}
+
 // The message of \a result's error, "ok" if it succeeded.
 std::string outcome(const std::expected<void, Error>& result) {
   return result.has_value() ? "ok" : result.error().message;
@@ -408,7 +476,7 @@ TEST(MenuItemTest, AMenuShownAsAViewDrawsItsState) {
   const gfx::Size minimum = menu->min_size();
   const gfx::Size maximum = menu->max_size();
   const gfx::Size preferred = menu->preferred_size();
-  window.layout(false);
+  window.layout(true);
   text::TextSystem::set_default(nullptr);
 
   // Then

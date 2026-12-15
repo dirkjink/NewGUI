@@ -253,13 +253,15 @@ std::string dump_of(View& view) {
 TEST(MenuFieldTest, AFieldForALayoutTakesADividerAndALayout) {
   // What is tested: A field for a layout in a window: set_divider(50);
   // focused while outside any window, then in the window; a key without
-  // bytes; a card layout set on it and the window laid out; the label-less
-  // field of an earlier test drawn.
+  // bytes; a card layout set on it and the window laid out; a field
+  // without a label drawn; a field "Edge:" drawn, and drawn again with the
+  // divider at -1.
   // Success criteria: The divider is 50. The field outside a window takes
   // the focus flag without a window to tell; in the window it has the
   // focus; the empty key is ignored. With its own layout the field is
   // laid out by it without trouble. Without a label nothing is drawn for
-  // it, the menu bar is.
+  // it, the menu bar is. "Edge:" is drawn ("E"), but not once the
+  // divider is left of the field: its label has no room.
   // Why it matters: Ported code sets a divider and a layout on fields made
   // for layouts (Haiku relays out then); a field may be focused before it
   // is shown.
@@ -286,6 +288,12 @@ TEST(MenuFieldTest, AFieldForALayoutTakesADividerAndALayout) {
       window.add_child(std::make_unique<widgets::MenuField>(
           gfx::Rect{0, 100, 20, 120}, "unlabeled", "", choices({"Medium"}))));
   const std::string drawn = dump_of(*unlabeled);
+  auto* edge = dynamic_cast<widgets::MenuField*>(
+      window.add_child(std::make_unique<widgets::MenuField>(
+          gfx::Rect{0, 150, 200, 170}, "edge", "Edge:", choices({"X"}))));
+  const std::string with_label = dump_of(*edge);
+  edge->set_divider(-1);
+  const std::string no_label_room = dump_of(*edge);
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -293,6 +301,8 @@ TEST(MenuFieldTest, AFieldForALayoutTakesADividerAndALayout) {
   EXPECT_TRUE(focused);
   EXPECT_NE(drawn.find("glyphs="), std::string::npos);
   EXPECT_EQ(drawn.find("origin=(0 "), std::string::npos);
+  EXPECT_NE(with_label.find("glyphs=69@"), std::string::npos);
+  EXPECT_EQ(no_label_room.find("glyphs=69@"), std::string::npos);
 }
 
 TEST(MenuFieldTest, KeysFocusAndAssistiveTechnology) {

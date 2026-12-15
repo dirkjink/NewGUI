@@ -1168,4 +1168,58 @@ TEST(MenuTrackingTest, AFieldOpensItsMenuAtAChoiceInASubmenu) {
   EXPECT_EQ(more_at.y, bar_item.y);
 }
 
+TEST(MenuTrackingTest, DisabledItemsAndTitlesTakeNothing) {
+  // What is tested: A sticky pop-up menu whose items One and Two are both
+  // disabled, triggers off: Down, "o", Enter, Escape. A bar with M and the
+  // disabled menu Off: M opened with a click, the mouse over Off's title,
+  // pressed and released there, then over M again; Escape.
+  // Success criteria: In the pop-up menu Down finds nothing to select,
+  // "o" is no trigger, Enter chooses nothing: the menu stays open until
+  // Escape, which ends it without a choice. Over Off M's menu closes and
+  // Off's does not open, also not with the click; the menus stay sticky,
+  // so that M's menu opens again under the mouse.
+  // Why it matters: Disabled items and menus are shown but cannot be
+  // chosen or opened, by keys or by the mouse (Haiku, ADR-117).
+  //
+  // Given
+  auto popup = std::make_unique<widgets::PopUpMenu>("popup", false, false);
+  popup->add_item(item("One", 1));
+  popup->add_item(item("Two", 2));
+  popup->item_at(0)->set_enabled(false);
+  popup->item_at(1)->set_enabled(false);
+  std::vector<std::unique_ptr<widgets::Menu>> menus;
+  menus.push_back(numbered("M", "Item", 2));
+  menus.push_back(numbered("Off", "Item", 1));
+  menus.back()->set_enabled(false);
+  Session session({800, 600}, {0, 0, 300, 300}, bar_of(300, std::move(menus)),
+                  std::move(popup));
+  std::vector<std::size_t> counts;
+  const auto note = [&] { counts.push_back(session.popups().size()); };
+
+  // When
+  session.go({50, 50});
+  session.key(keys::down_arrow);
+  session.type("o");
+  session.key(keys::enter);
+  note();
+  session.key(keys::escape);
+  note();
+  session.click(session.middle_of({"M"}));
+  note();
+  const gfx::Point off = session.middle_of({"Off"});
+  session.mouse(msg_mouse_moved, off, 0);
+  note();
+  session.mouse(msg_mouse_down, off, 1);
+  session.mouse(msg_mouse_up, off, 0);
+  note();
+  session.mouse(msg_mouse_moved, session.middle_of({"M"}), 0);
+  note();
+  session.key(keys::escape);
+  note();
+
+  // Then
+  EXPECT_EQ(counts, (std::vector<std::size_t>{1, 0, 1, 0, 0, 1, 0}));
+  EXPECT_EQ(session.log().all(), (std::vector<std::string>{"done none"}));
+}
+
 }  // namespace
