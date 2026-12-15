@@ -280,7 +280,8 @@ TEST(FormatsTest, PatternsWithFlagsAndSecondsLoseTheTime) {
   //   parse() of "1,,2" and "1," in American English. Each part skipped
   //   where the system lacks the locale.
   // Success criteria: The Czech date has the year and the day without a
-  //   leading zero ("25."), and no colon or comma at its end; the short
+  //   leading zero ("25"; "25." with glibc, macOS writes "st 25 lis
+  //   2026"), and no colon or comma at its end; the short
   //   time is "21:05", its seconds and their colon gone. The Finnish date
   //   has no time and ends without a dot, its short time is "21.05" (with
   //   glibc; other systems write their own). A grouping
@@ -302,7 +303,10 @@ TEST(FormatsTest, PatternsWithFlagsAndSecondsLoseTheTime) {
     const std::string date = locale::DateFormat("cs_CZ").format(
         time, locale::DateFormatStyle::long_form, true);
     EXPECT_NE(date.find("2026"), std::string::npos) << date;
+    EXPECT_NE(date.find("25"), std::string::npos) << date;
+#ifdef __GLIBC__
     EXPECT_NE(date.find("25."), std::string::npos) << date;
+#endif
     EXPECT_EQ(date.find(':'), std::string::npos) << date;
     EXPECT_FALSE(date.ends_with(',')) << date;
   }
