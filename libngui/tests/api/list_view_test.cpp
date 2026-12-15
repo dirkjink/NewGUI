@@ -4,13 +4,17 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/size.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/list_item.hpp>
 #include <libngui/widgets/list_view.hpp>
 
+#include <algorithm>
 #include <bit>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <functional>
@@ -23,11 +27,21 @@
 
 #include <gtest/gtest.h>
 
+#include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
 #include <libngui/clock.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/extension/backend.hpp>
 #include <libngui/interface_defs.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/platform/headless_platform.hpp>
+#include <libngui/property_info.hpp>
+#include <libngui/test/driver.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
 #include <libngui/widgets/scroll_view.hpp>
 #include <libngui/widgets/string_item.hpp>
@@ -863,6 +877,957 @@ TEST(ListViewTest, TheScrollBarCoversAllItems) {
   EXPECT_EQ(large_step, 50);
   EXPECT_TRUE(scroll.is_border_highlighted());
   text::TextSystem::set_default(nullptr);
+}
+
+// A list item that draws nothing and is measured by ListItem::update().
+class PlainItem : public widgets::ListItem {
+ public:
+  void draw_item(View* /*owner*/, look::DrawContext& /*context*/,
+                 gfx::Rect /*frame*/, const gfx::Color& /*text_color*/,
+                 bool /*complete*/) override {}
+};
+
+TEST(ListViewTest, ChangesOutsideTheListAreRefused) {
+  // What is tested: A single selection list of "a" to "e" outside a window,
+  //   item 2 selected: add_item() of nothing, at -1 and past the end;
+  //   add_item() at 0; remove_item() at -1; remove_items() from 9 and of -1
+  //   items; replace_item() at 9 and with nothing; swap_items() with 9 and
+  //   of an item with itself; move_item() from 9 and to 9; index_of() and
+  //   has_item() of nothing and of an item; do_for_each() that stops at
+  //   "b"; is_item_selected() of -1; deselect_except() with a reversed and
+  //   a negative range; invoke() without a message; the messages and their
+  //   commands; the sizes of the list and of an empty one.
+  // Success criteria: Every refused change returns false or nothing and
+  //   keeps the five items and the selection; an item added at 0 moves the
+  //   selection to 3. Swapping an item with itself succeeds. The walk stops
+  //   after "b". invoke() without a message is invalid_argument. Without
+  //   messages the commands are 0, with them their what. For layouts the
+  //   list prefers 100 x 50 and needs at least 10 x 10; an empty list's
+  //   get_preferred_size() is its own size.
+  // Why it matters: Applications pass indices from user input; a wrong one
+  //   must not change or break the list.
+  //
+  // Given
+  test::FixedTextSystem fixed;
+  text::TextSystem::set_default(&fixed);
+  widgets::ListView list({0, 0, 80, 40}, "list");
+  for (const char* label : {"a", "b", "c", "d", "e"}) {
+    list.add_item(std::make_unique<widgets::StringItem>(label));
+  }
+  list.select(2);
+  widgets::ListView empty({0, 0, 80, 40}, "empty");
+  const std::uint32_t no_selection_command = list.selection_command();
+  const std::uint32_t no_invocation_command = list.invocation_command();
+  const bool no_messages = list.selection_message() == nullptr &&
+                           list.invocation_message() == nullptr;
+
+  // When
+  const bool nothing = list.add_item(nullptr);
+  const bool before_start =
+      list.add_item(std::make_unique<widgets::StringItem>("x"), -1);
+  const bool past_end =
+      list.add_item(std::make_unique<widgets::StringItem>("x"), 9);
+  const bool at_start =
+      list.add_item(std::make_unique<widgets::StringItem>("0"), 0);
+  const std::int32_t moved_selection = list.current_selection(0);
+  (void)list.remove_item(0);
+  const bool removed_none = list.remove_item(-1) == nullptr;
+  const bool removed_beyond = list.remove_items(9, 1);
+  const bool removed_negative = list.remove_items(0, -1);
+  const bool replaced_beyond =
+      list.replace_item(9, std::make_unique<widgets::StringItem>("x")) ==
+      nullptr;
+  const bool replaced_by_nothing = list.replace_item(1, nullptr) == nullptr;
+  const bool swapped_beyond = list.swap_items(0, 9);
+  const bool swapped_itself = list.swap_items(1, 1);
+  const bool moved_from_beyond = list.move_item(9, 0);
+  const bool moved_beyond = list.move_item(0, 9);
+  const std::int32_t index_of_nothing =
+      list.index_of(static_cast<const widgets::ListItem*>(nullptr));
+  const bool has_nothing = list.has_item(nullptr);
+  const bool has_first = list.has_item(list.item_at(0));
+  std::string walked;
+  list.do_for_each([&walked](widgets::ListItem* item) {
+    walked += dynamic_cast<widgets::StringItem*>(item)->text();
+    return walked.size() == 2;
+  });
+  const bool selected_negative = list.is_item_selected(-1);
+  list.deselect_except(3, 1);
+  list.deselect_except(-1, 2);
+  const std::int32_t still_selected = list.current_selection(0);
+  const auto invoked = list.invoke();
+  list.set_selection_message(std::make_unique<Message>(msg_selected));
+  list.set_invocation_message(std::make_unique<Message>(msg_invoked));
+  const std::uint32_t selection_command = list.selection_command();
+  const std::uint32_t invocation_command = list.invocation_command();
+  const bool messages = list.selection_message() != nullptr &&
+                        list.invocation_message() != nullptr;
+  float empty_width = -1;
+  float empty_height = -1;
+  empty.get_preferred_size(&empty_width, &empty_height);
+  const gfx::Size preferred = list.preferred_size();
+  const gfx::Size min = list.min_size();
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_FALSE(nothing);
+  EXPECT_FALSE(before_start);
+  EXPECT_FALSE(past_end);
+  EXPECT_TRUE(at_start);
+  EXPECT_EQ(moved_selection, 3);
+  EXPECT_TRUE(removed_none);
+  EXPECT_FALSE(removed_beyond);
+  EXPECT_FALSE(removed_negative);
+  EXPECT_TRUE(replaced_beyond);
+  EXPECT_TRUE(replaced_by_nothing);
+  EXPECT_FALSE(swapped_beyond);
+  EXPECT_TRUE(swapped_itself);
+  EXPECT_FALSE(moved_from_beyond);
+  EXPECT_FALSE(moved_beyond);
+  EXPECT_EQ(index_of_nothing, -1);
+  EXPECT_FALSE(has_nothing);
+  EXPECT_TRUE(has_first);
+  EXPECT_EQ(walked, "ab");
+  EXPECT_FALSE(selected_negative);
+  EXPECT_EQ(still_selected, 2);
+  EXPECT_EQ(list.count_items(), 5);
+  EXPECT_EQ(selection(list), std::vector<std::int32_t>{2});
+  ASSERT_FALSE(invoked.has_value());
+  EXPECT_EQ(invoked.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(no_selection_command, 0U);
+  EXPECT_EQ(no_invocation_command, 0U);
+  EXPECT_TRUE(no_messages);
+  EXPECT_EQ(selection_command, msg_selected);
+  EXPECT_EQ(invocation_command, msg_invoked);
+  EXPECT_TRUE(messages);
+  EXPECT_EQ(empty_width, 80);
+  EXPECT_EQ(empty_height, 40);
+  EXPECT_EQ(preferred, (gfx::Size{100, 50}));
+  EXPECT_EQ(min, (gfx::Size{10, 10}));
+}
+
+TEST(ListViewTest, TheTypeAndTheExceptedRangeLimitTheSelection) {
+  // What is tested: A multiple selection list of six items outside a window
+  //   with items 1 to 4 selected: deselect_except(2, 3); then the list made
+  //   a single selection list; list_type() before and after; a plain item
+  //   measured by ListItem::update() in a list in a window, with a string
+  //   item after it, made expanded and given an outline level; the list's
+  //   get_preferred_size() with one place at a time.
+  // Success criteria: deselect_except() keeps only 2 and 3 and reports
+  //   the change; a single selection list keeps only the first of them, 2.
+  //   The plain item is as wide as the list and as high as the look makes a
+  //   row of the font's line (13 pixels); it keeps its expanded state and
+  //   level. The list prefers its widest item and the height of all.
+  // Why it matters: Haiku's SetListType() and DeselectExcept() narrow the
+  //   selection; an item that does not measure itself still gets a row.
+  //
+  // Given
+  test::FixedTextSystem fixed;
+  text::TextSystem::set_default(&fixed);
+  widgets::ListView list({0, 0, 80, 40}, "list",
+                         widgets::ListViewType::multiple_selection);
+  for (int i = 0; i < 6; i++) {
+    list.add_item(std::make_unique<widgets::StringItem>(std::to_string(i)));
+  }
+  list.select(1, 4);
+  Window window({0, 0, 200, 100}, "plain");
+  auto* in_window = dynamic_cast<widgets::ListView*>(window.add_child(
+      std::make_unique<widgets::ListView>(gfx::Rect{0, 0, 120, 60}, "list")));
+  auto owned = std::make_unique<PlainItem>();
+  PlainItem& plain = *owned;
+
+  // When
+  const widgets::ListViewType before = list.list_type();
+  list.deselect_except(2, 3);
+  const std::vector<std::int32_t> excepted = selection(list);
+  list.set_list_type(widgets::ListViewType::single_selection);
+  const widgets::ListViewType after = list.list_type();
+  in_window->add_item(std::move(owned));
+  in_window->add_item(std::make_unique<widgets::StringItem>("x"));
+  float width = -1;
+  in_window->get_preferred_size(&width, nullptr);
+  float height = -1;
+  in_window->get_preferred_size(nullptr, &height);
+  plain.set_expanded(true);
+  plain.set_outline_level(3);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(before, widgets::ListViewType::multiple_selection);
+  EXPECT_EQ(excepted, (std::vector<std::int32_t>{2, 3}));
+  EXPECT_EQ(after, widgets::ListViewType::single_selection);
+  EXPECT_EQ(selection(list), std::vector<std::int32_t>{2});
+  EXPECT_EQ(plain.width(), 120);
+  EXPECT_EQ(plain.height(), in_window->look().list_row_height(13));
+  EXPECT_EQ(width, 120);
+  EXPECT_EQ(height, plain.height() + 17);
+  EXPECT_TRUE(plain.is_expanded());
+  EXPECT_EQ(plain.outline_level(), 3U);
+}
+
+TEST(ListViewTest, AssistiveTechnologyListsAndClicksItems) {
+  // What is tested: A list of "a", a disabled "b" and a plain item outside
+  //   a window, "a" selected: get_accessible_info(), get_accessible_items()
+  //   (also with no place for them); perform_accessible_item_action() with
+  //   click on item 2, on the disabled item, on item 5; increment on item
+  //   0.
+  // Success criteria: The list is a list of list items: "a" selected and
+  //   clickable, "b" disabled and not clickable, the plain item without a
+  //   name; each with its frame. A click selects item 2; the disabled item
+  //   is not_supported, item 5 not_found, increment not the list's (an
+  //   error).
+  // Why it matters: Screen readers read and choose list items.
+  //
+  // Given
+  test::FixedTextSystem fixed;
+  text::TextSystem::set_default(&fixed);
+  widgets::ListView list({0, 0, 80, 40}, "list");
+  list.add_item(std::make_unique<widgets::StringItem>("a"));
+  auto disabled = std::make_unique<widgets::StringItem>("b");
+  disabled->set_enabled(false);
+  list.add_item(std::move(disabled));
+  list.add_item(std::make_unique<PlainItem>());
+  list.select(0);
+
+  // When
+  accessibility::AccessibleInfo info;
+  list.get_accessible_info(&info);
+  list.get_accessible_info(nullptr);
+  std::vector<accessibility::AccessibleItem> items;
+  list.get_accessible_items(&items);
+  list.get_accessible_items(nullptr);
+  const auto clicked = list.perform_accessible_item_action(
+      2, accessibility::AccessibleAction::click, Message());
+  const std::int32_t selected = list.current_selection(0);
+  const auto on_disabled = list.perform_accessible_item_action(
+      1, accessibility::AccessibleAction::click, Message());
+  const auto beyond = list.perform_accessible_item_action(
+      5, accessibility::AccessibleAction::click, Message());
+  const auto incremented = list.perform_accessible_item_action(
+      0, accessibility::AccessibleAction::increment, Message());
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(info.role, accessibility::AccessibleRole::list);
+  ASSERT_EQ(items.size(), 3U);
+  EXPECT_EQ(items[0].info.role, accessibility::AccessibleRole::list_item);
+  EXPECT_EQ(items[0].info.name, "a");
+  EXPECT_TRUE(
+      items[0].info.states.has(accessibility::AccessibleState::selected));
+  EXPECT_TRUE(
+      items[0].info.actions.has(accessibility::AccessibleAction::click));
+  EXPECT_EQ(items[1].info.name, "b");
+  EXPECT_TRUE(
+      items[1].info.states.has(accessibility::AccessibleState::disabled));
+  EXPECT_FALSE(
+      items[1].info.actions.has(accessibility::AccessibleAction::click));
+  EXPECT_TRUE(items[2].info.name.empty());
+  EXPECT_EQ(items[1].frame, list.item_frame(1));
+  EXPECT_TRUE(clicked.has_value());
+  EXPECT_EQ(selected, 2);
+  ASSERT_FALSE(on_disabled.has_value());
+  EXPECT_EQ(on_disabled.error().code, ErrorCode::not_supported);
+  ASSERT_FALSE(beyond.has_value());
+  EXPECT_EQ(beyond.error().code, ErrorCode::not_found);
+  EXPECT_FALSE(incremented.has_value());
+}
+
+TEST(ListViewTest, SelectionsOutsideTheListAreIgnored) {
+  // What is tested: A multiple selection list of "a" to "e" outside a
+  //   window, item 2 selected (the anchor): select() of -1, of 3 .. 1 and
+  //   of 7 .. 9; deselect() of -1; key_down() with no bytes; set_sidebar()
+  //   to what it is; scroll_to() and make_empty() of an empty list;
+  //   get_supported_suites() without a message. Then items swapped with
+  //   the anchor (0 and 2), moved over it (0 to 3, then 4 to 0), each time
+  //   followed by Down, which selects the item after the anchor.
+  // Success criteria: Nothing outside the list changes the selection, and
+  //   no bytes is no key. get_supported_suites() without a message is
+  //   invalid_argument. The selection and the anchor follow their item:
+  //   after the swap item 0 ("c") is selected and Down selects 1; moving
+  //   item 0 behind the anchor moves both up by one (Down then selects 2),
+  //   moving item 4 before them down by one (3, Down 4).
+  // Why it matters: The anchor is where keyboard selection goes on from;
+  //   it must stay on its item when items move.
+  //
+  // Given
+  test::FixedTextSystem fixed;
+  text::TextSystem::set_default(&fixed);
+  widgets::ListView list({0, 0, 80, 40}, "list",
+                         widgets::ListViewType::multiple_selection);
+  for (const char* label : {"a", "b", "c", "d", "e"}) {
+    list.add_item(std::make_unique<widgets::StringItem>(label));
+  }
+  list.select(2);
+  widgets::ListView empty({0, 0, 80, 40}, "empty");
+  const auto text = [&list](std::int32_t index) {
+    return text_at(list, index);
+  };
+
+  // When
+  list.select(-1);
+  list.select(3, 1);
+  list.select(7, 9);
+  list.deselect(-1);
+  list.key_down("");
+  const std::vector<std::int32_t> unchanged = selection(list);
+  list.set_sidebar(false);
+  const bool sidebar = list.is_sidebar();
+  empty.scroll_to(3);
+  empty.make_empty();
+  const auto suites = list.get_supported_suites(nullptr);
+  const std::string down(1, keys::down_arrow);
+  (void)list.swap_items(0, 2);
+  const std::vector<std::int32_t> swapped = selection(list);
+  const std::string swapped_first = text(0);
+  list.key_down(down);
+  const std::vector<std::int32_t> after_swap = selection(list);
+  list.deselect_all();
+  list.select(2);
+  (void)list.move_item(0, 3);
+  const std::vector<std::int32_t> moved_behind = selection(list);
+  list.key_down(down);
+  const std::vector<std::int32_t> after_behind = selection(list);
+  (void)list.move_item(4, 0);
+  const std::vector<std::int32_t> moved_before = selection(list);
+  list.key_down(down);
+  const std::vector<std::int32_t> after_before = selection(list);
+  const std::string last = text(4);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(unchanged, std::vector<std::int32_t>{2});
+  EXPECT_FALSE(sidebar);
+  EXPECT_EQ(empty.bounds().y0, 0);
+  ASSERT_FALSE(suites.has_value());
+  EXPECT_EQ(suites.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(swapped, std::vector<std::int32_t>{0});
+  EXPECT_EQ(swapped_first, "c");
+  EXPECT_EQ(after_swap, std::vector<std::int32_t>{1});
+  EXPECT_EQ(moved_behind, std::vector<std::int32_t>{1});
+  EXPECT_EQ(after_behind, std::vector<std::int32_t>{2});
+  EXPECT_EQ(moved_before, std::vector<std::int32_t>{3});
+  EXPECT_EQ(after_before, std::vector<std::int32_t>{4});
+  EXPECT_EQ(last, "c");
+}
+
+// An item that records the text color the list gives it.
+class ColorItem : public widgets::StringItem {
+ public:
+  using widgets::StringItem::StringItem;
+
+  void draw_item(View* owner, look::DrawContext& context, gfx::Rect frame,
+                 const gfx::Color& text_color, bool complete) override {
+    color = text_color;
+    widgets::StringItem::draw_item(owner, context, frame, text_color, complete);
+  }
+
+  gfx::Color color{0, 0, 0, 0};
+};
+
+TEST(ListViewTest, DisabledItemsAreDrawnFainter) {
+  // What is tested: A list in a window with an enabled and a disabled item,
+  //   drawn with Haiku's light colors and with the dark ones; the disabled
+  //   item replaced by a plain item of another height.
+  // Success criteria: On the light colors (dark text) a disabled item's
+  //   text is lighter than an enabled one's, on the dark colors (light
+  //   text) darker. The replacement of another height moves the vertical
+  //   bar's range.
+  // Why it matters: Haiku tints the text of disabled items toward the
+  //   background, whichever the scheme.
+  //
+  // Given
+  test::FixedTextSystem fixed;
+  text::TextSystem::set_default(&fixed);
+  Window window({0, 0, 200, 100}, "colors");
+  auto owned =
+      std::make_unique<widgets::ListView>(gfx::Rect{0, 0, 100, 20}, "list");
+  widgets::ListView& list = *owned;
+  auto& scroll = dynamic_cast<widgets::ScrollView&>(
+      *window.add_child(std::make_unique<widgets::ScrollView>(
+          "scroll", std::move(owned), follow_left_top, ViewFlags{}, false,
+          true)));
+  auto enabled = std::make_unique<ColorItem>("on");
+  const ColorItem& on = *enabled;
+  auto disabled = std::make_unique<ColorItem>("off");
+  disabled->set_enabled(false);
+  const ColorItem& off = *disabled;
+  list.add_item(std::move(enabled));
+  list.add_item(std::move(disabled));
+  const auto draw = [&list](const look::Palette& palette) {
+    const gfx::extension::Caps caps;
+    const test::FixedTextSystem text;
+    list.invalidate();
+    (void)list.record_tree(
+        {.caps = caps, .palette = palette, .text = text, .scale = 1});
+  };
+  const auto brightness = [](const gfx::Color& color) {
+    return color.r + color.g + color.b;
+  };
+  float max_before = -1;
+  scroll.scroll_bar(layout::Orientation::vertical)
+      ->get_range(nullptr, &max_before);
+
+  // When
+  draw(look::Palette::get_default());
+  const float light_on = brightness(on.color);
+  const float light_off = brightness(off.color);
+  draw(look::Palette::dark());
+  const float dark_on = brightness(on.color);
+  const float dark_off = brightness(off.color);
+  (void)list.replace_item(1, std::make_unique<PlainItem>());
+  float max_after = -1;
+  scroll.scroll_bar(layout::Orientation::vertical)
+      ->get_range(nullptr, &max_after);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_GT(light_off, light_on);
+  EXPECT_LT(dark_off, dark_on);
+  EXPECT_EQ(max_before, 34 - 20);
+  EXPECT_EQ(max_after, 17 + list.look().list_row_height(13) - 20);
+}
+
+// The window "Lists" of a DrivenList: it records the selection and
+// invocation messages of its list as ListWindow does.
+class RecordingWindow : public Window {
+ public:
+  RecordingWindow()
+      : Window({100, 100, 400, 300}, "Lists", WindowLook::titled) {}
+
+  void message_received(Message* message) override {
+    if (message->what != msg_selected && message->what != msg_invoked) {
+      Window::message_received(message);
+      return;
+    }
+    std::string record = message->what == msg_selected ? "s" : "i";
+    for (std::int32_t i = 0; auto index = message->find_int32("index", i);
+         i++) {
+      record += std::to_string(*index);
+    }
+    received.push_back(record);
+  }
+
+  std::vector<std::string> received;
+};
+
+// A list that reports the drags it is asked to start, and starts them.
+class DraggingList : public widgets::ListView {
+ public:
+  using widgets::ListView::ListView;
+
+  bool initiate_drag(gfx::Point /*where*/, std::int32_t index,
+                     bool was_selected) override {
+    drags.push_back(std::to_string(index) + (was_selected ? "+" : "-"));
+    return true;
+  }
+
+  std::vector<std::string> drags;
+};
+
+// An application with the window "Lists" (RecordingWindow) and a list "list"
+// of 100 x \a height at 0, 0 with \a labels (items of 17 pixels; a label
+// starting with "!" is disabled), on the test clock; a DraggingList if asked.
+class DrivenList {
+ public:
+  DrivenList(widgets::ListViewType type, const std::vector<std::string>& labels,
+             float height = 50, bool dragging = false)
+      : app_("application/x-vnd.ngui-list-view-test"), driver_(app_) {
+    text::TextSystem::set_default(&text_);
+    auto window = std::make_unique<RecordingWindow>();
+    std::unique_ptr<widgets::ListView> list =
+        dragging ? std::make_unique<DraggingList>(gfx::Rect{0, 0, 100, height},
+                                                  "list", type)
+                 : std::make_unique<widgets::ListView>(
+                       gfx::Rect{0, 0, 100, height}, "list", type);
+    for (const std::string& label : labels) {
+      auto item = std::make_unique<widgets::StringItem>(label);
+      item->set_enabled(!label.starts_with("!"));
+      list->add_item(std::move(item));
+    }
+    list->set_selection_message(std::make_unique<Message>(msg_selected));
+    list->set_invocation_message(std::make_unique<Message>(msg_invoked));
+    (void)window->add_child(std::move(list));
+    window->show();
+    messenger_ = *Looper::run(std::move(window));
+    EXPECT_TRUE(driver_.wait_for_idle().has_value());
+    window_ = driver_.window("Lists");
+    window_.platform_window()->activate();
+    EXPECT_TRUE(driver_.wait_for_idle().has_value());
+  }
+
+  ~DrivenList() {
+    (void)messenger_.send_message(msg_quit_requested);
+    (void)messenger_.wait_for_looper_quit(5s);
+    text::TextSystem::set_default(nullptr);
+  }
+  DrivenList(const DrivenList&) = delete;
+  DrivenList& operator=(const DrivenList&) = delete;
+  DrivenList(DrivenList&&) = delete;
+  DrivenList& operator=(DrivenList&&) = delete;
+
+  test::Driver& driver() { return driver_; }
+
+  // \a work's result for the list, on the window's thread.
+  template <typename Work>
+  auto with(Work work) {
+    EXPECT_TRUE(driver_.wait_for_idle().has_value());
+    return window_.find<widgets::ListView>("list").with<widgets::ListView>(
+        work);
+  }
+
+  // The selection and invocation messages so far ("s" or "i" and the
+  // indices).
+  std::vector<std::string> received() {
+    return with([](widgets::ListView& list) {
+             return dynamic_cast<RecordingWindow*>(list.window())->received;
+           })
+        .value_or(std::vector<std::string>{});
+  }
+
+  // The selected indices.
+  std::vector<std::int32_t> selected() {
+    return with([](widgets::ListView& list) { return selection(list); })
+        .value_or(std::vector<std::int32_t>{});
+  }
+
+  // The list's scroll offset.
+  float scroll() {
+    return with([](widgets::ListView& list) { return list.bounds().y0; })
+        .value_or(-1.0F);
+  }
+
+  // The mouse event \a what at \a where in the window.
+  void mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons = 1,
+             ModifierFlags modifiers = {}) {
+    platform::HeadlessWindow* platform = window_.platform_window();
+    ASSERT_NE(platform, nullptr);
+    Message message(what);
+    (void)message.add_int64("when", Clock::get_default().now().count());
+    const gfx::Point offset = platform->frame_layout().content_offset;
+    (void)message.add_point("where", {where.x + offset.x, where.y + offset.y});
+    (void)message.add_int32("buttons", what == msg_mouse_up ? 0 : buttons);
+    (void)message.add_int32("modifiers",
+                            static_cast<std::int32_t>(modifiers.raw()));
+    if (what == msg_mouse_down) {
+      (void)message.add_int32("clicks", 1);
+    }
+    EXPECT_TRUE(platform->send(message).has_value());
+    EXPECT_TRUE(driver_.wait_for_idle().has_value());
+  }
+
+  // A click at \a where; the clock moves on by \a after.
+  void click(gfx::Point where, ModifierFlags modifiers = {},
+             Clock::Time after = 1s) {
+    mouse(msg_mouse_down, where, 1, modifiers);
+    mouse(msg_mouse_up, where, 0, modifiers);
+    EXPECT_TRUE(driver_.advance(after).has_value());
+  }
+
+  // The key \a key with \a modifiers.
+  void key(char key, ModifierFlags modifiers = {}) {
+    EXPECT_TRUE(driver_.key(key, modifiers).has_value());
+    EXPECT_TRUE(driver_.wait_for_idle().has_value());
+  }
+
+  // Scripting: \a message to the list, the reply.
+  Message script(Message message) {
+    (void)message.add_specifier("View", "list");
+    (void)message.add_specifier("Window", "Lists");
+    Message reply;
+    EXPECT_TRUE(Messenger(&app_).send_message(message, &reply, 5s).has_value());
+    EXPECT_TRUE(driver_.wait_for_idle().has_value());
+    return reply;
+  }
+
+ private:
+  test::TestEnvironment environment_;
+  test::FixedTextSystem text_;
+  Application app_;
+  test::Driver driver_;
+  Messenger messenger_;
+  test::WindowRef window_;
+};
+
+// The labels "Item 0" to "Item \a count - 1"; those in \a disabled start
+// with "!".
+std::vector<std::string> numbered(int count,
+                                  std::initializer_list<int> disabled = {}) {
+  std::vector<std::string> labels;
+  for (int i = 0; i < count; i++) {
+    const bool off = std::ranges::find(disabled, i) != disabled.end();
+    labels.push_back((off ? "!Item " : "Item ") + std::to_string(i));
+  }
+  return labels;
+}
+
+TEST(ListViewTest, TheMouseBeyondTheListPicksTheEnds) {
+  // What is tested: In a single selection list of six items of 17 pixels
+  //   in 50: item 0 pressed, the mouse moved above the list, below all
+  //   items, beside the list, above it again, and released below all items;
+  //   then pressed twice on item 1 without a release in between and released.
+  // Success criteria: Above the list the first item stays; below all items
+  //   the selection follows to the last one (5) and the list scrolls to it
+  //   (52), beside the list nothing changes; just above it again the
+  //   selection follows to the item there (2) and the list scrolls up to it
+  //   (34). Released off the items, the item pressed (0) is selected again,
+  //   as in Haiku. A second press while the first is held is not a new
+  //   click: item 1 is selected once.
+  // Why it matters: Dragging past the ends of a list scrolls it to them;
+  //   releasing off the list takes the choice back.
+  //
+  // Given
+  DrivenList list(widgets::ListViewType::single_selection, numbered(6));
+
+  // When
+  list.mouse(msg_mouse_down, {20, 8});
+  list.mouse(msg_mouse_moved, {20, -10});
+  const std::vector<std::int32_t> above = list.selected();
+  list.mouse(msg_mouse_moved, {20, 150});
+  const std::vector<std::int32_t> below = list.selected();
+  const float scrolled = list.scroll();
+  list.mouse(msg_mouse_moved, {150, 20});
+  const std::vector<std::int32_t> beside = list.selected();
+  list.mouse(msg_mouse_moved, {20, -10});
+  const std::vector<std::int32_t> back_above = list.selected();
+  const float back_at_top = list.scroll();
+  list.mouse(msg_mouse_up, {20, 150});
+  const std::vector<std::int32_t> released = list.selected();
+  ASSERT_TRUE(list.driver().advance(1s).has_value());
+  list.with([](widgets::ListView& view) {
+    view.scroll_to(gfx::Point{0, 0});
+    return true;
+  });
+  list.mouse(msg_mouse_down, {20, 25});
+  list.mouse(msg_mouse_down, {20, 25});
+  list.mouse(msg_mouse_up, {20, 25});
+
+  // Then
+  EXPECT_EQ(above, std::vector<std::int32_t>{0});
+  EXPECT_EQ(below, std::vector<std::int32_t>{5});
+  EXPECT_EQ(scrolled, 52);
+  EXPECT_EQ(beside, std::vector<std::int32_t>{5});
+  EXPECT_EQ(back_above, std::vector<std::int32_t>{2});
+  EXPECT_EQ(back_at_top, 34);
+  EXPECT_EQ(released, std::vector<std::int32_t>{0});
+  EXPECT_EQ(list.received(), (std::vector<std::string>{"s0", "s0", "s1"}));
+}
+
+TEST(ListViewTest, ClicksBelowTheItemsSelectNothing) {
+  // What is tested: In a single selection list of two items in 50 pixels:
+  //   a click below the items; pressed below them, moved there and released
+  //   on item 0;
+  //   pressed below them and released outside the list.
+  // Success criteria: A click or a move below the items changes nothing;
+  //   released on
+  //   item 0 it selects item 0 (Haiku's MouseUp() selects where the mouse
+  //   is released); released outside nothing more happens.
+  // Why it matters: The empty part of a list is not an item.
+  //
+  // Given
+  DrivenList list(widgets::ListViewType::single_selection, numbered(2));
+
+  // When
+  list.click({20, 45});
+  const std::vector<std::string> below = list.received();
+  list.mouse(msg_mouse_down, {20, 45});
+  list.mouse(msg_mouse_moved, {20, 40});
+  const std::vector<std::int32_t> moved_below = list.selected();
+  list.mouse(msg_mouse_up, {20, 8});
+  ASSERT_TRUE(list.driver().advance(1s).has_value());
+  list.mouse(msg_mouse_down, {20, 45});
+  list.mouse(msg_mouse_up, {20, 120});
+
+  // Then
+  EXPECT_TRUE(below.empty());
+  EXPECT_TRUE(moved_below.empty());
+  EXPECT_EQ(list.received(), std::vector<std::string>{"s0"});
+  EXPECT_EQ(list.selected(), std::vector<std::int32_t>{0});
+}
+
+TEST(ListViewTest, ADoubleClickOnADisabledItemOnlyDeselects) {
+  // What is tested: In a multiple selection list of four items with item 2
+  //   disabled: item 0 clicked; item 2 clicked twice quickly; item 1
+  //   clicked, then Command+clicked twice quickly; Shift+clicks on item 3,
+  //   item 0 and item 1; in a single selection
+  //   list, item 1 clicked and Command+clicked.
+  // Success criteria: A click on the disabled item deselects all, the
+  //   second one too and invokes nothing. Command+click toggles item 1 off;
+  //   the quick second Command+click is no double click on a selected item
+  //   (nothing is selected) and toggles it on again. Shift extends to item
+  //   3 (leaving out the disabled item) and to item 0; Shift+click inside
+  //   the selection cuts it back to item 1. In the single
+  //   selection list Command+click deselects the selected item; its message
+  //   names index -1, as Haiku's does.
+  // Why it matters: A double click invokes only what is selected; disabled
+  //   items never are.
+  //
+  // Given
+  std::vector<std::string> multiple;
+  std::vector<std::string> single;
+
+  // When
+  {
+    DrivenList list(widgets::ListViewType::multiple_selection, numbered(4, {2}),
+                    102);
+    list.click({20, 8});
+    list.click({20, 42}, {}, 100ms);
+    list.click({20, 42});
+    list.click({20, 25});
+    list.click({20, 25}, Modifier::command, 100ms);
+    list.click({20, 25}, Modifier::command);
+    list.click({20, 59}, Modifier::shift);
+    list.click({20, 8}, Modifier::shift);
+    list.click({20, 25}, Modifier::shift);
+    multiple = list.received();
+  }
+  {
+    DrivenList list(widgets::ListViewType::single_selection, numbered(4));
+    list.click({20, 25});
+    list.click({20, 25}, Modifier::command);
+    single = list.received();
+  }
+
+  // Then
+  EXPECT_EQ(multiple, (std::vector<std::string>{"s0", "s", "s1", "s", "s1",
+                                                "s13", "s013", "s01"}));
+  EXPECT_EQ(single, (std::vector<std::string>{"s1", "s-1"}));
+}
+
+TEST(ListViewTest, AListMayStartADragFromAnItem) {
+  // What is tested: In a single selection list whose initiate_drag() starts
+  //   drags: item 1 pressed, the mouse moved 3 pixels, then 10 pixels to
+  //   item 2 and released there; item 2 pressed and moved 10 pixels.
+  // Success criteria: A move of less than 5 pixels starts no drag; the
+  //   move of 10 asks to drag item 1, which was not selected before the
+  //   press ("1-"), once. While dragging the selection stays on item 1,
+  //   and the release keeps it. The drag from item 2 says it was selected
+  //   ("2+").
+  // Why it matters: Lists are drag sources (Tracker, Mail's attachments);
+  //   a drag must not change the selection.
+  //
+  // Given
+  DrivenList list(widgets::ListViewType::single_selection, numbered(4), 50,
+                  true);
+  const auto drags = [&list] {
+    return list
+        .with([](widgets::ListView& view) {
+          return dynamic_cast<DraggingList&>(view).drags;
+        })
+        .value_or(std::vector<std::string>{});
+  };
+
+  // When
+  list.mouse(msg_mouse_down, {20, 25});
+  list.mouse(msg_mouse_moved, {20, 28});
+  const std::vector<std::string> small = drags();
+  list.mouse(msg_mouse_moved, {20, 38});
+  list.mouse(msg_mouse_moved, {20, 40});
+  const std::vector<std::int32_t> dragging = list.selected();
+  list.mouse(msg_mouse_up, {20, 40});
+  const std::vector<std::int32_t> dropped = list.selected();
+  ASSERT_TRUE(list.driver().advance(1s).has_value());
+  list.click({20, 42});
+  list.mouse(msg_mouse_down, {20, 42});
+  list.mouse(msg_mouse_moved, {30, 42});
+  list.mouse(msg_mouse_up, {30, 42});
+
+  // Then
+  EXPECT_TRUE(small.empty());
+  EXPECT_EQ(dragging, std::vector<std::int32_t>{1});
+  EXPECT_EQ(dropped, std::vector<std::int32_t>{1});
+  EXPECT_EQ(drags(), (std::vector<std::string>{"1-", "2+"}));
+}
+
+TEST(ListViewTest, KeysAtTheEndsAndOtherKeysChangeNothing) {
+  // What is tested: In a multiple selection list of six items with item 2
+  //   disabled, all in view: item 3 clicked, Shift+Up three times (to
+  //   item 0), Shift+Down twice; Up at the first item, Down at the last;
+  //   the key "a". An empty list: Page Down.
+  // Success criteria: Shift+Up extends past the disabled item: {0, 1, 3};
+  //   at the top it does nothing more;
+  //   Shift+Down then shrinks from the top, skipping the disabled item:
+  //   {1, 3}, then {3}. Up at the first and Down at the last item keep
+  //   them; "a" is not the list's and changes nothing. An empty list does
+  //   not scroll.
+  // Why it matters: Keyboard selection must stop at the ends and skip
+  //   items that cannot be chosen.
+  //
+  // Given
+  std::vector<std::string> received;
+  std::vector<std::int32_t> first;
+  std::vector<std::int32_t> last;
+  float empty_scroll = -1;
+
+  // When
+  {
+    DrivenList list(widgets::ListViewType::multiple_selection, numbered(6, {2}),
+                    102);
+    list.click({20, 59});
+    list.key(keys::up_arrow, Modifier::shift);
+    list.key(keys::up_arrow, Modifier::shift);
+    list.key(keys::up_arrow, Modifier::shift);
+    list.key(keys::down_arrow, Modifier::shift);
+    list.key(keys::down_arrow, Modifier::shift);
+    received = list.received();
+    list.key(keys::home);
+    list.key(keys::up_arrow);
+    first = list.selected();
+    list.key(keys::end);
+    list.key(keys::down_arrow);
+    list.key('a');
+    last = list.selected();
+  }
+  {
+    DrivenList list(widgets::ListViewType::single_selection, {});
+    list.key(keys::page_down);
+    empty_scroll = list.scroll();
+  }
+
+  // Then
+  EXPECT_EQ(received,
+            (std::vector<std::string>{"s3", "s13", "s013", "s13", "s3"}));
+  EXPECT_EQ(first, std::vector<std::int32_t>{0});
+  EXPECT_EQ(last, std::vector<std::int32_t>{5});
+  EXPECT_EQ(empty_scroll, 0);
+}
+
+TEST(ListViewTest, ScriptsSelectAndInvokeAWholeSelection) {
+  // What is tested: Scripting a multiple selection list of four items:
+  //   set "Selection" true (direct), execute "Selection", set it false; set
+  //   "Selection" of the last item (reverse index 1) true; set "Selection"
+  //   of item 1 and of all without data, and of item 9; get "Suites" and the
+  //   supported suites. Then execute "Item" with a range of two in a single
+  //   selection list.
+  // Success criteria: All four are selected and invoked, then deselected;
+  //   reverse index 1, counted from the end, selects item 3. Without data the
+  //   reply is an error, item 9 is out_of_range. The suites begin with
+  //   "suite/vnd.Be-list-view", then the view's. A range of two in a single
+  //   selection list is invalid_argument.
+  // Why it matters: Haiku's list scripting (specification 20.7) lets tests
+  //   and remote scripts choose and invoke entries.
+  //
+  // Given
+  std::vector<std::string> received;
+  Message without_data;
+  Message whole_without_data;
+  Message beyond;
+  Message suites;
+  Message supported;
+  Message two_in_single;
+  std::vector<std::string> single_received;
+
+  // When
+  {
+    DrivenList list(widgets::ListViewType::multiple_selection, numbered(4));
+    const auto selection_set = [&list](bool on) {
+      Message message(msg_set_property);
+      (void)message.add_bool("data", on);
+      (void)message.add_specifier("Selection");
+      return list.script(message);
+    };
+    (void)selection_set(true);
+    Message execute(msg_execute_property);
+    (void)execute.add_specifier("Selection");
+    (void)list.script(execute);
+    (void)selection_set(false);
+    Message reverse(reverse_index_specifier);
+    (void)reverse.add_string("property", "Selection");
+    (void)reverse.add_int32("index", 1);
+    Message last(msg_set_property);
+    (void)last.add_bool("data", true);
+    (void)last.add_specifier(reverse);
+    (void)list.script(last);
+    Message no_data(msg_set_property);
+    (void)no_data.add_specifier("Selection", 1);
+    without_data = list.script(no_data);
+    Message all_no_data(msg_set_property);
+    (void)all_no_data.add_specifier("Selection");
+    whole_without_data = list.script(all_no_data);
+    Message nine(msg_set_property);
+    (void)nine.add_bool("data", true);
+    (void)nine.add_specifier("Selection", 9);
+    beyond = list.script(nine);
+    Message ask_suites(msg_get_property);
+    (void)ask_suites.add_specifier("Suites");
+    suites = list.script(ask_suites);
+    supported = list.script(Message(msg_get_supported_suites));
+    received = list.received();
+  }
+  {
+    DrivenList list(widgets::ListViewType::single_selection, numbered(4));
+    Message range(msg_execute_property);
+    (void)range.add_specifier("Item", 0, 2);
+    two_in_single = list.script(range);
+    single_received = list.received();
+  }
+
+  // Then
+  EXPECT_EQ(received, (std::vector<std::string>{"s0123", "i0123", "s", "s3"}));
+  EXPECT_FALSE(scripting_result(without_data).has_value());
+  EXPECT_FALSE(scripting_result(whole_without_data).has_value());
+  ASSERT_FALSE(scripting_result(beyond).has_value());
+  EXPECT_EQ(scripting_result(beyond).error().code, ErrorCode::out_of_range);
+  EXPECT_EQ(suites.get_string("suites", ""), "suite/vnd.Be-list-view");
+  EXPECT_EQ(suites.find_string("suites", 1).value_or(""), "suite/vnd.Be-view");
+  EXPECT_EQ(supported.get_string("suites", ""), "suite/vnd.Be-list-view");
+  ASSERT_FALSE(scripting_result(two_in_single).has_value());
+  EXPECT_EQ(scripting_result(two_in_single).error().code,
+            ErrorCode::invalid_argument);
+  EXPECT_TRUE(single_received.empty());
+}
+
+TEST(ListViewTest, AHorizontalBarCoversTheWidestItem) {
+  // What is tested: A list of 100 x 50 in a scroll view with both bars, in
+  //   a window: two short items; then a long item of 30 characters (210
+  //   pixels); then the scroll view made 50 pixels wider; then the list
+  //   emptied.
+  // Success criteria: With the short items the horizontal bar has no range;
+  //   with the long one its range is the item's width less the bar's
+  //   (210 - 101) and its proportion the visible part. Wider, the list is
+  //   laid out anew and the range shrinks by 50. Empty, the bars have no
+  //   range.
+  // Why it matters: Wide items are reached by scrolling sideways, as in
+  //   Haiku.
+  //
+  // Given
+  test::FixedTextSystem fixed;
+  text::TextSystem::set_default(&fixed);
+  Window window({0, 0, 300, 200}, "wide");
+  auto owned =
+      std::make_unique<widgets::ListView>(gfx::Rect{0, 0, 100, 50}, "list");
+  widgets::ListView& list = *owned;
+  auto& scroll = dynamic_cast<widgets::ScrollView&>(
+      *window.add_child(std::make_unique<widgets::ScrollView>(
+          "scroll", std::move(owned), follow_left_top, ViewFlags{}, true,
+          true)));
+  widgets::ScrollBar* bar = scroll.scroll_bar(layout::Orientation::horizontal);
+  const auto range = [bar] {
+    float max = -1;
+    bar->get_range(nullptr, &max);
+    return max;
+  };
+  list.set_resizing_mode(follow_all);
+
+  // When
+  list.add_item(std::make_unique<widgets::StringItem>("a"));
+  list.add_item(std::make_unique<widgets::StringItem>("b"));
+  const float short_items = range();
+  list.add_item(std::make_unique<widgets::StringItem>(std::string(30, 'x')));
+  const float long_item = range();
+  const float bar_width = bar->bounds().width();
+  scroll.resize_by(50, 0);
+  const float wider = range();
+  list.make_empty();
+  const float emptied = range();
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(short_items, 0);
+  EXPECT_EQ(
+      long_item,
+      std::round(210 + list.look().default_label_spacing(fixed) - bar_width));
+  EXPECT_EQ(wider, long_item - 50);
+  EXPECT_EQ(emptied, 0);
 }
 
 }  // namespace
