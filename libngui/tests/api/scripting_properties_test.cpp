@@ -210,6 +210,79 @@ TEST(ScriptingPropertiesTest, TheApplicationAndItsWindowsAnswer) {
             ErrorCode::out_of_range);
 }
 
+TEST(ScriptingPropertiesTest, WindowsAreShownHiddenMovedAndActivated) {
+  // What is tested: Scripting "Active", "Hidden", "Frame" and "Title" of
+  // Window "Settings": get and set, each set once without "data"; setting
+  // "Hidden" to true twice and to false twice; "Suites" and
+  // msg_get_supported_suites of the window and of the application; a
+  // property the application does not have.
+  // Success criteria: A set without "data" fails and changes nothing;
+  // Hidden reads back as set, also after a repeated set; the frame moves
+  // and resizes to what was set; the window reports the suites of a
+  // window and the application those of an application, each with a
+  // property table; the unknown property is bad_script_syntax.
+  // Why it matters: hey and the remote control drive windows by these
+  // properties (specification 20.7); a malformed message must be refused,
+  // not half applied.
+  //
+  // Given
+  Session session;
+  const auto set_bool = [](bool value) {
+    return [value](Message& message) { (void)message.add_bool("data", value); };
+  };
+  const auto nothing = [](Message& /*message*/) {};
+
+  // When
+  const Message activated =
+      session.set({{.property = "Active"}, settings}, set_bool(true));
+  const Message active = session.get({{.property = "Active"}, settings});
+  const Message active_without =
+      session.set({{.property = "Active"}, settings}, nothing);
+  const Message hidden_once =
+      session.set({{.property = "Hidden"}, settings}, set_bool(true));
+  (void)session.set({{.property = "Hidden"}, settings}, set_bool(true));
+  const Message hidden = session.get({{.property = "Hidden"}, settings});
+  (void)session.set({{.property = "Hidden"}, settings}, set_bool(false));
+  (void)session.set({{.property = "Hidden"}, settings}, set_bool(false));
+  const Message shown = session.get({{.property = "Hidden"}, settings});
+  const Message hidden_without =
+      session.set({{.property = "Hidden"}, settings}, nothing);
+  const Message moved =
+      session.set({{.property = "Frame"}, settings}, [](Message& message) {
+        (void)message.add_rect("data", {150, 160, 350, 300});
+      });
+  const Message frame = session.get({{.property = "Frame"}, settings});
+  const Message frame_without =
+      session.set({{.property = "Frame"}, settings}, nothing);
+  const Message title_without =
+      session.set({{.property = "Title"}, settings}, nothing);
+  const Message title = session.get({{.property = "Title"}, settings});
+  const Message window_suites = session.get({{.property = "Suites"}, settings});
+  const Message app_suites = session.ask(script(msg_get_supported_suites, {}));
+  const Message unknown = session.get({{.property = "Bogus"}});
+
+  // Then
+  EXPECT_TRUE(scripting_result(activated).has_value()) << activated.to_string();
+  EXPECT_TRUE(active.has_bool("result"));
+  EXPECT_EQ(scripting_result(active_without).error().code,
+            ErrorCode::not_found);
+  EXPECT_TRUE(scripting_result(hidden_once).has_value());
+  EXPECT_TRUE(hidden.get_bool("result", false));
+  EXPECT_FALSE(shown.get_bool("result", true));
+  EXPECT_FALSE(scripting_result(hidden_without).has_value());
+  EXPECT_TRUE(scripting_result(moved).has_value()) << moved.to_string();
+  EXPECT_EQ(frame.get_rect("result", {}), (gfx::Rect{150, 160, 350, 300}));
+  EXPECT_FALSE(scripting_result(frame_without).has_value());
+  EXPECT_FALSE(scripting_result(title_without).has_value());
+  EXPECT_EQ(title.get_string("result", ""), "Settings");
+  EXPECT_EQ(window_suites.get_string("suites", ""), "suite/vnd.Be-window");
+  EXPECT_TRUE(window_suites.has_message("messages"));
+  EXPECT_EQ(app_suites.get_string("suites", ""), "suite/vnd.Be-application");
+  EXPECT_TRUE(app_suites.has_message("messages"));
+  EXPECT_EQ(scripting_result(unknown).error().code,
+            ErrorCode::bad_script_syntax);
+}
+
 TEST(ScriptingPropertiesTest, ControlsAnswerTheirProperties) {
   // What is tested: The check box and the text control of the window,
   // named from the window down (View "check" is a grandchild): get and
