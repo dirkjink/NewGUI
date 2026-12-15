@@ -110,6 +110,45 @@ TEST(TextStyleBufferTest, RangesSplitAndMerge) {
   text::TextSystem::set_default(nullptr);
 }
 
+TEST(TextStyleBufferTest, WhatTheFirstRunsDoNotShareStaysCleared) {
+  // What is tested: The style common to a text of 9 bytes styled bold at
+  //   size 20 (0 to 3), then plain (3 to 6), then plain again in another
+  //   color (6 to 9): the first run differs from the last in family, style
+  //   and size; the runs after it are compared with those cleared already.
+  // Success criteria: Neither family and style nor size are common; the
+  //   face is (the mode keeps it); the colors differ.
+  // Why it matters: The font panel of an editor shows only what the whole
+  //   selection shares (Haiku's _BStyleBuffer_::ContinuousGetStyle()).
+  //
+  // Given
+  test::FixedTextSystem fixed;
+  text::TextSystem::set_default(&fixed);
+  widgets::details::TextStyleBuffer buffer(text::Font::plain(), std::nullopt);
+  text::Font big_bold = text::Font::bold();
+  big_bold.set_size(20);
+  const text::Font plain = text::Font::plain();
+  const std::optional<gfx::Color> optional_red = red;
+  const std::optional<gfx::Color> optional_blue = blue;
+  buffer.set_style_range(0, 3, 9, text::font_all, &big_bold, &optional_red);
+  buffer.set_style_range(3, 6, 9, text::font_all, &plain, &optional_red);
+  buffer.set_style_range(6, 9, 9, text::font_all, &plain, &optional_blue);
+
+  // When
+  text::Font common;
+  text::FontModeFlags mode;
+  std::optional<gfx::Color> color;
+  bool same_color = true;
+  buffer.continuous_get_style(&common, &mode, &color, &same_color, 0, 9);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(buffer.num_runs(), 3);
+  EXPECT_FALSE(mode.has(text::FontMode::family_and_style));
+  EXPECT_FALSE(mode.has(text::FontMode::size));
+  EXPECT_TRUE(mode.has(text::FontMode::face));
+  EXPECT_FALSE(same_color);
+}
+
 TEST(TextStyleBufferTest, AnEmptyBufferAnswersWithItsNullStyle) {
   // What is tested: A style buffer without runs (plain, no color): its
   //   style at 0, its style range, its common style (into every out

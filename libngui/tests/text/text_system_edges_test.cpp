@@ -337,6 +337,163 @@ TEST(TextSystemEdgesTest, FontsThatAreThereOrNoFontsAreNotAdded) {
   EXPECT_EQ(beyond_bytes.error().code, ErrorCode::bad_data);
 }
 
+// The big-endian number of \a size bytes at \a at of \a data.
+std::uint32_t read_be(std::span<const std::byte> data, std::size_t at,
+                      std::size_t size) {
+  std::uint32_t value = 0;
+  for (std::size_t i = 0; i < size; i++) {
+    value = (value << 8U) | std::to_integer<std::uint32_t>(data[at + i]);
+  }
+  return value;
+}
+
+// The offset and length of the table \a tag of the font \a data (0, 0 if
+// it has none).
+std::pair<std::size_t, std::size_t> table(std::span<const std::byte> data,
+                                          std::string_view tag) {
+  const std::uint32_t tables = read_be(data, 4, 2);
+  for (std::size_t i = 0; i < tables; i++) {
+    const std::size_t record = 12 + (i * 16);
+    bool same = true;
+    for (std::size_t k = 0; k < 4; k++) {
+      same = same && std::to_integer<char>(data[record + k]) == tag[k];
+    }
+    if (same) {
+      return {read_be(data, record + 8, 4), read_be(data, record + 12, 4)};
+    }
+  }
+  return {0, 0};
+}
+
+// A copy of the font \a data with the OS/2 weight \a weight, its italic
+// bit set when \a italic, its italic angle \a slant degrees (in its post
+// table), and every "Regular" of its names (in UTF-16 and in ASCII)
+// renamed \a style, of the same length.
+std::vector<std::byte> restyled(std::span<const std::byte> data,
+                                std::uint16_t weight, bool italic,
+                                std::uint8_t slant, std::string_view style) {
+  std::vector<std::byte> copy(data.begin(), data.end());
+  const auto [os2, os2_length] = table(data, "OS/2");
+  if (os2_length >= 64) {
+    copy[os2 + 4] = static_cast<std::byte>(weight >> 8U);
+    copy[os2 + 5] = static_cast<std::byte>(weight & 0xffU);
+    if (italic) {
+      copy[os2 + 63] |= std::byte{0x01};
+    }
+  }
+  const auto [post, post_length] = table(data, "post");
+  if (slant != 0 && post_length >= 8) {
+    // a negative angle (leaning right) in 16.16 fixed point
+    copy[post + 4] = std::byte{0xff};
+    copy[post + 5] = static_cast<std::byte>(0x100U - slant);
+  }
+  const auto [names, names_length] = table(data, "name");
+  const std::string_view regular = "Regular";
+  for (std::size_t at = names; at + 14 <= names + names_length; at++) {
+    bool ascii = true;
+    bool wide = true;
+    for (std::size_t k = 0; k < regular.size(); k++) {
+      ascii = ascii && std::to_integer<char>(copy[at + k]) == regular[k];
+      wide = wide && copy[at + (2 * k)] == std::byte{0} &&
+             std::to_integer<char>(copy[at + (2 * k) + 1]) == regular[k];
+    }
+    for (std::size_t k = 0; k < regular.size(); k++) {
+      if (ascii) {
+        copy[at + k] = static_cast<std::byte>(style[k]);
+      } else if (wide) {
+        copy[at + (2 * k) + 1] = static_cast<std::byte>(style[k]);
+      }
+    }
+  }
+  return copy;
+}
+
+TEST(TextSystemEdgesTest, AFontsWeightAndSlantGiveItsFace) {
+  // What is tested: add_font() of the bundled Noto Sans Regular with its
+  //   OS/2 weight set to 900 and its style renamed "Heavy01"; with weight
+  //   300, its italic bit set, renamed "Light02"; with weight 400, no
+  //   italic bit but an italic angle of -12 degrees, renamed "Slant03".
+  // Success criteria: The first is heavy, the second light and italic, the
+  //   third italic only (its slant alone makes it italic, it is not
+  //   regular); each is added under its new style.
+  // Why it matters: Fonts a program loads are told apart by how they look
+  //   (Haiku's B_HEAVY_FACE, B_LIGHT_FACE, B_ITALIC_FACE), so that a face
+  //   asked for finds them.
+  //
+  // Given
+  const auto text = std::move(*FontTextSystem::create_bundled());
+  const std::vector<FontFile> files = text->fonts();
+  ASSERT_FALSE(files.empty());
+  const std::vector<std::byte> heavy_bytes =
+      restyled(files[0].data, 900, false, 0, "Heavy01");
+  const std::vector<std::byte> light_bytes =
+      restyled(files[0].data, 300, true, 0, "Light02");
+  const std::vector<std::byte> slant_bytes =
+      restyled(files[0].data, 400, false, 12, "Slant03");
+
+  // When
+  const auto heavy = text->add_font(heavy_bytes);
+  const auto light = text->add_font(light_bytes);
+  const auto slant = text->add_font(slant_bytes);
+
+  // Then
+  ASSERT_TRUE(heavy.has_value()) << heavy.error().message;
+  ASSERT_TRUE(light.has_value()) << light.error().message;
+  ASSERT_TRUE(slant.has_value()) << slant.error().message;
+  // NOLINTBEGIN(bugprone-unchecked-optional-access): asserted above
+  EXPECT_EQ(heavy->style, "Heavy01");
+  EXPECT_EQ(heavy->face, FontFaceFlags(FontFace::heavy));
+  EXPECT_EQ(light->style, "Light02");
+  EXPECT_EQ(light->face, FontFaceFlags(FontFace::light) | FontFace::italic);
+  EXPECT_EQ(slant->face, FontFaceFlags(FontFace::italic));
+  // NOLINTEND(bugprone-unchecked-optional-access)
+}
+
+// A copy of the font \a data whose names \a first and \a second (name IDs)
+// are gone: their records get the unused ID 300.
+std::vector<std::byte> without_names(std::span<const std::byte> data,
+                                     std::uint8_t first, std::uint8_t second) {
+  std::vector<std::byte> copy(data.begin(), data.end());
+  const std::size_t names = table(data, "name").first;
+  const std::uint32_t count = read_be(data, names + 2, 2);
+  for (std::size_t i = 0; i < count; i++) {
+    const std::size_t record = names + 6 + (i * 12);
+    const std::uint32_t id = read_be(data, record + 6, 2);
+    if (id == first || id == second) {
+      copy[record + 6] = std::byte{0x01};
+      copy[record + 7] = std::byte{0x2c};
+    }
+  }
+  return copy;
+}
+
+TEST(TextSystemEdgesTest, AFontWithoutNamesIsRefusedOrRegular) {
+  // What is tested: add_font() of the bundled Noto Sans Regular without
+  //   its family names (IDs 1 and 16), and without its style names (IDs 2
+  //   and 17).
+  // Success criteria: Without a family it is bad data; without a style it
+  //   is "Regular", so Noto Sans Regular, which exists (invalid argument).
+  // Why it matters: A font must have a family to be found by; a style is
+  //   only how it looks, and a missing one is the plain style.
+  //
+  // Given
+  const auto text = std::move(*FontTextSystem::create_bundled());
+  const std::vector<FontFile> files = text->fonts();
+  ASSERT_FALSE(files.empty());
+  const std::vector<std::byte> no_family = without_names(files[0].data, 1, 16);
+  const std::vector<std::byte> no_style = without_names(files[0].data, 2, 17);
+
+  // When
+  const auto familyless = text->add_font(no_family);
+  const auto styleless = text->add_font(no_style);
+
+  // Then
+  ASSERT_FALSE(familyless.has_value());
+  EXPECT_EQ(familyless.error().code, ErrorCode::bad_data);
+  ASSERT_FALSE(styleless.has_value());
+  EXPECT_EQ(styleless.error().code, ErrorCode::invalid_argument);
+}
+
 // A text system whose roles use font 9, which none of its styles has, and
 // whose only family, "Only Bold", has no regular style.
 class OddStyles : public test::FixedTextSystem {

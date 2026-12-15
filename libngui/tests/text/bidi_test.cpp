@@ -281,6 +281,33 @@ TEST(BidiTest, CaretsMoveHitAndSelectVisually) {
   EXPECT_GT(rects[1].x0, rects[0].x1);
 }
 
+TEST(BidiTest, ASelectionOfOnlyALineBreakIsACaretWideMark) {
+  // What is tested: selection_rects() of the TextLayout of "שלום\nx" from
+  //   the end of the Hebrew word (8) to 9, which holds only the line
+  //   break.
+  // Success criteria: The first line gets a rectangle of no width at the
+  //   caret's place after the word (its left edge, in right-to-left text),
+  //   as high as the line.
+  // Why it matters: A selection that only crosses a line break still
+  //   shows where it is, also in lines laid out by grapheme (module X3).
+  //
+  // Given
+  const auto text = with_right_to_left();
+  const std::string content = std::string(shalom) + "\nx";
+  const text::TextLayout layout(*text, content, text::FontRole::plain,
+                                {.width = 500});
+
+  // When
+  const std::vector<gfx::Rect> rects = layout.selection_rects(8, 9);
+
+  // Then
+  ASSERT_GE(rects.size(), 1U);
+  EXPECT_EQ(rects[0].x0, rects[0].x1);
+  EXPECT_NEAR(rects[0].x0, layout.point_at(8).x, tolerance);
+  EXPECT_EQ(rects[0].y0, layout.point_at(0).y);
+  EXPECT_GT(rects[0].y1, rects[0].y0);
+}
+
 TEST(BidiTest, TextViewsMoveAndHighlightVisually) {
   // What is tested: A TextView with "abc שלום" and the bundled fonts with
   // the Hebrew test font: the right arrow pressed three times from offset

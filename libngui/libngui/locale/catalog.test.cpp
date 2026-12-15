@@ -564,6 +564,89 @@ TEST(CatalogTest, TheRosterFindsTheCatalogOfTheUsersLanguage) {
   EXPECT_EQ(untranslated, "Quit");
 }
 
+TEST(CatalogTest, LanguagesComeFromTheMessagesLocaleOrNowhere) {
+  // What is tested: languages_from_environment() with only LC_MESSAGES
+  //   ("fr_FR") beside LANG ("de_DE"); with LANGUAGE ("it") and no locale
+  //   at all; with nothing set.
+  // Success criteria: LC_MESSAGES wins over LANG (fr_FR, then fr);
+  //   LANGUAGE counts without a locale (it); nothing set gives no
+  //   language.
+  // Why it matters: gettext reads the same variables in this order; a
+  //   user who sets only the messages locale gets texts in that language.
+  //
+  // Given
+  // When
+  const auto from_messages =
+      locale::details::languages_from_environment("", "", "", "fr_FR", "de_DE");
+  const auto without_locale =
+      locale::details::languages_from_environment("", "it", "", "", "");
+  const auto nothing =
+      locale::details::languages_from_environment("", "", "", "", "");
+
+  // Then
+  EXPECT_EQ(from_messages, (std::vector<std::string>{"fr_FR", "fr"}));
+  EXPECT_EQ(without_locale, (std::vector<std::string>{"it"}));
+  EXPECT_TRUE(nothing.empty());
+}
+
+TEST(CatalogTest, TheRosterSkipsABrokenCatalogForTheNextDirectory) {
+  // What is tested: load_catalog() of the domain "demo" for "de" from two
+  //   directories: the first holds a de/LC_MESSAGES/demo.mo that is no
+  //   catalog, the second a good one; then for "en" alone from them.
+  // Success criteria: The broken file is passed over and the second
+  //   directory's catalog is loaded ("Reset" is "Zurücksetzen"). For "en"
+  //   no catalog is needed: it succeeds without one.
+  // Why it matters: A damaged file in one place must not hide the catalog
+  //   installed in another (gettext's search path).
+  //
+  // Given
+  const std::filesystem::path directory =
+      std::filesystem::temp_directory_path() /
+      ("ngui-catalog-broken-" +
+       std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
+  for (const char* place : {"broken", "good"}) {
+    std::filesystem::create_directories(directory / place / "de" /
+                                        "LC_MESSAGES");
+  }
+  {
+    std::ofstream out(directory / "broken" / "de" / "LC_MESSAGES" / "demo.mo",
+                      std::ios::binary);
+    out << "no catalog";
+  }
+  {
+    const std::vector<std::byte> file =
+        mo_file({{"", german_header}, {"Reset", "Zurücksetzen"}});
+    std::ofstream out(directory / "good" / "de" / "LC_MESSAGES" / "demo.mo",
+                      std::ios::binary);
+    out.write(ngui::details::byte_pointer<char>(file.data()),
+              static_cast<std::streamsize>(file.size()));
+  }
+  std::vector<std::string> directories;
+  for (const char* place : {"broken", "good"}) {
+    const std::u8string path = (directory / place).u8string();
+    directories.emplace_back(path.begin(), path.end());
+  }
+  locale::LocaleRoster* roster = locale::LocaleRoster::get_default();
+
+  // When
+  roster->set_preferred_languages({"de"});
+  const auto german = roster->load_catalog("demo", directories);
+  const std::string reset = LIBNGUI_TRANSLATE("Reset");
+  roster->set_preferred_languages({"en"});
+  const auto english = roster->load_catalog("demo", directories);
+  const bool english_has_none = roster->catalog() == nullptr;
+  roster->set_preferred_languages({});
+  roster->set_catalog(nullptr);
+  std::error_code ignored;
+  std::filesystem::remove_all(directory, ignored);
+
+  // Then
+  ASSERT_TRUE(german.has_value()) << german.error().message;
+  EXPECT_EQ(reset, "Zurücksetzen");
+  EXPECT_TRUE(english.has_value());
+  EXPECT_TRUE(english_has_none);
+}
+
 TEST(CatalogTest, TheRosterLooksBesideTheExecutableAndInTheEnvironment) {
   // What is tested: languages_from_environment() with LC_MESSAGES only,
   //   with a locale that is "C", with nothing set, with LANGUAGE only, and

@@ -10,6 +10,7 @@
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/widgets/text_view.hpp>
@@ -1091,6 +1092,46 @@ TEST(TextViewApiTest, ErasingAroundTheSelectionKeepsWhatIsLeftOfIt) {
   EXPECT_EQ(kept, std::optional<gfx::Color>(red));
   EXPECT_EQ(view.text(), "abcefgh");
   EXPECT_GT(missing_line, 0);
+}
+
+TEST(TextViewApiTest, AViewThatCannotBeUsedHasNoPaddingAndTinyViewsGrow) {
+  // What is tested: A text view (200 by 100) made neither editable nor
+  //   selectable, then given its bounds as text rect; a text view 2 by 2
+  //   without the layout flag asked for its preferred size.
+  // Success criteria: The first gets no insets (0 on every side: the
+  //   padding is for the caret and the selection). The tiny view prefers
+  //   more than its frame: at least its minimum size.
+  // Why it matters: Labels made of text views sit flush (Haiku's
+  //   _UpdateInsets()); a view too small for one line asks for room.
+  //
+  // Given
+  const FixedText fixed;
+  widgets::TextView view({0, 0, 200, 100}, "text", {0, 0, 200, 100});
+  view.make_editable(false);
+  view.make_selectable(false);
+  widgets::TextView tiny({0, 0, 2, 2}, "tiny", {0, 0, 2, 2});
+
+  // When
+  view.set_text_rect(view.bounds());
+  float left = -1;
+  float top = -1;
+  float right = -1;
+  float bottom = -1;
+  view.get_insets(&left, &top, &right, &bottom);
+  float width = 0;
+  float height = 0;
+  tiny.get_preferred_size(&width, &height);
+  const gfx::Size min = tiny.min_size();
+
+  // Then
+  EXPECT_EQ(left, 0);
+  EXPECT_EQ(top, 0);
+  EXPECT_EQ(right, 0);
+  EXPECT_EQ(bottom, 0);
+  EXPECT_GT(width, 2);
+  EXPECT_GT(height, 2);
+  EXPECT_GE(width, min.w);
+  EXPECT_GE(height, min.h);
 }
 
 }  // namespace

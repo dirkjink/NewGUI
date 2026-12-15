@@ -24,6 +24,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <expected>
 #include <memory>
 #include <span>
 #include <string>
@@ -38,6 +39,8 @@
 #include <libngui/application.hpp>
 #include <libngui/clipboard.hpp>
 #include <libngui/error.hpp>
+#include <libngui/gfx/dump.hpp>
+#include <libngui/gfx/extension/backend.hpp>
 #include <libngui/layout/group_layout.hpp>
 #include <libngui/layout/layout_builder.hpp>
 #include <libngui/layout/layout_item.hpp>
@@ -412,6 +415,62 @@ TEST(TextFieldTest, EnterSelectsTheTextAndOtherKeysEditIt) {
   EXPECT_EQ(field->text(), "abcy");
 }
 
+// A text control that counts how often it is invoked with its own message.
+class Counting : public widgets::TextField {
+ public:
+  using TextField::TextField;
+  std::expected<void, Error> invoke(const Message* message) override {
+    if (message == nullptr) {
+      invoked++;
+    }
+    return TextField::invoke(message);
+  }
+  int invoked = 0;
+};
+
+TEST(TextFieldTest, AnUnchangedTextIsConfirmedOnce) {
+  // What is tested: A text control "abc" in a window that is not running:
+  //   Enter before it has the focus; then focused: Enter; "x" typed at the
+  //   end, Enter, Enter again; then the focus taken away.
+  // Success criteria: Enter without the focus invokes it (1: no text was
+  //   confirmed before). Enter on the text the control had when it got the
+  //   focus does not (1); after "x" Enter invokes it once more (2); the
+  //   second Enter and losing the focus with the same text do not (2).
+  // Why it matters: The application hears of a text once when the user
+  //   confirms a change, not again for every Enter or focus change
+  //   (Haiku's _BTextInput_ keeps the previous text).
+  //
+  // Given
+  const FixedText fixed;
+  Window window({0, 0, 300, 100}, "form");
+  auto* field =
+      dynamic_cast<Counting*>(window.add_child(std::make_unique<Counting>(
+          gfx::Rect{0, 0, 200, 30}, "field", "Name:", "abc",
+          std::make_unique<Message>(1))));
+  ASSERT_NE(field, nullptr);
+  widgets::TextView* text = field->text_view();
+
+  // When
+  text->key_down("\n");
+  const int unfocused = field->invoked;
+  field->make_focus(true);
+  text->key_down("\n");
+  const int unchanged = field->invoked;
+  text->select(3, 3);
+  text->key_down("x");
+  text->key_down("\n");
+  const int changed = field->invoked;
+  text->key_down("\n");
+  field->make_focus(false);
+
+  // Then
+  EXPECT_EQ(unfocused, 1);
+  EXPECT_EQ(unchanged, 1);
+  EXPECT_EQ(changed, 2);
+  EXPECT_EQ(field->invoked, 2);
+  EXPECT_EQ(field->text(), "abcx");
+}
+
 TEST(TextFieldTest, ItsLayoutItemsPlaceItAndItsTextView) {
   // What is tested: A text control "Name:" for a layout: its text view
   //   item given the frame (60, 0, 200, 20) before a label item exists;
@@ -535,6 +594,47 @@ TEST(TextFieldTest, AssistiveTechnologyMeetsTheFieldsState) {
   EXPECT_EQ(disabled.error().code, ErrorCode::not_supported);
   EXPECT_FALSE(
       disabled_info.states.has(accessibility::AccessibleState::focusable));
+}
+
+TEST(TextFieldTest, AFieldWithoutLabelOrSelectionDrawsAndTellsSo) {
+  // What is tested: A text control without a label holding "abc", in no
+  //   window, focused and drawn; its text view made unselectable, then
+  //   get_accessible_info() of the control, and of the text view into
+  //   nullptr.
+  // Success criteria: The drawing has the text's three glyphs and no
+  //   other glyph run (no label); the accessible info offers no
+  //   set_text_selection, but still replace_selected_text and set_value
+  //   (the text stays editable). Without a window the text view cannot
+  //   hold the focus (it has none, and nothing fails).
+  // Why it matters: Fields beside their own labels have none; assistive
+  //   technology must only offer what the text can do.
+  //
+  // Given
+  const FixedText fixed;
+  widgets::TextField field({0, 0, 200, 30}, "field", "", "abc", nullptr);
+  field.make_focus(true);
+  field.text_view()->make_selectable(false);
+
+  // When
+  const gfx::extension::Caps caps;
+  const std::string dump = gfx::dump_text(
+      *field.record_tree({.caps = caps,
+                          .palette = look::Palette::get_default(),
+                          .text = text::TextSystem::get_default(),
+                          .scale = 1}));
+  accessibility::AccessibleInfo info;
+  field.get_accessible_info(&info);
+  field.text_view()->get_accessible_info(nullptr);
+
+  // Then
+  EXPECT_EQ(dump.find("DrawGlyphRun"), dump.rfind("DrawGlyphRun")) << dump;
+  EXPECT_NE(dump.find("glyphs=97@"), std::string::npos) << dump;
+  EXPECT_FALSE(
+      info.actions.has(accessibility::AccessibleAction::set_text_selection));
+  EXPECT_TRUE(
+      info.actions.has(accessibility::AccessibleAction::replace_selected_text));
+  EXPECT_TRUE(info.actions.has(accessibility::AccessibleAction::set_value));
+  EXPECT_FALSE(field.text_view()->is_focus());
 }
 
 TEST(TextFieldTest, ScriptingNeedsData) {
