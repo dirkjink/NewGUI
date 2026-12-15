@@ -21,6 +21,7 @@
 #include <ios>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <span>
 #include <string>
 #include <system_error>
@@ -1127,6 +1128,257 @@ TEST(RemoteControlTest, FiltersTellRemoteFromLocalMessages) {
   EXPECT_EQ(remote_seen.load(), 1);
   EXPECT_EQ(local_seen.load(), 1);
   EXPECT_EQ(app.remote(), (std::vector<bool>{true, false}));
+}
+
+TEST(RemoteControlTest, BadPathsAndTokensAreRefused) {
+  // What is tested: Sockets at an empty path, at one too long for a socket
+  // address and in a missing directory; a connection to a path without
+  // socket; a deadline after the longest timeout; tokens in a missing
+  // directory, in a short file and in no file; a server whose token or
+  // socket cannot be made; which messages are remote commands.
+  // Success criteria: Empty and too long paths are invalid_argument, the
+  // missing directory io_error, no socket not_found; the longest timeout
+  // never ends. A token cannot be written into a missing directory
+  // (io_error); a short one is bad_data, a missing one not_found. The
+  // server fails in both cases and leaves no token file behind. The seven
+  // scripting messages are remote commands, others are not.
+  // Why it matters: Remote control is set up from paths of the user's
+  // environment; whatever is wrong there must come back as an error.
+  //
+  // Given
+  const TemporaryDirectory directory;
+  const std::filesystem::path missing = directory.path() / "missing";
+  const std::filesystem::path long_path =
+      directory.path() / (std::string(120, 'n') + ".sock");
+  const std::filesystem::path short_token = directory.path() / "short.token";
+  {
+    std::ofstream file(short_token, std::ios::binary);
+    file << "0123";
+  }
+
+  // When
+  const auto empty_listen = remote::details::Socket::listen({});
+  const auto long_listen = remote::details::Socket::listen(long_path);
+  const auto missing_listen =
+      remote::details::Socket::listen(missing / "ngui.sock");
+  const auto empty_connect = remote::details::Socket::connect({}, 1s);
+  const auto missing_connect =
+      remote::details::Socket::connect(directory.path() / "none.sock", 1s);
+  const auto never =
+      remote::details::deadline_after(std::chrono::milliseconds::max());
+  const auto written =
+      remote::details::write_token(missing / "ngui.token", "0123");
+  const auto short_read = remote::details::read_token(short_token);
+  const auto missing_read =
+      remote::details::read_token(directory.path() / "none.token");
+  const auto no_token =
+      remote::details::RemoteServer::start(missing / "ngui.sock", Messenger());
+  const auto no_socket =
+      remote::details::RemoteServer::start(long_path, Messenger());
+
+  // Then
+  EXPECT_EQ(empty_listen.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(long_listen.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(missing_listen.error().code, ErrorCode::io_error);
+  EXPECT_EQ(empty_connect.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(missing_connect.error().code, ErrorCode::not_found);
+  EXPECT_EQ(never, std::chrono::steady_clock::time_point::max());
+  EXPECT_EQ(written.error().code, ErrorCode::io_error);
+  EXPECT_EQ(short_read.error().code, ErrorCode::bad_data);
+  EXPECT_EQ(missing_read.error().code, ErrorCode::not_found);
+  EXPECT_EQ(no_token.error().code, ErrorCode::io_error);
+  EXPECT_EQ(no_socket.error().code, ErrorCode::invalid_argument);
+  EXPECT_FALSE(std::filesystem::exists(remote::token_path(long_path)));
+  for (const std::uint32_t what :
+       {msg_get_property, msg_set_property, msg_create_property,
+        msg_delete_property, msg_count_properties, msg_execute_property,
+        msg_get_supported_suites}) {
+    EXPECT_TRUE(remote::details::is_remote_command(what)) << what;
+  }
+  EXPECT_FALSE(remote::details::is_remote_command(msg_quit_requested));
+}
+
+TEST(RemoteControlTest, OnlyNamesOfRunningApplicationsAreListed) {
+  // What is tested: list_applications() of a directory with files named
+  // like sockets of applications and not: another prefix, another
+  // extension, no process, a process that is no number, process 0, a
+  // process that does not run, and this process with a signature with and
+  // without an underscore; list_applications() of the default directory
+  // when it cannot be made.
+  // Success criteria: Only the two names of this process are listed,
+  // sorted by path, "a_b" as "a/b" and "plain" as it is. Without a
+  // default directory nothing is listed.
+  // Why it matters: ngui-hey lists what it can connect to; leftovers and
+  // other files in the directory must not show up as applications.
+  //
+  // Given
+  const TemporaryDirectory directory;
+  const TemporaryDirectory runtime;
+  const std::string me = std::to_string(this_process());
+  for (const std::string& name :
+       {"other-a_b-" + me + ".sock", "ngui-a_b-" + me + ".txt",
+        std::string("ngui-nodash.sock"), std::string("ngui-a_b-12x.sock"),
+        std::string("ngui-a_b-0.sock"), std::string("ngui-a_b-2147483646.sock"),
+        "ngui-a_b-" + me + ".sock", "ngui-plain-" + me + ".sock"}) {
+    std::ofstream(directory.path() / name) << "x";
+  }
+  std::ofstream(runtime.path() / "ngui") << "a file, no directory";
+#ifdef _WIN32
+  const ScopedEnvironment place("LOCALAPPDATA",
+                                runtime.path().string().c_str());
+#else
+  const ScopedEnvironment place("XDG_RUNTIME_DIR",
+                                runtime.path().string().c_str());
+#endif
+
+  // When
+  const std::vector<remote::Endpoint> listed =
+      remote::list_applications(directory.path());
+  const std::vector<remote::Endpoint> nothing = remote::list_applications({});
+
+  // Then
+  ASSERT_EQ(listed.size(), 2U);
+  EXPECT_EQ(listed[0].signature, "a/b");
+  EXPECT_EQ(listed[0].process, this_process());
+  EXPECT_EQ(listed[1].signature, "plain");
+  EXPECT_TRUE(nothing.empty());
+}
+
+// A server that welcomes no one: it answers the first hello with \a answer,
+// or closes the connection without an answer if it is nullopt.
+class FalseServer {
+ public:
+  FalseServer(const std::filesystem::path& path, std::optional<Message> answer)
+      : listener_(*remote::details::Socket::listen(path)),
+        thread_([this, answer = std::move(answer)] {
+          for (int i = 0; i < 50; i++) {
+            auto accepted = listener_.accept(100ms);
+            if (accepted.has_value() && accepted->has_value()) {
+              remote::details::Socket connection = std::move(**accepted);
+              (void)remote::details::read_frame(connection, 5s);
+              if (answer.has_value()) {
+                (void)remote::details::write_frame(connection, *answer, 5s);
+              }
+              return;
+            }
+          }
+        }) {
+    (void)remote::details::write_token(remote::token_path(path),
+                                       std::string(64, 'a'));
+  }
+
+  ~FalseServer() { thread_.join(); }
+  FalseServer(const FalseServer&) = delete;
+  FalseServer& operator=(const FalseServer&) = delete;
+  FalseServer(FalseServer&&) = delete;
+  FalseServer& operator=(FalseServer&&) = delete;
+
+ private:
+  remote::details::Socket listener_;
+  std::thread thread_;
+};
+
+TEST(RemoteControlTest, AClientNeedsAWelcome) {
+  // What is tested: Client::connect() to a server that answers the hello
+  // with another message, and to one that closes the connection without
+  // an answer; a server whose application messenger leads nowhere asked
+  // for its suites by a client moved onto the client of another server.
+  // Success criteria: Another answer is bad_data, no answer
+  // invalid_argument (the token was refused). The server without
+  // application answers msg_message_not_understood with an error, on the
+  // connection the moved client brought along.
+  // Why it matters: A client must not take whatever listens at a path for
+  // an application, and a server must answer even when the application
+  // cannot be asked.
+  //
+  // Given
+  const TemporaryDirectory directory;
+  const std::filesystem::path wrong_path = directory.path() / "wrong.sock";
+  const std::filesystem::path silent_path = directory.path() / "silent.sock";
+  const std::filesystem::path server_path = directory.path() / "server.sock";
+  const std::filesystem::path other_path = directory.path() / "other.sock";
+  std::optional<Error> wrong_error;
+  std::optional<Error> silent_error;
+
+  // When
+  {
+    const FalseServer wrong(wrong_path, Message(four_char_code("nope")));
+    if (auto client = remote::Client::connect(wrong_path, 5s); !client) {
+      wrong_error = client.error();
+    }
+  }
+  {
+    const FalseServer silent(silent_path, std::nullopt);
+    if (auto client = remote::Client::connect(silent_path, 5s); !client) {
+      silent_error = client.error();
+    }
+  }
+  auto server = remote::details::RemoteServer::start(server_path, Messenger());
+  ASSERT_TRUE(server.has_value()) << server.error().message;
+  auto other = remote::details::RemoteServer::start(other_path, Messenger());
+  ASSERT_TRUE(other.has_value()) << other.error().message;
+  auto first = remote::Client::connect(server_path, 5s);
+  ASSERT_TRUE(first.has_value()) << first.error().message;
+  auto second = remote::Client::connect(other_path, 5s);
+  ASSERT_TRUE(second.has_value()) << second.error().message;
+  *second = std::move(*first);
+  const auto reply = second->send(Message(msg_get_supported_suites), 5s);
+  second = std::unexpected(Error{.code = ErrorCode::not_found, .message = ""});
+  server->reset();
+  other->reset();
+
+  // Then
+  ASSERT_TRUE(wrong_error.has_value());
+  // ASSERT_TRUE checked it above.
+  // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
+  EXPECT_EQ(wrong_error->code, ErrorCode::bad_data);
+  ASSERT_TRUE(silent_error.has_value());
+  // ASSERT_TRUE checked it above.
+  // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
+  EXPECT_EQ(silent_error->code, ErrorCode::invalid_argument);
+  ASSERT_TRUE(reply.has_value()) << reply.error().message;
+  EXPECT_EQ(reply->what, msg_message_not_understood);
+  EXPECT_TRUE(reply->has_int32("error"));
+}
+
+TEST(RemoteControlTest, ALargeFrameWaitsForTheReader) {
+  // What is tested: A frame of 8 MiB written over a connection whose
+  // other end reads it on another thread meanwhile.
+  // Success criteria: The writer waits whenever the socket's buffer is
+  // full and is done when the reader has all of it; the reader gets the
+  // message with all its bytes.
+  // Why it matters: Replies can be larger than a socket's buffer; the
+  // writer must wait for room instead of failing.
+  //
+  // Given
+  const TemporaryDirectory directory;
+  const std::filesystem::path path = directory.path() / "large.sock";
+  auto listener = remote::details::Socket::listen(path);
+  ASSERT_TRUE(listener.has_value()) << listener.error().message;
+  auto writer = remote::details::Socket::connect(path, 5s);
+  ASSERT_TRUE(writer.has_value()) << writer.error().message;
+  auto accepted = listener->accept(5s);
+  ASSERT_TRUE(accepted.has_value());
+  ASSERT_TRUE(accepted->has_value());
+  // ASSERT_TRUE checked it above.
+  // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
+  remote::details::Socket reader = std::move(**accepted);
+  constexpr std::size_t large_size = std::size_t{8} * 1024 * 1024;
+  Message large(four_char_code("BIG "));
+  (void)large.add_string("text", std::string(large_size, 'x'));
+
+  // When
+  std::expected<Message, Error> read =
+      std::unexpected(Error{.code = ErrorCode::not_found, .message = ""});
+  std::thread thread(
+      [&reader, &read] { read = remote::details::read_frame(reader, 10s); });
+  const auto written = remote::details::write_frame(*writer, large, 10s);
+  thread.join();
+
+  // Then
+  EXPECT_TRUE(written.has_value()) << written.error().message;
+  ASSERT_TRUE(read.has_value()) << read.error().message;
+  EXPECT_EQ(read->get_string("text", "").size(), large_size);
 }
 
 }  // namespace

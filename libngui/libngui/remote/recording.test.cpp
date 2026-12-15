@@ -49,6 +49,7 @@
 #include <libngui/window.hpp>
 
 #include <libngui/private/byte_view.hpp>
+#include <libngui/remote/private/local_socket.hpp>
 #include <libngui/remote/private/recorder.hpp>
 #include "support/fixed_text_system.hpp"
 #include "support/scoped_environment.hpp"
@@ -568,6 +569,90 @@ TEST(RecordingTest, TypingIsMaskedButNotItsKeys) {
   EXPECT_EQ(composed.find_int32("be:selection", 1).value_or(-1), 6);
   EXPECT_TRUE(remote::details::is_typing(msg_key_up));
   EXPECT_FALSE(remote::details::is_typing(msg_mouse_down));
+}
+
+TEST(RecordingTest, OtherFramesAndEventsAreToldApart) {
+  // What is tested: Recordings that begin with a frame too large, a
+  // damaged frame, a start of another format, and ones whose second frame
+  // is another message or a recorded event without its event; a save into
+  // a missing directory; stopping when nothing records; mask_typing() of a
+  // key up with Control, a key down with Option and Delete without a key
+  // code, an input method event without text and a mouse event.
+  // Success criteria: Every broken recording is bad_data, the save is
+  // io_error, the stop succeeds and nothing is recording. The keys with
+  // Control and Option stay as they are, Delete as well and without a
+  // key code; the other events are not changed.
+  // Why it matters: A replay must not take any file for a recording, and
+  // masking must keep shortcuts and events that type nothing as they are.
+  //
+  // Given
+  const auto frame_of = [](const Message& message) {
+    return *remote::details::encode_frame(message);
+  };
+  const auto joined = [](std::vector<std::byte> first,
+                         const std::vector<std::byte>& second) {
+    first.insert(first.end(), second.begin(), second.end());
+    return first;
+  };
+  const std::vector<std::byte> start =
+      frame_of(remote::details::start_message({}));
+  Message other_format(remote::details::recording_start);
+  (void)other_format.add_int32("format", remote::details::recording_format + 1);
+  const std::vector<std::byte> too_large(8, std::byte{0xff});
+  const std::vector<std::byte> damaged = {std::byte{2},    std::byte{0},
+                                          std::byte{0},    std::byte{0},
+                                          std::byte{0xff}, std::byte{0xff}};
+  const auto key = [](std::uint32_t what, Modifier modifier,
+                      std::string_view bytes) {
+    Message event(what);
+    (void)event.add_int32(
+        "modifiers", static_cast<std::int32_t>(ModifierFlags(modifier).raw()));
+    (void)event.add_string("bytes", bytes);
+    return event;
+  };
+  Message quiet_input(msg_input_method_event);
+  (void)quiet_input.add_int32("be:opcode", input_method_stopped);
+  Message mouse(msg_mouse_down);
+  (void)mouse.add_point("where", {1, 2});
+  const remote::Recording nothing;
+
+  // When
+  const auto large = remote::Recording::read(too_large);
+  const auto broken = remote::Recording::read(damaged);
+  const auto format = remote::Recording::read(frame_of(other_format));
+  const auto no_event = remote::Recording::read(
+      joined(start, frame_of(Message(four_char_code("none")))));
+  const auto empty_event = remote::Recording::read(
+      joined(start, frame_of(Message(remote::details::recorded_event))));
+  const auto saved = nothing.save(std::filesystem::temp_directory_path() /
+                                  "ngui-missing-directory" / "recording");
+  const auto stopped = remote::details::stop_recorder();
+  const bool recording = remote::details::is_recording();
+  const Message control =
+      remote::details::mask_typing(key(msg_key_up, Modifier::control, "c"));
+  const Message option =
+      remote::details::mask_typing(key(msg_key_down, Modifier::option, "o"));
+  const Message erase =
+      remote::details::mask_typing(key(msg_key_down, Modifier::shift, "\x7f"));
+  const Message input = remote::details::mask_typing(quiet_input);
+  const Message masked_mouse = remote::details::mask_typing(mouse);
+
+  // Then
+  EXPECT_EQ(large.error().code, ErrorCode::bad_data);
+  EXPECT_EQ(broken.error().code, ErrorCode::bad_data);
+  EXPECT_EQ(format.error().code, ErrorCode::bad_data);
+  EXPECT_EQ(no_event.error().code, ErrorCode::bad_data);
+  EXPECT_EQ(empty_event.error().code, ErrorCode::bad_data);
+  EXPECT_EQ(saved.error().code, ErrorCode::io_error);
+  EXPECT_TRUE(stopped.has_value());
+  EXPECT_FALSE(recording);
+  EXPECT_EQ(control.get_string("bytes", ""), "c");
+  EXPECT_EQ(option.get_string("bytes", ""), "o");
+  EXPECT_EQ(erase.get_string("bytes", ""), "\x7f");
+  EXPECT_FALSE(erase.has_int32("key"));
+  EXPECT_FALSE(input.has_string("be:string"));
+  EXPECT_EQ(input.get_int32("be:opcode", 0), input_method_stopped);
+  EXPECT_EQ(masked_mouse.get_point("where", {0, 0}), (gfx::Point{1, 2}));
 }
 
 TEST(RecordingTest, TheEnvironmentIsTheUsersConsent) {
