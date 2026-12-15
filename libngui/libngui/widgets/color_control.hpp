@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief ColorControl: picks a color from a palette or from color ramps.
+
 #include <array>
 #include <cstdint>
 #include <expected>

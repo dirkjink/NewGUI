@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief GroupLayout: places its items in a row or a column.
+
 #include <memory>
 #include <vector>
 

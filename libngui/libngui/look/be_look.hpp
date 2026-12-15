@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief The BeOS look, id "be".
+
 #include <memory>
 
 #include <libngui/export.hpp>

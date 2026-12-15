@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Image: RGBA pixels in tests, read from and written to PNG files.
+
 #include <cstddef>
 #include <cstdint>
 #include <expected>

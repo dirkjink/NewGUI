@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief SdlPlatform: the window system through SDL3.
+
 #include <cstdint>
 #include <expected>
 #include <functional>

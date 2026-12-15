@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Point: a point in logical pixels.
+
 #include <cmath>
 
 #include <libngui/export.hpp>

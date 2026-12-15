@@ -5,6 +5,10 @@
  */
 #pragma once
 
+/// \file
+/// \brief The application: its looper, its windows, its color scheme and the
+/// platform it runs on.
+
 #include <cstdint>
 #include <expected>
 #include <filesystem>

@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Canvas: records the drawing of one view into a DisplayList.
+
 #include <cstdint>
 #include <memory>
 #include <span>

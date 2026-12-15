@@ -5,6 +5,10 @@
  */
 #pragma once
 
+/// \file
+/// \brief Clock: the time source of the toolkit; SystemClock, and ManualClock
+/// for tests.
+
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>

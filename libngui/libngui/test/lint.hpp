@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Layout lint: finds layout mistakes in a window.
+
 #include <cstddef>
 #include <cstdint>
 #include <functional>

@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Alert: a modal window with a text and up to three buttons.
+
 #include <cstdint>
 #include <expected>
 #include <functional>

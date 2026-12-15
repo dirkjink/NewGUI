@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief NativeWindow: a window as a backend sees it.
+
 #include <cstdint>
 
 #include <libngui/export.hpp>

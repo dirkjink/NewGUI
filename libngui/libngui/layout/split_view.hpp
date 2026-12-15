@@ -6,6 +6,10 @@
  */
 #pragma once
 
+/// \file
+/// \brief SplitView: views in a row or a column with a splitter between each
+/// two.
+
 #include <memory>
 #include <string_view>
 

@@ -5,6 +5,10 @@
  */
 #pragma once
 
+/// \file
+/// \brief The interface a drawing backend implements: Backend, Surface and
+/// their capabilities.
+
 #include <cstddef>
 #include <cstdint>
 #include <expected>

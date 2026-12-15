@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Picture: a recorded drawing that can be drawn again.
+
 #include <libngui/export.hpp>
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/display_list.hpp>

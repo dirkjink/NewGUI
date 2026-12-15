@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief GridView: a view with a GridLayout.
+
 #include <memory>
 #include <string_view>
 

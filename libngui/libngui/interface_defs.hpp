@@ -5,6 +5,10 @@
  */
 #pragma once
 
+/// \file
+/// \brief Shared definitions of the interface kit: orientation, alignment,
+/// borders, modifier keys, key codes and icon states.
+
 #include <cstdint>
 
 #include <libngui/export.hpp>

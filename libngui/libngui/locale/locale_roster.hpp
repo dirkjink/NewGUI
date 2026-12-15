@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief LocaleRoster: the user's languages and the application's catalog.
+
 #include <expected>
 #include <memory>
 #include <mutex>

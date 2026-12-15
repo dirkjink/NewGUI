@@ -5,6 +5,10 @@
  */
 #pragma once
 
+/// \file
+/// \brief Remote control: scripting messages from another process of the same
+/// user.
+
 #include <chrono>
 #include <cstdint>
 #include <expected>

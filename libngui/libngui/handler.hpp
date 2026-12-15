@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Handler: receives messages in a looper.
+
 #include <cstdint>
 #include <expected>
 #include <memory>

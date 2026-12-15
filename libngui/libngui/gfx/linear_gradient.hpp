@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief LinearGradient: a color gradient along a line, and its stops.
+
 #include <array>
 #include <cstdint>
 #include <expected>

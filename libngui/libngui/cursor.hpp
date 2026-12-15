@@ -6,6 +6,10 @@
  */
 #pragma once
 
+/// \file
+/// \brief Mouse cursors: the system's standard cursors, and Cursor for a cursor
+/// of its own image.
+
 #include <cstdint>
 #include <expected>
 #include <memory>

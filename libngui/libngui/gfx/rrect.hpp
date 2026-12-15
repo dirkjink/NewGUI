@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief RRect: a rectangle with rounded corners, and its Radii.
+
 #include <libngui/export.hpp>
 #include <libngui/gfx/rect.hpp>
 

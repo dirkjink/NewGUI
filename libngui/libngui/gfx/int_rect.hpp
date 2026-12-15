@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief IntRect: a half-open rectangle in whole logical pixels.
+
 #include <algorithm>
 #include <cmath>
 #include <cstdint>

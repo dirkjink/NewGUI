@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Invoker: a message and the target it is sent to.
+
 #include <cstdint>
 #include <expected>
 #include <memory>

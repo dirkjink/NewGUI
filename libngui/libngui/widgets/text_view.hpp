@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief TextView: editable, styled text.
+
 #include <array>
 #include <cstddef>
 #include <cstdint>

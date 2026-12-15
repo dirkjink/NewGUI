@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief SkiaBackend: the target backend, drawing with Skia.
+
 #include <cstddef>
 #include <memory>
 #include <span>

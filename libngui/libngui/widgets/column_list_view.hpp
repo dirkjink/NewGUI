@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief ColumnListView: rows of fields in columns, as a list or a tree.
+
 #include <array>
 #include <cstddef>
 #include <cstdint>

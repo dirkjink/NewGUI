@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Bitmap: pixels in memory, with their color space.
+
 #include <cstddef>
 #include <cstdint>
 #include <expected>

@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief ExportBackend: writes a DisplayList into a document format.
+
 #include <cstdint>
 #include <expected>
 #include <ostream>

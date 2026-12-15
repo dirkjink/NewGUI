@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Renders a DisplayList with a backend into pixels, for tests.
+
 #include <expected>
 
 #include <libngui/error.hpp>

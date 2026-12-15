@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Button: a push button.
+
 #include <memory>
 #include <optional>
 #include <string_view>

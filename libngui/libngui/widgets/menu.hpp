@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Menu: a list of menu items.
+
 #include <cstdint>
 #include <functional>
 #include <memory>

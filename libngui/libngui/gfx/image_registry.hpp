@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief ImageRegistry: the images views draw, by ImageHandle.
+
 #include <cstdint>
 #include <expected>
 #include <memory>

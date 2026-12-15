@@ -6,6 +6,10 @@
  */
 #pragma once
 
+/// \file
+/// \brief DateFormat and TimeFormat: dates and times written as the locale
+/// writes them.
+
 #include <cstdint>
 #include <ctime>
 #include <memory>

@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief ColorWell: shows a color and opens a picker for it.
+
 #include <memory>
 #include <string_view>
 

@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief The Haiku look, id "haiku".
+
 #include <memory>
 
 #include <libngui/export.hpp>

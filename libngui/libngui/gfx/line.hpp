@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Line: one line of Canvas::draw_lines(), with its own color.
+
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/point.hpp>
 

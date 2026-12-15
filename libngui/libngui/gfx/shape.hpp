@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Shape: a path of lines and curves, and ShapeIterator to walk it.
+
 #include <cstdint>
 #include <span>
 #include <vector>

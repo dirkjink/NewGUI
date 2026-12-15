@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief StatusBar: a gauge of how much of something is done.
+
 #include <optional>
 #include <string>
 #include <string_view>

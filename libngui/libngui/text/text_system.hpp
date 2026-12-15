@@ -5,6 +5,10 @@
  */
 #pragma once
 
+/// \file
+/// \brief TextSystem: the interface of the text subsystem, and the fonts a look
+/// draws with.
+
 #include <cstddef>
 #include <cstdint>
 #include <expected>

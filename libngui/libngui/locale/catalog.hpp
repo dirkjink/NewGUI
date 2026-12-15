@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Catalog: the translations of an application, from a gettext catalog.
+
 #include <cstddef>
 #include <cstdint>
 #include <expected>

@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Paint: how a Canvas operation fills or strokes.
+
 #include <cmath>
 #include <cstdint>
 #include <optional>

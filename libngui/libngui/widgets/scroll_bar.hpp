@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief ScrollBar: scrolls a target view.
+
 #include <cstdint>
 #include <expected>
 #include <memory>

@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Looper: a thread with a message queue and a chain of handlers.
+
 #include <cstdint>
 #include <expected>
 #include <memory>

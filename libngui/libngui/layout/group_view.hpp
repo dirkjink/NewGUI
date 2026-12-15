@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief GroupView: a view with a GroupLayout.
+
 #include <memory>
 #include <string_view>
 

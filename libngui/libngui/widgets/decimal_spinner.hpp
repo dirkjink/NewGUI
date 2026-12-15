@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief DecimalSpinner: a spinner for a decimal value.
+
 #include <cstdint>
 #include <expected>
 #include <memory>

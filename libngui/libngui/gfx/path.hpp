@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Path: lines and curves that a Canvas fills or strokes.
+
 #include <cstdint>
 #include <span>
 #include <vector>

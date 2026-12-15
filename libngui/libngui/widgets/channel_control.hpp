@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief ChannelControl: a control with several channels of values.
+
 #include <cstdint>
 #include <expected>
 #include <map>

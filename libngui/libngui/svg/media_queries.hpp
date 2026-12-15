@@ -5,6 +5,10 @@
  */
 #pragma once
 
+/// \file
+/// \brief CSS media queries in SVG icons, resolved for the size an icon is
+/// drawn at.
+
 #include <string>
 #include <string_view>
 

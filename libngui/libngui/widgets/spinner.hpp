@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Spinner: a spinner for an int32 value.
+
 #include <cstdint>
 #include <expected>
 #include <memory>

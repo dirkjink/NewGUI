@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief UnicodeBlock: a set of Unicode blocks.
+
 #include <array>
 #include <cstdint>
 

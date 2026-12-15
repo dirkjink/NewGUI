@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Locker: a recursive lock that knows its owner thread.
+
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>

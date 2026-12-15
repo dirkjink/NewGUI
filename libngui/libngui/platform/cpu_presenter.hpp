@@ -5,6 +5,10 @@
  */
 #pragma once
 
+/// \file
+/// \brief The core of the CPU presenter: copies a CPU surface's pixels into a
+/// window's PixelTarget.
+
 #include <cstddef>
 #include <cstdint>
 #include <span>

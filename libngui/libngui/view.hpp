@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief View: a rectangle of a window that draws itself and handles input.
+
 #include <cstdint>
 #include <memory>
 #include <optional>

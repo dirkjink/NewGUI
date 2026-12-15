@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief PlatformRegistry: the window systems a program can run on.
+
 #include <expected>
 #include <functional>
 #include <memory>

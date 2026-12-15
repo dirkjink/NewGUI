@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief ListItem: an item of a ListView.
+
 #include <cmath>
 
 #include <libngui/export.hpp>

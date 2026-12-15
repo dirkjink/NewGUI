@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Font: a font family, style and size, and how text is drawn with it.
+
 #include <cstdint>
 #include <expected>
 #include <filesystem>

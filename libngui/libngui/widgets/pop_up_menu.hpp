@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief PopUpMenu: a menu that opens on its own, such as a context menu.
+
 #include <expected>
 #include <functional>
 #include <memory>

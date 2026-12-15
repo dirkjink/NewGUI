@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief AbstractSpinner: the base of the spinners.
+
 #include <cstdint>
 #include <expected>
 #include <memory>

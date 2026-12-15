@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Polygon: points in order, drawn closed.
+
 #include <cstdint>
 #include <span>
 #include <vector>

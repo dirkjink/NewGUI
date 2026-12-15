@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief SpaceLayoutItem: empty space in a layout, as glue or struts.
+
 #include <memory>
 
 #include <libngui/export.hpp>

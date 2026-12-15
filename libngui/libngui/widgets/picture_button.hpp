@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief PictureButton: a button drawn with pictures.
+
 #include <cstdint>
 #include <memory>
 #include <optional>

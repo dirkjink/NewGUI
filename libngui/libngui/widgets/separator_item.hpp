@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief SeparatorItem: a line between groups of menu items.
+
 #include <libngui/export.hpp>
 #include <libngui/widgets/menu_item.hpp>
 

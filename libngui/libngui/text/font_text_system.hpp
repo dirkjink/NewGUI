@@ -5,6 +5,10 @@
  */
 #pragma once
 
+/// \file
+/// \brief FontTextSystem: the text subsystem with fonts, shaping and line
+/// breaks.
+
 #include <cstdint>
 #include <expected>
 #include <filesystem>

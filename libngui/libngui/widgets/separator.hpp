@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Separator: a line that separates parts of a window.
+
 #include <memory>
 #include <string>
 #include <string_view>

@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief The flat look, id "flat".
+
 #include <memory>
 
 #include <libngui/export.hpp>

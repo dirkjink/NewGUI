@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Autolock: holds a Locker for the lifetime of a scope.
+
 #include <libngui/locker.hpp>
 
 namespace ngui {

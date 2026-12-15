@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief NumberFormat: numbers written as the locale writes them.
+
 #include <cstdint>
 #include <expected>
 #include <memory>

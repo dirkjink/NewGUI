@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief TwoDimensionalLayout: the base of the group and grid layouts.
+
 #include <memory>
 
 #include <libngui/export.hpp>

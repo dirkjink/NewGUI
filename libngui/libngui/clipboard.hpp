@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Clipboard: data shared between applications, by MIME type.
+
 #include <cstdint>
 #include <expected>
 #include <memory>

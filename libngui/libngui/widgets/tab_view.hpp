@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief TabView: pages of views, chosen by tabs.
+
 #include <memory>
 #include <string>
 #include <string_view>

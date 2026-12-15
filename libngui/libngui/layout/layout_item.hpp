@@ -6,6 +6,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief LayoutItem: something a layout places.
+
 #include <memory>
 
 #include <libngui/export.hpp>

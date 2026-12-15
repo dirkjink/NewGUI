@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief Color: sRGB components in [0, 1], not premultiplied.
+
 #include <algorithm>
 #include <array>
 #include <cmath>

@@ -9,6 +9,10 @@
  */
 #pragma once
 
+/// \file
+/// \brief Builders that set up groups, grids, splits and cards in one
+/// expression.
+
 #include <cstdint>
 #include <memory>
 #include <string_view>

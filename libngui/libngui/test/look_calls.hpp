@@ -5,6 +5,9 @@
  */
 #pragma once
 
+/// \file
+/// \brief The drawing methods of a look by name, for tests across looks.
+
 // Every drawing method of a ControlLook and the states that change the
 // drawing, for the tests of the looks: NewGUI's and those of looks outside
 // it (the test kit, ngui::testkit).
