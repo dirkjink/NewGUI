@@ -52,9 +52,11 @@ class LIBNGUI_EXPORT VectorIconRenderer {
   /// Where the center of the circle with the id \a id lies when render() draws
   /// \a icon into a bitmap of \a size, in that bitmap's pixels, with every
   /// transform on the way; nullopt if \a icon has no element \a id. A circle of
-  /// radius 0 draws nothing, so it can mark a point, such as a cursor's hot
-  /// spot (Cursor::from_svg()). not_supported by default, bad_data for an icon
-  /// the renderer cannot read or a center it cannot tell. Thread-safe.
+  /// radius 0, or one with a radius and no fill or stroke, draws nothing, so it
+  /// can mark a point, such as a cursor's hot spot (Cursor::from_svg()).
+  /// not_supported by default, bad_data for an icon the renderer cannot read
+  /// or a center it cannot tell, such as that of a clipped circle or of an
+  /// ellipse. Thread-safe.
   [[nodiscard]] virtual std::expected<std::optional<gfx::Point>, Error>
   circle_center(std::span<const std::uint8_t> icon, std::string_view id,
                 gfx::Size size) const;

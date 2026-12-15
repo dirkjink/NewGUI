@@ -146,6 +146,94 @@ TEST(SvgCursorTest, TheRendererFindsTheCircleThroughEveryTransform) {
   EXPECT_EQ(without_size.error().code, ErrorCode::bad_data);
 }
 
+TEST(SvgCursorTest, TheRendererFindsACircleWithARadiusByItsBox) {
+  // What is tested: circle_center() of the lunasvg renderer for circles
+  // with a radius, on a view box of 44 units drawn at 22 pixels into a
+  // bitmap of 22 × 22: at (2, 4) with r="0.5" and fill="none"; with a
+  // stroke 3 units wide; inside a group rotated by 90° around (22, 22);
+  // with cx and cy in percent; clipped by a clip path of its own; inside
+  // a group with that clip path; an ellipse in its place.
+  // Success criteria: The plain and the stroked circle give (1, 2), as
+  // r="0" does; the rotated one (20, 1); 25 % and 50 % give (5.5, 11);
+  // the circle in the clipped group (1, 2); the clipped circle and the
+  // ellipse give bad_data.
+  // Why it matters: A circle with a radius can be picked and moved in an
+  // SVG editor; its center must not depend on how it is drawn, and a box
+  // whose center is not the circle's must not set the hot spot.
+  //
+  // Given
+  const svg::LunaSvgRenderer renderer;
+  const auto svg_with = [](std::string_view inside) {
+    return std::string(
+               R"svg(<svg xmlns="http://www.w3.org/2000/svg" width="22" )svg"
+               R"svg(height="22" viewBox="0 0 44 44">)svg") +
+           std::string(inside) + "</svg>";
+  };
+  const std::string plain =
+      svg_with(R"svg(<circle id="ngui.hotspot" cx="2" cy="4" r="0.5" )svg"
+               R"svg(fill="none"/>)svg");
+  const std::string stroked = svg_with(
+      R"svg(<circle id="ngui.hotspot" cx="2" cy="4" r="1" fill="none" )svg"
+      R"svg(stroke="black" stroke-width="3"/>)svg");
+  const std::string rotated = svg_with(
+      R"svg(<g transform="rotate(90 22 22)"><circle id="ngui.hotspot" )svg"
+      R"svg(cx="2" cy="4" r="1" fill="none"/></g>)svg");
+  const std::string percent =
+      svg_with(R"svg(<circle id="ngui.hotspot" cx="25%" cy="50%" r="1" )svg"
+               R"svg(fill="none"/>)svg");
+  const std::string clipped = svg_with(
+      R"svg(<clipPath id="cut"><rect width="3" height="10"/></clipPath>)svg"
+      R"svg(<circle id="ngui.hotspot" cx="2" cy="4" r="2" fill="none" )svg"
+      R"svg(clip-path="url(#cut)"/>)svg");
+  const std::string group_clipped = svg_with(
+      R"svg(<clipPath id="cut"><rect width="3" height="10"/></clipPath>)svg"
+      R"svg(<g clip-path="url(#cut)"><circle id="ngui.hotspot" cx="2" )svg"
+      R"svg(cy="4" r="2" fill="none"/></g>)svg");
+  const std::string ellipse = svg_with(
+      R"svg(<ellipse id="ngui.hotspot" cx="2" cy="4" rx="2" ry="1" )svg"
+      R"svg(fill="none"/>)svg");
+
+  // When
+  const auto at_plain =
+      renderer.circle_center(bytes(plain), "ngui.hotspot", {22, 22});
+  const auto at_stroked =
+      renderer.circle_center(bytes(stroked), "ngui.hotspot", {22, 22});
+  const auto at_rotated =
+      renderer.circle_center(bytes(rotated), "ngui.hotspot", {22, 22});
+  const auto at_percent =
+      renderer.circle_center(bytes(percent), "ngui.hotspot", {22, 22});
+  const auto at_clipped =
+      renderer.circle_center(bytes(clipped), "ngui.hotspot", {22, 22});
+  const auto at_group_clipped =
+      renderer.circle_center(bytes(group_clipped), "ngui.hotspot", {22, 22});
+  const auto at_ellipse =
+      renderer.circle_center(bytes(ellipse), "ngui.hotspot", {22, 22});
+
+  // Then
+  ASSERT_TRUE(at_plain.has_value() && at_plain->has_value());
+  ASSERT_TRUE(at_stroked.has_value() && at_stroked->has_value());
+  ASSERT_TRUE(at_rotated.has_value() && at_rotated->has_value());
+  ASSERT_TRUE(at_percent.has_value() && at_percent->has_value());
+  ASSERT_TRUE(at_group_clipped.has_value() && at_group_clipped->has_value());
+  // NOLINTBEGIN(bugprone-unchecked-optional-access): ASSERT_TRUE checked them
+  // above
+  EXPECT_FLOAT_EQ((*at_plain)->x, 1);
+  EXPECT_FLOAT_EQ((*at_plain)->y, 2);
+  EXPECT_FLOAT_EQ((*at_stroked)->x, 1);
+  EXPECT_FLOAT_EQ((*at_stroked)->y, 2);
+  EXPECT_NEAR((*at_rotated)->x, 20, 1e-4);
+  EXPECT_NEAR((*at_rotated)->y, 1, 1e-4);
+  EXPECT_FLOAT_EQ((*at_percent)->x, 5.5F);
+  EXPECT_FLOAT_EQ((*at_percent)->y, 11);
+  EXPECT_FLOAT_EQ((*at_group_clipped)->x, 1);
+  EXPECT_FLOAT_EQ((*at_group_clipped)->y, 2);
+  // NOLINTEND(bugprone-unchecked-optional-access)
+  ASSERT_FALSE(at_clipped.has_value());
+  EXPECT_EQ(at_clipped.error().code, ErrorCode::bad_data);
+  ASSERT_FALSE(at_ellipse.has_value());
+  EXPECT_EQ(at_ellipse.error().code, ErrorCode::bad_data);
+}
+
 TEST(SvgCursorTest, TheCircleCenterNeedsTheSizeOfABitmap) {
   // What is tested: circle_center() of the arrow for the sizes NaN × NaN,
   // 3e9 × 22, 22 × 0.5, 22 × -1 and 1 × 1.

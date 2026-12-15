@@ -56,3 +56,13 @@ cursors therefore look the way the user knows them from their system." (overview
 - Haiku's odd hotspots are kept unchanged (`Cross` one pixel off centre, `Grab`/`Grabbing` at (1, 1));
   `VerticalText` has no hotspot because it is not an app_server cursor.
 - Recorded in PR #81, PR #220, PR #223, PR #226 and overview 13.5.
+
+## Addendum: a hotspot circle with a radius
+
+A circle of radius 0 is hard to pick and move in an SVG editor. The hotspot circle may now also have a radius, as
+long as it draws nothing (`fill="none"`, no stroke). For such a circle the hotspot is the center of lunasvg's
+bounding box through all transforms, so `cx`/`cy` may have any unit lunasvg knows, percentages included. The box
+only has a position for a radius above 0, so `r="0"` keeps the attributes parsed by hand, and the shipped cursors
+stay as they are. A clip path or mask of the circle's own cuts its box and moves the center; a circle's box is
+square, so a box that is not (a clipped circle, an ellipse) is `bad_data`. A clip path on a group around the circle
+does not matter, because lunasvg's box of an element only applies the element's own clip.
