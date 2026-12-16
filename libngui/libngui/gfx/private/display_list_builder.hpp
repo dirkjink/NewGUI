@@ -51,7 +51,7 @@ class DisplayListBuilder {
                   const Rect& dst, float alpha);
   void draw_glyph_run(std::uint32_t clip, const GlyphRun& run, Point origin,
                       const Color& color, QuarterTurn turn = QuarterTurn::none);
-  // run.falseBoldWidth goes into the flags, rounded to
+  // run.false_bold_width goes into the flags, rounded to
   // 1/16 pixels
   void draw_list(std::uint32_t clip, const DisplayListRef& child, Point offset);
 

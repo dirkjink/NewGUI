@@ -53,8 +53,8 @@ struct RecordedEvent {
   /// Whether what it typed was masked (rule T5): its characters are bullets,
   /// its key code 0.
   bool masked = false;
-  /// The event (msg_mouse_down, msg_key_down,
-  ///  msg_window_resized, msg_quit_requested, ...).
+  /// The event (msg_mouse_down, msg_key_down, msg_window_resized,
+  /// msg_quit_requested, ...).
   Message message;
 };
 

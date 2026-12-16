@@ -24,11 +24,11 @@ concept flag_enum =
     };
 
 /// A type-safe set of bit flags over the enumeration \a E. Replaces Haiku's
-///  anonymous `B_` constants combined with `|` (CONVENTION.md, section N2.5;
+/// anonymous `B_` constants combined with `|` (CONVENTION.md, section N2.5;
 /// specification 18.3, L5): `ControlStateFlags state = ControlState::focused |
 /// ControlState::clicked;`.
 ///
-///  Trivially copyable; the value is the bitwise or of the contained flags.
+/// Trivially copyable; the value is the bitwise or of the contained flags.
 template <flag_enum E>
 class Flags {
  public:

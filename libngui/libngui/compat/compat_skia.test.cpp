@@ -38,7 +38,7 @@ int haiku_channel(int from, int to, int row, int rows) {
 }
 
 TEST(CompatSkiaTest, VerticalGradientRowsAreHaikus) {
-  // What is tested: FillRect() of BRect(0, 0, 3, 9) with a gradient from
+  // What is tested: fill_rect() of Rect(0, 0, 3, 9) with a gradient from
   // red at row 0 to blue at row 9 through the compatibility layer, rendered
   // by Skia, read row by row.
   // Success criteria: Each of the 10 rows has the color Haiku's app_server

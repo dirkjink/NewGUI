@@ -140,8 +140,8 @@ class LIBNGUI_EXPORT Menu : public View {
   /// Adds an item that opens \a submenu at \a frame.
   /// \param submenu The submenu; the new item takes ownership.
   /// \param frame The item's frame, in the menu's coordinates.
-  /// \return true if it was added; false for a menu that is no matrix (\a
-  /// submenu is then destroyed).
+  /// \return true if it was added; false for a menu that is no matrix
+  /// (\a submenu is then destroyed).
   bool add_item(std::unique_ptr<Menu> submenu, gfx::Rect frame);
   /// Adds a separator at the end.
   /// \return true if it was added, false in a matrix menu.

@@ -30,23 +30,23 @@ enum class SpinnerButtonStyle : std::uint8_t {
   plus_minus          ///< SPINNER_BUTTON_PLUS_MINUS: − and + (the default)
 };
 
-/// A text field with a label and two small buttons on its right that nudge
-///  its value down and up (Haiku's BAbstractSpinner, a private class there).
-///  Subclasses say what a step is (increment(), decrement()) and how the
-///  text becomes the value (set_value_from_text()): Spinner for int32,
-///  DecimalSpinner for decimal numbers.
+/// A text field with a label and two small buttons on its right that nudge its
+/// value down and up (Haiku's BAbstractSpinner, a private class there).
+/// Subclasses say what a step is (increment(), decrement()) and how the text
+/// becomes the value (set_value_from_text()): Spinner for int32, DecimalSpinner
+/// for decimal numbers.
 ///
-///  The text field takes Enter and Space as "take the text", the up and
-///  down arrows as steps (with horizontal arrow buttons: Control with the
-///  left and right arrows, as the plain arrows move the caret); leaving it
-///  takes the text too. A button steps when it is pressed and again every
-///  200 ms while it stays pressed.
+/// The text field takes Enter and Space as "take the text", the up and down
+/// arrows as steps (with horizontal arrow buttons: Control with the left and
+/// right arrows, as the plain arrows move the caret); leaving it takes the text
+/// too. A button steps when it is pressed and again every 200 ms while it stays
+/// pressed.
 ///
-///  Differences to Haiku: the text view, the buttons and the layout items
-///  are owned (create_label_layout_item() and create_text_view_layout_item()
-/// hand them over once, as TextField's); Navigable given to the constructor
-/// goes to the text field (View::set_flags() is no hook: Haiku moved it there
-/// in set_flags() as well); sizes are pixel counts, one more than Haiku's. The
+/// Differences to Haiku: the text view, the buttons and the layout items are
+/// owned (create_label_layout_item() and create_text_view_layout_item() hand
+/// them over once, as TextField's); Navigable given to the constructor goes to
+/// the text field (View::set_flags() is no hook: Haiku moved it there in
+/// set_flags() as well); sizes are pixel counts, one more than Haiku's. The
 /// scripting properties are implemented: Haiku lists "Align", "button_style"
 /// and "Divider" but answers only Control's; the "Message" property is left out
 /// (a message is no scripting value here). No archiving.

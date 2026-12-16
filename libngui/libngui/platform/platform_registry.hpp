@@ -22,12 +22,11 @@
 
 namespace ngui::platform {
 
-/// The window systems a program can run on, by name (module P1,
-///  specification 20.2): "headless" is always there;
-/// SdlPlatform::add_to_registry() adds "sdl3". Application::use_platform(name)
-/// creates one from get_default(). A platform with a negative priority is only
-/// created by its name ("headless": a program without a display must not run
-/// unseen). Thread-safe.
+/// The window systems a program can run on, by name (module P1, specification
+/// 20.2): "headless" is always there; SdlPlatform::add_to_registry() adds
+/// "sdl3". Application::use_platform(name) creates one from get_default(). A
+/// platform with a negative priority is only created by its name ("headless": a
+/// program without a display must not run unseen). Thread-safe.
 class LIBNGUI_EXPORT PlatformRegistry {
  public:
   /// Creates a new platform; an error if it cannot (no display ...).
@@ -56,8 +55,8 @@ class LIBNGUI_EXPORT PlatformRegistry {
   /// \param priority Its rank for create_preferred(), highest first; negative
   /// to create it only by its name.
   /// \param factory Creates the platform; not empty.
-  /// \return true if it was added, false if \a name is taken or empty or \a
-  /// factory is empty.
+  /// \return true if it was added, false if \a name is taken or empty or
+  /// \a factory is empty.
   bool add(std::string name, int priority, Factory factory);
   /// The registered names, highest priority first.
   /// \return The registered names, highest priority first; among equal

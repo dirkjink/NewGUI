@@ -103,9 +103,9 @@ class LIBNGUI_SKIA_EXPORT SkiaPrintService final : public PrintService {
   /// too large.
   /// \param page The page to raster.
   /// \param dpi Pixels per inch; must be positive.
-  /// \return The page as a bitmap, its size the page's size in points / 72 × \a
-  /// dpi, rounded; the errors named above (out_of_range beyond 16384 pixels a
-  /// side), or ErrorCode::out_of_memory if no raster could be made.
+  /// \return The page as a bitmap, its size the page's size in points / 72 ×
+  /// \a dpi, rounded; the errors named above (out_of_range beyond 16384 pixels
+  /// a side), or ErrorCode::out_of_memory if no raster could be made.
   std::expected<gfx::Bitmap, Error> render_page(const PrintPage& page,
                                                 float dpi);
 

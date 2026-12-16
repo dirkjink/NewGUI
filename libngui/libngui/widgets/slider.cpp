@@ -73,7 +73,7 @@ float distance(std::int32_t from, std::int32_t to) {
   return (float)((double)to - from);
 }
 
-// The height of \a view's font (BView::font_height_of(*this)).
+// The height of \a view's font (Haiku's BView::GetFontHeight()).
 text::FontHeight font_height_of(const View& view) {
   text::FontHeight height{};
   view.get_font_height(&height);

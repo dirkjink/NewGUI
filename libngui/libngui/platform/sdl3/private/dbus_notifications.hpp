@@ -33,9 +33,9 @@ class DbusNotifications {
   DbusNotifications(DbusNotifications&&) = delete;
   DbusNotifications& operator=(DbusNotifications&&) = delete;
 
-  /// Sends \a spec on the thread, at once, with the application's ID \a
-  /// desktop_entry as the hint desktop-entry (none if empty); from any thread.
-  /// io_error once the connection is lost (the session bus went away).
+  /// Sends \a spec on the thread, at once, with the application's ID
+  /// \a desktop_entry as the hint desktop-entry (none if empty); from any
+  /// thread. io_error once the connection is lost (the session bus went away).
   std::expected<void, Error> show(const extension::NotificationSpec& spec,
                                   std::string_view desktop_entry = {});
   /// False once the connection is lost; a new instance connects anew.

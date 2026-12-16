@@ -201,8 +201,8 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   void collapse(ListItem* item);
   /// Whether item \a full_list_index is expanded.
   /// \param full_list_index The item's index in the full list, from 0.
-  /// \return true if the item is expanded; false if it is collapsed or \a
-  /// full_list_index is out of range.
+  /// \return true if the item is expanded; false if it is collapsed or
+  /// \a full_list_index is out of range.
   bool is_expanded(std::int32_t full_list_index) const;
 
   /// The widest item with its indentation and latch, as high as the visible
@@ -218,8 +218,8 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// \param compare Compares two items: less than 0 if the first comes first.
   void sort_items(int (*compare)(const ListItem*, const ListItem*)) override;
   /// Sorts the items of each level among themselves, each with its subitems.
-  /// \param compare Compares two items of the same level: less than 0 if \a
-  /// first comes first.
+  /// \param compare Compares two items of the same level: less than 0 if
+  /// \a first comes first.
   void full_list_sort_items(int (*compare)(const ListItem* first,
                                            const ListItem* second));
   /// Sorts the subitems of \a super_item (all items without one), only its
@@ -228,8 +228,8 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// items. An item not in the outline does nothing.
   /// \param one_level_only true to sort only the direct subitems, false to sort
   /// every level below \a super_item.
-  /// \param compare Compares two items of the same level: less than 0 if \a
-  /// first comes first.
+  /// \param compare Compares two items of the same level: less than 0 if
+  /// \a first comes first.
   void sort_items_under(ListItem* super_item, bool one_level_only,
                         int (*compare)(const ListItem* first,
                                        const ListItem* second));

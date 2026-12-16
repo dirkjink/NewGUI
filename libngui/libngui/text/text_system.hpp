@@ -155,10 +155,10 @@ struct CodePointRange {
   char32_t last;   ///< The last code point.
 };
 
-/// A font file of a text system, for the backends that draw its glyph runs:
-///  a backend makes its own font from the same file (specification 13.4,
-///  Backend::add_font()). Window hands the fonts of TextSystem::get_default()
-/// to its backend before the first frame.
+/// A font file of a text system, for the backends that draw its glyph runs: a
+/// backend makes its own font from the same file (specification 13.4,
+/// Backend::add_font()). Window hands the fonts of TextSystem::get_default() to
+/// its backend before the first frame.
 struct FontFile {
   gfx::FontId id{};  ///< The font of the glyph runs.
   FontRole role{};   ///< The role it serves.
@@ -454,8 +454,8 @@ class LIBNGUI_EXPORT TextSystem {
   /// \param observer Called with each text and its shown part; an empty
   /// function ends the observation.
   static void set_truncation_observer(TruncationObserver observer);
-  /// Tells the observer of the calling thread, if \a shown differs from \a
-  /// text; called where views cut their labels (Label, StatusBar, MenuItem,
+  /// Tells the observer of the calling thread, if \a shown differs from
+  /// \a text; called where views cut their labels (Label, StatusBar, MenuItem,
   /// Font::truncate_string()).
   /// \param text The whole text.
   /// \param shown What is shown of it.

@@ -72,9 +72,8 @@ struct SystemMenuItem {
   bool marked = false;     ///< It has a check mark.
   /// The character of its shortcut, 0 if none.
   std::uint32_t shortcut = 0;
-  /// Its modifiers as MenuItem::shortcut()
-  ///  gives them: with Command unless
-  ///  Modifier::no_command is among them.
+  /// Its modifiers as MenuItem::shortcut() gives them: with Command unless
+  /// Modifier::no_command is among them.
   ModifierFlags modifiers{};
   std::vector<SystemMenuItem> items{};  ///< The items of its submenu.
 
@@ -112,10 +111,9 @@ struct DragItem {
   bool operator==(const DragItem& other) const = default;
 };
 
-/// Data dropped from another application, all of it at once: to the
-///  window, between msg_drop_begin/msg_drop_position and msg_drop_complete,
-///  with
-/// "where" and each item as a field of its MIME type (TypeCode::mime).
+/// Data dropped from another application, all of it at once: to the window,
+/// between msg_drop_begin/msg_drop_position and msg_drop_complete, with "where"
+/// and each item as a field of its MIME type (TypeCode::mime).
 inline constexpr std::uint32_t drop_data = four_char_code("_DRD");
 
 /// What a new window looks like (module P1). Look and feel of Window map onto
@@ -207,10 +205,10 @@ struct WindowFrameLayout {
   std::vector<WindowFrameArea> areas;
 };
 
-/// A window of the window system (module P1). Its events go to its target
-///  as messages (app_defs.hpp: msg_mouse_down, msg_window_resized ...). All
-/// methods may be called from any thread; an implementation forwards them to
-/// the main thread where the window system needs that.
+/// A window of the window system (module P1). Its events go to its target as
+/// messages (app_defs.hpp: msg_mouse_down, msg_window_resized ...). All methods
+/// may be called from any thread; an implementation forwards them to the main
+/// thread where the window system needs that.
 class LIBNGUI_EXPORT PlatformWindow {
  public:
   /// A window of the platform; Platform::create_platform_window() makes them.
@@ -275,8 +273,8 @@ class LIBNGUI_EXPORT PlatformWindow {
   /// \param minimize true to minimize it, false to bring it back.
   virtual void minimize(bool minimize);
   /// Puts it right behind \a other, a window of the same platform, or with
-  /// nullptr behind all windows, as far as the window system lets a program; \a
-  /// other is valid only during the call. not_supported by default and where
+  /// nullptr behind all windows, as far as the window system lets a program;
+  /// \a other is valid only during the call. not_supported by default and where
   /// the window system does not let a program restack its windows (Wayland).
   /// \param other The window to go behind, not owned; nullptr for behind all
   /// windows.

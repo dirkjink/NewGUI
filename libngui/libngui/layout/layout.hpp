@@ -86,8 +86,8 @@ class LIBNGUI_EXPORT Layout : public LayoutItem {
   /// \return The new item, owned by the layout; nullptr if there is no target,
   /// \a child is nullptr, not a child of the target or refused.
   LayoutItem* add_view(std::int32_t index, View* child);
-  /// Adds \a item at the end; returns it, nullptr if there is no target, \a
-  /// item is nullptr, a layout with an owner, or refused by item_added().
+  /// Adds \a item at the end; returns it, nullptr if there is no target,
+  /// \a item is nullptr, a layout with an owner, or refused by item_added().
   /// \param item The item to add; the layout takes ownership.
   /// \return The item, owned by the layout; nullptr if it was not added (it is
   /// then destroyed).

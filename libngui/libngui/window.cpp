@@ -460,7 +460,7 @@ struct Window::Drag {
   Message message;
   Messenger reply_to;
   gfx::Point offset{};      // the mouse in the image
-  std::int64_t number = 0;  // its replyTo in drag_replies
+  std::int64_t number = 0;  // its reply_to in drag_replies
   View* image = nullptr;    // its popup, if it has one
   Messenger over;           // the window the mouse is over
 };
@@ -2933,7 +2933,7 @@ void Window::drag_to(gfx::Point screen, bool drop) {
     }
   }
   if (drop) {
-    // the drop's window takes its replyTo when it gets the drop, which
+    // the drop's window takes its reply_to when it gets the drop, which
     // may be after this
     if (over.is_valid()) {
       drag_->number = 0;

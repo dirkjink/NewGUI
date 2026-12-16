@@ -376,7 +376,7 @@ namespace {
 
 // Ported from Haiku: src/kits/interface/View.cpp (commit b1d497bb69),
 // sViewPropInfo without "Shelf" and with "Name" (specification 20.7); the
-// indices are those of BView::message_received().
+// indices are those of BView::MessageReceived().
 const std::vector<PropertyInfoEntry> view_properties = {
     {.name = "Frame",
      .commands = {msg_get_property, msg_set_property},

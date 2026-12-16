@@ -233,8 +233,8 @@ class LIBNGUI_EXPORT Backend {
   /// surface's scale, rounded outwards to device pixels): cleared to \a clear
   /// there, render() clipped to it, the rest of the surface keeps the pixels of
   /// the frames before (specification 24.12). The caller draws the whole
-  /// surface after making or resizing it. By default, and for an empty \a
-  /// damage, begin_frame(): a backend may always draw more than \a damage.
+  /// surface after making or resizing it. By default, and for an empty
+  /// \a damage, begin_frame(): a backend may always draw more than \a damage.
   /// \param surface The surface to render into, of this backend.
   /// \param clear The color the damaged area is cleared to.
   /// \param damage The rectangles to draw anew, in logical pixels; empty for

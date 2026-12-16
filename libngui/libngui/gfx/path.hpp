@@ -115,8 +115,8 @@ class LIBNGUI_EXPORT Path {
   /// fill rule.
   bool operator==(const Path& other) const = default;
 
-  /// The verbs are known, start with Move (if any) and need exactly \a
-  /// point_count points.
+  /// The verbs are known, start with Move (if any) and need exactly
+  /// \a point_count points.
   /// \param verbs The steps to check, e.g. read from a DisplayList.
   /// \param point_count The number of points that come with \a verbs.
   /// \return true if every verb is known, the first (if any) is PathVerb::move

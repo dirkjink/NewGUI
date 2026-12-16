@@ -54,9 +54,9 @@ std::string recorded(Draw draw) {
 }
 
 TEST(CompatViewTest, RectanglesAndLinesBecomeHalfOpen) {
-  // What is tested: FillRect, StrokeLine and a line array with Haiku's
+  // What is tested: fill_rect, stroke_line and a line array with Haiku's
   // inclusive coordinates, recorded through the compatibility layer.
-  // Success criteria: BRect(0, 0, 9, 9) becomes [0, 10) × [0, 10); lines go
+  // Success criteria: Rect(0, 0, 9, 9) becomes [0, 10) × [0, 10); lines go
   // through the pixel centers with square caps and width 1, each line of an
   // array in its own color, the array as one DrawLines.
   // Why it matters: These are the conversions of specification 17.1 and
@@ -87,13 +87,13 @@ TEST(CompatViewTest, RectanglesAndLinesBecomeHalfOpen) {
 }
 
 TEST(CompatViewTest, StateIsPushedAndPopped) {
-  // What is tested: PushState(), ClipToRect() and SetHighColor() inside,
-  // PopState(), and StrokeArc() after it.
-  // Success criteria: Inside, the clip is BRect(0, 0, 4, 4) as [0, 5) and
-  // the color is blue; after PopState() the full clip and red are back; the
+  // What is tested: push_state(), clip_to_rect() and set_high_color() inside,
+  // pop_state(), and stroke_arc() after it.
+  // Success criteria: Inside, the clip is Rect(0, 0, 4, 4) as [0, 5) and
+  // the color is blue; after pop_state() the full clip and red are back; the
   // arc's angles are negated, as Haiku's run counterclockwise.
-  // Why it matters: The looks bracket every part with PushState() and
-  // PopState() (21 times in BeControlLook); state must not leak out.
+  // Why it matters: The looks bracket every part with push_state() and
+  // pop_state() (21 times in BeControlLook); state must not leak out.
   //
   // When
   const std::string dump = recorded([](CompatView& view) {
@@ -119,7 +119,7 @@ TEST(CompatViewTest, StateIsPushedAndPopped) {
 }
 
 TEST(CompatViewTest, ColorsComeFromThePalette) {
-  // What is tested: UiColor() for the panel background, tint_color() of it,
+  // What is tested: ui_color() for the panel background, tint_color() of it,
   // and B_SOLID_LOW with a low color.
   // Success criteria: The panel color is 216, B_DARKEN_1_TINT makes it 184
   // exactly as Haiku; B_SOLID_LOW fills with the low color.
@@ -148,8 +148,8 @@ TEST(CompatViewTest, ColorsComeFromThePalette) {
 }
 
 TEST(CompatViewTest, TextGoesThroughTheTextSystem) {
-  // What is tested: StringWidth() and DrawString() with the plain font and
-  // with the font enlarged to 24, and TruncateString().
+  // What is tested: string_width() and draw_string() with the plain font and
+  // with the font enlarged to 24, and truncate_string().
   // Success criteria: Widths and glyph positions scale with the font size;
   // the run is drawn at the baseline point; truncation keeps what fits.
   // Why it matters: Labels are drawn and measured through the text
@@ -162,7 +162,7 @@ TEST(CompatViewTest, TextGoesThroughTheTextSystem) {
   std::string truncated = "Label";
   const std::string dump = recorded([&](CompatView& view) {
     plain_width = view.string_width("OK");
-    // Any BFont to copy the view's font into; GetFont() overwrites it.
+    // Any Font to copy the view's font into; get_font() overwrites it.
     static const FixedTextSystem other;
     compat::Font large(other);
     view.get_font(&large);
@@ -185,10 +185,10 @@ TEST(CompatViewTest, TextGoesThroughTheTextSystem) {
 }
 
 TEST(CompatViewTest, CoordinatesAreRoundedLikeHaikus) {
-  // What is tested: FillRect() and FillTriangle() with fractional
+  // What is tested: fill_rect() and fill_triangle() with fractional
   // coordinates, without and with B_SUBPIXEL_PRECISE.
   // Success criteria: Without the flag, the coordinates are rounded down
-  // to whole pixels first: BRect(0.6, 0.6, 9.4, 9.4) fills [0, 10) and a
+  // to whole pixels first: Rect(0.6, 0.6, 9.4, 9.4) fills [0, 10) and a
   // triangle point (2.5, 0.5) goes through the center of pixel (2, 0); with
   // the flag they are taken as they are.
   // Why it matters: Haiku's app_server rounds this way unless a view asks
@@ -222,13 +222,13 @@ TEST(CompatViewTest, CoordinatesAreRoundedLikeHaikus) {
 }
 
 TEST(CompatViewTest, BRectKeepsHaikusSemantics) {
-  // What is tested: The ported BRect: width, integer width, inset, and the
+  // What is tested: The ported Rect: width, integer width, inset, and the
   // conversions from_rect() and Region::to_int_rect(), also of the largest
-  // BRect.
-  // Success criteria: BRect(0, 0, 9, 9) has Width() 9 and IntegerWidth() 9
-  // as in Haiku, covers 10 pixels after FromBRect(), and the region of it
-  // is IntRect{0, 0, 10, 10}; an invalid BRect gives an empty region; the
-  // largest BRect of floats (the looks' update rectangle) is kept within
+  // Rect.
+  // Success criteria: Rect(0, 0, 9, 9) has width() 9 and integer_width() 9
+  // as in Haiku, covers 10 pixels after from_rect(), and the region of it
+  // is IntRect{0, 0, 10, 10}; an invalid Rect gives an empty region; the
+  // largest Rect of floats (the looks' update rectangle) is kept within
   // ±2^30 instead of overflowing int (undefined behavior).
   // Why it matters: The ported look code computes with these semantics on
   // every line; the layer converts only when drawing (specification 17.1).
@@ -253,7 +253,7 @@ TEST(CompatViewTest, BRectKeepsHaikusSemantics) {
 
 TEST(CompatViewTest, GradientsAreSampledLikeHaikus) {
   // What is tested: BGradientLinear (stops added out of order, one
-  // recolored, one out of range) and FillRect(), FillEllipse() with it: a
+  // recolored, one out of range) and fill_rect(), fill_ellipse() with it: a
   // vertical gradient from row 2 to row 11, a horizontal one, an empty one
   // and one with a single stop.
   // Success criteria: The stops are sorted by offset (AddColor returns
@@ -312,7 +312,7 @@ TEST(CompatViewTest, GradientsAreSampledLikeHaikus) {
 TEST(CompatViewTest, ShapesAndRoundRectsAreDrawnLikeHaikus) {
   // What is tested: A closed triangle shape stroked and filled at pen
   // location (1, 1), filled with a gradient, an open shape whose second
-  // MoveTo replaces the first, and StrokeRoundRect() of BRect(2, 2, 11, 11)
+  // move_to replaces the first, and stroke_round_rect() of Rect(2, 2, 11, 11)
   // with radius 3 at pen size 1 and 2.
   // Success criteria: The shape's points move with the pen and are not
   // rounded; stroked it is a closed polyline, filled a convex polygon;
@@ -381,21 +381,21 @@ TEST(CompatViewTest, ShapesAndRoundRectsAreDrawnLikeHaikus) {
 
 TEST(CompatViewTest, EmptyAndMissingArgumentsDrawNothing) {
   // What is tested: The CompatView calls with what the ported looks may
-  // pass at the edges: PopState() without PushState(), PushState() without
-  // PopState() before the view ends, SetFont() and GetFont() with nullptr,
-  // AddLine() outside a line array, an empty line array, a gradient with
+  // pass at the edges: pop_state() without push_state(), push_state() without
+  // pop_state() before the view ends, set_font() and get_font() with nullptr,
+  // add_line() outside a line array, an empty line array, a gradient with
   // six stops and one with an infinite end, shapes with too few points,
   // nullptr shapes, regions, strings, bitmaps and an unknown bitmap, the
-  // low color, the pen location, StrokeLine() from the pen and
+  // low color, the pen location, stroke_line() from the pen and
   // B_OP_INVERT.
   // Success criteria: Nothing is drawn for what is missing or too short;
   // the gradient keeps its first four stops, the infinite one draws
-  // nothing; StrokeLine(end) starts at the pen; the canvas saves of an
-  // open PushState() are restored (the clip after the view is the full
+  // nothing; stroke_line(end) starts at the pen; the canvas saves of an
+  // open push_state() are restored (the clip after the view is the full
   // one); the drawing mode reads back as set.
   // Why it matters: Haiku's BView ignores these calls the same way; a look
   // that hits one must neither crash nor draw garbage, and an unbalanced
-  // PushState() must not leave its clip on the window's canvas.
+  // push_state() must not leave its clip on the window's canvas.
   //
   // Given
   GradientLinear six;

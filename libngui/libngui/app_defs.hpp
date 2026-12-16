@@ -150,7 +150,7 @@ inline constexpr std::uint32_t msg_look_changed = four_char_code("_LKC");
 
 /// The application's colors changed (B_COLORS_UPDATED): sent by
 /// Palette::set_current() to every window, which passes it to its views
-/// (BView::message_received()) and draws anew.
+/// (BView::MessageReceived()) and draws anew.
 inline constexpr std::uint32_t msg_colors_updated = four_char_code("_CLU");
 
 /// NewGUI: the way of blending changed (Application::set_blending()): sent to

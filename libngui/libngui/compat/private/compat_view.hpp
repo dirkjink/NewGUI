@@ -11,15 +11,16 @@
 // control looks can be ported line by line (K3); it is internal (K2), and its
 // headers are never installed.
 //
-// Rectangles and points are Haiku's (inclusive BRect, BPoint); they are
+// Rectangles and points are inclusive, as Haiku's BRect and BPoint; they are
 // converted when drawing, as table 17.2 says:
-//   FromBRect(r)    = {r.left, r.top, r.right + 1, r.bottom + 1}
-//   PixelCenter(p)  = {p.x + 0.5, p.y + 0.5}   for lines and polygons
+//   from_rect(r)    = {r.left, r.top, r.right + 1, r.bottom + 1}
+//   pixel_center(p) = {p.x + 0.5, p.y + 0.5}   for lines and polygons
 //
-// Without B_SUBPIXEL_PRECISE (SetFlags()), Haiku's app_server rounds the
-// coordinates of rectangles, lines and polygons down to whole pixels before
-// it draws them (Painter::_Align()); the layer does the same, so that ported
-// code with fractional coordinates hits the same pixels.
+// Without B_SUBPIXEL_PRECISE, Haiku's app_server rounds the coordinates of
+// rectangles, lines and polygons down to whole pixels before it draws them
+// (Painter::_Align()); the layer does the same unless set_flags() gives it
+// CompatViewFlag::subpixel_precise, so that ported code with fractional
+// coordinates hits the same pixels.
 
 #include <libngui/compat/private/bitmap.hpp>
 #include <libngui/compat/private/font.hpp>

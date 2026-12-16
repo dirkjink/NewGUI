@@ -61,9 +61,8 @@ enum class ControlState : std::uint32_t {
   /// backgrounds), unless ignore_outline. Haiku did this for labels in its
   /// desktop window. The controls never set it.
   label_halo = 1U << 11,
-  /// NewGUI: a selected list row whose next row is
-  ///   selected as well (draw_list_row(), 18.17), so
-  /// that the look can join them.
+  /// NewGUI: a selected list row whose next row is selected as well
+  /// (draw_list_row(), 18.17), so that the look can join them.
   selected_below = 1U << 12,
   blend_frame = 1U << 16  ///< Blend the frame with the background.
 };
@@ -591,8 +590,8 @@ class LIBNGUI_EXPORT ControlLook {
       const gfx::Color& background, ControlStateFlags flags = {},
       BorderFlags borders = all_borders) const = 0;
 
-  /// The background of a menu field, with a pop-up indicator if \a
-  /// popup_indicator.
+  /// The background of a menu field, with a pop-up indicator if
+  /// \a popup_indicator.
   /// \param context The canvas, palette, text system and font to draw with,
   /// valid for this call only.
   /// \param rect The area to draw in, in the view's coordinates; the look may
@@ -800,8 +799,8 @@ class LIBNGUI_EXPORT ControlLook {
                                 ControlStateFlags flags = {},
                                 float tint = darken_max_tint) const = 0;
 
-  /// The color of a slider bar for \a base; looks may derive it from \a
-  /// palette, as Haiku's from ui_color().
+  /// The color of a slider bar for \a base; looks may derive it from
+  /// \a palette, as Haiku's from ui_color().
   /// \param palette The palette to take the colors from.
   /// \param base The base color of the slider.
   /// \return The color of the slider's bar.
@@ -1313,8 +1312,8 @@ class LIBNGUI_EXPORT ControlLook {
   // Added in interface version 5 (L8)
 
   /// The surface of a group (18.11): the color a box (GroupBox) and the content
-  /// of a tab view (BTabView) fill their inside with, given the window's \a
-  /// palette. The views in the group get it as their panel background, and a
+  /// of a tab view (BTabView) fill their inside with, given the window's
+  /// \a palette. The views in the group get it as their panel background, and a
   /// box with a label puts the label above it. std::nullopt by default: a group
   /// is only its frame, as in Haiku.
   /// \param palette The window's palette.
@@ -1553,8 +1552,8 @@ class LIBNGUI_EXPORT ControlLook {
   /// \param height The height the row's content needs, in logical pixels.
   /// \return The row's height in logical pixels; \a height by default.
   [[nodiscard]] virtual float list_row_height(float height) const;
-  /// How far StringItem's text begins from the left of its row in a list of \a
-  /// kind (18.17). By default default_label_spacing(), as in Haiku.
+  /// How far StringItem's text begins from the left of its row in a list of
+  /// \a kind (18.17). By default default_label_spacing(), as in Haiku.
   /// \param text The text system whose plain font the look measures with.
   /// \param kind The kind of list.
   /// \return The inset in logical pixels; default_label_spacing() by default.

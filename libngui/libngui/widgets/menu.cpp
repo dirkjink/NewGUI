@@ -1371,7 +1371,8 @@ bool Menu::show_menu(bool select_first_item, Window* window) {
   }
   // Haiku's border of B_BORDERED_WINDOW_LOOK around the menu, 1 pixel.
   // NewGUI (18.16): none where the look rounds menus; it draws their edge
-  // itself (DrawMenuBackground()), and the border would lie around it.
+  // itself (ControlLook::draw_menu_background()), and the border would lie
+  // around it.
   const float border = window->look().menu_corner_radius() > 0 ? 0.0F : 1.0F;
   auto popup = std::make_unique<details::MenuFrame>(
       gfx::Rect{frame.x0 - border, frame.y0 - border, frame.x1 + border,

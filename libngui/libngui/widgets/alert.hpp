@@ -124,8 +124,8 @@ class LIBNGUI_EXPORT Alert : public Window {
   void set_shortcut(std::int32_t button_index, char key);
   /// The key of a button, 0 if none.
   /// \param button_index The button's index, from 0.
-  /// \return The key's byte; 0 if the button has none or there is no button \a
-  /// button_index.
+  /// \return The key's byte; 0 if the button has none or there is no button
+  /// \a button_index.
   char shortcut(std::int32_t button_index) const;
 
   /// Shows \a alert (in front of the window whose thread calls) and returns at

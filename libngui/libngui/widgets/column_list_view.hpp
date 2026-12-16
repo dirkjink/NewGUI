@@ -274,8 +274,8 @@ class LIBNGUI_EXPORT Column {
   /// \param field The field.
   /// \param into Receives the text, UTF-8.
   virtual void get_field_text(Field* field, std::string* into) const;
-  /// Hook: how wide the column wants to be for \a field, or for its title if \a
-  /// field is nullptr; its width.
+  /// Hook: how wide the column wants to be for \a field, or for its title if
+  /// \a field is nullptr; its width.
   /// \param field The field to measure; nullptr for the title.
   /// \param parent The view it is drawn in: the rows' for a field, the titles'
   /// for the title.
@@ -497,8 +497,8 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// order of the rows; or nullptr.
   /// \param last_selected The row to continue after; nullptr to start at the
   /// first row.
-  /// \return The next selected row; nullptr if there is none, or if \a
-  /// last_selected is not shown.
+  /// \return The next selected row; nullptr if there is none, or if
+  /// \a last_selected is not shown.
   Row* current_selection(Row* last_selected = nullptr) const;
   /// Hook: the selection changed; sends the selection message.
   virtual void selection_changed();

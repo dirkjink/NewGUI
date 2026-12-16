@@ -128,9 +128,9 @@ class LIBNGUI_EXPORT Canvas {
   /// \param paint Color or gradient; an invalid paint drops the operation.
   void fill_convex_polygon(std::span<const Point> points, const Paint& paint);
 
-  /// Extended profile (Caps::bezier_paths, Caps::concave_polygons): fills \a
-  /// path by its fill rule, every contour closed. A backend without them fills
-  /// Path::flatten(). Dropped if empty or not finite.
+  /// Extended profile (Caps::bezier_paths, Caps::concave_polygons): fills
+  /// \a path by its fill rule, every contour closed. A backend without them
+  /// fills Path::flatten(). Dropped if empty or not finite.
   /// \param path The path, in the current coordinates.
   /// \param paint Color or gradient; an invalid paint drops the operation.
   void fill_path(const Path& path, const Paint& paint);

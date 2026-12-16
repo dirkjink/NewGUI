@@ -75,8 +75,8 @@ struct PdfOptions {
 /// Not thread-safe; the backend must not render elsewhere meanwhile.
 class LIBNGUI_SKIA_EXPORT PdfDocument {
  public:
-  /// A document without pages that \a backend draws and that is written to \a
-  /// out; both must outlive it.
+  /// A document without pages that \a backend draws and that is written to
+  /// \a out; both must outlive it.
   /// \param backend Draws the lists, with its fonts and images; not owned, must
   /// outlive the document and not render elsewhere meanwhile.
   /// \param out Receives the whole PDF at close(); not owned, must outlive the

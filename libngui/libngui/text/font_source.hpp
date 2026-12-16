@@ -117,23 +117,22 @@ std::expected<std::unique_ptr<FontSource>, Error> create_fontconfig_source(
 LIBNGUI_TEXT_EXPORT
 std::expected<std::unique_ptr<FontSource>, Error> create_directwrite_source();
 
-/// A FontSource over CoreText (macOS), with the system's fonts.
-///   not_supported on other systems.
+/// A FontSource over CoreText (macOS), with the system's fonts. not_supported
+/// on other systems.
 ///
-///   fallback() asks the system's cascade of fonts
-///   (CTFontCreateForStringWithLanguage(), in the user's first language) for
-///   the font macOS itself would take for the character after the family,
-///   weight and slant of \a like; without that family, after the system's
-///   font. A font that does not have the character (LastResort) counts as
-///   none, as does one whose glyphs FreeType cannot draw (no glyf, CFF, CFF2,
-///   sbix or CBDT table; macOS 26's PingFang has only Apple's hvgl): then the
-///   font taken in its place before, else the next font of macOS's cascade
-///   list for the language that the backends can draw, else any of the
-///   system's fonts with the character. A character macOS has no font for
-///   finds none at once, without that search. list() lists the available fonts,
-///  without the system's own (their family starts with "."). The face of a
-///  collection (.ttc) is found by its PostScript name. A variable font stands
-/// for its default instance.
+/// fallback() asks the system's cascade of fonts
+/// (CTFontCreateForStringWithLanguage(), in the user's first language) for the
+/// font macOS itself would take for the character after the family, weight and
+/// slant of \a like; without that family, after the system's font. A font that
+/// does not have the character (LastResort) counts as none, as does one whose
+/// glyphs FreeType cannot draw (no glyf, CFF, CFF2, sbix or CBDT table;
+/// macOS 26's PingFang has only Apple's hvgl): then the font taken in its place
+/// before, else the next font of macOS's cascade list for the language that the
+/// backends can draw, else any of the system's fonts with the character. A
+/// character macOS has no font for finds none at once, without that search.
+/// list() lists the available fonts, without the system's own (their family
+/// starts with "."). The face of a collection (.ttc) is found by its PostScript
+/// name. A variable font stands for its default instance.
 /// \return The source; ErrorCode::not_supported on other systems.
 LIBNGUI_TEXT_EXPORT
 std::expected<std::unique_ptr<FontSource>, Error> create_core_text_source();

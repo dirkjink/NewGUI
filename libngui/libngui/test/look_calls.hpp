@@ -30,7 +30,7 @@ namespace ngui::test {
 static_assert(
     look::ControlLook::interface_version == 23,
     "ControlLook has a new interface version: add its drawing methods to "
-    "EveryAddedLookCall() in ngui/test/LookCalls.h");
+    "every_added_look_call() in libngui/test/look_calls.hpp");
 
 /// A drawing method of a look by name, called on a DrawContext and a rectangle
 /// in a state.

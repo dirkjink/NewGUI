@@ -119,8 +119,8 @@ class LIBNGUI_EXPORT TextView : public View {
   TextView(gfx::Rect frame, std::string_view name, gfx::Rect text_rect,
            ResizingMode resizing_mode = follow_left_top,
            ViewFlags flags = ViewFlag::will_draw);
-  /// As above; its text has \a initial_font (nullptr: the view's font) and \a
-  /// initial_color (nullptr: the text color).
+  /// As above; its text has \a initial_font (nullptr: the view's font) and
+  /// \a initial_color (nullptr: the text color).
   /// \param frame Its frame, in the future parent's coordinates.
   /// \param name Its name, as find_view() and scripting look it up.
   /// \param text_rect Where the text goes, in the view's own coordinates.
@@ -229,8 +229,8 @@ class LIBNGUI_EXPORT TextView : public View {
               const TextRunArray* runs = nullptr);
   /// Deletes the selection.
   void erase();
-  /// Deletes the text from \a start_offset to \a end_offset; nothing if \a
-  /// start_offset is after \a end_offset.
+  /// Deletes the text from \a start_offset to \a end_offset; nothing if
+  /// \a start_offset is after \a end_offset.
   /// \param start_offset The byte offset of the first byte to delete; clamped
   /// to the text.
   /// \param end_offset The byte offset after the last; clamped to the text.
@@ -377,8 +377,8 @@ class LIBNGUI_EXPORT TextView : public View {
   /// its own; may be nullptr.
   void get_font_and_color(std::int32_t offset, text::Font* font,
                           gfx::Color* color = nullptr) const;
-  /// The style of the selection: \a mode keeps what all of it shares, \a
-  /// same_color whether it has one color.
+  /// The style of the selection: \a mode keeps what all of it shares,
+  /// \a same_color whether it has one color.
   /// \param font Receives the font of the selection; may be nullptr.
   /// \param mode Receives the properties all of the selection shares; may be
   /// nullptr.
@@ -389,8 +389,8 @@ class LIBNGUI_EXPORT TextView : public View {
   void get_font_and_color(text::Font* font, text::FontModeFlags* mode,
                           gfx::Color* color = nullptr,
                           bool* same_color = nullptr) const;
-  /// Styles the text between the offsets by \a runs (offsets relative to \a
-  /// start_offset). Not stylable: all of the text by the first run.
+  /// Styles the text between the offsets by \a runs (offsets relative to
+  /// \a start_offset). Not stylable: all of the text by the first run.
   /// \param start_offset The byte offset of the start; clamped to the text.
   /// \param end_offset The byte offset of the end; clamped to the text.
   /// \param runs The runs, sorted by offset; nothing happens for none in a view
@@ -549,8 +549,8 @@ class LIBNGUI_EXPORT TextView : public View {
   /// turns wrapping off and makes the right inset the left one. Without, the
   /// view keeps its size. \a resize_view must outlive the setting.
   /// \param resize Whether \a resize_view follows the text's width.
-  /// \param resize_view The view to resize, not owned; ignored without \a
-  /// resize.
+  /// \param resize_view The view to resize, not owned; ignored without
+  /// \a resize.
   void make_resizable(bool resize, View* resize_view = nullptr);
   /// Whether make_resizable() is on.
   /// \return true if make_resizable() is on, false otherwise.

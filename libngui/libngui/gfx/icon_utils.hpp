@@ -111,10 +111,10 @@ class LIBNGUI_EXPORT IconUtils {
   static std::expected<void, Error> get_vector_icon(
       std::span<const std::uint8_t> icon, Bitmap* result);
   /// Draws the system icon \a name, the name of Haiku's icon file without
-  /// ".svg" ("Alert_Warning", "Folder_generic", "flags/DE Germany"), into \a
-  /// result; not_found for an icon neither built in nor in the icon directory.
-  /// Built in: Alert_Info, Alert_Idea, Alert_Warning, Alert_Stop (Alert),
-  /// Notify_Notice, Notify_Achtung, Notify_Danger (Notification).
+  /// ".svg" ("Alert_Warning", "Folder_generic", "flags/DE Germany"), into
+  /// \a result; not_found for an icon neither built in nor in the icon
+  /// directory. Built in: Alert_Info, Alert_Idea, Alert_Warning, Alert_Stop
+  /// (Alert), Notify_Notice, Notify_Achtung, Notify_Danger (Notification).
   /// \param name The icon's name, without ".svg".
   /// \param result The bitmap to draw into; its size sets the icon's size.
   /// \return Nothing on success; ErrorCode::not_found for an unknown \a name,

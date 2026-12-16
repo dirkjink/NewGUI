@@ -58,8 +58,8 @@ class LIBNGUI_EXPORT TwoDimensionalLayout : public AbstractLayout {
   /// \param bottom Receives the bottom inset, in pixels; may be nullptr.
   void get_insets(float* left, float* top, float* right, float* bottom) const;
 
-  /// Lays out its columns (Horizontal) or rows (Vertical) together with \a
-  /// other's, so that they line up, also across views.
+  /// Lays out its columns (Horizontal) or rows (Vertical) together with
+  /// \a other's, so that they line up, also across views.
   /// \param other The layout to line up with, not owned; nullptr or this layout
   /// itself does nothing.
   /// \param orientation Orientation::horizontal to line up the columns,

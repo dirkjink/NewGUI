@@ -127,8 +127,8 @@ class LIBNGUI_EXPORT LayoutUtils {
   /// \param min The minimum size; stays as it is.
   /// \param max The maximum size; each extent raised to that of \a min if it is
   /// smaller.
-  /// \param preferred The preferred size; each extent clamped to those of \a
-  /// min and \a max.
+  /// \param preferred The preferred size; each extent clamped to those of
+  /// \a min and \a max.
   static void fix_size_constraints(gfx::Size& min, gfx::Size& max,
                                    gfx::Size& preferred);
 
@@ -140,14 +140,14 @@ class LIBNGUI_EXPORT LayoutUtils {
   /// \param size The explicit size; its width or height may be size_unset.
   /// \param layout_size The size to take the unset extents from, e.g. the
   /// layout's.
-  /// \return \a size with each size_unset extent replaced by that of \a
-  /// layout_size.
+  /// \return \a size with each size_unset extent replaced by that of
+  /// \a layout_size.
   static gfx::Size compose_size(gfx::Size size, gfx::Size layout_size);
   /// \a alignment, with its unset parts from \a layout_alignment.
   /// \param alignment The explicit alignment; either direction may be unset.
   /// \param layout_alignment The alignment to take the unset directions from.
-  /// \return \a alignment with each unset direction replaced by that of \a
-  /// layout_alignment.
+  /// \return \a alignment with each unset direction replaced by that of
+  /// \a layout_alignment.
   static layout::Alignment compose_alignment(
       layout::Alignment alignment, layout::Alignment layout_alignment);
   /// Alignment::relative_horizontal(): 0 left, 1 right, 0.5 center; -1 unset,

@@ -16,8 +16,8 @@
 
 namespace ngui::platform::details {
 
-/// What a press at \a where (window coordinates) does in a window with \a
-/// layout: the first area containing it, Normal outside them.
+/// What a press at \a where (window coordinates) does in a window with
+/// \a layout: the first area containing it, Normal outside them.
 inline SDL_HitTestResult hit_of(const extension::WindowFrameLayout& layout,
                                 gfx::Point where) {
   for (const extension::WindowFrameArea& area : layout.areas) {

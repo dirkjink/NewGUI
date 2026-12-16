@@ -24,26 +24,26 @@
 #include <libngui/message.hpp>
 
 /// Remote control (specification 20.7, module M26): scripting messages from
-///  another process of the same user, over a local socket.
+/// another process of the same user, over a local socket.
 ///
-///  **Rule T4:** an application listens only after it is told to,
-///  Application::enable_remote_control() or the environment variable
-///  NGUI_REMOTE_CONTROL=1. The socket is a Unix domain socket (AF_UNIX, on
-///  Windows since Windows 10 1803) in a directory of the user's own
-///  (default_directory()): never reachable over the network, and only by the
-///  user the application runs as (directory 0700, socket 0600, and on Linux
-///  and macOS the peer's user id is checked). Each connection also proves
-///  itself with a token (specification 24.14): a random one per start of
-///  listening, in a file only the user may read (token_path()).
+/// **Rule T4:** an application listens only after it is told to,
+/// Application::enable_remote_control() or the environment variable
+/// NGUI_REMOTE_CONTROL=1. The socket is a Unix domain socket (AF_UNIX, on
+/// Windows since Windows 10 1803) in a directory of the user's own
+/// (default_directory()): never reachable over the network, and only by the
+/// user the application runs as (directory 0700, socket 0600, and on Linux and
+/// macOS the peer's user id is checked). Each connection also proves itself
+/// with a token (specification 24.14): a random one per start of listening, in
+/// a file only the user may read (token_path()).
 ///
-///  The protocol: a request is a frame, a little-endian uint32 length and a
-///  flattened Message; the application answers each with a frame of the
-///  reply. The first request is remote_hello with the token, answered
-///  remote_welcome; a connection that begins otherwise, or with another
-///  token, is closed without an answer. Client::connect() does that. Then
-///  only scripting messages are taken (msg_get_property, msg_set_property,
-///  msg_create_property, msg_delete_property, msg_count_properties,
-/// msg_execute_property, msg_get_supported_suites); anything else is answered
+/// The protocol: a request is a frame, a little-endian uint32 length and a
+/// flattened Message; the application answers each with a frame of the reply.
+/// The first request is remote_hello with the token, answered remote_welcome; a
+/// connection that begins otherwise, or with another token, is closed without
+/// an answer. Client::connect() does that. Then only scripting messages are
+/// taken (msg_get_property, msg_set_property, msg_create_property,
+/// msg_delete_property, msg_count_properties, msg_execute_property,
+/// msg_get_supported_suites); anything else is answered
 /// msg_message_not_understood.
 namespace ngui::remote {
 
@@ -80,8 +80,8 @@ struct LIBNGUI_EXPORT Endpoint {
   std::filesystem::path path;  ///< Its socket.
 };
 
-/// The socket of the application \a signature in process \a process in \a
-/// directory: "ngui-\<signature, / as _\>-\<process\>.sock".
+/// The socket of the application \a signature in process \a process in
+/// \a directory: "ngui-\<signature, / as _\>-\<process\>.sock".
 /// \param directory The socket directory, such as default_directory().
 /// \param signature The application's MIME signature.
 /// \param process The application's process id.

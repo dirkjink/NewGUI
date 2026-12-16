@@ -139,8 +139,8 @@ class LIBNGUI_EXPORT ToolTipManager {
   /// the process.
   static ToolTipManager* manager();
 
-  /// Shows \a tip for \a owner at \a where on the screen, in a popup of \a
-  /// owner's window; from that window's thread. A tip already shown for the
+  /// Shows \a tip for \a owner at \a where on the screen, in a popup of
+  /// \a owner's window; from that window's thread. A tip already shown for the
   /// same tooltip only moves.
   /// \param tip The tooltip to show; shared with the views that have it.
   /// \param where The position of the mouse, in screen coordinates.
