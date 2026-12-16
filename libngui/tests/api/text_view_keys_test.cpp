@@ -1154,6 +1154,33 @@ TEST(TextViewKeysTest, TheWindowsOwnShortcutsWin) {
   EXPECT_TRUE(kept);
 }
 
+TEST(TextViewKeysTest, AShortcutAddedWhileFocusedOutlastsTheFocus) {
+  // What is tested: While the text view "hello" has the focus (and with it
+  //   its own Command+Left shortcut), the window gets a shortcut of its own
+  //   for Command+Left; then the view loses the focus.
+  // Success criteria: The window still has the shortcut for Command+Left.
+  // Why it matters: Losing the focus removed every key the view had taken,
+  //   including those the application had taken over in the meantime: its
+  //   shortcut was gone.
+  //
+  // Given
+  Editing editing("hello");
+  editing.run([](widgets::TextView& view) {
+    view.window()->add_shortcut(keys::left_arrow, Modifier::command,
+                                std::make_unique<Message>(0x6e677531));
+  });
+
+  // When
+  editing.run([](widgets::TextView& view) { view.make_focus(false); });
+  bool kept = false;
+  editing.run([&kept](widgets::TextView& view) {
+    kept = view.window()->has_shortcut(keys::left_arrow, Modifier::command);
+  });
+
+  // Then
+  EXPECT_TRUE(kept);
+}
+
 TEST(TextViewKeysTest, AViewThatCannotBeSelectedEditsWithoutHighlighting) {
   // What is tested: The focused text view "hello" with 1 to 3 selected
   //   made unselectable, its text set to "abc"; selectable again with 1 to
