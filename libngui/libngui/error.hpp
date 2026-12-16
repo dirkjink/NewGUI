@@ -19,7 +19,7 @@
 namespace ngui {
 
 /// The kind of an error. Replaces Haiku's status_t codes; the list names the
-///  Haiku code each one takes over when code is ported (CONVENTION.md, section
+/// Haiku code each one takes over when code is ported (CONVENTION.md, section
 /// N2.2).
 enum class ErrorCode : std::uint8_t {
   invalid_argument,  ///< An argument is out of its domain (B_BAD_VALUE).

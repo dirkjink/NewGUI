@@ -1624,8 +1624,7 @@ class LIBNGUI_EXPORT Message {
 /// Message::get_current_specifier() gives it (Haiku: its out parameters).
 struct Specifier {
   std::int32_t index;  ///< Its index in the field "specifiers".
-  /// The specifier: form as `what`, "property",
-  ///  and "index", "range" or "name".
+  /// The specifier: form as `what`, "property", and "index", "range" or "name".
   Message specifier;
   std::uint32_t form;    ///< The specifier's `what`, e.g. index_specifier.
   std::string property;  ///< The property it names.

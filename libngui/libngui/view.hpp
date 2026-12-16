@@ -190,36 +190,36 @@ enum class ViewBitmapTiling : std::uint8_t {
 };
 
 /// A rectangle in a window that draws and handles events (module G8), as
-///  Haiku's BView: views form a tree, each placed by its frame in its
-///  parent's coordinates.
+/// Haiku's BView: views form a tree, each placed by its frame in its parent's
+/// coordinates.
 ///
-///  Drawing (specification 11.4, R2): a view draws only through the Canvas
-///  of the DrawContext its draw() gets. Each view keeps the DisplayList it
-///  recorded last; invalidate() drops only that list. The window's list is
-///  put together from the views' lists for every frame, each child placed
-///  with Canvas::draw_list() and clipped to its frame.
+/// Drawing (specification 11.4, R2): a view draws only through the Canvas of
+/// the DrawContext its draw() gets. Each view keeps the DisplayList it recorded
+/// last; invalidate() drops only that list. The window's list is put together
+/// from the views' lists for every frame, each child placed with
+/// Canvas::draw_list() and clipped to its frame.
 ///
-///  Differences to Haiku:
-///  - Rectangles are half-open (specification 4.1): a view of frame
-///    {0, 0, 100, 50} is 100 × 50 pixels.
-///  - Ownership is explicit: add_child() takes the child as std::unique_ptr,
-///    remove_child() gives it back; a view destroys its children.
-///  - draw() gets a DrawContext instead of an update rectangle and draws on
-///    its Canvas; there is no BView drawing state (high color, pen ...).
-///  - frame_moved() and frame_resized() are called when the frame changes,
-///    not later through messages. When a layout places the view, a hook
-///    may add or remove items of that layout; the layout then lays out
-///    anew, up to three times (a hook that keeps changing the items
-///    leaves the rest of them where they were).
-///  - Positions are given to the mouse hooks; buttons, modifiers and clicks
-///    are in window()->current_message() as in Haiku. key_down() gets the
-///    typed text as std::string_view.
-///  - Layout (module G10) as in Haiku: set_layout() gives the view a layout
-///    that places its children; min_size(), max_size(), preferred_size() and
-///    layout_alignment() tell layouts how large it may be. Sizes are pixel
-///    counts (layout::LayoutUtils). A view that has a layout lays it out when
-/// its size changes and, in a window, before each frame in which a layout was
-/// invalidated.
+/// Differences to Haiku:
+/// - Rectangles are half-open (specification 4.1): a view of frame
+///   {0, 0, 100, 50} is 100 × 50 pixels.
+/// - Ownership is explicit: add_child() takes the child as std::unique_ptr,
+///   remove_child() gives it back; a view destroys its children.
+/// - draw() gets a DrawContext instead of an update rectangle and draws on
+///   its Canvas; there is no BView drawing state (high color, pen ...).
+/// - frame_moved() and frame_resized() are called when the frame changes,
+///   not later through messages. When a layout places the view, a hook
+///   may add or remove items of that layout; the layout then lays out
+///   anew, up to three times (a hook that keeps changing the items
+///   leaves the rest of them where they were).
+/// - Positions are given to the mouse hooks; buttons, modifiers and clicks
+///   are in window()->current_message() as in Haiku. key_down() gets the
+///   typed text as std::string_view.
+/// - Layout (module G10) as in Haiku: set_layout() gives the view a layout
+///   that places its children; min_size(), max_size(), preferred_size() and
+///   layout_alignment() tell layouts how large it may be. Sizes are pixel
+///   counts (layout::LayoutUtils). A view that has a layout lays it out when
+///   its size changes and, in a window, before each frame in which a layout
+///   was invalidated.
 class LIBNGUI_EXPORT View : public Handler {
  public:
   /// A view at \a frame in its future parent.

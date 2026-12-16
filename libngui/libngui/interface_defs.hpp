@@ -152,8 +152,8 @@ enum class HashMarkLocation : std::uint8_t {
 /// The modifier keys in the "modifiers" field of mouse and key events
 /// (AppDefs.h), as Haiku's B_SHIFT_KEY ... On PC keyboards Alt is Command
 /// (Haiku's default), Ctrl is Control and the Windows or Super key is Option;
-///  Application::set_command_key() swaps Alt and Ctrl, so that Ctrl is Command.
-///  On Mac keyboards Cmd is Command, Option is Option and Ctrl is Control.
+/// Application::set_command_key() swaps Alt and Ctrl, so that Ctrl is Command.
+/// On Mac keyboards Cmd is Command, Option is Option and Ctrl is Control.
 enum class Modifier : std::uint32_t {
   shift = 1U << 0,        ///< B_SHIFT_KEY
   command = 1U << 1,      ///< B_COMMAND_KEY: Alt, or Cmd on a Mac.

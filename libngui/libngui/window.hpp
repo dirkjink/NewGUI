@@ -85,15 +85,14 @@ enum class WindowLook : std::uint8_t {
 /// How a window behaves towards the other windows (Haiku's window_feel).
 enum class WindowFeel : std::uint8_t {
   normal,  ///< B_NORMAL_WINDOW_FEEL
-  /// B_MODAL_APP_WINDOW_FEEL: while it is shown, the other windows
-  ///         of the application take no mouse and keyboard input,
-  /// their popups neither; a click on one of them brings it to the
-  ///   front. Of several, the one shown last has the input.
+  /// B_MODAL_APP_WINDOW_FEEL: while it is shown, the other windows of the
+  /// application take no mouse and keyboard input, their popups neither; a
+  /// click on one of them brings it to the front. Of several, the one shown
+  /// last has the input.
   modal_app,
-  /// B_FLOATING_APP_WINDOW_FEEL: above the application's other
-  ///      windows (a palette) while the application is active;
-  ///  hidden while it is not, without is_hidden() changing
-  /// (Haiku's app_server does so).
+  /// B_FLOATING_APP_WINDOW_FEEL: above the application's other windows (a
+  /// palette) while the application is active; hidden while it is not, without
+  /// is_hidden() changing (Haiku's app_server does so).
   floating_app,
   /// B_FLOATING_ALL_WINDOW_FEEL: above all windows, of all applications.
   floating_all,
@@ -103,10 +102,9 @@ enum class WindowFeel : std::uint8_t {
   /// B_MODAL_ALL_WINDOW_FEEL: as modal_app, and above all windows (Haiku blocks
   /// all applications; here the others go on).
   modal_all,
-  /// B_FLOATING_SUBSET_WINDOW_FEEL: floats while the front
-  ///  window of the application is one of its subset
-  ///  (add_to_subset()), hidden otherwise, is_hidden()
-  /// unchanged.
+  /// B_FLOATING_SUBSET_WINDOW_FEEL: floats while the front window of the
+  /// application is one of its subset (add_to_subset()), hidden otherwise,
+  /// is_hidden() unchanged.
   floating_subset
 };
 

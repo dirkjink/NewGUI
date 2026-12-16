@@ -17,15 +17,14 @@
 
 namespace ngui::widgets {
 
-/// One choice of several (Haiku's BRadioButton): turned on, it turns off
-///  the radio buttons among its siblings. A click, Enter or space turn it
-///  on; it cannot be turned off by the user.
+/// One choice of several (Haiku's BRadioButton): turned on, it turns off the
+/// radio buttons among its siblings. A click, Enter or space turn it on; it
+/// cannot be turned off by the user.
 ///
-///  Differences to Haiku: the mouse is always followed asynchronously; it
-///  is centered vertically in a layout (Haiku: vertically unset, which
-///  moves it above its cell when the cell is higher); the
-///  special cases of GroupBox come with GroupBox (W1). Sizes are pixel counts,
-/// one more than Haiku's.
+/// Differences to Haiku: the mouse is always followed asynchronously; it is
+/// centered vertically in a layout (Haiku: vertically unset, which moves it
+/// above its cell when the cell is higher); the special cases of GroupBox come
+/// with GroupBox (W1). Sizes are pixel counts, one more than Haiku's.
 class LIBNGUI_EXPORT RadioButton : public Control {
  public:
   /// A radio button at \a frame, at least as high as it needs.

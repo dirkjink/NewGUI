@@ -405,7 +405,7 @@ class LIBNGUI_EXPORT IntegerColumn : public TitledColumn {
 };
 
 /// A column that shows BIntegerFields of 0 to 100 as a bar (Haiku's
-///  GraphColumn): filled in the control highlight color as far as the value,
+/// GraphColumn): filled in the control highlight color as far as the value,
 /// with the value and "%" centered on it.
 class LIBNGUI_EXPORT GraphColumn : public IntegerColumn {
  public:

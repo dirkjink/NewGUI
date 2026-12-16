@@ -61,9 +61,8 @@ enum class ControlState : std::uint32_t {
   /// backgrounds), unless ignore_outline. Haiku did this for labels in its
   /// desktop window. The controls never set it.
   label_halo = 1U << 11,
-  /// NewGUI: a selected list row whose next row is
-  ///   selected as well (draw_list_row(), 18.17), so
-  /// that the look can join them.
+  /// NewGUI: a selected list row whose next row is selected as well
+  /// (draw_list_row(), 18.17), so that the look can join them.
   selected_below = 1U << 12,
   blend_frame = 1U << 16  ///< Blend the frame with the background.
 };

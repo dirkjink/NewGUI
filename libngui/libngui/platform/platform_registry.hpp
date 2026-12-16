@@ -22,12 +22,11 @@
 
 namespace ngui::platform {
 
-/// The window systems a program can run on, by name (module P1,
-///  specification 20.2): "headless" is always there;
-/// SdlPlatform::add_to_registry() adds "sdl3". Application::use_platform(name)
-/// creates one from get_default(). A platform with a negative priority is only
-/// created by its name ("headless": a program without a display must not run
-/// unseen). Thread-safe.
+/// The window systems a program can run on, by name (module P1, specification
+/// 20.2): "headless" is always there; SdlPlatform::add_to_registry() adds
+/// "sdl3". Application::use_platform(name) creates one from get_default(). A
+/// platform with a negative priority is only created by its name ("headless": a
+/// program without a display must not run unseen). Thread-safe.
 class LIBNGUI_EXPORT PlatformRegistry {
  public:
   /// Creates a new platform; an error if it cannot (no display ...).

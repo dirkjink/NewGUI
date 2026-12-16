@@ -203,7 +203,7 @@ inline ::testing::AssertionResult matches_layout_snapshot(
 }
 
 /// The accessibility tree of \a window (AccessibleTree::text()) against its
-///  reference, for LIBNGUI_EXPECT_ACCESSIBILITY_SNAPSHOT; the backend in the
+/// reference, for LIBNGUI_EXPECT_ACCESSIBILITY_SNAPSHOT; the backend in the
 /// file name is "a11y".
 /// \param window The window whose accessibility tree is written out.
 /// \param name The snapshot's name; the running test's suite name is put in
