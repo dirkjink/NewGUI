@@ -1,0 +1,169 @@
+# Feature toggles: build options and environment variables
+
+As of 2026-12-16 (commit `306ee7f`). This page collects every switch that turns a part of NewGUI on or off, or chooses between alternatives, and says where each one is implemented.
+
+NewGUI has no central feature-flag mechanism. The switches sit on four levels:
+
+| Level | Decides | Set by | Implemented in |
+|---|---|---|---|
+| [1. vcpkg features](#1-vcpkg-features) | which dependencies vcpkg builds | `VCPKG_MANIFEST_FEATURES` (the presets) | [`vcpkg.json`](../vcpkg.json) |
+| [2. CMake options](#2-cmake-options) | which libraries and programs are built | `-D…` or the presets | [`CMakeLists.txt`](../CMakeLists.txt), [`libngui/CMakeLists.txt`](../libngui/CMakeLists.txt) |
+| [3. Detected macros](#3-macros-cmake-sets-by-itself) | which platform integrations are compiled into the SDL3 platform | CMake, from the headers it finds | [`libngui/CMakeLists.txt`](../libngui/CMakeLists.txt) |
+| [4. Run time](#4-run-time) | which backend, platform, look and settings a program uses | the application's code, then environment variables | the registries and `Application` |
+
+Levels 1 and 2 must agree for each component. Nothing checks that they do; see [section 5](#5-known-weaknesses).
+
+## 1. vcpkg features
+
+The manifest [`vcpkg.json`](../vcpkg.json) has no default features. A build asks for them through `VCPKG_MANIFEST_FEATURES`, which the presets set.
+
+| Feature | Dependencies | Needed for |
+|---|---|---|
+| `tests` | GoogleTest, libpng | the tests and the test kit |
+| `text` | HarfBuzz, libunibreak, SheenBidi | the text subsystem `ngui::text` |
+| `svg` | lunasvg (with plutovg) | the vector icons `ngui::svg` |
+| `skia` | Skia (png, freetype, gl, pdf), FreeType | the Skia backend `ngui::skia` |
+| `blend2d` | Blend2D | the second backend `ngui::blend2d` |
+| `sdl3` | SDL3 (x11, wayland, dbus on Linux), D-Bus | the SDL3 platform `ngui::sdl3` |
+| `accessibility` | accesskit-c (overlay port `vcpkg-ports/accesskit-c`) | screen readers, inside `ngui::sdl3` |
+| `bench` | Google Benchmark, libpng | the benchmarks `ngui_bench` |
+
+## 2. CMake options
+
+### Components
+
+Each option builds one library of its own. The core library `ngui::ngui` contains no `#ifdef` for any of them. The libraries are made by `libngui_add_library()` ([`libngui/CMakeLists.txt`](../libngui/CMakeLists.txt), function at line 580): target `libngui_<name>`, alias `ngui::<name>`.
+
+| Option | Default | Builds | Needs the vcpkg feature | Defined at |
+|---|---|---|---|---|
+| `LIBNGUI_WITH_TEXT` | OFF | `ngui::text` | `text` | `libngui/CMakeLists.txt:59`, used at `:683` |
+| `LIBNGUI_WITH_SVG` | OFF | `ngui::svg` | `svg` | `:60`, used at `:743` |
+| `LIBNGUI_WITH_SKIA` | OFF | `ngui::skia` | `skia` | `:56`, used at `:623` |
+| `LIBNGUI_WITH_BLEND2D` | OFF | `ngui::blend2d` | `blend2d` | `:57`, used at `:668` |
+| `LIBNGUI_WITH_SDL3` | OFF | `ngui::sdl3` | `sdl3` | `:58`, used at `:762` |
+| `LIBNGUI_WITH_ACCESSKIT` | OFF | the AccessKit bridge inside `ngui::sdl3` | `accessibility` | `:71`; needs `LIBNGUI_WITH_SDL3` (checked at `:82`) |
+
+An option that is ON without its vcpkg feature stops the configuration at `find_package(... REQUIRED)`.
+
+### Other options
+
+| Option | Default | Effect | Defined at |
+|---|---|---|---|
+| `LIBNGUI_HIDE_SDL` | ON, OFF on macOS | hides SDL's symbols from applications that use `ngui::sdl3` (ADR-120) | `libngui/CMakeLists.txt:69` |
+| `LIBNGUI_BUILD_TESTS` | ON when NewGUI is the top-level project | unit, fuzz-regression and functional tests | `:43` |
+| `LIBNGUI_BUILD_TESTKIT` | OFF | the test kit `ngui::testkit` for applications | `:51` |
+| `LIBNGUI_BUILD_TESTKIT_MAIN` | ON | with the test kit, also `ngui::testkit_main` (needs GoogleTest) | `:52` |
+| `LIBNGUI_BUILD_API_DOCS` | OFF | the target `libngui_api_docs` (Doxygen) | `:54` |
+| `LIBNGUI_FUZZING` | OFF | the fuzz targets as libFuzzer executables (Clang) | `:55` |
+| `NEWGUI_BUILD_DEMO` | OFF | `ngui-demo`; needs text, SVG, Skia and SDL3, and names a missing one (`ngui_demo/CMakeLists.txt:26-28`) | `CMakeLists.txt:28` |
+| `NEWGUI_BUILD_BENCHMARKS` | OFF | `ngui-bench`; turns on the test kit without its main | `CMakeLists.txt:31` |
+
+### Presets
+
+[`CMakePresets.json`](../CMakePresets.json) sets both lists, the vcpkg features and the options, for each preset:
+
+| Preset | vcpkg features | Options ON |
+|---|---|---|
+| `base` (and `dev`, `ci`, `shared`, `multi`, `asan`, `ci-msvc`, `shared-msvc`) | `tests;text;svg` | `TEXT`, `SVG` |
+| `skia`, `skia-msvc` | `tests;text;svg;skia;sdl3;blend2d;accessibility` | `TEXT`, `SVG`, `SKIA`, `BLEND2D`, `SDL3`, `ACCESSKIT`, `NEWGUI_BUILD_DEMO` |
+| `tidy` | as `skia`, plus `bench` | as `skia`, plus `NEWGUI_BUILD_BENCHMARKS` |
+| `docs` | as `skia` | as `skia` without the demo, plus `LIBNGUI_BUILD_API_DOCS` |
+| `fuzz` | as `base` | `LIBNGUI_FUZZING` |
+| `fuzz-skia` | `tests;text;svg;skia` | `LIBNGUI_FUZZING`, `SKIA` |
+| `bench` | `text;svg;skia;blend2d;bench` | `TEXT`, `SVG`, `SKIA`, `BLEND2D`, `NEWGUI_BUILD_BENCHMARKS` |
+
+### Installed package
+
+`find_package(libngui)` finds the dependencies of the libraries that were actually installed ([`libngui/cmake/libngui-config.cmake.in`](../libngui/cmake/libngui-config.cmake.in)). An application links the components it wants, for example `ngui::skia`, and an absent component is an absent target.
+
+## 3. Macros CMake sets by itself
+
+Nobody sets these by hand. CMake defines them when it finds the system headers a feature needs; the libraries themselves come with `dlopen()` at run time, as SDL loads them. All of them are `PRIVATE` to `libngui_sdl3_exposed` ([`libngui/CMakeLists.txt`](../libngui/CMakeLists.txt) lines 786-857):
+
+| Macro | Condition (Linux) | Enables |
+|---|---|---|
+| `LIBNGUI_WITH_X11_DND` | `X11/Xlib.h` found | drag and drop with other programs under X11 (XDND) |
+| `LIBNGUI_WITH_WAYLAND_INPUT_SHAPE` | `wayland-client-core.h` found | where transparent windows take the mouse, under Wayland |
+| `LIBNGUI_WITH_X11_INPUT_SHAPE` | `X11/extensions/shape.h` and Xlib found | the same under X11 |
+| `LIBNGUI_WITH_DBUS_NOTIFICATIONS` | the CMake target `dbus-1` exists | desktop notifications and the accent color through D-Bus |
+| `LIBNGUI_WITH_ACCESSKIT` | the option `LIBNGUI_WITH_ACCESSKIT` | the AccessKit bridge |
+
+The Windows and macOS parts need no macros: `if(WIN32)` and `if(APPLE)` add their source files.
+
+Programs outside the library:
+
+| Macro | Set when | Defined at |
+|---|---|---|
+| `NGUI_DEMO_WITH_BLEND2D` | the target `ngui::blend2d` exists | `ngui_demo/CMakeLists.txt:43-46` |
+| `NGUI_BENCH_WITH_BLEND2D` | the target `ngui::blend2d` exists | `ngui_bench/CMakeLists.txt:52` |
+| `LIBNGUI_TEST_HEY`, `LIBNGUI_TEST_REPLAY`, `LIBNGUI_HAIKU_ICONS_DIR` | tests only: paths of tools and data | `libngui/CMakeLists.txt:1010-1017` |
+
+## 4. Run time
+
+### Components are turned on by the application's code
+
+A component that was built does nothing until the program installs it. The demo shows the full set (`ngui_demo/ngui_demo/ngui_demo.cpp`, function `run`):
+
+| Component | How a program turns it on |
+|---|---|
+| Skia, Blend2D | `gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default())`, `gfx::Blend2DBackend::add_to_registry(…)` (priorities 100 and 50) |
+| SDL3 platform | `platform::SdlPlatform::add_to_registry(platform::PlatformRegistry::get_default())`, then `app.use_platform({})` |
+| Text | `text::TextSystem::set_default(…)` with a `text::FontTextSystem` |
+| Vector icons | `gfx::VectorIconRenderer::set_default(…)` with a `svg::LunaSvgRenderer` |
+| AccessKit | built into `ngui::sdl3`, active with the SDL3 platform |
+
+Each registry starts with one entry of its own:
+- the backend registry has `dump` with priority 0 (`libngui/libngui/gfx/backend_registry.cpp:32`);
+- the platform registry has `headless` with priority -1, which is chosen only by name, so that "a program without a display must not run unseen" (`libngui/libngui/platform/platform_registry.cpp:31-35`).
+
+An application that never calls `use_platform()` runs without a platform: its loop works, but it has no windows on screen.
+
+### Environment variables
+
+All of them are read through `ngui::details::environment_variable()` ([`libngui/libngui/environment.cpp`](../libngui/libngui/environment.cpp), line 22). Under MSVC it uses `_dupenv_s`, because `std::getenv` raises warning C4996. The test kit has a copy of its own in `libngui/libngui/test/snapshot.cpp`.
+
+Except where noted, all line numbers in the table are in `libngui/libngui/application.cpp`. Comparisons are case-sensitive.
+
+| Variable | Values | Read | Code instead | Unknown value | Implemented at |
+|---|---|---|---|---|---|
+| `NGUI_PLATFORM` | name of a registered platform (`sdl3`, `headless`) | at `use_platform()` without a name | `app.use_platform("sdl3")` | `use_platform()` fails with `not_found` | `platform/platform_registry.cpp:86-90` |
+| `NGUI_BACKEND` | name of a registered backend (`skia`, `blend2d`, `dump`) | each time a window, bitmap or platform creates a backend | `BackendRegistry::create_preferred(name)` | falls back silently to the highest priority | `gfx/backend_registry.cpp:90` |
+| `NGUI_RENDERER` | `gpu` | when the SDL3 platform is created | `SdlPlatform::set_gpu_rendering(true)` | ignored (CPU) | `platform/sdl3/sdl_platform.cpp:1715` |
+| `NGUI_LOOK_PATH` | directories of look plugins, separated as `PATH` is (`:`, `;` on Windows) | `Application` constructor | `LookRegistry::load_plugins(directory)` | a warning per plugin on stderr | `:188-217` |
+| `NGUI_CONTROL_LOOK` | id of a look (`be`, `haiku`, `flat`, a plugin's) | `Application` constructor | `LookRegistry::set_current(id)` | a warning on stderr, then `be` | `:220-232`, `look/look_registry.cpp:187` |
+| `NGUI_WINDOW_FRAMES` | `look`, `look:<id>`, `system` | `Application` constructor | `Application::set_window_frames()` | ignored | `:235-250` |
+| `NGUI_COLOR_SCHEME` | `light`, `dark`, `system` | `Application` constructor | `Application::set_color_scheme()` | ignored | `:253-265` |
+| `NGUI_ACCENT_COLOR` | `system`, `look`, `#rrggbb` | `Application` constructor | `Application::set_accent_color()` | ignored | `:268-283` |
+| `NGUI_BLENDING` | `linear`, `encoded` | `Application` constructor | `Application::set_blending()` | ignored | `:286-296` |
+| `NGUI_COMMAND_KEY` | `ctrl`, `alt` | `Application` constructor | `Application::set_command_key()` | ignored | `:299-309` |
+| `NGUI_REMOTE_CONTROL` | `1` | `Application` constructor | `Application::enable_remote_control()` | ignored (off) | `:359` |
+| `NGUI_RECORD` | file name | `Application` constructor | `Application::start_recording(file)` | an error on stderr | `:369-378` |
+| `NGUI_TRACE_FRAME` | `1` | once, at first use | none | ignored (off) | `frame_trace.cpp:20` |
+| `NGUI_ICON_DIR` | directory of the system icons | at each icon lookup without a directory set in code | `IconUtils::set_system_icon_directory()`, which takes precedence | an icon is not found | `gfx/icon_utils.cpp:318-326` |
+| `NGUI_LANGUAGE` | list of languages, before `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG`; `x-pseudo` for pseudo-localization | when the preferred languages are first needed | `LocaleRoster::set_preferred_languages()` | the next variable in the list | `locale/languages.cpp:131` |
+| `NGUI_UPDATE_SNAPSHOTS` | `1` | test kit, once | `--update-snapshots` (read afterwards, wins) | **off** | `test/snapshot.cpp:135-136` |
+| `NGUI_SNAPSHOT_DIR` | directory of the reference images | test kit, once | `--snapshot-dir=` | – | `test/snapshot.cpp:127` |
+| `NGUI_SNAPSHOT_REPORT_DIR` | directory of the failure reports | test kit, once | `--snapshot-report-dir=` | – | `test/snapshot.cpp:131` |
+
+Remote control and recording are off unless they are asked for (rules T4 and T5). The environment variable counts as that request: whoever sets it agrees.
+
+### Precedence
+
+- **Settings of the application** (frames, colors, blending, Command key, look): the `Application` constructor reads the environment once. A setter that the program calls afterwards overrides it.
+- **Backend and platform:** a name passed in code takes precedence over `NGUI_BACKEND` or `NGUI_PLATFORM`. Without a name, the variable decides, and without the variable the priority decides.
+- **Icon directory:** `IconUtils::set_system_icon_directory()` takes precedence over `NGUI_ICON_DIR`.
+- **Snapshots:** the command-line flags of `ngui::testkit_main` take precedence over the variables.
+
+## 5. Known weaknesses
+
+The [API consistency analysis of 2026-12-16](assessment/API_CONSISTENCY-2026-12-16T15-02-14.md) records three findings about the toggles:
+
+- **Finding 75: two switches per component.**
+  - The vcpkg feature and the CMake option must be kept in step by hand in every preset.
+  - Two pairs differ in name (`accessibility`/`LIBNGUI_WITH_ACCESSKIT`, `bench`/`NEWGUI_BUILD_BENCHMARKS`).
+  - A feature without its option builds a dependency that nothing uses.
+- **Finding 76: unknown values.**
+  - An unknown value is ignored, warned about, reported as an error, or replaced by a fallback, depending on the variable.
+  - Switches accept only `1`, so `NGUI_REMOTE_CONTROL=true` does nothing.
+  - `NGUI_UPDATE_SNAPSHOTS=true` turns updating *off*.
+- **Finding 39: backend and platform registries.** `NGUI_BACKEND` and `NGUI_PLATFORM` treat an unknown name and a failing factory differently.
