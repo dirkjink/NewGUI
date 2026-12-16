@@ -355,34 +355,30 @@ bool Region::set_size(std::int32_t new_size) {
   new_size =
       ((new_size + data_block_size - 1) / data_block_size) * data_block_size;
 
+  // new_size is at least 1 here: it is at least data_size_, which is never
+  // negative, and differs from it.
   // Haiku's region keeps its rectangles in a buffer that realloc() grows
   // NOLINTBEGIN(cppcoreguidelines-owning-memory,cppcoreguidelines-no-malloc)
-  if (new_size > 0) {
-    if (data_ == &bounds_) {
-      data_ = static_cast<ClippingRect*>(
-          malloc(static_cast<std::size_t>(new_size) * sizeof(ClippingRect)));
-      if (data_ != nullptr) {
-        *data_ = bounds_;
-      }
-    } else if (data_ != nullptr) {
-      auto* resized_data = static_cast<ClippingRect*>(realloc(
-          data_, static_cast<std::size_t>(new_size) * sizeof(ClippingRect)));
-      if (resized_data == nullptr) {
-        // failed to resize, but we cannot keep the
-        // previous state of the object
-        free(data_);
-        data_ = nullptr;
-      } else {
-        data_ = resized_data;
-      }
+  if (data_ == &bounds_) {
+    data_ = static_cast<ClippingRect*>(
+        malloc(static_cast<std::size_t>(new_size) * sizeof(ClippingRect)));
+    if (data_ != nullptr) {
+      *data_ = bounds_;
+    }
+  } else if (data_ != nullptr) {
+    auto* resized_data = static_cast<ClippingRect*>(realloc(
+        data_, static_cast<std::size_t>(new_size) * sizeof(ClippingRect)));
+    if (resized_data == nullptr) {
+      // failed to resize, but we cannot keep the
+      // previous state of the object
+      free(data_);
+      data_ = nullptr;
     } else {
-      data_ = static_cast<ClippingRect*>(
-          malloc(static_cast<std::size_t>(new_size) * sizeof(ClippingRect)));
+      data_ = resized_data;
     }
   } else {
-    // just an empty region, but no error
-    make_empty();
-    return true;
+    data_ = static_cast<ClippingRect*>(
+        malloc(static_cast<std::size_t>(new_size) * sizeof(ClippingRect)));
   }
   // NOLINTEND(cppcoreguidelines-owning-memory,cppcoreguidelines-no-malloc)
 
