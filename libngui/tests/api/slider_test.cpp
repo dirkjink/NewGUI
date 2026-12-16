@@ -475,6 +475,47 @@ TEST(SliderTest, ADragStopsAtTheEndsOfTheBar) {
   EXPECT_EQ(no_room, -5);
 }
 
+TEST(SliderTest, TheConstructorsSwapReversedLimits) {
+  // What is tested: Sliders made with the limits 100 and 0 by each of the
+  //   three constructors (frame, frame and orientation, layout); the first,
+  //   200 × 35, pressed in the middle of its bar and released.
+  // Success criteria: Each slider has the limits 0 and 100 and the value
+  //   0; the press gives 50.
+  // Why it matters: The constructors stored reversed limits that
+  //   set_limits() refuses, and the mouse then called std::clamp() with
+  //   its lower bound above the upper one (undefined behavior; API
+  //   consistency analysis of 2026-12-16, finding 3).
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  PercentSlider framed({0, 0, 200, 35}, "framed", "", nullptr, 100, 0);
+  const PercentSlider upright({0, 0, 40, 200}, "upright", "", nullptr, 100, 0,
+                              layout::Orientation::vertical);
+  const widgets::Slider layouted("layouted", "", nullptr, 100, 0,
+                                 layout::Orientation::horizontal);
+
+  // When
+  std::vector<std::int32_t> limits;
+  for (const widgets::Slider* slider :
+       {static_cast<const widgets::Slider*>(&framed),
+        static_cast<const widgets::Slider*>(&upright), &layouted}) {
+    std::int32_t min = -1;
+    std::int32_t max = -1;
+    slider->get_limits(&min, &max);
+    limits.insert(limits.end(), {min, max, slider->value()});
+  }
+  framed.mouse_down({99.5F, 5});
+  const std::int32_t pressed = framed.value();
+  framed.mouse_up({99.5F, 5});
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(limits,
+            (std::vector<std::int32_t>{0, 100, 0, 0, 100, 0, 0, 100, 0}));
+  EXPECT_EQ(pressed, 50);
+}
+
 TEST(SliderTest, TheSettersKeepTheirLimits) {
   // What is tested: set_snooze_amount() 5, 2000000 and 50000;
   //   set_bar_thickness() 0.3, 4.6 and 5; use_fill_color() with a color,

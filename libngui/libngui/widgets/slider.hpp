@@ -37,8 +37,9 @@ enum class ThumbStyle : std::uint8_t {
 /// drawing hooks get the DrawContext (Haiku's draw on the view); no off-screen
 /// view, no icons; update_text() returns a string, empty for none. The geometry
 /// is Haiku's, computed with inclusive rectangles and given out half-open:
-/// bar_frame() and thumb_frame() cover the same pixels as in Haiku. Sizes are
-/// pixel counts, one more than Haiku's.
+/// bar_frame() and thumb_frame() cover the same pixels as in Haiku. The
+/// constructors swap reversed limits (set_limits() keeps the old ones, as in
+/// Haiku). Sizes are pixel counts, one more than Haiku's.
 class LIBNGUI_EXPORT Slider : public Control {
  public:
   /// A horizontal slider at \a frame from \a min_value to \a max_value.
@@ -48,7 +49,8 @@ class LIBNGUI_EXPORT Slider : public Control {
   /// \param message The message it sends when the user lets go; the slider
   /// owns it. nullptr for none.
   /// \param min_value The lower limit.
-  /// \param max_value The upper limit.
+  /// \param max_value The upper limit; below \a min_value the two are
+  /// swapped.
   /// \param thumb_type The thumb's style.
   /// \param resizing_mode How it follows its parent's size (resizing_mode()).
   /// \param flags What it asks of its window (flags()).
@@ -65,7 +67,8 @@ class LIBNGUI_EXPORT Slider : public Control {
   /// \param message The message it sends when the user lets go; the slider
   /// owns it. nullptr for none.
   /// \param min_value The lower limit.
-  /// \param max_value The upper limit.
+  /// \param max_value The upper limit; below \a min_value the two are
+  /// swapped.
   /// \param posture Horizontal or vertical.
   /// \param thumb_type The thumb's style.
   /// \param resizing_mode How it follows its parent's size (resizing_mode()).
@@ -83,7 +86,8 @@ class LIBNGUI_EXPORT Slider : public Control {
   /// \param message The message it sends when the user lets go; the slider
   /// owns it. nullptr for none.
   /// \param min_value The lower limit.
-  /// \param max_value The upper limit.
+  /// \param max_value The upper limit; below \a min_value the two are
+  /// swapped.
   /// \param posture Horizontal or vertical.
   /// \param thumb_type The thumb's style.
   /// \param flags What it asks of its window (flags()).
