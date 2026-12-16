@@ -45,8 +45,6 @@ class LayoutOptimizer {
   LayoutOptimizer(LayoutOptimizer&&) = delete;
   LayoutOptimizer& operator=(LayoutOptimizer&&) = delete;
 
-  [[nodiscard]] std::unique_ptr<LayoutOptimizer> clone() const;
-
   bool add_constraint(std::int32_t left, std::int32_t right, double value,
                       bool equality);
   bool add_constraints_from(const LayoutOptimizer* other);
