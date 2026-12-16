@@ -80,8 +80,8 @@ struct LIBNGUI_EXPORT Endpoint {
   std::filesystem::path path;  ///< Its socket.
 };
 
-/// The socket of the application \a signature in process \a process in \a
-/// directory: "ngui-\<signature, / as _\>-\<process\>.sock".
+/// The socket of the application \a signature in process \a process in
+/// \a directory: "ngui-\<signature, / as _\>-\<process\>.sock".
 /// \param directory The socket directory, such as default_directory().
 /// \param signature The application's MIME signature.
 /// \param process The application's process id.

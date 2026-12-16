@@ -72,8 +72,8 @@ class LIBNGUI_EXPORT Bitmap {
   /// \param bounds The rectangle it covers, in pixels; its size is rounded up
   /// to whole pixels.
   /// \param color_space The pixel layout; not every one is supported.
-  /// \param bytes_per_row Bytes of one row, at least what a row of \a
-  /// color_space needs; any_bytes_per_row for rows padded to four bytes.
+  /// \param bytes_per_row Bytes of one row, at least what a row of
+  /// \a color_space needs; any_bytes_per_row for rows padded to four bytes.
   Bitmap(gfx::Rect bounds, ColorSpace color_space,
          std::int32_t bytes_per_row = any_bytes_per_row);
   /// A copy of the pixels.

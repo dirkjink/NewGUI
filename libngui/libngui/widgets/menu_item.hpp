@@ -136,8 +136,8 @@ class LIBNGUI_EXPORT MenuItem : public Invoker {
   virtual void get_content_size(float* width, float* height);
   /// The label shortened in the middle to \a max_width.
   /// \param max_width The width to fit, in logical pixels.
-  /// \return The label, shortened in the middle if it is wider than \a
-  /// max_width.
+  /// \return The label, shortened in the middle if it is wider than
+  /// \a max_width.
   virtual std::string truncate_label(float max_width);
   /// The label at content_location(), and its trigger.
   /// \param context The canvas, look and environment to draw with, valid for

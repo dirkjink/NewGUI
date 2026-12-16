@@ -137,8 +137,8 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// Inserts \a items at \a at_index.
   /// \param items The items to insert, in order; the list takes ownership.
   /// \param at_index Where to insert them, from 0 to count_items().
-  /// \return true if they were added, false if one of them is nullptr or \a
-  /// at_index is out of range (then none is added and all are destroyed).
+  /// \return true if they were added, false if one of them is nullptr or
+  /// \a at_index is out of range (then none is added and all are destroyed).
   virtual bool add_list(std::vector<std::unique_ptr<ListItem>> items,
                         std::int32_t at_index);
   /// Appends \a items.
@@ -148,8 +148,8 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   virtual bool add_list(std::vector<std::unique_ptr<ListItem>> items);
   /// Takes item \a index out and gives it back.
   /// \param index The item's index, from 0.
-  /// \return The item, now owned by the caller and deselected; nullptr if \a
-  /// index is out of range or selection_changed() took the item out.
+  /// \return The item, now owned by the caller and deselected; nullptr if
+  /// \a index is out of range or selection_changed() took the item out.
   virtual std::unique_ptr<ListItem> remove_item(std::int32_t index);
   /// Takes \a item out and gives it back.
   /// \param item The item to take out; nullptr or an item not in the list does
@@ -356,8 +356,8 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// \param to The index it gets, from 0 to count_items() - 1.
   /// \return true if the item was moved, false if an index is out of range.
   bool move_item(std::int32_t from, std::int32_t to);
-  /// Puts \a item in place of item \a index and gives that back; nullptr if \a
-  /// index is invalid.
+  /// Puts \a item in place of item \a index and gives that back; nullptr if
+  /// \a index is invalid.
   /// \param index The index of the item to replace, from 0.
   /// \param item The new item; the list takes ownership.
   /// \return The old item, now owned by the caller; nullptr if \a index is out

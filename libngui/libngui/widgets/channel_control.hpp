@@ -105,8 +105,8 @@ class LIBNGUI_EXPORT ChannelControl : public Control {
   /// \return Nothing on success; otherwise the error of Control::invoke().
   std::expected<void, Error> invoke(const Message* message = nullptr) override;
   /// As invoke(), with the values of the channels from \a from_channel (all to
-  /// the end for -1) as "be:channel_value" and "be:channel_changed" (from \a
-  /// mask, true without one).
+  /// the end for -1) as "be:channel_value" and "be:channel_changed" (from
+  /// \a mask, true without one).
   /// \param message The message to send a copy of, which stays the caller's;
   /// nullptr for message().
   /// \param from_channel The first channel whose value is added.

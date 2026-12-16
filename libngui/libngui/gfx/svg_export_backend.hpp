@@ -66,8 +66,8 @@ class LIBNGUI_EXPORT SvgExportBackend final : public ExportBackend {
   const text::TextSystem* text_;
 };
 
-/// \a list as an SVG document of \a bounds, through SvgExportBackend with \a
-/// text (TextSystem::get_default() if nullptr).
+/// \a list as an SVG document of \a bounds, through SvgExportBackend with
+/// \a text (TextSystem::get_default() if nullptr).
 /// \param list The list to export.
 /// \param bounds The area to export, in logical pixels; becomes the viewBox.
 /// \param options The scale and the text mode.

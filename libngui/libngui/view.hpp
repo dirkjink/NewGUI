@@ -230,8 +230,8 @@ class LIBNGUI_EXPORT View : public Handler {
   View(gfx::Rect frame, std::string_view name,
        ResizingMode mode = follow_left_top,
        ViewFlags flags = ViewFlag::will_draw);
-  /// A view for a layout, with an empty frame; supports_layout is added to \a
-  /// flags.
+  /// A view for a layout, with an empty frame; supports_layout is added to
+  /// \a flags.
   /// \param name Its name, as find_view() and scripting look it up.
   /// \param flags What it asks of its window (flags()).
   explicit View(std::string_view name, ViewFlags flags = ViewFlag::will_draw);

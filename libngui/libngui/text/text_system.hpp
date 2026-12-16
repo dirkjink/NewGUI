@@ -454,8 +454,8 @@ class LIBNGUI_EXPORT TextSystem {
   /// \param observer Called with each text and its shown part; an empty
   /// function ends the observation.
   static void set_truncation_observer(TruncationObserver observer);
-  /// Tells the observer of the calling thread, if \a shown differs from \a
-  /// text; called where views cut their labels (Label, StatusBar, MenuItem,
+  /// Tells the observer of the calling thread, if \a shown differs from
+  /// \a text; called where views cut their labels (Label, StatusBar, MenuItem,
   /// Font::truncate_string()).
   /// \param text The whole text.
   /// \param shown What is shown of it.

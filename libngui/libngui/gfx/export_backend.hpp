@@ -62,8 +62,8 @@ class LIBNGUI_EXPORT ExportBackend {
   /// \param out The stream to write to.
   /// \param options Text mode, image embedding, indentation and scale; the
   /// scale must be positive.
-  /// \return Nothing on success; ErrorCode::invalid_argument for empty \a
-  /// bounds or a scale that is not positive, ErrorCode::io_error if \a out
+  /// \return Nothing on success; ErrorCode::invalid_argument for empty
+  /// \a bounds or a scale that is not positive, ErrorCode::io_error if \a out
   /// fails.
   virtual std::expected<void, Error> write(const DisplayList& list,
                                            const Rect& bounds,

@@ -33,8 +33,8 @@ class LIBNGUI_EXPORT TitledColumn : public Column {
   /// A column titled \a title.
   /// \param title The title, drawn in the header and the name in the menu of
   /// columns; may be empty.
-  /// \param width Its width in pixels; kept between \a min_width and \a
-  /// max_width.
+  /// \param width Its width in pixels; kept between \a min_width and
+  /// \a max_width.
   /// \param min_width The smallest width, in pixels.
   /// \param max_width The largest width, in pixels.
   /// \param alignment How the fields and the title are aligned in the column.
@@ -118,8 +118,8 @@ class LIBNGUI_EXPORT StringColumn : public TitledColumn {
   /// A column titled \a title, shortening strings with \a truncate.
   /// \param title The title, drawn in the header and the name in the menu of
   /// columns; may be empty.
-  /// \param width Its width in pixels; kept between \a min_width and \a
-  /// max_width.
+  /// \param width Its width in pixels; kept between \a min_width and
+  /// \a max_width.
   /// \param min_width The smallest width, in pixels.
   /// \param max_width The largest width, in pixels.
   /// \param truncate Where a string too long for the column loses characters.
@@ -196,8 +196,8 @@ class LIBNGUI_EXPORT DateColumn : public TitledColumn {
   /// A column titled \a title.
   /// \param title The title, drawn in the header and the name in the menu of
   /// columns; may be empty.
-  /// \param width Its width in pixels; kept between \a min_width and \a
-  /// max_width.
+  /// \param width Its width in pixels; kept between \a min_width and
+  /// \a max_width.
   /// \param min_width The smallest width, in pixels.
   /// \param max_width The largest width, in pixels.
   /// \param alignment How the fields and the title are aligned in the column.
@@ -275,8 +275,8 @@ class LIBNGUI_EXPORT SizeColumn : public TitledColumn {
   /// A column titled \a title.
   /// \param title The title, drawn in the header and the name in the menu of
   /// columns; may be empty.
-  /// \param width Its width in pixels; kept between \a min_width and \a
-  /// max_width.
+  /// \param width Its width in pixels; kept between \a min_width and
+  /// \a max_width.
   /// \param min_width The smallest width, in pixels.
   /// \param max_width The largest width, in pixels.
   /// \param alignment How the fields and the title are aligned in the column.
@@ -354,8 +354,8 @@ class LIBNGUI_EXPORT IntegerColumn : public TitledColumn {
   /// A column titled \a title.
   /// \param title The title, drawn in the header and the name in the menu of
   /// columns; may be empty.
-  /// \param width Its width in pixels; kept between \a min_width and \a
-  /// max_width.
+  /// \param width Its width in pixels; kept between \a min_width and
+  /// \a max_width.
   /// \param min_width The smallest width, in pixels.
   /// \param max_width The largest width, in pixels.
   /// \param alignment How the fields and the title are aligned in the column.
@@ -412,8 +412,8 @@ class LIBNGUI_EXPORT GraphColumn : public IntegerColumn {
   /// A column titled \a title.
   /// \param title The title, drawn in the header and the name in the menu of
   /// columns; may be empty.
-  /// \param width Its width in pixels; kept between \a min_width and \a
-  /// max_width.
+  /// \param width Its width in pixels; kept between \a min_width and
+  /// \a max_width.
   /// \param min_width The smallest width, in pixels.
   /// \param max_width The largest width, in pixels.
   /// \param alignment How the fields and the title are aligned in the column.
@@ -472,8 +472,8 @@ class LIBNGUI_EXPORT BitmapColumn : public TitledColumn {
   /// A column titled \a title.
   /// \param title The title, drawn in the header and the name in the menu of
   /// columns; may be empty.
-  /// \param width Its width in pixels; kept between \a min_width and \a
-  /// max_width.
+  /// \param width Its width in pixels; kept between \a min_width and
+  /// \a max_width.
   /// \param min_width The smallest width, in pixels.
   /// \param max_width The largest width, in pixels.
   /// \param alignment How the fields and the title are aligned in the column.

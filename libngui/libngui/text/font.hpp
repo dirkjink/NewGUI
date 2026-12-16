@@ -65,8 +65,8 @@ struct EdgeInfo {
   bool operator==(const EdgeInfo& other) const = default;
 };
 
-/// Extra space after each character, in pixels (Haiku's escapement_delta): \a
-/// space after white space, \a nonspace after the others.
+/// Extra space after each character, in pixels (Haiku's escapement_delta):
+/// \a space after white space, \a nonspace after the others.
 struct EscapementDelta {
   float nonspace = 0;  ///< After the other characters.
   float space = 0;     ///< After white space.
@@ -268,8 +268,8 @@ class LIBNGUI_EXPORT Font {
   /// \return One shape per character, owned by the caller, in pixels.
   [[nodiscard]] std::vector<std::unique_ptr<gfx::Shape>> get_glyph_shapes(
       std::string_view characters) const;
-  /// Whether there is a glyph for each character, in this font or, with \a
-  /// use_fallbacks, in the text system's fallback fonts.
+  /// Whether there is a glyph for each character, in this font or, with
+  /// \a use_fallbacks, in the text system's fallback fonts.
   /// \param characters The characters, UTF-8.
   /// \param use_fallbacks true to count glyphs of the fallback fonts too.
   /// \return One entry per character: true if it has a glyph.

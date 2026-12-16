@@ -92,9 +92,9 @@ class LIBNGUI_EXPORT Cursor {
   /// \param cursor_data The 68 bytes of an R5 cursor, as described above.
   explicit Cursor(std::span<const std::uint8_t> cursor_data);
   /// NewGUI: a cursor drawn from the SVG \a svg by
-  /// VectorIconRenderer::get_default(), at the SVG's width and height times \a
-  /// scale (2 on a screen of double density), whole pixels rounded up. The hot
-  /// spot is the center of a circle element in the SVG whose id is
+  /// VectorIconRenderer::get_default(), at the SVG's width and height times
+  /// \a scale (2 on a screen of double density), whole pixels rounded up. The
+  /// hot spot is the center of a circle element in the SVG whose id is
   /// svg_hotspot_id; its transforms and the view box count. Either r="0", so
   /// that it draws nothing, with cx and cy in the SVG's user units; or a
   /// radius with fill="none" and no stroke, which an SVG editor can pick and

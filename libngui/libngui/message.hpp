@@ -320,8 +320,8 @@ class LIBNGUI_EXPORT Message {
       TypeCode type = TypeCode::any) const;
   /// The field \a name.
   /// \param name The field's name.
-  /// \return What the field holds; ErrorCode::not_found if there is no field \a
-  /// name.
+  /// \return What the field holds; ErrorCode::not_found if there is no field
+  /// \a name.
   [[nodiscard]] std::expected<FieldInfo, Error> get_info(
       std::string_view name) const;
   /// Whether field \a name has an item \a index of \a type.
@@ -335,21 +335,21 @@ class LIBNGUI_EXPORT Message {
                               std::int32_t index = 0) const;
   /// Removes field \a name with all its items.
   /// \param name The field's name.
-  /// \return Nothing on success; ErrorCode::not_found if there is no field \a
-  /// name.
+  /// \return Nothing on success; ErrorCode::not_found if there is no field
+  /// \a name.
   std::expected<void, Error> remove_name(std::string_view name);
   /// Removes item \a index; the field goes with its last item.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
-  /// \return Nothing on success; ErrorCode::not_found if there is no field \a
-  /// name, ErrorCode::out_of_range if it has no item \a index.
+  /// \return Nothing on success; ErrorCode::not_found if there is no field
+  /// \a name, ErrorCode::out_of_range if it has no item \a index.
   std::expected<void, Error> remove_data(std::string_view name,
                                          std::int32_t index = 0);
   /// Renames a field; invalid_argument if \a new_name is empty or taken.
   /// \param old_name The field's current name.
   /// \param new_name Its new name; not empty and not taken by another field.
-  /// \return Nothing on success; ErrorCode::not_found if there is no field \a
-  /// old_name, ErrorCode::invalid_argument if \a new_name is empty or taken.
+  /// \return Nothing on success; ErrorCode::not_found if there is no field
+  /// \a old_name, ErrorCode::invalid_argument if \a new_name is empty or taken.
   std::expected<void, Error> rename(std::string_view old_name,
                                     std::string_view new_name);
 
@@ -1445,24 +1445,24 @@ class LIBNGUI_EXPORT Message {
   /// Item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
-  /// \return A copy of the item; ErrorCode::not_found if there is no field \a
-  /// name, ErrorCode::bad_type if it holds another type,
+  /// \return A copy of the item; ErrorCode::not_found if there is no field
+  /// \a name, ErrorCode::bad_type if it holds another type,
   /// ErrorCode::out_of_range if it has no item \a index.
   [[nodiscard]] std::expected<Message, Error> find_message(
       std::string_view name, std::int32_t index = 0) const;
   /// Replaces item 0 of field \a name.
   /// \param name The field's name.
   /// \param value The new message; the message keeps a copy.
-  /// \return Nothing on success; ErrorCode::not_found if there is no field \a
-  /// name, ErrorCode::bad_type if it holds another type.
+  /// \return Nothing on success; ErrorCode::not_found if there is no field
+  /// \a name, ErrorCode::bad_type if it holds another type.
   std::expected<void, Error> replace_message(std::string_view name,
                                              const Message& value);
   /// Replaces item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
   /// \param value The new message; the message keeps a copy.
-  /// \return Nothing on success; ErrorCode::not_found if there is no field \a
-  /// name, ErrorCode::bad_type if it holds another type,
+  /// \return Nothing on success; ErrorCode::not_found if there is no field
+  /// \a name, ErrorCode::bad_type if it holds another type,
   /// ErrorCode::out_of_range if it has no item \a index.
   std::expected<void, Error> replace_message(std::string_view name,
                                              std::int32_t index,
@@ -1506,8 +1506,8 @@ class LIBNGUI_EXPORT Message {
   /// \param data The new bytes; the message keeps a copy.
   /// \return Nothing on success; ErrorCode::bad_type for TypeCode::any, a type
   /// with typed methods or a field of another type, ErrorCode::not_found if
-  /// there is no field \a name, ErrorCode::out_of_range if it has no item \a
-  /// index.
+  /// there is no field \a name, ErrorCode::out_of_range if it has no item
+  /// \a index.
   std::expected<void, Error> replace_data(std::string_view name, TypeCode type,
                                           std::int32_t index,
                                           std::span<const std::byte> data);

@@ -89,9 +89,9 @@ class LIBNGUI_EXPORT ListItem {
   virtual void draw_item(View* owner, look::DrawContext& context,
                          gfx::Rect frame, const gfx::Color& text_color,
                          bool complete = false) = 0;
-  /// Measures it for \a owner: the owner's width and the height of a line of \a
-  /// font, the list's (View::set_font()); nullptr for the plain one. As high as
-  /// the look makes such a row (ControlLook::list_row_height(), 18.17).
+  /// Measures it for \a owner: the owner's width and the height of a line of
+  /// \a font, the list's (View::set_font()); nullptr for the plain one. As high
+  /// as the look makes such a row (ControlLook::list_row_height(), 18.17).
   /// \param owner The list it is in; not nullptr.
   /// \param text The text system to measure with.
   /// \param font The list's font; nullptr for the plain one.

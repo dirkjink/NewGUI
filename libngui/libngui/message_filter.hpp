@@ -94,8 +94,8 @@ class LIBNGUI_EXPORT MessageFilter {
   /// Decides about \a message, which goes to \a *target; calls the hook, or
   /// dispatches if there is none.
   /// \param message The message; it stays its looper's.
-  /// \param target The handler the message goes to; the filter may set \a
-  /// *target to another handler of the same looper.
+  /// \param target The handler the message goes to; the filter may set
+  /// \a *target to another handler of the same looper.
   /// \return FilterResult::skip to drop the message, FilterResult::dispatch to
   /// let it go on; the hook's result, or dispatch without a hook.
   virtual FilterResult filter(Message* message, Handler** target);

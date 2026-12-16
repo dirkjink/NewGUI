@@ -121,8 +121,8 @@ class LIBNGUI_TESTKIT_EXPORT ViewRef {
   /// \a work's result for the view as a \a T, on its window's thread; nullopt
   /// if it is gone or no \a T.
   /// \param work Called with the view as a \a T on its window's thread.
-  /// \return The result of \a work; std::nullopt if the view is gone or no \a
-  /// T.
+  /// \return The result of \a work; std::nullopt if the view is gone or no
+  /// \a T.
   template <typename T, typename Work>
   auto with(Work work) const
       -> std::optional<decltype(work(std::declval<T&>()))>;
@@ -356,9 +356,9 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
   /// or the error of sending the key.
   std::expected<void, Error> key(char key, ModifierFlags modifiers = {});
   /// Asks the view \a node of \a window's accessibility tree to do \a action,
-  /// as assistive technology does (accessible_action with the items of \a
-  /// data), and waits until idle: the view's answer, not_found if there is no
-  /// such node.
+  /// as assistive technology does (accessible_action with the items of
+  /// \a data), and waits until idle: the view's answer, not_found if there is
+  /// no such node.
   /// \param window The window whose tree has the node.
   /// \param node The node's id in the window's accessibility tree.
   /// \param action The action asked for.

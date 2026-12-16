@@ -110,9 +110,9 @@ SnapshotResult check_image_snapshot(
     const SnapshotSettings& settings, const SnapshotKey& key,
     const Image& actual, const Tolerance& tolerance = Tolerance::exact());
 
-/// Compares \a actual with the text reference of \a key (file extension \a
-/// extension), exactly, after converting CR LF to LF in the reference. Failures
-/// report a line diff.
+/// Compares \a actual with the text reference of \a key (file extension
+/// \a extension), exactly, after converting CR LF to LF in the reference.
+/// Failures report a line diff.
 /// \param settings The directories and whether to update.
 /// \param key What the snapshot is of; gives the reference's file name.
 /// \param extension The reference's file extension without dot.

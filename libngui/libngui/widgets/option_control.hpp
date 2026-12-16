@@ -104,14 +104,14 @@ class LIBNGUI_EXPORT OptionControl : public Control {
   /// Chooses the option with \a value (set_value()); not_found if there is
   /// none.
   /// \param value The value of the option to choose.
-  /// \return Nothing on success; ErrorCode::not_found if no option has \a
-  /// value.
+  /// \return Nothing on success; ErrorCode::not_found if no option has
+  /// \a value.
   virtual std::expected<void, Error> select_option_for(std::int32_t value);
   /// Chooses the option named \a name; not_found if there is none.
   /// \param name The name of the option to choose; the first option with that
   /// name is chosen.
-  /// \return Nothing on success; ErrorCode::not_found if no option is named \a
-  /// name.
+  /// \return Nothing on success; ErrorCode::not_found if no option is named
+  /// \a name.
   virtual std::expected<void, Error> select_option_for(std::string_view name);
 
  protected:

@@ -57,8 +57,8 @@ class LIBNGUI_EXPORT Handler {
   /// and passes the rest to the next handler.
   /// \param message The message to handle; owned by the looper, not nullptr.
   virtual void message_received(Message* message);
-  /// The handler for the current specifier of \a message (\a index, \a
-  /// specifier with its \a form and \a property): this one if it has the
+  /// The handler for the current specifier of \a message (\a index,
+  /// \a specifier with its \a form and \a property): this one if it has the
   /// property, another one after pop_specifier() if the specifier names it, or
   /// nullptr after replying an error. The default knows the properties of
   /// Handler.

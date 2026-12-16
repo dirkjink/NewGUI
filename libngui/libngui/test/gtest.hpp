@@ -244,8 +244,8 @@ inline ::testing::AssertionResult has_no_lint_errors(const LintReport& report) {
 // test's file and line, and ASSERT_TRUE ends the test.
 // NOLINTBEGIN(cppcoreguidelines-macro-usage)
 
-/// Expects the layout of window \a window (a WindowRef) to match snapshot \a
-/// name; optional SnapshotOptions.
+/// Expects the layout of window \a window (a WindowRef) to match snapshot
+/// \a name; optional SnapshotOptions.
 #define LIBNGUI_EXPECT_LAYOUT_SNAPSHOT(window, ...) \
   EXPECT_TRUE(::ngui::test::matches_layout_snapshot((window), __VA_ARGS__))
 

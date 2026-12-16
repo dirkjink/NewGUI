@@ -66,8 +66,8 @@ class LIBNGUI_EXPORT PropertyInfo {
                         std::span<const PropertyValue> values = {});
 
   /// The first entry for \a property whose specifiers take \a form and whose
-  /// commands take message's `what`: an entry without commands at any \a
-  /// index, one with commands only at the last specifier (\a index 0). Its
+  /// commands take message's `what`: an entry without commands at any
+  /// \a index, one with commands only at the last specifier (\a index 0). Its
   /// extra_data into \a extra_data; -1 if none matches.
   /// \param message The scripting message; its `what` is the command.
   /// \param index The index of the specifier being resolved; 0 is the last one,

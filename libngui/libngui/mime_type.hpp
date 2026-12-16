@@ -48,8 +48,8 @@ class LIBNGUI_EXPORT MimeType {
   /// \a type; invalid_argument and no type for an invalid one.
   /// \param type The new type, "supertype/subtype" or a supertype alone; kept
   /// as given (case included).
-  /// \return Nothing on success; ErrorCode::invalid_argument if is_valid(\a
-  /// type) is false, which leaves no type.
+  /// \return Nothing on success; ErrorCode::invalid_argument if
+  /// is_valid(\a type) is false, which leaves no type.
   std::expected<void, Error> set_to(std::string_view type);
   /// No type.
   void unset();

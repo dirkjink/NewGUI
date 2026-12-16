@@ -273,8 +273,8 @@ class LIBNGUI_EXPORT PlatformWindow {
   /// \param minimize true to minimize it, false to bring it back.
   virtual void minimize(bool minimize);
   /// Puts it right behind \a other, a window of the same platform, or with
-  /// nullptr behind all windows, as far as the window system lets a program; \a
-  /// other is valid only during the call. not_supported by default and where
+  /// nullptr behind all windows, as far as the window system lets a program;
+  /// \a other is valid only during the call. not_supported by default and where
   /// the window system does not let a program restack its windows (Wayland).
   /// \param other The window to go behind, not owned; nullptr for behind all
   /// windows.
