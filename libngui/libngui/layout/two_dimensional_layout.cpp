@@ -113,7 +113,6 @@ class TwoDimensionalLayout::CompoundLayouter
   void prepare_items();
 
   std::int32_t count_elements();
-  bool has_multi_element_items();
 
   void add_constraints(details::Layouter* layouter);
 
@@ -197,7 +196,6 @@ class TwoDimensionalLayout::LocalLayouter : private LayoutContextListener {
 
   void prepare_items(CompoundLayouter* compound_layouter);
   std::int32_t count_elements(CompoundLayouter* compound_layouter);
-  bool has_multi_element_items(CompoundLayouter* compound_layouter);
 
   void add_constraints(CompoundLayouter* compound_layouter,
                        details::Layouter* layouter);
@@ -575,16 +573,6 @@ std::int32_t TwoDimensionalLayout::CompoundLayouter::count_elements() {
   return element_count;
 }
 
-bool TwoDimensionalLayout::CompoundLayouter::has_multi_element_items() {
-  for (LocalLayouter* layouter : local_layouters_) {
-    if (layouter->has_multi_element_items(this)) {
-      return true;
-    }
-  }
-
-  return false;
-}
-
 void TwoDimensionalLayout::CompoundLayouter::add_constraints(
     details::Layouter* layouter) {
   for (LocalLayouter* local_layouter : local_layouters_) {
@@ -881,14 +869,6 @@ std::int32_t TwoDimensionalLayout::LocalLayouter::count_elements(
     return layout_->internal_count_columns();
   }
   return layout_->internal_count_rows();
-}
-
-bool TwoDimensionalLayout::LocalLayouter::has_multi_element_items(
-    CompoundLayouter* compound_layouter) {
-  if (compound_layouter->orientation() == layout::Orientation::horizontal) {
-    return layout_->has_multi_column_items();
-  }
-  return layout_->has_multi_row_items();
 }
 
 void TwoDimensionalLayout::LocalLayouter::add_constraints(
