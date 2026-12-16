@@ -11,6 +11,28 @@ names its sources, and where those record no reason or no alternatives, the ADR 
 with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.md) and
 [ADR-025](025-recording-canvas.md), then read the cluster you are touching.
 
+## Contents
+
+- [Index by topic](#index-by-topic)
+  - [Foundations and porting](#foundations-and-porting)
+  - [Threads, messaging and the end of the application](#threads-messaging-and-the-end-of-the-application)
+  - [Rendering](#rendering)
+  - [Text and fonts](#text-and-fonts)
+  - [Looks, windows and UI model](#looks-windows-and-ui-model)
+    - [Looks](#looks)
+    - [Colors and materials](#colors-and-materials)
+    - [Controls drawn and measured by the look](#controls-drawn-and-measured-by-the-look)
+    - [Window frames](#window-frames)
+    - [Windows and popups](#windows-and-popups)
+    - [Menus](#menus)
+    - [Input, layout and lists](#input-layout-and-lists)
+  - [Icons and cursors](#icons-and-cursors)
+  - [Platform](#platform)
+  - [Automation, export and testing](#automation-export-and-testing)
+  - [Build, CI, supply chain and security](#build-ci-supply-chain-and-security)
+- [Obsolete (superseded)](#obsolete-superseded)
+- [Notes](#notes)
+
 ## Index by topic
 
 ### Foundations and porting
@@ -73,46 +95,66 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 
 ### Looks, windows and UI model
 
+#### Looks
+
 - [ADR-050](050-control-look.md) — Immutable, exchangeable ControlLook (Accepted)
 - [ADR-051](051-haiku-looks.md) — Haiku's looks ported 1:1, BeOS look first (Accepted)
 - [ADR-052](052-look-plugins.md) — Look plugins (Accepted)
-- [ADR-053](053-window-frames.md) — Window frames from Haiku's decorators (Accepted)
-- [ADR-106](106-window-frames-from-the-look.md) — Window frames supplied by the look (Accepted)
+- [ADR-055](055-no-pixel-fidelity.md) — No Haiku pixel fidelity (Accepted)
+- [ADR-056](056-label-halo.md) — The label halo stays (Accepted)
+
+#### Colors and materials
+
 - [ADR-054](054-system-colours.md) — System colours: Haiku palettes following the system (Accepted)
 - [ADR-107](107-look-colours.md) — System colours supplied by the look (Accepted)
+- [ADR-128](128-materials.md) — Materials behind menus (Accepted)
+
+#### Controls drawn and measured by the look
+
 - [ADR-108](108-group-surfaces.md) — Groups filled by the look (Accepted)
 - [ADR-109](109-tab-bar-layout.md) — Tab bar placed by the look (Accepted)
 - [ADR-110](110-sizes-and-parts-from-the-look.md) — Sizes and parts of controls from the look (Accepted)
 - [ADR-111](111-switch-and-stepper.md) — A switch control and the stepper (Accepted)
 - [ADR-112](112-overlay-scroll-bars.md) — Scroll bars over the content (Accepted)
 - [ADR-114](114-round-corners-and-shadow.md) — Round corners and shadows of frames and menus (Accepted)
-- [ADR-115](115-menu-shadow.md) — A shadow around open menus (Accepted)
 - [ADR-116](116-list-rows-by-the-look.md) — List rows drawn by the look (Accepted)
 - [ADR-118](118-list-metrics-and-column-titles.md) — Row heights and column titles by the look (Accepted)
-- [ADR-122](122-menu-item-margins-and-mark.md) — Menu item margins and mark by the look (Accepted)
-- [ADR-123](123-resize-areas.md) — Resizing at the edges of a look's frame (Accepted)
 - [ADR-124](124-text-selection-and-menu-field-label.md) — Text selection and menu field label by the look (Accepted)
 - [ADR-125](125-sidebar-lists.md) — Sidebar lists (Accepted)
 - [ADR-126](126-outline-row-layout.md) — Outline row layout by the look (Accepted)
 - [ADR-127](127-color-well.md) — Color well (Accepted)
-- [ADR-128](128-materials.md) — Materials behind menus (Accepted)
-- [ADR-055](055-no-pixel-fidelity.md) — No Haiku pixel fidelity (Accepted)
-- [ADR-056](056-label-halo.md) — The label halo stays (Accepted)
+
+#### Window frames
+
+- [ADR-053](053-window-frames.md) — Window frames from Haiku's decorators (Accepted)
+- [ADR-106](106-window-frames-from-the-look.md) — Window frames supplied by the look (Accepted)
+- [ADR-123](123-resize-areas.md) — Resizing at the edges of a look's frame (Accepted)
+
+#### Windows and popups
+
 - [ADR-057](057-popups-belong-to-window.md) — Popups belong to their window (Accepted)
+- [ADR-061](061-modal-windows.md) — Modal windows without platform parents (Accepted)
+- [ADR-007](007-window-content-size-never-negative.md) — A window's content size is never negative (Accepted)
+
+#### Menus
+
+- [ADR-115](115-menu-shadow.md) — A shadow around open menus (Accepted)
+- [ADR-122](122-menu-item-margins-and-mark.md) — Menu item margins and mark by the look (Accepted)
 - [ADR-058](058-event-driven-menus.md) — Event-driven menu tracking (Accepted)
 - [ADR-059](059-go-is-asynchronous.md) — Go() never blocks (Accepted)
-- [ADR-060](060-asynchronous-control-tracking.md) — Controls track the mouse asynchronously (Accepted)
-- [ADR-061](061-modal-windows.md) — Modal windows without platform parents (Accepted)
-- [ADR-062](062-layout-engine.md) — Layout engine with exact bounds (Accepted)
 - [ADR-063](063-menu-bar-overflow.md) — Menu bar overflow » (Accepted)
-- [ADR-064](064-command-key.md) — Command key mapping (Accepted)
 - [ADR-065](065-menu-key.md) — The menu key opens the context menu (Accepted)
+- [ADR-005](005-popup-go-with-supermenu.md) — Go() on a pop-up menu that has a supermenu (Accepted)
+- [ADR-117](117-disabled-submenus-stay-closed.md) — Disabled items with a submenu stay closed (Accepted)
+
+#### Input, layout and lists
+
+- [ADR-060](060-asynchronous-control-tracking.md) — Controls track the mouse asynchronously (Accepted)
+- [ADR-062](062-layout-engine.md) — Layout engine with exact bounds (Accepted)
+- [ADR-064](064-command-key.md) — Command key mapping (Accepted)
 - [ADR-066](066-column-list-view.md) — BColumnListView as own implementation (Accepted)
 - [ADR-067](067-hidden-typing.md) — Hidden typing in password fields (Accepted)
-- [ADR-005](005-popup-go-with-supermenu.md) — Go() on a pop-up menu that has a supermenu (Accepted)
 - [ADR-006](006-assistive-technology-text-counts-as-typing.md) — Text from assistive technology counts as typing (Accepted)
-- [ADR-007](007-window-content-size-never-negative.md) — A window's content size is never negative (Accepted)
-- [ADR-117](117-disabled-submenus-stay-closed.md) — Disabled items with a submenu stay closed (Accepted)
 
 ### Icons and cursors
 
