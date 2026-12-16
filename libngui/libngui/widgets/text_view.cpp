@@ -3948,8 +3948,9 @@ void TextView::deactivate() {
   }
 
   if (Window* window = this->window()) {
+    // Only those still the view's: the application may have replaced one.
     for (const auto& [key, modifiers] : installed_shortcuts_) {
-      window->remove_shortcut(key, modifiers);
+      window->remove_shortcut_to(key, modifiers, this);
     }
   }
   installed_shortcuts_.clear();

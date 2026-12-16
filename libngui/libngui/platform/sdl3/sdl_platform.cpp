@@ -364,6 +364,18 @@ SDL_HitTestResult SDLCALL frame_hit_test(SDL_Window* /* window*/,
   return hit;
 }
 
+// SDL_GL_GetProcAddress() for Skia, which looks up eglQueryString and
+// eglGetCurrentDisplay to read the extensions of EGL: an EGL function only
+// where the context is EGL's. Under GLX, glXGetProcAddress() gives a
+// function for any name, and Skia crashed calling it.
+SDL_FunctionPointer gl_proc_address(const char* name) {
+  if (std::string_view(name).starts_with("egl")) {
+    return SDL_EGL_GetCurrentDisplay() != nullptr ? SDL_EGL_GetProcAddress(name)
+                                                  : nullptr;
+  }
+  return SDL_GL_GetProcAddress(name);
+}
+
 // NewGUI (18.16): lets clicks through the parts of a transparent window
 // outside \a input (a frame's shadow), as SDL's window shape does where the
 // window system can; no shape when \a input covers the window; main thread.
@@ -1037,7 +1049,7 @@ std::expected<GpuWindow, std::string> make_gpu_window(
   native.size = {static_cast<float>(width) / scale,
                  static_cast<float>(height) / scale};
   native.scale = scale;
-  native.gl_proc_address = SDL_GL_GetProcAddress;
+  native.gl_proc_address = gl_proc_address;
   made.surface =
       backend->create_window_surface(native, gfx::extension::SurfaceKind::gpu);
   if (made.surface == nullptr) {
@@ -1716,6 +1728,9 @@ std::expected<std::unique_ptr<SdlPlatform>, Error> SdlPlatform::create() {
 SdlPlatform::~SdlPlatform() {
   data_->run_work();
   data_->destroy_cursors();
+#ifdef LIBNGUI_WITH_WAYLAND_INPUT_SHAPE
+  details::release_wayland_compositors();
+#endif
   SDL_Quit();
 }
 

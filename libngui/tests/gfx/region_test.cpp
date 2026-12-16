@@ -35,6 +35,24 @@ using ngui::test::is_canonical;
 // std::_Exit(), so that the handlers at exit run, which in coverage builds
 // write the counters of the code under test the child ran.
 [[noreturn]] void exit_child(int code) { std::exit(code); }
+
+// Lets the address space grow by 4 MB only from now on, so that a larger
+// allocation fails; false if the limit could not be set.
+bool limit_address_space() {
+  std::ifstream statm("/proc/self/statm");
+  unsigned long long pages = 0;
+  statm >> pages;
+  rlimit limit{};
+  if (pages == 0 || getrlimit(RLIMIT_AS, &limit) != 0) {
+    return false;
+  }
+  const auto page_size = static_cast<unsigned long long>(sysconf(_SC_PAGESIZE));
+  limit.rlim_cur = static_cast<rlim_t>((pages * page_size) + (4U << 20));
+  if (limit.rlim_max != RLIM_INFINITY && limit.rlim_cur > limit.rlim_max) {
+    return false;
+  }
+  return setrlimit(RLIMIT_AS, &limit) == 0;
+}
 #endif
 
 TEST(RegionTest, RectangleIsHalfOpen) {
@@ -231,22 +249,6 @@ TEST(RegionTest, AFailedAllocationLeavesTheRegionEmpty) {
         IntRect{.x0 = 2 * i, .y0 = 0, .x1 = (2 * i) + 1, .y1 = 2000});
   }
   ASSERT_EQ(rows.count_rects(), 1000);
-  const auto limit_address_space = [] {
-    std::ifstream statm("/proc/self/statm");
-    unsigned long long pages = 0;
-    statm >> pages;
-    rlimit limit{};
-    if (pages == 0 || getrlimit(RLIMIT_AS, &limit) != 0) {
-      return false;
-    }
-    const auto page_size =
-        static_cast<unsigned long long>(sysconf(_SC_PAGESIZE));
-    limit.rlim_cur = static_cast<rlim_t>((pages * page_size) + (4U << 20));
-    if (limit.rlim_max != RLIM_INFINITY && limit.rlim_cur > limit.rlim_max) {
-      return false;
-    }
-    return setrlimit(RLIMIT_AS, &limit) == 0;
-  };
 
   // When / Then
   EXPECT_EXIT(
@@ -283,6 +285,51 @@ TEST(RegionTest, AFailedAllocationLeavesTheRegionEmpty) {
         }
         rows.exclusive_include(columns);
         exit_child(rows.is_empty() && rows.count_rects() == 0 ? 0 : 1);
+      },
+      ::testing::ExitedWithCode(0), "");
+#endif
+}
+
+TEST(RegionTest, AFailedAllocationEmptiesASingleRectangleRegion) {
+  // What is tested: copying a region of a million rectangles (16 MB) into
+  // a region made from one rectangle, in a child process whose address
+  // space may grow by 4 MB only (Linux; skipped elsewhere and under
+  // AddressSanitizer, which reserves its memory up front).
+  // Success criteria: The child does not crash, and the target region is
+  // empty.
+  // Why it matters: A region of one rectangle keeps it inside the object;
+  // the first larger buffer came from malloc(), and the rectangle was
+  // copied into it without checking the result, so a failed allocation
+  // wrote through a null pointer.
+  //
+  // Given
+#if !defined(__linux__) || defined(__SANITIZE_ADDRESS__)
+  GTEST_SKIP() << "needs RLIMIT_AS (Linux) without AddressSanitizer";
+#elif defined(__has_feature)
+#if __has_feature(address_sanitizer)
+  GTEST_SKIP() << "needs RLIMIT_AS without AddressSanitizer";
+#endif
+#endif
+#if defined(__linux__)
+  Region grid;
+  Region columns;
+  for (std::int32_t i = 0; i < 1000; i++) {
+    grid.include(IntRect{.x0 = 0, .y0 = 2 * i, .x1 = 2000, .y1 = (2 * i) + 1});
+    columns.include(
+        IntRect{.x0 = 2 * i, .y0 = 0, .x1 = (2 * i) + 1, .y1 = 2000});
+  }
+  grid.intersect_with(columns);
+  ASSERT_EQ(grid.count_rects(), 1000 * 1000);
+
+  // When / Then
+  EXPECT_EXIT(
+      {
+        Region single(IntRect{.x0 = 0, .y0 = 0, .x1 = 10, .y1 = 10});
+        if (!limit_address_space()) {
+          exit_child(2);
+        }
+        single = grid;
+        exit_child(single.is_empty() && single.count_rects() == 0 ? 0 : 1);
       },
       ::testing::ExitedWithCode(0), "");
 #endif

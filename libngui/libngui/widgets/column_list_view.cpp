@@ -296,12 +296,15 @@ ColumnListView::~ColumnListView() {
 // #pragma mark - interaction
 
 void ColumnListView::expand_or_collapse(Row* row, bool expand) {
-  if (row == nullptr || row->is_expanded_ == expand) {
+  // A row of another list is that list's to change: it would not update
+  // its rows. A row outside any list keeps the state until it is added.
+  if (row == nullptr || row->is_expanded_ == expand ||
+      (row->list_ != nullptr && !owns(row))) {
     return;
   }
 
   row->is_expanded_ = expand;
-  if (!owns(row)) {
+  if (row->list_ == nullptr) {
     return;
   }
 

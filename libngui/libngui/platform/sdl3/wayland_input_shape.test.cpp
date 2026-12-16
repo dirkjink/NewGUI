@@ -58,6 +58,8 @@ struct Heard {
   std::vector<std::optional<std::vector<Area>>> input_regions;
   // the regions made, on the server's thread only
   std::deque<Region> regions;
+  // how often a client bound a wl_compositor
+  std::atomic<int> compositor_binds = 0;
 };
 
 void resource_destroy(wl_client* /*client*/, wl_resource* resource) {
@@ -125,6 +127,7 @@ void bind_compositor(wl_client* client, void* data, std::uint32_t version,
                                                static_cast<int>(version), id);
   wl_resource_set_implementation(compositor, &compositor_implementation, data,
                                  nullptr);
+  ++static_cast<Heard*>(data)->compositor_binds;
 }
 
 void bind_nothing(wl_client* /*client*/, void* /*data*/,
@@ -196,6 +199,13 @@ class FakeCompositor {
     return heard_.input_regions;
   }
 
+  // How often a client bound a wl_compositor, once the server handled all
+  // requests sent; the fake's own client binds one.
+  int compositor_binds() {
+    (void)wl_display_roundtrip(display_);
+    return heard_.compositor_binds;
+  }
+
  private:
   static void global(void* data, wl_registry* registry, std::uint32_t name,
                      const char* interface, std::uint32_t /*version*/) {
@@ -253,14 +263,67 @@ TEST(WaylandInputShapeTest, WithoutDisplayOrSurfaceNothingIsShaped) {
   EXPECT_FALSE(without_surface);
 }
 
-// A compositor that lives as long as the process: the input shape keeps the
-// wl_compositor (and its event queue) it bound for a display for good, as
-// SDL's display lives as long as SDL; a display disconnected before would
-// leave them unreachable, which LeakSanitizer reports.
-FakeCompositor& lasting_compositor() {
-  // NOLINTNEXTLINE(cppcoreguidelines-owning-memory): never freed, see above
-  static auto* const compositor = new FakeCompositor(2);
-  return *compositor;
+TEST(WaylandInputShapeTest, ACompositorIsBoundOncePerDisplayUntilReleased) {
+  // What is tested: set_input_shape_wayland() twice on a surface of a
+  // compositor with one wl_compositor, then release_wayland_compositors()
+  // and set_input_shape_wayland() again; released before the display is
+  // disconnected.
+  // Success criteria: All three return true; the first binds the
+  // wl_compositor, the second uses it, the third binds it again.
+  // Why it matters: The bound compositors were kept by the display's
+  // address for good: a display opened later at the same address got the
+  // proxy of the closed one, and the proxy and its event queue were never
+  // freed.
+  //
+  // Given
+  FakeCompositor compositor(1);
+  ASSERT_NE(compositor.surface(), nullptr);
+  void* const surface = compositor.surface();
+  const std::vector<gfx::Rect> input = {{0, 0, 10, 10}};
+  const int before = compositor.compositor_binds();
+
+  // When
+  const bool first = platform::details::set_input_shape_wayland(
+      compositor.display(), surface, input);
+  const bool second = platform::details::set_input_shape_wayland(
+      compositor.display(), surface, input);
+  const int binds_before_release = compositor.compositor_binds();
+  platform::details::release_wayland_compositors();
+  const bool after_release = platform::details::set_input_shape_wayland(
+      compositor.display(), surface, input);
+  const int binds_after_release = compositor.compositor_binds();
+  platform::details::release_wayland_compositors();
+
+  // Then
+  EXPECT_TRUE(first);
+  EXPECT_TRUE(second);
+  EXPECT_TRUE(after_release);
+  EXPECT_EQ(binds_before_release, before + 1);
+  EXPECT_EQ(binds_after_release, before + 2);
+}
+
+TEST(WaylandInputShapeTest, ADisplayWithoutCompositorKeepsNoQueue) {
+  // What is tested: set_input_shape_wayland() with rectangles on a display
+  // whose server announces no wl_compositor, then
+  // release_wayland_compositors() before the display is disconnected.
+  // Success criteria: It returns false, and nothing is left over:
+  // LeakSanitizer finds no leak (in the AddressSanitizer build).
+  // Why it matters: The event queue made to look for the compositor was
+  // never destroyed when there was none.
+  //
+  // Given
+  const FakeCompositor compositor(0);
+  ASSERT_NE(compositor.display(), nullptr);
+  // never used: without a compositor no region is made for it
+  int no_surface = 0;
+
+  // When
+  const bool shaped = platform::details::set_input_shape_wayland(
+      compositor.display(), &no_surface, {{0, 0, 10, 10}});
+  platform::details::release_wayland_compositors();
+
+  // Then
+  EXPECT_FALSE(shaped);
 }
 
 TEST(WaylandInputShapeTest, TheCompositorGetsTheWholeRectanglesOfTheInput) {
@@ -277,7 +340,7 @@ TEST(WaylandInputShapeTest, TheCompositorGetsTheWholeRectanglesOfTheInput) {
   // control ignores its clicks.
   //
   // Given
-  FakeCompositor& compositor = lasting_compositor();
+  FakeCompositor compositor(2);
   ASSERT_NE(compositor.surface(), nullptr);
   void* const surface = compositor.surface();
   const std::size_t before = compositor.input_regions().size();
@@ -291,6 +354,7 @@ TEST(WaylandInputShapeTest, TheCompositorGetsTheWholeRectanglesOfTheInput) {
   const bool whole = platform::details::set_input_shape_wayland(
       compositor.display(), surface, {});
   const auto regions = compositor.input_regions();
+  platform::details::release_wayland_compositors();
 
   // Then
   EXPECT_TRUE(shaped);

@@ -361,7 +361,9 @@ bool Region::set_size(std::int32_t new_size) {
     if (data_ == &bounds_) {
       data_ = static_cast<ClippingRect*>(
           malloc(static_cast<std::size_t>(new_size) * sizeof(ClippingRect)));
-      *data_ = bounds_;
+      if (data_ != nullptr) {
+        *data_ = bounds_;
+      }
     } else if (data_ != nullptr) {
       auto* resized_data = static_cast<ClippingRect*>(realloc(
           data_, static_cast<std::size_t>(new_size) * sizeof(ClippingRect)));

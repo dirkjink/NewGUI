@@ -4927,6 +4927,20 @@ void Window::remove_shortcut(std::uint32_t key, ModifierFlags modifiers) {
   }
 }
 
+// Removes the shortcut for these keys only if it still goes to \a target:
+// one the application added for the same keys in the meantime stays
+// (TextView::deactivate()).
+void Window::remove_shortcut_to(std::uint32_t key, ModifierFlags modifiers,
+                                const Handler* target) {
+  const Shortcut* shortcut = find_shortcut(key, modifiers);
+  if (shortcut == nullptr || shortcut->target != target) {
+    return;
+  }
+  std::erase_if(shortcuts_, [shortcut](const std::unique_ptr<Shortcut>& entry) {
+    return entry.get() == shortcut;
+  });
+}
+
 bool Window::has_shortcut(std::uint32_t key, ModifierFlags modifiers) const {
   return find_shortcut(key, modifiers) != nullptr;
 }

@@ -124,6 +124,61 @@ TEST(SdlGpuTest, GpuWindowsShowTheirLists) {
   window.reset();
 }
 
+// X11 with GLX is Linux only.
+#if defined(__linux__)
+TEST(SdlX11GpuTest, GpuWindowsDrawWithGlx) {
+  // What is tested: SDL's X11 driver with OpenGL through GLX (EGL not
+  // forced), GPU rendering on and Skia registered: a window of 240 × 136
+  // given the gallery of controls in the Haiku look as a list; what it
+  // shows, read from its framebuffer.
+  // Success criteria: The window draws lists and shows the gallery at its
+  // size in device pixels, looking like the same rendered on the CPU.
+  // Skipped without an X server or without OpenGL there.
+  // Why it matters: Skia looks up EGL's functions to read its extensions;
+  // GLX hands out a function for any name, and calling the one for
+  // eglQueryString crashed every GPU window under X11.
+  //
+  // Given
+  if (std::getenv("DISPLAY") == nullptr) {
+    GTEST_SKIP() << "no X server";
+  }
+  const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
+  const ScopedEnvironment egl("SDL_VIDEO_FORCE_EGL", "0");
+  (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
+  const RunningApp app;
+  if (app.platform() == nullptr) {
+    GTEST_SKIP() << "no X11 video";
+  }
+  app.platform()->set_gpu_rendering(true);
+  extension::WindowSpec spec;
+  spec.title = "glx";
+  spec.frame = {10, 20, 250, 156};
+  auto created = app.platform()->create_platform_window(spec);
+  ASSERT_TRUE(created.has_value()) << created.error().message;
+  std::unique_ptr<extension::PlatformWindow> window = std::move(*created);
+  if (!window->draws_lists()) {
+    GTEST_SKIP() << "no OpenGL under X11";
+  }
+  window->show();
+  gfx::SkiaBackend cpu;
+  const auto look = look::create_haiku_look();
+  const gfx::DisplayListRef gallery = look_gallery(*look);
+
+  // When
+  ASSERT_TRUE(window->present_list(gallery, {1, 1, 1, 1}).has_value());
+  const Image shown = shown_image(*window);
+  const auto reference = render_to_image(cpu, *gallery, window->scale());
+  window.reset();
+
+  // Then
+  ASSERT_TRUE(reference.has_value()) << reference.error().message;
+  EXPECT_EQ(shown.width(), reference->width());
+  EXPECT_EQ(shown.height(), reference->height());
+  const RasterizerComparison alike = compare_rasterizers(*reference, shown);
+  EXPECT_TRUE(alike.passed) << alike.describe();
+}
+#endif
+
 TEST(SdlGpuTest, WithoutOpenGLWindowsDrawOnTheCpu) {
   // What is tested: GPU rendering asked for with NGUI_RENDERER=gpu while
   // SDL is told to load OpenGL and EGL from files that do not exist; a

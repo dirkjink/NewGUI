@@ -29,6 +29,12 @@ namespace ngui::platform::details {
 // libwayland-client or the compositor's wl_compositor is not there.
 bool set_input_shape_wayland(void* display, void* surface,
                              const std::vector<gfx::Rect>& input);
+
+// Destroys the wl_compositor set_input_shape_wayland() bound for each
+// display, and its event queue: before the displays are closed (SDL_Quit()),
+// so that nothing is left of them and a display opened later at the same
+// address binds its own.
+void release_wayland_compositors();
 #endif
 
 #ifdef LIBNGUI_WITH_X11_INPUT_SHAPE

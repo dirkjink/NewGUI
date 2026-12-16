@@ -906,6 +906,8 @@ class LIBNGUI_EXPORT Window : public Looper {
   void add_item_shortcut(std::uint32_t* key, ModifierFlags* modifiers,
                          widgets::MenuItem* item);
   Shortcut* find_shortcut(std::uint32_t key, ModifierFlags modifiers) const;
+  void remove_shortcut_to(std::uint32_t key, ModifierFlags modifiers,
+                          const Handler* target);
   void view_detached(View* view);
   void set_focus(View* view);
   void set_mouse_capture(View* view);
