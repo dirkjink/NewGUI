@@ -254,11 +254,6 @@ layout::Alignment RadioButton::layout_alignment() {
                         .vertical = layout::VerticalAlignment::middle});
 }
 
-gfx::Rect RadioButton::knob_frame() const {
-  return knob_frame(ngui::details::ViewText::height(
-      own_font(), text::TextSystem::get_default()));
-}
-
 gfx::Rect RadioButton::knob_frame(const text::FontHeight& font_height) const {
   // NewGUI: the look may set the side of the box and keep room around it
   // for the focus ring (18.14); Haiku's size mirrors the room (left and
