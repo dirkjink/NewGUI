@@ -54,62 +54,6 @@ static const float button_pop_up_indicator_width = 11;
 
 namespace {
 
-// Draws the dots knob of a scroll bar thumb.
-void draw_scroll_bar_thumb_dots(CompatView* view, const Rect& rect,
-                                layout::Orientation orientation,
-                                const RgbColor& knob_light,
-                                const RgbColor& knob_dark) {
-  // draw dots on the scroll bar thumb
-  const float hcenter = rect.left + (rect.width() / 2);
-  const float vmiddle = rect.top + (rect.height() / 2);
-  const Rect knob(hcenter, vmiddle, hcenter, vmiddle);
-
-  if (orientation == layout::Orientation::horizontal) {
-    view->set_high_color(knob_dark);
-    view->fill_rect(knob);
-    view->set_high_color(knob_light);
-    view->fill_rect(knob.offset_by_copy(1, 1));
-
-    const float spacer = rect.height();
-
-    if (rect.left + 3 < hcenter - spacer) {
-      view->set_high_color(knob_dark);
-      view->fill_rect(knob.offset_by_copy(-spacer, 0));
-      view->set_high_color(knob_light);
-      view->fill_rect(knob.offset_by_copy(-spacer + 1, 1));
-    }
-
-    if (rect.right - 3 > hcenter + spacer) {
-      view->set_high_color(knob_dark);
-      view->fill_rect(knob.offset_by_copy(spacer, 0));
-      view->set_high_color(knob_light);
-      view->fill_rect(knob.offset_by_copy(spacer + 1, 1));
-    }
-  } else {
-    // B_VERTICAL
-    view->set_high_color(knob_dark);
-    view->fill_rect(knob);
-    view->set_high_color(knob_light);
-    view->fill_rect(knob.offset_by_copy(1, 1));
-
-    const float spacer = rect.width();
-
-    if (rect.top + 3 < vmiddle - spacer) {
-      view->set_high_color(knob_dark);
-      view->fill_rect(knob.offset_by_copy(0, -spacer));
-      view->set_high_color(knob_light);
-      view->fill_rect(knob.offset_by_copy(1, -spacer + 1));
-    }
-
-    if (rect.bottom - 3 > vmiddle + spacer) {
-      view->set_high_color(knob_dark);
-      view->fill_rect(knob.offset_by_copy(0, spacer));
-      view->set_high_color(knob_light);
-      view->fill_rect(knob.offset_by_copy(1, spacer + 1));
-    }
-  }
-}
-
 // Draws the lines knob of a scroll bar thumb.
 void draw_scroll_bar_thumb_lines(CompatView* view, const Rect& rect,
                                  layout::Orientation orientation,
@@ -562,7 +506,7 @@ void FlatControlLook::draw_scroll_bar_thumb(CompatView* view, Rect& rect,
                                             const RgbColor& /* base*/,
                                             look::ControlStateFlags flags,
                                             layout::Orientation orientation,
-                                            look::KnobStyle knob_style) {
+                                            look::KnobStyle /* knob_style*/) {
   if (!should_draw(view, rect, update_rect)) {
     return;
   }
@@ -617,23 +561,12 @@ void FlatControlLook::draw_scroll_bar_thumb(CompatView* view, Rect& rect,
                                orientation);
   }
 
-  knob_style = look::KnobStyle::lines;  // Hard set of the knobstyle
-
-  // draw knob style
-  if (knob_style != look::KnobStyle::none && is_enabled) {
-    const RgbColor knob_light = is_enabled ? tint_color(thumb_color, 0.4F)
-                                           : tint_color(base_panel, 1.1F);
-    const RgbColor knob_dark = is_enabled ? tint_color(thumb_color, 1.6F)
-                                          : tint_color(base_panel, 1.2F);
-
-    if (knob_style == look::KnobStyle::dots) {
-      draw_scroll_bar_thumb_dots(view, rect, orientation, knob_light,
-                                 knob_dark);
-      // NOLINTNEXTLINE(bugprone-redundant-branch-condition): as in Haiku
-    } else if (knob_style == look::KnobStyle::lines && is_enabled) {
-      draw_scroll_bar_thumb_lines(view, rect, orientation, knob_light,
-                                  knob_dark);
-    }
+  // The flat look draws lines on an enabled thumb, whatever knob style is
+  // asked for, as in Haiku.
+  if (is_enabled) {
+    const RgbColor knob_light = tint_color(thumb_color, 0.4F);
+    const RgbColor knob_dark = tint_color(thumb_color, 1.6F);
+    draw_scroll_bar_thumb_lines(view, rect, orientation, knob_light, knob_dark);
   }
 
   view->pop_state();
@@ -1984,9 +1917,8 @@ void FlatControlLook::draw_menu_field_background_inside(
   // set clipping constraints to rect
   view->clip_to_rect(rect);
 
-  // frame colors
-  const RgbColor frame_light_color = base;
-  const RgbColor frame_shadow_color = base;
+  // the frame has the base color on every side
+  const RgbColor& frame_color = base;
 
   // indicator background color
   RgbColor indicator_base{};
@@ -2042,7 +1974,7 @@ void FlatControlLook::draw_menu_field_background_inside(
     ellipse_rect.bottom = ellipse_rect.top + ellipse_rect.height() * 2;
 
     // draw the frame (again)
-    view->set_high_color(frame_light_color);
+    view->set_high_color(frame_color);
     view->fill_ellipse(ellipse_rect);
 
     // draw the bevel and background
@@ -2070,17 +2002,8 @@ void FlatControlLook::draw_menu_field_background_inside(
     ellipse_rect.bottom = ellipse_rect.top + ellipse_rect.height() * 2;
 
     // draw the frame (again)
-    if (frame_light_color == frame_shadow_color) {
-      view->set_high_color(frame_light_color);
-      view->fill_ellipse(ellipse_rect);
-    } else {
-      GradientLinear gradient;
-      gradient.add_color(frame_light_color, 0);
-      gradient.add_color(frame_shadow_color, 255);
-      gradient.set_start(right_top_corner.left_top());
-      gradient.set_end(right_top_corner.right_bottom());
-      view->fill_ellipse(ellipse_rect, gradient);
-    }
+    view->set_high_color(frame_color);
+    view->fill_ellipse(ellipse_rect);
 
     // draw the bevel and background
     draw_round_corner_background_right_top(view, right_top_corner, update_rect,
@@ -2108,17 +2031,8 @@ void FlatControlLook::draw_menu_field_background_inside(
     ellipse_rect.top = ellipse_rect.bottom - ellipse_rect.height() * 2;
 
     // draw the frame (again)
-    if (frame_light_color == frame_shadow_color) {
-      view->set_high_color(frame_light_color);
-      view->fill_ellipse(ellipse_rect);
-    } else {
-      GradientLinear gradient;
-      gradient.add_color(frame_light_color, 0);
-      gradient.add_color(frame_shadow_color, 255);
-      gradient.set_start(left_bottom_corner.left_top());
-      gradient.set_end(left_bottom_corner.right_bottom());
-      view->fill_ellipse(ellipse_rect, gradient);
-    }
+    view->set_high_color(frame_color);
+    view->fill_ellipse(ellipse_rect);
 
     // draw the bevel and background
     draw_round_corner_background_left_bottom(view, left_bottom_corner,
@@ -2146,7 +2060,7 @@ void FlatControlLook::draw_menu_field_background_inside(
     ellipse_rect.top = ellipse_rect.bottom - ellipse_rect.height() * 2;
 
     // draw the frame (again)
-    view->set_high_color(frame_shadow_color);
+    view->set_high_color(frame_color);
     view->fill_ellipse(ellipse_rect);
 
     // draw the bevel and background
@@ -2166,19 +2080,6 @@ void FlatControlLook::draw_menu_field_background_inside(
 
   // restore the clipping constraints of the view
   view->pop_state();
-}
-
-RgbColor FlatControlLook::edge_light_color(const RgbColor& base,
-                                           float /* contrast*/,
-                                           float /* brightness*/,
-                                           look::ControlStateFlags /* flags*/) {
-  return base;
-}
-
-RgbColor FlatControlLook::edge_shadow_color(
-    const RgbColor& base, float /* contrast*/, float /* brightness*/,
-    look::ControlStateFlags /* flags*/) {
-  return base;
 }
 
 RgbColor FlatControlLook::bevel_light_color(

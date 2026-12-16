@@ -49,29 +49,29 @@ class LIBNGUI_EXPORT PictureButton : public Control {
   /// A button at \a frame showing \a off and \a on while enabled.
   /// \param frame Its frame, in the future parent's coordinates.
   /// \param name Its name, as find_view() and scripting look it up.
-  /// \param off The picture while off and enabled; copied.
-  /// \param on The picture while on and enabled; copied.
+  /// \param off The picture while off and enabled; the button keeps it.
+  /// \param on The picture while on and enabled; the button keeps it.
   /// \param message The message it sends when it is used; the button owns it.
   /// nullptr for none.
   /// \param behavior One-state or two-state.
   /// \param resizing_mode How it follows its parent's size (resizing_mode()).
   /// \param flags What it asks of its window (flags()).
   PictureButton(
-      gfx::Rect frame, std::string_view name, const gfx::Picture& off,
-      const gfx::Picture& on, std::unique_ptr<Message> message,
+      gfx::Rect frame, std::string_view name, gfx::Picture off, gfx::Picture on,
+      std::unique_ptr<Message> message,
       PictureButtonBehavior behavior = PictureButtonBehavior::one_state,
       ResizingMode resizing_mode = follow_left_top,
       ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /// NewGUI: a button for a layout.
   /// \param name Its name, as find_view() and scripting look it up.
-  /// \param off The picture while off and enabled; copied.
-  /// \param on The picture while on and enabled; copied.
+  /// \param off The picture while off and enabled; the button keeps it.
+  /// \param on The picture while on and enabled; the button keeps it.
   /// \param message The message it sends when it is used; the button owns it.
   /// nullptr for none.
   /// \param behavior One-state or two-state.
   /// \param flags What it asks of its window (flags()).
   PictureButton(
-      std::string_view name, const gfx::Picture& off, const gfx::Picture& on,
+      std::string_view name, gfx::Picture off, gfx::Picture on,
       std::unique_ptr<Message> message,
       PictureButtonBehavior behavior = PictureButtonBehavior::one_state,
       ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
@@ -117,13 +117,13 @@ class LIBNGUI_EXPORT PictureButton : public Control {
   /// What it shows when off and disabled.
   /// \param picture The picture to show off and disabled; copied.
   virtual void set_disabled_off(const gfx::Picture& picture);
-  /// The picture when on and enabled, nullptr if not set.
+  /// The picture when on and enabled; the constructor sets it.
   /// \return The picture, owned by the button and valid until it is set again;
-  /// nullptr if not set.
+  /// never nullptr.
   [[nodiscard]] const gfx::Picture* enabled_on() const;
-  /// The picture when off and enabled, nullptr if not set.
+  /// The picture when off and enabled; the constructor sets it.
   /// \return The picture, owned by the button and valid until it is set again;
-  /// nullptr if not set.
+  /// never nullptr.
   [[nodiscard]] const gfx::Picture* enabled_off() const;
   /// The picture when on and disabled, nullptr if not set.
   /// \return The picture, owned by the button and valid until it is set again;
@@ -149,8 +149,8 @@ class LIBNGUI_EXPORT PictureButton : public Control {
  private:
   [[nodiscard]] const gfx::Picture* picture_now() const;
 
-  std::optional<gfx::Picture> enabled_off_;
-  std::optional<gfx::Picture> enabled_on_;
+  gfx::Picture enabled_off_;
+  gfx::Picture enabled_on_;
   std::optional<gfx::Picture> disabled_off_;
   std::optional<gfx::Picture> disabled_on_;
   PictureButtonBehavior behavior_;

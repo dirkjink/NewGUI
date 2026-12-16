@@ -119,7 +119,6 @@ class LIBNGUI_EXPORT RadioButton : public Control {
 
  private:
   [[nodiscard]] gfx::Rect knob_frame(const text::FontHeight& font_height) const;
-  [[nodiscard]] gfx::Rect knob_frame() const;
 
   bool outlined_ = false;
 };

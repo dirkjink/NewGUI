@@ -349,30 +349,6 @@ void Region::Support::mi_set_extents(Region* p_reg) {
   LIBNGUI_REGION_ASSERT(p_extents->left < p_extents->right);
 }
 
-/* TranslateRegion(p_region, x, y)
-   translates in place
-   added by raymond
-*/
-void Region::Support::x_offset_region(Region* p_region, int x, int y) {
-  int nbox = 0;
-  ClippingRect* pbox = nullptr;
-
-  pbox = p_region->data_;
-  nbox = p_region->count_;
-
-  while ((nbox--) != 0) {
-    pbox->left += x;
-    pbox->right += x;
-    pbox->top += y;
-    pbox->bottom += y;
-    pbox++;
-  }
-  p_region->bounds_.left += x;
-  p_region->bounds_.right += x;
-  p_region->bounds_.top += y;
-  p_region->bounds_.bottom += y;
-}
-
 /* ======================================================================
  *      Region* Intersection
  *====================================================================*/

@@ -506,16 +506,6 @@ LayoutOptimizer::LayoutOptimizer(std::int32_t variable_count)
 // destructor
 LayoutOptimizer::~LayoutOptimizer() = default;
 
-// Clone
-std::unique_ptr<LayoutOptimizer> LayoutOptimizer::clone() const {
-  auto clone = std::make_unique<LayoutOptimizer>(variable_count_);
-  if (!clone->add_constraints_from(this)) {
-    return nullptr;
-  }
-
-  return clone;
-}
-
 // add_constraint
 // Adds a constraint of the form
 //   \sum_{i=left+1}^{right} x_i >=/= value, if left < right

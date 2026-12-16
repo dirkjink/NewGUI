@@ -89,8 +89,6 @@ class Region::Support {
   static Region* create_region();
   static void destroy_region(Region* r);
 
-  static void x_offset_region(Region* p_region, int x, int y);
-
   static void mi_set_extents(Region* p_reg);
   static int mi_intersect_o(Region* p_reg, ClippingRect* r1,
                             ClippingRect* r1_end, ClippingRect* r2,

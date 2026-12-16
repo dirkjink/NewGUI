@@ -30,22 +30,21 @@
 namespace ngui::widgets {
 
 PictureButton::PictureButton(gfx::Rect frame, std::string_view name,
-                             const gfx::Picture& off, const gfx::Picture& on,
+                             gfx::Picture off, gfx::Picture on,
                              std::unique_ptr<Message> message,
                              PictureButtonBehavior behavior,
                              ResizingMode resizing_mode, ViewFlags flags)
     : Control(frame, name, "", std::move(message), resizing_mode, flags),
-      enabled_off_(off),
-      enabled_on_(on),
+      enabled_off_(std::move(off)),
+      enabled_on_(std::move(on)),
       behavior_(behavior) {}
 
-PictureButton::PictureButton(std::string_view name, const gfx::Picture& off,
-                             const gfx::Picture& on,
-                             std::unique_ptr<Message> message,
+PictureButton::PictureButton(std::string_view name, gfx::Picture off,
+                             gfx::Picture on, std::unique_ptr<Message> message,
                              PictureButtonBehavior behavior, ViewFlags flags)
     : Control(name, "", std::move(message), flags),
-      enabled_off_(off),
-      enabled_on_(on),
+      enabled_off_(std::move(off)),
+      enabled_on_(std::move(on)),
       behavior_(behavior) {}
 
 void PictureButton::draw(look::DrawContext& context) {
@@ -133,11 +132,8 @@ void PictureButton::mouse_moved(gfx::Point where, MouseTransit transit,
 void PictureButton::get_preferred_size(float* width, float* height) {
   float preferred_width = 0;
   float preferred_height = 0;
-  for (const auto* picture : {&enabled_off_, &enabled_on_}) {
-    if (!picture->has_value()) {
-      continue;
-    }
-    const gfx::Rect bounds = (*picture)->bounds();
+  for (const gfx::Picture* picture : {&enabled_off_, &enabled_on_}) {
+    const gfx::Rect bounds = picture->bounds();
     preferred_width = std::max(preferred_width, bounds.x1);
     preferred_height = std::max(preferred_height, bounds.y1);
   }
@@ -169,13 +165,9 @@ void PictureButton::set_disabled_off(const gfx::Picture& picture) {
   invalidate();
 }
 
-const gfx::Picture* PictureButton::enabled_on() const {
-  return enabled_on_.has_value() ? &*enabled_on_ : nullptr;
-}
+const gfx::Picture* PictureButton::enabled_on() const { return &enabled_on_; }
 
-const gfx::Picture* PictureButton::enabled_off() const {
-  return enabled_off_.has_value() ? &*enabled_off_ : nullptr;
-}
+const gfx::Picture* PictureButton::enabled_off() const { return &enabled_off_; }
 
 const gfx::Picture* PictureButton::disabled_on() const {
   return disabled_on_.has_value() ? &*disabled_on_ : nullptr;

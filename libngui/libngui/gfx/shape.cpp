@@ -329,18 +329,10 @@ void Shape::arc_to(float rx, float ry, float angle, bool large_arc,
     op = counter_clock_wise ? op_small_arc_to_ccw : op_small_arc_to_cw;
   }
 
-  // If the last op is move_to, replace the op and set the count
-  // If the last op is arc_to increase the count
-  // Otherwise add the op
-  if ((building_op_ == op || building_op_ == (op | op_move_to)) &&
-      (building_op_ & count_mask) < max_count) {
-    building_op_ |= op;
-    building_op_ += 3;
-    ops_.back() = building_op_;
-  } else {
-    building_op_ = op + 3;
-    ops_.push_back(building_op_);
-  }
+  // Every arc is an op of its own, as in Haiku: its test for an arc to
+  // extend compared the op with its count still in it, so it never matched.
+  building_op_ = op + 3;
+  ops_.push_back(building_op_);
 
   points_.emplace_back(rx, ry);
   points_.emplace_back(angle, 0.0F);
