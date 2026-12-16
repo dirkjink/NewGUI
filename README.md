@@ -1,6 +1,10 @@
 # NewGUI
 
-[![Build](https://github.com/dirkjink/NewGUI/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/dirkjink/NewGUI/actions/workflows/build.yml)
+<!-- The build badge shows the required check "Build" on main, not the
+     workflow: a macOS job that gets no runner fails the workflow while
+     "Build" only warns about it (build.yml, job "build"). Back to the
+     workflow badge once the macOS jobs fail the check again. -->
+[![Build](https://img.shields.io/github/check-runs/dirkjink/NewGUI/main?nameFilter=Build&label=Build)](https://github.com/dirkjink/NewGUI/actions/workflows/build.yml?query=branch%3Amain)
 [![CodeQL](https://github.com/dirkjink/NewGUI/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/dirkjink/NewGUI/actions/workflows/codeql.yml)
 [![Docs](https://github.com/dirkjink/NewGUI/actions/workflows/docs.yml/badge.svg?branch=main)](https://dirkjink.github.io/NewGUI/)
 [![Coverage](https://dirkjink.github.io/NewGUI/coverage/badge.svg)](https://dirkjink.github.io/NewGUI/coverage/)

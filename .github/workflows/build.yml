@@ -824,7 +824,8 @@ jobs:
       # macOS arm64 runners are short of capacity; the jobs of PRs #219 to
       # #221 were canceled unstarted ("not acquired by Runner of type
       # hosted"). Remove the filter, so that macOS fails the check again,
-      # once they run reliably.
+      # once they run reliably, and give the README the workflow's own badge
+      # back.
       - name: Check results
         env:
           NEEDS: ${{ toJSON(needs) }}
