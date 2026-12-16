@@ -90,6 +90,7 @@ struct WaylandClient {
   void (*proxy_destroy)(wl_proxy*) = nullptr;
   void (*set_queue)(wl_proxy*, wl_event_queue*) = nullptr;
   wl_event_queue* (*create_queue)(wl_display*) = nullptr;
+  void (*queue_destroy)(wl_event_queue*) = nullptr;
   int (*roundtrip_queue)(wl_display*, wl_event_queue*) = nullptr;
   int (*flush)(wl_display*) = nullptr;
   const wl_interface* registry_interface = nullptr;
@@ -112,6 +113,8 @@ struct WaylandClient {
     complete = bind(library, set_queue, "wl_proxy_set_queue") && complete;
     complete =
         bind(library, create_queue, "wl_display_create_queue") && complete;
+    complete =
+        bind(library, queue_destroy, "wl_event_queue_destroy") && complete;
     complete = bind(library, roundtrip_queue, "wl_display_roundtrip_queue") &&
                complete;
     complete = bind(library, flush, "wl_display_flush") && complete;
@@ -169,13 +172,27 @@ struct RegistryListener {
 const RegistryListener registry_listener{.global = global_added,
                                          .global_remove = global_removed};
 
+// The wl_compositor bound for a display and the event queue it is on; null
+// when the display has none.
+struct BoundCompositor {
+  wl_proxy* compositor = nullptr;
+  wl_event_queue* queue = nullptr;
+};
+
+// The compositors bound so far, by display, until
+// release_wayland_compositors().
+std::map<wl_display*, BoundCompositor>& bound_compositors() {
+  static std::map<wl_display*, BoundCompositor> compositors;
+  return compositors;
+}
+
 // The wl_compositor of \a display, bound once on a queue of its own (SDL's
 // events stay on SDL's queue); null if there is none.
 wl_proxy* bind_compositor(const WaylandClient& client, wl_display* display) {
-  static std::map<wl_display*, wl_proxy*> compositors;
+  std::map<wl_display*, BoundCompositor>& compositors = bound_compositors();
   if (const auto found = compositors.find(display);
       found != compositors.end()) {
-    return found->second;
+    return found->second.compositor;
   }
   wl_event_queue* const queue = client.create_queue(display);
   if (queue == nullptr) {
@@ -183,6 +200,7 @@ wl_proxy* bind_compositor(const WaylandClient& client, wl_display* display) {
   }
   void* const wrapper = client.create_wrapper(display);
   if (wrapper == nullptr) {
+    client.queue_destroy(queue);
     return nullptr;
   }
   client.set_queue(static_cast<wl_proxy*>(wrapper), queue);
@@ -192,6 +210,7 @@ wl_proxy* bind_compositor(const WaylandClient& client, wl_display* display) {
       client.get_version(static_cast<wl_proxy*>(wrapper)), 0, nullptr);
   client.wrapper_destroy(wrapper);
   if (registry == nullptr) {
+    client.queue_destroy(queue);
     return nullptr;
   }
   Globals globals{.client = &client, .registry = registry};
@@ -206,8 +225,15 @@ wl_proxy* bind_compositor(const WaylandClient& client, wl_display* display) {
   // NOLINTEND(cppcoreguidelines-pro-type-const-cast,cppcoreguidelines-pro-type-reinterpret-cast)
   (void)client.roundtrip_queue(display, queue);
   client.proxy_destroy(registry);
+  if (globals.compositor == nullptr) {
+    // nothing is left on the queue; the display is not asked again
+    client.queue_destroy(queue);
+    compositors.emplace(display, BoundCompositor{});
+    return nullptr;
+  }
   // the queue stays with the compositor, which sends no events
-  compositors.emplace(display, globals.compositor);
+  compositors.emplace(display, BoundCompositor{.compositor = globals.compositor,
+                                               .queue = queue});
   return globals.compositor;
 }
 
@@ -251,6 +277,22 @@ bool set_input_shape_wayland(void* display, void* surface,
                               WL_MARSHAL_FLAG_DESTROY);
   (void)client->flush(static_cast<wl_display*>(display));
   return true;
+}
+
+void release_wayland_compositors() {
+  const WaylandClient* const client = load_wayland();
+  std::map<wl_display*, BoundCompositor>& compositors = bound_compositors();
+  if (client != nullptr) {
+    for (const auto& [display, bound] : compositors) {
+      if (bound.compositor != nullptr) {
+        client->proxy_destroy(bound.compositor);
+      }
+      if (bound.queue != nullptr) {
+        client->queue_destroy(bound.queue);
+      }
+    }
+  }
+  compositors.clear();
 }
 
 #endif  // LIBNGUI_WITH_WAYLAND_INPUT_SHAPE

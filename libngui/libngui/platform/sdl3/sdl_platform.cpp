@@ -1716,6 +1716,9 @@ std::expected<std::unique_ptr<SdlPlatform>, Error> SdlPlatform::create() {
 SdlPlatform::~SdlPlatform() {
   data_->run_work();
   data_->destroy_cursors();
+#ifdef LIBNGUI_WITH_WAYLAND_INPUT_SHAPE
+  details::release_wayland_compositors();
+#endif
   SDL_Quit();
 }
 
