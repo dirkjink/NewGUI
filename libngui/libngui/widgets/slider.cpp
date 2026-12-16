@@ -210,7 +210,10 @@ void Slider::key_down(std::string_view bytes) {
       break;
 
     default:
-      Control::key_down(bytes);
+      // NewGUI: past Control::key_down(), whose Space and Enter would set
+      // the value to 0 or 1 (as ChannelSlider and ColorControl)
+      // NOLINTNEXTLINE(bugprone-parent-virtual-call): past Control, see above
+      View::key_down(bytes);
       return;
   }
 

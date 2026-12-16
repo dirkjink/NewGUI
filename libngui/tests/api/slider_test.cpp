@@ -431,6 +431,43 @@ TEST(SliderTest, KeysMouseAndPositionsAtTheEdges) {
   EXPECT_EQ(equal_position, 0);
 }
 
+TEST(SliderTest, SpaceAndEnterLeaveTheValue) {
+  // What is tested: A slider (0 to 100) with a modification message moved
+  //   to 100 by End (pressed and released), then Space pressed and
+  //   released, then Enter pressed and released.
+  // Success criteria: End sends the modification message and, released,
+  //   the message, once each. Space and Enter leave the value at 100 and
+  //   send nothing more.
+  // Why it matters: Control::key_down() set the value to 0, then to 1, and
+  //   sent the message on each press and again on each release: the
+  //   user's setting was lost to the key that also confirms a dialog (API
+  //   consistency analysis of 2026-12-16, finding 4). ChannelSlider and
+  //   ColorControl already passed these keys by.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  PercentSlider slider({0, 0, 200, 35}, "slider", "", nullptr, 0, 100);
+  slider.set_modification_message(
+      std::make_unique<Message>(four_char_code("MODI")));
+  slider.key_down(std::string(1, keys::end));
+  slider.key_up(std::string(1, keys::end));
+
+  // When
+  slider.key_down(std::string(1, keys::space));
+  slider.key_up(std::string(1, keys::space));
+  const std::int32_t after_space = slider.value();
+  slider.key_down(std::string(1, keys::enter));
+  slider.key_up(std::string(1, keys::enter));
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(after_space, 100);
+  EXPECT_EQ(slider.value(), 100);
+  EXPECT_EQ(slider.invoked(), 1);
+  EXPECT_EQ(slider.modified(), 1);
+}
+
 TEST(SliderTest, ADragStopsAtTheEndsOfTheBar) {
   // What is tested: A slider (0 to 100) 200 × 35 pressed in the middle,
   //   dragged far left, to where its thumb already is, far right, released;

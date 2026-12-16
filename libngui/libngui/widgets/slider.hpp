@@ -39,7 +39,8 @@ enum class ThumbStyle : std::uint8_t {
 /// is Haiku's, computed with inclusive rectangles and given out half-open:
 /// bar_frame() and thumb_frame() cover the same pixels as in Haiku. The
 /// constructors swap reversed limits (set_limits() keeps the old ones, as in
-/// Haiku). Sizes are pixel counts, one more than Haiku's.
+/// Haiku); Space and Enter do not set the value to 0 or 1
+/// (Control::key_down()). Sizes are pixel counts, one more than Haiku's.
 class LIBNGUI_EXPORT Slider : public Control {
  public:
   /// A horizontal slider at \a frame from \a min_value to \a max_value.
@@ -104,7 +105,8 @@ class LIBNGUI_EXPORT Slider : public Control {
   /// \param width The frame's new width, in logical pixels.
   /// \param height The frame's new height, in logical pixels.
   void frame_resized(float width, float height) override;
-  /// Arrows, Home and End move the value.
+  /// Arrows, Home and End move the value; other keys go on as in View
+  /// (NewGUI: Space and Enter do not set the value to 0 or 1).
   /// \param bytes The typed text, UTF-8; possibly empty.
   void key_down(std::string_view bytes) override;
   /// Sends the message after a key moved the value.
