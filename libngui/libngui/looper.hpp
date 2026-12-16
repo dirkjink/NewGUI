@@ -50,7 +50,9 @@ namespace ngui {
 /// \code
 /// Messenger looper = *Looper::run(std::make_unique<MyLooper>());
 /// looper.send_message(msg_quit_requested);
-/// looper.wait_for_looper_quit();
+/// if (!looper.wait_for_looper_quit()) {
+///   // called on the looper's own thread
+/// }
 /// \endcode
 class LIBNGUI_EXPORT Looper : public Handler {
  public:
