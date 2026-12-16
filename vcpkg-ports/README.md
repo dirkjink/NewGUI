@@ -15,6 +15,8 @@ in the vulnerability scan (ADR-099), and the CI's binary cache applies (ADR-102)
 | [`lunasvg`](lunasvg/README.md) | 3.5.0, port version 1 | bug fix, still open upstream | 1 | ADR-069 |
 | [`accesskit-c`](accesskit-c/portfile.cmake) | 0.23.2, port version 1 | no port in the registry | none | ADR-081 |
 | [`libunibreak`](libunibreak/libunibreak-config.cmake.in) | 7.0, port version 1 | CMake configuration fixed, still open upstream | none | ADR-132 |
+| [`skia`](skia/portfile.cmake) | 148, port version 2 | built without expat | none of its own | ADR-136 |
+| [`dbus`](dbus/no-message-bus.patch) | 1.16.4, port version 1 | built without `dbus-daemon` and expat | 1 | ADR-136 |
 
 ## `plutovg`
 
@@ -82,7 +84,8 @@ NSAccessibility on macOS. The vcpkg registry has no port for it.
 - **Version and checksum by hand:** Dependabot does not update overlay ports. A new version means: change `version`
   and `SHA512` by hand.
 - **When moving the vcpkg baseline:** an overlay port replaces the registry port entirely, including its newer
-  version. For plutovg and lunasvg, therefore compare the `portfile.cmake` with the one of the new baseline and check
+  version. For skia and dbus, copy the new baseline's port and apply the changes named in their sections again.
+  For plutovg and lunasvg, compare the `portfile.cmake` with the one of the new baseline and check
   whether the patches are still needed and still apply.
 - **Exit:** as soon as an upstream release makes all patches of a port unnecessary and the baseline contains this
   release, the directory is deleted. NewGUI then uses the registry port again.
@@ -111,3 +114,24 @@ sources.
 with the correction as a proposed fix.
 
 **Introduced in:** [#364](https://github.com/dirkjink/NewGUI/pull/364).
+
+## `skia` and `dbus`
+
+**Why an overlay:** expat came in only as a required dependency of the two registry ports, unused by NewGUI, and
+every one of its advisories made the vulnerability scan fail until it was assessed (ADR-099, ADR-136). Without
+expat it is out of the SBOM.
+
+**`skia`:** the baseline's port with port version 2 and three changes: `skia_use_expat=false` among the GN options
+of `portfile.cmake` (marked `NewGUI`), and expat gone from the dependencies in `vcpkg.json` and from
+`required_externals` and its `declare_external_from_pkgconfig()` in `portfile.cmake`. This leaves out Skia's XML parser, `SkDOM`, the SVG writer
+(`SkSVGCanvas`), the Android font manager's parser, XMP metadata and the `svg` module; NewGUI uses none of them.
+
+**`dbus`:** the baseline's port, plus `no-message-bus.patch` and the option `-DDBUS_ENABLE_MESSAGE_BUS=OFF`. The
+patch adds that option to dbus's `CMakeLists.txt` (default on): off, it skips `bus/` (`dbus-daemon`) and
+`find_package(EXPAT)`, as `-Dmessage_bus=false` does in dbus's meson build. libdbus and the tools are built as
+before; the port no longer installs `dbus-daemon` or `session.conf` and has no expat dependency. The CI runs the
+D-Bus tests with the system's `dbus-run-session`.
+
+**Upstream:** the registry's `skia` port has no feature for building without expat; dbus's CMake build has no
+option without the daemon (meson has `message_bus`). Neither is reported yet.
+

@@ -1181,9 +1181,8 @@ newgui 0.1.0
 │       └── plutovg 1.3.3#1  (overlay port)  (MIT)
 │
 ├── [skia]
-│   ├── skia[png, freetype, gl, pdf] 148#1   (BSD-3-Clause)
+│   ├── skia[png, freetype, gl, pdf] 148#2  (overlay port, without expat)  (BSD-3-Clause)
 │   │   ├── abseil 20260107.1#3              (Apache-2.0)
-│   │   ├── expat 2.10.0                     (CC0-1.0 AND MIT)
 │   │   ├── freetype 2.15.0                  (FTL OR GPL-2.0+)
 │   │   ├── libpng 1.6.59#1                  (libpng-2.0)
 │   │   │   └── zlib 1.4                     (Zlib)
@@ -1194,9 +1193,8 @@ newgui 0.1.0
 │
 ├── [sdl3]
 │   ├── sdl3[x11, wayland, dbus] 3.4.20      (Apache-2.0/BSD-3/MIT/Zlib)
-│   │   └── dbus 1.16.4                      (AFL-2.1 OR GPL-2.0+)
-│   │       └── expat 2.10.0                 (CC0-1.0 AND MIT)
-│   └── dbus 1.16.4  (direct, without systemd; Linux only)
+│   │   └── dbus 1.16.4#1  (overlay port, without dbus-daemon and expat)  (AFL-2.1 OR GPL-2.0+)
+│   └── dbus 1.16.4#1  (direct, without systemd; Linux only)
 │
 ├── [blend2d]
 │   └── blend2d[jit] 2025-03-08#1            (Zlib)
@@ -1246,7 +1244,7 @@ The state is the vcpkg baseline `277978ad`. The release date is the date of the 
 | accesskit-c | accessibility | Connects screen readers (in `ngui_sdl3`): the accessibility tree goes to the operating system via AT-SPI (Linux), UI Automation (Windows) and NSAccessibility (macOS), and screen readers can operate the controls. Without the feature, the model with snapshots and lint remains, only without a connection to the system. | 0.23.2 (port #1, overlay) | 2026-11-01 | MIT OR Apache-2.0 | <https://github.com/AccessKit/accesskit-c> |
 | benchmark | bench | Google Benchmark for `ngui_bench`: measures the frame costs of the CPU path per window size and scale, rasterizing with Skia and Blend2D, and the clip fan-out. The values are on the docs site. | 1.10.0 | 2026-10-14 | Apache-2.0 | <https://github.com/google/benchmark> |
 | blend2d [jit] | blend2d | The second, independent backend (`ngui_blend2d`). It proves the interchangeability of the canvas layer (C1×: axis-aligned primitives pixel-identical to Skia) and can be selected with `NGUI_BACKEND=blend2d`; the JIT pipelines run through AsmJit. | 2025-03-08 (port #1) | 2025-03-08 ¹ | Zlib | <https://github.com/blend2d/blend2d> |
-| dbus | sdl3 (Linux only) | Only the headers; libdbus is loaded at run time via `dlopen`. SDL needs it for the portal (file dialogs, color scheme), NewGUI for notifications (`org.freedesktop.Notifications`) and the accent color. The direct entry turns off systemd. | 1.16.4 | 2026-11-12 | AFL-2.1 OR GPL-2.0-or-later | <https://gitlab.freedesktop.org/dbus/dbus> |
+| dbus | sdl3 (Linux only) | Only the headers; libdbus is loaded at run time via `dlopen`. SDL needs it for the portal (file dialogs, color scheme), NewGUI for notifications (`org.freedesktop.Notifications`) and the accent color. The direct entry turns off systemd. | 1.16.4 (port #1, overlay without dbus-daemon) | 2026-11-12 | AFL-2.1 OR GPL-2.0-or-later | <https://gitlab.freedesktop.org/dbus/dbus> |
 | freetype | skia | Rasterizes in Skia the glyphs of the typefaces that are created from the font files of the text subsystem. The direct entry only turns off the default features (brotli, bzip2); NewGUI does not call FreeType itself. | 2.15.0 | 2026-10-11 | FTL OR GPL-2.0-or-later | <https://www.freetype.org/> |
 | gtest | tests | Test framework of the roughly 740 tests and basis of the test kit's macros (`LIBNGUI_EXPECT_IMAGE_SNAPSHOT`, `LIBNGUI_EXPECT_LAYOUT_SNAPSHOT`, `LIBNGUI_EXPECT_SVG_SNAPSHOT`, `LIBNGUI_EXPECT_ACCESSIBILITY_SNAPSHOT`). | 1.18.0 | 2026-08-10 | BSD-3-Clause | <https://github.com/google/googletest> |
 | harfbuzz | text | Shapes text into glyph runs, with kerning and ligatures, and provides the font metrics: height, bounding box, Unicode coverage for `Font::blocks()`, spacing, false bold. Basis of `Font`, `TextLayout`, `TextView` and all labels; without FreeType or ICU. | 15.1.0 (port #1) | 2026-11-04 | MIT AND MIT-Modern-Variant | <https://github.com/harfbuzz/harfbuzz> |
@@ -1255,7 +1253,7 @@ The state is the vcpkg baseline `277978ad`. The release date is the date of the 
 | lunasvg | svg | Renders SVG icons into a `gfx::Bitmap` (`ngui_svg`): Haiku's 708 icons, the type symbols of `Alert`, the icons of notifications, `IconUtils`. The level of detail comes as CSS media queries; rendering is independent of the backend. | 3.5.0 (port #1, overlay) | 2025-09-14 | MIT | <https://github.com/sammycage/lunasvg> |
 | sdl3 [x11, wayland, dbus] | sdl3 | The platform layer for real windows on Linux (X11, Wayland), Windows and macOS (`ngui_sdl3`). SDL provides events, IME, high DPI, displays, cursors, clipboard, the OpenGL context for the GPU, transparent windows with hit test, light/dark, file dialogs and drops. NewGUI additionally hooks into SDL's native windows: OLE, NSPasteboard and XDND for drag & drop, the macOS menu bar, `send_behind()`. | 3.4.20 | 2026-11-03 | Apache-2.0 AND BSD-3-Clause AND MIT AND Zlib | <https://www.libsdl.org> |
 | sheenbidi | text | Bidirectional text (UAX #9): mixed Arabic, Hebrew and Latin in visual order, with automatic paragraph direction; cursor, clicks and selection follow the screen. | 3.0.0 | 2026-01-24 | Apache-2.0 | <https://github.com/Tehreer/SheenBidi> |
-| skia [png, freetype, gl, pdf] | skia | The target backend (`ngui_skia`). Rasterizes on the CPU and via OpenGL (`gl`), also linearly and only in changed areas. `pdf` provides `export_pdf()`, `PdfDocument` and `SkiaPrintService` (PDF, CUPS, GDI), `png` provides `encode_png()` for screenshots. Fonts come as files from the text subsystem, not from the system. | 148 (port #1, milestone m148) | 2026-04-14 ¹ | BSD-3-Clause | <https://skia.org> |
+| skia [png, freetype, gl, pdf] | skia | The target backend (`ngui_skia`). Rasterizes on the CPU and via OpenGL (`gl`), also linearly and only in changed areas. `pdf` provides `export_pdf()`, `PdfDocument` and `SkiaPrintService` (PDF, CUPS, GDI), `png` provides `encode_png()` for screenshots. Fonts come as files from the text subsystem, not from the system. | 148 (port #2, overlay without expat, milestone m148) | 2026-04-14 ¹ | BSD-3-Clause | <https://skia.org> |
 
 **Transitive dependencies (linked or headers)**
 
@@ -1264,7 +1262,6 @@ The state is the vcpkg baseline `277978ad`. The release date is the date of the 
 | abseil | skia | 20260107.1 (port #3) | 2026-02-11 | Apache-2.0 | <https://github.com/abseil/abseil-cpp> |
 | asmjit | blend2d | 2025-10-13 | 2025-05-08 ¹ ² | Zlib | <https://asmjit.com/> |
 | egl-registry | skia → opengl-registry | 2026-11-06 | 2026-11-06 ¹ | Apache-2.0 | <https://github.com/KhronosGroup/EGL-Registry> |
-| expat | skia, dbus | 2.10.0 | 2026-11-02 | CC0-1.0 AND MIT | <https://github.com/libexpat/libexpat> |
 | opengl-registry | skia | 2026-08-03 | 2026-08-03 ¹ | MIT ³ | <https://github.com/KhronosGroup/OpenGL-Registry> |
 | plutovg | lunasvg | 1.3.3 (port #1, overlay) | 2026-05-18 | MIT | <https://github.com/sammycage/plutovg> |
 | zlib | libpng, skia | 1.4 | 2026-11-05 | Zlib | <https://www.zlib.net/> |
@@ -1325,8 +1322,7 @@ Each library is complete in itself. That is why some bring capabilities that ano
 
 | Package | Why it is there | Use for NewGUI |
 |---|---|---|
-| **expat** | a mandatory dependency of Skia in the vcpkg port (Skia's XML parser) and of libdbus | None discernible: NewGUI uses no Skia function that reads XML, and libdbus is built only for its headers. lunasvg has its own XML parser. Nevertheless expat is in the SBOM, and its vulnerabilities had to be assessed (PRs #138, #140) |
-| **dbus** (vcpkg package) | SDL's feature `dbus` and NewGUI's own D-Bus code need the headers | vcpkg builds the whole libdbus including expat; it is never linked. At run time, the system's libdbus is used |
+| **dbus** (vcpkg package) | SDL's feature `dbus` and NewGUI's own D-Bus code need the headers | vcpkg builds libdbus without `dbus-daemon` (overlay port, ADR-136); only the D-Bus tests link it. At run time, the system's libdbus is used |
 | **abseil** | a mandatory dependency of Skia 148 | NewGUI does not use abseil directly |
 | **opengl-registry**, **egl-registry** | Skia's feature `gl` | headers only; needed for the GPU path |
 
@@ -1336,16 +1332,17 @@ Without these decisions there would be considerably more duplication:
 
 - **Skia without HarfBuzz, ICU and fontconfig:** shaping, Unicode and finding fonts are handled by the text subsystem alone. Otherwise there would be two ways to shape and two ways to find fonts.
 - **Packages without default features:** FreeType without brotli and bzip2, dbus without systemd, SDL3 without audio and joysticks.
+- **No expat:** Skia (GN option `skia_use_expat=false`) and libdbus (without `dbus-daemon`) are built without it, from overlay ports (ADR-136). Until 2026-12-16 expat was in the SBOM as a mandatory dependency of both registry ports, unused, and its advisories had to be assessed (PRs #138, #140, #230, #422).
 - **Own small implementations instead of large libraries:** an own reader for `.mo` catalogs instead of gettext, number and date formats through the C library or Windows instead of ICU, fontconfig loaded at run time with self-declared functions instead of as a vcpkg package.
 
 **Assessment**
 
 - The most expensive real duplication is the two D-Bus stacks on Linux with accessibility. This could only be changed on AccessKit's side.
-- The largest dead weight without use is expat. It costs mainly effort in assessing vulnerabilities, not performance. It could only be dropped with a Skia without expat, which the vcpkg port does not provide for.
+- The largest dead weight without use was expat. It cost mainly effort in assessing vulnerabilities, not performance. Skia's own build option `skia_use_expat` and a dbus build without the daemon drop it (ADR-136); the vcpkg ports offer neither, so two overlay ports carry them.
 - The multiple implementations for PNG, deflate and fonts follow from every backend and lunasvg being complete in itself. That is the price of interchangeability (section 3.5).
 - Rasterizing the icons through the active backend instead of through plutovg would save one rasterizer. But it would cost the independence from the backend and the linear blending of the icons, so it is not planned.
 
-The dependencies of AccessKit (zbus) were checked against the current upstream state, not against the archive of release 0.23.2. The purpose of expat in Skia is stated by the portfile; it has not been verified in Skia's sources.
+The dependencies of AccessKit (zbus) were checked against the current upstream state, not against the archive of release 0.23.2. The purpose of expat in Skia was checked in Skia's sources (`BUILD.gn`, `gn/skia.gni`) on 2026-12-16.
 
 ### 24.3 Settings via environment variables
 

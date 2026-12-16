@@ -5,7 +5,8 @@
 **Deciders:** Maintainer  
 **Related:** ADR-026 (the rules that keep Skia behind the backend interface), ADR-029 (the second backend),
 ADR-034 (CPU raster and the opt-in GPU path), ADR-042 (the text stack that supplies fonts and shaping), ADR-095
-(dependencies through vcpkg), ADR-099 (the expat CVE exceptions)
+(dependencies through vcpkg), ADR-099 (the expat CVE exceptions), ADR-136 (Skia
+built without expat)
 
 ## Context
 
@@ -60,8 +61,8 @@ Reasons recorded:
 
 - Build cost: Skia from source took 4.1 min locally and 9.4–15 min on a CI runner (PR #19, PR #20); `libskia.a` is
   22 MB in Release and 525 MB in Debug. The Windows Skia job started outside the required check (PR #21).
-- The port pulls in expat and abseil without use. expat costs vulnerability triage: OSV exceptions were needed from
-  the first Skia PR on (PR #19, later PR #138 and PR #140).
+- The port pulls in expat and abseil without use. expat cost vulnerability triage: OSV exceptions were needed from
+  the first Skia PR on (PR #19, later PR #138 and PR #140), until ADR-136 built Skia without expat.
 
 **Neutral:**
 

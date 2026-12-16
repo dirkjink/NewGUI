@@ -2,10 +2,11 @@
 
 **Status:** Accepted  
 **Date:** 2026-11-30  
+**Last updated:** 2026-12-16  
 **Deciders:** Maintainer  
 **Related:** ADR-094 (features as separate libraries), ADR-029 (Blend2D as second backend), ADR-068 and ADR-033
 (icons with lunasvg/plutovg, always blended linearly), ADR-081 (AccessKit-C prebuilt), ADR-075 (system libraries
-loaded at run time), ADR-099 (expat's advisories)
+loaded at run time), ADR-099 (expat's advisories), ADR-136 (expat removed from the tree)
 
 ## Context
 
@@ -25,7 +26,7 @@ instead of plutovg.
 | Reading fonts, rastering glyphs | HarfBuzz, FreeType in Skia, Blend2D's font engine, stb_truetype in plutovg | unavoidable per backend; stb_truetype is ballast, Haiku's icons contain no text |
 | PNG writing, deflate | libpng, Blend2D's own codec and deflate, stb in plutovg, SDL 3.4's PNG code | only libpng and Blend2D's codec are used |
 | D-Bus client (Linux) | the system's libdbus (loaded by SDL and NewGUI) and zbus inside the static AccessKit library | real duplication with accessibility: two D-Bus stacks and two session-bus connections; "This cannot be avoided, because AccessKit comes prebuilt" |
-| expat | a required dependency of Skia's vcpkg port and of libdbus | no use for NewGUI, but in the SBOM |
+| expat | a required dependency of Skia's vcpkg port and of libdbus | no use for NewGUI; avoided since ADR-136 (overlay ports without expat) |
 
 Rasterising icons with the active backend instead of plutovg would save a rasterizer, but would cost backend
 independence and the linear blending of icons, "that is why it is not planned".
@@ -46,13 +47,15 @@ at run time with self-declared functions).
 **Negative:**
 
 - With accessibility on Linux a program holds two independent D-Bus stacks; only AccessKit could change that.
-- expat is the largest ballast: it costs effort in assessing advisories (PRs #138, #140, #230), not performance,
-  and could only go with a Skia without expat, which the vcpkg port does not offer.
+- expat was the largest ballast: it cost effort in assessing advisories (PRs #138, #140, #230), not performance.
+  This ADR took it that only a Skia without expat could drop it, "which the vcpkg port does not offer"; Skia has the
+  GN option `skia_use_expat` for it, and ADR-136 (2026-12-16) builds Skia and libdbus without expat.
 - Binary size grows by the unused codecs and font readers.
 
 **Neutral:**
 
-- vcpkg builds the whole libdbus with expat for its headers; at run time the system's libdbus is used.
+- vcpkg builds libdbus for its headers (without `dbus-daemon` and expat since ADR-136); at run time the system's
+  libdbus is used.
 - The overview checked AccessKit's dependencies at the current upstream state, not at the 0.23.2 archive, and took
   the purpose of expat in Skia from the portfile without checking Skia's sources.
 - Recorded in the feature overview 24.2 ("Functional overlaps", "Deliberately avoided", "Assessment"),

@@ -213,6 +213,7 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 - [ADR-131](131-export-macros-and-hidden-visibility.md) — Export macros and hidden visibility (Accepted)
 - [ADR-132](132-libunibreak-overlay-port.md) — Overlay port for libunibreak (Accepted)
 - [ADR-133](133-documents-in-us-english.md) — All project documents in US English (Accepted)
+- [ADR-136](136-dependencies-without-expat.md) — Skia and libdbus without expat (Accepted)
 - [ADR-008](008-same-user-peers-are-bounded.md) — Bounded allocations for same-user peers (Accepted)
 
 ## Obsolete (superseded)
