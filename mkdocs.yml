@@ -48,6 +48,7 @@ nav:
       - Feature overview: feature-overview.md
       - Project structure at a glance: project-structure.md
       - Canvas layer specification: canvas-core-profile-specification.md
+      - "Concept: browser platform (pixel streaming)": browser-platform-concept.md
       - Conventions: project/CONVENTION.md
       - Public names after the switch: naming/api-names.md
       - Toolset: TOOLSET.md

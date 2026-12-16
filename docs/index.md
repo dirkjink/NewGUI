@@ -10,6 +10,7 @@ A cross-platform UI toolkit in C++23. Its architecture follows the Interface Kit
 |---|---|
 | [Feature overview](feature-overview.md) | what the library can do, explained for readers without prior knowledge |
 | [Canvas layer specification](canvas-core-profile-specification.md) | canvas layer, backends, looks, export, screenshots and test kit |
+| [Concept: browser platform](browser-platform-concept.md) | draft: using an application from a browser on the LAN through pixel streaming |
 | [Project structure at a glance](project-structure.md) | layout of the packages and their rules on one page |
 | [Conventions](project/CONVENTION.md) | the code: the template's conventions with NewGUI's deviations and API rules |
 | [Test evidence](tests/test-evidence.md) | every test of the last run on `main`, with rationale |
