@@ -5,9 +5,11 @@
  */
 
 #include <libngui/application.hpp>
+#include <libngui/clock.hpp>
 #include <libngui/error.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/message.hpp>
+#include <libngui/message_filter.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/test/driver.hpp>
 #include <libngui/text/text_system.hpp>
@@ -16,6 +18,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <future>
 #include <memory>
 #include <optional>
@@ -119,6 +122,78 @@ class SlowToGoWindow : public Window {
   SlowToGoWindow(SlowToGoWindow&&) = delete;
   SlowToGoWindow& operator=(SlowToGoWindow&&) = delete;
 };
+
+// A window that quits as a key or a mouse button goes down, as an alert
+// does on Escape or a button that acts on the press.
+class QuitOnPressWindow : public Window {
+ public:
+  QuitOnPressWindow()
+      : Window({100, 100, 300, 200}, "Press", WindowLook::titled) {
+    for (const std::uint32_t press : {msg_key_down, msg_mouse_down}) {
+      add_common_filter(std::make_unique<MessageFilter>(
+          press, [this](Message*, Handler**, MessageFilter*) {
+            (void)post_message(msg_quit_requested);
+            return FilterResult::skip;
+          }));
+    }
+  }
+};
+
+// The test environment's clock, which holds the test's thread at its
+// \a at-th look at the time until \a window is gone. The driver looks at
+// the time once for each event it makes; held before the event that
+// follows the press, it sends that event after the window has closed, as
+// a user's release can come after the press closed the window.
+class HoldingClock final : public Clock {
+ public:
+  explicit HoldingClock(Clock& clock) : clock_(clock) {}
+
+  // Holds the calling thread at its \a at-th look from now on.
+  void hold_at(int at, Messenger window) {
+    thread_ = std::this_thread::get_id();
+    looks_ = 0;
+    at_ = at;
+    window_ = std::move(window);
+    held_ = false;
+  }
+
+  // Whether the hold came and saw the window gone.
+  [[nodiscard]] bool held() const { return held_; }
+
+  [[nodiscard]] Time now() const override {
+    if (std::this_thread::get_id() == thread_ && ++looks_ == at_) {
+      for (int i = 0; i < 500 && window_.is_valid(); i++) {
+        std::this_thread::sleep_for(10ms);
+      }
+      held_ = !window_.is_valid();
+    }
+    return clock_.now();
+  }
+
+  TimerId schedule(Time when, std::function<void()> action) override {
+    return clock_.schedule(when, std::move(action));
+  }
+
+  bool cancel(TimerId timer) override { return clock_.cancel(timer); }
+
+  [[nodiscard]] std::optional<Time> next_timer() const override {
+    return clock_.next_timer();
+  }
+
+ private:
+  Clock& clock_;
+  std::thread::id thread_;
+  mutable int looks_ = 0;
+  int at_ = 0;
+  Messenger window_;
+  mutable bool held_ = false;
+};
+
+Messenger open_quit_on_press() {
+  auto window = std::make_unique<QuitOnPressWindow>();
+  window->show();
+  return *Looper::run(std::move(window));
+}
 
 Messenger open_form() {
   auto window = std::make_unique<FormWindow>();
@@ -301,6 +376,64 @@ TEST(DriverTest, AWindowThatNeverRunsDoesNotHoldUpTheWait) {
 
   // Then
   EXPECT_TRUE(idle.has_value()) << idle.error().message;
+}
+
+TEST(DriverTest, APressThatClosesTheWindowIsNoError) {
+  // What is tested: key(), click_at() and drag() on a window that quits
+  // when the key or the mouse button goes down; the clock holds the
+  // driver before the event after the press until the window is gone.
+  // Success criteria: All three succeed, the clock saw the window gone
+  // each time, and no window "Press" is left.
+  // Why it matters: An alert closes on Escape, some buttons act on the
+  // press. The release then has no window to go to, as on a window
+  // system; the driver reported "the looper has quit" for input that did
+  // what it should, so tests failed at random under load, and it sent the
+  // release through the platform window, which the closed window may
+  // already have destroyed.
+  //
+  // Given
+  TestEnvironment environment;
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  HoldingClock clock(environment.clock());
+  Clock::set_default(&clock);
+  Application app("application/x-vnd.ngui-driver-press-test");
+  Driver driver(app);
+
+  // When
+  Messenger window = open_quit_on_press();
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  clock.hold_at(2, window);  // the key's down, then its up
+  const auto key = driver.key(keys::escape);
+  const bool key_held = clock.held();
+
+  window = open_quit_on_press();
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  WindowRef ref = driver.window("Press");
+  clock.hold_at(3, window);  // the move there, the down, then the up
+  const auto click = Driver::click_at(ref, {50, 50});
+  const bool click_held = clock.held();
+
+  window = open_quit_on_press();
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  ref = driver.window("Press");
+  clock.hold_at(3, window);  // the move there, the down, then the moves
+  const auto drag = Driver::drag(ref, {20, 20}, {80, 80});
+  const bool drag_held = clock.held();
+
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const bool left = driver.window("Press").is_valid();
+  Clock::set_default(&environment.clock());
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_TRUE(key.has_value()) << key.error().message;
+  EXPECT_TRUE(key_held);
+  EXPECT_TRUE(click.has_value()) << click.error().message;
+  EXPECT_TRUE(click_held);
+  EXPECT_TRUE(drag.has_value()) << drag.error().message;
+  EXPECT_TRUE(drag_held);
+  EXPECT_FALSE(left);
 }
 
 TEST(DriverTest, GoneViewsAndWindowsAnswerWithNothing) {
