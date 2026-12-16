@@ -365,6 +365,45 @@ TEST(LayoutTest, ViewSizesComeFromLayoutAndExplicitSizes) {
   EXPECT_EQ(plain.layout_alignment(), centered_alignment);
 }
 
+TEST(LayoutTest, ExplicitSizesSetBeforeTheOwnerGoToIt) {
+  // What is tested: A layout without owner given an explicit maximum of
+  //   200 × unset, a minimum of 10 × 20, a preferred size of 80 × 40 and a
+  //   left alignment, then set as the layout of a view whose own explicit
+  //   minimum is 50 × unset; then the layout taken back by a second
+  //   set_layout().
+  // Success criteria: The view's explicit maximum is 200 × unset, its
+  //   preferred size 80 × 40, its alignment left; its own minimum width
+  //   wins over the layout's (50 × 20). The layout reports the same. The
+  //   view keeps them when its layout goes.
+  // Why it matters: The usual order of building is to configure a layout,
+  //   then give it to its view; set_layout() dropped every value set
+  //   before (API consistency analysis of 2026-12-16, finding 5).
+  //
+  // Given
+  View owner({0, 0, 100, 50}, "owner");
+  owner.set_explicit_min_size({50, layout::size_unset});
+  auto stack = std::make_unique<StackLayout>();
+  stack->set_explicit_max_size({200, layout::size_unset});
+  stack->set_explicit_min_size({10, 20});
+  stack->set_explicit_preferred_size({80, 40});
+  stack->set_explicit_alignment(
+      {.horizontal = layout::HorizontalAlignment::left,
+       .vertical = layout::VerticalAlignment::unset});
+
+  // When
+  layout::Layout* set = owner.set_layout(std::move(stack));
+  const gfx::Size layout_max = set->max_size();
+  (void)owner.set_layout(std::make_unique<StackLayout>());
+
+  // Then
+  EXPECT_EQ(owner.explicit_max_size(), (gfx::Size{200, layout::size_unset}));
+  EXPECT_EQ(owner.explicit_min_size(), (gfx::Size{50, 20}));
+  EXPECT_EQ(owner.explicit_preferred_size(), (gfx::Size{80, 40}));
+  EXPECT_EQ(owner.explicit_alignment().horizontal,
+            layout::HorizontalAlignment::left);
+  EXPECT_EQ(layout_max, (gfx::Size{200, layout::size_unlimited}));
+}
+
 TEST(LayoutTest, InvalidationReachesTheEnclosingLayouts) {
   // What is tested: A view "outer" whose layout holds "inner", whose own
   // layout holds "leaf"; all laid out; then a new explicit size of leaf;

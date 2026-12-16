@@ -20,7 +20,9 @@ namespace ngui::layout {
 /// A layout with explicit sizes, an alignment, a frame and visibility (Haiku's
 /// BAbstractLayout), the base of the group and grid layouts. With an owner
 /// these are the owner view's explicit sizes, frame and visibility; without one
-/// the layout keeps its own.
+/// the layout keeps its own. NewGUI: the explicit sizes and alignment set
+/// before the layout has an owner go to its first owner where the owner has
+/// none of its own (Haiku dropped them); its visibility does not.
 class LIBNGUI_EXPORT AbstractLayout : public Layout {
  public:
   AbstractLayout();
@@ -86,7 +88,8 @@ class LIBNGUI_EXPORT AbstractLayout : public Layout {
   void set_visible(bool visible) override;
 
  protected:
-  /// Switches between the owner's and its own data.
+  /// Switches between the owner's and its own data; from its own to the
+  /// owner's, it hands its explicit sizes and alignment on (see the class).
   /// \param was The previous owner; nullptr if there was none.
   void owner_changed(View* was) override;
   /// Shows or hides the owner with its ancestors.
