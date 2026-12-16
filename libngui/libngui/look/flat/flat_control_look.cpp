@@ -1917,9 +1917,8 @@ void FlatControlLook::draw_menu_field_background_inside(
   // set clipping constraints to rect
   view->clip_to_rect(rect);
 
-  // frame colors
-  const RgbColor frame_light_color = base;
-  const RgbColor frame_shadow_color = base;
+  // the frame has the base color on every side
+  const RgbColor& frame_color = base;
 
   // indicator background color
   RgbColor indicator_base{};
@@ -1975,7 +1974,7 @@ void FlatControlLook::draw_menu_field_background_inside(
     ellipse_rect.bottom = ellipse_rect.top + ellipse_rect.height() * 2;
 
     // draw the frame (again)
-    view->set_high_color(frame_light_color);
+    view->set_high_color(frame_color);
     view->fill_ellipse(ellipse_rect);
 
     // draw the bevel and background
@@ -2003,17 +2002,8 @@ void FlatControlLook::draw_menu_field_background_inside(
     ellipse_rect.bottom = ellipse_rect.top + ellipse_rect.height() * 2;
 
     // draw the frame (again)
-    if (frame_light_color == frame_shadow_color) {
-      view->set_high_color(frame_light_color);
-      view->fill_ellipse(ellipse_rect);
-    } else {
-      GradientLinear gradient;
-      gradient.add_color(frame_light_color, 0);
-      gradient.add_color(frame_shadow_color, 255);
-      gradient.set_start(right_top_corner.left_top());
-      gradient.set_end(right_top_corner.right_bottom());
-      view->fill_ellipse(ellipse_rect, gradient);
-    }
+    view->set_high_color(frame_color);
+    view->fill_ellipse(ellipse_rect);
 
     // draw the bevel and background
     draw_round_corner_background_right_top(view, right_top_corner, update_rect,
@@ -2041,17 +2031,8 @@ void FlatControlLook::draw_menu_field_background_inside(
     ellipse_rect.top = ellipse_rect.bottom - ellipse_rect.height() * 2;
 
     // draw the frame (again)
-    if (frame_light_color == frame_shadow_color) {
-      view->set_high_color(frame_light_color);
-      view->fill_ellipse(ellipse_rect);
-    } else {
-      GradientLinear gradient;
-      gradient.add_color(frame_light_color, 0);
-      gradient.add_color(frame_shadow_color, 255);
-      gradient.set_start(left_bottom_corner.left_top());
-      gradient.set_end(left_bottom_corner.right_bottom());
-      view->fill_ellipse(ellipse_rect, gradient);
-    }
+    view->set_high_color(frame_color);
+    view->fill_ellipse(ellipse_rect);
 
     // draw the bevel and background
     draw_round_corner_background_left_bottom(view, left_bottom_corner,
@@ -2079,7 +2060,7 @@ void FlatControlLook::draw_menu_field_background_inside(
     ellipse_rect.top = ellipse_rect.bottom - ellipse_rect.height() * 2;
 
     // draw the frame (again)
-    view->set_high_color(frame_shadow_color);
+    view->set_high_color(frame_color);
     view->fill_ellipse(ellipse_rect);
 
     // draw the bevel and background
