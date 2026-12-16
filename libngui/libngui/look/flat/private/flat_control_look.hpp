@@ -264,13 +264,6 @@ class FlatControlLook : public HaikuControlLook {
                                  const RgbColor& base,
                                  look::ControlStateFlags flags);
 
-  static RgbColor edge_light_color(const RgbColor& base, float contrast,
-                                   float brightness,
-                                   look::ControlStateFlags flags);
-  static RgbColor edge_shadow_color(const RgbColor& base, float contrast,
-                                    float brightness,
-                                    look::ControlStateFlags flags);
-
   static RgbColor bevel_light_color(const RgbColor& base,
                                     look::ControlStateFlags flags);
 

@@ -2168,19 +2168,6 @@ void FlatControlLook::draw_menu_field_background_inside(
   view->pop_state();
 }
 
-RgbColor FlatControlLook::edge_light_color(const RgbColor& base,
-                                           float /* contrast*/,
-                                           float /* brightness*/,
-                                           look::ControlStateFlags /* flags*/) {
-  return base;
-}
-
-RgbColor FlatControlLook::edge_shadow_color(
-    const RgbColor& base, float /* contrast*/, float /* brightness*/,
-    look::ControlStateFlags /* flags*/) {
-  return base;
-}
-
 RgbColor FlatControlLook::bevel_light_color(
     const RgbColor& base, look::ControlStateFlags /* flags*/) {
   RgbColor bevel_light_color = tint_color(base, 1.0F);
