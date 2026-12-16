@@ -53,7 +53,8 @@ class LIBNGUI_EXPORT MenuItem : public Invoker {
            std::uint32_t shortcut = 0, ModifierFlags modifiers = {});
   /// An item that opens \a menu; its label is the menu's name (or the marked
   /// item's label).
-  /// \param menu The submenu; the item takes ownership.
+  /// \param menu The submenu; the item takes ownership. nullptr gives a plain
+  /// item without a label.
   /// \param message The message it sends when invoked; the item owns it.
   /// nullptr for none.
   explicit MenuItem(std::unique_ptr<Menu> menu,
