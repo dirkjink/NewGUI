@@ -59,3 +59,8 @@ reason = "Quadratic CPU time in storeAtts for many valueless (#IMPLIED) default 
 id = "CVE-2026-141596"
 ignoreUntil = 2027-02-28
 reason = "NULL pointer dereference in doContent when a handler suspends the parser inside a CDATA section of an internal general entity; NewGUI parses no XML with expat and registers no handlers (Skia's SkXMLParser and Android font parser are not called, vcpkg's libdbus is not shipped), and no expat release fixes it yet (2.11.0 is the last affected one). Assessed 2026-12-02."
+
+[[IgnoredVulns]]
+id = "CVE-2026-154165"
+ignoreUntil = 2027-02-28
+reason = "Out-of-bounds write in doProlog when external entity subparsers share the parent's DTD scaffold; it needs a parser that creates external entity parsers (XML_ExternalEntityParserCreate) with parameter entity parsing on, which nothing linked here does: NewGUI parses no XML with expat, Skia's SkXMLParser and Android font parser (which do neither) are not called, and vcpkg's libdbus is not shipped. No expat release fixes it yet (2.11.0 is the last affected one). Assessed 2026-12-16."
