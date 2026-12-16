@@ -110,7 +110,7 @@ Where a finding has two possible fixes with different classes, both are given.
 | 🟡 P3 | 32 | 4 | 5 | 14 | – | – | 13 |
 | 🟢 P4 | 7 | 2 | 2 | – | 1 | – | 4 |
 | **Total** | **83** | **26** | **12** | **52** | **1** | **–** | **18** |
-| Open questions | 5 | | | | | | |
+| Open questions | 6 (Q1 answered) | | | | | | |
 
 "Verified by the lead" means the lead reviewer read the cited lines. The other findings were read in the source by one reviewer each.
 
@@ -147,7 +147,8 @@ Some findings compare classes of several subsystems and are listed more than onc
 
 ### 🔴 P1 – runtime defects
 
-- [ ] 1. [widgets/menu.cpp:468] {P1} {✔} {Compatibility: **none**}
+- [x] 1. [widgets/menu.cpp:468] {P1} {✔} {Compatibility: **none**}
+  - **Fix:** PR #425 (`fix/api-p1`): the three `add_item()` overloads for a submenu return `false` for `nullptr`, and a `MenuItem` made from a `nullptr` submenu is a plain item. Test `MenuTest.ANullSubmenuIsRefused` (SIGSEGV without the fix).
   - `Menu::add_item(std::unique_ptr<Menu>)` with `nullptr` dereferences a null pointer.
     - What happens: the overload wraps the submenu in `MenuItem(std::unique_ptr<Menu>)` (`widgets/menu.cpp:468-479`), whose `init_menu_data` writes `submenu_->superitem_ = this` unconditionally (`widgets/menu_item.cpp:525-529`).
     - Contrast: the `MenuItem` overload returns `false` for `nullptr` (`widgets/menu.cpp:427`). The documentation of the `Menu` overloads (`widgets/menu.hpp:129-145`) says nothing about `nullptr`.
@@ -155,7 +156,8 @@ Some findings compare classes of several subsystems and are listed more than onc
     - Impact: crash (SIGSEGV).
   - Fix: return `false` for `nullptr` in all three `Menu` overloads before building the item; guard `init_menu_data` as well. No declaration changes, and `false` is what the sibling overload already documents.
 
-- [ ] 2. [widgets/channel_control.cpp:74] {P1} {✔} {Compatibility: **none** (vector) / **behavior** (clamp)}
+- [x] 2. [widgets/channel_control.cpp:74] {P1} {✔} {Compatibility: **none** (vector) / **behavior** (clamp)}
+  - **Fix:** PR #425 (`fix/api-p1`), option B (**behavior**): the `ChannelSlider` constructors clamp the channels to 0 ... 32, and `set_channel_count()` accepts `max_channel_count()`. Option A failed because the masks would have needed `std::unique_ptr<bool[]>`, which clang-tidy's C-array checks refuse. Test `ChannelSliderTest.TheConstructorsKeepToThirtyTwoChannels` (`std::out_of_range` without the fix).
   - `ChannelSlider` with more than 32 channels reads past a `std::array<bool, 32>` or throws `std::out_of_range` from a mouse handler.
     - The capacity mismatch:
       - The `ChannelControl` constructors accept any channel count (`widgets/channel_control.cpp:74-91`, only `std::max(count, 0)`).
@@ -170,14 +172,16 @@ Some findings compare classes of several subsystems and are listed more than onc
   - Fix, option B: clamp the count in the constructor to `max_channel_count()`. This is the **behavior** class, because a slider created with 40 channels then has 32.
   - Fix, in both options: make `set_channel_count` accept `count == max_channel_count()`. This is **behavior**: a call that failed now succeeds.
 
-- [ ] 3. [widgets/slider.cpp:85] {P1} {✔} {Compatibility: **behavior**}
+- [x] 3. [widgets/slider.cpp:85] {P1} {✔} {Compatibility: **behavior**}
+  - **Fix:** PR #425 (`fix/api-p1`): the constructors swap reversed limits (decided 2026-12-16); `set_limits()` keeps refusing them. Test `SliderTest.TheConstructorsSwapReversedLimits`.
   - The `Slider` constructors store `min_value > max_value` unchecked, although `set_limits` refuses that pair (`widgets/slider.cpp:907-908`).
     - `value_for_point` (`:390`) and `set_position` (`:400`) then call `std::clamp(v, min, max)` with `lo > hi`, which is undefined behavior: a precondition of `std::clamp`. libstdc++ checks it only with `_GLIBCXX_ASSERTIONS`, which no preset sets.
     - Triggering condition: a slider constructed with reversed limits (for example a "high to low" scale), then any mouse click or `set_position`.
     - Impact: undefined behavior; in practice a value outside both limits.
   - Fix: normalize in the constructors as the setter does. Either swap the limits, or keep the previous valid pair as `set_limits` does (then only the default 0..100 is available, which is worse). Both are **behavior**: a slider built with reversed limits gets a different range.
 
-- [ ] 4. [widgets/slider.cpp:209] {P1} {✔} {Compatibility: **behavior**}
+- [x] 4. [widgets/slider.cpp:209] {P1} {✔} {Compatibility: **behavior**}
+  - **Fix:** PR #425 (`fix/api-p1`): `Slider::key_down()` passes the keys it does not handle to `View::key_down()`, as `ChannelSlider` and `ColorControl` do. Test `SliderTest.SpaceAndEnterLeaveTheValue` (value 1 and five invocations without the fix; Q1 answered).
   - Enter or Space on a focused `Slider` sets its value to 0 or 1 and sends the message.
     - Cause: `Slider::key_down` passes every key it does not handle to `Control::key_down` (`widgets/slider.cpp:209`). That function toggles the value between `control_off` and `control_on` and invokes (`control.cpp:95-104`).
     - Contrast: `ChannelSlider` (`widgets/channel_slider.cpp:262`), `ColorControl` (`widgets/color_control.cpp:746`), `ColorWell`, `Switch` and `CheckBox` bypass `Control::key_down` exactly for this reason. ADR-012 lists the deviation only for `ChannelSlider`.
@@ -186,7 +190,8 @@ Some findings compare classes of several subsystems and are listed more than onc
     - Impact: wrong data. The user's setting is replaced by 0 or 1 and sent to the application.
   - Fix: handle Enter and Space in `Slider::key_down`, either as "invoke with the current value" or by passing them to `View::key_down`; mark the deviation in ADR-012. This is **behavior**: the key no longer changes the value.
 
-- [ ] 5. [layout/abstract_layout.cpp:231] {P1} {✔} {Compatibility: **behavior**}
+- [x] 5. [layout/abstract_layout.cpp:231] {P1} {✔} {Compatibility: **behavior**}
+  - **Fix:** PR #425 (`fix/api-p1`): from its own proxy to its first owner, the layout hands its explicit sizes and alignment on, where the owner has none of its own; visibility stays the owner's. Test `LayoutTest.ExplicitSizesSetBeforeTheOwnerGoToIt`.
   - Explicit sizes, alignment and visibility set on a layout before it gets an owner are lost.
     - Cause: `AbstractLayout::owner_changed` replaces the `DataProxy` that holds them with a new `ViewProxy`, and the reverse when the owner goes (`layout/abstract_layout.cpp:231-237`). The header (`layout/abstract_layout.hpp:21-23`) says only that the owner's values are used.
     - Triggering condition: the usual order of building:
@@ -201,7 +206,8 @@ Some findings compare classes of several subsystems and are listed more than onc
     - Impact: wrong layout, silently. The explicit size never takes effect.
   - Fix: when the owner changes, copy the values that were set from the old proxy into the new one (the owner's own explicit values take precedence or are merged; to be decided). This is **behavior**: values that were dropped now take effect.
 
-- [ ] 6. [messenger.cpp:123] {P1} {Compatibility: **behavior**}
+- [x] 6. [messenger.cpp:123] {P1} {Compatibility: **behavior**}
+  - **Fix:** PR #425 (`fix/api-p1`): a synchronous `send_message()` to a looper that was not started returns `not_found` at once (decided 2026-12-16), with or without a time limit. `wait_for_looper_quit()` is unchanged: a looper that never ran also ends when its owner destroys it. Test `MessengerTest.ALooperThatWasNotStartedAnswersNothing` (hangs without the fix).
   - A synchronous `Messenger::send_message(msg, reply, timeout)` or `wait_for_looper_quit` with `infinite_timeout` to a looper that has not been run yet blocks until that looper is destroyed.
     - Cause: the guard rejects only a call from the target's own thread, through `port->thread()` (`messenger.cpp:123`, `:152`; the reviewer cites `:290`/`:319` in the overloads). The thread is not set before `run()`.
     - The application itself guards this case internally with `port->has_started()` (`application.cpp:641`); the public API has no such check.
@@ -829,11 +835,12 @@ Some findings compare classes of several subsystems and are listed more than onc
 
 ### ❔ Open questions
 
-- Q1. Does `Slider::key_up` (`widgets/slider.cpp:228`) invoke a second time after the Enter or Space of finding 4?
+- Q1. Does `Slider::key_up` (`widgets/slider.cpp:228`) invoke a second time after the Enter or Space of finding 4? **Answered (PR #425):** yes. Each press and each release invoked, five times for Space and Enter after one change by End.
 - Q2. Does an open menu go stale after `set_command_key` (finding 53)?
 - Q3. Does Haiku's `ListView::Select(index, extend = true)` select several items in single-selection mode (finding 30)? If yes, the finding is a deviation to be decided, not an unmarked one.
 - Q4. Haiku's `Show()`/`Hide()` count: can the level go negative in Haiku (show, show, hide)? `Window::show()` and `View::show()` stop at level 0, so "nested, as in Haiku" may be inaccurate.
 - Q5. Is the restart in `enable_remote_control` (finding 10) intentional because of the shared endpoint path?
+- Q6. (Added 2026-12-16 with PR #425.) `Slider::key_up()` invokes whenever the thumb moved since the last key changed the value, also after a programmatic `set_value()` (`initial_location_` is not updated there): `set_value(40)` followed by the release of any key sends the message. Haiku does the same. Is this to be kept?
 
 ---
 
