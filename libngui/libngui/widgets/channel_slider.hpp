@@ -36,8 +36,9 @@ namespace ngui::widgets {
 /// ThumbFor() (Haiku drew through the look too and used them only for
 /// their size: 12 × 15 pixels, 15 × 12 lying; draw_thumb() and
 /// thumb_frame_for() are the hooks here); no backing bitmap; Space and Enter
-/// do not set the current channel to 0 or 1 (Control::key_down()). Sizes are
-/// pixel counts, one more than Haiku's. No archiving.
+/// do not set the current channel to 0 or 1 (Control::key_down()); the
+/// constructors clamp the channels to 32, set_channel_count() accepts 32.
+/// Sizes are pixel counts, one more than Haiku's. No archiving.
 class LIBNGUI_EXPORT ChannelSlider : public ChannelControl {
  public:
   /// Sliders at \a area, vertical if it is higher than wide.
@@ -47,7 +48,7 @@ class LIBNGUI_EXPORT ChannelSlider : public ChannelControl {
   /// \param model The message it sends when it is used; the control owns it.
   /// nullptr for none.
   /// \param channels The number of channels, each with limits 0 and 100 and
-  /// value 0.
+  /// value 0; from 0 to max_channel_count() (32), others are clamped.
   /// \param resize_mode How it follows its parent's size (resizing_mode()).
   /// \param flags What it asks of its window (flags()).
   ChannelSlider(gfx::Rect area, std::string_view name, std::string_view label,
@@ -62,7 +63,7 @@ class LIBNGUI_EXPORT ChannelSlider : public ChannelControl {
   /// nullptr for none.
   /// \param orientation Horizontal or vertical sliders.
   /// \param channels The number of channels, each with limits 0 and 100 and
-  /// value 0.
+  /// value 0; from 0 to max_channel_count() (32), others are clamped.
   /// \param resize_mode How it follows its parent's size (resizing_mode()).
   /// \param flags What it asks of its window (flags()).
   ChannelSlider(gfx::Rect area, std::string_view name, std::string_view label,
@@ -77,7 +78,7 @@ class LIBNGUI_EXPORT ChannelSlider : public ChannelControl {
   /// nullptr for none.
   /// \param orientation Horizontal or vertical sliders.
   /// \param channels The number of channels, each with limits 0 and 100 and
-  /// value 0.
+  /// value 0; from 0 to max_channel_count() (32), others are clamped.
   /// \param flags What it asks of its window (flags()).
   ChannelSlider(std::string_view name, std::string_view label,
                 std::unique_ptr<Message> model, layout::Orientation orientation,

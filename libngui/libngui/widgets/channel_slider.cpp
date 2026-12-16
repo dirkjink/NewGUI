@@ -78,6 +78,13 @@ constexpr gfx::Size horizontal_thumb{15, 12};
 
 constexpr std::size_t max_channels = 32;
 
+// NewGUI: the channels the constructors make, at most max_channels; the
+// masks of a drag hold that many (Haiku took any count).
+std::int32_t slider_channels(std::int32_t channels) {
+  return std::clamp(channels, std::int32_t{0},
+                    static_cast<std::int32_t>(max_channels));
+}
+
 }  // namespace
 
 ChannelSlider::ChannelSlider(gfx::Rect area, std::string_view name,
@@ -85,8 +92,8 @@ ChannelSlider::ChannelSlider(gfx::Rect area, std::string_view name,
                              std::unique_ptr<Message> model,
                              std::int32_t channels, ResizingMode resize_mode,
                              ViewFlags flags)
-    : ChannelControl(area, name, label, std::move(model), channels, resize_mode,
-                     flags) {
+    : ChannelControl(area, name, label, std::move(model),
+                     slider_channels(channels), resize_mode, flags) {
   init_data();
 }
 
@@ -96,8 +103,8 @@ ChannelSlider::ChannelSlider(gfx::Rect area, std::string_view name,
                              layout::Orientation orientation,
                              std::int32_t channels, ResizingMode resize_mode,
                              ViewFlags flags)
-    : ChannelControl(area, name, label, std::move(model), channels, resize_mode,
-                     flags) {
+    : ChannelControl(area, name, label, std::move(model),
+                     slider_channels(channels), resize_mode, flags) {
   init_data();
   set_orientation(orientation);
 }
@@ -106,7 +113,8 @@ ChannelSlider::ChannelSlider(std::string_view name, std::string_view label,
                              std::unique_ptr<Message> model,
                              layout::Orientation orientation,
                              std::int32_t channels, ViewFlags flags)
-    : ChannelControl(name, label, std::move(model), channels, flags) {
+    : ChannelControl(name, label, std::move(model), slider_channels(channels),
+                     flags) {
   init_data();
   set_orientation(orientation);
 }

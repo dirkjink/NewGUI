@@ -270,7 +270,8 @@ std::int32_t ChannelControl::count_channels() const {
 
 std::expected<void, Error> ChannelControl::set_channel_count(
     std::int32_t count) {
-  if (count < 0 || count >= max_channel_count()) {
+  // NewGUI: max_channel_count() itself too (Haiku refused it)
+  if (count < 0 || count > max_channel_count()) {
     return failure(ErrorCode::out_of_range, "too many channels");
   }
 
