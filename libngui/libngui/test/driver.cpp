@@ -105,6 +105,18 @@ std::string four_characters(std::uint32_t what) {
   return text;
 }
 
+// The result of sending what follows a press (the release, the moves of a
+// drag): a press that closed its window (a button that acts on the press,
+// Escape in an alert) leaves them nobody to go to, as on a window system,
+// where they go nowhere. The window's looper has quit then, which is no
+// error of the input.
+std::expected<void, Error> after_press(std::expected<void, Error> sent) {
+  if (!sent.has_value() && sent.error().code == ErrorCode::not_found) {
+    return {};
+  }
+  return sent;
+}
+
 }  // namespace
 
 // #pragma mark - TestEnvironment
@@ -598,15 +610,16 @@ std::expected<void, Error> Driver::click(const ViewRef& view,
   const gfx::Point middle{(frame->x0 + frame->x1) / 2,
                           (frame->y0 + frame->y1) / 2};
   window->activate();
-  if (auto moved = mouse(window, msg_mouse_moved, middle, 0, 0);
+  const InputTarget target = input_target(*window);
+  if (auto moved = mouse(target, msg_mouse_moved, middle, 0, 0);
       !moved.has_value()) {
     return moved;
   }
-  if (auto down = mouse(window, msg_mouse_down, middle, buttons, clicks);
+  if (auto down = mouse(target, msg_mouse_down, middle, buttons, clicks);
       !down.has_value()) {
     return down;
   }
-  return mouse(window, msg_mouse_up, middle, 0, 0);
+  return after_press(mouse(target, msg_mouse_up, middle, 0, 0));
 }
 
 std::expected<void, Error> Driver::click_at(const WindowRef& window_ref,
@@ -620,15 +633,16 @@ std::expected<void, Error> Driver::click_at(const WindowRef& window_ref,
   if (!window->is_popup()) {
     window->activate();
   }
-  if (auto moved = mouse(window, msg_mouse_moved, where, 0, 0);
+  const InputTarget target = input_target(*window);
+  if (auto moved = mouse(target, msg_mouse_moved, where, 0, 0);
       !moved.has_value()) {
     return moved;
   }
-  if (auto down = mouse(window, msg_mouse_down, where, buttons, clicks);
+  if (auto down = mouse(target, msg_mouse_down, where, buttons, clicks);
       !down.has_value()) {
     return down;
   }
-  return mouse(window, msg_mouse_up, where, 0, 0);
+  return after_press(mouse(target, msg_mouse_up, where, 0, 0));
 }
 
 std::expected<void, Error> Driver::drag(const WindowRef& window_ref,
@@ -641,11 +655,12 @@ std::expected<void, Error> Driver::drag(const WindowRef& window_ref,
   if (!window->is_popup()) {
     window->activate();
   }
-  if (auto moved = mouse(window, msg_mouse_moved, from, 0, 0);
+  const InputTarget target = input_target(*window);
+  if (auto moved = mouse(target, msg_mouse_moved, from, 0, 0);
       !moved.has_value()) {
     return moved;
   }
-  if (auto down = mouse(window, msg_mouse_down, from, 1, 1);
+  if (auto down = mouse(target, msg_mouse_down, from, 1, 1);
       !down.has_value()) {
     return down;
   }
@@ -654,12 +669,12 @@ std::expected<void, Error> Driver::drag(const WindowRef& window_ref,
     const float t = static_cast<float>(i) / static_cast<float>(steps);
     const gfx::Point at{from.x + ((to.x - from.x) * t),
                         from.y + ((to.y - from.y) * t)};
-    if (auto moved = mouse(window, msg_mouse_moved, at, 1, 0);
+    if (auto moved = mouse(target, msg_mouse_moved, at, 1, 0);
         !moved.has_value()) {
-      return moved;
+      return after_press(moved);
     }
   }
-  return mouse(window, msg_mouse_up, to, 0, 0);
+  return after_press(mouse(target, msg_mouse_up, to, 0, 0));
 }
 
 std::expected<void, Error> Driver::scroll(const ViewRef& view, float dx,
@@ -674,7 +689,8 @@ std::expected<void, Error> Driver::scroll(const ViewRef& view, float dx,
   }
   const gfx::Point middle{(frame->x0 + frame->x1) / 2,
                           (frame->y0 + frame->y1) / 2};
-  if (auto moved = mouse(window, msg_mouse_moved, middle, 0, 0);
+  const InputTarget target = input_target(*window);
+  if (auto moved = mouse(target, msg_mouse_moved, middle, 0, 0);
       !moved.has_value()) {
     return moved;
   }
@@ -682,7 +698,7 @@ std::expected<void, Error> Driver::scroll(const ViewRef& view, float dx,
   (void)wheel.add_int64("when", Clock::get_default().now().count());
   (void)wheel.add_float("be:wheel_delta_x", dx);
   (void)wheel.add_float("be:wheel_delta_y", dy);
-  return window->send(wheel);
+  return send_event(target, wheel);
 }
 
 std::expected<void, Error> Driver::type(const ViewRef& view,
@@ -698,6 +714,7 @@ std::expected<void, Error> Driver::type(std::string_view text) {
   if (window == nullptr) {
     return failure(ErrorCode::not_found, "no window to type into");
   }
+  const InputTarget target = input_target(*window);
   // a key per character: a lead byte and its continuation bytes
   std::size_t i = 0;
   while (i < text.size()) {
@@ -706,7 +723,7 @@ std::expected<void, Error> Driver::type(std::string_view text) {
            (static_cast<unsigned char>(text[end]) & 0xc0) == 0x80) {
       end++;
     }
-    if (auto sent = send_key(window, text.substr(i, end - i), {});
+    if (auto sent = send_key(target, text.substr(i, end - i), {});
         !sent.has_value()) {
       return sent;
     }
@@ -720,7 +737,7 @@ std::expected<void, Error> Driver::key(char key, ModifierFlags modifiers) {
   if (window == nullptr) {
     return failure(ErrorCode::not_found, "no window for the key");
   }
-  return send_key(window, std::string_view(&key, 1), modifiers);
+  return send_key(input_target(*window), std::string_view(&key, 1), modifiers);
 }
 
 platform::HeadlessWindow* Driver::platform_window(
@@ -818,7 +835,7 @@ platform::HeadlessWindow* Driver::key_window() const {
 
 // A key down and up, as SdlEvents.cpp makes them: "key" 0 (no scan code),
 // the bytes and modifiers.
-std::expected<void, Error> Driver::send_key(platform::HeadlessWindow* window,
+std::expected<void, Error> Driver::send_key(const InputTarget& target,
                                             std::string_view bytes,
                                             ModifierFlags modifiers) {
   for (const std::uint32_t what : {msg_key_down, msg_key_up}) {
@@ -831,29 +848,46 @@ std::expected<void, Error> Driver::send_key(platform::HeadlessWindow* window,
     if (what == msg_key_down) {
       (void)key.add_int32("be:key_repeat", 0);
     }
-    if (auto sent = window->send(key); !sent.has_value()) {
+    if (what == msg_key_up) {
+      return after_press(send_event(target, key));
+    }
+    if (auto sent = send_event(target, key); !sent.has_value()) {
       return sent;
     }
   }
   return {};
 }
 
+Driver::InputTarget Driver::input_target(
+    const platform::HeadlessWindow& window) {
+  return {.window = window.target(),
+          .content_offset = window.frame_layout().content_offset};
+}
+
+// As HeadlessWindow::send(): an event of the platform, for Record & Replay.
+std::expected<void, Error> Driver::send_event(const InputTarget& target,
+                                              const Message& message) {
+  Message event(message);
+  ngui::details::PlatformEventMark::set(event);
+  return target.window.send_message(event);
+}
+
 // A mouse message as SdlEvents.cpp makes it.
-std::expected<void, Error> Driver::mouse(platform::HeadlessWindow* window,
+std::expected<void, Error> Driver::mouse(const InputTarget& target,
                                          std::uint32_t what, gfx::Point where,
                                          std::int32_t buttons,
                                          std::int32_t clicks) {
   Message message(what);
   (void)message.add_int64("when", Clock::get_default().now().count());
   // in the window: with a frame NewGUI draws, the content lies inside it
-  const gfx::Point offset = window->frame_layout().content_offset;
+  const gfx::Point offset = target.content_offset;
   (void)message.add_point("where", {where.x + offset.x, where.y + offset.y});
   (void)message.add_int32("buttons", buttons);
   (void)message.add_int32("modifiers", 0);
   if (what == msg_mouse_down) {
     (void)message.add_int32("clicks", clicks);
   }
-  return window->send(message);
+  return send_event(target, message);
 }
 
 // What keeps the application busy, for a wait_for_idle() that times out.

@@ -26,6 +26,7 @@
 #include <libngui/clock.hpp>
 #include <libngui/error.hpp>
 #include <libngui/export_testkit.hpp>
+#include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/messenger.hpp>
@@ -294,6 +295,8 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
   /// Moves the mouse to the middle of \a view, presses and releases \a buttons,
   /// as a click of the user; its window is activated first, as a window system
   /// does. not_found if the view is gone.
+  /// A press that closes the window (a button that acts on the press) is a
+  /// success: its release goes nowhere, as on a window system.
   /// \param view The view to click.
   /// \param buttons The pressed mouse buttons as a bit mask: 1 the primary, 2
   /// the secondary, 4 the tertiary button.
@@ -304,6 +307,8 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
                                    std::int32_t buttons = 1,
                                    std::int32_t clicks = 1);
   /// A click at \a where in \a window (a popup's own coordinates for a popup).
+  /// A press that closes the window (a button that acts on the press) is a
+  /// success: its release goes nowhere, as on a window system.
   /// \param window The window or popup to click in; a window that is no popup
   /// is activated first.
   /// \param where The mouse position, in the window's coordinates.
@@ -316,7 +321,8 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
                                              gfx::Point where,
                                              std::int32_t buttons = 1,
                                              std::int32_t clicks = 1);
-  /// Presses at \a from, moves in \a steps to \a to, releases.
+  /// Presses at \a from, moves in \a steps to \a to, releases. A press that
+  /// closes the window is a success: the moves and the release go nowhere.
   /// \param window The window or popup to drag in; a window that is no popup is
   /// activated first.
   /// \param from Where the primary button is pressed, in the window's
@@ -349,7 +355,8 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
   std::expected<void, Error> type(std::string_view text);
   /// Presses and releases a key of InterfaceDefs.h's keys (keys::tab,
   /// keys::enter, an arrow, ...) or a character, with \a modifiers, in the
-  /// active window.
+  /// active window. A key that closes the window as it goes down (Escape in
+  /// an alert) is a success: its release goes nowhere, as on a window system.
   /// \param key A key of keys (keys::tab, keys::enter ...) or a character.
   /// \param modifiers The modifier keys held down.
   /// \return Nothing on success; ErrorCode::not_found without an active window,
@@ -390,14 +397,25 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
   [[nodiscard]] platform::HeadlessWindow* platform_window(
       const Messenger& target) const;
   [[nodiscard]] platform::HeadlessWindow* key_window() const;
-  static std::expected<void, Error> send_key(platform::HeadlessWindow* window,
+  // Where input goes: the window's looper and where its content starts in
+  // the platform window. Taken before the first event, so that the events
+  // after a press that closed the window do not reach for its platform
+  // window, which goes with it.
+  struct InputTarget {
+    Messenger window;
+    gfx::Point content_offset{};
+  };
+  static InputTarget input_target(const platform::HeadlessWindow& window);
+  static std::expected<void, Error> send_event(const InputTarget& target,
+                                               const Message& message);
+  static std::expected<void, Error> send_key(const InputTarget& target,
                                              std::string_view bytes,
                                              ModifierFlags modifiers);
   std::expected<void, Error> replay_event(
       const remote::RecordedEvent& event,
       const std::vector<std::uint64_t>& start_serials,
       std::uint64_t first_new_serial);
-  static std::expected<void, Error> mouse(platform::HeadlessWindow* window,
+  static std::expected<void, Error> mouse(const InputTarget& target,
                                           std::uint32_t what, gfx::Point where,
                                           std::int32_t buttons,
                                           std::int32_t clicks);
