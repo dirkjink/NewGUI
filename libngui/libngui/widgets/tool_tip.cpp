@@ -352,8 +352,6 @@ View* details::ToolTipPopup::popup() const { return view_; }
 
 const View* details::ToolTipPopup::owner() const { return owner_; }
 
-bool details::ToolTipPopup::is_hidden() const { return hidden_; }
-
 namespace {
 
 // The height of a tip of \a width at \a where: cut to the room above or

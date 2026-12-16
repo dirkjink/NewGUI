@@ -73,7 +73,6 @@ class ToolTipPopup {
 
   [[nodiscard]] View* popup() const;
   [[nodiscard]] const View* owner() const;
-  [[nodiscard]] bool is_hidden() const;
 
  private:
   void reset_frame(gfx::Point where);
