@@ -20,6 +20,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -106,6 +107,19 @@ class BusyLooper : public Looper {
 };
 
 // Opens the form on the application's platform.
+// A window that takes 200 ms to go: its destructor waits before
+// Window's takes it out of the application.
+class SlowToGoWindow : public Window {
+ public:
+  SlowToGoWindow() : Window({100, 100, 300, 200}, "Slow", WindowLook::titled) {}
+  ~SlowToGoWindow() override { std::this_thread::sleep_for(200ms); }
+
+  SlowToGoWindow(const SlowToGoWindow&) = delete;
+  SlowToGoWindow& operator=(const SlowToGoWindow&) = delete;
+  SlowToGoWindow(SlowToGoWindow&&) = delete;
+  SlowToGoWindow& operator=(SlowToGoWindow&&) = delete;
+};
+
 Messenger open_form() {
   auto window = std::make_unique<FormWindow>();
   window->show();
@@ -224,6 +238,69 @@ TEST(DriverTest, IdleWaitsForTimersAndReportsWhatIsBusy) {
   EXPECT_EQ(before, "0");
   EXPECT_TRUE(advanced.has_value());
   EXPECT_EQ(after, "1");
+}
+
+TEST(DriverTest, IdleWaitsUntilAQuitWindowIsGone) {
+  // What is tested: A shown window whose destructor takes 200 ms is asked
+  // to quit (without waiting for it); then wait_for_idle().
+  // Success criteria: wait_for_idle() succeeds, and afterwards the
+  // window is gone: driver.window("Slow") is invalid.
+  // Why it matters: The looper's queue closes when its loop ends, before
+  // the window is destroyed; wait_for_idle() took the closed queue as
+  // idle and returned while the window was still there, so a test that
+  // looked for the next window found the old one.
+  //
+  // Given
+  const TestEnvironment environment;
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  Application app("application/x-vnd.ngui-driver-quit-test");
+  Driver driver(app);
+  auto slow = std::make_unique<SlowToGoWindow>();
+  slow->show();
+  const Messenger window = *Looper::run(std::move(slow));
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const bool shown = driver.window("Slow").is_valid();
+
+  // When
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
+  const auto idle = driver.wait_for_idle();
+  const bool left = driver.window("Slow").is_valid();
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_TRUE(shown);
+  EXPECT_TRUE(idle.has_value());
+  EXPECT_FALSE(left);
+}
+
+TEST(DriverTest, AWindowThatNeverRunsDoesNotHoldUpTheWait) {
+  // What is tested: A window made and shown but never run (its looper
+  // has no thread), next to a running form; then wait_for_idle() with a
+  // timeout of 1 s.
+  // Success criteria: wait_for_idle() succeeds.
+  // Why it matters: Nothing ever handles the messages of a looper that
+  // does not run; counting them as work to wait for made every later
+  // wait of the test run into its timeout.
+  //
+  // Given
+  const TestEnvironment environment;
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  Application app("application/x-vnd.ngui-driver-unrun-test");
+  Driver driver(app);
+  const Messenger form = open_form();
+  Window unrun({100, 100, 300, 200}, "Unrun", WindowLook::titled);
+  unrun.show();
+
+  // When
+  const auto idle = driver.wait_for_idle(1s);
+  (void)form.send_message(msg_quit_requested);
+  (void)form.wait_for_looper_quit(5s);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_TRUE(idle.has_value()) << idle.error().message;
 }
 
 TEST(DriverTest, GoneViewsAndWindowsAnswerWithNothing) {

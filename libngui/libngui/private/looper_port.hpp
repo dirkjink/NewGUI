@@ -56,11 +56,14 @@ class LooperPort {
     bool dispatching = false;
     std::uint32_t handling = 0;          // the what in hand while dispatching
     std::vector<std::uint32_t> waiting;  // the what of each queued message
+    bool ending = false;  // its loop ended, the looper is not destroyed yet
   };
 
   // A new port, known to states() while it lives.
   static std::shared_ptr<LooperPort> create();
-  // The open ports, of loopers running or about to.
+  // The ports of loopers that were started (Looper::run(), Application::run())
+  // and are not destroyed yet: their windows are still there. A looper that
+  // never runs is left out, nothing ever handles its messages.
   LIBNGUI_EXPORT static std::vector<State> states();
   // Grows with every message pushed and every one dispatched: unchanged
   // over a look at all states(), nothing happened in between.

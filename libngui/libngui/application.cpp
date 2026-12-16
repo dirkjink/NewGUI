@@ -458,6 +458,12 @@ int Application::run() {
   if (!init_check().has_value()) {
     return 1;
   }
+  // Started from here, before the messages below are posted: the test
+  // kit's wait_for_idle() waits only for loopers that run.
+  if (const std::shared_ptr<details::LooperPort> port =
+          Messenger(this).port_.lock()) {
+    port->set_started(true);
+  }
   if (!arguments_.empty()) {
     Message arguments(msg_argv_received);
     (void)arguments.add_int32("argc",

@@ -73,12 +73,14 @@ std::vector<LooperPort::State> LooperPort::states() {
   std::vector<State> states;
   for (const std::shared_ptr<LooperPort>& port : ports) {
     const std::scoped_lock lock(port->lock_);
-    // a closed looper takes no part; one that has not started yet does,
-    // with the messages it will handle
-    if (port->closed_) {
+    // A looper that never runs takes no part (its owner destroys it); one
+    // whose loop ended does until it is destroyed (finish()), a window with
+    // it.
+    if (!port->started_ || port->done_) {
       continue;
     }
     State state;
+    state.ending = port->closed_;
     state.name = port->name_;
     state.queued = port->queue_.size();
     state.dispatching = port->dispatching_;

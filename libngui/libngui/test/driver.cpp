@@ -454,7 +454,7 @@ std::expected<void, Error> Driver::wait_for_idle(
     bool idle = platform_->is_idle();
     for (const ngui::details::LooperPort::State& state :
          ngui::details::LooperPort::states()) {
-      idle = idle && state.queued == 0 && !state.dispatching;
+      idle = idle && state.queued == 0 && !state.dispatching && !state.ending;
     }
     const std::optional<Clock::Time> next = Clock::get_default().next_timer();
     idle = idle && (!next.has_value() || *next > Clock::get_default().now());
@@ -861,10 +861,13 @@ std::string Driver::report() const {
   std::ostringstream report;
   for (const ngui::details::LooperPort::State& state :
        ngui::details::LooperPort::states()) {
-    if (state.queued == 0 && !state.dispatching) {
+    if (state.queued == 0 && !state.dispatching && !state.ending) {
       continue;
     }
     report << "  looper \"" << state.name << "\":";
+    if (state.ending) {
+      report << " ending;";
+    }
     if (state.dispatching) {
       report << " handling " << four_characters(state.handling) << ";";
     }
