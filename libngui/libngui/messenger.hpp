@@ -96,7 +96,9 @@ class LIBNGUI_EXPORT Messenger {
       const Message& message, const Messenger& reply_to) const;
   /// Sends a copy of \a message and waits for the reply, msg_no_reply if the
   /// message is destroyed unanswered. timed_out after \a reply_timeout;
-  /// invalid_argument on the target's own thread, where it would deadlock.
+  /// invalid_argument on the target's own thread, where it would deadlock;
+  /// NewGUI: not_found at once if the target was not started (Looper::run(),
+  /// Application::run()), since nothing would answer (Haiku waits).
   /// \param message The message to send; a copy is sent.
   /// \param reply Receives the reply (msg_no_reply if there is none); must
   /// not be nullptr.
@@ -104,7 +106,8 @@ class LIBNGUI_EXPORT Messenger {
   /// for no limit.
   /// \return Nothing once \a reply is filled in; ErrorCode::invalid_argument
   /// for a nullptr \a reply or on the target's thread, ErrorCode::not_found
-  /// if the looper is gone, ErrorCode::timed_out without a reply in time.
+  /// if the looper is gone or was not started, ErrorCode::timed_out without a
+  /// reply in time.
   std::expected<void, Error> send_message(
       const Message& message, Message* reply,
       std::chrono::microseconds reply_timeout = infinite_timeout) const;

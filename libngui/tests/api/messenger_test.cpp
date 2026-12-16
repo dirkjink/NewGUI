@@ -483,6 +483,40 @@ TEST(MessengerTest, ForwardingAndWaitingRefuseWhatTheyCannotDo) {
             "looper:" + std::to_string(msg_forwarded));
 }
 
+TEST(MessengerTest, ALooperThatWasNotStartedAnswersNothing) {
+  // What is tested: Synchronous sends, without and with a time limit, to
+  //   a looper that was made on this thread and not started; then the
+  //   looper run and the same send.
+  // Success criteria: Both sends return not_found at once. Once it runs,
+  //   the looper answers (msg_no_reply, it has no handler for the
+  //   message).
+  // Why it matters: The send without a time limit waited until the
+  //   looper was destroyed, for ever on the thread that was to start it
+  //   (API consistency analysis of 2026-12-16, finding 6).
+  //
+  // Given
+  auto idle = std::make_unique<Looper>("idle");
+  const Messenger target(idle.get());
+
+  // When
+  Message unanswered;
+  const auto without_limit = target.send_message(Message(msg_ask), &unanswered);
+  const auto with_limit =
+      target.send_message(Message(msg_ask), &unanswered, 5s);
+  ASSERT_TRUE(Looper::run(std::move(idle)).has_value());
+  Message answered;
+  const auto running = target.send_message(Message(msg_ask), &answered, 5s);
+  quit_and_wait(target);
+
+  // Then
+  ASSERT_FALSE(without_limit.has_value());
+  EXPECT_EQ(without_limit.error().code, ErrorCode::not_found);
+  ASSERT_FALSE(with_limit.has_value());
+  EXPECT_EQ(with_limit.error().code, ErrorCode::not_found);
+  EXPECT_TRUE(running.has_value());
+  EXPECT_EQ(answered.what, msg_no_reply);
+}
+
 TEST(MessengerTest, AReplyAfterTheSenderGaveUpIsRefused) {
   // What is tested: A looper that holds msg_ask until the test lets it
   // go; the test sends msg_ask waiting 1 ms for the reply, then lets the
