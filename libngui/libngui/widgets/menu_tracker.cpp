@@ -18,7 +18,7 @@
  *   mouse rests in a navigation area, a tick re-evaluates it after Haiku's
  *   timeout of one second (on Clock::get_default()).
  * - The keys go to the deepest open menu, else to the bar (Haiku's
- *   app_server gave them to the frontmost menu window): BMenu::key_down()
+ *   app_server gave them to the frontmost menu window): BMenu::KeyDown()
  *   is evaluated here. While the keyboard navigates (Haiku's
  *   MENU_STATE_KEY_TO_SUBMENU), the mouse outside the menus does not
  *   deselect; the mouse over an item takes over again.

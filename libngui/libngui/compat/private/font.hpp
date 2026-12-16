@@ -27,7 +27,7 @@ struct FontHeight {
 class Font {
  public:
   Font();
-  // Without metrics until GetFont() fills it, as in
+  // Without metrics until CompatView::get_font() fills it, as Haiku's
   // `BFont font; view->GetFont(&font);`.
   Font(const text::TextSystem& text,
        text::FontRole role = text::FontRole::plain);

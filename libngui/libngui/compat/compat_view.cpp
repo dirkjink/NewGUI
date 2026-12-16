@@ -52,7 +52,7 @@ CompatView::CompatView(look::DrawContext& context)
                          : Font(context.text)} {}
 
 CompatView::~CompatView() {
-  // Every PushState() without a PopState() still has its Save() open.
+  // Every push_state() without a pop_state() still has its canvas save() open.
   while (canvas_saves_ > 0) {
     context_.canvas.restore();
     canvas_saves_--;
@@ -134,7 +134,7 @@ void CompatView::set_font(const Font* font) {
 }
 
 void CompatView::set_font(const Font* font, text::FontModeFlags /* mask*/) {
-  // the ported code passes a font it took from GetFont()
+  // the ported code passes a font it took from get_font()
   set_font(font);
 }
 

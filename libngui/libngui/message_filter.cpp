@@ -50,7 +50,7 @@ bool MessageFilter::applies(const Message& message) const {
   if (command_.has_value() && *command_ != message.what) {
     return false;
   }
-  // As Haiku's BLooper::apply_filters(): programmed means not dropped,
+  // As Haiku's BLooper::_ApplyFilters(): programmed means not dropped,
   // local means not from another process.
   const bool dropped = message.was_dropped();
   if ((delivery_ == MessageDelivery::dropped && !dropped) ||

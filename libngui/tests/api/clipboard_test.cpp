@@ -40,7 +40,7 @@ TEST(ClipboardTest, ClipboardsOfANameShareTheirContent) {
   // What is tested: Two clipboards named "test": the first locked,
   // cleared, given "text/plain" "one" and committed; the second locked and
   // read; then the second commits "two" and the first, still holding the
-  // old content, commits with failIfChanged; data() and clear() while
+  // old content, commits with fail_if_changed; data() and clear() while
   // unlocked; a clipboard of another name.
   // Success criteria: The second sees "one" after the first's commit;
   // the counts grow with each commit (local_count() is that of the content

@@ -214,7 +214,7 @@ enum class ViewBitmapTiling : std::uint8_t {
 ///  - Positions are given to the mouse hooks; buttons, modifiers and clicks
 ///    are in window()->current_message() as in Haiku. key_down() gets the
 ///    typed text as std::string_view.
-///  - Layout (module G10) as in Haiku: SetLayout() gives the view a layout
+///  - Layout (module G10) as in Haiku: set_layout() gives the view a layout
 ///    that places its children; min_size(), max_size(), preferred_size() and
 ///    layout_alignment() tell layouts how large it may be. Sizes are pixel
 ///    counts (layout::LayoutUtils). A view that has a layout lays it out when

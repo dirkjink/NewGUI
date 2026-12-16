@@ -303,7 +303,7 @@ TEST(TextSystemEdgesTest, FontsThatAreThereOrNoFontsAreNotAdded) {
   //   their family and style (invalid argument); a bundled font is not
   //   removed (not found), and stays in styles(). A face the file or the
   //   bytes do not have is bad data.
-  // Why it matters: Haiku's load_font() may be handed any file; the fonts
+  // Why it matters: Haiku's BFont::LoadFont() may be handed any file; the fonts
   //   every control draws in must stay.
   //
   // Given

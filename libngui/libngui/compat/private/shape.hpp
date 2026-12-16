@@ -22,7 +22,7 @@ class Shape {
     bool closed = false;
   };
 
-  // A MoveTo() right after a MoveTo() replaces its point, as in Haiku.
+  // A move_to() right after a move_to() replaces its point, as in Haiku.
   void move_to(Point point) {
     if (!figures_.empty() && figures_.back().points.size() == 1 &&
         !figures_.back().closed) {

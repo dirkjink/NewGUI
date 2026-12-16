@@ -677,7 +677,7 @@ TEST(MessageTest, StringListsComparingAndAppending) {
   // itself, and to one with that field in another type; print_to_stream().
   // Success criteria: The strings come back in order, find_strings() of
   // another type is bad_type. what does not count; the field order counts
-  // only without ignoreFieldOrder; nested messages are compared exactly
+  // only without ignore_field_order; nested messages are compared exactly
   // unless deep. append() adds each item to the field of its name (the
   // shared field gets both), doubles a message appended to itself, and
   // stops with bad_type at a field of another type. print_to_stream() writes

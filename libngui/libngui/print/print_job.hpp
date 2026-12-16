@@ -150,7 +150,7 @@ class LIBNGUI_EXPORT PrintService {
   virtual std::expected<void, Error> print(std::string_view job_name,
                                            std::span<const PrintPage> pages,
                                            const PrintSettings& settings) = 0;
-  /// Dots per inch of \a printer, for PrintJob::GetResolution(); 300 by
+  /// Dots per inch of \a printer, for PrintJob::get_resolution(); 300 by
   /// default.
   /// \param printer The printer's name (PrinterInfo::name).
   /// \return The resolution, in dots per inch.

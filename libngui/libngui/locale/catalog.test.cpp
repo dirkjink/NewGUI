@@ -56,7 +56,7 @@ TEST(CatalogTest, TranslationsComeFromTheMoFile) {
   // What is tested: A German .mo file with "Open", "Open" in the context
   // "Menu" and the header, read in little and in big endian: get_string()
   // with and without contexts, of a text it lacks; language() and
-  // CountItems().
+  // count_items().
   // Success criteria: "Open" is "Öffnen"; in "Menu" "Öffnen…"; in a
   // context it lacks the translation without context; a text it lacks
   // comes back as the same pointer. Both byte orders read alike; the
