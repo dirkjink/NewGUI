@@ -2022,6 +2022,38 @@ TEST(ColumnListViewTest, OnlyRealSelectionChangesAreReported) {
   text::TextSystem::set_default(nullptr);
 }
 
+TEST(ColumnListViewTest, AListLeavesTheRowsOfAnotherListAlone) {
+  // What is tested: expand_or_collapse() of one list, called with a row of
+  //   another list that has a collapsed subrow.
+  // Success criteria: The row stays collapsed, and its subrow stays hidden
+  //   in its own list.
+  // Why it matters: The list changed the row's state without updating the
+  //   other list, whose drawn rows then no longer matched its rows.
+  //
+  // Given
+  const test::FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  CountingList list;
+  CountingList other;
+  for (CountingList* each : {&list, &other}) {
+    each->add_column(
+        std::make_unique<widgets::StringColumn>("Name", 100.0F, 20.0F, 400.0F),
+        0);
+  }
+  ASSERT_TRUE(other.add_row(make_row({"b"})));
+  widgets::Row* b = other.row_at(0);
+  ASSERT_TRUE(other.add_row(make_row({"b1"}), b));
+
+  // When
+  list.expand_or_collapse(b, true);
+
+  // Then
+  gfx::Rect b1_rect{0, 0, 0, 0};
+  EXPECT_FALSE(b->is_expanded());
+  EXPECT_FALSE(other.get_row_rect(other.row_at(0, b), &b1_rect));
+  text::TextSystem::set_default(nullptr);
+}
+
 TEST(ColumnListViewTest, AssistiveTechnologyIsRefusedWhatTheListLacks) {
   // What is tested: A list with the columns Name and Size and the rows "a"
   //   and "b" (with the subrow "b1"): the accessible info and items asked
