@@ -74,9 +74,14 @@ jobs:
 
       # The coverage takes in Skia and SDL3, so that the Skia backend, the
       # platform and the snapshot tests count too. SDL3 builds its X11 and
-      # Wayland support against the system's development headers.
+      # Wayland support against the system's development headers. As in the
+      # Build workflow, Xvfb, XTest and XFixes are the X server and the mouse
+      # of the X11 tests (drag & drop, frames, colors) and dbus the session
+      # bus of the notification and color tests: without them those tests
+      # are not built or are skipped, and the platform code they cover would
+      # not count.
       - name: Install the window system headers
-        run: .github/scripts/apt-install.sh libx11-dev libxext-dev libwayland-dev wayland-protocols libxkbcommon-dev libegl-dev libgl-dev libgles-dev
+        run: .github/scripts/apt-install.sh libx11-dev libxext-dev libwayland-dev wayland-protocols libxkbcommon-dev libegl-dev libgl-dev libgles-dev xvfb xauth libxtst-dev libxfixes-dev dbus
 
       # From the signed Ubuntu archive; the version is fixed per Ubuntu
       # release (1.9.8 on 24.04, the minimum that
@@ -104,6 +109,15 @@ jobs:
       - name: Build, test and generate the API reference
         run: cmake --workflow --preset docs
 
+      # The tests that need an X server or a session bus, the same selection
+      # as in the Build workflow (job skia-linux); the ctest run above skips
+      # them.
+      - name: Test drag & drop, frames and colors on X11
+        run: dbus-run-session -- xvfb-run -a ctest --test-dir build/docs -R '^SdlX11' --output-on-failure
+
+      - name: Test notifications and the accent color over D-Bus
+        run: dbus-run-session -- ctest --test-dir build/docs -R '^Dbus' --output-on-failure
+
       # What a frame costs on the CPU (specification 24.12), in Release; the
       # numbers are reported, not checked against limits (shared runners).
       - name: Build and run the benchmarks of the CPU path
@@ -127,13 +141,18 @@ jobs:
       # The packages' code only, the Skia backend and the SDL3 platform
       # included: the tests, the fuzz targets and the headers generated into
       # the build directory are not what the coverage is about.
+      # --exclude-throw-branches: GCC counts the exception edge of every call
+      # that may throw as a branch (a std::bad_alloc out of every push_back),
+      # more than a quarter of all branches. Only an exception out of the
+      # callee takes such an edge; the branches that remain are the
+      # decisions of the code itself.
       - name: Coverage report
         run: |
           mkdir -p build/docs/coverage
           gcovr --root . --filter 'libngui/libngui/' --filter 'ngui_hey/ngui_hey/' \
             --filter 'ngui_replay/ngui_replay/' \
             --exclude '.*\.test\.(cpp|mm)$' --exclude '.*\.fuzz\.cpp$' \
-            --gcov-executable gcov-13 \
+            --gcov-executable gcov-13 --exclude-throw-branches \
             --html-details build/docs/coverage/index.html --html-title "NewGUI – Coverage" \
             --json-summary build/docs/coverage-summary.json \
             --print-summary \

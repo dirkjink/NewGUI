@@ -1065,13 +1065,20 @@ endfunction()
 
 libngui_add_unit_test(libngui/widgets/file_panel.test.cpp)
 libngui_add_unit_test(libngui/looper.test.cpp)
+libngui_add_unit_test(libngui/cursor.test.cpp)
+libngui_add_unit_test(libngui/drag_data.test.cpp)
+libngui_add_unit_test(libngui/window_frame_tracking.test.cpp)
+libngui_add_unit_test(libngui/window_snapshot.test.cpp)
 libngui_add_unit_test(libngui/widgets/menu.test.cpp)
 libngui_add_unit_test(libngui/widgets/menu_scrolling.test.cpp)
 libngui_add_unit_test(libngui/widgets/text_style.test.cpp)
 libngui_add_unit_test(libngui/text/truncate_string.test.cpp)
 libngui_add_unit_test(libngui/compat/compat_view.test.cpp)
+libngui_add_unit_test(libngui/compat/geometry.test.cpp)
 libngui_add_unit_test(libngui/look/window_frames.test.cpp)
+libngui_add_unit_test(libngui/gfx/color_conversion.test.cpp)
 libngui_add_unit_test(libngui/gfx/display_list.test.cpp)
+libngui_add_unit_test(libngui/gfx/dump.test.cpp)
 libngui_add_unit_test(libngui/gfx/svg_export.test.cpp)
 libngui_add_unit_test(libngui/layout/layouter.test.cpp)
 libngui_add_unit_test(libngui/locale/catalog.test.cpp)
@@ -1086,6 +1093,9 @@ if(LIBNGUI_WITH_SVG)
 endif()
 if(LIBNGUI_WITH_SKIA)
     libngui_add_unit_test(libngui/compat/compat_skia.test.cpp)
+    if(NOT WIN32)
+        libngui_add_unit_test(libngui/print/cups_printers.test.cpp LIBRARIES ngui::skia)
+    endif()
 endif()
 # The SDL3 platform with SDL visible: the tests look at SDL's windows and
 # events themselves, with SDL's offscreen video driver, so that they run
@@ -1125,6 +1135,23 @@ if(LIBNGUI_WITH_SDL3)
                 LIBRARIES ${libngui_sdl3_test_libraries} X11::X11 X11::Xext
                 ENVIRONMENT ${libngui_sdl3_test_environment}
                 RESOURCE_LOCK display)
+        endif()
+        # Where transparent windows take the mouse under Wayland: the test is
+        # the compositor, in its own process (libwayland-server).
+        find_library(LIBNGUI_WAYLAND_SERVER_LIBRARY wayland-server)
+        find_library(LIBNGUI_WAYLAND_CLIENT_LIBRARY wayland-client)
+        if(LIBNGUI_WAYLAND_INCLUDE_DIR AND LIBNGUI_WAYLAND_SERVER_LIBRARY
+                AND LIBNGUI_WAYLAND_CLIENT_LIBRARY)
+            libngui_add_unit_test(libngui/platform/sdl3/wayland_input_shape.test.cpp
+                LIBRARIES ${libngui_sdl3_test_libraries}
+                    ${LIBNGUI_WAYLAND_SERVER_LIBRARY} ${LIBNGUI_WAYLAND_CLIENT_LIBRARY}
+                ENVIRONMENT ${libngui_sdl3_test_environment})
+            if(TARGET libngui.platform.sdl3.wayland_input_shape.test)
+                target_include_directories(libngui.platform.sdl3.wayland_input_shape.test
+                    SYSTEM PRIVATE "${LIBNGUI_WAYLAND_INCLUDE_DIR}")
+                target_compile_definitions(libngui.platform.sdl3.wayland_input_shape.test
+                    PRIVATE LIBNGUI_WITH_WAYLAND_INPUT_SHAPE=1)
+            endif()
         endif()
         # The desktop's accent color through its portal (module G6) and
         # AccessKit's adapter on the accessibility bus: the tests need a

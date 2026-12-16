@@ -23,6 +23,7 @@
 #include <cstdint>
 #include <initializer_list>
 #include <memory>
+#include <optional>
 #include <string_view>
 #include <utility>
 
@@ -30,6 +31,9 @@
 
 #include <libngui/layout/abstract_layout_item.hpp>
 #include <libngui/layout/card_view.hpp>
+#include <libngui/layout/space_layout_item.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/menu_bar.hpp>
@@ -521,6 +525,419 @@ TEST(LayoutBuilderTest, AFailedGridAddAddsNothing) {
   EXPECT_EQ(&after_grid_view, &grid);
   EXPECT_EQ(&after_split, &grid);
   EXPECT_EQ(&after_cards, &grid);
+}
+
+// Runs every add and setter of a group builder on \a builder, from
+// views, items, layouts and views of every kind, and null views.
+void fill_group(layout::builder::Group<>& builder) {
+  builder.add(std::make_unique<View>("v"))
+      .add(std::make_unique<View>("weighted"), 2.0F)
+      .add(layout::SpaceLayoutItem::create_glue())
+      .add(layout::SpaceLayoutItem::create_glue(), 2.0F)
+      .add_group(layout::Orientation::vertical)
+      .add(std::make_unique<View>("in group"))
+      .end()
+      .add_group(std::make_unique<layout::GroupView>())
+      .end()
+      .add_group(std::unique_ptr<layout::GroupView>())
+      .end()
+      .add_grid()
+      .end()
+      .add_grid(std::make_unique<layout::GridView>())
+      .end()
+      .add_grid(std::unique_ptr<layout::GridView>())
+      .end()
+      .add_split(layout::Orientation::horizontal)
+      .end()
+      .add_split(std::unique_ptr<layout::SplitView>())
+      .end()
+      .add_cards()
+      .end()
+      .add_cards(std::make_unique<layout::CardLayout>())
+      .end()
+      .add_cards(std::unique_ptr<layout::CardView>())
+      .end()
+      .add_glue()
+      .add_strut(5)
+      .set_insets(1, 2, 3, 4)
+      .set_insets(1, 2)
+      .set_insets(1)
+      .set_explicit_min_size({10, 10})
+      .set_explicit_max_size({500, 500})
+      .set_explicit_preferred_size({100, 100})
+      .set_explicit_alignment({.horizontal = layout::HorizontalAlignment::left,
+                               .vertical = layout::VerticalAlignment::top});
+}
+
+TEST(LayoutBuilderTest, AGroupBuilderWithoutLayoutOrTargetAddsNothing) {
+  // What is tested: Every add and setter of the group builder on a builder
+  // without layout, on a builder whose layout has no target view (each
+  // add fails), and on a vertical column of a view; nested groups, grids,
+  // splits and cards as layouts and as views, and null views. Group
+  // builders on a view whose set_layout() refuses (a split view), on a
+  // view without a color, on a group view and on no group view.
+  // Success criteria: Without layout nothing happens and layout() and
+  // view() are nullptr; without a target the layout stays empty; on the
+  // view, every add but those of null views lands (13 items, a vertical
+  // strut of 5) and the setters reach the layout. A builder on a split
+  // view or on no group view has no layout; one on a group view builds
+  // its layout; a view without a color keeps none.
+  // Why it matters: Builders are chained in one expression; one failed
+  // step must neither crash nor leak into other parts of the window.
+  //
+  // Given
+  layout::builder::Group<> without(static_cast<layout::GroupLayout*>(nullptr));
+  layout::GroupLayout detached_layout(layout::Orientation::horizontal);
+  layout::builder::Group<> detached(&detached_layout);
+  View owner({0, 0, 300, 300}, "owner");
+  layout::builder::Group<> column(&owner, layout::Orientation::vertical, 0);
+  layout::SplitView split;
+  View colorless("colorless");
+  colorless.set_view_color(std::nullopt);
+  layout::GroupView group_view;
+
+  // When
+  fill_group(without);
+  fill_group(detached);
+  fill_group(column);
+  const layout::builder::Group<> on_split(static_cast<View*>(&split));
+  const layout::builder::Group<> on_colorless(&colorless);
+  const layout::builder::Group<> on_group_view(&group_view);
+  const layout::builder::Group<> on_no_group_view(
+      static_cast<layout::GroupView*>(nullptr));
+  owner.layout(true);
+
+  // Then
+  EXPECT_EQ(without.layout(), nullptr);
+  EXPECT_EQ(without.view(), nullptr);
+  EXPECT_EQ(detached_layout.count_items(), 0);
+  EXPECT_EQ(detached.view(), nullptr);
+  ASSERT_NE(column.layout(), nullptr);
+  EXPECT_EQ(column.layout()->count_items(), 13);
+  EXPECT_EQ(column.layout()->item_at(12)->min_size(), (gfx::Size{0, 5}));
+  EXPECT_EQ(column.layout()->item_weight(1), 2.0F);
+  EXPECT_EQ(column.layout()->min_size(), (gfx::Size{10, 10}));
+  EXPECT_EQ(on_split.layout(), nullptr);
+  EXPECT_FALSE(colorless.view_color().has_value());
+  EXPECT_NE(on_colorless.layout(), nullptr);
+  EXPECT_EQ(on_group_view.layout(), group_view.group_layout());
+  EXPECT_EQ(on_no_group_view.layout(), nullptr);
+}
+
+// Runs every add and setter of a grid builder on \a builder; the cells
+// (0, 0) .. (4, 4) are expected to be free, so that each add fails a
+// second time.
+void fill_grid(layout::builder::Grid<>& builder) {
+  const auto text = [] {
+    return std::make_unique<widgets::TextField>("text", "Text:", "", nullptr);
+  };
+  const auto menu = [] {
+    return std::make_unique<widgets::MenuField>("menu",
+                                                "Menu:", choices({"a", "b"}));
+  };
+  for (int pass = 0; pass < 2; pass++) {
+    builder.add(std::make_unique<View>("v"), 0, 0)
+        .add(layout::SpaceLayoutItem::create_glue(), 1, 0)
+        .add_text_control(text(), 2, 0)
+        .add_menu_field(menu(), 0, 1, layout::HorizontalAlignment::right)
+        .add_group(layout::Orientation::vertical, 0.0F, 2, 1)
+        .end()
+        .add_group(std::make_unique<layout::GroupView>(), 3, 1)
+        .end()
+        .add_grid(0.0F, 0.0F, 0, 2)
+        .end()
+        .add_grid(std::make_unique<layout::GridView>(), 1, 2)
+        .end()
+        .add_split(layout::Orientation::horizontal, 0.0F, 2, 2)
+        .end()
+        .add_cards(3, 2)
+        .end()
+        .add_cards(std::make_unique<layout::CardLayout>(), 0, 3)
+        .end()
+        .add_glue(1, 3);
+  }
+  builder.set_horizontal_spacing(1)
+      .set_vertical_spacing(2)
+      .set_spacing(3, 4)
+      .set_column_weight(0, 2)
+      .set_row_weight(0, 3)
+      .set_insets(1, 2, 3, 4)
+      .set_insets(1, 2)
+      .set_insets(1)
+      .set_explicit_min_size({10, 10})
+      .set_explicit_max_size({500, 500})
+      .set_explicit_preferred_size({100, 100})
+      .set_explicit_alignment({.horizontal = layout::HorizontalAlignment::left,
+                               .vertical = layout::VerticalAlignment::top});
+}
+
+TEST(LayoutBuilderTest, AGridBuilderFillsFreeCellsOnly) {
+  // What is tested: Every add and setter of the grid builder, twice into
+  // the same cells, on a builder without layout and on a grid of a view;
+  // a text control and a menu field whose label items exist already, and
+  // a menu field whose menu bar cell is taken; grid builders on a view
+  // that refuses layouts, on a grid view and on no grid view.
+  // Success criteria: Without layout nothing happens. On the view the
+  // first pass adds 14 items (the text control and the menu field add
+  // two each) and the second pass, into taken cells, adds nothing;
+  // the setters reach the layout. A control whose label item exists
+  // already is not added; a menu field whose menu bar cell is taken is
+  // not added at all. A builder on a split view or no grid view has no
+  // layout; one on a grid view builds its layout.
+  // Why it matters: Grid cells are easily mixed up in a long builder
+  // expression; a taken cell must leave the grid as it was.
+  //
+  // Given
+  layout::builder::Grid<> without(static_cast<layout::GridLayout*>(nullptr));
+  View owner({0, 0, 300, 300}, "owner");
+  layout::builder::Grid<> grid(&owner, 0, 0);
+  auto labeled =
+      std::make_unique<widgets::TextField>("labeled", "Label:", "", nullptr);
+  const std::unique_ptr<layout::LayoutItem> text_label =
+      labeled->create_label_layout_item();
+  auto labeled_menu = std::make_unique<widgets::MenuField>(
+      "labeled menu", "Menu:", choices({"a"}));
+  const std::unique_ptr<layout::LayoutItem> menu_label =
+      labeled_menu->create_label_layout_item();
+  layout::SplitView split;
+  layout::GridView grid_view;
+
+  // When
+  fill_grid(without);
+  fill_grid(grid);
+  const std::int32_t filled = grid.layout()->count_items();
+  grid.add_text_control(std::move(labeled), 4, 4)
+      .add_menu_field(std::move(labeled_menu), 4, 5)
+      .add(std::make_unique<View>("blocker"), 5, 6)
+      .add_menu_field(
+          std::make_unique<widgets::MenuField>("blocked", "B:", choices({"a"})),
+          4, 6);
+  const layout::builder::Grid<> on_split(static_cast<View*>(&split));
+  const layout::builder::Grid<> on_grid_view(&grid_view);
+  const layout::builder::Grid<> on_no_grid_view(
+      static_cast<layout::GridView*>(nullptr));
+  owner.layout(true);
+
+  // Then
+  EXPECT_EQ(without.layout(), nullptr);
+  EXPECT_EQ(filled, 14);
+  EXPECT_EQ(grid.layout()->count_items(), 15);
+  EXPECT_EQ(owner.find_view("labeled"), nullptr);
+  EXPECT_EQ(owner.find_view("labeled menu"), nullptr);
+  EXPECT_EQ(owner.find_view("blocked"), nullptr);
+  EXPECT_EQ(grid.layout()->item_at(4, 6), nullptr);
+  EXPECT_EQ(grid.layout()->horizontal_spacing(), 3);
+  EXPECT_EQ(grid.layout()->vertical_spacing(), 4);
+  EXPECT_EQ(grid.layout()->column_weight(0), 2);
+  EXPECT_EQ(grid.layout()->row_weight(0), 3);
+  EXPECT_EQ(on_split.layout(), nullptr);
+  EXPECT_EQ(on_grid_view.layout(), grid_view.grid_layout());
+  EXPECT_EQ(on_no_grid_view.layout(), nullptr);
+}
+
+// Runs every add and setter of a split builder on \a builder.
+void fill_split(layout::builder::Split<>& builder) {
+  View* stored = nullptr;
+  layout::SplitView* stored_split = nullptr;
+  builder.get_view(&stored)
+      .get_split_view(&stored_split)
+      .add(std::make_unique<View>("v"))
+      .add(std::make_unique<View>("weighted"), 2.0F)
+      .add(layout::SpaceLayoutItem::create_glue())
+      .add(layout::SpaceLayoutItem::create_glue(), 2.0F)
+      .add_group(layout::Orientation::vertical)
+      .end()
+      .add_group(std::make_unique<layout::GroupView>())
+      .end()
+      .add_group(std::unique_ptr<layout::GroupView>())
+      .end()
+      .add_grid()
+      .end()
+      .add_grid(std::make_unique<layout::GridView>())
+      .end()
+      .add_grid(std::unique_ptr<layout::GridView>())
+      .end()
+      .add_grid(std::make_unique<layout::GridLayout>())
+      .end()
+      .add_split(layout::Orientation::vertical)
+      .end()
+      .add_split(std::unique_ptr<layout::SplitView>())
+      .end()
+      .add_cards()
+      .end()
+      .add_cards(std::make_unique<layout::CardLayout>())
+      .end()
+      .add_cards(std::unique_ptr<layout::CardView>())
+      .end()
+      .set_collapsible(false)
+      .set_collapsible(1, true)
+      .set_collapsible(2, 3, true)
+      .set_insets(1, 2, 3, 4)
+      .set_insets(1, 2)
+      .set_insets(1);
+}
+
+TEST(LayoutBuilderTest, ASplitBuilderSkipsNullViews) {
+  // What is tested: Every add and setter of the split builder on a
+  // builder without split view and on a split view; nested groups,
+  // grids, splits and cards as layouts and views, and null views.
+  // Success criteria: Without a split view nothing happens and the
+  // conversion gives nullptr. On the split view every add but those of
+  // null views lands (12 items); the collapsible settings reach it (item
+  // 0 not collapsible, items 1 to 3 collapsible); the insets are 1.
+  // Why it matters: Split panes are built from many parts; a part that
+  // is missing must not take the others along.
+  //
+  // Given
+  layout::builder::Split<> without(nullptr);
+  layout::SplitView split;
+  layout::builder::Split<> builder(&split);
+
+  // When
+  fill_split(without);
+  fill_split(builder);
+  float left = 0;
+  split.get_insets(&left, nullptr, nullptr, nullptr);
+
+  // Then
+  EXPECT_EQ(static_cast<layout::SplitView*>(without), nullptr);
+  EXPECT_EQ(static_cast<layout::SplitView*>(builder), &split);
+  EXPECT_EQ(split.count_items(), 12);
+  EXPECT_FALSE(split.is_collapsible(0));
+  EXPECT_TRUE(split.is_collapsible(1));
+  EXPECT_TRUE(split.is_collapsible(3));
+  EXPECT_FALSE(split.is_collapsible(4));
+  EXPECT_EQ(left, 1);
+}
+
+// Runs every add and setter of a card builder on \a builder.
+void fill_cards(layout::builder::Cards<>& builder) {
+  layout::CardLayout* stored = nullptr;
+  View* stored_view = nullptr;
+  builder.get_layout(&stored)
+      .get_view(&stored_view)
+      .add(std::make_unique<View>("v"))
+      .add(layout::SpaceLayoutItem::create_glue())
+      .add_group(layout::Orientation::vertical)
+      .end()
+      .add_group(std::make_unique<layout::GroupView>())
+      .end()
+      .add_group(std::unique_ptr<layout::GroupView>())
+      .end()
+      .add_grid()
+      .end()
+      .add_grid(std::make_unique<layout::GridView>())
+      .end()
+      .add_grid(std::unique_ptr<layout::GridView>())
+      .end()
+      .add_split(layout::Orientation::vertical)
+      .end()
+      .add_split(std::unique_ptr<layout::SplitView>())
+      .end()
+      .add_cards()
+      .end()
+      .add_cards(std::make_unique<layout::CardLayout>())
+      .end()
+      .add_cards(std::unique_ptr<layout::CardView>())
+      .end()
+      .set_explicit_min_size({10, 10})
+      .set_explicit_max_size({500, 500})
+      .set_explicit_preferred_size({100, 100})
+      .set_explicit_alignment({.horizontal = layout::HorizontalAlignment::left,
+                               .vertical = layout::VerticalAlignment::top})
+      .set_visible_item(1);
+}
+
+TEST(LayoutBuilderTest, ACardBuilderSkipsNullViews) {
+  // What is tested: Every add and setter of the card builder on a builder
+  // without layout and on cards of a window; card builders on a view
+  // that refuses layouts, on a card view and on no card view; the view
+  // of nested cards.
+  // Success criteria: Without layout nothing happens and view() is
+  // nullptr. On the window every page but the null views lands (9
+  // pages, 10 with the nested cards), page 1 is shown and the explicit
+  // minimum is kept. A builder on a split view or no card view has no
+  // layout; one on a card view builds its layout; nested cards have no
+  // view of their own.
+  // Why it matters: Card stacks (tab contents, wizards) are filled in one
+  // expression; a missing page must not break the others.
+  //
+  // Given
+  layout::builder::Cards<> without(static_cast<layout::CardLayout*>(nullptr));
+  Window window({0, 0, 300, 200}, "cards");
+  layout::builder::Cards<> cards(&window);
+  layout::SplitView split;
+  layout::CardView card_view;
+
+  // When
+  fill_cards(without);
+  fill_cards(cards);
+  View* nested_view = &split;
+  cards.add_cards(std::make_unique<layout::CardLayout>())
+      .get_view(&nested_view)
+      .end();
+  const layout::builder::Cards<> on_split(static_cast<View*>(&split));
+  const layout::builder::Cards<> on_card_view(&card_view);
+  const layout::builder::Cards<> on_no_card_view(
+      static_cast<layout::CardView*>(nullptr));
+
+  // Then
+  EXPECT_EQ(without.view(), nullptr);
+  ASSERT_NE(cards.layout(), nullptr);
+  EXPECT_EQ(cards.layout()->count_items(), 10);
+  EXPECT_EQ(cards.layout()->visible_index(), 1);
+  EXPECT_EQ(cards.layout()->min_size().w, 10);
+  EXPECT_EQ(nested_view, nullptr);
+  EXPECT_EQ(on_split.layout(), nullptr);
+  EXPECT_EQ(on_card_view.layout(), card_view.card_layout());
+  EXPECT_EQ(on_no_card_view.layout(), nullptr);
+}
+
+TEST(LayoutBuilderTest, AMenuBuilderWithoutMenuAddsNothing) {
+  // What is tested: Every add of the menu builder on a builder without
+  // menu: items, an item for a submenu, items by message and by code, a
+  // submenu, a separator; then on a menu: an item for a submenu, an item
+  // given a target.
+  // Success criteria: Without menu nothing is added, the item builders
+  // have no item and the submenu builder no menu. On the menu the
+  // submenu item is the menu's last item with the submenu; the target
+  // reaches the item.
+  // Why it matters: A menu builder may be given no menu (a menu bar that
+  // was not created); building on it must be harmless.
+  //
+  // Given
+  layout::builder::Menu<> without(nullptr);
+  widgets::Menu menu("menu");
+  widgets::MenuItem placeholder("placeholder", nullptr);
+  widgets::MenuItem* stored = &placeholder;
+  widgets::Menu* stored_menu = &menu;
+  Looper looper("target");
+  const Messenger target(&looper, &looper);
+
+  // When
+  without.add_item(std::make_unique<widgets::MenuItem>("a", nullptr))
+      .get_item(stored)
+      .add_item(std::make_unique<widgets::Menu>("sub"))
+      .add_item("b", std::make_unique<Message>(1U), 'b')
+      .add_item("c", 2U)
+      .add_menu("submenu")
+      .get_menu(stored_menu)
+      .end();
+  without.add_separator();
+  widgets::MenuItem* target_item = nullptr;
+  layout::builder::Menu<>(&menu)
+      .add_item(std::make_unique<widgets::Menu>("sub"))
+      .add_item("d", 3U)
+      .set_target(target)
+      .get_item(target_item);
+
+  // Then
+  EXPECT_EQ(stored, nullptr);
+  EXPECT_EQ(stored_menu, nullptr);
+  ASSERT_EQ(menu.count_items(), 2);
+  EXPECT_NE(menu.submenu_at(0), nullptr);
+  ASSERT_NE(target_item, nullptr);
+  EXPECT_EQ(target_item->messenger(), target);
 }
 
 }  // namespace

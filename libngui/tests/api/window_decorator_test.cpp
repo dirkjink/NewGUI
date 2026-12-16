@@ -9,6 +9,7 @@
 
 #include <libngui/gfx/rect.hpp>
 #include <libngui/look/window_decorator.hpp>
+#include <libngui/text/text_system.hpp>
 #include <libngui/window.hpp>
 
 #include <cstddef>
@@ -153,6 +154,42 @@ TEST(WindowDecoratorTest, TheHaikuLooksSupplyHaikusFramesAndOtherLooksNone) {
     EXPECT_TRUE(tab.x1 > tab.x0 && tab.y1 > tab.y0) << look->info().id;
   }
   EXPECT_EQ(StubLook().create_window_decorator(text), nullptr);
+}
+
+TEST(WindowDecoratorTest, AFrameWithoutASlidingTabKeepsItsDefaults) {
+  // What is tested: A decorator that overrides only what it must
+  //   (StubDecorator): set_tab_location(), tab_offset(), content_cutout(),
+  //   resize_rect(), resize_areas(), content_shape() and the protected
+  //   text() of WindowDecorator.
+  // Success criteria: set_tab_location() refuses (false) and the tab
+  //   offset stays 0; there is no cutout, resize rectangle, resize area or
+  //   rounded content; text() is the text system the decorator was made
+  //   with.
+  // Why it matters: Frames of other looks need not implement Haiku's
+  //   sliding tab or resizing; the window asks every frame and must get
+  //   "none" rather than garbage (specification 18.9).
+  //
+  // Given
+  class TextDecorator : public StubDecorator {
+   public:
+    using StubDecorator::StubDecorator;
+    [[nodiscard]] const text::TextSystem& its_text() const { return text(); }
+  };
+  const FixedTextSystem text;
+  TextDecorator decorator(text);
+  decorator.set_content_size({200, 100});
+
+  // When
+  const bool moved = decorator.set_tab_location(30);
+
+  // Then
+  EXPECT_FALSE(moved);
+  EXPECT_EQ(decorator.tab_offset(), 0);
+  EXPECT_EQ(decorator.content_cutout(), (gfx::Rect{0, 0, 0, 0}));
+  EXPECT_EQ(decorator.resize_rect(), (gfx::Rect{0, 0, 0, 0}));
+  EXPECT_TRUE(decorator.resize_areas().empty());
+  EXPECT_EQ(decorator.content_shape().rect, (gfx::Rect{0, 0, 0, 0}));
+  EXPECT_EQ(&decorator.its_text(), &text);
 }
 
 }  // namespace

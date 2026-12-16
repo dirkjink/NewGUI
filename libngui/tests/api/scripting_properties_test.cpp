@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <limits>
 #include <memory>
+#include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -23,6 +24,7 @@
 #include <libngui/application.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/test/driver.hpp>
+#include <libngui/view.hpp>
 #include <libngui/widgets/check_box.hpp>
 #include <libngui/widgets/group_box.hpp>
 #include <libngui/widgets/list_view.hpp>
@@ -210,6 +212,165 @@ TEST(ScriptingPropertiesTest, TheApplicationAndItsWindowsAnswer) {
             ErrorCode::out_of_range);
 }
 
+TEST(ScriptingPropertiesTest, WindowsAreShownHiddenMovedAndActivated) {
+  // What is tested: Scripting "Active", "Hidden", "Frame" and "Title" of
+  // Window "Settings": get and set, each set once without "data"; setting
+  // "Hidden" to true twice and to false twice; "Suites" and
+  // msg_get_supported_suites of the window and of the application; a
+  // property the application does not have.
+  // Success criteria: A set without "data" fails and changes nothing;
+  // Hidden reads back as set, also after a repeated set; the frame moves
+  // and resizes to what was set; the window reports the suites of a
+  // window and the application those of an application, each with a
+  // property table; the unknown property is bad_script_syntax.
+  // Why it matters: hey and the remote control drive windows by these
+  // properties (specification 20.7); a malformed message must be refused,
+  // not half applied.
+  //
+  // Given
+  Session session;
+  const auto set_bool = [](bool value) {
+    return [value](Message& message) { (void)message.add_bool("data", value); };
+  };
+  const auto nothing = [](Message& /*message*/) {};
+
+  // When
+  const Message activated =
+      session.set({{.property = "Active"}, settings}, set_bool(true));
+  const Message active = session.get({{.property = "Active"}, settings});
+  const Message active_without =
+      session.set({{.property = "Active"}, settings}, nothing);
+  const Message hidden_once =
+      session.set({{.property = "Hidden"}, settings}, set_bool(true));
+  (void)session.set({{.property = "Hidden"}, settings}, set_bool(true));
+  const Message hidden = session.get({{.property = "Hidden"}, settings});
+  (void)session.set({{.property = "Hidden"}, settings}, set_bool(false));
+  (void)session.set({{.property = "Hidden"}, settings}, set_bool(false));
+  const Message shown = session.get({{.property = "Hidden"}, settings});
+  const Message hidden_without =
+      session.set({{.property = "Hidden"}, settings}, nothing);
+  const Message moved =
+      session.set({{.property = "Frame"}, settings}, [](Message& message) {
+        (void)message.add_rect("data", {150, 160, 350, 300});
+      });
+  const Message frame = session.get({{.property = "Frame"}, settings});
+  const Message frame_without =
+      session.set({{.property = "Frame"}, settings}, nothing);
+  const Message title_without =
+      session.set({{.property = "Title"}, settings}, nothing);
+  const Message title = session.get({{.property = "Title"}, settings});
+  const Message window_suites = session.get({{.property = "Suites"}, settings});
+  const Message app_suites = session.ask(script(msg_get_supported_suites, {}));
+  const Message unknown = session.get({{.property = "Bogus"}});
+
+  // Then
+  EXPECT_TRUE(scripting_result(activated).has_value()) << activated.to_string();
+  EXPECT_TRUE(active.has_bool("result"));
+  EXPECT_EQ(scripting_result(active_without).error().code,
+            ErrorCode::not_found);
+  EXPECT_TRUE(scripting_result(hidden_once).has_value());
+  EXPECT_TRUE(hidden.get_bool("result", false));
+  EXPECT_FALSE(shown.get_bool("result", true));
+  EXPECT_FALSE(scripting_result(hidden_without).has_value());
+  EXPECT_TRUE(scripting_result(moved).has_value()) << moved.to_string();
+  EXPECT_EQ(frame.get_rect("result", {}), (gfx::Rect{150, 160, 350, 300}));
+  EXPECT_FALSE(scripting_result(frame_without).has_value());
+  EXPECT_FALSE(scripting_result(title_without).has_value());
+  EXPECT_EQ(title.get_string("result", ""), "Settings");
+  EXPECT_EQ(window_suites.get_string("suites", ""), "suite/vnd.Be-window");
+  EXPECT_TRUE(window_suites.has_message("messages"));
+  EXPECT_EQ(app_suites.get_string("suites", ""), "suite/vnd.Be-application");
+  EXPECT_TRUE(app_suites.has_message("messages"));
+  EXPECT_EQ(scripting_result(unknown).error().code,
+            ErrorCode::bad_script_syntax);
+}
+
+TEST(ScriptingPropertiesTest, ViewsAreMovedHiddenAndFoundByScript) {
+  // What is tested: Scripting the view "box" of Window "Settings": get
+  // and set "Frame", set "Hidden" to true and to false, each set once
+  // without "data"; its children counted and found by index, by reverse
+  // index and by name, and a missing child by each form; "Suites" of the
+  // view; a property the view does not have.
+  // Success criteria: The frame moves and resizes as set; Hidden reads
+  // back as set; a set without "data" fails; the children are "check" at
+  // index 0 and "password" at reverse index 1; a missing name is
+  // not_found, a missing index out_of_range; the view reports the suites
+  // of a view with a property table; the unknown property is
+  // bad_script_syntax.
+  // Why it matters: hey reaches every view of a window through these
+  // specifiers (specification 20.7), as Haiku's BView answers them.
+  //
+  // Given
+  Session session;
+  const Target box{.property = "View", .name = "box"};
+  const auto nothing = [](Message& /*message*/) {};
+
+  // When
+  const Message moved =
+      session.set({{.property = "Frame"}, box, settings}, [](Message& message) {
+        (void)message.add_rect("data", {5, 6, 285, 186});
+      });
+  const Message frame = session.get({{.property = "Frame"}, box, settings});
+  const Message frame_without =
+      session.set({{.property = "Frame"}, box, settings}, nothing);
+  const Message hide = session.set(
+      {{.property = "Hidden"}, box, settings},
+      [](Message& message) { (void)message.add_bool("data", true); });
+  const Message hidden = session.get({{.property = "Hidden"}, box, settings});
+  (void)session.set(
+      {{.property = "Hidden"}, box, settings},
+      [](Message& message) { (void)message.add_bool("data", false); });
+  const Message shown = session.get({{.property = "Hidden"}, box, settings});
+  const Message hidden_without =
+      session.set({{.property = "Hidden"}, box, settings}, nothing);
+  const Message children = session.ask(
+      script(msg_count_properties, {{.property = "View"}, box, settings}));
+  const Message first =
+      session.get({{.property = "Name"},
+                   {.property = "View", .name = {}, .index = 0},
+                   box,
+                   settings});
+  Message reverse = script(msg_get_property, {{.property = "Name"}});
+  Message reverse_specifier(reverse_index_specifier);
+  (void)reverse_specifier.add_string("property", "View");
+  (void)reverse_specifier.add_int32("index", 1);
+  (void)reverse.add_specifier(reverse_specifier);
+  (void)reverse.add_specifier("View", "box");
+  (void)reverse.add_specifier("Window", "Settings");
+  const Message last = session.ask(reverse);
+  const Message missing_name =
+      session.get({{.property = "Name"},
+                   {.property = "View", .name = "nothing"},
+                   box,
+                   settings});
+  const Message missing_index =
+      session.get({{.property = "Name"},
+                   {.property = "View", .name = {}, .index = 9},
+                   box,
+                   settings});
+  const Message suites = session.get({{.property = "Suites"}, box, settings});
+  const Message unknown = session.get({{.property = "Bogus"}, box, settings});
+
+  // Then
+  EXPECT_TRUE(scripting_result(moved).has_value()) << moved.to_string();
+  EXPECT_EQ(frame.get_rect("result", {}), (gfx::Rect{5, 6, 285, 186}));
+  EXPECT_FALSE(scripting_result(frame_without).has_value());
+  EXPECT_TRUE(scripting_result(hide).has_value());
+  EXPECT_TRUE(hidden.get_bool("result", false));
+  EXPECT_FALSE(shown.get_bool("result", true));
+  EXPECT_FALSE(scripting_result(hidden_without).has_value());
+  EXPECT_EQ(children.get_int32("result", 0), 4);
+  EXPECT_EQ(first.get_string("result", ""), "check") << first.to_string();
+  EXPECT_EQ(last.get_string("result", ""), "password") << last.to_string();
+  EXPECT_EQ(scripting_result(missing_name).error().code, ErrorCode::not_found);
+  EXPECT_EQ(scripting_result(missing_index).error().code,
+            ErrorCode::out_of_range);
+  EXPECT_EQ(suites.get_string("suites", ""), "suite/vnd.Be-view");
+  EXPECT_TRUE(suites.has_message("messages"));
+  EXPECT_EQ(scripting_result(unknown).error().code,
+            ErrorCode::bad_script_syntax);
+}
+
 TEST(ScriptingPropertiesTest, ControlsAnswerTheirProperties) {
   // What is tested: The check box and the text control of the window,
   // named from the window down (View "check" is a grandchild): get and
@@ -386,6 +547,102 @@ TEST(ScriptingPropertiesTest, ListsSelectAndInvokeByScript) {
   EXPECT_EQ(scripting_result(beyond).error().code, ErrorCode::out_of_range);
   EXPECT_EQ(scripting_result(overflowing).error().code,
             ErrorCode::out_of_range);
+}
+
+TEST(ScriptingPropertiesTest, SuitesFailOnFieldsOfAnotherType) {
+  // What is tested: get_supported_suites() of a view, a window and an
+  // application: with nullptr, with a message whose "suites" is an
+  // int32, with one whose "messages" is an int32, and with an empty one.
+  // Success criteria: nullptr is invalid_argument; the fields of another
+  // type give an error (the type mismatch of add_string() and
+  // add_message()); the empty message gets the object's suite first and
+  // those of the classes it derives from after it.
+  // Why it matters: A subclass adds its own suites and calls its base; an
+  // error on the way must come back to the caller (ngui-hey) instead of
+  // an answer that lacks suites without saying so.
+  //
+  // Given
+  const TestEnvironment environment;
+  Application app("application/x-vnd.ngui-scripting-suites-test");
+  Window window({0, 0, 100, 100}, "suites", WindowLook::titled);
+  View view({0, 0, 10, 10}, "view", follow_left_top, ViewFlags());
+  const auto taken = [](std::string_view field) {
+    Message message;
+    (void)message.add_int32(field, 1);
+    return message;
+  };
+  const std::vector<Handler*> handlers = {&view, &window, &app};
+
+  // When
+  std::vector<bool> without;
+  std::vector<bool> suites_taken;
+  std::vector<bool> messages_taken;
+  std::vector<std::string> first;
+  std::vector<std::string> last;
+  for (Handler* handler : handlers) {
+    const auto none = handler->get_supported_suites(nullptr);
+    without.push_back(!none.has_value() &&
+                      none.error().code == ErrorCode::invalid_argument);
+    Message suites = taken("suites");
+    suites_taken.push_back(!handler->get_supported_suites(&suites).has_value());
+    Message messages = taken("messages");
+    messages_taken.push_back(
+        !handler->get_supported_suites(&messages).has_value());
+    Message all;
+    (void)handler->get_supported_suites(&all);
+    first.emplace_back(all.get_string("suites", ""));
+    const std::int32_t count =
+        all.get_info("suites")
+            .transform([](const FieldInfo& info) { return info.count; })
+            .value_or(0);
+    last.emplace_back(all.find_string("suites", count - 1).value_or(""));
+  }
+
+  // Then
+  EXPECT_EQ(without, (std::vector<bool>{true, true, true}));
+  EXPECT_EQ(suites_taken, (std::vector<bool>{true, true, true}));
+  EXPECT_EQ(messages_taken, (std::vector<bool>{true, true, true}));
+  EXPECT_EQ(first, (std::vector<std::string>{"suite/vnd.Be-view",
+                                             "suite/vnd.Be-window",
+                                             "suite/vnd.Be-application"}));
+  EXPECT_EQ(last, (std::vector<std::string>{"suite/vnd.Be-handler",
+                                            "suite/vnd.Be-handler",
+                                            "suite/vnd.Be-handler"}));
+}
+
+TEST(ScriptingPropertiesTest, TheApplicationPassesOnWhatItDoesNotKnow) {
+  // What is tested: Scripting messages to the application: its "Suites";
+  // a msg_get_property whose only specifier is "Handler" 0, which leaves
+  // no specifier for the application; "Name" of the window 5 from the end
+  // when there is one window.
+  // Success criteria: The suites are the application's, then the
+  // looper's; the message without a specifier left is not understood
+  // (bad_script_syntax); the window from the end is out_of_range.
+  // Why it matters: What the application does not answer itself goes to
+  // its base classes, as in Haiku; ngui-hey must get an answer for each.
+  //
+  // Given
+  Session session;
+  Message no_property(msg_get_property);
+  (void)no_property.add_specifier("Handler", 0);
+  Message from_the_end = script(msg_get_property, {{.property = "Name"}});
+  Message reverse(reverse_index_specifier);
+  (void)reverse.add_string("property", "Window");
+  (void)reverse.add_int32("index", 5);
+  (void)from_the_end.add_specifier(reverse);
+
+  // When
+  const Message suites = session.get({{.property = "Suites"}});
+  const Message nothing_left = session.ask(no_property);
+  const Message too_far = session.ask(from_the_end);
+
+  // Then
+  EXPECT_EQ(suites.get_string("suites", ""), "suite/vnd.Be-application");
+  EXPECT_EQ(suites.find_string("suites", 1).value_or(""),
+            "suite/vnd.Be-looper");
+  EXPECT_EQ(scripting_result(nothing_left).error().code,
+            ErrorCode::bad_script_syntax);
+  EXPECT_EQ(scripting_result(too_far).error().code, ErrorCode::out_of_range);
 }
 
 }  // namespace

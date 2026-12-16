@@ -110,6 +110,133 @@ TEST(TextStyleBufferTest, RangesSplitAndMerge) {
   text::TextSystem::set_default(nullptr);
 }
 
+TEST(TextStyleBufferTest, WhatTheFirstRunsDoNotShareStaysCleared) {
+  // What is tested: The style common to a text of 9 bytes styled bold at
+  //   size 20 (0 to 3), then plain (3 to 6), then plain again in another
+  //   color (6 to 9): the first run differs from the last in family, style
+  //   and size; the runs after it are compared with those cleared already.
+  // Success criteria: Neither family and style nor size are common; the
+  //   face is (the mode keeps it); the colors differ.
+  // Why it matters: The font panel of an editor shows only what the whole
+  //   selection shares (Haiku's _BStyleBuffer_::ContinuousGetStyle()).
+  //
+  // Given
+  test::FixedTextSystem fixed;
+  text::TextSystem::set_default(&fixed);
+  widgets::details::TextStyleBuffer buffer(text::Font::plain(), std::nullopt);
+  text::Font big_bold = text::Font::bold();
+  big_bold.set_size(20);
+  const text::Font plain = text::Font::plain();
+  const std::optional<gfx::Color> optional_red = red;
+  const std::optional<gfx::Color> optional_blue = blue;
+  buffer.set_style_range(0, 3, 9, text::font_all, &big_bold, &optional_red);
+  buffer.set_style_range(3, 6, 9, text::font_all, &plain, &optional_red);
+  buffer.set_style_range(6, 9, 9, text::font_all, &plain, &optional_blue);
+
+  // When
+  text::Font common;
+  text::FontModeFlags mode;
+  std::optional<gfx::Color> color;
+  bool same_color = true;
+  buffer.continuous_get_style(&common, &mode, &color, &same_color, 0, 9);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(buffer.num_runs(), 3);
+  EXPECT_FALSE(mode.has(text::FontMode::family_and_style));
+  EXPECT_FALSE(mode.has(text::FontMode::size));
+  EXPECT_TRUE(mode.has(text::FontMode::face));
+  EXPECT_FALSE(same_color);
+}
+
+TEST(TextStyleBufferTest, AnEmptyBufferAnswersWithItsNullStyle) {
+  // What is tested: A style buffer without runs (plain, no color): its
+  //   style at 0, its style range, its common style (into every out
+  //   parameter, then into none), a removed range; the null style made
+  //   invalid, then set at offset 2 of a text with a bold run from 0 to 4;
+  //   a reversed range; a range styled like the run after it; only a color
+  //   given with all modes, and a color with the face mode only; a bold
+  //   run between plain ones made plain again.
+  // Success criteria: Without runs, everything answers with the null style
+  //   (plain, one color, all modes) and nothing is removed. The invalid
+  //   null style is taken from the run before the offset (bold) and is
+  //   valid again. A reversed range styles nothing. Bold set on a plain
+  //   run before a bold one merges them into one run. A color alone with
+  //   all modes colors the run and keeps its font; with the face mode only
+  //   it is not applied. Plain set on a bold run between plain ones
+  //   joins the three runs into one.
+  // Why it matters: TextView asks its style buffer before any text has a
+  //   style, and its typing style follows the caret (Haiku's
+  //   _BStyleBuffer_).
+  //
+  // Given
+  test::FixedTextSystem fixed;
+  text::TextSystem::set_default(&fixed);
+  widgets::details::TextStyleBuffer buffer(text::Font::plain(), std::nullopt);
+  const text::Font bold = text::Font::bold();
+  const text::Font plain = text::Font::plain();
+  const std::optional<gfx::Color> optional_red = red;
+  const std::optional<gfx::Color> optional_blue = blue;
+
+  // When
+  const widgets::details::TextStyle empty_style = buffer.get_style(0);
+  const auto empty_range = buffer.get_style_range(0, 5);
+  text::Font common;
+  text::FontModeFlags mode;
+  std::optional<gfx::Color> color = red;
+  bool same_color = false;
+  buffer.continuous_get_style(&common, &mode, &color, &same_color, 0, 0);
+  buffer.continuous_get_style(nullptr, nullptr, nullptr, nullptr, 0, 0);
+  buffer.remove_style_range(0, 2);
+  const std::int32_t empty_runs = buffer.num_runs();
+  const bool valid_at_first = buffer.is_valid_null_style();
+  buffer.set_style_range(0, 4, 8, text::font_all, &bold, &optional_red);
+  buffer.set_style_range(4, 8, 8, text::font_all, &plain, &optional_red);
+  buffer.invalidate_null_style();
+  const bool invalid = !buffer.is_valid_null_style();
+  buffer.set_null_style(text::FontMode::size, &plain, nullptr, 2);
+  const widgets::details::TextStyle null_style = buffer.null_style();
+  const bool valid_again = buffer.is_valid_null_style();
+  buffer.set_style_range(3, 2, 8, text::font_all, &plain, &optional_red);
+  const std::int32_t reversed_runs = buffer.num_runs();
+  buffer.set_style_range(4, 8, 8, text::font_all, &bold, &optional_red);
+  const std::int32_t merged_runs = buffer.num_runs();
+  buffer.set_style_range(0, 8, 8, text::font_all, nullptr, &optional_blue);
+  const widgets::details::TextStyle recolored = buffer.get_style(1);
+  buffer.set_style_range(0, 8, 8, text::FontMode::face, &plain, &optional_red);
+  const widgets::details::TextStyle face_only = buffer.get_style(1);
+  widgets::details::TextStyleBuffer between(text::Font::plain(), std::nullopt);
+  const std::optional<gfx::Color> no_color;
+  between.set_style_range(0, 6, 6, text::font_all, &plain, &no_color);
+  between.set_style_range(2, 4, 6, text::font_all, &bold, &no_color);
+  const std::int32_t split_runs = between.num_runs();
+  between.set_style_range(2, 4, 6, text::font_all, &plain, &no_color);
+  const std::int32_t joined_runs = between.num_runs();
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(empty_style.font, text::Font::plain());
+  ASSERT_EQ(empty_range.size(), 1U);
+  EXPECT_EQ(empty_range[0].offset, 0);
+  EXPECT_EQ(common, text::Font::plain());
+  EXPECT_EQ(mode, text::font_all);
+  EXPECT_EQ(color, std::nullopt);
+  EXPECT_TRUE(same_color);
+  EXPECT_EQ(empty_runs, 0);
+  EXPECT_TRUE(valid_at_first);
+  EXPECT_TRUE(invalid);
+  EXPECT_EQ(name(null_style.font), "Default/Bold");
+  EXPECT_TRUE(valid_again);
+  EXPECT_EQ(reversed_runs, 2);
+  EXPECT_EQ(merged_runs, 1);
+  EXPECT_EQ(name(recolored.font), "Default/Bold");
+  EXPECT_EQ(recolored.color, optional_blue);
+  EXPECT_EQ(name(face_only.font), "Default/Regular");
+  EXPECT_EQ(face_only.color, optional_blue);
+  EXPECT_EQ(split_runs, 3);
+  EXPECT_EQ(joined_runs, 1);
+}
+
 TEST(TextStyleTest, RunsHaveTheirFontsAndColors) {
   // What is tested: With the fixed text system (ascent 9, descent 3,
   // leading 1 at 12), a stylable text view with "Hello World": bold red

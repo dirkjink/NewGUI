@@ -6,6 +6,7 @@
 
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/paint.hpp>
+#include <libngui/gfx/size.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/column_list_view.hpp>
@@ -15,6 +16,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <expected>
 #include <format>
 #include <initializer_list>
 #include <memory>
@@ -25,12 +27,15 @@
 
 #include <gtest/gtest.h>
 
+#include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/clock.hpp>
+#include <libngui/error.hpp>
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/dump.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/interface_defs.hpp>
+#include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
@@ -443,7 +448,7 @@ class RecordingList : public widgets::ColumnListView {
 // "Row 0" to "Row 5" and below Row 1 "Row 1a" and "Row 1b" (collapsed). It
 // counts the selection (msg_selected) and invocation (msg_invoked) messages and
 // answers msg_ask with the records, the count, the names of the top level
-// rows and the scroll offset.
+// rows, the scroll offset and whether Row 1 is expanded.
 class ListWindow : public Window {
  public:
   explicit ListWindow(float height) : Window({0, 0, 400, 300}, "columns") {
@@ -489,6 +494,7 @@ class ListWindow : public Window {
       (void)reply.add_string("name", name);
     }
     (void)reply.add_float("scroll", list_->scroll_view()->bounds().y0);
+    (void)reply.add_bool("expanded", list_->row_at(1)->is_expanded());
     for (const std::string& drag : recording_->drags) {
       (void)reply.add_string("drag", drag);
     }
@@ -593,6 +599,13 @@ class RunningList {
       event(msg_drop_file, path);
     }
     event(msg_drop_complete);
+  }
+
+  // Whether Row 1 is expanded.
+  bool row1_expanded() {
+    Message reply;
+    (void)window_.send_message(Message(msg_ask), &reply);
+    return reply.get_bool("expanded", false);
   }
 
   // The drag records of the list.
@@ -1083,8 +1096,8 @@ TEST(ColumnListViewTest, AColumnMayRemoveTheRowPressedOn) {
 // horizontal scroll bar) with the columns Name (100 pixels), Size (60) and
 // Kind (80), each at least 20 wide, and the rows b/10/x and a/1/y. msg_ask is
 // answered with each column as "name width" (or "name hidden") in order,
-// the number of sort columns and the number of popups; msg_flags sets the
-// column flags.
+// the number of sort columns, the number of popups and the selected rows;
+// msg_flags sets the column flags.
 class TitleWindow : public Window {
  public:
   TitleWindow() : Window({0, 0, 400, 300}, "columns") {
@@ -1128,6 +1141,7 @@ class TitleWindow : public Window {
     }
     (void)reply.add_int32("sorted", list_->count_sort_columns());
     (void)reply.add_int32("popups", count_popups());
+    (void)reply.add_string("selected", selected_names(*list_));
     (void)message->send_reply(reply);
   }
 
@@ -1184,6 +1198,13 @@ class RunningTitles {
     Message message(TitleWindow::msg_flags);
     (void)message.add_int32("flags", static_cast<std::int32_t>(flags.raw()));
     EXPECT_TRUE(window_.send_message(message).has_value());
+  }
+
+  // The selected rows.
+  std::string selected() {
+    Message reply;
+    (void)window_.send_message(Message(msg_ask), &reply);
+    return std::string(reply.get_string("selected", "?"));
   }
 
   std::vector<std::string> columns(std::int32_t* sorted = nullptr,
@@ -1558,6 +1579,1025 @@ TEST(ColumnListViewTest, TheRowBackgroundByDefaultFillsOnlyTheSelection) {
       << focused;
 
   text::TextSystem::set_default(nullptr);
+}
+
+// A column that counts the calls of its title and field drawing, and
+// otherwise does what Column does by itself.
+class CountingColumn : public widgets::Column {
+ public:
+  using widgets::Column::Column;
+
+  void draw_title(View* owner, look::DrawContext& context, gfx::Rect rect,
+                  const gfx::Color& text_color) override {
+    titles++;
+    widgets::Column::draw_title(owner, context, rect, text_color);
+  }
+
+  void draw_field(widgets::Field* field, View* owner,
+                  look::DrawContext& context, gfx::Rect rect,
+                  const gfx::Color& text_color) override {
+    fields++;
+    widgets::Column::draw_field(field, owner, context, rect, text_color);
+  }
+
+  int titles = 0;
+  int fields = 0;
+};
+
+// \a view and its children recorded anew with the current palette.
+void record_list(View& view) {
+  const gfx::extension::Caps caps;
+  const test::FixedTextSystem text;
+  const look::Palette palette = look::Palette::current();
+  view.invalidate();
+  for (std::int32_t i = 0; i < view.count_children(); i++) {
+    view.child_at(i)->invalidate();
+  }
+  (void)view.record_tree(
+      {.caps = caps, .palette = palette, .text = text, .scale = 1});
+}
+
+TEST(ColumnListViewTest, TheBaseColumnKeepsItsDocumentedDefaults) {
+  // What is tested: A Column of width 50 between 10 and 100 by itself: its
+  //   limits, name, field text and preferred width, comparison, the fields
+  //   it accepts, its events, heading and alignment; set_visible() outside
+  //   a list. Then a counting Column added to a list with one row: drawn;
+  //   its width, visibility, heading and alignment changed in the list; its
+  //   mouse hooks called.
+  // Success criteria: The name and field text are empty (strings given are
+  //   cleared), the preferred width is the width, fields compare equal and
+  //   all are accepted; it wants no events, shows its heading and keeps an
+  //   alignment set. Outside a list it hides itself; in the list the list
+  //   hides and shows it. The list asks it to draw its title and the field
+  //   of the row; the base class draws nothing and its mouse hooks do
+  //   nothing.
+  // Why it matters: Applications derive their columns from Column and rely
+  //   on its defaults for what they leave out.
+  //
+  // Given
+  ListFixture fixture;
+  widgets::Column alone(50.0F, 10.0F, 100.0F,
+                        layout::HorizontalAlignment::left);
+  std::string name = "x";
+  std::string text = "y";
+  widgets::StringField field("field");
+  auto counting = std::make_unique<CountingColumn>(
+      50.0F, 10.0F, 100.0F, layout::HorizontalAlignment::left);
+  CountingColumn& column = *counting;
+  widgets::ColumnListView& list = fixture.list();
+  list.add_row(make_row({"a", "b", "c"}));
+  widgets::Row* row = list.row_at(0);
+
+  // When
+  alone.get_column_name(&name);
+  alone.get_column_name(nullptr);
+  alone.get_field_text(&field, &text);
+  alone.get_field_text(&field, nullptr);
+  const float preferred = alone.get_preferred_width(&field, nullptr);
+  const int compared = alone.compare_fields(&field, &field);
+  const bool accepts = alone.accepts_field(&field);
+  const bool wants_events = alone.wants_events();
+  const bool heading = alone.show_heading();
+  alone.set_alignment(layout::HorizontalAlignment::right);
+  alone.set_show_heading(false);
+  alone.set_visible(false);
+  list.add_column(std::move(counting), 2);
+  record_list(list);
+  column.set_width(80.0F);
+  column.set_width(80.0F);
+  column.set_alignment(layout::HorizontalAlignment::center);
+  column.set_show_heading(false);
+  column.set_visible(false);
+  const bool hidden = !column.is_visible();
+  column.set_visible(true);
+  column.mouse_down(&list, row, row->get_field(2), gfx::Rect{0, 0, 10, 10},
+                    gfx::Point{1, 1}, 1);
+  column.mouse_moved(&list, row, row->get_field(2), gfx::Rect{0, 0, 10, 10},
+                     gfx::Point{2, 2}, 1, MouseTransit::inside);
+  column.mouse_up(&list, row, row->get_field(2));
+
+  // Then
+  EXPECT_EQ(alone.min_width(), 10);
+  EXPECT_EQ(alone.max_width(), 100);
+  EXPECT_TRUE(name.empty());
+  EXPECT_TRUE(text.empty());
+  EXPECT_EQ(preferred, 50);
+  EXPECT_EQ(compared, 0);
+  EXPECT_TRUE(accepts);
+  EXPECT_FALSE(wants_events);
+  EXPECT_TRUE(heading);
+  EXPECT_FALSE(alone.show_heading());
+  EXPECT_EQ(alone.alignment(), layout::HorizontalAlignment::right);
+  EXPECT_FALSE(alone.is_visible());
+  EXPECT_GE(column.titles, 1);
+  EXPECT_GE(column.fields, 1);
+  EXPECT_EQ(column.width(), 80);
+  EXPECT_EQ(column.alignment(), layout::HorizontalAlignment::center);
+  EXPECT_TRUE(hidden);
+  EXPECT_TRUE(column.is_visible());
+  EXPECT_EQ(list.count_columns(), 3);
+}
+
+TEST(ColumnListViewTest, ChangesToRowsAndColumnsNotOfTheListAreRefused) {
+  // What is tested: A list with rows "r0" and "r1" (with a subrow "r1a")
+  //   and another list with a row: adding nothing and a row below a row of
+  //   the other list; add_rows() of three rows of
+  //   which one is refused, at index 0 and at the end; row_at(), index_of(),
+  //   count_rows(), find_parent(), update_row(), swap_rows() and
+  //   remove_row() with rows of the other list, nothing or indices beyond;
+  //   add_column() of nothing, at field -1 and of a column already in the
+  //   list; move_column(), remove_column() and set_column_visible() of a
+  //   column not in the list; column_at(-1); is_column_visible(9).
+  // Success criteria: Every refused change returns false, nothing, -1 or 0
+  //   and leaves the rows and columns as they were; add_rows() adds the two
+  //   good rows where it is told and reports the refused one. A column not
+  //   in the list is shown or hidden by itself.
+  // Why it matters: Rows and columns belong to one list; a pointer from
+  //   another list must not corrupt this one.
+  //
+  // Given
+  ListFixture fixture;
+  ListFixture other_fixture;
+  widgets::ColumnListView& list = fixture.list();
+  widgets::ColumnListView& other = other_fixture.list();
+  list.add_row(make_row({"r0"}));
+  list.add_row(make_row({"r1"}));
+  widgets::Row* r1 = list.row_at(1);
+  list.add_row(make_row({"r1a"}), r1);
+  other.add_row(make_row({"x"}));
+  widgets::Row* foreign = other.row_at(0);
+  widgets::Column foreign_column(50.0F, 10.0F, 100.0F,
+                                 layout::HorizontalAlignment::left);
+  auto in_other =
+      std::make_unique<widgets::StringColumn>("Other", 50.0F, 10.0F, 100.0F);
+  widgets::Column* other_column = in_other.get();
+  other.add_column(std::move(in_other), 2);
+
+  // When
+  const bool added_nothing = list.add_row(nullptr);
+  const bool added_below_foreign = list.add_row(make_row({"y"}), foreign);
+  std::vector<std::unique_ptr<widgets::Row>> batch;
+  batch.push_back(make_row({"b0"}));
+  batch.push_back(nullptr);
+  batch.push_back(make_row({"b1"}));
+  const bool batch_added = list.add_rows(std::move(batch), 0);
+  std::vector<std::unique_ptr<widgets::Row>> tail;
+  tail.push_back(make_row({"t0"}));
+  const bool tail_added = list.add_rows(std::move(tail), -1);
+  const std::vector<std::string> after_batches = names(list);
+  const bool row_beyond = list.row_at(9) == nullptr;
+  const bool row_below_foreign = list.row_at(0, foreign) == nullptr;
+  const std::int32_t index_of_foreign = list.index_of(foreign);
+  const std::int32_t index_of_nothing = list.index_of(nullptr);
+  const std::int32_t count_below_foreign = list.count_rows(foreign);
+  widgets::Row* parent = nullptr;
+  bool parent_visible = true;
+  const bool found_parent =
+      list.find_parent(list.row_at(0, r1), &parent, &parent_visible);
+  const bool found_only =
+      list.find_parent(list.row_at(0, r1), nullptr, nullptr);
+  const bool top_has_parent = list.find_parent(r1, &parent, nullptr);
+  list.update_row(nullptr);
+  list.update_row(foreign);
+  const bool swapped_foreign = list.swap_rows(0, 0, foreign, nullptr);
+  const bool swapped_foreign_second = list.swap_rows(0, 0, nullptr, foreign);
+  const bool swapped_beyond = list.swap_rows(0, 9);
+  const bool swapped_negative = list.swap_rows(-1, 0);
+  const bool removed_foreign = list.remove_row(foreign) == nullptr;
+  const bool removed_nothing = list.remove_rows({nullptr, foreign}).empty();
+  const std::int32_t columns_before = list.count_columns();
+  list.add_column(nullptr, 0);
+  list.add_column(
+      std::make_unique<widgets::StringColumn>("Bad", 50.0F, 10.0F, 100.0F), -1);
+  list.move_column(&foreign_column, 0);
+  const bool removed_column = list.remove_column(&foreign_column) == nullptr;
+  list.set_column_visible(static_cast<widgets::Column*>(nullptr), false);
+  list.set_column_visible(&foreign_column, false);
+  list.set_column_visible(fixture.name(), true);
+  const bool column_at_negative = list.column_at(-1) == nullptr;
+  const bool visible_beyond = list.is_column_visible(9);
+  list.set_column_visible(other_column, false);
+
+  // Then
+  EXPECT_FALSE(added_nothing);
+  EXPECT_FALSE(added_below_foreign);
+  EXPECT_FALSE(batch_added);
+  EXPECT_TRUE(tail_added);
+  EXPECT_EQ(after_batches,
+            (std::vector<std::string>{"b0", "b1", "r0", "r1", "t0"}));
+  EXPECT_TRUE(row_beyond);
+  EXPECT_TRUE(row_below_foreign);
+  EXPECT_EQ(index_of_foreign, -1);
+  EXPECT_EQ(index_of_nothing, -1);
+  EXPECT_EQ(count_below_foreign, 0);
+  EXPECT_TRUE(found_parent);
+  EXPECT_EQ(parent, r1);
+  EXPECT_TRUE(parent_visible);
+  EXPECT_TRUE(found_only);
+  EXPECT_FALSE(top_has_parent);
+  EXPECT_FALSE(swapped_foreign);
+  EXPECT_FALSE(swapped_foreign_second);
+  EXPECT_FALSE(swapped_beyond);
+  EXPECT_FALSE(swapped_negative);
+  EXPECT_TRUE(removed_foreign);
+  EXPECT_TRUE(removed_nothing);
+  EXPECT_EQ(list.count_columns(), columns_before);
+  EXPECT_TRUE(removed_column);
+  EXPECT_FALSE(foreign_column.is_visible());
+  EXPECT_TRUE(column_at_negative);
+  EXPECT_FALSE(visible_beyond);
+  EXPECT_FALSE(other_column->is_visible());
+  EXPECT_EQ(names(other), std::vector<std::string>{"x"});
+}
+
+TEST(ColumnListViewTest, SettingsAreKeptAndAskedBack) {
+  // What is tested: A list in a window with the columns Name and Size and
+  //   the rows "b", "a" and "c" (with the collapsed subrow "c1"): its
+  //   messages, sorting, status view, column flags, latch width, colors,
+  //   fonts and maximum size asked before and after they are set; invoke()
+  //   without a message; the focus row set by index; text positions and
+  //   field rectangles of shown, hidden and missing rows and columns.
+  // Success criteria: Each setting reads back as set and nothing before;
+  //   enabling sorting again sorts the rows; a sort column of another list
+  //   is ignored. invoke() without a message fails. A set color replaces
+  //   the palette's until the colors are reset. The text of a field starts
+  //   a margin right of its left edge on the baseline; a hidden row or
+  //   column has no field.
+  // Why it matters: Applications set up and query their lists through
+  //   these calls and must get back what they put in.
+  //
+  // Given
+  ListFixture fixture;
+  const ListFixture other_fixture;
+  widgets::ColumnListView& list = fixture.list();
+  list.add_row(make_row({"b", "2"}));
+  list.add_row(make_row({"a", "1"}));
+  list.add_row(make_row({"c", "3"}));
+  list.add_row(make_row({"c1", "4"}), list.row_at(2));
+  widgets::Row* sub = list.row_at(0, list.row_at(2));
+  const gfx::Color red{1, 0, 0, 1};
+  const gfx::Color palette_text =
+      list.color(widgets::ColumnListViewColor::text);
+
+  // When
+  const bool no_invocation =
+      list.invocation_message() == nullptr && list.invocation_command() == 0;
+  const bool no_selection_message =
+      list.selection_message() == nullptr && list.selection_command() == 0;
+  const bool invoked_without_message = list.invoke().has_value();
+  list.set_invocation_message(std::make_unique<Message>(msg_invoked));
+  list.set_selection_message(std::make_unique<Message>(msg_selected));
+  const bool sorting_by_default = list.sorting_enabled();
+  list.set_sorting_enabled(false);
+  list.set_sort_column(fixture.name(), false, true);
+  const std::vector<std::string> unsorted = names(list);
+  list.set_sorting_enabled(true);
+  const std::vector<std::string> sorted = names(list);
+  list.set_sort_column(other_fixture.name(), true, true);
+  const std::int32_t sort_columns = list.count_sort_columns();
+  const bool no_second_sort_column = list.sort_column_at(1) == nullptr;
+  const bool missing_not_ascending =
+      !widgets::ColumnListView::is_sort_ascending(nullptr);
+  list.refresh();
+  list.set_sorting_enabled(false);
+  list.refresh();
+  const bool no_status_view = list.remove_status_view() == nullptr;
+  list.add_status_view(nullptr);
+  list.add_status_view(std::make_unique<View>(gfx::Rect{0, 0, 40, 14}, "status",
+                                              follow_left_top, ViewFlags{}));
+  const std::unique_ptr<View> status = list.remove_status_view();
+  const widgets::ColumnFlags default_flags = list.column_flags();
+  list.set_column_flags(widgets::ColumnFlag::resize);
+  list.set_latch_width(-5.0F);
+  const float no_latch = list.latch_width();
+  list.set_latch_width(15.0F);
+  list.set_color(widgets::ColumnListViewColor::text, red);
+  const gfx::Color set_color = list.color(widgets::ColumnListViewColor::text);
+  list.reset_colors();
+  const gfx::Color reset_color = list.color(widgets::ColumnListViewColor::text);
+  const gfx::Color edit_background =
+      list.color(widgets::ColumnListViewColor::edit_background);
+  const gfx::Color edit_text =
+      list.color(widgets::ColumnListViewColor::edit_text);
+  text::Font font = text::Font::plain();
+  font.set_size(20.0F);
+  list.set_font(font);
+  text::Font header{};
+  list.get_font(widgets::ColumnListViewFont::header, &header);
+  text::Font rows{};
+  list.get_font(widgets::ColumnListViewFont::row, &rows);
+  list.set_font(text::Font::plain());
+  list.set_focus_row(1);
+  widgets::Row* focus = list.focus_row();
+  const gfx::Point position = list.suggest_text_position(list.row_at(0));
+  const gfx::Rect field = list.get_field_rect(list.row_at(0), fixture.size());
+  const gfx::Point hidden_position = list.suggest_text_position(sub);
+  list.set_column_visible(fixture.size(), false);
+  const bool hidden_column_empty =
+      list.get_field_rect(list.row_at(0), fixture.size()).is_empty();
+  const gfx::Size max = list.max_size();
+
+  // Then
+  EXPECT_TRUE(no_invocation);
+  EXPECT_TRUE(no_selection_message);
+  EXPECT_FALSE(invoked_without_message);
+  EXPECT_EQ(list.invocation_command(), msg_invoked);
+  ASSERT_NE(list.invocation_message(), nullptr);
+  EXPECT_EQ(list.invocation_message()->what, msg_invoked);
+  EXPECT_EQ(list.selection_command(), msg_selected);
+  ASSERT_NE(list.selection_message(), nullptr);
+  EXPECT_TRUE(sorting_by_default);
+  EXPECT_EQ(unsorted, (std::vector<std::string>{"b", "a", "c"}));
+  EXPECT_EQ(sorted, (std::vector<std::string>{"a", "b", "c"}));
+  EXPECT_FALSE(list.sorting_enabled());
+  EXPECT_EQ(sort_columns, 1);
+  EXPECT_TRUE(no_second_sort_column);
+  EXPECT_TRUE(missing_not_ascending);
+  EXPECT_TRUE(no_status_view);
+  ASSERT_NE(status, nullptr);
+  EXPECT_EQ(status->name(), "status");
+  EXPECT_TRUE(default_flags.has(widgets::ColumnFlag::move));
+  EXPECT_EQ(list.column_flags(),
+            widgets::ColumnFlags(widgets::ColumnFlag::resize));
+  EXPECT_EQ(no_latch, 0);
+  EXPECT_EQ(list.latch_width(), 15);
+  EXPECT_EQ(set_color, red);
+  EXPECT_EQ(reset_color, palette_text);
+  EXPECT_EQ(edit_background,
+            look::Palette::current().get(look::ColorRole::document_background));
+  EXPECT_EQ(edit_text,
+            look::Palette::current().get(look::ColorRole::document_text));
+  EXPECT_EQ(header.size(), 20);
+  EXPECT_EQ(rows.size(), 20);
+  EXPECT_EQ(name_of(focus), "b");
+  EXPECT_EQ(field, (gfx::Rect{115, 0, 175, row_height}));
+  EXPECT_EQ(position.x, 15 + 8);
+  EXPECT_GT(position.y, 0);
+  EXPECT_LT(position.y, row_height);
+  EXPECT_EQ(hidden_position, (gfx::Point{0, 0}));
+  EXPECT_TRUE(hidden_column_empty);
+  EXPECT_EQ(max.w, layout::size_unlimited);
+  EXPECT_EQ(max.h, layout::size_unlimited);
+}
+
+TEST(ColumnListViewTest, OnlyRealSelectionChangesAreReported) {
+  // What is tested: A multiple selection list of r0 to r3, r1 with the
+  //   subrow r1a (collapsed): r0 and r2 selected, then the list made single
+  //   selection; r3 and a row of another list deselected though not
+  //   selected, r0 added again; r0 made the focus row and selected again;
+  //   the selection after the hidden r1a; a row "x" with the subrow "x1"
+  //   taken out, expanded and added again; r1a scrolled to; r0 swapped into r1;
+  //   r2 removed with remove_rows().
+  // Success criteria: Going to single selection keeps the first selected
+  //   row alone and reports it; deselecting an unselected row, adding a
+  //   selected one and selecting the only selected row again report
+  //   nothing; after a hidden row there is no selection; a row expanded
+  //   outside the list shows its subrow when added; swapping the
+  //   selected row under a collapsed row deselects it and reports it, and
+  //   so does removing a selected row.
+  // Why it matters: Applications update details panes on each report; a
+  //   report without a change or a change without one leaves them wrong.
+  //
+  // Given
+  const test::FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  CountingList list;
+  list.add_column(
+      std::make_unique<widgets::StringColumn>("Name", 100.0F, 20.0F, 400.0F),
+      0);
+  for (const char* name : {"r0", "r1", "r2", "r3"}) {
+    list.add_row(make_row({name}));
+  }
+  list.add_row(make_row({"r1a"}), list.row_at(1));
+  widgets::Row* r1a = list.row_at(0, list.row_at(1));
+  CountingList other;
+  other.add_row(make_row({"x"}));
+  list.set_selection_mode(widgets::ListViewType::multiple_selection);
+  list.add_to_selection(list.row_at(0));
+  list.add_to_selection(list.row_at(2));
+
+  // When
+  list.set_selection_mode(widgets::ListViewType::single_selection);
+  const std::string single = selected_names(list);
+  const int after_single = list.changes();
+  list.set_selection_mode(widgets::ListViewType::single_selection);
+  list.deselect(list.row_at(3));
+  list.deselect(other.row_at(0));
+  list.add_to_selection(list.row_at(0));
+  list.set_focus_row(list.row_at(0), true);
+  const int after_repeats = list.changes();
+  const bool none_after_hidden = list.current_selection(r1a) == nullptr;
+  list.add_row(make_row({"x"}));
+  widgets::Row* x = list.row_at(4);
+  list.add_row(make_row({"x1"}), x);
+  std::unique_ptr<widgets::Row> loose = list.remove_row(x);
+  list.expand_or_collapse(x, true);
+  list.add_row(std::move(loose));
+  gfx::Rect x1_rect{0, 0, 0, 0};
+  const bool x1_shown = list.get_row_rect(list.row_at(0, x), &x1_rect);
+  (void)list.remove_row(x);
+  list.scroll_to(r1a);
+  const bool swapped = list.swap_rows(0, 0, nullptr, list.row_at(1));
+  const std::string after_swap = selected_names(list);
+  const std::vector<std::string> swapped_names = names(list);
+  const int after_swap_changes = list.changes();
+  list.add_to_selection(list.row_at(1));
+  const int before_remove = list.changes();
+  const std::vector<std::unique_ptr<widgets::Row>> removed =
+      list.remove_rows({list.row_at(1)});
+
+  // Then
+  EXPECT_EQ(single, "r0");
+  EXPECT_EQ(after_single, 3);
+  EXPECT_EQ(after_repeats, 3);
+  EXPECT_TRUE(none_after_hidden);
+  EXPECT_TRUE(x1_shown);
+  EXPECT_TRUE(swapped);
+  EXPECT_EQ(swapped_names, (std::vector<std::string>{"r1a", "r1", "r2", "r3"}));
+  EXPECT_EQ(after_swap, "");
+  EXPECT_EQ(after_swap_changes, 4);
+  EXPECT_EQ(removed.size(), 1U);
+  EXPECT_EQ(list.changes(), before_remove + 1);
+  EXPECT_EQ(names(list), (std::vector<std::string>{"r1a", "r2", "r3"}));
+  text::TextSystem::set_default(nullptr);
+}
+
+TEST(ColumnListViewTest, AssistiveTechnologyIsRefusedWhatTheListLacks) {
+  // What is tested: A list with the columns Name and Size and the rows "a"
+  //   and "b" (with the subrow "b1"): the accessible info and items asked
+  //   into nothing; item actions on index -1, on the titles' row, a focus
+  //   on a header, a click on a header with sorting disabled, a row beyond
+  //   the rows, expand on a row without subrows, increment on a row; then
+  //   expand and collapse on "b", focus on "a".
+  // Success criteria: Nothing is filled into nothing; each refused action
+  //   fails with not_found or not_supported and changes nothing; expand
+  //   and collapse show and hide the subrow; focus makes "a" the focus
+  //   row.
+  // Why it matters: Screen readers send actions by index from a tree they
+  //   read earlier; stale or wrong ones must fail cleanly.
+  //
+  // Given
+  ListFixture fixture;
+  widgets::ColumnListView& list = fixture.list();
+  list.add_row(make_row({"a", "1"}));
+  list.add_row(make_row({"b", "2"}));
+  list.add_row(make_row({"b1", "3"}), list.row_at(1));
+  const Message data;
+  // per row: the row and a cell per column
+  constexpr std::int32_t per_row = 3;
+  auto error_of = [&list, &data](std::int32_t index,
+                                 accessibility::AccessibleAction action) {
+    const std::expected<void, Error> result =
+        list.perform_accessible_item_action(index, action, data);
+    return std::string(
+        result.has_value() ? "ok" : error_code_name(result.error().code));
+  };
+
+  // When
+  list.get_accessible_info(nullptr);
+  list.get_accessible_items(nullptr);
+  const std::string negative =
+      error_of(-1, accessibility::AccessibleAction::click);
+  const std::string titles =
+      error_of(0, accessibility::AccessibleAction::click);
+  const std::string header_focus =
+      error_of(1, accessibility::AccessibleAction::focus);
+  list.set_sorting_enabled(false);
+  const std::string header_unsorted =
+      error_of(1, accessibility::AccessibleAction::click);
+  const std::string beyond =
+      error_of(per_row * 9, accessibility::AccessibleAction::click);
+  const std::string leaf =
+      error_of(per_row, accessibility::AccessibleAction::expand);
+  const std::string increment =
+      error_of(per_row, accessibility::AccessibleAction::increment);
+  const std::string expand =
+      error_of(2 * per_row, accessibility::AccessibleAction::expand);
+  gfx::Rect subrow{0, 0, 0, 0};
+  const bool subrow_shown =
+      list.get_row_rect(list.row_at(0, list.row_at(1)), &subrow);
+  const bool expanded = list.row_at(1)->is_expanded();
+  const std::string collapse =
+      error_of(2 * per_row, accessibility::AccessibleAction::collapse);
+  const bool collapsed = !list.row_at(1)->is_expanded();
+  const std::string focus =
+      error_of(per_row, accessibility::AccessibleAction::focus);
+
+  // Then
+  EXPECT_EQ(negative, "NotFound");
+  EXPECT_EQ(titles, "NotSupported");
+  EXPECT_EQ(header_focus, "NotSupported");
+  EXPECT_EQ(header_unsorted, "NotSupported");
+  EXPECT_EQ(beyond, "NotFound");
+  EXPECT_EQ(leaf, "NotSupported");
+  EXPECT_EQ(increment, "NotSupported");
+  EXPECT_EQ(expand, "ok");
+  EXPECT_TRUE(subrow_shown);
+  EXPECT_EQ(subrow.y0, 2 * row_height);
+  EXPECT_TRUE(expanded);
+  EXPECT_EQ(collapse, "ok");
+  EXPECT_TRUE(collapsed);
+  EXPECT_EQ(focus, "ok");
+  EXPECT_EQ(name_of(list.focus_row()), "a");
+  EXPECT_EQ(selected_names(list), "");
+}
+
+TEST(ColumnListViewTest, KeysStartWithoutAFocusRowAndStepByPages) {
+  // What is tested: A single selection list of 300 × 200 with the rows
+  //   "r0" to "r19", the keys sent to it directly: Space, Left and Right
+  //   without a focus row; Up; the focus put on r1 and Space; Page Down
+  //   and Page Up; Enter without a selection after deselect_all(); an
+  //   empty key and the key "x"; then the list resized to 250 × 150 and
+  //   told that the look changed; then, all rows cleared, Page Down.
+  // Success criteria: Without a focus row Space, Left and Right do
+  //   nothing; Up starts at the first row and selects it. Space selects the
+  //   focus row alone. Page Down moves the focus to the row a page (the
+  //   height of the rows' view) further, Page Up back to the first row.
+  //   Enter without a selection invokes nothing; other keys change nothing.
+  //   The vertical scroll bar follows the new size. On an empty list Page
+  //   Down does nothing.
+  // Why it matters: Keyboard users start in lists without a focus row and
+  //   page through long ones.
+  //
+  // Given
+  ListFixture fixture;
+  widgets::ColumnListView& list = fixture.list();
+  list.set_selection_mode(widgets::ListViewType::single_selection);
+  for (int i = 0; i < 20; i++) {
+    list.add_row(make_row({"r" + std::to_string(i)}));
+  }
+  auto key = [&list](char byte) { list.key_down(std::string(1, byte)); };
+  const float page = list.scroll_view()->bounds().height();
+
+  // When
+  key(keys::space);
+  key(keys::left_arrow);
+  key(keys::right_arrow);
+  const bool no_focus = list.focus_row() == nullptr;
+  key(keys::up_arrow);
+  const std::string after_up = selected_names(list);
+  list.set_focus_row(1);
+  key(keys::space);
+  const std::string after_space = selected_names(list);
+  key(keys::page_down);
+  const std::string after_page_down = name_of(list.focus_row());
+  key(keys::page_up);
+  const std::string after_page_up = name_of(list.focus_row());
+  list.deselect_all();
+  key(keys::enter);
+  list.key_down("");
+  key('x');
+  const std::string after_others = selected_names(list);
+  list.resize_to(250, 150);
+  Message look_changed(msg_look_changed);
+  list.message_received(&look_changed);
+  const gfx::Rect bar = list.child_at(2)->frame();
+  list.clear();
+  key(keys::page_down);
+
+  // Then
+  EXPECT_TRUE(no_focus);
+  EXPECT_EQ(after_up, "r0");
+  EXPECT_EQ(after_space, "r1");
+  EXPECT_EQ(
+      after_page_down,
+      "r" + std::to_string(static_cast<int>((row_height + page) / row_height)));
+  EXPECT_EQ(after_page_up, "r0");
+  EXPECT_EQ(after_others, "");
+  EXPECT_EQ(bar.x1, 250);
+  EXPECT_EQ(list.focus_row(), nullptr);
+}
+
+TEST(ColumnListViewTest, StateOfUnknownColumnsIsSkipped) {
+  // What is tested: A list for a layout (plain border, no horizontal
+  //   scroll bar) with the columns Name (field 0) and Size (field 1) and
+  //   the rows "b" and "a": a state saved into nothing; then a state
+  //   naming the columns 9, 1 and 0 (Size 300 wide, Name hidden) and
+  //   sorting by 9, by 1 and again by 1, without saying whether sorting
+  //   is enabled, loaded; then the list drawn and its sizes asked.
+  // Success criteria: Saving into nothing does nothing; the unknown column
+  //   9 is skipped in the order and in the sorting, the second sort entry
+  //   for column 1 is ignored; Size comes first, 300 wide, and Name is
+  //   hidden; the rows sort by Size. The list has no horizontal bar and
+  //   grows without limit.
+  // Why it matters: Saved states outlive the columns an application has;
+  //   loading an old one must not fail or sort twice by one column.
+  //
+  // Given
+  const test::FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  Window window({0, 0, 400, 300}, "columns");
+  auto made = std::make_unique<widgets::ColumnListView>(
+      "list", ViewFlag::navigable, BorderStyle::plain, false);
+  auto* list =
+      dynamic_cast<widgets::ColumnListView*>(window.add_child(std::move(made)));
+  ASSERT_NE(list, nullptr);
+  list->resize_to(300, 200);
+  auto name =
+      std::make_unique<widgets::StringColumn>("Name", 100.0F, 20.0F, 400.0F);
+  widgets::Column* name_column = name.get();
+  list->add_column(std::move(name), 0);
+  auto size =
+      std::make_unique<widgets::StringColumn>("Size", 60.0F, 20.0F, 400.0F);
+  widgets::Column* size_column = size.get();
+  list->add_column(std::move(size), 1);
+  list->add_row(make_row({"b", "1"}));
+  list->add_row(make_row({"a", "2"}));
+  Message state;
+  for (const std::int32_t id : {9, 1, 0}) {
+    (void)state.add_int32("columnID", id);
+  }
+  for (const float width : {10.0F, 300.0F, 100.0F}) {
+    (void)state.add_float("columnWidth", width);
+  }
+  for (const bool visible : {true, true, false}) {
+    (void)state.add_bool("columnVisible", visible);
+  }
+  for (const std::int32_t id : {9, 1, 1}) {
+    (void)state.add_int32("sortID", id);
+    (void)state.add_bool("sortAscending", true);
+  }
+
+  // When
+  list->save_state(nullptr);
+  list->load_state(state);
+  record_list(*list);
+  const gfx::Size max = list->max_size();
+
+  // Then
+  EXPECT_EQ(list->column_at(0), size_column);
+  EXPECT_EQ(size_column->width(), 300);
+  EXPECT_FALSE(name_column->is_visible());
+  EXPECT_EQ(list->count_sort_columns(), 1);
+  EXPECT_EQ(list->sort_column_at(0), size_column);
+  EXPECT_TRUE(list->sorting_enabled());
+  EXPECT_EQ(names(*list), (std::vector<std::string>{"b", "a"}));
+  EXPECT_EQ(list->count_children(), 3);
+  EXPECT_EQ(max.w, layout::size_unlimited);
+  text::TextSystem::set_default(nullptr);
+}
+
+TEST(ColumnListViewTest, ALatchActsOnlyWhereItIsReleased) {
+  // What is tested: In a running multiple selection list: the latch of
+  //   Row 1 pressed, the mouse moved off it and released there; pressed
+  //   again, moved off and back onto it and released; then Row 0 clicked,
+  //   Row 2 Shift clicked and Row 0 pressed and released without a
+  //   modifier; then a Shift click below the rows.
+  // Success criteria: Released off the latch, Row 1 stays collapsed;
+  //   released back on it, Row 1 expands. A press on the first of several
+  //   selected rows keeps them until the button goes up, which selects the
+  //   row alone. A Shift click below the rows keeps the selection.
+  // Why it matters: Users cancel a press by moving away; and a selection
+  //   of several rows must survive a press that may start dragging them.
+  //
+  // Given
+  RunningList list;
+  const gfx::Point latch = {7, titles_height + row_height + (row_height / 2)};
+  const gfx::Point away = {100, latch.y};
+
+  // When
+  list.mouse(msg_mouse_down, latch, 1);
+  list.mouse(msg_mouse_moved, away, 1);
+  list.mouse(msg_mouse_up, away, 0);
+  const bool expanded_off = list.row1_expanded();
+  list.mouse(msg_mouse_down, latch, 1);
+  list.mouse(msg_mouse_moved, away, 1);
+  list.mouse(msg_mouse_moved, latch, 1);
+  list.mouse(msg_mouse_up, latch, 0);
+  const bool expanded_back = list.row1_expanded();
+  list.click(0);
+  list.click(4, Modifier::shift);
+  list.click(0);
+  list.click(20, Modifier::shift);
+  const std::vector<std::string> received = list.received();
+
+  // Then
+  EXPECT_FALSE(expanded_off);
+  EXPECT_TRUE(expanded_back);
+  EXPECT_EQ(received,
+            (std::vector<std::string>{
+                "s Row 0", "s Row 0,Row 1,Row 1a,Row 1b,Row 2", "s Row 0"}));
+}
+
+TEST(ColumnListViewTest, TitlesWithoutAColumnOrFlagsChangeNothing) {
+  // What is tested: In a running list with the columns Name (100), Size
+  //   (60) and Kind (80) after the latch area of 15: the mouse moved over
+  //   the titles and down to the rows; a click on the titles right of the
+  //   columns; with only the remove flag: the title Size dragged onto Kind
+  //   and the right edge of Name dragged 30 pixels; with all flags: Name
+  //   dragged far above the titles, then Size and Kind far below.
+  // Success criteria: Moves without a press and a click beside the columns
+  //   change nothing. Without the move and resize flags a title stays in
+  //   place and keeps its width, and a press released over another title
+  //   does not sort. A title dragged above the titles hides its column as
+  //   one dragged below does; the last visible column stays.
+  // Why it matters: The column flags are how applications fix a table's
+  //   arrangement, and a table must always show a column.
+  //
+  // Given
+  RunningTitles titles;
+  const std::vector<std::string> start = titles.columns();
+
+  // When
+  titles.mouse(msg_mouse_moved, {50, titles_height / 2}, 0);
+  titles.mouse(msg_mouse_moved, {50, 100}, 0);
+  titles.drag(290, {290, titles_height / 2});
+  std::int32_t sorted_beside = -1;
+  const std::vector<std::string> beside = titles.columns(&sorted_beside);
+  titles.set_flags(widgets::ColumnFlag::remove);
+  titles.drag(140, {230, titles_height / 2});
+  titles.drag(114, {144, titles_height / 2});
+  std::int32_t sorted_fixed = -1;
+  const std::vector<std::string> fixed = titles.columns(&sorted_fixed);
+  titles.set_flags(widgets::ColumnFlag::move | widgets::ColumnFlag::resize |
+                   widgets::ColumnFlag::remove);
+  titles.drag(50, {50, -60});
+  titles.drag(50, {50, 120});
+  titles.drag(50, {50, 120});
+  const std::vector<std::string> last = titles.columns();
+
+  // Then
+  EXPECT_EQ(beside, start);
+  EXPECT_EQ(sorted_beside, 0);
+  EXPECT_EQ(fixed, start);
+  EXPECT_EQ(sorted_fixed, 0);
+  EXPECT_EQ(last, (std::vector<std::string>{"Name hidden", "Size hidden",
+                                            "Kind 80"}));
+}
+
+TEST(ColumnListViewTest, APlainListDoesNotDragItsRows) {
+  // What is tested: In a running list that does not override
+  //   initiate_drag(): a press on the row "b", moved 20 pixels down with
+  //   the button held, and released.
+  // Success criteria: The press selects "b"; the move starts no drag, and
+  //   the selection stays with "b".
+  // Why it matters: Lists drag their rows only when the application says
+  //   so; a plain list must treat the move as nothing.
+  //
+  // Given
+  RunningTitles titles;
+  const gfx::Point row_b = {50, titles_height + (row_height / 2)};
+  const gfx::Point below = {50, row_b.y + 20};
+
+  // When
+  titles.mouse(msg_mouse_down, row_b, 1);
+  titles.mouse(msg_mouse_moved, below, 1);
+  titles.mouse(msg_mouse_up, below, 0);
+  const std::string selected = titles.selected();
+
+  // Then
+  EXPECT_EQ(selected, "b");
+}
+
+TEST(ColumnListViewTest, SortingFocusAndTitlesHandleTheEdgeCases) {
+  // What is tested: A list with the column Name: a field set at -1 and read
+  //   at -1; the rows "b", one with an integer field, "a" and two without
+  //   a field, sorted by Name; the title view pressed and released on
+  //   Name with sorting enabled and disabled; a point above the rows; the
+  //   text position with all columns hidden; a list with a fancy border
+  //   against one with a plain border; then, in a list of one focus row,
+  //   the row removed and Up pressed.
+  // Success criteria: A field at -1 is not set or found. Rows whose field
+  //   the sort column does not take sort last, as do rows without it, in
+  //   their order. A click on the title turns the order around, but not
+  //   with sorting disabled. Above the rows there is no row; without a
+  //   visible column there is no text position. A fancy border is one
+  //   pixel wider on each side than a plain one. Removing the only row
+  //   leaves no focus row, and Up on an empty list does nothing.
+  // Why it matters: Real data has gaps and odd values, and lists change
+  //   under the user's hands.
+  //
+  // Given
+  ListFixture fixture;
+  widgets::ColumnListView& list = fixture.list();
+  list.remove_column(fixture.size());
+  auto mixed = std::make_unique<widgets::Row>();
+  mixed->set_field(std::make_unique<widgets::IntegerField>(5), 0);
+  list.add_row(make_row({"b"}));
+  list.add_row(std::move(mixed));
+  list.add_row(make_row({"a"}));
+  list.add_row(std::make_unique<widgets::Row>());
+  list.add_row(std::make_unique<widgets::Row>());
+  widgets::Row loose;
+  View* titles = list.child_at(1);
+  const gfx::Point on_name = {50, titles_height / 2};
+  Window window({0, 0, 400, 300}, "borders");
+  auto* fancy = dynamic_cast<widgets::ColumnListView*>(
+      window.add_child(std::make_unique<widgets::ColumnListView>(
+          gfx::Rect{0, 0, 200, 200}, "fancy", follow_left_top, ViewFlags{},
+          BorderStyle::fancy)));
+  auto* plain = dynamic_cast<widgets::ColumnListView*>(
+      window.add_child(std::make_unique<widgets::ColumnListView>(
+          gfx::Rect{0, 0, 200, 200}, "plain", follow_left_top, ViewFlags{},
+          BorderStyle::plain)));
+  ASSERT_NE(fancy, nullptr);
+  ASSERT_NE(plain, nullptr);
+
+  // When
+  loose.set_field(std::make_unique<widgets::StringField>("x"), -1);
+  const widgets::Row& const_loose = loose;
+  const bool none_at_negative = loose.get_field(-1) == nullptr &&
+                                const_loose.get_field(-1) == nullptr &&
+                                loose.count_fields() == 0;
+  list.set_sort_column(fixture.name(), false, true);
+  const std::vector<std::string> ascending = names(list);
+  titles->mouse_down(on_name);
+  titles->mouse_up(on_name);
+  const std::vector<std::string> descending = names(list);
+  list.set_sorting_enabled(false);
+  titles->mouse_down(on_name);
+  titles->mouse_up(on_name);
+  const bool still_descending =
+      !widgets::ColumnListView::is_sort_ascending(fixture.name());
+  const bool none_above = list.row_at(gfx::Point{20, -5}) == nullptr;
+  list.set_column_visible(fixture.name(), false);
+  const gfx::Point no_position = list.suggest_text_position(list.row_at(0));
+  const gfx::Size fancy_min = fancy->min_size();
+  const gfx::Size plain_min = plain->min_size();
+  fancy->add_row(make_row({"only"}));
+  fancy->set_focus_row(0);
+  (void)fancy->remove_row(fancy->row_at(0));
+  const bool no_focus = fancy->focus_row() == nullptr;
+  fancy->key_down(std::string(1, keys::up_arrow));
+
+  // Then
+  EXPECT_TRUE(none_at_negative);
+  EXPECT_EQ(ascending, (std::vector<std::string>{"a", "b", "?", "?", "?"}));
+  EXPECT_EQ(descending, (std::vector<std::string>{"b", "a", "?", "?", "?"}));
+  EXPECT_TRUE(still_descending);
+  EXPECT_TRUE(none_above);
+  EXPECT_EQ(no_position, (gfx::Point{0, 0}));
+  EXPECT_EQ(fancy_min.w - plain_min.w, 2);
+  EXPECT_EQ(fancy_min.h - plain_min.h, 2);
+  EXPECT_TRUE(no_focus);
+  EXPECT_EQ(fancy->focus_row(), nullptr);
+}
+
+TEST(ColumnListViewTest, ShiftWithCommandAddsARangeAndShiftAddsASortColumn) {
+  // What is tested: In a running multiple selection list: a click on
+  //   Row 3, a Command click on Row 5, a Shift Command click on Row 4;
+  //   then two Shift clicks on the title Name.
+  // Success criteria: Shift with Command adds the range from the anchor
+  //   (Row 5) to Row 4 and keeps Row 3. A Shift click on the title sorts
+  //   by Name ascending, the second descending.
+  // Why it matters: These are the modifiers users know from file
+  //   managers for extending a selection and sorting by several columns.
+  //
+  // Given
+  RunningList list;
+
+  // When
+  list.click(3);
+  list.click(5, Modifier::command);
+  list.click(4, Modifier::shift | Modifier::command);
+  const std::vector<std::string> received = list.received();
+  list.click(-1, Modifier::shift);
+  std::vector<std::string> ascending;
+  (void)list.received(&ascending);
+  list.click(-1, Modifier::shift);
+  std::vector<std::string> descending;
+  (void)list.received(&descending);
+
+  // Then
+  EXPECT_EQ(received, (std::vector<std::string>{"s Row 3", "s Row 3,Row 5",
+                                                "s Row 3,Row 4,Row 5"}));
+  EXPECT_EQ(ascending, (std::vector<std::string>{"Row 0", "Row 1", "Row 2",
+                                                 "Row 3", "Row 4", "Row 5"}));
+  EXPECT_EQ(descending, (std::vector<std::string>{"Row 5", "Row 4", "Row 3",
+                                                  "Row 2", "Row 1", "Row 0"}));
+}
+
+// The glyphs of \a text as the dump writes them with the fixed text
+// system: each byte its own glyph, 7 pixels after the one before.
+std::string glyphs_of(const std::string& text) {
+  std::string run = "glyphs=";
+  for (std::size_t i = 0; i < text.size(); i++) {
+    run += std::format("{}{}@({} 0)", i == 0 ? "" : ",",
+                       static_cast<unsigned char>(text[i]), 7 * i);
+  }
+  return run + "\n";
+}
+
+// \a view recorded anew, as a dump.
+std::string recorded(View& view) {
+  const test::FixedTextSystem text;
+  const gfx::extension::Caps caps;
+  const look::Palette palette = look::Palette::current();
+  view.invalidate();
+  return gfx::dump_text(*view.record_tree(
+      {.caps = caps, .palette = palette, .text = text, .scale = 1}));
+}
+
+TEST(ColumnListViewTest, OnlyWhatIsInViewIsDrawn) {
+  // What is tested: A list of 300 × 200 with the columns Name, Size and
+  //   Kind (300 wide, title hidden), sorted by Name and then by Size, and 30
+  //   rows, the first with a subrow: the titles drawn; the latch of the first
+  //   row drawn, then drawn while pressed, and released; then the rows
+  //   scrolled 130 pixels right and 25 down and rows and titles drawn
+  //   again.
+  // Success criteria: The titles show Name and Size but not Kind. The
+  //   pressed latch is drawn differently and the release expands the row.
+  //   Scrolled, neither the title Name nor the fields of Name are drawn,
+  //   as they lie left of the view, while the fields of Size are; the
+  //   first row, above the view, is left out.
+  // Why it matters: A table draws only its visible part, so that long
+  //   and wide tables stay fast.
+  //
+  // Given
+  ListFixture fixture;
+  widgets::ColumnListView& list = fixture.list();
+  auto kind =
+      std::make_unique<widgets::StringColumn>("Kind", 300.0F, 20.0F, 400.0F);
+  kind->set_show_heading(false);
+  list.add_column(std::move(kind), 2);
+  for (int i = 0; i < 30; i++) {
+    list.add_row(make_row({std::format("r{:02}", i), std::format("s{:02}", i),
+                           std::format("k{:02}", i)}));
+  }
+  list.add_row(make_row({"sub", "s", "k"}), list.row_at(0));
+  list.set_sort_column(fixture.name(), false, true);
+  list.set_sort_column(fixture.size(), true, true);
+  View* titles = list.child_at(1);
+  View* rows = list.scroll_view();
+  auto* vertical = dynamic_cast<widgets::ScrollBar*>(list.child_at(2));
+  auto* horizontal = dynamic_cast<widgets::ScrollBar*>(list.child_at(3));
+  ASSERT_NE(vertical, nullptr);
+  ASSERT_NE(horizontal, nullptr);
+  const gfx::Point latch = {7, row_height / 2};
+
+  // When
+  const std::string titles_drawn = recorded(*titles);
+  const std::string latch_closed = recorded(*rows);
+  rows->mouse_down(latch);
+  const std::string latch_pressed = recorded(*rows);
+  rows->mouse_up(latch);
+  const bool expanded = list.row_at(0)->is_expanded();
+  horizontal->set_value(130);
+  vertical->set_value(25);
+  const std::string scrolled_rows = recorded(*rows);
+  const std::string scrolled_titles = recorded(*titles);
+
+  // Then
+  EXPECT_NE(titles_drawn.find(glyphs_of("Name")), std::string::npos);
+  EXPECT_NE(titles_drawn.find(glyphs_of("Size")), std::string::npos);
+  EXPECT_EQ(titles_drawn.find(glyphs_of("Kind")), std::string::npos);
+  EXPECT_NE(latch_pressed, latch_closed);
+  EXPECT_TRUE(expanded);
+  EXPECT_EQ(scrolled_titles.find(glyphs_of("Name")), std::string::npos);
+  EXPECT_NE(scrolled_titles.find(glyphs_of("Size")), std::string::npos);
+  EXPECT_EQ(scrolled_rows.find(glyphs_of("r02")), std::string::npos);
+  EXPECT_NE(scrolled_rows.find(glyphs_of("s02")), std::string::npos);
+  EXPECT_EQ(scrolled_rows.find(glyphs_of("s00")), std::string::npos);
+}
+
+TEST(ColumnListViewTest, ColumnsRemovedWhilePressedAreForgotten) {
+  // What is tested: A list with the columns Name, Size and Kind and no
+  //   rows, its titles and rows driven directly: the rows drawn; the title
+  //   Size pressed, Size removed, the mouse released there; the right edge
+  //   of Name pressed, Name removed, the mouse moved and released; then
+  //   the titles and the rows told that the colors changed.
+  // Success criteria: Empty rows draw no field. A column removed while
+  //   its title or edge is pressed is let go: the release sorts nothing
+  //   and the move resizes nothing. Other messages pass on to the views'
+  //   default handling.
+  // Why it matters: Applications change columns at any time, also during
+  //   a drag; the titles must not use a column that is gone.
+  //
+  // Given
+  ListFixture fixture;
+  widgets::ColumnListView& list = fixture.list();
+  auto kind =
+      std::make_unique<widgets::StringColumn>("Kind", 80.0F, 20.0F, 400.0F);
+  widgets::Column* kind_column = kind.get();
+  list.add_column(std::move(kind), 2);
+  View* titles = list.child_at(1);
+  View* rows = list.scroll_view();
+  const float y = titles_height / 2;
+  Message colors(msg_colors_updated);
+
+  // When
+  const std::string empty = recorded(*rows);
+  titles->mouse_down({150, y});
+  const std::unique_ptr<widgets::Column> size =
+      list.remove_column(fixture.size());
+  titles->mouse_up({150, y});
+  const std::int32_t sorted_after_size = list.count_sort_columns();
+  titles->mouse_down({115, y});
+  const std::unique_ptr<widgets::Column> name =
+      list.remove_column(fixture.name());
+  titles->mouse_moved({200, y}, MouseTransit::inside, nullptr);
+  titles->mouse_up({200, y});
+  titles->message_received(&colors);
+  rows->message_received(&colors);
+
+  // Then
+  EXPECT_EQ(empty.find("glyphs="), std::string::npos);
+  EXPECT_NE(size, nullptr);
+  EXPECT_NE(name, nullptr);
+  EXPECT_EQ(sorted_after_size, 0);
+  EXPECT_EQ(list.count_sort_columns(), 0);
+  EXPECT_EQ(list.count_columns(), 1);
+  EXPECT_EQ(kind_column->width(), 80);
 }
 
 }  // namespace

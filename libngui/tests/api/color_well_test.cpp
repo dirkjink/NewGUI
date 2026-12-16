@@ -5,6 +5,7 @@
  */
 
 #include <libngui/accessibility/accessibility.hpp>
+#include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/size.hpp>
@@ -20,6 +21,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -588,6 +590,119 @@ TEST(ColorWellTest, TheLookSizesAndDrawsIt) {
   EXPECT_EQ(minimal[0].style, look::ColorWellStyle::minimal);
 
   text::TextSystem::set_default(nullptr);
+}
+
+TEST(ColorWellTest, KeysActionsAndSettersAtTheEdges) {
+  // What is tested: A red color well for a layout, 80 × 40, in a window
+  //   whose look makes it 50 × 20: its sizes and alignment; its style set
+  //   to the one it has; pressed and recorded; opened again; space and
+  //   Enter; green set twice while the picker is open; the click action
+  //   twice; the action focus; set_value with "#ABCDEF" and "#12g456"; a
+  //   message that is not the picker's; its accessible info into nothing;
+  //   disabled: click, set_value and open_picker().
+  // Success criteria: Every size is the look's, aligned left in the
+  //   middle. Pressed, the well opens its picker and is drawn clicked and
+  //   activated; opening it again keeps the one picker. Space closes the
+  //   open picker, Enter opens it. The green reaches the picker's control.
+  //   Click toggles the picker; focus is Control's. Upper-case digits are
+  //   read; other characters are invalid_argument. Disabled, click and
+  //   set_value are not_supported and no picker opens.
+  // Why it matters: Haiku has no color well; NewGUI's must answer the
+  //   keyboard and assistive technology as reliably as the mouse.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  (void)look::LookRegistry::get_default().add(
+      "wells", [] { return std::make_shared<const WellLook>(); });
+  Window window({0, 0, 300, 200}, "wells");
+  ASSERT_TRUE(window.set_control_look("wells").has_value());
+  auto* well = dynamic_cast<widgets::ColorWell*>(
+      window.add_child(std::make_unique<widgets::ColorWell>("well", nullptr)));
+  well->set_color({1, 0, 0, 1});
+  well->resize_to(80, 40);
+  const gfx::extension::Caps caps;
+  const look::Palette palette = look::Palette::current();
+  using accessibility::AccessibleAction;
+  const auto hex = [](std::string_view value) {
+    Message data;
+    (void)data.add_string("value", value);
+    return data;
+  };
+
+  // When
+  well->set_style(look::ColorWellStyle::standard);
+  const gfx::Size min = well->min_size();
+  const gfx::Size max = well->max_size();
+  well->get_preferred_size(nullptr, nullptr);
+  float width = 0;
+  float height = 0;
+  well->get_preferred_size(&width, &height);
+  const layout::Alignment alignment = well->layout_alignment();
+  well->mouse_down({5, 20});
+  well->invalidate();
+  wells().clear();
+  (void)well->record_tree(
+      {.caps = caps, .palette = palette, .text = text, .scale = 1});
+  const std::vector<DrawnWell> pressed = wells();
+  well->mouse_up({5, 20});
+  const widgets::ColorControl* first_picker = well->picker();
+  well->open_picker();
+  const bool same_picker = well->picker() == first_picker;
+  well->key_down(" ");
+  const bool closed_by_space = !well->is_picker_open();
+  well->key_down("\n");
+  const bool opened_by_enter = well->is_picker_open();
+  well->set_color({0, 1, 0, 1});
+  well->set_color({0, 1, 0, 1});
+  const std::int32_t picker_value = well->picker()->value();
+  const auto click_closes =
+      well->perform_accessible_action(AccessibleAction::click, Message());
+  const bool closed_by_click = !well->is_picker_open();
+  (void)well->perform_accessible_action(AccessibleAction::click, Message());
+  const bool opened_by_click = well->is_picker_open();
+  well->close_picker();
+  (void)well->perform_accessible_action(AccessibleAction::focus, Message());
+  const auto upper = well->perform_accessible_action(
+      AccessibleAction::set_value, hex("#ABCDEF"));
+  const gfx::Color read = well->color();
+  const auto bad_digit = well->perform_accessible_action(
+      AccessibleAction::set_value, hex("#12g456"));
+  Message other(four_char_code("OTHR"));
+  well->message_received(&other);
+  well->get_accessible_info(nullptr);
+  well->set_enabled(false);
+  const auto disabled_click =
+      well->perform_accessible_action(AccessibleAction::click, Message());
+  const auto disabled_set = well->perform_accessible_action(
+      AccessibleAction::set_value, hex("#000000"));
+  well->open_picker();
+  const bool disabled_open = well->is_picker_open();
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(min, (gfx::Size{50, 20}));
+  EXPECT_EQ(max, (gfx::Size{50, 20}));
+  EXPECT_EQ(width, 50);
+  EXPECT_EQ(height, 20);
+  EXPECT_EQ(alignment.horizontal, layout::HorizontalAlignment::left);
+  EXPECT_EQ(alignment.vertical, layout::VerticalAlignment::middle);
+  ASSERT_EQ(pressed.size(), 1U);
+  EXPECT_TRUE(pressed[0].flags.has(look::ControlState::clicked));
+  EXPECT_TRUE(pressed[0].flags.has(look::ControlState::activated));
+  EXPECT_TRUE(same_picker);
+  EXPECT_TRUE(closed_by_space);
+  EXPECT_TRUE(opened_by_enter);
+  EXPECT_EQ(picker_value, static_cast<std::int32_t>(0x00FF0000U));
+  EXPECT_TRUE(click_closes.has_value());
+  EXPECT_TRUE(closed_by_click);
+  EXPECT_TRUE(opened_by_click);
+  EXPECT_TRUE(upper.has_value());
+  EXPECT_EQ(read, gfx::Color::from_rgba8(0xAB, 0xCD, 0xEF, 0xFF));
+  EXPECT_EQ(bad_digit.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(disabled_click.error().code, ErrorCode::not_supported);
+  EXPECT_EQ(disabled_set.error().code, ErrorCode::not_supported);
+  EXPECT_FALSE(disabled_open);
 }
 
 // A stub look that records whether each button frame it is asked for is

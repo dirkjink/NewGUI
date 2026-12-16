@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/accessibility/accessibility.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/text/text_system.hpp>
@@ -12,25 +13,31 @@
 
 #include <atomic>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <memory>
 #include <mutex>
 #include <string>
+#include <thread>
 #include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
 
 #include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/clock.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/invoker.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/platform/extension/platform.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/button.hpp>
 #include <libngui/widgets/text_view.hpp>
 
+#include "support/fake_platform.hpp"
 #include "support/fixed_text_system.hpp"
 
 namespace {
@@ -347,6 +354,243 @@ TEST(AlertTest, AModalWindowTakesTheInputOfTheOthers) {
   (void)modal.wait_for_looper_quit(5s);
   (void)normal.send_message(msg_quit_requested);
   (void)normal.wait_for_looper_quit(5s);
+}
+
+// A running application on the fake platform with the screens \a screens.
+class RunningScreens {
+ public:
+  explicit RunningScreens(std::vector<platform::extension::DisplayInfo> screens)
+      : app_("application/x-vnd.ngui-alert-test") {
+    app_.set_pulse_rate(Clock::Time::zero());
+    auto platform = std::make_unique<test::FakePlatform>();
+    platform->screens = std::move(screens);
+    EXPECT_TRUE(app_.use_platform(std::move(platform)).has_value());
+    runner_ = std::thread([this] { (void)app_.run(); });
+    const auto deadline = std::chrono::steady_clock::now() + 5s;
+    while (platform::extension::current() == nullptr &&
+           std::chrono::steady_clock::now() < deadline) {
+      std::this_thread::yield();
+    }
+  }
+
+  ~RunningScreens() {
+    (void)app_messenger().send_message(msg_quit_requested);
+    runner_.join();
+  }
+  RunningScreens(const RunningScreens&) = delete;
+  RunningScreens& operator=(const RunningScreens&) = delete;
+  RunningScreens(RunningScreens&&) = delete;
+  RunningScreens& operator=(RunningScreens&&) = delete;
+
+ private:
+  Application app_;
+  std::thread runner_;
+};
+
+constexpr std::uint32_t msg_go = four_char_code("GO  ");
+
+// A window that shows an AskableAlert "Placed" from its own thread on
+// msg_go and answers with the alert's messenger and alert_position(320, 90)
+// asked there.
+class AlertingWindow : public Window {
+ public:
+  explicit AlertingWindow(gfx::Rect frame) : Window(frame, "alerting") {}
+
+  void message_received(Message* message) override {
+    if (message->what != msg_go) {
+      Window::message_received(message);
+      return;
+    }
+    Message reply(msg_go);
+    auto alert = widgets::Alert::go(
+        std::make_unique<AskableAlert>("Placed", "Placed.", "OK"),
+        [](std::int32_t) {});
+    if (alert.has_value()) {
+      (void)reply.add_messenger("alert", *alert);
+    }
+    (void)reply.add_point("position", widgets::Alert::alert_position(320, 90));
+    (void)message->send_reply(reply);
+  }
+};
+
+// Where an alert shown by a window at \a frame went, and the position
+// alert_position(320, 90) gave on that window's thread.
+struct Placed {
+  gfx::Rect alert{};
+  gfx::Point position{};
+};
+
+Placed place_from(gfx::Rect frame) {
+  const Messenger window =
+      *Looper::run(std::make_unique<AlertingWindow>(frame));
+  Message reply;
+  (void)window.send_message(Message(msg_go), &reply);
+  Placed placed;
+  placed.position = reply.get_point("position", {-1, -1});
+  if (auto alert = reply.find_messenger("alert")) {
+    placed.alert = ask(*alert).frame;
+    (void)alert->send_message(msg_quit_requested);
+    (void)alert->wait_for_looper_quit(5s);
+  }
+  (void)window.send_message(msg_quit_requested);
+  (void)window.wait_for_looper_quit(5s);
+  return placed;
+}
+
+TEST(AlertTest, AnAlertGoesOnTheScreenOfItsWindow) {
+  // What is tested: Alerts with one button shown on two screens: a
+  // secondary one at (0, 0, 800, 600) and the primary at (1000, 0, 1800,
+  // 600). Shown from the test's thread; from a window at (100, 100) on the
+  // secondary screen; from one in the bottom right corner of the primary;
+  // from one that reaches above the screens at its left edge.
+  // alert_position(320, 90) from the test's thread and from each window;
+  // then with no screen, and with one screen that is not primary.
+  // Success criteria: Without a window the alert is centered on the
+  // primary screen, a quarter down (less a third of its height). From a
+  // window it is centered on the window, a quarter down less a third of
+  // its height but not above the window's top, and kept on the window's
+  // screen: left of the right edge, above the bottom, not
+  // left of or above the screen - a window off every screen counts as on
+  // the primary one. alert_position() centers on the screen of the
+  // calling window: (1240, 120) on the primary, (240, 120) on the
+  // secondary; with no screen on 640 × 480: (160, 90); with no primary
+  // screen on the first one.
+  // Why it matters: Haiku puts an alert in front of the window that asks,
+  // on the same screen, wholly visible.
+  //
+  // Given
+  test::FixedTextSystem fixed;
+  text::TextSystem::set_default(&fixed);
+  const gfx::Rect secondary{0, 0, 800, 600};
+  const gfx::Rect primary{1000, 0, 1800, 600};
+
+  // When
+  gfx::Rect alone{};
+  gfx::Point alone_position{};
+  Placed on_secondary;
+  Placed in_corner;
+  Placed above;
+  {
+    const RunningScreens screens(
+        {{.frame = secondary, .scale = 1, .primary = false},
+         {.frame = primary, .scale = 1, .primary = true}});
+    const Messenger alert = *widgets::Alert::go(
+        std::make_unique<AskableAlert>("Alone", "Alone.", "OK"),
+        [](std::int32_t) {});
+    alone = ask(alert).frame;
+    (void)alert.send_message(msg_quit_requested);
+    (void)alert.wait_for_looper_quit(5s);
+    alone_position = widgets::Alert::alert_position(320, 90);
+    on_secondary = place_from({100, 100, 300, 200});
+    in_corner = place_from({1700, 560, 1790, 590});
+    above = place_from({1005, -50, 1100, 40});
+  }
+  gfx::Point without_screens{};
+  {
+    const RunningScreens screens({});
+    without_screens = widgets::Alert::alert_position(320, 90);
+  }
+  gfx::Point without_primary{};
+  {
+    const RunningScreens screens(
+        {{.frame = {2000, 0, 2800, 600}, .scale = 1, .primary = false}});
+    without_primary = widgets::Alert::alert_position(320, 90);
+  }
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  const float width = alone.width();
+  const float height = alone.height();
+  EXPECT_NEAR(alone.x0, 1400 - (width / 2), 0.01);
+  EXPECT_EQ(alone.y0, 150 - std::ceil(height / 3));
+  EXPECT_EQ(alone_position, (gfx::Point{1240, 120}));
+  EXPECT_NEAR(on_secondary.alert.x0, 200 - (width / 2), 0.01);
+  EXPECT_EQ(on_secondary.alert.y0, 125 - std::ceil(height / 3));
+  EXPECT_EQ(on_secondary.position, (gfx::Point{240, 120}));
+  EXPECT_EQ(in_corner.alert.x1, 1800);
+  EXPECT_EQ(in_corner.alert.y1, 600);
+  EXPECT_EQ(in_corner.position, (gfx::Point{1240, 120}));
+  EXPECT_EQ(above.alert.x0, 1000);
+  EXPECT_EQ(above.alert.y0, 0);
+  EXPECT_EQ(above.position, (gfx::Point{1240, 120}));
+  EXPECT_EQ(without_screens, (gfx::Point{160, 90}));
+  EXPECT_EQ(without_primary, (gfx::Point{2240, 120}));
+}
+
+TEST(AlertTest, SmallPartsAnswerAsDocumented) {
+  // What is tested: An alert "Text" with the button "X" (as usual, offset
+  // spacing): type() after set_type(stop), set_shortcut() and shortcut()
+  // out of range, button_at() out of range, get_accessible_info() with and
+  // without an info; go() without an alert in both forms. Shown with an
+  // invoker without a message: a message it does not know with a reply
+  // wanted, a stray button message without "which", keys of two bytes and
+  // without bytes, a key that is no shortcut, then its shortcut "x".
+  // Success criteria: type() is stop; out of range the shortcut is 0 and
+  // the button nullptr; the info has role alert and the text as
+  // description. go() without an alert is invalid_argument. The unknown
+  // message is answered as by any window; the stray message, the odd keys
+  // and the wrong key leave the alert open; "x" closes it. The one button
+  // is at least the usual 55 × 12 / 11 = 60 pixels wide.
+  // Why it matters: Programs set alerts up piece by piece, as in Haiku;
+  // what an alert cannot use must not answer it by mistake.
+  //
+  // Given
+  test::FixedTextSystem fixed;
+  text::TextSystem::set_default(&fixed);
+  auto alert = std::make_unique<AskableAlert>(
+      "Title", "Text", "X", "", "", ButtonWidth::as_usual,
+      widgets::ButtonSpacing::offset, widgets::AlertType::info);
+  alert->set_type(widgets::AlertType::stop);
+  alert->set_shortcut(0, 'x');
+  alert->set_shortcut(-1, 'y');
+  alert->set_shortcut(1, 'z');
+  accessibility::AccessibleInfo info;
+  alert->get_accessible_info(&info);
+  alert->get_accessible_info(nullptr);
+
+  // When
+  const widgets::AlertType type = alert->type();
+  const char below = alert->shortcut(-1);
+  const char above = alert->shortcut(1);
+  const char first = alert->shortcut(0);
+  const bool no_button =
+      alert->button_at(1) == nullptr && alert->button_at(-1) == nullptr;
+  const auto without_invoker_alert =
+      widgets::Alert::go(nullptr, std::unique_ptr<Invoker>());
+  const auto without_callback_alert =
+      widgets::Alert::go(nullptr, [](std::int32_t) {});
+  const Messenger shown = *widgets::Alert::go(
+      std::move(alert), std::make_unique<Invoker>(nullptr, Messenger()));
+  Message suites;
+  const bool answered =
+      shown.send_message(Message(msg_get_supported_suites), &suites)
+          .has_value();
+  (void)shown.send_message(Message(four_char_code("ALTB")));
+  key_event(shown, "xy");
+  (void)shown.send_message(Message(msg_key_down));
+  key_event(shown, "q");
+  const AlertState still = ask(shown);
+  key_event(shown, "x");
+  const bool quit = shown.wait_for_looper_quit(5s).has_value();
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(type, widgets::AlertType::stop);
+  EXPECT_EQ(below, 0);
+  EXPECT_EQ(above, 0);
+  EXPECT_EQ(first, 'x');
+  EXPECT_TRUE(no_button);
+  EXPECT_EQ(info.role, accessibility::AccessibleRole::alert);
+  EXPECT_EQ(info.description, "Text");
+  ASSERT_FALSE(without_invoker_alert.has_value());
+  EXPECT_EQ(without_invoker_alert.error().code, ErrorCode::invalid_argument);
+  ASSERT_FALSE(without_callback_alert.has_value());
+  EXPECT_EQ(without_callback_alert.error().code, ErrorCode::invalid_argument);
+  EXPECT_TRUE(answered);
+  EXPECT_EQ(suites.what, msg_reply);
+  ASSERT_EQ(still.buttons.size(), 1U);
+  EXPECT_GE(still.buttons[0].width(), 60);
+  EXPECT_TRUE(quit);
 }
 
 }  // namespace

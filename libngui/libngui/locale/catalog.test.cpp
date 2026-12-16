@@ -187,6 +187,83 @@ TEST(CatalogTest, PluralsFollowTheCatalogsRule) {
   EXPECT_EQ(zero->form_for(7), 0U);
 }
 
+TEST(CatalogTest, PluralFormulasKnowEveryOperator) {
+  // What is tested: PluralForms::parse() and form_for() with "!n", "n*2-1",
+  //   "n>3", a number of 25 digits, spaces before the count; rules without a
+  //   count, with 0 or 99999 forms, without "plural=", with an unknown
+  //   name, with "?" but no ":" or nothing after it, with "(" not closed;
+  //   100 "!" in a row; chains of 300 and 301
+  //   operands of each binary operator.
+  // Success criteria: "!n" is 1 for 0 and 0 for 5; "n*2-1" is 5 for 3 and,
+  //   below 0, wraps to the last form; "n>3" is 1 for 4, 0 for 3; the long
+  //   number saturates, so n never equals it; the spaces are skipped. Every
+  //   broken rule, the deep nesting and every chain of more than 512 nodes
+  //   is bad_data.
+  // Why it matters: Plural-Forms headers come from catalog files of any
+  //   source; gettext's whole C subset must work and nothing may make the
+  //   parser recurse or allocate without bound.
+  //
+  // Given
+  using locale::details::PluralForms;
+  const auto chain = [](std::string_view op, std::size_t operands) {
+    std::string formula = "nplurals=2; plural=n";
+    for (std::size_t i = 1; i < operands; i++) {
+      formula += op;
+      formula += 'n';
+    }
+    return formula + ";";
+  };
+
+  // When
+  const auto negation = PluralForms::parse("nplurals=2; plural=!n;");
+  const auto arithmetic = PluralForms::parse("nplurals=16; plural=n*2-1;");
+  const auto greater = PluralForms::parse("nplurals=2; plural=n>3;");
+  const auto saturated = PluralForms::parse(
+      "nplurals=2; plural=n==9999999999999999999999999 ? 1 : 0;");
+  const auto spaced = PluralForms::parse("nplurals=  3; plural=n%3;");
+  const std::vector<std::string> broken = {
+      "nplurals=; plural=n;",
+      "nplurals=0; plural=n;",
+      "nplurals=99999; plural=n;",
+      "nplurals=2;",
+      "nplurals=2; plural=x;",
+      "nplurals=2; plural=n ? 1;",
+      "nplurals=2; plural=n ? 1 :;",
+      "nplurals=2; plural=(n;",
+      "nplurals=2; plural=" + std::string(100, '!') + "n;"};
+  std::vector<std::string> chains;
+  for (const std::string_view op :
+       {"||", "&&", "==", "<", ">", "+", "-", "*", "/"}) {
+    chains.push_back(chain(op, 300));
+    chains.push_back(chain(op, 301));
+  }
+
+  // Then
+  ASSERT_TRUE(negation.has_value());
+  EXPECT_EQ(negation->form_for(0), 1U);
+  EXPECT_EQ(negation->form_for(5), 0U);
+  ASSERT_TRUE(arithmetic.has_value());
+  EXPECT_EQ(arithmetic->form_for(3), 5U);
+  EXPECT_EQ(arithmetic->form_for(0), 15U);
+  ASSERT_TRUE(greater.has_value());
+  EXPECT_EQ(greater->form_for(4), 1U);
+  EXPECT_EQ(greater->form_for(3), 0U);
+  ASSERT_TRUE(saturated.has_value());
+  EXPECT_EQ(saturated->form_for(5), 0U);
+  ASSERT_TRUE(spaced.has_value());
+  EXPECT_EQ(spaced->count(), 3U);
+  EXPECT_EQ(spaced->form_for(4), 1U);
+  for (const std::string& header : broken) {
+    const auto parsed = PluralForms::parse(header);
+    ASSERT_FALSE(parsed.has_value()) << header;
+    EXPECT_EQ(parsed.error().code, ErrorCode::bad_data) << header;
+  }
+  for (const std::string& header : chains) {
+    EXPECT_FALSE(PluralForms::parse(header).has_value())
+        << header.substr(0, 24);
+  }
+}
+
 TEST(CatalogTest, BrokenFilesAreRejected) {
   // What is tested: from_data() of bytes too short, of a wrong magic
   // number, of revision 2, with a table beyond the end, with a string
@@ -354,6 +431,50 @@ TEST(CatalogTest, PseudoLocalizationLengthensAndKeepsPlaceholders) {
   EXPECT_EQ(pseudo->get_string("Open"), pseudo->get_string("Open"));
 }
 
+TEST(CatalogTest, PseudoTextKeepsEveryConversionAndNoStringIsNoText) {
+  // What is tested: The pseudo catalog's get_string() of "%1$s and %-5.2f,
+  //   50%" (a conversion with flags and one cut off at the end), of
+  //   "{open" (a brace never closed) and of nullptr; get_plural_string()
+  //   with nullptr as the singular; a catalog whose Plural-Forms cannot be
+  //   read and whose Language is blank: a plural in the empty context,
+  //   and plurals with nullptr as one of the forms.
+  // Success criteria: The conversions stay whole, the last "%" too;
+  //   "{open" is no placeholder, so its letters are accented. nullptr
+  //   stays nullptr; without a singular the plural is given for 2. A rule
+  //   that cannot be read leaves English plurals (the second form for 2);
+  //   a blank language is none. With a form missing, the given one is
+  //   returned for 1 (nullptr if that is the missing one).
+  // Why it matters: Pseudo-localization must not break printf formats,
+  //   and broken catalogs or calls must not crash the application.
+  //
+  // Given
+  const auto pseudo = locale::Catalog::pseudo();
+  const auto broken_rule =
+      catalog(mo_file({{"", "Language:   \nPlural-Forms: nonsense\n"},
+                       {std::string("%d file\0%d files", 16),
+                        std::string("%d Datei\0%d Dateien", 19)}}));
+
+  // When
+  const std::string conversions = pseudo->get_string("%1$s and %-5.2f, 50%");
+  const std::string open = pseudo->get_string("{open");
+  const char* none = pseudo->get_string(nullptr);
+  const char* no_singular = pseudo->get_plural_string(nullptr, "x", 2);
+  const std::string two =
+      broken_rule->get_plural_string("%d file", "%d files", 2, "");
+  const char* no_plural = broken_rule->get_plural_string("a", nullptr, 1);
+  const char* only_plural = broken_rule->get_plural_string(nullptr, "b", 1);
+
+  // Then
+  EXPECT_EQ(conversions, "[%1$s \u00e1\u00f1d %-5.2f, 50%~]");
+  EXPECT_EQ(open, "[{\u00f3p\u00e9\u00f1~~]");
+  EXPECT_EQ(none, nullptr);
+  EXPECT_STREQ(no_singular, "x");
+  EXPECT_EQ(two, "%d Dateien");
+  EXPECT_STREQ(no_plural, "a");
+  EXPECT_EQ(only_plural, nullptr);
+  EXPECT_EQ(broken_rule->language(), "");
+}
+
 TEST(CatalogTest, TheRosterFindsTheCatalogOfTheUsersLanguage) {
   // What is tested: The languages of environment variables; a roster
   // with the preferred language "de-DE" loading the domain "demo" from a
@@ -441,6 +562,154 @@ TEST(CatalogTest, TheRosterFindsTheCatalogOfTheUsersLanguage) {
   ASSERT_FALSE(japanese.has_value());
   EXPECT_EQ(japanese.error().code, ErrorCode::not_found);
   EXPECT_EQ(untranslated, "Quit");
+}
+
+TEST(CatalogTest, LanguagesComeFromTheMessagesLocaleOrNowhere) {
+  // What is tested: languages_from_environment() with only LC_MESSAGES
+  //   ("fr_FR") beside LANG ("de_DE"); with LANGUAGE ("it") and no locale
+  //   at all; with nothing set.
+  // Success criteria: LC_MESSAGES wins over LANG (fr_FR, then fr);
+  //   LANGUAGE counts without a locale (it); nothing set gives no
+  //   language.
+  // Why it matters: gettext reads the same variables in this order; a
+  //   user who sets only the messages locale gets texts in that language.
+  //
+  // Given
+  // When
+  const auto from_messages =
+      locale::details::languages_from_environment("", "", "", "fr_FR", "de_DE");
+  const auto without_locale =
+      locale::details::languages_from_environment("", "it", "", "", "");
+  const auto nothing =
+      locale::details::languages_from_environment("", "", "", "", "");
+
+  // Then
+  EXPECT_EQ(from_messages, (std::vector<std::string>{"fr_FR", "fr"}));
+  EXPECT_EQ(without_locale, (std::vector<std::string>{"it"}));
+  EXPECT_TRUE(nothing.empty());
+}
+
+TEST(CatalogTest, TheRosterSkipsABrokenCatalogForTheNextDirectory) {
+  // What is tested: load_catalog() of the domain "demo" for "de" from two
+  //   directories: the first holds a de/LC_MESSAGES/demo.mo that is no
+  //   catalog, the second a good one; then for "en" alone from them.
+  // Success criteria: The broken file is passed over and the second
+  //   directory's catalog is loaded ("Reset" is "Zurücksetzen"). For "en"
+  //   no catalog is needed: it succeeds without one.
+  // Why it matters: A damaged file in one place must not hide the catalog
+  //   installed in another (gettext's search path).
+  //
+  // Given
+  const std::filesystem::path directory =
+      std::filesystem::temp_directory_path() /
+      ("ngui-catalog-broken-" +
+       std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
+  for (const char* place : {"broken", "good"}) {
+    std::filesystem::create_directories(directory / place / "de" /
+                                        "LC_MESSAGES");
+  }
+  {
+    std::ofstream out(directory / "broken" / "de" / "LC_MESSAGES" / "demo.mo",
+                      std::ios::binary);
+    out << "no catalog";
+  }
+  {
+    const std::vector<std::byte> file =
+        mo_file({{"", german_header}, {"Reset", "Zurücksetzen"}});
+    std::ofstream out(directory / "good" / "de" / "LC_MESSAGES" / "demo.mo",
+                      std::ios::binary);
+    out.write(ngui::details::byte_pointer<char>(file.data()),
+              static_cast<std::streamsize>(file.size()));
+  }
+  std::vector<std::string> directories;
+  for (const char* place : {"broken", "good"}) {
+    const std::u8string path = (directory / place).u8string();
+    directories.emplace_back(path.begin(), path.end());
+  }
+  locale::LocaleRoster* roster = locale::LocaleRoster::get_default();
+
+  // When
+  roster->set_preferred_languages({"de"});
+  const auto german = roster->load_catalog("demo", directories);
+  const std::string reset = LIBNGUI_TRANSLATE("Reset");
+  roster->set_preferred_languages({"en"});
+  const auto english = roster->load_catalog("demo", directories);
+  const bool english_has_none = roster->catalog() == nullptr;
+  roster->set_preferred_languages({});
+  roster->set_catalog(nullptr);
+  std::error_code ignored;
+  std::filesystem::remove_all(directory, ignored);
+
+  // Then
+  ASSERT_TRUE(german.has_value()) << german.error().message;
+  EXPECT_EQ(reset, "Zurücksetzen");
+  EXPECT_TRUE(english.has_value());
+  EXPECT_TRUE(english_has_none);
+}
+
+TEST(CatalogTest, TheRosterLooksBesideTheExecutableAndInTheEnvironment) {
+  // What is tested: languages_from_environment() with LC_MESSAGES only,
+  //   with a locale that is "C", with nothing set, with LANGUAGE only, and
+  //   with "fr::POSIX:fr"
+  //   as NGUI_LANGUAGE; a roster without preferred languages; its
+  //   catalog_directories() and executable_directory(); load_catalog() of
+  //   a domain nobody has for "ja" in those directories;
+  //   LIBNGUI_TRANSLATE_PLURAL() without a catalog.
+  // Success criteria: LC_MESSAGES is the locale when LC_ALL is not set;
+  //   "C" and an empty environment give no languages; LANGUAGE alone
+  //   counts without a locale; empty items and
+  //   POSIX are left out and "fr" is taken once. Without preferred
+  //   languages the roster has those of the environment. The catalog
+  //   directories are "locale" beside the executable and "share/locale"
+  //   beside its directory; the domain is not found there. Without a
+  //   catalog the plural follows English (1 file, 2 files).
+  // Why it matters: An installed application finds its catalogs beside
+  //   itself (module G7) and must run untranslated without one.
+  //
+  // Given
+  using namespace locale::details;
+  locale::LocaleRoster* roster = locale::LocaleRoster::get_default();
+  roster->set_preferred_languages({});
+  roster->set_catalog(nullptr);
+
+  // When
+  const auto from_messages =
+      languages_from_environment("", "", "", "it_IT.UTF-8", "de_DE");
+  const auto in_c = languages_from_environment("", "", "C", "", "");
+  const auto none = languages_from_environment("", "", "", "", "");
+  const auto language_only = languages_from_environment("", "fr", "", "", "");
+  const auto listed =
+      languages_from_environment("fr::POSIX:fr", "", "", "", "");
+  const std::vector<std::string> preferred = roster->preferred_languages();
+  const std::vector<std::string> system = system_languages();
+  const std::vector<std::string> directories =
+      locale::LocaleRoster::catalog_directories();
+  const std::string executable = executable_directory();
+  roster->set_preferred_languages({"ja"});
+  const auto missing = roster->load_catalog("ngui-no-such-domain", {});
+  roster->set_preferred_languages({});
+  const std::string one = LIBNGUI_TRANSLATE_PLURAL("%d file", "%d files", 1);
+  const std::string two = LIBNGUI_TRANSLATE_PLURAL("%d file", "%d files", 2);
+
+  // Then
+  EXPECT_EQ(from_messages, (std::vector<std::string>{"it_IT", "it"}));
+  EXPECT_TRUE(in_c.empty());
+  EXPECT_TRUE(none.empty());
+  EXPECT_EQ(language_only, (std::vector<std::string>{"fr"}));
+  EXPECT_EQ(listed, (std::vector<std::string>{"fr"}));
+  EXPECT_EQ(preferred, system);
+  ASSERT_FALSE(executable.empty());
+  EXPECT_TRUE(std::filesystem::is_directory(executable));
+  ASSERT_EQ(directories.size(), 2U);
+  EXPECT_EQ(std::filesystem::path(directories[0]),
+            std::filesystem::path(executable) / "locale");
+  EXPECT_EQ(std::filesystem::path(directories[1]),
+            (std::filesystem::path(executable) / ".." / "share" / "locale")
+                .lexically_normal());
+  ASSERT_FALSE(missing.has_value());
+  EXPECT_EQ(missing.error().code, ErrorCode::not_found);
+  EXPECT_EQ(one, "%d file");
+  EXPECT_EQ(two, "%d files");
 }
 
 }  // namespace

@@ -542,4 +542,137 @@ TEST(ColorControlTest, ADroppedColorSetsIt) {
   EXPECT_EQ(disabled, packed_color(1, 2, 3));
 }
 
+TEST(ColorControlTest, KeysWrapAndStepFasterDownToo) {
+  // What is tested: The focused control at black: Down three times, Right
+  //   twice with the key repeating 5 times, Left repeating, then Left.
+  // Success criteria: Down past blue wraps to red; the repeating Right
+  //   steps red by 5 to 10, the repeating Left back by 5 to 5, the plain
+  //   Left by 1 to 4.
+  // Why it matters: Haiku's ramps step faster while a key repeats, in both
+  //   directions.
+  //
+  // Given
+  RunningColor control;
+
+  // When
+  for (int i = 0; i < 3; i++) {
+    control.key(std::string(1, keys::down_arrow));
+  }
+  control.key(std::string(1, keys::right_arrow), 5);
+  control.key(std::string(1, keys::right_arrow), 5);
+  const ColorState faster = control.ask();
+  control.key(std::string(1, keys::left_arrow), 5);
+  const ColorState back = control.ask();
+  control.key(std::string(1, keys::left_arrow));
+  const ColorState one_less = control.ask();
+
+  // Then
+  EXPECT_EQ(faster.value, packed_color(10, 0, 0));
+  EXPECT_EQ(back.value, packed_color(5, 0, 0));
+  EXPECT_EQ(one_less.value, packed_color(4, 0, 0));
+}
+
+TEST(ColorControlTest, TheMouseOnEveryRampAndThePalette) {
+  // What is tested: A control outside a window (ramps from (2, 2), 257
+  //   wide, 16 high each: gray, red, green, blue) at black: disabled and
+  //   pressed on the red ramp; pressed outside the ramps; pressed halfway
+  //   on the green ramp, on the blue ramp; pressed on the gray ramp and
+  //   dragged to its left end. In palette mode (set twice): pressed on the
+  //   first cell, dragged to the 32nd, dragged out of the palette. A move
+  //   without a press.
+  // Success criteria: Disabled or outside nothing changes. Halfway sets
+  //   green, then blue, to 127; the gray ramp sets all three, to 0 at its
+  //   left end. In the palette the press picks black and the drag the
+  //   lightest gray of the first row (index 31, 248); outside the palette the
+  //   drag changes nothing.
+  // Why it matters: Haiku's BColorControl tracks the mouse on the ramp it
+  //   was pressed on and over the palette.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::ColorControl control({0, 0}, widgets::ColorControlLayout::cells32x8,
+                                8.0F, "color");
+  const float middle = 2 + 128;
+
+  // When
+  control.set_enabled(false);
+  control.mouse_down({middle, 25});
+  const std::int32_t disabled = control.value();
+  control.set_enabled(true);
+  control.mouse_down({500, 500});
+  const std::int32_t outside = control.value();
+  control.mouse_down({middle, 40});
+  control.mouse_up({middle, 40});
+  const std::int32_t green = control.value();
+  control.mouse_down({middle, 55});
+  control.mouse_up({middle, 55});
+  const std::int32_t blue = control.value();
+  control.mouse_down({middle, 5});
+  const std::int32_t gray = control.value();
+  control.mouse_moved({2, 5}, MouseTransit::inside, nullptr);
+  control.mouse_up({2, 5});
+  const std::int32_t gray_left = control.value();
+  control.set_palette_mode(true);
+  control.set_palette_mode(true);
+  const bool palette = control.is_palette_mode();
+  control.mouse_down({6, 6});
+  const std::int32_t first_cell = control.value();
+  control.mouse_moved({2 + (31 * 8) + 4, 6}, MouseTransit::inside, nullptr);
+  const std::int32_t last_cell = control.value();
+  control.mouse_moved({600, 6}, MouseTransit::outside, nullptr);
+  const std::int32_t out_of_palette = control.value();
+  control.mouse_up({600, 6});
+  control.mouse_moved({6, 6}, MouseTransit::inside, nullptr);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(disabled, 0);
+  EXPECT_EQ(outside, 0);
+  EXPECT_EQ(green, packed_color(0, 127, 0));
+  EXPECT_EQ(blue, packed_color(0, 127, 127));
+  EXPECT_EQ(gray, packed_color(127, 127, 127));
+  EXPECT_EQ(gray_left, 0);
+  EXPECT_TRUE(palette);
+  EXPECT_EQ(first_cell, 0);
+  EXPECT_EQ(last_cell, packed_color(248, 248, 248));
+  EXPECT_EQ(out_of_palette, last_cell);
+  EXPECT_EQ(control.value(), last_cell);
+}
+
+TEST(ColorControlTest, AssistiveTechnologyFocusesAndRefusesBadDigits) {
+  // What is tested: A color control outside a window: its accessible info
+  //   into nothing; the actions focus and click; set_value "#zz0000".
+  // Success criteria: Focus is the control's own and succeeds; click is
+  //   Control's, a space, which changes nothing; "#zz0000" is
+  //   invalid_argument. The color stays.
+  // Why it matters: Screen readers may send any text; only "#rrggbb" with
+  //   hexadecimal digits sets the color.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::ColorControl control({0, 0}, widgets::ColorControlLayout::cells32x8,
+                                8.0F, "color");
+  control.set_value(gfx::Color::from_rgba8(40, 80, 120));
+  Message letters;
+  (void)letters.add_string("value", "#zz0000");
+
+  // When
+  control.get_accessible_info(nullptr);
+  const auto focus = control.perform_accessible_action(
+      accessibility::AccessibleAction::focus, Message());
+  const auto click = control.perform_accessible_action(
+      accessibility::AccessibleAction::click, Message());
+  const auto bad = control.perform_accessible_action(
+      accessibility::AccessibleAction::set_value, letters);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_TRUE(focus.has_value());
+  EXPECT_TRUE(click.has_value());
+  EXPECT_EQ(bad.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(control.value(), packed_color(40, 80, 120));
+}
+
 }  // namespace

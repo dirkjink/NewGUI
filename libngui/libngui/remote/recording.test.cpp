@@ -49,6 +49,7 @@
 #include <libngui/window.hpp>
 
 #include <libngui/private/byte_view.hpp>
+#include <libngui/remote/private/local_socket.hpp>
 #include <libngui/remote/private/recorder.hpp>
 #include "support/fixed_text_system.hpp"
 #include "support/scoped_environment.hpp"
@@ -570,6 +571,90 @@ TEST(RecordingTest, TypingIsMaskedButNotItsKeys) {
   EXPECT_FALSE(remote::details::is_typing(msg_mouse_down));
 }
 
+TEST(RecordingTest, OtherFramesAndEventsAreToldApart) {
+  // What is tested: Recordings that begin with a frame too large, a
+  // damaged frame, a start of another format, and ones whose second frame
+  // is another message or a recorded event without its event; a save into
+  // a missing directory; stopping when nothing records; mask_typing() of a
+  // key up with Control, a key down with Option and Delete without a key
+  // code, an input method event without text and a mouse event.
+  // Success criteria: Every broken recording is bad_data, the save is
+  // io_error, the stop succeeds and nothing is recording. The keys with
+  // Control and Option stay as they are, Delete as well and without a
+  // key code; the other events are not changed.
+  // Why it matters: A replay must not take any file for a recording, and
+  // masking must keep shortcuts and events that type nothing as they are.
+  //
+  // Given
+  const auto frame_of = [](const Message& message) {
+    return *remote::details::encode_frame(message);
+  };
+  const auto joined = [](std::vector<std::byte> first,
+                         const std::vector<std::byte>& second) {
+    first.insert(first.end(), second.begin(), second.end());
+    return first;
+  };
+  const std::vector<std::byte> start =
+      frame_of(remote::details::start_message({}));
+  Message other_format(remote::details::recording_start);
+  (void)other_format.add_int32("format", remote::details::recording_format + 1);
+  const std::vector<std::byte> too_large(8, std::byte{0xff});
+  const std::vector<std::byte> damaged = {std::byte{2},    std::byte{0},
+                                          std::byte{0},    std::byte{0},
+                                          std::byte{0xff}, std::byte{0xff}};
+  const auto key = [](std::uint32_t what, Modifier modifier,
+                      std::string_view bytes) {
+    Message event(what);
+    (void)event.add_int32(
+        "modifiers", static_cast<std::int32_t>(ModifierFlags(modifier).raw()));
+    (void)event.add_string("bytes", bytes);
+    return event;
+  };
+  Message quiet_input(msg_input_method_event);
+  (void)quiet_input.add_int32("be:opcode", input_method_stopped);
+  Message mouse(msg_mouse_down);
+  (void)mouse.add_point("where", {1, 2});
+  const remote::Recording nothing;
+
+  // When
+  const auto large = remote::Recording::read(too_large);
+  const auto broken = remote::Recording::read(damaged);
+  const auto format = remote::Recording::read(frame_of(other_format));
+  const auto no_event = remote::Recording::read(
+      joined(start, frame_of(Message(four_char_code("none")))));
+  const auto empty_event = remote::Recording::read(
+      joined(start, frame_of(Message(remote::details::recorded_event))));
+  const auto saved = nothing.save(std::filesystem::temp_directory_path() /
+                                  "ngui-missing-directory" / "recording");
+  const auto stopped = remote::details::stop_recorder();
+  const bool recording = remote::details::is_recording();
+  const Message control =
+      remote::details::mask_typing(key(msg_key_up, Modifier::control, "c"));
+  const Message option =
+      remote::details::mask_typing(key(msg_key_down, Modifier::option, "o"));
+  const Message erase =
+      remote::details::mask_typing(key(msg_key_down, Modifier::shift, "\x7f"));
+  const Message input = remote::details::mask_typing(quiet_input);
+  const Message masked_mouse = remote::details::mask_typing(mouse);
+
+  // Then
+  EXPECT_EQ(large.error().code, ErrorCode::bad_data);
+  EXPECT_EQ(broken.error().code, ErrorCode::bad_data);
+  EXPECT_EQ(format.error().code, ErrorCode::bad_data);
+  EXPECT_EQ(no_event.error().code, ErrorCode::bad_data);
+  EXPECT_EQ(empty_event.error().code, ErrorCode::bad_data);
+  EXPECT_EQ(saved.error().code, ErrorCode::io_error);
+  EXPECT_TRUE(stopped.has_value());
+  EXPECT_FALSE(recording);
+  EXPECT_EQ(control.get_string("bytes", ""), "c");
+  EXPECT_EQ(option.get_string("bytes", ""), "o");
+  EXPECT_EQ(erase.get_string("bytes", ""), "\x7f");
+  EXPECT_FALSE(erase.has_int32("key"));
+  EXPECT_FALSE(input.has_string("be:string"));
+  EXPECT_EQ(input.get_int32("be:opcode", 0), input_method_stopped);
+  EXPECT_EQ(masked_mouse.get_point("where", {0, 0}), (gfx::Point{1, 2}));
+}
+
 TEST(RecordingTest, TheEnvironmentIsTheUsersConsent) {
   // What is tested: An application started with NGUI_RECORD naming a file,
   // and one started without it.
@@ -842,6 +927,66 @@ TEST(RecordingTest, TheToolShowsWhatWasRecorded) {
   EXPECT_EQ(missing.status, 1);
   EXPECT_EQ(usage.status, 2);
   EXPECT_NE(usage.output.find("usage: ngui-replay"), std::string::npos);
+}
+
+TEST(RecordingTest, TheToolCountsAndNamesEveryKindOfStart) {
+  // What is tested: The built ngui-replay with --dump of a recording
+  // without languages, with two windows and one event of the
+  // application; of one with two languages and no window; with -h, with
+  // --help and with another option.
+  // Success criteria: Without languages it prints "-", "2 windows" and
+  // "1 event", the event at "application"; two languages are separated
+  // by a comma, with "0 windows" and "0 events". -h and --help print the
+  // usage with status 0; another option is status 2.
+  // Why it matters: The dump is read by people deciding whether to pass a
+  // recording on; it must describe any recording correctly.
+  //
+  // Given
+  remote::Recording windows;
+  windows.start = {.signature = "application/x-vnd.windows",
+                   .look = "flat",
+                   .languages = {},
+                   .windows = {{"One"}, {"Two"}}};
+  windows.events.push_back({0s, -1, -1, false, Message(msg_quit_requested)});
+  remote::Recording languages;
+  languages.start = {.signature = "application/x-vnd.languages",
+                     .look = "be",
+                     .languages = {"de", "fr"},
+                     .windows = {}};
+  const std::filesystem::path windows_file = temporary_file("ngui-windows");
+  const std::filesystem::path languages_file = temporary_file("ngui-langs");
+  ASSERT_TRUE(windows.save(windows_file).has_value());
+  ASSERT_TRUE(languages.save(languages_file).has_value());
+
+  // When
+  const ToolRun windows_dump =
+      run_replay("--dump \"" + windows_file.string() + "\"");
+  const ToolRun languages_dump =
+      run_replay("--dump \"" + languages_file.string() + "\"");
+  const ToolRun short_help = run_replay("-h");
+  const ToolRun long_help = run_replay("--help");
+  const ToolRun other = run_replay("--other x 2>&1");
+  std::error_code ignored;
+  std::filesystem::remove(windows_file, ignored);
+  std::filesystem::remove(languages_file, ignored);
+
+  // Then
+  EXPECT_EQ(windows_dump.status, 0);
+  EXPECT_NE(windows_dump.output.find("look \"flat\", languages -\n"),
+            std::string::npos)
+      << windows_dump.output;
+  EXPECT_NE(windows_dump.output.find("2 windows at the start, 1 event:"),
+            std::string::npos);
+  EXPECT_NE(windows_dump.output.find("window 1: \"Two\""), std::string::npos);
+  EXPECT_NE(windows_dump.output.find("application"), std::string::npos);
+  EXPECT_NE(languages_dump.output.find("languages de, fr\n"), std::string::npos)
+      << languages_dump.output;
+  EXPECT_NE(languages_dump.output.find("0 windows at the start, 0 events:"),
+            std::string::npos);
+  EXPECT_EQ(short_help.status, 0);
+  EXPECT_NE(short_help.output.find("usage: ngui-replay"), std::string::npos);
+  EXPECT_EQ(long_help.status, 0);
+  EXPECT_EQ(other.status, 2);
 }
 #endif
 

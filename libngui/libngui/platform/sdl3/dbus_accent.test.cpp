@@ -81,6 +81,61 @@ TEST(DbusAccentTest, ThePortalsAccentColorIsHeard) {
   EXPECT_EQ(none, std::nullopt);
 }
 
+TEST(DbusAccentTest, AnAccentThatIsNoColorIsNone) {
+  // What is tested: The portal says GNOME's blue accent; NewGUI asks it;
+  // then the portal sends, each as a SettingChanged of accent-color: green,
+  // a string, green, a struct of three strings, the same struct again, and
+  // green.
+  // Success criteria: Each string or struct makes the color none, each
+  // green makes it green again; the callback runs once per change of the
+  // color (5 times), not for the struct that repeats none; the color is
+  // green at the end.
+  // Why it matters: A portal of another desktop may send the accent in
+  // another encoding; NewGUI must then keep its own accent instead of
+  // reading garbage, and must not relayout for a change that changes
+  // nothing.
+  //
+  // Given
+  if (std::getenv("DBUS_SESSION_BUS_ADDRESS") == nullptr) {
+    GTEST_SKIP() << "no session bus";
+  }
+  FakePortal portal(2, FakePortal::Rgb{53 / 255.0, 132 / 255.0, 228 / 255.0});
+  if (!portal.is_owner()) {
+    GTEST_SKIP() << "a portal of the desktop runs";
+  }
+  std::atomic<int> changes = 0;
+  const FakePortal::Rgb green_rgb{46 / 255.0, 194 / 255.0, 126 / 255.0};
+  const gfx::Color green = gfx::Color::from_rgba8(46, 194, 126, 255);
+
+  // When
+  const std::unique_ptr<platform::details::SystemAccent> accent =
+      platform::details::create_system_accent([&changes] { ++changes; });
+  ASSERT_NE(accent, nullptr);
+  portal.set_accent(green_rgb);
+  const bool heard_green = wait_for_changes(changes, 1);
+  portal.send_malformed_accent(false);
+  const bool heard_string = wait_for_changes(changes, 2);
+  const std::optional<gfx::Color> after_string = accent->color();
+  portal.set_accent(green_rgb);
+  const bool heard_green_again = wait_for_changes(changes, 3);
+  portal.send_malformed_accent(true);
+  portal.send_malformed_accent(true);
+  portal.set_accent(green_rgb);
+  // in order: had the repeated struct called back, the fifth call would
+  // come before the last green
+  const bool heard_last = wait_for_changes(changes, 5);
+  const std::optional<gfx::Color> last = accent->color();
+
+  // Then
+  EXPECT_TRUE(heard_green);
+  EXPECT_TRUE(heard_string);
+  EXPECT_EQ(after_string, std::nullopt);
+  EXPECT_TRUE(heard_green_again);
+  EXPECT_TRUE(heard_last);
+  EXPECT_EQ(changes, 5);
+  EXPECT_EQ(last, green);
+}
+
 TEST(DbusAccentTest, ADesktopWithoutAnAccentColorHasNone) {
   // What is tested: The portal knows no accent color (not_found, as desktops
   // before GNOME 47 answer); NewGUI asks it; the user switches to dark (a

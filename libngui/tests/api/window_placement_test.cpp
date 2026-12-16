@@ -366,6 +366,44 @@ TEST(WindowPlacementTest, MoveOnScreenBringsTheWindowBack) {
   EXPECT_EQ(kept, (gfx::Rect{5, 35, 3005, 2035}));
 }
 
+TEST(WindowPlacementTest, MoveOnScreenBringsEveryEdgeBack) {
+  // What is tested: move_on_screen(move_if_partially_offscreen) of the
+  // window of 200 × 100 (a border of 5 around it) on a screen of
+  // 1920 × 1080 with a panel of 30 on top: partly off at the left, at the
+  // bottom and under the panel.
+  // Success criteria: Each edge comes back just so far that the frame
+  // touches the screen's edge: x = 5 at the left, a bottom of 1075 below,
+  // y = 35 under the panel.
+  // Why it matters: Haiku's programs restore positions saved on another
+  // screen; any side may be off.
+  //
+  // Given
+  PlaceApp app;
+  gfx::Rect left{};
+  gfx::Rect below{};
+  gfx::Rect under_panel{};
+  const MoveOnScreenFlags partly =
+      MoveOnScreenFlag::move_if_partially_offscreen;
+
+  // When
+  app.on_window([&](Window& window) {
+    window.move_to({-50, 500});
+    window.move_on_screen(partly);
+    left = window.frame();
+    window.move_to({500, 1050});
+    window.move_on_screen(partly);
+    below = window.frame();
+    window.move_to({500, 10});
+    window.move_on_screen(partly);
+    under_panel = window.frame();
+  });
+
+  // Then
+  EXPECT_EQ(left, (gfx::Rect{5, 500, 205, 600}));
+  EXPECT_EQ(below, (gfx::Rect{500, 975, 700, 1075}));
+  EXPECT_EQ(under_panel, (gfx::Rect{500, 35, 700, 135}));
+}
+
 TEST(WindowPlacementTest, TheFrameAroundTheWindowAndItsAlignment) {
   // What is tested: decorator_frame() of the titled window, the window
   // made Bordered and no_border (in the window system's frame, whose size

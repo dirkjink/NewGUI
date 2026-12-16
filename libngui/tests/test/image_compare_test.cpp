@@ -111,4 +111,62 @@ TEST(ImageCompareTest, DifferenceImageMarksThePixels) {
   EXPECT_EQ(sizes.describe(), "the sizes differ");
 }
 
+TEST(ImageCompareTest, RasterizersMayDifferAtEdgesOnly) {
+  // What is tested: compare_rasterizers() of images whose widths or
+  // heights differ, of two empty images, of equal images, of images with
+  // three pixels strongly different in 400, and of images that differ by 4
+  // in every pixel; compare_images() of two empty images and of images
+  // whose heights differ.
+  // Success criteria: Different sizes and empty images do not pass. Equal
+  // images pass with a mean of 0. Three strong pixels in 400 are too many
+  // (more than 0.5 %); a mean of 4 is beyond the limit of 3. The
+  // description names the mean, the strong pixels and the largest
+  // difference. Two empty images compare as equal with 0 of 0 pixels.
+  // Why it matters: Images of two rasterizers are compared with these
+  // limits; they must fail where the drawing itself differs.
+  //
+  // Given
+  const Rgba8 white{.r = 255, .g = 255, .b = 255, .a = 255};
+  const Image reference(20, 20, white);
+  const Image narrow(19, 20, white);
+  const Image low(20, 19, white);
+  Image strong = reference;
+  for (std::int32_t x = 3; x < 6; x++) {
+    strong.set(x, 3, {.r = 0, .g = 0, .b = 0, .a = 255});
+  }
+  const Image gray(20, 20, {.r = 251, .g = 251, .b = 251, .a = 255});
+
+  // When
+  const RasterizerComparison widths = compare_rasterizers(reference, narrow);
+  const RasterizerComparison heights = compare_rasterizers(reference, low);
+  const RasterizerComparison empty = compare_rasterizers(Image(), Image());
+  const RasterizerComparison same = compare_rasterizers(reference, reference);
+  const RasterizerComparison three = compare_rasterizers(reference, strong);
+  const RasterizerComparison mean = compare_rasterizers(reference, gray);
+  const ImageComparison nothing =
+      compare_images(Image(), Image(), Tolerance::exact());
+  const ImageComparison lower =
+      compare_images(reference, low, Tolerance::exact());
+
+  // Then
+  EXPECT_FALSE(widths.passed);
+  EXPECT_FALSE(heights.passed);
+  EXPECT_FALSE(empty.passed);
+  EXPECT_TRUE(same.passed);
+  EXPECT_EQ(same.mean_difference, 0);
+  EXPECT_FALSE(three.passed);
+  EXPECT_EQ(three.strong_pixels, 3);
+  EXPECT_EQ(three.max_channel_difference, 255);
+  EXPECT_EQ(three.describe(),
+            "mean difference 1.912500, 3 pixels more than 64 apart, "
+            "largest 255");
+  EXPECT_FALSE(mean.passed);
+  EXPECT_EQ(mean.strong_pixels, 0);
+  EXPECT_EQ(mean.mean_difference, 4);
+  EXPECT_TRUE(nothing.passed);
+  EXPECT_EQ(nothing.describe(),
+            "0 of 0 pixels differ (0.000 %), largest component difference 0");
+  EXPECT_FALSE(lower.sizes_match);
+}
+
 }  // namespace

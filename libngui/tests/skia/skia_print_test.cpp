@@ -10,6 +10,7 @@
 
 #include <libngui/error.hpp>
 #include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/size.hpp>
 #include <libngui/print/skia_print_service.hpp>
 #include <libngui/text/text_system.hpp>
 
@@ -20,6 +21,7 @@
 #include <fstream>
 #include <ios>
 #include <iterator>
+#include <limits>
 #include <span>
 #include <string>
 #include <vector>
@@ -243,6 +245,75 @@ TEST(SkiaPrintTest, CupsGetsTheDocument) {
 }
 #endif
 
+#if defined(LIBNGUI_TEST_FAKE_CUPS)
+TEST(SkiaPrintTest, CupsListsWhatItHasAndSaysWhyItFails) {
+  // What is tested: The stand-in for libcups with no destinations and no
+  // list, with an empty list, with a destination without a name; a job
+  // on Lab without the stand-in's directory (it cannot finish the
+  // document), on Lab when it refuses the document (but finishes it), on
+  // Broken when CUPS has no message; a CUPS library without CUPS's functions
+  // (Linux only). Success criteria: Without destinations there is only the PDF
+  // printer, the default; the nameless destination is left out (four printers
+  // and the PDF printer); every failed job is io_error with CUPS's
+  // message, "unknown error" when it has none; a library without CUPS's
+  // functions gives only the PDF printer.
+  // Why it matters: A print system without printers or with a printer
+  // that fails must leave the program a working PDF printer and a reason
+  // it can show.
+  //
+  // Given
+  print::SkiaPrintService service(nullptr,
+                                  {.cups_library = LIBNGUI_TEST_FAKE_CUPS});
+  const ScopedService installed(&service);
+  print::PrintSettings lab;
+  lab.printer = "Lab";
+  print::PrintSettings broken;
+  broken.printer = "Broken";
+  const auto printers_in = [&](const char* mode) {
+    const ScopedEnvironment variable("FAKE_CUPS_MODE", mode);
+    return service.printers();
+  };
+
+  // When
+  const std::vector<print::PrinterInfo> none = printers_in("none");
+  const std::vector<print::PrinterInfo> empty = printers_in("empty");
+  const std::vector<print::PrinterInfo> nameless = printers_in("nameless");
+  const auto unfinished = print_squares(lab);
+  const std::string directory = testing::TempDir();
+  const auto in_mode = [&directory](const char* mode,
+                                    const print::PrintSettings& settings) {
+    const ScopedEnvironment variable("FAKE_CUPS_MODE", mode);
+    const ScopedEnvironment fake_directory("FAKE_CUPS_DIR", directory.c_str());
+    return print_squares(settings);
+  };
+  const auto stalled = in_mode("stalled", lab);
+  const auto silent = in_mode("silent", broken);
+
+  // Then
+  ASSERT_EQ(none.size(), 1U);
+  EXPECT_EQ(none[0].name, print::pdf_file_printer);
+  EXPECT_TRUE(none[0].is_default);
+  ASSERT_EQ(empty.size(), 1U);
+  ASSERT_EQ(nameless.size(), 5U);
+  EXPECT_EQ(nameless[0].name, "Office");
+  EXPECT_FALSE(nameless[4].is_default);
+  for (const auto* failed : {&unfinished, &stalled, &silent}) {
+    ASSERT_FALSE(failed->has_value());
+    EXPECT_EQ(failed->error().code, ErrorCode::io_error);
+  }
+  EXPECT_EQ(unfinished.error().message, "CUPS: FAKE_CUPS_DIR is not set");
+  EXPECT_EQ(stalled.error().message, "CUPS: the printer stalled");
+  EXPECT_EQ(silent.error().message, "CUPS: unknown error");
+#if defined(__linux__)
+  const print::SkiaPrintService not_cups(nullptr,
+                                         {.cups_library = "libm.so.6"});
+  const std::vector<print::PrinterInfo> without = not_cups.printers();
+  ASSERT_EQ(without.size(), 1U);
+  EXPECT_EQ(without[0].name, print::pdf_file_printer);
+#endif
+}
+#endif
+
 TEST(SkiaPrintTest, WithoutCupsThereIsOnlyThePdfPrinter) {
   // What is tested: A service whose CUPS library does not exist (without
   // the system's printers on Windows); a job for a printer "Office" and
@@ -384,6 +455,244 @@ TEST(SkiaPrintTest, WindowsPrintsThroughGdi) {
   // Then
   ASSERT_TRUE(printed.has_value()) << printed.error().message;
   EXPECT_TRUE(read_file(file).starts_with("%PDF-"));
+}
+
+TEST(SkiaPrintTest, PrintRefusesWhatItCannotPrint) {
+  // What is tested: print() of the PDF printer without pages; with a page
+  // whose width or height is not a number, zero or larger than PDF allows;
+  // for a printer it does not have; into a file in a folder that does not
+  // exist; with a placement of an empty area; without a printer named
+  // (the default, the PDF printer); on Linux into /dev/full, which takes
+  // the file but no bytes.
+  // Success criteria: No pages and every bad page are invalid_argument,
+  // the unknown printer not_found, the missing folder and the full device
+  // io_error, the empty area invalid_argument; no file is left in the
+  // missing folder. The job without a printer name goes to the PDF file.
+  // Why it matters: Jobs come from programs, sizes from their settings;
+  // a page PDF cannot hold or a file that cannot be written must be an
+  // error the program can report, not a broken or missing document.
+  //
+  // Given
+  print::SkiaPrintService service(nullptr, {.system_printers = false});
+  const std::filesystem::path folder =
+      std::filesystem::path(testing::TempDir()) / "no-such-folder";
+  std::filesystem::remove_all(folder);
+  print::PrintSettings settings;
+  settings.printer = std::string(print::pdf_file_printer);
+  settings.file =
+      (std::filesystem::path(testing::TempDir()) / "refused.pdf").string();
+  constexpr float nan = std::numeric_limits<float>::quiet_NaN();
+  constexpr float too_large = 20000;
+  const std::vector<gfx::Size> bad_sizes = {{nan, 100},       {100, nan},
+                                            {0, 100},         {100, 0},
+                                            {too_large, 100}, {100, too_large}};
+  const auto page_of = [](gfx::Size size, gfx::Rect area) {
+    return print::PrintPage{.size = size,
+                            .placements = {{.list = make_square(),
+                                            .area = area,
+                                            .at = {0, 0},
+                                            .points_per_pixel = 1}}};
+  };
+  const auto print_page = [&](const print::PrintPage& page,
+                              const print::PrintSettings& chosen) {
+    return service.print("Refused", std::span(&page, 1), chosen);
+  };
+
+  // When
+  const auto no_pages = service.print("Refused", {}, settings);
+  std::vector<std::expected<void, Error>> bad_pages;
+  bad_pages.reserve(bad_sizes.size());
+  for (const gfx::Size size : bad_sizes) {
+    bad_pages.push_back(print_page(page_of(size, {0, 0, 10, 10}), settings));
+  }
+  print::PrintSettings nowhere = settings;
+  nowhere.printer = "Nowhere";
+  const auto unknown = print_page(page_of({100, 100}, {0, 0, 10, 10}), nowhere);
+  print::PrintSettings missing_folder = settings;
+  missing_folder.file = (folder / "out.pdf").string();
+  const auto unwritable =
+      print_page(page_of({100, 100}, {0, 0, 10, 10}), missing_folder);
+  const auto empty_area =
+      print_page(page_of({100, 100}, {0, 0, 0, 10}), settings);
+  print::PrintSettings default_printer = settings;
+  default_printer.printer.clear();
+  const auto by_default =
+      print_page(page_of({100, 100}, {0, 0, 10, 10}), default_printer);
+
+  // Then
+  ASSERT_FALSE(no_pages.has_value());
+  EXPECT_EQ(no_pages.error().code, ErrorCode::invalid_argument);
+  for (const auto& bad : bad_pages) {
+    ASSERT_FALSE(bad.has_value());
+    EXPECT_EQ(bad.error().code, ErrorCode::invalid_argument);
+  }
+  ASSERT_FALSE(unknown.has_value());
+  EXPECT_EQ(unknown.error().code, ErrorCode::not_found);
+  ASSERT_FALSE(unwritable.has_value());
+  EXPECT_EQ(unwritable.error().code, ErrorCode::io_error);
+  EXPECT_FALSE(std::filesystem::exists(folder));
+  ASSERT_FALSE(empty_area.has_value());
+  EXPECT_EQ(empty_area.error().code, ErrorCode::invalid_argument);
+  EXPECT_TRUE(by_default.has_value());
+#if defined(__linux__)
+  if (std::filesystem::exists("/dev/full")) {
+    print::PrintSettings full = settings;
+    full.file = "/dev/full";
+    const auto not_written =
+        print_page(page_of({100, 100}, {0, 0, 10, 10}), full);
+    ASSERT_FALSE(not_written.has_value());
+    EXPECT_EQ(not_written.error().code, ErrorCode::io_error);
+  }
+#endif
+}
+
+TEST(SkiaPrintTest, PlacementsWithoutAListAreLeftOut) {
+  // What is tested: A page with a placement without a list and one with
+  // the square, printed on the PDF printer with the title "Archive" in the
+  // service's PDF options, and rastered at 72 dpi with a third placement
+  // of zero points per pixel.
+  // Success criteria: The PDF is written and has the title "Archive", not
+  // the job's name; the raster shows the square where it is placed and
+  // white elsewhere.
+  // Why it matters: A view that drew nothing leaves an empty placement; it
+  // must not cost the page, and a program's own document title wins over
+  // the job name.
+  //
+  // Given
+  print::SkiaPrintOptions options{.system_printers = false};
+  options.pdf.title = "Archive";
+  print::SkiaPrintService service(nullptr, options);
+  const std::filesystem::path file =
+      std::filesystem::path(testing::TempDir()) / "archive.pdf";
+  std::filesystem::remove(file);
+  print::PrintSettings settings;
+  settings.printer = std::string(print::pdf_file_printer);
+  settings.file = file.string();
+  print::PrintPage page{.size = {200, 200},
+                        .placements = {{.list = nullptr,
+                                        .area = {0, 0, 100, 100},
+                                        .at = {0, 0},
+                                        .points_per_pixel = 1},
+                                       {.list = make_square(),
+                                        .area = {0, 0, 100, 100},
+                                        .at = {50, 50},
+                                        .points_per_pixel = 1}}};
+
+  // When
+  const auto printed = service.print("Job name", std::span(&page, 1), settings);
+  const std::string pdf = read_file(file);
+  page.placements.push_back({.list = make_square(),
+                             .area = {0, 0, 100, 100},
+                             .at = {0, 0},
+                             .points_per_pixel = 0});
+  const auto rastered = service.render_page(page, 72);
+
+  // Then
+  ASSERT_TRUE(printed.has_value()) << printed.error().message;
+  EXPECT_TRUE(pdf.starts_with("%PDF-"));
+  EXPECT_NE(pdf.find("Archive"), std::string::npos);
+  EXPECT_EQ(pdf.find("Job name"), std::string::npos);
+  ASSERT_TRUE(rastered.has_value()) << rastered.error().message;
+  const Image image = Image::from_bitmap(*rastered);
+  EXPECT_EQ(image.at(60, 60), (Rgba8{255, 0, 0, 255}));
+  EXPECT_EQ(image.at(10, 10), (Rgba8{255, 255, 255, 255}));
+}
+
+TEST(SkiaPrintTest, RasterPagesHaveLimits) {
+  // What is tested: render_page() of a page of 100 × 100 points at a
+  // resolution that is not a number, at 400 dpi (556 pixels, fine), of a
+  // page of 1000 points at 2000 dpi (27,778 pixels), and of a page of 0.4
+  // points at 72 dpi (no whole pixel).
+  // Success criteria: The resolution that is not a number is
+  // invalid_argument; 400 dpi gives 556 × 556 pixels; the page too large
+  // and the page too small at their resolutions are out_of_range.
+  // Why it matters: A printer driver reports its resolution; one that is
+  // nonsense must not allocate gigabytes or a bitmap without pixels.
+  //
+  // Given
+  print::SkiaPrintService service(nullptr, {.system_printers = false});
+  const print::PrintPage page{.size = {100, 100}, .placements = {}};
+  const print::PrintPage large{.size = {1000, 1000}, .placements = {}};
+  const print::PrintPage tiny{.size = {0.4F, 0.4F}, .placements = {}};
+  const print::PrintPage tall{.size = {100, 1000}, .placements = {}};
+  const print::PrintPage flat{.size = {100, 0.4F}, .placements = {}};
+
+  // When
+  const auto no_dpi =
+      service.render_page(page, std::numeric_limits<float>::quiet_NaN());
+  const auto fine = service.render_page(page, 400);
+  const auto too_large = service.render_page(large, 2000);
+  const auto too_small = service.render_page(tiny, 72);
+  const auto too_tall = service.render_page(tall, 2000);
+  const auto too_flat = service.render_page(flat, 72);
+
+  // Then
+  ASSERT_FALSE(no_dpi.has_value());
+  EXPECT_EQ(no_dpi.error().code, ErrorCode::invalid_argument);
+  ASSERT_TRUE(fine.has_value());
+  EXPECT_EQ(fine->pixel_width(), 556);
+  EXPECT_EQ(fine->pixel_height(), 556);
+  for (const auto* wrong : {&too_large, &too_small, &too_tall, &too_flat}) {
+    ASSERT_FALSE(wrong->has_value());
+    EXPECT_EQ(wrong->error().code, ErrorCode::out_of_range);
+  }
+}
+
+TEST(SkiaPrintTest, TheResolutionIsThePdfs) {
+  // What is tested: resolution() of the PDF printer with the default PDF
+  // options, with a resolution of 300 and of 0 in them.
+  // Success criteria: 576 (the PDF options' default), 300, and 576 again
+  // for 0, which is no resolution.
+  // Why it matters: Programs size their bitmaps by the printer's
+  // resolution (PrintJob::get_resolution()); the PDF's images are made at
+  // that resolution.
+  //
+  // Given
+  const print::SkiaPrintService standard(nullptr, {.system_printers = false});
+  print::SkiaPrintOptions lower{.system_printers = false};
+  lower.pdf.resolution = 300;
+  const print::SkiaPrintService lowered(nullptr, lower);
+  print::SkiaPrintOptions none{.system_printers = false};
+  none.pdf.resolution = 0;
+  const print::SkiaPrintService without(nullptr, none);
+
+  // When / Then
+  EXPECT_EQ(standard.resolution(print::pdf_file_printer), 576);
+  EXPECT_EQ(lowered.resolution(print::pdf_file_printer), 300);
+  EXPECT_EQ(without.resolution(print::pdf_file_printer), 576);
+}
+
+TEST(SkiaPrintTest, InstallSetsTheDefaultServiceOnce) {
+  // What is tested: SkiaPrintService::install() while another service is
+  // the default, then without a default, then again.
+  // Success criteria: With another default it returns false and leaves
+  // that one; without one it returns true and a service of its own, at
+  // the PDF's 576 dpi, becomes the default; the second time it returns
+  // false.
+  // Why it matters: A program calls install() once at start; it must not
+  // replace a service the program chose itself.
+  //
+  // Given
+  print::SkiaPrintService own(nullptr, {.system_printers = false});
+
+  // When
+  bool over_own = true;
+  {
+    const ScopedService installed(&own);
+    over_own = print::SkiaPrintService::install();
+  }
+  const bool first = print::SkiaPrintService::install();
+  print::PrintService* installed = print::PrintService::get_default();
+  const bool second = print::SkiaPrintService::install();
+  print::PrintService::set_default(nullptr);
+
+  // Then
+  EXPECT_FALSE(over_own);
+  EXPECT_TRUE(first);
+  ASSERT_NE(installed, nullptr);
+  EXPECT_NE(installed, &own);
+  EXPECT_EQ(installed->resolution(print::pdf_file_printer), 576);
+  EXPECT_FALSE(second);
 }
 
 }  // namespace

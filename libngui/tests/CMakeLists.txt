@@ -225,7 +225,7 @@ if(TARGET libngui_sdl3_exposed)
     if(NOT TARGET SDL3::SDL3)
         find_package(SDL3 CONFIG REQUIRED)
     endif()
-    set(sources sdl3/sdl_platform_test.cpp)
+    set(sources sdl3/sdl_platform_test.cpp sdl3/sdl_window_test.cpp)
     set(libraries libngui_sdl3_exposed
         # SDL's headers; the library comes once, through libngui_sdl3_exposed.
         $<COMPILE_ONLY:SDL3::SDL3>)
@@ -249,7 +249,8 @@ if(TARGET libngui_sdl3_exposed)
     if(UNIX AND NOT APPLE)
         find_package(X11)
         if(X11_FOUND AND X11_Xtst_FOUND AND X11_Xfixes_FOUND AND LIBNGUI_XLIB_INCLUDE_DIR)
-            list(APPEND sources sdl3/sdl_x11_drag_drop_test.cpp sdl3/sdl_x11_window_test.cpp)
+            list(APPEND sources sdl3/sdl_x11_drag_drop_test.cpp sdl3/sdl_x11_window_test.cpp
+                sdl3/sdl_x11_platform_test.cpp)
             list(APPEND libraries X11::X11 X11::Xtst X11::Xfixes)
         endif()
         # The desktop's notifications on Linux (module P5): the test is the

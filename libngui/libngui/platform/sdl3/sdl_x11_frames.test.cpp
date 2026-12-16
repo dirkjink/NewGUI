@@ -86,6 +86,51 @@ TEST(SdlX11FramesTest, TheFrameTellsSdlWhatAPressDoes) {
   EXPECT_EQ(platform::details::hit_of(layout, {100, 70}), SDL_HITTEST_NORMAL);
 }
 
+TEST(SdlX11FramesTest, EveryEdgeAndCornerResizesItsWay) {
+  // What is tested: platform::details::hit_of() for a frame layout with an
+  // area of each resize kind: the left, right, top and bottom edges and
+  // the four corners, each a 10 x 10 square on its own.
+  // Success criteria: A point in each area gives SDL's matching
+  // SDL_HITTEST_RESIZE_* value; a point outside all areas
+  // SDL_HITTEST_NORMAL.
+  // Why it matters: The window system resizes a window from the edge or
+  // corner the user grabbed; a wrong answer resizes the wrong side.
+  //
+  // Given
+  using Hit = extension::WindowFrameHit;
+  const std::vector<std::pair<Hit, SDL_HitTestResult>> kinds = {
+      {Hit::resize_left, SDL_HITTEST_RESIZE_LEFT},
+      {Hit::resize_right, SDL_HITTEST_RESIZE_RIGHT},
+      {Hit::resize_top, SDL_HITTEST_RESIZE_TOP},
+      {Hit::resize_bottom, SDL_HITTEST_RESIZE_BOTTOM},
+      {Hit::resize_top_left, SDL_HITTEST_RESIZE_TOPLEFT},
+      {Hit::resize_top_right, SDL_HITTEST_RESIZE_TOPRIGHT},
+      {Hit::resize_bottom_left, SDL_HITTEST_RESIZE_BOTTOMLEFT},
+      {Hit::resize_bottom_right, SDL_HITTEST_RESIZE_BOTTOMRIGHT}};
+  extension::WindowFrameLayout layout;
+  float x = 0.0F;
+  for (const auto& kind : kinds) {
+    layout.areas.push_back(
+        {.rect = {x, 0.0F, x + 10.0F, 10.0F}, .hit = kind.first});
+    x += 20.0F;
+  }
+
+  // When
+  std::vector<SDL_HitTestResult> hits;
+  x = 5.0F;
+  for (std::size_t i = 0; i < kinds.size(); i++) {
+    hits.push_back(platform::details::hit_of(layout, {x, 5.0F}));
+    x += 20.0F;
+  }
+  const SDL_HitTestResult outside = platform::details::hit_of(layout, {15, 5});
+
+  // Then
+  for (std::size_t i = 0; i < kinds.size(); i++) {
+    EXPECT_EQ(hits[i], kinds[i].second) << "area " << i;
+  }
+  EXPECT_EQ(outside, SDL_HITTEST_NORMAL);
+}
+
 // The SDL window of the title \a title, nullptr if there is none.
 SDL_Window* window_titled(const char* title) {
   int count = 0;

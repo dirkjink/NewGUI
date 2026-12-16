@@ -4,8 +4,10 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/error.hpp>
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/extension/native_window.hpp>
 #include <libngui/gfx/glyph_run.hpp>
 #include <libngui/gfx/line.hpp>
 #include <libngui/gfx/linear_gradient.hpp>
@@ -16,10 +18,18 @@
 
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <cstring>
+#include <fstream>
+#include <ios>
+#include <iterator>
+#include <limits>
 #include <numbers>
+#include <optional>
 #include <span>
+#include <string>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -474,6 +484,402 @@ TEST(SkiaBackendTest, ARoundedClipIsAntialiased) {
   EXPECT_TRUE(between);
   EXPECT_EQ(scaled.at(4, 4), opaque_white);
   EXPECT_EQ(scaled.at(40, 40), opaque_red);
+}
+
+}  // namespace
+
+namespace {
+
+// The bytes of the bundled font \a name.
+std::vector<std::byte> read_font(const std::string& name) {
+  std::ifstream in(std::string(LIBNGUI_BUNDLED_FONTS_DIR) + "/" + name,
+                   std::ios::binary);
+  const std::vector<char> chars{std::istreambuf_iterator<char>(in),
+                                std::istreambuf_iterator<char>()};
+  const std::span<const std::byte> bytes = std::as_bytes(std::span(chars));
+  return {bytes.begin(), bytes.end()};
+}
+
+// A surface of no backend, as another backend's surface looks to this one.
+class ForeignSurface : public extension::Surface {
+ public:
+  [[nodiscard]] Size device_size() const override { return {10, 10}; }
+  [[nodiscard]] float scale() const override { return 1; }
+  [[nodiscard]] extension::SurfaceKind kind() const override {
+    return extension::SurfaceKind::cpu_raster;
+  }
+  [[nodiscard]] std::optional<extension::CpuPixels> pixels() const override {
+    return std::nullopt;
+  }
+};
+
+TEST(SkiaBackendTest, RoundedRectanglesRingsAndFrames) {
+  // What is tested: fill_rrect without radii, with radii and with one
+  // rounded corner each, fill_ring, an ellipse and a rounded frame with a
+  // gradient, frames too thick for their rectangle, and frames of no
+  // width.
+  // Success criteria: Without radii the corner pixel is red (rule A1),
+  // with radii it stays white; the ring is red but white in its hole; the
+  // gradient ellipse and frame are red at the top and blue at the bottom;
+  // the frames too thick for their height fill their rectangle, the thick
+  // rounded frame and the frames of no width draw nothing; of the
+  // rectangles with one rounded corner only that corner stays white.
+  // Why it matters: These are the shapes of the looks' buttons and
+  // fields (specification 6.1); every one must reach the pixels.
+  //
+  // Given
+  const std::array<GradientStop, 2> stops = {
+      {{.offset = 0, .color = {1, 0, 0, 1}},
+       {.offset = 1, .color = {0, 0, 1, 1}}}};
+  const Paint gradient = {
+      .gradient = *LinearGradient::create({0, 0}, {0, 20}, stops),
+      .stroke_width = 4};
+  Canvas canvas({0, 0, 100, 40});
+  canvas.fill_rrect({.rect = {0, 0, 10, 10}, .radii = Radii::uniform(0)},
+                    red_paint);
+  canvas.fill_rrect({.rect = {10, 0, 30, 20}, .radii = Radii::uniform(6)},
+                    red_paint);
+  canvas.fill_ring({.rect = {30, 0, 50, 20}, .radii = Radii::uniform(4)},
+                   {.rect = {34, 4, 46, 16}, .radii = Radii::uniform(2)},
+                   red_paint);
+  canvas.fill_ellipse({50, 0, 70, 20}, gradient);
+  canvas.stroke_rrect({.rect = {70, 0, 90, 20}, .radii = Radii::uniform(4)},
+                      gradient);
+  canvas.stroke_rect({0, 20, 6, 26},
+                     {.color = {0, 0, 1, 1}, .stroke_width = 4});
+  canvas.stroke_rrect({.rect = {10, 20, 14, 24}, .radii = Radii::uniform(1)},
+                      {.color = {0, 0, 1, 1}, .stroke_width = 6});
+  canvas.stroke_rect({20, 20, 30, 30},
+                     {.color = {0, 0, 1, 1}, .stroke_width = 0.3F});
+  canvas.stroke_rrect({.rect = {30, 20, 40, 30}, .radii = Radii::uniform(2)},
+                      {.color = {0, 0, 1, 1}, .stroke_width = 0});
+  canvas.stroke_rect({40, 20, 60, 26},
+                     {.color = {0, 0, 1, 1}, .stroke_width = 3});
+  for (int corner = 0; corner < 3; corner++) {
+    // the top right, the bottom right and the bottom left corner rounded
+    const float x0 = 60 + (10 * static_cast<float>(corner));
+    canvas.fill_rrect({.rect = {x0, 20, x0 + 10, 30},
+                       .radii = {.tl = 0,
+                                 .tr = corner == 0 ? 4.0F : 0.0F,
+                                 .br = corner == 1 ? 4.0F : 0.0F,
+                                 .bl = corner == 2 ? 4.0F : 0.0F}},
+                      red_paint);
+  }
+  const DisplayListRef list = canvas.finish();
+
+  // When
+  const Rendered rendered(list, {100, 40});
+
+  // Then
+  EXPECT_EQ(rendered.at(0, 0), opaque_red);
+  EXPECT_EQ(rendered.at(10, 0), opaque_white);
+  EXPECT_EQ(rendered.at(20, 10), opaque_red);
+  EXPECT_EQ(rendered.at(31, 10), opaque_red);
+  EXPECT_EQ(rendered.at(40, 10), opaque_white);
+  EXPECT_TRUE(near(rendered.at(60, 2), opaque_red, 40))
+      << ::testing::PrintToString(rendered.at(60, 2));
+  EXPECT_TRUE(near(rendered.at(60, 18), opaque_blue, 40))
+      << ::testing::PrintToString(rendered.at(60, 18));
+  EXPECT_TRUE(near(rendered.at(80, 1), opaque_red, 40))
+      << ::testing::PrintToString(rendered.at(80, 1));
+  EXPECT_TRUE(near(rendered.at(80, 18), opaque_blue, 40))
+      << ::testing::PrintToString(rendered.at(80, 18));
+  EXPECT_EQ(rendered.at(80, 10), opaque_white);
+  EXPECT_EQ(rendered.at(3, 23), opaque_blue);
+  EXPECT_EQ(rendered.at(12, 22), opaque_white);
+  EXPECT_EQ(rendered.at(20, 20), opaque_white);
+  EXPECT_EQ(rendered.at(30, 25), opaque_white);
+  EXPECT_EQ(rendered.at(50, 23), opaque_blue);
+  EXPECT_EQ(rendered.at(60, 20), opaque_red);
+  EXPECT_EQ(rendered.at(69, 20), opaque_white);
+  EXPECT_EQ(rendered.at(79, 29), opaque_white);
+  EXPECT_EQ(rendered.at(80, 29), opaque_white);
+  EXPECT_EQ(rendered.at(89, 20), opaque_red);
+}
+
+TEST(SkiaBackendTest, StrokesHaveTheirCapsAndJoins) {
+  // What is tested: Open polylines 4 wide with butt, square and round
+  // caps; right-angled polylines 6 wide with miter, bevel and round
+  // joins; draw_lines with round caps (a diagonal and a horizontal line),
+  // a vertical line, and lines of no length with square and with butt
+  // caps.
+  // Success criteria: The square cap covers the pixel before the start,
+  // the butt cap leaves it white, the round cap covers the pixel on the
+  // axis but only part of the one at the corner of the square, which the
+  // square cap covers fully; the miter covers the outer corner, bevel and
+  // round joins leave it (nearly) white; the vertical line and the square
+  // dot are blue, the dot with butt caps is not drawn, the horizontal
+  // round cap reaches before its start.
+  // Why it matters: Caps and joins are part of the paint (specification
+  // 6.2); every backend must draw them alike.
+  //
+  // Given
+  Canvas canvas({0, 0, 120, 60});
+  const auto cap_line = [&](float y, Paint::Cap cap) {
+    const std::array<Point, 2> points = {Point{10, y}, Point{30, y}};
+    canvas.stroke_polyline(
+        points, false, {.color = {1, 0, 0, 1}, .stroke_width = 4, .cap = cap});
+  };
+  cap_line(5, Paint::Cap::butt);
+  cap_line(15, Paint::Cap::square);
+  cap_line(25, Paint::Cap::round);
+  const auto join_line = [&](float x, Paint::Join join) {
+    const std::array<Point, 3> points = {Point{x, 40}, Point{x + 20, 40},
+                                         Point{x + 20, 58}};
+    canvas.stroke_polyline(
+        points, false,
+        {.color = {1, 0, 0, 1}, .stroke_width = 6, .join = join});
+  };
+  join_line(40, Paint::Join::miter);
+  join_line(70, Paint::Join::bevel);
+  join_line(5, Paint::Join::round);
+  const std::array<Line, 5> lines = {
+      Line{.p0 = {40.5F, 2}, .p1 = {40.5F, 12}, .color = {0, 0, 1, 1}},
+      Line{.p0 = {50, 5}, .p1 = {50, 5}, .color = {0, 0, 1, 1}},
+      Line{.p0 = {60, 5}, .p1 = {80, 25}, .color = {0, 0, 1, 1}},
+      Line{.p0 = {84, 5}, .p1 = {94, 5}, .color = {0, 0, 1, 1}},
+      Line{.p0 = {56, 2}, .p1 = {56, 2}, .color = {0, 0, 1, 1}}};
+  canvas.draw_lines(std::span(lines).first(2), 2, Paint::Cap::square);
+  canvas.draw_lines(std::span(lines).subspan(2, 2), 2, Paint::Cap::round);
+  canvas.draw_lines(std::span(lines).last(1), 2, Paint::Cap::butt);
+  const DisplayListRef list = canvas.finish();
+
+  // When
+  const Rendered rendered(list, {120, 60});
+
+  // Then
+  EXPECT_EQ(rendered.at(8, 5), opaque_white);
+  EXPECT_EQ(rendered.at(8, 15), opaque_red);
+  EXPECT_TRUE(near(rendered.at(8, 25), opaque_red, 40))
+      << ::testing::PrintToString(rendered.at(8, 25));
+  EXPECT_EQ(rendered.at(8, 13), opaque_red);
+  EXPECT_GT(rendered.at(8, 23).g, 100);
+  EXPECT_TRUE(near(rendered.at(62, 37), opaque_red, 8))
+      << ::testing::PrintToString(rendered.at(62, 37));
+  EXPECT_TRUE(near(rendered.at(92, 37), opaque_white, 8))
+      << ::testing::PrintToString(rendered.at(92, 37));
+  EXPECT_TRUE(near(rendered.at(27, 37), opaque_white, 32))
+      << ::testing::PrintToString(rendered.at(27, 37));
+  EXPECT_EQ(rendered.at(40, 6), opaque_blue);
+  EXPECT_EQ(rendered.at(49, 4), opaque_blue);
+  EXPECT_EQ(rendered.at(48, 5), opaque_white);
+  EXPECT_TRUE(near(rendered.at(70, 15), opaque_blue, 8))
+      << ::testing::PrintToString(rendered.at(70, 15));
+  EXPECT_LT(rendered.at(83, 5).r, 160)
+      << ::testing::PrintToString(rendered.at(83, 5));
+  EXPECT_EQ(rendered.at(55, 1), opaque_white);
+  EXPECT_EQ(rendered.at(56, 2), opaque_white);
+}
+
+TEST(SkiaBackendTest, DeepListsUnknownOperationsAndTinyClips) {
+  // What is tested: A list nested 300 deep, a rectangle smaller than a
+  // device pixel, at scale 0.4 a clip one pixel wide, and an operation of
+  // an unknown opcode before a fill.
+  // Success criteria: The list nested 300 deep is not drawn (256 levels
+  // at most), the small rectangle and the clip that rounds to nothing
+  // leave white; the unknown operation is skipped and the fill drawn.
+  // Why it matters: Backends skip unknown opcodes (specification 12) and
+  // must not overflow the stack on deep lists; what rounds to no device
+  // pixel draws nothing (rule A1).
+  //
+  // Given
+  Canvas leaf({0, 0, 4, 4});
+  leaf.fill_rect({0, 0, 4, 4}, red_paint);
+  DisplayListRef deep = leaf.finish();
+  for (int level = 1; level < 300; level++) {
+    Canvas nested({0, 0, 4, 4});
+    nested.draw_list(deep, {0, 0});
+    deep = nested.finish();
+  }
+  Canvas canvas({0, 0, 20, 10});
+  canvas.draw_list(deep, {0, 0});
+  canvas.fill_rect({10.2F, 0.2F, 10.4F, 0.4F}, red_paint);
+  const DisplayListRef list = canvas.finish();
+
+  Canvas thin({0, 0, 10, 10});
+  thin.clip_rect({0, 0, 1, 10});
+  thin.fill_rect({0, 0, 10, 10}, red_paint);
+  const DisplayListRef small = thin.finish();
+
+  Canvas arc({0, 0, 10, 10});
+  arc.stroke_arc({0, 0, 10, 10}, 0, 90, red_paint);
+  arc.fill_rect({0, 0, 10, 10}, red_paint);
+  std::vector<std::byte> bytes = arc.finish()->serialize();
+  // the arc behind the header and the clip (one rectangle, no rounded
+  // rectangles), as in DisplayListTest.UnknownOpcodesAreKept
+  const std::uint16_t unknown = 999;
+  std::memcpy(&bytes.at(48 + 24), &unknown, sizeof(unknown));
+  const auto strange = DisplayList::deserialize(bytes);
+  ASSERT_TRUE(strange.has_value()) << strange.error().message;
+
+  // When
+  const Rendered rendered(list, {20, 10});
+  const Rendered scaled(small, {4, 4}, 0.4F);
+  const Rendered skipped(*strange, {10, 10});
+
+  // Then
+  EXPECT_EQ(rendered.at(1, 1), opaque_white);
+  EXPECT_EQ(rendered.at(10, 0), opaque_white);
+  EXPECT_EQ(scaled.at(0, 0), opaque_white);
+  EXPECT_EQ(skipped.at(5, 5), opaque_red);
+}
+
+TEST(SkiaBackendTest, ImagesThatAreGoneOrScaled) {
+  // What is tested: draw_image of a handle the registry does not know and
+  // of a 2 × 2 image scaled to 4 × 4 and to 2 × 4; then the image
+  // released while the backend still holds its copy.
+  // Success criteria: The unknown image draws nothing; the scaled ones
+  // are red inside (linear sampling); after the release the registry no
+  // longer counts the image.
+  // Why it matters: Images can be released while lists still name them
+  // (specification 9); the backend must skip them and free its copy.
+  //
+  // Given
+  const std::array<std::uint8_t, 16> pixels = {255, 0, 0, 255, 255, 0, 0, 255,
+                                               255, 0, 0, 255, 255, 0, 0, 255};
+  ImageRegistry& registry = ImageRegistry::get_default();
+  const ImageHandle image =
+      *registry.add({.width = 2, .height = 2, .stride = 8, .bytes = pixels});
+  Canvas canvas({0, 0, 10, 4});
+  canvas.draw_image(0x7fffffff, {0, 0, 2, 2}, {0, 0, 2, 2});
+  canvas.draw_image(image, {0, 0, 2, 2}, {4, 0, 8, 4});
+  canvas.draw_image(image, {0, 0, 2, 2}, {8, 0, 10, 4});
+  DisplayListRef list = canvas.finish();
+  SkiaBackend backend;
+  const extension::SurfaceRef surface =
+      backend.create_offscreen_surface({10, 4}, 1);
+
+  // When
+  backend.begin_frame(*surface, {1, 1, 1, 1});
+  backend.render(*list, {0, 0});
+  backend.end_frame(*surface);
+  const std::optional<extension::CpuPixels> drawn_pixels = surface->pixels();
+  if (!drawn_pixels.has_value()) {
+    FAIL() << "the surface has no pixels";
+  }
+  const Image drawn = Image::from_cpu_pixels(*drawn_pixels);
+  list.reset();
+  registry.release(image);
+
+  // Then
+  EXPECT_EQ(drawn.at(0, 0), (Rgba8{255, 255, 255, 255}));
+  EXPECT_EQ(drawn.at(5, 1), (Rgba8{255, 0, 0, 255}));
+  EXPECT_EQ(drawn.at(9, 2), (Rgba8{255, 0, 0, 255}));
+  EXPECT_EQ(registry.reference_count(image), 0U);
+}
+
+TEST(SkiaBackendTest, SurfacesSurviveMisuse) {
+  // What is tested: Window surfaces for the CPU and for the GPU without
+  // OpenGL; offscreen surfaces of no size or of a size or scale that is
+  // not a number; resizing a foreign surface, to no size, to a scale that
+  // is not a number; frames begun twice, on a foreign surface, partial
+  // frames without damage, with damage that is not finite, on a foreign
+  // surface, and after switching to linear blending; rendering without a
+  // frame or at an offset that is not finite; ending another surface's
+  // frame; add_font() with bad data, a face index beyond 16 bits and a
+  // real font; encode_png() and create_image() with bad data; a backend
+  // made by the registry.
+  // Success criteria: The CPU window surface has the window's size in
+  // device pixels and is a cpu_raster, there is no GPU one without
+  // OpenGL; the invalid arguments give no surface and change nothing; the
+  // frames that start on a usable surface clear it, the others draw
+  // nothing; the partial frame after the switch to linear blending
+  // clears all of the surface made anew, whose pixels read back red where
+  // red was drawn; the bad data gives false, invalid_argument and no
+  // image; the font loads; the registry makes a backend.
+  // Why it matters: The platform layer calls these in any order, for
+  // instance on a resize during a frame (specification 12); the backend
+  // must stay usable.
+  //
+  // Given
+  SkiaBackend backend;
+  const float nan = std::numeric_limits<float>::quiet_NaN();
+  const float inf = std::numeric_limits<float>::infinity();
+  const extension::NativeWindow window{.size = {10, 5}, .scale = 2};
+  ForeignSurface foreign;
+  Canvas canvas({0, 0, 10, 10});
+  canvas.fill_rect({0, 0, 10, 10}, red_paint);
+  const DisplayListRef list = canvas.finish();
+  Canvas corner({0, 0, 10, 10});
+  corner.fill_rect({0, 0, 2, 2}, red_paint);
+  const DisplayListRef small = corner.finish();
+  const std::array<Rect, 1> endless = {Rect{0, 0, inf, 1}};
+  const std::array<Rect, 1> damage = {Rect{0, 0, 1, 1}};
+  const std::array<std::uint8_t, 4> garbage = {1, 2, 3, 4};
+  const std::vector<std::byte> noto = read_font("NotoSans-Regular.ttf");
+
+  // When
+  const extension::SurfaceRef surface =
+      backend.create_window_surface(window, extension::SurfaceKind::cpu_raster);
+  ASSERT_NE(surface, nullptr);
+  const extension::SurfaceRef gpu =
+      backend.create_window_surface(window, extension::SurfaceKind::gpu);
+  const extension::SurfaceRef not_sized =
+      backend.create_offscreen_surface({nan, 10}, 1);
+  const extension::SurfaceRef not_scaled =
+      backend.create_offscreen_surface({10, 10}, inf);
+  const extension::SurfaceRef zero_sized =
+      backend.create_offscreen_surface({10, 0.2F}, 1);
+  backend.resize_surface(foreign, {4, 4}, 1);
+  backend.resize_surface(*surface, {0, 4}, 1);
+  backend.resize_surface(*surface, {4, 4}, nan);
+  backend.resize_surface(*surface, {nan, 4}, 1);
+  const Size unchanged = surface->device_size();
+  backend.begin_frame(*surface, {1, 0, 0, 1});
+  backend.begin_frame(foreign, {1, 1, 1, 1});
+  backend.render(*list, {0, 0});
+  backend.end_frame(foreign);
+  backend.begin_partial_frame(*surface, {0, 1, 0, 1}, {});
+  backend.render(*list, {nan, 0});
+  backend.end_frame(foreign);
+  backend.end_frame(*surface);
+  backend.render(*list, {0, 0});
+  const std::optional<extension::CpuPixels> green_pixels = surface->pixels();
+  if (!green_pixels.has_value()) {
+    FAIL() << "the surface has no pixels";
+  }
+  const Image green = Image::from_cpu_pixels(*green_pixels);
+  backend.begin_partial_frame(*surface, {1, 1, 1, 1}, endless);
+  backend.end_frame(*surface);
+  backend.begin_partial_frame(foreign, {1, 1, 1, 1}, damage);
+  backend.set_blending(extension::Blending::linear);
+  backend.begin_partial_frame(*surface, {1, 1, 1, 1}, damage);
+  backend.render(*small, {0, 0});
+  backend.end_frame(*surface);
+  const std::optional<extension::CpuPixels> linear_pixels = surface->pixels();
+  if (!linear_pixels.has_value()) {
+    FAIL() << "the linear surface has no pixels";
+  }
+  const Image linear = Image::from_cpu_pixels(*linear_pixels);
+  const bool font = backend.add_font(1, std::as_bytes(std::span(garbage)));
+  const bool too_far = backend.add_font(2, noto, 0x10000);
+  const bool loaded = backend.add_font(3, noto, 0);
+  const auto png = backend.encode_png(
+      {.width = 0, .height = 1, .stride = 4, .bytes = garbage});
+  const ImageHandle no_image = backend.create_image(
+      {.width = 0, .height = 1, .stride = 4, .bytes = garbage});
+  BackendRegistry registry;
+  SkiaBackend::add_to_registry(registry, 5);
+  const auto made = registry.create("skia");
+
+  // Then
+  EXPECT_EQ(unchanged, (Size{20, 10}));
+  EXPECT_EQ(surface->kind(), extension::SurfaceKind::cpu_raster);
+  EXPECT_EQ(gpu, nullptr);
+  EXPECT_EQ(not_sized, nullptr);
+  EXPECT_EQ(not_scaled, nullptr);
+  EXPECT_EQ(zero_sized, nullptr);
+  EXPECT_EQ(green.at(3, 3), (Rgba8{0, 255, 0, 255}));
+  EXPECT_EQ(linear.at(1, 1), (Rgba8{255, 0, 0, 255}));
+  EXPECT_EQ(linear.at(15, 8), (Rgba8{255, 255, 255, 255}));
+  EXPECT_FALSE(font);
+  EXPECT_FALSE(too_far);
+  EXPECT_TRUE(loaded);
+  ASSERT_FALSE(png.has_value());
+  EXPECT_EQ(png.error().code, ngui::ErrorCode::invalid_argument);
+  EXPECT_EQ(no_image, 0U);
+  ASSERT_TRUE(made.has_value());
+  EXPECT_NE(*made, nullptr);
 }
 
 }  // namespace

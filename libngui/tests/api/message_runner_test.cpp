@@ -232,6 +232,56 @@ TEST(MessageRunnerTest, InvalidRunnersAndStartSending) {
   EXPECT_EQ(clock.next_timer(), std::nullopt);
 }
 
+TEST(MessageRunnerTest, BadChangesAreRefusedAndACountOfZeroPauses) {
+  // What is tested: set_interval() and set_count() on an invalid runner;
+  // on a valid one an interval of 0, a count of -2, a count of 0 and then
+  // 2 again; start_sending() to an invalid target.
+  // Success criteria: The invalid runner answers both with
+  // invalid_argument; the valid one refuses the interval 0 and the count
+  // -2 and keeps its settings; a count of 0 stops it (nothing scheduled,
+  // nothing sent), a count of 2 restarts it for two more messages;
+  // start_sending() to nobody is invalid_argument and schedules nothing.
+  // Why it matters: Haiku's SetInterval() and SetCount() return an error
+  // and change nothing; a runner set to 0 is paused, not dead.
+  //
+  // Given
+  ManualClock clock;
+  Target target;
+  MessageRunner invalid(target.messenger(), Message(msg_tick), Time(0), -1, {},
+                        &clock);
+  MessageRunner runner(target.messenger(), Message(msg_tick), Time(10ms), -1,
+                       {}, &clock);
+
+  // When
+  const auto invalid_interval = invalid.set_interval(Time(10ms));
+  const auto invalid_count = invalid.set_count(1);
+  const auto zero_interval = runner.set_interval(Time(0));
+  const auto low_count = runner.set_count(-2);
+  const auto paused = runner.set_count(0);
+  const std::optional<Time> while_paused = clock.next_timer();
+  clock.advance(50ms);
+  const int ticks_paused = target.ticks();
+  const auto restarted = runner.set_count(2);
+  clock.advance(50ms);
+  const int ticks_restarted = target.ticks();
+  const auto to_nobody = MessageRunner::start_sending(
+      Messenger(), Message(msg_tick), Time(10ms), 1, &clock);
+
+  // Then
+  EXPECT_EQ(invalid_interval.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(invalid_count.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(zero_interval.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(low_count.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(runner.interval(), Time(10ms));
+  EXPECT_TRUE(paused.has_value());
+  EXPECT_EQ(while_paused, std::nullopt);
+  EXPECT_EQ(ticks_paused, 0);
+  EXPECT_TRUE(restarted.has_value());
+  EXPECT_EQ(ticks_restarted, 2);
+  EXPECT_EQ(to_nobody.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(clock.next_timer(), std::nullopt);
+}
+
 TEST(MessageRunnerTest, AnIntervalBeyondTheClocksRangeNeverComes) {
   // What is tested: A runner with the largest interval and a count of 3
   // on a ManualClock that starts at 1 ms, which is then advanced by

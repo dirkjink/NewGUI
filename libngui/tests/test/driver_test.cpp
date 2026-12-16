@@ -14,7 +14,9 @@
 #include <libngui/view.hpp>
 
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
+#include <future>
 #include <memory>
 #include <optional>
 #include <string>
@@ -30,6 +32,7 @@
 #include <libngui/widgets/group_box.hpp>
 #include <libngui/widgets/label.hpp>
 #include <libngui/widgets/text_field.hpp>
+#include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
 
 #include "support/fake_platform.hpp"
@@ -228,11 +231,12 @@ TEST(DriverTest, GoneViewsAndWindowsAnswerWithNothing) {
   // window, then closed; a driver for an application that has another
   // platform.
   // Success criteria: The removed view no longer exists: no value, no
-  // frame, no text, and a click on it is not_found. The closed window is
-  // invalid and has no title. The driver of the other application says
-  // invalid_argument.
-  // Why it matters: A test must not reach into views that are gone; the
-  // queries run on the window's thread and check first.
+  // frame, no text, and a click, a scroll or typing on it is not_found.
+  // The closed window is invalid and has no title; nothing is found in
+  // it, nothing runs on its views, and a click into it is not_found. The driver
+  // of the other application says invalid_argument. Why it matters: A test must
+  // not reach into views that are gone; the queries run on the window's thread
+  // and check first.
   //
   // Given
   const TestEnvironment environment;
@@ -260,9 +264,15 @@ TEST(DriverTest, GoneViewsAndWindowsAnswerWithNothing) {
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const bool exists = name.exists();
   const auto click = driver.click(name);
+  const auto scrolled = driver.scroll(name, 0, 1);
+  const auto typed = driver.type(name, "x");
   ASSERT_TRUE(form.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(form.wait_for_looper_quit(5s).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const std::vector<ViewRef> all_after = window.find_all<View>();
+  const ViewRef any_after = window.find_if([](View&) { return true; });
+  const auto ran_after = name.run([](View&) {});
+  const auto clicked_after = Driver::click_at(window, {1, 1});
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -273,12 +283,246 @@ TEST(DriverTest, GoneViewsAndWindowsAnswerWithNothing) {
   EXPECT_EQ(name.text(), "");
   ASSERT_FALSE(click.has_value());
   EXPECT_EQ(click.error().code, ErrorCode::not_found);
+  EXPECT_EQ(scrolled.error().code, ErrorCode::not_found);
+  EXPECT_EQ(typed.error().code, ErrorCode::not_found);
+  EXPECT_TRUE(all_after.empty());
+  EXPECT_FALSE(any_after.is_valid());
+  EXPECT_EQ(ran_after.error().code, ErrorCode::not_found);
+  EXPECT_EQ(clicked_after.error().code, ErrorCode::not_found);
   EXPECT_FALSE(window.is_valid());
   EXPECT_EQ(window.title(), "");
   ASSERT_TRUE(other_error.has_value());
   // ASSERT_TRUE checked it above.
   // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
   EXPECT_EQ(other_error->code, ErrorCode::invalid_argument);
+}
+
+TEST(DriverTest, QueriesOfNothingAnswerWithNothing) {
+  // What is tested: A ViewRef and a WindowRef that refer to nothing, and
+  // a driver of an application with another platform: its waits, window
+  // queries, input and advance() without the test clock.
+  // Success criteria: The empty references answer with nothing: invalid,
+  // no name, focus, label, text, value, frame (0, 0, 0, 0) or title,
+  // no views found, an empty accessibility tree; run() is not_found. The
+  // driver without platform says invalid_argument for wait_for_idle()
+  // and advance(), has no windows, and input is not_found.
+  // Why it matters: A query that found nothing must be safe to use, so
+  // that a test fails at its assertion and not with a crash.
+  //
+  // Given
+  const ViewRef nothing;
+  const WindowRef no_window;
+  Application other("application/x-vnd.ngui-driver-nothing");
+  ASSERT_TRUE(other.use_platform(std::make_unique<FakePlatform>()).has_value());
+  Driver driver(other);
+
+  // When
+  const auto ran = nothing.run([](View&) {});
+  const auto idle = driver.wait_for_idle(10ms);
+  const auto advanced = driver.advance(10ms);
+  const std::vector<WindowRef> windows = driver.windows();
+  const WindowRef form = driver.window("Form");
+  const auto key = driver.key('a');
+  const auto typed = driver.type("a");
+  const auto clicked = Driver::click_at(no_window, {1, 1});
+  const auto dragged = Driver::drag(no_window, {1, 1}, {5, 5});
+  const auto scrolled = driver.scroll(nothing, 0, 1);
+
+  // Then
+  EXPECT_FALSE(nothing.is_valid());
+  EXPECT_FALSE(nothing.exists());
+  EXPECT_EQ(nothing.name(), "");
+  EXPECT_FALSE(nothing.has_focus());
+  EXPECT_EQ(nothing.label(), "");
+  EXPECT_EQ(nothing.text(), "");
+  EXPECT_FALSE(nothing.value().has_value());
+  ASSERT_FALSE(ran.has_value());
+  EXPECT_EQ(ran.error().code, ErrorCode::not_found);
+  EXPECT_FALSE(no_window.is_valid());
+  EXPECT_EQ(no_window.title(), "");
+  EXPECT_EQ(no_window.frame(), (gfx::Rect{0, 0, 0, 0}));
+  EXPECT_FALSE(no_window.find("ok").is_valid());
+  EXPECT_TRUE(no_window.find_all<widgets::Button>().empty());
+  EXPECT_FALSE(no_window.find_by_path("box/ok").is_valid());
+  EXPECT_TRUE(no_window.accessible_tree().nodes.empty());
+  ASSERT_FALSE(idle.has_value());
+  EXPECT_EQ(idle.error().code, ErrorCode::invalid_argument);
+  ASSERT_FALSE(advanced.has_value());
+  EXPECT_EQ(advanced.error().code, ErrorCode::invalid_argument);
+  EXPECT_TRUE(windows.empty());
+  EXPECT_FALSE(form.is_valid());
+  EXPECT_EQ(key.error().code, ErrorCode::not_found);
+  EXPECT_EQ(typed.error().code, ErrorCode::not_found);
+  EXPECT_EQ(clicked.error().code, ErrorCode::not_found);
+  EXPECT_EQ(dragged.error().code, ErrorCode::not_found);
+  EXPECT_FALSE(scrolled.has_value());
+}
+
+// A view that keeps the wheel deltas it gets.
+class WheelView : public View {
+ public:
+  WheelView() : View(gfx::Rect{0, 0, 100, 100}, "wheel") {}
+
+  void message_received(Message* message) override {
+    if (message->what == msg_mouse_wheel_changed) {
+      dy += message->get_float("be:wheel_delta_y", 0);
+    }
+    View::message_received(message);
+  }
+
+  float dy = 0;
+};
+
+TEST(DriverTest, LabelsPathsDragsAndTheWheel) {
+  // What is tested: On the form: label() and text() of a button and of a
+  // group box, text() of a text view; find_by_label() of a label's text;
+  // find_by_path() of a missing child, a missing top view and an empty
+  // path; has_focus() of the focus and of the text field after a click
+  // into it; the accessibility tree; click_at() and drag() (with no
+  // steps) on the OK button; scroll() over a view of a second window.
+  // Success criteria: A button's label and text are "OK"; a group box has
+  // neither; a text view's text is its text. find_by_label("0") finds
+  // the count label. Missing paths find nothing. The focus is the text
+  // view inside the clicked field, not the field. The tree has nodes.
+  // click_at() and the drag that ends on the button each count once (2).
+  // The view under the mouse gets the wheel's 3.
+  // Why it matters: Tests find views as users see them and use every
+  // kind of pointer input.
+  //
+  // Given
+  const TestEnvironment environment;
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  Application app("application/x-vnd.ngui-driver-more-test");
+  Driver driver(app);
+  const Messenger form = open_form();
+  auto wheel_window = std::make_unique<Window>(gfx::Rect{500, 100, 700, 300},
+                                               "Wheel", WindowLook::titled);
+  auto* wheel = dynamic_cast<WheelView*>(
+      wheel_window->add_child(std::make_unique<WheelView>()));
+  auto text_view = std::make_unique<widgets::TextView>(
+      gfx::Rect{0, 100, 100, 150}, "notes", gfx::Rect{0, 0, 100, 50});
+  text_view->set_text("Notes");
+  wheel_window->add_child(std::move(text_view));
+  wheel_window->show();
+  const Messenger wheel_messenger = *Looper::run(std::move(wheel_window));
+  const WindowRef window = driver.window("Form");
+  const WindowRef wheel_ref = driver.window("Wheel");
+
+  // When
+  const ViewRef ok = window.find("ok");
+  const ViewRef box = window.find("box");
+  const ViewRef counter = window.find_by_label("0");
+  const ViewRef missing_child = window.find_by_path("box/nothing");
+  const ViewRef missing_top = window.find_by_path("nothing/ok");
+  const ViewRef empty_path = window.find_by_path("");
+  const ViewRef name = window.find("name");
+  ASSERT_TRUE(driver.click(name).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const bool focus =
+      window.find_if([](View& view) { return view.is_focus(); }).has_focus();
+  const bool field_focus = name.has_focus();
+  const std::string ok_label = ok.label();
+  const std::string ok_text = ok.text();
+  const std::string box_label = box.label();
+  const std::string box_text = box.text();
+  const std::string counter_name = counter.name();
+  const std::size_t nodes = window.accessible_tree().nodes.size();
+  ASSERT_TRUE(Driver::click_at(window, {60, 32}).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  ASSERT_TRUE(Driver::drag(window, {30, 30}, {50, 30}, 0).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const std::string count = window.find("count").text();
+  ASSERT_TRUE(driver.scroll(wheel_ref.find("wheel"), 0, 3).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const float dy = wheel_ref.find("wheel")
+                       .with<WheelView>([](WheelView& view) { return view.dy; })
+                       .value_or(0);
+  const std::string notes = wheel_ref.find("notes").text();
+  (void)wheel_messenger.send_message(msg_quit_requested);
+  (void)wheel_messenger.wait_for_looper_quit(5s);
+  (void)form.send_message(msg_quit_requested);
+  (void)form.wait_for_looper_quit(5s);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(ok_label, "OK");
+  EXPECT_EQ(ok_text, "OK");
+  EXPECT_EQ(box_label, "");
+  EXPECT_EQ(box_text, "");
+  EXPECT_EQ(counter_name, "count");
+  EXPECT_FALSE(missing_child.is_valid());
+  EXPECT_FALSE(missing_top.is_valid());
+  EXPECT_FALSE(empty_path.is_valid());
+  EXPECT_TRUE(focus);
+  EXPECT_FALSE(field_focus);
+  EXPECT_GT(nodes, 1U);
+  EXPECT_EQ(count, "2");
+  EXPECT_EQ(dy, 3);
+  EXPECT_EQ(notes, "Notes");
+  EXPECT_NE(wheel, nullptr);
+}
+
+// A looper that blocks on its first message until released.
+class BlockedLooper : public Looper {
+ public:
+  explicit BlockedLooper(std::shared_future<void> release)
+      : Looper("blocked"), release_(std::move(release)) {}
+
+  void message_received(Message* message) override {
+    if (message->what == four_char_code("WAIT")) {
+      release_.wait();
+      return;
+    }
+    Looper::message_received(message);
+  }
+
+ private:
+  std::shared_future<void> release_;
+};
+
+TEST(DriverTest, TheReportNamesQueuedMessagesAndDueTimers) {
+  // What is tested: wait_for_idle() while a looper is blocked in a
+  // message with ten more queued (codes that are no characters), and
+  // while a timer of the test clock is due but not run.
+  // Success criteria: Both time out. The first report names the looper,
+  // the message it handles ("WAIT") and the ten queued, the first eight
+  // with "?" for bytes that are no characters, then "..."; the second
+  // says that a timer is due.
+  // Why it matters: When a test hangs, the report must say which looper
+  // and which messages keep the application busy.
+  //
+  // Given
+  TestEnvironment environment;
+  Application app("application/x-vnd.ngui-driver-report-test");
+  Driver driver(app);
+  std::promise<void> release;
+  const Messenger blocked = *Looper::run(
+      std::make_unique<BlockedLooper>(release.get_future().share()));
+
+  // When
+  ASSERT_TRUE(blocked.send_message(four_char_code("WAIT")).has_value());
+  for (int i = 0; i < 10; i++) {
+    ASSERT_TRUE(blocked.send_message(0x01020304U).has_value());
+  }
+  const auto busy = driver.wait_for_idle(50ms);
+  release.set_value();
+  (void)blocked.send_message(msg_quit_requested);
+  (void)blocked.wait_for_looper_quit(5s);
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  (void)environment.clock().schedule(environment.clock().now(), [] {});
+  const auto due = driver.wait_for_idle(50ms);
+
+  // Then
+  ASSERT_FALSE(busy.has_value());
+  const std::string& report = busy.error().message;
+  EXPECT_NE(report.find("looper \"blocked\": handling WAIT; 10 queued (????"),
+            std::string::npos)
+      << report;
+  EXPECT_NE(report.find(", ...)"), std::string::npos) << report;
+  ASSERT_FALSE(due.has_value());
+  EXPECT_NE(due.error().message.find("a timer is due at"), std::string::npos)
+      << due.error().message;
 }
 
 }  // namespace

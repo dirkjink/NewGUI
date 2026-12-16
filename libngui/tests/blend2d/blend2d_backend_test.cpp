@@ -4,10 +4,12 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/error.hpp>
 #include <libngui/gfx/backend_registry.hpp>
 #include <libngui/gfx/blend2d_backend.hpp>
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/extension/native_window.hpp>
 #include <libngui/gfx/glyph_run.hpp>
 #include <libngui/gfx/line.hpp>
 #include <libngui/gfx/linear_gradient.hpp>
@@ -22,10 +24,17 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <cstring>
+#include <fstream>
 #include <future>
+#include <ios>
+#include <iterator>
+#include <limits>
 #include <memory>
 #include <numbers>
 #include <optional>
+#include <span>
+#include <string>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -581,6 +590,473 @@ TEST(Blend2DBackendTest, FarReachingRoundedClipsVisitTheSurfaceOnly) {
   }
   EXPECT_EQ(*far, std::vector<Rgba>(10, opaque_red));
   EXPECT_EQ(*farther, std::vector<Rgba>(10, opaque_red));
+}
+
+}  // namespace
+
+namespace {
+
+// The bytes of the bundled font \a name.
+std::vector<std::byte> read_font(const std::string& name) {
+  std::ifstream in(std::string(LIBNGUI_BUNDLED_FONTS_DIR) + "/" + name,
+                   std::ios::binary);
+  const std::vector<char> chars{std::istreambuf_iterator<char>(in),
+                                std::istreambuf_iterator<char>()};
+  const std::span<const std::byte> bytes = std::as_bytes(std::span(chars));
+  return {bytes.begin(), bytes.end()};
+}
+
+// A surface of no backend, as another backend's surface looks to this one.
+class ForeignSurface : public extension::Surface {
+ public:
+  [[nodiscard]] Size device_size() const override { return {10, 10}; }
+  [[nodiscard]] float scale() const override { return 1; }
+  [[nodiscard]] extension::SurfaceKind kind() const override {
+    return extension::SurfaceKind::cpu_raster;
+  }
+  [[nodiscard]] std::optional<extension::CpuPixels> pixels() const override {
+    return std::nullopt;
+  }
+};
+
+TEST(Blend2DBackendTest, RoundedRectanglesRingsAndFrames) {
+  // What is tested: fill_rrect without radii and with radii, fill_ring,
+  // an ellipse and a rounded frame with a gradient, a rounded frame and
+  // frames too thick for their rectangle, frames of no width, and
+  // rectangles with one rounded corner each.
+  // Success criteria: Without radii the corner pixel is red (rule A1),
+  // with radii it stays white; the ring is red but white in its hole; the
+  // gradient ellipse and frame are red at the top and blue at the bottom;
+  // the thick frame fills its rectangle, the thick rounded frame and the
+  // frames of no width draw nothing.
+  // Why it matters: These are the shapes of the looks' buttons and
+  // fields (specification 6.1); every one must reach the pixels.
+  //
+  // Given
+  const std::array<GradientStop, 2> stops = {
+      {{.offset = 0, .color = {1, 0, 0, 1}},
+       {.offset = 1, .color = {0, 0, 1, 1}}}};
+  const Paint gradient = {
+      .gradient = *LinearGradient::create({0, 0}, {0, 20}, stops),
+      .stroke_width = 4};
+  Canvas canvas({0, 0, 100, 40});
+  canvas.fill_rrect({.rect = {0, 0, 10, 10}, .radii = Radii::uniform(0)},
+                    red_paint);
+  canvas.fill_rrect({.rect = {10, 0, 30, 20}, .radii = Radii::uniform(6)},
+                    red_paint);
+  canvas.fill_ring({.rect = {30, 0, 50, 20}, .radii = Radii::uniform(4)},
+                   {.rect = {34, 4, 46, 16}, .radii = Radii::uniform(2)},
+                   red_paint);
+  canvas.fill_ellipse({50, 0, 70, 20}, gradient);
+  canvas.stroke_rrect({.rect = {70, 0, 90, 20}, .radii = Radii::uniform(4)},
+                      gradient);
+  canvas.stroke_rect({0, 20, 6, 26},
+                     {.color = {0, 0, 1, 1}, .stroke_width = 4});
+  canvas.stroke_rrect({.rect = {10, 20, 14, 24}, .radii = Radii::uniform(1)},
+                      {.color = {0, 0, 1, 1}, .stroke_width = 6});
+  canvas.stroke_rect({20, 20, 30, 30},
+                     {.color = {0, 0, 1, 1}, .stroke_width = 0.3F});
+  canvas.stroke_rrect({.rect = {30, 20, 40, 30}, .radii = Radii::uniform(2)},
+                      {.color = {0, 0, 1, 1}, .stroke_width = 0});
+  canvas.stroke_rect({40, 20, 60, 26},
+                     {.color = {0, 0, 1, 1}, .stroke_width = 3});
+  for (int corner = 0; corner < 3; corner++) {
+    // the top right, the bottom right and the bottom left corner rounded
+    const float x0 = 60 + (10 * static_cast<float>(corner));
+    canvas.fill_rrect({.rect = {x0, 20, x0 + 10, 30},
+                       .radii = {.tl = 0,
+                                 .tr = corner == 0 ? 4.0F : 0.0F,
+                                 .br = corner == 1 ? 4.0F : 0.0F,
+                                 .bl = corner == 2 ? 4.0F : 0.0F}},
+                      red_paint);
+  }
+  const DisplayListRef list = canvas.finish();
+
+  // When
+  const Rendered rendered(list, {100, 40});
+
+  // Then
+  EXPECT_EQ(rendered.at(0, 0), opaque_red);
+  EXPECT_EQ(rendered.at(10, 0), opaque_white);
+  EXPECT_EQ(rendered.at(20, 10), opaque_red);
+  EXPECT_EQ(rendered.at(31, 10), opaque_red);
+  EXPECT_EQ(rendered.at(40, 10), opaque_white);
+  EXPECT_TRUE(near(rendered.at(60, 2), opaque_red, 40))
+      << ::testing::PrintToString(rendered.at(60, 2));
+  EXPECT_TRUE(near(rendered.at(60, 18), opaque_blue, 40))
+      << ::testing::PrintToString(rendered.at(60, 18));
+  EXPECT_TRUE(near(rendered.at(80, 1), opaque_red, 40))
+      << ::testing::PrintToString(rendered.at(80, 1));
+  EXPECT_TRUE(near(rendered.at(80, 18), opaque_blue, 40))
+      << ::testing::PrintToString(rendered.at(80, 18));
+  EXPECT_EQ(rendered.at(80, 10), opaque_white);
+  EXPECT_EQ(rendered.at(3, 23), opaque_blue);
+  EXPECT_EQ(rendered.at(12, 22), opaque_white);
+  EXPECT_EQ(rendered.at(20, 20), opaque_white);
+  EXPECT_EQ(rendered.at(30, 25), opaque_white);
+  EXPECT_EQ(rendered.at(50, 23), opaque_blue);
+  EXPECT_EQ(rendered.at(60, 20), opaque_red);
+  EXPECT_EQ(rendered.at(69, 20), opaque_white);
+  EXPECT_EQ(rendered.at(79, 29), opaque_white);
+  EXPECT_EQ(rendered.at(80, 29), opaque_white);
+  EXPECT_EQ(rendered.at(89, 20), opaque_red);
+}
+
+TEST(Blend2DBackendTest, StrokesHaveTheirCapsAndJoins) {
+  // What is tested: Open polylines 4 wide with butt, square and round
+  // caps; right-angled polylines 6 wide with miter, bevel and round
+  // joins; draw_lines with round caps (a diagonal and a horizontal line),
+  // a vertical line, lines of no length with square and with butt caps,
+  // and a gradient with a hard edge between stops of different opacity.
+  // Success criteria: The square cap covers the pixel before the start,
+  // the butt cap leaves it white, the round cap covers the pixel on the
+  // axis but only part of the one at the corner of the square, which the
+  // square cap covers fully; the miter covers the outer corner, bevel and
+  // round joins leave it (nearly) white; the vertical line and the square
+  // dot are blue, the dot with butt caps is not drawn, the horizontal
+  // round cap reaches before its start; the hard edge switches from red
+  // to white without a blend.
+  // Why it matters: Caps and joins are part of the paint (specification
+  // 6.2); Blend2D must draw them as Skia does.
+  //
+  // Given
+  Canvas canvas({0, 0, 120, 60});
+  const auto cap_line = [&](float y, Paint::Cap cap) {
+    const std::array<Point, 2> points = {Point{10, y}, Point{30, y}};
+    canvas.stroke_polyline(
+        points, false, {.color = {1, 0, 0, 1}, .stroke_width = 4, .cap = cap});
+  };
+  cap_line(5, Paint::Cap::butt);
+  cap_line(15, Paint::Cap::square);
+  cap_line(25, Paint::Cap::round);
+  const auto join_line = [&](float x, Paint::Join join) {
+    const std::array<Point, 3> points = {Point{x, 40}, Point{x + 20, 40},
+                                         Point{x + 20, 58}};
+    canvas.stroke_polyline(
+        points, false,
+        {.color = {1, 0, 0, 1}, .stroke_width = 6, .join = join});
+  };
+  join_line(40, Paint::Join::miter);
+  join_line(70, Paint::Join::bevel);
+  join_line(5, Paint::Join::round);
+  const std::array<Line, 5> lines = {
+      Line{.p0 = {40.5F, 2}, .p1 = {40.5F, 12}, .color = {0, 0, 1, 1}},
+      Line{.p0 = {50, 5}, .p1 = {50, 5}, .color = {0, 0, 1, 1}},
+      Line{.p0 = {60, 5}, .p1 = {80, 25}, .color = {0, 0, 1, 1}},
+      Line{.p0 = {84, 5}, .p1 = {94, 5}, .color = {0, 0, 1, 1}},
+      Line{.p0 = {56, 2}, .p1 = {56, 2}, .color = {0, 0, 1, 1}}};
+  canvas.draw_lines(std::span(lines).first(2), 2, Paint::Cap::square);
+  canvas.draw_lines(std::span(lines).subspan(2, 2), 2, Paint::Cap::round);
+  canvas.draw_lines(std::span(lines).last(1), 2, Paint::Cap::butt);
+  const std::array<GradientStop, 3> hard = {
+      {{.offset = 0, .color = {1, 0, 0, 1}},
+       {.offset = 0.5F, .color = {1, 0, 0, 1}},
+       {.offset = 0.5F, .color = {1, 1, 1, 0}}}};
+  canvas.fill_rect({100, 0, 110, 20}, {.gradient = *LinearGradient::create(
+                                           {0, 0}, {0, 20}, hard)});
+  const DisplayListRef list = canvas.finish();
+
+  // When
+  const Rendered rendered(list, {120, 60});
+
+  // Then
+  EXPECT_EQ(rendered.at(8, 5), opaque_white);
+  EXPECT_EQ(rendered.at(8, 15), opaque_red);
+  EXPECT_TRUE(near(rendered.at(8, 25), opaque_red, 40))
+      << ::testing::PrintToString(rendered.at(8, 25));
+  EXPECT_EQ(rendered.at(8, 13), opaque_red);
+  EXPECT_GT(rendered.at(8, 23).g, 100);
+  EXPECT_TRUE(near(rendered.at(62, 37), opaque_red, 8))
+      << ::testing::PrintToString(rendered.at(62, 37));
+  EXPECT_TRUE(near(rendered.at(92, 37), opaque_white, 8))
+      << ::testing::PrintToString(rendered.at(92, 37));
+  EXPECT_TRUE(near(rendered.at(27, 37), opaque_white, 8))
+      << ::testing::PrintToString(rendered.at(27, 37));
+  EXPECT_EQ(rendered.at(40, 6), opaque_blue);
+  EXPECT_EQ(rendered.at(49, 4), opaque_blue);
+  EXPECT_EQ(rendered.at(48, 5), opaque_white);
+  EXPECT_TRUE(near(rendered.at(70, 15), opaque_blue, 8))
+      << ::testing::PrintToString(rendered.at(70, 15));
+  EXPECT_LT(rendered.at(83, 5).r, 160)
+      << ::testing::PrintToString(rendered.at(83, 5));
+  EXPECT_EQ(rendered.at(55, 1), opaque_white);
+  EXPECT_EQ(rendered.at(56, 2), opaque_white);
+  EXPECT_EQ(rendered.at(105, 8), opaque_red);
+  EXPECT_EQ(rendered.at(105, 12), opaque_white);
+}
+
+TEST(Blend2DBackendTest, ClipsThatLeaveNothingDrawNothing) {
+  // What is tested: Under a rounded clip with one square corner, a fill;
+  // under a rounded clip beside its clip rectangle, a fill; under a clip
+  // that lies off the surface, a nested list and a rounded clip; a list
+  // nested 300 deep; a rounded clip narrower than a pixel; a rectangle
+  // smaller than a device pixel; at scale 0.4 a clip one pixel wide; and
+  // an operation of an unknown opcode.
+  // Success criteria: The square corner is red, the rounded one white;
+  // the disjoint clip, the clip off the surface, the narrow shape, the
+  // small rectangle and the clip that rounds to nothing leave white; the
+  // list nested 300 deep is not drawn (256 levels at most); the unknown
+  // operation is skipped and the rest drawn.
+  // Why it matters: Clips cut the drawing in whole device pixels on
+  // Blend2D (specification 7.1, 14.2); one that leaves no pixel must
+  // draw nothing rather than everything, and deep lists must not
+  // overflow the stack.
+  //
+  // Given
+  Canvas canvas({0, 0, 60, 20});
+  canvas.save();
+  canvas.clip_rrect(
+      {.rect = {0, 0, 10, 10}, .radii = {.tl = 0, .tr = 4, .br = 4, .bl = 4}});
+  canvas.fill_rect({0, 0, 10, 10}, red_paint);
+  canvas.restore();
+  canvas.save();
+  canvas.clip_rect({10, 0, 20, 10});
+  canvas.clip_rrect({.rect = {10, 0, 20, 10}, .radii = Radii::uniform(2)});
+  canvas.clip_rrect(
+      {.rect = {14.2F, 0.7F, 14.4F, 9}, .radii = Radii::uniform(0.1F)});
+  canvas.fill_rect({10, 0, 20, 10}, red_paint);
+  canvas.restore();
+  canvas.fill_rect({30.2F, 0.2F, 30.4F, 0.4F}, red_paint);
+  Canvas leaf({0, 0, 4, 4});
+  leaf.fill_rect({0, 0, 4, 4}, red_paint);
+  DisplayListRef deep = leaf.finish();
+  for (int level = 1; level < 300; level++) {
+    Canvas nested({0, 0, 4, 4});
+    nested.draw_list(deep, {0, 0});
+    deep = nested.finish();
+  }
+  canvas.draw_list(deep, {40, 0});
+  const DisplayListRef list = canvas.finish();
+
+  Canvas outside({0, 0, 10, 10});
+  outside.clip_rrect({.rect = {0, 0, 10, 10}, .radii = Radii::uniform(2)});
+  outside.fill_rect({0, 0, 10, 10}, red_paint);
+  outside.draw_list(leaf.finish(), {0, 0});
+  const DisplayListRef off = outside.finish();
+
+  Canvas thin({0, 0, 10, 10});
+  thin.clip_rect({0, 0, 1, 10});
+  thin.fill_rect({0, 0, 10, 10}, red_paint);
+  const DisplayListRef small = thin.finish();
+
+  Canvas arc({0, 0, 10, 10});
+  arc.stroke_arc({0, 0, 10, 10}, 0, 90, red_paint);
+  arc.fill_rect({0, 0, 10, 10}, red_paint);
+  std::vector<std::byte> bytes = arc.finish()->serialize();
+  // the arc behind the header and the clip (one rectangle, no rounded
+  // rectangles), as in DisplayListTest.UnknownOpcodesAreKept
+  const std::uint16_t unknown = 999;
+  std::memcpy(&bytes.at(48 + 24), &unknown, sizeof(unknown));
+  const auto strange = DisplayList::deserialize(bytes);
+  ASSERT_TRUE(strange.has_value()) << strange.error().message;
+
+  // When
+  const Rendered rendered(list, {60, 20});
+  const Rendered shifted(off, {10, 10}, 1, {100, 100});
+  const Rendered scaled(small, {4, 4}, 0.4F);
+  const Rendered skipped(*strange, {10, 10});
+
+  // Then
+  EXPECT_EQ(rendered.at(0, 0), opaque_red);
+  EXPECT_EQ(rendered.at(9, 0), opaque_white);
+  EXPECT_EQ(rendered.at(5, 5), opaque_red);
+  for (int x = 10; x < 20; x++) {
+    EXPECT_EQ(rendered.at(x, 5), opaque_white) << x;
+  }
+  EXPECT_EQ(rendered.at(30, 0), opaque_white);
+  EXPECT_EQ(rendered.at(41, 1), opaque_white);
+  for (int y = 0; y < 10; y++) {
+    for (int x = 0; x < 10; x++) {
+      EXPECT_EQ(shifted.at(x, y), opaque_white) << x << " " << y;
+    }
+  }
+  EXPECT_EQ(scaled.at(0, 0), opaque_white);
+  EXPECT_EQ(skipped.at(5, 5), opaque_red);
+}
+
+TEST(Blend2DBackendTest, ARoundedClipInsideANarrowerClip) {
+  // What is tested: At scale 2, a list clipped to x < 7 holding a list
+  // that fills red under the rounded clip (6, 0.4, 10, 10) of radius 3.
+  // Success criteria: Only the columns 12 and 13 of the device can be
+  // red: they are in the middle rows, but not in the top row (whose
+  // pixel centers lie above the shape) nor in the rows where the rounded
+  // corners begin right of column 14.
+  // Why it matters: Blend2D cuts rounded clips in rows of whole pixels
+  // (specification 7.1); within an enclosing clip that leaves only a
+  // sliver, rows the corner fills must stay empty, not span the sliver.
+  //
+  // Given
+  Canvas child({0, 0, 10, 10});
+  child.clip_rrect({.rect = {6, 0.4F, 10, 10}, .radii = Radii::uniform(3)});
+  child.fill_rect({0, 0, 10, 10}, red_paint);
+  Canvas canvas({0, 0, 10, 10});
+  canvas.clip_rect({0, 0, 7, 10});
+  canvas.draw_list(child.finish(), {0, 0});
+  const DisplayListRef list = canvas.finish();
+
+  // When
+  const Rendered rendered(list, {20, 20}, 2);
+
+  // Then
+  EXPECT_EQ(rendered.at(12, 10), opaque_red);
+  EXPECT_EQ(rendered.at(13, 10), opaque_red);
+  EXPECT_EQ(rendered.at(14, 10), opaque_white);
+  EXPECT_EQ(rendered.at(11, 10), opaque_white);
+  EXPECT_EQ(rendered.at(12, 0), opaque_white);
+  EXPECT_EQ(rendered.at(13, 1), opaque_white);
+  EXPECT_EQ(rendered.at(13, 19), opaque_white);
+}
+
+TEST(Blend2DBackendTest, ImagesThatAreGoneOrScaled) {
+  // What is tested: draw_image of a handle the registry does not know and
+  // of a 2 × 2 image scaled to 4 × 4 and to 2 × 4; then the image
+  // released while the backend still holds its copy.
+  // Success criteria: The unknown image draws nothing; the scaled ones
+  // are red inside (bilinear sampling); after the release the registry no
+  // longer counts the image.
+  // Why it matters: Images can be released while lists still name them
+  // (specification 9); the backend must skip them and free its copy.
+  //
+  // Given
+  const std::array<std::uint8_t, 16> pixels = {255, 0, 0, 255, 255, 0, 0, 255,
+                                               255, 0, 0, 255, 255, 0, 0, 255};
+  ImageRegistry& registry = ImageRegistry::get_default();
+  const ImageHandle image =
+      *registry.add({.width = 2, .height = 2, .stride = 8, .bytes = pixels});
+  Canvas canvas({0, 0, 10, 4});
+  canvas.draw_image(0x7fffffff, {0, 0, 2, 2}, {0, 0, 2, 2});
+  canvas.draw_image(image, {0, 0, 2, 2}, {4, 0, 8, 4});
+  canvas.draw_image(image, {0, 0, 2, 2}, {8, 0, 10, 4});
+  DisplayListRef list = canvas.finish();
+  Blend2DBackend backend;
+  const extension::SurfaceRef surface =
+      backend.create_offscreen_surface({10, 4}, 1);
+
+  // When
+  backend.begin_frame(*surface, {1, 1, 1, 1});
+  backend.render(*list, {0, 0});
+  backend.end_frame(*surface);
+  const std::optional<extension::CpuPixels> drawn_pixels = surface->pixels();
+  if (!drawn_pixels.has_value()) {
+    FAIL() << "the surface has no pixels";
+  }
+  const Image drawn = Image::from_cpu_pixels(*drawn_pixels);
+  list.reset();
+  registry.release(image);
+
+  // Then
+  EXPECT_EQ(drawn.at(0, 0), (Rgba8{255, 255, 255, 255}));
+  EXPECT_EQ(drawn.at(5, 1), (Rgba8{255, 0, 0, 255}));
+  EXPECT_EQ(drawn.at(9, 2), (Rgba8{255, 0, 0, 255}));
+  EXPECT_EQ(registry.reference_count(image), 0U);
+}
+
+TEST(Blend2DBackendTest, SurfacesSurviveMisuse) {
+  // What is tested: Window surfaces for the CPU and the GPU; offscreen
+  // surfaces of a size or scale that is not a number; resizing a foreign
+  // surface, to no size, to a scale that is not a number, and the surface
+  // of the open frame; frames begun twice, on a foreign surface, partial
+  // frames without damage, with damage that is not finite, and on a
+  // foreign surface; rendering without a frame or at an offset that is
+  // not finite; ending another surface's frame; a frame left open when
+  // the backend goes; add_font() with bad data, with a font and with a
+  // face the font does not have; encode_png() and create_image() with bad
+  // data; an infinite scale; a backend made by the registry.
+  // Success criteria: The CPU window surface has the window's size in
+  // device pixels and is a cpu_raster, there is no GPU one; the invalid
+  // arguments give no surface and change nothing; the frames that start
+  // on a usable surface clear it, the others draw nothing; the bad data
+  // gives false, invalid_argument and no image; the font loads, its sixth
+  // face does not; the registry makes a backend.
+  // Why it matters: The platform layer calls these in any order, for
+  // instance on a resize during a frame (specification 12); the backend
+  // must stay usable.
+  //
+  // Given
+  auto backend = std::make_unique<Blend2DBackend>();
+  const float nan = std::numeric_limits<float>::quiet_NaN();
+  const extension::NativeWindow window{.size = {10, 5}, .scale = 2};
+  ForeignSurface foreign;
+  Canvas canvas({0, 0, 10, 10});
+  canvas.fill_rect({0, 0, 10, 10}, red_paint);
+  const DisplayListRef list = canvas.finish();
+  const std::array<Rect, 1> endless = {
+      Rect{0, 0, std::numeric_limits<float>::infinity(), 1}};
+  const std::array<std::uint8_t, 4> garbage = {1, 2, 3, 4};
+
+  // When
+  const extension::SurfaceRef surface = backend->create_window_surface(
+      window, extension::SurfaceKind::cpu_raster);
+  ASSERT_NE(surface, nullptr);
+  const extension::SurfaceRef gpu =
+      backend->create_window_surface(window, extension::SurfaceKind::gpu);
+  const extension::SurfaceRef not_sized =
+      backend->create_offscreen_surface({nan, 10}, 1);
+  const extension::SurfaceRef not_scaled =
+      backend->create_offscreen_surface({10, 10}, nan);
+  backend->resize_surface(foreign, {4, 4}, 1);
+  backend->resize_surface(*surface, {0, 4}, 1);
+  backend->resize_surface(*surface, {4, 4}, nan);
+  const Size unchanged = surface->device_size();
+  backend->begin_frame(*surface, {1, 0, 0, 1});
+  backend->begin_frame(*surface, {0, 0, 1, 1});
+  backend->resize_surface(*surface, {6, 6}, 1);
+  backend->render(*list, {0, 0});
+  backend->begin_frame(foreign, {1, 1, 1, 1});
+  backend->render(*list, {0, 0});
+  backend->end_frame(foreign);
+  backend->begin_partial_frame(*surface, {0, 1, 0, 1}, {});
+  backend->render(*list, {nan, 0});
+  backend->end_frame(foreign);
+  backend->end_frame(*surface);
+  const std::optional<extension::CpuPixels> green_pixels = surface->pixels();
+  if (!green_pixels.has_value()) {
+    FAIL() << "the surface has no pixels";
+  }
+  const Image green = Image::from_cpu_pixels(*green_pixels);
+  backend->begin_frame(*surface, {1, 1, 1, 1});
+  backend->begin_partial_frame(*surface, {1, 1, 1, 1}, endless);
+  backend->end_frame(*surface);
+  const std::array<Rect, 1> damage = {Rect{0, 0, 1, 1}};
+  backend->begin_partial_frame(foreign, {1, 1, 1, 1}, damage);
+  backend->begin_partial_frame(*surface, {0, 0, 0, 1}, damage);
+  backend->begin_partial_frame(*surface, {0, 0, 1, 1}, damage);
+  backend->begin_partial_frame(foreign, {1, 1, 1, 1}, damage);
+  backend->begin_frame(*surface, {0, 0, 0, 1});
+  const bool font = backend->add_font(1, std::as_bytes(std::span(garbage)));
+  const std::vector<std::byte> noto = read_font("NotoSans-Regular.ttf");
+  const bool noto_face = backend->add_font(2, noto, 0);
+  const bool missing_face = backend->add_font(3, noto, 5);
+  const extension::SurfaceRef endless_scale = backend->create_offscreen_surface(
+      {10, 10}, std::numeric_limits<float>::infinity());
+  backend->resize_surface(*surface, {8, 8},
+                          std::numeric_limits<float>::infinity());
+  BackendRegistry registry;
+  Blend2DBackend::add_to_registry(registry, 5);
+  const auto made = registry.create("blend2d");
+  const auto png = backend->encode_png(
+      {.width = 0, .height = 1, .stride = 4, .bytes = garbage});
+  const ImageHandle no_image = backend->create_image(
+      {.width = 0, .height = 1, .stride = 4, .bytes = garbage});
+  backend.reset();
+
+  // Then
+  EXPECT_EQ(unchanged, (Size{20, 10}));
+  EXPECT_EQ(surface->device_size(), (Size{6, 6}));
+  EXPECT_EQ(surface->kind(), extension::SurfaceKind::cpu_raster);
+  EXPECT_EQ(gpu, nullptr);
+  EXPECT_EQ(not_sized, nullptr);
+  EXPECT_EQ(not_scaled, nullptr);
+  EXPECT_EQ(green.at(3, 3), (Rgba8{0, 255, 0, 255}));
+  EXPECT_FALSE(font);
+  EXPECT_TRUE(noto_face);
+  EXPECT_FALSE(missing_face);
+  EXPECT_EQ(endless_scale, nullptr);
+  ASSERT_TRUE(made.has_value());
+  EXPECT_NE(*made, nullptr);
+  ASSERT_FALSE(png.has_value());
+  EXPECT_EQ(png.error().code, ngui::ErrorCode::invalid_argument);
+  EXPECT_EQ(no_image, 0U);
 }
 
 }  // namespace

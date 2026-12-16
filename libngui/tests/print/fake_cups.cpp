@@ -9,6 +9,11 @@
 // Lab/duplex, and Broken, which refuses jobs. A job is written to the
 // directory of the environment variable FAKE_CUPS_DIR: job.pdf with the
 // document, job.txt with the printer, title, format and copies.
+//
+// The environment variable FAKE_CUPS_MODE makes it misbehave: "none" has no
+// destinations and no list, "empty" an empty list, "nameless" a destination
+// without a name before the others, "stalled" refuses the document after the
+// job is created, "silent" has no message for its errors.
 
 #include <cstdlib>
 #include <cstring>
@@ -53,6 +58,12 @@ std::string& job_format() {
 std::string& job_document() {
   static std::string value;
   return value;
+}
+
+// Whether FAKE_CUPS_MODE is \a mode.
+bool mode_is(const char* mode) {
+  const char* value = std::getenv("FAKE_CUPS_MODE");
+  return value != nullptr && std::strcmp(value, mode) == 0;
 }
 
 // CUPS's C API: its callers free what it gives with cupsFreeDests() and
@@ -101,31 +112,43 @@ const char* cupsGetOption(const char* name, int count, Option* options) {
 }
 
 int cupsGetDests(Dest** dests) {
-  auto* list = static_cast<Dest*>(std::calloc(4, sizeof(Dest)));
-  list[0] = {.name = copy("Office"),
-             .instance = nullptr,
-             .is_default = 1,
-             .num_options = 0,
-             .options = nullptr};
-  list[0].num_options =
-      cupsAddOption("printer-info", "Office printer", 0, &list[0].options);
-  list[1] = {.name = copy("Lab"),
-             .instance = nullptr,
-             .is_default = 0,
-             .num_options = 0,
-             .options = nullptr};
-  list[2] = {.name = copy("Lab"),
-             .instance = copy("duplex"),
-             .is_default = 0,
-             .num_options = 0,
-             .options = nullptr};
-  list[3] = {.name = copy("Broken"),
-             .instance = nullptr,
-             .is_default = 0,
-             .num_options = 0,
-             .options = nullptr};
+  if (mode_is("none")) {
+    *dests = nullptr;
+    return 0;
+  }
+  if (mode_is("empty")) {
+    *dests = static_cast<Dest*>(std::calloc(1, sizeof(Dest)));
+    return 0;
+  }
+  const int first = mode_is("nameless") ? 1 : 0;
+  auto* list = static_cast<Dest*>(
+      std::calloc(static_cast<std::size_t>(first) + 4, sizeof(Dest)));
+  // calloc(): a nameless first destination is all zeros
+  Dest* const named = list + first;
+  named[0] = {.name = copy("Office"),
+              .instance = nullptr,
+              .is_default = 1,
+              .num_options = 0,
+              .options = nullptr};
+  named[0].num_options =
+      cupsAddOption("printer-info", "Office printer", 0, &named[0].options);
+  named[1] = {.name = copy("Lab"),
+              .instance = nullptr,
+              .is_default = 0,
+              .num_options = 0,
+              .options = nullptr};
+  named[2] = {.name = copy("Lab"),
+              .instance = copy("duplex"),
+              .is_default = 0,
+              .num_options = 0,
+              .options = nullptr};
+  named[3] = {.name = copy("Broken"),
+              .instance = nullptr,
+              .is_default = 0,
+              .num_options = 0,
+              .options = nullptr};
   *dests = list;
-  return 4;
+  return first + 4;
 }
 
 void cupsFreeDests(int count, Dest* dests) {
@@ -155,6 +178,10 @@ int cupsStartDocument(void* /* http*/, const char* /* name*/, int job,
                       const char* /* document*/, const char* format,
                       int /* last*/) {
   job_format() = format;
+  if (mode_is("stalled")) {
+    last_error() = "the printer stalled";
+    return 400;
+  }
   return job == 7 ? 100 : 400;
 }
 
@@ -180,7 +207,9 @@ int cupsFinishDocument(void* /* http*/, const char* /* name*/) {
 
 int cupsCancelJob(const char* /* name*/, int /* job*/) { return 1; }
 
-const char* cupsLastErrorString() { return last_error().c_str(); }
+const char* cupsLastErrorString() {
+  return mode_is("silent") ? nullptr : last_error().c_str();
+}
 
 }  // extern "C"
 // NOLINTEND(readability-identifier-naming)

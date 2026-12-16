@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <expected>
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -97,12 +98,12 @@ class PanelWindow : public Window {
 // A running application on the fake platform, with an inbox looper.
 class RunningPanels {
  public:
-  RunningPanels()
+  explicit RunningPanels(
+      std::unique_ptr<FakePlatform> fake = std::make_unique<FakePlatform>())
       : app_("application/x-vnd.ngui-file-panel-test"),
+        platform_(fake.get()),
         inbox_(std::make_shared<Inbox>()) {
     app_.set_pulse_rate(Clock::Time::zero());
-    auto fake = std::make_unique<FakePlatform>();
-    platform_ = fake.get();
     EXPECT_TRUE(app_.use_platform(std::move(fake)).has_value());
     runner_ = std::thread([this] { (void)app_.run(); });
     const auto deadline = std::chrono::steady_clock::now() + 5s;
@@ -247,11 +248,12 @@ TEST(FilePanelTest, ASavePanelSendsFolderAndName) {
 
 TEST(FilePanelTest, AFilterThatIsNoListOfExtensionsIsRefused) {
   // What is tested: show() with filters whose patterns SDL's dialogs do
-  // not take ("*.zip", "", "zip;", ";zip", "zip;;gz", "pdf ps", "*;zip"),
-  // then with patterns they take ("tar.gz;7z", "*", "x-y_1").
+  // not take ("*.zip", "", "zip;", ";zip", "zip;;gz", "pdf ps", "*;zip",
+  // "zip~", "a[b"), then with patterns they take ("tar.gz;7z", "*",
+  // "x-y_1", "PNG;Z9").
   // Success criteria: Each of the first fails with invalid_argument whose
   // message names the pattern, shows no dialog and leaves the panel not
-  // showing. The others show one dialog with all three filters.
+  // showing. The others show one dialog with all four filters.
   // Why it matters: SDL shows no dialog for such a pattern and tells only
   // the dialog's callback, so the panel answered with a silent msg_cancel:
   // Beezer's "New" passed "*.zip" and did nothing. The headless platform
@@ -259,8 +261,8 @@ TEST(FilePanelTest, AFilterThatIsNoListOfExtensionsIsRefused) {
   //
   // Given
   RunningPanels app;
-  const std::vector<std::string> refused = {"*.zip",   "",       "zip;", ";zip",
-                                            "zip;;gz", "pdf ps", "*;zip"};
+  const std::vector<std::string> refused = {
+      "*.zip", "", "zip;", ";zip", "zip;;gz", "pdf ps", "*;zip", "zip~", "a[b"};
 
   // When
   std::vector<std::expected<void, Error>> results;
@@ -276,6 +278,7 @@ TEST(FilePanelTest, AFilterThatIsNoListOfExtensionsIsRefused) {
   panel.add_filter("Archives", "tar.gz;7z");
   panel.add_filter("Everything", "*");
   panel.add_filter("Odd", "x-y_1");
+  panel.add_filter("Upper", "PNG;Z9");
   const auto shown = panel.show();
   const std::vector<platform::extension::FileDialogSpec> dialogs =
       app.platform().dialogs();
@@ -294,10 +297,11 @@ TEST(FilePanelTest, AFilterThatIsNoListOfExtensionsIsRefused) {
   EXPECT_EQ(dialogs_for_refused, 0U);
   EXPECT_TRUE(shown.has_value());
   ASSERT_EQ(dialogs.size(), 1U);
-  ASSERT_EQ(dialogs[0].filters.size(), 3U);
+  ASSERT_EQ(dialogs[0].filters.size(), 4U);
   EXPECT_EQ(dialogs[0].filters[0].second, "tar.gz;7z");
   EXPECT_EQ(dialogs[0].filters[1].second, "*");
   EXPECT_EQ(dialogs[0].filters[2].second, "x-y_1");
+  EXPECT_EQ(dialogs[0].filters[3].second, "PNG;Z9");
 }
 
 TEST(FilePanelTest, TextThatIsNoUtf8IsNoPathOnWindowsOnly) {
@@ -417,6 +421,131 @@ TEST(FilePanelTest, FoldersHidingModalityAndNoPlatform) {
   EXPECT_EQ(dialogs[3].parent, windows.back());
   ASSERT_FALSE(without_platform.has_value());
   EXPECT_EQ(without_platform.error().code, ErrorCode::not_supported);
+}
+
+TEST(FilePanelTest, SettingsChangedAfterConstructionReachTheNextDialog) {
+  // What is tested: An open panel made for files of one target, then
+  // changed: set_target() to another looper, set_message() ('MINE'),
+  // set_node_flavors(directory), set_panel_directory("/srv"),
+  // set_hide_when_done(false), clear_filters() after a filter SDL refuses;
+  // shown modal from a thread without a window and answered. Then a save
+  // panel without a directory suggesting "new.txt", a panel hidden while
+  // not showing, and a panel whose target is no messenger.
+  // Success criteria: The getters give back what was set (panel_mode(),
+  // panel_directory(), hides_when_done()). The dialog is a folder dialog
+  // at /srv, single choice, with no filter and no parent; the answer goes
+  // to the new target in 'MINE', then msg_cancel. The save dialog starts at
+  // "new.txt" alone. hide() of a panel not showing changes nothing. The
+  // answer of a panel without a valid target is dropped, and the panel no
+  // longer shows.
+  // Why it matters: Programs keep one panel and reconfigure it between
+  // uses, as Haiku's BFilePanel allows; a panel without a target must
+  // send nothing.
+  //
+  // Given
+  RunningPanels app;
+  auto other_inbox = std::make_shared<Inbox>();
+  const Messenger other =
+      *Looper::run(std::make_unique<InboxLooper>(other_inbox));
+  constexpr std::uint32_t mine = four_char_code("MINE");
+  constexpr std::uint32_t marker = four_char_code("MARK");
+  widgets::FilePanel panel(widgets::FilePanelMode::open, app.target(), "/home",
+                           widgets::NodeFlavor::file, false, nullptr, true);
+  widgets::FilePanel save(widgets::FilePanelMode::save, app.target());
+  widgets::FilePanel idle(widgets::FilePanelMode::open, app.target());
+  widgets::FilePanel lost(widgets::FilePanelMode::open, app.target());
+
+  // When
+  panel.set_target(other);
+  panel.set_message(std::make_unique<Message>(mine));
+  panel.set_node_flavors(widgets::NodeFlavor::directory);
+  panel.set_panel_directory("/srv");
+  panel.set_hide_when_done(false);
+  panel.add_filter("Broken", "*.zip");
+  panel.clear_filters();
+  ASSERT_TRUE(panel.show().has_value());
+  ASSERT_TRUE(
+      app.platform().answer_dialog(0, std::vector<std::string>{"/srv/www"}));
+  const std::vector<Message> received = other_inbox->wait_for(2);
+  save.set_save_text("new.txt");
+  ASSERT_TRUE(save.show().has_value());
+  ASSERT_TRUE(app.platform().answer_dialog(1, std::vector<std::string>{}));
+  idle.hide();
+  const bool idle_showing = idle.is_showing();
+  lost.set_target(Messenger());
+  ASSERT_TRUE(lost.show().has_value());
+  ASSERT_TRUE(
+      app.platform().answer_dialog(2, std::vector<std::string>{"/never"}));
+  const bool lost_showing = lost.is_showing();
+  // after what the save panel and the lost panel may have sent
+  ASSERT_TRUE(app.target().send_message(Message(marker)).has_value());
+  const std::vector<Message> in_app = app.received().wait_for(2);
+  ASSERT_TRUE(other.send_message(msg_quit_requested).has_value());
+  ASSERT_TRUE(other.wait_for_looper_quit(5s).has_value());
+  const std::vector<platform::extension::FileDialogSpec> dialogs =
+      app.platform().dialogs();
+
+  // Then
+  EXPECT_EQ(panel.panel_mode(), widgets::FilePanelMode::open);
+  EXPECT_EQ(save.panel_mode(), widgets::FilePanelMode::save);
+  EXPECT_EQ(panel.panel_directory(), "/srv");
+  EXPECT_FALSE(panel.hides_when_done());
+  EXPECT_TRUE(save.hides_when_done());
+  ASSERT_EQ(dialogs.size(), 3U);
+  EXPECT_EQ(dialogs[0].kind, platform::extension::FileDialogSpec::Kind::folder);
+  EXPECT_EQ(dialogs[0].location, "/srv");
+  EXPECT_FALSE(dialogs[0].many);
+  EXPECT_TRUE(dialogs[0].filters.empty());
+  EXPECT_EQ(dialogs[0].parent, nullptr);
+  ASSERT_EQ(received.size(), 2U);
+  EXPECT_EQ(received[0].what, mine);
+  EXPECT_EQ(received[0].get_string("paths", ""), "/srv/www");
+  EXPECT_EQ(received[1].what, msg_cancel);
+  EXPECT_EQ(dialogs[1].location, "new.txt");
+  EXPECT_FALSE(idle_showing);
+  EXPECT_FALSE(lost_showing);
+  // only the save panel's msg_cancel came before the marker
+  ASSERT_EQ(in_app.size(), 2U);
+  EXPECT_EQ(in_app[0].what, msg_cancel);
+  EXPECT_EQ(in_app[1].what, marker);
+}
+
+// A platform whose file dialogs fail to show.
+class RefusingPlatform : public FakePlatform {
+ public:
+  std::expected<void, Error> show_file_dialog(
+      const platform::extension::FileDialogSpec& /* spec*/,
+      std::function<void(platform::extension::FileDialogResult)> /* done*/)
+      override {
+    return failure(ErrorCode::not_supported, "no dialogs here");
+  }
+};
+
+TEST(FilePanelTest, ADialogTheSystemCannotShowFailsTheShow) {
+  // What is tested: show() of an open panel on a platform whose
+  // show_file_dialog() fails, then show() again.
+  // Success criteria: Both fail with the platform's error (not_supported,
+  // "no dialogs here"); the panel does not show and the target gets
+  // nothing.
+  // Why it matters: A system without a dialog (no portal, no desktop) must
+  // tell the program at once, not leave a panel that never answers.
+  //
+  // Given
+  const RunningPanels app(std::make_unique<RefusingPlatform>());
+  widgets::FilePanel panel(widgets::FilePanelMode::open, app.target());
+
+  // When
+  const auto first = panel.show();
+  const bool showing = panel.is_showing();
+  const auto second = panel.show();
+
+  // Then
+  ASSERT_FALSE(first.has_value());
+  EXPECT_EQ(first.error().code, ErrorCode::not_supported);
+  EXPECT_EQ(first.error().message, "no dialogs here");
+  EXPECT_FALSE(showing);
+  ASSERT_FALSE(second.has_value());
+  EXPECT_FALSE(panel.is_showing());
 }
 
 }  // namespace

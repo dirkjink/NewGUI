@@ -5,6 +5,7 @@
  */
 #pragma once
 
+#include <algorithm>
 #include <chrono>
 #include <condition_variable>
 #include <deque>
@@ -19,6 +20,16 @@
 
 namespace ngui::test {
 
+class FakeWindow;
+
+// The windows of a FakePlatform that still exist: a window takes itself out
+// when it is destroyed, so a test can tell a closed popup's window from a
+// live one. Shared with the windows, which may outlive the platform.
+struct LiveFakeWindows {
+  std::mutex lock;
+  std::vector<FakeWindow*> windows;
+};
+
 // A window of FakePlatform: it records what is done to it and what is
 // presented, and lets the test send it events.
 class FakeWindow : public platform::extension::PlatformWindow {
@@ -30,6 +41,25 @@ class FakeWindow : public platform::extension::PlatformWindow {
         parent_(spec.parent),
         popup_(spec.popup),
         tool_tip_(spec.tooltip) {}
+
+  FakeWindow(const FakeWindow&) = delete;
+  FakeWindow& operator=(const FakeWindow&) = delete;
+  FakeWindow(FakeWindow&&) = delete;
+  FakeWindow& operator=(FakeWindow&&) = delete;
+
+  ~FakeWindow() override {
+    if (live_) {
+      const std::scoped_lock lock(live_->lock);
+      std::erase(live_->windows, this);
+    }
+  }
+
+  // Makes the window known to \a live until it is destroyed.
+  void track_in(std::shared_ptr<LiveFakeWindows> live) {
+    live_ = std::move(live);
+    const std::scoped_lock lock(live_->lock);
+    live_->windows.push_back(this);
+  }
 
   // The window a popup belongs to (WindowSpec::parent).
   platform::extension::PlatformWindow* parent() const { return parent_; }
@@ -152,6 +182,7 @@ class FakeWindow : public platform::extension::PlatformWindow {
   bool popup_ = false;
   bool tool_tip_ = false;
   bool shown_ = false;
+  std::shared_ptr<LiveFakeWindows> live_;
   std::vector<std::vector<gfx::IntRect>> presented_;
   gfx::Size presented_size_{0, 0};
 };
@@ -166,15 +197,23 @@ class FakePlatform : public platform::extension::Platform {
   std::expected<std::unique_ptr<platform::extension::PlatformWindow>, Error>
   create_platform_window(const platform::extension::WindowSpec& spec) override {
     auto window = std::make_unique<FakeWindow>(spec, window_scale);
+    window->track_in(live_);
     std::scoped_lock lock(lock_);
     windows_.push_back(window.get());
     return window;
   }
 
-  // The windows made so far, in order; they belong to whoever made them.
+  // The windows made so far, in order; they belong to whoever made them,
+  // and the ones already destroyed are dangling (see live_windows()).
   std::vector<FakeWindow*> windows() {
     std::scoped_lock lock(lock_);
     return windows_;
+  }
+
+  // The windows made so far that still exist, in order.
+  std::vector<FakeWindow*> live_windows() {
+    const std::scoped_lock lock(live_->lock);
+    return live_->windows;
   }
 
   float window_scale = 1;
@@ -302,6 +341,7 @@ class FakePlatform : public platform::extension::Platform {
   std::deque<std::function<void()>> events_;
   std::vector<std::thread::id> process_threads_;
   std::vector<FakeWindow*> windows_;
+  std::shared_ptr<LiveFakeWindows> live_ = std::make_shared<LiveFakeWindows>();
   std::vector<platform::extension::CursorSpec> cursors_;
   std::vector<bool> cursor_visible_;
   std::vector<platform::extension::FileDialogSpec> dialogs_;

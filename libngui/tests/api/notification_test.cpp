@@ -116,6 +116,52 @@ TEST(NotificationTest, ANotificationKeepsWhatItIsGiven) {
   EXPECT_EQ(refused.error().code, ErrorCode::invalid_argument);
 }
 
+TEST(NotificationTest, NotificationsAreCopiedAndMovedWithTheirClick) {
+  // What is tested: A notification of type Error with a title, a click
+  // message and an icon: copy-assigned to another, assigned to itself,
+  // move-constructed and move-assigned; then its click message cleared.
+  // Success criteria: Every copy and move keeps type, title, click
+  // message and an icon; the copy's icon is its own; self-assignment
+  // changes nothing; clear_on_click_message() leaves on_click_message()
+  // nullptr.
+  // Why it matters: Programs keep notifications in containers and update
+  // them (Haiku's BNotification is copied by value through BMessages);
+  // the click message decides what the application gets when the user
+  // clicks.
+  //
+  // Given
+  const MailApp app;
+  Notification original(NotificationType::error);
+  original.set_title("Failed");
+  Message click(msg_open_mail);
+  (void)click.add_string("mailbox", "inbox");
+  original.set_on_click_message(click);
+  const gfx::Bitmap icon(gfx::Rect{0, 0, 2, 2}, gfx::ColorSpace::rgba32);
+  ASSERT_TRUE(original.set_icon(&icon).has_value());
+  Notification assigned(NotificationType::information);
+
+  // When
+  assigned = original;
+  const Notification& same = assigned;
+  assigned = same;
+  Notification moved(std::move(assigned));
+  Notification move_assigned(NotificationType::information);
+  move_assigned = std::move(moved);
+  const bool click_kept =
+      move_assigned.on_click_message() != nullptr &&
+      move_assigned.on_click_message()->get_string("mailbox", "") == "inbox";
+  move_assigned.clear_on_click_message();
+
+  // Then
+  EXPECT_EQ(move_assigned.type(), NotificationType::error);
+  EXPECT_EQ(move_assigned.title(), "Failed");
+  EXPECT_TRUE(click_kept);
+  ASSERT_NE(move_assigned.icon(), nullptr);
+  EXPECT_NE(move_assigned.icon(), original.icon());
+  EXPECT_EQ(move_assigned.on_click_message(), nullptr);
+  EXPECT_NE(original.on_click_message(), nullptr);
+}
+
 TEST(NotificationTest, SendHandsItToThePlatform) {
   // What is tested: The application "application/x-vnd.example-mail" on
   // the headless platform; an Important notification with group, title,

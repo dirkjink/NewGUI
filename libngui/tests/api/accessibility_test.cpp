@@ -1101,7 +1101,7 @@ TEST(AccessibilityTest, EveryRoleHasAName) {
   // Given
   std::vector<std::string> names;
   for (int role = 0;
-       role <= static_cast<int>(accessibility::AccessibleRole::text_run);
+       role <= static_cast<int>(accessibility::AccessibleRole::toggle_switch);
        role++) {
     names.emplace_back(accessibility::accessible_role_name(
         static_cast<accessibility::AccessibleRole>(role)));
@@ -1131,6 +1131,109 @@ TEST(AccessibilityTest, EveryRoleHasAName) {
   EXPECT_EQ(accessibility::AccessibleTree().text(), "");
   EXPECT_EQ(accessibility::AccessibleTree().find(1), nullptr);
   EXPECT_EQ(text, "window \"W\"\n");
+}
+
+TEST(AccessibilityTest, EveryFieldMakesADifference) {
+  // What is tested: Two AccessibleInfos that differ in one field each, for
+  // every field; text positions that differ in item or character; items,
+  // nodes and trees that differ in one member; the text of nodes with a
+  // number and only a minimum, or only a maximum.
+  // Success criteria: Each pair is unequal, and each is equal to a copy
+  // of itself. The ranges show "?" for the bound that is missing.
+  // Why it matters: A window passes its tree on only when it changed; a
+  // change in any field that the comparison missed would never reach a
+  // screen reader.
+  //
+  // Given
+  using accessibility::AccessibleInfo;
+  const AccessibleInfo base;
+  std::vector<AccessibleInfo> changed(21, base);
+  changed[0].role = accessibility::AccessibleRole::button;
+  changed[1].name = "n";
+  changed[2].description = "d";
+  changed[3].value = "v";
+  changed[4].numeric_value = 1;
+  changed[5].minimum = 1;
+  changed[6].maximum = 1;
+  changed[7].step = 1;
+  changed[8].states = accessibility::AccessibleState::focused;
+  changed[9].actions = accessibility::AccessibleAction::click;
+  changed[10].level = 1;
+  changed[11].row_count = 1;
+  changed[12].column_count = 1;
+  changed[13].row_index = 1;
+  changed[14].column_index = 1;
+  changed[15].live = accessibility::AccessibleLive::polite;
+  changed[16].text_selection = accessibility::AccessibleTextSelection{};
+  changed[17].character_lengths = {1};
+  changed[18].word_starts = {0};
+  changed[19].character_positions = {1};
+  changed[20].character_widths = {1};
+  const accessibility::AccessibleTextPosition position{.item = 1,
+                                                       .character = 2};
+  const accessibility::AccessibleTextPosition other_item{.item = 2,
+                                                         .character = 2};
+  const accessibility::AccessibleTextPosition other_character{.item = 1,
+                                                              .character = 3};
+  const accessibility::AccessibleTextSelection selection{.anchor = position,
+                                                         .focus = position};
+  const accessibility::AccessibleTextSelection other_focus{.anchor = position,
+                                                           .focus = other_item};
+  const accessibility::AccessibleItem item;
+  accessibility::AccessibleItem moved = item;
+  moved.frame = {0, 0, 1, 1};
+  accessibility::AccessibleItem nested = item;
+  nested.parent = 0;
+  const accessibility::AccessibleNode node;
+  accessibility::AccessibleNode other_id = node;
+  other_id.id = 1;
+  accessibility::AccessibleNode other_bounds = node;
+  other_bounds.bounds = {0, 0, 1, 1};
+  accessibility::AccessibleNode other_children = node;
+  other_children.children.push_back(1);
+  const accessibility::AccessibleTree tree;
+  accessibility::AccessibleTree focused = tree;
+  focused.focus = 1;
+  accessibility::AccessibleTree ranges;
+  accessibility::AccessibleNode low;
+  low.id = 1;
+  low.info.role = accessibility::AccessibleRole::slider;
+  low.info.numeric_value = 5;
+  low.info.minimum = 0;
+  low.children.push_back(2);
+  accessibility::AccessibleNode high;
+  high.id = 2;
+  high.info.role = accessibility::AccessibleRole::slider;
+  high.info.numeric_value = 5;
+  high.info.maximum = 10;
+  ranges.nodes = {low, high};
+
+  // When
+  const std::string text = ranges.text();
+
+  // Then
+  for (std::size_t i = 0; i < changed.size(); i++) {
+    EXPECT_FALSE(changed[i] == base) << i;
+    EXPECT_TRUE(changed[i] == AccessibleInfo(changed[i])) << i;
+  }
+  EXPECT_FALSE(position == other_item);
+  EXPECT_FALSE(position == other_character);
+  EXPECT_FALSE(selection == other_focus);
+  EXPECT_FALSE(item == moved);
+  EXPECT_FALSE(item == nested);
+  accessibility::AccessibleItem renamed = item;
+  renamed.info.name = "r";
+  EXPECT_FALSE(item == renamed);
+  EXPECT_FALSE(node == other_id);
+  EXPECT_FALSE(node == other_bounds);
+  EXPECT_FALSE(node == other_children);
+  accessibility::AccessibleNode renamed_node = node;
+  renamed_node.info.name = "r";
+  EXPECT_FALSE(node == renamed_node);
+  EXPECT_FALSE(tree == focused);
+  EXPECT_FALSE(tree == ranges);
+  EXPECT_NE(text.find("= 5 (0..?)"), std::string::npos) << text;
+  EXPECT_NE(text.find("= 5 (?..10)"), std::string::npos) << text;
 }
 
 }  // namespace

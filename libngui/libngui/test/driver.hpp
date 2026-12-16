@@ -438,7 +438,7 @@ ViewRef WindowRef::find(std::string_view name) const {
 
 template <typename T>
 std::vector<ViewRef> WindowRef::find_all() const {
-  return find_all_if([](View& view) {
+  return find_all_if([]([[maybe_unused]] View& view) {
     if constexpr (std::is_same_v<T, View>) {
       return true;
     } else {

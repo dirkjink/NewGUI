@@ -395,6 +395,55 @@ TEST(StringViewTest, SizesAndAlignment) {
   EXPECT_EQ(view.text(), "Hi");
 }
 
+TEST(StringViewTest, CenteredEmptyAndUnchangedLabels) {
+  // What is tested: A label 100 × 20 "Hi" centered, drawn with fixed
+  //   metrics; an empty label drawn, its sizes; the text set to what it
+  //   is; the truncation set and read; the preferred size into nothing;
+  //   the accessible info into nothing.
+  // Success criteria: "Hi" (14 wide) begins at (99 - 14) / 2 = 42.5. The
+  //   empty label draws nothing and is 1 wide (a pixel count of nothing).
+  //   Unchanged text keeps the size; the truncation reads back.
+  // Why it matters: Haiku's BStringView centers by its inclusive width;
+  //   an empty label still takes part in layouts.
+  //
+  // Given
+  const FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  const gfx::extension::Caps caps;
+  widgets::Label centered({0, 0, 100, 20}, "centered", "Hi");
+  centered.set_alignment(layout::HorizontalAlignment::center);
+  widgets::Label empty({0, 0, 100, 20}, "empty", "");
+  const auto draw = [&](widgets::Label& label) {
+    gfx::Canvas canvas({0, 0, 100, 20});
+    look::DrawContext context{.canvas = canvas,
+                              .caps = caps,
+                              .palette = look::Palette::get_default(),
+                              .text = text,
+                              .scale = 1};
+    label.draw(context);
+    return gfx::dump_text(*canvas.finish());
+  };
+
+  // When
+  const std::string centered_dump = draw(centered);
+  const std::string empty_dump = draw(empty);
+  const gfx::Size empty_size = empty.preferred_size();
+  const gfx::Size before = centered.preferred_size();
+  centered.set_text("Hi");
+  centered.set_truncation(text::TruncationMode::middle);
+  centered.get_preferred_size(nullptr, nullptr);
+  centered.get_accessible_info(nullptr);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_NE(centered_dump.find("origin=(42.5 "), std::string::npos)
+      << centered_dump;
+  EXPECT_EQ(empty_dump.find("DrawGlyphRun"), std::string::npos);
+  EXPECT_EQ(empty_size.w, 1);
+  EXPECT_EQ(centered.preferred_size(), before);
+  EXPECT_EQ(centered.truncation(), text::TruncationMode::middle);
+}
+
 TEST(StringViewTest, LinesAreDrawnWhereHaikuDrawsThem) {
   // What is tested: A string view of 100 × 30 with "Hi\nYou", aligned
   // right, drawn with fixed metrics (7 px per character, ascent 9,
@@ -920,6 +969,72 @@ TEST(StatusBarTest, ValuesAndMessagesUpdateIt) {
   const gfx::Color red = gfx::Color::from_rgba8(255, 0, 0);
   bar.set_bar_color(red);
   EXPECT_EQ(bar.bar_color(), red);
+}
+
+TEST(StatusBarTest, ItsTextContrastsWithItsParentAndItsSizeFollowsItsTexts) {
+  // What is tested: Status bars 200 × 30 "Busy" on a white and on a black
+  //   parent, recorded; set_max_value(200); the trailing text by message; a
+  //   message it does not know; a status bar for a layout without texts,
+  //   its bar height set to what it is, then to 20, then given a text; its
+  //   accessible info into nothing.
+  // Success criteria: On white the text is black, on black white. The
+  //   maximum is 200. The message's trailing text is taken. Without texts
+  //   the layouted bar is as high as its bar, + 1; 20 makes it 21; a
+  //   text adds a line (9 + 3 + 6).
+  // Why it matters: Haiku's BStatusBar keeps its text readable on any
+  //   panel and makes room for texts only when it has some.
+  //
+  // Given
+  const FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  const gfx::extension::Caps caps;
+  const DrawEnvironment environment{.caps = caps,
+                                    .palette = look::Palette::get_default(),
+                                    .text = text,
+                                    .scale = 1};
+  const auto on = [](View& parent, gfx::Color color) {
+    parent.set_view_color(color);
+    return dynamic_cast<widgets::StatusBar*>(
+        parent.add_child(std::make_unique<widgets::StatusBar>(
+            gfx::Rect{0, 0, 200, 30}, "bar", "Busy")));
+  };
+  View white({0, 0, 300, 50}, "white", follow_left_top, ViewFlag::will_draw);
+  View black({0, 0, 300, 50}, "black", follow_left_top, ViewFlag::will_draw);
+  widgets::StatusBar* on_white = on(white, {1, 1, 1, 1});
+  widgets::StatusBar* on_black = on(black, {0, 0, 0, 1});
+  widgets::StatusBar layouted("layouted");
+
+  // When
+  const std::string white_dump =
+      gfx::dump_text(*on_white->record_tree(environment));
+  const std::string black_dump =
+      gfx::dump_text(*on_black->record_tree(environment));
+  on_white->set_max_value(200);
+  Message update(msg_update_status_bar);
+  (void)update.add_string("trailing_text", "of 3");
+  on_white->message_received(&update);
+  Message other(four_char_code("OTHR"));
+  on_white->message_received(&other);
+  const float bare = layouted.preferred_size().h;
+  const float bar_height = layouted.bar_height();
+  layouted.set_bar_height(layouted.bar_height());
+  layouted.set_bar_height(20);
+  const float taller = layouted.preferred_size().h;
+  layouted.set_text("1");
+  const float with_text = layouted.preferred_size().h;
+  layouted.get_accessible_info(nullptr);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_NE(white_dump.find("color=(0 0 0 1) glyphs="), std::string::npos)
+      << white_dump;
+  EXPECT_NE(black_dump.find("color=(1 1 1 1) glyphs="), std::string::npos)
+      << black_dump;
+  EXPECT_FLOAT_EQ(on_white->max_value(), 200);
+  EXPECT_EQ(on_white->trailing_text(), "of 3");
+  EXPECT_EQ(bare, bar_height + 1);
+  EXPECT_EQ(taller, 20 + 1);
+  EXPECT_EQ(with_text, 9 + 3 + 6 + 20 + 1);
 }
 
 }  // namespace

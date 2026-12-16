@@ -20,7 +20,9 @@
 
 #include <libngui/app_defs.hpp>
 #include <libngui/error.hpp>
+#include <libngui/handler.hpp>
 #include <libngui/message.hpp>
+#include <libngui/message_filter.hpp>
 #include <libngui/messenger.hpp>
 
 #include <libngui/private/looper_port.hpp>
@@ -290,6 +292,207 @@ TEST(LooperTest, QuittingAllLoopersMayWaitWithoutLimit) {
   EXPECT_FALSE(messenger.is_valid());
   const std::scoped_lock guard(record->lock);
   EXPECT_TRUE(record->destroyed);
+}
+
+TEST(LooperTest, AnUnrunLooperManagesHandlersFiltersAndItsLock) {
+  // What is tested: On a looper that does not run (its methods are its
+  // owner's then): run() of nullptr; lock(), is_locked() and unlock();
+  // add_handler() of two handlers, the second passing on to the first;
+  // set_preferred_handler() and preferred_handler(); remove_handler() of
+  // the preferred one, of the looper itself, of nullptr and of a handler
+  // that left; add_common_filter() of nullptr and of a filter,
+  // common_filter_list(), remove_common_filter() of one it does not have
+  // and of its own; get_supported_suites() with and without a message;
+  // post_message() to a handler of another looper.
+  // Success criteria: run() refuses nullptr; the lock is held between
+  // lock() and unlock(); removing the preferred handler clears the
+  // preference and makes the handlers that passed on to it pass on to the
+  // looper; the looper, nullptr and a handler that left are not removed;
+  // filters come back as added and removed, without owner afterwards; the
+  // suites are the looper's, then the handler's; a handler of another
+  // looper is invalid_argument.
+  // Why it matters: Haiku's BLooper keeps these rules; ported code adds
+  // and removes handlers and filters while setting up its loopers.
+  //
+  // Given
+  Looper looper("plain");
+  Looper other("other");
+  Handler first("first");
+  Handler second("second");
+  Handler elsewhere("elsewhere");
+  other.add_handler(&elsewhere);
+  Message suites;
+
+  // When
+  const auto no_looper = Looper::run(nullptr);
+  const bool locked = looper.lock();
+  const bool while_locked = looper.is_locked();
+  looper.unlock();
+  const bool after_unlock = looper.is_locked();
+  looper.add_handler(&first);
+  looper.add_handler(&second);
+  second.set_next_handler(&first);
+  looper.set_preferred_handler(&first);
+  Handler* const preferred = looper.preferred_handler();
+  const bool removed = looper.remove_handler(&first);
+  Handler* const passes_on_to = second.next_handler();
+  const bool removed_again = looper.remove_handler(&first);
+  const bool removed_self = looper.remove_handler(&looper);
+  const bool removed_null = looper.remove_handler(nullptr);
+  MessageFilter* const no_filter = looper.add_common_filter(nullptr);
+  MessageFilter* const filter =
+      looper.add_common_filter(std::make_unique<MessageFilter>(marker));
+  const std::size_t filters = looper.common_filter_list().size();
+  MessageFilter stranger(marker);
+  const std::unique_ptr<MessageFilter> not_ours =
+      looper.remove_common_filter(&stranger);
+  const std::unique_ptr<MessageFilter> ours =
+      looper.remove_common_filter(filter);
+  const auto without_message = looper.get_supported_suites(nullptr);
+  const auto with_message = looper.get_supported_suites(&suites);
+  const auto posted = looper.post_message(Message(marker), &elsewhere);
+  looper.remove_handler(&second);
+  other.remove_handler(&elsewhere);
+
+  // Then
+  EXPECT_EQ(no_looper.error().code, ErrorCode::invalid_argument);
+  EXPECT_TRUE(locked);
+  EXPECT_TRUE(while_locked);
+  EXPECT_FALSE(after_unlock);
+  EXPECT_EQ(preferred, &first);
+  EXPECT_TRUE(removed);
+  EXPECT_EQ(looper.preferred_handler(), nullptr);
+  EXPECT_EQ(passes_on_to, &looper);
+  EXPECT_FALSE(removed_again);
+  EXPECT_FALSE(removed_self);
+  EXPECT_FALSE(removed_null);
+  EXPECT_EQ(no_filter, nullptr);
+  EXPECT_EQ(filters, 1U);
+  EXPECT_EQ(not_ours, nullptr);
+  ASSERT_NE(ours, nullptr);
+  EXPECT_EQ(ours->looper(), nullptr);
+  EXPECT_TRUE(looper.common_filter_list().empty());
+  EXPECT_EQ(without_message.error().code, ErrorCode::invalid_argument);
+  EXPECT_TRUE(with_message.has_value());
+  EXPECT_EQ(suites.get_string("suites", ""), "suite/vnd.Be-looper");
+  EXPECT_EQ(suites.find_string("suites", 1).value_or(""),
+            "suite/vnd.Be-handler");
+  EXPECT_EQ(posted.error().code, ErrorCode::invalid_argument);
+}
+
+TEST(LooperTest, FiltersThatLoseTheTargetAndBadSpecifiersDropTheMessage) {
+  // What is tested: A running looper with three common filters: one that
+  // sends 'AWAY' to a handler of another looper, one that sets the target
+  // of 'NULL' to nullptr, one for every message without a hook; then a
+  // message whose "specifiers" field holds a string, sent with a reply
+  // awaited; then a marker.
+  // Success criteria: 'AWAY' and 'NULL' reach no handler; the message
+  // with the broken specifiers is answered with an error and not handled;
+  // the marker arrives.
+  // Why it matters: A filter may choose any target (Haiku's
+  // _TopLevelFilter()); a target that is gone or belongs to another
+  // thread must not be called on this one, and a scripting message that
+  // cannot be resolved must still answer its waiting sender.
+  //
+  // Given
+  constexpr std::uint32_t away = four_char_code("AWAY");
+  constexpr std::uint32_t lost = four_char_code("NULL");
+  auto record = std::make_shared<LooperRecord>();
+  Looper other("other");
+  Handler elsewhere("elsewhere");
+  other.add_handler(&elsewhere);
+  auto owned = std::make_unique<RecordingLooper>(record);
+  (void)owned->add_common_filter(std::make_unique<MessageFilter>(
+      away, [&elsewhere](Message*, Handler** target, MessageFilter*) {
+        *target = &elsewhere;
+        return FilterResult::dispatch;
+      }));
+  (void)owned->add_common_filter(std::make_unique<MessageFilter>(
+      lost, [](Message*, Handler** target, MessageFilter*) {
+        *target = nullptr;
+        return FilterResult::dispatch;
+      }));
+  (void)owned->add_common_filter(std::make_unique<MessageFilter>());
+  const Messenger looper = *Looper::run(std::move(owned));
+  Message broken(msg_get_property);
+  (void)broken.add_string("specifiers", "not a specifier");
+  Message reply;
+
+  // When
+  ASSERT_TRUE(looper.send_message(away).has_value());
+  ASSERT_TRUE(looper.send_message(lost).has_value());
+  ASSERT_TRUE(looper.send_message(broken, &reply, 5s).has_value());
+  ASSERT_TRUE(looper.send_message(marker).has_value());
+  ASSERT_TRUE(record->wait_for_entry("looper:" + std::to_string(marker), 1));
+  quit_and_wait(looper);
+  other.remove_handler(&elsewhere);
+
+  // Then
+  EXPECT_EQ(record->all_received(),
+            std::vector<std::string>{"looper:" + std::to_string(marker)});
+  EXPECT_NE(reply.get_int32("error", 0), 0);
+}
+
+TEST(LooperTest,
+     FiltersThatPassATargetBackAndForthEndAndRepliesFindTheirHandler) {
+  // What is tested: A running looper with two handlers whose filters for
+  // 'PING' send it on to each other, without end; then post_message() of
+  // 'ASK' from within to the second handler with the first as reply_to,
+  // which the second answers with 'ANSR'.
+  // Success criteria: 'PING' is delivered once, after the filters gave up
+  // (an even number of rounds: to the first handler); the answer to 'ASK'
+  // reaches the first handler. Why it matters: Filters that disagree must not
+  // hang the looper's thread (Haiku's _TopLevelFilter() follows each new
+  // target); and Haiku's PostMessage(message, handler, replyTo) sends replies
+  // to a handler of the same looper.
+  //
+  // Given
+  constexpr std::uint32_t ping = four_char_code("PING");
+  constexpr std::uint32_t ask = four_char_code("ASK ");
+  static constexpr std::uint32_t answer = four_char_code("ANSR");
+  constexpr std::uint32_t start = four_char_code("STRT");
+  auto record = std::make_shared<LooperRecord>();
+  auto owned = std::make_unique<RecordingLooper>(record);
+  RecordingLooper* looper = owned.get();
+  RecordingHandler first("first", record);
+  RecordingHandler second("second", record);
+  looper->add_handler(&first);
+  looper->add_handler(&second);
+  first.add_filter(std::make_unique<MessageFilter>(
+      ping, [&second](Message*, Handler** target, MessageFilter*) {
+        *target = &second;
+        return FilterResult::dispatch;
+      }));
+  second.add_filter(std::make_unique<MessageFilter>(
+      ping, [&first](Message*, Handler** target, MessageFilter*) {
+        *target = &first;
+        return FilterResult::dispatch;
+      }));
+  first.action = [&](const Message& message) {
+    if (message.what == start) {
+      (void)looper->post_message(Message(ask), &second, &first);
+    }
+  };
+  second.action = [](Message& message) {
+    if (message.what == ask) {
+      (void)message.send_reply(Message(answer));
+    }
+  };
+  const Messenger to_first(&first);
+
+  // When
+  const Messenger to_looper = *Looper::run(std::move(owned));
+  ASSERT_TRUE(to_first.send_message(ping).has_value());
+  ASSERT_TRUE(to_first.send_message(start).has_value());
+  ASSERT_TRUE(record->wait_for(4));
+  quit_and_wait(to_looper);
+
+  // Then
+  EXPECT_EQ(
+      record->all_received(),
+      (std::vector<std::string>{
+          "first:" + std::to_string(ping), "first:" + std::to_string(start),
+          "second:" + std::to_string(ask), "first:" + std::to_string(answer)}));
 }
 
 }  // namespace

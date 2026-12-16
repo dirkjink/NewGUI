@@ -11,7 +11,9 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <expected>
 #include <functional>
+#include <initializer_list>
 #include <limits>
 #include <memory>
 #include <string>
@@ -21,10 +23,13 @@
 
 #include <gtest/gtest.h>
 
+#include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
+#include <libngui/error.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/widgets/list_view.hpp>
 #include <libngui/widgets/string_item.hpp>
 #include <libngui/window.hpp>
 
@@ -639,6 +644,313 @@ TEST(OutlineListViewTest, LatchesAndArrowsExpandAndCollapse) {
   (void)window.send_message(msg_quit_requested);
   (void)window.wait_for_looper_quit(5s);
   text::TextSystem::set_default(nullptr);
+}
+
+// An outline of 150 × 150 in a window, with the fixed text system for the
+// duration of a test.
+class OutlineFixture {
+ public:
+  OutlineFixture() : window_({0, 0, 200, 200}, "outline") {
+    text::TextSystem::set_default(&text_);
+    list_ = dynamic_cast<widgets::OutlineListView*>(
+        window_.add_child(std::make_unique<widgets::OutlineListView>(
+            gfx::Rect{0, 0, 150, 150}, "outline")));
+  }
+
+  ~OutlineFixture() { text::TextSystem::set_default(nullptr); }
+  OutlineFixture(const OutlineFixture&) = delete;
+  OutlineFixture& operator=(const OutlineFixture&) = delete;
+  OutlineFixture(OutlineFixture&&) = delete;
+  OutlineFixture& operator=(OutlineFixture&&) = delete;
+
+  widgets::OutlineListView& list() { return *list_; }
+
+ private:
+  test::FixedTextSystem text_;
+  Window window_;
+  widgets::OutlineListView* list_ = nullptr;
+};
+
+// Whether the visible \a item shows a latch (has subitems), as assistive
+// technology learns it.
+bool has_latch(const widgets::OutlineListView& list,
+               const widgets::ListItem* item) {
+  std::vector<accessibility::AccessibleItem> items;
+  list.get_accessible_items(&items);
+  const auto index = static_cast<std::size_t>(list.index_of(item));
+  if (index >= items.size()) {
+    return false;
+  }
+  const accessibility::AccessibleStates states = items[index].info.states;
+  return states.has(accessibility::AccessibleState::expanded) ||
+         states.has(accessibility::AccessibleState::collapsed);
+}
+
+// A list of string items with the texts \a texts at \a level.
+std::vector<std::unique_ptr<widgets::ListItem>> items_of(
+    std::initializer_list<std::string_view> texts, std::uint32_t level = 0) {
+  std::vector<std::unique_ptr<widgets::ListItem>> items;
+  for (const std::string_view text : texts) {
+    items.push_back(std::make_unique<widgets::StringItem>(text, level));
+  }
+  return items;
+}
+
+TEST(OutlineListViewTest, TheFullListGrowsAtItsEdgesAndRefusesStrangers) {
+  // What is tested: An empty outline: its first and last item and its
+  //   preferred size; add_list() of nothing, of Kits and Apps, and of
+  //   Interface and Storage (level 1) at 1; add_item() of nothing, of X at
+  //   -5 and of Y at 99; is_expanded() of Kits and of 99; add_under() of
+  //   nothing and below an item not in the list; Kits collapsed, then Z
+  //   added under it and W (level 0) added before Apps; the full list
+  //   index of nothing, of a stranger and of a point below the items; the
+  //   full list selection without one; the superitem of a stranger; a
+  //   stranger collapsed; the hidden Interface collapsed.
+  // Success criteria: An empty outline has no first or last item and
+  //   reports its frame as preferred size. add_list() refuses nothing and
+  //   inserts the items one after the other; add_item() refuses nothing
+  //   and clamps its index to the full list. Strangers and nothing are
+  //   refused or not found; a stranger stays expanded. Z under the collapsed
+  //   Kits stays hidden; W shows right after Kits, the last visible item before
+  //   it. Collapsing the hidden Interface changes only its own state.
+  // Why it matters: The full list must stay one tree whatever the
+  //   application adds where; refusing strangers keeps it whole.
+  //
+  // Given
+  OutlineFixture fixture;
+  widgets::OutlineListView& list = fixture.list();
+  widgets::StringItem stranger("stranger");
+  float empty_width = 0;
+  float empty_height = 0;
+
+  // When
+  const bool no_first = list.full_list_first_item() == nullptr;
+  const bool no_last = list.full_list_last_item() == nullptr;
+  const bool was_empty = list.full_list_is_empty();
+  list.get_preferred_size(&empty_width, &empty_height);
+  const bool added_nothing = list.add_list({});
+  const bool added_two = list.add_list(items_of({"Kits", "Apps"}));
+  const bool added_at = list.add_list(items_of({"Interface", "Storage"}, 1), 1);
+  const bool added_null = list.add_item(nullptr);
+  list.add_item(std::make_unique<widgets::StringItem>("X"), -5);
+  list.add_item(std::make_unique<widgets::StringItem>("Y"), 99);
+  const std::vector<std::string> after_adding = full(list);
+  const bool kits_expanded = list.is_expanded(1);
+  const bool beyond_expanded = list.is_expanded(99);
+  widgets::ListItem* kits = list.full_list_item_at(1);
+  const bool under_null = list.add_under(nullptr, kits);
+  const bool under_stranger =
+      list.add_under(std::make_unique<widgets::StringItem>("S"), &stranger);
+  list.collapse(kits);
+  const bool under_collapsed =
+      list.add_under(std::make_unique<widgets::StringItem>("Z"), kits);
+  list.add_item(std::make_unique<widgets::StringItem>("W"), 5);
+  const std::int32_t index_of_null = list.full_list_index_of(nullptr);
+  const std::int32_t index_of_stranger = list.full_list_index_of(&stranger);
+  const std::int32_t index_below = list.full_list_index_of(gfx::Point{5, 140});
+  const std::int32_t no_selection = list.full_list_current_selection();
+  const bool no_superitem = list.superitem(&stranger) == nullptr;
+  list.collapse(&stranger);
+  widgets::ListItem* interface = list.full_list_item_at(3);
+  list.collapse(interface);
+
+  // Then
+  EXPECT_TRUE(no_first);
+  EXPECT_TRUE(no_last);
+  EXPECT_TRUE(was_empty);
+  EXPECT_EQ(empty_width, 150);
+  EXPECT_EQ(empty_height, 150);
+  EXPECT_FALSE(added_nothing);
+  EXPECT_TRUE(added_two);
+  EXPECT_TRUE(added_at);
+  EXPECT_FALSE(added_null);
+  EXPECT_EQ(after_adding, (std::vector<std::string>{"X", "Kits", "Interface",
+                                                    "Storage", "Apps", "Y"}));
+  EXPECT_TRUE(kits_expanded);
+  EXPECT_FALSE(beyond_expanded);
+  EXPECT_FALSE(under_null);
+  EXPECT_FALSE(under_stranger);
+  EXPECT_TRUE(under_collapsed);
+  EXPECT_EQ(full(list),
+            (std::vector<std::string>{"X", "Kits", "Z", "Interface", "Storage",
+                                      "W", "Apps", "Y"}));
+  EXPECT_EQ(visible(list),
+            (std::vector<std::string>{"X", "Kits", "W", "Apps", "Y"}));
+  EXPECT_EQ(text_of(list.full_list_first_item()), "X");
+  EXPECT_EQ(text_of(list.full_list_last_item()), "Y");
+  EXPECT_FALSE(list.full_list_is_empty());
+  EXPECT_EQ(index_of_null, -1);
+  EXPECT_EQ(index_of_stranger, -1);
+  EXPECT_EQ(index_below, -1);
+  EXPECT_EQ(no_selection, -1);
+  EXPECT_TRUE(no_superitem);
+  EXPECT_FALSE(interface->is_expanded());
+  EXPECT_TRUE(stranger.is_expanded());
+}
+
+TEST(OutlineListViewTest, SubtreesEndAtTheirLastItemAndStrangersHaveNone) {
+  // What is tested: The outline of the first test: count_items_under(),
+  //   each_item_under() and item_under_at() of a stranger, of Apps (the
+  //   last item, without subitems) and of Interface beyond its two
+  //   subitems; the subitems of Kits sorted one level deep, descending;
+  //   swap_items() of an item with itself and with indices outside;
+  //   move_item(); replace_item() with nothing and at -1; remove_item() of
+  //   -1 and of a stranger; Q added under Apps and removed, BWindow and
+  //   BView removed; the preferred size into nothing.
+  // Success criteria: A stranger has no subtree. Apps has none either;
+  //   past the subitems of Interface item_under_at() finds nothing. Kits'
+  //   subitems are sorted Support, Storage, Interface, each with its own
+  //   subitems. Swapping an item with itself succeeds, outside it fails,
+  //   moving is refused, replacing with nothing or outside fails, and
+  //   removing -1 or a stranger takes nothing. Removing the last subitem
+  //   leaves Apps and Interface without subitems.
+  // Why it matters: Walks and edits at the ends of subtrees and of the
+  //   list are where outlines break.
+  //
+  // Given
+  OutlineFixture fixture;
+  widgets::OutlineListView& list = fixture.list();
+  add_kits(list);
+  widgets::StringItem stranger("stranger");
+  widgets::ListItem* kits = list.full_list_item_at(0);
+  widgets::ListItem* interface = list.full_list_item_at(2);
+  widgets::ListItem* apps = list.full_list_item_at(6);
+  const auto none = [](widgets::ListItem* /*item*/) -> widgets::ListItem* {
+    return nullptr;
+  };
+  const auto descending = [](const widgets::ListItem* a,
+                             const widgets::ListItem* b) {
+    return text_of(b).compare(text_of(a));
+  };
+
+  // When
+  const std::int32_t stranger_count = list.count_items_under(&stranger, false);
+  const bool stranger_walk =
+      list.each_item_under(&stranger, false, none) == nullptr;
+  const bool stranger_at = list.item_under_at(&stranger, false, 0) == nullptr;
+  const std::int32_t apps_count = list.count_items_under(apps, false);
+  const bool apps_walk = list.each_item_under(apps, false, none) == nullptr;
+  const bool apps_at = list.item_under_at(apps, false, 0) == nullptr;
+  const bool past_interface =
+      list.item_under_at(interface, false, 5) == nullptr;
+  list.sort_items_under(kits, true, descending);
+  const std::vector<std::string> sorted = full(list);
+  const bool swapped_itself = list.swap_items(1, 1);
+  const bool swapped_negative = list.swap_items(-1, 0);
+  const bool swapped_beyond = list.swap_items(0, 99);
+  const bool moved = list.move_item(0, 1);
+  const bool replaced_nothing = list.replace_item(0, nullptr) == nullptr;
+  const bool replaced_outside =
+      list.replace_item(-1, std::make_unique<widgets::StringItem>("R")) ==
+      nullptr;
+  const bool removed_negative = list.remove_item(-1) == nullptr;
+  const bool removed_stranger = list.remove_item(&stranger) == nullptr;
+  list.add_under(std::make_unique<widgets::StringItem>("Q"), apps);
+  const bool apps_had_subitems = has_latch(list, apps);
+  (void)list.remove_item(list.full_list_count_items() - 1);
+  (void)list.remove_item(list.full_list_index_of(interface) + 2);
+  (void)list.remove_item(list.full_list_index_of(interface) + 1);
+  list.get_preferred_size(nullptr, nullptr);
+
+  // Then
+  EXPECT_EQ(stranger_count, 0);
+  EXPECT_TRUE(stranger_walk);
+  EXPECT_TRUE(stranger_at);
+  EXPECT_EQ(apps_count, 0);
+  EXPECT_TRUE(apps_walk);
+  EXPECT_TRUE(apps_at);
+  EXPECT_TRUE(past_interface);
+  EXPECT_EQ(sorted,
+            (std::vector<std::string>{"Kits", "Support", "Storage", "Interface",
+                                      "BView", "BWindow", "Apps"}));
+  EXPECT_TRUE(swapped_itself);
+  EXPECT_FALSE(swapped_negative);
+  EXPECT_FALSE(swapped_beyond);
+  EXPECT_FALSE(moved);
+  EXPECT_TRUE(replaced_nothing);
+  EXPECT_TRUE(replaced_outside);
+  EXPECT_TRUE(removed_negative);
+  EXPECT_TRUE(removed_stranger);
+  EXPECT_TRUE(apps_had_subitems);
+  EXPECT_FALSE(has_latch(list, apps));
+  EXPECT_FALSE(has_latch(list, interface));
+  EXPECT_EQ(full(list), (std::vector<std::string>{"Kits", "Support", "Storage",
+                                                  "Interface", "Apps"}));
+}
+
+TEST(OutlineListViewTest, KeysAndAssistiveActionsWorkOnTheVisibleItems) {
+  // What is tested: The outline of the first test, multiple selection,
+  //   Interface collapsed; the keys sent to it directly: Apps selected,
+  //   Interface expanded and collapsed again above it; Interface selected
+  //   and Right; Down; a key of two bytes; then BView selected and a
+  //   collapsed item New (level 1) inserted before it; assistive actions:
+  //   items asked into nothing, a click on Kits, expand on index 99 and on
+  //   Apps.
+  // Success criteria: The selected Apps stays selected while items above
+  //   it collapse and expand. Right expands the selected collapsed
+  //   Interface; Down selects the next item, BView; other keys go to the
+  //   list. New becomes the collapsed superitem of BView and BWindow,
+  //   which hide and lose the selection. The click selects Kits; expand
+  //   is refused for a missing item and for one without subitems.
+  // Why it matters: Selections must follow their items through changes
+  //   of the outline; assistive technology acts on the visible items.
+  //
+  // Given
+  OutlineFixture fixture;
+  widgets::OutlineListView& list = fixture.list();
+  add_kits(list);
+  list.set_list_type(widgets::ListViewType::multiple_selection);
+  widgets::ListItem* interface = list.full_list_item_at(2);
+  list.collapse(interface);
+  const Message data;
+  auto error_of = [&list, &data](std::int32_t index,
+                                 accessibility::AccessibleAction action) {
+    const std::expected<void, Error> result =
+        list.perform_accessible_item_action(index, action, data);
+    return std::string(
+        result.has_value() ? "ok" : error_code_name(result.error().code));
+  };
+
+  // When
+  list.select(list.index_of(list.full_list_item_at(6)));
+  list.expand(interface);
+  const std::string after_expand =
+      text_of(list.item_at(list.current_selection()));
+  list.collapse(interface);
+  const std::string after_collapse =
+      text_of(list.item_at(list.current_selection()));
+  list.select(list.index_of(interface));
+  list.key_down(std::string(1, keys::right_arrow));
+  const bool expanded_by_key = interface->is_expanded();
+  list.key_down(std::string(1, keys::down_arrow));
+  const std::string after_down =
+      text_of(list.item_at(list.current_selection()));
+  list.key_down("ab");
+  list.add_item(std::make_unique<widgets::StringItem>("New", 1, false), 3);
+  const std::int32_t selection_after_new = list.current_selection();
+  const std::vector<std::string> shown_after_new = visible(list);
+  list.get_accessible_items(nullptr);
+  const std::string click = error_of(0, accessibility::AccessibleAction::click);
+  const std::string selected_by_click =
+      text_of(list.item_at(list.current_selection()));
+  const std::string missing =
+      error_of(99, accessibility::AccessibleAction::expand);
+  const std::string leaf =
+      error_of(list.count_items() - 1, accessibility::AccessibleAction::expand);
+
+  // Then
+  EXPECT_EQ(after_expand, "Apps");
+  EXPECT_EQ(after_collapse, "Apps");
+  EXPECT_TRUE(expanded_by_key);
+  EXPECT_EQ(after_down, "BView");
+  EXPECT_EQ(selection_after_new, -1);
+  EXPECT_EQ(shown_after_new,
+            (std::vector<std::string>{"Kits", "Support", "Interface", "New",
+                                      "Storage", "Apps"}));
+  EXPECT_EQ(click, "ok");
+  EXPECT_EQ(selected_by_click, "Kits");
+  EXPECT_EQ(missing, "NotFound");
+  EXPECT_EQ(leaf, "NotSupported");
 }
 
 }  // namespace

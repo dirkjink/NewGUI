@@ -281,6 +281,33 @@ TEST(BidiTest, CaretsMoveHitAndSelectVisually) {
   EXPECT_GT(rects[1].x0, rects[0].x1);
 }
 
+TEST(BidiTest, ASelectionOfOnlyALineBreakIsACaretWideMark) {
+  // What is tested: selection_rects() of the TextLayout of "שלום\nx" from
+  //   the end of the Hebrew word (8) to 9, which holds only the line
+  //   break.
+  // Success criteria: The first line gets a rectangle of no width at the
+  //   caret's place after the word (its left edge, in right-to-left text),
+  //   as high as the line.
+  // Why it matters: A selection that only crosses a line break still
+  //   shows where it is, also in lines laid out by grapheme (module X3).
+  //
+  // Given
+  const auto text = with_right_to_left();
+  const std::string content = std::string(shalom) + "\nx";
+  const text::TextLayout layout(*text, content, text::FontRole::plain,
+                                {.width = 500});
+
+  // When
+  const std::vector<gfx::Rect> rects = layout.selection_rects(8, 9);
+
+  // Then
+  ASSERT_GE(rects.size(), 1U);
+  EXPECT_EQ(rects[0].x0, rects[0].x1);
+  EXPECT_NEAR(rects[0].x0, layout.point_at(8).x, tolerance);
+  EXPECT_EQ(rects[0].y0, layout.point_at(0).y);
+  EXPECT_GT(rects[0].y1, rects[0].y0);
+}
+
 TEST(BidiTest, TextViewsMoveAndHighlightVisually) {
   // What is tested: A TextView with "abc שלום" and the bundled fonts with
   // the Hebrew test font: the right arrow pressed three times from offset
@@ -697,6 +724,71 @@ TEST(BidiTest, KeysGoByWordsAndLinesInRightToLeftText) {
                                         {content, 12, 12},
                                         {content, 0, 0},
                                         {"abc", 0, 0}}));
+}
+
+TEST(BidiTest, ShiftArrowsSelectVisuallyInRightToLeftText) {
+  // What is tested: A running window with a text view holding "שלום abc"
+  //   (right to left), the caret at 0: Shift+Left twice, then Shift+Right;
+  //   after each key the window is asked for the text and the selection,
+  //   waiting five seconds at most.
+  // Success criteria: The window answers each time. Left on the screen is
+  //   forward in the Hebrew word: the selection grows from 0 over one
+  //   letter (2 bytes), then two (0 to 4); Shift+Right shrinks it back to
+  //   the first letter (0 to 2). The anchor stays at 0.
+  // Why it matters: Shift with the arrows selects over what is left and
+  //   right on the screen, from the selection's anchor, in right-to-left
+  //   text too (module X3).
+  //
+  // Given
+  auto text = with_right_to_left();
+  text::TextSystem::set_default(text.get());
+  const std::string content = std::string(shalom) + " abc";
+  const Messenger window = *Looper::run(std::make_unique<TextWindow>(content));
+  Message activated(msg_window_activated);
+  (void)activated.add_bool("active", true);
+  EXPECT_TRUE(window.send_message(activated).has_value());
+  using State = std::tuple<std::string, std::int32_t, std::int32_t>;
+  const auto press = [&window](char key) -> std::optional<State> {
+    Message message(msg_key_down);
+    (void)message.add_string("bytes", std::string(1, key));
+    (void)message.add_int32(
+        "modifiers",
+        static_cast<std::int32_t>(ModifierFlags(Modifier::shift).raw()));
+    Message reply;
+    if (!window.send_message(message).has_value() ||
+        !window.send_message(Message(msg_ask_text), &reply, 5s).has_value()) {
+      return std::nullopt;
+    }
+    return State{std::string(reply.get_string("text", "?")),
+                 reply.get_int32("start", -1), reply.get_int32("end", -1)};
+  };
+
+  // When
+  std::vector<State> states;
+  bool answered = true;
+  for (const char key :
+       {keys::left_arrow, keys::left_arrow, keys::right_arrow}) {
+    const std::optional<State> state = press(key);
+    if (!state.has_value()) {
+      answered = false;
+      break;
+    }
+    states.push_back(*state);
+  }
+  if (answered) {
+    (void)window.send_message(msg_quit_requested);
+    (void)window.wait_for_looper_quit(5s);
+  } else {
+    // the window's thread still uses it
+    (void)text.release();
+  }
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  ASSERT_TRUE(answered) << "the window does not answer after key "
+                        << states.size() + 1;
+  EXPECT_EQ(states, (std::vector<State>{
+                        {content, 0, 2}, {content, 0, 4}, {content, 0, 2}}));
 }
 
 }  // namespace

@@ -172,4 +172,46 @@ TEST(LinearGradientTest, CreateRejectsInvalidStops) {
   }
 }
 
+TEST(LinearGradientTest, EqualityLooksAtTheUsedStopsOnly) {
+  // What is tested: operator== of gradients with the same points and used
+  // stops but different unused stops, with another end point, another
+  // stop color and another stop count; is_valid() of aggregates with 1 and
+  // 5 stops and with an end point that is not finite.
+  // Success criteria: Only the unused stops do not matter; the aggregates
+  // outside the rules are invalid.
+  // Why it matters: Paint compares its gradient when the Canvas and the
+  // looks decide whether two paints are the same; leftovers in the unused
+  // stops must not make equal gradients differ (specification 8).
+  //
+  // Given
+  const LinearGradient gradient = black_to_white();
+  LinearGradient leftovers = gradient;
+  leftovers.stops[3] = {.offset = 0.5F, .color = white};
+  LinearGradient moved = gradient;
+  moved.p1 = {20, 0};
+  LinearGradient recolored = gradient;
+  recolored.stops[1].color = black;
+  LinearGradient three = gradient;
+  three.stops[2] = {.offset = 1, .color = white};
+  three.count = 3;
+  LinearGradient one = gradient;
+  one.count = 1;
+  LinearGradient five = gradient;
+  five.count = 5;
+  LinearGradient infinite = gradient;
+  infinite.p1.y = std::numeric_limits<float>::infinity();
+
+  // When / Then
+  EXPECT_TRUE(gradient == leftovers);
+  EXPECT_FALSE(gradient == moved);
+  EXPECT_FALSE(gradient == recolored);
+  EXPECT_FALSE(gradient == three);
+  EXPECT_TRUE(three.is_valid());
+  EXPECT_FALSE(one.is_valid());
+  EXPECT_FALSE(five.is_valid());
+  EXPECT_FALSE(infinite.is_valid());
+  EXPECT_TRUE(gradient.stops[0] == leftovers.stops[0]);
+  EXPECT_FALSE(gradient.stops[1] == recolored.stops[1]);
+}
+
 }  // namespace

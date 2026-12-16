@@ -17,6 +17,7 @@
 
 #include <gtest/gtest.h>
 
+#include <libngui/error.hpp>
 #include <libngui/locale/private/number_grouping.hpp>
 
 namespace {
@@ -127,9 +128,10 @@ TEST(FormatsTest, DigitsAreGroupedAsCSays) {
   // What is tested: localize_number() with German separators and groups of
   // three, with Indian groups (3, then 2), with grouping ended by CHAR_MAX
   // after one group, without grouping, with a minus sign of its own, and
-  // with text that is no number.
+  // with text that is no number, with a 0 after the first size (C's
+  // "repeat the last"), and without integer digits.
   // Success criteria: "1.234.567,5", "-12,34,567", "1234,567", "1234567",
-  // "−42", "inf"; short numbers get no separator.
+  // "−42", "inf", "1,234,567", ".5"; short numbers get no separator.
   // Why it matters: The grouping of C's locales (and Windows', mapped to
   // it) decides where the separators go.
   //
@@ -145,6 +147,11 @@ TEST(FormatsTest, DigitsAreGroupedAsCSays) {
       .minus = "-"};
   const locale::details::NumberConventions none{
       .decimal = ".", .group = ",", .grouping = "", .minus = "-"};
+  const locale::details::NumberConventions repeated{
+      .decimal = ".",
+      .group = ",",
+      .grouping = std::string("\3\0", 2),
+      .minus = "-"};
   const locale::details::NumberConventions minus{
       .decimal = ".", .group = ",", .grouping = "\3", .minus = "−"};
 
@@ -157,6 +164,8 @@ TEST(FormatsTest, DigitsAreGroupedAsCSays) {
   EXPECT_EQ(locale::details::localize_number("1234567", none), "1234567");
   EXPECT_EQ(locale::details::localize_number("-42", minus), "−42");
   EXPECT_EQ(locale::details::localize_number("inf", german), "inf");
+  EXPECT_EQ(locale::details::localize_number("1234567", repeated), "1,234,567");
+  EXPECT_EQ(locale::details::localize_number(".5", german), ".5");
 }
 
 TEST(FormatsTest, TheSystemsLocalesWriteTheirWay) {
@@ -218,6 +227,109 @@ TEST(FormatsTest, TheSystemsLocalesWriteTheirWay) {
     EXPECT_EQ(times.format(time, locale::TimeFormatStyle::short_form, true),
               "09:05 PM");
 #endif
+  }
+}
+
+TEST(FormatsTest, NumbersAreReadWhateverTheirBlanksAndLength) {
+  // What is tested: NumberFormat("C").parse() of "\t12\t", "0.000", a 1
+  //   with 400 zeros, "0." with 23 fraction digits, "-" and "1x";
+  //   format() of minus infinity; a NumberFormat of "POSIX".
+  // Success criteria: Tabs around the number are blanks (12); zeros are 0;
+  //   the long number is infinite; digits beyond the 19th of a fraction are
+  //   dropped (0.1234567890123456789 within a double's precision); a sign
+  //   alone and a letter are bad data. Minus infinity is "-inf". "POSIX" is
+  //   C: not the system's locale, "1234.5" as it is.
+  // Why it matters: Spinners and text fields parse whatever the user
+  //   typed or pasted (module G7).
+  //
+  // Given
+  const locale::NumberFormat numbers("C");
+  const locale::NumberFormat posix("POSIX");
+
+  // When
+  const auto tabbed = numbers.parse("\t12\t");
+  const auto zero = numbers.parse("0.000");
+  const auto huge = numbers.parse("1" + std::string(400, '0'));
+  const auto fraction = numbers.parse("0.12345678901234567890123");
+  const auto sign = numbers.parse("-");
+  const auto letter = numbers.parse("1x");
+
+  // Then
+  ASSERT_TRUE(tabbed.has_value());
+  EXPECT_EQ(*tabbed, 12);
+  ASSERT_TRUE(zero.has_value());
+  EXPECT_EQ(*zero, 0);
+  ASSERT_TRUE(huge.has_value());
+  EXPECT_TRUE(std::isinf(*huge));
+  ASSERT_TRUE(fraction.has_value());
+  EXPECT_DOUBLE_EQ(*fraction, 0.1234567890123456789);
+  ASSERT_FALSE(sign.has_value());
+  EXPECT_EQ(sign.error().code, ErrorCode::bad_data);
+  EXPECT_FALSE(letter.has_value());
+  EXPECT_EQ(numbers.format(-std::numeric_limits<double>::infinity()), "-inf");
+  EXPECT_FALSE(posix.is_system_locale());
+  EXPECT_EQ(posix.format(1234.5), "1234.5");
+}
+
+TEST(FormatsTest, PatternsWithFlagsAndSecondsLoseTheTime) {
+  // What is tested: The long date of 2026-11-25 (UTC) in Czech, whose
+  //   date and time pattern of the C library has "%-d" and ", %H:%M:%S";
+  //   the long date and the short time in Finnish, whose time parts the C
+  //   library separates with dots ("%H.%M.%S");
+  //   the short time in "C.UTF-8", whose time pattern is "%H:%M:%S"; the
+  //   parse() of "1,,2" and "1," in American English. Each part skipped
+  //   where the system lacks the locale.
+  // Success criteria: The Czech date has the year and the day without a
+  //   leading zero ("25"; "25." with glibc, macOS writes "st 25 lis
+  //   2026"), and no colon or comma at its end; the short
+  //   time is "21:05", its seconds and their colon gone. The Finnish date
+  //   has no time and ends without a dot, its short time is "21.05" (with
+  //   glibc; other systems write their own). A grouping
+  //   separator must stand between digits: both texts are bad data.
+  // Why it matters: Every locale's patterns, flags included, must give a
+  //   date without leftovers of the time (module G7).
+  //
+  // Given
+  const bool czech = locale::NumberFormat("cs_CZ").is_system_locale();
+  const bool c_utf8 = locale::NumberFormat("C.UTF-8").is_system_locale();
+  const bool finnish = locale::NumberFormat("fi_FI").is_system_locale();
+  const locale::NumberFormat english("en_US");
+  if (!czech && !c_utf8 && !finnish && !english.is_system_locale()) {
+    GTEST_SKIP() << "the system has none of cs_CZ, C.UTF-8, fi_FI and en_US";
+  }
+
+  // When / Then
+  if (czech) {
+    const std::string date = locale::DateFormat("cs_CZ").format(
+        time, locale::DateFormatStyle::long_form, true);
+    EXPECT_NE(date.find("2026"), std::string::npos) << date;
+    EXPECT_NE(date.find("25"), std::string::npos) << date;
+#ifdef __GLIBC__
+    EXPECT_NE(date.find("25."), std::string::npos) << date;
+#endif
+    EXPECT_EQ(date.find(':'), std::string::npos) << date;
+    EXPECT_FALSE(date.ends_with(',')) << date;
+  }
+  if (finnish) {
+    const std::string date = locale::DateFormat("fi_FI").format(
+        time, locale::DateFormatStyle::long_form, true);
+    EXPECT_NE(date.find("2026"), std::string::npos) << date;
+    EXPECT_EQ(date.find("21"), std::string::npos) << date;
+    EXPECT_FALSE(date.ends_with('.')) << date;
+#ifdef __GLIBC__
+    EXPECT_EQ(locale::TimeFormat("fi_FI").format(
+                  time, locale::TimeFormatStyle::short_form, true),
+              "21.05");
+#endif
+  }
+  if (c_utf8) {
+    EXPECT_EQ(locale::TimeFormat("C.UTF-8").format(
+                  time, locale::TimeFormatStyle::short_form, true),
+              "21:05");
+  }
+  if (english.is_system_locale()) {
+    EXPECT_FALSE(english.parse("1,,2").has_value());
+    EXPECT_FALSE(english.parse("1,").has_value());
   }
 }
 

@@ -20,6 +20,7 @@
 #include <expected>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string_view>
 #include <utility>
 
@@ -452,6 +453,35 @@ TEST(SnapshotSkiaTest, PopupsAreLaidOverWhenAsked) {
   }
   EXPECT_GT(different_inside, 100);
   EXPECT_EQ(different_outside, 0);
+}
+
+TEST(SnapshotSkiaTest, ABitmapBecomesAPngByThePreferredBackend) {
+  // What is tested: gfx::encode_png() without a backend name, with Skia
+  // registered, of a 2 × 1 B_RGB32 bitmap with a red and a blue pixel.
+  // Success criteria: The PNG decodes to 2 × 1 pixels, red then blue,
+  // opaque.
+  // Why it matters: Programs save bitmaps without knowing the backends;
+  // the preferred one must encode them with their colors in order.
+  //
+  // Given
+  (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
+  gfx::Bitmap bitmap({0, 0, 2, 1}, gfx::ColorSpace::rgb32);
+  const std::span<std::uint8_t> bits = bitmap.bits();
+  // B, G, R, unused in memory
+  bits[2] = 0xff;
+  bits[4] = 0xff;
+
+  // When
+  const auto png = gfx::encode_png(bitmap);
+
+  // Then
+  ASSERT_TRUE(png.has_value()) << png.error().message;
+  const auto decoded = decode_png(*png);
+  ASSERT_TRUE(decoded.has_value()) << decoded.error().message;
+  EXPECT_EQ(decoded->width(), 2);
+  EXPECT_EQ(decoded->height(), 1);
+  EXPECT_EQ(decoded->at(0, 0), (Rgba8{.r = 255, .g = 0, .b = 0, .a = 255}));
+  EXPECT_EQ(decoded->at(1, 0), (Rgba8{.r = 0, .g = 0, .b = 255, .a = 255}));
 }
 
 }  // namespace

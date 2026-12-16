@@ -81,6 +81,14 @@ class FakePortal {
     pending_.push_back(Change::accent);
   }
 
+  // The portal sends an accent color that is no color: a string when
+  // \a as_struct is false, else a struct of three strings
+  // (SettingChanged).
+  void send_malformed_accent(bool as_struct) {
+    std::scoped_lock lock(lock_);
+    pending_.push_back(as_struct ? Change::struct_of_strings : Change::string);
+  }
+
   // Leaves the next \a count Reads of the accent color unanswered, as a
   // portal that hangs would: the caller's call times out.
   void ignore_accent_reads(int count) {
@@ -94,7 +102,7 @@ class FakePortal {
  private:
   static constexpr const char* settings = "org.freedesktop.portal.Settings";
 
-  enum class Change { scheme, accent };
+  enum class Change { scheme, accent, string, struct_of_strings };
 
   void serve() {
     while (!stop_) {
@@ -125,6 +133,22 @@ class FakePortal {
       (void)dbus_message_iter_open_container(iter, DBUS_TYPE_VARIANT, "u",
                                              &value);
       (void)dbus_message_iter_append_basic(&value, DBUS_TYPE_UINT32, &scheme);
+    } else if (change == Change::string) {
+      const char* text = "blue";
+      (void)dbus_message_iter_open_container(iter, DBUS_TYPE_VARIANT, "s",
+                                             &value);
+      (void)dbus_message_iter_append_basic(&value, DBUS_TYPE_STRING, &text);
+    } else if (change == Change::struct_of_strings) {
+      const char* text = "0.5";
+      DBusMessageIter fields;
+      (void)dbus_message_iter_open_container(iter, DBUS_TYPE_VARIANT, "(sss)",
+                                             &value);
+      (void)dbus_message_iter_open_container(&value, DBUS_TYPE_STRUCT, nullptr,
+                                             &fields);
+      for (int i = 0; i < 3; i++) {
+        (void)dbus_message_iter_append_basic(&fields, DBUS_TYPE_STRING, &text);
+      }
+      (void)dbus_message_iter_close_container(&value, &fields);
     } else {
       const Rgb rgb = accent_.value_or(Rgb{-1, -1, -1});
       DBusMessageIter fields;
