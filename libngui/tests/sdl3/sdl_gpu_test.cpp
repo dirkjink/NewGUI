@@ -124,6 +124,8 @@ TEST(SdlGpuTest, GpuWindowsShowTheirLists) {
   window.reset();
 }
 
+// X11 with GLX is Linux only.
+#if defined(__linux__)
 TEST(SdlX11GpuTest, GpuWindowsDrawWithGlx) {
   // What is tested: SDL's X11 driver with OpenGL through GLX (EGL not
   // forced), GPU rendering on and Skia registered: a window of 240 × 136
@@ -175,6 +177,7 @@ TEST(SdlX11GpuTest, GpuWindowsDrawWithGlx) {
   const RasterizerComparison alike = compare_rasterizers(*reference, shown);
   EXPECT_TRUE(alike.passed) << alike.describe();
 }
+#endif
 
 TEST(SdlGpuTest, WithoutOpenGLWindowsDrawOnTheCpu) {
   // What is tested: GPU rendering asked for with NGUI_RENDERER=gpu while
