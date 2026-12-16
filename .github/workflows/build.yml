@@ -685,7 +685,9 @@ jobs:
       - name: Check the formatting
         run: |
           clang-format-20 --version
-          git ls-files -z '*.hpp' '*.cpp' '*.mm' | xargs -0 clang-format-20 --dry-run --Werror
+          # vcpkg-ports/ holds the registry's recipes as they are (the skia
+          # port's example sources among them), as for codespell
+          git ls-files -z '*.hpp' '*.cpp' '*.mm' ':!:vcpkg-ports/' | xargs -0 clang-format-20 --dry-run --Werror
 
       # In a virtual environment: the runner's Python is externally managed
       # (PEP 668). Hash-pinned, see .github/requirements.txt.

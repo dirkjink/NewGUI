@@ -46,8 +46,8 @@ exists.
 
 **Negative:**
 
-- vcpkg still builds the whole libdbus with expat for its headers; expat appears in the SBOM and its vulnerabilities
-  had to be assessed (overview 24.2).
+- vcpkg still builds libdbus for its headers. Until ADR-136 it built the whole libdbus with expat, so expat
+  appeared in the SBOM and its vulnerabilities had to be assessed (overview 24.2).
 - Hand-declared ABIs must match the system library; for CUPS the emulated libcups 2 ABI was checked against a real
   `cupsd` (PR #122).
 - fontconfig is never unloaded, because only `FcFini()` frees its global state and a library must not call it;
