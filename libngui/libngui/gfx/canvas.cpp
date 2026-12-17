@@ -143,7 +143,9 @@ void Canvas::set_text_turn(QuarterTurn turn, Point pivot) {
 
 void Canvas::translate(float dx, float dy) {
   const Point moved = state_.translation + Point{dx, dy};
-  if (!accept(moved.is_finite(), "Translate")) {
+  // after finish() a call does nothing and counts nothing, as every other
+  // state operation (API consistency finding 64)
+  if (builder_ == nullptr || !accept(moved.is_finite(), "Translate")) {
     return;
   }
   state_.translation = moved;
@@ -336,7 +338,9 @@ void Canvas::stroke_arc(const Rect& oval, float start_deg, float sweep_deg,
 
 void Canvas::draw_lines(std::span<const Line> lines, float width,
                         Paint::Cap cap) {
-  if (!can_draw()) {
+  // no lines are empty input, as an empty Path: dropped, not counted (API
+  // consistency finding 64)
+  if (!can_draw() || lines.empty()) {
     return;
   }
   scratch_lines_.clear();
@@ -344,7 +348,7 @@ void Canvas::draw_lines(std::span<const Line> lines, float width,
     scratch_lines_.push_back(
         {translated(line.p0), translated(line.p1), line.color});
   }
-  const bool valid = !lines.empty() && std::isfinite(width) && width >= 0 &&
+  const bool valid = std::isfinite(width) && width >= 0 &&
                      cap <= Paint::Cap::square &&
                      std::ranges::all_of(scratch_lines_, [](const Line& line) {
                        return line.p0.is_finite() && line.p1.is_finite() &&

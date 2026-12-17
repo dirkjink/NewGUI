@@ -160,8 +160,8 @@ TEST(CanvasTest, EmptyClipDropsDrawingUntilRestore) {
 
 TEST(CanvasTest, InvalidInputIsDropped) {
   // What is tested: Every drawing operation with an invalid argument: NaN
-  // geometry, an invalid paint, a negative width, too few points, an empty
-  // span, image handle 0, alpha out of range, a glyph run without glyphs,
+  // geometry, an invalid paint, a negative width, too few points, image
+  // handle 0, alpha out of range, a glyph run without glyphs,
   // a missing child list, and a NaN translation.
   // Success criteria: Nothing is recorded, every case counts as discarded,
   // and the Canvas keeps working.
@@ -190,7 +190,6 @@ TEST(CanvasTest, InvalidInputIsDropped) {
   canvas.stroke_rrect({.rect = {0, 0, 10, 10}, .radii = {}}, bad);
   canvas.stroke_polyline(one, false, Paint{});
   canvas.stroke_arc({0, 0, 10, 10}, nan, 90, Paint{});
-  canvas.draw_lines({}, 1, Paint::Cap::butt);
   canvas.draw_image(0, {0, 0, 1, 1}, {0, 0, 1, 1});
   canvas.draw_image(1, {0, 0, 1, 1}, {0, 0, 1, 1}, 1.5F);
   canvas.draw_glyph_run({.font = 1,
@@ -213,17 +212,19 @@ TEST(CanvasTest, InvalidInputIsDropped) {
   const DisplayListRef list = canvas.finish();
 
   // Then
-  EXPECT_EQ(canvas.discarded_operations(), 17U);
+  EXPECT_EQ(canvas.discarded_operations(), 16U);
   ASSERT_EQ(list->op_count(), 1U);
   EXPECT_EQ(operations(*list)[0].as<RectRecord>().rect, (Rect{0, 0, 1, 1}));
 }
 
 TEST(CanvasTest, EmptyRectanglesHaveNoEffect) {
   // What is tested: Fill and stroke operations on empty and inverted
-  // rectangles with otherwise valid arguments.
+  // rectangles with otherwise valid arguments; draw_lines() without lines.
   // Success criteria: Nothing is recorded, and nothing counts as discarded.
   // Why it matters: Specification 4.1: operations on an empty rectangle
-  // have no effect. They are valid calls, not errors.
+  // have no effect. They are valid calls, not errors; no lines are empty
+  // input as an empty Path is, not invalid input (API consistency finding
+  // 64).
   //
   // Given
   Canvas canvas({0, 0, 100, 100});
@@ -236,6 +237,7 @@ TEST(CanvasTest, EmptyRectanglesHaveNoEffect) {
   canvas.stroke_rect({3, 3, 3, 3}, Paint{});
   canvas.stroke_arc({0, 0, 10, 0}, 0, 90, Paint{});
   canvas.draw_image(1, {0, 0, 1, 1}, {4, 4, 4, 9});
+  canvas.draw_lines({}, 1, Paint::Cap::butt);
   const DisplayListRef list = canvas.finish();
 
   // Then
@@ -702,6 +704,7 @@ TEST(CanvasTest, ClipsAndStateAreCheckedToo) {
   canvas.stroke_path(empty_path, Paint{});
   canvas.stroke_polyline(dart, false, Paint{});
   canvas.draw_lines({}, 1, Paint::Cap::butt);
+  canvas.translate(nan, 0);
   const DisplayListRef unbounded_list = unbounded.finish();
 
   // Then
