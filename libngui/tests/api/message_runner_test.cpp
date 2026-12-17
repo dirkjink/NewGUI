@@ -186,10 +186,12 @@ TEST(MessageRunnerTest, DestructionAndChangesTakeEffect) {
 }
 
 TEST(MessageRunnerTest, InvalidRunnersAndStartSending) {
-  // What is tested: Runners with interval 0, count 0 and an invalid
-  // target; start_sending() with a count of 2 and with an unlimited count.
+  // What is tested: Runners with interval 0, count 0, count -5 and an
+  // invalid target; start_sending() with a count of 2 and with an unlimited
+  // count.
   // Success criteria: init_check() gives invalid_argument for the invalid
-  // ones and they schedule nothing; start_sending() sends exactly two
+  // ones (count -5 as set_count() refuses it, API consistency finding 11)
+  // and they schedule nothing; start_sending() sends exactly two
   // messages without a runner object, and refuses an unlimited count.
   // Why it matters: Haiku's InitCheck() pattern and its fire-and-forget
   // form; a detached runner must neither stop early nor leak.
@@ -206,6 +208,12 @@ TEST(MessageRunnerTest, InvalidRunnersAndStartSending) {
                 .code,
             ErrorCode::invalid_argument);
   EXPECT_EQ(MessageRunner(target.messenger(), Message(msg_tick), Time(10ms), 0,
+                          {}, &clock)
+                .init_check()
+                .error()
+                .code,
+            ErrorCode::invalid_argument);
+  EXPECT_EQ(MessageRunner(target.messenger(), Message(msg_tick), Time(10ms), -5,
                           {}, &clock)
                 .init_check()
                 .error()
