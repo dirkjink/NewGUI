@@ -243,6 +243,10 @@ void View::move_to(gfx::Point where) {
 }
 
 void View::resize_by(float dw, float dh) {
+  // NewGUI: the size stops at 0, so that a view never has a negative size
+  // (ADR-007), as a window stops at its limits; Haiku inverted the frame
+  dw = std::max(frame_.width() + dw, 0.0F) - frame_.width();
+  dh = std::max(frame_.height() + dh, 0.0F) - frame_.height();
   if (dw == 0 && dh == 0) {
     return;
   }

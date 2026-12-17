@@ -312,11 +312,12 @@ class LIBNGUI_EXPORT View : public Handler {
   /// Moves the frame's left top corner to \a where.
   /// \param where The new left top corner, in the parent's coordinates.
   void move_to(gfx::Point where);
-  /// Changes the size; children follow their resizing modes.
+  /// Changes the size; children follow their resizing modes. The size stops at
+  /// 0: a view never has a negative width or height.
   /// \param dw Change of the width, in logical pixels; negative shrinks.
   /// \param dh Change of the height, in logical pixels; negative shrinks.
   void resize_by(float dw, float dh);
-  /// Sets the size.
+  /// Sets the size; a negative width or height is 0.
   /// \param width The new width of the frame, in logical pixels.
   /// \param height The new height of the frame, in logical pixels.
   void resize_to(float width, float height);
