@@ -143,13 +143,16 @@ class LIBNGUI_EXPORT Row {
   /// \param logical_field_index The logical field index, from 0.
   /// \return The field, owned by the row; nullptr if none is set there.
   [[nodiscard]] const Field* get_field(std::int32_t logical_field_index) const;
-  /// Puts \a field at \a logical_field_index (0 or more) and destroys the one
-  /// there; redraws the row. ColumnListView::update_row() sorts it anew.
+  /// Puts \a field at \a logical_field_index (0 or more) and gives back the
+  /// one there; redraws the row. ColumnListView::update_row() sorts it anew.
   /// \param field The field, taken over; nullptr empties the place.
   /// \param logical_field_index Where it goes, 0 or more; a negative index is
   /// ignored.
-  void set_field(std::unique_ptr<Field> field,
-                 std::int32_t logical_field_index);
+  /// \return The field that was there, now the caller's (NewGUI: Haiku
+  /// deleted it); nullptr if there was none or the index is negative (then
+  /// \a field is destroyed).
+  [[nodiscard]] std::unique_ptr<Field> set_field(
+      std::unique_ptr<Field> field, std::int32_t logical_field_index);
 
   /// Its height in pixels.
   /// \return The height in logical pixels.
@@ -546,7 +549,10 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// Puts \a view left of the horizontal scroll bar, as wide as its frame;
   /// replaces one there.
   /// \param view The status view, taken over; nullptr is ignored.
-  void add_status_view(std::unique_ptr<View> view);
+  /// \return The status view it replaces, now the caller's (NewGUI: it was
+  /// destroyed); nullptr if there was none or \a view is nullptr.
+  [[nodiscard]] std::unique_ptr<View> add_status_view(
+      std::unique_ptr<View> view);
   /// Takes the status view out and gives it back.
   /// \return The status view, now the caller's; nullptr if there is none.
   std::unique_ptr<View> remove_status_view();

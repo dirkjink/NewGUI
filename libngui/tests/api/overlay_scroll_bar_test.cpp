@@ -293,7 +293,7 @@ TEST(OverlayScrollBarTest, AColumnListLaysItsBarsOverItsRows) {
   // When
   widgets::ColumnListView* overlay = add(overlay_window, 0);
   widgets::ColumnListView* with_status = add(overlay_window, 250);
-  with_status->add_status_view(std::make_unique<View>(
+  (void)with_status->add_status_view(std::make_unique<View>(
       gfx::Rect{0, 0, 60, 10}, "status", follow_left_top, ViewFlags{}));
   widgets::ColumnListView* plain = add(plain_window, 0);
   widgets::ColumnListView* legacy = nullptr;

@@ -103,7 +103,10 @@ class LIBNGUI_EXPORT Alert : public Window {
   /// the pointer); nullptr brings the type's back.
   /// \param bitmap The icon; the alert takes ownership. nullptr brings the
   /// type's icon back.
-  void set_icon(std::unique_ptr<gfx::Bitmap> bitmap);
+  /// \return The icon an earlier set_icon() gave, now the caller's (NewGUI);
+  /// nullptr if the alert showed its type's icon or none.
+  [[nodiscard]] std::unique_ptr<gfx::Bitmap> set_icon(
+      std::unique_ptr<gfx::Bitmap> bitmap);
   /// The icon, once shown: set_icon()'s or the type's; nullptr if none (no type
   /// icon without a VectorIconRenderer).
   /// \return The icon, owned by the alert; nullptr if there is none.

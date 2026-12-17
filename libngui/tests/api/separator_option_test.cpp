@@ -157,14 +157,15 @@ TEST(SeparatorViewTest, TheAlignmentPlacesTheLabelAndTheSettersKeepTheirState) {
   //   × 20 "Options" (49 wide) aligned left, right and center; a vertical
   //   one 20 × 200 "V" aligned top and bottom; the setters, each also with
   //   the value it has; a separator made with a name and a label view (a
-  //   label "abc"): its preferred size; laid out at 200 × 20 and drawn;
-  //   its accessible info into nothing.
+  //   label "abc") and the string "under": its preferred size; laid out at
+  //   200 × 20 and drawn; its accessible info into nothing.
   // Success criteria: The label begins 5 from the left end, ends 5 from
   //   the right end, or is centered (75); upright it begins 5 from the top
   //   (baseline 14) or ends 5 above the bottom (baseline 191). The getters
   //   give what was set. The label view decides the preferred size: its
   //   own, 10 longer for the line's ends; drawn, the line is clipped
-  //   around the label view.
+  //   around the label view, which takes the string's place (API
+  //   consistency finding 49; Haiku drew the string under it).
   // Why it matters: Haiku's BSeparatorView places its label by the
   //   alignment, at either end or in the middle.
   //
@@ -206,6 +207,7 @@ TEST(SeparatorViewTest, TheAlignmentPlacesTheLabelAndTheSettersKeepTheirState) {
   line.set_border_style(BorderStyle::fancy);
   line.set_border_style(BorderStyle::fancy);
   line.set_label("Options");
+  named.set_label("under");
   const gfx::Size named_size = named.preferred_size();
   named.resize_to(200, 20);
   named.layout(true);
@@ -232,6 +234,14 @@ TEST(SeparatorViewTest, TheAlignmentPlacesTheLabelAndTheSettersKeepTheirState) {
   EXPECT_EQ(named_size, (gfx::Size{label_size.w + 10, label_size.h}));
   EXPECT_NE(named.label_view(), nullptr);
   EXPECT_NE(named_dump.find("clip"), std::string::npos) << named_dump;
+  // one run of glyphs: the label view's "abc", not the string under it
+  std::size_t glyph_runs = 0;
+  for (std::size_t at = named_dump.find("DrawGlyphRun");
+       at != std::string::npos; at = named_dump.find("DrawGlyphRun", at + 1)) {
+    glyph_runs++;
+  }
+  EXPECT_EQ(glyph_runs, 1U) << named_dump;
+  EXPECT_EQ(named.label(), "under");
 }
 
 TEST(OptionPopUpTest, OptionsAreItemsOfItsMenu) {

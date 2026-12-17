@@ -723,7 +723,7 @@ TEST(ListRowsTest, AColumnListLetsTheLookDrawItsRowsAndLatches) {
       0);
   auto row = [](std::string_view name) {
     auto made = std::make_unique<widgets::Row>();
-    made->set_field(std::make_unique<widgets::StringField>(name), 0);
+    (void)made->set_field(std::make_unique<widgets::StringField>(name), 0);
     return made;
   };
   auto a = row("a");
@@ -795,7 +795,7 @@ TEST(ListRowsTest, ASelectedRowKnowsWhetherTheNextIsSelectedToo) {
   std::vector<widgets::Row*> made;
   for (const char* name : {"a", "b", "c"}) {
     auto row = std::make_unique<widgets::Row>();
-    row->set_field(std::make_unique<widgets::StringField>(name), 0);
+    (void)row->set_field(std::make_unique<widgets::StringField>(name), 0);
     made.push_back(row.get());
     ASSERT_TRUE(columns->add_row(std::move(row)));
   }
@@ -1000,7 +1000,7 @@ TEST(ListRowsTest, ALookMayLeaveOutTheRowDividers) {
                     gfx::Color{1, 0, 0, 1});
     for (const char* label : {"a", "b"}) {
       auto row = std::make_unique<widgets::Row>();
-      row->set_field(std::make_unique<widgets::StringField>(label), 0);
+      (void)row->set_field(std::make_unique<widgets::StringField>(label), 0);
       (void)list->add_row(std::move(row));
     }
     const std::string dump = record_of(*list->scroll_view());
@@ -1057,7 +1057,7 @@ TEST(ListRowsTest, AColumnListTakesTheLooksHeightsAndTitles) {
   list->set_sort_column(name, false, true);
   auto row = [](std::string_view label) {
     auto made = std::make_unique<widgets::Row>();
-    made->set_field(std::make_unique<widgets::StringField>(label), 0);
+    (void)made->set_field(std::make_unique<widgets::StringField>(label), 0);
     return made;
   };
   ASSERT_TRUE(list->add_row(row("a")));

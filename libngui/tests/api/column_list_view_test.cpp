@@ -65,7 +65,8 @@ std::unique_ptr<widgets::Row> make_row(
   auto row = std::make_unique<widgets::Row>();
   std::int32_t index = 0;
   for (const std::string_view string : strings) {
-    row->set_field(std::make_unique<widgets::StringField>(string), index++);
+    (void)row->set_field(std::make_unique<widgets::StringField>(string),
+                         index++);
   }
   return row;
 }
@@ -284,7 +285,7 @@ TEST(ColumnListViewTest, RowsSortByTheSortColumns) {
   ASSERT_TRUE(list.add_row(make_row({"e"})));
   const std::vector<std::string> after_adding = names(list);
   widgets::Row* a = list.row_at(3);
-  a->set_field(std::make_unique<widgets::StringField>("f"), 0);
+  (void)a->set_field(std::make_unique<widgets::StringField>("f"), 0);
   list.update_row(a);
   const std::vector<std::string> after_update = names(list);
   const std::int32_t sort_columns = list.count_sort_columns();
@@ -1839,7 +1840,9 @@ TEST(ColumnListViewTest, SettingsAreKeptAndAskedBack) {
   //   field rectangles of shown, hidden and missing rows and columns.
   // Success criteria: Each setting reads back as set and nothing before;
   //   enabling sorting again sorts the rows; a sort column of another list
-  //   is ignored. invoke() without a message fails. A set color replaces
+  //   is ignored. A new status view gives the one it replaces back (API
+  //   consistency finding 49; it was destroyed). invoke() without a
+  //   message fails. A set color replaces
   //   the palette's until the colors are reset. The text of a field starts
   //   a margin right of its left edge on the baseline; a hidden row or
   //   column has no field.
@@ -1882,9 +1885,13 @@ TEST(ColumnListViewTest, SettingsAreKeptAndAskedBack) {
   list.set_sorting_enabled(false);
   list.refresh();
   const bool no_status_view = list.remove_status_view() == nullptr;
-  list.add_status_view(nullptr);
-  list.add_status_view(std::make_unique<View>(gfx::Rect{0, 0, 40, 14}, "status",
-                                              follow_left_top, ViewFlags{}));
+  const bool nothing_for_nothing = list.add_status_view(nullptr) == nullptr;
+  const bool nothing_replaced = list.add_status_view(std::make_unique<View>(
+                                    gfx::Rect{0, 0, 40, 14}, "first",
+                                    follow_left_top, ViewFlags{})) == nullptr;
+  const std::unique_ptr<View> replaced_status =
+      list.add_status_view(std::make_unique<View>(
+          gfx::Rect{0, 0, 40, 14}, "status", follow_left_top, ViewFlags{}));
   const std::unique_ptr<View> status = list.remove_status_view();
   const widgets::ColumnFlags default_flags = list.column_flags();
   list.set_column_flags(widgets::ColumnFlag::resize);
@@ -1934,6 +1941,11 @@ TEST(ColumnListViewTest, SettingsAreKeptAndAskedBack) {
   EXPECT_TRUE(no_second_sort_column);
   EXPECT_TRUE(missing_not_ascending);
   EXPECT_TRUE(no_status_view);
+  EXPECT_TRUE(nothing_for_nothing);
+  EXPECT_TRUE(nothing_replaced);
+  ASSERT_NE(replaced_status, nullptr);
+  EXPECT_EQ(replaced_status->name(), "first");
+  EXPECT_EQ(replaced_status->parent(), nullptr);
   ASSERT_NE(status, nullptr);
   EXPECT_EQ(status->name(), "status");
   EXPECT_TRUE(default_flags.has(widgets::ColumnFlag::move));
@@ -2403,13 +2415,15 @@ TEST(ColumnListViewTest, APlainListDoesNotDragItsRows) {
 
 TEST(ColumnListViewTest, SortingFocusAndTitlesHandleTheEdgeCases) {
   // What is tested: A list with the column Name: a field set at -1 and read
-  //   at -1; the rows "b", one with an integer field, "a" and two without
-  //   a field, sorted by Name; the title view pressed and released on
-  //   Name with sorting enabled and disabled; a point above the rows; the
-  //   text position with all columns hidden; a list with a fancy border
-  //   against one with a plain border; then, in a list of one focus row,
-  //   the row removed and Up pressed.
-  // Success criteria: A field at -1 is not set or found. Rows whose field
+  //   at -1, a loose row's field 0 set twice and emptied; the rows "b", one
+  //   with an integer field, "a" and two without a field, sorted by Name; the
+  //   title view pressed and released on Name with sorting enabled and
+  //   disabled; a point above the rows; the text position with all columns
+  //   hidden; a list with a fancy border against one with a plain border; then,
+  //   in a list of one focus row, the row removed and Up pressed.
+  // Success criteria: A field at -1 is not set or found; each set_field()
+  //   gives back the field it replaces (API consistency finding 49; Haiku
+  //   deleted it). Rows whose field
   //   the sort column does not take sort last, as do rows without it, in
   //   their order. A click on the title turns the order around, but not
   //   with sorting disabled. Above the rows there is no row; without a
@@ -2424,7 +2438,7 @@ TEST(ColumnListViewTest, SortingFocusAndTitlesHandleTheEdgeCases) {
   widgets::ColumnListView& list = fixture.list();
   list.remove_column(fixture.size());
   auto mixed = std::make_unique<widgets::Row>();
-  mixed->set_field(std::make_unique<widgets::IntegerField>(5), 0);
+  (void)mixed->set_field(std::make_unique<widgets::IntegerField>(5), 0);
   list.add_row(make_row({"b"}));
   list.add_row(std::move(mixed));
   list.add_row(make_row({"a"}));
@@ -2446,11 +2460,17 @@ TEST(ColumnListViewTest, SortingFocusAndTitlesHandleTheEdgeCases) {
   ASSERT_NE(plain, nullptr);
 
   // When
-  loose.set_field(std::make_unique<widgets::StringField>("x"), -1);
+  (void)loose.set_field(std::make_unique<widgets::StringField>("x"), -1);
   const widgets::Row& const_loose = loose;
   const bool none_at_negative = loose.get_field(-1) == nullptr &&
                                 const_loose.get_field(-1) == nullptr &&
                                 loose.count_fields() == 0;
+  const bool nothing_at_first =
+      loose.set_field(std::make_unique<widgets::StringField>("y"), 0) ==
+      nullptr;
+  const std::unique_ptr<widgets::Field> old_field =
+      loose.set_field(std::make_unique<widgets::StringField>("z"), 0);
+  const std::unique_ptr<widgets::Field> emptied = loose.set_field(nullptr, 0);
   list.set_sort_column(fixture.name(), false, true);
   const std::vector<std::string> ascending = names(list);
   titles->mouse_down(on_name);
@@ -2474,6 +2494,11 @@ TEST(ColumnListViewTest, SortingFocusAndTitlesHandleTheEdgeCases) {
 
   // Then
   EXPECT_TRUE(none_at_negative);
+  EXPECT_TRUE(nothing_at_first);
+  ASSERT_NE(old_field, nullptr);
+  EXPECT_EQ(dynamic_cast<widgets::StringField&>(*old_field).string(), "y");
+  ASSERT_NE(emptied, nullptr);
+  EXPECT_EQ(dynamic_cast<widgets::StringField&>(*emptied).string(), "z");
   EXPECT_EQ(ascending, (std::vector<std::string>{"a", "b", "?", "?", "?"}));
   EXPECT_EQ(descending, (std::vector<std::string>{"b", "a", "?", "?", "?"}));
   EXPECT_TRUE(still_descending);

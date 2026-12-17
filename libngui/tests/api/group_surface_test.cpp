@@ -83,7 +83,7 @@ struct BoxInWindow {
   explicit BoxInWindow(Window& window) {
     box = dynamic_cast<widgets::GroupBox*>(
         window.add_child(std::make_unique<widgets::GroupBox>("box")));
-    box->set_label(
+    (void)box->set_label(
         std::make_unique<widgets::CheckBox>("enable", "Enable", nullptr));
     group = box->add_child(std::make_unique<layout::GroupView>("group"));
     option = group->add_child(

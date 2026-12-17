@@ -81,13 +81,17 @@ class LIBNGUI_EXPORT GroupBox : public View {
   /// \return The inner frame, in the box's own coordinates.
   gfx::Rect inner_frame();
 
-  /// A label string (bold); empty for none. Removes a label view.
+  /// A label string (bold); empty for none. Removes a label view and destroys
+  /// it; set_label(nullptr) gives it back first.
   /// \param string The label, UTF-8; empty for none.
   void set_label(std::string_view string);
   /// A label view in the top border, at its preferred size; nullptr for none.
   /// Removes a label string.
   /// \param view_label The label view, taken over; nullptr removes the label.
-  void set_label(std::unique_ptr<View> view_label);
+  /// \return The previous label view, now the caller's (NewGUI: Haiku deleted
+  /// it); nullptr if there was none.
+  [[nodiscard]] std::unique_ptr<View> set_label(
+      std::unique_ptr<View> view_label);
   /// The label string, empty if there is none.
   /// \return The label string, UTF-8; empty if there is none or a label view.
   [[nodiscard]] const std::string& label() const;
@@ -168,7 +172,7 @@ class LIBNGUI_EXPORT GroupBox : public View {
   void init_object();
   void draw_plain(look::DrawContext& context, gfx::Rect label_box);
   void draw_fancy(look::DrawContext& context, gfx::Rect label_box);
-  void clear_label();
+  [[nodiscard]] std::unique_ptr<View> clear_label();
 
   [[nodiscard]] View* content_child() const;
   void validate_layout_data();

@@ -670,17 +670,19 @@ class TableWindow : public Window {
         std::make_unique<widgets::SizeColumn>("Size", 80.0F, 20.0F, 300.0F), 1);
     list->set_sort_column(name_column, false, true);
     auto documents = std::make_unique<widgets::Row>();
-    documents->set_field(std::make_unique<widgets::StringField>("Documents"),
-                         0);
+    (void)documents->set_field(
+        std::make_unique<widgets::StringField>("Documents"), 0);
     widgets::Row* folder = documents.get();
     list->add_row(std::move(documents));
     auto notes = std::make_unique<widgets::Row>();
-    notes->set_field(std::make_unique<widgets::StringField>("Notes.md"), 0);
-    notes->set_field(std::make_unique<widgets::SizeField>(300), 1);
+    (void)notes->set_field(std::make_unique<widgets::StringField>("Notes.md"),
+                           0);
+    (void)notes->set_field(std::make_unique<widgets::SizeField>(300), 1);
     list->add_row(std::move(notes), folder);
     auto readme = std::make_unique<widgets::Row>();
-    readme->set_field(std::make_unique<widgets::StringField>("README"), 0);
-    readme->set_field(std::make_unique<widgets::SizeField>(12), 1);
+    (void)readme->set_field(std::make_unique<widgets::StringField>("README"),
+                            0);
+    (void)readme->set_field(std::make_unique<widgets::SizeField>(12), 1);
     list->add_row(std::move(readme));
     add_child(std::move(list))->make_focus(true);
   }

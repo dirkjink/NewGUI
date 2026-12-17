@@ -2588,9 +2588,10 @@ TEST(TextSkiaTest, ColumnListViewMatchesItsSnapshot) {
                     1);
     auto row = [](const char* row_name, const char* size) {
       auto made = std::make_unique<widgets::Row>();
-      made->set_field(std::make_unique<widgets::StringField>(row_name), 0);
+      (void)made->set_field(std::make_unique<widgets::StringField>(row_name),
+                            0);
       if (size != nullptr) {
-        made->set_field(std::make_unique<widgets::StringField>(size), 1);
+        (void)made->set_field(std::make_unique<widgets::StringField>(size), 1);
       }
       return made;
     };
@@ -2689,12 +2690,15 @@ TEST(TextSkiaTest, ColumnTypesMatchTheirSnapshot) {
          {.count = 999, .size = 0, .done = 0, .icon = false}});
     for (const auto& values : rows) {
       auto row = std::make_unique<widgets::Row>();
-      row->set_field(std::make_unique<widgets::IntegerField>(values.count), 0);
-      row->set_field(std::make_unique<widgets::SizeField>(values.size), 1);
-      row->set_field(std::make_unique<widgets::IntegerField>(values.done), 2);
-      row->set_field(std::make_unique<widgets::BitmapField>(
-                         values.icon ? square : nullptr),
-                     3);
+      (void)row->set_field(
+          std::make_unique<widgets::IntegerField>(values.count), 0);
+      (void)row->set_field(std::make_unique<widgets::SizeField>(values.size),
+                           1);
+      (void)row->set_field(std::make_unique<widgets::IntegerField>(values.done),
+                           2);
+      (void)row->set_field(std::make_unique<widgets::BitmapField>(
+                               values.icon ? square : nullptr),
+                           3);
       list.add_row(std::move(row));
     }
     list.add_to_selection(list.row_at(1));

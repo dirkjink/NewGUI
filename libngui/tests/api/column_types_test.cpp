@@ -111,10 +111,11 @@ TEST(ColumnTypesTest, FieldsSortAndMeasureByTheirValues) {
   const auto counts = std::to_array<std::int32_t>({-5, 7, 3});
   for (std::size_t i = 0; i < 3; i++) {
     auto row = std::make_unique<widgets::Row>();
-    row->set_field(std::make_unique<widgets::DateField>(times.at(i)), 0);
-    row->set_field(std::make_unique<widgets::SizeField>(sizes.at(i)), 1);
-    row->set_field(std::make_unique<widgets::IntegerField>(counts.at(i)), 2);
-    row->set_field(std::make_unique<widgets::BitmapField>(icon), 3);
+    (void)row->set_field(std::make_unique<widgets::DateField>(times.at(i)), 0);
+    (void)row->set_field(std::make_unique<widgets::SizeField>(sizes.at(i)), 1);
+    (void)row->set_field(std::make_unique<widgets::IntegerField>(counts.at(i)),
+                         2);
+    (void)row->set_field(std::make_unique<widgets::BitmapField>(icon), 3);
     ASSERT_TRUE(list.add_row(std::move(row)));
   }
   auto order = [&list](std::int32_t field) {
@@ -278,7 +279,7 @@ TEST(ColumnTypesTest, DatesTakeTheLongestFormThatFits) {
                 0);
   }
   auto row = std::make_unique<widgets::Row>();
-  row->set_field(std::make_unique<widgets::DateField>(first), 0);
+  (void)row->set_field(std::make_unique<widgets::DateField>(first), 0);
   widgets::ColumnListView& list = fixture.list();
   ASSERT_TRUE(list.add_row(std::move(row)));
   auto* field = dynamic_cast<widgets::DateField*>(list.row_at(0)->get_field(0));
@@ -342,9 +343,9 @@ TEST(ColumnTypesTest, BitmapsAreAlignedAndLeftOutWhereTheyCannotBe) {
   auto wide = std::make_shared<gfx::Bitmap>(gfx::Rect{0, 0, 20, 10},
                                             gfx::ColorSpace::rgba32);
   auto with = std::make_unique<widgets::Row>();
-  with->set_field(std::make_unique<widgets::BitmapField>(icon), 0);
+  (void)with->set_field(std::make_unique<widgets::BitmapField>(icon), 0);
   auto without = std::make_unique<widgets::Row>();
-  without->set_field(std::make_unique<widgets::BitmapField>(nullptr), 0);
+  (void)without->set_field(std::make_unique<widgets::BitmapField>(nullptr), 0);
   ASSERT_TRUE(list.add_row(std::move(with)));
   ASSERT_TRUE(list.add_row(std::move(without)));
   auto* field =
@@ -410,9 +411,9 @@ TEST(ColumnTypesTest, ValuesChangeInTheirFieldsAndNarrowColumnsStayEmpty) {
   auto* graph = fixture.add(
       std::make_unique<widgets::GraphColumn>("G", 100.0F, 5.0F, 400.0F), 2);
   auto row = std::make_unique<widgets::Row>();
-  row->set_field(std::make_unique<widgets::StringField>("abc"), 0);
-  row->set_field(std::make_unique<widgets::SizeField>(2048), 1);
-  row->set_field(std::make_unique<widgets::IntegerField>(50), 2);
+  (void)row->set_field(std::make_unique<widgets::StringField>("abc"), 0);
+  (void)row->set_field(std::make_unique<widgets::SizeField>(2048), 1);
+  (void)row->set_field(std::make_unique<widgets::IntegerField>(50), 2);
   ASSERT_TRUE(list.add_row(std::move(row)));
   widgets::Row* added = list.row_at(0);
   auto* string_field = dynamic_cast<widgets::StringField*>(added->get_field(0));
@@ -500,9 +501,9 @@ TEST(ColumnTypesTest, EmptyTitlesAndLowRowsDrawWhatFits) {
   auto icon = std::make_shared<gfx::Bitmap>(gfx::Rect{0, 0, 12, 10},
                                             gfx::ColorSpace::rgba32);
   auto row = std::make_unique<widgets::Row>(4.0F);
-  row->set_field(std::make_unique<widgets::StringField>("abc"), 0);
-  row->set_field(std::make_unique<widgets::IntegerField>(50), 1);
-  row->set_field(std::make_unique<widgets::BitmapField>(icon), 2);
+  (void)row->set_field(std::make_unique<widgets::StringField>("abc"), 0);
+  (void)row->set_field(std::make_unique<widgets::IntegerField>(50), 1);
+  (void)row->set_field(std::make_unique<widgets::BitmapField>(icon), 2);
   ASSERT_TRUE(list.add_row(std::move(row)));
   widgets::Field* string_field = list.row_at(0)->get_field(0);
   widgets::SizeField size_field(10);

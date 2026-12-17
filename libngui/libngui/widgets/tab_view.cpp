@@ -196,9 +196,9 @@ void Tab::make_focus(bool focus) { focus_ = focus; }
 
 bool Tab::is_focus() const { return focus_; }
 
-void Tab::set_view(std::unique_ptr<View> view) {
+std::unique_ptr<View> Tab::set_view(std::unique_ptr<View> view) {
   if (view == nullptr || view_ == view.get()) {
-    return;
+    return nullptr;
   }
 
   // NewGUI: the card layout the old view is in, if any
@@ -207,10 +207,13 @@ void Tab::set_view(std::unique_ptr<View> view) {
     cards = dynamic_cast<layout::CardLayout*>(view_->parent()->get_layout());
   }
 
+  // NewGUI: the old view goes back to the caller (API consistency finding
+  // 49; Haiku deleted it)
+  std::unique_ptr<View> old;
   if (owned_view_ != nullptr) {
-    owned_view_.reset();
+    old = std::move(owned_view_);
   } else if (view_ != nullptr) {
-    (void)view_->remove_self();
+    old = view_->remove_self();
   }
 
   view_ = view.get();
@@ -224,7 +227,7 @@ void Tab::set_view(std::unique_ptr<View> view) {
       cards->set_visible_item(index);
     }
     tab_view_->invalidate();
-    return;
+    return old;
   }
 
   owned_view_ = std::move(view);
@@ -233,6 +236,7 @@ void Tab::set_view(std::unique_ptr<View> view) {
     select(tab_view_->container_view());
     tab_view_->invalidate();
   }
+  return old;
 }
 
 View* Tab::view() const { return view_; }

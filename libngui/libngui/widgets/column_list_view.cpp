@@ -134,18 +134,21 @@ const Field* Row::get_field(std::int32_t logical_field_index) const {
   return fields_[static_cast<std::size_t>(logical_field_index)].get();
 }
 
-void Row::set_field(std::unique_ptr<Field> field,
-                    std::int32_t logical_field_index) {
+std::unique_ptr<Field> Row::set_field(std::unique_ptr<Field> field,
+                                      std::int32_t logical_field_index) {
   if (logical_field_index < 0) {
-    return;
+    return nullptr;
   }
 
   const auto index = static_cast<std::size_t>(logical_field_index);
   if (index >= fields_.size()) {
     fields_.resize(index + 1);
   }
-  fields_[index] = std::move(field);
+  // NewGUI: the old field goes back to the caller (API consistency finding
+  // 49; Haiku deleted it)
+  std::unique_ptr<Field> old = std::exchange(fields_[index], std::move(field));
   invalidate();
+  return old;
 }
 
 float Row::height() const { return height_; }
@@ -518,15 +521,19 @@ bool ColumnListView::is_sort_ascending(const Column* column) {
 
 // #pragma mark - status view
 
-void ColumnListView::add_status_view(std::unique_ptr<View> view) {
+std::unique_ptr<View> ColumnListView::add_status_view(
+    std::unique_ptr<View> view) {
   if (view == nullptr) {
-    return;
+    return nullptr;
   }
 
-  (void)remove_status_view();
+  // NewGUI: the old one goes back to the caller, as from every setter of
+  // an owned object (API consistency finding 49; it was destroyed)
+  std::unique_ptr<View> old = remove_status_view();
   view->set_resizing_mode(follow_left_top);
   status_view_ = add_child(std::move(view));
   layout_children();
+  return old;
 }
 
 std::unique_ptr<View> ColumnListView::remove_status_view() {

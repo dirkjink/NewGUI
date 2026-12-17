@@ -131,7 +131,9 @@ class LIBNGUI_EXPORT Separator : public View {
   /// The line's style.
   /// \return Plain, fancy or none.
   [[nodiscard]] BorderStyle border_style() const;
-  /// A label string; empty for none.
+  /// A label string; empty for none. A label view, while there is one, is
+  /// shown in its place; the string stays (GroupBox drops either for the
+  /// other).
   /// \param label The label string, drawn in the bold font; empty for none.
   void set_label(std::string_view label);
   /// A label view, placed at its maximum size by the alignment; nullptr for
