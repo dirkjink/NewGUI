@@ -406,9 +406,9 @@ void ColorControl::attached_to_window() {
 
   adopt_parent_colors();
 
-  red_text_->set_target(this);
-  green_text_->set_target(this);
-  blue_text_->set_target(this);
+  (void)red_text_->set_target(this);
+  (void)green_text_->set_target(this);
+  (void)blue_text_->set_target(this);
 }
 
 void ColorControl::message_received(Message* message) {

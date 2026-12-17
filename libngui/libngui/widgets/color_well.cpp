@@ -98,7 +98,7 @@ class ColorWell::PickerView : public View {
 
   void attached_to_window() override {
     View::attached_to_window();
-    control_->set_target(well_);
+    (void)control_->set_target(well_);  // both attached now
   }
 
   void detached_from_window() override {

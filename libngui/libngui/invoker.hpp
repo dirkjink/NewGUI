@@ -61,13 +61,17 @@ class LIBNGUI_EXPORT Invoker {
   /// Sets the target.
   /// \param target The messenger the message is sent to from now on.
   void set_target(Messenger target);
-  /// Targets \a handler, as Messenger(handler, looper).
+  /// Targets \a handler, as Messenger::set_to() (Haiku's
+  /// BInvoker::SetTarget(), which returns a status_t).
   /// \param handler The handler to target; nullptr targets the preferred
   /// handler of \a looper.
   /// \param looper The looper whose preferred handler is targeted if
-  /// \a handler is nullptr. The target is invalid if neither is in a
-  /// looper.
-  void set_target(const Handler* handler, const Looper* looper = nullptr);
+  /// \a handler is nullptr; if both are given, \a handler must be in it.
+  /// \return Nothing; ErrorCode::invalid_argument, the target then invalid,
+  /// if neither is in a looper or \a handler is in another one than
+  /// \a looper.
+  [[nodiscard]] std::expected<void, Error> set_target(
+      const Handler* handler, const Looper* looper = nullptr);
   /// The target.
   /// \return The messenger the message is sent to; an invalid messenger if
   /// no target was set.

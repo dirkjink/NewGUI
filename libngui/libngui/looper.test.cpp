@@ -495,4 +495,62 @@ TEST(LooperTest,
           "second:" + std::to_string(ask), "first:" + std::to_string(answer)}));
 }
 
+TEST(LooperTest, CallsFromAnotherThreadAreIgnored) {
+  // What is tested: On a running looper, from the test thread (not the
+  //   looper's): lock(), post_message(), add_common_filter(), add_handler(),
+  //   set_preferred_handler(), the looper's own add_filter() and
+  //   set_next_handler() as a handler, and quit(); in a debug build lock()
+  //   alone.
+  // Success criteria: In a release build none of them changes anything:
+  //   lock() returns false, post_message() returns invalid_argument, the
+  //   filters and the handler are not added, the preferred and the next
+  //   handler stay, and the looper still answers a message after quit().
+  //   In a debug build lock() from another thread fails its assertion.
+  // Why it matters: These belong to the looper's thread (ADR-019). In a
+  //   release build some of them asserted and carried on, a data race with
+  //   the looper's dispatch; a programming error is now ignored the same way
+  //   everywhere (ADR-138, API consistency finding 7).
+  //
+  // Given
+  auto record = std::make_shared<LooperRecord>();
+  auto owned = std::make_unique<RecordingLooper>(record);
+  Looper* const looper = owned.get();
+  const Messenger messenger = *Looper::run(std::move(owned));
+  Handler* const next = looper->next_handler();
+
+#ifdef NDEBUG
+  Handler handler("handler");
+
+  // When
+  const bool locked = looper->lock();
+  const auto posted = looper->post_message(marker);
+  MessageFilter* const filter =
+      looper->add_common_filter(std::make_unique<MessageFilter>(marker));
+  looper->add_handler(&handler);
+  looper->set_preferred_handler(nullptr);
+  MessageFilter* const own_filter =
+      looper->add_filter(std::make_unique<MessageFilter>(marker));
+  looper->set_next_handler(nullptr);
+  looper->quit();
+
+  // Then
+  EXPECT_FALSE(locked);
+  ASSERT_FALSE(posted.has_value());
+  EXPECT_EQ(posted.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(filter, nullptr);
+  EXPECT_TRUE(looper->common_filter_list().empty());
+  EXPECT_EQ(handler.looper(), nullptr);
+  EXPECT_EQ(own_filter, nullptr);
+  EXPECT_TRUE(looper->filter_list().empty());
+  EXPECT_EQ(looper->next_handler(), next);
+  ASSERT_TRUE(messenger.send_message(marker).has_value());
+  EXPECT_TRUE(record->wait_for(1));
+#else
+  // When / Then
+  EXPECT_DEATH((void)looper->lock(), "from another thread");
+#endif
+  (void)next;
+  quit_and_wait(messenger);
+}
+
 }  // namespace
