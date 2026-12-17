@@ -516,10 +516,11 @@ TEST(LooperTest, CallsFromAnotherThreadAreIgnored) {
   auto owned = std::make_unique<RecordingLooper>(record);
   Looper* const looper = owned.get();
   const Messenger messenger = *Looper::run(std::move(owned));
-  Handler handler("handler");
   Handler* const next = looper->next_handler();
 
 #ifdef NDEBUG
+  Handler handler("handler");
+
   // When
   const bool locked = looper->lock();
   const auto posted = looper->post_message(marker);
