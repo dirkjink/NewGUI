@@ -207,6 +207,41 @@ TEST(RemoteControlTest, ItIsOffUntilAsked) {
   EXPECT_EQ(connected.error().code, ErrorCode::not_found);
 }
 
+TEST(RemoteControlTest, AFailedMoveKeepsWhatListens) {
+  // What is tested: enable_remote_control() a second time with the same
+  //   directory, then with a directory whose socket path is too long to
+  //   listen at.
+  // Success criteria: The same directory gives the same path again (with a
+  //   new token, ConnectionsNeedTheToken); the failing call returns an
+  //   error, and the socket still listens: remote_control_path() names it
+  //   and a client connects.
+  // Why it matters: A second call destroyed the running server before it
+  //   started the new one, so a failure left remote control off without
+  //   telling the caller (API consistency finding 10).
+  //
+  // Given
+  const TestEnvironment environment;
+  const TemporaryDirectory directory;
+  Application app(signature);
+  const auto path = app.enable_remote_control(directory.path());
+  ASSERT_TRUE(path.has_value()) << path.error().message;
+
+  // When
+  const auto again = app.enable_remote_control(directory.path());
+  const auto failed =
+      app.enable_remote_control(directory.path() / std::string(200, 'd'));
+  const std::filesystem::path listening = app.remote_control_path();
+  auto client = remote::Client::connect(*path);
+  app.disable_remote_control();
+
+  // Then
+  ASSERT_TRUE(again.has_value()) << again.error().message;
+  EXPECT_EQ(*again, *path);
+  EXPECT_FALSE(failed.has_value());
+  EXPECT_EQ(listening, *path);
+  EXPECT_TRUE(client.has_value());
+}
+
 TEST(RemoteControlTest, AClientScriptsTheApplication) {
   // What is tested: A client connected to the socket of a running
   // application with a window: get the title of Window 0, set and get the
