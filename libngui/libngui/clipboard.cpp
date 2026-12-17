@@ -82,6 +82,9 @@ std::uint32_t Clipboard::system_count() const {
 }
 
 bool Clipboard::lock() {
+  // NewGUI: a nested lock keeps the content the outer holder may be filling;
+  // Haiku fetches it again and drops what was not committed.
+  const bool nested = lock_.is_locked();
   // NewGUI: the thread that holds the lock may be waiting for the main
   // thread, in clipboard() or set_clipboard() of a platform that runs them
   // there; Locker goes on with that work while the main thread waits.
@@ -89,7 +92,9 @@ bool Clipboard::lock() {
     return false;
   }
 
-  download_from_system();
+  if (!nested) {
+    download_from_system();
+  }
   return true;
 }
 
@@ -158,31 +163,31 @@ void Clipboard::download_from_system() {
 }
 
 std::expected<void, Error> Clipboard::upload_to_system() {
-  {
-    const std::scoped_lock guard(store_->lock);
-    store_->data = data_;
-    store_->count++;
-    count_ = store_->count;
-  }
-
+  // NewGUI: the window system first, then the process; a failure leaves
+  // both as they were, instead of a commit within the process that reports
+  // an error.
   const details::PlatformUse use;
   platform::extension::Platform* platform =
       name_ == system_name ? use.get() : nullptr;
-  if (platform == nullptr) {
-    return {};
-  }
-
-  platform::extension::ClipboardData data;
-  for (const FieldInfo& field : data_.fields(TypeCode::mime)) {
-    if (auto bytes = data_.find_data(field.name, TypeCode::mime)) {
-      data.emplace_back(field.name,
-                        std::vector<std::byte>(bytes->begin(), bytes->end()));
+  if (platform != nullptr) {
+    platform::extension::ClipboardData data;
+    for (const FieldInfo& field : data_.fields(TypeCode::mime)) {
+      if (auto bytes = data_.find_data(field.name, TypeCode::mime)) {
+        data.emplace_back(field.name,
+                          std::vector<std::byte>(bytes->begin(), bytes->end()));
+      }
+    }
+    if (auto result = platform->set_clipboard(data);
+        !result.has_value() &&
+        result.error().code != ErrorCode::not_supported) {
+      return result;
     }
   }
-  if (auto result = platform->set_clipboard(data);
-      !result.has_value() && result.error().code != ErrorCode::not_supported) {
-    return result;
-  }
+
+  const std::scoped_lock guard(store_->lock);
+  store_->data = data_;
+  store_->count++;
+  count_ = store_->count;
   return {};
 }
 
