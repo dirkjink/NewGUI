@@ -65,13 +65,15 @@ std::string contents(const std::filesystem::path& path) {
 }
 
 TEST(SnapshotTest, FileNamesFollowTheSpecification) {
-  // What is tested: SnapshotKey::file_name() for full keys, fractional
-  // scales and the defaults.
+  // What is tested: SnapshotKey::file_name() and SnapshotKey::path() for
+  // full keys, fractional scales and the defaults.
   // Success criteria: `<name>.<look>.<backend>.<scale>x.<extension>`:
   // "Button.be.skia.2x.png", "1.5x" for 1.5, "none" for an unset look or
-  // backend.
+  // backend; the path puts it in the directory of its look,
+  // "be/Button.be.skia.2x.png" and "none/List.none.none.1x.txt".
   // Why it matters: The naming of specification 20.5 keeps one reference
-  // per combination of look, backend and scale (the matrix of 18.7).
+  // per combination of look, backend and scale (the matrix of 18.7); a
+  // directory per look keeps a look's references together.
   //
   // When / Then
   EXPECT_EQ((SnapshotKey{"Button", "be", "skia", 2}).file_name("png"),
@@ -79,6 +81,10 @@ TEST(SnapshotTest, FileNamesFollowTheSpecification) {
   EXPECT_EQ((SnapshotKey{"Button", "be", "skia", 1.5F}).file_name("png"),
             "Button.be.skia.1.5x.png");
   EXPECT_EQ((SnapshotKey{"List"}).file_name("txt"), "List.none.none.1x.txt");
+  EXPECT_EQ((SnapshotKey{"Button", "be", "skia", 2}).path("png"),
+            std::filesystem::path("be") / "Button.be.skia.2x.png");
+  EXPECT_EQ((SnapshotKey{"List"}).path("txt"),
+            std::filesystem::path("none") / "List.none.none.1x.txt");
 }
 
 TEST(SnapshotTest, ImageSnapshotsFailUpdateAndMatch) {
@@ -104,7 +110,7 @@ TEST(SnapshotTest, ImageSnapshotsFailUpdateAndMatch) {
   Image nearly = image;
   nearly.set(1, 1, {.r = 250, .g = 255, .b = 255, .a = 255});
   const std::filesystem::path reference =
-      snapshots.settings.reference_directory / "Box.be.skia.1x.png";
+      snapshots.settings.reference_directory / "be" / "Box.be.skia.1x.png";
   const std::filesystem::path report =
       snapshots.settings.report_directory / "Box.be.skia.1x.html";
 
@@ -150,6 +156,60 @@ TEST(SnapshotTest, ImageSnapshotsFailUpdateAndMatch) {
   EXPECT_EQ(contents(reference), before);
 }
 
+TEST(SnapshotTest, AReferenceOutsideItsLooksDirectoryIsPointedOut) {
+  // What is tested: check_image_snapshot() and check_text_snapshot() for
+  //   a key of the look "be" whose references lie directly in the
+  //   reference directory, as the test kit kept them before the
+  //   directories per look; then the same with no reference anywhere.
+  // Success criteria: Both fail, as no reference is in "be/"; the message
+  //   names the file found and where to move it ("be/Box.be.skia.1x.png",
+  //   "be/Box.be.dump.1x.txt"). Without any reference, the message has no
+  //   such note.
+  // Why it matters: References of an older layout would otherwise only be
+  //   "missing"; the note says what to do with them.
+  //
+  // Given
+  const TemporarySnapshots snapshots("flat");
+  const SnapshotKey key{
+      .name = "Box", .look = "be", .backend = "skia", .scale = 1};
+  const SnapshotKey text_key{
+      .name = "Box", .look = "be", .backend = "dump", .scale = 1};
+  const SnapshotKey elsewhere{
+      .name = "Other", .look = "be", .backend = "skia", .scale = 1};
+  const Image image(4, 4, {.r = 255, .g = 255, .b = 255, .a = 255});
+  std::filesystem::create_directories(snapshots.settings.reference_directory);
+  ASSERT_TRUE(write_png(image, snapshots.settings.reference_directory /
+                                   key.file_name("png"))
+                  .has_value());
+  {
+    std::ofstream file(
+        snapshots.settings.reference_directory / text_key.file_name("txt"),
+        std::ios::binary);
+    file << "text\n";
+  }
+
+  // When
+  const SnapshotResult flat_image =
+      check_image_snapshot(snapshots.settings, key, image);
+  const SnapshotResult flat_text =
+      check_text_snapshot(snapshots.settings, text_key, "txt", "text\n");
+  const SnapshotResult missing =
+      check_image_snapshot(snapshots.settings, elsewhere, image);
+
+  // Then
+  EXPECT_EQ(flat_image.outcome, SnapshotOutcome::failed);
+  EXPECT_NE(flat_image.message.find("move it to be/Box.be.skia.1x.png"),
+            std::string::npos)
+      << flat_image.message;
+  EXPECT_EQ(flat_text.outcome, SnapshotOutcome::failed);
+  EXPECT_NE(flat_text.message.find("move it to be/Box.be.dump.1x.txt"),
+            std::string::npos)
+      << flat_text.message;
+  EXPECT_EQ(missing.outcome, SnapshotOutcome::failed);
+  EXPECT_EQ(missing.message.find("move it"), std::string::npos)
+      << missing.message;
+}
+
 TEST(SnapshotTest, TextSnapshotsShowALineDiff) {
   // What is tested: check_text_snapshot() with a missing reference, update,
   // a reference with CR LF line ends, and a changed text with characters
@@ -169,7 +229,7 @@ TEST(SnapshotTest, TextSnapshotsShowALineDiff) {
       .name = "List", .look = "be", .backend = "dump", .scale = 1};
   const std::string text = "first\nsecond\nthird\n";
   const std::filesystem::path reference =
-      snapshots.settings.reference_directory / "List.be.dump.1x.txt";
+      snapshots.settings.reference_directory / "be" / "List.be.dump.1x.txt";
 
   // When / Then
   EXPECT_EQ(check_text_snapshot(snapshots.settings, key, "txt", text).outcome,
@@ -343,24 +403,23 @@ TEST(SnapshotTest, BrokenFilesAndDirectoriesAreReported) {
       .name = "Broken", .look = "be", .backend = "skia", .scale = 1};
   const Image image(4, 4, {.r = 255, .g = 255, .b = 255, .a = 255});
   const Image large(300, 2, {.r = 0, .g = 0, .b = 255, .a = 255});
-  std::filesystem::create_directories(snapshots.settings.reference_directory);
+  std::filesystem::create_directories(snapshots.settings.reference_directory /
+                                      key.look);
   {
-    std::ofstream file(
-        snapshots.settings.reference_directory / key.file_name("png"),
-        std::ios::binary);
+    std::ofstream file(snapshots.settings.reference_directory / key.path("png"),
+                       std::ios::binary);
     file << "no PNG";
   }
   {
-    std::ofstream file(
-        snapshots.settings.reference_directory / key.file_name("txt"),
-        std::ios::binary);
+    std::ofstream file(snapshots.settings.reference_directory / key.path("txt"),
+                       std::ios::binary);
     file << "a\rb\n";
   }
   SnapshotSettings update = snapshots.settings;
   update.update = true;
   SnapshotSettings no_report = snapshots.settings;
   no_report.report_directory =
-      snapshots.settings.reference_directory / key.file_name("png");
+      snapshots.settings.reference_directory / key.path("png");
   SnapshotSettings no_references = update;
   no_references.reference_directory = no_report.report_directory;
   std::string long_text;

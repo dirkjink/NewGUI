@@ -262,8 +262,9 @@ checked in.
   `<libngui/test/gtest.hpp>`: `LIBNGUI_EXPECT_LIST_SNAPSHOT` compares the dump of a
   DisplayList, `LIBNGUI_EXPECT_IMAGE_SNAPSHOT` a rendered image with the tolerances
   of 21.2 (`Tolerance::exact()`, `anti_aliased()`, `gradient()`, `text()`).
-  The references are in `libngui/tests/snapshots/` as
-  `<TestSuite>_<Name>.<Look>.<Backend>.<scale>x.<extension>`. A failed
+  The references are in `libngui/tests/snapshots/<Look>/` as
+  `<TestSuite>_<Name>.<Look>.<Backend>.<scale>x.<extension>`, one directory
+  per look (`none/` for snapshots without a look). A failed
   comparison writes an HTML report to `build/<preset>/snapshot-report/`, in
   CI the artifact `snapshot-report-<job>`.
   - New or changed references: `NGUI_UPDATE_SNAPSHOTS=1 ctest --preset

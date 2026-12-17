@@ -79,6 +79,7 @@
 #include <libngui/widgets/spinner.hpp>
 #include <libngui/widgets/status_bar.hpp>
 #include <libngui/widgets/string_item.hpp>
+#include <libngui/widgets/switch.hpp>
 #include <libngui/widgets/tab_view.hpp>
 #include <libngui/widgets/text_field.hpp>
 #include <libngui/widgets/text_view.hpp>
@@ -1461,6 +1462,73 @@ TEST(TextSkiaTest, SpinnersMatchTheirSnapshots) {
       const auto image = render_to_image(backend, *list, scale);
       ASSERT_TRUE(image.has_value()) << image.error().message;
       LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "Spinners",
+                                    {.look = look,
+                                     .backend = "skia",
+                                     .scale = scale,
+                                     .tolerance = Tolerance::text()});
+    }
+  }
+  text::TextSystem::set_default(nullptr);
+}
+
+TEST(TextSkiaTest, SwitchesMatchTheirSnapshots) {
+  // What is tested: A view of 200 × 125 on the panel background in a
+  //   window, in each look (be, haiku, flat), with switches of 180 × 24:
+  //   "Wi-Fi" off, "Bluetooth" on, "Airplane mode" disabled and off,
+  //   "Location" disabled and on ("Switches"); recorded with the bundled
+  //   fonts, rendered by Skia at scale 1 and 2.
+  // Success criteria: Within the text tolerance of 21.2: each switch at
+  //   the look's size (switch_size()) with its label after it; on, the
+  //   knob is at the right on the filled track, off at the left; disabled,
+  //   switch and label are dimmed.
+  // Why it matters: Switch is NewGUI's own control (18.14), drawn by the
+  //   shared draw_switch() from the slider of each look; no other test
+  //   pins how it looks.
+  //
+  // Given
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
+
+  for (const char* look : {"be", "haiku", "flat"}) {
+    const test::ScopedLook scoped(look);
+    Window window({0, 0, 240, 160}, "switches");
+    View& form = *window.add_child(
+        std::make_unique<View>(gfx::Rect{0, 0, 200, 125}, "form",
+                               follow_left_top, ViewFlag::will_draw));
+    form.set_view_color(
+        look::Palette::get_default().get(look::ColorRole::panel_background));
+    const auto add_switch = [&form](const char* label, float top,
+                                    std::int32_t value, bool enabled) {
+      auto made = std::make_unique<widgets::Switch>(
+          gfx::Rect{10, top, 190, top + 24}, label, label, nullptr);
+      made->set_value(value);
+      made->set_enabled(enabled);
+      (void)form.add_child(std::move(made));
+    };
+    add_switch("Wi-Fi", 5, widgets::control_off, true);
+    add_switch("Bluetooth", 35, widgets::control_on, true);
+    add_switch("Airplane mode", 65, widgets::control_off, false);
+    add_switch("Location", 95, widgets::control_on, false);
+    form.layout(false);
+
+    // When
+    const gfx::Rect bounds = form.bounds();
+    Canvas canvas({0, 0, bounds.width(), bounds.height()});
+    canvas.fill_rect({0, 0, bounds.width(), bounds.height()},
+                     gfx::Paint{.color = look::Palette::get_default().get(
+                                    look::ColorRole::panel_background)});
+    canvas.draw_list(record_tree(form, *text), {0, 0});
+    const DisplayListRef list = canvas.finish();
+
+    // Then
+    for (const float scale : {1.0F, 2.0F}) {
+      SkiaBackend backend;
+      for (const text::FontFile& font : text->fonts()) {
+        ASSERT_TRUE(backend.add_font(font.id, font.data));
+      }
+      const auto image = render_to_image(backend, *list, scale);
+      ASSERT_TRUE(image.has_value()) << image.error().message;
+      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "Switches",
                                     {.look = look,
                                      .backend = "skia",
                                      .scale = scale,

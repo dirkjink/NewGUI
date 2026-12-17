@@ -69,6 +69,21 @@ bool make_directory(const std::filesystem::path& directory) {
   return !error;
 }
 
+// A note for a reference that lies where the test kit kept references before
+// the directories per look, so that a missing one is found again.
+std::string flat_hint(const SnapshotSettings& settings, const SnapshotKey& key,
+                      std::string_view extension) {
+  std::error_code error;
+  if (!std::filesystem::exists(
+          settings.reference_directory / key.file_name(extension), error)) {
+    return {};
+  }
+  return " (" + key.file_name(extension) +
+         " lies directly in the reference directory; references are kept in "
+         "a directory per look now: move it to " +
+         key.path(extension).generic_string() + ")";
+}
+
 SnapshotResult updated(const std::filesystem::path& reference, bool written) {
   if (!written) {
     return {.outcome = SnapshotOutcome::failed,
@@ -184,6 +199,10 @@ std::string SnapshotKey::file_name(std::string_view extension) const {
   return stem(*this) + "." + std::string(extension);
 }
 
+std::filesystem::path SnapshotKey::path(std::string_view extension) const {
+  return std::filesystem::path(look) / file_name(extension);
+}
+
 bool SnapshotResult::passed() const {
   return outcome != SnapshotOutcome::failed;
 }
@@ -192,7 +211,7 @@ SnapshotResult check_image_snapshot(const SnapshotSettings& settings,
                                     const SnapshotKey& key, const Image& actual,
                                     const Tolerance& tolerance) {
   const std::filesystem::path reference =
-      settings.reference_directory / key.file_name("png");
+      settings.reference_directory / key.path("png");
   std::optional<Image> expected;
   // no exception for a directory that cannot be read: it has no reference
   std::error_code error;
@@ -230,10 +249,12 @@ SnapshotResult check_image_snapshot(const SnapshotSettings& settings,
     const std::filesystem::path report =
         details::write_image_report(settings.report_directory, stem(key),
                                     nullptr, actual, nullptr, "no reference");
-    return failed("no reference " + reference.string(), report);
+    return failed(
+        "no reference " + reference.string() + flat_hint(settings, key, "png"),
+        report);
   }
 
-  return updated(reference, make_directory(settings.reference_directory) &&
+  return updated(reference, make_directory(reference.parent_path()) &&
                                 write_png(actual, reference).has_value());
 }
 
@@ -242,7 +263,7 @@ SnapshotResult check_text_snapshot(const SnapshotSettings& settings,
                                    std::string_view extension,
                                    std::string_view actual) {
   const std::filesystem::path reference =
-      settings.reference_directory / key.file_name(extension);
+      settings.reference_directory / key.path(extension);
   const std::optional<std::string> expected = read_text(reference);
   if (expected.has_value() && *expected == actual) {
     return {.outcome = SnapshotOutcome::matched,
@@ -255,10 +276,11 @@ SnapshotResult check_text_snapshot(const SnapshotSettings& settings,
         expected.has_value() ? &*expected : nullptr, actual);
     return failed(expected.has_value()
                       ? key.file_name(extension) + ": the text differs"
-                      : "no reference " + reference.string(),
+                      : "no reference " + reference.string() +
+                            flat_hint(settings, key, extension),
                   report);
   }
-  return updated(reference, make_directory(settings.reference_directory) &&
+  return updated(reference, make_directory(reference.parent_path()) &&
                                 write_text(reference, actual));
 }
 

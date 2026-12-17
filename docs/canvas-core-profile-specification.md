@@ -1071,7 +1071,7 @@ LIBNGUI_EXPECT_IMAGE_SNAPSHOT(w, "settings_after_input");
 | **SVG** | output of the SVG export backend (19.3) | `LIBNGUI_EXPECT_SVG_SNAPSHOT` |
 | **Image** | PNG via `Window::snapshot` (19.1) with the tolerances from 21.2 | `LIBNGUI_EXPECT_IMAGE_SNAPSHOT` |
 
-- Reference files are stored following the pattern `<testname>.<look>.<backend>.<scale>.<ext>`.
+- Reference files are stored following the pattern `<look>/<testname>.<look>.<backend>.<scale>.<ext>`: one directory per look, `none` for snapshots without a look. The look stays in the file name, so a file keeps saying what it is outside its directory (reports, artifacts).
 - `--update-snapshots` (or `NGUI_UPDATE_SNAPSHOTS=1`) adopts the current results as new references.
 - If a comparison fails, an HTML report is produced with reference, result and difference image or text diff.
 
