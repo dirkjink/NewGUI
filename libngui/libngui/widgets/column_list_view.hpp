@@ -349,10 +349,10 @@ class LIBNGUI_EXPORT Column {
 /// click there fits it), a title off the titles to hide its column, and opens
 /// the menu of columns with a secondary click on the titles.
 ///
-/// Each change of the selection calls selection_changed(), which sends the
-/// selection message; invoking calls item_invoked(), which sends the invocation
-/// message, both with "when" and "source". Messages go to the window unless a
-/// target is set.
+/// Each change of the selection calls the hook selection_changed(), then
+/// sends the selection message (NewGUI: the hook sent it); invoking calls
+/// item_invoked(), which sends the invocation message, both with "when" and
+/// "source". Messages go to the window unless a target is set.
 ///
 /// Coordinates of rows and columns (row_at(), column_at(), get_row_rect(),
 /// get_field_rect()) are those of scroll_view(), the view the rows are drawn
@@ -501,9 +501,11 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// \return The next selected row; nullptr if there is none, or if
   /// \a last_selected is not shown.
   Row* current_selection(Row* last_selected = nullptr) const;
-  /// Hook: the selection changed; sends the selection message.
+  /// Hook: the selection changed. Does nothing; the selection message is
+  /// sent after it, whether an override calls it or not (NewGUI: it sent the
+  /// message).
   virtual void selection_changed();
-  /// The message selection_changed() sends.
+  /// The message sent after each change of the selection.
   /// \param message The message, taken over; nullptr for none.
   virtual void set_selection_message(std::unique_ptr<Message> message);
   /// The selection message, or nullptr.

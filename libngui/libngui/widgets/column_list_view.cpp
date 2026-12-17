@@ -445,11 +445,7 @@ Row* ColumnListView::current_selection(Row* last_selected) const {
   return nullptr;
 }
 
-void ColumnListView::selection_changed() {
-  if (selection_message_ != nullptr) {
-    (void)invoke(selection_message_.get());
-  }
-}
+void ColumnListView::selection_changed() {}
 
 void ColumnListView::set_selection_message(std::unique_ptr<Message> message) {
   selection_message_ = std::move(message);
@@ -2118,7 +2114,13 @@ bool ColumnListView::select_range(Row* from, Row* to, bool extend) {
 
 void ColumnListView::notify_selection() {
   row_view_->invalidate();
+  // NewGUI: the hook is a hook only and the message is sent after it, as
+  // in ListView (ADR-140, API consistency finding 52); the hook sent it,
+  // so an override that did not call the base dropped it
   selection_changed();
+  if (selection_message_ != nullptr) {
+    (void)invoke(selection_message_.get());
+  }
 }
 
 void ColumnListView::click_row(Row* row, ModifierFlags modifiers) {
