@@ -778,9 +778,12 @@ void SkiaBackend::Data::draw_image(SkCanvas* canvas, const Op& op,
                                    const Transform& transform,
                                    const SkMatrix& matrix) {
   const auto& record = op.as<ImageRecord>();
-  const ImageHandle resource =
+  const std::optional<ImageHandle> resource =
       ImageRegistry::get_default().backend_image(record.image, *owner);
-  const sk_sp<SkImage> image = image_of(resource);
+  if (!resource.has_value()) {
+    return;
+  }
+  const sk_sp<SkImage> image = image_of(*resource);
   if (!image) {
     return;
   }

@@ -778,7 +778,7 @@ DisplayList::Iterator DisplayList::Iterator::operator++(int) {
 
 DisplayList::~DisplayList() {
   for (const ImageHandle image : retained_images_) {
-    ImageRegistry::get_default().release(image);
+    (void)ImageRegistry::get_default().release(image);
   }
 }
 
@@ -787,7 +787,7 @@ void DisplayList::retain_images() {
   // handles of another process, which this process may hand out later for
   // other images.
   for (const ImageHandle image : images_) {
-    if (ImageRegistry::get_default().retain(image)) {
+    if (ImageRegistry::get_default().retain(image).has_value()) {
       retained_images_.push_back(image);
     }
   }

@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <expected>
 #include <limits>
+#include <optional>
 #include <span>
 #include <utility>
 #include <vector>
@@ -390,7 +391,7 @@ TEST(BitmapTest, TheImageFollowsThePixels) {
     EXPECT_EQ(registry.reference_count(first), 1U);
     EXPECT_EQ(registry.pixel_size(first), (gfx::Size{3, 2}));
     bitmap.bits()[0] = 0xff;
-    EXPECT_EQ(registry.reference_count(first), 0U);
+    EXPECT_EQ(registry.reference_count(first), std::nullopt);
     last = bitmap.image();
     EXPECT_NE(last, first);
     const gfx::Bitmap copy(bitmap);
@@ -399,8 +400,8 @@ TEST(BitmapTest, TheImageFollowsThePixels) {
     EXPECT_NE(copied, last);
     EXPECT_EQ(registry.reference_count(copied), 1U);
   }
-  EXPECT_EQ(registry.reference_count(last), 0U);
-  EXPECT_EQ(registry.reference_count(copied), 0U);
+  EXPECT_EQ(registry.reference_count(last), std::nullopt);
+  EXPECT_EQ(registry.reference_count(copied), std::nullopt);
 }
 
 TEST(BitmapTest, MovingTakesThePixelsAndTheImage) {
@@ -438,7 +439,7 @@ TEST(BitmapTest, MovingTakesThePixelsAndTheImage) {
   third = std::move(moved);
 
   // Then
-  EXPECT_EQ(registry.reference_count(third_image), 0U);
+  EXPECT_EQ(registry.reference_count(third_image), std::nullopt);
   EXPECT_EQ(third.image(), image);
   EXPECT_EQ(registry.reference_count(image), 1U);
   // the moved-from state is tested
@@ -477,7 +478,7 @@ TEST(BitmapTest, CopyAssignmentCopiesThePixelsButNotTheImage) {
   EXPECT_EQ(target.color_space(), gfx::ColorSpace::rgb32);
   EXPECT_EQ(target.bytes_per_row(), 12);
   EXPECT_EQ(std::as_const(target).bits()[0], 0xff);
-  EXPECT_EQ(registry.reference_count(old_image), 0U);
+  EXPECT_EQ(registry.reference_count(old_image), std::nullopt);
   const gfx::ImageHandle copied_image = target.image();
   EXPECT_NE(copied_image, 0U);
   EXPECT_NE(copied_image, source_image);

@@ -749,9 +749,12 @@ void Blend2DBackend::Data::draw_lines(const Op& op,
 void Blend2DBackend::Data::draw_image(const Op& op,
                                       const Transform& transform) {
   const auto& record = op.as<ImageRecord>();
-  const ImageHandle resource =
+  const std::optional<ImageHandle> resource =
       ImageRegistry::get_default().backend_image(record.image, *owner);
-  const BLImage image = image_of(resource);
+  if (!resource.has_value()) {
+    return;
+  }
+  const BLImage image = image_of(*resource);
   if (image.empty()) {
     return;
   }

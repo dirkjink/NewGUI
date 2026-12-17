@@ -297,7 +297,7 @@ TEST(SkiaGpuTest, TextAndImagesLookAsOnTheCpu) {
   canvas.draw_image(image, {0, 0, 32, 32}, {44, 46, 108, 94});
   canvas.draw_image(image, {0, 0, 32, 32}, {116, 48, 148, 80}, 0.5F);
   const DisplayListRef list = canvas.finish();
-  registry.release(image);
+  (void)registry.release(image);
 
   for (const float scale : {1.0F, 2.0F}) {
     // Given

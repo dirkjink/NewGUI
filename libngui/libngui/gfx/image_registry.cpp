@@ -60,35 +60,42 @@ std::expected<ImageHandle, Error> ImageRegistry::add(
   return handle;
 }
 
-bool ImageRegistry::retain(ImageHandle image) {
+// NewGUI: a lookup that misses is std::nullopt, an action on an unknown
+// handle not_found (API consistency finding 57)
+std::expected<void, Error> ImageRegistry::retain(ImageHandle image) {
   const std::scoped_lock lock(lock_);
   const auto found = images_.find(image);
   if (found == images_.end()) {
-    return false;
+    return failure(ErrorCode::not_found, "no such image");
   }
   found->second.references++;
-  return true;
+  return {};
 }
 
-void ImageRegistry::release(ImageHandle image) {
+std::expected<void, Error> ImageRegistry::release(ImageHandle image) {
   const std::scoped_lock lock(lock_);
   const auto found = images_.find(image);
   if (found == images_.end()) {
-    return;
+    return failure(ErrorCode::not_found, "no such image");
   }
   if (--found->second.references > 0) {
-    return;
+    return {};
   }
   for (const auto& [backend, resource] : found->second.resources) {
     backend->release_image(resource);
   }
   images_.erase(found);
+  return {};
 }
 
-std::uint32_t ImageRegistry::reference_count(ImageHandle image) const {
+std::optional<std::uint32_t> ImageRegistry::reference_count(
+    ImageHandle image) const {
   const std::scoped_lock lock(lock_);
   const auto found = images_.find(image);
-  return found == images_.end() ? 0 : found->second.references;
+  if (found == images_.end()) {
+    return std::nullopt;
+  }
+  return found->second.references;
 }
 
 std::optional<Size> ImageRegistry::pixel_size(ImageHandle image) const {
@@ -111,12 +118,12 @@ std::optional<std::vector<std::uint8_t>> ImageRegistry::pixels(
   return found->second.rgba;
 }
 
-ImageHandle ImageRegistry::backend_image(ImageHandle image,
-                                         extension::Backend& backend) {
+std::optional<ImageHandle> ImageRegistry::backend_image(
+    ImageHandle image, extension::Backend& backend) {
   const std::scoped_lock lock(lock_);
   const auto found = images_.find(image);
   if (found == images_.end()) {
-    return 0;
+    return std::nullopt;
   }
 
   Image& entry = found->second;
@@ -133,9 +140,10 @@ ImageHandle ImageRegistry::backend_image(ImageHandle image,
       .stride = static_cast<std::size_t>(entry.width) * 4,
       .bytes = entry.rgba};
   const ImageHandle resource = backend.create_image(pixels);
-  if (resource != 0) {
-    entry.resources.emplace_back(&backend, resource);
+  if (resource == 0) {
+    return std::nullopt;
   }
+  entry.resources.emplace_back(&backend, resource);
   return resource;
 }
 

@@ -127,7 +127,7 @@ TEST(PdfDocumentTest, AnExportLooksAsOnTheScreen) {
   const Image page = pdf.has_value() ? raster(*pdf, 96) : Image{};
   const std::string words = pdf.has_value() ? text_of(*pdf) : std::string();
   const auto reference = render_to_image(cpu, *list);
-  ImageRegistry::get_default().release(picture);
+  (void)ImageRegistry::get_default().release(picture);
 
   // Then
   ASSERT_TRUE(pdf.has_value()) << pdf.error().message;

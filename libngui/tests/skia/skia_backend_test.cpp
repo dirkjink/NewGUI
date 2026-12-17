@@ -356,7 +356,7 @@ TEST(SkiaBackendTest, ImagesComeFromTheRegistry) {
   canvas.draw_image(image, {0, 0, 2, 2}, {0, 0, 2, 2});
   canvas.draw_image(image, {0, 0, 2, 2}, {4, 0, 6, 2}, 0.5F);
   DisplayListRef list = canvas.finish();
-  registry.release(image);
+  (void)registry.release(image);
 
   // When
   {
@@ -370,7 +370,7 @@ TEST(SkiaBackendTest, ImagesComeFromTheRegistry) {
     EXPECT_TRUE(near(rendered.at(4, 0), {255, 128, 128, 255}, 1));
   }
   list.reset();
-  EXPECT_EQ(registry.reference_count(image), 0U);
+  EXPECT_EQ(registry.reference_count(image), std::nullopt);
 }
 
 TEST(SkiaBackendTest, PngsOfBitmapsAwayFromTheOriginKeepEveryPixel) {
@@ -760,13 +760,13 @@ TEST(SkiaBackendTest, ImagesThatAreGoneOrScaled) {
   }
   const Image drawn = Image::from_cpu_pixels(*drawn_pixels);
   list.reset();
-  registry.release(image);
+  (void)registry.release(image);
 
   // Then
   EXPECT_EQ(drawn.at(0, 0), (Rgba8{255, 255, 255, 255}));
   EXPECT_EQ(drawn.at(5, 1), (Rgba8{255, 0, 0, 255}));
   EXPECT_EQ(drawn.at(9, 2), (Rgba8{255, 0, 0, 255}));
-  EXPECT_EQ(registry.reference_count(image), 0U);
+  EXPECT_EQ(registry.reference_count(image), std::nullopt);
 }
 
 TEST(SkiaBackendTest, SurfacesSurviveMisuse) {
