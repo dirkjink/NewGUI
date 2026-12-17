@@ -426,7 +426,8 @@ Some findings compare classes of several subsystems and are listed more than onc
 
 #### gfx, text, look, locale, platform, print
 
-- [ ] 38. [text/font_text_system.cpp:449] {P2} {Compatibility: **behavior**}
+- [x] 38. [text/font_text_system.cpp:449] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #439 (`fix/api-p2-gfx`): `code_points` returns `std::nullopt` for an unknown font, as `glyph_outline` does. Test `FontTextSystemTest.GlyphOutlinesComeFromTheFont`.
   - `FontTextSystem` treats an unknown `FontId` in two ways:
     - `glyph_outline` returns `std::nullopt`;
     - `code_points` (through `font()`) silently returns the cmap of the plain font (`text/font_text_system.cpp:449-467`, `:819-838`, `:1260-1273`).
@@ -434,7 +435,8 @@ Some findings compare classes of several subsystems and are listed more than onc
     - Effect: `Font::includes_block` can answer for the wrong font.
   - Fix: return `std::nullopt` for an unknown id. **behavior**.
 
-- [ ] 39. [gfx/backend_registry.cpp:85] {P2} {✔} {Compatibility: **behavior**}
+- [x] 39. [gfx/backend_registry.cpp:85] {P2} {✔} {Compatibility: **behavior**}
+  - **Fix:** PR #439 (`fix/api-p2-gfx`): the suggested contract for both: a name given or set must exist (`not_found`); without one, the candidates are tried by priority; `preferred = {}` for both. The factory signatures stay (no **source** change for third-party backends). Tests `BackendRegistryTest.SelectsByNameAndPriority`, `TheEnvironmentChoosesTheBackend` and `WithoutANameTheNextBackendIsTriedWhenOneFails`.
   - `BackendRegistry::create_preferred` and `PlatformRegistry::create_preferred` disagree (`gfx/backend_registry.cpp:85-100` vs `platform/platform_registry.cpp:83-112`):
     - **Unknown name.** The backend version silently falls back to the highest priority for an unknown name from the argument or from `NGUI_BACKEND`. The platform version returns `not_found` without a fallback.
     - **Failing factory.** If the chosen backend factory fails, the backend version returns `not_supported` and does not try the next one. Without a name, the platform version tries every candidate until one works.
@@ -442,18 +444,21 @@ Some findings compare classes of several subsystems and are listed more than onc
     - **Default argument.** Only the platform version has `preferred = {}`.
   - Fix: one contract for both. The suggestion: an explicit name must exist (`not_found`); without a name, try the candidates by priority. **behavior** for both, depending on the side chosen. Aligning the factory signatures is **source** for third-party backends or platforms.
 
-- [ ] 40. [gfx/bitmap.cpp:212] {P2} {Compatibility: **behavior**}
+- [x] 40. [gfx/bitmap.cpp:212] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #439 (`fix/api-p2-gfx`): `floor` for the points and `ceil` for the size, documented. Test `BitmapTest.FractionalPartsRoundAsTheConstructor`.
   - `Bitmap` rounds float pixel values in three ways:
     - the constructor rounds sizes up with `ceil` (`gfx/bitmap.cpp:43-44`);
     - `import_bits(..., Point from, Point to, Size size)` truncates toward zero (`:212` and the casts of the size), undocumented: -0.5 becomes 0, and a size of 1.9 becomes 1;
     - `Region::contains(Point)` deliberately switched from Haiku's truncation to `floor`, because truncation is wrong for negative values (`gfx/region.hpp` class documentation, `.cpp:219-222`).
   - Fix: `floor` for positions and `ceil` for sizes in `import_bits`, documented. **behavior**.
 
-- [ ] 41. [gfx/bitmap.cpp:59] {P2} {Compatibility: **behavior**}
+- [x] 41. [gfx/bitmap.cpp:59] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #439 (`fix/api-p2-gfx`): the constructor refuses every negative value but -1. Same test.
   - `any_bytes_per_row` (-1) is handled differently: the `Bitmap` constructor accepts any negative value as "padded rows" (`gfx/bitmap.cpp:59`), while both `import_bits` overloads accept only exactly -1 and refuse other negative values (`:172`, `:200`).
   - Fix: refuse every negative value except -1 in the constructor as well. **behavior**.
 
-- [ ] 42. [gfx/path.cpp:100] {P2} {✔} {Compatibility: **behavior**}
+- [x] 42. [gfx/path.cpp:100] {P2} {✔} {Compatibility: **behavior**}
+  - **Fix:** PR #439 (`fix/api-p2-gfx`): decided: documented as geometric bounds; callers outset them by the stroke before joining them. `Rect::operator|` stays (**none**).
   - `Path::bounds()` and `Polygon::frame()` build a half-open `Rect` from the extreme points (`gfx/path.cpp:100-112`, `gfx/polygon.cpp:45-57`). `Shape::bounds()` inherits this, and `gfx/polygon.hpp:38` calls the result "half-open". The consequences:
     - a horizontal or vertical line, or a single point, gives `is_empty() == true`;
     - `Rect::operator|` then ignores those bounds completely;
@@ -461,14 +466,16 @@ Some findings compare classes of several subsystems and are listed more than onc
   - For continuous geometry the extremes are the right bounds, so this matters mainly for the union of bounds and for the empty test.
   - Fix: document that these are geometric bounds, and let `operator|` include zero-area rectangles that come from geometry, or give the bounds a minimum size of 0 that is not "empty". To be decided. **behavior**.
 
-- [ ] 43. [print/print_job.cpp:263] {P2} {Compatibility: **behavior**}
+- [x] 43. [print/print_job.cpp:263] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #439 (`fix/api-p2-gfx`): every field is normalized where it is stored, also for the print panel's result. Test `PrintJobTest.SettingsAreKeptAsTheGettersReadThem`.
   - `PrintJob::set_settings` normalizes inconsistently (`print/print_job.cpp:263-309`):
     - it corrects `copies` and `scale` when they are set;
     - it corrects `first_page` and `last_page` only in their getters, so `settings().first_page` can be 0 while `first_page()` returns 1;
     - margins are never validated.
   - Fix: normalize every field in `set_settings`. **behavior**.
 
-- [ ] 44. [look/palette.cpp:232] {P2} {✔} {Compatibility: **none**}
+- [x] 44. [look/palette.cpp:232] {P2} {✔} {Compatibility: **none**}
+  - **Fix:** PR #439 (`fix/api-p2-gfx`): a role out of range asserts and is ignored; `get` returns transparent black (ADR-138). Test `PaletteTest.AnUnknownRoleThrowsNothing`.
   - `Palette::get` and `Palette::set` use `.at()`, so a `ColorRole` value out of range (only possible through a cast) throws `std::out_of_range` across the API, against N2.2 ("No exception crosses the API").
   - Fix: check and return a default color or ignore the call. **none** for valid callers.
 
