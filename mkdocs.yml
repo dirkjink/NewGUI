@@ -50,6 +50,7 @@ nav:
       - "Feature toggles: build options and environment variables": feature-toggles.md
       - Canvas layer specification: canvas-core-profile-specification.md
       - "Concept: browser platform (pixel streaming)": browser-platform-concept.md
+      - "Concept: help system": help-system-concept.md
       - Conventions: project/CONVENTION.md
       - Public names after the switch: naming/api-names.md
       - Toolset: TOOLSET.md
