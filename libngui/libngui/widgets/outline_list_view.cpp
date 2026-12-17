@@ -363,6 +363,10 @@ std::int32_t OutlineListView::full_list_current_selection(
 }
 
 void OutlineListView::make_empty() {
+  // NewGUI: the selection is notified first, while the full list and the
+  // visible one still agree (API consistency finding 34); emptied, nothing
+  // is selected and nothing more is notified
+  ListView::deselect_all();
   full_list_.clear();
   hidden_.clear();
   ListView::make_empty();

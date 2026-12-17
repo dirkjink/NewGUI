@@ -696,6 +696,48 @@ std::vector<std::unique_ptr<widgets::ListItem>> items_of(
   return items;
 }
 
+// An outline view that records both counts whenever its selection changes.
+class CountingOutline : public widgets::OutlineListView {
+ public:
+  CountingOutline() : OutlineListView({0, 0, 150, 150}, "outline") {}
+
+  void selection_changed() override {
+    counts.emplace_back(full_list_count_items(), count_items());
+  }
+
+  std::vector<std::pair<std::int32_t, std::int32_t>> counts;
+};
+
+TEST(OutlineListViewTest, MakeEmptyNotifiesWhileBothListsAgree) {
+  // What is tested: An outline of Kits with the subitem Interface and of
+  //   Apps, Apps selected, then emptied.
+  // Success criteria: The selection is notified once, while the full list
+  //   holds its 3 items and the visible list its 3; afterwards both are
+  //   empty.
+  // Why it matters: make_empty() cleared the full list before the base
+  //   notified, so the hook saw 0 items in the full list and 3 visible
+  //   ones (API consistency finding 34).
+  //
+  // Given
+  test::FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  CountingOutline list;
+  (void)list.add_list(items_of({"Kits", "Apps"}));
+  (void)list.add_item(std::make_unique<widgets::StringItem>("Interface", 1), 1);
+  list.select(2);
+  list.counts.clear();
+
+  // When
+  list.make_empty();
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(list.counts,
+            (std::vector<std::pair<std::int32_t, std::int32_t>>{{3, 3}}));
+  EXPECT_EQ(list.full_list_count_items(), 0);
+  EXPECT_EQ(list.count_items(), 0);
+}
+
 TEST(OutlineListViewTest, TheFullListGrowsAtItsEdgesAndRefusesStrangers) {
   // What is tested: An empty outline: its first and last item and its
   //   preferred size; add_list() of nothing, of Kits and Apps, and of
