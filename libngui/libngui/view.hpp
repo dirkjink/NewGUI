@@ -312,11 +312,12 @@ class LIBNGUI_EXPORT View : public Handler {
   /// Moves the frame's left top corner to \a where.
   /// \param where The new left top corner, in the parent's coordinates.
   void move_to(gfx::Point where);
-  /// Changes the size; children follow their resizing modes.
+  /// Changes the size; children follow their resizing modes. The size stops at
+  /// 0: a view never has a negative width or height.
   /// \param dw Change of the width, in logical pixels; negative shrinks.
   /// \param dh Change of the height, in logical pixels; negative shrinks.
   void resize_by(float dw, float dh);
-  /// Sets the size.
+  /// Sets the size; a negative width or height is 0.
   /// \param width The new width of the frame, in logical pixels.
   /// \param height The new height of the frame, in logical pixels.
   void resize_to(float width, float height);
@@ -360,11 +361,11 @@ class LIBNGUI_EXPORT View : public Handler {
   /// window's root view; in a popup (Window::open_popup()) to the popup's.
   /// \param point A point in its own coordinates.
   /// \return The point in the coordinates of the window's content area (or
-  /// the popup's).
+  /// the popup's); without a window, in those of its root view.
   [[nodiscard]] gfx::Point convert_to_window(gfx::Point point) const;
   /// From the window's content area to its coordinates.
   /// \param point A point in the coordinates of the window's content area (or
-  /// the popup's).
+  /// the popup's); without a window, in those of its root view.
   /// \return The point in its own coordinates.
   [[nodiscard]] gfx::Point convert_from_window(gfx::Point point) const;
   /// From its coordinates to the window's content area.
@@ -378,7 +379,8 @@ class LIBNGUI_EXPORT View : public Handler {
   /// coordinates of its root view.
   [[nodiscard]] gfx::Point convert_to_screen(gfx::Point point) const;
   /// From the desktop's coordinates to its own.
-  /// \param point A point in screen coordinates.
+  /// \param point A point in screen coordinates; without a window, in the
+  /// coordinates of its root view.
   /// \return The point in its own coordinates.
   [[nodiscard]] gfx::Point convert_from_screen(gfx::Point point) const;
 
@@ -397,11 +399,14 @@ class LIBNGUI_EXPORT View : public Handler {
 
   // Visibility
 
-  /// Undoes one hide().
+  /// Undoes one hide(). NewGUI: on a view that is not hidden it does nothing;
+  /// Haiku counted on, so that the next hide() did not hide it.
   void show();
   /// Hides it and its subtree; nested, as in Haiku.
   void hide();
-  /// Hidden itself or through a parent.
+  /// Hidden itself or through a parent. NewGUI: the window does not count; a
+  /// view in a hidden window is not hidden (Haiku's IsHidden() asked the
+  /// window). Window::is_hidden() tells about the window.
   /// \return Whether it or one of its parents is hidden.
   [[nodiscard]] bool is_hidden() const;
   /// Whether it is being drawn for a print job (PrintJob::draw_view()), so that

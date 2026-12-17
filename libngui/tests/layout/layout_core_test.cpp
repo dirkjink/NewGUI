@@ -457,8 +457,9 @@ TEST(LayoutItemTest, ViewItemsAndSpaceItemsTakeExplicitSizes) {
   // side unset, set_visible().
   // Success criteria: The view item's explicit values are the view's; its
   // frame is the view's frame. The strut is 0 × 15 at least and 15 high
-  // at most; an unset side of an explicit size or alignment keeps the old
-  // value; a hidden space item is not visible.
+  // at most; an unset side of an explicit size or alignment takes the
+  // strut's own value again, so an explicit value can be cleared (API
+  // consistency finding 18); a hidden space item is not visible.
   // Why it matters: Items are what layouts see of views and spaces; they
   // must report and accept the same values the views and spaces hold.
   //
@@ -481,18 +482,19 @@ TEST(LayoutItemTest, ViewItemsAndSpaceItemsTakeExplicitSizes) {
   item->relayout(true);
   const gfx::Size strut_min = strut->min_size();
   const gfx::Size strut_max = strut->max_size();
-  strut->set_explicit_min_size({5, unset});
-  strut->set_explicit_max_size({unset, 30});
-  strut->set_explicit_preferred_size({7, unset});
-  strut->set_explicit_alignment(
-      {.horizontal = layout::HorizontalAlignment::left,
-       .vertical = layout::VerticalAlignment::unset});
+  strut->set_explicit_min_size({5, 9});
+  strut->set_explicit_max_size({60, 30});
+  const gfx::Size overridden_min = strut->min_size();
+  const gfx::Size overridden_max = strut->max_size();
   strut->set_explicit_min_size({unset, 9});
   strut->set_explicit_max_size({60, unset});
-  strut->set_explicit_preferred_size({unset, 8});
+  strut->set_explicit_preferred_size({7, unset});
   strut->set_explicit_alignment(
       {.horizontal = layout::HorizontalAlignment::unset,
        .vertical = layout::VerticalAlignment::bottom});
+  const gfx::Size half_min = strut->min_size();
+  const gfx::Size half_max = strut->max_size();
+  strut->set_explicit_min_size(layout::unset_size);
   strut->set_visible(false);
 
   // Then
@@ -505,10 +507,13 @@ TEST(LayoutItemTest, ViewItemsAndSpaceItemsTakeExplicitSizes) {
   EXPECT_EQ(item->frame(), (gfx::Rect{0, 0, 80, 40}));
   EXPECT_EQ(strut_min, (gfx::Size{0, 15}));
   EXPECT_EQ(strut_max, (gfx::Size{layout::size_unlimited, 15}));
-  EXPECT_EQ(strut->min_size(), (gfx::Size{5, 9}));
-  EXPECT_EQ(strut->max_size(), (gfx::Size{60, 30}));
-  EXPECT_EQ(strut->preferred_size(), (gfx::Size{7, 8}));
-  EXPECT_EQ(strut->alignment().horizontal, layout::HorizontalAlignment::left);
+  EXPECT_EQ(overridden_min, (gfx::Size{5, 9}));
+  EXPECT_EQ(overridden_max, (gfx::Size{60, 30}));
+  EXPECT_EQ(half_min, (gfx::Size{0, 9}));
+  EXPECT_EQ(half_max, (gfx::Size{60, 15}));
+  EXPECT_EQ(strut->min_size(), (gfx::Size{0, 15}));
+  EXPECT_EQ(strut->preferred_size(), (gfx::Size{7, 15}));
+  EXPECT_EQ(strut->alignment().horizontal, layout::HorizontalAlignment::center);
   EXPECT_EQ(strut->alignment().vertical, layout::VerticalAlignment::bottom);
   EXPECT_FALSE(strut->is_visible());
 }

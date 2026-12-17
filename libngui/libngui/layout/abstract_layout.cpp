@@ -177,20 +177,43 @@ layout::Alignment AbstractLayout::alignment() {
                                         base_alignment());
 }
 
+// NewGUI: a changed value invalidates the layout. With an owner the view
+// does it; a layout without one, nested in another layout, does it itself
+// (Haiku's only stored the value there).
 void AbstractLayout::set_explicit_min_size(gfx::Size size) {
-  explicit_data_->set_min_size(size);
+  if (size != explicit_data_->min_size()) {
+    explicit_data_->set_min_size(size);
+    if (owner() == nullptr) {
+      invalidate_layout();
+    }
+  }
 }
 
 void AbstractLayout::set_explicit_max_size(gfx::Size size) {
-  explicit_data_->set_max_size(size);
+  if (size != explicit_data_->max_size()) {
+    explicit_data_->set_max_size(size);
+    if (owner() == nullptr) {
+      invalidate_layout();
+    }
+  }
 }
 
 void AbstractLayout::set_explicit_preferred_size(gfx::Size size) {
-  explicit_data_->set_preferred_size(size);
+  if (size != explicit_data_->preferred_size()) {
+    explicit_data_->set_preferred_size(size);
+    if (owner() == nullptr) {
+      invalidate_layout();
+    }
+  }
 }
 
 void AbstractLayout::set_explicit_alignment(layout::Alignment alignment) {
-  explicit_data_->set_alignment(alignment);
+  if (alignment != explicit_data_->alignment()) {
+    explicit_data_->set_alignment(alignment);
+    if (owner() == nullptr) {
+      invalidate_layout();
+    }
+  }
 }
 
 gfx::Size AbstractLayout::base_min_size() { return {0, 0}; }

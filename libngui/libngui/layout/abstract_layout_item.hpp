@@ -38,20 +38,19 @@ class LIBNGUI_EXPORT AbstractLayoutItem : public LayoutItem {
   /// \return The explicit alignment, its unset parts from base_alignment().
   layout::Alignment alignment() override;
 
-  /// Sets the explicit minimum.
+  /// Sets the explicit minimum; a change invalidates the layout.
   /// \param size The minimum in logical pixels; a part that is size_unset falls
   /// back to base_min_size(), unset_size clears it.
   void set_explicit_min_size(gfx::Size size) override;
-  /// Sets the explicit maximum.
+  /// Sets the explicit maximum; a change invalidates the layout.
   /// \param size The maximum in logical pixels; a part that is size_unset falls
   /// back to base_max_size(), unset_size clears it.
   void set_explicit_max_size(gfx::Size size) override;
-  /// Sets the explicit preferred size.
+  /// Sets the explicit preferred size; a change invalidates the layout.
   /// \param size The preferred size in logical pixels; a part that is
-  /// size_unset
-  /// falls back to base_preferred_size(), unset_size clears it.
+  /// size_unset falls back to base_preferred_size(), unset_size clears it.
   void set_explicit_preferred_size(gfx::Size size) override;
-  /// Sets the explicit alignment.
+  /// Sets the explicit alignment; a change invalidates the layout.
   /// \param alignment The alignment; unset parts fall back to base_alignment().
   void set_explicit_alignment(layout::Alignment alignment) override;
 
