@@ -132,7 +132,8 @@ void TextInput::insert_text(std::string_view text, std::int32_t offset,
   widgets::TextView::insert_text(filtered, offset, runs);
 
   if (widgets::TextField* control = text_control();
-      control != nullptr && control->modification_message() != nullptr) {
+      !quiet_ && control != nullptr &&
+      control->modification_message() != nullptr) {
     (void)control->invoke(control->modification_message());
   }
 }
@@ -141,9 +142,19 @@ void TextInput::delete_text(std::int32_t from_offset, std::int32_t to_offset) {
   widgets::TextView::delete_text(from_offset, to_offset);
 
   if (widgets::TextField* control = text_control();
-      control != nullptr && control->modification_message() != nullptr) {
+      !quiet_ && control != nullptr &&
+      control->modification_message() != nullptr) {
     (void)control->invoke(control->modification_message());
   }
+}
+
+// NewGUI: a text set by the program is no modification by the user, so no
+// message (ADR-140); Haiku sent one for the deletion and one for the
+// insertion
+void TextInput::set_text_quietly(std::string_view text) {
+  quiet_ = true;
+  set_text(text);
+  quiet_ = false;
 }
 
 widgets::TextField* TextInput::text_control() {

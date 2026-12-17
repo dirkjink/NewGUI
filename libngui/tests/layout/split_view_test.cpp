@@ -257,6 +257,33 @@ TEST(SplitViewTest, ItemsAtAnIndexWeightsAndCollapsing) {
   EXPECT_LT(a->frame().y1, b->frame().y0);
 }
 
+TEST(SplitViewTest, AWeightOfAnItemTakesEffectAtOnce) {
+  // What is tested: A horizontal split view of two equal panes, 206 wide
+  // and laid out; the weight of pane b set to 3 through its item; then
+  // laid out without being resized.
+  // Success criteria: The new weight makes the layout invalid, and the
+  // next layout divides the 200 pixels 1 : 3 (50 and 150).
+  // Why it matters: The item overload only stored the weight, which the
+  // layouters read when they were made anew; unlike the index overload
+  // and GroupLayout it changed nothing until some other change (API
+  // consistency finding 15).
+  //
+  // Given
+  Split split(layout::Orientation::horizontal, 10, 10, 206);
+  const float a_before = split.length(split.a);
+
+  // When
+  split.view.set_item_weight(split.view.get_layout()->item_at(1), 3.0F);
+  const bool invalid = !split.view.is_layout_valid();
+  split.view.layout(false);
+
+  // Then
+  EXPECT_EQ(a_before, 100.0F);
+  EXPECT_TRUE(invalid);
+  EXPECT_EQ(split.length(split.a), 50.0F);
+  EXPECT_EQ(split.length(split.b), 150.0F);
+}
+
 TEST(SplitViewTest, AVerticalSplitterDragsAndCollapses) {
   // What is tested: A vertical split view of 50 × 200 with panes of
   // minimum 40 and 20: the splitter dragged down by 20, then far up and

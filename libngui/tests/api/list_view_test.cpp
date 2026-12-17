@@ -17,6 +17,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <expected>
 #include <functional>
 #include <initializer_list>
 #include <memory>
@@ -639,6 +640,93 @@ TEST(ListViewTest, TheSelectionHookMayChangeTheList) {
   EXPECT_EQ(visited, "abc");
 }
 
+// A list of the items a, b, c ... that records each notification of its
+// selection: "hook" for selection_changed(), "message" for the selection
+// message, and in the hook the selection at that moment.
+class NotifyingList : public widgets::ListView {
+ public:
+  NotifyingList(std::string_view labels, widgets::ListViewType type)
+      : widgets::ListView({0, 0, 100, 100}, "list", type) {
+    for (const char label : labels) {
+      add_item(std::make_unique<widgets::StringItem>(std::string(1, label)));
+    }
+    set_selection_message(std::make_unique<Message>(1));
+  }
+
+  void selection_changed() override { events.emplace_back("hook"); }
+
+  std::expected<void, Error> invoke(const Message* message) override {
+    if (message != nullptr && message == selection_message()) {
+      events.emplace_back("message");
+    }
+    return {};
+  }
+
+  std::vector<std::string> events;
+};
+
+TEST(ListViewTest, ASingleSelectionListKeepsOneItem) {
+  // What is tested: A single selection list a b c d: select(1), then
+  //   select(3, true) and select(0, 2, true).
+  // Success criteria: Only one item is selected after each call: 3, then
+  //   0, the first of the range.
+  // Why it matters: Haiku's _Select() did not look at the list type, so a
+  //   single selection list held several items while invoke() reported
+  //   only the first (API consistency finding 30).
+  //
+  // Given
+  NotifyingList list("abcd", widgets::ListViewType::single_selection);
+  list.select(1);
+
+  // When
+  list.select(3, true);
+  const std::vector<std::int32_t> extended = selection(list);
+  list.select(0, 2, true);
+
+  // Then
+  EXPECT_EQ(extended, std::vector<std::int32_t>{3});
+  EXPECT_EQ(selection(list), std::vector<std::int32_t>{0});
+}
+
+TEST(ListViewTest, EveryChangeOfTheSelectionNotifiesOnceLast) {
+  // What is tested: A multiple selection list a b c d with b selected:
+  //   deselect() of the unselected c, swap_items() of b and c,
+  //   move_item() of the selected c to 0, replace_item() of the selected
+  //   item at 0.
+  // Success criteria: Deselecting an unselected item notifies nothing.
+  //   Swap, move and replace notify once each, hook then message; the
+  //   replaced item comes back deselected.
+  // Why it matters: ADR-140: a change of the selection always notifies,
+  //   once and last; deselect() notified changes that were none, swap,
+  //   move and replace called the hook only, and replace gave the old item
+  //   back still selected (API consistency findings 31, 32 and 35).
+  //
+  // Given
+  NotifyingList list("abcd", widgets::ListViewType::multiple_selection);
+  list.select(1);
+  list.events.clear();
+  const std::vector<std::string> once{"hook", "message"};
+
+  // When
+  list.deselect(2);
+  const std::vector<std::string> unselected = std::exchange(list.events, {});
+  (void)list.swap_items(1, 2);
+  const std::vector<std::string> swapped = std::exchange(list.events, {});
+  (void)list.move_item(2, 0);
+  const std::vector<std::string> moved = std::exchange(list.events, {});
+  const std::unique_ptr<widgets::ListItem> replaced =
+      list.replace_item(0, std::make_unique<widgets::StringItem>("x"));
+
+  // Then
+  EXPECT_TRUE(unselected.empty());
+  EXPECT_EQ(swapped, once);
+  EXPECT_EQ(moved, once);
+  EXPECT_EQ(list.events, once);
+  ASSERT_NE(replaced, nullptr);
+  EXPECT_FALSE(replaced->is_selected());
+  EXPECT_TRUE(selection(list).empty());
+}
+
 // A string item in the one slot of OneSlot: a new one takes the address of
 // the one destroyed last.
 class SlotStringItem : public widgets::StringItem {
@@ -1011,13 +1099,13 @@ TEST(ListViewTest, TheTypeAndTheExceptedRangeLimitTheSelection) {
   //   with items 1 to 4 selected: deselect_except(2, 3); then the list made
   //   a single selection list; list_type() before and after; a plain item
   //   measured by ListItem::update() in a list in a window, with a string
-  //   item after it, made expanded and given an outline level; the list's
+  //   item after it; the list's
   //   get_preferred_size() with one place at a time.
   // Success criteria: deselect_except() keeps only 2 and 3 and reports
   //   the change; a single selection list keeps only the first of them, 2.
   //   The plain item is as wide as the list and as high as the look makes a
-  //   row of the font's line (13 pixels); it keeps its expanded state and
-  //   level. The list prefers its widest item and the height of all.
+  //   row of the font's line (13 pixels); it keeps its defaults, expanded
+  //   at level 0. The list prefers its widest item and the height of all.
   // Why it matters: Haiku's SetListType() and DeselectExcept() narrow the
   //   selection; an item that does not measure itself still gets a row.
   //
@@ -1034,7 +1122,7 @@ TEST(ListViewTest, TheTypeAndTheExceptedRangeLimitTheSelection) {
   auto* in_window = dynamic_cast<widgets::ListView*>(window.add_child(
       std::make_unique<widgets::ListView>(gfx::Rect{0, 0, 120, 60}, "list")));
   auto owned = std::make_unique<PlainItem>();
-  PlainItem& plain = *owned;
+  const PlainItem& plain = *owned;
 
   // When
   const widgets::ListViewType before = list.list_type();
@@ -1048,8 +1136,6 @@ TEST(ListViewTest, TheTypeAndTheExceptedRangeLimitTheSelection) {
   in_window->get_preferred_size(&width, nullptr);
   float height = -1;
   in_window->get_preferred_size(nullptr, &height);
-  plain.set_expanded(true);
-  plain.set_outline_level(3);
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -1062,7 +1148,7 @@ TEST(ListViewTest, TheTypeAndTheExceptedRangeLimitTheSelection) {
   EXPECT_EQ(width, 120);
   EXPECT_EQ(height, plain.height() + 17);
   EXPECT_TRUE(plain.is_expanded());
-  EXPECT_EQ(plain.outline_level(), 3U);
+  EXPECT_EQ(plain.outline_level(), 0U);
 }
 
 TEST(ListViewTest, AssistiveTechnologyListsAndClicksItems) {

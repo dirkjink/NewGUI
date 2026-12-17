@@ -110,7 +110,7 @@ Where a finding has two possible fixes with different classes, both are given.
 | 🟡 P3 | 32 | 4 | 5 | 14 | – | – | 13 |
 | 🟢 P4 | 7 | 2 | 2 | – | 1 | – | 4 |
 | **Total** | **83** | **26** | **12** | **52** | **1** | **–** | **18** |
-| Open questions | 6 (Q1 answered) | | | | | | |
+| Open questions | 6 (Q1–Q5 answered, Q6 decided) | | | | | | |
 
 "Verified by the lead" means the lead reviewer read the cited lines. The other findings were read in the source by one reviewer each.
 
@@ -219,7 +219,8 @@ Some findings compare classes of several subsystems and are listed more than onc
 
 #### Core & messaging
 
-- [ ] 7. [looper.cpp:486] {P2} {✔} {Compatibility: **behavior** / **source**}
+- [x] 7. [looper.cpp:486] {P2} {✔} {Compatibility: **behavior** / **source**}
+  - **Fix:** PR #435 (`fix/api-p2-core`): option A (**behavior**): every own-thread function of `Looper` and the filter and chain functions of `Handler` assert and change nothing from another thread (ADR-138). Test `LooperTest.CallsFromAnotherThreadAreIgnored`.
   - Calls from the wrong thread behave differently in release builds, where assertions are off.
     - `Looper::add_handler` asserts and also returns early (`looper.cpp:480-493`).
     - Every other own-thread call asserts and then carries on, which is a data race: `quit` (`:351`), `post_message` (`:471`), `remove_handler` (`:497`), `lock` (`:552`), `add_common_filter`/`remove_common_filter` (`:315`/`:326`).
@@ -230,7 +231,8 @@ Some findings compare classes of several subsystems and are listed more than onc
   - Fix, option A: refuse uniformly, as `add_handler` does, and assert everywhere. This is **behavior**: racing calls become no-ops.
   - Fix, option B: return `std::expected` with an error. This is **source**: `void` results become `std::expected`.
 
-- [ ] 8. [messenger.cpp:27] {P2} {✔} {Compatibility: **behavior** / **source**}
+- [x] 8. [messenger.cpp:27] {P2} {✔} {Compatibility: **behavior** / **source**}
+  - **Fix:** PR #435 (`fix/api-p2-core`): the constructor makes an invalid messenger for a handler of another looper; `Invoker::set_target(handler, looper)` and `Menu::set_target_for_items(handler)` return `std::expected` (**source**). Test `InvokerTest.ATargetInAnotherLooperIsRefused`.
   - A handler of another looper is handled in four ways:
     - `Looper::post_message` → `invalid_argument` (`looper.cpp:473`);
     - `Messenger::set_to` → `invalid_argument` (`messenger.cpp:44-57`);
@@ -241,13 +243,15 @@ Some findings compare classes of several subsystems and are listed more than onc
     - Make the constructor produce an invalid messenger on a mismatch, as `set_to` does. This is **behavior**.
     - Make `Invoker::set_target` return `std::expected<void, Error>`. This is **source**.
 
-- [ ] 9. [clipboard.cpp] {P2} {Compatibility: **behavior**}
+- [x] 9. [clipboard.cpp] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #435 (`fix/api-p2-core`): `commit()` commits to the window system first and changes nothing in the process when it refuses; a nested `lock()` keeps the pending data (marked deviation). Test `ClipboardTest.ARefusedCommitChangesNothingInTheProcess`.
   - `Clipboard::commit` reports a platform error after the commit has already happened inside the process.
     - Order: it updates the shared store and the change count, then calls `platform->set_clipboard` (`upload_to_system`). A platform failure is returned, but the in-process clipboard has changed.
     - A nested `lock()` (the lock is recursive) downloads again and discards the outer holder's uncommitted `data()`. That may mirror Haiku (unverified).
   - Fix: either commit to the system first and roll back on failure, or return success with a separate "not shared with the system" status. Make the nested `lock()` keep the pending data. Both are **behavior**.
 
-- [ ] 10. [application.cpp:1130] {P2} {✔} {Compatibility: **behavior**}
+- [x] 10. [application.cpp:1130] {P2} {✔} {Compatibility: **behavior**}
+  - **Fix:** PR #435 (`fix/api-p2-core`): with another directory the new server starts before the old one goes; the same directory restarts with a new token, on purpose (Q5). Test `RemoteControlTest.AFailedMoveKeepsWhatListens`.
   - `Application::enable_remote_control` destroys the running server before it starts the new one, so a failed re-enable leaves remote control off.
     - Contrast:
       - `start_recording` refuses while a recording runs (`invalid_argument`, `remote/recording.cpp:232`).
@@ -255,26 +259,30 @@ Some findings compare classes of several subsystems and are listed more than onc
     - Probably intended: the new server may use the same endpoint path. But the caller is not told that the old one is gone, and the documentation does not say that a second call restarts.
   - Fix: on failure, restart the old server, or document that a failed call leaves remote control off. Either is **behavior**, or **none** if only the documentation is changed.
 
-- [ ] 11. [message_runner.cpp:46] {P2} {Compatibility: **behavior**}
+- [x] 11. [message_runner.cpp:46] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #435 (`fix/api-p2-core`): the constructor refuses a count below -1, as `set_count()` does (`init_check()` gives `invalid_argument`). Test `MessageRunnerTest.InvalidRunnersAndStartSending`.
   - The `MessageRunner` count domain differs between the constructor and the setter.
     - The constructor accepts any negative count as "unlimited" (`the_count != 0`, `message_runner.cpp:46`); `count()` then returns, for example, -5.
     - `set_count` refuses anything below -1 (`:149`; `message_runner.hpp:74`).
     - The constructor's own documentation says both "a negative count is unlimited" and "-1 for no limit".
   - Fix: treat every negative count as -1 in both places, or refuse below -1 in both. **behavior**.
 
-- [ ] 12. [application.cpp:402] {P2} {Compatibility: **behavior**}
+- [x] 12. [application.cpp:402] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #435 (`fix/api-p2-core`): option **none**: the documentation says "once `run()` was called", which is what the functions check.
   - `use_platform` and `set_app_metadata` are documented as refused "while running", but the code checks "ever ran". They test `thread() != id()` (`application.cpp:402`, `:421`), and `thread_` is never reset, so both also fail after `run()` has returned.
   - Fix: reset the thread id at the end of `run()`, or change the documentation to "after `run()` was called". **behavior** / **none**.
 
 #### View, Window & layout
 
-- [ ] 13. [layout/space_layout_item.cpp:124] {P2} {✔} {Compatibility: **behavior**}
+- [x] 13. [layout/space_layout_item.cpp:124] {P2} {✔} {Compatibility: **behavior**}
+  - **Fix:** PR #436 (`fix/api-p2-layout`): a changed flag invalidates the layout. Test `LayoutTest.EveryKindOfItemInvalidatesWhenItChanges`.
   - `SpaceLayoutItem::set_visible` only stores the flag; it neither invalidates nor relayouts.
     - Contrast: `AbstractLayout::set_visible` invalidates `layout()` (`layout/abstract_layout.cpp` ~243). `ViewLayoutItem::set_visible` goes through `View::hide()`/`show()`, which call `invalidate_parent_layout()` (`view.cpp:710-726`).
     - Effect: hiding glue or a strut, or a `CardLayout` page that is a space item, shows only after some other invalidation.
   - Fix: invalidate the owning layout when the flag changes. **behavior** (now immediate).
 
-- [ ] 14. [layout/abstract_layout_item.cpp:39] {P2} {Compatibility: **behavior**}
+- [x] 14. [layout/abstract_layout_item.cpp:39] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #436 (`fix/api-p2-layout`): every `set_explicit_*` invalidates when the value changes: `AbstractLayoutItem`, `SpaceLayoutItem`, and `AbstractLayout` without owner. Same test.
   - Whether `set_explicit_*` invalidates depends on the concrete class:
     - `View::set_explicit_*` invalidates (`view.cpp:1578-1603`);
     - `SpaceLayoutItem::set_explicit_*` invalidates (`layout/space_layout_item.cpp:78ff`);
@@ -282,7 +290,8 @@ Some findings compare classes of several subsystems and are listed more than onc
     - `AbstractLayout::set_explicit_*` invalidates only with an owner, through the `ViewProxy`. A nested layout without an owner uses the `DataProxy` and is never invalidated (`layout/abstract_layout.cpp:177ff`).
   - Fix: every `set_explicit_*` invalidates its layout when the value changes. **behavior**.
 
-- [ ] 15. [layout/split_layout.cpp:262] {P2} {✔} {Compatibility: **behavior**}
+- [x] 15. [layout/split_layout.cpp:262] {P2} {✔} {Compatibility: **behavior**}
+  - **Fix:** PR #436 (`fix/api-p2-layout`): the item overload lays out anew when the weight changes. Test `SplitViewTest.AWeightOfAnItemTakesEffectAtOnce`.
   - `SplitView::set_item_weight(LayoutItem*, float)` is documented to take effect "at the next layout" (`layout/split_view.hpp:113-114`), but it only writes `info->weight` (`layout/split_layout.cpp:262-265`).
     - The weight is read only when the layouters are rebuilt (`:1078`), which happens only after `layout_invalidated`. A relayout without invalidation, such as a resize, keeps the old weight.
     - Contrast:
@@ -292,26 +301,30 @@ Some findings compare classes of several subsystems and are listed more than onc
       That makes three behaviors for one concept.
   - Fix: invalidate in the pointer overload, as in the other two. **behavior**.
 
-- [ ] 16. [layout/layout.cpp:84] {P2} {✔} {Compatibility: **behavior**}
+- [x] 16. [layout/layout.cpp:84] {P2} {✔} {Compatibility: **behavior**}
+  - **Fix:** PR #436 (`fix/api-p2-layout`): a second item of `add_view()` for a view in the layout is refused (`nullptr`), as the same item is; other items of a view, such as a menu field's label, still join. Test `LayoutTest.AddViewMakesTheViewAChildOfTheTarget`.
   - `Layout::add_view(View*)` and `add_item` do not check whether the view already has an item in this layout.
     - Effect: `layout->add_view(child)` after `View::add_child(child)`, which already adds the view to the layout (`view.cpp:93`), creates a second item, and the view is placed in two cells.
     - Contrast: `View::add_child` can never add the same child twice.
   - Fix: return the existing item, or `nullptr`, when the view is already in the layout. **behavior**.
 
-- [ ] 17. [view.cpp:245] {P2} {✔} {Compatibility: **behavior**}
+- [x] 17. [view.cpp:245] {P2} {✔} {Compatibility: **behavior**}
+  - **Fix:** PR #436 (`fix/api-p2-layout`): width and height stop at 0. Test `ViewTest.TheSizeStopsAtZero`.
   - `View::resize_by` and `resize_to` accept negative sizes: the frame becomes inverted, and `frame_resized()` receives negative values (`view.cpp:245-297`).
     - Contrast: `Window::resize_to` clamps to its size limits (`window.cpp:966-971`).
     - ADR-007 says that "views, layout and surfaces never see a negative size"; that holds only when the size comes from the window.
   - Fix: clamp the width and height at 0 in `resize_by`. **behavior**.
 
-- [ ] 18. [layout/space_layout_item.cpp:78] {P2} {Compatibility: **behavior**}
+- [x] 18. [layout/space_layout_item.cpp:78] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #436 (`fix/api-p2-layout`): `SpaceLayoutItem` keeps its explicit values apart from the constructor's; an unset part takes the constructor's value again. Test `LayoutItemTest.ViewItemsAndSpaceItemsTakeExplicitSizes`.
   - `set_explicit_*` with `size_unset` means two things.
     - On `View` and `AbstractLayoutItem` the unset parts are stored, so an unset size clears the override.
     - On `SpaceLayoutItem` an unset part keeps the old value (`layout/space_layout_item.cpp:78-115`), so the override can never be cleared.
     - Both documentation comments use the word "keeps".
   - Fix: store unset parts in `SpaceLayoutItem` as well; reword the documentation. **behavior**.
 
-- [ ] 19. [view.hpp:406] {P2} {Compatibility: **behavior** / **source**}
+- [x] 19. [view.hpp:406] {P2} {Compatibility: **behavior** / **source**}
+  - **Fix:** PR #436 (`fix/api-p2-layout`): option B: the documentation of `is_hidden()` names the difference (the window does not count), and that of `show()` the stop at level 0 (Q4).
   - `View::is_hidden()` ignores the window: a view in a hidden window reports `false` (`view.cpp:728`).
     - Haiku's `IsHidden()` includes the owner window.
     - Under rule K5 (N2.8) a changed meaning needs a new name or a documented difference; this has neither.
@@ -320,75 +333,88 @@ Some findings compare classes of several subsystems and are listed more than onc
     - Option B: keep the meaning and document it.
     - Option C: rename it to `is_hidden_itself()` or similar (**source**).
 
-- [ ] 20. [view.cpp:603] {P2} {Compatibility: **behavior** / **none**}
+- [x] 20. [view.cpp:603] {P2} {Compatibility: **behavior** / **none**}
+  - **Fix:** PR #436 (`fix/api-p2-layout`): stop at the root (**behavior**), as Haiku's `ConvertToScreen()`; also for `convert_to_window()` and back. Test `ViewTest.WithoutAWindowConversionsStopAtTheRoot`.
   - Without a window, `View::convert_to_screen` is documented to answer "in the coordinates of its root view". It actually returns the root's parent coordinates: the root's `frame.x0/y0` is added, because `is_surface_root()` is false (`view.cpp:603-613`).
   - Fix: stop at the root (**behavior**), or correct the documentation (**none**).
 
 #### Control widgets
 
-- [ ] 21. [widgets/button.cpp:204] {P2} {✔} {Compatibility: **behavior**}
+- [x] 21. [widgets/button.cpp:204] {P2} {✔} {Compatibility: **behavior**}
+  - **Fix:** PR #437 (`fix/api-p2-controls`): Space and Enter toggle a toggle button (marked deviation). Test `ButtonTest.AToggleButtonTogglesFromTheKeyboard`.
   - A toggle `Button` can be switched only on from the keyboard or by an accessibility click.
     - Cause: `key_down` always calls `set_value(control_on)` (`widgets/button.cpp:204`), and `invoke()` resets the value only for buttons that are not toggles (`:345`). The mouse does toggle (`:161-164`, `:312-313`).
     - Contrast: `PictureButton` in two-state mode (`widgets/picture_button.cpp:75`) and `Switch` toggle from the keyboard.
     - Inherited from Haiku, but not marked (ADR-012).
   - Fix: for `Behavior::toggle`, invert the value in `key_down`. **behavior**.
 
-- [ ] 22. [widgets/channel_control.cpp:392] {P2} {Compatibility: **behavior**}
+- [x] 22. [widgets/channel_control.cpp:392] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #437 (`fix/api-p2-controls`): `value()` follows the clamped current channel and the control draws anew; a batch is all or nothing; `set_limit_labels_for` draws anew and still accepts channels added later. Test `ChannelControlTest.NewLimitsMoveTheControlsValue`.
   - `ChannelControl::set_limits` and `set_limits_for` clamp `channel_values_` (`widgets/channel_control.cpp:392-414`, `:451-466`), but update neither `Control::value_` nor the drawing.
     - Effect: `value()` and the scripting property "be:value" can lie outside the new limits.
     - Contrast: `set_all_value` (`:316`), `stuff_values` (`:508`) and `set_current_channel` (`:256`) do synchronize it.
     - `set_limit_labels_for` accepts any channel silently and does not invalidate, while `set_limit_labels` does (`:466` vs `:473`).
   - Fix: synchronize `value_` and invalidate in all of them. **behavior**.
 
-- [ ] 23. [widgets/scroll_bar.cpp:259] {P2} {Compatibility: **behavior**}
+- [x] 23. [widgets/scroll_bar.cpp:259] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #437 (`fix/api-p2-controls`): the constructors normalize the range as `set_range` does and keep the value within it. Test `ScrollBarTest.TheValueStaysWithinTheRange`.
   - The `ScrollBar` constructors skip `set_range`'s handling of NaN, rounding and `min > max`. They leave `value_ = 0` even when 0 lies outside [min, max], which contradicts the documentation of `value()` ("within the range").
   - Fix: run the constructor's arguments through the same normalization as `set_range`. **behavior**.
 
-- [ ] 24. [widgets/status_bar.cpp:287] {P2} {Compatibility: **behavior**}
+- [x] 24. [widgets/status_bar.cpp:287] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #437 (`fix/api-p2-controls`): the value is lowered to a new maximum; a negative or NaN maximum is 0. Test `StatusBarTest.ANewMaximumKeepsTheValueWithinIt`.
   - `StatusBar::set_max_value` does not clamp the current value, so `current_value()` can exceed `max_value()`. That contradicts `widgets/status_bar.hpp:103` ("from 0 to max_value()"). A negative maximum is not handled.
   - Fix: clamp the current value to [0, max] and treat a negative maximum as 0. **behavior**.
 
-- [ ] 25. [widgets/text_view.cpp:1099] {P2} {Compatibility: **behavior**}
+- [x] 25. [widgets/text_view.cpp:1099] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #437 (`fix/api-p2-controls`): `set_text` sends no modification message (ADR-140, marked deviation). Test `TextFieldTest.SetTextSendsNoModificationMessage`.
   - `TextField::set_text` sends the modification message twice, first for the deletion and then for the insertion (`widgets/text_view.cpp:1099`/`:1103` → `text_input.cpp:135`/`:144`), also when the text does not change.
     - Contrast: most other setters of a control send nothing at all (finding 51).
   - Fix: send at most one message, and none when the text is unchanged. **behavior**.
 
-- [ ] 26. [widgets/spinner.cpp:226] {P2} {Compatibility: **behavior**}
+- [x] 26. [widgets/spinner.cpp:226] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #437 (`fix/api-p2-controls`): text that is no number keeps the value and shows it again. Tests `SpinnerTest.ValuesStayInTheirRange` and `OverlongNumbersSaturate`.
   - Text that is not a number becomes 0 in `Spinner` (`widgets/spinner.cpp:226-245`, documented at `widgets/spinner.hpp:110`), while `DecimalSpinner` keeps the old value (`widgets/decimal_spinner.cpp:303`, marked as a NewGUI change).
     - The fix was made in one sibling only.
   - Fix: keep the old value in `Spinner` as well. **behavior**.
 
-- [ ] 27. [widgets/spinner.cpp:201] {P2} {Compatibility: **behavior**}
+- [x] 27. [widgets/spinner.cpp:201] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #437 (`fix/api-p2-controls`): `set_range` of both spinners asserts and ignores a reversed pair (and NaN) under ADR-141. Test `SpinnerTest.AReversedRangeIsRefused`. The other treatments of `min > max` follow with finding 46.
   - `Spinner::set_range` and `DecimalSpinner::set_range` accept `min > max`, and `set_value` then clamps to min first, giving value = min > max (`widgets/spinner.cpp:201`, `widgets/decimal_spinner.cpp:273`).
     - This is one of the four treatments of `min > max` (finding 46). It is listed here on its own because the result breaks the value's invariant.
   - Fix: see finding 46. **behavior**.
 
 #### Menus, lists & containers
 
-- [ ] 28. [widgets/menu.cpp:579] {P2} {✔} {Compatibility: **none**}
+- [x] 28. [widgets/menu.cpp:579] {P2} {✔} {Compatibility: **none**}
+  - **Fix:** PR #438 (`fix/api-p2-lists`): `nullptr` gives -1 and removes nothing. Test `MenuItemTest.SubmenusAreFoundAndRemovedByTheirMenu`.
   - `Menu::index_of(const Menu*)` with `nullptr` returns the index of the first plain item, because it compares `item->submenu() == submenu` and a plain item's submenu is `nullptr` (`widgets/menu.cpp:579-587`).
     - So `remove_item(static_cast<Menu*>(nullptr))` removes the first item without a submenu (`:550`).
     - The documentation (`widgets/menu.hpp:173`) promises -1 and `nullptr`.
     - Contrast: `ListView::index_of` (`widgets/list_view.cpp:788`) and `TabView::index_of` (`widgets/tab_view.cpp:960`) check for `nullptr`.
   - Fix: return -1 for `nullptr`. **none**.
 
-- [ ] 29. [widgets/outline_list_view.cpp:274] {P2} {✔} {Compatibility: **none**}
+- [x] 29. [widgets/outline_list_view.cpp:274] {P2} {✔} {Compatibility: **none**}
+  - **Fix:** PR #438 (`fix/api-p2-lists`): `add_list` refuses a list holding `nullptr` and adds none of it, as `ListView::add_list` does (ADR-138), instead of skipping it. Test `OutlineListViewTest.TheFullListGrowsAtItsEdgesAndRefusesStrangers`.
   - `OutlineListView::add_list(items, index)` inserts item i at `index + i` (`widgets/outline_list_view.cpp:274-277`). A skipped `nullptr` still uses up a position, so the later items land between existing ones: `[A, nullptr, B]` at 0 into `[X, Y]` gives `[A, X, B, Y]`.
   - Fix: advance the index only after a successful add. **none** (the documented order holds again).
 
-- [ ] 30. [widgets/list_view.cpp:1218] {P2} {✔} {Compatibility: **behavior**}
+- [x] 30. [widgets/list_view.cpp:1218] {P2} {✔} {Compatibility: **behavior**}
+  - **Fix:** PR #438 (`fix/api-p2-lists`): a single selection list ignores `extend` and selects the first item of a range. Test `ListViewTest.ASingleSelectionListKeepsOneItem`.
   - In single-selection mode, `ListView::select(i, extend = true)` and `select(a, b)` select several items: `do_select` never checks `list_type_` (`widgets/list_view.cpp:1218-1227`, `:1257-1284`).
     - `invoke()` then reports only `first_selected_` (`:965-966`).
     - Contrast: `ColumnListView::add_to_selection` enforces single selection (`widgets/column_list_view.cpp:416-417`).
     - Possibly inherited from Haiku (unverified).
   - Fix: ignore `extend` and clamp ranges to one item in single-selection mode. **behavior**.
 
-- [ ] 31. [widgets/list_view.cpp:1293] {P2} {✔} {Compatibility: **behavior**}
+- [x] 31. [widgets/list_view.cpp:1293] {P2} {✔} {Compatibility: **behavior**}
+  - **Fix:** PR #438 (`fix/api-p2-lists`): `do_deselect` reports a change only for a selected item. Test `ListViewTest.EveryChangeOfTheSelectionNotifiesOnceLast`.
   - `ListView::deselect(i)` notifies when nothing changed: `do_deselect` returns `true` for every valid index, also for an item that is not selected (`widgets/list_view.cpp:1293-1321`). `deselect()` then calls `selection_changed()` and sends the selection message (`:997-1001`).
     - Contrast: `select()` on a selected item does not notify. `ColumnListView::deselect` returns early for a row that is not selected (`widgets/column_list_view.cpp:402`).
   - Fix: return `true` only when the item was selected. **behavior** (fewer notifications).
 
-- [ ] 32. [widgets/list_view.cpp:1457] {P2} {Compatibility: **behavior**}
+- [x] 32. [widgets/list_view.cpp:1457] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #438 (`fix/api-p2-lists`): swap, move and replace call `notify_selection()` as their last step. Same test.
   - In `ListView`, swap, move and replace skip the selection message.
     - These paths call only the `selection_changed()` hook (`widgets/list_view.cpp:1457`, `:1490`, `:1529`).
     - select, remove, sort and `make_empty` go through `notify_selection()`, which calls the hook and sends the message (`:1396-1401`).
@@ -396,29 +422,34 @@ Some findings compare classes of several subsystems and are listed more than onc
     - In addition, `do_move_item` and `do_replace_item` call the hook *before* `recalc_item_tops` and the invalidation. That contradicts the rule stated at the swap code ("the hook comes last, it may change the list", `:1453-1455`).
   - Fix: use `notify_selection()` as the last step in all three. **behavior** (an additional message; the hook sees the final state).
 
-- [ ] 33. [widgets/outline_list_view.cpp:214] {P2} {Compatibility: **behavior**}
+- [x] 33. [widgets/outline_list_view.cpp:214] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #438 (`fix/api-p2-lists`): `add_item` and `add_list` refuse an index out of range, as the base does (listed among the differences). Test `OutlineListViewTest.TheFullListGrowsAtItsEdgesAndRefusesStrangers`.
   - `OutlineListView::add_item(item, index)` clamps the index (`widgets/outline_list_view.hpp:99-101`, `.cpp:214-218`), while the base `ListView::add_item` refuses it and destroys the item (`widgets/list_view.hpp:134-136`, `.cpp:561`).
     - So the same call through a `ListView*` behaves differently: the override changes the contract of its base (Liskov substitution).
     - The class's list of differences (`widgets/outline_list_view.hpp:34-46`) does not mention it.
   - Fix: refuse as the base does. **behavior**.
 
-- [ ] 34. [widgets/outline_list_view.cpp:361] {P2} {Compatibility: **behavior**}
+- [x] 34. [widgets/outline_list_view.cpp:361] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #438 (`fix/api-p2-lists`): the selection is notified first, while both lists agree. Test `OutlineListViewTest.MakeEmptyNotifiesWhileBothListsAgree`.
   - `OutlineListView::make_empty` clears `full_list_` and `hidden_` before `ListView::make_empty()` notifies (`widgets/outline_list_view.cpp:361-365`). The hook therefore sees `full_list_count_items() == 0` while `count_items() > 0`.
     - Contrast: its own `take_item` deselects first and notifies at the end (`:993-1018`).
   - Fix: clear both lists after the base call, or notify at the end. **behavior** (only a hook that reads both counts notices).
 
-- [ ] 35. [widgets/list_view.cpp:1503] {P2} {Compatibility: **behavior**}
+- [x] 35. [widgets/list_view.cpp:1503] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #438 (`fix/api-p2-lists`): the old item comes back deselected. Test `ListViewTest.EveryChangeOfTheSelectionNotifiesOnceLast`.
   - `ListView::replace_item` returns the old item still selected: `do_replace_item` never deselects it (`widgets/list_view.cpp:1503-1545`).
     - Contrast: `remove_item` documents and returns a deselected item (`widgets/list_view.hpp:151`).
   - Fix: deselect before returning. **behavior**.
 
-- [ ] 36. [widgets/list_item.hpp:63] {P2} {Compatibility: **source**}
+- [x] 36. [widgets/list_item.hpp:63] {P2} {Compatibility: **source**}
+  - **Fix:** PR #438 (`fix/api-p2-lists`): the four setters are private, `ListView` and `OutlineListView` friends (**source**). Test `ListViewTest.TheTypeAndTheExceptedRangeLimitTheSelection`.
   - `ListItem` exposes `select()`, `deselect()`, `set_expanded()` and `set_outline_level()` publicly (`widgets/list_item.hpp:63-65`, `:107`, `:113`).
     - Calling them on an item in a list bypasses the list's `first_selected_` cache: `current_selection()` returns -1 while the item is drawn selected (`widgets/list_view.cpp:932`).
     - Contrast: `Row` in `ColumnListView` keeps these read-only (`widgets/column_list_view.hpp:159-162`).
   - Fix: make the setters private, with `ListView` and `OutlineListView` as friends. **source**: callers that set the state on a free item must use the list.
 
-- [ ] 37. [widgets/tab_view.cpp:510] {P2} {Compatibility: **behavior**}
+- [x] 37. [widgets/tab_view.cpp:510] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #438 (`fix/api-p2-lists`): an index out of range returns at once; `remove_tab` selects the next tab itself. Tests `TabViewTest.TabsAreAddedRemovedAndReplaced` and `RemovingTheSelectedFirstTabSelectsTheNextOne`.
   - `TabView::select(out of range)` is documented to "keep the selection" (`widgets/tab_view.hpp:189`), but it does more (`widgets/tab_view.cpp:510-536`, `:555-562`):
     - it re-runs deselect and select on the current tab and moves the focus tab;
     - with no selection, `set_focus_tab(-1)` wraps and focuses the last tab.
@@ -426,7 +457,8 @@ Some findings compare classes of several subsystems and are listed more than onc
 
 #### gfx, text, look, locale, platform, print
 
-- [ ] 38. [text/font_text_system.cpp:449] {P2} {Compatibility: **behavior**}
+- [x] 38. [text/font_text_system.cpp:449] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #439 (`fix/api-p2-gfx`): `code_points` returns `std::nullopt` for an unknown font, as `glyph_outline` does. Test `FontTextSystemTest.GlyphOutlinesComeFromTheFont`.
   - `FontTextSystem` treats an unknown `FontId` in two ways:
     - `glyph_outline` returns `std::nullopt`;
     - `code_points` (through `font()`) silently returns the cmap of the plain font (`text/font_text_system.cpp:449-467`, `:819-838`, `:1260-1273`).
@@ -434,7 +466,8 @@ Some findings compare classes of several subsystems and are listed more than onc
     - Effect: `Font::includes_block` can answer for the wrong font.
   - Fix: return `std::nullopt` for an unknown id. **behavior**.
 
-- [ ] 39. [gfx/backend_registry.cpp:85] {P2} {✔} {Compatibility: **behavior**}
+- [x] 39. [gfx/backend_registry.cpp:85] {P2} {✔} {Compatibility: **behavior**}
+  - **Fix:** PR #439 (`fix/api-p2-gfx`): the suggested contract for both: a name given or set must exist (`not_found`); without one, the candidates are tried by priority; `preferred = {}` for both. The factory signatures stay (no **source** change for third-party backends). Tests `BackendRegistryTest.SelectsByNameAndPriority`, `TheEnvironmentChoosesTheBackend` and `WithoutANameTheNextBackendIsTriedWhenOneFails`.
   - `BackendRegistry::create_preferred` and `PlatformRegistry::create_preferred` disagree (`gfx/backend_registry.cpp:85-100` vs `platform/platform_registry.cpp:83-112`):
     - **Unknown name.** The backend version silently falls back to the highest priority for an unknown name from the argument or from `NGUI_BACKEND`. The platform version returns `not_found` without a fallback.
     - **Failing factory.** If the chosen backend factory fails, the backend version returns `not_supported` and does not try the next one. Without a name, the platform version tries every candidate until one works.
@@ -442,18 +475,21 @@ Some findings compare classes of several subsystems and are listed more than onc
     - **Default argument.** Only the platform version has `preferred = {}`.
   - Fix: one contract for both. The suggestion: an explicit name must exist (`not_found`); without a name, try the candidates by priority. **behavior** for both, depending on the side chosen. Aligning the factory signatures is **source** for third-party backends or platforms.
 
-- [ ] 40. [gfx/bitmap.cpp:212] {P2} {Compatibility: **behavior**}
+- [x] 40. [gfx/bitmap.cpp:212] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #439 (`fix/api-p2-gfx`): `floor` for the points and `ceil` for the size, documented. Test `BitmapTest.FractionalPartsRoundAsTheConstructor`.
   - `Bitmap` rounds float pixel values in three ways:
     - the constructor rounds sizes up with `ceil` (`gfx/bitmap.cpp:43-44`);
     - `import_bits(..., Point from, Point to, Size size)` truncates toward zero (`:212` and the casts of the size), undocumented: -0.5 becomes 0, and a size of 1.9 becomes 1;
     - `Region::contains(Point)` deliberately switched from Haiku's truncation to `floor`, because truncation is wrong for negative values (`gfx/region.hpp` class documentation, `.cpp:219-222`).
   - Fix: `floor` for positions and `ceil` for sizes in `import_bits`, documented. **behavior**.
 
-- [ ] 41. [gfx/bitmap.cpp:59] {P2} {Compatibility: **behavior**}
+- [x] 41. [gfx/bitmap.cpp:59] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #439 (`fix/api-p2-gfx`): the constructor refuses every negative value but -1. Same test.
   - `any_bytes_per_row` (-1) is handled differently: the `Bitmap` constructor accepts any negative value as "padded rows" (`gfx/bitmap.cpp:59`), while both `import_bits` overloads accept only exactly -1 and refuse other negative values (`:172`, `:200`).
   - Fix: refuse every negative value except -1 in the constructor as well. **behavior**.
 
-- [ ] 42. [gfx/path.cpp:100] {P2} {✔} {Compatibility: **behavior**}
+- [x] 42. [gfx/path.cpp:100] {P2} {✔} {Compatibility: **behavior**}
+  - **Fix:** PR #439 (`fix/api-p2-gfx`): decided: documented as geometric bounds; callers outset them by the stroke before joining them. `Rect::operator|` stays (**none**).
   - `Path::bounds()` and `Polygon::frame()` build a half-open `Rect` from the extreme points (`gfx/path.cpp:100-112`, `gfx/polygon.cpp:45-57`). `Shape::bounds()` inherits this, and `gfx/polygon.hpp:38` calls the result "half-open". The consequences:
     - a horizontal or vertical line, or a single point, gives `is_empty() == true`;
     - `Rect::operator|` then ignores those bounds completely;
@@ -461,14 +497,16 @@ Some findings compare classes of several subsystems and are listed more than onc
   - For continuous geometry the extremes are the right bounds, so this matters mainly for the union of bounds and for the empty test.
   - Fix: document that these are geometric bounds, and let `operator|` include zero-area rectangles that come from geometry, or give the bounds a minimum size of 0 that is not "empty". To be decided. **behavior**.
 
-- [ ] 43. [print/print_job.cpp:263] {P2} {Compatibility: **behavior**}
+- [x] 43. [print/print_job.cpp:263] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #439 (`fix/api-p2-gfx`): every field is normalized where it is stored, also for the print panel's result. Test `PrintJobTest.SettingsAreKeptAsTheGettersReadThem`.
   - `PrintJob::set_settings` normalizes inconsistently (`print/print_job.cpp:263-309`):
     - it corrects `copies` and `scale` when they are set;
     - it corrects `first_page` and `last_page` only in their getters, so `settings().first_page` can be 0 while `first_page()` returns 1;
     - margins are never validated.
   - Fix: normalize every field in `set_settings`. **behavior**.
 
-- [ ] 44. [look/palette.cpp:232] {P2} {✔} {Compatibility: **none**}
+- [x] 44. [look/palette.cpp:232] {P2} {✔} {Compatibility: **none**}
+  - **Fix:** PR #439 (`fix/api-p2-gfx`): a role out of range asserts and is ignored; `get` returns transparent black (ADR-138). Test `PaletteTest.AnUnknownRoleThrowsNothing`.
   - `Palette::get` and `Palette::set` use `.at()`, so a `ColorRole` value out of range (only possible through a cast) throws `std::out_of_range` across the API, against N2.2 ("No exception crosses the API").
   - Fix: check and return a default color or ignore the call. **none** for valid callers.
 
@@ -842,11 +880,11 @@ Some findings compare classes of several subsystems and are listed more than onc
 ### ❔ Open questions
 
 - Q1. Does `Slider::key_up` (`widgets/slider.cpp:228`) invoke a second time after the Enter or Space of finding 4? **Answered (PR #425):** yes. Each press and each release invoked, five times for Space and Enter after one change by End.
-- Q2. Does an open menu go stale after `set_command_key` (finding 53)?
-- Q3. Does Haiku's `ListView::Select(index, extend = true)` select several items in single-selection mode (finding 30)? If yes, the finding is a deviation to be decided, not an unmarked one.
-- Q4. Haiku's `Show()`/`Hide()` count: can the level go negative in Haiku (show, show, hide)? `Window::show()` and `View::show()` stop at level 0, so "nested, as in Haiku" may be inaccurate.
-- Q5. Is the restart in `enable_remote_control` (finding 10) intentional because of the shared endpoint path?
-- Q6. (Added 2026-12-16 with PR #425.) `Slider::key_up()` invokes whenever the thumb moved since the last key changed the value, also after a programmatic `set_value()` (`initial_location_` is not updated there): `set_value(40)` followed by the release of any key sends the message. Haiku does the same. Is this to be kept?
+- Q2. Does an open menu go stale after `set_command_key` (finding 53)? **Answered (2026-12-17):** yes. The menus read the key when they measure (`widgets/menu.cpp:210-220`) and when they draw (`widgets/menu_item.cpp:617`, `widgets/menu_symbols.cpp:245`); `set_command_key` only stores it (`application.cpp:734`). An open menu draws the other symbol in the old width until it is laid out anew. Fixed with finding 53.
+- Q3. Does Haiku's `ListView::Select(index, extend = true)` select several items in single-selection mode (finding 30)? If yes, the finding is a deviation to be decided, not an unmarked one. **Answered (2026-12-17):** yes. Haiku's `_Select(index, extend)` and `_Select(from, to, extend)` never read `fListType` (`src/kits/interface/ListView.cpp:1719-1800`). Decided: NewGUI keeps a single-selection list at one item, as `ColumnListView` does, marked as a deviation (ADR-012).
+- Q4. Haiku's `Show()`/`Hide()` count: can the level go negative in Haiku (show, show, hide)? `Window::show()` and `View::show()` stop at level 0, so "nested, as in Haiku" may be inaccurate. **Answered (2026-12-17):** yes. `BView::Show()` and `BWindow::Show()` decrement `fShowLevel` without a bound (`src/kits/interface/View.cpp:1088`, `Window.cpp:2622`), so after show, show, hide the view is still shown. NewGUI's stop at 0 is a deviation; its documentation says so.
+- Q5. Is the restart in `enable_remote_control` (finding 10) intentional because of the shared endpoint path? **Answered (2026-12-17):** yes, and on purpose: enabling again gives a new token, which `RemoteControlTest.ConnectionsNeedTheToken` checks. The fix of finding 10 keeps that and starts a server in *another* directory before the old one goes.
+- Q6. (Added 2026-12-16 with PR #425.) `Slider::key_up()` invokes whenever the thumb moved since the last key changed the value, also after a programmatic `set_value()` (`initial_location_` is not updated there): `set_value(40)` followed by the release of any key sends the message. Haiku does the same. Is this to be kept? **Decided (2026-12-17):** no. A programmatic setter sends no message (ADR-140), so `set_value()` also moves the position `key_up()` compares with; marked as a deviation.
 
 ---
 
@@ -871,6 +909,11 @@ A pattern shows how a risk is distributed; only the listed findings are confirme
 
 Decisions needed before unifying. Each would best be recorded as an ADR, because each changes many declarations at once:
 
+Decided on 2026-12-17: D1 (a), ADR-137; D2 (b), ADR-138; D3 as suggested, failure destroys the object, ADR-138;
+D4 (a), ADR-139; D5, ADR-140, with the split that Haiku also makes: a control's value setter sends nothing, a
+change of a list's selection always notifies; D6, ADR-141: `set_range()`/`range()`, a constructor swaps a reversed
+pair, a setter refuses it.
+
 | | Decision | Options | Compatibility |
 |---|---|---|---|
 | **D1** | `[[nodiscard]]` on `std::expected` results | (a) on all of them and on every ownership result and factory, `.clang-tidy` comment removed; (b) on none, `CONVENTION.md:549` changed to say so, the 56 existing ones removed for consistency | (a) **warnings**: every caller that ignores a result today gets a warning, and with `-Werror` an error, including NewGUI's own demo and tests; (b) **none** |
@@ -888,6 +931,8 @@ Decisions needed before unifying. Each would best be recorded as an ADR, because
   - every 0.x build has the soname `liblibngui.so.0` (or the platform's equivalent).
 
   A **source** or **ABI** change inside 0.x is therefore detected neither by CMake nor by the dynamic loader: an application built against 0.1 loads a 0.2 library with a broken ABI. `./docs/RELEASE.md:18-21` asks to raise the package version "when their API changes", but under `SameMajorVersion` a raise of the minor version does not express a break.
+- **Decided (2026-12-17), ADR-142:** while the major version is 0, `SameMinorVersion` and `SOVERSION 0.<minor>`;
+  from 1.0 recommendation 3.
 - **Recommendation (not part of the analysis):**
   1. Make the **source** and **ABI** fixes of this report (D1–D4 and the P4 renamings) together, before 0.1.0 is released, so that the first release starts with the unified API.
   2. For 0.x, use `SameMinorVersion` and a soname with the minor version (`SOVERSION ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}` while the major version is 0), so that breaks inside 0.x are detected; or document that 0.x guarantees no compatibility.

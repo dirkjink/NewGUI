@@ -74,6 +74,11 @@ nav:
           - "ADR-016: No global objects; process-wide replaceable defaults": adr/016-no-global-objects.md
           - "ADR-017: Scope of the Haiku API: what is dropped and what is kept for porting": adr/017-haiku-api-scope.md
           - "ADR-018: New names describe the effect": adr/018-names-describe-the-effect.md
+          - "ADR-137: [[nodiscard]] on results that report failure or hand over ownership": adr/137-nodiscard-on-results.md
+          - "ADR-138: Failure contract: bad input, indices out of range, batches and ownership": adr/138-failure-contract.md
+          - "ADR-139: Indices stay std::int32_t, -1 says none": adr/139-index-type-and-none.md
+          - "ADR-140: What setters notify": adr/140-notification-by-setters.md
+          - "ADR-141: One name and one rule for ranges": adr/141-ranges.md
       - Threads and messages:
           - "ADR-002: Waits on the main thread serve the platform's work": adr/002-locker-waits-serve-main-thread-work.md
           - "ADR-003: Platform calls from any thread are safe at any time": adr/003-platform-calls-safe-at-any-time.md
@@ -196,6 +201,7 @@ nav:
           - "ADR-104: Project documents in docs/": adr/104-docs-layout.md
           - "ADR-105: English reports and ADRs": adr/105-english-reports-and-adrs.md
           - "ADR-121: Release programs are stripped": adr/121-release-programs-stripped.md
+          - "ADR-142: Versions in 0.x break compatibility with the minor version": adr/142-versions-in-0x.md
           - "ADR-131: Export macros and hidden visibility": adr/131-export-macros-and-hidden-visibility.md
           - "ADR-132: Overlay port for libunibreak": adr/132-libunibreak-overlay-port.md
           - "ADR-133: All project documents in US English": adr/133-documents-in-us-english.md

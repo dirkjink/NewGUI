@@ -26,7 +26,11 @@ namespace ngui {
 
 Messenger::Messenger(const Handler* handler, const Looper* looper) {
   if (handler != nullptr) {
-    if (handler->looper_ == nullptr) {
+    // NewGUI: a handler of another looper than the one given makes the
+    // messenger invalid, as set_to() does; it did target the handler's own
+    // looper and ignore \a looper.
+    if (handler->looper_ == nullptr ||
+        (looper != nullptr && handler->looper_ != looper)) {
       return;
     }
     port_ = handler->looper_->port_;

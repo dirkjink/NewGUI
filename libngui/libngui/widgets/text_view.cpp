@@ -3836,7 +3836,7 @@ void TextView::show_context_menu(gfx::Point where) {
       .add_item("Select all", msg_select_all, 'A')
       .set_enabled(!(start == 0 && finish == length));
 
-  menu->set_target_for_items(this);
+  (void)menu->set_target_for_items(this);  // shown: in a window
   // NewGUI: go() returns at once; the chosen item sends its message
   (void)PopUpMenu::go(std::move(menu), convert_to_screen(where),
                       {.auto_invoke = true});

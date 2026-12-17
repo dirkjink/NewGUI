@@ -31,18 +31,18 @@ namespace ngui {
 /// count is reached or the target is gone.
 class LIBNGUI_EXPORT MessageRunner {
  public:
-  /// Starts sending copies of \a message; a negative \a count is unlimited.
+  /// Starts sending copies of \a message; a \a count of -1 is unlimited.
   /// init_check() tells whether it runs.
   /// \param target Where the messages go; must be valid. A target that is gone
   /// ends the runner.
   /// \param message The message to send; copied.
   /// \param interval The time between two messages, and before the first, in
   /// microseconds; must be greater than 0.
-  /// \param count How many messages to send; -1 for no limit, 0 is invalid.
+  /// \param count How many messages to send; -1 for no limit; 0 and counts
+  /// below -1 are invalid, as for set_count().
   /// \param reply_to Where replies to the messages go; none by default.
   /// \param clock The clock that times the runner, not owned; it must outlive
-  /// the
-  /// runner. nullptr for Clock::get_default().
+  /// the runner. nullptr for Clock::get_default().
   MessageRunner(Messenger target, const Message& message, Clock::Time interval,
                 std::int32_t count = -1, Messenger reply_to = {},
                 Clock* clock = nullptr);
@@ -56,7 +56,8 @@ class LIBNGUI_EXPORT MessageRunner {
   MessageRunner(MessageRunner&&) = delete;
   MessageRunner& operator=(MessageRunner&&) = delete;
 
-  /// invalid_argument for an interval <= 0, a count of 0 or an invalid target.
+  /// invalid_argument for an interval <= 0, a count of 0 or below -1, or an
+  /// invalid target.
   /// \return Nothing if the runner runs; ErrorCode::invalid_argument if not.
   [[nodiscard]] std::expected<void, Error> init_check() const;
   /// A new interval, counted from now.

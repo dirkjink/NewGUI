@@ -46,16 +46,17 @@ class LIBNGUI_EXPORT AbstractLayout : public Layout {
   /// \return The alignment.
   layout::Alignment alignment() override;
 
-  /// Sets the explicit minimum.
+  /// Sets the explicit minimum; a change invalidates the layout (through the
+  /// owner, if it has one).
   /// \param size The explicit minimum, in logical pixels.
   void set_explicit_min_size(gfx::Size size) override;
-  /// Sets the explicit maximum.
+  /// Sets the explicit maximum; a change invalidates the layout.
   /// \param size The explicit maximum, in logical pixels.
   void set_explicit_max_size(gfx::Size size) override;
-  /// Sets the explicit preferred size.
+  /// Sets the explicit preferred size; a change invalidates the layout.
   /// \param size The explicit preferred size, in logical pixels.
   void set_explicit_preferred_size(gfx::Size size) override;
-  /// Sets the explicit alignment.
+  /// Sets the explicit alignment; a change invalidates the layout.
   /// \param alignment The explicit alignment.
   void set_explicit_alignment(layout::Alignment alignment) override;
 

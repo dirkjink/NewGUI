@@ -145,7 +145,8 @@ std::expected<void, Error> OptionPopUp::add_option_at(std::string_view name,
   if (!menu->add_item(std::move(new_item), index)) {
     return failure(ErrorCode::out_of_memory, "the item was not added");
   }
-  item->set_target(this);
+  // in a window or not yet: attached_to_window() targets it again
+  (void)item->set_target(this);
 
   // We didn't have any items before, so select the newly added one
   if (num_items == 0) {
@@ -168,7 +169,7 @@ void OptionPopUp::attached_to_window() {
       label_width += label_space;
     }
     menu_field_->set_divider(label_width);
-    menu->set_target_for_items(this);
+    (void)menu->set_target_for_items(this);  // attached: never fails
   }
 }
 

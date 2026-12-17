@@ -201,7 +201,13 @@ void Button::key_down(std::string_view bytes) {
       return;
     }
 
-    set_value(control_on);
+    // NewGUI: a toggle button toggles, as with the mouse; Haiku switched it
+    // on only (API consistency finding 21)
+    if (behavior_ == Behavior::toggle) {
+      set_value(value() == control_on ? control_off : control_on);
+    } else {
+      set_value(control_on);
+    }
 
     // NewGUI: Haiku draws and waits 25 ms here; the window thread does
     // not wait, the pressed state is not drawn.

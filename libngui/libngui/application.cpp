@@ -1133,10 +1133,16 @@ std::expected<std::filesystem::path, Error> Application::enable_remote_control(
     }
     where = std::move(*found);
   }
-  remote_.reset();
-  const std::int64_t process = details::process_id();
-  auto server = remote::details::RemoteServer::start(
-      remote::endpoint_path(where, signature_, process), Messenger(this));
+  const std::filesystem::path endpoint =
+      remote::endpoint_path(where, signature_, details::process_id());
+  // The same endpoint again starts anew, with a new token; the old server
+  // has to go first, since the new one listens at its path. NewGUI: another
+  // endpoint is started before the old one goes, so that a failure there
+  // leaves remote control as it was instead of off.
+  if (remote_ != nullptr && remote_->path() == endpoint) {
+    remote_.reset();
+  }
+  auto server = remote::details::RemoteServer::start(endpoint, Messenger(this));
   if (!server.has_value()) {
     return std::unexpected(server.error());
   }

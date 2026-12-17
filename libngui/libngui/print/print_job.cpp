@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <expected>
 #include <functional>
+#include <initializer_list>
 #include <libngui/print/print_job.hpp>
 #include <memory>
 #include <optional>
@@ -100,6 +101,25 @@ PrintJob::~PrintJob() = default;
 
 namespace {
 
+// \a settings as the getters read them: copies from 1, a positive scale,
+// the pages from 1 and in order, margins not negative. NewGUI: every field,
+// whoever sets them (API consistency finding 43).
+PrintSettings normalized(PrintSettings settings) {
+  settings.copies = std::max(settings.copies, 1);
+  if (!std::isfinite(settings.scale) || settings.scale <= 0) {
+    settings.scale = 100;
+  }
+  settings.first_page = std::max(settings.first_page, 1);
+  settings.last_page = std::max(settings.last_page, settings.first_page);
+  for (float* margin : {&settings.margins.left, &settings.margins.top,
+                        &settings.margins.right, &settings.margins.bottom}) {
+    if (!std::isfinite(*margin) || *margin < 0) {
+      *margin = 0;
+    }
+  }
+  return settings;
+}
+
 // What a panel does with its result: the job's settings and \a done.
 details::PrintPanelDone apply(std::shared_ptr<std::mutex> lock,
                               std::shared_ptr<PrintSettings> settings,
@@ -108,7 +128,7 @@ details::PrintPanelDone apply(std::shared_ptr<std::mutex> lock,
           done = std::move(done)](std::optional<PrintSettings> chosen) {
     if (chosen.has_value()) {
       const std::scoped_lock guard(*lock);
-      *settings = std::move(*chosen);
+      *settings = normalized(std::move(*chosen));
     }
     if (done != nullptr) {
       done(chosen.has_value());
@@ -262,11 +282,7 @@ PrintSettings PrintJob::settings() const {
 
 void PrintJob::set_settings(const PrintSettings& settings) {
   const std::scoped_lock guard(*data_->lock);
-  *data_->settings = settings;
-  data_->settings->copies = std::max(settings.copies, 1);
-  if (!std::isfinite(settings.scale) || settings.scale <= 0) {
-    data_->settings->scale = 100;
-  }
+  *data_->settings = normalized(settings);
 }
 
 gfx::Rect PrintJob::paper_rect() const {
@@ -300,13 +316,9 @@ void PrintJob::get_resolution(std::int32_t* x_dpi, std::int32_t* y_dpi) const {
   }
 }
 
-std::int32_t PrintJob::first_page() const {
-  return std::max(settings().first_page, 1);
-}
+std::int32_t PrintJob::first_page() const { return settings().first_page; }
 
-std::int32_t PrintJob::last_page() const {
-  return std::max(settings().last_page, first_page());
-}
+std::int32_t PrintJob::last_page() const { return settings().last_page; }
 
 std::int32_t PrintJob::spooled_pages() const {
   return static_cast<std::int32_t>(data_->pages.size());

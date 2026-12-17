@@ -411,6 +411,67 @@ TEST(ViewTest, GeometryIsHalfOpen) {
   EXPECT_TRUE(quiet.events.empty());
 }
 
+TEST(ViewTest, WithoutAWindowConversionsStopAtTheRoot) {
+  // What is tested: A root view at (10, 20) without a window and a child at
+  // (5, 5) in it; the child's point (1, 1) converted to the window and the
+  // screen and back.
+  // Success criteria: Both give (6, 6), the point in the root view's
+  // coordinates, and convert back to (1, 1).
+  // Why it matters: The documentation promised the root view's coordinates,
+  // as Haiku's ConvertToScreen() gave; the frame of the root was added
+  // anyway (API consistency finding 20).
+  //
+  // Given
+  View root({10, 20, 110, 120}, "root");
+  View* child =
+      root.add_child(std::make_unique<View>(gfx::Rect{5, 5, 25, 25}, "child"));
+
+  // When
+  const gfx::Point in_window = child->convert_to_window(gfx::Point{1, 1});
+  const gfx::Point on_screen = child->convert_to_screen(gfx::Point{1, 1});
+
+  // Then
+  EXPECT_EQ(in_window, (gfx::Point{6, 6}));
+  EXPECT_EQ(on_screen, (gfx::Point{6, 6}));
+  EXPECT_EQ(child->convert_from_window(in_window), (gfx::Point{1, 1}));
+  EXPECT_EQ(child->convert_from_screen(on_screen), (gfx::Point{1, 1}));
+}
+
+TEST(ViewTest, TheSizeStopsAtZero) {
+  // What is tested: A view of 100 × 50 with frame_events and a child that
+  // follows the right and bottom edges; the view shrunk by 150 × 20, then
+  // resized to -5 × -5, then to 0 × 0 again.
+  // Success criteria: The first shrink gives 0 × 30 and the child moves by
+  // the width the view had, not by 150; the negative size gives 0 × 0;
+  // 0 × 0 again changes nothing and calls no hook.
+  // Why it matters: ADR-007 says views never see a negative size; it held
+  // only for sizes from the window, while resize_by() and resize_to()
+  // inverted the frame and reported a negative size to frame_resized()
+  // (API consistency finding 17).
+  //
+  // Given
+  Probe view({0, 0, 100, 50}, "view", follow_left_top, ViewFlag::frame_events);
+  View* child = view.add_child(
+      std::make_unique<View>(gfx::Rect{90, 40, 100, 50}, "child",
+                             ResizingMode{.horizontal = HorizontalFollow::right,
+                                          .vertical = VerticalFollow::bottom}));
+
+  // When
+  view.resize_by(-150, -20);
+  const gfx::Rect shrunk = view.frame();
+  const gfx::Rect child_frame = child->frame();
+  view.resize_to(-5, -5);
+  const gfx::Rect negative = view.frame();
+  view.resize_to(0, 0);
+
+  // Then
+  EXPECT_EQ(shrunk, (gfx::Rect{0, 0, 0, 30}));
+  EXPECT_EQ(child_frame, (gfx::Rect{-10, 20, 0, 30}));
+  EXPECT_EQ(negative, (gfx::Rect{0, 0, 0, 0}));
+  EXPECT_EQ(view.events,
+            (std::vector<std::string>{"resized 0x30", "resized 0x0"}));
+}
+
 TEST(ViewTest, ChildrenFollowTheirResizingModes) {
   // What is tested: A parent of 100 × 100 with children in each resizing
   // mode, the parent grown by 10 × 21.

@@ -504,12 +504,11 @@ void TabView::mouse_down(gfx::Point where) {
 }
 
 void TabView::select(std::int32_t index) {
-  if (index == selection()) {
+  // NewGUI: an index out of range changes nothing (Haiku selected the
+  // selected tab again, which moved the focus tab; API consistency finding
+  // 37)
+  if (index == selection() || index < 0 || index >= count_tabs()) {
     return;
-  }
-
-  if (index < 0 || index >= count_tabs()) {
-    index = selection();
   }
 
   Tab* tab = tab_at(selection());
@@ -862,7 +861,12 @@ std::unique_ptr<Tab> TabView::remove_tab(std::int32_t index) {
     // NewGUI: no selection either (Haiku kept it)
     selection_ = -1;
   } else if (index <= selection_) {
-    select(selection_ - 1);
+    // NewGUI: the old index names another tab now; the tab before the
+    // removed selected one is selected, or the first (Haiku reached it by
+    // selecting -1, which selected the selected index again)
+    const std::int32_t next = std::max(selection_ - 1, 0);
+    selection_ = -1;
+    select(next);
   }
 
   if (focus_ >= 0) {
