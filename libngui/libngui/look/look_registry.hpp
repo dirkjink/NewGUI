@@ -123,7 +123,7 @@ class LIBNGUI_EXPORT LookRegistry {
   /// \param caps The capabilities of the backend the look must run on.
   /// \return The look, made once and shared; ErrorCode::not_found or
   /// ErrorCode::not_supported as described.
-  std::expected<std::shared_ptr<const ControlLook>, Error> find(
+  [[nodiscard]] std::expected<std::shared_ptr<const ControlLook>, Error> find(
       std::string_view id, const gfx::extension::Caps& caps) const;
   /// The current look, atomically; nullptr until one is selected.
   /// \return The current look, shared; nullptr until one is selected.
@@ -141,7 +141,7 @@ class LIBNGUI_EXPORT LookRegistry {
   /// \param id The id of a registered look.
   /// \return Nothing on success; ErrorCode::not_found or
   /// ErrorCode::not_supported as described.
-  std::expected<void, Error> set_current(std::string_view id);
+  [[nodiscard]] std::expected<void, Error> set_current(std::string_view id);
   /// The selection at start (18.4): the look named by the setting, fallback_id
   /// if it is empty. If that fails, fallback_id with a warning (L9). Fails only
   /// if the fallback fails as well.
@@ -150,7 +150,8 @@ class LIBNGUI_EXPORT LookRegistry {
   /// \return The look made current, with a warning if it is the fallback
   /// instead of \a setting; the fallback's error if it cannot be made current
   /// either.
-  std::expected<LookSelection, Error> select_at_start(std::string_view setting);
+  [[nodiscard]] std::expected<LookSelection, Error> select_at_start(
+      std::string_view setting);
 
   /// Loads the look plugin \a file (18.6, made with
   /// LIBNGUI_LOOK_PLUGIN(); `dlopen`, under Windows
@@ -166,7 +167,7 @@ class LIBNGUI_EXPORT LookRegistry {
   /// \param file The path of the plugin's shared library.
   /// \return The id of the look registered; ErrorCode::not_found,
   /// ErrorCode::invalid_argument or ErrorCode::not_supported as described.
-  std::expected<std::string, Error> load_plugin(
+  [[nodiscard]] std::expected<std::string, Error> load_plugin(
       const std::filesystem::path& file);
   /// load_plugin() for every shared library in \a directory (.so, under Windows
   /// .dll, under macOS .dylib or .so), in the order of their names, not in

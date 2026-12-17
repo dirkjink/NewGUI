@@ -54,7 +54,7 @@ class LIBNGUI_EXPORT LayoutItem {
   /// none.
   /// \return The item itself, now owned by the caller; nullptr if it was in no
   /// layout.
-  std::unique_ptr<LayoutItem> remove_self();
+  [[nodiscard]] std::unique_ptr<LayoutItem> remove_self();
   /// Holds \a view, which is view() and has no parent, until a layout adds the
   /// item and makes the view a child of its target, as Layout::add_view() does
   /// (NewGUI: Haiku's layout adopted a parentless view of any item). Gives
@@ -63,7 +63,7 @@ class LIBNGUI_EXPORT LayoutItem {
   /// \param view The view the item stands for; may be nullptr.
   /// \return nullptr if the item now holds \a view; otherwise \a view itself,
   /// given back to the caller.
-  std::unique_ptr<View> take_view(std::unique_ptr<View> view);
+  [[nodiscard]] std::unique_ptr<View> take_view(std::unique_ptr<View> view);
 
   /// The smallest size it can have.
   /// \return The minimum size, in pixels.

@@ -149,7 +149,7 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// \param platform The window system; the application takes ownership.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a platform is
   /// nullptr or run() was called already.
-  std::expected<void, Error> use_platform(
+  [[nodiscard]] std::expected<void, Error> use_platform(
       std::unique_ptr<platform::extension::Platform> platform);
   /// The platform \a name of platform::PlatformRegistry::get_default(), or with
   /// an empty name the one it prefers (NGUI_PLATFORM, e.g. "headless" for
@@ -158,7 +158,7 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// platform::PlatformRegistry::get_default(); empty for the preferred one.
   /// \return Nothing on success; the registry's error if no such platform can
   /// be made, or ErrorCode::invalid_argument if run() was called already.
-  std::expected<void, Error> use_platform(std::string_view name);
+  [[nodiscard]] std::expected<void, Error> use_platform(std::string_view name);
   /// The platform, nullptr without one.
   /// \return The platform, owned by the application; nullptr if use_platform()
   /// was not called.
@@ -168,7 +168,7 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// ("application/..."), or if another application exists in the process.
   /// \return Nothing if the application can run; ErrorCode::invalid_argument
   /// for an invalid signature or if another application exists.
-  std::expected<void, Error> init_check() const;
+  [[nodiscard]] std::expected<void, Error> init_check() const;
   /// Runs the loop on the calling thread until the application quits; first
   /// argv_received() (if there are arguments) and ready_to_run(). At its end it
   /// quits the windows that ran, then the other loopers with threads of their
@@ -360,9 +360,8 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// the platform's default.
   /// \return Nothing on success; ErrorCode::invalid_argument for an \a id that
   /// is not reverse DNS, or once run() was called.
-  std::expected<void, Error> set_app_metadata(std::string_view name,
-                                              std::string_view version,
-                                              std::string_view id);
+  [[nodiscard]] std::expected<void, Error> set_app_metadata(
+      std::string_view name, std::string_view version, std::string_view id);
   /// NewGUI: as set_app_metadata() set it; empty values before.
   /// \return The metadata; empty values if set_app_metadata() was not called.
   const platform::extension::AppMetadata& app_metadata() const;
@@ -396,7 +395,8 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// \param data The message to add the "suites" and "messages" fields to.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a data is
   /// nullptr, or the error of adding a field.
-  std::expected<void, Error> get_supported_suites(Message* data) override;
+  [[nodiscard]] std::expected<void, Error> get_supported_suites(
+      Message* data) override;
 
   // Remote control (specification 20.7, rule T4)
 
@@ -411,8 +411,8 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// remote::default_directory().
   /// \return The path of the socket; the error of remote::default_directory()
   /// or of starting to listen otherwise.
-  std::expected<std::filesystem::path, Error> enable_remote_control(
-      const std::filesystem::path& directory = {});
+  [[nodiscard]] std::expected<std::filesystem::path, Error>
+  enable_remote_control(const std::filesystem::path& directory = {});
   /// Stops listening and removes the socket.
   void disable_remote_control();
   /// The socket, empty while remote control is off.
@@ -432,14 +432,15 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// \param file The file to record into; readable only by the user.
   /// \return Nothing once the recording runs; ErrorCode::invalid_argument while
   /// a recording runs, ErrorCode::io_error if \a file cannot be written.
-  std::expected<void, Error> start_recording(const std::filesystem::path& file);
+  [[nodiscard]] std::expected<void, Error> start_recording(
+      const std::filesystem::path& file);
   /// Ends the recording and closes its file (also when the application goes,
   /// which writes the error to stderr). io_error if writing the file failed:
   /// the recording ends with the last event written whole before it. Nothing to
   /// do without a recording.
   /// \return Nothing on success or without a recording; ErrorCode::io_error if
   /// writing the file failed.
-  std::expected<void, Error> stop_recording();
+  [[nodiscard]] std::expected<void, Error> stop_recording();
   /// Whether a recording runs.
   /// \return Whether a recording runs.
   bool is_recording() const;

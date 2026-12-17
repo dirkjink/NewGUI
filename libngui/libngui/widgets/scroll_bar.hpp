@@ -62,8 +62,8 @@ ScrollBarInfo get_scroll_bar_info();
 /// \param info The new settings.
 /// \return Nothing on success; ErrorCode::invalid_argument as above, the
 /// settings then unchanged.
-LIBNGUI_EXPORT
-std::expected<void, Error> set_scroll_bar_info(const ScrollBarInfo& info);
+[[nodiscard]] LIBNGUI_EXPORT std::expected<void, Error> set_scroll_bar_info(
+    const ScrollBarInfo& info);
 
 /// A scroll bar (Haiku's BScrollBar): a value from a minimum to a maximum,
 /// shown by a thumb between arrow buttons, that scrolls its target view.
@@ -227,7 +227,7 @@ class LIBNGUI_EXPORT ScrollBar : public View {
   /// \param action The action asked for.
   /// \param data What other actions need; passed on to View's.
   /// \return Nothing for increment and decrement; View's result for others.
-  std::expected<void, Error> perform_accessible_action(
+  [[nodiscard]] std::expected<void, Error> perform_accessible_action(
       accessibility::AccessibleAction action, const Message& data) override;
 
  private:

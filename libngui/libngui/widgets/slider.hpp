@@ -324,7 +324,7 @@ class LIBNGUI_EXPORT Slider : public Control {
   /// \return Nothing on success; ErrorCode::not_supported while disabled,
   /// ErrorCode::invalid_argument for set_value without "number", else
   /// View's errors.
-  std::expected<void, Error> perform_accessible_action(
+  [[nodiscard]] std::expected<void, Error> perform_accessible_action(
       accessibility::AccessibleAction action, const Message& data) override;
 
  protected:

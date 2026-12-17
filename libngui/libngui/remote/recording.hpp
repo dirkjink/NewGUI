@@ -81,12 +81,13 @@ struct LIBNGUI_EXPORT Recording {
   /// recording file holds; a frame cut off at the end ends the recording.
   /// \return The recording; ErrorCode::bad_data if the start frame is missing
   /// or of another format, or a whole frame is too large, damaged or no event.
-  static std::expected<Recording, Error> read(std::span<const std::byte> bytes);
+  [[nodiscard]] static std::expected<Recording, Error> read(
+      std::span<const std::byte> bytes);
   /// read() of the file \a path; io_error if it cannot be read.
   /// \param path The recording file to read.
   /// \return The recording; ErrorCode::io_error if the file cannot be read,
   /// otherwise the errors of read().
-  static std::expected<Recording, Error> load(
+  [[nodiscard]] static std::expected<Recording, Error> load(
       const std::filesystem::path& path);
   /// Its frames, as read() takes them.
   /// \return The bytes of the recording: the start frame, then one frame per

@@ -90,7 +90,8 @@ class LIBNGUI_EXPORT ChannelControl : public Control {
   /// \param data The message to add the "suites" and "messages" fields to.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a data is
   /// nullptr, or the error of adding a field.
-  std::expected<void, Error> get_supported_suites(Message* data) override;
+  [[nodiscard]] std::expected<void, Error> get_supported_suites(
+      Message* data) override;
 
   /// What it sends while a value is being changed; nullptr for nothing.
   /// \param message The message, taken over; nullptr for none.
@@ -103,7 +104,8 @@ class LIBNGUI_EXPORT ChannelControl : public Control {
   /// \param message The message to send a copy of, which stays the caller's;
   /// nullptr for message().
   /// \return Nothing on success; otherwise the error of Control::invoke().
-  std::expected<void, Error> invoke(const Message* message = nullptr) override;
+  [[nodiscard]] std::expected<void, Error> invoke(
+      const Message* message = nullptr) override;
   /// As invoke(), with the values of the channels from \a from_channel (all to
   /// the end for -1) as "be:channel_value" and "be:channel_changed" (from
   /// \a mask, true without one).
@@ -118,7 +120,7 @@ class LIBNGUI_EXPORT ChannelControl : public Control {
   /// all changed, missing entries count as unchanged.
   /// \return Nothing on success; ErrorCode::out_of_range for a \a from_channel
   /// beyond the channels, otherwise the error of Control::invoke().
-  virtual std::expected<void, Error> invoke_channel(
+  [[nodiscard]] virtual std::expected<void, Error> invoke_channel(
       const Message* message = nullptr, std::int32_t from_channel = 0,
       std::int32_t channel_count = -1, std::span<const bool> mask = {});
 
@@ -130,7 +132,8 @@ class LIBNGUI_EXPORT ChannelControl : public Control {
   /// \param channel The channel's index, from 0.
   /// \return Nothing on success; ErrorCode::out_of_range if there is no such
   /// channel.
-  virtual std::expected<void, Error> set_current_channel(std::int32_t channel);
+  [[nodiscard]] virtual std::expected<void, Error> set_current_channel(
+      std::int32_t channel);
   /// The current channel.
   /// \return The current channel's index, from 0.
   [[nodiscard]] std::int32_t current_channel() const;
@@ -146,7 +149,8 @@ class LIBNGUI_EXPORT ChannelControl : public Control {
   /// \param count The new number of channels.
   /// \return Nothing on success; ErrorCode::out_of_range for a negative count
   /// or one above max_channel_count().
-  virtual std::expected<void, Error> set_channel_count(std::int32_t count);
+  [[nodiscard]] virtual std::expected<void, Error> set_channel_count(
+      std::int32_t count);
 
   /// The value of \a channel, -1 if there is none.
   /// \param channel The channel's index, from 0.
@@ -166,20 +170,20 @@ class LIBNGUI_EXPORT ChannelControl : public Control {
   /// \param value The new value; ignored if it is outside the channel's limits.
   /// \return Nothing on success; ErrorCode::out_of_range if there is no such
   /// channel.
-  std::expected<void, Error> set_value_for(std::int32_t channel,
-                                           std::int32_t value);
+  [[nodiscard]] std::expected<void, Error> set_value_for(std::int32_t channel,
+                                                         std::int32_t value);
   /// Sets the values from \a from_channel, as set_value_for().
   /// \param from_channel The first channel's index, from 0.
   /// \param values The new values, one per channel; each outside its channel's
   /// limits is ignored.
   /// \return Nothing on success; ErrorCode::out_of_range if the channels do not
   /// all exist.
-  virtual std::expected<void, Error> set_value(
+  [[nodiscard]] virtual std::expected<void, Error> set_value(
       std::int32_t from_channel, std::span<const std::int32_t> values);
   /// Every channel to \a value, each within its limits.
   /// \param value The new value; clamped to each channel's limits.
   /// \return Always nothing (success).
-  std::expected<void, Error> set_all_value(std::int32_t value);
+  [[nodiscard]] std::expected<void, Error> set_all_value(std::int32_t value);
 
   /// \a channel's limits; its value moves into them.
   /// \param channel The channel's index, from 0.
@@ -187,18 +191,17 @@ class LIBNGUI_EXPORT ChannelControl : public Control {
   /// \param maximum The new maximum; not below \a minimum.
   /// \return Nothing on success; ErrorCode::out_of_range if there is no such
   /// channel, ErrorCode::invalid_argument for a minimum above the maximum.
-  std::expected<void, Error> set_limits_for(std::int32_t channel,
-                                            std::int32_t minimum,
-                                            std::int32_t maximum);
+  [[nodiscard]] std::expected<void, Error> set_limits_for(std::int32_t channel,
+                                                          std::int32_t minimum,
+                                                          std::int32_t maximum);
   /// \a channel's limits.
   /// \param channel The channel's index, from 0.
   /// \param minimum Receives the minimum; must not be nullptr.
   /// \param maximum Receives the maximum; must not be nullptr.
   /// \return Nothing on success; ErrorCode::invalid_argument for a nullptr,
   /// ErrorCode::out_of_range if there is no such channel.
-  std::expected<void, Error> get_limits_for(std::int32_t channel,
-                                            std::int32_t* minimum,
-                                            std::int32_t* maximum) const;
+  [[nodiscard]] std::expected<void, Error> get_limits_for(
+      std::int32_t channel, std::int32_t* minimum, std::int32_t* maximum) const;
   /// The limits from \a from_channel.
   /// \param from_channel The first channel's index, from 0.
   /// \param minima The new minima, one per channel.
@@ -208,7 +211,7 @@ class LIBNGUI_EXPORT ChannelControl : public Control {
   /// \return Nothing on success; ErrorCode::out_of_range if \a from_channel
   /// does not exist, ErrorCode::invalid_argument for a minimum above its
   /// maximum (then no channel changes).
-  virtual std::expected<void, Error> set_limits_for(
+  [[nodiscard]] virtual std::expected<void, Error> set_limits_for(
       std::int32_t from_channel, std::span<const std::int32_t> minima,
       std::span<const std::int32_t> maxima);
   /// The limits from \a from_channel.
@@ -228,15 +231,15 @@ class LIBNGUI_EXPORT ChannelControl : public Control {
   /// \return Nothing on success; ErrorCode::invalid_argument for a minimum
   /// above
   /// the maximum.
-  std::expected<void, Error> set_limits(std::int32_t minimum,
-                                        std::int32_t maximum);
+  [[nodiscard]] std::expected<void, Error> set_limits(std::int32_t minimum,
+                                                      std::int32_t maximum);
   /// Channel 0's limits (NewGUI, see the class).
   /// \param minimum Receives channel 0's minimum; must not be nullptr.
   /// \param maximum Receives channel 0's maximum; must not be nullptr.
   /// \return Nothing on success; ErrorCode::invalid_argument for a nullptr,
   /// ErrorCode::out_of_range if there are no channels.
-  std::expected<void, Error> get_limits(std::int32_t* minimum,
-                                        std::int32_t* maximum) const;
+  [[nodiscard]] std::expected<void, Error> get_limits(
+      std::int32_t* minimum, std::int32_t* maximum) const;
   /// Whether channels may have limits of their own.
   /// \return true if each channel may have its own limits.
   [[nodiscard]] virtual bool supports_individual_limits() const = 0;
@@ -298,14 +301,12 @@ class LIBNGUI_EXPORT ChannelControl : public Control {
 
   // After new limits: value() from the current channel, drawn anew.
   void limits_changed();
-  std::expected<void, Error> stuff_values(std::int32_t from_channel,
-                                          std::span<const std::int32_t> values);
-  std::expected<void, Error> script_channel_property(const Message& message,
-                                                     bool get, bool count,
-                                                     Message& reply);
-  std::expected<void, Error> script_limit_label(const Message& message,
-                                                bool get, bool max,
-                                                Message& reply);
+  [[nodiscard]] std::expected<void, Error> stuff_values(
+      std::int32_t from_channel, std::span<const std::int32_t> values);
+  [[nodiscard]] std::expected<void, Error> script_channel_property(
+      const Message& message, bool get, bool count, Message& reply);
+  [[nodiscard]] std::expected<void, Error> script_limit_label(
+      const Message& message, bool get, bool max, Message& reply);
 
   std::int32_t current_channel_ = 0;
   std::vector<std::int32_t> channel_min_;

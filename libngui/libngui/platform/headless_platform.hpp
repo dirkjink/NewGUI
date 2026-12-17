@@ -86,7 +86,7 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   /// \param other The window to go behind, not owned; nullptr for behind all.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a other is
   /// this window or no window of this platform.
-  std::expected<void, Error> send_behind(
+  [[nodiscard]] std::expected<void, Error> send_behind(
       extension::PlatformWindow* other) override;
   /// Records it (is_always_on_top()).
   /// \param on_top true to keep it above all other windows, false for a normal
@@ -109,7 +109,7 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   /// \param dirty The areas to show anew, in device pixels; ignored, the whole
   /// frame is kept.
   /// \return Always nothing: the headless window cannot fail.
-  std::expected<void, Error> present(
+  [[nodiscard]] std::expected<void, Error> present(
       const gfx::extension::CpuPixels& pixels,
       std::span<const gfx::IntRect> dirty) override;
   /// As set_accessibility_active() set it; false at first.
@@ -127,7 +127,7 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   /// \param items The data to drag, one item per MIME type.
   /// \return Nothing if the drag was kept; ErrorCode::not_supported if
   /// can_drag_to_system() is false.
-  std::expected<void, Error> start_system_drag(
+  [[nodiscard]] std::expected<void, Error> start_system_drag(
       std::vector<extension::DragItem> items) override;
   /// Options::system_menu_bar, for a window that is no popup.
   /// \return true if Options::system_menu_bar is set and the window is no
@@ -193,10 +193,10 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   /// platform.
   /// \return Nothing on success; the error of Messenger::send_message(), such
   /// as one for no target.
-  std::expected<void, Error> send(const Message& message) const;
+  [[nodiscard]] std::expected<void, Error> send(const Message& message) const;
   /// Asks it to close, as its close button does (msg_quit_requested).
   /// \return Nothing on success; the error of send().
-  std::expected<void, Error> request_close() const;
+  [[nodiscard]] std::expected<void, Error> request_close() const;
   /// Acts as assistive technology that begins to listen
   /// (accessibility_requested to its Window) or stops, for tests.
   /// \param active true for assistive technology that begins to listen, false
@@ -232,7 +232,8 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   /// (system_menu_invoked), the menus close (system_menus_ended).
   /// \param id The id of the menu entry, as the SystemMenuItem has it.
   /// \return Nothing on success; the error of the first send() that failed.
-  std::expected<void, Error> choose_system_menu_item(std::uint64_t id) const;
+  [[nodiscard]] std::expected<void, Error> choose_system_menu_item(
+      std::uint64_t id) const;
 
  private:
   friend class HeadlessPlatform;
@@ -323,7 +324,7 @@ class LIBNGUI_EXPORT HeadlessPlatform final : public extension::Platform {
   /// \param spec What the window looks like and where its events go.
   /// \return The HeadlessWindow, owned by the caller;
   /// ErrorCode::invalid_argument for a popup without a parent.
-  std::expected<std::unique_ptr<extension::PlatformWindow>, Error>
+  [[nodiscard]] std::expected<std::unique_ptr<extension::PlatformWindow>, Error>
   create_platform_window(const extension::WindowSpec& spec) override;
   /// The virtual screen.
   /// \return The one virtual screen, as Options or set_screen() describe it.
@@ -337,7 +338,7 @@ class LIBNGUI_EXPORT HeadlessPlatform final : public extension::Platform {
   /// Fills the virtual clipboard.
   /// \param data The data, one entry per MIME type.
   /// \return Always nothing: the virtual clipboard cannot fail.
-  std::expected<void, Error> set_clipboard(
+  [[nodiscard]] std::expected<void, Error> set_clipboard(
       const extension::ClipboardData& data) override;
   /// The virtual clipboard.
   /// \return A copy of the data on the virtual clipboard; empty at first.
@@ -356,13 +357,13 @@ class LIBNGUI_EXPORT HeadlessPlatform final : public extension::Platform {
   /// process_events().
   /// \return Nothing if the dialog was recorded; ErrorCode::invalid_argument if
   /// \a done is empty.
-  std::expected<void, Error> show_file_dialog(
+  [[nodiscard]] std::expected<void, Error> show_file_dialog(
       const extension::FileDialogSpec& spec,
       std::function<void(extension::FileDialogResult)> done) override;
   /// Keeps \a spec as shown; one with the id of an earlier one takes its place.
   /// \param spec The notification; kept for notifications().
   /// \return Always nothing: the headless platform takes every notification.
-  std::expected<void, Error> show_notification(
+  [[nodiscard]] std::expected<void, Error> show_notification(
       const extension::NotificationSpec& spec) override;
   /// True: its windows show whatever they draw.
   /// \return Always true.

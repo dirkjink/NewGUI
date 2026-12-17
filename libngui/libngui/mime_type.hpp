@@ -50,7 +50,7 @@ class LIBNGUI_EXPORT MimeType {
   /// as given (case included).
   /// \return Nothing on success; ErrorCode::invalid_argument if
   /// is_valid(\a type) is false, which leaves no type.
-  std::expected<void, Error> set_to(std::string_view type);
+  [[nodiscard]] std::expected<void, Error> set_to(std::string_view type);
   /// No type.
   void unset();
   /// invalid_argument without a type (Haiku: B_NO_INIT, B_BAD_VALUE after an
@@ -99,7 +99,7 @@ class LIBNGUI_EXPORT MimeType {
   /// \return Nothing on success; ErrorCode::not_found for a type without an
   /// icon in the database (or no type), else the errors of
   /// IconUtils::get_system_icon().
-  std::expected<void, Error> get_icon(gfx::Bitmap* icon) const;
+  [[nodiscard]] std::expected<void, Error> get_icon(gfx::Bitmap* icon) const;
 
   /// Haiku's rules: 1 to 239 characters, printable ASCII without
   /// ()<>@,;:\\"[]?= and spaces, at most one "/", neither first nor last.

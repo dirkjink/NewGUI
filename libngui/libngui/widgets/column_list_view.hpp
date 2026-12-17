@@ -424,7 +424,8 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// nullptr for the invocation message.
   /// \return Nothing on success; ErrorCode::invalid_argument if there is no
   /// message to send, or the error of Invoker::invoke().
-  std::expected<void, Error> invoke(const Message* message = nullptr) override;
+  [[nodiscard]] std::expected<void, Error> invoke(
+      const Message* message = nullptr) override;
   /// Hook: a row was invoked; calls invoke().
   virtual void item_invoked();
   /// The message item_invoked() sends.
@@ -549,7 +550,7 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   void add_status_view(std::unique_ptr<View> view);
   /// Takes the status view out and gives it back.
   /// \return The status view, now the caller's; nullptr if there is none.
-  std::unique_ptr<View> remove_status_view();
+  [[nodiscard]] std::unique_ptr<View> remove_status_view();
 
   // Columns
 
@@ -568,7 +569,7 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// Takes \a column out and gives it back.
   /// \param column A column of the list.
   /// \return The column, now the caller's; nullptr if it is not in the list.
-  std::unique_ptr<Column> remove_column(Column* column);
+  [[nodiscard]] std::unique_ptr<Column> remove_column(Column* column);
   /// The number of columns, hidden ones too.
   /// \return The number of columns.
   std::int32_t count_columns() const;
@@ -669,7 +670,7 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// Takes \a row out with its subrows and gives it back, deselected.
   /// \param row A row of the list.
   /// \return The row, now the caller's; nullptr if it is not in the list.
-  std::unique_ptr<Row> remove_row(Row* row);
+  [[nodiscard]] std::unique_ptr<Row> remove_row(Row* row);
   /// Takes \a rows out; those in a removed row come with it.
   /// \param rows Rows of the list; others are skipped.
   /// \return The rows taken out, now the caller's.
@@ -858,7 +859,7 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// range,
   /// ErrorCode::not_supported for an action the item does not take (Expand
   /// and Collapse on a row without subrows).
-  std::expected<void, Error> perform_accessible_item_action(
+  [[nodiscard]] std::expected<void, Error> perform_accessible_item_action(
       std::int32_t index, accessibility::AccessibleAction action,
       const Message& data) override;
 
@@ -906,7 +907,8 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   std::int32_t insert_index(const std::vector<std::unique_ptr<Row>>& rows,
                             const Row* row, std::int32_t index) const;
   void attach(Row* row, Row* parent);
-  std::unique_ptr<Row> take_row(Row* row, bool* selection_changed);
+  [[nodiscard]] std::unique_ptr<Row> take_row(Row* row,
+                                              bool* selection_changed);
   bool deselect_hidden();
   static bool deselect_subtree(Row* row, bool include_self);
   void forget_subtree(Row* row);

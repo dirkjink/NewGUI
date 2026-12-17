@@ -29,8 +29,7 @@ std::int32_t bytes_per_row(gfx::ColorSpace color_space, std::int32_t width);
 // BPrivate::ConvertBits(). Clipped to both buffers; never reads or writes
 // outside them. invalid_argument for negative sizes or an unsupported color
 // space. Exported for the test kit.
-LIBNGUI_EXPORT
-std::expected<void, Error> convert_bits(
+[[nodiscard]] LIBNGUI_EXPORT std::expected<void, Error> convert_bits(
     std::span<const std::uint8_t> source, std::span<std::uint8_t> dest,
     std::int32_t source_bpr, std::int32_t dest_bpr,
     gfx::ColorSpace source_space, gfx::ColorSpace dest_space,

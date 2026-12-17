@@ -96,8 +96,9 @@ class LIBNGUI_EXPORT PopUpMenu : public Menu {
   /// \return Nothing once the menu is open; ErrorCode::invalid_argument if no
   /// window is handling a message in this thread, if menus of that window or
   /// this menu are open, or if the menu cannot be shown.
-  std::expected<void, Error> go(gfx::Point where, GoOptions options = {},
-                                DoneFunction done = {});
+  [[nodiscard]] std::expected<void, Error> go(gfx::Point where,
+                                              GoOptions options = {},
+                                              DoneFunction done = {});
   /// As above, owning \a menu: it is destroyed after it closed and \a done was
   /// called (Haiku's SetAsyncAutoDestruct()).
   /// \param menu The menu to open; ownership passes to the call. If it fails,
@@ -108,9 +109,9 @@ class LIBNGUI_EXPORT PopUpMenu : public Menu {
   /// before the menu is destroyed; may be empty.
   /// \return Nothing once the menu is open; ErrorCode::invalid_argument if
   /// \a menu is nullptr or for the reasons of the other overload.
-  static std::expected<void, Error> go(std::unique_ptr<PopUpMenu> menu,
-                                       gfx::Point where, GoOptions options = {},
-                                       DoneFunction done = {});
+  [[nodiscard]] static std::expected<void, Error> go(
+      std::unique_ptr<PopUpMenu> menu, gfx::Point where, GoOptions options = {},
+      DoneFunction done = {});
 
   /// Whether it is open after go().
   /// \return true from a successful go() until the menu closes.

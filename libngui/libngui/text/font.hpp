@@ -138,15 +138,15 @@ class LIBNGUI_EXPORT Font {
   /// \param style The style; empty for the family's regular or first style.
   /// \return Nothing on success; ErrorCode::not_found for an unknown family or
   /// style, which leaves the font unchanged.
-  std::expected<void, Error> set_family_and_style(std::string_view family,
-                                                  std::string_view style);
+  [[nodiscard]] std::expected<void, Error> set_family_and_style(
+      std::string_view family, std::string_view style);
   /// The style of \a family that has \a face; an empty family keeps the family.
   /// \param family The family; empty keeps the current one.
   /// \param face The face the style must have.
   /// \return Nothing on success; ErrorCode::not_found if \a family is unknown
   /// or has no style of \a face, which leaves the font unchanged.
-  std::expected<void, Error> set_family_and_face(std::string_view family,
-                                                 FontFaceFlags face);
+  [[nodiscard]] std::expected<void, Error> set_family_and_face(
+      std::string_view family, FontFaceFlags face);
   /// In logical pixels; a size not above 0 or not finite is ignored.
   /// \param size The new size, in logical pixels.
   void set_size(float size);
@@ -299,21 +299,21 @@ class LIBNGUI_EXPORT Font {
   /// \return Nothing on success; ErrorCode::invalid_argument,
   /// ErrorCode::not_found, ErrorCode::bad_data or ErrorCode::not_supported
   /// as above.
-  std::expected<void, Error> load_font(const std::filesystem::path& file,
-                                       std::uint32_t index = 0);
+  [[nodiscard]] std::expected<void, Error> load_font(
+      const std::filesystem::path& file, std::uint32_t index = 0);
   /// As above, from the bytes of a font file; they are copied.
   /// \param data The bytes of a font file; copied.
   /// \param index The font's index in a collection; 0 for a single font.
   /// \return Nothing on success; the errors of the other overload, bad_data
   /// for bytes that are no font.
-  std::expected<void, Error> load_font(std::span<const std::byte> data,
-                                       std::uint32_t index = 0);
+  [[nodiscard]] std::expected<void, Error> load_font(
+      std::span<const std::byte> data, std::uint32_t index = 0);
   /// Takes the font that load_font() added out of the text system and becomes
   /// the plain font, at its size (Haiku resets the family and style too).
   /// not_found if this font was not loaded or is gone already.
   /// \return Nothing on success; ErrorCode::not_found as above, which leaves
   /// the font unchanged.
-  std::expected<void, Error> unload_font();
+  [[nodiscard]] std::expected<void, Error> unload_font();
 
   /// The text system's font file and the size: what it measures and shapes.
   /// \return The spec, with the spacing and false bold width; the text

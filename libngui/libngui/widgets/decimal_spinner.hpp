@@ -58,7 +58,8 @@ class LIBNGUI_EXPORT DecimalSpinner : public AbstractSpinner {
   /// \param message The message to add the "suites" and "messages" fields to.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a message is
   /// nullptr, or the error of adding a field.
-  std::expected<void, Error> get_supported_suites(Message* message) override;
+  [[nodiscard]] std::expected<void, Error> get_supported_suites(
+      Message* message) override;
   /// Itself for its properties.
   /// \param message The scripting message being resolved.
   /// \param index The index of the current specifier in \a message.
@@ -141,11 +142,11 @@ class LIBNGUI_EXPORT DecimalSpinner : public AbstractSpinner {
 
  private:
   void init_object();
-  std::expected<void, Error> script_precision(const Message& message, bool get,
-                                              Message& reply);
-  std::expected<void, Error> script_number(const Message& message,
-                                           std::string_view property, bool get,
-                                           Message& reply);
+  [[nodiscard]] std::expected<void, Error> script_precision(
+      const Message& message, bool get, Message& reply);
+  [[nodiscard]] std::expected<void, Error> script_number(
+      const Message& message, std::string_view property, bool get,
+      Message& reply);
 
   double min_value_ = 0;
   double max_value_ = 0;

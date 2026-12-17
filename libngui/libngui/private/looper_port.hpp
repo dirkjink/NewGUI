@@ -76,10 +76,11 @@ class LooperPort {
   void set_name(std::string name);
   // Whether a message waits in the queue.
   bool has_queued() const;
-  std::expected<void, Error> push(std::unique_ptr<Message> message);
-  std::unique_ptr<Message> pop();
+  [[nodiscard]] std::expected<void, Error> push(
+      std::unique_ptr<Message> message);
+  [[nodiscard]] std::unique_ptr<Message> pop();
   // The next message, or nullptr at once if there is none.
-  std::unique_ptr<Message> try_pop();
+  [[nodiscard]] std::unique_ptr<Message> try_pop();
   // Called after each push(), outside the lock, e.g. to wake a platform
   // event loop that waits for its own events (Application). Returns only
   // when no call of the previous waker is running any more, so that what
@@ -268,10 +269,9 @@ bool wait_serving_work(std::condition_variable& condition, Lock& lock,
 // \a timeout; not_found if the looper is gone (or goes first), timed_out if
 // it is busy for longer. For the test kit, whose queries read views on
 // their window's thread.
-LIBNGUI_EXPORT
-std::expected<void, Error> run_on_looper(const Messenger& looper,
-                                         std::function<void(Looper&)> work,
-                                         std::chrono::microseconds timeout);
+[[nodiscard]] LIBNGUI_EXPORT std::expected<void, Error> run_on_looper(
+    const Messenger& looper, std::function<void(Looper&)> work,
+    std::chrono::microseconds timeout);
 
 // Runs the work of a msg_run_on_looper message and replies; false for other
 // messages. Looper calls it before dispatching.

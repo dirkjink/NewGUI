@@ -161,7 +161,7 @@ class LIBNGUI_EXPORT MenuBar : public Menu {
   /// \return Nothing on success; for a click ErrorCode::not_found for no such
   /// item, ErrorCode::not_supported for a disabled one; otherwise Menu's
   /// result.
-  std::expected<void, Error> perform_accessible_item_action(
+  [[nodiscard]] std::expected<void, Error> perform_accessible_item_action(
       std::int32_t index, accessibility::AccessibleAction action,
       const Message& data) override;
 

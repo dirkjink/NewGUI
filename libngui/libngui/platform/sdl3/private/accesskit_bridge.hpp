@@ -45,9 +45,8 @@ inline constexpr bool has_accesskit_adapter = false;
 class AccessKitBridge {
  public:
   // nullptr where there is no adapter.
-  static std::unique_ptr<AccessKitBridge> create(SDL_Window* window,
-                                                 Messenger target,
-                                                 std::string title);
+  [[nodiscard]] static std::unique_ptr<AccessKitBridge> create(
+      SDL_Window* window, Messenger target, std::string title);
   ~AccessKitBridge();
 
   AccessKitBridge(const AccessKitBridge&) = delete;

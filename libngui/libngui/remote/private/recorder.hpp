@@ -38,11 +38,11 @@ inline constexpr std::int32_t recording_format = 1;
 // Begins recording into \a path with \a start; the windows are numbered
 // from their serials now. invalid_argument while recording, io_error if the
 // file cannot be written.
-std::expected<void, Error> start_recorder(const std::filesystem::path& path,
-                                          const RecordingStart& start);
+[[nodiscard]] std::expected<void, Error> start_recorder(
+    const std::filesystem::path& path, const RecordingStart& start);
 // Ends the recording and closes its file; the first error writing it met
 // (io_error), nothing else having been written after it.
-std::expected<void, Error> stop_recorder();
+[[nodiscard]] std::expected<void, Error> stop_recorder();
 bool is_recording();
 
 // Records the platform's event \a message, which \a looper dispatches to

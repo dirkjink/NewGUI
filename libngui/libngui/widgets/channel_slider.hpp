@@ -136,7 +136,8 @@ class LIBNGUI_EXPORT ChannelSlider : public ChannelControl {
   /// \param data The message to add the "suites" and "messages" fields to.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a data is
   /// nullptr, or the error of adding a field.
-  std::expected<void, Error> get_supported_suites(Message* data) override;
+  [[nodiscard]] std::expected<void, Error> get_supported_suites(
+      Message* data) override;
 
   /// Horizontal or vertical.
   /// \return horizontal or vertical.
@@ -215,7 +216,7 @@ class LIBNGUI_EXPORT ChannelSlider : public ChannelControl {
   /// not exist, ErrorCode::not_supported while disabled,
   /// ErrorCode::invalid_argument for set_value without "number"; other actions
   /// as ChannelControl's.
-  std::expected<void, Error> perform_accessible_item_action(
+  [[nodiscard]] std::expected<void, Error> perform_accessible_item_action(
       std::int32_t index, accessibility::AccessibleAction action,
       const Message& data) override;
 

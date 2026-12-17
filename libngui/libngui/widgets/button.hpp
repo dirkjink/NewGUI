@@ -149,7 +149,8 @@ class LIBNGUI_EXPORT Button : public Control {
   /// nullptr for message().
   /// \return Nothing on success; the error of Control::invoke(), such as
   /// ErrorCode::invalid_argument if there is no message.
-  std::expected<void, Error> invoke(const Message* message = nullptr) override;
+  [[nodiscard]] std::expected<void, Error> invoke(
+      const Message* message = nullptr) override;
 
   /// The preferred size unless set explicitly.
   /// \return The minimum size, in logical pixels.
@@ -170,8 +171,8 @@ class LIBNGUI_EXPORT Button : public Control {
   /// \param flags How the icon is prepared; IconFlag::create_active and
   /// IconFlag::create_disabled are always added.
   /// \return Nothing on success; the error of Control::set_icon().
-  std::expected<void, Error> set_icon(const gfx::Bitmap* bitmap,
-                                      IconFlags flags = {}) override;
+  [[nodiscard]] std::expected<void, Error> set_icon(
+      const gfx::Bitmap* bitmap, IconFlags flags = {}) override;
 
   /// Role button, is_default if it is the default button; a toggle button
   /// toggle_button, checked while on.

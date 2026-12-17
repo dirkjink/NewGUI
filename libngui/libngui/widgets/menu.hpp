@@ -157,12 +157,12 @@ class LIBNGUI_EXPORT Menu : public View {
   /// \param item The item to remove.
   /// \return The item, now owned by the caller; nullptr if it is not in this
   /// menu.
-  std::unique_ptr<MenuItem> remove_item(MenuItem* item);
+  [[nodiscard]] std::unique_ptr<MenuItem> remove_item(MenuItem* item);
   /// Takes item \a index out.
   /// \param index The item's index, from 0.
   /// \return The item, now owned by the caller; nullptr if \a index is out of
   /// range.
-  std::unique_ptr<MenuItem> remove_item(std::int32_t index);
+  [[nodiscard]] std::unique_ptr<MenuItem> remove_item(std::int32_t index);
   /// Removes and destroys \a count items from \a index.
   /// \param index The index of the first item, from 0.
   /// \param count How many; a range past the end stops at the last item.
@@ -172,7 +172,7 @@ class LIBNGUI_EXPORT Menu : public View {
   /// \param submenu The submenu whose item to remove.
   /// \return The item with \a submenu, now owned by the caller; nullptr if no
   /// item here opens it.
-  std::unique_ptr<MenuItem> remove_item(Menu* submenu);
+  [[nodiscard]] std::unique_ptr<MenuItem> remove_item(Menu* submenu);
 
   /// The number of items.
   /// \return The number of items, separators included.
@@ -365,7 +365,7 @@ class LIBNGUI_EXPORT Menu : public View {
   /// \return Nothing on success; ErrorCode::not_found for an index out of
   /// range, ErrorCode::not_supported for a disabled item or separator or a menu
   /// that is not open; other actions as View's.
-  std::expected<void, Error> perform_accessible_item_action(
+  [[nodiscard]] std::expected<void, Error> perform_accessible_item_action(
       std::int32_t index, accessibility::AccessibleAction action,
       const Message& data) override;
 
@@ -396,7 +396,7 @@ class LIBNGUI_EXPORT Menu : public View {
   void init_data();
   bool insert_item(std::unique_ptr<MenuItem> item, std::int32_t index);
   void add_dynamic_items();
-  std::unique_ptr<MenuItem> remove_item_at(std::int32_t index);
+  [[nodiscard]] std::unique_ptr<MenuItem> remove_item_at(std::int32_t index);
   bool relayout_if_needed();
   void layout_items(std::int32_t index);
   gfx::Size validate_preferred_size();

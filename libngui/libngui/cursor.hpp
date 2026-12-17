@@ -108,7 +108,7 @@ class LIBNGUI_EXPORT Cursor {
   /// \param scale Factor for the SVG's width and height; must be positive.
   /// \return The cursor, or the error named above (not_supported,
   /// invalid_argument, bad_data; out_of_memory if no bitmap could be made).
-  static std::expected<Cursor, Error> from_svg(
+  [[nodiscard]] static std::expected<Cursor, Error> from_svg(
       std::span<const std::uint8_t> svg, float scale = 1);
   /// The id of the circle that marks the hot spot of a cursor drawn from SVG
   /// (from_svg()).

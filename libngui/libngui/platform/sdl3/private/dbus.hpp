@@ -58,6 +58,7 @@ const Library* load();
 /// it closes; not_supported without libdbus or without a session bus to connect
 /// to (DBUS_SESSION_BUS_ADDRESS or $XDG_RUNTIME_DIR/bus; libdbus would
 /// otherwise try to launch one through X11).
-std::expected<DBusConnection*, Error> connect_session(const Library& dbus);
+[[nodiscard]] std::expected<DBusConnection*, Error> connect_session(
+    const Library& dbus);
 
 }  // namespace ngui::platform::details::dbus
