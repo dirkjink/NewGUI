@@ -593,8 +593,8 @@ void TextView::draw(look::DrawContext& context) {
 
   if (drag_offset_ != -1) {
     // Haiku's _DragCaret(): a caret where a drop would go
-    float line_height = 0.0F;
-    gfx::Point caret = point_at(drag_offset_, &line_height);
+    gfx::Point caret = point_at(drag_offset_);
+    const float line_height = caret_height(drag_offset_);
     caret.x = std::min(caret.x, text_rect_.x1 - 1);
     context.canvas.fill_rect(
         {caret.x, caret.y, caret.x + 1, caret.y + line_height},
@@ -634,8 +634,8 @@ void TextView::draw(look::DrawContext& context) {
     }
   } else if (caret_visible_ && (editable_ || selectable_)) {
     // Haiku's _DrawCaret(): a line of the line's height, inverted
-    float line_height = 0.0F;
-    gfx::Point caret = point_at(sel_start_, &line_height);
+    gfx::Point caret = point_at(sel_start_);
+    const float line_height = caret_height(sel_start_);
     caret.x = std::min(caret.x, text_rect_.x1 - 1);
     context.canvas.fill_rect(
         {caret.x, caret.y, caret.x + 1, caret.y + line_height},
@@ -1728,7 +1728,8 @@ std::vector<std::byte> TextView::flatten_run_array(const TextRunArray& runs) {
     put_uint32(out, static_cast<std::uint32_t>(run.offset));
     std::string family;
     std::string style;
-    run.font.get_family_and_style(&family, &style);
+    family = run.font.family();
+    style = run.font.style();
     put_name(out, family);
     put_name(out, style);
     put_float(out, run.font.size());
@@ -1809,11 +1810,16 @@ std::int32_t TextView::line_at(gfx::Point point) const {
   return layout_.line_at_y(point.y - text_rect_.y0);
 }
 
-gfx::Point TextView::point_at(std::int32_t offset, float* height) const {
+gfx::Point TextView::point_at(std::int32_t offset) const {
   const gfx::Point point = layout_.point_at(
-      static_cast<std::size_t>(std::clamp(offset, 0, text_length())), height);
+      static_cast<std::size_t>(std::clamp(offset, 0, text_length())));
   return {std::round(point.x + text_rect_.x0),
           std::round(point.y + text_rect_.y0)};
+}
+
+float TextView::caret_height(std::int32_t offset) const {
+  return layout_.caret_height(
+      static_cast<std::size_t>(std::clamp(offset, 0, text_length())));
 }
 
 std::int32_t TextView::offset_at(gfx::Point point) const {
@@ -1878,7 +1884,7 @@ float TextView::line_height(std::int32_t line_number) const {
     // We probably don't have text content yet. Take the null style's
     // height (Haiku's _NullStyleHeight()).
     text::FontHeight font_height{};
-    styles_->null_style().font.get_height(&font_height);
+    font_height = styles_->null_style().font.height();
     line_height = std::ceil(font_height.ascent + font_height.descent + 1);
   }
   return line_height;
@@ -1914,13 +1920,10 @@ void TextView::get_text_region(std::int32_t start_offset,
     return;
   }
 
-  float start_line_height = 0.0;
-  float end_line_height = 0.0;
-  const gfx::Point start_pt = point_at(start_offset, &start_line_height);
-  const gfx::Point end_pt = point_at(end_offset, &end_line_height);
-
-  start_line_height = std::ceil(start_line_height);
-  end_line_height = std::ceil(end_line_height);
+  const gfx::Point start_pt = point_at(start_offset);
+  const float start_line_height = std::ceil(caret_height(start_offset));
+  const gfx::Point end_pt = point_at(end_offset);
+  const float end_line_height = std::ceil(caret_height(end_offset));
 
   if (layout_.has_right_to_left()) {
     // NewGUI: right-to-left runs; the range in pieces as it is on the
@@ -1967,8 +1970,8 @@ void TextView::get_text_region(std::int32_t start_offset,
 
 void TextView::scroll_to_offset(std::int32_t offset) {
   const gfx::Rect bounds = this->bounds();
-  float line_height = 0.0;
-  const gfx::Point point = point_at(offset, &line_height);
+  const gfx::Point point = point_at(offset);
+  const float line_height = caret_height(offset);
   gfx::Point scroll_by{0, 0};
 
   // horizontal (Haiku's inclusive right edge, one less)
@@ -2062,20 +2065,11 @@ void TextView::set_insets(float left, float top, float right, float bottom) {
   reset_text_rect();
 }
 
-void TextView::get_insets(float* left, float* top, float* right,
-                          float* bottom) const {
-  if (left != nullptr) {
-    *left = layout_data_.left_inset;
-  }
-  if (top != nullptr) {
-    *top = layout_data_.top_inset;
-  }
-  if (right != nullptr) {
-    *right = layout_data_.right_inset;
-  }
-  if (bottom != nullptr) {
-    *bottom = layout_data_.bottom_inset;
-  }
+gfx::Insets TextView::insets() const {
+  return {.left = layout_data_.left_inset,
+          .top = layout_data_.top_inset,
+          .right = layout_data_.right_inset,
+          .bottom = layout_data_.bottom_inset};
 }
 
 // #pragma mark - settings
@@ -2438,12 +2432,8 @@ void TextView::init_object(gfx::Rect text_rect, const text::Font* initial_font,
   text_rect_ = text_rect;
   // the view's font unless given, as Haiku's (a role font of it follows
   // the look, see role_fonts_)
-  text::Font font;
-  if (initial_font != nullptr) {
-    font = *initial_font;
-  } else {
-    get_font(&font);
-  }
+  const text::Font font =
+      initial_font != nullptr ? *initial_font : View::font();
   const std::optional<gfx::Color> color =
       initial_color != nullptr ? std::optional<gfx::Color>(*initial_color)
                                : std::nullopt;
@@ -2851,8 +2841,8 @@ void TextView::move_caret_up(ModifierFlags flags, std::int32_t* sel_start,
       scroll_text_to(0, 0);
       caret_offset_ = 0;
     } else {
-      float height = 0.0F;
-      gfx::Point point = point_at(caret_offset_, &height);
+      gfx::Point point = point_at(caret_offset_);
+      const float height = caret_height(caret_offset_);
       // find the caret position on the previous
       // line by gradually moving the point up
       for (int i = 1; static_cast<float>(i) <= height; i++) {
@@ -2892,8 +2882,8 @@ void TextView::move_caret_down(ModifierFlags flags, std::int32_t* sel_start,
       scroll_text_to(0, text_rect_.y1 + layout_data_.bottom_inset);
       caret_offset_ = text_length();
     } else {
-      float height = 0.0F;
-      gfx::Point point = point_at(caret_offset_, &height);
+      gfx::Point point = point_at(caret_offset_);
+      const float height = caret_height(caret_offset_);
       point.y += height;
       caret_offset_ = offset_at(point);
     }
@@ -3072,8 +3062,8 @@ void TextView::move_page_up(bool shift_key_down, std::int32_t* sel_start,
                             std::int32_t* sel_end) {
   const std::int32_t last_click_offset = caret_offset_;
 
-  float line_height = 0.0F;
-  const gfx::Point current_pos = point_at(caret_offset_, &line_height);
+  const gfx::Point current_pos = point_at(caret_offset_);
+  const float line_height = caret_height(caret_offset_);
   gfx::Point next_pos{current_pos.x,
                       current_pos.y + line_height - bounds().height()};
   caret_offset_ = offset_at(next_pos);
@@ -3518,8 +3508,8 @@ void TextView::update_text_input_area() {
 
   const std::int32_t offset =
       inline_ != nullptr && inline_->active ? inline_->offset : sel_start_;
-  float height = 0.0F;
-  const gfx::Point point = point_at(offset, &height);
+  const gfx::Point point = point_at(offset);
+  const float height = caret_height(offset);
   const gfx::Point window = convert_to_window(point);
   this->window()->set_text_input_area(
       {window.x, window.y, window.x + 1, window.y + height}, 0);
@@ -3802,8 +3792,8 @@ bool TextView::context_menu_requested(gfx::Point where) {
   std::int32_t start = 0;
   std::int32_t finish = 0;
   get_selection(&start, &finish);
-  float height = 0;
-  const gfx::Point caret = point_at(finish, &height);
+  const gfx::Point caret = point_at(finish);
+  const float height = caret_height(finish);
   const gfx::Point below = {caret.x, caret.y + height};
   show_context_menu(bounds().contains(below) ? below : where);
   return true;
@@ -4265,9 +4255,10 @@ accessibility::AccessibleItem accessible_run(const TextView& view,
                                              bool hidden) {
   accessibility::AccessibleItem run;
   run.info.role = accessibility::AccessibleRole::text_run;
-  float height = 0;
   const gfx::Point start =
-      view.point_at(static_cast<std::int32_t>(piece.start), &height);
+      view.point_at(static_cast<std::int32_t>(piece.start));
+  const float height =
+      view.caret_height(static_cast<std::int32_t>(piece.start));
   for (std::size_t k = 0; k < piece.characters.size(); k++) {
     const std::size_t offset = piece.characters[k];
     // the layout describes the text; should it not, no character

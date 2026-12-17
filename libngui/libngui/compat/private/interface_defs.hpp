@@ -162,7 +162,7 @@ enum class DrawingMode : std::uint8_t {
 // and alignment the enums of layout and ngui. The part of a font that
 // set_font() sets (Haiku's B_FONT_FAMILY_AND_STYLE ...) is a
 // text::FontModeFlags; the layer sets the whole font, which the ported code
-// took from get_font() first.
+// took from font() first.
 
 // View flags (Haiku's B_SUBPIXEL_PRECISE); only subpixel_precise has an effect
 // (CompatView::set_flags()).

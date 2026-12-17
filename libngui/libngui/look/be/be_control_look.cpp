@@ -2338,7 +2338,7 @@ void BeControlLook::draw_label(CompatView* view, const char* label,
     // settings of the current workspace, cached in a mutable member)
     {
       Font font;
-      view->get_font(&font);
+      font = view->font();
 
       view->set_drawing_mode(DrawingMode::alpha);
       view->set_blending_mode(SourceAlpha::constant, AlphaFunction::overlay);
@@ -2445,14 +2445,14 @@ void BeControlLook::draw_label(CompatView* view, const char* label,
   String truncated_label(label);
 
   Font font;
-  view->get_font(&font);
+  font = view->font();
 
-  font.truncate_string(&truncated_label, text::TruncationMode::middle,
-                       available_width);
+  truncated_label = String(font.truncate_string(
+      truncated_label, text::TruncationMode::middle, available_width));
   width += ceilf(font.string_width(truncated_label.c_string()));
 
   FontHeight font_height{};
-  font.get_height(&font_height);
+  font_height = font.height();
   const float text_height =
       ceilf(font_height.ascent) + ceilf(font_height.descent);
   height = std::max(height, text_height);

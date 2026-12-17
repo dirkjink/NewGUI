@@ -713,11 +713,12 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// \param mode Which parts of \a font to take; all by default.
   void set_font(ColumnListViewFont which, const text::Font& font,
                 text::FontModeFlags mode = text::font_all);
-  /// The font of the rows or of the titles.
+  /// The font of the rows or of the titles (NewGUI: returned, get_font() wrote
+  /// it into an out-parameter before, API consistency finding 71).
   /// \param which The rows or the titles.
-  /// \param font Receives the font.
-  void get_font(ColumnListViewFont which, text::Font* font) const;
-  using View::get_font;
+  /// \return The font.
+  [[nodiscard]] text::Font font(ColumnListViewFont which) const;
+  using View::font;
   /// Sets a color instead of the palette's.
   /// \param which The color to set.
   /// \param color The new color.

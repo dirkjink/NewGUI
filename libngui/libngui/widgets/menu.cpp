@@ -804,7 +804,7 @@ void Menu::draw_items(look::DrawContext& context) {
   }
 }
 
-void Menu::sort_items(int (*compare)(const MenuItem*, const MenuItem*)) {
+void Menu::sort_items(const MenuItemCompare& compare) {
   std::ranges::stable_sort(items_,
                            [compare](const std::unique_ptr<MenuItem>& a,
                                      const std::unique_ptr<MenuItem>& b) {

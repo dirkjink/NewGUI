@@ -874,20 +874,11 @@ void Window::set_size_limits(float min_width, float max_width, float min_height,
   }
 }
 
-void Window::get_size_limits(float* min_width, float* max_width,
-                             float* min_height, float* max_height) const {
-  if (min_height != nullptr) {
-    *min_height = min_size_.h;
-  }
-  if (min_width != nullptr) {
-    *min_width = min_size_.w;
-  }
-  if (max_height != nullptr) {
-    *max_height = max_size_.h;
-  }
-  if (max_width != nullptr) {
-    *max_width = max_size_.w;
-  }
+SizeLimits Window::size_limits() const {
+  return {.min_width = min_size_.w,
+          .max_width = max_size_.w,
+          .min_height = min_size_.h,
+          .max_height = max_size_.h};
 }
 
 void Window::update_size_limits() {

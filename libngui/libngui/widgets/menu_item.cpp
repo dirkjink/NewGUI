@@ -679,7 +679,7 @@ void SeparatorItem::get_content_size(float* width, float* height) {
       // the menu's font size, as Haiku's
       text::Font font = text::Font::plain();
       if (menu() != nullptr) {
-        menu()->get_font(&font);
+        font = menu()->font();
       }
       const float line_height = std::floor((font.size() * 0.8F) / 2) * 2;
       *height = std::max(4.0F, line_height);

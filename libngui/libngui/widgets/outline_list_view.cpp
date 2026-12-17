@@ -437,20 +437,17 @@ void OutlineListView::get_preferred_size(float* width, float* height) {
   }
 }
 
-void OutlineListView::sort_items(int (*compare)(const ListItem*,
-                                                const ListItem*)) {
+void OutlineListView::sort_items(const ListItemCompare& compare) {
   full_list_sort_items(compare);
 }
 
-void OutlineListView::full_list_sort_items(
-    int (*compare)(const ListItem* first, const ListItem* second)) {
+void OutlineListView::full_list_sort_items(const ListItemCompare& compare) {
   sort_items_under(nullptr, false, compare);
 }
 
 void OutlineListView::sort_items_under(ListItem* super_item,
                                        bool one_level_only,
-                                       int (*compare)(const ListItem* first,
-                                                      const ListItem* second)) {
+                                       const ListItemCompare& compare) {
   std::int32_t begin = 0;
   std::int32_t end = full_list_count_items();
   if (super_item != nullptr) {
@@ -825,8 +822,7 @@ std::int32_t OutlineListView::subtree_end(std::int32_t full_list_index) const {
 
 void OutlineListView::sort_range(std::int32_t begin, std::int32_t end,
                                  bool one_level_only,
-                                 int (*compare)(const ListItem*,
-                                                const ListItem*)) {
+                                 const ListItemCompare& compare) {
   // NewGUI: the size of each item's subtree within the range, worked out
   // once (sorting keeps subtrees whole), and the ranges still to sort on
   // a stack of their own, not by recursion: deep outlines must neither

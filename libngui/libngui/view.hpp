@@ -189,6 +189,17 @@ enum class ViewBitmapTiling : std::uint8_t {
   both = 3         ///< B_TILE_BITMAP: over the whole view.
 };
 
+/// Where the mouse is and which buttons are down, as View::mouse() gives it.
+struct MouseState {
+  gfx::Point location;    ///< The position, in the view's coordinates.
+  std::uint32_t buttons;  ///< The buttons held down, a bit set of buttons.
+
+  /// Both equal.
+  /// \param other The state to compare with.
+  /// \return true if position and buttons are equal.
+  constexpr bool operator==(const MouseState& other) const = default;
+};
+
 /// A rectangle in a window that draws and handles events (module G8), as
 /// Haiku's BView: views form a tree, each placed by its frame in its parent's
 /// coordinates.
@@ -470,16 +481,18 @@ class LIBNGUI_EXPORT View : public Handler {
   /// \param mode Which parts of \a font to take; all by default.
   virtual void set_font(const text::Font& font,
                         text::FontModeFlags mode = text::font_all);
-  /// Its font: as set_font() set it, else the plain one.
-  /// \param font Receives the font; nothing happens for nullptr.
-  void get_font(text::Font* font) const;
+  /// Its font: as set_font() set it, else the plain one (NewGUI: returned,
+  /// get_font() wrote it into an out-parameter before, API consistency finding
+  /// 71).
+  /// \return The font.
+  [[nodiscard]] text::Font font() const;
   /// set_font() of only the size.
   /// \param size The new font size, in logical pixels.
   void set_font_size(float size);
-  /// The ascent, descent and leading of its font.
-  /// \param height Receives the metrics, in logical pixels; nothing happens
-  /// for nullptr.
-  void get_font_height(text::FontHeight* height) const;
+  /// The ascent, descent and leading of its font (NewGUI: returned, as
+  /// font()).
+  /// \return The metrics, in logical pixels.
+  [[nodiscard]] text::FontHeight font_height() const;
   /// The width of \a string in its font.
   /// \param string The text to measure, UTF-8.
   /// \return The width, in logical pixels.
@@ -633,12 +646,12 @@ class LIBNGUI_EXPORT View : public Handler {
   [[nodiscard]] EventMaskFlags event_mask() const;
   /// Where the mouse is, in its coordinates, and its buttons, as the window's
   /// events last told; (0, 0) and none outside a window. Haiku could also look
-  /// into the message queue; here it is the state of the events handled so far.
-  /// \param location Receives the mouse position, in its coordinates; may be
-  /// nullptr.
-  /// \param buttons Receives the buttons held down, as a bit set of mouse
-  /// buttons; may be nullptr.
-  void get_mouse(gfx::Point* location, std::uint32_t* buttons) const;
+  /// into the message queue; here it is the state of the events handled so far
+  /// (NewGUI: returned, get_mouse() wrote it into two out-parameters before,
+  /// API consistency finding 71).
+  /// \return The mouse position, in its coordinates, and the buttons held
+  /// down.
+  [[nodiscard]] MouseState mouse() const;
   /// invalidate() after \a delay (Haiku's DelayedInvalidate(); the whole view,
   /// as its list is recorded whole), by Clock::get_default(). Nothing outside a
   /// window.

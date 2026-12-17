@@ -15,6 +15,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <string_view>
 
 namespace ngui::compat {
 
@@ -27,7 +28,7 @@ struct FontHeight {
 class Font {
  public:
   Font();
-  // Without metrics until CompatView::get_font() fills it, as Haiku's
+  // Without metrics until CompatView::font() gives one, as Haiku's
   // `BFont font; view->GetFont(&font);`.
   Font(const text::TextSystem& text,
        text::FontRole role = text::FontRole::plain);
@@ -43,9 +44,10 @@ class Font {
   [[nodiscard]] const text::TextSystem& text() const;
 
   float string_width(const char* string) const;
-  void get_height(FontHeight* height) const;
-  void truncate_string(std::string* in_out, text::TruncationMode truncation,
-                       float width) const;
+  [[nodiscard]] FontHeight height() const;
+  [[nodiscard]] std::string truncate_string(std::string_view text,
+                                            text::TruncationMode truncation,
+                                            float width) const;
 
   // The scale from the role's size to this font's size; 1 for a
   // FontSpec, which has its size.
@@ -160,30 +162,29 @@ inline float Font::string_width(const char* string) const {
   return text_->string_width(string != nullptr ? string : "", role_) * scale();
 }
 
-inline void Font::get_height(FontHeight* height) const {
+inline FontHeight Font::height() const {
   if (spec_.has_value()) {
     const text::FontHeight metrics = text_->height(*spec_);
-    *height = {.ascent = metrics.ascent,
-               .descent = metrics.descent,
-               .leading = metrics.leading};
-    return;
+    return {.ascent = metrics.ascent,
+            .descent = metrics.descent,
+            .leading = metrics.leading};
   }
   const text::FontHeight metrics = text_->height(role_);
   const float factor = scale();
-  *height = {.ascent = metrics.ascent * factor,
-             .descent = metrics.descent * factor,
-             .leading = metrics.leading * factor};
+  return {.ascent = metrics.ascent * factor,
+          .descent = metrics.descent * factor,
+          .leading = metrics.leading * factor};
 }
 
-inline void Font::truncate_string(std::string* in_out,
-                                  text::TruncationMode truncation,
-                                  float width) const {
+inline std::string Font::truncate_string(std::string_view text,
+                                         text::TruncationMode truncation,
+                                         float width) const {
   std::string shown =
       spec_.has_value()
-          ? text_->truncate(*in_out, width, truncation, *spec_)
-          : text_->truncate(*in_out, width / scale(), truncation, role_);
-  text::TextSystem::report_truncation(*in_out, shown);
-  *in_out = std::move(shown);
+          ? text_->truncate(text, width, truncation, *spec_)
+          : text_->truncate(text, width / scale(), truncation, role_);
+  text::TextSystem::report_truncation(text, shown);
+  return shown;
 }
 
 }  // namespace ngui::compat

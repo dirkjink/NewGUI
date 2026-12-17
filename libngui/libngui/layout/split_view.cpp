@@ -54,10 +54,7 @@ void SplitView::set_insets(float insets) {
   split_layout_->set_insets(insets, insets, insets, insets);
 }
 
-void SplitView::get_insets(float* left, float* top, float* right,
-                           float* bottom) const {
-  split_layout_->get_insets(left, top, right, bottom);
-}
+gfx::Insets SplitView::insets() const { return split_layout_->insets(); }
 
 float SplitView::spacing() const { return split_layout_->spacing(); }
 

@@ -58,10 +58,11 @@ LIBNGUI_FUZZ_TARGET(FontLoad) {
   }
   std::string family;
   std::string style;
-  font.get_family_and_style(&family, &style);
+  family = font.family();
+  style = font.style();
   const bool listed = text->style(family, style).has_value();
   ngui::text::FontHeight height{};
-  font.get_height(&height);
+  height = font.height();
   const float width = font.string_width(sample);
   const std::vector<float> escapements = font.get_escapements(sample);
   const ngui::gfx::Rect bounds = font.bounding_box();

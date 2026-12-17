@@ -451,7 +451,7 @@ TEST(CompatLayoutUtilsTest, AlignmentPlacesTheSizeInTheFrame) {
 TEST(CompatFontTest, MetricsScaleFromTheRoleOrComeFromTheSpec) {
   // What is tested: Font's constructors, size(), set_size(),
   // false_bold_width(), set_false_bold_width(), role(), text(), scale(),
-  // string_width(), get_height(), truncate_string() and shape().
+  // string_width(), height(), truncate_string() and shape().
   // Success criteria: A role font at twice the role's size measures twice
   // as wide and high; a FontSpec font measures at its own size with scale
   // 1; a default Font measures nothing; null strings count as empty.
@@ -474,7 +474,7 @@ TEST(CompatFontTest, MetricsScaleFromTheRoleOrComeFromTheSpec) {
   EXPECT_EQ(role_font.string_width("abc"), 42);
   EXPECT_EQ(role_font.string_width(nullptr), 0);
   FontHeight height{.ascent = 0, .descent = 0, .leading = 0};
-  role_font.get_height(&height);
+  height = role_font.height();
   EXPECT_EQ(height.ascent, 18);
   EXPECT_EQ(height.descent, 6);
   EXPECT_EQ(height.leading, 2);
@@ -484,7 +484,8 @@ TEST(CompatFontTest, MetricsScaleFromTheRoleOrComeFromTheSpec) {
   EXPECT_EQ(shaped.positions[1].x, 14);
   EXPECT_TRUE(role_font.shape(nullptr).glyphs.empty());
   std::string truncated = "abcdef";
-  role_font.truncate_string(&truncated, text::TruncationMode::end, 28);
+  truncated =
+      role_font.truncate_string(truncated, text::TruncationMode::end, 28);
   EXPECT_EQ(truncated, "ab");
 
   // Given
@@ -500,11 +501,12 @@ TEST(CompatFontTest, MetricsScaleFromTheRoleOrComeFromTheSpec) {
   EXPECT_EQ(spec_font.false_bold_width(), 0.5F);
   EXPECT_EQ(spec_font.string_width("abc"), 21);
   EXPECT_EQ(spec_font.string_width(nullptr), 0);
-  spec_font.get_height(&height);
+  height = spec_font.height();
   EXPECT_EQ(height.ascent, 9);
   EXPECT_EQ(spec_font.shape("abc").glyphs.size(), 3U);
   std::string spec_truncated = "abcdef";
-  spec_font.truncate_string(&spec_truncated, text::TruncationMode::end, 14);
+  spec_truncated =
+      spec_font.truncate_string(spec_truncated, text::TruncationMode::end, 14);
   EXPECT_EQ(spec_truncated, "ab");
 
   // Given
@@ -514,11 +516,11 @@ TEST(CompatFontTest, MetricsScaleFromTheRoleOrComeFromTheSpec) {
   EXPECT_EQ(no_font.size(), 0);
   EXPECT_EQ(no_font.scale(), 1);
   EXPECT_EQ(no_font.string_width("abc"), 0);
-  no_font.get_height(&height);
+  height = no_font.height();
   EXPECT_EQ(height.ascent, 0);
   EXPECT_TRUE(no_font.shape("abc").glyphs.empty());
   std::string untouched = "abc";
-  no_font.truncate_string(&untouched, text::TruncationMode::end, 1);
+  untouched = no_font.truncate_string(untouched, text::TruncationMode::end, 1);
   EXPECT_EQ(untouched, "abc");
 }
 

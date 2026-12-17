@@ -947,13 +947,9 @@ void ColumnListView::set_font(ColumnListViewFont which, const text::Font& font,
   invalidate();
 }
 
-void ColumnListView::get_font(ColumnListViewFont which,
-                              text::Font* font) const {
-  if (which == ColumnListViewFont::row) {
-    row_view_->get_font(font);
-  } else {
-    title_view_->get_font(font);
-  }
+text::Font ColumnListView::font(ColumnListViewFont which) const {
+  return which == ColumnListViewFont::row ? row_view_->font()
+                                          : title_view_->font();
 }
 
 void ColumnListView::set_color(ColumnListViewColor which, gfx::Color color) {
@@ -985,7 +981,7 @@ gfx::Point ColumnListView::suggest_text_position(const Row* row,
     return {0, 0};
   }
   text::FontHeight height{};
-  row_view_->get_font_height(&height);
+  height = row_view_->font_height();
   return {rect.x0 + text_margin, details::column_text_baseline(rect, height)};
 }
 
@@ -1798,7 +1794,7 @@ float ColumnListView::title_height() const {
   // a line of the titles' font
   text::FontHeight height{};
   if (title_view_ != nullptr) {
-    title_view_->get_font_height(&height);
+    height = title_view_->font_height();
   } else {
     height = text::TextSystem::get_default().height(text::FontRole::plain);
   }

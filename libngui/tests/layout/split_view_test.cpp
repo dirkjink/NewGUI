@@ -122,17 +122,16 @@ class WrapItem : public layout::AbstractLayoutItem {
 
 TEST(SplitViewTest, InsetsSpacingAndSplitterSizeChangeTheMinimum) {
   // What is tested: SplitView::set_insets() in its three forms,
-  // get_insets() with and without pointers, set_spacing(),
+  // insets(), set_spacing(),
   // set_orientation() and set_splitter_size(), each set twice to the same
   // value, on a split view with two panes of minimum 20 × 20.
-  // Success criteria: get_insets() gives back what was set (pointers that
-  // are nullptr are skipped); the minimum adds insets, splitter and
-  // spacing: horizontally 20 + 20 + 6 + 2 · 3 + 1 + 3 = 56 wide, 20 + 2 + 4
-  // high; vertical after set_orientation(), splitter 10, spacing 0 and
-  // insets 7: 20 + 14 wide, 20 + 20 + 10 + 14 high. Setting the same
-  // value again changes nothing.
-  // Why it matters: Insets and splitters take room that the panes do not
-  // get; a split view must count them in its minimum.
+  // Success criteria: insets() gives back what was set; the minimum adds
+  // insets, splitter and spacing: horizontally 20 + 20 + 6 + 2 · 3 + 1 + 3 = 56
+  // wide, 20 + 2 + 4 high; vertical after set_orientation(), splitter 10,
+  // spacing 0 and insets 7: 20 + 14 wide, 20 + 20 + 10 + 14 high. Setting the
+  // same value again changes nothing. Why it matters: Insets and splitters take
+  // room that the panes do not get; a split view must count them in its
+  // minimum.
   //
   // Given
   layout::SplitView split(layout::Orientation::horizontal, 3.0F);
@@ -145,12 +144,14 @@ TEST(SplitViewTest, InsetsSpacingAndSplitterSizeChangeTheMinimum) {
 
   // When
   split.set_insets(1, 2, 3, 4);
-  split.get_insets(&left, &top, &right, &bottom);
-  split.get_insets(nullptr, nullptr, nullptr, nullptr);
+  left = split.insets().left;
+  top = split.insets().top;
+  right = split.insets().right;
+  bottom = split.insets().bottom;
   const gfx::Size horizontal = split.min_size();
   split.set_insets(5, 6);
   float right_only = 0;
-  split.get_insets(nullptr, nullptr, &right_only, nullptr);
+  right_only = split.insets().right;
   split.set_insets(7);
   split.set_spacing(0.0F);
   split.set_spacing(0.0F);

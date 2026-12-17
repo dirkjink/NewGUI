@@ -329,7 +329,7 @@ void MenuBar::start_menu_bar(std::int32_t menu_index, bool sticky,
   }
 
   // NewGUI: the mouse position of the current event, if it has one (Haiku:
-  // get_mouse()); the keyboard starts without.
+  // mouse()); the keyboard starts without.
   const Message* current = window()->current_message();
   std::optional<gfx::Point> screen;
   if (current != nullptr && current->has_point("where")) {

@@ -262,7 +262,7 @@ class AbstractSpinner::Button : public View {
       case MouseTransit::entered:
       case MouseTransit::inside: {
         // NewGUI: the buttons of the message being handled (Haiku:
-        // get_mouse())
+        // mouse())
         std::int32_t buttons = 0;
         if (window() != nullptr && window()->current_message() != nullptr) {
           buttons = window()->current_message()->get_int32("buttons", 0);

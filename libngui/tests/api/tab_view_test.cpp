@@ -712,7 +712,10 @@ TEST(TabViewTest, ALayoutedTabViewShowsItsPagesAsCards) {
   const float h = tabs.tab_height();
   const auto insets = [group] {
     gfx::Rect rect{0, 0, 0, 0};
-    group->get_insets(&rect.x0, &rect.y0, &rect.x1, &rect.y1);
+    rect.x0 = group->insets().left;
+    rect.y0 = group->insets().top;
+    rect.x1 = group->insets().right;
+    rect.y1 = group->insets().bottom;
     return rect;
   };
 

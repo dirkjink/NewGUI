@@ -169,14 +169,9 @@ std::expected<void, Error> Font::set_face(FontFaceFlags face) {
   return set_family_and_face(family_, face);
 }
 
-void Font::get_family_and_style(std::string* family, std::string* style) const {
-  if (family != nullptr) {
-    *family = family_;
-  }
-  if (style != nullptr) {
-    *style = style_;
-  }
-}
+const std::string& Font::family() const { return family_; }
+
+const std::string& Font::style() const { return style_; }
 
 float Font::size() const { return size_; }
 
@@ -192,25 +187,20 @@ bool Font::is_fixed() const {
   return entry.has_value() && entry->fixed;
 }
 
-void Font::get_height(FontHeight* height) const {
-  if (height != nullptr) {
-    *height = TextSystem::get_default().height(spec());
-  }
+FontHeight Font::height() const {
+  return TextSystem::get_default().height(spec());
 }
 
 float Font::string_width(std::string_view string) const {
   return TextSystem::get_default().string_width(string, spec());
 }
 
-void Font::truncate_string(std::string* in_out, TruncationMode mode,
-                           float width) const {
-  if (in_out == nullptr) {
-    return;
-  }
+std::string Font::truncate_string(std::string_view text, TruncationMode mode,
+                                  float width) const {
   std::string shown =
-      TextSystem::get_default().truncate(*in_out, width, mode, spec());
-  TextSystem::report_truncation(*in_out, shown);
-  *in_out = std::move(shown);
+      TextSystem::get_default().truncate(text, width, mode, spec());
+  TextSystem::report_truncation(text, shown);
+  return shown;
 }
 
 // #pragma mark - measuring characters
@@ -327,9 +317,7 @@ std::vector<std::string> Font::get_truncated_strings(
     float width) const {
   std::vector<std::string> truncated;
   for (const std::string_view string : strings) {
-    std::string shown(string);
-    truncate_string(&shown, mode, width);
-    truncated.push_back(std::move(shown));
+    truncated.push_back(truncate_string(string, mode, width));
   }
   return truncated;
 }

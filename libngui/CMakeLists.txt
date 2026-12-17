@@ -453,6 +453,7 @@ target_sources(libngui
         libngui/gfx/export_backend.hpp
         libngui/gfx/glyph_run.hpp
         libngui/gfx/image_registry.hpp
+        libngui/gfx/insets.hpp
         libngui/gfx/int_rect.hpp
         libngui/gfx/line.hpp
         libngui/gfx/linear_gradient.hpp

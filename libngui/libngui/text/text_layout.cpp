@@ -147,7 +147,7 @@ float TextLayout::alignment_offset(std::int32_t index) const {
   return alignment_offset;
 }
 
-gfx::Point TextLayout::point_at(std::size_t offset, float* height) const {
+gfx::Point TextLayout::point_at(std::size_t offset) const {
   // pin offset at reasonable values
   offset = std::min(offset, text_.size());
 
@@ -155,11 +155,7 @@ gfx::Point TextLayout::point_at(std::size_t offset, float* height) const {
   const bool on_empty_last_line = is_on_empty_last_line(offset);
 
   gfx::Point result{0, line_at(line_num).top};
-  float current_height = line_height(line_num);
-  if (text_.empty() || on_empty_last_line) {
-    // the height of an empty line (Haiku's _NullStyleHeight())
-    current_height = null_style_height_;
-  } else {
+  if (!text_.empty() && !on_empty_last_line) {
     result.x = x(line_num, offset);
   }
 
@@ -168,11 +164,16 @@ gfx::Point TextLayout::point_at(std::size_t offset, float* height) const {
   // round up
   result.x = std::round(result.x);
   result.y = std::round(result.y);
-  if (height != nullptr) {
-    *height = current_height;
-  }
-
   return result;
+}
+
+float TextLayout::caret_height(std::size_t offset) const {
+  offset = std::min(offset, text_.size());
+  if (text_.empty() || is_on_empty_last_line(offset)) {
+    // the height of an empty line (Haiku's _NullStyleHeight())
+    return null_style_height_;
+  }
+  return line_height(line_at_offset(offset));
 }
 
 std::size_t TextLayout::offset_at(gfx::Point point) const {

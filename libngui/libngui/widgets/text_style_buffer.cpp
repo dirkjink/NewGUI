@@ -36,7 +36,8 @@ void set_style_from_mode(text::FontModeFlags mode, const text::Font* from_font,
     if (mode.has(text::FontMode::family_and_style)) {
       std::string family;
       std::string style;
-      from_font->get_family_and_style(&family, &style);
+      family = from_font->family();
+      style = from_font->style();
       (void)to_font->set_family_and_style(family, style);
     }
 
@@ -67,8 +68,10 @@ void fixup_mode(const TextStyle& first_style, const TextStyle& other_style,
     std::string first_style_name;
     std::string other_family;
     std::string other_style_name;
-    first_style.font.get_family_and_style(&first_family, &first_style_name);
-    other_style.font.get_family_and_style(&other_family, &other_style_name);
+    first_family = first_style.font.family();
+    first_style_name = first_style.font.style();
+    other_family = other_style.font.family();
+    other_style_name = other_style.font.style();
     if (first_family != other_family || first_style_name != other_style_name) {
       mode &= ~text::FontModeFlags(text::FontMode::family_and_style);
     }
@@ -144,12 +147,15 @@ void TextStyleBuffer::replace_font(const text::Font& from,
   std::string from_style;
   std::string to_family;
   std::string to_style;
-  from.get_family_and_style(&from_family, &from_style);
-  to.get_family_and_style(&to_family, &to_style);
+  from_family = from.family();
+  from_style = from.style();
+  to_family = to.family();
+  to_style = to.style();
   const auto replace = [&](text::Font& font) {
     std::string family;
     std::string style;
-    font.get_family_and_style(&family, &style);
+    family = font.family();
+    style = font.style();
     if (family == from_family && style == from_style) {
       (void)font.set_family_and_style(to_family, to_style);
     }

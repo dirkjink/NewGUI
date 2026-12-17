@@ -176,7 +176,10 @@ class TestWindow : public Window {
     float max_width = 0.0F;
     float min_height = 0.0F;
     float max_height = 0.0F;
-    get_size_limits(&min_width, &max_width, &min_height, &max_height);
+    min_width = size_limits().min_width;
+    max_width = size_limits().max_width;
+    min_height = size_limits().min_height;
+    max_height = size_limits().max_height;
     (void)reply.add_float("minWidth", min_width);
     (void)reply.add_float("maxWidth", max_width);
     (void)reply.add_float("minHeight", min_height);

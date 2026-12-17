@@ -1062,7 +1062,7 @@ TEST(WindowFramesTest, TheTabOfANarrowWindowStaysAtItsLeftEdge) {
 TEST(WindowFramesTest, NegativeSizeLimitsKeepTheContentEmpty) {
   // What is tested: A framed window gets size limits of -50 to -10 (both
   // dimensions); then resize_to(-20, -20).
-  // Success criteria: get_size_limits() gives 0 to 0 (Haiku's app_server
+  // Success criteria: size_limits() gives 0 to 0 (Haiku's app_server
   // keeps the minimum at 0 or more and the maximum at the minimum or
   // more); the content is 0 × 0 after either call, and the window system
   // is told a content size of 0 × 0.
@@ -1073,10 +1073,8 @@ TEST(WindowFramesTest, NegativeSizeLimitsKeepTheContentEmpty) {
   const LookFrames frames;
   FramedApp app;
   const ViewRef probe = app.window().find("probe");
-  float min_width = -1;
-  float max_width = -1;
-  float min_height = -1;
-  float max_height = -1;
+  SizeLimits limits{
+      .min_width = -1, .max_width = -1, .min_height = -1, .max_height = -1};
   gfx::Rect limited = {-1, -1, -1, -1};
   gfx::Rect resized = {-1, -1, -1, -1};
 
@@ -1085,8 +1083,7 @@ TEST(WindowFramesTest, NegativeSizeLimitsKeepTheContentEmpty) {
                   .run([&](View& view) {
                     Window& window = *view.window();
                     window.set_size_limits(-50, -10, -50, -10);
-                    window.get_size_limits(&min_width, &max_width, &min_height,
-                                           &max_height);
+                    limits = window.size_limits();
                     limited = window.bounds();
                     window.resize_to(-20, -20);
                     resized = window.bounds();
@@ -1096,10 +1093,10 @@ TEST(WindowFramesTest, NegativeSizeLimitsKeepTheContentEmpty) {
   const gfx::Size content = app.platform()->frame_layout().content_size;
 
   // Then
-  EXPECT_EQ(min_width, 0);
-  EXPECT_EQ(max_width, 0);
-  EXPECT_EQ(min_height, 0);
-  EXPECT_EQ(max_height, 0);
+  EXPECT_EQ(
+      limits,
+      (SizeLimits{
+          .min_width = 0, .max_width = 0, .min_height = 0, .max_height = 0}));
   EXPECT_EQ(limited, (gfx::Rect{0, 0, 0, 0}));
   EXPECT_EQ(resized, (gfx::Rect{0, 0, 0, 0}));
   EXPECT_EQ(content.w, 0);

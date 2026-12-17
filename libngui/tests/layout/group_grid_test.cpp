@@ -170,7 +170,8 @@ TEST(GroupLayoutTest, SpacingConstantsFollowTheLookAndFont) {
   float bottom = 0;
 
   // When
-  group->get_insets(&left, nullptr, nullptr, &bottom);
+  left = group->insets().left;
+  bottom = group->insets().bottom;
 
   // Then
   ASSERT_EQ(text.font_size(text::FontRole::plain), 12);

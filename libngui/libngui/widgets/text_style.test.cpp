@@ -38,7 +38,8 @@ constexpr gfx::Color blue = gfx::Color::from_rgba8(0, 0, 255);
 std::string name(const text::Font& font) {
   std::string family;
   std::string style;
-  font.get_family_and_style(&family, &style);
+  family = font.family();
+  style = font.style();
   return family + "/" + style;
 }
 

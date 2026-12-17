@@ -155,7 +155,7 @@ TEST(PrintJobTest, AJobHandsItsPagesToTheService) {
   ASSERT_TRUE(job.draw_list(square, {0, 0, 100, 50}, {0, 0}).has_value());
   const std::int32_t spooled = job.spooled_pages();
   std::int32_t dpi = 0;
-  job.get_resolution(&dpi, nullptr);
+  dpi = job.resolution().x_dpi;
   const auto committed = job.commit_job();
 
   // Then
@@ -676,12 +676,11 @@ class EmptyService : public print::PrintService {
 };
 
 TEST(PrintJobTest, TheResolutionIs300DpiUnlessTheServiceKnowsBetter) {
-  // What is tested: get_resolution() without a print service, with a
-  // service that does not override PrintService::resolution(), and with
-  // one that does, asking for both, one or none of the two values.
+  // What is tested: resolution() without a print service, with a service
+  // that does not override PrintService::resolution(), and with one that
+  // does.
   // Success criteria: 300 × 300 without a service and with the base
-  // class's resolution; the service's 1200 for its default printer; a
-  // null pointer is skipped, the other value still set.
+  // class's resolution; the service's 1200 for its default printer.
   // Why it matters: Programs size their bitmaps for print by the
   // resolution (Haiku's BPrintJob::GetResolution()); every service must
   // answer, also one that has no idea of its printers' dots.
@@ -690,30 +689,24 @@ TEST(PrintJobTest, TheResolutionIs300DpiUnlessTheServiceKnowsBetter) {
   const print::PrintJob job("Resolution");
   EmptyService empty;
   RecordingService recording;
-  std::int32_t x_dpi = 0;
-  std::int32_t y_dpi = 0;
-  std::int32_t base_x = 0;
-  std::int32_t base_y = 0;
-  std::int32_t only_y = 0;
+  print::Resolution base{.x_dpi = 0, .y_dpi = 0};
+  print::Resolution known{.x_dpi = 0, .y_dpi = 0};
 
   // When
-  job.get_resolution(&x_dpi, &y_dpi);
+  const print::Resolution without = job.resolution();
   {
     const ScopedService installed(&empty);
-    job.get_resolution(&base_x, &base_y);
+    base = job.resolution();
   }
   {
     const ScopedService installed(&recording);
-    job.get_resolution(nullptr, &only_y);
-    job.get_resolution(nullptr, nullptr);
+    known = job.resolution();
   }
 
   // Then
-  EXPECT_EQ(x_dpi, 300);
-  EXPECT_EQ(y_dpi, 300);
-  EXPECT_EQ(base_x, 300);
-  EXPECT_EQ(base_y, 300);
-  EXPECT_EQ(only_y, 1200);
+  EXPECT_EQ(without, (print::Resolution{.x_dpi = 300, .y_dpi = 300}));
+  EXPECT_EQ(base, (print::Resolution{.x_dpi = 300, .y_dpi = 300}));
+  EXPECT_EQ(known, (print::Resolution{.x_dpi = 1200, .y_dpi = 1200}));
 }
 
 TEST(PrintJobTest, BadPlacementsAndLateServicesAreRefused) {

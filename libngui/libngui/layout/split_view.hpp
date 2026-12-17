@@ -14,6 +14,7 @@
 #include <string_view>
 
 #include <libngui/export.hpp>
+#include <libngui/gfx/insets.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/view.hpp>
@@ -60,12 +61,10 @@ class LIBNGUI_EXPORT SplitView : public View {
   /// The insets (pixels or spacing constants).
   /// \param insets All four insets, in logical pixels or a spacing constant.
   void set_insets(float insets);
-  /// The insets, constants resolved; each pointer may be nullptr.
-  /// \param left Receives the left inset in logical pixels; may be nullptr.
-  /// \param top Receives the top inset in logical pixels; may be nullptr.
-  /// \param right Receives the right inset in logical pixels; may be nullptr.
-  /// \param bottom Receives the bottom inset in logical pixels; may be nullptr.
-  void get_insets(float* left, float* top, float* right, float* bottom) const;
+  /// The insets, spacing constants resolved (NewGUI: returned, get_insets()
+  /// wrote them into four out-parameters before, API consistency finding 71).
+  /// \return The insets, in logical pixels.
+  [[nodiscard]] gfx::Insets insets() const;
 
   /// The space on both sides of a splitter.
   /// \return The spacing in logical pixels, constants resolved.

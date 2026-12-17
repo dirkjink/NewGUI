@@ -174,10 +174,14 @@ class LIBNGUI_EXPORT Font {
   /// nothing before, API consistency finding 60).
   [[nodiscard]] std::expected<void, Error> set_face(FontFaceFlags face);
 
-  /// Its family and style.
-  /// \param family Receives the family; may be nullptr.
-  /// \param style Receives the style; may be nullptr.
-  void get_family_and_style(std::string* family, std::string* style) const;
+  /// Its family (NewGUI: family() and style() return what
+  /// get_family_and_style() wrote into its out-parameters before, API
+  /// consistency finding 71).
+  /// \return The family; empty for a role font of a text system without one.
+  [[nodiscard]] const std::string& family() const;
+  /// Its style.
+  /// \return The style, e.g. "Bold".
+  [[nodiscard]] const std::string& style() const;
   /// Its size.
   /// \return The size, in logical pixels.
   [[nodiscard]] float size() const;
@@ -190,21 +194,23 @@ class LIBNGUI_EXPORT Font {
   /// does not have it.
   [[nodiscard]] bool is_fixed() const;
 
-  /// Ascent, descent and leading.
-  /// \param height Receives the metrics, in logical pixels; nullptr does
-  /// nothing.
-  void get_height(FontHeight* height) const;
+  /// Ascent, descent and leading (NewGUI: returned, get_height() wrote them
+  /// into an out-parameter before, API consistency finding 71).
+  /// \return The metrics, in logical pixels.
+  [[nodiscard]] FontHeight height() const;
   /// The width of \a string (UTF-8).
   /// \param string The text to measure, UTF-8.
   /// \return The width, in logical pixels.
   [[nodiscard]] float string_width(std::string_view string) const;
-  /// Shortens \a in_out with an ellipsis to fit \a width.
-  /// \param in_out The text, UTF-8; replaced by the shortened text. nullptr
-  /// does nothing.
+  /// \a text shortened with an ellipsis to fit \a width (NewGUI: returned, it
+  /// replaced an in-out parameter before, API consistency finding 71).
+  /// \param text The text, UTF-8.
   /// \param mode Where the ellipsis goes.
   /// \param width The width to fit, in logical pixels.
-  void truncate_string(std::string* in_out, TruncationMode mode,
-                       float width) const;
+  /// \return The shortened text; \a text itself if it fits.
+  [[nodiscard]] std::string truncate_string(std::string_view text,
+                                            TruncationMode mode,
+                                            float width) const;
 
   /// The box every glyph fits in, at the size: the origin on the baseline, y
   /// down.

@@ -240,7 +240,7 @@ class LIBNGUI_EXPORT TextSystem {
   /// \param role The font's role.
   /// \return The size, in logical pixels.
   [[nodiscard]] virtual float font_size(FontRole role) const = 0;
-  /// Vertical metrics, as Font::get_height().
+  /// Vertical metrics, as Font::height().
   /// \param role The font's role.
   /// \return Ascent, descent and leading, in logical pixels.
   [[nodiscard]] virtual FontHeight height(FontRole role) const = 0;

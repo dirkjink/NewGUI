@@ -1882,10 +1882,8 @@ TEST(ColumnListViewTest, SettingsAreKeptAndAskedBack) {
   text::Font font = text::Font::plain();
   font.set_size(20.0F);
   list.set_font(font);
-  text::Font header{};
-  list.get_font(widgets::ColumnListViewFont::header, &header);
-  text::Font rows{};
-  list.get_font(widgets::ColumnListViewFont::row, &rows);
+  const text::Font header = list.font(widgets::ColumnListViewFont::header);
+  const text::Font rows = list.font(widgets::ColumnListViewFont::row);
   list.set_font(text::Font::plain());
   list.set_focus_row(1);
   widgets::Row* focus = list.focus_row();

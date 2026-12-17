@@ -949,7 +949,7 @@ TEST(TextViewTest, PageKeysGoByTheViewsHeight) {
 TEST(TextViewTest, SizesForTheLayout) {
   // What is tested: With the fixed text system: a text view of 200 × 100
   // (not in a window) with "aaaa bbbb cccc dddd": set_insets() and
-  // get_insets(); set_tab_width() with "a\tb"; not editable, the height for
+  // insets(); set_tab_width() with "a\tb"; not editable, the height for
   // a width of 50 and of 300; min_size() and preferred_size() wrapping and
   // not wrapping.
   // Success criteria: The insets come back and move the text rect; the
@@ -973,7 +973,10 @@ TEST(TextViewTest, SizesForTheLayout) {
   float top = 0;
   float right = 0;
   float bottom = 0;
-  view.get_insets(&left, &top, &right, &bottom);
+  left = view.insets().left;
+  top = view.insets().top;
+  right = view.insets().right;
+  bottom = view.insets().bottom;
   const gfx::Rect text_rect = view.text_rect();
   view.set_text("a\tb");
   view.set_tab_width(40);

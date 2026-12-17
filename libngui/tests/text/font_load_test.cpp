@@ -85,7 +85,8 @@ TEST(FontLoadTest, AFontFileIsLoadedAndUnloaded) {
   const auto loaded = font.load_font(hebrew);
   std::string family;
   std::string style;
-  font.get_family_and_style(&family, &style);
+  family = font.family();
+  style = font.style();
   const text::Font other = font;
   const gfx::FontId id = font.spec().font;
   const bool listed = has_family("Noto Sans Hebrew");
@@ -139,7 +140,7 @@ TEST(FontLoadTest, AFaceOfACollectionIsLoadedFromItsBytes) {
   data.clear();
   data.shrink_to_fit();
   std::string family;
-  font.get_family_and_style(&family, nullptr);
+  family = font.family();
   const std::vector<bool> hangul = font.get_has_glyphs("한", false);
   const auto style = text->style(family, "Regular");
   text::TextSystem::set_default(nullptr);

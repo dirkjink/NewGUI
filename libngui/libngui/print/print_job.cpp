@@ -304,16 +304,11 @@ gfx::Rect PrintJob::printable_rect() const {
   return printable;
 }
 
-void PrintJob::get_resolution(std::int32_t* x_dpi, std::int32_t* y_dpi) const {
+Resolution PrintJob::resolution() const {
   const PrintService* service = PrintService::get_default();
   const std::int32_t dpi =
       service != nullptr ? service->resolution(settings().printer) : 300;
-  if (x_dpi != nullptr) {
-    *x_dpi = dpi;
-  }
-  if (y_dpi != nullptr) {
-    *y_dpi = dpi;
-  }
+  return {.x_dpi = dpi, .y_dpi = dpi};
 }
 
 std::int32_t PrintJob::first_page() const { return settings().first_page; }

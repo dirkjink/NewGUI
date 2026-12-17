@@ -797,7 +797,7 @@ TEST(LayoutBuilderTest, ASplitBuilderSkipsNullViews) {
   fill_split(without);
   fill_split(builder);
   float left = 0;
-  split.get_insets(&left, nullptr, nullptr, nullptr);
+  left = split.insets().left;
 
   // Then
   EXPECT_EQ(static_cast<layout::SplitView*>(without), nullptr);

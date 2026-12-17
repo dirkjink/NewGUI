@@ -346,17 +346,17 @@ TEST(FontTextSystemTest, FontsOfAnySizeAndTheirStyles) {
   ASSERT_TRUE(font.set_family_and_style("Noto Sans", "Bold").has_value());
   const float width12 = font.string_width("Haiku");
   text::FontHeight height12{};
-  font.get_height(&height12);
+  height12 = font.height();
 
   // When
   font.set_size(24);
   const text::FontSpec spec = font.spec();
   const float width24 = font.string_width("Haiku");
   text::FontHeight height24{};
-  font.get_height(&height24);
+  height24 = font.height();
   const text::ShapedText shaped = text->shape("Haiku", spec);
   std::string truncated = "Haiku is here";
-  font.truncate_string(&truncated, text::TruncationMode::end, 100);
+  truncated = font.truncate_string(truncated, text::TruncationMode::end, 100);
 
   // Then
   const std::vector<text::FontFamilyStyle> styles = text->styles();
@@ -496,8 +496,8 @@ TEST(FontTextSystemTest, TheBeOSLookDrawsInLiberation) {
   const text::FontSpec fixed = text->role_font(text::FontRole::fixed);
   std::string plain_family;
   std::string fixed_family;
-  text::Font::plain().get_family_and_style(&plain_family, nullptr);
-  text::Font::fixed().get_family_and_style(&fixed_family, nullptr);
+  plain_family = text::Font::plain().family();
+  fixed_family = text::Font::fixed().family();
   const std::optional<text::FontFamilyStyle> sans =
       text->style("Liberation Sans", "Regular");
   const std::vector<text::FontFile> files = text->fonts();

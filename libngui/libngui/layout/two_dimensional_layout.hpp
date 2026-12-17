@@ -12,6 +12,7 @@
 #include <memory>
 
 #include <libngui/export.hpp>
+#include <libngui/gfx/insets.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/abstract_layout.hpp>
 #include <libngui/layout/layout_utils.hpp>
@@ -51,12 +52,10 @@ class LIBNGUI_EXPORT TwoDimensionalLayout : public AbstractLayout {
   /// The same on all sides.
   /// \param insets The inset on every side, in pixels, or a spacing constant.
   void set_insets(float insets);
-  /// The insets, spacing constants resolved; each pointer may be nullptr.
-  /// \param left Receives the left inset, in pixels; may be nullptr.
-  /// \param top Receives the top inset, in pixels; may be nullptr.
-  /// \param right Receives the right inset, in pixels; may be nullptr.
-  /// \param bottom Receives the bottom inset, in pixels; may be nullptr.
-  void get_insets(float* left, float* top, float* right, float* bottom) const;
+  /// The insets, spacing constants resolved (NewGUI: returned, get_insets()
+  /// wrote them into four out-parameters before, API consistency finding 71).
+  /// \return The insets, in logical pixels.
+  [[nodiscard]] gfx::Insets insets() const;
 
   /// Lays out its columns (Horizontal) or rows (Vertical) together with
   /// \a other's, so that they line up, also across views.

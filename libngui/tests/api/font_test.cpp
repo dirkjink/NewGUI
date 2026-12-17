@@ -28,7 +28,8 @@ using namespace ngui;
 std::pair<std::string, std::string> family_and_style(const text::Font& font) {
   std::string family;
   std::string style;
-  font.get_family_and_style(&family, &style);
+  family = font.family();
+  style = font.style();
   return {family, style};
 }
 
@@ -181,10 +182,10 @@ TEST(FontTest, MetricsFollowTheSize) {
   // When
   const text::FontSpec spec = font.spec();
   text::FontHeight height{};
-  font.get_height(&height);
+  height = font.height();
   const float width = font.string_width("abc");
   std::string truncated = "abcdef";
-  font.truncate_string(&truncated, text::TruncationMode::end, 50);
+  truncated = font.truncate_string(truncated, text::TruncationMode::end, 50);
   const text::ShapedText shaped =
       text::TextSystem::get_default().shape("ab", spec);
 
@@ -241,7 +242,7 @@ TEST(FontTest, CharactersAreMeasuredOneByOne) {
   const std::vector<float> expected_widths = {font.string_width("abcdef"),
                                               font.string_width("ab")};
   std::string first = "abcdef";
-  font.truncate_string(&first, text::TruncationMode::end, 30);
+  first = font.truncate_string(first, text::TruncationMode::end, 30);
   text::TextSystem::set_default(nullptr);
 
   // Then

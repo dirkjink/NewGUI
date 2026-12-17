@@ -6,7 +6,7 @@
 
 // Events beyond the view they are for (Haiku's SetEventMask(),
 // set_mouse_event_mask() with B_KEYBOARD_EVENTS), the mouse's state
-// (get_mouse()), an invalidation later (delayed_invalidate()) and the
+// (mouse()), an invalidation later (delayed_invalidate()) and the
 // rectangle that follows the mouse (begin_rect_tracking()).
 
 #include <chrono>
@@ -260,19 +260,18 @@ TEST(EventMaskTest, ListenersHearTheKeysBesidesTheFocus) {
 }
 
 TEST(EventMaskTest, TheMouseStateAndALaterInvalidation) {
-  // What is tested: get_mouse() of "left" after a press at (250, 50);
+  // What is tested: mouse() of "left" after a press at (250, 50);
   // delayed_invalidate(100 ms) of "left", whose message_received() ignores
   // everything, with the clock moved by 50 ms, then by 60 ms.
-  // Success criteria: get_mouse() is (250, 50) in its coordinates with the
+  // Success criteria: mouse() is (250, 50) in its coordinates with the
   // first button; the view draws again only after 100 ms in all.
   // Why it matters: Haiku's code polls the mouse in its tracking
-  // (get_mouse()) and redraws later (blinking, delayed_invalidate()); the
+  // (mouse()) and redraws later (blinking, delayed_invalidate()); the
   // window, not the view's hooks, carries out the invalidation.
   //
   // Given
   EventApp app;
-  gfx::Point location{};
-  std::uint32_t buttons = 0;
+  MouseState mouse{.location = {}, .buttons = 0};
   int draws_before = 0;
   int draws_at50 = 0;
   int draws_at110 = 0;
@@ -287,7 +286,7 @@ TEST(EventMaskTest, TheMouseStateAndALaterInvalidation) {
 
   // When
   app.mouse(msg_mouse_down, {250, 50}, 1);
-  app.on_view("left", [&](View& view) { view.get_mouse(&location, &buttons); });
+  app.on_view("left", [&](View& view) { mouse = view.mouse(); });
   app.mouse(msg_mouse_up, {250, 50}, 0);
   draws_before = draws();
   app.on_view("left", [](View& view) { view.delayed_invalidate(100ms); });
@@ -297,8 +296,8 @@ TEST(EventMaskTest, TheMouseStateAndALaterInvalidation) {
   draws_at110 = draws();
 
   // Then
-  EXPECT_EQ(location, (gfx::Point{250, 50}));
-  EXPECT_EQ(buttons, 1U);
+  EXPECT_EQ(mouse.location, (gfx::Point{250, 50}));
+  EXPECT_EQ(mouse.buttons, 1U);
   EXPECT_EQ(draws_at50, draws_before);
   EXPECT_EQ(draws_at110, draws_before + 1);
 }

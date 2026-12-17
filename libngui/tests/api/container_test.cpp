@@ -971,7 +971,7 @@ TEST(SplitViewTest, TheBuilderNestsSplitViews) {
   EXPECT_FALSE(split->is_collapsible(0));
   EXPECT_TRUE(split->is_collapsible(1));
   float left = 0;
-  split->get_insets(&left, nullptr, nullptr, nullptr);
+  left = split->insets().left;
   EXPECT_FLOAT_EQ(left, 5);
 }
 
