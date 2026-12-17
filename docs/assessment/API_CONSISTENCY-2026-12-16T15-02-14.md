@@ -605,7 +605,8 @@ Some findings compare classes of several subsystems and are listed more than onc
 
 #### Error codes, sentinels and input domains
 
-- [ ] 55. [window.cpp:1479] {P3} {Compatibility: **behavior**}
+- [x] 55. [window.cpp:1479] {P3} {Compatibility: **behavior**}
+  - **Fix:** PR #446 (`fix/api-p3-errors`): A messenger that is no window is `not_found` everywhere (the window itself stays `invalid_argument`), a file that cannot be read `io_error`, `pop_specifier()` without a specifier `bad_script_syntax`; `Clipboard::commit(true)` reports a change meanwhile as the new `ErrorCode::conflict`.
   - The same condition gets different error codes:
     - **"The messenger is no window":** `invalid_argument` from `send_behind`, `add_to_subset` and `remove_from_subset` (`window.cpp:1479-1595`); `not_found` from `snapshot`, `record` and `capture_frame(Messenger)` (`window.cpp:4607`).
     - **"File cannot be read":** `io_error` from `Catalog::load` and `test::read_png`; `not_found` from `TextSystem::add_font`, `Font::load_font` and `LookRegistry::load_plugin`.
@@ -613,7 +614,8 @@ Some findings compare classes of several subsystems and are listed more than onc
     - **`Clipboard::commit(true)`:** `invalid_argument` both for "changed meanwhile" and for "not locked", so a caller cannot tell a conflict from misuse.
   - Fix: one code per condition; for the clipboard conflict, a code of its own. **behavior** (callers that test `error().code` see another code).
 
-- [ ] 56. [gfx/extension/backend.hpp:186] {P3} {Compatibility: **behavior** / **source**}
+- [x] 56. [gfx/extension/backend.hpp:186] {P3} {Compatibility: **behavior** / **source**}
+  - **Fix:** PR #446 (`fix/api-p3-errors`): The new `ErrorCode::already_exists` for every duplicate: the registries and `add_to_registry()` return `std::expected<void, Error>`, `load_plugin()`, `add_font()`/`load_font()` and `Message::rename()` use it; `Backend::add_font()` returns `std::expected` and keeps a font it has, `remove_fonts()` clears them for another text system.
   - A duplicate registration is reported in three ways:
     - **`false`:** `BackendRegistry`, `PlatformRegistry` and `LookRegistry::add`;
     - **`invalid_argument`:** `LookRegistry::load_plugin`, `TextSystem::add_font`, `Font::load_font`;
@@ -621,7 +623,8 @@ Some findings compare classes of several subsystems and are listed more than onc
   - `error.hpp:41` says that "every fallible function returns `std::expected`"; the `bool` results (`add`, `ImageRegistry::retain`, `Backend::add_font`) contradict that.
   - Fix: `std::expected` with one code for "already registered". **source** for the `bool` functions; **behavior** for `Backend::add_font`, which no longer replaces silently.
 
-- [ ] 57. [gfx/image_registry.hpp:69] {P3} {Compatibility: **source**}
+- [x] 57. [gfx/image_registry.hpp:69] {P3} {Compatibility: **source**}
+  - **Fix:** PR #446 (`fix/api-p3-errors`): `ImageRegistry::reference_count()` and `backend_image()` give `std::optional`, `retain()` and `release()` `std::expected` with `not_found`; `add()` documents `out_of_range`. `Region::rect_at()` (Haiku's empty rectangle) and `TextLayout::line_at()` (a reference, clamped) stay as documented.
   - A failed lookup has four forms in `ImageRegistry` alone:
     - `std::optional` (`pixel_size`, `pixels`);
     - `0` (`reference_count`, `backend_image`);
@@ -679,7 +682,8 @@ Some findings compare classes of several subsystems and are listed more than onc
   - "No message" is set in two ways: `Invoker::set_message(std::unique_ptr)` takes `nullptr`, while `Notification` copies the message in and needs a separate `clear_on_click_message()` (`notification.hpp:123`, `:125`), although its `set_icon` in the same class takes `nullptr` for "none".
   - Fix: `Messenger` for reply targets (keep the `Handler*` overloads as convenience); `std::unique_ptr<Message>` or `std::optional<Message>` with `nullptr`/`std::nullopt` in `Notification`. **source** for `Notification`; **none** if the `Handler*` overloads stay.
 
-- [ ] 63. [gfx/icon_utils.cpp:206] {P3} {Compatibility: **behavior** / **source**}
+- [x] 63. [gfx/icon_utils.cpp:206] {P3} {Compatibility: **behavior** / **source**}
+  - **Fix:** PR #446 (`fix/api-p3-errors`): `get_type_icon()` falls back only for a missing icon and passes other errors through; the `get_*_icon()` functions and `MimeType::get_icon()` take `Bitmap&`.
   - `IconUtils` siblings report errors differently (`gfx/icon_utils.cpp:206-229`):
     - `get_type_icon` turns every failure into `not_found`, a missing renderer and a `nullptr` bitmap included;
     - `get_system_icon` passes `not_supported` and `invalid_argument` through.
