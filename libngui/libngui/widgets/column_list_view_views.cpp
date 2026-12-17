@@ -355,7 +355,7 @@ void details::ColumnTitleView::open_menu(gfx::Point where) {
     auto item = std::make_unique<MenuItem>(name, std::move(message));
     item->set_marked(column->visible_);
     item->set_enabled(!column->visible_ || !last_shown);
-    item->set_target(this);
+    (void)item->set_target(this);  // attached: in the window
     (void)menu->add_item(std::move(item));
   }
   if (menu->count_items() == 0) {

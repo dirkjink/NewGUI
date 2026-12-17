@@ -628,10 +628,15 @@ MenuItem* Menu::find_item(std::uint32_t command) const {
   return nullptr;
 }
 
-void Menu::set_target_for_items(const Handler* handler) const {
+std::expected<void, Error> Menu::set_target_for_items(
+    const Handler* handler) const {
+  std::expected<void, Error> result;
   for (std::int32_t i = 0; i < count_items(); i++) {
-    item_at(i)->set_target(handler);
+    if (auto targeted = item_at(i)->set_target(handler); !targeted) {
+      result = std::move(targeted);
+    }
   }
+  return result;
 }
 
 void

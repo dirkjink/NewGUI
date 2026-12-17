@@ -207,7 +207,10 @@ class LIBNGUI_EXPORT Menu : public View {
 
   /// Sends the messages of all items to \a handler.
   /// \param handler The target, not owned; as MenuItem::set_target() takes it.
-  void set_target_for_items(const Handler* handler) const;
+  /// \return Nothing; the error of Invoker::set_target() if \a handler is in
+  /// no looper (every item is set all the same, with an invalid target).
+  [[nodiscard]] std::expected<void, Error> set_target_for_items(
+      const Handler* handler) const;
   /// Sends the messages of all items to \a messenger.
   /// \param messenger The target.
   void set_target_for_items(Messenger messenger) const;
