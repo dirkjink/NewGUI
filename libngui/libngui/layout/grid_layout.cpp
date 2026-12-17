@@ -123,8 +123,11 @@ float GridLayout::column_weight(std::int32_t column) const {
   return (info != nullptr) ? info->weight : 1;
 }
 
+// NewGUI: the setters lay out anew only for a new value (ADR-140, API
+// consistency finding 54)
 void GridLayout::set_column_weight(std::int32_t column, float weight) {
-  if (Info* info = info_at(column_infos_, column, true)) {
+  if (Info* info = info_at(column_infos_, column, true);
+      info != nullptr && info->weight != weight) {
     info->weight = weight;
     invalidate_layout();
   }
@@ -136,7 +139,8 @@ float GridLayout::min_column_width(std::int32_t column) const {
 }
 
 void GridLayout::set_min_column_width(std::int32_t column, float width) {
-  if (Info* info = info_at(column_infos_, column, true)) {
+  if (Info* info = info_at(column_infos_, column, true);
+      info != nullptr && info->min_size != width) {
     info->min_size = width;
     invalidate_layout();
   }
@@ -148,7 +152,8 @@ float GridLayout::max_column_width(std::int32_t column) const {
 }
 
 void GridLayout::set_max_column_width(std::int32_t column, float width) {
-  if (Info* info = info_at(column_infos_, column, true)) {
+  if (Info* info = info_at(column_infos_, column, true);
+      info != nullptr && info->max_size != width) {
     info->max_size = width;
     invalidate_layout();
   }
@@ -160,7 +165,8 @@ float GridLayout::row_weight(std::int32_t row) const {
 }
 
 void GridLayout::set_row_weight(std::int32_t row, float weight) {
-  if (Info* info = info_at(row_infos_, row, true)) {
+  if (Info* info = info_at(row_infos_, row, true);
+      info != nullptr && info->weight != weight) {
     info->weight = weight;
     invalidate_layout();
   }
@@ -172,7 +178,8 @@ float GridLayout::min_row_height(std::int32_t row) const {
 }
 
 void GridLayout::set_min_row_height(std::int32_t row, float height) {
-  if (Info* info = info_at(row_infos_, row, true)) {
+  if (Info* info = info_at(row_infos_, row, true);
+      info != nullptr && info->min_size != height) {
     info->min_size = height;
     invalidate_layout();
   }
@@ -184,7 +191,8 @@ float GridLayout::max_row_height(std::int32_t row) const {
 }
 
 void GridLayout::set_max_row_height(std::int32_t row, float height) {
-  if (Info* info = info_at(row_infos_, row, true)) {
+  if (Info* info = info_at(row_infos_, row, true);
+      info != nullptr && info->max_size != height) {
     info->max_size = height;
     invalidate_layout();
   }

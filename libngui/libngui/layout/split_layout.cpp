@@ -131,6 +131,12 @@ SplitLayout::SplitLayout(layout::Orientation orientation, float spacing)
 SplitLayout::~SplitLayout() = default;
 
 void SplitLayout::set_insets(float left, float top, float right, float bottom) {
+  // NewGUI: laid out anew only for new insets (ADR-140, API consistency
+  // finding 54)
+  if (left == left_inset_ && top == top_inset_ && right == right_inset_ &&
+      bottom == bottom_inset_) {
+    return;
+  }
   left_inset_ = left;
   top_inset_ = top;
   right_inset_ = right;

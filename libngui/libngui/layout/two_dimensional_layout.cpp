@@ -245,6 +245,12 @@ TwoDimensionalLayout::~TwoDimensionalLayout() = default;
 
 void TwoDimensionalLayout::set_insets(float left, float top, float right,
                                       float bottom) {
+  // NewGUI: laid out anew only for new insets (ADR-140, API consistency
+  // finding 54)
+  if (left == left_inset_ && top == top_inset_ && right == right_inset_ &&
+      bottom == bottom_inset_) {
+    return;
+  }
   left_inset_ = left;
   top_inset_ = top;
   right_inset_ = right;
@@ -254,22 +260,11 @@ void TwoDimensionalLayout::set_insets(float left, float top, float right,
 }
 
 void TwoDimensionalLayout::set_insets(float horizontal, float vertical) {
-  left_inset_ = horizontal;
-  right_inset_ = left_inset_;
-
-  top_inset_ = vertical;
-  bottom_inset_ = top_inset_;
-
-  invalidate_layout();
+  set_insets(horizontal, vertical, horizontal, vertical);
 }
 
 void TwoDimensionalLayout::set_insets(float insets) {
-  left_inset_ = insets;
-  right_inset_ = left_inset_;
-  top_inset_ = left_inset_;
-  bottom_inset_ = left_inset_;
-
-  invalidate_layout();
+  set_insets(insets, insets, insets, insets);
 }
 
 void TwoDimensionalLayout::get_insets(float* left, float* top, float* right,

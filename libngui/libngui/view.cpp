@@ -1581,22 +1581,30 @@ void View::resize_to_preferred() {
   resize_to(width, height);
 }
 
+// NewGUI: the explicit values lay out anew only when they change (ADR-140,
+// API consistency finding 54)
 void View::set_explicit_min_size(gfx::Size size) {
-  min_size_ = size;
-  invalidate_layout();
+  if (std::exchange(min_size_, size) != size) {
+    invalidate_layout();
+  }
 }
 
 void View::set_explicit_max_size(gfx::Size size) {
-  max_size_ = size;
-  invalidate_layout();
+  if (std::exchange(max_size_, size) != size) {
+    invalidate_layout();
+  }
 }
 
 void View::set_explicit_preferred_size(gfx::Size size) {
-  preferred_size_ = size;
-  invalidate_layout();
+  if (std::exchange(preferred_size_, size) != size) {
+    invalidate_layout();
+  }
 }
 
 void View::set_explicit_size(gfx::Size size) {
+  if (min_size_ == size && max_size_ == size && preferred_size_ == size) {
+    return;
+  }
   min_size_ = size;
   max_size_ = size;
   preferred_size_ = size;
@@ -1604,8 +1612,9 @@ void View::set_explicit_size(gfx::Size size) {
 }
 
 void View::set_explicit_alignment(layout::Alignment alignment) {
-  alignment_ = alignment;
-  invalidate_layout();
+  if (std::exchange(alignment_, alignment) != alignment) {
+    invalidate_layout();
+  }
 }
 
 gfx::Size View::explicit_min_size() const { return min_size_; }
