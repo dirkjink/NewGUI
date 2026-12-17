@@ -83,7 +83,8 @@ class LIBNGUI_EXPORT ScrollBar : public View {
   /// \param frame Its frame, in the future parent's coordinates.
   /// \param name Its name (Handler::name()).
   /// \param target The view it scrolls, not owned; may be nullptr.
-  /// \param min The smallest value.
+  /// \param min The smallest value; as for set_range(), rounded, and an
+  /// invalid range becomes 0 .. 0.
   /// \param max The largest value.
   /// \param direction Whether it scrolls horizontally or vertically.
   ScrollBar(gfx::Rect frame, std::string_view name, View* target, float min,
@@ -91,7 +92,8 @@ class LIBNGUI_EXPORT ScrollBar : public View {
   /// A scroll bar for a layout.
   /// \param name Its name (Handler::name()).
   /// \param target The view it scrolls, not owned; may be nullptr.
-  /// \param min The smallest value.
+  /// \param min The smallest value; as for set_range(), rounded, and an
+  /// invalid range becomes 0 .. 0.
   /// \param max The largest value.
   /// \param direction Whether it scrolls horizontally or vertically.
   ScrollBar(std::string_view name, View* target, float min, float max,
