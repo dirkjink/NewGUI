@@ -90,7 +90,10 @@ struct AbstractLayout::DataProxy : Proxy {
   gfx::Size explicit_max = unset_size;
   gfx::Size explicit_preferred = unset_size;
   layout::Alignment explicit_alignment;
-  gfx::Rect area = {-1, -1, 0, 0};
+  // empty until laid out, as SpaceLayoutItem's; Haiku's inclusive
+  // "invalid" {-1, -1, 0, 0} is a 1 × 1 rectangle when half-open (API
+  // consistency finding 67)
+  gfx::Rect area = {0, 0, 0, 0};
   bool visible = true;
 };
 
