@@ -116,6 +116,10 @@ class LIBNGUI_EXPORT Shape {
   /// The smallest rectangle around the points, control points included; empty
   /// for an empty shape.
   /// \return The bounds, half-open; empty for an empty shape.
+  /// These are geometric bounds, the extremes of the points: a line or a single
+  /// point has an empty Rect (is_empty()), which Rect::operator| leaves out,
+  /// and the largest point lies on the edge, not inside (contains() is false).
+  /// Outset them by the stroke before joining them with other areas.
   [[nodiscard]] gfx::Rect bounds() const;
   /// The last point added, (0, 0) for none.
   /// \return The last point added; (0, 0) for an empty shape.
