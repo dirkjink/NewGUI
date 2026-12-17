@@ -354,7 +354,9 @@ TEST(SnapshotTest, SettingsComeFromEnvironmentAndFlag) {
   // What is tested: SnapshotSettings::from_environment() with and without
   // the variables, and consume_snapshot_flags() on a command line.
   // Success criteria: Defaults "snapshots" and "snapshot-report" without
-  // update; the variables set both directories, and update only for "1";
+  // update; the variables set both directories, and update for "1" and
+  // "True", not for "0" (NewGUI's rule for switches, API consistency
+  // finding 76: "true" turned updating off before);
   // the three arguments set update and both directories over the
   // environment and are removed from argv, the others keep their order.
   // Why it matters: CI and developers switch the directories and the
@@ -378,6 +380,12 @@ TEST(SnapshotTest, SettingsComeFromEnvironmentAndFlag) {
   const auto zero = [](const char* name) -> Value {
     if (std::strcmp(name, "NGUI_UPDATE_SNAPSHOTS") == 0) {
       return "0";
+    }
+    return std::nullopt;
+  };
+  const auto word = [](const char* name) -> Value {
+    if (std::strcmp(name, "NGUI_UPDATE_SNAPSHOTS") == 0) {
+      return "True";
     }
     return std::nullopt;
   };
@@ -407,6 +415,7 @@ TEST(SnapshotTest, SettingsComeFromEnvironmentAndFlag) {
   EXPECT_EQ(set.report_directory, "/report");
   EXPECT_TRUE(set.update);
   EXPECT_FALSE(SnapshotSettings::from_environment(zero).update);
+  EXPECT_TRUE(SnapshotSettings::from_environment(word).update);
   EXPECT_TRUE(from_flags.update);
   EXPECT_EQ(from_flags.reference_directory, "/flag/refs");
   EXPECT_EQ(from_flags.report_directory, "/flag/report");

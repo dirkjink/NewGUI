@@ -6,16 +6,18 @@ NewGUI has no central feature-flag mechanism. The switches sit on four levels:
 
 | Level | Decides | Set by | Implemented in |
 |---|---|---|---|
-| [1. vcpkg features](#1-vcpkg-features) | which dependencies vcpkg builds | `VCPKG_MANIFEST_FEATURES` (the presets) | [`vcpkg.json`](../vcpkg.json) |
+| [1. vcpkg features](#1-vcpkg-features) | which dependencies vcpkg builds | the CMake options of level 2 | [`vcpkg.json`](../vcpkg.json), [`libngui/cmake/NguiVcpkgFeatures.cmake`](../libngui/cmake/NguiVcpkgFeatures.cmake) |
 | [2. CMake options](#2-cmake-options) | which libraries and programs are built | `-D…` or the presets | [`CMakeLists.txt`](../CMakeLists.txt), [`libngui/CMakeLists.txt`](../libngui/CMakeLists.txt) |
 | [3. Detected macros](#3-macros-cmake-sets-by-itself) | which platform integrations are compiled into the SDL3 platform | CMake, from the headers it finds | [`libngui/CMakeLists.txt`](../libngui/CMakeLists.txt) |
 | [4. Run time](#4-run-time) | which backend, platform, look and settings a program uses | the application's code, then environment variables | the registries and `Application` |
 
-Levels 1 and 2 must agree for each component. Nothing checks that they do; see [section 5](#5-known-weaknesses).
+Level 1 follows level 2: the CMake options choose the vcpkg features (since finding 75, see [section 5](#5-known-weaknesses)).
 
 ## 1. vcpkg features
 
-The manifest [`vcpkg.json`](../vcpkg.json) has no default features. A build asks for them through `VCPKG_MANIFEST_FEATURES`, which the presets set.
+The manifest [`vcpkg.json`](../vcpkg.json) has no default features. Before the first `project()`, where the vcpkg toolchain reads `VCPKG_MANIFEST_FEATURES`, `ngui_vcpkg_features_from_options()` adds the feature of each CMake option that is on, and `tests` when the tests, the test kit or the fuzz targets are built (`BUILD_TESTING` and `LIBNGUI_BUILD_TESTS` default to ON). It runs in the workspace's `CMakeLists.txt` and in `libngui/CMakeLists.txt` when libngui is built on its own; the configuration prints the result (`vcpkg features from the options: …`). The presets set only the options.
+
+Features named in `VCPKG_MANIFEST_FEATURES` directly stay: a consumer of an installed libngui, such as the standalone tests, names the features that installation needs. A feature named directly whose option is off gives a CMake warning, since vcpkg would build it for nothing.
 
 | Feature | Dependencies | Needed for |
 |---|---|---|
@@ -43,7 +45,7 @@ Each option builds one library of its own. The core library `ngui::ngui` contain
 | `LIBNGUI_WITH_SDL3` | OFF | `ngui::sdl3` | `sdl3` | `:58`, used at `:762` |
 | `LIBNGUI_WITH_ACCESSKIT` | OFF | the AccessKit bridge inside `ngui::sdl3` | `accessibility` | `:71`; needs `LIBNGUI_WITH_SDL3` (checked at `:82`) |
 
-An option that is ON without its vcpkg feature stops the configuration at `find_package(... REQUIRED)`.
+An option that is ON turns its vcpkg feature on (section 1).
 
 ### Other options
 
@@ -120,28 +122,34 @@ An application that never calls `use_platform()` runs without a platform: its lo
 
 ### Environment variables
 
-All of them are read through `ngui::details::environment_variable()` ([`libngui/libngui/environment.cpp`](../libngui/libngui/environment.cpp), line 22). Under MSVC it uses `_dupenv_s`, because `std::getenv` raises warning C4996. The test kit has a copy of its own in `libngui/libngui/test/snapshot.cpp`.
+All of them are read through `ngui::details::environment_variable()` ([`libngui/libngui/environment.cpp`](../libngui/libngui/environment.cpp)), the test kit's too. Under MSVC it uses `_dupenv_s`, because `std::getenv` raises warning C4996.
 
-Except where noted, all line numbers in the table are in `libngui/libngui/application.cpp`. Comparisons are case-sensitive.
+One rule for the values (since finding 76), in `environment.cpp`:
+- **Words** (`light`, `gpu`, …) are compared without regard to case (`environment_choice()`).
+- **Switches** are on for `1`, `true`, `yes` and `on`, off for `0`, `false`, `no`, `off` and the empty value (`environment_switch()`).
+- **An unknown value** is warned about once per variable on stderr, as `ngui: NGUI_COLOR_SCHEME = "purple": unknown, not light, dark or system; ignored`, and changes nothing.
+- Names (of a look, a backend, a platform) are compared exactly.
+
+Except where noted, the code is in `libngui/libngui/application.cpp`.
 
 | Variable | Values | Read | Code instead | Unknown value | Implemented at |
 |---|---|---|---|---|---|
 | `NGUI_PLATFORM` | name of a registered platform (`sdl3`, `headless`) | at `use_platform()` without a name | `app.use_platform("sdl3")` | `use_platform()` fails with `not_found` | `platform/platform_registry.cpp:86-90` |
 | `NGUI_BACKEND` | name of a registered backend (`skia`, `blend2d`, `dump`) | each time a window, bitmap or platform creates a backend | `BackendRegistry::create_preferred(name)` | creating the backend fails with `not_found`, as for `NGUI_PLATFORM` (since finding 39) | `gfx/backend_registry.cpp` (`create_preferred`) |
-| `NGUI_RENDERER` | `gpu` | when the SDL3 platform is created | `SdlPlatform::set_gpu_rendering(true)` | ignored (CPU) | `platform/sdl3/sdl_platform.cpp:1715` |
+| `NGUI_RENDERER` | `cpu`, `gpu` | when the SDL3 platform is created | `SdlPlatform::set_gpu_rendering(true)` | a warning, CPU | `platform/sdl3/sdl_platform.cpp` (`SdlPlatform::create`) |
 | `NGUI_LOOK_PATH` | directories of look plugins, separated as `PATH` is (`:`, `;` on Windows) | `Application` constructor | `LookRegistry::load_plugins(directory)` | a warning per plugin on stderr | `:188-217` |
 | `NGUI_CONTROL_LOOK` | id of a look (`be`, `haiku`, `flat`, a plugin's) | `Application` constructor | `LookRegistry::set_current(id)` | a warning on stderr, then `be` | `:220-232`, `look/look_registry.cpp:187` |
-| `NGUI_WINDOW_FRAMES` | `look`, `look:<id>`, `system` | `Application` constructor | `Application::set_window_frames()` | ignored | `:235-250` |
-| `NGUI_COLOR_SCHEME` | `light`, `dark`, `system` | `Application` constructor | `Application::set_color_scheme()` | ignored | `:253-265` |
-| `NGUI_ACCENT_COLOR` | `system`, `look`, `#rrggbb` | `Application` constructor | `Application::set_accent_color()` | ignored | `:268-283` |
-| `NGUI_BLENDING` | `linear`, `encoded` | `Application` constructor | `Application::set_blending()` | ignored | `:286-296` |
-| `NGUI_COMMAND_KEY` | `ctrl`, `alt` | `Application` constructor | `Application::set_command_key()` | ignored | `:299-309` |
-| `NGUI_REMOTE_CONTROL` | `1` | `Application` constructor | `Application::enable_remote_control()` | ignored (off) | `:359` |
+| `NGUI_WINDOW_FRAMES` | `look`, `look:<id>`, `system` | `Application` constructor | `Application::set_window_frames()` | a warning, ignored | `window_frames_from_environment()` |
+| `NGUI_COLOR_SCHEME` | `light`, `dark`, `system` | `Application` constructor | `Application::set_color_scheme()` | a warning, ignored | `color_scheme_from_environment()` |
+| `NGUI_ACCENT_COLOR` | `system`, `look`, `#rrggbb` | `Application` constructor | `Application::set_accent_color()` | a warning, ignored | `accent_color_from_environment()` |
+| `NGUI_BLENDING` | `linear`, `encoded` | `Application` constructor | `Application::set_blending()` | a warning, ignored | `blending_from_environment()` |
+| `NGUI_COMMAND_KEY` | `ctrl`, `alt` | `Application` constructor | `Application::set_command_key()` | a warning, ignored | `command_key_from_environment()` |
+| `NGUI_REMOTE_CONTROL` | a switch | `Application` constructor | `Application::enable_remote_control()` | a warning, off | `Application` constructor |
 | `NGUI_RECORD` | file name | `Application` constructor | `Application::start_recording(file)` | an error on stderr | `:369-378` |
-| `NGUI_TRACE_FRAME` | `1` | once, at first use | none | ignored (off) | `frame_trace.cpp:20` |
+| `NGUI_TRACE_FRAME` | a switch | once, at first use | none | a warning, off | `frame_trace.cpp` |
 | `NGUI_ICON_DIR` | directory of the system icons | at each icon lookup without a directory set in code | `IconUtils::set_system_icon_directory()`, which takes precedence | an icon is not found | `gfx/icon_utils.cpp:318-326` |
 | `NGUI_LANGUAGE` | list of languages, before `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG`; `x-pseudo` for pseudo-localization | when the preferred languages are first needed | `LocaleRoster::set_preferred_languages()` | the next variable in the list | `locale/languages.cpp:131` |
-| `NGUI_UPDATE_SNAPSHOTS` | `1` | test kit, once | `--update-snapshots` (read afterwards, wins) | **off** | `test/snapshot.cpp:135-136` |
+| `NGUI_UPDATE_SNAPSHOTS` | a switch | test kit, once | `--update-snapshots` (read afterwards, wins) | a warning, off | `test/snapshot.cpp` (`SnapshotSettings::from_environment`) |
 | `NGUI_SNAPSHOT_DIR` | directory of the reference images | test kit, once | `--snapshot-dir=` | – | `test/snapshot.cpp:127` |
 | `NGUI_SNAPSHOT_REPORT_DIR` | directory of the failure reports | test kit, once | `--snapshot-report-dir=` | – | `test/snapshot.cpp:131` |
 
@@ -156,14 +164,13 @@ Remote control and recording are off unless they are asked for (rules T4 and T5)
 
 ## 5. Known weaknesses
 
-The [API consistency analysis of 2026-12-16](assessment/API_CONSISTENCY-2026-12-16T15-02-14.md) records three findings about the toggles; finding 39 is fixed:
+The [API consistency analysis of 2026-12-16](assessment/API_CONSISTENCY-2026-12-16T15-02-14.md) records three findings about the toggles; all three are fixed:
 
-- **Finding 75: two switches per component.**
-  - The vcpkg feature and the CMake option must be kept in step by hand in every preset.
-  - Two pairs differ in name (`accessibility`/`LIBNGUI_WITH_ACCESSKIT`, `bench`/`NEWGUI_BUILD_BENCHMARKS`).
-  - A feature without its option builds a dependency that nothing uses.
-- **Finding 76: unknown values.**
-  - An unknown value is ignored, warned about, reported as an error, or replaced by a fallback, depending on the variable.
-  - Switches accept only `1`, so `NGUI_REMOTE_CONTROL=true` does nothing.
-  - `NGUI_UPDATE_SNAPSHOTS=true` turns updating *off*.
+- **Finding 75: two switches per component** (fixed in PR #442).
+  - The vcpkg feature and the CMake option had to be kept in step by hand in every preset; now the options choose the features (section 1).
+  - Two pairs still differ in name (`accessibility`/`LIBNGUI_WITH_ACCESSKIT`, `bench`/`NEWGUI_BUILD_BENCHMARKS`); only `NguiVcpkgFeatures.cmake` pairs them.
+  - A feature named directly without its option gives a warning.
+- **Finding 76: unknown values** (fixed in PR #442).
+  - An unknown value was ignored, warned about, reported as an error, or replaced by a fallback, depending on the variable; now every variable with words or a switch warns once and changes nothing.
+  - Switches accepted only `1`, so `NGUI_REMOTE_CONTROL=true` did nothing and `NGUI_UPDATE_SNAPSHOTS=true` turned updating *off*.
 - **Finding 39: backend and platform registries** (fixed in PR #439). `NGUI_BACKEND` and `NGUI_PLATFORM` treated an unknown name and a failing factory differently; both now follow the precedence above.

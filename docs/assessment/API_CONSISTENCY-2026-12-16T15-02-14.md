@@ -761,7 +761,8 @@ Some findings compare classes of several subsystems and are listed more than onc
 
 #### Feature toggles
 
-- [ ] 75. [./CMakePresets.json] {P3} {✔} {Compatibility: **none**; build interface: **behavior**}
+- [x] 75. [./CMakePresets.json] {P3} {✔} {Compatibility: **none**; build interface: **behavior**}
+  - **Fix:** PR #442 (`fix/api-p3-toggles`): the suggested fix: the CMake options are the only switch, `libngui/cmake/NguiVcpkgFeatures.cmake` derives the vcpkg features from them before the first `project()` (in the workspace and in a standalone libngui), the presets set only the options. Features named directly stay for consumers of an installation; one whose option is off gives a CMake warning. Checked by configuring the presets `skia`, `bench`, `fuzz-skia` and `ci`, and a standalone libngui.
   - Every optional component has two switches that must agree, and nothing makes them agree:
     - the vcpkg manifest feature, which decides what vcpkg builds and installs (`./vcpkg.json`, set through `VCPKG_MANIFEST_FEATURES`);
     - the CMake option `LIBNGUI_WITH_*`, which decides what is built from it (`./libngui/CMakeLists.txt:56-71`).
@@ -790,7 +791,8 @@ Some findings compare classes of several subsystems and are listed more than onc
     - **API:** none.
     - **Build interface:** behavior. A caller who sets only `VCPKG_MANIFEST_FEATURES` gets the component only with the alternative.
 
-- [ ] 76. [application.cpp:238] {P3} {✔} {Compatibility: **behavior**}
+- [x] 76. [application.cpp:238] {P3} {✔} {Compatibility: **behavior**}
+  - **Fix:** PR #442 (`fix/api-p3-toggles`): the suggested helpers in `environment.cpp`: `environment_choice()` (case-insensitive), `environment_switch()` (`1`/`true`/`yes`/`on`) and `warn_unknown_value()` (once per variable, `ngui: NGUI_X = "…": unknown, not …; ignored`), used by every variable with words or a switch, the test kit included (its copy is gone). Names of looks, backends and platforms stay exact. Tests `EnvironmentTest.*`, `ApplicationSettingsTest.TheEnvironmentChoosesFramesColorsAndBlending`, `SnapshotTest.SettingsComeFromEnvironmentAndFlag`.
   - An unknown or misspelled value of an environment variable has five different effects. Each variable is read and parsed by hand at its own place, all through `ngui::details::environment_variable()` (`environment.cpp:22`):
     - **ignored silently:**
       - `NGUI_WINDOW_FRAMES`, `NGUI_COLOR_SCHEME`, `NGUI_ACCENT_COLOR` (also a malformed `#rrggbb`), `NGUI_BLENDING`, `NGUI_COMMAND_KEY` (`application.cpp:238-307`);

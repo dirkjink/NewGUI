@@ -9,6 +9,11 @@ if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_CURRENT_BINARY_DIR)
     message(FATAL_ERROR "In-source builds are not supported. Remove CMakeCache.txt "
         "and CMakeFiles/, then use a preset: cmake --preset dev")
 endif()
+# The vcpkg features follow from the CMake options (API consistency finding
+# 75); the toolchain reads them at project().
+include(libngui/cmake/NguiVcpkgFeatures.cmake)
+ngui_vcpkg_features_from_options()
+
 # The workspace version is the release version: the tag vX.Y.Z and
 # "version-semver" in vcpkg.json must match it (.github/workflows/release.yml,
 # docs/RELEASE.md). The packages keep their own versions in their project()

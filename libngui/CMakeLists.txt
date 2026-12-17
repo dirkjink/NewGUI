@@ -24,6 +24,14 @@ if(POLICY CMP0156)
     cmake_policy(SET CMP0156 NEW)
 endif()
 
+# The vcpkg features follow from the CMake options (API consistency finding
+# 75); when libngui is built on its own, its project() is the first, where
+# the toolchain reads them.
+include(${CMAKE_CURRENT_LIST_DIR}/cmake/NguiVcpkgFeatures.cmake)
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    ngui_vcpkg_features_from_options()
+endif()
+
 project(libngui VERSION 0.1.0
     DESCRIPTION "Cross-platform C++ UI toolkit inspired by the Haiku Interface Kit"
     HOMEPAGE_URL "https://github.com/dirkjink/NewGUI"
@@ -90,6 +98,7 @@ endif()
 if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 19)
     message(FATAL_ERROR "NewGUI requires Clang 19 or newer")
 endif()
+ngui_vcpkg_features_check()
 if(LIBNGUI_WITH_ACCESSKIT AND NOT LIBNGUI_WITH_SDL3)
     message(FATAL_ERROR "LIBNGUI_WITH_ACCESSKIT needs LIBNGUI_WITH_SDL3")
 endif()
@@ -1077,6 +1086,7 @@ endfunction()
 libngui_add_unit_test(libngui/widgets/file_panel.test.cpp)
 libngui_add_unit_test(libngui/looper.test.cpp)
 libngui_add_unit_test(libngui/cursor.test.cpp)
+libngui_add_unit_test(libngui/environment.test.cpp)
 libngui_add_unit_test(libngui/drag_data.test.cpp)
 libngui_add_unit_test(libngui/window_frame_tracking.test.cpp)
 libngui_add_unit_test(libngui/window_snapshot.test.cpp)

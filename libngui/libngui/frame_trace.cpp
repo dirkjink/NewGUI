@@ -16,8 +16,7 @@
 namespace ngui::details {
 
 bool frame_trace_on() {
-  static const bool on =
-      environment_variable("NGUI_TRACE_FRAME").value_or("") == "1";
+  static const bool on = environment_switch("NGUI_TRACE_FRAME");
   return on;
 }
 
