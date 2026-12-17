@@ -870,7 +870,8 @@ TEST(TextSkiaTest, TabViewsMatchTheirSnapshots) {
   // What is tested: A tab view 260 × 110 for a layout with the tabs
   // "General", "Advanced" and "About", the second selected ("TabView");
   // and one with the tabs at the bottom, as wide as their labels, and a
-  // plain border ("TabViewBottom"); 160 × 260 ones with the tabs on the
+  // plain border ("TabViewBottom"), there with the second tab selected
+  // too ("TabViewBottomSecond"); 160 × 260 ones with the tabs on the
   // left and on the right, as long as their labels ("TabViewLeft",
   // "TabViewRight"); with the bundled font, laid out and recorded with
   // their children, rendered by Skia at scale 1 and 2.
@@ -886,8 +887,8 @@ TEST(TextSkiaTest, TabViewsMatchTheirSnapshots) {
   const auto text = std::move(*text::FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
 
-  for (const char* kind : {"", "Bottom", "Left", "Right"}) {
-    const bool bottom = std::string_view(kind) == "Bottom";
+  for (const char* kind : {"", "Bottom", "BottomSecond", "Left", "Right"}) {
+    const bool bottom = std::string_view(kind).starts_with("Bottom");
     const bool left = std::string_view(kind) == "Left";
     const bool side = left || std::string_view(kind) == "Right";
     Window window({0, 0, 400, 300}, "tabs");
@@ -906,7 +907,7 @@ TEST(TextSkiaTest, TabViewsMatchTheirSnapshots) {
     for (const char* name : {"General", "Advanced", "About"}) {
       tabs->add_tab(std::make_unique<View>(name));
     }
-    tabs->select(bottom ? 0 : 1);
+    tabs->select(std::string_view(kind) == "Bottom" ? 0 : 1);
     if (side) {
       tabs->resize_to(160, 260);
     } else {
@@ -1052,52 +1053,58 @@ TEST(TextSkiaTest, NarrowMenuBarsMatchTheirSnapshot) {
 }
 
 TEST(TextSkiaTest, LabelHalosMatchTheirSnapshot) {
-  // What is tested: The Haiku look's label "Desktop" drawn with
-  // ControlState::label_halo on a dark blue and on a light gray background,
-  // side by side ("label_halo"); with the bundled font, rendered by Skia at
-  // scale 1 and 2.
+  // What is tested: The label "Desktop" of the Haiku and the BeOS look
+  // drawn with ControlState::label_halo on a dark blue and on a light gray
+  // background, side by side ("LabelHalo"); with the bundled font, rendered
+  // by Skia at scale 1 and 2.
   // Success criteria: Within the text tolerance of 21.2: on the dark
   // background white text with a thin black outline and a shadow one pixel
   // right and down; on the light one black text with a soft white glow
   // around it.
   // Why it matters: Haiku keeps labels on any desktop background readable
   // this way (false bold); it must look like a halo, not like bold text.
+  // The BeOS look draws it with code of its own (BeControlLook).
   //
   // Given
   const auto text = std::move(*text::FontTextSystem::create_bundled());
-  const auto look = look::create_haiku_look();
   const gfx::Color dark = gfx::Color::from_rgba8(20, 40, 90);
   const gfx::Color light = gfx::Color::from_rgba8(216, 216, 216);
   const gfx::extension::Caps caps;
-  Canvas canvas({0, 0, 200, 30});
-  canvas.fill_rect({0, 0, 100, 30}, gfx::Paint{.color = dark});
-  canvas.fill_rect({100, 0, 200, 30}, gfx::Paint{.color = light});
-  look::DrawContext context{.canvas = canvas,
-                            .caps = caps,
-                            .palette = look::Palette::get_default(),
-                            .text = *text,
-                            .scale = 1};
 
-  // When
-  look->draw_label(context, "Desktop", dark, look::ControlState::label_halo,
-                   gfx::Point{20, 20});
-  look->draw_label(context, "Desktop", light, look::ControlState::label_halo,
-                   gfx::Point{120, 20});
-  const DisplayListRef list = canvas.finish();
+  for (const char* name : {"haiku", "be"}) {
+    const auto look = std::string_view(name) == "be"
+                          ? look::create_be_look()
+                          : look::create_haiku_look();
+    Canvas canvas({0, 0, 200, 30});
+    canvas.fill_rect({0, 0, 100, 30}, gfx::Paint{.color = dark});
+    canvas.fill_rect({100, 0, 200, 30}, gfx::Paint{.color = light});
+    look::DrawContext context{.canvas = canvas,
+                              .caps = caps,
+                              .palette = look::Palette::get_default(),
+                              .text = *text,
+                              .scale = 1};
 
-  // Then
-  for (const float scale : {1.0F, 2.0F}) {
-    SkiaBackend backend;
-    for (const text::FontFile& font : text->fonts()) {
-      ASSERT_TRUE(backend.add_font(font.id, font.data));
+    // When
+    look->draw_label(context, "Desktop", dark, look::ControlState::label_halo,
+                     gfx::Point{20, 20});
+    look->draw_label(context, "Desktop", light, look::ControlState::label_halo,
+                     gfx::Point{120, 20});
+    const DisplayListRef list = canvas.finish();
+
+    // Then
+    for (const float scale : {1.0F, 2.0F}) {
+      SkiaBackend backend;
+      for (const text::FontFile& font : text->fonts()) {
+        ASSERT_TRUE(backend.add_font(font.id, font.data));
+      }
+      const auto image = render_to_image(backend, *list, scale);
+      ASSERT_TRUE(image.has_value()) << image.error().message;
+      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "LabelHalo",
+                                    {.look = name,
+                                     .backend = "skia",
+                                     .scale = scale,
+                                     .tolerance = Tolerance::text()});
     }
-    const auto image = render_to_image(backend, *list, scale);
-    ASSERT_TRUE(image.has_value()) << image.error().message;
-    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "LabelHalo",
-                                  {.look = "haiku",
-                                   .backend = "skia",
-                                   .scale = scale,
-                                   .tolerance = Tolerance::text()});
   }
 }
 
@@ -1538,17 +1545,18 @@ TEST(TextSkiaTest, SwitchesMatchTheirSnapshots) {
   text::TextSystem::set_default(nullptr);
 }
 
-// An rgba32 icon of 16 × 16 pixels: an orange disc with a soft edge on
-// transparency.
-std::unique_ptr<gfx::Bitmap> disc_icon() {
-  auto icon = std::make_unique<gfx::Bitmap>(gfx::Rect{0, 0, 16, 16},
+// An rgba32 icon of \a size × \a size pixels: an orange disc with a soft
+// edge on transparency.
+std::unique_ptr<gfx::Bitmap> disc_icon(std::int32_t size = 16) {
+  const auto extent = static_cast<float>(size);
+  auto icon = std::make_unique<gfx::Bitmap>(gfx::Rect{0, 0, extent, extent},
                                             gfx::ColorSpace::rgba32);
-  for (std::int32_t y = 0; y < 16; y++) {
-    for (std::int32_t x = 0; x < 16; x++) {
-      const float dx = static_cast<float>(x) + 0.5F - 8;
-      const float dy = static_cast<float>(y) + 0.5F - 8;
-      const float coverage =
-          std::clamp(7.5F - std::sqrt((dx * dx) + (dy * dy)), 0.0F, 1.0F);
+  for (std::int32_t y = 0; y < size; y++) {
+    for (std::int32_t x = 0; x < size; x++) {
+      const float dx = static_cast<float>(x) + 0.5F - (extent / 2);
+      const float dy = static_cast<float>(y) + 0.5F - (extent / 2);
+      const float coverage = std::clamp(
+          (extent / 2) - 0.5F - std::sqrt((dx * dx) + (dy * dy)), 0.0F, 1.0F);
       const std::int32_t offset = (y * icon->bytes_per_row()) + (x * 4);
       const std::span<std::uint8_t> pixel =
           icon->bits().subspan(static_cast<std::size_t>(offset), 4);
@@ -1636,6 +1644,67 @@ TEST(TextSkiaTest, ControlIconsMatchTheirSnapshots) {
                                      .scale = scale,
                                      .tolerance = Tolerance::text()});
     }
+  }
+  text::TextSystem::set_default(nullptr);
+}
+
+TEST(TextSkiaTest, SmallControlIconsMatchTheirSnapshot) {
+  // What is tested: A view of 220 × 40 on the panel background in a
+  // window, in the BeOS look, with an icon of 8 × 8 (an orange disc),
+  // lower than the text, on a button "Play" and a check box "Loop"
+  // ("SmallControlIcons"); recorded with their children, with the bundled
+  // fonts, rendered by Skia at scale 1 and 2.
+  // Success criteria: Within the text tolerance of 21.2: each icon left of
+  // its label and centered on the text's height, as the BeOS look places
+  // it (Haiku's DrawLabel()).
+  // Why it matters: ControlIconsMatchTheirSnapshots uses an icon higher
+  // than the text; the BeOS look moves a lower one down by a branch of
+  // its own.
+  //
+  // Given
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
+  const std::unique_ptr<gfx::Bitmap> icon = disc_icon(8);
+  const test::ScopedLook scoped("be");
+  Window window({0, 0, 240, 60}, "icons");
+  View& form = *window.add_child(std::make_unique<View>(
+      gfx::Rect{0, 0, 220, 40}, "form", follow_left_top, ViewFlag::will_draw));
+  form.set_view_color(
+      look::Palette::get_default().get(look::ColorRole::panel_background));
+  std::vector<std::unique_ptr<widgets::Control>> controls;
+  controls.push_back(std::make_unique<widgets::Button>(
+      gfx::Rect{5, 5, 95, 35}, "play", "Play", nullptr));
+  controls.push_back(std::make_unique<widgets::CheckBox>(
+      gfx::Rect{110, 10, 210, 30}, "loop", "Loop", nullptr));
+  for (std::unique_ptr<widgets::Control>& control : controls) {
+    auto* added =
+        dynamic_cast<widgets::Control*>(form.add_child(std::move(control)));
+    ASSERT_TRUE(added->set_icon(icon.get()).has_value());
+  }
+  form.layout(false);
+
+  // When
+  const gfx::Rect bounds = form.bounds();
+  Canvas canvas({0, 0, bounds.width(), bounds.height()});
+  canvas.fill_rect({0, 0, bounds.width(), bounds.height()},
+                   gfx::Paint{.color = look::Palette::get_default().get(
+                                  look::ColorRole::panel_background)});
+  canvas.draw_list(record_tree(form, *text), {0, 0});
+  const DisplayListRef list = canvas.finish();
+
+  // Then
+  for (const float scale : {1.0F, 2.0F}) {
+    SkiaBackend backend;
+    for (const text::FontFile& font : text->fonts()) {
+      ASSERT_TRUE(backend.add_font(font.id, font.data));
+    }
+    const auto image = render_to_image(backend, *list, scale);
+    ASSERT_TRUE(image.has_value()) << image.error().message;
+    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "SmallControlIcons",
+                                  {.look = "be",
+                                   .backend = "skia",
+                                   .scale = scale,
+                                   .tolerance = Tolerance::text()});
   }
   text::TextSystem::set_default(nullptr);
 }

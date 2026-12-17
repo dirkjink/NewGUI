@@ -5,7 +5,9 @@
  */
 
 #include <libngui/gfx/color.hpp>
+#include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/extension/backend.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/look/be_look.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
@@ -48,6 +50,120 @@ DisplayListRef button_event(look::ControlStateFlags flags) {
 }
 
 Rgba gray(int value) { return {.r = value, .g = value, .b = value, .a = 255}; }
+
+// The states of the BeOS look that the gallery leaves out, without labels,
+// on a panel of 240 × 200: a disabled default button, a button with a
+// pop-up arrow and a raised border; check boxes pressed (off and on), radio
+// buttons focused (off and on) and a focused menu field; a horizontal scroll
+// bar with the keyboard focus, its left arrow pressed and a thumb with
+// dots, and disabled hash marks under a disabled slider bar; vertical
+// scroll bars with lines and dots, a vertical slider with hash marks on
+// both sides and a triangle thumb, splitters with borders (one pressed) and
+// tabs at the bottom whose first tab is not selected.
+gfx::DisplayListRef be_states() {
+  const auto look = look::create_be_look();
+  const look::Palette& palette = look::Palette::get_default();
+  const gfx::Color panel = palette.get(look::ColorRole::panel_background);
+  const gfx::Color arrow = palette.get(look::ColorRole::control_text);
+  const FixedTextSystem text;
+  const gfx::extension::Caps caps;
+  gfx::Canvas canvas({0, 0, 240, 200});
+  look::DrawContext context{.canvas = canvas,
+                            .caps = caps,
+                            .palette = palette,
+                            .text = text,
+                            .scale = 1};
+  canvas.fill_rect({0, 0, 240, 200}, {.color = panel});
+  using look::ControlState;
+  constexpr auto horizontal = layout::Orientation::horizontal;
+  constexpr auto vertical = layout::Orientation::vertical;
+
+  gfx::Rect default_button{8, 5, 72, 35};
+  const look::ControlStateFlags off =
+      ControlState::default_button | ControlState::disabled;
+  look->draw_button_frame(context, default_button, panel, panel, off);
+  look->draw_button_background(context, default_button, panel, off);
+  gfx::Rect pop_up{80, 8, 150, 32};
+  look->draw_button_frame(context, pop_up, panel, panel);
+  look->draw_button_with_pop_up_background(context, pop_up, panel);
+  gfx::Rect raised{160, 8, 232, 32};
+  look->draw_raised_border(context, raised, panel);
+
+  float x = 8;
+  for (const look::ControlStateFlags flags :
+       {look::ControlStateFlags(ControlState::clicked),
+        ControlState::clicked | ControlState::activated}) {
+    gfx::Rect box{x, 44, x + 14, 58};
+    look->draw_check_box(context, box, panel, flags);
+    x += 20;
+  }
+  for (const look::ControlStateFlags flags :
+       {look::ControlStateFlags(ControlState::focused),
+        ControlState::focused | ControlState::activated}) {
+    gfx::Rect radio{x, 44, x + 14, 58};
+    look->draw_radio_button(context, radio, panel, flags);
+    x += 20;
+  }
+  gfx::Rect menu_field{100, 40, 232, 62};
+  look->draw_menu_field_frame(context, menu_field, panel, panel,
+                              ControlState::focused);
+  look->draw_menu_field_background(context, menu_field, panel, true,
+                                   ControlState::focused);
+
+  look->draw_scroll_bar_border(context, {8, 70, 120, 84}, panel,
+                               ControlState::focused, horizontal);
+  gfx::Rect track{22, 71, 106, 83};
+  look->draw_scroll_bar_background(context, track, panel, {}, horizontal);
+  gfx::Rect dots{40, 71, 80, 83};
+  look->draw_scroll_bar_thumb(context, dots, panel, {}, horizontal,
+                              look::KnobStyle::dots);
+  look->draw_scroll_bar_button(context, {9, 71, 22, 83}, panel, arrow, {},
+                               look::ArrowDirection::left, horizontal, true);
+  look->draw_scroll_bar_button(context, {106, 71, 119, 83}, panel, arrow, {},
+                               look::ArrowDirection::right, horizontal);
+
+  gfx::Rect marks{130, 66, 232, 88};
+  look->draw_slider_hash_marks(context, marks, panel, 6, HashMarkLocation::both,
+                               ControlState::disabled, horizontal);
+  look->draw_slider_bar(context, {130, 74, 232, 80}, panel,
+                        palette.get(look::ColorRole::control_highlight),
+                        look->slider_bar_color(palette, panel), 0.5F,
+                        ControlState::disabled, horizontal);
+
+  x = 8;
+  for (const look::KnobStyle knob :
+       {look::KnobStyle::lines, look::KnobStyle::dots}) {
+    look->draw_scroll_bar_border(context, {x, 96, x + 14, 196}, panel, {},
+                                 vertical);
+    gfx::Rect column{x + 1, 110, x + 13, 182};
+    look->draw_scroll_bar_background(context, column, panel, {}, vertical);
+    gfx::Rect thumb{x + 1, 125, x + 13, 165};
+    look->draw_scroll_bar_thumb(context, thumb, panel, {}, vertical, knob);
+    look->draw_scroll_bar_button(context, {x + 1, 97, x + 13, 110}, panel,
+                                 arrow, {}, look::ArrowDirection::up, vertical);
+    look->draw_scroll_bar_button(context, {x + 1, 182, x + 13, 195}, panel,
+                                 arrow, {}, look::ArrowDirection::down,
+                                 vertical);
+    x += 20;
+  }
+
+  gfx::Rect vertical_marks{52, 100, 76, 190};
+  look->draw_slider_hash_marks(context, vertical_marks, panel, 5,
+                               HashMarkLocation::both, {}, vertical);
+  look->draw_slider_bar(context, {61, 100, 67, 190}, panel,
+                        palette.get(look::ColorRole::control_highlight),
+                        look->slider_bar_color(palette, panel), 0.3F, {},
+                        vertical);
+  gfx::Rect triangle{56, 120, 72, 136};
+  look->draw_slider_triangle(context, triangle, panel, {}, vertical);
+
+  gfx::Rect side_by_side{90, 96, 98, 160};
+  look->draw_splitter(context, side_by_side, panel, horizontal);
+  gfx::Rect stacked{106, 96, 232, 104};
+  look->draw_splitter(context, stacked, panel, vertical, ControlState::clicked);
+
+  return canvas.finish();
+}
 
 TEST(BeLookSkiaTest, ButtonPixelsAreHaikus) {
   // What is tested: A released BeOS button rendered by the Skia backend,
@@ -150,6 +266,36 @@ TEST(BeLookSkiaTest, GalleryMatchesItsSnapshot) {
     // Then
     ASSERT_TRUE(image.has_value()) << image.error().message;
     LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "Gallery",
+                                  {.look = "be",
+                                   .backend = "skia",
+                                   .scale = scale,
+                                   .tolerance = Tolerance::anti_aliased()});
+  }
+}
+
+TEST(BeLookSkiaTest, StatesMatchTheirSnapshot) {
+  // What is tested: The states of the BeOS look that the gallery leaves
+  //   out (be_states()), rendered by Skia at scale 1 and 2 against
+  //   BeLookSkiaTest_States.be.skia.{1,2}x.png.
+  // Success criteria: Equal within the anti-aliasing tolerance (21.2):
+  //   pressed check boxes darkened, the focus rings in the keyboard
+  //   navigation color, the pressed arrow sunken, the grips as Haiku draws
+  //   them, the disabled marks pale.
+  // Why it matters: These branches of the ported look were drawn by no
+  //   snapshot; a change to them went unnoticed as long as every backend
+  //   drew it alike.
+  //
+  // Given
+  const DisplayListRef list = be_states();
+
+  for (const float scale : {1.0F, 2.0F}) {
+    // When
+    SkiaBackend backend;
+    const auto image = render_to_image(backend, *list, scale);
+
+    // Then
+    ASSERT_TRUE(image.has_value()) << image.error().message;
+    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "States",
                                   {.look = "be",
                                    .backend = "skia",
                                    .scale = scale,
