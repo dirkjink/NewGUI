@@ -1099,13 +1099,13 @@ TEST(ListViewTest, TheTypeAndTheExceptedRangeLimitTheSelection) {
   //   with items 1 to 4 selected: deselect_except(2, 3); then the list made
   //   a single selection list; list_type() before and after; a plain item
   //   measured by ListItem::update() in a list in a window, with a string
-  //   item after it, made expanded and given an outline level; the list's
+  //   item after it; the list's
   //   get_preferred_size() with one place at a time.
   // Success criteria: deselect_except() keeps only 2 and 3 and reports
   //   the change; a single selection list keeps only the first of them, 2.
   //   The plain item is as wide as the list and as high as the look makes a
-  //   row of the font's line (13 pixels); it keeps its expanded state and
-  //   level. The list prefers its widest item and the height of all.
+  //   row of the font's line (13 pixels); it keeps its defaults, expanded
+  //   at level 0. The list prefers its widest item and the height of all.
   // Why it matters: Haiku's SetListType() and DeselectExcept() narrow the
   //   selection; an item that does not measure itself still gets a row.
   //
@@ -1136,8 +1136,6 @@ TEST(ListViewTest, TheTypeAndTheExceptedRangeLimitTheSelection) {
   in_window->get_preferred_size(&width, nullptr);
   float height = -1;
   in_window->get_preferred_size(nullptr, &height);
-  plain.set_expanded(true);
-  plain.set_outline_level(3);
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -1150,7 +1148,7 @@ TEST(ListViewTest, TheTypeAndTheExceptedRangeLimitTheSelection) {
   EXPECT_EQ(width, 120);
   EXPECT_EQ(height, plain.height() + 17);
   EXPECT_TRUE(plain.is_expanded());
-  EXPECT_EQ(plain.outline_level(), 3U);
+  EXPECT_EQ(plain.outline_level(), 0U);
 }
 
 TEST(ListViewTest, AssistiveTechnologyListsAndClicksItems) {
