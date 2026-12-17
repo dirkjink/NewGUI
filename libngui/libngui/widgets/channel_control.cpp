@@ -346,10 +346,20 @@ std::expected<void, Error> ChannelControl::set_limits_for(
 
 std::expected<void, Error> ChannelControl::get_limits_for(
     std::int32_t channel, std::int32_t* minimum, std::int32_t* maximum) const {
-  if (minimum == nullptr || maximum == nullptr) {
-    return failure(ErrorCode::invalid_argument, "no place for the limits");
+  std::int32_t low = 0;
+  std::int32_t high = 0;
+  if (auto got =
+          get_limits_for(channel, std::span(&low, 1), std::span(&high, 1));
+      !got.has_value()) {
+    return got;
   }
-  return get_limits_for(channel, std::span(minimum, 1), std::span(maximum, 1));
+  if (minimum != nullptr) {
+    *minimum = low;
+  }
+  if (maximum != nullptr) {
+    *maximum = high;
+  }
+  return {};
 }
 
 std::expected<void, Error> ChannelControl::set_limits_for(
@@ -525,10 +535,11 @@ std::expected<void, Error> ChannelControl::stuff_values(
   for (std::int32_t i = 0; i < channel_count; i++) {
     // NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a valid index in int
     const auto channel = static_cast<std::size_t>(from_channel + i);
-    const std::int32_t value = values[static_cast<std::size_t>(i)];
-    if (value <= channel_max_[channel] && value >= channel_min_[channel]) {
-      channel_values_[channel] = value;
-    }
+    // NewGUI: clamped as set_value(std::int32_t) and set_all_value()
+    // (Haiku left the value out; API consistency finding 59)
+    channel_values_[channel] =
+        std::clamp(values[static_cast<std::size_t>(i)], channel_min_[channel],
+                   channel_max_[channel]);
   }
 
   // if the current channel was updated, update also the control value

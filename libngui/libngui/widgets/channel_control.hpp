@@ -167,18 +167,19 @@ class LIBNGUI_EXPORT ChannelControl : public Control {
   /// range.
   [[nodiscard]] virtual std::int32_t get_value(std::span<std::int32_t> values,
                                                std::int32_t from_channel) const;
-  /// Sets \a channel's value; a value outside its limits is left out (Haiku's
-  /// StuffValues()).
+  /// Sets \a channel's value, clamped to its limits as set_value(std::int32_t)
+  /// and set_all_value() do (NewGUI: Haiku's StuffValues() left a value
+  /// outside them out; API consistency finding 59).
   /// \param channel The channel's index, from 0.
-  /// \param value The new value; ignored if it is outside the channel's limits.
+  /// \param value The new value; clamped to the channel's limits.
   /// \return Nothing on success; ErrorCode::out_of_range if there is no such
   /// channel.
   [[nodiscard]] std::expected<void, Error> set_value_for(std::int32_t channel,
                                                          std::int32_t value);
   /// Sets the values from \a from_channel, as set_value_for().
   /// \param from_channel The first channel's index, from 0.
-  /// \param values The new values, one per channel; each outside its channel's
-  /// limits is ignored.
+  /// \param values The new values, one per channel; each is clamped to its
+  /// channel's limits.
   /// \return Nothing on success; ErrorCode::out_of_range if the channels do not
   /// all exist.
   [[nodiscard]] virtual std::expected<void, Error> set_value(
@@ -199,10 +200,12 @@ class LIBNGUI_EXPORT ChannelControl : public Control {
                                                           std::int32_t maximum);
   /// \a channel's limits.
   /// \param channel The channel's index, from 0.
-  /// \param minimum Receives the minimum; must not be nullptr.
-  /// \param maximum Receives the maximum; must not be nullptr.
-  /// \return Nothing on success; ErrorCode::invalid_argument for a nullptr,
-  /// ErrorCode::out_of_range if there is no such channel.
+  /// \param minimum Receives the minimum; may be nullptr, as for
+  /// Slider::get_limits() (NewGUI: invalid_argument before, API consistency
+  /// finding 59).
+  /// \param maximum Receives the maximum; may be nullptr.
+  /// \return Nothing on success; ErrorCode::out_of_range if there is no such
+  /// channel.
   [[nodiscard]] std::expected<void, Error> get_limits_for(
       std::int32_t channel, std::int32_t* minimum, std::int32_t* maximum) const;
   /// The limits from \a from_channel.
@@ -237,10 +240,10 @@ class LIBNGUI_EXPORT ChannelControl : public Control {
   [[nodiscard]] std::expected<void, Error> set_limits(std::int32_t minimum,
                                                       std::int32_t maximum);
   /// Channel 0's limits (NewGUI, see the class).
-  /// \param minimum Receives channel 0's minimum; must not be nullptr.
-  /// \param maximum Receives channel 0's maximum; must not be nullptr.
-  /// \return Nothing on success; ErrorCode::invalid_argument for a nullptr,
-  /// ErrorCode::out_of_range if there are no channels.
+  /// \param minimum Receives channel 0's minimum; may be nullptr.
+  /// \param maximum Receives channel 0's maximum; may be nullptr.
+  /// \return Nothing on success; ErrorCode::out_of_range if there are no
+  /// channels.
   [[nodiscard]] std::expected<void, Error> get_limits(
       std::int32_t* minimum, std::int32_t* maximum) const;
   /// Whether channels may have limits of their own.

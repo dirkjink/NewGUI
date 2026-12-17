@@ -64,13 +64,15 @@ TEST(ChannelControlTest, ChannelsAndLimitsOutOfRangeAreRefused) {
   // What is tested: Sliders of three channels: set_channel_count(-1);
   //   value_for(-1); get_value() from channel -1 and from 2; set_value()
   //   from 3 and -1; set_limits_for() from 5, from 1 for three channels,
-  //   for channel 1 below its value; get_limits_for() without a place,
+  //   for channel 1 below its value; get_limits_for() without a place for
+  //   the minimum,
   //   from -1, from 1 for three; set_limits() 50 to 10, then 20 to 60 for
   //   the values 5, 70, 70; set_value() 150 and again, on the current
   //   channel 2 at 55; one channel while
   //   the current is 2; no channels; limit labels for channels 1 and 2.
   // Success criteria: Counts and channels out of range are out_of_range,
-  //   a missing place and a minimum above the maximum invalid_argument;
+  //   a minimum above the maximum invalid_argument; a missing place is
+  //   skipped as by Slider::get_limits() (API consistency finding 59);
   //   values beyond the channels are not read or written (no value for
   //   channel -1, API consistency finding 58; 0 and 1 read). Limits move values
   //   into them, up and down. The control's value is clipped to the current
@@ -143,7 +145,7 @@ TEST(ChannelControlTest, ChannelsAndLimitsOutOfRangeAreRefused) {
   EXPECT_TRUE(limits_from_one.has_value());
   EXPECT_EQ(raised, 10);
   EXPECT_EQ(lowered, 12);
-  EXPECT_EQ(no_place.error().code, ErrorCode::invalid_argument);
+  EXPECT_TRUE(no_place.has_value());
   EXPECT_EQ(read_negative.error().code, ErrorCode::out_of_range);
   EXPECT_TRUE(read_from_one.has_value());
   EXPECT_EQ(read_min, (std::array<std::int32_t, 3>{0, 10, -7}));

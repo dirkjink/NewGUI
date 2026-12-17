@@ -51,8 +51,9 @@ TEST(ChannelControlTest, EachChannelHasItsValueAndLimits) {
   // five channels, then 40; labels for channel 4; the values read in one
   // go.
   // Success criteria: Each channel starts at 0 between 0 and 100. 150 is
-  // beyond the limits and left out (Haiku's StuffValues()); limiting
-  // channel 2 moves its value to 10, a minimum above its maximum is
+  // clamped to 100 (Haiku's StuffValues() left it out; API consistency
+  // finding 59); limiting channel 2 keeps its 15, 0 then becomes its
+  // minimum 10, a minimum above its maximum is
   // invalid_argument. All to 70 leaves channel 2 at 20. The control's value
   // is the current channel's (70 for channel 1); channel 3 is out_of_range.
   // Five channels add two at 0; 40 is beyond 32 (out_of_range). Labels
@@ -97,9 +98,9 @@ TEST(ChannelControlTest, EachChannelHasItsValueAndLimits) {
   EXPECT_EQ(minimum, 0);
   EXPECT_EQ(maximum, 100);
   EXPECT_EQ(fifty, 50);
-  EXPECT_EQ(kept, 50);
+  EXPECT_EQ(kept, 100);
   EXPECT_TRUE(limited.has_value());
-  EXPECT_EQ(clipped, 15);
+  EXPECT_EQ(clipped, 10);
   EXPECT_EQ(inverted.error().code, ErrorCode::invalid_argument);
   EXPECT_EQ(read, 3);
   EXPECT_EQ(all, (std::array<std::int32_t, 3>{70, 70, 20}));
