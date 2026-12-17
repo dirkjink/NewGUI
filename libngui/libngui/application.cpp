@@ -895,10 +895,12 @@ std::optional<gfx::Color> platform::extension::Platform::accent_color() const {
 void platform::extension::PlatformWindow::update_accessibility(
     const accessibility::AccessibleTree& /* tree*/) {}
 
-void Application::set_cursor(const Cursor& cursor) {
-  if (cursor.init_check().has_value()) {
-    details::CursorState::get_default().set_app_cursor(cursor.shape());
+std::expected<void, Error> Application::set_cursor(const Cursor& cursor) {
+  if (!cursor.init_check().has_value()) {
+    return failure(ErrorCode::invalid_argument, "the cursor is not valid");
   }
+  details::CursorState::get_default().set_app_cursor(cursor.shape());
+  return {};
 }
 
 void Application::show_cursor() { details::CursorState::get_default().show(); }

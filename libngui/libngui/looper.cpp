@@ -313,7 +313,9 @@ void Looper::dispatch_nested(std::unique_ptr<Message> message,
 MessageFilter* Looper::add_common_filter(
     std::unique_ptr<MessageFilter> filter) {
   assert(on_own_thread() && "BLooper::AddCommonFilter() from another thread");
-  // NewGUI: from another thread a programming error, ignored (ADR-138)
+  assert(filter != nullptr && "BLooper::AddCommonFilter(nullptr)");
+  // NewGUI: from another thread or nullptr a programming error, ignored
+  // (ADR-138)
   if (filter == nullptr || !on_own_thread()) {
     return nullptr;
   }
@@ -504,11 +506,14 @@ void Looper::add_handler(Handler* handler) {
   handlers_.push_back(handler);
 }
 
-bool Looper::remove_handler(Handler* handler) {
+std::expected<void, Error> Looper::remove_handler(Handler* handler) {
   assert(on_own_thread() && "BLooper::RemoveHandler() from another thread");
-  if (!on_own_thread() || handler == this || handler == nullptr ||
-      handler->looper_ != this) {
-    return false;
+  if (!on_own_thread() || handler == this || handler == nullptr) {
+    return failure(ErrorCode::invalid_argument,
+                   "nullptr, the looper itself or another thread");
+  }
+  if (handler->looper_ != this) {
+    return failure(ErrorCode::not_found, "the handler is not in this looper");
   }
   std::erase(handlers_, handler);
   handler->looper_ = nullptr;
@@ -522,7 +527,7 @@ bool Looper::remove_handler(Handler* handler) {
       other->next_handler_ = this;
     }
   }
-  return true;
+  return {};
 }
 
 std::int32_t Looper::count_handlers() const {

@@ -515,12 +515,11 @@ TEST(TextSystemEdgesTest, FontsCopeWithOddStylesAndNoArguments) {
   //   and whose only family has just a bold style: Font::plain();
   //   set_family_and_style("Only Bold", "") on it; get_height() and
   //   truncate_string() into nullptr; get_family_and_style() of the style
-  //   only; set_false_bold_width() of NaN and of -1.
+  //   only.
   // Success criteria: The plain font has no family, but the role's size
   //   (12). Without a style the family's first style is taken (Bold), as
   //   it has no regular one. The calls without a place to answer change
-  //   nothing; the style alone is "Bold". A false bold width that is no
-  //   positive number is 0.
+  //   nothing; the style alone is "Bold".
   // Why it matters: BFont is called by ported code with nullptr out
   //   parameters and with families of the system of any shape.
   //
@@ -537,10 +536,6 @@ TEST(TextSystemEdgesTest, FontsCopeWithOddStylesAndNoArguments) {
   plain.get_family_and_style(nullptr, &style);
   plain.get_height(nullptr);
   plain.truncate_string(nullptr, TruncationMode::end, 10);
-  plain.set_false_bold_width(std::numeric_limits<float>::quiet_NaN());
-  const float not_a_number = plain.false_bold_width();
-  plain.set_false_bold_width(-1);
-  const float negative = plain.false_bold_width();
   TextSystem::set_default(nullptr);
 
   // Then
@@ -548,8 +543,6 @@ TEST(TextSystemEdgesTest, FontsCopeWithOddStylesAndNoArguments) {
   EXPECT_EQ(plain.size(), 12);
   EXPECT_TRUE(set.has_value());
   EXPECT_EQ(style, "Bold");
-  EXPECT_EQ(not_a_number, 0);
-  EXPECT_EQ(negative, 0);
 }
 
 // \a c in UTF-8.

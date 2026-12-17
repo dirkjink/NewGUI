@@ -220,6 +220,12 @@ enum class ViewBitmapTiling : std::uint8_t {
 ///   counts (layout::LayoutUtils). A view that has a layout lays it out when
 ///   its size changes and, in a window, before each frame in which a layout
 ///   was invalidated.
+/// - Without a window, one rule per kind of call (API consistency finding
+///   60): a question answers as for a view that is not shown (is_focus(),
+///   is_printing() false); an action without a result does nothing
+///   (make_focus(), drag_message(), set_mouse_event_mask(),
+///   delayed_invalidate()); an action with a result fails with
+///   ErrorCode::invalid_argument (snapshot(), record()).
 class LIBNGUI_EXPORT View : public Handler {
  public:
   /// A view at \a frame in its future parent.

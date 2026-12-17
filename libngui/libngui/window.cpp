@@ -4906,25 +4906,31 @@ void Window::add_shortcut(std::uint32_t key, ModifierFlags modifiers,
   shortcut->target = target;
 
   // removes the shortcut if it already exists!
-  remove_shortcut(shortcut->key,
-                  shortcut->modifiers.has(Modifier::command)
-                      ? shortcut->modifiers
-                      : shortcut->modifiers | Modifier::no_command);
+  (void)remove_shortcut(shortcut->key,
+                        shortcut->modifiers.has(Modifier::command)
+                            ? shortcut->modifiers
+                            : shortcut->modifiers | Modifier::no_command);
   shortcuts_.push_back(std::move(shortcut));
 }
 
-void Window::remove_shortcut(std::uint32_t key, ModifierFlags modifiers) {
+std::expected<void, Error> Window::remove_shortcut(std::uint32_t key,
+                                                   ModifierFlags modifiers) {
   Shortcut* shortcut = find_shortcut(key, modifiers);
   if (shortcut != nullptr) {
     std::erase_if(shortcuts_,
                   [shortcut](const std::unique_ptr<Shortcut>& entry) {
                     return entry.get() == shortcut;
                   });
-  } else if (Shortcut::prepare_key(key) == 'Q' &&
-             Shortcut::prepare_modifiers(modifiers) ==
-                 ModifierFlags(Modifier::command)) {
-    no_quit_shortcut_ = true;  // the quit shortcut is a fake shortcut
+    return {};
   }
+  if (Shortcut::prepare_key(key) == 'Q' &&
+      Shortcut::prepare_modifiers(modifiers) ==
+          ModifierFlags(Modifier::command) &&
+      !no_quit_shortcut_) {
+    no_quit_shortcut_ = true;  // the quit shortcut is a fake shortcut
+    return {};
+  }
+  return failure(ErrorCode::not_found, "no such shortcut");
 }
 
 // Removes the shortcut for these keys only if it still goes to \a target:
@@ -5033,10 +5039,10 @@ void Window::add_item_shortcut(std::uint32_t* key, ModifierFlags* modifiers,
   shortcut->menu_item = item;
 
   // removes the shortcut if it already exists!
-  remove_shortcut(shortcut->key,
-                  shortcut->modifiers.has(Modifier::command)
-                      ? shortcut->modifiers
-                      : shortcut->modifiers | Modifier::no_command);
+  (void)remove_shortcut(shortcut->key,
+                        shortcut->modifiers.has(Modifier::command)
+                            ? shortcut->modifiers
+                            : shortcut->modifiers | Modifier::no_command);
 
   // pass the prepared key and modifiers back to caller (Haiku's
   // Shortcut::Modifiers(): with B_NO_COMMAND_KEY if without Command)

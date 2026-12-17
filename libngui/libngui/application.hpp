@@ -232,7 +232,12 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// The cursor shown where no view has one of its own
   /// (View::set_view_cursor()); the arrow by default.
   /// \param cursor The cursor to show; copied.
-  static void set_cursor(const Cursor& cursor);
+  /// \return Nothing on success; ErrorCode::invalid_argument for a cursor
+  /// that is not valid (Cursor::init_check()), which changes nothing
+  /// (NewGUI: ignored silently before, as Notification::set_icon() does not;
+  /// API consistency finding 60).
+  [[nodiscard]] static std::expected<void, Error> set_cursor(
+      const Cursor& cursor);
   /// Undoes one hide_cursor().
   static void show_cursor();
   /// Hides the cursor until as many show_cursor() calls.

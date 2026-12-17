@@ -74,12 +74,10 @@ TEST(FontTest, TheRolesHaveTheirFonts) {
 TEST(FontTest, FamilyStyleAndFaceAreChosen) {
   // What is tested: The plain font given the Bold face, then Italic (no
   // family has it); "Default Mono" with an empty style; an unknown family
-  // and an unknown style; the Bold face asked of "Default Mono"; a size
-  // of 0.
+  // and an unknown style; the Bold face asked of "Default Mono".
   // Success criteria: Bold chooses the family's Bold style; a face the
   // family lacks leaves the style. An empty style takes the regular one.
-  // Unknown names and faces are not_found and change nothing; a size not
-  // above 0 is ignored.
+  // Unknown names and faces are not_found and change nothing.
   // Why it matters: Font menus and styled text pick fonts by name and
   // face, as with Haiku's BFont.
   //
@@ -89,19 +87,20 @@ TEST(FontTest, FamilyStyleAndFaceAreChosen) {
   text::Font font;
 
   // When
-  font.set_face(text::FontFace::bold);
+  const auto bold_face = font.set_face(text::FontFace::bold);
   const auto bold = family_and_style(font);
-  font.set_face(text::FontFace::italic);
+  const auto italic_face = font.set_face(text::FontFace::italic);
   const auto italic = family_and_style(font);
   const auto mono = font.set_family_and_style("Default Mono", "");
   const auto mono_names = family_and_style(font);
   const auto unknown_family = font.set_family_and_style("Nope", "Regular");
   const auto unknown_style = font.set_family_and_style("", "Black");
   const auto bold_mono = font.set_family_and_face("", text::FontFace::bold);
-  font.set_size(0);
 
   // Then
+  EXPECT_TRUE(bold_face.has_value());
   EXPECT_EQ(bold, (std::pair<std::string, std::string>{"Default", "Bold"}));
+  EXPECT_EQ(italic_face.error().code, ErrorCode::not_found);
   EXPECT_EQ(italic, bold);
   EXPECT_TRUE(mono.has_value());
   EXPECT_EQ(mono_names,
@@ -115,14 +114,18 @@ TEST(FontTest, FamilyStyleAndFaceAreChosen) {
   text::TextSystem::set_default(nullptr);
 }
 
-TEST(FontTest, SizesThatCannotBeLaidOutAreIgnored) {
+TEST(FontTest, SizesThatCannotBeLaidOutAreProgrammingErrors) {
   // What is tested: set_size() of a font of 12 with infinity, minus
-  // infinity, NaN, 0 and -3, then with 30.
-  // Success criteria: The font keeps its size 12 through all but the
-  // last, which makes it 30.
-  // Why it matters: A size comes from flattened run arrays of other
-  // programs too; text cannot be laid out in an infinite one (its
-  // widths become infinite, their differences NaN).
+  // infinity, NaN, 0 and -3, then with 30; set_false_bold_width() with
+  // NaN and -1.
+  // Success criteria: With assertions each impossible value stops the
+  // program; without, the font keeps its size 12 and its width 0, and 30
+  // makes it 30 (ADR-138, API consistency finding 60; the width became 0
+  // before).
+  // Why it matters: Text cannot be laid out in an infinite size (its
+  // widths become infinite, their differences NaN); the sizes of
+  // flattened run arrays of other programs are checked before they get
+  // here.
   //
   // Given
   test::FixedTextSystem fixed;
@@ -131,19 +134,28 @@ TEST(FontTest, SizesThatCannotBeLaidOutAreIgnored) {
   font.set_size(12);
   text::TextSystem::set_default(nullptr);
 
-  // When
-  std::vector<float> sizes;
+  // When / Then
   for (const float size :
        {std::numeric_limits<float>::infinity(),
         -std::numeric_limits<float>::infinity(),
         std::numeric_limits<float>::quiet_NaN(), 0.0F, -3.0F}) {
+#ifdef NDEBUG
     font.set_size(size);
-    sizes.push_back(font.size());
+    EXPECT_EQ(font.size(), 12) << size;
+#else
+    EXPECT_DEATH(font.set_size(size), "set_size") << size;
+#endif
+  }
+  for (const float width : {std::numeric_limits<float>::quiet_NaN(), -1.0F}) {
+#ifdef NDEBUG
+    font.set_false_bold_width(width);
+    EXPECT_EQ(font.false_bold_width(), 0) << width;
+#else
+    EXPECT_DEATH(font.set_false_bold_width(width), "set_false_bold_width")
+        << width;
+#endif
   }
   font.set_size(30);
-
-  // Then
-  EXPECT_EQ(sizes, (std::vector<float>{12, 12, 12, 12, 12}));
   EXPECT_EQ(font.size(), 30);
 }
 

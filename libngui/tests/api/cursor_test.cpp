@@ -289,7 +289,7 @@ TEST(CursorTest, TheViewUnderTheMouseChoosesTheCursor) {
   EXPECT_EQ(app.shown(), system(StandardCursor::system_default));
   app.move({50, 120});
   EXPECT_EQ(app.shown(), system(StandardCursor::system_default));
-  Application::set_cursor(Cursor(StandardCursor::progress));
+  (void)Application::set_cursor(Cursor(StandardCursor::progress));
   EXPECT_EQ(app.shown(), system(StandardCursor::progress));
   app.move({50, 30});
   EXPECT_EQ(app.shown(), system(StandardCursor::i_beam));
@@ -298,7 +298,7 @@ TEST(CursorTest, TheViewUnderTheMouseChoosesTheCursor) {
   app.move({50, 120});
   app.send(msg_set_cursor);
   EXPECT_EQ(app.shown(), system(StandardCursor::cross_hair));
-  Application::set_cursor(Cursor(StandardCursor::system_default));
+  (void)Application::set_cursor(Cursor(StandardCursor::system_default));
 
   Application::hide_cursor();
   Application::hide_cursor();

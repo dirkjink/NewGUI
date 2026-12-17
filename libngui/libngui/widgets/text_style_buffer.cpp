@@ -41,7 +41,7 @@ void set_style_from_mode(text::FontModeFlags mode, const text::Font* from_font,
     }
 
     if (mode.has(text::FontMode::face)) {
-      to_font->set_face(from_font->face());
+      (void)to_font->set_face(from_font->face());
     }
 
     if (mode.has(text::FontMode::size)) {

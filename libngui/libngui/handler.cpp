@@ -40,7 +40,7 @@ Handler::Handler(std::string_view name) : name_(name), token_(new_token()) {}
 
 Handler::~Handler() {
   if (looper_ != nullptr && looper_ != this) {
-    looper_->remove_handler(this);
+    (void)looper_->remove_handler(this);
   }
 }
 

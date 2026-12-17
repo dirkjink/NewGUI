@@ -687,7 +687,10 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// Removes the shortcut; Command+Q too, which is not a real one.
   /// \param key The character of the key, as given to add_shortcut().
   /// \param modifiers The modifier keys, as given to add_shortcut().
-  void remove_shortcut(std::uint32_t key, ModifierFlags modifiers);
+  /// \return Nothing if it was removed; ErrorCode::not_found if there is no
+  /// such shortcut (NewGUI: ignored before, API consistency finding 60).
+  [[nodiscard]] std::expected<void, Error> remove_shortcut(
+      std::uint32_t key, ModifierFlags modifiers);
   /// Whether there is such a shortcut.
   /// \param key The character of the key, as given to add_shortcut().
   /// \param modifiers The modifier keys, as given to add_shortcut().

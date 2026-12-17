@@ -443,7 +443,7 @@ class MenuWindow : public Window {
       return;
     }
     if (message->what == msg_remove_shortcut) {
-      remove_shortcut('k', Modifier::command);
+      (void)remove_shortcut('k', Modifier::command);
       return;
     }
     if (message->what == move_file) {

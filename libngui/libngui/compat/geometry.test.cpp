@@ -454,8 +454,7 @@ TEST(CompatFontTest, MetricsScaleFromTheRoleOrComeFromTheSpec) {
   // string_width(), get_height(), truncate_string() and shape().
   // Success criteria: A role font at twice the role's size measures twice
   // as wide and high; a FontSpec font measures at its own size with scale
-  // 1; sizes of 0 and negative bold widths are ignored or clamped; a
-  // default Font measures nothing; null strings count as empty.
+  // 1; a default Font measures nothing; null strings count as empty.
   // Why it matters: The looks size labels with BFont; a wrong scale cuts
   // or overlaps text in every ported control.
   //
@@ -465,8 +464,6 @@ TEST(CompatFontTest, MetricsScaleFromTheRoleOrComeFromTheSpec) {
 
   // When
   role_font.set_size(24);
-  role_font.set_size(0);
-  role_font.set_false_bold_width(-1);
 
   // Then
   EXPECT_EQ(role_font.size(), 24);

@@ -1773,13 +1773,17 @@ std::expected<TextRunArray, Error> TextView::unflatten_run_array(
         "", get_name(data, at + 4 + font_name_length));
 
     std::size_t field = at + 4 + (2 * font_name_length);
-    run.font.set_size(std::bit_cast<float>(get_uint32(data, field)));
+    // the bytes may be anything: an impossible size keeps the default
+    if (const auto size = std::bit_cast<float>(get_uint32(data, field));
+        size > 0 && std::isfinite(size)) {
+      run.font.set_size(size);
+    }
     field += 8;  // size and shear (NewGUI: no shear)
 
     const auto face = text::FontFaceFlags::from_raw(get_uint16(data, field));
     if (face != text::FontFaceFlags(text::FontFace::regular)) {
       // Be's version doesn't seem to set this correctly
-      run.font.set_face(face);
+      (void)run.font.set_face(face);
     }
     field += 2;
 

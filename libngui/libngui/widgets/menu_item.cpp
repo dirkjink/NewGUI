@@ -169,7 +169,7 @@ MenuItem::~MenuItem() {
   }
   // NewGUI: an item destroyed while installed takes its shortcut along.
   if (shortcut_ != 0 && window_ != nullptr) {
-    window_->remove_shortcut(shortcut_, modifiers_);
+    (void)window_->remove_shortcut(shortcut_, modifiers_);
   }
 }
 
@@ -240,7 +240,7 @@ void MenuItem::set_trigger(char trigger) {
 
 void MenuItem::set_shortcut(std::uint32_t shortcut, ModifierFlags modifiers) {
   if (shortcut_ != 0 && window_ != nullptr) {
-    window_->remove_shortcut(shortcut_, modifiers_);
+    (void)window_->remove_shortcut(shortcut_, modifiers_);
   }
 
   if (shortcut != 0 && window_ != nullptr) {
@@ -488,7 +488,7 @@ void MenuItem::uninstall() {
   }
 
   if (shortcut_ != 0 && window_ != nullptr) {
-    window_->remove_shortcut(shortcut_, modifiers_);
+    (void)window_->remove_shortcut(shortcut_, modifiers_);
   }
 
   window_ = nullptr;

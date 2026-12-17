@@ -147,8 +147,9 @@ class LIBNGUI_EXPORT Font {
   /// or has no style of \a face, which leaves the font unchanged.
   [[nodiscard]] std::expected<void, Error> set_family_and_face(
       std::string_view family, FontFaceFlags face);
-  /// In logical pixels; a size not above 0 or not finite is ignored.
-  /// \param size The new size, in logical pixels.
+  /// In logical pixels. A size not above 0 or not finite is a programming
+  /// error: asserted, then ignored (ADR-138, API consistency finding 60).
+  /// \param size The new size, in logical pixels; above 0 and finite.
   void set_size(float size);
   /// How the characters are spaced (FontSpacing).
   /// \param spacing The new spacing.
@@ -156,18 +157,22 @@ class LIBNGUI_EXPORT Font {
   /// How the characters are spaced; string by default.
   /// \return The spacing.
   [[nodiscard]] FontSpacing spacing() const;
-  /// Draws the glyphs thickened by \a width pixels on each side (0: not; below
-  /// 0 or not finite: 0); the advances stay.
-  /// \param width The thickening on each side, in pixels.
+  /// Draws the glyphs thickened by \a width pixels on each side (0: not); the
+  /// advances stay. A width below 0 or not finite is a programming error:
+  /// asserted, then ignored (NewGUI: it became 0 before; ADR-138, API
+  /// consistency finding 60).
+  /// \param width The thickening on each side, in pixels; 0 or more, finite.
   void set_false_bold_width(float width);
   /// The false bold width; 0 by default.
   /// \return The thickening on each side, in pixels; 0 for none.
   [[nodiscard]] float false_bold_width() const;
   /// The style of the family with \a face (only Bold and Italic choose; other
-  /// flags are ignored).
-  /// \param face The face to pick a style for; the font stays as it was if
-  /// the family has no style of that face.
-  void set_face(FontFaceFlags face);
+  /// flags are ignored); set_family_and_face() with the font's family.
+  /// \param face The face to pick a style for.
+  /// \return Nothing on success; ErrorCode::not_found if the family has no
+  /// style of that face, which leaves the font as it was (NewGUI: it said
+  /// nothing before, API consistency finding 60).
+  [[nodiscard]] std::expected<void, Error> set_face(FontFaceFlags face);
 
   /// Its family and style.
   /// \param family Receives the family; may be nullptr.

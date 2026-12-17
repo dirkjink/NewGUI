@@ -13,6 +13,7 @@
 #include <array>
 #include <libngui/text/font.hpp>
 
+#include <cassert>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -143,7 +144,9 @@ std::expected<void, Error> Font::set_family_and_face(std::string_view family,
 
 void Font::set_size(float size) {
   // not infinity either: no text can be laid out in it
-  if (size > 0 && std::isfinite(size)) {
+  const bool valid = size > 0 && std::isfinite(size);
+  assert(valid && "Font::set_size(): not above 0 or not finite");
+  if (valid) {
     size_ = size;
   }
 }
@@ -153,13 +156,17 @@ void Font::set_spacing(FontSpacing spacing) { spacing_ = spacing; }
 FontSpacing Font::spacing() const { return spacing_; }
 
 void Font::set_false_bold_width(float width) {
-  false_bold_width_ = std::isfinite(width) && width > 0 ? width : 0;
+  const bool valid = width >= 0 && std::isfinite(width);
+  assert(valid && "Font::set_false_bold_width(): below 0 or not finite");
+  if (valid) {
+    false_bold_width_ = width;
+  }
 }
 
 float Font::false_bold_width() const { return false_bold_width_; }
 
-void Font::set_face(FontFaceFlags face) {
-  (void)set_family_and_face(family_, face);
+std::expected<void, Error> Font::set_face(FontFaceFlags face) {
+  return set_family_and_face(family_, face);
 }
 
 void Font::get_family_and_style(std::string* family, std::string* style) const {

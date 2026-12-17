@@ -162,7 +162,7 @@ void details::ColumnTitleView::draw_heading(look::DrawContext& context,
   if (primary && look().bold_sorted_column_title()) {
     text::Font bold(context.font != nullptr ? *context.font
                                             : text::Font::plain());
-    bold.set_face(text::FontFace::bold);
+    (void)bold.set_face(text::FontFace::bold);
     const text::Font* const plain = context.font;
     context.font = &bold;
     column.draw_title(this, context, title_rect, text);

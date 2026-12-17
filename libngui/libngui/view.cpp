@@ -811,7 +811,7 @@ void View::set_font(const text::Font& font, text::FontModeFlags mode) {
     (void)changed.set_family_and_style(family, style);
   }
   if (mode.has(text::FontMode::face)) {
-    changed.set_face(font.face());
+    (void)changed.set_face(font.face());
   }
   if (mode.has(text::FontMode::size)) {
     changed.set_size(font.size());
@@ -1344,7 +1344,7 @@ void View::detach() {
   }
   all_detached();
   window_->view_detached(this);
-  window_->remove_handler(this);
+  (void)window_->remove_handler(this);
   window_ = nullptr;
 }
 

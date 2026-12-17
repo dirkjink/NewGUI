@@ -116,7 +116,7 @@ TEST(InvokerTest, ATargetInAnotherLooperIsRefused) {
   EXPECT_TRUE(accepted.has_value());
   EXPECT_TRUE(invoker.messenger().is_valid());
   EXPECT_EQ(invoker.messenger(), Messenger(&handler));
-  first.remove_handler(&handler);
+  (void)first.remove_handler(&handler);
 }
 
 }  // namespace

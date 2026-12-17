@@ -114,7 +114,7 @@ TEST(LooperTest, HandlersReceiveTheirMessagesAndPassOnTheRest) {
       (void)looper->post_message(Message(2), &second);
     }
     if (message.what == 3) {
-      looper->remove_handler(&second);
+      (void)looper->remove_handler(&second);
     }
   };
 
@@ -300,14 +300,16 @@ TEST(LooperTest, AnUnrunLooperManagesHandlersFiltersAndItsLock) {
   // add_handler() of two handlers, the second passing on to the first;
   // set_preferred_handler() and preferred_handler(); remove_handler() of
   // the preferred one, of the looper itself, of nullptr and of a handler
-  // that left; add_common_filter() of nullptr and of a filter,
+  // that left; add_common_filter() of a filter (of nullptr in
+  // AFilterOfNullptrIsAProgrammingError),
   // common_filter_list(), remove_common_filter() of one it does not have
   // and of its own; get_supported_suites() with and without a message;
   // post_message() to a handler of another looper.
   // Success criteria: run() refuses nullptr; the lock is held between
   // lock() and unlock(); removing the preferred handler clears the
   // preference and makes the handlers that passed on to it pass on to the
-  // looper; the looper, nullptr and a handler that left are not removed;
+  // looper; the looper and nullptr are invalid_argument, a handler that
+  // left not_found (API consistency finding 60);
   // filters come back as added and removed, without owner afterwards; the
   // suites are the looper's, then the handler's; a handler of another
   // looper is invalid_argument.
@@ -334,12 +336,11 @@ TEST(LooperTest, AnUnrunLooperManagesHandlersFiltersAndItsLock) {
   second.set_next_handler(&first);
   looper.set_preferred_handler(&first);
   Handler* const preferred = looper.preferred_handler();
-  const bool removed = looper.remove_handler(&first);
+  const auto removed = looper.remove_handler(&first);
   Handler* const passes_on_to = second.next_handler();
-  const bool removed_again = looper.remove_handler(&first);
-  const bool removed_self = looper.remove_handler(&looper);
-  const bool removed_null = looper.remove_handler(nullptr);
-  MessageFilter* const no_filter = looper.add_common_filter(nullptr);
+  const auto removed_again = looper.remove_handler(&first);
+  const auto removed_self = looper.remove_handler(&looper);
+  const auto removed_null = looper.remove_handler(nullptr);
   MessageFilter* const filter =
       looper.add_common_filter(std::make_unique<MessageFilter>(marker));
   const std::size_t filters = looper.common_filter_list().size();
@@ -351,8 +352,8 @@ TEST(LooperTest, AnUnrunLooperManagesHandlersFiltersAndItsLock) {
   const auto without_message = looper.get_supported_suites(nullptr);
   const auto with_message = looper.get_supported_suites(&suites);
   const auto posted = looper.post_message(Message(marker), &elsewhere);
-  looper.remove_handler(&second);
-  other.remove_handler(&elsewhere);
+  (void)looper.remove_handler(&second);
+  (void)other.remove_handler(&elsewhere);
 
   // Then
   EXPECT_EQ(no_looper.error().code, ErrorCode::invalid_argument);
@@ -360,13 +361,12 @@ TEST(LooperTest, AnUnrunLooperManagesHandlersFiltersAndItsLock) {
   EXPECT_TRUE(while_locked);
   EXPECT_FALSE(after_unlock);
   EXPECT_EQ(preferred, &first);
-  EXPECT_TRUE(removed);
+  EXPECT_TRUE(removed.has_value());
   EXPECT_EQ(looper.preferred_handler(), nullptr);
   EXPECT_EQ(passes_on_to, &looper);
-  EXPECT_FALSE(removed_again);
-  EXPECT_FALSE(removed_self);
-  EXPECT_FALSE(removed_null);
-  EXPECT_EQ(no_filter, nullptr);
+  EXPECT_EQ(removed_again.error().code, ErrorCode::not_found);
+  EXPECT_EQ(removed_self.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(removed_null.error().code, ErrorCode::invalid_argument);
   EXPECT_EQ(filters, 1U);
   EXPECT_EQ(not_ours, nullptr);
   ASSERT_NE(ours, nullptr);
@@ -378,6 +378,26 @@ TEST(LooperTest, AnUnrunLooperManagesHandlersFiltersAndItsLock) {
   EXPECT_EQ(suites.find_string("suites", 1).value_or(""),
             "suite/vnd.Be-handler");
   EXPECT_EQ(posted.error().code, ErrorCode::invalid_argument);
+}
+
+TEST(LooperTest, AFilterOfNullptrIsAProgrammingError) {
+  // What is tested: add_common_filter(nullptr).
+  // Success criteria: With assertions it stops the program; without, it
+  //   adds nothing and gives nullptr (ADR-138, API consistency finding 60).
+  // Why it matters: A missing filter is a programming error as a missing
+  //   handler is for add_handler(); both are treated alike.
+  //
+  // Given
+  Looper looper("plain");
+
+  // When / Then
+#ifdef NDEBUG
+  EXPECT_EQ(looper.add_common_filter(nullptr), nullptr);
+  EXPECT_TRUE(looper.common_filter_list().empty());
+#else
+  EXPECT_DEATH((void)looper.add_common_filter(nullptr),
+               "AddCommonFilter\\(nullptr\\)");
+#endif
 }
 
 TEST(LooperTest, FiltersThatLoseTheTargetAndBadSpecifiersDropTheMessage) {
@@ -425,7 +445,7 @@ TEST(LooperTest, FiltersThatLoseTheTargetAndBadSpecifiersDropTheMessage) {
   ASSERT_TRUE(looper.send_message(marker).has_value());
   ASSERT_TRUE(record->wait_for_entry("looper:" + std::to_string(marker), 1));
   quit_and_wait(looper);
-  other.remove_handler(&elsewhere);
+  (void)other.remove_handler(&elsewhere);
 
   // Then
   EXPECT_EQ(record->all_received(),

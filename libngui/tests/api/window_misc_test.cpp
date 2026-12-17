@@ -205,7 +205,7 @@ TEST(WindowMiscTest, CommandQAsksTheApplicationUnlessItsShortcutIsRemoved) {
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const int first = app.shortcut_quits;
   (void)driver.window("Quit").find("content").run([](View& view) {
-    view.window()->remove_shortcut('q', Modifier::command);
+    (void)view.window()->remove_shortcut('q', Modifier::command);
   });
   ASSERT_TRUE(driver.key('q', Modifier::command).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
