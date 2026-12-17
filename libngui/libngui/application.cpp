@@ -1053,6 +1053,11 @@ Handler* Application::resolve_specifier(Message* message, std::int32_t index,
                                         std::uint32_t form,
                                         std::string_view property) {
   std::uint32_t data = 0;
+  // Index 0, not \a index, as Haiku's BApplication::ResolveSpecifier()
+  // (Application.cpp): the commands of an entry ("get Name", "count Window")
+  // are always compared, so the application answers them for itself wherever
+  // the specifier stands; Looper passes \a index (API consistency finding
+  // 73, confirmed against Haiku and kept).
   if (PropertyInfo(application_properties)
           .find_match(*message, 0, form, property, &data) < 0) {
     return Looper::resolve_specifier(message, index, specifier, form, property);
