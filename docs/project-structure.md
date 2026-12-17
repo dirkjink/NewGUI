@@ -50,7 +50,7 @@ NewGUI/
   - Unit tests are `*.test.cpp` next to the code, one test program per file (`libngui.<path>.<name>.test`); they run in static builds and may include internal headers;
   - functional tests in `tests/<group>/` use only the public API, one test program per group (`libngui-tests.<group>`); they also run against the shared library (preset `shared`) and against an installation (job `standalone`);
   - code that processes data from outside or computes bounds gets a target `*.fuzz.cpp`; it runs in every test run as a regression over its corpus and nightly with libFuzzer;
-  - snapshots (DisplayList, image) live in `libngui/tests/snapshots/`;
+  - snapshots (DisplayList, image) live in `libngui/tests/snapshots/`, one directory per look (`be/`, `haiku/`, `flat/`, `none/` for snapshots without a look);
   - every test starts with a rationale block (*What is tested*, *Success criteria*, *Why it matters*), from which the [test evidence](tests/test-evidence.md) page is generated.
 - **Dependencies** come from vcpkg (manifest in the root directory, one feature per optional library, test dependencies in the feature `tests`) and reach a package only via `find_package` ([vcpkg](VCPKG.md)).
 - **No submodules** (ADR-095): third-party code comes via vcpkg; if a port has to be adapted, it lives as an overlay port in `vcpkg-ports/` ([`vcpkg-ports/README.md`](../vcpkg-ports/README.md)).

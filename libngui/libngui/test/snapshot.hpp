@@ -61,8 +61,9 @@ LIBNGUI_TESTKIT_EXPORT
 void consume_snapshot_flags(int& argc, char** argv, SnapshotSettings& settings);
 
 /// What a snapshot is of: its file is
-/// `<name>.<look>.<backend>.<scale>x.<extension>` (specification 20.5),
-/// e.g. `Button_pressed.be.skia.2x.png`.
+/// `<look>/<name>.<look>.<backend>.<scale>x.<extension>` in the reference
+/// directory (specification 20.5), e.g. `be/Button_pressed.be.skia.2x.png`:
+/// one directory per look.
 struct LIBNGUI_TESTKIT_EXPORT SnapshotKey {
   std::string name;              ///< Unique within the directory.
   std::string look = "none";     ///< Look id, e.g. "be".
@@ -73,6 +74,11 @@ struct LIBNGUI_TESTKIT_EXPORT SnapshotKey {
   /// \param extension The file extension without dot, e.g. "png".
   /// \return `<name>.<look>.<backend>.<scale>x.<extension>`.
   [[nodiscard]] std::string file_name(std::string_view extension) const;
+  /// The reference's path within the reference directory: file_name() in the
+  /// directory of the look.
+  /// \param extension The file extension without dot, e.g. "png".
+  /// \return `<look>/<name>.<look>.<backend>.<scale>x.<extension>`.
+  [[nodiscard]] std::filesystem::path path(std::string_view extension) const;
 };
 
 /// How a snapshot check ended.
