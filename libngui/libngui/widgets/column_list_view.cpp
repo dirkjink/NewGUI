@@ -391,7 +391,7 @@ ListViewType ColumnListView::selection_mode() const { return selection_mode_; }
 void ColumnListView::set_selection_mode(ListViewType mode) {
   selection_mode_ = mode;
   if (mode == ListViewType::single_selection) {
-    Row* first = current_selection();
+    Row* first = next_selected();
     if (first != nullptr && select_only(first)) {
       notify_selection();
     }
@@ -426,11 +426,11 @@ void ColumnListView::deselect_all() {
   }
 }
 
-Row* ColumnListView::current_selection(Row* last_selected) const {
+Row* ColumnListView::next_selected(Row* after) const {
   const std::vector<VisibleRow>& rows = visible_rows();
   std::size_t start = 0;
-  if (last_selected != nullptr) {
-    const std::int32_t index = visible_index_of(last_selected);
+  if (after != nullptr) {
+    const std::int32_t index = visible_index_of(after);
     if (index < 0) {
       return nullptr;
     }
@@ -895,7 +895,7 @@ bool ColumnListView::swap_rows(std::int32_t index1, std::int32_t index2,
 }
 
 void ColumnListView::clear() {
-  const bool had_selection = current_selection() != nullptr;
+  const bool had_selection = next_selected() != nullptr;
   row_view_->forget_row(nullptr);
   focus_row_ = nullptr;
   anchor_row_ = nullptr;
@@ -1252,7 +1252,7 @@ void ColumnListView::key_down(std::string_view bytes) {
       break;
 
     case keys::enter:
-      if (current_selection() != nullptr) {
+      if (next_selected() != nullptr) {
         item_invoked();
       }
       break;

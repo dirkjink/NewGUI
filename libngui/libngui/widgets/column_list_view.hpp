@@ -367,7 +367,7 @@ class LIBNGUI_EXPORT Column {
 /// - Sorting happens at once in the window's thread (Haiku sorts large
 ///   lists in a thread of its own); rows with a field missing sort last.
 /// - Only visible rows are selected: collapsing a row deselects its
-///   subrows; current_selection() goes through the selection in the order
+///   subrows; next_selected() goes through the selection in the order
 ///   of the rows.
 /// - No deprecated color methods; SetEditMode() does not exist.
 /// - Drag and drop: a press on a row that is selected already, in a
@@ -494,13 +494,15 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   void add_to_selection(Row* row);
   /// Deselects all rows.
   void deselect_all();
-  /// The first selected row after \a last_selected (nullptr: the first), in the
-  /// order of the rows; or nullptr.
-  /// \param last_selected The row to continue after; nullptr to start at the
-  /// first row.
-  /// \return The next selected row; nullptr if there is none, or if
-  /// \a last_selected is not shown.
-  Row* current_selection(Row* last_selected = nullptr) const;
+  /// The first selected row after \a after (nullptr: the first), in the order
+  /// of the rows; or nullptr (NewGUI: Haiku's CurrentSelection(), named
+  /// current_selection() before, which on ListView takes an index and returns
+  /// one; API consistency finding 74).
+  /// \param after The row to continue after; nullptr to start at the first
+  /// row.
+  /// \return The next selected row; nullptr if there is none, or if \a after
+  /// is not shown.
+  [[nodiscard]] Row* next_selected(Row* after = nullptr) const;
   /// Hook: the selection changed; sends the selection message.
   virtual void selection_changed();
   /// The message selection_changed() sends.

@@ -592,8 +592,8 @@ void details::ColumnRowView::mouse_down(gfx::Point where) {
       row->is_selected_ &&
       master_->selection_mode_ == ListViewType::multiple_selection &&
       !modifiers.has(Modifier::shift) && !modifiers.has(Modifier::command) &&
-      (master_->current_selection() != row ||
-       master_->current_selection(row) != nullptr);
+      (master_->next_selected() != row ||
+       master_->next_selected(row) != nullptr);
   set_mouse_event_mask(EventMask::pointer);
   if (select_on_release_) {
     master_->focus_row_ = row;

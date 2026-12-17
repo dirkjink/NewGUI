@@ -230,7 +230,7 @@ LIBNGUI_FUZZ_TARGET(ColumnListView) {
   // operation each row of the tree is shown exactly when all its parents
   // are expanded, the shown rows lie one below the other from 0 and are
   // found there by row_at(); find_parent() and index_of() agree with the
-  // tree; only shown rows are selected, current_selection() lists exactly
+  // tree; only shown rows are selected, next_selected() lists exactly
   // them in order, at most one in a single selection list; the focus row
   // is shown or none.
   // Why it matters: The list owns a tree of rows and keeps pointers into
@@ -270,9 +270,9 @@ LIBNGUI_FUZZ_TARGET(ColumnListView) {
     const std::vector<ngui::widgets::Row*> selected = check_rows(list, rows);
 
     std::vector<ngui::widgets::Row*> reported;
-    for (ngui::widgets::Row* row = list.current_selection();
+    for (ngui::widgets::Row* row = list.next_selected();
          row != nullptr && reported.size() <= rows.size();
-         row = list.current_selection(row)) {
+         row = list.next_selected(row)) {
       reported.push_back(row);
     }
     LIBNGUI_FUZZ_CHECK(reported == selected);

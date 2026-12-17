@@ -92,8 +92,8 @@ std::vector<std::string> names(const widgets::ColumnListView& list,
 
 std::string selected_names(const widgets::ColumnListView& list) {
   std::string names;
-  for (widgets::Row* row = list.current_selection(); row != nullptr;
-       row = list.current_selection(row)) {
+  for (widgets::Row* row = list.next_selected(); row != nullptr;
+       row = list.next_selected(row)) {
     names += (names.empty() ? "" : ",") + name_of(row);
   }
   return names;
@@ -330,7 +330,7 @@ TEST(ColumnListViewTest, OnlyVisibleRowsAreSelected) {
   // selection and r3 again; r1 collapsed; r3 deselected; the selection
   // mode set to single, then r2 added; r2 made the focus row and
   // removed; r1a added to the selection while hidden; the list cleared.
-  // Success criteria: current_selection() goes through the selection in
+  // Success criteria: next_selected() goes through the selection in
   // the order of the rows; each real change calls selection_changed()
   // once, selecting a selected row does not. Collapsing deselects the
   // subrow; a single selection keeps the first row and replaces it; a
@@ -393,7 +393,7 @@ TEST(ColumnListViewTest, OnlyVisibleRowsAreSelected) {
   EXPECT_EQ(hidden, "");
   EXPECT_EQ(changes_before_clear, 8);
   EXPECT_EQ(list.changes(), 9);
-  EXPECT_EQ(list.current_selection(), nullptr);
+  EXPECT_EQ(list.next_selected(), nullptr);
   EXPECT_EQ(list.focus_row(), nullptr);
   text::TextSystem::set_default(nullptr);
 }
@@ -929,7 +929,7 @@ class EventWindow : public Window {
     for (const std::string& event : events_) {
       (void)reply.add_string("event", event);
     }
-    (void)reply.add_string("selected", name_of(list_->current_selection()));
+    (void)reply.add_string("selected", name_of(list_->next_selected()));
     (void)message->send_reply(reply);
   }
 
@@ -1031,7 +1031,7 @@ class RemovingWindow : public Window {
     }
     Message reply(msg_ask);
     (void)reply.add_int32("changes", list_->changes());
-    (void)reply.add_string("selected", name_of(list_->current_selection()));
+    (void)reply.add_string("selected", name_of(list_->next_selected()));
     for (const std::string& name : names(*list_)) {
       (void)reply.add_string("row", name);
     }
@@ -1984,7 +1984,7 @@ TEST(ColumnListViewTest, OnlyRealSelectionChangesAreReported) {
   list.add_to_selection(list.row_at(0));
   list.set_focus_row(list.row_at(0), true);
   const int after_repeats = list.changes();
-  const bool none_after_hidden = list.current_selection(r1a) == nullptr;
+  const bool none_after_hidden = list.next_selected(r1a) == nullptr;
   list.add_row(make_row({"x"}));
   widgets::Row* x = list.row_at(4);
   list.add_row(make_row({"x1"}), x);

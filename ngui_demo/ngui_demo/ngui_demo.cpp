@@ -1019,7 +1019,7 @@ class CounterWindow : public Window {
   // The table: the name of the selected row in the label.
   void on_row_chosen() {
     // the table: the name of the selected row
-    if (const widgets::Row* row = files_->current_selection()) {
+    if (const widgets::Row* row = files_->next_selected()) {
       if (const auto* name =
               dynamic_cast<const widgets::StringField*>(row->get_field(0))) {
         label_->set_text(LIBNGUI_TRANSLATE("Chosen: ") + name->string());
