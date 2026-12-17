@@ -182,12 +182,13 @@ TEST(LayoutItemTest, SpaceItemsAreGlueAndStruts) {
 
 TEST(LayoutTest, AddViewMakesTheViewAChildOfTheTarget) {
   // What is tested: A view with a layout: add_view() of a new view, of a
-  // view that is no child, add_child() on the view, add_item() of glue at
-  // the end and of another at index 0; then set_layout() on a view that
-  // has two children already.
+  // view that is no child, add_child() on the view, add_view() of that
+  // child again, add_item() of glue at the end and of another at index 0;
+  // then set_layout() on a view that has two children already.
   // Success criteria: The new view becomes a child of the layout's owner
   // with an item at index 0; a view that is not a child is refused;
-  // add_child() adds the child to the layout; the hooks see the indexes 0,
+  // add_child() adds the child to the layout, and adding it again is
+  // refused (API consistency finding 16); the hooks see the indexes 0,
   // 1, 2 and 0; a new layout gets an item for every existing child.
   // Why it matters: Views in a layout are children of its target view, as
   // in Haiku; ownership stays explicit: the layout owns the items, the
@@ -205,6 +206,7 @@ TEST(LayoutTest, AddViewMakesTheViewAChildOfTheTarget) {
   View* a = stack->add_view(std::make_unique<View>("a"))->view();
   layout::LayoutItem* refused = stack->add_view(&outsider);
   View* b = owner.add_child(std::make_unique<View>("b"));
+  layout::LayoutItem* twice = stack->add_view(b);
   (void)stack->add_item(layout::SpaceLayoutItem::create_glue());
   (void)stack->add_item(0, layout::SpaceLayoutItem::create_glue());
   layout::Layout* replaced = parent.set_layout(std::make_unique<StackLayout>());
@@ -212,6 +214,7 @@ TEST(LayoutTest, AddViewMakesTheViewAChildOfTheTarget) {
   // Then
   EXPECT_EQ(a->parent(), &owner);
   EXPECT_EQ(refused, nullptr);
+  EXPECT_EQ(twice, nullptr);
   EXPECT_EQ(outsider.parent(), nullptr);
   EXPECT_EQ(stack->index_of_view(a), 1);
   EXPECT_EQ(stack->index_of_view(b), 2);
