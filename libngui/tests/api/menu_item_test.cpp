@@ -115,10 +115,12 @@ TEST(MenuItemTest, AMatrixMenuKeepsTheFramesItWasGiven) {
 TEST(MenuItemTest, SubmenusAreFoundAndRemovedByTheirMenu) {
   // What is tested: A column menu with the item One and the submenu Sub
   // (Inner, 5) added by index 0: index_of() and remove_item() with Sub
-  // and with a menu that is not in it; find_item() by the commands 5 and
+  // with a menu that is not in it and with nullptr; find_item() by the
+  // commands 5 and
   // 6; find_marked_index(); set_target_for_items() with a messenger.
-  // Success criteria: Sub is at index 0; the other menu is at -1 and
-  // removes nothing. Command 5 is found in the submenu, 6 nowhere; no
+  // Success criteria: Sub is at index 0; the other menu and nullptr are
+  // at -1 and remove nothing (nullptr found the plain item One, API
+  // consistency finding 28). Command 5 is found in the submenu, 6 nowhere; no
   // item is marked (-1). The target reaches every item. Removed, Sub's item
   // comes back with Sub, and One is left.
   // Why it matters: Haiku's BMenu finds and removes submenus by their
@@ -141,6 +143,10 @@ TEST(MenuItemTest, SubmenusAreFoundAndRemovedByTheirMenu) {
   const bool added = menu.add_item(std::move(owned), 0);
   const std::int32_t index = menu.index_of(sub);
   const std::int32_t other_index = menu.index_of(&other);
+  const std::int32_t null_index =
+      menu.index_of(static_cast<const widgets::Menu*>(nullptr));
+  const bool null_removed =
+      menu.remove_item(static_cast<widgets::Menu*>(nullptr)) != nullptr;
   const widgets::MenuItem* inner = menu.find_item(5U);
   const widgets::MenuItem* missing = menu.find_item(6U);
   const std::int32_t marked = menu.find_marked_index();
@@ -157,6 +163,8 @@ TEST(MenuItemTest, SubmenusAreFoundAndRemovedByTheirMenu) {
   EXPECT_TRUE(added);
   EXPECT_EQ(index, 0);
   EXPECT_EQ(other_index, -1);
+  EXPECT_EQ(null_index, -1);
+  EXPECT_FALSE(null_removed);
   ASSERT_NE(inner, nullptr);
   EXPECT_EQ(inner->label(), "Inner");
   EXPECT_EQ(missing, nullptr);

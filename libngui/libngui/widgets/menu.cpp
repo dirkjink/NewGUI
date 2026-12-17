@@ -583,6 +583,10 @@ std::int32_t Menu::index_of(const MenuItem* item) const {
 }
 
 std::int32_t Menu::index_of(const Menu* submenu) const {
+  // NewGUI: a plain item's submenu is nullptr too, which is no submenu
+  if (submenu == nullptr) {
+    return -1;
+  }
   for (std::int32_t i = 0; i < count_items(); i++) {
     if (item_at(i)->submenu() == submenu) {
       return i;
