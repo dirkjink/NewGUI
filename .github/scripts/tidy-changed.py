@@ -8,7 +8,10 @@ The preset "tidy" runs clang-tidy on every compiled file, which takes long.
 In a pull request this script analyzes only the translation units that the
 change can affect:
 
-- every changed source file that compile_commands.json compiles;
+- every changed source file that compile_commands.json compiles, except
+  foreign code in third_party/ and external/, which the build compiles
+  without clang-tidy (CMAKE_CXX_CLANG_TIDY "" in its block(), rule 7 of
+  the CMake structure guide);
 - every source file that includes a changed header, directly or through
   other headers (the project's own #include lines, matched by path suffix,
   so a few more files than needed may be analyzed, never fewer).
@@ -51,6 +54,8 @@ from pathlib import Path
 
 HEADER_SUFFIXES = {".h", ".hh", ".hpp", ".hxx", ".inl", ".ipp"}
 SOURCE_SUFFIXES = {".c", ".cc", ".cpp", ".cxx"}
+# Foreign code keeps its upstream style; the build does not analyze it.
+SKIPPED_DIRECTORIES = ("third_party/", "external/")
 
 # Changes after which every file is analyzed: they change the flags, the
 # files compiled, the dependencies' headers or clang-tidy's checks.
@@ -220,7 +225,12 @@ def main() -> int:
 
     compiled = compiled_files(build_dir)
     selected = sorted(
-        path for path in ((root / file).resolve() for file in sources)
+        path
+        for path in (
+            (root / file).resolve()
+            for file in sources
+            if not file.startswith(SKIPPED_DIRECTORIES)
+        )
         if path in compiled
     )
     if not selected:

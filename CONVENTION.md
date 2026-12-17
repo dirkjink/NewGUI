@@ -749,7 +749,9 @@ and a half here, and the job "Build" waits for it. In a pull request the job
 "Preset tidy" therefore only configures the preset and runs
 `.github/scripts/tidy-changed.py`, which analyzes:
 
-- every changed source file that `compile_commands.json` compiles;
+- every changed source file that `compile_commands.json` compiles, except
+  foreign code in `third_party/` and `external/`, which the build compiles
+  without clang-tidy (see the start of this document);
 - every source file that includes a changed header, directly or through
   other headers. The script matches the `#include` lines by path suffix, so
   it may analyze a few more files than needed, never fewer.
