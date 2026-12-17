@@ -50,6 +50,8 @@
 #include <libngui/widgets/switch.hpp>
 #include <libngui/widgets/text_field.hpp>
 
+#include "support/look_variants.hpp"
+
 namespace {
 
 using namespace ngui;
@@ -262,63 +264,40 @@ class CurrentLook {
   CurrentLook& operator=(CurrentLook&&) = delete;
 };
 
-TEST(SnapshotSkiaTest, TheFormInTheHaikuLook) {
+TEST(SnapshotSkiaTest, TheFormMatchesItsSnapshotsInEveryLook) {
   // What is tested: The form of SnapshotsAreWhatTheWindowShows, opened
-  // while the Haiku look is current, against its reference snapshot.
-  // Success criteria: It matches
-  // SnapshotSkiaTest_Form.haiku.light.skia.{1,2}x.png within the text
-  // tolerance: the same controls and texts as in the BeOS look, drawn with
-  // Haiku's gradients and rounded corners. Why it matters: The ported look must
-  // work with real controls, their layout and their labels, not only method by
-  // method; the reference, checked by eye against Haiku, pins that.
+  //   while the look "be", "haiku" or "flat" is current, in the light and
+  //   in the dark colors (Application::set_color_scheme()), against its
+  //   reference snapshots.
+  // Success criteria: Each matches SnapshotSkiaTest_Form.<look>.<scheme>
+  //   .skia.{1,2}x.png within the text tolerance: the same controls and
+  //   texts in each look, the BeOS look's bevels, Haiku's gradients and
+  //   rounded corners, the flat look's plain frames; in the dark colors on
+  //   Haiku's dark panel, with a dark text field, light text and light
+  //   labels.
+  // Why it matters: A look must work with real controls, their layout and
+  //   their labels, not only method by method, and dark mode shows Haiku's
+  //   dark colors through the looks and the views' UI colors (module G6);
+  //   the references, checked by eye, pin that the whole window follows.
   //
   // Given
-  const CurrentLook haiku("haiku");
-  FormApp app;
+  for (const LookVariant& variant : look_variants) {
+    const CurrentLook current(variant.look);
+    FormApp app;
 
-  // When
-  const WindowRef window = app.window();
+    // When
+    Application::set_color_scheme(variant.dark() ? ColorScheme::dark
+                                                 : ColorScheme::light);
+    ASSERT_TRUE(app.drive().wait_for_idle().has_value());
+    const WindowRef window = app.window();
 
-  // Then
-  for (const float scale : {1.0F, 2.0F}) {
-    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(window, "Form",
-                                  {.look = "haiku",
-                                   .scheme = "light",
-                                   .backend = "skia",
-                                   .scale = scale,
-                                   .tolerance = Tolerance::text()});
+    // Then
+    for (const float scale : {1.0F, 2.0F}) {
+      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
+          window, "Form", variant_options(variant, scale, Tolerance::text()));
+    }
+    Application::set_color_scheme(ColorScheme::light);
   }
-}
-
-TEST(SnapshotSkiaTest, TheFormInTheDarkColors) {
-  // What is tested: The form of SnapshotsAreWhatTheWindowShows in the BeOS
-  // look after the application switched to Haiku's dark colors
-  // (ColorScheme::dark), against its reference snapshot.
-  // Success criteria: It matches SnapshotSkiaTest_Form.be.dark.skia.{1,2}x.png
-  // within the text tolerance: the same controls on Haiku's dark panel, a
-  // black text field with light text, light labels.
-  // Why it matters: Dark mode shows Haiku's dark colors through the looks
-  // and the views' UI colors; the reference, checked by eye, pins that the
-  // whole window follows (module G6).
-  //
-  // Given
-  FormApp app;
-
-  // When
-  Application::set_color_scheme(ColorScheme::dark);
-  ASSERT_TRUE(app.drive().wait_for_idle().has_value());
-  const WindowRef window = app.window();
-
-  // Then
-  for (const float scale : {1.0F, 2.0F}) {
-    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(window, "Form",
-                                  {.look = "be",
-                                   .scheme = "dark",
-                                   .backend = "skia",
-                                   .scale = scale,
-                                   .tolerance = Tolerance::text()});
-  }
-  Application::set_color_scheme(ColorScheme::light);
 }
 
 TEST(SnapshotSkiaTest, TheAccentColorMatchesItsSnapshots) {
@@ -339,17 +318,16 @@ TEST(SnapshotSkiaTest, TheAccentColorMatchesItsSnapshots) {
   //   changes four roles only; one window per look and scheme pins them.
   //
   // Given
-  for (const char* look : {"be", "haiku", "flat"}) {
-    const CurrentLook current(look);
-    for (const auto& [scheme, scheme_name] :
-         {std::pair{ColorScheme::light, "light"},
-          std::pair{ColorScheme::dark, "dark"}}) {
+  for (const LookVariant& variant : look_variants) {
+    const CurrentLook current(variant.look);
+    {
       FormApp app([]() -> std::unique_ptr<Window> {
         return std::make_unique<AccentWindow>();
       });
 
       // When
-      Application::set_color_scheme(scheme);
+      Application::set_color_scheme(variant.dark() ? ColorScheme::dark
+                                                   : ColorScheme::light);
       Application::set_accent_color(gfx::Color::from_rgba8(232, 110, 20));
       const WindowRef window = app.window();
       window.platform_window()->activate();
@@ -357,12 +335,9 @@ TEST(SnapshotSkiaTest, TheAccentColorMatchesItsSnapshots) {
 
       // Then
       for (const float scale : {1.0F, 2.0F}) {
-        LIBNGUI_EXPECT_IMAGE_SNAPSHOT(window, "Accent",
-                                      {.look = look,
-                                       .scheme = scheme_name,
-                                       .backend = "skia",
-                                       .scale = scale,
-                                       .tolerance = Tolerance::text()});
+        LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
+            window, "Accent",
+            variant_options(variant, scale, Tolerance::text()));
       }
       Application::set_color_scheme(ColorScheme::light);
       Application::set_accent_color(AccentColor::system);
@@ -371,34 +346,40 @@ TEST(SnapshotSkiaTest, TheAccentColorMatchesItsSnapshots) {
 }
 
 TEST(SnapshotSkiaTest, TheFormInLinearLight) {
-  // What is tested: The form of SnapshotsAreWhatTheWindowShows in the BeOS
-  // look after the application switched to blending in linear light
-  // (Application::set_blending(linear)), against its reference snapshot.
-  // Success criteria: It matches
-  // SnapshotSkiaTest_LinearForm.be.light.skia.{1,2}x.png within the text
-  // tolerance: the same controls and colors, with lighter antialiased edges and
-  // text and gradients that run in linear light. Why it matters: The reference,
-  // checked by eye, pins what linear blending does to a whole window
-  // (specification 24.1).
+  // What is tested: The form of SnapshotsAreWhatTheWindowShows in each
+  //   look ("be", "haiku", "flat") in the light and in the dark colors,
+  //   after the application switched to blending in linear light
+  //   (Application::set_blending(linear)), against its reference
+  //   snapshots.
+  // Success criteria: Each matches SnapshotSkiaTest_LinearForm.<look>
+  //   .<scheme>.skia.{1,2}x.png within the text tolerance: the same
+  //   controls and colors, with lighter antialiased edges and text and
+  //   gradients that run in linear light.
+  // Why it matters: The references, checked by eye, pin what linear
+  //   blending does to a whole window (specification 24.1), in every look
+  //   and scheme.
   //
   // Given
-  FormApp app;
+  for (const LookVariant& variant : look_variants) {
+    const CurrentLook current(variant.look);
+    FormApp app;
 
-  // When
-  Application::set_blending(gfx::extension::Blending::linear);
-  ASSERT_TRUE(app.drive().wait_for_idle().has_value());
-  const WindowRef window = app.window();
+    // When
+    Application::set_color_scheme(variant.dark() ? ColorScheme::dark
+                                                 : ColorScheme::light);
+    Application::set_blending(gfx::extension::Blending::linear);
+    ASSERT_TRUE(app.drive().wait_for_idle().has_value());
+    const WindowRef window = app.window();
 
-  // Then
-  for (const float scale : {1.0F, 2.0F}) {
-    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(window, "LinearForm",
-                                  {.look = "be",
-                                   .scheme = "light",
-                                   .backend = "skia",
-                                   .scale = scale,
-                                   .tolerance = Tolerance::text()});
+    // Then
+    for (const float scale : {1.0F, 2.0F}) {
+      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
+          window, "LinearForm",
+          variant_options(variant, scale, Tolerance::text()));
+    }
+    Application::set_blending(gfx::extension::Blending::encoded);
+    Application::set_color_scheme(ColorScheme::light);
   }
-  Application::set_blending(gfx::extension::Blending::encoded);
 }
 
 TEST(SnapshotSkiaTest, PartialFramesShowWhatFullFramesShow) {
@@ -447,34 +428,6 @@ TEST(SnapshotSkiaTest, PartialFramesShowWhatFullFramesShow) {
       app.drive().click(window.find<widgets::CheckBox>("check")).has_value());
   ASSERT_TRUE(app.drive().wait_for_idle().has_value());
   EXPECT_EQ(shown(), whole());
-}
-
-TEST(SnapshotSkiaTest, TheFormInTheFlatLook) {
-  // What is tested: The form of SnapshotsAreWhatTheWindowShows, opened
-  // while the flat look is current, against its reference snapshot.
-  // Success criteria: It matches
-  // SnapshotSkiaTest_Form.flat.light.skia.{1,2}x.png within the text tolerance:
-  // the same controls, texts and layout as in the Haiku look, with the flat
-  // look's buttons, menu field, text field and frames. Why it matters: The flat
-  // look derives from the Haiku look and keeps its metrics; with real controls,
-  // their layout and labels it must look as Haiku's flat look does.
-  //
-  // Given
-  const CurrentLook flat("flat");
-  FormApp app;
-
-  // When
-  const WindowRef window = app.window();
-
-  // Then
-  for (const float scale : {1.0F, 2.0F}) {
-    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(window, "Form",
-                                  {.look = "flat",
-                                   .scheme = "light",
-                                   .backend = "skia",
-                                   .scale = scale,
-                                   .tolerance = Tolerance::text()});
-  }
 }
 
 TEST(SnapshotSkiaTest, SwitchingTheLookIsLikeStartingInIt) {

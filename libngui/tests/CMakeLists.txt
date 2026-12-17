@@ -151,6 +151,7 @@ if(TARGET ngui::skia)
         find_package(unofficial-skia CONFIG REQUIRED)
     endif()
     set(sources skia/be_look_skia_test.cpp skia/flat_look_skia_test.cpp skia/haiku_look_skia_test.cpp
+        skia/look_skia_test.cpp
         skia/skia_backend_test.cpp skia/skia_blending_test.cpp skia/skia_smoke_test.cpp)
     # Skia for the smoke test. A static ngui::skia brings the library, which
     # comes once (Apple's ld warns about an archive twice), so the test takes

@@ -35,6 +35,8 @@
 #include <libngui/widgets/button.hpp>
 #include <libngui/window.hpp>
 
+#include "support/look_variants.hpp"
+
 namespace {
 
 using namespace ngui;
@@ -64,10 +66,13 @@ class FramedWindow : public Window {
 // screen of scale \a scale, while the object lives.
 class FramedSession {
  public:
-  FramedSession(float scale, WindowLook look = WindowLook::titled,
-                WindowFlags flags = {})
+  FramedSession(const LookVariant& variant, float scale,
+                WindowLook look = WindowLook::titled, WindowFlags flags = {})
       : app_("application/x-vnd.ngui-window-frame-skia-test"),
         driver_(std::make_unique<Driver>(app_)) {
+    (void)look::LookRegistry::get_default().set_current(variant.look);
+    Application::set_color_scheme(variant.dark() ? ColorScheme::dark
+                                                 : ColorScheme::light);
     driver_->platform().set_screen({1920, 1080}, scale);
     auto owned = std::make_unique<FramedWindow>(look, flags);
     owned->show();
@@ -83,6 +88,8 @@ class FramedSession {
       (void)looper.wait_for_looper_quit(5s);
     }
     driver_.reset();
+    Application::set_color_scheme(ColorScheme::light);
+    (void)look::LookRegistry::get_default().set_current("be");
   }
   FramedSession(const FramedSession&) = delete;
   FramedSession& operator=(const FramedSession&) = delete;
@@ -158,18 +165,19 @@ class FramedSession {
 TEST(WindowFrameSkiaTest, TheTitledFramesMatchTheirSnapshots) {
   // What is tested: An application with the bundled fonts on the headless
   //   platform asks for the frames of the look; a window "Frames" of 240 ×
-  //   120 in the looks "be", "haiku" and "flat", on a screen of scale 1
-  //   and 2: active; then with its close button pressed; then inactive
-  //   (another window is activated).
-  // Success criteria: Each matches WindowFrameSkiaTest_Active.<look>,
-  //   _Pressed.<look> and _Inactive.<look>.skia.<scale>x.png within the
+  //   120 in the looks "be", "haiku" and "flat", in the light and the dark
+  //   colors, on a screen of scale 1 and 2: active; then with its close
+  //   button pressed; then inactive (another window is activated).
+  // Success criteria: Each matches WindowFrameSkiaTest_Active, _Pressed and
+  //   _Inactive.<look>.<scheme>.skia.<scale>x.png within the
   //   text tolerance: BeOS R5's yellow tab (gray when inactive) with the
   //   bold title, the close and the zoom button, the five lines of the
   //   gray border with its resize marks; Haiku's DefaultDecorator (the tab
   //   with its gradient, the blended square buttons, the frame's five
   //   shades); the FlatDecorator (a flat tab that runs into the border);
   //   the pressed close button drawn pressed; the desktop transparent
-  //   beside the tab.
+  //   beside the tab. Pressed and inactive differ from active in at least
+  //   one pixel, which the tolerance alone does not ensure.
   // Why it matters: The frames are Haiku's decorators ported line by line;
   //   the references, checked by eye against Haiku, pin their pixels, on
   //   high-resolution screens too.
@@ -181,30 +189,30 @@ TEST(WindowFrameSkiaTest, TheTitledFramesMatchTheirSnapshots) {
   (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
   Application::set_window_frames(WindowFrames::look);
 
-  for (const char* look : {"be", "haiku", "flat"}) {
-    (void)look::LookRegistry::get_default().set_current(look);
+  for (const LookVariant& variant : look_variants) {
     for (const float scale : {1.0F, 2.0F}) {
-      FramedSession session(scale);
-      const test::SnapshotOptions options{.look = look,
-                                          .scheme = "light",
-                                          .backend = "skia",
-                                          .scale = scale,
-                                          .tolerance = Tolerance::text()};
+      FramedSession session(variant, scale);
+      const test::SnapshotOptions options =
+          variant_options(variant, scale, Tolerance::text());
 
       // When / Then
-      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(shown_image(session.window()), "Active",
-                                    options);
+      const Image active = shown_image(session.window());
+      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(active, "Active", options);
       session.press_close();
-      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(shown_image(session.window()), "Pressed",
-                                    options);
+      const Image pressed = shown_image(session.window());
+      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(pressed, "Pressed", options);
+      // the text tolerance would let a frame without the state pass
+      EXPECT_FALSE(compare_images(active, pressed, Tolerance::exact()).passed)
+          << "the close button is not drawn pressed";
       session.release_outside();
       session.activate_another();
-      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(shown_image(session.window()), "Inactive",
-                                    options);
+      const Image inactive = shown_image(session.window());
+      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(inactive, "Inactive", options);
+      EXPECT_FALSE(compare_images(active, inactive, Tolerance::exact()).passed)
+          << "the frame is not drawn inactive";
     }
   }
 
-  (void)look::LookRegistry::get_default().set_current("be");
   Application::set_window_frames(WindowFrames::system);
   text::TextSystem::set_default(nullptr);
 }
@@ -212,13 +220,14 @@ TEST(WindowFrameSkiaTest, TheTitledFramesMatchTheirSnapshots) {
 TEST(WindowFrameSkiaTest, TheOtherWindowLooksMatchTheirSnapshots) {
   // What is tested: The window "Frames" of
   //   TheTitledFramesMatchTheirSnapshots, active, with the frames of the
-  //   looks "be", "haiku" and "flat" in the window looks Floating, Modal
-  //   and Document, on a screen of scale 1 and 2.
+  //   looks "be", "haiku" and "flat" in the light and the dark colors, in
+  //   the window looks Floating, Modal and Document, on a screen of scale 1
+  //   and 2.
   // Success criteria: Each matches WindowFrameSkiaTest_<window look>.<look>
-  //   .skia.<scale>x.png within the text tolerance: floating with a border
-  //   of three shades and a smaller tab in the plain font, modal with the
-  //   titled border and no tab, document with the titled frame and the
-  //   resize knob in the content's right bottom corner.
+  //   .<scheme>.skia.<scale>x.png within the text tolerance: floating with
+  //   a border of three shades and a smaller tab in the plain font, modal
+  //   with the titled border and no tab, document with the titled frame and
+  //   the resize knob in the content's right bottom corner.
   // Why it matters: These are the cases of Haiku's decorators for
   //   B_FLOATING_WINDOW_LOOK, B_MODAL_WINDOW_LOOK and
   //   B_DOCUMENT_WINDOW_LOOK, ported line by line; palettes and dialogs
@@ -231,41 +240,38 @@ TEST(WindowFrameSkiaTest, TheOtherWindowLooksMatchTheirSnapshots) {
   (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
   Application::set_window_frames(WindowFrames::look);
 
-  for (const char* look : {"be", "haiku", "flat"}) {
-    (void)look::LookRegistry::get_default().set_current(look);
+  for (const LookVariant& variant : look_variants) {
     for (const auto& [window_look, name] :
          {std::pair{WindowLook::floating, "Floating"},
           std::pair{WindowLook::modal, "Modal"},
           std::pair{WindowLook::document, "Document"}}) {
       for (const float scale : {1.0F, 2.0F}) {
-        const FramedSession session(scale, window_look);
+        const FramedSession session(variant, scale, window_look);
 
         // When / Then
-        LIBNGUI_EXPECT_IMAGE_SNAPSHOT(shown_image(session.window()), name,
-                                      {.look = look,
-                                       .scheme = "light",
-                                       .backend = "skia",
-                                       .scale = scale,
-                                       .tolerance = Tolerance::text()});
+        LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
+            shown_image(session.window()), name,
+            variant_options(variant, scale, Tolerance::text()));
       }
     }
   }
 
-  (void)look::LookRegistry::get_default().set_current("be");
   Application::set_window_frames(WindowFrames::system);
   text::TextSystem::set_default(nullptr);
 }
 
-TEST(WindowFrameSkiaTest, TheBeFramesOtherCasesMatchTheirSnapshots) {
+TEST(WindowFrameSkiaTest, TheRemainingFrameCasesMatchTheirSnapshots) {
   // What is tested: The window "Frames" of
-  //   TheTitledFramesMatchTheirSnapshots in the look "be", on a screen of
+  //   TheTitledFramesMatchTheirSnapshots with the frames of the looks "be",
+  //   "haiku" and "flat" in the light and the dark colors, on a screen of
   //   scale 1 and 2: bordered (WindowLook::bordered); titled but neither
   //   closable nor zoomable; titled with its zoom button pressed.
   // Success criteria: Each matches WindowFrameSkiaTest_Bordered,
-  //   _NoButtons and _ZoomPressed.be.light.skia.<scale>x.png within the text
-  //   tolerance: a border of one line without a tab; a tab with the title
-  //   alone, narrower; the zoom button's two squares drawn pressed.
-  // Why it matters: These are the remaining cases of Haiku's BeDecorator,
+  //   _NoButtons and _ZoomPressed.<look>.<scheme>.skia.<scale>x.png within
+  //   the text tolerance: a border without a tab; a tab with the title
+  //   alone, narrower; the zoom button drawn pressed, which differs from
+  //   the frame before the press in at least one pixel.
+  // Why it matters: These are the remaining cases of Haiku's decorators,
   //   ported line by line, which no reference drew.
   //
   // Given
@@ -274,34 +280,35 @@ TEST(WindowFrameSkiaTest, TheBeFramesOtherCasesMatchTheirSnapshots) {
   text::TextSystem::set_default(text.get());
   (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
   Application::set_window_frames(WindowFrames::look);
-  (void)look::LookRegistry::get_default().set_current("be");
 
-  for (const float scale : {1.0F, 2.0F}) {
-    const test::SnapshotOptions options{.look = "be",
-                                        .scheme = "light",
-                                        .backend = "skia",
-                                        .scale = scale,
-                                        .tolerance = Tolerance::text()};
+  for (const LookVariant& variant : look_variants) {
+    for (const float scale : {1.0F, 2.0F}) {
+      const test::SnapshotOptions options =
+          variant_options(variant, scale, Tolerance::text());
 
-    // When / Then
-    {
-      const FramedSession session(scale, WindowLook::bordered);
-      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(shown_image(session.window()), "Bordered",
-                                    options);
-    }
-    {
-      const FramedSession session(
-          scale, WindowLook::titled,
-          WindowFlag::not_closable | WindowFlag::not_zoomable);
-      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(shown_image(session.window()), "NoButtons",
-                                    options);
-    }
-    {
-      FramedSession session(scale);
-      session.press_zoom();
-      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(shown_image(session.window()),
-                                    "ZoomPressed", options);
-      session.release_outside();
+      // When / Then
+      {
+        const FramedSession session(variant, scale, WindowLook::bordered);
+        LIBNGUI_EXPECT_IMAGE_SNAPSHOT(shown_image(session.window()), "Bordered",
+                                      options);
+      }
+      {
+        const FramedSession session(
+            variant, scale, WindowLook::titled,
+            WindowFlag::not_closable | WindowFlag::not_zoomable);
+        LIBNGUI_EXPECT_IMAGE_SNAPSHOT(shown_image(session.window()),
+                                      "NoButtons", options);
+      }
+      {
+        FramedSession session(variant, scale);
+        const Image active = shown_image(session.window());
+        session.press_zoom();
+        const Image pressed = shown_image(session.window());
+        LIBNGUI_EXPECT_IMAGE_SNAPSHOT(pressed, "ZoomPressed", options);
+        EXPECT_FALSE(compare_images(active, pressed, Tolerance::exact()).passed)
+            << "the zoom button is not drawn pressed";
+        session.release_outside();
+      }
     }
   }
 

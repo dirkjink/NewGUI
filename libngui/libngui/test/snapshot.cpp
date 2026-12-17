@@ -47,9 +47,9 @@ std::string stem(const SnapshotKey& key) {
 std::optional<std::string> key_error(const SnapshotKey& key) {
   const bool look = key.look != "none";
   if (look && key.scheme != "light" && key.scheme != "dark") {
-    return key.name + ": a snapshot of the look \"" + key.look +
-           "\" names its color scheme, \"light\" or \"dark\", not \"" +
-           key.scheme + "\"";
+    return key.name + R"(: a snapshot of the look ")" + key.look +
+           R"(" names its color scheme, "light" or "dark", not ")" +
+           key.scheme + R"(")";
   }
   if (!look && key.scheme != "none") {
     return key.name + ": a snapshot without a look has no color scheme";

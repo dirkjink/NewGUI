@@ -5,22 +5,16 @@
  */
 
 #include <libngui/gfx/color.hpp>
-#include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/flat_look.hpp>
-#include <libngui/test/image_compare.hpp>
 
 #include <gtest/gtest.h>
 
 #include <libngui/gfx/canvas.hpp>
-#include <libngui/gfx/skia_backend.hpp>
 #include <libngui/look/palette.hpp>
-#include <libngui/test/gtest.hpp>
-#include <libngui/test/render.hpp>
 
-#include "look/look_gallery.hpp"
 #include "rendered.hpp"
 #include "support/fixed_text_system.hpp"
 #include "support/rendered_with.hpp"
@@ -77,38 +71,6 @@ TEST(FlatLookSkiaTest, TheSliderIsFilledLeftOfItsThumb) {
   EXPECT_TRUE(greenish(rendered.at(90, 13)));
   EXPECT_TRUE(reddish(rendered.at(133, 90)));
   EXPECT_TRUE(greenish(rendered.at(133, 30)));
-}
-
-TEST(FlatLookSkiaTest, GalleryMatchesItsSnapshot) {
-  // What is tested: The gallery of controls (test::look_gallery()) in the
-  // flat look rendered by Skia at scale 1 and 2 against
-  // FlatLookSkiaTest_Gallery.flat.light.skia.{1,2}x.png.
-  // Success criteria: Equal within the anti-aliasing tolerance (21.2):
-  // buttons, menu field, scroll bar, slider and frames flatter than the
-  // Haiku look's (HaikuLookSkiaTest_Gallery), check boxes and radio
-  // buttons the same.
-  // Why it matters: The look is a port of 2,200 lines; the reference,
-  // checked by eye against Haiku's flat look, pins every control in every
-  // change to the port, the Haiku look it derives from, the compatibility
-  // layer or the backend.
-  //
-  // Given
-  const gfx::DisplayListRef list = look_gallery(*look::create_flat_look());
-
-  for (const float scale : {1.0F, 2.0F}) {
-    // When
-    SkiaBackend backend;
-    const auto image = render_to_image(backend, *list, scale);
-
-    // Then
-    ASSERT_TRUE(image.has_value()) << image.error().message;
-    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "Gallery",
-                                  {.look = "flat",
-                                   .scheme = "light",
-                                   .backend = "skia",
-                                   .scale = scale,
-                                   .tolerance = Tolerance::anti_aliased()});
-  }
 }
 
 }  // namespace

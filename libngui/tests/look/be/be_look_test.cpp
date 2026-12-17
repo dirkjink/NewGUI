@@ -17,6 +17,7 @@
 #include <cmath>
 #include <functional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -27,6 +28,7 @@
 #include <libngui/test/look_calls.hpp>
 
 #include "support/fixed_text_system.hpp"
+#include "support/look_variants.hpp"
 
 namespace {
 
@@ -37,11 +39,11 @@ using ngui::test::FixedTextSystem;
 // and the fixed metrics (size 12, ascent 9, descent 3, 7 px per byte).
 class Drawing {
  public:
-  Drawing()
+  explicit Drawing(const look::Palette& palette = look::Palette::get_default())
       : canvas_({0, 0, 100, 40}),
         context_{.canvas = canvas_,
                  .caps = caps_,
-                 .palette = look::Palette::get_default(),
+                 .palette = palette,
                  .text = text_,
                  .scale = 1} {}
 
@@ -60,6 +62,12 @@ class Drawing {
 
 const gfx::Color panel =
     look::Palette::get_default().get(look::ColorRole::panel_background);
+
+// The palette of \a scheme, "light" or "dark".
+const look::Palette& palette_of(std::string_view scheme) {
+  return scheme == "dark" ? look::Palette::dark()
+                          : look::Palette::get_default();
+}
 
 TEST(BeLookTest, InfoAndMetricsAreHaikus) {
   // What is tested: info(), the label alignment and spacings, the scroll
@@ -133,19 +141,25 @@ TEST(BeLookTest, ButtonFrameIsHaikusBevel) {
   // _DrawButtonFrame(); the reference pins the conversion of inclusive
   // coordinates (17.1) and the rectangle passed back (L6). Haiku's source
   // comments darken2 as 158, a value of an older tint; the formula gives 152.
+  // The same in the dark colors, on their panel color, pins
+  // BeLookTest_ButtonFrame.be.dark.dump.1x.txt.
   //
   // Given
   const auto look = look::create_be_look();
-  Drawing drawing;
-  gfx::Rect rect{0, 0, 100, 24};
+  for (const std::string_view scheme : test::color_schemes) {
+    const look::Palette& palette = palette_of(scheme);
+    const gfx::Color base = palette.get(look::ColorRole::panel_background);
+    Drawing drawing(palette);
+    gfx::Rect rect{0, 0, 100, 24};
 
-  // When
-  look->draw_button_frame(drawing.context(), rect, panel, panel);
+    // When
+    look->draw_button_frame(drawing.context(), rect, base, base);
 
-  // Then
-  EXPECT_EQ(rect, (gfx::Rect{5, 4, 95, 20}));
-  LIBNGUI_EXPECT_LIST_SNAPSHOT(*drawing.finish(), "ButtonFrame",
-                               {.look = "be", .scheme = "light"});
+    // Then
+    EXPECT_EQ(rect, (gfx::Rect{5, 4, 95, 20}));
+    LIBNGUI_EXPECT_LIST_SNAPSHOT(*drawing.finish(), "ButtonFrame",
+                                 {.look = "be", .scheme = std::string(scheme)});
+  }
 }
 
 TEST(BeLookTest, PressedButtonIsDarkenedInsteadOfInverted) {
