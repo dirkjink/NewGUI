@@ -88,6 +88,8 @@ class ColorWell::PickerView : public View {
         gfx::Point{picker_border + picker_inset, picker_border + picker_inset},
         ColorControlLayout::cells32x8, 8.0F, "color",
         std::make_unique<Message>(picker_color));
+    // the well hears each color while the user drags, too
+    control->set_modification_message(std::make_unique<Message>(picker_color));
     control->set_value(to_value(well->color()));
     control_ = dynamic_cast<ColorControl*>(add_child(std::move(control)));
     control_->resize_to_preferred();
@@ -192,6 +194,8 @@ void ColorWell::open_picker() {
       convert_to_screen(gfx::Point{bounds.x0, bounds.y1 + picker_gap});
   picker->move_to(at);
   picker_ = picker.get();
+  value_at_open_ = value();
+  chosen_in_picker_ = false;
   if (window->open_popup(std::move(picker)) == nullptr) {
     picker_ = nullptr;
     return;
@@ -306,9 +310,15 @@ void ColorWell::message_received(Message* message) {
   if (message->what == picker_color) {
     if (picker_ != nullptr) {
       const std::int32_t value = picker_->control()->value();
+      // NewGUI: the modification message while the picker is open, the
+      // message once it closes (ADR-140, API consistency finding 51; it
+      // invoked on every change)
       if (value != this->value()) {
         set_value(value);
-        (void)invoke();
+        chosen_in_picker_ = true;
+        if (modification_message_ != nullptr) {
+          (void)invoke(modification_message_.get());
+        }
       }
     }
     return;
@@ -468,6 +478,19 @@ void ColorWell::picker_gone() {
   picker_ = nullptr;
   set_event_mask({});
   invalidate();
+  // only a color the user chose; set_value() meanwhile invokes nothing
+  if (chosen_in_picker_ && value() != value_at_open_) {
+    (void)invoke();
+  }
+  chosen_in_picker_ = false;
+}
+
+void ColorWell::set_modification_message(std::unique_ptr<Message> message) {
+  modification_message_ = std::move(message);
+}
+
+Message* ColorWell::modification_message() const {
+  return modification_message_.get();
 }
 
 }  // namespace ngui::widgets

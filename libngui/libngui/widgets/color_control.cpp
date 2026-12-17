@@ -755,7 +755,27 @@ void ColorControl::key_down(std::string_view bytes) {
 
 void ColorControl::mouse_up(gfx::Point /* where*/) {
   clicked_ramp_ = -1;
+  // NewGUI: the message once, at the end of the drag, if it changed the
+  // value (ADR-140, API consistency finding 51; Haiku invoked on every
+  // press and move)
+  if (is_tracking() && value() != value_at_press_) {
+    (void)invoke();
+  }
   set_tracking(false);
+}
+
+void ColorControl::set_modification_message(std::unique_ptr<Message> message) {
+  modification_message_ = std::move(message);
+}
+
+Message* ColorControl::modification_message() const {
+  return modification_message_.get();
+}
+
+void ColorControl::notify_modification(std::int32_t before) {
+  if (value() != before && modification_message_ != nullptr) {
+    (void)invoke(modification_message_.get());
+  }
 }
 
 void ColorControl::mouse_down(gfx::Point where) {
@@ -766,6 +786,7 @@ void ColorControl::mouse_down(gfx::Point where) {
     return;
   }
 
+  value_at_press_ = value();
   if (palette_mode_) {
     choose_palette_cell(where);
   } else {
@@ -790,7 +811,7 @@ void ColorControl::mouse_down(gfx::Point where) {
     set_value(to_value(color));
   }
 
-  (void)invoke();
+  notify_modification(value_at_press_);
 
   set_tracking(true);
   set_mouse_event_mask(EventMask::pointer);
@@ -802,6 +823,7 @@ void ColorControl::mouse_moved(gfx::Point where, MouseTransit /* transit*/,
     return;
   }
 
+  const std::int32_t before = value();
   if (palette_mode_ && palette_frame_.contains(where)) {
     choose_palette_cell(where);
   } else {
@@ -822,7 +844,7 @@ void ColorControl::mouse_moved(gfx::Point where, MouseTransit /* transit*/,
     set_value(to_value(color));
   }
 
-  (void)invoke();
+  notify_modification(before);
 }
 
 void ColorControl::get_preferred_size(float* width, float* height) {

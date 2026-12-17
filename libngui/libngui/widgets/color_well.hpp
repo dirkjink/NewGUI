@@ -21,12 +21,14 @@ class ColorControl;
 
 /// A color well (NewGUI; Haiku has none, macOS's NSColorWell): it shows a
 /// color, and a click, Enter or space opens a picker below it, a popup with
-/// Haiku's BColorControl. Each color chosen there becomes the well's and
-/// invokes its message; a click outside the picker, on the well again, Escape,
-/// the window's deactivation or disabling the well closes it. Its value is the
-/// color as ColorControl's (red, green and blue in the upper three bytes). The
-/// look draws it (ControlLook::draw_color_well(), specification 18.19) at the
-/// look's size (ControlLook::color_well_size()) in one of three styles.
+/// Haiku's BColorControl. Each color chosen there becomes the well's and sends
+/// its modification message; closing the picker invokes its message if the
+/// color changed (ADR-140). A click outside the picker, on the well again,
+/// Escape, the window's deactivation or disabling the well closes it. Its value
+/// is the color as ColorControl's (red, green and blue in the upper three
+/// bytes). The look draws it (ControlLook::draw_color_well(),
+/// specification 18.19) at the look's size (ControlLook::color_well_size()) in
+/// one of three styles.
 class LIBNGUI_EXPORT ColorWell : public Control {
  public:
   /// A well at \a frame.
@@ -77,6 +79,13 @@ class LIBNGUI_EXPORT ColorWell : public Control {
   /// The style it is drawn in.
   /// \return The style given to the constructor or set_style().
   [[nodiscard]] look::ColorWellStyle style() const;
+
+  /// The message sent for each color chosen while the picker is open.
+  /// \param message The modification message, taken over; nullptr for none.
+  virtual void set_modification_message(std::unique_ptr<Message> message);
+  /// The modification message, or nullptr.
+  /// \return The message, owned by the well; nullptr if none is set.
+  [[nodiscard]] Message* modification_message() const;
 
   /// Opens the picker below the well, if it is enabled and in a window; from
   /// the window's thread.
@@ -181,6 +190,10 @@ class LIBNGUI_EXPORT ColorWell : public Control {
   look::ColorWellStyle style_;
   PickerView* picker_ = nullptr;
   bool pressed_ = false;
+  // the value when the picker opened, to invoke when it closes
+  std::int32_t value_at_open_ = 0;
+  bool chosen_in_picker_ = false;
+  std::unique_ptr<Message> modification_message_;
 };
 
 }  // namespace ngui::widgets
