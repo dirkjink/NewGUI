@@ -744,6 +744,32 @@ part of a preset makes it impossible to forget. **Why sanitizers:** they find
 use-after-free, overflow and undefined behavior at run time, which neither
 compiler warnings nor clang-tidy can see.
 
+**clang-tidy in a pull request.** Analyzing every file takes about an hour
+and a half here, and the job "Build" waits for it. In a pull request the job
+"Preset tidy" therefore only configures the preset and runs
+`.github/scripts/tidy-changed.py`, which analyzes:
+
+- every changed source file that `compile_commands.json` compiles;
+- every source file that includes a changed header, directly or through
+  other headers. The script matches the `#include` lines by path suffix, so
+  it may analyze a few more files than needed, never fewer.
+
+When the build or clang-tidy's configuration changes (`.clang-tidy`,
+`CMakeLists.txt`, `*.cmake`, `*.in`, the presets, the vcpkg manifest and
+configuration, an overlay port, the script itself), every file's findings
+can change; then the script builds the whole preset. A push to `main`, the
+weekly and a manual run always build the whole preset, so a finding the
+selection misses, such as one that a header change causes in a file that
+does not include that header, surfaces there at the latest.
+
+Locally, after `cmake --preset tidy`, the same selection checks a branch
+against `main`; it analyzes the working tree:
+
+```sh
+python3 .github/scripts/tidy-changed.py --build-dir build/tidy \
+    --base origin/main --head HEAD
+```
+
 Disabled clang-tidy checks and why:
 
 | Check | Why off |

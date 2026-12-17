@@ -1,0 +1,259 @@
+#!/usr/bin/env python3
+# Copyright 2026, The NewGUI Authors. All rights reserved.
+# Distributed under the terms of the MIT License.
+# SPDX-License-Identifier: MIT
+"""Run clang-tidy on what a pull request changes, not on the whole build.
+
+The preset "tidy" runs clang-tidy on every compiled file, which takes long.
+In a pull request this script analyzes only the translation units that the
+change can affect:
+
+- every changed source file that compile_commands.json compiles;
+- every source file that includes a changed header, directly or through
+  other headers (the project's own #include lines, matched by path suffix,
+  so a few more files than needed may be analyzed, never fewer).
+
+A change to the build or to clang-tidy's configuration can change the
+findings of every file; then the script builds the whole preset as before
+(cmake --build <build dir>, with CMAKE_CXX_CLANG_TIDY set at configure
+time). These are .clang-tidy, CMakeLists.txt, *.cmake, *.in (configured
+files), CMakePresets.json, the vcpkg manifest and configuration, overlay
+ports and this script.
+
+A push to main and the scheduled runs build the whole preset, so a finding
+that only a full run sees (a header change that alters the findings in a
+file that does not include it) surfaces there.
+
+clang-tidy runs from the build directory, as CMAKE_CXX_CLANG_TIDY runs it:
+HeaderFilterRegex in .clang-tidy matches the absolute paths there. Headers
+generated at configure time exist after configuring; the translation units
+analyzed here are checked-in files and need no build.
+
+Usage: python3 .github/scripts/tidy-changed.py --build-dir build/tidy
+           --base <base sha> --head <head sha> [--clang-tidy clang-tidy-20]
+           [--jobs N]
+
+Exits 0 when every analyzed file is clean (or nothing needs analyzing), 1
+when clang-tidy reports a finding or fails, 2 on a usage error.
+"""
+
+from __future__ import annotations
+
+import argparse
+import concurrent.futures
+import fnmatch
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+HEADER_SUFFIXES = {".h", ".hh", ".hpp", ".hxx", ".inl", ".ipp"}
+SOURCE_SUFFIXES = {".c", ".cc", ".cpp", ".cxx"}
+
+# Changes after which every file is analyzed: they change the flags, the
+# files compiled, the dependencies' headers or clang-tidy's checks.
+GLOBAL_PATTERNS = [
+    ".clang-tidy",
+    "*/.clang-tidy",
+    "CMakeLists.txt",
+    "*/CMakeLists.txt",
+    "*.cmake",
+    "*.in",
+    "CMakePresets.json",
+    "CMakeUserPresets.json",
+    "vcpkg.json",
+    "vcpkg-configuration.json",
+    "vcpkg-ports/*",
+    ".github/scripts/tidy-changed.py",
+]
+
+SUPPRESSED = re.compile(r"^\d+ warnings? (and \d+ errors? )?generated\.$")
+DOT_SEGMENTS = re.compile(r"^(\.\.?/)+")
+INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]([^>"]+)[>"]', re.MULTILINE)
+
+
+def git(*args: str) -> str:
+    """The output of git with \\a args, run in the current directory."""
+    return subprocess.run(
+        ["git", *args], check=True, capture_output=True, text=True
+    ).stdout
+
+
+def changed_files(base: str, head: str) -> list[str]:
+    """The files the pull request adds or changes, relative to the root."""
+    output = git("diff", "--name-only", "--diff-filter=d", f"{base}...{head}")
+    return [line for line in output.splitlines() if line]
+
+
+def global_change(files: list[str]) -> str | None:
+    """The first file whose change affects every file, or None."""
+    for file in files:
+        for pattern in GLOBAL_PATTERNS:
+            if fnmatch.fnmatch(file, pattern):
+                return file
+    return None
+
+
+def includes_by_file(root: Path) -> dict[str, list[str]]:
+    """The #include specs of every tracked C or C++ file, by its path."""
+    specs: dict[str, list[str]] = {}
+    for file in git("ls-files").splitlines():
+        suffix = Path(file).suffix
+        if suffix not in HEADER_SUFFIXES and suffix not in SOURCE_SUFFIXES:
+            continue
+        try:
+            text = (root / file).read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        specs[file] = INCLUDE.findall(text)
+    return specs
+
+
+def includers_by_name(
+    specs: dict[str, list[str]],
+) -> dict[str, list[tuple[str, str]]]:
+    """(file, spec) of every #include, by the file name the spec names.
+
+    Leading ./ and ../ are dropped from the spec: "../look/palette.hpp" then
+    matches every look/palette.hpp, more files than needed but never fewer.
+    """
+    index: dict[str, list[tuple[str, str]]] = {}
+    for file, file_specs in specs.items():
+        for spec in file_specs:
+            tail = DOT_SEGMENTS.sub("", spec)
+            index.setdefault(Path(tail).name, []).append((file, tail))
+    return index
+
+
+def affected_sources(
+    headers: set[str], specs: dict[str, list[str]]
+) -> tuple[set[str], set[str]]:
+    """The source files and headers that include \\a headers, transitively.
+
+    An #include names a header when the header's path from the root ends
+    with the spec: "libngui/look/palette.hpp" for <libngui/look/palette.hpp>
+    and for "look/palette.hpp" alike.
+    """
+    index = includers_by_name(specs)
+    sources: set[str] = set()
+    seen = set(headers)
+    pending = list(headers)
+    while pending:
+        header = pending.pop()
+        for file, spec in index.get(Path(header).name, []):
+            if header != spec and not header.endswith("/" + spec):
+                continue
+            if Path(file).suffix in SOURCE_SUFFIXES:
+                sources.add(file)
+            elif file not in seen:
+                seen.add(file)
+                pending.append(file)
+    return sources, seen
+
+
+def compiled_files(build_dir: Path) -> set[Path]:
+    """The files compile_commands.json in \\a build_dir compiles."""
+    database = build_dir / "compile_commands.json"
+    entries = json.loads(database.read_text(encoding="utf-8"))
+    files: set[Path] = set()
+    for entry in entries:
+        file = Path(entry["file"])
+        if not file.is_absolute():
+            file = Path(entry["directory"]) / file
+        files.add(file.resolve())
+    return files
+
+
+def run_clang_tidy(
+    clang_tidy: str, build_dir: Path, file: Path
+) -> tuple[Path, int, str]:
+    """clang-tidy on \\a file from \\a build_dir: its exit code and output."""
+    result = subprocess.run(
+        [clang_tidy, "-p", str(build_dir), "--quiet", str(file)],
+        cwd=build_dir,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    # clang-tidy counts the warnings it suppressed (third-party headers,
+    # checks that are off) even with --quiet; only the findings matter.
+    output = "\n".join(
+        line
+        for line in (result.stdout + result.stderr).splitlines()
+        if not SUPPRESSED.match(line)
+    )
+    return file, result.returncode, output
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--build-dir", required=True, type=Path)
+    parser.add_argument("--base", required=True)
+    parser.add_argument("--head", required=True)
+    parser.add_argument("--clang-tidy", default="clang-tidy")
+    parser.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
+    args = parser.parse_args()
+
+    root = Path(git("rev-parse", "--show-toplevel").strip())
+    build_dir = args.build_dir.resolve()
+    files = changed_files(args.base, args.head)
+    print(f"{len(files)} changed files")
+
+    reason = global_change(files)
+    if reason is not None:
+        print(f"{reason} changed: clang-tidy analyzes every file")
+        sys.stdout.flush()
+        return subprocess.run(
+            ["cmake", "--build", str(build_dir)], check=False
+        ).returncode
+
+    headers = {file for file in files if Path(file).suffix in HEADER_SUFFIXES}
+    sources = {file for file in files if Path(file).suffix in SOURCE_SUFFIXES}
+    if headers:
+        including, seen = affected_sources(headers, includes_by_file(root))
+        sources |= including
+        print(f"{len(headers)} changed headers, included by "
+              f"{len(seen) - len(headers)} more headers and "
+              f"{len(including)} source files")
+
+    compiled = compiled_files(build_dir)
+    selected = sorted(
+        path for path in ((root / file).resolve() for file in sources)
+        if path in compiled
+    )
+    if not selected:
+        print("No compiled file is affected: nothing to analyze")
+        return 0
+    print(f"clang-tidy analyzes {len(selected)} files")
+    sys.stdout.flush()
+
+    failed = 0
+    with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
+        futures = [
+            pool.submit(run_clang_tidy, args.clang_tidy, build_dir, file)
+            for file in selected
+        ]
+        for future in concurrent.futures.as_completed(futures):
+            file, code, output = future.result()
+            relative = file.relative_to(root)
+            if code != 0:
+                failed += 1
+                print(f"::group::FAILED {relative}")
+            else:
+                print(f"::group::{relative}")
+            if output.strip():
+                print(output.strip())
+            print("::endgroup::")
+            sys.stdout.flush()
+
+    if failed:
+        print(f"clang-tidy failed on {failed} of {len(selected)} files")
+        return 1
+    print(f"clang-tidy: {len(selected)} files clean")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
