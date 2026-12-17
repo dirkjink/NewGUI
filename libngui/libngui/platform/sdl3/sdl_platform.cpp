@@ -1712,8 +1712,8 @@ std::expected<std::unique_ptr<SdlPlatform>, Error> SdlPlatform::create() {
   std::unique_ptr<SdlPlatform> platform(new SdlPlatform());
   platform->data_->main_thread = std::this_thread::get_id();
   // Phase G on request, until it is the default
-  if (ngui::details::environment_variable("NGUI_RENDERER").value_or("") ==
-      "gpu") {
+  static constexpr std::array<std::string_view, 2> renderers = {"cpu", "gpu"};
+  if (ngui::details::environment_choice("NGUI_RENDERER", renderers) == 1U) {
     platform->data_->gpu_wanted = true;
   }
   platform->data_->wake_event = SDL_RegisterEvents(1);

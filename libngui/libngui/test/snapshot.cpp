@@ -7,6 +7,7 @@
 #include <libngui/test/snapshot.hpp>
 
 #include <libngui/error.hpp>
+#include <libngui/private/environment.hpp>
 #include <libngui/test/image.hpp>
 #include <libngui/test/image_compare.hpp>
 #include <libngui/test/private/report.hpp>
@@ -143,33 +144,12 @@ SnapshotResult failed(const std::string& why,
       .outcome = SnapshotOutcome::failed, .message = message, .report = report};
 }
 
-// A variable of the environment; MSVC deprecates std::getenv() (C4996)
-// in favor of _dupenv_s(), which copies the value.
-std::optional<std::string> environment_variable(const char* name) {
-#ifdef _WIN32
-  char* value = nullptr;
-  std::size_t length = 0;
-  if (_dupenv_s(&value, &length, name) != 0 || value == nullptr) {
-    return std::nullopt;
-  }
-  std::string copy(value);
-  std::free(value);
-  return copy;
-#else
-  const char* value = std::getenv(name);
-  if (value == nullptr) {
-    return std::nullopt;
-  }
-  return std::string(value);
-#endif
-}
-
 }  // namespace
 
 SnapshotSettings SnapshotSettings::from_environment(
     const std::function<std::optional<std::string>(const char*)>& lookup) {
   const auto get = [&](const char* name) {
-    return lookup ? lookup(name) : environment_variable(name);
+    return lookup ? lookup(name) : ngui::details::environment_variable(name);
   };
   SnapshotSettings settings;
   if (const auto directory = get("NGUI_SNAPSHOT_DIR");
@@ -180,9 +160,10 @@ SnapshotSettings SnapshotSettings::from_environment(
       directory && !directory->empty()) {
     settings.report_directory = *directory;
   }
-  if (const auto update = get("NGUI_UPDATE_SNAPSHOTS"); update.has_value()) {
-    settings.update = *update == "1";
-  }
+  // NewGUI's rule for switches (API consistency finding 76): true, yes and
+  // on switch it on as 1 does; an unknown value is warned about
+  settings.update = ngui::details::switch_value("NGUI_UPDATE_SNAPSHOTS",
+                                                get("NGUI_UPDATE_SNAPSHOTS"));
   return settings;
 }
 
