@@ -198,7 +198,7 @@ class LIBNGUI_EXPORT Backend {
   /// \param pixels The image to encode, borrowed for the call.
   /// \return The bytes of the PNG file, or an Error; ErrorCode::not_supported
   /// by default.
-  virtual std::expected<std::vector<std::byte>, Error> encode_png(
+  [[nodiscard]] virtual std::expected<std::vector<std::byte>, Error> encode_png(
       const PixelData& pixels);
 
   /// How the frames begun from now on blend; a surface made for the other way

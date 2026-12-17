@@ -147,9 +147,9 @@ class LIBNGUI_EXPORT PrintService {
   /// \param pages The pages, in order.
   /// \param settings The printer, paper, copies and file to print with.
   /// \return Nothing on success, or the error as above.
-  virtual std::expected<void, Error> print(std::string_view job_name,
-                                           std::span<const PrintPage> pages,
-                                           const PrintSettings& settings) = 0;
+  [[nodiscard]] virtual std::expected<void, Error> print(
+      std::string_view job_name, std::span<const PrintPage> pages,
+      const PrintSettings& settings) = 0;
   /// Dots per inch of \a printer, for PrintJob::get_resolution(); 300 by
   /// default.
   /// \param printer The printer's name (PrinterInfo::name).
@@ -203,7 +203,7 @@ class LIBNGUI_EXPORT PrintJob {
   /// \param done Called with whether the user accepted; may be empty.
   /// \return The messenger of the panel's window, or the error of starting
   /// it.
-  std::expected<Messenger, Error> config_page(
+  [[nodiscard]] std::expected<Messenger, Error> config_page(
       std::function<void(bool accepted)> done = nullptr);
   /// As config_page() with the print panel: the printers of the print service,
   /// the file for one that writes files, copies, all pages or a range.
@@ -211,13 +211,13 @@ class LIBNGUI_EXPORT PrintJob {
   /// \param done Called with whether the user accepted; may be empty.
   /// \return The messenger of the panel's window; ErrorCode::not_supported
   /// without a print service, or the error of starting it.
-  std::expected<Messenger, Error> config_job(
+  [[nodiscard]] std::expected<Messenger, Error> config_job(
       std::function<void(bool accepted)> done = nullptr);
 
   /// Starts the job without pages. not_supported without a print service,
   /// not_found if it has no printer of the settings' name.
   /// \return Nothing on success, or the error as above.
-  std::expected<void, Error> begin_job();
+  [[nodiscard]] std::expected<void, Error> begin_job();
   /// Draws \a rect of \a view (its coordinates) and its children on the current
   /// page, the top left corner at \a where (points from printable_rect()'s top
   /// left). On the view's window thread. invalid_argument without a begun job,
@@ -227,8 +227,8 @@ class LIBNGUI_EXPORT PrintJob {
   /// \param where Where the top left corner of \a rect goes, in points from
   /// printable_rect()'s top left.
   /// \return Nothing on success; ErrorCode::invalid_argument as above.
-  std::expected<void, Error> draw_view(View* view, gfx::Rect rect,
-                                       gfx::Point where);
+  [[nodiscard]] std::expected<void, Error> draw_view(View* view, gfx::Rect rect,
+                                                     gfx::Point where);
   /// As draw_view() for \a area of a DisplayList, from any thread.
   /// \param list The list to draw, shared; the job keeps it until it is over.
   /// \param area The part of \a list to draw, in its logical pixels.
@@ -237,15 +237,16 @@ class LIBNGUI_EXPORT PrintJob {
   /// \return Nothing on success; ErrorCode::invalid_argument without a begun
   /// job, for a nullptr \a list, an empty or not finite \a area or a not
   /// finite \a where.
-  std::expected<void, Error> draw_list(gfx::DisplayListRef list, gfx::Rect area,
-                                       gfx::Point where);
+  [[nodiscard]] std::expected<void, Error> draw_list(gfx::DisplayListRef list,
+                                                     gfx::Rect area,
+                                                     gfx::Point where);
   /// Ends the current page; the next drawing starts a new one.
   void spool_page();
   /// Ends the current page and prints the job; it is over then.
   /// invalid_argument without a begun job or without pages, else what the
   /// service reports.
   /// \return Nothing on success, or the error as above.
-  std::expected<void, Error> commit_job();
+  [[nodiscard]] std::expected<void, Error> commit_job();
   /// Drops the job and its pages.
   void cancel_job();
   /// Whether the job is begun and not canceled, committed or failed.
@@ -291,7 +292,7 @@ class LIBNGUI_EXPORT PrintJob {
  private:
   struct Data;
 
-  static std::expected<Messenger, Error> show_panel(
+  [[nodiscard]] static std::expected<Messenger, Error> show_panel(
       std::unique_ptr<Window> panel);
 
   std::unique_ptr<Data> data_;

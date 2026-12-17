@@ -62,7 +62,8 @@ class LIBNGUI_EXPORT ImageRegistry {
   /// \param pixels The pixels to copy; the registry keeps no reference to them.
   /// \return The new handle, whose one reference belongs to the caller, or
   /// ErrorCode::invalid_argument if \a pixels is not valid.
-  std::expected<ImageHandle, Error> add(const extension::PixelData& pixels);
+  [[nodiscard]] std::expected<ImageHandle, Error> add(
+      const extension::PixelData& pixels);
   /// Adds a reference; false (and nothing changes) for an unknown handle.
   /// \param image The handle to add a reference to.
   /// \return true if the reference was added, false for an unknown handle.

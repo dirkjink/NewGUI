@@ -236,7 +236,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// \param backend The backend, taken over.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a backend is
   /// nullptr or the window has drawn a frame already.
-  std::expected<void, Error> use_backend(
+  [[nodiscard]] std::expected<void, Error> use_backend(
       std::unique_ptr<gfx::extension::Backend> backend);
 
   // Views
@@ -252,7 +252,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// \param child The child to remove.
   /// \return The removed view, now owned by the caller; nullptr if \a child is
   /// not a child of the root view.
-  std::unique_ptr<View> remove_child(View* child);
+  [[nodiscard]] std::unique_ptr<View> remove_child(View* child);
   /// The children of the root view.
   /// \return The number of direct children of the root view.
   std::int32_t count_children() const;
@@ -298,7 +298,8 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// \param id The look's id, e.g. "be"; empty to go back to the current one.
   /// \return Nothing on success; ErrorCode::not_found or
   /// ErrorCode::not_supported as above.
-  std::expected<void, Error> set_control_look(std::string_view id);
+  [[nodiscard]] std::expected<void, Error> set_control_look(
+      std::string_view id);
   /// The button Enter invokes, or nullptr; while the focus is in a popup, Enter
   /// goes to the focus.
   /// \return The default button, owned by its parent; nullptr if none.
@@ -470,7 +471,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// all windows.
   /// \return Nothing on success; ErrorCode::invalid_argument or
   /// ErrorCode::not_supported as above.
-  std::expected<void, Error> send_behind(const Messenger& window);
+  [[nodiscard]] std::expected<void, Error> send_behind(const Messenger& window);
   /// Brings it to the front with the focus (Haiku: false gives the focus away;
   /// NewGUI: does nothing).
   /// \param active true to bring it to the front; false does nothing.
@@ -516,12 +517,14 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// window.
   /// \param window A messenger to the window to add.
   /// \return Nothing on success; ErrorCode::invalid_argument as above.
-  std::expected<void, Error> add_to_subset(const Messenger& window);
+  [[nodiscard]] std::expected<void, Error> add_to_subset(
+      const Messenger& window);
   /// Takes \a window out of its subset; invalid_argument if it is not in it.
   /// \param window A messenger to the window to take out.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a window is
   /// not in the subset.
-  std::expected<void, Error> remove_from_subset(const Messenger& window);
+  [[nodiscard]] std::expected<void, Error> remove_from_subset(
+      const Messenger& window);
 
   /// The DisplayList of the last frame (for screenshots, specification 19.1);
   /// nullptr before the first.
@@ -562,14 +565,16 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// window in the window system's frame.
   /// \param settings The settings; only the float "tab location" is read.
   /// \return Nothing on success; ErrorCode::not_supported as above.
-  std::expected<void, Error> set_decorator_settings(const Message& settings);
+  [[nodiscard]] std::expected<void, Error> set_decorator_settings(
+      const Message& settings);
   /// The rect "tab frame" (on the desktop, as Haiku's), float "border width"
   /// and float "tab location" of the frame NewGUI draws, added to \a settings.
   /// not_supported for a window in the window system's frame.
   /// \param settings The message to add the fields to.
   /// \return Nothing on success; ErrorCode::not_supported as above,
   /// ErrorCode::invalid_argument if \a settings is nullptr.
-  std::expected<void, Error> get_decorator_settings(Message* settings) const;
+  [[nodiscard]] std::expected<void, Error> get_decorator_settings(
+      Message* settings) const;
   /// Keeps the alignment for get_window_alignment(); it does not move or size
   /// the window, as Haiku's app_server does not either. invalid_argument for a
   /// negative step or an offset not below its step.
@@ -583,7 +588,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// \param height The step of the height; 0 for none.
   /// \param height_offset The offset of the height.
   /// \return Nothing on success; ErrorCode::invalid_argument as above.
-  std::expected<void, Error> set_window_alignment(
+  [[nodiscard]] std::expected<void, Error> set_window_alignment(
       WindowAlignment mode, std::int32_t h, std::int32_t h_offset = 0,
       std::int32_t width = 0, std::int32_t width_offset = 0, std::int32_t v = 0,
       std::int32_t v_offset = 0, std::int32_t height = 0,
@@ -714,7 +719,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// tooltip, a drag image), which close with what opened them.
   /// \param view The view open_popup() returned.
   /// \return The view, now owned by the caller; nullptr as above.
-  std::unique_ptr<View> close_popup(View* view);
+  [[nodiscard]] std::unique_ptr<View> close_popup(View* view);
   /// The open popups.
   /// \return The number of open popups, the window's own included.
   std::int32_t count_popups() const;
@@ -777,7 +782,8 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// \param data The message to add the "suites" and "messages" fields to.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a data is
   /// nullptr, or the error of adding a field.
-  std::expected<void, Error> get_supported_suites(Message* data) override;
+  [[nodiscard]] std::expected<void, Error> get_supported_suites(
+      Message* data) override;
 
   // Accessibility (toolkit scope 11.3, ngui/Accessibility.h)
 
@@ -843,7 +849,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   void popup_event(PopupSurface* popup, Message* message);
   void wheel_to_menus(const Message* message);
   View* open_popup_surface(std::unique_ptr<View> view, bool tooltip);
-  std::unique_ptr<View> close_popup_surface(View* view);
+  [[nodiscard]] std::unique_ptr<View> close_popup_surface(View* view);
   void close_popups();
   void mouse_moved_for_tool_tip(gfx::Point screen);
   void mouse_idle_check();
@@ -868,15 +874,15 @@ class LIBNGUI_EXPORT Window : public Looper {
   std::vector<gfx::Rect> surface_areas() const;
   bool draw_main_surface(const gfx::extension::Caps& caps,
                          const text::TextSystem& text);
-  std::expected<gfx::Bitmap, Error> take_snapshot(
+  [[nodiscard]] std::expected<gfx::Bitmap, Error> take_snapshot(
       const SnapshotOptions& options, View* view);
-  std::expected<gfx::Bitmap, Error> capture_frame_now();
-  std::expected<gfx::DisplayListRef, Error> record_display_list(
+  [[nodiscard]] std::expected<gfx::Bitmap, Error> capture_frame_now();
+  [[nodiscard]] std::expected<gfx::DisplayListRef, Error> record_display_list(
       const SnapshotOptions& options, View* view,
       const gfx::extension::Caps& caps, float scale, bool background);
-  std::expected<gfx::DisplayListRef, Error> record_for_export(
+  [[nodiscard]] std::expected<gfx::DisplayListRef, Error> record_for_export(
       const SnapshotOptions& options, View* view);
-  std::expected<gfx::DisplayListRef, Error> record_for_print(
+  [[nodiscard]] std::expected<gfx::DisplayListRef, Error> record_for_print(
       const SnapshotOptions& options, View* view);
   void schedule_update();
   void update_system_menu_bar();
@@ -935,14 +941,18 @@ class LIBNGUI_EXPORT Window : public Looper {
   void on_look_changed(Message* message);
   void on_system_menu_invoked(const Message& message);
   void on_window_activated(const Message& message);
-  std::expected<void, Error> script_active(const Message& message, bool get,
-                                           bool set, Message* reply);
-  std::expected<void, Error> script_frame(const Message& message, bool get,
-                                          bool set, Message* reply);
-  std::expected<void, Error> script_hidden(const Message& message, bool get,
-                                           bool set, Message* reply);
-  std::expected<void, Error> script_title(const Message& message, bool get,
-                                          bool set, Message* reply);
+  [[nodiscard]] std::expected<void, Error> script_active(const Message& message,
+                                                         bool get, bool set,
+                                                         Message* reply);
+  [[nodiscard]] std::expected<void, Error> script_frame(const Message& message,
+                                                        bool get, bool set,
+                                                        Message* reply);
+  [[nodiscard]] std::expected<void, Error> script_hidden(const Message& message,
+                                                         bool get, bool set,
+                                                         Message* reply);
+  [[nodiscard]] std::expected<void, Error> script_title(const Message& message,
+                                                        bool get, bool set,
+                                                        Message* reply);
   void keyboard_navigation();
   View* find_next_navigable(View* focus, ViewFlags flags) const;
   View* find_previous_navigable(View* focus, ViewFlags flags) const;

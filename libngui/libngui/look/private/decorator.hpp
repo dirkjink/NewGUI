@@ -219,7 +219,7 @@ class Decorator : public WindowDecorator {
 
 /// The decorator of the look \a look_id ("be" ...), nullptr for a look without
 /// one (the window system's frame stays).
-std::unique_ptr<Decorator> make_decorator(std::string_view look_id,
-                                          const text::TextSystem& text);
+[[nodiscard]] std::unique_ptr<Decorator> make_decorator(
+    std::string_view look_id, const text::TextSystem& text);
 
 }  // namespace ngui::look::details

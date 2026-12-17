@@ -41,7 +41,7 @@ class SystemAccent {
 /// The system's accent color, \a changed called (on a thread of its own or the
 /// main thread) whenever the user changes it; nullptr where it cannot be asked
 /// (no session bus, say).
-std::unique_ptr<SystemAccent> create_system_accent(
+[[nodiscard]] std::unique_ptr<SystemAccent> create_system_accent(
     SystemAccent::Changed changed);
 
 }  // namespace ngui::platform::details

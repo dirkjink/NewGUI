@@ -134,8 +134,8 @@ class LIBNGUI_EXPORT CheckBox : public Control {
   /// ErrorCode::invalid_argument for an invalid bitmap or, when trimmed, a
   /// fully transparent one, ErrorCode::out_of_memory if no bitmap for the icon
   /// can be made.
-  std::expected<void, Error> set_icon(const gfx::Bitmap* bitmap,
-                                      IconFlags flags = {}) override;
+  [[nodiscard]] std::expected<void, Error> set_icon(
+      const gfx::Bitmap* bitmap, IconFlags flags = {}) override;
 
   /// Role check_box, checked when on, mixed when partly on.
   /// \param info Filled in; nothing happens if it is nullptr.

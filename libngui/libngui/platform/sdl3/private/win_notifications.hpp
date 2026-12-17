@@ -47,7 +47,8 @@ inline constexpr unsigned int notification_icon_message = 0x8001;
 class WinNotifications {
  public:
   /// Adds the icon; not_supported if the shell takes none (no taskbar).
-  static std::expected<std::unique_ptr<WinNotifications>, Error> create();
+  [[nodiscard]] static std::expected<std::unique_ptr<WinNotifications>, Error>
+  create();
   /// Takes the icon away and ends the thread.
   ~WinNotifications();
 

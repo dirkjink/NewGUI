@@ -33,7 +33,7 @@ namespace ngui::test {
 /// surface, ErrorCode::out_of_range if the surface is too large for an
 /// Image.
 LIBNGUI_TESTKIT_EXPORT
-std::expected<Image, Error> render_to_image(
+[[nodiscard]] std::expected<Image, Error> render_to_image(
     gfx::extension::Backend& backend, const gfx::DisplayList& list,
     float scale = 1, const gfx::Color& clear = {1, 1, 1, 1});
 

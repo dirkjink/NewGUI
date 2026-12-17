@@ -54,8 +54,8 @@ class LIBNGUI_SVG_EXPORT LunaSvgRenderer : public gfx::VectorIconRenderer {
   /// size sets the icon's size.
   /// \return Nothing on success; ErrorCode::invalid_argument for another
   /// bitmap, ErrorCode::bad_data for an SVG it cannot draw as described.
-  std::expected<void, Error> render(std::span<const std::uint8_t> icon,
-                                    gfx::Bitmap& result) const override;
+  [[nodiscard]] std::expected<void, Error> render(
+      std::span<const std::uint8_t> icon, gfx::Bitmap& result) const override;
   /// The SVG's width and height (from its view box where it has none); bad_data
   /// for an SVG lunasvg cannot read, without size or with too many `<svg>`
   /// elements.

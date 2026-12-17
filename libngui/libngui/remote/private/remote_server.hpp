@@ -28,22 +28,23 @@ namespace ngui::remote::details {
 bool is_remote_command(std::uint32_t what);
 
 // A new token: 64 hexadecimal digits from the system's random source.
-std::expected<std::string, Error> new_token();
+[[nodiscard]] std::expected<std::string, Error> new_token();
 
 // Makes the token file \a path (replacing an old one) readable by the user
 // only: mode 0600, on Windows an access list with only the user.
-std::expected<void, Error> write_token(const std::filesystem::path& path,
-                                       std::string_view token);
+[[nodiscard]] std::expected<void, Error> write_token(
+    const std::filesystem::path& path, std::string_view token);
 
 // The token in \a path; not_found without the file, bad_data unless it holds
 // exactly a token's 64 characters.
-std::expected<std::string, Error> read_token(const std::filesystem::path& path);
+[[nodiscard]] std::expected<std::string, Error> read_token(
+    const std::filesystem::path& path);
 
 class RemoteServer {
  public:
   // Listens at \a path and passes requests to \a application.
-  static std::expected<std::unique_ptr<RemoteServer>, Error> start(
-      const std::filesystem::path& path, const Messenger& application);
+  [[nodiscard]] static std::expected<std::unique_ptr<RemoteServer>, Error>
+  start(const std::filesystem::path& path, const Messenger& application);
   ~RemoteServer();
   RemoteServer(const RemoteServer&) = delete;
   RemoteServer& operator=(const RemoteServer&) = delete;
@@ -59,7 +60,7 @@ class RemoteServer {
   void run();
   bool welcome(Socket& connection);
   void serve(Socket& connection);
-  std::expected<Message, Error> ask_application(Message request);
+  [[nodiscard]] std::expected<Message, Error> ask_application(Message request);
 
   std::filesystem::path path_;
   std::string token_;

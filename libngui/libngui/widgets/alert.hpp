@@ -140,7 +140,7 @@ class LIBNGUI_EXPORT Alert : public Window {
   /// \return The messenger of the alert's looper; ErrorCode::invalid_argument
   /// if \a alert is nullptr or has no buttons, or the error of starting its
   /// looper.
-  static std::expected<Messenger, Error> go(
+  [[nodiscard]] static std::expected<Messenger, Error> go(
       std::unique_ptr<Alert> alert, std::unique_ptr<Invoker> invoker = nullptr);
   /// The same with a callback; \a done runs on the alert's thread, so send a
   /// message to reach a window.
@@ -149,7 +149,7 @@ class LIBNGUI_EXPORT Alert : public Window {
   /// \return The messenger of the alert's looper; ErrorCode::invalid_argument
   /// if \a alert is nullptr or has no buttons, or the error of starting its
   /// looper.
-  static std::expected<Messenger, Error> go(
+  [[nodiscard]] static std::expected<Messenger, Error> go(
       std::unique_ptr<Alert> alert,
       std::function<void(std::int32_t which)> done);
 
@@ -191,12 +191,12 @@ class LIBNGUI_EXPORT Alert : public Window {
   void init(std::string_view text, std::string_view button1,
             std::string_view button2, std::string_view button3,
             ButtonWidth width, ButtonSpacing spacing, AlertType type);
-  static std::unique_ptr<Button> create_button(std::int32_t which,
-                                               std::string_view label);
+  [[nodiscard]] static std::unique_ptr<Button> create_button(
+      std::int32_t which, std::string_view label);
   void create_type_icon();
   void prepare(const gfx::Rect* parent_frame);
   gfx::Point position_in(const gfx::Rect& frame) const;
-  static std::expected<Messenger, Error> show_alert(
+  [[nodiscard]] static std::expected<Messenger, Error> show_alert(
       std::unique_ptr<Alert> alert);
 
   View* icon_view_ = nullptr;

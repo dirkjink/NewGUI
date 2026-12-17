@@ -70,10 +70,10 @@ CheckOptions:
   # header (<blend2d.h>, <SheenBidi/SheenBidi.h>, <dbus/dbus.h>,
   # <benchmark/benchmark.h>, <SDL3/SDL.h>).
   misc-include-cleaner.IgnoreHeaders: 'bits/.*;asm-generic/.*;asm/.*;include/private/.*;poll\.h;pngconf\.h;EGL/eglplatform\.h;blend2d\.h;blend2d/.*;SheenBidi/.*;dbus/.*;benchmark/.*;SDL3/.*'
-  # A std::expected may be discarded, as Haiku discards a status_t
-  # (message.add_string(...)): the API leaves it to the caller and does not
-  # declare [[nodiscard]]. The standard functions whose result is the point
-  # (std::remove, empty(), ...) stay checked; (void) discards on purpose.
+  # The API declares [[nodiscard]] on every result that reports failure or
+  # hands over ownership (ADR-137), so the compiler checks those; this check
+  # keeps the standard functions whose result is the point (std::remove,
+  # empty(), ...). (void) discards on purpose.
   bugprone-unused-return-value.CheckedReturnTypes: '::std::error_code;::std::error_condition;::std::errc'
   bugprone-unused-return-value.AllowCastToVoid: true
   readability-identifier-naming.NamespaceCase: lower_case

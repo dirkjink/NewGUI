@@ -126,12 +126,13 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// not in the outline does nothing.
   /// \return \a item, now owned by the caller, deselected and without subitems;
   /// nullptr if it is not in the outline.
-  std::unique_ptr<ListItem> remove_item(ListItem* item) override;
+  [[nodiscard]] std::unique_ptr<ListItem> remove_item(ListItem* item) override;
   /// Takes item \a full_list_index out with its subitems.
   /// \param full_list_index The item's index in the full list, from 0.
   /// \return The item, now owned by the caller, deselected and without subitems
   /// (which are destroyed); nullptr if \a full_list_index is out of range.
-  std::unique_ptr<ListItem> remove_item(std::int32_t full_list_index) override;
+  [[nodiscard]] std::unique_ptr<ListItem> remove_item(
+      std::int32_t full_list_index) override;
   /// Takes \a item out with its subitems and gives them all back, as
   /// ColumnListView::remove_row() gives a row back with its subrows (NewGUI;
   /// API consistency finding 50).
@@ -301,7 +302,7 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// \return Nothing on success; for expand and collapse ErrorCode::not_found
   /// for an index out of range and ErrorCode::not_supported for an item without
   /// subitems; otherwise ListView's answer.
-  std::expected<void, Error> perform_accessible_item_action(
+  [[nodiscard]] std::expected<void, Error> perform_accessible_item_action(
       std::int32_t index, accessibility::AccessibleAction action,
       const Message& data) override;
 
@@ -358,9 +359,9 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
                   int (*compare)(const ListItem*, const ListItem*));
   void restructure();
   void order_visible_items();
-  std::unique_ptr<ListItem> take_item(ListItem* item,
-                                      std::int32_t full_list_index);
-  std::vector<std::unique_ptr<ListItem>> take_subtree(
+  [[nodiscard]] std::unique_ptr<ListItem> take_item(
+      ListItem* item, std::int32_t full_list_index);
+  [[nodiscard]] std::vector<std::unique_ptr<ListItem>> take_subtree(
       ListItem* item, std::int32_t full_list_index);
   ListItem* superitem_for_index(std::int32_t full_list_index,
                                 std::uint32_t level,
@@ -368,7 +369,7 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   std::int32_t find_previous_visible_index(std::int32_t full_list_index) const;
   bool items_under_setup(ListItem* super_item, std::int32_t& start_index,
                          std::uint32_t& base_level) const;
-  std::unique_ptr<ListItem> take_hidden(ListItem* item);
+  [[nodiscard]] std::unique_ptr<ListItem> take_hidden(ListItem* item);
   void on_right_arrow(std::int32_t current_sel);
   void on_left_arrow(std::int32_t current_sel);
   void show_subitems(ListItem* item, std::int32_t full_list_index,

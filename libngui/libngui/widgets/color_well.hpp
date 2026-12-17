@@ -161,7 +161,7 @@ class LIBNGUI_EXPORT ColorWell : public Control {
   /// set_value while the well is disabled, ErrorCode::invalid_argument for a
   /// set_value without a "value" of the form "#rrggbb", otherwise the result of
   /// Control::perform_accessible_action().
-  std::expected<void, Error> perform_accessible_action(
+  [[nodiscard]] std::expected<void, Error> perform_accessible_action(
       accessibility::AccessibleAction action, const Message& data) override;
 
  protected:

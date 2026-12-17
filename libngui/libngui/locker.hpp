@@ -73,7 +73,7 @@ class LIBNGUI_EXPORT Locker {
   /// \return Nothing once the calling thread holds the lock (at once if it held
   /// it already); ErrorCode::timed_out if another thread held it for all of
   /// \a timeout.
-  std::expected<void, Error> lock_with_timeout(
+  [[nodiscard]] std::expected<void, Error> lock_with_timeout(
       std::chrono::microseconds timeout);
   /// Releases one level; the lock is free when every lock() is matched.
   void unlock();

@@ -114,7 +114,8 @@ class LIBNGUI_EXPORT Control : public View, public Invoker {
   /// nullptr for message().
   /// \return Nothing on success; ErrorCode::invalid_argument if there is no
   /// message to send, or the error of Invoker::invoke().
-  std::expected<void, Error> invoke(const Message* message = nullptr) override;
+  [[nodiscard]] std::expected<void, Error> invoke(
+      const Message* message = nullptr) override;
   /// Scripting: gets and sets "Enabled", "Label" and "Value"; otherwise as
   /// BView's.
   /// \param message The message to handle; owned by the looper, not nullptr.
@@ -134,7 +135,8 @@ class LIBNGUI_EXPORT Control : public View, public Invoker {
   /// \param data The message to add the "suites" and "messages" fields to.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a data is
   /// nullptr, or the error of adding a field.
-  std::expected<void, Error> get_supported_suites(Message* data) override;
+  [[nodiscard]] std::expected<void, Error> get_supported_suites(
+      Message* data) override;
 
   /// Haiku's SetIcon(): a copy of \a bitmap as the icon (nullptr: none),
   /// prepared by \a flags (trimmed, with derived active and disabled bitmaps);
@@ -146,8 +148,8 @@ class LIBNGUI_EXPORT Control : public View, public Invoker {
   /// \return Nothing on success; ErrorCode::invalid_argument for an invalid
   /// bitmap or, when trimmed, a fully transparent one;
   /// ErrorCode::out_of_memory if no bitmap for the icon can be made.
-  virtual std::expected<void, Error> set_icon(const gfx::Bitmap* bitmap,
-                                              IconFlags flags = {});
+  [[nodiscard]] virtual std::expected<void, Error> set_icon(
+      const gfx::Bitmap* bitmap, IconFlags flags = {});
   /// One of the icon's bitmaps: a copy of \a bitmap, converted to rgba32
   /// (nullptr: none).
   /// \param bitmap The bitmap to copy, which stays the caller's; nullptr
@@ -156,9 +158,8 @@ class LIBNGUI_EXPORT Control : public View, public Invoker {
   /// \param disabled true for the bitmap drawn while the control is disabled.
   /// \return Nothing on success; ErrorCode::invalid_argument for an invalid
   /// bitmap, ErrorCode::out_of_memory if the copy cannot be made.
-  std::expected<void, Error> set_icon_bitmap(const gfx::Bitmap* bitmap,
-                                             IconState which,
-                                             bool disabled = false);
+  [[nodiscard]] std::expected<void, Error> set_icon_bitmap(
+      const gfx::Bitmap* bitmap, IconState which, bool disabled = false);
   /// One of the icon's bitmaps, nullptr if there is none.
   /// \param which The state the bitmap is drawn in.
   /// \param disabled true for the bitmap drawn while the control is disabled.
@@ -179,7 +180,7 @@ class LIBNGUI_EXPORT Control : public View, public Invoker {
   /// \return Nothing on success; ErrorCode::not_supported for click while the
   /// control is disabled, otherwise the result of
   /// View::perform_accessible_action().
-  std::expected<void, Error> perform_accessible_action(
+  [[nodiscard]] std::expected<void, Error> perform_accessible_action(
       accessibility::AccessibleAction action, const Message& data) override;
 
  protected:

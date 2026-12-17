@@ -122,7 +122,7 @@ class LIBNGUI_EXPORT Tab {
   friend class TabView;
 
   look::BorderFlags borders(View* owner, gfx::Rect frame) const;
-  std::unique_ptr<View> take_view();
+  [[nodiscard]] std::unique_ptr<View> take_view();
 
   bool enabled_ = true;
   bool selected_ = false;
@@ -256,7 +256,7 @@ class LIBNGUI_EXPORT TabView : public View {
   /// \param tab_index The tab's index, from 0.
   /// \return The tab, which owns its view again; nullptr for an index out of
   /// range.
-  virtual std::unique_ptr<Tab> remove_tab(std::int32_t tab_index);
+  [[nodiscard]] virtual std::unique_ptr<Tab> remove_tab(std::int32_t tab_index);
   /// Tab \a index, or nullptr.
   /// \param index The tab's index, from 0.
   /// \return The tab, owned by the tab view; nullptr for an index out of range.
@@ -331,7 +331,7 @@ class LIBNGUI_EXPORT TabView : public View {
   /// range,
   /// ErrorCode::not_supported for a disabled tab, otherwise the result of
   /// View::perform_accessible_item_action().
-  std::expected<void, Error> perform_accessible_item_action(
+  [[nodiscard]] std::expected<void, Error> perform_accessible_item_action(
       std::int32_t index, accessibility::AccessibleAction action,
       const Message& data) override;
 

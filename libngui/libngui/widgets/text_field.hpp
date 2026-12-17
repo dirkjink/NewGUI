@@ -161,7 +161,8 @@ class LIBNGUI_EXPORT TextField : public Control {
   /// \param data The message to add the "suites" and "messages" fields to.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a data is
   /// nullptr, or the error of adding a field.
-  std::expected<void, Error> get_supported_suites(Message* data) override;
+  [[nodiscard]] std::expected<void, Error> get_supported_suites(
+      Message* data) override;
 
   void get_preferred_size(float* width, float* height) override;
   void resize_to_preferred() override;
@@ -178,10 +179,11 @@ class LIBNGUI_EXPORT TextField : public Control {
   /// An item for the label, beside create_text_view_layout_item(); created once
   /// while it lives, else nullptr.
   /// \return The item, owned by the caller; nullptr while an earlier one lives.
-  std::unique_ptr<layout::LayoutItem> create_label_layout_item();
+  [[nodiscard]] std::unique_ptr<layout::LayoutItem> create_label_layout_item();
   /// An item for the field, unlimited in width.
   /// \return The item, owned by the caller; nullptr while an earlier one lives.
-  std::unique_ptr<layout::LayoutItem> create_text_view_layout_item();
+  [[nodiscard]] std::unique_ptr<layout::LayoutItem>
+  create_text_view_layout_item();
 
   // Accessibility
 
@@ -206,7 +208,7 @@ class LIBNGUI_EXPORT TextField : public Control {
   /// disabled or for set_value if the text cannot be edited,
   /// ErrorCode::invalid_argument for set_value without "value", or the text
   /// view's error.
-  std::expected<void, Error> perform_accessible_action(
+  [[nodiscard]] std::expected<void, Error> perform_accessible_action(
       accessibility::AccessibleAction action, const Message& data) override;
 
  protected:

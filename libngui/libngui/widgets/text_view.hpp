@@ -421,7 +421,7 @@ class LIBNGUI_EXPORT TextView : public View {
   /// The runs of flattened \a data; bad_data if it is not in that format.
   /// \param data The flattened bytes.
   /// \return The runs; ErrorCode::bad_data for a wrong header or data cut off.
-  static std::expected<TextRunArray, Error> unflatten_run_array(
+  [[nodiscard]] static std::expected<TextRunArray, Error> unflatten_run_array(
       std::span<const std::byte> data);
 
   /// The line of \a offset.
@@ -633,7 +633,7 @@ class LIBNGUI_EXPORT TextView : public View {
   /// \return Nothing on success; ErrorCode::invalid_argument without "value" or
   /// for a position that does not exist, ErrorCode::not_supported if the view
   /// cannot be edited or selected for the action; other actions as View's.
-  std::expected<void, Error> perform_accessible_action(
+  [[nodiscard]] std::expected<void, Error> perform_accessible_action(
       accessibility::AccessibleAction action, const Message& data) override;
   /// Its text as text runs, for its node or the node of a control it is part
   /// of: a run per line, or per 255 characters of a long one, with the line
@@ -835,9 +835,10 @@ class LIBNGUI_EXPORT TextView : public View {
   [[nodiscard]] float text_width() const;
   [[nodiscard]] float full_text_height() const;
   [[nodiscard]] static float uneditable_tint();
-  std::expected<void, Error> replace_accessible_text(
+  [[nodiscard]] std::expected<void, Error> replace_accessible_text(
       accessibility::AccessibleAction action, const Message& data);
-  std::expected<void, Error> select_accessible_text(const Message& data);
+  [[nodiscard]] std::expected<void, Error> select_accessible_text(
+      const Message& data);
 
   std::string text_;
   text::TextLayout layout_;

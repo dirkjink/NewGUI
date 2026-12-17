@@ -227,13 +227,13 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::not_found if there is nobody to
   /// answer or the sender stopped waiting, ErrorCode::invalid_argument if it
   /// was answered already, or the error of sending the reply.
-  std::expected<void, Error> send_reply(const Message& reply);
+  [[nodiscard]] std::expected<void, Error> send_reply(const Message& reply);
   /// As above, with an empty reply of \a command.
   /// \param command The reply's `what`.
   /// \return Nothing on success; ErrorCode::not_found if there is nobody to
   /// answer or the sender stopped waiting, ErrorCode::invalid_argument if it
   /// was answered already, or the error of sending the reply.
-  std::expected<void, Error> send_reply(std::uint32_t command);
+  [[nodiscard]] std::expected<void, Error> send_reply(std::uint32_t command);
 
   // Specifiers (scripting, specification 20.7)
 
@@ -242,14 +242,15 @@ class LIBNGUI_EXPORT Message {
   /// \param property The property it names; not empty.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a property is
   /// empty, ErrorCode::bad_type if the field "specifiers" holds another type.
-  std::expected<void, Error> add_specifier(std::string_view property);
+  [[nodiscard]] std::expected<void, Error> add_specifier(
+      std::string_view property);
   /// Adds an index_specifier: item \a index of \a property.
   /// \param property The property it names; not empty.
   /// \param index The item's index.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a property is
   /// empty, ErrorCode::bad_type if the field "specifiers" holds another type.
-  std::expected<void, Error> add_specifier(std::string_view property,
-                                           std::int32_t index);
+  [[nodiscard]] std::expected<void, Error> add_specifier(
+      std::string_view property, std::int32_t index);
   /// Adds a range_specifier: \a range items of \a property from \a index on;
   /// invalid_argument for a negative range.
   /// \param property The property it names; not empty.
@@ -258,28 +259,29 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::invalid_argument if \a range is
   /// negative or \a property empty, ErrorCode::bad_type if the field
   /// "specifiers" holds another type.
-  std::expected<void, Error> add_specifier(std::string_view property,
-                                           std::int32_t index,
-                                           std::int32_t range);
+  [[nodiscard]] std::expected<void, Error> add_specifier(
+      std::string_view property, std::int32_t index, std::int32_t range);
   /// Adds a name_specifier: the item \a name of \a property.
   /// \param property The property it names; not empty.
   /// \param name The item's name.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a property is
   /// empty, ErrorCode::bad_type if the field "specifiers" holds another type.
-  std::expected<void, Error> add_specifier(std::string_view property,
-                                           std::string_view name);
+  [[nodiscard]] std::expected<void, Error> add_specifier(
+      std::string_view property, std::string_view name);
   /// Adds \a specifier as it is, e.g. of a form of the application's; it
   /// becomes the current one.
   /// \param specifier The specifier: its form as `what`, "property" and the
   /// form's fields; a copy is added.
   /// \return Nothing on success; ErrorCode::bad_type if the field "specifiers"
   /// holds another type.
-  std::expected<void, Error> add_specifier(const Message& specifier);
+  [[nodiscard]] std::expected<void, Error> add_specifier(
+      const Message& specifier);
   /// Makes specifier \a index the current one; out_of_range if there is none.
   /// \param index The specifier's index in the field "specifiers", from 0.
   /// \return Nothing on success; ErrorCode::out_of_range if there is no
   /// specifier \a index.
-  std::expected<void, Error> set_current_specifier(std::int32_t index);
+  [[nodiscard]] std::expected<void, Error> set_current_specifier(
+      std::int32_t index);
   /// The current specifier, for a handler resolving it. bad_script_syntax if
   /// the message was not delivered, has no current specifier (all popped) or
   /// the specifier names no property.
@@ -299,7 +301,7 @@ class LIBNGUI_EXPORT Message {
   /// left.
   /// \return Nothing on success; ErrorCode::invalid_argument if the message was
   /// not delivered or no specifier is left.
-  std::expected<void, Error> pop_specifier();
+  [[nodiscard]] std::expected<void, Error> pop_specifier();
 
   // Fields
 
@@ -337,21 +339,21 @@ class LIBNGUI_EXPORT Message {
   /// \param name The field's name.
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name.
-  std::expected<void, Error> remove_name(std::string_view name);
+  [[nodiscard]] std::expected<void, Error> remove_name(std::string_view name);
   /// Removes item \a index; the field goes with its last item.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::out_of_range if it has no item \a index.
-  std::expected<void, Error> remove_data(std::string_view name,
-                                         std::int32_t index = 0);
+  [[nodiscard]] std::expected<void, Error> remove_data(std::string_view name,
+                                                       std::int32_t index = 0);
   /// Renames a field; invalid_argument if \a new_name is empty or taken.
   /// \param old_name The field's current name.
   /// \param new_name Its new name; not empty and not taken by another field.
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a old_name, ErrorCode::invalid_argument if \a new_name is empty or taken.
-  std::expected<void, Error> rename(std::string_view old_name,
-                                    std::string_view new_name);
+  [[nodiscard]] std::expected<void, Error> rename(std::string_view old_name,
+                                                  std::string_view new_name);
 
   // Typed items
 
@@ -362,7 +364,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The bool to append.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a name is
   /// empty, ErrorCode::bad_type if the field holds another type.
-  std::expected<void, Error> add_bool(std::string_view name, bool value);
+  [[nodiscard]] std::expected<void, Error> add_bool(std::string_view name,
+                                                    bool value);
   /// Item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -381,7 +384,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The new bool.
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type.
-  std::expected<void, Error> replace_bool(std::string_view name, bool value);
+  [[nodiscard]] std::expected<void, Error> replace_bool(std::string_view name,
+                                                        bool value);
   /// Replaces item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -389,8 +393,9 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type,
   /// ErrorCode::out_of_range if it has no item \a index.
-  std::expected<void, Error> replace_bool(std::string_view name,
-                                          std::int32_t index, bool value);
+  [[nodiscard]] std::expected<void, Error> replace_bool(std::string_view name,
+                                                        std::int32_t index,
+                                                        bool value);
   /// Whether field \a name holds a bool at \a index.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -405,7 +410,8 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::invalid_argument if the field is
   /// added and \a name is empty, ErrorCode::bad_type if field \a name
   /// holds another type.
-  std::expected<void, Error> set_bool(std::string_view name, bool value);
+  [[nodiscard]] std::expected<void, Error> set_bool(std::string_view name,
+                                                    bool value);
 
   // Int8
 
@@ -414,7 +420,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The int8 to append.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a name is
   /// empty, ErrorCode::bad_type if the field holds another type.
-  std::expected<void, Error> add_int8(std::string_view name, std::int8_t value);
+  [[nodiscard]] std::expected<void, Error> add_int8(std::string_view name,
+                                                    std::int8_t value);
   /// Item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -434,8 +441,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The new int8.
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type.
-  std::expected<void, Error> replace_int8(std::string_view name,
-                                          std::int8_t value);
+  [[nodiscard]] std::expected<void, Error> replace_int8(std::string_view name,
+                                                        std::int8_t value);
   /// Replaces item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -443,9 +450,9 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type,
   /// ErrorCode::out_of_range if it has no item \a index.
-  std::expected<void, Error> replace_int8(std::string_view name,
-                                          std::int32_t index,
-                                          std::int8_t value);
+  [[nodiscard]] std::expected<void, Error> replace_int8(std::string_view name,
+                                                        std::int32_t index,
+                                                        std::int8_t value);
   /// Whether field \a name holds an int8 at \a index.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -460,7 +467,8 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::invalid_argument if the field is
   /// added and \a name is empty, ErrorCode::bad_type if field \a name
   /// holds another type.
-  std::expected<void, Error> set_int8(std::string_view name, std::int8_t value);
+  [[nodiscard]] std::expected<void, Error> set_int8(std::string_view name,
+                                                    std::int8_t value);
 
   // uint8
 
@@ -469,8 +477,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The uint8 to append.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a name is
   /// empty, ErrorCode::bad_type if the field holds another type.
-  std::expected<void, Error> add_uint8(std::string_view name,
-                                       std::uint8_t value);
+  [[nodiscard]] std::expected<void, Error> add_uint8(std::string_view name,
+                                                     std::uint8_t value);
   /// Item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -490,8 +498,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The new uint8.
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type.
-  std::expected<void, Error> replace_uint8(std::string_view name,
-                                           std::uint8_t value);
+  [[nodiscard]] std::expected<void, Error> replace_uint8(std::string_view name,
+                                                         std::uint8_t value);
   /// Replaces item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -499,9 +507,9 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type,
   /// ErrorCode::out_of_range if it has no item \a index.
-  std::expected<void, Error> replace_uint8(std::string_view name,
-                                           std::int32_t index,
-                                           std::uint8_t value);
+  [[nodiscard]] std::expected<void, Error> replace_uint8(std::string_view name,
+                                                         std::int32_t index,
+                                                         std::uint8_t value);
   /// Whether field \a name holds a uint8 at \a index.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -516,8 +524,8 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::invalid_argument if the field is
   /// added and \a name is empty, ErrorCode::bad_type if field \a name
   /// holds another type.
-  std::expected<void, Error> set_uint8(std::string_view name,
-                                       std::uint8_t value);
+  [[nodiscard]] std::expected<void, Error> set_uint8(std::string_view name,
+                                                     std::uint8_t value);
 
   // Int16
 
@@ -526,8 +534,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The int16 to append.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a name is
   /// empty, ErrorCode::bad_type if the field holds another type.
-  std::expected<void, Error> add_int16(std::string_view name,
-                                       std::int16_t value);
+  [[nodiscard]] std::expected<void, Error> add_int16(std::string_view name,
+                                                     std::int16_t value);
   /// Item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -547,8 +555,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The new int16.
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type.
-  std::expected<void, Error> replace_int16(std::string_view name,
-                                           std::int16_t value);
+  [[nodiscard]] std::expected<void, Error> replace_int16(std::string_view name,
+                                                         std::int16_t value);
   /// Replaces item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -556,9 +564,9 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type,
   /// ErrorCode::out_of_range if it has no item \a index.
-  std::expected<void, Error> replace_int16(std::string_view name,
-                                           std::int32_t index,
-                                           std::int16_t value);
+  [[nodiscard]] std::expected<void, Error> replace_int16(std::string_view name,
+                                                         std::int32_t index,
+                                                         std::int16_t value);
   /// Whether field \a name holds an int16 at \a index.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -573,8 +581,8 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::invalid_argument if the field is
   /// added and \a name is empty, ErrorCode::bad_type if field \a name
   /// holds another type.
-  std::expected<void, Error> set_int16(std::string_view name,
-                                       std::int16_t value);
+  [[nodiscard]] std::expected<void, Error> set_int16(std::string_view name,
+                                                     std::int16_t value);
 
   // uint16
 
@@ -583,8 +591,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The uint16 to append.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a name is
   /// empty, ErrorCode::bad_type if the field holds another type.
-  std::expected<void, Error> add_uint16(std::string_view name,
-                                        std::uint16_t value);
+  [[nodiscard]] std::expected<void, Error> add_uint16(std::string_view name,
+                                                      std::uint16_t value);
   /// Item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -604,8 +612,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The new uint16.
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type.
-  std::expected<void, Error> replace_uint16(std::string_view name,
-                                            std::uint16_t value);
+  [[nodiscard]] std::expected<void, Error> replace_uint16(std::string_view name,
+                                                          std::uint16_t value);
   /// Replaces item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -613,9 +621,9 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type,
   /// ErrorCode::out_of_range if it has no item \a index.
-  std::expected<void, Error> replace_uint16(std::string_view name,
-                                            std::int32_t index,
-                                            std::uint16_t value);
+  [[nodiscard]] std::expected<void, Error> replace_uint16(std::string_view name,
+                                                          std::int32_t index,
+                                                          std::uint16_t value);
   /// Whether field \a name holds a uint16 at \a index.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -630,8 +638,8 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::invalid_argument if the field is
   /// added and \a name is empty, ErrorCode::bad_type if field \a name
   /// holds another type.
-  std::expected<void, Error> set_uint16(std::string_view name,
-                                        std::uint16_t value);
+  [[nodiscard]] std::expected<void, Error> set_uint16(std::string_view name,
+                                                      std::uint16_t value);
 
   // Int32
 
@@ -640,8 +648,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The int32 to append.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a name is
   /// empty, ErrorCode::bad_type if the field holds another type.
-  std::expected<void, Error> add_int32(std::string_view name,
-                                       std::int32_t value);
+  [[nodiscard]] std::expected<void, Error> add_int32(std::string_view name,
+                                                     std::int32_t value);
   /// Item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -661,8 +669,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The new int32.
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type.
-  std::expected<void, Error> replace_int32(std::string_view name,
-                                           std::int32_t value);
+  [[nodiscard]] std::expected<void, Error> replace_int32(std::string_view name,
+                                                         std::int32_t value);
   /// Replaces item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -670,9 +678,9 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type,
   /// ErrorCode::out_of_range if it has no item \a index.
-  std::expected<void, Error> replace_int32(std::string_view name,
-                                           std::int32_t index,
-                                           std::int32_t value);
+  [[nodiscard]] std::expected<void, Error> replace_int32(std::string_view name,
+                                                         std::int32_t index,
+                                                         std::int32_t value);
   /// Whether field \a name holds an int32 at \a index.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -687,8 +695,8 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::invalid_argument if the field is
   /// added and \a name is empty, ErrorCode::bad_type if field \a name
   /// holds another type.
-  std::expected<void, Error> set_int32(std::string_view name,
-                                       std::int32_t value);
+  [[nodiscard]] std::expected<void, Error> set_int32(std::string_view name,
+                                                     std::int32_t value);
 
   // uint32
 
@@ -697,8 +705,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The uint32 to append.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a name is
   /// empty, ErrorCode::bad_type if the field holds another type.
-  std::expected<void, Error> add_uint32(std::string_view name,
-                                        std::uint32_t value);
+  [[nodiscard]] std::expected<void, Error> add_uint32(std::string_view name,
+                                                      std::uint32_t value);
   /// Item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -718,8 +726,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The new uint32.
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type.
-  std::expected<void, Error> replace_uint32(std::string_view name,
-                                            std::uint32_t value);
+  [[nodiscard]] std::expected<void, Error> replace_uint32(std::string_view name,
+                                                          std::uint32_t value);
   /// Replaces item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -727,9 +735,9 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type,
   /// ErrorCode::out_of_range if it has no item \a index.
-  std::expected<void, Error> replace_uint32(std::string_view name,
-                                            std::int32_t index,
-                                            std::uint32_t value);
+  [[nodiscard]] std::expected<void, Error> replace_uint32(std::string_view name,
+                                                          std::int32_t index,
+                                                          std::uint32_t value);
   /// Whether field \a name holds a uint32 at \a index.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -744,8 +752,8 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::invalid_argument if the field is
   /// added and \a name is empty, ErrorCode::bad_type if field \a name
   /// holds another type.
-  std::expected<void, Error> set_uint32(std::string_view name,
-                                        std::uint32_t value);
+  [[nodiscard]] std::expected<void, Error> set_uint32(std::string_view name,
+                                                      std::uint32_t value);
 
   // Int64
 
@@ -754,8 +762,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The int64 to append.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a name is
   /// empty, ErrorCode::bad_type if the field holds another type.
-  std::expected<void, Error> add_int64(std::string_view name,
-                                       std::int64_t value);
+  [[nodiscard]] std::expected<void, Error> add_int64(std::string_view name,
+                                                     std::int64_t value);
   /// Item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -775,8 +783,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The new int64.
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type.
-  std::expected<void, Error> replace_int64(std::string_view name,
-                                           std::int64_t value);
+  [[nodiscard]] std::expected<void, Error> replace_int64(std::string_view name,
+                                                         std::int64_t value);
   /// Replaces item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -784,9 +792,9 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type,
   /// ErrorCode::out_of_range if it has no item \a index.
-  std::expected<void, Error> replace_int64(std::string_view name,
-                                           std::int32_t index,
-                                           std::int64_t value);
+  [[nodiscard]] std::expected<void, Error> replace_int64(std::string_view name,
+                                                         std::int32_t index,
+                                                         std::int64_t value);
   /// Whether field \a name holds an int64 at \a index.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -801,8 +809,8 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::invalid_argument if the field is
   /// added and \a name is empty, ErrorCode::bad_type if field \a name
   /// holds another type.
-  std::expected<void, Error> set_int64(std::string_view name,
-                                       std::int64_t value);
+  [[nodiscard]] std::expected<void, Error> set_int64(std::string_view name,
+                                                     std::int64_t value);
 
   // uint64
 
@@ -811,8 +819,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The uint64 to append.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a name is
   /// empty, ErrorCode::bad_type if the field holds another type.
-  std::expected<void, Error> add_uint64(std::string_view name,
-                                        std::uint64_t value);
+  [[nodiscard]] std::expected<void, Error> add_uint64(std::string_view name,
+                                                      std::uint64_t value);
   /// Item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -832,8 +840,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The new uint64.
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type.
-  std::expected<void, Error> replace_uint64(std::string_view name,
-                                            std::uint64_t value);
+  [[nodiscard]] std::expected<void, Error> replace_uint64(std::string_view name,
+                                                          std::uint64_t value);
   /// Replaces item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -841,9 +849,9 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type,
   /// ErrorCode::out_of_range if it has no item \a index.
-  std::expected<void, Error> replace_uint64(std::string_view name,
-                                            std::int32_t index,
-                                            std::uint64_t value);
+  [[nodiscard]] std::expected<void, Error> replace_uint64(std::string_view name,
+                                                          std::int32_t index,
+                                                          std::uint64_t value);
   /// Whether field \a name holds a uint64 at \a index.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -858,8 +866,8 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::invalid_argument if the field is
   /// added and \a name is empty, ErrorCode::bad_type if field \a name
   /// holds another type.
-  std::expected<void, Error> set_uint64(std::string_view name,
-                                        std::uint64_t value);
+  [[nodiscard]] std::expected<void, Error> set_uint64(std::string_view name,
+                                                      std::uint64_t value);
 
   // Float
 
@@ -868,7 +876,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The float to append.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a name is
   /// empty, ErrorCode::bad_type if the field holds another type.
-  std::expected<void, Error> add_float(std::string_view name, float value);
+  [[nodiscard]] std::expected<void, Error> add_float(std::string_view name,
+                                                     float value);
   /// Item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -888,7 +897,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The new float.
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type.
-  std::expected<void, Error> replace_float(std::string_view name, float value);
+  [[nodiscard]] std::expected<void, Error> replace_float(std::string_view name,
+                                                         float value);
   /// Replaces item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -896,8 +906,9 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type,
   /// ErrorCode::out_of_range if it has no item \a index.
-  std::expected<void, Error> replace_float(std::string_view name,
-                                           std::int32_t index, float value);
+  [[nodiscard]] std::expected<void, Error> replace_float(std::string_view name,
+                                                         std::int32_t index,
+                                                         float value);
   /// Whether field \a name holds a float at \a index.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -912,7 +923,8 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::invalid_argument if the field is
   /// added and \a name is empty, ErrorCode::bad_type if field \a name
   /// holds another type.
-  std::expected<void, Error> set_float(std::string_view name, float value);
+  [[nodiscard]] std::expected<void, Error> set_float(std::string_view name,
+                                                     float value);
 
   // Double
 
@@ -921,7 +933,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The double to append.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a name is
   /// empty, ErrorCode::bad_type if the field holds another type.
-  std::expected<void, Error> add_double(std::string_view name, double value);
+  [[nodiscard]] std::expected<void, Error> add_double(std::string_view name,
+                                                      double value);
   /// Item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -941,8 +954,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The new double.
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type.
-  std::expected<void, Error> replace_double(std::string_view name,
-                                            double value);
+  [[nodiscard]] std::expected<void, Error> replace_double(std::string_view name,
+                                                          double value);
   /// Replaces item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -950,8 +963,9 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type,
   /// ErrorCode::out_of_range if it has no item \a index.
-  std::expected<void, Error> replace_double(std::string_view name,
-                                            std::int32_t index, double value);
+  [[nodiscard]] std::expected<void, Error> replace_double(std::string_view name,
+                                                          std::int32_t index,
+                                                          double value);
   /// Whether field \a name holds a double at \a index.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -966,7 +980,8 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::invalid_argument if the field is
   /// added and \a name is empty, ErrorCode::bad_type if field \a name
   /// holds another type.
-  std::expected<void, Error> set_double(std::string_view name, double value);
+  [[nodiscard]] std::expected<void, Error> set_double(std::string_view name,
+                                                      double value);
 
   // String
 
@@ -975,8 +990,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The string to append, UTF-8; the message keeps a copy.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a name is
   /// empty, ErrorCode::bad_type if the field holds another type.
-  std::expected<void, Error> add_string(std::string_view name,
-                                        std::string_view value);
+  [[nodiscard]] std::expected<void, Error> add_string(std::string_view name,
+                                                      std::string_view value);
   /// Item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -997,8 +1012,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The new string.
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type.
-  std::expected<void, Error> replace_string(std::string_view name,
-                                            std::string_view value);
+  [[nodiscard]] std::expected<void, Error> replace_string(
+      std::string_view name, std::string_view value);
   /// Replaces item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -1006,9 +1021,8 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type,
   /// ErrorCode::out_of_range if it has no item \a index.
-  std::expected<void, Error> replace_string(std::string_view name,
-                                            std::int32_t index,
-                                            std::string_view value);
+  [[nodiscard]] std::expected<void, Error> replace_string(
+      std::string_view name, std::int32_t index, std::string_view value);
   /// Whether field \a name holds a string at \a index.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -1023,8 +1037,8 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::invalid_argument if the field is
   /// added and \a name is empty, ErrorCode::bad_type if field \a name
   /// holds another type.
-  std::expected<void, Error> set_string(std::string_view name,
-                                        std::string_view value);
+  [[nodiscard]] std::expected<void, Error> set_string(std::string_view name,
+                                                      std::string_view value);
 
   // Point
 
@@ -1033,8 +1047,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The point to append.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a name is
   /// empty, ErrorCode::bad_type if the field holds another type.
-  std::expected<void, Error> add_point(std::string_view name,
-                                       const gfx::Point& value);
+  [[nodiscard]] std::expected<void, Error> add_point(std::string_view name,
+                                                     const gfx::Point& value);
   /// Item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -1054,8 +1068,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The new point.
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type.
-  std::expected<void, Error> replace_point(std::string_view name,
-                                           const gfx::Point& value);
+  [[nodiscard]] std::expected<void, Error> replace_point(
+      std::string_view name, const gfx::Point& value);
   /// Replaces item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -1063,9 +1077,8 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type,
   /// ErrorCode::out_of_range if it has no item \a index.
-  std::expected<void, Error> replace_point(std::string_view name,
-                                           std::int32_t index,
-                                           const gfx::Point& value);
+  [[nodiscard]] std::expected<void, Error> replace_point(
+      std::string_view name, std::int32_t index, const gfx::Point& value);
   /// Whether field \a name holds a point at \a index.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -1080,8 +1093,8 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::invalid_argument if the field is
   /// added and \a name is empty, ErrorCode::bad_type if field \a name
   /// holds another type.
-  std::expected<void, Error> set_point(std::string_view name,
-                                       const gfx::Point& value);
+  [[nodiscard]] std::expected<void, Error> set_point(std::string_view name,
+                                                     const gfx::Point& value);
 
   // Rect
 
@@ -1090,8 +1103,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The rectangle to append.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a name is
   /// empty, ErrorCode::bad_type if the field holds another type.
-  std::expected<void, Error> add_rect(std::string_view name,
-                                      const gfx::Rect& value);
+  [[nodiscard]] std::expected<void, Error> add_rect(std::string_view name,
+                                                    const gfx::Rect& value);
   /// Item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -1111,8 +1124,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The new rectangle.
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type.
-  std::expected<void, Error> replace_rect(std::string_view name,
-                                          const gfx::Rect& value);
+  [[nodiscard]] std::expected<void, Error> replace_rect(std::string_view name,
+                                                        const gfx::Rect& value);
   /// Replaces item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -1120,9 +1133,9 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type,
   /// ErrorCode::out_of_range if it has no item \a index.
-  std::expected<void, Error> replace_rect(std::string_view name,
-                                          std::int32_t index,
-                                          const gfx::Rect& value);
+  [[nodiscard]] std::expected<void, Error> replace_rect(std::string_view name,
+                                                        std::int32_t index,
+                                                        const gfx::Rect& value);
   /// Whether field \a name holds a rectangle at \a index.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -1137,8 +1150,8 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::invalid_argument if the field is
   /// added and \a name is empty, ErrorCode::bad_type if field \a name
   /// holds another type.
-  std::expected<void, Error> set_rect(std::string_view name,
-                                      const gfx::Rect& value);
+  [[nodiscard]] std::expected<void, Error> set_rect(std::string_view name,
+                                                    const gfx::Rect& value);
 
   // Size
 
@@ -1147,8 +1160,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The size to append.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a name is
   /// empty, ErrorCode::bad_type if the field holds another type.
-  std::expected<void, Error> add_size(std::string_view name,
-                                      const gfx::Size& value);
+  [[nodiscard]] std::expected<void, Error> add_size(std::string_view name,
+                                                    const gfx::Size& value);
   /// Item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -1168,8 +1181,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The new size.
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type.
-  std::expected<void, Error> replace_size(std::string_view name,
-                                          const gfx::Size& value);
+  [[nodiscard]] std::expected<void, Error> replace_size(std::string_view name,
+                                                        const gfx::Size& value);
   /// Replaces item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -1177,9 +1190,9 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type,
   /// ErrorCode::out_of_range if it has no item \a index.
-  std::expected<void, Error> replace_size(std::string_view name,
-                                          std::int32_t index,
-                                          const gfx::Size& value);
+  [[nodiscard]] std::expected<void, Error> replace_size(std::string_view name,
+                                                        std::int32_t index,
+                                                        const gfx::Size& value);
   /// Whether field \a name holds a size at \a index.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -1194,8 +1207,8 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::invalid_argument if the field is
   /// added and \a name is empty, ErrorCode::bad_type if field \a name
   /// holds another type.
-  std::expected<void, Error> set_size(std::string_view name,
-                                      const gfx::Size& value);
+  [[nodiscard]] std::expected<void, Error> set_size(std::string_view name,
+                                                    const gfx::Size& value);
 
   // Color
 
@@ -1204,8 +1217,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The color to append.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a name is
   /// empty, ErrorCode::bad_type if the field holds another type.
-  std::expected<void, Error> add_color(std::string_view name,
-                                       const gfx::Color& value);
+  [[nodiscard]] std::expected<void, Error> add_color(std::string_view name,
+                                                     const gfx::Color& value);
   /// Item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -1225,8 +1238,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The new color.
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type.
-  std::expected<void, Error> replace_color(std::string_view name,
-                                           const gfx::Color& value);
+  [[nodiscard]] std::expected<void, Error> replace_color(
+      std::string_view name, const gfx::Color& value);
   /// Replaces item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -1234,9 +1247,8 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type,
   /// ErrorCode::out_of_range if it has no item \a index.
-  std::expected<void, Error> replace_color(std::string_view name,
-                                           std::int32_t index,
-                                           const gfx::Color& value);
+  [[nodiscard]] std::expected<void, Error> replace_color(
+      std::string_view name, std::int32_t index, const gfx::Color& value);
   /// Whether field \a name holds a color at \a index.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -1251,8 +1263,8 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::invalid_argument if the field is
   /// added and \a name is empty, ErrorCode::bad_type if field \a name
   /// holds another type.
-  std::expected<void, Error> set_color(std::string_view name,
-                                       const gfx::Color& value);
+  [[nodiscard]] std::expected<void, Error> set_color(std::string_view name,
+                                                     const gfx::Color& value);
 
   // Pointer
 
@@ -1262,8 +1274,8 @@ class LIBNGUI_EXPORT Message {
   /// points to.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a name is
   /// empty, ErrorCode::bad_type if the field holds another type.
-  std::expected<void, Error> add_pointer(std::string_view name,
-                                         const void* value);
+  [[nodiscard]] std::expected<void, Error> add_pointer(std::string_view name,
+                                                       const void* value);
   /// Item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -1283,8 +1295,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The new pointer.
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type.
-  std::expected<void, Error> replace_pointer(std::string_view name,
-                                             const void* value);
+  [[nodiscard]] std::expected<void, Error> replace_pointer(
+      std::string_view name, const void* value);
   /// Replaces item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -1292,9 +1304,8 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type,
   /// ErrorCode::out_of_range if it has no item \a index.
-  std::expected<void, Error> replace_pointer(std::string_view name,
-                                             std::int32_t index,
-                                             const void* value);
+  [[nodiscard]] std::expected<void, Error> replace_pointer(
+      std::string_view name, std::int32_t index, const void* value);
   /// Whether field \a name holds a pointer at \a index.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -1309,8 +1320,8 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::invalid_argument if the field is
   /// added and \a name is empty, ErrorCode::bad_type if field \a name
   /// holds another type.
-  std::expected<void, Error> set_pointer(std::string_view name,
-                                         const void* value);
+  [[nodiscard]] std::expected<void, Error> set_pointer(std::string_view name,
+                                                       const void* value);
 
   // Alignment
 
@@ -1319,8 +1330,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The alignment to append.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a name is
   /// empty, ErrorCode::bad_type if the field holds another type.
-  std::expected<void, Error> add_alignment(std::string_view name,
-                                           const layout::Alignment& value);
+  [[nodiscard]] std::expected<void, Error> add_alignment(
+      std::string_view name, const layout::Alignment& value);
   /// Item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -1340,8 +1351,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The new alignment.
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type.
-  std::expected<void, Error> replace_alignment(std::string_view name,
-                                               const layout::Alignment& value);
+  [[nodiscard]] std::expected<void, Error> replace_alignment(
+      std::string_view name, const layout::Alignment& value);
   /// Replaces item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -1349,9 +1360,9 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type,
   /// ErrorCode::out_of_range if it has no item \a index.
-  std::expected<void, Error> replace_alignment(std::string_view name,
-                                               std::int32_t index,
-                                               const layout::Alignment& value);
+  [[nodiscard]] std::expected<void, Error> replace_alignment(
+      std::string_view name, std::int32_t index,
+      const layout::Alignment& value);
   /// Whether field \a name holds an alignment at \a index.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -1365,8 +1376,8 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::invalid_argument if the field is
   /// added and \a name is empty, ErrorCode::bad_type if field \a name
   /// holds another type.
-  std::expected<void, Error> set_alignment(std::string_view name,
-                                           const layout::Alignment& value);
+  [[nodiscard]] std::expected<void, Error> set_alignment(
+      std::string_view name, const layout::Alignment& value);
 
   // Messenger
 
@@ -1375,8 +1386,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The messenger to append.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a name is
   /// empty, ErrorCode::bad_type if the field holds another type.
-  std::expected<void, Error> add_messenger(std::string_view name,
-                                           const Messenger& value);
+  [[nodiscard]] std::expected<void, Error> add_messenger(
+      std::string_view name, const Messenger& value);
   /// Item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -1396,8 +1407,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The new messenger.
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type.
-  std::expected<void, Error> replace_messenger(std::string_view name,
-                                               const Messenger& value);
+  [[nodiscard]] std::expected<void, Error> replace_messenger(
+      std::string_view name, const Messenger& value);
   /// Replaces item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -1405,9 +1416,8 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type,
   /// ErrorCode::out_of_range if it has no item \a index.
-  std::expected<void, Error> replace_messenger(std::string_view name,
-                                               std::int32_t index,
-                                               const Messenger& value);
+  [[nodiscard]] std::expected<void, Error> replace_messenger(
+      std::string_view name, std::int32_t index, const Messenger& value);
   /// Whether field \a name holds a messenger at \a index.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -1424,8 +1434,8 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::invalid_argument if \a name is
   /// empty, ErrorCode::bad_type if the field holds another type. The strings
   /// before a failure stay added.
-  std::expected<void, Error> add_strings(std::string_view name,
-                                         std::span<const std::string> strings);
+  [[nodiscard]] std::expected<void, Error> add_strings(
+      std::string_view name, std::span<const std::string> strings);
   /// All strings of field \a name.
   /// \param name The field's name.
   /// \return Copies of all its strings; ErrorCode::not_found if there is no
@@ -1440,8 +1450,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The message to append; the message keeps a copy.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a name is
   /// empty, ErrorCode::bad_type if the field holds another type.
-  std::expected<void, Error> add_message(std::string_view name,
-                                         const Message& value);
+  [[nodiscard]] std::expected<void, Error> add_message(std::string_view name,
+                                                       const Message& value);
   /// Item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -1455,8 +1465,8 @@ class LIBNGUI_EXPORT Message {
   /// \param value The new message; the message keeps a copy.
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type.
-  std::expected<void, Error> replace_message(std::string_view name,
-                                             const Message& value);
+  [[nodiscard]] std::expected<void, Error> replace_message(
+      std::string_view name, const Message& value);
   /// Replaces item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -1464,9 +1474,8 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type,
   /// ErrorCode::out_of_range if it has no item \a index.
-  std::expected<void, Error> replace_message(std::string_view name,
-                                             std::int32_t index,
-                                             const Message& value);
+  [[nodiscard]] std::expected<void, Error> replace_message(
+      std::string_view name, std::int32_t index, const Message& value);
   /// Whether field \a name holds a message at \a index.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
@@ -1486,8 +1495,8 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::bad_type for TypeCode::any, a type
   /// with typed methods or a field of another type, ErrorCode::invalid_argument
   /// if \a name is empty.
-  std::expected<void, Error> add_data(std::string_view name, TypeCode type,
-                                      std::span<const std::byte> data);
+  [[nodiscard]] std::expected<void, Error> add_data(
+      std::string_view name, TypeCode type, std::span<const std::byte> data);
   /// The bytes of item \a index; \a type may be Any.
   /// \param name The field's name.
   /// \param type The type the field must hold; TypeCode::any for every type.
@@ -1508,9 +1517,9 @@ class LIBNGUI_EXPORT Message {
   /// with typed methods or a field of another type, ErrorCode::not_found if
   /// there is no field \a name, ErrorCode::out_of_range if it has no item
   /// \a index.
-  std::expected<void, Error> replace_data(std::string_view name, TypeCode type,
-                                          std::int32_t index,
-                                          std::span<const std::byte> data);
+  [[nodiscard]] std::expected<void, Error> replace_data(
+      std::string_view name, TypeCode type, std::int32_t index,
+      std::span<const std::byte> data);
   /// Replaces the bytes of item 0, or adds them if there is no such field
   /// (Haiku's SetData()).
   /// \param name The field's name; not empty if the field is added.
@@ -1520,8 +1529,8 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::bad_type for TypeCode::any, a type
   /// with typed methods or a field of another type, ErrorCode::invalid_argument
   /// if the field is added and \a name is empty.
-  std::expected<void, Error> set_data(std::string_view name, TypeCode type,
-                                      std::span<const std::byte> data);
+  [[nodiscard]] std::expected<void, Error> set_data(
+      std::string_view name, TypeCode type, std::span<const std::byte> data);
 
   // Flattening
 
@@ -1540,12 +1549,13 @@ class LIBNGUI_EXPORT Message {
   /// \return Nothing on success; ErrorCode::bad_data if \a data is not exactly
   /// one flattened message, ErrorCode::out_of_range beyond 64 levels of
   /// nesting.
-  std::expected<void, Error> unflatten(std::span<const std::byte> data);
+  [[nodiscard]] std::expected<void, Error> unflatten(
+      std::span<const std::byte> data);
   /// A new message from flatten() output.
   /// \param data The bytes of one flattened message, as flatten() gives them.
   /// \return The message; ErrorCode::bad_data if \a data is not exactly one
   /// flattened message, ErrorCode::out_of_range beyond 64 levels of nesting.
-  static std::expected<Message, Error> from_flattened(
+  [[nodiscard]] static std::expected<Message, Error> from_flattened(
       std::span<const std::byte> data);
 
   /// A readable listing for diagnostics.
@@ -1572,7 +1582,7 @@ class LIBNGUI_EXPORT Message {
   /// \param other The message whose items are added; may be this message.
   /// \return Nothing on success; ErrorCode::bad_type for a field of another
   /// type.
-  std::expected<void, Error> append(const Message& other);
+  [[nodiscard]] std::expected<void, Error> append(const Message& other);
 
  private:
   using Item =
@@ -1589,13 +1599,16 @@ class LIBNGUI_EXPORT Message {
   };
 
   template <typename T>
-  std::expected<void, Error> add(std::string_view name, TypeCode type, T value);
+  [[nodiscard]] std::expected<void, Error> add(std::string_view name,
+                                               TypeCode type, T value);
   template <typename T>
-  std::expected<const T*, Error> find(std::string_view name, TypeCode type,
-                                      std::int32_t index) const;
+  [[nodiscard]] std::expected<const T*, Error> find(std::string_view name,
+                                                    TypeCode type,
+                                                    std::int32_t index) const;
   template <typename T>
-  std::expected<void, Error> replace(std::string_view name, TypeCode type,
-                                     std::int32_t index, T value);
+  [[nodiscard]] std::expected<void, Error> replace(std::string_view name,
+                                                   TypeCode type,
+                                                   std::int32_t index, T value);
 
   Field* find_field(std::string_view name);
   [[nodiscard]] const Field* find_field(std::string_view name) const;

@@ -94,9 +94,8 @@ class LIBNGUI_EXPORT OptionPopUp : public OptionControl {
   /// \return Nothing on success; ErrorCode::out_of_range for a bad \a index,
   /// ErrorCode::not_found without a menu, ErrorCode::out_of_memory if the item
   /// cannot be made or added.
-  std::expected<void, Error> add_option_at(std::string_view name,
-                                           std::int32_t value,
-                                           std::int32_t index) override;
+  [[nodiscard]] std::expected<void, Error> add_option_at(
+      std::string_view name, std::int32_t value, std::int32_t index) override;
 
   void all_attached() override;
   /// Places the divider after the label and targets the items at the control.

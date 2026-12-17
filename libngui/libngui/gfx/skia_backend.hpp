@@ -84,7 +84,7 @@ class LIBNGUI_SKIA_EXPORT SkiaBackend : public extension::Backend {
   /// \param pixels The pixels to encode.
   /// \return The PNG file's bytes; ErrorCode::invalid_argument for invalid
   /// \a pixels, ErrorCode::io_error if Skia cannot encode them.
-  std::expected<std::vector<std::byte>, Error> encode_png(
+  [[nodiscard]] std::expected<std::vector<std::byte>, Error> encode_png(
       const extension::PixelData& pixels) override;
 
   /// The core profile, paths, linear blending, and GPU surfaces if Skia is

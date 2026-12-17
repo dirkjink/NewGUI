@@ -142,7 +142,8 @@ class LIBNGUI_EXPORT Separator : public View {
   /// takes ownership. nullptr for none.
   /// \return The previous label view, removed from the separator; nullptr if
   /// there was none. \a label_view itself if it is the current one.
-  std::unique_ptr<View> set_label(std::unique_ptr<View> label_view);
+  [[nodiscard]] std::unique_ptr<View> set_label(
+      std::unique_ptr<View> label_view);
   /// The label string, empty if there is none.
   /// \return The label string; empty if there is none.
   [[nodiscard]] const std::string& label() const;

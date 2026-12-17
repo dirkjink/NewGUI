@@ -120,8 +120,8 @@ std::int32_t scripting_status(const std::expected<void, Error>& result);
 /// \return Nothing for success; the Error of the reply's "error" and "message"
 /// fields, or ErrorCode::bad_script_syntax for a msg_message_not_understood
 /// without a known code.
-LIBNGUI_EXPORT
-std::expected<void, Error> scripting_result(const Message& reply);
+[[nodiscard]] LIBNGUI_EXPORT std::expected<void, Error> scripting_result(
+    const Message& reply);
 
 /// Answers the scripting message \a message with \a error: a
 /// msg_message_not_understood with "error" and "message" (Haiku's

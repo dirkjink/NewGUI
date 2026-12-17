@@ -400,7 +400,7 @@ class LIBNGUI_EXPORT DisplayList {
   /// \param data The bytes of a binary form.
   /// \return The list, its own copy of the data; ErrorCode::bad_data if \a data
   /// is not valid as described.
-  static std::expected<DisplayListRef, Error> deserialize(
+  [[nodiscard]] static std::expected<DisplayListRef, Error> deserialize(
       std::span<const std::byte> data);
 
  private:
@@ -408,7 +408,7 @@ class LIBNGUI_EXPORT DisplayList {
 
   DisplayList() = default;
 
-  static std::expected<DisplayListRef, Error> deserialize_nested(
+  [[nodiscard]] static std::expected<DisplayListRef, Error> deserialize_nested(
       std::span<const std::byte> data, int depth, std::uint64_t& drawn_ops);
   void retain_images();
 

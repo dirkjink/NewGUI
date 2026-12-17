@@ -85,9 +85,9 @@ class LIBNGUI_SKIA_EXPORT SkiaPrintService final : public PrintService {
   /// the file.
   /// \return Nothing on success; ErrorCode::invalid_argument also for no pages,
   /// otherwise the errors named above.
-  std::expected<void, Error> print(std::string_view job_name,
-                                   std::span<const PrintPage> pages,
-                                   const PrintSettings& settings) override;
+  [[nodiscard]] std::expected<void, Error> print(
+      std::string_view job_name, std::span<const PrintPage> pages,
+      const PrintSettings& settings) override;
   /// SkiaPrintOptions::pdf's resolution for PDF and CUPS (the grid of the PDF;
   /// 576 by default or if not positive), the printer's for GDI.
   /// \param printer The printer's name; empty for the default one.
@@ -106,8 +106,8 @@ class LIBNGUI_SKIA_EXPORT SkiaPrintService final : public PrintService {
   /// \return The page as a bitmap, its size the page's size in points / 72 ×
   /// \a dpi, rounded; the errors named above (out_of_range beyond 16384 pixels
   /// a side), or ErrorCode::out_of_memory if no raster could be made.
-  std::expected<gfx::Bitmap, Error> render_page(const PrintPage& page,
-                                                float dpi);
+  [[nodiscard]] std::expected<gfx::Bitmap, Error> render_page(
+      const PrintPage& page, float dpi);
 
   /// Makes a service of the process (with \a text) the default one, unless
   /// there is one; false then.
@@ -120,8 +120,8 @@ class LIBNGUI_SKIA_EXPORT SkiaPrintService final : public PrintService {
  private:
   struct Data;
 
-  std::expected<gfx::Bitmap, Error> render_page_locked(const PrintPage& page,
-                                                       float dpi);
+  [[nodiscard]] std::expected<gfx::Bitmap, Error> render_page_locked(
+      const PrintPage& page, float dpi);
 
   std::unique_ptr<Data> data_;
 };

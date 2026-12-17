@@ -78,7 +78,8 @@ class LIBNGUI_EXPORT Handler {
   /// \param data The message to add the "suites" and "messages" fields to.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a data is
   /// nullptr, or the error of adding a field.
-  virtual std::expected<void, Error> get_supported_suites(Message* data);
+  [[nodiscard]] virtual std::expected<void, Error> get_supported_suites(
+      Message* data);
 
   /// The looper it belongs to, nullptr if none.
   /// \return The looper; nullptr if the handler is in none.
@@ -107,7 +108,8 @@ class LIBNGUI_EXPORT Handler {
   /// \param filter The filter to remove.
   /// \return The filter, owned by the caller again; nullptr if it is not one of
   /// this handler's.
-  std::unique_ptr<MessageFilter> remove_filter(MessageFilter* filter);
+  [[nodiscard]] std::unique_ptr<MessageFilter> remove_filter(
+      MessageFilter* filter);
   /// Its filters, in order.
   /// \return The filters in the order they run; owned by the handler. Empty if
   /// there are none.

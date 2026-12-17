@@ -133,7 +133,7 @@ class LIBNGUI_EXPORT Notification {
   /// \param icon The icon to copy; not taken over; nullptr removes the icon.
   /// \return Nothing on success; ErrorCode::invalid_argument for an invalid
   /// bitmap, which leaves the icon unchanged.
-  std::expected<void, Error> set_icon(const gfx::Bitmap* icon);
+  [[nodiscard]] std::expected<void, Error> set_icon(const gfx::Bitmap* icon);
 
   /// Hands it to the system's notifications, to show for \a timeout (negative:
   /// as long as the system likes). not_supported without a platform that has

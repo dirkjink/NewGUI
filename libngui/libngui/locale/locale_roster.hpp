@@ -77,7 +77,7 @@ class LIBNGUI_EXPORT LocaleRoster {
   /// \return Nothing if a catalog was set (or none is needed for English);
   /// ErrorCode::not_found if no preferred language has a catalog, and then the
   /// catalog is unset.
-  std::expected<void, Error> load_catalog(
+  [[nodiscard]] std::expected<void, Error> load_catalog(
       std::string_view domain, std::vector<std::string> directories = {});
 
   /// Where load_catalog() looks by default: "locale" beside the executable and
