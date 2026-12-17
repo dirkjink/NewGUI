@@ -11,6 +11,7 @@
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -83,21 +84,31 @@ BackendRegistry::create(std::string_view name) const {
 
 std::expected<std::unique_ptr<extension::Backend>, Error>
 BackendRegistry::create_preferred(std::string_view preferred) const {
-  std::string name;
-  // the user's choice, as NGUI_PLATFORM for the platform
-  std::string wanted(preferred);
-  if (wanted.empty()) {
-    wanted = ngui::details::environment_variable("NGUI_BACKEND").value_or("");
+  // NewGUI: one contract with PlatformRegistry::create_preferred() (API
+  // consistency finding 39): a name given or set in NGUI_BACKEND must
+  // exist; without one, the backends are tried by priority until one can
+  // be made. An unknown name fell back silently, and a failing factory
+  // ended the search.
+  if (!preferred.empty()) {
+    return create(preferred);
   }
-  {
-    const std::scoped_lock lock(lock_);
-    if (entries_.empty()) {
-      return failure(ErrorCode::not_found, "no backend registered");
+  if (const std::optional<std::string> named =
+          ngui::details::environment_variable("NGUI_BACKEND");
+      named.has_value() && !named->empty()) {
+    return create(*named);
+  }
+  std::vector<std::string> candidates = names();
+  std::optional<Error> last;
+  for (const std::string& name : candidates) {
+    auto backend = create(name);
+    if (backend.has_value()) {
+      return backend;
     }
-    const auto found = std::ranges::find(entries_, wanted, &Entry::name);
-    name = found != entries_.end() ? found->name : entries_.front().name;
+    last = backend.error();
   }
-  return create(name);
+  return failure(
+      ErrorCode::not_found,
+      last.has_value() ? last->message : std::string("no backend registered"));
 }
 
 }  // namespace ngui::gfx
