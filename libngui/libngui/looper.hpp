@@ -137,6 +137,16 @@ class LIBNGUI_EXPORT Looper : public Handler {
   [[nodiscard]] std::expected<void, Error> post_message(
       const Message& message, Handler* handler = nullptr,
       Handler* reply_to = nullptr);
+  /// As above; replies go to \a reply_to, a handler of any looper (NewGUI,
+  /// API consistency finding 62).
+  /// \param message The message to queue; a copy is queued.
+  /// \param handler The handler to deliver it to, in this looper; nullptr for
+  /// the preferred handler at the time of dispatch.
+  /// \param reply_to Where replies go; an invalid messenger for none.
+  /// \return Nothing on success; ErrorCode::invalid_argument if \a handler is
+  /// in another looper, otherwise the error of queuing the message.
+  [[nodiscard]] std::expected<void, Error> post_message(
+      const Message& message, Handler* handler, const Messenger& reply_to);
 
   /// Adds \a handler, not owned; its next handler becomes this looper.
   /// \param handler The handler to add; not owned, must stay alive while it is

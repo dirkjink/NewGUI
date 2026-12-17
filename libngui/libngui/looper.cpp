@@ -477,6 +477,13 @@ std::expected<void, Error> Looper::post_message(std::uint32_t command) {
 std::expected<void, Error> Looper::post_message(const Message& message,
                                                 Handler* handler,
                                                 Handler* reply_to) {
+  return post_message(message, handler,
+                      reply_to != nullptr ? Messenger(reply_to) : Messenger());
+}
+
+std::expected<void, Error> Looper::post_message(const Message& message,
+                                                Handler* handler,
+                                                const Messenger& reply_to) {
   assert(on_own_thread() &&
          "BLooper::PostMessage() from another thread; use a BMessenger");
   if (!on_own_thread()) {
@@ -488,8 +495,7 @@ std::expected<void, Error> Looper::post_message(const Message& message,
                    "the handler is in another looper");
   }
   const Messenger target(handler, this);
-  return target.send_message(
-      message, reply_to != nullptr ? Messenger(reply_to) : Messenger());
+  return target.send_message(message, reply_to);
 }
 
 void Looper::add_handler(Handler* handler) {

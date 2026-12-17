@@ -180,11 +180,13 @@ const Message* Notification::on_click_message() const {
   return on_click_.has_value() ? &*on_click_ : nullptr;
 }
 
-void Notification::set_on_click_message(const Message& message) {
-  on_click_ = message;
+void Notification::set_on_click_message(const Message* message) {
+  if (message != nullptr) {
+    on_click_ = *message;
+  } else {
+    on_click_.reset();
+  }
 }
-
-void Notification::clear_on_click_message() { on_click_.reset(); }
 
 const gfx::Bitmap* Notification::icon() const { return icon_.get(); }
 

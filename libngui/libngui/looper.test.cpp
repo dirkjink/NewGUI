@@ -458,9 +458,11 @@ TEST(LooperTest,
   // What is tested: A running looper with two handlers whose filters for
   // 'PING' send it on to each other, without end; then post_message() of
   // 'ASK' from within to the second handler with the first as reply_to,
-  // which the second answers with 'ANSR'.
+  // given as a handler and as a messenger, which the second answers with
+  // 'ANSR'; then Messenger::send_message() of 'ASK' to the second with a
+  // messenger of the first as reply_to (API consistency finding 62).
   // Success criteria: 'PING' is delivered once, after the filters gave up
-  // (an even number of rounds: to the first handler); the answer to 'ASK'
+  // (an even number of rounds: to the first handler); each answer to 'ASK'
   // reaches the first handler. Why it matters: Filters that disagree must not
   // hang the looper's thread (Haiku's _TopLevelFilter() follows each new
   // target); and Haiku's PostMessage(message, handler, replyTo) sends replies
@@ -491,6 +493,7 @@ TEST(LooperTest,
   first.action = [&](const Message& message) {
     if (message.what == start) {
       (void)looper->post_message(Message(ask), &second, &first);
+      (void)looper->post_message(Message(ask), &second, Messenger(&first));
     }
   };
   second.action = [](Message& message) {
@@ -499,20 +502,25 @@ TEST(LooperTest,
     }
   };
   const Messenger to_first(&first);
+  const Messenger to_second(&second);
 
   // When
   const Messenger to_looper = *Looper::run(std::move(owned));
   ASSERT_TRUE(to_first.send_message(ping).has_value());
   ASSERT_TRUE(to_first.send_message(start).has_value());
-  ASSERT_TRUE(record->wait_for(4));
+  ASSERT_TRUE(record->wait_for(6));
+  ASSERT_TRUE(to_second.send_message(ask, to_first).has_value());
+  ASSERT_TRUE(record->wait_for(8));
   quit_and_wait(to_looper);
 
   // Then
+  const std::string asked = "second:" + std::to_string(ask);
+  const std::string answered = "first:" + std::to_string(answer);
   EXPECT_EQ(
       record->all_received(),
-      (std::vector<std::string>{
-          "first:" + std::to_string(ping), "first:" + std::to_string(start),
-          "second:" + std::to_string(ask), "first:" + std::to_string(answer)}));
+      (std::vector<std::string>{"first:" + std::to_string(ping),
+                                "first:" + std::to_string(start), asked, asked,
+                                answered, answered, asked, answered}));
 }
 
 TEST(LooperTest, CallsFromAnotherThreadAreIgnored) {

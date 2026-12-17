@@ -79,6 +79,15 @@ class LIBNGUI_EXPORT Messenger {
   /// or the error of queuing the message.
   [[nodiscard]] std::expected<void, Error> send_message(
       std::uint32_t command, Handler* reply_to = nullptr) const;
+  /// As above; replies go to \a reply_to, a handler of any looper (NewGUI:
+  /// reply targets are messengers, the Handler* overloads stay for
+  /// convenience; API consistency finding 62).
+  /// \param command The `what` of the message to send.
+  /// \param reply_to Where replies go; an invalid messenger for none.
+  /// \return Nothing on success; ErrorCode::not_found if the looper is gone,
+  /// or the error of queuing the message.
+  [[nodiscard]] std::expected<void, Error> send_message(
+      std::uint32_t command, const Messenger& reply_to) const;
   /// Sends a copy of \a message; not_found if the looper is gone.
   /// \param message The message to send; a copy is sent.
   /// \return Nothing on success; ErrorCode::not_found if the looper is gone,

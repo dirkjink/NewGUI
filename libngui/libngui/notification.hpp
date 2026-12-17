@@ -117,12 +117,12 @@ class LIBNGUI_EXPORT Notification {
   /// What a click sends to the application, nullptr for none.
   /// \return The message, owned by this notification; nullptr for none.
   [[nodiscard]] const Message* on_click_message() const;
-  /// NewGUI: a click on it sends \a message to the application
-  /// (app_messenger()).
-  /// \param message The message to send on a click; copied.
-  void set_on_click_message(const Message& message);
-  /// NewGUI: no message for a click.
-  void clear_on_click_message();
+  /// NewGUI: a click on it sends a copy of \a message to the application
+  /// (app_messenger()); nullptr for none, as set_icon() takes its icon
+  /// (clear_on_click_message() did that before; API consistency finding 62).
+  /// \param message The message to send on a click; copied, not taken over;
+  /// nullptr for none.
+  void set_on_click_message(const Message* message);
 
   /// The icon, nullptr for none (send() then shows Haiku's notification icon of
   /// the type).

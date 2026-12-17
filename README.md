@@ -185,7 +185,7 @@ A `TextView` drags its selection as in Haiku: moved within the same field, other
 
 ### Notifications
 
-As in Haiku, system notifications go through `Notification` (`<libngui/notification.hpp>`): type (information, important, error, progress), group, title, text, icon and progress; with the same `message_id()` a notification replaces the previous one, for example for progress. Instead of launching a program as in Haiku, a click sends the message from `set_on_click_message()` to the application.
+As in Haiku, system notifications go through `Notification` (`<libngui/notification.hpp>`): type (information, important, error, progress), group, title, text, icon and progress; with the same `message_id()` a notification replaces the previous one, for example for progress. Instead of launching a program as in Haiku, a click sends the message given to `set_on_click_message()` to the application.
 
 On Linux the desktop shows them via D-Bus (`org.freedesktop.Notifications`), on Windows they appear as the balloon of an icon in the notification area (`Shell_NotifyIcon()`, from Windows 10 on as a toast; a new one replaces the one shown), on macOS they go through `UNUserNotificationCenter`, which macOS allows only for programs in an app bundle (otherwise `send()` returns `not_supported`). Without an icon of its own a notification shows Haiku's icon for its kind (`Notify_Notice`, `Notify_Achtung`, `Notify_Danger`). The headless platform keeps them and clicks them for tests (`notifications()`, `click_notification()`).
 

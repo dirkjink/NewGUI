@@ -49,6 +49,10 @@ void Invoker::set_handler_for_reply(Handler* handler) {
   reply_to_ = handler != nullptr ? Messenger(handler) : Messenger();
 }
 
+void Invoker::set_handler_for_reply(const Messenger& reply_to) {
+  reply_to_ = reply_to;
+}
+
 const Messenger& Invoker::handler_for_reply() const { return reply_to_; }
 
 std::expected<void, Error> Invoker::invoke(const Message* message) {
