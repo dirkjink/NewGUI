@@ -219,6 +219,39 @@ TEST(MenuTest, RemoveItemsTakesAnyCount) {
   EXPECT_EQ(menu.count_items(), 0);
 }
 
+TEST(MenuTest, ANullSubmenuIsRefused) {
+  // What is tested: add_item() with a nullptr submenu, at the end, at an
+  //   index and at a frame of a matrix menu; a MenuItem made from a nullptr
+  //   submenu.
+  // Success criteria: Each add_item() returns false and adds nothing, as
+  //   for a nullptr item; the MenuItem is a plain item without a label and
+  //   without a submenu.
+  // Why it matters: The item for the submenu dereferenced the nullptr
+  //   (SIGSEGV) instead of refusing it (API consistency analysis of
+  //   2026-12-16, finding 1).
+  //
+  // Given
+  widgets::Menu menu("menu");
+  menu.add_item(item("Alpha", 1));
+  widgets::Menu matrix("matrix", 100, 100);
+
+  // When
+  const bool at_end = menu.add_item(std::unique_ptr<widgets::Menu>());
+  const bool at_index = menu.add_item(std::unique_ptr<widgets::Menu>(), 0);
+  const bool at_frame = matrix.add_item(std::unique_ptr<widgets::Menu>(),
+                                        gfx::Rect{0, 0, 10, 10});
+  const widgets::MenuItem plain{std::unique_ptr<widgets::Menu>()};
+
+  // Then
+  EXPECT_FALSE(at_end);
+  EXPECT_FALSE(at_index);
+  EXPECT_FALSE(at_frame);
+  EXPECT_EQ(menu.count_items(), 1);
+  EXPECT_EQ(matrix.count_items(), 0);
+  EXPECT_EQ(plain.submenu(), nullptr);
+  EXPECT_EQ(plain.label(), "");
+}
+
 TEST(MenuTest, MarksFollowTheRadioMode) {
   // What is tested: A submenu "Size" in radio mode with its label taken
   // from the marked item: marking "Small", then "Large"; an item added

@@ -138,14 +138,14 @@ class LIBNGUI_EXPORT ChannelControl : public Control {
   /// \return The number of channels.
   [[nodiscard]] virtual std::int32_t count_channels() const;
   /// How many it can have.
-  /// \return The limit; set_channel_count() accepts fewer channels than this.
+  /// \return The limit; set_channel_count() accepts up to this many channels.
   [[nodiscard]] virtual std::int32_t max_channel_count() const = 0;
   /// Fewer or more channels (new ones at 0 from 0 to 100); out_of_range below 0
-  /// or from max_channel_count().
+  /// or above max_channel_count(). NewGUI: max_channel_count() itself is
+  /// accepted (Haiku refused it).
   /// \param count The new number of channels.
   /// \return Nothing on success; ErrorCode::out_of_range for a negative count
-  /// or
-  /// one of max_channel_count() or more.
+  /// or one above max_channel_count().
   virtual std::expected<void, Error> set_channel_count(std::int32_t count);
 
   /// The value of \a channel, -1 if there is none.

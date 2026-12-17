@@ -6,7 +6,9 @@
  *
  * Ported from Haiku: src/kits/interface/AbstractLayout.cpp (commit
  * b1d497bb69), without archiving. owner_changed() goes back to the layout's
- * own data when the owner is removed; Haiku kept a proxy to no view.
+ * own data when the owner is removed; Haiku kept a proxy to no view. The
+ * explicit sizes and alignment set before the first owner go to it; Haiku
+ * dropped them.
  */
 
 #include <libngui/layout/abstract_layout.hpp>
@@ -18,6 +20,7 @@
 #include <libngui/view.hpp>
 
 #include <memory>
+#include <utility>
 
 namespace ngui::layout {
 
@@ -228,11 +231,38 @@ void AbstractLayout::set_visible(bool visible) {
   }
 }
 
-void AbstractLayout::owner_changed(View* /* was*/) {
-  if (owner() != nullptr) {
-    explicit_data_ = std::make_unique<ViewProxy>(owner());
-  } else {
+void AbstractLayout::owner_changed(View* was) {
+  if (owner() == nullptr) {
     explicit_data_ = std::make_unique<DataProxy>();
+    return;
+  }
+  const std::unique_ptr<Proxy> before = std::move(explicit_data_);
+  explicit_data_ = std::make_unique<ViewProxy>(owner());
+  if (was != nullptr) {
+    return;
+  }
+  // NewGUI: the explicit sizes and alignment set before the layout had an
+  // owner go to it where it has none of its own (Haiku dropped them)
+  Proxy& now = *explicit_data_;
+  if (const gfx::Size min =
+          LayoutUtils::compose_size(now.min_size(), before->min_size());
+      min != now.min_size()) {
+    now.set_min_size(min);
+  }
+  if (const gfx::Size max =
+          LayoutUtils::compose_size(now.max_size(), before->max_size());
+      max != now.max_size()) {
+    now.set_max_size(max);
+  }
+  if (const gfx::Size preferred = LayoutUtils::compose_size(
+          now.preferred_size(), before->preferred_size());
+      preferred != now.preferred_size()) {
+    now.set_preferred_size(preferred);
+  }
+  if (const layout::Alignment alignment =
+          LayoutUtils::compose_alignment(now.alignment(), before->alignment());
+      alignment != now.alignment()) {
+    now.set_alignment(alignment);
   }
 }
 

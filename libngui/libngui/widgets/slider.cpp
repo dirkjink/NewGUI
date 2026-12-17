@@ -87,8 +87,9 @@ Slider::Slider(gfx::Rect frame, std::string_view name, std::string_view label,
                std::int32_t max_value, ThumbStyle thumb_type,
                ResizingMode resizing_mode, ViewFlags flags)
     : Control(frame, name, label, std::move(message), resizing_mode, flags),
-      min_value_(min_value),
-      max_value_(max_value),
+      // NewGUI: reversed limits are swapped (Haiku kept them)
+      min_value_(std::min(min_value, max_value)),
+      max_value_(std::max(min_value, max_value)),
       style_(thumb_type),
       orientation_(layout::Orientation::horizontal) {
   init_bar_color();
@@ -102,8 +103,9 @@ Slider::Slider(gfx::Rect frame, std::string_view name, std::string_view label,
                ThumbStyle thumb_type, ResizingMode resizing_mode,
                ViewFlags flags)
     : Control(frame, name, label, std::move(message), resizing_mode, flags),
-      min_value_(min_value),
-      max_value_(max_value),
+      // NewGUI: reversed limits are swapped (Haiku kept them)
+      min_value_(std::min(min_value, max_value)),
+      max_value_(std::max(min_value, max_value)),
       style_(thumb_type),
       orientation_(posture) {
   init_bar_color();
@@ -116,8 +118,9 @@ Slider::Slider(std::string_view name, std::string_view label,
                std::int32_t max_value, layout::Orientation posture,
                ThumbStyle thumb_type, ViewFlags flags)
     : Control(name, label, std::move(message), flags),
-      min_value_(min_value),
-      max_value_(max_value),
+      // NewGUI: reversed limits are swapped (Haiku kept them)
+      min_value_(std::min(min_value, max_value)),
+      max_value_(std::max(min_value, max_value)),
       style_(thumb_type),
       orientation_(posture) {
   init_bar_color();
@@ -207,7 +210,10 @@ void Slider::key_down(std::string_view bytes) {
       break;
 
     default:
-      Control::key_down(bytes);
+      // NewGUI: past Control::key_down(), whose Space and Enter would set
+      // the value to 0 or 1 (as ChannelSlider and ColorControl)
+      // NOLINTNEXTLINE(bugprone-parent-virtual-call): past Control, see above
+      View::key_down(bytes);
       return;
   }
 

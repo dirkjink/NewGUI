@@ -124,6 +124,12 @@ std::expected<void, Error> Messenger::send_message(
     return failure(ErrorCode::invalid_argument,
                    "waiting for its own looper would deadlock");
   }
+  // NewGUI: a looper that was not started answers nothing; waiting for it
+  // would last until it is destroyed, for ever on the thread that is to
+  // start it (Haiku waits)
+  if (!port->has_started()) {
+    return failure(ErrorCode::not_found, "the looper does not run");
+  }
 
   const auto waiter = std::make_shared<details::ReplyWaiter>();
   auto copy = std::make_unique<Message>(message);

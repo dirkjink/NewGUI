@@ -467,15 +467,21 @@ bool Menu::add_item(std::unique_ptr<MenuItem> item, gfx::Rect frame) {
 }
 
 bool Menu::add_item(std::unique_ptr<Menu> submenu) {
-  return add_item(std::make_unique<MenuItem>(std::move(submenu)),
-                  count_items());
+  return add_item(std::move(submenu), count_items());
 }
 
 bool Menu::add_item(std::unique_ptr<Menu> submenu, std::int32_t index) {
+  // NewGUI: refused like a nullptr item (Haiku crashes)
+  if (submenu == nullptr) {
+    return false;
+  }
   return add_item(std::make_unique<MenuItem>(std::move(submenu)), index);
 }
 
 bool Menu::add_item(std::unique_ptr<Menu> submenu, gfx::Rect frame) {
+  if (submenu == nullptr) {
+    return false;
+  }
   return add_item(std::make_unique<MenuItem>(std::move(submenu)), frame);
 }
 

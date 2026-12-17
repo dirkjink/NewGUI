@@ -128,20 +128,20 @@ class LIBNGUI_EXPORT Menu : public View {
   bool add_item(std::unique_ptr<MenuItem> item, gfx::Rect frame);
   /// Adds an item that opens \a submenu.
   /// \param submenu The submenu; the new item takes ownership.
-  /// \return true if it was added; false for a matrix menu (\a submenu is then
-  /// destroyed).
+  /// \return true if it was added; false for nullptr or a matrix menu
+  /// (\a submenu is then destroyed).
   bool add_item(std::unique_ptr<Menu> submenu);
   /// Adds an item that opens \a submenu at \a index.
   /// \param submenu The submenu; the new item takes ownership.
   /// \param index The item's position, from 0 to count_items().
-  /// \return true if it was added; false for an index out of range or a matrix
-  /// menu (\a submenu is then destroyed).
+  /// \return true if it was added; false for nullptr, an index out of range or
+  /// a matrix menu (\a submenu is then destroyed).
   bool add_item(std::unique_ptr<Menu> submenu, std::int32_t index);
   /// Adds an item that opens \a submenu at \a frame.
   /// \param submenu The submenu; the new item takes ownership.
   /// \param frame The item's frame, in the menu's coordinates.
-  /// \return true if it was added; false for a menu that is no matrix
-  /// (\a submenu is then destroyed).
+  /// \return true if it was added; false for nullptr or a menu that is no
+  /// matrix (\a submenu is then destroyed).
   bool add_item(std::unique_ptr<Menu> submenu, gfx::Rect frame);
   /// Adds a separator at the end.
   /// \return true if it was added, false in a matrix menu.

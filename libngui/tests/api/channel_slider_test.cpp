@@ -369,6 +369,48 @@ TEST(ChannelSliderTest, TheWidestLimitsDoNotOverflow) {
   EXPECT_EQ(slider.value_for(1), max);
 }
 
+TEST(ChannelSliderTest, TheConstructorsKeepToThirtyTwoChannels) {
+  // What is tested: Sliders made with 40 and with -3 channels; the first
+  //   one's channels 31 and 35 stepped up by assistive technology; then
+  //   set_channel_count() 32 and 33.
+  // Success criteria: 40 channels become 32 (max_channel_count()), -3
+  //   become 0. Channel 31 steps up, channel 35 is not found. 32 channels
+  //   are accepted, 33 are out of range.
+  // Why it matters: The constructors took any count, but a drag's masks
+  //   hold 32 channels: the step of channel 35 threw std::out_of_range
+  //   from the control, and every invocation read past the mask. 32
+  //   channels, documented as allowed, were refused by set_channel_count()
+  //   (API consistency analysis of 2026-12-16, finding 2).
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::ChannelSlider many({0, 0, 600, 70}, "many", "Many", nullptr, 40);
+  const widgets::ChannelSlider none({0, 0, 200, 70}, "none", "None", nullptr,
+                                    -3);
+
+  // When
+  const std::int32_t made = many.count_channels();
+  const auto last = many.perform_accessible_item_action(
+      31, accessibility::AccessibleAction::increment, Message());
+  const auto beyond = many.perform_accessible_item_action(
+      35, accessibility::AccessibleAction::increment, Message());
+  const auto thirty_two = many.set_channel_count(32);
+  const auto thirty_three = many.set_channel_count(33);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(made, 32);
+  EXPECT_EQ(none.count_channels(), 0);
+  EXPECT_TRUE(last.has_value());
+  EXPECT_EQ(many.value_for(31), 1);
+  ASSERT_FALSE(beyond.has_value());
+  EXPECT_EQ(beyond.error().code, ErrorCode::not_found);
+  EXPECT_TRUE(thirty_two.has_value());
+  EXPECT_EQ(thirty_three.error().code, ErrorCode::out_of_range);
+  EXPECT_EQ(many.count_channels(), 32);
+}
+
 TEST(ChannelSliderTest, ScriptingAndAssistiveTechnology) {
   // What is tested: Through the application, the sliders "mix" (three
   // channels) of the window "Mixer": "Orientation" read and set to 1,

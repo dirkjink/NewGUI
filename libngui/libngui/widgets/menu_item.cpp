@@ -525,6 +525,10 @@ void MenuItem::set_automatic_trigger(std::int32_t index,
 void MenuItem::init_menu_data(std::unique_ptr<Menu> menu) {
   owned_submenu_ = std::move(menu);
   submenu_ = owned_submenu_.get();
+  // NewGUI: without a submenu a plain item without a label
+  if (submenu_ == nullptr) {
+    return;
+  }
 
   submenu_->superitem_ = this;
 
