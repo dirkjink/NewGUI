@@ -1122,7 +1122,7 @@ TEST(ListViewTest, TheTypeAndTheExceptedRangeLimitTheSelection) {
   auto* in_window = dynamic_cast<widgets::ListView*>(window.add_child(
       std::make_unique<widgets::ListView>(gfx::Rect{0, 0, 120, 60}, "list")));
   auto owned = std::make_unique<PlainItem>();
-  PlainItem& plain = *owned;
+  const PlainItem& plain = *owned;
 
   // When
   const widgets::ListViewType before = list.list_type();
