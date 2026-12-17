@@ -268,13 +268,15 @@ Some findings compare classes of several subsystems and are listed more than onc
 
 #### View, Window & layout
 
-- [ ] 13. [layout/space_layout_item.cpp:124] {P2} {✔} {Compatibility: **behavior**}
+- [x] 13. [layout/space_layout_item.cpp:124] {P2} {✔} {Compatibility: **behavior**}
+  - **Fix:** PR #436 (`fix/api-p2-layout`): a changed flag invalidates the layout. Test `LayoutTest.EveryKindOfItemInvalidatesWhenItChanges`.
   - `SpaceLayoutItem::set_visible` only stores the flag; it neither invalidates nor relayouts.
     - Contrast: `AbstractLayout::set_visible` invalidates `layout()` (`layout/abstract_layout.cpp` ~243). `ViewLayoutItem::set_visible` goes through `View::hide()`/`show()`, which call `invalidate_parent_layout()` (`view.cpp:710-726`).
     - Effect: hiding glue or a strut, or a `CardLayout` page that is a space item, shows only after some other invalidation.
   - Fix: invalidate the owning layout when the flag changes. **behavior** (now immediate).
 
-- [ ] 14. [layout/abstract_layout_item.cpp:39] {P2} {Compatibility: **behavior**}
+- [x] 14. [layout/abstract_layout_item.cpp:39] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #436 (`fix/api-p2-layout`): every `set_explicit_*` invalidates when the value changes: `AbstractLayoutItem`, `SpaceLayoutItem`, and `AbstractLayout` without owner. Same test.
   - Whether `set_explicit_*` invalidates depends on the concrete class:
     - `View::set_explicit_*` invalidates (`view.cpp:1578-1603`);
     - `SpaceLayoutItem::set_explicit_*` invalidates (`layout/space_layout_item.cpp:78ff`);
@@ -282,7 +284,8 @@ Some findings compare classes of several subsystems and are listed more than onc
     - `AbstractLayout::set_explicit_*` invalidates only with an owner, through the `ViewProxy`. A nested layout without an owner uses the `DataProxy` and is never invalidated (`layout/abstract_layout.cpp:177ff`).
   - Fix: every `set_explicit_*` invalidates its layout when the value changes. **behavior**.
 
-- [ ] 15. [layout/split_layout.cpp:262] {P2} {✔} {Compatibility: **behavior**}
+- [x] 15. [layout/split_layout.cpp:262] {P2} {✔} {Compatibility: **behavior**}
+  - **Fix:** PR #436 (`fix/api-p2-layout`): the item overload lays out anew when the weight changes. Test `SplitViewTest.AWeightOfAnItemTakesEffectAtOnce`.
   - `SplitView::set_item_weight(LayoutItem*, float)` is documented to take effect "at the next layout" (`layout/split_view.hpp:113-114`), but it only writes `info->weight` (`layout/split_layout.cpp:262-265`).
     - The weight is read only when the layouters are rebuilt (`:1078`), which happens only after `layout_invalidated`. A relayout without invalidation, such as a resize, keeps the old weight.
     - Contrast:
@@ -292,26 +295,30 @@ Some findings compare classes of several subsystems and are listed more than onc
       That makes three behaviors for one concept.
   - Fix: invalidate in the pointer overload, as in the other two. **behavior**.
 
-- [ ] 16. [layout/layout.cpp:84] {P2} {✔} {Compatibility: **behavior**}
+- [x] 16. [layout/layout.cpp:84] {P2} {✔} {Compatibility: **behavior**}
+  - **Fix:** PR #436 (`fix/api-p2-layout`): a second item of `add_view()` for a view in the layout is refused (`nullptr`), as the same item is; other items of a view, such as a menu field's label, still join. Test `LayoutTest.AddViewMakesTheViewAChildOfTheTarget`.
   - `Layout::add_view(View*)` and `add_item` do not check whether the view already has an item in this layout.
     - Effect: `layout->add_view(child)` after `View::add_child(child)`, which already adds the view to the layout (`view.cpp:93`), creates a second item, and the view is placed in two cells.
     - Contrast: `View::add_child` can never add the same child twice.
   - Fix: return the existing item, or `nullptr`, when the view is already in the layout. **behavior**.
 
-- [ ] 17. [view.cpp:245] {P2} {✔} {Compatibility: **behavior**}
+- [x] 17. [view.cpp:245] {P2} {✔} {Compatibility: **behavior**}
+  - **Fix:** PR #436 (`fix/api-p2-layout`): width and height stop at 0. Test `ViewTest.TheSizeStopsAtZero`.
   - `View::resize_by` and `resize_to` accept negative sizes: the frame becomes inverted, and `frame_resized()` receives negative values (`view.cpp:245-297`).
     - Contrast: `Window::resize_to` clamps to its size limits (`window.cpp:966-971`).
     - ADR-007 says that "views, layout and surfaces never see a negative size"; that holds only when the size comes from the window.
   - Fix: clamp the width and height at 0 in `resize_by`. **behavior**.
 
-- [ ] 18. [layout/space_layout_item.cpp:78] {P2} {Compatibility: **behavior**}
+- [x] 18. [layout/space_layout_item.cpp:78] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #436 (`fix/api-p2-layout`): `SpaceLayoutItem` keeps its explicit values apart from the constructor's; an unset part takes the constructor's value again. Test `LayoutItemTest.ViewItemsAndSpaceItemsTakeExplicitSizes`.
   - `set_explicit_*` with `size_unset` means two things.
     - On `View` and `AbstractLayoutItem` the unset parts are stored, so an unset size clears the override.
     - On `SpaceLayoutItem` an unset part keeps the old value (`layout/space_layout_item.cpp:78-115`), so the override can never be cleared.
     - Both documentation comments use the word "keeps".
   - Fix: store unset parts in `SpaceLayoutItem` as well; reword the documentation. **behavior**.
 
-- [ ] 19. [view.hpp:406] {P2} {Compatibility: **behavior** / **source**}
+- [x] 19. [view.hpp:406] {P2} {Compatibility: **behavior** / **source**}
+  - **Fix:** PR #436 (`fix/api-p2-layout`): option B: the documentation of `is_hidden()` names the difference (the window does not count), and that of `show()` the stop at level 0 (Q4).
   - `View::is_hidden()` ignores the window: a view in a hidden window reports `false` (`view.cpp:728`).
     - Haiku's `IsHidden()` includes the owner window.
     - Under rule K5 (N2.8) a changed meaning needs a new name or a documented difference; this has neither.
@@ -320,7 +327,8 @@ Some findings compare classes of several subsystems and are listed more than onc
     - Option B: keep the meaning and document it.
     - Option C: rename it to `is_hidden_itself()` or similar (**source**).
 
-- [ ] 20. [view.cpp:603] {P2} {Compatibility: **behavior** / **none**}
+- [x] 20. [view.cpp:603] {P2} {Compatibility: **behavior** / **none**}
+  - **Fix:** PR #436 (`fix/api-p2-layout`): stop at the root (**behavior**), as Haiku's `ConvertToScreen()`; also for `convert_to_window()` and back. Test `ViewTest.WithoutAWindowConversionsStopAtTheRoot`.
   - Without a window, `View::convert_to_screen` is documented to answer "in the coordinates of its root view". It actually returns the root's parent coordinates: the root's `frame.x0/y0` is added, because `is_surface_root()` is false (`view.cpp:603-613`).
   - Fix: stop at the root (**behavior**), or correct the documentation (**none**).
 
