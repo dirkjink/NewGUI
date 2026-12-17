@@ -756,10 +756,23 @@ and a half here, and the job "Build" waits for it. In a pull request the job
   other headers. The script matches the `#include` lines by path suffix, so
   it may analyze a few more files than needed, never fewer.
 
-When the build or clang-tidy's configuration changes (`.clang-tidy`,
-`CMakeLists.txt`, `*.cmake`, `*.in`, the presets, the vcpkg manifest and
-configuration, an overlay port, the script itself), every file's findings
-can change; then the script builds the whole preset. A push to `main`, the
+When clang-tidy's configuration or the dependencies change (`.clang-tidy`,
+the presets, the vcpkg manifest and configuration, an overlay port, the
+script itself), every file's findings can change; then the script builds
+the whole preset. A build file (`CMakeLists.txt`, `*.cmake`, a configured
+file such as `version.hpp.in` or `*-config.cmake.in`) counts by where it
+is:
+
+- at the root, or in a library package (`lib*/`) outside its `tests/`:
+  the whole preset, because a library's usage requirements reach every
+  consumer;
+- in a program package, or in a library's `tests/`: every compiled file
+  below the build file's directory.
+
+A change to a `CMakeLists.txt` or `*.cmake` that touches only comments and
+blank lines is ignored. A line that opens a bracket comment (`#[[`) counts
+as code, because changing it can turn the lines below it into code. A push
+to `main`, the
 weekly and a manual run always build the whole preset, so a finding the
 selection misses, such as one that a header change causes in a file that
 does not include that header, surfaces there at the latest.
