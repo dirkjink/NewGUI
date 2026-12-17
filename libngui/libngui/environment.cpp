@@ -15,6 +15,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <format>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <optional>
