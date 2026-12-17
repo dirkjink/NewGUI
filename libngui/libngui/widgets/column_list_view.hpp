@@ -563,7 +563,8 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
                   std::int32_t logical_field_index);
   /// Moves \a column to place \a index.
   /// \param column A column of the list; another column is ignored.
-  /// \param index The new place, from 0; clamped to the columns.
+  /// \param index The new place, from 0 to count_columns() - 1; out of range
+  /// is ignored (it was clamped).
   void move_column(Column* column, std::int32_t index);
   /// Takes \a column out and gives it back.
   /// \param column A column of the list.
@@ -650,20 +651,22 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   bool add_row(std::unique_ptr<Row> row, Row* parent = nullptr);
   /// Inserts \a row at \a index of \a parent; sorted in instead when sorting.
   /// \param row The row, taken over.
-  /// \param index Its place among the subrows of \a parent, from 0; out of
-  /// range appends it. Ignored when sorting.
+  /// \param index Its place among the subrows of \a parent, from 0 to
+  /// count_rows(\a parent). Ignored when sorting, but checked.
   /// \param parent A row of the list; nullptr for the top level.
   /// \return true if it was added; false (and the row is destroyed) for
-  /// nullptr,
-  /// a row of a list, or a \a parent not in the list.
+  /// nullptr, a row of a list, a \a parent not in the list or an \a index
+  /// out of range (it appended before).
   bool add_row(std::unique_ptr<Row> row, std::int32_t index,
                Row* parent = nullptr);
   /// Inserts \a rows from \a index on.
   /// \param rows The rows, taken over.
   /// \param index The place of the first among the subrows of \a parent,
-  /// from 0; out of range appends them. Ignored when sorting.
+  /// from 0 to count_rows(\a parent). Ignored when sorting, but checked.
   /// \param parent A row of the list; nullptr for the top level.
-  /// \return true if all were added; false if one was not (it is destroyed).
+  /// \return true if all were added, also none of an empty \a rows; false,
+  /// adding none and destroying all, if one cannot be added (as add_row()) or
+  /// \a index is out of range.
   bool add_rows(std::vector<std::unique_ptr<Row>> rows, std::int32_t index,
                 Row* parent = nullptr);
   /// Takes \a row out with its subrows and gives it back, deselected.

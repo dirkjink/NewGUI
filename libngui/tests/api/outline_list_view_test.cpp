@@ -273,8 +273,7 @@ TEST(OutlineListViewTest, ASubtreeComesBackWhole) {
   const bool from_stranger = list.remove_subtree(&stranger).empty();
 
   // Then
-  EXPECT_EQ(texts,
-            (std::vector<std::string>{"Interface", "BView", "BWindow"}));
+  EXPECT_EQ(texts, (std::vector<std::string>{"Interface", "BView", "BWindow"}));
   EXPECT_EQ(levels, (std::vector<std::uint32_t>{1, 2, 2}));
   EXPECT_FALSE(any_selected);
   EXPECT_EQ(after_removing,
@@ -807,8 +806,9 @@ TEST(OutlineListViewTest, TheFullListGrowsAtItsEdgesAndRefusesStrangers) {
   //   full list selection without one; the superitem of a stranger; a
   //   stranger collapsed; the hidden Interface collapsed.
   // Success criteria: An empty outline has no first or last item and
-  //   reports its frame as preferred size. add_list() refuses nothing and
-  //   a list holding nothing, adding none of it, and inserts the items one
+  //   reports its frame as preferred size. add_list() of an empty list
+  //   succeeds, as ListView's does (API consistency finding 45), refuses a
+  //   list holding nothing, adding none of it, and inserts the items one
   //   after the other; add_item() refuses nothing and an index out of the
   //   full list, as ListView does (API consistency findings 29 and 33).
   //   Strangers and nothing are refused or not found; a stranger stays
@@ -872,7 +872,7 @@ TEST(OutlineListViewTest, TheFullListGrowsAtItsEdgesAndRefusesStrangers) {
   EXPECT_TRUE(was_empty);
   EXPECT_EQ(empty_width, 150);
   EXPECT_EQ(empty_height, 150);
-  EXPECT_FALSE(added_nothing);
+  EXPECT_TRUE(added_nothing);
   EXPECT_TRUE(added_two);
   EXPECT_TRUE(added_at);
   EXPECT_FALSE(added_with_null);

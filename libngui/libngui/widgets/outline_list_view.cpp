@@ -267,8 +267,7 @@ bool OutlineListView::add_list(std::vector<std::unique_ptr<ListItem>> items,
   // NewGUI: all or nothing, as ListView::add_list() (ADR-138); Haiku
   // stopped at the first item it could not add, and a skipped nullptr
   // still took a position
-  if (items.empty() || full_list_index < 0 ||
-      full_list_index > full_list_count_items() ||
+  if (full_list_index < 0 || full_list_index > full_list_count_items() ||
       std::ranges::any_of(items, [](const std::unique_ptr<ListItem>& item) {
         return item == nullptr;
       })) {

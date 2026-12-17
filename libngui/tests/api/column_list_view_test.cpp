@@ -143,16 +143,16 @@ class ListFixture {
 TEST(ColumnListViewTest, RowsFormATreeBelowTheColumns) {
   // What is tested: With the fixed text system: a list with the columns
   // Name (100 pixels) and Size (60), the rows a (with the subrows a1 and
-  // a2) and b; a expanded; the Size column moved first and hidden, Name
-  // taken out; a taken out, c added and swapped with b, a1 moved below
-  // b; then the list cleared.
-  // Success criteria: Rows are 17 pixels high and lie one below the
-  // other from 0, subrows only while their parent is expanded; row_at(),
-  // index_of() and find_parent() find them in the tree and by y. The latch
-  // area takes the first 15 pixels; the first visible column of a subrow
-  // starts 15 pixels further in; column_at() finds the visible columns by
-  // x. A removed row comes back with its subrows; a row cannot be
-  // swapped below itself.
+  // a2) and b; a expanded; the Size column moved first, then to 9 and to
+  // -1, and hidden, Name taken out; a taken out, c added and swapped with b, a1
+  // moved below b; then the list cleared. Success criteria: Rows are 17 pixels
+  // high and lie one below the other from 0, subrows only while their parent is
+  // expanded; row_at(), index_of() and find_parent() find them in the tree and
+  // by y. The latch area takes the first 15 pixels; the first visible column of
+  // a subrow starts 15 pixels further in; column_at() finds the visible columns
+  // by x; a move to a place out of range is ignored (it was clamped; API
+  // consistency finding 47). A removed row comes back with its subrows; a
+  // row cannot be swapped below itself.
   // Why it matters: Every drawing, click and key goes through this
   // geometry of rows and columns.
   //
@@ -191,6 +191,9 @@ TEST(ColumnListViewTest, RowsFormATreeBelowTheColumns) {
   widgets::Column* at_size = list.column_at(gfx::Point{120, 0});
   list.move_column(fixture.size(), 0);
   const gfx::Rect moved_a1_size = list.get_field_rect(a1, fixture.size());
+  list.move_column(fixture.size(), 9);
+  list.move_column(fixture.size(), -1);
+  widgets::Column* first_after_beyond = list.column_at(0);
   list.set_column_visible(fixture.size(), false);
   widgets::Column* after_hiding = list.column_at(gfx::Point{20, 0});
   std::unique_ptr<widgets::Column> removed_column =
@@ -227,6 +230,7 @@ TEST(ColumnListViewTest, RowsFormATreeBelowTheColumns) {
   EXPECT_EQ(at_latch, nullptr);
   EXPECT_EQ(at_size, fixture.size());
   EXPECT_EQ(moved_a1_size, (gfx::Rect{30, row_height, 75, 2 * row_height}));
+  EXPECT_EQ(first_after_beyond, fixture.size());
   EXPECT_EQ(after_hiding, fixture.name());
   ASSERT_NE(removed_column, nullptr);
   EXPECT_EQ(removed_column->logical_field_num(), 0);
@@ -1701,19 +1705,24 @@ TEST(ColumnListViewTest, TheBaseColumnKeepsItsDocumentedDefaults) {
 TEST(ColumnListViewTest, ChangesToRowsAndColumnsNotOfTheListAreRefused) {
   // What is tested: A list with rows "r0" and "r1" (with a subrow "r1a")
   //   and another list with a row: adding nothing and a row below a row of
-  //   the other list; add_rows() of three rows of
-  //   which one is refused, at index 0 and at the end; row_at(), index_of(),
+  //   the other list; add_rows() of three rows of which one is refused,
+  //   of one row at -1, past the end and at the end, add_row() at -1 and
+  //   past the end; row_at(), index_of(),
   //   count_rows(), find_parent(), update_row(), swap_rows() and
   //   remove_row() with rows of the other list, nothing or indices beyond;
   //   add_column() of nothing, at field -1 and of a column already in the
   //   list; move_column(), remove_column() and set_column_visible() of a
   //   column not in the list; column_at(-1); is_column_visible(9).
   // Success criteria: Every refused change returns false, nothing, -1 or 0
-  //   and leaves the rows and columns as they were; add_rows() adds the two
-  //   good rows where it is told and reports the refused one. A column not
-  //   in the list is shown or hidden by itself.
+  //   and leaves the rows and columns as they were; add_rows() adds none of
+  //   a batch with a refused row and refuses an index out of range, as
+  //   add_row() does; at count_rows() it appends. A column not in the list
+  //   is shown or hidden by itself.
   // Why it matters: Rows and columns belong to one list; a pointer from
-  //   another list must not corrupt this one.
+  //   another list must not corrupt this one. A batch is all or nothing and
+  //   an index out of range is refused, as by ListView (API consistency
+  //   findings 45 and 47; add_rows() skipped the refused row, and an index
+  //   out of range appended).
   //
   // Given
   ListFixture fixture;
@@ -1743,7 +1752,15 @@ TEST(ColumnListViewTest, ChangesToRowsAndColumnsNotOfTheListAreRefused) {
   const bool batch_added = list.add_rows(std::move(batch), 0);
   std::vector<std::unique_ptr<widgets::Row>> tail;
   tail.push_back(make_row({"t0"}));
-  const bool tail_added = list.add_rows(std::move(tail), -1);
+  const bool tail_before = list.add_rows(std::move(tail), -1);
+  tail.clear();
+  tail.push_back(make_row({"t0"}));
+  const bool tail_beyond = list.add_rows(std::move(tail), 9);
+  tail.clear();
+  tail.push_back(make_row({"t0"}));
+  const bool tail_added = list.add_rows(std::move(tail), list.count_rows());
+  const bool row_before = list.add_row(make_row({"z"}), -1);
+  const bool row_past = list.add_row(make_row({"z"}), 9);
   const std::vector<std::string> after_batches = names(list);
   const bool row_beyond = list.row_at(9) == nullptr;
   const bool row_below_foreign = list.row_at(0, foreign) == nullptr;
@@ -1782,9 +1799,12 @@ TEST(ColumnListViewTest, ChangesToRowsAndColumnsNotOfTheListAreRefused) {
   EXPECT_FALSE(added_nothing);
   EXPECT_FALSE(added_below_foreign);
   EXPECT_FALSE(batch_added);
+  EXPECT_FALSE(tail_before);
+  EXPECT_FALSE(tail_beyond);
   EXPECT_TRUE(tail_added);
-  EXPECT_EQ(after_batches,
-            (std::vector<std::string>{"b0", "b1", "r0", "r1", "t0"}));
+  EXPECT_FALSE(row_before);
+  EXPECT_FALSE(row_past);
+  EXPECT_EQ(after_batches, (std::vector<std::string>{"r0", "r1", "t0"}));
   EXPECT_TRUE(row_beyond);
   EXPECT_TRUE(row_below_foreign);
   EXPECT_EQ(index_of_foreign, -1);

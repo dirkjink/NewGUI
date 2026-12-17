@@ -148,8 +148,8 @@ class LIBNGUI_EXPORT SplitView : public View {
   /// \return The new item, owned by the layout; nullptr if it was not added.
   LayoutItem* add_child(std::unique_ptr<View> child, float weight);
   /// Adds \a child at \a index with \a weight.
-  /// \param index Where to insert it; out of range (negative included) appends
-  /// it.
+  /// \param index Where to insert it, from 0 to the number of items; out of
+  /// range refuses it (then \a child is destroyed).
   /// \param child The view to add; this view takes ownership.
   /// \param weight Its share of the extra space.
   /// \return The new item, owned by the layout; nullptr if it was not added.
@@ -161,8 +161,8 @@ class LIBNGUI_EXPORT SplitView : public View {
   /// \return The item, owned by the layout; nullptr if it was not added.
   LayoutItem* add_child(std::unique_ptr<LayoutItem> child, float weight);
   /// Adds \a child at \a index with \a weight.
-  /// \param index Where to insert it; out of range (negative included) appends
-  /// it.
+  /// \param index Where to insert it, from 0 to the number of items; out of
+  /// range refuses it (then \a child is destroyed).
   /// \param child The item to add; the layout takes ownership.
   /// \param weight Its share of the extra space.
   /// \return The item, owned by the layout; nullptr if it was not added.

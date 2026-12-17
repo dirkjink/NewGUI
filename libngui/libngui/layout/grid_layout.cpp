@@ -249,7 +249,8 @@ LayoutItem* GridLayout::add_item(std::unique_ptr<LayoutItem> item,
     return nullptr;
   }
 
-  LayoutItem* added = TwoDimensionalLayout::add_item(-1, std::move(item));
+  LayoutItem* added =
+      TwoDimensionalLayout::add_item(count_items(), std::move(item));
   if (added == nullptr) {
     return nullptr;
   }

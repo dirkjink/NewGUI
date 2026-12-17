@@ -46,7 +46,8 @@ namespace ngui::widgets {
 ///   tree apart).
 /// - each_item_under() and full_list_do_for_each() take a std::function.
 /// - add_item() and add_list() refuse an index out of range, as ListView's
-///   do (Haiku clamped it); add_list() adds all items or none.
+///   do (Haiku clamped it); add_list() adds all items or none, and an
+///   empty list succeeds.
 class LIBNGUI_EXPORT OutlineListView : public ListView {
  public:
   /// An outline list view at \a frame.
@@ -108,16 +109,16 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// Appends \a items.
   /// \param items The items to append, in order; the outline view takes
   /// ownership.
-  /// \return true if they were added; false, adding none, if \a items is empty
-  /// or holds a nullptr.
+  /// \return true if they were added, also none of an empty \a items; false,
+  /// adding none, if \a items holds a nullptr.
   bool add_list(std::vector<std::unique_ptr<ListItem>> items) override;
   /// Inserts \a items at \a full_list_index.
   /// \param items The items to insert, in order; the outline view takes
   /// ownership.
   /// \param full_list_index Where to insert the first in the full list, 0 to
   /// full_list_count_items().
-  /// \return true if they were added; false, adding none, if \a items is
-  /// empty, holds a nullptr or the index is out of range.
+  /// \return true if they were added, also none of an empty \a items; false,
+  /// adding none, if \a items holds a nullptr or the index is out of range.
   bool add_list(std::vector<std::unique_ptr<ListItem>> items,
                 std::int32_t full_list_index) override;
   /// Takes \a item out and gives it back; its subitems are destroyed.
