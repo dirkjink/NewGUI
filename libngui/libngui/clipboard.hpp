@@ -64,7 +64,7 @@ class LIBNGUI_EXPORT Clipboard {
   /// Locks it and fetches the content; recursive. A nested lock keeps the
   /// content as it is, uncommitted changes included (Haiku fetches it
   /// again).
-  /// eturn true once the calling thread holds the lock, always: it waits as
+  /// \return true once the calling thread holds the lock, always: it waits as
   /// Locker::lock() does. The result is kept for Autolock and Haiku's
   /// `if (clipboard->Lock())`.
   bool lock();
