@@ -110,7 +110,7 @@ Where a finding has two possible fixes with different classes, both are given.
 | 🟡 P3 | 32 | 4 | 5 | 14 | – | – | 13 |
 | 🟢 P4 | 7 | 2 | 2 | – | 1 | – | 4 |
 | **Total** | **83** | **26** | **12** | **52** | **1** | **–** | **18** |
-| Open questions | 6 (Q1 answered) | | | | | | |
+| Open questions | 6 (Q1–Q5 answered, Q6 decided) | | | | | | |
 
 "Verified by the lead" means the lead reviewer read the cited lines. The other findings were read in the source by one reviewer each.
 
@@ -867,11 +867,11 @@ Some findings compare classes of several subsystems and are listed more than onc
 ### ❔ Open questions
 
 - Q1. Does `Slider::key_up` (`widgets/slider.cpp:228`) invoke a second time after the Enter or Space of finding 4? **Answered (PR #425):** yes. Each press and each release invoked, five times for Space and Enter after one change by End.
-- Q2. Does an open menu go stale after `set_command_key` (finding 53)?
-- Q3. Does Haiku's `ListView::Select(index, extend = true)` select several items in single-selection mode (finding 30)? If yes, the finding is a deviation to be decided, not an unmarked one.
-- Q4. Haiku's `Show()`/`Hide()` count: can the level go negative in Haiku (show, show, hide)? `Window::show()` and `View::show()` stop at level 0, so "nested, as in Haiku" may be inaccurate.
-- Q5. Is the restart in `enable_remote_control` (finding 10) intentional because of the shared endpoint path?
-- Q6. (Added 2026-12-16 with PR #425.) `Slider::key_up()` invokes whenever the thumb moved since the last key changed the value, also after a programmatic `set_value()` (`initial_location_` is not updated there): `set_value(40)` followed by the release of any key sends the message. Haiku does the same. Is this to be kept?
+- Q2. Does an open menu go stale after `set_command_key` (finding 53)? **Answered (2026-12-17):** yes. The menus read the key when they measure (`widgets/menu.cpp:210-220`) and when they draw (`widgets/menu_item.cpp:617`, `widgets/menu_symbols.cpp:245`); `set_command_key` only stores it (`application.cpp:734`). An open menu draws the other symbol in the old width until it is laid out anew. Fixed with finding 53.
+- Q3. Does Haiku's `ListView::Select(index, extend = true)` select several items in single-selection mode (finding 30)? If yes, the finding is a deviation to be decided, not an unmarked one. **Answered (2026-12-17):** yes. Haiku's `_Select(index, extend)` and `_Select(from, to, extend)` never read `fListType` (`src/kits/interface/ListView.cpp:1719-1800`). Decided: NewGUI keeps a single-selection list at one item, as `ColumnListView` does, marked as a deviation (ADR-012).
+- Q4. Haiku's `Show()`/`Hide()` count: can the level go negative in Haiku (show, show, hide)? `Window::show()` and `View::show()` stop at level 0, so "nested, as in Haiku" may be inaccurate. **Answered (2026-12-17):** yes. `BView::Show()` and `BWindow::Show()` decrement `fShowLevel` without a bound (`src/kits/interface/View.cpp:1088`, `Window.cpp:2622`), so after show, show, hide the view is still shown. NewGUI's stop at 0 is a deviation; its documentation says so.
+- Q5. Is the restart in `enable_remote_control` (finding 10) intentional because of the shared endpoint path? **Answered (2026-12-17):** yes, and on purpose: enabling again gives a new token, which `RemoteControlTest.ConnectionsNeedTheToken` checks. The fix of finding 10 keeps that and starts a server in *another* directory before the old one goes.
+- Q6. (Added 2026-12-16 with PR #425.) `Slider::key_up()` invokes whenever the thumb moved since the last key changed the value, also after a programmatic `set_value()` (`initial_location_` is not updated there): `set_value(40)` followed by the release of any key sends the message. Haiku does the same. Is this to be kept? **Decided (2026-12-17):** no. A programmatic setter sends no message (ADR-140), so `set_value()` also moves the position `key_up()` compares with; marked as a deviation.
 
 ---
 
@@ -896,6 +896,11 @@ A pattern shows how a risk is distributed; only the listed findings are confirme
 
 Decisions needed before unifying. Each would best be recorded as an ADR, because each changes many declarations at once:
 
+Decided on 2026-12-17: D1 (a), ADR-137; D2 (b), ADR-138; D3 as suggested, failure destroys the object, ADR-138;
+D4 (a), ADR-139; D5, ADR-140, with the split that Haiku also makes: a control's value setter sends nothing, a
+change of a list's selection always notifies; D6, ADR-141: `set_range()`/`range()`, a constructor swaps a reversed
+pair, a setter refuses it.
+
 | | Decision | Options | Compatibility |
 |---|---|---|---|
 | **D1** | `[[nodiscard]]` on `std::expected` results | (a) on all of them and on every ownership result and factory, `.clang-tidy` comment removed; (b) on none, `CONVENTION.md:549` changed to say so, the 56 existing ones removed for consistency | (a) **warnings**: every caller that ignores a result today gets a warning, and with `-Werror` an error, including NewGUI's own demo and tests; (b) **none** |
@@ -913,6 +918,8 @@ Decisions needed before unifying. Each would best be recorded as an ADR, because
   - every 0.x build has the soname `liblibngui.so.0` (or the platform's equivalent).
 
   A **source** or **ABI** change inside 0.x is therefore detected neither by CMake nor by the dynamic loader: an application built against 0.1 loads a 0.2 library with a broken ABI. `./docs/RELEASE.md:18-21` asks to raise the package version "when their API changes", but under `SameMajorVersion` a raise of the minor version does not express a break.
+- **Decided (2026-12-17), ADR-142:** while the major version is 0, `SameMinorVersion` and `SOVERSION 0.<minor>`;
+  from 1.0 recommendation 3.
 - **Recommendation (not part of the analysis):**
   1. Make the **source** and **ABI** fixes of this report (D1–D4 and the P4 renamings) together, before 0.1.0 is released, so that the first release starts with the unified API.
   2. For 0.x, use `SameMinorVersion` and a soname with the minor version (`SOVERSION ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}` while the major version is 0), so that breaks inside 0.x are detected; or document that 0.x guarantees no compatibility.

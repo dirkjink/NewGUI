@@ -2,8 +2,9 @@
 
 **Status:** Accepted  
 **Date:** 2026-11-22  
+**Last updated:** 2026-12-17  
 **Deciders:** Maintainer  
-**Related:** ADR-009 (the break with the BeAPI that allows it), ADR-014 (the compiler floor it causes),
+**Related:** ADR-137 to ADR-141 (the contracts that refine this style, 2026-12-17), ADR-009 (the break with the BeAPI that allows it), ADR-014 (the compiler floor it causes),
 ADR-016 (process-wide objects instead of globals), ADR-019 (ownership of loopers), ADR-030 (half-open geometry)
 
 ## Context
@@ -21,6 +22,8 @@ conventions, which `CONVENTIONS.md` 4.3 replaces.
 **Errors** (`CONVENTIONS.md` section 3, rule 2; PR #10):
 
 - Every fallible function returns `std::expected<T, ngui::Error>`. No exception crosses the API boundary.
+  Refined on 2026-12-17 by ADR-138: a runtime condition returns `std::expected`, a programming error asserts and
+  is ignored; ADR-137 puts `[[nodiscard]]` on every such result.
 - `ngui::Error` holds an `ErrorCode` and a message; `ngui::Failure(code, message)` builds the error value.
 - `ErrorCode` is derived from `status_t`, with the mapping in `ngui/Error.h`: `InvalidArgument` (`B_BAD_VALUE`),
   `OutOfRange` (`B_BAD_INDEX`), `NotSupported`, `NotFound`, `OutOfMemory`, `BadData`, `IoError`, `TimedOut`,
