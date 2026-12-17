@@ -13,9 +13,10 @@
 /// `--snapshot-report-dir=`.
 ///
 /// \code
-/// LIBNGUI_EXPECT_LIST_SNAPSHOT(*list, "pressed", {.look = "be"});
+/// LIBNGUI_EXPECT_LIST_SNAPSHOT(*list, "pressed",
+///     {.look = "be", .scheme = "light"});
 /// LIBNGUI_EXPECT_IMAGE_SNAPSHOT(image, "pressed",
-///     {.look = "be", .backend = "skia", .scale = 2});
+///     {.look = "be", .scheme = "dark", .backend = "skia", .scale = 2});
 /// \endcode
 
 #include <string>
@@ -38,6 +39,7 @@ namespace ngui::test {
 /// What a snapshot macro compares under.
 struct SnapshotOptions {
   std::string look = "none";     ///< Look id for the file name.
+  std::string scheme = "none";   ///< "light" or "dark" with a look.
   std::string backend = "none";  ///< Backend id; "dump" for lists.
   float scale = 1;               ///< Scale for the file name.
   /// For images (specification 21.2).
@@ -47,9 +49,9 @@ struct SnapshotOptions {
 /// The key of snapshot \a name in the running test.
 /// \param name The snapshot's name; the running test's suite name is put in
 /// front of it in the file name.
-/// \param options Look, backend and scale for the key.
+/// \param options Look, scheme, backend and scale for the key.
 /// \return The key: the test suite's name and \a name, with the options' look,
-/// backend and scale.
+/// scheme, backend and scale.
 inline SnapshotKey current_snapshot_key(std::string_view name,
                                         const SnapshotOptions& options) {
   const ::testing::TestInfo* test =
@@ -58,6 +60,7 @@ inline SnapshotKey current_snapshot_key(std::string_view name,
       test != nullptr ? std::string(test->test_suite_name()) + "_" : "";
   return {.name = prefix + std::string(name),
           .look = options.look,
+          .scheme = options.scheme,
           .backend = options.backend,
           .scale = options.scale};
 }
@@ -66,8 +69,8 @@ inline SnapshotKey current_snapshot_key(std::string_view name,
 /// \param image The image to compare.
 /// \param name The snapshot's name; the running test's suite name is put in
 /// front of it in the file name.
-/// \param options Look, backend and scale for the file name; for images also
-/// the tolerance.
+/// \param options Look, scheme, backend and scale for the file name; for images
+/// also the tolerance.
 /// \return Success if it matches (or update mode wrote the reference), failure
 /// with the message of the comparison otherwise.
 inline ::testing::AssertionResult matches_image_snapshot(
@@ -87,8 +90,8 @@ inline ::testing::AssertionResult matches_image_snapshot(
 /// \param bitmap The bitmap to compare.
 /// \param name The snapshot's name; the running test's suite name is put in
 /// front of it in the file name.
-/// \param options Look, backend and scale for the file name; for images also
-/// the tolerance.
+/// \param options Look, scheme, backend and scale for the file name; for images
+/// also the tolerance.
 /// \return Success if it matches (or update mode wrote the reference), failure
 /// with the message of the comparison otherwise.
 inline ::testing::AssertionResult matches_image_snapshot(
@@ -103,8 +106,8 @@ inline ::testing::AssertionResult matches_image_snapshot(
 /// \param window The window to take the snapshot of.
 /// \param name The snapshot's name; the running test's suite name is put in
 /// front of it in the file name.
-/// \param options Look, backend and scale for the file name; for images also
-/// the tolerance.
+/// \param options Look, scheme, backend and scale for the file name; for images
+/// also the tolerance.
 /// \return Success if it matches (or update mode wrote the reference), failure
 /// with the message of the comparison or of a failed snapshot otherwise.
 inline ::testing::AssertionResult matches_image_snapshot(
@@ -126,7 +129,7 @@ inline ::testing::AssertionResult matches_image_snapshot(
 /// \param list The display list to dump.
 /// \param name The snapshot's name; the running test's suite name is put in
 /// front of it in the file name.
-/// \param options Look, backend and scale for the file name.
+/// \param options Look, scheme, backend and scale for the file name.
 /// \return Success if it matches (or update mode wrote the reference), failure
 /// with the message of the comparison otherwise.
 inline ::testing::AssertionResult matches_list_snapshot(
@@ -152,7 +155,7 @@ inline ::testing::AssertionResult matches_list_snapshot(
 /// \param list The display list to export.
 /// \param name The snapshot's name; the running test's suite name is put in
 /// front of it in the file name.
-/// \param options Look, backend and scale for the file name.
+/// \param options Look, scheme, backend and scale for the file name.
 /// \param export_options Options of the SVG export; `pretty` is always set.
 /// \param text The text system for glyph outlines and font names; nullptr
 /// for TextSystem::get_default().
@@ -184,7 +187,7 @@ inline ::testing::AssertionResult matches_svg_snapshot(
 /// \param window The window whose layout is written out.
 /// \param name The snapshot's name; the running test's suite name is put in
 /// front of it in the file name.
-/// \param options Look, backend and scale for the file name.
+/// \param options Look, scheme, backend and scale for the file name.
 /// \return Success if it matches (or update mode wrote the reference), failure
 /// with the message of the comparison otherwise.
 inline ::testing::AssertionResult matches_layout_snapshot(
@@ -208,7 +211,7 @@ inline ::testing::AssertionResult matches_layout_snapshot(
 /// \param window The window whose accessibility tree is written out.
 /// \param name The snapshot's name; the running test's suite name is put in
 /// front of it in the file name.
-/// \param options Look, backend and scale for the file name.
+/// \param options Look, scheme, backend and scale for the file name.
 /// \return Success if it matches (or update mode wrote the reference), failure
 /// with the message of the comparison otherwise.
 inline ::testing::AssertionResult matches_accessibility_snapshot(

@@ -158,7 +158,7 @@ TEST(HaikuLookTest, ButtonIsHaikusGradientBevel) {
   // enabled button in the panel color 216 on [0, 100) × [0, 24), recorded
   // as a DisplayList.
   // Success criteria: The dump equals the snapshot
-  // HaikuLookTest_Button.haiku.dump.1x.txt; the frame leaves [2, 98) ×
+  // HaikuLookTest_Button.haiku.light.dump.1x.txt; the frame leaves [2, 98) ×
   // [2, 22) for the background, which leaves [3, 97) × [3, 21) for the
   // label; the background has gradients.
   // Why it matters: This is Haiku's button, line by line from
@@ -180,7 +180,8 @@ TEST(HaikuLookTest, ButtonIsHaikusGradientBevel) {
   EXPECT_EQ(frame, (gfx::Rect{2, 2, 98, 22}));
   EXPECT_EQ(rect, (gfx::Rect{3, 3, 97, 21}));
   EXPECT_GT(gradient_fills(*list), 0U);
-  LIBNGUI_EXPECT_LIST_SNAPSHOT(*list, "Button", {.look = "haiku"});
+  LIBNGUI_EXPECT_LIST_SNAPSHOT(*list, "Button",
+                               {.look = "haiku", .scheme = "light"});
 }
 
 TEST(HaikuLookTest, EveryMethodDraws) {

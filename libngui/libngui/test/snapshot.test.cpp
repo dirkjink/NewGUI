@@ -67,24 +67,71 @@ std::string contents(const std::filesystem::path& path) {
 TEST(SnapshotTest, FileNamesFollowTheSpecification) {
   // What is tested: SnapshotKey::file_name() and SnapshotKey::path() for
   // full keys, fractional scales and the defaults.
-  // Success criteria: `<name>.<look>.<backend>.<scale>x.<extension>`:
-  // "Button.be.skia.2x.png", "1.5x" for 1.5, "none" for an unset look or
-  // backend; the path puts it in the directory of its look,
-  // "be/Button.be.skia.2x.png" and "none/List.none.none.1x.txt".
+  // Success criteria: `<name>.<look>.<scheme>.<backend>.<scale>x.<extension>`:
+  // "Button.be.dark.skia.2x.png", "1.5x" for 1.5, "none" for an unset look
+  // or backend, and no scheme in the name of a key without one
+  // ("List.none.none.1x.txt"); the path puts it in the directory of its look
+  // and scheme, "be/dark/Button.be.dark.skia.2x.png", and one without a
+  // scheme in that of its look, "none/List.none.none.1x.txt".
   // Why it matters: The naming of specification 20.5 keeps one reference
-  // per combination of look, backend and scale (the matrix of 18.7); a
-  // directory per look keeps a look's references together.
+  // per combination of look, color scheme, backend and scale (the matrix of
+  // 18.7); a directory per look and scheme keeps them together.
   //
   // When / Then
-  EXPECT_EQ((SnapshotKey{"Button", "be", "skia", 2}).file_name("png"),
-            "Button.be.skia.2x.png");
-  EXPECT_EQ((SnapshotKey{"Button", "be", "skia", 1.5F}).file_name("png"),
-            "Button.be.skia.1.5x.png");
+  EXPECT_EQ((SnapshotKey{"Button", "be", "dark", "skia", 2}).file_name("png"),
+            "Button.be.dark.skia.2x.png");
+  EXPECT_EQ(
+      (SnapshotKey{"Button", "be", "light", "skia", 1.5F}).file_name("png"),
+      "Button.be.light.skia.1.5x.png");
   EXPECT_EQ((SnapshotKey{"List"}).file_name("txt"), "List.none.none.1x.txt");
-  EXPECT_EQ((SnapshotKey{"Button", "be", "skia", 2}).path("png"),
-            std::filesystem::path("be") / "Button.be.skia.2x.png");
+  EXPECT_EQ(
+      (SnapshotKey{"Button", "be", "dark", "skia", 2}).path("png"),
+      std::filesystem::path("be") / "dark" / "Button.be.dark.skia.2x.png");
   EXPECT_EQ((SnapshotKey{"List"}).path("txt"),
             std::filesystem::path("none") / "List.none.none.1x.txt");
+}
+
+TEST(SnapshotTest, AKeyOfALookNamesItsColorScheme) {
+  // What is tested: check_image_snapshot() and check_text_snapshot() for
+  //   a key of the look "be" without a color scheme, one with the scheme
+  //   "sepia", and one without a look but with the scheme "light", in
+  //   update mode.
+  // Success criteria: All three fail without writing a file; the messages
+  //   say that a look's snapshot names "light" or "dark", and that one
+  //   without a look has no scheme.
+  // Why it matters: A look draws in a color scheme; a reference that does
+  //   not say which would be compared with the drawing of either.
+  //
+  // Given
+  TemporarySnapshots snapshots("scheme");
+  snapshots.settings.update = true;
+  const Image image(4, 4, {.r = 255, .g = 255, .b = 255, .a = 255});
+
+  // When
+  const SnapshotResult unnamed = check_image_snapshot(
+      snapshots.settings,
+      {.name = "Box", .look = "be", .backend = "skia", .scale = 1}, image);
+  const SnapshotResult unknown = check_text_snapshot(
+      snapshots.settings,
+      {.name = "Box", .look = "be", .scheme = "sepia", .backend = "dump"},
+      "txt", "text\n");
+  const SnapshotResult lookless = check_image_snapshot(
+      snapshots.settings, {.name = "Box", .scheme = "light"}, image);
+
+  // Then
+  EXPECT_EQ(unnamed.outcome, SnapshotOutcome::failed);
+  EXPECT_NE(unnamed.message.find("\"light\" or \"dark\""), std::string::npos)
+      << unnamed.message;
+  EXPECT_EQ(unknown.outcome, SnapshotOutcome::failed);
+  EXPECT_NE(unknown.message.find("not \"sepia\""), std::string::npos)
+      << unknown.message;
+  EXPECT_EQ(lookless.outcome, SnapshotOutcome::failed);
+  EXPECT_NE(lookless.message.find("without a look has no color scheme"),
+            std::string::npos)
+      << lookless.message;
+  std::error_code error;
+  EXPECT_FALSE(
+      std::filesystem::exists(snapshots.settings.reference_directory, error));
 }
 
 TEST(SnapshotTest, ImageSnapshotsFailUpdateAndMatch) {
@@ -102,17 +149,21 @@ TEST(SnapshotTest, ImageSnapshotsFailUpdateAndMatch) {
   //
   // Given
   const TemporarySnapshots snapshots("image");
-  const SnapshotKey key{
-      .name = "Box", .look = "be", .backend = "skia", .scale = 1};
+  const SnapshotKey key{.name = "Box",
+                        .look = "be",
+                        .scheme = "light",
+                        .backend = "skia",
+                        .scale = 1};
   const Image image(4, 4, {.r = 255, .g = 255, .b = 255, .a = 255});
   Image changed = image;
   changed.set(1, 1, {.r = 0, .g = 0, .b = 0, .a = 255});
   Image nearly = image;
   nearly.set(1, 1, {.r = 250, .g = 255, .b = 255, .a = 255});
   const std::filesystem::path reference =
-      snapshots.settings.reference_directory / "be" / "Box.be.skia.1x.png";
+      snapshots.settings.reference_directory / "be" / "light" /
+      "Box.be.light.skia.1x.png";
   const std::filesystem::path report =
-      snapshots.settings.report_directory / "Box.be.skia.1x.html";
+      snapshots.settings.report_directory / "Box.be.light.skia.1x.html";
 
   // When / Then: no reference yet.
   const SnapshotResult missing =
@@ -120,7 +171,7 @@ TEST(SnapshotTest, ImageSnapshotsFailUpdateAndMatch) {
   EXPECT_EQ(missing.outcome, SnapshotOutcome::failed);
   EXPECT_EQ(missing.report, report);
   EXPECT_TRUE(std::filesystem::exists(snapshots.settings.report_directory /
-                                      "Box.be.skia.1x.actual.png"));
+                                      "Box.be.light.skia.1x.actual.png"));
   EXPECT_FALSE(std::filesystem::exists(reference));
 
   // When / Then: update mode writes it, and afterwards it matches.
@@ -141,8 +192,8 @@ TEST(SnapshotTest, ImageSnapshotsFailUpdateAndMatch) {
   EXPECT_NE(different.message.find(report.string()), std::string::npos);
   const std::string page = contents(report);
   for (const char* file :
-       {"Box.be.skia.1x.reference.png", "Box.be.skia.1x.actual.png",
-        "Box.be.skia.1x.difference.png"}) {
+       {"Box.be.light.skia.1x.reference.png", "Box.be.light.skia.1x.actual.png",
+        "Box.be.light.skia.1x.difference.png"}) {
     EXPECT_NE(page.find(file), std::string::npos) << file;
     EXPECT_TRUE(
         std::filesystem::exists(snapshots.settings.report_directory / file))
@@ -156,55 +207,74 @@ TEST(SnapshotTest, ImageSnapshotsFailUpdateAndMatch) {
   EXPECT_EQ(contents(reference), before);
 }
 
-TEST(SnapshotTest, AReferenceOutsideItsLooksDirectoryIsPointedOut) {
+TEST(SnapshotTest, AReferenceWhereReferencesWereKeptBeforeIsPointedOut) {
   // What is tested: check_image_snapshot() and check_text_snapshot() for
-  //   a key of the look "be" whose references lie directly in the
-  //   reference directory, as the test kit kept them before the
-  //   directories per look; then the same with no reference anywhere.
-  // Success criteria: Both fail, as no reference is in "be/"; the message
-  //   names the file found and where to move it ("be/Box.be.skia.1x.png",
-  //   "be/Box.be.dump.1x.txt"). Without any reference, the message has no
-  //   such note.
+  //   keys of the look "be" in the scheme "light" whose references lie
+  //   where the test kit kept them before: the image directly in the
+  //   reference directory, before the directories per look; the text in
+  //   "be/" without a scheme, before the directories per scheme. Then the
+  //   same with no reference anywhere.
+  // Success criteria: Both fail, as no reference is in "be/light/"; the
+  //   message names where the file lies and where to move it
+  //   ("be/light/Box.be.light.skia.1x.png",
+  //   "be/light/Box.be.light.dump.1x.txt"). Without any reference, the
+  //   message has no such note.
   // Why it matters: References of an older layout would otherwise only be
   //   "missing"; the note says what to do with them.
   //
   // Given
-  const TemporarySnapshots snapshots("flat");
-  const SnapshotKey key{
-      .name = "Box", .look = "be", .backend = "skia", .scale = 1};
-  const SnapshotKey text_key{
-      .name = "Box", .look = "be", .backend = "dump", .scale = 1};
-  const SnapshotKey elsewhere{
-      .name = "Other", .look = "be", .backend = "skia", .scale = 1};
+  const TemporarySnapshots snapshots("moved");
+  const SnapshotKey key{.name = "Box",
+                        .look = "be",
+                        .scheme = "light",
+                        .backend = "skia",
+                        .scale = 1};
+  const SnapshotKey text_key{.name = "Box",
+                             .look = "be",
+                             .scheme = "light",
+                             .backend = "dump",
+                             .scale = 1};
+  const SnapshotKey elsewhere{.name = "Other",
+                              .look = "be",
+                              .scheme = "light",
+                              .backend = "skia",
+                              .scale = 1};
   const Image image(4, 4, {.r = 255, .g = 255, .b = 255, .a = 255});
-  std::filesystem::create_directories(snapshots.settings.reference_directory);
-  ASSERT_TRUE(write_png(image, snapshots.settings.reference_directory /
-                                   key.file_name("png"))
-                  .has_value());
+  const std::filesystem::path& directory =
+      snapshots.settings.reference_directory;
+  std::filesystem::create_directories(directory / "be");
+  ASSERT_TRUE(write_png(image, directory / "Box.be.skia.1x.png").has_value());
   {
-    std::ofstream file(
-        snapshots.settings.reference_directory / text_key.file_name("txt"),
-        std::ios::binary);
+    std::ofstream file(directory / "be" / "Box.be.dump.1x.txt",
+                       std::ios::binary);
     file << "text\n";
   }
 
   // When
   const SnapshotResult flat_image =
       check_image_snapshot(snapshots.settings, key, image);
-  const SnapshotResult flat_text =
+  const SnapshotResult look_text =
       check_text_snapshot(snapshots.settings, text_key, "txt", "text\n");
   const SnapshotResult missing =
       check_image_snapshot(snapshots.settings, elsewhere, image);
 
   // Then
   EXPECT_EQ(flat_image.outcome, SnapshotOutcome::failed);
-  EXPECT_NE(flat_image.message.find("move it to be/Box.be.skia.1x.png"),
+  EXPECT_NE(flat_image.message.find("(Box.be.skia.1x.png lies where"),
             std::string::npos)
       << flat_image.message;
-  EXPECT_EQ(flat_text.outcome, SnapshotOutcome::failed);
-  EXPECT_NE(flat_text.message.find("move it to be/Box.be.dump.1x.txt"),
+  EXPECT_NE(
+      flat_image.message.find("move it to be/light/Box.be.light.skia.1x.png"),
+      std::string::npos)
+      << flat_image.message;
+  EXPECT_EQ(look_text.outcome, SnapshotOutcome::failed);
+  EXPECT_NE(look_text.message.find("(be/Box.be.dump.1x.txt lies where"),
             std::string::npos)
-      << flat_text.message;
+      << look_text.message;
+  EXPECT_NE(
+      look_text.message.find("move it to be/light/Box.be.light.dump.1x.txt"),
+      std::string::npos)
+      << look_text.message;
   EXPECT_EQ(missing.outcome, SnapshotOutcome::failed);
   EXPECT_EQ(missing.message.find("move it"), std::string::npos)
       << missing.message;
@@ -225,11 +295,15 @@ TEST(SnapshotTest, TextSnapshotsShowALineDiff) {
   const TemporarySnapshots snapshots("text");
   SnapshotSettings update = snapshots.settings;
   update.update = true;
-  const SnapshotKey key{
-      .name = "List", .look = "be", .backend = "dump", .scale = 1};
+  const SnapshotKey key{.name = "List",
+                        .look = "be",
+                        .scheme = "light",
+                        .backend = "dump",
+                        .scale = 1};
   const std::string text = "first\nsecond\nthird\n";
   const std::filesystem::path reference =
-      snapshots.settings.reference_directory / "be" / "List.be.dump.1x.txt";
+      snapshots.settings.reference_directory / "be" / "light" /
+      "List.be.light.dump.1x.txt";
 
   // When / Then
   EXPECT_EQ(check_text_snapshot(snapshots.settings, key, "txt", text).outcome,
@@ -364,9 +438,13 @@ TEST(SnapshotTest, AnUnreadableReferenceDirectoryIsNoException) {
   // When
   std::optional<SnapshotResult> result;
   try {
-    result = check_image_snapshot(
-        snapshots.settings,
-        {.name = "Box", .look = "be", .backend = "skia", .scale = 1}, image);
+    result = check_image_snapshot(snapshots.settings,
+                                  {.name = "Box",
+                                   .look = "be",
+                                   .scheme = "light",
+                                   .backend = "skia",
+                                   .scale = 1},
+                                  image);
   } catch (const std::exception& exception) {
     ADD_FAILURE() << "exception: " << exception.what();
   }
@@ -399,12 +477,15 @@ TEST(SnapshotTest, BrokenFilesAndDirectoriesAreReported) {
   //
   // Given
   const TemporarySnapshots snapshots("broken");
-  const SnapshotKey key{
-      .name = "Broken", .look = "be", .backend = "skia", .scale = 1};
+  const SnapshotKey key{.name = "Broken",
+                        .look = "be",
+                        .scheme = "light",
+                        .backend = "skia",
+                        .scale = 1};
   const Image image(4, 4, {.r = 255, .g = 255, .b = 255, .a = 255});
   const Image large(300, 2, {.r = 0, .g = 0, .b = 255, .a = 255});
-  std::filesystem::create_directories(snapshots.settings.reference_directory /
-                                      key.look);
+  std::filesystem::create_directories(
+      (snapshots.settings.reference_directory / key.path("png")).parent_path());
   {
     std::ofstream file(snapshots.settings.reference_directory / key.path("png"),
                        std::ios::binary);

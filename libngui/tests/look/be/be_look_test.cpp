@@ -123,7 +123,7 @@ TEST(BeLookTest, ButtonFrameIsHaikusBevel) {
   // What is tested: draw_button_frame() of an enabled button in the panel
   // color 216 on [0, 100) × [0, 24), recorded as a DisplayList.
   // Success criteria: The dump equals the snapshot
-  // BeLookTest_ButtonFrame.be.dump.1x.txt: a ring in the
+  // BeLookTest_ButtonFrame.be.light.dump.1x.txt: a ring in the
   // background color, then one line array of 16 lines: the dark border in
   // tint_color(216, B_DARKEN_4_TINT) = 96, the light bevel in
   // tint_color(216, B_LIGHTEN_1_TINT) + 1 = 232, white, the shadow in
@@ -145,7 +145,7 @@ TEST(BeLookTest, ButtonFrameIsHaikusBevel) {
   // Then
   EXPECT_EQ(rect, (gfx::Rect{5, 4, 95, 20}));
   LIBNGUI_EXPECT_LIST_SNAPSHOT(*drawing.finish(), "ButtonFrame",
-                               {.look = "be"});
+                               {.look = "be", .scheme = "light"});
 }
 
 TEST(BeLookTest, PressedButtonIsDarkenedInsteadOfInverted) {

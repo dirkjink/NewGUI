@@ -217,7 +217,7 @@ TEST(BeLookSkiaTest, PressedButtonIsDarkened) {
 TEST(BeLookSkiaTest, PressedButtonMatchesItsSnapshot) {
   // What is tested: The pressed BeOS button rendered by Skia at scale 1 and
   // 2, through render_to_image(), against the image snapshots
-  // BeLookSkiaTest_PressedButton.be.skia.{1,2}x.png.
+  // BeLookSkiaTest_PressedButton.be.light.skia.{1,2}x.png.
   // Success criteria: Pixel-identical to the references: the button is
   // made of axis-parallel rectangles and lines only (A1/A3), so no
   // tolerance applies (specification 21.2).
@@ -239,14 +239,14 @@ TEST(BeLookSkiaTest, PressedButtonMatchesItsSnapshot) {
     EXPECT_EQ(image->width(), static_cast<int>(100 * scale));
     LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
         *image, "PressedButton",
-        {.look = "be", .backend = "skia", .scale = scale});
+        {.look = "be", .scheme = "light", .backend = "skia", .scale = scale});
   }
 }
 
 TEST(BeLookSkiaTest, GalleryMatchesItsSnapshot) {
   // What is tested: The gallery of controls (look_gallery()) in the BeOS
   //   look rendered by Skia at scale 1 and 2 against
-  //   BeLookSkiaTest_Gallery.be.skia.{1,2}x.png.
+  //   BeLookSkiaTest_Gallery.be.light.skia.{1,2}x.png.
   // Success criteria: Equal within the anti-aliasing tolerance (21.2):
   //   the radio buttons are circles, the check marks diagonal crosses and
   //   the scroll arrows triangles, unlike the button of the test above.
@@ -267,6 +267,7 @@ TEST(BeLookSkiaTest, GalleryMatchesItsSnapshot) {
     ASSERT_TRUE(image.has_value()) << image.error().message;
     LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "Gallery",
                                   {.look = "be",
+                                   .scheme = "light",
                                    .backend = "skia",
                                    .scale = scale,
                                    .tolerance = Tolerance::anti_aliased()});
@@ -276,7 +277,7 @@ TEST(BeLookSkiaTest, GalleryMatchesItsSnapshot) {
 TEST(BeLookSkiaTest, StatesMatchTheirSnapshot) {
   // What is tested: The states of the BeOS look that the gallery leaves
   //   out (be_states()), rendered by Skia at scale 1 and 2 against
-  //   BeLookSkiaTest_States.be.skia.{1,2}x.png.
+  //   BeLookSkiaTest_States.be.light.skia.{1,2}x.png.
   // Success criteria: Equal within the anti-aliasing tolerance (21.2):
   //   pressed check boxes darkened, the focus rings in the keyboard
   //   navigation color, the pressed arrow sunken, the grips as Haiku draws
@@ -297,6 +298,7 @@ TEST(BeLookSkiaTest, StatesMatchTheirSnapshot) {
     ASSERT_TRUE(image.has_value()) << image.error().message;
     LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "States",
                                   {.look = "be",
+                                   .scheme = "light",
                                    .backend = "skia",
                                    .scale = scale,
                                    .tolerance = Tolerance::anti_aliased()});

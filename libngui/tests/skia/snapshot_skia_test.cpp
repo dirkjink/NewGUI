@@ -186,10 +186,10 @@ TEST(SnapshotSkiaTest, SnapshotsAreWhatTheWindowShows) {
   // Success criteria: The snapshot is the frame shown, pixel for pixel
   // (rule S2). The area and the box are exactly those parts of it. At
   // scale 2 it is twice as large. The PNG, decoded, is the snapshot. The
-  // window matches SnapshotSkiaTest_Form.be.skia.{1,2}x.png within the text
-  // tolerance.
-  // Why it matters: Screenshots must show what users see, so that tests,
-  // reports and documentation can rely on them (specification 19.1).
+  // window matches SnapshotSkiaTest_Form.be.light.skia.{1,2}x.png within the
+  // text tolerance. Why it matters: Screenshots must show what users see, so
+  // that tests, reports and documentation can rely on them
+  // (specification 19.1).
   //
   // Given
   FormApp app;
@@ -240,6 +240,7 @@ TEST(SnapshotSkiaTest, SnapshotsAreWhatTheWindowShows) {
   for (const float scale : {1.0F, 2.0F}) {
     LIBNGUI_EXPECT_IMAGE_SNAPSHOT(window, "Form",
                                   {.look = "be",
+                                   .scheme = "light",
                                    .backend = "skia",
                                    .scale = scale,
                                    .tolerance = Tolerance::text()});
@@ -264,12 +265,12 @@ class CurrentLook {
 TEST(SnapshotSkiaTest, TheFormInTheHaikuLook) {
   // What is tested: The form of SnapshotsAreWhatTheWindowShows, opened
   // while the Haiku look is current, against its reference snapshot.
-  // Success criteria: It matches SnapshotSkiaTest_Form.haiku.skia.{1,2}x.png
-  // within the text tolerance: the same controls and texts as in the BeOS
-  // look, drawn with Haiku's gradients and rounded corners.
-  // Why it matters: The ported look must work with real controls, their
-  // layout and their labels, not only method by method; the reference,
-  // checked by eye against Haiku, pins that.
+  // Success criteria: It matches
+  // SnapshotSkiaTest_Form.haiku.light.skia.{1,2}x.png within the text
+  // tolerance: the same controls and texts as in the BeOS look, drawn with
+  // Haiku's gradients and rounded corners. Why it matters: The ported look must
+  // work with real controls, their layout and their labels, not only method by
+  // method; the reference, checked by eye against Haiku, pins that.
   //
   // Given
   const CurrentLook haiku("haiku");
@@ -282,6 +283,7 @@ TEST(SnapshotSkiaTest, TheFormInTheHaikuLook) {
   for (const float scale : {1.0F, 2.0F}) {
     LIBNGUI_EXPECT_IMAGE_SNAPSHOT(window, "Form",
                                   {.look = "haiku",
+                                   .scheme = "light",
                                    .backend = "skia",
                                    .scale = scale,
                                    .tolerance = Tolerance::text()});
@@ -292,7 +294,7 @@ TEST(SnapshotSkiaTest, TheFormInTheDarkColors) {
   // What is tested: The form of SnapshotsAreWhatTheWindowShows in the BeOS
   // look after the application switched to Haiku's dark colors
   // (ColorScheme::dark), against its reference snapshot.
-  // Success criteria: It matches SnapshotSkiaTest_DarkForm.be.skia.{1,2}x.png
+  // Success criteria: It matches SnapshotSkiaTest_Form.be.dark.skia.{1,2}x.png
   // within the text tolerance: the same controls on Haiku's dark panel, a
   // black text field with light text, light labels.
   // Why it matters: Dark mode shows Haiku's dark colors through the looks
@@ -309,8 +311,9 @@ TEST(SnapshotSkiaTest, TheFormInTheDarkColors) {
 
   // Then
   for (const float scale : {1.0F, 2.0F}) {
-    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(window, "DarkForm",
+    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(window, "Form",
                                   {.look = "be",
+                                   .scheme = "dark",
                                    .backend = "skia",
                                    .scale = scale,
                                    .tolerance = Tolerance::text()});
@@ -325,8 +328,8 @@ TEST(SnapshotSkiaTest, TheAccentColorMatchesItsSnapshots) {
   //   its own (set_accent_color(color)), in the looks "be", "haiku" and
   //   "flat", in the light and in the dark colors (ColorScheme), against
   //   its reference snapshots.
-  // Success criteria: Each matches SnapshotSkiaTest_Accent.<look> and
-  //   _DarkAccent.<look>.skia.{1,2}x.png within the text tolerance: the
+  // Success criteria: Each matches SnapshotSkiaTest_Accent.<look>.<scheme>
+  //   .skia.{1,2}x.png within the text tolerance: the
   //   check mark, the radio dot, the switch and the status bar's fill in
   //   the colors Haiku's Appearance preferences derive from the accent, the
   //   focus mark (BeOS: the label's underline, Haiku and flat: the check
@@ -338,9 +341,9 @@ TEST(SnapshotSkiaTest, TheAccentColorMatchesItsSnapshots) {
   // Given
   for (const char* look : {"be", "haiku", "flat"}) {
     const CurrentLook current(look);
-    for (const auto& [scheme, name] :
-         {std::pair{ColorScheme::light, "Accent"},
-          std::pair{ColorScheme::dark, "DarkAccent"}}) {
+    for (const auto& [scheme, scheme_name] :
+         {std::pair{ColorScheme::light, "light"},
+          std::pair{ColorScheme::dark, "dark"}}) {
       FormApp app([]() -> std::unique_ptr<Window> {
         return std::make_unique<AccentWindow>();
       });
@@ -354,8 +357,9 @@ TEST(SnapshotSkiaTest, TheAccentColorMatchesItsSnapshots) {
 
       // Then
       for (const float scale : {1.0F, 2.0F}) {
-        LIBNGUI_EXPECT_IMAGE_SNAPSHOT(window, name,
+        LIBNGUI_EXPECT_IMAGE_SNAPSHOT(window, "Accent",
                                       {.look = look,
+                                       .scheme = scheme_name,
                                        .backend = "skia",
                                        .scale = scale,
                                        .tolerance = Tolerance::text()});
@@ -370,11 +374,12 @@ TEST(SnapshotSkiaTest, TheFormInLinearLight) {
   // What is tested: The form of SnapshotsAreWhatTheWindowShows in the BeOS
   // look after the application switched to blending in linear light
   // (Application::set_blending(linear)), against its reference snapshot.
-  // Success criteria: It matches SnapshotSkiaTest_LinearForm.be.skia.{1,2}x.png
-  // within the text tolerance: the same controls and colors, with lighter
-  // antialiased edges and text and gradients that run in linear light.
-  // Why it matters: The reference, checked by eye, pins what linear
-  // blending does to a whole window (specification 24.1).
+  // Success criteria: It matches
+  // SnapshotSkiaTest_LinearForm.be.light.skia.{1,2}x.png within the text
+  // tolerance: the same controls and colors, with lighter antialiased edges and
+  // text and gradients that run in linear light. Why it matters: The reference,
+  // checked by eye, pins what linear blending does to a whole window
+  // (specification 24.1).
   //
   // Given
   FormApp app;
@@ -388,6 +393,7 @@ TEST(SnapshotSkiaTest, TheFormInLinearLight) {
   for (const float scale : {1.0F, 2.0F}) {
     LIBNGUI_EXPECT_IMAGE_SNAPSHOT(window, "LinearForm",
                                   {.look = "be",
+                                   .scheme = "light",
                                    .backend = "skia",
                                    .scale = scale,
                                    .tolerance = Tolerance::text()});
@@ -446,13 +452,12 @@ TEST(SnapshotSkiaTest, PartialFramesShowWhatFullFramesShow) {
 TEST(SnapshotSkiaTest, TheFormInTheFlatLook) {
   // What is tested: The form of SnapshotsAreWhatTheWindowShows, opened
   // while the flat look is current, against its reference snapshot.
-  // Success criteria: It matches SnapshotSkiaTest_Form.flat.skia.{1,2}x.png
-  // within the text tolerance: the same controls, texts and layout as in
-  // the Haiku look, with the flat look's buttons, menu field, text field
-  // and frames.
-  // Why it matters: The flat look derives from the Haiku look and keeps
-  // its metrics; with real controls, their layout and labels it must look
-  // as Haiku's flat look does.
+  // Success criteria: It matches
+  // SnapshotSkiaTest_Form.flat.light.skia.{1,2}x.png within the text tolerance:
+  // the same controls, texts and layout as in the Haiku look, with the flat
+  // look's buttons, menu field, text field and frames. Why it matters: The flat
+  // look derives from the Haiku look and keeps its metrics; with real controls,
+  // their layout and labels it must look as Haiku's flat look does.
   //
   // Given
   const CurrentLook flat("flat");
@@ -465,6 +470,7 @@ TEST(SnapshotSkiaTest, TheFormInTheFlatLook) {
   for (const float scale : {1.0F, 2.0F}) {
     LIBNGUI_EXPECT_IMAGE_SNAPSHOT(window, "Form",
                                   {.look = "flat",
+                                   .scheme = "light",
                                    .backend = "skia",
                                    .scale = scale,
                                    .tolerance = Tolerance::text()});
@@ -475,8 +481,8 @@ TEST(SnapshotSkiaTest, SwitchingTheLookIsLikeStartingInIt) {
   // What is tested: The form opened in the BeOS look, then the current
   // look switched to "haiku" while it runs, then back to "be".
   // Success criteria: After the switch the window matches
-  // SnapshotSkiaTest_Form.haiku.skia.{1,2}x.png, the reference of the form
-  // started in the Haiku look; after switching back it is pixel for pixel
+  // SnapshotSkiaTest_Form.haiku.light.skia.{1,2}x.png, the reference of the
+  // form started in the Haiku look; after switching back it is pixel for pixel
   // the image from before the switch.
   // Why it matters: Specification 18.7: after SetCurrent(b) in a running
   // window, the image must be the one after a restart with look b; that
@@ -497,6 +503,7 @@ TEST(SnapshotSkiaTest, SwitchingTheLookIsLikeStartingInIt) {
   for (const float scale : {1.0F, 2.0F}) {
     LIBNGUI_EXPECT_IMAGE_SNAPSHOT(window, "Form",
                                   {.look = "haiku",
+                                   .scheme = "light",
                                    .backend = "skia",
                                    .scale = scale,
                                    .tolerance = Tolerance::text()});

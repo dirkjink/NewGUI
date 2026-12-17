@@ -186,6 +186,7 @@ TEST(WindowFrameSkiaTest, TheTitledFramesMatchTheirSnapshots) {
     for (const float scale : {1.0F, 2.0F}) {
       FramedSession session(scale);
       const test::SnapshotOptions options{.look = look,
+                                          .scheme = "light",
                                           .backend = "skia",
                                           .scale = scale,
                                           .tolerance = Tolerance::text()};
@@ -242,6 +243,7 @@ TEST(WindowFrameSkiaTest, TheOtherWindowLooksMatchTheirSnapshots) {
         // When / Then
         LIBNGUI_EXPECT_IMAGE_SNAPSHOT(shown_image(session.window()), name,
                                       {.look = look,
+                                       .scheme = "light",
                                        .backend = "skia",
                                        .scale = scale,
                                        .tolerance = Tolerance::text()});
@@ -260,7 +262,7 @@ TEST(WindowFrameSkiaTest, TheBeFramesOtherCasesMatchTheirSnapshots) {
   //   scale 1 and 2: bordered (WindowLook::bordered); titled but neither
   //   closable nor zoomable; titled with its zoom button pressed.
   // Success criteria: Each matches WindowFrameSkiaTest_Bordered,
-  //   _NoButtons and _ZoomPressed.be.skia.<scale>x.png within the text
+  //   _NoButtons and _ZoomPressed.be.light.skia.<scale>x.png within the text
   //   tolerance: a border of one line without a tab; a tab with the title
   //   alone, narrower; the zoom button's two squares drawn pressed.
   // Why it matters: These are the remaining cases of Haiku's BeDecorator,
@@ -276,6 +278,7 @@ TEST(WindowFrameSkiaTest, TheBeFramesOtherCasesMatchTheirSnapshots) {
 
   for (const float scale : {1.0F, 2.0F}) {
     const test::SnapshotOptions options{.look = "be",
+                                        .scheme = "light",
                                         .backend = "skia",
                                         .scale = scale,
                                         .tolerance = Tolerance::text()};

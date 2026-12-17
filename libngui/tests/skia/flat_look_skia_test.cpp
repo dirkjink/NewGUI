@@ -82,7 +82,7 @@ TEST(FlatLookSkiaTest, TheSliderIsFilledLeftOfItsThumb) {
 TEST(FlatLookSkiaTest, GalleryMatchesItsSnapshot) {
   // What is tested: The gallery of controls (test::look_gallery()) in the
   // flat look rendered by Skia at scale 1 and 2 against
-  // FlatLookSkiaTest_Gallery.flat.skia.{1,2}x.png.
+  // FlatLookSkiaTest_Gallery.flat.light.skia.{1,2}x.png.
   // Success criteria: Equal within the anti-aliasing tolerance (21.2):
   // buttons, menu field, scroll bar, slider and frames flatter than the
   // Haiku look's (HaikuLookSkiaTest_Gallery), check boxes and radio
@@ -104,6 +104,7 @@ TEST(FlatLookSkiaTest, GalleryMatchesItsSnapshot) {
     ASSERT_TRUE(image.has_value()) << image.error().message;
     LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "Gallery",
                                   {.look = "flat",
+                                   .scheme = "light",
                                    .backend = "skia",
                                    .scale = scale,
                                    .tolerance = Tolerance::anti_aliased()});

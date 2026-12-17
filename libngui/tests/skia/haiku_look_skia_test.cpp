@@ -51,7 +51,7 @@ TEST(HaikuLookSkiaTest, ButtonEdgesAreHaikus) {
 
 TEST(HaikuLookSkiaTest, GalleryMatchesItsSnapshot) {
   // What is tested: The gallery of controls in the Haiku look rendered by
-  // Skia at scale 1 and 2 against HaikuLookSkiaTest_Gallery.haiku.skia.
+  // Skia at scale 1 and 2 against HaikuLookSkiaTest_Gallery.haiku.light.skia.
   // {1,2}x.png.
   // Success criteria: Equal within the anti-aliasing tolerance (21.2):
   // the look has rounded corners, circles and gradients.
@@ -71,6 +71,7 @@ TEST(HaikuLookSkiaTest, GalleryMatchesItsSnapshot) {
     ASSERT_TRUE(image.has_value()) << image.error().message;
     LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "Gallery",
                                   {.look = "haiku",
+                                   .scheme = "light",
                                    .backend = "skia",
                                    .scale = scale,
                                    .tolerance = Tolerance::anti_aliased()});

@@ -41,8 +41,9 @@ The test kit (`ngui::testkit`, `include/ngui/test/`) compares images and text ag
 
   The rasterizer criterion, first local to the Blend2D comparison, was made shared in PR #119 and is calibrated
   with Skia against Blend2D and Skia on Mesa's llvmpipe against Skia's CPU raster.
-- **Files** in `tests/snapshots/<Look>/` named `<Suite>_<Name>.<Look>.<Backend>.<Scale>x.<ext>` (one directory per
-  look since PR #427). `--update-snapshots` or `NGUI_UPDATE_SNAPSHOTS=1` writes new references, but **a reference
+- **Files** in `tests/snapshots/<Look>/<Scheme>/` named `<Suite>_<Name>.<Look>.<Scheme>.<Backend>.<Scale>x.<ext>`
+  (one directory per look since PR #427, one per color scheme, `light` or `dark`, in it since 2026-12-17);
+  snapshots without a look in `tests/snapshots/none/` without a scheme. `--update-snapshots` or `NGUI_UPDATE_SNAPSHOTS=1` writes new references, but **a reference
   within tolerance is not rewritten**, so antialiasing noise produces no changes. A failing comparison writes an
   HTML report (reference, result, difference image or line diff), uploaded in CI as `snapshot-report-<Job>`. A
   changed reference is reviewed like code.

@@ -375,7 +375,7 @@ DisplayListRef labeled_button(const text::TextSystem& text,
 TEST(TextSkiaTest, BeButtonLabelMatchesItsSnapshot) {
   // What is tested: A BeOS button labeled "Click me" in the bundled plain
   // font, released and pressed, rendered by Skia at scale 1 and 2 against
-  // the snapshots TextSkiaTest_LabeledButton*.be.skia.{1,2}x.png.
+  // the snapshots TextSkiaTest_LabeledButton*.be.light.skia.{1,2}x.png.
   // Success criteria: Within the text tolerance of specification 21.2
   // (at most 3 % differing pixels); the label is centered as Haiku's
   // DrawLabel() does it.
@@ -403,6 +403,7 @@ TEST(TextSkiaTest, BeButtonLabelMatchesItsSnapshot) {
       LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
           *image, pressed ? "LabeledButtonPressed" : "LabeledButton",
           {.look = "be",
+           .scheme = "light",
            .backend = "skia",
            .scale = scale,
            .tolerance = Tolerance::text()});
@@ -437,7 +438,7 @@ DisplayListRef button_in(const text::TextSystem& text, const char* state) {
 TEST(TextSkiaTest, ButtonStatesMatchTheirSnapshots) {
   // What is tested: Button::draw() of a button "Cancel" of 100 × 30 as
   // an ordinary, a default, a disabled and a pressed button, rendered by
-  // Skia at scale 1 and 2 against TextSkiaTest_Button<State>.be.skia.*.
+  // Skia at scale 1 and 2 against TextSkiaTest_Button<State>.be.light.skia.*.
   // Success criteria: Within the text tolerance of 21.2: the BeOS frame
   // (with the default button's extra ring), the background darkened when
   // pressed, the label centered, in the disabled color when disabled.
@@ -462,6 +463,7 @@ TEST(TextSkiaTest, ButtonStatesMatchTheirSnapshots) {
       ASSERT_TRUE(image.has_value()) << image.error().message;
       LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, std::string("Button") + state,
                                     {.look = "be",
+                                     .scheme = "light",
                                      .backend = "skia",
                                      .scale = scale,
                                      .tolerance = Tolerance::text()});
@@ -502,7 +504,7 @@ TEST(TextSkiaTest, ChoiceStatesMatchTheirSnapshots) {
   // What is tested: CheckBox::draw() off, on, partially on and disabled,
   // and RadioButton::draw() off and on, labeled "Option", 120 × 24, with
   // the bundled font as the default text system; rendered by Skia at
-  // scale 1 and 2 against TextSkiaTest_<Kind><State>.be.skia.*.
+  // scale 1 and 2 against TextSkiaTest_<Kind><State>.be.light.skia.*.
   // Success criteria: Within the text tolerance of 21.2: the BeOS box or
   // knob 13 px from the top left at (0, 2), its mark for on and partially
   // on, the label left aligned after the label spacing, in the disabled
@@ -535,6 +537,7 @@ TEST(TextSkiaTest, ChoiceStatesMatchTheirSnapshots) {
       ASSERT_TRUE(image.has_value()) << image.error().message;
       LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, std::string(kind) + state,
                                     {.look = "be",
+                                     .scheme = "light",
                                      .backend = "skia",
                                      .scale = scale,
                                      .tolerance = Tolerance::text()});
@@ -590,7 +593,7 @@ TEST(TextSkiaTest, SlidersMatchTheirSnapshots) {
   // limit labels and hash marks on both sides at 30; of a triangle thumb
   // with a fill color at 70; of a vertical slider at 25; with the bundled
   // font as the default text system, rendered by Skia at scale 1 and 2
-  // against TextSkiaTest_Slider<Kind>.be.skia.*.
+  // against TextSkiaTest_Slider<Kind>.be.light.skia.*.
   // Success criteria: Within the text tolerance of 21.2: the BeOS bar
   // filled up to the thumb, the thumb at the value, hash marks, labels
   // where Haiku draws them.
@@ -616,6 +619,7 @@ TEST(TextSkiaTest, SlidersMatchTheirSnapshots) {
       ASSERT_TRUE(image.has_value()) << image.error().message;
       LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, std::string("Slider") + kind,
                                     {.look = "be",
+                                     .scheme = "light",
                                      .backend = "skia",
                                      .scale = scale,
                                      .tolerance = Tolerance::text()});
@@ -666,6 +670,7 @@ TEST(TextSkiaTest, StatusBarsMatchTheirSnapshots) {
       ASSERT_TRUE(image.has_value()) << image.error().message;
       LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, name,
                                     {.look = "be",
+                                     .scheme = "light",
                                      .backend = "skia",
                                      .scale = scale,
                                      .tolerance = Tolerance::text()});
@@ -727,6 +732,7 @@ TEST(TextSkiaTest, BoxesMatchTheirSnapshots) {
       ASSERT_TRUE(image.has_value()) << image.error().message;
       LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, std::string("Box") + kind,
                                     {.look = "be",
+                                     .scheme = "light",
                                      .backend = "skia",
                                      .scale = scale,
                                      .tolerance = Tolerance::text()});
@@ -807,6 +813,7 @@ TEST(TextSkiaTest, ScrollViewsMatchTheirSnapshots) {
       ASSERT_TRUE(image.has_value()) << image.error().message;
       LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, std::string("ScrollView") + kind,
                                     {.look = "be",
+                                     .scheme = "light",
                                      .backend = "skia",
                                      .scale = scale,
                                      .tolerance = Tolerance::text()});
@@ -858,6 +865,7 @@ TEST(TextSkiaTest, SplitViewsMatchTheirSnapshots) {
       ASSERT_TRUE(image.has_value()) << image.error().message;
       LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, std::string("SplitView") + kind,
                                     {.look = "be",
+                                     .scheme = "light",
                                      .backend = "skia",
                                      .scale = scale,
                                      .tolerance = Tolerance::text()});
@@ -928,6 +936,7 @@ TEST(TextSkiaTest, TabViewsMatchTheirSnapshots) {
       ASSERT_TRUE(image.has_value()) << image.error().message;
       LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, std::string("TabView") + kind,
                                     {.look = "be",
+                                     .scheme = "light",
                                      .backend = "skia",
                                      .scale = scale,
                                      .tolerance = Tolerance::text()});
@@ -997,6 +1006,7 @@ TEST(TextSkiaTest, MenusMatchTheirSnapshots) {
       ASSERT_TRUE(image.has_value()) << image.error().message;
       LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, std::string("Menu") + kind,
                                     {.look = "be",
+                                     .scheme = "light",
                                      .backend = "skia",
                                      .scale = scale,
                                      .tolerance = Tolerance::text()});
@@ -1045,6 +1055,7 @@ TEST(TextSkiaTest, NarrowMenuBarsMatchTheirSnapshot) {
     ASSERT_TRUE(image.has_value()) << image.error().message;
     LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "MenuBarOverflow",
                                   {.look = "be",
+                                   .scheme = "light",
                                    .backend = "skia",
                                    .scale = scale,
                                    .tolerance = Tolerance::text()});
@@ -1101,6 +1112,7 @@ TEST(TextSkiaTest, LabelHalosMatchTheirSnapshot) {
       ASSERT_TRUE(image.has_value()) << image.error().message;
       LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "LabelHalo",
                                     {.look = name,
+                                     .scheme = "light",
                                      .backend = "skia",
                                      .scale = scale,
                                      .tolerance = Tolerance::text()});
@@ -1168,6 +1180,7 @@ TEST(TextSkiaTest, OpenMenusMatchTheirSnapshots) {
       ASSERT_TRUE(image.has_value()) << image.error().message;
       LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, name,
                                     {.look = "be",
+                                     .scheme = "light",
                                      .backend = "skia",
                                      .scale = scale,
                                      .tolerance = Tolerance::text()});
@@ -1239,6 +1252,7 @@ TEST(TextSkiaTest, MenuFieldsMatchTheirSnapshots) {
       ASSERT_TRUE(image.has_value()) << image.error().message;
       LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, names.at(i),
                                     {.look = "be",
+                                     .scheme = "light",
                                      .backend = "skia",
                                      .scale = scale,
                                      .tolerance = Tolerance::text()});
@@ -1304,6 +1318,7 @@ TEST(TextSkiaTest, MenuFieldFormMatchesItsSnapshot) {
     ASSERT_TRUE(image.has_value()) << image.error().message;
     LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "MenuFieldForm",
                                   {.look = "be",
+                                   .scheme = "light",
                                    .backend = "skia",
                                    .scale = scale,
                                    .tolerance = Tolerance::text()});
@@ -1392,6 +1407,7 @@ TEST(TextSkiaTest, SeparatorsAndOptionPopUpsMatchTheirSnapshots) {
       ASSERT_TRUE(image.has_value()) << image.error().message;
       LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "SeparatorsAndOptions",
                                     {.look = look,
+                                     .scheme = "light",
                                      .backend = "skia",
                                      .scale = scale,
                                      .tolerance = Tolerance::text()});
@@ -1470,6 +1486,7 @@ TEST(TextSkiaTest, SpinnersMatchTheirSnapshots) {
       ASSERT_TRUE(image.has_value()) << image.error().message;
       LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "Spinners",
                                     {.look = look,
+                                     .scheme = "light",
                                      .backend = "skia",
                                      .scale = scale,
                                      .tolerance = Tolerance::text()});
@@ -1537,6 +1554,7 @@ TEST(TextSkiaTest, SwitchesMatchTheirSnapshots) {
       ASSERT_TRUE(image.has_value()) << image.error().message;
       LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "Switches",
                                     {.look = look,
+                                     .scheme = "light",
                                      .backend = "skia",
                                      .scale = scale,
                                      .tolerance = Tolerance::text()});
@@ -1640,6 +1658,7 @@ TEST(TextSkiaTest, ControlIconsMatchTheirSnapshots) {
       ASSERT_TRUE(image.has_value()) << image.error().message;
       LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "ControlIcons",
                                     {.look = look,
+                                     .scheme = "light",
                                      .backend = "skia",
                                      .scale = scale,
                                      .tolerance = Tolerance::text()});
@@ -1702,6 +1721,7 @@ TEST(TextSkiaTest, SmallControlIconsMatchTheirSnapshot) {
     ASSERT_TRUE(image.has_value()) << image.error().message;
     LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "SmallControlIcons",
                                   {.look = "be",
+                                   .scheme = "light",
                                    .backend = "skia",
                                    .scale = scale,
                                    .tolerance = Tolerance::text()});
@@ -1715,7 +1735,7 @@ TEST(TextSkiaTest, ViewFontsMatchTheirSnapshots) {
   // check box without a font of its own, laid out by their preferred
   // sizes; rendered by Skia at scale 1 and 2.
   // Success criteria: Within the text tolerance of
-  // TextSkiaTest_ViewFonts.be.skia: the monospaced text, the bold label
+  // TextSkiaTest_ViewFonts.be.light.skia: the monospaced text, the bold label
   // inside a button grown to fit it, the check box's label in the plain
   // font as before.
   // Why it matters: Haiku's views draw their text and their controls'
@@ -1778,6 +1798,7 @@ TEST(TextSkiaTest, ViewFontsMatchTheirSnapshots) {
     ASSERT_TRUE(image.has_value()) << image.error().message;
     LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "ViewFonts",
                                   {.look = "be",
+                                   .scheme = "light",
                                    .backend = "skia",
                                    .scale = scale,
                                    .tolerance = Tolerance::text()});
@@ -1849,6 +1870,7 @@ TEST(TextSkiaTest, ColorControlsMatchTheirSnapshots) {
         ASSERT_TRUE(image.has_value()) << image.error().message;
         LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, name,
                                       {.look = look,
+                                       .scheme = "light",
                                        .backend = "skia",
                                        .scale = scale,
                                        .tolerance = Tolerance::text()});
@@ -1922,6 +1944,7 @@ TEST(TextSkiaTest, ChannelSlidersMatchTheirSnapshots) {
       ASSERT_TRUE(image.has_value()) << image.error().message;
       LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "ChannelSliders",
                                     {.look = look,
+                                     .scheme = "light",
                                      .backend = "skia",
                                      .scale = scale,
                                      .tolerance = Tolerance::text()});
@@ -2031,7 +2054,7 @@ TEST(TextSkiaTest, PictureButtonsMatchTheirSnapshots) {
     ASSERT_TRUE(rendered.has_value()) << rendered.error().message;
     LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
         *rendered, "PictureButtons",
-        {.look = "be", .backend = "skia", .scale = scale});
+        {.look = "be", .scheme = "light", .backend = "skia", .scale = scale});
   }
   text::TextSystem::set_default(nullptr);
 }
@@ -2081,6 +2104,7 @@ TEST(TextSkiaTest, TextViewsMatchTheirSnapshots) {
       ASSERT_TRUE(image.has_value()) << image.error().message;
       LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, name,
                                     {.look = "be",
+                                     .scheme = "light",
                                      .backend = "skia",
                                      .scale = scale,
                                      .tolerance = Tolerance::text()});
@@ -2218,6 +2242,7 @@ TEST(TextSkiaTest, StyledTextMatchesItsSnapshot) {
     ASSERT_TRUE(image.has_value()) << image.error().message;
     LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "TextViewStyled",
                                   {.look = "be",
+                                   .scheme = "light",
                                    .backend = "skia",
                                    .scale = scale,
                                    .tolerance = Tolerance::text()});
@@ -2294,6 +2319,7 @@ TEST(TextSkiaTest, AlertMatchesItsSnapshot) {
     ASSERT_TRUE(image.has_value()) << image.error().message;
     LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "Alert",
                                   {.look = "be",
+                                   .scheme = "light",
                                    .backend = "skia",
                                    .scale = scale,
                                    .tolerance = Tolerance::text()});
@@ -2341,6 +2367,7 @@ TEST(TextSkiaTest, ToolTipMatchesItsSnapshot) {
     ASSERT_TRUE(image.has_value()) << image.error().message;
     LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "ToolTip",
                                   {.look = "be",
+                                   .scheme = "light",
                                    .backend = "skia",
                                    .scale = scale,
                                    .tolerance = Tolerance::text()});
@@ -2406,6 +2433,7 @@ TEST(TextSkiaTest, TextControlsMatchTheirSnapshots) {
       ASSERT_TRUE(image.has_value()) << image.error().message;
       LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, names.at(i),
                                     {.look = "be",
+                                     .scheme = "light",
                                      .backend = "skia",
                                      .scale = scale,
                                      .tolerance = Tolerance::text()});
@@ -2462,6 +2490,7 @@ TEST(TextSkiaTest, ListViewMatchesItsSnapshot) {
     ASSERT_TRUE(image.has_value()) << image.error().message;
     LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "ListView",
                                   {.look = "be",
+                                   .scheme = "light",
                                    .backend = "skia",
                                    .scale = scale,
                                    .tolerance = Tolerance::text()});
@@ -2525,6 +2554,7 @@ TEST(TextSkiaTest, OutlineListViewMatchesItsSnapshot) {
     ASSERT_TRUE(image.has_value()) << image.error().message;
     LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "OutlineListView",
                                   {.look = "be",
+                                   .scheme = "light",
                                    .backend = "skia",
                                    .scale = scale,
                                    .tolerance = Tolerance::text()});
@@ -2603,6 +2633,7 @@ TEST(TextSkiaTest, ColumnListViewMatchesItsSnapshot) {
     ASSERT_TRUE(image.has_value()) << image.error().message;
     LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "ColumnListView",
                                   {.look = "be",
+                                   .scheme = "light",
                                    .backend = "skia",
                                    .scale = scale,
                                    .tolerance = Tolerance::text()});
@@ -2692,6 +2723,7 @@ TEST(TextSkiaTest, ColumnTypesMatchTheirSnapshot) {
     ASSERT_TRUE(image.has_value()) << image.error().message;
     LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "ColumnTypes",
                                   {.look = "be",
+                                   .scheme = "light",
                                    .backend = "skia",
                                    .scale = scale,
                                    .tolerance = Tolerance::text()});
@@ -2784,6 +2816,7 @@ TEST(TextSkiaTest, ScrollingMenuMatchesItsSnapshot) {
     ASSERT_TRUE(image.has_value()) << image.error().message;
     LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "MenuPopupScrolling",
                                   {.look = "be",
+                                   .scheme = "light",
                                    .backend = "skia",
                                    .scale = scale,
                                    .tolerance = Tolerance::text()});

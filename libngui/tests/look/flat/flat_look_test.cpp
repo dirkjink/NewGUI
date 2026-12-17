@@ -224,7 +224,7 @@ TEST(FlatLookTest, ButtonIsFlat) {
   // enabled button in the panel color 216 on [0, 100) × [0, 24), recorded
   // as a DisplayList.
   // Success criteria: The dump equals the snapshot
-  // FlatLookTest_Button.flat.dump.1x.txt; frame and background leave the
+  // FlatLookTest_Button.flat.light.dump.1x.txt; frame and background leave the
   // same rectangles as the Haiku look's ([2, 98) × [2, 22), then
   // [3, 97) × [3, 21)).
   // Why it matters: The button is the flat look's most visible change;
@@ -251,7 +251,8 @@ TEST(FlatLookTest, ButtonIsFlat) {
   // Then
   EXPECT_EQ(frame, (gfx::Rect{2, 2, 98, 22}));
   EXPECT_EQ(rect, (gfx::Rect{3, 3, 97, 21}));
-  LIBNGUI_EXPECT_LIST_SNAPSHOT(*list, "Button", {.look = "flat"});
+  LIBNGUI_EXPECT_LIST_SNAPSHOT(*list, "Button",
+                               {.look = "flat", .scheme = "light"});
 }
 
 TEST(FlatLookTest, SliderBarColorFollowsTheBase) {
