@@ -239,7 +239,7 @@ void SplitLayout::set_item_weight(std::int32_t index, float weight,
   }
 
   LayoutItem* item = item_at(index);
-  set_item_weight(item, weight);
+  item_layout_info(item)->weight = weight;
 
   if (horizontal_layouter_) {
     const auto found = std::ranges::find(visible_items_, item);
@@ -259,9 +259,13 @@ void SplitLayout::set_item_weight(std::int32_t index, float weight,
   }
 }
 
+// NewGUI: takes effect at once, as the index overload with invalidate does;
+// Haiku's only stored the weight, which the layouters read when they were
+// made anew.
 void SplitLayout::set_item_weight(LayoutItem* item, float weight) {
-  if (ItemLayoutInfo* info = item_layout_info(item)) {
-    info->weight = weight;
+  if (const ItemLayoutInfo* info = item_layout_info(item);
+      info != nullptr && info->weight != weight) {
+    set_item_weight(index_of_item(item), weight, true);
   }
 }
 
@@ -551,7 +555,6 @@ bool SplitLayout::item_added(LayoutItem* item, std::int32_t /* at_index*/) {
   }
 
   item_infos_[item] = std::make_unique<ItemLayoutInfo>();
-  set_item_weight(item, 1);
 
   return true;
 }
