@@ -253,10 +253,12 @@ jobs:
   # "skia"'s headers and vcpkg cache (Skia is built once). The whole run
   # takes about an hour and a half; in a pull request the job only
   # configures and runs clang-tidy on the changed source files and on those
-  # that include a changed header (.github/scripts/tidy-changed.py, which
-  # falls back to the whole build when the build or .clang-tidy changes). A
-  # push to main, the weekly and a manual run build the whole preset, so
-  # what the selection misses surfaces there.
+  # that include a changed header (.github/scripts/tidy-changed.py: a build
+  # file of a program package or of a library's tests adds that directory's
+  # files; one of the root or a library, .clang-tidy, the presets or vcpkg
+  # build the whole preset; changed comments in CMake files count for
+  # nothing). A push to main, the weekly and a manual run build the whole
+  # preset, so what the selection misses surfaces there.
   presets:
     name: Preset ${{ matrix.preset }} (gcc-13)
     needs: changes

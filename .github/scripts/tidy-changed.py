@@ -19,9 +19,26 @@ change can affect:
 A change to the build or to clang-tidy's configuration can change the
 findings of every file; then the script builds the whole preset as before
 (cmake --build <build dir>, with CMAKE_CXX_CLANG_TIDY set at configure
-time). These are .clang-tidy, CMakeLists.txt, *.cmake, *.in (configured
-files), CMakePresets.json, the vcpkg manifest and configuration, overlay
-ports and this script.
+time). These are .clang-tidy, CMakePresets.json, the vcpkg manifest and
+configuration, overlay ports and this script, and the build files of the
+root or of a library package (below).
+
+A build file is a CMakeLists.txt, a *.cmake, or a file CMake configures
+(two suffixes, the last .in: version.hpp.in, libfoo-config.cmake.in; a
+requirements.in of pip-compile is none). A change to one counts by where
+it is:
+
+- at the root, or in a library package (its name starts with "lib", as
+  the canonical layout names them) outside a tests/ directory: every file,
+  because a library's usage requirements reach every consumer;
+- anywhere else, so in a program package or in a library's tests: every
+  compiled file below the build file's directory, which is all it can
+  change.
+
+A change to a CMakeLists.txt or a *.cmake that only touches comments and
+blank lines changes nothing that is compiled and is ignored. A line that
+opens a bracket comment (#[[) counts as code: changing it can turn the
+lines below it into code.
 
 A push to main and the scheduled runs build the whole preset, so a finding
 that only a full run sees (a header change that alters the findings in a
@@ -58,14 +75,11 @@ SOURCE_SUFFIXES = {".c", ".cc", ".cpp", ".cxx"}
 SKIPPED_DIRECTORIES = ("third_party/", "external/")
 
 # Changes after which every file is analyzed: they change the flags, the
-# files compiled, the dependencies' headers or clang-tidy's checks.
+# dependencies' headers or clang-tidy's checks. Build files are scoped by
+# build_file_scope().
 GLOBAL_PATTERNS = [
     ".clang-tidy",
     "*/.clang-tidy",
-    "CMakeLists.txt",
-    "*/CMakeLists.txt",
-    "*.cmake",
-    "*.in",
     "CMakePresets.json",
     "CMakeUserPresets.json",
     "vcpkg.json",
@@ -104,6 +118,49 @@ def global_change(files: list[str]) -> str | None:
             if fnmatch.fnmatch(file, pattern):
                 return file
     return None
+
+
+def is_build_file(file: str) -> bool:
+    """Whether \\a file is a CMakeLists.txt, a *.cmake or a configured file."""
+    path = Path(file)
+    if path.name == "CMakeLists.txt" or path.suffix == ".cmake":
+        return True
+    return len(path.suffixes) >= 2 and path.suffix == ".in"
+
+
+def in_cmake_syntax(file: str) -> bool:
+    """Whether \\a file is written in CMake's language."""
+    path = Path(file)
+    return path.name == "CMakeLists.txt" or path.name.endswith(
+        (".cmake", ".cmake.in")
+    )
+
+
+def only_comments_changed(base: str, head: str, file: str) -> bool:
+    """Whether the change to the CMake file \\a file touches only comments
+    and blank lines."""
+    diff = git("diff", "-U0", "--no-color", f"{base}...{head}", "--", file)
+    for line in diff.splitlines():
+        if line.startswith(("+++", "---")) or not line.startswith(("+", "-")):
+            continue
+        text = line[1:].strip()
+        if not text:
+            continue
+        # "#[[" or "#[=[" opens a bracket comment: what follows it changes
+        if not text.startswith("#") or text.startswith("#["):
+            return False
+    return True
+
+
+def build_file_scope(file: str) -> str | None:
+    """The directory whose files the build file \\a file can affect, with a
+    trailing slash, or None when it can affect every file."""
+    parts = Path(file).parts
+    if len(parts) == 1:
+        return None
+    if parts[0].startswith("lib") and "tests" not in parts[1:-1]:
+        return None
+    return Path(file).parent.as_posix() + "/"
 
 
 def includes_by_file(root: Path) -> dict[str, list[str]]:
@@ -212,6 +269,23 @@ def main() -> int:
     print(f"{files(len(changed))} changed")
 
     reason = global_change(changed)
+    scopes: list[str] = []
+    for file in changed:
+        if reason is not None:
+            break
+        if not is_build_file(file):
+            continue
+        if in_cmake_syntax(file) and only_comments_changed(
+            args.base, args.head, file
+        ):
+            print(f"{file}: only comments changed, ignored")
+            continue
+        scope = build_file_scope(file)
+        if scope is None:
+            reason = file
+        else:
+            print(f"{file} changed: every compiled file in {scope}")
+            scopes.append(scope)
     if reason is not None:
         print(f"{reason} changed: clang-tidy analyzes every file")
         sys.stdout.flush()
@@ -229,6 +303,11 @@ def main() -> int:
               f"{files(len(including))}")
 
     compiled = compiled_files(build_dir)
+    for path in compiled:
+        if path.is_relative_to(root):
+            file = path.relative_to(root).as_posix()
+            if file.startswith(tuple(scopes)):
+                sources.add(file)
     selected = sorted(
         path
         for path in (
