@@ -446,23 +446,29 @@ std::expected<std::unique_ptr<FontTextSystem>, Error> FontTextSystem::create(
   return system;
 }
 
-const FontTextSystem::Font& FontTextSystem::font(gfx::FontId id) const {
+const FontTextSystem::Font* FontTextSystem::find_font(gfx::FontId id) const {
   const std::scoped_lock lock(lock_);
   for (const std::unique_ptr<Font>& font : fonts_) {
     if (font->file.id == id) {
-      return *font;
+      return font.get();
     }
   }
   // a font the source listed, not loaded yet
   for (const std::unique_ptr<Known>& known : known_) {
     if (known->id == id) {
-      if (const Font* font = load_locked(*known)) {
-        return *font;
-      }
-      break;
+      return load_locked(*known);
     }
   }
+  return nullptr;
+}
+
+const FontTextSystem::Font& FontTextSystem::font(gfx::FontId id) const {
   // an unknown font, or one that cannot be read: the plain one
+  const Font* found = find_font(id);
+  if (found != nullptr) {
+    return *found;
+  }
+  const std::scoped_lock lock(lock_);
   return *fonts_[0];
 }
 
@@ -819,20 +825,7 @@ hb_draw_funcs_t* outline_funcs() {
 std::optional<gfx::Path> FontTextSystem::glyph_outline(gfx::FontId id,
                                                        std::uint32_t glyph,
                                                        float size_px) const {
-  const Font* font = nullptr;
-  {
-    const std::scoped_lock lock(lock_);
-    for (const std::unique_ptr<Font>& loaded : fonts_) {
-      if (loaded->file.id == id) {
-        font = loaded.get();
-      }
-    }
-    for (const std::unique_ptr<Known>& known : known_) {
-      if (font == nullptr && known->id == id) {
-        font = load_locked(*known);
-      }
-    }
-  }
+  const Font* font = find_font(id);
   if (font == nullptr || glyph >= hb_face_get_glyph_count(font->face) ||
       !(size_px > 0)) {
     return std::nullopt;
@@ -1259,8 +1252,14 @@ std::vector<FontFile> FontTextSystem::fonts() const {
 
 std::optional<std::vector<CodePointRange>> FontTextSystem::code_points(
     gfx::FontId font) const {
+  // NewGUI: an unknown font is std::nullopt, as for glyph_outline(); the
+  // plain font's answered for it (API consistency finding 38)
+  const Font* found = find_font(font);
+  if (found == nullptr) {
+    return std::nullopt;
+  }
   hb_set_t* set = hb_set_create();
-  hb_face_collect_unicodes(this->font(font).face, set);
+  hb_face_collect_unicodes(found->face, set);
   std::vector<CodePointRange> ranges;
   hb_codepoint_t first = HB_SET_VALUE_INVALID;
   hb_codepoint_t last = HB_SET_VALUE_INVALID;
