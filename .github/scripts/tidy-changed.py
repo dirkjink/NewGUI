@@ -79,6 +79,11 @@ DOT_SEGMENTS = re.compile(r"^(\.\.?/)+")
 INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]([^>"]+)[>"]', re.MULTILINE)
 
 
+def files(count: int) -> str:
+    """\\a count with "file" or "files"."""
+    return f"{count} file" if count == 1 else f"{count} files"
+
+
 def git(*args: str) -> str:
     """The output of git with \\a args, run in the current directory."""
     return subprocess.run(
@@ -121,8 +126,8 @@ def includers_by_name(
 ) -> dict[str, list[tuple[str, str]]]:
     """(file, spec) of every #include, by the file name the spec names.
 
-    Leading ./ and ../ are dropped from the spec: "../look/palette.hpp" then
-    matches every look/palette.hpp, more files than needed but never fewer.
+    Leading ./ and ../ are dropped from the spec: "../net/socket.hpp" then
+    matches every net/socket.hpp, more files than needed but never fewer.
     """
     index: dict[str, list[tuple[str, str]]] = {}
     for file, file_specs in specs.items():
@@ -138,8 +143,8 @@ def affected_sources(
     """The source files and headers that include \\a headers, transitively.
 
     An #include names a header when the header's path from the root ends
-    with the spec: "libngui/look/palette.hpp" for <libngui/look/palette.hpp>
-    and for "look/palette.hpp" alike.
+    with the spec: libfoo/libfoo/net/socket.hpp for <libfoo/net/socket.hpp>
+    and for "net/socket.hpp" alike.
     """
     index = includers_by_name(specs)
     sources: set[str] = set()
@@ -162,13 +167,13 @@ def compiled_files(build_dir: Path) -> set[Path]:
     """The files compile_commands.json in \\a build_dir compiles."""
     database = build_dir / "compile_commands.json"
     entries = json.loads(database.read_text(encoding="utf-8"))
-    files: set[Path] = set()
+    compiled: set[Path] = set()
     for entry in entries:
         file = Path(entry["file"])
         if not file.is_absolute():
             file = Path(entry["directory"]) / file
-        files.add(file.resolve())
-    return files
+        compiled.add(file.resolve())
+    return compiled
 
 
 def run_clang_tidy(
@@ -203,10 +208,10 @@ def main() -> int:
 
     root = Path(git("rev-parse", "--show-toplevel").strip())
     build_dir = args.build_dir.resolve()
-    files = changed_files(args.base, args.head)
-    print(f"{len(files)} changed files")
+    changed = changed_files(args.base, args.head)
+    print(f"{files(len(changed))} changed")
 
-    reason = global_change(files)
+    reason = global_change(changed)
     if reason is not None:
         print(f"{reason} changed: clang-tidy analyzes every file")
         sys.stdout.flush()
@@ -214,14 +219,14 @@ def main() -> int:
             ["cmake", "--build", str(build_dir)], check=False
         ).returncode
 
-    headers = {file for file in files if Path(file).suffix in HEADER_SUFFIXES}
-    sources = {file for file in files if Path(file).suffix in SOURCE_SUFFIXES}
+    headers = {file for file in changed if Path(file).suffix in HEADER_SUFFIXES}
+    sources = {file for file in changed if Path(file).suffix in SOURCE_SUFFIXES}
     if headers:
         including, seen = affected_sources(headers, includes_by_file(root))
         sources |= including
-        print(f"{len(headers)} changed headers, included by "
-              f"{len(seen) - len(headers)} more headers and "
-              f"{len(including)} source files")
+        print(f"{len(headers)} changed header(s), included by "
+              f"{len(seen) - len(headers)} more header(s) and "
+              f"{files(len(including))}")
 
     compiled = compiled_files(build_dir)
     selected = sorted(
@@ -236,7 +241,7 @@ def main() -> int:
     if not selected:
         print("No compiled file is affected: nothing to analyze")
         return 0
-    print(f"clang-tidy analyzes {len(selected)} files")
+    print(f"clang-tidy analyzes {files(len(selected))}")
     sys.stdout.flush()
 
     failed = 0
@@ -259,9 +264,9 @@ def main() -> int:
             sys.stdout.flush()
 
     if failed:
-        print(f"clang-tidy failed on {failed} of {len(selected)} files")
+        print(f"clang-tidy failed on {failed} of {files(len(selected))}")
         return 1
-    print(f"clang-tidy: {len(selected)} files clean")
+    print(f"clang-tidy: {files(len(selected))} clean")
     return 0
 
 
