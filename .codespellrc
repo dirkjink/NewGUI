@@ -14,3 +14,7 @@ skip = ./build,./site,./.git,./.cache,./.claude,./vcpkg_installed,./docs/adr,./d
 # dictionary splits (onTop, inOut, hasK, FillIn, notIn, withA, afterAll,
 # doubleClick).
 ignore-words-list = intoto,requestor,ptd,mitre,lod,kno,ontop,inout,hask,fillin,notin,witha,afterall,doubleclick,abot,abd,te,statics
+# German examples in docs/help-system-concept.md (a translated help topic, a
+# translated tag, a word operator), the proper name of wxWidgets' license
+# and a host name there. The brackets keep the words out of this file.
+ignore-regex = Geben S[i]e ein|"Pla[t]tform"|\*o[d]er\*|wxWindows Library Licen[c]e|i[s]t\.psu\.edu
