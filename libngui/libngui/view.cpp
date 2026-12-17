@@ -607,9 +607,11 @@ gfx::Rect View::convert_from_parent(const gfx::Rect& rect) const {
 gfx::Point View::convert_to_window(gfx::Point point) const {
   // Up to the root view of its surface: the window's content area, whose
   // root is at (0, 0), or a popup, whose root's frame is on the screen.
+  // NewGUI: without a window it stops at the root view too, as Haiku's
+  // ConvertToScreen() did; it gave the coordinates of the root's frame.
   for (const View* view = this; view != nullptr; view = view->parent_) {
     point = view->convert_to_parent(point);
-    if (view->is_surface_root()) {
+    if (view->parent_ == nullptr) {
       point = {point.x - view->frame_.x0, point.y - view->frame_.y0};
     }
   }
@@ -619,7 +621,7 @@ gfx::Point View::convert_to_window(gfx::Point point) const {
 gfx::Point View::convert_from_window(gfx::Point point) const {
   if (parent_ != nullptr) {
     point = parent_->convert_from_window(point);
-  } else if (is_surface_root()) {
+  } else {
     point = {point.x + frame_.x0, point.y + frame_.y0};
   }
   return convert_from_parent(point);
