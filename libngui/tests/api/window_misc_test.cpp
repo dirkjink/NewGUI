@@ -235,7 +235,9 @@ TEST(WindowMiscTest, PulseRatesAndSizeLimitsAreKeptAsGiven) {
   // pulse: set_pulse_rate() of -1, of 0 and of 100 ms, the pulse then
   // given by the test clock; set_type() to document and back to titled;
   // get_size_limits() with nullptr for every value and with all four.
-  // Success criteria: A negative rate is refused and the rate stays; 0
+  // Success criteria: A negative rate (a programming error, asserted, so
+  // tried only without assertions; API consistency finding 61) is refused
+  // and the rate stays; 0
   // stops the pulse; 100 ms starts it again for the view that needs it,
   // which pulses after 100 ms; set_type(titled) gives the titled look and
   // the normal feel back; get_size_limits() with nullptr writes nothing
@@ -272,7 +274,9 @@ TEST(WindowMiscTest, PulseRatesAndSizeLimitsAreKeptAsGiven) {
   // When
   with_window([&](View& view) {
     Window& target = *view.window();
+#ifdef NDEBUG
     target.set_pulse_rate(Clock::Time(-1));
+#endif
     refused = target.pulse_rate();
     target.set_pulse_rate(Clock::Time::zero());
     target.set_pulse_rate(std::chrono::milliseconds(100));

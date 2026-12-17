@@ -19,6 +19,7 @@
 #include <vector>
 
 #include <libngui/app_defs.hpp>
+#include <libngui/clock.hpp>
 #include <libngui/error.hpp>
 #include <libngui/export.hpp>
 #include <libngui/message.hpp>
@@ -120,28 +121,29 @@ class LIBNGUI_EXPORT Client {
   /// not_found if no application listens there or the token file is missing,
   /// invalid_argument if the application refuses the token, timed_out if it
   /// takes no connection or does not answer within \a timeout (all of it within
-  /// that; a negative one is none).
+  /// that).
   /// \param path The application's socket, such as Endpoint::path.
   /// \param timeout The time for connecting and the welcome together;
-  /// negative for no limit.
+  /// ngui::infinite_timeout for no limit (NewGUI: milliseconds, negative for
+  /// no limit before; API consistency finding 61). Not negative.
   /// \return The connected client; ErrorCode::not_found,
   /// ErrorCode::invalid_argument or ErrorCode::timed_out as above,
   /// ErrorCode::bad_data if the application answers with something else
   /// than remote_welcome, ErrorCode::io_error if the socket fails.
   [[nodiscard]] static std::expected<Client, Error> connect(
       const std::filesystem::path& path,
-      std::chrono::milliseconds timeout = std::chrono::seconds(10));
-  /// Sends \a message and waits for the reply; timed_out after \a timeout (a
-  /// negative one is none), not_found if the application went away. After any
+      Clock::Time timeout = std::chrono::seconds(10));
+  /// Sends \a message and waits for the reply; timed_out after \a timeout,
+  /// not_found if the application went away. After any
   /// error the connection is closed, since a late reply could otherwise be
   /// taken for the next one's: each later send() is not_found, connect() again.
   /// \param message The scripting message to send.
-  /// \param timeout The time to wait for the reply; negative for no limit.
+  /// \param timeout The time to wait for the reply; ngui::infinite_timeout for
+  /// no limit. Not negative.
   /// \return The application's reply; ErrorCode::timed_out or
   /// ErrorCode::not_found as above.
   [[nodiscard]] std::expected<Message, Error> send(
-      const Message& message,
-      std::chrono::milliseconds timeout = std::chrono::seconds(10));
+      const Message& message, Clock::Time timeout = std::chrono::seconds(10));
 
  private:
   Client();

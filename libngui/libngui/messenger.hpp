@@ -16,6 +16,7 @@
 #include <functional>
 #include <memory>
 
+#include <libngui/clock.hpp>
 #include <libngui/error.hpp>
 #include <libngui/export.hpp>
 
@@ -39,10 +40,6 @@ class Message;
 /// (CONVENTION.md, section N2.4); wait_for_looper_quit() is new.
 class LIBNGUI_EXPORT Messenger {
  public:
-  /// Wait without a time limit (B_INFINITE_TIMEOUT).
-  static constexpr std::chrono::microseconds infinite_timeout =
-      (std::chrono::microseconds::max)();
-
   /// An invalid messenger.
   Messenger() = default;
   /// Targets \a handler in its looper, or, if \a handler is nullptr, the

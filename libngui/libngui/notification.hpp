@@ -135,18 +135,20 @@ class LIBNGUI_EXPORT Notification {
   /// bitmap, which leaves the icon unchanged.
   [[nodiscard]] std::expected<void, Error> set_icon(const gfx::Bitmap* icon);
 
-  /// Hands it to the system's notifications, to show for \a timeout (negative:
-  /// as long as the system likes). not_supported without a platform that has
-  /// them, or without a running application. From any thread, at any time: once
-  /// the application's run() is ending, not_supported as well.
-  /// \param timeout How long to show it, in microseconds (shown to the system
-  /// in milliseconds); negative, the default, for as long as the system
-  /// likes.
+  /// Hands it to the system's notifications, to show for \a timeout
+  /// (std::nullopt: as long as the system likes). not_supported without a
+  /// platform that has them, or without a running application. From any
+  /// thread, at any time: once the application's run() is ending,
+  /// not_supported as well.
+  /// \param timeout How long to show it (shown to the system in
+  /// milliseconds); std::nullopt, the default, for as long as the system likes
+  /// (NewGUI: a negative one meant that before; now it is a programming error,
+  /// asserted and taken as 0, API consistency finding 61).
   /// \return Nothing on success; ErrorCode::not_supported without a running
   /// application or a platform with notifications, else the platform's
   /// error.
   [[nodiscard]] std::expected<void, Error> send(
-      Clock::Time timeout = Clock::Time(-1)) const;
+      std::optional<Clock::Time> timeout = std::nullopt) const;
 
  private:
   NotificationType type_;

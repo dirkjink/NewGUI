@@ -80,6 +80,14 @@ class LIBNGUI_EXPORT Clock {
   static void set_default(Clock* clock);
 };
 
+/// Wait without a time limit (B_INFINITE_TIMEOUT): the one constant of
+/// Messenger, Locker, the remote client and every other wait (NewGUI: each had
+/// its own before, API consistency finding 61). Durations of the toolkit are
+/// Clock::Time; a negative one is a programming error (ADR-138): asserted, then
+/// a setter ignores it (Application and Window::set_pulse_rate()) and a wait
+/// takes it as 0.
+inline constexpr Clock::Time infinite_timeout = (Clock::Time::max)();
+
 /// The real time (steady, not affected by changes of the system time); actions
 /// run on a thread of the clock.
 class LIBNGUI_EXPORT SystemClock final : public Clock {
@@ -157,7 +165,8 @@ class LIBNGUI_EXPORT ManualClock final : public Clock {
   /// Moves time forward by \a duration. Each due action runs with now() at its
   /// own time, so that actions it schedules in turn are due when they should
   /// be.
-  /// \param duration How far to advance; a negative duration counts as 0.
+  /// \param duration How far to advance; not negative, which is a programming
+  /// error: asserted, then taken as 0 (API consistency finding 61).
   void advance(Time duration);
 
  private:

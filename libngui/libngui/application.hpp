@@ -249,8 +249,10 @@ class LIBNGUI_EXPORT Application : public Looper {
   static bool is_cursor_hidden();
 
   /// The interval of pulse(); 0 stops it.
-  /// \param rate The interval between two pulse() calls; 0 or a negative value
-  /// stops the pulse.
+  /// \param rate The interval between two pulse() calls; 0 stops the pulse. A
+  /// negative one is a programming error: asserted, then ignored, as by
+  /// Window::set_pulse_rate() (NewGUI: it stopped the pulse before; API
+  /// consistency finding 61).
   void set_pulse_rate(Clock::Time rate);
   /// NewGUI: who draws the frames of the windows made from now on; System by
   /// default, Look with the environment variable NGUI_WINDOW_FRAMES=look. With

@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <cassert>
 #include <chrono>
 #include <condition_variable>
 #include <cstddef>
@@ -548,7 +549,7 @@ int Application::run() {
                      .c_str(),
                  stderr);
       (void)details::wait_serving_work(platform_released(), lock,
-                                       Messenger::infinite_timeout, released);
+                                       infinite_timeout, released);
     }
   }
   details::CursorState::get_default().platform_changed();
@@ -679,7 +680,12 @@ AppInfo Application::get_app_info() const {
 }
 
 void Application::set_pulse_rate(Clock::Time rate) {
-  pulse_rate_ = rate > Clock::Time::zero() ? rate : Clock::Time::zero();
+  assert(rate >= Clock::Time::zero() &&
+         "Application::set_pulse_rate(): negative");
+  if (rate < Clock::Time::zero()) {
+    return;
+  }
+  pulse_rate_ = rate;
   pulse_runner_.reset();
   if (pulse_rate_ > Clock::Time::zero() && !is_launching()) {
     pulse_runner_ = std::make_unique<MessageRunner>(

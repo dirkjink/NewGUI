@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cassert>
 #include <charconv>
 #include <chrono>
 #include <cstddef>
@@ -241,6 +242,21 @@ std::vector<Endpoint> list_applications(
 
 // #pragma mark - Client
 
+namespace {
+
+// \a timeout as the socket functions take it: milliseconds, rounded up,
+// negative for no limit
+std::chrono::milliseconds socket_timeout(Clock::Time timeout) {
+  assert(timeout >= Clock::Time::zero() && "remote::Client: negative timeout");
+  if (timeout == infinite_timeout) {
+    return std::chrono::milliseconds(-1);
+  }
+  return std::chrono::ceil<std::chrono::milliseconds>(
+      std::max(timeout, Clock::Time::zero()));
+}
+
+}  // namespace
+
 struct Client::Data {
   details::Socket socket;
 };
@@ -251,14 +267,14 @@ Client::~Client() = default;
 Client::Client(Client&& other) noexcept = default;
 Client& Client::operator=(Client&& other) noexcept = default;
 
-std::expected<Client, Error> Client::connect(
-    const std::filesystem::path& path, std::chrono::milliseconds timeout) {
+std::expected<Client, Error> Client::connect(const std::filesystem::path& path,
+                                             Clock::Time timeout) {
   const auto token = details::read_token(token_path(path));
   if (!token.has_value()) {
     return std::unexpected(token.error());
   }
   // the whole of it within \a timeout
-  const auto deadline = details::deadline_after(timeout);
+  const auto deadline = details::deadline_after(socket_timeout(timeout));
   auto socket = details::Socket::connect(path, details::left(deadline));
   if (!socket.has_value()) {
     return std::unexpected(socket.error());
@@ -291,12 +307,13 @@ std::expected<Client, Error> Client::connect(
 }
 
 std::expected<Message, Error> Client::send(const Message& message,
-                                           std::chrono::milliseconds timeout) {
+                                           Clock::Time timeout) {
   if (!data_->socket.is_valid()) {
     return failure(ErrorCode::not_found, "not connected");
   }
-  const auto deadline = details::deadline_after(timeout);
-  const auto written = details::write_frame(data_->socket, message, timeout);
+  const std::chrono::milliseconds limit = socket_timeout(timeout);
+  const auto deadline = details::deadline_after(limit);
+  const auto written = details::write_frame(data_->socket, message, limit);
   std::expected<Message, Error> reply =
       written.has_value()
           ? details::read_frame(data_->socket, details::left(deadline))

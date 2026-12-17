@@ -17,6 +17,7 @@
 #include <string_view>
 #include <thread>
 
+#include <libngui/clock.hpp>
 #include <libngui/error.hpp>
 #include <libngui/export.hpp>
 
@@ -45,10 +46,6 @@ namespace ngui {
 ///   own.
 class LIBNGUI_EXPORT Locker {
  public:
-  /// Wait without a time limit (B_INFINITE_TIMEOUT).
-  static constexpr std::chrono::microseconds infinite_timeout =
-      (std::chrono::microseconds::max)();
-
   /// An unlocked locker; \a name is for debugging.
   /// \param name A name for debugging, returned by name(); may be empty.
   Locker(std::string_view name = {});
@@ -69,7 +66,7 @@ class LIBNGUI_EXPORT Locker {
   /// As lock(), but waits at most \a timeout; timed_out if the lock stays held
   /// by another thread.
   /// \param timeout The longest wait; 0 fails at once if another thread holds
-  /// the lock, #infinite_timeout waits without a limit.
+  /// the lock, ngui::infinite_timeout waits without a limit.
   /// \return Nothing once the calling thread holds the lock (at once if it held
   /// it already); ErrorCode::timed_out if another thread held it for all of
   /// \a timeout.

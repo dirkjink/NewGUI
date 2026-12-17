@@ -600,8 +600,8 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// The interval at which the views with ViewFlag::pulse_needed get
   /// View::pulse(); 0 stops it. 500 ms by default, as Haiku's. The pulse runs
   /// only while such a view is in the window.
-  /// \param rate The interval, in microseconds; 0 stops the pulse, a negative
-  /// one is ignored.
+  /// \param rate The interval, in microseconds; 0 stops the pulse. A negative
+  /// one is a programming error: asserted, then ignored.
   void set_pulse_rate(Clock::Time rate);
   /// The interval of the views' pulse().
   /// \return The interval, in microseconds; 0 if stopped.

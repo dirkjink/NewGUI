@@ -272,7 +272,7 @@ TEST(LooperTest, QuittingAllLoopersMayWaitWithoutLimit) {
   // Success criteria: It returns only once the looper's thread has
   // ended: no looper is left over, the looper is destroyed.
   // Why it matters: Its deadline was now + timeout, which overflows for
-  // Messenger::infinite_timeout (undefined behavior); in practice a
+  // infinite_timeout (undefined behavior); in practice a
   // deadline in the past, so it gave up at once.
   //
   // Given
@@ -285,7 +285,7 @@ TEST(LooperTest, QuittingAllLoopersMayWaitWithoutLimit) {
 
   // When
   const std::vector<std::string> left =
-      details::LooperThreads::quit_all(Messenger::infinite_timeout);
+      details::LooperThreads::quit_all(infinite_timeout);
 
   // Then
   EXPECT_TRUE(left.empty());

@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -1696,7 +1697,9 @@ void Window::enable_updates() {
 }
 
 void Window::set_pulse_rate(Clock::Time rate) {
-  // Haiku's: a negative rate is refused
+  // Haiku's: a negative rate is refused; NewGUI: a programming error,
+  // asserted (API consistency finding 61)
+  assert(rate >= Clock::Time::zero() && "Window::set_pulse_rate(): negative");
   if (rate < Clock::Time::zero()) {
     return;
   }
@@ -4612,7 +4615,7 @@ std::future<std::expected<T, Error>> on_window_thread(
             result = work(*target);
           }
         },
-        Messenger::infinite_timeout);
+        infinite_timeout);
     if (!ran.has_value()) {
       return std::expected<T, Error>(std::unexpected(ran.error()));
     }
