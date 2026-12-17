@@ -35,7 +35,8 @@ namespace ngui::widgets {
 /// - The outline view owns its items: the visible ones in the list, the
 ///   hidden ones itself.
 /// - remove_item() removes an item with its subitems also when it is
-///   hidden (Haiku: only a visible one) and destroys the subitems.
+///   hidden (Haiku: only a visible one) and destroys the subitems;
+///   remove_subtree() gives them back instead.
 /// - An item inserted before deeper items adopts them: their visibility
 ///   and the latches are brought up to date (Haiku left them).
 /// - replace_item() puts the new item in the full list too, with the old
@@ -130,6 +131,16 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// \return The item, now owned by the caller, deselected and without subitems
   /// (which are destroyed); nullptr if \a full_list_index is out of range.
   std::unique_ptr<ListItem> remove_item(std::int32_t full_list_index) override;
+  /// Takes \a item out with its subitems and gives them all back, as
+  /// ColumnListView::remove_row() gives a row back with its subrows (NewGUI;
+  /// API consistency finding 50).
+  /// \param item The item to take out, visible or hidden.
+  /// \return The item and its subitems in the order of the full list, \a item
+  /// first, at their outline levels and deselected, now owned by the caller;
+  /// add_list() adds them again as they were. Empty if \a item is nullptr or
+  /// not in the outline.
+  [[nodiscard]] std::vector<std::unique_ptr<ListItem>> remove_subtree(
+      ListItem* item);
   /// Removes \a count items (with their subitems) at \a full_list_index; false
   /// if \a full_list_index is out of range or \a count negative.
   /// \param full_list_index The first item's index in the full list, from 0.
@@ -348,6 +359,8 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   void order_visible_items();
   std::unique_ptr<ListItem> take_item(ListItem* item,
                                       std::int32_t full_list_index);
+  std::vector<std::unique_ptr<ListItem>> take_subtree(
+      ListItem* item, std::int32_t full_list_index);
   ListItem* superitem_for_index(std::int32_t full_list_index,
                                 std::uint32_t level,
                                 std::int32_t* super_index = nullptr) const;

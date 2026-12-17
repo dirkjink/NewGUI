@@ -972,9 +972,27 @@ void OutlineListView::order_visible_items() {
 
 std::unique_ptr<ListItem> OutlineListView::take_item(
     ListItem* item, std::int32_t full_list_index) {
+  std::vector<std::unique_ptr<ListItem>> subtree =
+      take_subtree(item, full_list_index);
+  if (subtree.empty()) {
+    return nullptr;
+  }
+  // the item alone: its subitems are destroyed with the rest of the vector
+  std::unique_ptr<ListItem> removed = std::move(subtree.front());
+  removed->has_subitems_ = false;
+  return removed;
+}
+
+std::vector<std::unique_ptr<ListItem>> OutlineListView::remove_subtree(
+    ListItem* item) {
+  return take_subtree(item, full_list_index_of(item));
+}
+
+std::vector<std::unique_ptr<ListItem>> OutlineListView::take_subtree(
+    ListItem* item, std::int32_t full_list_index) {
   if (item == nullptr || full_list_index < 0 ||
       full_list_index >= full_list_count_items()) {
-    return nullptr;
+    return {};
   }
 
   const std::uint32_t level = item->outline_level();
@@ -1011,22 +1029,30 @@ std::unique_ptr<ListItem> OutlineListView::take_item(
     return leaving->is_item_visible() ? ListView::remove_item(leaving)
                                       : take_hidden(leaving);
   };
-  for (auto* sub_item : std::ranges::reverse_view(sub_items)) {
-    (void)take(sub_item);
+  // NewGUI: the subtree is given back in the order of the full list, so
+  // that add_list() can add it again (API consistency finding 50)
+  std::vector<std::unique_ptr<ListItem>> subtree(sub_items.size() + 1);
+  for (std::size_t i = sub_items.size(); i-- > 0;) {
+    subtree[i + 1] = take(sub_items[i]);
   }
-
-  std::unique_ptr<ListItem> removed = take(item);
+  subtree[0] = take(item);
+  if (subtree[0] == nullptr) {
+    // a hook destroyed the item: its subitems go with it
+    subtree.clear();
+  }
   if (selection_changed) {
     update_selection_range();
   }
-  if (removed != nullptr) {
-    removed->has_subitems_ = false;
-    removed->set_item_visible(true);
+  // a hook may have destroyed one; the others leave visible, as they come
+  // back when added again
+  std::erase(subtree, nullptr);
+  for (const std::unique_ptr<ListItem>& taken : subtree) {
+    taken->set_item_visible(true);
   }
   if (selection_changed) {
     notify_selection();
   }
-  return removed;
+  return subtree;
 }
 
 ListItem* OutlineListView::superitem_for_index(
