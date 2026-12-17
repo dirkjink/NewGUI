@@ -220,6 +220,41 @@ Messenger open_window() {
   return *Looper::run(std::move(window));
 }
 
+TEST(PrintJobTest, SettingsAreKeptAsTheGettersReadThem) {
+  // What is tested: set_settings() with the first page 0, the last page -5,
+  // the margins -3, NaN, infinity and 10; then settings() and the getters.
+  // Success criteria: settings() has the first page 1 and the last page 1,
+  // as first_page() and last_page() give them, and the margins 0, 0, 0 and
+  // 10.
+  // Why it matters: set_settings() corrected copies and scale but left the
+  // pages to the getters and the margins to anyone, so settings() and the
+  // getters disagreed (API consistency finding 43).
+  //
+  // Given
+  print::PrintJob job("pages");
+  print::PrintSettings settings;
+  settings.first_page = 0;
+  settings.last_page = -5;
+  settings.margins = {.left = -3,
+                      .top = std::numeric_limits<float>::quiet_NaN(),
+                      .right = std::numeric_limits<float>::infinity(),
+                      .bottom = 10};
+
+  // When
+  job.set_settings(settings);
+  const print::PrintSettings stored = job.settings();
+
+  // Then
+  EXPECT_EQ(stored.first_page, 1);
+  EXPECT_EQ(stored.last_page, 1);
+  EXPECT_EQ(job.first_page(), 1);
+  EXPECT_EQ(job.last_page(), 1);
+  EXPECT_EQ(stored.margins.left, 0);
+  EXPECT_EQ(stored.margins.top, 0);
+  EXPECT_EQ(stored.margins.right, 0);
+  EXPECT_EQ(stored.margins.bottom, 10);
+}
+
 TEST(PrintJobTest, AViewKnowsThatItIsPrinted) {
   // What is tested: draw_view() of a view with a child, both noting
   // is_printing() when they draw; is_printing() asked before and after; the
