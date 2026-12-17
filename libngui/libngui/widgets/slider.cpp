@@ -26,6 +26,7 @@
  */
 
 #include <algorithm>
+#include <cassert>
 #include <cstdint>
 #include <expected>
 #include <libngui/widgets/slider.hpp>
@@ -911,17 +912,26 @@ void Slider::set_bar_thickness(float thickness) {
 }
 
 void Slider::set_limits(std::int32_t minimum, std::int32_t maximum) {
-  if (minimum <= maximum) {
-    min_value_ = minimum;
-    max_value_ = maximum;
+  // NewGUI: reversed limits are a programming error and change nothing
+  // (ADR-141, API consistency finding 46); Haiku ignored them silently
+  assert(minimum <= maximum &&
+         "set_limits() with the minimum above the maximum");
+  if (minimum > maximum) {
+    return;
+  }
+  if (minimum == min_value_ && maximum == max_value_) {
+    return;
+  }
+  min_value_ = minimum;
+  max_value_ = maximum;
 
-    std::int32_t value = this->value();
-    value = std::max(minimum, value);
-    value = std::min(maximum, value);
-
-    if (value != this->value()) {
-      set_value(value);
-    }
+  const std::int32_t value = std::clamp(this->value(), minimum, maximum);
+  if (value != this->value()) {
+    set_value(value);
+  } else {
+    // NewGUI: the thumb's place depends on the limits too (Haiku drew
+    // anew only for a new value)
+    invalidate();
   }
 }
 

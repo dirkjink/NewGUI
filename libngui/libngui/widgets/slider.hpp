@@ -38,8 +38,8 @@ enum class ThumbStyle : std::uint8_t {
 /// view, no icons; update_text() returns a string, empty for none. The geometry
 /// is Haiku's, computed with inclusive rectangles and given out half-open:
 /// bar_frame() and thumb_frame() cover the same pixels as in Haiku. The
-/// constructors swap reversed limits (set_limits() keeps the old ones, as in
-/// Haiku); Space and Enter do not set the value to 0 or 1
+/// constructors swap reversed limits (set_limits() asserts and keeps the old
+/// ones; Haiku kept them silently); Space and Enter do not set the value to 0 or 1
 /// (Control::key_down()). Sizes are pixel counts, one more than Haiku's.
 class LIBNGUI_EXPORT Slider : public Control {
  public:
@@ -165,10 +165,11 @@ class LIBNGUI_EXPORT Slider : public Control {
   /// \param minimum Receives the lower limit; may be nullptr.
   /// \param maximum Receives the upper limit; may be nullptr.
   void get_limits(std::int32_t* minimum, std::int32_t* maximum) const;
-  /// Sets the limits (ignored if minimum > maximum).
-  /// \param minimum The new lower limit.
-  /// \param maximum The new upper limit; the value is clamped to the new
-  /// limits.
+  /// Sets the limits; the value is clamped to them and the slider drawn
+  /// anew, without a message. Reversed limits are a programming error
+  /// (ADR-141): asserted, and the old limits stay.
+  /// \param minimum The new lower limit, at most \a maximum.
+  /// \param maximum The new upper limit.
   virtual void set_limits(std::int32_t minimum, std::int32_t maximum);
 
   /// draw_slider().
