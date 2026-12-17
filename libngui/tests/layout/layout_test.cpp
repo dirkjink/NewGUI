@@ -497,6 +497,57 @@ TEST(LayoutTest, NestedLayoutsShareTheTarget) {
   EXPECT_EQ(view->parent(), &owner);
 }
 
+TEST(LayoutTest, EveryKindOfItemInvalidatesWhenItChanges) {
+  // What is tested: A view's stack layout holding a plain AbstractLayoutItem,
+  // a glue item and a nested layout without owner; after a layout pass
+  // each gets a new explicit size, then the same one again; the glue is
+  // hidden, then hidden again; the nested layout gets a new alignment.
+  // Success criteria: Each new value and hiding the glue make the owner's
+  // layout invalid and count as one invalidation of the stack; the same
+  // value again does neither.
+  // Why it matters: Whether a set_explicit_*() call took effect depended on
+  // the class of the item, and a hidden space only showed after another
+  // change (API consistency findings 13 and 14).
+  //
+  // Given
+  View owner({0, 0, 200, 100}, "owner");
+  StackLayout* stack = stack_of(owner);
+  layout::LayoutItem* box = stack->add_item(std::make_unique<BoxItem>());
+  layout::LayoutItem* glue =
+      stack->add_item(layout::SpaceLayoutItem::create_glue());
+  layout::LayoutItem* nested = stack->add_item(std::make_unique<StackLayout>());
+  const auto changes = [&](layout::LayoutItem* item, auto change) {
+    owner.layout(false);
+    const int before = stack->invalidations;
+    change(item);
+    const bool invalid = !owner.is_layout_valid();
+    owner.layout(false);
+    change(item);
+    return std::pair{stack->invalidations - before,
+                     invalid && owner.is_layout_valid()};
+  };
+  const auto min_40 = [](layout::LayoutItem* item) {
+    item->set_explicit_min_size({40, 40});
+  };
+
+  // When
+  const auto box_changes = changes(box, min_40);
+  const auto glue_changes = changes(glue, min_40);
+  const auto nested_changes = changes(nested, min_40);
+  const auto hidden_changes =
+      changes(glue, [](layout::LayoutItem* item) { item->set_visible(false); });
+  const auto aligned_changes = changes(nested, [](layout::LayoutItem* item) {
+    item->set_explicit_alignment(left_top_alignment);
+  });
+
+  // Then
+  EXPECT_EQ(box_changes, (std::pair{1, true}));
+  EXPECT_EQ(glue_changes, (std::pair{1, true}));
+  EXPECT_EQ(nested_changes, (std::pair{1, true}));
+  EXPECT_EQ(hidden_changes, (std::pair{1, true}));
+  EXPECT_EQ(aligned_changes, (std::pair{1, true}));
+}
+
 // Records the addresses of the contexts it is told about (addresses only:
 // the contexts are gone when they are compared).
 class ContextListener : public layout::LayoutContextListener {

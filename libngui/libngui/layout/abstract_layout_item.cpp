@@ -36,20 +36,34 @@ layout::Alignment AbstractLayoutItem::alignment() {
   return LayoutUtils::compose_alignment(alignment_, base_alignment());
 }
 
+// NewGUI: a changed explicit value invalidates the layout, as for views
+// and spaces; Haiku's BAbstractLayoutItem only stored it.
 void AbstractLayoutItem::set_explicit_min_size(gfx::Size size) {
-  min_size_ = size;
+  if (size != min_size_) {
+    min_size_ = size;
+    invalidate_layout();
+  }
 }
 
 void AbstractLayoutItem::set_explicit_max_size(gfx::Size size) {
-  max_size_ = size;
+  if (size != max_size_) {
+    max_size_ = size;
+    invalidate_layout();
+  }
 }
 
 void AbstractLayoutItem::set_explicit_preferred_size(gfx::Size size) {
-  preferred_size_ = size;
+  if (size != preferred_size_) {
+    preferred_size_ = size;
+    invalidate_layout();
+  }
 }
 
 void AbstractLayoutItem::set_explicit_alignment(layout::Alignment alignment) {
-  alignment_ = alignment;
+  if (alignment != alignment_) {
+    alignment_ = alignment;
+    invalidate_layout();
+  }
 }
 
 gfx::Size AbstractLayoutItem::base_min_size() { return {0, 0}; }
