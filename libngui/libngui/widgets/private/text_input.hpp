@@ -31,6 +31,8 @@ class TextInput : public widgets::TextView {
   gfx::Size min_size() override;
 
   void set_initial_text();
+  // set_text() without the modification message (ADR-140)
+  void set_text_quietly(std::string_view text);
 
   void paste(Clipboard* clipboard) override;
 
@@ -47,6 +49,7 @@ class TextInput : public widgets::TextView {
 
   std::optional<std::string> previous_text_;
   bool in_mouse_down_ = false;
+  bool quiet_ = false;
 };
 
 }  // namespace ngui::widgets::details

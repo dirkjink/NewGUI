@@ -169,8 +169,9 @@ TEST(SpinnerTest, ValuesStayInTheirRange) {
   // What is tested: A spinner from 0 to 5 outside a window: values 7, 4,
   // 4 again, -2; the text "3" and "x" taken; steps at both ends.
   // Success criteria: 7 becomes 5 ("5"), the up button off and the down
-  // button on; 4 enables both; -2 becomes 0. Taking "3" gives 3, "x" 0
-  // (atol()). A step past an end changes nothing. Each change invokes,
+  // button on; 4 enables both; -2 becomes 0. Taking "3" gives 3; "x" is
+  // no number and keeps 3, shown again (atol() gave 0; API consistency
+  // finding 26). A step past an end changes nothing. Each change invokes,
   // setting the same value does not.
   // Why it matters: Haiku's BSpinner clips to its range and tells the
   // buttons whether they can still step.
@@ -201,6 +202,7 @@ TEST(SpinnerTest, ValuesStayInTheirRange) {
   spinner.text_view()->set_text("x");
   spinner.set_value_from_text();
   const std::int32_t none = spinner.value();
+  const std::string shown_again(spinner.text_view()->text());
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -212,7 +214,8 @@ TEST(SpinnerTest, ValuesStayInTheirRange) {
   EXPECT_EQ(clipped, 0);
   EXPECT_EQ(after_decrement, 0);
   EXPECT_EQ(three, 3);
-  EXPECT_EQ(none, 0);
+  EXPECT_EQ(none, 3);
+  EXPECT_EQ(shown_again, "3");
   EXPECT_EQ(spinner.min_value(), 0);
   EXPECT_EQ(spinner.max_value(), 5);
 }
@@ -224,7 +227,7 @@ TEST(SpinnerTest, OverlongNumbersSaturate) {
   // Success criteria: As atol() reads, but saturated: 25 nines give the
   // int32 maximum, minus 25 nines the minimum; " +12" is 12 (white space
   // and a plus sign), "-7x" -7 (digits up to the first other character),
-  // "+-3" 0 (no number), "2147483648" the maximum.
+  // "+-3" keeps the value 1 (no number), "2147483648" the maximum.
   // Why it matters: A user can type any number of digits; atol() is
   // undefined for a number it cannot represent (C 7.22.1).
   //
@@ -255,8 +258,47 @@ TEST(SpinnerTest, OverlongNumbersSaturate) {
   EXPECT_EQ(minus_nines, std::numeric_limits<std::int32_t>::min());
   EXPECT_EQ(plus, 12);
   EXPECT_EQ(trailing, -7);
-  EXPECT_EQ(two_signs, 0);
+  EXPECT_EQ(two_signs, 1);
   EXPECT_EQ(beyond, std::numeric_limits<std::int32_t>::max());
+}
+
+TEST(SpinnerTest, AReversedRangeIsRefused) {
+  // What is tested: A spinner from 0 to 5 at 3, and a decimal spinner from
+  // 0 to 2 at 1, given the ranges 10 to 1 and, for the decimal spinner,
+  // NaN to 4.
+  // Success criteria: In a release build each call is ignored: the ranges
+  // and values stay. In a debug build each asserts.
+  // Why it matters: Haiku took a reversed range, and set_value() then
+  // gave a value equal to the minimum and above the maximum (API
+  // consistency finding 27, ADR-141).
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::Spinner spinner({0, 0, 200, 24}, "count", "Count:", nullptr);
+  spinner.set_range(0, 5);
+  spinner.set_value(3);
+  widgets::DecimalSpinner decimal({0, 0, 200, 24}, "amount",
+                                  "Amount:", nullptr);
+  decimal.set_range(0, 2);
+  decimal.set_value(1.0);
+
+  // When / Then
+#ifdef NDEBUG
+  spinner.set_range(10, 1);
+  decimal.set_range(10, 1);
+  decimal.set_range(std::numeric_limits<double>::quiet_NaN(), 4);
+  EXPECT_EQ(spinner.min_value(), 0);
+  EXPECT_EQ(spinner.max_value(), 5);
+  EXPECT_EQ(spinner.value(), 3);
+  EXPECT_EQ(decimal.min_value(), 0);
+  EXPECT_EQ(decimal.max_value(), 2);
+  EXPECT_EQ(decimal.value(), 1.0);
+#else
+  EXPECT_DEATH(spinner.set_range(10, 1), "minimum above the maximum");
+  EXPECT_DEATH(decimal.set_range(10, 1), "minimum above the maximum");
+#endif
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(SpinnerTest, KeysStepAndEnterTakesTheText) {

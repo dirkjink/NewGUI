@@ -342,7 +342,7 @@ TextField::~TextField() {
 }
 
 void TextField::set_text(std::string_view text) {
-  text_->set_text(text);
+  text_->set_text_quietly(text);
 
   if (text_->is_focus()) {
     text_->set_initial_text();

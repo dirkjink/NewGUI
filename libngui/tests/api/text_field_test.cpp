@@ -428,6 +428,52 @@ class Counting : public widgets::TextField {
   int invoked = 0;
 };
 
+// A text control that counts how often it is invoked with its modification
+// message.
+class ModificationCounting : public widgets::TextField {
+ public:
+  using TextField::TextField;
+  std::expected<void, Error> invoke(const Message* message) override {
+    if (message != nullptr && message == modification_message()) {
+      modified++;
+    }
+    return TextField::invoke(message);
+  }
+  int modified = 0;
+};
+
+TEST(TextFieldTest, SetTextSendsNoModificationMessage) {
+  // What is tested: A focused text control "abc" with a modification
+  //   message: set_text() with "new", then "x" typed.
+  // Success criteria: set_text() invokes nothing; typing invokes the
+  //   modification message once.
+  // Why it matters: ADR-140: a value setter sends no message, user input
+  //   does. set_text() sent the modification message twice, for the
+  //   deletion and for the insertion (API consistency finding 25).
+  //
+  // Given
+  const FixedText fixed;
+  Window window({0, 0, 300, 100}, "form");
+  auto* field = dynamic_cast<ModificationCounting*>(
+      window.add_child(std::make_unique<ModificationCounting>(
+          gfx::Rect{0, 0, 200, 30}, "field", "Name:", "abc",
+          std::make_unique<Message>(1))));
+  ASSERT_NE(field, nullptr);
+  field->set_modification_message(std::make_unique<Message>(2));
+  field->make_focus(true);
+
+  // When
+  field->set_text("new");
+  const int after_set = field->modified;
+  field->text_view()->select(3, 3);
+  field->text_view()->key_down("x");
+
+  // Then
+  EXPECT_EQ(after_set, 0);
+  EXPECT_EQ(field->modified, 1);
+  EXPECT_EQ(field->text(), "newx");
+}
+
 TEST(TextFieldTest, AnUnchangedTextIsConfirmedOnce) {
   // What is tested: A text control "abc" in a window that is not running:
   //   Enter before it has the focus; then focused: Enter; "x" typed at the

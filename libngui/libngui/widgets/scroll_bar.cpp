@@ -42,6 +42,8 @@
 #include <cmath>
 #include <mutex>
 #include <optional>
+#include <tuple>
+#include <utility>
 
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
@@ -73,6 +75,16 @@ using compat::Rect;
 using namespace std::chrono_literals;
 
 namespace {
+
+// The range set_range() and the constructors keep: 0 to 0 for a reversed or
+// not finite pair, else rounded to whole pixels.
+std::pair<float, float> normalized_range(float min, float max) {
+  if (min > max || std::isnan(min) || std::isnan(max) || std::isinf(min) ||
+      std::isinf(max)) {
+    return {0.0F, 0.0F};
+  }
+  return {std::round(min), std::round(max)};
+}
 
 constexpr std::int32_t maximum_knob_size = 50;
 constexpr std::int32_t minimum_knob_size = 9;
@@ -270,6 +282,11 @@ ScrollBar::ScrollBar(gfx::Rect frame, std::string_view name, View* target,
 
   set_target(target);
 
+  // NewGUI: the range as set_range() keeps it, the value within it (Haiku
+  // took both as given)
+  std::tie(min_, max_) = normalized_range(min_, max_);
+  value_ = std::clamp(value_, min_, max_);
+
   update_thumb_frame();
   update_arrow_buttons();
 
@@ -293,6 +310,11 @@ ScrollBar::ScrollBar(std::string_view name, View* target, float min, float max,
   private_data_ = std::make_unique<Private>(this);
 
   set_target(target);
+
+  // NewGUI: the range as set_range() keeps it, the value within it (Haiku
+  // took both as given)
+  std::tie(min_, max_) = normalized_range(min_, max_);
+  value_ = std::clamp(value_, min_, max_);
 
   update_thumb_frame();
   update_arrow_buttons();
@@ -761,14 +783,7 @@ void ScrollBar::set_proportion(float value) {
 float ScrollBar::proportion() const { return proportion_; }
 
 void ScrollBar::set_range(float min, float max) {
-  if (min > max || std::isnan(min) || std::isnan(max) || std::isinf(min) ||
-      std::isinf(max)) {
-    min = 0.0F;
-    max = 0.0F;
-  }
-
-  min = std::round(min);
-  max = std::round(max);
+  std::tie(min, max) = normalized_range(min, max);
 
   if (min_ == min && max_ == max) {
     return;

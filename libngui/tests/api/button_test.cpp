@@ -280,6 +280,37 @@ TEST(ButtonTest, AToggleButtonFollowsTheMouseWhilePressed) {
   EXPECT_EQ(messages.size(), 1U);
 }
 
+TEST(ButtonTest, AToggleButtonTogglesFromTheKeyboard) {
+  // What is tested: A toggle button that is off, given Space, Enter and
+  //   Space again.
+  // Success criteria: Each key toggles it, on, off, on, and sends one
+  //   message each.
+  // Why it matters: Haiku's BButton switched a toggle button on from the
+  //   keyboard but never off, while the mouse toggled it; a keyboard user
+  //   could not undo it (API consistency finding 21).
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  const Inbox inbox;
+  const ButtonWindow built(inbox);
+  widgets::Button& button = *built.button;
+  button.set_behavior(widgets::Button::Behavior::toggle);
+  std::vector<std::int32_t> values;
+
+  // When
+  for (const char key : {keys::space, keys::enter, keys::space}) {
+    button.key_down(std::string(1, key));
+    values.push_back(button.value());
+  }
+  const std::vector<Message> messages = inbox.messages();
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(values, (std::vector<std::int32_t>{1, 0, 1}));
+  EXPECT_EQ(messages.size(), 3U);
+}
+
 TEST(ButtonTest, KeysLabelsAndDefaultsAtTheEdges) {
   // What is tested: A disabled button given Enter; an enabled one given
   //   "a" and "ab"; set_label(); get_preferred_size() into the height only;

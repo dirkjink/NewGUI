@@ -334,39 +334,46 @@ Some findings compare classes of several subsystems and are listed more than onc
 
 #### Control widgets
 
-- [ ] 21. [widgets/button.cpp:204] {P2} {✔} {Compatibility: **behavior**}
+- [x] 21. [widgets/button.cpp:204] {P2} {✔} {Compatibility: **behavior**}
+  - **Fix:** PR #437 (`fix/api-p2-controls`): Space and Enter toggle a toggle button (marked deviation). Test `ButtonTest.AToggleButtonTogglesFromTheKeyboard`.
   - A toggle `Button` can be switched only on from the keyboard or by an accessibility click.
     - Cause: `key_down` always calls `set_value(control_on)` (`widgets/button.cpp:204`), and `invoke()` resets the value only for buttons that are not toggles (`:345`). The mouse does toggle (`:161-164`, `:312-313`).
     - Contrast: `PictureButton` in two-state mode (`widgets/picture_button.cpp:75`) and `Switch` toggle from the keyboard.
     - Inherited from Haiku, but not marked (ADR-012).
   - Fix: for `Behavior::toggle`, invert the value in `key_down`. **behavior**.
 
-- [ ] 22. [widgets/channel_control.cpp:392] {P2} {Compatibility: **behavior**}
+- [x] 22. [widgets/channel_control.cpp:392] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #437 (`fix/api-p2-controls`): `value()` follows the clamped current channel and the control draws anew; a batch is all or nothing; `set_limit_labels_for` draws anew and still accepts channels added later. Test `ChannelControlTest.NewLimitsMoveTheControlsValue`.
   - `ChannelControl::set_limits` and `set_limits_for` clamp `channel_values_` (`widgets/channel_control.cpp:392-414`, `:451-466`), but update neither `Control::value_` nor the drawing.
     - Effect: `value()` and the scripting property "be:value" can lie outside the new limits.
     - Contrast: `set_all_value` (`:316`), `stuff_values` (`:508`) and `set_current_channel` (`:256`) do synchronize it.
     - `set_limit_labels_for` accepts any channel silently and does not invalidate, while `set_limit_labels` does (`:466` vs `:473`).
   - Fix: synchronize `value_` and invalidate in all of them. **behavior**.
 
-- [ ] 23. [widgets/scroll_bar.cpp:259] {P2} {Compatibility: **behavior**}
+- [x] 23. [widgets/scroll_bar.cpp:259] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #437 (`fix/api-p2-controls`): the constructors normalize the range as `set_range` does and keep the value within it. Test `ScrollBarTest.TheValueStaysWithinTheRange`.
   - The `ScrollBar` constructors skip `set_range`'s handling of NaN, rounding and `min > max`. They leave `value_ = 0` even when 0 lies outside [min, max], which contradicts the documentation of `value()` ("within the range").
   - Fix: run the constructor's arguments through the same normalization as `set_range`. **behavior**.
 
-- [ ] 24. [widgets/status_bar.cpp:287] {P2} {Compatibility: **behavior**}
+- [x] 24. [widgets/status_bar.cpp:287] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #437 (`fix/api-p2-controls`): the value is lowered to a new maximum; a negative or NaN maximum is 0. Test `StatusBarTest.ANewMaximumKeepsTheValueWithinIt`.
   - `StatusBar::set_max_value` does not clamp the current value, so `current_value()` can exceed `max_value()`. That contradicts `widgets/status_bar.hpp:103` ("from 0 to max_value()"). A negative maximum is not handled.
   - Fix: clamp the current value to [0, max] and treat a negative maximum as 0. **behavior**.
 
-- [ ] 25. [widgets/text_view.cpp:1099] {P2} {Compatibility: **behavior**}
+- [x] 25. [widgets/text_view.cpp:1099] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #437 (`fix/api-p2-controls`): `set_text` sends no modification message (ADR-140, marked deviation). Test `TextFieldTest.SetTextSendsNoModificationMessage`.
   - `TextField::set_text` sends the modification message twice, first for the deletion and then for the insertion (`widgets/text_view.cpp:1099`/`:1103` → `text_input.cpp:135`/`:144`), also when the text does not change.
     - Contrast: most other setters of a control send nothing at all (finding 51).
   - Fix: send at most one message, and none when the text is unchanged. **behavior**.
 
-- [ ] 26. [widgets/spinner.cpp:226] {P2} {Compatibility: **behavior**}
+- [x] 26. [widgets/spinner.cpp:226] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #437 (`fix/api-p2-controls`): text that is no number keeps the value and shows it again. Tests `SpinnerTest.ValuesStayInTheirRange` and `OverlongNumbersSaturate`.
   - Text that is not a number becomes 0 in `Spinner` (`widgets/spinner.cpp:226-245`, documented at `widgets/spinner.hpp:110`), while `DecimalSpinner` keeps the old value (`widgets/decimal_spinner.cpp:303`, marked as a NewGUI change).
     - The fix was made in one sibling only.
   - Fix: keep the old value in `Spinner` as well. **behavior**.
 
-- [ ] 27. [widgets/spinner.cpp:201] {P2} {Compatibility: **behavior**}
+- [x] 27. [widgets/spinner.cpp:201] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #437 (`fix/api-p2-controls`): `set_range` of both spinners asserts and ignores a reversed pair (and NaN) under ADR-141. Test `SpinnerTest.AReversedRangeIsRefused`. The other treatments of `min > max` follow with finding 46.
   - `Spinner::set_range` and `DecimalSpinner::set_range` accept `min > max`, and `set_value` then clamps to min first, giving value = min > max (`widgets/spinner.cpp:201`, `widgets/decimal_spinner.cpp:273`).
     - This is one of the four treatments of `min > max` (finding 46). It is listed here on its own because the result breaks the value's invariant.
   - Fix: see finding 46. **behavior**.
