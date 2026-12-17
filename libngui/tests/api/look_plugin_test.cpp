@@ -70,8 +70,9 @@ TEST(LookPluginTest, ADirectoryOfPluginsIsLoadedAndChecked) {
   // through the plugin's code (the frame shrinks by 1). Each refused
   // plugin gives a warning, in the order of the file names: the taken
   // id, no look plugin, declined version (L12), other build; the text
-  // file is not tried. A missing file is not_found, the valid plugin a
-  // second time invalid_argument (its id is taken).
+  // file is not tried. A missing file is io_error, the valid plugin a
+  // second time already_exists (its id is taken; API consistency findings
+  // 55 and 56).
   // Why it matters: A plugin is foreign code in the program; the loader
   // must take exactly the ones built for it and say why it refuses the
   // others (specification 18.6).
@@ -101,14 +102,14 @@ TEST(LookPluginTest, ADirectoryOfPluginsIsLoadedAndChecked) {
       << report.warnings[2];
   EXPECT_TRUE(mentions(2, "ngui 0.0; another compiler")) << report.warnings[2];
   EXPECT_TRUE(mentions(3, "test_look_plugin_twin")) << report.warnings[3];
-  EXPECT_TRUE(mentions(3, "is empty or taken")) << report.warnings[3];
+  EXPECT_TRUE(mentions(3, "is registered")) << report.warnings[3];
   ASSERT_TRUE(look.has_value()) << look.error().message;
   EXPECT_EQ((*look)->info().display_name, "Plugin look");
   EXPECT_EQ(frame_left(**look), (gfx::Rect{1, 1, 99, 39}));
   ASSERT_FALSE(missing.has_value());
-  EXPECT_EQ(missing.error().code, ErrorCode::not_found);
+  EXPECT_EQ(missing.error().code, ErrorCode::io_error);
   ASSERT_FALSE(again.has_value());
-  EXPECT_EQ(again.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(again.error().code, ErrorCode::already_exists);
 }
 
 TEST(LookPluginTest, ThePluginStaysLoadedWhileItsLookLives) {

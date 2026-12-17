@@ -4509,6 +4509,10 @@ void Window::update_popup(PopupSurface& popup, const gfx::extension::Caps& caps,
 // since (fallbacks found while recording the frame).
 void Window::add_fonts(const text::TextSystem& text) {
   if (fonts_of_ != &text) {
+    // another text system's fonts may have the same ids
+    if (fonts_of_ != nullptr) {
+      backend_->remove_fonts();
+    }
     fonts_of_ = &text;
     fonts_added_ = 0;
   }

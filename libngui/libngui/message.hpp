@@ -347,11 +347,13 @@ class LIBNGUI_EXPORT Message {
   /// \a name, ErrorCode::out_of_range if it has no item \a index.
   [[nodiscard]] std::expected<void, Error> remove_data(std::string_view name,
                                                        std::int32_t index = 0);
-  /// Renames a field; invalid_argument if \a new_name is empty or taken.
+  /// Renames a field; invalid_argument if \a new_name is empty, already_exists
+  /// if another field has it.
   /// \param old_name The field's current name.
   /// \param new_name Its new name; not empty and not taken by another field.
   /// \return Nothing on success; ErrorCode::not_found if there is no field
-  /// \a old_name, ErrorCode::invalid_argument if \a new_name is empty or taken.
+  /// \a old_name, ErrorCode::invalid_argument if \a new_name is empty,
+  /// ErrorCode::already_exists if it is taken.
   [[nodiscard]] std::expected<void, Error> rename(std::string_view old_name,
                                                   std::string_view new_name);
 

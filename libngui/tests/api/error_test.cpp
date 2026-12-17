@@ -60,6 +60,9 @@ TEST(ErrorTest, EveryCodeHasItsName) {
   EXPECT_STREQ(ngui::error_code_name(ErrorCode::bad_type), "BadType");
   EXPECT_STREQ(ngui::error_code_name(ErrorCode::bad_script_syntax),
                "BadScriptSyntax");
+  EXPECT_STREQ(ngui::error_code_name(ErrorCode::already_exists),
+               "AlreadyExists");
+  EXPECT_STREQ(ngui::error_code_name(ErrorCode::conflict), "Conflict");
 }
 
 }  // namespace

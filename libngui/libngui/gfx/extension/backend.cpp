@@ -35,10 +35,13 @@ bool PixelData::is_valid() const {
          (bytes.size() - row) / stride >= rows_before_last;
 }
 
-bool Backend::add_font(FontId /*unused*/, std::span<const std::byte> /*unused*/,
-                       std::uint32_t /*unused*/) {
-  return false;
+std::expected<void, Error> Backend::add_font(
+    FontId /*unused*/, std::span<const std::byte> /*unused*/,
+    std::uint32_t /*unused*/) {
+  return failure(ErrorCode::not_supported, "the backend draws no text");
 }
+
+void Backend::remove_fonts() {}
 
 void Backend::set_blending(Blending /*unused*/) {}
 

@@ -8,10 +8,13 @@
 #include <atomic>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
+#include <expected>
 #include <memory>
 #include <span>
 #include <vector>
 
+#include <libngui/error.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/extension/native_window.hpp>
 
@@ -93,12 +96,13 @@ class PixelBackend : public gfx::extension::Backend {
 
   void end_frame(gfx::extension::Surface&) override {}
 
-  bool add_font(gfx::FontId font, std::span<const std::byte>,
-                std::uint32_t = 0) override {
+  std::expected<void, Error> add_font(gfx::FontId font,
+                                      std::span<const std::byte>,
+                                      std::uint32_t = 0) override {
     if (added_fonts != nullptr) {
       added_fonts->push_back(font);
     }
-    return true;
+    return {};
   }
 
   std::atomic<int> renders = 0;

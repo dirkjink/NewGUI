@@ -2259,8 +2259,11 @@ class MarginLook : public test::StubLook {
 
 // The look "menu-margins" registered once.
 void register_margin_look() {
-  static const bool registered = look::LookRegistry::get_default().add(
-      "menu-margins", [] { return std::make_shared<const MarginLook>(); });
+  static const bool registered =
+      look::LookRegistry::get_default()
+          .add("menu-margins",
+               [] { return std::make_shared<const MarginLook>(); })
+          .has_value();
   (void)registered;
 }
 
@@ -2407,8 +2410,11 @@ TEST(MenuFieldTest, ALookMayLeaveTheLabelUnhighlighted) {
   //   desktop test, 2026-12-04).
   //
   // Given
-  static const bool registered = look::LookRegistry::get_default().add(
-      "plain-label", [] { return std::make_shared<const PlainLabelLook>(); });
+  static const bool registered =
+      look::LookRegistry::get_default()
+          .add("plain-label",
+               [] { return std::make_shared<const PlainLabelLook>(); })
+          .has_value();
   (void)registered;
   const auto opened = [] {
     RunningField field;

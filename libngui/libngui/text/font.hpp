@@ -290,15 +290,15 @@ class LIBNGUI_EXPORT Font {
 
   /// Adds the font \a index of \a file (a collection has several) to the text
   /// system and becomes it, at its size: its family and style are the file's,
-  /// and families() lists them. invalid_argument if a font of that family and
-  /// style exists, not_found or bad_data if the file cannot be read or is no
+  /// and families() lists them. already_exists if a font of that family and
+  /// style exists, io_error if the file cannot be read, bad_data if it is no
   /// font, not_supported if the text system cannot add fonts; the font stays as
   /// it was then.
   /// \param file The font file.
   /// \param index The font's index in a collection; 0 for a single font.
-  /// \return Nothing on success; ErrorCode::invalid_argument,
-  /// ErrorCode::not_found, ErrorCode::bad_data or ErrorCode::not_supported
-  /// as above.
+  /// \return Nothing on success; ErrorCode::already_exists,
+  /// ErrorCode::io_error, ErrorCode::bad_data or ErrorCode::not_supported as
+  /// above.
   [[nodiscard]] std::expected<void, Error> load_font(
       const std::filesystem::path& file, std::uint32_t index = 0);
   /// As above, from the bytes of a font file; they are copied.

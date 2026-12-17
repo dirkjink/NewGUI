@@ -343,8 +343,10 @@ void use_look(Window& window, const char* id) {
 
 // \a window in the look "rows".
 void use_rows_look(Window& window) {
-  static const bool registered = look::LookRegistry::get_default().add(
-      "rows", [] { return std::make_shared<const RowsLook>(); });
+  static const bool registered =
+      look::LookRegistry::get_default()
+          .add("rows", [] { return std::make_shared<const RowsLook>(); })
+          .has_value();
   (void)registered;
   ASSERT_TRUE(window.set_control_look("rows").has_value());
 }

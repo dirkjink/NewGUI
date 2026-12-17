@@ -420,7 +420,7 @@ TEST(SkiaBackendTest, SurfacesAndRegistration) {
   // Given
   SkiaBackend backend;
   BackendRegistry registry;
-  registry.add("dump", 0, [] { return nullptr; });
+  (void)registry.add("dump", 0, [] { return nullptr; });
 
   // When
   const extension::SurfaceRef surface =
@@ -439,8 +439,9 @@ TEST(SkiaBackendTest, SurfacesAndRegistration) {
   EXPECT_GE(pixels->stride, 48U);
   EXPECT_EQ(backend.create_offscreen_surface({0, 10}, 1), nullptr);
   EXPECT_EQ(backend.create_offscreen_surface({10, 10}, 0), nullptr);
-  EXPECT_TRUE(SkiaBackend::add_to_registry(registry));
-  EXPECT_FALSE(SkiaBackend::add_to_registry(registry));
+  EXPECT_TRUE(SkiaBackend::add_to_registry(registry).has_value());
+  EXPECT_EQ(SkiaBackend::add_to_registry(registry).error().code,
+            ngui::ErrorCode::already_exists);
   EXPECT_EQ(registry.names().front(), "skia");
   EXPECT_EQ(backend.capabilities(), (extension::Caps{.gpu_surfaces = true,
                                                      .bezier_paths = true,
@@ -776,20 +777,20 @@ TEST(SkiaBackendTest, SurfacesSurviveMisuse) {
   // frames without damage, with damage that is not finite, on a foreign
   // surface, and after switching to linear blending; rendering without a
   // frame or at an offset that is not finite; ending another surface's
-  // frame; add_font() with bad data, a face index beyond 16 bits and a
-  // real font; encode_png() and create_image() with bad data; a backend
-  // made by the registry.
-  // Success criteria: The CPU window surface has the window's size in
-  // device pixels and is a cpu_raster, there is no GPU one without
-  // OpenGL; the invalid arguments give no surface and change nothing; the
-  // frames that start on a usable surface clear it, the others draw
-  // nothing; the partial frame after the switch to linear blending
-  // clears all of the surface made anew, whose pixels read back red where
-  // red was drawn; the bad data gives false, invalid_argument and no
-  // image; the font loads; the registry makes a backend.
-  // Why it matters: The platform layer calls these in any order, for
-  // instance on a resize during a frame (specification 12); the backend
-  // must stay usable.
+  // frame; add_font() with bad data, a face index beyond 16 bits, a real
+  // font, the same id again and after remove_fonts(); encode_png() and
+  // create_image() with bad data; a backend made by the registry. Success
+  // criteria: The CPU window surface has the window's size in device pixels and
+  // is a cpu_raster, there is no GPU one without OpenGL; the invalid arguments
+  // give no surface and change nothing; the frames that start on a usable
+  // surface clear it, the others draw nothing; the partial frame after the
+  // switch to linear blending clears all of the surface made anew, whose pixels
+  // read back red where red was drawn; the bad data gives bad_data,
+  // invalid_argument and no image, the face index invalid_argument; the font
+  // loads, the same id again is already_exists until remove_fonts() (API
+  // consistency finding 56); the registry makes a backend, once. Why it
+  // matters: The platform layer calls these in any order, for instance on a
+  // resize during a frame (specification 12); the backend must stay usable.
   //
   // Given
   SkiaBackend backend;
@@ -851,15 +852,19 @@ TEST(SkiaBackendTest, SurfacesSurviveMisuse) {
     FAIL() << "the linear surface has no pixels";
   }
   const Image linear = Image::from_cpu_pixels(*linear_pixels);
-  const bool font = backend.add_font(1, std::as_bytes(std::span(garbage)));
-  const bool too_far = backend.add_font(2, noto, 0x10000);
-  const bool loaded = backend.add_font(3, noto, 0);
+  const auto font = backend.add_font(1, std::as_bytes(std::span(garbage)));
+  const auto too_far = backend.add_font(2, noto, 0x10000);
+  const auto loaded = backend.add_font(3, noto, 0);
+  const auto loaded_again = backend.add_font(3, noto, 0);
+  backend.remove_fonts();
+  const auto after_removal = backend.add_font(3, noto, 0);
   const auto png = backend.encode_png(
       {.width = 0, .height = 1, .stride = 4, .bytes = garbage});
   const ImageHandle no_image = backend.create_image(
       {.width = 0, .height = 1, .stride = 4, .bytes = garbage});
   BackendRegistry registry;
-  SkiaBackend::add_to_registry(registry, 5);
+  const auto added = SkiaBackend::add_to_registry(registry, 5);
+  const auto added_again = SkiaBackend::add_to_registry(registry, 5);
   const auto made = registry.create("skia");
 
   // Then
@@ -872,9 +877,13 @@ TEST(SkiaBackendTest, SurfacesSurviveMisuse) {
   EXPECT_EQ(green.at(3, 3), (Rgba8{0, 255, 0, 255}));
   EXPECT_EQ(linear.at(1, 1), (Rgba8{255, 0, 0, 255}));
   EXPECT_EQ(linear.at(15, 8), (Rgba8{255, 255, 255, 255}));
-  EXPECT_FALSE(font);
-  EXPECT_FALSE(too_far);
-  EXPECT_TRUE(loaded);
+  EXPECT_EQ(font.error().code, ngui::ErrorCode::bad_data);
+  EXPECT_EQ(too_far.error().code, ngui::ErrorCode::invalid_argument);
+  EXPECT_TRUE(loaded.has_value());
+  EXPECT_EQ(loaded_again.error().code, ngui::ErrorCode::already_exists);
+  EXPECT_TRUE(after_removal.has_value());
+  EXPECT_TRUE(added.has_value());
+  EXPECT_EQ(added_again.error().code, ngui::ErrorCode::already_exists);
   ASSERT_FALSE(png.has_value());
   EXPECT_EQ(png.error().code, ngui::ErrorCode::invalid_argument);
   EXPECT_EQ(no_image, 0U);

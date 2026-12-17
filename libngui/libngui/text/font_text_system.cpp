@@ -600,7 +600,7 @@ std::expected<FontFamilyStyle, Error> FontTextSystem::add(
   const std::scoped_lock lock(lock_);
   const std::pair key(family, style);
   if (style_index_.contains(key)) {
-    return failure(ErrorCode::invalid_argument,
+    return failure(ErrorCode::already_exists,
                    "a font of this family and style exists");
   }
   const gfx::FontId id = next_id_++;
@@ -1277,7 +1277,9 @@ std::expected<FontFamilyStyle, Error> FontTextSystem::add_font(
   hb_blob_t* blob = hb_blob_create_from_file_or_fail(
       ngui::details::byte_pointer<char>(file.u8string().c_str()));
   if (blob == nullptr) {
-    return failure(ErrorCode::not_found, "the font file cannot be read");
+    // NewGUI: io_error for a file that cannot be read, as everywhere (API
+    // consistency finding 55)
+    return failure(ErrorCode::io_error, "the font file cannot be read");
   }
   auto font = std::make_unique<Font>();
   if (face_index >= hb_face_count(blob) || !font->open(blob, face_index)) {

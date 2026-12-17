@@ -130,9 +130,11 @@ class SliderRecordingLook : public StubLook {
 };
 
 void register_look() {
-  static const bool registered = look::LookRegistry::get_default().add(
-      "slider recording",
-      [] { return std::make_shared<const SliderRecordingLook>(); });
+  static const bool registered =
+      look::LookRegistry::get_default()
+          .add("slider recording",
+               [] { return std::make_shared<const SliderRecordingLook>(); })
+          .has_value();
   (void)registered;
 }
 

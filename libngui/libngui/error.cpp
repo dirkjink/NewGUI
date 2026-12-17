@@ -30,6 +30,10 @@ const char* error_code_name(ErrorCode code) {
       return "BadType";
     case ErrorCode::bad_script_syntax:
       return "BadScriptSyntax";
+    case ErrorCode::already_exists:
+      return "AlreadyExists";
+    case ErrorCode::conflict:
+      return "Conflict";
   }
   return "Unknown";
 }

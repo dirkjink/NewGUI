@@ -300,7 +300,7 @@ TEST(TextSystemEdgesTest, FontsThatAreThereOrNoFontsAreNotAdded) {
   //   (font 6); remove_font() of the bundled Noto Sans Regular; face 5
   //   of a file and of bytes that have one face.
   // Success criteria: No bytes are bad data; the bundled fonts exist under
-  //   their family and style (invalid argument); a bundled font is not
+  //   their family and style (already exists); a bundled font is not
   //   removed (not found), and stays in styles(). A face the file or the
   //   bytes do not have is bad data.
   // Why it matters: Haiku's BFont::LoadFont() may be handed any file; the fonts
@@ -325,9 +325,9 @@ TEST(TextSystemEdgesTest, FontsThatAreThereOrNoFontsAreNotAdded) {
   ASSERT_FALSE(none.has_value());
   EXPECT_EQ(none.error().code, ErrorCode::bad_data);
   ASSERT_FALSE(bold.has_value());
-  EXPECT_EQ(bold.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(bold.error().code, ErrorCode::already_exists);
   ASSERT_FALSE(mono.has_value());
-  EXPECT_EQ(mono.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(mono.error().code, ErrorCode::already_exists);
   ASSERT_FALSE(removed.has_value());
   EXPECT_EQ(removed.error().code, ErrorCode::not_found);
   EXPECT_TRUE(text->style("Noto Sans", "Regular").has_value());
@@ -472,7 +472,7 @@ TEST(TextSystemEdgesTest, AFontWithoutNamesIsRefusedOrRegular) {
   //   its family names (IDs 1 and 16), and without its style names (IDs 2
   //   and 17).
   // Success criteria: Without a family it is bad data; without a style it
-  //   is "Regular", so Noto Sans Regular, which exists (invalid argument).
+  //   is "Regular", so Noto Sans Regular, which exists (already exists).
   // Why it matters: A font must have a family to be found by; a style is
   //   only how it looks, and a missing one is the plain style.
   //
@@ -491,7 +491,7 @@ TEST(TextSystemEdgesTest, AFontWithoutNamesIsRefusedOrRegular) {
   ASSERT_FALSE(familyless.has_value());
   EXPECT_EQ(familyless.error().code, ErrorCode::bad_data);
   ASSERT_FALSE(styleless.has_value());
-  EXPECT_EQ(styleless.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(styleless.error().code, ErrorCode::already_exists);
 }
 
 // A text system whose roles use font 9, which none of its styles has, and

@@ -1145,10 +1145,11 @@ class DemoApp : public Application {
 };
 
 int run(int argc, char** argv) {
-  gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
+  (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
 #ifdef NGUI_DEMO_WITH_BLEND2D
   // the second backend: NGUI_BACKEND=blend2d draws with it
-  gfx::Blend2DBackend::add_to_registry(gfx::BackendRegistry::get_default());
+  (void)gfx::Blend2DBackend::add_to_registry(
+      gfx::BackendRegistry::get_default());
 #endif
   // The text system of all windows; it lives until the end of main(). The
   // bundled fonts, with the system's (fontconfig, DirectWrite) for what
