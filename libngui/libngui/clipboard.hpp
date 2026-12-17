@@ -60,8 +60,9 @@ class LIBNGUI_EXPORT Clipboard {
   std::uint32_t system_count() const;
 
   /// Locks it and fetches the content; recursive.
-  /// \return true once the calling thread holds the lock; false only if the
-  /// lock could not be taken.
+  /// \return true once the calling thread holds the lock, always: it waits as
+  /// Locker::lock() does. The result is kept for Autolock and Haiku's
+  /// `if (clipboard->Lock())`.
   bool lock();
   /// Unlocks it.
   void unlock();
