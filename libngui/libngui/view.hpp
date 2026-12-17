@@ -780,7 +780,9 @@ class LIBNGUI_EXPORT View : public Handler {
   /// \param height Receives the preferred height, in logical pixels; may be
   /// nullptr.
   virtual void get_preferred_size(float* width, float* height);
-  /// resize_to() get_preferred_size().
+  /// resize_to() get_preferred_size(); with a layout, the preferred size
+  /// within the minimum and maximum, as Window::resize_to_preferred()
+  /// (NewGUI: Haiku took get_preferred_size() also then, the current size).
   virtual void resize_to_preferred();
 
   /// Overrides the set parts of min_size().

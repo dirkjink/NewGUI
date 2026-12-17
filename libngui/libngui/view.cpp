@@ -1574,6 +1574,19 @@ void View::get_preferred_size(float* width, float* height) {
 }
 
 void View::resize_to_preferred() {
+  // NewGUI: a view with a layout takes the layout's preferred size within
+  // its limits, as Window::resize_to_preferred() (API consistency finding
+  // 65); Haiku took get_preferred_size(), the current bounds, so nothing
+  // changed
+  if (layout_ != nullptr) {
+    const gfx::Size preferred = preferred_size();
+    const gfx::Size min = min_size();
+    const gfx::Size max = max_size();
+    resize_to(std::max(std::min(preferred.w, max.w), min.w),
+              std::max(std::min(preferred.h, max.h), min.h));
+    return;
+  }
+
   float width = 0.0F;
   float height = 0.0F;
   get_preferred_size(&width, &height);

@@ -620,6 +620,40 @@ TEST(LayoutTest, OnlyANewValueInvalidatesTheLayout) {
   EXPECT_FALSE(new_weight);
 }
 
+TEST(LayoutTest, AViewWithALayoutResizesToTheLayoutsPreferredSize) {
+  // What is tested: A view of 200 × 100 with a group layout (no insets)
+  //   around a child of the explicit minimum 10 × 5 and preferred size 40 ×
+  //   20: resize_to_preferred();
+  //   then the view's explicit maximum 30 × 10 and resize_to_preferred()
+  //   again.
+  // Success criteria: The view takes the layout's preferred size, 40 × 20,
+  //   then the maximum, 30 × 10.
+  // Why it matters: resize_to_preferred() took get_preferred_size(), the
+  //   current size by default, so a view with a layout kept its size;
+  //   Window::resize_to_preferred() used the layout (API consistency
+  //   finding 65).
+  //
+  // Given
+  View owner({0, 0, 200, 100}, "owner");
+  auto* group = dynamic_cast<layout::GroupLayout*>(owner.set_layout(
+      std::make_unique<layout::GroupLayout>(layout::Orientation::vertical)));
+  group->set_insets(0);
+  View* child = owner.add_child(std::make_unique<View>("child"));
+  child->set_explicit_min_size({10, 5});
+  child->set_explicit_preferred_size({40, 20});
+
+  // When
+  owner.resize_to_preferred();
+  const gfx::Size preferred = owner.frame().size();
+  owner.set_explicit_max_size({30, 10});
+  owner.resize_to_preferred();
+  const gfx::Size limited = owner.frame().size();
+
+  // Then
+  EXPECT_EQ(preferred, (gfx::Size{40, 20}));
+  EXPECT_EQ(limited, (gfx::Size{30, 10}));
+}
+
 // Records the addresses of the contexts it is told about (addresses only:
 // the contexts are gone when they are compared).
 class ContextListener : public layout::LayoutContextListener {
