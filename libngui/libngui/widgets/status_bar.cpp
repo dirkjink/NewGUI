@@ -289,7 +289,10 @@ void StatusBar::set_max_value(float max) {
   // this is probably not ideal behavior, but it does break apps in some cases
   // as observed with SpaceMonitor.
   // TODO: revisit this when we break binary compatibility
-  max_ = max;
+  // NewGUI: a negative or NaN maximum is 0, and the value stays within the
+  // new maximum, as current_value() promises (API consistency finding 24)
+  max_ = max > 0 ? max : 0.0F;
+  current_ = std::min(current_, max_);
 }
 
 void StatusBar::update(float delta, std::optional<std::string_view> text,

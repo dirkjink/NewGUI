@@ -74,7 +74,8 @@ class LIBNGUI_EXPORT StatusBar : public View {
   /// \param string The new trailing text; empty for none.
   virtual void set_trailing_text(std::string_view string);
   /// The value of a full bar (100 by default); does not draw anew, as in BeOS.
-  /// \param max The value of a full bar.
+  /// NewGUI: a value above it is lowered to it.
+  /// \param max The value of a full bar; a negative one (or NaN) is 0.
   virtual void set_max_value(float max);
 
   /// Adds \a delta to the value; the texts stay for std::nullopt.
