@@ -188,7 +188,9 @@ TEST(TextLayoutTest, TheCaretMovesByGraphemes) {
   // Success criteria: Right of offset 1 the caret skips the two bytes of
   // "é" to 3, left of 3 back to 1; word boundaries lie around "a\xC3\xA9",
   // "b" and "c"; a line may begin after the space; the line break is
-  // mandatory. The ends are boundaries of every kind but Line.
+  // mandatory. The ends are boundaries of every kind but Line; the next
+  // boundary after SIZE_MAX is the end, not the start (API consistency
+  // finding 66).
   // Why it matters: The caret never stands inside a character; double
   // clicks and Option+arrows find words.
   //
@@ -203,6 +205,7 @@ TEST(TextLayoutTest, TheCaretMovesByGraphemes) {
   EXPECT_EQ(layout.next_boundary(0, text::TextBoundary::word), 3U);
   EXPECT_EQ(layout.next_boundary(3, text::TextBoundary::word), 4U);
   EXPECT_EQ(layout.next_boundary(4, text::TextBoundary::word), 5U);
+  EXPECT_EQ(layout.next_boundary(SIZE_MAX, text::TextBoundary::word), 8U);
   EXPECT_EQ(layout.previous_boundary(7, text::TextBoundary::word), 6U);
   EXPECT_TRUE(layout.is_boundary(4, text::TextBoundary::line));
   EXPECT_FALSE(layout.is_boundary(3, text::TextBoundary::line));

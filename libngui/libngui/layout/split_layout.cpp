@@ -281,6 +281,11 @@ void SplitLayout::set_collapsible(std::int32_t index, bool collapsible) {
 
 void SplitLayout::set_collapsible(std::int32_t first, std::int32_t last,
                                   bool collapsible) {
+  // the range clamped to the items first: last == INT32_MAX overflowed the
+  // counter, and a huge range ran empty iterations (API consistency
+  // finding 66)
+  first = std::max(first, 0);
+  last = std::min(last, count_items() - 1);
   for (std::int32_t i = first; i <= last; i++) {
     if (ItemLayoutInfo* info = item_layout_info(item_at(i))) {
       info->is_collapsible = collapsible;

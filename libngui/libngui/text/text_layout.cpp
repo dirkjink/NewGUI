@@ -391,6 +391,9 @@ std::size_t TextLayout::edge_offset(std::int32_t line_num, std::size_t index,
 
 std::size_t TextLayout::next_boundary(std::size_t offset,
                                       TextBoundary kind) const {
+  // clamped as in previous_boundary(), so SIZE_MAX does not wrap to the
+  // start (API consistency finding 66)
+  offset = std::min(offset, text_.size());
   for (std::size_t i = offset + 1; i < boundaries_.size(); i++) {
     if (boundaries_[i].has(kind)) {
       return i;
