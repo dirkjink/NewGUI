@@ -118,11 +118,7 @@ void apply(ngui::widgets::OutlineListView& list, std::uint8_t op,
       (void)list.swap_items(index, other);
       break;
     case 10: {
-      std::unique_ptr<OutlineFuzzItem> item = make_item(arg);
-      if ((op & 0x10) != 0 && item->is_enabled()) {
-        item->select();
-      }
-      (void)list.replace_item(index, std::move(item));
+      (void)list.replace_item(index, make_item(arg));
       break;
     }
     case 11:

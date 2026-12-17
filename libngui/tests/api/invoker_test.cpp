@@ -51,7 +51,7 @@ TEST(InvokerTest, InvokeSendsItsMessageToItsTarget) {
   owned->add_handler(&target);
   owned->add_handler(&replies);
   Invoker invoker(std::make_unique<Message>(10), Messenger());
-  invoker.set_target(&target);
+  ASSERT_TRUE(invoker.set_target(&target).has_value());
   invoker.set_handler_for_reply(&replies);
   const bool reply_target = invoker.handler_for_reply() == Messenger(&replies);
   const Messenger looper = *Looper::run(std::move(owned));
@@ -77,6 +77,46 @@ TEST(InvokerTest, InvokeSendsItsMessageToItsTarget) {
   EXPECT_TRUE(reply_target);
   EXPECT_EQ(empty.invoke().error().code, ErrorCode::invalid_argument);
   EXPECT_EQ(empty.command(), 0U);
+}
+
+TEST(InvokerTest, ATargetInAnotherLooperIsRefused) {
+  // What is tested: set_target() and the Messenger constructor with a
+  //   handler and a looper the handler is not in, and with a handler in no
+  //   looper; set_target() with the handler alone.
+  // Success criteria: With another looper, set_target() returns
+  //   invalid_argument and leaves the target invalid, and the constructor
+  //   makes an invalid messenger; a handler in no looper is invalid_argument
+  //   too; the handler alone in its looper is a valid target.
+  // Why it matters: The constructor targeted the handler's own looper and
+  //   ignored the one given, and set_target() returned nothing, while
+  //   Messenger::set_to() refused the same pair (API consistency finding 8).
+  //
+  // Given
+  Looper first("first");
+  const Looper second("second");
+  Handler handler("handler");
+  const Handler loose("loose");
+  first.add_handler(&handler);
+  Invoker invoker;
+
+  // When
+  const Messenger mismatched(&handler, &second);
+  const auto refused = invoker.set_target(&handler, &second);
+  const bool invalid_after_refusal = !invoker.messenger().is_valid();
+  const auto unattached = invoker.set_target(&loose);
+  const auto accepted = invoker.set_target(&handler);
+
+  // Then
+  EXPECT_FALSE(mismatched.is_valid());
+  ASSERT_FALSE(refused.has_value());
+  EXPECT_EQ(refused.error().code, ErrorCode::invalid_argument);
+  EXPECT_TRUE(invalid_after_refusal);
+  ASSERT_FALSE(unattached.has_value());
+  EXPECT_EQ(unattached.error().code, ErrorCode::invalid_argument);
+  EXPECT_TRUE(accepted.has_value());
+  EXPECT_TRUE(invoker.messenger().is_valid());
+  EXPECT_EQ(invoker.messenger(), Messenger(&handler));
+  first.remove_handler(&handler);
 }
 
 }  // namespace

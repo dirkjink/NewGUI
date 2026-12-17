@@ -46,8 +46,9 @@ class LIBNGUI_EXPORT Messenger {
   /// An invalid messenger.
   Messenger() = default;
   /// Targets \a handler in its looper, or, if \a handler is nullptr, the
-  /// preferred handler of \a looper; invalid if neither is in a looper. On the
-  /// looper's thread, or before it runs.
+  /// preferred handler of \a looper; invalid if neither is in a looper, or if
+  /// both are given and \a handler is in another looper. On the looper's
+  /// thread, or before it runs.
   /// \param handler The target handler, not owned; nullptr for the preferred
   /// handler of \a looper.
   /// \param looper The target looper, not owned; nullptr for the looper of

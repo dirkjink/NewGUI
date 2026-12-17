@@ -135,7 +135,7 @@ Except where noted, the code is in `libngui/libngui/application.cpp`.
 | Variable | Values | Read | Code instead | Unknown value | Implemented at |
 |---|---|---|---|---|---|
 | `NGUI_PLATFORM` | name of a registered platform (`sdl3`, `headless`) | at `use_platform()` without a name | `app.use_platform("sdl3")` | `use_platform()` fails with `not_found` | `platform/platform_registry.cpp:86-90` |
-| `NGUI_BACKEND` | name of a registered backend (`skia`, `blend2d`, `dump`) | each time a window, bitmap or platform creates a backend | `BackendRegistry::create_preferred(name)` | falls back silently to the highest priority | `gfx/backend_registry.cpp:90` |
+| `NGUI_BACKEND` | name of a registered backend (`skia`, `blend2d`, `dump`) | each time a window, bitmap or platform creates a backend | `BackendRegistry::create_preferred(name)` | creating the backend fails with `not_found`, as for `NGUI_PLATFORM` (since finding 39) | `gfx/backend_registry.cpp` (`create_preferred`) |
 | `NGUI_RENDERER` | `cpu`, `gpu` | when the SDL3 platform is created | `SdlPlatform::set_gpu_rendering(true)` | a warning, CPU | `platform/sdl3/sdl_platform.cpp` (`SdlPlatform::create`) |
 | `NGUI_LOOK_PATH` | directories of look plugins, separated as `PATH` is (`:`, `;` on Windows) | `Application` constructor | `LookRegistry::load_plugins(directory)` | a warning per plugin on stderr | `:188-217` |
 | `NGUI_CONTROL_LOOK` | id of a look (`be`, `haiku`, `flat`, a plugin's) | `Application` constructor | `LookRegistry::set_current(id)` | a warning on stderr, then `be` | `:220-232`, `look/look_registry.cpp:187` |
@@ -158,13 +158,13 @@ Remote control and recording are off unless they are asked for (rules T4 and T5)
 ### Precedence
 
 - **Settings of the application** (frames, colors, blending, Command key, look): the `Application` constructor reads the environment once. A setter that the program calls afterwards overrides it.
-- **Backend and platform:** a name passed in code takes precedence over `NGUI_BACKEND` or `NGUI_PLATFORM`. Without a name, the variable decides, and without the variable the priority decides.
+- **Backend and platform:** a name passed in code takes precedence over `NGUI_BACKEND` or `NGUI_PLATFORM`. Without a name, the variable decides, and without the variable the priority decides: the candidates are tried, highest priority first, until one can be made. A name, given or set, must exist.
 - **Icon directory:** `IconUtils::set_system_icon_directory()` takes precedence over `NGUI_ICON_DIR`.
 - **Snapshots:** the command-line flags of `ngui::testkit_main` take precedence over the variables.
 
 ## 5. Known weaknesses
 
-The [API consistency analysis of 2026-12-16](assessment/API_CONSISTENCY-2026-12-16T15-02-14.md) records three findings about the toggles:
+The [API consistency analysis of 2026-12-16](assessment/API_CONSISTENCY-2026-12-16T15-02-14.md) records three findings about the toggles; all three are fixed:
 
 - **Finding 75: two switches per component** (fixed in PR #442).
   - The vcpkg feature and the CMake option had to be kept in step by hand in every preset; now the options choose the features (section 1).
@@ -173,4 +173,4 @@ The [API consistency analysis of 2026-12-16](assessment/API_CONSISTENCY-2026-12-
 - **Finding 76: unknown values** (fixed in PR #442).
   - An unknown value was ignored, warned about, reported as an error, or replaced by a fallback, depending on the variable; now every variable with words or a switch warns once and changes nothing.
   - Switches accepted only `1`, so `NGUI_REMOTE_CONTROL=true` did nothing and `NGUI_UPDATE_SNAPSHOTS=true` turned updating *off*.
-- **Finding 39: backend and platform registries.** `NGUI_BACKEND` and `NGUI_PLATFORM` treat an unknown name and a failing factory differently.
+- **Finding 39: backend and platform registries** (fixed in PR #439). `NGUI_BACKEND` and `NGUI_PLATFORM` treated an unknown name and a failing factory differently; both now follow the precedence above.

@@ -474,7 +474,7 @@ void MenuItem::install(Window* window) {
   modifiers_ = (shortcut_ != 0 ? modifiers : ModifierFlags());
 
   if (!messenger().is_valid() && window_ != nullptr) {
-    set_target(window_);
+    (void)set_target(window_);  // the window is attached: never fails
   }
 }
 

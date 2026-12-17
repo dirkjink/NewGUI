@@ -43,8 +43,10 @@ struct MessageRunner::State {
         reply_to(std::move(the_reply_to)),
         interval(the_interval),
         count(the_count),
+        // NewGUI: a count below -1 is invalid, as set_count() refuses it;
+        // it was unlimited here
         valid(the_interval > Clock::Time::zero() && the_count != 0 &&
-              target.is_valid()) {}
+              the_count >= -1 && target.is_valid()) {}
 
   // Schedules the next message one interval after \a from; with lock held.
   // A runner object holds its state, so the action holds it weakly; a

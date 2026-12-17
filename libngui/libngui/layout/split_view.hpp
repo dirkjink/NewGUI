@@ -110,8 +110,8 @@ class LIBNGUI_EXPORT SplitView : public View {
                        bool invalidate_layout);
   /// Sets the weight of \a item.
   /// \param item An item of this view; another item is ignored.
-  /// \param weight The item's share of the extra space; takes
-  /// effect at the next layout.
+  /// \param weight The item's share of the extra space; a new weight lays the
+  /// items out anew, as the index overload with invalidate_layout does.
   void set_item_weight(LayoutItem* item, float weight);
 
   /// Whether item \a index may collapse.

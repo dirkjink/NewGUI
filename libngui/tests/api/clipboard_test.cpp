@@ -4,13 +4,21 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
 #include <libngui/clipboard.hpp>
+#include <libngui/clock.hpp>
 #include <libngui/error.hpp>
 #include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/platform/extension/platform.hpp>
 
 #include <atomic>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <expected>
+#include <memory>
 #include <span>
 #include <string>
 #include <string_view>
@@ -19,10 +27,12 @@
 #include <gtest/gtest.h>
 
 #include "support/bytes.hpp"
+#include "support/fake_platform.hpp"
 
 namespace {
 
 using namespace ngui;
+using namespace std::chrono_literals;
 
 std::span<const std::byte> bytes(std::string_view text) {
   return std::as_bytes(std::span(text.data(), text.size()));
@@ -170,6 +180,78 @@ TEST(ClipboardTest, CommitAndRevertNeedTheLock) {
   EXPECT_FALSE(before);
   EXPECT_TRUE(while_locked);
   EXPECT_FALSE(clipboard.is_locked());
+}
+
+// A platform whose window system refuses the clipboard.
+class RefusingPlatform : public test::FakePlatform {
+ public:
+  std::expected<void, Error> set_clipboard(
+      const platform::extension::ClipboardData& /*data*/) override {
+    return failure(ErrorCode::io_error, "the window system refused");
+  }
+  [[nodiscard]] std::expected<platform::extension::ClipboardData, Error>
+  clipboard() const override {
+    return platform::extension::ClipboardData{};
+  }
+};
+
+TEST(ClipboardTest, ARefusedCommitChangesNothingInTheProcess) {
+  // What is tested: On a platform whose window system refuses the
+  //   clipboard, a commit() of the system clipboard; then, on a clipboard
+  //   of another name, a nested lock() while the outer holder has filled
+  //   data() but not committed it.
+  // Success criteria: The refused commit returns the platform's io_error,
+  //   the count stays and another clipboard "system" does not see the
+  //   content. The nested lock() keeps the outer holder's uncommitted
+  //   content.
+  // Why it matters: The commit changed the process's clipboard first and
+  //   reported the platform's failure afterwards, and a nested lock()
+  //   fetched the content again and dropped the outer holder's (API
+  //   consistency finding 9).
+  //
+  // Given
+  Application app("application/x-vnd.ngui-clipboard-test");
+  app.set_pulse_rate(Clock::Time::zero());
+  ASSERT_TRUE(app.use_platform(std::make_unique<RefusingPlatform>()));
+  std::thread runner([&app] { (void)app.run(); });
+  const auto deadline = std::chrono::steady_clock::now() + 5s;
+  while (platform::extension::current() == nullptr &&
+         std::chrono::steady_clock::now() < deadline) {
+    std::this_thread::yield();
+  }
+  Clipboard& system = Clipboard::system();
+  const std::uint32_t count = system.system_count();
+  Clipboard nested("nested");
+
+  // When
+  ASSERT_TRUE(system.lock());
+  ASSERT_TRUE(system.clear());
+  ASSERT_TRUE(
+      system.data()->add_data("text/plain", TypeCode::mime, bytes("refused")));
+  const auto committed = system.commit();
+  system.unlock();
+  Clipboard reader("system");
+  ASSERT_TRUE(reader.lock());
+  const bool seen = reader.data()->has_data("text/plain", TypeCode::mime);
+  reader.unlock();
+  ASSERT_TRUE(nested.lock());
+  ASSERT_TRUE(nested.clear());
+  ASSERT_TRUE(
+      nested.data()->add_data("text/plain", TypeCode::mime, bytes("pending")));
+  ASSERT_TRUE(nested.lock());
+  const bool kept = nested.data()->has_data("text/plain", TypeCode::mime);
+  nested.unlock();
+  nested.unlock();
+
+  (void)app_messenger().send_message(msg_quit_requested);
+  runner.join();
+
+  // Then
+  ASSERT_FALSE(committed.has_value());
+  EXPECT_EQ(committed.error().code, ErrorCode::io_error);
+  EXPECT_EQ(system.system_count(), count);
+  EXPECT_FALSE(seen);
+  EXPECT_TRUE(kept);
 }
 
 }  // namespace

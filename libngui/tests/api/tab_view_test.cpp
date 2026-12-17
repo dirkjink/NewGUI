@@ -543,7 +543,8 @@ TEST(TabViewTest, TabsAreAddedRemovedAndReplaced) {
   //   labeled, disabled, selected without an owner and deselected; a Tab
   //   without a view labeled, enabled twice.
   // Success criteria: Outside a window nothing is selected until the press
-  //   selects the second tab; select(7) and select(-5) keep the selection;
+  //   selects the second tab; select(7) and select(-5) keep the selection
+  //   and the focus (API consistency finding 37);
   //   the focus wraps from 5 to the first tab and from -3 to the last; the
   //   new label is the tab's; removing a tab before the selection
   //   moves it back; the selected tab's new view is in the container, the
@@ -567,9 +568,11 @@ TEST(TabViewTest, TabsAreAddedRemovedAndReplaced) {
   const std::int32_t initial = tabs.selection();
   tabs.mouse_down({tabs.tab_frame(1).x0 + 2, 2});
   const std::int32_t clicked = tabs.selection();
+  const std::int32_t focus_before_bad = tabs.focus_tab();
   tabs.select(7);
   tabs.select(-5);
   const std::int32_t kept = tabs.selection();
+  const std::int32_t focus_after_bad = tabs.focus_tab();
   tabs.set_focus_tab(5, true);
   const std::int32_t focus_past = tabs.focus_tab();
   tabs.set_focus_tab(-3, true);
@@ -613,6 +616,7 @@ TEST(TabViewTest, TabsAreAddedRemovedAndReplaced) {
   text::TextSystem::set_default(nullptr);
 
   // Then
+  EXPECT_EQ(focus_after_bad, focus_before_bad);
   EXPECT_EQ(initial, -1);
   EXPECT_EQ(clicked, 1);
   EXPECT_EQ(kept, 1);
@@ -647,6 +651,39 @@ TEST(TabViewTest, TabsAreAddedRemovedAndReplaced) {
   EXPECT_EQ(bare.view(), nullptr);
   EXPECT_EQ(tabs.index_of(nullptr), -1);
   EXPECT_EQ(tabs.index_of(&bare), -1);
+}
+
+TEST(TabViewTest, RemovingTheSelectedFirstTabSelectsTheNextOne) {
+  // What is tested: A tab view of One and Two in a window, One selected;
+  //   One removed.
+  // Success criteria: Two is selected at index 0 and its view is in the
+  //   container.
+  // Why it matters: remove_tab() reached the new selection by selecting
+  //   -1, which select() no longer takes as "the selected index again"
+  //   (API consistency finding 37).
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  Window window({0, 0, 300, 150}, "window");
+  auto* tabs = dynamic_cast<widgets::TabView*>(window.add_child(
+      std::make_unique<widgets::TabView>(gfx::Rect{0, 0, 300, 150}, "tabs")));
+  ASSERT_NE(tabs, nullptr);
+  for (const char* label : {"One", "Two"}) {
+    tabs->add_tab(std::make_unique<View>(label, ViewFlag::will_draw));
+  }
+  tabs->select(0);
+
+  // When
+  const std::unique_ptr<widgets::Tab> removed = tabs->remove_tab(0);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(tabs->selection(), 0);
+  ASSERT_NE(tabs->tab_at(0), nullptr);
+  EXPECT_TRUE(tabs->tab_at(0)->is_selected());
+  ASSERT_NE(tabs->view_for_tab(0), nullptr);
+  EXPECT_EQ(tabs->view_for_tab(0)->parent(), tabs->container_view());
 }
 
 TEST(TabViewTest, ALayoutedTabViewShowsItsPagesAsCards) {

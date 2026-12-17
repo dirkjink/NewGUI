@@ -364,13 +364,18 @@ std::expected<void, Error> ChannelControl::set_limits_for(
     channel_count = count_channels() - from_channel;
   }
 
+  // NewGUI: all or nothing (ADR-138); Haiku changed the channels before
+  // the first inverted pair
   for (std::int32_t i = 0; i < channel_count; i++) {
     const auto at = static_cast<std::size_t>(i);
     if (minima[at] > maxima[at]) {
       return failure(ErrorCode::invalid_argument,
                      "a minimum is above its maximum");
     }
+  }
 
+  for (std::int32_t i = 0; i < channel_count; i++) {
+    const auto at = static_cast<std::size_t>(i);
     // NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a valid index in int
     const auto channel = static_cast<std::size_t>(from_channel + i);
     channel_min_[channel] = minima[at];
@@ -382,6 +387,7 @@ std::expected<void, Error> ChannelControl::set_limits_for(
     }
   }
 
+  limits_changed();
   return {};
 }
 
@@ -426,7 +432,18 @@ std::expected<void, Error> ChannelControl::set_limits(std::int32_t minimum,
     }
   }
 
+  limits_changed();
   return {};
+}
+
+// NewGUI: the control's value follows a clamped current channel, and the
+// limits are drawn anew (Haiku left both until the next value change)
+void ChannelControl::limits_changed() {
+  if (!channel_values_.empty()) {
+    Control::set_value(
+        channel_values_[static_cast<std::size_t>(current_channel_)]);
+  }
+  invalidate();
 }
 
 std::expected<void, Error> ChannelControl::get_limits(
@@ -457,6 +474,8 @@ void ChannelControl::set_limit_labels_for(std::int32_t channel,
                                           std::string_view max_label) {
   multi_labels_[channel].max_label = max_label;
   multi_labels_[channel].min_label = min_label;
+  // NewGUI: drawn anew, as set_limit_labels() does
+  invalidate();
 }
 
 void ChannelControl::set_limit_labels_for(std::int32_t from_channel,

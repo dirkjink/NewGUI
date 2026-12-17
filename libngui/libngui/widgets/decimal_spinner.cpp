@@ -15,6 +15,7 @@
 
 #include <libngui/widgets/decimal_spinner.hpp>
 
+#include <cassert>
 #include <cmath>
 #include <cstdint>
 #include <expected>
@@ -254,6 +255,13 @@ void DecimalSpinner::range(double* min, double* max) const {
 }
 
 void DecimalSpinner::set_range(double min, double max) {
+  // NewGUI: a reversed pair or NaN is a programming error and changes
+  // nothing (ADR-141); Haiku took it, and the value ended above the maximum
+  const bool ordered = min <= max;  // false for NaN as well
+  assert(ordered && "set_range() with the minimum above the maximum or NaN");
+  if (!ordered) {
+    return;
+  }
   set_min_value(min);
   set_max_value(max);
 }

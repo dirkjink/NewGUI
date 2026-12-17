@@ -37,6 +37,8 @@ namespace ngui::widgets {
 /// Differences to Haiku: DrawItem() draws into a DrawContext (its font is the
 /// list's) and gets the text color the list chose (Haiku: the owner's high
 /// color); update() gets the text system and the list's font. No archiving.
+/// Selection, expansion and level are changed through the list only
+/// (Select(), Deselect(), SetExpanded() and SetOutlineLevel() were public).
 class LIBNGUI_EXPORT ListItem {
  public:
   /// An item at \a outline_level.
@@ -59,10 +61,6 @@ class LIBNGUI_EXPORT ListItem {
   /// Whether it is selected.
   /// \return Whether it is selected; false at first.
   [[nodiscard]] bool is_selected() const;
-  /// Marks it selected (the list does it).
-  void select();
-  /// Marks it not selected.
-  void deselect();
 
   /// A disabled item cannot be selected.
   /// \param on true to enable it, false to disable it.
@@ -102,19 +100,23 @@ class LIBNGUI_EXPORT ListItem {
   /// \return Whether its subitems show; as given to the constructor, true by
   /// default.
   [[nodiscard]] bool is_expanded() const;
-  /// Whether its subitems show.
-  /// \param expanded true to show its subitems.
-  void set_expanded(bool expanded);
   /// Its level in an outline.
   /// \return Its level; 0 for the top level.
   [[nodiscard]] std::uint32_t outline_level() const;
-  /// Its level in an outline.
-  /// \param level The new level; 0 for the top level.
-  void set_outline_level(std::uint32_t level);
 
  private:
   friend class ListView;
   friend class OutlineListView;
+
+  // NewGUI: the selection, the expansion and the level are the list's to
+  // change (ListView::select(), OutlineListView::expand(), the level given
+  // to the constructor); public, they bypassed the list's bookkeeping, so
+  // that current_selection() missed an item drawn selected (API
+  // consistency finding 36). Haiku's were public.
+  void select();
+  void deselect();
+  void set_expanded(bool expanded);
+  void set_outline_level(std::uint32_t level);
 
   static std::uint64_t next_serial();
   [[nodiscard]] bool has_subitems() const;

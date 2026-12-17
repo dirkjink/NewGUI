@@ -72,17 +72,17 @@ class LIBNGUI_EXPORT BackendRegistry {
   /// returned nullptr.
   std::expected<std::unique_ptr<extension::Backend>, Error> create(
       std::string_view name) const;
-  /// The backend \a preferred if it is registered (for a setting); without one,
-  /// the backend the environment variable NGUI_BACKEND names if it is
-  /// registered; otherwise the one with the highest priority.
+  /// The backend \a preferred (for a setting), else the one the environment
+  /// variable NGUI_BACKEND names, else the first that can be made, highest
+  /// priority first; as PlatformRegistry::create_preferred().
   /// \param preferred The name of the backend wanted, e.g. from a setting;
-  /// empty to fall back to NGUI_BACKEND. A name that is not registered falls
-  /// back to the highest priority.
-  /// \return The new backend, owned by the caller; ErrorCode::not_found if no
-  /// backend is registered at all, ErrorCode::not_supported if the chosen
-  /// backend's factory returned nullptr.
+  /// empty to fall back to NGUI_BACKEND, then to the priorities.
+  /// \return The new backend, owned by the caller; for a name given or set in
+  /// NGUI_BACKEND the result of create() (not_found for an unknown name,
+  /// not_supported if its factory fails), otherwise ErrorCode::not_found, with
+  /// the last factory's error message, if none can be made.
   std::expected<std::unique_ptr<extension::Backend>, Error> create_preferred(
-      std::string_view preferred) const;
+      std::string_view preferred = {}) const;
 
  private:
   struct LIBNGUI_EXPORT Entry {

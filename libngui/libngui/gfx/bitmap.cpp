@@ -56,7 +56,10 @@ Bitmap::Bitmap(gfx::Rect bounds, ColorSpace color_space,
   const auto width = static_cast<std::int32_t>(width_f);
   const auto height = static_cast<std::int32_t>(height_f);
   const std::int32_t bpr = details::bytes_per_row(color_space, width);
-  if (bytes_per_row < 0) {
+  // NewGUI: only any_bytes_per_row stands for padded rows, as in
+  // import_bits(); another negative value is shorter than a row and invalid
+  // (API consistency finding 41)
+  if (bytes_per_row == any_bytes_per_row) {
     bytes_per_row = bpr;
   } else if (bytes_per_row < details::raw_bytes_per_row(color_space, width)) {
     return;
@@ -204,18 +207,22 @@ std::expected<void, Error> Bitmap::import_bits(
     }
   }
 
-  // Haiku's (int32) casts of the points
+  // NewGUI: the pixel a point lies in (floor, as Region::contains()), and
+  // whole pixels covering a size (ceil, as the constructor); Haiku's
+  // (int32) casts moved -0.5 to pixel 0 and cut a size of 1.9 to 1 (API
+  // consistency finding 40)
   const auto point = [](float value) {
     if (!(value > float(INT_MIN)) || !(value < float(INT_MAX))) {
       return value > 0 ? INT_MAX : INT_MIN;
     }
-    return static_cast<std::int32_t>(value);
+    return static_cast<std::int32_t>(std::floor(value));
   };
   changed();
-  return details::convert_bits(
-      data, bits_, bytes_per_row, bytes_per_row_, color_space, color_space_,
-      point(from.x), point(from.y), point(to.x), point(to.y),
-      static_cast<std::int32_t>(size.w), static_cast<std::int32_t>(size.h));
+  return details::convert_bits(data, bits_, bytes_per_row, bytes_per_row_,
+                               color_space, color_space_, point(from.x),
+                               point(from.y), point(to.x), point(to.y),
+                               static_cast<std::int32_t>(std::ceil(size.w)),
+                               static_cast<std::int32_t>(std::ceil(size.h)));
 }
 
 std::expected<void, Error> Bitmap::import_bits(const Bitmap& bitmap) {

@@ -182,12 +182,13 @@ TEST(LayoutItemTest, SpaceItemsAreGlueAndStruts) {
 
 TEST(LayoutTest, AddViewMakesTheViewAChildOfTheTarget) {
   // What is tested: A view with a layout: add_view() of a new view, of a
-  // view that is no child, add_child() on the view, add_item() of glue at
-  // the end and of another at index 0; then set_layout() on a view that
-  // has two children already.
+  // view that is no child, add_child() on the view, add_view() of that
+  // child again, add_item() of glue at the end and of another at index 0;
+  // then set_layout() on a view that has two children already.
   // Success criteria: The new view becomes a child of the layout's owner
   // with an item at index 0; a view that is not a child is refused;
-  // add_child() adds the child to the layout; the hooks see the indexes 0,
+  // add_child() adds the child to the layout, and adding it again is
+  // refused (API consistency finding 16); the hooks see the indexes 0,
   // 1, 2 and 0; a new layout gets an item for every existing child.
   // Why it matters: Views in a layout are children of its target view, as
   // in Haiku; ownership stays explicit: the layout owns the items, the
@@ -205,6 +206,7 @@ TEST(LayoutTest, AddViewMakesTheViewAChildOfTheTarget) {
   View* a = stack->add_view(std::make_unique<View>("a"))->view();
   layout::LayoutItem* refused = stack->add_view(&outsider);
   View* b = owner.add_child(std::make_unique<View>("b"));
+  layout::LayoutItem* twice = stack->add_view(b);
   (void)stack->add_item(layout::SpaceLayoutItem::create_glue());
   (void)stack->add_item(0, layout::SpaceLayoutItem::create_glue());
   layout::Layout* replaced = parent.set_layout(std::make_unique<StackLayout>());
@@ -212,6 +214,7 @@ TEST(LayoutTest, AddViewMakesTheViewAChildOfTheTarget) {
   // Then
   EXPECT_EQ(a->parent(), &owner);
   EXPECT_EQ(refused, nullptr);
+  EXPECT_EQ(twice, nullptr);
   EXPECT_EQ(outsider.parent(), nullptr);
   EXPECT_EQ(stack->index_of_view(a), 1);
   EXPECT_EQ(stack->index_of_view(b), 2);
@@ -495,6 +498,57 @@ TEST(LayoutTest, NestedLayoutsShareTheTarget) {
   EXPECT_EQ(nested->target_view(), nullptr);
   EXPECT_EQ(nested->count_items(), 0);
   EXPECT_EQ(view->parent(), &owner);
+}
+
+TEST(LayoutTest, EveryKindOfItemInvalidatesWhenItChanges) {
+  // What is tested: A view's stack layout holding a plain AbstractLayoutItem,
+  // a glue item and a nested layout without owner; after a layout pass
+  // each gets a new explicit size, then the same one again; the glue is
+  // hidden, then hidden again; the nested layout gets a new alignment.
+  // Success criteria: Each new value and hiding the glue make the owner's
+  // layout invalid and count as one invalidation of the stack; the same
+  // value again does neither.
+  // Why it matters: Whether a set_explicit_*() call took effect depended on
+  // the class of the item, and a hidden space only showed after another
+  // change (API consistency findings 13 and 14).
+  //
+  // Given
+  View owner({0, 0, 200, 100}, "owner");
+  StackLayout* stack = stack_of(owner);
+  layout::LayoutItem* box = stack->add_item(std::make_unique<BoxItem>());
+  layout::LayoutItem* glue =
+      stack->add_item(layout::SpaceLayoutItem::create_glue());
+  layout::LayoutItem* nested = stack->add_item(std::make_unique<StackLayout>());
+  const auto changes = [&](layout::LayoutItem* item, auto change) {
+    owner.layout(false);
+    const int before = stack->invalidations;
+    change(item);
+    const bool invalid = !owner.is_layout_valid();
+    owner.layout(false);
+    change(item);
+    return std::pair{stack->invalidations - before,
+                     invalid && owner.is_layout_valid()};
+  };
+  const auto min_40 = [](layout::LayoutItem* item) {
+    item->set_explicit_min_size({40, 40});
+  };
+
+  // When
+  const auto box_changes = changes(box, min_40);
+  const auto glue_changes = changes(glue, min_40);
+  const auto nested_changes = changes(nested, min_40);
+  const auto hidden_changes =
+      changes(glue, [](layout::LayoutItem* item) { item->set_visible(false); });
+  const auto aligned_changes = changes(nested, [](layout::LayoutItem* item) {
+    item->set_explicit_alignment(left_top_alignment);
+  });
+
+  // Then
+  EXPECT_EQ(box_changes, (std::pair{1, true}));
+  EXPECT_EQ(glue_changes, (std::pair{1, true}));
+  EXPECT_EQ(nested_changes, (std::pair{1, true}));
+  EXPECT_EQ(hidden_changes, (std::pair{1, true}));
+  EXPECT_EQ(aligned_changes, (std::pair{1, true}));
 }
 
 // Records the addresses of the contexts it is told about (addresses only:

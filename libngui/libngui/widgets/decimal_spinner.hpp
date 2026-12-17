@@ -108,9 +108,10 @@ class LIBNGUI_EXPORT DecimalSpinner : public AbstractSpinner {
   /// \param min Receives the lower limit; may be nullptr.
   /// \param max Receives the upper limit; may be nullptr.
   void range(double* min, double* max) const;
-  /// Sets both limits.
+  /// Sets both limits; a minimum above the maximum or NaN is a programming
+  /// error, asserted and ignored (ADR-141).
   /// \param min The new lower limit.
-  /// \param max The new upper limit.
+  /// \param max The new upper limit; not below \a min.
   virtual void set_range(double min, double max);
   /// What a step adds.
   /// \return The step; 1 by default.

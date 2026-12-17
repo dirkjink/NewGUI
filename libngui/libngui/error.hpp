@@ -38,9 +38,10 @@ enum class ErrorCode : std::uint8_t {
   bad_script_syntax
 };
 
-/// The error type of the API: every fallible function returns
-/// `std::expected<T, ngui::Error>`, no exception crosses the API boundary
-/// (CONVENTION.md, section N2.2). failure() builds the error value.
+/// The error type of the API: every function that can fail at run time
+/// returns `std::expected<T, ngui::Error>`, no exception crosses the API
+/// boundary (CONVENTION.md, section N2.2). A programming error asserts and is
+/// ignored instead (ADR-138). failure() builds the error value.
 struct Error {
   ErrorCode code;       ///< What went wrong.
   std::string message;  ///< Details for a human, may be empty.

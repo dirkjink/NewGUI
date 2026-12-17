@@ -37,6 +37,17 @@ project(libngui VERSION 0.1.0
     HOMEPAGE_URL "https://github.com/dirkjink/NewGUI"
     LANGUAGES CXX)
 
+# Compatibility (ADR-142): while the major version is 0, every minor version
+# may break the API and the ABI, so the soname and the installed package
+# configuration name the minor version; from 1.0 the major version alone.
+if(PROJECT_VERSION_MAJOR EQUAL 0)
+    set(LIBNGUI_SOVERSION ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR})
+    set(LIBNGUI_COMPATIBILITY SameMinorVersion)
+else()
+    set(LIBNGUI_SOVERSION ${PROJECT_VERSION_MAJOR})
+    set(LIBNGUI_COMPATIBILITY SameMajorVersion)
+endif()
+
 # Objective-C++ for the Cocoa parts of the SDL3 platform and their tests.
 if(APPLE)
     enable_language(OBJCXX)
@@ -149,7 +160,7 @@ set_target_properties(libngui PROPERTIES
     # overwrite each other: libnguid.a next to libngui.a.
     DEBUG_POSTFIX d
     VERSION ${PROJECT_VERSION}
-    SOVERSION ${PROJECT_VERSION_MAJOR}
+    SOVERSION ${LIBNGUI_SOVERSION}
     # Look plugins link libngui statically (specification 18.6), so it is
     # position independent; they are loaded with dlopen() (CMAKE_DL_LIBS).
     POSITION_INDEPENDENT_CODE ON
@@ -599,7 +610,7 @@ function(libngui_add_library name export_name)
         EXPORT_NAME ${export_name}
         DEBUG_POSTFIX d
         VERSION ${PROJECT_VERSION}
-        SOVERSION ${PROJECT_VERSION_MAJOR}
+        SOVERSION ${LIBNGUI_SOVERSION}
         CXX_VISIBILITY_PRESET hidden
         VISIBILITY_INLINES_HIDDEN ON)
     target_sources(libngui_${name}
@@ -1265,7 +1276,7 @@ configure_package_config_file(cmake/libngui-config.cmake.in
     "${PROJECT_BINARY_DIR}/libngui-config.cmake"
     INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/libngui)
 write_basic_package_version_file("${PROJECT_BINARY_DIR}/libngui-config-version.cmake"
-    COMPATIBILITY SameMajorVersion)
+    COMPATIBILITY ${LIBNGUI_COMPATIBILITY})
 install(FILES
         "${PROJECT_BINARY_DIR}/libngui-config.cmake"
         "${PROJECT_BINARY_DIR}/libngui-config-version.cmake"
