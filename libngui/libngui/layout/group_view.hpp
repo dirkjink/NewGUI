@@ -42,6 +42,8 @@ class LIBNGUI_EXPORT GroupView : public View {
   /// included) is destroyed and the old layout stays.
   /// \return The new layout, owned by the view; nullptr if \a layout is not a
   /// GroupLayout.
+  /// Unlike View::set_layout(), nullptr does not remove the layout: the view
+  /// needs one (ADR-138: a refused object is destroyed).
   layout::Layout* set_layout(std::unique_ptr<layout::Layout> layout) override;
   /// Its layout.
   /// \return The view's GroupLayout, owned by the view; nullptr if it has none.

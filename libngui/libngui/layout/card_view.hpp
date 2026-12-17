@@ -31,6 +31,8 @@ class LIBNGUI_EXPORT CardView : public View {
   /// is destroyed and the old layout stays.
   /// \return The new layout, owned by the view; nullptr if \a layout is not a
   /// CardLayout.
+  /// Unlike View::set_layout(), nullptr does not remove the layout: the view
+  /// needs one (ADR-138: a refused object is destroyed).
   layout::Layout* set_layout(std::unique_ptr<layout::Layout> layout) override;
   /// Its layout.
   /// \return The view's CardLayout, owned by the view; nullptr if it has none.

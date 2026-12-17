@@ -60,6 +60,10 @@ class LIBNGUI_EXPORT LayoutItem {
   /// (NewGUI: Haiku's layout adopted a parentless view of any item). Gives
   /// \a view back if it is not view(), has a parent, or the item is in a layout
   /// or holds a view already.
+  ///
+  /// The one exception to ADR-138's rule that a refused object is destroyed:
+  /// the item never took \a view, so it gives it back, and nullptr means
+  /// success.
   /// \param view The view the item stands for; may be nullptr.
   /// \return nullptr if the item now holds \a view; otherwise \a view itself,
   /// given back to the caller.
