@@ -19,6 +19,7 @@
 #include <cstddef>
 #include <set>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -31,6 +32,7 @@
 #include <libngui/test/look_calls.hpp>
 
 #include "support/fixed_text_system.hpp"
+#include "support/look_variants.hpp"
 
 namespace {
 
@@ -59,6 +61,12 @@ std::string record_of(const test::LookCall& call, look::ControlStateFlags state,
 
 const gfx::Color panel =
     look::Palette::get_default().get(look::ColorRole::panel_background);
+
+// The palette of \a scheme, "light" or "dark".
+const look::Palette& palette_of(std::string_view scheme) {
+  return scheme == "dark" ? look::Palette::dark()
+                          : look::Palette::get_default();
+}
 
 // The drawing methods FlatControlLook overrides (FlatControlLook.h), by the
 // names of test::every_look_call() (draw_tabs draws the active tab).
@@ -224,34 +232,41 @@ TEST(FlatLookTest, ButtonIsFlat) {
   // enabled button in the panel color 216 on [0, 100) × [0, 24), recorded
   // as a DisplayList.
   // Success criteria: The dump equals the snapshot
-  // FlatLookTest_Button.flat.dump.1x.txt; frame and background leave the
+  // FlatLookTest_Button.flat.light.dump.1x.txt; frame and background leave the
   // same rectangles as the Haiku look's ([2, 98) × [2, 22), then
   // [3, 97) × [3, 21)).
   // Why it matters: The button is the flat look's most visible change;
-  // the reference pins every operation of the port.
+  // the reference pins every operation of the port. The same in the dark
+  // colors, on their panel color, pins
+  // FlatLookTest_Button.flat.dark.dump.1x.txt.
   //
   // Given
   const auto look = look::create_flat_look();
-  gfx::Canvas canvas({0, 0, 100, 40});
   const gfx::extension::Caps caps;
   const FixedTextSystem text;
-  look::DrawContext context{.canvas = canvas,
-                            .caps = caps,
-                            .palette = look::Palette::get_default(),
-                            .text = text,
-                            .scale = 1};
-  gfx::Rect rect{0, 0, 100, 24};
+  for (const std::string_view scheme : test::color_schemes) {
+    const look::Palette& palette = palette_of(scheme);
+    const gfx::Color base = palette.get(look::ColorRole::panel_background);
+    gfx::Canvas canvas({0, 0, 100, 40});
+    look::DrawContext context{.canvas = canvas,
+                              .caps = caps,
+                              .palette = palette,
+                              .text = text,
+                              .scale = 1};
+    gfx::Rect rect{0, 0, 100, 24};
 
-  // When
-  look->draw_button_frame(context, rect, panel, panel);
-  const gfx::Rect frame = rect;
-  look->draw_button_background(context, rect, panel);
-  const gfx::DisplayListRef list = canvas.finish();
+    // When
+    look->draw_button_frame(context, rect, base, base);
+    const gfx::Rect frame = rect;
+    look->draw_button_background(context, rect, base);
+    const gfx::DisplayListRef list = canvas.finish();
 
-  // Then
-  EXPECT_EQ(frame, (gfx::Rect{2, 2, 98, 22}));
-  EXPECT_EQ(rect, (gfx::Rect{3, 3, 97, 21}));
-  LIBNGUI_EXPECT_LIST_SNAPSHOT(*list, "Button", {.look = "flat"});
+    // Then
+    EXPECT_EQ(frame, (gfx::Rect{2, 2, 98, 22}));
+    EXPECT_EQ(rect, (gfx::Rect{3, 3, 97, 21}));
+    LIBNGUI_EXPECT_LIST_SNAPSHOT(
+        *list, "Button", {.look = "flat", .scheme = std::string(scheme)});
+  }
 }
 
 TEST(FlatLookTest, SliderBarColorFollowsTheBase) {

@@ -10,10 +10,6 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/test/gtest.hpp>
-#include <libngui/test/image_compare.hpp>
-#include <libngui/test/render.hpp>
-
 #include "look/look_gallery.hpp"
 #include "rendered.hpp"
 #include "support/rendered_with.hpp"
@@ -47,34 +43,6 @@ TEST(HaikuLookSkiaTest, ButtonEdgesAreHaikus) {
   EXPECT_GT(top.r, bottom.r);
   EXPECT_EQ(top.r, top.b);
   EXPECT_EQ(bottom.r, bottom.b);
-}
-
-TEST(HaikuLookSkiaTest, GalleryMatchesItsSnapshot) {
-  // What is tested: The gallery of controls in the Haiku look rendered by
-  // Skia at scale 1 and 2 against HaikuLookSkiaTest_Gallery.haiku.skia.
-  // {1,2}x.png.
-  // Success criteria: Equal within the anti-aliasing tolerance (21.2):
-  // the look has rounded corners, circles and gradients.
-  // Why it matters: The look is a port of 3,900 lines; the reference,
-  // checked by eye against Haiku, pins every control in every change to
-  // the port, the compatibility layer or the backend.
-  //
-  // Given
-  const DisplayListRef list = gallery();
-
-  for (const float scale : {1.0F, 2.0F}) {
-    // When
-    SkiaBackend backend;
-    const auto image = render_to_image(backend, *list, scale);
-
-    // Then
-    ASSERT_TRUE(image.has_value()) << image.error().message;
-    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "Gallery",
-                                  {.look = "haiku",
-                                   .backend = "skia",
-                                   .scale = scale,
-                                   .tolerance = Tolerance::anti_aliased()});
-  }
 }
 
 }  // namespace

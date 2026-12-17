@@ -61,23 +61,28 @@ LIBNGUI_TESTKIT_EXPORT
 void consume_snapshot_flags(int& argc, char** argv, SnapshotSettings& settings);
 
 /// What a snapshot is of: its file is
-/// `<look>/<name>.<look>.<backend>.<scale>x.<extension>` in the reference
-/// directory (specification 20.5), e.g. `be/Button_pressed.be.skia.2x.png`:
-/// one directory per look.
+/// `<look>/<scheme>/<name>.<look>.<scheme>.<backend>.<scale>x.<extension>` in
+/// the reference directory (specification 20.5), e.g.
+/// `be/dark/Button_pressed.be.dark.skia.2x.png`: one directory per look and
+/// in it one per color scheme. A snapshot without a look (look and scheme
+/// "none") is `none/<name>.none.<backend>.<scale>x.<extension>`.
 struct LIBNGUI_TESTKIT_EXPORT SnapshotKey {
   std::string name;              ///< Unique within the directory.
   std::string look = "none";     ///< Look id, e.g. "be".
+  std::string scheme = "none";   ///< "light" or "dark" with a look.
   std::string backend = "none";  ///< Backend id, e.g. "skia", "dump".
   float scale = 1;               ///< Scale of the rendering.
 
   /// The file name with \a extension (without dot).
   /// \param extension The file extension without dot, e.g. "png".
-  /// \return `<name>.<look>.<backend>.<scale>x.<extension>`.
+  /// \return `<name>.<look>.<scheme>.<backend>.<scale>x.<extension>`, without
+  /// `<scheme>.` when the scheme is "none".
   [[nodiscard]] std::string file_name(std::string_view extension) const;
   /// The reference's path within the reference directory: file_name() in the
-  /// directory of the look.
+  /// directory of the look and, in it, of the scheme.
   /// \param extension The file extension without dot, e.g. "png".
-  /// \return `<look>/<name>.<look>.<backend>.<scale>x.<extension>`.
+  /// \return `<look>/<scheme>/` and file_name(), without `<scheme>/` when the
+  /// scheme is "none".
   [[nodiscard]] std::filesystem::path path(std::string_view extension) const;
 };
 

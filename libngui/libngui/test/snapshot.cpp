@@ -34,8 +34,31 @@ namespace ngui::test {
 namespace {
 
 std::string stem(const SnapshotKey& key) {
-  return std::format("{}.{}.{}.{:g}x", key.name, key.look, key.backend,
-                     static_cast<double>(key.scale));
+  if (key.scheme == "none") {
+    return std::format("{}.{}.{}.{:g}x", key.name, key.look, key.backend,
+                       static_cast<double>(key.scale));
+  }
+  return std::format("{}.{}.{}.{}.{:g}x", key.name, key.look, key.scheme,
+                     key.backend, static_cast<double>(key.scale));
+}
+
+// Why \a key names no reference, or nothing: a look draws in a color
+// scheme, so its snapshots say which; without a look there is none.
+std::optional<std::string> key_error(const SnapshotKey& key) {
+  const bool look = key.look != "none";
+  if (look && key.scheme != "light" && key.scheme != "dark") {
+    return key.name + R"(: a snapshot of the look ")" + key.look +
+           R"(" names its color scheme, "light" or "dark", not ")" +
+           key.scheme + R"(")";
+  }
+  if (!look && key.scheme != "none") {
+    return key.name + ": a snapshot without a look has no color scheme";
+  }
+  return std::nullopt;
+}
+
+SnapshotResult invalid(const std::string& why) {
+  return {.outcome = SnapshotOutcome::failed, .message = why, .report = {}};
 }
 
 std::optional<std::string> read_text(const std::filesystem::path& path) {
@@ -69,19 +92,29 @@ bool make_directory(const std::filesystem::path& directory) {
   return !error;
 }
 
-// A note for a reference that lies where the test kit kept references before
-// the directories per look, so that a missing one is found again.
-std::string flat_hint(const SnapshotSettings& settings, const SnapshotKey& key,
-                      std::string_view extension) {
+// A note for a reference that lies where the test kit kept references
+// before: directly in the reference directory, or in the directory of its
+// look without a color scheme, so that a missing one is found again.
+std::string moved_hint(const SnapshotSettings& settings, const SnapshotKey& key,
+                       std::string_view extension) {
+  const SnapshotKey without_scheme{.name = key.name,
+                                   .look = key.look,
+                                   .scheme = "none",
+                                   .backend = key.backend,
+                                   .scale = key.scale};
   std::error_code error;
-  if (!std::filesystem::exists(
-          settings.reference_directory / key.file_name(extension), error)) {
-    return {};
+  for (const std::filesystem::path& before :
+       {without_scheme.path(extension),
+        std::filesystem::path(without_scheme.file_name(extension))}) {
+    if (before != key.path(extension) &&
+        std::filesystem::exists(settings.reference_directory / before, error)) {
+      return " (" + before.generic_string() +
+             " lies where references were kept before; they are kept in a "
+             "directory per look and color scheme now: move it to " +
+             key.path(extension).generic_string() + ")";
+    }
   }
-  return " (" + key.file_name(extension) +
-         " lies directly in the reference directory; references are kept in "
-         "a directory per look now: move it to " +
-         key.path(extension).generic_string() + ")";
+  return {};
 }
 
 SnapshotResult updated(const std::filesystem::path& reference, bool written) {
@@ -200,7 +233,10 @@ std::string SnapshotKey::file_name(std::string_view extension) const {
 }
 
 std::filesystem::path SnapshotKey::path(std::string_view extension) const {
-  return std::filesystem::path(look) / file_name(extension);
+  if (scheme == "none") {
+    return std::filesystem::path(look) / file_name(extension);
+  }
+  return std::filesystem::path(look) / scheme / file_name(extension);
 }
 
 bool SnapshotResult::passed() const {
@@ -210,6 +246,9 @@ bool SnapshotResult::passed() const {
 SnapshotResult check_image_snapshot(const SnapshotSettings& settings,
                                     const SnapshotKey& key, const Image& actual,
                                     const Tolerance& tolerance) {
+  if (const std::optional<std::string> why = key_error(key)) {
+    return invalid(*why);
+  }
   const std::filesystem::path reference =
       settings.reference_directory / key.path("png");
   std::optional<Image> expected;
@@ -250,7 +289,7 @@ SnapshotResult check_image_snapshot(const SnapshotSettings& settings,
         details::write_image_report(settings.report_directory, stem(key),
                                     nullptr, actual, nullptr, "no reference");
     return failed(
-        "no reference " + reference.string() + flat_hint(settings, key, "png"),
+        "no reference " + reference.string() + moved_hint(settings, key, "png"),
         report);
   }
 
@@ -262,6 +301,9 @@ SnapshotResult check_text_snapshot(const SnapshotSettings& settings,
                                    const SnapshotKey& key,
                                    std::string_view extension,
                                    std::string_view actual) {
+  if (const std::optional<std::string> why = key_error(key)) {
+    return invalid(*why);
+  }
   const std::filesystem::path reference =
       settings.reference_directory / key.path(extension);
   const std::optional<std::string> expected = read_text(reference);
@@ -277,7 +319,7 @@ SnapshotResult check_text_snapshot(const SnapshotSettings& settings,
     return failed(expected.has_value()
                       ? key.file_name(extension) + ": the text differs"
                       : "no reference " + reference.string() +
-                            flat_hint(settings, key, extension),
+                            moved_hint(settings, key, extension),
                   report);
   }
   return updated(reference, make_directory(reference.parent_path()) &&

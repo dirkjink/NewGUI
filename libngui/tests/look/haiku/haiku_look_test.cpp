@@ -17,6 +17,7 @@
 #include <cmath>
 #include <cstddef>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -29,6 +30,7 @@
 #include <libngui/test/look_calls.hpp>
 
 #include "support/fixed_text_system.hpp"
+#include "support/look_variants.hpp"
 #include "support/scoped_environment.hpp"
 
 namespace {
@@ -40,11 +42,11 @@ using ngui::test::FixedTextSystem;
 // and the fixed metrics (size 12, ascent 9, descent 3, 7 px per byte).
 class Drawing {
  public:
-  Drawing()
+  explicit Drawing(const look::Palette& palette = look::Palette::get_default())
       : canvas_({0, 0, 100, 40}),
         context_{.canvas = canvas_,
                  .caps = caps_,
-                 .palette = look::Palette::get_default(),
+                 .palette = palette,
                  .text = text_,
                  .scale = 1} {}
 
@@ -74,6 +76,12 @@ class SizedText : public FixedTextSystem {
 
 const gfx::Color panel =
     look::Palette::get_default().get(look::ColorRole::panel_background);
+
+// The palette of \a scheme, "light" or "dark".
+const look::Palette& palette_of(std::string_view scheme) {
+  return scheme == "dark" ? look::Palette::dark()
+                          : look::Palette::get_default();
+}
 
 // How many recorded operations fill with a gradient.
 std::size_t gradient_fills(const gfx::DisplayList& list) {
@@ -158,29 +166,36 @@ TEST(HaikuLookTest, ButtonIsHaikusGradientBevel) {
   // enabled button in the panel color 216 on [0, 100) × [0, 24), recorded
   // as a DisplayList.
   // Success criteria: The dump equals the snapshot
-  // HaikuLookTest_Button.haiku.dump.1x.txt; the frame leaves [2, 98) ×
+  // HaikuLookTest_Button.haiku.light.dump.1x.txt; the frame leaves [2, 98) ×
   // [2, 22) for the background, which leaves [3, 97) × [3, 21) for the
   // label; the background has gradients.
   // Why it matters: This is Haiku's button, line by line from
   // _DrawButtonFrame() and _DrawButtonBackground() with their rounded
-  // corners and gradients; the reference pins every operation.
+  // corners and gradients; the reference pins every operation. The same
+  // in the dark colors, on their panel color, pins
+  // HaikuLookTest_Button.haiku.dark.dump.1x.txt.
   //
   // Given
   const auto look = look::create_haiku_look();
-  Drawing drawing;
-  gfx::Rect rect{0, 0, 100, 24};
+  for (const std::string_view scheme : test::color_schemes) {
+    const look::Palette& palette = palette_of(scheme);
+    const gfx::Color base = palette.get(look::ColorRole::panel_background);
+    Drawing drawing(palette);
+    gfx::Rect rect{0, 0, 100, 24};
 
-  // When
-  look->draw_button_frame(drawing.context(), rect, panel, panel);
-  const gfx::Rect frame = rect;
-  look->draw_button_background(drawing.context(), rect, panel);
-  const gfx::DisplayListRef list = drawing.finish();
+    // When
+    look->draw_button_frame(drawing.context(), rect, base, base);
+    const gfx::Rect frame = rect;
+    look->draw_button_background(drawing.context(), rect, base);
+    const gfx::DisplayListRef list = drawing.finish();
 
-  // Then
-  EXPECT_EQ(frame, (gfx::Rect{2, 2, 98, 22}));
-  EXPECT_EQ(rect, (gfx::Rect{3, 3, 97, 21}));
-  EXPECT_GT(gradient_fills(*list), 0U);
-  LIBNGUI_EXPECT_LIST_SNAPSHOT(*list, "Button", {.look = "haiku"});
+    // Then
+    EXPECT_EQ(frame, (gfx::Rect{2, 2, 98, 22}));
+    EXPECT_EQ(rect, (gfx::Rect{3, 3, 97, 21}));
+    EXPECT_GT(gradient_fills(*list), 0U);
+    LIBNGUI_EXPECT_LIST_SNAPSHOT(
+        *list, "Button", {.look = "haiku", .scheme = std::string(scheme)});
+  }
 }
 
 TEST(HaikuLookTest, EveryMethodDraws) {
