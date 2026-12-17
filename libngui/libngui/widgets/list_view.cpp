@@ -1220,6 +1220,12 @@ bool ListView::do_select(std::int32_t index, bool extend) {
     return false;
   }
 
+  // NewGUI: a single selection list keeps one item selected; Haiku's
+  // _Select() did not look at the list type (API consistency finding 30)
+  if (list_type_ == ListViewType::single_selection) {
+    extend = false;
+  }
+
   bool changed = false;
 
   if (!extend && first_selected_ != -1) {
@@ -1266,6 +1272,11 @@ bool ListView::do_select(std::int32_t from, std::int32_t to, bool extend) {
     return false;
   }
 
+  // NewGUI: a single selection list selects the first item of the range
+  if (list_type_ == ListViewType::single_selection) {
+    return do_select(from, false);
+  }
+
   bool changed = false;
 
   if (first_selected_ != -1 && !extend) {
@@ -1297,25 +1308,29 @@ bool ListView::do_deselect(std::int32_t index) {
 
   ListItem* item = item_at(index);
 
-  if (item != nullptr && item->is_selected()) {
-    item->deselect();
+  // NewGUI: an item that is not selected changes nothing, so nothing is
+  // notified (Haiku notified for any valid index)
+  if (item == nullptr || !item->is_selected()) {
+    return false;
+  }
 
-    if (first_selected_ == index && last_selected_ == index) {
-      first_selected_ = -1;
-      last_selected_ = -1;
-    } else {
-      if (first_selected_ == index) {
-        first_selected_ = calc_first_selected(index);
-      }
+  item->deselect();
 
-      if (last_selected_ == index) {
-        last_selected_ = calc_last_selected(index);
-      }
+  if (first_selected_ == index && last_selected_ == index) {
+    first_selected_ = -1;
+    last_selected_ = -1;
+  } else {
+    if (first_selected_ == index) {
+      first_selected_ = calc_first_selected(index);
     }
 
-    if (window() != nullptr) {
-      invalidate_item(index);
+    if (last_selected_ == index) {
+      last_selected_ = calc_last_selected(index);
     }
+  }
+
+  if (window() != nullptr) {
+    invalidate_item(index);
   }
 
   return true;
@@ -1451,10 +1466,10 @@ bool ListView::do_swap_items(std::int32_t a, std::int32_t b) {
   }
 
   // though the actually selected items stayed the same, the selection
-  // has still changed; NewGUI: the hook comes last, it may change the
-  // list
+  // has still changed; NewGUI: notified last, hook and message, as every
+  // change of the selection (ADR-140); the hook may change the list
   if (selection_changed) {
-    this->selection_changed();
+    notify_selection();
   }
 
   return true;
@@ -1484,17 +1499,19 @@ bool ListView::do_move_item(std::int32_t from, std::int32_t to) {
   // NewGUI: the selected items between from and to shift as well (Haiku
   // rescanned only when the moved item was selected)
   update_selection_range();
-  if (item_at(to)->is_selected()) {
-    // though the actually selected items stayed the
-    // same, the selection has still changed
-    selection_changed();
-  }
+  const bool selection_changed = item_at(to)->is_selected();
 
   recalc_item_tops((to > from) ? from : to);
 
   // take care of invalidation
   if (window() != nullptr) {
     invalidate();
+  }
+
+  // though the actually selected items stayed the same, the selection has
+  // still changed; NewGUI: notified last, hook and message (ADR-140)
+  if (selection_changed) {
+    notify_selection();
   }
 
   return true;
@@ -1523,10 +1540,13 @@ std::unique_ptr<ListItem> ListView::do_replace_item(
     item_at(index)->update(this, text::TextSystem::get_default(), own_font());
   }
 
-  // tack selection
+  // track selection; NewGUI: the old item comes back deselected, as from
+  // remove_item() (API consistency finding 35)
+  if (replaced->is_selected()) {
+    replaced->deselect();
+  }
   if (selection_changed) {
     update_selection_range();
-    this->selection_changed();
   }
   recalc_item_tops(index);
 
@@ -1539,6 +1559,12 @@ std::unique_ptr<ListItem> ListView::do_replace_item(
 
   if (item_height_changed) {
     fixup_scroll_bar();
+  }
+
+  // NewGUI: notified last, hook and message, as every change of the
+  // selection (ADR-140; Haiku called the hook only, before the layout)
+  if (selection_changed) {
+    notify_selection();
   }
 
   return replaced;
