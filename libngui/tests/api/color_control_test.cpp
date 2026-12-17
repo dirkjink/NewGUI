@@ -167,7 +167,8 @@ TEST(ColorControlTest, TheValueIsThePackedColor) {
   // 100, 50) set as a gfx::Color, then the packed value of (1, 2, 3).
   // Success criteria: The value is red << 24 | green << 16 | blue << 8;
   // value_as_color() gives the color back; the three text fields show the
-  // components.
+  // components; a low byte set in the value is cleared, as ColorWell does
+  // (API consistency finding 72).
   // Why it matters: Haiku's BColorControl keeps the color in its int32
   // value; applications read it either way.
   //
@@ -187,9 +188,12 @@ TEST(ColorControlTest, TheValueIsThePackedColor) {
     texts.emplace_back(
         dynamic_cast<widgets::TextField*>(control.find_view(name))->text());
   }
+  control.set_value(packed_color(4, 5, 6) | 0x7F);
+  const std::int32_t masked = control.value();
   text::TextSystem::set_default(nullptr);
 
   // Then
+  EXPECT_EQ(masked, packed_color(4, 5, 6));
   EXPECT_EQ(packed, packed_color(200, 100, 50));
   EXPECT_EQ(as_color, gfx::Color::from_rgba8(200, 100, 50));
   EXPECT_EQ(texts, (std::vector<std::string>{"1", "2", "3"}));

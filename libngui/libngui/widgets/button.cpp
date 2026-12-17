@@ -322,6 +322,9 @@ void Button::mouse_up(gfx::Point where) {
 }
 
 void Button::set_value(std::int32_t value) {
+  // NewGUI: on or off, as every two-state control (API consistency
+  // finding 72)
+  value = value == control_off ? control_off : control_on;
   if (value != this->value()) {
     Control::set_value(value);
   }

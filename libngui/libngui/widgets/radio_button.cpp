@@ -132,6 +132,8 @@ void RadioButton::key_down(std::string_view bytes) {
 }
 
 void RadioButton::set_value(std::int32_t value) {
+  // NewGUI: on or off, as Switch (API consistency finding 72)
+  value = value == control_off ? control_off : control_on;
   if (value != this->value()) {
     Control::set_value_no_update(value);
     invalidate();

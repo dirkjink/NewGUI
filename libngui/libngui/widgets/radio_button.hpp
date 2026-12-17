@@ -85,8 +85,9 @@ class LIBNGUI_EXPORT RadioButton : public Control {
   void frame_resized(float new_width, float new_height) override;
 
   /// Sets the value; on turns off its siblings.
-  /// \param value The new value, control_off or control_on; any value but
-  /// control_off turns off the sibling radio buttons.
+  /// \param value The new value; control_off is off, any other value is
+  /// stored as control_on (NewGUI: Haiku stored it as given) and turns off the
+  /// sibling radio buttons.
   void set_value(std::int32_t value) override;
 
   /// The knob, the label spacing and the label.

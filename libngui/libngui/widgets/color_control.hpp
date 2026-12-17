@@ -87,7 +87,8 @@ class LIBNGUI_EXPORT ColorControl : public Control {
   using Control::set_layout;
   /// The packed color; shown in the ramps (or the nearest palette cell) and the
   /// text fields.
-  /// \param value The color packed as Haiku's: `0xRRGGBB00`.
+  /// \param value The color packed as Haiku's: `0xRRGGBB00`; the low byte is
+  /// cleared, as ColorWell does (NewGUI: Haiku stored it).
   void set_value(std::int32_t value) override;
   /// \a color, its components rounded to 8 bits.
   /// \param color The new color; its alpha is ignored.

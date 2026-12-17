@@ -133,8 +133,9 @@ class LIBNGUI_EXPORT Button : public Control {
   /// \param where The mouse position, in its coordinates.
   void mouse_up(gfx::Point where) override;
 
-  /// Sets the value.
-  /// \param value The new value, control_off or control_on.
+  /// Sets the value: control_off, or on for any other value (NewGUI: Haiku
+  /// stored any value).
+  /// \param value The new value; control_off is off, any other value on.
   void set_value(std::int32_t value) override;
   /// Room for the label and the look's frame.
   /// \param width Receives the preferred width, in logical pixels; may be
