@@ -18,11 +18,14 @@
 #include <libngui/application.hpp>
 #include <libngui/gfx/backend_registry.hpp>
 #include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/skia_backend.hpp>
 #include <libngui/look/look_registry.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/platform/extension/platform.hpp>
+#include <libngui/platform/headless_platform.hpp>
 #include <libngui/test/driver.hpp>
 #include <libngui/test/gtest.hpp>
 #include <libngui/test/image.hpp>
@@ -48,23 +51,25 @@ Image shown_image(const WindowRef& window) {
 // A window "Frames" of 240 × 120 with a button, drawn by Skia.
 class FramedWindow : public Window {
  public:
-  explicit FramedWindow(WindowLook look = WindowLook::titled)
-      : Window({100, 100, 340, 220}, "Frames", look) {
+  explicit FramedWindow(WindowLook look = WindowLook::titled,
+                        WindowFlags flags = {})
+      : Window({100, 100, 340, 220}, "Frames", look, flags) {
     (void)use_backend(std::make_unique<gfx::SkiaBackend>());
     add_child(std::make_unique<widgets::Button>(
         gfx::Rect{10, 10, 90, 35}, "ok", "OK", std::make_unique<Message>(1)));
   }
 };
 
-// The window "Frames" (\a look) open, active, on a headless screen of scale
-// \a scale, while the object lives.
+// The window "Frames" (\a look, \a flags) open, active, on a headless
+// screen of scale \a scale, while the object lives.
 class FramedSession {
  public:
-  FramedSession(float scale, WindowLook look = WindowLook::titled)
+  FramedSession(float scale, WindowLook look = WindowLook::titled,
+                WindowFlags flags = {})
       : app_("application/x-vnd.ngui-window-frame-skia-test"),
         driver_(std::make_unique<Driver>(app_)) {
     driver_->platform().set_screen({1920, 1080}, scale);
-    auto owned = std::make_unique<FramedWindow>(look);
+    auto owned = std::make_unique<FramedWindow>(look, flags);
     owned->show();
     framed_ = *Looper::run(std::move(owned));
     (void)driver_->wait_for_idle();
@@ -88,14 +93,23 @@ class FramedSession {
 
   // Presses the close button and keeps the mouse on it.
   void press_close() {
-    platform::HeadlessWindow* platform_window = window().platform_window();
-    const gfx::Point offset = platform_window->frame_layout().content_offset;
-    Message down(msg_mouse_down);
-    (void)down.add_point("where", {offset.x + 5, offset.y - 12});
-    (void)down.add_int32("buttons", 1);
-    (void)down.add_int32("clicks", 1);
-    (void)platform_window->send(down);
-    (void)driver_->wait_for_idle();
+    const gfx::Point offset =
+        window().platform_window()->frame_layout().content_offset;
+    press({offset.x + 5, offset.y - 12});
+  }
+
+  // Presses the zoom button of the BeOS frame, at the right end of the tab
+  // (the highest area of the frame), and keeps the mouse on it.
+  void press_zoom() {
+    const platform::extension::WindowFrameLayout layout =
+        window().platform_window()->frame_layout();
+    gfx::Rect tab = layout.shape.front();
+    for (const gfx::Rect& area : layout.shape) {
+      if (area.y0 < tab.y0) {
+        tab = area;
+      }
+    }
+    press({tab.x1 - 12, tab.y0 + 12});
   }
 
   // Lets the close button go outside it, so that the window stays.
@@ -110,6 +124,16 @@ class FramedSession {
     (void)released.add_point("where", {offset.x + 100, offset.y + 60});
     (void)released.add_int32("buttons", 0);
     (void)platform_window->send(released);
+    (void)driver_->wait_for_idle();
+  }
+
+  // A press of the primary button at \a where in window coordinates.
+  void press(gfx::Point where) {
+    Message down(msg_mouse_down);
+    (void)down.add_point("where", where);
+    (void)down.add_int32("buttons", 1);
+    (void)down.add_int32("clicks", 1);
+    (void)window().platform_window()->send(down);
     (void)driver_->wait_for_idle();
   }
 
@@ -226,6 +250,58 @@ TEST(WindowFrameSkiaTest, TheOtherWindowLooksMatchTheirSnapshots) {
   }
 
   (void)look::LookRegistry::get_default().set_current("be");
+  Application::set_window_frames(WindowFrames::system);
+  text::TextSystem::set_default(nullptr);
+}
+
+TEST(WindowFrameSkiaTest, TheBeFramesOtherCasesMatchTheirSnapshots) {
+  // What is tested: The window "Frames" of
+  //   TheTitledFramesMatchTheirSnapshots in the look "be", on a screen of
+  //   scale 1 and 2: bordered (WindowLook::bordered); titled but neither
+  //   closable nor zoomable; titled with its zoom button pressed.
+  // Success criteria: Each matches WindowFrameSkiaTest_Bordered,
+  //   _NoButtons and _ZoomPressed.be.skia.<scale>x.png within the text
+  //   tolerance: a border of one line without a tab; a tab with the title
+  //   alone, narrower; the zoom button's two squares drawn pressed.
+  // Why it matters: These are the remaining cases of Haiku's BeDecorator,
+  //   ported line by line, which no reference drew.
+  //
+  // Given
+  const TestEnvironment environment;
+  auto text = std::move(*text::FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
+  (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
+  Application::set_window_frames(WindowFrames::look);
+  (void)look::LookRegistry::get_default().set_current("be");
+
+  for (const float scale : {1.0F, 2.0F}) {
+    const test::SnapshotOptions options{.look = "be",
+                                        .backend = "skia",
+                                        .scale = scale,
+                                        .tolerance = Tolerance::text()};
+
+    // When / Then
+    {
+      const FramedSession session(scale, WindowLook::bordered);
+      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(shown_image(session.window()), "Bordered",
+                                    options);
+    }
+    {
+      const FramedSession session(
+          scale, WindowLook::titled,
+          WindowFlag::not_closable | WindowFlag::not_zoomable);
+      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(shown_image(session.window()), "NoButtons",
+                                    options);
+    }
+    {
+      FramedSession session(scale);
+      session.press_zoom();
+      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(shown_image(session.window()),
+                                    "ZoomPressed", options);
+      session.release_outside();
+    }
+  }
+
   Application::set_window_frames(WindowFrames::system);
   text::TextSystem::set_default(nullptr);
 }

@@ -21,6 +21,7 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 #include <utility>
 
@@ -29,8 +30,10 @@
 #include <libngui/app_defs.hpp>
 #include <libngui/gfx/backend_registry.hpp>
 #include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/color.hpp>
 #include <libngui/gfx/skia_backend.hpp>
 #include <libngui/look/look_registry.hpp>
+#include <libngui/look/palette.hpp>
 #include <libngui/platform/headless_platform.hpp>
 #include <libngui/test/driver.hpp>
 #include <libngui/test/gtest.hpp>
@@ -42,6 +45,9 @@
 #include <libngui/widgets/menu_field.hpp>
 #include <libngui/widgets/menu_item.hpp>
 #include <libngui/widgets/pop_up_menu.hpp>
+#include <libngui/widgets/radio_button.hpp>
+#include <libngui/widgets/status_bar.hpp>
+#include <libngui/widgets/switch.hpp>
 #include <libngui/widgets/text_field.hpp>
 
 namespace {
@@ -80,17 +86,52 @@ class FormWindow : public Window {
   }
 };
 
-// The application with the bundled fonts, its form open.
+// A window "Accent" drawn by Skia with what the accent color paints
+// (Palette::with_accent()): a checked check box with the keyboard focus, a
+// selected radio button, a switch that is on and a status bar at 40 of
+// 100.
+class AccentWindow : public Window {
+ public:
+  AccentWindow() : Window({100, 100, 320, 230}, "Accent", WindowLook::titled) {
+    (void)use_backend(std::make_unique<gfx::SkiaBackend>());
+    View& panel = *add_child(std::make_unique<View>(
+        gfx::Rect{0, 0, 220, 130}, "panel", follow_all, ViewFlag::will_draw));
+    panel.set_view_color(look::ColorRole::panel_background);
+    auto check = std::make_unique<widgets::CheckBox>(gfx::Rect{10, 10, 110, 30},
+                                                     "check", "Check", nullptr);
+    check->set_value(widgets::control_on);
+    widgets::CheckBox& focused =
+        dynamic_cast<widgets::CheckBox&>(*panel.add_child(std::move(check)));
+    auto radio = std::make_unique<widgets::RadioButton>(
+        gfx::Rect{120, 10, 210, 30}, "radio", "Radio", nullptr);
+    radio->set_value(widgets::control_on);
+    panel.add_child(std::move(radio));
+    auto on = std::make_unique<widgets::Switch>(gfx::Rect{10, 38, 210, 62},
+                                                "switch", "Switch", nullptr);
+    on->set_value(widgets::control_on);
+    panel.add_child(std::move(on));
+    auto bar = std::make_unique<widgets::StatusBar>(gfx::Rect{10, 70, 210, 120},
+                                                    "bar", "Status");
+    bar->set_to(40);
+    panel.add_child(std::move(bar));
+    focused.make_focus(true);
+  }
+};
+
+// The application with the bundled fonts, its form (or the window that
+// \a make_window makes once the application runs) open.
 class FormApp {
  public:
-  FormApp()
+  explicit FormApp(std::unique_ptr<Window> (*make_window)() = nullptr)
       : text_(std::move(*text::FontTextSystem::create_bundled())),
         app_("application/x-vnd.ngui-snapshot-skia-test") {
     (void)gfx::SkiaBackend::add_to_registry(
         gfx::BackendRegistry::get_default());
     text::TextSystem::set_default(text_.get());
     driver_ = std::make_unique<Driver>(app_);
-    auto window = std::make_unique<FormWindow>();
+    std::unique_ptr<Window> window =
+        make_window != nullptr ? make_window() : std::make_unique<FormWindow>();
+    title_ = window->title();
     window->show();
     window_ = *Looper::run(std::move(window));
     (void)driver_->wait_for_idle();
@@ -109,10 +150,11 @@ class FormApp {
 
   Driver& drive() { return *driver_; }
 
-  WindowRef window() { return driver_->window("Form"); }
+  WindowRef window() { return driver_->window(title_); }
 
  private:
   TestEnvironment environment_;
+  std::string title_;
   std::unique_ptr<text::FontTextSystem> text_;
   Application app_;
   std::unique_ptr<Driver> driver_;
@@ -274,6 +316,54 @@ TEST(SnapshotSkiaTest, TheFormInTheDarkColors) {
                                    .tolerance = Tolerance::text()});
   }
   Application::set_color_scheme(ColorScheme::light);
+}
+
+TEST(SnapshotSkiaTest, TheAccentColorMatchesItsSnapshots) {
+  // What is tested: The window "Accent" (active, with a checked check box
+  //   that has the focus, a selected radio button, a switch that is on and
+  //   a status bar) after the application chose an orange accent color of
+  //   its own (set_accent_color(color)), in the looks "be", "haiku" and
+  //   "flat", in the light and in the dark colors (ColorScheme), against
+  //   its reference snapshots.
+  // Success criteria: Each matches SnapshotSkiaTest_Accent.<look> and
+  //   _DarkAccent.<look>.skia.{1,2}x.png within the text tolerance: the
+  //   check mark, the radio dot, the switch and the status bar's fill in
+  //   the colors Haiku's Appearance preferences derive from the accent, the
+  //   focus mark (BeOS: the label's underline, Haiku and flat: the check
+  //   box's frame) in its navigation color, the rest in the scheme's
+  //   colors.
+  // Why it matters: An accent applies in every scheme (module G6) and
+  //   changes four roles only; one window per look and scheme pins them.
+  //
+  // Given
+  for (const char* look : {"be", "haiku", "flat"}) {
+    const CurrentLook current(look);
+    for (const auto& [scheme, name] :
+         {std::pair{ColorScheme::light, "Accent"},
+          std::pair{ColorScheme::dark, "DarkAccent"}}) {
+      FormApp app([]() -> std::unique_ptr<Window> {
+        return std::make_unique<AccentWindow>();
+      });
+
+      // When
+      Application::set_color_scheme(scheme);
+      Application::set_accent_color(gfx::Color::from_rgba8(232, 110, 20));
+      const WindowRef window = app.window();
+      window.platform_window()->activate();
+      ASSERT_TRUE(app.drive().wait_for_idle().has_value());
+
+      // Then
+      for (const float scale : {1.0F, 2.0F}) {
+        LIBNGUI_EXPECT_IMAGE_SNAPSHOT(window, name,
+                                      {.look = look,
+                                       .backend = "skia",
+                                       .scale = scale,
+                                       .tolerance = Tolerance::text()});
+      }
+      Application::set_color_scheme(ColorScheme::light);
+      Application::set_accent_color(AccentColor::system);
+    }
+  }
 }
 
 TEST(SnapshotSkiaTest, TheFormInLinearLight) {
