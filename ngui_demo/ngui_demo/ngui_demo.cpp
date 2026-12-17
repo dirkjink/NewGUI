@@ -179,7 +179,7 @@ std::shared_ptr<const gfx::Bitmap> type_icon(std::string_view type,
                                              float side) {
   auto icon = std::make_shared<gfx::Bitmap>(gfx::Rect{0, 0, side, side},
                                             gfx::ColorSpace::rgba32);
-  if (!gfx::IconUtils::get_type_icon(MimeType(type), icon.get()).has_value()) {
+  if (!gfx::IconUtils::get_type_icon(MimeType(type), *icon).has_value()) {
     return nullptr;
   }
   return icon;
@@ -298,7 +298,7 @@ class IconSheet : public View {
       const float pixels = std::ceil(side * scale_);
       auto icon = std::make_unique<gfx::Bitmap>(gfx::Rect{0, 0, pixels, pixels},
                                                 gfx::ColorSpace::rgba32);
-      if (!gfx::IconUtils::get_system_icon(name, icon.get()).has_value()) {
+      if (!gfx::IconUtils::get_system_icon(name, *icon).has_value()) {
         icon.reset();
       }
       found = icons_.emplace(key, std::move(icon)).first;

@@ -94,12 +94,12 @@ class LIBNGUI_EXPORT MimeType {
   /// Draws the type's own icon into all of \a icon
   /// (IconUtils::get_vector_icon()); not_found for a type without one.
   /// IconUtils::get_type_icon() falls back as Tracker does.
-  /// \param icon The bitmap to draw into; its size sets the icon's size. Not
-  /// owned.
+  /// \param icon The bitmap to draw into; its size sets the icon's size
+  /// (NewGUI: a reference, Haiku takes a pointer).
   /// \return Nothing on success; ErrorCode::not_found for a type without an
   /// icon in the database (or no type), else the errors of
   /// IconUtils::get_system_icon().
-  [[nodiscard]] std::expected<void, Error> get_icon(gfx::Bitmap* icon) const;
+  [[nodiscard]] std::expected<void, Error> get_icon(gfx::Bitmap& icon) const;
 
   /// Haiku's rules: 1 to 239 characters, printable ASCII without
   /// ()<>@,;:\\"[]?= and spaces, at most one "/", neither first nor last.

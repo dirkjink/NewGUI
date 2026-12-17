@@ -99,17 +99,18 @@ class LIBNGUI_EXPORT VectorIconRenderer {
 class LIBNGUI_EXPORT IconUtils {
  public:
   /// Draws the vector icon \a icon into all of \a result, any color space
-  /// (drawn in rgba32 and converted). invalid_argument for a missing or invalid
-  /// bitmap, not_supported without a renderer, bad_data for an icon that cannot
-  /// be read.
+  /// (drawn in rgba32 and converted). invalid_argument for an invalid bitmap,
+  /// not_supported without a renderer, bad_data for an icon that cannot be
+  /// read. NewGUI: the bitmap is a reference, as for
+  /// VectorIconRenderer::render() (Haiku: a pointer).
   /// \param icon The icon's bytes, such as an SVG document.
   /// \param result The bitmap to draw into; its size sets the icon's size.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a result is
-  /// nullptr or invalid, ErrorCode::not_supported without a renderer,
+  /// invalid, ErrorCode::not_supported without a renderer,
   /// ErrorCode::bad_data for an icon that cannot be read,
   /// ErrorCode::out_of_memory if the temporary rgba32 bitmap cannot be made.
   [[nodiscard]] static std::expected<void, Error> get_vector_icon(
-      std::span<const std::uint8_t> icon, Bitmap* result);
+      std::span<const std::uint8_t> icon, Bitmap& result);
   /// Draws the system icon \a name, the name of Haiku's icon file without
   /// ".svg" ("Alert_Warning", "Folder_generic", "flags/DE Germany"), into
   /// \a result; not_found for an icon neither built in nor in the icon
@@ -120,17 +121,19 @@ class LIBNGUI_EXPORT IconUtils {
   /// \return Nothing on success; ErrorCode::not_found for an unknown \a name,
   /// else the errors of get_vector_icon().
   [[nodiscard]] static std::expected<void, Error> get_system_icon(
-      std::string_view name, Bitmap* result);
+      std::string_view name, Bitmap& result);
   /// NewGUI: the icon of \a type as Tracker finds it
   /// (BNodeInfo::GetTrackerIcon()): the type's own (MimeType::get_icon()), else
   /// its supertype's; application/octet-stream so gets the generic file icon.
-  /// not_found if neither has one.
+  /// not_found if neither has one; an icon that is there but cannot be drawn
+  /// gives its error (NewGUI: as get_system_icon(); every failure was
+  /// not_found before, API consistency finding 63).
   /// \param type The MIME type whose icon to draw.
   /// \param result The bitmap to draw into; its size sets the icon's size.
   /// \return Nothing on success; ErrorCode::not_found if neither the type nor
-  /// its supertype gives an icon (also when drawing it fails).
+  /// its supertype has an icon, else the errors of get_vector_icon().
   [[nodiscard]] static std::expected<void, Error> get_type_icon(
-      const MimeType& type, Bitmap* result);
+      const MimeType& type, Bitmap& result);
   /// NewGUI: the icon of the file \a path (UTF-8) as Tracker shows it: a
   /// folder's, a volume's for the root of a file system, the target's for a
   /// link (the link's own if it leads nowhere); a file's by the type of its
@@ -142,7 +145,7 @@ class LIBNGUI_EXPORT IconUtils {
   /// \return Nothing on success; ErrorCode::not_found for a path that does not
   /// exist or cannot be converted, else the errors of get_type_icon().
   [[nodiscard]] static std::expected<void, Error> get_file_icon(
-      std::string_view path, Bitmap* result);
+      std::string_view path, Bitmap& result);
   /// NewGUI: the SVG of the system icon \a name, empty for an unknown one. An
   /// icon from the directory is read once and kept for the process; a name with
   /// "..", ".", an empty part, a backslash or colon is none.

@@ -179,8 +179,8 @@ void VectorIconRenderer::set_default(const VectorIconRenderer* renderer) {
 }
 
 std::expected<void, Error> IconUtils::get_vector_icon(
-    std::span<const std::uint8_t> icon, Bitmap* result) {
-  if (result == nullptr || !result->is_valid()) {
+    std::span<const std::uint8_t> icon, Bitmap& result) {
+  if (!result.is_valid()) {
     return failure(ErrorCode::invalid_argument, "no valid bitmap");
   }
   const VectorIconRenderer* renderer = VectorIconRenderer::get_default();
@@ -188,23 +188,23 @@ std::expected<void, Error> IconUtils::get_vector_icon(
     return failure(ErrorCode::not_supported, "no vector icon renderer");
   }
 
-  if (result->color_space() == ColorSpace::rgba32) {
-    return renderer->render(icon, *result);
+  if (result.color_space() == ColorSpace::rgba32) {
+    return renderer->render(icon, result);
   }
 
   // Draw into a B_RGBA32 bitmap of the same size, then convert.
-  Bitmap temporary(result->bounds(), ColorSpace::rgba32);
+  Bitmap temporary(result.bounds(), ColorSpace::rgba32);
   if (!temporary.is_valid()) {
     return failure(ErrorCode::out_of_memory, "no temporary bitmap");
   }
   if (auto drawn = renderer->render(icon, temporary); !drawn.has_value()) {
     return drawn;
   }
-  return result->import_bits(temporary);
+  return result.import_bits(temporary);
 }
 
 std::expected<void, Error> IconUtils::get_system_icon(std::string_view name,
-                                                      Bitmap* result) {
+                                                      Bitmap& result) {
   const std::span<const std::uint8_t> icon = system_icon_data(name);
   if (icon.empty()) {
     return failure(ErrorCode::not_found, "no system icon of that name");
@@ -213,15 +213,18 @@ std::expected<void, Error> IconUtils::get_system_icon(std::string_view name,
 }
 
 std::expected<void, Error> IconUtils::get_type_icon(const MimeType& type,
-                                                    Bitmap* result) {
+                                                    Bitmap& result) {
   // BNodeInfo::GetTrackerIcon() without preferred applications: the type's
-  // icon, else the supertype's
-  if (type.get_icon(result).has_value()) {
-    return {};
+  // icon, else the supertype's; NewGUI: an icon that cannot be drawn gives
+  // its own error (API consistency finding 63)
+  auto own = type.get_icon(result);
+  if (own.has_value() || own.error().code != ErrorCode::not_found) {
+    return own;
   }
   if (const auto super = type.get_supertype(); super.has_value()) {
-    if (super->get_icon(result).has_value()) {
-      return {};
+    auto supers = super->get_icon(result);
+    if (supers.has_value() || supers.error().code != ErrorCode::not_found) {
+      return supers;
     }
   }
   return failure(ErrorCode::not_found,
@@ -229,7 +232,7 @@ std::expected<void, Error> IconUtils::get_type_icon(const MimeType& type,
 }
 
 std::expected<void, Error> IconUtils::get_file_icon(std::string_view path,
-                                                    Bitmap* result) {
+                                                    Bitmap& result) {
   const std::optional<std::filesystem::path> utf8 =
       ngui::details::path_from_utf8(path);
   if (!utf8.has_value()) {
