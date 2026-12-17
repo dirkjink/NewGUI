@@ -144,7 +144,7 @@ TEST(SnapshotSkiaTest, SnapshotsAreWhatTheWindowShows) {
   // Success criteria: The snapshot is the frame shown, pixel for pixel
   // (rule S2). The area and the box are exactly those parts of it. At
   // scale 2 it is twice as large. The PNG, decoded, is the snapshot. The
-  // window matches SnapshotSkiaTest_Form.be.skia.1x.png within the text
+  // window matches SnapshotSkiaTest_Form.be.skia.{1,2}x.png within the text
   // tolerance.
   // Why it matters: Screenshots must show what users see, so that tests,
   // reports and documentation can rely on them (specification 19.1).
@@ -195,9 +195,13 @@ TEST(SnapshotSkiaTest, SnapshotsAreWhatTheWindowShows) {
   const auto decoded = decode_png(*png);
   ASSERT_TRUE(decoded.has_value());
   EXPECT_EQ(*decoded, image);
-  LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
-      window, "Form",
-      {.look = "be", .backend = "skia", .tolerance = Tolerance::text()});
+  for (const float scale : {1.0F, 2.0F}) {
+    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(window, "Form",
+                                  {.look = "be",
+                                   .backend = "skia",
+                                   .scale = scale,
+                                   .tolerance = Tolerance::text()});
+  }
 }
 
 // Makes a look current for the life of the object, then "be" again.
@@ -218,7 +222,7 @@ class CurrentLook {
 TEST(SnapshotSkiaTest, TheFormInTheHaikuLook) {
   // What is tested: The form of SnapshotsAreWhatTheWindowShows, opened
   // while the Haiku look is current, against its reference snapshot.
-  // Success criteria: It matches SnapshotSkiaTest_Form.haiku.skia.1x.png
+  // Success criteria: It matches SnapshotSkiaTest_Form.haiku.skia.{1,2}x.png
   // within the text tolerance: the same controls and texts as in the BeOS
   // look, drawn with Haiku's gradients and rounded corners.
   // Why it matters: The ported look must work with real controls, their
@@ -233,16 +237,20 @@ TEST(SnapshotSkiaTest, TheFormInTheHaikuLook) {
   const WindowRef window = app.window();
 
   // Then
-  LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
-      window, "Form",
-      {.look = "haiku", .backend = "skia", .tolerance = Tolerance::text()});
+  for (const float scale : {1.0F, 2.0F}) {
+    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(window, "Form",
+                                  {.look = "haiku",
+                                   .backend = "skia",
+                                   .scale = scale,
+                                   .tolerance = Tolerance::text()});
+  }
 }
 
 TEST(SnapshotSkiaTest, TheFormInTheDarkColors) {
   // What is tested: The form of SnapshotsAreWhatTheWindowShows in the BeOS
   // look after the application switched to Haiku's dark colors
   // (ColorScheme::dark), against its reference snapshot.
-  // Success criteria: It matches SnapshotSkiaTest_DarkForm.be.skia.1x.png
+  // Success criteria: It matches SnapshotSkiaTest_DarkForm.be.skia.{1,2}x.png
   // within the text tolerance: the same controls on Haiku's dark panel, a
   // black text field with light text, light labels.
   // Why it matters: Dark mode shows Haiku's dark colors through the looks
@@ -258,9 +266,13 @@ TEST(SnapshotSkiaTest, TheFormInTheDarkColors) {
   const WindowRef window = app.window();
 
   // Then
-  LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
-      window, "DarkForm",
-      {.look = "be", .backend = "skia", .tolerance = Tolerance::text()});
+  for (const float scale : {1.0F, 2.0F}) {
+    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(window, "DarkForm",
+                                  {.look = "be",
+                                   .backend = "skia",
+                                   .scale = scale,
+                                   .tolerance = Tolerance::text()});
+  }
   Application::set_color_scheme(ColorScheme::light);
 }
 
@@ -268,7 +280,7 @@ TEST(SnapshotSkiaTest, TheFormInLinearLight) {
   // What is tested: The form of SnapshotsAreWhatTheWindowShows in the BeOS
   // look after the application switched to blending in linear light
   // (Application::set_blending(linear)), against its reference snapshot.
-  // Success criteria: It matches SnapshotSkiaTest_LinearForm.be.skia.1x.png
+  // Success criteria: It matches SnapshotSkiaTest_LinearForm.be.skia.{1,2}x.png
   // within the text tolerance: the same controls and colors, with lighter
   // antialiased edges and text and gradients that run in linear light.
   // Why it matters: The reference, checked by eye, pins what linear
@@ -283,9 +295,13 @@ TEST(SnapshotSkiaTest, TheFormInLinearLight) {
   const WindowRef window = app.window();
 
   // Then
-  LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
-      window, "LinearForm",
-      {.look = "be", .backend = "skia", .tolerance = Tolerance::text()});
+  for (const float scale : {1.0F, 2.0F}) {
+    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(window, "LinearForm",
+                                  {.look = "be",
+                                   .backend = "skia",
+                                   .scale = scale,
+                                   .tolerance = Tolerance::text()});
+  }
   Application::set_blending(gfx::extension::Blending::encoded);
 }
 
@@ -340,7 +356,7 @@ TEST(SnapshotSkiaTest, PartialFramesShowWhatFullFramesShow) {
 TEST(SnapshotSkiaTest, TheFormInTheFlatLook) {
   // What is tested: The form of SnapshotsAreWhatTheWindowShows, opened
   // while the flat look is current, against its reference snapshot.
-  // Success criteria: It matches SnapshotSkiaTest_Form.flat.skia.1x.png
+  // Success criteria: It matches SnapshotSkiaTest_Form.flat.skia.{1,2}x.png
   // within the text tolerance: the same controls, texts and layout as in
   // the Haiku look, with the flat look's buttons, menu field, text field
   // and frames.
@@ -356,16 +372,20 @@ TEST(SnapshotSkiaTest, TheFormInTheFlatLook) {
   const WindowRef window = app.window();
 
   // Then
-  LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
-      window, "Form",
-      {.look = "flat", .backend = "skia", .tolerance = Tolerance::text()});
+  for (const float scale : {1.0F, 2.0F}) {
+    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(window, "Form",
+                                  {.look = "flat",
+                                   .backend = "skia",
+                                   .scale = scale,
+                                   .tolerance = Tolerance::text()});
+  }
 }
 
 TEST(SnapshotSkiaTest, SwitchingTheLookIsLikeStartingInIt) {
   // What is tested: The form opened in the BeOS look, then the current
   // look switched to "haiku" while it runs, then back to "be".
   // Success criteria: After the switch the window matches
-  // SnapshotSkiaTest_Form.haiku.skia.1x.png, the reference of the form
+  // SnapshotSkiaTest_Form.haiku.skia.{1,2}x.png, the reference of the form
   // started in the Haiku look; after switching back it is pixel for pixel
   // the image from before the switch.
   // Why it matters: Specification 18.7: after SetCurrent(b) in a running
@@ -384,9 +404,13 @@ TEST(SnapshotSkiaTest, SwitchingTheLookIsLikeStartingInIt) {
   ASSERT_TRUE(app.drive().wait_for_idle().has_value());
 
   // Then
-  LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
-      window, "Form",
-      {.look = "haiku", .backend = "skia", .tolerance = Tolerance::text()});
+  for (const float scale : {1.0F, 2.0F}) {
+    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(window, "Form",
+                                  {.look = "haiku",
+                                   .backend = "skia",
+                                   .scale = scale,
+                                   .tolerance = Tolerance::text()});
+  }
 
   // When
   ASSERT_TRUE(look::LookRegistry::get_default().set_current("be").has_value());

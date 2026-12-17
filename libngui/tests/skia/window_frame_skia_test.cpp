@@ -56,155 +56,99 @@ class FramedWindow : public Window {
   }
 };
 
-TEST(WindowFrameSkiaTest, TheBeFrameMatchesItsSnapshot) {
-  // What is tested: An application with the bundled fonts on the headless
-  // platform asks for the frames of the look; a window "Frames" of 240 ×
-  // 120 in the look "be", active; then with its close button pressed; then
-  // inactive (another window is activated).
-  // Success criteria: The window as shown matches
-  // WindowFrameSkiaTest_Active.be.skia.1x.png, ..._Pressed and
-  // ..._Inactive within the text tolerance: BeOS R5's yellow tab (gray
-  // when inactive) with the bold title, the close and the zoom button,
-  // the five lines of the gray border with its resize marks, and the
-  // desktop transparent beside the tab.
-  // Why it matters: The frame is Haiku's BeDecorator ported line by line;
-  // the references, checked by eye against Haiku's BeDecorator, pin its
-  // pixels.
-  //
-  // Given
-  const TestEnvironment environment;
-  auto text = std::move(*text::FontTextSystem::create_bundled());
-  text::TextSystem::set_default(text.get());
-  (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
-  Application::set_window_frames(WindowFrames::look);
-  Application app("application/x-vnd.ngui-window-frame-skia-test");
-  auto driver = std::make_unique<Driver>(app);
-  auto owned = std::make_unique<FramedWindow>();
-  owned->show();
-  const Messenger framed = *Looper::run(std::move(owned));
-  ASSERT_TRUE(driver->wait_for_idle().has_value());
-  const WindowRef window = driver->window("Frames");
-  window.platform_window()->activate();
-  ASSERT_TRUE(driver->wait_for_idle().has_value());
-
-  // When / Then
-  LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
-      shown_image(window), "Active",
-      {.look = "be", .backend = "skia", .tolerance = Tolerance::text()});
-
-  // the close button pressed (the mouse stays on it)
-  platform::HeadlessWindow* platform_window = window.platform_window();
-  const gfx::Point offset = platform_window->frame_layout().content_offset;
-  Message down(msg_mouse_down);
-  (void)down.add_point("where", {offset.x + 5, offset.y - 12});
-  (void)down.add_int32("buttons", 1);
-  (void)down.add_int32("clicks", 1);
-  (void)platform_window->send(down);
-  ASSERT_TRUE(driver->wait_for_idle().has_value());
-  LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
-      shown_image(window), "Pressed",
-      {.look = "be", .backend = "skia", .tolerance = Tolerance::text()});
-  Message up(msg_mouse_moved);
-  (void)up.add_point("where", {offset.x + 100, offset.y + 60});
-  (void)up.add_int32("buttons", 1);
-  (void)platform_window->send(up);
-  Message released(msg_mouse_up);
-  (void)released.add_point("where", {offset.x + 100, offset.y + 60});
-  (void)released.add_int32("buttons", 0);
-  (void)platform_window->send(released);
-
-  // another window takes the focus
-  auto other = std::make_unique<Window>(gfx::Rect{500, 500, 600, 560}, "Other",
-                                        WindowLook::titled);
-  other->show();
-  const Messenger other_window = *Looper::run(std::move(other));
-  ASSERT_TRUE(driver->wait_for_idle().has_value());
-  driver->window("Other").platform_window()->activate();
-  ASSERT_TRUE(driver->wait_for_idle().has_value());
-  LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
-      shown_image(window), "Inactive",
-      {.look = "be", .backend = "skia", .tolerance = Tolerance::text()});
-
-  (void)other_window.send_message(msg_quit_requested);
-  (void)framed.send_message(msg_quit_requested);
-  (void)other_window.wait_for_looper_quit(5s);
-  (void)framed.wait_for_looper_quit(5s);
-  driver.reset();
-  Application::set_window_frames(WindowFrames::system);
-  text::TextSystem::set_default(nullptr);
-}
-
-TEST(WindowFrameSkiaTest, TheHaikuAndFlatFramesMatchTheirSnapshots) {
-  // What is tested: The window "Frames" of TheBeFrameMatchesItsSnapshot
-  // with the frames of the look, in the looks "haiku" and "flat": active,
-  // then inactive (another window is activated).
-  // Success criteria: Each matches WindowFrameSkiaTest_Active.<look>... and
-  // _Inactive.<look>.skia.1x.png within the text tolerance: Haiku's
-  // DefaultDecorator (the tab with its gradient, the blended square
-  // buttons, the frame's five shades) and the FlatDecorator (a flat tab
-  // that runs into the border).
-  // Why it matters: The frames are Haiku's decorators ported line by line;
-  // the references, checked by eye against Haiku, pin their pixels.
-  //
-  // Given
-  const TestEnvironment environment;
-  auto text = std::move(*text::FontTextSystem::create_bundled());
-  text::TextSystem::set_default(text.get());
-  (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
-  Application::set_window_frames(WindowFrames::look);
-
-  for (const char* look : {"haiku", "flat"}) {
-    (void)look::LookRegistry::get_default().set_current(look);
-    Application app("application/x-vnd.ngui-window-frame-skia-test");
-    auto driver = std::make_unique<Driver>(app);
-    auto owned = std::make_unique<FramedWindow>();
+// The window "Frames" (\a look) open, active, on a headless screen of scale
+// \a scale, while the object lives.
+class FramedSession {
+ public:
+  FramedSession(float scale, WindowLook look = WindowLook::titled)
+      : app_("application/x-vnd.ngui-window-frame-skia-test"),
+        driver_(std::make_unique<Driver>(app_)) {
+    driver_->platform().set_screen({1920, 1080}, scale);
+    auto owned = std::make_unique<FramedWindow>(look);
     owned->show();
-    const Messenger framed = *Looper::run(std::move(owned));
-    ASSERT_TRUE(driver->wait_for_idle().has_value());
-    const WindowRef window = driver->window("Frames");
-    window.platform_window()->activate();
-    ASSERT_TRUE(driver->wait_for_idle().has_value());
+    framed_ = *Looper::run(std::move(owned));
+    (void)driver_->wait_for_idle();
+    driver_->window("Frames").platform_window()->activate();
+    (void)driver_->wait_for_idle();
+  }
 
-    // When / Then
-    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
-        shown_image(window), "Active",
-        {.look = look, .backend = "skia", .tolerance = Tolerance::text()});
+  ~FramedSession() {
+    for (const Messenger& looper : {other_, framed_}) {
+      (void)looper.send_message(msg_quit_requested);
+      (void)looper.wait_for_looper_quit(5s);
+    }
+    driver_.reset();
+  }
+  FramedSession(const FramedSession&) = delete;
+  FramedSession& operator=(const FramedSession&) = delete;
+  FramedSession(FramedSession&&) = delete;
+  FramedSession& operator=(FramedSession&&) = delete;
 
+  WindowRef window() const { return driver_->window("Frames"); }
+
+  // Presses the close button and keeps the mouse on it.
+  void press_close() {
+    platform::HeadlessWindow* platform_window = window().platform_window();
+    const gfx::Point offset = platform_window->frame_layout().content_offset;
+    Message down(msg_mouse_down);
+    (void)down.add_point("where", {offset.x + 5, offset.y - 12});
+    (void)down.add_int32("buttons", 1);
+    (void)down.add_int32("clicks", 1);
+    (void)platform_window->send(down);
+    (void)driver_->wait_for_idle();
+  }
+
+  // Lets the close button go outside it, so that the window stays.
+  void release_outside() {
+    platform::HeadlessWindow* platform_window = window().platform_window();
+    const gfx::Point offset = platform_window->frame_layout().content_offset;
+    Message moved(msg_mouse_moved);
+    (void)moved.add_point("where", {offset.x + 100, offset.y + 60});
+    (void)moved.add_int32("buttons", 1);
+    (void)platform_window->send(moved);
+    Message released(msg_mouse_up);
+    (void)released.add_point("where", {offset.x + 100, offset.y + 60});
+    (void)released.add_int32("buttons", 0);
+    (void)platform_window->send(released);
+    (void)driver_->wait_for_idle();
+  }
+
+  // Another window takes the focus.
+  void activate_another() {
     auto other = std::make_unique<Window>(gfx::Rect{500, 500, 600, 560},
                                           "Other", WindowLook::titled);
     other->show();
-    const Messenger other_window = *Looper::run(std::move(other));
-    ASSERT_TRUE(driver->wait_for_idle().has_value());
-    driver->window("Other").platform_window()->activate();
-    ASSERT_TRUE(driver->wait_for_idle().has_value());
-    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
-        shown_image(window), "Inactive",
-        {.look = look, .backend = "skia", .tolerance = Tolerance::text()});
-
-    (void)other_window.send_message(msg_quit_requested);
-    (void)framed.send_message(msg_quit_requested);
-    (void)other_window.wait_for_looper_quit(5s);
-    (void)framed.wait_for_looper_quit(5s);
-    driver.reset();
+    other_ = *Looper::run(std::move(other));
+    (void)driver_->wait_for_idle();
+    driver_->window("Other").platform_window()->activate();
+    (void)driver_->wait_for_idle();
   }
 
-  (void)look::LookRegistry::get_default().set_current("be");
-  Application::set_window_frames(WindowFrames::system);
-  text::TextSystem::set_default(nullptr);
-}
+ private:
+  Application app_;
+  std::unique_ptr<Driver> driver_;
+  Messenger framed_;
+  Messenger other_;
+};
 
-TEST(WindowFrameSkiaTest, TheOtherWindowLooksMatchTheirSnapshots) {
-  // What is tested: The window "Frames" of TheBeFrameMatchesItsSnapshot,
-  // active, with the frames of the looks "be", "haiku" and "flat" in the
-  // window looks Floating, Modal and Document.
-  // Success criteria: Each matches WindowFrameSkiaTest_<look>.<control
-  // look>.skia.1x.png within the text tolerance: floating with a border
-  // of three shades and a smaller tab in the plain font, modal with the
-  // titled border and no tab, document with the titled frame and the
-  // resize knob in the content's right bottom corner.
-  // Why it matters: These are the cases of Haiku's decorators for
-  // B_FLOATING_WINDOW_LOOK, B_MODAL_WINDOW_LOOK and B_DOCUMENT_WINDOW_LOOK,
-  // ported line by line; palettes and dialogs look so in Haiku.
+TEST(WindowFrameSkiaTest, TheTitledFramesMatchTheirSnapshots) {
+  // What is tested: An application with the bundled fonts on the headless
+  //   platform asks for the frames of the look; a window "Frames" of 240 ×
+  //   120 in the looks "be", "haiku" and "flat", on a screen of scale 1
+  //   and 2: active; then with its close button pressed; then inactive
+  //   (another window is activated).
+  // Success criteria: Each matches WindowFrameSkiaTest_Active.<look>,
+  //   _Pressed.<look> and _Inactive.<look>.skia.<scale>x.png within the
+  //   text tolerance: BeOS R5's yellow tab (gray when inactive) with the
+  //   bold title, the close and the zoom button, the five lines of the
+  //   gray border with its resize marks; Haiku's DefaultDecorator (the tab
+  //   with its gradient, the blended square buttons, the frame's five
+  //   shades); the FlatDecorator (a flat tab that runs into the border);
+  //   the pressed close button drawn pressed; the desktop transparent
+  //   beside the tab.
+  // Why it matters: The frames are Haiku's decorators ported line by line;
+  //   the references, checked by eye against Haiku, pin their pixels, on
+  //   high-resolution screens too.
   //
   // Given
   const TestEnvironment environment;
@@ -215,28 +159,69 @@ TEST(WindowFrameSkiaTest, TheOtherWindowLooksMatchTheirSnapshots) {
 
   for (const char* look : {"be", "haiku", "flat"}) {
     (void)look::LookRegistry::get_default().set_current(look);
-    for (const auto& [windowLook, name] :
+    for (const float scale : {1.0F, 2.0F}) {
+      FramedSession session(scale);
+      const test::SnapshotOptions options{.look = look,
+                                          .backend = "skia",
+                                          .scale = scale,
+                                          .tolerance = Tolerance::text()};
+
+      // When / Then
+      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(shown_image(session.window()), "Active",
+                                    options);
+      session.press_close();
+      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(shown_image(session.window()), "Pressed",
+                                    options);
+      session.release_outside();
+      session.activate_another();
+      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(shown_image(session.window()), "Inactive",
+                                    options);
+    }
+  }
+
+  (void)look::LookRegistry::get_default().set_current("be");
+  Application::set_window_frames(WindowFrames::system);
+  text::TextSystem::set_default(nullptr);
+}
+
+TEST(WindowFrameSkiaTest, TheOtherWindowLooksMatchTheirSnapshots) {
+  // What is tested: The window "Frames" of
+  //   TheTitledFramesMatchTheirSnapshots, active, with the frames of the
+  //   looks "be", "haiku" and "flat" in the window looks Floating, Modal
+  //   and Document, on a screen of scale 1 and 2.
+  // Success criteria: Each matches WindowFrameSkiaTest_<window look>.<look>
+  //   .skia.<scale>x.png within the text tolerance: floating with a border
+  //   of three shades and a smaller tab in the plain font, modal with the
+  //   titled border and no tab, document with the titled frame and the
+  //   resize knob in the content's right bottom corner.
+  // Why it matters: These are the cases of Haiku's decorators for
+  //   B_FLOATING_WINDOW_LOOK, B_MODAL_WINDOW_LOOK and
+  //   B_DOCUMENT_WINDOW_LOOK, ported line by line; palettes and dialogs
+  //   look so in Haiku.
+  //
+  // Given
+  const TestEnvironment environment;
+  auto text = std::move(*text::FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
+  (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
+  Application::set_window_frames(WindowFrames::look);
+
+  for (const char* look : {"be", "haiku", "flat"}) {
+    (void)look::LookRegistry::get_default().set_current(look);
+    for (const auto& [window_look, name] :
          {std::pair{WindowLook::floating, "Floating"},
           std::pair{WindowLook::modal, "Modal"},
           std::pair{WindowLook::document, "Document"}}) {
-      Application app("application/x-vnd.ngui-window-frame-skia-test");
-      auto driver = std::make_unique<Driver>(app);
-      auto owned = std::make_unique<FramedWindow>(windowLook);
-      owned->show();
-      const Messenger framed = *Looper::run(std::move(owned));
-      ASSERT_TRUE(driver->wait_for_idle().has_value());
-      const WindowRef window = driver->window("Frames");
-      window.platform_window()->activate();
-      ASSERT_TRUE(driver->wait_for_idle().has_value());
+      for (const float scale : {1.0F, 2.0F}) {
+        const FramedSession session(scale, window_look);
 
-      // When / Then
-      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
-          shown_image(window), name,
-          {.look = look, .backend = "skia", .tolerance = Tolerance::text()});
-
-      (void)framed.send_message(msg_quit_requested);
-      (void)framed.wait_for_looper_quit(5s);
-      driver.reset();
+        // When / Then
+        LIBNGUI_EXPECT_IMAGE_SNAPSHOT(shown_image(session.window()), name,
+                                      {.look = look,
+                                       .backend = "skia",
+                                       .scale = scale,
+                                       .tolerance = Tolerance::text()});
+      }
     }
   }
 
