@@ -23,13 +23,15 @@ namespace ngui::widgets {
 /// A spinner for a decimal value (Haiku's BDecimalSpinner, a private class
 /// there): steps of step() (1 by default) within min_value() and max_value() (0
 /// to 100), shown with precision() digits after the separator (2) in the user's
-/// number format, right-aligned; only digits, separators and signs typed. Every
-/// change of the value invokes it; its message's "be:value" is Control's int32
-/// value, which DecimalSpinner leaves at 0, as Haiku.
+/// number format, right-aligned; only digits, separators and signs typed. A
+/// change by the user (a step, typed text) invokes it; its message's
+/// "be:value" is Control's int32 value, which DecimalSpinner leaves at 0, as
+/// Haiku.
 ///
 /// Differences to Haiku: the scripting properties ("MaxValue", "MinValue",
 /// "Precision", "Step", "Value") are answered (Haiku only listed them); no
-/// archiving.
+/// archiving. set_value() and the range setters do not invoke (ADR-140;
+/// Haiku's SetValue() did).
 class LIBNGUI_EXPORT DecimalSpinner : public AbstractSpinner {
  public:
   /// A spinner at \a frame that sends \a message.
@@ -78,9 +80,9 @@ class LIBNGUI_EXPORT DecimalSpinner : public AbstractSpinner {
   /// Shows the value.
   void attached_to_window() override;
 
-  /// The value plus step().
+  /// The value plus step(), as the user's step: invokes if it changed.
   void increment() override;
-  /// The value minus step().
+  /// The value minus step(), as the user's step: invokes if it changed.
   void decrement() override;
 
   /// Also the buttons, as far as the range allows.
@@ -127,12 +129,13 @@ class LIBNGUI_EXPORT DecimalSpinner : public AbstractSpinner {
   /// As set_value(double).
   /// \param value The new value, converted to double.
   void set_value(std::int32_t value) override;
-  /// Clipped to the range; shows it, enables the buttons that can still step,
-  /// and invokes if it changed.
+  /// Clipped to the range; shows it and enables the buttons that can still
+  /// step. Does not invoke (NewGUI, ADR-140: Haiku invoked if it changed).
   /// \param value The new value; clipped to min_value() and max_value().
   virtual void set_value(double value);
-  /// The text in the user's number format, rounded to precision(); text that is
-  /// no number is ignored.
+  /// The text in the user's number format, rounded to precision(), as the
+  /// user's input: invokes if the value changed; text that is no number is
+  /// ignored.
   void set_value_from_text() override;
 
   // Accessibility
@@ -142,6 +145,10 @@ class LIBNGUI_EXPORT DecimalSpinner : public AbstractSpinner {
 
  private:
   void init_object();
+  // set_value() and invoke() if the value changed
+  void set_value_by_user(double value);
+  // set_value()'s work; true if the value changed
+  bool update_value(double value);
   [[nodiscard]] std::expected<void, Error> script_precision(
       const Message& message, bool get, Message& reply);
   [[nodiscard]] std::expected<void, Error> script_number(

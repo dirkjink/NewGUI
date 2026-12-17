@@ -171,8 +171,7 @@ TEST(SpinnerTest, ValuesStayInTheirRange) {
   // Success criteria: 7 becomes 5 ("5"), the up button off and the down
   // button on; 4 enables both; -2 becomes 0. Taking "3" gives 3; "x" is
   // no number and keeps 3, shown again (atol() gave 0; API consistency
-  // finding 26). A step past an end changes nothing. Each change invokes,
-  // setting the same value does not.
+  // finding 26). A step past an end changes nothing.
   // Why it matters: Haiku's BSpinner clips to its range and tells the
   // buttons whether they can still step.
   //
@@ -442,6 +441,68 @@ TEST(SpinnerTest, TheFieldAndButtonsShareTheFrame) {
   EXPECT_EQ(bare_min, (gfx::Size{35 + (2 * 19) + 1, 19}));
   EXPECT_EQ(min.w, bare_min.w + std::ceil(42 + spacing));
   EXPECT_EQ(min.h, 19);
+}
+
+// A spinner of type S that counts its invocations.
+template <typename S>
+class CountingSpinner : public S {
+ public:
+  CountingSpinner() : S({0, 0, 200, 24}, "count", "Count:", nullptr) {}
+
+  std::expected<void, Error> invoke(const Message* message = nullptr) override {
+    invocations++;
+    return S::invoke(message);
+  }
+
+  int invocations = 0;
+};
+
+TEST(SpinnerTest, OnlyTheUserInvokes) {
+  // What is tested: A Spinner and a DecimalSpinner from 0 to 5: set_value()
+  //   of 3, set_range() to 0 to 2 (which clips the value), set_min_value()
+  //   1 and set_max_value() 1; then, the range 0 to 5 again, a step down, a
+  //   step up, the text "4" taken, the same text again.
+  // Success criteria: The calls change the value without invoking; each
+  //   step and the new text invoke once (3 in all); text that keeps the
+  //   value does not.
+  // Why it matters: ADR-140: a programmatic setter sends nothing, user input
+  //   does. Haiku's SetValue() invoked, so an application setting the value
+  //   in reaction to its own message looped (API consistency finding 51).
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  CountingSpinner<widgets::Spinner> spinner;
+  CountingSpinner<widgets::DecimalSpinner> decimal;
+  spinner.set_range(0, 5);
+  decimal.set_range(0, 5);
+
+  // When
+  const auto run = [](auto& under_test) {
+    under_test.set_value(3);
+    under_test.set_range(0, 2);
+    under_test.set_min_value(1);
+    under_test.set_max_value(1);
+    const int by_calls = under_test.invocations;
+    under_test.set_range(0, 5);
+    under_test.decrement();
+    under_test.increment();
+    under_test.text_view()->set_text("4");
+    under_test.set_value_from_text();
+    under_test.set_value_from_text();
+    return std::pair{by_calls, under_test.invocations};
+  };
+  const auto [spinner_calls, spinner_total] = run(spinner);
+  const auto [decimal_calls, decimal_total] = run(decimal);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(spinner_calls, 0);
+  EXPECT_EQ(spinner_total, 3);
+  EXPECT_EQ(spinner.value(), 4);
+  EXPECT_EQ(decimal_calls, 0);
+  EXPECT_EQ(decimal_total, 3);
+  EXPECT_DOUBLE_EQ(decimal.value(), 4);
 }
 
 TEST(DecimalSpinnerTest, ValuesFollowPrecisionAndStep) {
