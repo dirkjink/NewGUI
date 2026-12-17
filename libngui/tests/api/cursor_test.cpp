@@ -265,13 +265,16 @@ TEST(CursorTest, TheViewUnderTheMouseChoosesTheCursor) {
   // What is tested: On the fake platform, the mouse over a view with the
   // I-beam cursor, over its child without one, over a view without one;
   // the application's cursor set to the cross hair while the mouse is
-  // there; the mouse leaving the window; the view under the mouse given a
+  // there, then to a cursor of empty data; the mouse leaving the window;
+  // the view under the mouse given a
   // cursor; hide_cursor() twice and show_cursor() twice; obscure_cursor() and
   // a move.
   // Success criteria: As Haiku's app_server: the view under the mouse
   // shows its cursor; a child without one shows the application's (Haiku
   // does not inherit view cursors); a new application cursor shows at once
-  // where no view has one, and outside the window. A view cursor given
+  // where no view has one, and outside the window; an invalid one is
+  // invalid_argument and changes nothing (API consistency finding 60). A
+  // view cursor given
   // under the mouse shows at once. The cursor is hidden until as many
   // show_cursor() as hide_cursor() calls; is_cursor_hidden() says so. An
   // obscured cursor shows again when the mouse moves, without changing
@@ -290,6 +293,12 @@ TEST(CursorTest, TheViewUnderTheMouseChoosesTheCursor) {
   app.move({50, 120});
   EXPECT_EQ(app.shown(), system(StandardCursor::system_default));
   (void)Application::set_cursor(Cursor(StandardCursor::progress));
+  EXPECT_EQ(app.shown(), system(StandardCursor::progress));
+  // API consistency finding 60: an invalid cursor is refused, not ignored
+  const auto refused =
+      Application::set_cursor(Cursor(std::span<const std::uint8_t>{}));
+  ASSERT_FALSE(refused.has_value());
+  EXPECT_EQ(refused.error().code, ErrorCode::invalid_argument);
   EXPECT_EQ(app.shown(), system(StandardCursor::progress));
   app.move({50, 30});
   EXPECT_EQ(app.shown(), system(StandardCursor::i_beam));

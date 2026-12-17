@@ -178,11 +178,12 @@ class QuitCountingApp : public Application {
 
 TEST(WindowMiscTest, CommandQAsksTheApplicationUnlessItsShortcutIsRemoved) {
   // What is tested: Command+Q typed in a window; then remove_shortcut()
-  // of Command+Q on the window, which has no such shortcut of its own, and
-  // Command+Q typed again.
+  // of Command+Q on the window, which has no such shortcut of its own,
+  // twice, and Command+Q typed again.
   // Success criteria: The first Command+Q sends the application one
-  // msg_quit_requested marked as from the shortcut; after the shortcut is
-  // removed, Command+Q sends nothing more.
+  // msg_quit_requested marked as from the shortcut; the first removal
+  // succeeds, the second is not_found (API consistency finding 60); after
+  // the shortcut is removed, Command+Q sends nothing more.
   // Why it matters: Haiku's BWindow quits the application on Command+Q,
   // a fake shortcut that RemoveShortcut('Q', B_COMMAND_KEY) turns off;
   // programs that must not quit that way (a kiosk, an editor that asks
@@ -204,8 +205,11 @@ TEST(WindowMiscTest, CommandQAsksTheApplicationUnlessItsShortcutIsRemoved) {
   ASSERT_TRUE(driver.key('q', Modifier::command).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const int first = app.shortcut_quits;
-  (void)driver.window("Quit").find("content").run([](View& view) {
-    (void)view.window()->remove_shortcut('q', Modifier::command);
+  std::expected<void, Error> removed;
+  std::expected<void, Error> removed_again;
+  (void)driver.window("Quit").find("content").run([&](View& view) {
+    removed = view.window()->remove_shortcut('q', Modifier::command);
+    removed_again = view.window()->remove_shortcut('q', Modifier::command);
   });
   ASSERT_TRUE(driver.key('q', Modifier::command).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
@@ -215,6 +219,9 @@ TEST(WindowMiscTest, CommandQAsksTheApplicationUnlessItsShortcutIsRemoved) {
 
   // Then
   EXPECT_EQ(first, 1);
+  EXPECT_TRUE(removed.has_value());
+  ASSERT_FALSE(removed_again.has_value());
+  EXPECT_EQ(removed_again.error().code, ErrorCode::not_found);
   EXPECT_EQ(second, 1);
 }
 
