@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: MIT
 
 # ngui-replay: what a recording holds (specification 20.8); tests play it
-# back with test::Driver::Replay().
+# back with test::Driver::replay().
 cmake_minimum_required(VERSION 3.28...4.4)
 if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_CURRENT_BINARY_DIR)
     message(FATAL_ERROR "In-source builds are not supported. Remove CMakeCache.txt "

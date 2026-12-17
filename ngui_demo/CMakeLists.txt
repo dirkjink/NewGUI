@@ -44,14 +44,14 @@ if(TARGET ngui::blend2d)
     target_link_libraries(ngui_demo PRIVATE ngui::blend2d)
     target_compile_definitions(ngui_demo PRIVATE NGUI_DEMO_WITH_BLEND2D=1)
 endif()
-# Its translations beside it, where BLocaleRoster::LoadCatalog() looks
+# Its translations beside it, where LocaleRoster::load_catalog() looks
 # (po/*.po, compiled with msgfmt into locale/).
 add_custom_command(TARGET ngui_demo POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E copy_directory
         "${CMAKE_CURRENT_SOURCE_DIR}/locale"
         "$<TARGET_FILE_DIR:ngui_demo>/locale"
     VERBATIM)
-# Haiku's icons beside it, where it points BIconUtils::SetSystemIconDirectory()
+# Haiku's icons beside it, where it points IconUtils::set_system_icon_directory()
 # (icons/haiku): those NewGUI does not build in, for its pages of icons and
 # files. libngui does not install them, so they come from its sources, as
 # NguiCompilerOptions above does.

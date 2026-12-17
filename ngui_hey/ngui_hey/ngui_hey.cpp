@@ -53,7 +53,7 @@ constexpr const char* usage =
     "         -o: output the result only, for scripts\n"
     "         -l: list the applications that allow remote control\n"
     "The application must allow remote control: "
-    "BApplication::EnableRemoteControl()\n"
+    "Application::enable_remote_control()\n"
     "or NGUI_REMOTE_CONTROL=1.\n";
 
 std::string lower(std::string_view text) {
