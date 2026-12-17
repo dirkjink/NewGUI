@@ -97,16 +97,18 @@ class LIBNGUI_EXPORT Spinner : public AbstractSpinner {
   /// \param min Receives min_value(); may be nullptr.
   /// \param max Receives max_value(); may be nullptr.
   void range(std::int32_t* min, std::int32_t* max) const;
-  /// Sets both limits.
+  /// Sets both limits; a minimum above the maximum is a programming error,
+  /// asserted and ignored (ADR-141).
   /// \param min The new lower limit, inclusive; set first.
-  /// \param max The new upper limit, inclusive.
+  /// \param max The new upper limit, inclusive; not below \a min.
   virtual void set_range(std::int32_t min, std::int32_t max);
 
   /// Clipped to the range; shows it, enables the buttons that can still step,
   /// and invokes if it changed.
   /// \param value The new value; clipped to min_value() and max_value().
   void set_value(std::int32_t value) override;
-  /// The text as a decimal number (atol(): what is not a number is 0).
+  /// The text as a decimal number, read as atol() reads it; NewGUI: text that
+  /// does not start with a number keeps the value (atol() gave 0).
   void set_value_from_text() override;
 
   // Accessibility
