@@ -74,20 +74,24 @@ class LIBNGUI_EXPORT Layout : public LayoutItem {
   /// \a child is nullptr or the item is refused (then \a child is destroyed).
   LayoutItem* add_view(std::int32_t index, std::unique_ptr<View> child);
   /// Adds an item for \a child, which must be a child of the target view
-  /// already; nullptr otherwise.
+  /// already and not in this layout yet; nullptr otherwise.
   /// \param child A child of the target view; not owned.
   /// \return The new item, owned by the layout; nullptr if there is no target,
-  /// \a child is nullptr, not a child of the target or refused.
+  /// \a child is nullptr, not a child of the target, has an item in this
+  /// layout already (View::add_child() adds one) or is refused.
   LayoutItem* add_view(View* child);
   /// The same at \a index.
   /// \param index Where to insert the item; out of range (negative included)
   /// appends it.
   /// \param child A child of the target view; not owned.
   /// \return The new item, owned by the layout; nullptr if there is no target,
-  /// \a child is nullptr, not a child of the target or refused.
+  /// \a child is nullptr, not a child of the target, has an item in this
+  /// layout already or is refused.
   LayoutItem* add_view(std::int32_t index, View* child);
   /// Adds \a item at the end; returns it, nullptr if there is no target,
-  /// \a item is nullptr, a layout with an owner, or refused by item_added().
+  /// \a item is nullptr, a layout with an owner, the item of a view
+  /// (add_view()) whose view has one in this layout already, or refused by
+  /// item_added().
   /// \param item The item to add; the layout takes ownership.
   /// \return The item, owned by the layout; nullptr if it was not added (it is
   /// then destroyed).

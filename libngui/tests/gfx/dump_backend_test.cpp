@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <expected>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -114,7 +115,8 @@ TEST(BackendRegistryTest, SelectsByNameAndPriority) {
   // unknown and an empty preference.
   // Success criteria: "dump" is always there; names come highest priority
   // first; a preferred known backend wins, otherwise the highest priority;
-  // unknown names give ErrorCode::not_found; names cannot be taken twice.
+  // unknown names give ErrorCode::not_found, also as a preference (API
+  // consistency finding 39); names cannot be taken twice.
   // Why it matters: Choosing the backend is part of M11; a program must
   // start with the best backend built in and fall back to one that works.
   //
@@ -140,9 +142,10 @@ TEST(BackendRegistryTest, SelectsByNameAndPriority) {
   EXPECT_EQ(registry.create("missing").error().code,
             ngui::ErrorCode::not_found);
   EXPECT_TRUE(registry.create_preferred("dump").has_value());
-  EXPECT_TRUE(registry.create_preferred("missing").has_value());
+  EXPECT_EQ(registry.create_preferred("missing").error().code,
+            ngui::ErrorCode::not_found);
   EXPECT_TRUE(registry.create_preferred("").has_value());
-  EXPECT_EQ(created, 4);
+  EXPECT_EQ(created, 3);
   const std::vector<std::string> defaults =
       BackendRegistry::get_default().names();
   EXPECT_NE(std::ranges::find(defaults, "dump"), defaults.end());
@@ -152,9 +155,9 @@ TEST(BackendRegistryTest, TheEnvironmentChoosesTheBackend) {
   // What is tested: create_preferred() without a preference while
   // NGUI_BACKEND names a registered backend, an unknown one, and with a
   // preference of its own.
-  // Success criteria: The named backend is made; an unknown name falls
-  // back to the highest priority; a preference passed in wins over the
-  // variable.
+  // Success criteria: The named backend is made; an unknown name is
+  // not_found, as for NGUI_PLATFORM (API consistency finding 39); a
+  // preference passed in wins over the variable.
   // Why it matters: As NGUI_PLATFORM for the platform, NGUI_BACKEND lets a
   // user start any program with Blend2D instead of Skia without changing
   // it (specification 14).
@@ -177,13 +180,54 @@ TEST(BackendRegistryTest, TheEnvironmentChoosesTheBackend) {
     (void)registry.create_preferred({});
     (void)registry.create_preferred("fast");
   }
+  std::expected<std::unique_ptr<extension::Backend>, ngui::Error> missing;
   {
     const ngui::test::ScopedEnvironment variable("NGUI_BACKEND", "missing");
-    (void)registry.create_preferred({});
+    missing = registry.create_preferred({});
   }
 
   // Then
-  EXPECT_EQ(made, (std::vector<std::string>{"other", "fast", "fast"}));
+  EXPECT_EQ(made, (std::vector<std::string>{"other", "fast"}));
+  ASSERT_FALSE(missing.has_value());
+  EXPECT_EQ(missing.error().code, ngui::ErrorCode::not_found);
+}
+
+TEST(BackendRegistryTest, WithoutANameTheNextBackendIsTriedWhenOneFails) {
+  // What is tested: create_preferred() without a name or NGUI_BACKEND in a
+  // registry whose highest backend fails and whose next one works; then
+  // in a registry whose only backend fails.
+  // Success criteria: The first registry makes the next backend after
+  // trying the failing one; the second is not_found with the factory's
+  // message.
+  // Why it matters: A GPU backend that cannot start must not leave a
+  // program without a renderer while a CPU one is registered; the
+  // platform registry already worked so (API consistency finding 39).
+  //
+  // Given
+  const ngui::test::ScopedEnvironment variable("NGUI_BACKEND", "");
+  BackendRegistry registry;
+  std::vector<std::string> tried;
+  registry.add("gpu", 100, [&tried] {
+    tried.emplace_back("gpu");
+    return std::unique_ptr<extension::Backend>();
+  });
+  registry.add("cpu", 50, [&tried] {
+    tried.emplace_back("cpu");
+    return std::make_unique<DumpBackend>();
+  });
+  BackendRegistry failing;
+  failing.add("gpu", 100, [] { return std::unique_ptr<extension::Backend>(); });
+
+  // When
+  const auto made = registry.create_preferred();
+  const auto none = failing.create_preferred();
+
+  // Then
+  EXPECT_TRUE(made.has_value());
+  EXPECT_EQ(tried, (std::vector<std::string>{"gpu", "cpu"}));
+  ASSERT_FALSE(none.has_value());
+  EXPECT_EQ(none.error().code, ngui::ErrorCode::not_found);
+  EXPECT_NE(none.error().message.find("gpu"), std::string::npos);
 }
 
 // A surface of no backend, as another backend's surface looks to this one.

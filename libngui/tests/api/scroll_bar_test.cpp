@@ -336,13 +336,15 @@ TEST(ScrollBarTest, TheValueStaysWithinTheRange) {
   //   set_value() to 42.4, 150, -5 and NaN; set_range() to 50 .. 20, to
   //   ranges with NaN or an infinity, to 10 .. 60 with the value inside
   //   and to 70 .. 80 with the value below; the same range again;
-  //   get_range() with one place only. A bar made from minus to plus
-  //   infinity, set to infinity.
+  //   get_range() with one place only. Bars made from minus to plus
+  //   infinity (then set to infinity), from 50 to 20 and from 10.4 to 59.6.
   // Success criteria: Values are rounded (42) and kept within the range
   //   (100, 0); NaN is ignored. A range with the minimum above the maximum,
   //   NaN or an infinity becomes 0 .. 0 and moves the value to 0. A range
   //   around the value keeps it, one above moves it to its minimum (70).
-  //   The unbounded bar ignores infinity.
+  //   The constructors keep the range as set_range() does (API consistency
+  //   finding 23): minus to plus infinity and 50 .. 20 become 0 .. 0,
+  //   10.4 .. 59.6 becomes 10 .. 60 with the value at 10, within it.
   // Why it matters: The value scrolls the target; a value outside the range
   //   or not a number would scroll it to nowhere.
   //
@@ -395,6 +397,22 @@ TEST(ScrollBarTest, TheValueStaysWithinTheRange) {
                                infinity, layout::Orientation::vertical);
   unbounded.set_value(infinity);
   const float infinite = unbounded.value();
+  const auto unbounded_range = [&unbounded] {
+    float min = -1;
+    float max = -1;
+    unbounded.get_range(&min, &max);
+    return std::pair{min, max};
+  }();
+  const widgets::ScrollBar reversed("reversed", nullptr, 50.0F, 20.0F,
+                                    layout::Orientation::vertical);
+  float reversed_min = -1;
+  float reversed_max = -1;
+  reversed.get_range(&reversed_min, &reversed_max);
+  const widgets::ScrollBar fractional("fractional", nullptr, 10.4F, 59.6F,
+                                      layout::Orientation::vertical);
+  float fractional_min = -1;
+  float fractional_max = -1;
+  fractional.get_range(&fractional_min, &fractional_max);
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -413,6 +431,13 @@ TEST(ScrollBarTest, TheValueStaysWithinTheRange) {
   EXPECT_EQ(only_max, 80);
   EXPECT_EQ(only_min, 70);
   EXPECT_EQ(infinite, 0);
+  EXPECT_EQ(unbounded_range, (std::pair{0.0F, 0.0F}));
+  EXPECT_EQ(reversed_min, 0);
+  EXPECT_EQ(reversed_max, 0);
+  EXPECT_EQ(reversed.value(), 0);
+  EXPECT_EQ(fractional_min, 10);
+  EXPECT_EQ(fractional_max, 60);
+  EXPECT_EQ(fractional.value(), 10);
 }
 
 TEST(ScrollBarTest, StepsAndProportionAreKeptInShape) {

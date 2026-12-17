@@ -265,11 +265,13 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   void scroll_to_selection();
 
   /// Selects item \a index; without \a extend the others lose their selection.
+  /// NewGUI: a single selection list ignores \a extend (Haiku did not).
   /// \param index The item's index, from 0; out of range does nothing.
   /// \param extend true to keep the other selected items, false to deselect
   /// them.
   void select(std::int32_t index, bool extend = false);
-  /// Selects the items \a start to \a finish.
+  /// Selects the items \a start to \a finish; a single selection list selects
+  /// the first of them only, without \a extend (NewGUI).
   /// \param start The first item's index, from 0; clamped to the list.
   /// \param finish The last item's index, included; clamped to the list.
   /// Nothing happens if it is less than \a start.
@@ -348,13 +350,15 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// \param compare Compares two items: less than 0 if the first comes first.
   /// Equal items keep their order.
   virtual void sort_items(int (*compare)(const ListItem*, const ListItem*));
-  /// Swaps two items.
+  /// Swaps two items; if one of them is selected and the other not, the
+  /// selection changed and is notified (hook, then message).
   /// \param a The index of one item, from 0.
   /// \param b The index of the other item, from 0.
   /// \return true if the items were swapped (or \a a equals \a b), false if an
   /// index is out of range.
   bool swap_items(std::int32_t a, std::int32_t b);
-  /// Moves an item.
+  /// Moves an item; a selected one notifies the selection (hook, then
+  /// message).
   /// \param from The item's index, from 0.
   /// \param to The index it gets, from 0 to count_items() - 1.
   /// \return true if the item was moved, false if an index is out of range.
@@ -363,8 +367,9 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// \a index is invalid.
   /// \param index The index of the item to replace, from 0.
   /// \param item The new item; the list takes ownership.
-  /// \return The old item, now owned by the caller; nullptr if \a index is out
-  /// of range or \a item is nullptr.
+  /// \return The old item, now owned by the caller and deselected; nullptr if
+  /// \a index is out of range or \a item is nullptr. A change of the
+  /// selection is notified (hook, then message).
   [[nodiscard]] std::unique_ptr<ListItem> replace_item(
       std::int32_t index, std::unique_ptr<ListItem> item);
   /// Where item \a index is drawn.

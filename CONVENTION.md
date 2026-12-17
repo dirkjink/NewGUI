@@ -50,12 +50,14 @@ template's.
 | Formatting (section 4) | also the Objective-C++ sources of the macOS platform (`.mm`); `.in` templates are not formatted | clang-format formats Objective-C++ with the same rules; it breaks CMake's `@VAR@` placeholders |
 | Include order (section 3) | a header another one requires first (`<winsock2.h>` before `<afunix.h>`, `<windows.h>` before `<ole2.h>`, `<X11/Xlib.h>` before `<X11/Xutil.h>`) stands in a group of its own | clang-format sorts inside a group and would put it after the headers that need it |
 | Releases | [docs/RELEASE.md](docs/RELEASE.md), the template's procedure without submodules | NewGUI has none |
+| Versions (structure guide) | while the major version is 0: `SOVERSION 0.<minor>` and `SameMinorVersion`; from 1.0 the template's major version | ADR-142: every 0.x minor version may break the API and the ABI |
 | Directories (section 5, rule 3) | the sources of a platform or an implementation keep a directory of their own below their area (`platform/sdl3/`, `gfx/skia/`, `gfx/blend2d/`, `look/be/`, `look/flat/`, `look/haiku/`), with their internal headers in its `private/` | these directories sort files and open no namespace, as the template's `posix/` |
 | `misc-no-recursion` (section 10) | off | views, menus and layouts are trees, DisplayLists and Messages nest, the plural forms are parsed by recursive descent (about 100 functions); where the input comes from outside, a fixed depth limit bounds the recursion and the fuzz targets check it |
 | `readability-redundant-member-init` (section 10) | off | it removes the `{}` of members such as `std::string title{};`; without it, a designated initializer that leaves the member out makes GCC warn (`-Wmissing-field-initializers`) |
 | `modernize-use-std-print` (section 10) | off | `std::print` needs `<print>`, which the libstdc++ of GCC 13, the oldest compiler above, does not have |
 | Platform macro names | no name in a public header is a macro of `<windows.h>` (without `WIN32_LEAN_AND_MEAN` and `NOMINMAX`) or of Xlib; `std::min`, `std::max` and `max()` members are put in parentheses there: `(std::max)(a, b)` | ADR-129; the target `ngui_platform_macro_check` (`libngui/tests/platform_macros/`) compiles every public header after these headers. Xlib's types `Window` and `Cursor` have the names of `ngui::Window` and `ngui::Cursor`; the API reference page "NewGUI and the platform's headers" says how to write them |
 | Programs | namespace `<package>_app` (`ngui_hey_app`); `main()` only calls `<package>_app::run()` | section 5, rule 5 |
+| Indices (section 6) | item indices are `std::int32_t`, with -1 for "none" or "the end" as each function documents; `std::optional` only where -1 is a legal value; byte offsets into text are `std::size_t` | ADR-139: about 250 parameters of the ported classes keep Haiku's index arithmetic |
 | API reference (section 8) | Doxygen also fails on a documented function without `\param` for each parameter or without `\return` for its value (`WARN_NO_PARAMDOC`) | the template asks for both tags but does not check them; NewGUI's API is large enough that unchecked tags would not stay complete |
 
 ### N2. API rules
@@ -111,6 +113,21 @@ later. They apply to all code, ported code included.
    `ControlLook`, another interface; `status_t` → `std::expected`). After the
    switch the documentation comment names the Haiku original and its
    differences.
+9. **`[[nodiscard]]`** on every result that reports failure or hands over
+   ownership: `std::expected`, `std::unique_ptr`, lookups (ADR-137). A
+   result ignored on purpose is cast to `(void)`.
+10. **Failure:** a runtime condition returns `std::expected`; a programming
+    error (wrong thread, `nullptr` where an object is required, a handler of
+    another looper) asserts and is ignored; a value outside its domain is
+    normalized as documented. An index out of range is refused,
+    `index == count` appends; a batch is all or nothing; an object handed
+    in is destroyed when the call fails; a setter that replaces an owned
+    object returns the old one (ADR-138).
+11. **Notifications:** a control's value setter sends no message; user
+    input does. A change of a list's selection always calls the hook and
+    sends the selection message once, as the last step. Settings notify on
+    change only (ADR-140). Ranges are `set_range()`/`range()`; a
+    constructor swaps a reversed pair, a setter refuses it (ADR-141).
 
 ### N3. The compatibility layer
 

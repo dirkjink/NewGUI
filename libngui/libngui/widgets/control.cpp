@@ -71,7 +71,7 @@ void Control::window_activated(bool active) {
 
 void Control::attached_to_window() {
   if (!messenger().is_valid()) {
-    set_target(window());
+    (void)set_target(window());  // the window is attached: never fails
   }
 
   View::attached_to_window();

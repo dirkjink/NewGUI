@@ -145,10 +145,10 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// The window system for this application, before run(); its loop then waits
   /// for the platform's events and the messages together, and
   /// platform::extension::current() gives it to other threads. invalid_argument
-  /// for nullptr or while it runs.
+  /// for nullptr or once run() was called, also after it returned.
   /// \param platform The window system; the application takes ownership.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a platform is
-  /// nullptr or the application runs already.
+  /// nullptr or run() was called already.
   [[nodiscard]] std::expected<void, Error> use_platform(
       std::unique_ptr<platform::extension::Platform> platform);
   /// The platform \a name of platform::PlatformRegistry::get_default(), or with
@@ -157,7 +157,7 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// \param name The platform's name in
   /// platform::PlatformRegistry::get_default(); empty for the preferred one.
   /// \return Nothing on success; the registry's error if no such platform can
-  /// be made, or ErrorCode::invalid_argument if the application runs already.
+  /// be made, or ErrorCode::invalid_argument if run() was called already.
   [[nodiscard]] std::expected<void, Error> use_platform(std::string_view name);
   /// The platform, nullptr without one.
   /// \return The platform, owned by the application; nullptr if use_platform()
@@ -350,8 +350,8 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// best before use_platform(); the platform gets it either way. Empty values
   /// leave the platform's defaults. invalid_argument for an ID that is not
   /// reverse DNS (at least two parts of letters, digits, "_" and "-" joined by
-  /// ".", none starting with a digit, at most 255 characters), or while the
-  /// application runs.
+  /// ".", none starting with a digit, at most 255 characters), or once run()
+  /// was called, also after it returned.
   /// \param name The name people know the application by; empty for the
   /// platform's default.
   /// \param version The application's version; empty for the platform's
@@ -359,7 +359,7 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// \param id The ID in reverse DNS, e.g. "io.github.example.App"; empty for
   /// the platform's default.
   /// \return Nothing on success; ErrorCode::invalid_argument for an \a id that
-  /// is not reverse DNS, or while the application runs.
+  /// is not reverse DNS, or once run() was called.
   [[nodiscard]] std::expected<void, Error> set_app_metadata(
       std::string_view name, std::string_view version, std::string_view id);
   /// NewGUI: as set_app_metadata() set it; empty values before.
@@ -404,7 +404,9 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// (libngui/remote/remote_control.hpp): listens at remote::endpoint_path() in
   /// \a directory (remote::default_directory() if empty) and returns the
   /// socket. Off until this is called or the application starts with
-  /// NGUI_REMOTE_CONTROL=1. Again moves it.
+  /// NGUI_REMOTE_CONTROL=1. Again it starts anew with a new token, in the same
+  /// directory or another one; a failure with another directory leaves the
+  /// previous socket listening.
   /// \param directory The directory of the socket; empty for
   /// remote::default_directory().
   /// \return The path of the socket; the error of remote::default_directory()

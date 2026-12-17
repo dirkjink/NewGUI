@@ -237,6 +237,51 @@ TEST(BitmapTest, PartsAreImportedAndClipped) {
                    .has_value());
 }
 
+TEST(BitmapTest, FractionalPartsRoundAsTheConstructor) {
+  // What is tested: Into 4 × 3 B_GRAY8 bitmaps, parts of the 3 × 3 source
+  // (values 10 * row + column): from (-0.5, 0.5) to (1.5, 0) of 1.9 × 0.2;
+  // then the whole-pixel parts floor and ceil make of it, (-1, 0) to
+  // (1, 0) of 2 × 1, and those truncation made, (0, 0) to (1, 0) of 1 × 0.
+  // A bitmap made with bytes per row -2.
+  // Success criteria: The fractional part gives the same pixels as the
+  // floor-and-ceil one, not those of truncation. The bitmap with -2 is not
+  // made.
+  // Why it matters: Haiku's casts truncated towards zero: -0.5 was pixel 0
+  // and a size of 1.9 one pixel, unlike the constructor (ceil) and
+  // Region::contains() (floor); any negative row length but -1 is refused
+  // by import_bits() and now by the constructor (API consistency findings
+  // 40 and 41).
+  //
+  // Given
+  gfx::Bitmap source({0, 0, 3, 3}, gfx::ColorSpace::gray8);
+  for (std::int32_t y = 0; y < 3; y++) {
+    for (std::int32_t x = 0; x < 3; x++) {
+      // The index fits in int32.
+      // NOLINTNEXTLINE(bugprone-misplaced-widening-cast)
+      source.bits()[static_cast<std::size_t>((y * 4) + x)] =
+          static_cast<std::uint8_t>((10 * (y + 1)) + x);
+    }
+  }
+  const auto imported = [&source](gfx::Point from, gfx::Point to,
+                                  gfx::Size size) {
+    gfx::Bitmap target({0, 0, 4, 3}, gfx::ColorSpace::gray8);
+    EXPECT_TRUE(target.import_bits(source, from, to, size).has_value());
+    const std::span<const std::uint8_t> bits = target.bits();
+    return std::vector<std::uint8_t>(bits.begin(), bits.end());
+  };
+
+  // When
+  const auto fractional = imported({-0.5F, 0.5F}, {1.5F, 0}, {1.9F, 0.2F});
+  const auto rounded = imported({-1, 0}, {1, 0}, {2, 1});
+  const auto truncated = imported({0, 0}, {1, 0}, {1, 0});
+  const gfx::Bitmap negative_rows({0, 0, 4, 3}, gfx::ColorSpace::gray8, -2);
+
+  // Then
+  EXPECT_EQ(fractional, rounded);
+  EXPECT_NE(fractional, truncated);
+  EXPECT_FALSE(negative_rows.is_valid());
+}
+
 TEST(BitmapTest, SizesBeyondInt32AreRefused) {
   // What is tested: import_bits() with a part of 2^31 × 1 and of 1 × 2^31
   // pixels, and of 2^31 − 128 × 1 (the float below 2^31).

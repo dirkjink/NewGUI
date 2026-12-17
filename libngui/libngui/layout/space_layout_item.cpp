@@ -65,63 +65,67 @@ std::unique_ptr<SpaceLayoutItem> SpaceLayoutItem::create_vertical_strut(
                         .vertical = layout::VerticalAlignment::middle});
 }
 
-gfx::Size SpaceLayoutItem::min_size() { return compose_spacing(min_size_); }
-
-gfx::Size SpaceLayoutItem::max_size() { return compose_spacing(max_size_); }
-
-gfx::Size SpaceLayoutItem::preferred_size() {
-  return compose_spacing(preferred_size_);
+// NewGUI: the explicit sizes and alignment are kept apart from the ones
+// given to the constructor, as in AbstractLayoutItem, so that an unset part
+// clears an override; Haiku's BSpaceLayoutItem overwrote the given ones and
+// could not go back.
+gfx::Size SpaceLayoutItem::min_size() {
+  return compose_spacing(
+      LayoutUtils::compose_size(explicit_min_size_, min_size_));
 }
 
-layout::Alignment SpaceLayoutItem::alignment() { return alignment_; }
+gfx::Size SpaceLayoutItem::max_size() {
+  return compose_spacing(
+      LayoutUtils::compose_size(explicit_max_size_, max_size_));
+}
+
+gfx::Size SpaceLayoutItem::preferred_size() {
+  return compose_spacing(
+      LayoutUtils::compose_size(explicit_preferred_size_, preferred_size_));
+}
+
+layout::Alignment SpaceLayoutItem::alignment() {
+  return LayoutUtils::compose_alignment(explicit_alignment_, alignment_);
+}
 
 void SpaceLayoutItem::set_explicit_min_size(gfx::Size size) {
-  if (LayoutUtils::is_set(size.w)) {
-    min_size_.w = size.w;
+  if (size != explicit_min_size_) {
+    explicit_min_size_ = size;
+    invalidate_layout();
   }
-  if (LayoutUtils::is_set(size.h)) {
-    min_size_.h = size.h;
-  }
-
-  invalidate_layout();
 }
 
 void SpaceLayoutItem::set_explicit_max_size(gfx::Size size) {
-  if (LayoutUtils::is_set(size.w)) {
-    max_size_.w = size.w;
+  if (size != explicit_max_size_) {
+    explicit_max_size_ = size;
+    invalidate_layout();
   }
-  if (LayoutUtils::is_set(size.h)) {
-    max_size_.h = size.h;
-  }
-
-  invalidate_layout();
 }
 
 void SpaceLayoutItem::set_explicit_preferred_size(gfx::Size size) {
-  if (LayoutUtils::is_set(size.w)) {
-    preferred_size_.w = size.w;
+  if (size != explicit_preferred_size_) {
+    explicit_preferred_size_ = size;
+    invalidate_layout();
   }
-  if (LayoutUtils::is_set(size.h)) {
-    preferred_size_.h = size.h;
-  }
-
-  invalidate_layout();
 }
 
 void SpaceLayoutItem::set_explicit_alignment(layout::Alignment alignment) {
-  if (alignment.horizontal != layout::HorizontalAlignment::unset) {
-    alignment_.horizontal = alignment.horizontal;
+  if (alignment != explicit_alignment_) {
+    explicit_alignment_ = alignment;
+    invalidate_layout();
   }
-  if (alignment.vertical != layout::VerticalAlignment::unset) {
-    alignment_.vertical = alignment.vertical;
-  }
-
-  invalidate_layout();
 }
 
 bool SpaceLayoutItem::is_visible() { return visible_; }
 
-void SpaceLayoutItem::set_visible(bool visible) { visible_ = visible; }
+// NewGUI: hiding a space changes the layout, as hiding a view does; Haiku
+// only stored the flag.
+void SpaceLayoutItem::set_visible(bool visible) {
+  if (visible != visible_) {
+    visible_ = visible;
+    invalidate_layout();
+  }
+}
 
 gfx::Rect SpaceLayoutItem::frame() { return frame_; }
 

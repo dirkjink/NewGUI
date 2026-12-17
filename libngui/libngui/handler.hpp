@@ -120,6 +120,10 @@ class LIBNGUI_EXPORT Handler {
   friend class Messenger;
   friend class Window;
 
+  // Whether the call comes from the thread of the handler's looper, or the
+  // handler is in none.
+  [[nodiscard]] bool on_looper_thread() const;
+
   std::string name_;
   Looper* looper_ = nullptr;
   Handler* next_handler_ = nullptr;

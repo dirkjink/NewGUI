@@ -36,8 +36,9 @@ std::uint32_t Invoker::command() const {
 
 void Invoker::set_target(Messenger target) { target_ = std::move(target); }
 
-void Invoker::set_target(const Handler* handler, const Looper* looper) {
-  target_ = Messenger(handler, looper);
+std::expected<void, Error> Invoker::set_target(const Handler* handler,
+                                               const Looper* looper) {
+  return target_.set_to(handler, looper);
 }
 
 const Messenger& Invoker::messenger() const { return target_; }

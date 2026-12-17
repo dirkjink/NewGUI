@@ -14,6 +14,7 @@
 #include <libngui/widgets/spinner.hpp>
 
 #include <algorithm>
+#include <cassert>
 #include <charconv>
 #include <cstddef>
 #include <cstdint>
@@ -192,6 +193,12 @@ void Spinner::range(std::int32_t* min, std::int32_t* max) const {
 }
 
 void Spinner::set_range(std::int32_t min, std::int32_t max) {
+  // NewGUI: a reversed pair is a programming error and changes nothing
+  // (ADR-141); Haiku took it, and the value ended above the maximum
+  assert(min <= max && "set_range() with the minimum above the maximum");
+  if (min > max) {
+    return;
+  }
   set_min_value(min);
   set_max_value(max);
 }
@@ -236,6 +243,12 @@ void Spinner::set_value_from_text() {
   std::int64_t value = 0;
   const std::from_chars_result result =
       std::from_chars(text.data(), text.data() + text.size(), value);
+  // NewGUI: text that is no number keeps the value and shows it again, as
+  // in DecimalSpinner (atol() made it 0)
+  if (result.ec == std::errc::invalid_argument) {
+    set_value(this->value());
+    return;
+  }
   if (result.ec == std::errc::result_out_of_range) {
     value = text.starts_with('-') ? std::numeric_limits<std::int64_t>::min()
                                   : std::numeric_limits<std::int64_t>::max();

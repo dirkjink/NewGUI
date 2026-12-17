@@ -118,10 +118,24 @@ LayoutItem* Layout::add_item(std::int32_t index,
     return nullptr;
   }
 
+  // NewGUI: a view that has its item in this layout already is refused, as
+  // the same item is; a second one placed it in two cells (Haiku added it).
+  // Other items of the view, such as the label of a menu field, may join.
+  View* view = item->view();
+  const auto is_view_item_of = [view](LayoutItem* candidate) {
+    return dynamic_cast<details::ViewLayoutItem*>(candidate) != nullptr &&
+           candidate->view() == view;
+  };
+  if (view != nullptr && is_view_item_of(item.get()) &&
+      std::ranges::any_of(items_, [&](const auto& existing) {
+        return is_view_item_of(existing.get());
+      })) {
+    return nullptr;
+  }
+
   // if the item refers to a BView, we make sure it is a child of the
   // target view (NewGUI: a view the item took along on an earlier removal
   // is given back to the target; any other must be a child already)
-  View* view = item->view();
   bool view_added = false;
   if ((view != nullptr) && view->parent_ != target_) {
     if (item->removed_view_.get() != view) {

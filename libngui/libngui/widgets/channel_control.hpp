@@ -209,9 +209,8 @@ class LIBNGUI_EXPORT ChannelControl : public Control {
   /// how
   /// many channels change, those beyond the last channel are left out.
   /// \return Nothing on success; ErrorCode::out_of_range if \a from_channel
-  /// does
-  /// not exist, ErrorCode::invalid_argument for a minimum above its maximum
-  /// (the channels before it are already changed).
+  /// does not exist, ErrorCode::invalid_argument for a minimum above its
+  /// maximum (then no channel changes).
   [[nodiscard]] virtual std::expected<void, Error> set_limits_for(
       std::int32_t from_channel, std::span<const std::int32_t> minima,
       std::span<const std::int32_t> maxima);
@@ -256,7 +255,7 @@ class LIBNGUI_EXPORT ChannelControl : public Control {
   /// The label at the maximum.
   /// \return The label, UTF-8; empty if none.
   [[nodiscard]] const std::string& max_limit_label() const;
-  /// Labels of \a channel's own.
+  /// Labels of \a channel's own; also for a channel that is added later.
   /// \param channel The channel's index, from 0.
   /// \param min_label Its label at the minimum, UTF-8; empty for none.
   /// \param max_label Its label at the maximum, UTF-8; empty for none.
@@ -300,6 +299,8 @@ class LIBNGUI_EXPORT ChannelControl : public Control {
     std::string max_label;
   };
 
+  // After new limits: value() from the current channel, drawn anew.
+  void limits_changed();
   [[nodiscard]] std::expected<void, Error> stuff_values(
       std::int32_t from_channel, std::span<const std::int32_t> values);
   [[nodiscard]] std::expected<void, Error> script_channel_property(

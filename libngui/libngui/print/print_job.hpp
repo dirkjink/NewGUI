@@ -257,7 +257,10 @@ class LIBNGUI_EXPORT PrintJob {
   /// The settings (a copy: a panel may change them on its thread).
   /// \return A copy of the settings.
   [[nodiscard]] PrintSettings settings() const;
-  /// Replaces them; copies below 1 become 1, a scale that is not positive 100.
+  /// Replaces them, normalized: copies below 1 become 1, a scale that is not
+  /// positive 100, a first page below 1 is 1, a last page before the first
+  /// is the first, a negative or not finite margin 0. settings() gives them
+  /// back so.
   /// \param settings The new settings.
   void set_settings(const PrintSettings& settings);
 

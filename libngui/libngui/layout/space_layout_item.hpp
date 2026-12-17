@@ -13,6 +13,7 @@
 
 #include <libngui/export.hpp>
 #include <libngui/layout/layout_item.hpp>
+#include <libngui/layout/layout_utils.hpp>
 
 namespace ngui::layout {
 
@@ -66,27 +67,31 @@ class LIBNGUI_EXPORT SpaceLayoutItem : public LayoutItem {
   /// \return The alignment.
   layout::Alignment alignment() override;
 
-  /// Replaces the set parts of the minimum.
-  /// \param size The new minimum, in pixels; an unset width or height
-  /// (size_unset) keeps the old one.
+  /// Overrides the minimum given to the constructor, and invalidates the
+  /// layout if it changed.
+  /// \param size The explicit minimum, in pixels; an unset width or height
+  /// (size_unset) takes the one given to the constructor again.
   void set_explicit_min_size(gfx::Size size) override;
-  /// Replaces the set parts of the maximum.
-  /// \param size The new maximum, in pixels; an unset width or height
-  /// (size_unset) keeps the old one.
+  /// Overrides the maximum given to the constructor, and invalidates the
+  /// layout if it changed.
+  /// \param size The explicit maximum, in pixels; an unset width or height
+  /// (size_unset) takes the one given to the constructor again.
   void set_explicit_max_size(gfx::Size size) override;
-  /// Replaces the set parts of the preferred size.
-  /// \param size The new preferred size, in pixels; an unset width or height
-  /// (size_unset) keeps the old one.
+  /// Overrides the preferred size given to the constructor, and invalidates
+  /// the layout if it changed.
+  /// \param size The explicit preferred size, in pixels; an unset width or
+  /// height (size_unset) takes the one given to the constructor again.
   void set_explicit_preferred_size(gfx::Size size) override;
-  /// Replaces the set parts of the alignment.
-  /// \param alignment The new alignment; an unset horizontal or vertical part
-  /// keeps the old one.
+  /// Overrides the alignment given to the constructor, and invalidates the
+  /// layout if it changed.
+  /// \param alignment The explicit alignment; an unset horizontal or vertical
+  /// part takes the one given to the constructor again.
   void set_explicit_alignment(layout::Alignment alignment) override;
 
   /// Whether it takes space.
   /// \return true if it takes space (the default), false if it was hidden.
   bool is_visible() override;
-  /// Makes it take space or not.
+  /// Makes it take space or not, and invalidates the layout if that changed.
   /// \param visible Whether it takes space.
   void set_visible(bool visible) override;
 
@@ -100,10 +105,16 @@ class LIBNGUI_EXPORT SpaceLayoutItem : public LayoutItem {
 
  private:
   gfx::Rect frame_ = {0, 0, 0, 0};
+  // given to the constructor
   gfx::Size min_size_;
   gfx::Size max_size_;
   gfx::Size preferred_size_;
   layout::Alignment alignment_;
+  // the explicit ones over them, unset parts from them
+  gfx::Size explicit_min_size_ = unset_size;
+  gfx::Size explicit_max_size_ = unset_size;
+  gfx::Size explicit_preferred_size_ = unset_size;
+  layout::Alignment explicit_alignment_;
   bool visible_ = true;
 };
 

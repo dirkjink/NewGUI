@@ -74,6 +74,7 @@ class LIBNGUI_EXPORT Bitmap {
   /// \param color_space The pixel layout; not every one is supported.
   /// \param bytes_per_row Bytes of one row, at least what a row of
   /// \a color_space needs; any_bytes_per_row for rows padded to four bytes.
+  /// Another negative value makes no bitmap (NewGUI: as in import_bits()).
   Bitmap(gfx::Rect bounds, ColorSpace color_space,
          std::int32_t bytes_per_row = any_bytes_per_row);
   /// A copy of the pixels.
@@ -156,9 +157,12 @@ class LIBNGUI_EXPORT Bitmap {
   /// \param bytes_per_row Bytes of one row of \a data; any_bytes_per_row for
   /// rows of the bitmap's width padded to four bytes.
   /// \param color_space The pixel layout of \a data.
-  /// \param from The top left of the part to copy, in pixels of \a data.
-  /// \param to Where it goes, in pixels of the bitmap from its top left.
-  /// \param size The part's width and height, in pixels; not negative.
+  /// \param from The top left of the part to copy, in pixels of \a data; the
+  /// pixel it lies in (rounded down).
+  /// \param to Where it goes, in pixels of the bitmap from its top left;
+  /// rounded down as \a from.
+  /// \param size The part's width and height, in pixels; not negative, rounded
+  /// up to whole pixels.
   /// \return Nothing on success; ErrorCode::invalid_argument if this bitmap is
   /// invalid, \a size is negative or too large, \a bytes_per_row is otherwise
   /// not positive or \a color_space is not supported.
@@ -176,7 +180,9 @@ class LIBNGUI_EXPORT Bitmap {
   /// \param from The top left of the part to copy, in pixels of \a bitmap from
   /// its top left.
   /// \param to Where it goes, in pixels of this bitmap from its top left.
-  /// \param size The part's width and height, in pixels; not negative.
+  /// Both points are rounded down, as by the overload for raw data.
+  /// \param size The part's width and height, in pixels; not negative, rounded
+  /// up to whole pixels.
   /// \return Nothing on success; ErrorCode::invalid_argument if this bitmap is
   /// invalid, \a bitmap is invalid, or \a size is negative or too large.
   [[nodiscard]] std::expected<void, Error> import_bits(const Bitmap& bitmap,

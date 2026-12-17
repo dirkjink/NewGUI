@@ -7,6 +7,7 @@
 #include <libngui/gfx/color.hpp>
 #include <libngui/look/palette.hpp>
 
+#include <cstddef>
 #include <cstdint>
 
 #include <gtest/gtest.h>
@@ -51,6 +52,38 @@ TEST(PaletteTest, DefaultsAreHaikus) {
   EXPECT_EQ(changed.get(ColorRole::menu_background),
             palette.get(ColorRole::menu_background));
   EXPECT_FALSE(changed == palette);
+}
+
+TEST(PaletteTest, AnUnknownRoleThrowsNothing) {
+  // What is tested: get() and set() of a palette with a ColorRole cast from
+  // a value beyond the enum.
+  // Success criteria: In a release build get() gives transparent black and
+  // set() changes nothing, neither throwing; in a debug build both assert.
+  // Why it matters: .at() threw std::out_of_range across the API, against
+  // N2.2 (no exception crosses it); a programming error asserts and is
+  // ignored (ADR-138, API consistency finding 44).
+  //
+  // Given
+  Palette palette;
+  const std::size_t beyond_index = ngui::look::color_role_count + 3;
+  // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange): on purpose
+  const auto beyond = static_cast<ColorRole>(beyond_index);
+
+  // When / Then
+#ifdef NDEBUG
+  const Palette before = palette;
+  EXPECT_NO_THROW({
+    EXPECT_EQ(palette.get(beyond), Color{});
+    palette.set(beyond, Color::from_rgba8(1, 2, 3, 255));
+  });
+  for (std::size_t i = 0; i < ngui::look::color_role_count; i++) {
+    const auto role = static_cast<ColorRole>(i);
+    EXPECT_EQ(palette.get(role), before.get(role));
+  }
+#else
+  EXPECT_DEATH((void)palette.get(beyond), "unknown role");
+  EXPECT_DEATH(palette.set(beyond, Color{}), "unknown role");
+#endif
 }
 
 TEST(PaletteTest, TintColorMatchesHaiku) {

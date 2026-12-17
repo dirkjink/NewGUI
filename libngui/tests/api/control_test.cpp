@@ -884,6 +884,35 @@ TEST(StatusBarTest, SizesFollowHaikusFormula) {
   EXPECT_EQ(framed.frame(), (gfx::Rect{0, 0, 200, 29}));
 }
 
+TEST(StatusBarTest, ANewMaximumKeepsTheValueWithinIt) {
+  // What is tested: A status bar at 80 of 100 given the maximum 50, then
+  // the maximum -10, then the maximum 100 and the value 30.
+  // Success criteria: The value goes down to 50, then 0 with the maximum
+  // 0; with 100 again it can be set to 30.
+  // Why it matters: current_value() promises a value from 0 to
+  // max_value(); a lower maximum left it above, and a negative maximum
+  // made the range empty (API consistency finding 24).
+  //
+  // Given
+  widgets::StatusBar bar("bar");
+  bar.update(80);
+
+  // When
+  bar.set_max_value(50);
+  const float lowered = bar.current_value();
+  bar.set_max_value(-10);
+  const float negative_max = bar.max_value();
+  const float emptied = bar.current_value();
+  bar.set_max_value(100);
+  bar.update(30);
+
+  // Then
+  EXPECT_EQ(lowered, 50);
+  EXPECT_EQ(negative_max, 0);
+  EXPECT_EQ(emptied, 0);
+  EXPECT_EQ(bar.current_value(), 30);
+}
+
 TEST(StatusBarTest, FillsNoBackgroundOfItsOwn) {
   // What is tested: The view color of status bars made with both
   // constructors, and the recording of one 200 x 20 at 27 %.

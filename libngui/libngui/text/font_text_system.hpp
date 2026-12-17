@@ -164,7 +164,8 @@ class LIBNGUI_TEXT_EXPORT FontTextSystem final : public TextSystem {
   /// (fallbacks and add_font()'s), in the order they were loaded.
   /// \return The font files, the bundled ones first.
   std::vector<FontFile> fonts() const override;
-  /// From the font's cmap; an unknown font has the plain font's.
+  /// From the font's cmap; std::nullopt for an unknown font, which it cannot
+  /// tell (NewGUI: the plain font's were given).
   /// \param font The font file.
   /// \return The ranges of code points with a glyph, ascending.
   std::optional<std::vector<CodePointRange>> code_points(
@@ -236,6 +237,9 @@ class LIBNGUI_TEXT_EXPORT FontTextSystem final : public TextSystem {
   FontTextSystem();
 
   const Font& font(gfx::FontId id) const;
+  // The font \a id, loaded if the source listed it; nullptr if unknown or
+  // unreadable.
+  const Font* find_font(gfx::FontId id) const;
   const Font* font_for(const Font& primary,
                        std::span<const char32_t> cluster) const;
   const Font* source_font(const Font& primary, char32_t code_point) const;

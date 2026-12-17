@@ -158,6 +158,46 @@ TEST(ChannelControlTest, ChannelsAndLimitsOutOfRangeAreRefused) {
 }
 
 // What the inbox below received; shared with the test thread.
+TEST(ChannelControlTest, NewLimitsMoveTheControlsValue) {
+  // What is tested: A slider of three channels at 50, current channel 1;
+  //   set_limits() 0 to 30; set_limits_for() channel 1 to 40 to 60; then
+  //   set_limits_for() from channel 0 with the pairs 0 to 10 and 20 to 5.
+  // Success criteria: value() follows the clamped current channel: 30,
+  //   then 40. The pair with the inverted second limits is refused as a
+  //   whole: channel 0 keeps its limits 0 to 30.
+  // Why it matters: value() and the scripting property "be:value" lay
+  //   outside the new limits, and a refused batch changed the channels
+  //   before the inverted pair (API consistency finding 22, ADR-138).
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::ChannelSlider slider({0, 0, 200, 70}, "mix", "Mix", nullptr, 3);
+  (void)slider.set_all_value(50);
+  (void)slider.set_current_channel(1);
+  const std::array<std::int32_t, 2> minima{0, 20};
+  const std::array<std::int32_t, 2> maxima{10, 5};
+  std::int32_t first_min = -1;
+  std::int32_t first_max = -1;
+
+  // When
+  (void)slider.set_limits(0, 30);
+  const std::int32_t lowered = slider.value();
+  (void)slider.set_limits_for(1, 40, 60);
+  const std::int32_t raised = slider.value();
+  const auto refused = slider.set_limits_for(0, minima, maxima);
+  (void)slider.get_limits_for(0, &first_min, &first_max);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(lowered, 30);
+  EXPECT_EQ(raised, 40);
+  ASSERT_FALSE(refused.has_value());
+  EXPECT_EQ(refused.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(first_min, 0);
+  EXPECT_EQ(first_max, 30);
+}
+
 struct Received {
   std::mutex lock;
   std::vector<Message> messages;

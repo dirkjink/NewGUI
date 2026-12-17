@@ -80,7 +80,9 @@ class LIBNGUI_EXPORT TextField : public Control {
   TextField(TextField&&) = delete;
   TextField& operator=(TextField&&) = delete;
 
-  /// Replaces the text; while focused, it is selected.
+  /// Replaces the text; while focused, it is selected. NewGUI: sends no
+  /// modification message, which is for the user's typing (ADR-140); Haiku
+  /// sent two.
   /// \param text The new text, UTF-8.
   virtual void set_text(std::string_view text);
   /// The text.

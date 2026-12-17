@@ -386,12 +386,14 @@ TEST(FontTextSystemTest, FontsOfAnySizeAndTheirStyles) {
 TEST(FontTextSystemTest, GlyphOutlinesComeFromTheFont) {
   // What is tested: glyph_outline() of "O" and of the space of Noto Sans
   // at 1000 px (one pixel per font unit), of a glyph beyond the font, and
-  // of an unknown font; then "Hello" exported as SVG, as paths and as
-  // text.
+  // of an unknown font, and the code points of the unknown font; then
+  // "Hello" exported as SVG, as paths and as text.
   // Success criteria: The O has two closed contours (outside and inside)
   // within its advance of 781 and between the baseline and about 714
   // units above it (y up in the font is y down here); the space has an
-  // empty outline; the others have none. The SVG has one path for each of
+  // empty outline; the others have none, and the unknown font has no code
+  // points either, rather than the plain font's (API consistency finding
+  // 38). The SVG has one path for each of
   // the four different glyphs and uses five; as text it names the family
   // "Noto Sans".
   // Why it matters: The SVG export draws glyphs from these outlines
@@ -415,6 +417,7 @@ TEST(FontTextSystemTest, GlyphOutlinesComeFromTheFont) {
   const auto space = text->glyph_outline(font, letters.glyphs[1], 1000);
   const auto beyond = text->glyph_outline(font, 1000000, 12);
   const auto unknown = text->glyph_outline(999999, letters.glyphs[0], 12);
+  const auto unknown_code_points = text->code_points(999999);
   const auto paths = gfx::export_svg(*hello, hello->bounds(), {}, text.get());
   const auto words =
       gfx::export_svg(*hello, hello->bounds(),
@@ -440,6 +443,7 @@ TEST(FontTextSystemTest, GlyphOutlinesComeFromTheFont) {
   EXPECT_TRUE(space->is_empty());
   EXPECT_FALSE(beyond.has_value());
   EXPECT_FALSE(unknown.has_value());
+  EXPECT_FALSE(unknown_code_points.has_value());
   ASSERT_TRUE(paths.has_value() && words.has_value());
   const auto count = [](const std::string& svg, std::string_view part) {
     std::size_t found = 0;

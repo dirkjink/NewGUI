@@ -33,7 +33,9 @@ namespace ngui {
 /// reaches other applications; without one it stays in the process.
 ///
 /// Differences to Haiku: no watching (StartWatching(), B_CLIPBOARD_CHANGED) and
-/// no DataSource(); the counts count the commits of this process.
+/// no DataSource(); the counts count the commits of this process; a nested
+/// lock() does not fetch the content again; a commit() the window system
+/// refuses changes nothing in the process either.
 class LIBNGUI_EXPORT Clipboard {
  public:
   /// The clipboard \a name ("system" is the system's).
@@ -59,7 +61,9 @@ class LIBNGUI_EXPORT Clipboard {
   /// \return The number of commits to clipboards of this name in this process.
   std::uint32_t system_count() const;
 
-  /// Locks it and fetches the content; recursive.
+  /// Locks it and fetches the content; recursive. A nested lock keeps the
+  /// content as it is, uncommitted changes included (Haiku fetches it
+  /// again).
   /// \return true once the calling thread holds the lock; false only if the
   /// lock could not be taken.
   bool lock();
@@ -76,7 +80,8 @@ class LIBNGUI_EXPORT Clipboard {
   /// Publishes data(); while locked.
   /// \return Nothing on success; ErrorCode::invalid_argument if the clipboard
   /// is not locked, or the platform's error if setting the system clipboard
-  /// failed.
+  /// failed; the clipboards of this name in the process then keep their
+  /// content too.
   [[nodiscard]] std::expected<void, Error> commit();
   /// As commit(); with \a fail_if_changed it fails (invalid_argument) if the
   /// content changed since it was fetched.

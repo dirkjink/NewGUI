@@ -41,7 +41,12 @@ namespace ngui {
 ///   msg_quit_requested through its messenger. quit(), lock(), add_handler()
 ///   and post_message() belong to the looper's own thread, or to the time
 ///   before run(); elsewhere they are programming errors (an assertion in
-///   debug builds).
+///   debug builds) and are ignored (ADR-138): quit() and the handler and
+///   filter functions change nothing, lock() returns false, post_message()
+///   returns ErrorCode::invalid_argument. The same holds for a handler's
+///   filters and next handler (Handler::add_filter(), remove_filter(),
+///   set_next_handler()), which the looper's thread walks while it
+///   dispatches.
 /// - A looper left running when Application::run() ends is quit without
 ///   being asked (quit(), not quit_requested()), and run() waits until its
 ///   thread has ended: in Haiku it ends with the team.
