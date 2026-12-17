@@ -365,30 +365,35 @@ Some findings compare classes of several subsystems and are listed more than onc
 
 #### Menus, lists & containers
 
-- [ ] 28. [widgets/menu.cpp:579] {P2} {✔} {Compatibility: **none**}
+- [x] 28. [widgets/menu.cpp:579] {P2} {✔} {Compatibility: **none**}
+  - **Fix:** PR #438 (`fix/api-p2-lists`): `nullptr` gives -1 and removes nothing. Test `MenuItemTest.SubmenusAreFoundAndRemovedByTheirMenu`.
   - `Menu::index_of(const Menu*)` with `nullptr` returns the index of the first plain item, because it compares `item->submenu() == submenu` and a plain item's submenu is `nullptr` (`widgets/menu.cpp:579-587`).
     - So `remove_item(static_cast<Menu*>(nullptr))` removes the first item without a submenu (`:550`).
     - The documentation (`widgets/menu.hpp:173`) promises -1 and `nullptr`.
     - Contrast: `ListView::index_of` (`widgets/list_view.cpp:788`) and `TabView::index_of` (`widgets/tab_view.cpp:960`) check for `nullptr`.
   - Fix: return -1 for `nullptr`. **none**.
 
-- [ ] 29. [widgets/outline_list_view.cpp:274] {P2} {✔} {Compatibility: **none**}
+- [x] 29. [widgets/outline_list_view.cpp:274] {P2} {✔} {Compatibility: **none**}
+  - **Fix:** PR #438 (`fix/api-p2-lists`): `add_list` refuses a list holding `nullptr` and adds none of it, as `ListView::add_list` does (ADR-138), instead of skipping it. Test `OutlineListViewTest.TheFullListGrowsAtItsEdgesAndRefusesStrangers`.
   - `OutlineListView::add_list(items, index)` inserts item i at `index + i` (`widgets/outline_list_view.cpp:274-277`). A skipped `nullptr` still uses up a position, so the later items land between existing ones: `[A, nullptr, B]` at 0 into `[X, Y]` gives `[A, X, B, Y]`.
   - Fix: advance the index only after a successful add. **none** (the documented order holds again).
 
-- [ ] 30. [widgets/list_view.cpp:1218] {P2} {✔} {Compatibility: **behavior**}
+- [x] 30. [widgets/list_view.cpp:1218] {P2} {✔} {Compatibility: **behavior**}
+  - **Fix:** PR #438 (`fix/api-p2-lists`): a single selection list ignores `extend` and selects the first item of a range. Test `ListViewTest.ASingleSelectionListKeepsOneItem`.
   - In single-selection mode, `ListView::select(i, extend = true)` and `select(a, b)` select several items: `do_select` never checks `list_type_` (`widgets/list_view.cpp:1218-1227`, `:1257-1284`).
     - `invoke()` then reports only `first_selected_` (`:965-966`).
     - Contrast: `ColumnListView::add_to_selection` enforces single selection (`widgets/column_list_view.cpp:416-417`).
     - Possibly inherited from Haiku (unverified).
   - Fix: ignore `extend` and clamp ranges to one item in single-selection mode. **behavior**.
 
-- [ ] 31. [widgets/list_view.cpp:1293] {P2} {✔} {Compatibility: **behavior**}
+- [x] 31. [widgets/list_view.cpp:1293] {P2} {✔} {Compatibility: **behavior**}
+  - **Fix:** PR #438 (`fix/api-p2-lists`): `do_deselect` reports a change only for a selected item. Test `ListViewTest.EveryChangeOfTheSelectionNotifiesOnceLast`.
   - `ListView::deselect(i)` notifies when nothing changed: `do_deselect` returns `true` for every valid index, also for an item that is not selected (`widgets/list_view.cpp:1293-1321`). `deselect()` then calls `selection_changed()` and sends the selection message (`:997-1001`).
     - Contrast: `select()` on a selected item does not notify. `ColumnListView::deselect` returns early for a row that is not selected (`widgets/column_list_view.cpp:402`).
   - Fix: return `true` only when the item was selected. **behavior** (fewer notifications).
 
-- [ ] 32. [widgets/list_view.cpp:1457] {P2} {Compatibility: **behavior**}
+- [x] 32. [widgets/list_view.cpp:1457] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #438 (`fix/api-p2-lists`): swap, move and replace call `notify_selection()` as their last step. Same test.
   - In `ListView`, swap, move and replace skip the selection message.
     - These paths call only the `selection_changed()` hook (`widgets/list_view.cpp:1457`, `:1490`, `:1529`).
     - select, remove, sort and `make_empty` go through `notify_selection()`, which calls the hook and sends the message (`:1396-1401`).
@@ -396,29 +401,34 @@ Some findings compare classes of several subsystems and are listed more than onc
     - In addition, `do_move_item` and `do_replace_item` call the hook *before* `recalc_item_tops` and the invalidation. That contradicts the rule stated at the swap code ("the hook comes last, it may change the list", `:1453-1455`).
   - Fix: use `notify_selection()` as the last step in all three. **behavior** (an additional message; the hook sees the final state).
 
-- [ ] 33. [widgets/outline_list_view.cpp:214] {P2} {Compatibility: **behavior**}
+- [x] 33. [widgets/outline_list_view.cpp:214] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #438 (`fix/api-p2-lists`): `add_item` and `add_list` refuse an index out of range, as the base does (listed among the differences). Test `OutlineListViewTest.TheFullListGrowsAtItsEdgesAndRefusesStrangers`.
   - `OutlineListView::add_item(item, index)` clamps the index (`widgets/outline_list_view.hpp:99-101`, `.cpp:214-218`), while the base `ListView::add_item` refuses it and destroys the item (`widgets/list_view.hpp:134-136`, `.cpp:561`).
     - So the same call through a `ListView*` behaves differently: the override changes the contract of its base (Liskov substitution).
     - The class's list of differences (`widgets/outline_list_view.hpp:34-46`) does not mention it.
   - Fix: refuse as the base does. **behavior**.
 
-- [ ] 34. [widgets/outline_list_view.cpp:361] {P2} {Compatibility: **behavior**}
+- [x] 34. [widgets/outline_list_view.cpp:361] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #438 (`fix/api-p2-lists`): the selection is notified first, while both lists agree. Test `OutlineListViewTest.MakeEmptyNotifiesWhileBothListsAgree`.
   - `OutlineListView::make_empty` clears `full_list_` and `hidden_` before `ListView::make_empty()` notifies (`widgets/outline_list_view.cpp:361-365`). The hook therefore sees `full_list_count_items() == 0` while `count_items() > 0`.
     - Contrast: its own `take_item` deselects first and notifies at the end (`:993-1018`).
   - Fix: clear both lists after the base call, or notify at the end. **behavior** (only a hook that reads both counts notices).
 
-- [ ] 35. [widgets/list_view.cpp:1503] {P2} {Compatibility: **behavior**}
+- [x] 35. [widgets/list_view.cpp:1503] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #438 (`fix/api-p2-lists`): the old item comes back deselected. Test `ListViewTest.EveryChangeOfTheSelectionNotifiesOnceLast`.
   - `ListView::replace_item` returns the old item still selected: `do_replace_item` never deselects it (`widgets/list_view.cpp:1503-1545`).
     - Contrast: `remove_item` documents and returns a deselected item (`widgets/list_view.hpp:151`).
   - Fix: deselect before returning. **behavior**.
 
-- [ ] 36. [widgets/list_item.hpp:63] {P2} {Compatibility: **source**}
+- [x] 36. [widgets/list_item.hpp:63] {P2} {Compatibility: **source**}
+  - **Fix:** PR #438 (`fix/api-p2-lists`): the four setters are private, `ListView` and `OutlineListView` friends (**source**). Test `ListViewTest.TheTypeAndTheExceptedRangeLimitTheSelection`.
   - `ListItem` exposes `select()`, `deselect()`, `set_expanded()` and `set_outline_level()` publicly (`widgets/list_item.hpp:63-65`, `:107`, `:113`).
     - Calling them on an item in a list bypasses the list's `first_selected_` cache: `current_selection()` returns -1 while the item is drawn selected (`widgets/list_view.cpp:932`).
     - Contrast: `Row` in `ColumnListView` keeps these read-only (`widgets/column_list_view.hpp:159-162`).
   - Fix: make the setters private, with `ListView` and `OutlineListView` as friends. **source**: callers that set the state on a free item must use the list.
 
-- [ ] 37. [widgets/tab_view.cpp:510] {P2} {Compatibility: **behavior**}
+- [x] 37. [widgets/tab_view.cpp:510] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #438 (`fix/api-p2-lists`): an index out of range returns at once; `remove_tab` selects the next tab itself. Tests `TabViewTest.TabsAreAddedRemovedAndReplaced` and `RemovingTheSelectedFirstTabSelectsTheNextOne`.
   - `TabView::select(out of range)` is documented to "keep the selection" (`widgets/tab_view.hpp:189`), but it does more (`widgets/tab_view.cpp:510-536`, `:555-562`):
     - it re-runs deselect and select on the current tab and moves the focus tab;
     - with no selection, `set_focus_tab(-1)` wraps and focuses the last tab.
