@@ -29,10 +29,10 @@ NewGUI/
 │   ├── fuzz/                  # fuzz target scaffolding, corpora in fuzz/corpus/<target>/
 │   ├── cmake/                 # Ngui*.cmake, package configuration, API reference
 │   └── data/ docs/
-├── ngui_hey/                  # program package: ngui_hey/ngui_hey/ngui_hey.cpp
-├── ngui_replay/               # program package
-├── ngui_demo/                 # program package: the demo, with po/ and locale/
-├── ngui_bench/                # program package: the benchmarks of the CPU path
+├── ngui_hey/                  # program package: ngui_hey/ngui_hey/ngui_hey.cpp, README.md
+├── ngui_replay/               # program package, README.md
+├── ngui_demo/                 # program package: the demo, with po/, locale/ and README.md
+├── ngui_bench/                # program package: the benchmarks of the CPU path, README.md
 ├── docs/                      # project documents, ADRs, sources of the docs site
 └── build/<preset>/            # everything a build produces; ignored
 ```
