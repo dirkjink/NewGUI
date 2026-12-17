@@ -142,8 +142,8 @@ TEST(ImageRegistryTest, BackendResourcesFollowTheImage) {
   EXPECT_EQ(first.created, 1);
   EXPECT_EQ(first.last_width, 3);
   EXPECT_EQ(second.created, 1);
-  EXPECT_EQ(first.released, (std::vector<ImageHandle>{*a}));
-  EXPECT_EQ(second.released, (std::vector<ImageHandle>{*b}));
+  EXPECT_EQ(first.released, (std::vector<ImageHandle>{a.value_or(0)}));
+  EXPECT_EQ(second.released, (std::vector<ImageHandle>{b.value_or(0)}));
   EXPECT_EQ(registry.backend_image(image, first), std::nullopt);
 
   const ImageHandle other =
