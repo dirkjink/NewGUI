@@ -57,12 +57,10 @@ Bitmap::Bitmap(gfx::Rect bounds, ColorSpace color_space,
   const auto height = static_cast<std::int32_t>(height_f);
   const std::int32_t bpr = details::bytes_per_row(color_space, width);
   // NewGUI: only any_bytes_per_row stands for padded rows, as in
-  // import_bits(); another negative value is invalid (API consistency
-  // finding 41)
+  // import_bits(); another negative value is shorter than a row and invalid
+  // (API consistency finding 41)
   if (bytes_per_row == any_bytes_per_row) {
     bytes_per_row = bpr;
-  } else if (bytes_per_row < 0) {
-    return;
   } else if (bytes_per_row < details::raw_bytes_per_row(color_space, width)) {
     return;
   }

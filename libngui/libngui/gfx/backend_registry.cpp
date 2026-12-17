@@ -97,7 +97,7 @@ BackendRegistry::create_preferred(std::string_view preferred) const {
       named.has_value() && !named->empty()) {
     return create(*named);
   }
-  std::vector<std::string> candidates = names();
+  const std::vector<std::string> candidates = names();
   std::optional<Error> last;
   for (const std::string& name : candidates) {
     auto backend = create(name);

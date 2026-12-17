@@ -65,7 +65,9 @@ TEST(PaletteTest, AnUnknownRoleThrowsNothing) {
   //
   // Given
   Palette palette;
-  const auto beyond = static_cast<ColorRole>(ngui::look::color_role_count + 3);
+  const std::size_t beyond_index = ngui::look::color_role_count + 3;
+  // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange): on purpose
+  const auto beyond = static_cast<ColorRole>(beyond_index);
 
   // When / Then
 #ifdef NDEBUG

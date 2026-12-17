@@ -236,14 +236,15 @@ Palette Palette::with_accent(const gfx::Color& accent) const {
 gfx::Color Palette::get(ColorRole which) const {
   const auto index = static_cast<std::size_t>(which);
   assert(index < colors_.size() && "Palette::get() with an unknown role");
-  return index < colors_.size() ? colors_[index] : gfx::Color{};
+  // checked first, so .at() never throws
+  return index < colors_.size() ? colors_.at(index) : gfx::Color{};
 }
 
 void Palette::set(ColorRole which, const gfx::Color& color) {
   const auto index = static_cast<std::size_t>(which);
   assert(index < colors_.size() && "Palette::set() with an unknown role");
   if (index < colors_.size()) {
-    colors_[index] = color;
+    colors_.at(index) = color;
   }
 }
 
