@@ -122,7 +122,8 @@ TEST(AbstractLayoutTest, OwnedLayoutsActOnTheirViewNestedOnesOnThemselves) {
   // shows it. The nested layout keeps its own explicit sizes, composed
   // with its base sizes, and its own frame (set_frame() of a new frame
   // lays it out). A layout without base sizes of its own is 0 × 0 at
-  // least and prefers 0 × 0.
+  // least and prefers 0 × 0. A layout that was never laid out has an empty
+  // frame (API consistency finding 67: it was a 1 × 1 rectangle).
   // Why it matters: Haiku's layouts store their explicit data in their
   // view when they have one, so that the view and the layout agree; a
   // nested layout has nowhere else to keep it.
@@ -138,8 +139,10 @@ TEST(AbstractLayoutTest, OwnedLayoutsActOnTheirViewNestedOnesOnThemselves) {
   View bare_owner({0, 0, 10, 10}, "bare");
   auto* bare = dynamic_cast<BareLayout*>(
       bare_owner.set_layout(std::make_unique<BareLayout>()));
+  layout::GroupLayout loose(layout::Orientation::vertical, 0.0F);
 
   // When
+  const gfx::Rect never_laid_out = loose.frame();
   outer->set_explicit_min_size({120, 70});
   outer->set_explicit_preferred_size({150, 80});
   outer->set_explicit_alignment(left_top);
@@ -178,6 +181,7 @@ TEST(AbstractLayoutTest, OwnedLayoutsActOnTheirViewNestedOnesOnThemselves) {
   EXPECT_EQ(owner.explicit_min_size(), (gfx::Size{120, 70}));
   EXPECT_EQ(bare->min_size(), (gfx::Size{0, 0}));
   EXPECT_EQ(bare->preferred_size(), (gfx::Size{0, 0}));
+  EXPECT_TRUE(never_laid_out.is_empty());
 }
 
 TEST(AbstractLayoutTest, HidingANestedLayoutHidesWhatItHolds) {

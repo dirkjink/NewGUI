@@ -239,7 +239,8 @@ public:
 
 ### 6.2 Error behavior
 
-- Invalid input (NaN, negative widths, empty spans) causes the operation to be **discarded**. In debug builds there is also a warning. The behavior is deterministic and does not depend on the backend.
+- Invalid input (NaN, negative widths, too few points for a polygon) causes the operation to be **discarded** and counted (`discarded_operations()`). In debug builds there is also a warning. The behavior is deterministic and does not depend on the backend.
+- Empty input (an empty rectangle, an empty path, no lines) has no effect and is not counted; neither is a call after `finish()`, which does nothing.
 - The canvas throws no exceptions.
 
 ## 7. Clipping model

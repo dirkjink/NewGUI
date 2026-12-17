@@ -16,6 +16,7 @@
 
 #include <cmath>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <string_view>
@@ -176,7 +177,8 @@ TEST(SplitViewTest, ItemsAtAnIndexWeightsAndCollapsing) {
   // What is tested: SplitView::add_child() of a view and of a layout item
   // at an index; item_weight() and set_item_weight() of indices and items
   // in and out of range; is_collapsible() and set_collapsible() of single
-  // items and ranges past the end; is_item_collapsed() and
+  // items and ranges past the end, up to the largest int32;
+  // is_item_collapsed() and
   // set_item_collapsed() of a valid and an invalid index; all on a laid
   // out vertical split view of 100 × 300.
   // Success criteria: The items are in index order (c, a, item, b);
@@ -216,6 +218,9 @@ TEST(SplitViewTest, ItemsAtAnIndexWeightsAndCollapsing) {
   split.set_collapsible(false);
   split.set_collapsible(3, 10, true);
   split.set_collapsible(-2, 0, true);
+  // the end of the int32 range: the counter overflowed before (API
+  // consistency finding 66)
+  split.set_collapsible(4, std::numeric_limits<std::int32_t>::max(), true);
   const bool collapsible_first = split.is_collapsible(0);
   const bool collapsible_second = split.is_collapsible(1);
   const bool collapsible_last = split.is_collapsible(4);

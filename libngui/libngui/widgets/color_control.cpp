@@ -350,6 +350,10 @@ void ColorControl::layout_view() {
 }
 
 void ColorControl::set_value(std::int32_t value) {
+  // NewGUI: only the color's bytes, as ColorWell keeps them (API
+  // consistency finding 72)
+  value = static_cast<std::int32_t>(static_cast<std::uint32_t>(value) &
+                                    0xFFFFFF00U);
   const Rgb c1 = from_value(this->value());
   Rgb c2 = from_value(value);
 

@@ -44,10 +44,12 @@ namespace ngui::gfx {
 ///   (specification 7). While the clip is empty, drawing operations are
 ///   dropped.
 /// - **Invalid input** (NaN or infinity, negative widths, invalid paints,
-///   too few points, an empty span, an image handle 0 …) drops the
+///   too few points for a polygon, an image handle 0 …) drops the
 ///   operation, deterministically on every backend (specification 6.2); in
-///   debug builds with a warning on stderr. Operations on empty rectangles
-///   have no effect and are dropped as well (specification 4.1).
+///   debug builds with a warning on stderr. Empty input (an empty rectangle,
+///   an empty Path, no lines) has no effect and is dropped as well, without
+///   counting as invalid (specification 4.1). After finish(), every call does
+///   nothing and counts nothing.
 /// - **Recording:** coordinates are stored translated, gradients included;
 ///   rounded rectangles are stored normalized (RRect::normalized()), so that
 ///   every backend draws the same radii.
@@ -165,8 +167,8 @@ class LIBNGUI_EXPORT Canvas {
   void stroke_arc(const Rect& oval, float start_deg, float sweep_deg,
                   const Paint& paint);
   /// Independent lines, each with its color (rule A3).
-  /// \param lines The lines, their points in the current coordinates; an
-  /// empty span drops the operation.
+  /// \param lines The lines, their points in the current coordinates; none
+  /// draw nothing.
   /// \param width Stroke width of every line, in logical pixels; not negative.
   /// \param cap End cap of every line.
   void draw_lines(std::span<const Line> lines, float width, Paint::Cap cap);
@@ -202,7 +204,7 @@ class LIBNGUI_EXPORT Canvas {
   DisplayListRef finish();
 
   /// How many operations were dropped as invalid so far; operations on empty
-  /// rectangles or under an empty clip do not count.
+  /// input, under an empty clip or after finish() do not count.
   /// \return The number of operations dropped as invalid.
   [[nodiscard]] std::uint32_t discarded_operations() const;
 

@@ -41,8 +41,9 @@ struct LIBNGUI_EXPORT Paint {
 
   /// Solid color; ignored if #gradient is set.
   Color color = {0, 0, 0, 1};
-  /// If set, used instead of #color; ignored by draw_lines, draw_image and
-  /// draw_glyph_run.
+  /// If set, used instead of #color; ignored by Canvas::draw_glyph_run().
+  /// (Canvas::draw_lines() and draw_image() take no Paint: lines carry their
+  /// colors, an image its pixels.)
   std::optional<LinearGradient> gradient = std::nullopt;
   /// Width of strokes in logical pixels.
   float stroke_width = 1.0F;

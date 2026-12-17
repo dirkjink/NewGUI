@@ -10,9 +10,11 @@
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
+#include <libngui/widgets/button.hpp>
 #include <libngui/widgets/check_box.hpp>
 #include <libngui/widgets/control.hpp>
 #include <libngui/widgets/radio_button.hpp>
+#include <libngui/widgets/switch.hpp>
 
 #include <cstdint>
 #include <memory>
@@ -105,6 +107,52 @@ TEST(CheckBoxTest, ANewLookRestoresTheHeightOfItsFrame) {
   // Then
   EXPECT_EQ(after, (gfx::Rect{0, 0, 100, 20}));
   EXPECT_EQ(box.bounds(), after);
+}
+
+TEST(RadioButtonTest, TwoStateControlsStoreOnOrOff) {
+  // What is tested: set_value(7) and set_value(-1) on a button, a radio
+  //   button, a switch and a check box, then set_value(widgets::control_off).
+  // Success criteria: Each of them stores widgets::control_on for 7 and -1 and
+  //   widgets::control_off for widgets::control_off; the check box keeps its
+  //   third state widgets::control_partially_on.
+  // Why it matters: A check box and a switch normalized their values while
+  //   a button and a radio button stored any value, so value() ==
+  //   widgets::control_on was false for a control that was on (API consistency
+  //   finding 72).
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::Button button("button", "Button", nullptr);
+  widgets::RadioButton radio("Radio", nullptr);
+  widgets::Switch toggle("switch", "Switch", nullptr);
+  widgets::CheckBox check("Check");
+  const std::vector<widgets::Control*> controls = {&button, &radio, &toggle,
+                                                   &check};
+  std::vector<std::int32_t> sevens;
+  std::vector<std::int32_t> negatives;
+  std::vector<std::int32_t> offs;
+
+  // When
+  for (widgets::Control* control : controls) {
+    control->set_value(7);
+    sevens.push_back(control->value());
+    control->set_value(widgets::control_off);
+    control->set_value(-1);
+    negatives.push_back(control->value());
+    control->set_value(widgets::control_off);
+    offs.push_back(control->value());
+  }
+  check.set_value(widgets::control_partially_on);
+  const std::int32_t partial = check.value();
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  const std::vector<std::int32_t> on(4, widgets::control_on);
+  EXPECT_EQ(sevens, on);
+  EXPECT_EQ(negatives, on);
+  EXPECT_EQ(offs, std::vector<std::int32_t>(4, widgets::control_off));
+  EXPECT_EQ(partial, widgets::control_partially_on);
 }
 
 TEST(RadioButtonTest, StrayEventsAndKeysWhileOnChangeNothing) {

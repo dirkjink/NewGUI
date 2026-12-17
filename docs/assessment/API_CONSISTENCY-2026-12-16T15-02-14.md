@@ -686,7 +686,8 @@ Some findings compare classes of several subsystems and are listed more than onc
   - The `get_*_icon` functions take `Bitmap*`, while `VectorIconRenderer::render` takes `Bitmap&`.
   - Fix: pass the codes through (**behavior**); `Bitmap&` (**source**).
 
-- [ ] 64. [gfx/canvas.cpp:144] {P3} {Compatibility: **behavior**}
+- [x] 64. [gfx/canvas.cpp:144] {P3} {Compatibility: **behavior**}
+  - **Fix:** PR #441 (`fix/api-p3-small`): one rule: empty input (an empty rectangle or `Path`, no lines) has no effect and counts nothing; after `finish()` every call, `translate()` included, does nothing and counts nothing. Specification 6.2 and `Paint`'s documentation corrected. Tests `CanvasTest.InvalidInputIsDropped`, `EmptyRectanglesHaveNoEffect`, `ClipsAndStateAreCheckedToo`.
   - `Canvas`:
     - `translate()` is the only state operation without the `builder_ == nullptr` check (`gfx/canvas.cpp:144`), so after `finish()` it still counts discards;
     - an empty span (`draw_lines`) counts as invalid, but an empty `Path` is dropped without counting;
@@ -701,16 +702,19 @@ Some findings compare classes of several subsystems and are listed more than onc
   - `GroupLayout::item_weight` and `SplitView::item_weight` return 0 for an index out of range, while `GridLayout::column_weight` and `row_weight` return 1, the default weight.
   - Fix: use the layout in `View::resize_to_preferred`; return one value for a weight out of range. **behavior**.
 
-- [ ] 66. [layout/split_layout.cpp:284] {P3} {✔} {Compatibility: **none**}
+- [x] 66. [layout/split_layout.cpp:284] {P3} {✔} {Compatibility: **none**}
+  - **Fix:** PR #441 (`fix/api-p3-small`): both clamp first. Tests `SplitViewTest.ItemsAtAnIndexWeightsAndCollapsing` (up to `INT32_MAX`) and `TextLayoutTest.TheCaretMovesByGraphemes` (`SIZE_MAX`).
   - `SplitView::set_collapsible(first, last, bool)` loops `for (i = first; i <= last; i++)` (`layout/split_layout.cpp:282-289`). With `last == INT32_MAX` the counter overflows, which is undefined behavior, and huge ranges run billions of empty iterations. The documentation says that indices out of range "are skipped".
   - `TextLayout::next_boundary` does not clamp `offset`, while `previous_boundary` and every other method that takes an offset do (`text/text_layout.cpp:392-400` vs `:402-411`). Only `offset == SIZE_MAX` matters: `offset + 1` wraps to 0 and the first boundary is returned.
   - Fix: clamp the range or the offset to the item count or text length first. **none**.
 
-- [ ] 67. [layout/abstract_layout.cpp:90] {P3} {✔} {Compatibility: **none**}
+- [x] 67. [layout/abstract_layout.cpp:90] {P3} {✔} {Compatibility: **none**}
+  - **Fix:** PR #441 (`fix/api-p3-small`): `{0, 0, 0, 0}`. Test `AbstractLayoutTest.OwnedLayoutsActOnTheirViewNestedOnesOnThemselves`.
   - There are two frames for "not laid out yet": `AbstractLayout`'s `DataProxy` starts with `{-1, -1, 0, 0}`, which is a *valid* 1×1 rectangle in half-open terms (`layout/abstract_layout.cpp:90`). It is probably an unconverted copy of Haiku's inclusive "invalid" rectangle (N2.1 asks for every inclusive calculation to be checked). `SpaceLayoutItem` starts with `{0, 0, 0, 0}`.
   - Fix: `{0, 0, 0, 0}` or an explicitly empty rectangle. **none**.
 
-- [ ] 68. [autolock.hpp:17] {P3} {Compatibility: **none**}
+- [x] 68. [autolock.hpp:17] {P3} {Compatibility: **none**}
+  - **Fix:** PR #441 (`fix/api-p3-small`): the documentation corrected: a `Locker` always locks; a `Looper` refuses only another thread (ADR-138, #435). The `bool` results stay for `Autolock` and Haiku code (**none**).
   - The documentation promises a failure that cannot happen: `autolock.hpp:17` says that locking "may fail" with loopers, and `Clipboard::lock` documents a `false` result, but `Locker::lock()`, and with it `Looper::lock`, always returns `true`.
   - Fix: correct the documentation, or remove the `bool` result (**source**).
 
@@ -736,14 +740,16 @@ Some findings compare classes of several subsystems and are listed more than onc
   - `ListView::sort_items` takes a function pointer `int (*)(const ListItem*, const ListItem*)` (`widgets/list_view.hpp:347`), against N2.6 (`std::function` for callbacks).
   - Fix: return values or structs; `std::function` or a template. **source**.
 
-- [ ] 72. [widgets/check_box.cpp:229] {P3} {Compatibility: **behavior**}
+- [x] 72. [widgets/check_box.cpp:229] {P3} {Compatibility: **behavior**}
+  - **Fix:** PR #441 (`fix/api-p3-small`): `Button` and `RadioButton` store `control_on` for any value but `control_off`, as `Switch`; `ColorControl` clears the low byte, as `ColorWell`. Tests `RadioButtonTest.TwoStateControlsStoreOnOrOff`, `ColorControlTest.TheValueIsThePackedColor`.
   - Value normalization differs:
     - `CheckBox` maps unknown values to "on" (`widgets/check_box.cpp:229`), and `Switch` maps any non-zero value to "on" (`widgets/switch.cpp:160`);
     - `RadioButton` (`widgets/radio_button.cpp:136`) and `Button` store any value;
     - `ColorWell` masks the low byte (`widgets/color_well.cpp:160`), while `ColorControl` stores the value raw (`:377`).
   - Fix: normalize in every two-state control. **behavior**.
 
-- [ ] 73. [application.cpp:1056] {P3} {Compatibility: **none**}
+- [x] 73. [application.cpp:1056] {P3} {Compatibility: **none**}
+  - **Fix:** PR #441 (`fix/api-p3-small`): confirmed: Haiku's `BApplication::ResolveSpecifier()` passes 0 too (`Application.cpp:741`), so the application always compares the commands of its own entries. Kept and commented (**none**).
   - Scripting: `Application::resolve_specifier` passes the index 0 to `find_match` (`application.cpp:1056`), while `Looper` passes the real index. Haiku does the same, so this is probably intended (unverified). Kept for completeness; no fix proposed until it is confirmed.
 
 - [ ] 74. [widgets/tab_view.hpp] {P3} {Compatibility: **source**}
