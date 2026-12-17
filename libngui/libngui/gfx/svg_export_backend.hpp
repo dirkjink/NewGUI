@@ -58,9 +58,9 @@ class LIBNGUI_EXPORT SvgExportBackend final : public ExportBackend {
   /// \return Nothing on success; ErrorCode::invalid_argument for empty or
   /// non-finite \a bounds or a scale that is not positive and finite,
   /// ErrorCode::io_error if \a out fails.
-  std::expected<void, Error> write(const DisplayList& list, const Rect& bounds,
-                                   std::ostream& out,
-                                   const ExportOptions& options) override;
+  [[nodiscard]] std::expected<void, Error> write(
+      const DisplayList& list, const Rect& bounds, std::ostream& out,
+      const ExportOptions& options) override;
 
  private:
   const text::TextSystem* text_;
@@ -74,8 +74,7 @@ class LIBNGUI_EXPORT SvgExportBackend final : public ExportBackend {
 /// \param text The text system for glyphs, or nullptr for the default.
 /// \return The SVG document; ErrorCode::invalid_argument for empty bounds or
 /// a scale that is not positive.
-LIBNGUI_EXPORT
-std::expected<std::string, Error> export_svg(
+[[nodiscard]] LIBNGUI_EXPORT std::expected<std::string, Error> export_svg(
     const DisplayList& list, const Rect& bounds,
     const ExportOptions& options = {}, const text::TextSystem* text = nullptr);
 

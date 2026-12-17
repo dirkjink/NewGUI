@@ -117,7 +117,8 @@ class LIBNGUI_TESTKIT_EXPORT ViewRef {
   /// view is gone.
   /// \return Nothing on success; ErrorCode::not_found for an empty reference or
   /// a view that is gone, or the error of reaching the window's thread.
-  std::expected<void, Error> run(const std::function<void(View&)>& work) const;
+  [[nodiscard]] std::expected<void, Error> run(
+      const std::function<void(View&)>& work) const;
 
   /// \a work's result for the view as a \a T, on its window's thread; nullopt
   /// if it is gone or no \a T.
@@ -274,14 +275,14 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
   /// clock).
   /// \return Nothing once idle; ErrorCode::timed_out with a report of what is
   /// busy, or the error of init_check().
-  std::expected<void, Error> wait_for_idle(
+  [[nodiscard]] std::expected<void, Error> wait_for_idle(
       std::chrono::milliseconds timeout = default_timeout);
   /// Moves the TestEnvironment's clock forward (its timers run) and waits until
   /// idle; invalid_argument without a ManualClock.
   /// \param duration How far to move the clock, in microseconds.
   /// \return Nothing on success; ErrorCode::invalid_argument if
   /// Clock::get_default() is no ManualClock, or the error of wait_for_idle().
-  std::expected<void, Error> advance(Clock::Time duration);
+  [[nodiscard]] std::expected<void, Error> advance(Clock::Time duration);
 
   /// The first window with \a title, after waiting until idle; invalid if there
   /// is none.
@@ -303,9 +304,9 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
   /// \param clicks The click count: 2 for a double click.
   /// \return Nothing on success; ErrorCode::not_found if the view or its window
   /// is gone, the error of wait_for_idle(), or the error of sending an event.
-  std::expected<void, Error> click(const ViewRef& view,
-                                   std::int32_t buttons = 1,
-                                   std::int32_t clicks = 1);
+  [[nodiscard]] std::expected<void, Error> click(const ViewRef& view,
+                                                 std::int32_t buttons = 1,
+                                                 std::int32_t clicks = 1);
   /// A click at \a where in \a window (a popup's own coordinates for a popup).
   /// A press that closes the window (a button that acts on the press) is a
   /// success: its release goes nowhere, as on a window system.
@@ -317,10 +318,9 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
   /// \param clicks The click count: 2 for a double click.
   /// \return Nothing on success; ErrorCode::not_found if the window is gone, or
   /// the error of sending an event.
-  static std::expected<void, Error> click_at(const WindowRef& window,
-                                             gfx::Point where,
-                                             std::int32_t buttons = 1,
-                                             std::int32_t clicks = 1);
+  [[nodiscard]] static std::expected<void, Error> click_at(
+      const WindowRef& window, gfx::Point where, std::int32_t buttons = 1,
+      std::int32_t clicks = 1);
   /// Presses at \a from, moves in \a steps to \a to, releases. A press that
   /// closes the window is a success: the moves and the release go nowhere.
   /// \param window The window or popup to drag in; a window that is no popup is
@@ -331,9 +331,10 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
   /// \param steps The number of mouse moves from \a from to \a to; at least 1.
   /// \return Nothing on success; ErrorCode::not_found if the window is gone, or
   /// the error of sending an event.
-  static std::expected<void, Error> drag(const WindowRef& window,
-                                         gfx::Point from, gfx::Point to,
-                                         std::int32_t steps = 4);
+  [[nodiscard]] static std::expected<void, Error> drag(const WindowRef& window,
+                                                       gfx::Point from,
+                                                       gfx::Point to,
+                                                       std::int32_t steps = 4);
   /// Turns the mouse wheel over \a view (positive \a dy scrolls down, as Haiku
   /// counts).
   /// \param view The view the mouse is moved over first.
@@ -342,17 +343,19 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
   /// scrolls down.
   /// \return Nothing on success; ErrorCode::not_found if the view is gone, the
   /// error of wait_for_idle(), or the error of sending an event.
-  std::expected<void, Error> scroll(const ViewRef& view, float dx, float dy);
+  [[nodiscard]] std::expected<void, Error> scroll(const ViewRef& view, float dx,
+                                                  float dy);
   /// Clicks into \a view, then types \a text.
   /// \param view The view to click into.
   /// \param text The text to type, UTF-8.
   /// \return Nothing on success; the error of click() or of typing.
-  std::expected<void, Error> type(const ViewRef& view, std::string_view text);
+  [[nodiscard]] std::expected<void, Error> type(const ViewRef& view,
+                                                std::string_view text);
   /// Types \a text into the active window, one key per character (UTF-8).
   /// \param text The text to type, UTF-8.
   /// \return Nothing on success; ErrorCode::not_found without an active window,
   /// or the error of sending a key.
-  std::expected<void, Error> type(std::string_view text);
+  [[nodiscard]] std::expected<void, Error> type(std::string_view text);
   /// Presses and releases a key of InterfaceDefs.h's keys (keys::tab,
   /// keys::enter, an arrow, ...) or a character, with \a modifiers, in the
   /// active window. A key that closes the window as it goes down (Escape in
@@ -361,7 +364,8 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
   /// \param modifiers The modifier keys held down.
   /// \return Nothing on success; ErrorCode::not_found without an active window,
   /// or the error of sending the key.
-  std::expected<void, Error> key(char key, ModifierFlags modifiers = {});
+  [[nodiscard]] std::expected<void, Error> key(char key,
+                                               ModifierFlags modifiers = {});
   /// Asks the view \a node of \a window's accessibility tree to do \a action,
   /// as assistive technology does (accessible_action with the items of
   /// \a data), and waits until idle: the view's answer, not_found if there is
@@ -373,7 +377,7 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
   /// and "action" fields are replaced.
   /// \return The view's answer; ErrorCode::not_found if there is no such node,
   /// or the error of wait_for_idle() or of sending.
-  std::expected<void, Error> perform_accessible_action(
+  [[nodiscard]] std::expected<void, Error> perform_accessible_action(
       const WindowRef& window, std::uint64_t node,
       accessibility::AccessibleAction action, const Message& data = Message());
   /// Plays \a recording back (specification 20.8): makes its look current, then
@@ -389,7 +393,8 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
   /// \return Nothing on success; ErrorCode::not_found or
   /// ErrorCode::invalid_argument as above, the error of making the look
   /// current, of sending an event, or of wait_for_idle().
-  std::expected<void, Error> replay(const remote::Recording& recording);
+  [[nodiscard]] std::expected<void, Error> replay(
+      const remote::Recording& recording);
 
  private:
   friend class WindowRef;
@@ -406,19 +411,18 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
     gfx::Point content_offset{};
   };
   static InputTarget input_target(const platform::HeadlessWindow& window);
-  static std::expected<void, Error> send_event(const InputTarget& target,
-                                               const Message& message);
-  static std::expected<void, Error> send_key(const InputTarget& target,
-                                             std::string_view bytes,
-                                             ModifierFlags modifiers);
-  std::expected<void, Error> replay_event(
+  [[nodiscard]] static std::expected<void, Error> send_event(
+      const InputTarget& target, const Message& message);
+  [[nodiscard]] static std::expected<void, Error> send_key(
+      const InputTarget& target, std::string_view bytes,
+      ModifierFlags modifiers);
+  [[nodiscard]] std::expected<void, Error> replay_event(
       const remote::RecordedEvent& event,
       const std::vector<std::uint64_t>& start_serials,
       std::uint64_t first_new_serial);
-  static std::expected<void, Error> mouse(const InputTarget& target,
-                                          std::uint32_t what, gfx::Point where,
-                                          std::int32_t buttons,
-                                          std::int32_t clicks);
+  [[nodiscard]] static std::expected<void, Error> mouse(
+      const InputTarget& target, std::uint32_t what, gfx::Point where,
+      std::int32_t buttons, std::int32_t clicks);
   [[nodiscard]] std::string report() const;
 
   Application& app_;

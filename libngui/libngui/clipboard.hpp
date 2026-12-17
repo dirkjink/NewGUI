@@ -72,12 +72,12 @@ class LIBNGUI_EXPORT Clipboard {
   /// Empties data(); while locked.
   /// \return Nothing on success, or ErrorCode::invalid_argument if the
   /// clipboard is not locked.
-  std::expected<void, Error> clear();
+  [[nodiscard]] std::expected<void, Error> clear();
   /// Publishes data(); while locked.
   /// \return Nothing on success; ErrorCode::invalid_argument if the clipboard
   /// is not locked, or the platform's error if setting the system clipboard
   /// failed.
-  std::expected<void, Error> commit();
+  [[nodiscard]] std::expected<void, Error> commit();
   /// As commit(); with \a fail_if_changed it fails (invalid_argument) if the
   /// content changed since it was fetched.
   /// \param fail_if_changed Whether to fail if another commit to a clipboard of
@@ -85,11 +85,11 @@ class LIBNGUI_EXPORT Clipboard {
   /// \return Nothing on success; ErrorCode::invalid_argument if the clipboard
   /// is not locked or, with \a fail_if_changed, the content changed; or the
   /// platform's error if setting the system clipboard failed.
-  std::expected<void, Error> commit(bool fail_if_changed);
+  [[nodiscard]] std::expected<void, Error> commit(bool fail_if_changed);
   /// Fetches the content again, dropping changes.
   /// \return Nothing on success, or ErrorCode::invalid_argument if the
   /// clipboard is not locked.
-  std::expected<void, Error> revert();
+  [[nodiscard]] std::expected<void, Error> revert();
 
   /// The content; nullptr unless locked.
   /// \return The clipboard's message, owned by the clipboard; nullptr unless
@@ -105,7 +105,7 @@ class LIBNGUI_EXPORT Clipboard {
   struct Store;
 
   void download_from_system();
-  std::expected<void, Error> upload_to_system();
+  [[nodiscard]] std::expected<void, Error> upload_to_system();
 
   std::string name_;
   std::shared_ptr<Store> store_;

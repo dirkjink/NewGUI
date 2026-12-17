@@ -67,8 +67,8 @@ class LIBNGUI_EXPORT OptionControl : public Control {
   /// \param name The option's name, shown to the user.
   /// \param value The value the control takes when the option is chosen.
   /// \return Nothing on success; the error of add_option_at() otherwise.
-  std::expected<void, Error> add_option(std::string_view name,
-                                        std::int32_t value);
+  [[nodiscard]] std::expected<void, Error> add_option(std::string_view name,
+                                                      std::int32_t value);
   /// The option at \a index; false if there is none.
   /// \param index The option's index, from 0.
   /// \param name Receives the option's name, valid until the option changes;
@@ -90,9 +90,8 @@ class LIBNGUI_EXPORT OptionControl : public Control {
   /// \param index Where to insert the option, from 0 to count_options().
   /// \return Nothing on success; ErrorCode::out_of_range if \a index is outside
   /// 0 to count_options(), or another error if the option cannot be added.
-  virtual std::expected<void, Error> add_option_at(std::string_view name,
-                                                   std::int32_t value,
-                                                   std::int32_t index) = 0;
+  [[nodiscard]] virtual std::expected<void, Error> add_option_at(
+      std::string_view name, std::int32_t value, std::int32_t index) = 0;
   /// The index of the chosen option, -1 if none.
   /// \param name Receives the chosen option's name, valid until the option
   /// changes; may be nullptr.
@@ -106,20 +105,23 @@ class LIBNGUI_EXPORT OptionControl : public Control {
   /// \param value The value of the option to choose.
   /// \return Nothing on success; ErrorCode::not_found if no option has
   /// \a value.
-  virtual std::expected<void, Error> select_option_for(std::int32_t value);
+  [[nodiscard]] virtual std::expected<void, Error> select_option_for(
+      std::int32_t value);
   /// Chooses the option named \a name; not_found if there is none.
   /// \param name The name of the option to choose; the first option with that
   /// name is chosen.
   /// \return Nothing on success; ErrorCode::not_found if no option is named
   /// \a name.
-  virtual std::expected<void, Error> select_option_for(std::string_view name);
+  [[nodiscard]] virtual std::expected<void, Error> select_option_for(
+      std::string_view name);
 
  protected:
   /// option_control_value with \a value as "be:value".
   /// \param value The option's value.
   /// \return The new message, owned by the caller; nullptr if the value cannot
   /// be added.
-  static std::unique_ptr<Message> make_value_message(std::int32_t value);
+  [[nodiscard]] static std::unique_ptr<Message> make_value_message(
+      std::int32_t value);
 };
 
 }  // namespace ngui::widgets

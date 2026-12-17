@@ -54,8 +54,8 @@ namespace ngui::remote {
 /// \return The directory; ErrorCode::invalid_argument if it is not private to
 /// the user, ErrorCode::io_error if it cannot be made, on Windows
 /// ErrorCode::not_found without %LOCALAPPDATA%.
-LIBNGUI_EXPORT
-std::expected<std::filesystem::path, Error> default_directory();
+[[nodiscard]] LIBNGUI_EXPORT std::expected<std::filesystem::path, Error>
+default_directory();
 
 /// The first request on a connection: its string "token" is the application's,
 /// read from token_path().
@@ -128,7 +128,7 @@ class LIBNGUI_EXPORT Client {
   /// ErrorCode::invalid_argument or ErrorCode::timed_out as above,
   /// ErrorCode::bad_data if the application answers with something else
   /// than remote_welcome, ErrorCode::io_error if the socket fails.
-  static std::expected<Client, Error> connect(
+  [[nodiscard]] static std::expected<Client, Error> connect(
       const std::filesystem::path& path,
       std::chrono::milliseconds timeout = std::chrono::seconds(10));
   /// Sends \a message and waits for the reply; timed_out after \a timeout (a
@@ -139,7 +139,7 @@ class LIBNGUI_EXPORT Client {
   /// \param timeout The time to wait for the reply; negative for no limit.
   /// \return The application's reply; ErrorCode::timed_out or
   /// ErrorCode::not_found as above.
-  std::expected<Message, Error> send(
+  [[nodiscard]] std::expected<Message, Error> send(
       const Message& message,
       std::chrono::milliseconds timeout = std::chrono::seconds(10));
 

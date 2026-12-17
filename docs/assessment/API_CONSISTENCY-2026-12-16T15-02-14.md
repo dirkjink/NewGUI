@@ -766,7 +766,8 @@ Some findings compare classes of several subsystems and are listed more than onc
 
 ### 🟢 P4 – cosmetic
 
-- [ ] 77. [.clang-tidy:73] {P4} {✔} {Compatibility: **warnings**}
+- [x] 77. [.clang-tidy:73] {P4} {✔} {Compatibility: **warnings**}
+  - **Fix:** PR #440 (`fix/api-nodiscard`): D1 (a) as ADR-137: 435 more declarations of the library's headers carry `[[nodiscard]]`, every `std::expected` and `std::unique_ptr` result, overrides included; the `.clang-tidy` comment and `CONVENTION.md` say so. The Linux builds (GCC and Clang) found one caller that discarded a result, a test.
   - `[[nodiscard]]` contradicts itself:
     - `.clang-tidy:73-76` says the API deliberately does not declare `[[nodiscard]]` on `std::expected` ("as Haiku discards a status_t");
     - `CONVENTION.md:549` asks for it "on functions whose result must not be ignored (error codes, factory functions)";

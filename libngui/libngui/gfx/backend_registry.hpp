@@ -70,8 +70,8 @@ class LIBNGUI_EXPORT BackendRegistry {
   /// \return The new backend, owned by the caller; ErrorCode::not_found if no
   /// backend is registered as \a name, ErrorCode::not_supported if its factory
   /// returned nullptr.
-  std::expected<std::unique_ptr<extension::Backend>, Error> create(
-      std::string_view name) const;
+  [[nodiscard]] std::expected<std::unique_ptr<extension::Backend>, Error>
+  create(std::string_view name) const;
   /// The backend \a preferred if it is registered (for a setting); without one,
   /// the backend the environment variable NGUI_BACKEND names if it is
   /// registered; otherwise the one with the highest priority.
@@ -81,8 +81,8 @@ class LIBNGUI_EXPORT BackendRegistry {
   /// \return The new backend, owned by the caller; ErrorCode::not_found if no
   /// backend is registered at all, ErrorCode::not_supported if the chosen
   /// backend's factory returned nullptr.
-  std::expected<std::unique_ptr<extension::Backend>, Error> create_preferred(
-      std::string_view preferred) const;
+  [[nodiscard]] std::expected<std::unique_ptr<extension::Backend>, Error>
+  create_preferred(std::string_view preferred) const;
 
  private:
   struct LIBNGUI_EXPORT Entry {

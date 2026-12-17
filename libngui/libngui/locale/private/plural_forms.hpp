@@ -33,7 +33,8 @@ class PluralForms {
   /// The rule of a "Plural-Forms" value ("nplurals=2; plural=(n != 1);");
   /// bad_data for a broken one: no or too many forms, a formula that is not
   /// one, nested more than 64 levels or longer than 512 parts.
-  static std::expected<PluralForms, Error> parse(std::string_view header);
+  [[nodiscard]] static std::expected<PluralForms, Error> parse(
+      std::string_view header);
 
   /// The number of forms.
   [[nodiscard]] std::size_t count() const;

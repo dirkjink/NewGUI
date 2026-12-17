@@ -173,7 +173,7 @@ class LIBNGUI_EXPORT ColorControl : public Control {
   /// \return Nothing on success; ErrorCode::not_supported for set_value while
   /// disabled, ErrorCode::invalid_argument for a missing or malformed
   /// "value", otherwise the result of Control::perform_accessible_action().
-  std::expected<void, Error> perform_accessible_action(
+  [[nodiscard]] std::expected<void, Error> perform_accessible_action(
       accessibility::AccessibleAction action, const Message& data) override;
 
  private:

@@ -66,12 +66,12 @@ class LIBNGUI_EXPORT MessageRunner {
   /// \return Nothing on success; ErrorCode::invalid_argument for an interval of
   /// 0
   /// or less, or if init_check() fails.
-  std::expected<void, Error> set_interval(Clock::Time interval);
+  [[nodiscard]] std::expected<void, Error> set_interval(Clock::Time interval);
   /// How many messages are still to be sent; -1 for no limit, 0 stops.
   /// \param count The messages still to be sent; -1 for no limit, 0 stops.
   /// \return Nothing on success; ErrorCode::invalid_argument for a count below
   /// -1, or if init_check() fails.
-  std::expected<void, Error> set_count(std::int32_t count);
+  [[nodiscard]] std::expected<void, Error> set_count(std::int32_t count);
   /// The interval.
   /// \return The time between two messages, in microseconds.
   [[nodiscard]] Clock::Time interval() const;
@@ -92,11 +92,9 @@ class LIBNGUI_EXPORT MessageRunner {
   /// \return Nothing if sending started; ErrorCode::invalid_argument for a
   /// count
   /// below 1, an interval of 0 or less, or an invalid target.
-  static std::expected<void, Error> start_sending(Messenger target,
-                                                  const Message& message,
-                                                  Clock::Time interval,
-                                                  std::int32_t count,
-                                                  Clock* clock = nullptr);
+  [[nodiscard]] static std::expected<void, Error> start_sending(
+      Messenger target, const Message& message, Clock::Time interval,
+      std::int32_t count, Clock* clock = nullptr);
 
  private:
   struct State;

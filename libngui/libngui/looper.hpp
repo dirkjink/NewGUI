@@ -76,7 +76,8 @@ class LIBNGUI_EXPORT Looper : public Handler {
   /// \return A messenger that targets the looper; ErrorCode::invalid_argument
   /// for nullptr or a looper that runs already, ErrorCode::out_of_memory if no
   /// thread can be started.
-  static std::expected<Messenger, Error> run(std::unique_ptr<Looper> looper);
+  [[nodiscard]] static std::expected<Messenger, Error> run(
+      std::unique_ptr<Looper> looper);
 
   /// Ends the loop after the current message; queued messages are dropped. On
   /// the looper's thread. An override calls this one.
@@ -112,12 +113,13 @@ class LIBNGUI_EXPORT Looper : public Handler {
   /// \param data The message to add the "suites" and "messages" fields to.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a data is
   /// nullptr, or the error of adding a field.
-  std::expected<void, Error> get_supported_suites(Message* data) override;
+  [[nodiscard]] std::expected<void, Error> get_supported_suites(
+      Message* data) override;
 
   /// Queues a message for the preferred handler.
   /// \param command The `what` of the message to queue.
   /// \return Nothing on success, or the error of queuing the message.
-  std::expected<void, Error> post_message(std::uint32_t command);
+  [[nodiscard]] std::expected<void, Error> post_message(std::uint32_t command);
   /// Queues a copy for \a handler (nullptr: the preferred one);
   /// invalid_argument if \a handler is in another looper.
   /// \param message The message to queue; a copy is queued.
@@ -127,9 +129,9 @@ class LIBNGUI_EXPORT Looper : public Handler {
   /// none.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a handler is
   /// in another looper, otherwise the error of queuing the message.
-  std::expected<void, Error> post_message(const Message& message,
-                                          Handler* handler = nullptr,
-                                          Handler* reply_to = nullptr);
+  [[nodiscard]] std::expected<void, Error> post_message(
+      const Message& message, Handler* handler = nullptr,
+      Handler* reply_to = nullptr);
 
   /// Adds \a handler, not owned; its next handler becomes this looper.
   /// \param handler The handler to add; not owned, must stay alive while it is
@@ -176,7 +178,8 @@ class LIBNGUI_EXPORT Looper : public Handler {
   /// \param filter The common filter to remove.
   /// \return The filter, owned by the caller now; nullptr if it is not a common
   /// filter of this looper.
-  std::unique_ptr<MessageFilter> remove_common_filter(MessageFilter* filter);
+  [[nodiscard]] std::unique_ptr<MessageFilter> remove_common_filter(
+      MessageFilter* filter);
   /// The common filters, in order.
   /// \return The common filters in the order they run, owned by the looper;
   /// empty for none.
@@ -189,7 +192,7 @@ class LIBNGUI_EXPORT Looper : public Handler {
   /// Takes the current message, e.g. to reply later.
   /// \return The message being dispatched, owned by the caller now; nullptr
   /// between messages or if it was detached already.
-  std::unique_ptr<Message> detach_current_message();
+  [[nodiscard]] std::unique_ptr<Message> detach_current_message();
 
   /// Locks it recursively; on its own thread.
   /// \return true once the calling thread holds the lock.

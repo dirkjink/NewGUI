@@ -62,8 +62,8 @@ class LIBNGUI_EXPORT Messenger {
   /// \param looper The target looper, not owned; nullptr for the looper of
   /// \a handler.
   /// \return Nothing on success; ErrorCode::invalid_argument as above.
-  std::expected<void, Error> set_to(const Handler* handler,
-                                    const Looper* looper = nullptr);
+  [[nodiscard]] std::expected<void, Error> set_to(
+      const Handler* handler, const Looper* looper = nullptr);
 
   /// The looper exists and accepts messages.
   /// \return true if the target's looper exists and accepts messages, false
@@ -79,8 +79,8 @@ class LIBNGUI_EXPORT Messenger {
   /// none.
   /// \return Nothing on success; ErrorCode::not_found if the looper is gone,
   /// or the error of queuing the message.
-  std::expected<void, Error> send_message(std::uint32_t command,
-                                          Handler* reply_to = nullptr) const;
+  [[nodiscard]] std::expected<void, Error> send_message(
+      std::uint32_t command, Handler* reply_to = nullptr) const;
   /// Sends a copy of \a message; not_found if the looper is gone.
   /// \param message The message to send; a copy is sent.
   /// \return Nothing on success; ErrorCode::not_found if the looper is gone,
@@ -108,7 +108,7 @@ class LIBNGUI_EXPORT Messenger {
   /// for a nullptr \a reply or on the target's thread, ErrorCode::not_found
   /// if the looper is gone or was not started, ErrorCode::timed_out without a
   /// reply in time.
-  std::expected<void, Error> send_message(
+  [[nodiscard]] std::expected<void, Error> send_message(
       const Message& message, Message* reply,
       std::chrono::microseconds reply_timeout = infinite_timeout) const;
   /// Sends \a message itself, a delivered one whose reply is still owed: the

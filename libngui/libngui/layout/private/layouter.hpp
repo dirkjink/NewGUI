@@ -51,11 +51,11 @@ class Layouter {
   virtual float max_size() = 0;
   virtual float preferred_size() = 0;
 
-  virtual std::unique_ptr<LayoutInfo> create_layout_info() = 0;
+  [[nodiscard]] virtual std::unique_ptr<LayoutInfo> create_layout_info() = 0;
 
   virtual void layout(LayoutInfo& layout_info, float size) = 0;
 
-  virtual std::unique_ptr<Layouter> clone_layouter() = 0;
+  [[nodiscard]] virtual std::unique_ptr<Layouter> clone_layouter() = 0;
 };
 
 // NewGUI: a size as the layouters count it, whole pixels from 0 to

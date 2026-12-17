@@ -183,12 +183,13 @@ class LIBNGUI_EXPORT MenuField : public View {
   /// into the layout with one of its items (LayoutItem::take_view()).
   /// \return The item, owned by the caller; nullptr while one made before still
   /// lives.
-  std::unique_ptr<layout::LayoutItem> create_label_layout_item();
+  [[nodiscard]] std::unique_ptr<layout::LayoutItem> create_label_layout_item();
   /// An item for the menu bar, as create_label_layout_item(); unlimited in
   /// width.
   /// \return The item, owned by the caller; nullptr while one made before still
   /// lives.
-  std::unique_ptr<layout::LayoutItem> create_menu_bar_layout_item();
+  [[nodiscard]] std::unique_ptr<layout::LayoutItem>
+  create_menu_bar_layout_item();
 
   // Accessibility
 
@@ -200,7 +201,7 @@ class LIBNGUI_EXPORT MenuField : public View {
   /// \param data What the action needs; unused by click.
   /// \return Nothing on success; ErrorCode::not_supported for click while
   /// disabled; other actions as View's.
-  std::expected<void, Error> perform_accessible_action(
+  [[nodiscard]] std::expected<void, Error> perform_accessible_action(
       accessibility::AccessibleAction action, const Message& data) override;
 
  protected:

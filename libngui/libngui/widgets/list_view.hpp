@@ -150,13 +150,14 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// \param index The item's index, from 0.
   /// \return The item, now owned by the caller and deselected; nullptr if
   /// \a index is out of range or selection_changed() took the item out.
-  virtual std::unique_ptr<ListItem> remove_item(std::int32_t index);
+  [[nodiscard]] virtual std::unique_ptr<ListItem> remove_item(
+      std::int32_t index);
   /// Takes \a item out and gives it back.
   /// \param item The item to take out; nullptr or an item not in the list does
   /// nothing.
   /// \return \a item, now owned by the caller and deselected; nullptr if it is
   /// not in the list or selection_changed() took it out.
-  virtual std::unique_ptr<ListItem> remove_item(ListItem* item);
+  [[nodiscard]] virtual std::unique_ptr<ListItem> remove_item(ListItem* item);
   /// Takes \a count items out and destroys them.
   /// \param index The first item's index, from 0.
   /// \param count How many items to destroy; fewer if the list ends before.
@@ -291,7 +292,8 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// nullptr for the invocation message.
   /// \return Nothing on success; ErrorCode::invalid_argument if there is no
   /// message to send, or the error of Invoker::invoke().
-  std::expected<void, Error> invoke(const Message* message = nullptr) override;
+  [[nodiscard]] std::expected<void, Error> invoke(
+      const Message* message = nullptr) override;
   /// Scripting: counts "Item" and invokes items by index or range; counts,
   /// gets, sets and invokes the "Selection" (Haiku's properties); otherwise as
   /// BView's.
@@ -312,7 +314,8 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// \param data The message to add the "suites" and "messages" fields to.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a data is
   /// nullptr, or the error of adding a field.
-  std::expected<void, Error> get_supported_suites(Message* data) override;
+  [[nodiscard]] std::expected<void, Error> get_supported_suites(
+      Message* data) override;
 
   /// Deselects all items.
   void deselect_all();
@@ -362,8 +365,8 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// \param item The new item; the list takes ownership.
   /// \return The old item, now owned by the caller; nullptr if \a index is out
   /// of range or \a item is nullptr.
-  std::unique_ptr<ListItem> replace_item(std::int32_t index,
-                                         std::unique_ptr<ListItem> item);
+  [[nodiscard]] std::unique_ptr<ListItem> replace_item(
+      std::int32_t index, std::unique_ptr<ListItem> item);
   /// Where item \a index is drawn.
   /// \param index The item's index, from 0.
   /// \return The item's frame, as wide as the view, in the list view's
@@ -388,7 +391,7 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// \return Nothing on success; ErrorCode::not_found for an index out of
   /// range, ErrorCode::not_supported for a disabled item, or
   /// View::perform_accessible_item_action()'s answer for other actions.
-  std::expected<void, Error> perform_accessible_item_action(
+  [[nodiscard]] std::expected<void, Error> perform_accessible_item_action(
       std::int32_t index, accessibility::AccessibleAction action,
       const Message& data) override;
 
@@ -457,8 +460,8 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   void notify_selection();
   bool do_swap_items(std::int32_t a, std::int32_t b);
   bool do_move_item(std::int32_t from, std::int32_t to);
-  std::unique_ptr<ListItem> do_replace_item(std::int32_t index,
-                                            std::unique_ptr<ListItem> item);
+  [[nodiscard]] std::unique_ptr<ListItem> do_replace_item(
+      std::int32_t index, std::unique_ptr<ListItem> item);
   void recalc_item_tops(std::int32_t start, std::int32_t end = -1) const;
   void do_selection(std::int32_t index);
   void do_multiple_selection(std::int32_t index, const ListItem& item,
@@ -467,12 +470,12 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   void select_last_enabled();
   void on_up_arrow(bool extend);
   void on_down_arrow(bool extend);
-  std::expected<void, Error> execute_specified_items(const Message& specifier,
-                                                     std::uint32_t form);
-  std::expected<void, Error> set_specified_selection(const Message& message,
-                                                     const Message& specifier,
-                                                     std::uint32_t form);
-  std::expected<void, Error> set_whole_selection(const Message& message);
+  [[nodiscard]] std::expected<void, Error> execute_specified_items(
+      const Message& specifier, std::uint32_t form);
+  [[nodiscard]] std::expected<void, Error> set_specified_selection(
+      const Message& message, const Message& specifier, std::uint32_t form);
+  [[nodiscard]] std::expected<void, Error> set_whole_selection(
+      const Message& message);
   [[nodiscard]] ModifierFlags modifiers() const;
 
   std::vector<std::unique_ptr<ListItem>> list_;

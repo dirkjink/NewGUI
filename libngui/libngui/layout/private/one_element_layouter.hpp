@@ -27,11 +27,11 @@ class OneElementLayouter : public Layouter {
   float max_size() override;
   float preferred_size() override;
 
-  std::unique_ptr<LayoutInfo> create_layout_info() override;
+  [[nodiscard]] std::unique_ptr<LayoutInfo> create_layout_info() override;
 
   void layout(LayoutInfo& layout_info, float size) override;
 
-  std::unique_ptr<Layouter> clone_layouter() override;
+  [[nodiscard]] std::unique_ptr<Layouter> clone_layouter() override;
 
  private:
   class MyLayoutInfo;

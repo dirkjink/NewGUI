@@ -106,18 +106,19 @@ class LIBNGUI_EXPORT Layout : public LayoutItem {
   /// \param child The view whose items to remove; may be nullptr.
   /// \return The view, now owned by the caller; nullptr if it had no item here
   /// or \a child is nullptr.
-  std::unique_ptr<View> remove_view(View* child);
+  [[nodiscard]] std::unique_ptr<View> remove_view(View* child);
   /// Removes \a item and gives it back, with its view if it was the view's last
   /// item; nullptr if it is not here.
   /// \param item The item to remove.
   /// \return The item, now owned by the caller (holding its view if it took it
   /// along); nullptr if \a item is not in this layout.
-  std::unique_ptr<LayoutItem> remove_item(LayoutItem* item);
+  [[nodiscard]] std::unique_ptr<LayoutItem> remove_item(LayoutItem* item);
   /// The same for the item at \a index.
   /// \param index The index of the item to remove, from 0.
   /// \return The item, now owned by the caller (holding its view if it took it
   /// along); nullptr if \a index is out of range.
-  virtual std::unique_ptr<LayoutItem> remove_item(std::int32_t index);
+  [[nodiscard]] virtual std::unique_ptr<LayoutItem> remove_item(
+      std::int32_t index);
 
   /// The item at \a index, or nullptr.
   /// \param index The index of the item, from 0.
@@ -182,11 +183,12 @@ class LIBNGUI_EXPORT Layout : public LayoutItem {
   /// becomes a child of the target; destroyed unadded, it destroys the view.
   /// \param view The view; the returned item holds it until it is added.
   /// \return The item for \a view; nullptr if \a view is nullptr.
-  static std::unique_ptr<LayoutItem> item_for_view(std::unique_ptr<View> view);
+  [[nodiscard]] static std::unique_ptr<LayoutItem> item_for_view(
+      std::unique_ptr<View> view);
   /// The item add_view() makes for a child of the target.
   /// \param view A child of the target view; not owned.
   /// \return The item for \a view; nullptr if \a view is nullptr.
-  static std::unique_ptr<LayoutItem> item_for_view(View* view);
+  [[nodiscard]] static std::unique_ptr<LayoutItem> item_for_view(View* view);
 
   // Layout hook methods
   /// \a item was added at \a at_index; false refuses it.

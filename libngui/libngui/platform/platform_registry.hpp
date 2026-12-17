@@ -67,8 +67,8 @@ class LIBNGUI_EXPORT PlatformRegistry {
   /// \param name The platform's name.
   /// \return The new platform; ErrorCode::not_found if no platform \a name is
   /// registered, else the error of its factory.
-  std::expected<std::unique_ptr<extension::Platform>, Error> create(
-      std::string_view name) const;
+  [[nodiscard]] std::expected<std::unique_ptr<extension::Platform>, Error>
+  create(std::string_view name) const;
   /// The platform \a preferred, else the one the environment variable
   /// NGUI_PLATFORM names (tests run with "headless"), else the first of
   /// priority 0 or more that can be created. not_found (with the last error) if
@@ -78,8 +78,8 @@ class LIBNGUI_EXPORT PlatformRegistry {
   /// \return The new platform; for a name given or set in NGUI_PLATFORM the
   /// result of create(), otherwise ErrorCode::not_found, with the last
   /// factory's error message, if none can be created.
-  std::expected<std::unique_ptr<extension::Platform>, Error> create_preferred(
-      std::string_view preferred = {}) const;
+  [[nodiscard]] std::expected<std::unique_ptr<extension::Platform>, Error>
+  create_preferred(std::string_view preferred = {}) const;
 
  private:
   struct LIBNGUI_EXPORT Entry {

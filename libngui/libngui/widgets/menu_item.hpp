@@ -126,7 +126,8 @@ class LIBNGUI_EXPORT MenuItem : public Invoker {
   /// \return Nothing on success; ErrorCode::not_supported for a disabled item,
   /// ErrorCode::invalid_argument without a message, or the error of
   /// Invoker::invoke().
-  std::expected<void, Error> invoke(const Message* message = nullptr) override;
+  [[nodiscard]] std::expected<void, Error> invoke(
+      const Message* message = nullptr) override;
 
  protected:
   /// The size of the label (Haiku's measure).

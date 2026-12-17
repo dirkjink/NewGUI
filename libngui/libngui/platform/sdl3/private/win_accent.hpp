@@ -21,8 +21,8 @@ namespace ngui::platform::details {
 /// HKEY_CURRENT_USER, \a changed called on the thread when it changes; nullptr
 /// without the key. create_system_accent() with the desktop window manager's;
 /// another for tests.
-std::unique_ptr<SystemAccent> create_win_accent(const std::wstring& key,
-                                                const std::wstring& value,
-                                                SystemAccent::Changed changed);
+[[nodiscard]] std::unique_ptr<SystemAccent> create_win_accent(
+    const std::wstring& key, const std::wstring& value,
+    SystemAccent::Changed changed);
 
 }  // namespace ngui::platform::details

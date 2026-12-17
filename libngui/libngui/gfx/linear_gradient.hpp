@@ -68,7 +68,7 @@ struct LIBNGUI_EXPORT LinearGradient {
   /// copied.
   /// \return The gradient; ErrorCode::invalid_argument if it would not be valid
   /// (see is_valid()).
-  static std::expected<LinearGradient, Error> create(
+  [[nodiscard]] static std::expected<LinearGradient, Error> create(
       Point p0, Point p1, std::span<const GradientStop> stops);
 
   /// Same points and the same used stops.

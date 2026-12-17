@@ -99,7 +99,7 @@ class LIBNGUI_SKIA_EXPORT PdfDocument {
   /// \return Nothing on success; ErrorCode::invalid_argument for a closed
   /// document or a size that is not positive or too large,
   /// ErrorCode::not_supported if Skia cannot begin the page.
-  std::expected<void, Error> begin_page(Size size);
+  [[nodiscard]] std::expected<void, Error> begin_page(Size size);
   /// Draws \a area of \a list (logical pixels, cut to it) on the open page with
   /// its top left corner at \a at (points), \a points_per_pixel points per
   /// logical pixel; nothing behind it. invalid_argument without an open page,
@@ -116,18 +116,18 @@ class LIBNGUI_SKIA_EXPORT PdfDocument {
   /// \return Nothing on success, or ErrorCode::invalid_argument without an open
   /// page, for an empty or not finite \a area, a position that is not finite or
   /// a factor that is not positive or too large for the resolution.
-  std::expected<void, Error> draw(
+  [[nodiscard]] std::expected<void, Error> draw(
       const DisplayList& list, const Rect& area, Point at,
       float points_per_pixel = pdf_points_per_pixel);
   /// Ends the open page; nothing without one.
   /// \return Always nothing (success), with or without an open page.
-  std::expected<void, Error> end_page();
+  [[nodiscard]] std::expected<void, Error> end_page();
   /// Ends the open page and writes the document to the stream; a document
   /// without pages has one empty page of 1 × 1 point, as PDF has no empty
   /// documents. io_error if the stream fails; a second close() does nothing.
   /// \return Nothing on success or if already closed; ErrorCode::io_error if
   /// writing to the stream failed.
-  std::expected<void, Error> close();
+  [[nodiscard]] std::expected<void, Error> close();
 
   /// The pages begun so far.
   /// \return The number of pages begun so far, including the empty page close()
@@ -177,9 +177,9 @@ class LIBNGUI_SKIA_EXPORT PdfExportBackend final : public ExportBackend {
   /// finite \a bounds, a scale that is not positive or a page larger than
   /// pdf_max_page_size; ErrorCode::not_supported if Skia cannot begin the page;
   /// ErrorCode::io_error if \a out fails.
-  std::expected<void, Error> write(const DisplayList& list, const Rect& bounds,
-                                   std::ostream& out,
-                                   const ExportOptions& options) override;
+  [[nodiscard]] std::expected<void, Error> write(
+      const DisplayList& list, const Rect& bounds, std::ostream& out,
+      const ExportOptions& options) override;
 
  private:
   const text::TextSystem* text_;
@@ -200,7 +200,7 @@ class LIBNGUI_SKIA_EXPORT PdfExportBackend final : public ExportBackend {
 /// \return The bytes of the PDF file; the errors of PdfExportBackend::write()
 /// otherwise.
 LIBNGUI_SKIA_EXPORT
-std::expected<std::vector<std::byte>, Error> export_pdf(
+[[nodiscard]] std::expected<std::vector<std::byte>, Error> export_pdf(
     const DisplayList& list, const Rect& bounds,
     const ExportOptions& options = {}, const text::TextSystem* text = nullptr,
     const PdfOptions& pdf = {});

@@ -549,8 +549,10 @@ where a check exists.
   length (F.24, SL.str.2). *Why:* the size travels with the pointer, and
   `cppcoreguidelines-pro-bounds-*` stops flagging every index *(tested: the
   template's `argv` handling uses `std::span`)*.
-- `[[nodiscard]]` on functions whose result must not be ignored (error codes,
-  factory functions).
+- `[[nodiscard]]` on functions whose result must not be ignored: every
+  `std::expected` and every `std::unique_ptr` result (a factory, a `remove_*()`,
+  a setter that gives the old object back), on a virtual base and on every
+  override; `(void)` discards on purpose (ADR-137).
 - **Exports:** a library builds with hidden visibility, and its shared
   variant exports only what carries its export macro (`LIBHELLO_EXPORT` from
   `<libhello/export.hpp>`). Marked are a function of a public header that is

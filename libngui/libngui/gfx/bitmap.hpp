@@ -96,7 +96,7 @@ class LIBNGUI_EXPORT Bitmap {
   /// Whether the bitmap was made; invalid_argument otherwise.
   /// \return Nothing if the bitmap was made; ErrorCode::invalid_argument
   /// otherwise.
-  std::expected<void, Error> init_check() const;
+  [[nodiscard]] std::expected<void, Error> init_check() const;
   /// init_check() succeeded.
   /// \return Whether init_check() succeeded.
   bool is_valid() const;
@@ -147,10 +147,9 @@ class LIBNGUI_EXPORT Bitmap {
   /// \return Nothing on success; ErrorCode::invalid_argument if this bitmap is
   /// invalid, \a offset is out of range, \a bytes_per_row is otherwise not
   /// positive or \a color_space is not supported.
-  std::expected<void, Error> import_bits(std::span<const std::uint8_t> data,
-                                         std::int32_t bytes_per_row,
-                                         std::int32_t offset,
-                                         ColorSpace color_space);
+  [[nodiscard]] std::expected<void, Error> import_bits(
+      std::span<const std::uint8_t> data, std::int32_t bytes_per_row,
+      std::int32_t offset, ColorSpace color_space);
   /// Converts the part of \a data at \a from of \a size pixels into its pixels
   /// at \a to, clipped to both.
   /// \param data The source pixels, which stay the caller's.
@@ -163,16 +162,14 @@ class LIBNGUI_EXPORT Bitmap {
   /// \return Nothing on success; ErrorCode::invalid_argument if this bitmap is
   /// invalid, \a size is negative or too large, \a bytes_per_row is otherwise
   /// not positive or \a color_space is not supported.
-  std::expected<void, Error> import_bits(std::span<const std::uint8_t> data,
-                                         std::int32_t bytes_per_row,
-                                         ColorSpace color_space,
-                                         gfx::Point from, gfx::Point to,
-                                         gfx::Size size);
+  [[nodiscard]] std::expected<void, Error> import_bits(
+      std::span<const std::uint8_t> data, std::int32_t bytes_per_row,
+      ColorSpace color_space, gfx::Point from, gfx::Point to, gfx::Size size);
   /// Converts the pixels of \a bitmap, which must have the same bounds.
   /// \param bitmap The source bitmap.
   /// \return Nothing on success; ErrorCode::invalid_argument if this bitmap is
   /// invalid, \a bitmap is invalid or has other bounds.
-  std::expected<void, Error> import_bits(const Bitmap& bitmap);
+  [[nodiscard]] std::expected<void, Error> import_bits(const Bitmap& bitmap);
   /// Converts the part of \a bitmap at \a from of \a size pixels into its
   /// pixels at \a to, clipped to both.
   /// \param bitmap The source bitmap.
@@ -182,8 +179,10 @@ class LIBNGUI_EXPORT Bitmap {
   /// \param size The part's width and height, in pixels; not negative.
   /// \return Nothing on success; ErrorCode::invalid_argument if this bitmap is
   /// invalid, \a bitmap is invalid, or \a size is negative or too large.
-  std::expected<void, Error> import_bits(const Bitmap& bitmap, gfx::Point from,
-                                         gfx::Point to, gfx::Size size);
+  [[nodiscard]] std::expected<void, Error> import_bits(const Bitmap& bitmap,
+                                                       gfx::Point from,
+                                                       gfx::Point to,
+                                                       gfx::Size size);
 
   /// NewGUI: the pixels as an image of gfx::ImageRegistry::get_default(), for
   /// Canvas::draw_image() (source rectangle in pixels from 0, 0); 0 for an
@@ -215,8 +214,7 @@ class LIBNGUI_EXPORT Bitmap {
 /// \return The bytes of the PNG file; ErrorCode::invalid_argument for an
 /// invalid bitmap, ErrorCode::not_supported if the backend has no encoder, or
 /// the error of creating the backend.
-LIBNGUI_EXPORT
-std::expected<std::vector<std::byte>, Error> encode_png(
-    const Bitmap& bitmap, std::string_view backend = {});
+[[nodiscard]] LIBNGUI_EXPORT std::expected<std::vector<std::byte>, Error>
+encode_png(const Bitmap& bitmap, std::string_view backend = {});
 
 }  // namespace ngui::gfx

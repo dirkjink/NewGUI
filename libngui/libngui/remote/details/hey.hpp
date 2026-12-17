@@ -38,15 +38,13 @@ namespace ngui::remote::details {
 // The scripting message of the command \a words (after the application);
 // bad_script_syntax with what is wrong, also for a value its message cannot
 // take (a field named twice with two types).
-LIBNGUI_EXPORT
-std::expected<Message, Error> parse_hey_command(
+[[nodiscard]] LIBNGUI_EXPORT std::expected<Message, Error> parse_hey_command(
     std::span<const std::string> words);
 
 // A value as hey's add_data() adds it, to \a message under "data" or the
 // name before "=".
-LIBNGUI_EXPORT
-std::expected<void, Error> add_hey_value(Message& message,
-                                         const std::string& value);
+[[nodiscard]] LIBNGUI_EXPORT std::expected<void, Error> add_hey_value(
+    Message& message, const std::string& value);
 
 // \a reply as hey prints it: "Reply Message(B_REPLY):" and a line per item;
 // property tables of msg_get_supported_suites as a table.

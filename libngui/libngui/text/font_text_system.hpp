@@ -64,8 +64,8 @@ class LIBNGUI_TEXT_EXPORT FontTextSystem final : public TextSystem {
   /// \param size The size of all roles, in logical pixels.
   /// \return The text system, owned by the caller; ErrorCode::invalid_argument
   /// or ErrorCode::bad_data as above.
-  static std::expected<std::unique_ptr<FontTextSystem>, Error> create_bundled(
-      float size = default_size);
+  [[nodiscard]] static std::expected<std::unique_ptr<FontTextSystem>, Error>
+  create_bundled(float size = default_size);
   /// create_bundled() with the fallback fonts \a fonts finds (none if nullptr).
   /// \param fonts Finds fallback fonts in the system, taken over; nullptr for
   /// none.
@@ -73,8 +73,8 @@ class LIBNGUI_TEXT_EXPORT FontTextSystem final : public TextSystem {
   /// \return The text system, owned by the caller; ErrorCode::invalid_argument
   /// for a size that is not positive, ErrorCode::bad_data if a bundled font
   /// cannot be read.
-  static std::expected<std::unique_ptr<FontTextSystem>, Error> create(
-      std::unique_ptr<FontSource> fonts, float size = default_size);
+  [[nodiscard]] static std::expected<std::unique_ptr<FontTextSystem>, Error>
+  create(std::unique_ptr<FontSource> fonts, float size = default_size);
   /// Frees the fonts.
   ~FontTextSystem() override;
   FontTextSystem(const FontTextSystem&) = delete;
@@ -169,10 +169,10 @@ class LIBNGUI_TEXT_EXPORT FontTextSystem final : public TextSystem {
   /// \return The ranges of code points with a glyph, ascending.
   std::optional<std::vector<CodePointRange>> code_points(
       gfx::FontId font) const override;
-  std::expected<FontFamilyStyle, Error> add_font(
+  [[nodiscard]] std::expected<FontFamilyStyle, Error> add_font(
       const std::filesystem::path& file,
       std::uint32_t face_index = 0) const override;
-  std::expected<FontFamilyStyle, Error> add_font(
+  [[nodiscard]] std::expected<FontFamilyStyle, Error> add_font(
       std::span<const std::byte> data,
       std::uint32_t face_index = 0) const override;
   /// Takes a font that add_font() added out of styles(); its file stays
@@ -181,8 +181,8 @@ class LIBNGUI_TEXT_EXPORT FontTextSystem final : public TextSystem {
   /// \param style Its style.
   /// \return Nothing once the font is out of styles(); ErrorCode::not_found
   /// for a bundled font or one that was not added.
-  std::expected<void, Error> remove_font(std::string_view family,
-                                         std::string_view style) const override;
+  [[nodiscard]] std::expected<void, Error> remove_font(
+      std::string_view family, std::string_view style) const override;
 
   using TextSystem::height;
   using TextSystem::shape;
@@ -241,7 +241,8 @@ class LIBNGUI_TEXT_EXPORT FontTextSystem final : public TextSystem {
   const Font* source_font(const Font& primary, char32_t code_point) const;
   struct Known;
 
-  std::expected<FontFamilyStyle, Error> add(std::unique_ptr<Font> font) const;
+  [[nodiscard]] std::expected<FontFamilyStyle, Error> add(
+      std::unique_ptr<Font> font) const;
   const Font* load(const FontLocation& location) const;
   Known& known_locked(const FontLocation& location) const;
   const Font* load_locked(Known& known) const;

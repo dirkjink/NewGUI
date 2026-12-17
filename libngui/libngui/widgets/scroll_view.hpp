@@ -128,7 +128,8 @@ class LIBNGUI_EXPORT ScrollView : public View {
   /// focused, false to draw it normally.
   /// \return Nothing on success; ErrorCode::not_supported if \a highlight
   /// changes the state and the border is not fancy.
-  virtual std::expected<void, Error> set_border_highlighted(bool highlight);
+  [[nodiscard]] virtual std::expected<void, Error> set_border_highlighted(
+      bool highlight);
   /// Whether the border is highlighted.
   /// \return true if the border is drawn as focused, false otherwise.
   [[nodiscard]] bool is_border_highlighted() const;
@@ -138,7 +139,7 @@ class LIBNGUI_EXPORT ScrollView : public View {
   /// nullptr for none.
   /// \return The old target, now owned by the caller; nullptr if there was none
   /// or \a target is the current target.
-  std::unique_ptr<View> set_target(std::unique_ptr<View> target);
+  [[nodiscard]] std::unique_ptr<View> set_target(std::unique_ptr<View> target);
   /// The target, or nullptr.
   /// \return The target, a child owned by the scroll view; nullptr if there is
   /// none.

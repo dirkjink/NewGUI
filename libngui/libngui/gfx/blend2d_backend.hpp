@@ -74,7 +74,7 @@ class LIBNGUI_BLEND2D_EXPORT Blend2DBackend : public extension::Backend {
   /// \return The bytes of the PNG file; ErrorCode::invalid_argument for
   /// invalid \a pixels, ErrorCode::out_of_memory or ErrorCode::io_error if
   /// Blend2D fails.
-  std::expected<std::vector<std::byte>, Error> encode_png(
+  [[nodiscard]] std::expected<std::vector<std::byte>, Error> encode_png(
       const extension::PixelData& pixels) override;
 
   /// The core profile, Bézier paths and concave polygons.

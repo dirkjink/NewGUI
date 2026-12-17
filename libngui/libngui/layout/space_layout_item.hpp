@@ -37,19 +37,21 @@ class LIBNGUI_EXPORT SpaceLayoutItem : public LayoutItem {
   /// Space from 0 to unlimited in both directions.
   /// \return The new item, owned by the caller: minimum and preferred size 0,
   /// maximum size_unlimited, centered.
-  static std::unique_ptr<SpaceLayoutItem> create_glue();
+  [[nodiscard]] static std::unique_ptr<SpaceLayoutItem> create_glue();
   /// Exactly \a width wide (or a spacing constant), any height.
   /// \param width The width, in pixels, or a spacing constant such as
   /// use_default_spacing.
   /// \return The new item, owned by the caller: minimum and preferred height 0,
   /// maximum height size_unlimited.
-  static std::unique_ptr<SpaceLayoutItem> create_horizontal_strut(float width);
+  [[nodiscard]] static std::unique_ptr<SpaceLayoutItem> create_horizontal_strut(
+      float width);
   /// Exactly \a height high (or a spacing constant), any width.
   /// \param height The height, in pixels, or a spacing constant such as
   /// use_default_spacing.
   /// \return The new item, owned by the caller: minimum and preferred width 0,
   /// maximum width size_unlimited.
-  static std::unique_ptr<SpaceLayoutItem> create_vertical_strut(float height);
+  [[nodiscard]] static std::unique_ptr<SpaceLayoutItem> create_vertical_strut(
+      float height);
 
   /// The minimum given.
   /// \return The minimum size, in pixels, spacing constants resolved.

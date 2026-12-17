@@ -44,15 +44,15 @@ class LIBNGUI_EXPORT Catalog {
   /// \param data The bytes of a .mo file; copied, so they need not outlive
   /// the call.
   /// \return The catalog, shared; ErrorCode::bad_data as above.
-  static std::expected<std::shared_ptr<const Catalog>, Error> from_data(
-      std::span<const std::byte> data);
+  [[nodiscard]] static std::expected<std::shared_ptr<const Catalog>, Error>
+  from_data(std::span<const std::byte> data);
   /// The catalog of the .mo file at \a path (UTF-8); io_error if it cannot be
   /// read.
   /// \param path The file's path, UTF-8.
   /// \return The catalog, shared; ErrorCode::io_error if the file cannot be
   /// read, ErrorCode::bad_data if it is no valid .mo file.
-  static std::expected<std::shared_ptr<const Catalog>, Error> load(
-      std::string_view path);
+  [[nodiscard]] static std::expected<std::shared_ptr<const Catalog>, Error>
+  load(std::string_view path);
   /// A catalog that translates every text into a longer, accented form of
   /// itself ("Open" becomes "[Ópéñ~~]"), keeping printf conversions and {...}
   /// placeholders, so that a layout shows where it is too tight or a text is

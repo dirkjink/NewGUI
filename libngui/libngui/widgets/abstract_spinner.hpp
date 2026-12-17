@@ -85,7 +85,8 @@ class LIBNGUI_EXPORT AbstractSpinner : public Control {
   /// \param message The message to add the "suites" and "messages" fields to.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a message is
   /// nullptr, or the error of adding a field.
-  std::expected<void, Error> get_supported_suites(Message* message) override;
+  [[nodiscard]] std::expected<void, Error> get_supported_suites(
+      Message* message) override;
   /// Itself for "Align", "button_style" and "Divider".
   /// \param message The scripting message being resolved.
   /// \param index The index of the current specifier in \a message.
@@ -184,11 +185,12 @@ class LIBNGUI_EXPORT AbstractSpinner : public Control {
   /// The label's part, for a grid; nullptr after the first call.
   /// \return The layout item, owned by the caller; nullptr after the first
   /// call.
-  std::unique_ptr<layout::LayoutItem> create_label_layout_item();
+  [[nodiscard]] std::unique_ptr<layout::LayoutItem> create_label_layout_item();
   /// The field's part, with the buttons; nullptr after the first call.
   /// \return The layout item, owned by the caller; nullptr after the first
   /// call.
-  std::unique_ptr<layout::LayoutItem> create_text_view_layout_item();
+  [[nodiscard]] std::unique_ptr<layout::LayoutItem>
+  create_text_view_layout_item();
 
   /// The text field.
   /// \return The text field, owned by the spinner.
@@ -209,7 +211,7 @@ class LIBNGUI_EXPORT AbstractSpinner : public Control {
   /// ErrorCode::out_of_range if the button of the step is disabled,
   /// ErrorCode::invalid_argument for set_value without "value", else
   /// Control's errors.
-  std::expected<void, Error> perform_accessible_action(
+  [[nodiscard]] std::expected<void, Error> perform_accessible_action(
       accessibility::AccessibleAction action, const Message& data) override;
 
  protected:

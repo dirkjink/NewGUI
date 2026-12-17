@@ -92,7 +92,8 @@ class LIBNGUI_EXPORT Invoker {
   /// \return Nothing on success; ErrorCode::invalid_argument if there is no
   /// message to send, or the error of Messenger::send_message(), such
   /// as ErrorCode::not_found if the target's looper is gone.
-  virtual std::expected<void, Error> invoke(const Message* message = nullptr);
+  [[nodiscard]] virtual std::expected<void, Error> invoke(
+      const Message* message = nullptr);
 
  private:
   std::unique_ptr<Message> message_;

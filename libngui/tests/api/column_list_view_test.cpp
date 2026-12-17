@@ -2402,7 +2402,7 @@ TEST(ColumnListViewTest, SortingFocusAndTitlesHandleTheEdgeCases) {
   // Given
   ListFixture fixture;
   widgets::ColumnListView& list = fixture.list();
-  list.remove_column(fixture.size());
+  (void)list.remove_column(fixture.size());
   auto mixed = std::make_unique<widgets::Row>();
   mixed->set_field(std::make_unique<widgets::IntegerField>(5), 0);
   list.add_row(make_row({"b"}));

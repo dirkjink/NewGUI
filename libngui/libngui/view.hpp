@@ -260,10 +260,10 @@ class LIBNGUI_EXPORT View : public Handler {
   /// \param child The child to remove.
   /// \return The removed view, now owned by the caller; nullptr if \a child is
   /// not a child.
-  std::unique_ptr<View> remove_child(View* child);
+  [[nodiscard]] std::unique_ptr<View> remove_child(View* child);
   /// remove_child() on the parent.
   /// \return This view, now owned by the caller; nullptr without a parent.
-  std::unique_ptr<View> remove_self();
+  [[nodiscard]] std::unique_ptr<View> remove_self();
   /// The parent, nullptr for a root.
   /// \return The parent, not owned by the caller; nullptr for a root.
   [[nodiscard]] View* parent() const;
@@ -535,7 +535,7 @@ class LIBNGUI_EXPORT View : public Handler {
   /// default its bounds at the window's scale and backend.
   /// \return The rendered bitmap, or ErrorCode::invalid_argument without a
   /// window.
-  std::expected<gfx::Bitmap, Error> snapshot(
+  [[nodiscard]] std::expected<gfx::Bitmap, Error> snapshot(
       const SnapshotOptions& options = {});
   /// The view and its children recorded anew as a DisplayList, for an export
   /// (gfx::export_svg(), gfx::export_pdf(), printing; specification 19): its
@@ -546,7 +546,7 @@ class LIBNGUI_EXPORT View : public Handler {
   /// bounds.
   /// \return The recorded DisplayList, or ErrorCode::invalid_argument without
   /// a window.
-  std::expected<gfx::DisplayListRef, Error> record(
+  [[nodiscard]] std::expected<gfx::DisplayListRef, Error> record(
       const SnapshotOptions& options = {});
 
   // Drag & drop (module P4)
@@ -659,7 +659,7 @@ class LIBNGUI_EXPORT View : public Handler {
   /// the others.
   /// \return Nothing on success; ErrorCode::not_supported or
   /// ErrorCode::invalid_argument as above.
-  virtual std::expected<void, Error> perform_accessible_action(
+  [[nodiscard]] virtual std::expected<void, Error> perform_accessible_action(
       accessibility::AccessibleAction action, const Message& data);
   /// Its parts that are no views (list items, tabs, menu items), as nodes below
   /// it, before its child views; none by default.
@@ -672,9 +672,10 @@ class LIBNGUI_EXPORT View : public Handler {
   /// \param action The action asked for.
   /// \param data What the action needs (the value for set_value).
   /// \return Nothing on success; ErrorCode::not_supported by default.
-  virtual std::expected<void, Error> perform_accessible_item_action(
-      std::int32_t index, accessibility::AccessibleAction action,
-      const Message& data);
+  [[nodiscard]] virtual std::expected<void, Error>
+  perform_accessible_item_action(std::int32_t index,
+                                 accessibility::AccessibleAction action,
+                                 const Message& data);
   /// Whether a screen reader announces changes of its name (a status line:
   /// polite; an error: assertive). off by default.
   /// \param live How urgently changes are announced; off for not at all.
@@ -938,7 +939,8 @@ class LIBNGUI_EXPORT View : public Handler {
   /// \param data The message to add the suites and property tables to.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a data is
   /// nullptr, or the error of adding a field.
-  std::expected<void, Error> get_supported_suites(Message* data) override;
+  [[nodiscard]] std::expected<void, Error> get_supported_suites(
+      Message* data) override;
 
  protected:
   /// The font set_font() gave it, nullptr without one (it then has its role's,
@@ -991,9 +993,9 @@ class LIBNGUI_EXPORT View : public Handler {
   [[nodiscard]] int hide_level() const;
   void drop_layout();
   bool reply_to_property(Message* message);
-  std::expected<void, Error> property_result(Message* message,
-                                             std::int32_t match,
-                                             Message& reply);
+  [[nodiscard]] std::expected<void, Error> property_result(Message* message,
+                                                           std::int32_t match,
+                                                           Message& reply);
   void scroll_by_wheel(Message* message);
 
   void parent_resized(float dw, float dh);

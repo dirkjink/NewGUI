@@ -279,7 +279,8 @@ class LIBNGUI_EXPORT PlatformWindow {
   /// \param other The window to go behind, not owned; nullptr for behind all
   /// windows.
   /// \return Nothing on success; ErrorCode::not_supported as above.
-  virtual std::expected<void, Error> send_behind(PlatformWindow* other);
+  [[nodiscard]] virtual std::expected<void, Error> send_behind(
+      PlatformWindow* other);
   /// Where text is typed, in window coordinates, and the cursor's offset in it:
   /// input methods show their candidates there. Nothing by default.
   /// \param rect The area where text is typed, in window coordinates.
@@ -304,7 +305,7 @@ class LIBNGUI_EXPORT PlatformWindow {
   /// \param pixels The CPU surface to show, borrowed for the call.
   /// \param dirty The areas to show anew, in device pixels.
   /// \return Nothing on success, or the error of the window system.
-  virtual std::expected<void, Error> present(
+  [[nodiscard]] virtual std::expected<void, Error> present(
       const gfx::extension::CpuPixels& pixels,
       std::span<const gfx::IntRect> dirty) = 0;
 
@@ -323,12 +324,12 @@ class LIBNGUI_EXPORT PlatformWindow {
   /// \param frame The frame's DisplayList, shared; the platform keeps it.
   /// \param clear The color behind the list.
   /// \return Nothing on success; ErrorCode::not_supported by default.
-  virtual std::expected<void, Error> present_list(gfx::DisplayListRef frame,
-                                                  const gfx::Color& clear);
+  [[nodiscard]] virtual std::expected<void, Error> present_list(
+      gfx::DisplayListRef frame, const gfx::Color& clear);
   /// What the window shows of the last present_list()
   /// (Window::capture_frame()). not_supported by default.
   /// \return The pixels shown; ErrorCode::not_supported by default.
-  virtual std::expected<ShownFrame, Error> read_shown_frame();
+  [[nodiscard]] virtual std::expected<ShownFrame, Error> read_shown_frame();
 
   /// Whether a drag can go on to other applications (start_system_drag());
   /// false by default.
@@ -341,7 +342,7 @@ class LIBNGUI_EXPORT PlatformWindow {
   /// \param items The data to drag, one item per MIME type.
   /// \return Nothing if the system took the drag; ErrorCode::not_supported by
   /// default.
-  virtual std::expected<void, Error> start_system_drag(
+  [[nodiscard]] virtual std::expected<void, Error> start_system_drag(
       std::vector<DragItem> items);
 
   /// Whether the window's menus belong in a menu bar of the system (macOS,
@@ -512,7 +513,7 @@ class LIBNGUI_EXPORT Platform {
   /// \param spec What the window looks like and where its events go.
   /// \return The window, owned by the caller, or the error of the window
   /// system.
-  virtual std::expected<std::unique_ptr<PlatformWindow>, Error>
+  [[nodiscard]] virtual std::expected<std::unique_ptr<PlatformWindow>, Error>
   create_platform_window(const WindowSpec& spec) = 0;
   /// The screens, the primary one first.
   /// \return The screens; the primary one first.
@@ -535,7 +536,8 @@ class LIBNGUI_EXPORT Platform {
   /// default.
   /// \param data The data, one entry per MIME type.
   /// \return Nothing on success; ErrorCode::not_supported by default.
-  virtual std::expected<void, Error> set_clipboard(const ClipboardData& data);
+  [[nodiscard]] virtual std::expected<void, Error> set_clipboard(
+      const ClipboardData& data);
   /// What the system clipboard holds; from any thread. not_supported by
   /// default.
   /// \return The data, one entry per MIME type; ErrorCode::not_supported by
@@ -556,7 +558,7 @@ class LIBNGUI_EXPORT Platform {
   /// error.
   /// \return Nothing if the dialog was shown; ErrorCode::not_supported by
   /// default.
-  virtual std::expected<void, Error> show_file_dialog(
+  [[nodiscard]] virtual std::expected<void, Error> show_file_dialog(
       const FileDialogSpec& spec, std::function<void(FileDialogResult)> done);
 
   /// Light or dark as the user chose for the system; system_colors_changed to
@@ -582,7 +584,7 @@ class LIBNGUI_EXPORT Platform {
   /// \param spec The notification.
   /// \return Nothing if the system took it; ErrorCode::not_supported by
   /// default.
-  virtual std::expected<void, Error> show_notification(
+  [[nodiscard]] virtual std::expected<void, Error> show_notification(
       const NotificationSpec& spec);
   /// What the desktop knows the application by, for the windows that open after
   /// it and the notifications. Nothing by default.

@@ -65,10 +65,9 @@ class LIBNGUI_EXPORT ExportBackend {
   /// \return Nothing on success; ErrorCode::invalid_argument for empty
   /// \a bounds or a scale that is not positive, ErrorCode::io_error if \a out
   /// fails.
-  virtual std::expected<void, Error> write(const DisplayList& list,
-                                           const Rect& bounds,
-                                           std::ostream& out,
-                                           const ExportOptions& options) = 0;
+  [[nodiscard]] virtual std::expected<void, Error> write(
+      const DisplayList& list, const Rect& bounds, std::ostream& out,
+      const ExportOptions& options) = 0;
 };
 
 }  // namespace ngui::gfx

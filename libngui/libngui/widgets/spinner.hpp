@@ -59,7 +59,8 @@ class LIBNGUI_EXPORT Spinner : public AbstractSpinner {
   /// \param message The message to add the "suites" and "messages" fields to.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a message is
   /// nullptr, or the error of adding a field.
-  std::expected<void, Error> get_supported_suites(Message* message) override;
+  [[nodiscard]] std::expected<void, Error> get_supported_suites(
+      Message* message) override;
   /// Itself for "MinValue" and "MaxValue".
   /// \param message The scripting message being resolved.
   /// \param index The index of the current specifier in \a message.

@@ -109,8 +109,8 @@ class LIBNGUI_EXPORT RadioButton : public Control {
   /// removes the icon.
   /// \param flags How the icon is prepared; create_disabled is always added.
   /// \return Nothing on success; Control::set_icon()'s errors.
-  std::expected<void, Error> set_icon(const gfx::Bitmap* bitmap,
-                                      IconFlags flags = {}) override;
+  [[nodiscard]] std::expected<void, Error> set_icon(
+      const gfx::Bitmap* bitmap, IconFlags flags = {}) override;
 
   /// Role radio_button, checked when on.
   /// \param info Receives the description; nothing happens for nullptr.

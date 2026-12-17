@@ -47,7 +47,8 @@ class SdlPlatform final : public extension::Platform {
   /// \return The platform, owned by the caller; ErrorCode::not_supported with
   /// SDL's message if SDL cannot initialize its video or has no user events
   /// left.
-  static std::expected<std::unique_ptr<SdlPlatform>, Error> create();
+  [[nodiscard]] static std::expected<std::unique_ptr<SdlPlatform>, Error>
+  create();
   /// Adds "sdl3" to \a registry (normally PlatformRegistry::get_default());
   /// false if it is there already.
   /// \param registry The registry to add the "sdl3" entry to; the entry calls
@@ -77,7 +78,7 @@ class SdlPlatform final : public extension::Platform {
   /// ErrorCode::invalid_argument for a popup without an SDL parent window or
   /// with a closed one, ErrorCode::not_supported with SDL's message if SDL
   /// cannot make the window.
-  std::expected<std::unique_ptr<extension::PlatformWindow>, Error>
+  [[nodiscard]] std::expected<std::unique_ptr<extension::PlatformWindow>, Error>
   create_platform_window(const extension::WindowSpec& spec) override;
   /// See Platform.
   /// \return The screens SDL knows, the primary one first; a screen whose
@@ -98,7 +99,7 @@ class SdlPlatform final : public extension::Platform {
   /// \param data The types and their bytes; empty clears the clipboard.
   /// \return Nothing on success; ErrorCode::io_error with SDL's message if SDL
   /// refuses.
-  std::expected<void, Error> set_clipboard(
+  [[nodiscard]] std::expected<void, Error> set_clipboard(
       const extension::ClipboardData& data) override;
   /// SDL's clipboard: "text/plain" from SDL_GetClipboardText(), the other types
   /// as offered.
@@ -120,7 +121,7 @@ class SdlPlatform final : public extension::Platform {
   /// \param done Gets the result later, on any thread; must not be empty.
   /// \return Nothing once the dialog is requested; ErrorCode::invalid_argument
   /// for an empty \a done.
-  std::expected<void, Error> show_file_dialog(
+  [[nodiscard]] std::expected<void, Error> show_file_dialog(
       const extension::FileDialogSpec& spec,
       std::function<void(extension::FileDialogResult)> done) override;
   /// SDL_GetSystemTheme(): under Linux the desktop's portal
@@ -152,7 +153,7 @@ class SdlPlatform final : public extension::Platform {
   /// click goes.
   /// \return Nothing once it is handed over; ErrorCode::not_supported or
   /// ErrorCode::io_error as described above.
-  std::expected<void, Error> show_notification(
+  [[nodiscard]] std::expected<void, Error> show_notification(
       const extension::NotificationSpec& spec) override;
   /// SDL_SetAppMetadata(): the ID names the windows opened after it (Wayland's
   /// app_id, X11's WM_CLASS) and goes with the notifications as their

@@ -112,7 +112,7 @@ class LIBNGUI_EXPORT FilePanel {
   /// \return Nothing if the dialog shows (or already did);
   /// ErrorCode::not_supported without file dialogs,
   /// ErrorCode::invalid_argument for a bad filter pattern.
-  std::expected<void, Error> show();
+  [[nodiscard]] std::expected<void, Error> show();
   /// Drops the result of the dialog showing (it cannot be closed from here).
   void hide();
   /// A dialog of this panel shows.
