@@ -44,6 +44,8 @@ namespace ngui::widgets {
 ///   full_list_sort_items() (Haiku: only the visible items, tearing the
 ///   tree apart).
 /// - each_item_under() and full_list_do_for_each() take a std::function.
+/// - add_item() and add_list() refuse an index out of range, as ListView's
+///   do (Haiku clamped it); add_list() adds all items or none.
 class LIBNGUI_EXPORT OutlineListView : public ListView {
  public:
   /// An outline list view at \a frame.
@@ -96,22 +98,25 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// item before.
   /// \param item The item to insert, at its own outline level; the outline view
   /// takes ownership.
-  /// \param full_list_index Where to insert it in the full list; clamped to 0
-  /// to full_list_count_items().
-  /// \return true if it was added, false if \a item is nullptr.
+  /// \param full_list_index Where to insert it in the full list, 0 to
+  /// full_list_count_items().
+  /// \return true if it was added, false if \a item is nullptr or the index is
+  /// out of range (then \a item is destroyed).
   bool add_item(std::unique_ptr<ListItem> item,
                 std::int32_t full_list_index) override;
   /// Appends \a items.
   /// \param items The items to append, in order; the outline view takes
-  /// ownership. A nullptr among them is skipped.
-  /// \return true if \a items was not empty, false if it was.
+  /// ownership.
+  /// \return true if they were added; false, adding none, if \a items is empty
+  /// or holds a nullptr.
   bool add_list(std::vector<std::unique_ptr<ListItem>> items) override;
   /// Inserts \a items at \a full_list_index.
   /// \param items The items to insert, in order; the outline view takes
-  /// ownership. A nullptr among them is skipped.
-  /// \param full_list_index Where to insert the first in the full list; clamped
-  /// as by add_item().
-  /// \return true if \a items was not empty, false if it was.
+  /// ownership.
+  /// \param full_list_index Where to insert the first in the full list, 0 to
+  /// full_list_count_items().
+  /// \return true if they were added; false, adding none, if \a items is
+  /// empty, holds a nullptr or the index is out of range.
   bool add_list(std::vector<std::unique_ptr<ListItem>> items,
                 std::int32_t full_list_index) override;
   /// Takes \a item out and gives it back; its subitems are destroyed.

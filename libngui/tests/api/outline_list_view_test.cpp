@@ -699,8 +699,9 @@ std::vector<std::unique_ptr<widgets::ListItem>> items_of(
 TEST(OutlineListViewTest, TheFullListGrowsAtItsEdgesAndRefusesStrangers) {
   // What is tested: An empty outline: its first and last item and its
   //   preferred size; add_list() of nothing, of Kits and Apps, and of
-  //   Interface and Storage (level 1) at 1; add_item() of nothing, of X at
-  //   -5 and of Y at 99; is_expanded() of Kits and of 99; add_under() of
+  //   Interface and Storage (level 1) at 1, of A, nothing and B at 0;
+  //   add_item() of nothing, of X at -5 and of Y at 99, then of X at 0 and of
+  //   Y at the end; is_expanded() of Kits and of 99; add_under() of
   //   nothing and below an item not in the list; Kits collapsed, then Z
   //   added under it and W (level 0) added before Apps; the full list
   //   index of nothing, of a stranger and of a point below the items; the
@@ -708,11 +709,13 @@ TEST(OutlineListViewTest, TheFullListGrowsAtItsEdgesAndRefusesStrangers) {
   //   stranger collapsed; the hidden Interface collapsed.
   // Success criteria: An empty outline has no first or last item and
   //   reports its frame as preferred size. add_list() refuses nothing and
-  //   inserts the items one after the other; add_item() refuses nothing
-  //   and clamps its index to the full list. Strangers and nothing are
-  //   refused or not found; a stranger stays expanded. Z under the collapsed
-  //   Kits stays hidden; W shows right after Kits, the last visible item before
-  //   it. Collapsing the hidden Interface changes only its own state.
+  //   a list holding nothing, adding none of it, and inserts the items one
+  //   after the other; add_item() refuses nothing and an index out of the
+  //   full list, as ListView does (API consistency findings 29 and 33).
+  //   Strangers and nothing are refused or not found; a stranger stays
+  //   expanded. Z under the collapsed Kits stays hidden; W shows right after
+  //   Kits, the last visible item before it. Collapsing the hidden Interface
+  //   changes only its own state.
   // Why it matters: The full list must stay one tree whatever the
   //   application adds where; refusing strangers keeps it whole.
   //
@@ -731,9 +734,19 @@ TEST(OutlineListViewTest, TheFullListGrowsAtItsEdgesAndRefusesStrangers) {
   const bool added_nothing = list.add_list({});
   const bool added_two = list.add_list(items_of({"Kits", "Apps"}));
   const bool added_at = list.add_list(items_of({"Interface", "Storage"}, 1), 1);
+  std::vector<std::unique_ptr<widgets::ListItem>> with_null;
+  with_null.push_back(std::make_unique<widgets::StringItem>("A"));
+  with_null.push_back(nullptr);
+  with_null.push_back(std::make_unique<widgets::StringItem>("B"));
+  const bool added_with_null = list.add_list(std::move(with_null), 0);
   const bool added_null = list.add_item(nullptr);
-  list.add_item(std::make_unique<widgets::StringItem>("X"), -5);
-  list.add_item(std::make_unique<widgets::StringItem>("Y"), 99);
+  const bool added_before =
+      list.add_item(std::make_unique<widgets::StringItem>("X"), -5);
+  const bool added_beyond =
+      list.add_item(std::make_unique<widgets::StringItem>("Y"), 99);
+  list.add_item(std::make_unique<widgets::StringItem>("X"), 0);
+  list.add_item(std::make_unique<widgets::StringItem>("Y"),
+                list.full_list_count_items());
   const std::vector<std::string> after_adding = full(list);
   const bool kits_expanded = list.is_expanded(1);
   const bool beyond_expanded = list.is_expanded(99);
@@ -763,7 +776,10 @@ TEST(OutlineListViewTest, TheFullListGrowsAtItsEdgesAndRefusesStrangers) {
   EXPECT_FALSE(added_nothing);
   EXPECT_TRUE(added_two);
   EXPECT_TRUE(added_at);
+  EXPECT_FALSE(added_with_null);
   EXPECT_FALSE(added_null);
+  EXPECT_FALSE(added_before);
+  EXPECT_FALSE(added_beyond);
   EXPECT_EQ(after_adding, (std::vector<std::string>{"X", "Kits", "Interface",
                                                     "Storage", "Apps", "Y"}));
   EXPECT_TRUE(kits_expanded);

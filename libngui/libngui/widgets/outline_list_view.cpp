@@ -207,14 +207,11 @@ bool OutlineListView::add_item(std::unique_ptr<ListItem> item) {
 
 bool OutlineListView::add_item(std::unique_ptr<ListItem> item,
                                std::int32_t full_list_index) {
-  if (item == nullptr) {
+  // NewGUI: an index out of range is refused, as ListView::add_item()
+  // refuses it (ADR-138); Haiku clamped it here only
+  if (item == nullptr || full_list_index < 0 ||
+      full_list_index > full_list_count_items()) {
     return false;
-  }
-
-  if (full_list_index < 0) {
-    full_list_index = 0;
-  } else if (full_list_index > full_list_count_items()) {
-    full_list_index = full_list_count_items();
   }
 
   ListItem* added = item.get();
@@ -267,7 +264,14 @@ bool OutlineListView::add_list(std::vector<std::unique_ptr<ListItem>> items) {
 
 bool OutlineListView::add_list(std::vector<std::unique_ptr<ListItem>> items,
                                std::int32_t full_list_index) {
-  if (items.empty()) {
+  // NewGUI: all or nothing, as ListView::add_list() (ADR-138); Haiku
+  // stopped at the first item it could not add, and a skipped nullptr
+  // still took a position
+  if (items.empty() || full_list_index < 0 ||
+      full_list_index > full_list_count_items() ||
+      std::ranges::any_of(items, [](const std::unique_ptr<ListItem>& item) {
+        return item == nullptr;
+      })) {
     return false;
   }
 
