@@ -65,7 +65,7 @@ NewGUI/
 | `shared` | shared libraries: exports, functional tests |
 | `shared-msvc` | the same as DLLs with MSVC |
 | `multi` | Debug and Release in one tree |
-| `tidy` | clang-tidy on every file, all backends of Linux, demo and benchmarks (CMake ≥ 3.30) |
+| `tidy` | clang-tidy on every file, all backends of Linux, demo and benchmarks (CMake ≥ 3.30); in a pull request only on the files the change can affect ([CONVENTION](../CONVENTION.md), section 10) |
 | `asan` | AddressSanitizer + UndefinedBehaviorSanitizer |
 | `skia`, `skia-msvc` | all backends, SDL3, AccessKit and the demo, warnings as errors |
 | `docs` | coverage with all backends, test evidence and API reference for the docs site |
@@ -76,6 +76,8 @@ NewGUI/
 export VCPKG_ROOT=~/vcpkg
 cmake --workflow --preset ci
 cmake --preset tidy && cmake --build --preset tidy
+# only what the branch changes, as in a pull request:
+python3 .github/scripts/tidy-changed.py --build-dir build/tidy --base origin/main --head HEAD
 ```
 
 Versions of CMake, compilers and tools: [Tools](TOOLSET.md).
