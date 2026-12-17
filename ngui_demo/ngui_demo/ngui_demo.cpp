@@ -1162,7 +1162,7 @@ int run(int argc, char** argv) {
   // The texts in the user's language: locale/<language>/LC_MESSAGES/
   // ngui-demo.mo beside the executable (German comes with it);
   // NGUI_LANGUAGE=x-pseudo shows them pseudo-localized.
-  (void)locale::LocaleRoster::get_default()->load_catalog("ngui-demo");
+  (void)locale::LocaleRoster::get_default().load_catalog("ngui-demo");
   // Vector icons (Haiku's, as SVG) drawn by lunasvg; those not built into
   // NewGUI from icons/haiku beside the executable
   // (libngui/data/icons/haiku/svg).

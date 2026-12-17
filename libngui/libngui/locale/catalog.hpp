@@ -12,10 +12,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
+#include <filesystem>
 #include <memory>
 #include <span>
 #include <string>
-#include <string_view>
 
 #include <libngui/error.hpp>
 #include <libngui/export.hpp>
@@ -46,13 +46,13 @@ class LIBNGUI_EXPORT Catalog {
   /// \return The catalog, shared; ErrorCode::bad_data as above.
   [[nodiscard]] static std::expected<std::shared_ptr<const Catalog>, Error>
   from_data(std::span<const std::byte> data);
-  /// The catalog of the .mo file at \a path (UTF-8); io_error if it cannot be
-  /// read.
-  /// \param path The file's path, UTF-8.
+  /// The catalog of the .mo file at \a path; io_error if it cannot be read.
+  /// \param path The file's path (NewGUI: std::filesystem::path, as every path
+  /// of the toolkit; a UTF-8 string before, API consistency finding 69).
   /// \return The catalog, shared; ErrorCode::io_error if the file cannot be
   /// read, ErrorCode::bad_data if it is no valid .mo file.
   [[nodiscard]] static std::expected<std::shared_ptr<const Catalog>, Error>
-  load(std::string_view path);
+  load(const std::filesystem::path& path);
   /// A catalog that translates every text into a longer, accented form of
   /// itself ("Open" becomes "[Ópéñ~~]"), keeping printf conversions and {...}
   /// placeholders, so that a layout shows where it is too tight or a text is

@@ -297,22 +297,6 @@ TEST(CatalogTest, BrokenFilesAreRejected) {
   EXPECT_EQ(missing.error().code, ErrorCode::io_error);
 }
 
-TEST(CatalogTest, APathThatIsNoUtf8IsAnIoError) {
-  // What is tested: Catalog::load() of "/nonexistent/\xFF.mo" (a byte
-  // that is no UTF-8).
-  // Success criteria: io_error; nothing is thrown.
-  // Why it matters: Open question Q1 of the defect analysis: the path
-  // reached std::filesystem::path, which MSVC lets throw for text that is
-  // no UTF-8.
-  //
-  // When
-  const auto catalog = locale::Catalog::load("/nonexistent/\xFF.mo");
-
-  // Then
-  ASSERT_FALSE(catalog.has_value());
-  EXPECT_EQ(catalog.error().code, ErrorCode::io_error);
-}
-
 // The little-endian word at \a at of \a file.
 std::uint32_t word_at(const std::vector<std::byte>& file, std::size_t at) {
   std::uint32_t value = 0;
@@ -507,10 +491,8 @@ TEST(CatalogTest, TheRosterFindsTheCatalogOfTheUsersLanguage) {
     out.write(ngui::details::byte_pointer<char>(file.data()),
               static_cast<std::streamsize>(file.size()));
   }
-  const std::u8string path = directory.u8string();
-  const std::vector<std::string> directories{
-      std::string(path.begin(), path.end())};
-  locale::LocaleRoster* roster = locale::LocaleRoster::get_default();
+  const std::vector<std::filesystem::path> directories{directory};
+  locale::LocaleRoster& roster = locale::LocaleRoster::get_default();
 
   // When
   const auto from_ngui = locale::details::languages_from_environment(
@@ -521,25 +503,25 @@ TEST(CatalogTest, TheRosterFindsTheCatalogOfTheUsersLanguage) {
       locale::details::languages_from_environment("", "fr", "C", "", "de_DE");
   const auto from_lang = locale::details::languages_from_environment(
       "", "", "", "", "de_DE.UTF-8@euro");
-  roster->set_preferred_languages({"de-DE"});
-  const std::vector<std::string> preferred = roster->preferred_languages();
-  const auto german = roster->load_catalog("demo", directories);
+  roster.set_preferred_languages({"de-DE"});
+  const std::vector<std::string> preferred = roster.preferred_languages();
+  const auto german = roster.load_catalog("demo", directories);
   const std::string quit = LIBNGUI_TRANSLATE("Quit");
   const std::string reset = LIBNGUI_TRANSLATE("Reset");
   const std::string other = LIBNGUI_TRANSLATE_CONTEXT("Quit", "Elsewhere");
   const std::string files = LIBNGUI_TRANSLATE_PLURAL("%d file", "%d files", 3);
   const std::string marked = LIBNGUI_TRANSLATE_MARK("Reset");
-  roster->set_preferred_languages({"x-pseudo"});
-  const auto pseudo = roster->load_catalog("demo", directories);
-  const std::string pseudo_language = roster->catalog()->language();
-  roster->set_preferred_languages({"en_US", "de"});
-  const auto english = roster->load_catalog("demo", directories);
-  const bool english_has_none = roster->catalog() == nullptr;
-  roster->set_preferred_languages({"ja"});
-  const auto japanese = roster->load_catalog("demo", directories);
+  roster.set_preferred_languages({"x-pseudo"});
+  const auto pseudo = roster.load_catalog("demo", directories);
+  const std::string pseudo_language = roster.catalog()->language();
+  roster.set_preferred_languages({"en_US", "de"});
+  const auto english = roster.load_catalog("demo", directories);
+  const bool english_has_none = roster.catalog() == nullptr;
+  roster.set_preferred_languages({"ja"});
+  const auto japanese = roster.load_catalog("demo", directories);
   const std::string untranslated = LIBNGUI_TRANSLATE("Quit");
-  roster->set_preferred_languages({});
-  roster->set_catalog(nullptr);
+  roster.set_preferred_languages({});
+  roster.set_catalog(nullptr);
   std::error_code ignored;
   std::filesystem::remove_all(directory, ignored);
 
@@ -621,22 +603,19 @@ TEST(CatalogTest, TheRosterSkipsABrokenCatalogForTheNextDirectory) {
     out.write(ngui::details::byte_pointer<char>(file.data()),
               static_cast<std::streamsize>(file.size()));
   }
-  std::vector<std::string> directories;
-  for (const char* place : {"broken", "good"}) {
-    const std::u8string path = (directory / place).u8string();
-    directories.emplace_back(path.begin(), path.end());
-  }
-  locale::LocaleRoster* roster = locale::LocaleRoster::get_default();
+  const std::vector<std::filesystem::path> directories{directory / "broken",
+                                                       directory / "good"};
+  locale::LocaleRoster& roster = locale::LocaleRoster::get_default();
 
   // When
-  roster->set_preferred_languages({"de"});
-  const auto german = roster->load_catalog("demo", directories);
+  roster.set_preferred_languages({"de"});
+  const auto german = roster.load_catalog("demo", directories);
   const std::string reset = LIBNGUI_TRANSLATE("Reset");
-  roster->set_preferred_languages({"en"});
-  const auto english = roster->load_catalog("demo", directories);
-  const bool english_has_none = roster->catalog() == nullptr;
-  roster->set_preferred_languages({});
-  roster->set_catalog(nullptr);
+  roster.set_preferred_languages({"en"});
+  const auto english = roster.load_catalog("demo", directories);
+  const bool english_has_none = roster.catalog() == nullptr;
+  roster.set_preferred_languages({});
+  roster.set_catalog(nullptr);
   std::error_code ignored;
   std::filesystem::remove_all(directory, ignored);
 
@@ -668,9 +647,9 @@ TEST(CatalogTest, TheRosterLooksBesideTheExecutableAndInTheEnvironment) {
   //
   // Given
   using namespace locale::details;
-  locale::LocaleRoster* roster = locale::LocaleRoster::get_default();
-  roster->set_preferred_languages({});
-  roster->set_catalog(nullptr);
+  locale::LocaleRoster& roster = locale::LocaleRoster::get_default();
+  roster.set_preferred_languages({});
+  roster.set_catalog(nullptr);
 
   // When
   const auto from_messages =
@@ -680,14 +659,14 @@ TEST(CatalogTest, TheRosterLooksBesideTheExecutableAndInTheEnvironment) {
   const auto language_only = languages_from_environment("", "fr", "", "", "");
   const auto listed =
       languages_from_environment("fr::POSIX:fr", "", "", "", "");
-  const std::vector<std::string> preferred = roster->preferred_languages();
+  const std::vector<std::string> preferred = roster.preferred_languages();
   const std::vector<std::string> system = system_languages();
-  const std::vector<std::string> directories =
+  const std::vector<std::filesystem::path> directories =
       locale::LocaleRoster::catalog_directories();
   const std::string executable = executable_directory();
-  roster->set_preferred_languages({"ja"});
-  const auto missing = roster->load_catalog("ngui-no-such-domain", {});
-  roster->set_preferred_languages({});
+  roster.set_preferred_languages({"ja"});
+  const auto missing = roster.load_catalog("ngui-no-such-domain", {});
+  roster.set_preferred_languages({});
   const std::string one = LIBNGUI_TRANSLATE_PLURAL("%d file", "%d files", 1);
   const std::string two = LIBNGUI_TRANSLATE_PLURAL("%d file", "%d files", 2);
 
@@ -701,9 +680,8 @@ TEST(CatalogTest, TheRosterLooksBesideTheExecutableAndInTheEnvironment) {
   ASSERT_FALSE(executable.empty());
   EXPECT_TRUE(std::filesystem::is_directory(executable));
   ASSERT_EQ(directories.size(), 2U);
-  EXPECT_EQ(std::filesystem::path(directories[0]),
-            std::filesystem::path(executable) / "locale");
-  EXPECT_EQ(std::filesystem::path(directories[1]),
+  EXPECT_EQ(directories[0], std::filesystem::path(executable) / "locale");
+  EXPECT_EQ(directories[1],
             (std::filesystem::path(executable) / ".." / "share" / "locale")
                 .lexically_normal());
   ASSERT_FALSE(missing.has_value());

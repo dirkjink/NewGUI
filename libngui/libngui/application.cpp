@@ -1177,7 +1177,7 @@ std::expected<void, Error> Application::start_recording(
   if (const auto look = look::LookRegistry::default_look()) {
     start.look = std::string(look->info().id);
   }
-  start.languages = locale::LocaleRoster::get_default()->preferred_languages();
+  start.languages = locale::LocaleRoster::get_default().preferred_languages();
   for (const details::WindowEntry& window : details::window_entries()) {
     start.windows.push_back({window.title});
   }

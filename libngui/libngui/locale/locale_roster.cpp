@@ -30,11 +30,11 @@
 
 namespace ngui::locale {
 
-LocaleRoster* LocaleRoster::get_default() {
+LocaleRoster& LocaleRoster::get_default() {
   // never destroyed: LIBNGUI_TRANSLATE() may be used until the end
   // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
   static auto* const roster = new LocaleRoster();
-  return roster;
+  return *roster;
 }
 
 std::vector<std::string> LocaleRoster::preferred_languages() const {
@@ -73,7 +73,7 @@ void LocaleRoster::set_catalog(std::shared_ptr<const Catalog> catalog) {
 }
 
 std::expected<void, Error> LocaleRoster::load_catalog(
-    std::string_view domain, std::vector<std::string> directories) {
+    std::string_view domain, std::vector<std::filesystem::path> directories) {
   if (directories.empty()) {
     directories = catalog_directories();
   }
@@ -87,16 +87,15 @@ std::expected<void, Error> LocaleRoster::load_catalog(
       set_catalog(Catalog::pseudo());
       return {};
     }
-    for (const std::string& directory : directories) {
+    for (const std::filesystem::path& directory : directories) {
       const std::filesystem::path file =
-          utf8_path(directory) / utf8_path(language) / "LC_MESSAGES" /
+          directory / utf8_path(language) / "LC_MESSAGES" /
           (utf8_path(domain).native() + utf8_path(".mo").native());
       std::error_code error;
       if (!std::filesystem::is_regular_file(file, error)) {
         continue;
       }
-      const std::u8string path = file.u8string();
-      if (auto catalog = Catalog::load(std::string(path.begin(), path.end()))) {
+      if (auto catalog = Catalog::load(file)) {
         set_catalog(std::move(*catalog));
         return {};
       }
@@ -112,7 +111,7 @@ std::expected<void, Error> LocaleRoster::load_catalog(
                  "no catalog for the preferred languages");
 }
 
-std::vector<std::string> LocaleRoster::catalog_directories() {
+std::vector<std::filesystem::path> LocaleRoster::catalog_directories() {
   const std::string executable = details::executable_directory();
   if (executable.empty()) {
     return {};
@@ -123,19 +122,13 @@ std::vector<std::string> LocaleRoster::catalog_directories() {
     return {};
   }
   const std::filesystem::path& directory = *utf8;
-  std::vector<std::string> directories;
-  for (const std::filesystem::path& path :
-       {directory / "locale",
-        (directory / ".." / "share" / "locale").lexically_normal()}) {
-    const std::u8string text = path.u8string();
-    directories.emplace_back(text.begin(), text.end());
-  }
-  return directories;
+  return {directory / "locale",
+          (directory / ".." / "share" / "locale").lexically_normal()};
 }
 
 const char* details::translate(const char* string, const char* context) {
   const std::shared_ptr<const Catalog> catalog =
-      LocaleRoster::get_default()->catalog();
+      LocaleRoster::get_default().catalog();
   return catalog != nullptr ? catalog->get_string(string, context) : string;
 }
 
@@ -143,7 +136,7 @@ const char* details::translate_plural(const char* singular, const char* plural,
                                       std::uint64_t count,
                                       const char* context) {
   const std::shared_ptr<const Catalog> catalog =
-      LocaleRoster::get_default()->catalog();
+      LocaleRoster::get_default().catalog();
   if (catalog == nullptr) {
     return count == 1 ? singular : plural;
   }

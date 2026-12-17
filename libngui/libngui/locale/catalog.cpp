@@ -26,7 +26,6 @@
 #include <iterator>
 #include <memory>
 #include <mutex>
-#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -37,7 +36,6 @@
 #include <libngui/error.hpp>
 #include <libngui/locale/private/plural_forms.hpp>
 #include <libngui/private/byte_view.hpp>
-#include <libngui/private/utf8_path.hpp>
 
 namespace ngui::locale {
 
@@ -247,14 +245,8 @@ std::expected<std::shared_ptr<const Catalog>, Error> Catalog::from_data(
 }
 
 std::expected<std::shared_ptr<const Catalog>, Error> Catalog::load(
-    std::string_view path) {
-  const std::optional<std::filesystem::path> utf8 =
-      ngui::details::path_from_utf8(path);
-  if (!utf8.has_value()) {
-    return failure(ErrorCode::io_error,
-                   "the catalog cannot be read (no UTF-8 path)");
-  }
-  std::ifstream file(*utf8, std::ios::binary);
+    const std::filesystem::path& path) {
+  std::ifstream file(path, std::ios::binary);
   if (!file) {
     return failure(ErrorCode::io_error, "the catalog cannot be read");
   }
