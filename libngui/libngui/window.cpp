@@ -3518,10 +3518,10 @@ void add_accessible_items(accessibility::AccessibleTree& tree, const View& view,
     item.info = std::move(items[i].info);
     item.bounds = view.convert_to_window(items[i].frame)
                       .offset_by_copy(offset.x, offset.y);
-    const std::int32_t in = items[i].parent;
+    const std::optional<std::int32_t> in = items[i].parent;
     const std::size_t parent_node =
-        in >= 0 && std::cmp_less(in, i)
-            ? item_nodes[static_cast<std::size_t>(in)]
+        in.has_value() && *in >= 0 && std::cmp_less(*in, i)
+            ? item_nodes[static_cast<std::size_t>(*in)]
             : index;
     tree.nodes[parent_node].children.push_back(item.id);
     item_nodes.push_back(tree.nodes.size());

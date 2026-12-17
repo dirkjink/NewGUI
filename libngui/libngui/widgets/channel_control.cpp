@@ -286,10 +286,11 @@ std::expected<void, Error> ChannelControl::set_channel_count(
   return {};
 }
 
-std::int32_t ChannelControl::value_for(std::int32_t channel) const {
+std::optional<std::int32_t> ChannelControl::value_for(
+    std::int32_t channel) const {
   std::int32_t value = 0;
   if (get_value(std::span(&value, 1), channel) <= 0) {
-    return -1;
+    return std::nullopt;
   }
 
   return value;

@@ -13,6 +13,7 @@
 #include <expected>
 #include <map>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -152,10 +153,12 @@ class LIBNGUI_EXPORT ChannelControl : public Control {
   [[nodiscard]] virtual std::expected<void, Error> set_channel_count(
       std::int32_t count);
 
-  /// The value of \a channel, -1 if there is none.
+  /// The value of \a channel, if there is one.
   /// \param channel The channel's index, from 0.
-  /// \return The value; -1 if there is no such channel.
-  [[nodiscard]] std::int32_t value_for(std::int32_t channel) const;
+  /// \return The value; std::nullopt if there is no such channel (NewGUI: -1
+  /// before, which negative limits make a value; API consistency finding 58).
+  [[nodiscard]] std::optional<std::int32_t> value_for(
+      std::int32_t channel) const;
   /// The values from \a from_channel into \a values; how many.
   /// \param values Receives the values, one per channel; its size is the most
   /// that are read.
