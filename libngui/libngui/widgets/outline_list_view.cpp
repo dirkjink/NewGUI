@@ -37,7 +37,6 @@
 #include <vector>
 
 #include <cstddef>
-#include <ranges>
 #include <utility>
 
 #include <libngui/accessibility/accessibility.hpp>
