@@ -48,6 +48,11 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 - [ADR-018](018-names-describe-the-effect.md) — New names describe the effect (Accepted)
 - [ADR-134](134-names-of-the-template.md) — Names, files and format of the cmake-canonical template (Accepted)
 - [ADR-135](135-compatibility-layer-under-the-same-rules.md) — The compatibility layer under the project's rules (Accepted)
+- [ADR-137](137-nodiscard-on-results.md) — `[[nodiscard]]` on results that report failure or hand over ownership (Accepted)
+- [ADR-138](138-failure-contract.md) — Failure contract: bad input, indices out of range, batches and ownership (Accepted)
+- [ADR-139](139-index-type-and-none.md) — Indices stay `std::int32_t`, -1 says "none" (Accepted)
+- [ADR-140](140-notification-by-setters.md) — What setters notify (Accepted)
+- [ADR-141](141-ranges.md) — One name and one rule for ranges (Accepted)
 
 ### Threads, messaging and the end of the application
 
@@ -214,6 +219,7 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 - [ADR-132](132-libunibreak-overlay-port.md) — Overlay port for libunibreak (Accepted)
 - [ADR-133](133-documents-in-us-english.md) — All project documents in US English (Accepted)
 - [ADR-136](136-dependencies-without-expat.md) — Skia and libdbus without expat (Accepted)
+- [ADR-142](142-versions-in-0x.md) — Versions in 0.x break compatibility with the minor version (Accepted)
 - [ADR-008](008-same-user-peers-are-bounded.md) — Bounded allocations for same-user peers (Accepted)
 
 ## Obsolete (superseded)
