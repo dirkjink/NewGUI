@@ -45,7 +45,7 @@ The dependencies are listed in `vcpkg.json`, the registry baseline in `vcpkg-con
 
 ### Repository layout
 
-The repository is a workspace of packages in the canonical layout [P1204R0](https://wg21.link/P1204R0) (`CONVENTION.md`, section N5.1): `libngui/` is the library package (headers and sources in `libngui/libngui/`, included as `<libngui/…>`, unit tests `*.test.cpp` and fuzz targets `*.fuzz.cpp` next to them, functional tests in `libngui/tests/`), `ngui_hey/` and `ngui_replay/` are the program packages of the tools, `ngui_demo/` that of the demo (`build/skia/ngui_demo/ngui-demo`, with the presets `skia` and `skia-msvc`), `ngui_bench/` that of the benchmarks (preset `bench`). Each package also builds on its own, against an installation of the library.
+The repository is a workspace of packages in the canonical layout [P1204R0](https://wg21.link/P1204R0) (`CONVENTION.md`, section N5.1): `libngui/` is the library package (headers and sources in `libngui/libngui/`, included as `<libngui/…>`, unit tests `*.test.cpp` and fuzz targets `*.fuzz.cpp` next to them, functional tests in `libngui/tests/`), `ngui_hey/` and `ngui_replay/` are the program packages of the tools, `ngui_demo/` that of the demo (`build/skia/ngui_demo/ngui-demo`, with the presets `skia` and `skia-msvc`), `ngui_bench/` that of the benchmarks (preset `bench`). Each package also builds on its own, against an installation of the library. Each program package has a README on building and using it: [`ngui_demo`](ngui_demo/README.md), [`ngui_hey`](ngui_hey/README.md), [`ngui_replay`](ngui_replay/README.md), [`ngui_bench`](ngui_bench/README.md).
 
 ### Build and test
 

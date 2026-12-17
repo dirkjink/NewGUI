@@ -31,10 +31,10 @@ void usage(std::FILE* out) {
       "usage: ngui-replay --dump <file>\n"
       "Prints the start and the events of a NewGUI recording "
       "(NGUI_RECORD=<file>,\n"
-      "BApplication::StartRecording()). Typing into password fields and "
+      "Application::start_recording()). Typing into password fields and "
       "private\n"
       "views is masked. Tests play recordings back with "
-      "test::Driver::Replay().\n",
+      "test::Driver::replay().\n",
       out);
 }
 

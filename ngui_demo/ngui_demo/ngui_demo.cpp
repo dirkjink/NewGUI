@@ -19,7 +19,7 @@
 // drives a StatusBar while its thumb moves (its modification message);
 // a ScrollView shows a list of check boxes that is longer than its room;
 // a SplitView puts both side by side with a splitter to drag, on the
-// first page of a BTabView whose second page says what this is. A MenuBar
+// first page of a TabView whose second page says what this is. A MenuBar
 // on top resets the counter (after asking in a Alert), quits, or shows
 // that page and an about alert (its menus open in popups of the window;
 // Alt+Escape opens them from the keyboard, Alt+R resets). A MenuField
