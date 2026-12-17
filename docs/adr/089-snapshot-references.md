@@ -82,3 +82,7 @@ The test kit (`ngui::testkit`, `include/ngui/test/`) compares images and text ag
 - PR #25 (2026-11-23) gave only the pressed button of the BeOS look a self-generated reference, "because it
   replaces Haiku's inversion"; the other states were to get Haiku screenshots in M15. Spec 24.11 (2026-11-28) dropped
   Haiku references altogether; NewGUI generates all references itself (ADR-055).
+- The gallery of controls, a reference since the Haiku look (2026-11-25) and shared with the Flat look (2026-11-26),
+  was not given to the BeOS look, which was older. PR #426 (2026-12-17) added `BeLookSkiaTest_Gallery.be.skia` at
+  scales 1 and 2, with the anti-aliasing tolerance, since the gallery's radio buttons, check marks and scroll arrows
+  are not axis-aligned.

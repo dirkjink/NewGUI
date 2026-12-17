@@ -14,8 +14,10 @@
 
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/test/gtest.hpp>
+#include <libngui/test/image_compare.hpp>
 #include <libngui/test/render.hpp>
 
+#include "look/look_gallery.hpp"
 #include "rendered.hpp"
 #include "support/fixed_text_system.hpp"
 #include "support/rendered_with.hpp"
@@ -122,6 +124,36 @@ TEST(BeLookSkiaTest, PressedButtonMatchesItsSnapshot) {
     LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
         *image, "PressedButton",
         {.look = "be", .backend = "skia", .scale = scale});
+  }
+}
+
+TEST(BeLookSkiaTest, GalleryMatchesItsSnapshot) {
+  // What is tested: The gallery of controls (look_gallery()) in the BeOS
+  //   look rendered by Skia at scale 1 and 2 against
+  //   BeLookSkiaTest_Gallery.be.skia.{1,2}x.png.
+  // Success criteria: Equal within the anti-aliasing tolerance (21.2):
+  //   the radio buttons are circles, the check marks diagonal crosses and
+  //   the scroll arrows triangles, unlike the button of the test above.
+  // Why it matters: The BeOS look is the fallback look (L9); before, only
+  //   its button had pixel checks and a reference, so a change to its check
+  //   boxes, radio buttons, slider, scroll bar, menu field, text control or
+  //   group frame went unnoticed as long as every backend drew it alike.
+  //
+  // Given
+  const DisplayListRef list = look_gallery(*look::create_be_look());
+
+  for (const float scale : {1.0F, 2.0F}) {
+    // When
+    SkiaBackend backend;
+    const auto image = render_to_image(backend, *list, scale);
+
+    // Then
+    ASSERT_TRUE(image.has_value()) << image.error().message;
+    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(*image, "Gallery",
+                                  {.look = "be",
+                                   .backend = "skia",
+                                   .scale = scale,
+                                   .tolerance = Tolerance::anti_aliased()});
   }
 }
 
