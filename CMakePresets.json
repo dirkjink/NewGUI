@@ -18,7 +18,6 @@
       "cacheVariables": {
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
         "CMAKE_CXX_EXTENSIONS": "OFF",
-        "VCPKG_MANIFEST_FEATURES": "tests;text;svg",
         "LIBNGUI_WITH_TEXT": "ON",
         "LIBNGUI_WITH_SVG": "ON",
         "CMAKE_CXX_SCAN_FOR_MODULES": "OFF"
@@ -124,7 +123,6 @@
       ],
       "cacheVariables": {
         "CMAKE_CXX_CLANG_TIDY": "clang-tidy",
-        "VCPKG_MANIFEST_FEATURES": "tests;text;svg;skia;sdl3;blend2d;accessibility;bench",
         "LIBNGUI_WITH_SKIA": "ON",
         "LIBNGUI_WITH_BLEND2D": "ON",
         "LIBNGUI_WITH_SDL3": "ON",
@@ -159,7 +157,6 @@
         "CMAKE_MODULE_LINKER_FLAGS": "--coverage",
         "CMAKE_COMPILE_WARNING_AS_ERROR": "ON",
         "LIBNGUI_BUILD_API_DOCS": "ON",
-        "VCPKG_MANIFEST_FEATURES": "tests;text;svg;skia;sdl3;blend2d;accessibility",
         "LIBNGUI_WITH_SKIA": "ON",
         "LIBNGUI_WITH_BLEND2D": "ON",
         "LIBNGUI_WITH_SDL3": "ON",
@@ -190,7 +187,6 @@
         "fuzz"
       ],
       "cacheVariables": {
-        "VCPKG_MANIFEST_FEATURES": "tests;text;svg;skia",
         "LIBNGUI_WITH_SKIA": "ON"
       }
     },
@@ -206,7 +202,6 @@
         "BUILD_SHARED_LIBS": "OFF",
         "NEWGUI_BUILD_DEMO": "ON",
         "CMAKE_COMPILE_WARNING_AS_ERROR": "ON",
-        "VCPKG_MANIFEST_FEATURES": "tests;text;svg;skia;sdl3;blend2d;accessibility",
         "LIBNGUI_WITH_SKIA": "ON",
         "LIBNGUI_WITH_BLEND2D": "ON",
         "LIBNGUI_WITH_SDL3": "ON",
@@ -225,7 +220,6 @@
         "BUILD_SHARED_LIBS": "OFF",
         "NEWGUI_BUILD_DEMO": "ON",
         "CMAKE_COMPILE_WARNING_AS_ERROR": "ON",
-        "VCPKG_MANIFEST_FEATURES": "tests;text;svg;skia;sdl3;blend2d;accessibility",
         "LIBNGUI_WITH_SKIA": "ON",
         "LIBNGUI_WITH_BLEND2D": "ON",
         "LIBNGUI_WITH_SDL3": "ON",
@@ -241,7 +235,6 @@
       ],
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
-        "VCPKG_MANIFEST_FEATURES": "text;svg;skia;blend2d;bench",
         "BUILD_TESTING": "OFF",
         "LIBNGUI_WITH_SKIA": "ON",
         "LIBNGUI_WITH_BLEND2D": "ON",
