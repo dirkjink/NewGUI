@@ -29,8 +29,9 @@ compile_commands.json
 /docs/project/
 /docs/benchmarks/
 
-# Reports of failed snapshot comparisons (--snapshot-report-dir).
-/snapshot-report/
+# Reports of failed snapshot comparisons (--snapshot-report-dir), in the
+# directory the tests run in: the top or libngui/tests.
+snapshot-report/
 # Python's bytecode of the scripts in .github/scripts/ (mkdocs_links is
 # imported).
 __pycache__/
