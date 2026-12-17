@@ -157,6 +157,11 @@ inline constexpr std::uint32_t msg_colors_updated = four_char_code("_CLU");
 /// every window, which draws everything anew (specification 24.1).
 inline constexpr std::uint32_t msg_blending_changed = four_char_code("_BLC");
 
+/// NewGUI: the key that acts as Command changed
+/// (Application::set_command_key()): sent to every window, which measures and
+/// draws its views anew, as menus show the key's symbol.
+inline constexpr std::uint32_t msg_command_key_changed = four_char_code("_CKC");
+
 /// Files chosen to open (B_REFS_RECEIVED), e.g. in a FilePanel: their paths as
 /// UTF-8 strings in "paths" (NewGUI; Haiku: entry_refs in "refs").
 inline constexpr std::uint32_t msg_refs_received = four_char_code("_RRC");
