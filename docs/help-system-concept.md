@@ -3753,7 +3753,8 @@ the [CMake structure guide](cmake-project-structure-p1204r0-guide.md)'s mechanis
 - **`libngui_helpcore` and `ngui-helpc`:** when a second user outside NewGUI appears, or when the package format has had
   a stable major version for a release cycle. They do not link libngui, so moving them is mechanical: the directories
   move, the names stay.
-- **`ngui::help`:** only when libngui publishes releases with `SameMajorVersion` compatibility ([`docs/RELEASE.md`](RELEASE.md)). The
+- **`ngui::help`:** only when libngui publishes releases with `SameMajorVersion` compatibility, that is from 1.0
+  ([`docs/RELEASE.md`](RELEASE.md), ADR-142). The
   evidence: count, over the last pull requests, how many changed `libngui/libngui/help/` together with other parts of
   libngui; while that happens often, the component stays where it is.
 

@@ -17,8 +17,11 @@ package build downloads it.
    either does not match the tag; a pre-release
    tag `vX.Y.Z-rc.N` releases the version `X.Y.Z`. The packages keep their
    own versions in their `project()` calls; raise them when their API
-   changes (`SameMajorVersion` compatibility of the installed package
-   configuration).
+   changes. While the major version is 0, the minor version is the
+   compatibility level: the installed package configuration declares
+   `SameMinorVersion` and the shared libraries have the soname
+   `libngui.so.0.<minor>`; from 1.0 `SameMajorVersion` and the major
+   version alone (ADR-142).
 2. **Release** on GitHub with the tag `vX.Y.Z` on the merged commit in `main`.
    The workflow builds from the tag:
    - `newgui-X.Y.Z.tar.gz`, the source archive: `git archive` of the
