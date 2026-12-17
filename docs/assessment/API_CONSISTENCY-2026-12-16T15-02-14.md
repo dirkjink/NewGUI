@@ -110,7 +110,7 @@ Where a finding has two possible fixes with different classes, both are given.
 | 🟡 P3 | 32 | 4 | 5 | 14 | – | – | 13 |
 | 🟢 P4 | 7 | 2 | 2 | – | 1 | – | 4 |
 | **Total** | **83** | **26** | **12** | **52** | **1** | **–** | **18** |
-| Open questions | 6 (Q1–Q4 answered, Q5 and Q6 decided) | | | | | | |
+| Open questions | 6 (Q1–Q5 answered, Q6 decided) | | | | | | |
 
 "Verified by the lead" means the lead reviewer read the cited lines. The other findings were read in the source by one reviewer each.
 
@@ -839,7 +839,7 @@ Some findings compare classes of several subsystems and are listed more than onc
 - Q2. Does an open menu go stale after `set_command_key` (finding 53)? **Answered (2026-12-17):** yes. The menus read the key when they measure (`widgets/menu.cpp:210-220`) and when they draw (`widgets/menu_item.cpp:617`, `widgets/menu_symbols.cpp:245`); `set_command_key` only stores it (`application.cpp:734`). An open menu draws the other symbol in the old width until it is laid out anew. Fixed with finding 53.
 - Q3. Does Haiku's `ListView::Select(index, extend = true)` select several items in single-selection mode (finding 30)? If yes, the finding is a deviation to be decided, not an unmarked one. **Answered (2026-12-17):** yes. Haiku's `_Select(index, extend)` and `_Select(from, to, extend)` never read `fListType` (`src/kits/interface/ListView.cpp:1719-1800`). Decided: NewGUI keeps a single-selection list at one item, as `ColumnListView` does, marked as a deviation (ADR-012).
 - Q4. Haiku's `Show()`/`Hide()` count: can the level go negative in Haiku (show, show, hide)? `Window::show()` and `View::show()` stop at level 0, so "nested, as in Haiku" may be inaccurate. **Answered (2026-12-17):** yes. `BView::Show()` and `BWindow::Show()` decrement `fShowLevel` without a bound (`src/kits/interface/View.cpp:1088`, `Window.cpp:2622`), so after show, show, hide the view is still shown. NewGUI's stop at 0 is a deviation; its documentation says so.
-- Q5. Is the restart in `enable_remote_control` (finding 10) intentional because of the shared endpoint path? **Decided (2026-12-17):** see finding 10.
+- Q5. Is the restart in `enable_remote_control` (finding 10) intentional because of the shared endpoint path? **Answered (2026-12-17):** yes, and on purpose: enabling again gives a new token, which `RemoteControlTest.ConnectionsNeedTheToken` checks. The fix of finding 10 keeps that and starts a server in *another* directory before the old one goes.
 - Q6. (Added 2026-12-16 with PR #425.) `Slider::key_up()` invokes whenever the thumb moved since the last key changed the value, also after a programmatic `set_value()` (`initial_location_` is not updated there): `set_value(40)` followed by the release of any key sends the message. Haiku does the same. Is this to be kept? **Decided (2026-12-17):** no. A programmatic setter sends no message (ADR-140), so `set_value()` also moves the position `key_up()` compares with; marked as a deviation.
 
 ---
