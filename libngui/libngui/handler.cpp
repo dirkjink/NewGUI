@@ -151,8 +151,16 @@ const std::string& Handler::name() const { return name_; }
 
 void Handler::set_name(std::string_view name) { name_ = name; }
 
+// NewGUI: the looper's thread walks the filters and the chain while it
+// dispatches; from another thread a change is a programming error, ignored
+// (ADR-138), as for the looper's common filters.
+bool Handler::on_looper_thread() const {
+  return looper_ == nullptr || looper_->on_own_thread();
+}
+
 MessageFilter* Handler::add_filter(std::unique_ptr<MessageFilter> filter) {
-  if (filter == nullptr) {
+  assert(on_looper_thread() && "BHandler::AddFilter() from another thread");
+  if (filter == nullptr || !on_looper_thread()) {
     return nullptr;
   }
   filter->owner_ = this;
@@ -161,6 +169,10 @@ MessageFilter* Handler::add_filter(std::unique_ptr<MessageFilter> filter) {
 }
 
 std::unique_ptr<MessageFilter> Handler::remove_filter(MessageFilter* filter) {
+  assert(on_looper_thread() && "BHandler::RemoveFilter() from another thread");
+  if (!on_looper_thread()) {
+    return nullptr;
+  }
   const auto found = std::ranges::find_if(
       filters_, [filter](const std::unique_ptr<MessageFilter>& owned) {
         return owned.get() == filter;
@@ -186,9 +198,12 @@ std::vector<MessageFilter*> Handler::filter_list() const {
 Handler* Handler::next_handler() const { return next_handler_; }
 
 void Handler::set_next_handler(Handler* handler) {
+  assert(on_looper_thread() &&
+         "BHandler::SetNextHandler() from another thread");
   assert((handler == nullptr || handler->looper_ == looper_) &&
          "BHandler::SetNextHandler() with a handler of another looper");
-  if (handler != nullptr && handler->looper_ != looper_) {
+  if (!on_looper_thread() ||
+      (handler != nullptr && handler->looper_ != looper_)) {
     return;
   }
   next_handler_ = handler;
