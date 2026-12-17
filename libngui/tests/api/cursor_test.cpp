@@ -342,8 +342,8 @@ class WidgetWindow : public Window {
     add_child(std::move(label));
     auto* split = dynamic_cast<layout::SplitView*>(add_child(
         std::make_unique<layout::SplitView>(layout::Orientation::horizontal)));
-    split->add_child(std::make_unique<View>("left", ViewFlags{}), 1.0F);
-    split->add_child(std::make_unique<View>("right", ViewFlags{}), 1.0F);
+    split->add_view(std::make_unique<View>("left", ViewFlags{}), 1.0F);
+    split->add_view(std::make_unique<View>("right", ViewFlags{}), 1.0F);
     split->move_to({120, 0});
     split->resize_to(180, 100);
     split->layout(true);

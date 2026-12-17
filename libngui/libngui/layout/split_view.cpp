@@ -127,23 +127,23 @@ void SplitView::set_item_collapsed(std::int32_t index, bool collapsed) {
   split_layout_->set_item_collapsed(index, collapsed);
 }
 
-LayoutItem* SplitView::add_child(std::unique_ptr<View> child, float weight) {
+LayoutItem* SplitView::add_view(std::unique_ptr<View> child, float weight) {
   return split_layout_->add_view(std::move(child), weight);
 }
 
-LayoutItem* SplitView::add_child(std::int32_t index,
-                                 std::unique_ptr<View> child, float weight) {
+LayoutItem* SplitView::add_view(std::int32_t index, std::unique_ptr<View> child,
+                                float weight) {
   return split_layout_->add_view(index, std::move(child), weight);
 }
 
-LayoutItem* SplitView::add_child(std::unique_ptr<LayoutItem> child,
-                                 float weight) {
+LayoutItem* SplitView::add_item(std::unique_ptr<LayoutItem> child,
+                                float weight) {
   return split_layout_->add_item(std::move(child), weight);
 }
 
-LayoutItem* SplitView::add_child(std::int32_t index,
-                                 std::unique_ptr<LayoutItem> child,
-                                 float weight) {
+LayoutItem* SplitView::add_item(std::int32_t index,
+                                std::unique_ptr<LayoutItem> child,
+                                float weight) {
   return split_layout_->add_item(index, std::move(child), weight);
 }
 

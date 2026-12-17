@@ -633,6 +633,12 @@ gfx::Rect View::convert_to_window(const gfx::Rect& rect) const {
   return {a.x, a.y, b.x, b.y};
 }
 
+gfx::Rect View::convert_from_window(const gfx::Rect& rect) const {
+  const gfx::Point a = convert_from_window(gfx::Point{rect.x0, rect.y0});
+  const gfx::Point b = convert_from_window(gfx::Point{rect.x1, rect.y1});
+  return {a.x, a.y, b.x, b.y};
+}
+
 gfx::Point View::convert_to_screen(gfx::Point point) const {
   const gfx::Point in_window = convert_to_window(point);
   if (window_ == nullptr) {
@@ -648,6 +654,18 @@ gfx::Point View::convert_from_screen(gfx::Point point) const {
     point = {point.x - origin.x, point.y - origin.y};
   }
   return convert_from_window(point);
+}
+
+gfx::Rect View::convert_to_screen(const gfx::Rect& rect) const {
+  const gfx::Point a = convert_to_screen(gfx::Point{rect.x0, rect.y0});
+  const gfx::Point b = convert_to_screen(gfx::Point{rect.x1, rect.y1});
+  return {a.x, a.y, b.x, b.y};
+}
+
+gfx::Rect View::convert_from_screen(const gfx::Rect& rect) const {
+  const gfx::Point a = convert_from_screen(gfx::Point{rect.x0, rect.y0});
+  const gfx::Point b = convert_from_screen(gfx::Point{rect.x1, rect.y1});
+  return {a.x, a.y, b.x, b.y};
 }
 
 ResizingMode View::resizing_mode() const { return resizing_mode_; }

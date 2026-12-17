@@ -141,33 +141,34 @@ class LIBNGUI_EXPORT SplitView : public View {
   /// \param collapsed true hides the item, false shows it.
   void set_item_collapsed(std::int32_t index, bool collapsed);
 
-  using View::add_child;
-  /// Adds \a child at the end with \a weight.
+  /// Adds \a child at the end with \a weight, as GroupLayout::add_view() does
+  /// (NewGUI: add_child() before, which View::add_child() hid and which
+  /// returned a View* there; API consistency finding 70).
   /// \param child The view to add; this view takes ownership.
   /// \param weight Its share of the extra space.
   /// \return The new item, owned by the layout; nullptr if it was not added.
-  LayoutItem* add_child(std::unique_ptr<View> child, float weight);
+  LayoutItem* add_view(std::unique_ptr<View> child, float weight);
   /// Adds \a child at \a index with \a weight.
   /// \param index Where to insert it; out of range (negative included) appends
   /// it.
   /// \param child The view to add; this view takes ownership.
   /// \param weight Its share of the extra space.
   /// \return The new item, owned by the layout; nullptr if it was not added.
-  LayoutItem* add_child(std::int32_t index, std::unique_ptr<View> child,
-                        float weight);
+  LayoutItem* add_view(std::int32_t index, std::unique_ptr<View> child,
+                       float weight);
   /// Adds \a child at the end with \a weight.
   /// \param child The item to add; the layout takes ownership.
   /// \param weight Its share of the extra space.
   /// \return The item, owned by the layout; nullptr if it was not added.
-  LayoutItem* add_child(std::unique_ptr<LayoutItem> child, float weight);
+  LayoutItem* add_item(std::unique_ptr<LayoutItem> child, float weight);
   /// Adds \a child at \a index with \a weight.
   /// \param index Where to insert it; out of range (negative included) appends
   /// it.
   /// \param child The item to add; the layout takes ownership.
   /// \param weight Its share of the extra space.
   /// \return The item, owned by the layout; nullptr if it was not added.
-  LayoutItem* add_child(std::int32_t index, std::unique_ptr<LayoutItem> child,
-                        float weight);
+  LayoutItem* add_item(std::int32_t index, std::unique_ptr<LayoutItem> child,
+                       float weight);
 
   /// Takes its parent's view color.
   void attached_to_window() override;

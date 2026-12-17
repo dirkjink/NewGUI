@@ -379,6 +379,12 @@ class LIBNGUI_EXPORT View : public Handler {
   /// \return The rectangle in the coordinates of the window's content area (or
   /// the popup's).
   [[nodiscard]] gfx::Rect convert_to_window(const gfx::Rect& rect) const;
+  /// From the window's content area to its coordinates (NewGUI: as Window has
+  /// it; API consistency finding 70).
+  /// \param rect A rectangle in the coordinates of the window's content area
+  /// (or the popup's); without a window, in those of its root view.
+  /// \return The rectangle in its own coordinates.
+  [[nodiscard]] gfx::Rect convert_from_window(const gfx::Rect& rect) const;
   /// From its coordinates to the desktop's.
   /// \param point A point in its own coordinates.
   /// \return The point in screen coordinates; without a window, in the
@@ -389,6 +395,17 @@ class LIBNGUI_EXPORT View : public Handler {
   /// coordinates of its root view.
   /// \return The point in its own coordinates.
   [[nodiscard]] gfx::Point convert_from_screen(gfx::Point point) const;
+  /// From its coordinates to the desktop's (NewGUI: as Window has it; API
+  /// consistency finding 70).
+  /// \param rect A rectangle in its own coordinates.
+  /// \return The rectangle in screen coordinates; without a window, in the
+  /// coordinates of its root view.
+  [[nodiscard]] gfx::Rect convert_to_screen(const gfx::Rect& rect) const;
+  /// From the desktop's coordinates to its own (NewGUI, as above).
+  /// \param rect A rectangle in screen coordinates; without a window, in the
+  /// coordinates of its root view.
+  /// \return The rectangle in its own coordinates.
+  [[nodiscard]] gfx::Rect convert_from_screen(const gfx::Rect& rect) const;
 
   /// How it follows its parent's size.
   /// \return Its resizing mode.
