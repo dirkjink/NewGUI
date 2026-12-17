@@ -522,7 +522,8 @@ Some findings compare classes of several subsystems and are listed more than onc
     - `ColumnListView::add_rows` skips the failing row and goes on (`widgets/column_list_view.cpp:794-807`).
   - Fix: one contract, for example "all or nothing; an empty vector succeeds". **behavior** for three of the four.
 
-- [ ] 46. [widgets/slider.cpp:907] {P3} {Compatibility: **behavior**}
+- [x] 46. [widgets/slider.cpp:907] {P3} {Compatibility: **behavior**}
+  - **Fix:** PR #445 (`fix/api-p3-notifications`): `Slider::set_limits()` asserts and keeps reversed limits and draws anew for new ones; `ScrollBar` keeps Haiku's 0 .. 0 for a reversed range, recorded in ADR-141 as the one exception; `ChannelControl` and the spinners already refused.
   - `min > max` is handled in four ways:
     - `Slider::set_limits` ignores it silently (`widgets/slider.cpp:907`);
     - `ChannelControl::set_limits` returns `invalid_argument` (`widgets/channel_control.cpp:453`);
@@ -569,7 +570,8 @@ Some findings compare classes of several subsystems and are listed more than onc
 
 #### Notifications
 
-- [ ] 51. [widgets/spinner.cpp:222] {P3} {Compatibility: **behavior**}
+- [x] 51. [widgets/spinner.cpp:222] {P3} {Compatibility: **behavior**}
+  - **Fix:** PR #445 (`fix/api-p3-notifications`): `Spinner`/`DecimalSpinner::set_value()` invoke no longer, steps and taken text do; `ColorControl` and `ColorWell` get a modification message for the drag and the open picker and invoke once at the end. `ScrollBar::value_changed()` stays the scrolling mechanism.
   - A programmatic change notifies in some controls and not in others:
     - **`invoke()`:** `Spinner::set_value` and `DecimalSpinner::set_value` (`widgets/spinner.cpp:222`, `widgets/decimal_spinner.cpp:294`), also through `set_min_value`, `set_range` and scripting;
     - **the `value_changed` hook:** `ScrollBar::set_value` (`widgets/scroll_bar.cpp:709`);
@@ -582,13 +584,15 @@ Some findings compare classes of several subsystems and are listed more than onc
     - the spinners have no modification message at all.
   - Fix: one rule. The suggestion: programmatic setters never send; user input sends the modification message during the interaction and the message at the end. **behavior**.
 
-- [ ] 52. [widgets/column_list_view.cpp:448] {P3} {Compatibility: **behavior**}
+- [x] 52. [widgets/column_list_view.cpp:448] {P3} {Compatibility: **behavior**}
+  - **Fix:** PR #445 (`fix/api-p3-notifications`): `ColumnListView::selection_changed()` is a pure hook; the message is sent after it.
   - The `selection_changed()` hook has two meanings.
     - In `ListView` it is a pure hook, and the message is sent separately (`widgets/list_view.hpp:331`).
     - In `ColumnListView` the hook itself sends the message (`widgets/column_list_view.hpp:503`, `.cpp:448-452`), so an override that does not call the base silently drops the message there.
   - Fix: send the message outside the hook in `ColumnListView`. **behavior** for overrides that relied on suppressing the message.
 
-- [ ] 53. [application.cpp:676] {P3} {Compatibility: **behavior**}
+- [x] 53. [application.cpp:676] {P3} {Compatibility: **behavior**}
+  - **Fix:** PR #445 (`fix/api-p3-notifications`): The color scheme, accent, blending and command key act on a change only; a new command key posts `msg_command_key_changed`, so windows and open menus measure and draw anew; the any-thread setters say so.
   - Process-wide settings notify differently:
     - `set_blending` posts `msg_blending_changed` only when the value changes;
     - `set_color_scheme` and `set_accent_color` always recompute;
@@ -597,7 +601,8 @@ Some findings compare classes of several subsystems and are listed more than onc
   - The any-thread functions `set_blending`, `set_command_key` and `set_window_frames` are thread-safe through atomics, but they are not documented as callable from any thread, unlike `set_color_scheme`.
   - Fix: notify on change only, everywhere; document which functions may be called from any thread. **behavior**.
 
-- [ ] 54. [layout/two_dimensional_layout.cpp:246] {P3} {Compatibility: **behavior**}
+- [x] 54. [layout/two_dimensional_layout.cpp:246] {P3} {Compatibility: **behavior**}
+  - **Fix:** PR #445 (`fix/api-p3-notifications`): `set_insets()`, the `GridLayout` column and row setters and `View::set_explicit_*()` compare first; `set_view_bitmap()` is documented as always drawing anew.
   - Some setters invalidate even when nothing changed.
     - The spacing, orientation and splitter-size setters invalidate only on a change.
     - `set_insets` (`layout/two_dimensional_layout.cpp:246ff`, `layout/split_layout.cpp:133`), the `GridLayout` column and row setters, `View::set_explicit_*` and `set_view_bitmap` always invalidate.
@@ -696,7 +701,8 @@ Some findings compare classes of several subsystems and are listed more than onc
 
 #### Remaining contract differences
 
-- [ ] 65. [view.cpp:1570] {P3} {Compatibility: **behavior**}
+- [x] 65. [view.cpp:1570] {P3} {Compatibility: **behavior**}
+  - **Fix:** PR #445 (`fix/api-p3-notifications`): `View::resize_to_preferred()` uses the layout within the view's limits; a grid column or row out of range weighs 0, as items of `GroupLayout` and `SplitView`.
   - `View::resize_to_preferred` uses `get_preferred_size()`, whose default is the current bounds; for a view with a layout it is therefore a no-op (`view.cpp:1570`). `Window::resize_to_preferred` uses the layout's preferred size, clamped to its min and max (`window.cpp:826`).
     - Inherited from Haiku, but not documented.
   - `GroupLayout::item_weight` and `SplitView::item_weight` return 0 for an index out of range, while `GridLayout::column_weight` and `row_weight` return 1, the default weight.
