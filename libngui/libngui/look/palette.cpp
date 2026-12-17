@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cassert>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -229,12 +230,21 @@ Palette Palette::with_accent(const gfx::Color& accent) const {
   return result;
 }
 
+// NewGUI: a role out of range (only a cast makes one) is a programming
+// error, asserted and ignored (ADR-138); .at() threw across the API (API
+// consistency finding 44)
 gfx::Color Palette::get(ColorRole which) const {
-  return colors_.at(static_cast<std::size_t>(which));
+  const auto index = static_cast<std::size_t>(which);
+  assert(index < colors_.size() && "Palette::get() with an unknown role");
+  return index < colors_.size() ? colors_[index] : gfx::Color{};
 }
 
 void Palette::set(ColorRole which, const gfx::Color& color) {
-  colors_.at(static_cast<std::size_t>(which)) = color;
+  const auto index = static_cast<std::size_t>(which);
+  assert(index < colors_.size() && "Palette::set() with an unknown role");
+  if (index < colors_.size()) {
+    colors_[index] = color;
+  }
 }
 
 gfx::Color tint_color(const gfx::Color& color, float tint) {
