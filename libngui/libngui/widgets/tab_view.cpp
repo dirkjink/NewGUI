@@ -825,7 +825,8 @@ void TabView::add_tab(std::unique_ptr<View> target, std::unique_ptr<Tab> tab) {
   if (tab == nullptr) {
     tab = std::make_unique<Tab>(std::move(target));
   } else {
-    tab->set_view(std::move(target));
+    // a view the tab had is destroyed, as in Haiku
+    (void)tab->set_view(std::move(target));
   }
 
   if (container_view_->get_layout() != nullptr) {
