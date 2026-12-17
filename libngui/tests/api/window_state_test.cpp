@@ -301,8 +301,9 @@ TEST(WindowStateTest, WindowsGoBehindOthers) {
   // front); Three sent behind One; Two sent behind all; send_behind() of a
   // window behind itself and behind a looper that is no window.
   // Success criteria: The platform's stacking order and is_front() follow:
-  // Two, One, Three; then One, Three, Two. Itself and a looper are
-  // invalid_argument, and the order stays.
+  // Two, One, Three; then One, Three, Two. Itself is invalid_argument, a
+  // looper not_found (it is no window; API consistency finding 55), and
+  // the order stays.
   // Why it matters: Haiku's code sends windows behind others (a palette
   // behind its document, Tracker's windows); the application's own
   // order (is_front(), the target of drags) must agree with the screen.
@@ -373,7 +374,7 @@ TEST(WindowStateTest, WindowsGoBehindOthers) {
   ASSERT_FALSE(behind_itself.has_value());
   EXPECT_EQ(behind_itself.error().code, ErrorCode::invalid_argument);
   ASSERT_FALSE(behind_looper.has_value());
-  EXPECT_EQ(behind_looper.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(behind_looper.error().code, ErrorCode::not_found);
   EXPECT_EQ(after_refused, "One Three Two");
 }
 
@@ -487,8 +488,8 @@ TEST(WindowStateTest, AModalSubsetTakesOnlyItsWindows) {
   // remove_from_subset() of a window not in it; a modal_all window.
   // Success criteria: The click into A does not reach it (the dialog takes
   // the input); B hears its click. A normal window has no subset, Dialog
-  // cannot hold itself or a window of another feel than the normal one,
-  // and B is not in the subset: all invalid_argument. modal_all is modal and
+  // cannot hold itself or a window of another feel than the normal one:
+  // invalid_argument; B is not in the subset: not_found. modal_all is modal and
   // above all windows.
   // Why it matters: Haiku's document dialogs (B_MODAL_SUBSET_WINDOW_FEEL)
   // block their document only, the application's other windows go on.
@@ -546,7 +547,7 @@ TEST(WindowStateTest, AModalSubsetTakesOnlyItsWindows) {
   EXPECT_EQ(normal_subset.error().code, ErrorCode::invalid_argument);
   EXPECT_EQ(itself.error().code, ErrorCode::invalid_argument);
   EXPECT_EQ(floating_member.error().code, ErrorCode::invalid_argument);
-  EXPECT_EQ(not_in.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(not_in.error().code, ErrorCode::not_found);
   EXPECT_TRUE(all_modal);
   EXPECT_TRUE(all_on_top);
 }

@@ -84,13 +84,15 @@ class LIBNGUI_EXPORT Clipboard {
   /// failed; the clipboards of this name in the process then keep their
   /// content too.
   [[nodiscard]] std::expected<void, Error> commit();
-  /// As commit(); with \a fail_if_changed it fails (invalid_argument) if the
-  /// content changed since it was fetched.
+  /// As commit(); with \a fail_if_changed it fails (conflict) if the content
+  /// changed since it was fetched (NewGUI: Haiku gave B_BAD_VALUE, as for a
+  /// clipboard that is not locked).
   /// \param fail_if_changed Whether to fail if another commit to a clipboard of
   /// this name happened since the content was fetched; false is commit().
   /// \return Nothing on success; ErrorCode::invalid_argument if the clipboard
-  /// is not locked or, with \a fail_if_changed, the content changed; or the
-  /// platform's error if setting the system clipboard failed.
+  /// is not locked, ErrorCode::conflict if, with \a fail_if_changed, the
+  /// content changed; or the platform's error if setting the system clipboard
+  /// failed.
   [[nodiscard]] std::expected<void, Error> commit(bool fail_if_changed);
   /// Fetches the content again, dropping changes.
   /// \return Nothing on success, or ErrorCode::invalid_argument if the

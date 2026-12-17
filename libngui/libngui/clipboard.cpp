@@ -119,7 +119,9 @@ std::expected<void, Error> Clipboard::commit(bool fail_if_changed) {
   }
 
   if (fail_if_changed && system_count() != count_) {
-    return failure(ErrorCode::invalid_argument, "the clipboard changed");
+    // NewGUI: a code of its own, so that a caller can tell a conflict from
+    // a misuse (API consistency finding 55)
+    return failure(ErrorCode::conflict, "the clipboard changed");
   }
 
   return upload_to_system();

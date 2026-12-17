@@ -464,13 +464,14 @@ class LIBNGUI_EXPORT Window : public Looper {
   bool is_minimized() const;
   /// Puts it right behind \a window, another window of the application (Haiku
   /// takes a Window*), or with an invalid messenger behind all windows;
-  /// is_front() follows. invalid_argument for itself or a messenger that is no
-  /// window of the application; not_supported where the window system does not
-  /// let a program restack its windows (Wayland), the order then unchanged.
+  /// is_front() follows. invalid_argument for itself, not_found for a
+  /// messenger that is no window of the application; not_supported where the
+  /// window system does not let a program restack its windows (Wayland), the
+  /// order then unchanged.
   /// \param window The window to go behind; an invalid messenger for behind
   /// all windows.
-  /// \return Nothing on success; ErrorCode::invalid_argument or
-  /// ErrorCode::not_supported as above.
+  /// \return Nothing on success; ErrorCode::invalid_argument,
+  /// ErrorCode::not_found or ErrorCode::not_supported as above.
   [[nodiscard]] std::expected<void, Error> send_behind(const Messenger& window);
   /// Brings it to the front with the focus (Haiku: false gives the focus away;
   /// NewGUI: does nothing).
@@ -513,16 +514,17 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// Adds \a window, another window of the application with the normal feel, to
   /// its subset, as Haiku's (which takes a Window*): a modal_subset window then
   /// takes its input, a floating_subset window floats above it.
-  /// invalid_argument for another feel of either, or a messenger that is no
-  /// window.
+  /// invalid_argument for another feel of either or for itself, not_found for a
+  /// messenger that is no window of the application.
   /// \param window A messenger to the window to add.
-  /// \return Nothing on success; ErrorCode::invalid_argument as above.
+  /// \return Nothing on success; ErrorCode::invalid_argument or
+  /// ErrorCode::not_found as above.
   [[nodiscard]] std::expected<void, Error> add_to_subset(
       const Messenger& window);
-  /// Takes \a window out of its subset; invalid_argument if it is not in it.
+  /// Takes \a window out of its subset; not_found if it is not in it.
   /// \param window A messenger to the window to take out.
-  /// \return Nothing on success; ErrorCode::invalid_argument if \a window is
-  /// not in the subset.
+  /// \return Nothing on success; ErrorCode::not_found if \a window is not in
+  /// the subset.
   [[nodiscard]] std::expected<void, Error> remove_from_subset(
       const Messenger& window);
 

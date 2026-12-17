@@ -297,10 +297,10 @@ class LIBNGUI_EXPORT Message {
   /// \return Whether it has the field "specifiers".
   [[nodiscard]] bool has_specifiers() const;
   /// A handler has resolved the current specifier; the one before becomes
-  /// current. invalid_argument if the message was not delivered or none is
-  /// left.
-  /// \return Nothing on success; ErrorCode::invalid_argument if the message was
-  /// not delivered or no specifier is left.
+  /// current. bad_script_syntax if the message was not delivered or none is
+  /// left, as get_current_specifier() (NewGUI: Haiku gave B_BAD_VALUE).
+  /// \return Nothing on success; ErrorCode::bad_script_syntax if the message
+  /// was not delivered or no specifier is left.
   [[nodiscard]] std::expected<void, Error> pop_specifier();
 
   // Fields

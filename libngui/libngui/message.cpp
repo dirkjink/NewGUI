@@ -1384,7 +1384,9 @@ bool Message::has_specifiers() const {
 
 std::expected<void, Error> Message::pop_specifier() {
   if (current_specifier_ < 0 || !was_delivered()) {
-    return failure(ErrorCode::invalid_argument, "no specifier to pop");
+    // NewGUI: bad_script_syntax as get_current_specifier() (Haiku:
+    // B_BAD_VALUE; API consistency finding 55)
+    return failure(ErrorCode::bad_script_syntax, "no specifier to pop");
   }
   current_specifier_--;
   return {};
