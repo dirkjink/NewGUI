@@ -8,6 +8,7 @@
 #include <libngui/look/palette.hpp>
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
@@ -234,16 +235,24 @@ void select_look_from_environment() {
 // Takes the frames of the windows from NGUI_WINDOW_FRAMES.
 void window_frames_from_environment() {
   // the frames of the windows (WindowFrames)
+  // the words without regard to case, the look's name as given (API
+  // consistency finding 76)
   if (const std::optional<std::string> frames =
-          details::environment_variable("NGUI_WINDOW_FRAMES")) {
-    if (*frames == "look") {
+          details::environment_variable("NGUI_WINDOW_FRAMES");
+      frames.has_value() && !frames->empty()) {
+    const std::string_view prefix = std::string_view(*frames).substr(0, 5);
+    if (details::equals_ignoring_case(*frames, "look")) {
       window_frames_setting() = WindowFrames::look;
-    } else if (frames->starts_with("look:") && frames->size() > 5) {
+    } else if (details::equals_ignoring_case(prefix, "look:") &&
+               frames->size() > 5) {
       window_frames_setting() = WindowFrames::look;
       const std::scoped_lock lock(window_frames_look_lock());
       window_frames_look_setting() = frames->substr(5);
-    } else if (*frames == "system") {
+    } else if (details::equals_ignoring_case(*frames, "system")) {
       window_frames_setting() = WindowFrames::system;
+    } else {
+      details::warn_unknown_value("NGUI_WINDOW_FRAMES", *frames,
+                                  "look, look:<name> or system");
     }
   }
 }
@@ -251,15 +260,13 @@ void window_frames_from_environment() {
 // Takes the colors from NGUI_COLOR_SCHEME.
 void color_scheme_from_environment() {
   // the colors (ColorScheme)
-  if (const std::optional<std::string> scheme =
-          details::environment_variable("NGUI_COLOR_SCHEME")) {
-    if (*scheme == "light") {
-      color_scheme_setting() = ColorScheme::light;
-    } else if (*scheme == "dark") {
-      color_scheme_setting() = ColorScheme::dark;
-    } else if (*scheme == "system") {
-      color_scheme_setting() = ColorScheme::system;
-    }
+  static constexpr std::array<std::string_view, 3> names = {"light", "dark",
+                                                            "system"};
+  static constexpr std::array<ColorScheme, 3> schemes = {
+      ColorScheme::light, ColorScheme::dark, ColorScheme::system};
+  if (const std::optional<std::size_t> scheme =
+          details::environment_choice("NGUI_COLOR_SCHEME", names)) {
+    color_scheme_setting() = schemes.at(*scheme);
   }
 }
 
@@ -267,16 +274,20 @@ void color_scheme_from_environment() {
 void accent_color_from_environment() {
   // whose accent color (AccentColor)
   if (const std::optional<std::string> accent =
-          details::environment_variable("NGUI_ACCENT_COLOR")) {
-    if (*accent == "system") {
+          details::environment_variable("NGUI_ACCENT_COLOR");
+      accent.has_value() && !accent->empty()) {
+    if (details::equals_ignoring_case(*accent, "system")) {
       accent_color_setting() = AccentColor::system;
-    } else if (*accent == "look") {
+    } else if (details::equals_ignoring_case(*accent, "look")) {
       accent_color_setting() = AccentColor::look;
     } else if (const std::optional<gfx::Color> color =
                    details::parse_hex_color(*accent)) {
       const std::scoped_lock lock(custom_accent_lock());
       custom_accent() = *color;
       accent_color_setting() = AccentColor::custom;
+    } else {
+      details::warn_unknown_value("NGUI_ACCENT_COLOR", *accent,
+                                  "system, look or #rrggbb");
     }
   }
 }
@@ -284,26 +295,22 @@ void accent_color_from_environment() {
 // Takes the way the windows blend from NGUI_BLENDING.
 void blending_from_environment() {
   // how the windows blend (specification 24.1)
-  if (const std::optional<std::string> blending =
-          details::environment_variable("NGUI_BLENDING")) {
-    if (*blending == "linear") {
-      blending_setting() = gfx::extension::Blending::linear;
-    } else if (*blending == "encoded") {
-      blending_setting() = gfx::extension::Blending::encoded;
-    }
+  static constexpr std::array<std::string_view, 2> names = {"linear",
+                                                            "encoded"};
+  if (const std::optional<std::size_t> blending =
+          details::environment_choice("NGUI_BLENDING", names)) {
+    blending_setting() = *blending == 0 ? gfx::extension::Blending::linear
+                                        : gfx::extension::Blending::encoded;
   }
 }
 
 // Takes the key that is Command from NGUI_COMMAND_KEY.
 void command_key_from_environment() {
   // which key is Command (CommandKey)
-  if (const std::optional<std::string> key =
-          details::environment_variable("NGUI_COMMAND_KEY")) {
-    if (*key == "ctrl") {
-      command_key_setting() = CommandKey::control;
-    } else if (*key == "alt") {
-      command_key_setting() = CommandKey::alt;
-    }
+  static constexpr std::array<std::string_view, 2> names = {"ctrl", "alt"};
+  if (const std::optional<std::size_t> key =
+          details::environment_choice("NGUI_COMMAND_KEY", names)) {
+    command_key_setting() = *key == 0 ? CommandKey::control : CommandKey::alt;
   }
 }
 
@@ -356,8 +363,7 @@ Application::Application(std::string_view signature, int argc, char** argv)
   blending_from_environment();
   command_key_from_environment();
   // Remote control only when asked (rule T4): here by the environment.
-  if (details::environment_variable("NGUI_REMOTE_CONTROL").value_or("") ==
-      "1") {
+  if (details::environment_switch("NGUI_REMOTE_CONTROL")) {
     if (const auto path = enable_remote_control(); !path.has_value()) {
       std::fputs(std::format("ngui: remote control: {}\n", path.error().message)
                      .c_str(),

@@ -100,7 +100,8 @@ TEST(ApplicationSettingsTest, TheEnvironmentChoosesFramesColorsAndBlending) {
   // blending() and command_key() after each.
   // Success criteria: Each known value sets its setting, "look:<id>" also
   // the frame look; "look:" without an id and unknown values leave the
-  // setting as it was.
+  // setting as it was. Values differ only in case are the same ("Dark",
+  // "LOOK:flat", "Linear"; API consistency finding 76).
   // Why it matters: These variables let a user choose the frames, colors,
   // blending and the Command key of any NewGUI program without a change to
   // it (specifications 18.9, 24.1); a typo must not change anything.
@@ -128,6 +129,11 @@ TEST(ApplicationSettingsTest, TheEnvironmentChoosesFramesColorsAndBlending) {
   EXPECT_EQ(Application::window_frames_look(), "haiku");
   with("NGUI_WINDOW_FRAMES", "sideways");
   EXPECT_EQ(Application::window_frames(), WindowFrames::look);
+  with("NGUI_WINDOW_FRAMES", "System");
+  EXPECT_EQ(Application::window_frames(), WindowFrames::system);
+  with("NGUI_WINDOW_FRAMES", "LOOK:flat");
+  EXPECT_EQ(Application::window_frames(), WindowFrames::look);
+  EXPECT_EQ(Application::window_frames_look(), "flat");
 
   // When / Then: the colors
   with("NGUI_COLOR_SCHEME", "dark");
@@ -137,6 +143,10 @@ TEST(ApplicationSettingsTest, TheEnvironmentChoosesFramesColorsAndBlending) {
   with("NGUI_COLOR_SCHEME", "purple");
   EXPECT_EQ(Application::color_scheme(), ColorScheme::light);
   with("NGUI_COLOR_SCHEME", "system");
+  EXPECT_EQ(Application::color_scheme(), ColorScheme::system);
+  with("NGUI_COLOR_SCHEME", "Dark");
+  EXPECT_EQ(Application::color_scheme(), ColorScheme::dark);
+  with("NGUI_COLOR_SCHEME", "SYSTEM");
   EXPECT_EQ(Application::color_scheme(), ColorScheme::system);
   with("NGUI_ACCENT_COLOR", "system");
   EXPECT_EQ(Application::accent_color(), AccentColor::system);
@@ -148,12 +158,17 @@ TEST(ApplicationSettingsTest, TheEnvironmentChoosesFramesColorsAndBlending) {
   EXPECT_EQ(Application::blending(), gfx::extension::Blending::linear);
   with("NGUI_BLENDING", "encoded");
   EXPECT_EQ(Application::blending(), gfx::extension::Blending::encoded);
+  with("NGUI_BLENDING", "Linear");
+  EXPECT_EQ(Application::blending(), gfx::extension::Blending::linear);
+  with("NGUI_BLENDING", "encoded");
 
   // When / Then: the Command key
   with("NGUI_COMMAND_KEY", "alt");
   EXPECT_EQ(Application::command_key(), CommandKey::alt);
   with("NGUI_COMMAND_KEY", "meta");
   EXPECT_EQ(Application::command_key(), CommandKey::alt);
+  with("NGUI_COMMAND_KEY", "Ctrl");
+  EXPECT_EQ(Application::command_key(), CommandKey::control);
 
   Application::set_window_frames(WindowFrames::system, "");
   Application::set_color_scheme(ColorScheme::system);

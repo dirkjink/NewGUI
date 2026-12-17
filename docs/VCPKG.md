@@ -82,14 +82,14 @@ Dependabot proposes this weekly.
 ```sh
 TC=$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake
 cmake -S libngui -B build/libngui -G Ninja --toolchain $TC -DVCPKG_MANIFEST_DIR=$PWD \
-	-DVCPKG_MANIFEST_FEATURES="tests;text;svg" -DLIBNGUI_WITH_TEXT=ON -DLIBNGUI_WITH_SVG=ON
+	-DLIBNGUI_WITH_TEXT=ON -DLIBNGUI_WITH_SVG=ON
 cmake --build build/libngui && cmake --install build/libngui --prefix /opt/ngui
 cmake -S libngui/tests -B build/libngui-tests -G Ninja --toolchain $TC -DVCPKG_MANIFEST_DIR=$PWD \
 	-DVCPKG_MANIFEST_FEATURES="tests;text;svg" -DCMAKE_PREFIX_PATH=/opt/ngui
 cmake --build build/libngui-tests && ctest --test-dir build/libngui-tests
 ```
 
-The build workflow's job `standalone` does exactly this; in addition it builds `ngui_hey` and `ngui_replay` against the installation.
+The options choose the vcpkg features (`libngui/cmake/NguiVcpkgFeatures.cmake`); the tests, which use an installation, name the features it needs. The build workflow's job `standalone` does exactly this; in addition it builds `ngui_hey` and `ngui_replay` against the installation.
 
 **`VCPKG_ROOT` for an IDE** (`CMakeUserPresets.json`, not checked in):
 
