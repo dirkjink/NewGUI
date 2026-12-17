@@ -93,10 +93,12 @@ class LIBNGUI_EXPORT Palette {
 
   /// The color for \a which.
   /// \param which The role whose color to return.
-  /// \return The color of \a which.
+  /// \return The color of \a which; for a value out of the enum, a
+  /// programming error that asserts, transparent black.
   [[nodiscard]] gfx::Color get(ColorRole which) const;
   /// Changes the color for \a which.
-  /// \param which The role whose color to change.
+  /// \param which The role whose color to change; a value out of the enum
+  /// asserts and changes nothing.
   /// \param color The new color.
   void set(ColorRole which, const gfx::Color& color);
 

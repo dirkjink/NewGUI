@@ -94,6 +94,10 @@ class LIBNGUI_EXPORT Path {
   /// for an empty path.
   /// \return The rectangle from the smallest to the largest coordinates of all
   /// points; {0, 0, 0, 0} for an empty path.
+  /// These are geometric bounds, the extremes of the points: a line or a single
+  /// point has an empty Rect (is_empty()), which Rect::operator| leaves out,
+  /// and the largest point lies on the edge, not inside (contains() is false).
+  /// Outset them by the stroke before joining them with other areas.
   [[nodiscard]] Rect bounds() const;
 
   /// Moves all points.
