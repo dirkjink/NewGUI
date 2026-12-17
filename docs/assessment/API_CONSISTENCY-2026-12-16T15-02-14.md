@@ -219,7 +219,8 @@ Some findings compare classes of several subsystems and are listed more than onc
 
 #### Core & messaging
 
-- [ ] 7. [looper.cpp:486] {P2} {✔} {Compatibility: **behavior** / **source**}
+- [x] 7. [looper.cpp:486] {P2} {✔} {Compatibility: **behavior** / **source**}
+  - **Fix:** PR #435 (`fix/api-p2-core`): option A (**behavior**): every own-thread function of `Looper` and the filter and chain functions of `Handler` assert and change nothing from another thread (ADR-138). Test `LooperTest.CallsFromAnotherThreadAreIgnored`.
   - Calls from the wrong thread behave differently in release builds, where assertions are off.
     - `Looper::add_handler` asserts and also returns early (`looper.cpp:480-493`).
     - Every other own-thread call asserts and then carries on, which is a data race: `quit` (`:351`), `post_message` (`:471`), `remove_handler` (`:497`), `lock` (`:552`), `add_common_filter`/`remove_common_filter` (`:315`/`:326`).
@@ -230,7 +231,8 @@ Some findings compare classes of several subsystems and are listed more than onc
   - Fix, option A: refuse uniformly, as `add_handler` does, and assert everywhere. This is **behavior**: racing calls become no-ops.
   - Fix, option B: return `std::expected` with an error. This is **source**: `void` results become `std::expected`.
 
-- [ ] 8. [messenger.cpp:27] {P2} {✔} {Compatibility: **behavior** / **source**}
+- [x] 8. [messenger.cpp:27] {P2} {✔} {Compatibility: **behavior** / **source**}
+  - **Fix:** PR #435 (`fix/api-p2-core`): the constructor makes an invalid messenger for a handler of another looper; `Invoker::set_target(handler, looper)` and `Menu::set_target_for_items(handler)` return `std::expected` (**source**). Test `InvokerTest.ATargetInAnotherLooperIsRefused`.
   - A handler of another looper is handled in four ways:
     - `Looper::post_message` → `invalid_argument` (`looper.cpp:473`);
     - `Messenger::set_to` → `invalid_argument` (`messenger.cpp:44-57`);
@@ -241,13 +243,15 @@ Some findings compare classes of several subsystems and are listed more than onc
     - Make the constructor produce an invalid messenger on a mismatch, as `set_to` does. This is **behavior**.
     - Make `Invoker::set_target` return `std::expected<void, Error>`. This is **source**.
 
-- [ ] 9. [clipboard.cpp] {P2} {Compatibility: **behavior**}
+- [x] 9. [clipboard.cpp] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #435 (`fix/api-p2-core`): `commit()` commits to the window system first and changes nothing in the process when it refuses; a nested `lock()` keeps the pending data (marked deviation). Test `ClipboardTest.ARefusedCommitChangesNothingInTheProcess`.
   - `Clipboard::commit` reports a platform error after the commit has already happened inside the process.
     - Order: it updates the shared store and the change count, then calls `platform->set_clipboard` (`upload_to_system`). A platform failure is returned, but the in-process clipboard has changed.
     - A nested `lock()` (the lock is recursive) downloads again and discards the outer holder's uncommitted `data()`. That may mirror Haiku (unverified).
   - Fix: either commit to the system first and roll back on failure, or return success with a separate "not shared with the system" status. Make the nested `lock()` keep the pending data. Both are **behavior**.
 
-- [ ] 10. [application.cpp:1130] {P2} {✔} {Compatibility: **behavior**}
+- [x] 10. [application.cpp:1130] {P2} {✔} {Compatibility: **behavior**}
+  - **Fix:** PR #435 (`fix/api-p2-core`): with another directory the new server starts before the old one goes; the same directory restarts with a new token, on purpose (Q5). Test `RemoteControlTest.AFailedMoveKeepsWhatListens`.
   - `Application::enable_remote_control` destroys the running server before it starts the new one, so a failed re-enable leaves remote control off.
     - Contrast:
       - `start_recording` refuses while a recording runs (`invalid_argument`, `remote/recording.cpp:232`).
@@ -255,14 +259,16 @@ Some findings compare classes of several subsystems and are listed more than onc
     - Probably intended: the new server may use the same endpoint path. But the caller is not told that the old one is gone, and the documentation does not say that a second call restarts.
   - Fix: on failure, restart the old server, or document that a failed call leaves remote control off. Either is **behavior**, or **none** if only the documentation is changed.
 
-- [ ] 11. [message_runner.cpp:46] {P2} {Compatibility: **behavior**}
+- [x] 11. [message_runner.cpp:46] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #435 (`fix/api-p2-core`): the constructor refuses a count below -1, as `set_count()` does (`init_check()` gives `invalid_argument`). Test `MessageRunnerTest.InvalidRunnersAndStartSending`.
   - The `MessageRunner` count domain differs between the constructor and the setter.
     - The constructor accepts any negative count as "unlimited" (`the_count != 0`, `message_runner.cpp:46`); `count()` then returns, for example, -5.
     - `set_count` refuses anything below -1 (`:149`; `message_runner.hpp:74`).
     - The constructor's own documentation says both "a negative count is unlimited" and "-1 for no limit".
   - Fix: treat every negative count as -1 in both places, or refuse below -1 in both. **behavior**.
 
-- [ ] 12. [application.cpp:402] {P2} {Compatibility: **behavior**}
+- [x] 12. [application.cpp:402] {P2} {Compatibility: **behavior**}
+  - **Fix:** PR #435 (`fix/api-p2-core`): option **none**: the documentation says "once `run()` was called", which is what the functions check.
   - `use_platform` and `set_app_metadata` are documented as refused "while running", but the code checks "ever ran". They test `thread() != id()` (`application.cpp:402`, `:421`), and `thread_` is never reset, so both also fail after `run()` has returned.
   - Fix: reset the thread id at the end of `run()`, or change the documentation to "after `run()` was called". **behavior** / **none**.
 
