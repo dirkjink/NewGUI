@@ -24,7 +24,7 @@ namespace ngui::test {
 /// - two rectangles in a band neither overlap nor touch,
 /// - two bands that touch vertically differ in their rectangles (otherwise
 ///   they would have been merged into one),
-/// - frame() is the bounding box of all rectangles, `{0, 0, 0, 0}` if empty.
+/// - bounds() is the bounding box of all rectangles, `{0, 0, 0, 0}` if empty.
 ///
 /// Only this canonical form makes Region::operator== (a comparison of the
 /// rectangle lists, as in Haiku) a comparison of areas.
@@ -35,7 +35,7 @@ inline bool is_canonical(const gfx::Region& region) {
   // NOLINTNEXTLINE(clang-analyzer-cplusplus.Move)
   const std::int32_t count = region.count_rects();
   if (count == 0) {
-    return region.frame() == gfx::IntRect{.x0 = 0, .y0 = 0, .x1 = 0, .y1 = 0};
+    return region.bounds() == gfx::IntRect{.x0 = 0, .y0 = 0, .x1 = 0, .y1 = 0};
   }
 
   gfx::IntRect bounds = region.rect_at(0);
@@ -98,7 +98,7 @@ inline bool is_canonical(const gfx::Region& region) {
       same_spans(previous_band, band)) {
     return false;
   }
-  return region.frame() == bounds;
+  return region.bounds() == bounds;
 }
 
 }  // namespace ngui::test

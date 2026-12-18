@@ -80,10 +80,11 @@ class LIBNGUI_EXPORT Region {
   /// does nothing.
   void move_from(Region& other);
 
-  /// The bounding rectangle; `{0, 0, 0, 0}` if empty.
+  /// The bounding rectangle; `{0, 0, 0, 0}` if empty (NewGUI: frame()
+  /// before, named as Path's and Shape's; API consistency finding 80).
   /// \return The smallest rectangle containing all pixels of the region; `{0,
   /// 0, 0, 0}` if empty.
-  [[nodiscard]] IntRect frame() const;
+  [[nodiscard]] IntRect bounds() const;
   /// The rectangle at \a index in banded order; an empty rectangle if \a index
   /// is out of range.
   /// \param index The rectangle's index, from 0 to count_rects() - 1.

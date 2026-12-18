@@ -70,10 +70,11 @@ class LIBNGUI_EXPORT Path {
   /// How it is filled; non_zero by default.
   /// \param rule Which areas fill_path() covers; kept by clear().
   void set_fill_rule(FillRule rule);
-  /// How it is filled.
+  /// How it is filled (NewGUI: rule() before, the pair of set_fill_rule();
+  /// API consistency finding 80).
   /// \return The fill rule; FillRule::non_zero unless set_fill_rule() changed
   /// it.
-  [[nodiscard]] FillRule rule() const;
+  [[nodiscard]] FillRule fill_rule() const;
 
   /// Nothing was added.
   /// \return true if the path has no steps, as after construction or clear().
@@ -100,10 +101,11 @@ class LIBNGUI_EXPORT Path {
   /// Outset them by the stroke before joining them with other areas.
   [[nodiscard]] Rect bounds() const;
 
-  /// Moves all points.
+  /// Moves all points (NewGUI: translate() before, named as Rect's and
+  /// Region's; API consistency finding 80).
   /// \param dx Added to the x of every point.
   /// \param dy Added to the y of every point.
-  void translate(float dx, float dy);
+  void offset_by(float dx, float dy);
   /// The contours as straight lines, the curves within \a tolerance of their
   /// exact shape (at most 1024 lines per curve): the fallback for a backend
   /// without Caps::bezier_paths. A contour of a single point is dropped.

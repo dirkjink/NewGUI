@@ -35,14 +35,15 @@ class LIBNGUI_EXPORT Polygon {
   /// give an empty polygon.
   explicit Polygon(std::span<const gfx::Point> points);
 
-  /// The smallest rectangle around the points.
+  /// The smallest rectangle around the points (NewGUI: frame() before, named
+  /// as Path's and Shape's; API consistency finding 80).
   /// \return The half-open rectangle from the smallest to the largest
   /// coordinates of the points; {0, 0, 0, 0} without points.
   /// These are geometric bounds, the extremes of the points: a line or a single
   /// point has an empty Rect (is_empty()), which Rect::operator| leaves out,
   /// and the largest point lies on the edge, not inside (contains() is false).
   /// Outset them by the stroke before joining them with other areas.
-  [[nodiscard]] gfx::Rect frame() const;
+  [[nodiscard]] gfx::Rect bounds() const;
   /// Appends \a points; none of them if the polygon would then have more than
   /// 10 000 000 points.
   /// \param points The points to append, in order; copied. If the polygon would

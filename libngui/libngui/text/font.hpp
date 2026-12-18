@@ -299,26 +299,28 @@ class LIBNGUI_EXPORT Font {
   /// \return true if the font has a glyph in `[start, end]`.
   [[nodiscard]] bool includes_block(char32_t start, char32_t end) const;
 
-  /// Adds the font \a index of \a file (a collection has several) to the text
-  /// system and becomes it, at its size: its family and style are the file's,
-  /// and families() lists them. already_exists if a font of that family and
-  /// style exists, io_error if the file cannot be read, bad_data if it is no
-  /// font, not_supported if the text system cannot add fonts; the font stays as
-  /// it was then.
+  /// Adds the font \a face_index of \a file (a collection has several) to the
+  /// text system and becomes it, at its size: its family and style are the
+  /// file's, and families() lists them. already_exists if a font of that family
+  /// and style exists, io_error if the file cannot be read, bad_data if it is
+  /// no font, not_supported if the text system cannot add fonts; the font stays
+  /// as it was then.
   /// \param file The font file.
-  /// \param index The font's index in a collection; 0 for a single font.
+  /// \param face_index The font's index in a collection; 0 for a single font
+  /// (NewGUI: index before, named as TextSystem's; API consistency finding
+  /// 80).
   /// \return Nothing on success; ErrorCode::already_exists,
   /// ErrorCode::io_error, ErrorCode::bad_data or ErrorCode::not_supported as
   /// above.
   [[nodiscard]] std::expected<void, Error> load_font(
-      const std::filesystem::path& file, std::uint32_t index = 0);
+      const std::filesystem::path& file, std::uint32_t face_index = 0);
   /// As above, from the bytes of a font file; they are copied.
   /// \param data The bytes of a font file; copied.
-  /// \param index The font's index in a collection; 0 for a single font.
+  /// \param face_index The font's index in a collection; 0 for a single font.
   /// \return Nothing on success; the errors of the other overload, bad_data
   /// for bytes that are no font.
   [[nodiscard]] std::expected<void, Error> load_font(
-      std::span<const std::byte> data, std::uint32_t index = 0);
+      std::span<const std::byte> data, std::uint32_t face_index = 0);
   /// Takes the font that load_font() added out of the text system and becomes
   /// the plain font, at its size (Haiku resets the family and style too).
   /// not_found if this font was not loaded or is gone already.

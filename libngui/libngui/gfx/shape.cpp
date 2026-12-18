@@ -165,8 +165,7 @@ void ShapeIterator::iterate_move_to(gfx::Point /* point*/) {}
 
 void ShapeIterator::iterate_line_to(std::span<const gfx::Point> /* points*/) {}
 
-void ShapeIterator::iterate_bezier_to(std::span<const gfx::Point> /* points*/) {
-}
+void ShapeIterator::iterate_cubic_to(std::span<const gfx::Point> /* points*/) {}
 
 void ShapeIterator::iterate_close() {}
 
@@ -192,7 +191,7 @@ void ShapeIterator::iterate(const Shape& shape) {
     }
 
     if ((op & op_bezier_to) != 0) {
-      iterate_bezier_to(points.subspan(next, count));
+      iterate_cubic_to(points.subspan(next, count));
       next += count;
     }
 
@@ -296,14 +295,14 @@ void Shape::line_to(gfx::Point point) {
   points_.push_back(point);
 }
 
-void Shape::bezier_to(std::span<const gfx::Point, 3> control_points) {
-  bezier_to(control_points[0], control_points[1], control_points[2]);
+void Shape::cubic_to(std::span<const gfx::Point, 3> control_points) {
+  cubic_to(control_points[0], control_points[1], control_points[2]);
 }
 
-void Shape::bezier_to(gfx::Point control1, gfx::Point control2,
-                      gfx::Point end_point) {
+void Shape::cubic_to(gfx::Point control1, gfx::Point control2,
+                     gfx::Point end_point) {
   // If the last op is move_to, replace the op and set the count
-  // If the last op is bezier_to increase the count
+  // If the last op is cubic_to increase the count
   // Otherwise add the op
   if (((building_op_ & op_bezier_to) != 0 || building_op_ == op_move_to) &&
       (building_op_ & count_mask) < max_count) {
@@ -370,7 +369,7 @@ gfx::Path Shape::to_path() const {
       }
     }
 
-    void iterate_bezier_to(std::span<const gfx::Point> points) override {
+    void iterate_cubic_to(std::span<const gfx::Point> points) override {
       for (std::size_t i = 0; i + 2 < points.size(); i += 3) {
         path.cubic_to(points[i], points[i + 1], points[i + 2]);
       }

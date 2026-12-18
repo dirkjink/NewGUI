@@ -42,7 +42,7 @@ float map_coordinate(float value, float source_start, float source_size,
 
 Polygon::Polygon(std::span<const gfx::Point> points) { add_points(points); }
 
-gfx::Rect Polygon::frame() const {
+gfx::Rect Polygon::bounds() const {
   if (points_.empty()) {
     return {0, 0, 0, 0};
   }

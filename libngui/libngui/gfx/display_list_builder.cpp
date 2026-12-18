@@ -199,7 +199,7 @@ void DisplayListBuilder::draw_path(OpCode code, std::uint32_t clip,
       .verb_count = static_cast<std::uint32_t>(verbs.size()),
       .point_count = static_cast<std::uint32_t>(points.size()),
       .fill_rule = code == OpCode::fill_path
-                       ? static_cast<std::uint8_t>(path.rule())
+                       ? static_cast<std::uint8_t>(path.fill_rule())
                        : std::uint8_t(0),
       .reserved = {0, 0, 0}};
   const std::size_t offset =
