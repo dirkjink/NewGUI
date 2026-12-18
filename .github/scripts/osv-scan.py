@@ -45,14 +45,54 @@ def load_ignored(path: Path) -> dict:
         return {}
     ignored = {}
     for entry in tomllib.loads(path.read_text(encoding="utf-8")).get("IgnoredVulns", []):
+        # Every exception names its reason and an expiry date (ADR-099),
+        # the date as a TOML date: a quoted "2027-01-31" is a string, which
+        # would never expire.
         until = entry.get("ignoreUntil")
         if isinstance(until, datetime):
             until = until.date()
-        if until is not None and until < date.today():
+        if not isinstance(until, date) or not str(entry.get("reason", "")).strip():
+            sys.exit(f"{path}: the exception for {entry.get('id', '?')} needs a reason and an"
+                     " unquoted date ignoreUntil = YYYY-MM-DD (ADR-099)")
+        if until < date.today():
             print(f"::warning::{path}: the exception for {entry['id']} expired on {until}")
             continue
         ignored[entry["id"]] = entry.get("reason", "")
     return ignored
+
+
+def query_batch(queries: list[dict]) -> list[dict]:
+    """One request to OSV's querybatch endpoint: a result per query."""
+    request = urllib.request.Request(
+        OSV_BATCH,
+        data=json.dumps({"queries": queries}).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(request, timeout=60) as response:
+        return json.load(response)["results"]
+
+
+def advisories(queries: list[dict]) -> list[set[str]]:
+    """The advisory IDs of every query, all pages: OSV returns a limited
+    number of advisories per query and a next_page_token for the rest,
+    which is asked for again until no query has one left."""
+    found: list[set[str]] = [set() for _ in queries]
+    pending = list(range(len(queries)))
+    pages = 0
+    while pending:
+        pages += 1
+        if pages > 100:
+            sys.exit("error: OSV keeps returning further pages, giving up after 100")
+        results = query_batch([queries[i] for i in pending])
+        following = []
+        for index, result in zip(pending, results, strict=True):
+            found[index].update(v["id"] for v in result.get("vulns", []))
+            token = result.get("next_page_token")
+            if token:
+                queries[index] = {**queries[index], "page_token": token}
+                following.append(index)
+        pending = following
+    return found
 
 
 def main() -> None:
@@ -89,17 +129,9 @@ def main() -> None:
             queries.append({"commit": ref})
         else:
             queries.append({"package": {"name": f"{repo}.git", "ecosystem": "GIT"}, "version": ref})
-    request = urllib.request.Request(
-        OSV_BATCH,
-        data=json.dumps({"queries": queries}).encode(),
-        headers={"Content-Type": "application/json"},
-    )
-    with urllib.request.urlopen(request, timeout=60) as response:
-        results = json.load(response)["results"]
-
     found = []
-    for (name, repo, ref), result in zip(sources, results, strict=True):
-        ids = sorted(v["id"] for v in result.get("vulns", []))
+    for (name, repo, ref), result in zip(sources, advisories(queries), strict=True):
+        ids = sorted(result)
         open_ids = [i for i in ids if i not in ignored]
         for i in ids:
             if i in ignored:

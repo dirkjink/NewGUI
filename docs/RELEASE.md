@@ -30,6 +30,10 @@ package build downloads it.
    - `newgui-X.Y.Z.intoto.jsonl`, the SLSA provenance of both,
      signed via Sigstore by the SLSA generator.
 
+   The job that builds the assets, vcpkg's ports included, has no write
+   access; a job of its own uploads them, after checking that their
+   digests are those the provenance names.
+
    The names carry the full version of the tag without `v`, for a
    pre-release e.g. `newgui-0.1.0-rc.1.tar.gz`; so does the prefix
    inside the archive. A failed or missing upload is repeated with the

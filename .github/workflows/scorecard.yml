@@ -20,6 +20,12 @@ on:
 
 permissions: read-all
 
+# bash with -e and -o pipefail for every run step (GitHub's default shell
+# leaves pipefail off): a failing command in a pipe fails the step.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   analysis:
     name: Scorecard analysis
