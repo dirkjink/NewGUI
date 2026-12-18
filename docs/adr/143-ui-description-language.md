@@ -1,0 +1,380 @@
+# ADR-143: UI description language compiled to C++
+
+**Status:** Proposed  
+**Date:** 2026-12-18  
+**Deciders:** Maintainer  
+**Related:** ADR-062 (the layouts and symbolic spacing the language describes), ADR-021 (the what codes controls send),
+ADR-082 (the view names scripting relies on), ADR-049 (the catalogs translated strings end up in), ADR-134 (the names
+of the vocabulary), ADR-015 (the ownership rules of the generated code), ADR-016 (no global objects in generated
+code), ADR-142 (why the vocabulary still changes in 0.x)
+
+## Context
+
+NewGUI builds user interfaces in C++. Windows are populated with `add_child()` and arranged with
+`layout::builder`, the port of Haiku's `BLayoutBuilder` ([ADR-134](134-names-of-the-template.md)). This works, but
+it mixes the structure of a window with its behavior, it gives tools nothing to work with (no preview, no formatter,
+no string extraction beyond what `xgettext` sees in C++), and every change to a dialog is a C++ change.
+
+The goal is a textual description of a user interface that humans read easily and that a compiler turns into C++
+code for NewGUI. A survey of existing user interface description languages found three families:
+
+- **XML vocabularies:** Qt Designer `.ui` (compiled by `uic`), XAML, GtkBuilder XML, LVGL XML, UIML.
+- **Dedicated languages:** QML (compiled by `qmltc`), Slint, Blueprint (compiled to GtkBuilder XML).
+- **Generic data languages:** KDL, YAML, JSON, TOML.
+
+None of them models what NewGUI actually is. The requirements follow from the existing decisions:
+
+- **Layout:** Haiku's group and grid layouts with spacing and insets that stay symbolic until the current look
+  resolves them ([ADR-062](062-layout-engine.md)). A description that stores pixel values defeats look changes.
+- **Actions:** Controls send messages identified by a 32-bit what code ([ADR-021](021-message-format.md)). There are
+  no signals, slots or callbacks to bind to.
+- **Names:** Views carry a `Name` property for scripting ([ADR-082](082-scripting.md)). Generated user interfaces must
+  be scriptable and testable with `ngui-hey` like hand-written ones.
+- **Translations:** Strings go through the `LIBNGUI_TRANSLATE` macros and gettext `.mo` catalogs, with a per-file
+  `translation_context` ([ADR-049](049-translations.md)).
+- **Looks:** Looks are interchangeable, so a description must not carry colors or styles, only references to
+  `look::ColorRole` values.
+- **Names in code:** PascalCase types without prefix, `lower_case` functions and constants (ADR-134).
+- **Ownership:** Views pass to the view tree as `std::unique_ptr` ([ADR-015](015-api-style.md)); there are no global
+  objects ([ADR-016](016-no-global-objects.md)).
+- **License:** Everything that ships with NewGUI must be MIT-compatible, and the compiler's output must not put
+  obligations on applications.
+
+Adopting an existing language would import foreign semantics (signals and slots, reactive bindings, CSS box model,
+styles and templates) that NewGUI has no counterpart for, or a license that restricts tooling (see Considered options).
+
+## Decision
+
+NewGUI gets its own declarative language for user interfaces. Its files use the extension `.ngui` and are compiled
+ahead of time to C++23 by a command-line compiler, `ngui_uic`. There is no runtime interpreter in this decision.
+
+- **Syntax family:** braces and `property: value;` statements, modeled on Blueprint: a type name, an optional
+  instance name, and a block with properties, layout properties and children. This family is proven for widget trees
+  (Blueprint, Slint, QML) and reads like the C++ it produces (`TextField find_edit` becomes a member `find_edit`).
+- **Vocabulary:** Type names are the NewGUI names of ADR-134 where a class exists (`Window`, `Label`, `TextField`,
+  `Button`, `GroupBox`, `Separator`). Layout containers (`VGroup`, `HGroup`, `Grid`) and layout items (`Glue`) are
+  language vocabulary that map to the layouts of ADR-062. Property names are the setter names without `set_`
+  (`set_view_color()` becomes `view_color`). A schema file defines the complete mapping (see Semantics).
+- **No expressions in version 1:** no bindings, no arithmetic, no conditionals. Values are literals, symbols,
+  references to named views and translated strings. The syntax reserves keywords for later extensions.
+- **Versioned:** Every file starts with `using ngui 1;`. The language version is independent of the library version.
+
+### Example
+
+```text
+// find_dialog.ngui
+using ngui 1;
+
+translation_context "FindDialog";
+
+component FindDialog : Window {
+  title: _("Find");
+  default_button: ok_button;
+
+  VGroup {
+    insets: window;
+
+    Grid {
+      Label {
+        text: _("Find what:");
+        layout { row: 0; column: 0; }
+      }
+      TextField find_edit {
+        layout { row: 0; column: 1; }
+      }
+      CheckBox case_check {
+        // TRANSLATORS: option in the find dialog
+        label: C_("find dialog", "Match case");
+        layout { row: 1; column: 0; column_span: 2; }
+      }
+    }
+
+    Glue {}
+
+    HGroup {
+      Glue {}
+      Button {
+        label: _("Cancel");
+        message: 'CNCL';
+      }
+      Button ok_button {
+        label: _("Find");
+        message: 'FIND';
+      }
+    }
+  }
+}
+```
+
+### Grammar
+
+The grammar is normative. It uses the W3C EBNF notation of the XML specification: `::=` defines a rule, `|`
+separates alternatives, `?`, `*` and `+` mean optional, zero or more and one or more, quoted text is a terminal,
+`[...]` is a character class and `-` is set difference.
+
+Lexical grammar. Files are UTF-8. Tokenization takes the longest match; a keyword wins over an identifier of the same
+length, so `C_` is one token and `8px` is a `Dimension`. Whitespace and comments separate tokens and are otherwise
+ignored by the parser, but kept in the lossless syntax tree. A reserved word cannot be used as an identifier.
+
+```ebnf
+Whitespace     ::= ( ' ' | '\t' | '\r' | '\n' )+
+LineComment    ::= '//' [^\n]*
+BlockComment   ::= '/*' ( [^*] | '*'+ [^*/] )* '*'+ '/'      /* does not nest */
+
+Keyword        ::= 'using' | 'component' | 'layout' | 'translation_context' | 'true' | 'false' | '_' | 'C_'
+Reserved       ::= 'import' | 'export' | 'property' | 'bind' | 'on' | 'signal' | 'if' | 'for' | 'template'
+                 | 'in' | 'out' | 'self' | 'parent' | 'null'
+
+Ident          ::= [a-z_] [a-z0-9_]* - ( Keyword | Reserved )       /* snake_case: properties, names, symbols */
+TypeIdent      ::= [A-Z] [A-Za-z0-9]*                               /* PascalCase: types and components */
+
+String         ::= '"' ( [^"\\#x0A] | Escape )* '"'
+Escape         ::= '\\' ( '"' | '\\' | 'n' | 't' | 'u{' [0-9A-Fa-f]+ '}' )
+Integer        ::= '-'? ( '0' | [1-9] [0-9]* )
+Float          ::= '-'? ( '0' | [1-9] [0-9]* ) '.' [0-9]+
+Dimension      ::= ( Integer | Float ) Unit                         /* no whitespace before the unit */
+Unit           ::= 'px'
+FourCC         ::= "'" FourCCChar FourCCChar FourCCChar FourCCChar "'"
+FourCCChar     ::= [#x20-#x7E] - ( "'" | '\\' )
+```
+
+Syntactic grammar:
+
+```ebnf
+Document       ::= UsingDecl+ FileOption* Component+
+UsingDecl      ::= 'using' Ident Integer ';'
+FileOption     ::= 'translation_context' String ';'
+
+Component      ::= 'component' TypeIdent ':' TypeIdent Body
+Object         ::= TypeIdent Ident? Body
+Body           ::= '{' Member* '}'
+Member         ::= Property | LayoutBlock | Object
+Property       ::= Ident ':' Value ';'
+LayoutBlock    ::= 'layout' '{' Property* '}'
+
+Value          ::= Literal | Translated | Symbols | Call | Array
+Literal        ::= String | Integer | Float | Dimension | FourCC | 'true' | 'false'
+Translated     ::= '_' '(' String ')'
+                 | 'C_' '(' String ',' String ')'
+Symbols        ::= Ident ( '|' Ident )*
+Call           ::= Ident '(' ( Value ( ',' Value )* ','? )? ')'
+Array          ::= '[' ( Value ( ',' Value )* ','? )? ']'
+```
+
+Properties of the grammar:
+
+- It is LALR(1); a transcription for a parser generator builds without conflicts and accepts the example above.
+- A hand-written recursive-descent parser needs one token of lookahead everywhere but one place. A `Member` starts
+  with `Ident`, `'layout'` or `TypeIdent`, so the case of the first letter separates properties from objects. A `Value`
+  that starts with `Ident` needs a second token: it is a `Call` if `'('` follows and `Symbols` otherwise (or the two
+  rules are left-factored).
+- Statements end with `;`. Line breaks carry no meaning, which keeps multi-line values unambiguous and lets the parser
+  recover after an error at the next `;` or `}`.
+- `Symbols` covers three cases that the parser cannot tell apart and the checker resolves by the property's type: an
+  enumeration value (`insets: window`), a set of flags (`flags: not_zoomable | not_minimizable`) and a reference to a
+  named view (`default_button: ok_button`).
+
+### Semantics
+
+The checker resolves a parsed document against a schema. The schema describes the vocabulary: types, their C++ class
+and header, allowed children, properties with type and setter, layout properties per container, enumerations, flags,
+message constants and color roles. libngui provides and installs the schema for its own classes. An application can
+add a schema for its own views and select it with an additional `using` declaration (`using myapp 1;`).
+
+- **S1 Usings:** The first declaration is `using ngui <major>;`. The compiler rejects unknown major versions. Further
+  `using` declarations load additional schemas.
+- **S2 Components:** A component declares a C++ type whose root is an instance of the base type after the colon.
+  Properties in the component body apply to that root. A file may contain several components. A component may use
+  another component of the same file as a child type. Cycles are an error.
+- **S3 Names:** An instance name must be unique within its component. Named instances become members of the generated
+  type and get their `Name` property set to the instance name, so scripting (ADR-082) and `ngui-hey` address them
+  without extra code. Unnamed instances are created and owned by the view tree but not exposed.
+- **S4 Types and properties:** Every property is checked against the schema for existence and type. Setting a property
+  twice in the same block is an error. A type that accepts no children (for example `Button`) rejects objects in its
+  body.
+- **S5 Layout:** A `layout` block holds the layout properties of the parent container, for example `row`, `column`,
+  `row_span` and `column_span` in a `Grid`. A layout block under a parent that defines no layout properties is an
+  error. Spacing and insets are symbols (`insets: window`) that the compiler emits as the symbolic constants of
+  ADR-062 (`layout::use_window_insets`, `layout::use_default_spacing` and so on). The compiler never turns them into
+  pixel values. An explicit `Dimension` such as `8px` is allowed where the
+  schema permits it and is emitted as is.
+- **S6 Messages:** A `FourCC` literal is a 32-bit what code (ADR-021). A symbol in a message property refers to a
+  message constant declared in a schema. Message fields and explicit targets are not part of version 1, so controls
+  use their default target.
+- **S7 Colors:** Color properties accept `ColorRole` symbols only. There are no color literals in version 1, because
+  looks own the actual colors.
+- **S8 Diagnostics:** Errors carry `file:line:column` and, for unknown names, suggestions from the schema ("`TextField`
+  has no property `lable`; did you mean `label`?").
+
+### Translations
+
+- `_("text")` marks a translatable string in the file's context. `C_("context", "text")` sets an explicit context.
+- `translation_context "Name";` sets the context for the file. Without it, the context is the file stem
+  (`find_dialog`). The generated source file declares the context the way ADR-049 requires.
+- A comment that starts with `TRANSLATORS:` directly above the property is the translator comment of that string.
+- The generated code uses the macros of `<libngui/locale/catalog.hpp>`: `LIBNGUI_TRANSLATE` for `_()`,
+  `LIBNGUI_TRANSLATE_CONTEXT` for `C_()`, `LIBNGUI_TRANSLATE_COMMENT` when a translator comment is present and
+  `LIBNGUI_TRANSLATE_ALL` for context and comment together. Catalogs are the `.mo` files of ADR-049.
+- `xgettext` does not understand `.ngui` files. `ngui_uic extract` writes a `.pot` file instead, including contexts,
+  source references and translator comments.
+
+### Generated code
+
+- One `.ngui` file produces one header and one source file in the build tree. Generated files start with a "generated
+  by ngui_uic, do not edit" banner.
+- Each component produces a plain type in a namespace chosen by the build. It holds one member per named instance and
+  a `setup()` function that builds the view tree into an existing root object, for example a `Window` that the
+  application constructs and owns. The application keeps its own `Window` subclass for message handling. The
+  generated type never depends on application code.
+- `setup()` creates each view as a `std::unique_ptr` and hands it to the view tree (ADR-015). Members are non-owning
+  pointers into that tree, valid as long as the root object lives.
+- Generated code follows `CONVENTION.md` like hand-written code: no global objects (ADR-016), names per ADR-134. All
+  checks happen at compile time; `setup()` contains no validation logic.
+- Output is deterministic: the same input, schema and compiler version produce byte-identical files.
+
+Illustrative header for the example (the C++ API names are subject to the schema):
+
+```cpp
+// find_dialog.ngui.hpp - generated by ngui_uic, do not edit
+#pragma once
+
+#include <libngui/widgets/button.hpp>
+#include <libngui/widgets/check_box.hpp>
+#include <libngui/widgets/text_field.hpp>
+#include <libngui/window.hpp>
+
+namespace myapp::ui {
+
+struct FindDialog {
+    ngui::widgets::TextField* find_edit = nullptr;
+    ngui::widgets::CheckBox* case_check = nullptr;
+    ngui::widgets::Button* ok_button = nullptr;
+
+    void setup(ngui::Window& window);
+};
+
+} // namespace myapp::ui
+```
+
+### Tooling
+
+`ngui_uic` is one executable with subcommands:
+
+- `compile`: `.ngui` to C++, used by the build.
+- `check`: parse and check without output, for editors and CI.
+- `format`: rewrite a file in the canonical format. The canonical format is part of the language; files in the
+  repository are formatted.
+- `extract`: write the `.pot` catalog template.
+
+The parser builds a lossless syntax tree that keeps comments and whitespace, so `format` and later tools such as a
+visual editor can write files back without losing content. The parser gets a fuzz target.
+
+CMake integration is a function exported with the package, `ngui_add_ui(<target> FILES <file>... NAMESPACE <ns>)`. It
+runs the compiler on the build host and adds the generated sources to the target. When cross-compiling, the build uses
+a host build of `ngui_uic`.
+
+### Placement
+
+The language lives in a nested workspace `workspaces/ngui_dsl/` with two packages, following the nested-workspace
+rules of cmake-canonical:
+
+- `libngui_dsl`: lexer, parser, syntax tree, schema loader, checker, formatter and code generator. It does not depend on
+  libngui; the schema is input data.
+- `ngui_uic`: the command-line front end.
+
+Because packages in a nested workspace may only depend on their own workspace, tests that compile generated code
+against libngui live outside the workspace: libngui gets a schema conformance test (one generated file per type,
+using every property), and `ngui_demo` uses `ngui_add_ui()` for at least one window. `libngui_dsl` tests itself with
+a test schema.
+
+### License of the output
+
+The code templates of `ngui_uic` are licensed MIT-0. Generated files therefore carry no license obligation, and
+applications may use them under any terms. The compiler itself is MIT like the rest of NewGUI.
+
+## Consequences
+
+**Positive:**
+
+- Window structure becomes declarative and reviewable without reading C++. Translators see real contexts and
+  comments.
+- The vocabulary matches NewGUI exactly: symbolic spacing, messages, names, color roles. No foreign semantics have to
+  be emulated.
+- Errors in user interfaces are found at build time with precise diagnostics instead of at run time.
+- The lossless syntax tree and the canonical format prepare a preview, a language server and a visual editor without
+  committing to them now.
+- Everything stays MIT, and applications get output without obligations.
+
+**Negative:**
+
+- NewGUI has to maintain a language: grammar, checker, code generator, formatter and documentation. That is a
+  permanent cost, not a one-off.
+- The schema is a second description of the API. It can drift from the C++ headers; only the conformance test keeps
+  them in line.
+- During 0.x the vocabulary changes with every minor version (ADR-142). `.ngui` files break when the library breaks,
+  even though the grammar stays stable.
+- No existing editor, highlighter or visual designer knows the language at first.
+- Without expressions, anything dynamic stays in C++. Some dialogs will be split between a `.ngui` file and code.
+
+**Neutral:**
+
+- `layout::builder` remains the C++ API and the target of the generated code. Hand-written user interfaces stay
+  possible and supported.
+- The language version (`using ngui 1;`) and the library version evolve independently.
+
+## Considered options
+
+Licenses were checked on 2026-12-18.
+
+| Option | License of format or tooling | Reason against |
+|---|---|---|
+| Qt Designer `.ui` and `uic` | `uic`: commercial or GPL-3.0-only with Qt GPL Exception 1.0, which frees the output | Qt semantics: signals and slots, size policies, pixel spacing. Remains a candidate for a later importer, not as the primary format. |
+| QML with `qmltc` | Qt licensing as above | Output is bound to Qt's meta-object system; reactive bindings and JavaScript expressions. |
+| Slint | Framework and language tooling GPL-3.0-only, Slint Royalty-free 2.0 or commercial; documentation MIT | Reactive property system with no counterpart in NewGUI; compiler not reusable under MIT. A model for architecture, not a format to adopt. |
+| GtkBuilder XML and Blueprint | `blueprint-compiler`: LGPL-3.0-or-later, written in Python | GObject property and signal model; Python tool dependency. Blueprint is the syntax model for this ADR. |
+| XAML syntax with an own vocabulary | [MS-XAML] under the Open Specification Promise (patent non-assertion by Microsoft, no protection against third-party patents) | Feasible, because the object mapping defines no vocabulary. Verbose, and users expect WPF semantics (bindings, styles, templates). |
+| LVGL XML | Own format license (version 1.0, June 2025) that forbids releasing code generators or tools that read or interpret the format | Excluded by its license. |
+| KDL | Generic language; `ckdl` parser in C11 with C++20 bindings, MIT | Works structurally, but diagnostics stay generic, translations need type annotations and what codes have no literal. Good for prototyping semantics, weak as a long-lived format. |
+| YAML, JSON, TOML | Various permissive | YAML: significant whitespace and implicit typing; JSON: no comments, heavy quoting; TOML: unsuited to deep trees. |
+| UIML 4.0 | OASIS standard of 2009, freely implementable | Abstract multi-platform model, technical committee closed, no ecosystem. |
+| No language, `layout::builder` only | n/a | Zero cost, but no tooling, no extraction beyond C++ and no path to a preview or editor. |
+
+## What this ADR does not decide
+
+- Bindings, expressions, conditionals and component parameters. The keywords are reserved.
+- Loading `.ngui` files at run time, a live preview and a visual editor.
+- An importer for Qt Designer `.ui` files.
+- A language server and editor plugins.
+- Message fields and explicit message targets.
+- Plural forms in translated strings.
+
+## Implementation status
+
+Proposed. Nothing is implemented. Prerequisites:
+
+1. The nested-workspace rules of cmake-canonical are available to NewGUI.
+2. Layout-dependent tooling in NewGUI (CI matrix, tidy and similar scripts) uses marker-based discovery.
+3. NewGUI's presets are split into a shared policy file and project presets.
+4. `workspaces/ngui_dsl/` exists before any code lands in it, so that its history stays extractable.
+
+## Notes
+
+- The C++ names in this ADR were checked against `docs/naming/api-names.json` at commit `4fecb2d`:
+  `ngui::Window` (`set_default_button`), `widgets::Label`, `widgets::TextField`, `widgets::CheckBox`,
+  `widgets::Button`, `Invoker::set_message`, `Handler::set_name`, `View::set_view_color`, `look::ColorRole`,
+  `layout::builder`, the `layout::use_*` spacing constants and the `LIBNGUI_TRANSLATE*` macros. The DSL names
+  `VGroup`, `HGroup`, `Grid` and `Glue` are vocabulary of the language, not C++ classes.
+- The grammar check is reproducible: [`assets/143/ngui.lark`](assets/143/ngui.lark) transcribes the EBNF for the
+  `lark` parser generator, and `python3 docs/adr/assets/143/check_grammar.py docs/adr/143-ui-description-language.md`
+  builds an LALR(1) parser, parses the example of this ADR and runs positive and negative cases (requires `lark`).
+- Open questions for implementation: the default target of controls created by `setup()`, and whether the schema is
+  written by hand or generated from the headers (`.github/scripts/api-names.py` already reads the installed headers
+  through clang's syntax tree).
+- References:
+  - Qt Designer UI file format: <https://doc.qt.io/qt-6/designer-ui-file-format.html>
+  - Qt GPL Exception 1.0: <https://doc.qt.io/qt-6/qt-gpl-exception-1-0.html>
+  - Slint license: <https://raw.githubusercontent.com/slint-ui/slint/HEAD/LICENSE.md>
+  - Slint translations: <https://docs.slint.dev/latest/docs/slint/guide/development/translations/>
+  - XAML vocabularies and [MS-XAML]: <https://learn.microsoft.com/en-us/openspecs/microsoft_domain_specific_languages/ms-wpfxv-2012/bf28cd01-484a-428a-8526-4111df33f4f2>
+  - LVGL XML license: <https://docs.lvgl.io/9.3/details/auxiliary-modules/xml/license.html>
+  - KDL: <https://github.com/kdl-org/kdl>, ckdl: <https://github.com/tjol/ckdl>

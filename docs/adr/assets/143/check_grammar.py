@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+# Copyright 2026, The NewGUI Authors. All rights reserved.
+# Distributed under the terms of the MIT License.
+# SPDX-License-Identifier: MIT
+"""Verify the ADR-143 grammar: build an LALR(1) parser (fails on any conflict),
+parse the ADR's own example, and run positive and negative cases."""
+import re
+import sys
+from pathlib import Path
+
+from lark import Lark
+from lark.exceptions import LarkError
+
+HERE = Path(__file__).parent
+ADR = Path(sys.argv[1])
+
+RESERVED = {"import", "export", "property", "bind", "on", "signal", "if", "for",
+            "template", "in", "out", "self", "parent", "null"}
+
+# Construction raises GrammarError on any shift/reduce or reduce/reduce conflict.
+parser = Lark((HERE / "ngui.lark").read_text(), parser="lalr", lexer="basic")
+print("LALR(1) table built without conflicts")
+
+
+def parse(src: str):
+    tree = parser.parse(src)
+    for tok in tree.scan_values(lambda t: getattr(t, "type", None) == "IDENT"):
+        if str(tok) in RESERVED:
+            raise LarkError(f"reserved word used as identifier: {tok} at line {tok.line}")
+    return tree
+
+
+# 1. The example embedded in the ADR must parse.
+adr_text = ADR.read_text()
+m = re.search(r"### Example\s+```text\n(.*?)```", adr_text, re.S)
+assert m, "example block not found in ADR"
+parse(m.group(1))
+print("ADR example: ok")
+
+VALID = {
+    "values": """
+using ngui 1;
+component W : Window {
+  flags: not_zoomable | not_minimizable;
+  min_size: size(400px, 300.5px,);
+  focus_order: [find_edit, case_check,];
+  offset: -12;
+  ratio: 0.25;
+  enabled: false;
+  title: "Tab\\t and \\u{1F600} \\"quoted\\"";
+  /* block
+     comment ** with stars */
+  Label {}
+}
+""",
+    "several components and usings": """
+using ngui 1;
+using myapp 2;
+translation_context "Dialogs";
+component SearchBar : HGroup { TextField query {} Button go { message: 'GO  '; } }
+component Main : Window { SearchBar bar {} }
+""",
+    "empty bodies and empty lists": """
+using ngui 1;
+component E : Window { VGroup { Glue {} } items: []; size: size(); }
+""",
+}
+
+INVALID = {
+    "missing semicolon": 'using ngui 1;\ncomponent W : Window { title: "x" }',
+    "lowercase type": "using ngui 1;\ncomponent W : Window { button {} }",
+    "reserved word as property": "using ngui 1;\ncomponent W : Window { property: 1; }",
+    "keyword as property": "using ngui 1;\ncomponent W : Window { layout: 1; }",
+    "three-character FourCC": "using ngui 1;\ncomponent W : Window { message: 'ABC'; }",
+    "no using declaration": "component W : Window {}",
+    "using after component": "using ngui 1;\ncomponent W : Window {}\nusing ngui 1;",
+    "newline in string": 'using ngui 1;\ncomponent W : Window { title: "a\nb"; }',
+    "nested block comment": "using ngui 1;\n/* a /* b */ c */\ncomponent W : Window {}",
+    "object as value": "using ngui 1;\ncomponent W : Window { child: Image {}; }",
+    "context form with one argument": 'using ngui 1;\ncomponent W : Window { label: C_("x"); }',
+    "whitespace before unit": "using ngui 1;\ncomponent W : Window { width: 8 px; }",
+    "layout block with child": "using ngui 1;\ncomponent W : Window { Label { layout { Glue {} } } }",
+}
+
+failures = 0
+for name, src in VALID.items():
+    try:
+        parse(src)
+        print(f"valid   ok   : {name}")
+    except LarkError as e:
+        failures += 1
+        print(f"valid   FAIL : {name}: {e}")
+
+for name, src in INVALID.items():
+    try:
+        parse(src)
+        failures += 1
+        print(f"invalid FAIL : {name} was accepted")
+    except LarkError:
+        print(f"invalid ok   : {name} rejected")
+
+print("failures:", failures)
+sys.exit(1 if failures else 0)
