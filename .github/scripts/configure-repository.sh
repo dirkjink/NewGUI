@@ -11,10 +11,17 @@
 #   - description and homepage: from vcpkg.json and the Pages URL;
 #   - Actions: the default token reads only, and cannot approve PRs;
 #   - private vulnerability reporting (SECURITY.md sends reports there);
+#   - Dependabot alerts and security updates: a pull request as soon as an
+#     advisory affects a pinned action or Python tool, not only weekly;
 #   - "main": branch protection and the ruleset "protect-main", with the
-#     check "Build" required from GitHub Actions (app 15368), no force push,
-#     no deletion, review conversations resolved. Scorecard reads the
-#     ruleset, which the default token can see (.github/workflows/scorecard.yml);
+#     checks "Build" and "Build site" required from GitHub Actions (app
+#     15368), no force push, no deletion, review conversations resolved,
+#     and no bypass, for administrators either: a change reaches main only
+#     through a pull request whose checks passed.
+#     Not strict: a branch need not be up to date with main before the
+#     merge, because every push to main runs every check again. Scorecard
+#     reads the ruleset, which the default token can see
+#     (.github/workflows/scorecard.yml);
 #   - GitHub Pages from the Docs workflow, deployable from "main" only.
 #
 # Usage: .github/scripts/configure-repository.sh [<owner>/<repo>]
@@ -42,13 +49,20 @@ echo "  Actions token: read-only"
 api -X PUT "repos/$repo/private-vulnerability-reporting" >/dev/null
 echo "  private vulnerability reporting: enabled"
 
+api -X PUT "repos/$repo/vulnerability-alerts" >/dev/null
+api -X PUT "repos/$repo/automated-security-fixes" >/dev/null
+echo "  Dependabot alerts and security updates: enabled"
+
 api -X PUT "repos/$repo/branches/main/protection" --input - >/dev/null <<'JSON'
 {
   "required_status_checks": {
     "strict": false,
-    "checks": [{ "context": "Build", "app_id": 15368 }]
+    "checks": [
+      { "context": "Build", "app_id": 15368 },
+      { "context": "Build site", "app_id": 15368 }
+    ]
   },
-  "enforce_admins": false,
+  "enforce_admins": true,
   "required_pull_request_reviews": null,
   "restrictions": null,
   "allow_force_pushes": false,
@@ -62,7 +76,7 @@ ruleset='{
   "name": "protect-main",
   "target": "branch",
   "enforcement": "active",
-  "bypass_actors": [{ "actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always" }],
+  "bypass_actors": [],
   "conditions": { "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] } },
   "rules": [
     { "type": "deletion" },
@@ -71,7 +85,9 @@ ruleset='{
       "parameters": {
         "strict_required_status_checks_policy": false,
         "do_not_enforce_on_create": false,
-        "required_status_checks": [{ "context": "Build", "integration_id": 15368 }] } },
+        "required_status_checks": [
+          { "context": "Build", "integration_id": 15368 },
+          { "context": "Build site", "integration_id": 15368 }] } },
     { "type": "pull_request",
       "parameters": {
         "required_approving_review_count": 0,
@@ -98,8 +114,11 @@ fi
 api -X PUT "repos/$repo/environments/github-pages" --input - >/dev/null <<'JSON'
 { "deployment_branch_policy": { "protected_branches": false, "custom_branch_policies": true } }
 JSON
-if ! api "repos/$repo/environments/github-pages/deployment-branch-policies" \
-     --jq '.branch_policies[].name' | grep -qx main; then
+# Read first, then compare: grep -q in the pipe would end it early, and
+# pipefail would take the broken pipe for a failed read.
+policies=$(api "repos/$repo/environments/github-pages/deployment-branch-policies" \
+  --jq '.branch_policies[].name')
+if ! grep -qx main <<<"$policies"; then
   api -X POST "repos/$repo/environments/github-pages/deployment-branch-policies" \
     -f name=main -f type=branch >/dev/null
 fi

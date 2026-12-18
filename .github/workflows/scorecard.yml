@@ -40,10 +40,10 @@ jobs:
           persist-credentials: false
 
       # The Branch-Protection check reads the repository ruleset
-      # "protect-main" (no deletion, no force push, required check "Build"),
-      # which the default token can see. The equivalent classic branch
-      # protection stays configured but is unreadable without an admin PAT
-      # in repo_token. Required reviews are deliberately absent (single
+      # "protect-main" (no deletion, no force push, required checks "Build"
+      # and "Build site", no bypass), which the default token can see. The
+      # equivalent classic branch protection stays configured but is
+      # unreadable without an admin PAT in repo_token. Required reviews are deliberately absent (single
       # maintainer), so the check scores partial by design: no secret to
       # provision and rotate.
       - name: Run analysis

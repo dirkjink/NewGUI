@@ -59,6 +59,7 @@ protection. And jobs on hosted runners hang on stalled package mirrors (two nigh
 
 **Neutral:**
 
-- Repository settings (private vulnerability reporting, the ruleset, Pages) are set with `gh api`, not in the diff.
+- Repository settings (private vulnerability reporting, Dependabot alerts and security updates, the ruleset,
+  Pages) are set with `gh api` by `.github/scripts/configure-repository.sh`, not in the diff.
 - Recorded in PR #3, PR #4, PR #34, the comments in `.github/workflows/build.yml`, `codeql.yml`, `scorecard.yml`,
   `release.yml` and `.github/dependabot.yml`, and `SECURITY.md`.
