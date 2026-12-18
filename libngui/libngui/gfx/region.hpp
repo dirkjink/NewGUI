@@ -136,6 +136,11 @@ class LIBNGUI_EXPORT Region {
   /// \param region The region to remove.
   void exclude(const Region& region);
 
+  /// Intersection with \a rect (NewGUI: as include() and exclude() take one;
+  /// API consistency finding 81).
+  /// \param rect The rectangle to intersect with; what lies outside it is
+  /// removed, all of it for an empty one.
+  void intersect_with(const IntRect& rect);
   /// Intersection with \a region.
   /// \param region The region to intersect with; what lies outside it is
   /// removed.

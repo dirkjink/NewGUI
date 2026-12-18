@@ -179,6 +179,35 @@ TEST(RegionTest, IntersectionAndSymmetricDifference) {
   EXPECT_FALSE(intersection.intersects(IntRect{6, 6, 6, 6}));
 }
 
+TEST(RegionTest, IntersectingWithARectangleKeepsWhatLiesInIt) {
+  // What is tested: intersect_with(IntRect) of an L of two rectangles with
+  // a square over its corner, and with an empty rectangle.
+  // Success criteria: The same as intersect_with() of a region of the
+  // square; the empty rectangle leaves nothing.
+  // Why it matters: include() and exclude() took an IntRect, intersect_with()
+  // only a region (API consistency finding 81).
+  //
+  // Given
+  Region shape(IntRect{.x0 = 0, .y0 = 0, .x1 = 20, .y1 = 10});
+  shape.include(IntRect{.x0 = 0, .y0 = 10, .x1 = 10, .y1 = 20});
+  const IntRect corner{.x0 = 5, .y0 = 5, .x1 = 15, .y1 = 15};
+  Region by_rect = shape;
+  Region by_region = shape;
+  Region emptied = shape;
+
+  // When
+  by_rect.intersect_with(corner);
+  by_region.intersect_with(Region(corner));
+  emptied.intersect_with(IntRect{.x0 = 4, .y0 = 4, .x1 = 4, .y1 = 9});
+
+  // Then
+  EXPECT_EQ(by_rect, by_region);
+  EXPECT_TRUE(by_rect.contains(12, 7));
+  EXPECT_FALSE(by_rect.contains(12, 12));
+  EXPECT_TRUE(is_canonical(by_rect));
+  EXPECT_EQ(emptied.count_rects(), 0);
+}
+
 TEST(RegionTest, ContainsPointRoundsDown) {
   // What is tested: contains(Point) just inside and just outside the left
   // and right edges, and with NaN.

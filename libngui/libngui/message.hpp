@@ -1427,6 +1427,15 @@ class LIBNGUI_EXPORT Message {
   /// false otherwise.
   [[nodiscard]] bool has_messenger(std::string_view name,
                                    std::int32_t index = 0) const;
+  /// Replaces item 0 of field \a name, or adds it if there is no such field
+  /// (NewGUI: as the other types have it; API consistency finding 81).
+  /// \param name The field's name; not empty if the field is added.
+  /// \param value The new messenger.
+  /// \return Nothing on success; ErrorCode::invalid_argument if the field is
+  /// added and \a name is empty, ErrorCode::bad_type if field \a name
+  /// holds another type.
+  [[nodiscard]] std::expected<void, Error> set_messenger(
+      std::string_view name, const Messenger& value);
 
   // Strings (Haiku's BStringList)
 
@@ -1444,6 +1453,25 @@ class LIBNGUI_EXPORT Message {
   /// field \a name, ErrorCode::bad_type if it holds another type.
   [[nodiscard]] std::expected<std::vector<std::string>, Error> find_strings(
       std::string_view name) const;
+  /// All strings of field \a name, or \a default_value (NewGUI: as the other
+  /// types have get_; API consistency finding 81).
+  /// \param name The field's name.
+  /// \param default_value Returned if there is no field \a name or it holds
+  /// another type.
+  /// \return Copies of all its strings, or copies of \a default_value.
+  [[nodiscard]] std::vector<std::string> get_strings(
+      std::string_view name,
+      std::span<const std::string> default_value = {}) const;
+  /// Field \a name holds \a strings and nothing else; added if there is no
+  /// such field, removed for no strings (NewGUI: as the other types have
+  /// set_; API consistency finding 81).
+  /// \param name The field's name; not empty if the field is added.
+  /// \param strings The strings, UTF-8; the message keeps copies.
+  /// \return Nothing on success; ErrorCode::invalid_argument if the field is
+  /// added and \a name is empty, ErrorCode::bad_type if field \a name
+  /// holds another type (then it is unchanged).
+  [[nodiscard]] std::expected<void, Error> set_strings(
+      std::string_view name, std::span<const std::string> strings);
 
   // Message
 
@@ -1462,6 +1490,13 @@ class LIBNGUI_EXPORT Message {
   /// ErrorCode::out_of_range if it has no item \a index.
   [[nodiscard]] std::expected<Message, Error> find_message(
       std::string_view name, std::int32_t index = 0) const;
+  /// Item 0 of field \a name, or \a default_value (NewGUI: as the other
+  /// types have it; API consistency finding 81).
+  /// \param name The field's name.
+  /// \param default_value Returned if field \a name has no message item 0.
+  /// \return A copy of item 0 of field \a name, or of \a default_value.
+  [[nodiscard]] Message get_message(std::string_view name,
+                                    const Message& default_value) const;
   /// Replaces item 0 of field \a name.
   /// \param name The field's name.
   /// \param value The new message; the message keeps a copy.
@@ -1485,6 +1520,15 @@ class LIBNGUI_EXPORT Message {
   /// false otherwise.
   [[nodiscard]] bool has_message(std::string_view name,
                                  std::int32_t index = 0) const;
+  /// Replaces item 0 of field \a name, or adds it if there is no such field
+  /// (NewGUI: as the other types have it; API consistency finding 81).
+  /// \param name The field's name; not empty if the field is added.
+  /// \param value The new message; the message keeps a copy.
+  /// \return Nothing on success; ErrorCode::invalid_argument if the field is
+  /// added and \a name is empty, ErrorCode::bad_type if field \a name
+  /// holds another type.
+  [[nodiscard]] std::expected<void, Error> set_message(std::string_view name,
+                                                       const Message& value);
 
   // Raw data of an application's own type
 

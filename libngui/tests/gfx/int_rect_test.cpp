@@ -37,6 +37,43 @@ TEST(IntRectTest, HalfOpenLikeRect) {
                 Rect{-2, 1, 4, 7});
 }
 
+TEST(IntRectTest, ContainsIntersectsAndCombinesAsRect) {
+  // What is tested: contains() of pixels inside and on the right and bottom
+  // edges, of a rectangle inside, of one reaching out and of an empty one;
+  // intersects() of overlapping, touching and empty rectangles; & and | of
+  // overlapping, apart and empty rectangles.
+  // Success criteria: As Rect's: the right and bottom edges are outside;
+  // an empty rectangle is contained; touching rectangles do not intersect;
+  // & gives the common part (empty if apart), | the bounding rectangle,
+  // leaving an empty operand out.
+  // Why it matters: IntRect is the rectangle of Region and the clip; it
+  // lacked the operations of Rect (API consistency finding 81).
+  //
+  // When / Then
+  constexpr IntRect square{.x0 = 0, .y0 = 0, .x1 = 10, .y1 = 10};
+  constexpr IntRect overlap{.x0 = 5, .y0 = 5, .x1 = 15, .y1 = 15};
+  constexpr IntRect apart{.x0 = 20, .y0 = 0, .x1 = 30, .y1 = 10};
+  constexpr IntRect empty{.x0 = 3, .y0 = 3, .x1 = 3, .y1 = 3};
+  static_assert(square.contains(0, 0));
+  static_assert(square.contains(9, 9));
+  static_assert(!square.contains(10, 5));
+  static_assert(!square.contains(5, 10));
+  static_assert(square.contains(IntRect{.x0 = 2, .y0 = 2, .x1 = 10, .y1 = 10}));
+  static_assert(!square.contains(overlap));
+  static_assert(square.contains(empty));
+  static_assert(square.intersects(overlap));
+  static_assert(
+      !square.intersects(IntRect{.x0 = 10, .y0 = 0, .x1 = 20, .y1 = 10}));
+  static_assert(!square.intersects(empty));
+  static_assert((square & overlap) ==
+                IntRect{.x0 = 5, .y0 = 5, .x1 = 10, .y1 = 10});
+  static_assert((square & apart).is_empty());
+  static_assert((square | apart) ==
+                IntRect{.x0 = 0, .y0 = 0, .x1 = 30, .y1 = 10});
+  static_assert((square | empty) == square);
+  static_assert((empty | square) == square);
+}
+
 TEST(IntRectTest, RoundedFromFollowsTheClipRule) {
   // What is tested: rounded_from() for fractional, negative, huge and NaN
   // edges.

@@ -799,6 +799,82 @@ TEST(MessageTest, SetWorksForEveryType) {
 
 #undef CHECK_SET
 
+TEST(MessageTest, MessengersMessagesAndStringsCanBeSet) {
+  // What is tested: set_messenger() of a new and of an existing field and
+  // of an int32 field; get_message() with and without the field;
+  // set_message() of a new and of an existing field; get_strings() of two
+  // strings, of a missing field with and without a default, of an int32
+  // field; set_strings() of a new field, again with one string, with none,
+  // and of an int32 field.
+  // Success criteria: set_*() replace item 0 or add the field, bad_type
+  // for another type; get_message() gives item 0 or the default.
+  // get_strings() gives the strings, else the default (empty without one);
+  // set_strings() leaves exactly the strings given, removes the field for
+  // none and refuses another type with bad_type.
+  // Why it matters: these types lacked set_ (messenger, message), get_
+  // (message) or both (strings), which all other types have (API
+  // consistency finding 81).
+  //
+  // Given
+  Looper first_looper("first");
+  Looper second_looper("second");
+  const Messenger first(&first_looper);
+  const Messenger second(&second_looper);
+  Message nested_a(four_char_code("NSTA"));
+  Message nested_b(four_char_code("NSTB"));
+  const Message fallback(four_char_code("FALL"));
+  const std::vector<std::string> two{"one", "two"};
+  const std::vector<std::string> three{"three"};
+  const std::vector<std::string> defaults{"default"};
+  Message message(kWhat);
+  (void)message.add_int32("number", 1);
+
+  // When
+  const auto messenger_added = message.set_messenger("m", first);
+  const auto messenger_replaced = message.set_messenger("m", second);
+  const auto messenger_wrong = message.set_messenger("number", first);
+  const Message no_message = message.get_message("n", fallback);
+  const auto message_added = message.set_message("n", nested_a);
+  const auto message_replaced = message.set_message("n", nested_b);
+  const Message got_message = message.get_message("n", fallback);
+  const auto strings_added = message.set_strings("s", two);
+  const std::vector<std::string> got_two = message.get_strings("s");
+  const auto strings_replaced = message.set_strings("s", three);
+  const std::vector<std::string> got_three = message.get_strings("s");
+  const std::vector<std::string> missing = message.get_strings("x");
+  const std::vector<std::string> missing_default =
+      message.get_strings("x", defaults);
+  const std::vector<std::string> wrong_default =
+      message.get_strings("number", defaults);
+  const auto strings_wrong = message.set_strings("number", two);
+  const auto strings_none = message.set_strings("s", {});
+
+  // Then
+  EXPECT_TRUE(messenger_added.has_value());
+  EXPECT_TRUE(messenger_replaced.has_value());
+  EXPECT_TRUE(message.find_messenger("m") == second);
+  EXPECT_FALSE(message.has_messenger("m", 1));
+  ASSERT_FALSE(messenger_wrong.has_value());
+  EXPECT_EQ(messenger_wrong.error().code, ErrorCode::bad_type);
+  EXPECT_EQ(no_message.what, four_char_code("FALL"));
+  EXPECT_TRUE(message_added.has_value());
+  EXPECT_TRUE(message_replaced.has_value());
+  EXPECT_EQ(got_message.what, four_char_code("NSTB"));
+  EXPECT_FALSE(message.has_message("n", 1));
+  EXPECT_TRUE(strings_added.has_value());
+  EXPECT_EQ(got_two, two);
+  EXPECT_TRUE(strings_replaced.has_value());
+  EXPECT_EQ(got_three, three);
+  EXPECT_TRUE(missing.empty());
+  EXPECT_EQ(missing_default, defaults);
+  EXPECT_EQ(wrong_default, defaults);
+  ASSERT_FALSE(strings_wrong.has_value());
+  EXPECT_EQ(strings_wrong.error().code, ErrorCode::bad_type);
+  EXPECT_EQ(message.get_int32("number", 0), 1);
+  EXPECT_TRUE(strings_none.has_value());
+  EXPECT_FALSE(message.has_string("s"));
+}
+
 TEST(MessageTest, AlignmentsAndMessengersHaveTheWholeFamily) {
   // What is tested: Alignment and messenger fields: Add twice, Find,
   // Replace by index, Get; messages compared that hold messengers to the

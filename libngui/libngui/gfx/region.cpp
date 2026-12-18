@@ -296,6 +296,17 @@ void Region::exclude(const Region& region) {
   adopt_region_data(result);
 }
 
+void Region::intersect_with(const IntRect& rect) {
+  if (rect.is_empty()) {
+    make_empty();
+    return;
+  }
+
+  // use private clipping_rect constructor which avoids malloc()
+  const Region temp(convert_to_internal(rect));
+  intersect_with(temp);
+}
+
 void Region::intersect_with(const Region& region) {
   Region result;
   Support::x_intersect_region(this, &region, &result);
