@@ -51,6 +51,7 @@
 #include <libngui/look/look_registry.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
+#include <libngui/message_filter.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/property_info.hpp>
 #include <libngui/text/text_system.hpp>
@@ -409,6 +410,59 @@ void mouse(ControlWindow& window, std::uint32_t what, gfx::Point where,
   window.send(message);
 }
 
+TEST(AbstractSpinnerTest, ItsRepetitionIsAToolkitMessage) {
+  // What is tested: With a ManualClock, the increment button pressed and
+  //   held for 1 s, then released; a common filter of the window notes the
+  //   what of every message for the button.
+  // Success criteria: Besides the mouse messages the button got its
+  //   repetitions, and every message it got is a toolkit message
+  //   (Message::is_system()).
+  // Why it matters: A message monitor leaves out the toolkit's own
+  //   messages by is_system(); the repetition had the code 'rept' and
+  //   filled such a log while a button was held.
+  //
+  // Given
+  ManualClock clock;
+  Clock::set_default(&clock);
+  auto seen = std::make_shared<std::vector<std::uint32_t>>();
+  {
+    ControlWindow window(
+        "Spinner", {100, 100, 400, 200}, [seen](Window& built) {
+          spinner_window("spinner recording")(built);
+          (void)built.add_common_filter(std::make_unique<MessageFilter>(
+              MessageDelivery::any, MessageSource::any, std::nullopt,
+              [seen](Message* message, Handler** target, MessageFilter*) {
+                if (*target != nullptr && (*target)->name() == "increment") {
+                  seen->push_back(message->what);
+                }
+                return FilterResult::dispatch;
+              }));
+        });
+    const gfx::Point on_increment{10 + 188, 10 + 12};
+
+    // When
+    mouse(window, msg_mouse_moved, on_increment, 1);
+    mouse(window, msg_mouse_down, on_increment, 1);
+    for (int step = 0; step < 5; step++) {
+      clock.advance(200ms);
+      (void)value_of(window);
+    }
+    mouse(window, msg_mouse_up, on_increment, 0);
+    (void)value_of(window);
+  }
+  Clock::set_default(nullptr);
+
+  // Then
+  const auto repetitions = std::ranges::count_if(*seen, [](std::uint32_t what) {
+    return what != msg_mouse_moved && what != msg_mouse_down &&
+           what != msg_mouse_up;
+  });
+  EXPECT_GE(repetitions, 1);
+  for (const std::uint32_t what : *seen) {
+    EXPECT_TRUE(Message(what).is_system()) << Message(what).to_string();
+  }
+}
+
 TEST(AbstractSpinnerTest, TheButtonsFollowTheMouse) {
   // What is tested: With a ManualClock, in a running window: the mouse
   //   moved onto the increment button without a button pressed, then with
@@ -446,7 +500,7 @@ TEST(AbstractSpinnerTest, TheButtonsFollowTheMouse) {
     const std::int32_t left = value_of(window);
     mouse(window, msg_mouse_up, {5, 5}, 0);
     const bool stray = window.with<View>("increment", [](View& button) {
-      Message repeat(four_char_code("rept"));
+      Message repeat(four_char_code("_SPR"));
       button.message_received(&repeat);
       Message other(four_char_code("othr"));
       button.message_received(&other);

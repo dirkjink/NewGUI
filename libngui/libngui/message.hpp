@@ -214,7 +214,11 @@ class LIBNGUI_EXPORT Message {
   /// \return Whether it came from another process through remote control.
   [[nodiscard]] bool is_source_remote() const;
   /// Its `what` is one of the toolkit's codes, as Haiku tells them: '_' and
-  /// three capital letters (msg_quit_requested '_QRQ').
+  /// three capital letters (msg_quit_requested '_QRQ'). The messages the
+  /// toolkit sends itself have such codes too, a view's timers included (a
+  /// text view's caret '_TVB', a scroll bar's or a spinner's repetition), so
+  /// that a message monitor or a filter can leave them out (NewGUI: a few
+  /// had other codes before).
   /// \return Whether its `what` is one of the toolkit's codes.
   [[nodiscard]] bool is_system() const;
   /// Where asynchronous replies go; invalid if nowhere.

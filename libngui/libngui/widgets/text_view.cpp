@@ -116,9 +116,9 @@ namespace {
 constexpr float horizontal_scroll_bar_step = 10.0F;
 constexpr float vertical_scroll_bar_step = 12.0F;
 
-constexpr std::uint32_t msg_navigate_arrow = four_char_code("_NvA");
-constexpr std::uint32_t msg_navigate_page = four_char_code("_NvP");
-constexpr std::uint32_t msg_remove_word = four_char_code("_RmW");
+constexpr std::uint32_t msg_navigate_arrow = four_char_code("_NVA");
+constexpr std::uint32_t msg_navigate_page = four_char_code("_NVP");
+constexpr std::uint32_t msg_remove_word = four_char_code("_RMW");
 // NewGUI: the caret's timer (Haiku: pulse())
 constexpr std::uint32_t msg_caret_blink = four_char_code("_TVB");
 // While selecting: scroll towards a mouse outside (Haiku's _PING_ of

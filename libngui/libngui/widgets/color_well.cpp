@@ -42,7 +42,7 @@ namespace ngui::widgets {
 namespace {
 
 // What the picker's color control sends the well.
-constexpr std::uint32_t picker_color = four_char_code("_cwc");
+constexpr std::uint32_t picker_color = four_char_code("_CWC");
 
 // The picker's border and the space between it and the color control, and
 // how far below the well it opens.

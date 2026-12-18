@@ -565,7 +565,7 @@ TEST(AlertTest, SmallPartsAnswerAsDocumented) {
   const bool answered =
       shown.send_message(Message(msg_get_supported_suites), &suites)
           .has_value();
-  (void)shown.send_message(Message(four_char_code("ALTB")));
+  (void)shown.send_message(Message(four_char_code("_ALB")));
   key_event(shown, "xy");
   (void)shown.send_message(Message(msg_key_down));
   key_event(shown, "q");
