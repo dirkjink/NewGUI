@@ -508,6 +508,38 @@ bool Menu::add_list(std::vector<std::unique_ptr<MenuItem>> items,
   return true;
 }
 
+bool Menu::add_list(std::vector<std::unique_ptr<MenuItem>> items) {
+  return add_list(std::move(items), count_items());
+}
+
+std::unique_ptr<MenuItem> Menu::replace_item(std::int32_t index,
+                                             std::unique_ptr<MenuItem> item) {
+  // NewGUI: Haiku's BMenu has none (API consistency finding 79)
+  if (item == nullptr || index < 0 || index >= count_items()) {
+    return nullptr;
+  }
+  // remove_item_at() closes a menu bar's menus first, which may change or
+  // destroy the bar: then nothing is touched any more
+  std::unique_ptr<MenuItem> old = remove_item_at(index);
+  if (old == nullptr) {
+    return nullptr;
+  }
+  if (layout_ == MenuLayout::in_matrix) {
+    item->bounds_ = old->bounds_;
+  }
+  const std::int32_t at = std::min(index, count_items());
+  // cannot fail: the index is within the items
+  (void)insert_item(std::move(item), at);
+  if (layout_ != MenuLayout::in_matrix) {
+    invalidate_layout();
+  }
+  if (window() != nullptr && !window()->is_hidden()) {
+    layout_items(at);
+    invalidate();
+  }
+  return old;
+}
+
 bool Menu::add_dynamic_item(AddState /* state*/) {
   // Implemented in subclasses
   return false;
@@ -564,12 +596,22 @@ bool Menu::remove_items(std::int32_t index, std::int32_t count) {
   return success;
 }
 
+void Menu::make_empty() {
+  if (count_items() > 0) {
+    (void)remove_items(0, count_items());
+  }
+}
+
 std::unique_ptr<MenuItem> Menu::remove_item(Menu* submenu) {
   return remove_item_at(index_of(submenu));
 }
 
 std::int32_t Menu::count_items() const {
   return static_cast<std::int32_t>(items_.size());
+}
+
+bool Menu::has_item(const MenuItem* item) const {
+  return item != nullptr && index_of(item) >= 0;
 }
 
 MenuItem* Menu::item_at(std::int32_t index) const {

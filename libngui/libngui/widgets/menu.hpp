@@ -159,6 +159,23 @@ class LIBNGUI_EXPORT Menu : public View {
   /// range or the menu lays out its items in a matrix.
   bool add_list(std::vector<std::unique_ptr<MenuItem>> items,
                 std::int32_t index);
+  /// Appends \a items, in order; all or none (NewGUI: as ListView's; API
+  /// consistency finding 79).
+  /// \param items The items; the menu takes ownership.
+  /// \return true if all were added, also none of an empty \a items; false,
+  /// adding none and destroying all, if one is nullptr or the menu lays out
+  /// its items in a matrix.
+  bool add_list(std::vector<std::unique_ptr<MenuItem>> items);
+  /// Puts \a item in place of item \a index and gives that back (NewGUI: as
+  /// ListView::replace_item(); API consistency finding 79). In a matrix,
+  /// \a item takes the old item's frame.
+  /// \param index The index of the item to replace, from 0.
+  /// \param item The new item; the menu takes ownership.
+  /// \return The old item, now owned by the caller; nullptr, destroying
+  /// \a item, if \a index is out of range, \a item is nullptr or the old
+  /// item could not leave (a menu bar that its closing menus changed).
+  [[nodiscard]] std::unique_ptr<MenuItem> replace_item(
+      std::int32_t index, std::unique_ptr<MenuItem> item);
   /// Takes \a item out; nullptr if it is not here.
   /// \param item The item to remove.
   /// \return The item, now owned by the caller; nullptr if it is not in this
@@ -177,6 +194,9 @@ class LIBNGUI_EXPORT Menu : public View {
   /// \return true if the items were removed, false if \a index is out of
   /// range or \a count is negative.
   bool remove_items(std::int32_t index, std::int32_t count);
+  /// Removes and destroys all items (NewGUI: as ListView::make_empty(); API
+  /// consistency finding 79).
+  void make_empty();
   /// Takes the item of \a submenu out.
   /// \param submenu The submenu whose item to remove.
   /// \return The item with \a submenu, now owned by the caller; nullptr if no
@@ -186,6 +206,11 @@ class LIBNGUI_EXPORT Menu : public View {
   /// The number of items.
   /// \return The number of items, separators included.
   [[nodiscard]] std::int32_t count_items() const;
+  /// Whether \a item is in this menu, not counting submenus (NewGUI: as
+  /// ListView's; API consistency finding 79).
+  /// \param item The item to look for; may be nullptr.
+  /// \return true if \a item is one of this menu's items, false otherwise.
+  [[nodiscard]] bool has_item(const MenuItem* item) const;
   /// Item \a index, or nullptr.
   /// \param index The item's index, from 0.
   /// \return The item, owned by the menu; nullptr if \a index is out of range.
