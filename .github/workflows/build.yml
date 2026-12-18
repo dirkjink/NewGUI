@@ -44,6 +44,13 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# bash with -e and -o pipefail for every run step (GitHub's default shell
+# leaves pipefail off): a failing command in a pipe fails the step. The
+# Windows steps name their shell (cmd) themselves.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   # Whether a pull request changes more than documentation. The jobs that
   # build, test or scan the code run only if it does; spelling, the
@@ -444,7 +451,10 @@ jobs:
           status=0
           NGUI_PLATFORM=headless timeout 5 build/ngui_demo/ngui-demo || status=$?
           test "$status" -eq 124
-          build/ngui_bench/ngui-bench --benchmark_list_tests | grep -q '^Frame/Full/'
+          # the list first: grep -q stops at the first match, and the program
+          # would fail the pipe on its closed output
+          tests=$(build/ngui_bench/ngui-bench --benchmark_list_tests)
+          grep -q '^Frame/Full/' <<<"$tests"
 
       # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
@@ -627,7 +637,8 @@ jobs:
           SDL_VIDEODRIVER: offscreen
         run: |
           log=../../Testing/Temporary/LastTestsFailed.log
-          failed=$(grep -E "Sdl(Platform|Gpu)Test" "$log" | sed 's/^[0-9]*://' | paste -sd: -)
+          # no failed SDL test is no failure of this step
+          failed=$({ grep -E "Sdl(Platform|Gpu)Test" "$log" || true; } | sed 's/^[0-9]*://' | paste -sd: -)
           if [ -n "$failed" ]; then
             lldb --batch -o run -k "thread backtrace all" -k quit \
               -- ./libngui-tests.sdl3 --gtest_filter="$failed" || true
