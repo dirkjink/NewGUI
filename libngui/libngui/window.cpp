@@ -2067,8 +2067,10 @@ void Window::dispatch_message(Message* message, Handler* handler) {
       return;
     }
     case msg_colors_updated:
+      // the views first, then the window's message_received(), as Haiku's
+      // BWindow does
       on_colors_updated(message);
-      return;
+      break;
     case msg_blending_changed:
       // the application blends otherwise (specification 24.1): every
       // surface anew, all of it drawn
@@ -2080,8 +2082,9 @@ void Window::dispatch_message(Message* message, Handler* handler) {
       schedule_update();
       return;
     case msg_look_changed:
+      // the views first, then the window's message_received()
       on_look_changed(message);
-      return;
+      break;
     case msg_command_key_changed:
       // the menus show the key's symbol: measured and drawn anew, open
       // ones too

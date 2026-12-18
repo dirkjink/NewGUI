@@ -145,12 +145,15 @@ inline constexpr std::uint32_t msg_app_activated = msg_window_activated;
 
 /// The current look changed (LOOK_CHANGED, specification 18.5): sent by
 /// LookRegistry::set_current() to every window; a window without a look of its
-/// own lays out and draws anew with the new look (L11).
+/// own lays out and draws anew with the new look (L11). Its views hear it in
+/// message_received(), then the window itself (NewGUI: the window did not
+/// before).
 inline constexpr std::uint32_t msg_look_changed = four_char_code("_LKC");
 
 /// The application's colors changed (B_COLORS_UPDATED): sent by
 /// Palette::set_current() to every window, which passes it to its views
-/// (BView::MessageReceived()) and draws anew.
+/// (BView::MessageReceived()), then to its own message_received(), as Haiku's
+/// BWindow does (NewGUI: not to the window before), and draws anew.
 inline constexpr std::uint32_t msg_colors_updated = four_char_code("_CLU");
 
 /// NewGUI: the way of blending changed (Application::set_blending()): sent to
