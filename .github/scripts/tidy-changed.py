@@ -23,6 +23,11 @@ time). These are .clang-tidy, CMakePresets.json, the vcpkg manifest and
 configuration, overlay ports and this script, and the build files of the
 root or of a library package (below).
 
+A changed file in .github/layout-fixtures/ is ignored: the layout checker's
+fixtures are trees no build compiles, and their CMakePresets.json,
+vcpkg.json and build files change neither the flags nor the dependencies
+of the real build.
+
 A build file is a CMakeLists.txt, a *.cmake, or a file CMake configures
 (two suffixes, the last .in: version.hpp.in, libfoo-config.cmake.in; a
 requirements.in of pip-compile is none). A change to one counts by where
@@ -87,6 +92,10 @@ GLOBAL_PATTERNS = [
     "vcpkg-ports/*",
     ".github/scripts/tidy-changed.py",
 ]
+
+# The layout checker's fixtures: trees that no build compiles, ignored
+# entirely (ADR-144).
+FIXTURES = ".github/layout-fixtures/"
 
 SUPPRESSED = re.compile(r"^\d+ warnings? (and \d+ errors? )?generated\.$")
 DOT_SEGMENTS = re.compile(r"^(\.\.?/)+")
@@ -271,6 +280,10 @@ def main() -> int:
     build_dir = args.build_dir.resolve()
     changed = changed_files(args.base, args.head)
     print(f"{files(len(changed))} changed")
+    fixtures = [file for file in changed if file.startswith(FIXTURES)]
+    if fixtures:
+        print(f"{files(len(fixtures))} in {FIXTURES} ignored: layout fixtures, never compiled")
+        changed = [file for file in changed if not file.startswith(FIXTURES)]
 
     reason = global_change(changed)
     scopes: list[str] = []

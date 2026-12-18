@@ -65,6 +65,9 @@ REPO_URL = "https://github.com/dirkjink/NewGUI"
 SITE_URL = "https://dirkjink.github.io/NewGUI"
 # Code that is not ours: its tests, if any, are not part of the evidence.
 EXCLUDED_DIRS = ("third_party/",)
+# The layout checker's fixtures: trees no build compiles, whose sources
+# are no tests (ADR-144).
+FIXTURES = ".github/layout-fixtures/"
 
 # GoogleTest's test definitions; the body starts after the first "{".
 TEST_RE = re.compile(r"^\s*(?:TEST|TEST_F|TEST_P|TYPED_TEST|TYPED_TEST_P)\(\s*(\w+)\s*,\s*(\w+)\s*\)")
@@ -99,7 +102,7 @@ def tracked_files(*patterns: str) -> list[Path]:
     included, deleted or renamed ones (still in the index) left out."""
     out = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard",
                           "--", *patterns], check=True, capture_output=True, text=True).stdout.split()
-    return sorted({Path(p) for p in out if not p.startswith(EXCLUDED_DIRS) and Path(p).is_file()})
+    return sorted({Path(p) for p in out if not p.startswith((*EXCLUDED_DIRS, FIXTURES)) and Path(p).is_file()})
 
 
 def parse_block(comment: list[str], raw: list[str], reached_stage: bool,
