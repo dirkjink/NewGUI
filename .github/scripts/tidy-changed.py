@@ -106,8 +106,12 @@ def git(*args: str) -> str:
 
 
 def changed_files(base: str, head: str) -> list[str]:
-    """The files the pull request adds or changes, relative to the root."""
-    output = git("diff", "--name-only", "--diff-filter=d", f"{base}...{head}")
+    """Every changed path, including deleted paths and both sides of renames.
+
+    Deleting a configuration or an optional header affects surviving sources.
+    compiled_files() later excludes sources that no longer exist.
+    """
+    output = git("diff", "--name-only", "--no-renames", f"{base}...{head}")
     return [line for line in output.splitlines() if line]
 
 

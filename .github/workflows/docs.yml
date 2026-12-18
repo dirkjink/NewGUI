@@ -50,6 +50,12 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# bash with -e and -o pipefail for every run step (GitHub's default shell
+# leaves pipefail off): a failing command in a pipe fails the step.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   build:
     name: Build site
@@ -113,10 +119,10 @@ jobs:
       # as in the Build workflow (job skia-linux); the ctest run above skips
       # them.
       - name: Test drag & drop, frames and colors on X11
-        run: dbus-run-session -- xvfb-run -a ctest --test-dir build/docs -R '^SdlX11' --output-on-failure
+        run: dbus-run-session -- xvfb-run -a ctest --test-dir build/docs -R '^SdlX11' --output-on-failure --no-tests=error
 
       - name: Test notifications and the accent color over D-Bus
-        run: dbus-run-session -- ctest --test-dir build/docs -R '^Dbus' --output-on-failure
+        run: dbus-run-session -- ctest --test-dir build/docs -R '^Dbus' --output-on-failure --no-tests=error
 
       # What a frame costs on the CPU (specification 24.12), in Release; the
       # numbers are reported, not checked against limits (shared runners).

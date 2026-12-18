@@ -9,7 +9,14 @@
 #
 # The cache: each run that builds packages saves the whole directory under a
 # key of its own, and a run restores the newest one (restore-keys), so new
-# packages are found by the next run. vcpkg's own CMake (pinned by the
+# packages are found by the next run. The registry baseline is part of the
+# key, and the restore never falls back to another baseline's cache: a new
+# baseline changes the ABI of nearly every port, so the old archives would
+# only be carried along and saved again, run after run, without ever being
+# used (cmake-canonical a0959ae). A new baseline starts with an empty cache
+# and builds its ports once; the old caches expire unused (GitHub removes
+# them after seven days). A changed manifest keeps the cache of its
+# baseline. vcpkg's own CMake (pinned by the
 # baseline) builds the ports: the runners' CMake changes with their images,
 # and vcpkg hashes its version into every package, so that a new image found
 # none of the old ones (macOS, while two images were rolled out). vcpkg
@@ -32,8 +39,17 @@ runs:
     - name: Read vcpkg baseline
       id: baseline
       shell: bash
+      # The baseline is read into a variable first: a failing command
+      # substitution inside echo's argument would not stop the step, and an
+      # empty ref makes the checkout below take vcpkg's default branch,
+      # unpinned (docs/VCPKG.md, rule V2).
       run: |
-        echo "sha=$(jq -er '."default-registry".baseline' vcpkg-configuration.json)" >> "$GITHUB_OUTPUT"
+        sha=$(jq -er '."default-registry".baseline' vcpkg-configuration.json)
+        if ! [[ $sha =~ ^[0-9a-f]{40}$ ]]; then
+          echo "::error::vcpkg-configuration.json: default-registry.baseline '$sha' is not a commit SHA (docs/VCPKG.md, rule V2)"
+          exit 1
+        fi
+        echo "sha=$sha" >> "$GITHUB_OUTPUT"
         mkdir -p .vcpkg-cache
         echo "VCPKG_ROOT=$GITHUB_WORKSPACE/vcpkg" >> "$GITHUB_ENV"
         echo "VCPKG_BINARY_SOURCES=clear;files,$GITHUB_WORKSPACE/.vcpkg-cache,readwrite" >> "$GITHUB_ENV"
@@ -124,19 +140,32 @@ runs:
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: .vcpkg-cache
-        key: vcpkg-${{ runner.os }}-${{ inputs.cache-key }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
+        key: vcpkg-${{ runner.os }}-${{ inputs.cache-key }}-${{ steps.baseline.outputs.sha }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
+        # The last line is for the move to keys with the baseline: a cache
+        # saved before under the same vcpkg.json and vcpkg-configuration.json
+        # has the same baseline. Remove it once no such cache is left (they
+        # are saved again under the new key, below).
         restore-keys: |
+          vcpkg-${{ runner.os }}-${{ inputs.cache-key }}-${{ steps.baseline.outputs.sha }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}-
+          vcpkg-${{ runner.os }}-${{ inputs.cache-key }}-${{ steps.baseline.outputs.sha }}-
           vcpkg-${{ runner.os }}-${{ inputs.cache-key }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}-
-          vcpkg-${{ runner.os }}-${{ inputs.cache-key }}-
 
     # What save-vcpkg compares with, and the key it saves under.
     - name: Count vcpkg packages
       shell: bash
       env:
-        KEY: vcpkg-${{ runner.os }}-${{ inputs.cache-key }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
+        KEY: vcpkg-${{ runner.os }}-${{ inputs.cache-key }}-${{ steps.baseline.outputs.sha }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
+        PREFIX: vcpkg-${{ runner.os }}-${{ inputs.cache-key }}-${{ steps.baseline.outputs.sha }}-
+        MATCHED: ${{ steps.restore.outputs.cache-matched-key }}
       run: |
         count=$(find .vcpkg-cache -type f | wc -l | tr -d ' ')
         echo "packages restored: $count"
+        # A cache found under a key without the baseline (see the restore
+        # above) is saved once under the new key, even with no new package.
+        if [ -n "$MATCHED" ] && [[ $MATCHED != "$PREFIX"* ]]; then
+          echo "restored from $MATCHED, a key without the baseline: saved again"
+          count=0
+        fi
         echo "VCPKG_CACHE_FILES=$count" >> "$GITHUB_ENV"
         # the job's name too: jobs of a run may share a cache-key
         echo "VCPKG_CACHE_KEY=$KEY-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}" >> "$GITHUB_ENV"

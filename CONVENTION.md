@@ -225,8 +225,10 @@ checked in.
   (`libngui/cmake/NguiCompilerOptions.cmake`): C++23 without compiler
   extensions, with MSVC `/utf-8 /Zc:__cplusplus /permissive-`, with GCC and
   Clang `-ffile-prefix-map`. Warnings, sanitizers and coverage come from the
-  presets: `-Wall -Wextra -Wpedantic -Wdate-time` or `/W4`, warnings as
-  errors in `ci`, `ci-msvc`, `shared-msvc`, `skia`, `docs` and `fuzz`. The
+  presets: `-Wall -Wextra -Wpedantic -Wconversion -Wdate-time` or `/W4`,
+  warnings as errors in `ci`, `ci-msvc`, `shared-msvc`, `skia`,
+  `skia-msvc`, `bench`, `docs`, `fuzz` and `fuzz-skia`, and in CI on the
+  command line for `multi`, `shared` and `asan`. The
   packages' options are `LIBNGUI_*` (`LIBNGUI_WITH_SKIA`,
   `LIBNGUI_BUILD_TESTS` …).
 - **Programs** also call `ngui_strip_in_release()`: in Release they link
@@ -300,7 +302,9 @@ checked in.
   file and its path (`libngui.gfx.region.fuzz`) and runs
   - in every test run as the test `libngui.<path>.<Name>.fuzz`, linked with
     `libngui/fuzz/regression_main.cpp`, which replays the empty input and
-    every file in `libngui/fuzz/corpus/<target>/`;
+    every file in `libngui/fuzz/corpus/<target>/`. Every target has a
+    corpus: a missing, empty or unreadable one fails the test and the
+    nightly job, so a renamed target cannot replay nothing and pass;
   - nightly in `fuzz.yml` with libFuzzer, AddressSanitizer and
     UndefinedBehaviorSanitizer (preset `fuzz`, Clang). Targets that draw
     with Skia build with the preset `fuzz-skia`.
