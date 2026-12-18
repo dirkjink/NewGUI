@@ -68,3 +68,5 @@ it.
   comparison.
 - PR #248 (2026-12-01) added the maps for the build and vcpkg directories and switched the job to
   `RelWithDebInfo` with the build directory beside the sources.
+- 2026-12-19 (ADR-144): the tools take their prefix map from the preset `ci`, no longer from
+  `ngui_configure_target()`; the job compares them in a second build with that preset.

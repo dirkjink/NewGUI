@@ -21,7 +21,7 @@ and run). The sources gave no reason for leaving out C++ modules; the addendum b
 
 | Topic | Decision |
 |---|---|
-| Language | **C++23, without modules**; every target gets `cxx_std_23` without compiler extensions through `ngui_configure_target()` |
+| Language | **C++23, without modules**; every target gets `cxx_std_23` without compiler extensions: libngui's through `ngui_configure_target()`, the programs and tests through `ngui::ngui` and the presets (ADR-144) |
 | Compilers | **GCC 13** or newer, **Clang 19** or newer, **MSVC 2022** (17.x), on macOS **Xcode's Clang 16** or newer |
 | Namespace | **`ngui`**, submodules as nested namespaces (`ngui::gfx`, `ngui::test` …) |
 | Header guard | `#pragma once` |

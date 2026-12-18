@@ -18,6 +18,7 @@
       "cacheVariables": {
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
         "CMAKE_CXX_EXTENSIONS": "OFF",
+        "LIBNGUI_SNAPSHOT_REPORT_DIR": "${sourceDir}/build/${presetName}/snapshot-report",
         "LIBNGUI_WITH_TEXT": "ON",
         "LIBNGUI_WITH_SVG": "ON",
         "CMAKE_CXX_SCAN_FOR_MODULES": "OFF"
@@ -81,7 +82,7 @@
         "base"
       ],
       "cacheVariables": {
-        "CMAKE_CXX_FLAGS": "/DWIN32 /D_WINDOWS /GR /EHsc /W4",
+        "CMAKE_CXX_FLAGS": "/DWIN32 /D_WINDOWS /GR /EHsc /utf-8 /Zc:__cplusplus /permissive- /W4",
         "CMAKE_BUILD_TYPE": "Release",
         "BUILD_SHARED_LIBS": "OFF",
         "CMAKE_COMPILE_WARNING_AS_ERROR": "ON"
@@ -95,7 +96,7 @@
         "base"
       ],
       "cacheVariables": {
-        "CMAKE_CXX_FLAGS": "/DWIN32 /D_WINDOWS /GR /EHsc /W4 /wd4251",
+        "CMAKE_CXX_FLAGS": "/DWIN32 /D_WINDOWS /GR /EHsc /utf-8 /Zc:__cplusplus /permissive- /W4 /wd4251",
         "CMAKE_BUILD_TYPE": "Release",
         "BUILD_SHARED_LIBS": "ON",
         "CMAKE_COMPILE_WARNING_AS_ERROR": "ON",
@@ -128,6 +129,7 @@
         "LIBNGUI_WITH_SDL3": "ON",
         "LIBNGUI_WITH_ACCESSKIT": "ON",
         "NEWGUI_BUILD_DEMO": "ON",
+        "NGUI_DEMO_ICON_DIR": "${sourceDir}/libngui/data/icons/haiku/svg",
         "NEWGUI_BUILD_BENCHMARKS": "ON"
       }
     },
@@ -201,6 +203,7 @@
         "CMAKE_BUILD_TYPE": "RelWithDebInfo",
         "BUILD_SHARED_LIBS": "OFF",
         "NEWGUI_BUILD_DEMO": "ON",
+        "NGUI_DEMO_ICON_DIR": "${sourceDir}/libngui/data/icons/haiku/svg",
         "CMAKE_COMPILE_WARNING_AS_ERROR": "ON",
         "LIBNGUI_WITH_SKIA": "ON",
         "LIBNGUI_WITH_BLEND2D": "ON",
@@ -215,10 +218,11 @@
         "base"
       ],
       "cacheVariables": {
-        "CMAKE_CXX_FLAGS": "/DWIN32 /D_WINDOWS /GR /EHsc /W4",
+        "CMAKE_CXX_FLAGS": "/DWIN32 /D_WINDOWS /GR /EHsc /utf-8 /Zc:__cplusplus /permissive- /W4",
         "CMAKE_BUILD_TYPE": "RelWithDebInfo",
         "BUILD_SHARED_LIBS": "OFF",
         "NEWGUI_BUILD_DEMO": "ON",
+        "NGUI_DEMO_ICON_DIR": "${sourceDir}/libngui/data/icons/haiku/svg",
         "CMAKE_COMPILE_WARNING_AS_ERROR": "ON",
         "LIBNGUI_WITH_SKIA": "ON",
         "LIBNGUI_WITH_BLEND2D": "ON",

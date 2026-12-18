@@ -221,18 +221,22 @@ checked in.
 - **Dependencies** only through the vcpkg manifest with a pinned baseline
   ([docs/VCPKG.md](docs/VCPKG.md)). A new baseline is a change of its own.
   Dependencies of the tests only are in the feature `tests`.
-- **Every target** gets its settings through `ngui_configure_target()`
+- **libngui's targets** get their settings through `ngui_configure_target()`
   (`libngui/cmake/NguiCompilerOptions.cmake`): C++23 without compiler
   extensions, with MSVC `/utf-8 /Zc:__cplusplus /permissive-`, with GCC and
-  Clang `-ffile-prefix-map`. Warnings, sanitizers and coverage come from the
+  Clang `-ffile-prefix-map`. **The programs and libngui's tests** use no CMake
+  code of libngui (LAY-5 of the template, ADR-144): C++23 comes with
+  `ngui::ngui`, the rest from the presets, which set `CMAKE_CXX_EXTENSIONS`
+  off, the MSVC options in `ci-msvc`, `shared-msvc` and `skia-msvc`, and the
+  source map in `ci`. Warnings, sanitizers and coverage come from the
   presets: `-Wall -Wextra -Wpedantic -Wconversion -Wdate-time` or `/W4`,
   warnings as errors in `ci`, `ci-msvc`, `shared-msvc`, `skia`,
   `skia-msvc`, `bench`, `docs`, `fuzz` and `fuzz-skia`, and in CI on the
   command line for `multi`, `shared` and `asan`. The
   packages' options are `LIBNGUI_*` (`LIBNGUI_WITH_SKIA`,
   `LIBNGUI_BUILD_TESTS` …).
-- **Programs** also call `ngui_strip_in_release()`: in Release they link
-  without symbol table and debug information (ADR-121).
+- **Programs** link without symbol table and debug information in Release,
+  each with its own link options (ADR-121).
 - **SDL only in the platform layer** (ADR-072): only
   `libngui/libngui/platform/sdl3/` with its internal headers in `private/`
   and `libngui/tests/sdl3/` include
@@ -258,11 +262,13 @@ checked in.
 - **Reproducible builds:** the same commit and compiler give byte-identical
   artifacts in any location, with debug information, also when an
   application includes NewGUI through `add_subdirectory()` (ADR-098).
-  `ngui_configure_target()` therefore sets `-ffile-prefix-map` for the
+  `ngui_configure_target()` therefore sets `-ffile-prefix-map` for libngui's
   source, build and vcpkg directories, except in the coverage build; the
   template sets such flags in presets only, which do not reach an including
-  application. The job `reproducible` builds in two locations and compares
-  the checksums.
+  application. The programs are NewGUI's own and take the map from the
+  preset `ci`. The job `reproducible` builds in two locations and compares
+  the checksums: the libraries without the preset's map, the tools with
+  it.
 - **SBOM and vulnerability scan:** the SBOM (SPDX 2.3) merges the documents
   vcpkg writes per port, without the feature `tests` and vcpkg's helper
   ports (`.github/scripts/vcpkg-sbom.py`). `.github/scripts/osv-scan.py`
