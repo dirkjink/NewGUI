@@ -1136,7 +1136,7 @@ Modeled on Haiku's scripting protocol (`B_GET_PROPERTY`, `B_SET_PROPERTY`, `reso
 | axis-parallel primitives without AA (A1/A3) | **pixel-identical** |
 | AA geometry (ellipses, rounded corners, arcs, diagonals) | ≤ 1 % deviating pixels, maximum channel difference ≤ 32/255 |
 | gradients | maximum channel difference ≤ 3/255 |
-| text | ≤ 3 % deviating pixels in the bounding-box area, baseline positions identical |
+| text | ≤ 3 % deviating pixels in the bounding-box area, baseline positions identical; a pixel deviates only if a component differs by more than 3/255 (noise floor: the gradients of the controls around the text differ by 1–2/255 between platforms, measured on macOS arm64) |
 | AA geometry of two rasterizers (backend against backend, CPU against GPU), including many elements in one image | mean channel difference ≤ 3/255, at most 0.5 % of the pixels more than 64/255 apart (`compare_rasterizers()`; calibrated with Skia against Blend2D and Skia on Mesa's llvmpipe against Skia's CPU raster) |
 
 ### 21.3 Test corpus

@@ -25,9 +25,13 @@ std::string ImageComparison::describe() const {
                              ? 100.0 * static_cast<double>(differing_pixels) /
                                    static_cast<double>(pixel_count)
                              : 0;
+  const std::string noise =
+      noise_pixels > 0
+          ? std::format(", {} of them within the noise floor", noise_pixels)
+          : std::string();
   return std::format(
-      "{} of {} pixels differ ({:.3f} %), largest component difference {}",
-      differing_pixels, pixel_count, percent, max_channel_difference);
+      "{} of {} pixels differ ({:.3f} %){}, largest component difference {}",
+      differing_pixels, pixel_count, percent, noise, max_channel_difference);
 }
 
 ImageComparison compare_images(const Image& reference, const Image& actual,
@@ -58,6 +62,9 @@ ImageComparison compare_images(const Image& reference, const Image& actual,
         continue;
       }
       result.differing_pixels++;
+      if (difference <= tolerance.noise_floor) {
+        result.noise_pixels++;
+      }
       result.max_channel_difference =
           std::max(result.max_channel_difference, difference);
       result.difference.set(x, y,
@@ -66,10 +73,11 @@ ImageComparison compare_images(const Image& reference, const Image& actual,
                                 : Rgba8{.r = 255, .g = 0, .b = 0, .a = 255});
     }
   }
-  const double fraction = result.pixel_count > 0
-                              ? static_cast<double>(result.differing_pixels) /
-                                    static_cast<double>(result.pixel_count)
-                              : 0;
+  const double fraction =
+      result.pixel_count > 0
+          ? static_cast<double>(result.differing_pixels - result.noise_pixels) /
+                static_cast<double>(result.pixel_count)
+          : 0;
   result.passed =
       result.max_channel_difference <= tolerance.max_channel_difference &&
       fraction <= tolerance.max_differing_fraction;
