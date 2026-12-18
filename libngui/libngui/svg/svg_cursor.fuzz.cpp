@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
+#include <span>
 
 #include <libngui/cursor.hpp>
 #include <libngui/error.hpp>

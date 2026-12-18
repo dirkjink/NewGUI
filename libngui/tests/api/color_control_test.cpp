@@ -7,6 +7,7 @@
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
+#include <libngui/gfx/size.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/color_control.hpp>
@@ -227,7 +228,7 @@ TEST(ColorControlTest, ALayoutAndFlagsCanBeGiven) {
                                8.0F, "framed");
   widgets::ColorControl layouted("layouted",
                                  widgets::ColorControlLayout::cells32x8, 8.0F);
-  widgets::ColorControl following(
+  const widgets::ColorControl following(
       {0, 0}, widgets::ColorControlLayout::cells32x8, 8.0F, "following",
       nullptr, follow_all, ViewFlag::will_draw);
 

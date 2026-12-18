@@ -820,8 +820,8 @@ TEST(MessageTest, MessengersMessagesAndStringsCanBeSet) {
   Looper second_looper("second");
   const Messenger first(&first_looper);
   const Messenger second(&second_looper);
-  Message nested_a(four_char_code("NSTA"));
-  Message nested_b(four_char_code("NSTB"));
+  const Message nested_a(four_char_code("NSTA"));
+  const Message nested_b(four_char_code("NSTB"));
   const Message fallback(four_char_code("FALL"));
   const std::vector<std::string> two{"one", "two"};
   const std::vector<std::string> three{"three"};

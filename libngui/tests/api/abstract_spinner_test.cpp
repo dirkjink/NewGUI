@@ -23,6 +23,7 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/widgets/abstract_spinner.hpp>
 #include <libngui/widgets/decimal_spinner.hpp>
+#include <libngui/widgets/range.hpp>
 #include <libngui/widgets/spinner.hpp>
 
 #include <algorithm>

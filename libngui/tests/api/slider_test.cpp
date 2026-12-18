@@ -21,6 +21,7 @@
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
+#include <libngui/widgets/range.hpp>
 #include <libngui/widgets/slider.hpp>
 
 #include <cstdint>

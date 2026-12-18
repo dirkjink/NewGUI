@@ -11,6 +11,7 @@
  *      John Scipione, jscipione@gmail.com
  */
 
+#include <libngui/widgets/range.hpp>
 #include <libngui/widgets/spinner.hpp>
 
 #include <algorithm>

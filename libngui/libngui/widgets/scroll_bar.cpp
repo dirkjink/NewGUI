@@ -61,6 +61,7 @@
 #include <libngui/messenger.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/range.hpp>
 #include <libngui/window.hpp>
 
 #include <libngui/compat/private/compat_view.hpp>

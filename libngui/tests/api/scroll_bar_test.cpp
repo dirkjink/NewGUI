@@ -20,6 +20,7 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/range.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
 
 #include <array>

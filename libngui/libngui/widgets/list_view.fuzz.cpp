@@ -122,9 +122,9 @@ void apply(ngui::widgets::ListView& list, std::uint8_t op, std::uint8_t arg,
       (void)list.remove_items(index, other);
       break;
     case 11:
-      list.set_selection_mode((op & 0x10) != 0
-                             ? ngui::widgets::ListViewType::single_selection
-                             : ngui::widgets::ListViewType::multiple_selection);
+      list.set_selection_mode(
+          (op & 0x10) != 0 ? ngui::widgets::ListViewType::single_selection
+                           : ngui::widgets::ListViewType::multiple_selection);
       break;
     case 12: {
       const auto keys = std::to_array<char>(

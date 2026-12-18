@@ -20,6 +20,7 @@
 #include <libngui/messenger.hpp>
 #include <libngui/widgets/channel_control.hpp>
 #include <libngui/widgets/channel_slider.hpp>
+#include <libngui/widgets/range.hpp>
 
 #include <array>
 #include <chrono>

@@ -13,6 +13,7 @@
  */
 
 #include <libngui/widgets/channel_control.hpp>
+#include <libngui/widgets/range.hpp>
 
 #include <algorithm>
 #include <array>

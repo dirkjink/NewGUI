@@ -14,6 +14,7 @@
  */
 
 #include <libngui/widgets/decimal_spinner.hpp>
+#include <libngui/widgets/range.hpp>
 
 #include <cassert>
 #include <cmath>
