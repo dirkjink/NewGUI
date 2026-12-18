@@ -398,8 +398,10 @@ TEST(ColorSchemeTest, ALookWithColorsOfItsOwnBringsThem) {
   // system's light or dark choice and accent, and leave with the look.
   //
   // Given
-  static const bool registered = look::LookRegistry::get_default().add(
-      "colored", [] { return std::make_shared<const ColoredLook>(); });
+  static const bool registered =
+      look::LookRegistry::get_default()
+          .add("colored", [] { return std::make_shared<const ColoredLook>(); })
+          .has_value();
   (void)registered;
   ColorApp app(extension::SystemColorScheme::dark);
   app.platform().set_accent_color(rgb(53, 132, 228));
@@ -454,8 +456,10 @@ TEST(ColorSchemeTest, TheApplicationCanKeepTheLooksAccent) {
   // every platform, and change its mind while it runs.
   //
   // Given
-  static const bool registered = look::LookRegistry::get_default().add(
-      "colored", [] { return std::make_shared<const ColoredLook>(); });
+  static const bool registered =
+      look::LookRegistry::get_default()
+          .add("colored", [] { return std::make_shared<const ColoredLook>(); })
+          .has_value();
   (void)registered;
   ColorApp app(extension::SystemColorScheme::dark);
   app.platform().set_accent_color(rgb(53, 132, 228));
@@ -528,8 +532,10 @@ TEST(ColorSchemeTest, TheApplicationsOwnAccentHoldsEverywhere) {
   //   replaced it.
   //
   // Given
-  static const bool registered = look::LookRegistry::get_default().add(
-      "colored", [] { return std::make_shared<const ColoredLook>(); });
+  static const bool registered =
+      look::LookRegistry::get_default()
+          .add("colored", [] { return std::make_shared<const ColoredLook>(); })
+          .has_value();
   (void)registered;
   ColorApp app(extension::SystemColorScheme::dark);
   app.platform().set_accent_color(rgb(53, 132, 228));

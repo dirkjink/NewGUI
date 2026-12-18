@@ -1304,9 +1304,11 @@ TEST(TextViewTest, ALookMayFillTheSelection) {
   // Given
   test::FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  static const bool registered = look::LookRegistry::get_default().add(
-      "selection-color",
-      [] { return std::make_shared<const SelectionLook>(); });
+  static const bool registered =
+      look::LookRegistry::get_default()
+          .add("selection-color",
+               [] { return std::make_shared<const SelectionLook>(); })
+          .has_value();
   (void)registered;
   const auto recorded = [&text](bool red) {
     Window window({0, 0, 300, 200}, "text");

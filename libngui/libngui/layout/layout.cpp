@@ -66,7 +66,7 @@ View* Layout::target_view() const { return target_; }
 View* Layout::view() { return owner_; }
 
 LayoutItem* Layout::add_view(std::unique_ptr<View> child) {
-  return add_view(-1, std::move(child));
+  return add_view(count_items(), std::move(child));
 }
 
 LayoutItem* Layout::add_view(std::int32_t index, std::unique_ptr<View> child) {
@@ -79,7 +79,9 @@ LayoutItem* Layout::add_view(std::int32_t index, std::unique_ptr<View> child) {
   return add_item(index, item_for_view(std::move(child)));
 }
 
-LayoutItem* Layout::add_view(View* child) { return add_view(-1, child); }
+LayoutItem* Layout::add_view(View* child) {
+  return add_view(count_items(), child);
+}
 
 LayoutItem* Layout::add_view(std::int32_t index, View* child) {
   if (child == nullptr) {
@@ -105,12 +107,16 @@ std::unique_ptr<LayoutItem> Layout::item_for_view(View* view) {
 }
 
 LayoutItem* Layout::add_item(std::unique_ptr<LayoutItem> item) {
-  return add_item(-1, std::move(item));
+  return add_item(count_items(), std::move(item));
 }
 
 LayoutItem* Layout::add_item(std::int32_t index,
                              std::unique_ptr<LayoutItem> item) {
-  if ((target_ == nullptr) || !item || index_of_item(item.get()) >= 0) {
+  // NewGUI: an index out of range is refused, as by ListView and Menu;
+  // count_items() appends (ADR-138, API consistency finding 47). Haiku
+  // appended for any index out of range.
+  if ((target_ == nullptr) || !item || index_of_item(item.get()) >= 0 ||
+      index < 0 || index > count_items()) {
     return nullptr;
   }
   if (auto* layout = dynamic_cast<Layout*>(item.get());
@@ -143,11 +149,6 @@ LayoutItem* Layout::add_item(std::int32_t index,
     }
     target_->attach_child(std::move(item->removed_view_), nullptr);
     view_added = true;
-  }
-
-  // validate the index
-  if (index < 0 || index > count_items()) {
-    index = count_items();
   }
 
   LayoutItem* added = item.get();

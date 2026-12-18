@@ -29,11 +29,11 @@ namespace {
 std::unique_ptr<ngui::widgets::Row> make_row(std::uint8_t key) {
   auto row =
       std::make_unique<ngui::widgets::Row>(static_cast<float>(key % 32) / 2.0F);
-  row->set_field(std::make_unique<ngui::widgets::StringField>(
-                     std::string(1, char('a' + (key % 26)))),
-                 0);
+  (void)row->set_field(std::make_unique<ngui::widgets::StringField>(
+                           std::string(1, char('a' + (key % 26)))),
+                       0);
   if ((key & 0x40) != 0) {
-    row->set_field(
+    (void)row->set_field(
         std::make_unique<ngui::widgets::StringField>(std::to_string(key / 8)),
         1);
   }
@@ -128,9 +128,9 @@ void apply(ngui::widgets::ColumnListView& list, std::uint8_t op,
       break;
     case 7:
       if (some != nullptr) {
-        some->set_field(std::make_unique<ngui::widgets::StringField>(
-                            std::string(1, char('a' + (arg % 7)))),
-                        (op & 0x10) != 0 ? 1 : 0);
+        (void)some->set_field(std::make_unique<ngui::widgets::StringField>(
+                                  std::string(1, char('a' + (arg % 7)))),
+                              (op & 0x10) != 0 ? 1 : 0);
         list.update_row(some);
       }
       break;

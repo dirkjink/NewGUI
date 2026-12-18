@@ -152,7 +152,7 @@ std::vector<std::string> MimeType::file_extensions() const {
   return extensions;
 }
 
-std::expected<void, Error> MimeType::get_icon(gfx::Bitmap* icon) const {
+std::expected<void, Error> MimeType::get_icon(gfx::Bitmap& icon) const {
   const details::MimeTableEntry* entry = type_.empty() ? nullptr : find(type_);
   if (entry == nullptr || entry->icon.empty()) {
     return failure(ErrorCode::not_found, "the type has no icon");

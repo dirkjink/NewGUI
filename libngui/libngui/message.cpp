@@ -907,10 +907,13 @@ std::expected<void, Error> Message::rename(std::string_view old_name,
   if (field == nullptr) {
     return std::unexpected(missing_field(old_name));
   }
-  if (new_name.empty() ||
-      (new_name != old_name && find_field(new_name) != nullptr)) {
-    return failure(ErrorCode::invalid_argument,
-                   "the new name is empty or taken");
+  if (new_name.empty()) {
+    return failure(ErrorCode::invalid_argument, "the new name is empty");
+  }
+  if (new_name != old_name && find_field(new_name) != nullptr) {
+    // NewGUI: its own code, as Haiku's B_NAME_IN_USE (API consistency
+    // finding 56)
+    return failure(ErrorCode::already_exists, "the new name is taken");
   }
   field->name = new_name;
   return {};
@@ -1381,7 +1384,9 @@ bool Message::has_specifiers() const {
 
 std::expected<void, Error> Message::pop_specifier() {
   if (current_specifier_ < 0 || !was_delivered()) {
-    return failure(ErrorCode::invalid_argument, "no specifier to pop");
+    // NewGUI: bad_script_syntax as get_current_specifier() (Haiku:
+    // B_BAD_VALUE; API consistency finding 55)
+    return failure(ErrorCode::bad_script_syntax, "no specifier to pop");
   }
   current_specifier_--;
   return {};

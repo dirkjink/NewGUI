@@ -396,7 +396,7 @@ TEST(Blend2DBackendTest, ImagesComeFromTheRegistry) {
   canvas.draw_image(image, {0, 0, 2, 2}, {0, 0, 2, 2});
   canvas.draw_image(image, {0, 0, 2, 2}, {4, 0, 6, 2}, 0.5F);
   DisplayListRef list = canvas.finish();
-  registry.release(image);
+  (void)registry.release(image);
 
   // When
   {
@@ -410,7 +410,7 @@ TEST(Blend2DBackendTest, ImagesComeFromTheRegistry) {
     EXPECT_TRUE(near(rendered.at(4, 0), {255, 128, 128, 255}, 1));
   }
   list.reset();
-  EXPECT_EQ(registry.reference_count(image), 0U);
+  EXPECT_EQ(registry.reference_count(image), std::nullopt);
 }
 
 TEST(Blend2DBackendTest, SurfacesAndRegistration) {
@@ -428,7 +428,7 @@ TEST(Blend2DBackendTest, SurfacesAndRegistration) {
   // Given
   Blend2DBackend backend;
   BackendRegistry registry;
-  registry.add("dump", 0, [] { return nullptr; });
+  (void)registry.add("dump", 0, [] { return nullptr; });
   const std::array<std::uint8_t, 16> pixels = {
       255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 10, 20, 30, 255};
 
@@ -451,8 +451,9 @@ TEST(Blend2DBackendTest, SurfacesAndRegistration) {
   EXPECT_GE(surface_pixels->stride, 48U);
   EXPECT_EQ(backend.create_offscreen_surface({0, 10}, 1), nullptr);
   EXPECT_EQ(backend.create_offscreen_surface({10, 10}, 0), nullptr);
-  EXPECT_TRUE(Blend2DBackend::add_to_registry(registry));
-  EXPECT_FALSE(Blend2DBackend::add_to_registry(registry));
+  EXPECT_TRUE(Blend2DBackend::add_to_registry(registry).has_value());
+  EXPECT_EQ(Blend2DBackend::add_to_registry(registry).error().code,
+            ngui::ErrorCode::already_exists);
   EXPECT_EQ(registry.names().front(), "blend2d");
   ASSERT_TRUE(png.has_value()) << png.error().message;
   const auto decoded = decode_png(*png);
@@ -942,13 +943,13 @@ TEST(Blend2DBackendTest, ImagesThatAreGoneOrScaled) {
   }
   const Image drawn = Image::from_cpu_pixels(*drawn_pixels);
   list.reset();
-  registry.release(image);
+  (void)registry.release(image);
 
   // Then
   EXPECT_EQ(drawn.at(0, 0), (Rgba8{255, 255, 255, 255}));
   EXPECT_EQ(drawn.at(5, 1), (Rgba8{255, 0, 0, 255}));
   EXPECT_EQ(drawn.at(9, 2), (Rgba8{255, 0, 0, 255}));
-  EXPECT_EQ(registry.reference_count(image), 0U);
+  EXPECT_EQ(registry.reference_count(image), std::nullopt);
 }
 
 TEST(Blend2DBackendTest, SurfacesSurviveMisuse) {
@@ -959,15 +960,17 @@ TEST(Blend2DBackendTest, SurfacesSurviveMisuse) {
   // frames without damage, with damage that is not finite, and on a
   // foreign surface; rendering without a frame or at an offset that is
   // not finite; ending another surface's frame; a frame left open when
-  // the backend goes; add_font() with bad data, with a font and with a
-  // face the font does not have; encode_png() and create_image() with bad
+  // the backend goes; add_font() with bad data, with a font, with the
+  // same id again, after remove_fonts(), and with a face the font does not
+  // have; encode_png() and create_image() with bad
   // data; an infinite scale; a backend made by the registry.
   // Success criteria: The CPU window surface has the window's size in
   // device pixels and is a cpu_raster, there is no GPU one; the invalid
   // arguments give no surface and change nothing; the frames that start
   // on a usable surface clear it, the others draw nothing; the bad data
-  // gives false, invalid_argument and no image; the font loads, its sixth
-  // face does not; the registry makes a backend.
+  // gives bad_data, invalid_argument and no image; the font loads, the
+  // same id again is already_exists until remove_fonts() (API consistency
+  // finding 56), its sixth face is bad_data; the registry makes a backend.
   // Why it matters: The platform layer calls these in any order, for
   // instance on a resize during a frame (specification 12); the backend
   // must stay usable.
@@ -1023,16 +1026,20 @@ TEST(Blend2DBackendTest, SurfacesSurviveMisuse) {
   backend->begin_partial_frame(*surface, {0, 0, 1, 1}, damage);
   backend->begin_partial_frame(foreign, {1, 1, 1, 1}, damage);
   backend->begin_frame(*surface, {0, 0, 0, 1});
-  const bool font = backend->add_font(1, std::as_bytes(std::span(garbage)));
+  const auto font = backend->add_font(1, std::as_bytes(std::span(garbage)));
   const std::vector<std::byte> noto = read_font("NotoSans-Regular.ttf");
-  const bool noto_face = backend->add_font(2, noto, 0);
-  const bool missing_face = backend->add_font(3, noto, 5);
+  const auto noto_face = backend->add_font(2, noto, 0);
+  const auto noto_again = backend->add_font(2, noto, 0);
+  backend->remove_fonts();
+  const auto after_removal = backend->add_font(2, noto, 0);
+  const auto missing_face = backend->add_font(3, noto, 5);
   const extension::SurfaceRef endless_scale = backend->create_offscreen_surface(
       {10, 10}, std::numeric_limits<float>::infinity());
   backend->resize_surface(*surface, {8, 8},
                           std::numeric_limits<float>::infinity());
   BackendRegistry registry;
-  Blend2DBackend::add_to_registry(registry, 5);
+  const auto added = Blend2DBackend::add_to_registry(registry, 5);
+  const auto added_again = Blend2DBackend::add_to_registry(registry, 5);
   const auto made = registry.create("blend2d");
   const auto png = backend->encode_png(
       {.width = 0, .height = 1, .stride = 4, .bytes = garbage});
@@ -1048,9 +1055,13 @@ TEST(Blend2DBackendTest, SurfacesSurviveMisuse) {
   EXPECT_EQ(not_sized, nullptr);
   EXPECT_EQ(not_scaled, nullptr);
   EXPECT_EQ(green.at(3, 3), (Rgba8{0, 255, 0, 255}));
-  EXPECT_FALSE(font);
-  EXPECT_TRUE(noto_face);
-  EXPECT_FALSE(missing_face);
+  EXPECT_EQ(font.error().code, ngui::ErrorCode::bad_data);
+  EXPECT_TRUE(noto_face.has_value());
+  EXPECT_EQ(noto_again.error().code, ngui::ErrorCode::already_exists);
+  EXPECT_TRUE(after_removal.has_value());
+  EXPECT_EQ(missing_face.error().code, ngui::ErrorCode::bad_data);
+  EXPECT_TRUE(added.has_value());
+  EXPECT_EQ(added_again.error().code, ngui::ErrorCode::already_exists);
   EXPECT_EQ(endless_scale, nullptr);
   ASSERT_TRUE(made.has_value());
   EXPECT_NE(*made, nullptr);

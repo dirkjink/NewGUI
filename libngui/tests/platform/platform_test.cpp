@@ -266,7 +266,9 @@ TEST(PlatformTest, CallsFromOtherThreadsAreSafeWhileRunEnds) {
   // inside Application::set_color_scheme() when the loop ends and only
   // then queues its work for the main thread; another calls
   // set_color_scheme() in a tight loop while run() ends, and on after the
-  // application and its platform are gone.
+  // application and its platform are gone. Both change the scheme (from
+  // light to system, in turns), as an unchanged one asks the platform
+  // nothing (API consistency finding 53).
   // Success criteria: run() serves the held call's work before it
   // returns (no time-out after 5 s); no call reaches the platform after
   // its destruction; the calls after the end do nothing.
@@ -290,6 +292,7 @@ TEST(PlatformTest, CallsFromOtherThreadsAreSafeWhileRunEnds) {
     (void)app->run();
   });
   ASSERT_TRUE(record->wait_for_entry("ready", 1));
+  Application::set_color_scheme(ColorScheme::light);
   std::thread held([] { Application::set_color_scheme(ColorScheme::system); });
   {
     std::unique_lock lock(state->lock);
@@ -298,6 +301,7 @@ TEST(PlatformTest, CallsFromOtherThreadsAreSafeWhileRunEnds) {
   std::atomic<bool> stop = false;
   std::thread busy([&] {
     while (!stop) {
+      Application::set_color_scheme(ColorScheme::light);
       Application::set_color_scheme(ColorScheme::system);
     }
   });
@@ -321,6 +325,7 @@ TEST(PlatformTest, CallsFromOtherThreadsAreSafeWhileRunEnds) {
   stop = true;
   busy.join();
   held.join();
+  Application::set_color_scheme(ColorScheme::system);
 
   // Then
   const std::scoped_lock lock(state->lock);

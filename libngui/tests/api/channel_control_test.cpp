@@ -496,9 +496,11 @@ TEST(ChannelSliderTest, ConstructorsOrientationsAndDisabledDrawing) {
   //   disabled mixer must look disabled.
   //
   // Given
-  static const bool registered = look::LookRegistry::get_default().add(
-      "channel recording",
-      [] { return std::make_shared<const ChannelRecordingLook>(); });
+  static const bool registered =
+      look::LookRegistry::get_default()
+          .add("channel recording",
+               [] { return std::make_shared<const ChannelRecordingLook>(); })
+          .has_value();
   (void)registered;
   FixedTextSystem text;
   text::TextSystem::set_default(&text);

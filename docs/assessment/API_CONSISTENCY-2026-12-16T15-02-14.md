@@ -514,7 +514,8 @@ Some findings compare classes of several subsystems and are listed more than onc
 
 #### Failure handling
 
-- [ ] 45. [widgets/list_view.cpp:599] {P3} {Compatibility: **behavior**}
+- [x] 45. [widgets/list_view.cpp:599] {P3} {Compatibility: **behavior**}
+  - **Fix:** PR #444 (`fix/api-p3-ownership`): `Menu::add_list()` and `ColumnListView::add_rows()` check every element first and add all or none; an empty batch succeeds, in `OutlineListView::add_list()` too.
   - A batch add has four failure behaviors:
     - `ListView::add_list` is all or nothing (`widgets/list_view.cpp:599-606`);
     - `OutlineListView::add_list` skips `nullptr` and returns `false` only for an empty vector (`widgets/outline_list_view.hpp:104-116`), while the base returns `true` for an empty vector;
@@ -522,7 +523,8 @@ Some findings compare classes of several subsystems and are listed more than onc
     - `ColumnListView::add_rows` skips the failing row and goes on (`widgets/column_list_view.cpp:794-807`).
   - Fix: one contract, for example "all or nothing; an empty vector succeeds". **behavior** for three of the four.
 
-- [ ] 46. [widgets/slider.cpp:907] {P3} {Compatibility: **behavior**}
+- [x] 46. [widgets/slider.cpp:907] {P3} {Compatibility: **behavior**}
+  - **Fix:** PR #445 (`fix/api-p3-notifications`): `Slider::set_limits()` asserts and keeps reversed limits and draws anew for new ones; `ScrollBar` keeps Haiku's 0 .. 0 for a reversed range, recorded in ADR-141 as the one exception; `ChannelControl` and the spinners already refused.
   - `min > max` is handled in four ways:
     - `Slider::set_limits` ignores it silently (`widgets/slider.cpp:907`);
     - `ChannelControl::set_limits` returns `invalid_argument` (`widgets/channel_control.cpp:453`);
@@ -531,7 +533,8 @@ Some findings compare classes of several subsystems and are listed more than onc
   - In addition, `Slider::set_limits` does not invalidate when the value stays the same, although the thumb position depends on the range.
   - Fix: one contract for every range setter. **behavior**; if all of them are to return `std::expected`, **source** for `Slider`, `ScrollBar` and the spinners.
 
-- [ ] 47. [layout/layout.cpp:134] {P3} {Compatibility: **behavior**}
+- [x] 47. [layout/layout.cpp:134] {P3} {Compatibility: **behavior**}
+  - **Fix:** PR #444 (`fix/api-p3-ownership`): `Layout`/`GroupLayout`/`SplitLayout`/`SplitView`, `ColumnListView::add_row()`/`add_rows()` and `move_column()` refuse an index out of range (`index == count` appends); `Menu::remove_items()` answers as `ListView::remove_items()`. `GridLayout` keeps placing by cell.
   - An index out of range is handled differently by siblings:
     - **refuse** (the item is destroyed): `ListView::add_item`, `Menu::add_item`, `ListView::move_item`, `Menu::move_item`;
     - **append silently:** `Layout::add_item(index)` (`layout/layout.cpp:134`) and `ColumnListView::add_row` (`widgets/column_list_view.hpp:653-654`);
@@ -543,7 +546,8 @@ Some findings compare classes of several subsystems and are listed more than onc
   - `View::add_child(child, before)` fails and destroys the child when `before` is not a child.
   - Fix: one contract (suggested: refuse, and allow `index == count` as "append"). **behavior**.
 
-- [ ] 48. [layout/layout_item.hpp:66] {P3} {Compatibility: **source**}
+- [x] 48. [layout/layout_item.hpp:66] {P3} {Compatibility: **source**}
+  - **Fix:** PR #444 (`fix/api-p3-ownership`): ADR-138: a refused object is destroyed. `LayoutItem::take_view()` is documented as the one exception; `CardView`/`GridView`/`GroupView::set_layout()` say that `nullptr` keeps their layout.
   - What happens to a passed `std::unique_ptr` on failure:
     - **destroyed, with `nullptr` or `false` as the result:** `View::add_child` (`view.cpp:106-119`), `Layout::add_view`/`add_item`, `GridLayout::add_*`, `Window::open_popup` (`window.cpp:2253`), `ListView::add_item`, `Menu::add_item`;
     - **returned on failure, with the inverse convention (`nullptr` on success):** `LayoutItem::take_view` (`layout/layout_item.hpp:66`);
@@ -553,7 +557,8 @@ Some findings compare classes of several subsystems and are listed more than onc
     - Decide whether failure hands the object back. If it does, results become `std::expected<T*, std::pair<Error, std::unique_ptr<T>>>` or similar: **source**.
     - Otherwise only `take_view` is the exception, and it should be documented as such: **none**.
 
-- [ ] 49. [widgets/column_list_view.cpp:526] {P3} {Compatibility: **source**}
+- [x] 49. [widgets/column_list_view.cpp:526] {P3} {Compatibility: **source**}
+  - **Fix:** PR #444 (`fix/api-p3-ownership`): `Tab::set_view()`, `ColumnListView::add_status_view()`, `Row::set_field()`, `GroupBox::set_label(view)` and `Alert::set_icon()` return the replaced object; `Separator` draws its string only without a label view.
   - Replacing a contained object treats the old one differently:
     - **returns it:** `ListView::replace_item`, `ScrollView::set_target` (`widgets/scroll_view.hpp:141`), `Separator::set_label(std::unique_ptr<View>)` (a label string and a label view can then exist at the same time, `widgets/separator.cpp:238-267`);
     - **destroys it:** `Tab::set_view`, `ColumnListView::add_status_view` (`widgets/column_list_view.cpp:526`), `Row::set_field`, `GroupBox::set_label(std::unique_ptr<View>)` (string and view exclude each other, `widgets/group_box.cpp:158`).
@@ -563,13 +568,15 @@ Some findings compare classes of several subsystems and are listed more than onc
     - `Notification::set_icon` returns `invalid_argument` for an invalid bitmap (`notification.hpp:136`).
   - Fix: setters of an owned object return the old one. **source** for the setters that return `void` today.
 
-- [ ] 50. [widgets/outline_list_view.hpp:117] {P3} {Compatibility: **source**}
+- [x] 50. [widgets/outline_list_view.hpp:117] {P3} {Compatibility: **source**}
+  - **Fix:** PR #444 (`fix/api-p3-ownership`): `OutlineListView::remove_subtree()` returns the item with its subitems in full-list order; `add_list()` puts them back.
   - Removing a tree node: `OutlineListView::remove_item` destroys the sub-items (`widgets/outline_list_view.hpp:117-127`), while `ColumnListView::remove_row` returns the row with its sub-rows (`widgets/column_list_view.hpp:669`). Both are documented, but they are opposite.
   - Fix: return the subtree in `OutlineListView` as well (for example as a vector). **source**.
 
 #### Notifications
 
-- [ ] 51. [widgets/spinner.cpp:222] {P3} {Compatibility: **behavior**}
+- [x] 51. [widgets/spinner.cpp:222] {P3} {Compatibility: **behavior**}
+  - **Fix:** PR #445 (`fix/api-p3-notifications`): `Spinner`/`DecimalSpinner::set_value()` invoke no longer, steps and taken text do; `ColorControl` and `ColorWell` get a modification message for the drag and the open picker and invoke once at the end. `ScrollBar::value_changed()` stays the scrolling mechanism.
   - A programmatic change notifies in some controls and not in others:
     - **`invoke()`:** `Spinner::set_value` and `DecimalSpinner::set_value` (`widgets/spinner.cpp:222`, `widgets/decimal_spinner.cpp:294`), also through `set_min_value`, `set_range` and scripting;
     - **the `value_changed` hook:** `ScrollBar::set_value` (`widgets/scroll_bar.cpp:709`);
@@ -582,13 +589,15 @@ Some findings compare classes of several subsystems and are listed more than onc
     - the spinners have no modification message at all.
   - Fix: one rule. The suggestion: programmatic setters never send; user input sends the modification message during the interaction and the message at the end. **behavior**.
 
-- [ ] 52. [widgets/column_list_view.cpp:448] {P3} {Compatibility: **behavior**}
+- [x] 52. [widgets/column_list_view.cpp:448] {P3} {Compatibility: **behavior**}
+  - **Fix:** PR #445 (`fix/api-p3-notifications`): `ColumnListView::selection_changed()` is a pure hook; the message is sent after it.
   - The `selection_changed()` hook has two meanings.
     - In `ListView` it is a pure hook, and the message is sent separately (`widgets/list_view.hpp:331`).
     - In `ColumnListView` the hook itself sends the message (`widgets/column_list_view.hpp:503`, `.cpp:448-452`), so an override that does not call the base silently drops the message there.
   - Fix: send the message outside the hook in `ColumnListView`. **behavior** for overrides that relied on suppressing the message.
 
-- [ ] 53. [application.cpp:676] {P3} {Compatibility: **behavior**}
+- [x] 53. [application.cpp:676] {P3} {Compatibility: **behavior**}
+  - **Fix:** PR #445 (`fix/api-p3-notifications`): The color scheme, accent, blending and command key act on a change only; a new command key posts `msg_command_key_changed`, so windows and open menus measure and draw anew; the any-thread setters say so.
   - Process-wide settings notify differently:
     - `set_blending` posts `msg_blending_changed` only when the value changes;
     - `set_color_scheme` and `set_accent_color` always recompute;
@@ -597,7 +606,8 @@ Some findings compare classes of several subsystems and are listed more than onc
   - The any-thread functions `set_blending`, `set_command_key` and `set_window_frames` are thread-safe through atomics, but they are not documented as callable from any thread, unlike `set_color_scheme`.
   - Fix: notify on change only, everywhere; document which functions may be called from any thread. **behavior**.
 
-- [ ] 54. [layout/two_dimensional_layout.cpp:246] {P3} {Compatibility: **behavior**}
+- [x] 54. [layout/two_dimensional_layout.cpp:246] {P3} {Compatibility: **behavior**}
+  - **Fix:** PR #445 (`fix/api-p3-notifications`): `set_insets()`, the `GridLayout` column and row setters and `View::set_explicit_*()` compare first; `set_view_bitmap()` is documented as always drawing anew.
   - Some setters invalidate even when nothing changed.
     - The spacing, orientation and splitter-size setters invalidate only on a change.
     - `set_insets` (`layout/two_dimensional_layout.cpp:246ff`, `layout/split_layout.cpp:133`), the `GridLayout` column and row setters, `View::set_explicit_*` and `set_view_bitmap` always invalidate.
@@ -605,7 +615,8 @@ Some findings compare classes of several subsystems and are listed more than onc
 
 #### Error codes, sentinels and input domains
 
-- [ ] 55. [window.cpp:1479] {P3} {Compatibility: **behavior**}
+- [x] 55. [window.cpp:1479] {P3} {Compatibility: **behavior**}
+  - **Fix:** PR #446 (`fix/api-p3-errors`): A messenger that is no window is `not_found` everywhere (the window itself stays `invalid_argument`), a file that cannot be read `io_error`, `pop_specifier()` without a specifier `bad_script_syntax`; `Clipboard::commit(true)` reports a change meanwhile as the new `ErrorCode::conflict`.
   - The same condition gets different error codes:
     - **"The messenger is no window":** `invalid_argument` from `send_behind`, `add_to_subset` and `remove_from_subset` (`window.cpp:1479-1595`); `not_found` from `snapshot`, `record` and `capture_frame(Messenger)` (`window.cpp:4607`).
     - **"File cannot be read":** `io_error` from `Catalog::load` and `test::read_png`; `not_found` from `TextSystem::add_font`, `Font::load_font` and `LookRegistry::load_plugin`.
@@ -613,7 +624,8 @@ Some findings compare classes of several subsystems and are listed more than onc
     - **`Clipboard::commit(true)`:** `invalid_argument` both for "changed meanwhile" and for "not locked", so a caller cannot tell a conflict from misuse.
   - Fix: one code per condition; for the clipboard conflict, a code of its own. **behavior** (callers that test `error().code` see another code).
 
-- [ ] 56. [gfx/extension/backend.hpp:186] {P3} {Compatibility: **behavior** / **source**}
+- [x] 56. [gfx/extension/backend.hpp:186] {P3} {Compatibility: **behavior** / **source**}
+  - **Fix:** PR #446 (`fix/api-p3-errors`): The new `ErrorCode::already_exists` for every duplicate: the registries and `add_to_registry()` return `std::expected<void, Error>`, `load_plugin()`, `add_font()`/`load_font()` and `Message::rename()` use it; `Backend::add_font()` returns `std::expected` and keeps a font it has, `remove_fonts()` clears them for another text system.
   - A duplicate registration is reported in three ways:
     - **`false`:** `BackendRegistry`, `PlatformRegistry` and `LookRegistry::add`;
     - **`invalid_argument`:** `LookRegistry::load_plugin`, `TextSystem::add_font`, `Font::load_font`;
@@ -621,7 +633,8 @@ Some findings compare classes of several subsystems and are listed more than onc
   - `error.hpp:41` says that "every fallible function returns `std::expected`"; the `bool` results (`add`, `ImageRegistry::retain`, `Backend::add_font`) contradict that.
   - Fix: `std::expected` with one code for "already registered". **source** for the `bool` functions; **behavior** for `Backend::add_font`, which no longer replaces silently.
 
-- [ ] 57. [gfx/image_registry.hpp:69] {P3} {Compatibility: **source**}
+- [x] 57. [gfx/image_registry.hpp:69] {P3} {Compatibility: **source**}
+  - **Fix:** PR #446 (`fix/api-p3-errors`): `ImageRegistry::reference_count()` and `backend_image()` give `std::optional`, `retain()` and `release()` `std::expected` with `not_found`; `add()` documents `out_of_range`. `Region::rect_at()` (Haiku's empty rectangle) and `TextLayout::line_at()` (a reference, clamped) stay as documented.
   - A failed lookup has four forms in `ImageRegistry` alone:
     - `std::optional` (`pixel_size`, `pixels`);
     - `0` (`reference_count`, `backend_image`);
@@ -684,7 +697,8 @@ Some findings compare classes of several subsystems and are listed more than onc
   - "No message" is set in two ways: `Invoker::set_message(std::unique_ptr)` takes `nullptr`, while `Notification` copies the message in and needs a separate `clear_on_click_message()` (`notification.hpp:123`, `:125`), although its `set_icon` in the same class takes `nullptr` for "none".
   - Fix: `Messenger` for reply targets (keep the `Handler*` overloads as convenience); `std::unique_ptr<Message>` or `std::optional<Message>` with `nullptr`/`std::nullopt` in `Notification`. **source** for `Notification`; **none** if the `Handler*` overloads stay.
 
-- [ ] 63. [gfx/icon_utils.cpp:206] {P3} {Compatibility: **behavior** / **source**}
+- [x] 63. [gfx/icon_utils.cpp:206] {P3} {Compatibility: **behavior** / **source**}
+  - **Fix:** PR #446 (`fix/api-p3-errors`): `get_type_icon()` falls back only for a missing icon and passes other errors through; the `get_*_icon()` functions and `MimeType::get_icon()` take `Bitmap&`.
   - `IconUtils` siblings report errors differently (`gfx/icon_utils.cpp:206-229`):
     - `get_type_icon` turns every failure into `not_found`, a missing renderer and a `nullptr` bitmap included;
     - `get_system_icon` passes `not_supported` and `invalid_argument` through.
@@ -701,7 +715,8 @@ Some findings compare classes of several subsystems and are listed more than onc
 
 #### Remaining contract differences
 
-- [ ] 65. [view.cpp:1570] {P3} {Compatibility: **behavior**}
+- [x] 65. [view.cpp:1570] {P3} {Compatibility: **behavior**}
+  - **Fix:** PR #445 (`fix/api-p3-notifications`): `View::resize_to_preferred()` uses the layout within the view's limits; a grid column or row out of range weighs 0, as items of `GroupLayout` and `SplitView`.
   - `View::resize_to_preferred` uses `get_preferred_size()`, whose default is the current bounds; for a view with a layout it is therefore a no-op (`view.cpp:1570`). `Window::resize_to_preferred` uses the layout's preferred size, clamped to its min and max (`window.cpp:826`).
     - Inherited from Haiku, but not documented.
   - `GroupLayout::item_weight` and `SplitView::item_weight` return 0 for an index out of range, while `GridLayout::column_weight` and `row_weight` return 1, the default weight.

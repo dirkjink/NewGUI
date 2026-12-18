@@ -143,13 +143,16 @@ class LIBNGUI_EXPORT Row {
   /// \param logical_field_index The logical field index, from 0.
   /// \return The field, owned by the row; nullptr if none is set there.
   [[nodiscard]] const Field* get_field(std::int32_t logical_field_index) const;
-  /// Puts \a field at \a logical_field_index (0 or more) and destroys the one
-  /// there; redraws the row. ColumnListView::update_row() sorts it anew.
+  /// Puts \a field at \a logical_field_index (0 or more) and gives back the
+  /// one there; redraws the row. ColumnListView::update_row() sorts it anew.
   /// \param field The field, taken over; nullptr empties the place.
   /// \param logical_field_index Where it goes, 0 or more; a negative index is
   /// ignored.
-  void set_field(std::unique_ptr<Field> field,
-                 std::int32_t logical_field_index);
+  /// \return The field that was there, now the caller's (NewGUI: Haiku
+  /// deleted it); nullptr if there was none or the index is negative (then
+  /// \a field is destroyed).
+  [[nodiscard]] std::unique_ptr<Field> set_field(
+      std::unique_ptr<Field> field, std::int32_t logical_field_index);
 
   /// Its height in pixels.
   /// \return The height in logical pixels.
@@ -349,10 +352,10 @@ class LIBNGUI_EXPORT Column {
 /// click there fits it), a title off the titles to hide its column, and opens
 /// the menu of columns with a secondary click on the titles.
 ///
-/// Each change of the selection calls selection_changed(), which sends the
-/// selection message; invoking calls item_invoked(), which sends the invocation
-/// message, both with "when" and "source". Messages go to the window unless a
-/// target is set.
+/// Each change of the selection calls the hook selection_changed(), then
+/// sends the selection message (NewGUI: the hook sent it); invoking calls
+/// item_invoked(), which sends the invocation message, both with "when" and
+/// "source". Messages go to the window unless a target is set.
 ///
 /// Coordinates of rows and columns (row_at(), column_at(), get_row_rect(),
 /// get_field_rect()) are those of scroll_view(), the view the rows are drawn
@@ -503,9 +506,11 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// \return The next selected row; nullptr if there is none, or if \a after
   /// is not shown.
   [[nodiscard]] Row* next_selected(Row* after = nullptr) const;
-  /// Hook: the selection changed; sends the selection message.
+  /// Hook: the selection changed. Does nothing; the selection message is
+  /// sent after it, whether an override calls it or not (NewGUI: it sent the
+  /// message).
   virtual void selection_changed();
-  /// The message selection_changed() sends.
+  /// The message sent after each change of the selection.
   /// \param message The message, taken over; nullptr for none.
   virtual void set_selection_message(std::unique_ptr<Message> message);
   /// The selection message, or nullptr.
@@ -549,7 +554,10 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// Puts \a view left of the horizontal scroll bar, as wide as its frame;
   /// replaces one there.
   /// \param view The status view, taken over; nullptr is ignored.
-  void add_status_view(std::unique_ptr<View> view);
+  /// \return The status view it replaces, now the caller's (NewGUI: it was
+  /// destroyed); nullptr if there was none or \a view is nullptr.
+  [[nodiscard]] std::unique_ptr<View> add_status_view(
+      std::unique_ptr<View> view);
   /// Takes the status view out and gives it back.
   /// \return The status view, now the caller's; nullptr if there is none.
   [[nodiscard]] std::unique_ptr<View> remove_status_view();
@@ -566,7 +574,8 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
                   std::int32_t logical_field_index);
   /// Moves \a column to place \a index.
   /// \param column A column of the list; another column is ignored.
-  /// \param index The new place, from 0; clamped to the columns.
+  /// \param index The new place, from 0 to count_columns() - 1; out of range
+  /// is ignored (it was clamped).
   void move_column(Column* column, std::int32_t index);
   /// Takes \a column out and gives it back.
   /// \param column A column of the list.
@@ -653,20 +662,22 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   bool add_row(std::unique_ptr<Row> row, Row* parent = nullptr);
   /// Inserts \a row at \a index of \a parent; sorted in instead when sorting.
   /// \param row The row, taken over.
-  /// \param index Its place among the subrows of \a parent, from 0; out of
-  /// range appends it. Ignored when sorting.
+  /// \param index Its place among the subrows of \a parent, from 0 to
+  /// count_rows(\a parent). Ignored when sorting, but checked.
   /// \param parent A row of the list; nullptr for the top level.
   /// \return true if it was added; false (and the row is destroyed) for
-  /// nullptr,
-  /// a row of a list, or a \a parent not in the list.
+  /// nullptr, a row of a list, a \a parent not in the list or an \a index
+  /// out of range (it appended before).
   bool add_row(std::unique_ptr<Row> row, std::int32_t index,
                Row* parent = nullptr);
   /// Inserts \a rows from \a index on.
   /// \param rows The rows, taken over.
   /// \param index The place of the first among the subrows of \a parent,
-  /// from 0; out of range appends them. Ignored when sorting.
+  /// from 0 to count_rows(\a parent). Ignored when sorting, but checked.
   /// \param parent A row of the list; nullptr for the top level.
-  /// \return true if all were added; false if one was not (it is destroyed).
+  /// \return true if all were added, also none of an empty \a rows; false,
+  /// adding none and destroying all, if one cannot be added (as add_row()) or
+  /// \a index is out of range.
   bool add_rows(std::vector<std::unique_ptr<Row>> rows, std::int32_t index,
                 Row* parent = nullptr);
   /// Takes \a row out with its subrows and gives it back, deselected.

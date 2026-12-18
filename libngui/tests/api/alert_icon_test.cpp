@@ -67,7 +67,7 @@ std::optional<gfx::Rect> icon_of(widgets::AlertType type,
   auto alert = std::make_unique<IconAlert>("Title", "Text", "OK", "", "",
                                            ButtonWidth::as_usual, type);
   if (given != nullptr) {
-    alert->set_icon(std::move(given));
+    (void)alert->set_icon(std::move(given));
   }
   const Messenger shown =
       *widgets::Alert::go(std::move(alert), [](std::int32_t) {});
@@ -132,9 +132,12 @@ TEST(AlertIconTest, SetIconReplacesTheIconOrBringsBackTheType) {
   // with the lunasvg renderer.
   // Success criteria: icon() is the last icon given at each step (24 × 24
   // after the third); after nullptr there is none until go(), which shows
-  // the type's icon, 32 × 32.
+  // the type's icon, 32 × 32. Each set_icon() gives back the icon the one
+  // before gave: nothing at first, then the 16 × 16 icons, then the 24 × 24
+  // one.
   // Why it matters: Haiku's SetIcon(NULL) brings back the type's icon; a
-  // program may change the icon until the alert shows.
+  // program may change the icon until the alert shows. A setter of an
+  // owned object gives the old one back (API consistency finding 49).
   //
   // Given
   test::FixedTextSystem fixed;
@@ -150,15 +153,16 @@ TEST(AlertIconTest, SetIconReplacesTheIconOrBringsBackTheType) {
   };
 
   // When
-  alert->set_icon(nullptr);
+  const bool nothing_back = alert->set_icon(nullptr) == nullptr;
   const bool none_at_first = alert->icon() == nullptr;
-  alert->set_icon(icon(16));
-  const gfx::Rect first = alert->icon()->bounds();
-  alert->set_icon(icon(16));
+  const bool nothing_before_first = alert->set_icon(icon(16)) == nullptr;
+  gfx::Bitmap* const first_icon = alert->icon();
+  const gfx::Rect first = first_icon->bounds();
+  const std::unique_ptr<gfx::Bitmap> first_back = alert->set_icon(icon(16));
   const gfx::Rect same = alert->icon()->bounds();
-  alert->set_icon(icon(24));
+  const std::unique_ptr<gfx::Bitmap> second_back = alert->set_icon(icon(24));
   const gfx::Rect larger = alert->icon()->bounds();
-  alert->set_icon(nullptr);
+  const std::unique_ptr<gfx::Bitmap> larger_back = alert->set_icon(nullptr);
   const bool none = alert->icon() == nullptr;
   const Messenger shown =
       *widgets::Alert::go(std::move(alert), [](std::int32_t) {});
@@ -170,6 +174,13 @@ TEST(AlertIconTest, SetIconReplacesTheIconOrBringsBackTheType) {
   text::TextSystem::set_default(nullptr);
 
   // Then
+  EXPECT_TRUE(nothing_back);
+  EXPECT_TRUE(nothing_before_first);
+  EXPECT_EQ(first_back.get(), first_icon);
+  ASSERT_NE(second_back, nullptr);
+  EXPECT_EQ(second_back->bounds(), (gfx::Rect{0, 0, 16, 16}));
+  ASSERT_NE(larger_back, nullptr);
+  EXPECT_EQ(larger_back->bounds(), (gfx::Rect{0, 0, 24, 24}));
   EXPECT_TRUE(none_at_first);
   EXPECT_EQ(first, (gfx::Rect{0, 0, 16, 16}));
   EXPECT_EQ(same, (gfx::Rect{0, 0, 16, 16}));

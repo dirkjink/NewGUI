@@ -67,8 +67,9 @@ class LIBNGUI_EXPORT GridLayout : public TwoDimensionalLayout {
 
   /// Share of extra width (1 by default).
   /// \param column The column, from 0.
-  /// \return The weight of \a column; 1 if none was set or \a column is out of
-  /// range.
+  /// \return The weight of \a column; 1 if none was set; 0 if \a column is out
+  /// of range (below 0 or above 1023), as GroupLayout::item_weight() (NewGUI:
+  /// Haiku gave 1).
   [[nodiscard]] float column_weight(std::int32_t column) const;
   /// Sets the weight of \a column, 0 or more; the layout counts negative
   /// weights and NaN as 0 and infinity as the largest float.
@@ -96,7 +97,8 @@ class LIBNGUI_EXPORT GridLayout : public TwoDimensionalLayout {
 
   /// Share of extra height (1 by default).
   /// \param row The row, from 0.
-  /// \return The weight of \a row; 1 if none was set or \a row is out of range.
+  /// \return The weight of \a row; 1 if none was set; 0 if \a row is out of
+  /// range (below 0 or above 1023).
   [[nodiscard]] float row_weight(std::int32_t row) const;
   /// Sets the weight of \a row, as set_column_weight().
   /// \param row The row, from 0 to 1023; others are ignored.
@@ -237,6 +239,7 @@ class LIBNGUI_EXPORT GridLayout : public TwoDimensionalLayout {
                              std::int32_t index);
   static Info* info_at(std::vector<Info>& infos, std::int32_t index,
                        bool resize);
+  static float weight_of(const std::vector<Info>& infos, std::int32_t index);
 
   std::vector<std::vector<LayoutItem*>> grid_;
   // [column][row]: the item covering the cell

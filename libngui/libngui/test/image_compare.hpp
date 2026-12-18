@@ -26,6 +26,10 @@ struct Tolerance {
   double max_differing_fraction = 0;
   /// Largest difference of one component, 0 to 255.
   int max_channel_difference = 0;
+  /// Component differences up to this, 0 to 255, do not make a pixel count
+  /// towards max_differing_fraction: the noise of gradients and blending
+  /// that differs by a step or two between platforms.
+  int noise_floor = 0;
 
   /// Pixel-identical: axis-parallel primitives (A1/A3).
   /// \return No deviating pixel and no component difference.
@@ -37,8 +41,11 @@ struct Tolerance {
   /// \return Any share of deviating pixels, components at most 3 apart.
   static constexpr Tolerance gradient();
   /// ≤ 3 % of the pixels, any difference: text; meant for an image cut to the
-  /// text's bounding box.
-  /// \return At most 3 % deviating pixels, components any distance apart.
+  /// text's bounding box. A pixel deviates only by more than 3/255: the
+  /// gradients of the controls around the text differ by a step or two
+  /// between platforms.
+  /// \return At most 3 % pixels deviating by more than 3, components any
+  /// distance apart.
   static constexpr Tolerance text();
 
   /// Same limits.
@@ -57,6 +64,9 @@ struct LIBNGUI_TESTKIT_EXPORT ImageComparison {
   std::int64_t pixel_count = 0;
   /// Pixels with any difference.
   std::int64_t differing_pixels = 0;
+  /// Of those, the pixels within the tolerance's noise floor, which do not
+  /// count towards its max_differing_fraction.
+  std::int64_t noise_pixels = 0;
   /// Largest difference of one component.
   int max_channel_difference = 0;
   /// The reference faded to light gray, deviating pixels in orange (within the
@@ -64,8 +74,9 @@ struct LIBNGUI_TESTKIT_EXPORT ImageComparison {
   Image difference;
 
   /// One line for a test failure.
-  /// \return The number and share of differing pixels and the largest component
-  /// difference; "the sizes differ" if they do.
+  /// \return The number and share of differing pixels, those within the noise
+  /// floor if any, and the largest component difference; "the sizes differ"
+  /// if they do.
   [[nodiscard]] std::string describe() const;
 };
 
@@ -123,7 +134,9 @@ constexpr Tolerance Tolerance::gradient() {
 }
 
 constexpr Tolerance Tolerance::text() {
-  return {.max_differing_fraction = 0.03, .max_channel_difference = 255};
+  return {.max_differing_fraction = 0.03,
+          .max_channel_difference = 255,
+          .noise_floor = 3};
 }
 
 }  // namespace ngui::test

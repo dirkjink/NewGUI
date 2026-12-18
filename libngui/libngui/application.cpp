@@ -707,23 +707,35 @@ Messenger app_messenger() {
 }
 
 void Application::set_color_scheme(ColorScheme scheme) {
-  color_scheme_setting() = scheme;
+  // NewGUI: only a change recomputes the colors (ADR-140, API consistency
+  // finding 53)
+  if (color_scheme_setting().exchange(scheme) == scheme) {
+    return;
+  }
   details::apply_color_scheme();
 }
 
 ColorScheme Application::color_scheme() { return color_scheme_setting(); }
 
 void Application::set_accent_color(AccentColor accent) {
-  accent_color_setting() = accent;
+  if (accent_color_setting().exchange(accent) == accent) {
+    return;
+  }
   details::apply_color_scheme();
 }
 
 void Application::set_accent_color(const gfx::Color& color) {
+  bool same_color = false;
   {
     const std::scoped_lock lock(custom_accent_lock());
+    same_color = custom_accent() == color;
     custom_accent() = color;
   }
-  accent_color_setting() = AccentColor::custom;
+  if (accent_color_setting().exchange(AccentColor::custom) ==
+          AccentColor::custom &&
+      same_color) {
+    return;
+  }
   details::apply_color_scheme();
 }
 
@@ -744,7 +756,12 @@ void Application::set_blending(gfx::extension::Blending blending) {
 gfx::extension::Blending Application::blending() { return blending_setting(); }
 
 void Application::set_command_key(CommandKey key) {
-  command_key_setting() = key;
+  // NewGUI: the windows hear a change, as the menus show the key's symbol
+  // (API consistency finding 53; it told nobody)
+  if (command_key_setting().exchange(key) == key) {
+    return;
+  }
+  details::post_to_windows(msg_command_key_changed);
 }
 
 CommandKey Application::command_key() { return command_key_setting(); }

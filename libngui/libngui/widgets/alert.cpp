@@ -137,17 +137,23 @@ class AlertIconView : public View {
 
   // Haiku's SetBitmap(); \a type_icon: the system icon \a name, which is
   // drawn anew for a window scale other than 1.
-  void set_bitmap(std::unique_ptr<gfx::Bitmap> icon,
-                  std::string_view type_icon = {}) {
+  // The icon it replaces if that was not the type's; the type's is
+  // destroyed.
+  std::unique_ptr<gfx::Bitmap> set_bitmap(std::unique_ptr<gfx::Bitmap> icon,
+                                          std::string_view type_icon = {}) {
     const bool resized = (icon_ == nullptr) != (icon == nullptr) ||
                          (icon != nullptr && icon_->bounds() != icon->bounds());
-    icon_ = std::move(icon);
+    std::unique_ptr<gfx::Bitmap> old = std::exchange(icon_, std::move(icon));
+    if (!type_icon_.empty()) {
+      old.reset();
+    }
     type_icon_ = type_icon;
     scaled_icon_.reset();
     if (resized) {
       invalidate_layout();
     }
     invalidate();
+    return old;
   }
 
   [[nodiscard]] gfx::Bitmap* bitmap() const { return icon_.get(); }
@@ -210,8 +216,7 @@ class AlertIconView : public View {
             gfx::Rect{0, 0, std::ceil(icon_bounds.width() * context.scale),
                       std::ceil(icon_bounds.height() * context.scale)},
             gfx::ColorSpace::rgba32);
-        if (gfx::IconUtils::get_system_icon(type_icon_, scaled.get())
-                .has_value()) {
+        if (gfx::IconUtils::get_system_icon(type_icon_, *scaled).has_value()) {
           scaled_icon_ = std::move(scaled);
           scale_ = context.scale;
         }
@@ -292,8 +297,12 @@ AlertType Alert::type() const { return type_; }
 
 void Alert::set_type(AlertType type) { type_ = type; }
 
-void Alert::set_icon(std::unique_ptr<gfx::Bitmap> bitmap) {
-  dynamic_cast<AlertIconView*>(icon_view_)->set_bitmap(std::move(bitmap));
+std::unique_ptr<gfx::Bitmap> Alert::set_icon(
+    std::unique_ptr<gfx::Bitmap> bitmap) {
+  // NewGUI: an icon set_icon() gave goes back to the caller (API
+  // consistency finding 49)
+  return dynamic_cast<AlertIconView*>(icon_view_)
+      ->set_bitmap(std::move(bitmap));
 }
 
 gfx::Bitmap* Alert::icon() const {
@@ -310,10 +319,11 @@ void Alert::create_type_icon() {
   const float size = large_icon_size();
   auto icon = std::make_unique<gfx::Bitmap>(gfx::Rect{0, 0, size, size},
                                             gfx::ColorSpace::rgba32);
-  if (!gfx::IconUtils::get_system_icon(name, icon.get()).has_value()) {
+  if (!gfx::IconUtils::get_system_icon(name, *icon).has_value()) {
     return;
   }
-  dynamic_cast<AlertIconView*>(icon_view_)->set_bitmap(std::move(icon), name);
+  (void)dynamic_cast<AlertIconView*>(icon_view_)
+      ->set_bitmap(std::move(icon), name);
 }
 
 void Alert::set_text(std::string_view text) const {

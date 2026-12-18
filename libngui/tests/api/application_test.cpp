@@ -7,6 +7,7 @@
 #include <libngui/application.hpp>
 #include <libngui/clock.hpp>
 #include <libngui/error.hpp>
+#include <libngui/handler.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/platform/extension/platform.hpp>
@@ -381,6 +382,60 @@ TEST(ApplicationTest, TheEnvironmentChoosesTheCommandKey) {
   EXPECT_EQ(started, CommandKey::control);
   EXPECT_EQ(alt, CommandKey::alt);
   EXPECT_EQ(control, CommandKey::control);
+}
+
+// A window that counts msg_command_key_changed and answers msg_marker with
+// the count in "changes".
+class CommandKeyWindow : public Window {
+ public:
+  CommandKeyWindow() : Window({0, 0, 100, 100}, "keys") {}
+
+  void dispatch_message(Message* message, Handler* handler) override {
+    if (message->what == msg_command_key_changed) {
+      changes_++;
+    }
+    if (message->what == msg_marker) {
+      Message reply(msg_marker);
+      (void)reply.add_int32("changes", changes_);
+      (void)message->send_reply(reply);
+      return;
+    }
+    Window::dispatch_message(message, handler);
+  }
+
+ private:
+  std::int32_t changes_ = 0;
+};
+
+TEST(ApplicationTest, ANewCommandKeyReachesTheWindows) {
+  // What is tested: A running window while the command key is set to Alt
+  //   (as it is), Control twice, then Alt.
+  // Success criteria: The window hears msg_command_key_changed twice:
+  //   for each change, not for the same key again.
+  // Why it matters: Menus show the key's symbol beside their shortcuts and
+  //   must be measured and drawn anew; set_command_key() told nobody (API
+  //   consistency finding 53), and a process-wide setting notifies on a
+  //   change only (ADR-140).
+  //
+  // Given
+  Application::set_command_key(CommandKey::alt);
+  const Messenger window = *Looper::run(std::make_unique<CommandKeyWindow>());
+
+  // When
+  Application::set_command_key(CommandKey::alt);
+  Application::set_command_key(CommandKey::control);
+  Application::set_command_key(CommandKey::control);
+  Application::set_command_key(CommandKey::alt);
+  Message reply;
+  const bool answered =
+      window.send_message(Message(msg_marker), &reply).has_value();
+  (void)window.send_message(msg_quit_requested);
+  (void)window.wait_for_looper_quit(5s);
+
+  // Then
+  EXPECT_TRUE(answered);
+  EXPECT_EQ(reply.get_int32("changes", -1), 2);
+  EXPECT_EQ(Application::command_key(), CommandKey::alt);
 }
 
 // How many threads have destroyed their LateFarewell.

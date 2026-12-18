@@ -130,7 +130,7 @@ public:
 int main(int argc, char** argv)
 {
     // One-time setup: backend, fonts, platform
-    gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
+    (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
     auto fonts = text::FontTextSystem::create(text::system_font_source());
     text::TextSystem::set_default(fonts->get());
     (void)platform::SdlPlatform::add_to_registry(platform::PlatformRegistry::get_default());

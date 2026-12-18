@@ -39,18 +39,20 @@ PlatformRegistry& PlatformRegistry::get_default() {
   return *registry;
 }
 
-bool PlatformRegistry::add(std::string name, int priority, Factory factory) {
+std::expected<void, Error> PlatformRegistry::add(std::string name, int priority,
+                                                 Factory factory) {
   if (name.empty() || !factory) {
-    return false;
+    return failure(ErrorCode::invalid_argument, "an empty name or factory");
   }
   const std::scoped_lock lock(lock_);
   if (std::ranges::any_of(
           entries_, [&](const Entry& entry) { return entry.name == name; })) {
-    return false;
+    return failure(ErrorCode::already_exists,
+                   "the platform \"" + name + "\" is registered");
   }
   entries_.push_back({std::move(name), priority, std::move(factory)});
   std::ranges::stable_sort(entries_, std::ranges::greater(), &Entry::priority);
-  return true;
+  return {};
 }
 
 std::vector<std::string> PlatformRegistry::names() const {

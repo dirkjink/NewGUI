@@ -130,9 +130,11 @@ class SliderRecordingLook : public StubLook {
 };
 
 void register_look() {
-  static const bool registered = look::LookRegistry::get_default().add(
-      "slider recording",
-      [] { return std::make_shared<const SliderRecordingLook>(); });
+  static const bool registered =
+      look::LookRegistry::get_default()
+          .add("slider recording",
+               [] { return std::make_shared<const SliderRecordingLook>(); })
+          .has_value();
   (void)registered;
 }
 
@@ -343,8 +345,9 @@ TEST(SliderTest, KeysMouseAndPositionsAtTheEdges) {
   //   1 clip. A disabled press changes nothing; the press moves the value
   //   to the point with a modification, the release invokes; without a
   //   press move and release change nothing. Dragged beyond its ends the
-  //   vertical slider stops at its limits. Reversed limits are ignored,
-  //   narrower ones clip the value; with equal limits the position is 0.
+  //   vertical slider stops at its limits. Reversed limits are ignored (and
+  //   assert in a debug build, ADR-141), narrower ones clip the value; with
+  //   equal limits the position is 0.
   // Why it matters: Haiku's BSlider tracks the mouse and the keys and
   //   tells its target while the value changes and when it is set.
   //
@@ -398,7 +401,11 @@ TEST(SliderTest, KeysMouseAndPositionsAtTheEdges) {
   upright.mouse_moved({20, -300}, MouseTransit::outside, nullptr);
   const std::int32_t upright_top = upright.value();
   upright.mouse_up({20, -300});
+#ifdef NDEBUG
   slider.set_limits(10, 5);
+#else
+  EXPECT_DEATH(slider.set_limits(10, 5), "minimum above the maximum");
+#endif
   std::int32_t min = -1;
   std::int32_t max = -1;
   slider.get_limits(&min, &max);

@@ -48,16 +48,17 @@ class LIBNGUI_EXPORT PlatformRegistry {
   /// destroyed.
   static PlatformRegistry& get_default();
 
-  /// Adds a platform; false if \a name is taken or empty or \a factory is
-  /// empty.
+  /// Adds a platform.
   /// \param name The platform's name, as create() takes it; not empty and not
   /// taken.
   /// \param priority Its rank for create_preferred(), highest first; negative
   /// to create it only by its name.
   /// \param factory Creates the platform; not empty.
-  /// \return true if it was added, false if \a name is taken or empty or
-  /// \a factory is empty.
-  bool add(std::string name, int priority, Factory factory);
+  /// \return Nothing if it was added; ErrorCode::invalid_argument if \a name
+  /// or \a factory is empty, ErrorCode::already_exists if \a name is taken
+  /// (NewGUI: false before, API consistency finding 56).
+  [[nodiscard]] std::expected<void, Error> add(std::string name, int priority,
+                                               Factory factory);
   /// The registered names, highest priority first.
   /// \return The registered names, highest priority first; among equal
   /// priorities in the order they were added.

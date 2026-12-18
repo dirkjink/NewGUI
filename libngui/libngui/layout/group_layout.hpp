@@ -71,8 +71,8 @@ class LIBNGUI_EXPORT GroupLayout : public TwoDimensionalLayout {
   /// Layout::add_view()).
   LayoutItem* add_view(std::unique_ptr<View> child, float weight);
   /// add_view() at \a index with \a weight.
-  /// \param index Where to insert the item; out of range (negative included)
-  /// appends it.
+  /// \param index Where to insert the item; from 0 to
+  /// count_items(); out of range refuses it.
   /// \param child The view to add; the layout's target view takes ownership.
   /// \param weight Its share of the space beyond the preferred sizes.
   /// \return The new item, owned by the layout; nullptr if it was not added (as
@@ -86,8 +86,8 @@ class LIBNGUI_EXPORT GroupLayout : public TwoDimensionalLayout {
   /// then destroyed).
   LayoutItem* add_item(std::unique_ptr<LayoutItem> item, float weight);
   /// add_item() at \a index with \a weight.
-  /// \param index Where to insert \a item; out of range (negative included)
-  /// appends it.
+  /// \param index Where to insert \a item; from 0 to
+  /// count_items(); out of range refuses it.
   /// \param item The item to add; the layout takes ownership.
   /// \param weight Its share of the space beyond the preferred sizes.
   /// \return The item, owned by the layout; nullptr if it was not added (it is

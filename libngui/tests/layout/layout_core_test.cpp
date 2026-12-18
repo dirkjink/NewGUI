@@ -584,10 +584,11 @@ TEST(GridLayoutTest, RowsSpacingsAndPlacesOfItems) {
   // add_item() without a cell (the first free one, else a new column), and
   // the removal of a two-row item at the end of the grid.
   // Success criteria: The spacings are kept and change the minimum; row
-  // values are kept, invalid rows give the defaults (1, unset) and are
-  // not set; the row limits shape the layout (row 0 at least 30 high,
-  // row 1 at most 20); bad cells give nullptr; items without a cell
-  // start column 1 when no cell is free, then fill its free cell (1, 1),
+  // values are kept, invalid rows give weight 0 (as GroupLayout's items
+  // out of range, API consistency finding 65), unknown rows the default 1,
+  // limits unset, and are not set; the row limits shape the layout (row 0 at
+  // least 30 high, row 1 at most 20); bad cells give nullptr; items without a
+  // cell start column 1 when no cell is free, then fill its free cell (1, 1),
   // then start column 2; removing the item
   // that spans rows 0 and 1 of the last column shrinks the grid.
   // Why it matters: Forms are built as grids; their rows need limits and
@@ -644,8 +645,9 @@ TEST(GridLayoutTest, RowsSpacingsAndPlacesOfItems) {
   EXPECT_EQ(grid->vertical_spacing(), 0);
   EXPECT_EQ(spaced, (gfx::Size{10, 26}));
   EXPECT_EQ(grid->row_weight(1), 2);
-  EXPECT_EQ(grid->row_weight(-1), 1);
+  EXPECT_EQ(grid->row_weight(-1), 0);
   EXPECT_EQ(grid->row_weight(9), 1);
+  EXPECT_EQ(grid->row_weight(1024), 0);
   EXPECT_EQ(grid->min_row_height(0), 30);
   EXPECT_EQ(grid->max_row_height(1), 20);
   EXPECT_EQ(grid->min_row_height(9), unset);
@@ -801,7 +803,8 @@ TEST(GridLayoutTest, CellsAndColumnsOutsideTheGridAreRefused) {
   // added; the column and row settings read for columns that were never
   // set.
   // Success criteria: Outside the grid there is no item; the settings of
-  // -1 change nothing (column -1 still reads as unset, weight 1); the
+  // -1 change nothing (column -1 still reads as unset, weight 0, as an
+  // item out of range of GroupLayout; API consistency finding 65); the
   // view at -1 and the null view are not added. Unset columns read as
   // unset with weight 1.
   // Why it matters: Grids are filled by index from application code; a
@@ -835,10 +838,10 @@ TEST(GridLayoutTest, CellsAndColumnsOutsideTheGridAreRefused) {
   EXPECT_NE(grid->item_at(0, 0), nullptr);
   EXPECT_EQ(grid->horizontal_spacing(), 2);
   EXPECT_EQ(grid->vertical_spacing(), 3);
-  EXPECT_EQ(grid->column_weight(-1), 1);
+  EXPECT_EQ(grid->column_weight(-1), 0);
   EXPECT_EQ(grid->min_column_width(-1), layout::size_unset);
   EXPECT_EQ(grid->max_column_width(7), layout::size_unset);
-  EXPECT_EQ(grid->row_weight(-1), 1);
+  EXPECT_EQ(grid->row_weight(-1), 0);
   EXPECT_EQ(at_minus, nullptr);
   EXPECT_EQ(none, nullptr);
   EXPECT_EQ(grid->count_items(), 1);

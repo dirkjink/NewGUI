@@ -108,9 +108,11 @@ class ButtonRecordingLook : public StubLook {
 };
 
 void register_look() {
-  static const bool registered = look::LookRegistry::get_default().add(
-      "button recording",
-      [] { return std::make_shared<const ButtonRecordingLook>(); });
+  static const bool registered =
+      look::LookRegistry::get_default()
+          .add("button recording",
+               [] { return std::make_shared<const ButtonRecordingLook>(); })
+          .has_value();
   (void)registered;
 }
 

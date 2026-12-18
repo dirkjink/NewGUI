@@ -214,8 +214,10 @@ TEST(HeadlessPlatformTest, PlatformsAreChosenByName) {
   EXPECT_EQ(names, (std::vector<std::string>{"broken", "works", "hidden"}));
   EXPECT_TRUE(from_environment);
   EXPECT_TRUE(afterwards.has_value());
-  EXPECT_FALSE(registry.add("works", 1, make(true)));
-  EXPECT_FALSE(registry.add("", 1, make(true)));
+  EXPECT_EQ(registry.add("works", 1, make(true)).error().code,
+            ErrorCode::already_exists);
+  EXPECT_EQ(registry.add("", 1, make(true)).error().code,
+            ErrorCode::invalid_argument);
   PlatformRegistry only_hidden;
   ASSERT_TRUE(only_hidden.add("hidden", -1, make(true)));
   ASSERT_FALSE(only_hidden.create_preferred().has_value());
@@ -234,7 +236,7 @@ TEST(HeadlessPlatformTest, TheRegistryTellsWhyNoPlatformStarted) {
   //
   // Given
   PlatformRegistry registry;
-  const bool without_factory = registry.add("empty", 1, nullptr);
+  const bool without_factory = registry.add("empty", 1, nullptr).has_value();
   ASSERT_TRUE(registry.add(
       "broken", 1,
       []() -> std::expected<std::unique_ptr<extension::Platform>, Error> {

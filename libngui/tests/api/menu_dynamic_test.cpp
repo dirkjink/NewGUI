@@ -277,13 +277,16 @@ TEST(MenuDynamicTest, ATrackingHookEndsTheTracking) {
 
 TEST(MenuDynamicTest, ListsOfItemsGoInAtOnce) {
   // What is tested: add_list() of "B" and "C" at index 1 of a menu with "A"
-  // and "D"; of one item at index 9; ListView::items() of a list with
-  // three items.
-  // Success criteria: The menu holds "A", "B", "C", "D"; index 9 is
-  // refused (false, the menu unchanged). items() gives the list's items
+  // and "D"; of one item at index 9; of "X", nothing and "Y" at 0; of an
+  // empty list at 0; ListView::items() of a list with three items.
+  // Success criteria: The menu holds "A", "B", "C", "D"; index 9 and a
+  // list holding nothing are refused (false, the menu unchanged, "X" not
+  // added either); an empty list succeeds. items() gives the list's items
   // in order, the same objects item_at() gives.
   // Why it matters: Haiku's BMenu::AddList() and ListView::items() are
-  // used by ported code to fill and walk lists in one go.
+  // used by ported code to fill and walk lists in one go. A batch is all
+  // or nothing, as ListView::add_list() (API consistency finding 45);
+  // Haiku's stopped at the first failure, leaving the items before it.
   //
   // Given
   widgets::Menu menu("menu");
@@ -294,6 +297,10 @@ TEST(MenuDynamicTest, ListsOfItemsGoInAtOnce) {
   two.push_back(item("C"));
   std::vector<std::unique_ptr<widgets::MenuItem>> far;
   far.push_back(item("Z"));
+  std::vector<std::unique_ptr<widgets::MenuItem>> with_null;
+  with_null.push_back(item("X"));
+  with_null.push_back(nullptr);
+  with_null.push_back(item("Y"));
   widgets::ListView list(gfx::Rect{0, 0, 100, 100}, "list");
   for (const char* label : {"x", "y", "z"}) {
     (void)list.add_item(std::make_unique<widgets::StringItem>(label));
@@ -302,11 +309,15 @@ TEST(MenuDynamicTest, ListsOfItemsGoInAtOnce) {
   // When
   const bool added = menu.add_list(std::move(two), 1);
   const bool refused = menu.add_list(std::move(far), 9);
+  const bool refused_null = menu.add_list(std::move(with_null), 0);
+  const bool added_empty = menu.add_list({}, 0);
   const auto items = list.items();
 
   // Then
   EXPECT_TRUE(added);
   EXPECT_FALSE(refused);
+  EXPECT_FALSE(refused_null);
+  EXPECT_TRUE(added_empty);
   ASSERT_EQ(menu.count_items(), 4);
   for (const auto& [index, label] : {std::pair{0, "A"}, std::pair{1, "B"},
                                      std::pair{2, "C"}, std::pair{3, "D"}}) {

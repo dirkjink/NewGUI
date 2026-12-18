@@ -108,7 +108,8 @@ TEST(ScriptingTest, SpecifiersAreAddedAndPopped) {
   // Success criteria: Each specifier is a message in "specifiers" with
   // its form as what, "property", and "index", "range" or "name"; the
   // last one added is current. Undelivered, get_current_specifier() is
-  // bad_script_syntax and pop_specifier() invalid_argument, as in Haiku. An
+  // bad_script_syntax and pop_specifier() too (Haiku: B_BAD_VALUE; API
+  // consistency finding 55). An
   // empty property and a negative range are refused. Read back from
   // flatten() the message has its specifiers with the last current.
   // Why it matters: A scripting message names its property with a chain
@@ -147,7 +148,7 @@ TEST(ScriptingTest, SpecifiersAreAddedAndPopped) {
   EXPECT_EQ(items->get_int32("range", 0), 3);
   EXPECT_EQ(message.get_current_specifier().error().code,
             ErrorCode::bad_script_syntax);
-  EXPECT_EQ(message.pop_specifier().error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(message.pop_specifier().error().code, ErrorCode::bad_script_syntax);
   EXPECT_TRUE(message.set_current_specifier(1).has_value());
   EXPECT_EQ(message.current_specifier_index(), 1);
   EXPECT_EQ(message.set_current_specifier(5).error().code,

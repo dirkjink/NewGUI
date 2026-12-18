@@ -129,15 +129,17 @@ TEST(BackendRegistryTest, SelectsByNameAndPriority) {
   };
 
   // When
-  registry.add("dump", 0, factory);
-  registry.add("fast", 100, factory);
-  registry.add("medium", 50, factory);
+  (void)registry.add("dump", 0, factory);
+  (void)registry.add("fast", 100, factory);
+  (void)registry.add("medium", 50, factory);
 
   // Then
   EXPECT_EQ(registry.names(),
             (std::vector<std::string>{"fast", "medium", "dump"}));
-  EXPECT_FALSE(registry.add("fast", 1, factory));
-  EXPECT_FALSE(registry.add("", 1, factory));
+  EXPECT_EQ(registry.add("fast", 1, factory).error().code,
+            ngui::ErrorCode::already_exists);
+  EXPECT_EQ(registry.add("", 1, factory).error().code,
+            ngui::ErrorCode::invalid_argument);
   EXPECT_TRUE(registry.create("medium").has_value());
   EXPECT_EQ(registry.create("missing").error().code,
             ngui::ErrorCode::not_found);
@@ -171,8 +173,8 @@ TEST(BackendRegistryTest, TheEnvironmentChoosesTheBackend) {
       return std::make_unique<DumpBackend>();
     };
   };
-  registry.add("fast", 100, factory("fast"));
-  registry.add("other", 50, factory("other"));
+  (void)registry.add("fast", 100, factory("fast"));
+  (void)registry.add("other", 50, factory("other"));
 
   // When
   {
@@ -207,16 +209,17 @@ TEST(BackendRegistryTest, WithoutANameTheNextBackendIsTriedWhenOneFails) {
   const ngui::test::ScopedEnvironment variable("NGUI_BACKEND", "");
   BackendRegistry registry;
   std::vector<std::string> tried;
-  registry.add("gpu", 100, [&tried] {
+  (void)registry.add("gpu", 100, [&tried] {
     tried.emplace_back("gpu");
     return std::unique_ptr<extension::Backend>();
   });
-  registry.add("cpu", 50, [&tried] {
+  (void)registry.add("cpu", 50, [&tried] {
     tried.emplace_back("cpu");
     return std::make_unique<DumpBackend>();
   });
   BackendRegistry failing;
-  failing.add("gpu", 100, [] { return std::unique_ptr<extension::Backend>(); });
+  (void)failing.add("gpu", 100,
+                    [] { return std::unique_ptr<extension::Backend>(); });
 
   // When
   const auto made = registry.create_preferred();
@@ -405,8 +408,8 @@ TEST(BackendRegistryTest, FailingAndMissingFactoriesAreErrors) {
   const BackendRegistry empty;
 
   // When
-  const bool added_nothing = registry.add("none", 1, {});
-  registry.add("broken", 1, [] { return nullptr; });
+  const bool added_nothing = registry.add("none", 1, {}).has_value();
+  (void)registry.add("broken", 1, [] { return nullptr; });
   const auto broken = registry.create("broken");
   const auto nothing = empty.create_preferred("dump");
 

@@ -904,7 +904,7 @@ For selections and menu fields as in macOS (interface version 18, L8):
 
 A color well like macOS' `NSColorWell` (interface version 21, L8):
 
-- **`ColorWell`** is a NewGUI control that Haiku does not have. It shows a color; its value is that color, as with `ColorControl` (red, green, blue in the upper three bytes); `set_color()` and `color()` take and give it opaque. A click, Enter or space opens a picker below it (4 pixels lower, at its left edge): a popup of the window (`Window::open_popup()`) with Haiku's `BColorControl`, in whose fields one can also type. Every color chosen there becomes the well's color and triggers its message.
+- **`ColorWell`** is a NewGUI control that Haiku does not have. It shows a color; its value is that color, as with `ColorControl` (red, green, blue in the upper three bytes); `set_color()` and `color()` take and give it opaque. A click, Enter or space opens a picker below it (4 pixels lower, at its left edge): a popup of the window (`Window::open_popup()`) with Haiku's `BColorControl`, in whose fields one can also type. Every color chosen there becomes the well's color and sends its modification message; closing the picker triggers its message once if the user chose another color (ADR-140).
 - **Closing:** The picker closes on a click outside it (for this the well listens to all clicks of the window and its popups, `set_event_mask(EventMask::pointer)`), a click on the well (which does not open it again), Escape, Enter or space on the well, when the window becomes inactive, or when the well is disabled or leaves the window.
 - **Styles:** `ColorWellStyle::standard` (the color in a frame), `minimal` (only the color), `expanded` (the color and a button beside it); `SetStyle()`.
 - **Look:** `color_well_size(text, style)` gives the size; default the height of a button (line of the plain font plus 6), twice as wide, `expanded` one square more. `draw_color_well(context, rect, base, color, style, flags)` draws it, with `ControlState::activated` while the picker is open, `clicked` when pressed, `focused`, `disabled`; default like Haiku's buttons: `standard` a button with the color in its frame, `minimal` the color with a line around it, `expanded` additionally a button with a downward arrow; when pressed or activated the buttons are drawn pressed.
@@ -1136,7 +1136,7 @@ Modeled on Haiku's scripting protocol (`B_GET_PROPERTY`, `B_SET_PROPERTY`, `reso
 | axis-parallel primitives without AA (A1/A3) | **pixel-identical** |
 | AA geometry (ellipses, rounded corners, arcs, diagonals) | ≤ 1 % deviating pixels, maximum channel difference ≤ 32/255 |
 | gradients | maximum channel difference ≤ 3/255 |
-| text | ≤ 3 % deviating pixels in the bounding-box area, baseline positions identical |
+| text | ≤ 3 % deviating pixels in the bounding-box area, baseline positions identical; a pixel deviates only if a component differs by more than 3/255 (noise floor: the gradients of the controls around the text differ by 1–2/255 between platforms, measured on macOS arm64) |
 | AA geometry of two rasterizers (backend against backend, CPU against GPU), including many elements in one image | mean channel difference ≤ 3/255, at most 0.5 % of the pixels more than 64/255 apart (`compare_rasterizers()`; calibrated with Skia against Blend2D and Skia on Mesa's llvmpipe against Skia's CPU raster) |
 
 ### 21.3 Test corpus

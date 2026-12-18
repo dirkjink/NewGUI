@@ -62,24 +62,30 @@ class LIBNGUI_SKIA_EXPORT SkiaBackend : public extension::Backend {
   SkiaBackend(SkiaBackend&&) = delete;
   SkiaBackend& operator=(SkiaBackend&&) = delete;
 
-  /// Adds "skia" to \a registry; false if it is there.
+  /// Adds "skia" to \a registry.
   /// \param registry The registry to add the "skia" factory to.
   /// \param priority Its priority in \a registry; the highest priority is the
   /// default backend.
-  /// \return true if it was added, false if "skia" is already registered.
-  static bool add_to_registry(BackendRegistry& registry, int priority = 100);
+  /// \return Nothing if it was added; BackendRegistry::add()'s error else,
+  /// ErrorCode::already_exists if "skia" is registered.
+  [[nodiscard]] static std::expected<void, Error> add_to_registry(
+      BackendRegistry& registry, int priority = 100);
 
   /// Makes a typeface for \a font from the font file the text subsystem uses
-  /// (SkFontMgr::makeFromData, a copy of the bytes); false if Skia cannot read
-  /// it. Thread-safe.
-  /// \param font The font the glyph runs name; replaces an earlier typeface.
+  /// (SkFontMgr::makeFromData, a copy of the bytes). Thread-safe.
+  /// \param font The font the glyph runs name; one it has stays.
   /// \param font_file The font file's bytes; copied, so they may go after the
   /// call.
   /// \param face_index The face in a font collection; 0 for a single font file,
   /// above 0xffff fails.
-  /// \return true if Skia read the face, false if not.
-  bool add_font(FontId font, std::span<const std::byte> font_file,
-                std::uint32_t face_index = 0) override;
+  /// \return Nothing if Skia read the face; ErrorCode::already_exists if
+  /// \a font has a typeface, ErrorCode::invalid_argument for \a face_index
+  /// above 0xffff, ErrorCode::bad_data if Skia cannot read the face.
+  [[nodiscard]] std::expected<void, Error> add_font(
+      FontId font, std::span<const std::byte> font_file,
+      std::uint32_t face_index = 0) override;
+  /// Drops every typeface add_font() made.
+  void remove_fonts() override;
   /// SkPngEncoder with its default options.
   /// \param pixels The pixels to encode.
   /// \return The PNG file's bytes; ErrorCode::invalid_argument for invalid

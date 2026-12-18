@@ -89,8 +89,11 @@ class StubFrame {
 
  private:
   static bool register_look() {
-    static const bool registered = look::LookRegistry::get_default().add(
-        "stub-frame", [] { return std::make_shared<const StubFrameLook>(); });
+    static const bool registered =
+        look::LookRegistry::get_default()
+            .add("stub-frame",
+                 [] { return std::make_shared<const StubFrameLook>(); })
+            .has_value();
     return registered;
   }
 
@@ -1209,8 +1212,10 @@ class EdgeFrame {
   };
 
   static bool register_look() {
-    static const bool registered = look::LookRegistry::get_default().add(
-        "edge-frame", [] { return std::make_shared<const Look>(); });
+    static const bool registered =
+        look::LookRegistry::get_default()
+            .add("edge-frame", [] { return std::make_shared<const Look>(); })
+            .has_value();
     return registered;
   }
 

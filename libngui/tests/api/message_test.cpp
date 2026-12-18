@@ -147,11 +147,11 @@ TEST(MessageTest, FieldsCanBeListedRenamedAndRemoved) {
   // What is tested: count_names(), fields(), get_info(), rename(),
   // remove_data(), remove_name(), make_empty() and is_empty().
   // Success criteria: Fields are listed in the order they were added,
-  // filtered by type; a rename keeps the position and refuses an empty or
-  // taken name; removing the last item removes the field; make_empty()
-  // keeps what.
-  // Why it matters: Generic code (scripting, the test driver, diagnostics)
-  // walks the fields of a message it does not know.
+  // filtered by type; a rename keeps the position and refuses an empty
+  // (invalid_argument) or taken name (already_exists); removing the last item
+  // removes the field; make_empty() keeps what. Why it matters: Generic code
+  // (scripting, the test driver, diagnostics) walks the fields of a message it
+  // does not know.
   //
   // Given
   Message message(kWhat);
@@ -171,7 +171,7 @@ TEST(MessageTest, FieldsCanBeListedRenamedAndRemoved) {
 
   EXPECT_TRUE(message.rename("a", "first").has_value());
   EXPECT_EQ(message.rename("first", "b").error().code,
-            ErrorCode::invalid_argument);
+            ErrorCode::already_exists);
   EXPECT_EQ(message.rename("first", "").error().code,
             ErrorCode::invalid_argument);
   EXPECT_EQ(message.fields().front().name, "first");

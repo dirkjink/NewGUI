@@ -35,7 +35,8 @@ namespace ngui::widgets {
 /// - The outline view owns its items: the visible ones in the list, the
 ///   hidden ones itself.
 /// - remove_item() removes an item with its subitems also when it is
-///   hidden (Haiku: only a visible one) and destroys the subitems.
+///   hidden (Haiku: only a visible one) and destroys the subitems;
+///   remove_subtree() gives them back instead.
 /// - An item inserted before deeper items adopts them: their visibility
 ///   and the latches are brought up to date (Haiku left them).
 /// - replace_item() puts the new item in the full list too, with the old
@@ -45,7 +46,8 @@ namespace ngui::widgets {
 ///   tree apart).
 /// - each_item_under() and full_list_do_for_each() take a std::function.
 /// - add_item() and add_list() refuse an index out of range, as ListView's
-///   do (Haiku clamped it); add_list() adds all items or none.
+///   do (Haiku clamped it); add_list() adds all items or none, and an
+///   empty list succeeds.
 class LIBNGUI_EXPORT OutlineListView : public ListView {
  public:
   /// An outline list view at \a frame.
@@ -107,16 +109,16 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// Appends \a items.
   /// \param items The items to append, in order; the outline view takes
   /// ownership.
-  /// \return true if they were added; false, adding none, if \a items is empty
-  /// or holds a nullptr.
+  /// \return true if they were added, also none of an empty \a items; false,
+  /// adding none, if \a items holds a nullptr.
   bool add_list(std::vector<std::unique_ptr<ListItem>> items) override;
   /// Inserts \a items at \a full_list_index.
   /// \param items The items to insert, in order; the outline view takes
   /// ownership.
   /// \param full_list_index Where to insert the first in the full list, 0 to
   /// full_list_count_items().
-  /// \return true if they were added; false, adding none, if \a items is
-  /// empty, holds a nullptr or the index is out of range.
+  /// \return true if they were added, also none of an empty \a items; false,
+  /// adding none, if \a items holds a nullptr or the index is out of range.
   bool add_list(std::vector<std::unique_ptr<ListItem>> items,
                 std::int32_t full_list_index) override;
   /// Takes \a item out and gives it back; its subitems are destroyed.
@@ -131,6 +133,16 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// (which are destroyed); nullptr if \a full_list_index is out of range.
   [[nodiscard]] std::unique_ptr<ListItem> remove_item(
       std::int32_t full_list_index) override;
+  /// Takes \a item out with its subitems and gives them all back, as
+  /// ColumnListView::remove_row() gives a row back with its subrows (NewGUI;
+  /// API consistency finding 50).
+  /// \param item The item to take out, visible or hidden.
+  /// \return The item and its subitems in the order of the full list, \a item
+  /// first, at their outline levels and deselected, now owned by the caller;
+  /// add_list() adds them again as they were. Empty if \a item is nullptr or
+  /// not in the outline.
+  [[nodiscard]] std::vector<std::unique_ptr<ListItem>> remove_subtree(
+      ListItem* item);
   /// Removes \a count items (with their subitems) at \a full_list_index; false
   /// if \a full_list_index is out of range or \a count negative.
   /// \param full_list_index The first item's index in the full list, from 0.
@@ -346,6 +358,8 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   void restructure();
   void order_visible_items();
   [[nodiscard]] std::unique_ptr<ListItem> take_item(
+      ListItem* item, std::int32_t full_list_index);
+  [[nodiscard]] std::vector<std::unique_ptr<ListItem>> take_subtree(
       ListItem* item, std::int32_t full_list_index);
   ListItem* superitem_for_index(std::int32_t full_list_index,
                                 std::uint32_t level,

@@ -67,7 +67,10 @@ struct LIBNGUI_EXPORT SystemPalette {
 /// Differences to Haiku: no offscreen bitmap (useOffscreen is gone; the
 /// DisplayList is the cache); the text fields are owned children; Space and
 /// Enter do not toggle the value as Control::key_down() would (Haiku passed
-/// them on); sizes are pixel counts, one more than Haiku's. No archiving.
+/// them on); sizes are pixel counts, one more than Haiku's. No archiving. A
+/// press or drag sends the modification message while it changes the value
+/// and invokes once at its end (ADR-140; Haiku invoked on every press and
+/// move); keys, typed numbers and a dropped color invoke at once.
 class LIBNGUI_EXPORT ColorControl : public Control {
  public:
   /// A control with its left top at \a left_top, its cells \a cell_size pixels
@@ -110,19 +113,26 @@ class LIBNGUI_EXPORT ColorControl : public Control {
   /// \param context The canvas, look and environment to draw with, valid for
   /// this call only.
   void draw(look::DrawContext& context) override;
-  /// Sets the component under it (or the cell) and invokes; tracks the mouse.
+  /// Sets the component under it (or the cell) and sends the modification
+  /// message if that changed the value; tracks the mouse.
   /// \param where The mouse position, in the control's coordinates.
   void mouse_down(gfx::Point where) override;
-  /// While tracking: the same for the clicked ramp.
+  /// While tracking: the same for the clicked ramp or the cell under it.
   /// \param where The mouse position, in the control's coordinates.
   /// \param transit Whether the mouse entered, moved inside, left or moved
   /// outside the control.
   /// \param drag_message The dragged message; nullptr if nothing is dragged.
   void mouse_moved(gfx::Point where, MouseTransit transit,
                    const Message* drag_message) override;
-  /// Ends the tracking.
+  /// Ends the tracking; invokes if the press and drag changed the value.
   /// \param where The mouse position, in the control's coordinates.
   void mouse_up(gfx::Point where) override;
+  /// The message sent while a press or drag changes the value (NewGUI).
+  /// \param message The modification message, taken over; nullptr for none.
+  virtual void set_modification_message(std::unique_ptr<Message> message);
+  /// The modification message, or nullptr.
+  /// \return The message, owned by the control; nullptr if none is set.
+  [[nodiscard]] Message* modification_message() const;
   /// Chooses and steps a ramp (not in palette mode).
   /// \param bytes The typed text, UTF-8; arrow keys as their key codes.
   void key_down(std::string_view bytes) override;
@@ -195,6 +205,8 @@ class LIBNGUI_EXPORT ColorControl : public Control {
   float text_rect_offset();
   [[nodiscard]] std::uint8_t shade_at(gfx::Point where) const;
   void choose_palette_cell(gfx::Point where);
+  // the modification message if the value is no longer \a before
+  void notify_modification(std::int32_t before);
 
   gfx::Rect palette_frame_ = {0, 0, 0, 0};
   // empty until layout_view(); the constructor's
@@ -210,6 +222,8 @@ class LIBNGUI_EXPORT ColorControl : public Control {
   TextField* blue_text_ = nullptr;
   std::int16_t focused_ramp_ = -1;
   std::int16_t clicked_ramp_ = -1;
+  std::int32_t value_at_press_ = 0;
+  std::unique_ptr<Message> modification_message_;
 };
 
 }  // namespace ngui::widgets

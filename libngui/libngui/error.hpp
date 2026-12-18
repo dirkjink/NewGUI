@@ -35,7 +35,13 @@ enum class ErrorCode : std::uint8_t {
   bad_type,  ///< A value has another type than asked for (B_BAD_TYPE).
   /// A scripting message has no specifier where one is needed, or one its
   /// target does not understand (B_BAD_SCRIPT_SYNTAX, specification 20.7).
-  bad_script_syntax
+  bad_script_syntax,
+  /// Something to register is registered already (NewGUI; Haiku used
+  /// B_NAME_IN_USE or B_BAD_VALUE).
+  already_exists,
+  /// The state changed since it was read, e.g. a clipboard written meanwhile
+  /// (NewGUI; Haiku used B_BAD_VALUE).
+  conflict
 };
 
 /// The error type of the API: every function that can fail at run time

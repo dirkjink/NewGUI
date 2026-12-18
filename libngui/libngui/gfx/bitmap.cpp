@@ -281,7 +281,7 @@ gfx::ImageHandle Bitmap::image() const {
 
 void Bitmap::changed() {
   if (image_ != 0) {
-    gfx::ImageRegistry::get_default().release(image_);
+    (void)gfx::ImageRegistry::get_default().release(image_);
     image_ = 0;
   }
 }

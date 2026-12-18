@@ -55,6 +55,7 @@ using namespace std::chrono_literals;
 
 constexpr std::uint32_t msg_changed = four_char_code("CHGD");
 constexpr std::uint32_t msg_default = four_char_code("DFLT");
+constexpr std::uint32_t msg_modified = four_char_code("MODI");
 constexpr std::int32_t red_color = static_cast<std::int32_t>(0xFF000000U);
 constexpr std::int32_t white = static_cast<std::int32_t>(0xFFFFFF00U);
 
@@ -68,9 +69,15 @@ std::atomic<int>& default_count() {
   static std::atomic<int> value{0};
   return value;
 }
+// How often the window heard the well's modification message.
+std::atomic<int>& modified_count() {
+  static std::atomic<int> value{0};
+  return value;
+}
 
 // A window "Wells" of 300 x 200 with the color well "well" at (10, 10),
-// red, sending msg_changed to the window, which counts it into changed_count;
+// red, sending msg_changed to the window, which counts it into changed_count,
+// and as modification message msg_modified, counted into modified_count;
 // \a with_default_button, also a default button "ok" at (10, 160) sending
 // msg_default, counted into default_count.
 class WellWindow : public Window {
@@ -81,6 +88,7 @@ class WellWindow : public Window {
         gfx::Rect{10, 10, 60, 34}, "well",
         std::make_unique<Message>(msg_changed));
     well->set_value(red_color);
+    well->set_modification_message(std::make_unique<Message>(msg_modified));
     (void)add_child(std::move(well));
     if (with_default_button) {
       auto* ok = dynamic_cast<widgets::Button*>(
@@ -100,6 +108,10 @@ class WellWindow : public Window {
       default_count()++;
       return;
     }
+    if (message->what == msg_modified) {
+      modified_count()++;
+      return;
+    }
     Window::message_received(message);
   }
 };
@@ -112,6 +124,7 @@ class WellApp {
       : app_("application/x-vnd.ngui-color-well-test") {
     changed_count() = 0;
     default_count() = 0;
+    modified_count() = 0;
     text::TextSystem::set_default(&text_);
     (void)app_.use_platform(std::make_unique<HeadlessPlatform>());
     driver_ = std::make_unique<Driver>(app_);
@@ -185,12 +198,14 @@ TEST(ColorWellTest, AClickOpensThePickerAndItsColorBecomesTheWells) {
   // Success criteria: The first click opens one popup, its picker 4 below
   //   the well's left bottom corner on the screen, its color control red;
   //   the well is Activated for the look (is_picker_open()). The click in the
-  //   picker makes the well white and invokes its message once. The click
-  //   beside the well closes the picker, the well stays white, nothing is
-  //   invoked again.
+  //   picker makes the well white and sends its modification message once,
+  //   not its message. The click beside the well closes the picker, the
+  //   well stays white and its message is invoked once.
   // Why it matters: macOS's color well shows a color and opens a picker;
   //   NewGUI has no system color panel, so Haiku's BColorControl picks in
-  //   a popup, and the application hears each color as it is chosen.
+  //   a popup, and the application hears each color as it is chosen (the
+  //   modification message) and the choice when the picker closes
+  //   (ADR-140, API consistency finding 51; it invoked on every change).
   //
   // Given
   WellApp app;
@@ -216,6 +231,7 @@ TEST(ColorWellTest, AClickOpensThePickerAndItsColorBecomesTheWells) {
   std::int32_t chosen = -1;
   app.with([&chosen](widgets::ColorWell& well) { chosen = well.value(); });
   const int changed_in_picker = changed_count();
+  const int modified_in_picker = modified_count();
   ASSERT_TRUE(app.drive().click_at(app.window(), {200, 150}).has_value());
   const std::size_t popups_after = app.popups().size();
   std::int32_t after = -1;
@@ -227,7 +243,8 @@ TEST(ColorWellTest, AClickOpensThePickerAndItsColorBecomesTheWells) {
   EXPECT_EQ(picker_frame.y0, window.y0 + 34 + 4);
   EXPECT_EQ(picker_value, red_color);
   EXPECT_EQ(chosen, white);
-  EXPECT_EQ(changed_in_picker, 1);
+  EXPECT_EQ(changed_in_picker, 0);
+  EXPECT_EQ(modified_in_picker, 1);
   EXPECT_EQ(popups_after, 0U);
   EXPECT_FALSE(app.open());
   EXPECT_EQ(after, white);
@@ -438,8 +455,9 @@ TEST(ColorWellTest, ThePickersFieldsTakeTypedNumbers) {
   // What is tested: The red color well's picker opened by a click, in a
   //   window with a default button; a click into the picker's green field,
   //   its text selected, "128" typed and Enter.
-  // Success criteria: The well becomes #ff8000 and its message is invoked;
-  //   the default button is not; the picker stays open.
+  // Success criteria: The well becomes #ff8000 and its modification
+  //   message is sent; the default button is not invoked; the picker stays
+  //   open.
   // Why it matters: The popup gets no keyboard focus of the window
   //   system; the window passes the keys to the focused view in it, so
   //   Haiku's fields for red, green and blue work as in a window of their
@@ -482,7 +500,7 @@ TEST(ColorWellTest, ThePickersFieldsTakeTypedNumbers) {
 
   // Then
   EXPECT_EQ(value, static_cast<std::int32_t>(0xFF800000U));
-  EXPECT_GE(changed_count(), 1);
+  EXPECT_GE(modified_count(), 1);
   EXPECT_EQ(default_count(), 0);
   EXPECT_TRUE(app.open());
 }

@@ -491,6 +491,15 @@ bool Menu::add_separator_item() {
 
 bool Menu::add_list(std::vector<std::unique_ptr<MenuItem>> items,
                     std::int32_t index) {
+  // NewGUI: all or nothing, as ListView::add_list() (ADR-138, API
+  // consistency finding 45); Haiku stopped at the first item it could not
+  // add. Only these make add_item() at an index fail.
+  if (layout_ == MenuLayout::in_matrix || index < 0 || index > count_items() ||
+      std::ranges::any_of(items, [](const std::unique_ptr<MenuItem>& item) {
+        return item == nullptr;
+      })) {
+    return false;
+  }
   for (std::unique_ptr<MenuItem>& item : items) {
     if (!add_item(std::move(item), index++)) {
       return false;
@@ -534,19 +543,21 @@ bool Menu::remove_items(std::int32_t index, std::int32_t count) {
     return false;
   }
 
-  bool success = false;
+  // NewGUI: as ListView::remove_items() (API consistency finding 47): an
+  // index out of range or a negative count is refused; Haiku clamped a
+  // negative index to 0, so remove_items(-2, 3) removed item 0
+  if (index < 0 || index >= count_items() || count < 0) {
+    return false;
+  }
+  bool success = true;
 
   // We iterate backwards because it's simpler
   // NewGUI: in 64 bits, so that a large count does not overflow
   std::int64_t i = std::min(static_cast<std::int64_t>(index) + count - 1,
                             static_cast<std::int64_t>(count_items()) - 1);
-  // NOTE: the range check for "index" is done after
-  // calculating the last index to be removed, so
-  // that the range is not "shifted" unintentionally
-  index = std::max((std::int32_t)0, index);
   for (; i >= index; i--) {
-    if (remove_item_at(static_cast<std::int32_t>(i)) != nullptr) {
-      success = true;
+    if (remove_item_at(static_cast<std::int32_t>(i)) == nullptr) {
+      success = false;
     }
   }
 

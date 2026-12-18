@@ -32,7 +32,8 @@ TEST(ImageCompareTest, TolerancesAreThoseOfTheSpecification) {
   // Success criteria: exact passes only the identical image; anti_aliased
   // passes 1 % up to 32 and fails 2 % or 33; gradient passes any number up
   // to 3 and fails 4; text passes 1 % with any difference and fails above
-  // 3 %. Counts and the largest difference are reported.
+  // 3 %, but passes any number of pixels differing by at most 3 (its noise
+  // floor). Counts, the noise and the largest difference are reported.
   // Why it matters: These are the conformance criteria of specification
   // 21.2; an off-by-one in a limit would let a wrong rendering pass.
   //
@@ -64,7 +65,11 @@ TEST(ImageCompareTest, TolerancesAreThoseOfTheSpecification) {
   EXPECT_TRUE(compare_images(reference, with_changes(3, 255), Tolerance::text())
                   .passed);
   EXPECT_FALSE(
-      compare_images(reference, with_changes(4, 1), Tolerance::text()).passed);
+      compare_images(reference, with_changes(4, 4), Tolerance::text()).passed);
+  EXPECT_TRUE(
+      compare_images(reference, with_changes(10, 3), Tolerance::text()).passed);
+  const ImageComparison noisy =
+      compare_images(reference, with_changes(10, 3), Tolerance::text());
 
   const ImageComparison comparison =
       compare_images(reference, with_changes(2, 33), Tolerance::anti_aliased());
@@ -74,6 +79,10 @@ TEST(ImageCompareTest, TolerancesAreThoseOfTheSpecification) {
   EXPECT_EQ(
       comparison.describe(),
       "2 of 100 pixels differ (2.000 %), largest component difference 33");
+  EXPECT_EQ(noisy.noise_pixels, 10);
+  EXPECT_EQ(noisy.describe(),
+            "10 of 100 pixels differ (10.000 %), 10 of them within the noise "
+            "floor, largest component difference 3");
 }
 
 TEST(ImageCompareTest, DifferenceImageMarksThePixels) {

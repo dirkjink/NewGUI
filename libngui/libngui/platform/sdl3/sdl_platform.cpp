@@ -1692,7 +1692,8 @@ class SdlWindow final : public extension::PlatformWindow {
 SdlPlatform::SdlPlatform()
     : data_(std::make_shared<details::PlatformState>()) {}
 
-bool SdlPlatform::add_to_registry(PlatformRegistry& registry, int priority) {
+std::expected<void, Error> SdlPlatform::add_to_registry(
+    PlatformRegistry& registry, int priority) {
   return registry.add(
       "sdl3", priority,
       []() -> std::expected<std::unique_ptr<extension::Platform>, Error> {

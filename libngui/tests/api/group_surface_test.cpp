@@ -61,8 +61,10 @@ class SurfaceLook : public StubLook {
 
 // \a window in SurfaceLook.
 void use_surface_look(Window& window) {
-  static const bool registered = look::LookRegistry::get_default().add(
-      "surface", [] { return std::make_shared<const SurfaceLook>(); });
+  static const bool registered =
+      look::LookRegistry::get_default()
+          .add("surface", [] { return std::make_shared<const SurfaceLook>(); })
+          .has_value();
   (void)registered;
   ASSERT_TRUE(window.set_control_look("surface").has_value());
 }
@@ -83,7 +85,7 @@ struct BoxInWindow {
   explicit BoxInWindow(Window& window) {
     box = dynamic_cast<widgets::GroupBox*>(
         window.add_child(std::make_unique<widgets::GroupBox>("box")));
-    box->set_label(
+    (void)box->set_label(
         std::make_unique<widgets::CheckBox>("enable", "Enable", nullptr));
     group = box->add_child(std::make_unique<layout::GroupView>("group"));
     option = group->add_child(

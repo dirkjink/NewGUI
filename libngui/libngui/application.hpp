@@ -256,7 +256,8 @@ class LIBNGUI_EXPORT Application : public Looper {
   void set_pulse_rate(Clock::Time rate);
   /// NewGUI: who draws the frames of the windows made from now on; System by
   /// default, Look with the environment variable NGUI_WINDOW_FRAMES=look. With
-  /// Look, each window's frame is its own look's.
+  /// Look, each window's frame is its own look's. From any thread, at any
+  /// time; windows already open keep their frames.
   /// \param frames Who draws the frames: the system or the look.
   static void set_window_frames(WindowFrames frames);
   /// NewGUI: as set_window_frames(frames), but with Look the frames of the look
@@ -283,7 +284,7 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// system says. With System the colors follow the user's choice while the
   /// application runs, with the system's accent color (Palette::with_accent()).
   /// From any thread, at any time; without a running application System shows
-  /// the light colors.
+  /// the light colors. Setting the scheme it has changes nothing.
   /// \param scheme Light, dark, or following the system.
   static void set_color_scheme(ColorScheme scheme);
   /// Which colors the application shows.
@@ -293,7 +294,7 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// system's colors: System by default, or as the environment variable
   /// NGUI_ACCENT_COLOR=system or look says; Custom with the color of
   /// set_accent_color(const gfx::Color&). The colors change at once. From any
-  /// thread, at any time.
+  /// thread, at any time; setting the accent it has changes nothing.
   /// \param accent Whose accent color: the system's, the look's, or the custom
   /// one.
   static void set_accent_color(AccentColor accent);
@@ -301,7 +302,7 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// (AccentColor::custom), light and dark, in every color scheme; a change of
   /// the system's accent or scheme keeps it. As the environment variable
   /// NGUI_ACCENT_COLOR=\#rrggbb. The colors change at once. From any thread, at
-  /// any time.
+  /// any time; the custom color it has already changes nothing.
   /// \param color The accent color; also selects AccentColor::custom.
   static void set_accent_color(const gfx::Color& color);
   /// Whose accent color the application shows.
@@ -315,9 +316,9 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// NewGUI: how the windows blend colors and interpolate gradients
   /// (specification 24.1): Encoded (gamma-naive, as Haiku's app_server) by
   /// default, or as the environment variable NGUI_BLENDING=encoded or linear
-  /// says. Every window draws anew; a backend without
+  /// says. Every window draws anew, on a change only; a backend without
   /// gfx::Caps::linear_blending stays encoded. Icons always blend in linear
-  /// light, as Haiku's.
+  /// light, as Haiku's. From any thread, at any time.
   /// \param blending Encoded or linear blending.
   static void set_blending(gfx::extension::Blending blending);
   /// How the windows blend.
@@ -327,8 +328,9 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// now on: Alt by default (as Haiku), or as the environment variable
   /// NGUI_COMMAND_KEY=alt or ctrl says. With Control, Ctrl and Alt swap their
   /// roles: Ctrl+C copies and Alt is Control. Menus show the key's symbol
-  /// beside their shortcuts. Without effect on macOS, whose keyboards have
-  /// their own Command key (Cmd, ⌘ in menus).
+  /// beside their shortcuts; on a change every window measures and draws its
+  /// views anew (NewGUI). Without effect on macOS, whose keyboards have
+  /// their own Command key (Cmd, ⌘ in menus). From any thread, at any time.
   /// \param key The key that acts as Command: Alt or Control.
   static void set_command_key(CommandKey key);
   /// Which key of a PC keyboard is Command.

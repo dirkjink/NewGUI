@@ -232,6 +232,62 @@ TEST(OutlineListViewTest, SubtreesAreWalkedAndRemoved) {
   text::TextSystem::set_default(nullptr);
 }
 
+TEST(OutlineListViewTest, ASubtreeComesBackWhole) {
+  // What is tested: The outline of add_kits() with Interface collapsed and
+  // selected: remove_subtree() of Interface, then add_list() of what it
+  // gave back at Interface's old place; remove_subtree() of nothing and of
+  // an item not in the outline.
+  // Success criteria: remove_subtree() gives back Interface, BView and
+  // BWindow in this order, at their levels (1, 2, 2), deselected; the
+  // outline keeps Kits, Support, Storage and Apps, nothing selected.
+  // add_list() puts the subtree back as it was. Nothing and a stranger
+  // give back an empty vector and change nothing.
+  // Why it matters: remove_item() destroys the subitems, while
+  // ColumnListView::remove_row() gives a row back with its subrows; moving
+  // a subtree needs the whole of it (API consistency finding 50).
+  //
+  // Given
+  widgets::OutlineListView list(gfx::Rect{0, 0, 150, 150}, "outline");
+  add_kits(list);
+  widgets::ListItem* interface = list.full_list_item_at(2);
+  list.collapse(interface);
+  list.select(list.index_of(interface));
+  widgets::StringItem stranger("stranger");
+
+  // When
+  std::vector<std::unique_ptr<widgets::ListItem>> subtree =
+      list.remove_subtree(interface);
+  const std::vector<std::string> after_removing = full(list);
+  const std::int32_t selection = list.current_selection();
+  std::vector<std::string> texts;
+  std::vector<std::uint32_t> levels;
+  bool any_selected = false;
+  for (const std::unique_ptr<widgets::ListItem>& item : subtree) {
+    texts.push_back(text_of(item.get()));
+    levels.push_back(item->outline_level());
+    any_selected = any_selected || item->is_selected();
+  }
+  const bool added = list.add_list(std::move(subtree), 2);
+  const std::vector<std::string> after_adding = full(list);
+  const bool nothing = list.remove_subtree(nullptr).empty();
+  const bool from_stranger = list.remove_subtree(&stranger).empty();
+
+  // Then
+  EXPECT_EQ(texts, (std::vector<std::string>{"Interface", "BView", "BWindow"}));
+  EXPECT_EQ(levels, (std::vector<std::uint32_t>{1, 2, 2}));
+  EXPECT_FALSE(any_selected);
+  EXPECT_EQ(after_removing,
+            (std::vector<std::string>{"Kits", "Support", "Storage", "Apps"}));
+  EXPECT_EQ(selection, -1);
+  EXPECT_TRUE(added);
+  EXPECT_EQ(after_adding,
+            (std::vector<std::string>{"Kits", "Support", "Interface", "BView",
+                                      "BWindow", "Storage", "Apps"}));
+  EXPECT_TRUE(nothing);
+  EXPECT_TRUE(from_stranger);
+  EXPECT_EQ(list.full_list_count_items(), 7);
+}
+
 TEST(OutlineListViewTest, CollapsingPassesTheSelectionUp) {
   // What is tested: In the outline of the first test, BView selected,
   // then Kits collapsed; an item of level 1 inserted at full list index
@@ -750,8 +806,9 @@ TEST(OutlineListViewTest, TheFullListGrowsAtItsEdgesAndRefusesStrangers) {
   //   full list selection without one; the superitem of a stranger; a
   //   stranger collapsed; the hidden Interface collapsed.
   // Success criteria: An empty outline has no first or last item and
-  //   reports its frame as preferred size. add_list() refuses nothing and
-  //   a list holding nothing, adding none of it, and inserts the items one
+  //   reports its frame as preferred size. add_list() of an empty list
+  //   succeeds, as ListView's does (API consistency finding 45), refuses a
+  //   list holding nothing, adding none of it, and inserts the items one
   //   after the other; add_item() refuses nothing and an index out of the
   //   full list, as ListView does (API consistency findings 29 and 33).
   //   Strangers and nothing are refused or not found; a stranger stays
@@ -815,7 +872,7 @@ TEST(OutlineListViewTest, TheFullListGrowsAtItsEdgesAndRefusesStrangers) {
   EXPECT_TRUE(was_empty);
   EXPECT_EQ(empty_width, 150);
   EXPECT_EQ(empty_height, 150);
-  EXPECT_FALSE(added_nothing);
+  EXPECT_TRUE(added_nothing);
   EXPECT_TRUE(added_two);
   EXPECT_TRUE(added_at);
   EXPECT_FALSE(added_with_null);

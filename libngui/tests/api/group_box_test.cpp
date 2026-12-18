@@ -73,9 +73,11 @@ class GroupRecordingLook : public StubLook {
 };
 
 void use_recording_look(Window& window) {
-  static const bool registered = look::LookRegistry::get_default().add(
-      "group box recording",
-      [] { return std::make_shared<const GroupRecordingLook>(); });
+  static const bool registered =
+      look::LookRegistry::get_default()
+          .add("group box recording",
+               [] { return std::make_shared<const GroupRecordingLook>(); })
+          .has_value();
   (void)registered;
   ASSERT_TRUE(window.set_control_look("group box recording").has_value());
 }
@@ -153,12 +155,13 @@ TEST(GroupBoxTest, ThinBoxesAreSeparators) {
 TEST(GroupBoxTest, ANewBorderChangesTheInsets) {
   // What is tested: A box around a child for a layout (minimum 50 × 20)
   //   made with the child: set to the fancy border it has; to no border;
-  //   to plain; its border; its accessible info into nothing; with the
-  //   label view set to nothing.
+  //   to plain; its border; its accessible info into nothing; with a label
+  //   view set, then nothing.
   // Success criteria: The same border changes nothing. Without a border
   //   the box adds nothing to the child's sizes and the inner frame is the
-  //   bounds; plain adds 1 on each side. Setting no label view leaves the
-  //   box without one.
+  //   bounds; plain adds 1 on each side. Setting a label view gives back
+  //   nothing, setting no label view gives that one back (API consistency
+  //   finding 49; Haiku deleted it) and leaves the box without one.
   // Why it matters: Haiku's BBox::SetBorder() changes the room its child
   //   gets.
   //
@@ -176,9 +179,15 @@ TEST(GroupBoxTest, ANewBorderChangesTheInsets) {
   const gfx::Size plain = box.min_size();
   const BorderStyle border = box.border();
   box.get_accessible_info(nullptr);
-  box.set_label(std::unique_ptr<View>());
+  const bool nothing_before =
+      box.set_label(std::make_unique<View>("label")) == nullptr;
+  const std::unique_ptr<View> label = box.set_label(std::unique_ptr<View>());
 
   // Then
+  EXPECT_TRUE(nothing_before);
+  ASSERT_NE(label, nullptr);
+  EXPECT_EQ(label->name(), "label");
+  EXPECT_EQ(label->parent(), nullptr);
   EXPECT_EQ(fancy, (gfx::Size{56, 26}));
   EXPECT_EQ(none, (gfx::Size{50, 20}));
   EXPECT_EQ(none_inner, (gfx::Rect{0, 0, 100, 60}));
@@ -206,7 +215,7 @@ TEST(GroupBoxTest, ALayoutOfItsOwnDecidesTheSizes) {
   Window window({0, 0, 300, 300}, "boxes");
   auto* box = dynamic_cast<widgets::GroupBox*>(
       window.add_child(std::make_unique<widgets::GroupBox>("box")));
-  box->set_label(
+  (void)box->set_label(
       std::make_unique<widgets::CheckBox>("enable", "Enable", nullptr));
   box->set_layout(
       std::make_unique<layout::GroupLayout>(layout::Orientation::vertical));

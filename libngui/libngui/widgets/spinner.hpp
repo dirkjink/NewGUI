@@ -21,11 +21,12 @@ namespace ngui::widgets {
 
 /// A spinner for an int32 value (Haiku's BSpinner, a private class there):
 /// steps of 1 within min_value() and max_value() (all of int32 by default), the
-/// text right-aligned, only digits and "-" typed. Every change of the value
-/// invokes it.
+/// text right-aligned, only digits and "-" typed. A change by the user (a
+/// step, typed text) invokes it.
 ///
 /// Differences to Haiku: the scripting properties "MinValue" and "MaxValue" are
-/// answered (Haiku only listed them); no archiving.
+/// answered (Haiku only listed them); no archiving. set_value() and the range
+/// setters do not invoke (ADR-140; Haiku's SetValue() did).
 class LIBNGUI_EXPORT Spinner : public AbstractSpinner {
  public:
   /// A spinner at \a frame that sends \a message.
@@ -50,9 +51,9 @@ class LIBNGUI_EXPORT Spinner : public AbstractSpinner {
           std::unique_ptr<Message> message,
           ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
 
-  /// The value plus 1.
+  /// The value plus 1, as the user's step: invokes if it changed.
   void increment() override;
-  /// The value minus 1.
+  /// The value minus 1, as the user's step: invokes if it changed.
   void decrement() override;
 
   /// "suite/vnd.Haiku-intenger-spinner" (sic) and the abstract spinner's.
@@ -104,12 +105,13 @@ class LIBNGUI_EXPORT Spinner : public AbstractSpinner {
   /// \param max The new upper limit, inclusive; not below \a min.
   virtual void set_range(std::int32_t min, std::int32_t max);
 
-  /// Clipped to the range; shows it, enables the buttons that can still step,
-  /// and invokes if it changed.
+  /// Clipped to the range; shows it and enables the buttons that can still
+  /// step. Does not invoke (NewGUI, ADR-140: Haiku invoked if it changed).
   /// \param value The new value; clipped to min_value() and max_value().
   void set_value(std::int32_t value) override;
-  /// The text as a decimal number, read as atol() reads it; NewGUI: text that
-  /// does not start with a number keeps the value (atol() gave 0).
+  /// The text as a decimal number, read as atol() reads it, as the user's
+  /// input: invokes if the value changed. NewGUI: text that does not start
+  /// with a number keeps the value (atol() gave 0).
   void set_value_from_text() override;
 
   // Accessibility
@@ -119,6 +121,10 @@ class LIBNGUI_EXPORT Spinner : public AbstractSpinner {
 
  private:
   void init_object();
+  // set_value() and invoke() if the value changed
+  void set_value_by_user(std::int32_t value);
+  // set_value()'s work; true if the value changed
+  bool update_value(std::int32_t value);
 
   std::int32_t min_value_ = 0;
   std::int32_t max_value_ = 0;

@@ -57,12 +57,12 @@ gfx::extension::Caps with_radial_gradients() {
 // A registry with "be", "plain" (C2) and "fancy" (Extended, radial
 // gradients), on a backend with the core profile only.
 void fill(look::LookRegistry& registry) {
-  registry.add("be", look::create_be_look);
-  registry.add("plain", [] {
+  (void)registry.add("be", look::create_be_look);
+  (void)registry.add("plain", [] {
     return std::make_shared<const TestLook>("plain",
                                             look::ConformanceLevel::c2);
   });
-  registry.add("fancy", [] {
+  (void)registry.add("fancy", [] {
     return std::make_shared<const TestLook>(
         "fancy", look::ConformanceLevel::extended, with_radial_gradients());
   });
@@ -109,7 +109,9 @@ TEST(LookRegistryTest, CompatibilityFollowsRuleL9) {
 TEST(LookRegistryTest, RegistrationKeepsOrderAndRejectsDuplicates) {
   // What is tested: add() with new, duplicate and empty ids and an
   // empty factory; ids().
-  // Success criteria: Only the new ids are accepted, in their order.
+  // Success criteria: Only the new ids are accepted, in their order; a
+  // duplicate is already_exists, an empty id or factory invalid_argument
+  // (API consistency finding 56).
   // Why it matters: The id is the stable key of the setting
   // ngui.controlLook; two looks with one id would make it ambiguous.
   //
@@ -117,12 +119,17 @@ TEST(LookRegistryTest, RegistrationKeepsOrderAndRejectsDuplicates) {
   look::LookRegistry registry;
 
   // When / Then
-  EXPECT_TRUE(registry.add("be", look::create_be_look));
-  EXPECT_TRUE(registry.add(
-      "stub", [] { return std::make_shared<const test::StubLook>(); }));
-  EXPECT_FALSE(registry.add("be", look::create_be_look));
-  EXPECT_FALSE(registry.add("", look::create_be_look));
-  EXPECT_FALSE(registry.add("none", nullptr));
+  EXPECT_TRUE(registry.add("be", look::create_be_look).has_value());
+  EXPECT_TRUE(
+      registry
+          .add("stub", [] { return std::make_shared<const test::StubLook>(); })
+          .has_value());
+  EXPECT_EQ(registry.add("be", look::create_be_look).error().code,
+            ErrorCode::already_exists);
+  EXPECT_EQ(registry.add("", look::create_be_look).error().code,
+            ErrorCode::invalid_argument);
+  EXPECT_EQ(registry.add("none", nullptr).error().code,
+            ErrorCode::invalid_argument);
   EXPECT_EQ(registry.ids(), (std::vector<std::string>{"be", "stub"}));
   EXPECT_EQ(registry.current(), nullptr);
 }
@@ -144,14 +151,14 @@ TEST(LookRegistryTest, SetCurrentRefusesIncompatibleLooks) {
   look::LookRegistry registry;
   fill(registry);
   int made = 0;
-  registry.add("counted", [&made] {
+  (void)registry.add("counted", [&made] {
     made++;
     return std::make_shared<const TestLook>("counted",
                                             look::ConformanceLevel::c1);
   });
-  registry.add("failing",
-               [] { return std::shared_ptr<const look::ControlLook>(); });
-  registry.add("liar", [] {
+  (void)registry.add("failing",
+                     [] { return std::shared_ptr<const look::ControlLook>(); });
+  (void)registry.add("liar", [] {
     return std::make_shared<const TestLook>("other",
                                             look::ConformanceLevel::c1);
   });

@@ -191,7 +191,7 @@ TEST(SvgExportTest, EveryOperationHasItsElement) {
 
   // When
   const auto svg = export_svg(*list, list->bounds(), {.pretty = true}, &text);
-  ImageRegistry::get_default().release(image);
+  (void)ImageRegistry::get_default().release(image);
 
   // Then
   ASSERT_TRUE(svg.has_value()) << svg.error().message;
@@ -724,7 +724,7 @@ TEST(SvgExportTest, ImagesWithoutPixelsAreLeftOutOrEmpty) {
   // When
   const auto svg =
       export_svg(*list, list->bounds(), {.embed_images = false}, &text);
-  ImageRegistry::get_default().release(image);
+  (void)ImageRegistry::get_default().release(image);
 
   // Then
   ASSERT_TRUE(svg.has_value()) << svg.error().message;
