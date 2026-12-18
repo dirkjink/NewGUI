@@ -12,6 +12,8 @@
 #include <cstdint>
 #include <expected>
 #include <memory>
+#include <optional>
+#include <string>
 #include <string_view>
 
 #include <libngui/app_defs.hpp>
@@ -69,18 +71,31 @@ class LIBNGUI_EXPORT OptionControl : public Control {
   /// \return Nothing on success; the error of add_option_at() otherwise.
   [[nodiscard]] std::expected<void, Error> add_option(std::string_view name,
                                                       std::int32_t value);
-  /// The option at \a index; false if there is none.
+  /// An option: the name shown and the value the control takes.
+  struct Option {
+    std::string name;  ///< The option's name, shown to the user.
+    /// The value the control takes when it is chosen; std::nullopt for an
+    /// entry a program added without one, which is no option to choose.
+    std::optional<std::int32_t> value;
+
+    /// Same name and value.
+    /// \param other The option to compare with.
+    /// \return true if name and value are equal.
+    bool operator==(const Option& other) const = default;
+  };
+
+  /// The option at \a index (Haiku's GetOptionAt()).
   /// \param index The option's index, from 0.
-  /// \param name Receives the option's name, valid until the option changes;
-  /// may be nullptr.
-  /// \param value Receives the option's value; may be nullptr.
-  /// \return true if there is an option at \a index, false otherwise (then
-  /// nothing is written).
-  virtual bool get_option_at(std::int32_t index, std::string_view* name,
-                             std::int32_t* value) = 0;
+  /// \return The option; std::nullopt if there is none (NewGUI: a bool and
+  /// out-parameters before, API consistency finding 59).
+  [[nodiscard]] virtual std::optional<Option> option_at(
+      std::int32_t index) const = 0;
   /// Removes the option at \a index.
-  /// \param index The option's index, from 0; nothing happens if there is none.
-  virtual void remove_option_at(std::int32_t index) = 0;
+  /// \param index The option's index, from 0.
+  /// \return Nothing on success; ErrorCode::out_of_range if there is no option
+  /// at \a index (NewGUI: ignored before, API consistency finding 59).
+  [[nodiscard]] virtual std::expected<void, Error> remove_option_at(
+      std::int32_t index) = 0;
   /// How many options there are.
   /// \return The number of options; 0 for none.
   [[nodiscard]] virtual std::int32_t count_options() const = 0;

@@ -134,7 +134,7 @@ void CompatView::set_font(const Font* font) {
 }
 
 void CompatView::set_font(const Font* font, text::FontModeFlags /* mask*/) {
-  // the ported code passes a font it took from get_font()
+  // the ported code passes a font it took from font()
   set_font(font);
 }
 
@@ -144,11 +144,7 @@ void CompatView::set_blending_mode(SourceAlpha /* source*/,
   // B_CONSTANT_ALPHA with B_ALPHA_OVERLAY, as the looks use it.
 }
 
-void CompatView::get_font(Font* font) const {
-  if (font != nullptr) {
-    *font = state_.font;
-  }
-}
+Font CompatView::font() const { return state_.font; }
 
 CompatViewFlags CompatView::flags() const { return flags_; }
 

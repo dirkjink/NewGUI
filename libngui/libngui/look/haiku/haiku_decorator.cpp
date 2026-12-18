@@ -445,7 +445,7 @@ void HaikuDecorator::draw_title(CompatView& view, Tab* tab, Rect /* rect*/) {
 
   // figure out position of text
   compat::FontHeight font_height{};
-  font_.get_height(&font_height);
+  font_height = font_.height();
 
   Point title_pos;
   title_pos.x = close_rect.is_valid() ? close_rect.right + tab->text_offset

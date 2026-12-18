@@ -123,15 +123,15 @@ std::expected<void, Error> after_press(std::expected<void, Error> sent) {
 
 TestEnvironment::TestEnvironment() {
   Clock::set_default(&clock_);
-  locale::LocaleRoster::get_default()->set_preferred_languages({"en"});
-  locale::LocaleRoster::get_default()->set_catalog(nullptr);
+  locale::LocaleRoster::get_default().set_preferred_languages({"en"});
+  locale::LocaleRoster::get_default().set_catalog(nullptr);
   // Haiku's light colors, whatever the system or the environment chose
   Application::set_color_scheme(ColorScheme::light);
 }
 
 TestEnvironment::~TestEnvironment() {
   Clock::set_default(nullptr);
-  locale::LocaleRoster::get_default()->set_preferred_languages({});
+  locale::LocaleRoster::get_default().set_preferred_languages({});
   Application::set_color_scheme(ColorScheme::system);
   Application::set_accent_color(AccentColor::system);
 }

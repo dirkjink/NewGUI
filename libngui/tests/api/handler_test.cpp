@@ -46,7 +46,7 @@ class Accepting : public Handler {
 class AcceptingLooper : public Looper {
  public:
   AcceptingLooper() : Looper("accepting looper") { add_handler(&handler_); }
-  ~AcceptingLooper() override { remove_handler(&handler_); }
+  ~AcceptingLooper() override { (void)remove_handler(&handler_); }
   AcceptingLooper(const AcceptingLooper&) = delete;
   AcceptingLooper& operator=(const AcceptingLooper&) = delete;
   AcceptingLooper(AcceptingLooper&&) = delete;

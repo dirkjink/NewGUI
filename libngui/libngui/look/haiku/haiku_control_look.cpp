@@ -697,7 +697,7 @@ void HaikuControlLook::draw_check_box(CompatView* view, Rect& rect,
     view->set_high_color(mark_color);
 
     Font font;
-    view->get_font(&font);
+    font = view->font();
     const float inset = std::max(2.0F, roundf(font.size() / 6));
     rect.inset_by(inset, inset);
 
@@ -790,7 +790,7 @@ void HaikuControlLook::draw_radio_button(CompatView* view, Rect& rect,
   if (radio_button_and_check_box_mark_color(base, mark_color, flags)) {
     view->set_high_color(mark_color);
     Font font;
-    view->get_font(&font);
+    font = view->font();
     const float inset = roundf(font.size() / 4);
     rect.inset_by(inset, inset);
     view->fill_ellipse(rect);
@@ -2394,7 +2394,7 @@ void HaikuControlLook::draw_label(CompatView* view, const char* label,
     // settings of the current workspace, cached in a mutable member)
     {
       Font font;
-      view->get_font(&font);
+      font = view->font();
 
       view->set_drawing_mode(DrawingMode::alpha);
       view->set_blending_mode(SourceAlpha::constant, AlphaFunction::overlay);
@@ -2487,14 +2487,14 @@ void HaikuControlLook::draw_label(CompatView* view, const char* label,
   String truncated_label(label);
 
   Font font;
-  view->get_font(&font);
+  font = view->font();
 
-  font.truncate_string(&truncated_label, text::TruncationMode::end,
-                       available_width);
+  truncated_label = String(font.truncate_string(
+      truncated_label, text::TruncationMode::end, available_width));
   width += ceilf(font.string_width(truncated_label.c_string()));
 
   FontHeight font_height{};
-  font.get_height(&font_height);
+  font_height = font.height();
   const float text_height =
       ceilf(font_height.ascent) + ceilf(font_height.descent);
   height = std::max(height, text_height);

@@ -14,6 +14,7 @@
 #include <string_view>
 
 #include <libngui/export.hpp>
+#include <libngui/gfx/insets.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/view.hpp>
@@ -60,12 +61,10 @@ class LIBNGUI_EXPORT SplitView : public View {
   /// The insets (pixels or spacing constants).
   /// \param insets All four insets, in logical pixels or a spacing constant.
   void set_insets(float insets);
-  /// The insets, constants resolved; each pointer may be nullptr.
-  /// \param left Receives the left inset in logical pixels; may be nullptr.
-  /// \param top Receives the top inset in logical pixels; may be nullptr.
-  /// \param right Receives the right inset in logical pixels; may be nullptr.
-  /// \param bottom Receives the bottom inset in logical pixels; may be nullptr.
-  void get_insets(float* left, float* top, float* right, float* bottom) const;
+  /// The insets, spacing constants resolved (NewGUI: returned, get_insets()
+  /// wrote them into four out-parameters before, API consistency finding 71).
+  /// \return The insets, in logical pixels.
+  [[nodiscard]] gfx::Insets insets() const;
 
   /// The space on both sides of a splitter.
   /// \return The spacing in logical pixels, constants resolved.
@@ -141,33 +140,34 @@ class LIBNGUI_EXPORT SplitView : public View {
   /// \param collapsed true hides the item, false shows it.
   void set_item_collapsed(std::int32_t index, bool collapsed);
 
-  using View::add_child;
-  /// Adds \a child at the end with \a weight.
+  /// Adds \a child at the end with \a weight, as GroupLayout::add_view() does
+  /// (NewGUI: add_child() before, which View::add_child() hid and which
+  /// returned a View* there; API consistency finding 70).
   /// \param child The view to add; this view takes ownership.
   /// \param weight Its share of the extra space.
   /// \return The new item, owned by the layout; nullptr if it was not added.
-  LayoutItem* add_child(std::unique_ptr<View> child, float weight);
+  LayoutItem* add_view(std::unique_ptr<View> child, float weight);
   /// Adds \a child at \a index with \a weight.
   /// \param index Where to insert it, from 0 to the number of items; out of
   /// range refuses it (then \a child is destroyed).
   /// \param child The view to add; this view takes ownership.
   /// \param weight Its share of the extra space.
   /// \return The new item, owned by the layout; nullptr if it was not added.
-  LayoutItem* add_child(std::int32_t index, std::unique_ptr<View> child,
-                        float weight);
+  LayoutItem* add_view(std::int32_t index, std::unique_ptr<View> child,
+                       float weight);
   /// Adds \a child at the end with \a weight.
   /// \param child The item to add; the layout takes ownership.
   /// \param weight Its share of the extra space.
   /// \return The item, owned by the layout; nullptr if it was not added.
-  LayoutItem* add_child(std::unique_ptr<LayoutItem> child, float weight);
+  LayoutItem* add_item(std::unique_ptr<LayoutItem> child, float weight);
   /// Adds \a child at \a index with \a weight.
   /// \param index Where to insert it, from 0 to the number of items; out of
   /// range refuses it (then \a child is destroyed).
   /// \param child The item to add; the layout takes ownership.
   /// \param weight Its share of the extra space.
   /// \return The item, owned by the layout; nullptr if it was not added.
-  LayoutItem* add_child(std::int32_t index, std::unique_ptr<LayoutItem> child,
-                        float weight);
+  LayoutItem* add_item(std::int32_t index, std::unique_ptr<LayoutItem> child,
+                       float weight);
 
   /// Takes its parent's view color.
   void attached_to_window() override;

@@ -37,6 +37,10 @@ enum class MenuLayout : std::uint8_t {
   in_matrix   ///< B_ITEMS_IN_MATRIX: where they are put.
 };
 
+/// Compares two menu items for Menu::sort_items(): less than 0 if the first
+/// comes first, as strcmp().
+using MenuItemCompare = std::function<int(const MenuItem*, const MenuItem*)>;
+
 /// A list of menu items (Haiku's BMenu): in a column, in a row or at given
 /// frames; with check marks (one of them in radio mode), shortcuts, triggers
 /// and submenus. It sizes itself to its items.
@@ -337,8 +341,9 @@ class LIBNGUI_EXPORT Menu : public View {
 
   /// Sorts the items, keeping equal ones in order.
   /// \param compare Negative if the first item comes before the second, as
-  /// strcmp().
-  void sort_items(int (*compare)(const MenuItem*, const MenuItem*));
+  /// strcmp(); any callable (NewGUI: a function pointer before, API
+  /// consistency finding 71).
+  void sort_items(const MenuItemCompare& compare);
   /// Swaps two items.
   /// \param index_a The index of one item, from 0.
   /// \param index_b The index of the other, from 0.

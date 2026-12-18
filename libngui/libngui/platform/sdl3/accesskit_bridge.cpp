@@ -239,8 +239,8 @@ void set_numbers(accesskit_node* made,
   if (info.step.has_value()) {
     accesskit_node_set_numeric_value_step(made, *info.step);
   }
-  if (info.level > 0) {
-    accesskit_node_set_level(made, static_cast<std::size_t>(info.level));
+  if (info.level.has_value() && *info.level > 0) {
+    accesskit_node_set_level(made, static_cast<std::size_t>(*info.level));
   }
   // tables
   const auto count = [](std::int32_t value) {

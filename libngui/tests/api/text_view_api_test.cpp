@@ -413,7 +413,10 @@ TEST(TextViewApiTest, SettingsReportWhatWasSet) {
   float top = 0;
   float right = 0;
   float bottom = 0;
-  view.get_insets(&left, &top, &right, &bottom);
+  left = view.insets().left;
+  top = view.insets().top;
+  right = view.insets().right;
+  bottom = view.insets().bottom;
 
   // When
   view.set_tab_width(40);
@@ -567,7 +570,7 @@ TEST(TextViewApiTest, KeysOutsideTheTextChangeNothing) {
 TEST(TextViewApiTest, TheTextRectAndInsetsAreKeptAsGiven) {
   // What is tested: set_text_rect() with the rect it has; with one that
   //   reaches beyond the bounds at the top left; set_insets(), then
-  //   set_text_rect() again; get_insets() asking for one value at a time;
+  //   set_text_rect() again; insets() taken one value at a time;
   //   set_insets() changing only the bottom; set_text_rect() of a view that
   //   does not wrap.
   // Success criteria: The same rect changes nothing. A rect beyond the
@@ -589,16 +592,16 @@ TEST(TextViewApiTest, TheTextRectAndInsetsAreKeptAsGiven) {
   const gfx::Rect same = view.text_rect();
   view.set_text_rect({-5, -5, 190, 90});
   float left = -1;
-  view.get_insets(&left, nullptr, nullptr, nullptr);
+  left = view.insets().left;
   float top = -1;
-  view.get_insets(nullptr, &top, nullptr, nullptr);
+  top = view.insets().top;
   view.set_insets(4, 4, 4, 4);
   view.set_insets(4, 4, 4, 6);
   view.set_text_rect({20, 20, 180, 80});
   float right = -1;
-  view.get_insets(nullptr, nullptr, &right, nullptr);
+  right = view.insets().right;
   float bottom = -1;
-  view.get_insets(nullptr, nullptr, nullptr, &bottom);
+  bottom = view.insets().bottom;
   const gfx::Rect inset = view.text_rect();
   view.set_word_wrap(false);
   view.set_text_rect({30, 30, 100, 60});
@@ -919,7 +922,10 @@ TEST(TextViewApiTest, AReadOnlyViewOnADarkBackgroundIsLightened) {
   float top = -1;
   float right = -1;
   float bottom = -1;
-  view.get_insets(&left, &top, &right, &bottom);
+  left = view.insets().left;
+  top = view.insets().top;
+  right = view.insets().right;
+  bottom = view.insets().bottom;
   view.set_insets(left, top, right, bottom);
   look::Palette::set_current(look::Palette::get_default());
 
@@ -1070,7 +1076,10 @@ TEST(TextViewApiTest, ErasingAroundTheSelectionKeepsWhatIsLeftOfIt) {
   float top = 0;
   float right = 0;
   float bottom = 0;
-  view.get_insets(&left, &top, &right, &bottom);
+  left = view.insets().left;
+  top = view.insets().top;
+  right = view.insets().right;
+  bottom = view.insets().bottom;
   view.set_text_color(red);
   view.set_text_color(look::ColorRole::document_text);
   view.set_text_color(look::ColorRole::document_text);
@@ -1117,7 +1126,10 @@ TEST(TextViewApiTest, AViewThatCannotBeUsedHasNoPaddingAndTinyViewsGrow) {
   float top = -1;
   float right = -1;
   float bottom = -1;
-  view.get_insets(&left, &top, &right, &bottom);
+  left = view.insets().left;
+  top = view.insets().top;
+  right = view.insets().right;
+  bottom = view.insets().bottom;
   float width = 0;
   float height = 0;
   tiny.get_preferred_size(&width, &height);

@@ -1004,7 +1004,7 @@ void ListView::selection_changed() {
   // Hook method to be implemented by subclasses
 }
 
-void ListView::sort_items(int (*compare)(const ListItem*, const ListItem*)) {
+void ListView::sort_items(const ListItemCompare& compare) {
   if (deselect_all_except(-1, -1)) {
     notify_selection();
   }

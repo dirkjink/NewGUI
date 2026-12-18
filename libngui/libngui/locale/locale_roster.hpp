@@ -10,6 +10,7 @@
 /// \brief LocaleRoster: the user's languages and the application's catalog.
 
 #include <expected>
+#include <filesystem>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -41,8 +42,10 @@ namespace ngui::locale {
 class LIBNGUI_EXPORT LocaleRoster {
  public:
   /// The roster of the process.
-  /// \return The roster; never nullptr and never destroyed.
-  static LocaleRoster* get_default();
+  /// \return The roster; never destroyed (NewGUI: a reference, as the
+  /// registries and TextSystem::get_default() give theirs; a pointer that was
+  /// never nullptr before, API consistency finding 69).
+  static LocaleRoster& get_default();
 
   /// The user's languages, the most preferred first (see the class), or those
   /// set.
@@ -72,19 +75,21 @@ class LIBNGUI_EXPORT LocaleRoster {
   /// texts are English). not_found, and no catalog, if
   /// none is there.
   /// \param domain The catalog's name, the file name without ".mo".
-  /// \param directories The directories to search, in order, as UTF-8 paths;
-  /// empty for catalog_directories().
+  /// \param directories The directories to search, in order; empty for
+  /// catalog_directories() (NewGUI: std::filesystem::path, as every path of
+  /// the toolkit; UTF-8 strings before, API consistency finding 69).
   /// \return Nothing if a catalog was set (or none is needed for English);
   /// ErrorCode::not_found if no preferred language has a catalog, and then the
   /// catalog is unset.
   [[nodiscard]] std::expected<void, Error> load_catalog(
-      std::string_view domain, std::vector<std::string> directories = {});
+      std::string_view domain,
+      std::vector<std::filesystem::path> directories = {});
 
   /// Where load_catalog() looks by default: "locale" beside the executable and
   /// "../share/locale" from it.
-  /// \return The two directories as UTF-8 paths; empty if the executable's
-  /// directory is unknown.
-  static std::vector<std::string> catalog_directories();
+  /// \return The two directories; empty if the executable's directory is
+  /// unknown.
+  static std::vector<std::filesystem::path> catalog_directories();
 
  private:
   LocaleRoster() = default;

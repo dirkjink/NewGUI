@@ -187,8 +187,8 @@ class TextWindow : public Window {
     if (count_popups() > 0) {
       (void)reply.add_rect("popup", popup_at(0)->frame());
     }
-    float height = 0;
-    const gfx::Point caret = text_->point_at(5, &height);
+    const gfx::Point caret = text_->point_at(5);
+    const float height = text_->caret_height(5);
     (void)reply.add_point(
         "below", text_->convert_to_screen({caret.x, caret.y + height}));
     (void)message->send_reply(reply);

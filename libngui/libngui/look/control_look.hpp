@@ -20,6 +20,7 @@
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/insets.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
@@ -127,23 +128,9 @@ enum class KnobStyle : std::uint8_t {
   lines  ///< B_KNOB_LINES
 };
 
-/// Distances from the four sides of a rectangle, in logical pixels.
-struct Insets {
-  float left;    ///< From the left side.
-  float top;     ///< From the top side.
-  float right;   ///< From the right side.
-  float bottom;  ///< From the bottom side.
-
-  /// All four equal.
-  /// \param other The insets to compare with.
-  /// \return true if all four distances are equal.
-  constexpr bool operator==(const Insets& other) const = default;
-  /// Side-wise sum.
-  /// \param other The insets to add.
-  /// \return The insets whose distances are the sums of those of both, side by
-  /// side.
-  constexpr Insets operator+(const Insets& other) const;
-};
+/// Distances from the four sides of a rectangle, in logical pixels (in gfx
+/// since API consistency finding 71, which the layouts give back too).
+using Insets = gfx::Insets;
 
 /// The conformance a look needs from the backend (specification 21.4).
 enum class ConformanceLevel : std::uint8_t {
@@ -1777,12 +1764,5 @@ class LIBNGUI_EXPORT ControlLook {
   [[nodiscard]] virtual Insets mark_focus_insets(
       const text::TextSystem& text) const;
 };
-
-constexpr Insets Insets::operator+(const Insets& other) const {
-  return {.left = left + other.left,
-          .top = top + other.top,
-          .right = right + other.right,
-          .bottom = bottom + other.bottom};
-}
 
 }  // namespace ngui::look

@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cassert>
 #include <chrono>
 #include <functional>
 #include <mutex>
@@ -154,6 +155,7 @@ std::optional<Clock::Time> ManualClock::next_timer() const {
 }
 
 void ManualClock::advance(Time duration) {
+  assert(duration >= Time::zero() && "ManualClock::advance(): negative");
   std::unique_lock lock(lock_);
   const Time end = now_ + std::max(duration, Time::zero());
   while (!timers_.empty() && timers_.begin()->first <= end) {

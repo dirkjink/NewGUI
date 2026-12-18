@@ -413,10 +413,12 @@ TEST(ViewTest, GeometryIsHalfOpen) {
 
 TEST(ViewTest, WithoutAWindowConversionsStopAtTheRoot) {
   // What is tested: A root view at (10, 20) without a window and a child at
-  // (5, 5) in it; the child's point (1, 1) converted to the window and the
-  // screen and back.
-  // Success criteria: Both give (6, 6), the point in the root view's
-  // coordinates, and convert back to (1, 1).
+  // (5, 5) in it; the child's point (1, 1) and rectangle (1, 1, 3, 4)
+  // converted to the window and the screen and back.
+  // Success criteria: Both give (6, 6) and (6, 6, 8, 9), in the root
+  // view's coordinates, and convert back; the rectangles as the points
+  // (API consistency finding 70: View had no rectangle versions of
+  // convert_from_window() and of the screen conversions).
   // Why it matters: The documentation promised the root view's coordinates,
   // as Haiku's ConvertToScreen() gave; the frame of the root was added
   // anyway (API consistency finding 20).
@@ -429,12 +431,19 @@ TEST(ViewTest, WithoutAWindowConversionsStopAtTheRoot) {
   // When
   const gfx::Point in_window = child->convert_to_window(gfx::Point{1, 1});
   const gfx::Point on_screen = child->convert_to_screen(gfx::Point{1, 1});
+  const gfx::Rect rect{1, 1, 3, 4};
+  const gfx::Rect rect_in_window = child->convert_to_window(rect);
+  const gfx::Rect rect_on_screen = child->convert_to_screen(rect);
 
   // Then
   EXPECT_EQ(in_window, (gfx::Point{6, 6}));
   EXPECT_EQ(on_screen, (gfx::Point{6, 6}));
   EXPECT_EQ(child->convert_from_window(in_window), (gfx::Point{1, 1}));
   EXPECT_EQ(child->convert_from_screen(on_screen), (gfx::Point{1, 1}));
+  EXPECT_EQ(rect_in_window, (gfx::Rect{6, 6, 8, 9}));
+  EXPECT_EQ(rect_on_screen, (gfx::Rect{6, 6, 8, 9}));
+  EXPECT_EQ(child->convert_from_window(rect_in_window), rect);
+  EXPECT_EQ(child->convert_from_screen(rect_on_screen), rect);
 }
 
 TEST(ViewTest, TheSizeStopsAtZero) {

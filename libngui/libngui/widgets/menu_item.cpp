@@ -169,7 +169,7 @@ MenuItem::~MenuItem() {
   }
   // NewGUI: an item destroyed while installed takes its shortcut along.
   if (shortcut_ != 0 && window_ != nullptr) {
-    window_->remove_shortcut(shortcut_, modifiers_);
+    (void)window_->remove_shortcut(shortcut_, modifiers_);
   }
 }
 
@@ -240,7 +240,7 @@ void MenuItem::set_trigger(char trigger) {
 
 void MenuItem::set_shortcut(std::uint32_t shortcut, ModifierFlags modifiers) {
   if (shortcut_ != 0 && window_ != nullptr) {
-    window_->remove_shortcut(shortcut_, modifiers_);
+    (void)window_->remove_shortcut(shortcut_, modifiers_);
   }
 
   if (shortcut != 0 && window_ != nullptr) {
@@ -488,7 +488,7 @@ void MenuItem::uninstall() {
   }
 
   if (shortcut_ != 0 && window_ != nullptr) {
-    window_->remove_shortcut(shortcut_, modifiers_);
+    (void)window_->remove_shortcut(shortcut_, modifiers_);
   }
 
   window_ = nullptr;
@@ -679,7 +679,7 @@ void SeparatorItem::get_content_size(float* width, float* height) {
       // the menu's font size, as Haiku's
       text::Font font = text::Font::plain();
       if (menu() != nullptr) {
-        menu()->get_font(&font);
+        font = menu()->font();
       }
       const float line_height = std::floor((font.size() * 0.8F) / 2) * 2;
       *height = std::max(4.0F, line_height);

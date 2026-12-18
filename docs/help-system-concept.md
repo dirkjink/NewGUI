@@ -3442,7 +3442,7 @@ path is `<directory>/<language>/<domain>.nguihelp`, in gettext's language form. 
 puts packages in the build tree and in an installation ([section 8.5](#85-cmake-integration)). GNOME installs Mallard
 help in a similar layout, `share/help/<language>/<application>` *(not verified)*.
 
-**Which language.** `install()` passes `LocaleRoster::get_default()->preferred_languages()`: `NGUI_LANGUAGE`, then
+**Which language.** `install()` passes `LocaleRoster::get_default().preferred_languages()`: `NGUI_LANGUAGE`, then
 gettext's variables, each language followed by its language alone ([`locale/locale_roster.hpp:28-33`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/locale/locale_roster.hpp#L28-L33)). `load_help_set()`
 takes the first language in which the application's domain has a package; plugins' domains come in the same language if
 they have it, otherwise in their source language. `x-pseudo`, the pseudo-localization of the catalogs, has no help

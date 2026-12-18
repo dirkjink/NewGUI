@@ -739,11 +739,11 @@ TEST(LayoutUtilsTest, ArithmeticAlignmentAndDumps) {
 TEST(TwoDimensionalLayoutTest, AligningAgainAndInsetsByParts) {
   // What is tested: A grid aligned with nothing, with itself, then with
   // another grid twice in the same orientation, and the other grid
-  // aligned back; get_insets() with only some of its pointers;
+  // aligned back; insets() taken in parts;
   // get_height_for_width() of a grid without such items.
   // Success criteria: Nothing and itself change nothing; aligning again
   // or back keeps the columns shared: both grids' first columns are
-  // equally wide. The insets asked for are given, the others left alone.
+  // equally wide. The insets are those set.
   // Without items of height for width the values stay as they were.
   // Why it matters: Windows align their boxes from several places; doing
   // it twice must not tear the shared columns apart.
@@ -782,7 +782,8 @@ TEST(TwoDimensionalLayoutTest, AligningAgainAndInsetsByParts) {
   first_grid->align_layout_with(second_grid, layout::Orientation::horizontal);
   first.layout(false);
   second.layout(false);
-  first_grid->get_insets(&left, nullptr, nullptr, &bottom);
+  left = first_grid->insets().left;
+  bottom = first_grid->insets().bottom;
   second_grid->get_height_for_width(100, &min, &max, &preferred);
 
   // Then

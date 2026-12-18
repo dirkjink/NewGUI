@@ -29,7 +29,8 @@ using namespace std::chrono_literals;
 
 TEST(InvokerTest, InvokeSendsItsMessageToItsTarget) {
   // What is tested: An invoker with message 10 aimed at a handler, a
-  // reply handler, invoke() without and with an explicit message, and an
+  // reply handler (set as a handler, then as a messenger, API consistency
+  // finding 62), invoke() without and with an explicit message, and an
   // invoker without a message.
   // Success criteria: invoke() sends a copy of its own message, or the
   // given one; the reply of the target reaches the reply handler; without
@@ -54,6 +55,9 @@ TEST(InvokerTest, InvokeSendsItsMessageToItsTarget) {
   ASSERT_TRUE(invoker.set_target(&target).has_value());
   invoker.set_handler_for_reply(&replies);
   const bool reply_target = invoker.handler_for_reply() == Messenger(&replies);
+  invoker.set_handler_for_reply(Messenger());
+  const bool no_reply_target = !invoker.handler_for_reply().is_valid();
+  invoker.set_handler_for_reply(Messenger(&replies));
   const Messenger looper = *Looper::run(std::move(owned));
   Invoker empty;
 
@@ -75,6 +79,7 @@ TEST(InvokerTest, InvokeSendsItsMessageToItsTarget) {
   ASSERT_NE(invoker.message(), nullptr);
   EXPECT_TRUE(invoker.is_target_local());
   EXPECT_TRUE(reply_target);
+  EXPECT_TRUE(no_reply_target);
   EXPECT_EQ(empty.invoke().error().code, ErrorCode::invalid_argument);
   EXPECT_EQ(empty.command(), 0U);
 }
@@ -116,7 +121,7 @@ TEST(InvokerTest, ATargetInAnotherLooperIsRefused) {
   EXPECT_TRUE(accepted.has_value());
   EXPECT_TRUE(invoker.messenger().is_valid());
   EXPECT_EQ(invoker.messenger(), Messenger(&handler));
-  first.remove_handler(&handler);
+  (void)first.remove_handler(&handler);
 }
 
 }  // namespace

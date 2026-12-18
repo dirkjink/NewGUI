@@ -22,6 +22,7 @@
 #include <cstdint>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <regex>
 #include <string>
 #include <string_view>
@@ -252,7 +253,8 @@ TEST(OptionPopUpTest, OptionsAreItemsOfItsMenu) {
   // Success criteria: The first option is chosen as it is added (value 1,
   // Small marked); "Tiny" goes in at index 1, index 9 is out_of_range.
   // select_option_for(3) and ("Medium") choose those, not_found for 7 and
-  // "Huge"; get_option_at() gives name and value; removing one leaves three;
+  // "Huge"; option_at() gives name and value; removing one leaves three,
+  // removing index 9 is out_of_range (API consistency finding 59);
   // SetEnabled(false) disables the menu field too. The pop-up itself is
   // not exposed to assistive technology (its menu field is).
   // Why it matters: Haiku's BOptionControl/OptionPopUp: options are the
@@ -281,12 +283,9 @@ TEST(OptionPopUpTest, OptionsAreItemsOfItsMenu) {
       pop_up.selected_option(&chosen, &chosen_value);
   const auto no_value = pop_up.select_option_for(7);
   const auto no_name = pop_up.select_option_for("Huge");
-  std::string_view at_view;
-  std::int32_t at_value = -1;
-  const bool at = pop_up.get_option_at(1, &at_view, &at_value);
-  // the name is the item's label: copied before the item goes
-  const std::string at_name(at_view);
-  pop_up.remove_option_at(1);
+  const auto at = pop_up.option_at(1);
+  const auto removed = pop_up.remove_option_at(1);
+  const auto not_removed = pop_up.remove_option_at(9);
   const std::int32_t count = pop_up.count_options();
   pop_up.set_enabled(false);
   accessibility::AccessibleInfo info;
@@ -307,9 +306,9 @@ TEST(OptionPopUpTest, OptionsAreItemsOfItsMenu) {
   EXPECT_EQ(chosen_index, 2);
   EXPECT_EQ(no_value.error().code, ErrorCode::not_found);
   EXPECT_EQ(no_name.error().code, ErrorCode::not_found);
-  EXPECT_TRUE(at);
-  EXPECT_EQ(at_name, "Tiny");
-  EXPECT_EQ(at_value, 0);
+  EXPECT_EQ(at, (widgets::OptionControl::Option{.name = "Tiny", .value = 0}));
+  EXPECT_TRUE(removed.has_value());
+  EXPECT_EQ(not_removed.error().code, ErrorCode::out_of_range);
   EXPECT_EQ(count, 3);
   EXPECT_FALSE(pop_up.menu_field()->is_enabled());
   EXPECT_EQ(info.role, accessibility::AccessibleRole::none);
@@ -346,16 +345,16 @@ class OptionWindow : public Window {
 };
 
 TEST(OptionPopUpTest, OutValuesNeedNoInitialValue) {
-  // What is tested: get_option_at() and selected_option() into variables
+  // What is tested: option_at() and selected_option() into variables
   // that are not initialized, of a pop-up with the options Small (1) and
   // Large (3); then of an item added to its menu directly, whose message
   // has no value.
   // Success criteria: The options give their values (1 for Small, the
-  // chosen one); the item without a value leaves the variable as it was
-  // (7), also when it is marked.
-  // Why it matters: "int32 value; get_option_at(i, &name, &value);" is the
-  // usual way to call them. The variable was read as the default before
-  // it was set, which is undefined behavior.
+  // chosen one); the item without a value has none in option_at() and
+  // leaves selected_option()'s variable as it was (7) when it is marked.
+  // Why it matters: "int32 value; selected_option(&name, &value);" is the
+  // usual way to call it. The variable was read as the default before it
+  // was set, which is undefined behavior.
   //
   // Given
   FixedTextSystem text;
@@ -365,27 +364,24 @@ TEST(OptionPopUpTest, OutValuesNeedNoInitialValue) {
   ASSERT_TRUE(pop_up.add_option("Large", 3).has_value());
 
   // When
-  std::int32_t at_value = 0;
-  const bool at = pop_up.get_option_at(0, nullptr, &at_value);
+  const auto at = pop_up.option_at(0);
   std::int32_t selected_value = 0;
   const std::int32_t selected =
       pop_up.selected_option(nullptr, &selected_value);
   pop_up.menu_field()->menu()->add_item(std::make_unique<widgets::MenuItem>(
       "Other", std::make_unique<Message>(5)));
-  std::int32_t other_value = 7;
-  const bool other = pop_up.get_option_at(2, nullptr, &other_value);
+  const auto other = pop_up.option_at(2);
   pop_up.menu_field()->menu()->item_at(2)->set_marked(true);
   std::int32_t marked_value = 7;
   const std::int32_t marked = pop_up.selected_option(nullptr, &marked_value);
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_TRUE(at);
-  EXPECT_EQ(at_value, 1);
+  EXPECT_EQ(at, (widgets::OptionControl::Option{.name = "Small", .value = 1}));
   EXPECT_EQ(selected, 0);
   EXPECT_EQ(selected_value, 1);
-  EXPECT_TRUE(other);
-  EXPECT_EQ(other_value, 7);
+  EXPECT_EQ(other, (widgets::OptionControl::Option{.name = "Other",
+                                                   .value = std::nullopt}));
   EXPECT_EQ(marked, 2);
   EXPECT_EQ(marked_value, 7);
 }
@@ -548,14 +544,17 @@ TEST(OptionPopUpTest, EveryConstructorSizesItselfByItsLabel) {
 TEST(OptionPopUpTest, ItemsWithoutAValueAreSkipped) {
   // What is tested: A pop-up with the options One (1) and Two (2) and an
   // item "Plain" added to its menu without a message: set_value(2),
-  // set_value(5) that no option has, get_option_at() of the plain item,
-  // of One for its name only and of an index past the end;
+  // set_value(5) that no option has, option_at() of the plain item, of
+  // One and of an index past the end; select_option_for(0) and
+  // ("Plain");
   // add_option_at() at index -1; selected_option() with nothing marked
   // and with the plain item marked; get_accessible_info(nullptr).
   // Success criteria: set_value(2) marks Two, past the plain item;
   // set_value(5) keeps the mark on Two but the value is 5. The plain item
-  // has its name but leaves the value as it was (9); One gives its name;
-  // past the end there is no option; index -1 is out_of_range. With no
+  // has its name and no value, so neither select_option_for() takes it
+  // (not_found; 0 chose it before, API consistency finding 59); One gives
+  // its name and value; past the end there is no option; index -1 is
+  // out_of_range. With no
   // item marked selected_option() is -1; with the plain item marked it is
   // 0 and the value stays 9. A null info is ignored.
   // Why it matters: Programs add their own items (a separator, a
@@ -579,12 +578,11 @@ TEST(OptionPopUpTest, ItemsWithoutAValueAreSkipped) {
   pop_up.set_value(5);
   const std::int32_t value = pop_up.value();
   const bool still_two = menu->item_at(2)->is_marked();
-  std::string_view plain_name;
-  std::int32_t plain_value = 9;
-  const bool plain = pop_up.get_option_at(0, &plain_name, &plain_value);
-  const bool past_end = pop_up.get_option_at(3, nullptr, nullptr);
-  std::string_view name_only;
-  const bool by_name_only = pop_up.get_option_at(1, &name_only, nullptr);
+  const auto plain = pop_up.option_at(0);
+  const auto past_end = pop_up.option_at(3);
+  const auto one = pop_up.option_at(1);
+  const auto zero = pop_up.select_option_for(0);
+  const auto plain_by_name = pop_up.select_option_for("Plain");
   const auto before_first = pop_up.add_option_at("Zero", 0, -1);
   const std::int32_t none_marked = empty.selected_option(nullptr, nullptr);
   menu->item_at(0)->set_marked(true);
@@ -597,12 +595,12 @@ TEST(OptionPopUpTest, ItemsWithoutAValueAreSkipped) {
   EXPECT_TRUE(two_marked);
   EXPECT_EQ(value, 5);
   EXPECT_TRUE(still_two);
-  EXPECT_TRUE(plain);
-  EXPECT_EQ(plain_name, "Plain");
-  EXPECT_EQ(plain_value, 9);
-  EXPECT_FALSE(past_end);
-  EXPECT_TRUE(by_name_only);
-  EXPECT_EQ(name_only, "One");
+  EXPECT_EQ(plain, (widgets::OptionControl::Option{.name = "Plain",
+                                                   .value = std::nullopt}));
+  EXPECT_EQ(past_end, std::nullopt);
+  EXPECT_EQ(one, (widgets::OptionControl::Option{.name = "One", .value = 1}));
+  EXPECT_EQ(zero.error().code, ErrorCode::not_found);
+  EXPECT_EQ(plain_by_name.error().code, ErrorCode::not_found);
   ASSERT_FALSE(before_first.has_value());
   EXPECT_EQ(before_first.error().code, ErrorCode::out_of_range);
   EXPECT_EQ(none_marked, -1);

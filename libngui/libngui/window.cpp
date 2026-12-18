@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -873,20 +874,11 @@ void Window::set_size_limits(float min_width, float max_width, float min_height,
   }
 }
 
-void Window::get_size_limits(float* min_width, float* max_width,
-                             float* min_height, float* max_height) const {
-  if (min_height != nullptr) {
-    *min_height = min_size_.h;
-  }
-  if (min_width != nullptr) {
-    *min_width = min_size_.w;
-  }
-  if (max_height != nullptr) {
-    *max_height = max_size_.h;
-  }
-  if (max_width != nullptr) {
-    *max_width = max_size_.w;
-  }
+SizeLimits Window::size_limits() const {
+  return {.min_width = min_size_.w,
+          .max_width = max_size_.w,
+          .min_height = min_size_.h,
+          .max_height = max_size_.h};
 }
 
 void Window::update_size_limits() {
@@ -1701,7 +1693,9 @@ void Window::enable_updates() {
 }
 
 void Window::set_pulse_rate(Clock::Time rate) {
-  // Haiku's: a negative rate is refused
+  // Haiku's: a negative rate is refused; NewGUI: a programming error,
+  // asserted (API consistency finding 61)
+  assert(rate >= Clock::Time::zero() && "Window::set_pulse_rate(): negative");
   if (rate < Clock::Time::zero()) {
     return;
   }
@@ -3534,10 +3528,10 @@ void add_accessible_items(accessibility::AccessibleTree& tree, const View& view,
     item.info = std::move(items[i].info);
     item.bounds = view.convert_to_window(items[i].frame)
                       .offset_by_copy(offset.x, offset.y);
-    const std::int32_t in = items[i].parent;
+    const std::optional<std::int32_t> in = items[i].parent;
     const std::size_t parent_node =
-        in >= 0 && std::cmp_less(in, i)
-            ? item_nodes[static_cast<std::size_t>(in)]
+        in.has_value() && *in >= 0 && std::cmp_less(*in, i)
+            ? item_nodes[static_cast<std::size_t>(*in)]
             : index;
     tree.nodes[parent_node].children.push_back(item.id);
     item_nodes.push_back(tree.nodes.size());
@@ -4632,7 +4626,7 @@ std::future<std::expected<T, Error>> on_window_thread(
             result = work(*target);
           }
         },
-        Messenger::infinite_timeout);
+        infinite_timeout);
     if (!ran.has_value()) {
       return std::expected<T, Error>(std::unexpected(ran.error()));
     }
@@ -4926,25 +4920,31 @@ void Window::add_shortcut(std::uint32_t key, ModifierFlags modifiers,
   shortcut->target = target;
 
   // removes the shortcut if it already exists!
-  remove_shortcut(shortcut->key,
-                  shortcut->modifiers.has(Modifier::command)
-                      ? shortcut->modifiers
-                      : shortcut->modifiers | Modifier::no_command);
+  (void)remove_shortcut(shortcut->key,
+                        shortcut->modifiers.has(Modifier::command)
+                            ? shortcut->modifiers
+                            : shortcut->modifiers | Modifier::no_command);
   shortcuts_.push_back(std::move(shortcut));
 }
 
-void Window::remove_shortcut(std::uint32_t key, ModifierFlags modifiers) {
+std::expected<void, Error> Window::remove_shortcut(std::uint32_t key,
+                                                   ModifierFlags modifiers) {
   Shortcut* shortcut = find_shortcut(key, modifiers);
   if (shortcut != nullptr) {
     std::erase_if(shortcuts_,
                   [shortcut](const std::unique_ptr<Shortcut>& entry) {
                     return entry.get() == shortcut;
                   });
-  } else if (Shortcut::prepare_key(key) == 'Q' &&
-             Shortcut::prepare_modifiers(modifiers) ==
-                 ModifierFlags(Modifier::command)) {
-    no_quit_shortcut_ = true;  // the quit shortcut is a fake shortcut
+    return {};
   }
+  if (Shortcut::prepare_key(key) == 'Q' &&
+      Shortcut::prepare_modifiers(modifiers) ==
+          ModifierFlags(Modifier::command) &&
+      !no_quit_shortcut_) {
+    no_quit_shortcut_ = true;  // the quit shortcut is a fake shortcut
+    return {};
+  }
+  return failure(ErrorCode::not_found, "no such shortcut");
 }
 
 // Removes the shortcut for these keys only if it still goes to \a target:
@@ -5053,10 +5053,10 @@ void Window::add_item_shortcut(std::uint32_t* key, ModifierFlags* modifiers,
   shortcut->menu_item = item;
 
   // removes the shortcut if it already exists!
-  remove_shortcut(shortcut->key,
-                  shortcut->modifiers.has(Modifier::command)
-                      ? shortcut->modifiers
-                      : shortcut->modifiers | Modifier::no_command);
+  (void)remove_shortcut(shortcut->key,
+                        shortcut->modifiers.has(Modifier::command)
+                            ? shortcut->modifiers
+                            : shortcut->modifiers | Modifier::no_command);
 
   // pass the prepared key and modifiers back to caller (Haiku's
   // Shortcut::Modifiers(): with B_NO_COMMAND_KEY if without Command)

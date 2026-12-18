@@ -939,14 +939,15 @@ TEST(RemoteControlTest, ItListensInADirectoryWithAnyName) {
 
 TEST(RemoteControlTest, ClientsKeepTheirTimeout) {
   // What is tested: Client::connect() to a socket at which nothing
-  // accepts connections: with a timeout of -1 ms; then, after its queue
+  // accepts connections: with a timeout of 0; then, after its queue
   // of connections is full (raw connections of 100 ms until one fails),
   // with 300 ms. Each on a thread.
   // Success criteria: Both fail within 5 s, the first timed_out; on Linux
   // the second timed_out as well (other systems refuse a full queue at
   // once: not_found).
   // Why it matters: Remote control's client promises timed_out after its
-  // timeout: a negative one must not become poll()'s "for ever", and a
+  // timeout: 0 must not become poll()'s "for ever" (a negative one is a
+  // programming error now; API consistency finding 61), and a
   // full queue (many ngui-hey at once) must not block connect() for ever.
   //
   // Given
@@ -959,15 +960,15 @@ TEST(RemoteControlTest, ClientsKeepTheirTimeout) {
                                            std::string(64, 'a'))
                   .has_value());
   const auto release = [&listener] { listener->close(); };
-  std::expected<remote::Client, Error> negative =
+  std::expected<remote::Client, Error> zero =
       std::unexpected(Error{.code = ErrorCode::not_found, .message = ""});
   std::expected<remote::Client, Error> full =
       std::unexpected(Error{.code = ErrorCode::not_found, .message = ""});
   std::vector<remote::details::Socket> queued;
 
   // When
-  const bool negative_in_time = finishes_within(
-      5s, [&] { negative = remote::Client::connect(path, -1ms); }, release);
+  const bool zero_in_time = finishes_within(
+      5s, [&] { zero = remote::Client::connect(path, 0ms); }, release);
   const bool full_in_time = finishes_within(
       5s,
       [&] {
@@ -983,10 +984,9 @@ TEST(RemoteControlTest, ClientsKeepTheirTimeout) {
       release);
 
   // Then
-  EXPECT_TRUE(negative_in_time) << "a negative timeout waited for ever";
-  ASSERT_FALSE(negative.has_value());
-  EXPECT_EQ(negative.error().code, ErrorCode::timed_out)
-      << negative.error().message;
+  EXPECT_TRUE(zero_in_time) << "a timeout of 0 waited for ever";
+  ASSERT_FALSE(zero.has_value());
+  EXPECT_EQ(zero.error().code, ErrorCode::timed_out) << zero.error().message;
   EXPECT_TRUE(full_in_time) << "a full queue of connections blocked the client";
   EXPECT_LT(queued.size(), 64U);
   ASSERT_FALSE(full.has_value());

@@ -24,6 +24,7 @@
 
 #include <libngui/error.hpp>
 #include <libngui/export.hpp>
+#include <libngui/gfx/insets.hpp>
 #include <libngui/gfx/region.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/text/font.hpp>
@@ -432,13 +433,17 @@ class LIBNGUI_EXPORT TextView : public View {
   /// \param point The point, in the view's coordinates; only its y counts.
   /// \return The line's index, from 0.
   [[nodiscard]] std::int32_t line_at(gfx::Point point) const;
-  /// The top of the caret at \a offset, and the line's height.
+  /// The top of the caret at \a offset.
   /// \param offset The byte offset; clamped to the text.
-  /// \param height Receives the line's height, in logical pixels; may be
-  /// nullptr.
   /// \return The top of the caret, in the view's coordinates, rounded to whole
   /// pixels.
-  gfx::Point point_at(std::int32_t offset, float* height = nullptr) const;
+  [[nodiscard]] gfx::Point point_at(std::int32_t offset) const;
+  /// The height of the caret at \a offset, its line's (NewGUI: the
+  /// out-parameter of point_at() before, as Haiku's PointAt() has it; API
+  /// consistency finding 71).
+  /// \param offset The byte offset; clamped to the text.
+  /// \return The height, in logical pixels.
+  [[nodiscard]] float caret_height(std::int32_t offset) const;
   /// The offset nearest to \a point.
   /// \param point The point, in the view's coordinates.
   /// \return The byte offset.
@@ -503,13 +508,10 @@ class LIBNGUI_EXPORT TextView : public View {
   /// \param right The space right of the text, in logical pixels.
   /// \param bottom The space below the text, in logical pixels.
   void set_insets(float left, float top, float right, float bottom);
-  /// The insets; pointers may be nullptr.
-  /// \param left Receives the space left of the text, in logical pixels; may be
-  /// nullptr.
-  /// \param top Receives the space above the text; may be nullptr.
-  /// \param right Receives the space right of the text; may be nullptr.
-  /// \param bottom Receives the space below the text; may be nullptr.
-  void get_insets(float* left, float* top, float* right, float* bottom) const;
+  /// The space around the text (NewGUI: returned, get_insets() wrote it into
+  /// four out-parameters before, API consistency finding 71).
+  /// \return The insets, in logical pixels.
+  [[nodiscard]] gfx::Insets insets() const;
 
   /// The distance of tab stops (28 by default).
   /// \param width The distance, in logical pixels.

@@ -99,6 +99,11 @@ std::expected<void, Error> Messenger::send_message(std::uint32_t command,
 }
 
 std::expected<void, Error> Messenger::send_message(
+    std::uint32_t command, const Messenger& reply_to) const {
+  return send_message(Message(command), reply_to);
+}
+
+std::expected<void, Error> Messenger::send_message(
     const Message& message) const {
   return send_message(message, Messenger());
 }

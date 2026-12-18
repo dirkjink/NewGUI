@@ -633,6 +633,12 @@ gfx::Rect View::convert_to_window(const gfx::Rect& rect) const {
   return {a.x, a.y, b.x, b.y};
 }
 
+gfx::Rect View::convert_from_window(const gfx::Rect& rect) const {
+  const gfx::Point a = convert_from_window(gfx::Point{rect.x0, rect.y0});
+  const gfx::Point b = convert_from_window(gfx::Point{rect.x1, rect.y1});
+  return {a.x, a.y, b.x, b.y};
+}
+
 gfx::Point View::convert_to_screen(gfx::Point point) const {
   const gfx::Point in_window = convert_to_window(point);
   if (window_ == nullptr) {
@@ -648,6 +654,18 @@ gfx::Point View::convert_from_screen(gfx::Point point) const {
     point = {point.x - origin.x, point.y - origin.y};
   }
   return convert_from_window(point);
+}
+
+gfx::Rect View::convert_to_screen(const gfx::Rect& rect) const {
+  const gfx::Point a = convert_to_screen(gfx::Point{rect.x0, rect.y0});
+  const gfx::Point b = convert_to_screen(gfx::Point{rect.x1, rect.y1});
+  return {a.x, a.y, b.x, b.y};
+}
+
+gfx::Rect View::convert_from_screen(const gfx::Rect& rect) const {
+  const gfx::Point a = convert_from_screen(gfx::Point{rect.x0, rect.y0});
+  const gfx::Point b = convert_from_screen(gfx::Point{rect.x1, rect.y1});
+  return {a.x, a.y, b.x, b.y};
 }
 
 ResizingMode View::resizing_mode() const { return resizing_mode_; }
@@ -807,11 +825,12 @@ void View::set_font(const text::Font& font, text::FontModeFlags mode) {
   if (mode.has(text::FontMode::family_and_style)) {
     std::string family;
     std::string style;
-    font.get_family_and_style(&family, &style);
+    family = font.family();
+    style = font.style();
     (void)changed.set_family_and_style(family, style);
   }
   if (mode.has(text::FontMode::face)) {
-    changed.set_face(font.face());
+    (void)changed.set_face(font.face());
   }
   if (mode.has(text::FontMode::size)) {
     changed.set_size(font.size());
@@ -845,11 +864,7 @@ void View::set_font_role(text::FontRole role) { font_role_ = role; }
 
 text::FontRole View::font_role() const { return font_role_; }
 
-void View::get_font(text::Font* font) const {
-  if (font != nullptr) {
-    *font = font_.value_or(role_font(font_role_));
-  }
-}
+text::Font View::font() const { return font_.value_or(role_font(font_role_)); }
 
 void View::set_font_size(float size) {
   text::Font font;
@@ -857,14 +872,11 @@ void View::set_font_size(float size) {
   set_font(font, text::FontMode::size);
 }
 
-void View::get_font_height(text::FontHeight* height) const {
-  if (height == nullptr) {
-    return;
-  }
+text::FontHeight View::font_height() const {
   // without a font of its own the plain role, as the look measures
   const text::TextSystem& text = text::TextSystem::get_default();
-  *height =
-      font_.has_value() ? text.height(font_->spec()) : text.height(font_role_);
+  return font_.has_value() ? text.height(font_->spec())
+                           : text.height(font_role_);
 }
 
 float View::string_width(std::string_view string) const {
@@ -1221,21 +1233,15 @@ void View::set_event_mask(EventMaskFlags mask) {
 
 EventMaskFlags View::event_mask() const { return event_mask_; }
 
-void View::get_mouse(gfx::Point* location, std::uint32_t* buttons) const {
-  gfx::Point where = {0, 0};
-  std::uint32_t pressed = 0;
+MouseState View::mouse() const {
+  MouseState state{.location = {0, 0}, .buttons = 0};
   if (window_ != nullptr) {
     if (window_->last_mouse_.has_value()) {
-      where = convert_from_screen(*window_->last_mouse_);
+      state.location = convert_from_screen(*window_->last_mouse_);
     }
-    pressed = window_->buttons_;
+    state.buttons = window_->buttons_;
   }
-  if (location != nullptr) {
-    *location = where;
-  }
-  if (buttons != nullptr) {
-    *buttons = pressed;
-  }
+  return state;
 }
 
 void View::delayed_invalidate(Clock::Time delay) {
@@ -1344,7 +1350,7 @@ void View::detach() {
   }
   all_detached();
   window_->view_detached(this);
-  window_->remove_handler(this);
+  (void)window_->remove_handler(this);
   window_ = nullptr;
 }
 

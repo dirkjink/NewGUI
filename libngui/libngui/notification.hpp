@@ -117,12 +117,12 @@ class LIBNGUI_EXPORT Notification {
   /// What a click sends to the application, nullptr for none.
   /// \return The message, owned by this notification; nullptr for none.
   [[nodiscard]] const Message* on_click_message() const;
-  /// NewGUI: a click on it sends \a message to the application
-  /// (app_messenger()).
-  /// \param message The message to send on a click; copied.
-  void set_on_click_message(const Message& message);
-  /// NewGUI: no message for a click.
-  void clear_on_click_message();
+  /// NewGUI: a click on it sends a copy of \a message to the application
+  /// (app_messenger()); nullptr for none, as set_icon() takes its icon
+  /// (clear_on_click_message() did that before; API consistency finding 62).
+  /// \param message The message to send on a click; copied, not taken over;
+  /// nullptr for none.
+  void set_on_click_message(const Message* message);
 
   /// The icon, nullptr for none (send() then shows Haiku's notification icon of
   /// the type).
@@ -135,18 +135,20 @@ class LIBNGUI_EXPORT Notification {
   /// bitmap, which leaves the icon unchanged.
   [[nodiscard]] std::expected<void, Error> set_icon(const gfx::Bitmap* icon);
 
-  /// Hands it to the system's notifications, to show for \a timeout (negative:
-  /// as long as the system likes). not_supported without a platform that has
-  /// them, or without a running application. From any thread, at any time: once
-  /// the application's run() is ending, not_supported as well.
-  /// \param timeout How long to show it, in microseconds (shown to the system
-  /// in milliseconds); negative, the default, for as long as the system
-  /// likes.
+  /// Hands it to the system's notifications, to show for \a timeout
+  /// (std::nullopt: as long as the system likes). not_supported without a
+  /// platform that has them, or without a running application. From any
+  /// thread, at any time: once the application's run() is ending,
+  /// not_supported as well.
+  /// \param timeout How long to show it (shown to the system in
+  /// milliseconds); std::nullopt, the default, for as long as the system likes
+  /// (NewGUI: a negative one meant that before; now it is a programming error,
+  /// asserted and taken as 0, API consistency finding 61).
   /// \return Nothing on success; ErrorCode::not_supported without a running
   /// application or a platform with notifications, else the platform's
   /// error.
   [[nodiscard]] std::expected<void, Error> send(
-      Clock::Time timeout = Clock::Time(-1)) const;
+      std::optional<Clock::Time> timeout = std::nullopt) const;
 
  private:
   NotificationType type_;

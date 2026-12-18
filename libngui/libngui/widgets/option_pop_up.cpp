@@ -20,6 +20,8 @@
 #include <cstdint>
 #include <expected>
 #include <memory>
+#include <optional>
+#include <string>
 #include <string_view>
 #include <utility>
 
@@ -86,35 +88,31 @@ OptionPopUp::OptionPopUp(std::string_view name, std::string_view label,
 
 MenuField* OptionPopUp::menu_field() { return menu_field_; }
 
-bool OptionPopUp::get_option_at(std::int32_t index, std::string_view* out_name,
-                                std::int32_t* out_value) {
-  bool result = false;
+std::optional<OptionControl::Option> OptionPopUp::option_at(
+    std::int32_t index) const {
   Menu* menu = menu_field_->menu();
-  if (menu != nullptr) {
-    MenuItem* item = menu->item_at(index);
-    if (item != nullptr) {
-      if (out_name != nullptr) {
-        *out_name = item->label();
-      }
-      // NewGUI: left as it is without a value (Haiku's FindInt32());
-      // it was read as the default, maybe uninitialized
-      if (out_value != nullptr && item->message() != nullptr) {
-        if (const auto value = item->message()->find_int32("be:value")) {
-          *out_value = *value;
-        }
-      }
-      result = true;
+  MenuItem* item = menu != nullptr ? menu->item_at(index) : nullptr;
+  if (item == nullptr) {
+    return std::nullopt;
+  }
+  Option option{.name = std::string(item->label()), .value = std::nullopt};
+  // NewGUI: no value without "be:value" (Haiku's FindInt32() left the
+  // variable as it was)
+  if (item->message() != nullptr) {
+    if (const auto value = item->message()->find_int32("be:value")) {
+      option.value = *value;
     }
   }
-
-  return result;
+  return option;
 }
 
-void OptionPopUp::remove_option_at(std::int32_t index) {
+std::expected<void, Error> OptionPopUp::remove_option_at(std::int32_t index) {
   Menu* menu = menu_field_->menu();
-  if (menu != nullptr) {
-    (void)menu->remove_item(index);
+  if (menu == nullptr || index < 0 || index >= menu->count_items()) {
+    return failure(ErrorCode::out_of_range, "no option at this index");
   }
+  (void)menu->remove_item(index);
+  return {};
 }
 
 std::int32_t OptionPopUp::count_options() const {

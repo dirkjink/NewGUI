@@ -13,6 +13,7 @@
 #include <array>
 #include <libngui/text/font.hpp>
 
+#include <cassert>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -143,7 +144,9 @@ std::expected<void, Error> Font::set_family_and_face(std::string_view family,
 
 void Font::set_size(float size) {
   // not infinity either: no text can be laid out in it
-  if (size > 0 && std::isfinite(size)) {
+  const bool valid = size > 0 && std::isfinite(size);
+  assert(valid && "Font::set_size(): not above 0 or not finite");
+  if (valid) {
     size_ = size;
   }
 }
@@ -153,23 +156,22 @@ void Font::set_spacing(FontSpacing spacing) { spacing_ = spacing; }
 FontSpacing Font::spacing() const { return spacing_; }
 
 void Font::set_false_bold_width(float width) {
-  false_bold_width_ = std::isfinite(width) && width > 0 ? width : 0;
+  const bool valid = width >= 0 && std::isfinite(width);
+  assert(valid && "Font::set_false_bold_width(): below 0 or not finite");
+  if (valid) {
+    false_bold_width_ = width;
+  }
 }
 
 float Font::false_bold_width() const { return false_bold_width_; }
 
-void Font::set_face(FontFaceFlags face) {
-  (void)set_family_and_face(family_, face);
+std::expected<void, Error> Font::set_face(FontFaceFlags face) {
+  return set_family_and_face(family_, face);
 }
 
-void Font::get_family_and_style(std::string* family, std::string* style) const {
-  if (family != nullptr) {
-    *family = family_;
-  }
-  if (style != nullptr) {
-    *style = style_;
-  }
-}
+const std::string& Font::family() const { return family_; }
+
+const std::string& Font::style() const { return style_; }
 
 float Font::size() const { return size_; }
 
@@ -185,25 +187,20 @@ bool Font::is_fixed() const {
   return entry.has_value() && entry->fixed;
 }
 
-void Font::get_height(FontHeight* height) const {
-  if (height != nullptr) {
-    *height = TextSystem::get_default().height(spec());
-  }
+FontHeight Font::height() const {
+  return TextSystem::get_default().height(spec());
 }
 
 float Font::string_width(std::string_view string) const {
   return TextSystem::get_default().string_width(string, spec());
 }
 
-void Font::truncate_string(std::string* in_out, TruncationMode mode,
-                           float width) const {
-  if (in_out == nullptr) {
-    return;
-  }
+std::string Font::truncate_string(std::string_view text, TruncationMode mode,
+                                  float width) const {
   std::string shown =
-      TextSystem::get_default().truncate(*in_out, width, mode, spec());
-  TextSystem::report_truncation(*in_out, shown);
-  *in_out = std::move(shown);
+      TextSystem::get_default().truncate(text, width, mode, spec());
+  TextSystem::report_truncation(text, shown);
+  return shown;
 }
 
 // #pragma mark - measuring characters
@@ -320,9 +317,7 @@ std::vector<std::string> Font::get_truncated_strings(
     float width) const {
   std::vector<std::string> truncated;
   for (const std::string_view string : strings) {
-    std::string shown(string);
-    truncate_string(&shown, mode, width);
-    truncated.push_back(std::move(shown));
+    truncated.push_back(truncate_string(string, mode, width));
   }
   return truncated;
 }

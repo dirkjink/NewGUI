@@ -100,8 +100,8 @@ void append_numeric_value(std::string& line, const AccessibleInfo& info) {
 
 // Appends the level of \a info and its place in a table to \a line.
 void append_level_and_grid(std::string& line, const AccessibleInfo& info) {
-  if (info.level > 0) {
-    line += " level " + std::to_string(info.level);
+  if (info.level.has_value()) {
+    line += " level " + std::to_string(*info.level);
   }
   if (info.row_count.has_value()) {
     line += " rows " + std::to_string(*info.row_count);

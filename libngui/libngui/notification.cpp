@@ -8,12 +8,14 @@
 #include <libngui/notification.hpp>
 
 #include <algorithm>
+#include <cassert>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -178,11 +180,13 @@ const Message* Notification::on_click_message() const {
   return on_click_.has_value() ? &*on_click_ : nullptr;
 }
 
-void Notification::set_on_click_message(const Message& message) {
-  on_click_ = message;
+void Notification::set_on_click_message(const Message* message) {
+  if (message != nullptr) {
+    on_click_ = *message;
+  } else {
+    on_click_.reset();
+  }
 }
-
-void Notification::clear_on_click_message() { on_click_.reset(); }
 
 const gfx::Bitmap* Notification::icon() const { return icon_.get(); }
 
@@ -198,7 +202,8 @@ std::expected<void, Error> Notification::set_icon(const gfx::Bitmap* icon) {
   return {};
 }
 
-std::expected<void, Error> Notification::send(Clock::Time timeout) const {
+std::expected<void, Error> Notification::send(
+    std::optional<Clock::Time> timeout) const {
   const details::PlatformUse use;
   platform::extension::Platform* platform = use.get();
   if (platform == nullptr) {
@@ -212,10 +217,13 @@ std::expected<void, Error> Notification::send(Clock::Time timeout) const {
   spec.content = content_;
   spec.id = id_;
   spec.progress = progress_;
-  spec.timeout =
-      timeout < Clock::Time::zero()
-          ? std::chrono::milliseconds(-1)
-          : std::chrono::duration_cast<std::chrono::milliseconds>(timeout);
+  assert((!timeout.has_value() || *timeout >= Clock::Time::zero()) &&
+         "Notification::send(): a negative timeout");
+  // the platform's: negative for as long as the system likes
+  spec.timeout = timeout.has_value()
+                     ? std::chrono::duration_cast<std::chrono::milliseconds>(
+                           std::max(*timeout, Clock::Time::zero()))
+                     : std::chrono::milliseconds(-1);
   spec.target = app_messenger();
   spec.on_click = on_click_;
   if (icon_ != nullptr) {

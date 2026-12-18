@@ -137,6 +137,16 @@ class LIBNGUI_EXPORT Looper : public Handler {
   [[nodiscard]] std::expected<void, Error> post_message(
       const Message& message, Handler* handler = nullptr,
       Handler* reply_to = nullptr);
+  /// As above; replies go to \a reply_to, a handler of any looper (NewGUI,
+  /// API consistency finding 62).
+  /// \param message The message to queue; a copy is queued.
+  /// \param handler The handler to deliver it to, in this looper; nullptr for
+  /// the preferred handler at the time of dispatch.
+  /// \param reply_to Where replies go; an invalid messenger for none.
+  /// \return Nothing on success; ErrorCode::invalid_argument if \a handler is
+  /// in another looper, otherwise the error of queuing the message.
+  [[nodiscard]] std::expected<void, Error> post_message(
+      const Message& message, Handler* handler, const Messenger& reply_to);
 
   /// Adds \a handler, not owned; its next handler becomes this looper.
   /// \param handler The handler to add; not owned, must stay alive while it is
@@ -148,9 +158,11 @@ class LIBNGUI_EXPORT Looper : public Handler {
   /// \param handler The handler to remove; it is no longer the preferred
   /// handler, and handlers that passed messages on to it pass them to the
   /// looper.
-  /// \return true if it was removed; false for nullptr, the looper itself or a
-  /// handler that is not in this looper.
-  bool remove_handler(Handler* handler);
+  /// \return Nothing if it was removed; ErrorCode::invalid_argument for
+  /// nullptr or the looper itself, ErrorCode::not_found for a handler that is
+  /// not in this looper (NewGUI: false before; a remover that hands nothing
+  /// back says not_found, API consistency finding 60).
+  [[nodiscard]] std::expected<void, Error> remove_handler(Handler* handler);
   /// Its handlers, itself included.
   /// \return The number of handlers, at least 1 (the looper itself).
   std::int32_t count_handlers() const;
@@ -176,7 +188,8 @@ class LIBNGUI_EXPORT Looper : public Handler {
 
   /// Adds a filter for every message of this looper; it runs before the filters
   /// of the target handler.
-  /// \param filter The filter, taken over by the looper; nullptr adds nothing.
+  /// \param filter The filter, taken over by the looper; not nullptr, which is
+  /// a programming error: asserted, then nothing is added (ADR-138).
   /// \return The filter, owned by the looper; nullptr if \a filter was nullptr.
   MessageFilter* add_common_filter(std::unique_ptr<MessageFilter> filter);
   /// Takes \a filter back; nullptr if it is not here.

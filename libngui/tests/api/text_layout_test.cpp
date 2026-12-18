@@ -111,13 +111,13 @@ TEST(TextLayoutTest, PointsAndOffsetsAsInHaikusTextView) {
                                 {.width = 50});
   const text::TextLayout breaks(text, "ab\n", text::FontRole::plain,
                                 {.wrap = false});
-  float height = 0;
-  float last_height = 0;
 
   // When
-  const gfx::Point after_h = layout.point_at(1, &height);
+  const gfx::Point after_h = layout.point_at(1);
+  const float height = layout.caret_height(1);
   const gfx::Point wrapped = layout.point_at(6);
-  const gfx::Point last = breaks.point_at(3, &last_height);
+  const gfx::Point last = breaks.point_at(3);
+  const float last_height = breaks.caret_height(3);
 
   // Then
   EXPECT_EQ(after_h, (gfx::Point{7, 0}));

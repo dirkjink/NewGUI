@@ -644,7 +644,8 @@ Some findings compare classes of several subsystems and are listed more than onc
   - Elsewhere: the registries return `std::expected` with `not_found`; `Region::rect_at` returns an empty rectangle (`gfx/region.cpp:190-198`); `TextLayout::line_at` clamps (`text/text_layout.cpp:94-97`).
   - Fix: `std::optional` for every lookup that is expected to miss. **source**.
 
-- [ ] 58. [accessibility/accessibility.hpp:191] {P3} {Compatibility: **source**}
+- [x] 58. [accessibility/accessibility.hpp:191] {P3} {Compatibility: **source**}
+  - **Fix:** PR #447 (`fix/api-p3-reshaping`): `AccessibleInfo::level` and `AccessibleItem::parent` are `std::optional<std::int32_t>`, as `row_index` is; `ChannelControl::value_for` returns `std::optional<std::int32_t>`. `selected_option` (-1), `Alert::shortcut` (0), `TextLayout::draw(last_line = -1)` and `PrintSettings::last_page` stay as they are (D4: -1 and 0 are no legal values there).
   - "None" is said with -1, 0 and `std::optional`, even within one structure:
     - `AccessibleInfo::level` uses 0 (`accessibility/accessibility.hpp:191`), `row_index` and its siblings use `std::optional` (`:197`), and `AccessibleItem::parent` uses -1 (`:229`).
     - `ChannelControl::value_for` returns -1 for a missing channel (`widgets/channel_control.cpp:283`), but -1 is a legal value once the limits are negative.
@@ -654,7 +655,8 @@ Some findings compare classes of several subsystems and are listed more than onc
   - CONVENTION section 6: "expected absence is `std::optional`".
   - Fix: `std::optional` at least where -1 is a legal value (`value_for`) and within `AccessibleInfo`. **source**. See also section 6, D4.
 
-- [ ] 59. [widgets/option_control.hpp] {P3} {Compatibility: **source**}
+- [x] 59. [widgets/option_control.hpp] {P3} {Compatibility: **source**}
+  - **Fix:** PR #447 (`fix/api-p3-reshaping`): `OptionControl::option_at` returns `std::optional<Option>` (const, `[[nodiscard]]`), `remove_option_at` returns `out_of_range`; `ChannelControl::get_limits` and `get_limits_for` accept `nullptr` as the other out-parameter getters; `set_value_for` and `set_value(span)` clamp, as `set_value(int)` does. Tests in `SeparatorOptionTest`, `ChannelControlTest`, `ChannelSliderTest`.
   - A bad index is reported in four ways within one interface:
     - `OptionControl::get_option_at` returns `bool`, and is neither `const` nor `[[nodiscard]]`;
     - `remove_option_at` ignores it silently;
@@ -663,7 +665,8 @@ Some findings compare classes of several subsystems and are listed more than onc
   - `ChannelControl::set_value_for` and `set_value(span)` drop values out of range silently and still report success (`widgets/channel_control.cpp:500-505`), while `set_value(int)` and `set_all_value` clamp. This is documented as Haiku's behavior; `ChannelSlider` clamps beforehand to work around it (`widgets/channel_slider.cpp:551`).
   - Fix: `std::expected` or `std::optional` everywhere in `OptionControl`; clamp in `set_value_for`. **source** / **behavior**.
 
-- [ ] 60. [application.cpp:892] {P3} {Compatibility: **source**}
+- [x] 60. [application.cpp:892] {P3} {Compatibility: **source**}
+  - **Fix:** PR #447 (`fix/api-p3-reshaping`): per category (ADR-138, D2): impossible values are asserted and ignored (`Font::set_size`, `set_false_bold_width`, `add_common_filter(nullptr)`); conditions of the run time return `std::expected` (`Application::set_cursor`, `Font::set_face`); a remover that hands nothing back says `not_found` (`Looper::remove_handler`, `Window::remove_shortcut`), one that hands back ownership keeps `nullptr`; `View` documents its rule without a window. Tests `FontTest.SizesThatCannotBeLaidOutAreProgrammingErrors`, `LooperTest.AFilterOfNullptrIsAProgrammingError`, `WindowMiscTest.CommandQAsksTheApplicationUnlessItsShortcutIsRemoved`, `CursorTest.TheViewUnderTheMouseChoosesTheCursor`.
   - Invalid input to a setter is either ignored silently or reported:
     - `Application::set_cursor` drops an invalid `Cursor` silently (`application.cpp:892`, `void`), while `Notification::set_icon` returns `invalid_argument`;
     - `Looper::add_handler(nullptr)` returns `void`, `remove_handler` returns `bool`, and `add_common_filter(nullptr)` returns `nullptr`;
@@ -675,7 +678,8 @@ Some findings compare classes of several subsystems and are listed more than onc
   - Removing something that is absent: `remove_from_subset` returns an error, `remove_child` returns `nullptr`, `remove_shortcut` does nothing.
   - Fix: decide per category (see section 6, D2). **source** where `void` becomes `std::expected`.
 
-- [ ] 61. [messenger.hpp:43] {P3} {Compatibility: **source**}
+- [x] 61. [messenger.hpp:43] {P3} {Compatibility: **source**}
+  - **Fix:** PR #447 (`fix/api-p3-reshaping`): one `ngui::infinite_timeout` (`clock.hpp`) replaces the two copies; `remote::Client` takes `Clock::Time`; `Notification::send` takes `std::optional<Clock::Time>` (std::nullopt: the system's default); a negative duration is a programming error: asserted, then ignored by a setter (both `set_pulse_rate`) and taken as 0 by a wait. `MessageRunner` keeps `invalid_argument`.
   - Timeouts and durations come in two types, and a negative value has four meanings:
     - `Messenger` and `Locker` use `std::chrono::microseconds` with `infinite_timeout = max()`, each with its own copy of that constant (`messenger.hpp:43`, `locker.hpp:49`);
     - `remote::Client::connect` and `send` use `std::chrono::milliseconds`, where a negative value means "no limit" (`remote/remote_control.hpp:131`, `:142`);
@@ -685,7 +689,8 @@ Some findings compare classes of several subsystems and are listed more than onc
     - One meaning for negative values: **behavior**.
     - The remote client on `std::chrono::microseconds` or on a generic duration: **source**, or **none** with a template or overload.
 
-- [ ] 62. [invoker.hpp:82] {P3} {Compatibility: **source**}
+- [x] 62. [invoker.hpp:82] {P3} {Compatibility: **source**}
+  - **Fix:** PR #447 (`fix/api-p3-reshaping`): `Messenger` overloads for the reply target of `Messenger::send_message(command, …)`, `Looper::post_message` and `Invoker::set_handler_for_reply`, the `Handler*` overloads stay; `Notification::set_on_click_message(const Message*)` takes `nullptr` for none, `clear_on_click_message()` is gone.
   - Reply targets come in two types:
     - `send_message(uint32, Handler* reply_to)`, `Looper::post_message(…, Handler* reply_to)` and `Invoker::set_handler_for_reply(Handler*)` take a `Handler*`;
     - `send_message(msg, const Messenger& reply_to)` takes a `Messenger`, and `Invoker::handler_for_reply()` returns a `Messenger` (`invoker.hpp:82`, `:86`).
@@ -734,6 +739,7 @@ Some findings compare classes of several subsystems and are listed more than onc
   - Fix: correct the documentation, or remove the `bool` result (**source**).
 
 - [ ] 69. [gfx/backend_registry.hpp] {P3} {Compatibility: **source**}
+  - **Fix (part):** PR #447 (`fix/api-p3-reshaping`): `LocaleRoster::get_default()` returns a reference; `Catalog::load`, `LocaleRoster::load_catalog` and `catalog_directories` use `std::filesystem::path`. Still open, with the renames of P4: `Palette::get_default()` against `current()`, and the path of `IconUtils::get_file_icon` (changed by PR #446 at the same place).
   - The process-wide objects are reached in four ways:
     - a reference: the registries, and `TextSystem::get_default` (a placeholder, never null);
     - a pointer that is never null: `LocaleRoster::get_default` (`locale/locale_roster.hpp:45`);
@@ -742,12 +748,14 @@ Some findings compare classes of several subsystems and are listed more than onc
   - Paths: `Font::load_font`, `load_plugin` and `set_system_icon_directory` take `std::filesystem::path`; `Catalog::load`, `LocaleRoster::load_catalog` and `IconUtils::get_file_icon` take UTF-8 `std::string_view`/`std::string`.
   - Fix: a reference for objects that are never null; `std::filesystem::path` for paths, as ADR-076 does for dialogs. **source**.
 
-- [ ] 70. [layout/split_view.hpp:149] {P3} {Compatibility: **source**}
+- [x] 70. [layout/split_view.hpp:149] {P3} {Compatibility: **source**}
+  - **Fix:** PR #447 (`fix/api-p3-reshaping`): `SplitView::add_view(child, weight)` and `add_item(item, weight)`, as `GroupLayout` and `SplitLayout` name them; `View` has `convert_from_window(Rect)`, `convert_to_screen(Rect)` and `convert_from_screen(Rect)`. Test `ViewTest.WithoutAWindowConversionsStopAtTheRoot`.
   - `SplitView::add_child` returns different types under one name: the inherited `add_child(std::unique_ptr<View>)` returns `View*`, and `add_child(child, weight)` (`layout/split_view.hpp:149`) returns `LayoutItem*`. `GroupLayout` names the same operation `add_view(child, weight)`.
   - The conversions are asymmetric: `View` has `convert_to_window(Rect)` but no `convert_from_window(Rect)`, and only point versions of `convert_to_screen`/`convert_from_screen` (`view.hpp:346-383`). `Window` has rectangle versions in both directions.
   - Fix: rename to `add_view(child, weight)`, as `GroupLayout` does (**source**); add the missing overloads (**none**).
 
-- [ ] 71. [text/font.hpp] {P3} {Compatibility: **source**}
+- [x] 71. [text/font.hpp] {P3} {Compatibility: **source**}
+  - **Fix:** PR #447 (`fix/api-p3-reshaping`): return values: `Font::height()`, `family()`, `style()`, `truncate_string()` returning the text; `TextLayout`/`TextView::point_at(offset)` with `caret_height(offset)`; `View::font()`, `font_height()`, `mouse()` (`MouseState`); `insets()` as `gfx::Insets` (moved from look); `Window::size_limits()` (`SizeLimits`); `PrintJob::resolution()` (`print::Resolution`); `sort_items` of `ListView`, `OutlineListView` and `Menu` takes a `std::function`. `LayoutBuilder::get_layout(T**)` stays: it hands the layout out in the middle of a chain whose return value is the builder.
   - Out-parameters stand next to returned values for the same kind of data:
     - **out-parameters:** `Font::get_height`, `get_family_and_style`, `truncate_string`, `TextLayout::point_at(float* height)`, `PrintJob::get_resolution`, `View::get_mouse`, `get_font`, `get_insets`, `get_size_limits`, `get_layout(T**)`;
     - **returned values:** `Font::get_truncated_strings`, `explicit_min_size()`, `spacing()`.
@@ -767,7 +775,8 @@ Some findings compare classes of several subsystems and are listed more than onc
   - **Fix:** PR #441 (`fix/api-p3-small`): confirmed: Haiku's `BApplication::ResolveSpecifier()` passes 0 too (`Application.cpp:741`), so the application always compares the commands of its own entries. Kept and commented (**none**).
   - Scripting: `Application::resolve_specifier` passes the index 0 to `find_match` (`application.cpp:1056`), while `Looper` passes the real index. Haiku does the same, so this is probably intended (unverified). Kept for completeness; no fix proposed until it is confirmed.
 
-- [ ] 74. [widgets/tab_view.hpp] {P3} {Compatibility: **source**}
+- [x] 74. [widgets/tab_view.hpp] {P3} {Compatibility: **source**}
+  - **Fix:** PR #447 (`fix/api-p3-reshaping`): `ColumnListView::next_selected(Row* after)`; `TabView::selection()` stays, a tab view has one selected tab and no selection to walk.
   - `ListItem`, `Row` and the selection getters:
     - `current_selection(int nth)` returns an index, while `current_selection(Row* after)` returns a `Row*`;
     - `TabView::selection()` vs `current_selection()`.

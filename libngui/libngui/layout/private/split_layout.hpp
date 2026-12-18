@@ -13,6 +13,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include <libngui/gfx/insets.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/abstract_layout.hpp>
@@ -33,7 +34,7 @@ class SplitLayout : public AbstractLayout {
   SplitLayout& operator=(SplitLayout&&) = delete;
 
   void set_insets(float left, float top, float right, float bottom);
-  void get_insets(float* left, float* top, float* right, float* bottom) const;
+  [[nodiscard]] gfx::Insets insets() const;
 
   float spacing() const;
   void set_spacing(float spacing);

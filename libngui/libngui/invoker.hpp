@@ -84,6 +84,11 @@ class LIBNGUI_EXPORT Invoker {
   /// \param handler The handler that receives the replies; nullptr for
   /// nowhere.
   void set_handler_for_reply(Handler* handler);
+  /// Where replies go, as handler_for_reply() gives it (NewGUI, API
+  /// consistency finding 62).
+  /// \param reply_to The messenger that receives the replies; an invalid one
+  /// for nowhere.
+  void set_handler_for_reply(const Messenger& reply_to);
   /// Where replies go.
   /// \return The messenger that receives the replies; an invalid messenger
   /// if none was set.

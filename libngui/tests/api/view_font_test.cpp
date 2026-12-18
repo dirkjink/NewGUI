@@ -67,8 +67,8 @@ std::string glyph_sizes(View& view, const text::TextSystem& text) {
 }
 
 TEST(ViewFontTest, AViewHasThePlainFontUntilItSetsOne) {
-  // What is tested: A new view's get_font(), string_width() and
-  // get_font_height(); then set_font_size(24).
+  // What is tested: A new view's font(), string_width() and
+  // font_height(); then set_font_size(24).
   // Success criteria: The font is Font::plain(); the width and height are
   // the plain role's. With size 24 the font is 24 and the width twice the
   // plain one (12), the height scaled likewise.
@@ -85,14 +85,14 @@ TEST(ViewFontTest, AViewHasThePlainFontUntilItSetsOne) {
   text::FontHeight large_height{};
 
   // When
-  view.get_font(&font);
+  font = view.font();
   const float plain_width = view.string_width("abc");
-  view.get_font_height(&plain_height);
+  plain_height = view.font_height();
   view.set_font_size(24);
   text::Font large;
-  view.get_font(&large);
+  large = view.font();
   const float large_width = view.string_width("abc");
-  view.get_font_height(&large_height);
+  large_height = view.font_height();
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -150,7 +150,7 @@ TEST(ViewFontTest, ControlsMeasureAndDrawInTheirFont) {
   other.set_size(18);
   string.set_font(other, text::FontMode::size);
   text::Font only_size;
-  string.get_font(&only_size);
+  only_size = string.font();
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -194,11 +194,11 @@ TEST(ViewFontTest, TheOtherControlsMeasureInTheirFont) {
   // the size the layout asks for (the spinner measures only there)
   const auto preferred = [](View& view) { return view.preferred_size(); };
   text::Font box_font;
-  box.get_font(&box_font);
+  box_font = box.font();
   text::Font separator_font;
-  separator.get_font(&separator_font);
+  separator_font = separator.font();
   text::Font status_font;
-  status.get_font(&status_font);
+  status_font = status.font();
   std::array<gfx::Size, 6> before{};
   for (std::size_t i = 0; i < 6; i++) {
     before.at(i) = preferred(*views.at(i));
@@ -297,7 +297,7 @@ TEST(ViewFontTest, AColumnListViewHasARowAndAHeaderFont) {
   // Success criteria: The rows are drawn at 24 after the row font is set,
   // the title still at 12; the column grows to the wider rows. After the
   // header font is set the title is drawn at 24 too, the titles are higher
-  // and get_font() gives both fonts.
+  // and font() gives both fonts.
   // Why it matters: Haiku's column list view has its own fonts for the rows
   // and the titles (B_FONT_ROW, B_FONT_HEADER); larger text must fit.
   //
@@ -330,10 +330,8 @@ TEST(ViewFontTest, AColumnListViewHasARowAndAHeaderFont) {
   list.set_font(widgets::ColumnListViewFont::header, large);
   const std::string glyphs_both = glyph_sizes(list, text);
   const float height_both = list.preferred_size().h;
-  text::Font row;
-  text::Font header;
-  list.get_font(widgets::ColumnListViewFont::row, &row);
-  list.get_font(widgets::ColumnListViewFont::header, &header);
+  const text::Font row = list.font(widgets::ColumnListViewFont::row);
+  const text::Font header = list.font(widgets::ColumnListViewFont::header);
   text::TextSystem::set_default(nullptr);
 
   // Then

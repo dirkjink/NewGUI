@@ -150,7 +150,7 @@ class LIBNGUI_EXPORT PrintService {
   [[nodiscard]] virtual std::expected<void, Error> print(
       std::string_view job_name, std::span<const PrintPage> pages,
       const PrintSettings& settings) = 0;
-  /// Dots per inch of \a printer, for PrintJob::get_resolution(); 300 by
+  /// Dots per inch of \a printer, for PrintJob::resolution(); 300 by
   /// default.
   /// \param printer The printer's name (PrinterInfo::name).
   /// \return The resolution, in dots per inch.
@@ -162,6 +162,17 @@ class LIBNGUI_EXPORT PrintService {
   /// Installs \a service (nullptr: none); it must outlive its use.
   /// \param service The service, not owned; nullptr for none.
   static void set_default(PrintService* service);
+};
+
+/// A printer's dots per inch, as PrintJob::resolution() gives them.
+struct Resolution {
+  std::int32_t x_dpi;  ///< Horizontal dots per inch.
+  std::int32_t y_dpi;  ///< Vertical dots per inch.
+
+  /// Both equal.
+  /// \param other The resolution to compare with.
+  /// \return true if both are equal.
+  constexpr bool operator==(const Resolution& other) const = default;
 };
 
 /// A print job, as Haiku's BPrintJob: a program begins it, draws views page by
@@ -272,12 +283,11 @@ class LIBNGUI_EXPORT PrintJob {
   /// \return The printable rectangle, in points from the paper's top left;
   /// never of negative size.
   [[nodiscard]] gfx::Rect printable_rect() const;
-  /// The printer's dots per inch.
-  /// \param x_dpi Receives the horizontal dots per inch (300 without a print
-  /// service); may be nullptr.
-  /// \param y_dpi Receives the vertical dots per inch, the same; may be
-  /// nullptr.
-  void get_resolution(std::int32_t* x_dpi, std::int32_t* y_dpi) const;
+  /// The printer's dots per inch (NewGUI: returned, get_resolution() wrote
+  /// them into two out-parameters before, API consistency finding 71).
+  /// \return The horizontal and vertical dots per inch; 300 each without a
+  /// print service.
+  [[nodiscard]] Resolution resolution() const;
   /// The first page the user wants, from 1.
   /// \return The first page, at least 1.
   [[nodiscard]] std::int32_t first_page() const;

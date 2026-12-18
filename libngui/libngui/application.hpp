@@ -232,7 +232,12 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// The cursor shown where no view has one of its own
   /// (View::set_view_cursor()); the arrow by default.
   /// \param cursor The cursor to show; copied.
-  static void set_cursor(const Cursor& cursor);
+  /// \return Nothing on success; ErrorCode::invalid_argument for a cursor
+  /// that is not valid (Cursor::init_check()), which changes nothing
+  /// (NewGUI: ignored silently before, as Notification::set_icon() does not;
+  /// API consistency finding 60).
+  [[nodiscard]] static std::expected<void, Error> set_cursor(
+      const Cursor& cursor);
   /// Undoes one hide_cursor().
   static void show_cursor();
   /// Hides the cursor until as many show_cursor() calls.
@@ -244,8 +249,10 @@ class LIBNGUI_EXPORT Application : public Looper {
   static bool is_cursor_hidden();
 
   /// The interval of pulse(); 0 stops it.
-  /// \param rate The interval between two pulse() calls; 0 or a negative value
-  /// stops the pulse.
+  /// \param rate The interval between two pulse() calls; 0 stops the pulse. A
+  /// negative one is a programming error: asserted, then ignored, as by
+  /// Window::set_pulse_rate() (NewGUI: it stopped the pulse before; API
+  /// consistency finding 61).
   void set_pulse_rate(Clock::Time rate);
   /// NewGUI: who draws the frames of the windows made from now on; System by
   /// default, Look with the environment variable NGUI_WINDOW_FRAMES=look. With

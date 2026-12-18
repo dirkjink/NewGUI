@@ -185,7 +185,7 @@ A `TextView` drags its selection as in Haiku: moved within the same field, other
 
 ### Notifications
 
-As in Haiku, system notifications go through `Notification` (`<libngui/notification.hpp>`): type (information, important, error, progress), group, title, text, icon and progress; with the same `message_id()` a notification replaces the previous one, for example for progress. Instead of launching a program as in Haiku, a click sends the message from `set_on_click_message()` to the application.
+As in Haiku, system notifications go through `Notification` (`<libngui/notification.hpp>`): type (information, important, error, progress), group, title, text, icon and progress; with the same `message_id()` a notification replaces the previous one, for example for progress. Instead of launching a program as in Haiku, a click sends the message given to `set_on_click_message()` to the application.
 
 On Linux the desktop shows them via D-Bus (`org.freedesktop.Notifications`), on Windows they appear as the balloon of an icon in the notification area (`Shell_NotifyIcon()`, from Windows 10 on as a toast; a new one replaces the one shown), on macOS they go through `UNUserNotificationCenter`, which macOS allows only for programs in an app bundle (otherwise `send()` returns `not_supported`). Without an icon of its own a notification shows Haiku's icon for its kind (`Notify_Notice`, `Notify_Achtung`, `Notify_Danger`). The headless platform keeps them and clicks them for tests (`notifications()`, `click_notification()`).
 
@@ -207,7 +207,7 @@ The layout lint (`<libngui/test/lint.hpp>`) checks windows for overlapping views
 
 ### Translations and formats
 
-As in Haiku, translations go through `LIBNGUI_TRANSLATE()` (`<libngui/locale/catalog.hpp>`), in the context each file names in its constant `translation_context`, from gettext catalogs (`.mo`) that NewGUI reads itself: `LocaleRoster::get_default()->load_catalog("domain")` looks for `locale/<language>/LC_MESSAGES/domain.mo` next to the program, for the user's languages (`LANGUAGE`, `LANG` …, on Windows the display languages). `xgettext --keyword=LIBNGUI_TRANSLATE --keyword=LIBNGUI_TRANSLATE_CONTEXT:1,2c --keyword=LIBNGUI_TRANSLATE_PLURAL:1,2` collects the texts; `NGUI_LANGUAGE=x-pseudo` shows a pseudo-localization (longer, accented texts) that makes layouts that are too tight and untranslated texts visible. The demo comes with a German translation (`ngui_demo/po/de.po`).
+As in Haiku, translations go through `LIBNGUI_TRANSLATE()` (`<libngui/locale/catalog.hpp>`), in the context each file names in its constant `translation_context`, from gettext catalogs (`.mo`) that NewGUI reads itself: `LocaleRoster::get_default().load_catalog("domain")` looks for `locale/<language>/LC_MESSAGES/domain.mo` next to the program, for the user's languages (`LANGUAGE`, `LANG` …, on Windows the display languages). `xgettext --keyword=LIBNGUI_TRANSLATE --keyword=LIBNGUI_TRANSLATE_CONTEXT:1,2c --keyword=LIBNGUI_TRANSLATE_PLURAL:1,2` collects the texts; `NGUI_LANGUAGE=x-pseudo` shows a pseudo-localization (longer, accented texts) that makes layouts that are too tight and untranslated texts visible. The demo comes with a German translation (`ngui_demo/po/de.po`).
 
 `NumberFormat`, `DateFormat` and `TimeFormat` write numbers, dates and times the way the system prescribes for the user's locale (on Linux the locale data of the C library, on Windows the system's format functions); `"C"` writes the same everywhere.
 

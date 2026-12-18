@@ -644,7 +644,7 @@ TEST(SkiaPrintTest, TheResolutionIsThePdfs) {
   // Success criteria: 576 (the PDF options' default), 300, and 576 again
   // for 0, which is no resolution.
   // Why it matters: Programs size their bitmaps by the printer's
-  // resolution (PrintJob::get_resolution()); the PDF's images are made at
+  // resolution (PrintJob::resolution()); the PDF's images are made at
   // that resolution.
   //
   // Given

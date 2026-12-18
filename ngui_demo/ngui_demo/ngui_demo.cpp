@@ -1019,7 +1019,7 @@ class CounterWindow : public Window {
   // The table: the name of the selected row in the label.
   void on_row_chosen() {
     // the table: the name of the selected row
-    if (const widgets::Row* row = files_->current_selection()) {
+    if (const widgets::Row* row = files_->next_selected()) {
       if (const auto* name =
               dynamic_cast<const widgets::StringField*>(row->get_field(0))) {
         label_->set_text(LIBNGUI_TRANSLATE("Chosen: ") + name->string());
@@ -1163,7 +1163,7 @@ int run(int argc, char** argv) {
   // The texts in the user's language: locale/<language>/LC_MESSAGES/
   // ngui-demo.mo beside the executable (German comes with it);
   // NGUI_LANGUAGE=x-pseudo shows them pseudo-localized.
-  (void)locale::LocaleRoster::get_default()->load_catalog("ngui-demo");
+  (void)locale::LocaleRoster::get_default().load_catalog("ngui-demo");
   // Vector icons (Haiku's, as SVG) drawn by lunasvg; those not built into
   // NewGUI from icons/haiku beside the executable
   // (libngui/data/icons/haiku/svg).

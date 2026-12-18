@@ -35,6 +35,10 @@ enum class ListViewType : std::uint8_t {
   multiple_selection  ///< B_MULTIPLE_SELECTION_LIST
 };
 
+/// Compares two list items for ListView::sort_items(): less than 0 if the
+/// first comes first, as strcmp().
+using ListItemCompare = std::function<int(const ListItem*, const ListItem*)>;
+
 /// A list of items, one below the other (Haiku's BListView): selected
 /// with the mouse (Shift extends, Command toggles in a multiple selection
 /// list) and the arrow keys, Home and End; a double click, Enter or Space
@@ -348,8 +352,9 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// Sorts the items by \a compare (less than 0: the first comes first);
   /// deselects all.
   /// \param compare Compares two items: less than 0 if the first comes first.
-  /// Equal items keep their order.
-  virtual void sort_items(int (*compare)(const ListItem*, const ListItem*));
+  /// Equal items keep their order. Any callable (NewGUI: a function pointer
+  /// before, so no lambda with captures; API consistency finding 71).
+  virtual void sort_items(const ListItemCompare& compare);
   /// Swaps two items; if one of them is selected and the other not, the
   /// selection changed and is notified (hook, then message).
   /// \param a The index of one item, from 0.

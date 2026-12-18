@@ -28,6 +28,7 @@
 #include <ranges>
 #include <vector>
 
+#include <libngui/gfx/insets.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
@@ -267,20 +268,11 @@ void TwoDimensionalLayout::set_insets(float insets) {
   set_insets(insets, insets, insets, insets);
 }
 
-void TwoDimensionalLayout::get_insets(float* left, float* top, float* right,
-                                      float* bottom) const {
-  if (left != nullptr) {
-    *left = LayoutUtils::compose_spacing(left_inset_);
-  }
-  if (top != nullptr) {
-    *top = LayoutUtils::compose_spacing(top_inset_);
-  }
-  if (right != nullptr) {
-    *right = LayoutUtils::compose_spacing(right_inset_);
-  }
-  if (bottom != nullptr) {
-    *bottom = LayoutUtils::compose_spacing(bottom_inset_);
-  }
+gfx::Insets TwoDimensionalLayout::insets() const {
+  return {.left = LayoutUtils::compose_spacing(left_inset_),
+          .top = LayoutUtils::compose_spacing(top_inset_),
+          .right = LayoutUtils::compose_spacing(right_inset_),
+          .bottom = LayoutUtils::compose_spacing(bottom_inset_)};
 }
 
 void TwoDimensionalLayout::align_layout_with(TwoDimensionalLayout* other,

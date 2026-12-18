@@ -175,10 +175,14 @@ class LIBNGUI_EXPORT TextLayout {
   /// The top of the caret at \a offset, rounded, and the line's height (Haiku's
   /// PointAt()).
   /// \param offset A byte offset into the text.
-  /// \param height Receives the line's height (line_height()); may be
-  /// nullptr.
   /// \return The caret's top, relative to the text rectangle.
-  gfx::Point point_at(std::size_t offset, float* height = nullptr) const;
+  [[nodiscard]] gfx::Point point_at(std::size_t offset) const;
+  /// The height of the caret at \a offset: its line's (line_height()), that
+  /// of an empty line at the end of the text or in an empty text (NewGUI: the
+  /// out-parameter of point_at() before, API consistency finding 71).
+  /// \param offset A byte offset into the text.
+  /// \return The height, in logical pixels.
+  [[nodiscard]] float caret_height(std::size_t offset) const;
   /// The caret offset nearest to \a point (Haiku's OffsetAt(): never after a
   /// line break, nor after the space where a line wraps).
   /// \param point A position relative to the text rectangle.

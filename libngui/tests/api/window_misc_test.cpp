@@ -18,6 +18,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <expected>
 #include <memory>
 #include <utility>
 
@@ -178,11 +179,12 @@ class QuitCountingApp : public Application {
 
 TEST(WindowMiscTest, CommandQAsksTheApplicationUnlessItsShortcutIsRemoved) {
   // What is tested: Command+Q typed in a window; then remove_shortcut()
-  // of Command+Q on the window, which has no such shortcut of its own, and
-  // Command+Q typed again.
+  // of Command+Q on the window, which has no such shortcut of its own,
+  // twice, and Command+Q typed again.
   // Success criteria: The first Command+Q sends the application one
-  // msg_quit_requested marked as from the shortcut; after the shortcut is
-  // removed, Command+Q sends nothing more.
+  // msg_quit_requested marked as from the shortcut; the first removal
+  // succeeds, the second is not_found (API consistency finding 60); after
+  // the shortcut is removed, Command+Q sends nothing more.
   // Why it matters: Haiku's BWindow quits the application on Command+Q,
   // a fake shortcut that RemoveShortcut('Q', B_COMMAND_KEY) turns off;
   // programs that must not quit that way (a kiosk, an editor that asks
@@ -204,8 +206,11 @@ TEST(WindowMiscTest, CommandQAsksTheApplicationUnlessItsShortcutIsRemoved) {
   ASSERT_TRUE(driver.key('q', Modifier::command).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const int first = app.shortcut_quits;
-  (void)driver.window("Quit").find("content").run([](View& view) {
-    view.window()->remove_shortcut('q', Modifier::command);
+  std::expected<void, Error> removed;
+  std::expected<void, Error> removed_again;
+  (void)driver.window("Quit").find("content").run([&](View& view) {
+    removed = view.window()->remove_shortcut('q', Modifier::command);
+    removed_again = view.window()->remove_shortcut('q', Modifier::command);
   });
   ASSERT_TRUE(driver.key('q', Modifier::command).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
@@ -215,6 +220,9 @@ TEST(WindowMiscTest, CommandQAsksTheApplicationUnlessItsShortcutIsRemoved) {
 
   // Then
   EXPECT_EQ(first, 1);
+  EXPECT_TRUE(removed.has_value());
+  ASSERT_FALSE(removed_again.has_value());
+  EXPECT_EQ(removed_again.error().code, ErrorCode::not_found);
   EXPECT_EQ(second, 1);
 }
 
@@ -234,15 +242,15 @@ TEST(WindowMiscTest, PulseRatesAndSizeLimitsAreKeptAsGiven) {
   // What is tested: On the thread of a window with a view that needs the
   // pulse: set_pulse_rate() of -1, of 0 and of 100 ms, the pulse then
   // given by the test clock; set_type() to document and back to titled;
-  // get_size_limits() with nullptr for every value and with all four.
-  // Success criteria: A negative rate is refused and the rate stays; 0
+  // size_limits().
+  // Success criteria: A negative rate (a programming error, asserted, so
+  // tried only without assertions; API consistency finding 61) is refused
+  // and the rate stays; 0
   // stops the pulse; 100 ms starts it again for the view that needs it,
   // which pulses after 100 ms; set_type(titled) gives the titled look and
-  // the normal feel back; get_size_limits() with nullptr writes nothing
-  // and with pointers the limits.
+  // the normal feel back; size_limits() gives the limits.
   // Why it matters: Haiku's BWindow::SetPulseRate() restarts the pulse
-  // for views that need it (a clock, a blinking caret), and ported code
-  // asks only for the limits it wants.
+  // for views that need it (a clock, a blinking caret).
   //
   // Given
   const TestEnvironment environment;
@@ -272,7 +280,9 @@ TEST(WindowMiscTest, PulseRatesAndSizeLimitsAreKeptAsGiven) {
   // When
   with_window([&](View& view) {
     Window& target = *view.window();
+#ifdef NDEBUG
     target.set_pulse_rate(Clock::Time(-1));
+#endif
     refused = target.pulse_rate();
     target.set_pulse_rate(Clock::Time::zero());
     target.set_pulse_rate(std::chrono::milliseconds(100));
@@ -280,8 +290,10 @@ TEST(WindowMiscTest, PulseRatesAndSizeLimitsAreKeptAsGiven) {
     target.set_type(WindowType::titled);
     look = target.window_look();
     feel = target.feel();
-    target.get_size_limits(nullptr, nullptr, nullptr, nullptr);
-    target.get_size_limits(&min_width, &max_width, &min_height, &max_height);
+    min_width = target.size_limits().min_width;
+    max_width = target.size_limits().max_width;
+    min_height = target.size_limits().min_height;
+    max_height = target.size_limits().max_height;
   });
   ASSERT_TRUE(driver.advance(std::chrono::milliseconds(100)).has_value());
   with_window([&pulses](View& view) {

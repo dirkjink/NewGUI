@@ -147,8 +147,9 @@ class LIBNGUI_EXPORT Font {
   /// or has no style of \a face, which leaves the font unchanged.
   [[nodiscard]] std::expected<void, Error> set_family_and_face(
       std::string_view family, FontFaceFlags face);
-  /// In logical pixels; a size not above 0 or not finite is ignored.
-  /// \param size The new size, in logical pixels.
+  /// In logical pixels. A size not above 0 or not finite is a programming
+  /// error: asserted, then ignored (ADR-138, API consistency finding 60).
+  /// \param size The new size, in logical pixels; above 0 and finite.
   void set_size(float size);
   /// How the characters are spaced (FontSpacing).
   /// \param spacing The new spacing.
@@ -156,23 +157,31 @@ class LIBNGUI_EXPORT Font {
   /// How the characters are spaced; string by default.
   /// \return The spacing.
   [[nodiscard]] FontSpacing spacing() const;
-  /// Draws the glyphs thickened by \a width pixels on each side (0: not; below
-  /// 0 or not finite: 0); the advances stay.
-  /// \param width The thickening on each side, in pixels.
+  /// Draws the glyphs thickened by \a width pixels on each side (0: not); the
+  /// advances stay. A width below 0 or not finite is a programming error:
+  /// asserted, then ignored (NewGUI: it became 0 before; ADR-138, API
+  /// consistency finding 60).
+  /// \param width The thickening on each side, in pixels; 0 or more, finite.
   void set_false_bold_width(float width);
   /// The false bold width; 0 by default.
   /// \return The thickening on each side, in pixels; 0 for none.
   [[nodiscard]] float false_bold_width() const;
   /// The style of the family with \a face (only Bold and Italic choose; other
-  /// flags are ignored).
-  /// \param face The face to pick a style for; the font stays as it was if
-  /// the family has no style of that face.
-  void set_face(FontFaceFlags face);
+  /// flags are ignored); set_family_and_face() with the font's family.
+  /// \param face The face to pick a style for.
+  /// \return Nothing on success; ErrorCode::not_found if the family has no
+  /// style of that face, which leaves the font as it was (NewGUI: it said
+  /// nothing before, API consistency finding 60).
+  [[nodiscard]] std::expected<void, Error> set_face(FontFaceFlags face);
 
-  /// Its family and style.
-  /// \param family Receives the family; may be nullptr.
-  /// \param style Receives the style; may be nullptr.
-  void get_family_and_style(std::string* family, std::string* style) const;
+  /// Its family (NewGUI: family() and style() return what
+  /// get_family_and_style() wrote into its out-parameters before, API
+  /// consistency finding 71).
+  /// \return The family; empty for a role font of a text system without one.
+  [[nodiscard]] const std::string& family() const;
+  /// Its style.
+  /// \return The style, e.g. "Bold".
+  [[nodiscard]] const std::string& style() const;
   /// Its size.
   /// \return The size, in logical pixels.
   [[nodiscard]] float size() const;
@@ -185,21 +194,23 @@ class LIBNGUI_EXPORT Font {
   /// does not have it.
   [[nodiscard]] bool is_fixed() const;
 
-  /// Ascent, descent and leading.
-  /// \param height Receives the metrics, in logical pixels; nullptr does
-  /// nothing.
-  void get_height(FontHeight* height) const;
+  /// Ascent, descent and leading (NewGUI: returned, get_height() wrote them
+  /// into an out-parameter before, API consistency finding 71).
+  /// \return The metrics, in logical pixels.
+  [[nodiscard]] FontHeight height() const;
   /// The width of \a string (UTF-8).
   /// \param string The text to measure, UTF-8.
   /// \return The width, in logical pixels.
   [[nodiscard]] float string_width(std::string_view string) const;
-  /// Shortens \a in_out with an ellipsis to fit \a width.
-  /// \param in_out The text, UTF-8; replaced by the shortened text. nullptr
-  /// does nothing.
+  /// \a text shortened with an ellipsis to fit \a width (NewGUI: returned, it
+  /// replaced an in-out parameter before, API consistency finding 71).
+  /// \param text The text, UTF-8.
   /// \param mode Where the ellipsis goes.
   /// \param width The width to fit, in logical pixels.
-  void truncate_string(std::string* in_out, TruncationMode mode,
-                       float width) const;
+  /// \return The shortened text; \a text itself if it fits.
+  [[nodiscard]] std::string truncate_string(std::string_view text,
+                                            TruncationMode mode,
+                                            float width) const;
 
   /// The box every glyph fits in, at the size: the origin on the baseline, y
   /// down.

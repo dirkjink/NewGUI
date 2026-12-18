@@ -89,7 +89,7 @@ class CompatView {
   void set_font(const Font* font);
   void set_font(const Font* font, text::FontModeFlags mask);
   void set_blending_mode(SourceAlpha source, AlphaFunction function);
-  void get_font(Font* font) const;
+  [[nodiscard]] Font font() const;
   [[nodiscard]] CompatViewFlags flags() const;
   void set_flags(CompatViewFlags flags);
 

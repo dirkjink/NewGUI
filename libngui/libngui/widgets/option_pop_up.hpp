@@ -11,6 +11,7 @@
 
 #include <expected>
 #include <memory>
+#include <optional>
 #include <string_view>
 
 #include <libngui/export.hpp>
@@ -73,16 +74,16 @@ class LIBNGUI_EXPORT OptionPopUp : public OptionControl {
 
   /// The item at \a index: its label and value.
   /// \param index The item's index, from 0.
-  /// \param name Receives the item's label, valid until the item changes; may
-  /// be nullptr.
-  /// \param value Receives the item's value; may be nullptr, and is left
-  /// unchanged if the item has none.
-  /// \return true if there is an item at \a index, false otherwise.
-  bool get_option_at(std::int32_t index, std::string_view* name,
-                     std::int32_t* value) override;
+  /// \return The item's label and its "be:value" (std::nullopt for an item
+  /// without one); std::nullopt if there is no item at \a index.
+  [[nodiscard]] std::optional<Option> option_at(
+      std::int32_t index) const override;
   /// Removes and destroys the item at \a index.
-  /// \param index The item's index, from 0; nothing happens if there is none.
-  void remove_option_at(std::int32_t index) override;
+  /// \param index The item's index, from 0.
+  /// \return Nothing on success; ErrorCode::out_of_range if there is no item at
+  /// \a index.
+  [[nodiscard]] std::expected<void, Error> remove_option_at(
+      std::int32_t index) override;
   /// How many items the menu has.
   /// \return The number of items; 0 for none.
   [[nodiscard]] std::int32_t count_options() const override;

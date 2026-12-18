@@ -234,12 +234,11 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
 
   /// Sorts the tree, as full_list_sort_items().
   /// \param compare Compares two items: less than 0 if the first comes first.
-  void sort_items(int (*compare)(const ListItem*, const ListItem*)) override;
+  void sort_items(const ListItemCompare& compare) override;
   /// Sorts the items of each level among themselves, each with its subitems.
   /// \param compare Compares two items of the same level: less than 0 if
   /// \a first comes first.
-  void full_list_sort_items(int (*compare)(const ListItem* first,
-                                           const ListItem* second));
+  void full_list_sort_items(const ListItemCompare& compare);
   /// Sorts the subitems of \a super_item (all items without one), only its
   /// direct subitems if \a one_level_only.
   /// \param super_item The item whose subitems are sorted; nullptr for all
@@ -249,8 +248,7 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// \param compare Compares two items of the same level: less than 0 if
   /// \a first comes first.
   void sort_items_under(ListItem* super_item, bool one_level_only,
-                        int (*compare)(const ListItem* first,
-                                       const ListItem* second));
+                        const ListItemCompare& compare);
   /// The number of subitems of \a super_item.
   /// \param super_item The item whose subitems are counted; nullptr for the
   /// whole outline.
@@ -356,7 +354,7 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   bool do_swap_items(std::int32_t first, std::int32_t second);
   std::int32_t subtree_end(std::int32_t full_list_index) const;
   void sort_range(std::int32_t begin, std::int32_t end, bool one_level_only,
-                  int (*compare)(const ListItem*, const ListItem*));
+                  const ListItemCompare& compare);
   void restructure();
   void order_visible_items();
   [[nodiscard]] std::unique_ptr<ListItem> take_item(

@@ -13,6 +13,7 @@
 
 #include <libngui/cursor.hpp>
 #include <libngui/gfx/color.hpp>
+#include <libngui/gfx/insets.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
@@ -54,10 +55,7 @@ void SplitView::set_insets(float insets) {
   split_layout_->set_insets(insets, insets, insets, insets);
 }
 
-void SplitView::get_insets(float* left, float* top, float* right,
-                           float* bottom) const {
-  split_layout_->get_insets(left, top, right, bottom);
-}
+gfx::Insets SplitView::insets() const { return split_layout_->insets(); }
 
 float SplitView::spacing() const { return split_layout_->spacing(); }
 
@@ -127,23 +125,23 @@ void SplitView::set_item_collapsed(std::int32_t index, bool collapsed) {
   split_layout_->set_item_collapsed(index, collapsed);
 }
 
-LayoutItem* SplitView::add_child(std::unique_ptr<View> child, float weight) {
+LayoutItem* SplitView::add_view(std::unique_ptr<View> child, float weight) {
   return split_layout_->add_view(std::move(child), weight);
 }
 
-LayoutItem* SplitView::add_child(std::int32_t index,
-                                 std::unique_ptr<View> child, float weight) {
+LayoutItem* SplitView::add_view(std::int32_t index, std::unique_ptr<View> child,
+                                float weight) {
   return split_layout_->add_view(index, std::move(child), weight);
 }
 
-LayoutItem* SplitView::add_child(std::unique_ptr<LayoutItem> child,
-                                 float weight) {
+LayoutItem* SplitView::add_item(std::unique_ptr<LayoutItem> child,
+                                float weight) {
   return split_layout_->add_item(std::move(child), weight);
 }
 
-LayoutItem* SplitView::add_child(std::int32_t index,
-                                 std::unique_ptr<LayoutItem> child,
-                                 float weight) {
+LayoutItem* SplitView::add_item(std::int32_t index,
+                                std::unique_ptr<LayoutItem> child,
+                                float weight) {
   return split_layout_->add_item(index, std::move(child), weight);
 }
 

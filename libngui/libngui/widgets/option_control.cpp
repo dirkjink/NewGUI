@@ -66,9 +66,9 @@ std::expected<void, Error> OptionControl::select_option_for(
   // all the options contained in the control, and then selects the right one.
   const std::int32_t num_options = count_options();
   for (std::int32_t c = 0; c < num_options; c++) {
-    std::int32_t option_value = 0;
-    if (get_option_at(c, nullptr, &option_value) && option_value == value) {
-      set_value(option_value);
+    // NewGUI: an entry without a value is no option (it was taken as 0)
+    if (const auto option = option_at(c); option && option->value == value) {
+      set_value(value);
       return {};
     }
   }
@@ -80,10 +80,9 @@ std::expected<void, Error> OptionControl::select_option_for(
     std::string_view name) {
   const std::int32_t num_options = count_options();
   for (std::int32_t c = 0; c < num_options; c++) {
-    std::string_view option_name;
-    std::int32_t option_value = 0;
-    if (get_option_at(c, &option_name, &option_value) && option_name == name) {
-      set_value(option_value);
+    const auto option = option_at(c);
+    if (option && option->value.has_value() && option->name == name) {
+      set_value(*option->value);
       return {};
     }
   }

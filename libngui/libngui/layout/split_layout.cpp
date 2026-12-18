@@ -30,6 +30,7 @@
 
 #include <cstdint>
 
+#include <libngui/gfx/insets.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
@@ -145,20 +146,11 @@ void SplitLayout::set_insets(float left, float top, float right, float bottom) {
   invalidate_layout();
 }
 
-void SplitLayout::get_insets(float* left, float* top, float* right,
-                             float* bottom) const {
-  if (left != nullptr) {
-    *left = left_inset();
-  }
-  if (top != nullptr) {
-    *top = top_inset();
-  }
-  if (right != nullptr) {
-    *right = right_inset();
-  }
-  if (bottom != nullptr) {
-    *bottom = bottom_inset();
-  }
+gfx::Insets SplitLayout::insets() const {
+  return {.left = left_inset(),
+          .top = top_inset(),
+          .right = right_inset(),
+          .bottom = bottom_inset()};
 }
 
 float SplitLayout::spacing() const {

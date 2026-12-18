@@ -441,7 +441,7 @@ If the state changes, the view calls `invalidate()`. The window then redraws it 
 Besides the basic mouse and keyboard events, a view offers:
 
 - **Event masks** (`set_event_mask()`): A view receives all mouse movements, even when the pointer leaves it. This is useful when dragging something with a button held down.
-- **`get_mouse()`** queries the current position and the pressed buttons.
+- **`mouse()`** gives the current position and the pressed buttons.
 - **Rubber band** (`begin_rect_tracking()`): the dashed selection rectangle that one drags open with the mouse.
 - **Mouse cursor per view** (`set_view_cursor()`): for instance the I-beam pointer over an input field.
 - **Context menu from the keyboard:** The Menu key of the PC keyboard and Shift+F10 open the context menu of the active view, as is customary on Windows and the Linux desktops.

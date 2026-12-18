@@ -49,8 +49,8 @@ std::unique_ptr<View> pane(std::string_view name, float min) {
 struct Split {
   Split(layout::Orientation orientation, float first, float second, float size)
       : view(orientation, 0.0F) {
-    a = view.add_child(pane("a", first), 1.0F)->view();
-    b = view.add_child(pane("b", second), 1.0F)->view();
+    a = view.add_view(pane("a", first), 1.0F)->view();
+    b = view.add_view(pane("b", second), 1.0F)->view();
     if (orientation == layout::Orientation::horizontal) {
       view.resize_to(size, 50);
     } else {
@@ -122,22 +122,21 @@ class WrapItem : public layout::AbstractLayoutItem {
 
 TEST(SplitViewTest, InsetsSpacingAndSplitterSizeChangeTheMinimum) {
   // What is tested: SplitView::set_insets() in its three forms,
-  // get_insets() with and without pointers, set_spacing(),
+  // insets(), set_spacing(),
   // set_orientation() and set_splitter_size(), each set twice to the same
   // value, on a split view with two panes of minimum 20 × 20.
-  // Success criteria: get_insets() gives back what was set (pointers that
-  // are nullptr are skipped); the minimum adds insets, splitter and
-  // spacing: horizontally 20 + 20 + 6 + 2 · 3 + 1 + 3 = 56 wide, 20 + 2 + 4
-  // high; vertical after set_orientation(), splitter 10, spacing 0 and
-  // insets 7: 20 + 14 wide, 20 + 20 + 10 + 14 high. Setting the same
-  // value again changes nothing.
-  // Why it matters: Insets and splitters take room that the panes do not
-  // get; a split view must count them in its minimum.
+  // Success criteria: insets() gives back what was set; the minimum adds
+  // insets, splitter and spacing: horizontally 20 + 20 + 6 + 2 · 3 + 1 + 3 = 56
+  // wide, 20 + 2 + 4 high; vertical after set_orientation(), splitter 10,
+  // spacing 0 and insets 7: 20 + 14 wide, 20 + 20 + 10 + 14 high. Setting the
+  // same value again changes nothing. Why it matters: Insets and splitters take
+  // room that the panes do not get; a split view must count them in its
+  // minimum.
   //
   // Given
   layout::SplitView split(layout::Orientation::horizontal, 3.0F);
-  split.add_child(pane("a", 20), 1.0F);
-  split.add_child(pane("b", 20), 1.0F);
+  split.add_view(pane("a", 20), 1.0F);
+  split.add_view(pane("b", 20), 1.0F);
   float left = 0;
   float top = 0;
   float right = 0;
@@ -145,12 +144,14 @@ TEST(SplitViewTest, InsetsSpacingAndSplitterSizeChangeTheMinimum) {
 
   // When
   split.set_insets(1, 2, 3, 4);
-  split.get_insets(&left, &top, &right, &bottom);
-  split.get_insets(nullptr, nullptr, nullptr, nullptr);
+  left = split.insets().left;
+  top = split.insets().top;
+  right = split.insets().right;
+  bottom = split.insets().bottom;
   const gfx::Size horizontal = split.min_size();
   split.set_insets(5, 6);
   float right_only = 0;
-  split.get_insets(nullptr, nullptr, &right_only, nullptr);
+  right_only = split.insets().right;
   split.set_insets(7);
   split.set_spacing(0.0F);
   split.set_spacing(0.0F);
@@ -193,13 +194,12 @@ TEST(SplitViewTest, ItemsAtAnIndexWeightsAndCollapsing) {
   // Given
   layout::SplitView split(layout::Orientation::vertical, 0.0F);
   split.resize_to(100, 300);
-  View* a = split.add_child(pane("a", 10), 1.0F)->view();
-  View* b = split.add_child(pane("b", 10), 1.0F)->view();
-  View* c = split.add_child(0, pane("c", 10), 2.0F)->view();
+  View* a = split.add_view(pane("a", 10), 1.0F)->view();
+  View* b = split.add_view(pane("b", 10), 1.0F)->view();
+  View* c = split.add_view(0, pane("c", 10), 2.0F)->view();
   layout::LayoutItem* item =
-      split.add_child(2, std::make_unique<WrapItem>(), 3.0F);
-  layout::LayoutItem* last =
-      split.add_child(std::make_unique<WrapItem>(), 1.0F);
+      split.add_item(2, std::make_unique<WrapItem>(), 3.0F);
+  layout::LayoutItem* last = split.add_item(std::make_unique<WrapItem>(), 1.0F);
   WrapItem foreign;
   split.layout(true);
 
@@ -453,19 +453,19 @@ TEST(SplitViewTest, HeightForWidthItemsSetTheHeight) {
   // Given
   layout::SplitView split(layout::Orientation::horizontal, 0.0F);
   split.resize_to(200, 100);
-  split.add_child(pane("a", 20), 1.0F);
+  split.add_view(pane("a", 20), 1.0F);
   auto* item = dynamic_cast<WrapItem*>(
-      split.add_child(std::make_unique<WrapItem>(), 1.0F));
+      split.add_item(std::make_unique<WrapItem>(), 1.0F));
   layout::SplitView vertical(layout::Orientation::vertical, 0.0F);
-  vertical.add_child(pane("a", 20), 1.0F);
-  vertical.add_child(std::make_unique<WrapItem>(), 1.0F);
+  vertical.add_view(pane("a", 20), 1.0F);
+  vertical.add_item(std::make_unique<WrapItem>(), 1.0F);
   float min200 = 0;
   float max200 = 0;
   float preferred200 = 0;
   float min100 = 0;
   float vertical_min = 0;
   layout::SplitView plain(layout::Orientation::horizontal, 0.0F);
-  plain.add_child(pane("a", 20), 1.0F);
+  plain.add_view(pane("a", 20), 1.0F);
   float plain_min = -1;
 
   // When
@@ -503,7 +503,7 @@ class AddsOnResize : public View {
 
   void frame_resized(float /*width*/, float /*height*/) override {
     if (split != nullptr) {
-      added = split->add_child(pane("added", 10), 1.0F);
+      added = split->add_view(pane("added", 10), 1.0F);
       split = nullptr;
     }
   }
@@ -527,8 +527,8 @@ TEST(SplitViewTest, AFrameHookThatAddsAPaneLaysOutAnew) {
   layout::SplitView split(layout::Orientation::horizontal, 0.0F);
   split.resize_to(300, 50);
   auto* adder = dynamic_cast<AddsOnResize*>(
-      split.add_child(std::make_unique<AddsOnResize>(), 1.0F)->view());
-  View* b = split.add_child(pane("b", 10), 1.0F)->view();
+      split.add_view(std::make_unique<AddsOnResize>(), 1.0F)->view());
+  View* b = split.add_view(pane("b", 10), 1.0F)->view();
   adder->split = &split;
 
   // When
@@ -536,7 +536,7 @@ TEST(SplitViewTest, AFrameHookThatAddsAPaneLaysOutAnew) {
   const std::int32_t count = split.count_items();
   View* added = split.child_at(2);
   split.mouse_down({b->frame().x0 - 3, 25});
-  split.add_child(pane("late", 10), 1.0F);
+  split.add_view(pane("late", 10), 1.0F);
   split.mouse_moved({b->frame().x0 + 40, 25}, MouseTransit::inside, nullptr);
   const gfx::Rect b_after_move = b->frame();
   split.mouse_up({b->frame().x0 + 40, 25});
@@ -592,9 +592,9 @@ TEST(SplitViewTest, SplittersAreDrawnPressedWhileDragged) {
                                     .scale = 1};
   RecordingSplitView split(layout::Orientation::horizontal, 0.0F);
   split.resize_to(200, 50);
-  split.add_child(pane("a", 10), 1.0F);
-  View* b = split.add_child(pane("b", 10), 1.0F)->view();
-  split.add_child(pane("c", 10), 1.0F);
+  split.add_view(pane("a", 10), 1.0F);
+  View* b = split.add_view(pane("b", 10), 1.0F)->view();
+  split.add_view(pane("c", 10), 1.0F);
   split.layout(true);
   Window window({0, 0, 200, 100}, "colors");
   View* colored = window.add_child(

@@ -383,7 +383,7 @@ TEST(HeadlessPlatformTest, ClipboardDialogsCursorAndScreenAreVirtual) {
   });
   ASSERT_TRUE(panel.show().has_value());
   const bool answered = record->wait_for(3);
-  Application::set_cursor(Cursor(StandardCursor::i_beam));
+  (void)Application::set_cursor(Cursor(StandardCursor::i_beam));
   const bool cursor = wait_until([&] {
     return app.platform().cursor().system ==
            static_cast<std::uint8_t>(StandardCursor::i_beam);

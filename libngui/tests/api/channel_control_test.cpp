@@ -26,6 +26,7 @@
 #include <cstdint>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -63,18 +64,21 @@ TEST(ChannelControlTest, ChannelsAndLimitsOutOfRangeAreRefused) {
   // What is tested: Sliders of three channels: set_channel_count(-1);
   //   value_for(-1); get_value() from channel -1 and from 2; set_value()
   //   from 3 and -1; set_limits_for() from 5, from 1 for three channels,
-  //   for channel 1 below its value; get_limits_for() without a place,
+  //   for channel 1 below its value; get_limits_for() without a place for
+  //   the minimum,
   //   from -1, from 1 for three; set_limits() 50 to 10, then 20 to 60 for
   //   the values 5, 70, 70; set_value() 150 and again, on the current
   //   channel 2 at 55; one channel while
   //   the current is 2; no channels; limit labels for channels 1 and 2.
   // Success criteria: Counts and channels out of range are out_of_range,
-  //   a missing place and a minimum above the maximum invalid_argument;
-  //   values beyond the channels are not read or written (-1, 0 and 1
-  //   read). Limits move values into them, up and down. The control's
-  //   value is clipped to the current channel's maximum; with one channel
-  //   the current channel becomes 0; without channels set_value() does
-  //   nothing. Labels go to channels 1 and 2 only.
+  //   a minimum above the maximum invalid_argument; a missing place is
+  //   skipped as by Slider::get_limits() (API consistency finding 59);
+  //   values beyond the channels are not read or written (no value for
+  //   channel -1, API consistency finding 58; 0 and 1 read). Limits move values
+  //   into them, up and down. The control's value is clipped to the current
+  //   channel's maximum; with one channel the current channel becomes 0;
+  //   without channels set_value() does nothing. Labels go to channels 1 and 2
+  //   only.
   // Why it matters: Haiku's BChannelControl is driven by mixer code with
   //   varying channel counts; out-of-range calls must neither crash nor
   //   touch other channels.
@@ -93,17 +97,17 @@ TEST(ChannelControlTest, ChannelsAndLimitsOutOfRangeAreRefused) {
 
   // When
   const auto negative = slider.set_channel_count(-1);
-  const std::int32_t before_first = slider.value_for(-1);
+  const std::optional<std::int32_t> before_first = slider.value_for(-1);
   const std::int32_t from_negative = slider.get_value(read, -1);
   const std::int32_t from_last = slider.get_value(read, 2);
   const auto beyond = slider.set_value(3, one);
   const auto before = slider.set_value(-1, one);
   const auto limits_beyond = slider.set_limits_for(5, minima, maxima);
   const auto limits_from_one = slider.set_limits_for(1, minima, maxima);
-  const std::int32_t raised = slider.value_for(2);
+  const std::optional<std::int32_t> raised = slider.value_for(2);
   (void)slider.set_value_for(1, 15);
   (void)slider.set_limits_for(1, 0, 12);
-  const std::int32_t lowered = slider.value_for(1);
+  const std::optional<std::int32_t> lowered = slider.value_for(1);
   const auto no_place = slider.get_limits_for(0, nullptr, &maximum);
   const auto read_negative = slider.get_limits_for(-1, read_min, read_max);
   const auto read_from_one = slider.get_limits_for(1, read_min, read_max);
@@ -130,7 +134,7 @@ TEST(ChannelControlTest, ChannelsAndLimitsOutOfRangeAreRefused) {
 
   // Then
   EXPECT_EQ(negative.error().code, ErrorCode::out_of_range);
-  EXPECT_EQ(before_first, -1);
+  EXPECT_EQ(before_first, std::nullopt);
   EXPECT_EQ(from_negative, 0);
   EXPECT_EQ(from_last, 1);
   EXPECT_EQ(read[0], 0);
@@ -141,7 +145,7 @@ TEST(ChannelControlTest, ChannelsAndLimitsOutOfRangeAreRefused) {
   EXPECT_TRUE(limits_from_one.has_value());
   EXPECT_EQ(raised, 10);
   EXPECT_EQ(lowered, 12);
-  EXPECT_EQ(no_place.error().code, ErrorCode::invalid_argument);
+  EXPECT_TRUE(no_place.has_value());
   EXPECT_EQ(read_negative.error().code, ErrorCode::out_of_range);
   EXPECT_TRUE(read_from_one.has_value());
   EXPECT_EQ(read_min, (std::array<std::int32_t, 3>{0, 10, -7}));
@@ -423,7 +427,7 @@ TEST(ChannelSliderTest, VerticalAndTinySlidersFollowTheMouse) {
   tall.key_down(" ");
   tall.frame_resized(70, 200);
   tall.make_focus(true);
-  const std::int32_t after = tall.value_for(1);
+  const std::optional<std::int32_t> after = tall.value_for(1);
   const std::int32_t current = tall.current_channel();
   const gfx::Rect tiny_thumb = tiny.thumb_frame_for(0);
   tiny.mouse_down(

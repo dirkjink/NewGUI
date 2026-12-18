@@ -162,14 +162,12 @@ TEST(CompatViewTest, TextGoesThroughTheTextSystem) {
   std::string truncated = "Label";
   const std::string dump = recorded([&](CompatView& view) {
     plain_width = view.string_width("OK");
-    // Any Font to copy the view's font into; get_font() overwrites it.
-    static const FixedTextSystem other;
-    compat::Font large(other);
-    view.get_font(&large);
+    compat::Font large = view.font();
     large.set_size(24);
     view.set_font(&large);
     large_width = view.string_width("OK");
-    large.truncate_string(&truncated, text::TruncationMode::end, 3 * 14.0F);
+    truncated =
+        large.truncate_string(truncated, text::TruncationMode::end, 3 * 14.0F);
     view.draw_string("OK", Point(2, 15));
   });
 
@@ -382,7 +380,7 @@ TEST(CompatViewTest, ShapesAndRoundRectsAreDrawnLikeHaikus) {
 TEST(CompatViewTest, EmptyAndMissingArgumentsDrawNothing) {
   // What is tested: The CompatView calls with what the ported looks may
   // pass at the edges: pop_state() without push_state(), push_state() without
-  // pop_state() before the view ends, set_font() and get_font() with nullptr,
+  // pop_state() before the view ends, set_font() with nullptr,
   // add_line() outside a line array, an empty line array, a gradient with
   // six stops and one with an infinite end, shapes with too few points,
   // nullptr shapes, regions, strings, bitmaps and an unknown bitmap, the
@@ -424,7 +422,6 @@ TEST(CompatViewTest, EmptyAndMissingArgumentsDrawNothing) {
   const std::string dump = recorded([&](CompatView& view) {
     view.pop_state();
     view.set_font(nullptr);
-    view.get_font(nullptr);
     view.add_line(Point(0, 0), Point(5, 0), make_color(255, 0, 0));
     view.begin_line_array(0);
     view.end_line_array();

@@ -496,7 +496,7 @@ void Decorator::do_tab_layout() {
   tab->text_offset = default_text_offset();
 
   compat::FontHeight font_height{};
-  font_.get_height(&font_height);
+  font_height = font_.height();
 
   const float spacing = border * 1.4F;
   tab_rect.set(
@@ -596,9 +596,8 @@ void Decorator::layout_tab_items(Tab* tab, const Rect& tab_rect) {
 
   // NewGUI: a tab without room for text (a window without a size yet)
   // truncates to nothing, as Haiku's TruncateString() does
-  tab->truncated_title = tab->title;
-  font_.truncate_string(&tab->truncated_title, text::TruncationMode::middle,
-                        std::max(size, 0.0F));
+  tab->truncated_title = font_.truncate_string(
+      tab->title, text::TruncationMode::middle, std::max(size, 0.0F));
 }
 
 // NewGUI: the title's width as the truncation measures it. Haiku measures

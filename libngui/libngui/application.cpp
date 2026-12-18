@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <cassert>
 #include <chrono>
 #include <condition_variable>
 #include <cstddef>
@@ -548,7 +549,7 @@ int Application::run() {
                      .c_str(),
                  stderr);
       (void)details::wait_serving_work(platform_released(), lock,
-                                       Messenger::infinite_timeout, released);
+                                       infinite_timeout, released);
     }
   }
   details::CursorState::get_default().platform_changed();
@@ -679,7 +680,12 @@ AppInfo Application::get_app_info() const {
 }
 
 void Application::set_pulse_rate(Clock::Time rate) {
-  pulse_rate_ = rate > Clock::Time::zero() ? rate : Clock::Time::zero();
+  assert(rate >= Clock::Time::zero() &&
+         "Application::set_pulse_rate(): negative");
+  if (rate < Clock::Time::zero()) {
+    return;
+  }
+  pulse_rate_ = rate;
   pulse_runner_.reset();
   if (pulse_rate_ > Clock::Time::zero() && !is_launching()) {
     pulse_runner_ = std::make_unique<MessageRunner>(
@@ -912,10 +918,12 @@ std::optional<gfx::Color> platform::extension::Platform::accent_color() const {
 void platform::extension::PlatformWindow::update_accessibility(
     const accessibility::AccessibleTree& /* tree*/) {}
 
-void Application::set_cursor(const Cursor& cursor) {
-  if (cursor.init_check().has_value()) {
-    details::CursorState::get_default().set_app_cursor(cursor.shape());
+std::expected<void, Error> Application::set_cursor(const Cursor& cursor) {
+  if (!cursor.init_check().has_value()) {
+    return failure(ErrorCode::invalid_argument, "the cursor is not valid");
   }
+  details::CursorState::get_default().set_app_cursor(cursor.shape());
+  return {};
 }
 
 void Application::show_cursor() { details::CursorState::get_default().show(); }
@@ -1186,7 +1194,7 @@ std::expected<void, Error> Application::start_recording(
   if (const auto look = look::LookRegistry::default_look()) {
     start.look = std::string(look->info().id);
   }
-  start.languages = locale::LocaleRoster::get_default()->preferred_languages();
+  start.languages = locale::LocaleRoster::get_default().preferred_languages();
   for (const details::WindowEntry& window : details::window_entries()) {
     start.windows.push_back({window.title});
   }

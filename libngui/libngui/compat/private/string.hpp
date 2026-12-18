@@ -6,15 +6,17 @@
 #pragma once
 
 // Haiku's BString as far as the ported looks use it: a std::string with
-// c_string(); Font::truncate_string() takes it as std::string*.
+// c_string(); it takes what Font::truncate_string() returns.
 
 #include <string>
+#include <utility>
 
 namespace ngui::compat {
 
 class String : public std::string {
  public:
   using std::string::string;
+  explicit String(std::string text) : std::string(std::move(text)) {}
 
   [[nodiscard]] const char* c_string() const { return c_str(); }
 };

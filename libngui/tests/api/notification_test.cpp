@@ -122,7 +122,7 @@ TEST(NotificationTest, NotificationsAreCopiedAndMovedWithTheirClick) {
   // move-constructed and move-assigned; then its click message cleared.
   // Success criteria: Every copy and move keeps type, title, click
   // message and an icon; the copy's icon is its own; self-assignment
-  // changes nothing; clear_on_click_message() leaves on_click_message()
+  // changes nothing; set_on_click_message(nullptr) leaves on_click_message()
   // nullptr.
   // Why it matters: Programs keep notifications in containers and update
   // them (Haiku's BNotification is copied by value through BMessages);
@@ -135,7 +135,7 @@ TEST(NotificationTest, NotificationsAreCopiedAndMovedWithTheirClick) {
   original.set_title("Failed");
   Message click(msg_open_mail);
   (void)click.add_string("mailbox", "inbox");
-  original.set_on_click_message(click);
+  original.set_on_click_message(&click);
   const gfx::Bitmap icon(gfx::Rect{0, 0, 2, 2}, gfx::ColorSpace::rgba32);
   ASSERT_TRUE(original.set_icon(&icon).has_value());
   Notification assigned(NotificationType::information);
@@ -150,7 +150,7 @@ TEST(NotificationTest, NotificationsAreCopiedAndMovedWithTheirClick) {
   const bool click_kept =
       move_assigned.on_click_message() != nullptr &&
       move_assigned.on_click_message()->get_string("mailbox", "") == "inbox";
-  move_assigned.clear_on_click_message();
+  move_assigned.set_on_click_message(nullptr);
 
   // Then
   EXPECT_EQ(move_assigned.type(), NotificationType::error);
@@ -194,7 +194,7 @@ TEST(NotificationTest, SendHandsItToThePlatform) {
   mail.set_content("From Ada");
   Message open(msg_open_mail);
   (void)open.add_string("mailbox", "inbox");
-  mail.set_on_click_message(open);
+  mail.set_on_click_message(&open);
   ASSERT_TRUE(mail.set_icon(&icon).has_value());
   Notification plain(NotificationType::information);
   plain.set_title("Done");
@@ -255,7 +255,7 @@ TEST(NotificationTest, AClickReachesTheApplication) {
   progress.set_message_id("fetch");
   Message open(msg_open_mail);
   (void)open.add_string("mailbox", "inbox");
-  progress.set_on_click_message(open);
+  progress.set_on_click_message(&open);
   const Notification plain(NotificationType::information);
 
   // When

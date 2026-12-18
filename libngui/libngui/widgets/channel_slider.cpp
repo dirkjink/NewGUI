@@ -545,7 +545,7 @@ std::expected<void, Error> ChannelSlider::perform_accessible_item_action(
 
   const auto at = static_cast<std::size_t>(index);
   // NewGUI: in 64 bits, the step must not overflow at the limits
-  std::int64_t value = value_for(index);
+  std::int64_t value = value_for(index).value_or(0);
   if (action == accessibility::AccessibleAction::set_value) {
     const auto number = data.find_double("number");
     if (!number.has_value()) {
@@ -698,7 +698,7 @@ void ChannelSlider::mouse_moved_common(gfx::Point where) {
   }
 
   // draw some kind of current value tool tip
-  update_tool_tip(value_for(drag_channel_));
+  update_tool_tip(value_for(drag_channel_).value_or(0));
   show_tool_tip(tool_tip());
 
   invalidate();

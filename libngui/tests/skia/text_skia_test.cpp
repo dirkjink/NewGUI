@@ -850,7 +850,7 @@ TEST(TextSkiaTest, SplitViewsMatchTheirSnapshots) {
       for (const char* name : {"first", "second"}) {
         auto pane = std::make_unique<View>(name);
         pane->set_view_color(gfx::Color::from_rgba8(255, 255, 255));
-        split->add_child(std::move(pane), 1.0F);
+        split->add_view(std::move(pane), 1.0F);
       }
       split->resize_to(vertical ? 80.0F : 160.0F, vertical ? 100.0F : 60.0F);
       split->layout(true);

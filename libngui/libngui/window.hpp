@@ -181,6 +181,20 @@ struct WindowAlignmentInfo {
   bool operator==(const WindowAlignmentInfo& other) const = default;
 };
 
+/// The smallest and largest size of a window's content, as
+/// Window::size_limits() gives it, in logical pixels.
+struct SizeLimits {
+  float min_width;   ///< The smallest width.
+  float max_width;   ///< The largest width.
+  float min_height;  ///< The smallest height.
+  float max_height;  ///< The largest height.
+
+  /// All four equal.
+  /// \param other The limits to compare with.
+  /// \return true if all four are equal.
+  constexpr bool operator==(const SizeLimits& other) const = default;
+};
+
 /// A window (module G9), as Haiku's BWindow: a looper with a window of the
 /// platform and a tree of views below its root view, which covers the content
 /// area. It distributes the platform's events to the views and draws them.
@@ -343,13 +357,10 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// \param max_height The largest height, in logical pixels.
   void set_size_limits(float min_width, float max_width, float min_height,
                        float max_height);
-  /// The limits; each pointer may be nullptr.
-  /// \param min_width Receives the smallest width, in logical pixels.
-  /// \param max_width Receives the largest width, in logical pixels.
-  /// \param min_height Receives the smallest height, in logical pixels.
-  /// \param max_height Receives the largest height, in logical pixels.
-  void get_size_limits(float* min_width, float* max_width, float* min_height,
-                       float* max_height) const;
+  /// The limits (NewGUI: returned, get_size_limits() wrote them into four
+  /// out-parameters before, API consistency finding 71).
+  /// \return The smallest and largest width and height, in logical pixels.
+  [[nodiscard]] SizeLimits size_limits() const;
   /// With auto_update_size_limits: the limits from the root view's minimum and
   /// maximum size.
   void update_size_limits();
@@ -602,8 +613,8 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// The interval at which the views with ViewFlag::pulse_needed get
   /// View::pulse(); 0 stops it. 500 ms by default, as Haiku's. The pulse runs
   /// only while such a view is in the window.
-  /// \param rate The interval, in microseconds; 0 stops the pulse, a negative
-  /// one is ignored.
+  /// \param rate The interval, in microseconds; 0 stops the pulse. A negative
+  /// one is a programming error: asserted, then ignored.
   void set_pulse_rate(Clock::Time rate);
   /// The interval of the views' pulse().
   /// \return The interval, in microseconds; 0 if stopped.
@@ -689,7 +700,10 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// Removes the shortcut; Command+Q too, which is not a real one.
   /// \param key The character of the key, as given to add_shortcut().
   /// \param modifiers The modifier keys, as given to add_shortcut().
-  void remove_shortcut(std::uint32_t key, ModifierFlags modifiers);
+  /// \return Nothing if it was removed; ErrorCode::not_found if there is no
+  /// such shortcut (NewGUI: ignored before, API consistency finding 60).
+  [[nodiscard]] std::expected<void, Error> remove_shortcut(
+      std::uint32_t key, ModifierFlags modifiers);
   /// Whether there is such a shortcut.
   /// \param key The character of the key, as given to add_shortcut().
   /// \param modifiers The modifier keys, as given to add_shortcut().
