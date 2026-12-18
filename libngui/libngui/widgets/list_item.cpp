@@ -15,15 +15,14 @@
 
 #include <libngui/widgets/list_item.hpp>
 
-#include <atomic>
-#include <cmath>
-#include <cstdint>
-
 #include <libngui/look/control_look.hpp>
+#include <libngui/private/view_text.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 
-#include <libngui/private/view_text.hpp>
+#include <atomic>
+#include <cmath>
+#include <cstdint>
 
 namespace ngui::widgets {
 

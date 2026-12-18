@@ -4,22 +4,20 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "support/fixed_text_system.hpp"
 #include <libngui/error.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/shape.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
+
+#include <gtest/gtest.h>
 
 #include <limits>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/gfx/shape.hpp>
-
-#include "support/fixed_text_system.hpp"
 
 namespace {
 

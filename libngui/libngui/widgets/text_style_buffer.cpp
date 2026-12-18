@@ -12,17 +12,17 @@
  *      Stefano Ceccherini, burton666@libero.it
  */
 
+#include <libngui/widgets/private/text_style_buffer.hpp>
+
 #include <libngui/gfx/color.hpp>
 #include <libngui/text/font.hpp>
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <libngui/widgets/private/text_style_buffer.hpp>
 #include <optional>
-#include <vector>
-
 #include <string>
+#include <vector>
 
 namespace ngui::widgets::details {
 

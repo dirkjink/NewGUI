@@ -9,14 +9,14 @@
  * is 0 where Haiku starts at -1.
  */
 
-#include <libngui/layout/private/layouter.hpp>
 #include <libngui/layout/private/one_element_layouter.hpp>
+
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/layout/private/layouter.hpp>
 
 #include <algorithm>
 #include <cstdint>
 #include <memory>
-
-#include <libngui/layout/layout_utils.hpp>
 
 namespace ngui::layout::details {
 

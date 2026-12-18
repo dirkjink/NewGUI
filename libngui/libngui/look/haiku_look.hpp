@@ -8,10 +8,10 @@
 /// \file
 /// \brief The Haiku look, id "haiku".
 
-#include <memory>
-
 #include <libngui/export.hpp>
 #include <libngui/look/control_look.hpp>
+
+#include <memory>
 
 namespace ngui::look {
 

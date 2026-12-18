@@ -6,11 +6,11 @@
 
 #include <libngui/mime_type.hpp>
 
+#include <gtest/gtest.h>
+
 #include <algorithm>
 #include <string>
 #include <vector>
-
-#include <gtest/gtest.h>
 
 namespace {
 

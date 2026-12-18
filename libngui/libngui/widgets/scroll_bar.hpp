@@ -9,17 +9,17 @@
 /// \file
 /// \brief ScrollBar: scrolls a target view.
 
-#include <cstdint>
-#include <expected>
-#include <memory>
-#include <string_view>
-
 #include <libngui/error.hpp>
 #include <libngui/export.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/range.hpp>
+
+#include <cstdint>
+#include <expected>
+#include <memory>
+#include <string_view>
 
 namespace ngui::widgets {
 

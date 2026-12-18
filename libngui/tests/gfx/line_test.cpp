@@ -7,9 +7,9 @@
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/line.hpp>
 
-#include <type_traits>
-
 #include <gtest/gtest.h>
+
+#include <type_traits>
 
 namespace {
 

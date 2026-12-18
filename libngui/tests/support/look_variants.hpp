@@ -5,15 +5,14 @@
  */
 #pragma once
 
-#include <array>
-#include <string>
-#include <string_view>
-
+#include "support/scoped_look.hpp"
 #include <libngui/look/palette.hpp>
 #include <libngui/test/gtest.hpp>
 #include <libngui/test/image_compare.hpp>
 
-#include "support/scoped_look.hpp"
+#include <array>
+#include <string>
+#include <string_view>
 
 namespace ngui::test {
 

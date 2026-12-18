@@ -14,6 +14,16 @@
 
 #include <libngui/gfx/bitmap.hpp>
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/backend_registry.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/image_registry.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/private/color_conversion.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
+
 #include <climits>
 #include <cmath>
 #include <cstddef>
@@ -23,17 +33,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-
-#include <libngui/error.hpp>
-#include <libngui/gfx/backend_registry.hpp>
-#include <libngui/gfx/extension/backend.hpp>
-#include <libngui/gfx/glyph_run.hpp>
-#include <libngui/gfx/image_registry.hpp>
-#include <libngui/gfx/point.hpp>
-#include <libngui/gfx/rect.hpp>
-#include <libngui/gfx/size.hpp>
-
-#include <libngui/gfx/private/color_conversion.hpp>
 
 namespace ngui::gfx {
 

@@ -21,15 +21,12 @@
  *      John Scipione, jscpione@gmail.com
  */
 
-#include <algorithm>
-#include <expected>
 #include <libngui/widgets/scroll_view.hpp>
-#include <memory>
-#include <string_view>
-#include <utility>
 
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
+#include <libngui/compat/private/compat_view.hpp>
+#include <libngui/compat/private/rect.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/rect.hpp>
@@ -43,8 +40,11 @@
 #include <libngui/widgets/scroll_bar.hpp>
 #include <libngui/window.hpp>
 
-#include <libngui/compat/private/compat_view.hpp>
-#include <libngui/compat/private/rect.hpp>
+#include <algorithm>
+#include <expected>
+#include <memory>
+#include <string_view>
+#include <utility>
 
 namespace ngui::widgets {
 

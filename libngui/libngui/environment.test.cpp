@@ -6,13 +6,13 @@
 
 #include <libngui/private/environment.hpp>
 
+#include <gtest/gtest.h>
+
 #include <array>
 #include <cstddef>
 #include <optional>
 #include <string>
 #include <string_view>
-
-#include <gtest/gtest.h>
 
 namespace {
 

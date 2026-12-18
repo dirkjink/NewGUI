@@ -4,8 +4,12 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/error.hpp>
 #include <libngui/locale/date_format.hpp>
 #include <libngui/locale/number_format.hpp>
+#include <libngui/locale/private/number_grouping.hpp>
+
+#include <gtest/gtest.h>
 
 #include <chrono>
 #include <climits>
@@ -14,11 +18,6 @@
 #include <ctime>
 #include <limits>
 #include <string>
-
-#include <gtest/gtest.h>
-
-#include <libngui/error.hpp>
-#include <libngui/locale/private/number_grouping.hpp>
 
 namespace {
 

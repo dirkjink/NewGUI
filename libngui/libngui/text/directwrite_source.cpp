@@ -23,10 +23,6 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
-#include <windows.h>
-
-#include <dwrite_2.h>
-
 #include <algorithm>
 #include <cstdint>
 #include <mutex>
@@ -35,6 +31,9 @@
 #include <tuple>
 #include <utility>
 #include <vector>
+
+#include <windows.h>
+#include <dwrite_2.h>
 
 #endif
 

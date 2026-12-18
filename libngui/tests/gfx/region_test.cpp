@@ -4,9 +4,12 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "region_invariants.hpp"
 #include <libngui/gfx/int_rect.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/region.hpp>
+
+#include <gtest/gtest.h>
 
 #include <cstdint>
 #include <cstdlib>
@@ -18,10 +21,6 @@
 #include <sys/resource.h>
 #include <unistd.h>
 #endif
-
-#include <gtest/gtest.h>
-
-#include "region_invariants.hpp"
 
 namespace {
 

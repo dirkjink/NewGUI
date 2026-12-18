@@ -48,7 +48,7 @@ template's.
 | C++ standard (section 2) | **C++23** (`cxx_std_23`, `PUBLIC`), without modules | `std::expected` is the error type of the API (N2.2) |
 | Compilers (section 2) | GCC 13 or newer, Clang 19 or newer, MSVC 2022 (17.x), on macOS Xcode's Clang (16 or newer) | Windows and macOS are platforms of NewGUI. Clang 17 and 18 get no `std::expected` from the GNU standard library (they report `__cpp_concepts` as `201907L`, the library requires `202002L`); before LLVM 20 libc++ has no `std::from_chars` for floating-point numbers and no `std::atomic<std::shared_ptr>` |
 | Formatting (section 4) | also the Objective-C++ sources of the macOS platform (`.mm`); `.in` templates are not formatted | clang-format formats Objective-C++ with the same rules; it breaks CMake's `@VAR@` placeholders |
-| Include order (section 3) | a header another one requires first (`<winsock2.h>` before `<afunix.h>`, `<windows.h>` before `<ole2.h>`, `<X11/Xlib.h>` before `<X11/Xutil.h>`) stands in a group of its own | clang-format sorts inside a group and would put it after the headers that need it |
+| Include order (section 3) | the list of `.clang-format` knows NewGUI's dependencies: third-party headers without a directory of their own (`<png.h>`, `<lunasvg.h>`, `<hb.h>`, …) and Skia's `"include/…"` count as third-party, X11 and the macOS frameworks as system headers; `<winsock2.h>` and `<windows.h>` sort first among the system headers; the package's test helpers in quotes (`"support/…"`) belong to the package | ADR-143: Xlib defines `Bool`, `Status` and `None` as macros and so comes last; `<afunix.h>` needs `<winsock2.h>`, `<ole2.h>` and `<shellapi.h>` need `<windows.h>` |
 | Releases | [docs/RELEASE.md](docs/RELEASE.md), the template's procedure without submodules | NewGUI has none |
 | Versions (structure guide) | while the major version is 0: `SOVERSION 0.<minor>` and `SameMinorVersion`; from 1.0 the template's major version | ADR-142: every 0.x minor version may break the API and the ABI |
 | Directories (section 5, rule 3) | the sources of a platform or an implementation keep a directory of their own below their area (`platform/sdl3/`, `gfx/skia/`, `gfx/blend2d/`, `look/be/`, `look/flat/`, `look/haiku/`), with their internal headers in its `private/` | these directories sort files and open no namespace, as the template's `posix/` |
@@ -381,18 +381,24 @@ covered by the map; a project that builds that way adds
 | No `using namespace` at file scope in headers (SF.7) | It leaks into every includer |
 | C headers used from C++ wrap declarations in `extern "C"` guards *(tested)* | C++ name mangling otherwise breaks linking |
 
-**Include order** (one blank line between groups; clang-format sorts inside a
-group but keeps the groups, `IncludeBlocks: Preserve`):
+**Include order** (one blank line between groups; clang-format sorts and
+groups the includes, `IncludeBlocks: Regroup`, ADR-143):
 
-1. the header this file implements (`<libhello/hello.hpp>` in `hello.cpp`)
+1. the header this file implements (`<libngui/view.hpp>` in `view.cpp` and
+   `view.test.cpp`)
 2. other headers of the same package
 3. headers of other packages and third-party libraries
 4. C++ standard library
 5. C and system headers (`<unistd.h>`)
 
-*Why:* the own header first proves it is self-contained. Groups are kept by
-hand because with `<pkg/...>` includes no pattern can tell an own package
-from a third-party one.
+*Why:* the own header first proves it is self-contained. clang-format finds
+it by the file's name (`MainIncludeChar: AngleBracket`, clang-format 19 or
+newer). Only a package knows its own prefix: every package has a
+`.clang-format` that repeats the workspace's list with `'^<package/'` as
+priority 1 (the template's rule CODE-38). Includes between `#if` or
+`#define` lines are sorted per section; there the unconditional includes
+stand in the first section, the conditional ones and the headers that need
+the definitions after it.
 
 ---
 
@@ -421,7 +427,7 @@ measured majority layout.
 | Option | Google | Here | Why |
 | --- | --- | --- | --- |
 | `DerivePointerAlignment` | `true` | `false` | One rule for all files instead of a per-file guess; `T*` as in Core Guidelines NL.18 |
-| `IncludeBlocks` | `Regroup` | `Preserve` | Google's regrouping cannot separate own `<pkg/...>` headers from third-party ones |
+| `IncludeCategories`, `IncludeIsMainRegex`, `MainIncludeChar` | Google's own list | the groups above | Google sorts the standard library before other libraries and finds an own header only among `""` includes |
 | `InsertBraces` | `false` | `true` | A body without braces invites the "second statement" bug (SEI CERT EXP19-C); the formatter adds them, so the rule costs nothing |
 | `PointerAlignment` (C only) | `Left` | `Right` | `char *p` is how C is written (K&R, Linux kernel, POSIX); set in the C package's own `.clang-format` *(tested)* |
 
@@ -845,17 +851,9 @@ yet; normal runs ignore them.
 
 ## Appendix A: `.clang-format`
 
-Workspace root:
-
-```yaml
----
-BasedOnStyle: Google
-DerivePointerAlignment: false
-PointerAlignment: Left
-IncludeBlocks: Preserve
-InsertBraces: true
-...
-```
+The workspace root's `.clang-format` and the one of every package, which
+repeats the workspace's include categories with its own prefix (section 3);
+the files are the reference, commented there.
 
 C package root (inherits everything else):
 

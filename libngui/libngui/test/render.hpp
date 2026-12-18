@@ -8,14 +8,14 @@
 /// \file
 /// \brief Renders a DisplayList with a backend into pixels, for tests.
 
-#include <expected>
-
 #include <libngui/error.hpp>
 #include <libngui/export_testkit.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/test/image.hpp>
+
+#include <expected>
 
 namespace ngui::test {
 

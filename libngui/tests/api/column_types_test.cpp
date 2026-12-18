@@ -4,9 +4,21 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "support/fixed_text_system.hpp"
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/dump.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/locale/date_format.hpp>
+#include <libngui/locale/number_format.hpp>
+#include <libngui/look/palette.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/column_list_view.hpp>
 #include <libngui/widgets/column_types.hpp>
+#include <libngui/window.hpp>
+
+#include <gtest/gtest.h>
 
 #include <array>
 #include <cstddef>
@@ -17,20 +29,6 @@
 #include <string>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/gfx/bitmap.hpp>
-#include <libngui/gfx/dump.hpp>
-#include <libngui/gfx/extension/backend.hpp>
-#include <libngui/interface_defs.hpp>
-#include <libngui/locale/date_format.hpp>
-#include <libngui/locale/number_format.hpp>
-#include <libngui/look/palette.hpp>
-#include <libngui/widgets/column_list_view.hpp>
-#include <libngui/window.hpp>
-
-#include "support/fixed_text_system.hpp"
 
 namespace {
 

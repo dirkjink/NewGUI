@@ -9,14 +9,14 @@
 /// \file
 /// \brief ChannelSlider: sliders for the channels of a ChannelControl.
 
+#include <libngui/export.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/widgets/channel_control.hpp>
+
 #include <expected>
 #include <memory>
 #include <string_view>
 #include <vector>
-
-#include <libngui/export.hpp>
-#include <libngui/interface_defs.hpp>
-#include <libngui/widgets/channel_control.hpp>
 
 namespace ngui::widgets {
 

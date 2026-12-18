@@ -9,14 +9,14 @@
 /// \file
 /// \brief MenuField: a label and a menu, shown as its chosen item.
 
-#include <memory>
-#include <string>
-#include <string_view>
-
 #include <libngui/export.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_item.hpp>
 #include <libngui/view.hpp>
+
+#include <memory>
+#include <string>
+#include <string_view>
 
 namespace ngui::widgets::details {
 class MenuFieldBar;

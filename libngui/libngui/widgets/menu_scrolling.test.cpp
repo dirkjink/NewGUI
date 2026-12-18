@@ -4,17 +4,9 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <algorithm>
-#include <chrono>
-#include <cstdint>
-#include <memory>
-#include <string>
-#include <thread>
-#include <utility>
-#include <vector>
-
-#include <gtest/gtest.h>
-
+#include "support/fake_platform.hpp"
+#include "support/fixed_text_system.hpp"
+#include "support/pixel_backend.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/clock.hpp>
@@ -27,12 +19,19 @@
 #include <libngui/view.hpp>
 #include <libngui/widgets/menu_item.hpp>
 #include <libngui/widgets/pop_up_menu.hpp>
+#include <libngui/widgets/private/menu_private.hpp>
 #include <libngui/window.hpp>
 
-#include <libngui/widgets/private/menu_private.hpp>
-#include "support/fake_platform.hpp"
-#include "support/fixed_text_system.hpp"
-#include "support/pixel_backend.hpp"
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <chrono>
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <thread>
+#include <utility>
+#include <vector>
 
 namespace {
 

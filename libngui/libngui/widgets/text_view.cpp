@@ -56,28 +56,13 @@
  *      Marc Flerackers, mflerackers@androme.be
  */
 
-#include <algorithm>
-#include <array>
-#include <cstddef>
-#include <cstdint>
-#include <expected>
-#include <functional>
 #include <libngui/widgets/text_view.hpp>
-#include <optional>
-#include <string_view>
-#include <vector>
-
-#include <bit>
-#include <chrono>
-#include <cmath>
-#include <memory>
-#include <span>
-#include <utility>
 
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/clipboard.hpp>
 #include <libngui/clock.hpp>
+#include <libngui/compat/private/interface_defs.hpp>
 #include <libngui/cursor.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
@@ -95,17 +80,31 @@
 #include <libngui/message.hpp>
 #include <libngui/message_runner.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/private/byte_view.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_layout.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/pop_up_menu.hpp>
+#include <libngui/widgets/private/text_style_buffer.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
 #include <libngui/window.hpp>
 
-#include <libngui/compat/private/interface_defs.hpp>
-#include <libngui/private/byte_view.hpp>
-#include <libngui/widgets/private/text_style_buffer.hpp>
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <chrono>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <functional>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 namespace ngui::widgets {
 

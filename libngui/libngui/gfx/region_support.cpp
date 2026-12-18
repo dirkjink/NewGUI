@@ -81,10 +81,11 @@ SOFTWARE.
  * the y-x-banding that's so nice to have...
  */
 
-#include <algorithm>
 #include <libngui/gfx/private/region_support.hpp>
+
 #include <libngui/gfx/region.hpp>
 
+#include <algorithm>
 #include <cstdlib>
 #include <new>
 

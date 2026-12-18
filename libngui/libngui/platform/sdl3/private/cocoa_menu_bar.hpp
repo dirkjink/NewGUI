@@ -9,10 +9,10 @@
 // menu, then the menus of the window in front. Objective-C++ inside
 // (cocoa_menu_bar.mm), plain C++ outside; main thread only, Apple only.
 
-#include <vector>
-
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
+
+#include <vector>
 
 namespace ngui::platform::details {
 

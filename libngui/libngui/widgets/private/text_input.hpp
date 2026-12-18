@@ -8,11 +8,11 @@
 
 // The text view inside a TextField (Haiku's _BTextInput_). Internal.
 
+#include <libngui/widgets/text_view.hpp>
+
 #include <optional>
 #include <string>
 #include <string_view>
-
-#include <libngui/widgets/text_view.hpp>
 
 namespace ngui::widgets {
 class TextField;

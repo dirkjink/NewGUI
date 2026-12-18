@@ -10,6 +10,11 @@
 // poppler-utils). The files go to GoogleTest's temporary directory, named
 // after the running test.
 
+#include "support/bytes.hpp"
+#include <libngui/test/image.hpp>
+
+#include <gtest/gtest.h>
+
 #include <cstddef>
 #include <cstdlib>
 #include <filesystem>
@@ -18,12 +23,6 @@
 #include <span>
 #include <string>
 #include <utility>
-
-#include <gtest/gtest.h>
-
-#include <libngui/test/image.hpp>
-
-#include "support/bytes.hpp"
 
 namespace ngui::test {
 

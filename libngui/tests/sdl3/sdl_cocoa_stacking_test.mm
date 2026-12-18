@@ -8,9 +8,17 @@
 // keeps it (NSApp.orderedWindows, front to back). The application runs on
 // the test's main thread, as Cocoa requires.
 
+#include "stack_window.hpp"
+#include "support/scoped_environment.hpp"
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/messenger.hpp>
 #include <libngui/platform/sdl_platform.hpp>
+#include <libngui/window.hpp>
 
-#import <AppKit/AppKit.h>
+#include <gtest/gtest.h>
 
 #include <chrono>
 #include <functional>
@@ -18,17 +26,7 @@
 #include <memory>
 #include <thread>
 
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/application.hpp>
-#include <libngui/clock.hpp>
-#include <libngui/looper.hpp>
-#include <libngui/messenger.hpp>
-#include <libngui/window.hpp>
-
-#include "stack_window.hpp"
-#include "support/scoped_environment.hpp"
+#import <AppKit/AppKit.h>
 
 namespace {
 

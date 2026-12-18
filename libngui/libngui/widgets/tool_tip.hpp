@@ -10,14 +10,14 @@
 /// \brief ToolTip: a view shown near the mouse when it rests over a view;
 /// TextToolTip and ToolTipManager.
 
-#include <memory>
-#include <string>
-#include <string_view>
-
 #include <libngui/clock.hpp>
 #include <libngui/export.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/interface_defs.hpp>
+
+#include <memory>
+#include <string>
+#include <string_view>
 
 namespace ngui {
 class View;

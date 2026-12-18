@@ -9,6 +9,9 @@
 /// \file
 /// \brief Catalog: the translations of an application, from a gettext catalog.
 
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -16,9 +19,6 @@
 #include <memory>
 #include <span>
 #include <string>
-
-#include <libngui/error.hpp>
-#include <libngui/export.hpp>
 
 namespace ngui::locale {
 

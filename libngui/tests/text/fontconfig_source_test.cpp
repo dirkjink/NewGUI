@@ -4,9 +4,14 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "support/scoped_look.hpp"
 #include <libngui/error.hpp>
+#include <libngui/text/font.hpp>
 #include <libngui/text/font_source.hpp>
+#include <libngui/text/font_text_system.hpp>
 #include <libngui/text/text_system.hpp>
+
+#include <gtest/gtest.h>
 
 #include <cstddef>
 #include <filesystem>
@@ -18,13 +23,6 @@
 #include <system_error>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/text/font.hpp>
-#include <libngui/text/font_text_system.hpp>
-
-#include "support/scoped_look.hpp"
 
 namespace {
 

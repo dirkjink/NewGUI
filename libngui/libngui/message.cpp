@@ -4,26 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <algorithm>
-#include <cstddef>
-#include <cstdint>
-#include <expected>
 #include <libngui/message.hpp>
-#include <memory>
-#include <span>
-#include <string>
-#include <variant>
-#include <vector>
-
-#include <array>
-#include <bit>
-#include <cstdio>
-#include <cstring>
-#include <format>
-#include <string_view>
-#include <type_traits>
-#include <unordered_set>
-#include <utility>
 
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
@@ -34,6 +15,25 @@
 #include <libngui/messenger.hpp>
 #include <libngui/private/byte_view.hpp>
 #include <libngui/private/looper_port.hpp>
+
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <expected>
+#include <format>
+#include <memory>
+#include <span>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <unordered_set>
+#include <utility>
+#include <variant>
+#include <vector>
 
 namespace ngui {
 

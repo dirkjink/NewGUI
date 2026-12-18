@@ -5,14 +5,14 @@
  */
 #pragma once
 
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/path.hpp>
+#include <libngui/gfx/region.hpp>
+
 #include <cstddef>
 #include <cstdint>
 #include <span>
 #include <vector>
-
-#include <libngui/gfx/display_list.hpp>
-#include <libngui/gfx/path.hpp>
-#include <libngui/gfx/region.hpp>
 
 namespace ngui::gfx::details {
 

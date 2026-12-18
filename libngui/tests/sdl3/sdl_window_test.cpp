@@ -9,6 +9,11 @@
 // platform's services beside them (file dialogs, the clipboard, the
 // registry).
 
+#include "running_app.hpp"
+#include "support/fake_platform.hpp"
+#include "support/recording_looper.hpp"
+#include "support/scoped_environment.hpp"
+#include <libngui/app_defs.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/int_rect.hpp>
@@ -19,6 +24,9 @@
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/platform_registry.hpp>
 #include <libngui/platform/sdl_platform.hpp>
+
+#include <SDL3/SDL.h>
+#include <gtest/gtest.h>
 
 #include <algorithm>
 #include <array>
@@ -33,16 +41,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-
-#include <SDL3/SDL.h>
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-
-#include "running_app.hpp"
-#include "support/fake_platform.hpp"
-#include "support/recording_looper.hpp"
-#include "support/scoped_environment.hpp"
 
 namespace {
 

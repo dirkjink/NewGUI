@@ -9,19 +9,6 @@
 /// \brief The interface a window system implements: Platform and
 /// PlatformWindow.
 
-#include <chrono>
-#include <cstddef>
-#include <cstdint>
-#include <expected>
-#include <functional>
-#include <memory>
-#include <optional>
-#include <span>
-#include <string>
-#include <string_view>
-#include <utility>
-#include <vector>
-
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/error.hpp>
 #include <libngui/export.hpp>
@@ -37,6 +24,19 @@
 #include <libngui/look/material.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
+
+#include <chrono>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <functional>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 namespace ngui::platform::extension {
 

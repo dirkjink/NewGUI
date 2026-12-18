@@ -12,11 +12,11 @@
  */
 #pragma once
 
+#include <libngui/layout/private/layouter.hpp>
+
 #include <memory>
 #include <span>
 #include <vector>
-
-#include <libngui/layout/private/layouter.hpp>
 
 namespace ngui::layout::details {
 

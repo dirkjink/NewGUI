@@ -9,16 +9,16 @@
 /// \file
 /// \brief Menu: a list of menu items.
 
+#include <libngui/export.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/view.hpp>
+
 #include <cstdint>
 #include <functional>
 #include <memory>
 #include <string_view>
 #include <vector>
-
-#include <libngui/export.hpp>
-#include <libngui/interface_defs.hpp>
-#include <libngui/messenger.hpp>
-#include <libngui/view.hpp>
 
 namespace ngui::widgets::details {
 class MenuTracker;

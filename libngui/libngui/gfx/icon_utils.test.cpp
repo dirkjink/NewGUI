@@ -6,6 +6,18 @@
 
 #include <libngui/gfx/icon_utils.hpp>
 
+#include "support/scoped_environment.hpp"
+#include <libngui/error.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/mime_type.hpp>
+#include <libngui/private/byte_view.hpp>
+#include <libngui/private/mime_table.hpp>
+#include <libngui/svg/lunasvg_renderer.hpp>
+#include <libngui/test/gtest.hpp>
+#include <libngui/test/image_compare.hpp>
+
+#include <gtest/gtest.h>
+
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -22,19 +34,6 @@
 #include <string_view>
 #include <system_error>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/error.hpp>
-#include <libngui/gfx/bitmap.hpp>
-#include <libngui/mime_type.hpp>
-#include <libngui/svg/lunasvg_renderer.hpp>
-#include <libngui/test/gtest.hpp>
-#include <libngui/test/image_compare.hpp>
-
-#include <libngui/private/byte_view.hpp>
-#include <libngui/private/mime_table.hpp>
-#include "support/scoped_environment.hpp"
 
 namespace {
 

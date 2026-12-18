@@ -6,6 +6,15 @@
 
 #include <libngui/locale/catalog.hpp>
 
+#include "support/mo_file.hpp"
+#include <libngui/error.hpp>
+#include <libngui/locale/locale_roster.hpp>
+#include <libngui/locale/private/languages.hpp>
+#include <libngui/locale/private/plural_forms.hpp>
+#include <libngui/private/byte_view.hpp>
+
+#include <gtest/gtest.h>
+
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -20,16 +29,6 @@
 #include <system_error>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/error.hpp>
-#include <libngui/locale/locale_roster.hpp>
-
-#include <libngui/locale/private/languages.hpp>
-#include <libngui/locale/private/plural_forms.hpp>
-#include <libngui/private/byte_view.hpp>
-#include "support/mo_file.hpp"
 
 // The context of this file's texts, for LIBNGUI_TRANSLATE().
 constexpr const char* translation_context = "CatalogTest";

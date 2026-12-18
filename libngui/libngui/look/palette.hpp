@@ -8,12 +8,12 @@
 /// \file
 /// \brief Palette: the system colors, by ColorRole, and tint_color().
 
+#include <libngui/export.hpp>
+#include <libngui/gfx/color.hpp>
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
-
-#include <libngui/export.hpp>
-#include <libngui/gfx/color.hpp>
 
 namespace ngui::look {
 

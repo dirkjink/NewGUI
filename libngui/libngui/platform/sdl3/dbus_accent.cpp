@@ -11,6 +11,7 @@
 // session bus, with a thread that hears the signal.
 
 #include <libngui/gfx/color.hpp>
+#include <libngui/platform/sdl3/private/dbus.hpp>
 #include <libngui/platform/sdl3/private/system_accent.hpp>
 
 #include <array>
@@ -23,8 +24,6 @@
 #include <optional>
 #include <thread>
 #include <utility>
-
-#include <libngui/platform/sdl3/private/dbus.hpp>
 
 namespace ngui::platform::details {
 

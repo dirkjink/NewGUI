@@ -4,13 +4,13 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/locale/private/plural_forms.hpp>
+
 #include "fuzz_target.hpp"
+#include <libngui/private/byte_view.hpp>
 
 #include <cstdint>
 #include <string_view>
-
-#include <libngui/locale/private/plural_forms.hpp>
-#include <libngui/private/byte_view.hpp>
 
 LIBNGUI_FUZZ_TARGET(PluralForms) {
   // What is tested: PluralForms::parse() of arbitrary bytes as a

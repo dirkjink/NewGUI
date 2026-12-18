@@ -8,9 +8,9 @@
 // The modifier key symbols menu items draw beside their shortcuts (Haiku's
 // MenuPrivate::MenuItemShift() ...). Internal.
 
-#include <cstdint>
-
 #include <libngui/gfx/glyph_run.hpp>
+
+#include <cstdint>
 
 namespace ngui::widgets::details {
 

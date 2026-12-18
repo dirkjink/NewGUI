@@ -4,13 +4,18 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "support/scoped_environment.hpp"
 #include <libngui/error.hpp>
+#include <libngui/gfx/backend_registry.hpp>
+#include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/dump_backend.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/extension/native_window.hpp>
 #include <libngui/gfx/glyph_run.hpp>
 #include <libngui/gfx/paint.hpp>
+
+#include <gtest/gtest.h>
 
 #include <algorithm>
 #include <array>
@@ -22,13 +27,6 @@
 #include <span>
 #include <string>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/gfx/backend_registry.hpp>
-#include <libngui/gfx/canvas.hpp>
-
-#include "support/scoped_environment.hpp"
 
 namespace {
 

@@ -9,18 +9,18 @@
 
 #include <libngui/gfx/dump.hpp>
 
-#include <cstdint>
-#include <limits>
-#include <string>
-
-#include <gtest/gtest.h>
-
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/int_rect.hpp>
 #include <libngui/gfx/paint.hpp>
 #include <libngui/gfx/private/display_list_builder.hpp>
 #include <libngui/gfx/private/dump_number.hpp>
 #include <libngui/gfx/region.hpp>
+
+#include <gtest/gtest.h>
+
+#include <cstdint>
+#include <limits>
+#include <string>
 
 namespace {
 

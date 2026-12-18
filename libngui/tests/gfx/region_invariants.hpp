@@ -5,11 +5,11 @@
  */
 #pragma once
 
+#include <libngui/gfx/region.hpp>
+
 #include <cstddef>
 #include <cstdint>
 #include <vector>
-
-#include <libngui/gfx/region.hpp>
 
 namespace ngui::test {
 

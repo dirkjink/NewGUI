@@ -8,7 +8,10 @@
 // hooks, files dropped on it and the defaults of a platform that implements
 // only what it must.
 
+#include "support/recording_looper.hpp"
+#include "support/scoped_environment.hpp"
 #include <libngui/accessibility/accessibility.hpp>
+#include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/clock.hpp>
 #include <libngui/error.hpp>
@@ -22,6 +25,8 @@
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
 
+#include <gtest/gtest.h>
+
 #include <array>
 #include <cstdint>
 #include <expected>
@@ -33,13 +38,6 @@
 #include <thread>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-
-#include "support/recording_looper.hpp"
-#include "support/scoped_environment.hpp"
 
 namespace {
 

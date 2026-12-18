@@ -4,19 +4,8 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/widgets/menu_item.hpp>
-
-#include <chrono>
-#include <cstdint>
-#include <expected>
-#include <memory>
-#include <string>
-#include <string_view>
-#include <utility>
-#include <vector>
-
-#include <gtest/gtest.h>
-
+#include "support/fixed_text_system.hpp"
+#include "support/recording_looper.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/error.hpp>
@@ -37,12 +26,21 @@
 #include <libngui/widgets/menu.hpp>
 #include <libngui/widgets/menu_bar.hpp>
 #include <libngui/widgets/menu_field.hpp>
+#include <libngui/widgets/menu_item.hpp>
 #include <libngui/widgets/pop_up_menu.hpp>
 #include <libngui/widgets/separator_item.hpp>
 #include <libngui/window.hpp>
 
-#include "support/fixed_text_system.hpp"
-#include "support/recording_looper.hpp"
+#include <gtest/gtest.h>
+
+#include <chrono>
+#include <cstdint>
+#include <expected>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 namespace {
 

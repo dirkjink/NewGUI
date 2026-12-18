@@ -17,15 +17,15 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
-#include <process.h>
 #include <windows.h>
+#include <process.h>
 #else
 #include <unistd.h>
 #endif
 #ifdef __APPLE__
-#include <mach-o/dyld.h>
-
 #include <string>
+
+#include <mach-o/dyld.h>
 #endif
 
 namespace ngui::details {

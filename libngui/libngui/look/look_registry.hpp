@@ -8,6 +8,11 @@
 /// \file
 /// \brief LookRegistry: the looks a program can choose from.
 
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/look/control_look.hpp>
+
 #include <atomic>
 #include <expected>
 #include <filesystem>
@@ -17,11 +22,6 @@
 #include <string>
 #include <string_view>
 #include <vector>
-
-#include <libngui/error.hpp>
-#include <libngui/export.hpp>
-#include <libngui/gfx/extension/backend.hpp>
-#include <libngui/look/control_look.hpp>
 
 namespace ngui::look {
 

@@ -4,10 +4,14 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "support/fixed_text_system.hpp"
 #include <libngui/accessibility/accessibility.hpp>
+#include <libngui/app_defs.hpp>
 #include <libngui/cursor.hpp>
 #include <libngui/error.hpp>
+#include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/dump.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/paint.hpp>
 #include <libngui/gfx/point.hpp>
@@ -18,6 +22,10 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/scroll_bar.hpp>
+#include <libngui/window.hpp>
+
+#include <gtest/gtest.h>
 
 #include <cstdint>
 #include <memory>
@@ -26,16 +34,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/gfx/canvas.hpp>
-#include <libngui/gfx/dump.hpp>
-#include <libngui/widgets/scroll_bar.hpp>
-#include <libngui/window.hpp>
-
-#include "support/fixed_text_system.hpp"
 
 namespace {
 

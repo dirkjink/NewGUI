@@ -4,14 +4,26 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/gfx/pdf_document.hpp>
+
 #include <libngui/error.hpp>
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/export_backend.hpp>
 #include <libngui/gfx/extension/backend.hpp>
-#include <libngui/gfx/pdf_document.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
+#include <libngui/gfx/skia_backend.hpp>
+#include <libngui/text/text_system.hpp>
+
+#include "include/core/SkCanvas.h"
+#include "include/core/SkData.h"
+#include "include/core/SkDocument.h"
+#include "include/core/SkRect.h"
+#include "include/core/SkStream.h"
+#include "include/core/SkString.h"
+#include "include/docs/SkPDFDocument.h"
+#include <include/core/SkRefCnt.h>
 
 #include <cmath>
 #include <cstddef>
@@ -23,19 +35,6 @@
 #include <sstream>
 #include <utility>
 #include <vector>
-
-#include "include/core/SkCanvas.h"
-#include "include/core/SkData.h"
-#include "include/core/SkDocument.h"
-#include "include/core/SkRect.h"
-#include "include/core/SkStream.h"
-#include "include/core/SkString.h"
-#include "include/docs/SkPDFDocument.h"
-
-#include <libngui/gfx/skia_backend.hpp>
-#include <libngui/text/text_system.hpp>
-
-#include <include/core/SkRefCnt.h>
 
 namespace ngui::gfx {
 

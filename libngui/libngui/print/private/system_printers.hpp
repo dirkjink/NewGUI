@@ -8,6 +8,9 @@
 // The print systems of the platforms behind SkiaPrintService: CUPS (Linux,
 // BSD, macOS) takes the PDF; GDI (Windows) takes pages rastered by Skia.
 
+#include <libngui/error.hpp>
+#include <libngui/print/print_job.hpp>
+
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -16,9 +19,6 @@
 #include <string>
 #include <string_view>
 #include <vector>
-
-#include <libngui/error.hpp>
-#include <libngui/print/print_job.hpp>
 
 namespace ngui::print::details {
 

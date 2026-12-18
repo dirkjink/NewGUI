@@ -8,11 +8,11 @@
 /// \file
 /// \brief Switch: a switch that is on or off.
 
-#include <memory>
-#include <string_view>
-
 #include <libngui/export.hpp>
 #include <libngui/widgets/control.hpp>
+
+#include <memory>
+#include <string_view>
 
 namespace ngui::widgets {
 

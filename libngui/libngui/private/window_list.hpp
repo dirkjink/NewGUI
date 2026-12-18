@@ -5,12 +5,12 @@
  */
 #pragma once
 
+#include <libngui/export.hpp>
+#include <libngui/messenger.hpp>
+
 #include <cstdint>
 #include <string>
 #include <vector>
-
-#include <libngui/export.hpp>
-#include <libngui/messenger.hpp>
 
 namespace ngui {
 class Handler;

@@ -9,13 +9,13 @@
 /// \brief The core of the CPU presenter: copies a CPU surface's pixels into a
 /// window's PixelTarget.
 
-#include <cstddef>
-#include <cstdint>
-#include <span>
-
 #include <libngui/export.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/int_rect.hpp>
+
+#include <cstddef>
+#include <cstdint>
+#include <span>
 
 namespace ngui::platform {
 

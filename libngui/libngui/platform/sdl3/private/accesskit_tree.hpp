@@ -9,14 +9,13 @@
 // action requests as accessible_action (toolkit scope 11.3). Only for the
 // bridge and its tests: AccessKit's header brings windows.h.
 
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/message.hpp>
+#include <libngui/platform/sdl3/private/accesskit.hpp>
+
 #include <cstdint>
 #include <optional>
 #include <string>
-
-#include <libngui/accessibility/accessibility.hpp>
-#include <libngui/message.hpp>
-
-#include <libngui/platform/sdl3/private/accesskit.hpp>
 
 namespace ngui::platform::details {
 

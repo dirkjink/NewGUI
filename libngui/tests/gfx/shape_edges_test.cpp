@@ -8,12 +8,12 @@
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/shape.hpp>
 
+#include <gtest/gtest.h>
+
 #include <cstddef>
 #include <limits>
 #include <span>
 #include <utility>
-
-#include <gtest/gtest.h>
 
 namespace {
 

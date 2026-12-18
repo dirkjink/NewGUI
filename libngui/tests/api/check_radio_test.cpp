@@ -7,29 +7,27 @@
 // CheckBox and RadioButton beyond control_test: events they must ignore,
 // releases outside, the partial state, a new look's height.
 
+#include "support/fixed_text_system.hpp"
+#include "support/inbox.hpp"
 #include <libngui/accessibility/accessibility.hpp>
+#include <libngui/app_defs.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
+#include <libngui/message.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
 #include <libngui/widgets/button.hpp>
 #include <libngui/widgets/check_box.hpp>
 #include <libngui/widgets/control.hpp>
 #include <libngui/widgets/radio_button.hpp>
 #include <libngui/widgets/switch.hpp>
 
+#include <gtest/gtest.h>
+
 #include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/message.hpp>
-#include <libngui/text/text_system.hpp>
-#include <libngui/view.hpp>
-
-#include "support/fixed_text_system.hpp"
-#include "support/inbox.hpp"
 
 namespace {
 

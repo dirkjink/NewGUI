@@ -10,10 +10,10 @@
 // accent_color, a DWORD 0xAABBGGRR; a thread of its own hears the key change
 // (RegNotifyChangeKeyValue).
 
+#include <libngui/platform/sdl3/private/system_accent.hpp>
+
 #include <memory>
 #include <string>
-
-#include <libngui/platform/sdl3/private/system_accent.hpp>
 
 namespace ngui::platform::details {
 

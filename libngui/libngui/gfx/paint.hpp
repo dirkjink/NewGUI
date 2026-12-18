@@ -8,13 +8,13 @@
 /// \file
 /// \brief Paint: how a Canvas operation fills or strokes.
 
-#include <cmath>
-#include <cstdint>
-#include <optional>
-
 #include <libngui/export.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/linear_gradient.hpp>
+
+#include <cmath>
+#include <cstdint>
+#include <optional>
 
 namespace ngui::gfx {
 

@@ -26,18 +26,7 @@
  *      John Scipione, jscipione@gmail.com
  */
 
-#include <algorithm>
-#include <cstdint>
-#include <expected>
-#include <functional>
 #include <libngui/widgets/outline_list_view.hpp>
-#include <memory>
-#include <string_view>
-#include <unordered_map>
-#include <vector>
-
-#include <cstddef>
-#include <utility>
 
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/error.hpp>
@@ -52,6 +41,17 @@
 #include <libngui/view.hpp>
 #include <libngui/widgets/list_item.hpp>
 #include <libngui/widgets/list_view.hpp>
+
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <functional>
+#include <memory>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace ngui::widgets {
 

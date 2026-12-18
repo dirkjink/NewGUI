@@ -9,6 +9,22 @@
 
 #include <libngui/test/lint.hpp>
 
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/application.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/locale/catalog.hpp>
+#include <libngui/locale/locale_roster.hpp>
+#include <libngui/look/look_registry.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/platform/headless_platform.hpp>
+#include <libngui/private/looper_port.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
+#include <libngui/window.hpp>
+
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -29,23 +45,6 @@
 #if defined(__GNUC__) || defined(__clang__)
 #include <cxxabi.h>
 #endif
-
-#include <libngui/accessibility/accessibility.hpp>
-#include <libngui/application.hpp>
-#include <libngui/gfx/extension/backend.hpp>
-#include <libngui/gfx/rect.hpp>
-#include <libngui/gfx/size.hpp>
-#include <libngui/locale/catalog.hpp>
-#include <libngui/locale/locale_roster.hpp>
-#include <libngui/look/look_registry.hpp>
-#include <libngui/look/palette.hpp>
-#include <libngui/platform/headless_platform.hpp>
-#include <libngui/test/driver.hpp>
-#include <libngui/text/text_system.hpp>
-#include <libngui/view.hpp>
-#include <libngui/window.hpp>
-
-#include <libngui/private/looper_port.hpp>
 
 namespace ngui::test {
 

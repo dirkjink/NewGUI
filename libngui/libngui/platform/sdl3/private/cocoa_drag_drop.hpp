@@ -10,13 +10,13 @@
 // leave through an NSDraggingSession. Objective-C++ inside
 // (cocoa_drag_drop.mm), plain C++ outside; main thread only, Apple only.
 
-#include <cstdint>
-#include <vector>
+#include <libngui/messenger.hpp>
+#include <libngui/platform/extension/platform.hpp>
 
 #include <SDL3/SDL.h>
 
-#include <libngui/messenger.hpp>
-#include <libngui/platform/extension/platform.hpp>
+#include <cstdint>
+#include <vector>
 
 namespace ngui::platform::details {
 

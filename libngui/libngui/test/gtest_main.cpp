@@ -8,9 +8,9 @@
 // --update-snapshots, --snapshot-dir= and --snapshot-report-dir=
 // (specification 20.5).
 
-#include <gtest/gtest.h>
-
 #include <libngui/test/snapshot.hpp>
+
+#include <gtest/gtest.h>
 
 int main(int argc, char** argv) {
   ::testing::InitGoogleTest(&argc, argv);

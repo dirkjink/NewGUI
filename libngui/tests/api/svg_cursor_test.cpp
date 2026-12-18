@@ -4,9 +4,14 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "support/bytes.hpp"
 #include <libngui/cursor.hpp>
 #include <libngui/error.hpp>
+#include <libngui/gfx/icon_utils.hpp>
 #include <libngui/platform/extension/platform.hpp>
+#include <libngui/svg/lunasvg_renderer.hpp>
+
+#include <gtest/gtest.h>
 
 #include <array>
 #include <chrono>
@@ -21,13 +26,6 @@
 #include <string>
 #include <string_view>
 #include <thread>
-
-#include <gtest/gtest.h>
-
-#include <libngui/gfx/icon_utils.hpp>
-#include <libngui/svg/lunasvg_renderer.hpp>
-
-#include "support/bytes.hpp"
 
 namespace {
 

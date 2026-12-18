@@ -9,11 +9,27 @@
 // it on machines without a GPU (llvmpipe). Without EGL and OpenGL the tests
 // are skipped.
 
+#include "look/look_gallery.hpp"
+#include "support/bytes.hpp"
+#include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/extension/native_window.hpp>
 #include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/image_registry.hpp>
 #include <libngui/gfx/skia_backend.hpp>
+#include <libngui/look/be_look.hpp>
+#include <libngui/look/flat_look.hpp>
+#include <libngui/look/haiku_look.hpp>
 #include <libngui/test/image.hpp>
+#include <libngui/test/image_compare.hpp>
+#include <libngui/test/render.hpp>
+#include <libngui/text/font_text_system.hpp>
+#include <libngui/text/text_system.hpp>
+
+#include <EGL/egl.h>
+#include <EGL/eglext.h>
+#include <gtest/gtest.h>
 
 #include <algorithm>
 #include <array>
@@ -23,24 +39,6 @@
 #include <optional>
 #include <utility>
 #include <vector>
-
-#include <EGL/egl.h>
-#include <EGL/eglext.h>
-#include <gtest/gtest.h>
-
-#include <libngui/gfx/canvas.hpp>
-#include <libngui/gfx/extension/native_window.hpp>
-#include <libngui/gfx/image_registry.hpp>
-#include <libngui/look/be_look.hpp>
-#include <libngui/look/flat_look.hpp>
-#include <libngui/look/haiku_look.hpp>
-#include <libngui/test/image_compare.hpp>
-#include <libngui/test/render.hpp>
-#include <libngui/text/font_text_system.hpp>
-#include <libngui/text/text_system.hpp>
-
-#include "look/look_gallery.hpp"
-#include "support/bytes.hpp"
 
 namespace {
 

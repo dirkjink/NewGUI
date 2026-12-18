@@ -9,15 +9,15 @@
 /// \file
 /// \brief AbstractSpinner: the base of the spinners.
 
+#include <libngui/export.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/widgets/control.hpp>
+
 #include <cstdint>
 #include <expected>
 #include <memory>
 #include <optional>
 #include <string_view>
-
-#include <libngui/export.hpp>
-#include <libngui/interface_defs.hpp>
-#include <libngui/widgets/control.hpp>
 
 namespace ngui::widgets {
 

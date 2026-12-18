@@ -20,13 +20,7 @@
  *   removed items.
  */
 
-#include <algorithm>
-#include <cstdint>
 #include <libngui/layout/two_dimensional_layout.hpp>
-#include <memory>
-
-#include <ranges>
-#include <vector>
 
 #include <libngui/gfx/insets.hpp>
 #include <libngui/gfx/rect.hpp>
@@ -36,9 +30,14 @@
 #include <libngui/layout/layout_context.hpp>
 #include <libngui/layout/layout_item.hpp>
 #include <libngui/layout/layout_utils.hpp>
-
 #include <libngui/layout/private/collapsing_layouter.hpp>
 #include <libngui/layout/private/layouter.hpp>
+
+#include <algorithm>
+#include <cstdint>
+#include <memory>
+#include <ranges>
+#include <vector>
 
 namespace ngui::layout {
 

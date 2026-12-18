@@ -8,13 +8,6 @@
 /// \file
 /// \brief View: a rectangle of a window that draws itself and handles input.
 
-#include <cstdint>
-#include <memory>
-#include <optional>
-#include <string>
-#include <string_view>
-#include <vector>
-
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/clock.hpp>
 #include <libngui/error.hpp>
@@ -34,6 +27,13 @@
 #include <libngui/look/palette.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
+
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
 
 namespace ngui::layout {
 class AbstractLayout;

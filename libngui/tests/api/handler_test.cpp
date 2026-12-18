@@ -4,7 +4,16 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/app_defs.hpp>
+#include <libngui/error.hpp>
 #include <libngui/handler.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/message_filter.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/property_info.hpp>
+
+#include <gtest/gtest.h>
 
 #include <chrono>
 #include <cstddef>
@@ -12,16 +21,6 @@
 #include <memory>
 #include <string_view>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/error.hpp>
-#include <libngui/looper.hpp>
-#include <libngui/message.hpp>
-#include <libngui/message_filter.hpp>
-#include <libngui/messenger.hpp>
-#include <libngui/property_info.hpp>
 
 namespace {
 

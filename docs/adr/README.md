@@ -220,6 +220,7 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 - [ADR-133](133-documents-in-us-english.md) — All project documents in US English (Accepted)
 - [ADR-136](136-dependencies-without-expat.md) — Skia and libdbus without expat (Accepted)
 - [ADR-142](142-versions-in-0x.md) — Versions in 0.x break compatibility with the minor version (Accepted)
+- [ADR-143](143-include-order-by-clang-format.md) — clang-format enforces the include order (Accepted)
 - [ADR-008](008-same-user-peers-are-bounded.md) — Bounded allocations for same-user peers (Accepted)
 
 ## Obsolete (superseded)

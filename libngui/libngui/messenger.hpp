@@ -9,16 +9,16 @@
 /// \brief Messenger: the address of a handler, for sending messages from any
 /// thread.
 
+#include <libngui/clock.hpp>
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <functional>
 #include <memory>
-
-#include <libngui/clock.hpp>
-#include <libngui/error.hpp>
-#include <libngui/export.hpp>
 
 namespace ngui::details {
 class LooperPort;

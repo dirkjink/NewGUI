@@ -6,6 +6,19 @@
 
 #include <libngui/remote/remote_control.hpp>
 
+#include <libngui/app_defs.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/error.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/private/environment.hpp>
+#include <libngui/private/looper_port.hpp>
+#include <libngui/private/utf8_path.hpp>
+#include <libngui/property_info.hpp>
+#include <libngui/remote/private/local_socket.hpp>
+#include <libngui/remote/private/remote_server.hpp>
+#include <libngui/remote/private/remote_source.hpp>
+
 #include <algorithm>
 #include <array>
 #include <cassert>
@@ -27,39 +40,23 @@
 #include <utility>
 #include <vector>
 
-#include <libngui/app_defs.hpp>
-#include <libngui/clock.hpp>
-#include <libngui/error.hpp>
-#include <libngui/message.hpp>
-#include <libngui/messenger.hpp>
-#include <libngui/property_info.hpp>
-
-#include <libngui/private/environment.hpp>
-#include <libngui/private/looper_port.hpp>
-#include <libngui/private/utf8_path.hpp>
-#include <libngui/remote/private/local_socket.hpp>
-#include <libngui/remote/private/remote_server.hpp>
-#include <libngui/remote/private/remote_source.hpp>
-
 #ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
 #include <windows.h>
-
 #include <bcrypt.h>
 #include <sddl.h>
 #else
+#include <cerrno>
+#include <csignal>
+
 #include <fcntl.h>
 #include <signal.h>  // NOLINT(modernize-deprecated-headers): kill()
 #include <sys/random.h>
 #include <sys/stat.h>
 #include <sys/types.h>
-#include <time.h>  // NOLINT(modernize-deprecated-headers): pid_t
 #include <unistd.h>
-
-#include <cerrno>
-#include <csignal>
 #endif
 
 namespace ngui::remote {

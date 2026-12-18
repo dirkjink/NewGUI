@@ -6,6 +6,15 @@
 
 #include <libngui/text/text_system.hpp>
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/paint.hpp>
+#include <libngui/gfx/path.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/text/private/truncate_string.hpp>
+
 #include <algorithm>
 #include <atomic>
 #include <cstddef>
@@ -18,16 +27,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-
-#include <libngui/error.hpp>
-#include <libngui/gfx/canvas.hpp>
-#include <libngui/gfx/glyph_run.hpp>
-#include <libngui/gfx/paint.hpp>
-#include <libngui/gfx/path.hpp>
-#include <libngui/gfx/point.hpp>
-#include <libngui/gfx/rect.hpp>
-
-#include <libngui/text/private/truncate_string.hpp>
 
 namespace ngui::text {
 

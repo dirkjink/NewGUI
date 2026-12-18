@@ -10,7 +10,10 @@
 // keys, the mouse and positions at the edges; the setters; assistive
 // technology.
 
+#include "look/stub_look.hpp"
+#include "support/fixed_text_system.hpp"
 #include <libngui/accessibility/accessibility.hpp>
+#include <libngui/app_defs.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/display_list.hpp>
@@ -20,9 +23,18 @@
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
+#include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
+#include <libngui/look/look_registry.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/message.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
 #include <libngui/widgets/range.hpp>
 #include <libngui/widgets/slider.hpp>
+#include <libngui/window.hpp>
+
+#include <gtest/gtest.h>
 
 #include <cstdint>
 #include <expected>
@@ -32,20 +44,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/layout/layout_utils.hpp>
-#include <libngui/look/look_registry.hpp>
-#include <libngui/look/palette.hpp>
-#include <libngui/message.hpp>
-#include <libngui/text/text_system.hpp>
-#include <libngui/view.hpp>
-#include <libngui/window.hpp>
-
-#include "look/stub_look.hpp"
-#include "support/fixed_text_system.hpp"
 
 namespace {
 

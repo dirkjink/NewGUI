@@ -9,26 +9,24 @@
 // colors Palette::with_accent() derives, on the edges the gallery tests do
 // not reach.
 
+#include "support/fixed_text_system.hpp"
+#include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/dump.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/interface_defs.hpp>
+#include <libngui/look/be_look.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/haiku_look.hpp>
 #include <libngui/look/material.hpp>
 #include <libngui/look/palette.hpp>
 
+#include <gtest/gtest.h>
+
 #include <cstddef>
 #include <limits>
 #include <string>
-
-#include <gtest/gtest.h>
-
-#include <libngui/gfx/canvas.hpp>
-#include <libngui/gfx/dump.hpp>
-#include <libngui/look/be_look.hpp>
-
-#include "support/fixed_text_system.hpp"
 
 namespace {
 

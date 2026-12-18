@@ -6,6 +6,15 @@
 
 // ngui::sdl3 as an application gets it, with SDL hidden in it (ADR-072).
 // Unlike tests/sdl3/, these sources include no SDL header.
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/platform/extension/platform.hpp>
+#include <libngui/platform/sdl_platform.hpp>
+
+#include <gtest/gtest.h>
+
 #include <array>
 #include <atomic>
 #include <chrono>
@@ -16,14 +25,6 @@
 #include <thread>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-#include <libngui/app_defs.hpp>
-#include <libngui/application.hpp>
-#include <libngui/clock.hpp>
-#include <libngui/messenger.hpp>
-#include <libngui/platform/extension/platform.hpp>
-#include <libngui/platform/sdl_platform.hpp>
 
 #include <stdio.h>  // NOLINT(modernize-deprecated-headers): popen()
 

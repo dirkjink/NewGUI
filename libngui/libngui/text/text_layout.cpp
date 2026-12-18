@@ -29,16 +29,7 @@
  *      Axel Dörfler, axeld@pinc-software.de
  */
 
-#include <algorithm>
-#include <cstddef>
-#include <cstdint>
 #include <libngui/text/text_layout.hpp>
-#include <optional>
-#include <span>
-#include <vector>
-
-#include <cmath>
-#include <utility>
 
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
@@ -47,6 +38,15 @@
 #include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/text/text_system.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <span>
+#include <utility>
+#include <vector>
 
 namespace ngui::text {
 

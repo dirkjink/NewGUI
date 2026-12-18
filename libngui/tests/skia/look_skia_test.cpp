@@ -8,8 +8,9 @@
 // dark colors, rendered by Skia against their snapshots: the gallery of
 // controls, the states it leaves out, and a pressed button.
 
-#include <memory>
-
+#include "look/look_gallery.hpp"
+#include "support/fixed_text_system.hpp"
+#include "support/look_variants.hpp"
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/display_list.hpp>
@@ -19,16 +20,13 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/look_registry.hpp>
 #include <libngui/look/palette.hpp>
-
-#include <gtest/gtest.h>
-
 #include <libngui/test/gtest.hpp>
 #include <libngui/test/image_compare.hpp>
 #include <libngui/test/render.hpp>
 
-#include "look/look_gallery.hpp"
-#include "support/fixed_text_system.hpp"
-#include "support/look_variants.hpp"
+#include <gtest/gtest.h>
+
+#include <memory>
 
 namespace {
 

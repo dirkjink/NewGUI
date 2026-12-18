@@ -5,10 +5,10 @@
  */
 #pragma once
 
+#include <libngui/look/look_registry.hpp>
+
 #include <string>
 #include <string_view>
-
-#include <libngui/look/look_registry.hpp>
 
 namespace ngui::test {
 

@@ -5,13 +5,13 @@
  */
 #pragma once
 
+#include <libngui/text/text_system.hpp>
+
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <string>
 #include <string_view>
-
-#include <libngui/text/text_system.hpp>
 
 namespace ngui::test {
 

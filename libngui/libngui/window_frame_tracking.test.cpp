@@ -12,17 +12,12 @@
 // The frame trace (NGUI_TRACE_FRAME=1) is on for the whole program, as it
 // is read once.
 
-#include <chrono>
-#include <cstddef>
-#include <cstdint>
-#include <memory>
-#include <string>
-#include <string_view>
-#include <utility>
-#include <vector>
-
-#include <gtest/gtest.h>
-
+#include "look/stub_decorator.hpp"
+#include "look/stub_look.hpp"
+#include "support/fixed_text_system.hpp"
+#include "support/pixel_backend.hpp"
+#include "support/scoped_environment.hpp"
+#include "support/scoped_look.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
@@ -43,12 +38,16 @@
 #include <libngui/view.hpp>
 #include <libngui/window.hpp>
 
-#include "look/stub_decorator.hpp"
-#include "look/stub_look.hpp"
-#include "support/fixed_text_system.hpp"
-#include "support/pixel_backend.hpp"
-#include "support/scoped_environment.hpp"
-#include "support/scoped_look.hpp"
+#include <gtest/gtest.h>
+
+#include <chrono>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 namespace {
 

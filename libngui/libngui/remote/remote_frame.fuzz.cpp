@@ -5,12 +5,10 @@
  */
 
 #include "fuzz_target.hpp"
+#include <libngui/message.hpp>
+#include <libngui/remote/private/local_socket.hpp>
 
 #include <span>
-
-#include <libngui/message.hpp>
-
-#include <libngui/remote/private/local_socket.hpp>
 
 LIBNGUI_FUZZ_TARGET(RemoteFrame) {
   // What is tested: decode_frame() of arbitrary bytes, as a remote control

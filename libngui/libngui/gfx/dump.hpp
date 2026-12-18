@@ -9,10 +9,10 @@
 /// \brief A DisplayList as deterministic text or JSON, for snapshot tests and
 /// debugging.
 
-#include <string>
-
 #include <libngui/export.hpp>
 #include <libngui/gfx/display_list.hpp>
+
+#include <string>
 
 namespace ngui::gfx {
 

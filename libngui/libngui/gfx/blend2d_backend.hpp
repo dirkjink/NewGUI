@@ -8,14 +8,14 @@
 /// \file
 /// \brief Blend2DBackend: the second CPU backend, drawing with Blend2D.
 
-#include <cstddef>
-#include <memory>
-#include <span>
-
 #include <libngui/export_blend2d.hpp>
 #include <libngui/gfx/backend_registry.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/glyph_run.hpp>
+
+#include <cstddef>
+#include <memory>
+#include <span>
 
 namespace ngui::gfx {
 

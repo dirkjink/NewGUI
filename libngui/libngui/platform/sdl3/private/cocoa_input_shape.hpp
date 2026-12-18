@@ -13,10 +13,10 @@
 // mouse (ignoresMouseEvents) while the mouse is outside the given parts, so
 // that clicks there reach what lies below. Main thread only.
 
+#include <libngui/gfx/rect.hpp>
+
 #include <cstdint>
 #include <vector>
-
-#include <libngui/gfx/rect.hpp>
 
 namespace ngui::platform::details {
 

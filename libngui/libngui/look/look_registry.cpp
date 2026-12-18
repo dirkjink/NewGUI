@@ -4,15 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <algorithm>
-#include <expected>
 #include <libngui/look/look_registry.hpp>
-#include <memory>
-#include <mutex>
-#include <string>
-#include <vector>
-
-#include <utility>
 
 #include <libngui/app_defs.hpp>
 #include <libngui/error.hpp>
@@ -21,9 +13,16 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/flat_look.hpp>
 #include <libngui/look/haiku_look.hpp>
-
 #include <libngui/private/application_private.hpp>
 #include <libngui/private/window_list.hpp>
+
+#include <algorithm>
+#include <expected>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace ngui::look {
 

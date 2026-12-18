@@ -4,11 +4,19 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "support/address_space_limit.hpp"
+#include <libngui/app_defs.hpp>
 #include <libngui/error.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
+
+#include <gtest/gtest.h>
 
 #include <array>
 #include <chrono>
@@ -23,16 +31,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/gfx/color.hpp>
-#include <libngui/gfx/point.hpp>
-#include <libngui/gfx/rect.hpp>
-#include <libngui/gfx/size.hpp>
-
-#include "support/address_space_limit.hpp"
 
 namespace {
 

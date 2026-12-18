@@ -9,14 +9,14 @@
 /// \file
 /// \brief NumberFormat: numbers written as the locale writes them.
 
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+
 #include <cstdint>
 #include <expected>
 #include <memory>
 #include <string>
 #include <string_view>
-
-#include <libngui/error.hpp>
-#include <libngui/export.hpp>
 
 namespace ngui::locale {
 

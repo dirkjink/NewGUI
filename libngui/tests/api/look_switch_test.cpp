@@ -4,14 +4,24 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "look/stub_look.hpp"
+#include "support/fixed_text_system.hpp"
+#include "support/pixel_backend.hpp"
+#include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/look_registry.hpp>
+#include <libngui/looper.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/test/driver.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/button.hpp>
+#include <libngui/window.hpp>
+
+#include <gtest/gtest.h>
 
 #include <chrono>
 #include <expected>
@@ -19,18 +29,6 @@
 #include <string>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/looper.hpp>
-#include <libngui/test/driver.hpp>
-#include <libngui/widgets/button.hpp>
-#include <libngui/window.hpp>
-
-#include "look/stub_look.hpp"
-#include "support/fixed_text_system.hpp"
-#include "support/pixel_backend.hpp"
 
 namespace {
 

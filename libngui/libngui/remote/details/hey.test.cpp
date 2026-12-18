@@ -6,6 +6,23 @@
 
 #include <libngui/remote/details/hey.hpp>
 
+#include "support/fixed_text_system.hpp"
+#include "support/scoped_environment.hpp"
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/error.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/property_info.hpp>
+#include <libngui/remote/remote_control.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/widgets/check_box.hpp>
+#include <libngui/window.hpp>
+
+#include <gtest/gtest.h>
+
 #include <array>
 #include <chrono>
 #include <cstddef>
@@ -22,21 +39,6 @@
 #include <utility>
 #include <vector>
 
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/application.hpp>
-#include <libngui/error.hpp>
-#include <libngui/looper.hpp>
-#include <libngui/message.hpp>
-#include <libngui/messenger.hpp>
-#include <libngui/property_info.hpp>
-#include <libngui/remote/remote_control.hpp>
-#include <libngui/test/driver.hpp>
-#include <libngui/text/text_system.hpp>
-#include <libngui/widgets/check_box.hpp>
-#include <libngui/window.hpp>
-
 #ifdef _WIN32
 #include <process.h>
 #else
@@ -44,9 +46,6 @@
 #include <stdlib.h>  // NOLINT(modernize-deprecated-headers): WIFEXITED()
 #include <unistd.h>
 #endif
-
-#include "support/fixed_text_system.hpp"
-#include "support/scoped_environment.hpp"
 
 namespace {
 

@@ -9,6 +9,13 @@
 /// \file
 /// \brief ListView: a list of items to select.
 
+#include <libngui/clock.hpp>
+#include <libngui/export.hpp>
+#include <libngui/invoker.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/list_item.hpp>
+
 #include <cstdint>
 #include <expected>
 #include <functional>
@@ -17,13 +24,6 @@
 #include <span>
 #include <string_view>
 #include <vector>
-
-#include <libngui/clock.hpp>
-#include <libngui/export.hpp>
-#include <libngui/invoker.hpp>
-#include <libngui/look/control_look.hpp>
-#include <libngui/view.hpp>
-#include <libngui/widgets/list_item.hpp>
 
 namespace ngui::widgets {
 

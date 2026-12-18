@@ -4,6 +4,8 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/gfx/bitmap.hpp>
+
 #include "fuzz_target.hpp"
 
 #include <algorithm>
@@ -11,8 +13,6 @@
 #include <cstdint>
 #include <span>
 #include <vector>
-
-#include <libngui/gfx/bitmap.hpp>
 
 namespace {
 

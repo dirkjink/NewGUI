@@ -8,11 +8,21 @@
 // popups (open_popup()): the wheel, keys, a change of scale, a close and
 // what a popup does not take.
 
+#include "support/pixel_backend.hpp"
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/look/control_look.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/platform/headless_platform.hpp>
+#include <libngui/test/driver.hpp>
 #include <libngui/view.hpp>
+#include <libngui/window.hpp>
+
+#include <gtest/gtest.h>
 
 #include <cstdint>
 #include <memory>
@@ -21,18 +31,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/application.hpp>
-#include <libngui/looper.hpp>
-#include <libngui/message.hpp>
-#include <libngui/platform/headless_platform.hpp>
-#include <libngui/test/driver.hpp>
-#include <libngui/window.hpp>
-
-#include "support/pixel_backend.hpp"
 
 namespace {
 

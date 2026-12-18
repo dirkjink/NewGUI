@@ -9,18 +9,18 @@
 /// \brief The columns of a ColumnListView: titled, string, date, size, integer,
 /// graph and bitmap columns.
 
-#include <cstdint>
-#include <ctime>
-#include <memory>
-#include <string>
-#include <string_view>
-
 #include <libngui/export.hpp>
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/locale/date_format.hpp>
 #include <libngui/locale/number_format.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/widgets/column_list_view.hpp>
+
+#include <cstdint>
+#include <ctime>
+#include <memory>
+#include <string>
+#include <string_view>
 
 namespace ngui::widgets {
 

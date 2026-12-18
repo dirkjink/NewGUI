@@ -9,6 +9,13 @@
 /// \brief TextSystem: the interface of the text subsystem, and the fonts a look
 /// draws with.
 
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/flags.hpp>
+#include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/path.hpp>
+#include <libngui/gfx/point.hpp>
+
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -19,13 +26,6 @@
 #include <string>
 #include <string_view>
 #include <vector>
-
-#include <libngui/error.hpp>
-#include <libngui/export.hpp>
-#include <libngui/flags.hpp>
-#include <libngui/gfx/glyph_run.hpp>
-#include <libngui/gfx/path.hpp>
-#include <libngui/gfx/point.hpp>
 
 namespace ngui::gfx {
 class Canvas;

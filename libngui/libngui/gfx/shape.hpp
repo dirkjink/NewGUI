@@ -9,14 +9,14 @@
 /// \file
 /// \brief Shape: a path of lines and curves, and ShapeIterator to walk it.
 
-#include <cstdint>
-#include <span>
-#include <vector>
-
 #include <libngui/export.hpp>
 #include <libngui/gfx/path.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
+
+#include <cstdint>
+#include <span>
+#include <vector>
 
 namespace ngui::gfx {
 

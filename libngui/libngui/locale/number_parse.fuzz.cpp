@@ -5,14 +5,13 @@
  */
 
 #include "fuzz_target.hpp"
+#include <libngui/error.hpp>
+#include <libngui/locale/number_format.hpp>
+#include <libngui/private/byte_view.hpp>
 
 #include <cmath>
 #include <limits>
 #include <string_view>
-
-#include <libngui/error.hpp>
-#include <libngui/locale/number_format.hpp>
-#include <libngui/private/byte_view.hpp>
 
 LIBNGUI_FUZZ_TARGET(NumberParse) {
   // What is tested: NumberFormat::parse() of arbitrary bytes in the "C"

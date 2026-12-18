@@ -9,6 +9,12 @@
 /// \brief FontTextSystem: the text subsystem with fonts, shaping and line
 /// breaks.
 
+#include <libngui/error.hpp>
+#include <libngui/export_text.hpp>
+#include <libngui/gfx/glyph_run.hpp>
+#include <libngui/text/font_source.hpp>
+#include <libngui/text/text_system.hpp>
+
 #include <cstdint>
 #include <expected>
 #include <filesystem>
@@ -21,12 +27,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-
-#include <libngui/error.hpp>
-#include <libngui/export_text.hpp>
-#include <libngui/gfx/glyph_run.hpp>
-#include <libngui/text/font_source.hpp>
-#include <libngui/text/text_system.hpp>
 
 namespace ngui::text {
 

@@ -4,24 +4,23 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <algorithm>
-#include <libngui/gfx/path.hpp>
-#include <span>
-
-#include <cmath>
-#include <cstddef>
-#include <cstdint>
-#include <limits>
-#include <string>
-#include <vector>
-
-#include <gtest/gtest.h>
-
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/dump.hpp>
 #include <libngui/gfx/paint.hpp>
+#include <libngui/gfx/path.hpp>
 #include <libngui/gfx/rect.hpp>
+
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <span>
+#include <string>
+#include <vector>
 
 namespace {
 

@@ -8,19 +8,19 @@
 /// \file
 /// \brief Looper: a thread with a message queue and a chain of handlers.
 
-#include <cstdint>
-#include <expected>
-#include <memory>
-#include <string_view>
-#include <thread>
-#include <vector>
-
 #include <libngui/error.hpp>
 #include <libngui/export.hpp>
 #include <libngui/handler.hpp>
 #include <libngui/locker.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
+
+#include <cstdint>
+#include <expected>
+#include <memory>
+#include <string_view>
+#include <thread>
+#include <vector>
 
 namespace ngui::details {
 class LooperPort;

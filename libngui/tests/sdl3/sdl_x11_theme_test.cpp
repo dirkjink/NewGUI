@@ -12,21 +12,20 @@
 // needs an X server (Xvfb in the CI). Without either, or when a real portal
 // owns the name, the tests are skipped.
 
-#include <chrono>
-#include <cstdlib>
-#include <optional>
-#include <thread>
-
-#include <gtest/gtest.h>
-
+#include "fake_portal.hpp"
+#include "running_app.hpp"
+#include "support/scoped_environment.hpp"
 #include <libngui/application.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/platform/extension/platform.hpp>
 
-#include "fake_portal.hpp"
-#include "running_app.hpp"
-#include "support/scoped_environment.hpp"
+#include <gtest/gtest.h>
+
+#include <chrono>
+#include <cstdlib>
+#include <optional>
+#include <thread>
 
 namespace {
 

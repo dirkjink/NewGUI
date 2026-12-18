@@ -9,11 +9,11 @@
 // NewGUI builds against its headers only. For the desktop's notifications
 // (module P5) and its accent color (module G6).
 
-#include <expected>
+#include <libngui/error.hpp>
 
 #include <dbus/dbus.h>
 
-#include <libngui/error.hpp>
+#include <expected>
 
 namespace ngui::platform::details::dbus {
 

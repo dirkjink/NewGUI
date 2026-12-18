@@ -8,10 +8,16 @@
 // to the platform, on the headless platform, which keeps them and clicks
 // them as a user would.
 
+#include <libngui/application.hpp>
 #include <libngui/error.hpp>
+#include <libngui/gfx/bitmap.hpp>
 #include <libngui/message.hpp>
 #include <libngui/notification.hpp>
 #include <libngui/platform/extension/platform.hpp>
+#include <libngui/platform/headless_platform.hpp>
+#include <libngui/test/driver.hpp>
+
+#include <gtest/gtest.h>
 
 #include <array>
 #include <atomic>
@@ -22,13 +28,6 @@
 #include <thread>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/application.hpp>
-#include <libngui/gfx/bitmap.hpp>
-#include <libngui/platform/headless_platform.hpp>
-#include <libngui/test/driver.hpp>
 
 namespace {
 

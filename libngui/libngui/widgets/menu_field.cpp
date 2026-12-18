@@ -25,15 +25,7 @@
  *      John Scipione, jscipione@gmail.com
  */
 
-#include <algorithm>
-#include <cstdint>
-#include <expected>
 #include <libngui/widgets/menu_field.hpp>
-#include <memory>
-#include <string_view>
-
-#include <cmath>
-#include <utility>
 
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
@@ -48,15 +40,22 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
+#include <libngui/private/view_text.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/menu.hpp>
 #include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/private/menu_field_bar.hpp>
 #include <libngui/widgets/separator_item.hpp>
 #include <libngui/window.hpp>
 
-#include <libngui/private/view_text.hpp>
-#include <libngui/widgets/private/menu_field_bar.hpp>
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <expected>
+#include <memory>
+#include <string_view>
+#include <utility>
 
 namespace ngui::widgets {
 

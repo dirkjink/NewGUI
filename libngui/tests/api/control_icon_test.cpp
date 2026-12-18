@@ -4,28 +4,26 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "support/fixed_text_system.hpp"
 #include <libngui/error.hpp>
+#include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/button.hpp>
+#include <libngui/widgets/check_box.hpp>
 #include <libngui/widgets/control.hpp>
+#include <libngui/widgets/radio_button.hpp>
+
+#include <gtest/gtest.h>
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <span>
-
-#include <gtest/gtest.h>
-
-#include <libngui/gfx/bitmap.hpp>
-#include <libngui/look/control_look.hpp>
-#include <libngui/text/text_system.hpp>
-#include <libngui/widgets/button.hpp>
-#include <libngui/widgets/check_box.hpp>
-#include <libngui/widgets/radio_button.hpp>
-
-#include "support/fixed_text_system.hpp"
 
 namespace {
 

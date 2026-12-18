@@ -9,13 +9,13 @@
 /// \file
 /// \brief TwoDimensionalLayout: the base of the group and grid layouts.
 
-#include <memory>
-
 #include <libngui/export.hpp>
 #include <libngui/gfx/insets.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/abstract_layout.hpp>
 #include <libngui/layout/layout_utils.hpp>
+
+#include <memory>
 
 namespace ngui::layout {
 

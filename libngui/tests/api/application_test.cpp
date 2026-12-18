@@ -4,6 +4,9 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "support/recording_looper.hpp"
+#include "support/scoped_environment.hpp"
+#include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/clock.hpp>
 #include <libngui/error.hpp>
@@ -11,6 +14,10 @@
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/platform/extension/platform.hpp>
+#include <libngui/platform/headless_platform.hpp>
+#include <libngui/window.hpp>
+
+#include <gtest/gtest.h>
 
 #include <algorithm>
 #include <atomic>
@@ -24,15 +31,6 @@
 #include <thread>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/platform/headless_platform.hpp>
-#include <libngui/window.hpp>
-
-#include "support/recording_looper.hpp"
-#include "support/scoped_environment.hpp"
 
 namespace {
 

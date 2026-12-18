@@ -8,12 +8,16 @@
 // 14.1; the rules A1 to A3 as in the Skia backend, so that axis-parallel
 // primitives are pixel for pixel the same (conformance level C1×).
 
+#include <libngui/gfx/blend2d_backend.hpp>
+
 #include <libngui/error.hpp>
 #include <libngui/gfx/backend_registry.hpp>
-#include <libngui/gfx/blend2d_backend.hpp>
 #include <libngui/gfx/color.hpp>
+#include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/extension/native_window.hpp>
 #include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/image_registry.hpp>
 #include <libngui/gfx/int_rect.hpp>
 #include <libngui/gfx/line.hpp>
 #include <libngui/gfx/linear_gradient.hpp>
@@ -21,7 +25,10 @@
 #include <libngui/gfx/path.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/rrect.hpp>
 #include <libngui/gfx/size.hpp>
+
+#include <blend2d.h>
 
 #include <algorithm>
 #include <cmath>
@@ -36,13 +43,6 @@
 #include <unordered_map>
 #include <utility>
 #include <vector>
-
-#include <blend2d.h>
-
-#include <libngui/gfx/display_list.hpp>
-#include <libngui/gfx/extension/native_window.hpp>
-#include <libngui/gfx/image_registry.hpp>
-#include <libngui/gfx/rrect.hpp>
 
 namespace ngui::gfx {
 

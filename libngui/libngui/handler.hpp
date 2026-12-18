@@ -8,16 +8,16 @@
 /// \file
 /// \brief Handler: receives messages in a looper.
 
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/message_filter.hpp>
+
 #include <cstdint>
 #include <expected>
 #include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
-
-#include <libngui/error.hpp>
-#include <libngui/export.hpp>
-#include <libngui/message_filter.hpp>
 
 namespace ngui {
 

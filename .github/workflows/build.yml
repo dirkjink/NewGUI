@@ -713,8 +713,8 @@ jobs:
         with:
           persist-credentials: false
 
-      # clang-format 20 from the Ubuntu archive, the version the code was
-      # formatted with (docs/TOOLSET.md).
+      # clang-format 20 from the Ubuntu archive; every version from 19 on
+      # gives the same output (docs/TOOLSET.md).
       - name: Install clang-format
         run: .github/scripts/apt-install.sh clang-format-20
 
@@ -724,6 +724,24 @@ jobs:
           # vcpkg-ports/ holds the registry's recipes as they are (the skia
           # port's example sources among them), as for codespell
           git ls-files -z '*.hpp' '*.cpp' '*.mm' ':!:vcpkg-ports/' | xargs -0 clang-format-20 --dry-run --Werror
+
+      # The include order needs every package's own prefix in its
+      # .clang-format (ADR-143, the template's rule CODE-38): without it,
+      # its headers would silently share the group of the other packages.
+      # A package is a directory with a CMakeLists.txt and a source
+      # directory of its name.
+      - name: Check that every package names its headers to clang-format
+        run: |
+          status=0
+          for dir in */; do
+            package=${dir%/}
+            [ -f "$package/CMakeLists.txt" ] && [ -d "$package/$package" ] || continue
+            if ! grep -qF "'^<$package/'" "$package/.clang-format" 2>/dev/null; then
+              echo "::error file=$package/.clang-format::missing, or without the category '^<$package/' for the package's own headers"
+              status=1
+            fi
+          done
+          exit "$status"
 
       # In a virtual environment: the runner's Python is externally managed
       # (PEP 668). Hash-pinned, see .github/requirements.txt.

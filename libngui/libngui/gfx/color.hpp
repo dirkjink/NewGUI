@@ -8,13 +8,13 @@
 /// \file
 /// \brief Color: sRGB components in [0, 1], not premultiplied.
 
+#include <libngui/export.hpp>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
 #include <initializer_list>
-
-#include <libngui/export.hpp>
 
 namespace ngui::gfx {
 

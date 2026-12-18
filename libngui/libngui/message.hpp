@@ -8,6 +8,15 @@
 /// \file
 /// \brief Message: typed, named fields sent between handlers.
 
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/messenger.hpp>
+
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -18,15 +27,6 @@
 #include <string_view>
 #include <variant>
 #include <vector>
-
-#include <libngui/error.hpp>
-#include <libngui/export.hpp>
-#include <libngui/gfx/color.hpp>
-#include <libngui/gfx/point.hpp>
-#include <libngui/gfx/rect.hpp>
-#include <libngui/gfx/size.hpp>
-#include <libngui/interface_defs.hpp>
-#include <libngui/messenger.hpp>
 
 namespace ngui::details {
 struct MessageDelivery;

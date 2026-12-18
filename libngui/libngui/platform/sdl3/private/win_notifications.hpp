@@ -11,14 +11,14 @@
 // in the start menu). Plain C++ outside; windows.h inside
 // (win_notifications.cpp).
 
+#include <libngui/error.hpp>
+#include <libngui/platform/extension/platform.hpp>
+
 #include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <memory>
 #include <string>
-
-#include <libngui/error.hpp>
-#include <libngui/platform/extension/platform.hpp>
 
 namespace ngui::platform::details {
 

@@ -4,11 +4,17 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "support/fake_platform.hpp"
+#include "support/recording_looper.hpp"
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
 #include <libngui/clock.hpp>
 #include <libngui/error.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/message.hpp>
 #include <libngui/platform/extension/platform.hpp>
+
+#include <gtest/gtest.h>
 
 #include <atomic>
 #include <chrono>
@@ -22,14 +28,6 @@
 #include <thread>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/application.hpp>
-
-#include "support/fake_platform.hpp"
-#include "support/recording_looper.hpp"
 
 namespace {
 

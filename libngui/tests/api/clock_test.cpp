@@ -6,6 +6,8 @@
 
 #include <libngui/clock.hpp>
 
+#include <gtest/gtest.h>
+
 #include <atomic>
 #include <ctime>
 #include <future>
@@ -15,8 +17,6 @@
 #include <thread>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
 
 namespace {
 

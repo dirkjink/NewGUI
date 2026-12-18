@@ -11,14 +11,14 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/look_registry.hpp>
 
+#include <gtest/gtest.h>
+
 #include <filesystem>
 #include <fstream>
 #include <string>
 #include <system_error>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
 
 namespace {
 

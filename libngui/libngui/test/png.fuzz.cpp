@@ -5,15 +5,14 @@
  */
 
 #include "fuzz_target.hpp"
+#include <libngui/error.hpp>
+#include <libngui/test/image.hpp>
 
 #include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <span>
 #include <vector>
-
-#include <libngui/error.hpp>
-#include <libngui/test/image.hpp>
 
 LIBNGUI_FUZZ_TARGET(Png) {
   // What is tested: decode_png() of arbitrary bytes, and for every image it

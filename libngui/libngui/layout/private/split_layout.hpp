@@ -9,16 +9,15 @@
  */
 #pragma once
 
-#include <memory>
-#include <unordered_map>
-#include <vector>
-
 #include <libngui/gfx/insets.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/abstract_layout.hpp>
-
 #include <libngui/layout/private/layouter.hpp>
+
+#include <memory>
+#include <unordered_map>
+#include <vector>
 
 namespace ngui::layout::details {
 

@@ -8,12 +8,12 @@
 /// \file
 /// \brief ColorWell: shows a color and opens a picker for it.
 
-#include <memory>
-#include <string_view>
-
 #include <libngui/export.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/widgets/control.hpp>
+
+#include <memory>
+#include <string_view>
 
 namespace ngui::widgets {
 

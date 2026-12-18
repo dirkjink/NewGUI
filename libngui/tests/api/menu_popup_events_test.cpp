@@ -9,10 +9,23 @@
 // own coordinates, and a leave (be:exited at -1, -1) when the mouse goes on
 // to another surface, as the SDL platform passes them on (X11 and Wayland).
 
+#include "support/fixed_text_system.hpp"
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
 #include <libngui/gfx/point.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/platform/headless_platform.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/menu_bar.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/window.hpp>
+
+#include <gtest/gtest.h>
 
 #include <atomic>
 #include <chrono>
@@ -22,21 +35,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/application.hpp>
-#include <libngui/looper.hpp>
-#include <libngui/message.hpp>
-#include <libngui/platform/headless_platform.hpp>
-#include <libngui/test/driver.hpp>
-#include <libngui/text/text_system.hpp>
-#include <libngui/widgets/menu_bar.hpp>
-#include <libngui/widgets/menu_item.hpp>
-#include <libngui/window.hpp>
-
-#include "support/fixed_text_system.hpp"
 
 namespace {
 

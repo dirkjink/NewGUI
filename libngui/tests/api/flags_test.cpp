@@ -6,10 +6,10 @@
 
 #include <libngui/flags.hpp>
 
+#include <gtest/gtest.h>
+
 #include <cstdint>
 #include <type_traits>
-
-#include <gtest/gtest.h>
 
 namespace test_flags {
 

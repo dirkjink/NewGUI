@@ -12,15 +12,14 @@
 // title bar gray, the button under the mouse red; the hover it drew last is
 // kept for the tests of windows (last_drawn_hover()).
 
-#include <atomic>
-#include <memory>
-#include <vector>
-
+#include "stub_look.hpp"
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/window_decorator.hpp>
 
-#include "stub_look.hpp"
+#include <atomic>
+#include <memory>
+#include <vector>
 
 namespace ngui::test {
 

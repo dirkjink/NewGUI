@@ -9,12 +9,12 @@
 /// \file
 /// \brief GridLayout: places its items in the cells of a grid.
 
+#include <libngui/export.hpp>
+#include <libngui/layout/two_dimensional_layout.hpp>
+
 #include <memory>
 #include <utility>
 #include <vector>
-
-#include <libngui/export.hpp>
-#include <libngui/layout/two_dimensional_layout.hpp>
 
 namespace ngui::layout {
 

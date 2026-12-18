@@ -8,16 +8,6 @@
 /// \file
 /// \brief Window: a window of the application, its looks, feels and flags.
 
-#include <cstdint>
-#include <expected>
-#include <functional>
-#include <future>
-#include <memory>
-#include <optional>
-#include <string>
-#include <string_view>
-#include <vector>
-
 #include <libngui/clock.hpp>
 #include <libngui/error.hpp>
 #include <libngui/export.hpp>
@@ -29,6 +19,16 @@
 #include <libngui/looper.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/view.hpp>
+
+#include <cstdint>
+#include <expected>
+#include <functional>
+#include <future>
+#include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
 
 namespace ngui::look {
 class WindowDecorator;

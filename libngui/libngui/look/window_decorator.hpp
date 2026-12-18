@@ -12,11 +12,6 @@
 // supplies with ControlLook::create_window_decorator(), and what Window asks
 // of it.
 
-#include <cstdint>
-#include <string>
-#include <string_view>
-#include <vector>
-
 #include <libngui/export.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
@@ -25,6 +20,11 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/window.hpp>
+
+#include <cstdint>
+#include <string>
+#include <string_view>
+#include <vector>
 
 namespace ngui::look {
 

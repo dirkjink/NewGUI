@@ -9,11 +9,11 @@
 #include <libngui/gfx/linear_gradient.hpp>
 #include <libngui/gfx/point.hpp>
 
+#include <gtest/gtest.h>
+
 #include <array>
 #include <limits>
 #include <type_traits>
-
-#include <gtest/gtest.h>
 
 namespace {
 

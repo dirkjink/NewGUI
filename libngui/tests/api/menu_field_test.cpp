@@ -4,27 +4,11 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/widgets/menu_field.hpp>
-
-#include <chrono>
-#include <cstdint>
-#include <expected>
-#include <initializer_list>
-#include <memory>
-#include <string>
-#include <string_view>
-#include <utility>
-
-#include <gtest/gtest.h>
-
+#include "support/fixed_text_system.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/error.hpp>
-#include <libngui/looper.hpp>
-#include <libngui/messenger.hpp>
-#include <libngui/test/driver.hpp>
-
 #include <libngui/gfx/dump.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/point.hpp>
@@ -34,17 +18,30 @@
 #include <libngui/layout/card_layout.hpp>
 #include <libngui/layout/layout_item.hpp>
 #include <libngui/look/palette.hpp>
+#include <libngui/looper.hpp>
 #include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/test/driver.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/menu.hpp>
 #include <libngui/widgets/menu_bar.hpp>
+#include <libngui/widgets/menu_field.hpp>
 #include <libngui/widgets/menu_item.hpp>
 #include <libngui/widgets/pop_up_menu.hpp>
 #include <libngui/widgets/separator_item.hpp>
 #include <libngui/window.hpp>
 
-#include "support/fixed_text_system.hpp"
+#include <gtest/gtest.h>
+
+#include <chrono>
+#include <cstdint>
+#include <expected>
+#include <initializer_list>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <utility>
 
 namespace {
 

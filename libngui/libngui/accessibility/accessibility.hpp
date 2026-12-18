@@ -5,16 +5,16 @@
  */
 #pragma once
 
+#include <libngui/export.hpp>
+#include <libngui/flags.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/message.hpp>
+
 #include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
-
-#include <libngui/export.hpp>
-#include <libngui/flags.hpp>
-#include <libngui/gfx/rect.hpp>
-#include <libngui/message.hpp>
 
 /// \file
 /// Accessibility (toolkit scope 11.3): what assistive technology such as a

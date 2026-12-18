@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/dump.hpp>
@@ -12,6 +13,8 @@
 #include <libngui/gfx/paint.hpp>
 #include <libngui/gfx/path.hpp>
 #include <libngui/gfx/rrect.hpp>
+
+#include <gtest/gtest.h>
 
 #include <array>
 #include <cstddef>
@@ -22,10 +25,6 @@
 #include <string>
 #include <string_view>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/gfx/canvas.hpp>
 
 namespace {
 

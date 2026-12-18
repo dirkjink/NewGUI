@@ -5,7 +5,37 @@
  */
 
 #include <libngui/application.hpp>
+
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/cursor.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/locale/locale_roster.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/look_registry.hpp>
 #include <libngui/look/palette.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/platform/extension/platform.hpp>
+#include <libngui/platform/platform_registry.hpp>
+#include <libngui/private/application_private.hpp>
+#include <libngui/private/cursor_state.hpp>
+#include <libngui/private/environment.hpp>
+#include <libngui/private/looper_port.hpp>
+#include <libngui/private/process_info.hpp>
+#include <libngui/private/scripting_support.hpp>
+#include <libngui/private/window_list.hpp>
+#include <libngui/property_info.hpp>
+#include <libngui/remote/private/recorder.hpp>
+#include <libngui/remote/private/remote_server.hpp>
+#include <libngui/remote/recording.hpp>
+#include <libngui/remote/remote_control.hpp>
+#include <libngui/window.hpp>
 
 #include <algorithm>
 #include <array>
@@ -29,37 +59,6 @@
 #include <thread>
 #include <utility>
 #include <vector>
-
-#include <libngui/accessibility/accessibility.hpp>
-#include <libngui/app_defs.hpp>
-#include <libngui/clock.hpp>
-#include <libngui/cursor.hpp>
-#include <libngui/error.hpp>
-#include <libngui/gfx/color.hpp>
-#include <libngui/gfx/display_list.hpp>
-#include <libngui/gfx/extension/backend.hpp>
-#include <libngui/gfx/rect.hpp>
-#include <libngui/locale/locale_roster.hpp>
-#include <libngui/look/control_look.hpp>
-#include <libngui/look/look_registry.hpp>
-#include <libngui/message.hpp>
-#include <libngui/messenger.hpp>
-#include <libngui/platform/extension/platform.hpp>
-#include <libngui/platform/platform_registry.hpp>
-#include <libngui/property_info.hpp>
-#include <libngui/remote/recording.hpp>
-#include <libngui/remote/remote_control.hpp>
-#include <libngui/window.hpp>
-
-#include <libngui/private/application_private.hpp>
-#include <libngui/private/cursor_state.hpp>
-#include <libngui/private/environment.hpp>
-#include <libngui/private/looper_port.hpp>
-#include <libngui/private/process_info.hpp>
-#include <libngui/private/scripting_support.hpp>
-#include <libngui/private/window_list.hpp>
-#include <libngui/remote/private/recorder.hpp>
-#include <libngui/remote/private/remote_server.hpp>
 
 namespace ngui {
 

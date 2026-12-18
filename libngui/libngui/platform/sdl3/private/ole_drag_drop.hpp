@@ -11,12 +11,12 @@
 // their data. Main thread, which SDL has made OLE's (OleInitialize()).
 // Windows only; no Windows header here, as in accesskit_bridge.hpp.
 
-#include <functional>
-#include <vector>
-
 #include <libngui/gfx/point.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
+
+#include <functional>
+#include <vector>
 
 namespace ngui::platform::details {
 

@@ -13,16 +13,16 @@
 
 #include <libngui/gfx/region.hpp>
 
+#include <libngui/gfx/int_rect.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/private/region_support.hpp>
+
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
 #include <span>
-
-#include <libngui/gfx/int_rect.hpp>
-#include <libngui/gfx/point.hpp>
-#include <libngui/gfx/private/region_support.hpp>
 
 namespace ngui::gfx {
 

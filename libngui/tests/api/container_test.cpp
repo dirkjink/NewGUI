@@ -4,19 +4,6 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/widgets/group_box.hpp>
-
-#include <algorithm>
-#include <array>
-#include <chrono>
-#include <cmath>
-#include <cstdint>
-#include <memory>
-#include <utility>
-#include <vector>
-
-#include <gtest/gtest.h>
-
 #include <libngui/app_defs.hpp>
 #include <libngui/clock.hpp>
 #include <libngui/interface_defs.hpp>
@@ -29,10 +16,22 @@
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/check_box.hpp>
+#include <libngui/widgets/group_box.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
 #include <libngui/widgets/scroll_view.hpp>
 #include <libngui/widgets/tab_view.hpp>
 #include <libngui/window.hpp>
+
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cmath>
+#include <cstdint>
+#include <memory>
+#include <utility>
+#include <vector>
 
 namespace {
 

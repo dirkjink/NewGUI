@@ -8,12 +8,12 @@
 /// \file
 /// \brief Rect: a half-open rectangle in logical pixels.
 
-#include <algorithm>
-#include <cmath>
-
 #include <libngui/export.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/size.hpp>
+
+#include <algorithm>
+#include <cmath>
 
 namespace ngui::gfx {
 

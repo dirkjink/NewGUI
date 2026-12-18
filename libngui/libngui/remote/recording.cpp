@@ -9,6 +9,19 @@
 
 #include <libngui/remote/recording.hpp>
 
+#include <libngui/app_defs.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/private/utf8_path.hpp>
+#include <libngui/private/window_list.hpp>
+#include <libngui/remote/private/local_socket.hpp>
+#include <libngui/remote/private/recorder.hpp>
+#include <libngui/window.hpp>
+
 #include <algorithm>
 #include <atomic>
 #include <cerrno>
@@ -30,20 +43,6 @@
 #include <system_error>
 #include <utility>
 #include <vector>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/clock.hpp>
-#include <libngui/error.hpp>
-#include <libngui/gfx/rect.hpp>
-#include <libngui/interface_defs.hpp>
-#include <libngui/looper.hpp>
-#include <libngui/message.hpp>
-#include <libngui/window.hpp>
-
-#include <libngui/private/utf8_path.hpp>
-#include <libngui/private/window_list.hpp>
-#include <libngui/remote/private/local_socket.hpp>
-#include <libngui/remote/private/recorder.hpp>
 
 #ifndef _WIN32
 #include <fcntl.h>

@@ -14,6 +14,15 @@
 
 #include <libngui/gfx/icon_utils.hpp>
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/private/embedded_icons.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/mime_type.hpp>
+#include <libngui/private/environment.hpp>
+#include <libngui/private/utf8_path.hpp>
+
 #include <array>
 #include <atomic>
 #include <cstddef>
@@ -33,16 +42,6 @@
 #include <system_error>
 #include <utility>
 #include <vector>
-
-#include <libngui/error.hpp>
-#include <libngui/gfx/bitmap.hpp>
-#include <libngui/gfx/point.hpp>
-#include <libngui/gfx/size.hpp>
-#include <libngui/mime_type.hpp>
-
-#include <libngui/gfx/private/embedded_icons.hpp>
-#include <libngui/private/environment.hpp>
-#include <libngui/private/utf8_path.hpp>
 
 namespace ngui::gfx {
 

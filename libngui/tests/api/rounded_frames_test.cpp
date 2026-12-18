@@ -9,21 +9,11 @@
 // lets clicks through a shadow around it (WindowFrameLayout::input); open
 // menus with the look's rounded corners (ControlLook::menu_corner_radius()).
 
-#include <algorithm>
-#include <atomic>
-#include <chrono>
-#include <cstdint>
-#include <expected>
-#include <format>
-#include <memory>
-#include <mutex>
-#include <optional>
-#include <string>
-#include <utility>
-#include <vector>
-
-#include <gtest/gtest.h>
-
+#include "look/stub_decorator.hpp"
+#include "look/stub_look.hpp"
+#include "support/fixed_text_system.hpp"
+#include "support/pixel_backend.hpp"
+#include "support/scoped_look.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/error.hpp>
@@ -49,11 +39,20 @@
 #include <libngui/widgets/menu_item.hpp>
 #include <libngui/window.hpp>
 
-#include "look/stub_decorator.hpp"
-#include "look/stub_look.hpp"
-#include "support/fixed_text_system.hpp"
-#include "support/pixel_backend.hpp"
-#include "support/scoped_look.hpp"
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <cstdint>
+#include <expected>
+#include <format>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace {
 

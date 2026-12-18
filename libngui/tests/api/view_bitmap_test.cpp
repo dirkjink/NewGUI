@@ -7,14 +7,7 @@
 // A view's background (Haiku's SetViewBitmap(), AdoptViewColors(),
 // HasDefaultColors(), HasSystemColors()) and left_top().
 
-#include <cstddef>
-#include <memory>
-#include <string>
-#include <utility>
-#include <vector>
-
-#include <gtest/gtest.h>
-
+#include "support/pixel_backend.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/gfx/bitmap.hpp>
@@ -27,7 +20,13 @@
 #include <libngui/view.hpp>
 #include <libngui/window.hpp>
 
-#include "support/pixel_backend.hpp"
+#include <gtest/gtest.h>
+
+#include <cstddef>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace {
 

@@ -6,6 +6,12 @@
 
 #include <libngui/platform/sdl3/private/ole_drag_drop.hpp>
 
+#include <libngui/app_defs.hpp>
+#include <libngui/message.hpp>
+#include <libngui/private/byte_view.hpp>
+#include <libngui/private/drag_data.hpp>
+#include <libngui/private/platform_event.hpp>
+
 #include <algorithm>
 #include <atomic>
 #include <cstddef>
@@ -21,18 +27,11 @@
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
-#include <windows.h>
 
+#include <windows.h>
 #include <ole2.h>
 #include <shellapi.h>
 #include <shlobj.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/message.hpp>
-
-#include <libngui/private/byte_view.hpp>
-#include <libngui/private/drag_data.hpp>
-#include <libngui/private/platform_event.hpp>
 
 namespace ngui::platform::details {
 

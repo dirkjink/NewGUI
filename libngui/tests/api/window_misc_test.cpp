@@ -7,32 +7,30 @@
 // Window methods that need no events: zoom limits, alignment steps, the
 // root view's layout items and the defaults of an unshown window.
 
+#include "support/pixel_backend.hpp"
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/error.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/group_layout.hpp>
 #include <libngui/layout/layout_item.hpp>
 #include <libngui/layout/space_layout_item.hpp>
+#include <libngui/looper.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/test/driver.hpp>
 #include <libngui/view.hpp>
+#include <libngui/window.hpp>
+
+#include <gtest/gtest.h>
 
 #include <atomic>
 #include <chrono>
 #include <expected>
 #include <memory>
 #include <utility>
-
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/application.hpp>
-#include <libngui/clock.hpp>
-#include <libngui/error.hpp>
-#include <libngui/looper.hpp>
-#include <libngui/test/driver.hpp>
-#include <libngui/window.hpp>
-
-#include "support/pixel_backend.hpp"
 
 namespace {
 

@@ -4,6 +4,8 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "support/bytes.hpp"
+#include "support/fake_platform.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/clipboard.hpp>
@@ -12,6 +14,8 @@
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
+
+#include <gtest/gtest.h>
 
 #include <atomic>
 #include <chrono>
@@ -23,11 +27,6 @@
 #include <string>
 #include <string_view>
 #include <thread>
-
-#include <gtest/gtest.h>
-
-#include "support/bytes.hpp"
-#include "support/fake_platform.hpp"
 
 namespace {
 

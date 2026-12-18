@@ -12,20 +12,19 @@
 
 #include <libngui/platform/sdl3/private/win_notifications.hpp>
 
+#include "support/recording_looper.hpp"
+#include <libngui/app_defs.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+
+#include <gtest/gtest.h>
+
 #include <chrono>
 #include <cstdint>
 #include <memory>
 #include <string>
 #include <thread>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/looper.hpp>
-#include <libngui/message.hpp>
-
-#include "support/recording_looper.hpp"
 
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -34,7 +33,6 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <windows.h>
-
 #include <shellapi.h>
 
 namespace {

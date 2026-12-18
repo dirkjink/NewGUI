@@ -8,14 +8,7 @@
 // GetFontHeight(), StringWidth()) and the controls that measure and draw in
 // it.
 
-#include <array>
-#include <cstddef>
-#include <memory>
-#include <string>
-#include <utility>
-
-#include <gtest/gtest.h>
-
+#include "support/fixed_text_system.hpp"
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/dump.hpp>
 #include <libngui/gfx/extension/backend.hpp>
@@ -41,7 +34,13 @@
 #include <libngui/widgets/text_field.hpp>
 #include <libngui/widgets/text_view.hpp>
 
-#include "support/fixed_text_system.hpp"
+#include <gtest/gtest.h>
+
+#include <array>
+#include <cstddef>
+#include <memory>
+#include <string>
+#include <utility>
 
 namespace {
 

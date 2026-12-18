@@ -9,13 +9,13 @@
 /// \brief DumpBackend: a backend that keeps each frame as text instead of
 /// pixels.
 
+#include <libngui/export.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+
 #include <atomic>
 #include <cstdint>
 #include <optional>
 #include <string>
-
-#include <libngui/export.hpp>
-#include <libngui/gfx/extension/backend.hpp>
 
 namespace ngui::gfx {
 

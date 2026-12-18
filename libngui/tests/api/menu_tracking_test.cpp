@@ -8,24 +8,7 @@
 // submenus go on a small screen, menus that scroll, pop-up menus moved by the
 // keyboard and by assistive technology, and the cases in which go() fails.
 
-#include <libngui/widgets/menu.hpp>
-
-#include <chrono>
-#include <cstdint>
-#include <cstdio>
-#include <expected>
-#include <functional>
-#include <initializer_list>
-#include <memory>
-#include <mutex>
-#include <ranges>
-#include <string>
-#include <string_view>
-#include <utility>
-#include <vector>
-
-#include <gtest/gtest.h>
-
+#include "support/fixed_text_system.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
@@ -44,6 +27,7 @@
 #include <libngui/test/driver.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/menu.hpp>
 #include <libngui/widgets/menu_bar.hpp>
 #include <libngui/widgets/menu_field.hpp>
 #include <libngui/widgets/menu_item.hpp>
@@ -52,7 +36,21 @@
 #include <libngui/widgets/tool_tip.hpp>
 #include <libngui/window.hpp>
 
-#include "support/fixed_text_system.hpp"
+#include <gtest/gtest.h>
+
+#include <chrono>
+#include <cstdint>
+#include <cstdio>
+#include <expected>
+#include <functional>
+#include <initializer_list>
+#include <memory>
+#include <mutex>
+#include <ranges>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 namespace {
 

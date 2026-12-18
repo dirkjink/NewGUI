@@ -4,8 +4,11 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+
 #include "fuzz_target.hpp"
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rrect.hpp>
 
 #include <algorithm>
 #include <array>
@@ -15,9 +18,6 @@
 #include <cstring>
 #include <initializer_list>
 #include <span>
-
-#include <libngui/gfx/rect.hpp>
-#include <libngui/gfx/rrect.hpp>
 
 namespace {
 

@@ -19,22 +19,21 @@
 // and beyond the size. Internally Haiku's inclusive BRects with the content
 // at BRect(0, 0, width - 1, height - 1); outside half-open gfx::Rects.
 
+#include <libngui/compat/private/compat_view.hpp>
+#include <libngui/compat/private/font.hpp>
+#include <libngui/compat/private/interface_defs.hpp>
+#include <libngui/compat/private/rect.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/window_decorator.hpp>
+
 #include <array>
 #include <cstdint>
 #include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
-
-#include <libngui/gfx/point.hpp>
-#include <libngui/gfx/rect.hpp>
-#include <libngui/look/control_look.hpp>
-#include <libngui/look/window_decorator.hpp>
-
-#include <libngui/compat/private/compat_view.hpp>
-#include <libngui/compat/private/font.hpp>
-#include <libngui/compat/private/interface_defs.hpp>
-#include <libngui/compat/private/rect.hpp>
 
 namespace ngui::text {
 class TextSystem;

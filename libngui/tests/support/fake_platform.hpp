@@ -5,6 +5,8 @@
  */
 #pragma once
 
+#include <libngui/platform/extension/platform.hpp>
+
 #include <algorithm>
 #include <chrono>
 #include <condition_variable>
@@ -15,8 +17,6 @@
 #include <thread>
 #include <utility>
 #include <vector>
-
-#include <libngui/platform/extension/platform.hpp>
 
 namespace ngui::test {
 

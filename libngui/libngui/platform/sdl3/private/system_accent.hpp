@@ -12,11 +12,11 @@
 // macOS NSColor's controlAccentColor (cocoa_accent.mm). Each hears the user
 // change it.
 
+#include <libngui/gfx/color.hpp>
+
 #include <functional>
 #include <memory>
 #include <optional>
-
-#include <libngui/gfx/color.hpp>
 
 namespace ngui::platform::details {
 

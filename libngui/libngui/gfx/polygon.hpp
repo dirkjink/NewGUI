@@ -9,14 +9,14 @@
 /// \file
 /// \brief Polygon: points in order, drawn closed.
 
-#include <cstdint>
-#include <span>
-#include <vector>
-
 #include <libngui/export.hpp>
 #include <libngui/gfx/path.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
+
+#include <cstdint>
+#include <span>
+#include <vector>
 
 namespace ngui::gfx {
 

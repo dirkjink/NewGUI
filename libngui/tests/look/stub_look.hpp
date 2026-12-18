@@ -5,11 +5,11 @@
  */
 #pragma once
 
+#include <libngui/look/control_look.hpp>
+
 #include <mutex>
 #include <string>
 #include <vector>
-
-#include <libngui/look/control_look.hpp>
 
 namespace ngui::test {
 

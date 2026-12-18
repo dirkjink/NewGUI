@@ -4,30 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <algorithm>
-#include <array>
-#include <bit>
-#include <cassert>
-#include <cstddef>
-#include <cstdint>
-#include <expected>
 #include <libngui/window.hpp>
-#include <memory>
-#include <optional>
-#include <span>
-#include <string>
-#include <thread>
-#include <vector>
-
-#include <cmath>
-#include <format>
-#include <functional>
-#include <future>
-#include <limits>
-#include <map>
-#include <mutex>
-#include <ranges>
-#include <utility>
 
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
@@ -58,16 +35,6 @@
 #include <libngui/message_runner.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
-#include <libngui/property_info.hpp>
-#include <libngui/text/text_system.hpp>
-#include <libngui/view.hpp>
-#include <libngui/widgets/button.hpp>
-#include <libngui/widgets/menu_bar.hpp>
-#include <libngui/widgets/menu_item.hpp>
-#include <libngui/widgets/separator_item.hpp>
-#include <libngui/widgets/text_view.hpp>
-#include <libngui/widgets/tool_tip.hpp>
-
 #include <libngui/private/application_private.hpp>
 #include <libngui/private/byte_view.hpp>
 #include <libngui/private/cursor_state.hpp>
@@ -77,9 +44,41 @@
 #include <libngui/private/scripting_support.hpp>
 #include <libngui/private/view_private.hpp>
 #include <libngui/private/window_list.hpp>
+#include <libngui/property_info.hpp>
 #include <libngui/remote/private/recorder.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/button.hpp>
+#include <libngui/widgets/menu_bar.hpp>
+#include <libngui/widgets/menu_item.hpp>
 #include <libngui/widgets/private/menu_private.hpp>
 #include <libngui/widgets/private/tool_tip_popup.hpp>
+#include <libngui/widgets/separator_item.hpp>
+#include <libngui/widgets/text_view.hpp>
+#include <libngui/widgets/tool_tip.hpp>
+
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <format>
+#include <functional>
+#include <future>
+#include <limits>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <ranges>
+#include <span>
+#include <string>
+#include <thread>
+#include <utility>
+#include <vector>
 
 namespace ngui {
 

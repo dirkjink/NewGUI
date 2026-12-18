@@ -9,18 +9,18 @@
 /// \file
 /// \brief Notification: a message shown by the desktop's notification service.
 
+#include <libngui/clock.hpp>
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/message.hpp>
+
 #include <cstdint>
 #include <expected>
 #include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
-
-#include <libngui/clock.hpp>
-#include <libngui/error.hpp>
-#include <libngui/export.hpp>
-#include <libngui/gfx/bitmap.hpp>
-#include <libngui/message.hpp>
 
 namespace ngui {
 

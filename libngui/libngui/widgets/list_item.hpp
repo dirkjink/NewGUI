@@ -9,11 +9,11 @@
 /// \file
 /// \brief ListItem: an item of a ListView.
 
-#include <cmath>
-
 #include <libngui/export.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/rect.hpp>
+
+#include <cmath>
 
 namespace ngui {
 class View;

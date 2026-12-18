@@ -10,11 +10,11 @@
 // with its "null style", the style of text inserted without styles of its
 // own. Internal.
 
-#include <optional>
-#include <vector>
-
 #include <libngui/gfx/color.hpp>
 #include <libngui/text/font.hpp>
+
+#include <optional>
+#include <vector>
 
 namespace ngui::widgets::details {
 

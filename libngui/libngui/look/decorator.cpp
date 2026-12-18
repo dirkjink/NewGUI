@@ -16,32 +16,31 @@
  *      Jacob Secunda, secundaja@gmail.com
  */
 
-#include <algorithm>
-#include <cstdint>
 #include <libngui/look/private/decorator.hpp>
-#include <memory>
-#include <string_view>
-#include <vector>
-
-#include <cmath>
-
-#include <libngui/gfx/point.hpp>
-#include <libngui/gfx/rect.hpp>
-#include <libngui/gfx/size.hpp>
-#include <libngui/look/control_look.hpp>
-#include <libngui/look/palette.hpp>
-#include <libngui/look/window_decorator.hpp>
-#include <libngui/text/text_system.hpp>
-#include <libngui/window.hpp>
 
 #include <libngui/compat/private/compat_view.hpp>
 #include <libngui/compat/private/font.hpp>
 #include <libngui/compat/private/interface_defs.hpp>
 #include <libngui/compat/private/point.hpp>
 #include <libngui/compat/private/rect.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
 #include <libngui/look/be/private/be_decorator.hpp>
+#include <libngui/look/control_look.hpp>
 #include <libngui/look/flat/private/flat_decorator.hpp>
 #include <libngui/look/haiku/private/haiku_decorator.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/look/window_decorator.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/window.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <memory>
+#include <string_view>
+#include <vector>
 
 namespace ngui::look::details {
 

@@ -8,17 +8,7 @@
 // (Haiku's B_MINIMIZE and Minimize()), whether it is in front (is_front())
 // and changes of its screen (B_SCREEN_CHANGED, screen_changed()).
 
-#include <chrono>
-#include <cstdint>
-#include <expected>
-#include <memory>
-#include <mutex>
-#include <string>
-#include <utility>
-#include <vector>
-
-#include <gtest/gtest.h>
-
+#include "support/pixel_backend.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/error.hpp>
@@ -33,7 +23,16 @@
 #include <libngui/view.hpp>
 #include <libngui/window.hpp>
 
-#include "support/pixel_backend.hpp"
+#include <gtest/gtest.h>
+
+#include <chrono>
+#include <cstdint>
+#include <expected>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace {
 

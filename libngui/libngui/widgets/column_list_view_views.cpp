@@ -4,19 +4,6 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <algorithm>
-#include <cstddef>
-#include <cstdint>
-#include <libngui/widgets/private/column_list_view_private.hpp>
-#include <memory>
-#include <optional>
-#include <string>
-#include <utility>
-#include <vector>
-
-#include <cmath>
-#include <iterator>
-
 #include <libngui/clock.hpp>
 #include <libngui/cursor.hpp>
 #include <libngui/gfx/canvas.hpp>
@@ -35,8 +22,20 @@
 #include <libngui/widgets/list_view.hpp>
 #include <libngui/widgets/menu_item.hpp>
 #include <libngui/widgets/pop_up_menu.hpp>
+#include <libngui/widgets/private/column_list_view_private.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
 #include <libngui/window.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <iterator>
+#include <memory>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace ngui::widgets {
 

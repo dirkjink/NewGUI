@@ -9,6 +9,14 @@
 /// \brief The application: its looper, its windows, its color scheme and the
 /// platform it runs on.
 
+#include <libngui/clock.hpp>
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message_runner.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/platform/extension/platform.hpp>
+
 #include <cstdint>
 #include <expected>
 #include <filesystem>
@@ -18,14 +26,6 @@
 #include <string_view>
 #include <thread>
 #include <vector>
-
-#include <libngui/clock.hpp>
-#include <libngui/error.hpp>
-#include <libngui/export.hpp>
-#include <libngui/looper.hpp>
-#include <libngui/message_runner.hpp>
-#include <libngui/messenger.hpp>
-#include <libngui/platform/extension/platform.hpp>
 
 namespace ngui {
 

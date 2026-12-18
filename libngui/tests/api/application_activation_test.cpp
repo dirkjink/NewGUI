@@ -9,17 +9,7 @@
 // (window_at()), what identifies it (get_app_info()) and which files it is to
 // open (refs_received(), Haiku's B_REFS_RECEIVED).
 
-#include <chrono>
-#include <memory>
-#include <mutex>
-#include <string>
-#include <string_view>
-#include <thread>
-#include <utility>
-#include <vector>
-
-#include <gtest/gtest.h>
-
+#include "support/pixel_backend.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/looper.hpp>
@@ -29,7 +19,16 @@
 #include <libngui/test/driver.hpp>
 #include <libngui/window.hpp>
 
-#include "support/pixel_backend.hpp"
+#include <gtest/gtest.h>
+
+#include <chrono>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <string_view>
+#include <thread>
+#include <utility>
+#include <vector>
 
 namespace {
 

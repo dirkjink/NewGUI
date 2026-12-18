@@ -9,11 +9,6 @@
 /// \brief ControlLook: how a look draws controls, and the states it draws them
 /// in.
 
-#include <cstdint>
-#include <memory>
-#include <optional>
-#include <string_view>
-
 #include <libngui/export.hpp>
 #include <libngui/flags.hpp>
 #include <libngui/gfx/canvas.hpp>
@@ -27,6 +22,11 @@
 #include <libngui/look/material.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/text/text_system.hpp>
+
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <string_view>
 
 namespace ngui::text {
 class Font;

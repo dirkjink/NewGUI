@@ -25,20 +25,13 @@
  *      Marc Flerackers (mflerackers@androme.be)
  */
 
-#include <algorithm>
-#include <cassert>
-#include <cstdint>
-#include <expected>
 #include <libngui/widgets/slider.hpp>
-#include <memory>
-#include <string_view>
-#include <utility>
-
-#include <cmath>
-#include <optional>
 
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
+#include <libngui/compat/private/compat_view.hpp>
+#include <libngui/compat/private/point.hpp>
+#include <libngui/compat/private/rect.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
@@ -46,15 +39,21 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
+#include <libngui/private/view_text.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/control.hpp>
 #include <libngui/widgets/range.hpp>
 
-#include <libngui/compat/private/compat_view.hpp>
-#include <libngui/compat/private/point.hpp>
-#include <libngui/compat/private/rect.hpp>
-#include <libngui/private/view_text.hpp>
+#include <algorithm>
+#include <cassert>
+#include <cmath>
+#include <cstdint>
+#include <expected>
+#include <memory>
+#include <optional>
+#include <string_view>
+#include <utility>
 
 namespace ngui::widgets {
 

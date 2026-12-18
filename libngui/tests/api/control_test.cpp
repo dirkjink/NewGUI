@@ -4,17 +4,33 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "support/fixed_text_system.hpp"
+#include "support/recording_looper.hpp"
+#include <libngui/app_defs.hpp>
 #include <libngui/error.hpp>
+#include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
+#include <libngui/gfx/dump.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
+#include <libngui/look/look_registry.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/looper.hpp>
+#include <libngui/message.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/button.hpp>
+#include <libngui/widgets/check_box.hpp>
 #include <libngui/widgets/control.hpp>
+#include <libngui/widgets/label.hpp>
+#include <libngui/widgets/radio_button.hpp>
+#include <libngui/widgets/slider.hpp>
+#include <libngui/widgets/status_bar.hpp>
+#include <libngui/window.hpp>
+
+#include <gtest/gtest.h>
 
 #include <algorithm>
 #include <chrono>
@@ -27,24 +43,6 @@
 #include <string>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/gfx/canvas.hpp>
-#include <libngui/gfx/dump.hpp>
-#include <libngui/look/look_registry.hpp>
-#include <libngui/message.hpp>
-#include <libngui/widgets/button.hpp>
-#include <libngui/widgets/check_box.hpp>
-#include <libngui/widgets/label.hpp>
-#include <libngui/widgets/radio_button.hpp>
-#include <libngui/widgets/slider.hpp>
-#include <libngui/widgets/status_bar.hpp>
-#include <libngui/window.hpp>
-
-#include "support/fixed_text_system.hpp"
-#include "support/recording_looper.hpp"
 
 namespace {
 

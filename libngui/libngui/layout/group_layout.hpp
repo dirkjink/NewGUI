@@ -9,11 +9,11 @@
 /// \file
 /// \brief GroupLayout: places its items in a row or a column.
 
-#include <memory>
-#include <vector>
-
 #include <libngui/export.hpp>
 #include <libngui/layout/two_dimensional_layout.hpp>
+
+#include <memory>
+#include <vector>
 
 namespace ngui::layout {
 

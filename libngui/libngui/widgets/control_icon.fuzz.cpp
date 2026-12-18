@@ -5,17 +5,16 @@
  */
 
 #include "fuzz_target.hpp"
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/control.hpp>
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
-
-#include <libngui/gfx/bitmap.hpp>
-#include <libngui/interface_defs.hpp>
-#include <libngui/view.hpp>
-#include <libngui/widgets/control.hpp>
 
 namespace {
 

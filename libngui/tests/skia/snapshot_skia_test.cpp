@@ -4,16 +4,41 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "support/look_variants.hpp"
+#include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/error.hpp>
+#include <libngui/gfx/backend_registry.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/color.hpp>
 #include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/skia_backend.hpp>
+#include <libngui/look/look_registry.hpp>
+#include <libngui/look/palette.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
+#include <libngui/platform/headless_platform.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/test/gtest.hpp>
+#include <libngui/test/image.hpp>
 #include <libngui/test/image_compare.hpp>
+#include <libngui/text/font_text_system.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/button.hpp>
+#include <libngui/widgets/check_box.hpp>
 #include <libngui/widgets/control.hpp>
+#include <libngui/widgets/group_box.hpp>
+#include <libngui/widgets/menu_field.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/pop_up_menu.hpp>
+#include <libngui/widgets/radio_button.hpp>
+#include <libngui/widgets/status_bar.hpp>
+#include <libngui/widgets/switch.hpp>
+#include <libngui/widgets/text_field.hpp>
 #include <libngui/window.hpp>
+
+#include <gtest/gtest.h>
 
 #include <chrono>
 #include <cstdint>
@@ -24,33 +49,6 @@
 #include <string>
 #include <string_view>
 #include <utility>
-
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/gfx/backend_registry.hpp>
-#include <libngui/gfx/bitmap.hpp>
-#include <libngui/gfx/color.hpp>
-#include <libngui/gfx/skia_backend.hpp>
-#include <libngui/look/look_registry.hpp>
-#include <libngui/look/palette.hpp>
-#include <libngui/platform/headless_platform.hpp>
-#include <libngui/test/driver.hpp>
-#include <libngui/test/gtest.hpp>
-#include <libngui/test/image.hpp>
-#include <libngui/text/font_text_system.hpp>
-#include <libngui/widgets/button.hpp>
-#include <libngui/widgets/check_box.hpp>
-#include <libngui/widgets/group_box.hpp>
-#include <libngui/widgets/menu_field.hpp>
-#include <libngui/widgets/menu_item.hpp>
-#include <libngui/widgets/pop_up_menu.hpp>
-#include <libngui/widgets/radio_button.hpp>
-#include <libngui/widgets/status_bar.hpp>
-#include <libngui/widgets/switch.hpp>
-#include <libngui/widgets/text_field.hpp>
-
-#include "support/look_variants.hpp"
 
 namespace {
 

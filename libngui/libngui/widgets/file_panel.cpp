@@ -14,6 +14,15 @@
 
 #include <libngui/widgets/file_panel.hpp>
 
+#include <libngui/app_defs.hpp>
+#include <libngui/error.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/platform/extension/platform.hpp>
+#include <libngui/private/application_private.hpp>
+#include <libngui/private/utf8_path.hpp>
+#include <libngui/window.hpp>
+
 #include <atomic>
 #include <cstdint>
 #include <expected>
@@ -24,16 +33,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/error.hpp>
-#include <libngui/message.hpp>
-#include <libngui/messenger.hpp>
-#include <libngui/platform/extension/platform.hpp>
-#include <libngui/window.hpp>
-
-#include <libngui/private/application_private.hpp>
-#include <libngui/private/utf8_path.hpp>
 
 namespace ngui::widgets {
 

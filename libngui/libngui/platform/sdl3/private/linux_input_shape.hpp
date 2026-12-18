@@ -15,10 +15,10 @@
 // The libraries are loaded with dlopen(), as SDL loads them. Main thread
 // only.
 
+#include <libngui/gfx/rect.hpp>
+
 #include <cstdint>
 #include <vector>
-
-#include <libngui/gfx/rect.hpp>
 
 namespace ngui::platform::details {
 

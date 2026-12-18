@@ -12,15 +12,14 @@
 //
 // Exit status: 0, 1 if the file is no recording, 2 for wrong arguments.
 
+#include <libngui/remote/details/hey.hpp>
+#include <libngui/remote/recording.hpp>
+
 #include <cstdio>
 #include <format>
 #include <span>
 #include <string>
 #include <string_view>
-
-#include <libngui/remote/recording.hpp>
-
-#include <libngui/remote/details/hey.hpp>
 
 namespace ngui_replay_app {
 

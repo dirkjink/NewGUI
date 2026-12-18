@@ -5,9 +5,9 @@
  */
 #pragma once
 
-#include <string_view>
-
 #include <libngui/export.hpp>
+
+#include <string_view>
 
 namespace ngui::details {
 

@@ -10,17 +10,17 @@
 /// \brief Mouse cursors: the system's standard cursors, and Cursor for a cursor
 /// of its own image.
 
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/platform/extension/platform.hpp>
+
 #include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <memory>
 #include <span>
 #include <string_view>
-
-#include <libngui/error.hpp>
-#include <libngui/export.hpp>
-#include <libngui/gfx/point.hpp>
-#include <libngui/platform/extension/platform.hpp>
 
 namespace ngui {
 

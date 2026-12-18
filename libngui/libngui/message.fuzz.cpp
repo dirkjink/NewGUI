@@ -4,16 +4,16 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/error.hpp>
+#include <libngui/message.hpp>
+
 #include "fuzz_target.hpp"
+#include <libngui/error.hpp>
 
 #include <algorithm>
 #include <cstddef>
 #include <expected>
 #include <span>
 #include <vector>
-
-#include <libngui/message.hpp>
 
 LIBNGUI_FUZZ_TARGET(Message) {
   // What is tested: Message::from_flattened() of arbitrary bytes, and for

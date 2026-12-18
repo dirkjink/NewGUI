@@ -6,6 +6,25 @@
 
 #include <libngui/remote/remote_control.hpp>
 
+#include "support/fixed_text_system.hpp"
+#include "support/scoped_environment.hpp"
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/error.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/message_filter.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/property_info.hpp>
+#include <libngui/remote/private/local_socket.hpp>
+#include <libngui/remote/private/remote_server.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/widgets/check_box.hpp>
+#include <libngui/window.hpp>
+
+#include <gtest/gtest.h>
+
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -29,27 +48,11 @@
 #include <utility>
 #include <vector>
 
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/application.hpp>
-#include <libngui/error.hpp>
-#include <libngui/looper.hpp>
-#include <libngui/message.hpp>
-#include <libngui/message_filter.hpp>
-#include <libngui/messenger.hpp>
-#include <libngui/property_info.hpp>
-#include <libngui/test/driver.hpp>
-#include <libngui/text/text_system.hpp>
-#include <libngui/widgets/check_box.hpp>
-#include <libngui/window.hpp>
-
 #ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
 #include <windows.h>
-
 #include <aclapi.h>
 #include <process.h>
 #else
@@ -60,11 +63,6 @@
 #include <sys/un.h>
 #include <unistd.h>
 #endif
-
-#include <libngui/remote/private/local_socket.hpp>
-#include <libngui/remote/private/remote_server.hpp>
-#include "support/fixed_text_system.hpp"
-#include "support/scoped_environment.hpp"
 
 namespace {
 

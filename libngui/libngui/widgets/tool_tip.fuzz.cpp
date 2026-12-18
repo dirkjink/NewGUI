@@ -4,18 +4,18 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/widgets/tool_tip.hpp>
+
 #include "fuzz_target.hpp"
+#include <libngui/interface_defs.hpp>
+#include <libngui/view.hpp>
+#include <libngui/window.hpp>
 
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <span>
-
-#include <libngui/interface_defs.hpp>
-#include <libngui/view.hpp>
-#include <libngui/widgets/tool_tip.hpp>
-#include <libngui/window.hpp>
 
 namespace {
 

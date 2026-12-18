@@ -9,18 +9,17 @@
 // the user's accent color, so the test asks what AppKit says and posts the
 // notification itself.
 
+#include <libngui/gfx/color.hpp>
 #include <libngui/platform/sdl3/private/system_accent.hpp>
 
-#import <AppKit/AppKit.h>
+#include <gtest/gtest.h>
 
 #include <cmath>
 #include <cstdint>
 #include <memory>
 #include <optional>
 
-#include <gtest/gtest.h>
-
-#include <libngui/gfx/color.hpp>
+#import <AppKit/AppKit.h>
 
 namespace {
 

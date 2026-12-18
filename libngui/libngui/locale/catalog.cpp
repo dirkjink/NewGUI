@@ -15,6 +15,10 @@
 
 #include <libngui/locale/catalog.hpp>
 
+#include <libngui/error.hpp>
+#include <libngui/locale/private/plural_forms.hpp>
+#include <libngui/private/byte_view.hpp>
+
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -32,10 +36,6 @@
 #include <unordered_map>
 #include <utility>
 #include <vector>
-
-#include <libngui/error.hpp>
-#include <libngui/locale/private/plural_forms.hpp>
-#include <libngui/private/byte_view.hpp>
 
 namespace ngui::locale {
 

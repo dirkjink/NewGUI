@@ -9,14 +9,8 @@
 // backend and one without offscreen surfaces, which a test program of its
 // own keeps from the other tests.
 
-#include <chrono>
-#include <expected>
-#include <memory>
-#include <optional>
-#include <utility>
-
-#include <gtest/gtest.h>
-
+#include "support/fixed_text_system.hpp"
+#include "support/pixel_backend.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/error.hpp>
@@ -32,8 +26,13 @@
 #include <libngui/view.hpp>
 #include <libngui/window.hpp>
 
-#include "support/fixed_text_system.hpp"
-#include "support/pixel_backend.hpp"
+#include <gtest/gtest.h>
+
+#include <chrono>
+#include <expected>
+#include <memory>
+#include <optional>
+#include <utility>
 
 namespace {
 

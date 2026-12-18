@@ -7,9 +7,9 @@
 // A program that must not link (SdlHiddenTest): it uses ngui::sdl3 and calls
 // SDL itself, declared by hand as no SDL header reaches it. Not built with
 // the rest (EXCLUDE_FROM_ALL); the test builds it.
-#include <cstdint>
-
 #include <libngui/platform/sdl_platform.hpp>
+
+#include <cstdint>
 
 // NOLINTNEXTLINE(readability-identifier-naming): SDL's name
 extern "C" bool SDL_Init(std::uint32_t flags);

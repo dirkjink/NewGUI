@@ -10,9 +10,9 @@
 // layout. A window system that places windows itself (Wayland) moves and
 // resizes them only this way.
 
-#include <SDL3/SDL.h>
-
 #include <libngui/platform/extension/platform.hpp>
+
+#include <SDL3/SDL.h>
 
 namespace ngui::platform::details {
 

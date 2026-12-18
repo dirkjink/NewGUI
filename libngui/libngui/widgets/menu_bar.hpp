@@ -9,13 +9,13 @@
 /// \file
 /// \brief MenuBar: the menus along the top of a window.
 
-#include <memory>
-#include <string_view>
-#include <vector>
-
 #include <libngui/export.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/widgets/menu.hpp>
+
+#include <memory>
+#include <string_view>
+#include <vector>
 
 namespace ngui::widgets::details {
 class MenuTracker;

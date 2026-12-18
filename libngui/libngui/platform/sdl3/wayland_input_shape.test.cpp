@@ -8,7 +8,14 @@
 // test is the compositor, a Wayland server in the test's own process,
 // connected to its client over a socket pair; no desktop is needed.
 
+#include <libngui/gfx/rect.hpp>
 #include <libngui/platform/sdl3/private/linux_input_shape.hpp>
+
+#include <gtest/gtest.h>
+#include <wayland-client-core.h>
+#include <wayland-client-protocol.h>
+#include <wayland-server-core.h>
+#include <wayland-server-protocol.h>
 
 #include <array>
 #include <atomic>
@@ -22,14 +29,6 @@
 #include <vector>
 
 #include <sys/socket.h>
-
-#include <gtest/gtest.h>
-#include <wayland-client-core.h>
-#include <wayland-client-protocol.h>
-#include <wayland-server-core.h>
-#include <wayland-server-protocol.h>
-
-#include <libngui/gfx/rect.hpp>
 
 namespace {
 

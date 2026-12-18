@@ -9,11 +9,11 @@
 /// \brief GlyphRun: positioned glyphs of one font, as a Canvas draws them;
 /// FontId and ImageHandle.
 
+#include <libngui/gfx/point.hpp>
+
 #include <cstdint>
 #include <span>
 #include <string_view>
-
-#include <libngui/gfx/point.hpp>
 
 namespace ngui::gfx {
 

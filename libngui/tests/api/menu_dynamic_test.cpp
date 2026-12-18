@@ -4,8 +4,19 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/app_defs.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/widgets/list_view.hpp>
 #include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/menu_bar.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/string_item.hpp>
+#include <libngui/window.hpp>
+
+#include <gtest/gtest.h>
 
 #include <array>
 #include <chrono>
@@ -17,18 +28,6 @@
 #include <thread>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/interface_defs.hpp>
-#include <libngui/looper.hpp>
-#include <libngui/message.hpp>
-#include <libngui/widgets/list_view.hpp>
-#include <libngui/widgets/menu_bar.hpp>
-#include <libngui/widgets/menu_item.hpp>
-#include <libngui/widgets/string_item.hpp>
-#include <libngui/window.hpp>
 
 namespace {
 

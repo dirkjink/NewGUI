@@ -9,17 +9,10 @@
 // while the application runs (msg_colors_updated, Haiku's B_COLORS_UPDATED);
 // the UI colors of views, which follow them.
 
-#include <atomic>
-#include <chrono>
-#include <cstdint>
-#include <memory>
-#include <optional>
-#include <thread>
-#include <utility>
-#include <vector>
-
-#include <gtest/gtest.h>
-
+#include "look/stub_look.hpp"
+#include "support/fixed_text_system.hpp"
+#include "support/pixel_backend.hpp"
+#include "support/scoped_environment.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/gfx/color.hpp>
@@ -37,10 +30,16 @@
 #include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
 
-#include "look/stub_look.hpp"
-#include "support/fixed_text_system.hpp"
-#include "support/pixel_backend.hpp"
-#include "support/scoped_environment.hpp"
+#include <gtest/gtest.h>
+
+#include <atomic>
+#include <chrono>
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <thread>
+#include <utility>
+#include <vector>
 
 namespace {
 

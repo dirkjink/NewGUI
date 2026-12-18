@@ -4,10 +4,14 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "look/stub_look.hpp"
 #include <libngui/error.hpp>
 #include <libngui/gfx/extension/backend.hpp>
+#include <libngui/look/be_look.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/look_registry.hpp>
+
+#include <gtest/gtest.h>
 
 #include <algorithm>
 #include <atomic>
@@ -16,12 +20,6 @@
 #include <string_view>
 #include <thread>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/look/be_look.hpp>
-
-#include "look/stub_look.hpp"
 
 namespace {
 

@@ -17,14 +17,7 @@
  *      Ingo Weinhold <ingo_weinhold@gmx.de>
  */
 
-#include <algorithm>
-#include <cstddef>
 #include <libngui/widgets/label.hpp>
-#include <optional>
-#include <string_view>
-
-#include <cmath>
-#include <vector>
 
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/gfx/paint.hpp>
@@ -33,11 +26,17 @@
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
+#include <libngui/private/view_text.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 
-#include <libngui/private/view_text.hpp>
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <optional>
+#include <string_view>
+#include <vector>
 
 namespace ngui::widgets {
 

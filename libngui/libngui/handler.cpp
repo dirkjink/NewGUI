@@ -4,18 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <algorithm>
-#include <cstdint>
-#include <expected>
 #include <libngui/handler.hpp>
-#include <memory>
-#include <string_view>
-#include <utility>
-
-#include <atomic>
-#include <cassert>
-#include <string>
-#include <vector>
 
 #include <libngui/app_defs.hpp>
 #include <libngui/error.hpp>
@@ -23,6 +12,17 @@
 #include <libngui/message.hpp>
 #include <libngui/message_filter.hpp>
 #include <libngui/property_info.hpp>
+
+#include <algorithm>
+#include <atomic>
+#include <cassert>
+#include <cstdint>
+#include <expected>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 namespace ngui {
 

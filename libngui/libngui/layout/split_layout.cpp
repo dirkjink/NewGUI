@@ -23,12 +23,7 @@
  *   removed.
  */
 
-#include <algorithm>
-#include <cstddef>
 #include <libngui/layout/private/split_layout.hpp>
-#include <memory>
-
-#include <cstdint>
 
 #include <libngui/gfx/insets.hpp>
 #include <libngui/gfx/point.hpp>
@@ -37,11 +32,15 @@
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_item.hpp>
 #include <libngui/layout/layout_utils.hpp>
-#include <libngui/view.hpp>
-
 #include <libngui/layout/private/layouter.hpp>
 #include <libngui/layout/private/one_element_layouter.hpp>
 #include <libngui/layout/private/simple_layouter.hpp>
+#include <libngui/view.hpp>
+
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
 #include <utility>
 
 namespace ngui::layout::details {

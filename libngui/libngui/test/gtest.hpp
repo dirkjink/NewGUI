@@ -19,11 +19,6 @@
 ///     {.look = "be", .scheme = "dark", .backend = "skia", .scale = 2});
 /// \endcode
 
-#include <string>
-#include <string_view>
-
-#include <gtest/gtest.h>
-
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/dump.hpp>
@@ -33,6 +28,11 @@
 #include <libngui/test/image_compare.hpp>
 #include <libngui/test/lint.hpp>
 #include <libngui/test/snapshot.hpp>
+
+#include <gtest/gtest.h>
+
+#include <string>
+#include <string_view>
 
 namespace ngui::test {
 

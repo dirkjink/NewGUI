@@ -16,11 +16,10 @@
  */
 
 #include <libngui/layout/private/collapsing_layouter.hpp>
-#include <libngui/layout/private/layouter.hpp>
 
 #include <libngui/layout/layout_utils.hpp>
-
 #include <libngui/layout/private/complex_layouter.hpp>
+#include <libngui/layout/private/layouter.hpp>
 #include <libngui/layout/private/one_element_layouter.hpp>
 #include <libngui/layout/private/simple_layouter.hpp>
 

@@ -4,19 +4,18 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/platform/sdl3/private/accesskit_tree.hpp>
+#include <libngui/version.hpp>
+
+#include <accesskit.h>
+#include <gtest/gtest.h>
 
 #include <cstdint>
 #include <string>
 #include <utility>
 #include <vector>
-
-#include <accesskit.h>
-#include <gtest/gtest.h>
-
-#include <libngui/accessibility/accessibility.hpp>
-#include <libngui/gfx/rect.hpp>
-#include <libngui/version.hpp>
 
 namespace {
 

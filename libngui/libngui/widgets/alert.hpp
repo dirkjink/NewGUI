@@ -9,19 +9,19 @@
 /// \file
 /// \brief Alert: a modal window with a text and up to three buttons.
 
-#include <cstdint>
-#include <expected>
-#include <functional>
-#include <memory>
-#include <string_view>
-#include <vector>
-
 #include <libngui/error.hpp>
 #include <libngui/export.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/invoker.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/window.hpp>
+
+#include <cstdint>
+#include <expected>
+#include <functional>
+#include <memory>
+#include <string_view>
+#include <vector>
 
 namespace ngui::gfx {
 class Bitmap;

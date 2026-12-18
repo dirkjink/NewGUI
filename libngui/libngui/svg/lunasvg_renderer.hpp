@@ -8,16 +8,16 @@
 /// \file
 /// \brief LunaSvgRenderer: the vector icon renderer for SVG.
 
+#include <libngui/error.hpp>
+#include <libngui/export_svg.hpp>
+#include <libngui/gfx/icon_utils.hpp>
+
 #include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <optional>
 #include <span>
 #include <string_view>
-
-#include <libngui/error.hpp>
-#include <libngui/export_svg.hpp>
-#include <libngui/gfx/icon_utils.hpp>
 
 namespace ngui::svg {
 

@@ -5,12 +5,12 @@
  */
 #pragma once
 
+#include <libngui/layout/abstract_layout.hpp>
+#include <libngui/layout/layout_utils.hpp>
+
 #include <algorithm>
 #include <string>
 #include <vector>
-
-#include <libngui/layout/abstract_layout.hpp>
-#include <libngui/layout/layout_utils.hpp>
 
 namespace ngui::test {
 

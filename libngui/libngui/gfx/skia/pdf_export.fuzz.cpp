@@ -5,14 +5,13 @@
  */
 
 #include "fuzz_target.hpp"
-
-#include <span>
-#include <string_view>
-
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/pdf_document.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/private/byte_view.hpp>
+
+#include <span>
+#include <string_view>
 
 LIBNGUI_FUZZ_TARGET(PdfExport) {
   // What is tested: The PDF export (through Skia) of every list

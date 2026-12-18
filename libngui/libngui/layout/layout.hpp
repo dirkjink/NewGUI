@@ -9,12 +9,12 @@
 /// \file
 /// \brief Layout: places layout items in the bounds of a view.
 
+#include <libngui/export.hpp>
+#include <libngui/layout/layout_item.hpp>
+
 #include <cstdint>
 #include <memory>
 #include <vector>
-
-#include <libngui/export.hpp>
-#include <libngui/layout/layout_item.hpp>
 
 namespace ngui::layout {
 

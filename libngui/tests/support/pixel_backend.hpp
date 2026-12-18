@@ -5,6 +5,10 @@
  */
 #pragma once
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/extension/native_window.hpp>
+
 #include <atomic>
 #include <cmath>
 #include <cstddef>
@@ -13,10 +17,6 @@
 #include <memory>
 #include <span>
 #include <vector>
-
-#include <libngui/error.hpp>
-#include <libngui/gfx/extension/backend.hpp>
-#include <libngui/gfx/extension/native_window.hpp>
 
 namespace ngui::test {
 

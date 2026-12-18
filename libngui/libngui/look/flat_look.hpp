@@ -8,10 +8,10 @@
 /// \file
 /// \brief The flat look, id "flat".
 
-#include <memory>
-
 #include <libngui/export.hpp>
 #include <libngui/look/control_look.hpp>
+
+#include <memory>
 
 namespace ngui::look {
 

@@ -4,13 +4,13 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <algorithm>
-#include <cstddef>
 #include <libngui/locale/private/number_grouping.hpp>
-#include <string_view>
 
+#include <algorithm>
 #include <climits>
+#include <cstddef>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace ngui::locale {

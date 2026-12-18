@@ -4,15 +4,8 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <algorithm>
-#include <cstddef>
-#include <filesystem>
-#include <memory>
-#include <string>
-#include <vector>
-
-#include <gtest/gtest.h>
-
+#include "support/fixed_text_system.hpp"
+#include "support/scoped_environment.hpp"
 #include <libngui/application.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/canvas.hpp>
@@ -24,8 +17,14 @@
 #include <libngui/look/palette.hpp>
 #include <libngui/look/window_decorator.hpp>
 
-#include "support/fixed_text_system.hpp"
-#include "support/scoped_environment.hpp"
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <cstddef>
+#include <filesystem>
+#include <memory>
+#include <string>
+#include <vector>
 
 namespace {
 

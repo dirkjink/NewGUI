@@ -8,12 +8,12 @@
 // A window of the stacking tests (Window::send_behind()) that goes behind
 // another when asked, on its own thread.
 
-#include <chrono>
-#include <cstdint>
-
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/window.hpp>
+
+#include <chrono>
+#include <cstdint>
 
 namespace ngui::test {
 

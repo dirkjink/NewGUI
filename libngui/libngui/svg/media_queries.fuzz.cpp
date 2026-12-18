@@ -4,13 +4,13 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/svg/media_queries.hpp>
+
 #include "fuzz_target.hpp"
+#include <libngui/private/byte_view.hpp>
 
 #include <string>
 #include <string_view>
-
-#include <libngui/private/byte_view.hpp>
-#include <libngui/svg/media_queries.hpp>
 
 LIBNGUI_FUZZ_TARGET(MediaQueries) {
   // What is tested: Arbitrary bytes as the text of an SVG, its media

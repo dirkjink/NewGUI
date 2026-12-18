@@ -9,13 +9,13 @@
 /// \file
 /// \brief MimeType: a MIME type, with what the MIME database says of it.
 
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+
 #include <expected>
 #include <string>
 #include <string_view>
 #include <vector>
-
-#include <libngui/error.hpp>
-#include <libngui/export.hpp>
 
 namespace ngui {
 

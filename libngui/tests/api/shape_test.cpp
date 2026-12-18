@@ -6,7 +6,10 @@
 
 #include <libngui/gfx/path.hpp>
 #include <libngui/gfx/point.hpp>
+#include <libngui/gfx/polygon.hpp>
 #include <libngui/gfx/shape.hpp>
+
+#include <gtest/gtest.h>
 
 #include <algorithm>
 #include <array>
@@ -15,10 +18,6 @@
 #include <span>
 #include <string>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/gfx/polygon.hpp>
 
 namespace {
 

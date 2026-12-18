@@ -8,17 +8,17 @@
 /// \file
 /// \brief Image: RGBA pixels in tests, read from and written to PNG files.
 
+#include <libngui/error.hpp>
+#include <libngui/export_testkit.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+
 #include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <filesystem>
 #include <span>
 #include <vector>
-
-#include <libngui/error.hpp>
-#include <libngui/export_testkit.hpp>
-#include <libngui/gfx/bitmap.hpp>
-#include <libngui/gfx/extension/backend.hpp>
 
 namespace ngui::test {
 

@@ -9,15 +9,15 @@
 /// \brief PropertyInfo: the properties a handler understands in scripting
 /// messages.
 
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/message.hpp>
+
 #include <cstdint>
 #include <expected>
 #include <span>
 #include <string_view>
 #include <vector>
-
-#include <libngui/error.hpp>
-#include <libngui/export.hpp>
-#include <libngui/message.hpp>
 
 namespace ngui {
 

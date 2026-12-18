@@ -7,7 +7,11 @@
 // The print systems of SkiaPrintService outside Windows: CUPS without its
 // library, and the stand-ins for GDI.
 
+#include <libngui/error.hpp>
+#include <libngui/print/print_job.hpp>
 #include <libngui/print/private/system_printers.hpp>
+
+#include <gtest/gtest.h>
 
 #include <array>
 #include <cstddef>
@@ -15,11 +19,6 @@
 #include <expected>
 #include <span>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/error.hpp>
-#include <libngui/print/print_job.hpp>
 
 namespace {
 

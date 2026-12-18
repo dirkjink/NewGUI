@@ -11,15 +11,17 @@
  *      Clemens Zeidler, haiku@clemens-zeidler.de
  */
 
+#include <libngui/look/be/private/be_decorator.hpp>
+
 #include <libngui/compat/private/compat_view.hpp>
 #include <libngui/compat/private/font.hpp>
 #include <libngui/compat/private/gradient.hpp>
 #include <libngui/compat/private/interface_defs.hpp>
 #include <libngui/compat/private/point.hpp>
 #include <libngui/compat/private/rect.hpp>
-#include <libngui/look/be/private/be_decorator.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/look/private/decorator.hpp>
+#include <libngui/look/private/drawing_engine.hpp>
 #include <libngui/text/text_system.hpp>
 
 #include <algorithm>
@@ -28,8 +30,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
-
-#include <libngui/look/private/drawing_engine.hpp>
 
 namespace ngui::look::details {
 

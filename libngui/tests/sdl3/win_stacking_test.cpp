@@ -7,21 +7,20 @@
 // Window::send_behind() with SDL's Win32 windows: the windows' Z order as
 // Windows keeps it.
 
-#include <chrono>
-#include <cstring>
-#include <memory>
-#include <thread>
-
-#include <SDL3/SDL.h>
-#include <gtest/gtest.h>
-
+#include "running_app.hpp"
+#include "stack_window.hpp"
+#include "support/scoped_environment.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/window.hpp>
 
-#include "running_app.hpp"
-#include "stack_window.hpp"
-#include "support/scoped_environment.hpp"
+#include <SDL3/SDL.h>
+#include <gtest/gtest.h>
+
+#include <chrono>
+#include <cstring>
+#include <memory>
+#include <thread>
 
 #ifndef NOMINMAX
 #define NOMINMAX

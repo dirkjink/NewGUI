@@ -8,13 +8,13 @@
 // The windows of PrintJob::ConfigPage() and config_job(): each edits a copy
 // of the job's settings and reports them once, when it closes.
 
+#include <libngui/print/print_job.hpp>
+#include <libngui/window.hpp>
+
 #include <functional>
 #include <memory>
 #include <optional>
 #include <vector>
-
-#include <libngui/print/print_job.hpp>
-#include <libngui/window.hpp>
 
 namespace ngui::print::details {
 

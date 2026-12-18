@@ -17,23 +17,11 @@
  *      John Scipione, jscipione@gmail.com
  */
 
-#include <algorithm>
-#include <cstddef>
-#include <cstdint>
-#include <expected>
-#include <functional>
 #include <libngui/widgets/alert.hpp>
-#include <memory>
-#include <optional>
-#include <string_view>
-#include <vector>
-
-#include <cmath>
-#include <string>
-#include <utility>
 
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
+#include <libngui/compat/private/interface_defs.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/color.hpp>
@@ -53,14 +41,25 @@
 #include <libngui/message_filter.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
+#include <libngui/private/application_private.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/button.hpp>
 #include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
 
-#include <libngui/compat/private/interface_defs.hpp>
-#include <libngui/private/application_private.hpp>
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <functional>
+#include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 namespace ngui::widgets {
 

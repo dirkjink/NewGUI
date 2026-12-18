@@ -6,14 +6,6 @@
 
 #include <libngui/look/control_look.hpp>
 
-#include <algorithm>
-#include <array>
-#include <cmath>
-#include <cstdint>
-#include <memory>
-#include <optional>
-#include <string_view>
-
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/glyph_run.hpp>
 #include <libngui/gfx/paint.hpp>
@@ -28,6 +20,14 @@
 #include <libngui/view.hpp>
 #include <libngui/widgets/control.hpp>
 #include <libngui/window.hpp>
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <string_view>
 
 namespace ngui::look {
 

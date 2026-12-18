@@ -9,6 +9,12 @@
 /// \file
 /// \brief Font: a font family, style and size, and how text is drawn with it.
 
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/flags.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/text/unicode_block.hpp>
+
 #include <cstdint>
 #include <expected>
 #include <filesystem>
@@ -17,12 +23,6 @@
 #include <string>
 #include <string_view>
 #include <vector>
-
-#include <libngui/error.hpp>
-#include <libngui/export.hpp>
-#include <libngui/flags.hpp>
-#include <libngui/text/text_system.hpp>
-#include <libngui/text/unicode_block.hpp>
 
 namespace ngui::gfx {
 class Shape;

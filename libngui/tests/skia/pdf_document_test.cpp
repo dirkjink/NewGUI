@@ -9,13 +9,26 @@
 // where the build found them (LIBNGUI_TEST_PDFTOPPM, LIBNGUI_TEST_PDFTOTEXT;
 // the Linux CI installs poppler-utils); without them those tests are skipped.
 
+#include "look/look_gallery.hpp"
+#include "poppler.hpp"
+#include "support/bytes.hpp"
 #include <libngui/error.hpp>
+#include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/image_registry.hpp>
 #include <libngui/gfx/pdf_document.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/skia_backend.hpp>
+#include <libngui/look/haiku_look.hpp>
+#include <libngui/test/image.hpp>
+#include <libngui/test/image_compare.hpp>
+#include <libngui/test/render.hpp>
+#include <libngui/text/font_text_system.hpp>
 #include <libngui/text/text_system.hpp>
+
+#include <gtest/gtest.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -30,21 +43,6 @@
 #include <string>
 #include <string_view>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/gfx/canvas.hpp>
-#include <libngui/gfx/image_registry.hpp>
-#include <libngui/gfx/skia_backend.hpp>
-#include <libngui/look/haiku_look.hpp>
-#include <libngui/test/image.hpp>
-#include <libngui/test/image_compare.hpp>
-#include <libngui/test/render.hpp>
-#include <libngui/text/font_text_system.hpp>
-
-#include "look/look_gallery.hpp"
-#include "poppler.hpp"
-#include "support/bytes.hpp"
 
 namespace {
 

@@ -8,15 +8,15 @@
 /// \file
 /// \brief ExportBackend: writes a DisplayList into a document format.
 
-#include <cstdint>
-#include <expected>
-#include <ostream>
-
 #include <libngui/error.hpp>
 #include <libngui/export.hpp>
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/rect.hpp>
+
+#include <cstdint>
+#include <expected>
+#include <ostream>
 
 namespace ngui::gfx {
 

@@ -6,6 +6,11 @@
 
 #include <libngui/messenger.hpp>
 
+#include <libngui/error.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/private/looper_port.hpp>
+
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -15,12 +20,6 @@
 #include <optional>
 #include <thread>
 #include <utility>
-
-#include <libngui/error.hpp>
-#include <libngui/looper.hpp>
-#include <libngui/message.hpp>
-
-#include <libngui/private/looper_port.hpp>
 
 namespace ngui {
 

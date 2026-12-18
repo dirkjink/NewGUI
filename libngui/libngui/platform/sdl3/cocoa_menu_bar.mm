@@ -6,17 +6,17 @@
 
 #include <libngui/platform/sdl3/private/cocoa_menu_bar.hpp>
 
-#import <AppKit/AppKit.h>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/message.hpp>
 
 #include <cctype>
 #include <cstddef>
 #include <cstdint>
 #include <string>
 
-#include <libngui/app_defs.hpp>
-#include <libngui/application.hpp>
-#include <libngui/interface_defs.hpp>
-#include <libngui/message.hpp>
+#import <AppKit/AppKit.h>
 
 using ngui::Message;
 using ngui::Messenger;

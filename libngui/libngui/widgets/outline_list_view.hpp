@@ -9,14 +9,14 @@
 /// \file
 /// \brief OutlineListView: a list view whose items form a tree.
 
+#include <libngui/export.hpp>
+#include <libngui/widgets/list_view.hpp>
+
 #include <functional>
 #include <memory>
 #include <string_view>
 #include <unordered_map>
 #include <vector>
-
-#include <libngui/export.hpp>
-#include <libngui/widgets/list_view.hpp>
 
 namespace ngui::widgets {
 

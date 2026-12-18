@@ -28,16 +28,13 @@
 // - No archiving, no locking: a tip's content is changed from the thread of
 //   the window that shows it.
 
-#include <algorithm>
-#include <cstdint>
 #include <libngui/widgets/tool_tip.hpp>
-#include <memory>
-#include <string>
-#include <utility>
-
-#include <atomic>
 
 #include <libngui/clock.hpp>
+#include <libngui/compat/private/compat_view.hpp>
+#include <libngui/compat/private/interface_defs.hpp>
+#include <libngui/compat/private/point.hpp>
+#include <libngui/compat/private/rect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/group_layout.hpp>
@@ -45,16 +42,18 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/private/screen_frame.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/private/tool_tip_popup.hpp>
 #include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
 
-#include <libngui/compat/private/compat_view.hpp>
-#include <libngui/compat/private/interface_defs.hpp>
-#include <libngui/compat/private/point.hpp>
-#include <libngui/compat/private/rect.hpp>
-#include <libngui/private/screen_frame.hpp>
-#include <libngui/widgets/private/tool_tip_popup.hpp>
+#include <algorithm>
+#include <atomic>
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <utility>
 
 namespace ngui::widgets {
 

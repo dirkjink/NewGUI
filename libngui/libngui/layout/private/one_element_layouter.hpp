@@ -9,9 +9,9 @@
  */
 #pragma once
 
-#include <memory>
-
 #include <libngui/layout/private/layouter.hpp>
+
+#include <memory>
 
 namespace ngui::layout::details {
 

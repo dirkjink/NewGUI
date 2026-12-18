@@ -19,12 +19,11 @@
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout.hpp>
 #include <libngui/layout/layout_item.hpp>
+#include <libngui/layout/private/split_layout.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
 #include <libngui/view.hpp>
-
-#include <libngui/layout/private/split_layout.hpp>
 
 #include <cstdint>
 #include <memory>

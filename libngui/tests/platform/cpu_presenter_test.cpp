@@ -4,20 +4,19 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/gfx/dump_backend.hpp>
 #include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/extension/native_window.hpp>
 #include <libngui/gfx/int_rect.hpp>
 #include <libngui/platform/cpu_presenter.hpp>
+
+#include <gtest/gtest.h>
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <span>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/gfx/dump_backend.hpp>
-#include <libngui/gfx/extension/native_window.hpp>
 
 namespace {
 

@@ -10,17 +10,6 @@
 
 #include <libngui/widgets/color_well.hpp>
 
-#include <algorithm>
-#include <cmath>
-#include <cstdint>
-#include <cstdio>
-#include <cstdlib>
-#include <expected>
-#include <format>
-#include <memory>
-#include <string>
-#include <utility>
-
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/canvas.hpp>
@@ -36,6 +25,17 @@
 #include <libngui/widgets/color_control.hpp>
 #include <libngui/widgets/control.hpp>
 #include <libngui/window.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <expected>
+#include <format>
+#include <memory>
+#include <string>
+#include <utility>
 
 namespace ngui::widgets {
 

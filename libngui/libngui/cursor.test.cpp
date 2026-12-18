@@ -4,20 +4,20 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/cursor.hpp>
+
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/platform/extension/platform.hpp>
 #include <libngui/private/cursor_state.hpp>
+
+#include <gtest/gtest.h>
 
 #include <array>
 #include <cstdint>
 #include <limits>
 #include <optional>
 #include <span>
-
-#include <gtest/gtest.h>
-
-#include <libngui/cursor.hpp>
-#include <libngui/gfx/bitmap.hpp>
-#include <libngui/gfx/point.hpp>
-#include <libngui/platform/extension/platform.hpp>
 
 namespace {
 

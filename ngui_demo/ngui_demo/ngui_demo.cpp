@@ -45,20 +45,6 @@
 // (LIBNGUI_TRANSLATE(), a German catalog comes with it; NGUI_LANGUAGE=x-pseudo
 // pseudo-localizes them).
 
-#include <array>
-#include <cmath>
-#include <cstdint>
-#include <cstdio>
-#include <ctime>
-#include <filesystem>
-#include <format>
-#include <functional>
-#include <map>
-#include <memory>
-#include <optional>
-#include <string>
-#include <utility>
-
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
@@ -90,7 +76,11 @@
 #include <libngui/mime_type.hpp>
 #include <libngui/notification.hpp>
 #include <libngui/platform/platform_registry.hpp>
+#include <libngui/platform/sdl_platform.hpp>
+#include <libngui/svg/lunasvg_renderer.hpp>
 #include <libngui/text/font.hpp>
+#include <libngui/text/font_source.hpp>
+#include <libngui/text/font_text_system.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/alert.hpp>
@@ -124,13 +114,23 @@
 #include <libngui/widgets/text_field.hpp>
 #include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
+
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <ctime>
+#include <filesystem>
+#include <format>
+#include <functional>
+#include <map>
+#include <memory>
+#include <optional>
+#include <string>
+#include <utility>
 #ifdef NGUI_DEMO_WITH_BLEND2D
 #include <libngui/gfx/blend2d_backend.hpp>
 #endif
-#include <libngui/platform/sdl_platform.hpp>
-#include <libngui/svg/lunasvg_renderer.hpp>
-#include <libngui/text/font_source.hpp>
-#include <libngui/text/font_text_system.hpp>
 
 // The context of this file's texts, for LIBNGUI_TRANSLATE().
 constexpr const char* translation_context = "Demo";

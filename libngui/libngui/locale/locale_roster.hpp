@@ -9,6 +9,10 @@
 /// \file
 /// \brief LocaleRoster: the user's languages and the application's catalog.
 
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/locale/catalog.hpp>
+
 #include <expected>
 #include <filesystem>
 #include <memory>
@@ -17,10 +21,6 @@
 #include <string>
 #include <string_view>
 #include <vector>
-
-#include <libngui/error.hpp>
-#include <libngui/export.hpp>
-#include <libngui/locale/catalog.hpp>
 
 namespace ngui::locale {
 

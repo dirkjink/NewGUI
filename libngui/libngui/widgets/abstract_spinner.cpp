@@ -19,23 +19,12 @@
  *      John Scipione, jscipione@gmail.com
  */
 
-#include <algorithm>
-#include <chrono>
-#include <cstdint>
-#include <expected>
 #include <libngui/widgets/abstract_spinner.hpp>
-#include <memory>
-#include <string_view>
-
-#include <cmath>
-#include <optional>
-#include <string>
-#include <utility>
-#include <vector>
 
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/clock.hpp>
+#include <libngui/compat/private/interface_defs.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
@@ -51,6 +40,8 @@
 #include <libngui/message.hpp>
 #include <libngui/message_runner.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/private/scripting_support.hpp>
+#include <libngui/private/view_text.hpp>
 #include <libngui/property_info.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
@@ -58,9 +49,17 @@
 #include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
 
-#include <libngui/compat/private/interface_defs.hpp>
-#include <libngui/private/scripting_support.hpp>
-#include <libngui/private/view_text.hpp>
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <cstdint>
+#include <expected>
+#include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 namespace ngui::widgets {
 

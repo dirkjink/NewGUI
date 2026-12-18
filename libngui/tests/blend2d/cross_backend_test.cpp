@@ -4,15 +4,27 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "support/fixed_text_system.hpp"
 #include <libngui/gfx/blend2d_backend.hpp>
+#include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/line.hpp>
 #include <libngui/gfx/paint.hpp>
 #include <libngui/gfx/skia_backend.hpp>
+#include <libngui/look/be_look.hpp>
 #include <libngui/look/control_look.hpp>
+#include <libngui/look/flat_look.hpp>
+#include <libngui/look/haiku_look.hpp>
 #include <libngui/look/palette.hpp>
+#include <libngui/test/image.hpp>
+#include <libngui/test/image_compare.hpp>
+#include <libngui/test/look_calls.hpp>
+#include <libngui/test/render.hpp>
+#include <libngui/text/font_text_system.hpp>
 #include <libngui/text/text_system.hpp>
+
+#include <gtest/gtest.h>
 
 #include <algorithm>
 #include <array>
@@ -27,20 +39,6 @@
 #include <string>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/gfx/canvas.hpp>
-#include <libngui/look/be_look.hpp>
-#include <libngui/look/flat_look.hpp>
-#include <libngui/look/haiku_look.hpp>
-#include <libngui/test/image.hpp>
-#include <libngui/test/image_compare.hpp>
-#include <libngui/test/look_calls.hpp>
-#include <libngui/test/render.hpp>
-#include <libngui/text/font_text_system.hpp>
-
-#include "support/fixed_text_system.hpp"
 
 namespace {
 

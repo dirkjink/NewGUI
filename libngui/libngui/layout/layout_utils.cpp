@@ -16,11 +16,23 @@
  *      Ingo Weinhold, ingo_weinhold@gmx.de
  */
 
-#include <algorithm>
-#include <cstdint>
 #include <libngui/layout/layout_utils.hpp>
 
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/layout/layout.hpp>
+#include <libngui/layout/layout_item.hpp>
+#include <libngui/layout/private/view_layout_item.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/look_registry.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
+
+#include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
 #include <format>
 #include <string>
@@ -29,19 +41,6 @@
 #if __has_include(<cxxabi.h>)
 #include <cxxabi.h>
 #endif
-
-#include <libngui/gfx/point.hpp>
-#include <libngui/gfx/rect.hpp>
-#include <libngui/gfx/size.hpp>
-#include <libngui/interface_defs.hpp>
-#include <libngui/layout/layout.hpp>
-#include <libngui/layout/layout_item.hpp>
-#include <libngui/look/control_look.hpp>
-#include <libngui/look/look_registry.hpp>
-#include <libngui/text/text_system.hpp>
-#include <libngui/view.hpp>
-
-#include <libngui/layout/private/view_layout_item.hpp>
 
 namespace ngui::layout {
 

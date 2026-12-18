@@ -11,6 +11,11 @@
 
 #include <libngui/locale/locale_roster.hpp>
 
+#include <libngui/error.hpp>
+#include <libngui/locale/catalog.hpp>
+#include <libngui/locale/private/languages.hpp>
+#include <libngui/private/utf8_path.hpp>
+
 #include <cstdint>
 #include <expected>
 #include <filesystem>
@@ -22,11 +27,6 @@
 #include <system_error>
 #include <utility>
 #include <vector>
-
-#include <libngui/error.hpp>
-#include <libngui/locale/catalog.hpp>
-#include <libngui/locale/private/languages.hpp>
-#include <libngui/private/utf8_path.hpp>
 
 namespace ngui::locale {
 
