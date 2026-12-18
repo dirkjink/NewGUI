@@ -44,6 +44,13 @@ class LIBNGUI_EXPORT Switch : public Control {
   Switch(std::string_view name, std::string_view label,
          std::unique_ptr<Message> message,
          ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
+  /// A switch for a layout, without a name, as CheckBox has one (NewGUI: API
+  /// consistency finding 82).
+  /// \param label The label beside the switch; empty for none.
+  /// \param message The message it sends when the user changes the state; the
+  /// switch owns it. nullptr for none.
+  explicit Switch(std::string_view label,
+                  std::unique_ptr<Message> message = nullptr);
 
   /// The switch and the label by the look.
   /// \param context The canvas, look and environment to draw with, valid for

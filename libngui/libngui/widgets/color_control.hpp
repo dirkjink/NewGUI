@@ -81,11 +81,28 @@ class LIBNGUI_EXPORT ColorControl : public Control {
   /// to the plain font's size.
   /// \param name Its name, as find_view() and scripting look it up.
   /// \param message The message sent when the color changes, taken over;
-  /// nullptr
-  /// for none.
+  /// nullptr for none.
+  /// \param resizing_mode How it follows its parent's size (NewGUI: as the
+  /// other controls take one; API consistency finding 82).
+  /// \param flags What it asks of its window.
   ColorControl(gfx::Point left_top, ColorControlLayout layout, float cell_size,
                std::string_view name,
-               std::unique_ptr<Message> message = nullptr);
+               std::unique_ptr<Message> message = nullptr,
+               ResizingMode resizing_mode = follow_left_top,
+               ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
+  /// A control for a layout, its cells \a cell_size pixels at the plain
+  /// font's 12 points (at least 6); its preferred size is also its minimum
+  /// (NewGUI: Haiku has no layout constructor; API consistency finding 82).
+  /// \param name Its name, as find_view() and scripting look it up.
+  /// \param layout How many columns of cells it has.
+  /// \param cell_size The size of a cell in logical pixels at 12 points; scaled
+  /// to the plain font's size.
+  /// \param message The message sent when the color changes, taken over;
+  /// nullptr for none.
+  /// \param flags What it asks of its window.
+  ColorControl(std::string_view name, ColorControlLayout layout,
+               float cell_size, std::unique_ptr<Message> message = nullptr,
+               ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
 
   using Control::set_layout;
   /// The packed color; shown in the ramps (or the nearest palette cell) and the

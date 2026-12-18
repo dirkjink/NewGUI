@@ -43,7 +43,9 @@ namespace ngui::widgets {
 /// above its maximum); labels as std::string_view, empty for none. The
 /// scripting properties Haiku lists ("ChannelCount", "CurrentChannel",
 /// "MaxLimitLabel", "MinLimitLabel") are answered; Haiku only listed them. No
-/// archiving and no InvokeNotifyChannel() (no notices to watchers).
+/// archiving and no InvokeNotifyChannel() (no notices to watchers). The
+/// constructors make it navigable by default, as Slider (API consistency
+/// finding 82).
 class LIBNGUI_EXPORT ChannelControl : public Control {
  public:
   /// A control at \a frame with \a channel_count channels that sends \a
@@ -60,7 +62,7 @@ class LIBNGUI_EXPORT ChannelControl : public Control {
                  std::unique_ptr<Message> message,
                  std::int32_t channel_count = 1,
                  ResizingMode resizing_mode = follow_left_top,
-                 ViewFlags flags = ViewFlag::will_draw);
+                 ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /// A control for a layout.
   /// \param name Its name, as find_view() and scripting look it up.
   /// \param label Its label, UTF-8; empty for none.
@@ -71,7 +73,7 @@ class LIBNGUI_EXPORT ChannelControl : public Control {
   ChannelControl(std::string_view name, std::string_view label,
                  std::unique_ptr<Message> message,
                  std::int32_t channel_count = 1,
-                 ViewFlags flags = ViewFlag::will_draw);
+                 ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
 
   void draw(look::DrawContext& context) override = 0;
   void mouse_down(gfx::Point where) override = 0;

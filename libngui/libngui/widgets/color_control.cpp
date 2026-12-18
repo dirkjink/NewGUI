@@ -246,10 +246,17 @@ std::uint8_t SystemPalette::index_for_color(const gfx::Color& color) {
 
 ColorControl::ColorControl(gfx::Point left_top, ColorControlLayout layout,
                            float cell_size, std::string_view name,
-                           std::unique_ptr<Message> message)
+                           std::unique_ptr<Message> message,
+                           ResizingMode resizing_mode, ViewFlags flags)
     : Control(gfx::Rect{left_top.x, left_top.y, left_top.x, left_top.y}, name,
-              {}, std::move(message), follow_left_top,
-              ViewFlag::will_draw | ViewFlag::navigable) {
+              {}, std::move(message), resizing_mode, flags) {
+  init_data(layout, cell_size);
+}
+
+ColorControl::ColorControl(std::string_view name, ColorControlLayout layout,
+                           float cell_size, std::unique_ptr<Message> message,
+                           ViewFlags flags)
+    : Control(name, {}, std::move(message), flags) {
   init_data(layout, cell_size);
 }
 

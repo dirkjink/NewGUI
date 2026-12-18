@@ -20,6 +20,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -112,6 +113,72 @@ TEST(ChannelControlTest, EachChannelHasItsValueAndLimits) {
   EXPECT_EQ(first, (widgets::Range<std::int32_t>{.min = 0, .max = 100}));
   EXPECT_EQ(slider.max_channel_count(), 32);
   EXPECT_FALSE(slider.supports_individual_ranges());
+}
+
+TEST(ChannelSliderTest, KeysStepTheValueAndChooseTheChannel) {
+  // What is tested: A horizontal slider of three channels (0 to 100 at 0)
+  // and a vertical one of two, outside a window: Right, End, Left, Space,
+  // Home, Left at 0; Down twice, Down at the last channel, Up; on the
+  // vertical one Up, Right, Up, Left at the first channel; a disabled
+  // slider given Right.
+  // Success criteria: Both are navigable. Along the grooves the arrows
+  // step the current channel by 1 and stop at its limits, Home and End
+  // take it to them, Space changes nothing; across the grooves they choose
+  // the next or previous channel and stop at the ends. Disabled, it keeps
+  // its value.
+  // Why it matters: Haiku's BChannelSlider took no keys; the control
+  // was out of reach without a mouse (API consistency finding 82).
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::ChannelSlider slider({0, 0, 200, 70}, "mix", "Mix", nullptr, 3);
+  widgets::ChannelSlider upright({0, 0, 60, 200}, "upright", "Up", nullptr, 2);
+  widgets::ChannelSlider disabled({0, 0, 200, 70}, "off", "Off", nullptr, 1);
+  disabled.set_enabled(false);
+  const auto press = [](widgets::ChannelSlider& target, char key) {
+    target.key_down(std::string(1, key));
+  };
+  std::vector<std::int32_t> values;
+
+  // When
+  press(slider, keys::right_arrow);
+  values.push_back(slider.value());
+  press(slider, keys::end);
+  values.push_back(slider.value());
+  press(slider, keys::left_arrow);
+  values.push_back(slider.value());
+  press(slider, ' ');
+  values.push_back(slider.value());
+  press(slider, keys::home);
+  press(slider, keys::left_arrow);
+  values.push_back(slider.value());
+  press(slider, keys::down_arrow);
+  press(slider, keys::down_arrow);
+  press(slider, keys::down_arrow);
+  const std::int32_t last = slider.current_channel();
+  press(slider, keys::up_arrow);
+  const std::int32_t middle = slider.current_channel();
+  press(slider, keys::right_arrow);
+  press(upright, keys::up_arrow);
+  press(upright, keys::right_arrow);
+  press(upright, keys::up_arrow);
+  press(upright, keys::left_arrow);
+  press(upright, keys::left_arrow);
+  press(disabled, keys::right_arrow);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_TRUE(slider.flags().has(ViewFlag::navigable));
+  EXPECT_EQ(values, (std::vector<std::int32_t>{1, 100, 99, 99, 0}));
+  EXPECT_EQ(last, 2);
+  EXPECT_EQ(middle, 1);
+  EXPECT_EQ(slider.value_for(1), 1);
+  EXPECT_EQ(slider.value_for(2), 0);
+  EXPECT_EQ(upright.value_for(0), 1);
+  EXPECT_EQ(upright.value_for(1), 1);
+  EXPECT_EQ(upright.current_channel(), 0);
+  EXPECT_EQ(disabled.value(), 0);
 }
 
 TEST(ChannelSliderTest, SizesAndOrientationFollowHaiku) {

@@ -44,6 +44,10 @@ Switch::Switch(std::string_view name, std::string_view label,
     : Control(name, label, std::move(message),
               flags | ViewFlag::will_draw | ViewFlag::navigable) {}
 
+Switch::Switch(std::string_view label, std::unique_ptr<Message> message)
+    : Control("", label, std::move(message),
+              ViewFlag::will_draw | ViewFlag::navigable) {}
+
 void Switch::draw(look::DrawContext& context) {
   const gfx::Color base = view_color().value_or(
       context.palette.get(look::ColorRole::panel_background));

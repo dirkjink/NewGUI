@@ -268,10 +268,61 @@ void ChannelSlider::mouse_moved(gfx::Point where, MouseTransit transit,
 }
 
 void ChannelSlider::key_down(std::string_view bytes) {
-  // NewGUI: past Control::key_down(), whose Space and Enter would set the
-  // current channel to 0 or 1
-  // NOLINTNEXTLINE(bugprone-parent-virtual-call): past Control, see above
-  View::key_down(bytes);
+  // NewGUI: Haiku's BChannelSlider took no keys; as Slider here (API
+  // consistency finding 82). The arrows along the grooves step the current
+  // channel's value, those across them choose the channel.
+  const std::int32_t channel = current_channel();
+  if (!is_enabled() || bytes.empty() || channel < 0 ||
+      channel >= count_channels()) {
+    // NOLINTNEXTLINE(bugprone-parent-virtual-call): past Control, below
+    View::key_down(bytes);
+    return;
+  }
+  const char less = is_vertical_ ? keys::down_arrow : keys::left_arrow;
+  const char more = is_vertical_ ? keys::up_arrow : keys::right_arrow;
+  const char previous = is_vertical_ ? keys::left_arrow : keys::up_arrow;
+  const char next = is_vertical_ ? keys::right_arrow : keys::down_arrow;
+
+  const auto at = static_cast<std::size_t>(channel);
+  const std::int32_t minimum = min_limit_list()[at];
+  const std::int32_t maximum = max_limit_list()[at];
+  // in 64 bits, the step must not overflow at the limits
+  std::int64_t value = value_for(channel).value_or(0);
+  const char key = bytes[0];
+  if (key == less) {
+    value -= 1;
+  } else if (key == more) {
+    value += 1;
+  } else if (key == keys::home) {
+    value = minimum;
+  } else if (key == keys::end) {
+    value = maximum;
+  } else if (key == previous || key == next) {
+    if (set_current_channel(channel + (key == next ? 1 : -1)).has_value()) {
+      invalidate();
+    }
+    return;
+  } else {
+    // past Control::key_down(), whose Space and Enter would set the current
+    // channel to 0 or 1
+    // NOLINTNEXTLINE(bugprone-parent-virtual-call): past Control, see above
+    View::key_down(bytes);
+    return;
+  }
+  value = std::clamp<std::int64_t>(value, minimum, maximum);
+  if (value == value_for(channel)) {
+    return;
+  }
+
+  (void)set_value_for(channel, static_cast<std::int32_t>(value));
+  invalidate();
+  // as a drag of that channel alone, which ends at once
+  std::array<bool, max_channels> mask{};
+  mask.at(at) = true;
+  (void)invoke_channel(
+      nullptr, 0, count_channels(),
+      std::span<const bool>(mask.data(),
+                            static_cast<std::size_t>(count_channels())));
 }
 
 void ChannelSlider::frame_resized(float width, float height) {

@@ -210,6 +210,41 @@ TEST(ColorControlTest, TheValueIsThePackedColor) {
   EXPECT_EQ(texts, (std::vector<std::string>{"1", "2", "3"}));
 }
 
+TEST(ColorControlTest, ALayoutAndFlagsCanBeGiven) {
+  // What is tested: A color control for a layout of 32 × 8 cells of 8
+  // pixels, beside one at (0, 0) made as before; one at (0, 0) following
+  // all sides, without ViewFlag::navigable; the defaults.
+  // Success criteria: The layout's control prefers the size of the other;
+  // the given resizing mode and flags are taken; by default it follows
+  // left and top and is navigable.
+  // Why it matters: ColorControl had neither a layout constructor nor
+  // flags, which every other control has (API consistency finding 82).
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::ColorControl framed({0, 0}, widgets::ColorControlLayout::cells32x8,
+                               8.0F, "framed");
+  widgets::ColorControl layouted("layouted",
+                                 widgets::ColorControlLayout::cells32x8, 8.0F);
+  widgets::ColorControl following(
+      {0, 0}, widgets::ColorControlLayout::cells32x8, 8.0F, "following",
+      nullptr, follow_all, ViewFlag::will_draw);
+
+  // When
+  const gfx::Size framed_size = framed.preferred_size();
+  const gfx::Size layouted_size = layouted.preferred_size();
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(layouted_size, framed_size);
+  EXPECT_EQ(following.resizing_mode(), follow_all);
+  EXPECT_FALSE(following.flags().has(ViewFlag::navigable));
+  EXPECT_EQ(framed.resizing_mode(), follow_left_top);
+  EXPECT_TRUE(framed.flags().has(ViewFlag::navigable));
+  EXPECT_TRUE(layouted.flags().has(ViewFlag::navigable));
+}
+
 TEST(ColorControlTest, CellsAndFieldsMakeItsSize) {
   // What is tested: With the fixed text system (plain font 12 points), a
   // control of 32 × 8 cells of 8 pixels; then 16 × 16 cells; cells of 2

@@ -331,6 +331,48 @@ TEST(ScrollBarTest, SettingsDifferInAnyOfTheirFields) {
   }
 }
 
+TEST(ScrollBarTest, AResizingModeAndFlagsCanBeGiven) {
+  // What is tested: A vertical and a horizontal bar made as before; a
+  // vertical bar given follow_left_top and ViewFlag::navigable; a bar for a
+  // layout given ViewFlag::navigable.
+  // Success criteria: By default the vertical bar follows the right side
+  // over the whole height and the horizontal one the bottom over the whole
+  // width; the given mode is taken; the given flag is added to those the
+  // bar needs (will_draw, frame_events).
+  // Why it matters: ScrollBar took neither, which every other view takes
+  // (API consistency finding 82).
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  const widgets::ScrollBar vertical({0, 0, 15, 200}, "vertical", nullptr, 0,
+                                    100, layout::Orientation::vertical);
+  const widgets::ScrollBar horizontal({0, 0, 200, 15}, "horizontal", nullptr, 0,
+                                      100, layout::Orientation::horizontal);
+  const widgets::ScrollBar given({0, 0, 15, 200}, "given", nullptr, 0, 100,
+                                 layout::Orientation::vertical, follow_left_top,
+                                 ViewFlag::navigable);
+  const widgets::ScrollBar layouted("layouted", nullptr, 0, 100,
+                                    layout::Orientation::vertical,
+                                    ViewFlag::navigable);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(vertical.resizing_mode(),
+            (ResizingMode{.horizontal = HorizontalFollow::right,
+                          .vertical = VerticalFollow::top_bottom}));
+  EXPECT_EQ(horizontal.resizing_mode(),
+            (ResizingMode{.horizontal = HorizontalFollow::left_right,
+                          .vertical = VerticalFollow::bottom}));
+  EXPECT_FALSE(vertical.flags().has(ViewFlag::navigable));
+  EXPECT_EQ(given.resizing_mode(), follow_left_top);
+  EXPECT_TRUE(given.flags().has(ViewFlag::navigable));
+  EXPECT_TRUE(given.flags().has(ViewFlag::will_draw));
+  EXPECT_TRUE(given.flags().has(ViewFlag::frame_events));
+  EXPECT_TRUE(layouted.flags().has(ViewFlag::navigable));
+  EXPECT_TRUE(layouted.flags().has(ViewFlag::frame_events));
+}
+
 TEST(ScrollBarTest, TheValueStaysWithinTheRange) {
   // What is tested: A vertical scroll bar from 0 to 100 outside a window:
   //   set_value() to 42.4, 150, -5 and NaN; set_range() to 50 .. 20, to

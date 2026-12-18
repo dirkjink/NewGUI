@@ -111,9 +111,10 @@ class LIBNGUI_EXPORT Alert : public Window {
   /// icon without a VectorIconRenderer).
   /// \return The icon, owned by the alert; nullptr if there is none.
   gfx::Bitmap* icon() const;
-  /// Its text.
+  /// Its text (NewGUI: not const any more, it changes the alert; API
+  /// consistency finding 82).
   /// \param text The text it shows.
-  void set_text(std::string_view text) const;
+  void set_text(std::string_view text);
   /// How its buttons are spaced (before go()).
   /// \param spacing How the buttons are spaced.
   void set_button_spacing(ButtonSpacing spacing);

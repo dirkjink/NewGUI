@@ -269,9 +269,10 @@ class ScrollBar::Private {
 //	#pragma mark - ScrollBar
 
 ScrollBar::ScrollBar(gfx::Rect frame, std::string_view name, View* target,
-                     float min, float max, layout::Orientation direction)
+                     float min, float max, layout::Orientation direction,
+                     std::optional<ResizingMode> resizing_mode, ViewFlags flags)
     : View(frame, name, follow_left_top,
-           ViewFlag::will_draw | ViewFlag::full_update_on_resize |
+           flags | ViewFlag::will_draw | ViewFlag::full_update_on_resize |
                ViewFlag::frame_events),
       min_(min),
       max_(max),
@@ -290,17 +291,17 @@ ScrollBar::ScrollBar(gfx::Rect frame, std::string_view name, View* target,
   update_thumb_frame();
   update_arrow_buttons();
 
-  set_resizing_mode(
+  set_resizing_mode(resizing_mode.value_or(
       direction == layout::Orientation::vertical
           ? ResizingMode{.horizontal = HorizontalFollow::right,
                          .vertical = VerticalFollow::top_bottom}
           : ResizingMode{.horizontal = HorizontalFollow::left_right,
-                         .vertical = VerticalFollow::bottom});
+                         .vertical = VerticalFollow::bottom}));
 }
 
 ScrollBar::ScrollBar(std::string_view name, View* target, float min, float max,
-                     layout::Orientation direction)
-    : View(name, ViewFlag::will_draw | ViewFlag::full_update_on_resize |
+                     layout::Orientation direction, ViewFlags flags)
+    : View(name, flags | ViewFlag::will_draw | ViewFlag::full_update_on_resize |
                      ViewFlag::frame_events),
       min_(min),
       max_(max),

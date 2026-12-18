@@ -218,6 +218,29 @@ TEST(SwitchStepperTest, ASwitchIsOnOrOff) {
             "switch");
 }
 
+TEST(SwitchStepperTest, ALabelAloneMakesASwitch) {
+  // What is tested: A switch made from the label "Wi-Fi" alone, and one
+  // with a message, as a check box is.
+  // Success criteria: Both have the label and no name, are navigable and
+  // off; the second has the message.
+  // Why it matters: Button, CheckBox and RadioButton have this
+  // constructor; Switch, documented "as CheckBox", lacked it (API
+  // consistency finding 82).
+  //
+  // Given / When
+  const widgets::Switch plain("Wi-Fi");
+  const widgets::Switch with_message("Bluetooth", std::make_unique<Message>(7));
+
+  // Then
+  EXPECT_EQ(plain.label(), "Wi-Fi");
+  EXPECT_EQ(plain.name(), "");
+  EXPECT_EQ(plain.message(), nullptr);
+  EXPECT_TRUE(plain.flags().has(ViewFlag::navigable));
+  EXPECT_EQ(plain.value(), 0);
+  ASSERT_NE(with_message.message(), nullptr);
+  EXPECT_EQ(with_message.message()->what, 7U);
+}
+
 TEST(SwitchStepperTest, ALookWithoutASwitchDrawsASlider) {
   // What is tested: ControlLook::draw_switch() and switch_size() as a look
   //   without a switch of its own has them (the stub's), on.
