@@ -31,6 +31,12 @@ namespace ngui::layout {
 /// minimum collapses. The weights of the items follow their sizes after each
 /// drag.
 ///
+/// The weights share only the room beyond the preferred sizes, as in Haiku:
+/// each item gets its preferred size first. A view that prefers all of its
+/// content, as a ColumnListView the width of all its columns, keeps that much
+/// whatever its weight; give it an explicit preferred size
+/// (View::set_explicit_preferred_size()) to let the weights decide.
+///
 /// Differences to Haiku: children are owned (add_child() takes them as
 /// std::unique_ptr); insets and spacing may be spacing constants, resolved when
 /// they are used. Sizes are pixel counts.
