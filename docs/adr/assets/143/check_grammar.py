@@ -60,6 +60,18 @@ translation_context "Dialogs";
 component SearchBar : HGroup { TextField query {} Button go { message: 'GO  '; } }
 component Main : Window { SearchBar bar {} }
 """,
+    "namespace declarations": """
+using ngui 1;
+namespace MyApp::detail::ui2;
+translation_context "Main";
+component Main : Window {}
+""",
+    "namespace with one part, after the context": """
+using ngui 1;
+translation_context "Main";
+namespace myapp;
+component Main : Window {}
+""",
     "empty bodies and empty lists": """
 using ngui 1;
 component E : Window { VGroup { Glue {} } items: []; size: size(); }
@@ -79,6 +91,12 @@ INVALID = {
     "object as value": "using ngui 1;\ncomponent W : Window { child: Image {}; }",
     "context form with one argument": 'using ngui 1;\ncomponent W : Window { label: C_("x"); }',
     "whitespace before unit": "using ngui 1;\ncomponent W : Window { width: 8 px; }",
+    "namespace with single colon": "using ngui 1;\nnamespace myapp:ui;\ncomponent W : Window {}",
+    "namespace with leading scope": "using ngui 1;\nnamespace ::myapp;\ncomponent W : Window {}",
+    "namespace with trailing scope": "using ngui 1;\nnamespace myapp::;\ncomponent W : Window {}",
+    "namespace as string": 'using ngui 1;\nnamespace "myapp";\ncomponent W : Window {}',
+    "namespace after component": "using ngui 1;\ncomponent W : Window {}\nnamespace myapp;",
+    "namespace as property name": "using ngui 1;\ncomponent W : Window { namespace: 1; }",
     "layout block with child": "using ngui 1;\ncomponent W : Window { Label { layout { Glue {} } } }",
 }
 

@@ -65,6 +65,7 @@ ahead of time to C++23 by a command-line compiler, `ngui_uic`. There is no runti
 // find_dialog.ngui
 using ngui 1;
 
+namespace myapp::ui;
 translation_context "FindDialog";
 
 component FindDialog : Window {
@@ -113,15 +114,17 @@ separates alternatives, `?`, `*` and `+` mean optional, zero or more and one or 
 `[...]` is a character class and `-` is set difference.
 
 Lexical grammar. Files are UTF-8. Tokenization takes the longest match; a keyword wins over an identifier of the same
-length, so `C_` is one token and `8px` is a `Dimension`. Whitespace and comments separate tokens and are otherwise
-ignored by the parser, but kept in the lossless syntax tree. A reserved word cannot be used as an identifier.
+length, so `C_` and `::` are one token each and `8px` is a `Dimension`. Whitespace and comments separate tokens and
+are otherwise ignored by the parser, but kept in the lossless syntax tree. A reserved word cannot be used as an
+identifier.
 
 ```ebnf
 Whitespace     ::= ( ' ' | '\t' | '\r' | '\n' )+
 LineComment    ::= '//' [^\n]*
 BlockComment   ::= '/*' ( [^*] | '*'+ [^*/] )* '*'+ '/'      /* does not nest */
 
-Keyword        ::= 'using' | 'component' | 'layout' | 'translation_context' | 'true' | 'false' | '_' | 'C_'
+Keyword        ::= 'using' | 'component' | 'layout' | 'namespace' | 'translation_context' | 'true' | 'false'
+                 | '_' | 'C_'
 Reserved       ::= 'import' | 'export' | 'property' | 'bind' | 'on' | 'signal' | 'if' | 'for' | 'template'
                  | 'in' | 'out' | 'self' | 'parent' | 'null'
 
@@ -143,7 +146,10 @@ Syntactic grammar:
 ```ebnf
 Document       ::= UsingDecl+ FileOption* Component+
 UsingDecl      ::= 'using' Ident Integer ';'
-FileOption     ::= 'translation_context' String ';'
+FileOption     ::= 'namespace' QualifiedName ';'
+                 | 'translation_context' String ';'
+QualifiedName  ::= NamePart ( '::' NamePart )*                  /* no leading '::' */
+NamePart       ::= Ident | TypeIdent
 
 Component      ::= 'component' TypeIdent ':' TypeIdent Body
 Object         ::= TypeIdent Ident? Body
@@ -183,34 +189,41 @@ add a schema for its own views and select it with an additional `using` declarat
 
 - **S1 Usings:** The first declaration is `using ngui <major>;`. The compiler rejects unknown major versions. Further
   `using` declarations load additional schemas.
-- **S2 Components:** A component declares a C++ type whose root is an instance of the base type after the colon.
+- **S2 File options:** Each file option appears at most once. `namespace` sets the C++ namespace of every component
+  in the file, written as in C++ but without a leading `::` (`namespace myapp::ui;`). Each part must be a valid C++
+  identifier and must not be a C++ keyword. Without the declaration, the namespace passed by the build applies (see
+  Tooling). If both exist, the declaration in the file wins, because the file is where a reader of the generated
+  names looks. If neither exists, compilation fails, so generated types never land in the global namespace.
+  `translation_context` sets the translation context (see Translations). Namespace and context are independent:
+  the namespace is a C++ scope, the context a key in the catalog.
+- **S3 Components:** A component declares a C++ type whose root is an instance of the base type after the colon.
   Properties in the component body apply to that root. A file may contain several components. A component may use
   another component of the same file as a child type. Cycles are an error.
-- **S3 Names:** An instance name must be unique within its component. Named instances become members of the generated
+- **S4 Names:** An instance name must be unique within its component. Named instances become members of the generated
   type and get their `Name` property set to the instance name, so scripting (ADR-082) and `ngui-hey` address them
   without extra code. Unnamed instances are created and owned by the view tree but not exposed.
-- **S4 Types and properties:** Every property is checked against the schema for existence and type. Setting a property
+- **S5 Types and properties:** Every property is checked against the schema for existence and type. Setting a property
   twice in the same block is an error. A type that accepts no children (for example `Button`) rejects objects in its
   body.
-- **S5 Layout:** A `layout` block holds the layout properties of the parent container, for example `row`, `column`,
+- **S6 Layout:** A `layout` block holds the layout properties of the parent container, for example `row`, `column`,
   `row_span` and `column_span` in a `Grid`. A layout block under a parent that defines no layout properties is an
   error. Spacing and insets are symbols (`insets: window`) that the compiler emits as the symbolic constants of
   ADR-062 (`layout::use_window_insets`, `layout::use_default_spacing` and so on). The compiler never turns them into
-  pixel values. An explicit `Dimension` such as `8px` is allowed where the
-  schema permits it and is emitted as is.
-- **S6 Messages:** A `FourCC` literal is a 32-bit what code (ADR-021). A symbol in a message property refers to a
+  pixel values. An explicit `Dimension` such as `8px` is allowed where the schema permits it and is emitted as is.
+- **S7 Messages:** A `FourCC` literal is a 32-bit what code (ADR-021). A symbol in a message property refers to a
   message constant declared in a schema. Message fields and explicit targets are not part of version 1, so controls
   use their default target.
-- **S7 Colors:** Color properties accept `ColorRole` symbols only. There are no color literals in version 1, because
+- **S8 Colors:** Color properties accept `ColorRole` symbols only. There are no color literals in version 1, because
   looks own the actual colors.
-- **S8 Diagnostics:** Errors carry `file:line:column` and, for unknown names, suggestions from the schema ("`TextField`
+- **S9 Diagnostics:** Errors carry `file:line:column` and, for unknown names, suggestions from the schema ("`TextField`
   has no property `lable`; did you mean `label`?").
 
 ### Translations
 
 - `_("text")` marks a translatable string in the file's context. `C_("context", "text")` sets an explicit context.
 - `translation_context "Name";` sets the context for the file. Without it, the context is the file stem
-  (`find_dialog`). The generated source file declares the context the way ADR-049 requires.
+  (`find_dialog`). The generated source file declares the context constant that ADR-049 requires inside the file's
+  namespace, so the macros in `setup()` find it.
 - A comment that starts with `TRANSLATORS:` directly above the property is the translator comment of that string.
 - The generated code uses the macros of `<libngui/locale/catalog.hpp>`: `LIBNGUI_TRANSLATE` for `_()`,
   `LIBNGUI_TRANSLATE_CONTEXT` for `C_()`, `LIBNGUI_TRANSLATE_COMMENT` when a translator comment is present and
@@ -222,8 +235,8 @@ add a schema for its own views and select it with an additional `using` declarat
 
 - One `.ngui` file produces one header and one source file in the build tree. Generated files start with a "generated
   by ngui_uic, do not edit" banner.
-- Each component produces a plain type in a namespace chosen by the build. It holds one member per named instance and
-  a `setup()` function that builds the view tree into an existing root object, for example a `Window` that the
+- Each component produces a plain type in the namespace of S2. It holds one member per named instance and a
+  `setup()` function that builds the view tree into an existing root object, for example a `Window` that the
   application constructs and owns. The application keeps its own `Window` subclass for message handling. The
   generated type never depends on application code.
 - `setup()` creates each view as a `std::unique_ptr` and hands it to the view tree (ADR-015). Members are non-owning
@@ -270,8 +283,9 @@ The parser builds a lossless syntax tree that keeps comments and whitespace, so 
 visual editor can write files back without losing content. The parser gets a fuzz target.
 
 CMake integration is a function exported with the package, `ngui_add_ui(<target> FILES <file>... NAMESPACE <ns>)`. It
-runs the compiler on the build host and adds the generated sources to the target. When cross-compiling, the build uses
-a host build of `ngui_uic`.
+runs the compiler on the build host and adds the generated sources to the target. `NAMESPACE` is the default for
+files without a `namespace` declaration and may be omitted when every file declares its own. When cross-compiling,
+the build uses a host build of `ngui_uic`.
 
 ### Placement
 
