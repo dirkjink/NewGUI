@@ -119,7 +119,7 @@ jobs:
 
       # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
-        if: always()
+        if: always() && env.VCPKG_ROOT != ''
         uses: ./.github/actions/save-vcpkg
 
       # The packages' code only, the Skia backend and the SDL3 platform

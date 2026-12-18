@@ -4,8 +4,12 @@
 
 # Saves vcpkg's binary cache if the job added packages to it, under the key
 # setup-vcpkg chose for this run (see there). Use it right after the step
-# that installs the packages (configuring), with `if: always()`, so that a
-# failing build or test keeps them too.
+# that installs the packages (configuring), with
+# `if: always() && env.VCPKG_ROOT != ''`: always, so that a failing build or
+# test keeps them too, but only once setup-vcpkg has run (it sets VCPKG_ROOT
+# first). A job whose checkout failed has no copy of this action, and
+# calling it would add a second, misleading error ("Can't find
+# 'action.yml'") to the real one.
 
 name: Save vcpkg packages
 description: The binary cache of vcpkg, if this job built packages
