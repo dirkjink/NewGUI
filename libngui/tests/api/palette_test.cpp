@@ -26,7 +26,7 @@ std::uint8_t byte(float value) {
 }
 
 TEST(PaletteTest, DefaultsAreHaikus) {
-  // What is tested: Some colors of Palette::get_default() and set().
+  // What is tested: Some colors of Palette::light() and set().
   // Success criteria: Panel background 216, control border 172, control
   // mark (27, 82, 140), failure (255, 65, 54); set() changes only its role.
   // Why it matters: The ported looks derive all their colors from the
@@ -34,7 +34,7 @@ TEST(PaletteTest, DefaultsAreHaikus) {
   // match Haiku's reference images.
   //
   // Given
-  const Palette& palette = Palette::get_default();
+  const Palette& palette = Palette::light();
   Palette changed = palette;
 
   // When

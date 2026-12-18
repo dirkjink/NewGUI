@@ -70,7 +70,7 @@ class CountingIterator : public gfx::ShapeIterator {
   void iterate_line_to(std::span<const gfx::Point> line) override {
     points += line.size();
   }
-  void iterate_bezier_to(std::span<const gfx::Point> curves) override {
+  void iterate_cubic_to(std::span<const gfx::Point> curves) override {
     LIBNGUI_FUZZ_CHECK(curves.size() % 3 == 0);
     points += curves.size();
   }
@@ -85,7 +85,7 @@ class CountingIterator : public gfx::ShapeIterator {
 
 LIBNGUI_FUZZ_TARGET(Shape) {
   // What is tested: A gfx::Shape built from arbitrary steps (move_to, line_to,
-  // bezier_to, arc_to with any radii, angle and flags, Close), with small
+  // cubic_to, arc_to with any radii, angle and flags, Close), with small
   // coordinates or with any float values (NaN and infinity included) as
   // the first byte says; its iteration, to_path() and bounds().
   // Success criteria: No crash or sanitizer report. The iterator hands
@@ -114,7 +114,7 @@ LIBNGUI_FUZZ_TARGET(Shape) {
       case 2: {
         const gfx::Point control1 = bytes.point(wild);
         const gfx::Point control2 = bytes.point(wild);
-        shape.bezier_to(control1, control2, bytes.point(wild));
+        shape.cubic_to(control1, control2, bytes.point(wild));
         others++;
         break;
       }

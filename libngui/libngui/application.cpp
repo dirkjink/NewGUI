@@ -796,7 +796,7 @@ void details::apply_color_scheme() {
     }
   }
   const look::Palette& base =
-      dark ? look::Palette::dark() : look::Palette::get_default();
+      dark ? look::Palette::dark() : look::Palette::light();
   look::Palette::set_current(accent.has_value() ? base.with_accent(*accent)
                                                 : base);
 }

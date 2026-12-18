@@ -53,7 +53,8 @@ class LIBNGUI_EXPORT CheckBox : public Control {
   /// \param label The label beside the box; empty for none.
   /// \param message The message it sends when the user changes the state; the
   /// check box owns it. nullptr for none.
-  CheckBox(std::string_view label, std::unique_ptr<Message> message = nullptr);
+  explicit CheckBox(std::string_view label,
+                    std::unique_ptr<Message> message = nullptr);
 
   /// The box and the label by the look.
   /// \param context The canvas, look and environment to draw with, valid for

@@ -72,7 +72,7 @@ class Drawing {
       : canvas_({0, 0, 200, 200}),
         context_{.canvas = canvas_,
                  .caps = caps_,
-                 .palette = look::Palette::get_default(),
+                 .palette = look::Palette::light(),
                  .text = text,
                  .scale = 1} {}
 
@@ -541,7 +541,7 @@ TEST(PortedLookPathsTest, EveryStateKeepsTheContentInsideTheRectangle) {
   //
   // Given
   const gfx::Color panel =
-      look::Palette::get_default().get(look::ColorRole::panel_background);
+      look::Palette::light().get(look::ColorRole::panel_background);
   const gfx::Color dark = gfx::Color::from_rgba8(40, 40, 48, 255);
 
   for (const auto& look : ported_looks()) {
@@ -580,7 +580,7 @@ TEST(PortedLookPathsTest, EverySetOfSidesKeepsTheContentInside) {
   //
   // Given
   const gfx::Color panel =
-      look::Palette::get_default().get(look::ColorRole::panel_background);
+      look::Palette::light().get(look::ColorRole::panel_background);
 
   for (const auto& look : ported_looks()) {
     for (std::uint8_t sides = 0; sides < 16; sides++) {
@@ -617,7 +617,7 @@ TEST(PortedLookPathsTest, FramesInsetOnlyTheSidesTheyDraw) {
   //
   // Given
   const gfx::Color panel =
-      look::Palette::get_default().get(look::ColorRole::panel_background);
+      look::Palette::light().get(look::ColorRole::panel_background);
   const auto haiku = look::create_haiku_look();
   const auto be = look::create_be_look();
   const std::vector<std::string> haiku_frames = {
@@ -688,7 +688,7 @@ TEST(PortedLookPathsTest, EmptyRectanglesDrawNothingButHaikusOpenFrames) {
   //
   // Given
   const gfx::Color panel =
-      look::Palette::get_default().get(look::ColorRole::panel_background);
+      look::Palette::light().get(look::ColorRole::panel_background);
   const std::vector<std::string> haiku_draws = {
       "draw_scroll_view_frame",
       "draw_scroll_view_frame none",
@@ -751,7 +751,7 @@ TEST(PortedLookPathsTest, ALongScrollBarThumbHasThreeKnobDots) {
   //
   // Given
   const gfx::Color panel =
-      look::Palette::get_default().get(look::ColorRole::panel_background);
+      look::Palette::light().get(look::ColorRole::panel_background);
   const auto ops_of = [&](const look::ControlLook& look, gfx::Rect rect,
                           layout::Orientation orientation) {
     Drawing drawing;
@@ -791,7 +791,7 @@ TEST(PortedLookPathsTest, HashMarksAppearOnlyWhereAsked) {
   //
   // Given
   const gfx::Color panel =
-      look::Palette::get_default().get(look::ColorRole::panel_background);
+      look::Palette::light().get(look::ColorRole::panel_background);
 
   for (const auto& look : ported_looks()) {
     for (const layout::Orientation orientation :
@@ -829,7 +829,7 @@ TEST(PortedLookPathsTest, AClickedCheckBoxShowsItsMarkHalfway) {
   //
   // Given
   const gfx::Color panel =
-      look::Palette::get_default().get(look::ColorRole::panel_background);
+      look::Palette::light().get(look::ColorRole::panel_background);
   const auto look = look::create_haiku_look();
   const auto mark_blue = [&](look::ControlStateFlags flags) {
     Drawing drawing;
@@ -868,7 +868,7 @@ TEST(PortedLookPathsTest, ABlendedFrameIsTranslucent) {
   //
   // Given
   const gfx::Color panel =
-      look::Palette::get_default().get(look::ColorRole::panel_background);
+      look::Palette::light().get(look::ColorRole::panel_background);
   const auto look = look::create_haiku_look();
   const auto lowest_alpha = [&](look::ControlStateFlags flags) {
     Drawing drawing;
@@ -909,7 +909,7 @@ TEST(PortedLookPathsTest, AnIconSitsBeforeTheLabelCenteredWithIt) {
   //
   // Given
   const gfx::Color panel =
-      look::Palette::get_default().get(look::ColorRole::panel_background);
+      look::Palette::light().get(look::ColorRole::panel_background);
   const gfx::Bitmap tall({0, 0, 20, 20}, gfx::ColorSpace::rgba32);
   const gfx::Bitmap small({0, 0, 4, 4}, gfx::ColorSpace::rgba32);
   const layout::Alignment left{.horizontal = layout::HorizontalAlignment::left,
@@ -964,7 +964,7 @@ TEST(PortedLookPathsTest, LargerFontsWidenHaikusPopUpIndicator) {
   //
   // Given
   const gfx::Color panel =
-      look::Palette::get_default().get(look::ColorRole::panel_background);
+      look::Palette::light().get(look::ColorRole::panel_background);
   const auto look = look::create_haiku_look();
   const auto label_end = [&](float size) {
     const SizedText text(size);

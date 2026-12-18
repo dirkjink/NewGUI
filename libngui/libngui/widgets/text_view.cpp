@@ -3703,7 +3703,7 @@ void TextView::initiate_drag() {
     gfx::Region region;
     get_text_region(sel_start_, sel_end_, &region);
     const gfx::Rect bounds = this->bounds();
-    gfx::Rect drag_rect = region.frame().to_rect();
+    gfx::Rect drag_rect = region.bounds().to_rect();
     drag_rect = bounds & drag_rect;
 
     this->drag_message(drag_message, drag_rect, drag_handler);

@@ -106,17 +106,17 @@ class PortedLook final : public ControlLook {
   [[nodiscard]] LookInfo info() const override { return info_; }
 
   [[nodiscard]] layout::Alignment default_label_alignment() const override {
-    return Look(no_text(), Palette::get_default()).default_label_alignment();
+    return Look(no_text(), Palette::light()).default_label_alignment();
   }
 
   [[nodiscard]] float default_label_spacing(
       const text::TextSystem& text) const override {
-    return Look(text, Palette::get_default()).default_label_spacing();
+    return Look(text, Palette::light()).default_label_spacing();
   }
 
   [[nodiscard]] float default_item_spacing(
       const text::TextSystem& text) const override {
-    return Look(text, Palette::get_default()).default_item_spacing();
+    return Look(text, Palette::light()).default_item_spacing();
   }
 
   void draw_button_frame(DrawContext& context, gfx::Rect& rect,
@@ -551,7 +551,7 @@ class PortedLook final : public ControlLook {
                                     FrameType frame_type,
                                     ControlStateFlags flags) const override {
     Insets insets{};
-    Look(text, Palette::get_default())
+    Look(text, Palette::light())
         .get_frame_insets(frame_type, flags, insets.left, insets.top,
                           insets.right, insets.bottom);
     return insets;
@@ -561,7 +561,7 @@ class PortedLook final : public ControlLook {
       const text::TextSystem& text, BackgroundType background_type,
       ControlStateFlags flags) const override {
     Insets insets{};
-    Look(text, Palette::get_default())
+    Look(text, Palette::light())
         .get_background_insets(background_type, flags, insets.left, insets.top,
                                insets.right, insets.bottom);
     return insets;
@@ -649,7 +649,7 @@ class PortedLook final : public ControlLook {
     // ComposeSpacing(B_USE_CORNER_SPACING) = ceilf(default_item_spacing()
     // * 1.272f).
     const float item_spacing =
-        Look(text, Palette::get_default()).default_item_spacing();
+        Look(text, Palette::light()).default_item_spacing();
     return std::max(std::ceil(item_spacing * 1.272F), 14.0F);
   }
 

@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <expected>
@@ -85,7 +86,7 @@ bool has_too_many_svg_elements(std::string_view text) {
 
 // \a icon read by lunasvg, with a finite, positive size; bad_data otherwise.
 std::expected<std::unique_ptr<lunasvg::Document>, Error> load(
-    std::span<const std::uint8_t> icon) {
+    std::span<const std::byte> icon) {
   if (icon.empty()) {
     return failure(ErrorCode::bad_data, "no SVG");
   }
@@ -274,7 +275,7 @@ void copy_from_linear(const lunasvg::Bitmap& canvas, gfx::Bitmap& result,
 }  // namespace
 
 std::expected<void, Error> LunaSvgRenderer::render(
-    std::span<const std::uint8_t> icon, gfx::Bitmap& result) const {
+    std::span<const std::byte> icon, gfx::Bitmap& result) const {
   if (!result.is_valid() || result.color_space() != gfx::ColorSpace::rgba32) {
     return failure(ErrorCode::invalid_argument,
                    "the bitmap is not a valid RGBA32 one");
@@ -339,7 +340,7 @@ std::expected<void, Error> LunaSvgRenderer::render(
 }
 
 std::expected<gfx::Size, Error> LunaSvgRenderer::intrinsic_size(
-    std::span<const std::uint8_t> icon) const {
+    std::span<const std::byte> icon) const {
   const auto document = load(icon);
   if (!document.has_value()) {
     return std::unexpected(document.error());
@@ -348,7 +349,7 @@ std::expected<gfx::Size, Error> LunaSvgRenderer::intrinsic_size(
 }
 
 std::expected<std::optional<gfx::Point>, Error> LunaSvgRenderer::circle_center(
-    std::span<const std::uint8_t> icon, std::string_view id,
+    std::span<const std::byte> icon, std::string_view id,
     gfx::Size size) const {
   // the size of a bitmap render() could draw into: whole pixels as int
   if (!(size.w >= 1) || !(size.h >= 1) || !(size.w < 2147483648.0F) ||

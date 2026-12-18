@@ -907,7 +907,7 @@ bool ColumnListView::swap_rows(std::int32_t index1, std::int32_t index2,
   return true;
 }
 
-void ColumnListView::clear() {
+void ColumnListView::make_empty() {
   const bool had_selection = next_selected() != nullptr;
   row_view_->forget_row(nullptr);
   focus_row_ = nullptr;

@@ -48,7 +48,7 @@ std::string name(const text::Font& font) {
 std::vector<std::string> runs_text(const widgets::TextView& view,
                                    std::int32_t start, std::int32_t end) {
   const gfx::Color text =
-      look::Palette::get_default().get(look::ColorRole::document_text);
+      look::Palette::light().get(look::ColorRole::document_text);
   std::vector<std::string> runs;
   for (const widgets::TextRun& run : view.run_array(start, end)) {
     runs.push_back(std::to_string(run.offset) + " " + name(run.font) + " " +

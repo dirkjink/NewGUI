@@ -256,12 +256,12 @@ class LIBNGUI_EXPORT Op {
   /// draw_glyph_run: the source text, may be empty.
   /// \return The UTF-8 text the glyphs were shaped from, valid while the list
   /// lives; empty if none was recorded.
-  [[nodiscard]] std::u8string_view text() const;
+  [[nodiscard]] std::string_view text() const;
 
  private:
   friend class DisplayList;
 
-  Op(const std::byte* header);
+  explicit Op(const std::byte* header);
 
   const std::byte* header_;
 };
@@ -310,7 +310,7 @@ class LIBNGUI_EXPORT DisplayList {
    private:
     friend class DisplayList;
 
-    Iterator(const std::byte* position);
+    explicit Iterator(const std::byte* position);
 
     const std::byte* position_ = nullptr;
   };

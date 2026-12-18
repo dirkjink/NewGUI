@@ -163,11 +163,11 @@ class Editing {
     run([this, &dump](widgets::TextView& view) {
       view.set_view_color(gfx::Color{1, 1, 1, 1});
       const gfx::extension::Caps caps;
-      dump = gfx::dump_text(
-          *view.record_tree({.caps = caps,
-                             .palette = look::Palette::get_default(),
-                             .text = text_,
-                             .scale = 1}));
+      dump =
+          gfx::dump_text(*view.record_tree({.caps = caps,
+                                            .palette = look::Palette::light(),
+                                            .text = text_,
+                                            .scale = 1}));
     });
     return dump;
   }
@@ -582,11 +582,11 @@ TEST(TextViewKeysTest, ADragShowsWhereTheTextWouldGo) {
       [&editing, &dump](widgets::TextView& view) {
         view.set_view_color(gfx::Color{1, 1, 1, 1});
         const gfx::extension::Caps caps;
-        dump = gfx::dump_text(
-            *view.record_tree({.caps = caps,
-                               .palette = look::Palette::get_default(),
-                               .text = editing.text(),
-                               .scale = 1}));
+        dump =
+            gfx::dump_text(*view.record_tree({.caps = caps,
+                                              .palette = look::Palette::light(),
+                                              .text = editing.text(),
+                                              .scale = 1}));
       },
       "other");
   editing.mouse(msg_mouse_up, other_at(0), 0);
@@ -756,14 +756,14 @@ TEST(TextViewKeysTest, ScrollBarsFollowTheText) {
 
   // When
   view->set_text(lines);
-  float vertical_min = -1;
-  float vertical_max = -1;
-  view->scroll_bar(layout::Orientation::vertical)
-      ->get_range(&vertical_min, &vertical_max);
-  float horizontal_min = -1;
-  float horizontal_max = -1;
-  view->scroll_bar(layout::Orientation::horizontal)
-      ->get_range(&horizontal_min, &horizontal_max);
+  const float vertical_min =
+      view->scroll_bar(layout::Orientation::vertical)->range().min;
+  const float vertical_max =
+      view->scroll_bar(layout::Orientation::vertical)->range().max;
+  const float horizontal_min =
+      view->scroll_bar(layout::Orientation::horizontal)->range().min;
+  const float horizontal_max =
+      view->scroll_bar(layout::Orientation::horizontal)->range().max;
   const float vertical_proportion =
       view->scroll_bar(layout::Orientation::vertical)->proportion();
   const float horizontal_proportion =

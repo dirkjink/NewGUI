@@ -21,6 +21,7 @@
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
+#include <libngui/widgets/range.hpp>
 #include <libngui/widgets/slider.hpp>
 
 #include <cstdint>
@@ -337,7 +338,7 @@ TEST(SliderTest, KeysMouseAndPositionsAtTheEdges) {
   //   hidden and empty; Home, End, "a"; key up after a change and again;
   //   set_position() -1, 2; a press outside the bar while disabled, then
   //   enabled, a move and a release; a move and a release without a press;
-  //   a vertical slider dragged beyond both ends; set_limits() 10 to 5 and
+  //   a vertical slider dragged beyond both ends; set_range() 10 to 5 and
   //   20 to 30; equal limits.
   // Success criteria: Disabled, hidden or empty keys change nothing; Home
   //   goes to 0 and End to 100 with a modification each; other keys are
@@ -402,17 +403,16 @@ TEST(SliderTest, KeysMouseAndPositionsAtTheEdges) {
   const std::int32_t upright_top = upright.value();
   upright.mouse_up({20, -300});
 #ifdef NDEBUG
-  slider.set_limits(10, 5);
+  slider.set_range(10, 5);
 #else
-  EXPECT_DEATH(slider.set_limits(10, 5), "minimum above the maximum");
+  EXPECT_DEATH(slider.set_range(10, 5), "minimum above the maximum");
 #endif
-  std::int32_t min = -1;
-  std::int32_t max = -1;
-  slider.get_limits(&min, &max);
+  const std::int32_t min = slider.range().min;
+  const std::int32_t max = slider.range().max;
   slider.set_value(25);
-  slider.set_limits(20, 30);
+  slider.set_range(20, 30);
   const std::int32_t narrowed = slider.value();
-  slider.set_limits(30, 30);
+  slider.set_range(30, 30);
   const float equal_position = slider.position();
   text::TextSystem::set_default(nullptr);
 
@@ -526,7 +526,7 @@ TEST(SliderTest, TheConstructorsSwapReversedLimits) {
   // Success criteria: Each slider has the limits 0 and 100 and the value
   //   0; the press gives 50.
   // Why it matters: The constructors stored reversed limits that
-  //   set_limits() refuses, and the mouse then called std::clamp() with
+  //   set_range() refuses, and the mouse then called std::clamp() with
   //   its lower bound above the upper one (undefined behavior; API
   //   consistency analysis of 2026-12-16, finding 3).
   //
@@ -544,10 +544,8 @@ TEST(SliderTest, TheConstructorsSwapReversedLimits) {
   for (const widgets::Slider* slider :
        {static_cast<const widgets::Slider*>(&framed),
         static_cast<const widgets::Slider*>(&upright), &layouted}) {
-    std::int32_t min = -1;
-    std::int32_t max = -1;
-    slider->get_limits(&min, &max);
-    limits.insert(limits.end(), {min, max, slider->value()});
+    const widgets::Range<std::int32_t> range = slider->range();
+    limits.insert(limits.end(), {range.min, range.max, slider->value()});
   }
   framed.mouse_down({99.5F, 5});
   const std::int32_t pressed = framed.value();

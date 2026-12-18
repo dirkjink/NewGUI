@@ -326,9 +326,10 @@ void Alert::create_type_icon() {
       ->set_bitmap(std::move(icon), name);
 }
 
-void Alert::set_text(std::string_view text) const {
-  text_view()->set_text(text);
-}
+// The text is the alert's state, though the text view holds it: a const
+// alert does not change its text (API consistency finding 82).
+// NOLINTNEXTLINE(readability-make-member-function-const)
+void Alert::set_text(std::string_view text) { text_view()->set_text(text); }
 
 void Alert::set_button_spacing(ButtonSpacing spacing) {
   button_spacing_ = spacing;

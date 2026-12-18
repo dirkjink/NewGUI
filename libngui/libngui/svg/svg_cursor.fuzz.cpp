@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
+#include <span>
 
 #include <libngui/cursor.hpp>
 #include <libngui/error.hpp>
@@ -44,7 +45,7 @@ LIBNGUI_FUZZ_TARGET(SvgCursor) {
     Installed& operator=(Installed&&) = delete;
   } installed;
   const float scale = 0.25F * static_cast<float>(1 + (data[0] % 16));
-  const auto svg = data.subspan(1);
+  const auto svg = std::as_bytes(data.subspan(1));
 
   const std::expected<Cursor, Error> cursor = Cursor::from_svg(svg, scale);
   if (cursor.has_value()) {

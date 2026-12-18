@@ -949,9 +949,8 @@ TEST(ListViewTest, TheScrollBarCoversAllItems) {
   list.make_focus(true);
   widgets::ScrollBar* bar = scroll.scroll_bar(layout::Orientation::vertical);
   ASSERT_NE(bar, nullptr);
-  float min = -1;
-  float max = -1;
-  bar->get_range(&min, &max);
+  const float min = bar->range().min;
+  const float max = bar->range().max;
   float small_step = -1;
   float large_step = -1;
   bar->get_steps(&small_step, &large_step);
@@ -1097,7 +1096,7 @@ TEST(ListViewTest, ChangesOutsideTheListAreRefused) {
 TEST(ListViewTest, TheTypeAndTheExceptedRangeLimitTheSelection) {
   // What is tested: A multiple selection list of six items outside a window
   //   with items 1 to 4 selected: deselect_except(2, 3); then the list made
-  //   a single selection list; list_type() before and after; a plain item
+  //   a single selection list; selection_mode() before and after; a plain item
   //   measured by ListItem::update() in a list in a window, with a string
   //   item after it; the list's
   //   get_preferred_size() with one place at a time.
@@ -1125,11 +1124,11 @@ TEST(ListViewTest, TheTypeAndTheExceptedRangeLimitTheSelection) {
   const PlainItem& plain = *owned;
 
   // When
-  const widgets::ListViewType before = list.list_type();
+  const widgets::ListViewType before = list.selection_mode();
   list.deselect_except(2, 3);
   const std::vector<std::int32_t> excepted = selection(list);
-  list.set_list_type(widgets::ListViewType::single_selection);
-  const widgets::ListViewType after = list.list_type();
+  list.set_selection_mode(widgets::ListViewType::single_selection);
+  const widgets::ListViewType after = list.selection_mode();
   in_window->add_item(std::move(owned));
   in_window->add_item(std::make_unique<widgets::StringItem>("x"));
   float width = -1;
@@ -1349,21 +1348,19 @@ TEST(ListViewTest, DisabledItemsAreDrawnFainter) {
   const auto brightness = [](const gfx::Color& color) {
     return color.r + color.g + color.b;
   };
-  float max_before = -1;
-  scroll.scroll_bar(layout::Orientation::vertical)
-      ->get_range(nullptr, &max_before);
+  const float max_before =
+      scroll.scroll_bar(layout::Orientation::vertical)->range().max;
 
   // When
-  draw(look::Palette::get_default());
+  draw(look::Palette::light());
   const float light_on = brightness(on.color);
   const float light_off = brightness(off.color);
   draw(look::Palette::dark());
   const float dark_on = brightness(on.color);
   const float dark_off = brightness(off.color);
   (void)list.replace_item(1, std::make_unique<PlainItem>());
-  float max_after = -1;
-  scroll.scroll_bar(layout::Orientation::vertical)
-      ->get_range(nullptr, &max_after);
+  const float max_after =
+      scroll.scroll_bar(layout::Orientation::vertical)->range().max;
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -1888,8 +1885,7 @@ TEST(ListViewTest, AHorizontalBarCoversTheWidestItem) {
           true)));
   widgets::ScrollBar* bar = scroll.scroll_bar(layout::Orientation::horizontal);
   const auto range = [bar] {
-    float max = -1;
-    bar->get_range(nullptr, &max);
+    const float max = bar->range().max;
     return max;
   };
   list.set_resizing_mode(follow_all);

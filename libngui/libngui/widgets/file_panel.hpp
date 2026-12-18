@@ -94,11 +94,12 @@ class LIBNGUI_EXPORT FilePanel {
   /// the default.
   /// \param modal Whether the dialog is modal to the calling window.
   /// \param hide_when_done Kept for Haiku's API (set_hide_when_done()).
-  FilePanel(FilePanelMode mode = FilePanelMode::open, Messenger target = {},
-            std::string_view directory = {}, NodeFlavors node_flavors = {},
-            bool allow_multiple_selection = true,
-            std::unique_ptr<Message> message = nullptr, bool modal = false,
-            bool hide_when_done = true);
+  explicit FilePanel(FilePanelMode mode = FilePanelMode::open,
+                     Messenger target = {}, std::string_view directory = {},
+                     NodeFlavors node_flavors = {},
+                     bool allow_multiple_selection = true,
+                     std::unique_ptr<Message> message = nullptr,
+                     bool modal = false, bool hide_when_done = true);
   /// Destroys it; a dialog still showing still answers its target.
   ~FilePanel();
 

@@ -85,7 +85,7 @@ inline Rect Region::frame() const {
   if (region_.is_empty()) {
     return {};
   }
-  const gfx::IntRect frame = region_.frame();
+  const gfx::IntRect frame = region_.bounds();
   return {static_cast<float>(frame.x0), static_cast<float>(frame.y0),
           static_cast<float>(frame.x1 - 1), static_cast<float>(frame.y1 - 1)};
 }

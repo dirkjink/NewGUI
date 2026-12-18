@@ -614,12 +614,8 @@ TEST(ScrollViewTest, InALayoutItSetsUpItsBars) {
       scroll_view->scroll_bar(layout::Orientation::vertical);
   EXPECT_EQ(horizontal->frame(), (gfx::Rect{1, 84, 185, 99}));
   EXPECT_EQ(vertical->frame(), (gfx::Rect{184, 1, 199, 85}));
-  float min0 = -1;
-  float max0 = -1;
-  horizontal->get_range(&min0, &max0);
-  EXPECT_FLOAT_EQ(max0, 200);
-  vertical->get_range(&min0, &max0);
-  EXPECT_FLOAT_EQ(max0, 200);
+  EXPECT_FLOAT_EQ(horizontal->range().max, 200);
+  EXPECT_FLOAT_EQ(vertical->range().max, 200);
   EXPECT_FLOAT_EQ(horizontal->proportion(), 199.0F / 399.0F);
   EXPECT_FLOAT_EQ(vertical->proportion(), 99.0F / 299.0F);
   float small = 0;

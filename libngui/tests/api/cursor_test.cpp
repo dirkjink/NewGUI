@@ -91,9 +91,9 @@ TEST(CursorTest, CursorsAreValues) {
   const Cursor copy = i_beam;
   const Cursor from_bitmap(bitmap, {5, -3});
   const Cursor from_invalid(invalid, {0, 0});
-  const Cursor from_r5{std::span<const std::uint8_t>(r5)};
-  const Cursor from_deep{std::span<const std::uint8_t>(deep)};
-  const Cursor from_short{std::span<const std::uint8_t>(r5).first(60)};
+  const Cursor from_r5{std::as_bytes(std::span(r5))};
+  const Cursor from_deep{std::as_bytes(std::span(deep))};
+  const Cursor from_short{std::as_bytes(std::span(r5)).first(60)};
 
   // Then
   EXPECT_EQ(copy, i_beam);
@@ -296,7 +296,7 @@ TEST(CursorTest, TheViewUnderTheMouseChoosesTheCursor) {
   EXPECT_EQ(app.shown(), system(StandardCursor::progress));
   // API consistency finding 60: an invalid cursor is refused, not ignored
   const auto refused =
-      Application::set_cursor(Cursor(std::span<const std::uint8_t>{}));
+      Application::set_cursor(Cursor(std::span<const std::byte>{}));
   ASSERT_FALSE(refused.has_value());
   EXPECT_EQ(refused.error().code, ErrorCode::invalid_argument);
   EXPECT_EQ(app.shown(), system(StandardCursor::progress));

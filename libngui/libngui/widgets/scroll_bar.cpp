@@ -61,6 +61,7 @@
 #include <libngui/messenger.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/range.hpp>
 #include <libngui/window.hpp>
 
 #include <libngui/compat/private/compat_view.hpp>
@@ -269,9 +270,10 @@ class ScrollBar::Private {
 //	#pragma mark - ScrollBar
 
 ScrollBar::ScrollBar(gfx::Rect frame, std::string_view name, View* target,
-                     float min, float max, layout::Orientation direction)
+                     float min, float max, layout::Orientation direction,
+                     std::optional<ResizingMode> resizing_mode, ViewFlags flags)
     : View(frame, name, follow_left_top,
-           ViewFlag::will_draw | ViewFlag::full_update_on_resize |
+           flags | ViewFlag::will_draw | ViewFlag::full_update_on_resize |
                ViewFlag::frame_events),
       min_(min),
       max_(max),
@@ -290,17 +292,17 @@ ScrollBar::ScrollBar(gfx::Rect frame, std::string_view name, View* target,
   update_thumb_frame();
   update_arrow_buttons();
 
-  set_resizing_mode(
+  set_resizing_mode(resizing_mode.value_or(
       direction == layout::Orientation::vertical
           ? ResizingMode{.horizontal = HorizontalFollow::right,
                          .vertical = VerticalFollow::top_bottom}
           : ResizingMode{.horizontal = HorizontalFollow::left_right,
-                         .vertical = VerticalFollow::bottom});
+                         .vertical = VerticalFollow::bottom}));
 }
 
 ScrollBar::ScrollBar(std::string_view name, View* target, float min, float max,
-                     layout::Orientation direction)
-    : View(name, ViewFlag::will_draw | ViewFlag::full_update_on_resize |
+                     layout::Orientation direction, ViewFlags flags)
+    : View(name, flags | ViewFlag::will_draw | ViewFlag::full_update_on_resize |
                      ViewFlag::frame_events),
       min_(min),
       max_(max),
@@ -799,15 +801,7 @@ void ScrollBar::set_range(float min, float max) {
   }
 }
 
-void ScrollBar::get_range(float* min, float* max) const {
-  if (min != nullptr) {
-    *min = min_;
-  }
-
-  if (max != nullptr) {
-    *max = max_;
-  }
-}
+Range<float> ScrollBar::range() const { return {.min = min_, .max = max_}; }
 
 void ScrollBar::set_steps(float small_step, float large_step) {
   // Under R5, steps can be set only after being attached to a window,
@@ -1311,15 +1305,13 @@ void ScrollBar::get_accessible_info(accessibility::AccessibleInfo* info) const {
     return;
   }
   info->role = accessibility::AccessibleRole::scroll_bar;
-  float minimum = 0;
-  float maximum = 0;
-  get_range(&minimum, &maximum);
+  const Range<float> limits = range();
   float small = 0;
   float large = 0;
   get_steps(&small, &large);
   info->numeric_value = value();
-  info->minimum = minimum;
-  info->maximum = maximum;
+  info->minimum = limits.min;
+  info->maximum = limits.max;
   info->step = small;
   info->actions |= accessibility::AccessibleAction::increment |
                    accessibility::AccessibleAction::decrement;

@@ -38,7 +38,7 @@ class RemoteServer;
 /// Which colors the application shows (Haiku's light or dark ui colors).
 enum class ColorScheme : std::uint8_t {
   system,  ///< As the user chose for the system (light without a choice).
-  light,   ///< Haiku's light colors (Palette::get_default()).
+  light,   ///< Haiku's light colors (Palette::light()).
   dark     ///< Haiku's dark colors (Palette::dark()).
 };
 
@@ -134,7 +134,8 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// \param argc The number of entries in \a argv.
   /// \param argv The program name, then the arguments, which go to
   /// argv_received(); may be nullptr. Copied; null entries are skipped.
-  Application(std::string_view signature, int argc = 0, char** argv = nullptr);
+  explicit Application(std::string_view signature, int argc = 0,
+                       char** argv = nullptr);
   /// Ends app_messenger().
   ~Application() override;
   Application(const Application&) = delete;

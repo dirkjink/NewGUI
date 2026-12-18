@@ -31,13 +31,13 @@ TEST(PathTest, ContoursAreBuiltAsInSkia) {
   // What is tested: A path of two move_to() in a row, a line_to(), a
   // cubic_to() and close(); then a line_to() after close() and a second
   // close(); a path whose first step is line_to(); clear(); the fill rule;
-  // translate() and the bounds.
+  // offset_by() and the bounds.
   // Success criteria: The second move_to() replaces the first; a line_to()
   // after close() starts a new contour where the last one started (Skia's
   // injected moveTo), as a line_to() of an empty path does at (0, 0); a
   // second close() adds nothing. The verbs and their points (one, three or
   // none) follow in order. Bounds cover all points, control points
-  // included; translate() moves them all. clear() keeps the fill rule.
+  // included; offset_by() moves them all. clear() keeps the fill rule.
   // Why it matters: Shape and the DisplayList rely on one shape of
   // contours; backends get no surprises.
   //
@@ -58,7 +58,7 @@ TEST(PathTest, ContoursAreBuiltAsInSkia) {
   path.set_fill_rule(FillRule::even_odd);
   const Rect bounds = path.bounds();
   Path moved = path;
-  moved.translate(10, -2);
+  moved.offset_by(10, -2);
 
   // Then
   using V = PathVerb;
@@ -84,7 +84,7 @@ TEST(PathTest, ContoursAreBuiltAsInSkia) {
   EXPECT_FALSE(Path::is_valid_sequence(unknown, 1));
   path.clear();
   EXPECT_TRUE(path.is_empty());
-  EXPECT_EQ(path.rule(), FillRule::even_odd);
+  EXPECT_EQ(path.fill_rule(), FillRule::even_odd);
   EXPECT_EQ(path.bounds(), (Rect{0, 0, 0, 0}));
 }
 
@@ -247,13 +247,13 @@ TEST(PathTest, PathsAreRecordedSerializedAndDumped) {
   EXPECT_EQ(ops[0].as<PathRecord>().fill_rule, 1);
   EXPECT_EQ(ops[1].as<PathRecord>().fill_rule, 0);
   Path expected = path;
-  expected.translate(10, 20);
+  expected.offset_by(10, 20);
   EXPECT_EQ(ops[0].to_path().points().size(), expected.points().size());
   EXPECT_EQ(
       std::vector<Point>(ops[0].path_points().begin(),
                          ops[0].path_points().end()),
       std::vector<Point>(expected.points().begin(), expected.points().end()));
-  EXPECT_EQ(ops[0].to_path().rule(), FillRule::even_odd);
+  EXPECT_EQ(ops[0].to_path().fill_rule(), FillRule::even_odd);
   ASSERT_TRUE(restored.has_value());
   EXPECT_EQ((*restored)->serialize(), bytes);
   EXPECT_NE(

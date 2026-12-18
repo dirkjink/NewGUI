@@ -53,7 +53,7 @@ TEST(ShapeEdgesTest, AnIteratorMayIgnoreWhatItDoesNotNeed) {
   Shape shape;
   shape.move_to({0, 0});
   shape.line_to({10, 0});
-  shape.bezier_to({10, 5}, {5, 10}, {0, 10});
+  shape.cubic_to({10, 5}, {5, 10}, {0, 10});
   shape.arc_to(5, 5, 0, false, true, {0, 0});
   shape.close();
   shape.move_to({20, 20});

@@ -41,7 +41,7 @@ class RecordingIterator : public gfx::ShapeIterator {
     calls.push_back(call);
   }
 
-  void iterate_bezier_to(std::span<const gfx::Point> points) override {
+  void iterate_cubic_to(std::span<const gfx::Point> points) override {
     std::string call = "C";
     for (const gfx::Point& point : points) {
       call += text(point);
@@ -78,12 +78,12 @@ std::vector<gfx::Point> flattened(const gfx::Path& path) {
 
 TEST(ShapeTest, StepsAreGroupedAsInHaiku) {
   // What is tested: A shape built with move_to(), three line_to(), two
-  // bezier_to() (one from an array), close(), a second close(), two arc_to(),
+  // cubic_to() (one from an array), close(), a second close(), two arc_to(),
   // move_to() twice and line_to(); its iteration; current_position(); copies,
   // add_shape(), move_from() and Clear().
   // Success criteria: Haiku's grouping: the lines after a move_to() come in
   // one iterate_line_to() of three points, the two curves in one
-  // iterate_bezier_to() of six; the second close() is dropped; each arc is
+  // iterate_cubic_to() of six; the second close() is dropped; each arc is
   // its own iterate_arc_to() with its radii, angle and flags; a move_to()
   // right after a move_to() replaces it. The current position is the last
   // point. A copy is equal; add_shape() appends; move_from() empties the
@@ -100,8 +100,8 @@ TEST(ShapeTest, StepsAreGroupedAsInHaiku) {
   shape.line_to({10, 0});
   shape.line_to({10, 10});
   shape.line_to({0, 10});
-  shape.bezier_to({20, 0}, {30, 10}, {20, 20});
-  shape.bezier_to(curve);
+  shape.cubic_to({20, 0}, {30, 10}, {20, 20});
+  shape.cubic_to(curve);
   shape.close();
   shape.close();
   shape.arc_to(5, 6, 1, true, false, {60, 0});
@@ -153,7 +153,7 @@ TEST(ShapeTest, AShapeCanBeAddedToItself) {
   shape.move_to({0, 0});
   shape.line_to({10, 0});
   shape.line_to({10, 10});
-  shape.bezier_to({20, 0}, {30, 10}, {20, 20});
+  shape.cubic_to({20, 0}, {30, 10}, {20, 20});
   gfx::Shape expected(shape);
   const gfx::Shape copy(shape);
   expected.add_shape(copy);
@@ -267,7 +267,7 @@ TEST(PolygonTest, PointsFrameMappingAndPath) {
   // When
   polygon.add_points(fourth);
   polygon.add_points({});
-  const gfx::Rect frame = polygon.frame();
+  const gfx::Rect frame = polygon.bounds();
   gfx::Polygon mapped = polygon;
   mapped.map_to({0, 0, 10, 10}, {100, 50, 120, 60});
   gfx::Polygon flat = polygon;
@@ -281,13 +281,13 @@ TEST(PolygonTest, PointsFrameMappingAndPath) {
   EXPECT_EQ(polygon.points()[3], (gfx::Point{0, 10}));
   EXPECT_EQ(frame, (gfx::Rect{0, 0, 10, 10}));
   EXPECT_EQ(mapped.points()[2], (gfx::Point{120, 60}));
-  EXPECT_EQ(mapped.frame(), (gfx::Rect{100, 50, 120, 60}));
+  EXPECT_EQ(mapped.bounds(), (gfx::Rect{100, 50, 120, 60}));
   EXPECT_EQ(flat.points()[2], (gfx::Point{10, 30}));
   EXPECT_EQ(closed.verbs().back(), gfx::PathVerb::close);
   EXPECT_EQ(closed.points().size(), 4U);
   EXPECT_EQ(open.verbs().back(), gfx::PathVerb::line);
   EXPECT_TRUE(single.to_path().is_empty());
-  EXPECT_EQ(gfx::Polygon().frame(), (gfx::Rect{0, 0, 0, 0}));
+  EXPECT_EQ(gfx::Polygon().bounds(), (gfx::Rect{0, 0, 0, 0}));
   EXPECT_EQ(gfx::Polygon(three), gfx::Polygon(three));
 }
 

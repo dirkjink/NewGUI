@@ -43,8 +43,9 @@ class LIBNGUI_EXPORT SplitView : public View {
   /// \param spacing The space on both sides of a splitter, in logical pixels or
   /// a
   /// spacing constant; the look's default spacing by default.
-  SplitView(layout::Orientation orientation = layout::Orientation::horizontal,
-            float spacing = use_default_spacing);
+  explicit SplitView(
+      layout::Orientation orientation = layout::Orientation::horizontal,
+      float spacing = use_default_spacing);
 
   /// The insets (pixels or spacing constants).
   /// \param left The left inset, in logical pixels or a spacing constant.

@@ -24,7 +24,7 @@ class LIBNGUI_EXPORT CardView : public View {
  public:
   /// A card view called \a name.
   /// \param name The view's name; may be empty.
-  CardView(std::string_view name = "");
+  explicit CardView(std::string_view name = "");
 
   /// Takes only a CardLayout; nullptr for others.
   /// \param layout The new layout; anything but a CardLayout (nullptr included)

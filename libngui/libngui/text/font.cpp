@@ -428,7 +428,7 @@ std::vector<std::unique_ptr<gfx::Shape>> Font::get_glyph_shapes(
           shape->line_to(points[point++]);
           break;
         case gfx::PathVerb::cubic:
-          shape->bezier_to(points[point], points[point + 1], points[point + 2]);
+          shape->cubic_to(points[point], points[point + 1], points[point + 2]);
           point += 3;
           break;
         case gfx::PathVerb::close:
@@ -489,9 +489,9 @@ bool Font::includes_block(char32_t start, char32_t end) const {
 }
 
 std::expected<void, Error> Font::load_font(const std::filesystem::path& file,
-                                           std::uint32_t index) {
+                                           std::uint32_t face_index) {
   const std::expected<FontFamilyStyle, Error> added =
-      TextSystem::get_default().add_font(file, index);
+      TextSystem::get_default().add_font(file, face_index);
   if (!added) {
     return std::unexpected(added.error());
   }
@@ -501,9 +501,9 @@ std::expected<void, Error> Font::load_font(const std::filesystem::path& file,
 }
 
 std::expected<void, Error> Font::load_font(std::span<const std::byte> data,
-                                           std::uint32_t index) {
+                                           std::uint32_t face_index) {
   const std::expected<FontFamilyStyle, Error> added =
-      TextSystem::get_default().add_font(data, index);
+      TextSystem::get_default().add_font(data, face_index);
   if (!added) {
     return std::unexpected(added.error());
   }

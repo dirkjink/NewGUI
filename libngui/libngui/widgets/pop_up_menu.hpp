@@ -73,9 +73,9 @@ class LIBNGUI_EXPORT PopUpMenu : public Menu {
   /// \param label_from_marked Whether the superitem shows the marked item's
   /// label.
   /// \param layout How the items are arranged.
-  PopUpMenu(std::string_view name, bool radio_mode = true,
-            bool label_from_marked = true,
-            MenuLayout layout = MenuLayout::in_column);
+  explicit PopUpMenu(std::string_view name, bool radio_mode = true,
+                     bool label_from_marked = true,
+                     MenuLayout layout = MenuLayout::in_column);
   /// Closes it first if it is open.
   ~PopUpMenu() override;
   PopUpMenu(const PopUpMenu&) = delete;

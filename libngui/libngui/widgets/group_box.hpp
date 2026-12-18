@@ -39,22 +39,24 @@ class LIBNGUI_EXPORT GroupBox : public View {
   /// \param flags What it asks of its window; will_draw and frame_events are
   /// always added.
   /// \param border The border style.
-  GroupBox(gfx::Rect frame, std::string_view name = {},
-           ResizingMode resizing_mode = follow_left_top,
-           ViewFlags flags = ViewFlag::will_draw | ViewFlag::frame_events |
-                             ViewFlag::navigable_jump,
-           BorderStyle border = BorderStyle::fancy);
+  explicit GroupBox(gfx::Rect frame, std::string_view name = {},
+                    ResizingMode resizing_mode = follow_left_top,
+                    ViewFlags flags = ViewFlag::will_draw |
+                                      ViewFlag::frame_events |
+                                      ViewFlag::navigable_jump,
+                    BorderStyle border = BorderStyle::fancy);
   /// A box for a layout around \a child.
   /// \param name Its name, as find_view() and scripting look it up.
   /// \param flags What it asks of its window; will_draw and frame_events are
   /// always added.
   /// \param border The border style.
   /// \param child The view inside the box, taken over; nullptr for none.
-  GroupBox(std::string_view name,
-           ViewFlags flags = ViewFlag::will_draw | ViewFlag::frame_events |
-                             ViewFlag::navigable_jump,
-           BorderStyle border = BorderStyle::fancy,
-           std::unique_ptr<View> child = nullptr);
+  explicit GroupBox(std::string_view name,
+                    ViewFlags flags = ViewFlag::will_draw |
+                                      ViewFlag::frame_events |
+                                      ViewFlag::navigable_jump,
+                    BorderStyle border = BorderStyle::fancy,
+                    std::unique_ptr<View> child = nullptr);
   /// An unnamed box for a layout around \a child.
   /// \param border The border style.
   /// \param child The view inside the box, taken over; nullptr for none.

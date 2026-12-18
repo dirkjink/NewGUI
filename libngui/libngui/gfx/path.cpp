@@ -84,7 +84,7 @@ void Path::clear() {
 
 void Path::set_fill_rule(FillRule rule) { rule_ = rule; }
 
-FillRule Path::rule() const { return rule_; }
+FillRule Path::fill_rule() const { return rule_; }
 
 bool Path::is_empty() const { return verbs_.empty(); }
 
@@ -111,7 +111,7 @@ Rect Path::bounds() const {
   return bounds;
 }
 
-void Path::translate(float dx, float dy) {
+void Path::offset_by(float dx, float dy) {
   for (Point& point : points_) {
     point.x += dx;
     point.y += dy;

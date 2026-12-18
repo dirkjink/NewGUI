@@ -192,13 +192,14 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// \return The what of the invocation message; 0 if there is none.
   [[nodiscard]] std::uint32_t invocation_command() const;
 
-  /// Single or multiple selection.
-  /// \param type The new type; from multiple to single selection only the first
-  /// selected item stays selected.
-  virtual void set_list_type(ListViewType type);
-  /// Single or multiple selection.
+  /// Single or multiple selection (NewGUI: set_list_type() before, named as
+  /// ColumnListView's; API consistency finding 79).
+  /// \param mode The new mode; from multiple to single selection only the
+  /// first selected item stays selected.
+  virtual void set_selection_mode(ListViewType mode);
+  /// Single or multiple selection (NewGUI: list_type() before).
   /// \return Whether it selects one item or several.
-  [[nodiscard]] ListViewType list_type() const;
+  [[nodiscard]] ListViewType selection_mode() const;
 
   /// Item \a index, or nullptr.
   /// \param index The item's index, from 0.
@@ -489,7 +490,7 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   [[nodiscard]] ModifierFlags modifiers() const;
 
   std::vector<std::unique_ptr<ListItem>> list_;
-  ListViewType list_type_ = ListViewType::single_selection;
+  ListViewType selection_mode_ = ListViewType::single_selection;
   std::int32_t first_selected_ = -1;
   std::int32_t last_selected_ = -1;
   std::int32_t anchor_index_ = -1;

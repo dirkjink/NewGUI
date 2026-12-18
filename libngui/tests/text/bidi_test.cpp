@@ -487,11 +487,11 @@ TEST(BidiTest, ASelectionRedrawsOnlyTheLinesUnderIt) {
   window.dispatch_message(&activated, &window);
   const gfx::extension::Caps caps;
   const auto glyph_runs = [&] {
-    const std::string dump = gfx::dump_text(
-        *view->record_tree({.caps = caps,
-                            .palette = look::Palette::get_default(),
-                            .text = *text,
-                            .scale = 1}));
+    const std::string dump =
+        gfx::dump_text(*view->record_tree({.caps = caps,
+                                           .palette = look::Palette::light(),
+                                           .text = *text,
+                                           .scale = 1}));
     std::size_t count = 0;
     for (std::size_t at = dump.find("DrawGlyphRun"); at != std::string::npos;
          at = dump.find("DrawGlyphRun", at + 1)) {

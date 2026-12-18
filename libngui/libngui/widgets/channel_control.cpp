@@ -13,6 +13,7 @@
  */
 
 #include <libngui/widgets/channel_control.hpp>
+#include <libngui/widgets/range.hpp>
 
 #include <algorithm>
 #include <array>
@@ -73,19 +74,19 @@ const std::vector<PropertyInfoEntry> channel_properties = {
 
 ChannelControl::ChannelControl(gfx::Rect frame, std::string_view name,
                                std::string_view label,
-                               std::unique_ptr<Message> model,
+                               std::unique_ptr<Message> message,
                                std::int32_t channel_count,
                                ResizingMode resizing_mode, ViewFlags flags)
-    : Control(frame, name, label, std::move(model), resizing_mode, flags),
+    : Control(frame, name, label, std::move(message), resizing_mode, flags),
       channel_min_(static_cast<std::size_t>(std::max(channel_count, 0)), 0),
       channel_max_(static_cast<std::size_t>(std::max(channel_count, 0)), 100),
       channel_values_(static_cast<std::size_t>(std::max(channel_count, 0)), 0) {
 }
 
 ChannelControl::ChannelControl(std::string_view name, std::string_view label,
-                               std::unique_ptr<Message> model,
+                               std::unique_ptr<Message> message,
                                std::int32_t channel_count, ViewFlags flags)
-    : Control(name, label, std::move(model), flags),
+    : Control(name, label, std::move(message), flags),
       channel_min_(static_cast<std::size_t>(std::max(channel_count, 0)), 0),
       channel_max_(static_cast<std::size_t>(std::max(channel_count, 0)), 100),
       channel_values_(static_cast<std::size_t>(std::max(channel_count, 0)), 0) {
@@ -337,32 +338,26 @@ std::expected<void, Error> ChannelControl::set_all_value(std::int32_t value) {
   return {};
 }
 
-std::expected<void, Error> ChannelControl::set_limits_for(
-    std::int32_t channel, std::int32_t minimum, std::int32_t maximum) {
+std::expected<void, Error> ChannelControl::set_range_for(std::int32_t channel,
+                                                         std::int32_t minimum,
+                                                         std::int32_t maximum) {
   const std::array<std::int32_t, 1> minima = {minimum};
   const std::array<std::int32_t, 1> maxima = {maximum};
-  return set_limits_for(channel, minima, maxima);
+  return set_range_for(channel, minima, maxima);
 }
 
-std::expected<void, Error> ChannelControl::get_limits_for(
-    std::int32_t channel, std::int32_t* minimum, std::int32_t* maximum) const {
-  std::int32_t low = 0;
-  std::int32_t high = 0;
-  if (auto got =
-          get_limits_for(channel, std::span(&low, 1), std::span(&high, 1));
+std::expected<Range<std::int32_t>, Error> ChannelControl::range_for(
+    std::int32_t channel) const {
+  Range<std::int32_t> limits{.min = 0, .max = 0};
+  if (auto got = range_for(channel, std::span(&limits.min, 1),
+                           std::span(&limits.max, 1));
       !got.has_value()) {
-    return got;
+    return std::unexpected(got.error());
   }
-  if (minimum != nullptr) {
-    *minimum = low;
-  }
-  if (maximum != nullptr) {
-    *maximum = high;
-  }
-  return {};
+  return limits;
 }
 
-std::expected<void, Error> ChannelControl::set_limits_for(
+std::expected<void, Error> ChannelControl::set_range_for(
     std::int32_t from_channel, std::span<const std::int32_t> minima,
     std::span<const std::int32_t> maxima) {
   if (from_channel < 0 || from_channel >= count_channels()) {
@@ -402,7 +397,7 @@ std::expected<void, Error> ChannelControl::set_limits_for(
   return {};
 }
 
-std::expected<void, Error> ChannelControl::get_limits_for(
+std::expected<void, Error> ChannelControl::range_for(
     std::int32_t from_channel, std::span<std::int32_t> minima,
     std::span<std::int32_t> maxima) const {
   if (from_channel < 0 || from_channel >= count_channels()) {
@@ -426,8 +421,8 @@ std::expected<void, Error> ChannelControl::get_limits_for(
   return {};
 }
 
-std::expected<void, Error> ChannelControl::set_limits(std::int32_t minimum,
-                                                      std::int32_t maximum) {
+std::expected<void, Error> ChannelControl::set_range(std::int32_t minimum,
+                                                     std::int32_t maximum) {
   if (minimum > maximum) {
     return failure(ErrorCode::invalid_argument,
                    "the minimum is above the maximum");
@@ -457,11 +452,10 @@ void ChannelControl::limits_changed() {
   invalidate();
 }
 
-std::expected<void, Error> ChannelControl::get_limits(
-    std::int32_t* minimum, std::int32_t* maximum) const {
+std::expected<Range<std::int32_t>, Error> ChannelControl::range() const {
   // NewGUI: channel 0's (Haiku wrote every channel's into the two
   // pointers)
-  return get_limits_for(0, minimum, maximum);
+  return range_for(0);
 }
 
 void ChannelControl::set_limit_labels(std::string_view min_label,

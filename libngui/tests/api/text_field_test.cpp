@@ -197,7 +197,7 @@ TEST(TextFieldTest, AnInvalidFieldTakesTheHueOfTheFailureColor) {
   const FixedText fixed;
   widgets::TextField field({0, 0, 200, 30}, "field", "Name:", "abc", nullptr);
   const auto tinted = [&field](const gfx::Color& failure) {
-    look::Palette palette = look::Palette::get_default();
+    look::Palette palette = look::Palette::light();
     palette.set(look::ColorRole::failure, failure);
     look::Palette::set_current(palette);
     field.mark_as_invalid(false);
@@ -219,7 +219,7 @@ TEST(TextFieldTest, AnInvalidFieldTakesTheHueOfTheFailureColor) {
   field.mark_as_invalid(false);
   const gfx::Color valid =
       field.text_view()->view_color().value_or(gfx::Color{0, 0, 0, 0});
-  look::Palette::set_current(look::Palette::get_default());
+  look::Palette::set_current(look::Palette::light());
 
   // Then
   for (std::size_t i = 0; i < failures.size(); i++) {
@@ -232,8 +232,8 @@ TEST(TextFieldTest, AnInvalidFieldTakesTheHueOfTheFailureColor) {
   EXPECT_NEAR(gray.r, 0.95F, 1e-3F);
   EXPECT_NEAR(gray.g, 0.95F, 1e-3F);
   EXPECT_NEAR(gray.b, 0.95F, 1e-3F);
-  EXPECT_EQ(valid, look::Palette::get_default().get(
-                       look::ColorRole::document_background));
+  EXPECT_EQ(valid,
+            look::Palette::light().get(look::ColorRole::document_background));
 }
 
 TEST(TextFieldTest, LayoutItemsOutliveTheirControlSafely) {
@@ -665,7 +665,7 @@ TEST(TextFieldTest, AFieldWithoutLabelOrSelectionDrawsAndTellsSo) {
   const gfx::extension::Caps caps;
   const std::string dump = gfx::dump_text(
       *field.record_tree({.caps = caps,
-                          .palette = look::Palette::get_default(),
+                          .palette = look::Palette::light(),
                           .text = text::TextSystem::get_default(),
                           .scale = 1}));
   accessibility::AccessibleInfo info;

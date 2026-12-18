@@ -18,6 +18,7 @@
 #include <libngui/gfx/color.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/widgets/control.hpp>
+#include <libngui/widgets/range.hpp>
 
 namespace ngui::widgets {
 
@@ -38,7 +39,7 @@ enum class ThumbStyle : std::uint8_t {
 /// view, no icons; update_text() returns a string, empty for none. The geometry
 /// is Haiku's, computed with inclusive rectangles and given out half-open:
 /// bar_frame() and thumb_frame() cover the same pixels as in Haiku. The
-/// constructors swap reversed limits (set_limits() asserts and keeps the old
+/// constructors swap reversed limits (set_range() asserts and keeps the old
 /// ones; Haiku kept them silently); Space and Enter do not set the value to 0
 /// or 1 (Control::key_down()). Sizes are pixel counts, one more than Haiku's.
 class LIBNGUI_EXPORT Slider : public Control {
@@ -161,16 +162,16 @@ class LIBNGUI_EXPORT Slider : public Control {
   /// The value from 0 to 1.
   /// \return The position of the value between the limits, from 0 to 1.
   [[nodiscard]] float position() const;
-  /// The limits; each pointer may be nullptr.
-  /// \param minimum Receives the lower limit; may be nullptr.
-  /// \param maximum Receives the upper limit; may be nullptr.
-  void get_limits(std::int32_t* minimum, std::int32_t* maximum) const;
-  /// Sets the limits; the value is clamped to them and the slider drawn
-  /// anew, without a message. Reversed limits are a programming error
-  /// (ADR-141): asserted, and the old limits stay.
+  /// The range of the value (NewGUI, ADR-141: get_limits() before, API
+  /// consistency finding 78).
+  /// \return The lower and the upper limit, both inclusive.
+  [[nodiscard]] Range<std::int32_t> range() const;
+  /// Sets the range; the value is clamped to it and the slider drawn anew,
+  /// without a message. A reversed range is a programming error (ADR-141):
+  /// asserted, and the old range stays (NewGUI: set_limits() before).
   /// \param minimum The new lower limit, at most \a maximum.
   /// \param maximum The new upper limit.
-  virtual void set_limits(std::int32_t minimum, std::int32_t maximum);
+  virtual void set_range(std::int32_t minimum, std::int32_t maximum);
 
   /// draw_slider().
   /// \param context The canvas, look and environment to draw with, valid for

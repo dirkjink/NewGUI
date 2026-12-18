@@ -96,7 +96,10 @@ class LIBNGUI_EXPORT LookRegistry {
   /// if \a id or \a factory is empty, ErrorCode::already_exists if \a id is
   /// taken (NewGUI: false before, API consistency finding 56).
   [[nodiscard]] std::expected<void, Error> add(std::string id, Factory factory);
-  /// All registered ids, in order of registration.
+  /// All registered ids, in order of registration. Not names(), as
+  /// BackendRegistry and PlatformRegistry have: a look is known by its id
+  /// (add(), set_current(), LookInfo::id), and looks have no priority to
+  /// order them by (API consistency finding 80).
   /// \return The ids, built-in looks and plugins alike; empty if none are
   /// registered.
   std::vector<std::string> ids() const;

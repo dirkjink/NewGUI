@@ -26,7 +26,8 @@ class MenuField;
 /// first option added is chosen.
 ///
 /// Differences to Haiku: the menu field is owned as a child of the control;
-/// sizes are pixel counts, one more than Haiku's. No archiving.
+/// sizes are pixel counts, one more than Haiku's. No archiving. The keyboard
+/// reaches the menu field, not the control (see OptionControl).
 class LIBNGUI_EXPORT OptionPopUp : public OptionControl {
  public:
   /// A pop-up at \a frame whose menu field grows with its item.

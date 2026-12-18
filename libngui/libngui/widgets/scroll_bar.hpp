@@ -19,6 +19,7 @@
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/range.hpp>
 
 namespace ngui::widgets {
 
@@ -79,7 +80,7 @@ ScrollBarInfo get_scroll_bar_info();
 class LIBNGUI_EXPORT ScrollBar : public View {
  public:
   /// A scroll bar at \a frame for \a target (may be nullptr), following its
-  /// parent's right or bottom side.
+  /// parent's right or bottom side unless \a resizing_mode says otherwise.
   /// \param frame Its frame, in the future parent's coordinates.
   /// \param name Its name (Handler::name()).
   /// \param target The view it scrolls, not owned; may be nullptr.
@@ -87,8 +88,16 @@ class LIBNGUI_EXPORT ScrollBar : public View {
   /// invalid range becomes 0 .. 0.
   /// \param max The largest value.
   /// \param direction Whether it scrolls horizontally or vertically.
+  /// \param resizing_mode How it follows its parent's size; std::nullopt for
+  /// the right side (vertical) or the bottom (horizontal), along the whole
+  /// length (NewGUI: as the other views take one; API consistency finding
+  /// 82).
+  /// \param flags What it asks of its window besides what it needs
+  /// (ViewFlag::will_draw, full_update_on_resize and frame_events).
   ScrollBar(gfx::Rect frame, std::string_view name, View* target, float min,
-            float max, layout::Orientation direction);
+            float max, layout::Orientation direction,
+            std::optional<ResizingMode> resizing_mode = std::nullopt,
+            ViewFlags flags = {});
   /// A scroll bar for a layout.
   /// \param name Its name (Handler::name()).
   /// \param target The view it scrolls, not owned; may be nullptr.
@@ -96,8 +105,10 @@ class LIBNGUI_EXPORT ScrollBar : public View {
   /// invalid range becomes 0 .. 0.
   /// \param max The largest value.
   /// \param direction Whether it scrolls horizontally or vertically.
+  /// \param flags What it asks of its window besides what it needs, as
+  /// above.
   ScrollBar(std::string_view name, View* target, float min, float max,
-            layout::Orientation direction);
+            layout::Orientation direction, ViewFlags flags = {});
   /// Stops scrolling its target.
   ~ScrollBar() override;
   ScrollBar(const ScrollBar&) = delete;
@@ -159,10 +170,10 @@ class LIBNGUI_EXPORT ScrollBar : public View {
   /// \param min The smallest value.
   /// \param max The largest value.
   void set_range(float min, float max);
-  /// The range; each pointer may be nullptr.
-  /// \param min Receives the smallest value; may be nullptr.
-  /// \param max Receives the largest value; may be nullptr.
-  void get_range(float* min, float* max) const;
+  /// The range (NewGUI, ADR-141: get_range() with two out-parameters
+  /// before, API consistency finding 78).
+  /// \return The smallest and the largest value.
+  [[nodiscard]] Range<float> range() const;
 
   /// The steps of an arrow and of a page, rounded.
   /// \param small_step The step of an arrow (and of the wheel), in logical

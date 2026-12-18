@@ -41,11 +41,11 @@ inline constexpr std::array<LookVariant, 6> look_variants{{
 inline constexpr std::array<std::string_view, 2> color_schemes{"light", "dark"};
 
 // The palette of the scheme that is current: Palette::dark() or
-// Palette::get_default(). A reference that stays valid, unlike the copy
+// Palette::light(). A reference that stays valid, unlike the copy
 // Palette::current() returns, for DrawContext::palette.
 inline const look::Palette& scheme_palette() {
   return look::Palette::current().is_dark() ? look::Palette::dark()
-                                            : look::Palette::get_default();
+                                            : look::Palette::light();
 }
 
 // The colors of \a scheme current (Palette::set_current()) for the duration
@@ -57,7 +57,7 @@ class ScopedScheme {
   explicit ScopedScheme(std::string_view scheme)
       : previous_(look::Palette::current()) {
     look::Palette::set_current(scheme == "dark" ? look::Palette::dark()
-                                                : look::Palette::get_default());
+                                                : look::Palette::light());
   }
 
   ~ScopedScheme() { look::Palette::set_current(previous_); }

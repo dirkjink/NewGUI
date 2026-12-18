@@ -14,6 +14,7 @@
  */
 
 #include <libngui/widgets/decimal_spinner.hpp>
+#include <libngui/widgets/range.hpp>
 
 #include <cassert>
 #include <cmath>
@@ -245,13 +246,8 @@ void DecimalSpinner::set_max_value(double max) {
   set_value(value());
 }
 
-void DecimalSpinner::range(double* min, double* max) const {
-  if (min != nullptr) {
-    *min = min_value_;
-  }
-  if (max != nullptr) {
-    *max = max_value_;
-  }
+Range<double> DecimalSpinner::range() const {
+  return {.min = min_value_, .max = max_value_};
 }
 
 void DecimalSpinner::set_range(double min, double max) {

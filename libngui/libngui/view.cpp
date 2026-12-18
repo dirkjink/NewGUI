@@ -41,6 +41,7 @@
 #include <libngui/property_info.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
+#include <libngui/widgets/range.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
 #include <libngui/widgets/tool_tip.hpp>
 #include <libngui/window.hpp>
@@ -318,25 +319,19 @@ void View::scroll_to(gfx::Point where) {
 
   // make sure scrolling is within valid bounds
   if (hor_scroller_ != nullptr) {
-    float min = 0.0F;
-    float max = 0.0F;
-    hor_scroller_->get_range(&min, &max);
-
-    if (where.x < min) {
-      where.x = min;
-    } else if (where.x > max) {
-      where.x = max;
+    const widgets::Range<float> limits = hor_scroller_->range();
+    if (where.x < limits.min) {
+      where.x = limits.min;
+    } else if (where.x > limits.max) {
+      where.x = limits.max;
     }
   }
   if (ver_scroller_ != nullptr) {
-    float min = 0.0F;
-    float max = 0.0F;
-    ver_scroller_->get_range(&min, &max);
-
-    if (where.y < min) {
-      where.y = min;
-    } else if (where.y > max) {
-      where.y = max;
+    const widgets::Range<float> limits = ver_scroller_->range();
+    if (where.y < limits.min) {
+      where.y = limits.min;
+    } else if (where.y > limits.max) {
+      where.y = limits.max;
     }
   }
 

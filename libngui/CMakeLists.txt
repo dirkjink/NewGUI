@@ -416,6 +416,7 @@ target_sources(libngui
         libngui/print/print_job.hpp
         libngui/property_info.hpp
         libngui/widgets/radio_button.hpp
+        libngui/widgets/range.hpp
         libngui/remote/recording.hpp
         libngui/remote/remote_control.hpp
         libngui/widgets/scroll_bar.hpp

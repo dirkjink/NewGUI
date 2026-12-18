@@ -8,6 +8,7 @@
 /// \file
 /// \brief LunaSvgRenderer: the vector icon renderer for SVG.
 
+#include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <optional>
@@ -55,7 +56,7 @@ class LIBNGUI_SVG_EXPORT LunaSvgRenderer : public gfx::VectorIconRenderer {
   /// \return Nothing on success; ErrorCode::invalid_argument for another
   /// bitmap, ErrorCode::bad_data for an SVG it cannot draw as described.
   [[nodiscard]] std::expected<void, Error> render(
-      std::span<const std::uint8_t> icon, gfx::Bitmap& result) const override;
+      std::span<const std::byte> icon, gfx::Bitmap& result) const override;
   /// The SVG's width and height (from its view box where it has none); bad_data
   /// for an SVG lunasvg cannot read, without size or with too many `<svg>`
   /// elements.
@@ -63,7 +64,7 @@ class LIBNGUI_SVG_EXPORT LunaSvgRenderer : public gfx::VectorIconRenderer {
   /// \return The SVG's width and height, in pixels; ErrorCode::bad_data for an
   /// SVG it cannot read, without size or with too many `<svg>` elements.
   [[nodiscard]] std::expected<gfx::Size, Error> intrinsic_size(
-      std::span<const std::uint8_t> icon) const override;
+      std::span<const std::byte> icon) const override;
   /// The point cx, cy of the element \a id (a circle; numbers in user units,
   /// alone or in px), through its transforms and the view box, where render()
   /// would put it in a bitmap of \a size. invalid_argument for a size no bitmap
@@ -77,7 +78,7 @@ class LIBNGUI_SVG_EXPORT LunaSvgRenderer : public gfx::VectorIconRenderer {
   /// element \a id; ErrorCode::invalid_argument or ErrorCode::bad_data as
   /// above.
   [[nodiscard]] std::expected<std::optional<gfx::Point>, Error> circle_center(
-      std::span<const std::uint8_t> icon, std::string_view id,
+      std::span<const std::byte> icon, std::string_view id,
       gfx::Size size) const override;
 };
 

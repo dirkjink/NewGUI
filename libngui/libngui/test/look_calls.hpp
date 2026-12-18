@@ -48,9 +48,9 @@ struct LookCall {
 /// \return One LookCall per method of Haiku's BControlLook, named after it.
 inline std::vector<LookCall> every_look_call(const look::ControlLook& look) {
   const gfx::Color panel =
-      look::Palette::get_default().get(look::ColorRole::panel_background);
+      look::Palette::light().get(look::ColorRole::panel_background);
   const gfx::Color text =
-      look::Palette::get_default().get(look::ColorRole::control_text);
+      look::Palette::light().get(look::ColorRole::control_text);
   return {
       {.name = "DrawButtonFrame",
        .draw =
@@ -303,7 +303,7 @@ inline std::vector<LookCall> every_look_call(const look::ControlLook& look) {
 inline std::vector<LookCall> every_added_look_call(
     const look::ControlLook& look) {
   const gfx::Color panel =
-      look::Palette::get_default().get(look::ColorRole::panel_background);
+      look::Palette::light().get(look::ColorRole::panel_background);
   const gfx::Color red{1, 0, 0, 1};
   std::vector<LookCall> calls = {
       {.name = "DrawSwitch",

@@ -48,7 +48,7 @@ class LIBNGUI_EXPORT Locker {
  public:
   /// An unlocked locker; \a name is for debugging.
   /// \param name A name for debugging, returned by name(); may be empty.
-  Locker(std::string_view name = {});
+  explicit Locker(std::string_view name = {});
   /// See the class description.
   ~Locker();
 

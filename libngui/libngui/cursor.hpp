@@ -10,6 +10,7 @@
 /// \brief Mouse cursors: the system's standard cursors, and Cursor for a cursor
 /// of its own image.
 
+#include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <memory>
@@ -78,7 +79,7 @@ class LIBNGUI_EXPORT Cursor {
  public:
   /// A system cursor.
   /// \param id Which of the system's cursors.
-  Cursor(StandardCursor id);
+  explicit Cursor(StandardCursor id);
   /// A cursor of the pixels of \a bitmap, its hot spot at \a hotspot (in the
   /// bitmap's pixels, clamped to it); init_check() fails for an invalid or
   /// empty bitmap.
@@ -90,7 +91,7 @@ class LIBNGUI_EXPORT Cursor {
   /// hot spot's y and x, 32 bytes of colors (1 for black), 32 bytes of mask (1
   /// for shown). init_check() fails for other data.
   /// \param cursor_data The 68 bytes of an R5 cursor, as described above.
-  explicit Cursor(std::span<const std::uint8_t> cursor_data);
+  explicit Cursor(std::span<const std::byte> cursor_data);
   /// NewGUI: a cursor drawn from the SVG \a svg by
   /// VectorIconRenderer::get_default(), at the SVG's width and height times
   /// \a scale (2 on a screen of double density), whole pixels rounded up. The
@@ -109,7 +110,7 @@ class LIBNGUI_EXPORT Cursor {
   /// \return The cursor, or the error named above (not_supported,
   /// invalid_argument, bad_data; out_of_memory if no bitmap could be made).
   [[nodiscard]] static std::expected<Cursor, Error> from_svg(
-      std::span<const std::uint8_t> svg, float scale = 1);
+      std::span<const std::byte> svg, float scale = 1);
   /// The id of the circle that marks the hot spot of a cursor drawn from SVG
   /// (from_svg()).
   static constexpr std::string_view svg_hotspot_id = "ngui.hotspot";

@@ -33,8 +33,8 @@ namespace {
 
 using namespace ngui;
 
-std::span<const std::uint8_t> bytes(std::string_view text) {
-  return ngui::test::bytes_of<std::uint8_t>(text);
+std::span<const std::byte> bytes(std::string_view text) {
+  return ngui::test::bytes_of<std::byte>(text);
 }
 
 // A cursor as Haiku's: 22 × 22 pixels on a view box of 44 units, a black

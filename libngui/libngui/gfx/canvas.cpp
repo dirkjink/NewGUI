@@ -257,7 +257,7 @@ void Canvas::fill_path(const Path& path, const Paint& paint) {
     return;
   }
   scratch_path_ = path;
-  scratch_path_.translate(state_.translation.x, state_.translation.y);
+  scratch_path_.offset_by(state_.translation.x, state_.translation.y);
   const Paint moved_paint = translated(paint);
   if (!accept(scratch_path_.is_finite() && moved_paint.is_valid(),
               "FillPath") ||
@@ -272,7 +272,7 @@ void Canvas::stroke_path(const Path& path, const Paint& paint) {
     return;
   }
   scratch_path_ = path;
-  scratch_path_.translate(state_.translation.x, state_.translation.y);
+  scratch_path_.offset_by(state_.translation.x, state_.translation.y);
   const Paint moved_paint = translated(paint);
   if (!accept(scratch_path_.is_finite() && moved_paint.is_valid(),
               "StrokePath") ||

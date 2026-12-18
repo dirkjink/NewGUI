@@ -32,11 +32,11 @@ DisplayListRef button_event(look::ControlStateFlags flags) {
   gfx::Canvas canvas({0, 0, 100, 24});
   look::DrawContext context{.canvas = canvas,
                             .caps = caps,
-                            .palette = look::Palette::get_default(),
+                            .palette = look::Palette::light(),
                             .text = text,
                             .scale = 1};
   const gfx::Color panel =
-      look::Palette::get_default().get(look::ColorRole::panel_background);
+      look::Palette::light().get(look::ColorRole::panel_background);
   gfx::Rect rect{0, 0, 100, 24};
   look->draw_button_frame(context, rect, panel, panel, flags);
   look->draw_button_background(context, rect, panel, flags);

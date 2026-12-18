@@ -758,7 +758,7 @@ TEST(ColorWellTest, TheDefaultsAreHaikusButtons) {
   const PressLook look;
   const FixedTextSystem text;
   const gfx::extension::Caps caps;
-  const look::Palette palette = look::Palette::get_default();
+  const look::Palette palette = look::Palette::light();
   const auto draw = [&](look::ColorWellStyle style,
                         look::ControlStateFlags flags) {
     gfx::Canvas canvas({0, 0, 100, 40});

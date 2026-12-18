@@ -161,7 +161,7 @@ void Region::move_from(Region& other) {
     return;
   }
   if (other.count_rects() == 1) {
-    set(other.frame());
+    set(other.bounds());
     other.make_empty();
     return;
   }
@@ -185,7 +185,7 @@ void Region::move_from(Region& other) {
   other.data_ = nullptr;
 }
 
-IntRect Region::frame() const { return convert_from_internal(bounds_); }
+IntRect Region::bounds() const { return convert_from_internal(bounds_); }
 
 IntRect Region::rect_at(std::int32_t index) const {
   if (index >= 0 && index < count_) {
@@ -294,6 +294,17 @@ void Region::exclude(const Region& region) {
   Support::x_subtract_region(this, &region, &result);
 
   adopt_region_data(result);
+}
+
+void Region::intersect_with(const IntRect& rect) {
+  if (rect.is_empty()) {
+    make_empty();
+    return;
+  }
+
+  // use private clipping_rect constructor which avoids malloc()
+  const Region temp(convert_to_internal(rect));
+  intersect_with(temp);
 }
 
 void Region::intersect_with(const Region& region) {

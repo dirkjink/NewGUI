@@ -42,7 +42,7 @@ using ngui::test::FixedTextSystem;
 // and the fixed metrics (size 12, ascent 9, descent 3, 7 px per byte).
 class Drawing {
  public:
-  explicit Drawing(const look::Palette& palette = look::Palette::get_default())
+  explicit Drawing(const look::Palette& palette = look::Palette::light())
       : canvas_({0, 0, 100, 40}),
         context_{.canvas = canvas_,
                  .caps = caps_,
@@ -75,12 +75,11 @@ class SizedText : public FixedTextSystem {
 };
 
 const gfx::Color panel =
-    look::Palette::get_default().get(look::ColorRole::panel_background);
+    look::Palette::light().get(look::ColorRole::panel_background);
 
 // The palette of \a scheme, "light" or "dark".
 const look::Palette& palette_of(std::string_view scheme) {
-  return scheme == "dark" ? look::Palette::dark()
-                          : look::Palette::get_default();
+  return scheme == "dark" ? look::Palette::dark() : look::Palette::light();
 }
 
 // How many recorded operations fill with a gradient.
@@ -240,12 +239,12 @@ TEST(HaikuLookTest, SliderBarColorDarkensThePanel) {
   //
   // Given
   const auto look = look::create_haiku_look();
-  look::Palette darker = look::Palette::get_default();
+  look::Palette darker = look::Palette::light();
   darker.set(look::ColorRole::panel_background,
              gfx::Color::from_rgba8(200, 200, 200, 255));
 
   // When / Then
-  EXPECT_EQ(look->slider_bar_color(look::Palette::get_default(), panel),
+  EXPECT_EQ(look->slider_bar_color(look::Palette::light(), panel),
             gfx::Color::from_rgba8(184, 184, 184, 255));
   EXPECT_EQ(look->slider_bar_color(darker, {1, 0, 0, 1}),
             gfx::Color::from_rgba8(170, 170, 170, 255));

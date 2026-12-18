@@ -56,6 +56,31 @@ struct LIBNGUI_EXPORT IntRect {
   /// The same rectangle in float coordinates.
   /// \return The same edges as a Rect.
   [[nodiscard]] constexpr Rect to_rect() const;
+
+  /// `x0 <= x < x1` and `y0 <= y < y1` (NewGUI: as Rect's and Region's; API
+  /// consistency finding 81).
+  /// \param x The pixel's column.
+  /// \param y The pixel's row.
+  /// \return Whether the pixel lies inside; those on the right or bottom edge
+  /// do not.
+  [[nodiscard]] constexpr bool contains(std::int32_t x, std::int32_t y) const;
+  /// \a other is empty or lies completely inside.
+  /// \param other The rectangle to test.
+  /// \return true if \a other is empty or lies completely inside, false
+  /// otherwise.
+  [[nodiscard]] constexpr bool contains(const IntRect& other) const;
+  /// Both share at least one pixel; touching edges do not.
+  /// \param other The rectangle to test.
+  /// \return Whether both share at least one pixel; false if either is empty.
+  [[nodiscard]] constexpr bool intersects(const IntRect& other) const;
+  /// The intersection; empty if the two do not intersect.
+  /// \param other The rectangle to intersect with.
+  /// \return The intersection; an empty rectangle if they do not intersect.
+  constexpr IntRect operator&(const IntRect& other) const;
+  /// The smallest rectangle containing both; an empty operand is ignored.
+  /// \param other The rectangle to unite with.
+  /// \return The bounding rectangle of both; the other operand if one is empty.
+  constexpr IntRect operator|(const IntRect& other) const;
 };
 
 inline IntRect IntRect::rounded_from(const Rect& rect) {
@@ -84,6 +109,43 @@ constexpr bool IntRect::is_empty() const { return !(x0 < x1 && y0 < y1); }
 constexpr Rect IntRect::to_rect() const {
   return {static_cast<float>(x0), static_cast<float>(y0),
           static_cast<float>(x1), static_cast<float>(y1)};
+}
+
+constexpr bool IntRect::contains(std::int32_t x, std::int32_t y) const {
+  return x >= x0 && x < x1 && y >= y0 && y < y1;
+}
+
+constexpr bool IntRect::contains(const IntRect& other) const {
+  if (other.is_empty()) {
+    return true;
+  }
+
+  return other.x0 >= x0 && other.x1 <= x1 && other.y0 >= y0 && other.y1 <= y1;
+}
+
+constexpr bool IntRect::intersects(const IntRect& other) const {
+  return !(*this & other).is_empty();
+}
+
+constexpr IntRect IntRect::operator&(const IntRect& other) const {
+  return {.x0 = (std::max)(x0, other.x0),
+          .y0 = (std::max)(y0, other.y0),
+          .x1 = (std::min)(x1, other.x1),
+          .y1 = (std::min)(y1, other.y1)};
+}
+
+constexpr IntRect IntRect::operator|(const IntRect& other) const {
+  if (other.is_empty()) {
+    return *this;
+  }
+  if (is_empty()) {
+    return other;
+  }
+
+  return {.x0 = (std::min)(x0, other.x0),
+          .y0 = (std::min)(y0, other.y0),
+          .x1 = (std::max)(x1, other.x1),
+          .y1 = (std::max)(y1, other.y1)};
 }
 
 }  // namespace ngui::gfx

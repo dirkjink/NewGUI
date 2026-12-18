@@ -7,6 +7,7 @@
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
+#include <libngui/gfx/size.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/color_control.hpp>
@@ -177,7 +178,7 @@ TEST(ColorControlTest, TheValueIsThePackedColor) {
   // What is tested: A color control outside a window: the color (200,
   // 100, 50) set as a gfx::Color, then the packed value of (1, 2, 3).
   // Success criteria: The value is red << 24 | green << 16 | blue << 8;
-  // value_as_color() gives the color back; the three text fields show the
+  // color() gives the color back; the three text fields show the
   // components; a low byte set in the value is cleared, as ColorWell does
   // (API consistency finding 72).
   // Why it matters: Haiku's BColorControl keeps the color in its int32
@@ -190,9 +191,9 @@ TEST(ColorControlTest, TheValueIsThePackedColor) {
                                 8.0F, "color");
 
   // When
-  control.set_value(gfx::Color::from_rgba8(200, 100, 50));
+  control.set_color(gfx::Color::from_rgba8(200, 100, 50));
   const std::int32_t packed = control.value();
-  const gfx::Color as_color = control.value_as_color();
+  const gfx::Color as_color = control.color();
   control.set_value(packed_color(1, 2, 3));
   std::vector<std::string> texts;
   for (const char* name : {"_red", "_green", "_blue"}) {
@@ -208,6 +209,41 @@ TEST(ColorControlTest, TheValueIsThePackedColor) {
   EXPECT_EQ(packed, packed_color(200, 100, 50));
   EXPECT_EQ(as_color, gfx::Color::from_rgba8(200, 100, 50));
   EXPECT_EQ(texts, (std::vector<std::string>{"1", "2", "3"}));
+}
+
+TEST(ColorControlTest, ALayoutAndFlagsCanBeGiven) {
+  // What is tested: A color control for a layout of 32 × 8 cells of 8
+  // pixels, beside one at (0, 0) made as before; one at (0, 0) following
+  // all sides, without ViewFlag::navigable; the defaults.
+  // Success criteria: The layout's control prefers the size of the other;
+  // the given resizing mode and flags are taken; by default it follows
+  // left and top and is navigable.
+  // Why it matters: ColorControl had neither a layout constructor nor
+  // flags, which every other control has (API consistency finding 82).
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::ColorControl framed({0, 0}, widgets::ColorControlLayout::cells32x8,
+                               8.0F, "framed");
+  widgets::ColorControl layouted("layouted",
+                                 widgets::ColorControlLayout::cells32x8, 8.0F);
+  const widgets::ColorControl following(
+      {0, 0}, widgets::ColorControlLayout::cells32x8, 8.0F, "following",
+      nullptr, follow_all, ViewFlag::will_draw);
+
+  // When
+  const gfx::Size framed_size = framed.preferred_size();
+  const gfx::Size layouted_size = layouted.preferred_size();
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(layouted_size, framed_size);
+  EXPECT_EQ(following.resizing_mode(), follow_all);
+  EXPECT_FALSE(following.flags().has(ViewFlag::navigable));
+  EXPECT_EQ(framed.resizing_mode(), follow_left_top);
+  EXPECT_TRUE(framed.flags().has(ViewFlag::navigable));
+  EXPECT_TRUE(layouted.flags().has(ViewFlag::navigable));
 }
 
 TEST(ColorControlTest, CellsAndFieldsMakeItsSize) {
@@ -466,7 +502,7 @@ TEST(ColorControlTest, AssistiveTechnologyReadsAndSetsIt) {
   text::TextSystem::set_default(&text);
   widgets::ColorControl control({0, 0}, widgets::ColorControlLayout::cells32x8,
                                 8.0F, "color");
-  control.set_value(gfx::Color::from_rgba8(40, 80, 120));
+  control.set_color(gfx::Color::from_rgba8(40, 80, 120));
 
   // When
   accessibility::AccessibleInfo info;
@@ -678,7 +714,7 @@ TEST(ColorControlTest, AssistiveTechnologyFocusesAndRefusesBadDigits) {
   text::TextSystem::set_default(&text);
   widgets::ColorControl control({0, 0}, widgets::ColorControlLayout::cells32x8,
                                 8.0F, "color");
-  control.set_value(gfx::Color::from_rgba8(40, 80, 120));
+  control.set_color(gfx::Color::from_rgba8(40, 80, 120));
   Message letters;
   (void)letters.add_string("value", "#zz0000");
 

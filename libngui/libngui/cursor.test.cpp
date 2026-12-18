@@ -100,9 +100,9 @@ TEST(CursorStateTest, BadHotSpotsAndR5DataOutOfRangeAreHandled) {
   // When
   const Cursor cursor(bitmap, {std::numeric_limits<float>::quiet_NaN(),
                                std::numeric_limits<float>::infinity()});
-  const Cursor from_tiny{std::span<const std::uint8_t>(tiny)};
-  const Cursor from_low{std::span<const std::uint8_t>(low)};
-  const Cursor from_right{std::span<const std::uint8_t>(right)};
+  const Cursor from_tiny{std::as_bytes(std::span(tiny))};
+  const Cursor from_low{std::as_bytes(std::span(low))};
+  const Cursor from_right{std::as_bytes(std::span(right))};
 
   // Then
   ASSERT_TRUE(cursor.init_check().has_value());

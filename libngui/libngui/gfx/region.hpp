@@ -80,10 +80,11 @@ class LIBNGUI_EXPORT Region {
   /// does nothing.
   void move_from(Region& other);
 
-  /// The bounding rectangle; `{0, 0, 0, 0}` if empty.
+  /// The bounding rectangle; `{0, 0, 0, 0}` if empty (NewGUI: frame()
+  /// before, named as Path's and Shape's; API consistency finding 80).
   /// \return The smallest rectangle containing all pixels of the region; `{0,
   /// 0, 0, 0}` if empty.
-  [[nodiscard]] IntRect frame() const;
+  [[nodiscard]] IntRect bounds() const;
   /// The rectangle at \a index in banded order; an empty rectangle if \a index
   /// is out of range.
   /// \param index The rectangle's index, from 0 to count_rects() - 1.
@@ -135,6 +136,11 @@ class LIBNGUI_EXPORT Region {
   /// \param region The region to remove.
   void exclude(const Region& region);
 
+  /// Intersection with \a rect (NewGUI: as include() and exclude() take one;
+  /// API consistency finding 81).
+  /// \param rect The rectangle to intersect with; what lies outside it is
+  /// removed, all of it for an empty one.
+  void intersect_with(const IntRect& rect);
   /// Intersection with \a region.
   /// \param region The region to intersect with; what lies outside it is
   /// removed.
@@ -149,7 +155,7 @@ class LIBNGUI_EXPORT Region {
   class Support;
   friend class Support;
 
-  Region(const ClippingRect& clipping);
+  explicit Region(const ClippingRect& clipping);
 
   void adopt_region_data(Region& region);
   bool set_size(std::int32_t new_size);

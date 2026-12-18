@@ -112,6 +112,74 @@ TEST(MenuItemTest, AMatrixMenuKeepsTheFramesItWasGiven) {
   EXPECT_EQ(column.count_items(), 0);
 }
 
+TEST(MenuItemTest, MenusHaveTheListFunctionsOfListView) {
+  // What is tested: A column menu: add_list() of "A" and "B" without an
+  // index, then of "C" and nothing; has_item() of "A", of an item of
+  // another menu and of nullptr; replace_item() of index 1 by "D", of
+  // index 5, and with nullptr; make_empty(). A matrix menu with "M" at
+  // (10, 5)-(60, 25): replace_item() of index 0 by "N".
+  // Success criteria: add_list() appends "A" and "B" and refuses the list
+  // holding nothing (no "C"). has_item() finds "A" only. replace_item()
+  // gives "B" back and puts "D" in its place; index 5 and nullptr give
+  // nullptr and change nothing. make_empty() leaves no items. In the
+  // matrix "N" takes the frame of "M".
+  // Why it matters: Menu lacked make_empty(), has_item(), replace_item()
+  // and add_list() without an index, which ListView has (API consistency
+  // finding 79); ported code filled one and not the other.
+  //
+  // Given
+  test::FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::Menu menu("menu");
+  widgets::Menu other("other");
+  (void)other.add_item(item("Other", 9));
+  std::vector<std::unique_ptr<widgets::MenuItem>> two;
+  two.push_back(item("A", 1));
+  two.push_back(item("B", 2));
+  std::vector<std::unique_ptr<widgets::MenuItem>> with_null;
+  with_null.push_back(item("C", 3));
+  with_null.push_back(nullptr);
+  widgets::Menu matrix("matrix", 0, 0);
+  (void)matrix.add_item(item("M", 4), gfx::Rect{10, 5, 60, 25});
+
+  // When
+  const bool appended = menu.add_list(std::move(two));
+  const bool refused = menu.add_list(std::move(with_null));
+  const bool has_a = menu.has_item(menu.item_at(0));
+  const bool has_other = menu.has_item(other.item_at(0));
+  const bool has_null = menu.has_item(nullptr);
+  const std::unique_ptr<widgets::MenuItem> replaced =
+      menu.replace_item(1, item("D", 5));
+  const std::unique_ptr<widgets::MenuItem> beyond =
+      menu.replace_item(5, item("E", 6));
+  const std::unique_ptr<widgets::MenuItem> none = menu.replace_item(0, nullptr);
+  const std::int32_t count_before_empty = menu.count_items();
+  const std::string second = std::string(menu.item_at(1)->label());
+  menu.make_empty();
+  const std::unique_ptr<widgets::MenuItem> old_m =
+      matrix.replace_item(0, item("N", 7));
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_TRUE(appended);
+  EXPECT_FALSE(refused);
+  EXPECT_TRUE(has_a);
+  EXPECT_FALSE(has_other);
+  EXPECT_FALSE(has_null);
+  ASSERT_NE(replaced, nullptr);
+  EXPECT_EQ(replaced->label(), "B");
+  EXPECT_EQ(beyond, nullptr);
+  EXPECT_EQ(none, nullptr);
+  EXPECT_EQ(count_before_empty, 2);
+  EXPECT_EQ(second, "D");
+  EXPECT_EQ(menu.count_items(), 0);
+  ASSERT_NE(old_m, nullptr);
+  EXPECT_EQ(old_m->label(), "M");
+  ASSERT_EQ(matrix.count_items(), 1);
+  EXPECT_EQ(matrix.item_at(0)->label(), "N");
+  EXPECT_EQ(matrix.item_at(0)->frame(), (gfx::Rect{10, 5, 60, 25}));
+}
+
 TEST(MenuItemTest, SubmenusAreFoundAndRemovedByTheirMenu) {
   // What is tested: A column menu with the item One and the submenu Sub
   // (Inner, 5) added by index 0: index_of() and remove_item() with Sub

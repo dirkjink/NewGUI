@@ -165,7 +165,7 @@ void draw_glyph_run(Canvas& canvas, Reader& reader, std::vector<Point>& points,
       .size_px = reader.next_float(),
       .glyphs = std::span(glyphs).first(count),
       .positions = std::span(points).first(count),
-      .text = with_text ? std::u8string_view(u8"ab") : std::u8string_view(),
+      .text = with_text ? std::string_view("ab") : std::string_view(),
       .clusters = with_text ? std::span(clusters).first(count)
                             : std::span<const std::uint32_t>(),
       // false bold (extended profile), NaN and negative included

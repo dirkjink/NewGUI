@@ -45,10 +45,12 @@ class LIBNGUI_EXPORT ShapeIterator {
   /// \param points The end points of the lines, in order; each line starts at
   /// the end of the previous step.
   virtual void iterate_line_to(std::span<const gfx::Point> points);
-  /// Cubic Bézier curves, three points each: two control points, then the end.
+  /// Cubic Bézier curves, three points each: two control points, then the end
+  /// (NewGUI: iterate_bezier_to() before, named as Path::cubic_to(); API
+  /// consistency finding 80).
   /// \param points The curves' points, a multiple of three: control point 1,
   /// control point 2, end point for each curve.
-  virtual void iterate_bezier_to(std::span<const gfx::Point> points);
+  virtual void iterate_cubic_to(std::span<const gfx::Point> points);
   /// The contour is closed.
   virtual void iterate_close();
   /// An elliptical arc to \a point, as arc_to() took it.
@@ -134,16 +136,16 @@ class LIBNGUI_EXPORT Shape {
   /// A line to \a point.
   /// \param point The end point of the line; it starts at the current position.
   void line_to(gfx::Point point);
-  /// A cubic Bézier curve: two control points, then the end.
+  /// A cubic Bézier curve: two control points, then the end (NewGUI:
+  /// bezier_to() before, named as Path's; API consistency finding 80).
   /// \param control_points The first control point, the second control point
   /// and the end point, in this order.
-  void bezier_to(std::span<const gfx::Point, 3> control_points);
+  void cubic_to(std::span<const gfx::Point, 3> control_points);
   /// A cubic Bézier curve to \a end_point.
   /// \param control1 The first control point.
   /// \param control2 The second control point.
   /// \param end_point The end point of the curve.
-  void bezier_to(gfx::Point control1, gfx::Point control2,
-                 gfx::Point end_point);
+  void cubic_to(gfx::Point control1, gfx::Point control2, gfx::Point end_point);
   /// An elliptical arc to \a point, as SVG's "A": radii \a rx and \a ry, the
   /// ellipse turned by \a angle (radians, as Haiku's app_server takes it), the
   /// large or the small one of the two arcs, drawn against or with the clock.

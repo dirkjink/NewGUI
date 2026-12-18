@@ -22,6 +22,7 @@
 #include <libngui/error.hpp>
 #include <libngui/export.hpp>
 #include <libngui/widgets/control.hpp>
+#include <libngui/widgets/range.hpp>
 
 namespace ngui::widgets {
 
@@ -42,32 +43,37 @@ namespace ngui::widgets {
 /// above its maximum); labels as std::string_view, empty for none. The
 /// scripting properties Haiku lists ("ChannelCount", "CurrentChannel",
 /// "MaxLimitLabel", "MinLimitLabel") are answered; Haiku only listed them. No
-/// archiving and no InvokeNotifyChannel() (no notices to watchers).
+/// archiving and no InvokeNotifyChannel() (no notices to watchers). The
+/// constructors make it navigable by default, as Slider (API consistency
+/// finding 82).
 class LIBNGUI_EXPORT ChannelControl : public Control {
  public:
-  /// A control at \a frame with \a channel_count channels that sends \a model.
+  /// A control at \a frame with \a channel_count channels that sends \a
+  /// message.
   /// \param frame Its frame, in the future parent's coordinates.
   /// \param name Its name, as find_view() and scripting look it up.
   /// \param label Its label, UTF-8; empty for none.
-  /// \param model The message invoke() sends, taken over; nullptr for none.
+  /// \param message The message invoke() sends, taken over; nullptr for none.
   /// \param channel_count How many channels it has; a negative count gives
   /// none.
   /// \param resizing_mode How it follows its parent's size.
   /// \param flags What it asks of its window.
   ChannelControl(gfx::Rect frame, std::string_view name, std::string_view label,
-                 std::unique_ptr<Message> model, std::int32_t channel_count = 1,
+                 std::unique_ptr<Message> message,
+                 std::int32_t channel_count = 1,
                  ResizingMode resizing_mode = follow_left_top,
-                 ViewFlags flags = ViewFlag::will_draw);
+                 ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /// A control for a layout.
   /// \param name Its name, as find_view() and scripting look it up.
   /// \param label Its label, UTF-8; empty for none.
-  /// \param model The message invoke() sends, taken over; nullptr for none.
+  /// \param message The message invoke() sends, taken over; nullptr for none.
   /// \param channel_count How many channels it has; a negative count gives
   /// none.
   /// \param flags What it asks of its window.
   ChannelControl(std::string_view name, std::string_view label,
-                 std::unique_ptr<Message> model, std::int32_t channel_count = 1,
-                 ViewFlags flags = ViewFlag::will_draw);
+                 std::unique_ptr<Message> message,
+                 std::int32_t channel_count = 1,
+                 ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
 
   void draw(look::DrawContext& context) override = 0;
   void mouse_down(gfx::Point where) override = 0;
@@ -189,66 +195,58 @@ class LIBNGUI_EXPORT ChannelControl : public Control {
   /// \return Always nothing (success).
   [[nodiscard]] std::expected<void, Error> set_all_value(std::int32_t value);
 
-  /// \a channel's limits; its value moves into them.
+  /// \a channel's range; its value moves into it.
   /// \param channel The channel's index, from 0.
   /// \param minimum The new minimum.
   /// \param maximum The new maximum; not below \a minimum.
   /// \return Nothing on success; ErrorCode::out_of_range if there is no such
   /// channel, ErrorCode::invalid_argument for a minimum above the maximum.
-  [[nodiscard]] std::expected<void, Error> set_limits_for(std::int32_t channel,
-                                                          std::int32_t minimum,
-                                                          std::int32_t maximum);
-  /// \a channel's limits.
+  [[nodiscard]] std::expected<void, Error> set_range_for(std::int32_t channel,
+                                                         std::int32_t minimum,
+                                                         std::int32_t maximum);
+  /// \a channel's range (NewGUI, ADR-141: get_limits_for() with two
+  /// out-parameters before, API consistency finding 78).
   /// \param channel The channel's index, from 0.
-  /// \param minimum Receives the minimum; may be nullptr, as for
-  /// Slider::get_limits() (NewGUI: invalid_argument before, API consistency
-  /// finding 59).
-  /// \param maximum Receives the maximum; may be nullptr.
-  /// \return Nothing on success; ErrorCode::out_of_range if there is no such
-  /// channel.
-  [[nodiscard]] std::expected<void, Error> get_limits_for(
-      std::int32_t channel, std::int32_t* minimum, std::int32_t* maximum) const;
-  /// The limits from \a from_channel.
+  /// \return The channel's minimum and maximum; ErrorCode::out_of_range if
+  /// there is no such channel.
+  [[nodiscard]] std::expected<Range<std::int32_t>, Error> range_for(
+      std::int32_t channel) const;
+  /// The ranges from \a from_channel.
   /// \param from_channel The first channel's index, from 0.
   /// \param minima The new minima, one per channel.
   /// \param maxima The new maxima, one per channel; the shorter span decides
-  /// how
-  /// many channels change, those beyond the last channel are left out.
+  /// how many channels change, those beyond the last channel are left out.
   /// \return Nothing on success; ErrorCode::out_of_range if \a from_channel
   /// does not exist, ErrorCode::invalid_argument for a minimum above its
   /// maximum (then no channel changes).
-  [[nodiscard]] virtual std::expected<void, Error> set_limits_for(
+  [[nodiscard]] virtual std::expected<void, Error> set_range_for(
       std::int32_t from_channel, std::span<const std::int32_t> minima,
       std::span<const std::int32_t> maxima);
-  /// The limits from \a from_channel.
+  /// The ranges from \a from_channel (NewGUI: get_limits_for() before).
   /// \param from_channel The first channel's index, from 0.
   /// \param minima Receives the minima, one per channel.
   /// \param maxima Receives the maxima, one per channel; the shorter span
   /// decides how many are written.
   /// \return Nothing on success; ErrorCode::out_of_range if \a from_channel
-  /// does
-  /// not exist.
-  [[nodiscard]] virtual std::expected<void, Error> get_limits_for(
+  /// does not exist.
+  [[nodiscard]] virtual std::expected<void, Error> range_for(
       std::int32_t from_channel, std::span<std::int32_t> minima,
       std::span<std::int32_t> maxima) const;
-  /// Every channel's limits.
+  /// Every channel's range.
   /// \param minimum The new minimum of every channel.
   /// \param maximum The new maximum of every channel; not below \a minimum.
   /// \return Nothing on success; ErrorCode::invalid_argument for a minimum
-  /// above
-  /// the maximum.
-  [[nodiscard]] std::expected<void, Error> set_limits(std::int32_t minimum,
-                                                      std::int32_t maximum);
-  /// Channel 0's limits (NewGUI, see the class).
-  /// \param minimum Receives channel 0's minimum; may be nullptr.
-  /// \param maximum Receives channel 0's maximum; may be nullptr.
-  /// \return Nothing on success; ErrorCode::out_of_range if there are no
-  /// channels.
-  [[nodiscard]] std::expected<void, Error> get_limits(
-      std::int32_t* minimum, std::int32_t* maximum) const;
-  /// Whether channels may have limits of their own.
-  /// \return true if each channel may have its own limits.
-  [[nodiscard]] virtual bool supports_individual_limits() const = 0;
+  /// above the maximum.
+  [[nodiscard]] std::expected<void, Error> set_range(std::int32_t minimum,
+                                                     std::int32_t maximum);
+  /// Channel 0's range (NewGUI, see the class; get_limits() before).
+  /// \return Channel 0's minimum and maximum; ErrorCode::out_of_range if
+  /// there are no channels.
+  [[nodiscard]] std::expected<Range<std::int32_t>, Error> range() const;
+  /// Whether channels may have ranges of their own (NewGUI:
+  /// supports_individual_limits() before).
+  /// \return true if each channel may have its own range.
+  [[nodiscard]] virtual bool supports_individual_ranges() const = 0;
 
   /// The labels at the ends of all channels.
   /// \param min_label The label at the minimum, UTF-8; empty for none.

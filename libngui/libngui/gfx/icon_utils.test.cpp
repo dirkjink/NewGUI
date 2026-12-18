@@ -40,8 +40,8 @@ namespace {
 
 using namespace ngui;
 
-std::span<const std::uint8_t> bytes(std::string_view text) {
-  return ngui::details::bytes_of<std::uint8_t>(text);
+std::span<const std::byte> bytes(std::string_view text) {
+  return ngui::details::bytes_of<std::byte>(text);
 }
 
 // B, G, R, A of pixel (\a x, \a y) of a B_RGBA32 bitmap.
@@ -723,10 +723,7 @@ TEST(IconUtilsTest, FilesShowTheIconsTrackerShows) {
   const auto shows = [](const std::filesystem::path& path,
                         std::string_view name) {
     gfx::Bitmap icon({0, 0, 32, 32}, gfx::ColorSpace::rgba32);
-    const std::u8string utf8 = path.u8string();
-    return gfx::IconUtils::get_file_icon(std::string(utf8.begin(), utf8.end()),
-                                         icon)
-               .has_value() &&
+    return gfx::IconUtils::get_file_icon(path, icon).has_value() &&
            shows_icon(icon, name);
   };
 
@@ -748,13 +745,14 @@ TEST(IconUtilsTest, FilesShowTheIconsTrackerShows) {
 }
 
 TEST(IconUtilsTest, NamesThatAreNoUtf8FindNoIcon) {
-  // What is tested: get_file_icon() of "/no/such/a\xFF" and get_system_icon()
-  // of "Folder_\xFF", with Haiku's icons installed; the bytes are no
-  // UTF-8.
-  // Success criteria: Both are not_found; nothing is thrown.
+  // What is tested: get_system_icon() of "Folder_\xFF", with Haiku's icons
+  // installed; the bytes are no UTF-8.
+  // Success criteria: It is not_found; nothing is thrown.
   // Why it matters: Open question Q1 of the defect analysis: the names
   // reached std::filesystem::path, which MSVC lets throw for text that is
   // no UTF-8; an exception escaped the icon functions under Windows.
+  // get_file_icon() takes a std::filesystem::path now (API consistency
+  // finding 69): the caller makes it.
   //
   // Given
   const InstalledRenderer renderer;
@@ -762,12 +760,9 @@ TEST(IconUtilsTest, NamesThatAreNoUtf8FindNoIcon) {
   gfx::Bitmap icon({0, 0, 32, 32}, gfx::ColorSpace::rgba32);
 
   // When
-  const auto file = gfx::IconUtils::get_file_icon("/no/such/a\xFF", icon);
   const auto system = gfx::IconUtils::get_system_icon("Folder_\xFF", icon);
 
   // Then
-  ASSERT_FALSE(file.has_value());
-  EXPECT_EQ(file.error().code, ErrorCode::not_found);
   ASSERT_FALSE(system.has_value());
   EXPECT_EQ(system.error().code, ErrorCode::not_found);
 }
@@ -777,7 +772,7 @@ class GreenRenderer : public gfx::VectorIconRenderer {
  public:
   GreenRenderer() = default;
 
-  std::expected<void, Error> render(std::span<const std::uint8_t> icon,
+  std::expected<void, Error> render(std::span<const std::byte> icon,
                                     gfx::Bitmap& result) const override {
     if (icon.empty()) {
       return failure(ErrorCode::bad_data, "no icon");
@@ -857,7 +852,7 @@ TEST(IconUtilsTest, FilesThatAreNoIconsAreNotRead) {
   const bool folder_read = !gfx::IconUtils::system_icon_data("Folder").empty();
   const bool empty_read = !gfx::IconUtils::system_icon_data("Empty").empty();
   const bool huge_read = !gfx::IconUtils::system_icon_data("Huge").empty();
-  const std::span<const std::uint8_t> good =
+  const std::span<const std::byte> good =
       gfx::IconUtils::system_icon_data("Good");
 
   // Then

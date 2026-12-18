@@ -1085,6 +1085,7 @@ LIBNGUI_MESSAGE_GET(color, const gfx::Color&, gfx::Color)
 
 LIBNGUI_MESSAGE_TYPED(message, const Message&, std::shared_ptr<const Message>,
                       Message, shared_message, message_copy)
+LIBNGUI_MESSAGE_GET(message, const Message&, Message)
 
 LIBNGUI_MESSAGE_TYPED(alignment, const layout::Alignment&, layout::Alignment,
                       layout::Alignment, same, same)
@@ -1119,6 +1120,9 @@ LIBNGUI_MESSAGE_SET(size, const gfx::Size&)
 LIBNGUI_MESSAGE_SET(color, const gfx::Color&)
 LIBNGUI_MESSAGE_SET(pointer, const void*)
 LIBNGUI_MESSAGE_SET(alignment, const layout::Alignment&)
+// NewGUI: Haiku has neither (API consistency finding 81)
+LIBNGUI_MESSAGE_SET(message, const Message&)
+LIBNGUI_MESSAGE_SET(messenger, const Messenger&)
 
 #undef LIBNGUI_MESSAGE_SET
 
@@ -1189,6 +1193,23 @@ std::expected<std::vector<std::string>, Error> Message::find_strings(
     strings.push_back(std::get<std::string>(item));
   }
   return strings;
+}
+
+std::vector<std::string> Message::get_strings(
+    std::string_view name, std::span<const std::string> default_value) const {
+  return find_strings(name).value_or(
+      std::vector<std::string>(default_value.begin(), default_value.end()));
+}
+
+std::expected<void, Error> Message::set_strings(
+    std::string_view name, std::span<const std::string> strings) {
+  if (const Field* field = find_field(name); field != nullptr) {
+    if (field->type != TypeCode::string) {
+      return std::unexpected(wrong_type(name));
+    }
+    (void)remove_name(name);
+  }
+  return add_strings(name, strings);
 }
 
 bool Message::has_same_data(const Message& other, bool ignore_field_order,

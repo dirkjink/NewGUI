@@ -365,7 +365,7 @@ class LIBNGUI_EXPORT Column {
 ///
 /// Differences to Haiku:
 /// - The list owns its rows (add_row() takes a std::unique_ptr,
-///   remove_row() gives it back with its subrows, clear() destroys them)
+///   remove_row() gives it back with its subrows, make_empty() destroys them)
 ///   and columns (add_column(), remove_column()); a status view the same.
 /// - Sorting happens at once in the window's thread (Haiku sorts large
 ///   lists in a thread of its own); rows with a field missing sort last.
@@ -702,8 +702,9 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// out of range, a parent not in the list, or one row containing the other.
   bool swap_rows(std::int32_t index1, std::int32_t index2,
                  Row* parent1 = nullptr, Row* parent2 = nullptr);
-  /// Destroys all rows.
-  void clear();
+  /// Destroys all rows (NewGUI: clear() before; make_empty() as ListView,
+  /// Message and Region name it, API consistency finding 79).
+  void make_empty();
   /// Redraws \a row.
   /// \param row A row of the list.
   void invalidate_row(Row* row);

@@ -89,7 +89,7 @@ std::size_t count_of(const std::string& text, std::string_view part) {
 void draw_text(Canvas& canvas, std::array<std::uint32_t, 2> glyphs,
                std::array<std::uint32_t, 2> clusters = {0, 1},
                Point origin = {10, 50}) {
-  static constexpr std::u8string_view chars = u8"Ab";
+  static constexpr std::string_view chars = "Ab";
   const std::array<Point, 2> positions = {Point{0, 0}, Point{7, 0}};
   canvas.draw_glyph_run({.font = 1,
                          .size_px = 12,
@@ -343,7 +343,7 @@ TEST(SvgExportTest, FalseBoldIsAStroke) {
   //
   // Given
   Canvas canvas({0, 0, 60, 60});
-  static constexpr std::u8string_view chars = u8"Ab";
+  static constexpr std::string_view chars = "Ab";
   const std::array<std::uint32_t, 2> glyphs = {65, 98};
   const std::array<std::uint32_t, 2> clusters = {0, 1};
   const std::array<Point, 2> positions = {Point{0, 0}, Point{7, 0}};
@@ -463,7 +463,7 @@ class ItalicText : public OutlineText {
 // The run \a glyphs of \a font at 12 px with \a chars and \a clusters, at
 // (10, 50) in \a color, widened by \a bold.
 void draw_run(Canvas& canvas, FontId font,
-              std::span<const std::uint32_t> glyphs, std::u8string_view chars,
+              std::span<const std::uint32_t> glyphs, std::string_view chars,
               std::span<const std::uint32_t> clusters, const Color& color,
               float bold = 0) {
   std::vector<Point> positions(glyphs.size(), Point{0, 0});
@@ -659,15 +659,15 @@ TEST(SvgExportTest, TextKeepsItsFontAndEscapesItsCharacters) {
     return canvas.finish();
   };
   const DisplayListRef escaped = canvas_with([&](Canvas& canvas) {
-    draw_run(canvas, 3, five, u8"<a&b>\"", {}, {0, 0, 0, 1});
-    draw_run(canvas, 3, five, u8"<&b>\"", five_clusters, {0, 0, 0, 1});
+    draw_run(canvas, 3, five, "<a&b>\"", {}, {0, 0, 0, 1});
+    draw_run(canvas, 3, five, "<&b>\"", five_clusters, {0, 0, 0, 1});
   });
   const DisplayListRef translucent = canvas_with([&](Canvas& canvas) {
-    draw_run(canvas, 2, two, u8"Äb", umlaut_clusters, {0, 0, 0, 0.5F}, 0.5F);
-    draw_run(canvas, 9, two, u8"Ab", two_clusters, {0, 0, 0, 1});
+    draw_run(canvas, 2, two, "Äb", umlaut_clusters, {0, 0, 0, 0.5F}, 0.5F);
+    draw_run(canvas, 9, two, "Ab", two_clusters, {0, 0, 0, 1});
   });
   const DisplayListRef unmapped = canvas_with([&](Canvas& canvas) {
-    draw_run(canvas, 2, two, u8"Abc", two_clusters, {0, 0, 0, 1});
+    draw_run(canvas, 2, two, "Abc", two_clusters, {0, 0, 0, 1});
     draw_run(canvas, 2, two, {}, {}, {0, 0, 0, 0.5F});
   });
   const ItalicText text;

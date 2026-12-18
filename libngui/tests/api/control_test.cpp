@@ -417,7 +417,7 @@ TEST(StringViewTest, CenteredEmptyAndUnchangedLabels) {
     gfx::Canvas canvas({0, 0, 100, 20});
     look::DrawContext context{.canvas = canvas,
                               .caps = caps,
-                              .palette = look::Palette::get_default(),
+                              .palette = look::Palette::light(),
                               .text = text,
                               .scale = 1};
     label.draw(context);
@@ -467,7 +467,7 @@ TEST(StringViewTest, LinesAreDrawnWhereHaikuDrawsThem) {
   gfx::Canvas canvas({0, 0, 100, 30});
   look::DrawContext context{.canvas = canvas,
                             .caps = caps,
-                            .palette = look::Palette::get_default(),
+                            .palette = look::Palette::light(),
                             .text = text,
                             .scale = 1};
   lines.draw(context);
@@ -475,7 +475,7 @@ TEST(StringViewTest, LinesAreDrawnWhereHaikuDrawsThem) {
   gfx::Canvas narrow_canvas({0, 0, 30, 20});
   look::DrawContext narrow_context{.canvas = narrow_canvas,
                                    .caps = caps,
-                                   .palette = look::Palette::get_default(),
+                                   .palette = look::Palette::light(),
                                    .text = text,
                                    .scale = 1};
   narrow.draw(narrow_context);
@@ -779,7 +779,7 @@ TEST(SliderTest, DraggingAndKeysSendModificationsThenTheValue) {
   slider->key_down(std::string(1, keys::end));
   slider->key_up(std::string(1, keys::end));
   slider->key_up(std::string(1, keys::end));
-  slider->set_limits(10, 20);
+  slider->set_range(10, 20);
 
   // Then
   EXPECT_EQ(target.values(7),
@@ -927,7 +927,7 @@ TEST(StatusBarTest, FillsNoBackgroundOfItsOwn) {
   const FixedTextSystem text;
   const gfx::extension::Caps caps;
   const DrawEnvironment environment{.caps = caps,
-                                    .palette = look::Palette::get_default(),
+                                    .palette = look::Palette::light(),
                                     .text = text,
                                     .scale = 1};
   const widgets::StatusBar named("named", "Progress: ", " %");
@@ -959,7 +959,7 @@ TEST(StatusBarTest, ValuesAndMessagesUpdateIt) {
 
   // When / Then
   EXPECT_EQ(bar.bar_color(),
-            look::Palette::get_default().get(look::ColorRole::status_bar));
+            look::Palette::light().get(look::ColorRole::status_bar));
   bar.set_to(150, "text", "trailing");
   EXPECT_FLOAT_EQ(bar.current_value(), 100);
   bar.set_to(-5, "text", "trailing");
@@ -1018,7 +1018,7 @@ TEST(StatusBarTest, ItsTextContrastsWithItsParentAndItsSizeFollowsItsTexts) {
   text::TextSystem::set_default(&text);
   const gfx::extension::Caps caps;
   const DrawEnvironment environment{.caps = caps,
-                                    .palette = look::Palette::get_default(),
+                                    .palette = look::Palette::light(),
                                     .text = text,
                                     .scale = 1};
   const auto on = [](View& parent, gfx::Color color) {

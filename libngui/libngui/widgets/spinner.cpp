@@ -11,6 +11,7 @@
  *      John Scipione, jscipione@gmail.com
  */
 
+#include <libngui/widgets/range.hpp>
 #include <libngui/widgets/spinner.hpp>
 
 #include <algorithm>
@@ -183,13 +184,8 @@ void Spinner::set_max_value(std::int32_t max) {
   set_value(value());
 }
 
-void Spinner::range(std::int32_t* min, std::int32_t* max) const {
-  if (min != nullptr) {
-    *min = min_value_;
-  }
-  if (max != nullptr) {
-    *max = max_value_;
-  }
+Range<std::int32_t> Spinner::range() const {
+  return {.min = min_value_, .max = max_value_};
 }
 
 void Spinner::set_range(std::int32_t min, std::int32_t max) {

@@ -178,7 +178,7 @@ void ListView::key_down(std::string_view bytes) {
     return;
   }
 
-  const bool extend = list_type_ == ListViewType::multiple_selection &&
+  const bool extend = selection_mode_ == ListViewType::multiple_selection &&
                       modifiers().has(Modifier::shift);
 
   if (first_selected_ == -1 &&
@@ -399,7 +399,7 @@ void ListView::mouse_up(gfx::Point where) {
 
   // selection updating on drag is for single selection lists only
   // do not alter selection on drag and drop end
-  if (list_type_ == ListViewType::multiple_selection || was_dragging) {
+  if (selection_mode_ == ListViewType::multiple_selection || was_dragging) {
     View::mouse_up(where);
     return;
   }
@@ -470,8 +470,9 @@ void ListView::mouse_moved(gfx::Point where, MouseTransit transit,
 
   scroll_to(index);
 
-  if (!track_.is_dragging && list_type_ != ListViewType::multiple_selection &&
-      last_index != -1 && index != last_index) {
+  if (!track_.is_dragging &&
+      selection_mode_ != ListViewType::multiple_selection && last_index != -1 &&
+      index != last_index) {
     ListItem* last = item_at(last_index);
     ListItem* item = item_at(index);
     if (last != nullptr && item != nullptr && item->is_enabled()) {
@@ -766,16 +767,16 @@ std::uint32_t ListView::selection_command() const {
   return 0;
 }
 
-void ListView::set_list_type(ListViewType type) {
-  if (list_type_ == ListViewType::multiple_selection &&
-      type == ListViewType::single_selection) {
+void ListView::set_selection_mode(ListViewType mode) {
+  if (selection_mode_ == ListViewType::multiple_selection &&
+      mode == ListViewType::single_selection) {
     select(current_selection(0));
   }
 
-  list_type_ = type;
+  selection_mode_ = mode;
 }
 
-ListViewType ListView::list_type() const { return list_type_; }
+ListViewType ListView::selection_mode() const { return selection_mode_; }
 
 ListItem* ListView::item_at(std::int32_t index) const {
   if (index < 0 || index >= count_items()) {
@@ -962,7 +963,7 @@ std::expected<void, Error> ListView::invoke(const Message* message) {
   (void)clone.add_int64("when", Clock::get_default().now().count());
   (void)clone.add_pointer("source", this);
 
-  if (list_type_ == ListViewType::single_selection) {
+  if (selection_mode_ == ListViewType::single_selection) {
     (void)clone.add_int32("index", first_selected_);
   } else {
     if (first_selected_ >= 0) {
@@ -1139,7 +1140,7 @@ look::ControlStateFlags ListView::row_flags(const ListItem* item) const {
 // #pragma mark - private
 
 void ListView::init_object(ListViewType type) {
-  list_type_ = type;
+  selection_mode_ = type;
   first_selected_ = -1;
   last_selected_ = -1;
   anchor_index_ = -1;
@@ -1222,7 +1223,7 @@ bool ListView::do_select(std::int32_t index, bool extend) {
 
   // NewGUI: a single selection list keeps one item selected; Haiku's
   // _Select() did not look at the list type (API consistency finding 30)
-  if (list_type_ == ListViewType::single_selection) {
+  if (selection_mode_ == ListViewType::single_selection) {
     extend = false;
   }
 
@@ -1273,7 +1274,7 @@ bool ListView::do_select(std::int32_t from, std::int32_t to, bool extend) {
   }
 
   // NewGUI: a single selection list selects the first item of the range
-  if (list_type_ == ListViewType::single_selection) {
+  if (selection_mode_ == ListViewType::single_selection) {
     return do_select(from, false);
   }
 
@@ -1604,7 +1605,7 @@ void ListView::do_selection(std::int32_t index) {
   }
 
   const ModifierFlags modifiers = this->modifiers();
-  if (list_type_ == ListViewType::multiple_selection) {
+  if (selection_mode_ == ListViewType::multiple_selection) {
     // multiple-selection list
     do_multiple_selection(index, *item, modifiers);
   } else {
@@ -1748,7 +1749,7 @@ std::expected<void, Error> ListView::execute_specified_items(
   if (first >= end) {
     return bad_index;
   }
-  if (list_type_ != ListViewType::multiple_selection && end - first > 1) {
+  if (selection_mode_ != ListViewType::multiple_selection && end - first > 1) {
     return std::unexpected(
         Error{.code = ErrorCode::invalid_argument,
               .message = "a single selection list selects one item"});
@@ -1772,7 +1773,7 @@ std::expected<void, Error> ListView::set_specified_selection(
   }
   if (*select) {
     this->select(first, end - 1,
-                 list_type_ == ListViewType::multiple_selection);
+                 selection_mode_ == ListViewType::multiple_selection);
   } else {
     for (std::int32_t i = first; i < end; i++) {
       deselect(i);

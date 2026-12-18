@@ -69,7 +69,7 @@ TEST(RegionTest, RectangleIsHalfOpen) {
 
   // When / Then
   EXPECT_EQ(region.count_rects(), 1);
-  EXPECT_EQ(region.frame(), (IntRect{0, 0, 10, 10}));
+  EXPECT_EQ(region.bounds(), (IntRect{0, 0, 10, 10}));
   EXPECT_EQ(region.rect_at(0), (IntRect{0, 0, 10, 10}));
   EXPECT_TRUE(region.contains(0, 0));
   EXPECT_TRUE(region.contains(9, 9));
@@ -94,7 +94,7 @@ TEST(RegionTest, EmptyInputGivesEmptyRegion) {
 
   // Then
   EXPECT_TRUE(region.is_empty());
-  EXPECT_EQ(region.frame(), (IntRect{0, 0, 0, 0}));
+  EXPECT_EQ(region.bounds(), (IntRect{0, 0, 0, 0}));
   EXPECT_TRUE(region.rect_at(0).is_empty());
   region.set(IntRect{.x0 = 0, .y0 = 0, .x1 = 4, .y1 = 4});
   region.set(IntRect{.x0 = 4, .y0 = 4, .x1 = 0, .y1 = 0});
@@ -119,9 +119,9 @@ TEST(RegionTest, TouchingRectanglesMerge) {
 
   // Then
   EXPECT_EQ(horizontal.count_rects(), 1);
-  EXPECT_EQ(horizontal.frame(), (IntRect{0, 0, 20, 10}));
+  EXPECT_EQ(horizontal.bounds(), (IntRect{0, 0, 20, 10}));
   EXPECT_EQ(vertical.count_rects(), 1);
-  EXPECT_EQ(vertical.frame(), (IntRect{0, 0, 10, 20}));
+  EXPECT_EQ(vertical.bounds(), (IntRect{0, 0, 10, 20}));
 }
 
 TEST(RegionTest, ExcludeCutsAHoleInBands) {
@@ -177,6 +177,35 @@ TEST(RegionTest, IntersectionAndSymmetricDifference) {
   EXPECT_TRUE(intersection.intersects(IntRect{9, 9, 20, 20}));
   EXPECT_FALSE(intersection.intersects(IntRect{10, 0, 20, 20}));
   EXPECT_FALSE(intersection.intersects(IntRect{6, 6, 6, 6}));
+}
+
+TEST(RegionTest, IntersectingWithARectangleKeepsWhatLiesInIt) {
+  // What is tested: intersect_with(IntRect) of an L of two rectangles with
+  // a square over its corner, and with an empty rectangle.
+  // Success criteria: The same as intersect_with() of a region of the
+  // square; the empty rectangle leaves nothing.
+  // Why it matters: include() and exclude() took an IntRect, intersect_with()
+  // only a region (API consistency finding 81).
+  //
+  // Given
+  Region shape(IntRect{.x0 = 0, .y0 = 0, .x1 = 20, .y1 = 10});
+  shape.include(IntRect{.x0 = 0, .y0 = 10, .x1 = 10, .y1 = 20});
+  const IntRect corner{.x0 = 5, .y0 = 5, .x1 = 15, .y1 = 15};
+  Region by_rect = shape;
+  Region by_region = shape;
+  Region emptied = shape;
+
+  // When
+  by_rect.intersect_with(corner);
+  by_region.intersect_with(Region(corner));
+  emptied.intersect_with(IntRect{.x0 = 4, .y0 = 4, .x1 = 4, .y1 = 9});
+
+  // Then
+  EXPECT_EQ(by_rect, by_region);
+  EXPECT_TRUE(by_rect.contains(12, 7));
+  EXPECT_FALSE(by_rect.contains(12, 12));
+  EXPECT_TRUE(is_canonical(by_rect));
+  EXPECT_EQ(emptied.count_rects(), 0);
 }
 
 TEST(RegionTest, ContainsPointRoundsDown) {
@@ -363,7 +392,7 @@ TEST(RegionTest, CopyMoveAndOffset) {
   EXPECT_TRUE(copy.is_empty());
   EXPECT_TRUE(assigned.is_empty());
   region.offset_by(5, -5);
-  EXPECT_EQ(region.frame(), (IntRect{5, -5, 35, 25}));
+  EXPECT_EQ(region.bounds(), (IntRect{5, -5, 35, 25}));
   EXPECT_EQ(region.rect_at(1), (IntRect{5, 5, 15, 15}));
   EXPECT_FALSE(region == moved);
 }
@@ -448,12 +477,12 @@ TEST(RegionTest, SelfOperationsAndEdgeCases) {
   EXPECT_EQ(region.rect_at(-1), (IntRect{0, 0, 0, 0}));
   EXPECT_EQ(region.rect_at(region.count_rects()), (IntRect{0, 0, 0, 0}));
   EXPECT_TRUE(empty.is_empty());
-  EXPECT_EQ(empty.frame(), (IntRect{0, 0, 0, 0}));
+  EXPECT_EQ(empty.bounds(), (IntRect{0, 0, 0, 0}));
   EXPECT_EQ(target.count_rects(), 1);
-  EXPECT_EQ(target.frame(), (IntRect{11, 2, 13, 4}));
+  EXPECT_EQ(target.bounds(), (IntRect{11, 2, 13, 4}));
   EXPECT_TRUE(single.is_empty());
   EXPECT_TRUE(empty_target.is_empty());
-  EXPECT_EQ(source.frame(), (IntRect{7, 7, 9, 9}));
+  EXPECT_EQ(source.bounds(), (IntRect{7, 7, 9, 9}));
   EXPECT_EQ(reused, expected);
   EXPECT_EQ(grown, expected);
 }

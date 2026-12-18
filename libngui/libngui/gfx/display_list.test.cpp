@@ -100,7 +100,7 @@ DisplayListRef every_operation() {
                           .size_px = 12,
                           .glyphs = glyphs,
                           .positions = positions,
-                          .text = u8"Hi",
+                          .text = "Hi",
                           .clusters = clusters},
                          {10, 50}, red);
   builder.draw_list(hole, child, {50, 50});
@@ -208,9 +208,7 @@ TEST(DisplayListTest, RecordsOperationsInOrder) {
         EXPECT_EQ(op.glyphs()[1], 72U);
         EXPECT_EQ(op.positions()[1], (Point{7, 0}));
         EXPECT_EQ(op.clusters()[1], 1U);
-        // Compared as bool: vcpkg builds GoogleTest in an older
-        // language mode, without a printer for char8_t strings.
-        EXPECT_TRUE(op.text() == u8"Hi");
+        EXPECT_EQ(op.text(), "Hi");
         EXPECT_EQ(op.as<GlyphRunRecord>().origin, (Point{10, 50}));
         break;
       case OpCode::draw_list:
@@ -1000,7 +998,7 @@ TEST(DisplayListTest, DeserializeChecksGlyphRuns) {
   const std::array<Point, 3> positions = {{{0, 0}, {7, 0}, {14, 0}}};
   const auto run = [&](std::span<const std::uint32_t> run_glyphs,
                        std::span<const std::uint32_t> clusters,
-                       std::u8string_view text) {
+                       std::string_view text) {
     return one_clip_list(
         [&](details::DisplayListBuilder& builder, std::uint32_t clip) {
           builder.draw_glyph_run(
@@ -1019,7 +1017,7 @@ TEST(DisplayListTest, DeserializeChecksGlyphRuns) {
   const std::array<std::uint32_t, 3> mixed = {0, 2, 1};
   const std::array<std::uint32_t, 3> too_far = {0, 1, 3};
   const std::array<std::uint32_t, 2> two = {0, 1};
-  const auto good = run(glyphs, ascending, u8"abc");
+  const auto good = run(glyphs, ascending, "abc");
   const std::size_t first_position =
       first_payload_at + sizeof(GlyphRunRecord) + std::size_t{12};
   // the text "abc" and one byte of padding end the payload, the font
@@ -1028,7 +1026,7 @@ TEST(DisplayListTest, DeserializeChecksGlyphRuns) {
 
   // When / Then
   EXPECT_EQ(rejection(good), "");
-  EXPECT_EQ(rejection(run(glyphs, descending, u8"abc")), "");
+  EXPECT_EQ(rejection(run(glyphs, descending, "abc")), "");
   EXPECT_EQ(rejection(run(glyphs, {}, {})), "");
   EXPECT_EQ(rejection(patched_record<GlyphRunRecord>(
                 good, [](GlyphRunRecord& r) { r.text_bytes = 9; })),
@@ -1046,12 +1044,12 @@ TEST(DisplayListTest, DeserializeChecksGlyphRuns) {
                 good, [](GlyphRunRecord& r) { r.color.a = 2; })),
             bad_payload);
   EXPECT_EQ(rejection(run({}, {}, {})), bad_payload);
-  EXPECT_EQ(rejection(run(glyphs, two, u8"ab")), bad_payload);
+  EXPECT_EQ(rejection(run(glyphs, two, "ab")), bad_payload);
   EXPECT_EQ(rejection(run(glyphs, ascending, {})), bad_payload);
   EXPECT_EQ(rejection(patched_at(good, first_position + 4, not_a_number)),
             bad_payload);
-  EXPECT_EQ(rejection(run(glyphs, mixed, u8"abc")), bad_payload);
-  EXPECT_EQ(rejection(run(glyphs, too_far, u8"abc")), bad_payload);
+  EXPECT_EQ(rejection(run(glyphs, mixed, "abc")), bad_payload);
+  EXPECT_EQ(rejection(run(glyphs, too_far, "abc")), bad_payload);
   EXPECT_EQ(rejection(patched_at(good, padding, std::uint8_t{1})), bad_payload);
 }
 

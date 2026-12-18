@@ -27,17 +27,17 @@ class LIBNGUI_EXPORT GridView : public View {
   /// a spacing constant such as use_default_spacing.
   /// \param vertical_spacing The space between rows, in logical pixels, or a
   /// spacing constant.
-  GridView(float horizontal_spacing = use_default_spacing,
-           float vertical_spacing = use_default_spacing);
+  explicit GridView(float horizontal_spacing = use_default_spacing,
+                    float vertical_spacing = use_default_spacing);
   /// A grid called \a name.
   /// \param name The view's name.
   /// \param horizontal_spacing The space between columns, in logical pixels, or
   /// a spacing constant such as use_default_spacing.
   /// \param vertical_spacing The space between rows, in logical pixels, or a
   /// spacing constant.
-  GridView(std::string_view name,
-           float horizontal_spacing = use_default_spacing,
-           float vertical_spacing = use_default_spacing);
+  explicit GridView(std::string_view name,
+                    float horizontal_spacing = use_default_spacing,
+                    float vertical_spacing = use_default_spacing);
 
   /// Takes only a GridLayout; nullptr for others.
   /// \param layout The new layout; the view takes ownership. Another kind of

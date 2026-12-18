@@ -1326,11 +1326,10 @@ TEST(TextViewTest, ALookMayFillTheSelection) {
     window.dispatch_message(&activated, &window);
     view->select(0, 5);
     const gfx::extension::Caps caps;
-    return gfx::dump_text(
-        *view->record_tree({.caps = caps,
-                            .palette = look::Palette::get_default(),
-                            .text = text,
-                            .scale = 1}));
+    return gfx::dump_text(*view->record_tree({.caps = caps,
+                                              .palette = look::Palette::light(),
+                                              .text = text,
+                                              .scale = 1}));
   };
 
   // When

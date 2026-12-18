@@ -171,7 +171,7 @@ void apply(ngui::widgets::ColumnListView& list, std::uint8_t op,
       break;
     case 15:
       if (arg == 0) {
-        list.clear();
+        list.make_empty();
       } else {
         list.scroll_to(some);
       }

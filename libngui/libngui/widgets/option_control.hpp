@@ -35,6 +35,10 @@ inline constexpr std::uint32_t option_control_value = four_char_code("_BMV");
 ///
 /// Differences to Haiku: names come as std::string_view (valid until the option
 /// changes), errors as std::expected (not_found, out_of_range).
+///
+/// The control itself is not navigable by default: the keyboard reaches the
+/// view a subclass shows its options in (OptionPopUp: the menu field), and a
+/// second stop on the control would do nothing (API consistency finding 82).
 class LIBNGUI_EXPORT OptionControl : public Control {
  public:
   /// A control at \a frame that sends \a message.

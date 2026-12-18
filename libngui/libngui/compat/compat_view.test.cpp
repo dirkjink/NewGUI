@@ -43,7 +43,7 @@ std::string recorded(Draw draw) {
   const FixedTextSystem text;
   look::DrawContext context = {.canvas = canvas,
                                .caps = caps,
-                               .palette = look::Palette::get_default(),
+                               .palette = look::Palette::light(),
                                .text = text,
                                .scale = 1};
   {

@@ -79,7 +79,7 @@ TEST(SdlX11ThemeTest, TheColorsFollowTheDesktop) {
   const platform::extension::SystemColorScheme reported_dark =
       app.platform()->color_scheme();
   portal.switch_scheme(2);
-  const bool light = wait_for_colors(look::Palette::get_default());
+  const bool light = wait_for_colors(look::Palette::light());
   const platform::extension::SystemColorScheme reported_light =
       app.platform()->color_scheme();
 

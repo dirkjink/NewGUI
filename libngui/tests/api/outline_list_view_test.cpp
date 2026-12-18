@@ -1014,7 +1014,7 @@ TEST(OutlineListViewTest, KeysAndAssistiveActionsWorkOnTheVisibleItems) {
   OutlineFixture fixture;
   widgets::OutlineListView& list = fixture.list();
   add_kits(list);
-  list.set_list_type(widgets::ListViewType::multiple_selection);
+  list.set_selection_mode(widgets::ListViewType::multiple_selection);
   widgets::ListItem* interface = list.full_list_item_at(2);
   list.collapse(interface);
   const Message data;

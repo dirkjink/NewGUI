@@ -300,7 +300,7 @@ TEST(CanvasTest, GlyphRunsAreCopied) {
                         .size_px = 11,
                         .glyphs = glyphs,
                         .positions = positions,
-                        .text = u8"ab",
+                        .text = "ab",
                         .clusters = clusters};
 
   // When
@@ -513,7 +513,7 @@ TEST(CanvasTest, EveryArgumentIsChecked) {
   const std::array<std::uint32_t, 1> one_cluster = {0};
   const auto run = [&](float size, std::span<const Point> where,
                        std::span<const std::uint32_t> clusters,
-                       std::u8string_view text, float bold) {
+                       std::string_view text, float bold) {
     return GlyphRun{.font = 1,
                     .size_px = size,
                     .glyphs = std::span(glyphs).first(where.size()),
@@ -624,7 +624,7 @@ TEST(CanvasTest, EveryArgumentIsChecked) {
   expect_dropped("DrawGlyphRun bold");
   canvas.draw_glyph_run(run(12, positions, {}, {}, -1), {0, 0}, Paint{});
   expect_dropped("DrawGlyphRun negative bold");
-  canvas.draw_glyph_run(run(12, positions, one_cluster, u8"ab", 0), {0, 0},
+  canvas.draw_glyph_run(run(12, positions, one_cluster, "ab", 0), {0, 0},
                         Paint{});
   expect_dropped("DrawGlyphRun cluster count");
   canvas.draw_glyph_run(run(12, positions, ascending, {}, 0), {0, 0}, Paint{});
@@ -633,11 +633,11 @@ TEST(CanvasTest, EveryArgumentIsChecked) {
                          .size_px = 12,
                          .glyphs = three_glyphs,
                          .positions = three_glyph_positions,
-                         .text = u8"abc",
+                         .text = "abc",
                          .clusters = unordered},
                         {0, 0}, Paint{});
   expect_dropped("DrawGlyphRun unordered clusters");
-  canvas.draw_glyph_run(run(12, positions, past_the_text, u8"ab", 0), {0, 0},
+  canvas.draw_glyph_run(run(12, positions, past_the_text, "ab", 0), {0, 0},
                         Paint{});
   expect_dropped("DrawGlyphRun cluster past the text");
   canvas.draw_list(child, {0, nan});
@@ -647,9 +647,9 @@ TEST(CanvasTest, EveryArgumentIsChecked) {
   canvas.fill_ring(good_rrect, {.rect = {2, 2, 8, 8}, .radii = {}}, Paint{});
   canvas.fill_path(path, Paint{});
   canvas.stroke_path(path, Paint{});
-  canvas.draw_glyph_run(run(12, positions, ascending, u8"ab", 0), {0, 0},
+  canvas.draw_glyph_run(run(12, positions, ascending, "ab", 0), {0, 0},
                         Paint{});
-  canvas.draw_glyph_run(run(12, positions, descending, u8"ab", 0), {0, 0},
+  canvas.draw_glyph_run(run(12, positions, descending, "ab", 0), {0, 0},
                         Paint{});
   const DisplayListRef list = canvas.finish();
 

@@ -53,7 +53,7 @@ using ngui::test::FixedTextSystem;
 std::string glyph_sizes(View& view, const text::TextSystem& text) {
   const gfx::extension::Caps caps;
   const DrawEnvironment environment{.caps = caps,
-                                    .palette = look::Palette::get_default(),
+                                    .palette = look::Palette::light(),
                                     .text = text,
                                     .scale = 1};
   view.invalidate();

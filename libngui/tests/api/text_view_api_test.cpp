@@ -904,7 +904,7 @@ TEST(TextViewApiTest, AReadOnlyViewOnADarkBackgroundIsLightened) {
   //
   // Given
   const FixedText fixed;
-  look::Palette dark = look::Palette::get_default();
+  look::Palette dark = look::Palette::light();
   const gfx::Color background = gfx::Color::from_rgba8(26, 26, 26);
   dark.set(look::ColorRole::document_background, background);
   look::Palette::set_current(dark);
@@ -927,7 +927,7 @@ TEST(TextViewApiTest, AReadOnlyViewOnADarkBackgroundIsLightened) {
   right = view.insets().right;
   bottom = view.insets().bottom;
   view.set_insets(left, top, right, bottom);
-  look::Palette::set_current(look::Palette::get_default());
+  look::Palette::set_current(look::Palette::light());
 
   // Then
   EXPECT_NE(read_only, background);

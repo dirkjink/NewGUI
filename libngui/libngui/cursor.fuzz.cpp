@@ -30,7 +30,7 @@ LIBNGUI_FUZZ_TARGET(Cursor) {
   // the conversion reads bitmaps of any color space.
   //
   using namespace ngui;
-  const Cursor r5(data);
+  const Cursor r5(std::as_bytes(data));
   const bool well_formed = data.size() == 68 && data[0] == 16 && data[1] == 1 &&
                            data[2] < 16 && data[3] < 16;
   LIBNGUI_FUZZ_CHECK(r5.init_check().has_value() == well_formed);

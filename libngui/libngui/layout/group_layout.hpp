@@ -31,8 +31,8 @@ class LIBNGUI_EXPORT GroupLayout : public TwoDimensionalLayout {
   /// for a column.
   /// \param spacing The space between items, in logical pixels or a spacing
   /// constant; the look's item spacing by default.
-  GroupLayout(layout::Orientation orientation,
-              float spacing = use_default_spacing);
+  explicit GroupLayout(layout::Orientation orientation,
+                       float spacing = use_default_spacing);
 
   /// The spacing between items, constants resolved.
   /// \return The spacing between items, in logical pixels.

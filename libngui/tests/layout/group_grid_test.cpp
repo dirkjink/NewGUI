@@ -528,8 +528,8 @@ TEST(GroupLayoutTest, GroupAndGridViewsKeepTheirKindOfLayout) {
   ASSERT_NE(grid_view.grid_layout(), nullptr);
   EXPECT_EQ(grid_view.grid_layout()->horizontal_spacing(), 4);
   EXPECT_EQ(grid_view.grid_layout()->vertical_spacing(), 5);
-  EXPECT_EQ(group_view.view_color(), look::Palette::get_default().get(
-                                         look::ColorRole::panel_background));
+  EXPECT_EQ(group_view.view_color(),
+            look::Palette::light().get(look::ColorRole::panel_background));
 }
 
 TEST(GroupLayoutTest, AFrameHookThatRemovesAnItemLaysOutAnew) {
