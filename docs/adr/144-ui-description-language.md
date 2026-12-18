@@ -395,9 +395,18 @@ tree is possible, but it must not be presented as a wireframe; it is not part of
 - `ngui_uic render-source` generates one render source per `.ngui` file: a translation unit that uses libngui's API
   like any other generated code. Generating it needs no libngui.
 - `ngui_add_ui_docs(<target> FILES <file>... OUTPUT_DIRECTORY <dir> [CONFIGURATIONS <name>...]
-  [SIZES preferred minimum] [TEXT_MODE paths|text] [ALLOW_LINT_ERRORS])`, exported with libngui's package, builds
-  these sources together with the target's generated code into a program, links it to the test kit (`ngui::testkit`,
-  [ADR-087](087-test-kit.md), built with `LIBNGUI_BUILD_TESTKIT`) and runs it as the target `<target>_ui_docs`.
+  [SIZES preferred minimum] [TEXT_MODE paths|text] [LINK_LIBRARIES <library>...] [ALLOW_LINT_ERRORS])`, exported
+  with libngui's package, builds these sources together with the target's generated code into a program, links it
+  to the test kit (`ngui::testkit`, [ADR-087](087-test-kit.md), built with `LIBNGUI_BUILD_TESTKIT`) and runs it as
+  the target `<target>_ui_docs`. The program is an ordinary build target: it stays in the build directory and is
+  rebuilt incrementally. It contains no application code and is never installed.
+- **Application views come from a library:** A component that uses views from an application schema
+  (`using myapp 1;`) needs their implementation in the render program. An executable cannot be linked into another
+  program, so such views must live in a library target, given as `LINK_LIBRARIES`. If `<target>` is itself a
+  library, it is linked without being named. `ngui_add_ui_docs()` rejects an executable in `LINK_LIBRARIES` at
+  configure time. A view whose implementation is missing makes the render program fail to link; there is no
+  placeholder, because a box of guessed size would show exactly the proportions and truncation that rendering
+  exists to check. Placeholders are left to a structure diagram, which this ADR does not decide.
 - The target is not part of `all`. It runs a program on the build host, so when cross-compiling it works only through
   `CMAKE_CROSSCOMPILING_EMULATOR`.
 
@@ -479,6 +488,8 @@ the `.ngui` source.
   even though the grammar stays stable.
 - No existing editor, highlighter or visual designer knows the language at first.
 - Without expressions, anything dynamic stays in C++. Some dialogs will be split between a `.ngui` file and code.
+- Applications that use their own views in `.ngui` files and want rendered documentation must put those views into
+  a library target.
 - `labeled_by` copies the label's text in `setup()`. When application code later changes the label's text, the
   accessible name does not follow until libngui has a relation between a view and its label.
 - Rendering needs the test kit and a program that runs on the build host. It is a separate target and does not run
