@@ -1,0 +1,3 @@
+base: valid-no-vcpkg
+expect: LAY-6
+A package that adds its parent directory as a subdirectory.

@@ -798,6 +798,29 @@ jobs:
           done
           exit $status
 
+  # The layout rules of the cmake-canonical template on the repository, then
+  # on the template's fixture trees: each valid tree must pass, each
+  # violation must fail with exactly the rule it is named after (ADR-144).
+  # Reads the sources only, so it runs for every change, like the
+  # formatting check.
+  layout:
+    name: Layout
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the layout
+        run: |
+          cmake --version
+          cmake -P .github/scripts/check-layout.cmake
+
+      - name: Check the checker on its fixtures
+        run: cmake -P .github/scripts/check-layout-fixtures.cmake
+
   # Published advisories in the dependencies that ship (CONVENTION.md, section N5.2).
   # Deliberately not part of the required check "Build": a newly published
   # advisory must be visible at once, but it must not block unrelated pull
@@ -898,7 +921,8 @@ jobs:
   # succeeded (a skipped or canceled one fails it too), except the dependency
   # scan and Skia on Windows, which run alongside. For a pull request that
   # changes only documentation, the jobs that "changes" leaves out count as
-  # passed when skipped; spelling and the rationale check must still pass.
+  # passed when skipped; spelling, the layout and the rationale check must
+  # still pass.
   build:
     name: Build
     if: always()
@@ -914,6 +938,7 @@ jobs:
       - skia
       - skia-macos
       - style
+      - layout
       - test-rationale
       - sdl-boundary
     runs-on: ubuntu-24.04

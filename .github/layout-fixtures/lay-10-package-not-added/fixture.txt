@@ -1,0 +1,3 @@
+base: valid-nested
+expect: LAY-10
+The root does not add its package app.

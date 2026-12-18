@@ -1,0 +1,3 @@
+base: valid-nested
+expect: PRE-3
+The nested workspace's CMakePresets.json does not include the policy file.

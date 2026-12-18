@@ -1,0 +1,3 @@
+base: valid-nested
+expect: LAY-13
+A package of the nested workspace that finds a root package.

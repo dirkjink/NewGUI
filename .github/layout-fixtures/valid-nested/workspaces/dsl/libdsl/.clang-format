@@ -1,0 +1,11 @@
+# The package's own headers for the include order (rule CODE-10).
+BasedOnStyle: InheritParentConfig
+IncludeCategories:
+  - Regex: '^<libdsl/'
+    Priority: 1
+  - Regex: '^<[a-z0-9_]+>$'
+    Priority: 3
+  - Regex: '^<[^/]+\.h>$|^<(sys|arpa|net|netinet|linux)/'
+    Priority: 4
+  - Regex: '.*'
+    Priority: 2

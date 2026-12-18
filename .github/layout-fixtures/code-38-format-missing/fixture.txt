@@ -1,0 +1,5 @@
+base: valid-flat
+expect: CODE-38
+remove: libcore/.clang-format
+A package without its own .clang-format: clang-format cannot tell its
+headers from those of other packages.

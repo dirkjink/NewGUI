@@ -1,0 +1,4 @@
+base: valid-flat
+expect: LAY-6
+A symbolic link in a package to a directory outside it.
+symlink: libcore/libcore/shared -> ../../docs

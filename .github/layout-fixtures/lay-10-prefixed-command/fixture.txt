@@ -1,0 +1,4 @@
+base: valid-flat
+expect: LAY-10
+A command whose name ends in add_subdirectory is not add_subdirectory:
+libcore is never built.

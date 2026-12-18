@@ -1,0 +1,4 @@
+base: valid-nested
+expect: DEP-2
+The root turns curl's default features off, the nested workspace requests
+them: a build of the root does not install them.

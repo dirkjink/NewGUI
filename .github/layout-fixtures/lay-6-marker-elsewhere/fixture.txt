@@ -1,0 +1,3 @@
+base: valid-flat
+expect: LAY-6
+The comment "# LAY-6: build tree root" counts only on the line of the use.

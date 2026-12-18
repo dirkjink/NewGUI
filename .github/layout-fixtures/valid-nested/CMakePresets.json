@@ -1,0 +1,22 @@
+{
+  "version": 6,
+  "include": [
+    "CMakePresets.policy.json"
+  ],
+  "configurePresets": [
+    {
+      "name": "fuzz-options",
+      "hidden": true,
+      "cacheVariables": {
+        "LIBCORE_FUZZING": "ON"
+      }
+    },
+    {
+      "name": "fuzz",
+      "inherits": [
+        "dev",
+        "fuzz-options"
+      ]
+    }
+  ]
+}

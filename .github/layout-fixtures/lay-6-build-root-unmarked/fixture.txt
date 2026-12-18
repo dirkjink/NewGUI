@@ -1,0 +1,3 @@
+base: valid-flat
+expect: LAY-6
+CMAKE_BINARY_DIR on a line without the comment "# LAY-6: build tree root".

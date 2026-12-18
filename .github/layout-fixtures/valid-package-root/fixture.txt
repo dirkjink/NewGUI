@@ -1,0 +1,3 @@
+base: valid-flat
+Every entry LAY-3 allows in a package root: README and LICENSE files,
+.clang-tidy, cmake/, data/, docs/, tools/ and the source directory.

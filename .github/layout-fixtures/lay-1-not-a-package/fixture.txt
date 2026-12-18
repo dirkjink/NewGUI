@@ -1,0 +1,3 @@
+base: valid-flat
+expect: LAY-1
+A directory at workspace level that is neither special nor a package.

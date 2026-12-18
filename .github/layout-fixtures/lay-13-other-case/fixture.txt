@@ -1,0 +1,5 @@
+base: valid-nested
+expect: LAY-13
+A package of the nested workspace that finds a root package by a name in
+another case, through a command in upper case: find_package(LibCore CONFIG)
+also looks for libcore-config.cmake and finds the package libcore.

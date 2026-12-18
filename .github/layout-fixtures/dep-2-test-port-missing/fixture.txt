@@ -1,0 +1,3 @@
+base: valid-nested
+expect: DEP-2
+A test-only port of the nested workspace's feature "tests" that the root lacks.

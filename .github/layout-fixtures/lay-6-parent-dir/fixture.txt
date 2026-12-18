@@ -1,0 +1,4 @@
+base: valid-no-vcpkg
+expect: LAY-6
+A package that adds its parent directory to the include path, a ".." path
+without a slash after it.

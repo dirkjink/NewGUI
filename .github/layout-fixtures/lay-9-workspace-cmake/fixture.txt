@@ -1,0 +1,4 @@
+base: valid-no-vcpkg
+expect: LAY-9
+A target defined in a *.cmake file that the workspace's CMakeLists.txt
+includes.
