@@ -8,7 +8,9 @@ ADR-082 (the view names scripting relies on), ADR-049 (the catalogs translated s
 of the vocabulary), ADR-015 (the ownership rules of the generated code), ADR-016 (no global objects in generated
 code), ADR-142 (why the vocabulary still changes in 0.x), ADR-085 (the SVG export of the rendered appearance),
 ADR-087 (the headless platform and driver rendering runs on), ADR-089 (the naming of rendered files), ADR-090 (the
-lint and layout data behind the wireframe), ADR-110 (control sizes from the look, which only rendering knows)
+lint and layout data behind the wireframe), ADR-110 (control sizes from the look, which only rendering knows),
+ADR-081 (the accessibility model whose names and descriptions the language sets), ADR-133 (the US spelling of
+`labeled_by`)
 
 ## Context
 
@@ -82,12 +84,13 @@ component FindDialog : Window {
     insets: window;
 
     Grid {
-      Label {
+      Label find_label {
         text: _("Find what:");
         layout { row: 0; column: 0; }
       }
       /// The text to search for.
       TextField find_edit {
+        labeled_by: find_label;
         layout { row: 0; column: 1; }
       }
       CheckBox case_check {
@@ -242,6 +245,33 @@ add a schema for its own views and select it with an additional `using` declarat
 - `xgettext` does not understand `.ngui` files. `ngui_uic extract` writes a `.pot` file instead, including contexts,
   source references and translator comments.
 
+### Accessibility
+
+- **Properties of every view:** The schema gives every view three properties of `View`
+  ([ADR-081](081-accessibility.md)): `accessible_name` (`set_accessible_name()`), `accessible_description`
+  (`set_accessible_description()`) and `live_region` (`set_live_region()`, with the symbols `off`, `polite` and
+  `assertive`). They belong to the base vocabulary, so they also exist on views that applications add through their
+  own schemas. Names and descriptions take translated strings like any other text.
+- **`labeled_by`:** A view names the label beside it with `labeled_by: find_label;`. The reference must be a named
+  instance of the same component whose type the schema marks as a label (`Label`). The compiler sets the view's
+  accessible name to the label's text with the same translated string, so a screen reader announces what is
+  visible and both stay one catalog entry. The text is copied as written, punctuation included. `labeled_by` and
+  `accessible_name` on the same view are an error. `labeled_by` is a property of the language, not a setter, so no
+  schema may define a property of that name.
+- **No relation in libngui:** libngui has no relation between a view and its label, so the copy happens in
+  `setup()`. If libngui gains such a relation, the generated code can use it without a change to `.ngui` files.
+- **Compile-time check:** The schema marks the controls that need a name for assistive technology, the same set that
+  `test::lint()` checks with `LintCheck::unnamed` (buttons, check boxes, sliders, text fields, menu fields and
+  lists), and the property that serves as their visible label, for example `label` of a `Button`. A control with
+  neither that property, `accessible_name` nor `labeled_by` gets a warning with file and line: the finding that
+  the lint would report only after rendering. Like the lint finding it is a warning, not an error (ADR-081), and
+  `--no-warn unnamed` turns it off for one invocation.
+- **Spelling:** The property is `labeled_by` in US English, as [ADR-133](133-documents-in-us-english.md) requires.
+  ARIA's `aria-labelledby` uses the British spelling, which `codespell` with the repository's `en-GB_to_en-US`
+  dictionary flags in prose, so documentation of the language would otherwise fight the spell check.
+- **Tests:** Generated user interfaces can be checked with the accessibility snapshots of the test kit (ADR-081),
+  like hand-written ones.
+
 ### Comments
 
 - `//` line comments and `/* */` block comments are for readers of the `.ngui` file. They never reach the generated
@@ -299,6 +329,7 @@ Illustrative header for the example (the C++ API names are subject to the schema
 
 #include <libngui/widgets/button.hpp>
 #include <libngui/widgets/check_box.hpp>
+#include <libngui/widgets/label.hpp>
 #include <libngui/widgets/text_field.hpp>
 #include <libngui/window.hpp>
 
@@ -306,6 +337,7 @@ namespace myapp::ui {
 
 /// The dialog behind Edit > Find.
 struct FindDialog {
+    ngui::widgets::Label* find_label = nullptr;
     /// The text to search for.
     ngui::widgets::TextField* find_edit = nullptr;
     ngui::widgets::CheckBox* case_check = nullptr;
@@ -427,6 +459,8 @@ the `.ngui` source.
 - The vocabulary matches NewGUI exactly: symbolic spacing, messages, names, color roles. No foreign semantics have to
   be emulated.
 - Errors in user interfaces are found at build time with precise diagnostics instead of at run time.
+- Missing names for assistive technology are reported at compile time with file and line, and a visible label
+  becomes the accessible name of its field without a second string.
 - Documentation images and wireframes come from the same description and the same layout as the application.
   Truncation at another scale, at minimum size or with longer translations shows up before a release.
 - Generated types and members carry the documentation written in the `.ngui` file, so they appear in the API
@@ -445,6 +479,8 @@ the `.ngui` source.
   even though the grammar stays stable.
 - No existing editor, highlighter or visual designer knows the language at first.
 - Without expressions, anything dynamic stays in C++. Some dialogs will be split between a `.ngui` file and code.
+- `labeled_by` copies the label's text in `setup()`. When application code later changes the label's text, the
+  accessible name does not follow until libngui has a relation between a view and its label.
 - Rendering needs the test kit and a program that runs on the build host. It is a separate target and does not run
   when cross-compiling without an emulator.
 - The test kit needs a structured layout tree and a color scheme in its lint configurations before wireframes and
@@ -510,6 +546,10 @@ Proposed. Nothing is implemented. Prerequisites:
   `gfx::export_svg()`, and in `libngui/test/lint.hpp` `test::lint()`, `test::layout_text()`,
   `test::lint_matrix()`, `test::default_lint_matrix()`, `test::LintConfiguration` and `LintFinding::path`; the test
   kit is built with the CMake option `LIBNGUI_BUILD_TESTKIT`.
+- The accessibility section was checked against `libngui/view.hpp` and `libngui/accessibility/accessibility.hpp`:
+  `View::set_accessible_name()` (documented for "a text field with a label beside it"),
+  `View::set_accessible_description()`, `View::set_live_region()` with `accessibility::AccessibleLive` (`off`,
+  `polite`, `assertive`) and `test::LintCheck::unnamed`. Neither header has a relation between a view and its label.
 - The grammar check is reproducible: [`assets/144/ngui.lark`](assets/144/ngui.lark) transcribes the EBNF for the
   `lark` parser generator, and `python3 docs/adr/assets/144/check_grammar.py docs/adr/144-ui-description-language.md`
   builds an LALR(1) parser, parses the example of this ADR and runs positive and negative cases (requires `lark`).
