@@ -42,8 +42,8 @@ class LIBNGUI_EXPORT StatusBar : public View {
   /// \param name Its name, as find_view() and scripting look it up.
   /// \param label The label on the left; empty for none.
   /// \param trailing_label The label on the right; empty for none.
-  StatusBar(std::string_view name, std::string_view label = {},
-            std::string_view trailing_label = {});
+  explicit StatusBar(std::string_view name, std::string_view label = {},
+                     std::string_view trailing_label = {});
 
   /// Takes its preferred height.
   void attached_to_window() override;

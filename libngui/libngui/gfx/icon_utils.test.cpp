@@ -40,8 +40,8 @@ namespace {
 
 using namespace ngui;
 
-std::span<const std::uint8_t> bytes(std::string_view text) {
-  return ngui::details::bytes_of<std::uint8_t>(text);
+std::span<const std::byte> bytes(std::string_view text) {
+  return ngui::details::bytes_of<std::byte>(text);
 }
 
 // B, G, R, A of pixel (\a x, \a y) of a B_RGBA32 bitmap.
@@ -777,7 +777,7 @@ class GreenRenderer : public gfx::VectorIconRenderer {
  public:
   GreenRenderer() = default;
 
-  std::expected<void, Error> render(std::span<const std::uint8_t> icon,
+  std::expected<void, Error> render(std::span<const std::byte> icon,
                                     gfx::Bitmap& result) const override {
     if (icon.empty()) {
       return failure(ErrorCode::bad_data, "no icon");
@@ -857,7 +857,7 @@ TEST(IconUtilsTest, FilesThatAreNoIconsAreNotRead) {
   const bool folder_read = !gfx::IconUtils::system_icon_data("Folder").empty();
   const bool empty_read = !gfx::IconUtils::system_icon_data("Empty").empty();
   const bool huge_read = !gfx::IconUtils::system_icon_data("Huge").empty();
-  const std::span<const std::uint8_t> good =
+  const std::span<const std::byte> good =
       gfx::IconUtils::system_icon_data("Good");
 
   // Then

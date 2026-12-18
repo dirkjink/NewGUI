@@ -67,7 +67,8 @@ class LIBNGUI_EXPORT Button : public Control {
   /// \param label The label; empty for none.
   /// \param message The message it sends when it is clicked; the button owns
   /// it. nullptr for none.
-  Button(std::string_view label, std::unique_ptr<Message> message = nullptr);
+  explicit Button(std::string_view label,
+                  std::unique_ptr<Message> message = nullptr);
 
   /// Frame, background and label by the look.
   /// \param context The canvas, look and environment to draw with, valid for

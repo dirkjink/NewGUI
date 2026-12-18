@@ -140,9 +140,9 @@ void append_utf8(std::string& out, std::uint32_t c) {
 // Decodes one UTF-8 sequence at the start of text; returns the code point
 // and its length, or U+FFFD and 1 for an invalid byte (overlong forms,
 // surrogates and values beyond U+10FFFF included).
-std::pair<std::uint32_t, std::size_t> decode_utf8(std::u8string_view text) {
+std::pair<std::uint32_t, std::size_t> decode_utf8(std::string_view text) {
   const auto byte = [&](std::size_t i) {
-    return static_cast<std::uint32_t>(text[i]);
+    return static_cast<std::uint32_t>(static_cast<unsigned char>(text[i]));
   };
   const std::uint32_t first = byte(0);
   if (first < 0x80) {
@@ -184,7 +184,7 @@ std::pair<std::uint32_t, std::size_t> decode_utf8(std::u8string_view text) {
 
 // A quoted string: valid UTF-8, with quote, backslash and control
 // characters escaped as in JSON.
-std::string quoted(std::u8string_view text) {
+std::string quoted(std::string_view text) {
   std::string out = "\"";
   while (!text.empty()) {
     const auto [c, length] = decode_utf8(text);

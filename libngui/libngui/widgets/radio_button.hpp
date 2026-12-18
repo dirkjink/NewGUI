@@ -53,8 +53,8 @@ class LIBNGUI_EXPORT RadioButton : public Control {
   /// \param label The label; empty for none.
   /// \param message The message it sends when it is turned on; the radio
   /// button owns it. nullptr for none.
-  RadioButton(std::string_view label,
-              std::unique_ptr<Message> message = nullptr);
+  explicit RadioButton(std::string_view label,
+                       std::unique_ptr<Message> message = nullptr);
 
   /// The knob and the label by the look.
   /// \param context The canvas, look and environment to draw with, valid for

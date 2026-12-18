@@ -305,7 +305,7 @@ struct GlyphRun {
     std::span<const Point>     positions;  // baseline positions relative to origin
 
     // optional: source text and cluster mapping (for export, tests, later accessibility)
-    std::u8string_view         text;       // UTF-8, empty = not present
+    std::string_view           text;       // UTF-8, empty = not present
     std::span<const uint32_t>  clusters;   // per glyph the byte offset in text; empty or glyphs.size() entries
 };
 ```

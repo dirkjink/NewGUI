@@ -45,7 +45,6 @@
 
 #include <libngui/gfx/private/dump_number.hpp>
 #include <libngui/gfx/private/png_writer.hpp>
-#include <libngui/private/byte_view.hpp>
 
 namespace ngui::gfx {
 
@@ -469,7 +468,7 @@ std::optional<std::string> Writer::glyph_id(FontId font, std::uint32_t glyph,
 // false if its glyphs do not map 1:1 to the characters of its text.
 bool Writer::write_text_run(const Op& op) {
   const auto& record = op.as<GlyphRunRecord>();
-  const std::u8string_view text = op.text();
+  const std::string_view text = op.text();
   const std::span<const std::uint32_t> clusters = op.clusters();
   const std::span<const Point> positions = op.positions();
   if (text.empty() || clusters.size() != positions.size()) {
@@ -519,8 +518,7 @@ bool Writer::write_text_run(const Op& op) {
     element += " fill-opacity=\"" + number_text(record.color.a) + "\"";
   }
   element += bold_stroke(op);
-  const std::string_view chars = ngui::details::as_chars(std::span(text));
-  write_element(element + " xml:space=\"preserve\">" + escape_xml(chars) +
+  write_element(element + " xml:space=\"preserve\">" + escape_xml(text) +
                 "</text>");
   return true;
 }

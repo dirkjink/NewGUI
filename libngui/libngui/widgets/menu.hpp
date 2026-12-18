@@ -64,7 +64,8 @@ class LIBNGUI_EXPORT Menu : public View {
   /// A menu named \a name (the label of its superitem).
   /// \param name Its name, also the label of the item that opens it.
   /// \param layout How it arranges its items.
-  Menu(std::string_view name, MenuLayout layout = MenuLayout::in_column);
+  explicit Menu(std::string_view name,
+                MenuLayout layout = MenuLayout::in_column);
   /// A matrix menu; \a width and \a height are ignored, as in Haiku: its size
   /// comes from the items' frames.
   /// \param name Its name, also the label of the item that opens it.

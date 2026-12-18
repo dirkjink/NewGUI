@@ -34,8 +34,8 @@ class LIBNGUI_EXPORT GridLayout : public TwoDimensionalLayout {
   /// spacing constant such as use_default_spacing.
   /// \param vertical The spacing between rows, in logical pixels or a spacing
   /// constant.
-  GridLayout(float horizontal = use_default_spacing,
-             float vertical = use_default_spacing);
+  explicit GridLayout(float horizontal = use_default_spacing,
+                      float vertical = use_default_spacing);
 
   /// The columns of the grid.
   /// \return The number of columns, up to 1024; 0 for an empty grid.

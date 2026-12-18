@@ -123,8 +123,7 @@ TEST(FontTextSystemTest, ShapingGivesGlyphsPositionsAndClusters) {
   EXPECT_NEAR(ok.advance, 16.8F, tolerance);
   EXPECT_LT(av.advance, ((639 + 600) * 0.012F) - 0.01F);
   EXPECT_EQ(accent.clusters, (std::vector<std::uint32_t>{0, 1}));
-  // gtest has no printer for char8_t strings; compared as a condition.
-  EXPECT_TRUE(accent.text == u8"A\u00e9");
+  EXPECT_EQ(accent.text, "A\u00e9");
 }
 
 TEST(FontTextSystemTest, TruncationUsesTheCharactersAdvances) {

@@ -165,8 +165,7 @@ TEST(DumpTest, GlyphTextIsEscaped) {
   // Given
   const std::array<std::uint32_t, 1> glyph = {5};
   const std::array<Point, 1> position = {{{0, 0}}};
-  const std::u8string text =
-      u8"a\"\n" + std::u8string(1, char8_t(0xff)) + u8"ä";
+  const std::string text = "a\"\n" + std::string(1, '\xff') + "ä";
   Canvas canvas({0, 0, 10, 10});
   canvas.draw_glyph_run({.font = 2,
                          .size_px = 12,
@@ -320,7 +319,7 @@ DisplayListRef make_every_operation() {
                          .size_px = 12,
                          .glyphs = glyphs,
                          .positions = positions,
-                         .text = u8"ab",
+                         .text = "ab",
                          .clusters = clusters},
                         {1, 9}, Paint{.color = red_color});
   canvas.fill_path(curve, Paint{.color = red_color});
@@ -444,7 +443,7 @@ TEST(DumpTest, TextOfEveryLengthIsValidUtf8) {
   // a caller recorded as text (specification 15).
   //
   // Given
-  const auto text_of = [](std::u8string_view bytes) {
+  const auto text_of = [](std::string_view bytes) {
     const std::array<std::uint32_t, 1> glyph = {5};
     const std::array<Point, 1> position = {Point{0, 0}};
     Canvas canvas({0, 0, 10, 10});
@@ -469,15 +468,15 @@ TEST(DumpTest, TextOfEveryLengthIsValidUtf8) {
   };
   const std::string replacement = "\xef\xbf\xbd";
   const auto bytes = [](std::initializer_list<unsigned char> values) {
-    std::u8string text;
+    std::string text;
     for (const unsigned char value : values) {
-      text += static_cast<char8_t>(value);
+      text += static_cast<char>(value);
     }
     return text;
   };
 
   // When / Then
-  EXPECT_EQ(text_of(u8"\u00e4\u20ac\U0001F600\\"),
+  EXPECT_EQ(text_of("\u00e4\u20ac\U0001F600\\"),
             "\xc3\xa4\xe2\x82\xac\xf0\x9f\x98\x80\\\\");
   EXPECT_EQ(text_of(bytes({0x80, 'a'})), replacement + "a");
   EXPECT_EQ(text_of(bytes({'a', 0xe2, 0x82})), "a" + replacement + replacement);

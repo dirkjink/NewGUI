@@ -97,7 +97,7 @@ Cursor::Cursor(const gfx::Bitmap& bitmap, gfx::Point hotspot) {
   shape_.image = std::move(image);
 }
 
-std::expected<Cursor, Error> Cursor::from_svg(std::span<const std::uint8_t> svg,
+std::expected<Cursor, Error> Cursor::from_svg(std::span<const std::byte> svg,
                                               float scale) {
   if (!(scale > 0) || !std::isfinite(scale)) {
     return failure(ErrorCode::invalid_argument, "the scale is not positive");
@@ -140,27 +140,29 @@ std::expected<Cursor, Error> Cursor::from_svg(std::span<const std::uint8_t> svg,
   return cursor;
 }
 
-Cursor::Cursor(std::span<const std::uint8_t> cursor_data) {
+Cursor::Cursor(std::span<const std::byte> cursor_data) {
   // R5's format: size (16), depth (1), hot spot y and x, 32 bytes of
   // colors, 32 bytes of mask, rows of two bytes, the leftmost pixel in the
   // top bit
-  if (cursor_data.size() != r5_cursor_size || cursor_data[0] != 16 ||
-      cursor_data[1] != 1 || cursor_data[2] > 15 || cursor_data[3] > 15) {
+  const auto at = [cursor_data](std::size_t index) {
+    return std::to_integer<std::uint8_t>(cursor_data[index]);
+  };
+  if (cursor_data.size() != r5_cursor_size || at(0) != 16 || at(1) != 1 ||
+      at(2) > 15 || at(3) > 15) {
     valid_ = false;
     return;
   }
   auto image = std::make_shared<platform::extension::CursorImage>();
   image->width = 16;
   image->height = 16;
-  image->hotspot = {static_cast<float>(cursor_data[3]),
-                    static_cast<float>(cursor_data[2])};
+  image->hotspot = {static_cast<float>(at(3)), static_cast<float>(at(2))};
   image->rgba.resize(static_cast<std::size_t>(16 * 16 * 4));
   for (std::size_t y = 0; y < 16; y++) {
     for (std::size_t x = 0; x < 16; x++) {
       const std::size_t byte = (y * 2) + (x / 8);
       const auto bit = static_cast<std::uint8_t>(0x80 >> (x % 8));
-      const bool black = (cursor_data[4 + byte] & bit) != 0;
-      const bool shown = (cursor_data[36 + byte] & bit) != 0;
+      const bool black = (at(4 + byte) & bit) != 0;
+      const bool shown = (at(36 + byte) & bit) != 0;
       const std::span<std::uint8_t> pixel =
           std::span(image->rgba).subspan((y * 16 + x) * 4, 4);
       const auto level = static_cast<std::uint8_t>(shown && !black ? 255 : 0);

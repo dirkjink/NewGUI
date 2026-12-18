@@ -82,8 +82,9 @@ class LIBNGUI_EXPORT MenuBar : public Menu {
   /// \param layout How the items are arranged; in a row by default.
   /// \param flags More view flags; will_draw, frame_events and
   /// supports_layout are always added.
-  MenuBar(std::string_view name, MenuLayout layout = MenuLayout::in_row,
-          ViewFlags flags = {});
+  explicit MenuBar(std::string_view name,
+                   MenuLayout layout = MenuLayout::in_row,
+                   ViewFlags flags = {});
   /// Closes its menus and destroys it.
   ~MenuBar() override;
   MenuBar(const MenuBar&) = delete;

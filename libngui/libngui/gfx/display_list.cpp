@@ -747,12 +747,12 @@ std::span<const std::uint32_t> Op::clusters() const {
   return {first, as<GlyphRunRecord>().cluster_count};
 }
 
-std::u8string_view Op::text() const {
+std::string_view Op::text() const {
   const std::span<const std::uint32_t> starts = clusters();
   const auto* first =
       // The text follows the clusters, written with memcpy as the record.
       // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-      reinterpret_cast<const char8_t*>(starts.data() + starts.size());
+      reinterpret_cast<const char*>(starts.data() + starts.size());
   return {first, as<GlyphRunRecord>().text_bytes};
 }
 
@@ -761,7 +761,7 @@ std::u8string_view Op::text() const {
 DisplayList::Iterator::Iterator(const std::byte* position)
     : position_(position) {}
 
-Op DisplayList::Iterator::operator*() const { return {position_}; }
+Op DisplayList::Iterator::operator*() const { return Op(position_); }
 
 DisplayList::Iterator& DisplayList::Iterator::operator++() {
   position_ = std::to_address(op_span(position_).end());

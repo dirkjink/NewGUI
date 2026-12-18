@@ -150,10 +150,13 @@ class LIBNGUI_EXPORT TabView : public View {
   /// \param name Its name, as find_view() and scripting look it up.
   /// \param width How wide the tabs are.
   /// \param flags What it asks of its window.
-  TabView(std::string_view name, ButtonWidth width = ButtonWidth::from_widest,
-          ViewFlags flags = ViewFlag::full_update_on_resize |
-                            ViewFlag::will_draw | ViewFlag::navigable_jump |
-                            ViewFlag::frame_events | ViewFlag::navigable);
+  explicit TabView(std::string_view name,
+                   ButtonWidth width = ButtonWidth::from_widest,
+                   ViewFlags flags = ViewFlag::full_update_on_resize |
+                                     ViewFlag::will_draw |
+                                     ViewFlag::navigable_jump |
+                                     ViewFlag::frame_events |
+                                     ViewFlag::navigable);
   /// A tab view at \a frame.
   /// \param frame Its frame, in the future parent's coordinates.
   /// \param name Its name, as find_view() and scripting look it up.

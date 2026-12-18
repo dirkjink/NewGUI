@@ -116,7 +116,7 @@ bool is_icon_name(std::string_view name) {
 }
 
 // The SVG of the icon \a name in the icon directory, empty without it.
-std::span<const std::uint8_t> read_icon(std::string_view name) {
+std::span<const std::byte> read_icon(std::string_view name) {
   if (!is_icon_name(name)) {
     return {};
   }
@@ -133,7 +133,7 @@ std::span<const std::uint8_t> read_icon(std::string_view name) {
 
   const std::scoped_lock lock(icon_lock());
   if (const auto found = read_icons().find(path); found != read_icons().end()) {
-    return *found->second;
+    return std::as_bytes(std::span(*found->second));
   }
   std::error_code error;
   if (!std::filesystem::is_regular_file(path, error)) {
@@ -150,7 +150,7 @@ std::span<const std::uint8_t> read_icon(std::string_view name) {
   if (!stream.good() && !stream.eof()) {
     return {};
   }
-  const std::span<const std::uint8_t> read(*data);
+  const std::span<const std::byte> read = std::as_bytes(std::span(*data));
   read_icons().emplace(path, std::move(data));
   return read;
 }
@@ -158,12 +158,12 @@ std::span<const std::uint8_t> read_icon(std::string_view name) {
 }  // namespace
 
 std::expected<gfx::Size, Error> VectorIconRenderer::intrinsic_size(
-    std::span<const std::uint8_t> /*unused*/) const {
+    std::span<const std::byte> /*unused*/) const {
   return failure(ErrorCode::not_supported, "the icon renderer tells no sizes");
 }
 
 std::expected<std::optional<gfx::Point>, Error>
-VectorIconRenderer::circle_center(std::span<const std::uint8_t> /*unused*/,
+VectorIconRenderer::circle_center(std::span<const std::byte> /*unused*/,
                                   std::string_view /*unused*/,
                                   gfx::Size /*unused*/) const {
   return failure(ErrorCode::not_supported,
@@ -179,7 +179,7 @@ void VectorIconRenderer::set_default(const VectorIconRenderer* renderer) {
 }
 
 std::expected<void, Error> IconUtils::get_vector_icon(
-    std::span<const std::uint8_t> icon, Bitmap& result) {
+    std::span<const std::byte> icon, Bitmap& result) {
   if (!result.is_valid()) {
     return failure(ErrorCode::invalid_argument, "no valid bitmap");
   }
@@ -205,7 +205,7 @@ std::expected<void, Error> IconUtils::get_vector_icon(
 
 std::expected<void, Error> IconUtils::get_system_icon(std::string_view name,
                                                       Bitmap& result) {
-  const std::span<const std::uint8_t> icon = system_icon_data(name);
+  const std::span<const std::byte> icon = system_icon_data(name);
   if (icon.empty()) {
     return failure(ErrorCode::not_found, "no system icon of that name");
   }
@@ -295,11 +295,10 @@ std::expected<void, Error> IconUtils::get_file_icon(std::string_view path,
   return get_type_icon(type, result);
 }
 
-std::span<const std::uint8_t> IconUtils::system_icon_data(
-    std::string_view name) {
+std::span<const std::byte> IconUtils::system_icon_data(std::string_view name) {
   for (const SystemIcon& icon : system_icons) {
     if (icon.name == name) {
-      return icon.bytes();
+      return std::as_bytes(icon.bytes());
     }
   }
   return read_icon(name);

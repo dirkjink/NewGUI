@@ -10,6 +10,7 @@
 /// \brief VectorIconRenderer, which turns vector icons into pixels, and
 /// IconUtils with the system, type and file icons.
 
+#include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <filesystem>
@@ -51,7 +52,7 @@ class LIBNGUI_EXPORT VectorIconRenderer {
   /// \return Nothing on success; ErrorCode::bad_data for an icon the renderer
   /// cannot read.
   [[nodiscard]] virtual std::expected<void, Error> render(
-      std::span<const std::uint8_t> icon, Bitmap& result) const = 0;
+      std::span<const std::byte> icon, Bitmap& result) const = 0;
   /// The size \a icon is meant to be drawn at, in pixels (an SVG's width and
   /// height). not_supported by default, bad_data for an icon the renderer
   /// cannot read. Thread-safe.
@@ -59,7 +60,7 @@ class LIBNGUI_EXPORT VectorIconRenderer {
   /// \return The size in pixels; ErrorCode::not_supported if the renderer
   /// tells no sizes, ErrorCode::bad_data for an icon it cannot read.
   [[nodiscard]] virtual std::expected<gfx::Size, Error> intrinsic_size(
-      std::span<const std::uint8_t> icon) const;
+      std::span<const std::byte> icon) const;
   /// Where the center of the circle with the id \a id lies when render() draws
   /// \a icon into a bitmap of \a size, in that bitmap's pixels, with every
   /// transform on the way; nullopt if \a icon has no element \a id. A circle of
@@ -75,7 +76,7 @@ class LIBNGUI_EXPORT VectorIconRenderer {
   /// no element \a id; ErrorCode::not_supported by default,
   /// ErrorCode::bad_data as above.
   [[nodiscard]] virtual std::expected<std::optional<gfx::Point>, Error>
-  circle_center(std::span<const std::uint8_t> icon, std::string_view id,
+  circle_center(std::span<const std::byte> icon, std::string_view id,
                 gfx::Size size) const;
 
   /// The renderer of the process, nullptr if none was set.
@@ -110,7 +111,7 @@ class LIBNGUI_EXPORT IconUtils {
   /// ErrorCode::bad_data for an icon that cannot be read,
   /// ErrorCode::out_of_memory if the temporary rgba32 bitmap cannot be made.
   [[nodiscard]] static std::expected<void, Error> get_vector_icon(
-      std::span<const std::uint8_t> icon, Bitmap& result);
+      std::span<const std::byte> icon, Bitmap& result);
   /// Draws the system icon \a name, the name of Haiku's icon file without
   /// ".svg" ("Alert_Warning", "Folder_generic", "flags/DE Germany"), into
   /// \a result; not_found for an icon neither built in nor in the icon
@@ -152,7 +153,7 @@ class LIBNGUI_EXPORT IconUtils {
   /// \param name The icon's name, without ".svg".
   /// \return The SVG bytes, valid for the lifetime of the process; empty for
   /// an unknown or invalid \a name.
-  static std::span<const std::uint8_t> system_icon_data(std::string_view name);
+  static std::span<const std::byte> system_icon_data(std::string_view name);
   /// NewGUI: the directory of the system icons that are not built in, a copy of
   /// data/icons/haiku/svg/; overrides NGUI_ICON_DIR, an empty path returns to
   /// it.

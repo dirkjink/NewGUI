@@ -108,9 +108,10 @@ class Group : public Base<ParentBuilder> {
   /// Orientation::vertical for a column.
   /// \param spacing The space between the items, in logical pixels, or a
   /// spacing constant; use_default_spacing for the look's item spacing.
-  Group(Window* window,
-        layout::Orientation orientation = layout::Orientation::horizontal,
-        float spacing = use_default_spacing)
+  explicit Group(
+      Window* window,
+      layout::Orientation orientation = layout::Orientation::horizontal,
+      float spacing = use_default_spacing)
       : layout_(dynamic_cast<GroupLayout*>(window->set_layout(
             std::make_unique<GroupLayout>(orientation, spacing)))) {}
   /// A group as the layout of \a view.
@@ -120,9 +121,10 @@ class Group : public Base<ParentBuilder> {
   /// Orientation::vertical for a column.
   /// \param spacing The space between the items, in logical pixels, or a
   /// spacing constant; use_default_spacing for the look's item spacing.
-  Group(View* view,
-        layout::Orientation orientation = layout::Orientation::horizontal,
-        float spacing = use_default_spacing)
+  explicit Group(
+      View* view,
+      layout::Orientation orientation = layout::Orientation::horizontal,
+      float spacing = use_default_spacing)
       : layout_(nullptr) {
     details::adopt_panel_color(view);
     layout_ = dynamic_cast<GroupLayout*>(
@@ -131,10 +133,10 @@ class Group : public Base<ParentBuilder> {
   /// Builds on \a layout, which needs a target view; nullptr makes a builder
   /// without layout (see Base).
   /// \param layout The layout to build on; may be nullptr.
-  Group(GroupLayout* layout) : layout_(layout) {}
+  explicit Group(GroupLayout* layout) : layout_(layout) {}
   /// Builds on the layout of \a view; nullptr makes a builder without layout.
   /// \param view The view whose layout to build on; may be nullptr.
-  Group(GroupView* view)
+  explicit Group(GroupView* view)
       : layout_(view != nullptr ? view->group_layout() : nullptr) {}
 
   /// The layout built; nullptr after a failed add.
@@ -505,8 +507,8 @@ class Grid : public Base<ParentBuilder> {
   /// spacing constant; use_default_spacing for the look's item spacing.
   /// \param vertical The space between rows, in logical pixels, or a spacing
   /// constant; use_default_spacing for the look's item spacing.
-  Grid(Window* window, float horizontal = use_default_spacing,
-       float vertical = use_default_spacing)
+  explicit Grid(Window* window, float horizontal = use_default_spacing,
+                float vertical = use_default_spacing)
       : layout_(dynamic_cast<GridLayout*>(window->set_layout(
             std::make_unique<GridLayout>(horizontal, vertical)))) {}
   /// A grid as the layout of \a view.
@@ -516,8 +518,8 @@ class Grid : public Base<ParentBuilder> {
   /// spacing constant; use_default_spacing for the look's item spacing.
   /// \param vertical The space between rows, in logical pixels, or a spacing
   /// constant; use_default_spacing for the look's item spacing.
-  Grid(View* view, float horizontal = use_default_spacing,
-       float vertical = use_default_spacing)
+  explicit Grid(View* view, float horizontal = use_default_spacing,
+                float vertical = use_default_spacing)
       : layout_(nullptr) {
     details::adopt_panel_color(view);
     layout_ = dynamic_cast<GridLayout*>(
@@ -526,10 +528,10 @@ class Grid : public Base<ParentBuilder> {
   /// Builds on \a layout, which needs a target view; nullptr makes a builder
   /// without layout (see Base).
   /// \param layout The layout to build on; may be nullptr.
-  Grid(GridLayout* layout) : layout_(layout) {}
+  explicit Grid(GridLayout* layout) : layout_(layout) {}
   /// Builds on the layout of \a view; nullptr makes a builder without layout.
   /// \param view The view whose layout to build on; may be nullptr.
-  Grid(GridView* view)
+  explicit Grid(GridView* view)
       : layout_(view != nullptr ? view->grid_layout() : nullptr) {}
 
   /// The layout built; nullptr after a failed add.
@@ -1078,7 +1080,7 @@ class Split : public Base<ParentBuilder> {
   /// owner.) nullptr makes a builder without view, as after a failed add (see
   /// Base).
   /// \param view The split view to build on; may be nullptr.
-  Split(SplitView* view) : view_(view) {}
+  explicit Split(SplitView* view) : view_(view) {}
 
   /// The split view built; nullptr after a failed add.
   /// \return The split view; nullptr for a builder without view.
@@ -1398,13 +1400,13 @@ class Cards : public Base<ParentBuilder> {
 
   /// Cards as the layout of \a window.
   /// \param window The window that gets the new layout as its own; not nullptr.
-  Cards(Window* window)
+  explicit Cards(Window* window)
       : layout_(dynamic_cast<CardLayout*>(
             window->set_layout(std::make_unique<CardLayout>()))) {}
   /// Cards as the layout of \a view.
   /// \param view The view that gets the new layout as its own; not nullptr. A
   /// view with the default white view color gets the panel color.
-  Cards(View* view) : layout_(nullptr) {
+  explicit Cards(View* view) : layout_(nullptr) {
     details::adopt_panel_color(view);
     layout_ = dynamic_cast<CardLayout*>(
         view->set_layout(std::make_unique<CardLayout>()));
@@ -1412,10 +1414,10 @@ class Cards : public Base<ParentBuilder> {
   /// Builds on \a layout, which needs a target view; nullptr makes a builder
   /// without layout (see Base).
   /// \param layout The layout to build on; may be nullptr.
-  Cards(CardLayout* layout) : layout_(layout) {}
+  explicit Cards(CardLayout* layout) : layout_(layout) {}
   /// Builds on the layout of \a view; nullptr makes a builder without layout.
   /// \param view The view whose layout to build on; may be nullptr.
-  Cards(CardView* view)
+  explicit Cards(CardView* view)
       : layout_(view != nullptr ? view->card_layout() : nullptr) {}
 
   /// The layout built; nullptr after a failed add.
@@ -1674,7 +1676,7 @@ class Menu : public Base<ParentBuilder> {
 
   /// Builds on \a menu; nullptr discards all adds.
   /// \param menu The menu to fill; may be nullptr.
-  Menu(widgets::Menu* menu) : menu_(menu) {}
+  explicit Menu(widgets::Menu* menu) : menu_(menu) {}
 
   /// Stores the menu in \a menu.
   /// \param menu Receives the menu; nullptr after a failed add_menu().

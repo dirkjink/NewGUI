@@ -50,8 +50,8 @@ LIBNGUI_FUZZ_TARGET(VectorIcon) {
   ngui::gfx::Bitmap bitmap({0, 0, width, height}, space);
   LIBNGUI_FUZZ_CHECK(bitmap.is_valid());
 
-  const auto result =
-      ngui::gfx::IconUtils::get_vector_icon(data.subspan(3), bitmap);
+  const auto result = ngui::gfx::IconUtils::get_vector_icon(
+      std::as_bytes(data.subspan(3)), bitmap);
   LIBNGUI_FUZZ_CHECK(result.has_value() ||
                      result.error().code == ngui::ErrorCode::bad_data);
   if (result.has_value() && space == ngui::gfx::ColorSpace::rgba32) {

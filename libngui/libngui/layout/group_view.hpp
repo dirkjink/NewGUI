@@ -26,16 +26,18 @@ class LIBNGUI_EXPORT GroupView : public View {
   /// \param orientation horizontal for a row, vertical for a column.
   /// \param spacing The space between the items, in logical pixels, or a
   /// spacing constant such as use_default_spacing for the look's item spacing.
-  GroupView(layout::Orientation orientation = layout::Orientation::horizontal,
-            float spacing = use_default_spacing);
+  explicit GroupView(
+      layout::Orientation orientation = layout::Orientation::horizontal,
+      float spacing = use_default_spacing);
   /// A group called \a name.
   /// \param name The view's name; may be empty.
   /// \param orientation horizontal for a row, vertical for a column.
   /// \param spacing The space between the items, in logical pixels, or a
   /// spacing constant such as use_default_spacing for the look's item spacing.
-  GroupView(std::string_view name,
-            layout::Orientation orientation = layout::Orientation::horizontal,
-            float spacing = use_default_spacing);
+  explicit GroupView(
+      std::string_view name,
+      layout::Orientation orientation = layout::Orientation::horizontal,
+      float spacing = use_default_spacing);
 
   /// Takes only a GroupLayout; nullptr for others.
   /// \param layout The new layout; anything but a GroupLayout (nullptr

@@ -155,7 +155,7 @@ class LIBNGUI_EXPORT Region {
   class Support;
   friend class Support;
 
-  Region(const ClippingRect& clipping);
+  explicit Region(const ClippingRect& clipping);
 
   void adopt_region_data(Region& region);
   bool set_size(std::int32_t new_size);
