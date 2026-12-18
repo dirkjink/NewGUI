@@ -56,7 +56,6 @@
 #include <sys/random.h>
 #include <sys/stat.h>
 #include <sys/types.h>
-#include <time.h>  // NOLINT(modernize-deprecated-headers): pid_t
 #include <unistd.h>
 #endif
 

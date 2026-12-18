@@ -40,8 +40,8 @@
 #include <signal.h>  // NOLINT(modernize-deprecated-headers): kill()
 #include <spawn.h>
 #include <stdlib.h>  // NOLINT(modernize-deprecated-headers): mkdtemp()
+#include <sys/types.h>
 #include <sys/wait.h>
-#include <time.h>  // NOLINT(modernize-deprecated-headers): pid_t
 #include <unistd.h>
 
 namespace {
