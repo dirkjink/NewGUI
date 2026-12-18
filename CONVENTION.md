@@ -225,8 +225,10 @@ checked in.
   (`libngui/cmake/NguiCompilerOptions.cmake`): C++23 without compiler
   extensions, with MSVC `/utf-8 /Zc:__cplusplus /permissive-`, with GCC and
   Clang `-ffile-prefix-map`. Warnings, sanitizers and coverage come from the
-  presets: `-Wall -Wextra -Wpedantic -Wdate-time` or `/W4`, warnings as
-  errors in `ci`, `ci-msvc`, `shared-msvc`, `skia`, `docs` and `fuzz`. The
+  presets: `-Wall -Wextra -Wpedantic -Wconversion -Wdate-time` or `/W4`,
+  warnings as errors in `ci`, `ci-msvc`, `shared-msvc`, `skia`,
+  `skia-msvc`, `bench`, `docs`, `fuzz` and `fuzz-skia`, and in CI on the
+  command line for `multi`, `shared` and `asan`. The
   packages' options are `LIBNGUI_*` (`LIBNGUI_WITH_SKIA`,
   `LIBNGUI_BUILD_TESTS` …).
 - **Programs** also call `ngui_strip_in_release()`: in Release they link

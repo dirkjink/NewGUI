@@ -319,8 +319,12 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           cmake --version
+          # Warnings are errors here too, as in the preset ci; these presets
+          # leave it to the command line (CONVENTION.md, section N5.2).
           case "$PRESET" in
-            multi) cmake --workflow --preset multi ;;
+            multi)
+              cmake --preset multi -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
+              cmake --workflow --preset multi ;;
             tidy)
               cmake --preset tidy -DCMAKE_CXX_CLANG_TIDY=clang-tidy-20
               if [ "$EVENT" = pull_request ]; then
@@ -330,7 +334,7 @@ jobs:
                 cmake --build --preset tidy
               fi ;;
             *)
-              cmake --preset "$PRESET"
+              cmake --preset "$PRESET" -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
               cmake --build --preset "$PRESET"
               ctest --preset "$PRESET" ;;
           esac
