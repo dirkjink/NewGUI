@@ -300,7 +300,9 @@ checked in.
   file and its path (`libngui.gfx.region.fuzz`) and runs
   - in every test run as the test `libngui.<path>.<Name>.fuzz`, linked with
     `libngui/fuzz/regression_main.cpp`, which replays the empty input and
-    every file in `libngui/fuzz/corpus/<target>/`;
+    every file in `libngui/fuzz/corpus/<target>/`. Every target has a
+    corpus: a missing, empty or unreadable one fails the test and the
+    nightly job, so a renamed target cannot replay nothing and pass;
   - nightly in `fuzz.yml` with libFuzzer, AddressSanitizer and
     UndefinedBehaviorSanitizer (preset `fuzz`, Clang). Targets that draw
     with Skia build with the preset `fuzz-skia`.
