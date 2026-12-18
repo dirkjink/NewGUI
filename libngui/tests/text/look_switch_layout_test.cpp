@@ -7,33 +7,31 @@
 // A running window laid out anew when the current look changes, with the
 // bundled fonts, whose families differ between the looks.
 
+#include "support/pixel_backend.hpp"
+#include "support/scoped_look.hpp"
+#include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/group_view.hpp>
 #include <libngui/layout/layout_utils.hpp>
+#include <libngui/looper.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/test/driver.hpp>
 #include <libngui/text/font_text_system.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/button.hpp>
 #include <libngui/widgets/label.hpp>
+#include <libngui/window.hpp>
+
+#include <gtest/gtest.h>
 
 #include <chrono>
 #include <memory>
 #include <string_view>
 #include <utility>
-
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/looper.hpp>
-#include <libngui/test/driver.hpp>
-#include <libngui/window.hpp>
-
-#include "support/pixel_backend.hpp"
-#include "support/scoped_look.hpp"
 
 namespace {
 

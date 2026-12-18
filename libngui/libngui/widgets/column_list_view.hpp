@@ -8,15 +8,6 @@
 /// \file
 /// \brief ColumnListView: rows of fields in columns, as a list or a tree.
 
-#include <array>
-#include <cstddef>
-#include <cstdint>
-#include <memory>
-#include <optional>
-#include <string>
-#include <string_view>
-#include <vector>
-
 #include <libngui/clock.hpp>
 #include <libngui/export.hpp>
 #include <libngui/flags.hpp>
@@ -25,6 +16,15 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/list_view.hpp>
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
 
 namespace ngui::widgets::details {
 class ColumnRowView;

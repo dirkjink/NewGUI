@@ -4,10 +4,19 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "support/fixed_text_system.hpp"
+#include <libngui/clipboard.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/message.hpp>
+#include <libngui/private/byte_view.hpp>
+#include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
+#include <libngui/widgets/private/text_style_buffer.hpp>
 #include <libngui/widgets/text_view.hpp>
+
+#include <gtest/gtest.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -15,17 +24,6 @@
 #include <optional>
 #include <string>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/clipboard.hpp>
-#include <libngui/look/palette.hpp>
-#include <libngui/message.hpp>
-#include <libngui/text/font.hpp>
-
-#include <libngui/private/byte_view.hpp>
-#include <libngui/widgets/private/text_style_buffer.hpp>
-#include "support/fixed_text_system.hpp"
 
 namespace {
 

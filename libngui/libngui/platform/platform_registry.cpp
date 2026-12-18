@@ -6,6 +6,11 @@
 
 #include <libngui/platform/platform_registry.hpp>
 
+#include <libngui/error.hpp>
+#include <libngui/platform/extension/platform.hpp>
+#include <libngui/platform/headless_platform.hpp>
+#include <libngui/private/environment.hpp>
+
 #include <algorithm>
 #include <expected>
 #include <memory>
@@ -14,12 +19,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-
-#include <libngui/error.hpp>
-#include <libngui/platform/extension/platform.hpp>
-#include <libngui/platform/headless_platform.hpp>
-
-#include <libngui/private/environment.hpp>
 
 namespace ngui::platform {
 

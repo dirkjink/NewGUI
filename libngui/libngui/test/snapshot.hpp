@@ -8,15 +8,15 @@
 /// \file
 /// \brief Snapshot tests: images and text compared with reference files.
 
+#include <libngui/export_testkit.hpp>
+#include <libngui/test/image.hpp>
+#include <libngui/test/image_compare.hpp>
+
 #include <filesystem>
 #include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
-
-#include <libngui/export_testkit.hpp>
-#include <libngui/test/image.hpp>
-#include <libngui/test/image_compare.hpp>
 
 namespace ngui::test {
 

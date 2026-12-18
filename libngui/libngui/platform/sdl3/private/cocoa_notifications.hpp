@@ -10,12 +10,12 @@
 // without one). Objective-C++ inside (cocoa_notifications.mm), plain C++
 // outside; from any thread.
 
+#include <libngui/error.hpp>
+#include <libngui/platform/extension/platform.hpp>
+
 #include <expected>
 #include <memory>
 #include <string>
-
-#include <libngui/error.hpp>
-#include <libngui/platform/extension/platform.hpp>
 
 namespace ngui::platform::details {
 

@@ -9,13 +9,13 @@
 /// \file
 /// \brief StatusBar: a gauge of how much of something is done.
 
-#include <optional>
-#include <string>
-#include <string_view>
-
 #include <libngui/export.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/view.hpp>
+
+#include <optional>
+#include <string>
+#include <string_view>
 
 namespace ngui::widgets {
 

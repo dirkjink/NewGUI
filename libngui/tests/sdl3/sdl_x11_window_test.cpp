@@ -8,6 +8,23 @@
 // (WM_NORMAL_HINTS). Needs an X server (Xvfb in the CI); without one the
 // test is skipped.
 
+#include "running_app.hpp"
+#include "stack_window.hpp"
+#include "support/bytes.hpp"
+#include "support/scoped_environment.hpp"
+#include <libngui/app_defs.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/extension/native_window.hpp>
+#include <libngui/gfx/int_rect.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/platform/extension/platform.hpp>
+#include <libngui/window.hpp>
+
+#include <SDL3/SDL.h>
+#include <gtest/gtest.h>
+
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -20,24 +37,6 @@
 #include <thread>
 #include <utility>
 #include <vector>
-
-#include <SDL3/SDL.h>
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/gfx/extension/backend.hpp>
-#include <libngui/gfx/extension/native_window.hpp>
-#include <libngui/gfx/int_rect.hpp>
-#include <libngui/layout/layout_utils.hpp>
-#include <libngui/looper.hpp>
-#include <libngui/messenger.hpp>
-#include <libngui/platform/extension/platform.hpp>
-#include <libngui/window.hpp>
-
-#include "running_app.hpp"
-#include "stack_window.hpp"
-#include "support/bytes.hpp"
-#include "support/scoped_environment.hpp"
 
 // after NewGUI's headers: Xlib defines Bool, Status, None and others as
 // macros

@@ -9,16 +9,7 @@
 // (mouse()), an invalidation later (delayed_invalidate()) and the
 // rectangle that follows the mouse (begin_rect_tracking()).
 
-#include <chrono>
-#include <cstdint>
-#include <memory>
-#include <mutex>
-#include <string>
-#include <utility>
-#include <vector>
-
-#include <gtest/gtest.h>
-
+#include "support/pixel_backend.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/gfx/dump.hpp>
@@ -31,7 +22,15 @@
 #include <libngui/view.hpp>
 #include <libngui/window.hpp>
 
-#include "support/pixel_backend.hpp"
+#include <gtest/gtest.h>
+
+#include <chrono>
+#include <cstdint>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace {
 

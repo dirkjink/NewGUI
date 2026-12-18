@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "stub_look.hpp"
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/extension/backend.hpp>
@@ -11,13 +12,11 @@
 #include <libngui/look/palette.hpp>
 #include <libngui/text/text_system.hpp>
 
+#include <gtest/gtest.h>
+
 #include <string>
 #include <string_view>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include "stub_look.hpp"
 
 namespace {
 

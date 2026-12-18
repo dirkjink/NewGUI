@@ -9,16 +9,16 @@
 /// \file
 /// \brief Control: the base of the controls.
 
+#include <libngui/export.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/invoker.hpp>
+#include <libngui/view.hpp>
+
 #include <expected>
 #include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
-
-#include <libngui/export.hpp>
-#include <libngui/interface_defs.hpp>
-#include <libngui/invoker.hpp>
-#include <libngui/view.hpp>
 
 namespace ngui::gfx {
 class Bitmap;

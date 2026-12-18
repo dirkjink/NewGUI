@@ -9,15 +9,15 @@
 /// \file
 /// \brief TextField: a label and a one-line text field.
 
-#include <memory>
-#include <string>
-#include <string_view>
-
 #include <libngui/export.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_item.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/widgets/control.hpp>
+
+#include <memory>
+#include <string>
+#include <string_view>
 
 namespace ngui::widgets::details {
 class TextInput;

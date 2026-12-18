@@ -11,11 +11,11 @@
 // draws exactly as the look does. While drawing, DrawContext::font is the
 // same font.
 
-#include <string>
-#include <string_view>
-
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
+
+#include <string>
+#include <string_view>
 
 namespace ngui::details {
 

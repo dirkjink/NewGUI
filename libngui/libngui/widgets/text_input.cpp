@@ -17,10 +17,6 @@
 
 #include <libngui/widgets/private/text_input.hpp>
 
-#include <cmath>
-#include <cstdint>
-#include <string>
-
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
@@ -30,6 +26,10 @@
 #include <libngui/view.hpp>
 #include <libngui/widgets/text_field.hpp>
 #include <libngui/widgets/text_view.hpp>
+
+#include <cmath>
+#include <cstdint>
+#include <string>
 
 namespace ngui::widgets::details {
 

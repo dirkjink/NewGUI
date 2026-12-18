@@ -4,13 +4,25 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "running_app.hpp"
+#include "support/bytes.hpp"
+#include "support/recording_looper.hpp"
 #include <libngui/accessibility/accessibility.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/autolock.hpp>
+#include <libngui/clipboard.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/int_rect.hpp>
+#include <libngui/locker.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/sdl_platform.hpp>
+#include <libngui/widgets/alert.hpp>
+#include <libngui/window.hpp>
+
+#include <SDL3/SDL.h>
+#include <gtest/gtest.h>
 
 #include <array>
 #include <atomic>
@@ -30,20 +42,6 @@
 #include <thread>
 #include <utility>
 #include <vector>
-
-#include <SDL3/SDL.h>
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/autolock.hpp>
-#include <libngui/clipboard.hpp>
-#include <libngui/locker.hpp>
-#include <libngui/widgets/alert.hpp>
-#include <libngui/window.hpp>
-
-#include "running_app.hpp"
-#include "support/bytes.hpp"
-#include "support/recording_looper.hpp"
 
 namespace {
 

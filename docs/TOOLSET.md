@@ -32,7 +32,7 @@ The presets turn off CMake's scan for C++ modules (`CMAKE_CXX_SCAN_FOR_MODULES=O
 | clang-tidy | 20 | 20.1.2 (CI: preset `tidy`; locally) | The version with which the workspace is free of findings |
 | codespell | 2.3 or newer | 2.4.3 (pinned in `.github/requirements.txt`; CI and locally) | 2.2.6 does not know the comment `codespell:ignore` |
 | libFuzzer (preset `fuzz`) | Clang 20 | 20.1.2 (Ubuntu: `libclang-rt-20-dev`) | The version of the fuzz workflow; GCC has no libFuzzer, its test runs replay the corpora instead |
-| clang-format | 20 | 20.1.2 (CI: job "Format and spelling"; locally) | The version CI checks with. On the template's code versions 15 to 23 give the same output; on NewGUI's it is checked with 20 only, and another version may format differently |
+| clang-format | 19 or newer | 19.1.7, 20.1.2 (CI: job "Format and spelling"), 21.1.8, 22.1.0; identical output on all sources | 18 does not know `MainIncludeChar`, which finds a file's own header among the `<…>` includes (ADR-143), and stops on every file |
 
 ## Documentation tools
 

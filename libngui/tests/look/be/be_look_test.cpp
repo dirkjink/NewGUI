@@ -4,31 +4,29 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "support/fixed_text_system.hpp"
+#include "support/look_variants.hpp"
+#include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/dump.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/line.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/be_look.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
+#include <libngui/test/gtest.hpp>
+#include <libngui/test/look_calls.hpp>
 #include <libngui/text/text_system.hpp>
+
+#include <gtest/gtest.h>
 
 #include <cmath>
 #include <functional>
 #include <string>
 #include <string_view>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/gfx/canvas.hpp>
-#include <libngui/gfx/dump.hpp>
-#include <libngui/test/gtest.hpp>
-#include <libngui/test/look_calls.hpp>
-
-#include "support/fixed_text_system.hpp"
-#include "support/look_variants.hpp"
 
 namespace {
 

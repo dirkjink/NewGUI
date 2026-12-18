@@ -5,14 +5,14 @@
  */
 #pragma once
 
+#include <libngui/export.hpp>
+#include <libngui/gfx/color.hpp>
+
 #include <cstddef>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
-
-#include <libngui/export.hpp>
-#include <libngui/gfx/color.hpp>
 
 namespace ngui::details {
 

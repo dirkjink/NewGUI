@@ -10,14 +10,32 @@
 // where there is no OpenGL the windows draw on the CPU and the tests that
 // need a GPU window are skipped.
 
+#include "look/look_gallery.hpp"
+#include "running_app.hpp"
+#include "support/scoped_environment.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/error.hpp>
+#include <libngui/gfx/backend_registry.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/int_rect.hpp>
+#include <libngui/gfx/skia_backend.hpp>
+#include <libngui/look/flat_look.hpp>
+#include <libngui/look/haiku_look.hpp>
+#include <libngui/looper.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/sdl_platform.hpp>
+#include <libngui/test/image.hpp>
+#include <libngui/test/image_compare.hpp>
+#include <libngui/test/render.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/group_box.hpp>
+#include <libngui/window.hpp>
+
+#include <gtest/gtest.h>
 
 #include <array>
 #include <chrono>
@@ -34,26 +52,6 @@
 #include <thread>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/gfx/backend_registry.hpp>
-#include <libngui/gfx/bitmap.hpp>
-#include <libngui/gfx/canvas.hpp>
-#include <libngui/gfx/skia_backend.hpp>
-#include <libngui/look/flat_look.hpp>
-#include <libngui/look/haiku_look.hpp>
-#include <libngui/looper.hpp>
-#include <libngui/test/image.hpp>
-#include <libngui/test/image_compare.hpp>
-#include <libngui/test/render.hpp>
-#include <libngui/view.hpp>
-#include <libngui/widgets/group_box.hpp>
-#include <libngui/window.hpp>
-
-#include "look/look_gallery.hpp"
-#include "running_app.hpp"
-#include "support/scoped_environment.hpp"
 
 namespace {
 

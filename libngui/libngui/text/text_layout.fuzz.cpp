@@ -4,7 +4,14 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/text/text_layout.hpp>
+
 #include "fuzz_target.hpp"
+#include <libngui/gfx/point.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/private/byte_view.hpp>
+#include <libngui/text/font_text_system.hpp>
+#include <libngui/text/text_system.hpp>
 
 #include <cstddef>
 #include <cstdint>
@@ -12,13 +19,6 @@
 #include <string>
 #include <utility>
 #include <vector>
-
-#include <libngui/gfx/point.hpp>
-#include <libngui/interface_defs.hpp>
-#include <libngui/private/byte_view.hpp>
-#include <libngui/text/font_text_system.hpp>
-#include <libngui/text/text_layout.hpp>
-#include <libngui/text/text_system.hpp>
 
 LIBNGUI_FUZZ_TARGET(TextLayout) {
   // What is tested: A TextLayout of arbitrary bytes in the bundled fonts:

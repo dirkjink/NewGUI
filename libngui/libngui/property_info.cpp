@@ -10,6 +10,10 @@
 
 #include <libngui/property_info.hpp>
 
+#include <libngui/app_defs.hpp>
+#include <libngui/error.hpp>
+#include <libngui/message.hpp>
+
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -17,10 +21,6 @@
 #include <span>
 #include <string>
 #include <string_view>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/error.hpp>
-#include <libngui/message.hpp>
 
 namespace ngui {
 

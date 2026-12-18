@@ -6,6 +6,11 @@
 
 #include <libngui/look/palette.hpp>
 
+#include <libngui/app_defs.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/look/private/hsl.hpp>
+#include <libngui/private/window_list.hpp>
+
 #include <algorithm>
 #include <array>
 #include <cassert>
@@ -14,12 +19,6 @@
 #include <cstdint>
 #include <mutex>
 #include <optional>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/gfx/color.hpp>
-
-#include <libngui/look/private/hsl.hpp>
-#include <libngui/private/window_list.hpp>
 
 namespace ngui::look {
 

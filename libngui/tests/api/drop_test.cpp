@@ -4,19 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <array>
-#include <chrono>
-#include <cstddef>
-#include <cstdint>
-#include <memory>
-#include <optional>
-#include <string>
-#include <string_view>
-#include <utility>
-#include <vector>
-
-#include <gtest/gtest.h>
-
+#include "support/fixed_text_system.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
@@ -29,7 +17,18 @@
 #include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
 
-#include "support/fixed_text_system.hpp"
+#include <gtest/gtest.h>
+
+#include <array>
+#include <chrono>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 namespace {
 

@@ -16,6 +16,8 @@
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rrect.hpp>
 
+#include <gtest/gtest.h>
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -23,8 +25,6 @@
 #include <span>
 #include <string_view>
 #include <vector>
-
-#include <gtest/gtest.h>
 
 namespace {
 

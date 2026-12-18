@@ -9,12 +9,21 @@
 // through their middle (ControlLook::tab_bar()); the label of the selected
 // tab drawn activated.
 
+#include "look/stub_look.hpp"
+#include "support/fixed_text_system.hpp"
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
+#include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
+#include <libngui/look/look_registry.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/view.hpp>
 #include <libngui/widgets/tab_view.hpp>
+#include <libngui/window.hpp>
+
+#include <gtest/gtest.h>
 
 #include <cmath>
 #include <cstdint>
@@ -23,17 +32,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/layout/layout_utils.hpp>
-#include <libngui/look/look_registry.hpp>
-#include <libngui/look/palette.hpp>
-#include <libngui/view.hpp>
-#include <libngui/window.hpp>
-
-#include "look/stub_look.hpp"
-#include "support/fixed_text_system.hpp"
 
 namespace {
 

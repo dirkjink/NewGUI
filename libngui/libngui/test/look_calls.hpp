@@ -12,14 +12,14 @@
 // drawing, for the tests of the looks: NewGUI's and those of looks outside
 // it (the test kit, ngui::testkit).
 
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
+
 #include <array>
 #include <cstddef>
 #include <functional>
 #include <iterator>
 #include <vector>
-
-#include <libngui/look/control_look.hpp>
-#include <libngui/look/palette.hpp>
 
 namespace ngui::test {
 

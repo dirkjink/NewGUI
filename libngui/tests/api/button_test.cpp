@@ -7,34 +7,32 @@
 // Button beyond control_test: pop-up buttons, flat buttons, toggle buttons
 // under the mouse, keys and the small setters.
 
+#include "look/stub_look.hpp"
+#include "support/fixed_text_system.hpp"
+#include "support/inbox.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
-#include <libngui/look/control_look.hpp>
-#include <libngui/widgets/button.hpp>
-#include <libngui/widgets/control.hpp>
-
-#include <cstdint>
-#include <memory>
-#include <string>
-#include <vector>
-
-#include <gtest/gtest.h>
-
 #include <libngui/layout/layout_utils.hpp>
+#include <libngui/look/control_look.hpp>
 #include <libngui/look/look_registry.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/button.hpp>
+#include <libngui/widgets/control.hpp>
 #include <libngui/window.hpp>
 
-#include "look/stub_look.hpp"
-#include "support/fixed_text_system.hpp"
-#include "support/inbox.hpp"
+#include <gtest/gtest.h>
+
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <vector>
 
 namespace {
 

@@ -8,14 +8,14 @@
 /// \file
 /// \brief Invoker: a message and the target it is sent to.
 
-#include <cstdint>
-#include <expected>
-#include <memory>
-
 #include <libngui/error.hpp>
 #include <libngui/export.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
+
+#include <cstdint>
+#include <expected>
+#include <memory>
 
 namespace ngui {
 

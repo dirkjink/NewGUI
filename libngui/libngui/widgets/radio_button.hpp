@@ -9,11 +9,11 @@
 /// \file
 /// \brief RadioButton: one choice of several.
 
-#include <memory>
-#include <string_view>
-
 #include <libngui/export.hpp>
 #include <libngui/widgets/control.hpp>
+
+#include <memory>
+#include <string_view>
 
 namespace ngui::widgets {
 

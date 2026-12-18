@@ -4,20 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <algorithm>
-#include <cstddef>
-#include <cstdint>
-#include <expected>
 #include <libngui/looper.hpp>
-#include <memory>
-#include <thread>
-
-#include <cassert>
-#include <exception>
-#include <string>
-#include <string_view>
-#include <utility>
-#include <vector>
 
 #include <libngui/app_defs.hpp>
 #include <libngui/autolock.hpp>
@@ -25,12 +12,24 @@
 #include <libngui/message.hpp>
 #include <libngui/message_filter.hpp>
 #include <libngui/messenger.hpp>
-#include <libngui/property_info.hpp>
-
 #include <libngui/private/looper_port.hpp>
 #include <libngui/private/platform_event.hpp>
 #include <libngui/private/scripting_support.hpp>
+#include <libngui/property_info.hpp>
 #include <libngui/remote/private/recorder.hpp>
+
+#include <algorithm>
+#include <cassert>
+#include <cstddef>
+#include <cstdint>
+#include <exception>
+#include <expected>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <thread>
+#include <utility>
+#include <vector>
 
 namespace ngui {
 

@@ -10,10 +10,10 @@
 // window's content view, blending what lies behind the window, so that a
 // menu is blurred glass as macOS's are. Main thread only.
 
+#include <libngui/platform/extension/platform.hpp>
+
 #include <cstdint>
 #include <vector>
-
-#include <libngui/platform/extension/platform.hpp>
 
 namespace ngui::platform::details {
 

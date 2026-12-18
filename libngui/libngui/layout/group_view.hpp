@@ -9,12 +9,12 @@
 /// \file
 /// \brief GroupView: a view with a GroupLayout.
 
-#include <memory>
-#include <string_view>
-
 #include <libngui/export.hpp>
 #include <libngui/layout/group_layout.hpp>
 #include <libngui/view.hpp>
+
+#include <memory>
+#include <string_view>
 
 namespace ngui::layout {
 

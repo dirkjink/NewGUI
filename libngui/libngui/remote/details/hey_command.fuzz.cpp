@@ -5,15 +5,13 @@
  */
 
 #include "fuzz_target.hpp"
+#include <libngui/error.hpp>
+#include <libngui/message.hpp>
+#include <libngui/remote/details/hey.hpp>
 
 #include <cstdint>
 #include <string>
 #include <vector>
-
-#include <libngui/error.hpp>
-#include <libngui/message.hpp>
-
-#include <libngui/remote/details/hey.hpp>
 
 LIBNGUI_FUZZ_TARGET(HeyCommand) {
   // What is tested: parse_hey_command() of arbitrary words (the bytes split

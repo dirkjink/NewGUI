@@ -1,0 +1,42 @@
+# The package's own headers for the include order of rule CODE-10
+# (rule CODE-38): the list of the workspace root's .clang-format, with
+# <ngui_hey/...> as the group after the file's own header.
+BasedOnStyle: InheritParentConfig
+IncludeCategories:
+  # the package's own headers
+  - Regex: '^<ngui_hey/'
+    Priority: 1
+    SortPriority: 1
+  # Skia's headers, in quotes
+  - Regex: '^"include/'
+    Priority: 2
+    SortPriority: 2
+  # the package's test helpers, in quotes
+  - Regex: '^"'
+    Priority: 1
+    SortPriority: 1
+  # the C++ standard library: <string>, <cstdint>
+  - Regex: '^<[a-z0-9_]+>$'
+    Priority: 3
+    SortPriority: 3
+  # Windows headers that others need first: <winsock2.h> before
+  # <afunix.h>, <windows.h> before <ole2.h> and <shellapi.h>
+  - Regex: '^<winsock2\.h>$'
+    Priority: 4
+    SortPriority: 4
+  - Regex: '^<windows\.h>$'
+    Priority: 4
+    SortPriority: 5
+  # third-party libraries without a directory of their own
+  - Regex: '^<(accesskit|blend2d|graphemebreak|hb|hb-ot|linebreak|lunasvg|png|unibreakbase|wordbreak|wayland-[a-z-]+)\.h>$'
+    Priority: 2
+    SortPriority: 2
+  # C and system headers, X11 and the frameworks of macOS included (Xlib
+  # defines Bool, Status and None as macros: it comes last)
+  - Regex: '^<[^/]+\.h>$|^<(sys|arpa|net|netinet|linux|X11|mach-o|objc|AppKit|CoreFoundation|CoreText|Foundation|UniformTypeIdentifiers|UserNotifications)/'
+    Priority: 4
+    SortPriority: 6
+  # other packages and third-party libraries: <gtest/...>, <SDL3/...>
+  - Regex: '.*'
+    Priority: 2
+    SortPriority: 2

@@ -10,12 +10,12 @@
 /// \brief Layout constants (unset and unlimited sizes, spacing, insets) and
 /// LayoutUtils, which adds, composes and aligns sizes.
 
-#include <string>
-
 #include <libngui/export.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
+
+#include <string>
 
 namespace ngui {
 class View;

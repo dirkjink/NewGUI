@@ -4,12 +4,28 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "support/fake_platform.hpp"
+#include "support/fixed_text_system.hpp"
 #include <libngui/accessibility/accessibility.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/clock.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/point.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/invoker.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/platform/extension/platform.hpp>
 #include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
 #include <libngui/widgets/alert.hpp>
+#include <libngui/widgets/button.hpp>
+#include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
+
+#include <gtest/gtest.h>
 
 #include <atomic>
 #include <chrono>
@@ -21,24 +37,6 @@
 #include <thread>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/application.hpp>
-#include <libngui/clock.hpp>
-#include <libngui/interface_defs.hpp>
-#include <libngui/invoker.hpp>
-#include <libngui/looper.hpp>
-#include <libngui/message.hpp>
-#include <libngui/messenger.hpp>
-#include <libngui/platform/extension/platform.hpp>
-#include <libngui/view.hpp>
-#include <libngui/widgets/button.hpp>
-#include <libngui/widgets/text_view.hpp>
-
-#include "support/fake_platform.hpp"
-#include "support/fixed_text_system.hpp"
 
 namespace {
 

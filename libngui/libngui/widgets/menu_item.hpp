@@ -9,14 +9,14 @@
 /// \file
 /// \brief MenuItem: an item of a Menu.
 
-#include <memory>
-#include <string>
-#include <string_view>
-
 #include <libngui/export.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/invoker.hpp>
 #include <libngui/view.hpp>
+
+#include <memory>
+#include <string>
+#include <string_view>
 
 namespace ngui {
 class Window;

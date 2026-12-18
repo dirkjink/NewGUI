@@ -9,11 +9,11 @@
 /// \file
 /// \brief SpaceLayoutItem: empty space in a layout, as glue or struts.
 
-#include <memory>
-
 #include <libngui/export.hpp>
 #include <libngui/layout/layout_item.hpp>
 #include <libngui/layout/layout_utils.hpp>
+
+#include <memory>
 
 namespace ngui::layout {
 

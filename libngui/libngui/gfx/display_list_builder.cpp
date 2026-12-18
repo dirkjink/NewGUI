@@ -4,6 +4,8 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/gfx/private/display_list_builder.hpp>
+
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/glyph_run.hpp>
 #include <libngui/gfx/int_rect.hpp>
@@ -11,7 +13,6 @@
 #include <libngui/gfx/linear_gradient.hpp>
 #include <libngui/gfx/paint.hpp>
 #include <libngui/gfx/path.hpp>
-#include <libngui/gfx/private/display_list_builder.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/region.hpp>
 #include <libngui/gfx/rrect.hpp>

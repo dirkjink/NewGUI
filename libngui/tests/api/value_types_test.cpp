@@ -18,9 +18,9 @@
 #include <libngui/view.hpp>
 #include <libngui/window.hpp>
 
-#include <vector>
-
 #include <gtest/gtest.h>
+
+#include <vector>
 
 namespace {
 

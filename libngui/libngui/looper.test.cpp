@@ -6,6 +6,19 @@
 
 #include <libngui/looper.hpp>
 
+#include "support/address_space_limit.hpp"
+#include "support/recording_looper.hpp"
+#include <libngui/app_defs.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/error.hpp>
+#include <libngui/handler.hpp>
+#include <libngui/message.hpp>
+#include <libngui/message_filter.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/private/looper_port.hpp>
+
+#include <gtest/gtest.h>
+
 #include <cstdint>
 #include <cstdlib>
 #include <expected>
@@ -15,20 +28,6 @@
 #include <thread>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/clock.hpp>
-#include <libngui/error.hpp>
-#include <libngui/handler.hpp>
-#include <libngui/message.hpp>
-#include <libngui/message_filter.hpp>
-#include <libngui/messenger.hpp>
-
-#include <libngui/private/looper_port.hpp>
-#include "support/address_space_limit.hpp"
-#include "support/recording_looper.hpp"
 
 namespace {
 

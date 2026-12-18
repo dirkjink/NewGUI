@@ -10,15 +10,8 @@
 // arrows (has_scroll_bar_arrows()) and the frame of a tab view's pages
 // (draw_tab_content_frame()).
 
-#include <algorithm>
-#include <memory>
-#include <optional>
-#include <string>
-#include <utility>
-#include <vector>
-
-#include <gtest/gtest.h>
-
+#include "look/stub_look.hpp"
+#include "support/fixed_text_system.hpp"
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/rect.hpp>
@@ -41,8 +34,14 @@
 #include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
 
-#include "look/stub_look.hpp"
-#include "support/fixed_text_system.hpp"
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <memory>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace {
 

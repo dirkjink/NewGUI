@@ -8,17 +8,34 @@
 // without a target, its sizes, borders on some sides, a layout of its own,
 // a highlighted border, a new look and assistive technology.
 
+#include "look/stub_look.hpp"
+#include "support/fixed_text_system.hpp"
 #include <libngui/accessibility/accessibility.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
+#include <libngui/layout/card_layout.hpp>
+#include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
+#include <libngui/look/look_registry.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/test/driver.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/list_view.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
 #include <libngui/widgets/scroll_view.hpp>
+#include <libngui/widgets/string_item.hpp>
+#include <libngui/window.hpp>
+
+#include <gtest/gtest.h>
 
 #include <chrono>
 #include <expected>
@@ -27,25 +44,6 @@
 #include <optional>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/application.hpp>
-#include <libngui/layout/card_layout.hpp>
-#include <libngui/layout/layout_utils.hpp>
-#include <libngui/look/look_registry.hpp>
-#include <libngui/look/palette.hpp>
-#include <libngui/looper.hpp>
-#include <libngui/message.hpp>
-#include <libngui/messenger.hpp>
-#include <libngui/test/driver.hpp>
-#include <libngui/widgets/list_view.hpp>
-#include <libngui/widgets/string_item.hpp>
-#include <libngui/window.hpp>
-
-#include "look/stub_look.hpp"
-#include "support/fixed_text_system.hpp"
 
 namespace {
 

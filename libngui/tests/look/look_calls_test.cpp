@@ -7,23 +7,21 @@
 // The lists of the test kit that every look's tests draw from
 // (ngui/test/LookCalls.h).
 
+#include "support/fixed_text_system.hpp"
+#include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/extension/backend.hpp>
+#include <libngui/look/be_look.hpp>
 #include <libngui/look/control_look.hpp>
+#include <libngui/look/flat_look.hpp>
+#include <libngui/look/haiku_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/test/look_calls.hpp>
+
+#include <gtest/gtest.h>
 
 #include <set>
 #include <string>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/gfx/canvas.hpp>
-#include <libngui/look/be_look.hpp>
-#include <libngui/look/flat_look.hpp>
-#include <libngui/look/haiku_look.hpp>
-
-#include "support/fixed_text_system.hpp"
 
 namespace {
 

@@ -8,15 +8,35 @@
 // layout, its layout items, the colors of an invalid field, assistive
 // technology, scripting and the clipboard.
 
+#include "support/fixed_text_system.hpp"
+#include "support/pixel_backend.hpp"
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/clipboard.hpp>
+#include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
+#include <libngui/gfx/dump.hpp>
+#include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
+#include <libngui/layout/group_layout.hpp>
+#include <libngui/layout/layout_builder.hpp>
+#include <libngui/layout/layout_item.hpp>
+#include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/palette.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/test/driver.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/text_field.hpp>
 #include <libngui/widgets/text_view.hpp>
+#include <libngui/window.hpp>
+
+#include <gtest/gtest.h>
 
 #include <algorithm>
 #include <array>
@@ -31,28 +51,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/accessibility/accessibility.hpp>
-#include <libngui/app_defs.hpp>
-#include <libngui/application.hpp>
-#include <libngui/clipboard.hpp>
-#include <libngui/error.hpp>
-#include <libngui/gfx/dump.hpp>
-#include <libngui/gfx/extension/backend.hpp>
-#include <libngui/layout/group_layout.hpp>
-#include <libngui/layout/layout_builder.hpp>
-#include <libngui/layout/layout_item.hpp>
-#include <libngui/layout/layout_utils.hpp>
-#include <libngui/looper.hpp>
-#include <libngui/message.hpp>
-#include <libngui/messenger.hpp>
-#include <libngui/test/driver.hpp>
-#include <libngui/window.hpp>
-
-#include "support/fixed_text_system.hpp"
-#include "support/pixel_backend.hpp"
 
 namespace {
 

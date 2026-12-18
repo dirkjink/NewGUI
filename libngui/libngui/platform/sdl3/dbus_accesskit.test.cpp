@@ -13,6 +13,16 @@
 // AccessKit started earlier in the process, before there was one (ctest runs
 // each test in a process of its own).
 
+#include "support/recording_looper.hpp"
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/platform/sdl3/private/accesskit_bridge.hpp>
+
+#include <dbus/dbus.h>
+#include <gtest/gtest.h>
+
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -23,17 +33,6 @@
 #include <string>
 #include <thread>
 #include <vector>
-
-#include <dbus/dbus.h>
-#include <gtest/gtest.h>
-
-#include <libngui/accessibility/accessibility.hpp>
-#include <libngui/app_defs.hpp>
-#include <libngui/looper.hpp>
-#include <libngui/messenger.hpp>
-
-#include <libngui/platform/sdl3/private/accesskit_bridge.hpp>
-#include "support/recording_looper.hpp"
 
 namespace {
 

@@ -8,15 +8,15 @@
 /// \file
 /// \brief LinearGradient: a color gradient along a line, and its stops.
 
-#include <array>
-#include <cstdint>
-#include <expected>
-#include <span>
-
 #include <libngui/error.hpp>
 #include <libngui/export.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/point.hpp>
+
+#include <array>
+#include <cstdint>
+#include <expected>
+#include <span>
 
 namespace ngui::gfx {
 

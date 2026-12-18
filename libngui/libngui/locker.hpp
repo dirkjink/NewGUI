@@ -8,6 +8,10 @@
 /// \file
 /// \brief Locker: a recursive lock that knows its owner thread.
 
+#include <libngui/clock.hpp>
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>
@@ -16,10 +20,6 @@
 #include <string>
 #include <string_view>
 #include <thread>
-
-#include <libngui/clock.hpp>
-#include <libngui/error.hpp>
-#include <libngui/export.hpp>
 
 namespace ngui {
 

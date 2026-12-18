@@ -9,6 +9,14 @@
 /// \brief PrintJob and PrintService: pages for a printer, with the paper and
 /// settings they are printed with.
 
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/messenger.hpp>
+
 #include <cstdint>
 #include <expected>
 #include <functional>
@@ -17,14 +25,6 @@
 #include <string>
 #include <string_view>
 #include <vector>
-
-#include <libngui/error.hpp>
-#include <libngui/export.hpp>
-#include <libngui/gfx/display_list.hpp>
-#include <libngui/gfx/point.hpp>
-#include <libngui/gfx/rect.hpp>
-#include <libngui/gfx/size.hpp>
-#include <libngui/messenger.hpp>
 
 namespace ngui {
 class View;

@@ -15,6 +15,11 @@
 
 #include <libngui/clipboard.hpp>
 
+#include <libngui/error.hpp>
+#include <libngui/message.hpp>
+#include <libngui/platform/extension/platform.hpp>
+#include <libngui/private/application_private.hpp>
+
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -26,12 +31,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-
-#include <libngui/error.hpp>
-#include <libngui/message.hpp>
-#include <libngui/platform/extension/platform.hpp>
-
-#include <libngui/private/application_private.hpp>
 
 namespace ngui {
 

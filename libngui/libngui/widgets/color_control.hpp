@@ -9,15 +9,15 @@
 /// \file
 /// \brief ColorControl: picks a color from a palette or from color ramps.
 
+#include <libngui/export.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/widgets/control.hpp>
+
 #include <array>
 #include <cstdint>
 #include <expected>
 #include <memory>
 #include <string_view>
-
-#include <libngui/export.hpp>
-#include <libngui/gfx/color.hpp>
-#include <libngui/widgets/control.hpp>
 
 namespace ngui::widgets {
 

@@ -4,8 +4,16 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/application.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/icon_utils.hpp>
 #include <libngui/notification.hpp>
 #include <libngui/platform/extension/platform.hpp>
+#include <libngui/platform/headless_platform.hpp>
+#include <libngui/svg/lunasvg_renderer.hpp>
+#include <libngui/test/driver.hpp>
+
+#include <gtest/gtest.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -14,15 +22,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/application.hpp>
-#include <libngui/gfx/bitmap.hpp>
-#include <libngui/gfx/icon_utils.hpp>
-#include <libngui/platform/headless_platform.hpp>
-#include <libngui/svg/lunasvg_renderer.hpp>
-#include <libngui/test/driver.hpp>
 
 namespace {
 

@@ -48,24 +48,12 @@
  *      Marc Flerackers, mflerackers@androme.be
  */
 
-#include <libngui/compat/private/point.hpp>
-#include <libngui/compat/private/rect.hpp>
-#include <libngui/widgets/private/menu_private.hpp>
 #include <libngui/widgets/private/menu_tracker.hpp>
-
-#include <libngui/widgets/private/menu_field_bar.hpp>
-
-#include <algorithm>
-#include <cstddef>
-#include <cstdint>
-#include <functional>
-#include <memory>
-#include <optional>
-#include <string_view>
-#include <utility>
 
 #include <libngui/app_defs.hpp>
 #include <libngui/clock.hpp>
+#include <libngui/compat/private/point.hpp>
+#include <libngui/compat/private/rect.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
@@ -75,9 +63,19 @@
 #include <libngui/widgets/menu.hpp>
 #include <libngui/widgets/menu_bar.hpp>
 #include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/private/menu_field_bar.hpp>
+#include <libngui/widgets/private/menu_private.hpp>
+#include <libngui/widgets/private/tool_tip_popup.hpp>
 #include <libngui/window.hpp>
 
-#include <libngui/widgets/private/tool_tip_popup.hpp>
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <memory>
+#include <optional>
+#include <string_view>
+#include <utility>
 
 namespace ngui::widgets::details {
 

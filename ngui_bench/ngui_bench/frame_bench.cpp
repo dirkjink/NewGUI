@@ -22,41 +22,31 @@
 // The device sizes are 640 × 480, 1920 × 1080 and 3840 × 2160, each at scale
 // 1 and 2 (a window of half the logical size). Times are per frame.
 
-#include <array>
-#include <chrono>
-#include <cstdint>
-#include <cstdio>
-#include <format>
-#include <memory>
-#include <optional>
-#include <string>
-#include <thread>
-#include <utility>
-#include <vector>
-
-#include <benchmark/benchmark.h>
-
-#include <libngui/gfx/extension/backend.hpp>
-#include <libngui/gfx/int_rect.hpp>
-#include <libngui/gfx/size.hpp>
-#include <libngui/interface_defs.hpp>
-#include <libngui/layout/layout_utils.hpp>
-#include <libngui/looper.hpp>
-#include <libngui/message.hpp>
-#include <libngui/text/text_system.hpp>
-#include <libngui/view.hpp>
-#include <libngui/widgets/control.hpp>
 #include <ngui_bench/clip_bench.hpp>
 
+#include <benchmark/benchmark.h>
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/gfx/backend_registry.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/int_rect.hpp>
+#include <libngui/gfx/size.hpp>
 #include <libngui/gfx/skia_backend.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/layout/group_view.hpp>
 #include <libngui/layout/layout_builder.hpp>
+#include <libngui/layout/layout_utils.hpp>
 #include <libngui/layout/split_view.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/platform/headless_platform.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/text/font_text_system.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
 #include <libngui/widgets/button.hpp>
 #include <libngui/widgets/check_box.hpp>
+#include <libngui/widgets/control.hpp>
 #include <libngui/widgets/group_box.hpp>
 #include <libngui/widgets/list_view.hpp>
 #include <libngui/widgets/menu_field.hpp>
@@ -68,12 +58,21 @@
 #include <libngui/widgets/text_field.hpp>
 #include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
+
+#include <array>
+#include <chrono>
+#include <cstdint>
+#include <cstdio>
+#include <format>
+#include <memory>
+#include <optional>
+#include <string>
+#include <thread>
+#include <utility>
+#include <vector>
 #ifdef NGUI_BENCH_WITH_BLEND2D
 #include <libngui/gfx/blend2d_backend.hpp>
 #endif
-#include <libngui/platform/headless_platform.hpp>
-#include <libngui/test/driver.hpp>
-#include <libngui/text/font_text_system.hpp>
 
 namespace ngui_bench_app {
 

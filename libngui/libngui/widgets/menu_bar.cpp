@@ -16,16 +16,6 @@
 
 #include <libngui/widgets/menu_bar.hpp>
 
-#include <algorithm>
-#include <cmath>
-#include <cstddef>
-#include <cstdint>
-#include <expected>
-#include <memory>
-#include <optional>
-#include <string_view>
-#include <utility>
-
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
@@ -41,9 +31,18 @@
 #include <libngui/view.hpp>
 #include <libngui/widgets/menu.hpp>
 #include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/private/menu_tracker.hpp>
 #include <libngui/window.hpp>
 
-#include <libngui/widgets/private/menu_tracker.hpp>
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <memory>
+#include <optional>
+#include <string_view>
+#include <utility>
 
 namespace ngui::widgets {
 

@@ -9,15 +9,15 @@
 /// \file
 /// \brief DecimalSpinner: a spinner for a decimal value.
 
-#include <cstdint>
-#include <expected>
-#include <memory>
-#include <string_view>
-
 #include <libngui/export.hpp>
 #include <libngui/locale/number_format.hpp>
 #include <libngui/widgets/abstract_spinner.hpp>
 #include <libngui/widgets/range.hpp>
+
+#include <cstdint>
+#include <expected>
+#include <memory>
+#include <string_view>
 
 namespace ngui::widgets {
 

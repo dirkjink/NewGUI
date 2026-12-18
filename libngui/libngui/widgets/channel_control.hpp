@@ -9,6 +9,11 @@
 /// \file
 /// \brief ChannelControl: a control with several channels of values.
 
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/widgets/control.hpp>
+#include <libngui/widgets/range.hpp>
+
 #include <cstdint>
 #include <expected>
 #include <map>
@@ -18,11 +23,6 @@
 #include <string>
 #include <string_view>
 #include <vector>
-
-#include <libngui/error.hpp>
-#include <libngui/export.hpp>
-#include <libngui/widgets/control.hpp>
-#include <libngui/widgets/range.hpp>
 
 namespace ngui::widgets {
 

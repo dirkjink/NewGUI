@@ -10,12 +10,12 @@
  */
 #pragma once
 
+#include <libngui/export.hpp>
+#include <libngui/text/text_system.hpp>
+
 #include <span>
 #include <string>
 #include <string_view>
-
-#include <libngui/export.hpp>
-#include <libngui/text/text_system.hpp>
 
 namespace ngui::text::details {
 

@@ -7,27 +7,25 @@
 // Control itself: its scripting properties Label, Value and Enabled, its
 // suites, its focus and its accessible info as a plain control.
 
+#include "support/control_window.hpp"
 #include <libngui/accessibility/accessibility.hpp>
+#include <libngui/app_defs.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/property_info.hpp>
+#include <libngui/view.hpp>
 #include <libngui/widgets/button.hpp>
 #include <libngui/widgets/control.hpp>
+#include <libngui/window.hpp>
+
+#include <gtest/gtest.h>
 
 #include <chrono>
 #include <cstdint>
 #include <memory>
 #include <string_view>
-
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/message.hpp>
-#include <libngui/property_info.hpp>
-#include <libngui/view.hpp>
-#include <libngui/window.hpp>
-
-#include "support/control_window.hpp"
 
 namespace {
 

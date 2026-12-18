@@ -202,6 +202,7 @@ nav:
           - "ADR-105: English reports and ADRs": adr/105-english-reports-and-adrs.md
           - "ADR-121: Release programs are stripped": adr/121-release-programs-stripped.md
           - "ADR-142: Versions in 0.x break compatibility with the minor version": adr/142-versions-in-0x.md
+          - "ADR-143: clang-format enforces the include order": adr/143-include-order-by-clang-format.md
           - "ADR-131: Export macros and hidden visibility": adr/131-export-macros-and-hidden-visibility.md
           - "ADR-132: Overlay port for libunibreak": adr/132-libunibreak-overlay-port.md
           - "ADR-133: All project documents in US English": adr/133-documents-in-us-english.md

@@ -8,6 +8,11 @@
 /// \file
 /// \brief Recording: what an application did, recorded to be replayed in tests.
 
+#include <libngui/clock.hpp>
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/message.hpp>
+
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -15,11 +20,6 @@
 #include <span>
 #include <string>
 #include <vector>
-
-#include <libngui/clock.hpp>
-#include <libngui/error.hpp>
-#include <libngui/export.hpp>
-#include <libngui/message.hpp>
 
 namespace ngui::remote {
 

@@ -6,20 +6,6 @@
 
 #include <libngui/gfx/display_list.hpp>
 
-#include <array>
-#include <chrono>
-#include <cstddef>
-#include <cstdint>
-#include <cstring>
-#include <limits>
-#include <span>
-#include <string>
-#include <string_view>
-#include <utility>
-#include <vector>
-
-#include <gtest/gtest.h>
-
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/glyph_run.hpp>
@@ -31,6 +17,20 @@
 #include <libngui/gfx/private/display_list_builder.hpp>
 #include <libngui/gfx/region.hpp>
 #include <libngui/gfx/rrect.hpp>
+
+#include <gtest/gtest.h>
+
+#include <array>
+#include <chrono>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <limits>
+#include <span>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 namespace {
 

@@ -6,12 +6,12 @@
 
 #include <libngui/message_filter.hpp>
 
+#include <libngui/handler.hpp>
+#include <libngui/message.hpp>
+
 #include <cstdint>
 #include <optional>
 #include <utility>
-
-#include <libngui/handler.hpp>
-#include <libngui/message.hpp>
 
 namespace ngui {
 

@@ -7,14 +7,6 @@
 // Checks that Skia from the vcpkg port links with NewGUI's toolchains and
 // does what the Skia backend (M9) will rely on; the backend itself follows.
 
-#include <array>
-#include <cstddef>
-#include <cstdint>
-#include <span>
-
-#include <gtest/gtest.h>
-#include <include/core/SkRefCnt.h>
-
 #include "include/core/SkCanvas.h"
 #include "include/core/SkColor.h"
 #include "include/core/SkImageInfo.h"
@@ -24,6 +16,13 @@
 #include "include/core/SkStream.h"
 #include "include/core/SkSurface.h"
 #include "include/encode/SkPngEncoder.h"
+#include <gtest/gtest.h>
+#include <include/core/SkRefCnt.h>
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <span>
 
 namespace {
 

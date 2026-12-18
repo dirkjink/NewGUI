@@ -4,20 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <algorithm>
-#include <cstddef>
-#include <cstdint>
-#include <expected>
 #include <libngui/view.hpp>
-#include <memory>
-#include <optional>
-#include <string_view>
-
-#include <cassert>
-#include <cmath>
-#include <string>
-#include <utility>
-#include <vector>
 
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
@@ -38,17 +25,29 @@
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
 #include <libngui/message_runner.hpp>
+#include <libngui/private/scripting_support.hpp>
+#include <libngui/private/view_private.hpp>
 #include <libngui/property_info.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
+#include <libngui/widgets/private/tool_tip_popup.hpp>
 #include <libngui/widgets/range.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
 #include <libngui/widgets/tool_tip.hpp>
 #include <libngui/window.hpp>
 
-#include <libngui/private/scripting_support.hpp>
-#include <libngui/private/view_private.hpp>
-#include <libngui/widgets/private/tool_tip_popup.hpp>
+#include <algorithm>
+#include <cassert>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 namespace ngui {
 

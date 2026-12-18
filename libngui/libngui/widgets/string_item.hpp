@@ -9,11 +9,11 @@
 /// \file
 /// \brief StringItem: a list item that shows a line of text.
 
-#include <string>
-#include <string_view>
-
 #include <libngui/export.hpp>
 #include <libngui/widgets/list_item.hpp>
+
+#include <string>
+#include <string_view>
 
 namespace ngui::widgets {
 

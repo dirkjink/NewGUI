@@ -4,8 +4,13 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "support/recording_looper.hpp"
+#include <libngui/app_defs.hpp>
+#include <libngui/looper.hpp>
 #include <libngui/message_filter.hpp>
 #include <libngui/messenger.hpp>
+
+#include <gtest/gtest.h>
 
 #include <cstdint>
 #include <memory>
@@ -13,13 +18,6 @@
 #include <string>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/looper.hpp>
-
-#include "support/recording_looper.hpp"
 
 namespace {
 

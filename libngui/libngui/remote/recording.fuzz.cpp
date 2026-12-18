@@ -4,15 +4,14 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/error.hpp>
-#include <libngui/message.hpp>
-#include "fuzz_target.hpp"
-
-#include <span>
-
 #include <libngui/remote/recording.hpp>
 
+#include "fuzz_target.hpp"
+#include <libngui/error.hpp>
+#include <libngui/message.hpp>
 #include <libngui/remote/private/recorder.hpp>
+
+#include <span>
 
 LIBNGUI_FUZZ_TARGET(Recording) {
   // What is tested: Recording::read() of arbitrary bytes; of what it

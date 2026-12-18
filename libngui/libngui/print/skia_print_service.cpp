@@ -6,6 +6,25 @@
 
 #include <libngui/print/skia_print_service.hpp>
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/pdf_document.hpp>
+#include <libngui/gfx/skia_backend.hpp>
+#include <libngui/print/print_job.hpp>
+#include <libngui/print/private/system_printers.hpp>
+#include <libngui/private/utf8_path.hpp>
+#include <libngui/text/text_system.hpp>
+
+#include "include/core/SkCanvas.h"
+#include "include/core/SkColor.h"
+#include "include/core/SkImageInfo.h"
+#include "include/core/SkRect.h"
+#include "include/core/SkSurface.h"
+#include <include/core/SkAlphaType.h>
+#include <include/core/SkColorType.h>
+#include <include/core/SkRefCnt.h>
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -25,27 +44,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-
-#include "include/core/SkCanvas.h"
-#include "include/core/SkColor.h"
-#include "include/core/SkImageInfo.h"
-#include "include/core/SkRect.h"
-#include "include/core/SkSurface.h"
-
-#include <libngui/error.hpp>
-#include <libngui/gfx/bitmap.hpp>
-#include <libngui/gfx/glyph_run.hpp>
-#include <libngui/gfx/pdf_document.hpp>
-#include <libngui/gfx/skia_backend.hpp>
-#include <libngui/print/print_job.hpp>
-#include <libngui/text/text_system.hpp>
-
-#include <libngui/print/private/system_printers.hpp>
-#include <libngui/private/utf8_path.hpp>
-
-#include <include/core/SkAlphaType.h>
-#include <include/core/SkColorType.h>
-#include <include/core/SkRefCnt.h>
 
 namespace ngui::print {
 

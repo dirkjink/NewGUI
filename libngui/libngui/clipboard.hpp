@@ -9,16 +9,16 @@
 /// \file
 /// \brief Clipboard: data shared between applications, by MIME type.
 
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/locker.hpp>
+#include <libngui/message.hpp>
+
 #include <cstdint>
 #include <expected>
 #include <memory>
 #include <string>
 #include <string_view>
-
-#include <libngui/error.hpp>
-#include <libngui/export.hpp>
-#include <libngui/locker.hpp>
-#include <libngui/message.hpp>
 
 namespace ngui {
 

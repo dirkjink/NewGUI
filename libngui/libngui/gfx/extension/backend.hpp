@@ -9,14 +9,6 @@
 /// \brief The interface a drawing backend implements: Backend, Surface and
 /// their capabilities.
 
-#include <cstddef>
-#include <cstdint>
-#include <expected>
-#include <memory>
-#include <optional>
-#include <span>
-#include <vector>
-
 #include <libngui/error.hpp>
 #include <libngui/export.hpp>
 #include <libngui/gfx/color.hpp>
@@ -25,6 +17,14 @@
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
+
+#include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <memory>
+#include <optional>
+#include <span>
+#include <vector>
 
 namespace ngui::gfx::extension {
 

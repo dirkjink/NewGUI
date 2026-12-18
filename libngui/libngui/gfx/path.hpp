@@ -8,13 +8,13 @@
 /// \file
 /// \brief Path: lines and curves that a Canvas fills or strokes.
 
-#include <cstdint>
-#include <span>
-#include <vector>
-
 #include <libngui/export.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
+
+#include <cstdint>
+#include <span>
+#include <vector>
 
 namespace ngui::gfx {
 

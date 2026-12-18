@@ -20,17 +20,17 @@
 
 #include <libngui/layout/grid_layout.hpp>
 
+#include <libngui/interface_defs.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/layout/two_dimensional_layout.hpp>
+#include <libngui/view.hpp>
+
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <utility>
 #include <vector>
-
-#include <libngui/interface_defs.hpp>
-#include <libngui/layout/layout_utils.hpp>
-#include <libngui/layout/two_dimensional_layout.hpp>
-#include <libngui/view.hpp>
 
 namespace ngui::layout {
 

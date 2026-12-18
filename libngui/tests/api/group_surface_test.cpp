@@ -9,13 +9,8 @@
 // in them its color as their panel background, and a box puts its label
 // above the surface.
 
-#include <cstddef>
-#include <memory>
-#include <optional>
-#include <string>
-
-#include <gtest/gtest.h>
-
+#include "look/stub_look.hpp"
+#include "support/fixed_text_system.hpp"
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/dump.hpp>
 #include <libngui/gfx/extension/backend.hpp>
@@ -30,8 +25,12 @@
 #include <libngui/widgets/tab_view.hpp>
 #include <libngui/window.hpp>
 
-#include "look/stub_look.hpp"
-#include "support/fixed_text_system.hpp"
+#include <gtest/gtest.h>
+
+#include <cstddef>
+#include <memory>
+#include <optional>
+#include <string>
 
 namespace {
 

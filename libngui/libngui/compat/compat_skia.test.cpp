@@ -4,6 +4,9 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "skia/rendered.hpp"
+#include "support/fixed_text_system.hpp"
+#include "support/rendered_with.hpp"
 #include <libngui/compat/private/compat_view.hpp>
 #include <libngui/compat/private/gradient.hpp>
 #include <libngui/compat/private/interface_defs.hpp>
@@ -16,10 +19,6 @@
 
 #include <cmath>
 #include <cstdlib>
-
-#include "skia/rendered.hpp"
-#include "support/fixed_text_system.hpp"
-#include "support/rendered_with.hpp"
 
 namespace {
 

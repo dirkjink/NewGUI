@@ -5,6 +5,10 @@
  */
 
 #include "fuzz_target.hpp"
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/export_backend.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/svg_export_backend.hpp>
 
 #include <cstddef>
 #include <optional>
@@ -12,11 +16,6 @@
 #include <string>
 #include <string_view>
 #include <vector>
-
-#include <libngui/gfx/display_list.hpp>
-#include <libngui/gfx/export_backend.hpp>
-#include <libngui/gfx/rect.hpp>
-#include <libngui/gfx/svg_export_backend.hpp>
 
 namespace {
 

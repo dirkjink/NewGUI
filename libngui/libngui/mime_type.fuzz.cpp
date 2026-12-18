@@ -4,12 +4,12 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/mime_type.hpp>
+
 #include "fuzz_target.hpp"
+#include <libngui/private/byte_view.hpp>
 
 #include <string_view>
-
-#include <libngui/mime_type.hpp>
-#include <libngui/private/byte_view.hpp>
 
 LIBNGUI_FUZZ_TARGET(MimeType) {
   // What is tested: Arbitrary bytes as a MIME type (is_valid(), set_to(),

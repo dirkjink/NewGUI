@@ -8,11 +8,11 @@
 /// \file
 /// \brief MessageFilter: looks at messages before their handler does.
 
+#include <libngui/export.hpp>
+
 #include <cstdint>
 #include <functional>
 #include <optional>
-
-#include <libngui/export.hpp>
 
 namespace ngui {
 

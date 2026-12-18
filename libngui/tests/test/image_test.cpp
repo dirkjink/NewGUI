@@ -5,8 +5,11 @@
  */
 
 #include <libngui/error.hpp>
+#include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/test/image.hpp>
+
+#include <gtest/gtest.h>
 
 #include <array>
 #include <cstddef>
@@ -15,10 +18,6 @@
 #include <span>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/gfx/bitmap.hpp>
 
 namespace {
 

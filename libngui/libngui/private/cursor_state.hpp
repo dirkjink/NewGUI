@@ -5,10 +5,10 @@
  */
 #pragma once
 
+#include <libngui/platform/extension/platform.hpp>
+
 #include <mutex>
 #include <optional>
-
-#include <libngui/platform/extension/platform.hpp>
 
 namespace ngui::details {
 

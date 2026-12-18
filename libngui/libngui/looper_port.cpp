@@ -6,6 +6,11 @@
 
 #include <libngui/private/looper_port.hpp>
 
+#include <libngui/app_defs.hpp>
+#include <libngui/error.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+
 #include <algorithm>
 #include <chrono>
 #include <condition_variable>
@@ -21,11 +26,6 @@
 #include <unordered_map>
 #include <utility>
 #include <vector>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/error.hpp>
-#include <libngui/message.hpp>
-#include <libngui/messenger.hpp>
 
 namespace ngui::details {
 

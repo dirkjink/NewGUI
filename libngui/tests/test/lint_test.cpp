@@ -4,13 +4,27 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "support/fixed_text_system.hpp"
+#include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/locale/catalog.hpp>
+#include <libngui/locale/locale_roster.hpp>
+#include <libngui/look/look_registry.hpp>
+#include <libngui/looper.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/test/driver.hpp>
+#include <libngui/test/gtest.hpp>
 #include <libngui/test/lint.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/button.hpp>
+#include <libngui/widgets/group_box.hpp>
+#include <libngui/widgets/label.hpp>
+#include <libngui/widgets/text_view.hpp>
+#include <libngui/window.hpp>
+
+#include <gtest/gtest.h>
 
 #include <algorithm>
 #include <chrono>
@@ -20,22 +34,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/locale/catalog.hpp>
-#include <libngui/locale/locale_roster.hpp>
-#include <libngui/look/look_registry.hpp>
-#include <libngui/looper.hpp>
-#include <libngui/test/gtest.hpp>
-#include <libngui/widgets/button.hpp>
-#include <libngui/widgets/group_box.hpp>
-#include <libngui/widgets/label.hpp>
-#include <libngui/widgets/text_view.hpp>
-#include <libngui/window.hpp>
-
-#include "support/fixed_text_system.hpp"
 
 // The context of this file's texts, for LIBNGUI_TRANSLATE().
 constexpr const char* translation_context = "LintTest";

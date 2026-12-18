@@ -7,13 +7,25 @@
 // The key menu bar in a menu bar of the system (macOS, module P3), on the
 // headless platform acting as one that has it (Options::system_menu_bar).
 
+#include "support/fixed_text_system.hpp"
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
 #include <libngui/interface_defs.hpp>
+#include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
+#include <libngui/platform/headless_platform.hpp>
+#include <libngui/test/driver.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/menu.hpp>
 #include <libngui/widgets/menu_bar.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/separator_item.hpp>
+#include <libngui/window.hpp>
+
+#include <gtest/gtest.h>
 
 #include <atomic>
 #include <chrono>
@@ -23,20 +35,6 @@
 #include <string>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/application.hpp>
-#include <libngui/looper.hpp>
-#include <libngui/platform/headless_platform.hpp>
-#include <libngui/test/driver.hpp>
-#include <libngui/widgets/menu.hpp>
-#include <libngui/widgets/menu_item.hpp>
-#include <libngui/widgets/separator_item.hpp>
-#include <libngui/window.hpp>
-
-#include "support/fixed_text_system.hpp"
 
 namespace {
 

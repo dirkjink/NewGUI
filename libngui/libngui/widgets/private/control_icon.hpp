@@ -9,13 +9,13 @@
 // The icon of a control (Haiku's private BIcon): its bitmaps for the
 // states, enabled and disabled. Internal.
 
-#include <array>
-#include <expected>
-#include <memory>
-
 #include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/interface_defs.hpp>
+
+#include <array>
+#include <expected>
+#include <memory>
 
 namespace ngui::widgets::details {
 

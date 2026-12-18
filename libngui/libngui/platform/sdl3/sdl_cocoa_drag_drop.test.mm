@@ -11,9 +11,19 @@
 // thread and the test steps on another one; without a window server the
 // window test is skipped.
 
+#include "support/scoped_environment.hpp"
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/platform/sdl3/private/cocoa_drag_drop.hpp>
 #include <libngui/platform/sdl_platform.hpp>
+#include <libngui/private/byte_view.hpp>
+#include <libngui/view.hpp>
+#include <libngui/window.hpp>
 
-#import <AppKit/AppKit.h>
+#include <gtest/gtest.h>
 
 #include <atomic>
 #include <chrono>
@@ -26,19 +36,7 @@
 #include <thread>
 #include <vector>
 
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/application.hpp>
-#include <libngui/clock.hpp>
-#include <libngui/looper.hpp>
-#include <libngui/message.hpp>
-#include <libngui/view.hpp>
-#include <libngui/window.hpp>
-
-#include <libngui/platform/sdl3/private/cocoa_drag_drop.hpp>
-#include <libngui/private/byte_view.hpp>
-#include "support/scoped_environment.hpp"
+#import <AppKit/AppKit.h>
 
 // What AppKit hands a window's performDragOperation: of a drag, as far as
 // NewGUI asks: the pasteboard and the point.

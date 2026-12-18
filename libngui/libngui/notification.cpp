@@ -7,6 +7,16 @@
 
 #include <libngui/notification.hpp>
 
+#include <libngui/application.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/icon_utils.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/message.hpp>
+#include <libngui/platform/extension/platform.hpp>
+#include <libngui/private/application_private.hpp>
+
 #include <algorithm>
 #include <cassert>
 #include <chrono>
@@ -20,17 +30,6 @@
 #include <string>
 #include <string_view>
 #include <utility>
-
-#include <libngui/application.hpp>
-#include <libngui/clock.hpp>
-#include <libngui/error.hpp>
-#include <libngui/gfx/bitmap.hpp>
-#include <libngui/gfx/icon_utils.hpp>
-#include <libngui/gfx/rect.hpp>
-#include <libngui/message.hpp>
-#include <libngui/platform/extension/platform.hpp>
-
-#include <libngui/private/application_private.hpp>
 
 namespace ngui {
 

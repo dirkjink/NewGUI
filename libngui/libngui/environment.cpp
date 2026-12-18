@@ -4,8 +4,9 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/gfx/color.hpp>
 #include <libngui/private/environment.hpp>
+
+#include <libngui/gfx/color.hpp>
 
 #include <algorithm>
 #include <array>

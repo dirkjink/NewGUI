@@ -7,10 +7,10 @@
 
 // Messages between a view and its window that applications do not see.
 
-#include <cstdint>
-
 #include <libngui/message.hpp>
 #include <libngui/view.hpp>
+
+#include <cstdint>
 
 namespace ngui::details {
 

@@ -4,9 +4,13 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/gfx/canvas.hpp>
+
+#include "fuzz_target.hpp"
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/int_rect.hpp>
 #include <libngui/gfx/line.hpp>
 #include <libngui/gfx/linear_gradient.hpp>
 #include <libngui/gfx/paint.hpp>
@@ -14,7 +18,6 @@
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/rrect.hpp>
-#include "fuzz_target.hpp"
 
 #include <array>
 #include <cstddef>
@@ -23,9 +26,6 @@
 #include <span>
 #include <string_view>
 #include <vector>
-
-#include <libngui/gfx/canvas.hpp>
-#include <libngui/gfx/int_rect.hpp>
 
 namespace {
 

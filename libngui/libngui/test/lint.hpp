@@ -8,6 +8,11 @@
 /// \file
 /// \brief Layout lint: finds layout mistakes in a window.
 
+#include <libngui/application.hpp>
+#include <libngui/export_testkit.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/text/text_system.hpp>
+
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -15,11 +20,6 @@
 #include <span>
 #include <string>
 #include <vector>
-
-#include <libngui/application.hpp>
-#include <libngui/export_testkit.hpp>
-#include <libngui/test/driver.hpp>
-#include <libngui/text/text_system.hpp>
 
 namespace ngui::test {
 

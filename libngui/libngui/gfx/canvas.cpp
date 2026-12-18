@@ -6,6 +6,17 @@
 
 #include <libngui/gfx/canvas.hpp>
 
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/int_rect.hpp>
+#include <libngui/gfx/line.hpp>
+#include <libngui/gfx/paint.hpp>
+#include <libngui/gfx/path.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/private/display_list_builder.hpp>
+#include <libngui/gfx/region.hpp>
+#include <libngui/gfx/rrect.hpp>
+
 #include <algorithm>
 #include <cassert>
 #include <cmath>
@@ -16,18 +27,6 @@
 #include <memory>
 #include <span>
 #include <utility>
-
-#include <libngui/gfx/display_list.hpp>
-#include <libngui/gfx/glyph_run.hpp>
-#include <libngui/gfx/int_rect.hpp>
-#include <libngui/gfx/line.hpp>
-#include <libngui/gfx/paint.hpp>
-#include <libngui/gfx/path.hpp>
-#include <libngui/gfx/point.hpp>
-#include <libngui/gfx/region.hpp>
-#include <libngui/gfx/rrect.hpp>
-
-#include <libngui/gfx/private/display_list_builder.hpp>
 
 namespace ngui::gfx {
 

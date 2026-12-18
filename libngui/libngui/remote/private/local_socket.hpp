@@ -10,6 +10,9 @@
 // the frames of the protocol: a little-endian uint32 length, then a
 // flattened Message.
 
+#include <libngui/error.hpp>
+#include <libngui/message.hpp>
+
 #include <atomic>
 #include <chrono>
 #include <cstddef>
@@ -19,9 +22,6 @@
 #include <optional>
 #include <span>
 #include <vector>
-
-#include <libngui/error.hpp>
-#include <libngui/message.hpp>
 
 namespace ngui::remote::details {
 

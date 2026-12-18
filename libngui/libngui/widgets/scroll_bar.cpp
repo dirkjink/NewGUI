@@ -32,22 +32,14 @@
  *      John Scipione, jscipione@gmail.com
  */
 
-#include <algorithm>
-#include <cstdint>
-#include <expected>
 #include <libngui/widgets/scroll_bar.hpp>
-#include <memory>
-
-#include <chrono>
-#include <cmath>
-#include <mutex>
-#include <optional>
-#include <tuple>
-#include <utility>
 
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/clock.hpp>
+#include <libngui/compat/private/compat_view.hpp>
+#include <libngui/compat/private/point.hpp>
+#include <libngui/compat/private/rect.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/point.hpp>
@@ -64,9 +56,16 @@
 #include <libngui/widgets/range.hpp>
 #include <libngui/window.hpp>
 
-#include <libngui/compat/private/compat_view.hpp>
-#include <libngui/compat/private/point.hpp>
-#include <libngui/compat/private/rect.hpp>
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <cstdint>
+#include <expected>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <tuple>
+#include <utility>
 
 namespace ngui::widgets {
 

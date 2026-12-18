@@ -11,19 +11,18 @@
 // BMenu::KeyDown(), driven by the window's events instead of polling the
 // mouse in a thread of their own. Internal.
 
+#include <libngui/clock.hpp>
+#include <libngui/compat/private/rect.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/message_runner.hpp>
+#include <libngui/widgets/private/menu_private.hpp>
+
 #include <cstdint>
 #include <functional>
 #include <map>
 #include <memory>
 #include <optional>
 #include <string_view>
-
-#include <libngui/clock.hpp>
-#include <libngui/gfx/rect.hpp>
-#include <libngui/message_runner.hpp>
-
-#include <libngui/compat/private/rect.hpp>
-#include <libngui/widgets/private/menu_private.hpp>
 
 namespace ngui {
 class View;

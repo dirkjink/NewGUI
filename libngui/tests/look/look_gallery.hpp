@@ -9,13 +9,12 @@
 // the snapshot tests of the looks; in the colors of the current scheme
 // (scheme_palette()).
 
+#include "support/fixed_text_system.hpp"
+#include "support/look_variants.hpp"
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
-
-#include "support/fixed_text_system.hpp"
-#include "support/look_variants.hpp"
 
 namespace ngui::test {
 

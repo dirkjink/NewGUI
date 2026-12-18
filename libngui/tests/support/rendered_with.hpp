@@ -8,14 +8,14 @@
 // Rendering a DisplayList with a backend and reading its pixels, for the
 // tests of the backends and of the looks.
 
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/text/text_system.hpp>
+
 #include <cstddef>
 #include <cstdlib>
 #include <ostream>
 #include <span>
-
-#include <libngui/gfx/display_list.hpp>
-#include <libngui/gfx/extension/backend.hpp>
-#include <libngui/text/text_system.hpp>
 
 namespace ngui::test {
 

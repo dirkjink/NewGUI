@@ -9,6 +9,15 @@
 /// \file
 /// \brief TextView: editable, styled text.
 
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/gfx/insets.hpp>
+#include <libngui/gfx/region.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/text/font.hpp>
+#include <libngui/text/text_layout.hpp>
+#include <libngui/view.hpp>
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -21,15 +30,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-
-#include <libngui/error.hpp>
-#include <libngui/export.hpp>
-#include <libngui/gfx/insets.hpp>
-#include <libngui/gfx/region.hpp>
-#include <libngui/interface_defs.hpp>
-#include <libngui/text/font.hpp>
-#include <libngui/text/text_layout.hpp>
-#include <libngui/view.hpp>
 
 namespace ngui {
 class Clipboard;

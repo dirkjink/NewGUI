@@ -11,12 +11,12 @@
 // Looks as plugins (specification 18.6, module M17c): what a plugin defines
 // and what the toolkit checks before it uses one.
 
+#include <libngui/look/control_look.hpp>
+#include <libngui/version.hpp>
+
 #include <cstdint>
 #include <memory>
 #include <string>
-
-#include <libngui/look/control_look.hpp>
-#include <libngui/version.hpp>
 
 /// Marks a function a look plugin exports with C linkage.
 #if defined(_WIN32)

@@ -9,14 +9,14 @@
 /// \file
 /// \brief Spinner: a spinner for an int32 value.
 
+#include <libngui/export.hpp>
+#include <libngui/widgets/abstract_spinner.hpp>
+#include <libngui/widgets/range.hpp>
+
 #include <cstdint>
 #include <expected>
 #include <memory>
 #include <string_view>
-
-#include <libngui/export.hpp>
-#include <libngui/widgets/abstract_spinner.hpp>
-#include <libngui/widgets/range.hpp>
 
 namespace ngui::widgets {
 

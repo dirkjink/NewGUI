@@ -5,7 +5,12 @@
  */
 #pragma once
 
+#include <libngui/app_defs.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
+
+#include <gtest/gtest.h>
 
 #include <chrono>
 #include <cstdint>
@@ -13,12 +18,6 @@
 #include <mutex>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/looper.hpp>
-#include <libngui/message.hpp>
 
 namespace ngui::test {
 

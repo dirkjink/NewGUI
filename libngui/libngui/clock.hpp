@@ -9,6 +9,8 @@
 /// \brief Clock: the time source of the toolkit; SystemClock, and ManualClock
 /// for tests.
 
+#include <libngui/export.hpp>
+
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>
@@ -19,8 +21,6 @@
 #include <optional>
 #include <thread>
 #include <utility>
-
-#include <libngui/export.hpp>
 
 namespace ngui {
 

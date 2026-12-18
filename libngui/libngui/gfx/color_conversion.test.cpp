@@ -9,16 +9,16 @@
 
 #include <libngui/gfx/private/color_conversion.hpp>
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/bitmap.hpp>
+
+#include <gtest/gtest.h>
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <span>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/error.hpp>
-#include <libngui/gfx/bitmap.hpp>
 
 namespace {
 

@@ -5,18 +5,17 @@
  */
 
 #include "fuzz_target.hpp"
+#include <libngui/cursor.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/icon_utils.hpp>
+#include <libngui/platform/extension/platform.hpp>
+#include <libngui/svg/lunasvg_renderer.hpp>
 
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <span>
-
-#include <libngui/cursor.hpp>
-#include <libngui/error.hpp>
-#include <libngui/gfx/icon_utils.hpp>
-#include <libngui/platform/extension/platform.hpp>
-#include <libngui/svg/lunasvg_renderer.hpp>
 
 LIBNGUI_FUZZ_TARGET(SvgCursor) {
   // What is tested: Arbitrary bytes as the SVG of a cursor, drawn by

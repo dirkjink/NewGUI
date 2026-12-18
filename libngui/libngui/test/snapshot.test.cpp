@@ -6,6 +6,12 @@
 
 #include <libngui/test/snapshot.hpp>
 
+#include "support/scoped_environment.hpp"
+#include <libngui/test/image.hpp>
+#include <libngui/test/private/report.hpp>
+
+#include <gtest/gtest.h>
+
 #include <cstring>
 #include <exception>
 #include <filesystem>
@@ -16,12 +22,6 @@
 #include <string>
 #include <system_error>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/test/image.hpp>
-#include <libngui/test/private/report.hpp>
-#include "support/scoped_environment.hpp"
 
 #ifndef _WIN32
 #include <unistd.h>

@@ -9,6 +9,12 @@
 /// \file
 /// \brief FilePanel: a window to choose files to open or a place to save to.
 
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/flags.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+
 #include <atomic>
 #include <cstdint>
 #include <expected>
@@ -18,12 +24,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-
-#include <libngui/error.hpp>
-#include <libngui/export.hpp>
-#include <libngui/flags.hpp>
-#include <libngui/message.hpp>
-#include <libngui/messenger.hpp>
 
 namespace ngui::widgets {
 

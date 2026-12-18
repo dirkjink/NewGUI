@@ -5,15 +5,7 @@
  */
 #pragma once
 
-#include <chrono>
-#include <functional>
-#include <memory>
-#include <string>
-#include <string_view>
-#include <utility>
-
-#include <gtest/gtest.h>
-
+#include "support/fixed_text_system.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/gfx/rect.hpp>
@@ -26,7 +18,14 @@
 #include <libngui/view.hpp>
 #include <libngui/window.hpp>
 
-#include "support/fixed_text_system.hpp"
+#include <gtest/gtest.h>
+
+#include <chrono>
+#include <functional>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <utility>
 
 namespace ngui::test {
 

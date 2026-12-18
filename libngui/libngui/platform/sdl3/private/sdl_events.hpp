@@ -9,16 +9,16 @@
 // pure functions over a batch of events, so that tests can feed them
 // events without a window system.
 
-#include <cstdint>
-#include <functional>
-#include <span>
-#include <vector>
+#include <libngui/clock.hpp>
+#include <libngui/message.hpp>
 
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_keycode.h>
 
-#include <libngui/clock.hpp>
-#include <libngui/message.hpp>
+#include <cstdint>
+#include <functional>
+#include <span>
+#include <vector>
 
 namespace ngui::platform::details {
 

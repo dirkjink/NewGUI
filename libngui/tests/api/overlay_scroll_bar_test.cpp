@@ -10,30 +10,28 @@
 // then fading out (draw_overlay_scroll_bar()); a scroll view lays them over
 // its target.
 
+#include "look/stub_look.hpp"
+#include "support/fixed_text_system.hpp"
+#include <libngui/clock.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
+#include <libngui/look/look_registry.hpp>
+#include <libngui/look/palette.hpp>
 #include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/column_list_view.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
+#include <libngui/widgets/scroll_view.hpp>
+#include <libngui/window.hpp>
+
+#include <gtest/gtest.h>
 
 #include <memory>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/clock.hpp>
-#include <libngui/look/look_registry.hpp>
-#include <libngui/look/palette.hpp>
-#include <libngui/view.hpp>
-#include <libngui/widgets/column_list_view.hpp>
-#include <libngui/widgets/scroll_view.hpp>
-#include <libngui/window.hpp>
-
-#include "look/stub_look.hpp"
-#include "support/fixed_text_system.hpp"
 
 namespace {
 

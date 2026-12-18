@@ -9,6 +9,12 @@
 /// \brief Remote control: scripting messages from another process of the same
 /// user.
 
+#include <libngui/app_defs.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/message.hpp>
+
 #include <chrono>
 #include <cstdint>
 #include <expected>
@@ -17,12 +23,6 @@
 #include <string>
 #include <string_view>
 #include <vector>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/clock.hpp>
-#include <libngui/error.hpp>
-#include <libngui/export.hpp>
-#include <libngui/message.hpp>
 
 /// Remote control (specification 20.7, module M26): scripting messages from
 /// another process of the same user, over a local socket.

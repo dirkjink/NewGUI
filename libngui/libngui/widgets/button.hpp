@@ -9,12 +9,12 @@
 /// \file
 /// \brief Button: a push button.
 
+#include <libngui/export.hpp>
+#include <libngui/widgets/control.hpp>
+
 #include <memory>
 #include <optional>
 #include <string_view>
-
-#include <libngui/export.hpp>
-#include <libngui/widgets/control.hpp>
 
 namespace ngui::widgets {
 

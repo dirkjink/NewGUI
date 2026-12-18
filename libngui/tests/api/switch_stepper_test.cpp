@@ -10,6 +10,8 @@
 // and radio buttons (control_height()) and the slider's thumb
 // (slider_thumb_size()).
 
+#include "look/stub_look.hpp"
+#include "support/fixed_text_system.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
@@ -18,9 +20,20 @@
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
+#include <libngui/look/look_registry.hpp>
+#include <libngui/look/palette.hpp>
 #include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/check_box.hpp>
 #include <libngui/widgets/control.hpp>
+#include <libngui/widgets/radio_button.hpp>
+#include <libngui/widgets/slider.hpp>
+#include <libngui/widgets/spinner.hpp>
 #include <libngui/widgets/switch.hpp>
+#include <libngui/widgets/text_view.hpp>
+#include <libngui/window.hpp>
+
+#include <gtest/gtest.h>
 
 #include <cmath>
 #include <cstdint>
@@ -29,21 +42,6 @@
 #include <string>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/look/look_registry.hpp>
-#include <libngui/look/palette.hpp>
-#include <libngui/view.hpp>
-#include <libngui/widgets/check_box.hpp>
-#include <libngui/widgets/radio_button.hpp>
-#include <libngui/widgets/slider.hpp>
-#include <libngui/widgets/spinner.hpp>
-#include <libngui/widgets/text_view.hpp>
-#include <libngui/window.hpp>
-
-#include "look/stub_look.hpp"
-#include "support/fixed_text_system.hpp"
 
 namespace {
 

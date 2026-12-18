@@ -9,13 +9,13 @@
 // snapshot in the report directory, with its files next to it, so that the
 // directory can be kept as a CI artifact and opened in a browser.
 
+#include <libngui/test/image.hpp>
+#include <libngui/test/image_compare.hpp>
+
 #include <filesystem>
 #include <string>
 #include <string_view>
 #include <vector>
-
-#include <libngui/test/image.hpp>
-#include <libngui/test/image_compare.hpp>
 
 namespace ngui::test::details {
 

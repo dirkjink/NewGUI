@@ -9,13 +9,13 @@
 /// \file
 /// \brief OptionPopUp: options as the items of a pop-up menu.
 
+#include <libngui/export.hpp>
+#include <libngui/widgets/option_control.hpp>
+
 #include <expected>
 #include <memory>
 #include <optional>
 #include <string_view>
-
-#include <libngui/export.hpp>
-#include <libngui/widgets/option_control.hpp>
 
 namespace ngui::widgets {
 

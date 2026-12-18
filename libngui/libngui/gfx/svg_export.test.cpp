@@ -4,19 +4,27 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "support/fixed_text_system.hpp"
 #include <libngui/error.hpp>
+#include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/export_backend.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/image_registry.hpp>
 #include <libngui/gfx/line.hpp>
 #include <libngui/gfx/linear_gradient.hpp>
 #include <libngui/gfx/paint.hpp>
 #include <libngui/gfx/path.hpp>
+#include <libngui/gfx/private/png_writer.hpp>
 #include <libngui/gfx/rrect.hpp>
 #include <libngui/gfx/svg_export_backend.hpp>
+#include <libngui/test/gtest.hpp>
+#include <libngui/test/image.hpp>
 #include <libngui/text/text_system.hpp>
+
+#include <gtest/gtest.h>
 
 #include <algorithm>
 #include <array>
@@ -31,16 +39,6 @@
 #include <string>
 #include <string_view>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/gfx/canvas.hpp>
-#include <libngui/gfx/image_registry.hpp>
-#include <libngui/test/gtest.hpp>
-#include <libngui/test/image.hpp>
-
-#include <libngui/gfx/private/png_writer.hpp>
-#include "support/fixed_text_system.hpp"
 
 namespace {
 

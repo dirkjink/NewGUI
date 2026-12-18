@@ -7,10 +7,10 @@
 #include <libngui/gfx/color.hpp>
 #include <libngui/look/palette.hpp>
 
+#include <gtest/gtest.h>
+
 #include <cstddef>
 #include <cstdint>
-
-#include <gtest/gtest.h>
 
 namespace {
 

@@ -4,15 +4,14 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/look/haiku_look.hpp>
-
-#include <cstdlib>
-
-#include <gtest/gtest.h>
-
 #include "look/look_gallery.hpp"
 #include "rendered.hpp"
 #include "support/rendered_with.hpp"
+#include <libngui/look/haiku_look.hpp>
+
+#include <gtest/gtest.h>
+
+#include <cstdlib>
 namespace {
 
 using namespace ngui;

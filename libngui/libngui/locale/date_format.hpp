@@ -10,13 +10,13 @@
 /// \brief DateFormat and TimeFormat: dates and times written as the locale
 /// writes them.
 
+#include <libngui/export.hpp>
+
 #include <cstdint>
 #include <ctime>
 #include <memory>
 #include <string>
 #include <string_view>
-
-#include <libngui/export.hpp>
 
 namespace ngui::locale {
 

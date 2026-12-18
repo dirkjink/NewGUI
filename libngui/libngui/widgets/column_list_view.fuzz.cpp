@@ -4,7 +4,16 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/widgets/column_list_view.hpp>
+
 #include "fuzz_target.hpp"
+#include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/message.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/column_types.hpp>
+#include <libngui/widgets/list_view.hpp>
+#include <libngui/window.hpp>
 
 #include <array>
 #include <cstddef>
@@ -12,15 +21,6 @@
 #include <memory>
 #include <string>
 #include <vector>
-
-#include <libngui/gfx/rect.hpp>
-#include <libngui/interface_defs.hpp>
-#include <libngui/message.hpp>
-#include <libngui/view.hpp>
-#include <libngui/widgets/column_list_view.hpp>
-#include <libngui/widgets/column_types.hpp>
-#include <libngui/widgets/list_view.hpp>
-#include <libngui/window.hpp>
 
 namespace {
 

@@ -18,12 +18,12 @@
 // type with more is left out. Xlib is loaded with dlopen() when it is
 // needed. Main thread only, X11 driver only.
 
-#include <cstdint>
-#include <vector>
+#include <libngui/platform/extension/platform.hpp>
 
 #include <SDL3/SDL.h>
 
-#include <libngui/platform/extension/platform.hpp>
+#include <cstdint>
+#include <vector>
 
 namespace ngui::platform::details {
 

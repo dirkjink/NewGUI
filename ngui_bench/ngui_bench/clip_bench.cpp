@@ -15,13 +15,7 @@
 
 #include <ngui_bench/clip_bench.hpp>
 
-#include <array>
-#include <optional>
-#include <string>
-#include <vector>
-
 #include <benchmark/benchmark.h>
-
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/display_list.hpp>
@@ -32,6 +26,11 @@
 #include <libngui/gfx/rrect.hpp>
 #include <libngui/gfx/skia_backend.hpp>
 #include <libngui/text/text_system.hpp>
+
+#include <array>
+#include <optional>
+#include <string>
+#include <vector>
 #ifdef NGUI_BENCH_WITH_BLEND2D
 #include <libngui/gfx/blend2d_backend.hpp>
 #endif

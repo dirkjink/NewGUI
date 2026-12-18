@@ -5,10 +5,10 @@
  */
 #pragma once
 
+#include <libngui/message.hpp>
+
 #include <cstdint>
 #include <string>
-
-#include <libngui/message.hpp>
 
 namespace ngui::platform::extension {
 class Platform;

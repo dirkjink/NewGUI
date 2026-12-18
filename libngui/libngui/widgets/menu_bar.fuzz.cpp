@@ -4,7 +4,13 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/widgets/menu_bar.hpp>
+
 #include "fuzz_target.hpp"
+#include <libngui/message.hpp>
+#include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/window.hpp>
 
 #include <cstddef>
 #include <cstdint>
@@ -13,12 +19,6 @@
 #include <memory>
 #include <string>
 #include <utility>
-
-#include <libngui/message.hpp>
-#include <libngui/widgets/menu.hpp>
-#include <libngui/widgets/menu_bar.hpp>
-#include <libngui/widgets/menu_item.hpp>
-#include <libngui/window.hpp>
 
 namespace {
 

@@ -8,8 +8,9 @@
  * b1d497bb69). BList became std::vector.
  */
 
-#include <algorithm>
 #include <libngui/layout/layout_context.hpp>
+
+#include <algorithm>
 
 namespace ngui::layout {
 

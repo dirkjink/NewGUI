@@ -6,10 +6,10 @@
 
 #include <libngui/error.hpp>
 
+#include <gtest/gtest.h>
+
 #include <expected>
 #include <string>
-
-#include <gtest/gtest.h>
 
 namespace {
 

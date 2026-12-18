@@ -5,14 +5,13 @@
  */
 #pragma once
 
-#include <vector>
-
+#include <libngui/compat/private/rect.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/platform/extension/platform.hpp>
-
-#include <libngui/compat/private/rect.hpp>
 #include <libngui/private/application_private.hpp>
+
+#include <vector>
 
 namespace ngui::details {
 

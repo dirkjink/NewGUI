@@ -9,15 +9,15 @@
 /// \file
 /// \brief TabView: pages of views, chosen by tabs.
 
-#include <memory>
-#include <string>
-#include <string_view>
-#include <vector>
-
 #include <libngui/export.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/view.hpp>
+
+#include <memory>
+#include <string>
+#include <string_view>
+#include <vector>
 
 namespace ngui::widgets {
 

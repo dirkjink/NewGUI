@@ -6,23 +6,21 @@
 
 // StringItem drawn by itself: no text, a complete row and the baseline.
 
+#include "support/fixed_text_system.hpp"
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/dump.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/look/control_look.hpp>
-#include <libngui/widgets/string_item.hpp>
-
-#include <string>
-
-#include <gtest/gtest.h>
-
 #include <libngui/look/palette.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/string_item.hpp>
 
-#include "support/fixed_text_system.hpp"
+#include <gtest/gtest.h>
+
+#include <string>
 
 namespace {
 

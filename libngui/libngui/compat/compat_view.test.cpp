@@ -6,6 +6,7 @@
 
 #include <libngui/compat/private/compat_view.hpp>
 
+#include "support/fixed_text_system.hpp"
 #include <libngui/compat/private/bitmap.hpp>
 #include <libngui/compat/private/font.hpp>
 #include <libngui/compat/private/gradient.hpp>
@@ -26,8 +27,6 @@
 #include <cstdint>
 #include <limits>
 #include <string>
-
-#include "support/fixed_text_system.hpp"
 
 namespace {
 

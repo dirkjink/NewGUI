@@ -8,14 +8,20 @@
 // blended frames, flat buttons, open sides, both orientations, empty
 // rectangles and larger fonts.
 
+#include "support/fixed_text_system.hpp"
+#include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
+#include <libngui/gfx/dump.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/flat_look.hpp>
 #include <libngui/look/palette.hpp>
+#include <libngui/test/look_calls.hpp>
 #include <libngui/text/text_system.hpp>
+
+#include <gtest/gtest.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -25,14 +31,6 @@
 #include <string>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/gfx/canvas.hpp>
-#include <libngui/gfx/dump.hpp>
-#include <libngui/test/look_calls.hpp>
-
-#include "support/fixed_text_system.hpp"
 
 namespace {
 

@@ -6,6 +6,14 @@
 
 #include <libngui/test/image.hpp>
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/private/color_conversion.hpp>
+#include <libngui/private/byte_view.hpp>
+
+#include <png.h>
+
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -18,14 +26,6 @@
 #include <span>
 #include <string>
 #include <vector>
-
-#include <png.h>
-
-#include <libngui/error.hpp>
-#include <libngui/gfx/bitmap.hpp>
-#include <libngui/gfx/extension/backend.hpp>
-#include <libngui/gfx/private/color_conversion.hpp>
-#include <libngui/private/byte_view.hpp>
 
 namespace ngui::test {
 

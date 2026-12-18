@@ -4,17 +4,9 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/widgets/outline_list_view.hpp>
+
 #include "fuzz_target.hpp"
-
-#include <array>
-#include <cmath>
-#include <cstddef>
-#include <cstdint>
-#include <memory>
-#include <string>
-#include <utility>
-#include <vector>
-
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
@@ -24,8 +16,16 @@
 #include <libngui/view.hpp>
 #include <libngui/widgets/list_item.hpp>
 #include <libngui/widgets/list_view.hpp>
-#include <libngui/widgets/outline_list_view.hpp>
 #include <libngui/window.hpp>
+
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace {
 

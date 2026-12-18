@@ -10,6 +10,11 @@
 /// \brief VectorIconRenderer, which turns vector icons into pixels, and
 /// IconUtils with the system, type and file icons.
 
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/size.hpp>
+
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -17,11 +22,6 @@
 #include <optional>
 #include <span>
 #include <string_view>
-
-#include <libngui/error.hpp>
-#include <libngui/export.hpp>
-#include <libngui/gfx/point.hpp>
-#include <libngui/gfx/size.hpp>
 
 namespace ngui {
 class MimeType;

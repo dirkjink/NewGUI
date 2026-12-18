@@ -6,12 +6,12 @@
 
 #include <libngui/private/frame_trace.hpp>
 
+#include <libngui/private/environment.hpp>
+
 #include <cstdio>
 #include <format>
 #include <mutex>
 #include <string_view>
-
-#include <libngui/private/environment.hpp>
 
 namespace ngui::details {
 

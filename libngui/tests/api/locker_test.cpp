@@ -4,8 +4,11 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/autolock.hpp>
 #include <libngui/error.hpp>
 #include <libngui/locker.hpp>
+
+#include <gtest/gtest.h>
 
 #include <atomic>
 #include <chrono>
@@ -13,10 +16,6 @@
 #include <mutex>
 #include <thread>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/autolock.hpp>
 
 namespace {
 

@@ -10,9 +10,9 @@
 // to the recorder (Record & Replay, specification 20.8) and takes the mark
 // off, so that a copy the application sends on is not an event again.
 
-#include <utility>
-
 #include <libngui/message.hpp>
+
+#include <utility>
 
 namespace ngui::details {
 

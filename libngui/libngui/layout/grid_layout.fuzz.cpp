@@ -4,7 +4,12 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/layout/grid_layout.hpp>
+
 #include "fuzz_target.hpp"
+#include <libngui/gfx/rect.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/view.hpp>
 
 #include <cfloat>
 #include <cstddef>
@@ -12,11 +17,6 @@
 #include <memory>
 #include <span>
 #include <vector>
-
-#include <libngui/gfx/rect.hpp>
-#include <libngui/layout/grid_layout.hpp>
-#include <libngui/layout/layout_utils.hpp>
-#include <libngui/view.hpp>
 
 namespace {
 

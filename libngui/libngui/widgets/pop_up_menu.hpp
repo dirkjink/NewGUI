@@ -9,15 +9,15 @@
 /// \file
 /// \brief PopUpMenu: a menu that opens on its own, such as a context menu.
 
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/widgets/menu.hpp>
+
 #include <expected>
 #include <functional>
 #include <memory>
 #include <optional>
 #include <string_view>
-
-#include <libngui/error.hpp>
-#include <libngui/export.hpp>
-#include <libngui/widgets/menu.hpp>
 
 namespace ngui::widgets::details {
 class MenuTracker;

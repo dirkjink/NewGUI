@@ -8,6 +8,13 @@
 /// \file
 /// \brief TextLayout: text broken into lines and shaped into glyph runs.
 
+#include <libngui/export.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/text/text_system.hpp>
+
 #include <cstddef>
 #include <functional>
 #include <optional>
@@ -16,13 +23,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-
-#include <libngui/export.hpp>
-#include <libngui/gfx/color.hpp>
-#include <libngui/gfx/point.hpp>
-#include <libngui/gfx/rect.hpp>
-#include <libngui/interface_defs.hpp>
-#include <libngui/text/text_system.hpp>
 
 namespace ngui::gfx {
 class Canvas;

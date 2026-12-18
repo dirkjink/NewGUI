@@ -6,13 +6,13 @@
  */
 #pragma once
 
-#include <cstdint>
-#include <expected>
-#include <span>
-
 #include <libngui/error.hpp>
 #include <libngui/export.hpp>
 #include <libngui/gfx/bitmap.hpp>
+
+#include <cstdint>
+#include <expected>
+#include <span>
 
 namespace ngui::gfx::details {
 

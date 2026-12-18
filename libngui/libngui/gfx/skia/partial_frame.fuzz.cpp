@@ -5,6 +5,10 @@
  */
 
 #include "fuzz_target.hpp"
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/skia_backend.hpp>
 
 #include <algorithm>
 #include <array>
@@ -15,11 +19,6 @@
 #include <optional>
 #include <span>
 #include <vector>
-
-#include <libngui/gfx/canvas.hpp>
-#include <libngui/gfx/extension/backend.hpp>
-#include <libngui/gfx/rect.hpp>
-#include <libngui/gfx/skia_backend.hpp>
 
 LIBNGUI_FUZZ_TARGET(PartialFrame) {
   // What is tested: A Skia surface of 1 to 64 × 1 to 64 device pixels at

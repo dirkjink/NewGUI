@@ -8,11 +8,11 @@
 // Internal parts of the menus (W3b): the frame a shown menu sits in, and
 // the interface through which a window hands its events to menu tracking.
 
-#include <cstdint>
-#include <string_view>
-
 #include <libngui/message.hpp>
 #include <libngui/view.hpp>
+
+#include <cstdint>
+#include <string_view>
 
 namespace ngui::widgets {
 class Menu;

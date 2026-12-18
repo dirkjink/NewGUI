@@ -12,15 +12,15 @@
  * is called on a fresh clone) and so copied nothing.
  */
 
+#include <libngui/layout/private/layout_optimizer.hpp>
+
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include <libngui/layout/private/layout_optimizer.hpp>
-#include <memory>
-#include <vector>
-
 #include <cstring>
+#include <memory>
 #include <utility>
+#include <vector>
 
 namespace ngui::layout::details {
 

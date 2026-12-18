@@ -11,20 +11,6 @@
 
 #include <libngui/test/driver.hpp>
 
-#include <algorithm>
-#include <chrono>
-#include <cstddef>
-#include <cstdint>
-#include <expected>
-#include <functional>
-#include <optional>
-#include <sstream>
-#include <string>
-#include <string_view>
-#include <thread>
-#include <utility>
-#include <vector>
-
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
@@ -38,6 +24,9 @@
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/headless_platform.hpp>
+#include <libngui/private/looper_port.hpp>
+#include <libngui/private/platform_event.hpp>
+#include <libngui/private/window_list.hpp>
 #include <libngui/property_info.hpp>
 #include <libngui/remote/recording.hpp>
 #include <libngui/view.hpp>
@@ -47,9 +36,19 @@
 #include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
 
-#include <libngui/private/looper_port.hpp>
-#include <libngui/private/platform_event.hpp>
-#include <libngui/private/window_list.hpp>
+#include <algorithm>
+#include <chrono>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <functional>
+#include <optional>
+#include <sstream>
+#include <string>
+#include <string_view>
+#include <thread>
+#include <utility>
+#include <vector>
 
 namespace ngui::test {
 

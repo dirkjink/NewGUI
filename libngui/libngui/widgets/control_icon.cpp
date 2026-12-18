@@ -13,10 +13,11 @@
  *      Stephan Aßmus <superstippi@gmx.de>
  *      Ingo Weinhold <ingo_weinhold@gmx.de>
  */
+#include <libngui/widgets/private/control_icon.hpp>
+
 #include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/interface_defs.hpp>
-#include <libngui/widgets/private/control_icon.hpp>
 
 #include <algorithm>
 #include <cstddef>

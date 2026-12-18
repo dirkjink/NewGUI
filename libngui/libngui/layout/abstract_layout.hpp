@@ -10,10 +10,10 @@
 /// \brief AbstractLayout: a layout with explicit sizes, an alignment and a
 /// frame.
 
-#include <memory>
-
 #include <libngui/export.hpp>
 #include <libngui/layout/layout.hpp>
+
+#include <memory>
 
 namespace ngui::layout {
 

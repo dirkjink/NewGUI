@@ -6,9 +6,9 @@
 
 #include <libngui/svg/media_queries.hpp>
 
-#include <string>
-
 #include <gtest/gtest.h>
+
+#include <string>
 
 namespace {
 

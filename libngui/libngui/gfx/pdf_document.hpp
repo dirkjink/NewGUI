@@ -9,15 +9,6 @@
 /// \brief PdfDocument: DisplayLists drawn as the pages of a PDF document;
 /// PdfExportBackend.
 
-#include <cstddef>
-#include <cstdint>
-#include <expected>
-#include <memory>
-#include <ostream>
-#include <set>
-#include <string>
-#include <vector>
-
 #include <libngui/error.hpp>
 #include <libngui/export_skia.hpp>
 #include <libngui/gfx/display_list.hpp>
@@ -26,6 +17,15 @@
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
+
+#include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <memory>
+#include <ostream>
+#include <set>
+#include <string>
+#include <vector>
 
 namespace ngui::text {
 class TextSystem;

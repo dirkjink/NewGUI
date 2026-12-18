@@ -4,13 +4,29 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "support/bytes.hpp"
+#include "support/fake_platform.hpp"
+#include "support/pixel_backend.hpp"
+#include "support/recording_looper.hpp"
+#include "support/scoped_environment.hpp"
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/clipboard.hpp>
 #include <libngui/clock.hpp>
+#include <libngui/cursor.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/headless_platform.hpp>
+#include <libngui/platform/platform_registry.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/file_panel.hpp>
+#include <libngui/window.hpp>
+
+#include <gtest/gtest.h>
 
 #include <algorithm>
 #include <atomic>
@@ -26,24 +42,6 @@
 #include <thread>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/application.hpp>
-#include <libngui/clipboard.hpp>
-#include <libngui/cursor.hpp>
-#include <libngui/looper.hpp>
-#include <libngui/platform/platform_registry.hpp>
-#include <libngui/view.hpp>
-#include <libngui/widgets/file_panel.hpp>
-#include <libngui/window.hpp>
-
-#include "support/bytes.hpp"
-#include "support/fake_platform.hpp"
-#include "support/pixel_backend.hpp"
-#include "support/recording_looper.hpp"
-#include "support/scoped_environment.hpp"
 
 namespace {
 

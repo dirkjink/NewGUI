@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "support/fixed_text_system.hpp"
 #include <libngui/compat/private/font.hpp>
 #include <libngui/compat/private/interface_defs.hpp>
 #include <libngui/compat/private/layout_utils.hpp>
@@ -19,8 +20,6 @@
 #include <gtest/gtest.h>
 
 #include <string>
-
-#include "support/fixed_text_system.hpp"
 
 namespace {
 

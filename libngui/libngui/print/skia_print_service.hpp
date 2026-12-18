@@ -9,18 +9,18 @@
 /// \brief SkiaPrintService: printing through the system's printers, and into
 /// PDF files.
 
+#include <libngui/error.hpp>
+#include <libngui/export_skia.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/pdf_document.hpp>
+#include <libngui/print/print_job.hpp>
+
 #include <expected>
 #include <memory>
 #include <span>
 #include <string>
 #include <string_view>
 #include <vector>
-
-#include <libngui/error.hpp>
-#include <libngui/export_skia.hpp>
-#include <libngui/gfx/bitmap.hpp>
-#include <libngui/gfx/pdf_document.hpp>
-#include <libngui/print/print_job.hpp>
 
 namespace ngui::text {
 class TextSystem;

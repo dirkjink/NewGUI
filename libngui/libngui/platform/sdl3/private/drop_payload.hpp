@@ -9,10 +9,10 @@
 // Cocoa drop target pushes it, so that it comes after the positions SDL
 // queued during the drag. data1 of the event; process_events() deletes it.
 
-#include <vector>
-
 #include <libngui/gfx/point.hpp>
 #include <libngui/platform/extension/platform.hpp>
+
+#include <vector>
 
 namespace ngui::platform::details {
 

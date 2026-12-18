@@ -10,6 +10,11 @@
 // object until the last messenger lets go, and what a delivered message
 // carries: its target handler and whom to reply to.
 
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -24,11 +29,6 @@
 #include <string>
 #include <thread>
 #include <vector>
-
-#include <libngui/error.hpp>
-#include <libngui/export.hpp>
-#include <libngui/message.hpp>
-#include <libngui/messenger.hpp>
 
 namespace ngui {
 class Looper;

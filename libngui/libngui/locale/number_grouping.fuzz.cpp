@@ -4,12 +4,12 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/locale/private/number_grouping.hpp>
+
 #include "fuzz_target.hpp"
 
 #include <cstddef>
 #include <string>
-
-#include <libngui/locale/private/number_grouping.hpp>
 
 LIBNGUI_FUZZ_TARGET(NumberGrouping) {
   // What is tested: localize_number() with a grouping from the bytes (up

@@ -8,9 +8,9 @@
 /// \file
 /// \brief Size: a width and a height in logical pixels.
 
-#include <cmath>
-
 #include <libngui/export.hpp>
+
+#include <cmath>
 
 namespace ngui::gfx {
 

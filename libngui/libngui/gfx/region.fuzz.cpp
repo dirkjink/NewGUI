@@ -4,7 +4,11 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/gfx/region.hpp>
+
 #include "fuzz_target.hpp"
+#include "gfx/region_invariants.hpp"
+#include <libngui/gfx/int_rect.hpp>
 
 #include <algorithm>
 #include <array>
@@ -12,11 +16,6 @@
 #include <cstdint>
 #include <span>
 #include <utility>
-
-#include <libngui/gfx/int_rect.hpp>
-#include <libngui/gfx/region.hpp>
-
-#include "gfx/region_invariants.hpp"
 
 namespace {
 

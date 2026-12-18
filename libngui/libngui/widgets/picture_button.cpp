@@ -9,11 +9,6 @@
  */
 #include <libngui/widgets/picture_button.hpp>
 
-#include <algorithm>
-#include <memory>
-#include <string_view>
-#include <utility>
-
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/gfx/paint.hpp>
 #include <libngui/gfx/picture.hpp>
@@ -26,6 +21,11 @@
 #include <libngui/view.hpp>
 #include <libngui/widgets/control.hpp>
 #include <libngui/window.hpp>
+
+#include <algorithm>
+#include <memory>
+#include <string_view>
+#include <utility>
 
 namespace ngui::widgets {
 

@@ -10,14 +10,14 @@
 /// \brief SplitView: views in a row or a column with a splitter between each
 /// two.
 
-#include <memory>
-#include <string_view>
-
 #include <libngui/export.hpp>
 #include <libngui/gfx/insets.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/view.hpp>
+
+#include <memory>
+#include <string_view>
 
 namespace ngui::layout::details {
 class SplitLayout;

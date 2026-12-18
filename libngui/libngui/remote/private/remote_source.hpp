@@ -8,11 +8,10 @@
 // The mark of the messages that come from another process through remote
 // control (Message::is_source_remote()); the remote server sets it.
 
-#include <memory>
-
 #include <libngui/message.hpp>
-
 #include <libngui/private/looper_port.hpp>
+
+#include <memory>
 
 namespace ngui::remote::details {
 

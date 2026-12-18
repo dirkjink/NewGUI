@@ -6,9 +6,6 @@
 
 #include <libngui/platform/sdl3/private/cocoa_notifications.hpp>
 
-#import <AppKit/AppKit.h>
-#import <UserNotifications/UserNotifications.h>
-
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -17,6 +14,9 @@
 #include <mutex>
 #include <string>
 #include <utility>
+
+#import <AppKit/AppKit.h>
+#import <UserNotifications/UserNotifications.h>
 
 using ngui::Message;
 using ngui::Messenger;

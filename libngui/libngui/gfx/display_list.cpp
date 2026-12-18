@@ -6,6 +6,15 @@
 
 #include <libngui/gfx/display_list.hpp>
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/image_registry.hpp>
+#include <libngui/gfx/int_rect.hpp>
+#include <libngui/gfx/line.hpp>
+#include <libngui/gfx/path.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rrect.hpp>
+
 #include <algorithm>
 #include <bit>
 #include <cmath>
@@ -21,15 +30,6 @@
 #include <unordered_set>
 #include <utility>
 #include <vector>
-
-#include <libngui/error.hpp>
-#include <libngui/gfx/glyph_run.hpp>
-#include <libngui/gfx/image_registry.hpp>
-#include <libngui/gfx/int_rect.hpp>
-#include <libngui/gfx/line.hpp>
-#include <libngui/gfx/path.hpp>
-#include <libngui/gfx/point.hpp>
-#include <libngui/gfx/rrect.hpp>
 
 namespace ngui::gfx {
 

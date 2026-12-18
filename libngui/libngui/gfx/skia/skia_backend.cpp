@@ -4,11 +4,16 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/gfx/skia_backend.hpp>
+
 #include <libngui/error.hpp>
 #include <libngui/gfx/backend_registry.hpp>
 #include <libngui/gfx/color.hpp>
+#include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/extension/native_window.hpp>
 #include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/image_registry.hpp>
 #include <libngui/gfx/int_rect.hpp>
 #include <libngui/gfx/line.hpp>
 #include <libngui/gfx/linear_gradient.hpp>
@@ -18,21 +23,6 @@
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/rrect.hpp>
 #include <libngui/gfx/size.hpp>
-#include <libngui/gfx/skia_backend.hpp>
-
-#include <algorithm>
-#include <array>
-#include <cmath>
-#include <cstddef>
-#include <cstdint>
-#include <expected>
-#include <memory>
-#include <mutex>
-#include <optional>
-#include <span>
-#include <unordered_map>
-#include <utility>
-#include <vector>
 
 #include "include/core/SkCanvas.h"
 #include "include/core/SkColor.h"
@@ -57,6 +47,27 @@
 #include "include/effects/SkGradient.h"
 #include "include/encode/SkPngEncoder.h"
 #include "include/ports/SkFontMgr_empty.h"
+#include <include/core/SkAlphaType.h>
+#include <include/core/SkClipOp.h>
+#include <include/core/SkColorType.h>
+#include <include/core/SkPathTypes.h>
+#include <include/core/SkRefCnt.h>
+#include <include/core/SkTypes.h>
+#include <include/gpu/ganesh/GrTypes.h>
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <span>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 #if defined(SK_GL)
 #include "include/gpu/ganesh/GrBackendSurface.h"
 #include "include/gpu/ganesh/GrDirectContext.h"
@@ -67,18 +78,6 @@
 #include "include/gpu/ganesh/gl/GrGLInterface.h"
 #include "include/gpu/ganesh/gl/GrGLTypes.h"
 #endif
-
-#include <libngui/gfx/display_list.hpp>
-#include <libngui/gfx/extension/native_window.hpp>
-#include <libngui/gfx/image_registry.hpp>
-
-#include <include/core/SkAlphaType.h>
-#include <include/core/SkClipOp.h>
-#include <include/core/SkColorType.h>
-#include <include/core/SkPathTypes.h>
-#include <include/core/SkRefCnt.h>
-#include <include/core/SkTypes.h>
-#include <include/gpu/ganesh/GrTypes.h>
 
 namespace ngui::gfx {
 

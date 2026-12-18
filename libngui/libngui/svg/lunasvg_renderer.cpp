@@ -6,6 +6,16 @@
 
 #include <libngui/svg/lunasvg_renderer.hpp>
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/private/byte_view.hpp>
+#include <libngui/svg/media_queries.hpp>
+#include <libngui/svg/private/icon_gamma.hpp>
+
+#include <lunasvg.h>
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -18,17 +28,6 @@
 #include <string>
 #include <string_view>
 #include <utility>
-
-#include <lunasvg.h>
-
-#include <libngui/error.hpp>
-#include <libngui/gfx/bitmap.hpp>
-#include <libngui/gfx/point.hpp>
-#include <libngui/gfx/size.hpp>
-#include <libngui/svg/media_queries.hpp>
-
-#include <libngui/private/byte_view.hpp>
-#include <libngui/svg/private/icon_gamma.hpp>
 
 namespace ngui::svg {
 

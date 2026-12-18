@@ -9,6 +9,11 @@
 // application must allow it (Application::enable_remote_control() or
 // NGUI_REMOTE_CONTROL=1).
 
+#include <libngui/message.hpp>
+#include <libngui/property_info.hpp>
+#include <libngui/remote/details/hey.hpp>
+#include <libngui/remote/remote_control.hpp>
+
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
@@ -19,12 +24,6 @@
 #include <string>
 #include <string_view>
 #include <vector>
-
-#include <libngui/message.hpp>
-#include <libngui/property_info.hpp>
-#include <libngui/remote/remote_control.hpp>
-
-#include <libngui/remote/details/hey.hpp>
 
 namespace ngui_hey_app {
 

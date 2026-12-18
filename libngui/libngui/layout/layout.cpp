@@ -16,19 +16,18 @@
 
 #include <libngui/layout/layout.hpp>
 
+#include <libngui/gfx/rect.hpp>
+#include <libngui/layout/layout_context.hpp>
+#include <libngui/layout/layout_item.hpp>
+#include <libngui/layout/private/view_layout_item.hpp>
+#include <libngui/view.hpp>
+
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <utility>
 #include <vector>
-
-#include <libngui/gfx/rect.hpp>
-#include <libngui/layout/layout_context.hpp>
-#include <libngui/layout/layout_item.hpp>
-#include <libngui/view.hpp>
-
-#include <libngui/layout/private/view_layout_item.hpp>
 
 namespace ngui::layout {
 

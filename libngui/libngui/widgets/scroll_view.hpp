@@ -9,15 +9,15 @@
 /// \file
 /// \brief ScrollView: a target view with a border and scroll bars.
 
-#include <expected>
-#include <memory>
-#include <string_view>
-
 #include <libngui/error.hpp>
 #include <libngui/export.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/view.hpp>
+
+#include <expected>
+#include <memory>
+#include <string_view>
 
 namespace ngui::widgets {
 

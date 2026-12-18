@@ -15,7 +15,6 @@
 #include <libngui/error.hpp>
 #include <libngui/locale/date_format.hpp>
 #include <libngui/locale/number_format.hpp>
-
 #include <libngui/locale/private/number_grouping.hpp>
 
 #include <algorithm>
@@ -42,9 +41,9 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
-#include <windows.h>
-
 #include <vector>
+
+#include <windows.h>
 #else
 #include <langinfo.h>
 #include <locale.h>  // NOLINT(modernize-deprecated-headers): newlocale()

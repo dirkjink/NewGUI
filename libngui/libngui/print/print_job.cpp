@@ -4,32 +4,31 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <algorithm>
-#include <cstdint>
-#include <expected>
-#include <functional>
-#include <initializer_list>
 #include <libngui/print/print_job.hpp>
-#include <memory>
-#include <optional>
-#include <string>
-#include <string_view>
-#include <vector>
-
-#include <atomic>
-#include <cmath>
-#include <mutex>
-#include <utility>
 
 #include <libngui/error.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/print/private/print_panels.hpp>
 #include <libngui/view.hpp>
 #include <libngui/window.hpp>
 
-#include <libngui/print/private/print_panels.hpp>
+#include <algorithm>
+#include <atomic>
+#include <cmath>
+#include <cstdint>
+#include <expected>
+#include <functional>
+#include <initializer_list>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 namespace ngui::print {
 

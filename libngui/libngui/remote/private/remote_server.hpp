@@ -9,18 +9,17 @@
 // that accepts connections on the socket and passes their scripting
 // messages to the application.
 
+#include <libngui/error.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/remote/private/local_socket.hpp>
+
 #include <atomic>
 #include <expected>
 #include <filesystem>
 #include <string>
 #include <string_view>
 #include <thread>
-
-#include <libngui/error.hpp>
-#include <libngui/message.hpp>
-#include <libngui/messenger.hpp>
-
-#include <libngui/remote/private/local_socket.hpp>
 
 namespace ngui::remote::details {
 

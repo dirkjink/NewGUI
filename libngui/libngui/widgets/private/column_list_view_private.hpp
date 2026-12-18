@@ -5,14 +5,14 @@
  */
 #pragma once
 
-#include <cstdint>
-#include <optional>
-#include <vector>
-
 #include <libngui/clock.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/widgets/column_list_view.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
+
+#include <cstdint>
+#include <optional>
+#include <vector>
 
 namespace ngui::widgets::details {
 

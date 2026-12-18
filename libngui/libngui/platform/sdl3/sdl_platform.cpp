@@ -4,8 +4,13 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/platform/sdl_platform.hpp>
+
 #include <libngui/accessibility/accessibility.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
 #include <libngui/error.hpp>
+#include <libngui/gfx/backend_registry.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/extension/backend.hpp>
@@ -13,12 +18,25 @@
 #include <libngui/gfx/glyph_run.hpp>
 #include <libngui/gfx/int_rect.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/layout/layout_utils.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/platform/cpu_presenter.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/platform_registry.hpp>
-#include <libngui/platform/sdl_platform.hpp>
+#include <libngui/platform/sdl3/private/drop_payload.hpp>
+#include <libngui/platform/sdl3/private/frame_hit.hpp>
+#include <libngui/platform/sdl3/private/sdl_events.hpp>
+#include <libngui/platform/sdl3/private/system_accent.hpp>
+#include <libngui/platform/sdl3/private/window_stacking.hpp>
 #include <libngui/private/byte_view.hpp>
+#include <libngui/private/environment.hpp>
+#include <libngui/private/frame_trace.hpp>
+#include <libngui/private/function_symbol.hpp>
+#include <libngui/private/platform_event.hpp>
+#include <libngui/text/text_system.hpp>
+
+#include <SDL3/SDL.h>
 
 #include <algorithm>
 #include <array>
@@ -47,25 +65,6 @@
 #include <unordered_set>
 #include <utility>
 #include <vector>
-
-#include <SDL3/SDL.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/application.hpp>
-#include <libngui/gfx/backend_registry.hpp>
-#include <libngui/layout/layout_utils.hpp>
-#include <libngui/platform/cpu_presenter.hpp>
-#include <libngui/text/text_system.hpp>
-
-#include <libngui/platform/sdl3/private/drop_payload.hpp>
-#include <libngui/platform/sdl3/private/frame_hit.hpp>
-#include <libngui/platform/sdl3/private/sdl_events.hpp>
-#include <libngui/platform/sdl3/private/system_accent.hpp>
-#include <libngui/platform/sdl3/private/window_stacking.hpp>
-#include <libngui/private/environment.hpp>
-#include <libngui/private/frame_trace.hpp>
-#include <libngui/private/function_symbol.hpp>
-#include <libngui/private/platform_event.hpp>
 #ifdef LIBNGUI_WITH_ACCESSKIT
 #include <libngui/platform/sdl3/private/accesskit_bridge.hpp>
 #endif

@@ -9,10 +9,19 @@
  * TextSystem::get_default() when the font is measured.
  */
 
-#include <algorithm>
-#include <array>
 #include <libngui/text/font.hpp>
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/path.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/shape.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/text/unicode_block.hpp>
+
+#include <algorithm>
+#include <array>
 #include <cassert>
 #include <cmath>
 #include <cstddef>
@@ -26,15 +35,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-
-#include <libngui/error.hpp>
-#include <libngui/gfx/glyph_run.hpp>
-#include <libngui/gfx/path.hpp>
-#include <libngui/gfx/point.hpp>
-#include <libngui/gfx/rect.hpp>
-#include <libngui/gfx/shape.hpp>
-#include <libngui/text/text_system.hpp>
-#include <libngui/text/unicode_block.hpp>
 
 namespace ngui::text {
 

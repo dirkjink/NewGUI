@@ -6,6 +6,20 @@
 
 #include <libngui/platform/headless_platform.hpp>
 
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/extension/native_window.hpp>
+#include <libngui/gfx/int_rect.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/message.hpp>
+#include <libngui/platform/extension/platform.hpp>
+#include <libngui/private/platform_event.hpp>
+
 #include <algorithm>
 #include <condition_variable>
 #include <cstddef>
@@ -19,21 +33,6 @@
 #include <span>
 #include <utility>
 #include <vector>
-
-#include <libngui/accessibility/accessibility.hpp>
-#include <libngui/app_defs.hpp>
-#include <libngui/application.hpp>
-#include <libngui/error.hpp>
-#include <libngui/gfx/color.hpp>
-#include <libngui/gfx/extension/backend.hpp>
-#include <libngui/gfx/extension/native_window.hpp>
-#include <libngui/gfx/int_rect.hpp>
-#include <libngui/gfx/point.hpp>
-#include <libngui/gfx/size.hpp>
-#include <libngui/message.hpp>
-#include <libngui/platform/extension/platform.hpp>
-
-#include <libngui/private/platform_event.hpp>
 
 namespace ngui::platform {
 

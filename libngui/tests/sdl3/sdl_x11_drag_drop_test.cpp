@@ -11,6 +11,20 @@
 // pressed through XTest as a user would. Needs an X server (Xvfb in the
 // CI); without one the tests are skipped.
 
+#include "running_app.hpp"
+#include "support/bytes.hpp"
+#include "support/scoped_environment.hpp"
+#include <libngui/app_defs.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/view.hpp>
+#include <libngui/window.hpp>
+
+#include <SDL3/SDL.h>
+#include <gtest/gtest.h>
+
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -27,21 +41,6 @@
 #include <thread>
 #include <utility>
 #include <vector>
-
-#include <SDL3/SDL.h>
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/gfx/point.hpp>
-#include <libngui/gfx/rect.hpp>
-#include <libngui/looper.hpp>
-#include <libngui/message.hpp>
-#include <libngui/view.hpp>
-#include <libngui/window.hpp>
-
-#include "running_app.hpp"
-#include "support/bytes.hpp"
-#include "support/scoped_environment.hpp"
 
 // after NewGUI's headers: Xlib defines Bool, Status, None and others as
 // macros

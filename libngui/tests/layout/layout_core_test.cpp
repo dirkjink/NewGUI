@@ -8,27 +8,26 @@
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/abstract_layout.hpp>
+#include <libngui/layout/abstract_layout_item.hpp>
+#include <libngui/layout/card_layout.hpp>
+#include <libngui/layout/card_view.hpp>
 #include <libngui/layout/grid_layout.hpp>
+#include <libngui/layout/grid_view.hpp>
 #include <libngui/layout/group_layout.hpp>
+#include <libngui/layout/group_view.hpp>
 #include <libngui/layout/layout.hpp>
 #include <libngui/layout/layout_item.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/layout/space_layout_item.hpp>
 #include <libngui/view.hpp>
+
+#include <gtest/gtest.h>
 
 #include <cmath>
 #include <cstdint>
 #include <memory>
 #include <string>
 #include <utility>
-
-#include <gtest/gtest.h>
-
-#include <libngui/layout/abstract_layout_item.hpp>
-#include <libngui/layout/card_layout.hpp>
-#include <libngui/layout/card_view.hpp>
-#include <libngui/layout/grid_view.hpp>
-#include <libngui/layout/group_view.hpp>
-#include <libngui/layout/layout_utils.hpp>
-#include <libngui/layout/space_layout_item.hpp>
 
 namespace {
 

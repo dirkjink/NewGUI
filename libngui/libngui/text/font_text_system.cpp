@@ -6,6 +6,27 @@
 
 #include <libngui/text/font_text_system.hpp>
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/path.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/look_registry.hpp>
+#include <libngui/private/byte_view.hpp>
+#include <libngui/text/font_source.hpp>
+#include <libngui/text/private/embedded_fonts.hpp>
+#include <libngui/text/private/truncate_string.hpp>
+#include <libngui/text/text_system.hpp>
+
+#include <SheenBidi/SheenBidi.h>
+#include <graphemebreak.h>
+#include <hb-ot.h>
+#include <hb.h>
+#include <linebreak.h>
+#include <unibreakbase.h>
+#include <wordbreak.h>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -23,28 +44,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-
-#include <SheenBidi/SheenBidi.h>
-#include <graphemebreak.h>
-#include <hb-ot.h>
-#include <hb.h>
-#include <linebreak.h>
-#include <unibreakbase.h>
-#include <wordbreak.h>
-
-#include <libngui/error.hpp>
-#include <libngui/gfx/glyph_run.hpp>
-#include <libngui/gfx/path.hpp>
-#include <libngui/gfx/point.hpp>
-#include <libngui/gfx/rect.hpp>
-#include <libngui/look/control_look.hpp>
-#include <libngui/look/look_registry.hpp>
-#include <libngui/text/font_source.hpp>
-#include <libngui/text/text_system.hpp>
-
-#include <libngui/private/byte_view.hpp>
-#include <libngui/text/private/embedded_fonts.hpp>
-#include <libngui/text/private/truncate_string.hpp>
 
 namespace ngui::text {
 

@@ -5,11 +5,11 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/look/private/hsl.hpp>
+
 #include <libngui/gfx/color.hpp>
 
 #include <algorithm>
-#include <libngui/look/private/hsl.hpp>
-
 #include <cmath>
 #include <cstdint>
 

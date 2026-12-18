@@ -9,12 +9,12 @@
 // Notifications Specification of freedesktop.org, org.freedesktop.Notifications
 // on the session bus, through the system's libdbus (dbus.hpp).
 
+#include <libngui/error.hpp>
+#include <libngui/platform/extension/platform.hpp>
+
 #include <expected>
 #include <memory>
 #include <string_view>
-
-#include <libngui/error.hpp>
-#include <libngui/platform/extension/platform.hpp>
 
 namespace ngui::platform::details {
 

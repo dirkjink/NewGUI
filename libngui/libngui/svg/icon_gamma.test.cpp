@@ -6,17 +6,17 @@
 
 #include <libngui/svg/private/icon_gamma.hpp>
 
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/private/byte_view.hpp>
+#include <libngui/svg/lunasvg_renderer.hpp>
+
+#include <gtest/gtest.h>
+
 #include <cstddef>
 #include <cstdint>
 #include <span>
 #include <string_view>
 #include <utility>
-
-#include <gtest/gtest.h>
-
-#include <libngui/gfx/bitmap.hpp>
-#include <libngui/private/byte_view.hpp>
-#include <libngui/svg/lunasvg_renderer.hpp>
 
 namespace {
 

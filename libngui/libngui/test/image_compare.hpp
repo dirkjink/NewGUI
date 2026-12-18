@@ -9,11 +9,11 @@
 /// \brief Images compared with a Tolerance, and rasterizers compared with each
 /// other.
 
-#include <cstdint>
-#include <string>
-
 #include <libngui/export_testkit.hpp>
 #include <libngui/test/image.hpp>
+
+#include <cstdint>
+#include <string>
 
 namespace ngui::test {
 

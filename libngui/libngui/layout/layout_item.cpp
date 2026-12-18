@@ -12,17 +12,17 @@
 
 #include <libngui/layout/layout_item.hpp>
 
-#include <algorithm>
-#include <cmath>
-#include <memory>
-#include <utility>
-
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/view.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <memory>
+#include <utility>
 
 namespace ngui::layout {
 

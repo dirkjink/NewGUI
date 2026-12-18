@@ -36,21 +36,13 @@
  *      Rene Gollent (rene@gollent.com)
  */
 
-#include <algorithm>
-#include <cstddef>
-#include <cstdint>
-#include <expected>
 #include <libngui/widgets/tab_view.hpp>
-#include <memory>
-#include <string_view>
-#include <utility>
-#include <vector>
-
-#include <cmath>
-#include <optional>
 
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
+#include <libngui/compat/private/compat_view.hpp>
+#include <libngui/compat/private/point.hpp>
+#include <libngui/compat/private/rect.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/display_list.hpp>
@@ -64,15 +56,22 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
+#include <libngui/private/view_private.hpp>
+#include <libngui/private/view_text.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/window.hpp>
 
-#include <libngui/compat/private/compat_view.hpp>
-#include <libngui/compat/private/point.hpp>
-#include <libngui/compat/private/rect.hpp>
-#include <libngui/private/view_private.hpp>
-#include <libngui/private/view_text.hpp>
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <memory>
+#include <optional>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 namespace ngui::widgets {
 

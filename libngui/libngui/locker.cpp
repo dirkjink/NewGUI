@@ -6,16 +6,16 @@
 
 #include <libngui/locker.hpp>
 
+#include <libngui/clock.hpp>
+#include <libngui/error.hpp>
+#include <libngui/private/looper_port.hpp>
+
 #include <cassert>
 #include <cstdint>
 #include <expected>
 #include <mutex>
 #include <string_view>
 #include <thread>
-
-#include <libngui/clock.hpp>
-#include <libngui/error.hpp>
-#include <libngui/private/looper_port.hpp>
 
 namespace ngui {
 

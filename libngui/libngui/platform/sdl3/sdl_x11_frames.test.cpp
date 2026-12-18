@@ -10,6 +10,20 @@
 // Needs an X server (Xvfb in the CI) for the window test; without one it is
 // skipped.
 
+#include "sdl3/running_app.hpp"
+#include "support/scoped_environment.hpp"
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/platform/extension/platform.hpp>
+#include <libngui/platform/sdl3/private/frame_hit.hpp>
+#include <libngui/platform/sdl3/private/x11_drag_drop.hpp>
+#include <libngui/window.hpp>
+
+#include <SDL3/SDL.h>
+#include <gtest/gtest.h>
+
 #include <algorithm>
 #include <chrono>
 #include <cstring>
@@ -21,21 +35,6 @@
 #include <tuple>
 #include <utility>
 #include <vector>
-
-#include <SDL3/SDL.h>
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/application.hpp>
-#include <libngui/looper.hpp>
-#include <libngui/messenger.hpp>
-#include <libngui/platform/extension/platform.hpp>
-#include <libngui/window.hpp>
-
-#include <libngui/platform/sdl3/private/frame_hit.hpp>
-#include <libngui/platform/sdl3/private/x11_drag_drop.hpp>
-#include "sdl3/running_app.hpp"
-#include "support/scoped_environment.hpp"
 
 // after NewGUI's headers: Xlib defines Bool, Status, None and others as
 // macros

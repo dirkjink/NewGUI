@@ -4,34 +4,32 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "support/fixed_text_system.hpp"
+#include "support/pixel_backend.hpp"
+#include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/error.hpp>
+#include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/size.hpp>
+#include <libngui/looper.hpp>
 #include <libngui/message.hpp>
+#include <libngui/message_filter.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/test/image.hpp>
+#include <libngui/test/image_compare.hpp>
+#include <libngui/test/render.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/window.hpp>
+
+#include <gtest/gtest.h>
 
 #include <chrono>
 #include <cstdint>
 #include <expected>
 #include <memory>
 #include <utility>
-
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/gfx/bitmap.hpp>
-#include <libngui/looper.hpp>
-#include <libngui/message_filter.hpp>
-#include <libngui/test/driver.hpp>
-#include <libngui/test/image.hpp>
-#include <libngui/test/image_compare.hpp>
-#include <libngui/test/render.hpp>
-
-#include "support/fixed_text_system.hpp"
-#include "support/pixel_backend.hpp"
 
 namespace {
 

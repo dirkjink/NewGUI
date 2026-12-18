@@ -6,10 +6,10 @@
 
 #include <libngui/gfx/rrect.hpp>
 
+#include <gtest/gtest.h>
+
 #include <limits>
 #include <type_traits>
-
-#include <gtest/gtest.h>
 
 namespace {
 

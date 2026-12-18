@@ -8,15 +8,15 @@
 /// \file
 /// \brief MessageRunner: sends a message at regular intervals.
 
-#include <cstdint>
-#include <expected>
-#include <memory>
-
 #include <libngui/clock.hpp>
 #include <libngui/error.hpp>
 #include <libngui/export.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
+
+#include <cstdint>
+#include <expected>
+#include <memory>
 
 namespace ngui {
 

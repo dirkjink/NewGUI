@@ -4,8 +4,9 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/error.hpp>
 #include <libngui/locale/private/plural_forms.hpp>
+
+#include <libngui/error.hpp>
 
 #include <cctype>
 #include <cstddef>

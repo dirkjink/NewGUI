@@ -8,6 +8,12 @@
 /// \file
 /// \brief ImageRegistry: the images views draw, by ImageHandle.
 
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/size.hpp>
+
 #include <cstdint>
 #include <expected>
 #include <memory>
@@ -15,12 +21,6 @@
 #include <optional>
 #include <unordered_map>
 #include <vector>
-
-#include <libngui/error.hpp>
-#include <libngui/export.hpp>
-#include <libngui/gfx/extension/backend.hpp>
-#include <libngui/gfx/glyph_run.hpp>
-#include <libngui/gfx/size.hpp>
 
 namespace ngui::gfx {
 

@@ -8,12 +8,7 @@
 // BeDecorator around a window's content, the yellow tab of BeOS R5 with its
 // close and zoom buttons, on a transparent window.
 
-#include <chrono>
-#include <memory>
-#include <utility>
-
-#include <gtest/gtest.h>
-
+#include "support/look_variants.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/gfx/backend_registry.hpp>
@@ -35,7 +30,11 @@
 #include <libngui/widgets/button.hpp>
 #include <libngui/window.hpp>
 
-#include "support/look_variants.hpp"
+#include <gtest/gtest.h>
+
+#include <chrono>
+#include <memory>
+#include <utility>
 
 namespace {
 

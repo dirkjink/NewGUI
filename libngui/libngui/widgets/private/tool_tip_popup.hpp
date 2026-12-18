@@ -7,13 +7,13 @@
  */
 #pragma once
 
-#include <cstdint>
-#include <memory>
-
 #include <libngui/app_defs.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/message.hpp>
 #include <libngui/message_runner.hpp>
+
+#include <cstdint>
+#include <memory>
 
 namespace ngui {
 class View;

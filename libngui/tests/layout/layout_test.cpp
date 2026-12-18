@@ -4,10 +4,20 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "support/stack_layout.hpp"
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
+#include <libngui/layout/abstract_layout_item.hpp>
+#include <libngui/layout/grid_layout.hpp>
+#include <libngui/layout/group_layout.hpp>
 #include <libngui/layout/layout.hpp>
+#include <libngui/layout/layout_context.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/layout/space_layout_item.hpp>
+#include <libngui/view.hpp>
+
+#include <gtest/gtest.h>
 
 #include <bit>
 #include <cstdint>
@@ -15,18 +25,6 @@
 #include <string>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/layout/abstract_layout_item.hpp>
-#include <libngui/layout/grid_layout.hpp>
-#include <libngui/layout/group_layout.hpp>
-#include <libngui/layout/layout_context.hpp>
-#include <libngui/layout/layout_utils.hpp>
-#include <libngui/layout/space_layout_item.hpp>
-#include <libngui/view.hpp>
-
-#include "support/stack_layout.hpp"
 
 namespace {
 

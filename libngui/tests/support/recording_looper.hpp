@@ -5,6 +5,9 @@
  */
 #pragma once
 
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+
 #include <algorithm>
 #include <chrono>
 #include <condition_variable>
@@ -15,9 +18,6 @@
 #include <string>
 #include <thread>
 #include <vector>
-
-#include <libngui/looper.hpp>
-#include <libngui/message.hpp>
 
 namespace ngui::test {
 

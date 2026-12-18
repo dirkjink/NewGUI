@@ -9,16 +9,16 @@
 /// \file
 /// \brief Slider: picks a value by dragging a thumb along a bar.
 
-#include <memory>
-#include <optional>
-#include <string>
-#include <string_view>
-
 #include <libngui/export.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/widgets/control.hpp>
 #include <libngui/widgets/range.hpp>
+
+#include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
 
 namespace ngui::widgets {
 

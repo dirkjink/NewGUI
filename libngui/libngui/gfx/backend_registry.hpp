@@ -8,6 +8,10 @@
 /// \file
 /// \brief BackendRegistry: the drawing backends a program can choose from.
 
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+
 #include <expected>
 #include <functional>
 #include <memory>
@@ -15,10 +19,6 @@
 #include <string>
 #include <string_view>
 #include <vector>
-
-#include <libngui/error.hpp>
-#include <libngui/export.hpp>
-#include <libngui/gfx/extension/backend.hpp>
 
 namespace ngui::gfx {
 

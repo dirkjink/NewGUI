@@ -9,6 +9,17 @@
 // bus of its own (dbus-run-session in the CI). Without one, or when a real
 // server owns the name, the test is skipped.
 
+#include "running_app.hpp"
+#include "support/recording_looper.hpp"
+#include <libngui/app_defs.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/platform/extension/platform.hpp>
+
+#include <dbus/dbus.h>
+#include <gtest/gtest.h>
+
 #include <array>
 #include <chrono>
 #include <csignal>
@@ -32,18 +43,6 @@
 #include <sys/wait.h>
 #include <time.h>  // NOLINT(modernize-deprecated-headers): pid_t
 #include <unistd.h>
-
-#include <dbus/dbus.h>
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/looper.hpp>
-#include <libngui/message.hpp>
-#include <libngui/messenger.hpp>
-#include <libngui/platform/extension/platform.hpp>
-
-#include "running_app.hpp"
-#include "support/recording_looper.hpp"
 
 namespace {
 

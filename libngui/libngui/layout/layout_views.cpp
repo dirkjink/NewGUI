@@ -18,9 +18,8 @@
 #include <libngui/layout/group_layout.hpp>
 #include <libngui/layout/group_view.hpp>
 #include <libngui/layout/layout.hpp>
-#include <libngui/view.hpp>
-
 #include <libngui/look/palette.hpp>
+#include <libngui/view.hpp>
 
 #include <memory>
 #include <utility>

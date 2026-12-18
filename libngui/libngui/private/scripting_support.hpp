@@ -8,13 +8,13 @@
 // What the property handlers of the toolkit's classes share (scripting,
 // specification 20.7).
 
-#include <cstdint>
-#include <expected>
-
 #include <libngui/app_defs.hpp>
 #include <libngui/error.hpp>
 #include <libngui/message.hpp>
 #include <libngui/property_info.hpp>
+
+#include <cstdint>
+#include <expected>
 
 namespace ngui::details {
 

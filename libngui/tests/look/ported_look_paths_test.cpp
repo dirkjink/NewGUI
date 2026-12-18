@@ -8,9 +8,12 @@
 // take: every side set, both orientations, dark base colors, the states
 // clicked, flat, invalid and blend_frame, empty rectangles.
 
+#include "support/fixed_text_system.hpp"
 #include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/dump.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/be_look.hpp>
@@ -18,6 +21,8 @@
 #include <libngui/look/haiku_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/text/text_system.hpp>
+
+#include <gtest/gtest.h>
 
 #include <algorithm>
 #include <array>
@@ -30,13 +35,6 @@
 #include <string>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/gfx/canvas.hpp>
-#include <libngui/gfx/dump.hpp>
-
-#include "support/fixed_text_system.hpp"
 
 namespace {
 

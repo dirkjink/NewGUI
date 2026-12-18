@@ -9,6 +9,10 @@
 /// \brief FontSource: where fonts come from, and FontLocation, a face in a
 /// file.
 
+#include <libngui/error.hpp>
+#include <libngui/export_text.hpp>
+#include <libngui/text/text_system.hpp>
+
 #include <cstdint>
 #include <expected>
 #include <memory>
@@ -16,11 +20,6 @@
 #include <string>
 #include <string_view>
 #include <vector>
-
-#include <libngui/error.hpp>
-#include <libngui/export_text.hpp>
-
-#include <libngui/text/text_system.hpp>
 
 namespace ngui::text {
 

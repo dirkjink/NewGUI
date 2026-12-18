@@ -24,14 +24,14 @@
 // BRect is the half-open rectangle of NewGUI, rgb_color becomes a color
 // field; an "of" at the end is an error.
 
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/message.hpp>
+
 #include <expected>
 #include <span>
 #include <string>
 #include <string_view>
-
-#include <libngui/error.hpp>
-#include <libngui/export.hpp>
-#include <libngui/message.hpp>
 
 namespace ngui::remote::details {
 

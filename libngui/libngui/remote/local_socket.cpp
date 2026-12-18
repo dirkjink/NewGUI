@@ -4,9 +4,11 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/remote/private/local_socket.hpp>
+
 #include <libngui/error.hpp>
 #include <libngui/message.hpp>
-#include <libngui/remote/private/local_socket.hpp>
+#include <libngui/private/utf8_path.hpp>
 
 #include <algorithm>
 #include <atomic>
@@ -25,8 +27,6 @@
 #include <utility>
 #include <vector>
 
-#include <libngui/private/utf8_path.hpp>
-
 #ifdef _WIN32
 #include <libngui/private/byte_view.hpp>
 
@@ -34,16 +34,16 @@
 #define NOMINMAX
 #endif
 #include <winsock2.h>
-
 #include <afunix.h>
 #else
+#include <cerrno>
+
 #include <poll.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <sys/un.h>
 #include <unistd.h>
-#include <cerrno>
 #endif
 #ifdef __APPLE__
 #include <fcntl.h>

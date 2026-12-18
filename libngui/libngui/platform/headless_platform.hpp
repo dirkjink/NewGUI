@@ -8,6 +8,11 @@
 /// \file
 /// \brief HeadlessPlatform: windows without a window system, for tests.
 
+#include <libngui/export.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/platform/extension/platform.hpp>
+
 #include <condition_variable>
 #include <cstddef>
 #include <cstdint>
@@ -18,11 +23,6 @@
 #include <optional>
 #include <string>
 #include <vector>
-
-#include <libngui/export.hpp>
-#include <libngui/message.hpp>
-#include <libngui/messenger.hpp>
-#include <libngui/platform/extension/platform.hpp>
 
 namespace ngui::platform {
 

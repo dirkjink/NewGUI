@@ -9,12 +9,12 @@
 /// \brief ErrorCode and Error, the error value of the toolkit's std::expected
 /// results.
 
+#include <libngui/export.hpp>
+
 #include <cstdint>
 #include <expected>
 #include <string>
 #include <utility>
-
-#include <libngui/export.hpp>
 
 namespace ngui {
 

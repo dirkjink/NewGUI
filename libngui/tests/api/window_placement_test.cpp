@@ -9,17 +9,8 @@
 // the feel queries, updates held back, the views' pulse and the view the
 // mouse was last over.
 
-#include <atomic>
-#include <chrono>
-#include <cstdint>
-#include <expected>
-#include <memory>
-#include <string>
-#include <string_view>
-#include <utility>
-
-#include <gtest/gtest.h>
-
+#include "support/fixed_text_system.hpp"
+#include "support/pixel_backend.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/clock.hpp>
@@ -34,8 +25,16 @@
 #include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
 
-#include "support/fixed_text_system.hpp"
-#include "support/pixel_backend.hpp"
+#include <gtest/gtest.h>
+
+#include <atomic>
+#include <chrono>
+#include <cstdint>
+#include <expected>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <utility>
 
 namespace {
 

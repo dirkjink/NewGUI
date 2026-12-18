@@ -6,27 +6,26 @@
 
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
+#include <libngui/layout/abstract_layout_item.hpp>
 #include <libngui/layout/grid_layout.hpp>
+#include <libngui/layout/grid_view.hpp>
 #include <libngui/layout/group_layout.hpp>
+#include <libngui/layout/group_view.hpp>
 #include <libngui/layout/layout.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/layout/space_layout_item.hpp>
+#include <libngui/look/be_look.hpp>
 #include <libngui/look/palette.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
+
+#include <gtest/gtest.h>
 
 #include <cfloat>
 #include <cmath>
 #include <cstdint>
 #include <limits>
 #include <memory>
-
-#include <gtest/gtest.h>
-
-#include <libngui/layout/abstract_layout_item.hpp>
-#include <libngui/layout/grid_view.hpp>
-#include <libngui/layout/group_view.hpp>
-#include <libngui/layout/layout_utils.hpp>
-#include <libngui/layout/space_layout_item.hpp>
-#include <libngui/look/be_look.hpp>
-#include <libngui/text/text_system.hpp>
-#include <libngui/view.hpp>
 
 namespace {
 

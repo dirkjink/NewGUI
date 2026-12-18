@@ -24,6 +24,28 @@
 
 #include <libngui/widgets/menu_item.hpp>
 
+#include <libngui/clock.hpp>
+#include <libngui/compat/private/compat_view.hpp>
+#include <libngui/compat/private/interface_defs.hpp>
+#include <libngui/compat/private/point.hpp>
+#include <libngui/compat/private/rect.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/paint.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/invoker.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/message.hpp>
+#include <libngui/private/view_text.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/private/menu_symbols.hpp>
+#include <libngui/widgets/separator_item.hpp>
+#include <libngui/window.hpp>
+
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -36,29 +58,6 @@
 #include <string>
 #include <string_view>
 #include <utility>
-
-#include <libngui/clock.hpp>
-#include <libngui/error.hpp>
-#include <libngui/gfx/color.hpp>
-#include <libngui/gfx/paint.hpp>
-#include <libngui/gfx/point.hpp>
-#include <libngui/gfx/rect.hpp>
-#include <libngui/interface_defs.hpp>
-#include <libngui/invoker.hpp>
-#include <libngui/look/control_look.hpp>
-#include <libngui/look/palette.hpp>
-#include <libngui/message.hpp>
-#include <libngui/text/text_system.hpp>
-#include <libngui/widgets/menu.hpp>
-#include <libngui/widgets/separator_item.hpp>
-#include <libngui/window.hpp>
-
-#include <libngui/compat/private/compat_view.hpp>
-#include <libngui/compat/private/interface_defs.hpp>
-#include <libngui/compat/private/point.hpp>
-#include <libngui/compat/private/rect.hpp>
-#include <libngui/private/view_text.hpp>
-#include <libngui/widgets/private/menu_symbols.hpp>
 
 namespace ngui::widgets {
 

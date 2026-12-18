@@ -6,14 +6,14 @@
 
 #include <libngui/invoker.hpp>
 
+#include <libngui/error.hpp>
+#include <libngui/handler.hpp>
+#include <libngui/messenger.hpp>
+
 #include <cstdint>
 #include <expected>
 #include <memory>
 #include <utility>
-
-#include <libngui/error.hpp>
-#include <libngui/handler.hpp>
-#include <libngui/messenger.hpp>
 
 namespace ngui {
 

@@ -9,19 +9,19 @@
 /// \file
 /// \brief Bitmap: pixels in memory, with their color space.
 
-#include <cstddef>
-#include <cstdint>
-#include <expected>
-#include <span>
-#include <string_view>
-#include <vector>
-
 #include <libngui/error.hpp>
 #include <libngui/export.hpp>
 #include <libngui/gfx/glyph_run.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
+
+#include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <span>
+#include <string_view>
+#include <vector>
 
 namespace ngui::gfx {
 

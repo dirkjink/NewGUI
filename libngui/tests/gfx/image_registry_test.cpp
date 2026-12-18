@@ -5,10 +5,14 @@
  */
 
 #include <libngui/error.hpp>
+#include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/dump_backend.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/glyph_run.hpp>
 #include <libngui/gfx/image_registry.hpp>
+
+#include <gtest/gtest.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -16,11 +20,6 @@
 #include <optional>
 #include <span>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/gfx/canvas.hpp>
-#include <libngui/gfx/dump_backend.hpp>
 
 namespace {
 

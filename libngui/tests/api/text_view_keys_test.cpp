@@ -8,15 +8,34 @@
 // the keys that move and delete by words and lines, autoindent, selecting
 // with the mouse by words and lines, input methods and the caret.
 
+#include "support/fixed_text_system.hpp"
+#include "support/pixel_backend.hpp"
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/clipboard.hpp>
 #include <libngui/gfx/color.hpp>
+#include <libngui/gfx/dump.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/look/palette.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/test/driver.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/scroll_bar.hpp>
+#include <libngui/widgets/scroll_view.hpp>
 #include <libngui/widgets/text_view.hpp>
+#include <libngui/window.hpp>
+
+#include <gtest/gtest.h>
 
 #include <chrono>
 #include <cstdint>
@@ -26,27 +45,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/accessibility/accessibility.hpp>
-#include <libngui/app_defs.hpp>
-#include <libngui/application.hpp>
-#include <libngui/clipboard.hpp>
-#include <libngui/gfx/dump.hpp>
-#include <libngui/interface_defs.hpp>
-#include <libngui/looper.hpp>
-#include <libngui/message.hpp>
-#include <libngui/messenger.hpp>
-#include <libngui/test/driver.hpp>
-#include <libngui/widgets/menu.hpp>
-#include <libngui/widgets/menu_item.hpp>
-#include <libngui/widgets/scroll_bar.hpp>
-#include <libngui/widgets/scroll_view.hpp>
-#include <libngui/window.hpp>
-
-#include "support/fixed_text_system.hpp"
-#include "support/pixel_backend.hpp"
 
 namespace {
 

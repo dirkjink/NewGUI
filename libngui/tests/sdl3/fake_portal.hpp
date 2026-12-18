@@ -12,6 +12,8 @@
 // one. On a session bus of the test's own; answers on a thread of its own,
 // since SDL and NewGUI ask while the application starts.
 
+#include <dbus/dbus.h>
+
 #include <array>
 #include <atomic>
 #include <cstdint>
@@ -20,8 +22,6 @@
 #include <mutex>
 #include <optional>
 #include <thread>
-
-#include <dbus/dbus.h>
 
 namespace ngui::test {
 

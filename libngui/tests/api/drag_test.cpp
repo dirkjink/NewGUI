@@ -7,13 +7,29 @@
 // Drag & drop inside the application (module P4): View::drag_message() as in
 // Haiku, between views of a window and between windows.
 
+#include "support/bytes.hpp"
+#include "support/fixed_text_system.hpp"
+#include "support/pixel_backend.hpp"
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/clipboard.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/looper.hpp>
 #include <libngui/message.hpp>
+#include <libngui/message_filter.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
+#include <libngui/platform/headless_platform.hpp>
+#include <libngui/test/driver.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/list_view.hpp>
+#include <libngui/widgets/string_item.hpp>
+#include <libngui/widgets/text_view.hpp>
+#include <libngui/window.hpp>
+
+#include <gtest/gtest.h>
 
 #include <algorithm>
 #include <array>
@@ -30,24 +46,6 @@
 #include <tuple>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/application.hpp>
-#include <libngui/clipboard.hpp>
-#include <libngui/looper.hpp>
-#include <libngui/message_filter.hpp>
-#include <libngui/platform/headless_platform.hpp>
-#include <libngui/test/driver.hpp>
-#include <libngui/widgets/list_view.hpp>
-#include <libngui/widgets/string_item.hpp>
-#include <libngui/widgets/text_view.hpp>
-#include <libngui/window.hpp>
-
-#include "support/bytes.hpp"
-#include "support/fixed_text_system.hpp"
-#include "support/pixel_backend.hpp"
 
 namespace {
 

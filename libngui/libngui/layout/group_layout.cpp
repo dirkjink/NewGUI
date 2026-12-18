@@ -13,17 +13,17 @@
  * uninitialized); the minimum of a cell is 0 pixels (Haiku: -1).
  */
 
-#include <algorithm>
-#include <cstddef>
-#include <cstdint>
 #include <libngui/layout/group_layout.hpp>
-#include <memory>
-
-#include <utility>
 
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/view.hpp>
+
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <utility>
 
 namespace ngui::layout {
 

@@ -6,25 +6,11 @@
 
 #include <libngui/widgets/menu.hpp>
 
-#include <algorithm>
-#include <atomic>
-#include <bit>
-#include <chrono>
-#include <cmath>
-#include <cstddef>
-#include <cstdint>
-#include <limits>
-#include <memory>
-#include <mutex>
-#include <optional>
-#include <string>
-#include <string_view>
-#include <tuple>
-#include <utility>
-#include <vector>
-
-#include <gtest/gtest.h>
-
+#include "look/stub_look.hpp"
+#include "support/fixed_text_system.hpp"
+#include "support/one_slot.hpp"
+#include "support/recording_looper.hpp"
+#include "support/scoped_look.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/clock.hpp>
@@ -48,15 +34,28 @@
 #include <libngui/widgets/menu_field.hpp>
 #include <libngui/widgets/menu_item.hpp>
 #include <libngui/widgets/pop_up_menu.hpp>
+#include <libngui/widgets/private/menu_symbols.hpp>
 #include <libngui/widgets/separator_item.hpp>
 #include <libngui/window.hpp>
 
-#include <libngui/widgets/private/menu_symbols.hpp>
-#include "look/stub_look.hpp"
-#include "support/fixed_text_system.hpp"
-#include "support/one_slot.hpp"
-#include "support/recording_looper.hpp"
-#include "support/scoped_look.hpp"
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <atomic>
+#include <bit>
+#include <chrono>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <tuple>
+#include <utility>
+#include <vector>
 
 namespace {
 

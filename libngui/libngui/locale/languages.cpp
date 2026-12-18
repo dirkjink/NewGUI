@@ -6,6 +6,9 @@
 
 #include <libngui/locale/private/languages.hpp>
 
+#include <libngui/private/environment.hpp>
+#include <libngui/private/process_info.hpp>
+
 #include <algorithm>
 #include <cstddef>
 #include <filesystem>
@@ -13,9 +16,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-
-#include <libngui/private/environment.hpp>
-#include <libngui/private/process_info.hpp>
 
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN

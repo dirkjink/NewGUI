@@ -4,6 +4,10 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "rendered.hpp"
+#include "support/fixed_text_system.hpp"
+#include "support/rendered_with.hpp"
+#include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/look/be_look.hpp>
@@ -11,12 +15,6 @@
 #include <libngui/look/palette.hpp>
 
 #include <gtest/gtest.h>
-
-#include <libngui/gfx/canvas.hpp>
-
-#include "rendered.hpp"
-#include "support/fixed_text_system.hpp"
-#include "support/rendered_with.hpp"
 
 namespace {
 

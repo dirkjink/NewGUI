@@ -9,13 +9,13 @@
 /// \file
 /// \brief Label: a text that cannot be edited.
 
-#include <optional>
-#include <string>
-#include <string_view>
-
 #include <libngui/export.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
+
+#include <optional>
+#include <string>
+#include <string_view>
 
 namespace ngui::widgets {
 

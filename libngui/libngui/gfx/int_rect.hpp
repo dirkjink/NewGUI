@@ -8,12 +8,12 @@
 /// \file
 /// \brief IntRect: a half-open rectangle in whole logical pixels.
 
+#include <libngui/export.hpp>
+#include <libngui/gfx/rect.hpp>
+
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-
-#include <libngui/export.hpp>
-#include <libngui/gfx/rect.hpp>
 
 namespace ngui::gfx {
 

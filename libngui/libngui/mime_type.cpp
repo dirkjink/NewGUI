@@ -12,14 +12,13 @@
 
 #include <libngui/mime_type.hpp>
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/icon_utils.hpp>
+#include <libngui/private/mime_table.hpp>
+
 #include <cstddef>
 #include <expected>
 #include <vector>
-
-#include <libngui/error.hpp>
-#include <libngui/gfx/icon_utils.hpp>
-
-#include <libngui/private/mime_table.hpp>
 
 namespace ngui {
 

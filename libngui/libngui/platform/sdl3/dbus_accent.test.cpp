@@ -9,21 +9,20 @@
 // portal (fake_portal.hpp) on a session bus of its own (dbus-run-session in the
 // CI); skipped without one or when a real portal owns the name.
 
+#include "sdl3/fake_portal.hpp"
+#include "support/scoped_environment.hpp"
+#include <libngui/gfx/color.hpp>
+#include <libngui/platform/sdl3/private/system_accent.hpp>
+#include <libngui/platform/sdl_platform.hpp>
+
+#include <gtest/gtest.h>
+
 #include <atomic>
 #include <chrono>
 #include <cstdlib>
 #include <memory>
 #include <optional>
 #include <thread>
-
-#include <gtest/gtest.h>
-
-#include <libngui/gfx/color.hpp>
-#include <libngui/platform/sdl_platform.hpp>
-
-#include <libngui/platform/sdl3/private/system_accent.hpp>
-#include "sdl3/fake_portal.hpp"
-#include "support/scoped_environment.hpp"
 
 namespace {
 

@@ -7,20 +7,20 @@
 
 // The application of the SDL platform tests.
 
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/platform/sdl_platform.hpp>
+
+#include <SDL3/SDL.h>
+
 #include <atomic>
 #include <chrono>
 #include <functional>
 #include <future>
 #include <thread>
 #include <utility>
-
-#include <SDL3/SDL.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/application.hpp>
-#include <libngui/clock.hpp>
-#include <libngui/messenger.hpp>
-#include <libngui/platform/sdl_platform.hpp>
 
 namespace ngui::test {
 

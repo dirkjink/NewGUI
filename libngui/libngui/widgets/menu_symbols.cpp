@@ -16,17 +16,17 @@
 
 #include <libngui/widgets/private/menu_symbols.hpp>
 
+#include <libngui/application.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/image_registry.hpp>
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <mutex>
 #include <span>
 #include <vector>
-
-#include <libngui/application.hpp>
-#include <libngui/gfx/extension/backend.hpp>
-#include <libngui/gfx/glyph_run.hpp>
-#include <libngui/gfx/image_registry.hpp>
 
 namespace ngui::widgets::details {
 

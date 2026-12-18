@@ -8,6 +8,8 @@
 // border, boxes used as separators, boxes without a border, boxes with a
 // layout of their own, resizing to the preferred size.
 
+#include "look/stub_look.hpp"
+#include "support/fixed_text_system.hpp"
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/dump.hpp>
 #include <libngui/gfx/extension/backend.hpp>
@@ -16,27 +18,23 @@
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/group_layout.hpp>
 #include <libngui/layout/layout.hpp>
+#include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
+#include <libngui/look/look_registry.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/check_box.hpp>
 #include <libngui/widgets/group_box.hpp>
+#include <libngui/window.hpp>
+
+#include <gtest/gtest.h>
 
 #include <memory>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/layout/layout_utils.hpp>
-#include <libngui/look/look_registry.hpp>
-#include <libngui/look/palette.hpp>
-#include <libngui/text/text_system.hpp>
-#include <libngui/view.hpp>
-#include <libngui/widgets/check_box.hpp>
-#include <libngui/window.hpp>
-
-#include "look/stub_look.hpp"
-#include "support/fixed_text_system.hpp"
 
 namespace {
 

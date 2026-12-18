@@ -9,17 +9,17 @@
 /// \file
 /// \brief OptionControl: the base of controls that offer a choice of options.
 
+#include <libngui/app_defs.hpp>
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/widgets/control.hpp>
+
 #include <cstdint>
 #include <expected>
 #include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/error.hpp>
-#include <libngui/export.hpp>
-#include <libngui/widgets/control.hpp>
 
 namespace ngui::widgets {
 

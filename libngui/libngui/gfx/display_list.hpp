@@ -9,16 +9,6 @@
 /// \brief DisplayList: the recorded drawing operations of a view, and their
 /// binary form.
 
-#include <array>
-#include <cstddef>
-#include <cstdint>
-#include <expected>
-#include <iterator>
-#include <memory>
-#include <span>
-#include <string_view>
-#include <vector>
-
 #include <libngui/error.hpp>
 #include <libngui/export.hpp>
 #include <libngui/gfx/color.hpp>
@@ -30,6 +20,16 @@
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/rrect.hpp>
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <iterator>
+#include <memory>
+#include <span>
+#include <string_view>
+#include <vector>
 
 namespace ngui::gfx::details {
 class DisplayListBuilder;

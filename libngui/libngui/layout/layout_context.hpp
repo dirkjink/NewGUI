@@ -10,9 +10,9 @@
 /// \brief LayoutContext: one layout pass, and the listeners that learn when it
 /// ends.
 
-#include <vector>
-
 #include <libngui/export.hpp>
+
+#include <vector>
 
 namespace ngui::layout {
 

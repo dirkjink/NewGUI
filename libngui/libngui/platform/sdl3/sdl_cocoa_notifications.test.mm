@@ -9,22 +9,20 @@
 // bundle (the test program has none) and the way a click goes. A delivered
 // notification needs a bundle and the user's permission.
 
+#include "support/recording_looper.hpp"
+#include <libngui/app_defs.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
 #include <libngui/platform/sdl3/private/cocoa_notifications.hpp>
 
-#import <Foundation/Foundation.h>
+#include <gtest/gtest.h>
 
 #include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
 
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/looper.hpp>
-#include <libngui/message.hpp>
-
-#include "support/recording_looper.hpp"
+#import <Foundation/Foundation.h>
 
 namespace {
 

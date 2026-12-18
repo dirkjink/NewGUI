@@ -8,11 +8,23 @@
 // tests/print/fake_cups.cpp, where there is CUPS), the raster pages of GDI,
 // and on Windows the printer "Microsoft Print to PDF" where it is installed.
 
+#include "look/look_gallery.hpp"
+#include "poppler.hpp"
+#include "support/scoped_environment.hpp"
 #include <libngui/error.hpp>
+#include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/size.hpp>
+#include <libngui/gfx/skia_backend.hpp>
+#include <libngui/look/haiku_look.hpp>
+#include <libngui/print/print_job.hpp>
 #include <libngui/print/skia_print_service.hpp>
+#include <libngui/test/image.hpp>
+#include <libngui/test/image_compare.hpp>
+#include <libngui/text/font_text_system.hpp>
 #include <libngui/text/text_system.hpp>
+
+#include <gtest/gtest.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -25,20 +37,6 @@
 #include <span>
 #include <string>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/gfx/canvas.hpp>
-#include <libngui/gfx/skia_backend.hpp>
-#include <libngui/look/haiku_look.hpp>
-#include <libngui/print/print_job.hpp>
-#include <libngui/test/image.hpp>
-#include <libngui/test/image_compare.hpp>
-#include <libngui/text/font_text_system.hpp>
-
-#include "look/look_gallery.hpp"
-#include "poppler.hpp"
-#include "support/scoped_environment.hpp"
 
 namespace {
 

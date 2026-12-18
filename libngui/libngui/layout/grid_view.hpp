@@ -9,12 +9,12 @@
 /// \file
 /// \brief GridView: a view with a GridLayout.
 
-#include <memory>
-#include <string_view>
-
 #include <libngui/export.hpp>
 #include <libngui/layout/grid_layout.hpp>
 #include <libngui/view.hpp>
+
+#include <memory>
+#include <string_view>
 
 namespace ngui::layout {
 

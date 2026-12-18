@@ -4,8 +4,11 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/error.hpp>
 #include <libngui/platform/sdl3/private/dbus.hpp>
+
+#include <libngui/error.hpp>
+#include <libngui/private/environment.hpp>
+#include <libngui/private/function_symbol.hpp>
 
 #include <expected>
 #include <filesystem>
@@ -15,9 +18,6 @@
 #include <type_traits>
 
 #include <dlfcn.h>
-
-#include <libngui/private/environment.hpp>
-#include <libngui/private/function_symbol.hpp>
 
 namespace ngui::platform::details::dbus {
 

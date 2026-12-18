@@ -8,10 +8,10 @@
 /// \file
 /// \brief The BeOS look, id "be".
 
-#include <memory>
-
 #include <libngui/export.hpp>
 #include <libngui/look/control_look.hpp>
+
+#include <memory>
 
 namespace ngui::look {
 

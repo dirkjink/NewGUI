@@ -9,14 +9,14 @@
 /// \file
 /// \brief PictureButton: a button drawn with pictures.
 
+#include <libngui/export.hpp>
+#include <libngui/gfx/picture.hpp>
+#include <libngui/widgets/control.hpp>
+
 #include <cstdint>
 #include <memory>
 #include <optional>
 #include <string_view>
-
-#include <libngui/export.hpp>
-#include <libngui/gfx/picture.hpp>
-#include <libngui/widgets/control.hpp>
 
 namespace ngui::widgets {
 

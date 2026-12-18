@@ -6,10 +6,10 @@
 
 #include <libngui/platform/sdl3/private/cocoa_input_shape.hpp>
 
+#include <libngui/private/frame_trace.hpp>
+
 #include <algorithm>
 #include <format>
-
-#include <libngui/private/frame_trace.hpp>
 
 #import <AppKit/AppKit.h>
 

@@ -17,7 +17,14 @@
 //   pixels, as AccessKit wants them.
 
 #include <libngui/platform/sdl3/private/accesskit_bridge.hpp>
+
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
 #include <libngui/platform/sdl3/private/accesskit_tree.hpp>
+#include <libngui/version.hpp>
+
+#include <accesskit.h>
 
 #include <algorithm>
 #include <array>
@@ -34,13 +41,6 @@
 #if defined(__APPLE__)
 #include <objc/runtime.h>
 #endif
-
-#include <libngui/accessibility/accessibility.hpp>
-#include <libngui/message.hpp>
-#include <libngui/messenger.hpp>
-#include <libngui/version.hpp>
-
-#include <accesskit.h>
 
 namespace ngui::platform::details {
 

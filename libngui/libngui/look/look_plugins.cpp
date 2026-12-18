@@ -9,24 +9,23 @@
 // (build key, interface version, L12) and registered; it stays loaded while
 // its look lives.
 
-#include <algorithm>
-#include <expected>
-#include <filesystem>
-#include <libngui/look/look_registry.hpp>
-#include <string_view>
-
-#include <array>
-#include <cstdint>
-#include <memory>
-#include <string>
-#include <system_error>
-#include <utility>
-#include <vector>
-
 #include <libngui/error.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/extension/look_plugin.hpp>
+#include <libngui/look/look_registry.hpp>
 #include <libngui/private/function_symbol.hpp>
+
+#include <algorithm>
+#include <array>
+#include <cstdint>
+#include <expected>
+#include <filesystem>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <system_error>
+#include <utility>
+#include <vector>
 
 #if defined(_WIN32)
 #ifndef WIN32_LEAN_AND_MEAN

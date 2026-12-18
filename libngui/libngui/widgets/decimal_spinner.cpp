@@ -14,7 +14,19 @@
  */
 
 #include <libngui/widgets/decimal_spinner.hpp>
+
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/message.hpp>
+#include <libngui/private/scripting_support.hpp>
+#include <libngui/property_info.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/abstract_spinner.hpp>
 #include <libngui/widgets/range.hpp>
+#include <libngui/widgets/text_view.hpp>
 
 #include <cassert>
 #include <cmath>
@@ -26,19 +38,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-
-#include <libngui/accessibility/accessibility.hpp>
-#include <libngui/app_defs.hpp>
-#include <libngui/error.hpp>
-#include <libngui/gfx/rect.hpp>
-#include <libngui/interface_defs.hpp>
-#include <libngui/message.hpp>
-#include <libngui/property_info.hpp>
-#include <libngui/view.hpp>
-#include <libngui/widgets/abstract_spinner.hpp>
-#include <libngui/widgets/text_view.hpp>
-
-#include <libngui/private/scripting_support.hpp>
 
 namespace ngui::widgets {
 

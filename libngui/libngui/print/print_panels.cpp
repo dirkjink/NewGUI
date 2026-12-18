@@ -6,19 +6,6 @@
 
 #include <libngui/print/private/print_panels.hpp>
 
-#include <algorithm>
-#include <charconv>
-#include <cmath>
-#include <cstddef>
-#include <cstdint>
-#include <memory>
-#include <optional>
-#include <string>
-#include <string_view>
-#include <system_error>
-#include <utility>
-#include <vector>
-
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_builder.hpp>
 #include <libngui/layout/layout_utils.hpp>
@@ -33,6 +20,19 @@
 #include <libngui/widgets/radio_button.hpp>
 #include <libngui/widgets/text_field.hpp>
 #include <libngui/window.hpp>
+
+#include <algorithm>
+#include <charconv>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <system_error>
+#include <utility>
+#include <vector>
 
 namespace ngui::print {
 

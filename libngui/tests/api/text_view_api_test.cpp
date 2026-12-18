@@ -7,13 +7,24 @@
 // The programming interface of TextView without a window: geometry, words,
 // undo and redo, settings and the clipboard, as an application calls them.
 
+#include "support/bytes.hpp"
+#include "support/fixed_text_system.hpp"
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/clipboard.hpp>
+#include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/layout/group_layout.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/message.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/widgets/text_view.hpp>
+
+#include <gtest/gtest.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -24,19 +35,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/accessibility/accessibility.hpp>
-#include <libngui/clipboard.hpp>
-#include <libngui/error.hpp>
-#include <libngui/interface_defs.hpp>
-#include <libngui/layout/group_layout.hpp>
-#include <libngui/look/palette.hpp>
-#include <libngui/message.hpp>
-
-#include "support/bytes.hpp"
-#include "support/fixed_text_system.hpp"
 
 namespace {
 

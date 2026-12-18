@@ -13,13 +13,13 @@
 
 #include <libngui/layout/card_layout.hpp>
 
-#include <algorithm>
-#include <cstdint>
-
 #include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_item.hpp>
 #include <libngui/layout/layout_utils.hpp>
+
+#include <algorithm>
+#include <cstdint>
 
 namespace ngui::layout {
 

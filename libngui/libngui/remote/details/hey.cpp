@@ -11,6 +11,10 @@
 
 #include <libngui/remote/details/hey.hpp>
 
+#include <libngui/app_defs.hpp>
+#include <libngui/error.hpp>
+#include <libngui/message.hpp>
+
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -25,10 +29,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/error.hpp>
-#include <libngui/message.hpp>
 
 namespace ngui::remote::details {
 

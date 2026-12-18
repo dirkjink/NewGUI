@@ -13,6 +13,15 @@
 
 #include <libngui/cursor.hpp>
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/icon_utils.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/platform/extension/platform.hpp>
+#include <libngui/private/application_private.hpp>
+#include <libngui/private/cursor_state.hpp>
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -23,16 +32,6 @@
 #include <optional>
 #include <span>
 #include <utility>
-
-#include <libngui/error.hpp>
-#include <libngui/gfx/bitmap.hpp>
-#include <libngui/gfx/icon_utils.hpp>
-#include <libngui/gfx/point.hpp>
-#include <libngui/gfx/size.hpp>
-#include <libngui/platform/extension/platform.hpp>
-
-#include <libngui/private/application_private.hpp>
-#include <libngui/private/cursor_state.hpp>
 
 namespace ngui {
 

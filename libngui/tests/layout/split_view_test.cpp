@@ -4,15 +4,22 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "support/fixed_text_system.hpp"
+#include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
+#include <libngui/layout/abstract_layout_item.hpp>
 #include <libngui/layout/layout_item.hpp>
+#include <libngui/layout/layout_utils.hpp>
 #include <libngui/layout/split_view.hpp>
+#include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/view.hpp>
 #include <libngui/window.hpp>
+
+#include <gtest/gtest.h>
 
 #include <cmath>
 #include <cstdint>
@@ -21,15 +28,6 @@
 #include <optional>
 #include <string_view>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/gfx/extension/backend.hpp>
-#include <libngui/layout/abstract_layout_item.hpp>
-#include <libngui/layout/layout_utils.hpp>
-#include <libngui/look/control_look.hpp>
-
-#include "support/fixed_text_system.hpp"
 
 namespace {
 

@@ -10,17 +10,17 @@
 // Linux, UI Automation on Windows, NSAccessibility on macOS (where SDL's
 // window is an NSWindow, not with the offscreen driver).
 
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/messenger.hpp>
+
+#include <SDL3/SDL.h>
+
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <mutex>
 #include <optional>
 #include <string>
-
-#include <SDL3/SDL.h>
-
-#include <libngui/accessibility/accessibility.hpp>
-#include <libngui/messenger.hpp>
 
 // AccessKit's types, declared only: its header brings windows.h, whose
 // macros (CreateWindow, SendMessage) would break the platform's code.

@@ -7,6 +7,10 @@
 #include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/image_registry.hpp>
+#include <libngui/gfx/picture.hpp>
+
+#include <gtest/gtest.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -16,11 +20,6 @@
 #include <span>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/gfx/image_registry.hpp>
-#include <libngui/gfx/picture.hpp>
 
 namespace {
 

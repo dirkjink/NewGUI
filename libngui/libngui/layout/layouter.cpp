@@ -10,12 +10,12 @@
 
 #include <libngui/layout/private/layouter.hpp>
 
+#include <libngui/layout/layout_utils.hpp>
+
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <limits>
-
-#include <libngui/layout/layout_utils.hpp>
 
 namespace ngui::layout::details {
 

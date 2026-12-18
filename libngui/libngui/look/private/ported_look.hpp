@@ -12,6 +12,12 @@
 // bits, colors as rgb_color. The ported looks share Haiku's BControlLook
 // interface, so one template serves them all.
 
+#include <libngui/compat/private/compat_view.hpp>
+#include <libngui/compat/private/control_look.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/look/private/decorator.hpp>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -19,13 +25,6 @@
 #include <memory>
 #include <optional>
 #include <string>
-
-#include <libngui/look/control_look.hpp>
-#include <libngui/look/palette.hpp>
-
-#include <libngui/compat/private/compat_view.hpp>
-#include <libngui/compat/private/control_look.hpp>
-#include <libngui/look/private/decorator.hpp>
 
 namespace ngui::look::details {
 

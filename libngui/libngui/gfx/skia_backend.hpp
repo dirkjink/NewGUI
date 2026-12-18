@@ -8,14 +8,14 @@
 /// \file
 /// \brief SkiaBackend: the target backend, drawing with Skia.
 
-#include <cstddef>
-#include <memory>
-#include <span>
-
 #include <libngui/export_skia.hpp>
 #include <libngui/gfx/backend_registry.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/glyph_run.hpp>
+
+#include <cstddef>
+#include <memory>
+#include <span>
 
 class SkCanvas;
 

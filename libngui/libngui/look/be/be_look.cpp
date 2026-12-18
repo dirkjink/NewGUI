@@ -5,9 +5,9 @@
  */
 
 #include <libngui/look/be_look.hpp>
-#include <libngui/look/control_look.hpp>
 
 #include <libngui/look/be/private/be_control_look.hpp>
+#include <libngui/look/control_look.hpp>
 #include <libngui/look/private/ported_look.hpp>
 
 #include <memory>

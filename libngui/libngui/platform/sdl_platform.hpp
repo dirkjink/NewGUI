@@ -8,17 +8,17 @@
 /// \file
 /// \brief SdlPlatform: the window system through SDL3.
 
+#include <libngui/error.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/platform/extension/platform.hpp>
+#include <libngui/platform/platform_registry.hpp>
+
 #include <cstdint>
 #include <expected>
 #include <functional>
 #include <memory>
 #include <string_view>
 #include <vector>
-
-#include <libngui/error.hpp>
-#include <libngui/interface_defs.hpp>
-#include <libngui/platform/extension/platform.hpp>
-#include <libngui/platform/platform_registry.hpp>
 
 namespace ngui::platform::details {
 class PlatformState;

@@ -8,6 +8,10 @@
 /// \file
 /// \brief PlatformRegistry: the window systems a program can run on.
 
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/platform/extension/platform.hpp>
+
 #include <expected>
 #include <functional>
 #include <memory>
@@ -15,10 +19,6 @@
 #include <string>
 #include <string_view>
 #include <vector>
-
-#include <libngui/error.hpp>
-#include <libngui/export.hpp>
-#include <libngui/platform/extension/platform.hpp>
 
 namespace ngui::platform {
 

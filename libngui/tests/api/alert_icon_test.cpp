@@ -4,10 +4,24 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "support/fixed_text_system.hpp"
+#include "support/pixel_backend.hpp"
+#include <libngui/app_defs.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/dump.hpp>
+#include <libngui/gfx/icon_utils.hpp>
+#include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/svg/lunasvg_renderer.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/widgets/alert.hpp>
+#include <libngui/window.hpp>
+
+#include <gtest/gtest.h>
 
 #include <chrono>
 #include <cstddef>
@@ -18,22 +32,6 @@
 #include <set>
 #include <string>
 #include <utility>
-
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/gfx/bitmap.hpp>
-#include <libngui/gfx/display_list.hpp>
-#include <libngui/gfx/dump.hpp>
-#include <libngui/gfx/icon_utils.hpp>
-#include <libngui/gfx/point.hpp>
-#include <libngui/message.hpp>
-#include <libngui/messenger.hpp>
-#include <libngui/svg/lunasvg_renderer.hpp>
-#include <libngui/window.hpp>
-
-#include "support/fixed_text_system.hpp"
-#include "support/pixel_backend.hpp"
 
 namespace {
 

@@ -13,10 +13,6 @@
 /// \brief Builders that set up groups, grids, splits and cards in one
 /// expression.
 
-#include <cstdint>
-#include <memory>
-#include <string_view>
-
 #include <libngui/layout/card_layout.hpp>
 #include <libngui/layout/card_view.hpp>
 #include <libngui/layout/grid_layout.hpp>
@@ -32,6 +28,10 @@
 #include <libngui/widgets/menu_item.hpp>
 #include <libngui/widgets/text_field.hpp>
 #include <libngui/window.hpp>
+
+#include <cstdint>
+#include <memory>
+#include <string_view>
 
 namespace ngui::layout::details {
 

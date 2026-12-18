@@ -11,23 +11,12 @@
 // 12, ascent 9, descent 3, 7 pixels per byte), so the frame has Haiku's
 // sizes: a border of 5, a tab of 20 rows above it.
 
-#include <algorithm>
-#include <array>
-#include <atomic>
-#include <chrono>
-#include <cstddef>
-#include <cstdint>
-#include <expected>
-#include <limits>
-#include <memory>
-#include <optional>
-#include <string>
-#include <string_view>
-#include <utility>
-#include <vector>
-
-#include <gtest/gtest.h>
-
+#include "look/stub_decorator.hpp"
+#include "look/stub_look.hpp"
+#include "support/fixed_text_system.hpp"
+#include "support/pixel_backend.hpp"
+#include "support/scoped_environment.hpp"
+#include "support/scoped_look.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/cursor.hpp>
@@ -42,6 +31,7 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/look_registry.hpp>
 #include <libngui/look/palette.hpp>
+#include <libngui/look/private/decorator.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/platform/extension/platform.hpp>
@@ -51,13 +41,22 @@
 #include <libngui/view.hpp>
 #include <libngui/window.hpp>
 
-#include <libngui/look/private/decorator.hpp>
-#include "look/stub_decorator.hpp"
-#include "look/stub_look.hpp"
-#include "support/fixed_text_system.hpp"
-#include "support/pixel_backend.hpp"
-#include "support/scoped_environment.hpp"
-#include "support/scoped_look.hpp"
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <array>
+#include <atomic>
+#include <chrono>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 namespace {
 

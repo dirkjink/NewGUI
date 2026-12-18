@@ -4,15 +4,15 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/gfx/dump.hpp>
+
 #include "fuzz_target.hpp"
+#include <libngui/gfx/display_list.hpp>
 
 #include <cstddef>
 #include <span>
 #include <string>
 #include <string_view>
-
-#include <libngui/gfx/display_list.hpp>
-#include <libngui/gfx/dump.hpp>
 
 namespace {
 

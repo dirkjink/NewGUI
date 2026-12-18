@@ -4,9 +4,10 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/test/private/report.hpp>
+
 #include <libngui/test/image.hpp>
 #include <libngui/test/image_compare.hpp>
-#include <libngui/test/private/report.hpp>
 
 #include <algorithm>
 #include <cstddef>

@@ -5,6 +5,13 @@
  */
 
 #include "fuzz_target.hpp"
+#include <libngui/error.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/shape.hpp>  // IWYU pragma: keep, deletes a Shape
+#include <libngui/text/font.hpp>
+#include <libngui/text/font_text_system.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/text/unicode_block.hpp>
 
 #include <cmath>
 #include <memory>
@@ -13,14 +20,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-
-#include <libngui/error.hpp>
-#include <libngui/gfx/rect.hpp>
-#include <libngui/gfx/shape.hpp>  // IWYU pragma: keep, deletes a Shape
-#include <libngui/text/font.hpp>
-#include <libngui/text/font_text_system.hpp>
-#include <libngui/text/text_system.hpp>
-#include <libngui/text/unicode_block.hpp>
 
 LIBNGUI_FUZZ_TARGET(FontLoad) {
   // What is tested: Font::load_font() with arbitrary bytes as a font file

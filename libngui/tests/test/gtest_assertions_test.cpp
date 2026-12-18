@@ -4,22 +4,21 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/test/gtest.hpp>
-
-#include <filesystem>
-#include <string>
-#include <system_error>
-
-#include <gtest/gtest.h>
-
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/paint.hpp>
 #include <libngui/test/driver.hpp>
+#include <libngui/test/gtest.hpp>
 #include <libngui/test/image.hpp>
 #include <libngui/test/lint.hpp>
 #include <libngui/test/snapshot.hpp>
+
+#include <gtest/gtest.h>
+
+#include <filesystem>
+#include <string>
+#include <system_error>
 
 namespace {
 

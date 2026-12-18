@@ -9,10 +9,10 @@
 /// \brief CSS media queries in SVG icons, resolved for the size an icon is
 /// drawn at.
 
+#include <libngui/export_svg.hpp>
+
 #include <string>
 #include <string_view>
-
-#include <libngui/export_svg.hpp>
 
 namespace ngui::svg {
 

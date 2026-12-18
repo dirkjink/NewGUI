@@ -4,7 +4,15 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "support/fake_platform.hpp"
+#include "support/fixed_text_system.hpp"
+#include "support/pixel_backend.hpp"
+#include "support/recording_looper.hpp"
+#include "support/stack_layout.hpp"
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
 #include <libngui/clock.hpp>
+#include <libngui/gfx/dump.hpp>
 #include <libngui/gfx/glyph_run.hpp>
 #include <libngui/gfx/int_rect.hpp>
 #include <libngui/gfx/point.hpp>
@@ -17,8 +25,14 @@
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
+#include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/label.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/pop_up_menu.hpp>
 #include <libngui/window.hpp>
+
+#include <gtest/gtest.h>
 
 #include <array>
 #include <chrono>
@@ -32,22 +46,6 @@
 #include <thread>
 #include <utility>
 #include <vector>
-
-#include <gtest/gtest.h>
-
-#include <libngui/app_defs.hpp>
-#include <libngui/application.hpp>
-#include <libngui/gfx/dump.hpp>
-#include <libngui/text/text_system.hpp>
-#include <libngui/widgets/label.hpp>
-#include <libngui/widgets/menu_item.hpp>
-#include <libngui/widgets/pop_up_menu.hpp>
-
-#include "support/fake_platform.hpp"
-#include "support/fixed_text_system.hpp"
-#include "support/pixel_backend.hpp"
-#include "support/recording_looper.hpp"
-#include "support/stack_layout.hpp"
 
 namespace {
 

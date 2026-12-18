@@ -8,10 +8,15 @@
 // does not have: popups and the system's cursors. Needs an X server (Xvfb
 // in the CI); without one the tests are skipped.
 
+#include "running_app.hpp"
+#include "support/scoped_environment.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/sdl_platform.hpp>
+
+#include <SDL3/SDL.h>
+#include <gtest/gtest.h>
 
 #include <array>
 #include <cmath>
@@ -24,12 +29,6 @@
 #include <span>
 #include <utility>
 #include <vector>
-
-#include <SDL3/SDL.h>
-#include <gtest/gtest.h>
-
-#include "running_app.hpp"
-#include "support/scoped_environment.hpp"
 
 namespace {
 

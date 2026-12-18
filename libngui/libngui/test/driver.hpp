@@ -9,18 +9,6 @@
 /// \brief Driver: drives an application in tests, with repeatable time and
 /// input.
 
-#include <chrono>
-#include <cstdint>
-#include <expected>
-#include <functional>
-#include <memory>
-#include <optional>
-#include <string>
-#include <string_view>
-#include <thread>
-#include <type_traits>
-#include <vector>
-
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/application.hpp>
 #include <libngui/clock.hpp>
@@ -33,6 +21,18 @@
 #include <libngui/platform/headless_platform.hpp>
 #include <libngui/remote/recording.hpp>
 #include <libngui/view.hpp>
+
+#include <chrono>
+#include <cstdint>
+#include <expected>
+#include <functional>
+#include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <thread>
+#include <type_traits>
+#include <vector>
 
 namespace ngui::test {
 

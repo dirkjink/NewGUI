@@ -21,9 +21,6 @@
 
 #include <libngui/widgets/private/menu_field_bar.hpp>
 
-#include <algorithm>
-#include <optional>
-
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
@@ -38,6 +35,9 @@
 #include <libngui/widgets/menu_bar.hpp>
 #include <libngui/widgets/menu_field.hpp>
 #include <libngui/window.hpp>
+
+#include <algorithm>
+#include <optional>
 
 namespace ngui::widgets::details {
 

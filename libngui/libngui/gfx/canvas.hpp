@@ -8,11 +8,6 @@
 /// \file
 /// \brief Canvas: records the drawing of one view into a DisplayList.
 
-#include <cstdint>
-#include <memory>
-#include <span>
-#include <vector>
-
 #include <libngui/export.hpp>
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/glyph_run.hpp>
@@ -23,6 +18,11 @@
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/region.hpp>
 #include <libngui/gfx/rrect.hpp>
+
+#include <cstdint>
+#include <memory>
+#include <span>
+#include <vector>
 
 namespace ngui::gfx::details {
 class DisplayListBuilder;
