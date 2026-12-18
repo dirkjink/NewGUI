@@ -160,7 +160,7 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 - [ADR-066](066-column-list-view.md) — BColumnListView as own implementation (Accepted)
 - [ADR-067](067-hidden-typing.md) — Hidden typing in password fields (Accepted)
 - [ADR-006](006-assistive-technology-text-counts-as-typing.md) — Text from assistive technology counts as typing (Accepted)
-- [ADR-143](143-ui-description-language.md) — UI description language compiled to C++ (Proposed)
+- [ADR-144](144-ui-description-language.md) — UI description language compiled to C++ (Proposed)
 
 ### Icons and cursors
 

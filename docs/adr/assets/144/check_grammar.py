@@ -2,7 +2,7 @@
 # Copyright 2026, The NewGUI Authors. All rights reserved.
 # Distributed under the terms of the MIT License.
 # SPDX-License-Identifier: MIT
-"""Verify the ADR-143 grammar: build an LALR(1) parser (fails on any conflict),
+"""Verify the ADR-144 grammar: build an LALR(1) parser (fails on any conflict),
 parse the ADR's own example, and run positive and negative cases."""
 import re
 import sys

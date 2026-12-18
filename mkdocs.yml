@@ -154,7 +154,7 @@ nav:
           - "ADR-122: Menu item margins and mark by the look": adr/122-menu-item-margins-and-mark.md
           - "ADR-123: Resizing at the edges of a look's frame": adr/123-resize-areas.md
           - "ADR-124: Text selection and menu field label by the look": adr/124-text-selection-and-menu-field-label.md
-          - "ADR-143: UI description language compiled to C++": adr/143-ui-description-language.md
+          - "ADR-144: UI description language compiled to C++": adr/144-ui-description-language.md
       - Icons and cursors:
           - "ADR-001: Overlay port for plutovg": adr/001-plutovg-overlay-port.md
           - "ADR-068: Icons as SVG, no HVIF": adr/068-icons-as-svg.md
