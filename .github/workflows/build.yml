@@ -373,14 +373,14 @@ jobs:
         run: |
           cmake -S libngui -B build/libngui -G Ninja $VCPKG_ARGS -DLIBNGUI_WITH_TEXT=ON -DLIBNGUI_WITH_SVG=ON
           cmake --build build/libngui
-          ctest --test-dir build/libngui --output-on-failure
+          ctest --test-dir build/libngui --output-on-failure --no-tests=error
           cmake --install build/libngui --prefix "$RUNNER_TEMP/prefix"
 
       - name: Test libngui against the installation
         run: |
           cmake -S libngui/tests -B build/libngui-tests -G Ninja $VCPKG_ARGS -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix"
           cmake --build build/libngui-tests
-          ctest --test-dir build/libngui-tests --output-on-failure
+          ctest --test-dir build/libngui-tests --output-on-failure --no-tests=error
 
       - name: Build and install the tools against the installation
         run: |
@@ -568,13 +568,13 @@ jobs:
       # libngui-tests.sdl3, unit tests next to the platform code); ctest
       # selects them by their GoogleTest name.
       - name: Test drag & drop, frames and colors on X11
-        run: dbus-run-session -- xvfb-run -a ctest --test-dir build/skia -R '^SdlX11' --output-on-failure
+        run: dbus-run-session -- xvfb-run -a ctest --test-dir build/skia -R '^SdlX11' --output-on-failure --no-tests=error
 
       # The desktop's notifications (module P5) and its accent color (module
       # G6): the tests are the notification server and the portal on a
       # session bus of their own, which the other tests do without.
       - name: Test notifications and the accent color over D-Bus
-        run: dbus-run-session -- ctest --test-dir build/skia -R '^Dbus' --output-on-failure
+        run: dbus-run-session -- ctest --test-dir build/skia -R '^Dbus' --output-on-failure --no-tests=error
 
       # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages

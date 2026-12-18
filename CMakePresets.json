@@ -317,6 +317,9 @@
       "configurePreset": "dev",
       "output": {
         "outputOnFailure": true
+      },
+      "execution": {
+        "noTestsAction": "error"
       }
     },
     {
@@ -324,6 +327,9 @@
       "configurePreset": "shared",
       "output": {
         "outputOnFailure": true
+      },
+      "execution": {
+        "noTestsAction": "error"
       }
     },
     {
@@ -331,6 +337,9 @@
       "configurePreset": "ci",
       "output": {
         "outputOnFailure": true
+      },
+      "execution": {
+        "noTestsAction": "error"
       }
     },
     {
@@ -338,6 +347,9 @@
       "configurePreset": "ci-msvc",
       "output": {
         "outputOnFailure": true
+      },
+      "execution": {
+        "noTestsAction": "error"
       }
     },
     {
@@ -345,6 +357,9 @@
       "configurePreset": "shared-msvc",
       "output": {
         "outputOnFailure": true
+      },
+      "execution": {
+        "noTestsAction": "error"
       }
     },
     {
@@ -353,6 +368,9 @@
       "configuration": "Debug",
       "output": {
         "outputOnFailure": true
+      },
+      "execution": {
+        "noTestsAction": "error"
       }
     },
     {
@@ -361,6 +379,9 @@
       "configuration": "Release",
       "output": {
         "outputOnFailure": true
+      },
+      "execution": {
+        "noTestsAction": "error"
       }
     },
     {
@@ -368,6 +389,9 @@
       "configurePreset": "asan",
       "output": {
         "outputOnFailure": true
+      },
+      "execution": {
+        "noTestsAction": "error"
       }
     },
     {
@@ -376,6 +400,9 @@
       "output": {
         "outputOnFailure": true,
         "outputJUnitFile": "test-results.xml"
+      },
+      "execution": {
+        "noTestsAction": "error"
       }
     },
     {
@@ -383,6 +410,9 @@
       "configurePreset": "skia",
       "output": {
         "outputOnFailure": true
+      },
+      "execution": {
+        "noTestsAction": "error"
       }
     },
     {
@@ -390,6 +420,9 @@
       "configurePreset": "skia-msvc",
       "output": {
         "outputOnFailure": true
+      },
+      "execution": {
+        "noTestsAction": "error"
       }
     }
   ],
