@@ -737,6 +737,30 @@ jobs:
           "$RUNNER_TEMP/venv/bin/codespell" --version
           "$RUNNER_TEMP/venv/bin/codespell"
 
+      # The catalogs are committed, so that the build needs no gettext:
+      # the demo's (ngui_demo/README.md, "Translations") and the catalog
+      # test's copy; each must be what msgfmt makes of its .po.
+      - name: Install gettext
+        run: .github/scripts/apt-install.sh gettext
+
+      - name: Check the catalogs
+        run: |
+          msgfmt --version | head -1
+          status=0
+          for po in ngui_demo/data/po/*.po libngui/tests/data/catalogs/*.po; do
+            language=$(basename "$po" .po)
+            case "$po" in
+              ngui_demo/*) mo="ngui_demo/data/locale/$language/LC_MESSAGES/ngui-demo.mo" ;;
+              *) mo="${po%.po}.mo" ;;
+            esac
+            msgfmt --check -o "$RUNNER_TEMP/check.mo" "$po"
+            if ! cmp -s "$RUNNER_TEMP/check.mo" "$mo"; then
+              echo "::error file=$po::$mo is not what msgfmt makes of $po: run msgfmt as ngui_demo/README.md says and commit the result"
+              status=1
+            fi
+          done
+          exit $status
+
   # Published advisories in the dependencies that ship (CONVENTION.md, section N5.2).
   # Deliberately not part of the required check "Build": a newly published
   # advisory must be visible at once, but it must not block unrelated pull

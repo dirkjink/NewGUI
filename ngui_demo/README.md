@@ -91,9 +91,12 @@ NGUI_CONTROL_LOOK=haiku NGUI_COLOR_SCHEME=dark NGUI_LANGUAGE=de build/skia/ngui_
 ## Translations
 
 The texts go through `LIBNGUI_TRANSLATE()` in the context `Demo`. The German catalog is `data/po/de.po`; after a
-change, rebuild the catalog that the demo reads:
+change, rebuild the catalog that the demo reads and commit both:
 
 ```sh
 cd ngui_demo/data/po
 msgfmt -c -o ../locale/de/LC_MESSAGES/ngui-demo.mo de.po
 ```
+
+The build only copies the catalog, so it needs no gettext. The job "Format and spelling" compiles each `.po` with
+msgfmt of gettext 0.21 (Ubuntu 24.04) and fails if the result differs from the committed `.mo`.

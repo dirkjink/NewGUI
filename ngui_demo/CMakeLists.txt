@@ -45,7 +45,8 @@ if(TARGET ngui::blend2d)
     target_compile_definitions(ngui_demo PRIVATE NGUI_DEMO_WITH_BLEND2D=1)
 endif()
 # Its translations beside it, where LocaleRoster::load_catalog() looks
-# (data/po/*.po, compiled with msgfmt into data/locale/).
+# (data/po/*.po, compiled with msgfmt into data/locale/; the job "Format
+# and spelling" checks that msgfmt gives the committed catalog).
 add_custom_command(TARGET ngui_demo POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E copy_directory
         "${CMAKE_CURRENT_SOURCE_DIR}/data/locale"
