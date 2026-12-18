@@ -154,6 +154,26 @@ std::atomic<AccentColor>& accent_color_setting() {
   static std::atomic<AccentColor> value = AccentColor::system;
   return value;
 }
+// The applications of the colors, numbered as they start: each takes its
+// number before it reads the settings, so a higher number has read newer
+// ones. Two may run at once (the application's thread for a change of the
+// system's colors, another for a setter); the palette takes the colors of
+// the highest number that finished, not of the one that finished last.
+// The lock covers only the comparison and the setting: the computation
+// asks the platform, which may wait for the main thread.
+std::atomic<std::uint64_t>& colors_started() {
+  static std::atomic<std::uint64_t> value = 0;
+  return value;
+}
+std::mutex& colors_set_lock() {
+  static std::mutex value;
+  return value;
+}
+std::uint64_t& colors_set() {
+  static std::uint64_t value = 0;
+  return value;
+}
+
 // The application's own accent color (AccentColor::custom); a lock of its
 // own, as apply_color_scheme() reads it from any thread
 std::mutex& custom_accent_lock() {
@@ -771,6 +791,7 @@ void details::apply_color_scheme() {
   // application keeps the look's (AccentColor::look) or has its own
   // (AccentColor::custom, in every scheme). NewGUI: the current look's
   // colors instead, if it has its own.
+  const std::uint64_t number = ++colors_started();
   bool dark = color_scheme_setting() == ColorScheme::dark;
   std::optional<gfx::Color> accent;
   if (color_scheme_setting() == ColorScheme::system) {
@@ -787,17 +808,22 @@ void details::apply_color_scheme() {
     accent = Application::custom_accent_color();
   }
   // NewGUI: the current look's colors, if it has its own (18.10)
+  std::optional<look::Palette> colors;
   if (const std::shared_ptr<const look::ControlLook> look =
           look::LookRegistry::get_default().current()) {
-    if (std::optional<look::Palette> colors = look->colors(dark, accent)) {
-      look::Palette::set_current(*colors);
-      return;
-    }
+    colors = look->colors(dark, accent);
   }
-  const look::Palette& base =
-      dark ? look::Palette::dark() : look::Palette::light();
-  look::Palette::set_current(accent.has_value() ? base.with_accent(*accent)
-                                                : base);
+  if (!colors.has_value()) {
+    const look::Palette& base =
+        dark ? look::Palette::dark() : look::Palette::light();
+    colors = accent.has_value() ? base.with_accent(*accent) : base;
+  }
+  const std::scoped_lock lock(colors_set_lock());
+  if (number < colors_set()) {
+    return;  // a later application has set newer colors
+  }
+  colors_set() = number;
+  look::Palette::set_current(*colors);
 }
 
 void Application::set_window_frames(WindowFrames frames) {

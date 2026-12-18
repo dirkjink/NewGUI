@@ -38,6 +38,12 @@ on:
 permissions:
   contents: read
 
+# bash with -e and -o pipefail for every run step (GitHub's default shell
+# leaves pipefail off): a failing command in a pipe fails the step.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
@@ -95,7 +101,7 @@ jobs:
 
       # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
-        if: always() && matrix.build-mode == 'manual'
+        if: always() && env.VCPKG_ROOT != '' && matrix.build-mode == 'manual'
         uses: ./.github/actions/save-vcpkg
 
       # Overlay databases (incremental PR analysis) need build-mode none.

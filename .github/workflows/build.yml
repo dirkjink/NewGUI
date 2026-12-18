@@ -44,6 +44,13 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# bash with -e and -o pipefail for every run step (GitHub's default shell
+# leaves pipefail off): a failing command in a pipe fails the step. The
+# Windows steps name their shell (cmd) themselves.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   # Whether a pull request changes more than documentation. The jobs that
   # build, test or scan the code run only if it does; spelling, the
@@ -146,7 +153,7 @@ jobs:
 
       # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
-        if: always()
+        if: always() && env.VCPKG_ROOT != ''
         uses: ./.github/actions/save-vcpkg
 
       # The HTML reports of failed snapshots (specification 20.5, 20.9).
@@ -196,7 +203,7 @@ jobs:
 
       # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
-        if: always()
+        if: always() && env.VCPKG_ROOT != ''
         uses: ./.github/actions/save-vcpkg
 
       # The HTML reports of failed snapshots (specification 20.5, 20.9).
@@ -232,7 +239,7 @@ jobs:
 
       # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
-        if: always()
+        if: always() && env.VCPKG_ROOT != ''
         uses: ./.github/actions/save-vcpkg
 
       # The HTML reports of failed snapshots (specification 20.5, 20.9).
@@ -312,8 +319,12 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           cmake --version
+          # Warnings are errors here too, as in the preset ci; these presets
+          # leave it to the command line (CONVENTION.md, section N5.2).
           case "$PRESET" in
-            multi) cmake --workflow --preset multi ;;
+            multi)
+              cmake --preset multi -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
+              cmake --workflow --preset multi ;;
             tidy)
               cmake --preset tidy -DCMAKE_CXX_CLANG_TIDY=clang-tidy-20
               if [ "$EVENT" = pull_request ]; then
@@ -323,14 +334,14 @@ jobs:
                 cmake --build --preset tidy
               fi ;;
             *)
-              cmake --preset "$PRESET"
+              cmake --preset "$PRESET" -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
               cmake --build --preset "$PRESET"
               ctest --preset "$PRESET" ;;
           esac
 
       # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
-        if: always()
+        if: always() && env.VCPKG_ROOT != ''
         uses: ./.github/actions/save-vcpkg
 
   # The library on its own, then its functional tests and the tools against
@@ -366,14 +377,14 @@ jobs:
         run: |
           cmake -S libngui -B build/libngui -G Ninja $VCPKG_ARGS -DLIBNGUI_WITH_TEXT=ON -DLIBNGUI_WITH_SVG=ON
           cmake --build build/libngui
-          ctest --test-dir build/libngui --output-on-failure
+          ctest --test-dir build/libngui --output-on-failure --no-tests=error
           cmake --install build/libngui --prefix "$RUNNER_TEMP/prefix"
 
       - name: Test libngui against the installation
         run: |
           cmake -S libngui/tests -B build/libngui-tests -G Ninja $VCPKG_ARGS -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix"
           cmake --build build/libngui-tests
-          ctest --test-dir build/libngui-tests --output-on-failure
+          ctest --test-dir build/libngui-tests --output-on-failure --no-tests=error
 
       - name: Build and install the tools against the installation
         run: |
@@ -387,7 +398,7 @@ jobs:
 
       # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
-        if: always()
+        if: always() && env.VCPKG_ROOT != ''
         uses: ./.github/actions/save-vcpkg
 
   # The demo and the benchmarks on their own, against an installation of
@@ -444,11 +455,14 @@ jobs:
           status=0
           NGUI_PLATFORM=headless timeout 5 build/ngui_demo/ngui-demo || status=$?
           test "$status" -eq 124
-          build/ngui_bench/ngui-bench --benchmark_list_tests | grep -q '^Frame/Full/'
+          # the list first: grep -q stops at the first match, and the program
+          # would fail the pipe on its closed output
+          tests=$(build/ngui_bench/ngui-bench --benchmark_list_tests)
+          grep -q '^Frame/Full/' <<<"$tests"
 
       # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
-        if: always()
+        if: always() && env.VCPKG_ROOT != ''
         uses: ./.github/actions/save-vcpkg
 
   # The workspace is built twice from copies of the source at different
@@ -510,7 +524,7 @@ jobs:
 
       # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
-        if: always()
+        if: always() && env.VCPKG_ROOT != ''
         uses: ./.github/actions/save-vcpkg
 
   # Skia from the vcpkg port (feature skia), built from source on the first
@@ -558,17 +572,17 @@ jobs:
       # libngui-tests.sdl3, unit tests next to the platform code); ctest
       # selects them by their GoogleTest name.
       - name: Test drag & drop, frames and colors on X11
-        run: dbus-run-session -- xvfb-run -a ctest --test-dir build/skia -R '^SdlX11' --output-on-failure
+        run: dbus-run-session -- xvfb-run -a ctest --test-dir build/skia -R '^SdlX11' --output-on-failure --no-tests=error
 
       # The desktop's notifications (module P5) and its accent color (module
       # G6): the tests are the notification server and the portal on a
       # session bus of their own, which the other tests do without.
       - name: Test notifications and the accent color over D-Bus
-        run: dbus-run-session -- ctest --test-dir build/skia -R '^Dbus' --output-on-failure
+        run: dbus-run-session -- ctest --test-dir build/skia -R '^Dbus' --output-on-failure --no-tests=error
 
       # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
-        if: always()
+        if: always() && env.VCPKG_ROOT != ''
         uses: ./.github/actions/save-vcpkg
 
       # The HTML reports of failed snapshots (specification 20.5, 20.9).
@@ -610,7 +624,7 @@ jobs:
         run: cmake --preset skia
 
       - name: Keep the vcpkg packages
-        if: always()
+        if: always() && env.VCPKG_ROOT != ''
         uses: ./.github/actions/save-vcpkg
 
       - name: Build and test
@@ -627,7 +641,8 @@ jobs:
           SDL_VIDEODRIVER: offscreen
         run: |
           log=../../Testing/Temporary/LastTestsFailed.log
-          failed=$(grep -E "Sdl(Platform|Gpu)Test" "$log" | sed 's/^[0-9]*://' | paste -sd: -)
+          # no failed SDL test is no failure of this step
+          failed=$({ grep -E "Sdl(Platform|Gpu)Test" "$log" || true; } | sed 's/^[0-9]*://' | paste -sd: -)
           if [ -n "$failed" ]; then
             lldb --batch -o run -k "thread backtrace all" -k quit \
               -- ./libngui-tests.sdl3 --gtest_filter="$failed" || true
@@ -673,7 +688,7 @@ jobs:
 
       # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
-        if: always()
+        if: always() && env.VCPKG_ROOT != ''
         uses: ./.github/actions/save-vcpkg
 
       # The HTML reports of failed snapshots (specification 20.5, 20.9).
@@ -777,7 +792,7 @@ jobs:
 
       # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
-        if: always()
+        if: always() && env.VCPKG_ROOT != ''
         uses: ./.github/actions/save-vcpkg
 
       - name: Generate the SPDX SBOM of the shipped dependencies

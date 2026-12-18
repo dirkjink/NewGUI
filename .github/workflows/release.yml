@@ -32,6 +32,12 @@ on:
 permissions:
   contents: read
 
+# bash with -e and -o pipefail for every run step (GitHub's default shell
+# leaves pipefail off): a failing command in a pipe fails the step.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   build:
     name: Build release assets
@@ -40,9 +46,8 @@ jobs:
     env:
       CC: gcc-13
       CXX: g++-13
-    permissions:
-      # Upload the assets to the release.
-      contents: write
+    # Read-only: this job builds vcpkg's ports, third-party code; the job
+    # "upload" alone writes to the release.
     outputs:
       hashes: ${{ steps.hash.outputs.hashes }}
       tag: ${{ steps.meta.outputs.tag }}
@@ -121,14 +126,16 @@ jobs:
 
       # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
-        if: always()
+        if: always() && env.VCPKG_ROOT != ''
         uses: ./.github/actions/save-vcpkg
 
-      - name: Upload assets to the release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.meta.outputs.tag }}
-        run: gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
+      - name: Keep the assets for the upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-assets
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
 
       # The provenance subjects: sha256 of exactly the uploaded assets,
       # base64-encoded as the SLSA generator expects.
@@ -138,6 +145,33 @@ jobs:
           cd dist
           sha256sum *
           echo "hashes=$(sha256sum * | base64 -w0)" >> "$GITHUB_OUTPUT"
+
+  # The only job with write access to the release, and it runs nothing but
+  # the upload. The digests are checked again before: the bytes uploaded are
+  # the bytes the provenance names (cmake-canonical 3aa9655).
+  upload:
+    name: Upload
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # upload the assets to the release
+    steps:
+      - name: Get the assets
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-assets
+          path: dist
+
+      - name: Upload assets to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.build.outputs.tag }}
+          HASHES: ${{ needs.build.outputs.hashes }}
+        run: |
+          cd dist
+          base64 -d <<<"$HASHES" | sha256sum --check --strict
+          gh release upload "$TAG" ./* --clobber --repo "$GITHUB_REPOSITORY"
 
   provenance:
     name: Provenance

@@ -25,6 +25,12 @@ on:
 permissions:
   contents: read
 
+# bash with -e and -o pipefail for every run step (GitHub's default shell
+# leaves pipefail off): a failing command in a pipe fails the step.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   targets:
     name: List targets
@@ -116,7 +122,7 @@ jobs:
 
       # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
-        if: always()
+        if: always() && env.VCPKG_ROOT != ''
         uses: ./.github/actions/save-vcpkg
 
       # The working corpus comes first: libFuzzer adds new inputs to the
@@ -126,14 +132,16 @@ jobs:
           PRESET: ${{ steps.preset.outputs.preset }}
         run: |
           mkdir -p fuzz-work/corpus fuzz-work/findings
-          seeds=()
-          if [ -d "$PACKAGE/fuzz/corpus/$TARGET" ]; then seeds+=("$PACKAGE/fuzz/corpus/$TARGET"); fi
-          executable=$(find "build/$PRESET" -name "$TARGET" -type f -perm -u+x | head -n 1)
+          # Every fuzz target has a corpus (CONVENTION.md, section N6); the
+          # test run replays it and fails without one, and so does this job.
+          seeds="$PACKAGE/fuzz/corpus/$TARGET"
+          test -d "$seeds" || { echo "::error::no corpus $seeds"; exit 1; }
+          executable=$(find "build/$PRESET" -name "$TARGET" -type f -perm -u+x -print -quit)
           test -n "$executable"
           "$executable" \
             -max_total_time="$SECONDS_PER_TARGET" -timeout=25 -rss_limit_mb=2048 \
             -artifact_prefix=fuzz-work/findings/ \
-            fuzz-work/corpus "${seeds[@]}"
+            fuzz-work/corpus "$seeds"
 
       # A finding is the input that crashed or broke an invariant. Committed
       # to <package>/fuzz/corpus/<target>/, it becomes a permanent regression
