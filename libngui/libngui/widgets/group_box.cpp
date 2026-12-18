@@ -101,7 +101,7 @@ GroupBox::GroupBox(BorderStyle border, std::unique_ptr<View> child)
   }
 }
 
-GroupBox::~GroupBox() { clear_label(); }
+GroupBox::~GroupBox() { (void)clear_label(); }
 
 void GroupBox::set_border(BorderStyle border) {
   if (border == style_) {
@@ -147,7 +147,7 @@ gfx::Rect GroupBox::inner_frame() {
 }
 
 void GroupBox::set_label(std::string_view string) {
-  clear_label();
+  (void)clear_label();
 
   label_ = string;
 
@@ -155,8 +155,10 @@ void GroupBox::set_label(std::string_view string) {
   invalidate();
 }
 
-void GroupBox::set_label(std::unique_ptr<View> view_label) {
-  clear_label();
+std::unique_ptr<View> GroupBox::set_label(std::unique_ptr<View> view_label) {
+  // NewGUI: the old label view goes back to the caller (API consistency
+  // finding 49; Haiku deleted it)
+  std::unique_ptr<View> old = clear_label();
 
   if (view_label) {
     view_label->move_to({10.0F, 0.0F});
@@ -166,6 +168,7 @@ void GroupBox::set_label(std::unique_ptr<View> view_label) {
 
   invalidate_layout();
   invalidate();
+  return old;
 }
 
 const std::string& GroupBox::label() const { return label_; }
@@ -445,13 +448,15 @@ std::optional<gfx::Color> GroupBox::child_surface(
   return look().group_background(palette);
 }
 
-void GroupBox::clear_label() {
+std::unique_ptr<View> GroupBox::clear_label() {
+  std::unique_ptr<View> removed;
   if (!label_.empty()) {
     label_.clear();
   } else if (label_view_ != nullptr) {
-    const std::unique_ptr<View> removed = label_view_->remove_self();
+    removed = label_view_->remove_self();
     label_view_ = nullptr;
   }
+  return removed;
 }
 
 View* GroupBox::content_child() const {

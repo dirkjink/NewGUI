@@ -188,7 +188,7 @@ void SplitLayout::set_splitter_size(float size) {
 }
 
 LayoutItem* SplitLayout::add_view(std::unique_ptr<View> child, float weight) {
-  return add_view(-1, std::move(child), weight);
+  return add_view(count_items(), std::move(child), weight);
 }
 
 LayoutItem* SplitLayout::add_view(std::int32_t index,
@@ -203,7 +203,7 @@ LayoutItem* SplitLayout::add_view(std::int32_t index,
 
 LayoutItem* SplitLayout::add_item(std::unique_ptr<LayoutItem> item,
                                   float weight) {
-  return add_item(-1, std::move(item), weight);
+  return add_item(count_items(), std::move(item), weight);
 }
 
 LayoutItem* SplitLayout::add_item(std::int32_t index,

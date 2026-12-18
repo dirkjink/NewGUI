@@ -187,13 +187,17 @@ TEST(MenuTest, ItemsCanBeFoundMovedAndRemoved) {
 TEST(MenuTest, RemoveItemsTakesAnyCount) {
   // What is tested: remove_items() of a menu with four items, at the
   // limits of int32: from index 2 the largest count, then from the
-  // smallest index a count of 0, then from index -1 the largest count.
+  // smallest index a count of 0, then from index -1 the largest count,
+  // then from 0 a count of 0, -1 and the largest.
   // Success criteria: The largest count from 2 removes the last two
-  // items and succeeds; a count of 0 from the smallest index removes
-  // nothing and fails; the largest count from -1 removes the rest.
+  // items and succeeds; the smallest and -1 are refused as out of range
+  // (Haiku took them as 0), removing nothing; from 0 a count of 0
+  // succeeds removing nothing, -1 is refused, the largest removes the
+  // rest. As ListView::remove_items().
   // Why it matters: "All from here on" is naturally asked with the
   // largest count. The last index, index + count - 1, overflowed (undefined
   // behavior): the first call removed nothing, the second the first item.
+  // remove_items(-2, 3) removed item 0 (API consistency finding 47).
   //
   // Given
   widgets::Menu menu("menu");
@@ -209,13 +213,23 @@ TEST(MenuTest, RemoveItemsTakesAnyCount) {
   const bool none = menu.remove_items(smallest, 0);
   const std::int32_t after_none = menu.count_items();
   const bool from_before = menu.remove_items(-1, largest);
+  const std::int32_t after_before = menu.count_items();
+  const bool zero = menu.remove_items(0, 0);
+  const bool negative = menu.remove_items(0, -1);
+  const std::int32_t after_zero = menu.count_items();
+  const bool rest = menu.remove_items(0, largest);
 
   // Then
   EXPECT_TRUE(from_two);
   EXPECT_EQ(after_from_two, 2);
   EXPECT_FALSE(none);
   EXPECT_EQ(after_none, 2);
-  EXPECT_TRUE(from_before);
+  EXPECT_FALSE(from_before);
+  EXPECT_EQ(after_before, 2);
+  EXPECT_TRUE(zero);
+  EXPECT_FALSE(negative);
+  EXPECT_EQ(after_zero, 2);
+  EXPECT_TRUE(rest);
   EXPECT_EQ(menu.count_items(), 0);
 }
 

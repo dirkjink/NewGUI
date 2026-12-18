@@ -65,7 +65,8 @@ std::unique_ptr<widgets::Row> make_row(
   auto row = std::make_unique<widgets::Row>();
   std::int32_t index = 0;
   for (const std::string_view string : strings) {
-    row->set_field(std::make_unique<widgets::StringField>(string), index++);
+    (void)row->set_field(std::make_unique<widgets::StringField>(string),
+                         index++);
   }
   return row;
 }
@@ -143,16 +144,16 @@ class ListFixture {
 TEST(ColumnListViewTest, RowsFormATreeBelowTheColumns) {
   // What is tested: With the fixed text system: a list with the columns
   // Name (100 pixels) and Size (60), the rows a (with the subrows a1 and
-  // a2) and b; a expanded; the Size column moved first and hidden, Name
-  // taken out; a taken out, c added and swapped with b, a1 moved below
-  // b; then the list cleared.
-  // Success criteria: Rows are 17 pixels high and lie one below the
-  // other from 0, subrows only while their parent is expanded; row_at(),
-  // index_of() and find_parent() find them in the tree and by y. The latch
-  // area takes the first 15 pixels; the first visible column of a subrow
-  // starts 15 pixels further in; column_at() finds the visible columns by
-  // x. A removed row comes back with its subrows; a row cannot be
-  // swapped below itself.
+  // a2) and b; a expanded; the Size column moved first, then to 9 and to
+  // -1, and hidden, Name taken out; a taken out, c added and swapped with b, a1
+  // moved below b; then the list cleared. Success criteria: Rows are 17 pixels
+  // high and lie one below the other from 0, subrows only while their parent is
+  // expanded; row_at(), index_of() and find_parent() find them in the tree and
+  // by y. The latch area takes the first 15 pixels; the first visible column of
+  // a subrow starts 15 pixels further in; column_at() finds the visible columns
+  // by x; a move to a place out of range is ignored (it was clamped; API
+  // consistency finding 47). A removed row comes back with its subrows; a
+  // row cannot be swapped below itself.
   // Why it matters: Every drawing, click and key goes through this
   // geometry of rows and columns.
   //
@@ -191,6 +192,9 @@ TEST(ColumnListViewTest, RowsFormATreeBelowTheColumns) {
   widgets::Column* at_size = list.column_at(gfx::Point{120, 0});
   list.move_column(fixture.size(), 0);
   const gfx::Rect moved_a1_size = list.get_field_rect(a1, fixture.size());
+  list.move_column(fixture.size(), 9);
+  list.move_column(fixture.size(), -1);
+  widgets::Column* first_after_beyond = list.column_at(0);
   list.set_column_visible(fixture.size(), false);
   widgets::Column* after_hiding = list.column_at(gfx::Point{20, 0});
   std::unique_ptr<widgets::Column> removed_column =
@@ -227,6 +231,7 @@ TEST(ColumnListViewTest, RowsFormATreeBelowTheColumns) {
   EXPECT_EQ(at_latch, nullptr);
   EXPECT_EQ(at_size, fixture.size());
   EXPECT_EQ(moved_a1_size, (gfx::Rect{30, row_height, 75, 2 * row_height}));
+  EXPECT_EQ(first_after_beyond, fixture.size());
   EXPECT_EQ(after_hiding, fixture.name());
   ASSERT_NE(removed_column, nullptr);
   EXPECT_EQ(removed_column->logical_field_num(), 0);
@@ -280,7 +285,7 @@ TEST(ColumnListViewTest, RowsSortByTheSortColumns) {
   ASSERT_TRUE(list.add_row(make_row({"e"})));
   const std::vector<std::string> after_adding = names(list);
   widgets::Row* a = list.row_at(3);
-  a->set_field(std::make_unique<widgets::StringField>("f"), 0);
+  (void)a->set_field(std::make_unique<widgets::StringField>("f"), 0);
   list.update_row(a);
   const std::vector<std::string> after_update = names(list);
   const std::int32_t sort_columns = list.count_sort_columns();
@@ -1701,19 +1706,24 @@ TEST(ColumnListViewTest, TheBaseColumnKeepsItsDocumentedDefaults) {
 TEST(ColumnListViewTest, ChangesToRowsAndColumnsNotOfTheListAreRefused) {
   // What is tested: A list with rows "r0" and "r1" (with a subrow "r1a")
   //   and another list with a row: adding nothing and a row below a row of
-  //   the other list; add_rows() of three rows of
-  //   which one is refused, at index 0 and at the end; row_at(), index_of(),
+  //   the other list; add_rows() of three rows of which one is refused,
+  //   of one row at -1, past the end and at the end, add_row() at -1 and
+  //   past the end; row_at(), index_of(),
   //   count_rows(), find_parent(), update_row(), swap_rows() and
   //   remove_row() with rows of the other list, nothing or indices beyond;
   //   add_column() of nothing, at field -1 and of a column already in the
   //   list; move_column(), remove_column() and set_column_visible() of a
   //   column not in the list; column_at(-1); is_column_visible(9).
   // Success criteria: Every refused change returns false, nothing, -1 or 0
-  //   and leaves the rows and columns as they were; add_rows() adds the two
-  //   good rows where it is told and reports the refused one. A column not
-  //   in the list is shown or hidden by itself.
+  //   and leaves the rows and columns as they were; add_rows() adds none of
+  //   a batch with a refused row and refuses an index out of range, as
+  //   add_row() does; at count_rows() it appends. A column not in the list
+  //   is shown or hidden by itself.
   // Why it matters: Rows and columns belong to one list; a pointer from
-  //   another list must not corrupt this one.
+  //   another list must not corrupt this one. A batch is all or nothing and
+  //   an index out of range is refused, as by ListView (API consistency
+  //   findings 45 and 47; add_rows() skipped the refused row, and an index
+  //   out of range appended).
   //
   // Given
   ListFixture fixture;
@@ -1743,7 +1753,15 @@ TEST(ColumnListViewTest, ChangesToRowsAndColumnsNotOfTheListAreRefused) {
   const bool batch_added = list.add_rows(std::move(batch), 0);
   std::vector<std::unique_ptr<widgets::Row>> tail;
   tail.push_back(make_row({"t0"}));
-  const bool tail_added = list.add_rows(std::move(tail), -1);
+  const bool tail_before = list.add_rows(std::move(tail), -1);
+  tail.clear();
+  tail.push_back(make_row({"t0"}));
+  const bool tail_beyond = list.add_rows(std::move(tail), 9);
+  tail.clear();
+  tail.push_back(make_row({"t0"}));
+  const bool tail_added = list.add_rows(std::move(tail), list.count_rows());
+  const bool row_before = list.add_row(make_row({"z"}), -1);
+  const bool row_past = list.add_row(make_row({"z"}), 9);
   const std::vector<std::string> after_batches = names(list);
   const bool row_beyond = list.row_at(9) == nullptr;
   const bool row_below_foreign = list.row_at(0, foreign) == nullptr;
@@ -1782,9 +1800,12 @@ TEST(ColumnListViewTest, ChangesToRowsAndColumnsNotOfTheListAreRefused) {
   EXPECT_FALSE(added_nothing);
   EXPECT_FALSE(added_below_foreign);
   EXPECT_FALSE(batch_added);
+  EXPECT_FALSE(tail_before);
+  EXPECT_FALSE(tail_beyond);
   EXPECT_TRUE(tail_added);
-  EXPECT_EQ(after_batches,
-            (std::vector<std::string>{"b0", "b1", "r0", "r1", "t0"}));
+  EXPECT_FALSE(row_before);
+  EXPECT_FALSE(row_past);
+  EXPECT_EQ(after_batches, (std::vector<std::string>{"r0", "r1", "t0"}));
   EXPECT_TRUE(row_beyond);
   EXPECT_TRUE(row_below_foreign);
   EXPECT_EQ(index_of_foreign, -1);
@@ -1819,7 +1840,9 @@ TEST(ColumnListViewTest, SettingsAreKeptAndAskedBack) {
   //   field rectangles of shown, hidden and missing rows and columns.
   // Success criteria: Each setting reads back as set and nothing before;
   //   enabling sorting again sorts the rows; a sort column of another list
-  //   is ignored. invoke() without a message fails. A set color replaces
+  //   is ignored. A new status view gives the one it replaces back (API
+  //   consistency finding 49; it was destroyed). invoke() without a
+  //   message fails. A set color replaces
   //   the palette's until the colors are reset. The text of a field starts
   //   a margin right of its left edge on the baseline; a hidden row or
   //   column has no field.
@@ -1862,9 +1885,13 @@ TEST(ColumnListViewTest, SettingsAreKeptAndAskedBack) {
   list.set_sorting_enabled(false);
   list.refresh();
   const bool no_status_view = list.remove_status_view() == nullptr;
-  list.add_status_view(nullptr);
-  list.add_status_view(std::make_unique<View>(gfx::Rect{0, 0, 40, 14}, "status",
-                                              follow_left_top, ViewFlags{}));
+  const bool nothing_for_nothing = list.add_status_view(nullptr) == nullptr;
+  const bool nothing_replaced = list.add_status_view(std::make_unique<View>(
+                                    gfx::Rect{0, 0, 40, 14}, "first",
+                                    follow_left_top, ViewFlags{})) == nullptr;
+  const std::unique_ptr<View> replaced_status =
+      list.add_status_view(std::make_unique<View>(
+          gfx::Rect{0, 0, 40, 14}, "status", follow_left_top, ViewFlags{}));
   const std::unique_ptr<View> status = list.remove_status_view();
   const widgets::ColumnFlags default_flags = list.column_flags();
   list.set_column_flags(widgets::ColumnFlag::resize);
@@ -1914,6 +1941,11 @@ TEST(ColumnListViewTest, SettingsAreKeptAndAskedBack) {
   EXPECT_TRUE(no_second_sort_column);
   EXPECT_TRUE(missing_not_ascending);
   EXPECT_TRUE(no_status_view);
+  EXPECT_TRUE(nothing_for_nothing);
+  EXPECT_TRUE(nothing_replaced);
+  ASSERT_NE(replaced_status, nullptr);
+  EXPECT_EQ(replaced_status->name(), "first");
+  EXPECT_EQ(replaced_status->parent(), nullptr);
   ASSERT_NE(status, nullptr);
   EXPECT_EQ(status->name(), "status");
   EXPECT_TRUE(default_flags.has(widgets::ColumnFlag::move));
@@ -2383,13 +2415,15 @@ TEST(ColumnListViewTest, APlainListDoesNotDragItsRows) {
 
 TEST(ColumnListViewTest, SortingFocusAndTitlesHandleTheEdgeCases) {
   // What is tested: A list with the column Name: a field set at -1 and read
-  //   at -1; the rows "b", one with an integer field, "a" and two without
-  //   a field, sorted by Name; the title view pressed and released on
-  //   Name with sorting enabled and disabled; a point above the rows; the
-  //   text position with all columns hidden; a list with a fancy border
-  //   against one with a plain border; then, in a list of one focus row,
-  //   the row removed and Up pressed.
-  // Success criteria: A field at -1 is not set or found. Rows whose field
+  //   at -1, a loose row's field 0 set twice and emptied; the rows "b", one
+  //   with an integer field, "a" and two without a field, sorted by Name; the
+  //   title view pressed and released on Name with sorting enabled and
+  //   disabled; a point above the rows; the text position with all columns
+  //   hidden; a list with a fancy border against one with a plain border; then,
+  //   in a list of one focus row, the row removed and Up pressed.
+  // Success criteria: A field at -1 is not set or found; each set_field()
+  //   gives back the field it replaces (API consistency finding 49; Haiku
+  //   deleted it). Rows whose field
   //   the sort column does not take sort last, as do rows without it, in
   //   their order. A click on the title turns the order around, but not
   //   with sorting disabled. Above the rows there is no row; without a
@@ -2404,7 +2438,7 @@ TEST(ColumnListViewTest, SortingFocusAndTitlesHandleTheEdgeCases) {
   widgets::ColumnListView& list = fixture.list();
   (void)list.remove_column(fixture.size());
   auto mixed = std::make_unique<widgets::Row>();
-  mixed->set_field(std::make_unique<widgets::IntegerField>(5), 0);
+  (void)mixed->set_field(std::make_unique<widgets::IntegerField>(5), 0);
   list.add_row(make_row({"b"}));
   list.add_row(std::move(mixed));
   list.add_row(make_row({"a"}));
@@ -2426,11 +2460,17 @@ TEST(ColumnListViewTest, SortingFocusAndTitlesHandleTheEdgeCases) {
   ASSERT_NE(plain, nullptr);
 
   // When
-  loose.set_field(std::make_unique<widgets::StringField>("x"), -1);
+  (void)loose.set_field(std::make_unique<widgets::StringField>("x"), -1);
   const widgets::Row& const_loose = loose;
   const bool none_at_negative = loose.get_field(-1) == nullptr &&
                                 const_loose.get_field(-1) == nullptr &&
                                 loose.count_fields() == 0;
+  const bool nothing_at_first =
+      loose.set_field(std::make_unique<widgets::StringField>("y"), 0) ==
+      nullptr;
+  const std::unique_ptr<widgets::Field> old_field =
+      loose.set_field(std::make_unique<widgets::StringField>("z"), 0);
+  const std::unique_ptr<widgets::Field> emptied = loose.set_field(nullptr, 0);
   list.set_sort_column(fixture.name(), false, true);
   const std::vector<std::string> ascending = names(list);
   titles->mouse_down(on_name);
@@ -2454,6 +2494,11 @@ TEST(ColumnListViewTest, SortingFocusAndTitlesHandleTheEdgeCases) {
 
   // Then
   EXPECT_TRUE(none_at_negative);
+  EXPECT_TRUE(nothing_at_first);
+  ASSERT_NE(old_field, nullptr);
+  EXPECT_EQ(dynamic_cast<widgets::StringField&>(*old_field).string(), "y");
+  ASSERT_NE(emptied, nullptr);
+  EXPECT_EQ(dynamic_cast<widgets::StringField&>(*emptied).string(), "z");
   EXPECT_EQ(ascending, (std::vector<std::string>{"a", "b", "?", "?", "?"}));
   EXPECT_EQ(descending, (std::vector<std::string>{"b", "a", "?", "?", "?"}));
   EXPECT_TRUE(still_descending);

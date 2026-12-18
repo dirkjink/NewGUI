@@ -312,7 +312,7 @@ TEST(ViewFontTest, AColumnListViewHasARowAndAHeaderFont) {
   list.add_column(std::move(column), 0);
   for (const std::string_view string : {"One", "Two"}) {
     auto row = std::make_unique<widgets::Row>();
-    row->set_field(std::make_unique<widgets::StringField>(string), 0);
+    (void)row->set_field(std::make_unique<widgets::StringField>(string), 0);
     ASSERT_TRUE(list.add_row(std::move(row)));
   }
   text::Font large = text::Font::plain();

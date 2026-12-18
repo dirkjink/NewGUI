@@ -90,10 +90,13 @@ class LIBNGUI_EXPORT Tab {
   /// \return true if it is the focused tab.
   [[nodiscard]] bool is_focus() const;
 
-  /// Replaces its view (and the label with the view's name); the old view is
-  /// destroyed.
+  /// Replaces its view (and the label with the view's name) and gives the old
+  /// one back.
   /// \param view The new view, taken over; nullptr is ignored.
-  virtual void set_view(std::unique_ptr<View> view);
+  /// \return The old view, now the caller's (NewGUI: Haiku deleted it);
+  /// nullptr if there was none or \a view is nullptr.
+  [[nodiscard]] virtual std::unique_ptr<View> set_view(
+      std::unique_ptr<View> view);
   /// Its view, or nullptr.
   /// \return Its view, owned by the tab or by the tab view's container; nullptr
   /// if it has none.

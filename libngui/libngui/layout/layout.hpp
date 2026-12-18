@@ -66,9 +66,9 @@ class LIBNGUI_EXPORT Layout : public LayoutItem {
   /// \return The new item, owned by the layout; nullptr if there is no target,
   /// \a child is nullptr or the item is refused (then \a child is destroyed).
   LayoutItem* add_view(std::unique_ptr<View> child);
-  /// The same at \a index (at the end if out of range).
-  /// \param index Where to insert the item; out of range (negative included)
-  /// appends it.
+  /// The same at \a index.
+  /// \param index Where to insert the item, from 0 to count_items() (NewGUI:
+  /// out of range refuses it; Haiku appended).
   /// \param child The view to add; the layout's target view takes ownership.
   /// \return The new item, owned by the layout; nullptr if there is no target,
   /// \a child is nullptr or the item is refused (then \a child is destroyed).
@@ -81,8 +81,8 @@ class LIBNGUI_EXPORT Layout : public LayoutItem {
   /// layout already (View::add_child() adds one) or is refused.
   LayoutItem* add_view(View* child);
   /// The same at \a index.
-  /// \param index Where to insert the item; out of range (negative included)
-  /// appends it.
+  /// \param index Where to insert the item, from 0 to count_items(); out of
+  /// range refuses it.
   /// \param child A child of the target view; not owned.
   /// \return The new item, owned by the layout; nullptr if there is no target,
   /// \a child is nullptr, not a child of the target, has an item in this
@@ -96,9 +96,9 @@ class LIBNGUI_EXPORT Layout : public LayoutItem {
   /// \return The item, owned by the layout; nullptr if it was not added (it is
   /// then destroyed).
   LayoutItem* add_item(std::unique_ptr<LayoutItem> item);
-  /// The same at \a index (at the end if out of range).
-  /// \param index Where to insert \a item; out of range (negative included)
-  /// appends it.
+  /// The same at \a index.
+  /// \param index Where to insert \a item, from 0 to count_items(); out of
+  /// range refuses it (NewGUI: Haiku appended).
   /// \param item The item to add; the layout takes ownership.
   /// \return The item, owned by the layout; nullptr if it was not added (it is
   /// then destroyed).

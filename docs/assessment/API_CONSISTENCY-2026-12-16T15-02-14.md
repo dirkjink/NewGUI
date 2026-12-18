@@ -514,7 +514,8 @@ Some findings compare classes of several subsystems and are listed more than onc
 
 #### Failure handling
 
-- [ ] 45. [widgets/list_view.cpp:599] {P3} {Compatibility: **behavior**}
+- [x] 45. [widgets/list_view.cpp:599] {P3} {Compatibility: **behavior**}
+  - **Fix:** PR #444 (`fix/api-p3-ownership`): `Menu::add_list()` and `ColumnListView::add_rows()` check every element first and add all or none; an empty batch succeeds, in `OutlineListView::add_list()` too.
   - A batch add has four failure behaviors:
     - `ListView::add_list` is all or nothing (`widgets/list_view.cpp:599-606`);
     - `OutlineListView::add_list` skips `nullptr` and returns `false` only for an empty vector (`widgets/outline_list_view.hpp:104-116`), while the base returns `true` for an empty vector;
@@ -531,7 +532,8 @@ Some findings compare classes of several subsystems and are listed more than onc
   - In addition, `Slider::set_limits` does not invalidate when the value stays the same, although the thumb position depends on the range.
   - Fix: one contract for every range setter. **behavior**; if all of them are to return `std::expected`, **source** for `Slider`, `ScrollBar` and the spinners.
 
-- [ ] 47. [layout/layout.cpp:134] {P3} {Compatibility: **behavior**}
+- [x] 47. [layout/layout.cpp:134] {P3} {Compatibility: **behavior**}
+  - **Fix:** PR #444 (`fix/api-p3-ownership`): `Layout`/`GroupLayout`/`SplitLayout`/`SplitView`, `ColumnListView::add_row()`/`add_rows()` and `move_column()` refuse an index out of range (`index == count` appends); `Menu::remove_items()` answers as `ListView::remove_items()`. `GridLayout` keeps placing by cell.
   - An index out of range is handled differently by siblings:
     - **refuse** (the item is destroyed): `ListView::add_item`, `Menu::add_item`, `ListView::move_item`, `Menu::move_item`;
     - **append silently:** `Layout::add_item(index)` (`layout/layout.cpp:134`) and `ColumnListView::add_row` (`widgets/column_list_view.hpp:653-654`);
@@ -543,7 +545,8 @@ Some findings compare classes of several subsystems and are listed more than onc
   - `View::add_child(child, before)` fails and destroys the child when `before` is not a child.
   - Fix: one contract (suggested: refuse, and allow `index == count` as "append"). **behavior**.
 
-- [ ] 48. [layout/layout_item.hpp:66] {P3} {Compatibility: **source**}
+- [x] 48. [layout/layout_item.hpp:66] {P3} {Compatibility: **source**}
+  - **Fix:** PR #444 (`fix/api-p3-ownership`): ADR-138: a refused object is destroyed. `LayoutItem::take_view()` is documented as the one exception; `CardView`/`GridView`/`GroupView::set_layout()` say that `nullptr` keeps their layout.
   - What happens to a passed `std::unique_ptr` on failure:
     - **destroyed, with `nullptr` or `false` as the result:** `View::add_child` (`view.cpp:106-119`), `Layout::add_view`/`add_item`, `GridLayout::add_*`, `Window::open_popup` (`window.cpp:2253`), `ListView::add_item`, `Menu::add_item`;
     - **returned on failure, with the inverse convention (`nullptr` on success):** `LayoutItem::take_view` (`layout/layout_item.hpp:66`);
@@ -553,7 +556,8 @@ Some findings compare classes of several subsystems and are listed more than onc
     - Decide whether failure hands the object back. If it does, results become `std::expected<T*, std::pair<Error, std::unique_ptr<T>>>` or similar: **source**.
     - Otherwise only `take_view` is the exception, and it should be documented as such: **none**.
 
-- [ ] 49. [widgets/column_list_view.cpp:526] {P3} {Compatibility: **source**}
+- [x] 49. [widgets/column_list_view.cpp:526] {P3} {Compatibility: **source**}
+  - **Fix:** PR #444 (`fix/api-p3-ownership`): `Tab::set_view()`, `ColumnListView::add_status_view()`, `Row::set_field()`, `GroupBox::set_label(view)` and `Alert::set_icon()` return the replaced object; `Separator` draws its string only without a label view.
   - Replacing a contained object treats the old one differently:
     - **returns it:** `ListView::replace_item`, `ScrollView::set_target` (`widgets/scroll_view.hpp:141`), `Separator::set_label(std::unique_ptr<View>)` (a label string and a label view can then exist at the same time, `widgets/separator.cpp:238-267`);
     - **destroys it:** `Tab::set_view`, `ColumnListView::add_status_view` (`widgets/column_list_view.cpp:526`), `Row::set_field`, `GroupBox::set_label(std::unique_ptr<View>)` (string and view exclude each other, `widgets/group_box.cpp:158`).
@@ -563,7 +567,8 @@ Some findings compare classes of several subsystems and are listed more than onc
     - `Notification::set_icon` returns `invalid_argument` for an invalid bitmap (`notification.hpp:136`).
   - Fix: setters of an owned object return the old one. **source** for the setters that return `void` today.
 
-- [ ] 50. [widgets/outline_list_view.hpp:117] {P3} {Compatibility: **source**}
+- [x] 50. [widgets/outline_list_view.hpp:117] {P3} {Compatibility: **source**}
+  - **Fix:** PR #444 (`fix/api-p3-ownership`): `OutlineListView::remove_subtree()` returns the item with its subitems in full-list order; `add_list()` puts them back.
   - Removing a tree node: `OutlineListView::remove_item` destroys the sub-items (`widgets/outline_list_view.hpp:117-127`), while `ColumnListView::remove_row` returns the row with its sub-rows (`widgets/column_list_view.hpp:669`). Both are documented, but they are opposite.
   - Fix: return the subtree in `OutlineListView` as well (for example as a vector). **source**.
 

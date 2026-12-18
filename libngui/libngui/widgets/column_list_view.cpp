@@ -134,18 +134,21 @@ const Field* Row::get_field(std::int32_t logical_field_index) const {
   return fields_[static_cast<std::size_t>(logical_field_index)].get();
 }
 
-void Row::set_field(std::unique_ptr<Field> field,
-                    std::int32_t logical_field_index) {
+std::unique_ptr<Field> Row::set_field(std::unique_ptr<Field> field,
+                                      std::int32_t logical_field_index) {
   if (logical_field_index < 0) {
-    return;
+    return nullptr;
   }
 
   const auto index = static_cast<std::size_t>(logical_field_index);
   if (index >= fields_.size()) {
     fields_.resize(index + 1);
   }
-  fields_[index] = std::move(field);
+  // NewGUI: the old field goes back to the caller (API consistency finding
+  // 49; Haiku deleted it)
+  std::unique_ptr<Field> old = std::exchange(fields_[index], std::move(field));
   invalidate();
+  return old;
 }
 
 float Row::height() const { return height_; }
@@ -518,15 +521,19 @@ bool ColumnListView::is_sort_ascending(const Column* column) {
 
 // #pragma mark - status view
 
-void ColumnListView::add_status_view(std::unique_ptr<View> view) {
+std::unique_ptr<View> ColumnListView::add_status_view(
+    std::unique_ptr<View> view) {
   if (view == nullptr) {
-    return;
+    return nullptr;
   }
 
-  (void)remove_status_view();
+  // NewGUI: the old one goes back to the caller, as from every setter of
+  // an owned object (API consistency finding 49; it was destroyed)
+  std::unique_ptr<View> old = remove_status_view();
   view->set_resizing_mode(follow_left_top);
   status_view_ = add_child(std::move(view));
   layout_children();
+  return old;
 }
 
 std::unique_ptr<View> ColumnListView::remove_status_view() {
@@ -564,10 +571,14 @@ void ColumnListView::move_column(Column* column, std::int32_t index) {
     return;
   }
 
+  // NewGUI: an index out of range is refused, not clamped (API consistency
+  // finding 47)
+  if (index < 0 || std::cmp_greater_equal(index, columns_.size())) {
+    return;
+  }
   const auto from =
       static_cast<std::size_t>(std::distance(columns_.begin(), found));
-  const auto to = static_cast<std::size_t>(
-      std::clamp(index, 0, static_cast<std::int32_t>(columns_.size()) - 1));
+  const auto to = static_cast<std::size_t>(index);
   std::unique_ptr<Column> moved = std::move(columns_[from]);
   columns_.erase(columns_.begin() + static_cast<std::ptrdiff_t>(from));
   columns_.insert(columns_.begin() + static_cast<std::ptrdiff_t>(to),
@@ -773,8 +784,11 @@ bool ColumnListView::add_row(std::unique_ptr<Row> row, Row* parent) {
 
 bool ColumnListView::add_row(std::unique_ptr<Row> row, std::int32_t index,
                              Row* parent) {
+  // NewGUI: an index out of range is refused, count_rows(parent) appends
+  // (ADR-138, API consistency finding 47; it appended before)
   if (row == nullptr || row->list_ != nullptr ||
-      (parent != nullptr && !owns(parent))) {
+      (parent != nullptr && !owns(parent)) || index < 0 ||
+      index > count_rows(parent)) {
     return false;
   }
 
@@ -793,17 +807,20 @@ bool ColumnListView::add_row(std::unique_ptr<Row> row, std::int32_t index,
 
 bool ColumnListView::add_rows(std::vector<std::unique_ptr<Row>> rows,
                               std::int32_t index, Row* parent) {
-  bool added = true;
-  for (std::unique_ptr<Row>& row : rows) {
-    if (add_row(std::move(row), index, parent)) {
-      if (index >= 0) {
-        index++;
-      }
-    } else {
-      added = false;
-    }
+  // NewGUI: all or nothing, as ListView::add_list() (API consistency
+  // finding 45); it skipped a row it could not add. These are what make
+  // add_row() fail.
+  if ((parent != nullptr && !owns(parent)) || index < 0 ||
+      index > count_rows(parent) ||
+      std::ranges::any_of(rows, [](const std::unique_ptr<Row>& row) {
+        return row == nullptr || row->list_ != nullptr;
+      })) {
+    return false;
   }
-  return added;
+  for (std::unique_ptr<Row>& row : rows) {
+    (void)add_row(std::move(row), index++, parent);
+  }
+  return true;
 }
 
 std::unique_ptr<Row> ColumnListView::remove_row(Row* row) {

@@ -109,7 +109,7 @@ TEST(BoxTest, LayoutPlacesTheChildAndTheLabelView) {
   auto check_box =
       std::make_unique<widgets::CheckBox>("enable", "Enable", nullptr);
   const gfx::Size check_size = check_box->preferred_size();
-  box->set_label(std::move(check_box));
+  (void)box->set_label(std::move(check_box));
   View* child = box->add_child(sized_child());
   box->resize_to(100, 50);
   const auto frame_child = [] {
@@ -149,7 +149,7 @@ TEST(BoxTest, TheLabelViewStaysOutOfTheLayout) {
   //
   // Given
   widgets::GroupBox box("box");
-  box.set_label(
+  (void)box.set_label(
       std::make_unique<widgets::CheckBox>("enable", "Enable", nullptr));
   View* label_view = box.label_view();
 
@@ -1143,7 +1143,7 @@ TEST(TabViewTest, ClicksAndKeysSelectPages) {
   tabs->key_down(" ");
   EXPECT_EQ(tabs->selection(), 0);
 
-  tabs->tab_at(1)->set_view(page("Expert", {80, 60}));
+  (void)tabs->tab_at(1)->set_view(page("Expert", {80, 60}));
   View* expert = tabs->view_for_tab(1);
   EXPECT_EQ(tabs->tab_at(1)->label(), "Expert");
   EXPECT_EQ(expert->parent(), tabs->container_view());

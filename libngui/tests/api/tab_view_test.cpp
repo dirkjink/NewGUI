@@ -548,7 +548,9 @@ TEST(TabViewTest, TabsAreAddedRemovedAndReplaced) {
   //   the focus wraps from 5 to the first tab and from -3 to the last; the
   //   new label is the tab's; removing a tab before the selection
   //   moves it back; the selected tab's new view is in the container, the
-  //   old one gone, an unselected tab's new view is not; without a view a
+  //   old one given back out of it (API consistency finding 49; Haiku
+  //   deleted it), an unselected tab's new view is not and its old one
+  //   comes back too; set_view() with nothing gives nothing; without a view a
   //   tab keeps an empty label. Removing the last tab leaves no selection
   //   and no focus, and select(0) finds nothing to select; removed tabs
   //   give their views back. A loose tab takes its label and state.
@@ -584,13 +586,15 @@ TEST(TabViewTest, TabsAreAddedRemovedAndReplaced) {
   View* const first_view = first->view();
   const bool first_selected = first->is_selected();
   widgets::Tab* selected = tabs.tab_at(0);
-  selected->set_view(std::make_unique<View>("Deux", ViewFlag::will_draw));
+  const std::unique_ptr<View> old_shown =
+      selected->set_view(std::make_unique<View>("Deux", ViewFlag::will_draw));
   View* const deux = tabs.view_for_tab(0);
   const bool deux_shown = deux->parent() == tabs.container_view();
   widgets::Tab* other = tabs.tab_at(1);
-  other->set_view(std::make_unique<View>("Trois", ViewFlag::will_draw));
+  const std::unique_ptr<View> old_hidden =
+      other->set_view(std::make_unique<View>("Trois", ViewFlag::will_draw));
   const bool trois_shown = tabs.view_for_tab(1)->parent() != nullptr;
-  other->set_view(nullptr);
+  const bool nothing_back = other->set_view(nullptr) == nullptr;
   const std::string trois_label = other->label();
   const std::unique_ptr<widgets::Tab> none = tabs.remove_tab(-1);
   const std::unique_ptr<widgets::Tab> beyond = tabs.remove_tab(5);
@@ -629,6 +633,12 @@ TEST(TabViewTest, TabsAreAddedRemovedAndReplaced) {
   EXPECT_FALSE(first_selected);
   EXPECT_EQ(deux->name(), "Deux");
   EXPECT_TRUE(deux_shown);
+  ASSERT_NE(old_shown, nullptr);
+  EXPECT_EQ(old_shown->name(), "Two");
+  EXPECT_EQ(old_shown->parent(), nullptr);
+  ASSERT_NE(old_hidden, nullptr);
+  EXPECT_EQ(old_hidden->name(), "Three");
+  EXPECT_TRUE(nothing_back);
   EXPECT_EQ(tabs.container_view()->count_children(), 0);
   EXPECT_FALSE(trois_shown);
   EXPECT_EQ(trois_label, "Trois");
@@ -732,7 +742,8 @@ TEST(TabViewTest, ALayoutedTabViewShowsItsPagesAsCards) {
   tabs.set_border(BorderStyle::fancy);
   tabs.select(1);
   const std::string shown = cards->visible_item()->view()->name();
-  tabs.tab_at(1)->set_view(std::make_unique<View>("Zwei", ViewFlag::will_draw));
+  (void)tabs.tab_at(1)->set_view(
+      std::make_unique<View>("Zwei", ViewFlag::will_draw));
   const std::string replaced = cards->visible_item()->view()->name();
   std::unique_ptr<widgets::Tab> removed = tabs.remove_tab(0);
   const std::int32_t after_remove = tabs.selection();

@@ -44,6 +44,8 @@ class LIBNGUI_EXPORT GridView : public View {
   /// layout is destroyed and the current one kept.
   /// \return The layout now owned by the view; nullptr if \a layout was no
   /// GridLayout.
+  /// Unlike View::set_layout(), nullptr does not remove the layout: the view
+  /// needs one (ADR-138: a refused object is destroyed).
   layout::Layout* set_layout(std::unique_ptr<layout::Layout> layout) override;
   /// Its layout.
   /// \return The grid layout, owned by the view; nullptr if it has none.

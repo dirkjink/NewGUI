@@ -906,13 +906,13 @@ class CounterWindow : public Window {
       const MimeType type = size.has_value()
                                 ? MimeType::guess_mime_type(row_name)
                                 : MimeType(directory_mime_type);
-      made->set_field(
+      (void)made->set_field(
           std::make_unique<IconNameField>(row_name, type_icon(type.type(), 16)),
           0);
       if (size.has_value()) {
-        made->set_field(std::make_unique<widgets::SizeField>(*size), 1);
+        (void)made->set_field(std::make_unique<widgets::SizeField>(*size), 1);
       }
-      made->set_field(std::make_unique<widgets::DateField>(modified), 2);
+      (void)made->set_field(std::make_unique<widgets::DateField>(modified), 2);
       return made;
     };
     // the folders as they come; rows keep their place in memory while
@@ -942,7 +942,7 @@ class CounterWindow : public Window {
     }
     auto status = std::make_unique<widgets::Label>("file count", count_text);
     status->resize_to(90, 14);
-    files->add_status_view(std::move(status));
+    (void)files->add_status_view(std::move(status));
     files->set_invocation_message(std::make_unique<Message>(msg_chosen));
     files_ = files.get();
     return files;

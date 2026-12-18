@@ -147,10 +147,12 @@ class LIBNGUI_EXPORT Menu : public View {
   /// \return true if it was added, false in a matrix menu.
   bool add_separator_item();
   /// Inserts \a items at \a index, in order (Haiku's AddList() of a BList);
-  /// false if one could not be added (it and the rest are destroyed).
+  /// all or none (NewGUI: Haiku stopped at the first that failed).
   /// \param items The items; the menu takes ownership.
   /// \param index The position of the first, from 0 to count_items().
-  /// \return true if all were added, false otherwise.
+  /// \return true if all were added, also none of an empty \a items; false,
+  /// adding none and destroying all, if one is nullptr, \a index is out of
+  /// range or the menu lays out its items in a matrix.
   bool add_list(std::vector<std::unique_ptr<MenuItem>> items,
                 std::int32_t index);
   /// Takes \a item out; nullptr if it is not here.
@@ -163,10 +165,13 @@ class LIBNGUI_EXPORT Menu : public View {
   /// \return The item, now owned by the caller; nullptr if \a index is out of
   /// range.
   [[nodiscard]] std::unique_ptr<MenuItem> remove_item(std::int32_t index);
-  /// Removes and destroys \a count items from \a index.
+  /// Removes and destroys \a count items from \a index, as
+  /// ListView::remove_items() (NewGUI: Haiku clamped a negative index).
   /// \param index The index of the first item, from 0.
-  /// \param count How many; a range past the end stops at the last item.
-  /// \return true if at least one item was removed, false otherwise.
+  /// \param count How many, 0 or more; a range past the end stops at the
+  /// last item.
+  /// \return true if the items were removed, false if \a index is out of
+  /// range or \a count is negative.
   bool remove_items(std::int32_t index, std::int32_t count);
   /// Takes the item of \a submenu out.
   /// \param submenu The submenu whose item to remove.

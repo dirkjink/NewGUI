@@ -183,13 +183,16 @@ TEST(LayoutItemTest, SpaceItemsAreGlueAndStruts) {
 TEST(LayoutTest, AddViewMakesTheViewAChildOfTheTarget) {
   // What is tested: A view with a layout: add_view() of a new view, of a
   // view that is no child, add_child() on the view, add_view() of that
-  // child again, add_item() of glue at the end and of another at index 0;
+  // child again, add_item() of glue at the end and of another at index 0,
+  // of glue at -1 and past the end, add_view() of a new view at -1;
   // then set_layout() on a view that has two children already.
   // Success criteria: The new view becomes a child of the layout's owner
   // with an item at index 0; a view that is not a child is refused;
   // add_child() adds the child to the layout, and adding it again is
   // refused (API consistency finding 16); the hooks see the indexes 0,
-  // 1, 2 and 0; a new layout gets an item for every existing child.
+  // 1, 2 and 0; an index out of range is refused, the view destroyed,
+  // as by ListView (API consistency finding 47; Haiku appended); a new
+  // layout gets an item for every existing child.
   // Why it matters: Views in a layout are children of its target view, as
   // in Haiku; ownership stays explicit: the layout owns the items, the
   // view its children.
@@ -209,6 +212,12 @@ TEST(LayoutTest, AddViewMakesTheViewAChildOfTheTarget) {
   layout::LayoutItem* twice = stack->add_view(b);
   (void)stack->add_item(layout::SpaceLayoutItem::create_glue());
   (void)stack->add_item(0, layout::SpaceLayoutItem::create_glue());
+  layout::LayoutItem* before_first =
+      stack->add_item(-1, layout::SpaceLayoutItem::create_glue());
+  layout::LayoutItem* past_end = stack->add_item(
+      stack->count_items() + 1, layout::SpaceLayoutItem::create_glue());
+  layout::LayoutItem* view_before =
+      stack->add_view(-1, std::make_unique<View>("e"));
   layout::Layout* replaced = parent.set_layout(std::make_unique<StackLayout>());
 
   // Then
@@ -218,6 +227,10 @@ TEST(LayoutTest, AddViewMakesTheViewAChildOfTheTarget) {
   EXPECT_EQ(outsider.parent(), nullptr);
   EXPECT_EQ(stack->index_of_view(a), 1);
   EXPECT_EQ(stack->index_of_view(b), 2);
+  EXPECT_EQ(before_first, nullptr);
+  EXPECT_EQ(past_end, nullptr);
+  EXPECT_EQ(view_before, nullptr);
+  EXPECT_EQ(owner.find_view("e"), nullptr);
   EXPECT_EQ(stack->count_items(), 4);
   EXPECT_EQ(stack->events, (std::vector<std::string>{"added 0", "added 1",
                                                      "added 2", "added 0"}));
