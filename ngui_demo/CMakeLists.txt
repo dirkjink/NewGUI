@@ -45,10 +45,10 @@ if(TARGET ngui::blend2d)
     target_compile_definitions(ngui_demo PRIVATE NGUI_DEMO_WITH_BLEND2D=1)
 endif()
 # Its translations beside it, where LocaleRoster::load_catalog() looks
-# (po/*.po, compiled with msgfmt into locale/).
+# (data/po/*.po, compiled with msgfmt into data/locale/).
 add_custom_command(TARGET ngui_demo POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E copy_directory
-        "${CMAKE_CURRENT_SOURCE_DIR}/locale"
+        "${CMAKE_CURRENT_SOURCE_DIR}/data/locale"
         "$<TARGET_FILE_DIR:ngui_demo>/locale"
     VERBATIM)
 # Haiku's icons beside it, where it points IconUtils::set_system_icon_directory()
