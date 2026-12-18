@@ -6,7 +6,9 @@
 **Related:** ADR-062 (the layouts and symbolic spacing the language describes), ADR-021 (the what codes controls send),
 ADR-082 (the view names scripting relies on), ADR-049 (the catalogs translated strings end up in), ADR-134 (the names
 of the vocabulary), ADR-015 (the ownership rules of the generated code), ADR-016 (no global objects in generated
-code), ADR-142 (why the vocabulary still changes in 0.x)
+code), ADR-142 (why the vocabulary still changes in 0.x), ADR-085 (the SVG export of the rendered appearance),
+ADR-087 (the headless platform and driver rendering runs on), ADR-089 (the naming of rendered files), ADR-090 (the
+lint and layout data behind the wireframe), ADR-110 (control sizes from the look, which only rendering knows)
 
 ## Context
 
@@ -324,6 +326,8 @@ struct FindDialog {
 - `format`: rewrite a file in the canonical format. The canonical format is part of the language; files in the
   repository are formatted.
 - `extract`: write the `.pot` catalog template.
+- `render-source`: write the source of the program that renders documentation images (see Rendering for
+  documentation).
 
 The parser builds a lossless syntax tree that keeps comments and whitespace, so `format` and later tools such as a
 visual editor can write files back without losing content. The parser gets a fuzz target.
@@ -334,6 +338,64 @@ passes the dependency file to CMake and adds the generated sources and their inc
 `LINE_DIRECTIVES` switches on `--line-directives`, for example only in debug configurations. `NAMESPACE` is the
 default for files without a `namespace` declaration and may be omitted when every file declares its own. When
 cross-compiling, the build uses a host build of `ngui_uic`.
+
+### Rendering for documentation
+
+Components can be rendered as SVG images for documentation and review. One run produces two kinds of image:
+
+- **Appearance:** the window as its look draws it. `Window::record()` returns the display list after pending layout
+  and drawing, and `gfx::export_svg()` writes it ([ADR-085](085-svg-export.md)). Text is written as glyph outlines by
+  default, so the image looks the same everywhere; `TEXT_MODE text` writes searchable `<text>` elements instead.
+- **Wireframe:** the real geometry without the look's drawing. Every view is a box at the frame the layout gave it,
+  labeled with its class and, if it has one, its instance name; containers are dashed. The findings of `test::lint()`
+  ([ADR-090](090-snapshot-api.md)) are marked in the image: truncated text, overlapping siblings, views below their
+  minimum size and views beyond their parent. Frames and findings come from the real layout and the text system, so
+  the proportions and the truncation in a wireframe are those of the configuration it was rendered in.
+
+Neither image can be drawn from the syntax tree alone. Text widths, control sizes from the look
+([ADR-110](110-sizes-and-parts-from-the-look.md)) and spacing resolved through the look and the text system (ADR-062)
+decide proportions and truncation, and none of them is known before the views exist. An approximation in `ngui_uic`
+would be a second layout engine that errs exactly where truncation happens. A structure diagram drawn from the syntax
+tree is possible, but it must not be presented as a wireframe; it is not part of this decision.
+
+**Division of work:** Rendering needs libngui, and `libngui_dsl` must not depend on it (see Placement).
+
+- `ngui_uic render-source` generates one render source per `.ngui` file: a translation unit that uses libngui's API
+  like any other generated code. Generating it needs no libngui.
+- `ngui_add_ui_docs(<target> FILES <file>... OUTPUT_DIRECTORY <dir> [CONFIGURATIONS <name>...]
+  [SIZES preferred minimum] [TEXT_MODE paths|text] [ALLOW_LINT_ERRORS])`, exported with libngui's package, builds
+  these sources together with the target's generated code into a program, links it to the test kit (`ngui::testkit`,
+  [ADR-087](087-test-kit.md), built with `LIBNGUI_BUILD_TESTKIT`) and runs it as the target `<target>_ui_docs`.
+- The target is not part of `all`. It runs a program on the build host, so when cross-compiling it works only through
+  `CMAKE_CROSSCOMPILING_EMULATOR`.
+
+**The run:**
+
+- The program runs on the headless platform through `test::Driver`, chosen by name as ADR-087 requires, with the
+  settings of the test environment: a manual clock, English and the light scheme unless a configuration says
+  otherwise.
+- For each component it constructs the root. A `Window` component renders its own window; any other component is
+  placed into a host window with window insets. It then calls `setup()` and waits for idle.
+- The window gets the component's preferred size. With `SIZES minimum` it is also rendered at its minimum size: the
+  worst case for truncation that a user reaches by resizing.
+- Configurations are those of the lint matrix (`test::LintConfiguration`: scale, pseudo-localization, text system and
+  look). The default is one configuration, the current look at 1x. `CONFIGURATIONS default` uses
+  `test::default_lint_matrix()`: 1x, 1.5x, 2x and pseudo-localized.
+- Files follow the naming of snapshot references ([ADR-089](089-snapshot-references.md)):
+  `<Component>.<appearance|wireframe>.<configuration>.<size>.svg`, and the findings of each run as
+  `<Component>.<configuration>.<size>.lint.txt` (`LintReport::text()`).
+- Lint errors fail the target unless `ALLOW_LINT_ERRORS` is given. Warnings are written but do not fail it.
+- Both images are deterministic: the same inputs give byte-identical files (ADR-085, rule E1; bundled fonts,
+  ADR-044). They can be reviewed like snapshot references.
+
+**What the test kit lacks today:**
+
+- `test::layout_text()` returns text for snapshots, with frames relative to the parent. The wireframe needs the same
+  data structured: the view tree with class, name, absolute frame, hidden state and whether a view is a container,
+  with paths in the form of `LintFinding::path` (`"box/ok"`) so findings can be placed. Parsing the snapshot text
+  would tie the wireframe to a format written for humans.
+- `test::LintConfiguration` has no color scheme. Rendering the dark scheme needs one, as snapshot references already
+  have one directory per scheme (ADR-089).
 
 ### Placement
 
@@ -365,6 +427,8 @@ the `.ngui` source.
 - The vocabulary matches NewGUI exactly: symbolic spacing, messages, names, color roles. No foreign semantics have to
   be emulated.
 - Errors in user interfaces are found at build time with precise diagnostics instead of at run time.
+- Documentation images and wireframes come from the same description and the same layout as the application.
+  Truncation at another scale, at minimum size or with longer translations shows up before a release.
 - Generated types and members carry the documentation written in the `.ngui` file, so they appear in the API
   reference and in editors like hand-written code.
 - The lossless syntax tree and the canonical format prepare a preview, a language server and a visual editor without
@@ -381,6 +445,10 @@ the `.ngui` source.
   even though the grammar stays stable.
 - No existing editor, highlighter or visual designer knows the language at first.
 - Without expressions, anything dynamic stays in C++. Some dialogs will be split between a `.ngui` file and code.
+- Rendering needs the test kit and a program that runs on the build host. It is a separate target and does not run
+  when cross-compiling without an emulator.
+- The test kit needs a structured layout tree and a color scheme in its lint configurations before wireframes and
+  dark renderings work.
 
 **Neutral:**
 
@@ -417,6 +485,10 @@ Licenses were checked on 2026-12-18.
 - Embedding resources such as images and fonts in generated code. Views refer to resources through the existing
   mechanisms: bundled and system fonts ([ADR-044](044-font-sources.md)), fonts by path or bytes
   ([ADR-048](048-font-loading.md)) and icons as SVG ([ADR-068](068-icons-as-svg.md)).
+- Where rendered images live: checked in next to the documentation, or produced by the docs workflow.
+- Sample content for rendering, such as texts in fields or entries in lists. Empty views render empty; a block of
+  sample values in the language would be an extension of the grammar.
+- A structure diagram drawn from the syntax tree.
 
 ## Implementation status
 
@@ -434,6 +506,10 @@ Proposed. Nothing is implemented. Prerequisites:
   `widgets::Button`, `Invoker::set_message`, `Handler::set_name`, `View::set_view_color`, `look::ColorRole`,
   `layout::builder`, the `layout::use_*` spacing constants and the `LIBNGUI_TRANSLATE*` macros. The DSL names
   `VGroup`, `HGroup`, `Grid` and `Glue` are vocabulary of the language, not C++ classes.
+- The rendering section was checked against the headers at the same commit: `Window::record()` (`window.hpp`),
+  `gfx::export_svg()`, and in `libngui/test/lint.hpp` `test::lint()`, `test::layout_text()`,
+  `test::lint_matrix()`, `test::default_lint_matrix()`, `test::LintConfiguration` and `LintFinding::path`; the test
+  kit is built with the CMake option `LIBNGUI_BUILD_TESTKIT`.
 - The grammar check is reproducible: [`assets/144/ngui.lark`](assets/144/ngui.lark) transcribes the EBNF for the
   `lark` parser generator, and `python3 docs/adr/assets/144/check_grammar.py docs/adr/144-ui-description-language.md`
   builds an LALR(1) parser, parses the example of this ADR and runs positive and negative cases (requires `lark`).
