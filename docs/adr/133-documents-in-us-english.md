@@ -32,7 +32,7 @@ these choices:
 - `CONVENTIONS.md` 1 states the rule; ADR-105's exception for reports and ADRs is now the rule for every document.
 - The translation is faithful: no content is added, dropped or reordered. Section numbers stay, so references like
   "specification 24.12" in code and ADRs keep pointing at the same section.
-- **Not translated:** data. The demo's German catalog (`ngui_demo/po/de.po`) and its copy for the catalog test,
+- **Not translated:** data. The demo's German catalog (`ngui_demo/data/po/de.po`) and its copy for the catalog test,
   and German strings that tests use as input, stay German.
 - Quotes of the maintainer's German statements in the ADRs are rendered in English, in quotation marks.
 
