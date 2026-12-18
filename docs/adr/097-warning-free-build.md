@@ -2,7 +2,7 @@
 
 **Status:** Accepted  
 **Date:** 2026-11-22  
-**Last updated:** 2026-12-07  
+**Last updated:** 2026-12-18  
 **Deciders:** Maintainer  
 **Related:** ADR-014 (the supported compilers), ADR-098 (the reproducibility job in the check), ADR-092 (the
 rationale job in the check), ADR-099 (the dependency scan kept outside it), ADR-100 (the rest of the CI hardening)
@@ -18,7 +18,7 @@ blocked merges (PRs #219 to #221). The sources record no alternatives for the wa
 ## Decision
 
 **The build is warning-free on every supported compiler, CI treats warnings as errors, and one aggregate job
-"Build" is the only required check for `main`.**
+"Build" is the required check for `main`, next to "Build site" of the docs workflow.**
 
 - **Warnings** (`CONVENTIONS.md` 1, `libngui/cmake/NguiCompilerOptions.cmake`): `-Wall -Wextra -Wpedantic
   -Wdate-time` on GCC and Clang, `/W4 /permissive- /utf-8 /Zc:__cplusplus` on MSVC. Warnings are fixed, not suppressed; "An
@@ -30,6 +30,11 @@ blocked merges (PRs #219 to #221). The sources record no alternatives for the wa
 - **Job "Build"** (`if: always()`) waits for all of these and fails unless each succeeded. It has a stable name
   independent of the matrix and is the required status check in the ruleset `protect-main`, bound to GitHub
   Actions as its source, together with no deletion, no force push and required resolution of review threads.
+- **"Build site" required too, with no bypass** (since 2026-12-18, as in the template cmake-canonical): the docs
+  workflow runs on every pull request, without a path filter, so its job "Build site" always reports; it fails on
+  a broken site, a Doxygen warning and a test without a rationale. The ruleset has no bypass actors and the branch
+  protection enforces it for administrators as well: a change reaches `main` only through a pull request whose
+  checks passed. Applied by `.github/scripts/configure-repository.sh`.
 - **Outside the required check:** the dependency scan (ADR-099) and Skia with MSVC, "until its build time and
   stability are known".
 - **Pull requests that change only documentation** (since 2026-12-07): the first job, "Changes", compares the
@@ -81,3 +86,5 @@ blocked merges (PRs #219 to #221). The sources record no alternatives for the wa
 - 2026-12-08: the docs tooling and codespell's files count as documentation too; a pull request that changed them
   along with documents had built, tested and scanned everything. The rationale check reads one of those scripts
   and runs for every change since.
+- 2026-12-18: "Build site" became a required check, the docs workflow lost its path filter (a required check that
+  never starts would block the merge), and the administrator bypass was removed, taken over from the template.
