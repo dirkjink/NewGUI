@@ -502,7 +502,9 @@ class LIBNGUI_EXPORT View : public Handler {
   /// to \a destination (its own coordinates), drawn over the background before
   /// draw(), repeated as \a tiling says. \a destination follows the view's size
   /// as a child's frame with \a follow would. At most 65,536 tiles: a smaller
-  /// tile stops there. Nothing for empty rectangles.
+  /// tile stops there. Nothing for empty rectangles. Always drawn anew: the
+  /// copy is not compared with the bitmap shown, which would cost as much as
+  /// drawing it (it changes no layout).
   /// \param bitmap The bitmap; the view keeps a copy.
   /// \param source The part of \a bitmap to show, in the bitmap's pixels.
   /// \param destination Where \a source is drawn, in its own coordinates.
@@ -778,7 +780,9 @@ class LIBNGUI_EXPORT View : public Handler {
   /// \param height Receives the preferred height, in logical pixels; may be
   /// nullptr.
   virtual void get_preferred_size(float* width, float* height);
-  /// resize_to() get_preferred_size().
+  /// resize_to() get_preferred_size(); with a layout, the preferred size
+  /// within the minimum and maximum, as Window::resize_to_preferred()
+  /// (NewGUI: Haiku took get_preferred_size() also then, the current size).
   virtual void resize_to_preferred();
 
   /// Overrides the set parts of min_size().

@@ -2083,6 +2083,17 @@ void Window::dispatch_message(Message* message, Handler* handler) {
     case msg_look_changed:
       on_look_changed(message);
       return;
+    case msg_command_key_changed:
+      // the menus show the key's symbol: measured and drawn anew, open
+      // ones too
+      root_->invalidate_layout(true);
+      for_each_view(root_.get(), [](View* view) { view->invalidate(); });
+      for (const std::unique_ptr<PopupSurface>& popup : popups_) {
+        popup->root->invalidate_layout(true);
+        for_each_view(popup->root.get(),
+                      [](View* view) { view->invalidate(); });
+      }
+      return;
     case accessibility::accessible_action:
       accessible_action(message);
       return;

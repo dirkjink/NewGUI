@@ -311,6 +311,51 @@ TEST(ColumnListViewTest, RowsSortByTheSortColumns) {
             (std::vector<std::string>{"h", "A", "b", "d", "c", "f", "e", "g"}));
 }
 
+// A ColumnListView whose selection_changed() records "hook" without
+// calling the base, and which records "message" for the selection message.
+class SilentHookList : public widgets::ColumnListView {
+ public:
+  SilentHookList()
+      : widgets::ColumnListView(gfx::Rect{0, 0, 300, 200}, "list",
+                                follow_left_top, ViewFlags{}) {}
+
+  void selection_changed() override { events.emplace_back("hook"); }
+
+  std::expected<void, Error> invoke(const Message* message) override {
+    if (message != nullptr && message == selection_message()) {
+      events.emplace_back("message");
+    }
+    return {};
+  }
+
+  std::vector<std::string> events;
+};
+
+TEST(ColumnListViewTest, TheSelectionMessageFollowsTheHook) {
+  // What is tested: A list with a selection message and rows a and b whose
+  //   selection_changed() does not call the base: a added to the
+  //   selection, then deselected.
+  // Success criteria: Each change calls the hook, then sends the message:
+  //   hook, message, hook, message.
+  // Why it matters: The hook sent the message, so an override that did not
+  //   call the base dropped it; in ListView the hook is a hook only
+  //   (ADR-140, API consistency finding 52).
+  //
+  // Given
+  SilentHookList list;
+  list.set_selection_message(std::make_unique<Message>(1));
+  ASSERT_TRUE(list.add_row(make_row({"a"})));
+  ASSERT_TRUE(list.add_row(make_row({"b"})));
+
+  // When
+  list.add_to_selection(list.row_at(0));
+  list.deselect(list.row_at(0));
+
+  // Then
+  EXPECT_EQ(list.events,
+            (std::vector<std::string>{"hook", "message", "hook", "message"}));
+}
+
 // A ColumnListView that counts selection_changed().
 class CountingList : public widgets::ColumnListView {
  public:

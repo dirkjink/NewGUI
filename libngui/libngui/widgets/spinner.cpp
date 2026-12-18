@@ -87,14 +87,14 @@ Spinner::Spinner(std::string_view name, std::string_view label,
 void Spinner::increment() {
   // NewGUI: not past the largest int32
   if (value() < max_value_) {
-    set_value(value() + 1);
+    set_value_by_user(value() + 1);
   }
 }
 
 void Spinner::decrement() {
   // NewGUI: not past the smallest int32
   if (value() > min_value_) {
-    set_value(value() - 1);
+    set_value_by_user(value() - 1);
   }
 }
 
@@ -203,7 +203,17 @@ void Spinner::set_range(std::int32_t min, std::int32_t max) {
   set_max_value(max);
 }
 
-void Spinner::set_value(std::int32_t value) {
+void Spinner::set_value(std::int32_t value) { (void)update_value(value); }
+
+void Spinner::set_value_by_user(std::int32_t value) {
+  // NewGUI: only a step or text of the user invokes, a call does not
+  // (ADR-140, API consistency finding 51; Haiku's SetValue() invoked)
+  if (update_value(value)) {
+    (void)invoke();
+  }
+}
+
+bool Spinner::update_value(std::int32_t value) {
   // clip to range
   if (value < min_value_) {
     value = min_value_;
@@ -219,15 +229,15 @@ void Spinner::set_value(std::int32_t value) {
   set_decrement_enabled(is_enabled() && value > min_value_);
 
   if (value == this->value()) {
-    return;
+    return false;
   }
 
   Control::set_value(value);
 
   value_changed();
 
-  (void)invoke();
   invalidate();
+  return true;
 }
 
 void Spinner::set_value_from_text() {
@@ -246,14 +256,14 @@ void Spinner::set_value_from_text() {
   // NewGUI: text that is no number keeps the value and shows it again, as
   // in DecimalSpinner (atol() made it 0)
   if (result.ec == std::errc::invalid_argument) {
-    set_value(this->value());
+    (void)update_value(this->value());
     return;
   }
   if (result.ec == std::errc::result_out_of_range) {
     value = text.starts_with('-') ? std::numeric_limits<std::int64_t>::min()
                                   : std::numeric_limits<std::int64_t>::max();
   }
-  set_value(static_cast<std::int32_t>(
+  set_value_by_user(static_cast<std::int32_t>(
       std::clamp<std::int64_t>(value, std::numeric_limits<std::int32_t>::min(),
                                std::numeric_limits<std::int32_t>::max())));
 }

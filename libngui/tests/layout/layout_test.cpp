@@ -19,6 +19,8 @@
 #include <gtest/gtest.h>
 
 #include <libngui/layout/abstract_layout_item.hpp>
+#include <libngui/layout/grid_layout.hpp>
+#include <libngui/layout/group_layout.hpp>
 #include <libngui/layout/layout_context.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/layout/space_layout_item.hpp>
@@ -562,6 +564,107 @@ TEST(LayoutTest, EveryKindOfItemInvalidatesWhenItChanges) {
   EXPECT_EQ(nested_changes, (std::pair{1, true}));
   EXPECT_EQ(hidden_changes, (std::pair{1, true}));
   EXPECT_EQ(aligned_changes, (std::pair{1, true}));
+}
+
+TEST(LayoutTest, OnlyANewValueInvalidatesTheLayout) {
+  // What is tested: Laid out, a view with a group layout and one with a grid
+  //   layout: the insets, a column's weight, minimum and maximum width and
+  //   a row's weight set to what they are, then to new values; a child's
+  //   explicit sizes and alignment the same.
+  // Success criteria: The same value keeps the layout valid; a new one
+  //   makes it invalid.
+  // Why it matters: Spacing and orientation laid out anew only for a
+  //   change, the insets, the grid's columns and rows and a view's explicit
+  //   values for every call, so an application setting them in each pass
+  //   laid out for ever (ADR-140, API consistency finding 54).
+  //
+  // Given
+  View grouped({0, 0, 200, 100}, "grouped");
+  auto* group = dynamic_cast<layout::GroupLayout*>(grouped.set_layout(
+      std::make_unique<layout::GroupLayout>(layout::Orientation::vertical)));
+  View* child = grouped.add_child(std::make_unique<View>("child"));
+  View gridded({0, 0, 200, 100}, "gridded");
+  auto* grid = dynamic_cast<layout::GridLayout*>(
+      gridded.set_layout(std::make_unique<layout::GridLayout>()));
+  group->set_insets(5);
+  grid->set_insets(4);
+  grid->set_column_weight(0, 2);
+  grid->set_min_column_width(0, 10);
+  grid->set_max_column_width(0, 90);
+  grid->set_row_weight(0, 3);
+  child->set_explicit_size({40, 20});
+  child->set_explicit_alignment(left_top_alignment);
+  // whether the layout is still valid after \a change
+  const auto valid_after = [](View& view, const auto& change) {
+    view.layout(false);
+    change();
+    return view.is_layout_valid();
+  };
+
+  // When
+  const bool same_insets =
+      valid_after(grouped, [&] { group->set_insets(5, 5, 5, 5); });
+  const bool same_child = valid_after(grouped, [&] {
+    child->set_explicit_min_size({40, 20});
+    child->set_explicit_max_size({40, 20});
+    child->set_explicit_preferred_size({40, 20});
+    child->set_explicit_size({40, 20});
+    child->set_explicit_alignment(left_top_alignment);
+  });
+  const bool same_grid = valid_after(gridded, [&] {
+    grid->set_insets(4);
+    grid->set_column_weight(0, 2);
+    grid->set_min_column_width(0, 10);
+    grid->set_max_column_width(0, 90);
+    grid->set_row_weight(0, 3);
+  });
+  const bool new_insets = valid_after(grouped, [&] { group->set_insets(6); });
+  const bool new_child =
+      valid_after(grouped, [&] { child->set_explicit_min_size({41, 20}); });
+  const bool new_weight =
+      valid_after(gridded, [&] { grid->set_row_weight(0, 4); });
+
+  // Then
+  EXPECT_TRUE(same_insets);
+  EXPECT_TRUE(same_child);
+  EXPECT_TRUE(same_grid);
+  EXPECT_FALSE(new_insets);
+  EXPECT_FALSE(new_child);
+  EXPECT_FALSE(new_weight);
+}
+
+TEST(LayoutTest, AViewWithALayoutResizesToTheLayoutsPreferredSize) {
+  // What is tested: A view of 200 × 100 with a group layout (no insets)
+  //   around a child of the explicit minimum 10 × 5 and preferred size 40 ×
+  //   20: resize_to_preferred();
+  //   then the view's explicit maximum 30 × 10 and resize_to_preferred()
+  //   again.
+  // Success criteria: The view takes the layout's preferred size, 40 × 20,
+  //   then the maximum, 30 × 10.
+  // Why it matters: resize_to_preferred() took get_preferred_size(), the
+  //   current size by default, so a view with a layout kept its size;
+  //   Window::resize_to_preferred() used the layout (API consistency
+  //   finding 65).
+  //
+  // Given
+  View owner({0, 0, 200, 100}, "owner");
+  auto* group = dynamic_cast<layout::GroupLayout*>(owner.set_layout(
+      std::make_unique<layout::GroupLayout>(layout::Orientation::vertical)));
+  group->set_insets(0);
+  View* child = owner.add_child(std::make_unique<View>("child"));
+  child->set_explicit_min_size({10, 5});
+  child->set_explicit_preferred_size({40, 20});
+
+  // When
+  owner.resize_to_preferred();
+  const gfx::Size preferred = owner.frame().size();
+  owner.set_explicit_max_size({30, 10});
+  owner.resize_to_preferred();
+  const gfx::Size limited = owner.frame().size();
+
+  // Then
+  EXPECT_EQ(preferred, (gfx::Size{40, 20}));
+  EXPECT_EQ(limited, (gfx::Size{30, 10}));
 }
 
 // Records the addresses of the contexts it is told about (addresses only:

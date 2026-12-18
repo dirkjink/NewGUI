@@ -205,9 +205,9 @@ void DecimalSpinner::attached_to_window() {
   AbstractSpinner::attached_to_window();
 }
 
-void DecimalSpinner::decrement() { set_value(value() - step()); }
+void DecimalSpinner::decrement() { set_value_by_user(value() - step()); }
 
-void DecimalSpinner::increment() { set_value(value() + step()); }
+void DecimalSpinner::increment() { set_value_by_user(value() + step()); }
 
 void DecimalSpinner::set_enabled(bool enable) {
   if (is_enabled() == enable) {
@@ -276,7 +276,17 @@ void DecimalSpinner::set_value(std::int32_t value) {
   set_value(static_cast<double>(value));
 }
 
-void DecimalSpinner::set_value(double value) {
+void DecimalSpinner::set_value(double value) { (void)update_value(value); }
+
+void DecimalSpinner::set_value_by_user(double value) {
+  // NewGUI: only a step or text of the user invokes, a call does not
+  // (ADR-140, API consistency finding 51; Haiku's SetValue() invoked)
+  if (update_value(value)) {
+    (void)invoke();
+  }
+}
+
+bool DecimalSpinner::update_value(double value) {
   // clip to range
   if (value < min_value_) {
     value = min_value_;
@@ -293,23 +303,23 @@ void DecimalSpinner::set_value(double value) {
   set_decrement_enabled(is_enabled() && value > min_value_);
 
   if (value == value_) {
-    return;
+    return false;
   }
 
   value_ = value;
   value_changed();
 
-  (void)invoke();
   invalidate();
+  return true;
 }
 
 void DecimalSpinner::set_value_from_text() {
   const auto parsed_value = number_format_.parse(text_view()->text());
   if (parsed_value.has_value()) {
-    set_value(round_to(*parsed_value, precision()));
+    set_value_by_user(round_to(*parsed_value, precision()));
   } else {
     // NewGUI: the text of the value again (Haiku kept what was typed)
-    set_value(value_);
+    (void)update_value(value_);
   }
 }
 

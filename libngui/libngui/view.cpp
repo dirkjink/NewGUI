@@ -1574,6 +1574,19 @@ void View::get_preferred_size(float* width, float* height) {
 }
 
 void View::resize_to_preferred() {
+  // NewGUI: a view with a layout takes the layout's preferred size within
+  // its limits, as Window::resize_to_preferred() (API consistency finding
+  // 65); Haiku took get_preferred_size(), the current bounds, so nothing
+  // changed
+  if (layout_ != nullptr) {
+    const gfx::Size preferred = preferred_size();
+    const gfx::Size min = min_size();
+    const gfx::Size max = max_size();
+    resize_to(std::max(std::min(preferred.w, max.w), min.w),
+              std::max(std::min(preferred.h, max.h), min.h));
+    return;
+  }
+
   float width = 0.0F;
   float height = 0.0F;
   get_preferred_size(&width, &height);
@@ -1581,22 +1594,30 @@ void View::resize_to_preferred() {
   resize_to(width, height);
 }
 
+// NewGUI: the explicit values lay out anew only when they change (ADR-140,
+// API consistency finding 54)
 void View::set_explicit_min_size(gfx::Size size) {
-  min_size_ = size;
-  invalidate_layout();
+  if (std::exchange(min_size_, size) != size) {
+    invalidate_layout();
+  }
 }
 
 void View::set_explicit_max_size(gfx::Size size) {
-  max_size_ = size;
-  invalidate_layout();
+  if (std::exchange(max_size_, size) != size) {
+    invalidate_layout();
+  }
 }
 
 void View::set_explicit_preferred_size(gfx::Size size) {
-  preferred_size_ = size;
-  invalidate_layout();
+  if (std::exchange(preferred_size_, size) != size) {
+    invalidate_layout();
+  }
 }
 
 void View::set_explicit_size(gfx::Size size) {
+  if (min_size_ == size && max_size_ == size && preferred_size_ == size) {
+    return;
+  }
   min_size_ = size;
   max_size_ = size;
   preferred_size_ = size;
@@ -1604,8 +1625,9 @@ void View::set_explicit_size(gfx::Size size) {
 }
 
 void View::set_explicit_alignment(layout::Alignment alignment) {
-  alignment_ = alignment;
-  invalidate_layout();
+  if (std::exchange(alignment_, alignment) != alignment) {
+    invalidate_layout();
+  }
 }
 
 gfx::Size View::explicit_min_size() const { return min_size_; }

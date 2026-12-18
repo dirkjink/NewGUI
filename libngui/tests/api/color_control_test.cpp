@@ -42,6 +42,7 @@ using namespace ngui::test;
 using namespace std::chrono_literals;
 
 constexpr std::uint32_t msg_picked = four_char_code("PICK");
+constexpr std::uint32_t msg_modified = four_char_code("MODI");
 constexpr std::uint32_t msg_ask = four_char_code("ASK ");
 constexpr std::uint32_t msg_palette = four_char_code("PALT");
 
@@ -52,8 +53,9 @@ constexpr std::int32_t packed_color(std::uint32_t red, std::uint32_t green,
 }
 
 // A window with the color control "color" (32 × 8 cells of 8 pixels) at
-// (10, 10), focused, sending msg_picked to the window, which counts them;
-// msg_ask is answered with the value, the three texts and the count;
+// (10, 10), focused, sending msg_picked and as modification message
+// msg_modified to the window, which counts them; msg_ask is answered with
+// the value, the three texts and the counts;
 // msg_palette switches the palette mode.
 class ColorWindow : public Window {
  public:
@@ -62,12 +64,17 @@ class ColorWindow : public Window {
         add_child(std::make_unique<widgets::ColorControl>(
             gfx::Point{10, 10}, widgets::ColorControlLayout::cells32x8, 8.0F,
             "color", std::make_unique<Message>(msg_picked))));
+    control_->set_modification_message(std::make_unique<Message>(msg_modified));
     control_->make_focus(true);
   }
 
   void message_received(Message* message) override {
     if (message->what == msg_picked) {
       picked_++;
+      return;
+    }
+    if (message->what == msg_modified) {
+      modified_++;
       return;
     }
     if (message->what == msg_palette) {
@@ -86,18 +93,21 @@ class ColorWindow : public Window {
           dynamic_cast<widgets::TextField*>(control_->find_view(name))->text());
     }
     (void)reply.add_int32("picked", picked_);
+    (void)reply.add_int32("modified", modified_);
     (void)message->send_reply(reply);
   }
 
  private:
   widgets::ColorControl* control_ = nullptr;
   std::int32_t picked_ = 0;
+  std::int32_t modified_ = 0;
 };
 
 struct ColorState {
   std::int32_t value = -1;
   std::vector<std::string> texts;
   std::int32_t picked = -1;
+  std::int32_t modified = -1;
 };
 
 // A running ColorWindow, activated, with the fixed text system.
@@ -145,7 +155,8 @@ class RunningColor {
     EXPECT_TRUE(window_.send_message(Message(msg_ask), &reply).has_value());
     ColorState state{.value = reply.get_int32("value", -1),
                      .texts = {},
-                     .picked = reply.get_int32("picked", -1)};
+                     .picked = reply.get_int32("picked", -1),
+                     .modified = reply.get_int32("modified", -1)};
     for (std::int32_t i = 0; auto text = reply.find_string("texts", i); i++) {
       state.texts.emplace_back(*text);
     }
@@ -250,10 +261,14 @@ TEST(ColorControlTest, TheMouseSetsAComponent) {
   // gray ramp at its right end; a move without a press.
   // Success criteria: The press sets red to 127 ((128 × 255) / 256), the
   // drag to 0 also beyond the ramp; the gray ramp sets all three to 255.
-  // Each press and move while pressed invokes; a move without a press
-  // does not.
+  // Each press and move that changes the value sends the modification
+  // message (2, then 3); the release invokes only if the press and drag
+  // changed the value: not after the drag back to black, once after the
+  // gray press. A move without a press sends nothing.
   // Why it matters: Haiku's ramps: a click or drag on a ramp picks that
-  // component.
+  // component. ADR-140: the modification message during the interaction,
+  // the message at its end (API consistency finding 51; Haiku invoked on
+  // every press and move).
   //
   // Given
   RunningColor control;
@@ -265,6 +280,7 @@ TEST(ColorControlTest, TheMouseSetsAComponent) {
   control.mouse(msg_mouse_moved, {left - 20, 36}, 1);
   const ColorState dragged = control.ask();
   control.mouse(msg_mouse_up, {left - 20, 36}, 0);
+  const ColorState released = control.ask();
   control.mouse(msg_mouse_down, {left + 256, 20}, 1);
   control.mouse(msg_mouse_up, {left + 256, 20}, 0);
   const ColorState gray = control.ask();
@@ -278,7 +294,11 @@ TEST(ColorControlTest, TheMouseSetsAComponent) {
   EXPECT_EQ(gray.value, packed_color(255, 255, 255));
   EXPECT_EQ(hovered.value, gray.value);
   EXPECT_EQ(hovered.picked, gray.picked);
-  EXPECT_EQ(gray.picked, 4);
+  EXPECT_EQ(hovered.modified, gray.modified);
+  EXPECT_EQ(released.modified, 2);
+  EXPECT_EQ(released.picked, 0);
+  EXPECT_EQ(gray.modified, 3);
+  EXPECT_EQ(gray.picked, 1);
 }
 
 TEST(ColorControlTest, KeysStepTheFocusedRamp) {

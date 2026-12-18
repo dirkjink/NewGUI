@@ -22,6 +22,11 @@ ignored (`Slider::set_limits()`), refused with `invalid_argument` (`ChannelContr
   old range (a programming error under ADR-138 for the `void` setters; `invalid_argument` where the setter already
   returns `std::expected`). NaN is refused the same way.
 - After a range changes, the value is clamped into it and the control drawn anew, without a message (ADR-140).
+- **Exception, `ScrollBar`:** its range is "how far the content reaches past the visible part", and callers compute
+  the maximum as content size minus visible size, which is negative whenever everything fits. As in Haiku,
+  `set_range()` and the constructors take `min > max` as "nothing to scroll" and make the range 0 .. 0, documented
+  as a value normalized to its domain (ADR-138); refusing it would keep a stale range (API consistency finding 46,
+  2026-12-17).
 
 ## Consequences
 
