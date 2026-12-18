@@ -1781,7 +1781,16 @@ class Menu : public Base<ParentBuilder> {
 };
 
 /// The item a Menu builder just added: sets it up, then goes on adding to the
-/// same menu.
+/// same menu. It is that menu's builder, so end() ends the menu, not the item:
+/// it returns to the builder the menu was added to, as in Haiku. One end() per
+/// menu after its items:
+///
+///     builder.add_menu("File")
+///         .add_item("Open", msg_open, 'O')
+///         .add_separator()
+///         .add_item("Quit", msg_quit_requested, 'Q')
+///         .end()  // back to the menu bar
+///         .add_menu("Edit")…
 template <typename ParentBuilder>
 class MenuItem : public Menu<ParentBuilder> {
  public:

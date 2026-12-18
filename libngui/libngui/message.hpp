@@ -214,7 +214,11 @@ class LIBNGUI_EXPORT Message {
   /// \return Whether it came from another process through remote control.
   [[nodiscard]] bool is_source_remote() const;
   /// Its `what` is one of the toolkit's codes, as Haiku tells them: '_' and
-  /// three capital letters (msg_quit_requested '_QRQ').
+  /// three capital letters (msg_quit_requested '_QRQ'). The messages the
+  /// toolkit sends itself have such codes too, a view's timers included (a
+  /// text view's caret '_TVB', a scroll bar's or a spinner's repetition), so
+  /// that a message monitor or a filter can leave them out (NewGUI: a few
+  /// had other codes before).
   /// \return Whether its `what` is one of the toolkit's codes.
   [[nodiscard]] bool is_system() const;
   /// Where asynchronous replies go; invalid if nowhere.
@@ -1606,7 +1610,8 @@ class LIBNGUI_EXPORT Message {
 
   /// A readable listing for diagnostics.
   /// \return The `what` and every field with its type and items, one field per
-  /// line.
+  /// line; strings in double quotes, with a quote, a backslash and control
+  /// characters escaped as in C (NewGUI: unescaped before).
   [[nodiscard]] std::string to_string() const;
   /// Writes to_string() to the standard output (Haiku's PrintToStream()).
   void print_to_stream() const;

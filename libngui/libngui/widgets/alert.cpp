@@ -66,7 +66,7 @@ namespace ngui::widgets {
 
 namespace {
 
-constexpr std::uint32_t alert_button_msg = four_char_code("ALTB");
+constexpr std::uint32_t alert_button_msg = four_char_code("_ALB");
 
 constexpr float button_offset_spacing = 62.0F;
 constexpr float button_usual_width = 55.0F;

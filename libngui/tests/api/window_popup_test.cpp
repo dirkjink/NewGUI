@@ -107,15 +107,28 @@ class NotingView : public View {
   std::shared_ptr<Seen> seen_;
 };
 
-// The window "Host" with the focused view "keys".
+// The window "Host" with the focused view "keys"; notes the colors and looks
+// it hears itself.
 class HostWindow : public Window {
  public:
   explicit HostWindow(const std::shared_ptr<Seen>& seen)
-      : Window({100, 100, 400, 300}, "Host", WindowLook::titled) {
+      : Window({100, 100, 400, 300}, "Host", WindowLook::titled), seen_(seen) {
     (void)use_backend(std::make_unique<PixelBackend>());
     add_child(
         std::make_unique<NotingView>(gfx::Rect{0, 0, 300, 200}, "keys", seen));
   }
+
+  void message_received(Message* message) override {
+    if (message->what == msg_colors_updated) {
+      seen_->add("Host colors");
+    } else if (message->what == msg_look_changed) {
+      seen_->add("Host look");
+    }
+    Window::message_received(message);
+  }
+
+ private:
+  std::shared_ptr<Seen> seen_;
 };
 
 Message mouse(std::uint32_t what, gfx::Point where) {
@@ -247,12 +260,14 @@ TEST(WindowPopupTest, AnOpenPopupFollowsColorsLookAndTheWindowsScale) {
   // and msg_look_changed sent to the window; then the window system tells
   // the window a scale of 2 at the same size.
   // Success criteria: The window's view and the popup's view both hear of
-  // the new colors and the new look, the window's first; at the scale of
-  // 2 the window draws its frame anew at twice the pixels.
+  // the new colors and the new look, the window's first, and then the
+  // window itself; at the scale of 2 the window draws its frame anew at
+  // twice the pixels.
   // Why it matters: An open menu must not keep the old colors when the
   // user switches to dark mode, nor the old look; and a window moved to a
   // screen of another density draws all its views anew, not only the
-  // ones that changed.
+  // ones that changed. A window that draws something itself must hear of
+  // the change too, as Haiku's BWindow does.
   //
   // Given
   const TestEnvironment environment;
@@ -285,9 +300,9 @@ TEST(WindowPopupTest, AnOpenPopupFollowsColorsLookAndTheWindowsScale) {
   (void)host.wait_for_looper_quit();
 
   // Then
-  EXPECT_EQ(seen->all(),
-            (std::vector<std::string>{"keys colors", "popup colors",
-                                      "keys look", "popup look"}));
+  EXPECT_EQ(seen->all(), (std::vector<std::string>{
+                             "keys colors", "popup colors", "Host colors",
+                             "keys look", "popup look", "Host look"}));
   EXPECT_EQ(width_at_2, 2 * width_at_1);
 }
 

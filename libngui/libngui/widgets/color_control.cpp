@@ -61,7 +61,7 @@ namespace ngui::widgets {
 
 namespace {
 
-constexpr std::uint32_t msg_color_entered = four_char_code("ccol");
+constexpr std::uint32_t msg_color_entered = four_char_code("_CCE");
 constexpr float min_cell_size = 6.0F;
 constexpr float selector_pen_size = 2.0F;
 constexpr float selector_size = 4.0F;

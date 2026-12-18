@@ -80,8 +80,9 @@ look::Insets margin_of(const look::ControlLook& look) {
 // Where a layout item has not been placed yet.
 constexpr gfx::Rect no_frame = {0, 0, -1, -1};
 
-// A button's repetition while it stays pressed (Haiku: 'rept' every 200 ms).
-constexpr std::uint32_t msg_repeat = four_char_code("rept");
+// A button's repetition while it stays pressed (Haiku: 'rept' every 200 ms;
+// a toolkit code here, Message::is_system()).
+constexpr std::uint32_t msg_repeat = four_char_code("_SPR");
 constexpr Clock::Time repeat_rate = std::chrono::milliseconds(200);
 
 bool is_valid_frame(const gfx::Rect& frame) {
