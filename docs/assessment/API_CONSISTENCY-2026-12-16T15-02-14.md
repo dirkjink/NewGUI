@@ -738,8 +738,9 @@ Some findings compare classes of several subsystems and are listed more than onc
   - The documentation promises a failure that cannot happen: `autolock.hpp:17` says that locking "may fail" with loopers, and `Clipboard::lock` documents a `false` result, but `Locker::lock()`, and with it `Looper::lock`, always returns `true`.
   - Fix: correct the documentation, or remove the `bool` result (**source**).
 
-- [ ] 69. [gfx/backend_registry.hpp] {P3} {Compatibility: **source**}
-  - **Fix (part):** PR #447 (`fix/api-p3-reshaping`): `LocaleRoster::get_default()` returns a reference; `Catalog::load`, `LocaleRoster::load_catalog` and `catalog_directories` use `std::filesystem::path`. Still open, with the renames of P4: `Palette::get_default()` against `current()`, and the path of `IconUtils::get_file_icon` (changed by PR #446 at the same place).
+- [x] 69. [gfx/backend_registry.hpp] {P3} {Compatibility: **source**}
+  - **Fix (part):** PR #447 (`fix/api-p3-reshaping`): `LocaleRoster::get_default()` returns a reference; `Catalog::load`, `LocaleRoster::load_catalog` and `catalog_directories` use `std::filesystem::path`.
+  - **Fix:** PR #448 (`fix/api-p4-names`): `Palette::light()` (`get_default()` before), the counterpart of `dark()`; `IconUtils::get_file_icon()` takes a `std::filesystem::path`. `PrintService::get_default()` and `VectorIconRenderer::get_default()` stay pointers: they are nullptr until one is set.
   - The process-wide objects are reached in four ways:
     - a reference: the registries, and `TextSystem::get_default` (a placeholder, never null);
     - a pointer that is never null: `LocaleRoster::get_default` (`locale/locale_roster.hpp:45`);
@@ -854,21 +855,24 @@ Some findings compare classes of several subsystems and are listed more than onc
   - libstdc++ does not mark `std::expected` itself as `[[nodiscard]]`, so on GCC and Clang only the marked 56 warn; MSVC warns for all of them (C4834).
   - Fix: see section 6, D1. **warnings**.
 
-- [ ] 78. [widgets/slider.hpp] {P4} {Compatibility: **source**}
+- [x] 78. [widgets/slider.hpp] {P4} {Compatibility: **source**}
+  - **Fix:** PR #448 (`fix/api-p4-names`): `set_range()`/`range()` on `Slider`, `ChannelControl` (`set_range_for()`/`range_for()` per channel), `Spinner`, `DecimalSpinner` and `ScrollBar`; `range()` returns `widgets::Range<T>`. `ColorControl::set_color()`/`color()`; `ChannelSlider` and `ChannelControl` take `frame`, `message` and `resizing_mode`.
   - One concept has two names in the controls:
     - "limits" vs "range": `Slider` and `ChannelControl` use `set_limits`/`get_limits`; `Spinner`, `DecimalSpinner` and `ScrollBar` use `set_range`. The getters are spelled three ways: `get_limits`, `range()`, `get_range()`.
     - Color: `ColorWell` has `set_color`/`color()`, while `ColorControl` has `set_value(Color)`/`value_as_color()`.
     - `ChannelSlider` names its parameters `area`, `resize_mode` and `model` instead of `frame`, `resizing_mode` and `message`.
   - Fix: rename (with deprecated aliases for a transition period, if wanted). **source**.
 
-- [ ] 79. [widgets/column_list_view.hpp:692] {P4} {Compatibility: **source**}
+- [x] 79. [widgets/column_list_view.hpp:692] {P4} {Compatibility: **source**}
+  - **Fix:** PR #448 (`fix/api-p4-names`): `make_empty()` everywhere (`ColumnListView::clear()` before), as `ListView`, `Message`, `Region` and `Gradient` name it; `ListView::selection_mode()`/`set_selection_mode()`. `Menu` gains `make_empty()`, `has_item()`, `replace_item()` and `add_list()` without an index. Test `MenuItemTest.MenusHaveTheListFunctionsOfListView`.
   - One concept has two names in the lists:
     - `ListView::make_empty` vs `ColumnListView::clear` (`widgets/list_view.hpp:227` vs `widgets/column_list_view.hpp:692`);
     - `list_type`/`set_list_type` vs `selection_mode`/`set_selection_mode` over the same `ListViewType` (`widgets/list_view.hpp:193` vs `widgets/column_list_view.hpp:481-486`).
   - Missing in `Menu`: `make_empty`, `has_item`, `replace_item`, and an `add_list` without an index.
   - Fix: one name each (**source**); add the missing functions (**none**).
 
-- [ ] 80. [gfx/path.hpp] {P4} {Compatibility: **source**}
+- [x] 80. [gfx/path.hpp] {P4} {Compatibility: **source**}
+  - **Fix:** PR #448 (`fix/api-p4-names`): `Path::offset_by()`, `Polygon::bounds()`, `Region::bounds()`, `Shape::cubic_to()` with `ShapeIterator::iterate_cubic_to()`, `Path::fill_rule()`, and the parameter `face_index` of `Font::load_font()`. `LookRegistry::ids()` stays: a look is known by its id and has no priority to order by; its documentation says so.
   - One concept has two names in gfx and text:
     - moving: `Path::translate` vs `Rect::offset_by`/`Region::offset_by`;
     - bounding box: `Path::bounds`/`Shape::bounds` vs `Polygon::frame`/`Region::frame`;
@@ -878,14 +882,16 @@ Some findings compare classes of several subsystems and are listed more than onc
     - identifiers: `ids()` (`LookRegistry`, in registration order) vs `names()` (the other registries, by priority).
   - Fix: rename. **source** (parameter names are **none**).
 
-- [ ] 81. [gfx/int_rect.hpp] {P4} {Compatibility: **none**}
+- [x] 81. [gfx/int_rect.hpp] {P4} {Compatibility: **none**}
+  - **Fix:** PR #448 (`fix/api-p4-names`): `IntRect::contains()`, `intersects()`, `&` and `|`; `Region::intersect_with(IntRect)`; `Message::set_messenger()`, `get_message()`/`set_message()`, `get_strings()`/`set_strings()`. Tests `IntRectTest.ContainsIntersectsAndCombinesAsRect`, `RegionTest.IntersectingWithARectangleKeepsWhatLiesInIt`, `MessageTest.MessengersMessagesAndStringsCanBeSet`.
   - Missing operations between similar types:
     - `IntRect` has no `contains`, `intersects`, `&` or `|`, although it is the rectangle of `Region`;
     - `Region::intersect_with` has no `IntRect` overload, while `include` and `exclude` have one.
   - `Message`'s typed function families are incomplete: `messenger` has no `set_`; `message` has no `get_` or `set_`; `strings` has only `add` and `find`.
   - Fix: add them. **none** (additions only).
 
-- [ ] 82. [widgets/switch.hpp] {P4} {Compatibility: **none**}
+- [x] 82. [widgets/switch.hpp] {P4} {Compatibility: **none**}
+  - **Fix:** PR #448 (`fix/api-p4-names`): `Switch(label, message)`; `ColorControl` with a layout constructor, resizing mode and flags; `ScrollBar` with a resizing mode and flags; `ChannelControl` and `ChannelSlider` navigable, `ChannelSlider` with the keys of `Slider` (the arrows across the grooves choose the channel); `Alert::set_text()` not const. `OptionControl` and `OptionPopUp` stay not navigable: the keyboard reaches the menu field. Tests `SwitchStepperTest.ALabelAloneMakesASwitch`, `ColorControlTest.ALayoutAndFlagsCanBeGiven`, `ScrollBarTest.AResizingModeAndFlagsCanBeGiven`, `ChannelSliderTest.KeysStepTheValueAndChooseTheChannel`.
   - Constructor sets and default flags differ:
     - the constructor `(label, message = nullptr)` exists only for `Button`, `CheckBox` and `RadioButton`; `Switch`, documented as "as CheckBox", lacks it;
     - `ColorControl` has only `(Point, layout, cell_size, name, message)`: no frame or layout constructor and no flags;
@@ -894,7 +900,8 @@ Some findings compare classes of several subsystems and are listed more than onc
     - `Alert::set_text` is declared `const` (`widgets/alert.hpp:113`).
   - Fix: add the constructors (**none**); change the defaults (**behavior**); remove `const` from `set_text` (**none** for callers, **ABI**: the mangled name changes).
 
-- [ ] 83. [layout/card_view.hpp:27] {P4} {✔} {Compatibility: **source**}
+- [x] 83. [layout/card_view.hpp:27] {P4} {✔} {Compatibility: **source**}
+  - **Fix:** PR #448 (`fix/api-p4-names`): every public constructor callable with one argument is `explicit` (google-explicit-constructor), except `Flags(E)` and the builders' conversion operators. File and format bytes are `std::byte` (icons, `VectorIconRenderer`, cursors), pixel channels stay `std::uint8_t`; UTF-8 text is `std::string`/`std::string_view` (`ShapedText::text`, `GlyphRun::text`, `Op::text()`).
   - Implicit constructors:
     - `CardView(std::string_view name = "")` (`layout/card_view.hpp:27`), `GridView(float horizontal_spacing = …)` (`layout/grid_view.hpp:30`) and `GroupView(layout::Orientation = …)` (`layout/group_view.hpp:29`) can be called with one argument but are not `explicit`, against CONVENTION C.46.
     - So `GroupView g = layout::Orientation::vertical;` and implicit conversions in calls compile.
