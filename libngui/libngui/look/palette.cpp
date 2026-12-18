@@ -133,7 +133,7 @@ std::uint8_t to_byte(float value) {
 
 }  // namespace
 
-const Palette& Palette::get_default() {
+const Palette& Palette::light() {
   static const Palette light = [] {
     Palette palette;
     for (std::size_t i = 0; i < color_role_count; i++) {
@@ -159,13 +159,13 @@ const Palette& Palette::dark() {
 
 Palette Palette::current() {
   const std::scoped_lock lock(current_palette_lock());
-  return current_palette().value_or(get_default());
+  return current_palette().value_or(light());
 }
 
 void Palette::set_current(const Palette& palette) {
   {
     const std::scoped_lock lock(current_palette_lock());
-    if (current_palette().value_or(get_default()) == palette) {
+    if (current_palette().value_or(light()) == palette) {
       return;
     }
     current_palette() = palette;

@@ -1352,7 +1352,7 @@ TEST(ListViewTest, DisabledItemsAreDrawnFainter) {
       scroll.scroll_bar(layout::Orientation::vertical)->range().max;
 
   // When
-  draw(look::Palette::get_default());
+  draw(look::Palette::light());
   const float light_on = brightness(on.color);
   const float light_off = brightness(off.color);
   draw(look::Palette::dark());

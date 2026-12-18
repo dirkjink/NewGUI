@@ -43,7 +43,7 @@ std::vector<LabelRun> runs_of(const look::ControlLook& look, gfx::Color base,
   gfx::Canvas canvas({0, 0, 100, 40});
   look::DrawContext context{.canvas = canvas,
                             .caps = caps,
-                            .palette = look::Palette::get_default(),
+                            .palette = look::Palette::light(),
                             .text = text,
                             .scale = 1};
   look.draw_label(context, "Desk", base, flags, gfx::Point{10, 20});
@@ -133,7 +133,7 @@ TEST(LabelHaloTest, LabelsGetHaikusHalo) {
     ASSERT_EQ(plain.size(), 1U);
     EXPECT_EQ(plain[0].bold, 0.0F);
     expect_color(plain[0].color,
-                 look::Palette::get_default().get(look::ColorRole::panel_text));
+                 look::Palette::light().get(look::ColorRole::panel_text));
   }
 }
 

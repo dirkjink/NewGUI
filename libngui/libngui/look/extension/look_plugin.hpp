@@ -89,7 +89,7 @@ inline std::string look_plugin_build_key() {
 /// A plugin links libngui statically and so has its own copy of the code
 /// it uses. It must draw only through the DrawContext it is given (its
 /// Canvas, Palette and TextSystem), as rule L3 asks of every look: the
-/// toolkit's global objects (TextSystem::get_default(), Palette::get_default(),
+/// toolkit's global objects (TextSystem::get_default(), Palette::light(),
 /// images of gfx::Bitmap) are other ones in the plugin.
 // A macro: it defines the plugin's exported C functions in the plugin.
 // NOLINTBEGIN(cppcoreguidelines-macro-usage)

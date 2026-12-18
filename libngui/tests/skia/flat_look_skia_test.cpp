@@ -44,11 +44,11 @@ TEST(FlatLookSkiaTest, TheSliderIsFilledLeftOfItsThumb) {
   gfx::Canvas canvas({0, 0, 140, 120});
   look::DrawContext context{.canvas = canvas,
                             .caps = caps,
-                            .palette = look::Palette::get_default(),
+                            .palette = look::Palette::light(),
                             .text = text,
                             .scale = 1};
   const gfx::Color panel =
-      look::Palette::get_default().get(look::ColorRole::panel_background);
+      look::Palette::light().get(look::ColorRole::panel_background);
   canvas.fill_rect({0, 0, 140, 120}, {.color = panel});
   const gfx::Color red = gfx::Color::from_rgba8(255, 0, 0, 255);
   const gfx::Color green = gfx::Color::from_rgba8(0, 255, 0, 255);

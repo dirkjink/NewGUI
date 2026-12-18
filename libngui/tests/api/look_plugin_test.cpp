@@ -49,12 +49,12 @@ gfx::Rect frame_left(const look::ControlLook& look) {
   const test::FixedTextSystem text;
   look::DrawContext context{.canvas = canvas,
                             .caps = caps,
-                            .palette = look::Palette::get_default(),
+                            .palette = look::Palette::light(),
                             .text = text,
                             .scale = 1};
   gfx::Rect rect{0, 0, 100, 40};
   const gfx::Color panel =
-      look::Palette::get_default().get(look::ColorRole::panel_background);
+      look::Palette::light().get(look::ColorRole::panel_background);
   look.draw_button_frame(context, rect, panel, panel);
   return rect;
 }

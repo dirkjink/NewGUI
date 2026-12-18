@@ -42,7 +42,7 @@ class Drawing {
       : canvas_({0, 0, 100, 100}),
         context_{.canvas = canvas_,
                  .caps = caps_,
-                 .palette = look::Palette::get_default(),
+                 .palette = look::Palette::light(),
                  .text = text_,
                  .scale = 1} {}
 
@@ -58,7 +58,7 @@ class Drawing {
 };
 
 const gfx::Color panel =
-    look::Palette::get_default().get(look::ColorRole::panel_background);
+    look::Palette::light().get(look::ColorRole::panel_background);
 constexpr gfx::Color red = {1, 0, 0, 1};
 
 TEST(LookDefaultsTest, NoRoomMeansNothingDrawn) {
@@ -169,7 +169,7 @@ TEST(LookDefaultsTest, PortedLooksAskForNoMaterial) {
 
   // When / Then
   for (const look::Palette& palette :
-       {look::Palette::get_default(), look::Palette::dark()}) {
+       {look::Palette::light(), look::Palette::dark()}) {
     EXPECT_FALSE(haiku->material_tint(look::Material::menu, palette));
     EXPECT_FALSE(be->material_tint(look::Material::menu, palette));
   }
@@ -189,7 +189,7 @@ TEST(LookDefaultsTest, GrayAndPaleAccentsDeriveTintedColors) {
   // conversion.
   //
   // Given
-  const look::Palette base = look::Palette::get_default();
+  const look::Palette base = look::Palette::light();
   const gfx::Color gray = gfx::Color::from_rgba8(128, 128, 128, 255);
   const gfx::Color pink = gfx::Color::from_rgba8(255, 182, 193, 255);
 

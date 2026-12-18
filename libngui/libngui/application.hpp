@@ -38,7 +38,7 @@ class RemoteServer;
 /// Which colors the application shows (Haiku's light or dark ui colors).
 enum class ColorScheme : std::uint8_t {
   system,  ///< As the user chose for the system (light without a choice).
-  light,   ///< Haiku's light colors (Palette::get_default()).
+  light,   ///< Haiku's light colors (Palette::light()).
   dark     ///< Haiku's dark colors (Palette::dark()).
 };
 

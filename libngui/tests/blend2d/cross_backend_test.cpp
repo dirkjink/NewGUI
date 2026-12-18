@@ -136,7 +136,7 @@ void expect_look_alike(const look::ControlLook& look,
       canvas.fill_rect({0, 0, 100, 40}, {.color = {1, 1, 1, 1}});
       look::DrawContext context{.canvas = canvas,
                                 .caps = caps,
-                                .palette = look::Palette::get_default(),
+                                .palette = look::Palette::light(),
                                 .text = text,
                                 .scale = 1};
       gfx::Rect rect{0, 0, 100, 40};

@@ -846,7 +846,7 @@ TEST(ListRowsTest, TheDefaultsDrawAsHaiku) {
   //
   // Given
   const StubLook look;
-  const look::Palette palette = look::Palette::get_default();
+  const look::Palette palette = look::Palette::light();
   const FixedTextSystem text;
   const gfx::extension::Caps caps;
   const auto dump = [&](auto draw) {
@@ -1120,7 +1120,7 @@ TEST(ListRowsTest, TheMetricAndTitleDefaultsAreHaikus) {
   //
   // Given
   const StubLook look;
-  const look::Palette palette = look::Palette::get_default();
+  const look::Palette palette = look::Palette::light();
   const FixedTextSystem text;
   const gfx::extension::Caps caps;
   const auto dump = [&](auto draw) {

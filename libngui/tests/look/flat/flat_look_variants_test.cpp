@@ -48,7 +48,7 @@ std::string record(const Draw& draw, const text::TextSystem& text) {
   const gfx::extension::Caps caps;
   look::DrawContext context{.canvas = canvas,
                             .caps = caps,
-                            .palette = look::Palette::get_default(),
+                            .palette = look::Palette::light(),
                             .text = text,
                             .scale = 1};
   draw(context);
@@ -90,10 +90,10 @@ bool has_translucent(const std::string& dump) {
 }
 
 const gfx::Color panel =
-    look::Palette::get_default().get(look::ColorRole::panel_background);
+    look::Palette::light().get(look::ColorRole::panel_background);
 const gfx::Color dark = gfx::Color::from_rgba8(40, 40, 40, 255);
 const gfx::Color text_color =
-    look::Palette::get_default().get(look::ColorRole::control_text);
+    look::Palette::light().get(look::ColorRole::control_text);
 
 TEST(FlatLookVariantsTest, AnEmptyRectangleDrawsNothing) {
   // What is tested: Every drawing method of the flat look that checks its

@@ -1467,7 +1467,7 @@ gfx::DisplayListRef draw_frame(look::details::Decorator& decorator,
   const gfx::extension::Caps caps;
   look::DrawContext context{.canvas = canvas,
                             .caps = caps,
-                            .palette = look::Palette::get_default(),
+                            .palette = look::Palette::light(),
                             .text = text,
                             .scale = 1};
   decorator.draw(context);

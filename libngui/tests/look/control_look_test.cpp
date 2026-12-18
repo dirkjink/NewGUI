@@ -65,12 +65,12 @@ TEST(ControlLookTest, FramesShrinkTheRectangle) {
   const FixedTextSystem text;
   look::DrawContext context = {.canvas = canvas,
                                .caps = caps,
-                               .palette = look::Palette::get_default(),
+                               .palette = look::Palette::light(),
                                .text = text,
                                .scale = 1};
   gfx::Rect rect = {0, 0, 100, 30};
   const gfx::Color base =
-      look::Palette::get_default().get(look::ColorRole::control_background);
+      look::Palette::light().get(look::ColorRole::control_background);
 
   // When
   look.draw_button_frame(
@@ -101,7 +101,7 @@ TEST(ControlLookTest, NonVirtualHelpersForward) {
   const FixedTextSystem text;
   look::DrawContext context = {.canvas = canvas,
                                .caps = caps,
-                               .palette = look::Palette::get_default(),
+                               .palette = look::Palette::light(),
                                .text = text,
                                .scale = 1};
 

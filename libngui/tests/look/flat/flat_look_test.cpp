@@ -48,7 +48,7 @@ std::string record_of(const test::LookCall& call, look::ControlStateFlags state,
   const FixedTextSystem text;
   look::DrawContext context{.canvas = canvas,
                             .caps = caps,
-                            .palette = look::Palette::get_default(),
+                            .palette = look::Palette::light(),
                             .text = text,
                             .scale = 1};
   gfx::Rect rect{0, 0, 100, 40};
@@ -60,12 +60,11 @@ std::string record_of(const test::LookCall& call, look::ControlStateFlags state,
 }
 
 const gfx::Color panel =
-    look::Palette::get_default().get(look::ColorRole::panel_background);
+    look::Palette::light().get(look::ColorRole::panel_background);
 
 // The palette of \a scheme, "light" or "dark".
 const look::Palette& palette_of(std::string_view scheme) {
-  return scheme == "dark" ? look::Palette::dark()
-                          : look::Palette::get_default();
+  return scheme == "dark" ? look::Palette::dark() : look::Palette::light();
 }
 
 // The drawing methods FlatControlLook overrides (FlatControlLook.h), by the
@@ -281,9 +280,9 @@ TEST(FlatLookTest, SliderBarColorFollowsTheBase) {
   const auto look = look::create_flat_look();
 
   // When / Then
-  EXPECT_EQ(look->slider_bar_color(look::Palette::get_default(), panel),
+  EXPECT_EQ(look->slider_bar_color(look::Palette::light(), panel),
             look::tint_color(panel, 1.05F));
-  EXPECT_EQ(look->slider_bar_color(look::Palette::get_default(),
+  EXPECT_EQ(look->slider_bar_color(look::Palette::light(),
                                    gfx::Color::from_rgba8(40, 40, 40, 255)),
             look::tint_color(panel, 0.95F));
 }

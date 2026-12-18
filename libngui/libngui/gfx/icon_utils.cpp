@@ -231,15 +231,8 @@ std::expected<void, Error> IconUtils::get_type_icon(const MimeType& type,
                  "neither the type nor its supertype has an icon");
 }
 
-std::expected<void, Error> IconUtils::get_file_icon(std::string_view path,
-                                                    Bitmap& result) {
-  const std::optional<std::filesystem::path> utf8 =
-      ngui::details::path_from_utf8(path);
-  if (!utf8.has_value()) {
-    return failure(ErrorCode::not_found,
-                   "no such file (no UTF-8 the system can take)");
-  }
-  const std::filesystem::path& file = *utf8;
+std::expected<void, Error> IconUtils::get_file_icon(
+    const std::filesystem::path& file, Bitmap& result) {
   std::error_code error;
   const std::filesystem::file_status link =
       std::filesystem::symlink_status(file, error);
@@ -264,7 +257,8 @@ std::expected<void, Error> IconUtils::get_file_icon(std::string_view path,
         result);
   }
   // a link's type by the name of what it leads to
-  std::string name(path);
+  const std::u8string own = file.u8string();
+  std::string name(own.begin(), own.end());
   if (std::filesystem::is_symlink(link)) {
     const std::u8string target =
         std::filesystem::canonical(file, error).u8string();

@@ -1288,7 +1288,7 @@ class LIBNGUI_EXPORT ControlLook {
   /// The system colors of this look (18.10): light or \a dark, with the
   /// system's \a accent color if it has one. While it is the application's
   /// current look, they are the application's palette (Palette::current()).
-  /// std::nullopt by default: Haiku's colors (Palette::get_default() or dark(),
+  /// std::nullopt by default: Haiku's colors (Palette::light() or dark(),
   /// Palette::with_accent()).
   /// \param dark true for the dark palette, false for the light one.
   /// \param accent The system's accent color; std::nullopt for none.

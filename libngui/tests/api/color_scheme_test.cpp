@@ -75,7 +75,7 @@ TEST(ColorSchemeTest, TheDarkColorsAreHaikus) {
   EXPECT_EQ(dark.get(look::ColorRole::document_text), rgb(234, 234, 234));
   EXPECT_EQ(dark.get(look::ColorRole::failure), rgb(255, 40, 54));
   EXPECT_TRUE(dark.is_dark());
-  EXPECT_FALSE(look::Palette::get_default().is_dark());
+  EXPECT_FALSE(look::Palette::light().is_dark());
 }
 
 // A view that counts the msg_colors_updated it hears.
@@ -183,7 +183,7 @@ TEST(ColorSchemeTest, UIColorsFollowTheApplicationsColors) {
   // Given
   ColorApp app(extension::SystemColorScheme::light);
   const look::Palette& dark = look::Palette::dark();
-  const look::Palette& light = look::Palette::get_default();
+  const look::Palette& light = look::Palette::light();
 
   // When
   look::Palette::set_current(dark);
@@ -224,7 +224,7 @@ TEST(ColorSchemeTest, ALabelFollowsItsParentsColors) {
   // Given
   ColorApp app(extension::SystemColorScheme::light);
   const look::Palette& dark = look::Palette::dark();
-  const look::Palette& light = look::Palette::get_default();
+  const look::Palette& light = look::Palette::light();
 
   // When
   look::Palette::set_current(dark);
@@ -264,7 +264,7 @@ TEST(ColorSchemeTest, TheColorsFollowTheSystemsChoice) {
   // When
   app.platform().set_color_scheme(extension::SystemColorScheme::light);
   const auto deadline = std::chrono::steady_clock::now() + 5s;
-  while (look::Palette::current() != look::Palette::get_default() &&
+  while (look::Palette::current() != look::Palette::light() &&
          std::chrono::steady_clock::now() < deadline) {
     std::this_thread::sleep_for(5ms);
   }
@@ -276,7 +276,7 @@ TEST(ColorSchemeTest, TheColorsFollowTheSystemsChoice) {
 
   // Then
   EXPECT_EQ(at_start, look::Palette::dark());
-  EXPECT_EQ(switched, look::Palette::get_default());
+  EXPECT_EQ(switched, look::Palette::light());
   EXPECT_GE(updates, 1);
   EXPECT_EQ(chosen, look::Palette::dark());
 }
@@ -294,7 +294,7 @@ TEST(ColorSchemeTest, TheAccentColorDerivesTheFocusColors) {
   // for this block).
   //
   // Given
-  const look::Palette& light = look::Palette::get_default();
+  const look::Palette& light = look::Palette::light();
 
   // When
   const look::Palette accented = light.with_accent(rgb(53, 132, 228));
@@ -373,7 +373,7 @@ class ColoredLook : public StubLook {
   std::optional<look::Palette> colors(
       bool dark, const std::optional<gfx::Color>& accent) const override {
     look::Palette colors =
-        dark ? look::Palette::dark() : look::Palette::get_default();
+        dark ? look::Palette::dark() : look::Palette::light();
     colors.set(look::ColorRole::panel_background,
                dark ? rgb(10, 20, 30) : rgb(250, 240, 230));
     if (accent.has_value()) {
@@ -438,7 +438,7 @@ TEST(ColorSchemeTest, ALookWithColorsOfItsOwnBringsThem) {
   EXPECT_GT(updates, updates_before);
   EXPECT_EQ(light.get(look::ColorRole::panel_background), rgb(250, 240, 230));
   EXPECT_EQ(light.get(look::ColorRole::status_bar), rgb(53, 132, 228));
-  EXPECT_EQ(haiku, look::Palette::get_default().with_accent(rgb(53, 132, 228)));
+  EXPECT_EQ(haiku, look::Palette::light().with_accent(rgb(53, 132, 228)));
 }
 
 TEST(ColorSchemeTest, TheApplicationCanKeepTheLooksAccent) {
@@ -566,10 +566,10 @@ TEST(ColorSchemeTest, TheApplicationsOwnAccentHoldsEverywhere) {
   EXPECT_EQ(custom, orange);
   EXPECT_EQ(own, look::Palette::dark().with_accent(orange));
   EXPECT_EQ(after_system, look::Palette::dark().with_accent(orange));
-  EXPECT_EQ(light, look::Palette::get_default().with_accent(orange));
+  EXPECT_EQ(light, look::Palette::light().with_accent(orange));
   EXPECT_EQ(looks.get(look::ColorRole::status_bar), orange);
   EXPECT_EQ(looks.get(look::ColorRole::panel_background), rgb(250, 240, 230));
-  EXPECT_EQ(system, look::Palette::get_default());
+  EXPECT_EQ(system, look::Palette::light());
 }
 
 TEST(ColorSchemeTest, TheEnvironmentGivesTheApplicationsOwnAccent) {

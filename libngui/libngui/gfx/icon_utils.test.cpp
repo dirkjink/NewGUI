@@ -723,10 +723,7 @@ TEST(IconUtilsTest, FilesShowTheIconsTrackerShows) {
   const auto shows = [](const std::filesystem::path& path,
                         std::string_view name) {
     gfx::Bitmap icon({0, 0, 32, 32}, gfx::ColorSpace::rgba32);
-    const std::u8string utf8 = path.u8string();
-    return gfx::IconUtils::get_file_icon(std::string(utf8.begin(), utf8.end()),
-                                         icon)
-               .has_value() &&
+    return gfx::IconUtils::get_file_icon(path, icon).has_value() &&
            shows_icon(icon, name);
   };
 
@@ -748,13 +745,14 @@ TEST(IconUtilsTest, FilesShowTheIconsTrackerShows) {
 }
 
 TEST(IconUtilsTest, NamesThatAreNoUtf8FindNoIcon) {
-  // What is tested: get_file_icon() of "/no/such/a\xFF" and get_system_icon()
-  // of "Folder_\xFF", with Haiku's icons installed; the bytes are no
-  // UTF-8.
-  // Success criteria: Both are not_found; nothing is thrown.
+  // What is tested: get_system_icon() of "Folder_\xFF", with Haiku's icons
+  // installed; the bytes are no UTF-8.
+  // Success criteria: It is not_found; nothing is thrown.
   // Why it matters: Open question Q1 of the defect analysis: the names
   // reached std::filesystem::path, which MSVC lets throw for text that is
   // no UTF-8; an exception escaped the icon functions under Windows.
+  // get_file_icon() takes a std::filesystem::path now (API consistency
+  // finding 69): the caller makes it.
   //
   // Given
   const InstalledRenderer renderer;
@@ -762,12 +760,9 @@ TEST(IconUtilsTest, NamesThatAreNoUtf8FindNoIcon) {
   gfx::Bitmap icon({0, 0, 32, 32}, gfx::ColorSpace::rgba32);
 
   // When
-  const auto file = gfx::IconUtils::get_file_icon("/no/such/a\xFF", icon);
   const auto system = gfx::IconUtils::get_system_icon("Folder_\xFF", icon);
 
   // Then
-  ASSERT_FALSE(file.has_value());
-  EXPECT_EQ(file.error().code, ErrorCode::not_found);
   ASSERT_FALSE(system.has_value());
   EXPECT_EQ(system.error().code, ErrorCode::not_found);
 }

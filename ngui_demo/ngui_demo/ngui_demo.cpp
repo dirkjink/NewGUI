@@ -954,7 +954,7 @@ class CounterWindow : public Window {
     if (what == msg_style_plain) {
       const text::Font plain = text::Font::plain();
       const gfx::Color text =
-          look::Palette::get_default().get(look::ColorRole::document_text);
+          look::Palette::light().get(look::ColorRole::document_text);
       notes_->set_font_and_color(&plain, text::font_all, &text);
     } else if (what == msg_style_bold) {
       const text::Font font = text::Font::bold();

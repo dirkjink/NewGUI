@@ -587,7 +587,7 @@ TEST(SplitViewTest, SplittersAreDrawnPressedWhileDragged) {
   const gfx::extension::Caps caps;
   const test::FixedTextSystem text;
   const DrawEnvironment environment{.caps = caps,
-                                    .palette = look::Palette::get_default(),
+                                    .palette = look::Palette::light(),
                                     .text = text,
                                     .scale = 1};
   RecordingSplitView split(layout::Orientation::horizontal, 0.0F);
@@ -628,8 +628,8 @@ TEST(SplitViewTest, SplittersAreDrawnPressedWhileDragged) {
   EXPECT_FALSE(dragged[0].pressed);
   EXPECT_TRUE(dragged[1].pressed);
   EXPECT_EQ(adopting->view_color(), colored->view_color());
-  EXPECT_EQ(keeping->view_color(), look::Palette::get_default().get(
-                                       look::ColorRole::panel_background));
+  EXPECT_EQ(keeping->view_color(),
+            look::Palette::light().get(look::ColorRole::panel_background));
 }
 
 }  // namespace

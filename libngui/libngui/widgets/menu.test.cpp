@@ -2304,7 +2304,7 @@ TEST(MenuItemLookTest, TheMarginsAndTheMarkAreHaikusByDefault) {
   const gfx::extension::Caps caps;
   look::DrawContext context{.canvas = canvas,
                             .caps = caps,
-                            .palette = look::Palette::get_default(),
+                            .palette = look::Palette::light(),
                             .text = text,
                             .scale = 1};
 
@@ -2346,7 +2346,7 @@ TEST(MenuItemLookTest, TheLooksMarginsAndMarkShapeTheItems) {
   // When
   menu.resize_to_preferred();
   (void)menu.record_tree({.caps = caps,
-                          .palette = look::Palette::get_default(),
+                          .palette = look::Palette::light(),
                           .text = text,
                           .scale = 1});
   float left = 0;

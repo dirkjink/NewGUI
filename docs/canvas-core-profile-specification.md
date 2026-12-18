@@ -787,7 +787,7 @@ protected:
 
 ### 18.10 System colors of the look
 
-A look can bring its own system colors: `ControlLook::colors(dark, accent)` returns the look's light or dark palette, with the system's accent color if it has one. `std::nullopt` (default) means: Haiku's colors (`Palette::get_default()`/`dark()`, `Palette::with_accent()`, ADR-054). The three built-in looks have none of their own. The method was added with interface version 4 (L8).
+A look can bring its own system colors: `ControlLook::colors(dark, accent)` returns the look's light or dark palette, with the system's accent color if it has one. `std::nullopt` (default) means: Haiku's colors (`Palette::light()`/`dark()`, `Palette::with_accent()`, ADR-054). The three built-in looks have none of their own. The method was added with interface version 4 (L8).
 
 - The colors follow the **current look of the application** (`LookRegistry::get_default().current()`), like the role fonts (`LookInfo::fonts`). A separate look of individual windows (`Window::set_control_look()`) does not change the application's colors.
 - The application resets the palette when its look changes (`LookRegistry::set_current()`), when the user switches between light and dark in the system or changes the accent color, and on `Application::set_color_scheme()` and `Application::set_accent_color()`. Every change reaches the windows as `msg_colors_updated`.

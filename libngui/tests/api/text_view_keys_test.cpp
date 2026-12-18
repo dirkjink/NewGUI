@@ -163,11 +163,11 @@ class Editing {
     run([this, &dump](widgets::TextView& view) {
       view.set_view_color(gfx::Color{1, 1, 1, 1});
       const gfx::extension::Caps caps;
-      dump = gfx::dump_text(
-          *view.record_tree({.caps = caps,
-                             .palette = look::Palette::get_default(),
-                             .text = text_,
-                             .scale = 1}));
+      dump =
+          gfx::dump_text(*view.record_tree({.caps = caps,
+                                            .palette = look::Palette::light(),
+                                            .text = text_,
+                                            .scale = 1}));
     });
     return dump;
   }
@@ -582,11 +582,11 @@ TEST(TextViewKeysTest, ADragShowsWhereTheTextWouldGo) {
       [&editing, &dump](widgets::TextView& view) {
         view.set_view_color(gfx::Color{1, 1, 1, 1});
         const gfx::extension::Caps caps;
-        dump = gfx::dump_text(
-            *view.record_tree({.caps = caps,
-                               .palette = look::Palette::get_default(),
-                               .text = editing.text(),
-                               .scale = 1}));
+        dump =
+            gfx::dump_text(*view.record_tree({.caps = caps,
+                                              .palette = look::Palette::light(),
+                                              .text = editing.text(),
+                                              .scale = 1}));
       },
       "other");
   editing.mouse(msg_mouse_up, other_at(0), 0);

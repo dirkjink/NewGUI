@@ -141,12 +141,13 @@ class LIBNGUI_EXPORT IconUtils {
   /// name (MimeType::guess_mime_type(), then get_type_icon()), a program's for
   /// a file of no known type that can be run (the owner may run it; on Windows
   /// .exe, .com, .bat, .cmd). not_found for a path that does not exist.
-  /// \param path The file's path, UTF-8.
+  /// \param path The file's path (NewGUI: UTF-8 text before, a path as the
+  /// file functions take it; API consistency finding 69).
   /// \param result The bitmap to draw into; its size sets the icon's size.
   /// \return Nothing on success; ErrorCode::not_found for a path that does not
-  /// exist or cannot be converted, else the errors of get_type_icon().
+  /// exist, else the errors of get_type_icon().
   [[nodiscard]] static std::expected<void, Error> get_file_icon(
-      std::string_view path, Bitmap& result);
+      const std::filesystem::path& path, Bitmap& result);
   /// NewGUI: the SVG of the system icon \a name, empty for an unknown one. An
   /// icon from the directory is read once and kept for the process; a name with
   /// "..", ".", an empty part, a backslash or colon is none.

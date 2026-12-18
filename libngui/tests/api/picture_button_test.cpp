@@ -152,7 +152,7 @@ TEST(PictureButtonTest, ItShowsThePictureOfItsState) {
   const gfx::extension::Caps caps;
   const FixedTextSystem text;
   const DrawEnvironment environment{.caps = caps,
-                                    .palette = look::Palette::get_default(),
+                                    .palette = look::Palette::light(),
                                     .text = text,
                                     .scale = 1};
   const gfx::Picture off = filled(30, 20, {0.5F, 0.5F, 0.5F, 1});
@@ -456,7 +456,7 @@ TEST(PictureButtonTest, ALayoutedButtonTakesNewPicturesAndIgnoresStrayEvents) {
   const gfx::extension::Caps caps;
   const FixedTextSystem text;
   const DrawEnvironment environment{.caps = caps,
-                                    .palette = look::Palette::get_default(),
+                                    .palette = look::Palette::light(),
                                     .text = text,
                                     .scale = 1};
   const gfx::Picture on = filled(16, 12, {0, 0.6F, 0, 1});
