@@ -62,12 +62,16 @@ ahead of time to C++23 by a command-line compiler, `ngui_uic`. There is no runti
 ### Example
 
 ```text
-// find_dialog.ngui
+//! Copyright 2026, Example Authors.
+//! SPDX-License-Identifier: MIT
+
+// find_dialog.ngui: ordinary comments like this one stay in this file.
 using ngui 1;
 
 namespace myapp::ui;
 translation_context "FindDialog";
 
+/// The dialog behind Edit > Find.
 component FindDialog : Window {
   title: _("Find");
   default_button: ok_button;
@@ -80,6 +84,7 @@ component FindDialog : Window {
         text: _("Find what:");
         layout { row: 0; column: 0; }
       }
+      /// The text to search for.
       TextField find_edit {
         layout { row: 0; column: 1; }
       }
@@ -114,13 +119,16 @@ separates alternatives, `?`, `*` and `+` mean optional, zero or more and one or 
 `[...]` is a character class and `-` is set difference.
 
 Lexical grammar. Files are UTF-8. Tokenization takes the longest match; a keyword wins over an identifier of the same
-length, so `C_` and `::` are one token each and `8px` is a `Dimension`. Whitespace and comments separate tokens and
-are otherwise ignored by the parser, but kept in the lossless syntax tree. A reserved word cannot be used as an
+length, so `C_` and `::` are one token each and `8px` is a `Dimension`. Whitespace, line comments and block comments
+separate tokens and are otherwise ignored by the parser, but kept in the lossless syntax tree. Documentation comments
+and file comments are tokens of the syntactic grammar (see Comments). A reserved word cannot be used as an
 identifier.
 
 ```ebnf
 Whitespace     ::= ( ' ' | '\t' | '\r' | '\n' )+
-LineComment    ::= '//' [^\n]*
+LineComment    ::= '//' ( [^/!\n] [^\n]* | '//' [^\n]* )?     /* ignored, also with four or more slashes */
+DocComment     ::= '///' ( [^/\n] [^\n]* )?                    /* documents the next declaration */
+FileComment    ::= '//!' [^\n]*                                /* copied into the generated files */
 BlockComment   ::= '/*' ( [^*] | '*'+ [^*/] )* '*'+ '/'      /* does not nest */
 
 Keyword        ::= 'using' | 'component' | 'layout' | 'namespace' | 'translation_context' | 'true' | 'false'
@@ -144,15 +152,15 @@ FourCCChar     ::= [#x20-#x7E] - ( "'" | '\\' )
 Syntactic grammar:
 
 ```ebnf
-Document       ::= UsingDecl+ FileOption* Component+
+Document       ::= FileComment* UsingDecl+ FileOption* Component+
 UsingDecl      ::= 'using' Ident Integer ';'
 FileOption     ::= 'namespace' QualifiedName ';'
                  | 'translation_context' String ';'
 QualifiedName  ::= NamePart ( '::' NamePart )*                  /* no leading '::' */
 NamePart       ::= Ident | TypeIdent
 
-Component      ::= 'component' TypeIdent ':' TypeIdent Body
-Object         ::= TypeIdent Ident? Body
+Component      ::= DocComment* 'component' TypeIdent ':' TypeIdent Body
+Object         ::= DocComment* TypeIdent Ident? Body
 Body           ::= '{' Member* '}'
 Member         ::= Property | LayoutBlock | Object
 Property       ::= Ident ':' Value ';'
@@ -171,7 +179,8 @@ Properties of the grammar:
 
 - It is LALR(1); a transcription for a parser generator builds without conflicts and accepts the example above.
 - A hand-written recursive-descent parser needs one token of lookahead everywhere but one place. A `Member` starts
-  with `Ident`, `'layout'` or `TypeIdent`, so the case of the first letter separates properties from objects. A `Value`
+  with `Ident`, `'layout'`, `DocComment` or `TypeIdent`, so the case of the first letter separates properties from
+  objects. A `Value`
   that starts with `Ident` needs a second token: it is a `Call` if `'('` follows and `Symbols` otherwise (or the two
   rules are left-factored).
 - Statements end with `;`. Line breaks carry no meaning, which keeps multi-line values unambiguous and lets the parser
@@ -231,6 +240,23 @@ add a schema for its own views and select it with an additional `using` declarat
 - `xgettext` does not understand `.ngui` files. `ngui_uic extract` writes a `.pot` file instead, including contexts,
   source references and translator comments.
 
+### Comments
+
+- `//` line comments and `/* */` block comments are for readers of the `.ngui` file. They never reach the generated
+  code; the formatter keeps them. `////` (four or more slashes) and `/** */` are ordinary comments too.
+- `//!` lines before the first `using` are file comments. They are copied in order, as `//` comments, directly
+  below the banner of the generated header and source file. Typical content is copyright and SPDX lines.
+- `///` lines directly before a `component` or a named object are documentation comments. They become `///`
+  Doxygen comments on the generated type or member, so the documentation appears in the API reference and in
+  editors. Doxygen commands such as `@brief` or `\see` pass through unchanged.
+- A documentation comment before an unnamed object is an error, because nothing is declared for it. In any other
+  position `///` and `//!` are syntax errors, so a misplaced comment cannot vanish silently.
+- The text after the marker is copied verbatim, minus one leading space. A line that ends in a backslash is an
+  error, because in C++ it would continue the comment onto the next generated line.
+- Apart from file comments, the generated source file carries no comments from the `.ngui` file. `setup()` is not
+  meant to be read; what a reader needs belongs to the declarations in the header.
+- Translator comments remain ordinary `//` comments that start with `TRANSLATORS:` (see Translations).
+
 ### Generated code
 
 - One `.ngui` file produces one header and one source file in the build tree. Generated files start with a "generated
@@ -249,6 +275,8 @@ Illustrative header for the example (the C++ API names are subject to the schema
 
 ```cpp
 // find_dialog.ngui.hpp - generated by ngui_uic, do not edit
+// Copyright 2026, Example Authors.
+// SPDX-License-Identifier: MIT
 #pragma once
 
 #include <libngui/widgets/button.hpp>
@@ -258,7 +286,9 @@ Illustrative header for the example (the C++ API names are subject to the schema
 
 namespace myapp::ui {
 
+/// The dialog behind Edit > Find.
 struct FindDialog {
+    /// The text to search for.
     ngui::widgets::TextField* find_edit = nullptr;
     ngui::widgets::CheckBox* case_check = nullptr;
     ngui::widgets::Button* ok_button = nullptr;
@@ -304,7 +334,9 @@ a test schema.
 ### License of the output
 
 The code templates of `ngui_uic` are licensed MIT-0. Generated files therefore carry no license obligation, and
-applications may use them under any terms. The compiler itself is MIT like the rest of NewGUI.
+applications may use them under any terms. The compiler itself is MIT like the rest of NewGUI. File comments let a
+project put its own copyright and SPDX lines into the generated files, so license tools see the same terms as for
+the `.ngui` source.
 
 ## Consequences
 
@@ -315,6 +347,8 @@ applications may use them under any terms. The compiler itself is MIT like the r
 - The vocabulary matches NewGUI exactly: symbolic spacing, messages, names, color roles. No foreign semantics have to
   be emulated.
 - Errors in user interfaces are found at build time with precise diagnostics instead of at run time.
+- Generated types and members carry the documentation written in the `.ngui` file, so they appear in the API
+  reference and in editors like hand-written code.
 - The lossless syntax tree and the canonical format prepare a preview, a language server and a visual editor without
   committing to them now.
 - Everything stays MIT, and applications get output without obligations.
@@ -332,6 +366,7 @@ applications may use them under any terms. The compiler itself is MIT like the r
 
 **Neutral:**
 
+- Documentation comments are copied verbatim; `ngui_uic` does not check their Doxygen syntax.
 - `layout::builder` remains the C++ API and the target of the generated code. Hand-written user interfaces stay
   possible and supported.
 - The language version (`using ngui 1;`) and the library version evolve independently.

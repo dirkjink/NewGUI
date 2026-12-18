@@ -5,15 +5,15 @@
 // Mechanical transcription of the EBNF in ADR-143 for verification with lark (LALR(1)).
 // Priorities emulate the "longest match, keyword wins" tokenization rule of the ADR.
 
-start: using_decl+ file_option* component+
+start: FILE_COMMENT* using_decl+ file_option* component+
 using_decl: "using" IDENT INTEGER ";"
 file_option: "namespace" qualified_name ";"
            | "translation_context" STRING ";"
 qualified_name: name_part ("::" name_part)*
 ?name_part: IDENT | TYPE_IDENT
 
-component: "component" TYPE_IDENT ":" TYPE_IDENT body
-object: TYPE_IDENT IDENT? body
+component: DOC_COMMENT* "component" TYPE_IDENT ":" TYPE_IDENT body
+object: DOC_COMMENT* TYPE_IDENT IDENT? body
 body: "{" member* "}"
 ?member: property | layout_block | object
 property: IDENT ":" value ";"
@@ -40,6 +40,8 @@ FLOAT.3: /-?(0|[1-9][0-9]*)\.[0-9]+/
 INTEGER.2: /-?(0|[1-9][0-9]*)/
 FOURCC: /'(?:(?![\\'])[ -~]){4}'/
 
+DOC_COMMENT.2: /\/\/\/(?!\/)[^\n]*/
+FILE_COMMENT.2: /\/\/![^\n]*/
 LINE_COMMENT: /\/\/[^\n]*/
 BLOCK_COMMENT: /\/\*([^*]|\*+[^*\/])*\*+\//
 %import common.WS

@@ -72,6 +72,23 @@ translation_context "Main";
 namespace myapp;
 component Main : Window {}
 """,
+    "file and documentation comments": """
+//! Copyright 2026, Example Authors.
+//! SPDX-License-Identifier: MIT
+// an ordinary comment between file comments and the first using
+using ngui 1;
+//// four slashes: an ordinary comment
+/** an ordinary block comment */
+/// First line of the documentation.
+///
+/// @brief Paragraph after an empty documentation line.
+component Main : Window {
+  /// Documents the member query.
+  TextField query {}
+}
+""",
+    "ordinary comments where no declaration follows":
+        "using ngui 1;\ncomponent W : Window { title: 1; //// four slashes\n /** block */ }",
     "empty bodies and empty lists": """
 using ngui 1;
 component E : Window { VGroup { Glue {} } items: []; size: size(); }
@@ -97,6 +114,11 @@ INVALID = {
     "namespace as string": 'using ngui 1;\nnamespace "myapp";\ncomponent W : Window {}',
     "namespace after component": "using ngui 1;\ncomponent W : Window {}\nnamespace myapp;",
     "namespace as property name": "using ngui 1;\ncomponent W : Window { namespace: 1; }",
+    "documentation comment before a property": "using ngui 1;\ncomponent W : Window { /// doc\n title: 1; }",
+    "documentation comment before using": "/// doc\nusing ngui 1;\ncomponent W : Window {}",
+    "file comment after using": "using ngui 1;\n//! late\ncomponent W : Window {}",
+    "documentation comment before layout block": "using ngui 1;\ncomponent W : Window { Label { /// doc\n layout { row: 0; } } }",
+    "documentation comment at end of body": "using ngui 1;\ncomponent W : Window { Label {} /// dangling\n}",
     "layout block with child": "using ngui 1;\ncomponent W : Window { Label { layout { Glue {} } } }",
 }
 
