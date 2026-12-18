@@ -232,7 +232,8 @@ std::expected<void, Error> IconUtils::get_type_icon(const MimeType& type,
 }
 
 std::expected<void, Error> IconUtils::get_file_icon(
-    const std::filesystem::path& file, Bitmap& result) {
+    const std::filesystem::path& path, Bitmap& result) {
+  const std::filesystem::path& file = path;
   std::error_code error;
   const std::filesystem::file_status link =
       std::filesystem::symlink_status(file, error);

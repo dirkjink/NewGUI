@@ -51,8 +51,8 @@ std::uint64_t touch_glyph_run(const Op& op) {
   for (const std::uint32_t cluster : op.clusters()) {
     sum += cluster;
   }
-  for (const char8_t c : op.text()) {
-    sum += c;
+  for (const char c : op.text()) {
+    sum += static_cast<unsigned char>(c);
   }
   return sum;
 }
