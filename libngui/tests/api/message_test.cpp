@@ -379,6 +379,31 @@ TEST(MessageTest, ToStringListsTheFields) {
             "}\n");
 }
 
+TEST(MessageTest, ToStringEscapesStrings) {
+  // What is tested: to_string() of a message with the strings
+  // say "hi"\, two\nlines, tab\there, a bell \x07 and "Grüße".
+  // Success criteria: Each in double quotes, with \", \\, \n, \t and
+  // \x07 escaped; the UTF-8 of "Grüße" as it is.
+  // Why it matters: A message monitor or a log shows to_string(); a quote
+  // or a line break in a value made it look like the end of the item or
+  // of the field.
+  //
+  // Given
+  Message message(four_char_code("ABCD"));
+  (void)message.add_string("s", R"(say "hi"\)");
+  (void)message.add_string("s", "two\nlines");
+  (void)message.add_string("s", "tab\there");
+  (void)message.add_string("s", "a bell \x07");
+  (void)message.add_string("s", "Grüße");
+
+  // When / Then
+  EXPECT_EQ(message.to_string(),
+            "BMessage('ABCD') {\n"
+            "  s 'CSTR': \"say \\\"hi\\\"\\\\\" \"two\\nlines\" "
+            "\"tab\\there\" \"a bell \\x07\" \"Grüße\"\n"
+            "}\n");
+}
+
 // Every method of one type family on a field "f" with two items, \a first
 // and \a second, next to a field "raw" of raw data.
 #define CHECK_FAMILY(Name, first, second)                                    \

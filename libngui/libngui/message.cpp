@@ -222,6 +222,41 @@ void append_nested_text(std::string& text, const Message& message) {
 }
 
 // Appends the text of the item value \a value to \a text (to_string()).
+// \a value in double quotes, as C writes a string: a quote, a backslash and
+// the control characters escaped, so that a value with a quote or a line
+// break cannot be taken for the next item or field. UTF-8 stays as it is.
+void append_quoted_text(std::string& text, std::string_view value) {
+  text += " \"";
+  for (const char c : value) {
+    switch (c) {
+      case '"':
+        text += "\\\"";
+        break;
+      case '\\':
+        text += "\\\\";
+        break;
+      case '\n':
+        text += "\\n";
+        break;
+      case '\r':
+        text += "\\r";
+        break;
+      case '\t':
+        text += "\\t";
+        break;
+      default:
+        if (const auto byte = static_cast<unsigned char>(c);
+            byte < 0x20 || byte == 0x7f) {
+          text += std::format("\\x{:02x}", byte);
+        } else {
+          text += c;
+        }
+        break;
+    }
+  }
+  text += '"';
+}
+
 template <typename T>
 void append_value_text(std::string& text, const T& value) {
   if constexpr (std::is_same_v<T, bool>) {
@@ -233,7 +268,7 @@ void append_value_text(std::string& text, const T& value) {
   } else if constexpr (std::is_floating_point_v<T>) {
     text += std::format(" {:g}", static_cast<double>(value));
   } else if constexpr (std::is_same_v<T, std::string>) {
-    text += " \"" + value + "\"";
+    append_quoted_text(text, value);
   } else if constexpr (std::is_same_v<T, gfx::Point> ||
                        std::is_same_v<T, gfx::Rect> ||
                        std::is_same_v<T, gfx::Size> ||
