@@ -1835,13 +1835,13 @@ TEST(TextSkiaTest, ColorControlsMatchTheirSnapshots) {
           form.add_child(std::make_unique<widgets::ColorControl>(
               gfx::Point{5, 5}, widgets::ColorControlLayout::cells32x8, 8.0F,
               "color")));
-      control->set_value(gfx::Color::from_rgba8(200, 100, 50));
+      control->set_color(gfx::Color::from_rgba8(200, 100, 50));
       if (std::string_view(name) == "ColorRampsDisabled") {
         control->set_enabled(false);
       }
       if (std::string_view(name) == "ColorPalette") {
         control->set_palette_mode(true);
-        control->set_value(widgets::SystemPalette::color_for_index(35));
+        control->set_color(widgets::SystemPalette::color_for_index(35));
       }
       form.layout(false);
 

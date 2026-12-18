@@ -949,9 +949,8 @@ TEST(ListViewTest, TheScrollBarCoversAllItems) {
   list.make_focus(true);
   widgets::ScrollBar* bar = scroll.scroll_bar(layout::Orientation::vertical);
   ASSERT_NE(bar, nullptr);
-  float min = -1;
-  float max = -1;
-  bar->get_range(&min, &max);
+  const float min = bar->range().min;
+  const float max = bar->range().max;
   float small_step = -1;
   float large_step = -1;
   bar->get_steps(&small_step, &large_step);
@@ -1349,9 +1348,8 @@ TEST(ListViewTest, DisabledItemsAreDrawnFainter) {
   const auto brightness = [](const gfx::Color& color) {
     return color.r + color.g + color.b;
   };
-  float max_before = -1;
-  scroll.scroll_bar(layout::Orientation::vertical)
-      ->get_range(nullptr, &max_before);
+  const float max_before =
+      scroll.scroll_bar(layout::Orientation::vertical)->range().max;
 
   // When
   draw(look::Palette::get_default());
@@ -1361,9 +1359,8 @@ TEST(ListViewTest, DisabledItemsAreDrawnFainter) {
   const float dark_on = brightness(on.color);
   const float dark_off = brightness(off.color);
   (void)list.replace_item(1, std::make_unique<PlainItem>());
-  float max_after = -1;
-  scroll.scroll_bar(layout::Orientation::vertical)
-      ->get_range(nullptr, &max_after);
+  const float max_after =
+      scroll.scroll_bar(layout::Orientation::vertical)->range().max;
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -1888,8 +1885,7 @@ TEST(ListViewTest, AHorizontalBarCoversTheWidestItem) {
           true)));
   widgets::ScrollBar* bar = scroll.scroll_bar(layout::Orientation::horizontal);
   const auto range = [bar] {
-    float max = -1;
-    bar->get_range(nullptr, &max);
+    const float max = bar->range().max;
     return max;
   };
   list.set_resizing_mode(follow_all);

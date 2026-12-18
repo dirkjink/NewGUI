@@ -177,7 +177,7 @@ TEST(ColorControlTest, TheValueIsThePackedColor) {
   // What is tested: A color control outside a window: the color (200,
   // 100, 50) set as a gfx::Color, then the packed value of (1, 2, 3).
   // Success criteria: The value is red << 24 | green << 16 | blue << 8;
-  // value_as_color() gives the color back; the three text fields show the
+  // color() gives the color back; the three text fields show the
   // components; a low byte set in the value is cleared, as ColorWell does
   // (API consistency finding 72).
   // Why it matters: Haiku's BColorControl keeps the color in its int32
@@ -190,9 +190,9 @@ TEST(ColorControlTest, TheValueIsThePackedColor) {
                                 8.0F, "color");
 
   // When
-  control.set_value(gfx::Color::from_rgba8(200, 100, 50));
+  control.set_color(gfx::Color::from_rgba8(200, 100, 50));
   const std::int32_t packed = control.value();
-  const gfx::Color as_color = control.value_as_color();
+  const gfx::Color as_color = control.color();
   control.set_value(packed_color(1, 2, 3));
   std::vector<std::string> texts;
   for (const char* name : {"_red", "_green", "_blue"}) {
@@ -466,7 +466,7 @@ TEST(ColorControlTest, AssistiveTechnologyReadsAndSetsIt) {
   text::TextSystem::set_default(&text);
   widgets::ColorControl control({0, 0}, widgets::ColorControlLayout::cells32x8,
                                 8.0F, "color");
-  control.set_value(gfx::Color::from_rgba8(40, 80, 120));
+  control.set_color(gfx::Color::from_rgba8(40, 80, 120));
 
   // When
   accessibility::AccessibleInfo info;
@@ -678,7 +678,7 @@ TEST(ColorControlTest, AssistiveTechnologyFocusesAndRefusesBadDigits) {
   text::TextSystem::set_default(&text);
   widgets::ColorControl control({0, 0}, widgets::ColorControlLayout::cells32x8,
                                 8.0F, "color");
-  control.set_value(gfx::Color::from_rgba8(40, 80, 120));
+  control.set_color(gfx::Color::from_rgba8(40, 80, 120));
   Message letters;
   (void)letters.add_string("value", "#zz0000");
 

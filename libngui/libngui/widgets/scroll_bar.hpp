@@ -19,6 +19,7 @@
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/range.hpp>
 
 namespace ngui::widgets {
 
@@ -159,10 +160,10 @@ class LIBNGUI_EXPORT ScrollBar : public View {
   /// \param min The smallest value.
   /// \param max The largest value.
   void set_range(float min, float max);
-  /// The range; each pointer may be nullptr.
-  /// \param min Receives the smallest value; may be nullptr.
-  /// \param max Receives the largest value; may be nullptr.
-  void get_range(float* min, float* max) const;
+  /// The range (NewGUI, ADR-141: get_range() with two out-parameters
+  /// before, API consistency finding 78).
+  /// \return The smallest and the largest value.
+  [[nodiscard]] Range<float> range() const;
 
   /// The steps of an arrow and of a page, rounded.
   /// \param small_step The step of an arrow (and of the wheel), in logical

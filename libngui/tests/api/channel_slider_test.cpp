@@ -57,7 +57,7 @@ TEST(ChannelControlTest, EachChannelHasItsValueAndLimits) {
   // invalid_argument. All to 70 leaves channel 2 at 20. The control's value
   // is the current channel's (70 for channel 1); channel 3 is out_of_range.
   // Five channels add two at 0; 40 is beyond 32 (out_of_range). Labels
-  // belong to their channel only. get_limits() gives channel 0's.
+  // belong to their channel only. range() gives channel 0's.
   // Why it matters: Haiku's BChannelControl keeps independent values with
   // limits for each channel (a mixer's volumes).
   //
@@ -67,18 +67,16 @@ TEST(ChannelControlTest, EachChannelHasItsValueAndLimits) {
   widgets::ChannelSlider slider({0, 0, 200, 70}, "mix", "Mix", nullptr, 3);
 
   // When
-  std::int32_t minimum = -1;
-  std::int32_t maximum = -1;
-  (void)slider.get_limits_for(1, &minimum, &maximum);
+  const auto initial = slider.range_for(1);
   (void)slider.set_value_for(1, 50);
   const std::optional<std::int32_t> fifty = slider.value_for(1);
   (void)slider.set_value_for(1, 150);
   const std::optional<std::int32_t> kept = slider.value_for(1);
   (void)slider.set_value_for(2, 15);
-  const auto limited = slider.set_limits_for(2, 10, 20);
+  const auto limited = slider.set_range_for(2, 10, 20);
   (void)slider.set_value_for(2, 0);
   const std::optional<std::int32_t> clipped = slider.value_for(2);
-  const auto inverted = slider.set_limits_for(2, 30, 20);
+  const auto inverted = slider.set_range_for(2, 30, 20);
   (void)slider.set_all_value(70);
   std::array<std::int32_t, 3> all{};
   const std::int32_t read = slider.get_value(all, 0);
@@ -89,14 +87,11 @@ TEST(ChannelControlTest, EachChannelHasItsValueAndLimits) {
   const std::optional<std::int32_t> added = slider.value_for(4);
   const auto too_many = slider.set_channel_count(40);
   slider.set_limit_labels_for(4, "low", "high");
-  std::int32_t first_min = -1;
-  std::int32_t first_max = -1;
-  (void)slider.get_limits(&first_min, &first_max);
+  const auto first = slider.range();
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(minimum, 0);
-  EXPECT_EQ(maximum, 100);
+  EXPECT_EQ(initial, (widgets::Range<std::int32_t>{.min = 0, .max = 100}));
   EXPECT_EQ(fifty, 50);
   EXPECT_EQ(kept, 100);
   EXPECT_TRUE(limited.has_value());
@@ -114,10 +109,9 @@ TEST(ChannelControlTest, EachChannelHasItsValueAndLimits) {
   EXPECT_EQ(slider.min_limit_label_for(4), "low");
   EXPECT_EQ(slider.max_limit_label_for(4), "high");
   EXPECT_EQ(slider.min_limit_label_for(3), "");
-  EXPECT_EQ(first_min, 0);
-  EXPECT_EQ(first_max, 100);
+  EXPECT_EQ(first, (widgets::Range<std::int32_t>{.min = 0, .max = 100}));
   EXPECT_EQ(slider.max_channel_count(), 32);
-  EXPECT_FALSE(slider.supports_individual_limits());
+  EXPECT_FALSE(slider.supports_individual_ranges());
 }
 
 TEST(ChannelSliderTest, SizesAndOrientationFollowHaiku) {
@@ -350,7 +344,7 @@ TEST(ChannelSliderTest, TheWidestLimitsDoNotOverflow) {
   const float lane_zero = 20 + 6;
 
   // When
-  const auto limited = slider.set_limits(min, max);
+  const auto limited = slider.set_range(min, max);
   const float delta = slider.thumb_delta_for(0);
   slider.mouse_down({10.5F + 179, lane_zero});
   const std::optional<std::int32_t> at_right = slider.value_for(0);

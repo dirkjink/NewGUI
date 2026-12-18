@@ -799,15 +799,7 @@ void ScrollBar::set_range(float min, float max) {
   }
 }
 
-void ScrollBar::get_range(float* min, float* max) const {
-  if (min != nullptr) {
-    *min = min_;
-  }
-
-  if (max != nullptr) {
-    *max = max_;
-  }
-}
+Range<float> ScrollBar::range() const { return {.min = min_, .max = max_}; }
 
 void ScrollBar::set_steps(float small_step, float large_step) {
   // Under R5, steps can be set only after being attached to a window,
@@ -1311,15 +1303,13 @@ void ScrollBar::get_accessible_info(accessibility::AccessibleInfo* info) const {
     return;
   }
   info->role = accessibility::AccessibleRole::scroll_bar;
-  float minimum = 0;
-  float maximum = 0;
-  get_range(&minimum, &maximum);
+  const Range<float> limits = range();
   float small = 0;
   float large = 0;
   get_steps(&small, &large);
   info->numeric_value = value();
-  info->minimum = minimum;
-  info->maximum = maximum;
+  info->minimum = limits.min;
+  info->maximum = limits.max;
   info->step = small;
   info->actions |= accessibility::AccessibleAction::increment |
                    accessibility::AccessibleAction::decrement;

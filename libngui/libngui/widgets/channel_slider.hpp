@@ -41,48 +41,48 @@ namespace ngui::widgets {
 /// Sizes are pixel counts, one more than Haiku's. No archiving.
 class LIBNGUI_EXPORT ChannelSlider : public ChannelControl {
  public:
-  /// Sliders at \a area, vertical if it is higher than wide.
-  /// \param area Its frame, in the future parent's coordinates.
+  /// Sliders at \a frame, vertical if it is higher than wide.
+  /// \param frame Its frame, in the future parent's coordinates.
   /// \param name Its name, as find_view() and scripting look it up.
   /// \param label The label; empty for none.
-  /// \param model The message it sends when it is used; the control owns it.
+  /// \param message The message it sends when it is used; the control owns it.
   /// nullptr for none.
   /// \param channels The number of channels, each with limits 0 and 100 and
   /// value 0; from 0 to max_channel_count() (32), others are clamped.
-  /// \param resize_mode How it follows its parent's size (resizing_mode()).
+  /// \param resizing_mode How it follows its parent's size (resizing_mode()).
   /// \param flags What it asks of its window (flags()).
-  ChannelSlider(gfx::Rect area, std::string_view name, std::string_view label,
-                std::unique_ptr<Message> model, std::int32_t channels = 1,
-                ResizingMode resize_mode = follow_left_top,
+  ChannelSlider(gfx::Rect frame, std::string_view name, std::string_view label,
+                std::unique_ptr<Message> message, std::int32_t channels = 1,
+                ResizingMode resizing_mode = follow_left_top,
                 ViewFlags flags = ViewFlag::will_draw);
-  /// Sliders at \a area in \a orientation.
-  /// \param area Its frame, in the future parent's coordinates.
+  /// Sliders at \a frame in \a orientation.
+  /// \param frame Its frame, in the future parent's coordinates.
   /// \param name Its name, as find_view() and scripting look it up.
   /// \param label The label; empty for none.
-  /// \param model The message it sends when it is used; the control owns it.
+  /// \param message The message it sends when it is used; the control owns it.
   /// nullptr for none.
   /// \param orientation Horizontal or vertical sliders.
   /// \param channels The number of channels, each with limits 0 and 100 and
   /// value 0; from 0 to max_channel_count() (32), others are clamped.
-  /// \param resize_mode How it follows its parent's size (resizing_mode()).
+  /// \param resizing_mode How it follows its parent's size (resizing_mode()).
   /// \param flags What it asks of its window (flags()).
-  ChannelSlider(gfx::Rect area, std::string_view name, std::string_view label,
-                std::unique_ptr<Message> model, layout::Orientation orientation,
-                std::int32_t channels = 1,
-                ResizingMode resize_mode = follow_left_top,
+  ChannelSlider(gfx::Rect frame, std::string_view name, std::string_view label,
+                std::unique_ptr<Message> message,
+                layout::Orientation orientation, std::int32_t channels = 1,
+                ResizingMode resizing_mode = follow_left_top,
                 ViewFlags flags = ViewFlag::will_draw);
   /// Sliders for a layout.
   /// \param name Its name, as find_view() and scripting look it up.
   /// \param label The label; empty for none.
-  /// \param model The message it sends when it is used; the control owns it.
+  /// \param message The message it sends when it is used; the control owns it.
   /// nullptr for none.
   /// \param orientation Horizontal or vertical sliders.
   /// \param channels The number of channels, each with limits 0 and 100 and
   /// value 0; from 0 to max_channel_count() (32), others are clamped.
   /// \param flags What it asks of its window (flags()).
   ChannelSlider(std::string_view name, std::string_view label,
-                std::unique_ptr<Message> model, layout::Orientation orientation,
-                std::int32_t channels = 1,
+                std::unique_ptr<Message> message,
+                layout::Orientation orientation, std::int32_t channels = 1,
                 ViewFlags flags = ViewFlag::will_draw);
 
   /// Takes its parent's colors.
@@ -151,7 +151,7 @@ class LIBNGUI_EXPORT ChannelSlider : public ChannelControl {
   [[nodiscard]] std::int32_t max_channel_count() const override;
   /// false.
   /// \return Always false: all channels share their limits.
-  [[nodiscard]] bool supports_individual_limits() const override;
+  [[nodiscard]] bool supports_individual_ranges() const override;
 
   /// \a channel's groove and thumb in \a area (its thumb frame at the start of
   /// the groove).

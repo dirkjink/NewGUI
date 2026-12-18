@@ -576,11 +576,10 @@ TEST(ScrollViewTest, ScrollViewsWithOneBarOrNoneSetUpWhatTheyHave) {
                                   ViewFlags{}, true, true, BorderStyle::fancy);
 
   // When
-  float max = -1;
-  vertical->scroll_bar(layout::Orientation::vertical)->get_range(nullptr, &max);
-  float aware_max = -1;
-  horizontal->scroll_bar(layout::Orientation::horizontal)
-      ->get_range(nullptr, &aware_max);
+  const float max =
+      vertical->scroll_bar(layout::Orientation::vertical)->range().max;
+  const float aware_max =
+      horizontal->scroll_bar(layout::Orientation::horizontal)->range().max;
   (void)bare->set_target(layout_target());
   const gfx::Rect bare_target = bare->target()->frame();
   const auto highlighted = vertical->set_border_highlighted(true);

@@ -87,33 +87,33 @@ std::int32_t slider_channels(std::int32_t channels) {
 
 }  // namespace
 
-ChannelSlider::ChannelSlider(gfx::Rect area, std::string_view name,
+ChannelSlider::ChannelSlider(gfx::Rect frame, std::string_view name,
                              std::string_view label,
-                             std::unique_ptr<Message> model,
-                             std::int32_t channels, ResizingMode resize_mode,
+                             std::unique_ptr<Message> message,
+                             std::int32_t channels, ResizingMode resizing_mode,
                              ViewFlags flags)
-    : ChannelControl(area, name, label, std::move(model),
-                     slider_channels(channels), resize_mode, flags) {
+    : ChannelControl(frame, name, label, std::move(message),
+                     slider_channels(channels), resizing_mode, flags) {
   init_data();
 }
 
-ChannelSlider::ChannelSlider(gfx::Rect area, std::string_view name,
+ChannelSlider::ChannelSlider(gfx::Rect frame, std::string_view name,
                              std::string_view label,
-                             std::unique_ptr<Message> model,
+                             std::unique_ptr<Message> message,
                              layout::Orientation orientation,
-                             std::int32_t channels, ResizingMode resize_mode,
+                             std::int32_t channels, ResizingMode resizing_mode,
                              ViewFlags flags)
-    : ChannelControl(area, name, label, std::move(model),
-                     slider_channels(channels), resize_mode, flags) {
+    : ChannelControl(frame, name, label, std::move(message),
+                     slider_channels(channels), resizing_mode, flags) {
   init_data();
   set_orientation(orientation);
 }
 
 ChannelSlider::ChannelSlider(std::string_view name, std::string_view label,
-                             std::unique_ptr<Message> model,
+                             std::unique_ptr<Message> message,
                              layout::Orientation orientation,
                              std::int32_t channels, ViewFlags flags)
-    : ChannelControl(name, label, std::move(model), slider_channels(channels),
+    : ChannelControl(name, label, std::move(message), slider_channels(channels),
                      flags) {
   init_data();
   set_orientation(orientation);
@@ -361,7 +361,7 @@ std::int32_t ChannelSlider::max_channel_count() const {
   return static_cast<std::int32_t>(max_channels);
 }
 
-bool ChannelSlider::supports_individual_limits() const { return false; }
+bool ChannelSlider::supports_individual_ranges() const { return false; }
 
 void ChannelSlider::draw_channel(look::DrawContext& context,
                                  std::int32_t channel, gfx::Rect area,

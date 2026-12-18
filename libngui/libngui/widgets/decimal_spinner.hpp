@@ -17,6 +17,7 @@
 #include <libngui/export.hpp>
 #include <libngui/locale/number_format.hpp>
 #include <libngui/widgets/abstract_spinner.hpp>
+#include <libngui/widgets/range.hpp>
 
 namespace ngui::widgets {
 
@@ -107,10 +108,10 @@ class LIBNGUI_EXPORT DecimalSpinner : public AbstractSpinner {
   /// Sets it; the value is clipped to the range.
   /// \param max The new upper limit.
   virtual void set_max_value(double max);
-  /// Both limits.
-  /// \param min Receives the lower limit; may be nullptr.
-  /// \param max Receives the upper limit; may be nullptr.
-  void range(double* min, double* max) const;
+  /// Both limits (NewGUI, ADR-141: two out-parameters before, API
+  /// consistency finding 78).
+  /// \return The lower and the upper limit.
+  [[nodiscard]] Range<double> range() const;
   /// Sets both limits; a minimum above the maximum or NaN is a programming
   /// error, asserted and ignored (ADR-141).
   /// \param min The new lower limit.

@@ -93,12 +93,13 @@ class LIBNGUI_EXPORT ColorControl : public Control {
   /// \param value The color packed as Haiku's: `0xRRGGBB00`; the low byte is
   /// cleared, as ColorWell does (NewGUI: Haiku stored it).
   void set_value(std::int32_t value) override;
-  /// \a color, its components rounded to 8 bits.
+  /// \a color, its components rounded to 8 bits (NewGUI: set_value(Color)
+  /// before, now named as ColorWell's; API consistency finding 78).
   /// \param color The new color; its alpha is ignored.
-  void set_value(const gfx::Color& color);
-  /// The value as a color, opaque.
+  void set_color(const gfx::Color& color);
+  /// The value as a color, opaque (NewGUI: value_as_color() before).
   /// \return The color of the value, with alpha 1.
-  [[nodiscard]] gfx::Color value_as_color() const;
+  [[nodiscard]] gfx::Color color() const;
 
   /// Also the text fields; disabled, the ramps are dimmed.
   /// \param enabled true to enable it, false to disable it.

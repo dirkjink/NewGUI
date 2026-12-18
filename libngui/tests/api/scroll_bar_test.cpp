@@ -336,7 +336,7 @@ TEST(ScrollBarTest, TheValueStaysWithinTheRange) {
   //   set_value() to 42.4, 150, -5 and NaN; set_range() to 50 .. 20, to
   //   ranges with NaN or an infinity, to 10 .. 60 with the value inside
   //   and to 70 .. 80 with the value below; the same range again;
-  //   get_range() with one place only. Bars made from minus to plus
+  //   range() after it. Bars made from minus to plus
   //   infinity (then set to infinity), from 50 to 20 and from 10.4 to 59.6.
   // Success criteria: Values are rounded (42) and kept within the range
   //   (100, 0); NaN is ignored. A range with the minimum above the maximum,
@@ -356,9 +356,8 @@ TEST(ScrollBarTest, TheValueStaysWithinTheRange) {
   constexpr float infinity = std::numeric_limits<float>::infinity();
   constexpr float nan = std::numeric_limits<float>::quiet_NaN();
   const auto range = [&bar] {
-    float min = -1;
-    float max = -1;
-    bar.get_range(&min, &max);
+    const float min = bar.range().min;
+    const float max = bar.range().max;
     return std::pair{min, max};
   };
 
@@ -389,30 +388,24 @@ TEST(ScrollBarTest, TheValueStaysWithinTheRange) {
   const float kept = bar.value();
   bar.set_range(70.0F, 80.0F);
   const float raised = bar.value();
-  float only_max = -1;
-  bar.get_range(nullptr, &only_max);
-  float only_min = -1;
-  bar.get_range(&only_min, nullptr);
+  const widgets::Range<float> raised_range = bar.range();
   widgets::ScrollBar unbounded({0, 0, 15, 200}, "unbounded", nullptr, -infinity,
                                infinity, layout::Orientation::vertical);
   unbounded.set_value(infinity);
   const float infinite = unbounded.value();
   const auto unbounded_range = [&unbounded] {
-    float min = -1;
-    float max = -1;
-    unbounded.get_range(&min, &max);
+    const float min = unbounded.range().min;
+    const float max = unbounded.range().max;
     return std::pair{min, max};
   }();
   const widgets::ScrollBar reversed("reversed", nullptr, 50.0F, 20.0F,
                                     layout::Orientation::vertical);
-  float reversed_min = -1;
-  float reversed_max = -1;
-  reversed.get_range(&reversed_min, &reversed_max);
+  const float reversed_min = reversed.range().min;
+  const float reversed_max = reversed.range().max;
   const widgets::ScrollBar fractional("fractional", nullptr, 10.4F, 59.6F,
                                       layout::Orientation::vertical);
-  float fractional_min = -1;
-  float fractional_max = -1;
-  fractional.get_range(&fractional_min, &fractional_max);
+  const float fractional_min = fractional.range().min;
+  const float fractional_max = fractional.range().max;
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -428,8 +421,7 @@ TEST(ScrollBarTest, TheValueStaysWithinTheRange) {
   EXPECT_EQ(same, (std::pair{10.0F, 60.0F}));
   EXPECT_EQ(kept, 30);
   EXPECT_EQ(raised, 70);
-  EXPECT_EQ(only_max, 80);
-  EXPECT_EQ(only_min, 70);
+  EXPECT_EQ(raised_range, (widgets::Range<float>{.min = 70, .max = 80}));
   EXPECT_EQ(infinite, 0);
   EXPECT_EQ(unbounded_range, (std::pair{0.0F, 0.0F}));
   EXPECT_EQ(reversed_min, 0);

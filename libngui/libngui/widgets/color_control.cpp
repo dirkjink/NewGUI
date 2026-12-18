@@ -389,13 +389,11 @@ void ColorControl::set_value(std::int32_t value) {
   blue_text_->set_text(std::to_string(c2[2]));
 }
 
-void ColorControl::set_value(const gfx::Color& color) {
+void ColorControl::set_color(const gfx::Color& color) {
   set_value(to_value(to_rgb(color)));
 }
 
-gfx::Color ColorControl::value_as_color() const {
-  return to_color(from_value(value()));
-}
+gfx::Color ColorControl::color() const { return to_color(from_value(value())); }
 
 void ColorControl::set_enabled(bool enabled) {
   Control::set_enabled(enabled);
@@ -421,7 +419,7 @@ void ColorControl::message_received(Message* message) {
     const std::vector<FieldInfo> colors = message->fields(TypeCode::color);
     if (!colors.empty()) {
       if (const auto color = message->find_color(colors.front().name)) {
-        set_value(*color);
+        set_color(*color);
         (void)invoke(message);
       }
     }

@@ -420,14 +420,8 @@ float Slider::position() const {
   return distance(min_value_, value()) / range;
 }
 
-void Slider::get_limits(std::int32_t* minimum, std::int32_t* maximum) const {
-  if (minimum != nullptr) {
-    *minimum = min_value_;
-  }
-
-  if (maximum != nullptr) {
-    *maximum = max_value_;
-  }
+Range<std::int32_t> Slider::range() const {
+  return {.min = min_value_, .max = max_value_};
 }
 
 // #pragma mark - drawing
@@ -911,11 +905,11 @@ void Slider::set_bar_thickness(float thickness) {
   }
 }
 
-void Slider::set_limits(std::int32_t minimum, std::int32_t maximum) {
+void Slider::set_range(std::int32_t minimum, std::int32_t maximum) {
   // NewGUI: reversed limits are a programming error and change nothing
   // (ADR-141, API consistency finding 46); Haiku ignored them silently
   assert(minimum <= maximum &&
-         "set_limits() with the minimum above the maximum");
+         "set_range() with the minimum above the maximum");
   if (minimum > maximum) {
     return;
   }
@@ -1182,12 +1176,10 @@ void Slider::get_accessible_info(accessibility::AccessibleInfo* info) const {
     return;
   }
   info->role = accessibility::AccessibleRole::slider;
-  std::int32_t minimum = 0;
-  std::int32_t maximum = 0;
-  get_limits(&minimum, &maximum);
+  const Range<std::int32_t> limits = range();
   info->numeric_value = value();
-  info->minimum = minimum;
-  info->maximum = maximum;
+  info->minimum = limits.min;
+  info->maximum = limits.max;
   info->step = key_increment_value();
   info->value = update_text();
   info->actions.clear(accessibility::AccessibleAction::click);

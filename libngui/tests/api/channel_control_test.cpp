@@ -63,22 +63,20 @@ constexpr std::uint32_t msg_sync = four_char_code("SYNC");
 TEST(ChannelControlTest, ChannelsAndLimitsOutOfRangeAreRefused) {
   // What is tested: Sliders of three channels: set_channel_count(-1);
   //   value_for(-1); get_value() from channel -1 and from 2; set_value()
-  //   from 3 and -1; set_limits_for() from 5, from 1 for three channels,
-  //   for channel 1 below its value; get_limits_for() without a place for
-  //   the minimum,
-  //   from -1, from 1 for three; set_limits() 50 to 10, then 20 to 60 for
-  //   the values 5, 70, 70; set_value() 150 and again, on the current
-  //   channel 2 at 55; one channel while
-  //   the current is 2; no channels; limit labels for channels 1 and 2.
+  //   from 3 and -1; set_range_for() from 5, from 1 for three channels,
+  //   for channel 1 below its value; range_for() of channel 1 and of
+  //   channel 3, and from -1 and from 1 for three; set_range() 50 to 10, then
+  //   20 to 60 for the values 5, 70, 70; set_value() 150 and again, on the
+  //   current channel 2 at 55; one channel while the current is 2; no channels;
+  //   limit labels for channels 1 and 2.
   // Success criteria: Counts and channels out of range are out_of_range,
-  //   a minimum above the maximum invalid_argument; a missing place is
-  //   skipped as by Slider::get_limits() (API consistency finding 59);
-  //   values beyond the channels are not read or written (no value for
-  //   channel -1, API consistency finding 58; 0 and 1 read). Limits move values
-  //   into them, up and down. The control's value is clipped to the current
-  //   channel's maximum; with one channel the current channel becomes 0;
-  //   without channels set_value() does nothing. Labels go to channels 1 and 2
-  //   only.
+  //   a minimum above the maximum invalid_argument; channel 1's range is
+  //   0 to 12 (API consistency finding 78); values beyond the channels are not
+  //   read or written (no value for channel -1, API consistency finding 58; 0
+  //   and 1 read). Limits move values into them, up and down. The control's
+  //   value is clipped to the current channel's maximum; with one channel the
+  //   current channel becomes 0; without channels set_value() does nothing.
+  //   Labels go to channels 1 and 2 only.
   // Why it matters: Haiku's BChannelControl is driven by mixer code with
   //   varying channel counts; out-of-range calls must neither crash nor
   //   touch other channels.
@@ -93,7 +91,6 @@ TEST(ChannelControlTest, ChannelsAndLimitsOutOfRangeAreRefused) {
   const std::array<std::int32_t, 3> maxima{20, 20, 20};
   std::array<std::int32_t, 3> read_min{-7, -7, -7};
   std::array<std::int32_t, 3> read_max{-7, -7, -7};
-  std::int32_t maximum = -1;
 
   // When
   const auto negative = slider.set_channel_count(-1);
@@ -102,20 +99,21 @@ TEST(ChannelControlTest, ChannelsAndLimitsOutOfRangeAreRefused) {
   const std::int32_t from_last = slider.get_value(read, 2);
   const auto beyond = slider.set_value(3, one);
   const auto before = slider.set_value(-1, one);
-  const auto limits_beyond = slider.set_limits_for(5, minima, maxima);
-  const auto limits_from_one = slider.set_limits_for(1, minima, maxima);
+  const auto limits_beyond = slider.set_range_for(5, minima, maxima);
+  const auto limits_from_one = slider.set_range_for(1, minima, maxima);
   const std::optional<std::int32_t> raised = slider.value_for(2);
   (void)slider.set_value_for(1, 15);
-  (void)slider.set_limits_for(1, 0, 12);
+  (void)slider.set_range_for(1, 0, 12);
   const std::optional<std::int32_t> lowered = slider.value_for(1);
-  const auto no_place = slider.get_limits_for(0, nullptr, &maximum);
-  const auto read_negative = slider.get_limits_for(-1, read_min, read_max);
-  const auto read_from_one = slider.get_limits_for(1, read_min, read_max);
-  const auto inverted = slider.set_limits(50, 10);
-  (void)slider.set_limits(0, 100);
+  const auto channel_one = slider.range_for(1);
+  const auto no_channel = slider.range_for(3);
+  const auto read_negative = slider.range_for(-1, read_min, read_max);
+  const auto read_from_one = slider.range_for(1, read_min, read_max);
+  const auto inverted = slider.set_range(50, 10);
+  (void)slider.set_range(0, 100);
   (void)slider.set_all_value(70);
   (void)slider.set_value_for(0, 5);
-  (void)slider.set_limits(20, 60);
+  (void)slider.set_range(20, 60);
   std::array<std::int32_t, 3> limited{};
   (void)slider.get_value(limited, 0);
   (void)slider.set_value_for(2, 55);
@@ -145,7 +143,9 @@ TEST(ChannelControlTest, ChannelsAndLimitsOutOfRangeAreRefused) {
   EXPECT_TRUE(limits_from_one.has_value());
   EXPECT_EQ(raised, 10);
   EXPECT_EQ(lowered, 12);
-  EXPECT_TRUE(no_place.has_value());
+  EXPECT_EQ(channel_one, (widgets::Range<std::int32_t>{.min = 0, .max = 12}));
+  ASSERT_FALSE(no_channel.has_value());
+  EXPECT_EQ(no_channel.error().code, ErrorCode::out_of_range);
   EXPECT_EQ(read_negative.error().code, ErrorCode::out_of_range);
   EXPECT_TRUE(read_from_one.has_value());
   EXPECT_EQ(read_min, (std::array<std::int32_t, 3>{0, 10, -7}));
@@ -164,8 +164,8 @@ TEST(ChannelControlTest, ChannelsAndLimitsOutOfRangeAreRefused) {
 // What the inbox below received; shared with the test thread.
 TEST(ChannelControlTest, NewLimitsMoveTheControlsValue) {
   // What is tested: A slider of three channels at 50, current channel 1;
-  //   set_limits() 0 to 30; set_limits_for() channel 1 to 40 to 60; then
-  //   set_limits_for() from channel 0 with the pairs 0 to 10 and 20 to 5.
+  //   set_range() 0 to 30; set_range_for() channel 1 to 40 to 60; then
+  //   set_range_for() from channel 0 with the pairs 0 to 10 and 20 to 5.
   // Success criteria: value() follows the clamped current channel: 30,
   //   then 40. The pair with the inverted second limits is refused as a
   //   whole: channel 0 keeps its limits 0 to 30.
@@ -181,16 +181,14 @@ TEST(ChannelControlTest, NewLimitsMoveTheControlsValue) {
   (void)slider.set_current_channel(1);
   const std::array<std::int32_t, 2> minima{0, 20};
   const std::array<std::int32_t, 2> maxima{10, 5};
-  std::int32_t first_min = -1;
-  std::int32_t first_max = -1;
 
   // When
-  (void)slider.set_limits(0, 30);
+  (void)slider.set_range(0, 30);
   const std::int32_t lowered = slider.value();
-  (void)slider.set_limits_for(1, 40, 60);
+  (void)slider.set_range_for(1, 40, 60);
   const std::int32_t raised = slider.value();
-  const auto refused = slider.set_limits_for(0, minima, maxima);
-  (void)slider.get_limits_for(0, &first_min, &first_max);
+  const auto refused = slider.set_range_for(0, minima, maxima);
+  const auto first = slider.range_for(0);
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -198,8 +196,7 @@ TEST(ChannelControlTest, NewLimitsMoveTheControlsValue) {
   EXPECT_EQ(raised, 40);
   ASSERT_FALSE(refused.has_value());
   EXPECT_EQ(refused.error().code, ErrorCode::invalid_argument);
-  EXPECT_EQ(first_min, 0);
-  EXPECT_EQ(first_max, 30);
+  EXPECT_EQ(first, (widgets::Range<std::int32_t>{.min = 0, .max = 30}));
 }
 
 struct Received {
@@ -403,7 +400,7 @@ TEST(ChannelSliderTest, VerticalAndTinySlidersFollowTheMouse) {
   text::TextSystem::set_default(&text);
   widgets::ChannelSlider tall({0, 0, 70, 200}, "tall", "Mix", nullptr, 3);
   widgets::ChannelSlider tiny({0, 0, 10, 10}, "tiny", "", nullptr, 1);
-  (void)tiny.set_limits(5, 10);
+  (void)tiny.set_range(5, 10);
   (void)tiny.set_value_for(0, 8);
   const gfx::Rect thumb = tall.thumb_frame_for(1);
   const float range = tall.thumb_range_for(1);

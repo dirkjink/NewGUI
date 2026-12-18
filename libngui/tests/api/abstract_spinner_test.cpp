@@ -1041,8 +1041,8 @@ TEST(AbstractSpinnerTest, AssistiveTechnologySeesOneNode) {
 }
 
 TEST(DecimalSpinnerTest, RangeStepEnablingAndAccessibleInfo) {
-  // What is tested: A layouted decimal spinner (0 to 100 at 0): range() with
-  //   and without pointers; decrement() at 0 and after set_value(3) (an
+  // What is tested: A layouted decimal spinner (0 to 100 at 0): range();
+  //   decrement() at 0 and after set_value(3) (an
   //   int); precision 2 set again; disabled twice and enabled at 100; its
   //   accessible info at 2.5 with step 0.5; get_accessible_info(nullptr).
   // Success criteria: range() gives 0 and 100; decrement stays at 0, from 3
@@ -1059,10 +1059,7 @@ TEST(DecimalSpinnerTest, RangeStepEnablingAndAccessibleInfo) {
   widgets::DecimalSpinner spinner("zoom", "Zoom:", nullptr);
 
   // When
-  double min = -1;
-  double max = -1;
-  spinner.range(&min, &max);
-  spinner.range(nullptr, nullptr);
+  const widgets::Range<double> range = spinner.range();
   spinner.decrement();
   const double at_zero = spinner.value();
   spinner.set_value(3);
@@ -1085,8 +1082,8 @@ TEST(DecimalSpinnerTest, RangeStepEnablingAndAccessibleInfo) {
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_DOUBLE_EQ(min, 0);
-  EXPECT_DOUBLE_EQ(max, 100);
+  EXPECT_DOUBLE_EQ(range.min, 0);
+  EXPECT_DOUBLE_EQ(range.max, 100);
   EXPECT_DOUBLE_EQ(spinner.min_value(), 0);
   EXPECT_DOUBLE_EQ(spinner.max_value(), 100);
   EXPECT_DOUBLE_EQ(at_zero, 0);
@@ -1104,8 +1101,8 @@ TEST(DecimalSpinnerTest, RangeStepEnablingAndAccessibleInfo) {
 }
 
 TEST(SpinnerTest, RangeAndEnablingKeepTheButtonsInStep) {
-  // What is tested: A layouted spinner (-3 to 3 at 0): range() with and
-  //   without pointers; disabled twice; enabled at 3; enabled again.
+  // What is tested: A layouted spinner (-3 to 3 at 0): range(); disabled
+  //   twice; enabled at 3; enabled again.
   // Success criteria: range() gives -3 and 3. Disabled, both buttons are
   //   off; enabled at 3 only the decrement button is on.
   // Why it matters: Haiku's BSpinner::SetEnabled() keeps the buttons in
@@ -1118,10 +1115,7 @@ TEST(SpinnerTest, RangeAndEnablingKeepTheButtonsInStep) {
   spinner.set_range(-3, 3);
 
   // When
-  std::int32_t min = 0;
-  std::int32_t max = 0;
-  spinner.range(&min, &max);
-  spinner.range(nullptr, nullptr);
+  const widgets::Range<std::int32_t> range = spinner.range();
   spinner.set_enabled(false);
   spinner.set_enabled(false);
   const bool up_off = spinner.is_increment_enabled();
@@ -1134,8 +1128,7 @@ TEST(SpinnerTest, RangeAndEnablingKeepTheButtonsInStep) {
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(min, -3);
-  EXPECT_EQ(max, 3);
+  EXPECT_EQ(range, (widgets::Range<std::int32_t>{.min = -3, .max = 3}));
   EXPECT_FALSE(up_off);
   EXPECT_FALSE(down_off);
   EXPECT_FALSE(up_at_max);

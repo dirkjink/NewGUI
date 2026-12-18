@@ -884,12 +884,10 @@ TEST(ColumnListViewTest, ScrollBarsFollowRowsAndColumns) {
   ASSERT_NE(titles, nullptr);
 
   // When
-  float vertical_max = 0;
-  float horizontal_max = 0;
-  rows->scroll_bar(layout::Orientation::vertical)
-      ->get_range(nullptr, &vertical_max);
-  rows->scroll_bar(layout::Orientation::horizontal)
-      ->get_range(nullptr, &horizontal_max);
+  const float vertical_max =
+      rows->scroll_bar(layout::Orientation::vertical)->range().max;
+  const float horizontal_max =
+      rows->scroll_bar(layout::Orientation::horizontal)->range().max;
   const float rows_height = rows->bounds().height();
   const float rows_width = rows->bounds().width();
   rows->scroll_to({30, 20});
@@ -900,9 +898,8 @@ TEST(ColumnListViewTest, ScrollBarsFollowRowsAndColumns) {
   }
   const std::vector<std::unique_ptr<widgets::Row>> removed =
       list.remove_rows(all);
-  float vertical_after = -1;
-  rows->scroll_bar(layout::Orientation::vertical)
-      ->get_range(nullptr, &vertical_after);
+  const float vertical_after =
+      rows->scroll_bar(layout::Orientation::vertical)->range().max;
 
   // Then
   EXPECT_EQ(vertical_max, (10 * row_height) - rows_height);

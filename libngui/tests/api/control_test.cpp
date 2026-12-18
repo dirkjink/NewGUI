@@ -779,7 +779,7 @@ TEST(SliderTest, DraggingAndKeysSendModificationsThenTheValue) {
   slider->key_down(std::string(1, keys::end));
   slider->key_up(std::string(1, keys::end));
   slider->key_up(std::string(1, keys::end));
-  slider->set_limits(10, 20);
+  slider->set_range(10, 20);
 
   // Then
   EXPECT_EQ(target.values(7),

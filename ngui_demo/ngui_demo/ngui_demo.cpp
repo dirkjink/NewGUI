@@ -799,7 +799,7 @@ class CounterWindow : public Window {
         page->add_child(std::make_unique<widgets::ColorControl>(
             gfx::Point{10, 10}, widgets::ColorControlLayout::cells32x8, 8.0F,
             "color", std::make_unique<Message>(msg_color))));
-    color_->set_value(gfx::Color::from_rgba8(51, 102, 152));
+    color_->set_color(gfx::Color::from_rgba8(51, 102, 152));
     const float below = color_->frame().y1 + 10;
     palette_ = dynamic_cast<widgets::CheckBox*>(
         page->add_child(std::make_unique<widgets::CheckBox>(
@@ -977,10 +977,10 @@ class CounterWindow : public Window {
       const auto* source =
           static_cast<const View*>(message.get_pointer("source", nullptr));
       if (const auto* well = dynamic_cast<const widgets::ColorWell*>(source)) {
-        color_->set_value(well->color());
+        color_->set_color(well->color());
       }
     }
-    const gfx::Color color = color_->value_as_color();
+    const gfx::Color color = color_->color();
     const std::string hex =
         std::format("#{:02x}{:02x}{:02x}",
                     static_cast<unsigned>(std::lround(color.r * 255)),

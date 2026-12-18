@@ -756,14 +756,14 @@ TEST(TextViewKeysTest, ScrollBarsFollowTheText) {
 
   // When
   view->set_text(lines);
-  float vertical_min = -1;
-  float vertical_max = -1;
-  view->scroll_bar(layout::Orientation::vertical)
-      ->get_range(&vertical_min, &vertical_max);
-  float horizontal_min = -1;
-  float horizontal_max = -1;
-  view->scroll_bar(layout::Orientation::horizontal)
-      ->get_range(&horizontal_min, &horizontal_max);
+  const float vertical_min =
+      view->scroll_bar(layout::Orientation::vertical)->range().min;
+  const float vertical_max =
+      view->scroll_bar(layout::Orientation::vertical)->range().max;
+  const float horizontal_min =
+      view->scroll_bar(layout::Orientation::horizontal)->range().min;
+  const float horizontal_max =
+      view->scroll_bar(layout::Orientation::horizontal)->range().max;
   const float vertical_proportion =
       view->scroll_bar(layout::Orientation::vertical)->proportion();
   const float horizontal_proportion =

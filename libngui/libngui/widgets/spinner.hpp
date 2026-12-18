@@ -16,6 +16,7 @@
 
 #include <libngui/export.hpp>
 #include <libngui/widgets/abstract_spinner.hpp>
+#include <libngui/widgets/range.hpp>
 
 namespace ngui::widgets {
 
@@ -95,10 +96,10 @@ class LIBNGUI_EXPORT Spinner : public AbstractSpinner {
   /// Sets it; the value is clipped to the range.
   /// \param max The new upper limit, inclusive.
   virtual void set_max_value(std::int32_t max);
-  /// Both limits.
-  /// \param min Receives min_value(); may be nullptr.
-  /// \param max Receives max_value(); may be nullptr.
-  void range(std::int32_t* min, std::int32_t* max) const;
+  /// Both limits (NewGUI, ADR-141: two out-parameters before, API
+  /// consistency finding 78).
+  /// \return min_value() and max_value().
+  [[nodiscard]] Range<std::int32_t> range() const;
   /// Sets both limits; a minimum above the maximum is a programming error,
   /// asserted and ignored (ADR-141).
   /// \param min The new lower limit, inclusive; set first.
