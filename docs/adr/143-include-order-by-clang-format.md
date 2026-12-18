@@ -40,8 +40,13 @@ own.
   - Among the system headers, `<winsock2.h>` sorts first, then `<windows.h>`: `<afunix.h>` needs `<winsock2.h>`,
     and `<ole2.h>` and `<shellapi.h>` need `<windows.h>`.
   - The package's test helpers in quotes (`"support/…"`, `"fuzz_target.hpp"`) belong to the package.
-- **Every category sets `SortPriority`.** clang-format 20 read a category without one with the value of another
-  category: `<png.h>` landed after the standard library, in a group of its own.
+- **Every category sets `SortPriority`.** With `BasedOnStyle: InheritParentConfig`, a category of a package's list
+  takes every field it does not set from the root's category at the same position (tested with clang-format 20 on a
+  two-file example). A `SortPriority` the root set for one entry landed on another entry of the package's list, and
+  `<png.h>` landed after the standard library, in a group of its own.
+- **`<sys/types.h>` for `pid_t`.** misc-include-cleaner attributes `pid_t` to the first header that declares it. With
+  `<dbus/dbus.h>` now before the C headers, that is `<sys/types.h>`, which `dbus_notifications_test.cpp` now includes
+  in place of `<time.h>`; `remote_control.cpp` already included it and drops `<time.h>`.
 - **Between `#if` or `#define` lines**, clang-format sorts each section on its own and moves nothing across. In the
   12 files where that left the groups out of order, the unconditional includes moved into the first section by hand.
   The conditional ones, and the Windows headers that need `NOMINMAX` and `WIN32_LEAN_AND_MEAN` defined before them,
