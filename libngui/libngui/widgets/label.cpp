@@ -239,6 +239,11 @@ void Label::layout_invalidated(bool /* descendants*/) {
 
 gfx::Size Label::validate_preferred_size() {
   if (preferred_size_.h < 0) {
+    // NewGUI: the width too. Haiku measured it only in SetText() and
+    // SetFont(); here the font follows the look until set_font(), and a
+    // window lays out anew when the look changes (msg_look_changed).
+    preferred_size_.w = label_width(text_) + 1;
+
     // height
     const text::FontHeight font_height = ngui::details::ViewText::height(
         own_font(), text::TextSystem::get_default());

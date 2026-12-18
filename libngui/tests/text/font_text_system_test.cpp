@@ -33,6 +33,7 @@
 #include <libngui/gfx/svg_export_backend.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_layout.hpp>
+#include <libngui/widgets/label.hpp>
 
 #include "support/scoped_look.hpp"
 
@@ -527,6 +528,46 @@ TEST(FontTextSystemTest, TheBeOSLookDrawsInLiberation) {
   EXPECT_EQ(run_fonts(line), (std::vector<gfx::FontId>{4, 3}));
   EXPECT_EQ(haiku_plain.font, 1U);
   text::TextSystem::set_default(nullptr);
+}
+
+TEST(FontTextSystemTest, ALabelMeasuresItselfAnewInANewLooksFont) {
+  // What is tested: With the bundled text system, a Label "Preferences of
+  // the application" made while the BeOS look is current; then the Haiku
+  // look made current and the label's layout invalidated, as a window does
+  // on msg_look_changed; a second label with the same text made under the
+  // Haiku look.
+  // Success criteria: Liberation Sans and Noto Sans give the text other
+  // widths; after the switch the first label prefers the width of the
+  // second.
+  // Why it matters: The label measured its width only when its text or
+  // font was set, so after a look change at run time it kept the old
+  // look's width: its text was cut off, or it took more room than it
+  // needed, until the program restarted in the new look.
+  //
+  // Given
+  const auto text = bundled();
+  text::TextSystem::set_default(text.get());
+  constexpr std::string_view label_text = "Preferences of the application";
+  float be_width = 0;
+  float switched_width = 0;
+  float fresh_width = 0;
+  {
+    const test::ScopedLook be("be");
+    widgets::Label label("label", label_text);
+    be_width = label.preferred_size().w;
+
+    // When
+    const test::ScopedLook haiku("haiku");
+    label.invalidate_layout();
+    switched_width = label.preferred_size().w;
+    widgets::Label fresh("fresh", label_text);
+    fresh_width = fresh.preferred_size().w;
+  }
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_NE(be_width, fresh_width);
+  EXPECT_EQ(switched_width, fresh_width);
 }
 
 TEST(FontTextSystemTest, CharactersAreMeasuredFromTheFont) {
