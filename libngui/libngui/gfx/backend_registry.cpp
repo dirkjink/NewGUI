@@ -30,25 +30,28 @@ BackendRegistry& BackendRegistry::get_default() {
   static BackendRegistry* const registry = [] {
     // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
     auto* created = new BackendRegistry();
-    created->add("dump", 0, [] { return std::make_unique<DumpBackend>(); });
+    (void)created->add("dump", 0,
+                       [] { return std::make_unique<DumpBackend>(); });
     return created;
   }();
   return *registry;
 }
 
-bool BackendRegistry::add(std::string name, int priority, Factory factory) {
+std::expected<void, Error> BackendRegistry::add(std::string name, int priority,
+                                                Factory factory) {
   if (name.empty() || !factory) {
-    return false;
+    return failure(ErrorCode::invalid_argument, "an empty name or factory");
   }
   const std::scoped_lock lock(lock_);
   if (std::ranges::find(entries_, name, &Entry::name) != entries_.end()) {
-    return false;
+    return failure(ErrorCode::already_exists,
+                   "the backend \"" + name + "\" is registered");
   }
   entries_.push_back({std::move(name), priority, std::move(factory)});
   // Highest priority first; equal priorities keep the order of
   // registration.
   std::ranges::stable_sort(entries_, std::greater<>(), &Entry::priority);
-  return true;
+  return {};
 }
 
 std::vector<std::string> BackendRegistry::names() const {

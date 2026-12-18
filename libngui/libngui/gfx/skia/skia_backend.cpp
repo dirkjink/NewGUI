@@ -778,9 +778,12 @@ void SkiaBackend::Data::draw_image(SkCanvas* canvas, const Op& op,
                                    const Transform& transform,
                                    const SkMatrix& matrix) {
   const auto& record = op.as<ImageRecord>();
-  const ImageHandle resource =
+  const std::optional<ImageHandle> resource =
       ImageRegistry::get_default().backend_image(record.image, *owner);
-  const sk_sp<SkImage> image = image_of(resource);
+  if (!resource.has_value()) {
+    return;
+  }
+  const sk_sp<SkImage> image = image_of(*resource);
   if (!image) {
     return;
   }
@@ -881,26 +884,36 @@ SkiaBackend::~SkiaBackend() {
   ImageRegistry::get_default().detach_backend(*this);
 }
 
-bool SkiaBackend::add_to_registry(BackendRegistry& registry, int priority) {
+std::expected<void, Error> SkiaBackend::add_to_registry(
+    BackendRegistry& registry, int priority) {
   return registry.add("skia", priority,
                       [] { return std::make_unique<SkiaBackend>(); });
 }
 
-bool SkiaBackend::add_font(FontId font, std::span<const std::byte> font_file,
-                           std::uint32_t face_index) {
+std::expected<void, Error> SkiaBackend::add_font(
+    FontId font, std::span<const std::byte> font_file,
+    std::uint32_t face_index) {
   if (face_index > 0xffff) {
-    return false;
+    return failure(ErrorCode::invalid_argument, "no such face index");
+  }
+  const std::scoped_lock lock(data_->font_lock);
+  if (data_->fonts.contains(font)) {
+    return failure(ErrorCode::already_exists, "the font has a typeface");
   }
   const sk_sp<SkData> data =
       SkData::MakeWithCopy(font_file.data(), font_file.size());
-  const std::scoped_lock lock(data_->font_lock);
   sk_sp<SkTypeface> typeface =
       data_->font_manager->makeFromData(data, static_cast<int>(face_index));
   if (!typeface) {
-    return false;
+    return failure(ErrorCode::bad_data, "Skia cannot read the font");
   }
-  data_->fonts[font] = std::move(typeface);
-  return true;
+  data_->fonts.emplace(font, std::move(typeface));
+  return {};
+}
+
+void SkiaBackend::remove_fonts() {
+  const std::scoped_lock lock(data_->font_lock);
+  data_->fonts.clear();
 }
 
 std::expected<std::vector<std::byte>, Error> SkiaBackend::encode_png(

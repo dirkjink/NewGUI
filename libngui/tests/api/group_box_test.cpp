@@ -73,9 +73,11 @@ class GroupRecordingLook : public StubLook {
 };
 
 void use_recording_look(Window& window) {
-  static const bool registered = look::LookRegistry::get_default().add(
-      "group box recording",
-      [] { return std::make_shared<const GroupRecordingLook>(); });
+  static const bool registered =
+      look::LookRegistry::get_default()
+          .add("group box recording",
+               [] { return std::make_shared<const GroupRecordingLook>(); })
+          .has_value();
   (void)registered;
   ASSERT_TRUE(window.set_control_look("group box recording").has_value());
 }

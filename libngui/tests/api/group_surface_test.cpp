@@ -61,8 +61,10 @@ class SurfaceLook : public StubLook {
 
 // \a window in SurfaceLook.
 void use_surface_look(Window& window) {
-  static const bool registered = look::LookRegistry::get_default().add(
-      "surface", [] { return std::make_shared<const SurfaceLook>(); });
+  static const bool registered =
+      look::LookRegistry::get_default()
+          .add("surface", [] { return std::make_shared<const SurfaceLook>(); })
+          .has_value();
   (void)registered;
   ASSERT_TRUE(window.set_control_look("surface").has_value());
 }

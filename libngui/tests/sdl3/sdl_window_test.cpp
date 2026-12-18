@@ -585,8 +585,9 @@ TEST(SdlWindowTest, TheRegistryMakesTheSdlPlatformOrTellsWhyNot) {
   //
   // Given
   PlatformRegistry registry;
-  const bool added = SdlPlatform::add_to_registry(registry, 5);
-  const bool added_again = SdlPlatform::add_to_registry(registry, 5);
+  const bool added = SdlPlatform::add_to_registry(registry, 5).has_value();
+  const bool added_again =
+      SdlPlatform::add_to_registry(registry, 5).has_value();
 
   // When
   // a hint of the program outranks CTest's SDL_VIDEODRIVER

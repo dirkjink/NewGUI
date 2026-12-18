@@ -120,7 +120,7 @@ std::int32_t scripting_status(const std::expected<void, Error>& result) {
 std::expected<void, Error> scripting_result(const Message& reply) {
   const std::int32_t status = reply.get_int32("error", 0);
   if (status > 0 &&
-      status <= static_cast<std::int32_t>(ErrorCode::bad_script_syntax) + 1) {
+      status <= static_cast<std::int32_t>(ErrorCode::conflict) + 1) {
     return failure(static_cast<ErrorCode>(status - 1),
                    std::string(reply.get_string("message", "")));
   }

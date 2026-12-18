@@ -78,7 +78,7 @@ class PluginLibrary {
         full.c_str(), nullptr,
         LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
     if (handle == nullptr) {
-      return failure(ErrorCode::not_found,
+      return failure(ErrorCode::io_error,
                      "cannot load " + file.string() + " (error " +
                          std::to_string(::GetLastError()) + ")");
     }
@@ -86,7 +86,7 @@ class PluginLibrary {
     void* handle = ::dlopen(file.c_str(), RTLD_NOW | RTLD_LOCAL);
     if (handle == nullptr) {
       const char* reason = ::dlerror();
-      return failure(ErrorCode::not_found,
+      return failure(ErrorCode::io_error,
                      "cannot load " + file.string() + ": " +
                          (reason != nullptr ? reason : "unknown error"));
     }
@@ -176,10 +176,11 @@ std::expected<std::string, Error> LookRegistry::load_plugin(
   std::string id(look->info().id);
   // Each call returns the same look.
   // NOLINTNEXTLINE(performance-no-automatic-move)
-  if (!add(id, [look] { return look; })) {
+  if (auto added = add(id, [look] { return look; }); !added.has_value()) {
     return failure(
-        ErrorCode::invalid_argument,
-        file.string() + ": the look id \"" + id + "\" is empty or taken");
+        added.error().code,
+        file.string() + ": " +
+            (id.empty() ? "an empty look id" : added.error().message));
   }
   return id;
 }

@@ -381,7 +381,7 @@ void register_all() {
 }
 
 int run(int argc, char** argv) {
-  gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
+  (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
   auto text = text::FontTextSystem::create_bundled();
   if (!text.has_value()) {
     std::fputs(std::format("{}\n", text.error().message).c_str(), stderr);

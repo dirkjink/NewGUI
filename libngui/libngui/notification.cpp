@@ -225,7 +225,7 @@ std::expected<void, Error> Notification::send(Clock::Time timeout) const {
     // renderer none
     gfx::Bitmap icon({0, 0, default_icon_size, default_icon_size},
                      gfx::ColorSpace::rgba32);
-    if (gfx::IconUtils::get_system_icon(icon_name_of(type_), &icon)
+    if (gfx::IconUtils::get_system_icon(icon_name_of(type_), icon)
             .has_value()) {
       put_icon(spec, icon);
     }

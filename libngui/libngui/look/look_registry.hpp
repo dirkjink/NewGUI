@@ -89,11 +89,13 @@ class LIBNGUI_EXPORT LookRegistry {
   /// \return The process-wide registry, which lives until the process ends.
   static LookRegistry& get_default();
 
-  /// Adds a look; false if \a id is taken or empty or \a factory is empty.
+  /// Adds a look.
   /// \param id The look's id, not empty and not yet registered.
   /// \param factory Makes the look when it is first needed; not empty.
-  /// \return true if the look was registered, false otherwise.
-  bool add(std::string id, Factory factory);
+  /// \return Nothing if the look was registered; ErrorCode::invalid_argument
+  /// if \a id or \a factory is empty, ErrorCode::already_exists if \a id is
+  /// taken (NewGUI: false before, API consistency finding 56).
+  [[nodiscard]] std::expected<void, Error> add(std::string id, Factory factory);
   /// All registered ids, in order of registration.
   /// \return The ids, built-in looks and plugins alike; empty if none are
   /// registered.
@@ -157,16 +159,17 @@ class LIBNGUI_EXPORT LookRegistry {
   /// LIBNGUI_LOOK_PLUGIN(); `dlopen`, under Windows
   /// `LoadLibrary`), makes its look and registers it;
   /// gives its id. The plugin stays loaded while its look
-  /// lives. Fails with not_found if the file cannot be
+  /// lives. Fails with io_error if the file cannot be
   /// loaded, invalid_argument if it is no look plugin or
-  /// its id is taken, not_supported if it was built
-  /// otherwise (look_plugin_build_key()) or declines the
-  /// interface version (L12). Plugins run with the rights
-  /// of the program: load only what the program or its
-  /// user chose.
+  /// its id is empty, already_exists if its id is taken,
+  /// not_supported if it was built otherwise
+  /// (look_plugin_build_key()) or declines the interface
+  /// version (L12). Plugins run with the rights of the
+  /// program: load only what the program or its user chose.
   /// \param file The path of the plugin's shared library.
-  /// \return The id of the look registered; ErrorCode::not_found,
-  /// ErrorCode::invalid_argument or ErrorCode::not_supported as described.
+  /// \return The id of the look registered; ErrorCode::io_error,
+  /// ErrorCode::invalid_argument, ErrorCode::already_exists or
+  /// ErrorCode::not_supported as described.
   [[nodiscard]] std::expected<std::string, Error> load_plugin(
       const std::filesystem::path& file);
   /// load_plugin() for every shared library in \a directory (.so, under Windows

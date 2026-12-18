@@ -77,8 +77,10 @@ class OverlayLook : public StubLook {
 
 // \a window in the look "overlay".
 void use_overlay_look(Window& window) {
-  static const bool registered = look::LookRegistry::get_default().add(
-      "overlay", [] { return std::make_shared<const OverlayLook>(); });
+  static const bool registered =
+      look::LookRegistry::get_default()
+          .add("overlay", [] { return std::make_shared<const OverlayLook>(); })
+          .has_value();
   (void)registered;
   ASSERT_TRUE(window.set_control_look("overlay").has_value());
 }

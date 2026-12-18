@@ -183,16 +183,22 @@ class LIBNGUI_EXPORT Backend {
   virtual void release_image(ImageHandle image) = 0;
 
   /// Makes face \a face_index of \a font_file (0 unless it is a collection) the
-  /// font of the glyph runs in \a font, replacing an earlier one; false if the
-  /// backend cannot read it. The bytes are only borrowed for the call. By
-  /// default false: a backend that does not draw text keeps it. Thread-safe.
+  /// font of the glyph runs in \a font. The bytes are only borrowed for the
+  /// call. A font \a font has already stays: remove_fonts() first for the
+  /// fonts of another text system (NewGUI: it was replaced silently, API
+  /// consistency finding 56). Thread-safe.
   /// \param font The id the glyph runs use for the font.
   /// \param font_file The bytes of the font file, borrowed for the call.
   /// \param face_index The face in a collection; 0 for a single font.
-  /// \return true if the backend took the font, false if it cannot read it
-  /// (always false by default).
-  virtual bool add_font(FontId font, std::span<const std::byte> font_file,
-                        std::uint32_t face_index = 0);
+  /// \return Nothing if the backend took the font; ErrorCode::already_exists
+  /// if \a font has one, ErrorCode::bad_data if the backend cannot read it,
+  /// ErrorCode::not_supported by default: a backend that does not draw text.
+  [[nodiscard]] virtual std::expected<void, Error> add_font(
+      FontId font, std::span<const std::byte> font_file,
+      std::uint32_t face_index = 0);
+  /// Forgets every font add_font() gave, for the fonts of another text system,
+  /// whose ids may be the same. Nothing by default. Thread-safe.
+  virtual void remove_fonts();
   /// \a pixels as a PNG file, by the backend's encoder (specification 19.1,
   /// S4); not_supported by default. Thread-safe.
   /// \param pixels The image to encode, borrowed for the call.

@@ -129,8 +129,10 @@ class SizedLook : public StubLook {
 
 // The look with the id "sized" for \a window.
 void use_sized_look(Window& window) {
-  static const bool registered = look::LookRegistry::get_default().add(
-      "sized", [] { return std::make_shared<const SizedLook>(); });
+  static const bool registered =
+      look::LookRegistry::get_default()
+          .add("sized", [] { return std::make_shared<const SizedLook>(); })
+          .has_value();
   (void)registered;
   ASSERT_TRUE(window.set_control_look("sized").has_value());
 }
@@ -250,8 +252,11 @@ TEST(LookMetricsTest, TheLookKeepsRoomAroundABoxForTheFocusRing) {
   //   off.
   //
   // Given
-  static const bool registered = look::LookRegistry::get_default().add(
-      "focus-room", [] { return std::make_shared<const FocusRoomLook>(); });
+  static const bool registered =
+      look::LookRegistry::get_default()
+          .add("focus-room",
+               [] { return std::make_shared<const FocusRoomLook>(); })
+          .has_value();
   (void)registered;
   Window window({0, 0, 300, 200}, "room");
   ASSERT_TRUE(window.set_control_look("focus-room").has_value());
@@ -307,8 +312,10 @@ TEST(LookMetricsTest, ASliderTakesTheBarColorOfItsWindowsLook) {
   //   macOS look in a preview) would otherwise show the default look's bar.
   //
   // Given
-  static const bool registered = look::LookRegistry::get_default().add(
-      "bar", [] { return std::make_shared<const BarLook>(); });
+  static const bool registered =
+      look::LookRegistry::get_default()
+          .add("bar", [] { return std::make_shared<const BarLook>(); })
+          .has_value();
   (void)registered;
   Window window({0, 0, 300, 100}, "sliders");
   ASSERT_TRUE(window.set_control_look("bar").has_value());

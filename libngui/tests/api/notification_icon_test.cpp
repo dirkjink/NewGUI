@@ -34,7 +34,7 @@ using namespace ngui::test;
 // icon on.
 std::vector<std::uint8_t> rgba_of(std::string_view name) {
   gfx::Bitmap icon({0, 0, 64, 64}, gfx::ColorSpace::rgba32);
-  if (!gfx::IconUtils::get_system_icon(name, &icon).has_value()) {
+  if (!gfx::IconUtils::get_system_icon(name, icon).has_value()) {
     return {};
   }
   std::vector<std::uint8_t> rgba;

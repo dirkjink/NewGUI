@@ -170,8 +170,10 @@ class RingFrame {
   };
 
   static bool register_look() {
-    static const bool registered = look::LookRegistry::get_default().add(
-        "ring-frame", [] { return std::make_shared<const Look>(); });
+    static const bool registered =
+        look::LookRegistry::get_default()
+            .add("ring-frame", [] { return std::make_shared<const Look>(); })
+            .has_value();
     return registered;
   }
 

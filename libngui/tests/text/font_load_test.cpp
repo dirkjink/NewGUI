@@ -161,8 +161,9 @@ TEST(FontLoadTest, FontsThatCannotBeLoadedLeaveTheFont) {
   // style exist), the Hebrew font twice, a file that does not exist, bytes
   // that are no font, a face the collection does not have; unload_font() of
   // the plain font; load_font() with a text system that cannot add fonts.
-  // Success criteria: invalid_argument for the existing family and style
-  // and for the second Hebrew load, not_found for the missing file, bad_data
+  // Success criteria: already_exists for the existing family and style
+  // and for the second Hebrew load, io_error for the missing file (API
+  // consistency findings 55 and 56), bad_data
   // for the bytes and the face, not_found for unloading the plain font,
   // not_supported for the other text system; the font stays the plain font
   // of size 15 throughout.
@@ -199,11 +200,11 @@ TEST(FontLoadTest, FontsThatCannotBeLoadedLeaveTheFont) {
 
   // Then
   ASSERT_FALSE(bundled.has_value());
-  EXPECT_EQ(bundled.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(bundled.error().code, ErrorCode::already_exists);
   ASSERT_FALSE(twice.has_value());
-  EXPECT_EQ(twice.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(twice.error().code, ErrorCode::already_exists);
   ASSERT_FALSE(missing.has_value());
-  EXPECT_EQ(missing.error().code, ErrorCode::not_found);
+  EXPECT_EQ(missing.error().code, ErrorCode::io_error);
   ASSERT_FALSE(bytes.has_value());
   EXPECT_EQ(bytes.error().code, ErrorCode::bad_data);
   ASSERT_FALSE(face.has_value());

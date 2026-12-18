@@ -139,8 +139,10 @@ class SizingLook : public StubLook {
 
 // \a window in the look "sizing".
 void use_sizing_look(Window& window) {
-  static const bool registered = look::LookRegistry::get_default().add(
-      "sizing", [] { return std::make_shared<const SizingLook>(); });
+  static const bool registered =
+      look::LookRegistry::get_default()
+          .add("sizing", [] { return std::make_shared<const SizingLook>(); })
+          .has_value();
   (void)registered;
   ASSERT_TRUE(window.set_control_look("sizing").has_value());
 }

@@ -54,7 +54,9 @@ TEST(ClipboardTest, ClipboardsOfANameShareTheirContent) {
   // unlocked; a clipboard of another name.
   // Success criteria: The second sees "one" after the first's commit;
   // the counts grow with each commit (local_count() is that of the content
-  // fetched); commit(true) fails after the other's commit; data() is
+  // fetched); commit(true) fails after the other's commit with conflict
+  // (API consistency finding 55), commit(true) unlocked with
+  // invalid_argument; data() is
   // nullptr and clear() fails while unlocked; another name stays empty.
   // Why it matters: TextView copies and pastes through clipboards; Haiku
   // code locks, fills and commits them this way.
@@ -85,13 +87,14 @@ TEST(ClipboardTest, ClipboardsOfANameShareTheirContent) {
   ASSERT_TRUE(second.commit().has_value());
   second.unlock();
   EXPECT_EQ(second.system_count(), count_after_first + 1);
-  EXPECT_FALSE(first.commit(true).has_value());
+  EXPECT_EQ(first.commit(true).error().code, ErrorCode::conflict);
   ASSERT_TRUE(first.revert().has_value());
   EXPECT_EQ(text_event(*first.data()), "two");
   first.unlock();
 
   EXPECT_EQ(first.data(), nullptr);
   EXPECT_FALSE(first.clear().has_value());
+  EXPECT_EQ(first.commit(true).error().code, ErrorCode::invalid_argument);
   ASSERT_TRUE(other.lock());
   EXPECT_FALSE(other.data()->has_data("text/plain", TypeCode::mime));
   other.unlock();

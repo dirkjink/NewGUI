@@ -179,7 +179,7 @@ std::shared_ptr<const gfx::Bitmap> type_icon(std::string_view type,
                                              float side) {
   auto icon = std::make_shared<gfx::Bitmap>(gfx::Rect{0, 0, side, side},
                                             gfx::ColorSpace::rgba32);
-  if (!gfx::IconUtils::get_type_icon(MimeType(type), icon.get()).has_value()) {
+  if (!gfx::IconUtils::get_type_icon(MimeType(type), *icon).has_value()) {
     return nullptr;
   }
   return icon;
@@ -298,7 +298,7 @@ class IconSheet : public View {
       const float pixels = std::ceil(side * scale_);
       auto icon = std::make_unique<gfx::Bitmap>(gfx::Rect{0, 0, pixels, pixels},
                                                 gfx::ColorSpace::rgba32);
-      if (!gfx::IconUtils::get_system_icon(name, icon.get()).has_value()) {
+      if (!gfx::IconUtils::get_system_icon(name, *icon).has_value()) {
         icon.reset();
       }
       found = icons_.emplace(key, std::move(icon)).first;
@@ -1145,10 +1145,11 @@ class DemoApp : public Application {
 };
 
 int run(int argc, char** argv) {
-  gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
+  (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
 #ifdef NGUI_DEMO_WITH_BLEND2D
   // the second backend: NGUI_BACKEND=blend2d draws with it
-  gfx::Blend2DBackend::add_to_registry(gfx::BackendRegistry::get_default());
+  (void)gfx::Blend2DBackend::add_to_registry(
+      gfx::BackendRegistry::get_default());
 #endif
   // The text system of all windows; it lives until the end of main(). The
   // bundled fonts, with the system's (fontconfig, DirectWrite) for what

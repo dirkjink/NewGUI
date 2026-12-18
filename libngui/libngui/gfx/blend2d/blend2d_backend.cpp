@@ -749,9 +749,12 @@ void Blend2DBackend::Data::draw_lines(const Op& op,
 void Blend2DBackend::Data::draw_image(const Op& op,
                                       const Transform& transform) {
   const auto& record = op.as<ImageRecord>();
-  const ImageHandle resource =
+  const std::optional<ImageHandle> resource =
       ImageRegistry::get_default().backend_image(record.image, *owner);
-  const BLImage image = image_of(resource);
+  if (!resource.has_value()) {
+    return;
+  }
+  const BLImage image = image_of(*resource);
   if (image.empty()) {
     return;
   }
@@ -842,23 +845,39 @@ Blend2DBackend::~Blend2DBackend() {
   ImageRegistry::get_default().detach_backend(*this);
 }
 
-bool Blend2DBackend::add_to_registry(BackendRegistry& registry, int priority) {
+std::expected<void, Error> Blend2DBackend::add_to_registry(
+    BackendRegistry& registry, int priority) {
   return registry.add("blend2d", priority,
                       [] { return std::make_unique<Blend2DBackend>(); });
 }
 
-bool Blend2DBackend::add_font(FontId font, std::span<const std::byte> font_file,
-                              std::uint32_t face_index) {
+std::expected<void, Error> Blend2DBackend::add_font(
+    FontId font, std::span<const std::byte> font_file,
+    std::uint32_t face_index) {
+  {
+    const std::scoped_lock lock(data_->font_lock);
+    if (data_->fonts.contains(font)) {
+      return failure(ErrorCode::already_exists, "the font has a face");
+    }
+  }
   auto made = std::make_shared<Data::Font>();
   made->bytes.assign(font_file.begin(), font_file.end());
   if (made->data.createFromData(made->bytes.data(), made->bytes.size()) !=
           BL_SUCCESS ||
       made->face.createFromData(made->data, face_index) != BL_SUCCESS) {
-    return false;
+    return failure(ErrorCode::bad_data, "Blend2D cannot read the font");
   }
   const std::scoped_lock lock(data_->font_lock);
-  data_->fonts[font] = std::move(made);
-  return true;
+  // another thread may have added it meanwhile: that one stays
+  if (!data_->fonts.emplace(font, std::move(made)).second) {
+    return failure(ErrorCode::already_exists, "the font has a face");
+  }
+  return {};
+}
+
+void Blend2DBackend::remove_fonts() {
+  const std::scoped_lock lock(data_->font_lock);
+  data_->fonts.clear();
 }
 
 std::expected<std::vector<std::byte>, Error> Blend2DBackend::encode_png(

@@ -13,6 +13,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -77,8 +78,9 @@ TEST(ImageRegistryTest, ReferencesKeepImagesAlive) {
   // What is tested: add(), retain(), release() and reference_count()
   // of two images, and unknown handles.
   // Success criteria: Handles are unique and non-zero; an image lives until
-  // its last reference is given back; unknown handles are refused by
-  // retain() and ignored by release().
+  // its last reference is given back; then it has no reference count
+  // (std::nullopt), and retain() and release() of the unknown handle are
+  // not_found and change nothing (API consistency finding 57).
   // Why it matters: Specification 9: an image is freed only when nothing
   // refers to it any more.
   //
@@ -91,20 +93,21 @@ TEST(ImageRegistryTest, ReferencesKeepImagesAlive) {
       *registry.add({.width = 2, .height = 2, .stride = 8, .bytes = bytes});
   const ImageHandle b =
       *registry.add({.width = 1, .height = 1, .stride = 4, .bytes = bytes});
-  registry.retain(a);
+  const auto retained = registry.retain(a);
 
   // Then
+  EXPECT_TRUE(retained.has_value());
   EXPECT_NE(a, 0U);
   EXPECT_NE(a, b);
   EXPECT_EQ(registry.reference_count(a), 2U);
   EXPECT_EQ(registry.pixel_size(a), (Size{2, 2}));
-  registry.release(a);
+  EXPECT_TRUE(registry.release(a).has_value());
   EXPECT_EQ(registry.reference_count(a), 1U);
-  registry.release(a);
-  EXPECT_EQ(registry.reference_count(a), 0U);
+  EXPECT_TRUE(registry.release(a).has_value());
+  EXPECT_EQ(registry.reference_count(a), std::nullopt);
   EXPECT_FALSE(registry.pixel_size(a).has_value());
-  EXPECT_FALSE(registry.retain(a));
-  registry.release(a);
+  EXPECT_EQ(registry.retain(a).error().code, ngui::ErrorCode::not_found);
+  EXPECT_EQ(registry.release(a).error().code, ngui::ErrorCode::not_found);
   EXPECT_EQ(registry.reference_count(b), 1U);
 }
 
@@ -127,25 +130,27 @@ TEST(ImageRegistryTest, BackendResourcesFollowTheImage) {
       *registry.add({.width = 3, .height = 3, .stride = 12, .bytes = bytes});
 
   // When
-  const ImageHandle a = registry.backend_image(image, first);
-  const ImageHandle again = registry.backend_image(image, first);
-  const ImageHandle b = registry.backend_image(image, second);
-  registry.release(image);
+  const std::optional<ImageHandle> a = registry.backend_image(image, first);
+  const std::optional<ImageHandle> again = registry.backend_image(image, first);
+  const std::optional<ImageHandle> b = registry.backend_image(image, second);
+  (void)registry.release(image);
 
   // Then
+  ASSERT_TRUE(a.has_value());
+  ASSERT_TRUE(b.has_value());
   EXPECT_EQ(a, again);
   EXPECT_EQ(first.created, 1);
   EXPECT_EQ(first.last_width, 3);
   EXPECT_EQ(second.created, 1);
-  EXPECT_EQ(first.released, (std::vector<ImageHandle>{a}));
-  EXPECT_EQ(second.released, (std::vector<ImageHandle>{b}));
-  EXPECT_EQ(registry.backend_image(image, first), 0U);
+  EXPECT_EQ(first.released, (std::vector<ImageHandle>{a.value_or(0)}));
+  EXPECT_EQ(second.released, (std::vector<ImageHandle>{b.value_or(0)}));
+  EXPECT_EQ(registry.backend_image(image, first), std::nullopt);
 
   const ImageHandle other =
       *registry.add({.width = 1, .height = 1, .stride = 4, .bytes = bytes});
-  registry.backend_image(other, first);
+  (void)registry.backend_image(other, first);
   registry.detach_backend(first);
-  registry.release(other);
+  (void)registry.release(other);
   EXPECT_EQ(first.released.size(), 1U);
 }
 
@@ -167,7 +172,7 @@ TEST(ImageRegistryTest, DisplayListsHoldTheirImages) {
 
   // When
   DisplayListRef list = canvas.finish();
-  registry.release(image);
+  (void)registry.release(image);
   auto copy = DisplayList::deserialize(list->serialize());
 
   // Then
@@ -176,7 +181,7 @@ TEST(ImageRegistryTest, DisplayListsHoldTheirImages) {
   list.reset();
   EXPECT_EQ(registry.reference_count(image), 1U);
   copy->reset();
-  EXPECT_EQ(registry.reference_count(image), 0U);
+  EXPECT_EQ(registry.reference_count(image), std::nullopt);
 }
 
 // A backend that cannot make images.
@@ -196,7 +201,8 @@ TEST(ImageRegistryTest, PixelsArePackedAndFailedResourcesAreNotKept) {
   // with a backend whose create_image() fails.
   // Success criteria: pixels() gives the 16 bytes of the two rows without
   // the padding, and nothing for the unknown handle; the failing backend
-  // gets 0 and is asked again the second time, since no resource was kept.
+  // gets std::nullopt and is asked again the second time, since no
+  // resource was kept.
   // Why it matters: Backends and exports read the registered pixels as
   // packed rows (specification 9); a resource that failed once (no GPU
   // memory) must not be remembered as made.
@@ -214,15 +220,17 @@ TEST(ImageRegistryTest, PixelsArePackedAndFailedResourcesAreNotKept) {
   // When
   const auto packed = registry.pixels(image);
   const auto unknown = registry.pixels(image + 1);
-  const ImageHandle first = registry.backend_image(image, refusing);
-  const ImageHandle second = registry.backend_image(image, refusing);
+  const std::optional<ImageHandle> first =
+      registry.backend_image(image, refusing);
+  const std::optional<ImageHandle> second =
+      registry.backend_image(image, refusing);
 
   // Then
   EXPECT_EQ(packed, (std::vector<std::uint8_t>{0, 1, 2, 3, 4, 5, 6, 7, 12, 13,
                                                14, 15, 16, 17, 18, 19}));
   EXPECT_FALSE(unknown.has_value());
-  EXPECT_EQ(first, 0U);
-  EXPECT_EQ(second, 0U);
+  EXPECT_EQ(first, std::nullopt);
+  EXPECT_EQ(second, std::nullopt);
   EXPECT_EQ(refusing.asked, 2);
 }
 

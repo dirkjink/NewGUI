@@ -216,8 +216,7 @@ class AlertIconView : public View {
             gfx::Rect{0, 0, std::ceil(icon_bounds.width() * context.scale),
                       std::ceil(icon_bounds.height() * context.scale)},
             gfx::ColorSpace::rgba32);
-        if (gfx::IconUtils::get_system_icon(type_icon_, scaled.get())
-                .has_value()) {
+        if (gfx::IconUtils::get_system_icon(type_icon_, *scaled).has_value()) {
           scaled_icon_ = std::move(scaled);
           scale_ = context.scale;
         }
@@ -320,7 +319,7 @@ void Alert::create_type_icon() {
   const float size = large_icon_size();
   auto icon = std::make_unique<gfx::Bitmap>(gfx::Rect{0, 0, size, size},
                                             gfx::ColorSpace::rgba32);
-  if (!gfx::IconUtils::get_system_icon(name, icon.get()).has_value()) {
+  if (!gfx::IconUtils::get_system_icon(name, *icon).has_value()) {
     return;
   }
   (void)dynamic_cast<AlertIconView*>(icon_view_)

@@ -47,7 +47,7 @@ class LIBNGUI_EXPORT BackendRegistry {
   /// with priority 0 from the start.
   static BackendRegistry& get_default();
 
-  /// Adds a backend; false if \a name is taken or empty or \a factory is empty.
+  /// Adds a backend.
   /// \param name The name to register the backend under, e.g. "skia"; must not
   /// be empty or taken.
   /// \param priority Its rank: create_preferred() picks the highest priority
@@ -56,9 +56,11 @@ class LIBNGUI_EXPORT BackendRegistry {
   /// \param factory Creates a new backend for create(); must not be empty. It
   /// runs outside the registry's lock and may return nullptr if the backend
   /// cannot start.
-  /// \return true if the backend was added; false if \a name is empty or taken
-  /// or \a factory is empty.
-  bool add(std::string name, int priority, Factory factory);
+  /// \return Nothing if the backend was added; ErrorCode::invalid_argument if
+  /// \a name or \a factory is empty, ErrorCode::already_exists if \a name is
+  /// taken (NewGUI: false before, API consistency finding 56).
+  [[nodiscard]] std::expected<void, Error> add(std::string name, int priority,
+                                               Factory factory);
   /// The registered names, highest priority first.
   /// \return A copy of the registered names, highest priority first; equal
   /// priorities in the order of registration.

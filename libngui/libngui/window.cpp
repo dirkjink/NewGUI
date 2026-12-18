@@ -1486,9 +1486,13 @@ std::expected<void, Error> Window::send_behind(const Messenger& window) {
   const auto other = window.is_valid()
                          ? std::ranges::find(all_windows(), window)
                          : all_windows().end();
-  if (window.is_valid() && (other == all_windows().end() || other == own)) {
-    return failure(ErrorCode::invalid_argument,
-                   "no other window of the application");
+  // NewGUI: a messenger that is no window is not_found, as for snapshot()
+  // and record() (API consistency finding 55); itself is a wrong argument
+  if (window.is_valid() && other == all_windows().end()) {
+    return failure(ErrorCode::not_found, "no window of the application");
+  }
+  if (window.is_valid() && other == own) {
+    return failure(ErrorCode::invalid_argument, "the window itself");
   }
   WindowPlace& place =
       window_places()[static_cast<std::size_t>(own - all_windows().begin())];
@@ -1567,9 +1571,11 @@ std::expected<void, Error> Window::add_to_subset(const Messenger& window) {
   {
     const std::scoped_lock lock(windows_lock());
     const auto found = std::ranges::find(all_windows(), window);
-    if (found == all_windows().end() || window == Messenger(this)) {
-      return failure(ErrorCode::invalid_argument,
-                     "no other window of the application");
+    if (found == all_windows().end()) {
+      return failure(ErrorCode::not_found, "no window of the application");
+    }
+    if (window == Messenger(this)) {
+      return failure(ErrorCode::invalid_argument, "the window itself");
     }
     if (window_places()[static_cast<std::size_t>(found - all_windows().begin())]
             .feel != WindowFeel::normal) {
@@ -1587,8 +1593,7 @@ std::expected<void, Error> Window::add_to_subset(const Messenger& window) {
 
 std::expected<void, Error> Window::remove_from_subset(const Messenger& window) {
   if (std::erase(subset_, window) == 0) {
-    return failure(ErrorCode::invalid_argument,
-                   "the window is not in the subset");
+    return failure(ErrorCode::not_found, "the window is not in the subset");
   }
   update_modal();
   apply_feel();
@@ -4520,6 +4525,10 @@ void Window::update_popup(PopupSurface& popup, const gfx::extension::Caps& caps,
 // since (fallbacks found while recording the frame).
 void Window::add_fonts(const text::TextSystem& text) {
   if (fonts_of_ != &text) {
+    // another text system's fonts may have the same ids
+    if (fonts_of_ != nullptr) {
+      backend_->remove_fonts();
+    }
     fonts_of_ = &text;
     fonts_added_ = 0;
   }

@@ -410,9 +410,9 @@ class LIBNGUI_EXPORT TextSystem {
       gfx::FontId font) const;
   /// Adds the font \a face_index of \a file (a collection has several) for the
   /// process (Haiku's Font::load_font(), BFont's way to it): its family and
-  /// style from its name table, now in styles(). invalid_argument if a font of
-  /// that family and style exists, not_found or bad_data if the file cannot be
-  /// read or is no font; not_supported by default.
+  /// style from its name table, now in styles(). already_exists if a font of
+  /// that family and style exists, io_error if the file cannot be read,
+  /// bad_data if it is no font; not_supported by default.
   /// \param file The font file.
   /// \param face_index The font in a collection, from 0; 0 for a single font.
   /// \return The family and style added; or the errors named above.

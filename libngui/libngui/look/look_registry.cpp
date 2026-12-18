@@ -55,9 +55,9 @@ LookRegistry& LookRegistry::get_default() {
   static LookRegistry registry;
   static const bool initialized = [] {
     // The built-in looks (18.6).
-    registry.add(std::string(fallback_id), create_be_look);
-    registry.add("haiku", create_haiku_look);
-    registry.add("flat", create_flat_look);
+    (void)registry.add(std::string(fallback_id), create_be_look);
+    (void)registry.add("haiku", create_haiku_look);
+    (void)registry.add("flat", create_flat_look);
     const bool selected = registry.set_current(fallback_id).has_value();
     // from now on, changes reach the windows
     registry.tells_windows_ = true;
@@ -67,18 +67,19 @@ LookRegistry& LookRegistry::get_default() {
   return registry;
 }
 
-bool LookRegistry::add(std::string id, Factory factory) {
+std::expected<void, Error> LookRegistry::add(std::string id, Factory factory) {
   if (id.empty() || !factory) {
-    return false;
+    return failure(ErrorCode::invalid_argument, "an empty id or factory");
   }
   const std::lock_guard lock(lock_);
   const bool taken = std::ranges::any_of(
       entries_, [&](const Entry& entry) { return entry.id == id; });
   if (taken) {
-    return false;
+    return failure(ErrorCode::already_exists,
+                   "the look \"" + id + "\" is registered");
   }
   entries_.push_back({std::move(id), std::move(factory), nullptr});
-  return true;
+  return {};
 }
 
 std::vector<std::string> LookRegistry::ids() const {

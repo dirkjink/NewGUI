@@ -104,16 +104,16 @@ TEST(IconUtilsTest, VectorIconsFillTheBitmap) {
 
   // When
   const auto drawn_square =
-      gfx::IconUtils::get_vector_icon(bytes(red_square), &square);
+      gfx::IconUtils::get_vector_icon(bytes(red_square), square);
   const auto drawn_wide =
-      gfx::IconUtils::get_vector_icon(bytes(red_square), &wide);
+      gfx::IconUtils::get_vector_icon(bytes(red_square), wide);
   const auto drawn_gray =
-      gfx::IconUtils::get_vector_icon(bytes(red_square), &gray);
+      gfx::IconUtils::get_vector_icon(bytes(red_square), gray);
   const auto drawn_half = gfx::IconUtils::get_vector_icon(
       bytes(
           R"(<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">)"
           R"(<rect width="4" height="4" fill="#ff0000" fill-opacity="0.5"/></svg>)"),
-      &half);
+      half);
 
   // Then
   ASSERT_TRUE(drawn_square.has_value());
@@ -149,8 +149,7 @@ TEST(IconUtilsTest, BitmapsAwayFromTheOriginAreFilled) {
   ASSERT_EQ(bitmap.pixel_width(), 172);
 
   // When
-  const auto drawn =
-      gfx::IconUtils::get_vector_icon(bytes(red_square), &bitmap);
+  const auto drawn = gfx::IconUtils::get_vector_icon(bytes(red_square), bitmap);
 
   // Then
   ASSERT_TRUE(drawn.has_value()) << drawn.error().message;
@@ -180,7 +179,7 @@ TEST(IconUtilsTest, ContentFarOutsideIsRefused) {
         std::string(
             R"(<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10">)") +
         std::string(content) + "</svg>";
-    const auto result = gfx::IconUtils::get_vector_icon(bytes(svg), &bitmap);
+    const auto result = gfx::IconUtils::get_vector_icon(bytes(svg), bitmap);
     return result.has_value() ? std::optional<ErrorCode>()
                               : result.error().code;
   };
@@ -226,11 +225,11 @@ TEST(IconUtilsTest, FarClipPathsAndMasksAreDrawnClamped) {
       bytes(
           head + R"(<clipPath id="c">)" + triangle + "</clipPath>" +
           R"svg(<rect width="16" height="16" clip-path="url(#c)"/></svg>)svg"),
-      &clipped);
+      clipped);
   const auto mask = gfx::IconUtils::get_vector_icon(
       bytes(head + R"(<mask id="m">)" + triangle + "</mask>" +
             R"svg(<rect width="16" height="16" mask="url(#m)"/></svg>)svg"),
-      &masked);
+      masked);
 
   // Then
   ASSERT_TRUE(clip.has_value());
@@ -257,7 +256,7 @@ TEST(IconUtilsTest, DashesAreDrawnDashed) {
       bytes(R"(<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">)"
             R"(<path d="M0 5L10 5" stroke="#000" stroke-width="2")"
             R"( stroke-dasharray="2 2"/></svg>)"),
-      &bitmap);
+      bitmap);
 
   // Then
   ASSERT_TRUE(drawn.has_value());
@@ -297,9 +296,9 @@ TEST(IconUtilsTest, LongAndFineDashesAreBounded) {
 
   // When
   const auto fine_drawn = gfx::IconUtils::get_vector_icon(
-      bytes(line("60000", "0.001 0.002")), &fine);
+      bytes(line("60000", "0.001 0.002")), fine);
   const auto tiny_drawn = gfx::IconUtils::get_vector_icon(
-      bytes(line("20", "0.0000001 0.0000001")), &tiny);
+      bytes(line("20", "0.0000001 0.0000001")), tiny);
 
   // Then
   ASSERT_TRUE(fine_drawn.has_value());
@@ -312,13 +311,14 @@ TEST(IconUtilsTest, LongAndFineDashesAreBounded) {
 TEST(IconUtilsTest, SystemIconsAndErrors) {
   // What is tested: The four built-in system icons, Haiku's alert icons,
   // drawn into 32 × 32 bitmaps, without an icon directory; an unknown
-  // name; then the errors: no renderer installed, no or an
-  // invalid bitmap, data that is no SVG, an empty one, an SVG of width 0,
+  // name; then the errors: no renderer installed, an invalid bitmap
+  // (a missing one cannot be passed: a reference, API consistency finding
+  // 63), data that is no SVG, an empty one, an SVG of width 0,
   // and the renderer given a bitmap other than B_RGBA32.
   // Success criteria: Each system icon draws something opaque and leaves
   // a corner transparent. An unknown name is not_found and has no data.
   // Without a renderer get_vector_icon() is not_supported; a
-  // missing or invalid bitmap is invalid_argument; unreadable or empty
+  // invalid bitmap is invalid_argument; unreadable or empty
   // SVG is bad_data; the renderer itself takes B_RGBA32 only
   // (invalid_argument).
   // Why it matters: Alert shows these icons; applications must learn why
@@ -333,7 +333,7 @@ TEST(IconUtilsTest, SystemIconsAndErrors) {
 
   // When / Then
   const auto without_renderer =
-      gfx::IconUtils::get_vector_icon(bytes(red_square), &icon);
+      gfx::IconUtils::get_vector_icon(bytes(red_square), icon);
   ASSERT_FALSE(without_renderer.has_value());
   EXPECT_EQ(without_renderer.error().code, ErrorCode::not_supported);
 
@@ -343,11 +343,11 @@ TEST(IconUtilsTest, SystemIconsAndErrors) {
     SCOPED_TRACE(name);
     gfx::Bitmap system({0, 0, 32, 32}, gfx::ColorSpace::rgba32);
     EXPECT_FALSE(gfx::IconUtils::system_icon_data(name).empty());
-    ASSERT_TRUE(gfx::IconUtils::get_system_icon(name, &system).has_value());
+    ASSERT_TRUE(gfx::IconUtils::get_system_icon(name, system).has_value());
     EXPECT_TRUE(opaque(system));
     EXPECT_EQ(pixel(system, 0, 0)[3], 0);
   }
-  const auto unknown = gfx::IconUtils::get_system_icon("Alert_Question", &icon);
+  const auto unknown = gfx::IconUtils::get_system_icon("Alert_Question", icon);
   ASSERT_FALSE(unknown.has_value());
   EXPECT_EQ(unknown.error().code, ErrorCode::not_found);
   EXPECT_TRUE(gfx::IconUtils::system_icon_data("Alert_Question").empty());
@@ -357,21 +357,17 @@ TEST(IconUtilsTest, SystemIconsAndErrors) {
                               : result.error().code;
   };
   EXPECT_EQ(
-      code_of(gfx::IconUtils::get_vector_icon(bytes(red_square), nullptr)),
+      code_of(gfx::IconUtils::get_vector_icon(bytes(red_square), invalid_copy)),
       ErrorCode::invalid_argument);
-  EXPECT_EQ(code_of(gfx::IconUtils::get_vector_icon(bytes(red_square),
-                                                    &invalid_copy)),
-            ErrorCode::invalid_argument);
-  EXPECT_EQ(
-      code_of(gfx::IconUtils::get_vector_icon(bytes("not an svg"), &icon)),
-      ErrorCode::bad_data);
-  EXPECT_EQ(code_of(gfx::IconUtils::get_vector_icon({}, &icon)),
+  EXPECT_EQ(code_of(gfx::IconUtils::get_vector_icon(bytes("not an svg"), icon)),
+            ErrorCode::bad_data);
+  EXPECT_EQ(code_of(gfx::IconUtils::get_vector_icon({}, icon)),
             ErrorCode::bad_data);
   EXPECT_EQ(
       code_of(gfx::IconUtils::get_vector_icon(
           bytes(
               R"(<svg xmlns="http://www.w3.org/2000/svg" width="0" height="4"/>)"),
-          &icon)),
+          icon)),
       ErrorCode::bad_data);
   EXPECT_EQ(code_of(direct.render(bytes(red_square), gray)),
             ErrorCode::invalid_argument);
@@ -428,9 +424,9 @@ TEST(IconUtilsTest, TheLevelOfDetailFollowsTheSize) {
 
   // When
   ASSERT_TRUE(
-      gfx::IconUtils::get_vector_icon(bytes(levels), &small).has_value());
+      gfx::IconUtils::get_vector_icon(bytes(levels), small).has_value());
   ASSERT_TRUE(
-      gfx::IconUtils::get_vector_icon(bytes(levels), &large).has_value());
+      gfx::IconUtils::get_vector_icon(bytes(levels), large).has_value());
 
   // Then
   EXPECT_EQ(pixel(small, 4, 8)[3], 0);
@@ -461,7 +457,7 @@ TEST(IconUtilsTest, TheIconDirectoryGivesHaikusOtherIcons) {
   gfx::Bitmap icon({0, 0, 32, 32}, gfx::ColorSpace::rgba32);
   const auto draws = [&icon](std::string_view name) {
     icon = gfx::Bitmap({0, 0, 32, 32}, gfx::ColorSpace::rgba32);
-    return gfx::IconUtils::get_system_icon(name, &icon).has_value() &&
+    return gfx::IconUtils::get_system_icon(name, icon).has_value() &&
            draws_something(icon);
   };
 
@@ -488,7 +484,7 @@ TEST(IconUtilsTest, TheIconDirectoryGivesHaikusOtherIcons) {
     EXPECT_TRUE(draws("App_CD-Burner"));
   }
   EXPECT_TRUE(gfx::IconUtils::system_icon_directory().empty());
-  const auto missing = gfx::IconUtils::get_system_icon("App_Magnify", &icon);
+  const auto missing = gfx::IconUtils::get_system_icon("App_Magnify", icon);
   ASSERT_FALSE(missing.has_value());
   EXPECT_EQ(missing.error().code, ErrorCode::not_found);
   EXPECT_TRUE(draws("Alert_Warning"));
@@ -522,7 +518,7 @@ TEST(IconUtilsTest, EveryHaikuIconDraws) {
                            std::istreambuf_iterator<char>());
     for (const float size : {16.0F, 32.0F, 64.0F}) {
       gfx::Bitmap icon({0, 0, size, size}, gfx::ColorSpace::rgba32);
-      const auto drawn = gfx::IconUtils::get_vector_icon(bytes(text), &icon);
+      const auto drawn = gfx::IconUtils::get_vector_icon(bytes(text), icon);
       ASSERT_TRUE(drawn.has_value()) << size << ": " << drawn.error().message;
       // Haiku's hand shows from 32 pixels on only: all its shapes are of
       // a level of detail hidden below
@@ -559,7 +555,7 @@ TEST(IconUtilsTest, HaikusIconsMatchTheirSnapshots) {
     for (std::size_t i = 0; i < names.size(); i++) {
       gfx::Bitmap icon({0, 0, side, side}, gfx::ColorSpace::rgba32);
       ASSERT_TRUE(
-          gfx::IconUtils::get_system_icon(names.at(i), &icon).has_value())
+          gfx::IconUtils::get_system_icon(names.at(i), icon).has_value())
           << names.at(i);
       const std::span<const std::uint8_t> from = icon.bits();
       const std::span<std::uint8_t> to = row.bits();
@@ -586,7 +582,7 @@ TEST(IconUtilsTest, HaikusIconsMatchTheirSnapshots) {
 // Whether \a drawn shows the system icon \a name at its size.
 bool shows_icon(const gfx::Bitmap& drawn, std::string_view name) {
   gfx::Bitmap expected(drawn.bounds(), gfx::ColorSpace::rgba32);
-  if (!gfx::IconUtils::get_system_icon(name, &expected).has_value()) {
+  if (!gfx::IconUtils::get_system_icon(name, expected).has_value()) {
     return false;
   }
   return std::ranges::equal(drawn.bits(), expected.bits());
@@ -615,12 +611,12 @@ TEST(IconUtilsTest, EveryTypesIconIsOneOfHaikus) {
     SCOPED_TRACE(std::string(entry.type));
     with_icon++;
     gfx::Bitmap icon({0, 0, 32, 32}, gfx::ColorSpace::rgba32);
-    ASSERT_TRUE(MimeType(entry.type).get_icon(&icon).has_value());
+    ASSERT_TRUE(MimeType(entry.type).get_icon(icon).has_value());
     EXPECT_TRUE(shows_icon(icon, entry.icon));
   }
   EXPECT_EQ(with_icon, 74);
   gfx::Bitmap icon({0, 0, 32, 32}, gfx::ColorSpace::rgba32);
-  const auto none = MimeType("image/png").get_icon(&icon);
+  const auto none = MimeType("image/png").get_icon(icon);
   ASSERT_FALSE(none.has_value());
   EXPECT_EQ(none.error().code, ErrorCode::not_found);
 }
@@ -629,11 +625,14 @@ TEST(IconUtilsTest, TypesFallBackToTheirSupertype) {
   // What is tested: get_type_icon() for application/pdf (an icon of its
   // own), image/png (none, its supertype has one), application/octet-stream
   // (not in the database), text/x-unknown, x-unknown/y and the supertype
-  // x-unknown.
+  // x-unknown; then PDF and PNG into an invalid bitmap.
   // Success criteria: PDF shows File_PDF; PNG the image supertype's
   // File_Image_1; octet-stream the generic file icon File_Generic (of the
   // supertype application); text/x-unknown text's File_Text; the unknown
-  // supertype and its type have none (not_found).
+  // supertype and its type have none (not_found). The icons that are there
+  // but cannot be drawn into the invalid bitmap give invalid_argument, the
+  // error of get_vector_icon() (it was not_found; API consistency finding
+  // 63).
   // Why it matters: This is how Haiku's Tracker finds a type's icon
   // (BNodeInfo::GetTrackerIcon()); most types have none of their own.
   //
@@ -642,7 +641,7 @@ TEST(IconUtilsTest, TypesFallBackToTheirSupertype) {
   const IconDirectory directory(LIBNGUI_HAIKU_ICONS_DIR);
   const auto icon_of = [](std::string_view type) -> std::optional<gfx::Bitmap> {
     gfx::Bitmap icon({0, 0, 32, 32}, gfx::ColorSpace::rgba32);
-    if (!gfx::IconUtils::get_type_icon(MimeType(type), &icon).has_value()) {
+    if (!gfx::IconUtils::get_type_icon(MimeType(type), icon).has_value()) {
       return std::nullopt;
     }
     return icon;
@@ -662,6 +661,19 @@ TEST(IconUtilsTest, TypesFallBackToTheirSupertype) {
   EXPECT_TRUE(shows_icon(*file, "File_Generic"));
   EXPECT_TRUE(shows_icon(*text, "File_Text"));
   // NOLINTEND(bugprone-unchecked-optional-access)
+  gfx::Bitmap invalid({0, 0, 0, 0}, gfx::ColorSpace::rgba32);
+  EXPECT_EQ(gfx::IconUtils::get_type_icon(MimeType("x-unknown/y"), invalid)
+                .error()
+                .code,
+            ErrorCode::not_found);
+  EXPECT_EQ(gfx::IconUtils::get_type_icon(MimeType("application/pdf"), invalid)
+                .error()
+                .code,
+            ErrorCode::invalid_argument);
+  EXPECT_EQ(gfx::IconUtils::get_type_icon(MimeType("image/png"), invalid)
+                .error()
+                .code,
+            ErrorCode::invalid_argument);
   EXPECT_FALSE(icon_of("x-unknown/y").has_value());
   EXPECT_FALSE(icon_of("x-unknown").has_value());
 }
@@ -713,7 +725,7 @@ TEST(IconUtilsTest, FilesShowTheIconsTrackerShows) {
     gfx::Bitmap icon({0, 0, 32, 32}, gfx::ColorSpace::rgba32);
     const std::u8string utf8 = path.u8string();
     return gfx::IconUtils::get_file_icon(std::string(utf8.begin(), utf8.end()),
-                                         &icon)
+                                         icon)
                .has_value() &&
            shows_icon(icon, name);
   };
@@ -729,8 +741,7 @@ TEST(IconUtilsTest, FilesShowTheIconsTrackerShows) {
   }
   EXPECT_TRUE(shows(folder.root_path(), "Device_Volume"));
   gfx::Bitmap icon({0, 0, 32, 32}, gfx::ColorSpace::rgba32);
-  const auto missing =
-      gfx::IconUtils::get_file_icon("/no/such/file.zip", &icon);
+  const auto missing = gfx::IconUtils::get_file_icon("/no/such/file.zip", icon);
   ASSERT_FALSE(missing.has_value());
   EXPECT_EQ(missing.error().code, ErrorCode::not_found);
   std::filesystem::remove_all(folder);
@@ -751,8 +762,8 @@ TEST(IconUtilsTest, NamesThatAreNoUtf8FindNoIcon) {
   gfx::Bitmap icon({0, 0, 32, 32}, gfx::ColorSpace::rgba32);
 
   // When
-  const auto file = gfx::IconUtils::get_file_icon("/no/such/a\xFF", &icon);
-  const auto system = gfx::IconUtils::get_system_icon("Folder_\xFF", &icon);
+  const auto file = gfx::IconUtils::get_file_icon("/no/such/a\xFF", icon);
+  const auto system = gfx::IconUtils::get_system_icon("Folder_\xFF", icon);
 
   // Then
   ASSERT_FALSE(file.has_value());
@@ -802,8 +813,8 @@ TEST(IconUtilsTest, ARendererNeedsOnlyToDraw) {
   // When
   const auto size = green.intrinsic_size(bytes(red_square));
   const auto center = green.circle_center(bytes(red_square), "dot", {4, 4});
-  const auto drawn = gfx::IconUtils::get_vector_icon(bytes(red_square), &gray);
-  const auto refusal = gfx::IconUtils::get_vector_icon({}, &refused);
+  const auto drawn = gfx::IconUtils::get_vector_icon(bytes(red_square), gray);
+  const auto refusal = gfx::IconUtils::get_vector_icon({}, refused);
   gfx::VectorIconRenderer::set_default(nullptr);
 
   // Then

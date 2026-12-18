@@ -49,14 +49,14 @@ class SdlPlatform final : public extension::Platform {
   /// left.
   [[nodiscard]] static std::expected<std::unique_ptr<SdlPlatform>, Error>
   create();
-  /// Adds "sdl3" to \a registry (normally PlatformRegistry::get_default());
-  /// false if it is there already.
+  /// Adds "sdl3" to \a registry (normally PlatformRegistry::get_default()).
   /// \param registry The registry to add the "sdl3" entry to; the entry calls
   /// create() when chosen.
   /// \param priority The entry's priority in \a registry.
-  /// \return true if the entry was added, false if \a registry has "sdl3"
-  /// already.
-  static bool add_to_registry(PlatformRegistry& registry, int priority = 100);
+  /// \return Nothing if the entry was added; PlatformRegistry::add()'s error
+  /// else, ErrorCode::already_exists if \a registry has "sdl3".
+  [[nodiscard]] static std::expected<void, Error> add_to_registry(
+      PlatformRegistry& registry, int priority = 100);
   /// Shuts SDL down; all windows must be gone.
   ~SdlPlatform() override;
   SdlPlatform(const SdlPlatform&) = delete;

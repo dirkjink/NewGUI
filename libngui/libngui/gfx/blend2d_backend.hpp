@@ -54,21 +54,26 @@ class LIBNGUI_BLEND2D_EXPORT Blend2DBackend : public extension::Backend {
   Blend2DBackend(Blend2DBackend&&) = delete;
   Blend2DBackend& operator=(Blend2DBackend&&) = delete;
 
-  /// Adds "blend2d" to \a registry, after Skia (100) by default; false if it is
-  /// there.
+  /// Adds "blend2d" to \a registry, after Skia (100) by default.
   /// \param registry The registry to add the backend to.
   /// \param priority Its priority there; higher is preferred.
-  /// \return true if it was added, false if "blend2d" is already there.
-  static bool add_to_registry(BackendRegistry& registry, int priority = 50);
+  /// \return Nothing if it was added; BackendRegistry::add()'s error else,
+  /// ErrorCode::already_exists if "blend2d" is registered.
+  [[nodiscard]] static std::expected<void, Error> add_to_registry(
+      BackendRegistry& registry, int priority = 50);
 
   /// Makes a font face for \a font from the font file the text subsystem uses
-  /// (a copy of the bytes); false if Blend2D cannot read it. Thread-safe.
-  /// \param font The id the glyph runs use for the font.
+  /// (a copy of the bytes). Thread-safe.
+  /// \param font The id the glyph runs use for the font; one it has stays.
   /// \param font_file The bytes of the font file; the backend copies them.
   /// \param face_index The face in a collection; 0 for a single font.
-  /// \return true if the face was made, false if Blend2D cannot read it.
-  bool add_font(FontId font, std::span<const std::byte> font_file,
-                std::uint32_t face_index = 0) override;
+  /// \return Nothing if the face was made; ErrorCode::already_exists if
+  /// \a font has one, ErrorCode::bad_data if Blend2D cannot read it.
+  [[nodiscard]] std::expected<void, Error> add_font(
+      FontId font, std::span<const std::byte> font_file,
+      std::uint32_t face_index = 0) override;
+  /// Drops every font face add_font() made.
+  void remove_fonts() override;
   /// Blend2D's PNG codec.
   /// \param pixels The image to encode, borrowed for the call.
   /// \return The bytes of the PNG file; ErrorCode::invalid_argument for
