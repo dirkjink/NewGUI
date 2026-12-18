@@ -13,6 +13,7 @@
 
 #include <libngui/cursor.hpp>
 #include <libngui/gfx/color.hpp>
+#include <libngui/gfx/insets.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>

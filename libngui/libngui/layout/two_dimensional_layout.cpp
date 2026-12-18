@@ -28,6 +28,7 @@
 #include <ranges>
 #include <vector>
 
+#include <libngui/gfx/insets.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>

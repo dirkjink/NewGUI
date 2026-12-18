@@ -28,6 +28,7 @@
 #include <vector>
 
 #include <libngui/app_defs.hpp>
+#include <libngui/clock.hpp>
 #include <libngui/error.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>

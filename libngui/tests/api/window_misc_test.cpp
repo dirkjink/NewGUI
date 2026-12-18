@@ -18,6 +18,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <expected>
 #include <memory>
 #include <utility>
 

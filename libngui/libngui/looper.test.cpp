@@ -19,6 +19,7 @@
 #include <gtest/gtest.h>
 
 #include <libngui/app_defs.hpp>
+#include <libngui/clock.hpp>
 #include <libngui/error.hpp>
 #include <libngui/handler.hpp>
 #include <libngui/message.hpp>

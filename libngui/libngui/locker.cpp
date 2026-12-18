@@ -13,6 +13,7 @@
 #include <string_view>
 #include <thread>
 
+#include <libngui/clock.hpp>
 #include <libngui/error.hpp>
 #include <libngui/private/looper_port.hpp>
 
