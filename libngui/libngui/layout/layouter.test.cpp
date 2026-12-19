@@ -247,6 +247,51 @@ TEST(LayouterTest, ComplexLayouterCorrectsHaikusBounds) {
       (std::vector<Placed>{{0, 51}, {53, 12}, {67, 14}, {83, 0}, {85, 165}}));
 }
 
+TEST(LayouterTest, ComplexLayouterKeepsHugeMinimumsAndSpacingsIn32Bits) {
+  // What is tested: A ComplexLayouter whose two elements each ask for a
+  // minimum of size_unlimited, laid out at 100, and a clone of it. And one
+  // with three elements of 10 and a spacing of size_unlimited, laid out
+  // at 0.
+  // Success criteria: A minimum counts up to size_unlimited divided by the
+  // number of elements, as a maximum does: the two elements get 2^29
+  // each, the minimum is size_unlimited and not above the maximum; the
+  // clone gives the same. With the huge spacing the minimum is positive,
+  // every element is 10 wide and lies one spacing after the one before
+  // it (2^30 and 2^31, as a float gives them).
+  // Why it matters: Minimum sizes and spacings come from applications.
+  // The layouter counts in 32 bits, and two minimums of size_unlimited
+  // or two spacings of it left them: the minimum (2^31) lay above the
+  // maximum, and the layout was computed from wrapped totals.
+  //
+  // Given
+  const float half = layout::size_unlimited / 2;
+  layout::details::ComplexLayouter huge(2, 0);
+  huge.add_constraints(0, 1, layout::size_unlimited, layout::size_unlimited, 0);
+  huge.add_constraints(1, 1, layout::size_unlimited, layout::size_unlimited, 0);
+  layout::details::ComplexLayouter spaced(3, layout::size_unlimited);
+  for (std::int32_t i = 0; i < 3; i++) {
+    spaced.add_constraints(i, 1, 10, 10, 10);
+  }
+
+  // When
+  const std::unique_ptr<layout::details::Layouter> clone =
+      huge.clone_layouter();
+
+  // Then
+  EXPECT_EQ(huge.min_size(), layout::size_unlimited);
+  EXPECT_EQ(huge.max_size(), layout::size_unlimited);
+  EXPECT_EQ(lay_out(huge, 100, 2),
+            (std::vector<Placed>{{0, half}, {half, half}}));
+  ASSERT_NE(clone, nullptr);
+  EXPECT_EQ(lay_out(*clone, 100, 2),
+            (std::vector<Placed>{{0, half}, {half, half}}));
+  EXPECT_GT(spaced.min_size(), 0);
+  EXPECT_EQ(lay_out(spaced, 0, 3),
+            (std::vector<Placed>{{0, 10},
+                                 {layout::size_unlimited, 10},
+                                 {2 * layout::size_unlimited, 10}}));
+}
+
 TEST(LayouterTest, CollapsingLayouterDropsEmptyElements) {
   // What is tested: A CollapsingLayouter with four elements and spacing
   // 10, constraints only on element 0 (exactly 20) and element 2 (at least
