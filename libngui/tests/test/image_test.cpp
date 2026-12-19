@@ -75,12 +75,16 @@ TEST(ImageTest, PngRoundTripKeepsEveryByte) {
 TEST(ImageTest, BadInputIsAnErrorNotACrash) {
   // What is tested: decode_png() of empty data, of bytes that are no PNG, of
   // a truncated PNG and of a PNG header that claims 100000 × 100000
-  // pixels; read_png() of a missing file; an Image larger than the limits.
+  // pixels; read_png() of a missing file and of a directory; an Image
+  // larger than the limits.
   // Success criteria: bad_data for the first three, out_of_range for the
-  // huge one (before any allocation), io_error for the missing file, an
-  // empty Image for the oversized one.
+  // huge one (before any allocation), io_error for the missing file and
+  // for the directory, an empty Image for the oversized one.
   // Why it matters: References come from files that may be damaged or
-  // replaced; the test kit must report that, not allocate 40 GB.
+  // replaced; the test kit must report that, not allocate 40 GB. A
+  // directory opens for reading on Linux and fails at the first read:
+  // read through iterators over the file's buffer, that was an exception
+  // (systemic pattern 3 of the defect analysis of 2026-12-19).
   //
   // Given
   const Image tiny(2, 2, {.r = 1, .g = 2, .b = 3, .a = 255});
@@ -108,6 +112,9 @@ TEST(ImageTest, BadInputIsAnErrorNotACrash) {
   EXPECT_EQ(decode_png(huge).error().code, ErrorCode::out_of_range);
   EXPECT_EQ(read_png("/nonexistent/ngui.png").error().code,
             ErrorCode::io_error);
+  const auto directory = read_png(std::filesystem::temp_directory_path());
+  ASSERT_FALSE(directory.has_value());
+  EXPECT_EQ(directory.error().code, ErrorCode::io_error);
   EXPECT_TRUE(Image(max_image_dimension + 1, 1).is_empty());
   EXPECT_TRUE(Image(8192, 8192).is_empty());
   EXPECT_EQ(encode_png(Image()).error().code, ErrorCode::invalid_argument);

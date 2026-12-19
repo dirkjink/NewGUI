@@ -40,6 +40,7 @@
 #include <array>
 #include <chrono>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -74,7 +75,9 @@ TEST(ChannelControlTest, ChannelsAndLimitsOutOfRangeAreRefused) {
   //   read or written (no value for channel -1, API consistency finding 58; 0
   //   and 1 read). Limits move values into them, up and down. The control's
   //   value is clipped to the current channel's maximum; with one channel the
-  //   current channel becomes 0; without channels set_value() does nothing.
+  //   current channel becomes 0 and the control's value that channel's
+  //   (finding 11 of the defect analysis of 2026-12-19: it stayed that of
+  //   the channel that went); without channels set_value() does nothing.
   //   Labels go to channels 1 and 2 only.
   // Why it matters: Haiku's BChannelControl is driven by mixer code with
   //   varying channel counts; out-of-range calls must neither crash nor
@@ -123,6 +126,7 @@ TEST(ChannelControlTest, ChannelsAndLimitsOutOfRangeAreRefused) {
   const std::int32_t again = slider.value();
   (void)slider.set_channel_count(1);
   const std::int32_t current = slider.current_channel();
+  const std::int32_t value_of_the_one = slider.value();
   (void)slider.set_channel_count(0);
   slider.set_value(30);
   const std::int32_t channel_less = slider.value();
@@ -154,7 +158,8 @@ TEST(ChannelControlTest, ChannelsAndLimitsOutOfRangeAreRefused) {
   EXPECT_EQ(clipped, 60);
   EXPECT_EQ(again, 60);
   EXPECT_EQ(current, 0);
-  EXPECT_EQ(channel_less, 60);
+  EXPECT_EQ(value_of_the_one, 20);
+  EXPECT_EQ(channel_less, 20);
   EXPECT_EQ(slider.min_limit_label_for(1), "lo");
   EXPECT_EQ(slider.max_limit_label_for(2), "hi");
   EXPECT_EQ(slider.max_limit_label_for(0), "");
@@ -226,13 +231,16 @@ TEST(ChannelControlTest, InvokedMessagesCarryTheChannels) {
   // What is tested: Sliders of three channels (values 10, 20, 30, channel 1
   //   current) sending msg_changed to a looper: invoke(); invoke() with
   //   msg_other; invoke_channel() without a message from channel 1 for the
-  //   rest, from channel 0 for two with the mask {true}, from channel 5;
-  //   sliders without a message: invoke() and invoke_channel().
+  //   rest, from channel 0 for two with the mask {true}, from channel 5,
+  //   from channel 1 for INT32_MAX channels; sliders without a message:
+  //   invoke() and invoke_channel().
   // Success criteria: Every message has the current channel 1;
   //   invoke_channel() adds the values from its channel on and whether each
   //   changed: all without a mask, only those the mask names with one. A
-  //   channel beyond the sliders is out_of_range; without a message there
-  //   is nothing to send (invalid_argument).
+  //   count beyond the channels, however large, means all to the end
+  //   (finding 10 of the defect analysis of 2026-12-19: the sum of channel
+  //   and count overflowed). A channel beyond the sliders is out_of_range;
+  //   without a message there is nothing to send (invalid_argument).
   // Why it matters: Haiku's mixer reads "be:channel_value" and
   //   "be:channel_changed" to apply a drag to the right channels.
   //
@@ -258,6 +266,8 @@ TEST(ChannelControlTest, InvokedMessagesCarryTheChannels) {
   const auto rest = slider.invoke_channel(nullptr, 1, -1, {});
   const auto masked = slider.invoke_channel(nullptr, 0, 2, first_only);
   const auto beyond = slider.invoke_channel(nullptr, 5, 1, {});
+  const auto huge = slider.invoke_channel(
+      nullptr, 1, std::numeric_limits<std::int32_t>::max(), {});
   const auto silent_invoke = silent.invoke();
   const auto silent_channel = silent.invoke_channel(nullptr, 0, 1, {});
   Message reply;
@@ -277,9 +287,13 @@ TEST(ChannelControlTest, InvokedMessagesCarryTheChannels) {
   EXPECT_TRUE(rest.has_value());
   EXPECT_TRUE(masked.has_value());
   EXPECT_EQ(beyond.error().code, ErrorCode::out_of_range);
+  EXPECT_TRUE(huge.has_value());
   EXPECT_EQ(silent_invoke.error().code, ErrorCode::invalid_argument);
   EXPECT_EQ(silent_channel.error().code, ErrorCode::invalid_argument);
-  ASSERT_EQ(messages.size(), 4U);
+  ASSERT_EQ(messages.size(), 5U);
+  EXPECT_EQ(messages[4].find_int32("be:channel_value", 0).value_or(-1), 20);
+  EXPECT_EQ(messages[4].find_int32("be:channel_value", 1).value_or(-1), 30);
+  EXPECT_FALSE(messages[4].find_int32("be:channel_value", 2).has_value());
   EXPECT_EQ(messages[0].what, msg_changed);
   EXPECT_EQ(messages[1].what, msg_other);
   for (const Message& message : messages) {

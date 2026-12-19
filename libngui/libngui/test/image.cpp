@@ -11,6 +11,7 @@
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/private/color_conversion.hpp>
 #include <libngui/private/byte_view.hpp>
+#include <libngui/private/read_file.hpp>
 
 #include <png.h>
 
@@ -22,7 +23,7 @@
 #include <filesystem>
 #include <fstream>
 #include <ios>
-#include <iterator>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -225,16 +226,13 @@ std::expected<Image, Error> decode_png(std::span<const std::byte> data) {
 }
 
 std::expected<Image, Error> read_png(const std::filesystem::path& path) {
-  std::ifstream file(path, std::ios::binary);
-  if (!file) {
-    return failure(ErrorCode::io_error, "cannot open " + path.string());
-  }
-  const std::vector<char> chars((std::istreambuf_iterator<char>(file)),
-                                std::istreambuf_iterator<char>());
-  if (file.bad()) {
+  // not through iterators over the file's buffer, which let its exception
+  // out for a path that opens and cannot be read, a directory say
+  const std::optional<std::vector<char>> chars = ngui::details::read_file(path);
+  if (!chars.has_value()) {
     return failure(ErrorCode::io_error, "cannot read " + path.string());
   }
-  return decode_png(std::as_bytes(std::span(chars)));
+  return decode_png(std::as_bytes(std::span(*chars)));
 }
 
 std::expected<std::vector<std::byte>, Error> encode_png(const Image& image) {

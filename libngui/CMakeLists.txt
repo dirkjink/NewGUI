@@ -506,6 +506,7 @@ target_sources(libngui
         libngui/private/platform_event.hpp
         libngui/print/private/print_panels.hpp
         libngui/private/process_info.hpp
+        libngui/private/read_file.hpp
         libngui/remote/private/remote_source.hpp
         libngui/private/screen_frame.hpp
         libngui/private/scripting_support.hpp

@@ -63,7 +63,7 @@ TEST(TextStyleBufferTest, RangesSplitAndMerge) {
   // Success criteria: Setting a style splits the run it lies in (three
   // runs); the same style next to it merges with it; a mode without the
   // color keeps the colors. The common style keeps only what all runs
-  // share (neither family and style nor size here) and reports
+  // share (neither family and style nor face nor size here) and reports
   // different colors. Removing a range merges the runs that meet.
   // Why it matters: The runs stay minimal and the offsets right through
   // every change, as in Haiku.
@@ -102,7 +102,7 @@ TEST(TextStyleBufferTest, RangesSplitAndMerge) {
   EXPECT_EQ(sized.color, optional_red);
   EXPECT_FALSE(mode.has(text::FontMode::family_and_style));
   EXPECT_FALSE(mode.has(text::FontMode::size));
-  EXPECT_TRUE(mode.has(text::FontMode::face));
+  EXPECT_FALSE(mode.has(text::FontMode::face));
   EXPECT_FALSE(same_color);
   EXPECT_EQ(buffer.num_runs(), 1);
   EXPECT_EQ(buffer.run_at(0).style.font, text::Font::plain());
@@ -112,12 +112,17 @@ TEST(TextStyleBufferTest, RangesSplitAndMerge) {
 TEST(TextStyleBufferTest, WhatTheFirstRunsDoNotShareStaysCleared) {
   // What is tested: The style common to a text of 9 bytes styled bold at
   //   size 20 (0 to 3), then plain (3 to 6), then plain again in another
-  //   color (6 to 9): the first run differs from the last in family, style
-  //   and size; the runs after it are compared with those cleared already.
-  // Success criteria: Neither family and style nor size are common; the
-  //   face is (the mode keeps it); the colors differ.
+  //   color (6 to 9): the first run differs from the last in family, style,
+  //   face and size; the runs after it are compared with those cleared
+  //   already. Then the style common to the two plain runs (3 to 9) alone.
+  // Success criteria: Neither family and style nor face nor size are
+  //   common to all three, and the colors differ; the two plain runs share
+  //   all three and differ in color only.
   // Why it matters: The font panel of an editor shows only what the whole
   //   selection shares (Haiku's _BStyleBuffer_::ContinuousGetStyle()).
+  //   Finding 16 of the defect analysis of 2026-12-19: the face stayed in
+  //   the mode whatever the faces (as in Haiku), so a selection of bold and
+  //   regular text counted as one face.
   //
   // Given
   test::FixedTextSystem fixed;
@@ -138,14 +143,22 @@ TEST(TextStyleBufferTest, WhatTheFirstRunsDoNotShareStaysCleared) {
   std::optional<gfx::Color> color;
   bool same_color = true;
   buffer.continuous_get_style(&common, &mode, &color, &same_color, 0, 9);
+  text::FontModeFlags plain_mode;
+  bool plain_same_color = true;
+  buffer.continuous_get_style(&common, &plain_mode, &color, &plain_same_color,
+                              3, 9);
   text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(buffer.num_runs(), 3);
   EXPECT_FALSE(mode.has(text::FontMode::family_and_style));
   EXPECT_FALSE(mode.has(text::FontMode::size));
-  EXPECT_TRUE(mode.has(text::FontMode::face));
+  EXPECT_FALSE(mode.has(text::FontMode::face));
   EXPECT_FALSE(same_color);
+  EXPECT_TRUE(plain_mode.has(text::FontMode::family_and_style));
+  EXPECT_TRUE(plain_mode.has(text::FontMode::size));
+  EXPECT_TRUE(plain_mode.has(text::FontMode::face));
+  EXPECT_FALSE(plain_same_color);
 }
 
 TEST(TextStyleBufferTest, AnEmptyBufferAnswersWithItsNullStyle) {

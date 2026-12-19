@@ -10,6 +10,7 @@
 
 #include <atomic>
 #include <ctime>
+#include <functional>
 #include <future>
 #include <memory>
 #include <optional>
@@ -161,6 +162,117 @@ TEST(ClockTest, ATimerBeyondTheSteadyClocksRangeLetsTheClockSleep) {
   EXPECT_FALSE(result.far_ran);
   EXPECT_LT(result.processor_seconds, 0.05);
 #endif
+}
+
+// Cancels a timer of its clock when it is destroyed, as a MessageRunner
+// does with its own.
+class CancelsAtItsEnd {
+ public:
+  CancelsAtItsEnd(Clock& clock, Clock::TimerId timer)
+      : clock_(clock), timer_(timer) {}
+  ~CancelsAtItsEnd() { (void)clock_.cancel(timer_); }
+  CancelsAtItsEnd(const CancelsAtItsEnd&) = delete;
+  CancelsAtItsEnd& operator=(const CancelsAtItsEnd&) = delete;
+  CancelsAtItsEnd(CancelsAtItsEnd&&) = delete;
+  CancelsAtItsEnd& operator=(CancelsAtItsEnd&&) = delete;
+
+ private:
+  Clock& clock_;
+  Clock::TimerId timer_;
+};
+
+// An action for a clock that does nothing and is the only owner of an
+// object that cancels \a timer of \a clock at its end.
+std::function<void()> owning_action(Clock& clock, Clock::TimerId timer) {
+  auto owner = std::make_shared<CancelsAtItsEnd>(clock, timer);
+  return [kept = std::move(owner)] {};
+}
+
+// What became of the timers whose cancellation hung on the end of another
+// timer's action.
+struct OwnedTimersOutcome {
+  bool manual_canceled;
+  bool manual_cancel_dropped_the_other;
+  bool manual_advance_dropped_the_other;
+  bool system_canceled;
+  bool system_cancel_dropped_the_other;
+  bool system_run_dropped_the_other;
+};
+
+// Ends actions that own a CancelsAtItsEnd in every way a clock ends them:
+// cancel(), after they ran, and with the clock; on a thread of its own, so
+// that a clock that destroys them under its lock (a self-deadlock) cannot
+// hang the test. The outcome is set after the last clock is destroyed.
+void end_owning_actions(
+    const std::shared_ptr<std::promise<OwnedTimersOutcome>>& outcome) {
+  OwnedTimersOutcome result{};
+  {
+    ManualClock clock;
+    const Clock::TimerId other = clock.schedule(Time(1h), [] {});
+    const Clock::TimerId owning =
+        clock.schedule(Time(2h), owning_action(clock, other));
+    result.manual_canceled = clock.cancel(owning);
+    result.manual_cancel_dropped_the_other = !clock.next_timer().has_value();
+
+    const Clock::TimerId later = clock.schedule(Time(3h), [] {});
+    clock.schedule(Time(10ms), owning_action(clock, later));
+    clock.advance(20ms);
+    result.manual_advance_dropped_the_other = !clock.next_timer().has_value();
+  }
+  {
+    SystemClock clock;
+    const Time start = clock.now();
+    const Clock::TimerId other = clock.schedule(start + Time(1h), [] {});
+    const Clock::TimerId owning =
+        clock.schedule(start + Time(2h), owning_action(clock, other));
+    result.system_canceled = clock.cancel(owning);
+    result.system_cancel_dropped_the_other = !clock.next_timer().has_value();
+
+    const Clock::TimerId later = clock.schedule(start + Time(3h), [] {});
+    clock.schedule(clock.now() + Time(10ms), owning_action(clock, later));
+    for (int i = 0; i < 500 && clock.next_timer().has_value(); i++) {
+      std::this_thread::sleep_for(10ms);
+    }
+    result.system_run_dropped_the_other = !clock.next_timer().has_value();
+
+    // pending when the clock ends: dropped with it
+    const Clock::TimerId last = clock.schedule(start + Time(4h), [] {});
+    clock.schedule(start + Time(5h), owning_action(clock, last));
+  }
+  outcome->set_value(result);
+}
+
+TEST(ClockTest, AnActionMayCancelTimersWhenItIsDestroyed) {
+  // What is tested: A ManualClock and a SystemClock of its own, each with
+  // a timer whose action is the only owner of an object that cancels
+  // another timer of the same clock in its destructor (as the last owner
+  // of a MessageRunner does): the owning timer is canceled; an owning
+  // timer runs and is dropped; the system clock is destroyed with such a
+  // timer pending. All on a thread of its own.
+  // Success criteria: Everything ends within 10 s; cancel() returns true,
+  // and each time the other timer is gone as well (next_timer() is empty).
+  // Why it matters: Finding 3 of the defect analysis of 2026-12-19: the
+  // clocks destroyed actions while holding their lock, so that such a
+  // destructor locked the same std::mutex again: the thread that
+  // canceled, advanced or ended the clock blocked for ever.
+  //
+  // Given
+  auto outcome = std::make_shared<std::promise<OwnedTimersOutcome>>();
+  std::future<OwnedTimersOutcome> future = outcome->get_future();
+
+  // When
+  std::thread(end_owning_actions, outcome).detach();
+
+  // Then
+  ASSERT_EQ(future.wait_for(10s), std::future_status::ready)
+      << "a clock destroyed an action under its lock";
+  const OwnedTimersOutcome result = future.get();
+  EXPECT_TRUE(result.manual_canceled);
+  EXPECT_TRUE(result.manual_cancel_dropped_the_other);
+  EXPECT_TRUE(result.manual_advance_dropped_the_other);
+  EXPECT_TRUE(result.system_canceled);
+  EXPECT_TRUE(result.system_cancel_dropped_the_other);
+  EXPECT_TRUE(result.system_run_dropped_the_other);
 }
 
 TEST(ClockTest, TheDefaultClockCanBeReplaced) {

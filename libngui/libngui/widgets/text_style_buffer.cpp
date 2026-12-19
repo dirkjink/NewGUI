@@ -60,7 +60,9 @@ void set_style_from_mode(text::FontModeFlags mode, const text::Font* from_font,
 
 // Haiku's FixupMode(): clears from \a mode what the styles do not share.
 // NewGUI: family and style are compared by name (Haiku compared the whole
-// fonts, so that different sizes cleared B_FONT_FAMILY_AND_STYLE too).
+// fonts, so that different sizes cleared B_FONT_FAMILY_AND_STYLE too), and
+// the face is compared as well (Haiku left B_FONT_FACE set whatever the
+// faces; finding 16 of the defect analysis of 2026-12-19).
 void fixup_mode(const TextStyle& first_style, const TextStyle& other_style,
                 text::FontModeFlags& mode, bool& same_color) {
   if (mode.has(text::FontMode::family_and_style)) {
@@ -74,6 +76,11 @@ void fixup_mode(const TextStyle& first_style, const TextStyle& other_style,
     other_style_name = other_style.font.style();
     if (first_family != other_family || first_style_name != other_style_name) {
       mode &= ~text::FontModeFlags(text::FontMode::family_and_style);
+    }
+  }
+  if (mode.has(text::FontMode::face)) {
+    if (first_style.font.face() != other_style.font.face()) {
+      mode &= ~text::FontModeFlags(text::FontMode::face);
     }
   }
   if (mode.has(text::FontMode::size)) {

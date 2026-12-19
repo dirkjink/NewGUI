@@ -19,6 +19,7 @@
 #include <expected>
 #include <functional>
 #include <memory>
+#include <utility>
 
 namespace ngui::details {
 class LooperPort;
@@ -51,6 +52,33 @@ class LIBNGUI_EXPORT Messenger {
   /// \param looper The target looper, not owned; nullptr for the looper of
   /// \a handler.
   explicit Messenger(const Handler* handler, const Looper* looper = nullptr);
+  /// Default.
+  ~Messenger() = default;
+  /// The same target as \a other.
+  /// \param other The messenger to copy.
+  Messenger(const Messenger& other) = default;
+  /// The same target as \a other.
+  /// \param other The messenger to copy.
+  /// \return This messenger.
+  Messenger& operator=(const Messenger& other) = default;
+  /// Takes the target of \a other, which is an invalid messenger afterwards,
+  /// equal to a default one and with its hash (NewGUI: the implicit move left
+  /// it the number hash_value() uses, so that it hashed unlike what it
+  /// equaled).
+  /// \param other The messenger to take the target from.
+  Messenger(Messenger&& other) noexcept
+      : port_(std::move(other.port_)),
+        port_serial_(std::exchange(other.port_serial_, 0)),
+        token_(std::exchange(other.token_, 0)) {}
+  /// As the move constructor.
+  /// \param other The messenger to take the target from.
+  /// \return This messenger.
+  Messenger& operator=(Messenger&& other) noexcept {
+    port_ = std::move(other.port_);
+    port_serial_ = std::exchange(other.port_serial_, 0);
+    token_ = std::exchange(other.token_, 0);
+    return *this;
+  }
 
   /// Targets as the constructor does; invalid_argument (the messenger then
   /// invalid) if neither is in a looper, or if \a handler belongs to another

@@ -18,6 +18,8 @@
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
 #include <libngui/platform/headless_platform.hpp>
 #include <libngui/test/driver.hpp>
 #include <libngui/text/text_system.hpp>
@@ -54,6 +56,68 @@ class PulseView : public View {
 
  private:
   std::atomic<int>& pulses_;
+};
+
+// A view that ends itself at its first pulse: it takes its sibling
+// "doomed" and itself out of the window and destroys both.
+class EndsAtItsPulse : public View {
+ public:
+  EndsAtItsPulse(gfx::Rect frame, std::atomic<int>& pulses)
+      : View(frame, "ending", follow_left_top,
+             ViewFlag::will_draw | ViewFlag::pulse_needed),
+        pulses_(pulses) {}
+
+  void pulse() override {
+    pulses_++;
+    if (View* doomed = parent()->find_view("doomed")) {
+      (void)doomed->remove_self();
+    }
+    // the last statement: the view is destroyed with the owner returned
+    (void)remove_self();
+  }
+
+ private:
+  std::atomic<int>& pulses_;
+};
+
+// A view that counts what the window tells its views: that it was
+// activated, that the colors changed and that the look changed. One that
+// \a ends takes its sibling "doomed" and itself out of the window then and
+// destroys both.
+class ToldOfTheWindow : public View {
+ public:
+  ToldOfTheWindow(gfx::Rect frame, std::string_view name, bool ends,
+                  std::atomic<int>& told)
+      : View(frame, name, follow_left_top, ViewFlag::will_draw),
+        ends_(ends),
+        told_(told) {}
+
+  void window_activated(bool /*active*/) override { told(); }
+
+  void message_received(Message* message) override {
+    if (message->what == msg_colors_updated ||
+        message->what == msg_look_changed) {
+      told();
+      return;
+    }
+    View::message_received(message);
+  }
+
+ private:
+  void told() {
+    told_++;
+    if (!ends_) {
+      return;
+    }
+    if (View* doomed = parent()->find_view("doomed")) {
+      (void)doomed->remove_self();
+    }
+    // the last statement: the view is destroyed with the owner returned
+    (void)remove_self();
+  }
+
+  bool ends_;
+  std::atomic<int>& told_;
 };
 
 // The application on the headless platform, a screen of 1920 × 1080 whose
@@ -463,6 +527,111 @@ TEST(WindowPlacementTest, TheFrameAroundTheWindowAndItsAlignment) {
   EXPECT_EQ(wrong.error().code, ErrorCode::invalid_argument);
   EXPECT_EQ(alignment, (WindowAlignmentInfo{WindowAlignment::pixel, 8, 2, 4, 0,
                                             16, 0, 0, 0}));
+}
+
+TEST(WindowPlacementTest, AViewMayEndItselfInItsPulse) {
+  // What is tested: The window "Place" with two more views before
+  // "pulsing": "ending", which at its pulse removes and destroys the next
+  // view "doomed" (a pulsing view too) and then itself, with a child of
+  // its own; two pulses of 500 ms.
+  // Success criteria: "ending" pulses once and is gone with "doomed",
+  // which never pulses; "pulsing" behind them pulses in the same round and
+  // in the next.
+  // Why it matters: Finding 1 of the defect analysis of 2026-12-19: the
+  // walk over the views went on with the view after its pulse() (a heap
+  // use after free for a view that ended there, as a display that ran out
+  // does).
+  //
+  // Given
+  PlaceApp app;
+  std::atomic<int> ending_pulses = 0;
+  std::atomic<int> doomed_pulses = 0;
+  app.on_window([&](Window& window) {
+    View* pulsing = window.find_view("pulsing");
+    View* ending = window.add_child(std::make_unique<EndsAtItsPulse>(
+                                        gfx::Rect{0, 0, 10, 10}, ending_pulses),
+                                    pulsing);
+    ending->add_child(std::make_unique<PulseView>(
+        gfx::Rect{0, 0, 5, 5}, "inner",
+        ViewFlag::will_draw | ViewFlag::pulse_needed, ending_pulses));
+    window.add_child(
+        std::make_unique<PulseView>(
+            gfx::Rect{10, 0, 20, 10}, "doomed",
+            ViewFlag::will_draw | ViewFlag::pulse_needed, doomed_pulses),
+        pulsing);
+  });
+
+  // When
+  (void)app.drive().advance(500ms);
+  const int first_round = app.pulses();
+  bool ending_left = true;
+  bool doomed_left = true;
+  app.on_window([&](Window& window) {
+    ending_left = window.find_view("ending") != nullptr;
+    doomed_left = window.find_view("doomed") != nullptr;
+  });
+  (void)app.drive().advance(500ms);
+
+  // Then
+  EXPECT_EQ(ending_pulses, 1);
+  EXPECT_EQ(doomed_pulses, 0);
+  EXPECT_FALSE(ending_left);
+  EXPECT_FALSE(doomed_left);
+  EXPECT_EQ(first_round, 1);
+  EXPECT_EQ(app.pulses(), 2);
+}
+
+TEST(WindowPlacementTest, AViewMayEndItselfWhenToldOfTheWindow) {
+  // What is tested: Three times, a view "ending" with a child "inner" and,
+  // after it, a sibling "doomed" are added to the window; then the window
+  // hears msg_window_activated, msg_colors_updated or msg_look_changed. At
+  // that, "ending" takes "doomed" and itself out of the window and
+  // destroys both.
+  // Success criteria: "ending" is told once each time, "inner" and "doomed"
+  // never; both are gone from the window afterwards, and nothing reads a
+  // destroyed view (the sanitizer build would stop there).
+  // Why it matters: Systemic pattern 1 of the defect analysis of
+  // 2026-12-19: as the pulse (finding 1), these three walks called a hook
+  // of each view from inside the walk over the tree and went on with the
+  // children of a view the hook had destroyed (a heap use after free). A
+  // view that closes itself when the window loses the activation does
+  // just that.
+  //
+  // Given
+  PlaceApp app;
+  std::atomic<int> ending_told = 0;
+  std::atomic<int> others_told = 0;
+  int left = 0;
+
+  // When
+  for (const std::uint32_t what :
+       {msg_window_activated, msg_colors_updated, msg_look_changed}) {
+    app.on_window([&](Window& window) {
+      View* parent = window.find_view("pulsing");
+      View* ending = window.add_child(
+          std::make_unique<ToldOfTheWindow>(gfx::Rect{0, 0, 10, 10}, "ending",
+                                            true, ending_told),
+          parent);
+      ending->add_child(std::make_unique<ToldOfTheWindow>(
+          gfx::Rect{0, 0, 5, 5}, "inner", false, others_told));
+      window.add_child(
+          std::make_unique<ToldOfTheWindow>(gfx::Rect{10, 0, 20, 10}, "doomed",
+                                            false, others_told),
+          parent);
+      Message message(what);
+      (void)message.add_bool("active", false);
+      (void)Messenger(&window).send_message(message);
+    });
+    app.on_window([&](Window& window) {
+      left += window.find_view("ending") != nullptr ? 1 : 0;
+      left += window.find_view("doomed") != nullptr ? 1 : 0;
+    });
+  }
+
+  // Then
+  EXPECT_EQ(ending_told, 3);
+  EXPECT_EQ(others_told, 0);
+  EXPECT_EQ(left, 0);
 }
 
 TEST(WindowPlacementTest, ViewsThatNeedItGetThePulse) {

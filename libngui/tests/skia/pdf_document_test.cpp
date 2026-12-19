@@ -33,6 +33,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <expected>
 #include <ios>
 #include <limits>
 #include <memory>
@@ -318,6 +319,40 @@ TEST(PdfDocumentTest, ItIsTheSameEveryTimeAndSaysWhatIsWrong) {
   }
   ASSERT_FALSE(failed.has_value());
   EXPECT_EQ(failed.error().code, ErrorCode::io_error);
+}
+
+TEST(PdfDocumentTest, AStreamThatThrowsIsAnErrorOfClose) {
+  // What is tested: Documents written to a stream that fails and throws
+  // for it (exceptions() with badbit and failbit): one closed with
+  // close(), one destroyed unclosed.
+  // Success criteria: close() gives io_error and throws nothing; the
+  // destructor throws nothing either (the test would end in
+  // std::terminate).
+  // Why it matters: Finding 7 of the defect analysis of 2026-12-19: the
+  // stream's exception left close() before its check, against the API's
+  // rule of errors as values, and out of the destructor it ended the
+  // process.
+  //
+  // Given
+  SkiaBackend backend;
+  FailingBuffer failing;
+  std::ostream throwing(&failing);
+  throwing.exceptions(std::ios::badbit | std::ios::failbit);
+  std::expected<void, Error> closed = {};
+
+  // When
+  {
+    PdfDocument document(backend, throwing);
+    EXPECT_NO_THROW(closed = document.close());
+  }
+  throwing.clear();
+  {
+    const PdfDocument unclosed(backend, throwing);
+  }
+
+  // Then
+  ASSERT_FALSE(closed.has_value());
+  EXPECT_EQ(closed.error().code, ErrorCode::io_error);
 }
 
 TEST(PdfDocumentTest, EveryArgumentIsChecked) {

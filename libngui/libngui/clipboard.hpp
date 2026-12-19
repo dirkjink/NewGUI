@@ -86,7 +86,8 @@ class LIBNGUI_EXPORT Clipboard {
   [[nodiscard]] std::expected<void, Error> commit();
   /// As commit(); with \a fail_if_changed it fails (conflict) if the content
   /// changed since it was fetched (NewGUI: Haiku gave B_BAD_VALUE, as for a
-  /// clipboard that is not locked).
+  /// clipboard that is not locked). Commits to one name are one after the
+  /// other: of two that fetched the same content, the second sees the first.
   /// \param fail_if_changed Whether to fail if another commit to a clipboard of
   /// this name happened since the content was fetched; false is commit().
   /// \return Nothing on success; ErrorCode::invalid_argument if the clipboard

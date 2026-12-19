@@ -28,17 +28,20 @@ std::atomic<Clock*>& default_text_system() {
 constexpr Clock::Time latest = std::chrono::duration_cast<Clock::Time>(
     std::chrono::steady_clock::duration::max());
 
-// Removes the timer \a id from \a timers; whether it was there.
+// Takes the timer \a id out of \a timers; empty if it was not there. The
+// caller lets go of the clock's lock before the node ends: what an action
+// owns may cancel timers of the clock when it is destroyed (the last owner
+// of a MessageRunner), which locks the clock again (finding 3 of the
+// defect analysis of 2026-12-19).
 template <typename Timers>
-bool erase(Timers& timers, Clock::TimerId id) {
+typename Timers::node_type take(Timers& timers, Clock::TimerId id) {
   const auto found = std::find_if(
       timers.begin(), timers.end(),
       [id](const auto& entry) { return entry.second.first == id; });
   if (found == timers.end()) {
-    return false;
+    return {};
   }
-  timers.erase(found);
-  return true;
+  return timers.extract(found);
 }
 
 }  // namespace
@@ -53,10 +56,12 @@ void Clock::set_default(Clock* clock) { default_text_system().store(clock); }
 SystemClock::SystemClock() : thread_([this] { run(); }) {}
 
 SystemClock::~SystemClock() {
+  // the pending actions end without the lock, as everywhere (take())
+  decltype(timers_) dropped;
   {
     const std::scoped_lock lock(lock_);
     stopping_ = true;
-    timers_.clear();
+    dropped.swap(timers_);
   }
   changed_.notify_all();
   thread_.join();
@@ -84,8 +89,12 @@ Clock::TimerId SystemClock::schedule(Time when, std::function<void()> action) {
 }
 
 bool SystemClock::cancel(TimerId timer) {
-  const std::scoped_lock lock(lock_);
-  return erase(timers_, timer);
+  decltype(timers_)::node_type canceled;
+  {
+    const std::scoped_lock lock(lock_);
+    canceled = take(timers_, timer);
+  }
+  return !canceled.empty();
 }
 
 std::optional<Clock::Time> SystemClock::next_timer() const {
@@ -118,11 +127,11 @@ void SystemClock::run() {
                   due)));
       continue;
     }
-    const std::function<void()> action =
-        std::move(timers_.begin()->second.second);
-    timers_.erase(timers_.begin());
+    auto due_timer = timers_.extract(timers_.begin());
     lock.unlock();
-    action();
+    due_timer.mapped().second();
+    // the action ends before the lock is taken again (take())
+    due_timer = {};
     lock.lock();
   }
 }
@@ -142,8 +151,12 @@ Clock::TimerId ManualClock::schedule(Time when, std::function<void()> action) {
 }
 
 bool ManualClock::cancel(TimerId timer) {
-  const std::scoped_lock lock(lock_);
-  return erase(timers_, timer);
+  decltype(timers_)::node_type canceled;
+  {
+    const std::scoped_lock lock(lock_);
+    canceled = take(timers_, timer);
+  }
+  return !canceled.empty();
 }
 
 std::optional<Clock::Time> ManualClock::next_timer() const {
@@ -160,11 +173,11 @@ void ManualClock::advance(Time duration) {
   const Time end = now_ + std::max(duration, Time::zero());
   while (!timers_.empty() && timers_.begin()->first <= end) {
     now_ = std::max(now_, timers_.begin()->first);
-    const std::function<void()> action =
-        std::move(timers_.begin()->second.second);
-    timers_.erase(timers_.begin());
+    auto due_timer = timers_.extract(timers_.begin());
     lock.unlock();
-    action();
+    due_timer.mapped().second();
+    // the action ends before the lock is taken again (take())
+    due_timer = {};
     lock.lock();
   }
   now_ = end;

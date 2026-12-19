@@ -429,6 +429,11 @@ struct Window::Shortcut {
   widgets::MenuItem* menu_item = nullptr;
   std::unique_ptr<Message> message;
   Handler* target = nullptr;
+  // The target's token (Handler::token_), 0 without a target: what the
+  // target is looked up by when the key comes. The pointer is only
+  // compared, never followed: a handler that is no view may be destroyed
+  // while its shortcut stays.
+  std::int32_t target_token = 0;
 
   static ModifierFlags allowed_modifiers() {
     // NewGUI: no Menu key
@@ -1291,8 +1296,11 @@ void Window::set_title(std::string_view title) {
           title_;
     }
   }
+  // the window's own copy from here on: \a title may be a view into the
+  // old title, which the assignment above changed (finding 14 of the defect
+  // analysis of 2026-12-19)
   if (platform_window_ != nullptr) {
-    platform_window_->set_title(title);
+    platform_window_->set_title(title_);
   }
   if (decorator_ != nullptr) {
     decorator_->set_title(title_);
@@ -1726,24 +1734,65 @@ void Window::need_pulse() {
 bool Window::pulse(View* view) {
   // Haiku's BView::_Pulse() for \a view and its children, or with nullptr
   // only whether a view needs it; true if one has ViewFlag::pulse_needed.
-  const auto walk = [](const auto& self, View* node, bool call) -> bool {
-    bool needed = node->flags().has(ViewFlag::pulse_needed);
-    if (needed && call) {
+  std::vector<View*> pulsing = views_below(view);
+  std::erase_if(pulsing, [](const View* node) {
+    return !node->flags().has(ViewFlag::pulse_needed);
+  });
+  const bool needed = !pulsing.empty();
+  if (view == nullptr) {
+    return needed;
+  }
+  // NewGUI: a pulse() may take views out of the window and destroy them,
+  // the pulsing one too (a display that ran out): each one still in the
+  // window when its turn comes pulses (finding 1 of the defect analysis of
+  // 2026-12-19).
+  visit_views_that_stay(std::move(pulsing), [](View* node) {
+    if (node->flags().has(ViewFlag::pulse_needed)) {
       node->pulse();
     }
-    for (std::int32_t i = 0; i < node->count_children(); i++) {
-      needed = self(self, node->child_at(i), call) || needed;
-    }
-    return needed;
-  };
-  if (view != nullptr) {
-    return walk(walk, view, true);
-  }
-  bool needed = walk(walk, root_.get(), false);
-  for (const std::unique_ptr<PopupSurface>& popup : popups_) {
-    needed = walk(walk, popup->root.get(), false) || needed;
-  }
+  });
   return needed;
+}
+
+std::vector<View*> Window::views_below(View* root) const {
+  std::vector<View*> views;
+  const auto list = [&views](View* node) { views.push_back(node); };
+  if (root != nullptr) {
+    for_each_view(root, list);
+    return views;
+  }
+  for_each_view(root_.get(), list);
+  for (const std::unique_ptr<PopupSurface>& popup : popups_) {
+    for_each_view(popup->root.get(), list);
+  }
+  return views;
+}
+
+void Window::visit_views_that_stay(std::vector<View*> views,
+                                   const std::function<void(View*)>& visit) {
+  // The views are listed before the first hook runs, not walked from
+  // inside the tree: a hook may take views out of the window and destroy
+  // them, and the walk would go on with the children of a view that is
+  // gone. Once a view left (views_detached_), the rest of the list is
+  // looked up among the views the window has now, not followed.
+  std::uint64_t detached = views_detached_;
+  for (std::size_t i = 0; i < views.size(); i++) {
+    if (views_detached_ != detached) {
+      detached = views_detached_;
+      std::vector<View*> attached = views_below(nullptr);
+      std::ranges::sort(attached, std::less<>());
+      const auto gone = [&attached](View* node) {
+        return !std::ranges::binary_search(attached, node, std::less<>());
+      };
+      views.erase(std::remove_if(views.begin() + static_cast<std::ptrdiff_t>(i),
+                                 views.end(), gone),
+                  views.end());
+      if (i >= views.size()) {
+        break;
+      }
+    }
+    visit(views[i]);
+  }
 }
 
 void Window::frame_moved(gfx::Point /*unused*/) {}
@@ -1872,13 +1921,13 @@ void Window::on_colors_updated(Message* message) {
   // the application's colors changed (B_COLORS_UPDATED): the views
   // hear it and draw anew, the frame NewGUI draws too
   take_look();
-  for_each_view(root_.get(),
-                [message](View* view) { view->message_received(message); });
+  // a view may take views out of the window as it hears it
+  const auto tell = [message](View* view) { view->message_received(message); };
+  visit_views_that_stay(views_below(root_.get()), tell);
   // by index: the views may open or close popups
   // NOLINTNEXTLINE(modernize-loop-convert): a view may open a popup
   for (std::size_t i = 0; i < popups_.size(); i++) {
-    for_each_view(popups_[i]->root.get(),
-                  [message](View* view) { view->message_received(message); });
+    visit_views_that_stay(views_below(popups_[i]->root.get()), tell);
   }
   if (decorator_ != nullptr) {
     frame_changed();
@@ -1896,14 +1945,14 @@ void Window::on_look_changed(Message* message) {
     root_->invalidate_layout(true);
     for_each_view(root_.get(), [](View* view) { view->invalidate(); });
   }
-  // the views hear it: a text view takes the new role fonts
-  for_each_view(root_.get(),
-                [message](View* view) { view->message_received(message); });
+  // the views hear it: a text view takes the new role fonts; one may take
+  // views out of the window as it hears it
+  const auto tell = [message](View* view) { view->message_received(message); };
+  visit_views_that_stay(views_below(root_.get()), tell);
   // by index: the views may open or close popups
   // NOLINTNEXTLINE(modernize-loop-convert): a view may open a popup
   for (std::size_t i = 0; i < popups_.size(); i++) {
-    for_each_view(popups_[i]->root.get(),
-                  [message](View* view) { view->message_received(message); });
+    visit_views_that_stay(views_below(popups_[i]->root.get()), tell);
   }
 }
 
@@ -1941,8 +1990,11 @@ void Window::on_window_activated(const Message& message) {
     frame_changed();
   }
   window_activated(active_);
-  for_each_view(root_.get(),
-                [this](View* view) { view->window_activated(active_); });
+  // a view may take views out of the window as it hears it (one that
+  // closes when the window is no longer active)
+  visit_views_that_stay(views_below(root_.get()), [this](View* view) {
+    view->window_activated(active_);
+  });
 }
 
 void Window::dispatch_message(Message* message, Handler* handler) {
@@ -4920,6 +4972,7 @@ void Window::add_shortcut(std::uint32_t key, ModifierFlags modifiers,
   shortcut->modifiers = Shortcut::prepare_modifiers(modifiers);
   shortcut->message = std::move(message);
   shortcut->target = target;
+  shortcut->target_token = target != nullptr ? target->token_ : 0;
 
   // removes the shortcut if it already exists!
   (void)remove_shortcut(shortcut->key,
@@ -5084,9 +5137,24 @@ Window::Shortcut* Window::find_shortcut(std::uint32_t key,
 // Posts the message of \a shortcut, to its target or else to the focus or
 // the window.
 void Window::post_shortcut_message(const Shortcut& shortcut) {
-  Handler* target = shortcut.target;
-  if (target == nullptr) {
+  Handler* target = nullptr;
+  if (shortcut.target == nullptr) {
     target = current_focus();
+  } else {
+    // NewGUI: the target is the handler of the window that has its token.
+    // One that left the window gets nothing, and it may be destroyed by
+    // now: a view takes its shortcuts with it, another handler does not
+    // (open question 18 of the defect analysis of 2026-12-19; Haiku
+    // follows the pointer it kept).
+    for (std::int32_t i = 0; i < count_handlers() && target == nullptr; i++) {
+      Handler* const candidate = handler_at(i);
+      if (candidate->token_ == shortcut.target_token) {
+        target = candidate;
+      }
+    }
+    if (target == nullptr) {
+      return;
+    }
   }
   Message message(*shortcut.message);
   const auto now = Clock::get_default().now().count();

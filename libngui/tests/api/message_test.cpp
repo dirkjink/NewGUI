@@ -898,6 +898,38 @@ TEST(MessageTest, MessengersMessagesAndStringsCanBeSet) {
   EXPECT_FALSE(message.has_string("s"));
 }
 
+TEST(MessageTest, ANameMayBeAViewIntoTheMessage) {
+  // What is tested: Messages with a string field whose name and value are
+  // the same 64 characters: set_strings() with the view find_string()
+  // gave as the name; remove_data() of the only item with that view as
+  // the name.
+  // Success criteria: The field keeps its name and holds the two new
+  // strings; after remove_data() the message is empty.
+  // Why it matters: Finding 4 of the defect analysis of 2026-12-19: both
+  // destroyed the field's value and then read the name from it (a heap
+  // use after free); a view found in a message is valid until the message
+  // changes, so it is a valid argument of the call that changes it.
+  //
+  // Given
+  const std::string text(64, 'n');
+  const std::vector<std::string> two = {"one", "two"};
+  Message set;
+  (void)set.add_string(text, text);
+  Message removed;
+  (void)removed.add_string(text, text);
+
+  // When
+  const auto strings_set = set.set_strings(*set.find_string(text), two);
+  const auto data_removed = removed.remove_data(*removed.find_string(text), 0);
+
+  // Then
+  EXPECT_TRUE(strings_set.has_value());
+  EXPECT_EQ(set.count_names(TypeCode::any), 1);
+  EXPECT_EQ(set.get_strings(text), two);
+  EXPECT_TRUE(data_removed.has_value());
+  EXPECT_EQ(removed.count_names(TypeCode::any), 0);
+}
+
 TEST(MessageTest, AlignmentsAndMessengersHaveTheWholeFamily) {
   // What is tested: Alignment and messenger fields: Add twice, Find,
   // Replace by index, Get; messages compared that hold messengers to the

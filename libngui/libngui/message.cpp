@@ -798,14 +798,18 @@ Messenger Message::return_address() const {
 std::expected<void, Error> Message::send_reply(const Message& reply) {
   details::ReplyToken* token =
       delivery_ != nullptr ? delivery_->reply.get() : nullptr;
+  // answered already comes first: an answered token waits no more, and
+  // without a reply address it would look like nobody to reply to
+  // (finding 13 of the defect analysis of 2026-12-19)
+  if (token != nullptr && token->is_answered()) {
+    return failure(ErrorCode::invalid_argument,
+                   "the message was answered already");
+  }
   const bool waiting = token != nullptr && token->is_waiting();
   if (token == nullptr || (!waiting && !token->reply_to.is_valid())) {
     return failure(ErrorCode::not_found, "nobody to reply to");
   }
-  if (!token->answer()) {
-    return failure(ErrorCode::invalid_argument,
-                   "the message was answered already");
-  }
+  (void)token->answer();
 
   auto answer = std::make_unique<Message>(reply);
   answer->delivery_ = std::make_unique<details::MessageDelivery>();
@@ -931,7 +935,11 @@ std::expected<void, Error> Message::remove_data(std::string_view name,
   }
   field->items.erase(field->items.begin() + index);
   if (field->items.empty()) {
-    return remove_name(name);
+    // by its place: \a name may be a view into the item that just went
+    // (finding 4 of the defect analysis of 2026-12-19)
+    std::erase_if(fields_, [field](const Field& candidate) {
+      return &candidate == field;
+    });
   }
   return {};
 }
@@ -1238,13 +1246,29 @@ std::vector<std::string> Message::get_strings(
 
 std::expected<void, Error> Message::set_strings(
     std::string_view name, std::span<const std::string> strings) {
-  if (const Field* field = find_field(name); field != nullptr) {
-    if (field->type != TypeCode::string) {
-      return std::unexpected(wrong_type(name));
-    }
-    (void)remove_name(name);
+  Field* field = find_field(name);
+  if (field == nullptr) {
+    return add_strings(name, strings);
   }
-  return add_strings(name, strings);
+  if (field->type != TypeCode::string) {
+    return std::unexpected(wrong_type(name));
+  }
+  // NewGUI: the field stays and gets the new items; removed and added
+  // anew, its old strings went first, and \a name may be a view into one
+  // of them (finding 4 of the defect analysis of 2026-12-19)
+  if (strings.empty()) {
+    std::erase_if(fields_, [field](const Field& candidate) {
+      return &candidate == field;
+    });
+    return {};
+  }
+  std::vector<Item> items;
+  items.reserve(strings.size());
+  for (const std::string& string : strings) {
+    items.emplace_back(string);
+  }
+  field->items = std::move(items);
+  return {};
 }
 
 bool Message::has_same_data(const Message& other, bool ignore_field_order,

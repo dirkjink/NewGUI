@@ -100,6 +100,64 @@ TEST(ClipboardTest, ClipboardsOfANameShareTheirContent) {
   EXPECT_EQ(Clipboard::system().name(), "system");
 }
 
+TEST(ClipboardTest, OfTwoConditionalCommitsAtOnceOneSucceeds) {
+  // What is tested: Two clipboards named "contest", each on a thread of
+  // its own, over 2000 rounds: both lock (and so fetch the same content),
+  // then both commit(true) at the same moment, then both unlock.
+  // Success criteria: In every round exactly one commit succeeds and the
+  // other fails with conflict; system_count() grows by one per round.
+  // Why it matters: Finding 5 of the defect analysis of 2026-12-19: the
+  // count was compared in one critical section and the content published
+  // in another, so both commits could pass the check and the second
+  // overwrote the first without a conflict (a lost update).
+  //
+  // Given
+  constexpr int rounds = 2000;
+  Clipboard first("contest");
+  Clipboard second("contest");
+  const std::uint32_t before = first.system_count();
+  std::atomic<int> fetched = 0;
+  std::atomic<int> committed = 0;
+  std::atomic<int> successes = 0;
+  std::atomic<int> conflicts = 0;
+  // Waits until both threads have arrived at the point \a arrived counts
+  // in \a round.
+  const auto meet = [](std::atomic<int>& arrived, int round) {
+    arrived++;
+    while (arrived < 2 * (round + 1)) {
+      std::this_thread::yield();
+    }
+  };
+  const auto contend = [&](Clipboard& clipboard, std::string_view text) {
+    for (int round = 0; round < rounds; round++) {
+      (void)clipboard.lock();
+      (void)clipboard.clear();
+      (void)clipboard.data()->add_data("text/plain", TypeCode::mime,
+                                       bytes(text));
+      meet(fetched, round);
+      const auto result = clipboard.commit(true);
+      if (result.has_value()) {
+        successes++;
+      } else if (result.error().code == ErrorCode::conflict) {
+        conflicts++;
+      }
+      clipboard.unlock();
+      // the next round fetches what this one left
+      meet(committed, round);
+    }
+  };
+
+  // When
+  std::thread other([&] { contend(second, "second"); });
+  contend(first, "first");
+  other.join();
+
+  // Then
+  EXPECT_EQ(successes, rounds);
+  EXPECT_EQ(conflicts, rounds);
+  EXPECT_EQ(first.system_count(), before + rounds);
+}
+
 TEST(ClipboardTest, LocalCountMayBeReadWhileAnotherThreadCommits) {
   // What is tested: One clipboard object named "race": a second thread
   // locks it, fills and commits it 200 times while this thread reads

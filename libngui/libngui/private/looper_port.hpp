@@ -177,6 +177,7 @@ class ReplyToken {
   ReplyToken& operator=(ReplyToken&&) = delete;
 
   [[nodiscard]] bool is_waiting() const;
+  [[nodiscard]] bool is_answered() const;
   // Marks the token answered; false if it was already.
   bool answer();
 

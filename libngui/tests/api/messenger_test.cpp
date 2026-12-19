@@ -15,6 +15,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <expected>
 #include <functional>
 #include <future>
 #include <memory>
@@ -48,17 +49,21 @@ void quit_and_wait(const Messenger& messenger) {
 
 TEST(MessengerTest, SynchronousSendWaitsForTheReply) {
   // What is tested: send_message() with a reply message, answered by the
-  // looper with send_reply(), and not answered at all.
+  // looper with send_reply() twice, and not answered at all.
   // Success criteria: The answer arrives with its field and is_reply();
   // inside the handler the message was delivered and its source waiting;
-  // an unanswered message gives msg_no_reply when it is destroyed.
+  // the second answer fails with invalid_argument (B_DUPLICATE_REPLY); an
+  // unanswered message gives msg_no_reply when it is destroyed.
   // Why it matters: Haiku's synchronous messaging; B_NO_REPLY keeps a
   // sender from waiting for ever on a handler that ignores the message.
+  // Finding 13 of the defect analysis of 2026-12-19: the second answer
+  // to a waiting sender was not_found, as if the sender had gone.
   //
   // Given
   auto record = std::make_shared<LooperRecord>();
   bool delivered = false;
   bool waiting = false;
+  std::expected<void, Error> second = {};
   const Messenger looper = run_looper(record, [&](Message& message) {
     if (message.what != msg_ask) {
       return;
@@ -68,6 +73,7 @@ TEST(MessengerTest, SynchronousSendWaitsForTheReply) {
     Message answer(msg_answer);
     (void)answer.add_int32("value", 42);
     (void)message.send_reply(answer);
+    second = message.send_reply(answer);
   });
   Message reply;
   Message ignored;
@@ -84,6 +90,8 @@ TEST(MessengerTest, SynchronousSendWaitsForTheReply) {
   EXPECT_TRUE(reply.is_reply());
   EXPECT_TRUE(delivered);
   EXPECT_TRUE(waiting);
+  ASSERT_FALSE(second.has_value());
+  EXPECT_EQ(second.error().code, ErrorCode::invalid_argument);
   EXPECT_EQ(ignored.what, msg_no_reply);
 }
 
@@ -122,7 +130,7 @@ TEST(MessengerTest, RepliesCanGoToAnotherLooper) {
   ASSERT_TRUE(b.send_message(Message(msg_ask), a).has_value());
   auto future = replied.get_future();
   ASSERT_EQ(future.wait_for(5s), std::future_status::ready);
-  // b first: its second answer must find a still running (else not_found)
+  // b first: it answers while a still runs
   quit_and_wait(b);
   quit_and_wait(a);
 
@@ -395,6 +403,41 @@ TEST(MessengerTest, MessengersHashAsTheyCompare) {
   EXPECT_EQ(looper.hash_value(), Messenger(looper).hash_value());
   EXPECT_EQ(before, after);
   EXPECT_EQ(set.count(looper), 1U);
+}
+
+TEST(MessengerTest, AMessengerMovedFromIsAnInvalidOne) {
+  // What is tested: A messenger to a looper that is moved from, by
+  // construction and by assignment, compared with a default messenger.
+  // Success criteria: The source is invalid, equal to a default messenger
+  // and has its hash; the destination targets the looper.
+  // Why it matters: Finding 12 of the defect analysis of 2026-12-19: a
+  // move took the port and left its serial number, so that the source
+  // equaled a default messenger but hashed differently: equal keys in
+  // different buckets of an unordered container.
+  //
+  // Given
+  auto record = std::make_shared<LooperRecord>();
+  const RecordingLooper looper(record);
+  const Messenger original(nullptr, &looper);
+  Messenger constructed_from(original);
+  Messenger assigned_from(original);
+
+  // When
+  const Messenger constructed(std::move(constructed_from));
+  Messenger assigned;
+  assigned = std::move(assigned_from);
+
+  // Then
+  EXPECT_TRUE(constructed == original);
+  EXPECT_TRUE(assigned == original);
+  // What a move leaves behind is what is tested.
+  // NOLINTBEGIN(bugprone-use-after-move,clang-analyzer-cplusplus.Move)
+  EXPECT_FALSE(constructed_from.is_valid());
+  EXPECT_TRUE(constructed_from == Messenger());
+  EXPECT_EQ(constructed_from.hash_value(), Messenger().hash_value());
+  EXPECT_TRUE(assigned_from == Messenger());
+  EXPECT_EQ(assigned_from.hash_value(), Messenger().hash_value());
+  // NOLINTEND(bugprone-use-after-move,clang-analyzer-cplusplus.Move)
 }
 
 TEST(MessengerTest, ALooperKnowsWhetherMessagesWait) {

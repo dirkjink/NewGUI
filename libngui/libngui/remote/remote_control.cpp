@@ -242,12 +242,14 @@ std::vector<Endpoint> list_applications(
 
 namespace {
 
-// \a timeout as the socket functions take it: milliseconds, rounded up,
-// negative for no limit
+// \a timeout as the socket functions take it: milliseconds, rounded up; the
+// largest for no limit, which deadline_after() takes as never. Not a
+// negative one: that is no time at all to them (finding 9 of the defect
+// analysis of 2026-12-19).
 std::chrono::milliseconds socket_timeout(Clock::Time timeout) {
   assert(timeout >= Clock::Time::zero() && "remote::Client: negative timeout");
   if (timeout == infinite_timeout) {
-    return std::chrono::milliseconds(-1);
+    return std::chrono::milliseconds::max();
   }
   return std::chrono::ceil<std::chrono::milliseconds>(
       std::max(timeout, Clock::Time::zero()));

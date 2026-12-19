@@ -14,12 +14,15 @@
 #include <libngui/error.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/handler.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/group_layout.hpp>
 #include <libngui/layout/layout_item.hpp>
 #include <libngui/layout/space_layout_item.hpp>
 #include <libngui/looper.hpp>
+#include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/platform/headless_platform.hpp>
 #include <libngui/test/driver.hpp>
 #include <libngui/view.hpp>
 #include <libngui/window.hpp>
@@ -30,6 +33,8 @@
 #include <chrono>
 #include <expected>
 #include <memory>
+#include <string>
+#include <string_view>
 #include <utility>
 
 namespace {
@@ -222,6 +227,107 @@ TEST(WindowMiscTest, CommandQAsksTheApplicationUnlessItsShortcutIsRemoved) {
   ASSERT_FALSE(removed_again.has_value());
   EXPECT_EQ(removed_again.error().code, ErrorCode::not_found);
   EXPECT_EQ(second, 1);
+}
+
+// A handler that counts the messages it gets.
+class CountingHandler : public Handler {
+ public:
+  explicit CountingHandler(std::atomic<int>& received)
+      : Handler("counting"), received_(received) {}
+
+  void message_received(Message* /*unused*/) override { received_++; }
+
+ private:
+  std::atomic<int>& received_;
+};
+
+TEST(WindowMiscTest, AShortcutOutlivesItsTargetHandler) {
+  // What is tested: A window with a handler of its own (no view) as the
+  // target of the shortcut Command+T: the keys typed; the handler taken
+  // out of the window and destroyed, and the keys typed again.
+  // Success criteria: The first Command+T reaches the handler; the second
+  // sends nothing and reads no destroyed handler (the sanitizer build
+  // would stop there).
+  // Why it matters: Open question 18 of the defect analysis of
+  // 2026-12-19: the shortcut kept the pointer to a handler that
+  // remove_handler() had released; the next key read the destroyed object
+  // (a heap use after free). Only views took their shortcuts with them.
+  //
+  // Given
+  const TestEnvironment environment;
+  Application app("application/x-vnd.ngui-window-misc-test");
+  Driver driver(app);
+  std::atomic<int> received = 0;
+  auto handler = std::make_unique<CountingHandler>(received);
+  auto owned =
+      std::make_unique<Window>(gfx::Rect{100, 100, 200, 180}, "Shortcut");
+  (void)owned->use_backend(std::make_unique<PixelBackend>());
+  owned->add_child(std::make_unique<View>(gfx::Rect{0, 0, 100, 80}, "content",
+                                          follow_all, ViewFlags()));
+  owned->add_handler(handler.get());
+  owned->add_shortcut('T', Modifier::command,
+                      std::make_unique<Message>(four_char_code("TARG")),
+                      handler.get());
+  owned->show();
+  const Messenger window = *Looper::run(std::move(owned));
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+
+  // When
+  ASSERT_TRUE(driver.key('t', Modifier::command).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const int first = received;
+  (void)driver.window("Shortcut").find("content").run([&](View& view) {
+    (void)view.window()->remove_handler(handler.get());
+    handler.reset();
+  });
+  ASSERT_TRUE(driver.key('t', Modifier::command).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const int second = received;
+  (void)window.send_message(msg_quit_requested);
+  (void)window.wait_for_looper_quit(5s);
+
+  // Then
+  EXPECT_EQ(first, 1);
+  EXPECT_EQ(second, 1);
+}
+
+TEST(WindowMiscTest, ATitleMayBePartOfTheOldOne) {
+  // What is tested: A shown window titled "ABC" on the headless platform:
+  // set_title() with the last two characters of its own title().
+  // Success criteria: The window's title and the platform window's are
+  // both "BC".
+  // Why it matters: Finding 14 of the defect analysis of 2026-12-19: the
+  // window took the new title over and then gave the platform the
+  // caller's view, which now showed the moved characters ("C").
+  //
+  // Given
+  const TestEnvironment environment;
+  Application app("application/x-vnd.ngui-window-misc-test");
+  Driver driver(app);
+  auto owned = std::make_unique<Window>(gfx::Rect{100, 100, 200, 180}, "ABC");
+  (void)owned->use_backend(std::make_unique<PixelBackend>());
+  owned->add_child(std::make_unique<View>(gfx::Rect{0, 0, 100, 80}, "content",
+                                          follow_all, ViewFlags()));
+  owned->show();
+  const Messenger window = *Looper::run(std::move(owned));
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  std::string title;
+
+  // When
+  (void)driver.window("ABC").find("content").run([&](View& view) {
+    Window* target = view.window();
+    target->set_title(std::string_view(target->title()).substr(1));
+    title = target->title();
+  });
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const auto windows = driver.platform().windows();
+  const std::string native = windows.empty() ? "" : windows[0]->title();
+  (void)window.send_message(msg_quit_requested);
+  (void)window.wait_for_looper_quit(5s);
+
+  // Then
+  EXPECT_EQ(title, "BC");
+  EXPECT_EQ(native, "BC");
 }
 
 // A view that needs the pulse and counts it.
