@@ -35,8 +35,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <numbers>
+#include <optional>
 #include <span>
 #include <utility>
+#include <vector>
 
 namespace ngui::gfx {
 
@@ -155,6 +157,115 @@ void add_arc(gfx::Path& path, gfx::Point from, float rx, float ry, float angle,
   }
 }
 
+// NewGUI: the walk of ShapeIterator::iterate() through the steps and points
+// of a shape. A hook may change the shape, if it reaches it otherwise than by
+// the constant reference of iterate(), and that ends the walk: the steps and
+// points are read from the shape anew after every hook, never past what it
+// holds, and no longer once their counts are not those the walk began with.
+class Walk {
+ public:
+  Walk(const std::vector<std::uint32_t>& ops,
+       const std::vector<gfx::Point>& points)
+      : ops_(&ops),
+        points_(&points),
+        op_count_(ops.size()),
+        point_count_(points.size()) {}
+
+  // Whether the shape is no longer the one the walk began with.
+  [[nodiscard]] bool changed() const {
+    return ops_->size() != op_count_ || points_->size() != point_count_;
+  }
+
+  // The step at \a at; nothing after the last one or if the shape changed.
+  [[nodiscard]] std::optional<std::uint32_t> step(std::size_t at) const {
+    if (changed() || at >= op_count_) {
+      return std::nullopt;
+    }
+    return (*ops_)[at];
+  }
+
+  // The next \a count points; nothing if the shape changed or does not have
+  // them.
+  [[nodiscard]] std::optional<std::span<const gfx::Point>> take(
+      std::size_t count) {
+    const std::span<const gfx::Point> all = *points_;
+    if (changed() || next_ > all.size() || count > all.size() - next_) {
+      return std::nullopt;
+    }
+    const std::span<const gfx::Point> taken = all.subspan(next_, count);
+    next_ += count;
+    return taken;
+  }
+
+ private:
+  const std::vector<std::uint32_t>* ops_;
+  const std::vector<gfx::Point>* points_;
+  std::size_t op_count_;
+  std::size_t point_count_;
+  std::size_t next_ = 0;
+};
+
+// The hook of \a iterator for each arc of a step \a op with \a count points,
+// three an arc; false if the walk has ended.
+bool walk_arcs(ShapeIterator& iterator, Walk& walk, std::uint32_t op,
+               std::size_t count) {
+  for (std::size_t i = 0; i < count / 3; i++) {
+    const std::optional<std::span<const gfx::Point>> arc = walk.take(3);
+    if (!arc.has_value()) {
+      return false;
+    }
+    const gfx::Point radii = arc->front();
+    const float angle = (*arc)[1].x;
+    iterator.iterate_arc_to(
+        radii.x, radii.y, angle,
+        (op & (op_large_arc_to_cw | op_large_arc_to_ccw)) != 0,
+        (op & (op_small_arc_to_ccw | op_large_arc_to_ccw)) != 0, arc->back());
+  }
+  return true;
+}
+
+// The hooks of \a iterator for the step \a entry, in Haiku's order; false if
+// the walk has ended.
+bool walk_step(ShapeIterator& iterator, Walk& walk, std::uint32_t entry) {
+  const std::uint32_t op = entry & ~count_mask;
+  const std::size_t count = entry & count_mask;
+  if ((op & op_move_to) != 0) {
+    const std::optional<std::span<const gfx::Point>> start = walk.take(1);
+    if (!start.has_value()) {
+      return false;
+    }
+    iterator.iterate_move_to(start->front());
+  }
+
+  if ((op & op_line_to) != 0) {
+    const std::optional<std::span<const gfx::Point>> ends = walk.take(count);
+    if (!ends.has_value()) {
+      return false;
+    }
+    iterator.iterate_line_to(*ends);
+  }
+
+  if ((op & op_bezier_to) != 0) {
+    const std::optional<std::span<const gfx::Point>> curves = walk.take(count);
+    if (!curves.has_value()) {
+      return false;
+    }
+    iterator.iterate_cubic_to(*curves);
+  }
+
+  if ((op & op_arcs) != 0 && !walk_arcs(iterator, walk, op, count)) {
+    return false;
+  }
+
+  if ((op & op_close) != 0) {
+    if (walk.changed()) {
+      return false;
+    }
+    iterator.iterate_close();
+  }
+  return true;
+}
+
 }  // namespace
 
 ShapeIterator::~ShapeIterator() = default;
@@ -173,38 +284,11 @@ void ShapeIterator::iterate_arc_to(float /* rx*/, float /* ry*/,
                                    gfx::Point /* point*/) {}
 
 void ShapeIterator::iterate(const Shape& shape) {
-  const std::span<const gfx::Point> points = shape.points_;
-  std::size_t next = 0;
-  for (const std::uint32_t entry : shape.ops_) {
-    const std::uint32_t op = entry & ~count_mask;
-    const std::size_t count = entry & count_mask;
-    if ((op & op_move_to) != 0) {
-      iterate_move_to(points[next]);
-      next++;
-    }
-
-    if ((op & op_line_to) != 0) {
-      iterate_line_to(points.subspan(next, count));
-      next += count;
-    }
-
-    if ((op & op_bezier_to) != 0) {
-      iterate_cubic_to(points.subspan(next, count));
-      next += count;
-    }
-
-    if ((op & op_arcs) != 0) {
-      for (std::size_t i = 0; i < count / 3; i++) {
-        iterate_arc_to(points[next].x, points[next].y, points[next + 1].x,
-                       (op & (op_large_arc_to_cw | op_large_arc_to_ccw)) != 0,
-                       (op & (op_small_arc_to_ccw | op_large_arc_to_ccw)) != 0,
-                       points[next + 2]);
-        next += 3;
-      }
-    }
-
-    if ((op & op_close) != 0) {
-      iterate_close();
+  Walk walk(shape.ops_, shape.points_);
+  for (std::size_t at = 0;; at++) {
+    const std::optional<std::uint32_t> entry = walk.step(at);
+    if (!entry.has_value() || !walk_step(*this, walk, *entry)) {
+      return;
     }
   }
 }

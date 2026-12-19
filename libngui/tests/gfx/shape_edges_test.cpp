@@ -14,6 +14,7 @@
 #include <limits>
 #include <span>
 #include <utility>
+#include <vector>
 
 namespace {
 
@@ -30,6 +31,76 @@ class CloseCounter : public ShapeIterator {
  private:
   int closes_ = 0;
 };
+
+// An iterator that adds contours to the shape it walks through when the
+// first contour starts, and notes the steps it is called for with the sum
+// of the coordinates they bring.
+class GrowingIterator : public ShapeIterator {
+ public:
+  explicit GrowingIterator(Shape& shape) : shape_(shape) {}
+
+  void iterate_move_to(Point point) override {
+    steps_.push_back(point.x + point.y);
+    if (steps_.size() == 1) {
+      for (int i = 0; i < 64; i++) {
+        const auto at = static_cast<float>(100 + i);
+        shape_.move_to({at, at});
+        shape_.line_to({at + 1, at});
+      }
+    }
+  }
+
+  void iterate_line_to(std::span<const Point> points) override {
+    float sum = 0;
+    for (const Point point : points) {
+      sum += point.x + point.y;
+    }
+    steps_.push_back(sum);
+  }
+
+  void iterate_close() override { steps_.push_back(-1); }
+
+  [[nodiscard]] const std::vector<float>& steps() const { return steps_; }
+
+ private:
+  Shape& shape_;
+  std::vector<float> steps_;
+};
+
+TEST(ShapeEdgesTest, AHookThatChangesTheShapeEndsTheWalk) {
+  // What is tested: ShapeIterator::iterate() over a shape of two contours
+  // with an iterator whose first hook adds 64 contours to that shape.
+  // Success criteria: Only that first hook is called, with the start of the
+  // first contour; the shape has its 66 contours afterwards, and a second
+  // walk goes through all of them.
+  // Why it matters: iterate() takes the shape as constant, but a hook may
+  // hold it otherwise. The steps and points the walk had in hand were freed
+  // by the growth, and the next hooks got points read from freed memory.
+  //
+  // Given
+  Shape shape;
+  shape.move_to({1, 2});
+  shape.line_to({10, 0});
+  shape.line_to({10, 10});
+  shape.close();
+  shape.move_to({20, 20});
+  shape.line_to({30, 20});
+  shape.close();
+  GrowingIterator growing(shape);
+
+  // When
+  growing.iterate(shape);
+  CloseCounter counter;
+  counter.iterate(shape);
+  GrowingIterator again(shape);
+  again.iterate(shape);
+
+  // Then
+  EXPECT_EQ(growing.steps(), std::vector<float>{3});
+  EXPECT_EQ(counter.closes(), 2);
+  // The second iterator grows the shape too, and ends as the first.
+  EXPECT_EQ(again.steps(), std::vector<float>{3});
+}
 
 // The number of PathVerb::cubic in \a path.
 std::size_t cubics(const Path& path) {

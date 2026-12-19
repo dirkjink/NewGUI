@@ -65,7 +65,8 @@ class LIBNGUI_EXPORT ShapeIterator {
   virtual void iterate_arc_to(float rx, float ry, float angle, bool large_arc,
                               bool counter_clock_wise, gfx::Point point);
 
-  /// Calls the hooks for the steps of \a shape.
+  /// Calls the hooks for the steps of \a shape. A hook that changes \a shape
+  /// ends the walk: no further hook is called.
   /// \param shape The shape whose steps are walked through.
   void iterate(const Shape& shape);
 };
