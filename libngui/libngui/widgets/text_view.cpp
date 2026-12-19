@@ -72,7 +72,6 @@
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/region.hpp>
 #include <libngui/interface_defs.hpp>
-#include <libngui/layout/layout_builder.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
@@ -84,6 +83,7 @@
 #include <libngui/text/text_layout.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/menu_item.hpp>
 #include <libngui/widgets/pop_up_menu.hpp>
 #include <libngui/widgets/private/text_style_buffer.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
@@ -3936,21 +3936,25 @@ void TextView::show_context_menu(gfx::Point where) {
   // NewGUI: the labels in English (the kit has no catalog of its own)
   auto menu = std::make_unique<PopUpMenu>("", false, false);
 
-  layout::builder::Menu<>(menu.get())
-      .add_item("Undo", msg_undo /* , 'Z'*/)
-      .set_enabled(can_edit && is_undo)
-      .add_item("Redo", msg_undo /* , 'Z', B_SHIFT_KEY*/)
-      .set_enabled(can_edit && is_redo)
-      .add_separator()
-      .add_item("Cut", msg_cut, 'X')
-      .set_enabled(can_edit && start != finish)
-      .add_item("Copy", msg_copy, 'C')
-      .set_enabled(start != finish)
-      .add_item("Paste", msg_paste, 'V')
-      .set_enabled(can_edit && Clipboard::system().system_count() > 0)
-      .add_separator()
-      .add_item("Select all", msg_select_all, 'A')
-      .set_enabled(!(start == 0 && finish == length));
+  const auto add_item = [&menu](std::string_view label, std::uint32_t what,
+                                char shortcut, bool enabled) {
+    auto item = std::make_unique<MenuItem>(
+        label, std::make_unique<Message>(what),
+        static_cast<std::uint32_t>(static_cast<unsigned char>(shortcut)));
+    item->set_enabled(enabled);
+    (void)menu->add_item(std::move(item));
+  };
+  // Undo and Redo show no shortcut, as in Haiku's menu
+  add_item("Undo", msg_undo, 0, can_edit && is_undo);
+  add_item("Redo", msg_undo, 0, can_edit && is_redo);
+  (void)menu->add_separator_item();
+  add_item("Cut", msg_cut, 'X', can_edit && start != finish);
+  add_item("Copy", msg_copy, 'C', start != finish);
+  add_item("Paste", msg_paste, 'V',
+           can_edit && Clipboard::system().system_count() > 0);
+  (void)menu->add_separator_item();
+  add_item("Select all", msg_select_all, 'A',
+           !(start == 0 && finish == length));
 
   (void)menu->set_target_for_items(this);  // shown: in a window
   // NewGUI: go() returns at once; the chosen item sends its message
