@@ -2224,12 +2224,11 @@ void TextView::make_editable(bool editable) {
     adopt_system_colors();
   }
 
-  // TextControls change the color of the text when
-  // they are made editable, so we need to invalidate
-  // the NULL style here
-  if (editable_) {
-    styles_->invalidate_null_style();
-  }
+  // NewGUI: the null style stays valid (Haiku invalidated it here, because
+  // its text controls recolor the text through the styles when they are
+  // enabled; NewGUI's set the text color, which no style holds), so that
+  // the style set_font_and_color() gave the caret still styles what is
+  // typed next.
 
   if (window() != nullptr && active_) {
     if (!editable_ && !selectable_) {
