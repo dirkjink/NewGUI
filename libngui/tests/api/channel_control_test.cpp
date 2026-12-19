@@ -203,6 +203,43 @@ TEST(ChannelControlTest, NewLimitsMoveTheControlsValue) {
   EXPECT_EQ(first, (widgets::Range<std::int32_t>{.min = 0, .max = 30}));
 }
 
+TEST(ChannelControlTest, TheValueFollowsTheChannelsThroughNone) {
+  // What is tested: Sliders of three channels, the current channel 2 at
+  //   55: no channels, then two channels again; then set_value(30).
+  // Success criteria: Without channels the control's value stays 55. With
+  //   the two new channels the current channel is 0 and the control's
+  //   value is that channel's, 0; set_value(30) then sets channel 0.
+  // Why it matters: The control's value is the current channel's. It was
+  //   brought in step only while channels remained, so after a count of 0
+  //   it stayed 55 with every channel at 0, and set_value(0) did nothing.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::ChannelSlider slider({0, 0, 200, 70}, "mix", "Mix", nullptr, 3);
+  ASSERT_TRUE(slider.set_current_channel(2).has_value());
+  slider.set_value(55);
+
+  // When
+  const auto none = slider.set_channel_count(0);
+  const std::int32_t without_channels = slider.value();
+  const auto two = slider.set_channel_count(2);
+  const std::int32_t current = slider.current_channel();
+  const std::int32_t regrown = slider.value();
+  slider.set_value(30);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_TRUE(none.has_value());
+  EXPECT_EQ(without_channels, 55);
+  EXPECT_TRUE(two.has_value());
+  EXPECT_EQ(current, 0);
+  EXPECT_EQ(regrown, 0);
+  EXPECT_EQ(slider.value(), 30);
+  EXPECT_EQ(slider.value_for(0), 30);
+  EXPECT_EQ(slider.value_for(1), 0);
+}
+
 struct Received {
   std::mutex lock;
   std::vector<Message> messages;

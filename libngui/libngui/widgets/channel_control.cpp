@@ -285,13 +285,14 @@ std::expected<void, Error> ChannelControl::set_channel_count(
   channel_values_.resize(size, 0);
   if (current_channel_ >= count) {
     current_channel_ = std::max(count - 1, 0);
-    // NewGUI: the control's value is the current channel's, also when the
-    // one that was current went (finding 11 of the defect analysis of
-    // 2026-12-19); without channels it stays
-    if (count > 0) {
-      Control::set_value(
-          channel_values_[static_cast<std::size_t>(current_channel_)]);
-    }
+  }
+  // NewGUI: the control's value is the current channel's whenever there is
+  // one: also when the channel that was current went, and when channels
+  // come after there were none (defect analyses of 2026-12-19); without
+  // channels it stays
+  if (count > 0) {
+    Control::set_value(
+        channel_values_[static_cast<std::size_t>(current_channel_)]);
   }
 
   return {};
