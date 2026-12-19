@@ -12,6 +12,7 @@
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 
+#include <cstddef>
 #include <cstdint>
 #include <span>
 #include <vector>

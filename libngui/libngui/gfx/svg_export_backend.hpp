@@ -12,6 +12,7 @@
 #include <libngui/gfx/export_backend.hpp>
 
 #include <expected>
+#include <ostream>
 #include <string>
 
 namespace ngui::text {

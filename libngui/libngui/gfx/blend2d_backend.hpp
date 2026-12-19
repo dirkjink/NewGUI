@@ -14,8 +14,11 @@
 #include <libngui/gfx/glyph_run.hpp>
 
 #include <cstddef>
+#include <cstdint>
+#include <expected>
 #include <memory>
 #include <span>
+#include <vector>
 
 namespace ngui::gfx {
 
