@@ -10,7 +10,8 @@
 // library's (newlocale(), nl_langinfo_l(), strftime_l()), under Windows
 // GetLocaleInfoEx(), GetDateFormatEx() and GetTimeFormatEx(). The digits
 // of numbers are written here (std::to_chars), grouped by the locale's
-// conventions. See NumberFormat.h and DateFormat.h for the differences.
+// conventions. The classes locale::NumberFormat, locale::DateFormat and
+// locale::TimeFormat list the differences.
 
 #include <libngui/error.hpp>
 #include <libngui/locale/date_format.hpp>

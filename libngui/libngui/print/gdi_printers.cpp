@@ -63,8 +63,9 @@ std::wstring DefaultPrinter() {
   return name;
 }
 
-// The printer's settings with paper, orientation and copies of \a settings
-// for a page of \a page points; empty if the driver gives none.
+// The settings of \a printer (its DEVMODE) with the paper and orientation
+// of a page of \a page points and \a copies copies; empty if the driver
+// gives none.
 std::vector<std::byte> DeviceMode(const std::wstring& printer, gfx::Size page,
                                   std::int32_t copies) {
   HANDLE handle = nullptr;

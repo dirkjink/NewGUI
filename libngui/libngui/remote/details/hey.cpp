@@ -7,7 +7,7 @@
 // Ported from Haiku: src/bin/hey.cpp (commit b1d497bb69, public domain, by
 // Attila Mezei and others): Hey()'s verbs, add_specifier(), add_data() and
 // add_with(), and the printing of replies, over std::string instead of
-// argv and with the differences Hey.h lists.
+// argv and with the differences hey.hpp lists.
 
 #include <libngui/remote/details/hey.hpp>
 

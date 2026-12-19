@@ -515,8 +515,8 @@ TEST(RemoteControlTest, AHelloLargerThanAHelloNeedsIsRefused) {
   // Client is welcomed and its large request is answered.
   // Why it matters: Before a connection proves itself with the token, any
   // process of the same user may connect; it must not make the
-  // application allocate up to the frame limit of 16 MiB (open question
-  // Q21 of the defect analysis). After the hello, frames keep that limit.
+  // application allocate up to the frame limit of 16 MiB (ADR-008). After
+  // the hello, frames keep that limit.
   //
   // Given
   const TestEnvironment environment;

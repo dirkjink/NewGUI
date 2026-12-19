@@ -46,12 +46,12 @@ class RemoteServer {
   // Listens at \a path and passes requests to \a application.
   [[nodiscard]] static std::expected<std::unique_ptr<RemoteServer>, Error>
   start(const std::filesystem::path& path, const Messenger& application);
+  // Stops the thread and removes the socket and its token file.
   ~RemoteServer();
   RemoteServer(const RemoteServer&) = delete;
   RemoteServer& operator=(const RemoteServer&) = delete;
   RemoteServer(RemoteServer&&) = delete;
   RemoteServer& operator=(RemoteServer&&) = delete;
-  // stops the thread and removes the socket
 
   [[nodiscard]] const std::filesystem::path& path() const;
 

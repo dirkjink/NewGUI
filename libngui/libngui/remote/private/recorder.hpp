@@ -6,8 +6,8 @@
 #pragma once
 
 // Record & Replay (specification 20.8): the recorder of the process, which
-// the loopers hand the events of the platform (PlatformEvent.h) as they
-// dispatch them, and the frames of a recording.
+// the loopers hand the events of the platform (those PlatformEventMark
+// marks) as they dispatch them, and the frames and the file of a recording.
 
 #include <libngui/app_defs.hpp>
 #include <libngui/error.hpp>
