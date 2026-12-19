@@ -954,6 +954,63 @@ TEST(SdlPlatformTest, AResizedWindowShowsTheWholeFrame) {
   EXPECT_EQ(pixels.second, (std::array<std::uint8_t, 3>{255, 0, 0}));
 }
 
+TEST(SdlPlatformTest, AWakeBeforeTheWaitEndsTheWait) {
+  // What is tested: SdlPlatform without an application, on a thread of the
+  // test as its main thread: process_events() until SDL's queue is empty,
+  // then wake() from the test thread while nobody waits, then
+  // wait_for_events() on the platform's thread.
+  // Success criteria: SDL's queue was empty before the wake, and
+  // wait_for_events() returns within 10 s on its own: the wake that came
+  // before the wait was kept (the event the test pushes after that time to
+  // free the thread was not needed).
+  // Why it matters: The application's loop looks for its messages and then
+  // waits; a message that arrives in between calls wake() before the wait.
+  // A platform that forgot such a wake would leave the message lying until
+  // the next event of the window system (the latch Platform::wake() asks
+  // for).
+  //
+  // Given
+  std::promise<SdlPlatform*> started;
+  std::promise<void> woken;
+  std::promise<void> waited;
+  std::atomic<bool> queue_empty = false;
+  std::thread main_thread([&] {
+    auto platform = SdlPlatform::create();
+    if (!platform.has_value()) {
+      started.set_value(nullptr);
+      return;
+    }
+    // what SDL queued while it started
+    (*platform)->process_events();
+    queue_empty = !SDL_HasEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST);
+    started.set_value(platform->get());
+    woken.get_future().wait();
+    (*platform)->wait_for_events();
+    waited.set_value();
+  });
+  SdlPlatform* const platform = started.get_future().get();
+  if (platform == nullptr) {
+    main_thread.join();
+    FAIL() << "SDL did not start";
+  }
+
+  // When
+  platform->wake();
+  woken.set_value();
+  const bool returned =
+      waited.get_future().wait_for(10s) == std::future_status::ready;
+  if (!returned) {
+    SDL_Event rescue{};
+    rescue.type = SDL_EVENT_USER;
+    (void)SDL_PushEvent(&rescue);
+  }
+  main_thread.join();
+
+  // Then
+  EXPECT_TRUE(queue_empty);
+  EXPECT_TRUE(returned);
+}
+
 TEST(SdlPlatformTest, CursorsAreSdls) {
   // What is tested: set_cursor() from another thread with system cursors
   // (the arrow, the I-beam, one SDL has no match for, no_cursor) and with a

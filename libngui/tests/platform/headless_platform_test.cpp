@@ -35,6 +35,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <expected>
+#include <future>
 #include <memory>
 #include <optional>
 #include <span>
@@ -745,6 +746,37 @@ TEST(HeadlessPlatformTest, TheActiveWindowGoingAwayLeavesNoneActive) {
   EXPECT_EQ(windows_after[0], first->get());
   ASSERT_EQ(stacking_after.size(), 1U);
   EXPECT_EQ(stacking_after[0], first->get());
+}
+
+TEST(HeadlessPlatformTest, AWakeBeforeTheWaitEndsTheWait) {
+  // What is tested: HeadlessPlatform::wake() called while nobody waits and
+  // no work is posted, after a process_events(); then wait_for_events() on
+  // another thread.
+  // Success criteria: wait_for_events() returns within 10 s on its own: the
+  // wake that came before the wait was kept (the work the test posts only
+  // after that time to free the thread was not needed).
+  // Why it matters: The application's loop looks for its messages and then
+  // waits; a message that arrives in between calls wake() before the wait.
+  // A platform that forgot such a wake would leave the message lying until
+  // the next event of the window system (the latch Platform::wake() asks
+  // for).
+  //
+  // Given
+  HeadlessPlatform platform;
+  platform.process_events();
+
+  // When
+  platform.wake();
+  std::future<void> waited = std::async(
+      std::launch::async, [&platform] { platform.wait_for_events(); });
+  const bool returned = waited.wait_for(10s) == std::future_status::ready;
+  if (!returned) {
+    platform.post([] {});
+  }
+  waited.get();
+
+  // Then
+  EXPECT_TRUE(returned);
 }
 
 TEST(HeadlessPlatformTest, ThePlatformIsIdleOnlyWithoutWork) {
