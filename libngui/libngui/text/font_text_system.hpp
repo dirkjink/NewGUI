@@ -35,17 +35,20 @@ namespace ngui::text {
 /// shaping with HarfBuzz, line, word and grapheme boundaries with libunibreak,
 /// metrics and truncation, without hinting (specification 13.4).
 ///
-/// create_bundled() uses the fonts that are embedded into the library: Noto
-/// Sans and Noto Sans Bold for the plain and bold roles, Noto Sans Mono for the
-/// fixed one (data/fonts/, SIL Open Font License 1.1), the system font of
-/// Haiku. They give the same metrics on every system, so layouts and tests do
-/// not depend on the machine (specification 20.3).
+/// create_bundled() uses the six fonts that are embedded into the library
+/// (data/fonts/), FontId 1 to 6 as styles() lists them: Noto Sans and Noto
+/// Sans Bold for the plain and bold roles, Noto Sans Mono for the fixed one
+/// (SIL Open Font License 1.1), the system font of Haiku; and Liberation Sans,
+/// Liberation Sans Bold and Liberation Mono, which a look may name for its
+/// roles (LookInfo::fonts; the BeOS look does). They give the same metrics on
+/// every system, so layouts and tests do not depend on the machine
+/// (specification 20.3).
 ///
 /// Fallback: characters a font does not have come in another font,
 /// a grapheme cluster (UAX #29) at a time: first in the other bundled fonts
 /// (Noto Sans Mono has arrows and symbols that Noto Sans lacks), then in the
 /// font a FontSource finds, which is loaded on first use and gets the next free
-/// FontId (4, 5, ...). Without a font for it, a character stays in its font, as
+/// FontId (7, 8, ...). Without a font for it, a character stays in its font, as
 /// its "missing" glyph. A shaped text then has several runs
 /// (ShapedText::font_runs); fonts() grows by the loaded fonts.
 ///
@@ -275,6 +278,7 @@ class LIBNGUI_TEXT_EXPORT FontTextSystem final : public TextSystem {
   mutable std::map<std::pair<gfx::FontId, char32_t>, gfx::FontId> fallbacks_;
   // the fonts of the source, by location
   mutable std::vector<std::unique_ptr<Known>> known_;
+  // the first after the bundled fonts, which are 1 to 6 (create() checks it)
   mutable gfx::FontId next_id_ = 7;
   // the bundled and the source's fonts, once listed
   mutable std::vector<FontFamilyStyle> styles_;

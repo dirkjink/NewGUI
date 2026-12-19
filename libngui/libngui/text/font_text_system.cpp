@@ -29,6 +29,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cassert>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -50,7 +51,8 @@ namespace ngui::text {
 namespace {
 
 // The bundled fonts: Noto Sans, Bold and Mono (ids 1 to 3), then the BeOS
-// look's Liberation Sans, Bold and Mono (ids 4 to 6).
+// look's Liberation Sans, Bold and Mono (ids 4 to 6). The fonts loaded later
+// get the identifiers after them (FontTextSystem::next_id_).
 constexpr std::size_t noto_fonts = 3;
 constexpr std::size_t bundled_fonts = 6;
 
@@ -92,7 +94,7 @@ bool ignorable(char32_t c) {
          (c >= 0x1d173 && c <= 0x1d17a) || (c >= 0xe0000 && c <= 0xe0fff);
 }
 
-// The styles of the bundled fonts 1 to 3.
+// The styles of the bundled fonts, 1 to bundled_fonts.
 std::vector<FontFamilyStyle> bundled_styles() {
   return {{.family = "Noto Sans",
            .style = "Regular",
@@ -509,6 +511,9 @@ std::expected<std::unique_ptr<FontTextSystem>, Error> FontTextSystem::create(
        {.id = 6,
         .role = FontRole::fixed,
         .bytes = embedded::liberation_mono_regular}});
+  static_assert(std::size(bundled) == bundled_fonts);
+  assert(system->next_id_ == bundled_fonts + 1 &&
+         "the identifiers of loaded fonts begin after the bundled ones");
   const std::vector<FontFamilyStyle> styles = bundled_styles();
   for (std::size_t i = 0; i < std::size(bundled); i++) {
     const Bundled& entry = bundled.at(i);

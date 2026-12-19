@@ -10,6 +10,7 @@
 #include <libngui/text/font_text_system.hpp>
 #include <libngui/text/text_system.hpp>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -121,6 +122,8 @@ LIBNGUI_FUZZ_TARGET(Text) {
   // Given
   static const std::unique_ptr<ngui::text::FontTextSystem> text_system =
       std::move(*ngui::text::FontTextSystem::create_bundled());
+  static const std::vector<ngui::text::FontFamilyStyle> bundled =
+      text_system->styles();
   if (data.size() < 2) {
     return;
   }
@@ -161,7 +164,11 @@ LIBNGUI_FUZZ_TARGET(Text) {
   std::size_t run_end = 0;
   for (const ngui::text::ShapedFontRun& run : shaped.font_runs) {
     LIBNGUI_FUZZ_CHECK(run.end >= run_end && run.end <= shaped.glyphs.size());
-    LIBNGUI_FUZZ_CHECK(run.font >= 1 && run.font <= 6);
+    // one of the bundled fonts: this text system has no source of others
+    LIBNGUI_FUZZ_CHECK(std::ranges::any_of(
+        bundled, [&](const ngui::text::FontFamilyStyle& style) {
+          return style.font == run.font;
+        }));
     run_end = run.end;
   }
   LIBNGUI_FUZZ_CHECK(shaped.font_runs.empty() ||
