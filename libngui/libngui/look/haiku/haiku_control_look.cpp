@@ -582,7 +582,6 @@ void HaikuControlLook::draw_menu_item_background(CompatView* view, Rect& rect,
 
   // draw surface top
   view->set_low_color(selected_color);
-  //	_FillGradient(view, rect, selectedColor, topTint, bottomTint);
   // The selected tab inverts the gradient, as in Haiku.
   // NOLINTNEXTLINE(readability-suspicious-call-argument)
   fill_gradient(view, rect, selected_color, bottom_tint, top_tint);

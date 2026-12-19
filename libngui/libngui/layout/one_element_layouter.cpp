@@ -31,10 +31,8 @@ class OneElementLayouter::MyLayoutInfo : public LayoutInfo {
   float element_size(std::int32_t /* element*/) override { return size; }
 };
 
-// constructor
 OneElementLayouter::OneElementLayouter() : max_(size_unlimited) {}
 
-// AddConstraints
 void OneElementLayouter::add_constraints(std::int32_t /* element*/,
                                          std::int32_t /* length*/, float min,
                                          float max, float preferred) {
@@ -46,32 +44,25 @@ void OneElementLayouter::add_constraints(std::int32_t /* element*/,
   preferred_ = std::min(preferred_, max_);
 }
 
-// set_weight
 void OneElementLayouter::set_weight(std::int32_t /* element*/,
                                     float /* weight*/) {
   // not needed
 }
 
-// min_size
 float OneElementLayouter::min_size() { return min_; }
 
-// max_size
 float OneElementLayouter::max_size() { return max_; }
 
-// preferred_size
 float OneElementLayouter::preferred_size() { return preferred_; }
 
-// create_layout_info
 std::unique_ptr<LayoutInfo> OneElementLayouter::create_layout_info() {
   return std::make_unique<MyLayoutInfo>();
 }
 
-// Layout
 void OneElementLayouter::layout(LayoutInfo& layout_info, float size) {
   dynamic_cast<MyLayoutInfo&>(layout_info).size = std::max(size, min_);
 }
 
-// clone_layouter
 std::unique_ptr<Layouter> OneElementLayouter::clone_layouter() {
   auto layouter = std::make_unique<OneElementLayouter>();
   layouter->min_ = min_;

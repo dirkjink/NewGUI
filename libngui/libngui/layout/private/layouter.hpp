@@ -65,7 +65,7 @@ class Layouter {
 std::int32_t layouter_size(float size, std::int32_t not_a_number = 0);
 
 // NewGUI: a spacing as the layouters count it, whole pixels from
-// -kSizeUnlimited to size_unlimited (negative spacing overlaps the elements,
+// -size_unlimited to size_unlimited (negative spacing overlaps the elements,
 // as in Haiku); NaN counts as 0.
 std::int32_t layouter_spacing(float spacing);
 

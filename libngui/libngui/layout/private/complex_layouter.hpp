@@ -73,8 +73,9 @@ class ComplexLayouter : public Layouter {
 
   std::int32_t element_count_;
   std::int32_t spacing_;
+  // per end element, a list by start; the constraints are owned by
+  // constraint_storage_
   std::vector<Constraint*> constraints_;
-  // per end element, a list by start
   std::vector<std::unique_ptr<Constraint>> constraint_storage_;
   std::vector<float> weights_;
   Distances distances_;

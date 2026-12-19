@@ -58,50 +58,48 @@ class Decorator : public WindowDecorator {
 
   explicit Decorator(const text::TextSystem& text);
 
-  /// Whether \a look has a tab (Titled, Document, Floating).
+  /// Whether \a look has a tab (Look::titled, Look::document, Look::floating).
   static bool has_tab(Look look);
   /// Whether \a look's border is the full one of titled windows, with its
-  /// resize corner (Titled, Document, Modal).
+  /// resize corner (Look::titled, Look::document, Look::modal).
   static bool has_titled_border(Look look);
 
   [[nodiscard]] Look get_look() const;
   [[nodiscard]] const std::string& truncated_title() const;
+  // Haiku's tabLocation: 0 at the left, 1 at the right.
   [[nodiscard]] float tab_location() const;
-  // Haiku's tabLocation: 0 at the left, 1 at the
-  // right.
 
   // WindowDecorator
+
+  // Pixels from the left of the frame, limited as Haiku's _SetTabLocation();
+  // true if it moved.
   bool set_tab_location(float location) override;
-  // Pixels from the left of the frame, limited as
-  // Haiku's _SetTabLocation(); true if it moved.
   [[nodiscard]] float tab_offset() const override;
 
-  [[nodiscard]] gfx::Rect bounds() const override;
   // The frame and the content, half-open.
-  [[nodiscard]] std::vector<gfx::Rect> footprint() const override;
+  [[nodiscard]] gfx::Rect bounds() const override;
   // The areas the frame covers (borders, tab).
+  [[nodiscard]] std::vector<gfx::Rect> footprint() const override;
+  // The part of the content the frame covers: a resizable document window's
+  // knob; empty else.
   [[nodiscard]] gfx::Rect content_cutout() const override;
-  // the part of the content the frame covers: a
-  // resizable document window's knob; empty else
+  // The close or zoom button; Haiku's frames have no minimize button.
   [[nodiscard]] gfx::Rect button_rect(Region button) const override;
-  // The close or zoom button; Haiku's frames have
-  // no minimize button.
-  [[nodiscard]] gfx::Rect title_bar_rect() const override;
   // The tab.
+  [[nodiscard]] gfx::Rect title_bar_rect() const override;
+  // Where the frame resizes at the bottom right corner; empty if it does not.
   [[nodiscard]] gfx::Rect resize_rect() const override;
-  // Where the frame resizes at the bottom right
-  // corner; empty if it does not.
   [[nodiscard]] Region region_at(gfx::Point where) const override;
 
-  void draw(DrawContext& context) override;
   // The whole frame, in content coordinates.
+  void draw(DrawContext& context) override;
 
   [[nodiscard]] gfx::Rect tab_rect() const;
   [[nodiscard]] gfx::Rect close_rect() const;
   [[nodiscard]] gfx::Rect zoom_rect() const;
   [[nodiscard]] float border_width() const;
-  [[nodiscard]] float tab_height() const;
   // The tab's rows above the border.
+  [[nodiscard]] float tab_height() const;
 
  protected:
   // WindowDecorator: the window's state into Haiku's fields, as Haiku's

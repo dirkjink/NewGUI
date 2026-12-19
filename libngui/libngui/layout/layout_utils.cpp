@@ -58,7 +58,6 @@ std::int32_t LayoutUtils::add_sizes_int32(std::int32_t a, std::int32_t b,
   return add_sizes_int32(add_sizes_int32(a, b), c);
 }
 
-// add_distances
 float LayoutUtils::add_distances(float a, float b) {
   const float sum = a + b;
   if (sum >= size_unlimited) {
@@ -68,7 +67,6 @@ float LayoutUtils::add_distances(float a, float b) {
   return sum;
 }
 
-// add_distances
 float LayoutUtils::add_distances(float a, float b, float c) {
   return add_distances(add_distances(a, b), c);
 }
@@ -81,7 +79,6 @@ std::int32_t LayoutUtils::subtract_sizes_int32(std::int32_t a, std::int32_t b) {
   return a - b;
 }
 
-// subtract_distances
 float LayoutUtils::subtract_distances(float a, float b) {
   if (a < b) {
     return 0;
@@ -89,7 +86,6 @@ float LayoutUtils::subtract_distances(float a, float b) {
   return a - b;
 }
 
-// fix_size_constraints
 void LayoutUtils::fix_size_constraints(float& min, float& max,
                                        float& preferred) {
   max = std::max(max, min);
@@ -100,17 +96,14 @@ void LayoutUtils::fix_size_constraints(float& min, float& max,
   }
 }
 
-// fix_size_constraints
 void LayoutUtils::fix_size_constraints(gfx::Size& min, gfx::Size& max,
                                        gfx::Size& preferred) {
   fix_size_constraints(min.w, max.w, preferred.w);
   fix_size_constraints(min.h, max.h, preferred.h);
 }
 
-// is_set
 bool LayoutUtils::is_set(float size) { return size != size_unset; }
 
-// compose_size
 gfx::Size LayoutUtils::compose_size(gfx::Size size, gfx::Size layout_size) {
   if (!is_set(size.w)) {
     size.w = layout_size.w;
@@ -122,7 +115,6 @@ gfx::Size LayoutUtils::compose_size(gfx::Size size, gfx::Size layout_size) {
   return size;
 }
 
-// compose_alignment
 layout::Alignment LayoutUtils::compose_alignment(
     layout::Alignment alignment, layout::Alignment layout_alignment) {
   if (alignment.horizontal == layout::HorizontalAlignment::unset) {
@@ -135,12 +127,10 @@ layout::Alignment LayoutUtils::compose_alignment(
   return alignment;
 }
 
-// RelativeHorizontal
 float LayoutUtils::relative_horizontal(layout::Alignment alignment) {
   return alignment.relative_horizontal();
 }
 
-// RelativeVertical
 float LayoutUtils::relative_vertical(layout::Alignment alignment) {
   return alignment.relative_vertical();
 }
@@ -187,7 +177,6 @@ float layout::Alignment::relative_vertical() const {
 
 namespace ngui::layout {
 
-// AlignInFrame
 // This method restricts the dimensions of the resulting rectangle according
 // to the available size specified by max_size.
 gfx::Rect LayoutUtils::align_in_frame(gfx::Rect frame, gfx::Size max_size,
@@ -209,7 +198,6 @@ gfx::Rect LayoutUtils::align_in_frame(gfx::Rect frame, gfx::Size max_size,
   return frame;
 }
 
-// AlignInFrame
 void LayoutUtils::align_in_frame(View* view, gfx::Rect frame) {
   gfx::Size max_size = view->max_size();
   layout::Alignment alignment = view->layout_alignment();
@@ -237,7 +225,6 @@ void LayoutUtils::align_in_frame(View* view, gfx::Rect frame) {
   view->resize_to(frame.width(), frame.height());
 }
 
-// AlignOnRect
 // This method, unlike align_in_frame(), provides the possibility to return
 // a rectangle with dimensions greater than the available size.
 gfx::Rect LayoutUtils::align_on_rect(gfx::Rect rect, gfx::Size size,
@@ -276,7 +263,6 @@ gfx::Rect LayoutUtils::move_into_frame(gfx::Rect rect, gfx::Size frame_size) {
           left_top.y + rect.height()};
 }
 
-// ComposeSpacing
 // Haiku's BControlLook::ComposeSpacing() (src/kits/interface/ControlLook.cpp),
 // with the look and the font given instead of be_control_look.
 float LayoutUtils::compose_spacing(float spacing, const look::ControlLook& look,
@@ -313,7 +299,6 @@ float LayoutUtils::compose_spacing(float spacing, const look::ControlLook& look,
   return spacing;
 }
 
-// ComposeSpacing
 float LayoutUtils::compose_spacing(float spacing) {
   // only the constants need a look (NewGUI: NaN neither)
   if (!(spacing >= use_border_spacing && spacing <= use_default_spacing)) {

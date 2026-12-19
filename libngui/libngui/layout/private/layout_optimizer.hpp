@@ -22,12 +22,11 @@ class Matrix {
  public:
   Matrix(int m = 0, int n = 0);
   Matrix(const Matrix&) = delete;
+  // Moving keeps the rows valid: the vector's block moves with it.
   Matrix(Matrix&&) = default;
   Matrix& operator=(const Matrix&) = delete;
   Matrix& operator=(Matrix&&) = default;
   ~Matrix() = default;
-  // Moving keeps the rows valid: the vector's
-  // block moves with it.
 
   operator double**();
 

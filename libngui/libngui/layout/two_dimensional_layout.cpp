@@ -71,7 +71,6 @@ using details::LayoutInfo;
 // code and serves as a proxy for the layout, providing service methods
 // needed by the CompoundLayouter.
 
-// CompoundLayouter
 class TwoDimensionalLayout::CompoundLayouter
     : public std::enable_shared_from_this<CompoundLayouter> {
  public:
@@ -119,7 +118,6 @@ class TwoDimensionalLayout::CompoundLayouter
   float spacing();
 };
 
-// VerticalCompoundLayouter
 class TwoDimensionalLayout::VerticalCompoundLayouter
     : public CompoundLayouter,
       private LayoutContextListener {
@@ -161,7 +159,6 @@ class TwoDimensionalLayout::VerticalCompoundLayouter
   void layout_context_left(LayoutContext* context) override;
 };
 
-// LocalLayouter
 class TwoDimensionalLayout::LocalLayouter : private LayoutContextListener {
  public:
   LocalLayouter(TwoDimensionalLayout* layout);

@@ -26,7 +26,6 @@
 
 namespace ngui::layout::details {
 
-// ElementLayoutInfo
 class SimpleLayouter::ElementLayoutInfo {
  public:
   std::int32_t size{0};
@@ -35,7 +34,6 @@ class SimpleLayouter::ElementLayoutInfo {
   ElementLayoutInfo() = default;
 };
 
-// ElementInfo
 class SimpleLayouter::ElementInfo {
  public:
   std::int32_t index;
@@ -70,7 +68,6 @@ class SimpleLayouter::ElementInfo {
   }
 };
 
-// MyLayoutInfo
 class SimpleLayouter::MyLayoutInfo : public LayoutInfo {
  public:
   std::int32_t size{0};
@@ -99,7 +96,6 @@ class SimpleLayouter::MyLayoutInfo : public LayoutInfo {
   }
 };
 
-// constructor
 SimpleLayouter::SimpleLayouter(std::int32_t element_count, float spacing)
     : element_count_(element_count),
       // NewGUI: NaN and huge spacings are not converted (undefined)
@@ -112,10 +108,8 @@ SimpleLayouter::SimpleLayouter(std::int32_t element_count, float spacing)
   }
 }
 
-// destructor
 SimpleLayouter::~SimpleLayouter() = default;
 
-// AddConstraints
 void SimpleLayouter::add_constraints(std::int32_t element, std::int32_t length,
                                      float requested_min, float requested_max,
                                      float /* _preferred*/) {
@@ -141,7 +135,6 @@ void SimpleLayouter::add_constraints(std::int32_t element, std::int32_t length,
   min_max_valid_ = false;
 }
 
-// set_weight
 void SimpleLayouter::set_weight(std::int32_t element, float weight) {
   if (element < 0 || element >= element_count_) {
     // error
@@ -152,30 +145,25 @@ void SimpleLayouter::set_weight(std::int32_t element, float weight) {
   elements_[static_cast<std::size_t>(element)].weight = layouter_weight(weight);
 }
 
-// min_size
 float SimpleLayouter::min_size() {
   validate_min_max();
   return (float)min_;
 }
 
-// max_size
 float SimpleLayouter::max_size() {
   validate_min_max();
   return (float)max_;
 }
 
-// preferred_size
 float SimpleLayouter::preferred_size() {
   validate_min_max();
   return (float)preferred_;
 }
 
-// create_layout_info
 std::unique_ptr<LayoutInfo> SimpleLayouter::create_layout_info() {
   return std::make_unique<MyLayoutInfo>(element_count_);
 }
 
-// Layout
 void SimpleLayouter::layout(LayoutInfo& layout_info, float requested_size) {
   const std::int32_t size = layouter_size(requested_size);
 
@@ -205,7 +193,6 @@ void SimpleLayouter::layout(LayoutInfo& layout_info, float requested_size) {
   }
 }
 
-// clone_layouter
 std::unique_ptr<Layouter> SimpleLayouter::clone_layouter() {
   auto layouter =
       std::make_unique<SimpleLayouter>(element_count_, (float)spacing_);
@@ -222,7 +209,6 @@ std::unique_ptr<Layouter> SimpleLayouter::clone_layouter() {
   return layouter;
 }
 
-// distribute_size
 void SimpleLayouter::distribute_size(std::int32_t size,
                                      std::span<const float> weights,
                                      std::span<std::int32_t> sizes) {
@@ -253,7 +239,6 @@ void SimpleLayouter::distribute_size(std::int32_t size,
   }
 }
 
-// calculate_sum_weight
 std::int64_t SimpleLayouter::calculate_sum_weight(
     std::vector<ElementInfo*>& element_infos) {
   if (element_infos.empty()) {
@@ -297,7 +282,6 @@ std::int64_t SimpleLayouter::calculate_sum_weight(
   return weight;
 }
 
-// _ValidateMinMax
 void SimpleLayouter::validate_min_max() {
   if (min_max_valid_) {
     return;
@@ -335,7 +319,6 @@ void SimpleLayouter::validate_min_max() {
   }
 }
 
-// layout_max
 void SimpleLayouter::layout_max() {
   const std::int32_t count = element_count_;
   if (count == 0) {
@@ -366,7 +349,6 @@ void SimpleLayouter::layout_max() {
   }
 }
 
-// layout_standard
 void SimpleLayouter::layout_standard() {
   std::int32_t space = layout_info_->size - ((element_count_ - 1) * spacing_);
 

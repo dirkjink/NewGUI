@@ -473,9 +473,6 @@ void FlatControlLook::draw_scroll_bar_background(
   // set clipping constraints to rect
   view->clip_to_rect(rect);
 
-  // NewGUI: unused in Haiku as well
-  // bool isEnabled = (flags & B_DISABLED) == 0;
-
   // fill background, we'll draw arrows and thumb on top
   view->set_drawing_mode(DrawingMode::copy);
 
@@ -1776,7 +1773,6 @@ void FlatControlLook::draw_non_flat_button_background(
       separator_base_color = tint_color(base, look::darken1_tint);
     }
 
-    // rgb_color separatorLightColor = tint_color(base, B_DARKEN_1_TINT);
     const RgbColor separator_shadow_color =
         tint_color(base, look::darken1_tint);
 
