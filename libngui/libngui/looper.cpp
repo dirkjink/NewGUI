@@ -523,9 +523,10 @@ void Looper::add_handler(Handler* handler) {
     return;
   }
   handler->looper_ = this;
-  if (handler->next_handler_ == nullptr) {
-    handler->next_handler_ = this;
-  }
+  // NewGUI: whatever it passed on to before: outside a looper nothing keeps
+  // that link valid, and the handler it names may be gone (Haiku allowed no
+  // link outside a looper).
+  handler->next_handler_ = this;
   handlers_.push_back(handler);
 }
 

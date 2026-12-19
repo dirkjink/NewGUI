@@ -93,7 +93,10 @@ class LIBNGUI_EXPORT Handler {
   /// Where unhandled messages go; add_handler() makes it the looper.
   /// \return The next handler; nullptr if there is none.
   [[nodiscard]] Handler* next_handler() const;
-  /// Changes the next handler; it must be in the same looper.
+  /// Changes the next handler; it must be in the same looper. The looper keeps
+  /// the link valid: a handler that leaves it or is destroyed is taken out of
+  /// the chain. Between two handlers that are in no looper nothing does, and
+  /// add_handler() replaces such a link by the looper.
   /// \param handler The new next handler, or nullptr for none; not owned. A
   /// handler of another looper is ignored (and asserts in a debug build).
   void set_next_handler(Handler* handler);

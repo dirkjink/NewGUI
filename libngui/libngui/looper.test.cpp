@@ -531,6 +531,45 @@ TEST(LooperTest, AnUnrunLooperManagesHandlersFiltersAndItsLock) {
   EXPECT_EQ(posted.error().code, ErrorCode::invalid_argument);
 }
 
+TEST(LooperTest, AddHandlerMakesTheLooperTheNextHandler) {
+  // What is tested: Two handlers in no looper, the first passing on to the
+  // second; the second destroyed, then the first added to a looper that
+  // runs afterwards; a marker sent to the first, which handles nothing.
+  // Success criteria: After add_handler() the next handler of the first is
+  // the looper, and the marker arrives there after the first.
+  // Why it matters: Outside a looper nothing takes a destroyed handler out
+  // of the chain. add_handler() kept such a link, and the looper passed
+  // the unhandled message on to the destroyed handler (a heap use after
+  // free); the documentation says that the looper becomes the next handler.
+  //
+  // Given
+  auto record = std::make_shared<LooperRecord>();
+  auto owned = std::make_unique<RecordingLooper>(record);
+  RecordingLooper* const running = owned.get();
+  RecordingHandler first("first", record);
+  first.pass_on = true;
+  auto second = std::make_unique<Handler>("second");
+  first.set_next_handler(second.get());
+  second.reset();
+
+  // When
+  running->add_handler(&first);
+  const Handler* const next = first.next_handler();
+  ASSERT_EQ(next, running);
+  const Messenger to_first(&first);
+  const Messenger looper = *Looper::run(std::move(owned));
+  ASSERT_TRUE(to_first.send_message(marker).has_value());
+  const bool arrived =
+      record->wait_for_entry("looper:" + std::to_string(marker), 1);
+  quit_and_wait(looper);
+
+  // Then
+  EXPECT_TRUE(arrived);
+  EXPECT_EQ(record->all_received(),
+            (std::vector<std::string>{"first:" + std::to_string(marker),
+                                      "looper:" + std::to_string(marker)}));
+}
+
 TEST(LooperTest, AFilterOfNullptrIsAProgrammingError) {
   // What is tested: add_common_filter(nullptr).
   // Success criteria: With assertions it stops the program; without, it
