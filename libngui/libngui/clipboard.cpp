@@ -29,6 +29,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -159,20 +160,40 @@ void Clipboard::download_from_system() {
   const details::PlatformUse use;
   platform::extension::Platform* platform =
       name_ == system_name ? use.get() : nullptr;
-  if (platform != nullptr) {
-    if (auto data = platform->clipboard()) {
-      Message content;
-      for (const auto& [mime, bytes] : *data) {
-        (void)content.add_data(mime, TypeCode::mime, bytes);
-      }
+  // NewGUI: the content and its count are taken as one state. The platform
+  // is asked without the store's lock (it may answer on the main thread,
+  // which another holder of that lock could be waiting for), so a commit of
+  // another clipboard of the name may pass the fetch: what was fetched is
+  // older than that commit then, and under its count it would let a
+  // conditional commit replace the new content without a conflict. The
+  // count tells; the fetch is made again until no commit passed it.
+  for (;;) {
+    std::uint32_t before = 0;
+    {
       const std::scoped_lock guard(store_->lock);
-      store_->data = std::move(content);
+      before = store_->count;
     }
-  }
+    std::optional<Message> content;
+    if (platform != nullptr) {
+      if (auto data = platform->clipboard()) {
+        content.emplace();
+        for (const auto& [mime, bytes] : *data) {
+          (void)content->add_data(mime, TypeCode::mime, bytes);
+        }
+      }
+    }
 
-  const std::scoped_lock guard(store_->lock);
-  data_ = store_->data;
-  count_ = store_->count;
+    const std::scoped_lock guard(store_->lock);
+    if (store_->count != before) {
+      continue;
+    }
+    if (content.has_value()) {
+      store_->data = std::move(*content);
+    }
+    data_ = store_->data;
+    count_ = store_->count;
+    return;
+  }
 }
 
 std::expected<void, Error> Clipboard::upload_to_system() {

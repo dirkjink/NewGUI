@@ -22,11 +22,14 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
+#include <functional>
 #include <memory>
+#include <mutex>
 #include <span>
 #include <string>
 #include <string_view>
 #include <thread>
+#include <utility>
 
 namespace {
 
@@ -312,6 +315,118 @@ TEST(ClipboardTest, ARefusedCommitChangesNothingInTheProcess) {
   EXPECT_EQ(system.system_count(), count);
   EXPECT_FALSE(seen);
   EXPECT_TRUE(kept);
+}
+
+// A platform that keeps the clipboard it is given. Once, when after_fetch
+// is set, clipboard() runs it between copying the content and returning the
+// copy: the moment in which another clipboard of the process commits.
+class PausingPlatform : public test::FakePlatform {
+ public:
+  std::expected<void, Error> set_clipboard(
+      const platform::extension::ClipboardData& data) override {
+    const std::scoped_lock guard(lock_);
+    content_ = data;
+    return {};
+  }
+  [[nodiscard]] std::expected<platform::extension::ClipboardData, Error>
+  clipboard() const override {
+    platform::extension::ClipboardData copy;
+    std::function<void()> pause;
+    {
+      const std::scoped_lock guard(lock_);
+      copy = content_;
+      pause = std::exchange(after_fetch, nullptr);
+    }
+    if (pause != nullptr) {
+      pause();
+    }
+    return copy;
+  }
+
+  mutable std::function<void()> after_fetch;
+
+ private:
+  mutable std::mutex lock_;
+  platform::extension::ClipboardData content_;
+};
+
+// The text/plain content of the locked \a clipboard.
+std::string text_of(const Clipboard& clipboard) {
+  const auto found = clipboard.data()->find_data("text/plain", TypeCode::mime);
+  if (!found.has_value()) {
+    return "";
+  }
+  std::string text;
+  for (const std::byte unit : *found) {
+    text.push_back(static_cast<char>(unit));
+  }
+  return text;
+}
+
+TEST(ClipboardTest, AFetchThatACommitPassedIsMadeAgain) {
+  // What is tested: Two clipboards "system" on a platform that keeps the
+  // content: the second has fetched "old" and holds "new"; the first locks,
+  // and while its fetch has the platform's "old" in hand, the second
+  // commits "new" conditionally. Then a third clipboard "system" locks.
+  // Success criteria: The second's commit succeeds. The first holds "new"
+  // with the count of that commit, and so does the third: the content each
+  // has is the one its count belongs to.
+  // Why it matters: local_count() is the count of the content fetched, and
+  // commit(true) fails when another commit came since. The fetch read the
+  // platform first and the count afterwards, so a commit in between left
+  // it with the old content under the new count, put back into the process
+  // for every clipboard of the name: a conditional commit made from that
+  // replaced the new content without a conflict (a lost update).
+  //
+  // Given
+  Application app("application/x-vnd.ngui-clipboard-test");
+  app.set_pulse_rate(Clock::Time::zero());
+  auto owned = std::make_unique<PausingPlatform>();
+  PausingPlatform* const platform = owned.get();
+  ASSERT_TRUE(app.use_platform(std::move(owned)));
+  std::thread runner([&app] { (void)app.run(); });
+  const auto deadline = std::chrono::steady_clock::now() + 5s;
+  while (platform::extension::current() == nullptr &&
+         std::chrono::steady_clock::now() < deadline) {
+    std::this_thread::yield();
+  }
+  Clipboard first("system");
+  Clipboard second("system");
+  ASSERT_TRUE(second.lock());
+  ASSERT_TRUE(second.clear());
+  ASSERT_TRUE(
+      second.data()->add_data("text/plain", TypeCode::mime, bytes("old")));
+  ASSERT_TRUE(second.commit());
+  second.unlock();
+  ASSERT_TRUE(second.lock());
+  ASSERT_TRUE(second.clear());
+  ASSERT_TRUE(
+      second.data()->add_data("text/plain", TypeCode::mime, bytes("new")));
+  bool committed = false;
+  platform->after_fetch = [&second, &committed] {
+    committed = second.commit(true).has_value();
+    second.unlock();
+  };
+
+  // When
+  ASSERT_TRUE(first.lock());
+  const std::string fetched = text_of(first);
+  const std::uint32_t fetched_count = first.local_count();
+  first.unlock();
+  Clipboard third("system");
+  ASSERT_TRUE(third.lock());
+  const std::string in_the_process = text_of(third);
+  third.unlock();
+  const std::uint32_t count = first.system_count();
+
+  (void)app_messenger().send_message(msg_quit_requested);
+  runner.join();
+
+  // Then
+  EXPECT_TRUE(committed);
+  EXPECT_EQ(fetched, "new");
+  EXPECT_EQ(fetched_count, count);
+  EXPECT_EQ(in_the_process, "new");
 }
 
 }  // namespace
