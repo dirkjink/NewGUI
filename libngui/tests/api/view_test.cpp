@@ -5,6 +5,7 @@
  */
 
 #include "support/fixed_text_system.hpp"
+#include "support/stack_layout.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/cursor.hpp>
@@ -949,6 +950,132 @@ TEST(ViewTest, AViewMayEndItselfWhileItDraws) {
   ASSERT_NE(with_endings, nullptr);
   ASSERT_NE(afterwards, nullptr);
   EXPECT_EQ(gfx::dump_text(*with_endings), gfx::dump_text(*afterwards));
+}
+
+TEST(ViewTest, AViewMayEndItselfInAFrameHook) {
+  // What is tested: A parent of 100 × 100 without a layout, grown by
+  // 10 × 10, with the children "first" and "last", which follow every side,
+  // and between them two views of 50 × 50 that keep to the right edge and
+  // follow the height, so that they move and grow: one removes and destroys
+  // itself in frame_moved(), the other in frame_resized(). Each notes its
+  // frame first.
+  // Success criteria: No destroyed view is touched (the address sanitizer
+  // tells). Both views are destroyed; each saw its new position and its new
+  // size in its hook, (10, 0, 60, 60); "first" and "last" are 110 × 110 and
+  // heard their frame_resized() once.
+  // Why it matters: Position and size were applied one after the other,
+  // with frame_moved() in between: a view that ended itself there was
+  // resized afterwards (a heap use after free). Both are applied now before
+  // the first hook runs, and frame_resized() is left out for a view that
+  // left in frame_moved().
+  //
+  // Given
+  View parent({0, 0, 100, 100}, "parent");
+  const ResizingMode right_and_height{.horizontal = HorizontalFollow::right,
+                                      .vertical = VerticalFollow::top_bottom};
+  bool ended_when_moved = false;
+  bool ended_when_resized = false;
+  gfx::Rect seen_when_moved{0, 0, 0, 0};
+  gfx::Rect seen_when_resized{0, 0, 0, 0};
+  auto* first = dynamic_cast<Probe*>(parent.add_child(std::make_unique<Probe>(
+      gfx::Rect{0, 0, 100, 100}, "first", follow_all, ViewFlag::frame_events)));
+  parent.add_child(std::make_unique<EndsItselfIn>(
+      EndsItselfIn::Hook::frame_moved, gfx::Rect{0, 0, 50, 50},
+      right_and_height, &ended_when_moved, &seen_when_moved));
+  parent.add_child(std::make_unique<EndsItselfIn>(
+      EndsItselfIn::Hook::frame_resized, gfx::Rect{0, 0, 50, 50},
+      right_and_height, &ended_when_resized, &seen_when_resized));
+  auto* last = dynamic_cast<Probe*>(parent.add_child(std::make_unique<Probe>(
+      gfx::Rect{0, 0, 100, 100}, "last", follow_all, ViewFlag::frame_events)));
+
+  // When
+  parent.resize_by(10, 10);
+
+  // Then
+  EXPECT_TRUE(ended_when_moved);
+  EXPECT_TRUE(ended_when_resized);
+  EXPECT_EQ(seen_when_moved, (gfx::Rect{10, 0, 60, 60}));
+  EXPECT_EQ(seen_when_resized, (gfx::Rect{10, 0, 60, 60}));
+  ASSERT_EQ(parent.count_children(), 2);
+  EXPECT_EQ(first->frame(), (gfx::Rect{0, 0, 110, 110}));
+  EXPECT_EQ(last->frame(), (gfx::Rect{0, 0, 110, 110}));
+  EXPECT_EQ(first->events, (std::vector<std::string>{"resized 110x110"}));
+  EXPECT_EQ(last->events, (std::vector<std::string>{"resized 110x110"}));
+}
+
+TEST(ViewTest, AViewMayEndItselfWhenALayoutPlacesIt) {
+  // What is tested: A view of 100 × 100 with a layout that puts every item
+  // into its whole area, and the items "first", "second" and a view of at
+  // most 10 × 10, which the layout centers and which removes and destroys
+  // itself in frame_moved(); laid out.
+  // Success criteria: No destroyed view or layout item is touched (the
+  // address sanitizer tells). The view is destroyed and saw its place,
+  // (45, 45, 55, 55), in the hook; the layout has two items, which cover
+  // the area.
+  // Why it matters: The layout item moved its view and then resized it;
+  // the removal in frame_moved() destroyed the item in between, which then
+  // read its view pointer (a heap use after free).
+  //
+  // Given
+  View owner({0, 0, 100, 100}, "owner");
+  auto* stack = dynamic_cast<ngui::test::StackLayout*>(
+      owner.set_layout(std::make_unique<ngui::test::StackLayout>()));
+  ASSERT_NE(stack, nullptr);
+  bool ended = false;
+  gfx::Rect seen{0, 0, 0, 0};
+  View* first = stack->add_view(std::make_unique<View>("first"))->view();
+  View* second = stack->add_view(std::make_unique<View>("second"))->view();
+  View* ends = stack
+                   ->add_view(std::make_unique<EndsItselfIn>(
+                       EndsItselfIn::Hook::frame_moved, gfx::Rect{0, 0, 0, 0},
+                       follow_left_top, &ended, &seen))
+                   ->view();
+  ends->set_explicit_max_size({10, 10});
+  ends->set_explicit_alignment(
+      {.horizontal = layout::HorizontalAlignment::center,
+       .vertical = layout::VerticalAlignment::middle});
+
+  // When
+  owner.layout(true);
+
+  // Then
+  EXPECT_TRUE(ended);
+  EXPECT_EQ(seen, (gfx::Rect{45, 45, 55, 55}));
+  EXPECT_EQ(stack->count_items(), 2);
+  EXPECT_EQ(first->frame(), (gfx::Rect{0, 0, 100, 100}));
+  EXPECT_EQ(second->frame(), (gfx::Rect{0, 0, 100, 100}));
+}
+
+TEST(ViewTest, AViewMayEndItselfInLayoutChanged) {
+  // What is tested: A parent without a layout, with the children "first", a
+  // view that removes and destroys itself in layout_changed(), and "last";
+  // layout(true).
+  // Success criteria: No destroyed view is touched (the address sanitizer
+  // tells). The view is destroyed; "first" and "last" are laid out once and
+  // are the parent's children.
+  // Why it matters: The layout pass put the view's layout context back and
+  // read its flags after layout_changed() (a heap use after free for a view
+  // that ended there).
+  //
+  // Given
+  View parent("parent");
+  int first_layouts = 0;
+  int last_layouts = 0;
+  bool ended = false;
+  parent.add_child(std::make_unique<CountsLayouts>("first", first_layouts));
+  parent.add_child(std::make_unique<EndsItselfIn>(
+      EndsItselfIn::Hook::layout_changed, gfx::Rect{0, 0, 10, 10},
+      follow_left_top, &ended));
+  parent.add_child(std::make_unique<CountsLayouts>("last", last_layouts));
+
+  // When
+  parent.layout(true);
+
+  // Then
+  EXPECT_TRUE(ended);
+  EXPECT_EQ(first_layouts, 1);
+  EXPECT_EQ(last_layouts, 1);
+  EXPECT_EQ(parent.count_children(), 2);
 }
 
 TEST(ViewTest, GeometryIsHalfOpen) {

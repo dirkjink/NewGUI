@@ -220,9 +220,8 @@ void LayoutUtils::align_in_frame(View* view, gfx::Rect frame) {
     frame.y1 = frame.y0 + std::max(frame.height(), min_height);
     max_size.h = min_height;
   }
-  frame = align_in_frame(frame, max_size, alignment);
-  view->move_to(frame.left_top());
-  view->resize_to(frame.width(), frame.height());
+  // Nothing after this call: a frame hook of the view may destroy it.
+  view->move_and_resize_to(align_in_frame(frame, max_size, alignment));
 }
 
 // This method, unlike align_in_frame(), provides the possibility to return

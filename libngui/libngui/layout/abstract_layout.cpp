@@ -135,8 +135,9 @@ struct AbstractLayout::ViewProxy : Proxy {
   [[nodiscard]] gfx::Rect frame() const override { return view->frame(); }
 
   void set_frame(const gfx::Rect& frame) override {
-    view->move_to(frame.left_top());
-    view->resize_to(frame.width(), frame.height());
+    // Nothing after this call: a frame hook of the view may destroy it,
+    // and with it the layout this proxy belongs to.
+    view->move_and_resize_to(frame);
   }
 
   [[nodiscard]] bool is_visible(bool ancestors_visible) const override {

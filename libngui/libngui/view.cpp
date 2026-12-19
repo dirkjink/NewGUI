@@ -303,17 +303,7 @@ gfx::Rect View::bounds() const {
 }
 
 void View::move_by(float dx, float dy) {
-  if (dx == 0 && dy == 0) {
-    return;
-  }
-  damage(frame_);
-  frame_ = {frame_.x0 + dx, frame_.y0 + dy, frame_.x1 + dx, frame_.y1 + dy};
-  damage(frame_);
-  // A popup's root moves its popup.
-  if (is_surface_root()) {
-    window_->root_frame_changed(this);
-  }
-  if (flags_.has(ViewFlag::frame_events)) {
+  if (shift_frame(dx, dy) && flags_.has(ViewFlag::frame_events)) {
     frame_moved({frame_.x0, frame_.y0});
   }
 }
@@ -322,13 +312,37 @@ void View::move_to(gfx::Point where) {
   move_by(where.x - frame_.x0, where.y - frame_.y0);
 }
 
+bool View::shift_frame(float dx, float dy) {
+  if (dx == 0 && dy == 0) {
+    return false;
+  }
+  damage(frame_);
+  frame_ = {frame_.x0 + dx, frame_.y0 + dy, frame_.x1 + dx, frame_.y1 + dy};
+  damage(frame_);
+  // A popup's root moves its popup.
+  if (is_surface_root()) {
+    window_->root_frame_changed(this);
+  }
+  return true;
+}
+
 void View::resize_by(float dw, float dh) {
+  if (grow_frame(dw, dh) && flags_.has(ViewFlag::frame_events)) {
+    frame_resized(frame_.width(), frame_.height());
+  }
+}
+
+void View::resize_to(float width, float height) {
+  resize_by(width - frame_.width(), height - frame_.height());
+}
+
+bool View::grow_frame(float dw, float dh) {
   // NewGUI: the size stops at 0, so that a view never has a negative size
   // (ADR-007), as a window stops at its limits; Haiku inverted the frame
   dw = std::max(frame_.width() + dw, 0.0F) - frame_.width();
   dh = std::max(frame_.height() + dh, 0.0F) - frame_.height();
   if (dw == 0 && dh == 0) {
-    return;
+    return false;
   }
   damage(frame_);
   frame_ = {frame_.x0, frame_.y0, frame_.x1 + dw, frame_.y1 + dh};
@@ -342,6 +356,9 @@ void View::resize_by(float dw, float dh) {
   }
   // The list covers the whole view; a new size needs a new one.
   invalidate();
+  // NewGUI: the layout hooks and the children's frame hooks run below; one
+  // may destroy this view, which is not touched afterwards.
+  const details::ViewWatch watch(this);
   // layout the children (Haiku's _ResizeBy(): a view that supports layout
   // is laid out, in a window only; the others follow their modes)
   if (flags_.has(ViewFlag::supports_layout)) {
@@ -351,23 +368,37 @@ void View::resize_by(float dw, float dh) {
   } else {
     // NewGUI: the frame hooks may change the children; each one still
     // there follows once, those added meanwhile were placed for the new
-    // size (finding 13 of the defect analysis of 2026-12-06). A hook that
-    // destroys this view ends the walk.
-    const details::ViewWatch watch(this);
+    // size (finding 13 of the defect analysis of 2026-12-06)
     for_each_child_still_there(watch, children_, [dw, dh](View* child) {
       child->parent_resized(dw, dh);
     });
-    if (watch.destroyed()) {
+  }
+  return !watch.destroyed();
+}
+
+void View::move_and_resize_to(gfx::Rect frame) {
+  // NewGUI: position and size are applied before the first frame hook
+  // runs. frame_moved() may take the view out of its parent, which destroys
+  // its layout items, and destroy the view: applied one after the other,
+  // the size was set on a view, or through an item, that was gone.
+  const details::ViewWatch watch(this);
+  const View* const parent = parent_;
+  const bool moved = shift_frame(frame.x0 - frame_.x0, frame.y0 - frame_.y0);
+  const bool resized = grow_frame(frame.width() - frame_.width(),
+                                  frame.height() - frame_.height());
+  if (watch.destroyed() || !flags_.has(ViewFlag::frame_events)) {
+    return;
+  }
+  if (moved) {
+    frame_moved({frame_.x0, frame_.y0});
+    // frame_resized() only for a view that is still where it was
+    if (watch.destroyed() || parent_ != parent) {
       return;
     }
   }
-  if (flags_.has(ViewFlag::frame_events)) {
+  if (resized) {
     frame_resized(frame_.width(), frame_.height());
   }
-}
-
-void View::resize_to(float width, float height) {
-  resize_by(width - frame_.width(), height - frame_.height());
 }
 
 void View::scroll_by(float dx, float dy) {
@@ -493,8 +524,7 @@ std::expected<void, Error> View::property_result(Message* message,
   if (match == 0) {
     const auto frame = message->find_rect("data");
     if (frame.has_value()) {
-      move_to({frame->x0, frame->y0});
-      resize_to(frame->width(), frame->height());
+      move_and_resize_to(*frame);
     }
     return frame.has_value() ? std::expected<void, Error>()
                              : std::unexpected(frame.error());
@@ -755,9 +785,7 @@ void View::set_flags(ViewFlags flags) {
 
 void View::parent_resized(float dw, float dh) {
   // As Haiku's BView::_ParentResizedBy(): each side follows its rule.
-  const gfx::Rect frame = followed(frame_, resizing_mode_, dw, dh);
-  move_to({frame.x0, frame.y0});
-  resize_to(frame.width(), frame.height());
+  move_and_resize_to(followed(frame_, resizing_mode_, dw, dh));
 }
 
 gfx::Rect View::followed(gfx::Rect frame, ResizingMode mode, float dw,
@@ -1901,8 +1929,15 @@ void View::layout_tree(bool force, layout::LayoutContext* context) {
     layout::LayoutContext* old_context = layout_context_;
     layout_context_ = context;
 
+    // NewGUI: do_layout() and layout_changed() are hooks, and the layout
+    // calls the frame hooks of the views it places. One may take this view
+    // out of its parent and destroy it: it is not touched afterwards.
+    const details::ViewWatch watch(this);
     layout_in_progress_ = true;
     do_layout();
+    if (watch.destroyed()) {
+      return;
+    }
     layout_in_progress_ = false;
 
     layout_valid_ = true;
@@ -1913,18 +1948,19 @@ void View::layout_tree(bool force, layout::LayoutContext* context) {
     // children; each one still there is laid out once, those added
     // meanwhile with the next layout, which adding them asks for (finding
     // 2 of the defect analysis of 2026-12-19)
-    const details::ViewWatch watch(this);
     for_each_child_still_there(watch, children_, [force, context](View* child) {
       if (child->hide_level_ <= 0) {
         child->layout_tree(force, context);
       }
     });
-    // a child's hook destroyed this view
     if (watch.destroyed()) {
       return;
     }
 
     layout_changed();
+    if (watch.destroyed()) {
+      return;
+    }
 
     layout_context_ = old_context;
 

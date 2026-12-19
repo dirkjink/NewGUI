@@ -1100,6 +1100,7 @@ class LIBNGUI_EXPORT View : public Handler {
   friend class layout::Layout;
   friend class layout::LayoutItem;
   friend class layout::AbstractLayout;
+  friend class layout::LayoutUtils;
   friend class layout::details::ViewLayoutItem;
 
   View* attach_child(std::unique_ptr<View> child, View* before);
@@ -1119,6 +1120,19 @@ class LIBNGUI_EXPORT View : public Handler {
                                                            Message& reply);
   void scroll_by_wheel(Message* message);
 
+  // Moves the frame by \a dx, \a dy without calling frame_moved(); false if
+  // it stays where it is.
+  bool shift_frame(float dx, float dy);
+  // Changes the size by \a dw, \a dh, down to 0 at most, and lets the
+  // children follow or lays them out, without calling frame_resized(); false
+  // if the size stays, or if a hook of the children or of the layout
+  // destroyed the view.
+  bool grow_frame(float dw, float dh);
+  // Gives the view \a frame, in its parent's coordinates: position and size
+  // first, then frame_moved() and frame_resized() for what changed. For the
+  // callers that place a view (its parent's resizing, a layout, scripting):
+  // they must not use the view, or a layout item of it, afterwards.
+  void move_and_resize_to(gfx::Rect frame);
   void parent_resized(float dw, float dh);
   static gfx::Rect followed(gfx::Rect frame, ResizingMode mode, float dw,
                             float dh);
