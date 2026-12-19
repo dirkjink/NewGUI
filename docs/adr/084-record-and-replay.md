@@ -2,7 +2,7 @@
 
 **Status:** Accepted  
 **Date:** 2026-11-22  
-**Last updated:** 2026-11-26  
+**Last updated:** 2026-12-19  
 **Deciders:** Maintainer  
 **Related:** ADR-087 (the driver that replays), ADR-088 (the clock behind the timestamps), ADR-067 (password fields),
 ADR-083 (the same consent pattern for remote control)
@@ -23,7 +23,9 @@ further; everything else is recorded in plain text so that a replay types real t
 
 Recording starts only through `BApplication::StartRecording(file)`, which the application calls after the user
 agreed, or at start with `NGUI_RECORD=<file>`: whoever sets the variable consents. The file is created with mode
-0600; `ngui-replay --dump <file>` shows its content before anyone passes it on.
+0600; `ngui-replay --dump <file>` shows its content before anyone passes it on. On Windows, since 2026-12-19, the
+file gets an access list that grants only the user and inherits nothing, as the token file of remote control has;
+a recording whose list cannot be set is refused.
 
 ### What is recorded (PR #107)
 
@@ -40,8 +42,12 @@ agreed, or at start with `NGUI_RECORD=<file>`: whoever sets the variable consent
 
 Typing into password fields (`BTextView::HideTyping()`) and into views the application marks with
 `BView::SetInputPrivate()`, including the views inside them, is masked: every typed character becomes "•", the key
-code 0, and input-method selections are converted. Keys without characters and shortcuts with Command, Control or
-Option are kept, so the replay performs the editing without the characters.
+code 0, and input-method selections are converted. Keys that type no character and key-downs with Command are kept,
+with their key code, so the replay performs the editing without the characters and opens a context menu again
+(Menu key, Shift+F10). A key that types a character is masked also when Control or Option is held: the window gives
+such a key to the focus view, which may type it. (Until 2026-12-19 every key-down with Command, Control or Option
+was kept, which let a character typed with Control or Option into the recording in plain text, and kept keys lost
+their key code.)
 
 ### Replay
 
