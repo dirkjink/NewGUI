@@ -360,6 +360,49 @@ TEST(MenuItemTest, ShortcutsFollowTheirItemInAWindow) {
   EXPECT_EQ(modifiers.raw(), 0U);
 }
 
+TEST(MenuItemTest, AnItemAddedWhileItsBarIsOutOfTheWindowIsNotInstalled) {
+  // What is tested: A bar 100 wide in a window, with four menus of which
+  // none fits (they are in the overflow menu); the bar taken out of the
+  // window, the item Late (Command+L) added to the last menu, and the bar
+  // added to the window again.
+  // Success criteria: While the bar is out of the window, the window does
+  // not have Command+L; with the bar back in, it has.
+  // Why it matters: Shortcuts are installed in the window of the item's
+  // menu. The stand-in of a menu in the overflow menu kept the window the
+  // bar had left, and an item added to that menu installed its shortcut
+  // and its target there: a shortcut of menus that are gone, and a pointer
+  // to a window that may be destroyed before the bar.
+  //
+  // Given
+  test::FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  Window window({0, 0, 100, 100}, "overflow");
+  auto owned =
+      std::make_unique<widgets::MenuBar>(gfx::Rect{0, 0, 100, 20}, "bar");
+  for (const char* name : {"Alpha", "Beta", "Gamma", "Delta"}) {
+    auto menu = std::make_unique<widgets::Menu>(name);
+    menu->add_item(std::make_unique<widgets::MenuItem>(
+        "Item", std::make_unique<Message>(1)));
+    owned->add_item(std::move(menu));
+  }
+  View* const bar = window.add_child(std::move(owned));
+  widgets::Menu* const last =
+      dynamic_cast<widgets::MenuBar*>(bar)->item_at(3)->submenu();
+
+  // When
+  std::unique_ptr<View> removed = window.remove_child(bar);
+  last->add_item(std::make_unique<widgets::MenuItem>(
+      "Late", std::make_unique<Message>(2), 'L'));
+  const bool while_out = window.has_shortcut('l', Modifier::command);
+  window.add_child(std::move(removed));
+  const bool back_in = window.has_shortcut('l', Modifier::command);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_FALSE(while_out);
+  EXPECT_TRUE(back_in);
+}
+
 TEST(MenuItemTest, ASubmenuItemShowsTheMarkedLabel) {
   // What is tested: Items made from pop-up menus in radio mode with labels
   // from the marked item: one with B marked, one with nothing marked; and
