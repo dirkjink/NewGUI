@@ -159,7 +159,7 @@ class LIBNGUI_EXPORT Slider : public Control {
   [[nodiscard]] virtual std::int32_t value_for_point(gfx::Point location) const;
   /// Sets the value from 0 (minimum) to 1 (maximum).
   /// \param position The position; below 0 gives the minimum, above 1 the
-  /// maximum.
+  /// maximum, NaN keeps the value.
   virtual void set_position(float position);
   /// The value from 0 to 1.
   /// \return The position of the value between the limits, from 0 to 1.

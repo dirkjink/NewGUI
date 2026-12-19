@@ -415,6 +415,11 @@ std::int32_t Slider::value_for_point(gfx::Point location) const {
 }
 
 void Slider::set_position(float position) {
+  // NewGUI: NaN keeps the value (ADR-138); it would pass both comparisons
+  // and the clamp and be converted to int32
+  if (std::isnan(position)) {
+    return;
+  }
   if (position <= 0.0F) {
     set_value(min_value_);
   } else if (position >= 1.0F) {

@@ -710,6 +710,32 @@ TEST(SliderTest, HashMarksAreAtMostOnePerPixel) {
   EXPECT_EQ(none.hash_counts[0], 0);
 }
 
+TEST(SliderTest, NotANumberKeepsThePosition) {
+  // What is tested: A slider from 0 to 100 at 40: set_position() with NaN,
+  //   then with 0.25.
+  // Success criteria: NaN changes nothing, the value stays 40; 0.25 is
+  //   taken, the value is 25.
+  // Why it matters: NaN, as 0 / 0 gives it, failed both comparisons with
+  //   the ends, passed the clamp and was converted to int32, which is
+  //   undefined behavior (ADR-138: NaN keeps the old value).
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::Slider slider({0, 0, 200, 35}, "slider", "Volume", nullptr, 0, 100);
+  slider.set_value(40);
+
+  // When
+  slider.set_position(std::numeric_limits<float>::quiet_NaN());
+  const std::int32_t after_nan = slider.value();
+  slider.set_position(0.25F);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(after_nan, 40);
+  EXPECT_EQ(slider.value(), 25);
+}
+
 TEST(SliderTest, ItsOwnLimitLabelsCanBeSwapped) {
   // What is tested: A slider with the limit labels "Low" and "High" given
   //   its own labels the other way round:
