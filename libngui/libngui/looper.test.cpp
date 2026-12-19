@@ -14,6 +14,7 @@
 #include <libngui/error.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/handler.hpp>
+#include <libngui/locker.hpp>
 #include <libngui/message.hpp>
 #include <libngui/message_filter.hpp>
 #include <libngui/messenger.hpp>
@@ -691,6 +692,57 @@ TEST(LooperTest, CallsFromAnotherThreadAreIgnored) {
 #endif
   (void)next;
   quit_and_wait(messenger);
+}
+
+TEST(LooperTest, AZeroTimeoutOnAHeldLockRunsNoWaitingWork) {
+  // What is tested: On a thread with a WaitingWork (internal: what the
+  //   main thread of a running application has), while another thread
+  //   holds a Locker: try_lock(), lock_with_timeout() with 0 and with a
+  //   negative timeout, then lock_with_timeout() with 20 ms.
+  // Success criteria: The first three fail at once without running the
+  //   work; the wait of 20 ms times out too and has run the work at least
+  //   once.
+  // Why it matters: A zero timeout is no wait ("fails at once"), and
+  //   try_lock() is what std::scoped_lock calls with other locks held; it
+  //   ran the platform's queued work, of any length, before it failed. A
+  //   real wait must still serve that work, or the main thread deadlocks
+  //   with a window that waits for it (ADR-002).
+  //
+  // Given
+  Locker locker("held");
+  std::promise<void> held;
+  const std::future<void> is_held = held.get_future();
+  std::promise<void> release;
+  std::thread holder([&] {
+    (void)locker.lock();
+    held.set_value();
+    release.get_future().wait();
+    locker.unlock();
+  });
+  ASSERT_EQ(is_held.wait_for(5s), std::future_status::ready);
+  int served = 0;
+  const details::WaitingWork work([&served] { served++; });
+
+  // When
+  const bool tried = locker.try_lock();
+  const auto zero = locker.lock_with_timeout(0us);
+  const auto negative = locker.lock_with_timeout(-5ms);
+  const int served_without_a_wait = served;
+  const auto waited = locker.lock_with_timeout(20ms);
+  const int served_by_the_wait = served;
+  release.set_value();
+  holder.join();
+
+  // Then
+  EXPECT_FALSE(tried);
+  ASSERT_FALSE(zero.has_value());
+  EXPECT_EQ(zero.error().code, ErrorCode::timed_out);
+  ASSERT_FALSE(negative.has_value());
+  EXPECT_EQ(negative.error().code, ErrorCode::timed_out);
+  EXPECT_EQ(served_without_a_wait, 0);
+  ASSERT_FALSE(waited.has_value());
+  EXPECT_EQ(waited.error().code, ErrorCode::timed_out);
+  EXPECT_GT(served_by_the_wait, 0);
 }
 
 }  // namespace

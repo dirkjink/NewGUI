@@ -138,7 +138,8 @@ class LIBNGUI_EXPORT Messenger {
   /// \param reply Receives the reply (msg_no_reply if there is none); must
   /// not be nullptr.
   /// \param reply_timeout How long to wait for the reply; infinite_timeout
-  /// for no limit.
+  /// for no limit. A negative timeout counts as 0: the message is sent, and
+  /// the call fails with timed_out unless the reply is there at once.
   /// \return Nothing once \a reply is filled in; ErrorCode::invalid_argument
   /// for a nullptr \a reply or on the target's thread, ErrorCode::not_found
   /// if the looper is gone or was not started, ErrorCode::timed_out without a

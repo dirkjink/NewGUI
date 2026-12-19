@@ -43,7 +43,8 @@ namespace ngui {
 ///   platform's work for that thread, which the holder may be waiting for
 ///   (e.g. a window that holds a lock shared with the application and
 ///   creates a platform window); Haiku's app_server has a thread of its
-///   own.
+///   own. That work runs nested inside the wait (ADR-002). A zero timeout
+///   is no wait: try_lock() and lock_with_timeout() with 0 run none of it.
 class LIBNGUI_EXPORT Locker {
  public:
   /// An unlocked locker; \a name is for debugging.
@@ -65,8 +66,11 @@ class LIBNGUI_EXPORT Locker {
   bool lock();
   /// As lock(), but waits at most \a timeout; timed_out if the lock stays held
   /// by another thread.
-  /// \param timeout The longest wait; 0 fails at once if another thread holds
-  /// the lock, ngui::infinite_timeout waits without a limit.
+  /// \param timeout The longest wait. 0 does not wait: it fails at once if
+  /// another thread holds the lock, on the main thread too, where it runs
+  /// none of the platform's work. A negative timeout counts as 0 and is not
+  /// asserted (ngui::infinite_timeout says why). ngui::infinite_timeout waits
+  /// without a limit.
   /// \return Nothing once the calling thread holds the lock (at once if it held
   /// it already); ErrorCode::timed_out if another thread held it for all of
   /// \a timeout.
@@ -94,7 +98,9 @@ class LIBNGUI_EXPORT Locker {
   /// \return The name; empty if none was given.
   const std::string& name() const;
 
-  /// lock_with_timeout(0) succeeded.
+  /// lock_with_timeout(0) succeeded: it never waits, and on the main thread
+  /// it runs none of the platform's work, so std::scoped_lock may call it
+  /// with other locks held.
   /// \return true if the calling thread now holds the lock, false if another
   /// thread holds it.
   bool try_lock();

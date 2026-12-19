@@ -85,9 +85,19 @@ class LIBNGUI_EXPORT Clock {
 /// Wait without a time limit (B_INFINITE_TIMEOUT): the one constant of
 /// Messenger, Locker, the remote client and every other wait (NewGUI: each had
 /// its own before, API consistency finding 61). Durations of the toolkit are
-/// Clock::Time; a negative one is a programming error (ADR-138): asserted, then
-/// a setter ignores it (Application and Window::set_pulse_rate()) and a wait
-/// takes it as 0.
+/// Clock::Time. A negative duration is treated as the function that takes it
+/// says, one of two ways (ADR-138):
+/// - **A programming error** where the documentation says "not negative": the
+///   pulse rates (Application::set_pulse_rate(), Window::set_pulse_rate()),
+///   ManualClock::advance(), the timeouts of remote::Client and of a
+///   Notification. It is asserted; then a setter ignores it and the others
+///   take it as 0.
+/// - **Normalized** by the waits of Locker and Messenger
+///   (Locker::lock_with_timeout(), Messenger::send_message() with a reply,
+///   Messenger::wait_for_looper_quit()): a negative timeout counts as 0 and
+///   is not asserted, because a caller may hand on what is left of a deadline
+///   that has run out meanwhile. A timeout of 0 does not wait: the call
+///   succeeds only if it can at once.
 inline constexpr Clock::Time infinite_timeout = (Clock::Time::max)();
 
 /// The real time (steady, not affected by changes of the system time); actions

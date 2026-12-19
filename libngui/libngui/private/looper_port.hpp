@@ -228,18 +228,25 @@ class WaitingWork {
 };
 
 // A wait of \a timeout from now on \a condition, under \a lock, until
-// \a predicate holds; beyond the clock's range it is infinite. With
-// WaitingWork on this thread, the wait runs it every slice, outside
-// \a lock (the work may need what the lock guards, e.g. send to the
-// looper whose lock it is). False if the time ran out.
+// \a predicate holds, against a steady deadline, so that changes of the
+// system time neither shorten nor lengthen it; beyond the clock's range it
+// is infinite, and a negative one counts as 0. With WaitingWork on this
+// thread, the wait runs it every slice, outside \a lock (the work may need
+// what the lock guards, e.g. send to the looper whose lock it is). A
+// timeout of 0 is no wait: it asks \a predicate once and runs no work, so
+// that Locker::try_lock(), which std::scoped_lock calls with other locks
+// held, stays free of side effects. False if the time ran out.
 template <typename Lock, typename Predicate>
 bool wait_serving_work(std::condition_variable& condition, Lock& lock,
                        std::chrono::microseconds timeout, Predicate predicate) {
+  const std::chrono::microseconds wait =
+      std::max(timeout, std::chrono::microseconds::zero());
+  if (wait == std::chrono::microseconds::zero()) {
+    return predicate();
+  }
   const auto now = std::chrono::steady_clock::now();
   const auto longest = std::chrono::duration_cast<std::chrono::microseconds>(
       std::chrono::steady_clock::time_point::max() - now);
-  const std::chrono::microseconds wait =
-      std::max(timeout, std::chrono::microseconds::zero());
   const std::function<void()>* work = WaitingWork::current();
   if (work == nullptr) {
     if (wait >= longest) {
