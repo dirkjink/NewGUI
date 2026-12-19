@@ -499,7 +499,6 @@ class TextView::TypingUndoBuffer : public TextView::UndoBuffer {
   }
 
   void forward_erase() {
-    // TODO: Cleanup
     const std::int32_t start = text_view_->sel_start_;
     const std::int32_t end = text_view_->sel_end_;
 

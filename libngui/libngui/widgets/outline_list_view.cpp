@@ -299,7 +299,8 @@ bool OutlineListView::remove_items(std::int32_t full_list_index,
     return false;
   }
 
-  // TODO: very bad for performance!!
+  // one by one, each with its own update of the list (as in Haiku): slow
+  // for many items
   while (count-- > 0 && full_list_index < full_list_count_items()) {
     (void)OutlineListView::remove_item(full_list_index);
   }

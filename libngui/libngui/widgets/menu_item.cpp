@@ -288,9 +288,7 @@ Menu* MenuItem::menu() const { return super_; }
 gfx::Rect MenuItem::frame() const { return from_rect(inclusive(bounds_)); }
 
 void MenuItem::get_content_size(float* width, float* height) {
-  // TODO: Get rid of this. Menu should handle this
-  // automatically. Maybe it's not even needed, since our
-  // Haiku's BFont::Height() caches the value locally
+  // the menu's font metrics, which the sizes below use
   super_->cache_font_info();
 
   // in the menu's font (View::set_font())
@@ -608,8 +606,7 @@ void MenuItem::draw_shortcut_symbol(look::DrawContext& context, bool submenus) {
   where.y += (bounds.height() - 11) / 2 - 1;
   where.x -= 4;
 
-  // TODO: It would be nice to draw these taking into account the text (low)
-  // color.
+  // The symbols are images and do not follow the text color (as in Haiku).
   // NewGUI: the symbols of the keys that are Command and Control (Alt and
   // Ctrl as in Haiku's default keymap, Application::set_command_key()).
   compat::CompatView view(context);

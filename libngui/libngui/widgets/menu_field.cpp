@@ -386,7 +386,7 @@ void MenuField::make_focus(bool focused) {
   View::make_focus(focused);
 
   if (window() != nullptr) {
-    invalidate();  // TODO: use fLayoutData.labelWidth
+    invalidate();  // the whole view, not only the label (as in Haiku)
   }
 }
 

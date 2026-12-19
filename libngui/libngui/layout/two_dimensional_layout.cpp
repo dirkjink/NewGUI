@@ -510,10 +510,9 @@ void TwoDimensionalLayout::CompoundLayouter::validate_min_max() {
       std::make_unique<details::CollapsingLayouter>(element_count, spacing());
 
   // tell the layouter about our constraints
-  // TODO: We should probably ignore local layouters whose view is hidden.
-  // It's a bit tricky to find out, whether the view is hidden, though, since
-  // this doesn't necessarily mean only hidden relative to the parent, but
-  // hidden relative to a common parent.
+  // Local layouters whose view is hidden take part too, as in Haiku: hidden
+  // would have to mean hidden relative to a common parent, not only to the
+  // view's own parent, and that is not known here.
   add_constraints(layouter_.get());
 
   layout_info_ = layouter_->create_layout_info();

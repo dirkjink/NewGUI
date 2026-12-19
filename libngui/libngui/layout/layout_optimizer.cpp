@@ -607,8 +607,8 @@ bool LayoutOptimizer::solve_active_set(const double* desired, double* values) {
     std::vector<bool> independent_rows(static_cast<std::size_t>(active_count));
     fill_active_matrix(active_constraints, am, an);
 
-    // TODO: The active_matrix_ is sparse (max 2 entries per row). There should
-    // be some room for optimization.
+    // active_matrix_ is sparse (at most 2 entries per row); the elimination
+    // makes no use of that
     am = remove_linearly_dependent_rows(active_matrix_, active_matrix_temp_,
                                         independent_rows, am, an);
 

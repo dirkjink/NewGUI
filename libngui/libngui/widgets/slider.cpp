@@ -333,9 +333,8 @@ void Slider::set_limit_labels(std::string_view min_label,
 
   invalidate_layout();
 
-  // TODO: This is for backwards compatibility and should
-  // probably be removed when breaking binary compatibility.
-  // Applications like our own Mouse rely on this behavior.
+  // Haiku: a slider that is in no layout takes its preferred size when its
+  // limit labels change.
   if (!flags().has(ViewFlag::supports_layout)) {
     resize_to_preferred();
   }
@@ -686,10 +685,6 @@ gfx::Rect Slider::hash_marks_frame() const {
 }
 
 gfx::Rect Slider::thumb_frame() const {
-  // TODO: The slider looks really ugly and broken when it is too little.
-  // I would suggest using bar_frame() here to get the top and bottom coords
-  // and spread them further apart for the thumb
-
   Rect frame(to_brect(bounds()));
 
   const text::FontHeight font_height = font_height_of(*this);
@@ -822,8 +817,7 @@ std::int32_t Slider::hash_mark_count() const { return hash_mark_count_; }
 
 void Slider::set_hash_marks(HashMarkLocation where) {
   hash_marks_ = where;
-  // TODO: enable if the hashmark look is influencing the control size!
-  //	InvalidateLayout();
+  // no invalidate_layout(): the hash marks do not change the control's size
   invalidate();
 }
 

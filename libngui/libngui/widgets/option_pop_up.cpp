@@ -75,8 +75,7 @@ OptionPopUp::OptionPopUp(gfx::Rect frame, std::string_view name,
 OptionPopUp::OptionPopUp(std::string_view name, std::string_view label,
                          std::unique_ptr<Message> message, ViewFlags flags)
     : OptionControl(name, label, std::move(message), flags) {
-  // TODO: Is this really needed ? Without this, the view
-  // doesn't get layoutted properly
+  // Haiku: without a layout of its own the view is not laid out properly
   (void)set_layout(
       std::make_unique<layout::GroupLayout>(layout::Orientation::horizontal));
 

@@ -284,10 +284,8 @@ void StatusBar::set_trailing_text(std::string_view string) {
 }
 
 void StatusBar::set_max_value(float max) {
-  // R5 and/or Zeta's SetMaxValue does not trigger an invalidate here.
-  // this is probably not ideal behavior, but it does break apps in some cases
-  // as observed with SpaceMonitor.
-  // TODO: revisit this when we break binary compatibility
+  // No invalidate here, as in BeOS and Haiku (documented at the
+  // declaration): the bar shows the new maximum with its next update.
   // NewGUI: a negative or NaN maximum is 0, and the value stays within the
   // new maximum, as current_value() promises (API consistency finding 24)
   max_ = max > 0 ? max : 0.0F;

@@ -31,8 +31,8 @@ namespace ngui::widgets {
 /// at the end the message.
 ///
 /// Differences to Haiku: the mouse maps the position along the groove to
-/// the value (Haiku's horizontal mapping was off, a TODO there) and a value
-/// beyond the limits is clamped; the grooves begin at the thumb's half
+/// the value (Haiku's horizontal mapping was off, noted as open there) and a
+/// value beyond the limits is clamped; the grooves begin at the thumb's half
 /// size (Haiku moved them by some odd pixels); no knob bitmaps and no
 /// ThumbFor() (Haiku drew through the look too and used them only for
 /// their size: 12 × 15 pixels, 15 × 12 lying; draw_thumb() and

@@ -168,9 +168,6 @@ void ListView::set_font(const text::Font& font, text::FontModeFlags mode) {
 
 void ListView::targeted_by_scroll_view(ScrollView* view) {
   scroll_view_ = view;
-  // TODO: We could SetFlags(Flags() | B_FRAME_EVENTS) here, but that
-  // may break apps which override FrameResized() and rely on it not
-  // being called
 }
 
 void ListView::key_down(std::string_view bytes) {
@@ -631,7 +628,7 @@ bool ListView::add_list(std::vector<std::unique_ptr<ListItem>> items,
     recalc_item_tops(index + count - 1);
 
     fixup_scroll_bar();
-    invalidate();  // TODO
+    invalidate();
   }
 
   return true;

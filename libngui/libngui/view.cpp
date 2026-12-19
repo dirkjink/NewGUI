@@ -1496,7 +1496,7 @@ void View::show_tool_tip(std::shared_ptr<widgets::ToolTip> tip) {
 
 void View::hide_tool_tip() {
   // NewGUI: only the tip shown for this view, also one of get_tool_tip_at()
-  // (Haiku: "TODO: Only hide if ours is the tooltip that's showing!")
+  // (Haiku hides whichever tip shows and notes that as open)
   if (window_ != nullptr && window_->tool_tip_ != nullptr &&
       window_->tool_tip_->owner() == this) {
     window_->tool_tip_->hide();
@@ -1544,7 +1544,6 @@ layout::Layout* View::set_layout(std::unique_ptr<layout::Layout> layout) {
 layout::Layout* View::get_layout() const { return layout_.get(); }
 
 gfx::Size View::min_size() {
-  // TODO: make sure this works correctly when some methods are overridden
   float width = 0.0F;
   float height = 0.0F;
   get_preferred_size(&width, &height);
@@ -1561,7 +1560,6 @@ gfx::Size View::max_size() {
 }
 
 gfx::Size View::preferred_size() {
-  // TODO: make sure this works correctly when some methods are overridden
   float width = 0.0F;
   float height = 0.0F;
   get_preferred_size(&width, &height);

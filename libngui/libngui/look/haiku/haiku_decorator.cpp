@@ -132,8 +132,6 @@ void HaikuDecorator::draw_frame(CompatView& view, Rect rect) {
     return;
   }
 
-  // TODO: While this works, it does not look so crisp at higher resolutions.
-
   // Draw the border frame
   const Rect border =
       Rect(top_border_.left_top(), bottom_border_.right_bottom());
@@ -151,7 +149,7 @@ void HaikuDecorator::draw_frame(CompatView& view, Rect rect) {
     }
 
     case Look::bordered: {
-      // TODO: Draw the borders individually!
+      // all four borders as one frame in the left border's color
       ComponentColors colors;
       get_component_colors(Component::left_border, colors, top_tab_);
 

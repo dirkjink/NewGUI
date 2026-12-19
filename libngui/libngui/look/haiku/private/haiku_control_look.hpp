@@ -284,9 +284,6 @@ class HaikuControlLook : public ControlLook {
                           look::ControlStateFlags flags,
                           const layout::Alignment& alignment,
                           const RgbColor* text_color = nullptr);
-  // TODO: Would be nice to have a (non-virtual) version of this method
-  // which takes an array of labels and locations. That would save some
-  // setup with the view graphics state.
   virtual void draw_label(CompatView* view, const char* label,
                           const RgbColor& base, look::ControlStateFlags flags,
                           const Point& where,

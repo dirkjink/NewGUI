@@ -150,8 +150,7 @@ void Label::draw(look::DrawContext& context) {
     std::string line(lines[i]);
     float width = ngui::details::ViewText::width(own_font(), text, line);
     if (truncation_.has_value() && width > bounds_width) {
-      // The string needs to be truncated
-      // TODO: we should cache this
+      // The string needs to be truncated (on every draw; it is not cached)
       const std::string original = line;
       line = ngui::details::ViewText::truncate(own_font(), text, line,
                                                bounds_width, *truncation_);

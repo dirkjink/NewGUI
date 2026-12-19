@@ -1047,9 +1047,8 @@ gfx::Size Menu::validate_preferred_size() {
 
 void Menu::compute_layout(std::int32_t index, bool best_fit, bool move_items,
                           float* width, float* height) {
-  // TODO: Take "best_fit", "move_items", "index" into account,
-  // Recalculate only the needed items,
-  // not the whole layout every time
+  // The whole layout is computed every time, whatever index says (as in
+  // Haiku).
 
   last_resizing_mode_ = resizing_mode();
 
@@ -1327,9 +1326,8 @@ gfx::Rect Menu::calc_frame(gfx::Point where, bool* scroll_on) {
   Menu* super_menu = supermenu();
   MenuItem* super_item = superitem();
 
-  // TODO: Horrible hack:
-  // When added to a MenuField, a PopUpMenu is the child of
-  // a _BMCMenuBar_ to "fake" the menu hierarchy
+  // In a MenuField the pop-up menu is the child of a details::MenuFieldBar,
+  // which stands in for the menu hierarchy.
   const bool in_menu_field =
       dynamic_cast<details::MenuFieldBar*>(super_menu) != nullptr;
 
@@ -1356,8 +1354,7 @@ gfx::Rect Menu::calc_frame(gfx::Point where, bool* scroll_on) {
   if (scroll_on != nullptr) {
     // basically, if this returns false, it means
     // that the menu frame won't fit completely inside the screen
-    // TODO: Scrolling will currently only work up/down,
-    // not left/right
+    // menus scroll up and down only, not left and right
     *scroll_on =
         screen_frame.top > frame.top || screen_frame.bottom < frame.bottom;
   }

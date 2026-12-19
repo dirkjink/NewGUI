@@ -205,7 +205,7 @@ void BeDecorator::draw_frame(CompatView& view, Rect invalid) {
     }
 
     case Look::bordered: {
-      // TODO: Draw the borders individually!
+      // all four borders as one frame in the left border's color
       ComponentColors colors;
       get_component_colors(Component::left_border, colors, top_tab_);
 

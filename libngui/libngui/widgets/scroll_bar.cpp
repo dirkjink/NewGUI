@@ -823,9 +823,6 @@ void ScrollBar::set_steps(float small_step, float large_step) {
     update_thumb_frame();
     invalidate();
   }
-
-  // TODO: test use of fractional values and make them work properly if
-  // they don't
 }
 
 void ScrollBar::get_steps(float* small_step, float* large_step) const {

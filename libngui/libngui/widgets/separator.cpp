@@ -322,7 +322,7 @@ void Separator::init(std::string_view label, std::unique_ptr<View> label_view,
 }
 
 float Separator::border_size() const {
-  // TODO: Get these values from the BControlLook class.
+  // fixed sizes, not asked from the look (as in Haiku)
   switch (border_) {
     case BorderStyle::plain:
       return 1.0F;

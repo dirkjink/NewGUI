@@ -1023,17 +1023,12 @@ void TabView::init_container_view(bool layouted) {
 }
 
 gfx::Size TabView::tabs_min_size() const {
-  // Haiku's size
+  // Haiku's size: the height of the tabs, the width of the first two
   gfx::Size size{0.0F, tab_height()};
   const std::int32_t count = std::min(2, count_tabs());
   for (std::int32_t i = 0; i < count; i++) {
     const Rect frame = to_brect(tab_frame(i));
     size.w += frame.width();
-  }
-
-  if (count < count_tabs()) {
-    // TODO: Add size for yet to be implemented buttons that allow
-    // "scrolling" the displayed tabs left/right.
   }
 
   return size;

@@ -3760,7 +3760,7 @@ RgbColor HaikuControlLook::frame_light_color(const RgbColor& base,
   RgbColor frame_light_color{};
 
   if (flags.has(look::ControlState::disabled)) {
-    // TODO: B_BLEND_FRAME
+    // a disabled frame is not blended (blend_frame is ignored, as in Haiku)
     frame_light_color = tint_color(base, 1.145F);
 
     if (flags.has(look::ControlState::default_button)) {
@@ -3796,7 +3796,7 @@ RgbColor HaikuControlLook::frame_shadow_color(const RgbColor& base,
   RgbColor frame_shadow_color{};
 
   if (flags.has(look::ControlState::disabled)) {
-    // TODO: B_BLEND_FRAME
+    // a disabled frame is not blended (blend_frame is ignored, as in Haiku)
     frame_shadow_color = tint_color(base, 1.26F);
 
     if (flags.has(look::ControlState::default_button)) {

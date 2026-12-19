@@ -1024,7 +1024,7 @@ int Region::Support::x_xor_region(const Region* sra, const Region* srb,
 }
 
 bool Region::Support::x_point_in_region(const Region* p_region, int x, int y) {
-  // TODO: binary search by "y"!
+  // a linear search, as in Haiku (the rectangles are in bands sorted by y)
   int i = 0;
 
   if (p_region->count_ == 0) {

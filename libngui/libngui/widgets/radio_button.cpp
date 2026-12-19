@@ -118,8 +118,8 @@ void RadioButton::mouse_down(gfx::Point /* where*/) {
 }
 
 void RadioButton::key_down(std::string_view bytes) {
-  // TODO: Add selecting the next button functionality (navigating radio
-  // buttons with the cursor keys)!
+  // The cursor keys do not move between the radio buttons of a group (as in
+  // Haiku); Tab reaches each of them.
   if (bytes.size() == 1 &&
       (bytes[0] == keys::enter || bytes[0] == keys::space)) {
     // override B_RETURN, which Control would use to toggle the value
