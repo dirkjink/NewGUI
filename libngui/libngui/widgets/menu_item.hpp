@@ -83,8 +83,9 @@ class LIBNGUI_EXPORT MenuItem : public Invoker {
   /// The character that chooses it from the keyboard; 0 for one chosen by the
   /// menu.
   /// \param trigger The trigger character, found in the label regardless of
-  /// case; 0, or a character the label does not have, for one chosen by the
-  /// menu.
+  /// case; 0 for one chosen by the menu. With a character the label does not
+  /// have, the item has no trigger, as in Haiku: the menu chooses none for
+  /// it, and gives that character to no other item either.
   virtual void set_trigger(char trigger);
   /// The keyboard shortcut: \a shortcut with \a modifiers, always with Command
   /// unless Modifier::no_command is given; installed in the window of the
