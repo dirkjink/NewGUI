@@ -817,9 +817,12 @@ class LIBNGUI_EXPORT View : public Handler {
   /// (Haiku hid any).
   void hide_tool_tip();
   /// Hook: the tooltip for \a point (its coordinates), false for none. By
-  /// default tool_tip().
+  /// default tool_tip(). The toolkit calls it with a pointer that is never
+  /// nullptr, so an override need not check it.
   /// \param point The mouse position, in its coordinates.
-  /// \param tip Receives the tooltip; nullptr if none. Must not be nullptr.
+  /// \param tip Receives the tooltip, nullptr if there is none. The pointer
+  /// itself must not be nullptr: that is a programming error, which View's
+  /// implementation asserts and ignores (it returns false, ADR-138).
   /// \return true if there is a tooltip for \a point, false otherwise.
   virtual bool get_tool_tip_at(gfx::Point point,
                                std::shared_ptr<widgets::ToolTip>* tip);

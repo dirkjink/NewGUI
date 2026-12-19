@@ -1509,6 +1509,11 @@ void View::hide_tool_tip() {
 
 bool View::get_tool_tip_at(gfx::Point /* point*/,
                            std::shared_ptr<widgets::ToolTip>* tip) {
+  // A programming error: asserted and ignored (ADR-138).
+  assert(tip != nullptr && "View::get_tool_tip_at(): tip is nullptr");
+  if (tip == nullptr) {
+    return false;
+  }
   *tip = tool_tip_;
   return tool_tip_ != nullptr;
 }
