@@ -46,6 +46,15 @@ void TextInput::mouse_down(gfx::Point where) {
 }
 
 void TextInput::key_down(std::string_view bytes) {
+  // NewGUI: while an input method composes, Enter and Tab are its keys as
+  // the other control keys are (TextView::key_down() leaves them alone).
+  // Enter usually confirms the composition: the field would invoke with text
+  // that is not entered yet, and Tab would leave the field with it.
+  if (is_composing()) {
+    widgets::TextView::key_down(bytes);
+    return;
+  }
+
   switch (bytes.empty() ? '\0' : bytes[0]) {
     case keys::enter: {
       widgets::TextField* control = text_control();

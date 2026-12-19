@@ -42,6 +42,7 @@ class Bitmap;
 }  // namespace ngui::gfx
 
 namespace ngui::widgets::details {
+class TextInput;
 class TextStyleBuffer;
 struct TextStyleRunEntry;
 }  // namespace ngui::widgets::details
@@ -793,6 +794,9 @@ class LIBNGUI_EXPORT TextView : public View {
   class ClearUndoBuffer;
   class TypingUndoBuffer;
 
+  // TextField's text view asks is_composing() before it takes Enter and Tab.
+  friend class details::TextInput;
+
   // What mouse_down() starts and mouse_moved() follows (Haiku's
   // TextTrackState). No default member initializers: with them a nested
   // struct does not count as default constructible while TextView is
@@ -892,6 +896,7 @@ class LIBNGUI_EXPORT TextView : public View {
   void restore_selection(std::int32_t start, std::int32_t end);
   TypingUndoBuffer* typing_undo();
   void handle_input_method_changed(Message* message);
+  [[nodiscard]] bool is_composing() const;
   void remove_inline_input();
   void cancel_input_method();
   void update_text_input_area();

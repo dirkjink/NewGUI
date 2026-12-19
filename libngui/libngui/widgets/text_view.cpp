@@ -966,7 +966,7 @@ void TextView::key_down(std::string_view bytes) {
     return;
   }
 
-  if (inline_ != nullptr && inline_->active) {
+  if (is_composing()) {
     // NewGUI: the input method's own keys; typed text ends the
     // composition
     if (key_pressed < 0x20 || key_pressed == 0x7f) {
@@ -1194,6 +1194,14 @@ void TextView::on_input_method_event(Message* message) {
 
 // message_received() for msg_remove_word.
 void TextView::on_remove_word(const Message& message) {
+  // NewGUI: Backspace and Delete are the input method's while it composes,
+  // with Command or Option too (key_down() leaves the plain ones alone).
+  // Deleting here would move the text under the composition, whose offsets
+  // would then point at the user's own text.
+  if (is_composing()) {
+    return;
+  }
+
   const std::int32_t key = message.get_int32("key", 0);
   const std::int32_t modifiers = message.get_int32("modifiers", 0);
   if (key == keys::del) {
@@ -3805,6 +3813,12 @@ void TextView::handle_input_method_changed(Message* message) {
     show_caret();
   }
   update_text_input_area();
+}
+
+// Whether an input method composes text here; its control keys are its own
+// meanwhile.
+bool TextView::is_composing() const {
+  return inline_ != nullptr && inline_->active;
 }
 
 void TextView::remove_inline_input() {

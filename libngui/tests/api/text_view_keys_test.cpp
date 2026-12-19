@@ -518,6 +518,39 @@ TEST(TextViewKeysTest, AnInputMethodComposesAtTheCaret) {
   EXPECT_EQ(read_only, (TextState{"abqmcd", 4, 4}));
 }
 
+TEST(TextViewKeysTest, WordShortcutsAreLeftToAnInputMethodThatComposes) {
+  // What is tested: In "alpha beta" with the caret before "beta", an input
+  //   method composes "xy": Command+Backspace, then Option+Delete; then the
+  //   composition stops and Command+Backspace is pressed again.
+  // Success criteria: While the input method composes, both shortcuts
+  //   change nothing ("alpha xybeta", the caret after "xy"). After the
+  //   composition, Command+Backspace deletes the word before the caret
+  //   ("beta").
+  // Why it matters: Backspace and Delete belong to the input method while
+  //   it composes, and the text view leaves the plain keys alone. With
+  //   Command or Option they came as shortcuts and deleted text under the
+  //   composition, whose offsets then pointed at the user's own text.
+  //
+  // Given
+  Editing editing("alpha beta");
+  editing.click(at(6));
+
+  // When
+  editing.post(input_method(input_method_changed, "xy"));
+  editing.key(keys::backspace, Modifier::command);
+  const TextState backward = editing.state();
+  editing.key(keys::del, Modifier::option);
+  const TextState forward = editing.state();
+  editing.post(input_method(input_method_stopped));
+  editing.key(keys::backspace, Modifier::command);
+  const TextState after = editing.state();
+
+  // Then
+  EXPECT_EQ(backward, (TextState{"alpha xybeta", 8, 8}));
+  EXPECT_EQ(forward, (TextState{"alpha xybeta", 8, 8}));
+  EXPECT_EQ(after, (TextState{"beta", 0, 0}));
+}
+
 TEST(TextViewKeysTest, DroppedTextKeepsItsStyles) {
   // What is tested: Both text views stylable; "plain bold" with "bold"
   //   red; "bold" selected and dragged into "other".

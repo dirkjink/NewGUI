@@ -27,6 +27,7 @@
 #include <libngui/test/driver.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/text_field.hpp>
 #include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
 
@@ -885,6 +886,51 @@ TEST(TextViewTest, AViewMadeReadOnlyEndsTheComposition) {
   // Then
   EXPECT_EQ(read_only, "abxycd");
   EXPECT_EQ(view.text(), "abxycd");
+}
+
+TEST(TextViewTest, ATextFieldLeavesEnterToAnInputMethodThatComposes) {
+  // What is tested: A text field with "ab" and the caret at its end, where
+  // an input method composes "xy": Enter while it composes; then the
+  // composition stops and Enter is pressed again.
+  // Success criteria: The first Enter belongs to the input method: the
+  // field does not select its text (the caret stays after "xy"). After the
+  // composition, Enter is the field's again and selects all of "ab".
+  // Why it matters: Enter commonly confirms a composition. The field took
+  // it first, invoked with the uncommitted text and selected it, while the
+  // text view behind it leaves the input method's keys alone.
+  //
+  // Given
+  test::FixedTextSystem fixed;
+  text::TextSystem::set_default(&fixed);
+  const widgets::TextField field({0, 0, 200, 30}, "field", "", "ab", nullptr);
+  widgets::TextView* view = field.text_view();
+  view->select(2, 2);
+  const std::string enter(1, keys::enter);
+  Message composing = composition("xy");
+  Message stopped = composition("");
+  const auto selection = [view] {
+    std::int32_t start = -1;
+    std::int32_t end = -1;
+    view->get_selection(&start, &end);
+    return std::pair{start, end};
+  };
+
+  // When
+  view->message_received(&composing);
+  view->key_down(enter);
+  const std::string while_composing(view->text());
+  const auto kept = selection();
+  view->message_received(&stopped);
+  view->key_down(enter);
+  const auto selected = selection();
+  const std::string after(view->text());
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(while_composing, "abxy");
+  EXPECT_EQ(kept, (std::pair{4, 4}));
+  EXPECT_EQ(after, "ab");
+  EXPECT_EQ(selected, (std::pair{0, 2}));
 }
 
 TEST(TextViewTest, NavigationKeysMoveAndSelect) {
