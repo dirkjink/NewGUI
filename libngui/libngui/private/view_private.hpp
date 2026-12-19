@@ -15,11 +15,12 @@
 
 namespace ngui::details {
 
-// Tells whether a view was destroyed since the watch was made, without
-// touching the view. For code that goes on after it called a hook of the
-// view: the hook may take the view out of its parent and destroy it. A
-// watch lives on the stack of the thread that calls the hook, the thread
-// the view belongs to; watches end in the reverse order of their making.
+// Tells whether a view was destroyed, or left its window, since the watch
+// was made, without touching the view. For code that goes on after it
+// called a hook of the view: the hook may take the view out of its parent
+// and destroy it. A watch lives on the stack of the thread that calls the
+// hook, the thread the view belongs to; watches end in the reverse order of
+// their making.
 class ViewWatch {
  public:
   explicit ViewWatch(const View* view);
@@ -31,13 +32,19 @@ class ViewWatch {
 
   // Whether the view was destroyed since: it must not be touched any more.
   [[nodiscard]] bool destroyed() const { return state_ == State::destroyed; }
+  // Whether the view left its window since, also if it came back, or was
+  // destroyed.
+  [[nodiscard]] bool left_window() const { return state_ != State::there; }
 
   // Called by ~View(): the watches of this thread for \a view see it
   // destroyed.
   static void view_destroyed(const View* view);
+  // Called by View when it has left its window: the watches of this thread
+  // for \a view see that.
+  static void view_left_window(const View* view);
 
  private:
-  enum class State : std::uint8_t { there, destroyed };
+  enum class State : std::uint8_t { there, left_window, destroyed };
 
   const View* view_;
   ViewWatch* previous_;

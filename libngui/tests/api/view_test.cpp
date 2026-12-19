@@ -21,6 +21,7 @@
 #include <libngui/layout/space_layout_item.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
+#include <libngui/message.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
 #include <libngui/widgets/tool_tip.hpp>
@@ -148,14 +149,18 @@ TEST(ViewTest, ChildrenAreOwnedByTheirParent) {
   EXPECT_TRUE(deep_destroyed);
 }
 
-// A view that counts its attached_to_window() calls.
+// A view that counts its attached_to_window() and all_attached() calls.
 class AttachCounter : public View {
  public:
-  AttachCounter() : View(gfx::Rect{0, 0, 10, 10}, "counter") {}
+  explicit AttachCounter(std::string_view name = "counter")
+      : View(gfx::Rect{0, 0, 10, 10}, name) {}
 
   void attached_to_window() override { attached++; }
 
+  void all_attached() override { all_attached_calls++; }
+
   int attached = 0;
+  int all_attached_calls = 0;
 };
 
 // A view that adds a child and a sibling in attached_to_window(), as Haiku
@@ -198,6 +203,164 @@ TEST(ViewTest, AChildAddedInAttachedToWindowIsAttachedOnce) {
   ASSERT_NE(raw->sibling, nullptr);
   EXPECT_EQ(raw->child->attached, 1);
   EXPECT_EQ(raw->sibling->attached, 1);
+}
+
+// A view whose attached_to_window() takes the view named \a victim out of
+// its parent: itself or a sibling. The removed view goes to \a keeps, or is
+// destroyed without one.
+class RemovesWhenAttached : public View {
+ public:
+  RemovesWhenAttached(std::string_view name, std::string_view victim,
+                      std::unique_ptr<View>* keeps, int* all_attached_calls)
+      : View(gfx::Rect{0, 0, 10, 10}, name),
+        victim_(victim),
+        keeps_(keeps),
+        all_attached_calls_(all_attached_calls) {}
+
+  void attached_to_window() override {
+    std::unique_ptr<View>* const keeps = keeps_;
+    View* const victim = parent()->find_view(victim_);
+    if (victim == nullptr) {
+      return;
+    }
+    // may be this view: no member is used afterwards
+    std::unique_ptr<View> removed = victim->remove_self();
+    if (keeps != nullptr) {
+      *keeps = std::move(removed);
+    }
+  }
+
+  void all_attached() override { (*all_attached_calls_)++; }
+
+ private:
+  std::string victim_;
+  std::unique_ptr<View>* keeps_;
+  int* all_attached_calls_;
+};
+
+TEST(ViewTest, AnAttachHookMayTakeItsViewOutOfTheWindow) {
+  // What is tested: A parent with the children A, B and C is added to a
+  // window; A listens to the keys (set_event_mask()) and has a child, and
+  // its attached_to_window() removes A from the parent and keeps it. Then A
+  // is destroyed and a key is sent to the window.
+  // Success criteria: B and C are attached once each. A and its child have
+  // no window, A hears no all_attached(), and neither is a handler of the
+  // window; the key reaches no destroyed view (the address sanitizer
+  // tells).
+  // Why it matters: The attach went on with the view after its hook: it
+  // registered the removed view with the window as a listener and attached
+  // its children, and the walk over the siblings skipped B, which stayed in
+  // an attached parent without a window.
+  //
+  // Given
+  Window window({0, 0, 200, 100}, "attach", WindowLook::titled);
+  const std::int32_t handlers = window.count_handlers();
+  std::unique_ptr<View> kept;
+  int all_attached_calls = 0;
+  auto parent = std::make_unique<View>(gfx::Rect{0, 0, 100, 100}, "parent");
+  View* a = parent->add_child(std::make_unique<RemovesWhenAttached>(
+      "A", "A", &kept, &all_attached_calls));
+  a->set_event_mask(EventMask::keyboard);
+  auto* inner = dynamic_cast<AttachCounter*>(
+      a->add_child(std::make_unique<AttachCounter>("inner")));
+  auto* b = dynamic_cast<AttachCounter*>(
+      parent->add_child(std::make_unique<AttachCounter>("B")));
+  auto* c = dynamic_cast<AttachCounter*>(
+      parent->add_child(std::make_unique<AttachCounter>("C")));
+
+  // When
+  window.add_child(std::move(parent));
+  const bool a_kept = kept.get() == a;
+  const bool a_has_window = a_kept && kept->window() != nullptr;
+  const int inner_attached = a_kept ? inner->attached : -1;
+  const std::int32_t handlers_in_window = window.count_handlers();
+  kept.reset();
+  Message key(msg_key_down);
+  (void)key.add_string("bytes", "x");
+  window.dispatch_message(&key, &window);
+
+  // Then
+  EXPECT_TRUE(a_kept);
+  EXPECT_FALSE(a_has_window);
+  EXPECT_EQ(all_attached_calls, 0);
+  EXPECT_EQ(inner_attached, 0);
+  EXPECT_EQ(b->attached, 1);
+  EXPECT_EQ(b->all_attached_calls, 1);
+  EXPECT_EQ(b->window(), &window);
+  EXPECT_EQ(c->attached, 1);
+  EXPECT_EQ(c->window(), &window);
+  // the parent, B and C
+  EXPECT_EQ(handlers_in_window, handlers + 3);
+}
+
+TEST(ViewTest, AnAttachHookMayEndItsView) {
+  // What is tested: A parent with the children A, B and C is added to a
+  // window; A has a child, and its attached_to_window() removes A from the
+  // parent and destroys it.
+  // Success criteria: No destroyed view is touched (the address sanitizer
+  // tells); B and C are attached once each and are the parent's children;
+  // the window has no handler left of A or its child.
+  // Why it matters: A view that finds in attached_to_window() that it has
+  // nothing to show may end itself there; the attach went on with its
+  // members and its children afterwards.
+  //
+  // Given
+  Window window({0, 0, 200, 100}, "attach", WindowLook::titled);
+  const std::int32_t handlers = window.count_handlers();
+  int all_attached_calls = 0;
+  auto parent = std::make_unique<View>(gfx::Rect{0, 0, 100, 100}, "parent");
+  View* a = parent->add_child(std::make_unique<RemovesWhenAttached>(
+      "A", "A", nullptr, &all_attached_calls));
+  a->add_child(std::make_unique<AttachCounter>("inner"));
+  auto* b = dynamic_cast<AttachCounter*>(
+      parent->add_child(std::make_unique<AttachCounter>("B")));
+  auto* c = dynamic_cast<AttachCounter*>(
+      parent->add_child(std::make_unique<AttachCounter>("C")));
+
+  // When
+  View* const added = window.add_child(std::move(parent));
+
+  // Then
+  EXPECT_EQ(all_attached_calls, 0);
+  ASSERT_EQ(added->count_children(), 2);
+  EXPECT_EQ(added->child_at(0), b);
+  EXPECT_EQ(added->child_at(1), c);
+  EXPECT_EQ(b->attached, 1);
+  EXPECT_EQ(c->attached, 1);
+  EXPECT_EQ(window.count_handlers(), handlers + 3);
+}
+
+TEST(ViewTest, AnAttachHookMayRemoveAnEarlierSibling) {
+  // What is tested: A parent with the children S, C and T is added to a
+  // window; C's attached_to_window() removes and destroys S, which is
+  // attached already.
+  // Success criteria: C and T are attached once each and hear
+  // all_attached(); T has the window.
+  // Why it matters: The attach walked the children by index; S's removal
+  // moved T to C's place, so T was skipped and stayed in an attached parent
+  // without a window: no attach hook, no handler, and the window never
+  // learned when it left (a use after free through the view under the
+  // mouse).
+  //
+  // Given
+  Window window({0, 0, 200, 100}, "attach", WindowLook::titled);
+  int all_attached_calls = 0;
+  auto parent = std::make_unique<View>(gfx::Rect{0, 0, 100, 100}, "parent");
+  parent->add_child(std::make_unique<AttachCounter>("S"));
+  parent->add_child(std::make_unique<RemovesWhenAttached>("C", "S", nullptr,
+                                                          &all_attached_calls));
+  auto* t = dynamic_cast<AttachCounter*>(
+      parent->add_child(std::make_unique<AttachCounter>("T")));
+
+  // When
+  View* const added = window.add_child(std::move(parent));
+
+  // Then
+  EXPECT_EQ(added->count_children(), 2);
+  EXPECT_EQ(all_attached_calls, 1);
+  EXPECT_EQ(t->attached, 1);
+  EXPECT_EQ(t->all_attached_calls, 1);
+  EXPECT_EQ(t->window(), &window);
 }
 
 // A view whose detached_from_window() checks the tree of its parent and

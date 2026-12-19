@@ -119,6 +119,15 @@ void details::ViewWatch::view_destroyed(const View* view) {
   }
 }
 
+void details::ViewWatch::view_left_window(const View* view) {
+  for (ViewWatch* watch = innermost_view_watch(); watch != nullptr;
+       watch = watch->previous_) {
+    if (watch->view_ == view && watch->state_ == State::there) {
+      watch->state_ = State::left_window;
+    }
+  }
+}
+
 View::View(gfx::Rect frame, std::string_view name, ResizingMode resizing_mode,
            ViewFlags flags)
     : Handler(name),
@@ -1382,7 +1391,14 @@ void View::attach(Window* window) {
   if (parent_ != nullptr) {
     set_next_handler(parent_);
   }
+  // NewGUI: attached_to_window() may take the view out of the window again,
+  // and destroy it. The attach ends then: the window must not keep a view
+  // that left it as a listener, and a view that is gone is not touched.
+  const details::ViewWatch watch(this);
   attached_to_window();
+  if (watch.left_window()) {
+    return;
+  }
   if (flags_.has(ViewFlag::pulse_needed)) {
     window->need_pulse();
   }
@@ -1390,12 +1406,27 @@ void View::attach(Window* window) {
     window->set_event_mask(this, event_mask_);
   }
   // Children added in attached_to_window() are attached already (Haiku's
-  // fAttached); by index, since a hook may add more.
-  // NOLINTNEXTLINE(modernize-loop-convert): attach() may add children
-  for (std::size_t i = 0; i < children_.size(); i++) {
+  // fAttached); by index, since a hook may change the children. NewGUI: a
+  // hook that removes its view or an earlier sibling moves the rest
+  // forward; the walk then starts over, past the children attached
+  // already, as the one of detach() does. Every child of an attached view
+  // is attached that way, so that the window hears when it leaves.
+  std::size_t i = 0;
+  while (i < children_.size()) {
     View* child = children_[i].get();
-    if (child->window_ == nullptr) {
-      child->attach(window);
+    if (child->window_ != nullptr) {
+      i++;
+      continue;
+    }
+    child->attach(window);
+    // a child's hook took this view out of the window
+    if (watch.left_window()) {
+      return;
+    }
+    if (i < children_.size() && children_[i].get() == child) {
+      i++;
+    } else {
+      i = 0;
     }
   }
   all_attached();
@@ -1422,6 +1453,7 @@ void View::detach() {
     }
   }
   all_detached();
+  details::ViewWatch::view_left_window(this);
   window_->view_detached(this);
   (void)window_->remove_handler(this);
   window_ = nullptr;
