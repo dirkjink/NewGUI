@@ -500,10 +500,9 @@ int Application::run() {
     (void)post_message(arguments, this);
   }
   (void)post_message(Message(msg_ready_to_run), this);
-  // NewGUI: while this thread waits for a window (its quit_requested(), the
-  // end below, a synchronous send), the platform's work for the main
-  // thread goes on: the window may be waiting for it, e.g. for the
-  // platform window of an alert it makes in its quit_requested().
+  // NewGUI: from here to the end of run() the waits of this thread serve
+  // the platform's work (details::WaitingWork): a window it asks to quit,
+  // sends to or waits for below may need that work before it answers.
   std::optional<details::WaitingWork> waiting_work;
   if (platform_ == nullptr) {
     run_on_this_thread();
@@ -568,9 +567,9 @@ int Application::run() {
   }
   {
     // NewGUI: no new calls of other threads get the platform; those
-    // that have it end first, served with the work they queue for
-    // the main thread (waiting_work), since the platform goes with the
-    // application.
+    // that have it end first, since the platform goes with the
+    // application. They may have queued work for the main thread, which
+    // this wait serves (details::WaitingWork).
     std::unique_lock lock(application_lock());
     running_platform() = nullptr;
     const auto released = [] { return platform_uses() == 0; };

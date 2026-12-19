@@ -166,15 +166,15 @@ class LIBNGUI_EXPORT Looper : public Handler {
   /// added. nullptr or a handler that is in a looper already is ignored (an
   /// assertion in debug builds).
   void add_handler(Handler* handler);
-  /// Removes \a handler; false if it is not here. The looper itself cannot be
-  /// removed.
+  /// Removes \a handler. The looper itself cannot be removed.
   /// \param handler The handler to remove; it is no longer the preferred
   /// handler, and handlers that passed messages on to it pass them to the
   /// looper.
   /// \return Nothing if it was removed; ErrorCode::invalid_argument for
-  /// nullptr or the looper itself, ErrorCode::not_found for a handler that is
-  /// not in this looper (NewGUI: false before; a remover that hands nothing
-  /// back says not_found, API consistency finding 60).
+  /// nullptr, for the looper itself and for a call from another thread than
+  /// the looper's (a programming error, asserted first);
+  /// ErrorCode::not_found for a handler that is not in this looper (Haiku's
+  /// RemoveHandler() returns false for all of them).
   [[nodiscard]] std::expected<void, Error> remove_handler(Handler* handler);
   /// Its handlers, itself included.
   /// \return The number of handlers, at least 1 (the looper itself).
@@ -229,15 +229,27 @@ class LIBNGUI_EXPORT Looper : public Handler {
   [[nodiscard]] std::unique_ptr<Message> detach_current_message();
 
   /// Locks it recursively; on its own thread.
-  /// \return true once the calling thread holds the lock.
+  /// \return true once the calling thread holds the lock. false, at once and
+  /// without the lock, for a call from another thread than the looper's once
+  /// it runs: a programming error, asserted first (ADR-138). A caller tests
+  /// the result, as Autolock does, or it goes on unlocked.
   bool lock();
-  /// Unlocks one level.
+  /// Unlocks one level. From a thread that does not hold the lock a
+  /// programming error: asserted, then ignored (Locker::unlock()).
   void unlock();
   /// Whether the calling thread holds the lock.
   /// \return true if the calling thread holds the lock, false otherwise.
   bool is_locked() const;
   /// A message waits in its queue, besides the one being dispatched (Haiku's
-  /// IsMessageWaiting()). From any thread; the answer may be old at once.
+  /// IsMessageWaiting()). From any thread, as far as the call goes: it only
+  /// asks the queue, under the queue's lock, and the answer may be old at
+  /// once. The caller still has to know that the looper lives during the
+  /// call (\ref threads). Once a looper runs on a thread of its own, only
+  /// that thread knows, since it destroys the looper when its loop ends;
+  /// another thread may ask a looper that does not run yet, an Application
+  /// (its object outlives its loop), or a looper it keeps from ending
+  /// meanwhile, as a test does. Everybody else holds a Messenger, which
+  /// cannot ask.
   /// \return true if a message is queued, false if the queue is empty.
   bool is_message_waiting() const;
   /// Its thread; std::thread::id() before run().
@@ -248,6 +260,16 @@ class LIBNGUI_EXPORT Looper : public Handler {
  protected:
   /// Other events a loop on the calling thread waits for besides its messages,
   /// e.g. those of the platform on the main thread.
+  ///
+  /// The loop calls process_events() and wait_for_events() on its thread;
+  /// wake() comes from any thread, at any time. **wake() is latched:** a
+  /// wake() that finds no wait_for_events() in progress is not lost, it makes
+  /// the next wait_for_events() return at once. The loop depends on that. It
+  /// looks at its queue and then calls wait_for_events(); a message queued in
+  /// between calls wake() before the wait has begun, and with a wake() that
+  /// only ends a wait in progress that message would stay in the queue until
+  /// the source's next event. One wait may use up any number of wake() calls
+  /// made before it.
   class LIBNGUI_EXPORT EventSource {
    public:
     /// Default.
@@ -259,9 +281,12 @@ class LIBNGUI_EXPORT Looper : public Handler {
     EventSource& operator=(EventSource&&) = delete;
     /// Handles the pending events without waiting.
     virtual void process_events() = 0;
-    /// Blocks until an event arrives or wake() is called.
+    /// Blocks until an event arrives or wake() is called; returns at once if
+    /// wake() was called since the previous wait_for_events() returned (the
+    /// latch of the class description).
     virtual void wait_for_events() = 0;
-    /// Ends wait_for_events(); from any thread.
+    /// Ends the wait_for_events() in progress, or else the next one, at once;
+    /// from any thread.
     virtual void wake() = 0;
   };
 

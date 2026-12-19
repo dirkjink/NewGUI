@@ -590,6 +590,8 @@ bool Looper::lock() {
   return lock_.lock();
 }
 
+// From a thread that does not hold the lock, another thread's included,
+// Locker::unlock() asserts and ignores the call itself (ADR-138).
 void Looper::unlock() { lock_.unlock(); }
 
 bool Looper::is_message_waiting() const { return port_->has_queued(); }

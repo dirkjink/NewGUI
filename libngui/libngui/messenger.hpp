@@ -184,8 +184,17 @@ class LIBNGUI_EXPORT Messenger {
       std::unique_ptr<Message> message) const;
 
   /// Waits until the target's looper has ended and its object is destroyed;
-  /// timed_out after \a timeout.
-  /// \param timeout How long to wait at most; infinite_timeout for no limit.
+  /// timed_out after \a timeout. On the main thread of a running application
+  /// the wait goes on with the platform's work, as a Locker's does.
+  ///
+  /// The looper's thread is not gone yet when the wait ends: it still
+  /// destroys its thread_local objects (a view's cached look, say). Only the
+  /// end of Application::run() waits for that as well (ADR-004). A program
+  /// without a running application, a tool or a test, that returns from
+  /// main() or unloads a plugin right after this wait can still meet those
+  /// destructors.
+  /// \param timeout How long to wait at most; infinite_timeout for no limit,
+  /// 0 only asks. A negative timeout counts as 0.
   /// \return Nothing once the looper is gone (at once if it already was);
   /// ErrorCode::invalid_argument on the looper's own thread,
   /// ErrorCode::timed_out if it still runs after \a timeout.
@@ -210,8 +219,9 @@ class LIBNGUI_EXPORT Messenger {
       std::unique_ptr<Message> message) const;
 
   std::weak_ptr<details::LooperPort> port_;
+  // the port's LooperPort::serial(), for hash_value(): copied, since the
+  // port goes with its looper while the messenger stays
   std::uint64_t port_serial_ = 0;
-  // the port's LooperPort::serial(), for hash_value()
   std::int32_t token_ = 0;
 };
 

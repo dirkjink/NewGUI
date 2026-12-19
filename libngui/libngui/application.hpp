@@ -239,8 +239,8 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// \param active true if the application became active, false if it became
   /// inactive.
   virtual void app_activated(bool active);
-  /// The user asks for the about box; nothing by default until alerts exist
-  /// (W6).
+  /// The user asks for the about box (msg_about_requested); nothing by
+  /// default.
   virtual void about_requested();
   /// Asks the windows in the order they were made, as Haiku's: each that agrees
   /// quits at once, the first that refuses ends the asking with false. True if
@@ -507,9 +507,9 @@ class LIBNGUI_EXPORT Application : public Looper {
   bool valid_signature_;
   std::unique_ptr<remote::details::RemoteServer> remote_;
   bool recording_ = false;
+  // the files of a drop without a window, until it completes
+  // (msg_refs_received)
   std::vector<std::string> dropped_paths_;
-  // the files of a drop without a window, until it
-  // completes (msg_refs_received)
 };
 
 /// The messenger of the application, from any thread: Haiku's be_app_messenger.

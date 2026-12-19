@@ -83,6 +83,11 @@ that fires in between sends to a looper that is gone, which fails with `not_foun
 - `Run()` can take up to 10 s longer when a looper does not end, with a diagnostic.
 - A window that takes the whole patience leaves none for the loopers after it: they are quit, and named with it
   unless they ended at once (2026-12-19).
+- The guarantee "its `thread_local` objects destroyed" rests on the guard being destroyed last. Where one list per
+  thread orders the destructors of all modules (the Itanium C++ ABI: Linux, macOS), that holds for every module.
+  Where each module runs the destructors of its own `thread_local` objects, as MSVC's runtime does, the guard is
+  last only within libngui: with a shared libngui, the `thread_local` objects of the program and of a look plugin
+  are not ordered against the end of the count. No test covers that configuration (2026-12-19).
 
 **Neutral:**
 

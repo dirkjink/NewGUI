@@ -127,8 +127,11 @@ struct FieldInfo {
 ///   (B_NAME_NOT_FOUND), out_of_range for a missing index (B_BAD_INDEX),
 ///   bad_type for an item of another type (B_BAD_TYPE), invalid_argument for
 ///   an empty name.
-/// - Strings are std::string_view in and out. Find results that are views
-///   (find_string(), find_data()) stay valid until the message changes.
+/// - Strings are std::string_view in and out. Results that are views
+///   (find_string(), find_data(), get_string()) point into the message and
+///   stay valid until the message changes or is destroyed; get_string() may
+///   instead return the caller's own default, which lives as long as the
+///   caller's string does.
 /// - Geometry and color are gfx::Point, Rect (half-open), Size and Color.
 /// - add_data() takes only types without a typed method of their own; the
 ///   typed methods are the only way to the built-in types.
@@ -241,8 +244,14 @@ class LIBNGUI_EXPORT Message {
 
   // Specifiers (scripting, specification 20.7)
 
-  /// Adds a direct_specifier for \a property; it becomes the current one.
-  /// invalid_argument for an empty name.
+  /// Adds a direct_specifier for \a property and moves the index of the
+  /// current specifier on by one, as Haiku's AddSpecifier(): the specifier
+  /// added is the current one as long as specifiers are only added (a new
+  /// message, or one whose current specifier is the last). After
+  /// pop_specifier() or set_current_specifier() it is not, and neither after
+  /// remove_name() of the field "specifiers", which leaves the index as it
+  /// was; set_current_specifier() chooses the current one then. The same
+  /// holds for every add_specifier(). invalid_argument for an empty name.
   /// \param property The property it names; not empty.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a property is
   /// empty, ErrorCode::bad_type if the field "specifiers" holds another type.
@@ -272,8 +281,9 @@ class LIBNGUI_EXPORT Message {
   /// empty, ErrorCode::bad_type if the field "specifiers" holds another type.
   [[nodiscard]] std::expected<void, Error> add_specifier(
       std::string_view property, std::string_view name);
-  /// Adds \a specifier as it is, e.g. of a form of the application's; it
-  /// becomes the current one.
+  /// Adds \a specifier as it is, e.g. of a form of the application's, and
+  /// moves the index of the current specifier on by one: it becomes the
+  /// current one under the condition add_specifier(std::string_view) states.
   /// \param specifier The specifier: its form as `what`, "property" and the
   /// form's fields; a copy is added.
   /// \return Nothing on success; ErrorCode::bad_type if the field "specifiers"
@@ -1007,10 +1017,16 @@ class LIBNGUI_EXPORT Message {
   /// ErrorCode::out_of_range if it has no item \a index.
   [[nodiscard]] std::expected<std::string_view, Error> find_string(
       std::string_view name, std::int32_t index = 0) const;
-  /// Item 0 of field \a name, or \a default_value.
+  /// Item 0 of field \a name, or \a default_value. The result is a view
+  /// with one of two referents, and the caller cannot tell which: copy it to
+  /// keep it.
   /// \param name The field's name.
-  /// \param default_value Returned if field \a name has no string item 0.
-  /// \return Item 0 of field \a name, or \a default_value.
+  /// \param default_value Returned if field \a name has no string item 0. It
+  /// is handed back as it is, not copied: a std::string temporary given here
+  /// is gone at the end of the full expression, and the result with it.
+  /// \return Item 0 of field \a name, a view into the message that stays
+  /// valid until the message changes or is destroyed; or \a default_value
+  /// itself, a view of the caller's characters, valid as long as they are.
   [[nodiscard]] std::string_view get_string(
       std::string_view name, std::string_view default_value) const;
   /// Replaces item 0 of field \a name.
@@ -1646,6 +1662,13 @@ class LIBNGUI_EXPORT Message {
   struct Field {
     std::string name;
     TypeCode type{};
+    // Never empty: a field exists only while it has an item. FieldInfo::count
+    // ("at least 1") and the item-0 forms of replace_*() and set_*(), which
+    // report no out_of_range, rely on it. Four places keep it: add() makes a
+    // field only together with its first item, remove_data() erases the
+    // field with its last item, set_strings() erases it for an empty list,
+    // and unflatten() refuses a field with a count of 0. A new mutator or
+    // reader has to keep it as well.
     std::vector<Item> items;
   };
 
@@ -1666,15 +1689,16 @@ class LIBNGUI_EXPORT Message {
 
   std::vector<Field> fields_;
   std::unique_ptr<details::MessageDelivery> delivery_;
+  // where it was dropped, set by the window it was dropped on (drop_point())
   std::optional<gfx::Point> drop_point_;
-  // set by the window it was dropped on
+  // the point of the drag's image under the mouse (drop_point()'s offset)
   gfx::Point drop_offset_ = {0, 0};
-  std::int32_t current_specifier_ = -1;
   // the specifier left to resolve, -1 for none
+  std::int32_t current_specifier_ = -1;
+  // sent by the platform (Record & Replay), until its looper takes it
   bool platform_event_ = false;
+  // came from another process through remote control (is_source_remote())
   bool from_remote_ = false;
-  // sent by the platform (Record & Replay),
-  // until its looper takes it
 
   friend class Looper;
   friend class Window;
