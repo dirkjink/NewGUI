@@ -5072,10 +5072,17 @@ std::expected<gfx::DisplayListRef, Error> Window::record_for_print(
     const SnapshotOptions& options, View* view) {
   View* root = view != nullptr ? view : root_.get();
   for_each_view(root, [](View* each) { each->invalidate(); });
+  // NewGUI: draw() is a hook also while a view is printed, and it may take
+  // \a view out of the window and destroy it: a subtree that is gone is not
+  // touched afterwards. One that was taken out and lives on drops what it
+  // drew for the job like one that stayed.
+  const details::ViewWatch watch(root);
   printing_ = true;
   auto recorded = record_for_export(options, view);
   printing_ = false;
-  for_each_view(root, [](View* each) { each->invalidate(); });
+  if (!watch.destroyed()) {
+    for_each_view(root, [](View* each) { each->invalidate(); });
+  }
   return recorded;
 }
 

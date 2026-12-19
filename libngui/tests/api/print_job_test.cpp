@@ -364,6 +364,86 @@ TEST(PrintJobTest, AViewKnowsThatItIsPrinted) {
   EXPECT_EQ(redrawn, (std::vector<std::string>{"Souter", "Sinner"}));
 }
 
+// A view that ends when it draws for a print job: it removes itself from
+// its parent and is destroyed.
+class EndsWhenPrinted : public View {
+ public:
+  EndsWhenPrinted(std::string_view name, bool* ended)
+      : View(gfx::Rect{10, 10, 60, 40}, name, follow_left_top,
+             ViewFlag::will_draw),
+        ended_(ended) {}
+
+  ~EndsWhenPrinted() override { *ended_ = true; }
+  EndsWhenPrinted(const EndsWhenPrinted&) = delete;
+  EndsWhenPrinted& operator=(const EndsWhenPrinted&) = delete;
+  EndsWhenPrinted(EndsWhenPrinted&&) = delete;
+  EndsWhenPrinted& operator=(EndsWhenPrinted&&) = delete;
+
+  void draw(look::DrawContext& /*context*/) override {
+    if (is_printing() && parent() != nullptr) {
+      // destroys this view: no member is used afterwards
+      (void)remove_self();
+    }
+  }
+
+ private:
+  bool* ended_;
+};
+
+TEST(PrintJobTest, AViewMayEndItselfWhileItIsPrinted) {
+  // What is tested: A window that does not run, after its first frame, with
+  // two views that remove and destroy themselves when they draw for a print
+  // job: draw_view() of the first while the window's updates are disabled,
+  // so that the job itself draws it, and of the second with updates
+  // enabled, so that the frame before the recording draws it.
+  // Success criteria: No destroyed view is touched (the address sanitizer
+  // tells). Both views are destroyed and the window has no child left; the
+  // first call places what the view drew until it ended, the second
+  // returns invalid_argument; is_printing() is over afterwards, the window
+  // draws its next frame, and the job has its one page.
+  // Why it matters: is_printing() lets a view act on being printed, and
+  // draw() may end its view. After the recording the job invalidated the
+  // subtree for the screen again through the pointer it was given, the
+  // root of a subtree that was destroyed (a heap use after free).
+  //
+  // Given
+  RecordingService service;
+  const ScopedService installed(&service);
+  Window window({50, 50, 170, 130}, "Print", WindowLook::titled);
+  ASSERT_TRUE(window.use_backend(std::make_unique<PixelBackend>()).has_value());
+  window.show();
+  bool first_ended = false;
+  bool second_ended = false;
+  View* first = window.add_child(
+      std::make_unique<EndsWhenPrinted>("first", &first_ended));
+  View* second = window.add_child(
+      std::make_unique<EndsWhenPrinted>("second", &second_ended));
+  window.update_if_needed();
+  print::PrintJob job("Ends");
+  ASSERT_TRUE(job.begin_job().has_value());
+
+  // When
+  window.disable_updates();
+  const auto by_the_job = job.draw_view(first, {0, 0, 50, 30}, {0, 0});
+  window.enable_updates();
+  const auto by_the_frame = job.draw_view(second, {0, 0, 50, 30}, {0, 0});
+  window.update_if_needed();
+  const bool drawn = !window.needs_update();
+  const auto committed = job.commit_job();
+
+  // Then
+  EXPECT_TRUE(first_ended);
+  EXPECT_TRUE(second_ended);
+  EXPECT_TRUE(by_the_job.has_value());
+  ASSERT_FALSE(by_the_frame.has_value());
+  EXPECT_EQ(by_the_frame.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(window.count_children(), 0);
+  EXPECT_TRUE(drawn);
+  EXPECT_TRUE(committed.has_value());
+  ASSERT_EQ(service.printed.size(), 1U);
+  EXPECT_EQ(service.printed[0].placements.size(), 1U);
+}
+
 TEST(PrintJobTest, DrawViewPrintsWhatTheViewShows) {
   // What is tested: draw_view() of a view of 50 × 30 in a window, a part
   // of 40 × 20 of it, on the window's thread; the placement rendered by
