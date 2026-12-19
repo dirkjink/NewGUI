@@ -317,12 +317,15 @@ class LIBNGUI_EXPORT TextView : public View {
   /// \return true if changes are recorded for undo() (the default), false
   /// otherwise.
   [[nodiscard]] bool does_undo() const;
-  /// Whether the text is shown as bullets "•", one per character, for passwords
-  /// (Haiku's password mode). Turning it on deletes the text (as Haiku) and
-  /// what could undo it. While it is on, the text cannot be cut or copied by
-  /// the shortcuts (msg_cut, msg_copy), a double click selects all of it, and
-  /// scripting (TextField's "Value" and "Text") cannot read it; text() still
-  /// has it.
+  /// Whether the text is shown as bullets "•", one per code point, for
+  /// passwords (Haiku's password mode). Turning it on deletes the text (as
+  /// Haiku) and what could undo it. While it is on, the text cannot be cut or
+  /// copied by the shortcuts (msg_cut, msg_copy), its selection cannot be
+  /// dragged (a press in it is a click), a double click selects all of it,
+  /// scripting (TextField's "Value" and "Text") cannot read it and assistive
+  /// technology gets no value; these are the ways the user or another program
+  /// could take it out (ADR-067). The application's own calls are not
+  /// limited: text() still has it, and copy() and cut() work.
   /// \param enabled true to show bullets, false to show the text.
   void hide_typing(bool enabled);
   /// Whether the text is shown as bullets.

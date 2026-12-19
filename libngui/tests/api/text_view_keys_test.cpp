@@ -714,6 +714,34 @@ TEST(TextViewKeysTest, ADropLosesTheDisallowedCodePoints) {
   EXPECT_EQ(editing.state().text, content);
 }
 
+TEST(TextViewKeysTest, HiddenTextIsNotDraggedOut) {
+  // What is tested: "text" hides its typing (hide_typing()) and holds
+  //   "secret", all of it selected; the mouse is pressed in the selection,
+  //   moved into "other" and released there.
+  // Success criteria: "other" stays empty and "text" keeps "secret": the
+  //   press begins no drag.
+  // Why it matters: A password must not leave its field by a gesture of the
+  //   user (ADR-067): cut and copy are refused, but the drag put the clear
+  //   text into the drag message, which also reaches other applications.
+  //
+  // Given
+  Editing editing("");
+  editing.run([](widgets::TextView& view) {
+    view.hide_typing(true);
+    view.set_text("secret");
+    view.select(0, 6);
+  });
+
+  // When
+  ASSERT_TRUE(
+      test::Driver::drag(editing.window(), at(2), other_at(0)).has_value());
+  ASSERT_TRUE(editing.driver().wait_for_idle().has_value());
+
+  // Then
+  EXPECT_EQ(editing.state("other").text, "");
+  EXPECT_EQ(editing.state().text, "secret");
+}
+
 TEST(TextViewKeysTest, TheCaretBlinksAndFollowsTheSettings) {
   // What is tested: In "abcd" with the caret at 2 (the fixed text
   //   system: at x 17, 14 high), the display list of the text view: as

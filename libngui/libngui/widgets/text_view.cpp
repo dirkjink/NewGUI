@@ -760,8 +760,10 @@ void TextView::mouse_down(gfx::Point where) {
 
   // tracking_mouse_ is set above; only stop_mouse_tracking() resets it.
   // NOLINTBEGIN(bugprone-unchecked-optional-access)
+  // NewGUI: not in hidden text, whose selection would leave the view as
+  // clear text in the drag message (ADR-067); the press is a click there
   if (sel_start_ != sel_end_ && !tracking_mouse_->shift_down &&
-      !multiple_click) {
+      !multiple_click && !hide_typing_) {
     gfx::Region region;
     get_text_region(sel_start_, sel_end_, &region);
     if (region.contains(where)) {
@@ -3799,6 +3801,12 @@ void TextView::drag_caret(std::int32_t offset) {
 
 //!	Initiates a drag operation.
 void TextView::initiate_drag() {
+  // NewGUI: hidden text does not leave the view by a drag either
+  // (ADR-067); mouse_down() begins none, this holds for any other caller
+  if (hide_typing_) {
+    return;
+  }
+
   Message drag_message(msg_mime_data);
   std::unique_ptr<gfx::Bitmap> drag_bitmap;
   gfx::Point bitmap_point{0, 0};
