@@ -211,6 +211,15 @@ struct SizeLimits {
 /// platform window is created in the constructor if an application with a
 /// platform runs; without one the window still records and renders, for tests.
 ///
+/// Threads (\ref threads): every member, also one that only reads, is on the
+/// window's thread, unless its documentation says "from any thread". Until
+/// the window is handed to Looper::run() that is the thread that made it. The
+/// exceptions are the member forms of snapshot(), capture_frame() and
+/// record(), which are from any thread; their static forms take a Messenger
+/// and are thread-safe. Other threads reach a window with messages through
+/// its Messenger. Window does not check the calling thread, except in quit():
+/// a call from another thread is a data race.
+///
 /// Frames: an invalidate() of a view, a change of the tree or of a frame asks
 /// for a frame. The window puts the views' DisplayLists together (specification
 /// 11.4), renders them with its backend into its window surface and hands the
@@ -314,8 +323,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// Gives the window a look of its own that overrides the current one (18.5),
   /// e.g. for a live preview; an empty \a id goes back to the current one. Lays
   /// out and draws anew. not_found or not_supported as LookRegistry::find() for
-  /// the window's backend; the look is unchanged then. Call with the window
-  /// locked.
+  /// the window's backend; the look is unchanged then. On the window's thread.
   /// \param id The look's id, e.g. "be"; empty to go back to the current one.
   /// \return Nothing on success; ErrorCode::not_found or
   /// ErrorCode::not_supported as above.
@@ -472,9 +480,10 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// known here.
   /// \return true if it is the application's front window.
   bool is_front() const;
-  /// Minimizes it, or with false brings it back, as Haiku's: not a modal or
-  /// hidden window. Also the hook of msg_minimize: called so when the user
-  /// minimizes it or brings it back.
+  /// Minimizes it, or with false brings it back, as Haiku's: nothing happens
+  /// for a modal (is_modal()), a floating (is_floating()) or a hidden window.
+  /// Also the hook of msg_minimize: called so when the user minimizes it or
+  /// brings it back.
   /// \param minimize true to minimize, false to bring it back.
   virtual void minimize(bool minimize);
   /// It is minimized.
@@ -498,8 +507,8 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// Changes how it looks while it is there, as Haiku's: the frame NewGUI draws
   /// (WindowFrames::look) or the window system's follows, the content keeps its
   /// place and size. A window made without a frame of NewGUI's gets the
-  /// system's; the system's utility window of Floating comes only with the
-  /// window as made (SDL).
+  /// system's; the system's utility window of WindowLook::floating comes only
+  /// with the window as made (SDL).
   /// \param look The new look of the window's frame.
   void set_look(WindowLook look);
   /// How it looks (Haiku's Look(); here look() is the control look of its
@@ -510,7 +519,8 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// WindowType::untyped.
   /// \param type The type whose look and feel to take.
   void set_type(WindowType type);
-  /// The type of its look and feel, Untyped for a pair no type has.
+  /// The type of its look and feel, WindowType::untyped for a pair no type
+  /// has.
   /// \return The type; WindowType::untyped if no type has this look and feel.
   WindowType type() const;
   /// How it behaves towards the other windows.
@@ -596,8 +606,11 @@ class LIBNGUI_EXPORT Window : public Looper {
   [[nodiscard]] std::expected<void, Error> get_decorator_settings(
       Message* settings) const;
   /// Keeps the alignment for get_window_alignment(); it does not move or size
-  /// the window, as Haiku's app_server does not either. invalid_argument for a
-  /// negative step or an offset not below its step.
+  /// the window, as Haiku's app_server does not either. Each step is 0 (none)
+  /// or more; each offset is from 0 to below its step, and 0 for the step 0.
+  /// invalid_argument otherwise (a negative step or offset, an offset not below
+  /// its step, an offset other than 0 without a step); the alignment is
+  /// unchanged then.
   /// \param mode What the values count: bytes or pixels.
   /// \param h The step of the content area's left edge; 0 for none.
   /// \param h_offset The offset of the left edge.
@@ -741,7 +754,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// focus; keys go to the window's focus, also in the popup, and Enter there
   /// not to the default button. It is drawn and gets its mouse events in the
   /// window's thread; moving or resizing \a view moves or resizes the popup.
-  /// From the window's thread.
+  /// On the window's thread.
   /// \param view The view to show, taken over; its frame is in screen
   /// coordinates. It must not be in a window or have a parent.
   /// \return The view, owned by the popup; nullptr if \a view is nullptr, has
@@ -821,7 +834,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   [[nodiscard]] std::expected<void, Error> get_supported_suites(
       Message* data) override;
 
-  // Accessibility (toolkit scope 11.3, ngui/Accessibility.h)
+  // Accessibility (toolkit scope 11.3, accessibility::AccessibleTree)
 
   /// The window's: role window (dialog and modal for WindowFeel::modal_app),
   /// its title as name.
@@ -837,11 +850,11 @@ class LIBNGUI_EXPORT Window : public Looper {
   void announce(std::string_view text,
                 accessibility::AccessibleLive live =
                     accessibility::AccessibleLive::polite);
-  /// The accessibility tree of the window, on its thread: the window, then its
-  /// shown views whose role is not none, each under the nearest such parent,
+  /// The accessibility tree of the window: the window, then its shown views
+  /// whose role is not none, each under the nearest such parent,
   /// with its bounds in window coordinates. The focus is the focus view or the
   /// nearest exposed view it is in, focused while the window is active.
-  /// accessible_action does an action of a node.
+  /// accessible_action does an action of a node. On the window's thread.
   /// \return The tree, a snapshot of this moment.
   accessibility::AccessibleTree get_accessible_tree() const;
 
