@@ -15,6 +15,7 @@
 #include <libngui/remote/recording.hpp>
 
 #include <cstdint>
+#include <cstdio>
 #include <expected>
 #include <filesystem>
 
@@ -64,5 +65,13 @@ bool is_typing(std::uint32_t what);
 // The frames of a recording.
 Message start_message(const RecordingStart& start);
 Message event_message(const RecordedEvent& event);
+
+// A file only the user may read (it may hold what they typed): created with
+// mode 0600 on POSIX; on Windows the user's profile keeps others out. With
+// \a create_new the file must not exist yet (POSIX: nor a symbolic link of
+// its name); else an existing file is emptied and written. nullptr, with
+// errno set, if it cannot be opened.
+[[nodiscard]] std::FILE* open_private(const std::filesystem::path& path,
+                                      bool create_new);
 
 }  // namespace ngui::remote::details

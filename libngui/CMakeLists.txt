@@ -328,6 +328,7 @@ target_sources(libngui
         libngui/platform/cpu_presenter.cpp
         libngui/platform/headless_platform.cpp
         libngui/platform/platform_registry.cpp
+        libngui/remote/recorder.cpp
         libngui/remote/recording.cpp
         libngui/remote/details/hey.cpp
         libngui/remote/local_socket.cpp
