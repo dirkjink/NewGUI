@@ -34,6 +34,7 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -471,8 +472,12 @@ std::expected<Range<std::int32_t>, Error> ChannelControl::range() const {
 
 void ChannelControl::set_limit_labels(std::string_view min_label,
                                       std::string_view max_label) {
-  min_label_ = min_label;
-  max_label_ = max_label;
+  // copies before either label changes: the views may point into the
+  // control's own labels, crosswise
+  std::string new_min_label(min_label);
+  std::string new_max_label(max_label);
+  min_label_ = std::move(new_min_label);
+  max_label_ = std::move(new_max_label);
 
   invalidate();
 }
@@ -488,8 +493,12 @@ const std::string& ChannelControl::max_limit_label() const {
 void ChannelControl::set_limit_labels_for(std::int32_t channel,
                                           std::string_view min_label,
                                           std::string_view max_label) {
-  multi_labels_[channel].max_label = max_label;
-  multi_labels_[channel].min_label = min_label;
+  // copies before either label changes, as in set_limit_labels()
+  std::string new_min_label(min_label);
+  std::string new_max_label(max_label);
+  LimitLabel& labels = multi_labels_[channel];
+  labels.min_label = std::move(new_min_label);
+  labels.max_label = std::move(new_max_label);
   // NewGUI: drawn anew, as set_limit_labels() does
   invalidate();
 }

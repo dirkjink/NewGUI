@@ -52,6 +52,7 @@
 #include <expected>
 #include <memory>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <utility>
 
@@ -340,8 +341,12 @@ void Slider::set_label(std::string_view label) { Control::set_label(label); }
 
 void Slider::set_limit_labels(std::string_view min_label,
                               std::string_view max_label) {
-  min_limit_label_ = min_label;
-  max_limit_label_ = max_label;
+  // copies before either label changes: the views may point into the
+  // slider's own labels, crosswise
+  std::string new_min_label(min_label);
+  std::string new_max_label(max_label);
+  min_limit_label_ = std::move(new_min_label);
+  max_limit_label_ = std::move(new_max_label);
 
   invalidate_layout();
 

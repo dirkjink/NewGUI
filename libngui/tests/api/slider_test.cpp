@@ -710,6 +710,31 @@ TEST(SliderTest, HashMarksAreAtMostOnePerPixel) {
   EXPECT_EQ(none.hash_counts[0], 0);
 }
 
+TEST(SliderTest, ItsOwnLimitLabelsCanBeSwapped) {
+  // What is tested: A slider with the limit labels "Low" and "High" given
+  //   its own labels the other way round:
+  //   set_limit_labels(max_limit_label(), min_limit_label()).
+  // Success criteria: The labels are swapped: "High" at the minimum, "Low"
+  //   at the maximum.
+  // Why it matters: The arguments are views; the second one pointed into
+  //   the label the first assignment had just replaced, so both labels
+  //   became the same (or freed storage was read for longer labels).
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::Slider slider({0, 0, 200, 35}, "slider", "Volume", nullptr, 0, 100);
+  slider.set_limit_labels("Low", "High");
+
+  // When
+  slider.set_limit_labels(slider.max_limit_label(), slider.min_limit_label());
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(slider.min_limit_label(), "High");
+  EXPECT_EQ(slider.max_limit_label(), "Low");
+}
+
 TEST(SliderTest, AssistiveTechnologyStepsAndSetsIt) {
   // What is tested: The accessible info of a slider (0 to 100) that shows
   //   its value in percent, at 40; increment, set_value with 1e12, without

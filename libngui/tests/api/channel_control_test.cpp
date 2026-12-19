@@ -240,6 +240,38 @@ TEST(ChannelControlTest, TheValueFollowsTheChannelsThroughNone) {
   EXPECT_EQ(slider.value_for(1), 0);
 }
 
+TEST(ChannelControlTest, ItsOwnLimitLabelsCanBeSwapped) {
+  // What is tested: Sliders with the limit labels "Low" and "High" and,
+  //   for channel 1, "Soft" and "Loud", each pair given back the other way
+  //   round: set_limit_labels(max_limit_label(), min_limit_label()) and
+  //   set_limit_labels_for(1, max_limit_label_for(1),
+  //   min_limit_label_for(1)).
+  // Success criteria: Both pairs are swapped: "High" and "Low", "Loud"
+  //   and "Soft".
+  // Why it matters: The arguments are views; the second one pointed into
+  //   the label the first assignment had just replaced, so both labels
+  //   became the same (or freed storage was read for longer labels).
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::ChannelSlider slider({0, 0, 200, 70}, "mix", "Mix", nullptr, 3);
+  slider.set_limit_labels("Low", "High");
+  slider.set_limit_labels_for(1, "Soft", "Loud");
+
+  // When
+  slider.set_limit_labels(slider.max_limit_label(), slider.min_limit_label());
+  slider.set_limit_labels_for(1, slider.max_limit_label_for(1),
+                              slider.min_limit_label_for(1));
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(slider.min_limit_label(), "High");
+  EXPECT_EQ(slider.max_limit_label(), "Low");
+  EXPECT_EQ(slider.min_limit_label_for(1), "Loud");
+  EXPECT_EQ(slider.max_limit_label_for(1), "Soft");
+}
+
 struct Received {
   std::mutex lock;
   std::vector<Message> messages;

@@ -42,7 +42,9 @@
 #include <algorithm>
 #include <cmath>
 #include <optional>
+#include <string>
 #include <string_view>
+#include <utility>
 
 namespace ngui::widgets {
 
@@ -305,8 +307,12 @@ void StatusBar::reset(std::string_view label, std::string_view trailing_label) {
   // Reset replaces the label and trailing label with copies of the
   // strings passed as arguments. If either argument is NULL, the
   // label or trailing label will be deleted and erased.
-  label_ = label;
-  trailing_label_ = trailing_label;
+  // NewGUI: copies before either label changes: the views may point into
+  // the status bar's own labels, crosswise
+  std::string new_label(label);
+  std::string new_trailing_label(trailing_label);
+  label_ = std::move(new_label);
+  trailing_label_ = std::move(new_trailing_label);
 
   // Reset deletes and erases any text or trailing text
   text_.clear();
@@ -320,8 +326,12 @@ void StatusBar::reset(std::string_view label, std::string_view trailing_label) {
 
 void StatusBar::set_to(float value, std::string_view text,
                        std::string_view trailing_text) {
-  set_text(text);
-  set_trailing_text(trailing_text);
+  // NewGUI: copies before either text changes: the views may point into
+  // the status bar's own texts, crosswise
+  const std::string new_text(text);
+  const std::string new_trailing_text(trailing_text);
+  set_text(new_text);
+  set_trailing_text(new_trailing_text);
 
   if (value > max_) {
     value = max_;

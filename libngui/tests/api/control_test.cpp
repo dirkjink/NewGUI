@@ -998,6 +998,34 @@ TEST(StatusBarTest, ValuesAndMessagesUpdateIt) {
   EXPECT_EQ(bar.bar_color(), red);
 }
 
+TEST(StatusBarTest, ItsOwnTextsAndLabelsCanBeSwapped) {
+  // What is tested: A status bar with the labels "Left" and "Right" and
+  // the texts "one" and "two", each pair given back the other way round:
+  // set_to(30, trailing_text(), text()) and reset(trailing_label(),
+  // label()).
+  // Success criteria: The texts are swapped: "two" and "one"; then the
+  // labels: "Right" and "Left".
+  // Why it matters: The arguments are views; the second one pointed into
+  // the string the first assignment had just replaced, so both became
+  // the same (or freed storage was read for longer strings).
+  //
+  // Given
+  widgets::StatusBar bar("bar", "Left", "Right");
+  bar.set_to(10, "one", "two");
+
+  // When
+  bar.set_to(30, bar.trailing_text(), bar.text());
+  const std::string text = bar.text();
+  const std::string trailing_text = bar.trailing_text();
+  bar.reset(bar.trailing_label(), bar.label());
+
+  // Then
+  EXPECT_EQ(text, "two");
+  EXPECT_EQ(trailing_text, "one");
+  EXPECT_EQ(bar.label(), "Right");
+  EXPECT_EQ(bar.trailing_label(), "Left");
+}
+
 TEST(StatusBarTest, ItsTextContrastsWithItsParentAndItsSizeFollowsItsTexts) {
   // What is tested: Status bars 200 × 30 "Busy" on a white and on a black
   //   parent, recorded; set_max_value(200); the trailing text by message; a
