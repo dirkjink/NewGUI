@@ -29,7 +29,12 @@ class Message;
 /// does not handle a message passes it to its next handler.
 ///
 /// A looper does not own its handlers; a handler that is destroyed leaves
-/// its looper. It owns its filters. Observers come later.
+/// its looper. Leaving changes the looper, which belongs to the looper's thread
+/// once it runs (Looper): a handler is destroyed on the thread of its looper,
+/// or after it was removed from the looper there. On another thread it is a
+/// programming error that cannot be ignored, since the looper keeps the
+/// handler and may be calling it; Looper::remove_handler() asserts it in a
+/// debug build. It owns its filters. Observers come later.
 ///
 /// **Scripting** (specification 20.7): a message with specifiers is
 /// resolved by the looper before it is handled; each handler on the way
@@ -43,7 +48,8 @@ class LIBNGUI_EXPORT Handler {
   /// A handler outside any looper.
   /// \param name Its name (name()); may be empty.
   explicit Handler(std::string_view name = {});
-  /// Leaves its looper.
+  /// Leaves its looper; on the looper's thread once the looper runs (see the
+  /// class description).
   virtual ~Handler();
 
   /// Not copyable.
