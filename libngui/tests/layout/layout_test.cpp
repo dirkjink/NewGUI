@@ -16,6 +16,7 @@
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/layout/space_layout_item.hpp>
 #include <libngui/view.hpp>
+#include <libngui/window.hpp>
 
 #include <gtest/gtest.h>
 
@@ -283,6 +284,54 @@ TEST(LayoutTest, RemovingTheLastItemTakesTheViewAlong) {
   EXPECT_EQ(stack->events,
             (std::vector<std::string>{"added 0", "removed 0", "added 0",
                                       "removed 0", "added 0", "removed 0"}));
+}
+
+// A view that, when it is attached to a window, takes \a placeholder out of
+// its parent and destroys it.
+class ReplacesPlaceholderWhenAttached : public View {
+ public:
+  ReplacesPlaceholderWhenAttached() : View("late") {}
+
+  void attached_to_window() override {
+    if (placeholder != nullptr) {
+      (void)std::exchange(placeholder, nullptr)->remove_self();
+    }
+  }
+
+  View* placeholder = nullptr;
+};
+
+TEST(LayoutTest, AnAttachHookThatRemovesAnItemLeavesAPlaceForTheNewOne) {
+  // What is tested: A layout of a view in a window that holds one view, a
+  // placeholder; a view is added with add_view() that removes the
+  // placeholder from the layout in attached_to_window().
+  // Success criteria: The new view's item is returned and is the only
+  // item of the layout; the new view is the only child of the owner.
+  // Why it matters: add_view() makes the view a child of the target, which
+  // runs its attach hooks, between checking the index and inserting the
+  // item. With an item gone, the checked index lay past the end of the
+  // list, and inserting there is undefined (a write outside the list).
+  //
+  // Given
+  Window window({0, 0, 200, 100}, "attach");
+  View* owner = window.add_child(
+      std::make_unique<View>(gfx::Rect{0, 0, 200, 100}, "owner"));
+  StackLayout* stack = stack_of(*owner);
+  auto late = std::make_unique<ReplacesPlaceholderWhenAttached>();
+  View* late_view = late.get();
+  late->placeholder =
+      stack->add_view(std::make_unique<View>("placeholder"))->view();
+
+  // When
+  layout::LayoutItem* item = stack->add_view(std::move(late));
+
+  // Then
+  ASSERT_NE(item, nullptr);
+  EXPECT_EQ(item->view(), late_view);
+  EXPECT_EQ(stack->count_items(), 1);
+  EXPECT_EQ(stack->item_at(0), item);
+  EXPECT_EQ(owner->count_children(), 1);
+  EXPECT_EQ(late_view->parent(), owner);
 }
 
 TEST(LayoutTest, LayoutPlacesTheItemsOnlyWhenNeeded) {

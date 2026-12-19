@@ -146,8 +146,13 @@ LayoutItem* Layout::add_item(std::int32_t index,
     if (item->removed_view_.get() != view) {
       return nullptr;
     }
+    // NewGUI: in a window this runs the attach hooks of the view, which may
+    // add or remove items of this layout. An item that was to go to the end
+    // still goes there; any other index is limited to the items now there.
+    const bool append = index == count_items();
     target_->attach_child(std::move(item->removed_view_), nullptr);
     view_added = true;
+    index = append ? count_items() : std::min(index, count_items());
   }
 
   LayoutItem* added = item.get();
