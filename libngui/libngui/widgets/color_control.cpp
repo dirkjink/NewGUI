@@ -63,6 +63,9 @@ namespace {
 
 constexpr std::uint32_t msg_color_entered = four_char_code("_CCE");
 constexpr float min_cell_size = 6.0F;
+// NewGUI: the largest cell, so that the preferred size stays finite and
+// far below what a window can be (64 columns of it are 65536 pixels)
+constexpr float max_cell_size = 1024.0F;
 constexpr float selector_pen_size = 2.0F;
 constexpr float selector_size = 4.0F;
 constexpr float selector_h_spacing = 2.0F;
@@ -635,9 +638,12 @@ gfx::Rect ColorControl::ramp_frame(std::uint8_t ramp_index) const {
 }
 
 void ColorControl::apply_cell_size(float size) {
-  cell_size_ = std::max(
-      min_cell_size,
-      std::ceil(size * text::Font::plain().size() / default_font_size));
+  // in this order: NaN fails the comparison of std::max() and gives the
+  // minimum
+  cell_size_ = std::min(
+      max_cell_size,
+      std::max(min_cell_size, std::ceil(size * text::Font::plain().size() /
+                                        default_font_size)));
 }
 
 float ColorControl::text_rect_offset() {
@@ -682,6 +688,10 @@ void ColorControl::choose_palette_cell(gfx::Point where) {
 }
 
 void ColorControl::set_cell_size(float size) {
+  // NewGUI: NaN keeps the size (ADR-138)
+  if (std::isnan(size)) {
+    return;
+  }
   apply_cell_size(size);
   resize_to_preferred();
 }

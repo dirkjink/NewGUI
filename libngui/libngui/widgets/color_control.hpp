@@ -74,7 +74,8 @@ struct LIBNGUI_EXPORT SystemPalette {
 class LIBNGUI_EXPORT ColorControl : public Control {
  public:
   /// A control with its left top at \a left_top, its cells \a cell_size pixels
-  /// at the plain font's 12 points (at least 6), sized to its preferred size.
+  /// at the plain font's 12 points (at least 6 and at most 1024; NaN gives 6),
+  /// sized to its preferred size.
   /// \param left_top Its left top corner, in the future parent's coordinates.
   /// \param layout How many columns of cells it has.
   /// \param cell_size The size of a cell in logical pixels at 12 points; scaled
@@ -157,11 +158,11 @@ class LIBNGUI_EXPORT ColorControl : public Control {
 
   /// Cells of \a size at 12 points; resizes to the preferred size.
   /// \param size The size of a cell in logical pixels at 12 points; scaled to
-  /// the plain font's size.
+  /// the plain font's size and kept between 6 and 1024. NaN keeps the size.
   virtual void set_cell_size(float size);
   /// The size of a cell.
   /// \return The size of a cell in logical pixels, as scaled to the plain font,
-  /// at least 6.
+  /// at least 6 and at most 1024.
   [[nodiscard]] float cell_size() const;
   /// Columns and rows of cells; resizes.
   /// \param layout How many columns of cells it has; a value that is no

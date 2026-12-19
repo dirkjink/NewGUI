@@ -29,6 +29,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -292,6 +293,43 @@ TEST(ColorControlTest, CellsAndFieldsMakeItsSize) {
   EXPECT_EQ(minimum, 6);
   EXPECT_EQ(control.layout(), widgets::ColorControlLayout::cells32x8);
   EXPECT_EQ(palette.height(), std::max(69.0F, bounds.height()));
+}
+
+TEST(ColorControlTest, ACellSizeHasAnUpperLimitAndNotANumberKeepsIt) {
+  // What is tested: With the fixed text system (plain font 12 points), a
+  // control of 32 × 8 cells of 8 pixels: set_cell_size() with NaN, with
+  // infinity and with 10; a control made with cells of NaN.
+  // Success criteria: NaN keeps the cells of 8. Infinity gives the
+  // largest cells, 1024, and a finite preferred size; 10 gives 10. The
+  // control made with NaN has the smallest cells, 6.
+  // Why it matters: The cell size had no upper limit: infinity made the
+  // control prefer an infinite size, which a layout hands on to the
+  // window (ADR-138: a size is clamped, NaN keeps the old value).
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::ColorControl control({0, 0}, widgets::ColorControlLayout::cells32x8,
+                                8.0F, "color");
+  const widgets::ColorControl made(
+      {0, 0}, widgets::ColorControlLayout::cells32x8,
+      std::numeric_limits<float>::quiet_NaN(), "made");
+
+  // When
+  control.set_cell_size(std::numeric_limits<float>::quiet_NaN());
+  const float after_nan = control.cell_size();
+  control.set_cell_size(std::numeric_limits<float>::infinity());
+  const float largest = control.cell_size();
+  const gfx::Size preferred = control.preferred_size();
+  control.set_cell_size(10);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(after_nan, 8);
+  EXPECT_EQ(largest, 1024);
+  EXPECT_TRUE(std::isfinite(preferred.w) && std::isfinite(preferred.h));
+  EXPECT_EQ(control.cell_size(), 10);
+  EXPECT_EQ(made.cell_size(), 6);
 }
 
 TEST(ColorControlTest, ALayoutOutsideTheEnumerationIsRefused) {
