@@ -283,12 +283,16 @@ class LIBNGUI_EXPORT TextView : public View {
   /// the last line its end.
   void go_to_line(std::int32_t index);
 
-  /// Copies the selection to \a clipboard and deletes it.
+  /// Copies the selection to \a clipboard and deletes it. Without a
+  /// selection nothing happens: the clipboard keeps its content and the step
+  /// undo() would take back stays. (NewGUI: Haiku empties the clipboard.)
   /// \param clipboard The clipboard; not nullptr, which is a programming error
   /// (ADR-138): asserted, and in a release build nothing happens. Nothing
   /// happens either if the view is not editable.
   virtual void cut(Clipboard* clipboard);
-  /// Puts the selection on \a clipboard as "text/plain".
+  /// Puts the selection on \a clipboard as "text/plain". Without a selection
+  /// nothing happens: the clipboard keeps its content. (NewGUI: Haiku empties
+  /// it.)
   /// \param clipboard The clipboard; not nullptr, which is a programming error
   /// (ADR-138): asserted, and in a release build nothing happens. A stylable
   /// view adds the runs.
@@ -300,7 +304,8 @@ class LIBNGUI_EXPORT TextView : public View {
   /// happens either if the view is not editable or the text would exceed
   /// max_bytes().
   virtual void paste(Clipboard* clipboard);
-  /// Deletes the selection, to be undone as such.
+  /// Deletes the selection, to be undone as such; nothing happens without
+  /// one.
   void clear();
   /// Whether \a clipboard has text to paste here.
   /// \param clipboard The clipboard; may be nullptr.

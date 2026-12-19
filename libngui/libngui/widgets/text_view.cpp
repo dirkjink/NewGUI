@@ -1341,6 +1341,12 @@ void TextView::cut(Clipboard* clipboard) {
     return;
   }
 
+  // NewGUI: nothing to cut changes nothing (Haiku emptied the clipboard and
+  // replaced the step undo() would take back)
+  if (sel_start_ == sel_end_) {
+    return;
+  }
+
   if (undo_) {
     undo_ = std::make_shared<CutUndoBuffer>(this);
   }
@@ -1352,6 +1358,12 @@ void TextView::cut(Clipboard* clipboard) {
 void TextView::copy(Clipboard* clipboard) {
   assert(clipboard != nullptr && "TextView::copy(nullptr)");
   if (clipboard == nullptr) {
+    return;
+  }
+
+  // NewGUI: nothing to copy leaves the clipboard as it is (Haiku emptied
+  // it: Command+C at a bare caret lost what the user had copied)
+  if (sel_start_ == sel_end_) {
     return;
   }
 
@@ -1532,6 +1544,12 @@ void TextView::paste_text(const Message& clip, std::string_view pasted) {
 }
 
 void TextView::clear() {
+  // NewGUI: nothing to delete is no step to undo either (Haiku replaced the
+  // recorded one)
+  if (sel_start_ == sel_end_) {
+    return;
+  }
+
   if (undo_) {
     undo_ = std::make_shared<ClearUndoBuffer>(this);
   }

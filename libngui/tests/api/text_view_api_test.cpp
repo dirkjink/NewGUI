@@ -1470,6 +1470,49 @@ TEST(TextViewApiTest, ACutIsRedoneOnlyWithAClipboard) {
 #endif
 }
 
+TEST(TextViewApiTest, CopyAndCutWithoutASelectionChangeNothing) {
+  // What is tested: A clipboard of the test's own holding "keep"; a text
+  //   view with "abcdef" whose "ab" was clear()ed (a step to undo), the
+  //   caret at 2 and nothing selected: copy(), cut() and clear(); then
+  //   undo().
+  // Success criteria: The clipboard still holds "keep", the text stays
+  //   "cdef", the recorded step is still the clear, and undo() brings "ab"
+  //   back.
+  // Why it matters: Copy without a selection emptied the clipboard, so
+  //   Command+C at a bare caret lost what the user had copied; cut() and
+  //   clear() of nothing replaced the step undo() would have taken back.
+  //
+  // Given
+  const FixedText fixed;
+  Clipboard clipboard("text-view-api-empty-selection");
+  widgets::TextView other({0, 0, 200, 100}, "other", {0, 0, 200, 100});
+  other.set_text("keep");
+  other.select_all();
+  other.copy(&clipboard);
+  widgets::TextView view({0, 0, 200, 100}, "view", {0, 0, 200, 100});
+  view.set_text("abcdef");
+  view.select(0, 2);
+  view.clear();
+  view.select(2, 2);
+
+  // When
+  view.copy(&clipboard);
+  const std::string after_copy = clipboard_text(clipboard);
+  view.cut(&clipboard);
+  const std::string after_cut = clipboard_text(clipboard);
+  view.clear();
+  const std::string text(view.text());
+  const widgets::UndoState state = view.undo_state(nullptr);
+  view.undo(&clipboard);
+
+  // Then
+  EXPECT_EQ(after_copy, "keep");
+  EXPECT_EQ(after_cut, "keep");
+  EXPECT_EQ(text, "cdef");
+  EXPECT_EQ(state, widgets::UndoState::clear);
+  EXPECT_EQ(view.text(), "abcdef");
+}
+
 // A text view whose delete_text() hook replaces the whole text once after
 // replace_on_next_deletion(): an application that answers a deletion with
 // set_text().
