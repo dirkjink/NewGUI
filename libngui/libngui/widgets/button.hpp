@@ -190,8 +190,11 @@ class LIBNGUI_EXPORT Button : public Control {
   gfx::Size validate_preferred_size();
   [[nodiscard]] gfx::Rect pop_up_rect() const;
 
-  [[nodiscard]] bool has_flag(std::uint32_t flag) const;
-  bool set_flag(std::uint32_t flag, bool set);
+  // The bits of flags_, defined with the functions that use them.
+  enum class Flag : std::uint32_t;
+
+  [[nodiscard]] bool has_flag(Flag flag) const;
+  bool set_flag(Flag flag, bool set);
 
   gfx::Size preferred_size_ = {-1, -1};
   // the height the frame constructor was given
