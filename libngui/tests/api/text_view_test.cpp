@@ -1196,6 +1196,35 @@ TEST(TextViewTest, AReversedRangeDeletesNothing) {
   EXPECT_EQ(end, 5);
 }
 
+TEST(TextViewTest, TheTextMayBeSetFromItself) {
+  // What is tested: Text views with "A" and with "hello world":
+  // set_text() with the view text() gave, and with the last five bytes of
+  // it.
+  // Success criteria: The first still holds "A", the second "world".
+  // Why it matters: Finding 15 of the defect analysis of 2026-12-19:
+  // set_text() deleted the old text and then inserted the caller's view,
+  // which pointed into it (a zero byte instead of "A"); text() is valid
+  // until the text changes, so it is a valid argument of the call that
+  // changes it.
+  //
+  // Given
+  test::FixedTextSystem fixed;
+  text::TextSystem::set_default(&fixed);
+  widgets::TextView same({0, 0, 200, 50}, "same", {0, 0, 200, 50});
+  same.set_text("A");
+  widgets::TextView part({0, 0, 200, 50}, "part", {0, 0, 200, 50});
+  part.set_text("hello world");
+
+  // When
+  same.set_text(same.text());
+  part.set_text(part.text().substr(6));
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(same.text(), "A");
+  EXPECT_EQ(part.text(), "world");
+}
+
 TEST(TextViewTest, TypingIsUndoneInAViewThatCannotSelect) {
   // What is tested: A text view with "abc" and the caret at its end, made
   // not selectable (make_selectable(false)) but still editable: "xy"
