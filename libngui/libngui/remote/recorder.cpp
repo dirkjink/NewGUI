@@ -44,20 +44,20 @@ namespace ngui::remote::details {
 
 namespace {
 
+// The recorder of a running recording.
+//
+// Thread-safety: lock guards file and error, which the windows' threads
+// write through write() and stop_recorder() closes. The other members are
+// const: they are fixed when the recorder is made, before another thread
+// can reach it, and are read without the lock on every thread.
 struct Recorder {
-  std::mutex lock;
-  std::FILE* file = nullptr;
-  std::string path;
-  std::optional<Error> error;
-  // the first that writing met; nothing is written
-  // after it
-  Clock::Time begin{};
-  std::vector<std::uint64_t> start_serials;
-  // the windows of the start, numbered 0 to n - 1
-  std::uint64_t first_new_serial = 0;
-  // the serial of window n
-
-  Recorder() = default;
+  Recorder(std::FILE* opened, std::string name, Clock::Time start,
+           std::vector<std::uint64_t> serials, std::uint64_t next_serial)
+      : file(opened),
+        path(std::move(name)),
+        begin(start),
+        start_serials(std::move(serials)),
+        first_new_serial(next_serial) {}
   ~Recorder() {
     if (file != nullptr) {
       // a C stream: closed where it ends
@@ -69,6 +69,21 @@ struct Recorder {
   Recorder& operator=(const Recorder&) = delete;
   Recorder(Recorder&&) = delete;
   Recorder& operator=(Recorder&&) = delete;
+
+  std::mutex lock;
+  // guarded by lock: the open file, nullptr once the recording has stopped
+  std::FILE* file;
+  // guarded by lock: the first error that writing met; nothing is written
+  // after it
+  std::optional<Error> error;
+  // the file's name, for the messages of errors
+  const std::string path;
+  // when the recording began, by Clock::get_default()
+  const Clock::Time begin;
+  // the serials of the windows of the start, which are numbered 0 to n - 1
+  const std::vector<std::uint64_t> start_serials;
+  // the serial of window n, the first one made after the start
+  const std::uint64_t first_new_serial;
 };
 
 // The running recorder. Not std::atomic<std::shared_ptr>: libc++ (Xcode's)
@@ -163,16 +178,31 @@ std::expected<void, Error> start_recorder(const std::filesystem::path& path,
   if (current_recorder() != nullptr) {
     return failure(ErrorCode::invalid_argument, "a recording is running");
   }
-  auto recorder = std::make_shared<Recorder>();
-  recorder->path = ngui::details::utf8_from_path(path);
-  recorder->file = open_private(path, false);
-  if (recorder->file == nullptr) {
+  // the windows as they are now: the recorder numbers them from these
+  // serials, and it cannot change them once it is made
+  const std::vector<ngui::details::WindowEntry> windows =
+      ngui::details::window_entries();
+  std::vector<std::uint64_t> serials;
+  serials.reserve(windows.size());
+  for (const ngui::details::WindowEntry& window : windows) {
+    serials.push_back(window.serial);
+  }
+  const std::uint64_t first_new_serial = ngui::details::next_window_serial();
+  const Clock::Time begin = Clock::get_default().now();
+
+  std::string name = ngui::details::utf8_from_path(path);
+  std::FILE* file = open_private(path, false);
+  if (file == nullptr) {
     const int error = errno;
     return failure(
         ErrorCode::io_error,
-        "cannot write " + recorder->path + ": " +
+        "cannot write " + name + ": " +
             std::error_code(error, std::generic_category()).message());
   }
+  // owns the file from here on; no other thread has the recorder before it
+  // is the running one below, so its file needs no lock yet
+  const auto recorder = std::make_shared<Recorder>(
+      file, std::move(name), begin, std::move(serials), first_new_serial);
   const auto frame = encode_frame(start_message(start));
   if (!frame.has_value()) {
     return std::unexpected(frame.error());
@@ -182,14 +212,6 @@ std::expected<void, Error> start_recorder(const std::filesystem::path& path,
       std::fflush(recorder->file) != 0) {
     return failure(ErrorCode::io_error, "cannot write " + recorder->path);
   }
-
-  const std::vector<ngui::details::WindowEntry> windows =
-      ngui::details::window_entries();
-  for (const ngui::details::WindowEntry& window : windows) {
-    recorder->start_serials.push_back(window.serial);
-  }
-  recorder->first_new_serial = ngui::details::next_window_serial();
-  recorder->begin = Clock::get_default().now();
   {
     const std::scoped_lock lock(recorder_lock());
     if (running_recorder() != nullptr) {
