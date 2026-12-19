@@ -30,6 +30,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <span>
@@ -211,7 +212,10 @@ std::expected<void, Error> ChannelControl::invoke_channel(
   Message invoke_message(*message);
   (void)invoke_message.add_int32("be:current_channel", current_channel_);
 
-  if (channel_count < 0 || from_channel + channel_count > count_channels()) {
+  // against what is left from the channel on: the sum of channel and count
+  // overflows for a huge count (finding 10 of the defect analysis of
+  // 2026-12-19)
+  if (channel_count < 0 || channel_count > count_channels() - from_channel) {
     channel_count = count_channels() - from_channel;
   }
 
@@ -281,6 +285,13 @@ std::expected<void, Error> ChannelControl::set_channel_count(
   channel_values_.resize(size, 0);
   if (current_channel_ >= count) {
     current_channel_ = std::max(count - 1, 0);
+    // NewGUI: the control's value is the current channel's, also when the
+    // one that was current went (finding 11 of the defect analysis of
+    // 2026-12-19); without channels it stays
+    if (count > 0) {
+      Control::set_value(
+          channel_values_[static_cast<std::size_t>(current_channel_)]);
+    }
   }
 
   return {};
@@ -363,11 +374,11 @@ std::expected<void, Error> ChannelControl::set_range_for(
     return failure(ErrorCode::out_of_range, "no such channel");
   }
 
-  std::int32_t channel_count =
-      static_cast<std::int32_t>(std::min(minima.size(), maxima.size()));
-  if (from_channel + channel_count > count_channels()) {
-    channel_count = count_channels() - from_channel;
-  }
+  // at most what is left from the channel on, compared as sizes: neither
+  // a sum nor a cast of a large span overflows
+  const auto channel_count = static_cast<std::int32_t>(
+      std::min({minima.size(), maxima.size(),
+                static_cast<std::size_t>(count_channels() - from_channel)}));
 
   // NewGUI: all or nothing (ADR-138); Haiku changed the channels before
   // the first inverted pair
@@ -403,11 +414,11 @@ std::expected<void, Error> ChannelControl::range_for(
     return failure(ErrorCode::out_of_range, "no such channel");
   }
 
-  std::int32_t channel_count =
-      static_cast<std::int32_t>(std::min(minima.size(), maxima.size()));
-  if (from_channel + channel_count > count_channels()) {
-    channel_count = count_channels() - from_channel;
-  }
+  // at most what is left from the channel on, compared as sizes: neither
+  // a sum nor a cast of a large span overflows
+  const auto channel_count = static_cast<std::int32_t>(
+      std::min({minima.size(), maxima.size(),
+                static_cast<std::size_t>(count_channels() - from_channel)}));
 
   for (std::int32_t i = 0; i < channel_count; i++) {
     const auto at = static_cast<std::size_t>(i);
@@ -486,8 +497,11 @@ void ChannelControl::set_limit_labels_for(std::int32_t from_channel,
                                           std::int32_t channel_count,
                                           std::string_view min_label,
                                           std::string_view max_label) {
-  for (std::int32_t i = from_channel; i < from_channel + channel_count; i++) {
-    set_limit_labels_for(i, min_label, max_label);
+  // in 64 bits: the end may lie beyond int32
+  const std::int64_t end = std::int64_t{from_channel} + channel_count;
+  for (std::int64_t i = from_channel;
+       i < end && i <= std::numeric_limits<std::int32_t>::max(); i++) {
+    set_limit_labels_for(static_cast<std::int32_t>(i), min_label, max_label);
   }
 }
 
@@ -519,11 +533,14 @@ std::span<const std::int32_t> ChannelControl::value_list() const {
 
 std::expected<void, Error> ChannelControl::stuff_values(
     std::int32_t from_channel, std::span<const std::int32_t> values) {
-  const auto channel_count = static_cast<std::int32_t>(values.size());
+  // the values against what is left from the channel on, as sizes: neither
+  // a sum nor a cast of a large span overflows
   if (from_channel < 0 || from_channel > count_channels() ||
-      from_channel + channel_count > count_channels()) {
+      values.size() >
+          static_cast<std::size_t>(count_channels() - from_channel)) {
     return failure(ErrorCode::out_of_range, "no such channel");
   }
+  const auto channel_count = static_cast<std::int32_t>(values.size());
 
   for (std::int32_t i = 0; i < channel_count; i++) {
     // NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a valid index in int
