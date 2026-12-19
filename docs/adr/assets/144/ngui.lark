@@ -1,0 +1,50 @@
+// Copyright 2026, The NewGUI Authors. All rights reserved.
+// Distributed under the terms of the MIT License.
+// SPDX-License-Identifier: MIT
+//
+// Mechanical transcription of the EBNF in ADR-144 for verification with lark (LALR(1)).
+// Priorities emulate the "longest match, keyword wins" tokenization rule of the ADR.
+
+start: FILE_COMMENT* using_decl+ file_option* component+
+using_decl: "using" IDENT INTEGER ";"
+file_option: "namespace" qualified_name ";"
+           | "translation_context" STRING ";"
+qualified_name: name_part ("::" name_part)*
+?name_part: IDENT | TYPE_IDENT
+
+component: DOC_COMMENT* "component" TYPE_IDENT ":" TYPE_IDENT body
+object: DOC_COMMENT* TYPE_IDENT IDENT? body
+body: "{" member* "}"
+?member: property | layout_block | object
+property: IDENT ":" value ";"
+layout_block: "layout" "{" property* "}"
+
+?value: literal | translated | symbols | call | array
+literal: STRING | INTEGER | FLOAT | DIMENSION | FOURCC | TRUE | FALSE
+translated: TR "(" STRING ")"
+          | TRC "(" STRING "," STRING ")"
+symbols: IDENT ("|" IDENT)*
+call: IDENT "(" [value ("," value)* [","]] ")"
+array: "[" [value ("," value)* [","]] "]"
+
+TRUE: "true"
+FALSE: "false"
+TR: "_"
+TRC.3: "C_"
+
+IDENT: /[a-z_][a-z0-9_]*/
+TYPE_IDENT: /[A-Z][A-Za-z0-9]*/
+STRING: /"([^"\\\n]|\\(["\\nt]|u\{[0-9A-Fa-f]+\}))*"/
+DIMENSION.4: /-?(0|[1-9][0-9]*)(\.[0-9]+)?px/
+FLOAT.3: /-?(0|[1-9][0-9]*)\.[0-9]+/
+INTEGER.2: /-?(0|[1-9][0-9]*)/
+FOURCC: /'(?:(?![\\'])[ -~]){4}'/
+
+DOC_COMMENT.2: /\/\/\/(?!\/)[^\n]*/
+FILE_COMMENT.2: /\/\/![^\n]*/
+LINE_COMMENT: /\/\/[^\n]*/
+BLOCK_COMMENT: /\/\*([^*]|\*+[^*\/])*\*+\//
+%import common.WS
+%ignore WS
+%ignore LINE_COMMENT
+%ignore BLOCK_COMMENT
