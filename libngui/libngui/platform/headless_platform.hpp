@@ -260,20 +260,24 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   HeadlessWindow(std::shared_ptr<Shared> shared,
                  const extension::WindowSpec& spec, float scale);
 
-  std::shared_ptr<Shared> shared_;
+  // What the windows share with their platform. Its lock is taken before
+  // lock_, never while lock_ is held (Shared in headless_platform.cpp).
+  const std::shared_ptr<Shared> shared_;
+  // Guards every member below that is not const; the const ones are fixed
+  // when the window is made and read without a lock.
   mutable std::mutex lock_;
   std::string title_;
   gfx::Rect frame_;
-  float scale_;
+  const float scale_;
   gfx::Size min_size_ = {0, 0};
   gfx::Size max_size_ = {0, 0};
   Messenger target_;
-  extension::PlatformWindow* parent_;
-  bool popup_;
+  extension::PlatformWindow* const parent_;
+  const bool popup_;
   bool shown_ = false;
   bool minimized_ = false;
   bool decorated_ = true;
-  bool transparent_ = false;
+  const bool transparent_ = false;
   bool on_top_ = false;
   std::shared_ptr<const PresentedFrame> last_frame_;
   std::size_t frames_ = 0;
@@ -474,8 +478,12 @@ class LIBNGUI_EXPORT HeadlessPlatform final : public extension::Platform {
  private:
   friend class HeadlessWindow;
 
-  Options options_;
-  std::shared_ptr<HeadlessWindow::Shared> shared_;
+  // As the constructor got them. What changes later (the screen, the color
+  // scheme, the accent color) lives in shared_, under its lock; from here
+  // only what nothing changes is read, without a lock.
+  const Options options_;
+  // What the platform shares with its windows, which may outlive it.
+  const std::shared_ptr<HeadlessWindow::Shared> shared_;
 };
 
 }  // namespace ngui::platform
