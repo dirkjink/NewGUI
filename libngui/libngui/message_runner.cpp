@@ -56,29 +56,42 @@ struct MessageRunner::State {
   // must not start a second chain when it runs.
   static void schedule_next(const std::shared_ptr<State>& state,
                             Clock::Time from) {
-    // A due time beyond the clock's range is its end, which never comes.
-    const Clock::Time due = from > Clock::Time::zero() &&
-                                    state->interval > Clock::Time::max() - from
-                                ? Clock::Time::max()
-                                : from + state->interval;
+    // A due time beyond the clock's range cannot be told. The action waits
+    // at the end of the range instead, which never comes on the system
+    // clock, and is marked: a clock that does get there (a ManualClock that
+    // a test starts near the end) must not take it for a message that is
+    // due, which would be due again at once, without end.
+    const bool never = from > Clock::Time::zero() &&
+                       state->interval > Clock::Time::max() - from;
+    const Clock::Time due = never ? Clock::Time::max() : from + state->interval;
     const std::uint64_t generation = ++state->generation;
     if (state->detached) {
-      state->timer = state->clock.schedule(
-          due, [state, due, generation] { fire(state, due, generation); });
+      state->timer =
+          state->clock.schedule(due, [state, due, generation, never] {
+            fire(state, due, generation, never);
+          });
       return;
     }
     const std::weak_ptr<State> weak = state;
-    state->timer = state->clock.schedule(due, [weak, due, generation] {
+    state->timer = state->clock.schedule(due, [weak, due, generation, never] {
       if (const std::shared_ptr<State> alive = weak.lock()) {
-        fire(alive, due, generation);
+        fire(alive, due, generation, never);
       }
     });
   }
 
+  // \a never: the action stands for a due time beyond the clock's range
+  // (schedule_next()).
   static void fire(const std::shared_ptr<State>& state, Clock::Time due,
-                   std::uint64_t generation) {
+                   std::uint64_t generation, bool never) {
     const std::scoped_lock guard(state->lock);
     if (generation != state->generation || state->count == 0) {
+      return;
+    }
+    // the clock is at its end: the runner rests with the messages it still
+    // has to send, none of which can come
+    if (never) {
+      state->timer = 0;
       return;
     }
     const bool sent =
