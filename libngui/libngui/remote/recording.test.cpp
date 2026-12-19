@@ -12,6 +12,7 @@
 #include <libngui/application.hpp>
 #include <libngui/clock.hpp>
 #include <libngui/error.hpp>
+#include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/looper.hpp>
@@ -1149,6 +1150,56 @@ TEST(RecordingTest, AnEventTooLargeToRecordIsReported) {
   EXPECT_EQ(stopped.error().code, ErrorCode::io_error);
   ASSERT_TRUE(loaded.has_value()) << loaded.error().message;
   EXPECT_TRUE(loaded->events.empty());
+}
+
+TEST(RecordingTest, AWindowsFirstEventsAreItsFrameAndScale) {
+  // What is tested: A recording begun while a window of the start has not
+  // yet handled the recorder's request for its state (the window does not
+  // run): the window records a mouse press, as it does for an event that
+  // was waiting in its queue before the request, and then its state, as it
+  // does for the request.
+  // Success criteria: The recording holds three events of window 0, in this
+  // order: msg_window_moved with the window's position, msg_window_resized
+  // with its size and scale, then the press. The state is there once.
+  // Why it matters: A replay places and sizes a window by its first events
+  // and gives it the input after them (recording.hpp). The state was
+  // recorded when the window got to the request, behind the input that was
+  // queued already, so a replay gave that input to a window of another
+  // frame.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  const TestEnvironment environment;
+  const std::filesystem::path file = temporary_file("ngui-recording-first");
+  Application app("application/x-vnd.ngui-recording-first");
+  Window window({40, 60, 240, 160}, "First", WindowLook::titled);
+  ASSERT_TRUE(app.start_recording(file).has_value());
+
+  // When
+  remote::details::record_platform_event(window, nullptr,
+                                         Message(msg_mouse_down));
+  remote::details::record_window_state(window, window.frame(), 1);
+  const auto stopped = app.stop_recording();
+  const auto loaded = remote::Recording::load(file);
+  std::error_code ignored;
+  std::filesystem::remove(file, ignored);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_TRUE(stopped.has_value());
+  ASSERT_TRUE(loaded.has_value()) << loaded.error().message;
+  ASSERT_EQ(loaded->events.size(), 3U);
+  EXPECT_EQ(loaded->events[0].window, 0);
+  EXPECT_EQ(loaded->events[0].message.what, msg_window_moved);
+  EXPECT_EQ(loaded->events[0].message.get_point("where", {0, 0}),
+            (gfx::Point{40, 60}));
+  EXPECT_EQ(loaded->events[1].window, 0);
+  EXPECT_EQ(loaded->events[1].message.what, msg_window_resized);
+  EXPECT_EQ(loaded->events[1].message.get_float("width", 0), 200);
+  EXPECT_EQ(loaded->events[1].message.get_float("height", 0), 100);
+  EXPECT_EQ(loaded->events[2].window, 0);
+  EXPECT_EQ(loaded->events[2].message.what, msg_mouse_down);
 }
 
 TEST(RecordingTest, TheTimesOfARecordingNeverGoBack) {

@@ -46,14 +46,16 @@ namespace {
 
 // The recorder of a running recording.
 //
-// Thread-safety: lock guards file and error, which the windows' threads
-// write through write() and stop_recorder() closes. The other members are
-// const: they are fixed when the recorder is made, before another thread
-// can reach it, and are read without the lock on every thread.
+// Thread-safety: lock guards file, error and state_told, which the windows'
+// threads use through write() and claim_state() and stop_recorder() closes.
+// The other members are const: they are fixed when the recorder is made,
+// before another thread can reach it, and are read without the lock on
+// every thread.
 struct Recorder {
   Recorder(std::FILE* opened, std::string name, Clock::Time start,
            std::vector<std::uint64_t> serials, std::uint64_t next_serial)
       : file(opened),
+        state_told(serials.size(), false),
         path(std::move(name)),
         begin(start),
         start_serials(std::move(serials)),
@@ -76,6 +78,9 @@ struct Recorder {
   // guarded by lock: the first error that writing met; nothing is written
   // after it
   std::optional<Error> error;
+  // guarded by lock: for each window of the start, whether its frame and
+  // scale are recorded (claim_state())
+  std::vector<bool> state_told;
   // the file's name, for the messages of errors
   const std::string path;
   // when the recording began, by Clock::get_default()
@@ -156,6 +161,39 @@ void write(Recorder& recorder, RecordedEvent event) {
         .message = "cannot write " + recorder.path + ": " +
                    std::error_code(errno, std::generic_category()).message()};
   }
+}
+
+// Whether the caller is the one to record the state of the window \a number
+// of the start: true once for each of them. The state is the first that the
+// recording holds of a window (recording.hpp). It is recorded when the
+// window gets to the recorder's request, or before the first event that the
+// window records, whichever comes first: an event that waited in the
+// window's queue when the recording began comes before the request.
+bool claim_state(Recorder& recorder, std::int32_t number) {
+  const std::scoped_lock lock(recorder.lock);
+  const auto index = static_cast<std::size_t>(number);
+  if (number < 0 || index >= recorder.state_told.size() ||
+      recorder.state_told[index]) {
+    return false;
+  }
+  recorder.state_told[index] = true;
+  return true;
+}
+
+// Writes the frame and scale of the window \a number as its events
+// msg_window_moved and msg_window_resized.
+void write_state(Recorder& recorder, std::int32_t number,
+                 const gfx::Rect& frame, float scale) {
+  RecordedEvent event;
+  event.window = number;
+  event.message = Message(msg_window_moved);
+  (void)event.message.add_point("where", {frame.x0, frame.y0});
+  write(recorder, event);
+  event.message = Message(msg_window_resized);
+  (void)event.message.add_float("width", frame.width());
+  (void)event.message.add_float("height", frame.height());
+  (void)event.message.add_float("be:scale", scale);
+  write(recorder, event);
 }
 
 // \a text with each character a bullet, its control characters (keys that
@@ -298,6 +336,12 @@ void record_platform_event(Looper& looper, const Handler* target,
     if (event.window < 0) {
       return;
     }
+    // its frame and scale first, if the request for them is still behind
+    // this event in the window's queue
+    if (claim_state(*recorder, event.window)) {
+      write_state(*recorder, event.window, window->frame(),
+                  ngui::details::WindowAccess::scale(*window));
+    }
     event.popup = ngui::details::WindowAccess::popup_index(*window, target);
     event.masked = is_typing(message.what) &&
                    ngui::details::WindowAccess::masks_input(*window);
@@ -311,20 +355,13 @@ void record_window_state(Window& window, const gfx::Rect& frame, float scale) {
   if (recorder == nullptr) {
     return;
   }
-  RecordedEvent event;
-  event.window =
+  const std::int32_t number =
       window_number(*recorder, ngui::details::WindowAccess::serial(window));
-  if (event.window < 0) {
+  // told already before an event that came first
+  if (number < 0 || !claim_state(*recorder, number)) {
     return;
   }
-  event.message = Message(msg_window_moved);
-  (void)event.message.add_point("where", {frame.x0, frame.y0});
-  write(*recorder, event);
-  event.message = Message(msg_window_resized);
-  (void)event.message.add_float("width", frame.width());
-  (void)event.message.add_float("height", frame.height());
-  (void)event.message.add_float("be:scale", scale);
-  write(*recorder, event);
+  write_state(*recorder, number, frame, scale);
 }
 
 bool is_typing(std::uint32_t what) {

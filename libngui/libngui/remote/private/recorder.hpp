@@ -48,11 +48,15 @@ inline constexpr std::int32_t recording_format = 1;
 bool is_recording();
 
 // Records the platform's event \a message, which \a looper dispatches to
-// \a target, on the looper's thread.
+// \a target, on the looper's thread. Before the first event of a window of
+// the start comes its frame and scale, if record_window_state() has not
+// recorded them yet.
 void record_platform_event(Looper& looper, const Handler* target,
                            const Message& message);
 // Records the frame and scale of \a window as its events msg_window_moved and
-// msg_window_resized, on its thread.
+// msg_window_resized, on its thread: once for each window of the start, as
+// the first that the recording holds of it. A second call for the window
+// records nothing, nor does one for a window made since the start.
 void record_window_state(Window& window, const gfx::Rect& frame, float scale);
 
 // \a event with what it types masked (rule T5). A key: each character of

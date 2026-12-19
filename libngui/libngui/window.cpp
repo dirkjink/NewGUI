@@ -3973,6 +3973,10 @@ std::uint64_t details::WindowAccess::serial(const Window& window) {
   return window.serial_;
 }
 
+float details::WindowAccess::scale(const Window& window) {
+  return window.scale_;
+}
+
 std::int32_t details::WindowAccess::popup_index(const Window& window,
                                                 const Handler* handler) {
   for (std::size_t i = 0; i < window.popups_.size(); i++) {

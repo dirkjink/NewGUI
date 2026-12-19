@@ -49,6 +49,8 @@ namespace ngui::details {
 // What Record & Replay needs of a window, on its thread.
 struct WindowAccess {
   static std::uint64_t serial(const Window& window);
+  // The scale of the window's surface (the "be:scale" of msg_window_resized).
+  static float scale(const Window& window);
   // The index of \a handler among the window's open popups, -1 if it is
   // none of them.
   static std::int32_t popup_index(const Window& window, const Handler* handler);
