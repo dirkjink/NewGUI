@@ -1309,8 +1309,8 @@ class LIBNGUI_EXPORT Message {
   /// \param name The field's name.
   /// \param default_value Returned if field \a name has no pointer item 0.
   /// \return Item 0 of field \a name, or \a default_value.
-  const void* get_pointer(std::string_view name,
-                          const void* default_value) const;
+  [[nodiscard]] const void* get_pointer(std::string_view name,
+                                        const void* default_value) const;
   /// Replaces item 0 of field \a name.
   /// \param name The field's name.
   /// \param value The new pointer.
