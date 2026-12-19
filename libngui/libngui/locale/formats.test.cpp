@@ -8,6 +8,7 @@
 #include <libngui/locale/date_format.hpp>
 #include <libngui/locale/number_format.hpp>
 #include <libngui/locale/private/number_grouping.hpp>
+#include <libngui/private/utf8_text.hpp>
 
 #include <gtest/gtest.h>
 
@@ -15,9 +16,18 @@
 #include <climits>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <ctime>
 #include <limits>
+#include <optional>
 #include <string>
+#include <vector>
+
+#ifndef _WIN32
+#include <langinfo.h>
+#include <locale.h>  // NOLINT(modernize-deprecated-headers): newlocale()
+#include <stdlib.h>  // NOLINT(modernize-deprecated-headers): setenv()
+#endif
 
 namespace {
 
@@ -122,6 +132,74 @@ TEST(FormatsTest, TheLongDateLeavesTheTimeOutCompletely) {
   EXPECT_EQ(dates.format(time, locale::DateFormatStyle::long_form, true),
             "Wed Nov 25 2026");
 }
+
+#ifndef _WIN32
+TEST(FormatsTest, ALocaleInAnotherEncodingStillGivesUtf8) {
+  // What is tested: The user's locale (LC_ALL of the environment) set to a
+  // German or French locale in ISO 8859-1 or ISO 8859-15, whichever the
+  // system has; then, in the user's locale, the long and the short date
+  // of 2026-03-05, the time, the number 1234567.5 and the separators.
+  // Success criteria: Every text is well-formed UTF-8, and the dates and
+  // the number are not empty. Skipped where the system has no such locale
+  // (most have UTF-8 locales only).
+  // Why it matters: The C library writes month names and separators in
+  // the locale's encoding: March is "M\xe4rz" in a German ISO 8859-1
+  // locale, the French group separator the byte 0xa0. These texts go into
+  // labels, to D-Bus and to assistive technology, which take UTF-8 only.
+  //
+  // Given
+  std::string name;
+  for (const char* candidate :
+       {"de_DE.ISO-8859-1", "de_DE.iso88591", "de_DE@euro", "fr_FR.ISO-8859-1",
+        "fr_FR.iso88591", "fr_FR@euro"}) {
+    const locale_t found =
+        newlocale(LC_ALL_MASK, candidate, static_cast<locale_t>(nullptr));
+    if (found == static_cast<locale_t>(nullptr)) {
+      continue;
+    }
+    const std::string codeset = nl_langinfo_l(CODESET, found);
+    freelocale(found);
+    if (codeset != "UTF-8") {
+      name = candidate;
+      break;
+    }
+  }
+  if (name.empty()) {
+    GTEST_SKIP() << "the system has no locale in ISO 8859-1 or ISO 8859-15";
+  }
+  const char* before = std::getenv("LC_ALL");
+  const std::optional<std::string> saved =
+      before != nullptr ? std::optional<std::string>(before) : std::nullopt;
+  ASSERT_EQ(setenv("LC_ALL", name.c_str(), 1), 0);
+  const std::time_t march =
+      system_clock::to_time_t(sys_days{year{2026} / 3 / 5} + hours{21});
+
+  // When
+  const locale::NumberFormat numbers;
+  const std::vector<std::string> texts = {
+      locale::DateFormat().format(march, locale::DateFormatStyle::long_form,
+                                  true),
+      locale::DateFormat().format(march, locale::DateFormatStyle::short_form,
+                                  true),
+      locale::TimeFormat().format(march, locale::TimeFormatStyle::medium, true),
+      numbers.format(1234567.5),
+      numbers.decimal_separator(),
+      numbers.grouping_separator()};
+  if (saved.has_value()) {
+    (void)setenv("LC_ALL", saved->c_str(), 1);
+  } else {
+    (void)unsetenv("LC_ALL");
+  }
+
+  // Then
+  for (const std::string& text : texts) {
+    EXPECT_TRUE(ngui::details::is_well_formed_utf8(text)) << name;
+  }
+  EXPECT_FALSE(texts[0].empty());
+  EXPECT_FALSE(texts[1].empty());
+  EXPECT_FALSE(texts[3].empty());
+}
+#endif
 
 TEST(FormatsTest, DigitsAreGroupedAsCSays) {
   // What is tested: localize_number() with German separators and groups of
