@@ -35,7 +35,7 @@ class Rect {
   Rect(float left, float top, float right, float bottom);
   Rect(Point left_top, Point right_bottom);
   Rect(Point left_top, Size size);
-  Rect(float side);
+  explicit Rect(float side);
   Rect(float width, float height);
 
   void set(float left, float top, float right, float bottom);

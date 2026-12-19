@@ -55,7 +55,7 @@ inline gfx::Point pixel_center(Point point) {
 
 class CompatView {
  public:
-  CompatView(look::DrawContext& context);
+  explicit CompatView(look::DrawContext& context);
   ~CompatView();
 
   CompatView(const CompatView&) = delete;

@@ -26,7 +26,7 @@ namespace ngui::layout::details {
 // can drag, collapsing items that become too small.
 class SplitLayout : public AbstractLayout {
  public:
-  SplitLayout(layout::Orientation orientation, float spacing = 0.0F);
+  explicit SplitLayout(layout::Orientation orientation, float spacing = 0.0F);
   ~SplitLayout() override;
   SplitLayout(const SplitLayout&) = delete;
   SplitLayout& operator=(const SplitLayout&) = delete;
