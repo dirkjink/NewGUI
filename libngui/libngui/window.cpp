@@ -4480,7 +4480,8 @@ std::vector<gfx::Rect> Window::surface_areas() const {
 }
 
 // Rasters the content area, with NewGUI's frame, into the window's surface
-// and presents it; false if there is no surface.
+// and presents it; false if there is no surface, or none any more after the
+// views drew.
 bool Window::draw_main_surface(const gfx::extension::Caps& caps,
                                const text::TextSystem& text) {
   if (surface_ == nullptr && !create_main_surface()) {
@@ -4490,6 +4491,16 @@ bool Window::draw_main_surface(const gfx::extension::Caps& caps,
   const DrawEnvironment environment{
       .caps = caps, .palette = palette_, .text = text, .scale = scale_};
   last_frame_ = with_tracking(root_->record_tree(environment));
+  // The views' draw() may change the window in a way that drops the surface
+  // (a resize, new size limits, zoom(), another look, another backend
+  // before the first frame). As for a popup, this frame ends here; the
+  // next update draws the window as it is then. It is asked for here, since
+  // not every such change asks for one itself.
+  if (surface_ == nullptr) {
+    main_update_wanted_ = true;
+    schedule_update();
+    return false;
+  }
   add_fonts(text);
   frame_count_++;
   const std::vector<gfx::Rect> areas = surface_areas();

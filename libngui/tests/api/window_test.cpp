@@ -1254,6 +1254,58 @@ TEST(WindowTest, AShortcutGoesWithItsTargetView) {
   EXPECT_TRUE(window.has_shortcut('D', Modifier::command));
 }
 
+// A view whose first draw() resizes its window to 300 × 200.
+class ResizesWindowWhenDrawn : public View {
+ public:
+  ResizesWindowWhenDrawn() : View(gfx::Rect{0, 0, 50, 50}, "resizer") {}
+
+  void draw(look::DrawContext& /*context*/) override {
+    draws++;
+    if (draws == 1) {
+      window()->resize_to(300, 200);
+    }
+  }
+
+  int draws = 0;
+};
+
+TEST(WindowTest, ADrawHookMayResizeItsWindow) {
+  // What is tested: A window of 200 × 100 that does not run, with a view
+  // whose first draw() resizes the window to 300 × 200; the frame that is
+  // due, then the one the resize asked for.
+  // Success criteria: The first update ends without a frame and asks for
+  // another one; that one draws the window at 300 × 200, and nothing more
+  // is due.
+  // Why it matters: A resize drops the window's surface. The frame checked
+  // the surface only before the views' draw() and used it afterwards (a
+  // null dereference).
+  //
+  // Given
+  Window window({100, 100, 300, 200}, "Resized");
+  ASSERT_TRUE(window.use_backend(std::make_unique<PixelBackend>()).has_value());
+  window.show();
+  auto* resizer = dynamic_cast<ResizesWindowWhenDrawn*>(
+      window.add_child(std::make_unique<ResizesWindowWhenDrawn>()));
+
+  // When
+  window.update_if_needed();
+  const std::uint64_t frames_while_resized = window.frame_count();
+  const bool another_frame = window.needs_update();
+  window.update_if_needed();
+
+  // Then
+  EXPECT_EQ(resizer->draws, 1);
+  EXPECT_EQ(window.bounds(), (gfx::Rect{0, 0, 300, 200}));
+  EXPECT_EQ(frames_while_resized, 0U);
+  EXPECT_TRUE(another_frame);
+  EXPECT_EQ(window.frame_count(), 1U);
+  EXPECT_FALSE(window.needs_update());
+  ASSERT_NE(window.display_list(), nullptr);
+  EXPECT_EQ(gfx::dump_text(*window.display_list())
+                .rfind("DisplayList bounds=[0 0 300 200]", 0),
+            0U);
+}
+
 TEST(WindowTest, TheFrameKeepsItsValueForOneThatIsNoNumber) {
   // What is tested: A window of 200 × 100 at (100, 100) with a view that
   // follows its size, resized and moved with NaN in one coordinate and in
