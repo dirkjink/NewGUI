@@ -52,6 +52,11 @@ struct Catalog::Data {
 namespace {
 
 constexpr std::uint32_t magic = 0x950412de;
+
+// The largest .mo file load() reads: far above any catalog (those of large
+// programs have a few megabytes). A file beyond it is refused and not read
+// into memory.
+constexpr std::size_t largest_catalog_file = std::size_t{64} * 1024 * 1024;
 constexpr char context_separator = '\x04';
 
 // A 32-bit word of the file at \a offset, in its byte order.
@@ -245,11 +250,14 @@ std::expected<std::shared_ptr<const Catalog>, Error> Catalog::from_data(
 
 std::expected<std::shared_ptr<const Catalog>, Error> Catalog::load(
     const std::filesystem::path& path) {
-  // read_file(): a file that opens but cannot be read (a directory) is an
-  // error here, not an exception of the file buffer
-  const std::optional<std::vector<char>> bytes = ngui::details::read_file(path);
+  // read_file(): what is no regular file (a directory, a device) is an
+  // error here, not an exception of the file buffer; so is a file beyond
+  // the limit
+  const std::optional<std::vector<char>> bytes =
+      ngui::details::read_file(path, largest_catalog_file);
   if (!bytes.has_value()) {
-    return failure(ErrorCode::io_error, "the catalog cannot be read");
+    return failure(ErrorCode::io_error,
+                   "the catalog is no readable file or larger than 64 MiB");
   }
   return from_data(std::as_bytes(std::span(*bytes)));
 }

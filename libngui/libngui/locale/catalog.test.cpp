@@ -30,6 +30,10 @@
 #include <utility>
 #include <vector>
 
+#ifndef _WIN32
+#include <sys/stat.h>
+#endif
+
 // The context of this file's texts, for LIBNGUI_TRANSLATE().
 constexpr const char* translation_context = "CatalogTest";
 
@@ -303,6 +307,52 @@ TEST(CatalogTest, BrokenFilesAreRejected) {
       locale::Catalog::load(std::filesystem::temp_directory_path());
   ASSERT_FALSE(directory.has_value());
   EXPECT_EQ(directory.error().code, ErrorCode::io_error);
+}
+
+TEST(CatalogTest, LoadReadsRegularFilesOfACatalogsSizeOnly) {
+  // What is tested: load() of a file of 64 MiB and one byte (all zero, made
+  // by resizing an empty file) and, where they exist (not on Windows), of
+  // the device /dev/zero and of a FIFO nobody writes to.
+  // Success criteria: io_error for each, and each call returns: the file
+  // too large is not taken for a broken catalog (bad_data), the device is
+  // not read without end and the FIFO is not waited for.
+  // Why it matters: The path of a catalog comes from the environment
+  // (LocaleRoster's search path) or from the application. A device opens
+  // like a file and never ends, so reading it whole takes all memory; a
+  // FIFO blocks the thread until someone writes to it.
+  //
+  // Given
+  const std::filesystem::path directory =
+      std::filesystem::temp_directory_path() /
+      ("ngui-catalog-size-" +
+       std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
+  std::filesystem::create_directories(directory);
+  const std::filesystem::path large = directory / "large.mo";
+  {
+    const std::ofstream out(large, std::ios::binary);
+  }
+  std::filesystem::resize_file(large, (std::uintmax_t{64} * 1024 * 1024) + 1);
+
+  // When
+  const auto too_large = locale::Catalog::load(large);
+#ifndef _WIN32
+  const std::filesystem::path fifo = directory / "fifo.mo";
+  ASSERT_EQ(::mkfifo(fifo.c_str(), 0600), 0);
+  const auto endless = locale::Catalog::load("/dev/zero");
+  const auto unwritten = locale::Catalog::load(fifo);
+#endif
+  std::error_code ignored;
+  std::filesystem::remove_all(directory, ignored);
+
+  // Then
+  ASSERT_FALSE(too_large.has_value());
+  EXPECT_EQ(too_large.error().code, ErrorCode::io_error);
+#ifndef _WIN32
+  ASSERT_FALSE(endless.has_value());
+  EXPECT_EQ(endless.error().code, ErrorCode::io_error);
+  ASSERT_FALSE(unwritten.has_value());
+  EXPECT_EQ(unwritten.error().code, ErrorCode::io_error);
+#endif
 }
 
 // The little-endian word at \a at of \a file.

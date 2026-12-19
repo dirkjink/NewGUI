@@ -268,10 +268,17 @@ std::expected<Recording, Error> Recording::read(
 
 std::expected<Recording, Error> Recording::load(
     const std::filesystem::path& path) {
-  const std::optional<std::vector<char>> chars = ngui::details::read_file(path);
+  // The largest recording file read: days of events (an event takes about
+  // a hundred bytes). A file beyond it is refused and not read into
+  // memory, where its events take as much again.
+  constexpr std::size_t largest_recording_file =
+      std::size_t{1024} * 1024 * 1024;
+  const std::optional<std::vector<char>> chars =
+      ngui::details::read_file(path, largest_recording_file);
   if (!chars.has_value()) {
     return failure(ErrorCode::io_error,
-                   "cannot read " + ngui::details::utf8_from_path(path));
+                   "cannot read " + ngui::details::utf8_from_path(path) +
+                       " (no readable file, or larger than 1 GiB)");
   }
   return read(std::as_bytes(std::span(*chars)));
 }

@@ -802,6 +802,36 @@ TEST(RecordingTest, TypingIsMaskedButNotItsKeys) {
   EXPECT_FALSE(remote::details::is_typing(msg_mouse_down));
 }
 
+#ifndef _WIN32
+TEST(RecordingTest, WhatIsNoRegularFileIsNoRecording) {
+  // What is tested: Recording::load() of the device /dev/zero and of a
+  // FIFO nobody writes to.
+  // Success criteria: io_error for both, and both calls return: the device
+  // is not read without end and the FIFO is not waited for.
+  // Why it matters: The path of a recording comes from the user (the
+  // replay tool's argument, NGUI_RECORD). A device opens like a file and
+  // never ends, so reading it whole takes all memory; a FIFO blocks the
+  // thread until someone writes to it.
+  //
+  // Given
+  const std::filesystem::path fifo = temporary_file("ngui-recording-fifo");
+  std::error_code ignored;
+  std::filesystem::remove(fifo, ignored);
+  ASSERT_EQ(::mkfifo(fifo.c_str(), 0600), 0);
+
+  // When
+  const auto endless = remote::Recording::load("/dev/zero");
+  const auto unwritten = remote::Recording::load(fifo);
+  std::filesystem::remove(fifo, ignored);
+
+  // Then
+  ASSERT_FALSE(endless.has_value());
+  EXPECT_EQ(endless.error().code, ErrorCode::io_error);
+  ASSERT_FALSE(unwritten.has_value());
+  EXPECT_EQ(unwritten.error().code, ErrorCode::io_error);
+}
+#endif
+
 TEST(RecordingTest, TypingWithControlOrOptionIsMaskedToo) {
   // What is tested: An application with the login form records while the
   // driver types into the password field: "p", then "@" with Option held
