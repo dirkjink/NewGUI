@@ -349,15 +349,24 @@ jobs:
   # tool that includes the library's private headers. Without the presets,
   # the vcpkg toolchain, the workspace manifest and its features are passed
   # explicitly (docs/VCPKG.md, rule V1 and *Recipes*).
+  # Static and shared: only an installation of the shared libraries shows
+  # a symbol the export macros miss, a package configuration that names
+  # the wrong files, or a tool whose install RPATH does not find the
+  # library; the jobs "shared" and "shared-msvc" build in-tree.
   standalone:
-    name: Standalone against an installation (gcc-13)
+    name: Standalone against an installation (${{ matrix.linkage }}, gcc-13)
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        linkage: [static, shared]
     env:
       CC: gcc-13
       CXX: g++-13
+      SHARED: ${{ matrix.linkage == 'shared' && 'ON' || 'OFF' }}
       VCPKG_ARGS: --toolchain ${{ github.workspace }}/vcpkg/scripts/buildsystems/vcpkg.cmake -DVCPKG_MANIFEST_DIR=${{ github.workspace }} -DVCPKG_MANIFEST_FEATURES=tests;text;svg
     steps:
       - name: Check out
@@ -375,10 +384,16 @@ jobs:
 
       - name: Build, test and install libngui
         run: |
-          cmake -S libngui -B build/libngui -G Ninja $VCPKG_ARGS -DLIBNGUI_WITH_TEXT=ON -DLIBNGUI_WITH_SVG=ON
+          cmake -S libngui -B build/libngui -G Ninja $VCPKG_ARGS -DLIBNGUI_WITH_TEXT=ON -DLIBNGUI_WITH_SVG=ON \
+            -DBUILD_SHARED_LIBS="$SHARED"
           cmake --build build/libngui
           ctest --test-dir build/libngui --output-on-failure --no-tests=error
           cmake --install build/libngui --prefix "$RUNNER_TEMP/prefix"
+          if [ "$SHARED" = ON ]; then
+            ls "$RUNNER_TEMP"/prefix/lib/libngui.so*
+          else
+            ls "$RUNNER_TEMP"/prefix/lib/libngui.a
+          fi
 
       - name: Test libngui against the installation
         run: |
@@ -396,6 +411,14 @@ jobs:
           done
           "$RUNNER_TEMP/prefix/bin/ngui-hey" --help
           "$RUNNER_TEMP/prefix/bin/ngui-replay" --help
+          # shared: the installed tools load the installed library through
+          # their install RPATH, not one from the build tree
+          if [ "$SHARED" = ON ]; then
+            for tool in ngui-hey ngui-replay; do
+              ldd "$RUNNER_TEMP/prefix/bin/$tool" | tee "$RUNNER_TEMP/ldd.txt"
+              grep -q "libngui\.so.* => $RUNNER_TEMP/prefix/" "$RUNNER_TEMP/ldd.txt"
+            done
+          fi
 
       # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
