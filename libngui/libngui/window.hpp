@@ -630,19 +630,25 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// The window rendered anew into a bitmap (B_RGBA32, specification 19.1,
   /// level a): its current views, after pending layout and drawing (S1), as its
   /// backend draws them in CPU raster at the same scale, bit for bit (S2); also
-  /// hidden. From any thread while it lives (see the Messenger form).
+  /// hidden. From any thread (\ref threads). On the window's thread the future
+  /// is ready at once; for a window that does not run yet that is the calling
+  /// thread, the one that made it. From another thread the call is the
+  /// Messenger form with this window. The window has to live during the call,
+  /// and its thread destroys it when it quits: a thread that cannot rule that
+  /// out uses the Messenger form, which reports a window that is gone.
   /// \param options The area, scale and backend; the defaults give all of the
   /// window at its scale.
   /// \return A future of the bitmap, or of the error of rendering it.
   std::future<std::expected<gfx::Bitmap, Error>> snapshot(
       const SnapshotOptions& options = {});
-  /// snapshot() of the window \a window; not_found if it is gone. On that
-  /// window's own thread the result is ready at once, also in its message
-  /// filters. On the main thread of a running application the call waits for
-  /// the window, doing the platform's work for the main thread meanwhile (the
-  /// window may need it), and the result is ready then. From another window's
-  /// thread, waiting for the future deadlocks if \a window waits for that one
-  /// at the same time.
+  /// snapshot() of the window \a window; not_found if it is gone, or if it
+  /// was not handed to Looper::run() yet (it answers no message then; its
+  /// member form works). Thread-safe. On that window's own thread the result
+  /// is ready at once, also in its message filters. On the main thread of a
+  /// running application the call waits for the window, doing the platform's
+  /// work for the main thread meanwhile (the window may need it), and the
+  /// result is ready then. From another window's thread, waiting for the future
+  /// deadlocks if \a window waits for that one at the same time.
   /// \param window A messenger to the window.
   /// \param options The area, scale and backend; the defaults give all of the
   /// window at its scale.
@@ -651,7 +657,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   static std::future<std::expected<gfx::Bitmap, Error>> snapshot(
       const Messenger& window, const SnapshotOptions& options = {});
   /// The frame shown last, as it is (level b); not_found before the first. From
-  /// any thread while it lives.
+  /// any thread, under the conditions of the member form of snapshot().
   /// \return A future of the bitmap; ErrorCode::not_found before the first
   /// frame.
   std::future<std::expected<gfx::Bitmap, Error>> capture_frame();
@@ -667,7 +673,8 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// current views after pending layout and drawing (S1) on the panel
   /// background, over its bounds or \a options' area, which become the list's
   /// bounds(); drawn for \a options' backend (the window's if empty) at its
-  /// scale. From any thread while it lives.
+  /// scale. From any thread, under the conditions of the member form of
+  /// snapshot().
   /// \param options The area, scale and backend; the defaults give all of the
   /// window at its scale.
   /// \return A future of the list, or of the error of recording it.

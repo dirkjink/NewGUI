@@ -76,7 +76,6 @@
 #include <ranges>
 #include <span>
 #include <string>
-#include <thread>
 #include <utility>
 #include <vector>
 
@@ -4744,9 +4743,13 @@ std::future<std::expected<T, Error>> on_window_thread(
 
 }  // namespace
 
+// The member forms: at once on the window's thread, which for a window that
+// does not run yet is the caller's (Handler::on_looper_thread()); a window
+// that does not run answers no message, so the Messenger form would report
+// it as not found. From another thread as the Messenger form.
 std::future<std::expected<gfx::Bitmap, Error>> Window::snapshot(
     const SnapshotOptions& options) {
-  if (std::this_thread::get_id() == thread()) {
+  if (on_looper_thread()) {
     return ready(take_snapshot(options, nullptr));
   }
   return snapshot(Messenger(this), options);
@@ -4760,7 +4763,7 @@ std::future<std::expected<gfx::Bitmap, Error>> Window::snapshot(
 }
 
 std::future<std::expected<gfx::Bitmap, Error>> Window::capture_frame() {
-  if (std::this_thread::get_id() == thread()) {
+  if (on_looper_thread()) {
     return ready(capture_frame_now());
   }
   return capture_frame(Messenger(this));
@@ -4774,7 +4777,7 @@ std::future<std::expected<gfx::Bitmap, Error>> Window::capture_frame(
 
 std::future<std::expected<gfx::DisplayListRef, Error>> Window::record(
     const SnapshotOptions& options) {
-  if (std::this_thread::get_id() == thread()) {
+  if (on_looper_thread()) {
     return ready(record_for_export(options, nullptr));
   }
   return record(Messenger(this), options);
