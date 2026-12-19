@@ -29,6 +29,7 @@
 #include <memory>
 #include <span>
 #include <string_view>
+#include <type_traits>
 #include <vector>
 
 namespace ngui::gfx::details {
@@ -79,7 +80,9 @@ enum class QuarterTurn : std::uint8_t {
 
 // The records are the payloads of the operations, exactly as stored and
 // serialized: only 4-byte fields and groups of four bytes, so there is no
-// padding and the layout is the same with every compiler (checked below).
+// padding, no record needs an alignment above 4 and the layout is the same
+// with every compiler (the sizes, the alignment and that they can be copied
+// byte by byte are checked below the classes).
 
 /// A LinearGradient as stored in a DisplayList.
 struct GradientRecord {
@@ -457,11 +460,33 @@ class LIBNGUI_EXPORT DisplayList {
 /// opcode, flags, payload size, clip index (specification 11.2).
 inline constexpr std::size_t op_header_size = 12;
 
+namespace details {
+
+// Whether a T can be read in place in the operation stream of a list, as
+// Op::as() reads a record and Op::points(), Op::lines() ... read the arrays
+// behind it. It is trivially copyable with a trivial copy constructor, hence
+// an implicit-lifetime type: the bytes written with memcpy are an object of
+// it (see Op::as()). And it needs no alignment above the 4 the stream gives.
+template <typename T>
+inline constexpr bool is_readable_in_place =
+    std::is_trivially_copyable_v<T> &&
+    std::is_trivially_copy_constructible_v<T> && alignof(T) <= 4;
+
+}  // namespace details
+
 template <typename Record>
 const Record& Op::as() const {
-  // The payload was written with memcpy into the list's own buffer, which
-  // implicitly creates the record there (C++20, P0593); it is 4-byte
-  // aligned like every record.
+  // Why there is a Record at this address: the bytes of the payload were
+  // written with memcpy into the list's own buffer, by the builder when
+  // recording and by deserialize() when reading, and that implicitly creates
+  // the object there (C++20, P0593), the record being an implicit-lifetime
+  // type.
+  // Why it is aligned: the buffer is a std::vector's allocation, aligned for
+  // every object that fits into it; each operation starts at a multiple of 4
+  // in it, because the header has 12 bytes and every payload size is a
+  // multiple of 4 (padded() in the builder, check_op_header() in
+  // deserialize()); and no record needs more than 4.
+  static_assert(details::is_readable_in_place<Record>);
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
   return *reinterpret_cast<const Record*>(payload().data());
 }
@@ -478,5 +503,25 @@ static_assert(sizeof(LinesRecord) == 12);
 static_assert(sizeof(ImageRecord) == 40);
 static_assert(sizeof(GlyphRunRecord) == 44);
 static_assert(sizeof(ListRecord) == 12);
+
+// The records, also those no Op::as() of the library is instantiated for,
+// and the elements of the arrays that follow them. A field wider than 4
+// bytes, or a member with a constructor of its own, fails here.
+static_assert(details::is_readable_in_place<GradientRecord>);
+static_assert(details::is_readable_in_place<PaintRecord>);
+static_assert(details::is_readable_in_place<RectRecord>);
+static_assert(details::is_readable_in_place<RRectRecord>);
+static_assert(details::is_readable_in_place<RingRecord>);
+static_assert(details::is_readable_in_place<PointsRecord>);
+static_assert(details::is_readable_in_place<PathRecord>);
+static_assert(details::is_readable_in_place<ArcRecord>);
+static_assert(details::is_readable_in_place<LinesRecord>);
+static_assert(details::is_readable_in_place<ImageRecord>);
+static_assert(details::is_readable_in_place<GlyphRunRecord>);
+static_assert(details::is_readable_in_place<ListRecord>);
+static_assert(details::is_readable_in_place<Point>);
+static_assert(details::is_readable_in_place<Line>);
+static_assert(details::is_readable_in_place<PathVerb>);
+static_assert(details::is_readable_in_place<std::uint32_t>);
 
 }  // namespace ngui::gfx

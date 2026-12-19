@@ -30,6 +30,11 @@ The binary form follows specification 11.2 and is **canonical, padding-free and 
 - **No padding:** records contain only 4-byte fields or groups of four bytes, with sizes fixed by `static_assert`, so
   the layout is the same on GCC, Clang and MSVC. `Paint` is stored as `PaintRecord`, because `std::optional` has no
   fixed layout.
+- **No field wider than 4 bytes, no type with a constructor of its own:** the list reads a record and the arrays
+  behind it in place, in a byte buffer where every operation starts at a multiple of 4. So a record and an array
+  element must not need an alignment above 4 and must be trivially copyable with a trivial copy constructor (the
+  bytes written with `memcpy` are the object). A `static_assert` per record and element type checks both; a 64-bit field would have to be stored
+  as two 32-bit halves.
 - **Canonical:** little endian, versioned (`DisplayList::version`, at first `kVersion = 1`, since ADR-113 2: each
   clip table entry has its rounded rectangles after the rectangles; version 1 is no longer read), reserved fields
   0, resources in order of first use; `Serialize(Deserialize(x)) == x`.

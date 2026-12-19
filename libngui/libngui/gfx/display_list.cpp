@@ -73,7 +73,9 @@ std::span<const std::byte> op_span(const std::byte* header) {
 template <typename T, typename Record>
 const T* trailing(const std::byte* header, std::size_t skip = 0) {
   const std::size_t offset = op_header_size + sizeof(Record) + skip;
-  // Written with memcpy as the record (Op::as()).
+  // Written with memcpy as the record, and aligned as it is (Op::as()): the
+  // record's size is a multiple of 4, and so is every \a skip a caller gives.
+  static_assert(details::is_readable_in_place<T> && sizeof(Record) % 4 == 0);
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
   return reinterpret_cast<const T*>(op_span(header).subspan(offset).data());
 }
