@@ -1517,12 +1517,20 @@ void TextView::undo(Clipboard* clipboard) {
     return;
   }
 
+  // NewGUI: nothing is recorded. The record that stands for that holds no
+  // step, only the selection of the moment it was made (set_does_undo(),
+  // set_text()), which undoing it would insert a second time.
+  bool is_redo = false;
+  const UndoState state = undo_->state(&is_redo);
+  if (state == UndoState::unavailable) {
+    return;
+  }
+
   // Only redoing a cut uses the clipboard (CutUndoBuffer::redo_self()).
   // Without one that step is refused as a whole and stays to be redone
   // (ADR-138): half of it would take the text out and leave the clipboard
   // as it was.
-  bool is_redo = false;
-  const bool redoes_cut = undo_->state(&is_redo) == UndoState::cut && is_redo;
+  const bool redoes_cut = state == UndoState::cut && is_redo;
   assert((clipboard != nullptr || !redoes_cut) &&
          "TextView::undo(nullptr) to redo a cut");
   if (clipboard == nullptr && redoes_cut) {

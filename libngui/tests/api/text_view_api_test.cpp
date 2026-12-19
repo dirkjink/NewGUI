@@ -850,6 +850,35 @@ TEST(TextViewApiTest, UndoWithNothingToUndoChangesNothing) {
   EXPECT_FALSE(is_redo);
 }
 
+TEST(TextViewApiTest, UndoRightAfterItIsSwitchedOnChangesNothing) {
+  // What is tested: A text view without undo and with "abcdef", "bc"
+  //   selected: set_does_undo(true), then undo() at once.
+  // Success criteria: The text stays "abcdef" and "bc" stays selected; the
+  //   state is unavailable and no redo.
+  // Why it matters: The record that stands for "nothing to undo" kept the
+  //   selection of the moment undo was switched on, and undo() inserted it
+  //   a second time ("abcbcdef").
+  //
+  // Given
+  const FixedText fixed;
+  widgets::TextView view({0, 0, 200, 100}, "view", {0, 0, 200, 100});
+  view.set_does_undo(false);
+  view.set_text("abcdef");
+  view.select(1, 3);
+
+  // When
+  view.set_does_undo(true);
+  view.undo(nullptr);
+  bool is_redo = true;
+  const widgets::UndoState state = view.undo_state(&is_redo);
+
+  // Then
+  EXPECT_EQ(view.text(), "abcdef");
+  EXPECT_EQ(selection(view), (std::pair{1, 3}));
+  EXPECT_EQ(state, widgets::UndoState::unavailable);
+  EXPECT_FALSE(is_redo);
+}
+
 TEST(TextViewApiTest, AKeyAfterAnUndoneStepBeginsAStepOfItsOwn) {
   // What is tested: "0123456789" with the caret at 5: Delete, undo(),
   //   Backspace, undo(), undo(). The same text in a second view: Delete,

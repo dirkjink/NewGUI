@@ -309,7 +309,7 @@ class LIBNGUI_EXPORT TextView : public View {
   [[nodiscard]] virtual bool accepts_paste(Clipboard* clipboard);
 
   /// Undoes the last change, or redoes what was undone (undo_state() tells
-  /// which).
+  /// which). Nothing happens while undo_state() is UndoState::unavailable.
   /// \param clipboard The clipboard that redoing a cut puts the cut text on
   /// again; no other step reads or writes it (undoing a cut or a paste and
   /// redoing a paste leave it alone). May be nullptr unless the call redoes a
