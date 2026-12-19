@@ -999,6 +999,14 @@ class LIBNGUI_EXPORT Window : public Looper {
                            const View* skip,
                            const std::function<void(View&)>& send);
   bool pulse(View* view);
+  // The views from \a root down, parents first; with nullptr those of the
+  // window and of its popups.
+  std::vector<View*> views_below(View* root) const;
+  // Calls \a visit for each of \a views that still is a view of the window
+  // when its turn comes: \a visit may take views out of the window and
+  // destroy them, its own too.
+  void visit_views_that_stay(std::vector<View*> views,
+                             const std::function<void(View*)>& visit);
   const look::Palette& frame_palette() const;
   void look_changed();
 

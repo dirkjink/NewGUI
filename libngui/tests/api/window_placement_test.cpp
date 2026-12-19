@@ -18,6 +18,8 @@
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
 #include <libngui/platform/headless_platform.hpp>
 #include <libngui/test/driver.hpp>
 #include <libngui/text/text_system.hpp>
@@ -76,6 +78,46 @@ class EndsAtItsPulse : public View {
 
  private:
   std::atomic<int>& pulses_;
+};
+
+// A view that counts what the window tells its views: that it was
+// activated, that the colors changed and that the look changed. One that
+// \a ends takes its sibling "doomed" and itself out of the window then and
+// destroys both.
+class ToldOfTheWindow : public View {
+ public:
+  ToldOfTheWindow(gfx::Rect frame, std::string_view name, bool ends,
+                  std::atomic<int>& told)
+      : View(frame, name, follow_left_top, ViewFlag::will_draw),
+        ends_(ends),
+        told_(told) {}
+
+  void window_activated(bool /*active*/) override { told(); }
+
+  void message_received(Message* message) override {
+    if (message->what == msg_colors_updated ||
+        message->what == msg_look_changed) {
+      told();
+      return;
+    }
+    View::message_received(message);
+  }
+
+ private:
+  void told() {
+    told_++;
+    if (!ends_) {
+      return;
+    }
+    if (View* doomed = parent()->find_view("doomed")) {
+      (void)doomed->remove_self();
+    }
+    // the last statement: the view is destroyed with the owner returned
+    (void)remove_self();
+  }
+
+  bool ends_;
+  std::atomic<int>& told_;
 };
 
 // The application on the headless platform, a screen of 1920 × 1080 whose
@@ -537,6 +579,59 @@ TEST(WindowPlacementTest, AViewMayEndItselfInItsPulse) {
   EXPECT_FALSE(doomed_left);
   EXPECT_EQ(first_round, 1);
   EXPECT_EQ(app.pulses(), 2);
+}
+
+TEST(WindowPlacementTest, AViewMayEndItselfWhenToldOfTheWindow) {
+  // What is tested: Three times, a view "ending" with a child "inner" and,
+  // after it, a sibling "doomed" are added to the window; then the window
+  // hears msg_window_activated, msg_colors_updated or msg_look_changed. At
+  // that, "ending" takes "doomed" and itself out of the window and
+  // destroys both.
+  // Success criteria: "ending" is told once each time, "inner" and "doomed"
+  // never; both are gone from the window afterwards, and nothing reads a
+  // destroyed view (the sanitizer build would stop there).
+  // Why it matters: Systemic pattern 1 of the defect analysis of
+  // 2026-12-19: as the pulse (finding 1), these three walks called a hook
+  // of each view from inside the walk over the tree and went on with the
+  // children of a view the hook had destroyed (a heap use after free). A
+  // view that closes itself when the window loses the activation does
+  // just that.
+  //
+  // Given
+  PlaceApp app;
+  std::atomic<int> ending_told = 0;
+  std::atomic<int> others_told = 0;
+  int left = 0;
+
+  // When
+  for (const std::uint32_t what :
+       {msg_window_activated, msg_colors_updated, msg_look_changed}) {
+    app.on_window([&](Window& window) {
+      View* parent = window.find_view("pulsing");
+      View* ending = window.add_child(
+          std::make_unique<ToldOfTheWindow>(gfx::Rect{0, 0, 10, 10}, "ending",
+                                            true, ending_told),
+          parent);
+      ending->add_child(std::make_unique<ToldOfTheWindow>(
+          gfx::Rect{0, 0, 5, 5}, "inner", false, others_told));
+      window.add_child(
+          std::make_unique<ToldOfTheWindow>(gfx::Rect{10, 0, 20, 10}, "doomed",
+                                            false, others_told),
+          parent);
+      Message message(what);
+      (void)message.add_bool("active", false);
+      (void)Messenger(&window).send_message(message);
+    });
+    app.on_window([&](Window& window) {
+      left += window.find_view("ending") != nullptr ? 1 : 0;
+      left += window.find_view("doomed") != nullptr ? 1 : 0;
+    });
+  }
+
+  // Then
+  EXPECT_EQ(ending_told, 3);
+  EXPECT_EQ(others_told, 0);
+  EXPECT_EQ(left, 0);
 }
 
 TEST(WindowPlacementTest, ViewsThatNeedItGetThePulse) {

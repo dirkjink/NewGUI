@@ -1734,56 +1734,65 @@ void Window::need_pulse() {
 bool Window::pulse(View* view) {
   // Haiku's BView::_Pulse() for \a view and its children, or with nullptr
   // only whether a view needs it; true if one has ViewFlag::pulse_needed.
-  std::vector<View*> pulsing;
-  const auto collect = [&pulsing](View* root) {
-    for_each_view(root, [&pulsing](View* node) {
-      if (node->flags().has(ViewFlag::pulse_needed)) {
-        pulsing.push_back(node);
-      }
-    });
-  };
-  if (view == nullptr) {
-    collect(root_.get());
-    for (const std::unique_ptr<PopupSurface>& popup : popups_) {
-      collect(popup->root.get());
-    }
-    return !pulsing.empty();
-  }
-  // NewGUI: the views are listed first, since a pulse() may take views out
-  // of the window and destroy them, the pulsing one too (a display that
-  // ran out); each one still in the window when its turn comes pulses
-  // (finding 1 of the defect analysis of 2026-12-19). Once a view left,
-  // the rest of the list is looked up among the views the window has now,
-  // not followed.
-  collect(view);
+  std::vector<View*> pulsing = views_below(view);
+  std::erase_if(pulsing, [](const View* node) {
+    return !node->flags().has(ViewFlag::pulse_needed);
+  });
   const bool needed = !pulsing.empty();
+  if (view == nullptr) {
+    return needed;
+  }
+  // NewGUI: a pulse() may take views out of the window and destroy them,
+  // the pulsing one too (a display that ran out): each one still in the
+  // window when its turn comes pulses (finding 1 of the defect analysis of
+  // 2026-12-19).
+  visit_views_that_stay(std::move(pulsing), [](View* node) {
+    if (node->flags().has(ViewFlag::pulse_needed)) {
+      node->pulse();
+    }
+  });
+  return needed;
+}
+
+std::vector<View*> Window::views_below(View* root) const {
+  std::vector<View*> views;
+  const auto list = [&views](View* node) { views.push_back(node); };
+  if (root != nullptr) {
+    for_each_view(root, list);
+    return views;
+  }
+  for_each_view(root_.get(), list);
+  for (const std::unique_ptr<PopupSurface>& popup : popups_) {
+    for_each_view(popup->root.get(), list);
+  }
+  return views;
+}
+
+void Window::visit_views_that_stay(std::vector<View*> views,
+                                   const std::function<void(View*)>& visit) {
+  // The views are listed before the first hook runs, not walked from
+  // inside the tree: a hook may take views out of the window and destroy
+  // them, and the walk would go on with the children of a view that is
+  // gone. Once a view left (views_detached_), the rest of the list is
+  // looked up among the views the window has now, not followed.
   std::uint64_t detached = views_detached_;
-  for (std::size_t i = 0; i < pulsing.size(); i++) {
+  for (std::size_t i = 0; i < views.size(); i++) {
     if (views_detached_ != detached) {
       detached = views_detached_;
-      std::vector<View*> attached;
-      const auto list = [&attached](View* node) { attached.push_back(node); };
-      for_each_view(root_.get(), list);
-      for (const std::unique_ptr<PopupSurface>& popup : popups_) {
-        for_each_view(popup->root.get(), list);
-      }
+      std::vector<View*> attached = views_below(nullptr);
       std::ranges::sort(attached, std::less<>());
       const auto gone = [&attached](View* node) {
         return !std::ranges::binary_search(attached, node, std::less<>());
       };
-      pulsing.erase(
-          std::remove_if(pulsing.begin() + static_cast<std::ptrdiff_t>(i),
-                         pulsing.end(), gone),
-          pulsing.end());
-      if (i >= pulsing.size()) {
+      views.erase(std::remove_if(views.begin() + static_cast<std::ptrdiff_t>(i),
+                                 views.end(), gone),
+                  views.end());
+      if (i >= views.size()) {
         break;
       }
     }
-    if (pulsing[i]->flags().has(ViewFlag::pulse_needed)) {
-      pulsing[i]->pulse();
-    }
+    visit(views[i]);
   }
-  return needed;
 }
 
 void Window::frame_moved(gfx::Point /*unused*/) {}
@@ -1912,13 +1921,13 @@ void Window::on_colors_updated(Message* message) {
   // the application's colors changed (B_COLORS_UPDATED): the views
   // hear it and draw anew, the frame NewGUI draws too
   take_look();
-  for_each_view(root_.get(),
-                [message](View* view) { view->message_received(message); });
+  // a view may take views out of the window as it hears it
+  const auto tell = [message](View* view) { view->message_received(message); };
+  visit_views_that_stay(views_below(root_.get()), tell);
   // by index: the views may open or close popups
   // NOLINTNEXTLINE(modernize-loop-convert): a view may open a popup
   for (std::size_t i = 0; i < popups_.size(); i++) {
-    for_each_view(popups_[i]->root.get(),
-                  [message](View* view) { view->message_received(message); });
+    visit_views_that_stay(views_below(popups_[i]->root.get()), tell);
   }
   if (decorator_ != nullptr) {
     frame_changed();
@@ -1936,14 +1945,14 @@ void Window::on_look_changed(Message* message) {
     root_->invalidate_layout(true);
     for_each_view(root_.get(), [](View* view) { view->invalidate(); });
   }
-  // the views hear it: a text view takes the new role fonts
-  for_each_view(root_.get(),
-                [message](View* view) { view->message_received(message); });
+  // the views hear it: a text view takes the new role fonts; one may take
+  // views out of the window as it hears it
+  const auto tell = [message](View* view) { view->message_received(message); };
+  visit_views_that_stay(views_below(root_.get()), tell);
   // by index: the views may open or close popups
   // NOLINTNEXTLINE(modernize-loop-convert): a view may open a popup
   for (std::size_t i = 0; i < popups_.size(); i++) {
-    for_each_view(popups_[i]->root.get(),
-                  [message](View* view) { view->message_received(message); });
+    visit_views_that_stay(views_below(popups_[i]->root.get()), tell);
   }
 }
 
@@ -1981,8 +1990,11 @@ void Window::on_window_activated(const Message& message) {
     frame_changed();
   }
   window_activated(active_);
-  for_each_view(root_.get(),
-                [this](View* view) { view->window_activated(active_); });
+  // a view may take views out of the window as it hears it (one that
+  // closes when the window is no longer active)
+  visit_views_that_stay(views_below(root_.get()), [this](View* view) {
+    view->window_activated(active_);
+  });
 }
 
 void Window::dispatch_message(Message* message, Handler* handler) {
