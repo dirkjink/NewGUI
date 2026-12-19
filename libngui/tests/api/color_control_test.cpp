@@ -415,8 +415,8 @@ TEST(ColorControlTest, TheFieldsTakeDigitsOnly) {
   // Given
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  widgets::ColorControl control({0, 0}, widgets::ColorControlLayout::cells32x8,
-                                8.0F, "color");
+  const widgets::ColorControl control(
+      {0, 0}, widgets::ColorControlLayout::cells32x8, 8.0F, "color");
   auto* red = dynamic_cast<widgets::TextField*>(control.find_view("_red"));
   red->set_text("");
 

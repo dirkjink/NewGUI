@@ -12,6 +12,7 @@
 #include <libngui/cursor.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/color.hpp>
 #include <libngui/gfx/paint.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
