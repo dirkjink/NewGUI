@@ -98,6 +98,10 @@ three labels of a test's rationale block. Two more mark reasoning that has no ot
   checks the rationale blocks (parameter names after `\a`, the form of a `TODO`, file names in comments) are
   possible and not written yet.
 - Native Windows and macOS code gets no clang-tidy feedback.
+- About 90 places in the public documentation still say what NewGUI's own API looked like before the first
+  release ("NewGUI: false before, API consistency finding 56"). The rule above holds for new comments; whether
+  the existing ones go, or become the difference from Haiku where the old form was Haiku's, is decided per kind
+  (comment audit of 2026-12-19, finding 103).
 
 **Neutral:**
 
