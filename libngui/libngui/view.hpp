@@ -210,6 +210,22 @@ struct MouseState {
 /// from the views' lists for every frame, each child placed with
 /// Canvas::draw_list() and clipped to its frame.
 ///
+/// Threads (\ref threads): a view in a window is used on the window's thread,
+/// and a view in no window belongs to the thread that uses it; a tree is put
+/// together on one thread and goes to the window's thread with its window.
+/// That holds for every member of View and for the hooks, which run on that
+/// thread. View has no member with the exception "from any thread": another
+/// thread sends a message (Messenger). A member that takes a second view
+/// (adopt_view_colors()) needs both views on the calling thread. View does
+/// not check the thread; a call from another thread is a data race. A member
+/// that says "on the window's thread" repeats this rule where a call from
+/// elsewhere is likely, and adds nothing to it.
+///
+/// Ownership (\ref ownership): a view owns its children, its layout, its
+/// cursor and its font. A pointer to one of them that a member returns is
+/// valid until the call that removes or replaces the object, which that
+/// member names, and at the latest until the view is destroyed.
+///
 /// Differences to Haiku:
 /// - Rectangles are half-open (specification 4.1): a view of frame
 ///   {0, 0, 100, 50} is 100 × 50 pixels.
@@ -262,13 +278,21 @@ class LIBNGUI_EXPORT View : public Handler {
   // The tree
 
   /// Adds \a child, owned, before \a before (at the end if nullptr); returns
-  /// it. nullptr if \a child is nullptr or \a before is not a child.
-  /// \param child The view to add; the parent takes ownership.
+  /// it. nullptr if \a child is nullptr or \a before is not a child. A child
+  /// that is refused is destroyed, not handed back (ADR-138, \ref ownership):
+  /// a pointer the caller kept to it is dangling then, so test the result
+  /// before using such a pointer.
+  /// \param child The view to add, taken over; destroyed when \a before is
+  /// not a child.
   /// \param before The child to insert it before; nullptr appends it.
-  /// \return The added view, still owned by this view; nullptr on failure.
+  /// \return The added view, owned by this view until remove_child() gives it
+  /// back or this view is destroyed; nullptr when the call was refused.
   View* add_child(std::unique_ptr<View> child, View* before = nullptr);
-  /// Adds \a child to its layout (Layout::add_item()); nullptr if it has none.
-  /// \param child The layout item to add; the layout takes ownership.
+  /// Adds \a child to its layout (Layout::add_item()); nullptr if it has none
+  /// or the layout refuses the item. An item that is refused is destroyed, not
+  /// handed back (ADR-138, \ref ownership).
+  /// \param child The layout item to add, taken over by the layout; destroyed
+  /// without a layout or when the layout refuses it.
   /// \return The added item, owned by the layout; nullptr without a layout or
   /// if the layout refuses it.
   layout::LayoutItem* add_child(std::unique_ptr<layout::LayoutItem> child);
@@ -452,9 +476,14 @@ class LIBNGUI_EXPORT View : public Handler {
   // Drawing
 
   /// The look to draw and measure with: its window's look of this cycle
-  /// (Window::look()), or LookRegistry::default_look() outside a window.
-  /// \return The look; owned by the window or the registry, not by the
-  /// caller.
+  /// (Window::look()), or LookRegistry::default_look() outside a window. The
+  /// reference is for the measurement or the drawing at hand: ask again
+  /// instead of keeping it.
+  /// \return The look, not owned by the caller. In a window it is valid as
+  /// Window::look() says: until the window's next layout or drawing cycle or
+  /// until the window's look changes. Outside a window it is valid until the
+  /// next call of look() on this thread by any view outside a window, also
+  /// when the current look is replaced meanwhile.
   [[nodiscard]] const look::ControlLook& look() const;
 
   /// Draws the view in its own coordinates (bounds()) on context.canvas;
@@ -475,16 +504,18 @@ class LIBNGUI_EXPORT View : public Handler {
   /// Haiku's SetFont(): the parts of \a font that \a mode names (family and
   /// style, size, face, spacing, false bold) become the view's font, in which
   /// it and the look measure and draw its text. Until then the view has the
-  /// look's plain font and follows it when the look or the system's fonts
-  /// change.
+  /// font of its role (font_role(): the look's plain font; the bold one for a
+  /// box and a separator, which draw their label in it) and follows it when
+  /// the look or the system's fonts change.
   /// \param font The font to take the parts from.
   /// \param mode Which parts of \a font to take; all by default.
   virtual void set_font(const text::Font& font,
                         text::FontModeFlags mode = text::font_all);
-  /// Its font: as set_font() set it, else the plain one (NewGUI: returned,
-  /// get_font() wrote it into an out-parameter before, API consistency finding
+  /// Its font: as set_font() set it, else the font of its role (font_role():
+  /// the plain one; the bold one for a box and a separator). NewGUI: returned,
+  /// get_font() wrote it into an out-parameter before (API consistency finding
   /// 71).
-  /// \return The font.
+  /// \return The font, a copy.
   [[nodiscard]] text::Font font() const;
   /// set_font() of only the size.
   /// \param size The new font size, in logical pixels.
@@ -522,8 +553,11 @@ class LIBNGUI_EXPORT View : public Handler {
   /// background is a fixed color or transparent.
   std::optional<look::ColorRole> view_color_role(float* tint = nullptr) const;
   /// Haiku's AdoptViewColors(): the background of \a view, its UI color if it
-  /// has one. Nothing for nullptr. On the thread of both views' windows.
-  /// \param view The view to take the background from; may be nullptr.
+  /// has one. Nothing for nullptr. \a view is read during the call, so both
+  /// views belong to the calling thread: two views in windows are in the same
+  /// window.
+  /// \param view The view to take the background from, not kept; may be
+  /// nullptr.
   void adopt_view_colors(const View* view);
   /// The background was never set (white, as made).
   /// \return true if no set_view_color() was called, false otherwise.
@@ -573,7 +607,7 @@ class LIBNGUI_EXPORT View : public Handler {
   /// The view and its children rendered anew into a bitmap (B_RGBA32), as the
   /// window's backend draws them (specification 19.1, level a): its bounds, or
   /// \a options' area in its coordinates, after pending layout and drawing. On
-  /// the window's thread only; invalid_argument without a window.
+  /// the window's thread; invalid_argument without a window.
   /// \param options The area (in its coordinates), scale and backend; by
   /// default its bounds at the window's scale and backend.
   /// \return The rendered bitmap, or ErrorCode::invalid_argument without a
@@ -584,7 +618,7 @@ class LIBNGUI_EXPORT View : public Handler {
   /// (gfx::export_svg(), gfx::export_pdf(), printing; specification 19): its
   /// bounds, or \a options' area in its coordinates, which become the list's
   /// bounds(), on the panel background, after pending layout and drawing. On
-  /// the window's thread only; invalid_argument without a window.
+  /// the window's thread; invalid_argument without a window.
   /// \param options The area to record, in its coordinates; by default its
   /// bounds.
   /// \return The recorded DisplayList, or ErrorCode::invalid_argument without
@@ -611,7 +645,8 @@ class LIBNGUI_EXPORT View : public Handler {
   void drag_message(const Message& message, gfx::Rect drag_rect,
                     Handler* reply_to = nullptr);
   /// The same, shown as \a image with the mouse at \a offset in it (nullptr: no
-  /// image).
+  /// image). Without a window nothing is dragged and \a image is destroyed
+  /// (\ref ownership).
   /// \param message The message to drag; a copy is taken.
   /// \param image The image shown under the mouse, taken over; nullptr for
   /// none.
@@ -683,7 +718,10 @@ class LIBNGUI_EXPORT View : public Handler {
   /// NewGUI: the application's cursor over this view again.
   void clear_view_cursor();
   /// NewGUI: the cursor of set_view_cursor(), or nullptr.
-  /// \return The cursor, owned by the view; nullptr if none is set.
+  /// \return The cursor, owned by the view; nullptr if none is set. Valid
+  /// until the next set_view_cursor() with another cursor or
+  /// clear_view_cursor(), which destroy it, and at the latest until the view
+  /// is destroyed: copy the Cursor to keep it across such a call.
   [[nodiscard]] const Cursor* view_cursor() const;
 
   // Accessibility (toolkit scope 11.3; the types are in ngui::accessibility)
@@ -770,7 +808,7 @@ class LIBNGUI_EXPORT View : public Handler {
   /// \return The tooltip, shared; nullptr if it has none.
   [[nodiscard]] std::shared_ptr<widgets::ToolTip> tool_tip() const;
   /// Shows \a tip near the mouse, in a popup of its window; nothing for
-  /// nullptr. From the window's thread.
+  /// nullptr and without a window. On the window's thread.
   /// \param tip The tooltip to show, shared; nullptr shows nothing.
   void show_tool_tip(std::shared_ptr<widgets::ToolTip> tip);
   /// Hides the tooltip shown for it, after the hide delay. NewGUI: only its own
@@ -787,13 +825,18 @@ class LIBNGUI_EXPORT View : public Handler {
   // Layout (module G10)
 
   /// Gives the view \a layout, which places its children (all of them are added
-  /// to it); the old layout is destroyed. Returns the layout.
+  /// to it). Returns the new layout, not the old one: unlike the other setters
+  /// of an owned object (\ref ownership), it does not hand the old layout
+  /// back. The old layout is destroyed with its items; the views stay
+  /// children. A pointer to the old layout (get_layout()) or to one of its
+  /// items is dangling afterwards.
   /// \param layout The new layout, taken over; nullptr removes the layout.
-  /// \return The new layout, owned by the view; nullptr if \a layout was
-  /// nullptr.
+  /// \return The new layout, owned by the view until the next set_layout()
+  /// or until the view is destroyed; nullptr if \a layout was nullptr.
   virtual layout::Layout* set_layout(std::unique_ptr<layout::Layout> layout);
   /// Its layout, or nullptr.
-  /// \return The layout, owned by the view; nullptr if it has none.
+  /// \return The layout, owned by the view and valid until the next
+  /// set_layout(), which destroys it; nullptr if it has none.
   [[nodiscard]] layout::Layout* get_layout() const;
 
   /// The explicit minimum where set, else the layout's, else
@@ -863,11 +906,17 @@ class LIBNGUI_EXPORT View : public Handler {
   /// \return true if its layout's height depends on its width, false
   /// otherwise and without a layout.
   virtual bool has_height_for_width();
-  /// The heights for \a width, from its layout.
+  /// The heights for \a width, from its layout. Without a layout nothing is
+  /// written: the three outputs keep the values the caller gave them, so ask
+  /// has_height_for_width() first or initialize them. Each pointer may be
+  /// nullptr for a height that is not wanted; an override has to allow that.
   /// \param width The width to ask for, in logical pixels.
-  /// \param min Receives the minimum height, in logical pixels.
-  /// \param max Receives the maximum height, in logical pixels.
-  /// \param preferred Receives the preferred height, in logical pixels.
+  /// \param min Receives the minimum height, in logical pixels; may be
+  /// nullptr.
+  /// \param max Receives the maximum height, in logical pixels; may be
+  /// nullptr.
+  /// \param preferred Receives the preferred height, in logical pixels; may be
+  /// nullptr.
   virtual void get_height_for_width(float width, float* min, float* max,
                                     float* preferred);
 
@@ -994,7 +1043,8 @@ class LIBNGUI_EXPORT View : public Handler {
   /// font_role()): for the toolkit's controls, which measure as the look then
   /// does.
   /// \return The font, owned by the view; nullptr if set_font() was never
-  /// called.
+  /// called. Valid as long as the view lives: a later set_font() changes the
+  /// object in place.
   [[nodiscard]] const text::Font* own_font() const;
   /// The role of its font while it has none of its own: text::FontRole::plain
   /// by default, text::FontRole::bold for a box's and a separator's label
