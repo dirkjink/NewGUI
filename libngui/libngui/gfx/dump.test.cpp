@@ -18,6 +18,7 @@
 
 #include <gtest/gtest.h>
 
+#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <string>
@@ -74,6 +75,58 @@ TEST(DumpUnitTest, UncheckedListsStillGiveValidJson) {
                       R"("width":null,"cap":"Butt","join":"Miter")"),
             std::string::npos)
       << json;
+}
+
+TEST(DumpUnitTest, ListsNestedTooDeeplyEndInAMarker) {
+  // What is tested: dump_text() and dump_json() of lists nested with the
+  // builder 44 levels deeper than DisplayList::max_depth, the innermost
+  // filling a rectangle.
+  // Success criteria: max_depth levels below the outer list are written:
+  // the text has max_depth + 1 "DisplayList" lines and once the line
+  // "nested too deeply, not written", indented max_depth + 1 levels; the
+  // JSON has max_depth + 1 "bounds" and once "list":null. The rectangle
+  // of the innermost list is in neither.
+  // Why it matters: The writers recurse for each level. Neither the
+  // Canvas nor deserialize() lets a list nest deeper than max_depth; a
+  // list that broke that rule must still not overflow the stack of the
+  // tool one looks at it with.
+  //
+  // Given
+  const auto clip = [](details::DisplayListBuilder& builder) {
+    return builder.add_clip(
+        Region(IntRect{.x0 = 0, .y0 = 0, .x1 = 4, .y1 = 4}));
+  };
+  details::DisplayListBuilder leaf({0, 0, 4, 4});
+  leaf.fill_rect(clip(leaf), {0, 0, 4, 4}, Paint{.color = {1, 0, 0, 1}});
+  DisplayListRef list = leaf.finish();
+  for (int level = 0; level < DisplayList::max_depth + 44; level++) {
+    details::DisplayListBuilder builder({0, 0, 4, 4});
+    builder.draw_list(clip(builder), list, {0, 0});
+    list = builder.finish();
+  }
+  const auto count = [](const std::string& text, const std::string& part) {
+    std::size_t found = 0;
+    for (std::size_t at = text.find(part); at != std::string::npos;
+         at = text.find(part, at + part.size())) {
+      found++;
+    }
+    return found;
+  };
+  const auto levels = static_cast<std::size_t>(DisplayList::max_depth) + 1;
+
+  // When
+  const std::string text = dump_text(*list);
+  const std::string json = dump_json(*list);
+
+  // Then
+  EXPECT_EQ(count(text, "DisplayList bounds="), levels);
+  EXPECT_EQ(count(text, "\n" + std::string(2 * levels, ' ') +
+                            "nested too deeply, not written\n"),
+            1U);
+  EXPECT_EQ(count(text, "FillRect"), 0U);
+  EXPECT_EQ(count(json, "\"bounds\""), levels);
+  EXPECT_EQ(count(json, "\"list\":null"), 1U);
+  EXPECT_EQ(count(json, "FillRect"), 0U);
 }
 
 }  // namespace

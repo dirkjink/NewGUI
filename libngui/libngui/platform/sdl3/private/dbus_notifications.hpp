@@ -5,7 +5,7 @@
  */
 #pragma once
 
-// The desktop's notifications on Linux (module P5): the Desktop
+// The desktop's notifications on Linux: the Desktop
 // Notifications Specification of freedesktop.org, org.freedesktop.Notifications
 // on the session bus, through the system's libdbus (dbus.hpp).
 

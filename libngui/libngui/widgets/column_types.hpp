@@ -63,7 +63,8 @@ class LIBNGUI_EXPORT TitledColumn : public Column {
   /// default text system's plain font.
   /// \return For nullptr the width of the title plus twice text_margin, in
   /// pixels; otherwise the column's width.
-  float get_preferred_width(Field* field, View* parent) const override;
+  [[nodiscard]] float get_preferred_width(Field* field,
+                                          View* parent) const override;
 
   /// Draws \a string in \a rect as described above.
   /// \param string The text to draw, UTF-8; nothing is drawn for an empty one.
@@ -152,7 +153,7 @@ class LIBNGUI_EXPORT StringColumn : public TitledColumn {
   /// \param field The field to check; may be nullptr.
   /// \return true if \a field is a StringField, false otherwise (also for
   /// nullptr).
-  bool accepts_field(const Field* field) const override;
+  [[nodiscard]] bool accepts_field(const Field* field) const override;
   /// The string.
   /// \param field The field, a StringField that accepts_field() accepted.
   /// \param into Receives the whole string; nothing happens for nullptr.
@@ -163,7 +164,8 @@ class LIBNGUI_EXPORT StringColumn : public TitledColumn {
   /// default text system's plain font.
   /// \return The width of the string plus twice text_margin, in pixels; for
   /// nullptr the width of the title plus the margins.
-  float get_preferred_width(Field* field, View* parent) const override;
+  [[nodiscard]] float get_preferred_width(Field* field,
+                                          View* parent) const override;
 
  private:
   text::TruncationMode truncate_;
@@ -228,7 +230,7 @@ class LIBNGUI_EXPORT DateColumn : public TitledColumn {
   /// \param field The field to check; may be nullptr.
   /// \return true if \a field is a DateField, false otherwise (also for
   /// nullptr).
-  bool accepts_field(const Field* field) const override;
+  [[nodiscard]] bool accepts_field(const Field* field) const override;
   /// The longest form.
   /// \param field The field, a DateField that accepts_field() accepted.
   /// \param into Receives the long date with the time; nothing happens for
@@ -240,7 +242,8 @@ class LIBNGUI_EXPORT DateColumn : public TitledColumn {
   /// default text system's plain font.
   /// \return The width of the long date with the time plus twice text_margin,
   /// in pixels; for nullptr the width of the title plus the margins.
-  float get_preferred_width(Field* field, View* parent) const override;
+  [[nodiscard]] float get_preferred_width(Field* field,
+                                          View* parent) const override;
 
  private:
   [[nodiscard]] std::string format_time(std::time_t time, int form) const;
@@ -307,7 +310,7 @@ class LIBNGUI_EXPORT SizeColumn : public TitledColumn {
   /// \param field The field to check; may be nullptr.
   /// \return true if \a field is a SizeField, false otherwise (also for
   /// nullptr).
-  bool accepts_field(const Field* field) const override;
+  [[nodiscard]] bool accepts_field(const Field* field) const override;
   /// The size as drawn.
   /// \param field The field, a SizeField that accepts_field() accepted.
   /// \param into Receives the size as format_size() writes it; nothing happens
@@ -319,14 +322,15 @@ class LIBNGUI_EXPORT SizeColumn : public TitledColumn {
   /// default text system's plain font.
   /// \return The width of the size as written plus twice text_margin, in
   /// pixels; for nullptr the width of the title plus the margins.
-  float get_preferred_width(Field* field, View* parent) const override;
+  [[nodiscard]] float get_preferred_width(Field* field,
+                                          View* parent) const override;
 
   /// \a size as the column writes it.
   /// \param size The size, in bytes.
   /// \return "N bytes" below 1024, else the size in KiB, MiB, GiB or TiB (the
   /// largest unit below which it is at least 1, TiB at most) with two decimals
   /// in the user's locale, e.g. "1.50 KiB".
-  static std::string format_size(std::uint64_t size);
+  [[nodiscard]] static std::string format_size(std::uint64_t size);
 };
 
 /// A field with an integer (Haiku's BIntegerField).
@@ -386,7 +390,7 @@ class LIBNGUI_EXPORT IntegerColumn : public TitledColumn {
   /// \param field The field to check; may be nullptr.
   /// \return true if \a field is an IntegerField, false otherwise (also for
   /// nullptr).
-  bool accepts_field(const Field* field) const override;
+  [[nodiscard]] bool accepts_field(const Field* field) const override;
   /// The number as drawn.
   /// \param field The field, an IntegerField that accepts_field() accepted.
   /// \param into Receives the number in the user's locale; nothing happens for
@@ -398,7 +402,8 @@ class LIBNGUI_EXPORT IntegerColumn : public TitledColumn {
   /// default text system's plain font.
   /// \return The width of the number as written plus twice text_margin, in
   /// pixels; for nullptr the width of the title plus the margins.
-  float get_preferred_width(Field* field, View* parent) const override;
+  [[nodiscard]] float get_preferred_width(Field* field,
+                                          View* parent) const override;
 
  private:
   locale::NumberFormat number_format_;
@@ -503,14 +508,15 @@ class LIBNGUI_EXPORT BitmapColumn : public TitledColumn {
   /// \param field The field to check; may be nullptr.
   /// \return true if \a field is a BitmapField, false otherwise (also for
   /// nullptr).
-  bool accepts_field(const Field* field) const override;
+  [[nodiscard]] bool accepts_field(const Field* field) const override;
   /// The width of the bitmap and the margins.
   /// \param field The field to measure, a BitmapField; nullptr for the title.
   /// \param parent The view whose font measures the title; nullptr for the
   /// default text system's plain font.
   /// \return The bitmap's width (0 without one) plus twice text_margin, in
   /// pixels; for nullptr the width of the title plus the margins.
-  float get_preferred_width(Field* field, View* parent) const override;
+  [[nodiscard]] float get_preferred_width(Field* field,
+                                          View* parent) const override;
 };
 
 }  // namespace ngui::widgets

@@ -25,6 +25,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <iterator>
 #include <limits>
 #include <span>
 #include <string>
@@ -378,6 +379,76 @@ TEST(DisplayListTest, UnknownOpcodesAreKept) {
   EXPECT_EQ((*list)->serialize(), bytes);
 }
 
+TEST(DisplayListTest, DeserializeRejectsFlagsOnOperationsThatHaveNone) {
+  // What is tested: deserialize() of a list with one operation of every
+  // kind of the core profile and of lists with a filled and a stroked
+  // path, with the flags of one operation at a time set to 1; and of the
+  // first list with the flags set on an operation whose opcode was made
+  // unknown.
+  // Success criteria: The flags are rejected on every operation but the
+  // glyph run, whose flags are its turn; the unknown operation is kept
+  // with its flags and written back unchanged.
+  // Why it matters: The flags are reserved for the extended profile and 0
+  // for every opcode but draw_glyph_run (specification 11.2, ADR-027). The
+  // binary form is canonical; flags that are read back and ignored would
+  // be a second form of the same list, and a later use of the bits would
+  // meet old data that already has them set.
+  //
+  // Given
+  const std::vector<std::byte> bytes = every_operation_bytes();
+  // The operations start behind the header (48 bytes) and the two clips
+  // (4 + 16 and 4 + 4 * 16 bytes of rectangles, each with 4 bytes of
+  // rounded rectangles, none).
+  std::size_t at = 48 + 24 + 72;
+  std::vector<std::size_t> starts;
+  std::vector<OpCode> codes;
+  for (std::uint32_t i = 0; i < every_operation()->op_count(); i++) {
+    std::uint16_t code = 0;
+    std::uint32_t size = 0;
+    std::memcpy(&code, &bytes.at(at), sizeof(code));
+    std::memcpy(&size, &bytes.at(at + 4), sizeof(size));
+    starts.push_back(at);
+    codes.push_back(static_cast<OpCode>(code));
+    at += op_header_size + size;
+  }
+  const std::uint16_t set = 1;
+  const std::uint16_t unknown = 999;
+
+  // When / Then
+  ASSERT_EQ(starts.size(), 13U);
+  EXPECT_EQ(rejection(bytes), "");
+  for (std::size_t i = 0; i < starts.size(); i++) {
+    const std::string why = rejection(patched_at(bytes, starts[i] + 2, set));
+    if (codes[i] == OpCode::draw_glyph_run) {
+      EXPECT_EQ(why, "") << "operation " << i;
+    } else {
+      EXPECT_EQ(why, "reserved operation flags not zero") << "operation " << i;
+    }
+  }
+  Path path;
+  path.move_to({0, 0});
+  path.line_to({10, 0});
+  path.line_to({5, 8});
+  path.close();
+  for (const OpCode code : {OpCode::fill_path, OpCode::stroke_path}) {
+    const std::vector<std::byte> drawn = one_clip_list(
+        [&](details::DisplayListBuilder& builder, std::uint32_t clip) {
+          builder.draw_path(code, clip, path, Paint{});
+        });
+    EXPECT_EQ(rejection(drawn), "");
+    EXPECT_EQ(rejection(patched_at(drawn, first_op_at + 2, set)),
+              "reserved operation flags not zero");
+  }
+  // the first operation, a fill_rect, as an opcode this version does not
+  // know
+  const std::vector<std::byte> strange =
+      patched_at(patched_at(bytes, starts[0], unknown), starts[0] + 2, set);
+  const auto kept = DisplayList::deserialize(strange);
+  ASSERT_TRUE(kept.has_value()) << kept.error().message;
+  EXPECT_EQ((*(*kept)->ops().begin()).flags(), 1U);
+  EXPECT_EQ((*kept)->serialize(), strange);
+}
+
 TEST(DisplayListTest, GlyphRunsKeepTheirTurnAndBold) {
   // What is tested: Glyph runs recorded turned by half a turn with a false
   // bold width of 1.53 pixels, of 2000 pixels and of none; serialized and
@@ -428,6 +499,45 @@ TEST(DisplayListTest, GlyphRunsKeepTheirTurnAndBold) {
   EXPECT_EQ((*list)->serialize(), bytes);
 }
 
+// The reason the iterator has a default constructor at all.
+static_assert(std::forward_iterator<DisplayList::Iterator>);
+
+TEST(DisplayListTest, ADefaultConstructedIteratorEndsNoListWithOperations) {
+  // What is tested: A default-constructed DisplayList::Iterator, compared
+  // with the ends of the operations of a list without operations and of a
+  // list with one operation.
+  // Success criteria: It equals another default-constructed iterator and
+  // both ends of the list without operations. It equals neither end of the
+  // list with an operation, and the loop from begin() to end() of that list
+  // visits the one operation.
+  // Why it matters: The iterator can be default-constructed because a
+  // forward iterator must be, not as an end marker. A loop that ran until
+  // it met a default-constructed iterator would read past the operations
+  // of every list that has any; the documentation must not promise it.
+  //
+  // Given
+  details::DisplayListBuilder empty_builder({0, 0, 10, 10});
+  const DisplayListRef empty = empty_builder.finish();
+  details::DisplayListBuilder builder({0, 0, 10, 10});
+  builder.fill_rect(builder.add_clip(full_clip()), {0, 0, 10, 10}, Paint{});
+  const DisplayListRef one = builder.finish();
+
+  // When
+  const DisplayList::Iterator none;
+  int visited = 0;
+  for (auto it = one->ops().begin(); it != one->ops().end(); ++it) {
+    visited++;
+  }
+
+  // Then
+  EXPECT_EQ(none, DisplayList::Iterator());
+  EXPECT_EQ(empty->ops().begin(), none);
+  EXPECT_EQ(empty->ops().end(), none);
+  EXPECT_NE(one->ops().begin(), none);
+  EXPECT_NE(one->ops().end(), none);
+  EXPECT_EQ(visited, 1);
+}
+
 TEST(DisplayListTest, NestingDepthIsLimited) {
   // What is tested: deserialize() of lists nested max_depth and
   // max_depth + 1 levels deep.
@@ -462,8 +572,8 @@ TEST(DisplayListTest, ChildListsCountAsOftenAsTheyAreDrawn) {
   // deep that each draw their child twice.
   // Success criteria: 1024 draws of the child are 1024 + 1024 · 1023 =
   // 2^20 = max_drawn_op_count operations and accepted; 1025 draws are
-  // rejected. The nested lists, a few kilobytes that would draw 2^65
-  // operations, are rejected.
+  // rejected. The nested lists, a small input that would draw twice as
+  // many operations with every level, are rejected.
   // Why it matters: A child list may be drawn more than once, and the
   // backends, the SVG export and the dumps visit it each time; without a
   // limit on the operations drawn, a small crafted input from outside

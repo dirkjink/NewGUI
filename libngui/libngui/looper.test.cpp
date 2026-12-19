@@ -9,19 +9,26 @@
 #include "support/address_space_limit.hpp"
 #include "support/recording_looper.hpp"
 #include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
 #include <libngui/clock.hpp>
 #include <libngui/error.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/handler.hpp>
+#include <libngui/locker.hpp>
 #include <libngui/message.hpp>
 #include <libngui/message_filter.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/private/application_private.hpp>
 #include <libngui/private/looper_port.hpp>
+#include <libngui/window.hpp>
 
 #include <gtest/gtest.h>
 
+#include <chrono>
 #include <cstdint>
 #include <cstdlib>
 #include <expected>
+#include <future>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -49,9 +56,9 @@ TEST(LooperTest, MessagesRunInOrderOnTheLoopersThread) {
   // Success criteria: They arrive in order, all on one thread that is not
   // the sender's; after the quit the looper object is destroyed on that
   // same thread, the messenger is invalid and sending fails with not_found.
-  // Why it matters: A looper is a thread with a queue (G3); it owns
+  // Why it matters: A looper is a thread with a queue; it owns
   // itself and dies on its own thread, so nobody else can hold a dangling
-  // pointer to it (CONVENTION.md, section N2.3, the model chosen for G3).
+  // pointer to it (CONVENTION.md, section N2.3; ADR-019).
   //
   // Given
   auto record = std::make_shared<LooperRecord>();
@@ -89,7 +96,7 @@ TEST(LooperTest, HandlersReceiveTheirMessagesAndPassOnTheRest) {
   // message reaches the looper as next handler; the message to the
   // removed handler is dropped; the handler list counts the looper.
   // Why it matters: The chain of handlers is how views and windows share
-  // one thread (G8, G9): a view handles what it knows and passes on the
+  // one thread: a view handles what it knows and passes on the
   // rest.
   //
   // Given
@@ -143,7 +150,7 @@ TEST(LooperTest, QuitRequestedMayRefuse) {
   // the looper keeps running; the second reply says true and the looper
   // ends.
   // Why it matters: A window asks the user before it closes; the sender
-  // (e.g. Application when quitting, G4) learns the answer.
+  // (e.g. Application when quitting) learns the answer.
   //
   // Given
   auto record = std::make_shared<LooperRecord>();
@@ -294,6 +301,112 @@ TEST(LooperTest, QuittingAllLoopersMayWaitWithoutLimit) {
   EXPECT_TRUE(record->destroyed);
 }
 
+// An application that quits on the marker, without asking its windows.
+class QuittingApp : public Application {
+ public:
+  QuittingApp() : Application("application/x-vnd.ngui-looper-test") {}
+
+  void ready_to_run() override { ready.set_value(); }
+
+  void message_received(Message* message) override {
+    if (message->what == marker) {
+      quit();
+      return;
+    }
+    Application::message_received(message);
+  }
+
+  std::promise<void> ready;
+};
+
+// A window whose message_received() does not return from the marker until
+// the test lets it.
+class BlockedWindow : public Window {
+ public:
+  BlockedWindow(std::promise<void> entered, std::shared_future<void> released)
+      : Window(gfx::Rect{0, 0, 10, 10}, "blocked window"),
+        entered_(std::move(entered)),
+        released_(std::move(released)) {}
+
+  void message_received(Message* message) override {
+    if (message->what == marker) {
+      entered_.set_value();
+      released_.wait();
+      return;
+    }
+    Window::message_received(message);
+  }
+
+ private:
+  std::promise<void> entered_;
+  std::shared_future<void> released_;
+};
+
+// Sets the patience of the end of Application::run() for a scope.
+class ScopedEndingPatience {
+ public:
+  explicit ScopedEndingPatience(std::chrono::microseconds patience) {
+    details::set_ending_patience(patience);
+  }
+  ~ScopedEndingPatience() {
+    details::set_ending_patience(details::default_ending_patience);
+  }
+  ScopedEndingPatience(const ScopedEndingPatience&) = delete;
+  ScopedEndingPatience& operator=(const ScopedEndingPatience&) = delete;
+  ScopedEndingPatience(ScopedEndingPatience&&) = delete;
+  ScopedEndingPatience& operator=(ScopedEndingPatience&&) = delete;
+};
+
+TEST(LooperTest, TheEndOfTheApplicationNamesAWindowThatDoesNotEnd) {
+  // What is tested: The end of Application::run() (internal: with its
+  // patience shortened from 10 s to 100 ms) while a window that ran is
+  // blocked in message_received().
+  // Success criteria: run() returns although the window's thread still
+  // runs, and stderr names the window as a looper thread left; once the
+  // test releases the hook, the window ends on the quit it was sent.
+  // Why it matters: The wait for a window had no limit, so a window
+  // blocked in a hook held the end of the process for ever without a
+  // word, although ADR-004 bounds the wait for every looper thread and
+  // names the ones left.
+  //
+  // Given
+  const ScopedEndingPatience patience(100ms);
+  std::promise<void> entered;
+  const std::future<void> window_entered = entered.get_future();
+  std::promise<void> release;
+  auto owned = std::make_unique<BlockedWindow>(std::move(entered),
+                                               release.get_future().share());
+  QuittingApp app;
+  const std::future<void> ready = app.ready.get_future();
+  const Messenger window = *Looper::run(std::move(owned));
+  ASSERT_TRUE(window.send_message(marker).has_value());
+  ASSERT_EQ(window_entered.wait_for(5s), std::future_status::ready);
+  std::promise<void> ended;
+  const std::future<void> run_ended = ended.get_future();
+  testing::internal::CaptureStderr();
+  std::thread runner([&] {
+    (void)app.run();
+    ended.set_value();
+  });
+  ASSERT_EQ(ready.wait_for(5s), std::future_status::ready);
+
+  // When
+  ASSERT_TRUE(app_messenger().send_message(marker).has_value());
+  const bool returned = run_ended.wait_for(5s) == std::future_status::ready;
+  const bool window_still_runs = window.is_valid();
+  release.set_value();
+  runner.join();
+  const std::string said = testing::internal::GetCapturedStderr();
+  const bool window_ended = window.wait_for_looper_quit(5s).has_value();
+
+  // Then
+  EXPECT_TRUE(returned) << "run() waited for the blocked window";
+  EXPECT_TRUE(window_still_runs);
+  EXPECT_NE(said.find("looper threads still run"), std::string::npos) << said;
+  EXPECT_NE(said.find("\"blocked window\""), std::string::npos) << said;
+  EXPECT_TRUE(window_ended);
+}
+
 TEST(LooperTest, AnUnrunLooperManagesHandlersFiltersAndItsLock) {
   // What is tested: On a looper that does not run (its methods are its
   // owner's then): run() of nullptr; lock(), is_locked() and unlock();
@@ -396,7 +509,7 @@ TEST(LooperTest, AFilterOfNullptrIsAProgrammingError) {
   EXPECT_TRUE(looper.common_filter_list().empty());
 #else
   EXPECT_DEATH((void)looper.add_common_filter(nullptr),
-               "AddCommonFilter\\(nullptr\\)");
+               "add_common_filter\\(nullptr\\)");
 #endif
 }
 
@@ -527,12 +640,16 @@ TEST(LooperTest, CallsFromAnotherThreadAreIgnored) {
   // What is tested: On a running looper, from the test thread (not the
   //   looper's): lock(), post_message(), add_common_filter(), add_handler(),
   //   set_preferred_handler(), the looper's own add_filter() and
-  //   set_next_handler() as a handler, and quit(); in a debug build lock()
-  //   alone.
+  //   set_next_handler() as a handler, a Messenger made from a handler of
+  //   the looper and Messenger::set_to() with it, a Messenger to the looper
+  //   itself, and quit(); in a debug build lock() alone.
   // Success criteria: In a release build none of them changes anything:
   //   lock() returns false, post_message() returns invalid_argument, the
   //   filters and the handler are not added, the preferred and the next
-  //   handler stay, and the looper still answers a message after quit().
+  //   handler stay, the messenger to the handler is invalid and set_to()
+  //   returns invalid_argument, and the looper still answers a message after
+  //   quit(). The messenger to the looper itself is valid: a looper is its
+  //   own handler all its life.
   //   In a debug build lock() from another thread fails its assertion.
   // Why it matters: These belong to the looper's thread (ADR-019). In a
   //   release build some of them asserted and carried on, a data race with
@@ -543,6 +660,8 @@ TEST(LooperTest, CallsFromAnotherThreadAreIgnored) {
   auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<RecordingLooper>(record);
   Looper* const looper = owned.get();
+  Handler added("added");
+  owned->add_handler(&added);
   const Messenger messenger = *Looper::run(std::move(owned));
   Handler* const next = looper->next_handler();
 
@@ -559,10 +678,20 @@ TEST(LooperTest, CallsFromAnotherThreadAreIgnored) {
   MessageFilter* const own_filter =
       looper->add_filter(std::make_unique<MessageFilter>(marker));
   looper->set_next_handler(nullptr);
+  const Messenger to_handler(&added);
+  const Messenger to_looper(looper);
+  Messenger set;
+  const auto set_to = set.set_to(&added);
   looper->quit();
 
   // Then
   EXPECT_FALSE(locked);
+  EXPECT_FALSE(to_handler.is_valid());
+  EXPECT_TRUE(to_handler == Messenger());
+  EXPECT_TRUE(to_looper == messenger);
+  ASSERT_FALSE(set_to.has_value());
+  EXPECT_EQ(set_to.error().code, ErrorCode::invalid_argument);
+  EXPECT_FALSE(set.is_valid());
   ASSERT_FALSE(posted.has_value());
   EXPECT_EQ(posted.error().code, ErrorCode::invalid_argument);
   EXPECT_EQ(filter, nullptr);
@@ -579,6 +708,126 @@ TEST(LooperTest, CallsFromAnotherThreadAreIgnored) {
 #endif
   (void)next;
   quit_and_wait(messenger);
+}
+
+// A RecordingLooper whose dispatch_nested() a test can call.
+class NestingLooper : public RecordingLooper {
+ public:
+  using Looper::dispatch_nested;
+  using RecordingLooper::RecordingLooper;
+};
+
+TEST(LooperTest, ANestedDispatchAndADetachFromAnotherThreadAreIgnored) {
+  // What is tested: While a running looper is inside message_received()
+  //   for a message, from the test thread (not the looper's):
+  //   dispatch_nested() of another message to the looper, and
+  //   detach_current_message().
+  // Success criteria: In a release build the nested message reaches no
+  //   handler, detach_current_message() returns nullptr and the looper
+  //   still has its current message when its handler goes on. In a debug
+  //   build each call fails its assertion.
+  // Why it matters: Both belong to the looper's thread (ADR-019).
+  //   dispatch_nested() asserted and then carried on, which called the
+  //   handlers on the caller's thread while the looper dispatched;
+  //   detach_current_message() was not checked and took the message from
+  //   under the looper. A programming error is ignored (ADR-138).
+  //
+  // Given
+  constexpr std::uint32_t nested = four_char_code("NEST");
+  auto record = std::make_shared<LooperRecord>();
+  auto owned = std::make_unique<NestingLooper>(record);
+  NestingLooper* const looper = owned.get();
+  std::promise<void> entered;
+  const std::future<void> inside = entered.get_future();
+  std::promise<void> release;
+  std::shared_future<void> released = release.get_future().share();
+  bool kept_current = false;
+  owned->action = [&](const Message& message) {
+    if (message.what == marker) {
+      entered.set_value();
+      released.wait();
+      // on the looper's thread
+      kept_current = looper->current_message() == &message;
+    }
+  };
+  const Messenger messenger = *Looper::run(std::move(owned));
+  ASSERT_TRUE(messenger.send_message(marker).has_value());
+  ASSERT_EQ(inside.wait_for(5s), std::future_status::ready);
+
+#ifdef NDEBUG
+  // When
+  looper->dispatch_nested(std::make_unique<Message>(nested), looper);
+  const std::unique_ptr<Message> detached = looper->detach_current_message();
+  release.set_value();
+  quit_and_wait(messenger);
+
+  // Then
+  EXPECT_EQ(detached, nullptr);
+  EXPECT_TRUE(kept_current);
+  EXPECT_EQ(record->all_received(),
+            std::vector<std::string>{"looper:" + std::to_string(marker)});
+#else
+  // When / Then
+  EXPECT_DEATH(
+      looper->dispatch_nested(std::make_unique<Message>(nested), looper),
+      "dispatch_nested\\(\\) from another thread");
+  EXPECT_DEATH((void)looper->detach_current_message(),
+               "detach_current_message\\(\\) from another thread");
+  release.set_value();
+  quit_and_wait(messenger);
+  (void)kept_current;
+#endif
+}
+
+TEST(LooperTest, AZeroTimeoutOnAHeldLockRunsNoWaitingWork) {
+  // What is tested: On a thread with a WaitingWork (internal: what the
+  //   main thread of a running application has), while another thread
+  //   holds a Locker: try_lock(), lock_with_timeout() with 0 and with a
+  //   negative timeout, then lock_with_timeout() with 20 ms.
+  // Success criteria: The first three fail at once without running the
+  //   work; the wait of 20 ms times out too and has run the work at least
+  //   once.
+  // Why it matters: A zero timeout is no wait ("fails at once"), and
+  //   try_lock() is what std::scoped_lock calls with other locks held; it
+  //   ran the platform's queued work, of any length, before it failed. A
+  //   real wait must still serve that work, or the main thread deadlocks
+  //   with a window that waits for it (ADR-002).
+  //
+  // Given
+  Locker locker("held");
+  std::promise<void> held;
+  const std::future<void> is_held = held.get_future();
+  std::promise<void> release;
+  std::thread holder([&] {
+    (void)locker.lock();
+    held.set_value();
+    release.get_future().wait();
+    locker.unlock();
+  });
+  ASSERT_EQ(is_held.wait_for(5s), std::future_status::ready);
+  int served = 0;
+  const details::WaitingWork work([&served] { served++; });
+
+  // When
+  const bool tried = locker.try_lock();
+  const auto zero = locker.lock_with_timeout(0us);
+  const auto negative = locker.lock_with_timeout(-5ms);
+  const int served_without_a_wait = served;
+  const auto waited = locker.lock_with_timeout(20ms);
+  const int served_by_the_wait = served;
+  release.set_value();
+  holder.join();
+
+  // Then
+  EXPECT_FALSE(tried);
+  ASSERT_FALSE(zero.has_value());
+  EXPECT_EQ(zero.error().code, ErrorCode::timed_out);
+  ASSERT_FALSE(negative.has_value());
+  EXPECT_EQ(negative.error().code, ErrorCode::timed_out);
+  EXPECT_EQ(served_without_a_wait, 0);
+  ASSERT_FALSE(waited.has_value());
+  EXPECT_EQ(waited.error().code, ErrorCode::timed_out);
+  EXPECT_GT(served_by_the_wait, 0);
 }
 
 }  // namespace

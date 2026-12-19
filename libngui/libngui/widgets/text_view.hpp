@@ -48,8 +48,8 @@ struct TextStyleRunEntry;
 
 namespace ngui::widgets {
 
-/// A run of styled text (Haiku's text_run): from \a offset on, in \a font and
-/// \a color.
+/// A run of styled text (Haiku's text_run): from its offset on, in its font
+/// and color.
 struct TextRun {
   /// Where it begins, relative to the start of the text it styles.
   std::int32_t offset = 0;
@@ -70,13 +70,22 @@ enum class UndoState : std::uint8_t {
   drop          ///< B_UNDO_DROP
 };
 
-/// A view that shows and edits text (Haiku's BTextView, module W5): lines
+/// A view that shows and edits text (Haiku's BTextView): lines
 /// wrapped at its width (or not), a selection, a blinking caret, editing with
 /// the keyboard (arrows, Home/End, Page Up/Down, Backspace, Delete, with Shift
 /// to select and Command or Option to go by words or lines), selecting with the
 /// mouse (double click: words, triple click: lines), scrolling with its scroll
 /// bars. Offsets are byte offsets into the UTF-8 text; the caret moves by
 /// graphemes.
+///
+/// Three units occur in this interface, and each place says which it means.
+/// Bytes: offsets, lengths and max_bytes(). Code points (Unicode scalar
+/// values): the characters disallow_char() names, the bullets of hide_typing()
+/// and the cut of text that assistive technology sets. Graphemes
+/// (user-perceived characters, UAX #29, which may be several code points): the
+/// steps of the caret, what Backspace and Delete remove, the cut of
+/// set_max_bytes() and the characters of the text runs for assistive
+/// technology.
 ///
 /// A stylable text view (set_stylable()) has a font and color per run of text
 /// (set_font_and_color(), set_run_array()); otherwise one for all of it. Typed
@@ -106,7 +115,7 @@ enum class UndoState : std::uint8_t {
 /// steps a second, by the distance to the border). Pressed in the selection and
 /// moved, the selection is dragged (get_drag_parameters()); dropped into the
 /// same view it moves, elsewhere it is copied, also to other applications (the
-/// MIME fields, module P4); a drag that may be dropped shows a caret where it
+/// MIME fields); a drag that may be dropped shows a caret where it
 /// would go. make_resizable() fits a container to the text.
 class LIBNGUI_EXPORT TextView : public View {
  public:
@@ -156,7 +165,10 @@ class LIBNGUI_EXPORT TextView : public View {
 
   void attached_to_window() override;
   void detached_from_window() override;
-  /// The text, the selection (inverted, while active) and the caret.
+  /// The text and, while the view is active (the focus of an active window),
+  /// the selection and the caret: the selection on the look's selection color
+  /// where the look has one (look::ControlLook::text_selection_background()),
+  /// otherwise inverted.
   /// \param context The canvas, look and environment to draw with, valid for
   /// this call only.
   void draw(look::DrawContext& context) override;
@@ -194,7 +206,7 @@ class LIBNGUI_EXPORT TextView : public View {
   /// \param message The dropped or dragged message; may be nullptr.
   /// \return true if the view is editable and \a message has "text/plain",
   /// false otherwise (also for nullptr).
-  virtual bool accepts_drop(const Message* message);
+  [[nodiscard]] virtual bool accepts_drop(const Message* message);
   /// What dragging the selection drags (Haiku's GetDragParameters()): adds
   /// "be:originator" (this view), the text as "text/plain" and its runs as
   /// "application/x-vnd.Be-text_run_array" (both TypeCode::mime) to \a drag; no
@@ -210,6 +222,10 @@ class LIBNGUI_EXPORT TextView : public View {
                                    gfx::Point* point, Handler** handler);
 
   /// Replaces the text, styled by \a runs if stylable; the caret goes to 0.
+  /// The call is not recorded for undo(), and it forgets the recorded step:
+  /// undo_state() is UndoState::unavailable afterwards, since the step
+  /// belonged to the text that is gone. (NewGUI: Haiku keeps the step and
+  /// applies it to the new text.)
   /// \param text The new text, UTF-8; not limited by max_bytes().
   /// \param runs Its styles, offsets relative to its start; nullptr (or a view
   /// that is not stylable) for the null style.
@@ -268,17 +284,21 @@ class LIBNGUI_EXPORT TextView : public View {
   void go_to_line(std::int32_t index);
 
   /// Copies the selection to \a clipboard and deletes it.
-  /// \param clipboard The clipboard; not nullptr. Nothing happens if the view
-  /// is not editable.
+  /// \param clipboard The clipboard; not nullptr, which is a programming error
+  /// (ADR-138): asserted, and in a release build nothing happens. Nothing
+  /// happens either if the view is not editable.
   virtual void cut(Clipboard* clipboard);
   /// Puts the selection on \a clipboard as "text/plain".
-  /// \param clipboard The clipboard; not nullptr. A stylable view adds the
-  /// runs.
+  /// \param clipboard The clipboard; not nullptr, which is a programming error
+  /// (ADR-138): asserted, and in a release build nothing happens. A stylable
+  /// view adds the runs.
   virtual void copy(Clipboard* clipboard);
   /// Replaces the selection with the "text/plain" of \a clipboard, without
-  /// disallowed characters.
-  /// \param clipboard The clipboard; not nullptr. Nothing happens if the view
-  /// is not editable or the text would exceed max_bytes().
+  /// the code points disallow_char() names.
+  /// \param clipboard The clipboard; not nullptr, which is a programming error
+  /// (ADR-138): asserted, and in a release build nothing happens. Nothing
+  /// happens either if the view is not editable or the text would exceed
+  /// max_bytes().
   virtual void paste(Clipboard* clipboard);
   /// Deletes the selection, to be undone as such.
   void clear();
@@ -286,16 +306,22 @@ class LIBNGUI_EXPORT TextView : public View {
   /// \param clipboard The clipboard; may be nullptr.
   /// \return true if the view is editable and \a clipboard has "text/plain",
   /// false otherwise.
-  virtual bool accepts_paste(Clipboard* clipboard);
+  [[nodiscard]] virtual bool accepts_paste(Clipboard* clipboard);
 
-  /// Undoes the last change, or redoes what was undone.
-  /// \param clipboard The clipboard, for undoing a cut or paste.
+  /// Undoes the last change, or redoes what was undone (undo_state() tells
+  /// which).
+  /// \param clipboard The clipboard that redoing a cut puts the cut text on
+  /// again; no other step reads or writes it (undoing a cut or a paste and
+  /// redoing a paste leave it alone). May be nullptr unless the call redoes a
+  /// cut (undo_state() gives UndoState::cut and a redo): there nullptr is a
+  /// programming error (ADR-138), asserted, and in a release build nothing is
+  /// redone and the step stays to be redone.
   virtual void undo(Clipboard* clipboard);
   /// What undo() would undo; \a is_redo tells whether it would redo.
   /// \param is_redo Receives whether undo() would redo; may be nullptr.
   /// \return What undo() would undo; unavailable if nothing, or if undoing is
   /// off.
-  UndoState undo_state(bool* is_redo) const;
+  [[nodiscard]] UndoState undo_state(bool* is_redo) const;
   /// Whether changes can be undone (by default).
   /// \param undo true to record changes for undo(), false to stop and forget
   /// them.
@@ -304,12 +330,15 @@ class LIBNGUI_EXPORT TextView : public View {
   /// \return true if changes are recorded for undo() (the default), false
   /// otherwise.
   [[nodiscard]] bool does_undo() const;
-  /// Whether the text is shown as bullets "•", one per character, for passwords
-  /// (Haiku's password mode). Turning it on deletes the text (as Haiku) and
-  /// what could undo it. While it is on, the text cannot be cut or copied by
-  /// the shortcuts (msg_cut, msg_copy), a double click selects all of it, and
-  /// scripting (TextField's "Value" and "Text") cannot read it; text() still
-  /// has it.
+  /// Whether the text is shown as bullets "•", one per code point, for
+  /// passwords (Haiku's password mode). Turning it on deletes the text (as
+  /// Haiku) and what could undo it. While it is on, the text cannot be cut or
+  /// copied by the shortcuts (msg_cut, msg_copy), its selection cannot be
+  /// dragged (a press in it is a click), a double click selects all of it,
+  /// scripting (TextField's "Value" and "Text") cannot read it and assistive
+  /// technology gets no value; these are the ways the user or another program
+  /// could take it out (ADR-067). The application's own calls are not
+  /// limited: text() still has it, and copy() and cut() work.
   /// \param enabled true to show bullets, false to show the text.
   void hide_typing(bool enabled);
   /// Whether the text is shown as bullets.
@@ -332,7 +361,8 @@ class LIBNGUI_EXPORT TextView : public View {
   /// The document colors of the palette (a tint darker when not editable).
   void adopt_system_colors();
   /// The color of the text without a color of its own; std::nullopt for the
-  /// palette's document text color. NewGUI: the text follows it as long as no
+  /// palette's color of the role set_text_color(look::ColorRole) gave
+  /// (document_text unless set). NewGUI: the text follows it as long as no
   /// set_font_and_color() gave it a color.
   /// \param color The color; std::nullopt to follow the palette's color again.
   void set_text_color(std::optional<gfx::Color> color);
@@ -342,7 +372,9 @@ class LIBNGUI_EXPORT TextView : public View {
   [[nodiscard]] std::optional<gfx::Color> text_color() const;
   /// NewGUI, as Haiku's SetHighUIColor(): the text without a color of its own
   /// is the palette's color \a which and follows the application's colors
-  /// (B_DOCUMENT_TEXT_COLOR by default).
+  /// (B_DOCUMENT_TEXT_COLOR by default). draw() draws it in that color, and
+  /// get_font_and_color() and run_array() report it; a color given with
+  /// set_text_color(std::optional<gfx::Color>) before is dropped.
   /// \param which The palette's color the text takes.
   void set_text_color(look::ColorRole which);
 
@@ -418,7 +450,8 @@ class LIBNGUI_EXPORT TextView : public View {
   /// \param runs The runs to flatten.
   /// \return The bytes: a 12-byte header and 148 bytes per run; family and
   /// style names cut to 63 bytes.
-  static std::vector<std::byte> flatten_run_array(const TextRunArray& runs);
+  [[nodiscard]] static std::vector<std::byte> flatten_run_array(
+      const TextRunArray& runs);
   /// The runs of flattened \a data; bad_data if it is not in that format.
   /// \param data The flattened bytes.
   /// \return The runs; ErrorCode::bad_data for a wrong header or data cut off.
@@ -544,7 +577,7 @@ class LIBNGUI_EXPORT TextView : public View {
   /// \param offset The byte offset.
   /// \return true if a line may begin there, false otherwise (also outside the
   /// text).
-  virtual bool can_end_line(std::int32_t offset);
+  [[nodiscard]] virtual bool can_end_line(std::int32_t offset);
   /// With \a resize, \a resize_view (usually a parent of this view, laid out so
   /// that the view follows it) grows and shrinks to the width of the text,
   /// moved for a centered or right alignment, as Tracker's rename field; this
@@ -557,24 +590,48 @@ class LIBNGUI_EXPORT TextView : public View {
   /// Whether make_resizable() is on.
   /// \return true if make_resizable() is on, false otherwise.
   [[nodiscard]] bool is_resizable() const;
-  /// The most bytes the text may have; longer text is cut. A typed character, a
-  /// paste or a drop that would make it longer changes nothing (Haiku deleted
-  /// the selection it replaced); text that assistive technology sets is cut to
-  /// fit, at the start of a character. set_text() is not limited by it.
+  /// The most bytes the text may have; longer text is cut. Typed text, a paste
+  /// or a drop that would make it longer changes nothing (Haiku deleted the
+  /// selection it replaced); text that assistive technology sets is cut to
+  /// fit, at the start of a code point (ADR-006). set_text() is not limited by
+  /// it.
   /// \param max The most bytes; a longer text is cut at the start of a
-  /// character.
+  /// grapheme, so it may end up shorter than \a max.
   void set_max_bytes(std::int32_t max);
   /// The most bytes the text may have.
   /// \return The most bytes.
   [[nodiscard]] std::int32_t max_bytes() const;
-  /// \a character cannot be typed: it is dropped from typing, a paste, a drop
-  /// and text that assistive technology sets, not from set_text() or insert().
-  /// \param character The code point.
+  /// \a character cannot be entered by the user: the code point is dropped
+  /// from what is typed, from a paste, from a drop and from text that assistive
+  /// technology sets, and the rest of that text goes in; not from set_text() or
+  /// insert(). The text is compared code point by code point, not by bytes and
+  /// not by graphemes: U+00E9 names the one code point "é", neither a byte of
+  /// another character's UTF-8 nor an "e" followed by a combining accent. Bytes
+  /// that are not well-formed UTF-8 name no code point and are never dropped.
+  /// (Haiku compares single bytes.)
+  /// \param character The code point, a Unicode scalar value (U+0000 to
+  /// U+10FFFF without the surrogates U+D800 to U+DFFF). Any other value is
+  /// outside the domain (ADR-138) and is ignored: nothing is disallowed.
   void disallow_char(std::uint32_t character);
-  /// \a character can be typed again.
-  /// \param character The code point.
+  /// \a character can be entered again.
+  /// \param character The code point, as given to disallow_char(); nothing
+  /// happens for one that is not disallowed.
   void allow_char(std::uint32_t character);
-  /// Left, Center or Right.
+  /// The code points from \a first to \a last cannot be entered by the user,
+  /// as disallow_char() says for one. With allow_chars() this leaves a few
+  /// characters of many: everything is disallowed, then the digits are
+  /// allowed again. (NewGUI's own; Haiku has the single character only.)
+  /// \param first The first code point of the range.
+  /// \param last The last code point of the range, itself part of it. A
+  /// range that ends before it starts names no code point, and neither does
+  /// its part beyond U+10FFFF: nothing happens for them.
+  void disallow_chars(std::uint32_t first, std::uint32_t last);
+  /// The code points from \a first to \a last can be entered again.
+  /// \param first The first code point of the range.
+  /// \param last The last code point of the range, itself part of it;
+  /// nothing happens for code points that are not disallowed.
+  void allow_chars(std::uint32_t first, std::uint32_t last);
+  /// How the lines are aligned: left, center or right.
   /// \param alignment left, center or right; other values are ignored.
   void set_alignment(layout::HorizontalAlignment alignment);
   /// The lines' alignment.
@@ -597,8 +654,10 @@ class LIBNGUI_EXPORT TextView : public View {
 
   void resize_to_preferred() override;
   void get_preferred_size(float* width, float* height) override;
-  /// Three lines' height wide, one line high, with the insets; without wrapping
-  /// as wide as the text.
+  /// With wrapping three lines' height wide and one line high, with the
+  /// insets. Without wrapping the size of the text, which is the preferred
+  /// size too: as wide as its widest line (at least three lines' height) and
+  /// as high as all of its lines, with the insets.
   /// \return The minimum size, in logical pixels; the explicit minimum where
   /// set.
   gfx::Size min_size() override;
@@ -624,11 +683,11 @@ class LIBNGUI_EXPORT TextView : public View {
   /// \param items Receives the text runs; nothing happens for nullptr.
   void get_accessible_items(
       std::vector<accessibility::AccessibleItem>* items) const override;
-  /// SetValue ("value") sets the text; set_text_selection selects between the
+  /// set_value ("value") sets the text; set_text_selection selects between the
   /// positions; replace_selected_text replaces the selection by "value". Both
-  /// edits count as typing: characters disallow_char() names are dropped, the
-  /// text is cut to max_bytes() at the start of a character, the caret goes
-  /// after the new text, and undo() takes the edit back.
+  /// edits count as typing (ADR-006): the code points disallow_char() names
+  /// are dropped, the text is cut to max_bytes() at the start of a code point,
+  /// the caret goes after the new text, and undo() takes the edit back.
   /// \param action The action asked for.
   /// \param data What the action needs: "value" (a string) for set_value and
   /// replace_selected_text, the positions for set_text_selection.
@@ -640,7 +699,7 @@ class LIBNGUI_EXPORT TextView : public View {
   /// Its text as text runs, for its node or the node of a control it is part
   /// of: a run per line, or per 255 characters of a long one, with the line
   /// break at its end; an empty run for an empty last line. The characters are
-  /// graphemes; a text that hides typing gives a bullet per character and no
+  /// graphemes; a text that hides typing gives a bullet per code point and no
   /// words. Frames in its own coordinates. \a selection, if not nullptr, is its
   /// selection in them, the focus where the caret is.
   /// \param runs Receives the text runs; may be nullptr.
@@ -664,7 +723,9 @@ class LIBNGUI_EXPORT TextView : public View {
   /// that is not stylable) for the null style.
   virtual void insert_text(std::string_view text, std::int32_t offset,
                            const TextRunArray* runs);
-  /// Hook: takes the bytes out of the text; the selection follows.
+  /// Hook: takes the bytes out of the text; the selection follows: before the
+  /// range it stays, after it it moves up, and the part of it inside the range
+  /// goes.
   /// \param from_offset The byte offset of the first byte; clamped to the text.
   /// \param to_offset The byte offset after the last; clamped to the text.
   /// Nothing happens for an empty range.
@@ -674,6 +735,11 @@ class LIBNGUI_EXPORT TextView : public View {
   void do_layout() override;
 
  private:
+  // code points from first to last, both included
+  struct CodePointRange {
+    std::uint32_t first = 0;
+    std::uint32_t last = 0;
+  };
   struct LayoutData {
     float left_inset = 0;
     float top_inset = 0;
@@ -685,8 +751,10 @@ class LIBNGUI_EXPORT TextView : public View {
     bool valid = false;
   };
 
-  // The text an input method composes (Haiku's InlineInput). No default
-  // member initializers, see TrackState.
+  // The text an input method composes (Haiku's InlineInput), made with all
+  // its members (on_input_method_event()). TrackState's restriction does not
+  // apply to it: it is held by a std::unique_ptr, which needs no default
+  // constructor inside TextView.
   struct InlineInput {
     std::int32_t offset;
     std::int32_t length;
@@ -696,6 +764,7 @@ class LIBNGUI_EXPORT TextView : public View {
     std::vector<std::pair<std::int32_t, std::int32_t>> clauses;
   };
 
+  enum class CharClass : std::uint8_t;
   class UndoBuffer;
   class CutUndoBuffer;
   class PasteUndoBuffer;
@@ -704,24 +773,26 @@ class LIBNGUI_EXPORT TextView : public View {
   class TypingUndoBuffer;
 
   // What mouse_down() starts and mouse_moved() follows (Haiku's
-  // TextTrackState). No default member initializers: Clang does not
-  // count a nested class with them as constructible inside TextView.
-  // No default member initializers: a nested class with them is not
-  // default constructible for std::optional while TextView is incomplete
-  // (Clang with libstdc++); it is made with all its members.
+  // TextTrackState). No default member initializers: with them a nested
+  // struct does not count as default constructible while TextView is
+  // incomplete, and Clang 19 and 20 with libstdc++ rejected
+  // std::optional<TrackState>::emplace() for that. mouse_down() assigns one
+  // made with all its members.
   struct TrackState {
     std::int32_t click_offset;
     bool shift_down;
     std::int32_t anchor;
     std::int32_t sel_start;
     std::int32_t sel_end;
-    gfx::Point where;  // the mouse, on the screen
-    std::unique_ptr<MessageRunner> runner;
+    // the mouse, on the screen
+    gfx::Point where;
     // scrolls while the mouse stands outside
+    std::unique_ptr<MessageRunner> runner;
+    // pressed in the selection: moving drags it (Haiku: a valid
+    // selectionRect)
     bool dragging;
-    // pressed in the selection: moving drags it
-    // (Haiku: a valid selectionRect)
-    gfx::Point pressed;  // where, in the view
+    // where it was pressed, in the view
+    gfx::Point pressed;
   };
 
   void init_object(gfx::Rect text_rect,
@@ -790,6 +861,7 @@ class LIBNGUI_EXPORT TextView : public View {
   [[nodiscard]] gfx::Color resolved_color(
       const std::optional<gfx::Color>& color) const;
   bool message_dropped(Message* message, gfx::Point where);
+  [[nodiscard]] bool is_disallowed(std::uint32_t code_point) const;
   std::string filter_disallowed_chars(std::string_view text,
                                       TextRunArray* run_array = nullptr) const;
   [[nodiscard]] TextRunArray resolved_runs(
@@ -823,9 +895,11 @@ class LIBNGUI_EXPORT TextView : public View {
   void activate();
   void deactivate();
   [[nodiscard]] std::int32_t current_modifiers() const;
-  [[nodiscard]] std::uint32_t char_classification(std::int32_t offset) const;
-  [[nodiscard]] std::int32_t next_initial_byte(std::int32_t offset) const;
-  [[nodiscard]] std::int32_t previous_initial_byte(std::int32_t offset) const;
+  [[nodiscard]] CharClass char_classification(std::int32_t offset) const;
+  // The start of the grapheme after the one at \a offset, and of the one
+  // before \a offset; the ends of the text where there is none.
+  [[nodiscard]] std::int32_t next_grapheme_start(std::int32_t offset) const;
+  [[nodiscard]] std::int32_t previous_grapheme_start(std::int32_t offset) const;
   std::int32_t previous_line_start(std::int32_t offset);
   std::int32_t next_line_end(std::int32_t offset);
   std::int32_t previous_word_boundary(std::int32_t offset);
@@ -848,7 +922,8 @@ class LIBNGUI_EXPORT TextView : public View {
   std::int32_t sel_start_ = 0;
   std::int32_t sel_end_ = 0;
   bool caret_visible_ = false;
-  std::int32_t drag_offset_ = -1;  // where a drop would go, or -1
+  // where a drop would go, or -1
+  std::int32_t drag_offset_ = -1;
   std::int32_t caret_offset_ = 0;
   std::int32_t click_count_ = 0;
   std::optional<std::int64_t> click_time_;
@@ -858,13 +933,15 @@ class LIBNGUI_EXPORT TextView : public View {
   bool editable_ = true;
   bool wrap_ = true;
   bool resizable_ = false;
-  View* container_view_ = nullptr;  // resized with the text
+  // resized with the text (make_resizable()); not owned
+  View* container_view_ = nullptr;
   bool hide_typing_ = false;
+  // UAX #14's answer, while the layout asks can_end_line()
   std::optional<bool> proposed_line_break_;
-  // UAX #14's answer, while the layout asks
-  // can_end_line()
   std::int32_t max_bytes_ = INT32_MAX;
-  std::vector<std::uint32_t> disallowed_chars_;
+  // the code points disallow_char() and disallow_chars() named, as
+  // ranges: sorted, and apart from each other by at least one code point
+  std::vector<CodePointRange> disallowed_chars_;
   layout::HorizontalAlignment alignment_ = layout::HorizontalAlignment::left;
   bool autoindent_ = false;
   gfx::ColorSpace color_space_ = gfx::ColorSpace::rgb32;

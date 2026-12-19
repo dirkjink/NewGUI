@@ -14,6 +14,7 @@
 #include <libngui/view.hpp>
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -78,10 +79,10 @@ class LIBNGUI_EXPORT GroupBox : public View {
   /// How far the top border is below the top: half the height of the label; on
   /// a surface (18.11) the whole height, the label above it.
   /// \return The offset in logical pixels; 0 without a label.
-  float top_border_offset();
+  [[nodiscard]] float top_border_offset();
   /// The bounds without the border and the label.
   /// \return The inner frame, in the box's own coordinates.
-  gfx::Rect inner_frame();
+  [[nodiscard]] gfx::Rect inner_frame();
 
   /// A label string (bold); empty for none. Removes a label view and destroys
   /// it; set_label(nullptr) gives it back first.

@@ -14,8 +14,11 @@
 #include <libngui/gfx/glyph_run.hpp>
 
 #include <cstddef>
+#include <cstdint>
+#include <expected>
 #include <memory>
 #include <span>
+#include <vector>
 
 namespace ngui::gfx {
 
@@ -88,7 +91,8 @@ class LIBNGUI_BLEND2D_EXPORT Blend2DBackend : public extension::Backend {
   /// A premultiplied copy of \a pixels; 0 if invalid.
   /// \param pixels The image, borrowed for the call.
   /// \return The backend's handle for the copy; 0 if \a pixels is invalid.
-  ImageHandle create_image(const extension::PixelData& pixels) override;
+  [[nodiscard]] ImageHandle create_image(
+      const extension::PixelData& pixels) override;
   /// Frees the image.
   /// \param image A handle create_image() of this backend returned.
   void release_image(ImageHandle image) override;
@@ -96,7 +100,7 @@ class LIBNGUI_BLEND2D_EXPORT Blend2DBackend : public extension::Backend {
   /// \param window The platform's window the surface shows in.
   /// \param kind Must be SurfaceKind::cpu_raster.
   /// \return The new surface, shared; nullptr for SurfaceKind::gpu.
-  extension::SurfaceRef create_window_surface(
+  [[nodiscard]] extension::SurfaceRef create_window_surface(
       const extension::NativeWindow& window,
       extension::SurfaceKind kind) override;
   /// A CPU image of \a device pixels, rounded.
@@ -104,8 +108,8 @@ class LIBNGUI_BLEND2D_EXPORT Blend2DBackend : public extension::Backend {
   /// \param scale Device pixels per logical pixel, greater than 0.
   /// \return The new surface, shared; nullptr if \a device is not finite,
   /// \a scale is not above 0 or the image cannot be made.
-  extension::SurfaceRef create_offscreen_surface(Size device,
-                                                 float scale) override;
+  [[nodiscard]] extension::SurfaceRef create_offscreen_surface(
+      Size device, float scale) override;
   /// A new image of the given size; the content is lost.
   /// \param surface A surface of this backend.
   /// \param device The new size, in device pixels.

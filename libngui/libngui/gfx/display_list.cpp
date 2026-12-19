@@ -73,7 +73,9 @@ std::span<const std::byte> op_span(const std::byte* header) {
 template <typename T, typename Record>
 const T* trailing(const std::byte* header, std::size_t skip = 0) {
   const std::size_t offset = op_header_size + sizeof(Record) + skip;
-  // Written with memcpy as the record (Op::as()).
+  // Written with memcpy as the record, and aligned as it is (Op::as()): the
+  // record's size is a multiple of 4, and so is every \a skip a caller gives.
+  static_assert(details::is_readable_in_place<T> && sizeof(Record) % 4 == 0);
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
   return reinterpret_cast<const T*>(op_span(header).subspan(offset).data());
 }
@@ -369,6 +371,33 @@ bool is_valid_payload(OpCode code, std::span<const std::byte> payload,
   return payload.size() % 4 == 0;
 }
 
+// Whether the flags of an operation \a code are reserved, that is 0
+// (specification 11.2): of every opcode this version knows but
+// draw_glyph_run, which keeps its turn and its false bold width there. An
+// unknown opcode keeps whatever flags it has, as it keeps its payload.
+bool has_reserved_flags(OpCode code) {
+  switch (code) {
+    case OpCode::fill_rect:
+    case OpCode::fill_rrect:
+    case OpCode::fill_ring:
+    case OpCode::fill_ellipse:
+    case OpCode::fill_convex_polygon:
+    case OpCode::stroke_rect:
+    case OpCode::stroke_rrect:
+    case OpCode::stroke_polyline:
+    case OpCode::stroke_arc:
+    case OpCode::draw_lines:
+    case OpCode::draw_image:
+    case OpCode::draw_list:
+    case OpCode::fill_path:
+    case OpCode::stroke_path:
+      return true;
+    case OpCode::draw_glyph_run:
+      return false;
+  }
+  return false;
+}
+
 // What drawing the valid operation \a op walks through besides its record:
 // the points, path verbs, lines, glyphs and text bytes it carries. At least
 // 1, the operation itself.
@@ -566,8 +595,8 @@ struct OpLimits {
 };
 
 // Checks the header of the operation at \a at in the stream \a ops: complete,
-// its payload within the stream, its clip index below \a clip_count. The size
-// of its payload.
+// its payload within the stream, its clip index below \a clip_count (the
+// flags depend on the opcode: check_op()). The size of its payload.
 std::expected<std::uint32_t, Error> check_op_header(
     std::span<const std::byte> ops, std::size_t at, std::uint32_t clip_count) {
   if (ops.size() - at < op_header_size) {
@@ -585,10 +614,13 @@ std::expected<std::uint32_t, Error> check_op_header(
   return size;
 }
 
-// Checks the payload of \a op, whose header is valid, notes what it uses in
-// \a use and adds what drawing it walks through.
+// Checks the flags and the payload of \a op, whose header is valid, notes
+// what it uses in \a use and adds what drawing it walks through.
 std::expected<void, Error> check_op(const Op& op, const OpLimits& limits,
                                     OpUse& use) {
+  if (has_reserved_flags(op.code()) && op.flags() != 0) {
+    return invalid_list("reserved operation flags not zero");
+  }
   if (!is_valid_payload(op.code(), op.payload(), limits.child_count,
                         use.child_order, use.seen_children)) {
     return invalid_list("operation payload invalid");
@@ -650,8 +682,6 @@ bool add_child_draws(std::uint64_t& drawn_units,
 }
 
 }  // namespace
-
-// #pragma mark - Op
 
 Op::Op(const std::byte* header) : header_(header) {}
 
@@ -756,8 +786,6 @@ std::string_view Op::text() const {
   return {first, as<GlyphRunRecord>().text_bytes};
 }
 
-// #pragma mark - DisplayList::Iterator
-
 DisplayList::Iterator::Iterator(const std::byte* position)
     : position_(position) {}
 
@@ -773,8 +801,6 @@ DisplayList::Iterator DisplayList::Iterator::operator++(int) {
   ++*this;
   return previous;
 }
-
-// #pragma mark - DisplayList
 
 DisplayList::~DisplayList() {
   for (const ImageHandle image : retained_images_) {
@@ -969,6 +995,7 @@ std::expected<DisplayListRef, Error> DisplayList::deserialize_nested(
     if (!child) {
       return std::unexpected(std::move(child.error()));
     }
+    list->depth_ = std::max(list->depth_, (*child)->depth_ + 1);
     list->children_.push_back(std::move(*child));
     child_drawn_ops.push_back(child_ops);
   }

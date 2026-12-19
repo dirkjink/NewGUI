@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-// The accent color on macOS (module G6): NSColor's controlAccentColor,
+// The accent color on macOS: NSColor's controlAccentColor,
 // heard anew on NSSystemColorsDidChangeNotification. The CI cannot change
 // the user's accent color, so the test asks what AppKit says and posts the
 // notification itself.

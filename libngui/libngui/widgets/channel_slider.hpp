@@ -13,6 +13,7 @@
 #include <libngui/interface_defs.hpp>
 #include <libngui/widgets/channel_control.hpp>
 
+#include <cstdint>
 #include <expected>
 #include <memory>
 #include <string_view>
@@ -30,8 +31,8 @@ namespace ngui::widgets {
 /// at the end the message.
 ///
 /// Differences to Haiku: the mouse maps the position along the groove to
-/// the value (Haiku's horizontal mapping was off, a TODO there) and a value
-/// beyond the limits is clamped; the grooves begin at the thumb's half
+/// the value (Haiku's horizontal mapping was off, noted as open there) and a
+/// value beyond the limits is clamped; the grooves begin at the thumb's half
 /// size (Haiku moved them by some odd pixels); no knob bitmaps and no
 /// ThumbFor() (Haiku drew through the look too and used them only for
 /// their size: 12 × 15 pixels, 15 × 12 lying; draw_thumb() and
@@ -206,8 +207,9 @@ class LIBNGUI_EXPORT ChannelSlider : public ChannelControl {
   /// Role group, its label as name.
   /// \param info Receives the description; nothing happens for nullptr.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
-  /// A Slider per channel ("Channel 1" …), its value, limits and step 1;
-  /// Increment, Decrement and SetValue ("number") while enabled.
+  /// An AccessibleRole::slider per channel ("Channel 1" …), its value, limits
+  /// and step 1; AccessibleAction::increment, AccessibleAction::decrement and
+  /// AccessibleAction::set_value ("number") while enabled.
   /// \param items Receives one item per channel, in channel order; nothing
   /// happens for nullptr.
   void get_accessible_items(

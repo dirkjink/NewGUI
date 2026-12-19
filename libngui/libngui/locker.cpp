@@ -34,12 +34,9 @@ std::expected<void, Error> Locker::lock_with_timeout(
     return {};
   }
 
-  // A steady deadline, so that changes of the system time do not shorten
-  // or lengthen the wait; a timeout beyond the range of the clock counts
-  // as infinite. NewGUI: the main thread goes on with the platform's work
-  // meanwhile (WaitingWork): the holder may be waiting for it, e.g. a
-  // window that holds a lock shared with the application and creates a
-  // platform window.
+  // NewGUI: on the main thread this wait serves the platform's work
+  // (details::WaitingWork, ADR-002), since the holder of a lock that an
+  // application shares with its windows may be waiting for that work.
   waiting_++;
   const bool acquired = details::wait_serving_work(
       free_, guard, timeout, [this] { return count_ == 0; });
@@ -55,8 +52,7 @@ std::expected<void, Error> Locker::lock_with_timeout(
 void Locker::unlock() {
   std::unique_lock guard(mutex_);
   const bool owned = owner_ == std::this_thread::get_id() && count_ > 0;
-  assert(owned &&
-         "BLocker::Unlock() from a thread that does not hold the lock");
+  assert(owned && "Locker::unlock() from a thread that does not hold the lock");
   if (!owned) {
     return;
   }

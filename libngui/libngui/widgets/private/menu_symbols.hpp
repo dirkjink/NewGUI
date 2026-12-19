@@ -25,15 +25,15 @@ enum class MenuSymbol : std::uint8_t {
 };
 
 // The image of \a symbol, registered on first use.
-gfx::ImageHandle menu_symbol_image(MenuSymbol symbol);
+[[nodiscard]] gfx::ImageHandle menu_symbol_image(MenuSymbol symbol);
 
 // Haiku's width of \a symbol: its pixels - 1.
-float menu_symbol_width(MenuSymbol symbol);
+[[nodiscard]] float menu_symbol_width(MenuSymbol symbol);
 
 // The symbols of the keys that are Command and Control: Alt and Ctrl as in
 // Haiku's default keymap, Ctrl and Alt with CommandKey::control
 // (Application::set_command_key()); on macOS ⌘ and Ctrl.
-MenuSymbol command_symbol();
-MenuSymbol control_symbol();
+[[nodiscard]] MenuSymbol command_symbol();
+[[nodiscard]] MenuSymbol control_symbol();
 
 }  // namespace ngui::widgets::details

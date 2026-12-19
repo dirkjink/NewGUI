@@ -5,7 +5,8 @@
  */
 
 // Window methods that need no events: zoom limits, alignment steps, the
-// root view's layout items and the defaults of an unshown window.
+// root view's layout items, the defaults of an unshown window and quit()
+// from another thread.
 
 #include "support/pixel_backend.hpp"
 #include <libngui/app_defs.hpp>
@@ -31,6 +32,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <cstdint>
 #include <expected>
 #include <memory>
 #include <string>
@@ -98,9 +100,11 @@ TEST(WindowMiscTest, ZoomStaysWithinTheZoomLimitsAndTogglesBack) {
 }
 
 TEST(WindowMiscTest, AlignmentStepsAndLayoutItemsAreChecked) {
-  // What is tested: set_window_alignment() with a negative step, an
-  // offset as large as its step, an offset without a step, and valid
-  // steps; flags(); find_view() at a point; add_child() of a layout item
+  // What is tested: set_window_alignment() with a negative step, a
+  // negative offset, an offset as large as its step, an offset without a
+  // step, and valid steps, among them a step without an offset (the
+  // default arguments); flags(); find_view() at a point; add_child() of a
+  // layout item
   // without and with a layout; invalidate_layout(); screen_changed() of
   // Window itself.
   // Success criteria: The invalid steps are invalid_argument and keep
@@ -121,6 +125,10 @@ TEST(WindowMiscTest, AlignmentStepsAndLayoutItemsAreChecked) {
 
   // When
   const auto negative = window.set_window_alignment(WindowAlignment::pixel, -1);
+  const auto negative_offset =
+      window.set_window_alignment(WindowAlignment::pixel, 4, -1);
+  const auto step_alone =
+      window.set_window_alignment(WindowAlignment::pixel, 4);
   const auto offset_too_large =
       window.set_window_alignment(WindowAlignment::pixel, 4, 4);
   const auto offset_without_step =
@@ -142,6 +150,9 @@ TEST(WindowMiscTest, AlignmentStepsAndLayoutItemsAreChecked) {
 
   // Then
   EXPECT_EQ(negative.error().code, ErrorCode::invalid_argument);
+  ASSERT_FALSE(negative_offset.has_value());
+  EXPECT_EQ(negative_offset.error().code, ErrorCode::invalid_argument);
+  EXPECT_TRUE(step_alone.has_value());
   EXPECT_EQ(offset_too_large.error().code, ErrorCode::invalid_argument);
   EXPECT_EQ(offset_without_step.error().code, ErrorCode::invalid_argument);
   EXPECT_EQ(bad_height.error().code, ErrorCode::invalid_argument);
@@ -415,6 +426,64 @@ TEST(WindowMiscTest, PulseRatesAndSizeLimitsAreKeptAsGiven) {
   EXPECT_EQ(min_height, 40.0F);
   EXPECT_EQ(max_height, 400.0F);
   EXPECT_GE(pulses, 1);
+}
+
+constexpr std::uint32_t msg_count_popups = four_char_code("CPOP");
+
+// A window with one open popup that answers msg_count_popups with the int32
+// "count" of its open popups.
+class PopupCountingWindow : public Window {
+ public:
+  PopupCountingWindow() : Window({100, 100, 200, 180}, "Counting") {
+    (void)use_backend(std::make_unique<PixelBackend>());
+    (void)open_popup(std::make_unique<View>(
+        gfx::Rect{120, 120, 160, 150}, "popup", follow_left_top, ViewFlags()));
+  }
+
+  void message_received(Message* message) override {
+    if (message->what != msg_count_popups) {
+      Window::message_received(message);
+      return;
+    }
+    Message reply(msg_reply);
+    (void)reply.add_int32("count", count_popups());
+    (void)message->send_reply(reply);
+  }
+};
+
+TEST(WindowMiscTest, QuitFromAnotherThreadIsIgnored) {
+  // What is tested: quit() of a running window with an open popup, called
+  // from the test thread, which is not the window's.
+  // Success criteria: Without assertions the call does nothing: the window
+  // still answers and its popup is still open; a quit request through its
+  // messenger then ends it. With assertions the call stops the program.
+  // Why it matters: quit() belongs to the window's thread. Looper::quit()
+  // ignored the call from another thread, but Window::quit() went on to
+  // close the popups, the menus and a drag on the calling thread, a data
+  // race with the window's dispatch; a programming error is ignored as a
+  // whole (ADR-138).
+  //
+  // Given
+  auto owned = std::make_unique<PopupCountingWindow>();
+  Window* const raw = owned.get();
+  const Messenger window = *Looper::run(std::move(owned));
+
+#ifdef NDEBUG
+  // When
+  raw->quit();
+  Message reply;
+  const bool answered =
+      window.send_message(Message(msg_count_popups), &reply, 5s).has_value();
+
+  // Then
+  EXPECT_TRUE(answered);
+  EXPECT_EQ(reply.get_int32("count", -1), 1);
+#else
+  // When / Then
+  EXPECT_DEATH(raw->quit(), "from another thread");
+#endif
+  (void)window.send_message(msg_quit_requested);
+  EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
 }
 
 }  // namespace

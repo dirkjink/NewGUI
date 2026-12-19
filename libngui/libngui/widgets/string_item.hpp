@@ -12,6 +12,7 @@
 #include <libngui/export.hpp>
 #include <libngui/widgets/list_item.hpp>
 
+#include <cstdint>
 #include <string>
 #include <string_view>
 
@@ -61,7 +62,8 @@ class LIBNGUI_EXPORT StringItem : public ListItem {
   [[nodiscard]] float baseline_offset() const;
 
  private:
-  static float text_inset(const View& owner, const text::TextSystem& text);
+  [[nodiscard]] static float text_inset(const View& owner,
+                                        const text::TextSystem& text);
 
   std::string text_;
   float baseline_offset_ = 0;

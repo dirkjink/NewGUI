@@ -201,9 +201,9 @@ class LIBNGUI_EXPORT AbstractSpinner : public Control {
   /// decrement and set_value while enabled.
   /// \param info Receives the description; nothing happens for nullptr.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
-  /// Increment and Decrement step as the buttons do (if enabled); SetValue
-  /// ("value") takes it as the text would be taken; Focus focuses the text
-  /// field.
+  /// AccessibleAction::increment and AccessibleAction::decrement step as the
+  /// buttons do (if enabled); AccessibleAction::set_value ("value") takes it as
+  /// the text would be taken; AccessibleAction::focus focuses the text field.
   /// \param action The action asked for.
   /// \param data What the action needs: the string "value" for set_value;
   /// unused by the others.
@@ -246,11 +246,11 @@ class LIBNGUI_EXPORT AbstractSpinner : public Control {
   void update_frame();
   void update_text_view_colors(bool enable);
   void validate_layout_data();
-  std::optional<std::expected<void, Error>> script_alignment(
+  [[nodiscard]] std::optional<std::expected<void, Error>> script_alignment(
       const Message& message, bool get, Message& reply);
-  std::optional<std::expected<void, Error>> script_button_style(
+  [[nodiscard]] std::optional<std::expected<void, Error>> script_button_style(
       const Message& message, bool get, Message& reply);
-  std::optional<std::expected<void, Error>> script_divider(
+  [[nodiscard]] std::optional<std::expected<void, Error>> script_divider(
       const Message& message, bool get, Message& reply);
 
   layout::HorizontalAlignment alignment_ = layout::HorizontalAlignment::left;

@@ -13,6 +13,8 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/widgets/menu.hpp>
 
+#include <cstdint>
+#include <expected>
 #include <memory>
 #include <string_view>
 #include <vector>
@@ -44,7 +46,7 @@ enum class MenuBarBorder : std::uint8_t {
 /// gives it back when the menus close. The shortcuts of the items work while
 /// the menus are closed (see Window::add_shortcut()).
 ///
-/// On a platform with a menu bar of the system (macOS, module P3) the window's
+/// On a platform with a menu bar of the system (macOS) the window's
 /// key menu bar is shown there while the window is in front, and hides in the
 /// window; set_uses_system_menu_bar(false) keeps it in the window.
 ///
@@ -154,8 +156,8 @@ class LIBNGUI_EXPORT MenuBar : public Menu {
   /// Role menu_bar; its items as Menu's.
   /// \param info Receives the description.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
-  /// Click opens the item's menu, as the keyboard does; while its menus are
-  /// open, as Menu's.
+  /// AccessibleAction::click opens the item's menu, as the keyboard does;
+  /// while its menus are open, as Menu's.
   /// \param index The item's index in the bar, from 0.
   /// \param action The action asked for.
   /// \param data What the action needs; passed on to Menu's.
@@ -187,14 +189,14 @@ class LIBNGUI_EXPORT MenuBar : public Menu {
   look::BorderFlags borders_ = look::all_borders;
   std::unique_ptr<details::MenuTracker> tracker_;
   bool uses_system_menu_bar_ = true;
-  bool hidden_for_system_menu_bar_ = false;
   // hidden by the window for the system's menu bar
-  std::unique_ptr<MenuItem> overflow_item_;
+  bool hidden_for_system_menu_bar_ = false;
   // "»", made the first time items do not fit
-  std::int32_t first_hidden_ = -1;
+  std::unique_ptr<MenuItem> overflow_item_;
   // the first item in the overflow menu, -1 for none
-  std::vector<MenuItem*> proxied_;
+  std::int32_t first_hidden_ = -1;
   // the items in the overflow menu, in order
+  std::vector<MenuItem*> proxied_;
 };
 
 }  // namespace ngui::widgets

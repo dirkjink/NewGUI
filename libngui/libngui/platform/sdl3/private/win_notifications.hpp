@@ -5,7 +5,7 @@
  */
 #pragma once
 
-// The system's notifications on Windows (module P5): a balloon of an icon in
+// The system's notifications on Windows: a balloon of an icon in
 // the notification area (Shell_NotifyIcon()), which Windows 10 and 11 show
 // as a toast. Needs no registration of the program (no AUMID, no shortcut
 // in the start menu). Plain C++ outside; windows.h inside

@@ -36,18 +36,51 @@
 
 namespace ngui::platform {
 
-// What the platform and its windows share; the windows may outlive the
-// platform's object only as long as nobody uses them.
+// What the platform and its windows share. Every window holds it, and no
+// member of HeadlessWindow uses the platform's object, so a window goes on
+// working after its HeadlessPlatform is destroyed. (Callers may not rely on
+// that: Platform::create_platform_window() asks them to destroy the windows
+// first.)
+//
+// The rules everything here keeps:
+// - `lock` guards every member that is not const.
+// - The windows are held as raw pointers (windows, active, stacking). Such a
+//   pointer is used only while `lock` is held: ~HeadlessWindow takes `lock`
+//   first, to take the window out of all three, so a window found here
+//   cannot go away before `lock` is released. That is why activate(),
+//   set_screen() and deactivate_all() send to the windows they found while
+//   they still hold `lock`.
+// - Lock order: `lock` first, then a window's lock_ (send() takes it in
+//   target()), never `lock` while a lock_ is held. A member of
+//   HeadlessWindow that needs both leaves lock_ before it takes `lock`, as
+//   show() does.
 struct HeadlessWindow::Shared {
+  explicit Shared(const HeadlessPlatform::Options& options)
+      : screen(options.screen),
+        scale(options.scale),
+        color_scheme(options.color_scheme),
+        accent_color(options.accent_color),
+        system_menu_bar(options.system_menu_bar),
+        system_drag(options.system_drag) {}
+
   mutable std::mutex lock;
   std::condition_variable changed;
   std::deque<std::function<void()>> work;
+  // wake() was called and no wait_for_events() has returned since: the next
+  // one returns at once (the latch Platform::wake() asks for)
   bool woken = false;
   bool processing = false;
   std::uint64_t activity = 0;
   std::vector<HeadlessWindow*> windows;
   HeadlessWindow* active = nullptr;
-  std::vector<HeadlessWindow*> stacking;  // front to back
+  // front to back
+  std::vector<HeadlessWindow*> stacking;
+  // the virtual screen and the virtual system's colors as they are now
+  // (set_screen(), set_color_scheme(), set_accent_color())
+  gfx::Size screen;
+  float scale;
+  extension::SystemColorScheme color_scheme;
+  std::optional<gfx::Color> accent_color;
   extension::ClipboardData clipboard;
   extension::CursorSpec cursor;
   bool cursor_visible = true;
@@ -55,8 +88,9 @@ struct HeadlessWindow::Shared {
   std::vector<extension::FileDialogSpec> dialogs;
   std::vector<extension::NotificationSpec> notifications;
   extension::AppMetadata app_metadata;
-  bool system_menu_bar = false;
-  bool system_drag = false;
+  // fixed when the platform is made, read without the lock
+  const bool system_menu_bar;
+  const bool system_drag;
 };
 
 namespace {
@@ -69,8 +103,6 @@ void send_app_activated(bool active) {
 }
 
 }  // namespace
-
-// #pragma mark - HeadlessWindow
 
 HeadlessWindow::HeadlessWindow(std::shared_ptr<Shared> shared,
                                const extension::WindowSpec& spec, float scale)
@@ -87,6 +119,8 @@ HeadlessWindow::HeadlessWindow(std::shared_ptr<Shared> shared,
 HeadlessWindow::~HeadlessWindow() {
   bool was_active = false;
   {
+    // out of all three under the lock, which every user of the raw pointers
+    // holds (Shared)
     const std::scoped_lock lock(shared_->lock);
     std::erase(shared_->windows, this);
     std::erase(shared_->stacking, this);
@@ -192,7 +226,7 @@ void HeadlessWindow::activate() {
       return;
     }
     shared_->active = this;
-    // sent under the lock: a window that goes away meanwhile waits for it
+    // sent while the lock is held (Shared): previous cannot go away
     if (previous != nullptr) {
       (void)previous->send(inactive);
     }
@@ -330,7 +364,6 @@ std::size_t HeadlessWindow::count_accessible_updates() const {
 }
 
 bool HeadlessWindow::can_drag_to_system() const {
-  const std::scoped_lock lock(shared_->lock);
   return shared_->system_drag && !popup_;
 }
 
@@ -373,7 +406,6 @@ std::vector<std::vector<extension::DragItem>> HeadlessWindow::system_drags()
 }
 
 bool HeadlessWindow::has_system_menu_bar() const {
-  const std::scoped_lock lock(shared_->lock);
   return shared_->system_menu_bar && !popup_;
 }
 
@@ -416,18 +448,17 @@ std::expected<void, Error> HeadlessWindow::send(const Message& message) const {
 }
 
 std::expected<void, Error> HeadlessWindow::request_close() const {
-  return send(Message(msg_quit_requested));
+  // the user's request, which a window that is not closable ignores
+  Message message(msg_quit_requested);
+  (void)message.add_bool(user_close_field, true);
+  return send(message);
 }
-
-// #pragma mark - HeadlessPlatform
 
 HeadlessPlatform::HeadlessPlatform() : HeadlessPlatform(Options{}) {}
 
 HeadlessPlatform::HeadlessPlatform(const Options& options)
-    : options_(options), shared_(std::make_shared<HeadlessWindow::Shared>()) {
-  shared_->system_menu_bar = options.system_menu_bar;
-  shared_->system_drag = options.system_drag;
-}
+    : options_(options),
+      shared_(std::make_shared<HeadlessWindow::Shared>(options)) {}
 
 std::string_view HeadlessPlatform::name() const { return "headless"; }
 
@@ -439,15 +470,15 @@ HeadlessPlatform::create_platform_window(const extension::WindowSpec& spec) {
   }
   const std::scoped_lock lock(shared_->lock);
   std::unique_ptr<HeadlessWindow> window(
-      new HeadlessWindow(shared_, spec, options_.scale));
+      new HeadlessWindow(shared_, spec, shared_->scale));
   shared_->windows.push_back(window.get());
   return window;
 }
 
 std::vector<extension::DisplayInfo> HeadlessPlatform::displays() const {
   const std::scoped_lock lock(shared_->lock);
-  return {{.frame = {0, 0, options_.screen.w, options_.screen.h},
-           .scale = options_.scale,
+  return {{.frame = {0, 0, shared_->screen.w, shared_->screen.h},
+           .scale = shared_->scale,
            .primary = true,
            .usable = options_.usable}};
 }
@@ -456,10 +487,10 @@ void HeadlessPlatform::set_screen(gfx::Size size, float scale) {
   Message changed(msg_screen_changed);
   (void)changed.add_rect("frame", {0, 0, size.w, size.h});
   (void)changed.add_float("scale", scale);
-  // sent under the lock: a window that goes away meanwhile waits for it
+  // sent while the lock is held (Shared): no window goes away meanwhile
   const std::scoped_lock lock(shared_->lock);
-  options_.screen = size;
-  options_.scale = scale;
+  shared_->screen = size;
+  shared_->scale = scale;
   for (HeadlessWindow* window : shared_->windows) {
     if (!window->is_popup()) {
       (void)window->send(changed);
@@ -549,21 +580,21 @@ bool HeadlessPlatform::has_materials() const { return options_.materials; }
 
 extension::SystemColorScheme HeadlessPlatform::color_scheme() const {
   const std::scoped_lock lock(shared_->lock);
-  return options_.color_scheme;
+  return shared_->color_scheme;
 }
 
 std::optional<gfx::Color> HeadlessPlatform::accent_color() const {
   const std::scoped_lock lock(shared_->lock);
-  return options_.accent_color;
+  return shared_->accent_color;
 }
 
 void HeadlessPlatform::set_accent_color(std::optional<gfx::Color> accent) {
   {
     const std::scoped_lock lock(shared_->lock);
-    if (options_.accent_color == accent) {
+    if (shared_->accent_color == accent) {
       return;
     }
-    options_.accent_color = accent;
+    shared_->accent_color = accent;
   }
   (void)app_messenger().send_message(extension::system_colors_changed);
 }
@@ -571,10 +602,10 @@ void HeadlessPlatform::set_accent_color(std::optional<gfx::Color> accent) {
 void HeadlessPlatform::set_color_scheme(extension::SystemColorScheme scheme) {
   {
     const std::scoped_lock lock(shared_->lock);
-    if (options_.color_scheme == scheme) {
+    if (shared_->color_scheme == scheme) {
       return;
     }
-    options_.color_scheme = scheme;
+    shared_->color_scheme = scheme;
   }
   (void)app_messenger().send_message(extension::system_colors_changed);
 }
@@ -612,7 +643,7 @@ void HeadlessPlatform::deactivate_all() {
   Message inactive(msg_window_activated);
   (void)inactive.add_bool("active", false);
   {
-    // sent under the lock: a window that goes away meanwhile waits for it
+    // sent while the lock is held (Shared): previous cannot go away
     const std::scoped_lock lock(shared_->lock);
     HeadlessWindow* previous = std::exchange(shared_->active, nullptr);
     if (previous == nullptr) {

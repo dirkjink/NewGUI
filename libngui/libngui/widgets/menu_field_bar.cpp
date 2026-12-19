@@ -190,9 +190,8 @@ void MenuFieldBar::init() {
   float bottom = 0.0F;
   get_item_margins(&left, &top, &right, &bottom);
 
-  // TODO: Fix content location properly. This is just a quick fix to
-  // make the MenuField label and the super-item of the MenuBar
-  // align vertically.
+  // Haiku: one pixel less at the top and the bottom, so that the MenuField's
+  // label and the super-item of the menu bar align vertically.
   top++;
   bottom--;
 

@@ -23,6 +23,7 @@
 #include <libngui/look/palette.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
+#include <libngui/widgets/tool_tip.hpp>
 #include <libngui/window.hpp>
 
 #include <gtest/gtest.h>
@@ -100,7 +101,7 @@ TEST(ViewTest, ChildrenAreOwnedByTheirParent) {
   // removing gives the child back as std::unique_ptr without a parent;
   // find_view() searches depth first; destroying the parent destroys its
   // children; adding before a view that is no child fails.
-  // Why it matters: The view tree is the backbone of a window (G8); its
+  // Why it matters: The view tree is the backbone of a window; its
   // ownership is explicit (CONVENTION.md, section N2.3) where Haiku deletes
   // children in the parent's destructor.
   //
@@ -805,6 +806,30 @@ TEST(ViewTest, AccessibleTextCursorAndLayoutItemsHaveDefaults) {
   EXPECT_EQ(taken, nullptr);
   EXPECT_EQ(min, -1);
   EXPECT_EQ(preferred, -1);
+}
+
+TEST(ViewTest, TheToolTipHookIgnoresAMissingOutput) {
+  // What is tested: View::get_tool_tip_at() of a view with a tooltip, called
+  // with nullptr for the output and with a pointer.
+  // Success criteria: With nullptr the call is a programming error: a debug
+  // build asserts, a release build returns false and touches nothing; with a
+  // pointer it gives the view's tooltip and returns true.
+  // Why it matters: The documentation rules nullptr out; ADR-138 has such a
+  // call asserted and ignored instead of a write through a null pointer.
+  //
+  // Given
+  View view({0, 0, 40, 20}, "view", follow_left_top, ViewFlag::will_draw);
+  view.set_tool_tip("Tip");
+  std::shared_ptr<widgets::ToolTip> tip;
+
+  // When / Then
+#ifdef NDEBUG
+  EXPECT_FALSE(view.get_tool_tip_at({1, 1}, nullptr));
+#else
+  EXPECT_DEATH((void)view.get_tool_tip_at({1, 1}, nullptr), "tip is nullptr");
+#endif
+  EXPECT_TRUE(view.get_tool_tip_at({1, 1}, &tip));
+  EXPECT_EQ(tip, view.tool_tip());
 }
 
 }  // namespace

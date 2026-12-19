@@ -33,7 +33,8 @@ class ControlIcon {
   [[nodiscard]] bool is_empty() const;
 
  private:
-  std::unique_ptr<gfx::Bitmap>& slot(IconState which, bool disabled);
+  [[nodiscard]] std::unique_ptr<gfx::Bitmap>& slot(IconState which,
+                                                   bool disabled);
   [[nodiscard]] std::expected<void, Error> make_bitmaps(
       const gfx::Bitmap& bitmap, IconFlags flags);
 

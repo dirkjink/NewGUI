@@ -32,6 +32,7 @@
 #include <string_view>
 #include <thread>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 namespace ngui::test {
@@ -43,13 +44,19 @@ class WindowRef;
 /// Clock::get_default() (rule T1: time moves only by Driver::advance()),
 /// English without a catalog. The text system stays the application's
 /// (FontTextSystem::create_bundled() gives the same metrics everywhere).
-/// Restores the defaults when it goes; one at a time.
+/// When it goes it sets the defaults, not the values that held before it; one
+/// at a time.
 class LIBNGUI_TESTKIT_EXPORT TestEnvironment {
  public:
-  /// Sets the clock, the language and Haiku's light colors
-  /// (ColorScheme::light).
+  /// Sets the clock, the language (English, and no catalog) and Haiku's light
+  /// colors (ColorScheme::light).
   TestEnvironment();
-  /// Restores the system clock and the user's languages.
+  /// Sets the defaults, whatever held before the environment was made: the
+  /// system clock, the user's languages, the system's color scheme
+  /// (ColorScheme::system) and the system's accent color
+  /// (AccentColor::system), which the constructor did not touch. A catalog,
+  /// color scheme or accent color that a test program set before it made the
+  /// environment is not brought back.
   ~TestEnvironment();
 
   TestEnvironment(const TestEnvironment&) = delete;
@@ -60,7 +67,7 @@ class LIBNGUI_TESTKIT_EXPORT TestEnvironment {
   /// The clock of the test.
   /// \return The test's clock, owned by the environment; Clock::get_default()
   /// while it lives.
-  ManualClock& clock();
+  [[nodiscard]] ManualClock& clock();
 
  private:
   ManualClock clock_;
@@ -69,6 +76,14 @@ class LIBNGUI_TESTKIT_EXPORT TestEnvironment {
 /// A view found by a query (specification 20.4). The view lives on its window's
 /// thread, so every question runs there; a view that is gone since gives
 /// nothing (std::nullopt, false, empty). Copyable.
+///
+/// The view is recognized by its address: each question looks, on the window's
+/// thread, for a view at that address among the views of the window and
+/// answers for the one it finds. A reference therefore never reaches into a
+/// destroyed view; but once the view is destroyed and the window has got
+/// another view at the same address, the reference answers for that view and
+/// not with nothing. A test that rebuilds part of a window finds its views
+/// again instead of keeping the references.
 class LIBNGUI_TESTKIT_EXPORT ViewRef {
  public:
   /// Refers to nothing.
@@ -180,20 +195,21 @@ class LIBNGUI_TESTKIT_EXPORT WindowRef {
   /// match.
   /// \return The first match; an empty reference if there is none or the window
   /// is gone.
-  ViewRef find_if(const std::function<bool(View&)>& matches) const;
+  [[nodiscard]] ViewRef find_if(
+      const std::function<bool(View&)>& matches) const;
   /// All views that \a matches, depth first.
   /// \param matches Called with each view on the window's thread; true for a
   /// match.
   /// \return The matches, depth first; empty if there is none or the window is
   /// gone.
-  std::vector<ViewRef> find_all_if(
+  [[nodiscard]] std::vector<ViewRef> find_all_if(
       const std::function<bool(View&)>& matches) const;
   /// The first \a T named \a name.
   /// \param name The view's name.
   /// \return The first match, depth first; an empty reference if there is none.
   template <typename T = View>
   [[nodiscard]] ViewRef find(std::string_view name) const;
-  /// All \a Ts.
+  /// All views of type \a T.
   /// \return The views of type \a T, depth first; empty if there is none.
   template <typename T = View>
   [[nodiscard]] std::vector<ViewRef> find_all() const;
@@ -245,8 +261,10 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
   static constexpr std::chrono::milliseconds default_timeout{5000};
 
   /// Runs \a app on the headless platform (choosing it if \a app has no
-  /// platform yet) on a thread of its own. init_check() tells whether that
-  /// worked.
+  /// platform yet) on a thread of its own, and waits until it runs there, at
+  /// most default_timeout. init_check() tells whether that worked. An
+  /// application that cannot run (its Application::init_check() fails) or has
+  /// another platform is not started.
   /// \param app The application to run; it must outlive the driver.
   explicit Driver(Application& app);
   /// Quits the application and waits for its thread.
@@ -257,10 +275,14 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
   Driver(Driver&&) = delete;
   Driver& operator=(Driver&&) = delete;
 
-  /// invalid_argument if the application has another platform.
+  /// Whether the constructor got the application running on the headless
+  /// platform. After an error wait_for_idle() returns that error, and so does
+  /// everything that waits until idle first.
   /// \return Nothing if the application runs on the headless platform;
-  /// ErrorCode::invalid_argument if it has another platform, or the error of
-  /// choosing the headless one.
+  /// the error of Application::init_check() if the application cannot run,
+  /// ErrorCode::invalid_argument if it has another platform, the error of
+  /// choosing the headless one, or ErrorCode::timed_out if the application did
+  /// not get to run within default_timeout.
   [[nodiscard]] std::expected<void, Error> init_check() const;
   /// The headless platform.
   /// \return The application's headless platform; only valid if init_check()
@@ -288,10 +310,10 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
   /// is none.
   /// \param title The window's title.
   /// \return The window; an invalid reference if no window has \a title.
-  WindowRef window(std::string_view title);
+  [[nodiscard]] WindowRef window(std::string_view title);
   /// The windows (popups too), after waiting until idle.
   /// \return The windows, oldest first; empty if there is none.
-  std::vector<WindowRef> windows();
+  [[nodiscard]] std::vector<WindowRef> windows();
 
   /// Moves the mouse to the middle of \a view, presses and releases \a buttons,
   /// as a click of the user; its window is activated first, as a window system
@@ -351,19 +373,23 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
   /// \return Nothing on success; the error of click() or of typing.
   [[nodiscard]] std::expected<void, Error> type(const ViewRef& view,
                                                 std::string_view text);
-  /// Types \a text into the active window, one key per character (UTF-8).
+  /// Types \a text, one key per character (UTF-8), into the active window;
+  /// if no window is active, into the first of windows() that is no popup.
+  /// Nothing tells which of the two it was: click() into a view first (as
+  /// type() with a view does) to choose the window.
   /// \param text The text to type, UTF-8.
-  /// \return Nothing on success; ErrorCode::not_found without an active window,
-  /// or the error of sending a key.
+  /// \return Nothing on success; ErrorCode::not_found if the application has
+  /// no window besides popups, or the error of sending a key.
   [[nodiscard]] std::expected<void, Error> type(std::string_view text);
-  /// Presses and releases a key of InterfaceDefs.h's keys (keys::tab,
-  /// keys::enter, an arrow, ...) or a character, with \a modifiers, in the
-  /// active window. A key that closes the window as it goes down (Escape in
-  /// an alert) is a success: its release goes nowhere, as on a window system.
+  /// Presses and releases a key of ngui::keys (keys::tab, keys::enter, an
+  /// arrow, ...) or a character, with \a modifiers, in the active window; if
+  /// no window is active, in the first of windows() that is no popup. A key
+  /// that closes the window as it goes down (Escape in an alert) is a
+  /// success: its release goes nowhere, as on a window system.
   /// \param key A key of keys (keys::tab, keys::enter ...) or a character.
   /// \param modifiers The modifier keys held down.
-  /// \return Nothing on success; ErrorCode::not_found without an active window,
-  /// or the error of sending the key.
+  /// \return Nothing on success; ErrorCode::not_found if the application has
+  /// no window besides popups, or the error of sending the key.
   [[nodiscard]] std::expected<void, Error> key(char key,
                                                ModifierFlags modifiers = {});
   /// Asks the view \a node of \a window's accessibility tree to do \a action,
@@ -410,7 +436,8 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
     Messenger window;
     gfx::Point content_offset{};
   };
-  static InputTarget input_target(const platform::HeadlessWindow& window);
+  [[nodiscard]] static InputTarget input_target(
+      const platform::HeadlessWindow& window);
   [[nodiscard]] static std::expected<void, Error> send_event(
       const InputTarget& target, const Message& message);
   [[nodiscard]] static std::expected<void, Error> send_key(
@@ -430,8 +457,6 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
   std::thread runner_;
   std::optional<Error> error_;
 };
-
-// #pragma mark - templates
 
 template <typename T, typename Work>
 auto ViewRef::with(Work work) const

@@ -5,10 +5,10 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/Slider.cpp (commit b1d497bb69),
- * without archiving, scripting, icons and the off-screen view (Haiku has it
- * switched off, USE_OFF_SCREEN_VIEW 0). NewGUI (see Slider.h):
+ * without archiving, icons and the off-screen view (Haiku has it switched
+ * off, USE_OFF_SCREEN_VIEW 0); scripting is Control's. NewGUI:
  * - The geometry is Haiku's: BarFrame(), ThumbFrame() and the positions
- *   are computed with inclusive rectangles (compat::BRect) and converted
+ *   are computed with inclusive rectangles (compat::Rect) and converted
  *   at the public interface (FromBRect / ToBRect), so the pixels are the
  *   same; the focus mark is drawn through CompatView.
  * - Sizes are pixel counts: the public sizes are Haiku's plus 1; the
@@ -333,9 +333,8 @@ void Slider::set_limit_labels(std::string_view min_label,
 
   invalidate_layout();
 
-  // TODO: This is for backwards compatibility and should
-  // probably be removed when breaking binary compatibility.
-  // Applications like our own Mouse rely on this behavior.
+  // Haiku: a slider that is in no layout takes its preferred size when its
+  // limit labels change.
   if (!flags().has(ViewFlag::supports_layout)) {
     resize_to_preferred();
   }
@@ -423,8 +422,6 @@ float Slider::position() const {
 Range<std::int32_t> Slider::range() const {
   return {.min = min_value_, .max = max_value_};
 }
-
-// #pragma mark - drawing
 
 void Slider::draw(look::DrawContext& context) {
   // NewGUI: the view color is filled by the view (Haiku filled the area
@@ -591,8 +588,6 @@ void Slider::draw_text(look::DrawContext& context) {
   }
 }
 
-// #pragma mark -
-
 std::string Slider::update_text() const { return {}; }
 
 void Slider::update_text_changed() {
@@ -690,10 +685,6 @@ gfx::Rect Slider::hash_marks_frame() const {
 }
 
 gfx::Rect Slider::thumb_frame() const {
-  // TODO: The slider looks really ugly and broken when it is too little.
-  // I would suggest using bar_frame() here to get the top and bottom coords
-  // and spread them further apart for the thumb
-
   Rect frame(to_brect(bounds()));
 
   const text::FontHeight font_height = font_height_of(*this);
@@ -826,8 +817,7 @@ std::int32_t Slider::hash_mark_count() const { return hash_mark_count_; }
 
 void Slider::set_hash_marks(HashMarkLocation where) {
   hash_marks_ = where;
-  // TODO: enable if the hashmark look is influencing the control size!
-  //	InvalidateLayout();
+  // no invalidate_layout(): the hash marks do not change the control's size
   invalidate();
 }
 
@@ -947,8 +937,6 @@ float Slider::max_update_text_width() {
   return width;
 }
 
-// #pragma mark - layout related
-
 gfx::Size Slider::min_size() {
   const gfx::Size min_size = validate_min_size();
   // NewGUI: pixel counts
@@ -987,8 +975,6 @@ void Slider::layout_invalidated(bool /* descendants*/) {
   // invalidate cached preferred size
   min_size_ = {-1, -1};
 }
-
-// #pragma mark - private
 
 void Slider::draw_block_thumb(look::DrawContext& context) {
   gfx::Rect frame = thumb_frame();
@@ -1167,8 +1153,6 @@ gfx::Size Slider::vertical_min_size(const text::FontHeight& font_height,
 
   return {width, height};
 }
-
-// #pragma mark - accessibility
 
 void Slider::get_accessible_info(accessibility::AccessibleInfo* info) const {
   Control::get_accessible_info(info);

@@ -38,7 +38,7 @@ namespace ngui::look::extension {
 /// Each side computes the key with the compiler it is built with, which is why
 /// this function is inline.
 /// \return The key, for example `ngui 0.1; gcc 14; libstdc++`.
-inline std::string look_plugin_build_key() {
+[[nodiscard]] inline std::string look_plugin_build_key() {
   std::string key = "ngui " + std::to_string(version_major) + "." +
                     std::to_string(version_minor);
 #if defined(__clang__)

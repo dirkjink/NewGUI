@@ -39,13 +39,13 @@ struct LIBNGUI_EXPORT SystemPalette {
   /// The color of \a index.
   /// \param index The palette index, 0 to 255.
   /// \return The palette color, opaque.
-  static gfx::Color color_for_index(std::uint8_t index);
+  [[nodiscard]] static gfx::Color color_for_index(std::uint8_t index);
   /// The index of the palette color nearest to \a color, as Haiku's
   /// BScreen::IndexForColor(): the color reduced to 5 bits a component, then
   /// the closest by Haiku's perceptual distance.
   /// \param color The color to look up; its alpha is ignored.
   /// \return The index of the nearest palette color.
-  static std::uint8_t index_for_color(const gfx::Color& color);
+  [[nodiscard]] static std::uint8_t index_for_color(const gfx::Color& color);
 };
 
 /// A control that chooses a color (Haiku's BColorControl): four ramps (gray,
@@ -195,7 +195,8 @@ class LIBNGUI_EXPORT ColorControl : public Control {
   /// Role color_well, the value "#rrggbb"; focus and set_value.
   /// \param info Filled in; nothing happens if it is nullptr.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
-  /// SetValue: "value" as "#rrggbb", which invokes; Focus.
+  /// AccessibleAction::set_value: "value" as "#rrggbb", which invokes;
+  /// AccessibleAction::focus.
   /// \param action The action to do; others than set_value and focus go to
   /// Control::perform_accessible_action().
   /// \param data For set_value, a string field "value" as `#rrggbb`.
@@ -226,10 +227,10 @@ class LIBNGUI_EXPORT ColorControl : public Control {
   // the modification message if the value is no longer \a before
   void notify_modification(std::int32_t before);
 
-  gfx::Rect palette_frame_ = {0, 0, 0, 0};
   // empty until layout_view(); the constructor's
   // text_rect_offset() reads it before (Haiku's BRect is
   // (0, 0, -1, -1) then)
+  gfx::Rect palette_frame_ = {0, 0, 0, 0};
   std::int16_t selected_palette_color_index_ = -1;
   float cell_size_ = 0;
   std::int32_t rows_ = 0;

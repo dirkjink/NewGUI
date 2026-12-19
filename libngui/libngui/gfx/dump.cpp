@@ -32,11 +32,6 @@ namespace ngui::gfx {
 
 namespace {
 
-// Nesting depth of draw_list beyond which children are not written, as in
-// the Skia and Blend2D backends: lists from the Canvas can be nested deeper
-// than deserialize() allows, and each level is a recursion.
-constexpr int max_list_depth = 256;
-
 std::string json_number(float value) {
   return std::isfinite(value) ? details::dump_number(value) : "null";
 }
@@ -201,8 +196,6 @@ std::string quoted(std::string_view text) {
   return out + "\"";
 }
 
-// #pragma mark - text
-
 class TextWriter {
  public:
   void write(const DisplayList& list, int depth);
@@ -244,7 +237,9 @@ void TextWriter::write(const DisplayList& list, int depth) {
     }
     write_line(depth, op_text(op));
     if (op.code() == OpCode::draw_list) {
-      if (depth >= max_list_depth) {
+      // Each level is a recursion. No list from the Canvas or from
+      // deserialize() nests deeper than DisplayList::max_depth.
+      if (depth >= DisplayList::max_depth) {
         write_line(depth + 1, "nested too deeply, not written");
         continue;
       }
@@ -450,8 +445,6 @@ void TextWriter::append_path(const Op& op, std::string& text) {
   text += " " + paint_text(record.paint);
 }
 
-// #pragma mark - JSON
-
 class JsonWriter {
  public:
   void write(const DisplayList& list, int depth);
@@ -651,7 +644,7 @@ void JsonWriter::write_nested_list(const DisplayList& list, const Op& op,
                                    int depth) {
   const auto& record = op.as<ListRecord>();
   out_ += std::format(R"(,"offset":{},"list":)", point_json(record.offset));
-  if (depth >= max_list_depth) {
+  if (depth >= DisplayList::max_depth) {
     out_ += "null";
   } else {
     write(*list.children()[record.child], depth + 1);

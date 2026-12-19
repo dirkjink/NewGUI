@@ -14,6 +14,7 @@
 #include <libngui/invoker.hpp>
 #include <libngui/view.hpp>
 
+#include <cstdint>
 #include <expected>
 #include <memory>
 #include <optional>
@@ -35,7 +36,7 @@ inline constexpr std::int32_t control_on = 1;   ///< B_CONTROL_ON
 inline constexpr std::int32_t control_partially_on =
     2;  ///< B_CONTROL_PARTIALLY_ON
 
-/// The base of the controls (module W2), as Haiku's BControl: a view with a
+/// The base of the controls, as Haiku's BControl: a view with a
 /// label, a value and an enabled state that sends its message when the user
 /// changes it (Invoker). Its target is its window unless set.
 ///
@@ -117,10 +118,10 @@ class LIBNGUI_EXPORT Control : public View, public Invoker {
   [[nodiscard]] std::expected<void, Error> invoke(
       const Message* message = nullptr) override;
   /// Scripting: gets and sets "Enabled", "Label" and "Value"; otherwise as
-  /// BView's.
+  /// View's.
   /// \param message The message to handle; owned by the looper, not nullptr.
   void message_received(Message* message) override;
-  /// Its scripting properties; otherwise as BView's.
+  /// Its scripting properties; otherwise as View's.
   /// \param message The scripting message being resolved.
   /// \param index The index of the current specifier in \a message.
   /// \param specifier The current specifier itself.
@@ -131,7 +132,7 @@ class LIBNGUI_EXPORT Control : public View, public Invoker {
   Handler* resolve_specifier(Message* message, std::int32_t index,
                              const Message& specifier, std::uint32_t form,
                              std::string_view property) override;
-  /// "suite/vnd.Be-control" and BView's.
+  /// "suite/vnd.Be-control" and View's.
   /// \param data The message to add the "suites" and "messages" fields to.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a data is
   /// nullptr, or the error of adding a field.
@@ -172,7 +173,7 @@ class LIBNGUI_EXPORT Control : public View, public Invoker {
   /// Its label as name, disabled, click while enabled.
   /// \param info Filled in; nothing happens if it is nullptr.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
-  /// Click as Space does (key_down()), while enabled.
+  /// AccessibleAction::click as Space does (key_down()), while enabled.
   /// \param action The action to do; others than click go to
   /// View::perform_accessible_action().
   /// \param data The action's data, as View::perform_accessible_action()
@@ -200,7 +201,7 @@ class LIBNGUI_EXPORT Control : public View, public Invoker {
 
  private:
   void init_data();
-  std::optional<std::expected<void, Error>> script_property(
+  [[nodiscard]] std::optional<std::expected<void, Error>> script_property(
       const Message& message, std::string_view property, bool get,
       Message& reply);
 

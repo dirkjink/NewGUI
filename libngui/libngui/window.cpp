@@ -76,7 +76,7 @@
 #include <ranges>
 #include <span>
 #include <string>
-#include <thread>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -91,60 +91,96 @@ constexpr std::uint32_t msg_update = four_char_code("_UPD");
 // Asks a window to activate itself (from a window a modal one blocks).
 constexpr std::uint32_t msg_activate_request = four_char_code("_ACQ");
 
-// The windows of the process, in the order they were made, for the
-// application (Haiku's looper list).
-std::mutex& windows_lock() {
-  static std::mutex value;
-  return value;
-}
-std::vector<Messenger>& all_windows() {
-  static std::vector<Messenger> value;
-  return value;
-}
-// their titles, in the same order (window_entries())
-std::vector<std::string>& window_titles() {
-  static std::vector<std::string> value;
-  return value;
-}
-// their serials, in the same order, and the next one
-std::vector<std::uint64_t>& window_serials() {
-  static std::vector<std::uint64_t> value;
-  return value;
-}
-std::uint64_t& window_serial_counter() {
-  static std::uint64_t value = 0;
-  return value;
-}
-
-// Where they are on the screen, in the same order: for a drag from one of
-// them, which must find the window under the mouse (module P4).
-struct WindowPlace {
+// One window of the process as the other threads see it: what the
+// application, scripting (window_entries()), a drag (window_at()) and the
+// order of the windows (is_front(), send_behind()) need of a window without
+// touching it.
+struct WindowRecord {
+  Messenger messenger;
+  // Window::title(), for window_entries()
+  std::string title;
+  // its place in the order the windows were made
+  std::uint64_t serial = 0;
+  // where it is on the screen: a drag from a window of the application must
+  // find the window under the mouse
   gfx::Rect frame = {0, 0, 0, 0};
+  // on the screen: neither hidden nor minimized nor away with the application
   bool shown = false;
-  std::uint64_t front = 0;  // larger: activated or shown later
+  // larger: activated or shown later
+  std::uint64_t front = 0;
   WindowFeel feel = WindowFeel::normal;
-  // its platform window, while the window lives (send_behind())
+  // Its platform window, for send_behind() of another window. Lifetime: the
+  // window's destructor takes the record out under the registry's lock before
+  // it destroys the platform window, so the pointer is valid for whoever
+  // holds the lock (ADR-073).
   platform::extension::PlatformWindow* platform_window = nullptr;
 };
-std::vector<WindowPlace>& window_places() {
-  static std::vector<WindowPlace> value;
-  return value;
-}
-std::uint64_t& next_front() {
-  static std::uint64_t value = 1;
+
+// A shown window with a modal feel (Window::is_modal()).
+struct ModalWindow {
+  const Window* window;
+  Messenger messenger;
+  WindowFeel feel;
+  // modal_subset: the windows it blocks
+  std::vector<Messenger> subset;
+};
+
+// The windows of the process (Haiku's looper list).
+//
+// Invariant: `lock` guards every other member, the fields of the records
+// included; whoever reads or writes one holds it. Nothing waits for another
+// thread while it holds the lock (ADR-073): every thread that makes a window
+// takes it, the main thread too.
+struct WindowRegistry {
+  std::mutex lock;
+  // one record per window, in the order the windows were made
+  std::vector<WindowRecord> windows;
+  // the serial the next window gets
+  std::uint64_t next_serial = 0;
+  // the WindowRecord::front the next window brought to the front gets
+  std::uint64_t next_front = 1;
+  // the modal windows shown, in the order they were shown: the last one has
+  // the input (Window::update_modal(), Window::blocked_by_modal())
+  std::vector<ModalWindow> modal;
+
+  // The record of \a window, nullptr if it is no window of the process (or
+  // none any more); with the lock held.
+  WindowRecord* find(const Messenger& window) {
+    const auto found =
+        std::ranges::find(windows, window, &WindowRecord::messenger);
+    return found != windows.end() ? &*found : nullptr;
+  }
+};
+
+WindowRegistry& window_registry() {
+  static WindowRegistry value;
   return value;
 }
 
-// A drag of the application over a window (drag_message()): to the window
-// under the mouse, with "where" (screen), "message", "offset", "reply"
-// (Messenger) and "phase": 0 over it, 1 dropped on it, 2 gone from it.
+// A drag of the application over a window (drag_message()): sent to the
+// window under the mouse, with the drag_track_* fields below.
 constexpr std::uint32_t msg_drag_track = four_char_code("_DTK");
+// Point: the mouse, on the screen
+constexpr std::string_view drag_track_where = "where";
+// Message: what is dragged
+constexpr std::string_view drag_track_message = "message";
+// Point: the mouse in the drag's image, the offset of Message::drop_point()
+constexpr std::string_view drag_track_offset = "offset";
+// int64: the drag's number, under which drag_replies() keeps where the
+// replies to a drop go; not in the message of a drag that ends (end_drag())
+constexpr std::string_view drag_track_number = "drag";
+// int32: drag_over, drag_dropped or drag_gone; a message without it counts
+// as drag_over
+constexpr std::string_view drag_track_phase = "phase";
+// over the window
 constexpr std::int32_t drag_over = 0;
+// dropped on it
 constexpr std::int32_t drag_dropped = 1;
+// gone from it, or ended without a drop
 constexpr std::int32_t drag_gone = 2;
 
-// Where the replies to a running drag go, by the drag's number ("drag" of
-// msg_drag_track): a Message carries no messenger.
+// Where the replies to a running drag go, by the drag's number
+// (drag_track_number): a Message carries no messenger.
 std::mutex& drag_replies_lock() {
   static std::mutex value;
   return value;
@@ -160,20 +196,21 @@ std::int64_t& next_drag() {
 
 // The window of the application in front at \a screen, if any.
 Messenger window_at(gfx::Point screen) {
-  const std::scoped_lock lock(windows_lock());
+  WindowRegistry& registry = window_registry();
+  const std::scoped_lock lock(registry.lock);
   Messenger found;
   std::uint64_t front = 0;
-  for (std::size_t i = 0; i < all_windows().size(); i++) {
-    const WindowPlace& place = window_places()[i];
-    if (place.shown && place.frame.contains(screen) && place.front >= front) {
-      found = all_windows()[i];
-      front = place.front;
+  for (const WindowRecord& record : registry.windows) {
+    if (record.shown && record.frame.contains(screen) &&
+        record.front >= front) {
+      found = record.messenger;
+      front = record.front;
     }
   }
   return found;
 }
 
-// What of \a message goes to other applications (module P4): its MIME
+// What of \a message goes to other applications: its MIME
 // fields, and its "paths" as a text/uri-list.
 std::vector<platform::extension::DragItem> drag_items_of(
     const Message& message) {
@@ -195,18 +232,6 @@ std::vector<platform::extension::DragItem> drag_items_of(
         {"text/uri-list", std::vector<std::byte>(bytes.begin(), bytes.end())});
   }
   return items;
-}
-
-// The shown windows with WindowFeel::modal_app, under windows_lock.
-struct ModalWindow {
-  const Window* window;
-  Messenger messenger;
-  WindowFeel feel;
-  std::vector<Messenger> subset;  // modal_subset: the windows it blocks
-};
-std::vector<ModalWindow>& modal_windows() {
-  static std::vector<ModalWindow> value;
-  return value;
 }
 
 // Mouse and keyboard input, which a modal window takes from the others.
@@ -460,7 +485,7 @@ struct Window::Shortcut {
   }
 };
 
-// What a drag started in this window keeps (drag_message(), module P4).
+// What a drag started in this window keeps (drag_message()).
 struct Window::Drag {
   Message message;
   Messenger reply_to;
@@ -473,10 +498,12 @@ struct Window::Drag {
 // The mouse pressed on the frame NewGUI draws (Haiku's DefaultWindowBehaviour
 // and its states).
 struct Window::FrameTracking {
+  // Which button on which part of the frame starts which action is decided
+  // in Window::frame_mouse_down().
   enum class Action : std::uint8_t {
     drag,           // DragState: the window moves
     resize,         // ResizeState: the right bottom corner
-    resize_border,  // ResizeBorderState: the borders by the secondary button
+    resize_border,  // ResizeBorderState: the borders nearest to the press
     slide_tab,      // SlideTabState: the tab along the top
     button          // DecoratorButtonState: close, zoom or minimize
   };
@@ -491,6 +518,26 @@ struct Window::FrameTracking {
   static Action primary_action(const look::WindowDecorator& decorator,
                                look::WindowDecorator::Region region,
                                std::uint32_t modifiers);
+
+  // The name of \a action, for the trace (NGUI_TRACE_FRAME). A switch
+  // without a default, so that the compiler reports an action that has no
+  // name here (-Wswitch).
+  static const char* action_name(Action action) {
+    switch (action) {
+      case Action::drag:
+        return "move";
+      case Action::resize:
+        return "resize at the corner";
+      case Action::resize_border:
+        return "resize at a border";
+      case Action::slide_tab:
+        return "slide the tab";
+      case Action::button:
+        return "button";
+    }
+    // a value outside the enumeration, only possible through a cast
+    return "unknown";
+  }
 };
 
 Window::Window(gfx::Rect frame, std::string_view title, WindowLook look,
@@ -501,12 +548,13 @@ Window::Window(gfx::Rect frame, std::string_view title, WindowLook look,
       frame_(frame),
       window_look_(look) {
   {
-    const std::scoped_lock lock(windows_lock());
-    all_windows().emplace_back(this);
-    window_titles().push_back(title_);
-    serial_ = window_serial_counter()++;
-    window_serials().push_back(serial_);
-    window_places().push_back({frame, false, 0});
+    WindowRegistry& registry = window_registry();
+    const std::scoped_lock lock(registry.lock);
+    serial_ = registry.next_serial++;
+    registry.windows.push_back({.messenger = Messenger(this),
+                                .title = title_,
+                                .serial = serial_,
+                                .frame = frame});
   }
   look_ = look::LookRegistry::default_look();
   palette_ = look::Palette::current();
@@ -547,11 +595,10 @@ Window::Window(gfx::Rect frame, std::string_view title, WindowLook look,
     if (window.has_value()) {
       platform_window_ = std::move(*window);
       scale_ = platform_window_->scale();
-      const std::scoped_lock lock(windows_lock());
-      const auto own = std::ranges::find(all_windows(), Messenger(this));
-      if (own != all_windows().end()) {
-        window_places()[static_cast<std::size_t>(own - all_windows().begin())]
-            .platform_window = platform_window_.get();
+      WindowRegistry& registry = window_registry();
+      const std::scoped_lock lock(registry.lock);
+      if (WindowRecord* own = registry.find(Messenger(this))) {
+        own->platform_window = platform_window_.get();
       }
     }
     if (decorator_ != nullptr) {
@@ -586,19 +633,17 @@ Window::Window(gfx::Rect frame, std::string_view title, WindowLook look,
 
 Window::~Window() {
   {
+    // Lifetime: the record goes under the registry's lock, before the
+    // platform window is destroyed below. Another window's send_behind()
+    // reads WindowRecord::platform_window and calls into it while it holds
+    // that lock (ADR-073), so this order must stay.
     const Messenger self(this);
-    const std::scoped_lock lock(windows_lock());
-    const auto found = std::ranges::find(all_windows(), self);
-    if (found != all_windows().end()) {
-      window_titles().erase(window_titles().begin() +
-                            (found - all_windows().begin()));
-      window_serials().erase(window_serials().begin() +
-                             (found - all_windows().begin()));
-      window_places().erase(window_places().begin() +
-                            (found - all_windows().begin()));
-      all_windows().erase(found);
-    }
-    std::erase_if(modal_windows(), [this](const ModalWindow& modal) {
+    WindowRegistry& registry = window_registry();
+    const std::scoped_lock lock(registry.lock);
+    std::erase_if(registry.windows, [&self](const WindowRecord& record) {
+      return record.messenger == self;
+    });
+    std::erase_if(registry.modal, [this](const ModalWindow& modal) {
       return modal.window == this;
     });
   }
@@ -617,7 +662,14 @@ Window::~Window() {
 }
 
 void Window::quit() {
-  // Looper's first: it checks the thread
+  // The same check as Looper::quit(), which ignores the call from another
+  // thread without telling (ADR-138): the popups, the menus and a drag belong
+  // to the window's thread as well.
+  assert(on_looper_thread() &&
+         "Window::quit() from another thread; send msg_quit_requested");
+  if (!on_looper_thread()) {
+    return;
+  }
   Looper::quit();
   close_popups();
 }
@@ -681,8 +733,6 @@ View* Window::find_view(gfx::Point where) const {
 View* Window::current_focus() const { return focus_; }
 
 View* Window::root_view() const { return root_.get(); }
-
-// #pragma mark - Look and default button
 
 const look::ControlLook& Window::look() const { return *look_; }
 
@@ -767,11 +817,14 @@ void Window::look_changed() {
   }
   root_->invalidate_layout(true);
   for_each_view(root_.get(), [](View* view) { view->invalidate(); });
-  // by index: the hooks may open or close popups
-  for (const auto& popup : popups_) {
-    View* const root = popup->root.get();
+  // NOLINTNEXTLINE(modernize-loop-convert): a layout hook may open a popup
+  for (std::size_t i = 0; i < popups_.size(); i++) {
+    View* const root = popups_[i]->root.get();
     root->invalidate_layout(true);
-    for_each_view(root, [](View* view) { view->invalidate(); });
+    // View::layout_invalidated() may have closed this popup
+    if (popup_of(root) != nullptr) {
+      for_each_view(root, [](View* view) { view->invalidate(); });
+    }
   }
 }
 
@@ -799,12 +852,10 @@ void Window::set_default_button(widgets::Button* button) {
   }
 }
 
-// #pragma mark - Layout
-//
-// Ported from Haiku: src/kits/app/Window.cpp (commit b1d497bb69), the layout
-// part. NewGUI: there is no app_server, so set_size_limits() keeps the limits
-// itself, passes them to the platform window and resizes into them; layout
-// runs before a frame instead of on B_LAYOUT_WINDOW.
+// Ported from Haiku: src/kits/interface/Window.cpp (commit b1d497bb69), the
+// layout part. NewGUI: there is no app_server, so set_size_limits() keeps the
+// limits itself, passes them to the platform window and resizes into them;
+// layout runs before a frame instead of on B_LAYOUT_WINDOW.
 
 layout::Layout* Window::set_layout(std::unique_ptr<layout::Layout> layout) {
   return root_->set_layout(std::move(layout));
@@ -1289,11 +1340,10 @@ void Window::set_title(std::string_view title) {
   title_ = title;
   {
     const Messenger self(this);
-    const std::scoped_lock lock(windows_lock());
-    const auto found = std::ranges::find(all_windows(), self);
-    if (found != all_windows().end()) {
-      window_titles()[static_cast<std::size_t>(found - all_windows().begin())] =
-          title_;
+    WindowRegistry& registry = window_registry();
+    const std::scoped_lock lock(registry.lock);
+    if (WindowRecord* own = registry.find(self)) {
+      own->title = title_;
     }
   }
   // the window's own copy from here on: \a title may be a view into the
@@ -1459,47 +1509,42 @@ WindowFeel Window::feel() const { return feel_; }
 
 bool Window::is_front() const {
   const Messenger self(this);
-  const std::scoped_lock lock(windows_lock());
-  const auto found = std::ranges::find(all_windows(), self);
-  if (found == all_windows().end()) {
+  WindowRegistry& registry = window_registry();
+  const std::scoped_lock lock(registry.lock);
+  const WindowRecord* own = registry.find(self);
+  if (own == nullptr || !own->shown) {
     return false;
   }
-  const WindowPlace& own =
-      window_places()[static_cast<std::size_t>(found - all_windows().begin())];
-  if (!own.shown) {
-    return false;
-  }
-  return std::ranges::none_of(window_places(),
-                              [&own](const WindowPlace& place) {
-                                return place.shown && place.front > own.front;
-                              });
+  return std::ranges::none_of(
+      registry.windows, [own](const WindowRecord& record) {
+        return record.shown && record.front > own->front;
+      });
 }
 
 std::expected<void, Error> Window::send_behind(const Messenger& window) {
   const Messenger self(this);
-  std::unique_lock lock(windows_lock());
-  const auto own = std::ranges::find(all_windows(), self);
-  if (own == all_windows().end()) {
+  WindowRegistry& registry = window_registry();
+  std::unique_lock lock(registry.lock);
+  WindowRecord* const own = registry.find(self);
+  if (own == nullptr) {
     return failure(ErrorCode::invalid_argument, "the window is not registered");
   }
-  const auto other = window.is_valid()
-                         ? std::ranges::find(all_windows(), window)
-                         : all_windows().end();
+  WindowRecord* const behind =
+      window.is_valid() ? registry.find(window) : nullptr;
   // NewGUI: a messenger that is no window is not_found, as for snapshot()
   // and record() (API consistency finding 55); itself is a wrong argument
-  if (window.is_valid() && other == all_windows().end()) {
+  if (window.is_valid() && behind == nullptr) {
     return failure(ErrorCode::not_found, "no window of the application");
   }
-  if (window.is_valid() && other == own) {
+  if (behind == own) {
     return failure(ErrorCode::invalid_argument, "the window itself");
   }
-  WindowPlace& place =
-      window_places()[static_cast<std::size_t>(own - all_windows().begin())];
-  WindowPlace* behind = other != all_windows().end()
-                            ? &window_places()[static_cast<std::size_t>(
-                                  other - all_windows().begin())]
-                            : nullptr;
-  // under the lock: the other window's platform window lives meanwhile
+  // Lifetime: called with the registry's lock held. The other window's
+  // destructor takes its record out under this lock before it destroys its
+  // platform window, so `behind->platform_window` lives during the call. The
+  // platform must not wait for another thread in it: it copies its state
+  // and works on the main thread afterwards (ADR-073); the main thread takes
+  // this lock when it makes a window.
   if (platform_window_ != nullptr) {
     const std::expected<void, Error> sent = platform_window_->send_behind(
         behind != nullptr ? behind->platform_window : nullptr);
@@ -1509,29 +1554,29 @@ std::expected<void, Error> Window::send_behind(const Messenger& window) {
   }
   // the order of the application's windows: right behind, or behind all
   if (behind == nullptr) {
-    std::uint64_t lowest = place.front;
-    for (const WindowPlace& each : window_places()) {
+    std::uint64_t lowest = own->front;
+    for (const WindowRecord& each : registry.windows) {
       lowest = std::min(lowest, each.front);
     }
-    for (WindowPlace& each : window_places()) {
-      if (&each != &place) {
+    for (WindowRecord& each : registry.windows) {
+      if (&each != own) {
         each.front++;
       }
     }
-    place.front = lowest;
-    next_front()++;
+    own->front = lowest;
+    registry.next_front++;
     lock.unlock();
     tell_floating_subsets();
     return {};
   }
   const std::uint64_t target = behind->front;
-  for (WindowPlace& each : window_places()) {
-    if (&each != &place && each.front >= target) {
+  for (WindowRecord& each : registry.windows) {
+    if (&each != own && each.front >= target) {
       each.front++;
     }
   }
-  place.front = target;
-  next_front()++;
+  own->front = target;
+  registry.next_front++;
   lock.unlock();
   tell_floating_subsets();
   return {};
@@ -1568,16 +1613,16 @@ std::expected<void, Error> Window::add_to_subset(const Messenger& window) {
                    "the window has no subset feel");
   }
   {
-    const std::scoped_lock lock(windows_lock());
-    const auto found = std::ranges::find(all_windows(), window);
-    if (found == all_windows().end()) {
+    WindowRegistry& registry = window_registry();
+    const std::scoped_lock lock(registry.lock);
+    const WindowRecord* const found = registry.find(window);
+    if (found == nullptr) {
       return failure(ErrorCode::not_found, "no window of the application");
     }
     if (window == Messenger(this)) {
       return failure(ErrorCode::invalid_argument, "the window itself");
     }
-    if (window_places()[static_cast<std::size_t>(found - all_windows().begin())]
-            .feel != WindowFeel::normal) {
+    if (found->feel != WindowFeel::normal) {
       return failure(ErrorCode::invalid_argument,
                      "the window has not the normal feel");
     }
@@ -1601,15 +1646,15 @@ std::expected<void, Error> Window::remove_from_subset(const Messenger& window) {
 
 bool Window::front_in_subset() const {
   // the application's front window of the normal feel is in the subset
-  const std::scoped_lock lock(windows_lock());
+  WindowRegistry& registry = window_registry();
+  const std::scoped_lock lock(registry.lock);
   std::uint64_t front = 0;
   Messenger front_window;
-  for (std::size_t i = 0; i < all_windows().size(); i++) {
-    const WindowPlace& place = window_places()[i];
-    if (place.shown && place.feel == WindowFeel::normal &&
-        place.front >= front) {
-      front = place.front;
-      front_window = all_windows()[i];
+  for (const WindowRecord& record : registry.windows) {
+    if (record.shown && record.feel == WindowFeel::normal &&
+        record.front >= front) {
+      front = record.front;
+      front_window = record.messenger;
     }
   }
   return front_window.is_valid() &&
@@ -1623,10 +1668,11 @@ void Window::tell_floating_subsets() const {
   }
   std::vector<Messenger> floating;
   {
-    const std::scoped_lock lock(windows_lock());
-    for (std::size_t i = 0; i < all_windows().size(); i++) {
-      if (window_places()[i].feel == WindowFeel::floating_subset) {
-        floating.push_back(all_windows()[i]);
+    WindowRegistry& registry = window_registry();
+    const std::scoped_lock lock(registry.lock);
+    for (const WindowRecord& record : registry.windows) {
+      if (record.feel == WindowFeel::floating_subset) {
+        floating.push_back(record.messenger);
       }
     }
   }
@@ -1644,13 +1690,14 @@ bool Window::is_floating() const {
 View* Window::last_mouse_moved_view() const { return mouse_view_; }
 
 void Window::update_modal() {
-  // registered while shown with the modal feel
-  const std::scoped_lock lock(windows_lock());
-  std::erase_if(modal_windows(), [this](const ModalWindow& modal) {
+  // registered while shown with a modal feel
+  WindowRegistry& registry = window_registry();
+  const std::scoped_lock lock(registry.lock);
+  std::erase_if(registry.modal, [this](const ModalWindow& modal) {
     return modal.window == this;
   });
   if (is_modal() && !is_hidden()) {
-    modal_windows().push_back({this, Messenger(this), feel_, subset_});
+    registry.modal.push_back({this, Messenger(this), feel_, subset_});
   }
 }
 
@@ -1659,8 +1706,9 @@ bool Window::blocked_by_modal(Messenger* modal) const {
   // modal ones too, are blocked. A modal_subset window only those of its
   // subset.
   const Messenger self(this);
-  const std::scoped_lock lock(windows_lock());
-  for (auto& modal_window : std::ranges::reverse_view(modal_windows())) {
+  WindowRegistry& registry = window_registry();
+  const std::scoped_lock lock(registry.lock);
+  for (auto& modal_window : std::ranges::reverse_view(registry.modal)) {
     if (modal_window.window == this) {
       return false;
     }
@@ -1849,10 +1897,9 @@ void Window::on_minimize(const Message& message) {
   }
 }
 
-// msg_pulse: the views that need it pulse.
+// msg_pulse (Haiku's B_PULSE): the views that need it pulse; the pulse ends
+// once none does.
 void Window::on_pulse() {
-  // Haiku's B_PULSE: the views that need it; the pulse ends once
-  // none does
   bool needed = pulse(root_.get());
   // NOLINTNEXTLINE(modernize-loop-convert): a pulse may open a popup
   for (std::size_t i = 0; i < popups_.size(); i++) {
@@ -1874,25 +1921,23 @@ void Window::on_mouse(Message* message) {
   mouse_event(message, root_.get());
 }
 
-// msg_input_method_event to the focus view.
+// msg_input_method_event to the focus view, as Haiku's _DetermineTarget();
+// not while menus are open.
 void Window::on_input_method(Message* message) {
-  // To the focus view, as Haiku's _DetermineTarget(); not while
-  // menus are open.
   if (focus_ != nullptr && menu_tracking_ == nullptr) {
     focus_->message_received(message);
   }
 }
 
-// msg_mouse_wheel_changed to the menus or the view under the mouse.
+// msg_mouse_wheel_changed: while menus are open to their tracking (Haiku: to
+// the menu window's view under the mouse), else to the view under the mouse,
+// as Haiku's _DetermineTarget(); it passes the wheel on to its parents if it
+// cannot scroll.
 void Window::on_mouse_wheel(Message* message) {
-  // While menus are open, to their tracking (Haiku: to the menu
-  // window's view under the mouse).
   if (menu_tracking_ != nullptr) {
     wheel_to_menus(message);
     return;
   }
-  // To the view under the mouse, as Haiku's _DetermineTarget();
-  // it passes the wheel on to its parents if it cannot scroll.
   if (mouse_view_ != nullptr) {
     mouse_view_->message_received(message);
   }
@@ -1916,10 +1961,9 @@ void Window::on_window_resized(const Message& message) {
   frame_changed();
 }
 
-// msg_colors_updated: the views and the frame take the new colors.
+// msg_colors_updated (Haiku's B_COLORS_UPDATED), the application's colors
+// changed: the views hear it and draw anew, the frame NewGUI draws too.
 void Window::on_colors_updated(Message* message) {
-  // the application's colors changed (B_COLORS_UPDATED): the views
-  // hear it and draw anew, the frame NewGUI draws too
   take_look();
   // a view may take views out of the window as it hears it
   const auto tell = [message](View* view) { view->message_received(message); };
@@ -1956,9 +2000,8 @@ void Window::on_look_changed(Message* message) {
   }
 }
 
-// An item chosen in the system's menu bar is invoked.
+// An item chosen in the system's menu bar is invoked, if it still is there.
 void Window::on_system_menu_invoked(const Message& message) {
-  // an item chosen in the system's menu bar, if it still is there
   if (widgets::MenuItem* item = system_menu_item(
           static_cast<std::uint64_t>(message.get_int64("id", 0)));
       item != nullptr && item->is_enabled()) {
@@ -2141,10 +2184,14 @@ void Window::dispatch_message(Message* message, Handler* handler) {
       // ones too
       root_->invalidate_layout(true);
       for_each_view(root_.get(), [](View* view) { view->invalidate(); });
-      for (const std::unique_ptr<PopupSurface>& popup : popups_) {
-        popup->root->invalidate_layout(true);
-        for_each_view(popup->root.get(),
-                      [](View* view) { view->invalidate(); });
+      // NOLINTNEXTLINE(modernize-loop-convert): a layout hook may open a popup
+      for (std::size_t i = 0; i < popups_.size(); i++) {
+        View* const root = popups_[i]->root.get();
+        root->invalidate_layout(true);
+        // View::layout_invalidated() may have closed this popup
+        if (popup_of(root) != nullptr) {
+          for_each_view(root, [](View* view) { view->invalidate(); });
+        }
       }
       return;
     case accessibility::accessible_action:
@@ -2183,9 +2230,13 @@ void Window::dispatch_message(Message* message, Handler* handler) {
       on_window_activated(*message);
       return;
     case msg_quit_requested: {
-      // The close button of a window that may not be closed; a
-      // request of the program (without "when") still counts.
-      if (flags_.has(WindowFlag::not_closable) && message->has_int64("when")) {
+      // The user's request to close a window that may not be closed: the
+      // close event of the window system, or the close button of NewGUI's
+      // frame (frame_tracking_released()), which both mark it with
+      // user_close_field. A request of the program still counts, whatever
+      // else it carries: a control, a menu item or a shortcut adds "when".
+      if (flags_.has(WindowFlag::not_closable) &&
+          message->get_bool(user_close_field, false)) {
         return;
       }
       // otherwise as Looper's; quit() closes the menus and popups
@@ -2773,7 +2824,7 @@ void Window::check_tool_tip_owner(const View* under) {
 // Notes the data of a drop from another application, and the paths of its
 // "text/uri-list".
 void Window::take_drop_data(const Message& message) {
-  // everything at once, by MIME type (module P4)
+  // everything at once, by MIME type
   for (const FieldInfo& field : message.fields(TypeCode::mime)) {
     const auto data = message.find_data(field.name, TypeCode::mime);
     if (!data.has_value()) {
@@ -2791,7 +2842,7 @@ void Window::take_drop_data(const Message& message) {
 }
 
 void Window::drop_event(Message* message) {
-  // NewGUI: files and text dragged from other applications (module P2).
+  // NewGUI: files and text dragged from other applications.
   // The platform reports them one by one; the drop goes, as Haiku's
   // app_server delivers it, to the view under the drop point as
   // msg_simple_data with the paths, or msg_mime_data with "text/plain".
@@ -2965,13 +3016,13 @@ void Window::drag_to(gfx::Point screen, bool drop) {
     }
   };
   Message track(msg_drag_track);
-  (void)track.add_point("where", screen);
-  (void)track.add_message("message", drag_->message);
-  (void)track.add_point("offset", drag_->offset);
-  (void)track.add_int64("drag", drag_->number);
+  (void)track.add_point(drag_track_where, screen);
+  (void)track.add_message(drag_track_message, drag_->message);
+  (void)track.add_point(drag_track_offset, drag_->offset);
+  (void)track.add_int64(drag_track_number, drag_->number);
   if (drag_->over.is_valid() && !(drag_->over == over)) {
     Message gone(track);
-    (void)gone.add_int32("phase", drag_gone);
+    (void)gone.add_int32(drag_track_phase, drag_gone);
     send(drag_->over, gone);
     if (ended()) {
       return;
@@ -2989,7 +3040,7 @@ void Window::drag_to(gfx::Point screen, bool drop) {
       return;
     }
   }
-  (void)track.add_int32("phase", drop ? drag_dropped : drag_over);
+  (void)track.add_int32(drag_track_phase, drop ? drag_dropped : drag_over);
   if (over.is_valid()) {
     send(over, track);
     if (ended()) {
@@ -3024,9 +3075,10 @@ void Window::end_drag() {
   }
   if (drag->over.is_valid()) {
     Message gone(msg_drag_track);
-    (void)gone.add_int32("phase", drag_gone);
-    (void)gone.add_point("where", last_mouse_.value_or(gfx::Point{0, 0}));
-    (void)gone.add_message("message", drag->message);
+    (void)gone.add_int32(drag_track_phase, drag_gone);
+    (void)gone.add_point(drag_track_where,
+                         last_mouse_.value_or(gfx::Point{0, 0}));
+    (void)gone.add_message(drag_track_message, drag->message);
     if (drag->over == Messenger(this)) {
       drag_track(&gone);
     } else {
@@ -3037,11 +3089,11 @@ void Window::end_drag() {
 
 // A drag of the application over this window (msg_drag_track).
 void Window::drag_track(Message* track) {
-  const gfx::Point screen = track->get_point("where", {0, 0});
+  const gfx::Point screen = track->get_point(drag_track_where, {0, 0});
   const gfx::Point where{screen.x - frame_.x0, screen.y - frame_.y0};
-  const std::int32_t phase = track->get_int32("phase", drag_over);
+  const std::int32_t phase = track->get_int32(drag_track_phase, drag_over);
   Message drag;
-  if (auto found = track->find_message("message"); found.has_value()) {
+  if (auto found = track->find_message(drag_track_message); found.has_value()) {
     drag = std::move(*found);
   }
   if (phase == drag_over) {
@@ -3066,11 +3118,12 @@ void Window::drag_track(Message* track) {
   // Haiku's drop: to the view under the mouse, its parents and the window
   // if it does not handle it; replies to the drag's replyTo.
   drag.drop_point_ = screen;
-  drag.drop_offset_ = track->get_point("offset", {0, 0});
+  drag.drop_offset_ = track->get_point(drag_track_offset, {0, 0});
   Messenger reply_to;
   {
     const std::scoped_lock lock(drag_replies_lock());
-    const auto found = drag_replies().find(track->get_int64("drag", 0));
+    const auto found =
+        drag_replies().find(track->get_int64(drag_track_number, 0));
     if (found != drag_replies().end()) {
       reply_to = found->second;
       drag_replies().erase(found);
@@ -3088,20 +3141,17 @@ void Window::drag_track(Message* track) {
 
 void Window::publish_place(bool to_front) {
   const Messenger self(this);
-  const std::scoped_lock lock(windows_lock());
-  const auto found = std::ranges::find(all_windows(), self);
-  if (found == all_windows().end()) {
+  WindowRegistry& registry = window_registry();
+  const std::scoped_lock lock(registry.lock);
+  WindowRecord* const own = registry.find(self);
+  if (own == nullptr) {
     return;
   }
-  WindowPlace& place =
-      window_places()[static_cast<std::size_t>(found - all_windows().begin())];
-  place.frame = frame_;
-  // on the screen: neither hidden nor minimized nor away with the
-  // application
-  place.shown = !is_hidden() && !minimized_ && !hidden_by_feel_;
-  place.feel = feel_;
+  own->frame = frame_;
+  own->shown = !is_hidden() && !minimized_ && !hidden_by_feel_;
+  own->feel = feel_;
   if (to_front) {
-    place.front = next_front()++;
+    own->front = registry.next_front++;
   }
 }
 
@@ -3258,7 +3308,6 @@ void Window::mouse_event(Message* message, View* root) {
     details::CursorState::get_default().mouse_moved();
   }
 
-  // While menus are open, their tracking gets every mouse event.
   if (menu_tracking_ != nullptr) {
     mouse_to_menus(*message, screen, exited);
     return;
@@ -3277,8 +3326,8 @@ void Window::mouse_event(Message* message, View* root) {
     if (message->what == msg_mouse_up) {
       drag_to(screen, true);
       // NewGUI: the release may have come to the drag image, whose
-      // popup closed with the drag (open question Q18 of the defect
-      // analysis); it goes on in the window's own views
+      // popup closed with the drag (defect analysis of 2026-11-30,
+      // question Q18); it goes on in the window's own views
       if (!is_surface_root(root)) {
         root = root_.get();
         const gfx::Point root_origin = surface_origin(root);
@@ -3396,7 +3445,7 @@ void Window::key_event(Message* message) {
 }
 
 // The key to the focus view, then to the views that hear keys besides it;
-// without a focus the window navigates.
+// without a focus the window navigates, as Haiku's MessageReceived().
 void Window::key_to_views(const Message& message, std::string_view bytes) {
   // set_mouse_event_mask(Keyboard) while the buttons are down, and
   // set_event_mask(Keyboard): they hear the key besides the focus
@@ -3408,7 +3457,6 @@ void Window::key_to_views(const Message& message, std::string_view bytes) {
     }
   };
   if (focus_ == nullptr) {
-    // Without a focus the window navigates, as Haiku's MessageReceived().
     if (message.what == msg_key_down) {
       keyboard_navigation();
     }
@@ -3649,7 +3697,7 @@ void Window::add_accessible_menus(accessibility::AccessibleTree& tree) const {
 }
 
 // The focus of \a tree: the node of the focus view or of a parent, or an
-// item of it that has the focus itself.
+// item of it that has the focus itself (a table's focus row).
 void Window::find_accessible_focus(accessibility::AccessibleTree& tree) const {
   for (const View* view = focus_; view != nullptr; view = view->parent()) {
     const auto id =
@@ -3659,8 +3707,6 @@ void Window::find_accessible_focus(accessibility::AccessibleTree& tree) const {
       break;
     }
   }
-  // an item of the focused view that has the focus itself (a table's
-  // focus row)
   if (tree.focus != tree.nodes.front().id) {
     for (const accessibility::AccessibleNode& node : tree.nodes) {
       if (node.id >> 32 == tree.focus &&
@@ -3672,10 +3718,9 @@ void Window::find_accessible_focus(accessibility::AccessibleTree& tree) const {
   }
 }
 
-// The focus of \a tree while menus are tracked, and the focused state on the
-// focus alone.
+// The focus of \a tree while menus are tracked, the selected item of the
+// innermost menu, and the focused state on the focus alone.
 void Window::mark_accessible_focus(accessibility::AccessibleTree& tree) const {
-  // while menus are tracked, the selected item of the innermost menu
   if (menu_tracking_ != nullptr) {
     for (const accessibility::AccessibleNode& node : tree.nodes) {
       if (node.info.role == accessibility::AccessibleRole::menu_item &&
@@ -3704,12 +3749,9 @@ accessibility::AccessibleTree Window::get_accessible_tree() const {
   tree.nodes.push_back(std::move(window));
   tree.focus = tree.nodes.front().id;
 
-  // the shown views, a node for each whose role is not none, its items
-  // first
   if (root_ != nullptr) {
     add_accessible_children(tree, root_.get(), 0, {0, 0});
   }
-  // open menus (not tooltips), where they are on the screen
   add_accessible_menus(tree);
 
   find_accessible_focus(tree);
@@ -3777,24 +3819,31 @@ void Window::accessible_action(Message* message) {
 }
 
 std::vector<Messenger> Window::windows() {
-  const std::scoped_lock lock(windows_lock());
-  return all_windows();
+  WindowRegistry& registry = window_registry();
+  const std::scoped_lock lock(registry.lock);
+  std::vector<Messenger> windows;
+  windows.reserve(registry.windows.size());
+  for (const WindowRecord& record : registry.windows) {
+    windows.push_back(record.messenger);
+  }
+  return windows;
 }
 
 std::vector<details::WindowEntry> details::window_entries() {
-  const std::scoped_lock lock(windows_lock());
+  WindowRegistry& registry = window_registry();
+  const std::scoped_lock lock(registry.lock);
   std::vector<details::WindowEntry> entries;
-  entries.reserve(all_windows().size());
-  for (std::size_t i = 0; i < all_windows().size(); i++) {
-    entries.push_back(
-        {all_windows()[i], window_titles()[i], window_serials()[i]});
+  entries.reserve(registry.windows.size());
+  for (const WindowRecord& record : registry.windows) {
+    entries.push_back({record.messenger, record.title, record.serial});
   }
   return entries;
 }
 
 std::uint64_t details::next_window_serial() {
-  const std::scoped_lock lock(windows_lock());
-  return window_serial_counter();
+  WindowRegistry& registry = window_registry();
+  const std::scoped_lock lock(registry.lock);
+  return registry.next_serial;
 }
 
 std::uint64_t details::WindowAccess::serial(const Window& window) {
@@ -3828,8 +3877,12 @@ bool details::WindowAccess::masks_input(const Window& window) {
 void details::post_to_windows(std::uint32_t what) {
   std::vector<Messenger> windows;
   {
-    const std::scoped_lock lock(windows_lock());
-    windows = all_windows();
+    WindowRegistry& registry = window_registry();
+    const std::scoped_lock lock(registry.lock);
+    windows.reserve(registry.windows.size());
+    for (const WindowRecord& record : registry.windows) {
+      windows.push_back(record.messenger);
+    }
   }
   for (const Messenger& window : windows) {
     (void)window.send_message(what);
@@ -3988,12 +4041,42 @@ gfx::DisplayListRef Window::with_frame(const gfx::DisplayListRef& content,
 
 namespace {
 
-// NGUI_TRACE_FRAME: the parts by name (WindowDecorator::Region)
-constexpr auto frame_region_names = std::to_array<const char*>(
-    {"none", "title bar", "close button", "zoom button", "minimize button",
-     "left border", "right border", "top border", "bottom border",
-     "left top corner", "left bottom corner", "right top corner",
-     "right bottom corner"});
+// The name of a part of the frame, for the trace (NGUI_TRACE_FRAME). A
+// switch without a default, so that the compiler reports a part that has no
+// name here (-Wswitch).
+const char* frame_region_name(look::WindowDecorator::Region region) {
+  using Region = look::WindowDecorator::Region;
+  switch (region) {
+    case Region::none:
+      return "none";
+    case Region::title_bar:
+      return "title bar";
+    case Region::close_button:
+      return "close button";
+    case Region::zoom_button:
+      return "zoom button";
+    case Region::minimize_button:
+      return "minimize button";
+    case Region::left_border:
+      return "left border";
+    case Region::right_border:
+      return "right border";
+    case Region::top_border:
+      return "top border";
+    case Region::bottom_border:
+      return "bottom border";
+    case Region::left_top_corner:
+      return "left top corner";
+    case Region::left_bottom_corner:
+      return "left bottom corner";
+    case Region::right_top_corner:
+      return "right top corner";
+    case Region::right_bottom_corner:
+      return "right bottom corner";
+  }
+  // a value outside the enumeration, only possible through a cast
+  return "unknown";
+}
 
 // The borders a resize by the borders moves: those nearest to where it was
 // pressed.
@@ -4055,7 +4138,7 @@ std::optional<std::uint8_t> frame_resize_cursor(
 
 }  // namespace
 
-// DefaultWindowBehaviour::mouse_down(): the action of the primary button on
+// DefaultWindowBehaviour::MouseDown(): the action of the primary button on
 // \a region of \a decorator.
 Window::FrameTracking::Action Window::FrameTracking::primary_action(
     const look::WindowDecorator& decorator,
@@ -4098,7 +4181,6 @@ Window::FrameTracking::Action Window::FrameTracking::primary_action(
 // pressed, by \a dx, \a dy since then (frame_tracking_).
 void Window::resize_by_borders(float dx, float dy) {
   const FrameTracking& tracking = *frame_tracking_;
-  // the borders nearest to where it was pressed
   const ResizedBorders borders = resized_borders(tracking.region);
   float width = tracking.frame.width();
   float height = tracking.frame.height();
@@ -4169,8 +4251,10 @@ void Window::frame_tracking_released() {
     decorator_->set_pressed(ended->region, false);
     frame_changed();
     if (ended->region == Region::close_button) {
+      // the user's request, as the window system's close event
       Message quit(msg_quit_requested);
       (void)quit.add_int64("when", Clock::get_default().now().count());
+      (void)quit.add_bool(user_close_field, true);
       (void)post_message(quit, this);
     } else if (ended->region == Region::zoom_button) {
       zoom();
@@ -4189,9 +4273,10 @@ void Window::frame_mouse_moved(const Message& message, gfx::Point where) {
   const bool exited = message.get_bool("be:exited", false);
   const Region hover = exited ? Region::none : decorator_->region_at(where);
   if (hover != decorator_->hover()) {
-    details::frame_trace(
-        std::format("hover ({}, {}): {}", where.x, where.y,
-                    frame_region_names.at(static_cast<std::size_t>(hover))));
+    if (details::frame_trace_on()) {
+      details::frame_trace(std::format("hover ({}, {}): {}", where.x, where.y,
+                                       frame_region_name(hover)));
+    }
     decorator_->set_hover(hover);
     frame_changed();
   }
@@ -4228,7 +4313,7 @@ bool Window::frame_mouse_down(const Message& message, gfx::Point where,
     return !bounds().contains(where);
   }
 
-  // DefaultWindowBehaviour::mouse_down(): the region's action
+  // DefaultWindowBehaviour::MouseDown(): the region's action
   const auto modifiers =
       static_cast<std::uint32_t>(message.get_int32("modifiers", 0));
   Action action = Action::drag;
@@ -4253,18 +4338,12 @@ bool Window::frame_mouse_down(const Message& message, gfx::Point where,
   }
 
   if (details::frame_trace_on()) {
-    static constexpr auto actions = std::to_array<const char*>(
-        {"move", "resize at the corner", "resize at a border", "slide the tab",
-         "button"});
     details::frame_trace(std::format(
         "press ({}, {}) buttons {}: {}, {}{}", where.x, where.y, buttons,
-        frame_region_names.at(static_cast<std::size_t>(region)),
-        actions.at(static_cast<std::size_t>(action)),
-        resizing.has_value()
-            ? std::format(" (resize area: {})",
-                          frame_region_names.at(
-                              static_cast<std::size_t>(tracked_region)))
-            : ""));
+        frame_region_name(region), FrameTracking::action_name(action),
+        resizing.has_value() ? std::format(" (resize area: {})",
+                                           frame_region_name(tracked_region))
+                             : ""));
   }
 
   auto tracking = std::make_unique<FrameTracking>();
@@ -4342,7 +4421,6 @@ bool Window::create_main_surface() {
   if (platform_window_ != nullptr) {
     native = platform_window_->native();
   }
-  // the whole window, with NewGUI's frame
   const gfx::Rect outer = platform_frame(frame_);
   native.size = {outer.width(), outer.height()};
   native.scale = scale_;
@@ -4352,8 +4430,12 @@ bool Window::create_main_surface() {
     return false;
   }
   frame_dirty_ = decorator_ != nullptr;
-  // Not `dirty_ = {bounds()}`: GCC warns wrongly about the bounds
-  // of the initializer list (-Warray-bounds) in optimized builds.
+  // Workaround (GCC, -Warray-bounds): not `dirty_ = {bounds()}`. GCC warned
+  // wrongly about the bounds of the initializer list in optimized builds
+  // when this was written (GCC 13 and 14 are in the matrix). Checked again on
+  // 2026-12-19: GCC 13.3.0 accepts the short form in the preset `ci`; GCC 14
+  // and the other presets were not tried. Remove once the short form builds
+  // on every GCC of docs/TOOLSET.md.
   dirty_.clear();
   dirty_.push_back(bounds());
   return true;
@@ -4393,8 +4475,6 @@ bool Window::draw_main_surface(const gfx::extension::Caps& caps,
   last_frame_ = with_tracking(root_->record_tree(environment));
   add_fonts(text);
   frame_count_++;
-  // the surface's changed areas: with NewGUI's frame the content's
-  // moved by its offset, all of it when the frame changed
   const std::vector<gfx::Rect> areas = surface_areas();
   // only those rastered anew, the surface keeps the rest (24.12)
   if (decorator_ != nullptr) {
@@ -4471,9 +4551,9 @@ void Window::update() {
     }
   }
 
-  // by index: the drawing hooks may open or close popups
-  for (const auto& popup : popups_) {
-    update_popup(*popup, caps, text);
+  // NOLINTNEXTLINE(modernize-loop-convert): a draw() may open a popup
+  for (std::size_t i = 0; i < popups_.size(); i++) {
+    update_popup(*popups_[i], caps, text);
   }
   update_accessibility();
   update_system_menu_bar();
@@ -4534,9 +4614,21 @@ void Window::update_popup(PopupSurface& popup, const gfx::extension::Caps& caps,
                                     .text = text,
                                     .scale = popup.scale,
                                     .materials = popup.material};
-  popup.last_frame =
-      popup_list(popup.root->record_tree(environment),
-                 {frame.width(), frame.height()}, popup.corner_radius);
+  // The views' draw() may close this popup, which destroys `popup`, and
+  // open another one at its address: it is found again by its handler token,
+  // which no other handler of the process gets. A draw() that resizes the
+  // popup's view drops the surface; the update it asks for draws the popup.
+  const std::int32_t token = static_cast<const Handler&>(popup).token_;
+  const gfx::DisplayListRef recorded = popup.root->record_tree(environment);
+  const bool still_open = std::ranges::any_of(
+      popups_, [token](const std::unique_ptr<PopupSurface>& each) {
+        return static_cast<const Handler&>(*each).token_ == token;
+      });
+  if (!still_open || popup.surface == nullptr) {
+    return;
+  }
+  popup.last_frame = popup_list(recorded, {frame.width(), frame.height()},
+                                popup.corner_radius);
   if (popup.has_shadow()) {
     // the look's shadow around the menu, the menu beside it (18.16)
     gfx::Canvas canvas({0, 0, outer.width(), outer.height()});
@@ -4586,8 +4678,6 @@ void Window::add_fonts(const text::TextSystem& text) {
   }
   fonts_added_ = fonts.size();
 }
-
-// #pragma mark - snapshots
 
 namespace {
 
@@ -4698,9 +4788,13 @@ std::future<std::expected<T, Error>> on_window_thread(
 
 }  // namespace
 
+// The member forms: at once on the window's thread, which for a window that
+// does not run yet is the caller's (Handler::on_looper_thread()); a window
+// that does not run answers no message, so the Messenger form would report
+// it as not found. From another thread as the Messenger form.
 std::future<std::expected<gfx::Bitmap, Error>> Window::snapshot(
     const SnapshotOptions& options) {
-  if (std::this_thread::get_id() == thread()) {
+  if (on_looper_thread()) {
     return ready(take_snapshot(options, nullptr));
   }
   return snapshot(Messenger(this), options);
@@ -4714,7 +4808,7 @@ std::future<std::expected<gfx::Bitmap, Error>> Window::snapshot(
 }
 
 std::future<std::expected<gfx::Bitmap, Error>> Window::capture_frame() {
-  if (std::this_thread::get_id() == thread()) {
+  if (on_looper_thread()) {
     return ready(capture_frame_now());
   }
   return capture_frame(Messenger(this));
@@ -4728,7 +4822,7 @@ std::future<std::expected<gfx::Bitmap, Error>> Window::capture_frame(
 
 std::future<std::expected<gfx::DisplayListRef, Error>> Window::record(
     const SnapshotOptions& options) {
-  if (std::this_thread::get_id() == thread()) {
+  if (on_looper_thread()) {
     return ready(record_for_export(options, nullptr));
   }
   return record(Messenger(this), options);
@@ -4776,10 +4870,11 @@ std::expected<gfx::DisplayListRef, Error> Window::record_display_list(
   }
   canvas.draw_list(root->record_tree(environment), {0, 0});
   if (view == nullptr && options.include_popups) {
-    // by index: the drawing hooks may open or close popups; what the
-    // list needs of the popup is taken before them
-    for (const auto& each : popups_) {
-      const PopupSurface& popup = *each;
+    // what the list needs of the popup is taken before the drawing hooks,
+    // which may close it
+    // NOLINTNEXTLINE(modernize-loop-convert): a draw() may open a popup
+    for (std::size_t i = 0; i < popups_.size(); i++) {
+      const PopupSurface& popup = *popups_[i];
       const gfx::Rect frame = popup.root->frame();
       const gfx::Point at{frame.x0 - frame_.x0, frame.y0 - frame_.y0};
       const float radius = popup.corner_radius;
@@ -4929,8 +5024,6 @@ std::expected<gfx::Bitmap, Error> Window::capture_frame_now() {
   return bitmap_of(*pixels);
 }
 
-// #pragma mark - menus
-
 Window* Window::dispatching_window() { return window_dispatching_now(); }
 
 void Window::dispose_later(std::unique_ptr<View> view) {
@@ -4953,8 +5046,6 @@ void Window::clear_composition() {
     platform_window_->clear_composition();
   }
 }
-
-// #pragma mark - shortcuts
 
 void Window::add_shortcut(std::uint32_t key, ModifierFlags modifiers,
                           std::unique_ptr<Message> message) {
@@ -5026,7 +5117,7 @@ widgets::MenuBar* Window::key_menu_bar() const { return key_menu_bar_; }
 
 namespace {
 
-// The items of \a menu for the system's menu bar (module P3); the id of an
+// The items of \a menu for the system's menu bar; the id of an
 // entry is its item's address, checked against the menus when chosen.
 std::vector<platform::extension::SystemMenuItem> system_items_of(
     const widgets::Menu& menu) {
@@ -5072,7 +5163,7 @@ widgets::MenuItem* find_system_item(const widgets::Menu& menu,
 }  // namespace
 
 // Passes the key menu bar on to the system's menu bar when it changed, and
-// hides it in the window (module P3).
+// hides it in the window.
 void Window::update_system_menu_bar() {
   if (platform_window_ == nullptr || !platform_window_->has_system_menu_bar()) {
     return;
@@ -5249,8 +5340,6 @@ bool Window::handle_key_down(Message* event) {
   // we always eat the event if the command key was pressed
   return modifiers.has(Modifier::command);
 }
-
-// #pragma mark - Scripting
 
 namespace {
 

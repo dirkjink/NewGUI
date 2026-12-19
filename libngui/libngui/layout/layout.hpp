@@ -20,7 +20,7 @@ namespace ngui::layout {
 
 class LayoutContext;
 
-/// Places layout items in the bounds of a view (module G10), as Haiku's Layout.
+/// Places layout items in the bounds of a view, as Haiku's Layout.
 /// Subclasses compute the sizes in LayoutItem's methods and place the items in
 /// do_layout().
 ///
@@ -135,12 +135,12 @@ class LIBNGUI_EXPORT Layout : public LayoutItem {
   /// The index of \a item, or -1.
   /// \param item The item to look for.
   /// \return Its index, from 0; -1 if it is not in this layout.
-  std::int32_t index_of_item(const LayoutItem* item) const;
+  [[nodiscard]] std::int32_t index_of_item(const LayoutItem* item) const;
   /// The index of the first item of \a child, or -1.
   /// \param child The view to look for; may be nullptr.
   /// \return The index of its first item in this layout, from 0; -1 if it has
   /// none here or \a child is nullptr.
-  std::int32_t index_of_view(View* child) const;
+  [[nodiscard]] std::int32_t index_of_view(View* child) const;
 
   /// Whether the layouts it is nested in are shown.
   /// \return true if all layouts it is nested in are shown, false if one is
@@ -176,7 +176,7 @@ class LIBNGUI_EXPORT Layout : public LayoutItem {
   /// nested layout.
   /// \return For an owned layout the owner's bounds (origin 0, 0); for a nested
   /// one its frame, in the target view's coordinates.
-  gfx::Rect layout_area();
+  [[nodiscard]] gfx::Rect layout_area();
   /// The layout pass running, or nullptr.
   /// \return The context of the pass that is laying this layout out; nullptr
   /// outside a pass.
@@ -224,12 +224,12 @@ class LIBNGUI_EXPORT Layout : public LayoutItem {
   /// \param shown Whether the layouts it is nested in are now all shown.
   void ancestor_visibility_changed(bool shown) override;
 
-  // To be called by sub-classes in set_visible().
-  /// Tells the items of a nested layout.
+  /// Tells the items of a nested layout. For subclasses to call in their
+  /// set_visible().
   /// \param show Whether the layout is now shown.
   void visibility_changed(bool show);
-  // To be called when layout data is known to be good
-  /// The sizes are computed.
+  /// The sizes are computed. For subclasses to call when their layout data is
+  /// known to be good.
   void reset_layout_invalidation();
 
  private:

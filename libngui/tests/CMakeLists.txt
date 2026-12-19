@@ -263,7 +263,7 @@ if(TARGET libngui_sdl3_exposed)
                 sdl3/sdl_x11_platform_test.cpp)
             list(APPEND libraries X11::X11 X11::Xtst X11::Xfixes)
         endif()
-        # The desktop's notifications on Linux (module P5): the test is the
+        # The desktop's notifications on Linux: the test is the
         # notification server, with libdbus of its own; and the desktop's
         # colors with SDL's X11 driver. They need a session bus
         # (dbus-run-session in the CI) and are skipped without one.
@@ -276,7 +276,7 @@ if(TARGET libngui_sdl3_exposed)
             list(APPEND libraries dbus-1)
         endif()
     endif()
-    # The application's menu bar (module P3) and the windows' order on
+    # The application's menu bar and the windows' order on
     # macOS, with SDL's Cocoa windows (Objective-C++, with ARC).
     if(APPLE)
         list(APPEND sources sdl3/sdl_cocoa_menu_bar_test.mm sdl3/sdl_cocoa_stacking_test.mm)

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-// NSAccessibility on macOS through AccessKit's adapter (toolkit scope 11.3):
+// NSAccessibility on macOS through AccessKit's adapter:
 // with SDL's Cocoa driver, whose windows are NSWindows. Cocoa wants the
 // process's main thread, so the application runs on the test's own thread
 // and the test steps on another one; without a window server (a machine

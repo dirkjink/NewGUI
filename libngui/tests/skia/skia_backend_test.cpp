@@ -671,21 +671,26 @@ TEST(SkiaBackendTest, StrokesHaveTheirCapsAndJoins) {
 }
 
 TEST(SkiaBackendTest, DeepListsUnknownOperationsAndTinyClips) {
-  // What is tested: A list nested 300 deep, a rectangle smaller than a
-  // device pixel, at scale 0.4 a clip one pixel wide, and an operation of
-  // an unknown opcode before a fill.
-  // Success criteria: The list nested 300 deep is not drawn (256 levels
-  // at most), the small rectangle and the clip that rounds to nothing
-  // leave white; the unknown operation is skipped and the fill drawn.
+  // What is tested: A list nested DisplayList::max_depth levels deep, the
+  // deepest the Canvas records, and a Canvas asked to nest it once more;
+  // a rectangle smaller than a device pixel, at scale 0.4 a clip one pixel
+  // wide, and an operation of an unknown opcode before a fill.
+  // Success criteria: The deepest list is drawn down to its innermost
+  // level; the Canvas drops the level beyond it and counts it, and
+  // nothing of that list is drawn; the small rectangle and the clip that
+  // rounds to nothing leave white; the unknown operation is skipped and
+  // the fill drawn.
   // Why it matters: Backends skip unknown opcodes (specification 12) and
-  // must not overflow the stack on deep lists; what rounds to no device
-  // pixel draws nothing (rule A1).
+  // recurse per level; everything the Canvas records has to be drawn
+  // without overflowing the stack, and what it cannot record has to be
+  // refused in one place. What rounds to no device pixel draws nothing
+  // (rule A1).
   //
   // Given
   Canvas leaf({0, 0, 4, 4});
   leaf.fill_rect({0, 0, 4, 4}, red_paint);
   DisplayListRef deep = leaf.finish();
-  for (int level = 1; level < 300; level++) {
+  for (int level = 1; level < DisplayList::max_depth; level++) {
     Canvas nested({0, 0, 4, 4});
     nested.draw_list(deep, {0, 0});
     deep = nested.finish();
@@ -693,7 +698,12 @@ TEST(SkiaBackendTest, DeepListsUnknownOperationsAndTinyClips) {
   Canvas canvas({0, 0, 20, 10});
   canvas.draw_list(deep, {0, 0});
   canvas.fill_rect({10.2F, 0.2F, 10.4F, 0.4F}, red_paint);
+  const std::uint32_t dropped_at_the_limit = canvas.discarded_operations();
   const DisplayListRef list = canvas.finish();
+  Canvas beyond({0, 0, 20, 10});
+  beyond.draw_list(list, {0, 0});
+  const std::uint32_t dropped_beyond = beyond.discarded_operations();
+  const DisplayListRef too_deep = beyond.finish();
 
   Canvas thin({0, 0, 10, 10});
   thin.clip_rect({0, 0, 1, 10});
@@ -713,11 +723,15 @@ TEST(SkiaBackendTest, DeepListsUnknownOperationsAndTinyClips) {
 
   // When
   const Rendered rendered(list, {20, 10});
+  const Rendered refused(too_deep, {20, 10});
   const Rendered scaled(small, {4, 4}, 0.4F);
   const Rendered skipped(*strange, {10, 10});
 
   // Then
-  EXPECT_EQ(rendered.at(1, 1), opaque_white);
+  EXPECT_EQ(dropped_at_the_limit, 0U);
+  EXPECT_EQ(rendered.at(1, 1), opaque_red);
+  EXPECT_EQ(dropped_beyond, 1U);
+  EXPECT_EQ(refused.at(1, 1), opaque_white);
   EXPECT_EQ(rendered.at(10, 0), opaque_white);
   EXPECT_EQ(scaled.at(0, 0), opaque_white);
   EXPECT_EQ(skipped.at(5, 5), opaque_red);

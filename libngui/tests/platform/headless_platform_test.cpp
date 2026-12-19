@@ -35,6 +35,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <expected>
+#include <future>
 #include <memory>
 #include <optional>
 #include <span>
@@ -327,6 +328,51 @@ TEST(HeadlessPlatformTest, WindowsGetEventsAndKeepTheirFrames) {
   EXPECT_TRUE(clicked);
   EXPECT_TRUE(activated);
   EXPECT_TRUE(gone);
+}
+
+TEST(HeadlessPlatformTest, ACloseRequestIsTheUsers) {
+  // What is tested: A window with WindowFlag::not_closable on the headless
+  // platform: a close request through its platform window, then a click
+  // through it, then msg_quit_requested sent by the program.
+  // Success criteria: The click still reaches the view, so the close
+  // request before it did not close the window; the program's request
+  // quits it.
+  // Why it matters: A window that is not closable ignores the user's close
+  // request, which it knows by user_close_field. A platform that left the
+  // field out would close such a window, an alert without a "Cancel"
+  // among them.
+  //
+  // Given
+  HeadlessApp app({.screen = {800, 600}});
+  auto record = std::make_shared<LooperRecord>();
+  auto owned = std::make_unique<Window>(gfx::Rect{30, 40, 150, 120}, "Stays",
+                                        WindowLook::titled, WindowFeel::normal,
+                                        WindowFlag::not_closable);
+  ASSERT_TRUE(owned->use_backend(std::make_unique<PixelBackend>()).has_value());
+  owned->add_child(
+      std::make_unique<RecordView>(gfx::Rect{0, 0, 120, 80}, record));
+  owned->show();
+  const Messenger messenger = *Looper::run(std::move(owned));
+  ASSERT_TRUE(wait_until([&] {
+    const auto windows = app.platform().windows();
+    return windows.size() == 1 && windows[0]->count_frames() > 0;
+  }));
+  HeadlessWindow* platform_window = app.platform().windows()[0];
+  Message click(msg_mouse_down);
+  (void)click.add_point("where", {10, 20});
+  (void)click.add_int32("buttons", 1);
+  (void)click.add_int32("clicks", 1);
+
+  // When
+  ASSERT_TRUE(platform_window->request_close().has_value());
+  ASSERT_TRUE(platform_window->send(click).has_value());
+  const bool clicked = record->wait_for_entry("down 10,20", 1);
+  ASSERT_TRUE(messenger.send_message(msg_quit_requested).has_value());
+  const bool quit = messenger.wait_for_looper_quit(5s).has_value();
+
+  // Then
+  EXPECT_TRUE(clicked);
+  EXPECT_TRUE(quit);
 }
 
 TEST(HeadlessPlatformTest, ClipboardDialogsCursorAndScreenAreVirtual) {
@@ -651,6 +697,131 @@ TEST(HeadlessPlatformTest, WindowsKeepWhatTheyAreTold) {
   EXPECT_EQ(platform.accent_color(),
             (std::optional<gfx::Color>{gfx::Color{0.25F, 0.5F, 0.75F, 1}}));
   EXPECT_EQ(platform.color_scheme(), extension::SystemColorScheme::light);
+}
+
+TEST(HeadlessPlatformTest, AWindowHasTheTargetOfItsSpecAndKeepsItsScale) {
+  // What is tested: A window made with a target in its WindowSpec on a
+  // screen of scale 1, before any set_target(); then set_screen() to scale
+  // 2, and a second window made after it.
+  // Success criteria: target() is the spec's target from the start. After
+  // the screen change displays() tells scale 2, the first window's scale()
+  // and native().scale are still 1, and the second window has scale 2.
+  // Why it matters: Tests read both accessors. The target is the Window
+  // that made the platform window, not an invalid messenger; and a window
+  // keeps the scale its Window draws at, since the headless platform sends
+  // no resize with a new scale when the screen changes.
+  //
+  // Given
+  HeadlessPlatform platform({.screen = {800, 600}, .scale = 1});
+  const auto started = Looper::run(std::make_unique<Looper>("target"));
+  ASSERT_TRUE(started.has_value());
+  const Messenger& looper = *started;
+  extension::WindowSpec spec;
+  spec.title = "first";
+  spec.frame = {0, 0, 100, 80};
+  spec.target = looper;
+  auto first = platform.create_platform_window(spec);
+  ASSERT_TRUE(first.has_value());
+  auto* first_window = dynamic_cast<HeadlessWindow*>(first->get());
+  ASSERT_NE(first_window, nullptr);
+
+  // When
+  const Messenger target_as_made = first_window->target();
+  platform.set_screen({1280, 720}, 2);
+  const float first_scale = (*first)->scale();
+  const float first_native_scale = (*first)->native().scale;
+  spec.title = "second";
+  auto second = platform.create_platform_window(spec);
+  ASSERT_TRUE(second.has_value());
+  const float second_scale = (*second)->scale();
+  const std::vector<extension::DisplayInfo> displays = platform.displays();
+  (void)looper.send_message(msg_quit_requested);
+  (void)looper.wait_for_looper_quit(5s);
+
+  // Then
+  EXPECT_EQ(target_as_made, looper);
+  ASSERT_EQ(displays.size(), 1U);
+  EXPECT_EQ(displays[0].scale, 2.0F);
+  EXPECT_EQ(first_scale, 1.0F);
+  EXPECT_EQ(first_native_scale, 1.0F);
+  EXPECT_EQ(second_scale, 2.0F);
+}
+
+TEST(HeadlessPlatformTest, TheActiveWindowGoingAwayLeavesNoneActive) {
+  // What is tested: Two shown windows of a headless platform without an
+  // application, the second one activated and then destroyed.
+  // Success criteria: After the activation the second window is the active
+  // one and in front. After its destruction no window is active, and
+  // windows() and stacking_order() hold only the first.
+  // Why it matters: The platform keeps raw pointers to its windows; a
+  // window that stayed in one of the three places after its destruction
+  // would be used after it was freed by the next activation or screen
+  // change.
+  //
+  // Given
+  HeadlessPlatform platform;
+  extension::WindowSpec spec;
+  spec.title = "first";
+  spec.frame = {0, 0, 100, 80};
+  auto first = platform.create_platform_window(spec);
+  ASSERT_TRUE(first.has_value());
+  spec.title = "second";
+  auto second = platform.create_platform_window(spec);
+  ASSERT_TRUE(second.has_value());
+  (*first)->show();
+  (*second)->show();
+
+  // When
+  (*second)->activate();
+  const HeadlessWindow* const active_before = platform.active_window();
+  const std::vector<HeadlessWindow*> stacking_before =
+      platform.stacking_order();
+  const extension::PlatformWindow* const second_window = second->get();
+  second->reset();
+  const HeadlessWindow* const active_after = platform.active_window();
+  const std::vector<HeadlessWindow*> windows_after = platform.windows();
+  const std::vector<HeadlessWindow*> stacking_after = platform.stacking_order();
+
+  // Then
+  EXPECT_EQ(active_before, second_window);
+  ASSERT_EQ(stacking_before.size(), 2U);
+  EXPECT_EQ(stacking_before[0], second_window);
+  EXPECT_EQ(active_after, nullptr);
+  ASSERT_EQ(windows_after.size(), 1U);
+  EXPECT_EQ(windows_after[0], first->get());
+  ASSERT_EQ(stacking_after.size(), 1U);
+  EXPECT_EQ(stacking_after[0], first->get());
+}
+
+TEST(HeadlessPlatformTest, AWakeBeforeTheWaitEndsTheWait) {
+  // What is tested: HeadlessPlatform::wake() called while nobody waits and
+  // no work is posted, after a process_events(); then wait_for_events() on
+  // another thread.
+  // Success criteria: wait_for_events() returns within 10 s on its own: the
+  // wake that came before the wait was kept (the work the test posts only
+  // after that time to free the thread was not needed).
+  // Why it matters: The application's loop looks for its messages and then
+  // waits; a message that arrives in between calls wake() before the wait.
+  // A platform that forgot such a wake would leave the message lying until
+  // the next event of the window system (the latch Platform::wake() asks
+  // for).
+  //
+  // Given
+  HeadlessPlatform platform;
+  platform.process_events();
+
+  // When
+  platform.wake();
+  std::future<void> waited = std::async(
+      std::launch::async, [&platform] { platform.wait_for_events(); });
+  const bool returned = waited.wait_for(10s) == std::future_status::ready;
+  if (!returned) {
+    platform.post([] {});
+  }
+  waited.get();
+
+  // Then
+  EXPECT_TRUE(returned);
 }
 
 TEST(HeadlessPlatformTest, ThePlatformIsIdleOnlyWithoutWork) {

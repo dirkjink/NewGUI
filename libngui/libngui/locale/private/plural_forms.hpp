@@ -72,8 +72,8 @@ class PluralForms {
                                        std::uint64_t n) const;
 
   std::size_t count_ = 2;
-  std::vector<Node> nodes_;
   // empty: n != 1; else the root is the last
+  std::vector<Node> nodes_;
 };
 
 }  // namespace ngui::locale::details

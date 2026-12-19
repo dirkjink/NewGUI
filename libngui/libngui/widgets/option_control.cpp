@@ -60,10 +60,7 @@ std::expected<void, Error> OptionControl::add_option(std::string_view name,
 
 std::expected<void, Error> OptionControl::select_option_for(
     std::int32_t value) {
-  // XXX: I wonder why this method was created in the first place,
-  // since you can obtain the same result simply by calling set_value().
-  // The only difference I can see is that this method iterates over
-  // all the options contained in the control, and then selects the right one.
+  // set_value() for a value that one of the options has
   const std::int32_t num_options = count_options();
   for (std::int32_t c = 0; c < num_options; c++) {
     // NewGUI: an entry without a value is no option (it was taken as 0)

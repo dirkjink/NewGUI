@@ -30,12 +30,22 @@
 /// **Rule T4:** an application listens only after it is told to,
 /// Application::enable_remote_control() or the environment variable
 /// NGUI_REMOTE_CONTROL=1. The socket is a Unix domain socket (AF_UNIX, on
-/// Windows since Windows 10 1803) in a directory of the user's own
-/// (default_directory()): never reachable over the network, and only by the
-/// user the application runs as (directory 0700, socket 0600, and on Linux and
-/// macOS the peer's user id is checked). Each connection also proves itself
-/// with a token (specification 24.14): a random one per start of listening, in
-/// a file only the user may read (token_path()).
+/// Windows since Windows 10 1803), never reachable over the network. What keeps
+/// other users of the machine out differs by system and by directory:
+/// - **The token**, on every system and in every directory: each connection
+///   proves itself with a token (specification 24.14), a random one per start
+///   of listening, in a file only the user may read (token_path()). It is the
+///   one protection that does not depend on where the socket lies; ADR-083
+///   derives it.
+/// - **The directory**, for default_directory() on every system but Windows:
+///   it has mode 0700 and is refused unless it is the user's own and closed to
+///   everyone else. On Windows default_directory() lies in the user's profile
+///   and is not inspected. A directory passed to
+///   Application::enable_remote_control() is inspected on no system:
+///   protecting it is the caller's part.
+/// - **The socket's mode** 0600, on every system but Windows, which sets none.
+/// - **The peer's user id**, checked on Linux, macOS and FreeBSD; elsewhere
+///   every peer that reaches the socket passes.
 ///
 /// The protocol: a request is a frame, a little-endian uint32 length and a
 /// flattened Message; the application answers each with a frame of the reply.
@@ -46,15 +56,36 @@
 /// msg_delete_property, msg_count_properties, msg_execute_property,
 /// msg_get_supported_suites); anything else is answered
 /// msg_message_not_understood.
+///
+/// The limits a client meets:
+/// - **One connection at a time:** remote control is a person's tool or a
+///   test's, not a server for many. While one client is connected, the
+///   Client::connect() of another waits and ends ErrorCode::timed_out unless
+///   the first one goes in time.
+/// - **60 seconds of silence:** the application closes a connection on which
+///   no request came for that long. The next Client::send() fails then
+///   (ErrorCode::not_found or ErrorCode::io_error); connect again.
+/// - **16 MiB a frame:** Client::send() refuses a message that is larger when
+///   flattened (ErrorCode::invalid_argument) before anything is sent, and a
+///   larger reply is ErrorCode::bad_data. The first request, remote_hello, may
+///   have 64 KiB.
+/// - **10 seconds for the application to answer** a request; after that the
+///   reply is msg_message_not_understood with the error of a timeout.
 namespace ngui::remote {
 
-/// The directory of the sockets of the user's applications: on Linux
-/// $XDG_RUNTIME_DIR/ngui, otherwise /tmp/ngui-\<uid\>; on Windows
-/// %LOCALAPPDATA%\\ngui\\remote. Made with mode 0700 if missing; refused
-/// (invalid_argument) if it exists but is not the user's own and private.
-/// \return The directory; ErrorCode::invalid_argument if it is not private to
-/// the user, ErrorCode::io_error if it cannot be made, on Windows
-/// ErrorCode::not_found without %LOCALAPPDATA%.
+/// The directory of the sockets of the user's applications. On Windows
+/// %LOCALAPPDATA%\\ngui\\remote; on every other system $XDG_RUNTIME_DIR/ngui
+/// if that variable is set and not empty, otherwise /tmp/ngui-\<uid\>. Made if
+/// missing.
+///
+/// On every system but Windows it is made with mode 0700, and refused
+/// (invalid_argument) if it exists but is not a directory of the user's own
+/// that is closed to group and others; a symbolic link is refused as well. On
+/// Windows it gets what the user's profile grants and is not inspected, so
+/// invalid_argument does not occur there.
+/// \return The directory; ErrorCode::invalid_argument, on every system but
+/// Windows, if it is not private to the user; ErrorCode::io_error if it cannot
+/// be made; on Windows ErrorCode::not_found without %LOCALAPPDATA%.
 [[nodiscard]] LIBNGUI_EXPORT std::expected<std::filesystem::path, Error>
 default_directory();
 
@@ -71,8 +102,8 @@ inline constexpr std::uint32_t remote_welcome = four_char_code("_RWL");
 /// list with only the user, not inherited). It goes with the socket.
 /// \param socket The path of an application's socket, ending in ".sock".
 /// \return The path of its token file, beside the socket.
-LIBNGUI_EXPORT
-std::filesystem::path token_path(const std::filesystem::path& socket);
+[[nodiscard]] LIBNGUI_EXPORT std::filesystem::path token_path(
+    const std::filesystem::path& socket);
 
 /// A running application that has remote control enabled.
 struct LIBNGUI_EXPORT Endpoint {
@@ -87,18 +118,16 @@ struct LIBNGUI_EXPORT Endpoint {
 /// \param signature The application's MIME signature.
 /// \param process The application's process id.
 /// \return The path of the socket; whether it exists is not checked.
-LIBNGUI_EXPORT
-std::filesystem::path endpoint_path(const std::filesystem::path& directory,
-                                    std::string_view signature,
-                                    std::int64_t process);
+[[nodiscard]] LIBNGUI_EXPORT std::filesystem::path endpoint_path(
+    const std::filesystem::path& directory, std::string_view signature,
+    std::int64_t process);
 
 /// The applications with remote control in \a directory (default_directory() if
 /// empty) whose processes still run, in order of their paths.
 /// \param directory The socket directory; empty for default_directory().
 /// \return The running applications; empty if there are none or the
 /// directory cannot be read.
-LIBNGUI_EXPORT
-std::vector<Endpoint> list_applications(
+[[nodiscard]] LIBNGUI_EXPORT std::vector<Endpoint> list_applications(
     const std::filesystem::path& directory = {});
 
 /// A connection to an application's remote control.
@@ -121,27 +150,46 @@ class LIBNGUI_EXPORT Client {
   /// not_found if no application listens there or the token file is missing,
   /// invalid_argument if the application refuses the token, timed_out if it
   /// takes no connection or does not answer within \a timeout (all of it within
-  /// that).
+  /// that). The application serves one connection at a time: while another
+  /// client is connected, this one waits for it to go and is timed_out if it
+  /// does not.
   /// \param path The application's socket, such as Endpoint::path.
   /// \param timeout The time for connecting and the welcome together;
   /// ngui::infinite_timeout for no limit (NewGUI: milliseconds, negative for
   /// no limit before; API consistency finding 61). Not negative.
-  /// \return The connected client; ErrorCode::not_found,
-  /// ErrorCode::invalid_argument or ErrorCode::timed_out as above,
-  /// ErrorCode::bad_data if the application answers with something else
-  /// than remote_welcome, ErrorCode::io_error if the socket fails.
+  /// \return The connected client. Otherwise:
+  /// - ErrorCode::not_found: the token file is missing, or no application
+  ///   listens at \a path;
+  /// - ErrorCode::invalid_argument: the application refused the token, or
+  ///   \a path is empty or too long for a socket address (about 100 bytes);
+  /// - ErrorCode::timed_out: the application took no connection or did not
+  ///   answer within \a timeout, as when it serves another client;
+  /// - ErrorCode::bad_data: the token file does not hold exactly a token, or
+  ///   the application answered with something else than remote_welcome;
+  /// - ErrorCode::io_error: the token file cannot be read, or the socket fails.
   [[nodiscard]] static std::expected<Client, Error> connect(
       const std::filesystem::path& path,
       Clock::Time timeout = std::chrono::seconds(10));
   /// Sends \a message and waits for the reply; timed_out after \a timeout,
-  /// not_found if the application went away. After any
+  /// not_found if the application went away or closed the connection, which it
+  /// does after 60 seconds without a request. After any
   /// error the connection is closed, since a late reply could otherwise be
   /// taken for the next one's: each later send() is not_found, connect() again.
-  /// \param message The scripting message to send.
+  /// \param message The scripting message to send; flattened, at most 16 MiB.
   /// \param timeout The time to wait for the reply; ngui::infinite_timeout for
   /// no limit. Not negative.
-  /// \return The application's reply; ErrorCode::timed_out or
-  /// ErrorCode::not_found as above.
+  /// \return The application's reply: for a request it did not take
+  /// (no scripting message, no answer of the application within 10 seconds)
+  /// that is msg_message_not_understood. Otherwise:
+  /// - ErrorCode::timed_out: the request could not be sent or no reply came
+  ///   within \a timeout;
+  /// - ErrorCode::not_found: not connected (an earlier error closed the
+  ///   connection), or the application went away or closed the connection;
+  /// - ErrorCode::invalid_argument: \a message is larger than 16 MiB when
+  ///   flattened; nothing was sent;
+  /// - ErrorCode::bad_data: the reply is larger than 16 MiB or no message;
+  /// - ErrorCode::io_error: the socket failed.
+  /// Each of them closes the connection.
   [[nodiscard]] std::expected<Message, Error> send(
       const Message& message, Clock::Time timeout = std::chrono::seconds(10));
 

@@ -219,8 +219,8 @@ TEST(AccessibilityTest, TheTreeSaysWhatTheWindowShows) {
   // field's bar and the text field's text view not as nodes of their
   // own); the tooltip is the OK button's description; bounds are in
   // window coordinates.
-  // Why it matters: A screen reader reads the window as the user sees it
-  // (toolkit scope 11.3), and never a password.
+  // Why it matters: A screen reader reads the window as the user sees it,
+  // and never a password.
   //
   // Given
   SettingsApp app;
@@ -375,7 +375,7 @@ TEST(AccessibilityTest, TheLintWarnsOfControlsWithoutAName) {
   // Success criteria: One Unnamed warning, at the button, and no error
   // for it; none when it is named or the check is off.
   // Why it matters: A control without a name is a button a screen reader
-  // can only call "button" (toolkit scope 11.3).
+  // can only call "button".
   //
   // Given
   SettingsApp app;
@@ -419,7 +419,7 @@ TEST(AccessibilityTest, TheWindowPassesItsTreeOnWhileSomeoneListens) {
   // the check box is off; an update without a change passes nothing on;
   // after it stops, nothing more.
   // Why it matters: Screen readers learn of each change, and a window
-  // nobody listens to builds no trees (toolkit scope 11.3).
+  // nobody listens to builds no trees.
   //
   // Given
   SettingsApp app;
@@ -542,7 +542,7 @@ TEST(AccessibilityTest, ItemsAreNodesOfTheirViews) {
   // opens a menu on a click, no item selected). Clicking Quit invokes it
   // (the window counts it) and closes the menu.
   // Why it matters: Screen readers read and work lists, outlines, tabs
-  // and menus item by item (toolkit scope 11.3).
+  // and menus item by item.
   //
   // Given
   WindowApp<ItemsWindow> app("Items");
@@ -702,7 +702,7 @@ TEST(AccessibilityTest, TablesAreRowsOfCells) {
   // without a size last); Collapse hides Notes.md again. The lint warns
   // of the table only once its name is taken away.
   // Why it matters: Screen readers read tables row by row and cell by
-  // cell, with the column titles (toolkit scope 11.3).
+  // cell, with the column titles.
   //
   // Given
   WindowApp<TableWindow> app("Table");
@@ -838,7 +838,7 @@ TEST(AccessibilityTest, AnnouncementsAreNodesOfTheirOwn) {
   // Moving the caret of the unfocused name field (set_text_selection), which
   // draws nothing anew, passes the tree with the new caret on as well.
   // Why it matters: Screen readers announce what a program says without
-  // a view of its own, and changes of status lines (toolkit scope 11.3).
+  // a view of its own, and changes of status lines.
   //
   // Given
   SettingsApp app;
@@ -957,7 +957,7 @@ TEST(AccessibilityTest, TextHasRunsAndASelection) {
   // read-only notes do not replace (not_supported), a place past a run
   // is invalid_argument.
   // Why it matters: Screen readers read text by character, word and line
-  // and follow the caret (toolkit scope 11.3); AccessKit needs runs of at
+  // and follow the caret; AccessKit needs runs of at
   // most 255 characters.
   //
   // Given

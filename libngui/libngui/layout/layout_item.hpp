@@ -24,7 +24,7 @@ namespace ngui::layout {
 
 class Layout;
 
-/// Something a layout places (module G10), as Haiku's BLayoutItem: a view
+/// Something a layout places, as Haiku's BLayoutItem: a view
 /// (through an internal item add_view() makes), a space (SpaceLayoutItem) or a
 /// nested layout.
 ///
@@ -178,8 +178,8 @@ class LIBNGUI_EXPORT LayoutItem {
 
   Layout* layout_ = nullptr;
   void* layout_data_ = nullptr;
-  std::unique_ptr<View> removed_view_;
   // its view, taken out of the target on removal
+  std::unique_ptr<View> removed_view_;
 };
 
 }  // namespace ngui::layout

@@ -47,7 +47,7 @@ constexpr std::string_view name_field = "name";
 
 // The type of the items a typed method stores.
 template <typename T>
-constexpr TypeCode TypeOf() {
+constexpr TypeCode type_of() {
   if constexpr (std::is_same_v<T, bool>) {
     return TypeCode::boolean;
   } else if constexpr (std::is_same_v<T, std::int8_t>) {
@@ -1047,30 +1047,30 @@ Message message_copy(const std::shared_ptr<const Message>& value) {
 #define LIBNGUI_MESSAGE_TYPED(Name, Param, Stored, Out, ToStored, ToOut)      \
   std::expected<void, Error> Message::add_##Name(std::string_view name,       \
                                                  Param value) {               \
-    return add<Stored>(name, TypeOf<Stored>(), ToStored(value));              \
+    return add<Stored>(name, type_of<Stored>(), ToStored(value));             \
   }                                                                           \
                                                                               \
   std::expected<Out, Error> Message::find_##Name(std::string_view name,       \
                                                  std::int32_t index) const {  \
     using StoredType = Stored;                                                \
     const std::expected<const StoredType*, Error> found =                     \
-        find<StoredType>(name, TypeOf<StoredType>(), index);                  \
+        find<StoredType>(name, type_of<StoredType>(), index);                 \
     if (!found.has_value()) return std::unexpected(found.error());            \
     return ToOut(**found);                                                    \
   }                                                                           \
                                                                               \
   std::expected<void, Error> Message::replace_##Name(std::string_view name,   \
                                                      Param value) {           \
-    return replace<Stored>(name, TypeOf<Stored>(), 0, ToStored(value));       \
+    return replace<Stored>(name, type_of<Stored>(), 0, ToStored(value));      \
   }                                                                           \
                                                                               \
   std::expected<void, Error> Message::replace_##Name(                         \
       std::string_view name, std::int32_t index, Param value) {               \
-    return replace<Stored>(name, TypeOf<Stored>(), index, ToStored(value));   \
+    return replace<Stored>(name, type_of<Stored>(), index, ToStored(value));  \
   }                                                                           \
                                                                               \
   bool Message::has_##Name(std::string_view name, std::int32_t index) const { \
-    return find<Stored>(name, TypeOf<Stored>(), index).has_value();           \
+    return find<Stored>(name, type_of<Stored>(), index).has_value();          \
   }
 
 #define LIBNGUI_MESSAGE_GET(Name, Param, Out)                                 \
@@ -1311,14 +1311,19 @@ bool Message::has_same_data(const Message& other, bool ignore_field_order,
 std::expected<void, Error> Message::append(const Message& other) {
   // copied first: \a other may be this message
   const std::vector<Field> fields = other.fields_;
+  // NewGUI: all or nothing (ADR-138), so every field is checked before the
+  // first is added (Haiku keeps the items before the field that fails)
+  for (const Field& field : fields) {
+    if (const Field* own = find_field(field.name);
+        own != nullptr && own->type != field.type) {
+      return std::unexpected(wrong_type(field.name));
+    }
+  }
   for (const Field& field : fields) {
     Field* own = find_field(field.name);
     if (own == nullptr) {
       fields_.push_back(field);
       continue;
-    }
-    if (own->type != field.type) {
-      return std::unexpected(wrong_type(field.name));
     }
     own->items.insert(own->items.end(), field.items.begin(), field.items.end());
   }
@@ -1362,8 +1367,6 @@ std::expected<Message, Error> Message::from_flattened(
   }
   return message;
 }
-
-// #pragma mark - Specifiers
 
 // Ported from Haiku: src/kits/app/Message.cpp (commit b1d497bb69).
 

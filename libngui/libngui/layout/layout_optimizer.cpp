@@ -5,11 +5,13 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/layouter/LayoutOptimizer.cpp (commit
- * b1d497bb69). The algorithm is Haiku's, line by line. NewGUI: the
+ * b1d497bb69). The algorithm is Haiku's, statement by statement. NewGUI: the
  * variable-length arrays became std::vector, the matrices Matrix, BList a
- * std::vector; the tracing is gone. add_constraints_from() copies the
- * constraints of the other optimizer: Haiku counted its own (none, when it
- * is called on a fresh clone) and so copied nothing.
+ * std::vector; the tracing is gone; the longest functions are split into
+ * helpers. add_constraints_from() copies the constraints of the other
+ * optimizer: Haiku counted its own (none, when it is called on a fresh
+ * clone) and so copied nothing. add_constraint() returns nothing: Haiku's
+ * could fail to allocate, here that throws.
  */
 
 #include <libngui/layout/private/layout_optimizer.hpp>
@@ -24,8 +26,9 @@
 
 namespace ngui::layout::details {
 
-// Haiku's solver, line by line: its matrices are arrays of row pointers
-// (Matrix) and its vectors pointers with a length, indexed as in Haiku.
+// Haiku's solver, statement by statement: its matrices are arrays of row
+// pointers (Matrix) and its vectors pointers with a length, indexed as in
+// Haiku.
 // NOLINTBEGIN(cppcoreguidelines-pro-bounds-pointer-arithmetic)
 
 // \class LayoutOptimizer
@@ -60,8 +63,6 @@ namespace ngui::layout::details {
 // enter the next iteration, i.e. by computing a new optimal solution with
 // respect to the active set.
 
-// #pragma mark - Matrix
-
 Matrix::Matrix(int m, int n)
     : values_(static_cast<std::size_t>(m) * static_cast<std::size_t>(n)),
       rows_(static_cast<std::size_t>(m)) {
@@ -73,11 +74,8 @@ Matrix::Matrix(int m, int n)
 
 Matrix::operator double**() { return rows_.data(); }
 
-// #pragma mark - vector and matrix operations
-
 namespace {
 
-// is_zero
 inline bool is_zero(double* x, int n) {
   for (int i = 0; i < n; i++) {
     if (!fuzzy_equals(x[i], 0)) {
@@ -88,14 +86,12 @@ inline bool is_zero(double* x, int n) {
   return true;
 }
 
-// add_vectors
 inline void add_vectors(double* x, const double* y, int n) {
   for (int i = 0; i < n; i++) {
     x[i] += y[i];
   }
 }
 
-// add_vectors_scaled
 inline void add_vectors_scaled(double* x, const double* y, double scalar,
                                int n) {
   for (int i = 0; i < n; i++) {
@@ -103,14 +99,12 @@ inline void add_vectors_scaled(double* x, const double* y, double scalar,
   }
 }
 
-// negate_vector
 inline void negate_vector(double* x, int n) {
   for (int i = 0; i < n; i++) {
     x[i] = -x[i];
   }
 }
 
-// multiply_matrix_vector
 // y = Ax A: m x n matrix
 inline void multiply_matrix_vector(const double* const* a, const double* x,
                                    int m, int n, double* y) {
@@ -123,7 +117,6 @@ inline void multiply_matrix_vector(const double* const* a, const double* x,
   }
 }
 
-// multiply_matrices
 // c = a*b
 void multiply_matrices(const double* const* a, const double* const* b,
                        double** c, int m, int n, int l) {
@@ -138,7 +131,6 @@ void multiply_matrices(const double* const* a, const double* const* b,
   }
 }
 
-// transpose_matrix
 inline void transpose_matrix(const double* const* a, double** atrans, int m,
                              int n) {
   for (int i = 0; i < m; i++) {
@@ -148,7 +140,6 @@ inline void transpose_matrix(const double* const* a, double** atrans, int m,
   }
 }
 
-// zero_matrix
 inline void zero_matrix(double** a, int m, int n) {
   for (int i = 0; i < m; i++) {
     for (int k = 0; k < n; k++) {
@@ -157,7 +148,6 @@ inline void zero_matrix(double** a, int m, int n) {
   }
 }
 
-// copy_matrix
 inline void copy_matrix(const double* const* a, double** b, int m, int n) {
   for (int i = 0; i < m; i++) {
     for (int k = 0; k < n; k++) {
@@ -204,8 +194,6 @@ inline void multiply_optimization_matrix_matrix(const double* const* a, int m,
     b[m - 1][k] = a[m - 1][k] - a[m - 2][k];
   }
 }
-
-// #pragma mark - algorithms
 
 bool solve_equations(double** a, int n, double* b) {
   // index array for row permutation
@@ -344,7 +332,6 @@ int compute_dependencies(double** a, int m, int n,
   return i;
 }
 
-// remove_linearly_dependent_rows
 int remove_linearly_dependent_rows(double** a, double** temp,
                                    std::vector<bool>& independent_rows, int m,
                                    int n) {
@@ -442,7 +429,7 @@ bool qr_decomposition(double** a, int m, int n, double* d, double** q) {
     const double beta = 1 / (alpha * a[j][j] - inner_product);
 
     // u = x - alpha * e_1
-    // (u is a[j..n][j])
+    // (u is a[j..m-1][j], the part of column j from the diagonal down)
     a[j][j] -= alpha;
 
     // left-multiply A_k with Q_k, thus obtaining a row of R and the A_{k+1}
@@ -464,7 +451,6 @@ bool qr_decomposition(double** a, int m, int n, double* d, double** q) {
 
 }  // namespace
 
-// Constraint
 struct LayoutOptimizer::Constraint {
   Constraint(std::int32_t left_sum, std::int32_t right_sum, double bound,
              bool is_equality, std::int32_t constraint_index)
@@ -492,9 +478,6 @@ struct LayoutOptimizer::Constraint {
   bool equality;
 };
 
-// #pragma mark - LayoutOptimizer
-
-// constructor
 LayoutOptimizer::LayoutOptimizer(std::int32_t variable_count)
     : variable_count_(variable_count),
 
@@ -503,41 +486,33 @@ LayoutOptimizer::LayoutOptimizer(std::int32_t variable_count)
       ztrans_(variable_count, variable_count),
       q_(variable_count, variable_count) {}
 
-// destructor
 LayoutOptimizer::~LayoutOptimizer() = default;
 
-// add_constraint
 // Adds a constraint of the form
 //   \sum_{i=left+1}^{right} x_i >=/= value, if left < right
 //   -\sum_{i=right+1}^{left} x_i >=/= value, if left > right
 // If \a equality is \c true, the constraint is an equality constraint.
-bool LayoutOptimizer::add_constraint(std::int32_t left, std::int32_t right,
+void LayoutOptimizer::add_constraint(std::int32_t left, std::int32_t right,
                                      double value, bool equality) {
   constraints_.push_back(std::make_unique<Constraint>(
       left, right, value, equality, (std::int32_t)constraints_.size()));
-  return true;
 }
 
-// add_constraints_from
 bool LayoutOptimizer::add_constraints_from(const LayoutOptimizer* other) {
   if ((other == nullptr) || other->variable_count_ != variable_count_) {
     return false;
   }
 
   for (const std::unique_ptr<Constraint>& constraint : other->constraints_) {
-    if (!add_constraint(constraint->left, constraint->right, constraint->value,
-                        constraint->equality)) {
-      return false;
-    }
+    add_constraint(constraint->left, constraint->right, constraint->value,
+                   constraint->equality);
   }
 
   return true;
 }
 
-// remove_all_constraints
 void LayoutOptimizer::remove_all_constraints() { constraints_.clear(); }
 
-// Solve
 // Solves the quadratic program (QP) given by the constraints added via
 // add_constraint(), the additional constraint \sum_{i=0}^{n-1} x_i = size,
 // and the optimization criterion to minimize
@@ -557,9 +532,7 @@ bool LayoutOptimizer::solve(const double* desired, double size,
   active_matrix_temp_ = Matrix(constraint_count, variable_count_);
 
   // add sum constraint
-  if (!add_constraint(-1, variable_count_ - 1, size, true)) {
-    return false;
-  }
+  add_constraint(-1, variable_count_ - 1, size, true);
 
   const bool success = solve_active_set(desired, values);
 
@@ -572,7 +545,6 @@ bool LayoutOptimizer::solve(const double* desired, double size,
   return success;
 }
 
-// solve_active_set
 bool LayoutOptimizer::solve_active_set(const double* desired, double* values) {
   auto constraint_count = (std::int32_t)constraints_.size();
 
@@ -632,12 +604,11 @@ bool LayoutOptimizer::solve_active_set(const double* desired, double* values) {
     // construct a matrix from the active constraints
     int am = active_count;
     const int an = variable_count_;
-    // std::vector<bool> has no data(); one byte per row instead.
     std::vector<bool> independent_rows(static_cast<std::size_t>(active_count));
     fill_active_matrix(active_constraints, am, an);
 
-    // TODO: The active_matrix_ is sparse (max 2 entries per row). There should
-    // be some room for optimization.
+    // active_matrix_ is sparse (at most 2 entries per row); the elimination
+    // makes no use of that
     am = remove_linearly_dependent_rows(active_matrix_, active_matrix_temp_,
                                         independent_rows, am, an);
 
@@ -653,8 +624,8 @@ bool LayoutOptimizer::solve_active_set(const double* desired, double* values) {
 
     if (is_zero(p.data(), variable_count_)) {
       // compute Lagrange multipliers lambda_i
-      // if lambda_i >= 0 for all i \in W^k \union inequality constraints,
-      // then we're done.
+      // if lambda_i >= 0 for all i \in W^k \intersect inequality constraints
+      // (the active inequality constraints), then we're done.
       // Otherwise remove the constraint with the smallest lambda_i
       // from the active set.
       // The derivation of the Lagrangian yields:
@@ -860,7 +831,6 @@ bool LayoutOptimizer::solve_sub_problem(const double* d, int am, double* p) {
   return true;
 }
 
-// set_result
 void LayoutOptimizer::set_result(const double* x, double* values) const {
   values[0] = x[0];
   for (int i = 1; i < variable_count_; i++) {

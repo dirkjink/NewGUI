@@ -5,8 +5,11 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/RadioButton.cpp (commit b1d497bb69).
- * NewGUI (see radio_button.hpp): asynchronous tracking only; vertically
- * centered in a layout; no icons, archiving, scripting, or GroupBox cases yet.
+ * NewGUI: asynchronous tracking only; vertically centered in a layout; no
+ * archiving; set_value() looks for the other radio buttons among the
+ * siblings only (Haiku's cases for a parent BBox are not ported). The icon is
+ * Control's (set_icon()), drawn beside the label and counted in the preferred
+ * size; scripting is Control's.
  * Sizes are pixel counts (Haiku's plus 1); the knob frame is Haiku's
  * inclusive one as a half-open rectangle, on the same pixels.
  *
@@ -115,8 +118,8 @@ void RadioButton::mouse_down(gfx::Point /* where*/) {
 }
 
 void RadioButton::key_down(std::string_view bytes) {
-  // TODO: Add selecting the next button functionality (navigating radio
-  // buttons with the cursor keys)!
+  // The cursor keys do not move between the radio buttons of a group (as in
+  // Haiku); Tab reaches each of them.
   if (bytes.size() == 1 &&
       (bytes[0] == keys::enter || bytes[0] == keys::space)) {
     // override B_RETURN, which Control would use to toggle the value
@@ -143,7 +146,7 @@ void RadioButton::set_value(std::int32_t value) {
   }
 
   // turn off the other radio buttons among the siblings
-  // (NewGUI: the GroupBox cases come with GroupBox)
+  // (NewGUI: Haiku's cases for a parent BBox are not ported)
   View* parent = this->parent();
   View* child = nullptr;
 
@@ -273,8 +276,6 @@ gfx::Rect RadioButton::knob_frame(const text::FontHeight& font_height) const {
   return {left, top, left + std::ceil(3.0F + font_height.ascent) + 1,
           top - 2.0F + std::ceil(5.0F + font_height.ascent) + 1};
 }
-
-// #pragma mark - accessibility
 
 void RadioButton::get_accessible_info(
     accessibility::AccessibleInfo* info) const {

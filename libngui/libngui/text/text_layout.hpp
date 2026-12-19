@@ -16,6 +16,7 @@
 #include <libngui/text/text_system.hpp>
 
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <optional>
 #include <span>
@@ -30,7 +31,7 @@ class Canvas;
 
 namespace ngui::text {
 
-/// A part of a TextLayout's text in one font and color: from \a start to the
+/// A part of a TextLayout's text in one font and color: from its start to the
 /// next run's start.
 struct TextStyleRun {
   std::size_t start{};  ///< Byte offset where the run begins.
@@ -49,7 +50,7 @@ struct TextLayoutOptions {
   bool wrap = true;
   /// The distance of tab stops (Haiku's SetTabWidth()).
   float tab_width = 28;
-  /// Left, Center or Right (Haiku's SetAlignment()).
+  /// left, center or right (Haiku's SetAlignment()).
   layout::HorizontalAlignment alignment = layout::HorizontalAlignment::left;
   /// Whether each character (code point) is measured and drawn as a bullet "•"
   /// (Haiku's password mode, BTextView::HideTyping()). Offsets stay those of
@@ -64,7 +65,7 @@ struct TextLayoutOptions {
   std::function<bool(std::size_t offset, bool proposed)> line_breaks = nullptr;
 };
 
-/// Text laid out in lines (module X6): where the lines break, where a caret
+/// Text laid out in lines: where the lines break, where a caret
 /// stands, which offset a point hits, where the caret moves; the ground of
 /// TextView. Coordinates are relative to the top left corner of the text
 /// rectangle; offsets are byte offsets into the UTF-8 text.
@@ -79,13 +80,13 @@ struct TextLayoutOptions {
 /// NewGUI: the boundaries come from the text system (Unicode's rules in the
 /// text subsystem, Haiku: its own character classes), tab stops count from the
 /// line's start (Haiku: from each measured piece), and the widths from shaping
-/// each line. A line is drawn in the visual order of its runs (UAX #9, module
-/// X3): each paragraph (up to a line feed, a carriage return, CR LF, NEL or
+/// each line. A line is drawn in the visual order of its runs (UAX #9):
+/// each paragraph (up to a line feed, a carriage return, CR LF, NEL or
 /// U+2029 after which a line must end; not up to U+001C to U+001E, after which
 /// none does) takes the direction of its first strong character, right-to-left
 /// runs are shaped right to left; the separator has no width, and the caret
 /// before it stands after the paragraph's text. The alignment stays absolute,
-/// as in Haiku (Left is left). In a line with right-to-left runs the caret
+/// as in Haiku (left is left). In a line with right-to-left runs the caret
 /// before a character stands at its leading edge (the right one right to left);
 /// where two directions meet, at the edge of the character in the paragraph's
 /// direction (the "strong" caret), and after the line's text at its end in that
@@ -238,7 +239,7 @@ class LIBNGUI_EXPORT TextLayout {
   [[nodiscard]] std::vector<gfx::Rect> selection_rects(std::size_t from,
                                                        std::size_t to) const;
   /// Whether a line has right-to-left runs: then carets move, hit and select
-  /// visually (module X3).
+  /// visually.
   /// \return true if any line has right-to-left runs, false otherwise.
   [[nodiscard]] bool has_right_to_left() const;
 
@@ -280,14 +281,14 @@ class LIBNGUI_EXPORT TextLayout {
 
   struct LineData {
     Line line;
-    std::vector<float> carets;
     // x of each offset from start to end
+    std::vector<float> carets;
     std::vector<Segment> segments;
-    std::vector<Cluster> clusters;
     // left to right; only in lines with right-to-left
-    // runs (module X3), the others are left to right
-    bool right_to_left = false;
+    // runs, the others are left to right
+    std::vector<Cluster> clusters;
     // its paragraph's direction
+    bool right_to_left = false;
   };
 
   // The paragraph (UAX #9) of the lines being laid out: from its start to

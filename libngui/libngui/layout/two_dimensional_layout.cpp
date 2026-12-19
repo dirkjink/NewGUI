@@ -71,7 +71,6 @@ using details::LayoutInfo;
 // code and serves as a proxy for the layout, providing service methods
 // needed by the CompoundLayouter.
 
-// CompoundLayouter
 class TwoDimensionalLayout::CompoundLayouter
     : public std::enable_shared_from_this<CompoundLayouter> {
  public:
@@ -119,7 +118,6 @@ class TwoDimensionalLayout::CompoundLayouter
   float spacing();
 };
 
-// VerticalCompoundLayouter
 class TwoDimensionalLayout::VerticalCompoundLayouter
     : public CompoundLayouter,
       private LayoutContextListener {
@@ -161,7 +159,6 @@ class TwoDimensionalLayout::VerticalCompoundLayouter
   void layout_context_left(LayoutContext* context) override;
 };
 
-// LocalLayouter
 class TwoDimensionalLayout::LocalLayouter : private LayoutContextListener {
  public:
   LocalLayouter(TwoDimensionalLayout* layout);
@@ -235,8 +232,6 @@ class TwoDimensionalLayout::LocalLayouter : private LayoutContextListener {
   // LayoutContextListener
   void layout_context_left(LayoutContext* context) override;
 };
-
-// #pragma mark -
 
 TwoDimensionalLayout::TwoDimensionalLayout()
     : local_layouter_(std::make_unique<LocalLayouter>(this)) {}
@@ -421,8 +416,6 @@ void TwoDimensionalLayout::validate_min_max() {
   local_layouter_->validate_min_max();
 }
 
-// #pragma mark - CompoundLayouter
-
 TwoDimensionalLayout::CompoundLayouter::CompoundLayouter(
     layout::Orientation orientation)
     : orientation_(orientation) {}
@@ -517,10 +510,9 @@ void TwoDimensionalLayout::CompoundLayouter::validate_min_max() {
       std::make_unique<details::CollapsingLayouter>(element_count, spacing());
 
   // tell the layouter about our constraints
-  // TODO: We should probably ignore local layouters whose view is hidden.
-  // It's a bit tricky to find out, whether the view is hidden, though, since
-  // this doesn't necessarily mean only hidden relative to the parent, but
-  // hidden relative to a common parent.
+  // Local layouters whose view is hidden take part too, as in Haiku: hidden
+  // would have to mean hidden relative to a common parent, not only to the
+  // view's own parent, and that is not known here.
   add_constraints(layouter_.get());
 
   layout_info_ = layouter_->create_layout_info();
@@ -573,8 +565,6 @@ float TwoDimensionalLayout::CompoundLayouter::spacing() {
   return 0;
 }
 
-// #pragma mark - VerticalCompoundLayouter
-
 TwoDimensionalLayout::VerticalCompoundLayouter::VerticalCompoundLayouter()
     : CompoundLayouter(layout::Orientation::vertical) {}
 
@@ -619,7 +609,7 @@ void TwoDimensionalLayout::VerticalCompoundLayouter::
                                   float* preferred_height) {
   // NewGUI: the aligned layouts are validated first; one changed since
   // its last validation still listed its old height-for-width items,
-  // destroyed ones too (open question Q17 of the defect analysis)
+  // destroyed ones too (defect analysis of 2026-11-30, question Q17)
   for (LocalLayouter* layouter :
        std::vector<LocalLayouter*>(local_layouters_)) {
     layouter->validate_min_max();
@@ -735,8 +725,6 @@ void TwoDimensionalLayout::VerticalCompoundLayouter::layout_context_left(
     LayoutContext* /* context*/) {
   height_for_width_layout_context_ = nullptr;
 }
-
-// #pragma mark - LocalLayouter
 
 TwoDimensionalLayout::LocalLayouter::LocalLayouter(TwoDimensionalLayout* layout)
     : layout_(layout),

@@ -114,8 +114,6 @@ enum class SpinnerDirection : std::uint8_t { increment, decrement };
 
 }  // namespace
 
-// #pragma mark - Button
-
 // Haiku's SpinnerButton.
 class AbstractSpinner::Button : public View {
  public:
@@ -379,8 +377,6 @@ class AbstractSpinner::Button : public View {
   std::unique_ptr<MessageRunner> repeater_;
 };
 
-// #pragma mark - Field
-
 // Haiku's SpinnerTextView.
 class AbstractSpinner::Field : public TextView {
  public:
@@ -497,8 +493,6 @@ class AbstractSpinner::Field : public TextView {
   AbstractSpinner* parent_ = nullptr;
 };
 
-// #pragma mark - LabelLayoutItem
-
 class AbstractSpinner::LabelLayoutItem : public layout::AbstractLayoutItem {
  public:
   explicit LabelLayoutItem(AbstractSpinner* parent)
@@ -573,8 +567,6 @@ class AbstractSpinner::LabelLayoutItem : public layout::AbstractLayoutItem {
   gfx::Rect frame_ = no_frame;
 };
 
-// #pragma mark - TextViewLayoutItem
-
 class AbstractSpinner::TextViewLayoutItem : public layout::AbstractLayoutItem {
  public:
   explicit TextViewLayoutItem(AbstractSpinner* parent)
@@ -642,8 +634,6 @@ class AbstractSpinner::TextViewLayoutItem : public layout::AbstractLayoutItem {
   View* view_;
   gfx::Rect frame_ = no_frame;
 };
-
-// #pragma mark - AbstractSpinner
 
 AbstractSpinner::AbstractSpinner(gfx::Rect frame, std::string_view name,
                                  std::string_view label,
@@ -981,8 +971,6 @@ AbstractSpinner::create_text_view_layout_item() {
 
 TextView* AbstractSpinner::text_view() const { return text_view_; }
 
-// #pragma mark - accessibility
-
 void AbstractSpinner::get_accessible_info(
     accessibility::AccessibleInfo* info) const {
   Control::get_accessible_info(info);
@@ -1044,8 +1032,6 @@ std::expected<void, Error> AbstractSpinner::perform_accessible_action(
   }
   return {};
 }
-
-// #pragma mark - protected/private
 
 void AbstractSpinner::do_layout() {
   if (!flags().has(ViewFlag::supports_layout)) {

@@ -41,12 +41,13 @@
 #include <vector>
 
 #ifdef _WIN32
+#include <libngui/remote/private/recorder.hpp>
+
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
 #include <windows.h>
 #include <bcrypt.h>
-#include <sddl.h>
 #else
 #include <cerrno>
 #include <csignal>
@@ -238,8 +239,6 @@ std::vector<Endpoint> list_applications(
   return endpoints;
 }
 
-// #pragma mark - Client
-
 namespace {
 
 // \a timeout as the socket functions take it: milliseconds, rounded up; the
@@ -327,8 +326,6 @@ std::expected<Message, Error> Client::send(const Message& message,
   return reply;
 }
 
-// #pragma mark - Server
-
 namespace details {
 
 bool is_remote_command(std::uint32_t what) {
@@ -360,40 +357,6 @@ std::expected<std::string, Error> new_token() {
   }
   return token;
 }
-
-#ifdef _WIN32
-// A security descriptor whose access list grants only the user, all of it,
-// and inherits nothing (SDDL "D:P(A;;FA;;;<the user's SID>)"); LocalFree()
-// it.
-std::expected<PSECURITY_DESCRIPTOR, Error> user_only_descriptor() {
-  HANDLE process = nullptr;
-  if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &process)) {
-    return failure(ErrorCode::io_error, "no process token");
-  }
-  DWORD size = 0;
-  (void)GetTokenInformation(process, TokenUser, nullptr, 0, &size);
-  std::vector<std::byte> buffer(size);
-  const bool got = size > 0 && GetTokenInformation(process, TokenUser,
-                                                   buffer.data(), size, &size);
-  CloseHandle(process);
-  if (!got) {
-    return failure(ErrorCode::io_error, "no user of the process");
-  }
-  LPWSTR sid = nullptr;
-  if (!ConvertSidToStringSidW(
-          reinterpret_cast<TOKEN_USER*>(buffer.data())->User.Sid, &sid)) {
-    return failure(ErrorCode::io_error, "no SID of the user");
-  }
-  const std::wstring sddl = L"D:P(A;;FA;;;" + std::wstring(sid) + L")";
-  LocalFree(sid);
-  PSECURITY_DESCRIPTOR descriptor = nullptr;
-  if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(
-          sddl.c_str(), SDDL_REVISION_1, &descriptor, nullptr)) {
-    return failure(ErrorCode::io_error, "no security descriptor");
-  }
-  return descriptor;
-}
-#endif
 
 std::expected<void, Error> write_token(const std::filesystem::path& path,
                                        std::string_view token) {

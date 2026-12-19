@@ -12,6 +12,7 @@
 #include <libngui/cursor.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/color.hpp>
 #include <libngui/gfx/paint.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
@@ -95,7 +96,7 @@ View::View(gfx::Rect frame, std::string_view name, ResizingMode resizing_mode,
       frame_(frame),
       resizing_mode_(resizing_mode),
       flags_(flags),
-      view_color_(gfx::Color{1, 1, 1, 1}) {}
+      view_color_(default_view_color) {}
 
 View::View(std::string_view name, ViewFlags flags)
     : View({0, 0, 0, 0}, name, follow_left_top,
@@ -103,7 +104,7 @@ View::View(std::string_view name, ViewFlags flags)
 
 View::~View() {
   assert(parent_ == nullptr &&
-         "BView destroyed while in a parent; RemoveChild() it first");
+         "View destroyed while in a parent; remove_child() it first");
   // The scroll bars no longer scroll it.
   if (ver_scroller_ != nullptr) {
     ver_scroller_->set_target(static_cast<View*>(nullptr));
@@ -899,6 +900,9 @@ void View::set_view_color(std::optional<gfx::Color> color) {
   }
   view_color_ = color;
   view_ui_color_.reset();
+  // The tint belongs to the UI color: without one, view_color_role() reports
+  // no tint instead of the one of a UI color set earlier.
+  view_ui_tint_ = look::no_tint;
   colors_set_ = true;
 }
 
@@ -1362,8 +1366,6 @@ void View::detach() {
   window_ = nullptr;
 }
 
-// #pragma mark - Cursor
-
 void View::set_view_cursor(const Cursor& cursor) {
   if (!cursor.init_check().has_value()) {
     return;
@@ -1391,8 +1393,6 @@ void View::clear_view_cursor() {
 
 const Cursor* View::view_cursor() const { return cursor_.get(); }
 
-// #pragma mark - Tooltips
-//
 // Ported from Haiku: src/kits/interface/View.cpp (commit b1d497bb69).
 
 void View::set_tool_tip(std::string_view text) {
@@ -1497,7 +1497,7 @@ void View::show_tool_tip(std::shared_ptr<widgets::ToolTip> tip) {
 
 void View::hide_tool_tip() {
   // NewGUI: only the tip shown for this view, also one of get_tool_tip_at()
-  // (Haiku: "TODO: Only hide if ours is the tooltip that's showing!")
+  // (Haiku hides whichever tip shows and notes that as open)
   if (window_ != nullptr && window_->tool_tip_ != nullptr &&
       window_->tool_tip_->owner() == this) {
     window_->tool_tip_->hide();
@@ -1506,12 +1506,15 @@ void View::hide_tool_tip() {
 
 bool View::get_tool_tip_at(gfx::Point /* point*/,
                            std::shared_ptr<widgets::ToolTip>* tip) {
+  // A programming error: asserted and ignored (ADR-138).
+  assert(tip != nullptr && "View::get_tool_tip_at(): tip is nullptr");
+  if (tip == nullptr) {
+    return false;
+  }
   *tip = tool_tip_;
   return tool_tip_ != nullptr;
 }
 
-// #pragma mark - Layout Functions
-//
 // Ported from Haiku: src/kits/interface/View.cpp (commit b1d497bb69), the
 // layout part. NewGUI: the view owns its layout (unique_ptr); the layout
 // data are members instead of a BView::LayoutData; a top-level view tells
@@ -1542,7 +1545,6 @@ layout::Layout* View::set_layout(std::unique_ptr<layout::Layout> layout) {
 layout::Layout* View::get_layout() const { return layout_.get(); }
 
 gfx::Size View::min_size() {
-  // TODO: make sure this works correctly when some methods are overridden
   float width = 0.0F;
   float height = 0.0F;
   get_preferred_size(&width, &height);
@@ -1559,7 +1561,6 @@ gfx::Size View::max_size() {
 }
 
 gfx::Size View::preferred_size() {
-  // TODO: make sure this works correctly when some methods are overridden
   float width = 0.0F;
   float height = 0.0F;
   get_preferred_size(&width, &height);

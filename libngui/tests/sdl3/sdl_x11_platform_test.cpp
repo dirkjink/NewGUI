@@ -65,7 +65,7 @@ TEST(SdlX11PlatformTest, PopupsAndTooltipsArePlacedInTheirWindow) {
   // reader of its own (is_accessibility_active() false); the outer frame,
   // where X11 reports one, contains the content area. Skipped without an
   // X server.
-  // Why it matters: Menus and tooltips are popups of their window (W3b),
+  // Why it matters: Menus and tooltips are popups of their window,
   // placed relative to it as Wayland and SDL want; their accessibility
   // is the window's.
   //

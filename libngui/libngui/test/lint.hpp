@@ -106,8 +106,8 @@ struct LIBNGUI_TESTKIT_EXPORT LintConfiguration {
 /// \param options Views to leave out and which warnings to give.
 /// \return The findings, in order; empty if there are none or \a window has no
 /// headless platform window.
-LIBNGUI_TESTKIT_EXPORT
-LintReport lint(const WindowRef& window, const LintOptions& options = {});
+[[nodiscard]] LIBNGUI_TESTKIT_EXPORT LintReport
+lint(const WindowRef& window, const LintOptions& options = {});
 
 /// The layout snapshot of \a window (specification 20.5): a line per view,
 /// indented by depth, with its class, name, frame in its parent and whether it
@@ -116,8 +116,8 @@ LintReport lint(const WindowRef& window, const LintOptions& options = {});
 /// platform.
 /// \return The snapshot text, one line per view; empty if \a window has no
 /// headless platform window.
-LIBNGUI_TESTKIT_EXPORT
-std::string layout_text(const WindowRef& window);
+[[nodiscard]] LIBNGUI_TESTKIT_EXPORT std::string layout_text(
+    const WindowRef& window);
 
 /// The default matrix: scales 1, 1.5 and 2, and pseudo-localized at 1. A larger
 /// font needs a text system of the application's, given as a configuration's
@@ -125,8 +125,8 @@ std::string layout_text(const WindowRef& window);
 /// \return The four configurations "1x", "1.5x", "2x" and "pseudo"
 /// (pseudo-localized at scale 1), all with the default text system and the
 /// current look.
-LIBNGUI_TESTKIT_EXPORT
-std::vector<LintConfiguration> default_lint_matrix();
+[[nodiscard]] LIBNGUI_TESTKIT_EXPORT std::vector<LintConfiguration>
+default_lint_matrix();
 
 /// Lints an application in each configuration: \a make_application makes a new
 /// one (on the headless platform at the configuration's scale), \a open_windows
@@ -142,8 +142,7 @@ std::vector<LintConfiguration> default_lint_matrix();
 /// window.
 /// \return The findings of all configurations and windows, each with its
 /// configuration's name.
-LIBNGUI_TESTKIT_EXPORT
-LintReport lint_matrix(
+[[nodiscard]] LIBNGUI_TESTKIT_EXPORT LintReport lint_matrix(
     std::span<const LintConfiguration> configurations,
     const std::function<std::unique_ptr<Application>()>& make_application,
     const std::function<void(Driver&)>& open_windows,

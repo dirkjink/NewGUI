@@ -28,7 +28,8 @@ using namespace ngui::gfx;
 // Records which images a backend was asked to create and release.
 class CountingBackend : public DumpBackend {
  public:
-  ImageHandle create_image(const extension::PixelData& pixels) override {
+  [[nodiscard]] ImageHandle create_image(
+      const extension::PixelData& pixels) override {
     created++;
     last_width = pixels.width;
     return static_cast<ImageHandle>(100 + created);
@@ -186,7 +187,8 @@ TEST(ImageRegistryTest, DisplayListsHoldTheirImages) {
 // A backend that cannot make images.
 class RefusingBackend : public DumpBackend {
  public:
-  ImageHandle create_image(const extension::PixelData& /*pixels*/) override {
+  [[nodiscard]] ImageHandle create_image(
+      const extension::PixelData& /*pixels*/) override {
     asked++;
     return 0;
   }

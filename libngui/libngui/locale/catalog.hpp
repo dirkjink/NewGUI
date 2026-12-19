@@ -22,7 +22,7 @@
 
 namespace ngui::locale {
 
-/// The translations of an application (Haiku's BCatalog, module G7), from a
+/// The translations of an application (Haiku's BCatalog), from a
 /// gettext catalog (.mo file): get_string() gives the translation of a text in
 /// a context, get_plural_string() the form of a plural message for a count, by
 /// the catalog's rule ("Plural-Forms" in its header). Texts the catalog does
@@ -58,7 +58,7 @@ class LIBNGUI_EXPORT Catalog {
   /// placeholders, so that a layout shows where it is too tight or a text is
   /// not translated. Language "x-pseudo", English plural rule.
   /// \return A new pseudo-localization catalog, shared.
-  static std::shared_ptr<const Catalog> pseudo();
+  [[nodiscard]] static std::shared_ptr<const Catalog> pseudo();
 
   /// Frees the translations.
   ~Catalog();
@@ -74,8 +74,9 @@ class LIBNGUI_EXPORT Catalog {
   /// \param comment A note for translators; ignored here.
   /// \return The translation, living as long as the catalog; \a string
   /// itself if there is none.
-  const char* get_string(const char* string, const char* context = nullptr,
-                         const char* comment = nullptr) const;
+  [[nodiscard]] const char* get_string(const char* string,
+                                       const char* context = nullptr,
+                                       const char* comment = nullptr) const;
   /// The form of the plural message \a singular / \a plural for \a count;
   /// without a translation \a singular for 1, else \a plural.
   /// \param singular The singular form, as in the source (msgid).
@@ -85,9 +86,9 @@ class LIBNGUI_EXPORT Catalog {
   /// \param context The gettext context (msgctxt); nullptr for none.
   /// \return The chosen form, living as long as the catalog, or \a singular
   /// or \a plural as above.
-  const char* get_plural_string(const char* singular, const char* plural,
-                                std::uint64_t count,
-                                const char* context = nullptr) const;
+  [[nodiscard]] const char* get_plural_string(
+      const char* singular, const char* plural, std::uint64_t count,
+      const char* context = nullptr) const;
 
   /// The language of the catalog (its header's "Language"), e.g. "de"; may be
   /// empty.
@@ -108,13 +109,14 @@ class LIBNGUI_EXPORT Catalog {
 namespace details {
 
 /// LIBNGUI_TRANSLATE(): \a string translated by the default catalog.
-LIBNGUI_EXPORT
-const char* translate(const char* string, const char* context);
+[[nodiscard]] LIBNGUI_EXPORT const char* translate(const char* string,
+                                                   const char* context);
 
 /// LIBNGUI_TRANSLATE_PLURAL(): the plural form for \a count.
-LIBNGUI_EXPORT
-const char* translate_plural(const char* singular, const char* plural,
-                             std::uint64_t count, const char* context);
+[[nodiscard]] LIBNGUI_EXPORT const char* translate_plural(const char* singular,
+                                                          const char* plural,
+                                                          std::uint64_t count,
+                                                          const char* context);
 
 }  // namespace details
 

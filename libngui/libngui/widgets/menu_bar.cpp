@@ -5,8 +5,8 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/MenuBar.cpp (commit b1d497bb69),
- * without archiving and scripting; the tracking is MenuTracker (see
- * MenuBar.h); MenuTracker steals and restores the focus.
+ * without archiving and scripting; the tracking is MenuTracker, which also
+ * steals and restores the focus.
  *
  * Authors (Haiku):
  *      Marc Flerackers (mflerackers@androme.be)
@@ -165,7 +165,8 @@ gfx::Size MenuBar::min_size() {
     item_at(0)->get_content_size(&width, nullptr);
     const float overflow = string_width("»");
     size.w = std::min(
-        size.w, std::ceil(width + overflow + (2 * (pad_.x0 + pad_.x1))) + 2);
+        size.w,
+        std::ceil(width + overflow + (2 * (pad_.left + pad_.right))) + 2);
   }
   return layout::LayoutUtils::compose_size(explicit_min_size(), size);
 }
@@ -193,8 +194,6 @@ MenuItem* MenuBar::overflow_item() const {
   return has_overflow() ? overflow_item_.get() : nullptr;
 }
 
-// #pragma mark - overflow (NewGUI)
-
 bool MenuBar::has_overflow() const {
   return first_hidden_ >= 0 && overflow_item_ != nullptr;
 }
@@ -219,7 +218,7 @@ void MenuBar::update_overflow() {
     return;
   }
 
-  const float width = std::ceil(string_width("»") + pad_.x0 + pad_.x1);
+  const float width = std::ceil(string_width("»") + pad_.left + pad_.right);
   std::int32_t first = 0;
   while (first < count && item_at(first)->bounds_.x1 + width + 1 <= last) {
     first++;
@@ -351,8 +350,6 @@ void MenuBar::init_data() {
   borders_ = look::all_borders;
   tracker_ = std::make_unique<details::MenuTracker>(this);
 }
-
-// #pragma mark - accessibility
 
 void MenuBar::get_accessible_info(accessibility::AccessibleInfo* info) const {
   Menu::get_accessible_info(info);

@@ -76,7 +76,8 @@ class LIBNGUI_EXPORT DumpBackend : public extension::Backend {
   /// A new handle; the pixels are not kept.
   /// \param pixels The image's pixels; only checked for validity.
   /// \return A new handle; 0 if \a pixels is invalid.
-  ImageHandle create_image(const extension::PixelData& pixels) override;
+  [[nodiscard]] ImageHandle create_image(
+      const extension::PixelData& pixels) override;
   /// Nothing to free.
   /// \param image The handle; ignored.
   void release_image(ImageHandle image) override;
@@ -86,15 +87,15 @@ class LIBNGUI_EXPORT DumpBackend : public extension::Backend {
   /// \param kind The kind asked for; only SurfaceKind::cpu_raster is made.
   /// \return The new surface; nullptr for another kind or a size or scale that
   /// is empty or not finite.
-  extension::SurfaceRef create_window_surface(
+  [[nodiscard]] extension::SurfaceRef create_window_surface(
       const extension::NativeWindow& window,
       extension::SurfaceKind kind) override;
   /// A DumpSurface.
   /// \param device Its size, in device pixels; not empty and finite.
   /// \param scale Device pixels per logical pixel; positive and finite.
   /// \return The new surface; nullptr for an empty or not finite size or scale.
-  extension::SurfaceRef create_offscreen_surface(Size device,
-                                                 float scale) override;
+  [[nodiscard]] extension::SurfaceRef create_offscreen_surface(
+      Size device, float scale) override;
   /// Changes size and scale of a DumpSurface.
   /// \param surface The surface; nothing happens if it is no DumpSurface.
   /// \param device The new size, in device pixels; ignored if empty or not

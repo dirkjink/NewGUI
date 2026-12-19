@@ -5,10 +5,9 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/ScrollBar.cpp (commit b1d497bb69),
- * without archiving, scripting and B_VALUE_CHANGED. NewGUI (see
- * ScrollBar.h):
+ * without archiving, scripting and B_VALUE_CHANGED. NewGUI:
  * - The geometry (thumb frame, buttons, values for points) is Haiku's,
- *   computed with inclusive rectangles (compat::BRect) and converted for
+ *   computed with inclusive rectangles (compat::Rect) and converted for
  *   the look and the public interface, so the same pixels are hit.
  * - The repeat of a held button is a MessageRunner that sends msg_repeat
  *   every 25 ms; the scroll bar starts repeating 300 ms after the press,
@@ -16,7 +15,8 @@
  * - The modifiers and buttons come from the window's current message
  *   (Haiku: modifiers(), the "buttons" field).
  * - Sizes are pixel counts; ControlLook::scroll_bar_width() is Haiku's
- *   GetScrollBarWidth(), one less.
+ *   GetScrollBarWidth() (14 with the plain font at 12), the size of an
+ *   inclusive rectangle and so one less than the pixels the bar takes (15).
  * - A look may leave out the arrow buttons
  * (ControlLook::has_scroll_bar_arrows(), specification 18.13); the thumb then
  * moves along the whole bar.
@@ -218,11 +218,11 @@ std::expected<void, Error> set_scroll_bar_info(const ScrollBarInfo& info) {
   return {};
 }
 
-// Because the R5 version kept a lot of data on server-side, we need to kludge
-// our way into binary compatibility
+// The scroll bar's private state: the scroll bar settings, the thumb's frame
+// and the button that is pressed.
 class ScrollBar::Private {
  public:
-  Private(widgets::ScrollBar* scroll_bar)
+  explicit Private(widgets::ScrollBar* scroll_bar)
       : scroll_bar(scroll_bar),
 
         scroll_bar_info(get_scroll_bar_info()),
@@ -265,8 +265,6 @@ class ScrollBar::Private {
   std::optional<Clock::Time> shown_until;
   bool mouse_inside = false;
 };
-
-//	#pragma mark - ScrollBar
 
 ScrollBar::ScrollBar(gfx::Rect frame, std::string_view name, View* target,
                      float min, float max, layout::Orientation direction,
@@ -803,13 +801,9 @@ void ScrollBar::set_range(float min, float max) {
 Range<float> ScrollBar::range() const { return {.min = min_, .max = max_}; }
 
 void ScrollBar::set_steps(float small_step, float large_step) {
-  // Under R5, steps can be set only after being attached to a window,
-  // probably because the data is kept server-side. We'll just remove
-  // that limitation... :P
-
-  // The BeBook also says that we need to specify an integer value even
-  // though the step values are floats. For the moment, we'll just make
-  // sure that they are integers
+  // Steps are whole numbers, as in Haiku (the BeBook asks for integer values
+  // in the float parameters); they may be set before the scroll bar is in a
+  // window.
   small_step = std::round(small_step);
   large_step = std::round(large_step);
   if (small_step_ == small_step && large_step_ == large_step) {
@@ -825,9 +819,6 @@ void ScrollBar::set_steps(float small_step, float large_step) {
     update_thumb_frame();
     invalidate();
   }
-
-  // TODO: test use of fractional values and make them work properly if
-  // they don't
 }
 
 void ScrollBar::get_steps(float* small_step, float* large_step) const {
@@ -861,9 +852,8 @@ void ScrollBar::set_target(View* target) {
 }
 
 void ScrollBar::set_target(std::string_view target_name) {
-  // NOTE 1: BeOS implementation crashes for target_name == NULL
-  // NOTE 2: BeOS implementation also does not modify the target
-  // if it can't be found
+  // As in BeOS and Haiku, the target stays as it is if no view of the name
+  // is found.
   // NewGUI: without a window nothing happens (Haiku: debugger()).
   if (window() == nullptr) {
     return;
@@ -899,7 +889,9 @@ void ScrollBar::set_border_highlighted(bool highlight) {
 }
 
 void ScrollBar::get_preferred_size(float* width, float* height) {
-  // NewGUI: pixel counts; scroll_bar_width() is Haiku's size, one less.
+  // NewGUI: pixel counts; the look's scroll_bar_width() is Haiku's size
+  // (GetScrollBarWidth(), the extent of an inclusive rectangle), one less
+  // than the pixels the bar takes.
   const look::ControlLook& look = this->look();
   const text::TextSystem& text = text::TextSystem::get_default();
   if (orientation_ == layout::Orientation::vertical) {
@@ -941,8 +933,6 @@ gfx::Size ScrollBar::preferred_size() {
   return layout::LayoutUtils::compose_size(explicit_preferred_size(),
                                            preferred_size);
 }
-
-// #pragma mark - private
 
 // NewGUI: whether the look gives scroll bars arrow buttons (18.13); over
 // the content they have none (18.15).
@@ -1052,7 +1042,7 @@ void ScrollBar::update_thumb_frame() {
 
     if (proportion == 0.0F) {
       // Special case a proportion of 0.0, use the large step value
-      // in that case (NOTE: min_ == fMax already handled above)
+      // in that case (min_ >= max_ is handled above)
       // This calculation is based on the assumption that "large step"
       // scrolls by one "page size".
       proportion = large_step_ / (2 * (max_ - min_));
@@ -1295,8 +1285,6 @@ gfx::Size ScrollBar::minimum_size() const {
 
   return min_size;
 }
-
-// #pragma mark - accessibility
 
 void ScrollBar::get_accessible_info(accessibility::AccessibleInfo* info) const {
   View::get_accessible_info(info);

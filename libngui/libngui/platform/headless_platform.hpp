@@ -17,11 +17,15 @@
 #include <cstddef>
 #include <cstdint>
 #include <deque>
+#include <expected>
 #include <functional>
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <span>
 #include <string>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 namespace ngui::platform {
@@ -44,7 +48,11 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
     std::vector<std::byte> bytes;  ///< The pixels.
   };
 
-  /// Leaves its platform's list.
+  /// Leaves its platform's list (HeadlessPlatform::windows()) and its
+  /// stacking order. If it was the active window, no window is active
+  /// afterwards and the application gets msg_app_activated with "active"
+  /// false, as from HeadlessPlatform::deactivate_all(); the window itself
+  /// gets no msg_window_activated any more.
   ~HeadlessWindow() override;
   HeadlessWindow(const HeadlessWindow&) = delete;
   HeadlessWindow& operator=(const HeadlessWindow&) = delete;
@@ -72,7 +80,10 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   /// Its content area on the virtual screen.
   /// \return The content area, in logical pixels on the virtual screen.
   gfx::Rect frame() const override;
-  /// The virtual screen's scale.
+  /// The scale the virtual screen had when the window was made. A later
+  /// HeadlessPlatform::set_screen() does not change it (nor native()): the
+  /// headless platform sends no msg_window_resized with another scale, so the
+  /// Window goes on drawing at this one.
   /// \return The scale, device pixels per logical pixel.
   float scale() const override;
   /// Its size and scale, no handle: windows render into CPU surfaces.
@@ -137,7 +148,10 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   /// \param menus The menus of the bar, each with its items; empty for none.
   void set_system_menu_bar(
       std::vector<extension::SystemMenuItem> menus) override;
-  /// Keeps \a layout: send() and the test driver place mouse positions by it.
+  /// Keeps \a layout for frame_layout(). send() does not shift positions by
+  /// it: whoever sends a mouse event gives its position in window coordinates
+  /// (PlatformWindow::set_frame_layout()), as the test driver does, which
+  /// adds the content's offset from frame_layout().
   /// \param layout Where the content lies and which areas the frame covers.
   void set_frame_layout(const extension::WindowFrameLayout& layout) override;
   /// Keeps \a areas (materials()).
@@ -176,8 +190,9 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   /// before set_size_limits().
   std::pair<gfx::Size, gfx::Size> size_limits() const;
   /// Where its events go.
-  /// \return The messenger its events go to; an invalid one before
-  /// set_target().
+  /// \return The messenger its events go to: WindowSpec::target as the window
+  /// was made with, until set_target() names another; an invalid one if
+  /// neither named one.
   Messenger target() const;
   /// The last frame shown, nullptr before the first.
   /// \return The last frame shown, shared with the window; nullptr before the
@@ -188,13 +203,15 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   std::size_t count_frames() const;
 
   /// Sends \a message to its Window as an event of the window system: input,
-  /// msg_window_resized ...
+  /// msg_window_resized ... Mouse positions are in window coordinates
+  /// (PlatformWindow::set_frame_layout()); the message goes on unchanged.
   /// \param message The event to send; copied and marked as an event of the
   /// platform.
   /// \return Nothing on success; the error of Messenger::send_message(), such
   /// as one for no target.
   [[nodiscard]] std::expected<void, Error> send(const Message& message) const;
-  /// Asks it to close, as its close button does (msg_quit_requested).
+  /// Asks it to close, as its close button does: msg_quit_requested with
+  /// user_close_field, which a window with WindowFlag::not_closable ignores.
   /// \return Nothing on success; the error of send().
   [[nodiscard]] std::expected<void, Error> request_close() const;
   /// Acts as assistive technology that begins to listen
@@ -244,20 +261,24 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   HeadlessWindow(std::shared_ptr<Shared> shared,
                  const extension::WindowSpec& spec, float scale);
 
-  std::shared_ptr<Shared> shared_;
+  // What the windows share with their platform. Its lock is taken before
+  // lock_, never while lock_ is held (Shared in headless_platform.cpp).
+  const std::shared_ptr<Shared> shared_;
+  // Guards every member below that is not const; the const ones are fixed
+  // when the window is made and read without a lock.
   mutable std::mutex lock_;
   std::string title_;
   gfx::Rect frame_;
-  float scale_;
+  const float scale_;
   gfx::Size min_size_ = {0, 0};
   gfx::Size max_size_ = {0, 0};
   Messenger target_;
-  extension::PlatformWindow* parent_;
-  bool popup_;
+  extension::PlatformWindow* const parent_;
+  const bool popup_;
   bool shown_ = false;
   bool minimized_ = false;
   bool decorated_ = true;
-  bool transparent_ = false;
+  const bool transparent_ = false;
   bool on_top_ = false;
   std::shared_ptr<const PresentedFrame> last_frame_;
   std::size_t frames_ = 0;
@@ -416,6 +437,8 @@ class LIBNGUI_EXPORT HeadlessPlatform final : public extension::Platform {
   void set_accent_color(std::optional<gfx::Color> accent);
   /// Acts as a user changing the screen's resolution or scale: displays() tells
   /// the new one, and every window that is no popup gets msg_screen_changed.
+  /// The windows that exist keep the scale they were made with
+  /// (HeadlessWindow::scale()); windows made afterwards get the new one.
   /// \param size The screen's new size, in logical pixels.
   /// \param scale The new scale, device pixels per logical pixel.
   void set_screen(gfx::Size size, float scale);
@@ -456,8 +479,12 @@ class LIBNGUI_EXPORT HeadlessPlatform final : public extension::Platform {
  private:
   friend class HeadlessWindow;
 
-  Options options_;
-  std::shared_ptr<HeadlessWindow::Shared> shared_;
+  // As the constructor got them. What changes later (the screen, the color
+  // scheme, the accent color) lives in shared_, under its lock; from here
+  // only what nothing changes is read, without a lock.
+  const Options options_;
+  // What the platform shares with its windows, which may outlive it.
+  const std::shared_ptr<HeadlessWindow::Shared> shared_;
 };
 
 }  // namespace ngui::platform

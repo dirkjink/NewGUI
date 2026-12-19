@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-// The application's menu bar on macOS (module P3): with SDL's Cocoa driver,
+// The application's menu bar on macOS: with SDL's Cocoa driver,
 // the window's key menu bar goes into NSApp's main menu. Cocoa wants the
 // process's main thread, so the application runs on the test's own thread
 // and the test steps on another one; without a window server the test is
@@ -105,7 +105,7 @@ TEST(SdlCocoaMenuBarTest, TheWindowsMenusAreInTheMenuBar) {
   // performing Open sends its message once; the bar is hidden in the
   // window. Skipped without a window server.
   // Why it matters: Mac programs have their menus at the top of the
-  // screen (module P3); a program written for Haiku's menu bar must get
+  // screen; a program written for Haiku's menu bar must get
   // there without changes and react to its menus there.
   //
   // Given

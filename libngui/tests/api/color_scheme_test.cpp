@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-// The application's colors (module G6): Haiku's light and dark ui colors,
+// The application's colors: Haiku's light and dark ui colors,
 // the colors of the system's choice (ColorScheme::system) and their change
 // while the application runs (msg_colors_updated, Haiku's B_COLORS_UPDATED);
 // the UI colors of views, which follow them.

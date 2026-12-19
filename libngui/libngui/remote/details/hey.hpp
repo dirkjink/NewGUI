@@ -28,6 +28,7 @@
 #include <libngui/export.hpp>
 #include <libngui/message.hpp>
 
+#include <cstdint>
 #include <expected>
 #include <span>
 #include <string>
@@ -59,7 +60,7 @@ std::string result_text(const Message& reply);
 LIBNGUI_EXPORT
 std::string message_name(std::uint32_t what);
 
-// A line per item of \a message, each after \a indent, as describe_reply()
+// A line per item of \a reply, each after \a indent, as describe_reply()
 // prints them.
 LIBNGUI_EXPORT
 std::string describe_fields(const Message& reply, std::string_view indent);

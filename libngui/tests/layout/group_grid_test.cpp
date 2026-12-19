@@ -218,7 +218,7 @@ TEST(GridLayoutTest, CellsAndSpansAreLaidOut) {
   // (0, 52, 200, 100). Both cells of row 1 give C. The new item goes to a
   // third column; removing C shrinks the grid to one row.
   // Why it matters: Forms are grids with labels and fields; spanning
-  // cells need the ComplexLayouter (G10a).
+  // cells need the ComplexLayouter.
   //
   // Given
   View owner({0, 0, 200, 100}, "owner");
@@ -367,7 +367,7 @@ TEST(GroupLayoutTest, HeightForWidthIsLaidOutWithTheWidth) {
   // Success criteria: The group has height for width; for 100 it needs
   // 20, for 50 it needs 40. Laid out at 100 wide, the item gets its 20
   // pixels, centered in the 300: (0, 140, 100, 160).
-  // Why it matters: Wrapping labels and text views (W5) need a height
+  // Why it matters: Wrapping labels and text views need a height
   // that depends on the width they get.
   //
   // Given
@@ -403,8 +403,8 @@ TEST(GridLayoutTest, AnAlignedGridForgetsARemovedHeightForWidthItem) {
   // Success criteria: Before the removal both grids have height for
   // width; afterwards only the first, whose height for 300 is that of its
   // own item (7), and both lay out.
-  // Why it matters: Open question Q17 of the defect analysis: the first
-  // grid's height for width reads the rows of all aligned grids; if the
+  // Why it matters: Open question Q17 of the defect analysis of 2026-11-30: the
+  // first grid's height for width reads the rows of all aligned grids; if the
   // second grid was not revalidated first, it used its stale list of
   // height-for-width items, with the destroyed item and no horizontal
   // layout info (a null dereference or use-after-free).

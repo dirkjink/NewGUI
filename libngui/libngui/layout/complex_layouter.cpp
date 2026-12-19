@@ -10,8 +10,8 @@
  * became std::vector, the constraints are owned by constraint_storage_; the
  * tracing is gone; preferred_size() validates first, as min_size() does.
  *
- * Corrections, all found by fuzzing (tests/fuzz/LayouterFuzz.cpp) and
- * explained where they are:
+ * Corrections, all found by fuzzing (layouter.fuzz.cpp beside this file)
+ * and explained where they are:
  * - validate_layout() is new. Haiku computes the bounds of the sums
  *   c[i] = x_1 + ... + x_i by propagating them back and forth and relaxes
  *   conflicting maximums on the way; that lost bounds (an element covered
@@ -30,6 +30,9 @@
  * - layout_elements() rounds sums just below an integer up for the size as
  * well.
  * - clone_layouter() copies the relaxed maximums and the bounds.
+ * - add_constraints() limits a minimum as it limits a maximum, to
+ *   size_unlimited / element count, and the spacing is multiplied in 64
+ *   bits: sums of minimums left the 32 bits the layout counts in.
  */
 
 #include <libngui/layout/private/complex_layouter.hpp>
@@ -40,6 +43,7 @@
 #include <libngui/layout/private/simple_layouter.hpp>
 
 #include <algorithm>
+#include <cassert>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -49,7 +53,6 @@
 
 namespace ngui::layout::details {
 
-// MyLayoutInfo
 class ComplexLayouter::MyLayoutInfo : public LayoutInfo {
  public:
   MyLayoutInfo(std::int32_t element_count, std::int32_t element_spacing)
@@ -97,10 +100,11 @@ class ComplexLayouter::MyLayoutInfo : public LayoutInfo {
 
   std::int32_t count;
   std::int32_t spacing;
-  std::vector<std::int32_t> locations;
+  // NewGUI: 64 bits. The sizes sum up to size_unlimited at most, but the
+  // spacing, itself up to size_unlimited, is added once per element.
+  std::vector<std::int64_t> locations;
 };
 
-// Constraint
 struct ComplexLayouter::Constraint {
   // NewGUI: the parameters are named apart from the members.
   Constraint(std::int32_t start_element, std::int32_t end_element,
@@ -147,11 +151,11 @@ namespace {
 // No bound: larger than any sum of bounds, without overflowing a sum of two.
 constexpr std::int64_t infinite = (std::int64_t)1 << 50;
 
+// The largest size, as the 64 bit distances count it.
+constexpr auto unlimited_distance = (std::int64_t)size_unlimited;
+
 }  // namespace
 
-// #pragma mark - ComplexLayouter
-
-// constructor
 ComplexLayouter::ComplexLayouter(std::int32_t element_count, float spacing)
     : element_count_(element_count),
       // NewGUI: NaN and huge spacings are not converted (undefined)
@@ -170,10 +174,8 @@ ComplexLayouter::ComplexLayouter(std::int32_t element_count, float spacing)
   }
 }
 
-// destructor
 ComplexLayouter::~ComplexLayouter() = default;
 
-// new_constraint
 ComplexLayouter::Constraint* ComplexLayouter::new_constraint(std::int32_t start,
                                                              std::int32_t end,
                                                              std::int32_t min,
@@ -183,7 +185,6 @@ ComplexLayouter::Constraint* ComplexLayouter::new_constraint(std::int32_t start,
   return constraint_storage_.back().get();
 }
 
-// AddConstraints
 void ComplexLayouter::add_constraints(std::int32_t element, std::int32_t length,
                                       float requested_min, float requested_max,
                                       float /* _preferred*/) {
@@ -191,15 +192,21 @@ void ComplexLayouter::add_constraints(std::int32_t element, std::int32_t length,
     return;
   }
 
-  const std::int32_t spacing = spacing_ * (length - 1);
+  // NewGUI: in 64 bits; the spacing alone may be as large as size_unlimited.
+  const std::int64_t spacing = (std::int64_t)spacing_ * (length - 1);
   // NewGUI: within [0, size_unlimited] before the spacing is taken off;
-  // NaN sets no limit
-  std::int32_t min = layouter_size(requested_min) - spacing;
-  std::int32_t max =
-      layouter_size(requested_max, (std::int32_t)size_unlimited) - spacing;
-
-  min = std::max(min, 0);
-  max = std::min(max, unlimited_);
+  // NaN sets no limit. Both end within [0, unlimited_], the minimum as well
+  // (Haiku limits only the maximum). Then every edge of the graph in
+  // validate_layout() weighs at least -unlimited_, and a shortest path has
+  // at most element_count_ edges, so no distance falls below
+  // -element_count_ * unlimited_, which is at least -size_unlimited. The
+  // conversions of distances to 32 bits in validate_layout() and layout()
+  // rely on that.
+  const auto min = (std::int32_t)std::clamp<std::int64_t>(
+      layouter_size(requested_min) - spacing, 0, unlimited_);
+  const auto max = (std::int32_t)std::clamp<std::int64_t>(
+      layouter_size(requested_max, (std::int32_t)size_unlimited) - spacing, 0,
+      unlimited_);
 
   const std::int32_t end = element + length - 1;
   Constraint** slot = &constraints_[static_cast<std::size_t>(end)];
@@ -220,7 +227,6 @@ void ComplexLayouter::add_constraints(std::int32_t element, std::int32_t length,
   min_max_valid_ = false;
 }
 
-// set_weight
 void ComplexLayouter::set_weight(std::int32_t element, float weight) {
   if (element < 0 || element >= element_count_) {
     return;
@@ -231,30 +237,25 @@ void ComplexLayouter::set_weight(std::int32_t element, float weight) {
   weights_[static_cast<std::size_t>(element)] = layouter_weight(weight);
 }
 
-// min_size
 float ComplexLayouter::min_size() {
   validate_layout();
   return min_;
 }
 
-// max_size
 float ComplexLayouter::max_size() {
   validate_layout();
   return max_;
 }
 
-// preferred_size
 float ComplexLayouter::preferred_size() {
   validate_layout();
   return min_;
 }
 
-// create_layout_info
 std::unique_ptr<LayoutInfo> ComplexLayouter::create_layout_info() {
   return std::make_unique<MyLayoutInfo>(element_count_, spacing_);
 }
 
-// Layout
 void ComplexLayouter::layout(LayoutInfo& result_info, float requested_size) {
   if (element_count_ == 0) {
     return;
@@ -264,29 +265,39 @@ void ComplexLayouter::layout(LayoutInfo& result_info, float requested_size) {
 
   auto* layout_info = dynamic_cast<MyLayoutInfo*>(&result_info);
 
-  const std::int32_t nodes = element_count_ + 1;
-  auto min = (std::int32_t)-distances_[(std::size_t)element_count_ *
-                                       static_cast<std::size_t>(nodes)];
-  auto max = (std::int32_t)distances_[static_cast<std::size_t>(element_count_)];
+  // The smallest total is at most size_unlimited (see add_constraints()).
+  // The largest is a sum of maximums, each of which may have been raised to
+  // a minimum; a total that reaches size_unlimited stays at it.
+  const std::int64_t smallest = -distance(distances_, element_count_, 0);
+  assert(smallest >= 0 && smallest <= unlimited_distance);
+  const auto min = (std::int32_t)smallest;
+  const auto max = (std::int32_t)std::min(
+      distance(distances_, 0, element_count_), unlimited_distance);
 
-  std::int32_t size =
-      layouter_size(requested_size) - ((element_count_ - 1) * spacing_);
-  size = std::max(size, min);
-  size = std::min(size, max);
+  // NewGUI: in 64 bits; the spacing alone may be as large as size_unlimited.
+  const std::int64_t without_spacing =
+      layouter_size(requested_size) -
+      ((std::int64_t)(element_count_ - 1) * spacing_);
+  const auto size = (std::int32_t)std::min<std::int64_t>(
+      std::max<std::int64_t>(without_spacing, min), max);
 
   // fix the total: c[n] = size
   Distances distances = distances_;
   add_bound(distances, 0, element_count_, size);
   add_bound(distances, element_count_, 0, -size);
 
+  // A solve that fails still leaves sizes that fill the total: the weighted
+  // distribution if the optimizer gave up, else its rounded result, which
+  // breaks a constraint. The layout takes them, as in Haiku, rather than
+  // place nothing. Neither the tests nor the fuzz corpus reach a failure:
+  // validate_layout() leaves the constraints consistent and the solver
+  // starts from a feasible point.
   std::vector<std::int32_t> sizes(static_cast<std::size_t>(element_count_));
-  if (!layout_elements(size, distances, sizes)) {
-  }
+  (void)layout_elements(size, distances, sizes);
 
   layout_info->init_from_sizes(sizes);
 }
 
-// clone_layouter
 std::unique_ptr<Layouter> ComplexLayouter::clone_layouter() {
   auto layouter =
       std::make_unique<ComplexLayouter>(element_count_, (float)spacing_);
@@ -321,7 +332,6 @@ std::unique_ptr<Layouter> ComplexLayouter::clone_layouter() {
   return layouter;
 }
 
-// layout_tree
 bool ComplexLayouter::layout_elements(std::int32_t size,
                                       const Distances& distances,
                                       std::span<std::int32_t> sizes) {
@@ -337,9 +347,7 @@ bool ComplexLayouter::layout_elements(std::int32_t size,
 
   const std::vector<double> real_sizes(sizes.begin(), sizes.end());
 
-  if (!add_optimizer_constraints()) {
-    return false;
-  }
+  add_optimizer_constraints();
 
   // prepare a feasible solution (the minimum)
   // NewGUI: the smallest sums -d(i, 0) of the constraints with the total
@@ -381,10 +389,9 @@ bool ComplexLayouter::layout_elements(std::int32_t size,
   return satisfies_constraints(sizes);
 }
 
-// add_optimizer_constraints
-bool ComplexLayouter::add_optimizer_constraints() {
+void ComplexLayouter::add_optimizer_constraints() {
   if (optimizer_constraints_added_) {
-    return true;
+    return;
   }
 
   optimizer_->remove_all_constraints();
@@ -393,21 +400,18 @@ bool ComplexLayouter::add_optimizer_constraints() {
   for (std::int32_t i = 0; i < element_count_; i++) {
     Constraint* constraint = constraints_[static_cast<std::size_t>(i)];
     while (constraint != nullptr) {
-      if (!add_optimizer_constraint(constraint)) {
-        return false;
-      }
+      add_optimizer_constraint(constraint);
 
       constraint = constraint->next;
     }
   }
 
   optimizer_constraints_added_ = true;
-  return true;
 }
 
 // Adds one constraint to the optimizer, as an equality or as its min and max
-// bounds; returns false when the optimizer refuses it.
-bool ComplexLayouter::add_optimizer_constraint(const Constraint* constraint) {
+// bounds.
+void ComplexLayouter::add_optimizer_constraint(const Constraint* constraint) {
   // NewGUI: all constraints go to the optimizer, except maximums of
   // "unlimited", which no layout reaches. Haiku left out those it
   // considered redundant because the bounds of the sums were
@@ -420,34 +424,25 @@ bool ComplexLayouter::add_optimizer_constraint(const Constraint* constraint) {
   const bool max_redundant = constraint->effective_max >= unlimited_;
 
   if (!min_redundant || !max_redundant) {
-    bool success = true;
     if (constraint->min == constraint->effective_max) {
       // min and max equal -- add an equality constraint
-      success = optimizer_->add_constraint(
-          constraint->start - 1, constraint->end, constraint->min, true);
+      optimizer_->add_constraint(constraint->start - 1, constraint->end,
+                                 constraint->min, true);
     } else {
       // min and max not equal -- add them individually,
       // unless redundant
       if (!min_redundant) {
-        success |= optimizer_->add_constraint(
-            constraint->start - 1, constraint->end, constraint->min, false);
+        optimizer_->add_constraint(constraint->start - 1, constraint->end,
+                                   constraint->min, false);
       }
       if (!max_redundant) {
-        success |=
-            optimizer_->add_constraint(constraint->end, constraint->start - 1,
-                                       -constraint->effective_max, false);
+        optimizer_->add_constraint(constraint->end, constraint->start - 1,
+                                   -constraint->effective_max, false);
       }
     }
-
-    if (!success) {
-      return false;
-    }
   }
-
-  return true;
 }
 
-// satisfies_constraints
 bool ComplexLayouter::satisfies_constraints(
     std::span<const std::int32_t> sizes) const {
   std::vector<std::int32_t> sum_values(
@@ -462,7 +457,6 @@ bool ComplexLayouter::satisfies_constraints(
   return satisfies_constraints_sums(sum_values);
 }
 
-// satisfies_constraints_sums
 bool ComplexLayouter::satisfies_constraints_sums(
     std::span<const std::int32_t> sum_values) const {
   for (std::int32_t i = 0; i < element_count_; i++) {
@@ -479,7 +473,6 @@ bool ComplexLayouter::satisfies_constraints_sums(
   return true;
 }
 
-// validate_layout
 void ComplexLayouter::validate_layout() {
   // NewGUI: new, see the top of this file. As in Haiku, the constraints
   // on the elements x_1, ..., x_n become constraints on the sums
@@ -524,6 +517,9 @@ void ComplexLayouter::validate_layout() {
           -distance(distances_, constraint->end + 1, constraint->start);
       const std::int64_t max =
           std::max((std::int64_t)constraint->max, smallest);
+      // within 32 bits: a distance is at least -size_unlimited (see
+      // add_constraints())
+      assert(max >= 0 && max <= unlimited_distance);
       constraint->effective_max = (std::int32_t)max;
       add_bound(distances_, constraint->start, constraint->end + 1, max);
     }
@@ -533,7 +529,9 @@ void ComplexLayouter::validate_layout() {
     min_ = 0;
     max_ = size_unlimited;
   } else {
-    const std::int32_t spacing = (element_count_ - 1) * spacing_;
+    // NewGUI: in 64 bits; the spacing alone may be as large as
+    // size_unlimited.
+    const std::int64_t spacing = (std::int64_t)(element_count_ - 1) * spacing_;
     min_ = (float)(-distance(distances_, element_count_, 0) + spacing);
     max_ = (float)std::min(distance(distances_, 0, element_count_) + spacing,
                            (std::int64_t)size_unlimited);
@@ -546,7 +544,6 @@ void ComplexLayouter::validate_layout() {
   min_max_valid_ = true;
 }
 
-// add_bound
 // Adds c[to] - c[from] <= bound to \a distances and updates the shortest paths
 // through the new edge.
 void ComplexLayouter::add_bound(Distances& distances, std::int32_t from,
@@ -574,7 +571,6 @@ void ComplexLayouter::add_bound(Distances& distances, std::int32_t from,
   }
 }
 
-// distance
 std::int64_t ComplexLayouter::distance(const Distances& distances,
                                        std::int32_t from,
                                        std::int32_t to) const {

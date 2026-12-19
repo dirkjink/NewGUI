@@ -5,12 +5,11 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/TabView.cpp (commit b1d497bb69),
- * without archiving, scripting and BeOS compatibility. NewGUI (see
- * TabView.h):
+ * without archiving, scripting and BeOS compatibility. NewGUI:
  * - Ownership: the tab view owns its tabs; a tab owns its view while the
  *   view is not in the container view (Haiku: the tab owned it always).
  * - The geometry is Haiku's, computed with inclusive rectangles
- *   (compat::BRect) and given out half-open: tab_frame() covers the same
+ *   (compat::Rect) and given out half-open: tab_frame() covers the same
  *   pixels, neighboring tabs share one. Sizes are pixel counts.
  * - fTabOffset is not ported: Haiku computes it in Select() but never
  *   uses it.
@@ -357,8 +356,6 @@ void Tab::draw_tab(look::DrawContext& context, gfx::Rect frame,
   draw_label(context, frame);
 }
 
-//	#pragma mark - Tab private methods
-
 look::BorderFlags Tab::borders(View* owner, gfx::Rect frame) const {
   look::BorderFlags borders;
   if (owner == nullptr || tab_view_ == nullptr) {
@@ -390,8 +387,6 @@ look::BorderFlags Tab::borders(View* owner, gfx::Rect frame) const {
 }
 
 std::unique_ptr<View> Tab::take_view() { return std::move(owned_view_); }
-
-//	#pragma mark - BTabView
 
 TabView::TabView(std::string_view name, ButtonWidth width, ViewFlags flags)
     : View(name, flags) {
@@ -771,8 +766,6 @@ gfx::Rect TabView::tab_frame(std::int32_t index) const {
   }
 }
 
-// #pragma mark -
-
 gfx::Size TabView::size(gfx::Size container_size) const {
   // Haiku's sizes (pixels - 1), then the pixel count.
   gfx::Size size = tabs_min_size();
@@ -817,8 +810,6 @@ gfx::Size TabView::preferred_size() {
 
   return layout::LayoutUtils::compose_size(explicit_preferred_size(), size);
 }
-
-// #pragma mark -
 
 void TabView::add_tab(std::unique_ptr<View> target, std::unique_ptr<Tab> tab) {
   if (tab == nullptr) {
@@ -977,8 +968,6 @@ std::int32_t TabView::index_of(const Tab* tab) const {
   return -1;
 }
 
-// #pragma mark - private
-
 void TabView::init_object(bool layouted, ButtonWidth width) {
   tab_width_setting_ = width;
   selection_ = -1;
@@ -1034,17 +1023,12 @@ void TabView::init_container_view(bool layouted) {
 }
 
 gfx::Size TabView::tabs_min_size() const {
-  // Haiku's size
+  // Haiku's size: the height of the tabs, the width of the first two
   gfx::Size size{0.0F, tab_height()};
   const std::int32_t count = std::min(2, count_tabs());
   for (std::int32_t i = 0; i < count; i++) {
     const Rect frame = to_brect(tab_frame(i));
     size.w += frame.width();
-  }
-
-  if (count < count_tabs()) {
-    // TODO: Add size for yet to be implemented buttons that allow
-    // "scrolling" the displayed tabs left/right.
   }
 
   return size;
@@ -1142,8 +1126,6 @@ void TabView::layout_container_view(bool layouted) {
     container_view_->resize_to(bounds.width() + 1, bounds.height() + 1);
   }
 }
-
-// #pragma mark - accessibility
 
 void TabView::get_accessible_info(accessibility::AccessibleInfo* info) const {
   View::get_accessible_info(info);

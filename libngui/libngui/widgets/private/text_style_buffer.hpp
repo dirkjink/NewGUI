@@ -6,13 +6,14 @@
  */
 #pragma once
 
-// The styles of a TextView's text (W5f): Haiku's BTextView::StyleBuffer
+// The styles of a TextView's text: Haiku's BTextView::StyleBuffer
 // with its "null style", the style of text inserted without styles of its
 // own. Internal.
 
 #include <libngui/gfx/color.hpp>
 #include <libngui/text/font.hpp>
 
+#include <cstdint>
 #include <optional>
 #include <vector>
 

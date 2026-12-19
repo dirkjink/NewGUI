@@ -71,8 +71,6 @@ struct FontFamilyStyle {
   bool fixed{};        ///< Monospaced.
 };
 
-/// A font at a size, as the text system measures and shapes it: what a BFont
-/// comes down to.
 /// How the characters of a font are spaced (Haiku's B_CHAR_SPACING ...).
 enum class FontSpacing : std::uint8_t {
   /// B_CHAR_SPACING: each character's fractional advance, no kerning and no
@@ -107,7 +105,7 @@ struct FontHeight {
   float leading;  ///< Extra space between lines.
 };
 
-/// The boundaries in a text (module X4), for TextSystem::boundaries(): a flag
+/// The boundaries in a text, for TextSystem::boundaries(): a flag
 /// at offset i stands for the boundary before byte i.
 enum class TextBoundary : std::uint8_t {
   /// A caret may stand here: between user-perceived characters (UAX #29), never
@@ -123,7 +121,7 @@ LIBNGUI_FLAG_ENUM(TextBoundary)
 /// A set of TextBoundary.
 using TextBoundaryFlags = Flags<TextBoundary>;
 
-/// The direction of a run of text (module X3).
+/// The direction of a run of text.
 enum class TextDirection : std::uint8_t {
   left_to_right,  ///< Latin, Greek, Cyrillic, CJK, numbers ...
   right_to_left   ///< Arabic, Hebrew ...
@@ -149,7 +147,7 @@ enum class TruncationMode : std::uint8_t {
   middle      ///< B_TRUNCATE_MIDDLE: "Lon…ext"
 };
 
-/// Code points from \a first to \a last, both included.
+/// Code points from first to last, both included.
 struct CodePointRange {
   char32_t first;  ///< The first code point.
   char32_t last;   ///< The last code point.
@@ -168,7 +166,7 @@ struct FontFile {
   std::uint32_t face_index = 0;
 };
 
-/// A stretch of the glyphs of a ShapedText in one font (module X1).
+/// A stretch of the glyphs of a ShapedText in one font.
 struct ShapedFontRun {
   gfx::FontId font = 0;  ///< The font of the stretch.
   /// The glyph after it; it begins where the stretch before it ends.
@@ -177,9 +175,9 @@ struct ShapedFontRun {
 
 /// Shaped text that owns its glyphs, positions, text and clusters; runs() views
 /// it as the GlyphRuns the Canvas draws, one per font, and draw() draws them.
-/// Characters the font asked for does not have come in the fonts of a fallback
-/// (module X1). The glyphs are in visual order, left to right; in right-to-left
-/// parts (module X3) the clusters decrease.
+/// Characters the font asked for does not have come in the fonts of a fallback.
+/// The glyphs are in visual order, left to right; in right-to-left
+/// parts the clusters decrease.
 struct LIBNGUI_EXPORT ShapedText {
   /// The font asked for; the glyphs are in it unless #font_runs says otherwise.
   gfx::FontId font = 0;
@@ -226,7 +224,7 @@ struct LIBNGUI_EXPORT ShapedText {
 /// kerning and line breaking all happen behind this interface; a look and the
 /// Canvas never see code points.
 ///
-/// Implemented by the text subsystem (modules X1 to X6, FreeType and HarfBuzz)
+/// Implemented by the text subsystem (FreeType and HarfBuzz)
 /// and, for deterministic tests, by a test implementation with fixed metrics.
 /// Thread-safe: several window threads use it at once.
 class LIBNGUI_EXPORT TextSystem {
@@ -296,7 +294,7 @@ class LIBNGUI_EXPORT TextSystem {
   /// \return The families and styles; empty if it has none.
   [[nodiscard]] virtual std::vector<FontFamilyStyle> styles() const;
   /// The style \a style of \a family, if it has a font for it; by default from
-  /// styles(). For BFont, which looks its font up for every measurement.
+  /// styles(). For Font, which looks its font up for every measurement.
   /// \param family The family, e.g. "Noto Sans"; compared exactly.
   /// \param style The style, e.g. "Bold"; compared exactly.
   /// \return The style; std::nullopt if it has no font for it.
@@ -411,10 +409,10 @@ class LIBNGUI_EXPORT TextSystem {
   [[nodiscard]] virtual std::optional<std::vector<CodePointRange>> code_points(
       gfx::FontId font) const;
   /// Adds the font \a face_index of \a file (a collection has several) for the
-  /// process (Haiku's Font::load_font(), BFont's way to it): its family and
-  /// style from its name table, now in styles(). already_exists if a font of
-  /// that family and style exists, io_error if the file cannot be read,
-  /// bad_data if it is no font; not_supported by default.
+  /// process (Haiku's BFont::LoadFont(); Font::load_font() comes here): its
+  /// family and style from its name table, now in styles(). already_exists if
+  /// a font of that family and style exists, io_error if the file cannot be
+  /// read, bad_data if it is no font; not_supported by default.
   /// \param file The font file.
   /// \param face_index The font in a collection, from 0; 0 for a single font.
   /// \return The family and style added; or the errors named above.
@@ -436,14 +434,29 @@ class LIBNGUI_EXPORT TextSystem {
   [[nodiscard]] virtual std::expected<void, Error> remove_font(
       std::string_view family, std::string_view style) const;
 
-  /// The text system of the process: the one given to set_default(), otherwise
-  /// a placeholder until the text subsystem exists (modules X1 to X6). The
-  /// placeholder measures a 12 px font approximately (0.6 em per character,
-  /// ascent 0.75 em, descent 0.25 em) and shapes nothing, so no text is drawn.
-  /// \return The default text system; valid until set_default() replaces it.
-  static const TextSystem& get_default();
-  /// Replaces the default; nullptr restores the placeholder. The object must
-  /// outlive its use.
+  /// The text system of the process: the one the application installed with
+  /// set_default(), otherwise the placeholder. The placeholder is what a
+  /// process has that installs none (and what it has again after
+  /// set_default(nullptr)): it measures a 12 px font approximately (0.6 em per
+  /// character, ascent 0.75 em, descent 0.25 em) and shapes nothing, so such a
+  /// process lays its views out but draws no text. Thread-safe.
+  /// \return The default text system. The placeholder lives as long as the
+  /// process; an installed one is owned by whoever installed it and lives as
+  /// set_default() says. The reference is not kept valid by this call: a
+  /// thread that holds it is not told when set_default() replaces the default.
+  [[nodiscard]] static const TextSystem& get_default();
+  /// Installs \a text as the default of the process; nullptr restores the
+  /// placeholder. The application installs its text system once, before it
+  /// creates windows and before Application::run(), and takes it out
+  /// (nullptr) after run() has returned and before it destroys the object. In
+  /// between every window thread measures, lays out and draws with it, and
+  /// the windows' backends draw with the font files it handed them, so the
+  /// object must live until no looper measures or draws any more: until the
+  /// application has run. The call itself is thread-safe, but it does not
+  /// reach what exists: views keep the sizes and the shaped text of the old
+  /// default, and a thread in the middle of a call still uses it. Replace the
+  /// default only while no window measures or draws (as the layout lint does
+  /// between its configurations).
   /// \param text The new default, not owned; nullptr for the placeholder.
   static void set_default(const TextSystem* text);
 
@@ -509,7 +522,7 @@ class LIBNGUI_EXPORT TextSystem {
   /// The role of font 1, 2 or 3 (others: plain), for the defaults.
   /// \param font The font file.
   /// \return bold for font 2, fixed for font 3, plain for any other.
-  static FontRole role_of(gfx::FontId font);
+  [[nodiscard]] static FontRole role_of(gfx::FontId font);
 
  private:
   [[nodiscard]] std::vector<float> carets_of(std::string_view text,

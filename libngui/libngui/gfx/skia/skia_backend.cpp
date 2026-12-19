@@ -83,10 +83,6 @@ namespace ngui::gfx {
 
 namespace {
 
-// Nesting depth of draw_list beyond which children are not drawn; lists from
-// the Canvas can be nested deeper than deserialize() allows.
-constexpr int max_list_depth = 256;
-
 // A raster surface, or with a context a GPU surface over the default
 // framebuffer of an OpenGL context (phase G).
 class SkiaSurface : public extension::Surface {
@@ -850,12 +846,14 @@ void SkiaBackend::Data::draw_glyph_run(SkCanvas* canvas, const Op& op,
   });
 }
 
-// draw_list: the child list, unless nested too deep.
+// draw_list: the child list. No list from the Canvas or from deserialize()
+// nests deeper than DisplayList::max_depth; the check keeps the recursion
+// within it whatever the list.
 void SkiaBackend::Data::draw_child(SkCanvas* canvas, const DisplayList& list,
                                    const Op& op, const Transform& transform,
                                    int depth) {
   const auto& record = op.as<ListRecord>();
-  if (depth >= max_list_depth) {
+  if (depth >= DisplayList::max_depth) {
     return;
   }
   Transform child = transform;

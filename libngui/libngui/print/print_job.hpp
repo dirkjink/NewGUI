@@ -45,19 +45,19 @@ struct LIBNGUI_EXPORT Paper {
 
   /// 210 × 297 mm.
   /// \return The paper "A4", in points.
-  static Paper a4();
+  [[nodiscard]] static Paper a4();
   /// 148 × 210 mm.
   /// \return The paper "A5", in points.
-  static Paper a5();
+  [[nodiscard]] static Paper a5();
   /// US Letter, 8.5 × 11 inches.
   /// \return The paper "Letter", in points.
-  static Paper letter();
+  [[nodiscard]] static Paper letter();
   /// US Legal, 8.5 × 14 inches.
   /// \return The paper "Legal", in points.
-  static Paper legal();
+  [[nodiscard]] static Paper legal();
   /// The four above, A4 first.
   /// \return A4, A5, Letter and Legal.
-  static std::vector<Paper> standard();
+  [[nodiscard]] static std::vector<Paper> standard();
 };
 
 /// How a page lies on the paper.
@@ -158,7 +158,7 @@ class LIBNGUI_EXPORT PrintService {
 
   /// The service of the program; nullptr if none is installed.
   /// \return The installed service, not owned by the caller; nullptr if none.
-  static PrintService* get_default();
+  [[nodiscard]] static PrintService* get_default();
   /// Installs \a service (nullptr: none); it must outlive its use.
   /// \param service The service, not owned; nullptr for none.
   static void set_default(PrintService* service);

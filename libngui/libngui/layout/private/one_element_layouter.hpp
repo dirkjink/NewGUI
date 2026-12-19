@@ -11,6 +11,7 @@
 
 #include <libngui/layout/private/layouter.hpp>
 
+#include <cstdint>
 #include <memory>
 
 namespace ngui::layout::details {

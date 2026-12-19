@@ -16,7 +16,7 @@
  *   views in its desktop window); it is always drawn then, without Haiku's
  *   mutable cache of the workspace's background settings (specification
  *   18.3, L4).
- * - Flags(BControl*) comes with the controls (module W2, L8).
+ * - Flags(BControl*) comes with the controls (L8).
  * - No parent view: a flat button takes its base color instead of the
  *   parent's low color.
  * - be_plain_font is the plain font of the TextSystem given to the
@@ -338,15 +338,13 @@ RgbColor HaikuControlLook::ui_color(look::ColorRole which) const {
 
 // NewGUI: ComposeSpacing() of this look, not of be_control_look; the look
 // composes only B_USE_ITEM_SPACING. Flags(BControl*) comes with the controls
-// (module W2, L8).
+// (L8).
 float HaikuControlLook::compose_spacing(float spacing) const {
   if (static_cast<std::int32_t>(spacing) == use_item_spacing) {
     return default_item_spacing();
   }
   return spacing;
 }
-
-// #pragma mark -
 
 void HaikuControlLook::draw_button_frame(CompatView* view, Rect& rect,
                                          const Rect& update_rect,
@@ -582,7 +580,6 @@ void HaikuControlLook::draw_menu_item_background(CompatView* view, Rect& rect,
 
   // draw surface top
   view->set_low_color(selected_color);
-  //	_FillGradient(view, rect, selectedColor, topTint, bottomTint);
   // The selected tab inverts the gradient, as in Haiku.
   // NOLINTNEXTLINE(readability-suspicious-call-argument)
   fill_gradient(view, rect, selected_color, bottom_tint, top_tint);
@@ -2189,8 +2186,6 @@ void HaikuControlLook::draw_splitter(CompatView* view, Rect& rect,
   }
 }
 
-// #pragma mark -
-
 void HaikuControlLook::draw_border(CompatView* view, Rect& rect,
                                    const Rect& /* updateRect*/,
                                    const RgbColor& base,
@@ -2623,8 +2618,6 @@ void HaikuControlLook::draw_button_with_pop_up_background(
                                     right_bottom_radius, base, true, flags,
                                     borders, orientation);
 }
-
-// #pragma mark -
 
 void HaikuControlLook::draw_button_frame_with_radii(
     CompatView* view, Rect& rect, const Rect& update_rect,
@@ -3767,7 +3760,7 @@ RgbColor HaikuControlLook::frame_light_color(const RgbColor& base,
   RgbColor frame_light_color{};
 
   if (flags.has(look::ControlState::disabled)) {
-    // TODO: B_BLEND_FRAME
+    // a disabled frame is not blended (blend_frame is ignored, as in Haiku)
     frame_light_color = tint_color(base, 1.145F);
 
     if (flags.has(look::ControlState::default_button)) {
@@ -3803,7 +3796,7 @@ RgbColor HaikuControlLook::frame_shadow_color(const RgbColor& base,
   RgbColor frame_shadow_color{};
 
   if (flags.has(look::ControlState::disabled)) {
-    // TODO: B_BLEND_FRAME
+    // a disabled frame is not blended (blend_frame is ignored, as in Haiku)
     frame_shadow_color = tint_color(base, 1.26F);
 
     if (flags.has(look::ControlState::default_button)) {

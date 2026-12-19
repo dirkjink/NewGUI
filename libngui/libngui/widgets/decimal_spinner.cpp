@@ -318,8 +318,6 @@ void DecimalSpinner::set_value_from_text() {
   }
 }
 
-// #pragma mark - accessibility
-
 void DecimalSpinner::get_accessible_info(
     accessibility::AccessibleInfo* info) const {
   AbstractSpinner::get_accessible_info(info);
@@ -331,8 +329,6 @@ void DecimalSpinner::get_accessible_info(
   info->maximum = max_value_;
   info->step = step_;
 }
-
-// #pragma mark - private
 
 void DecimalSpinner::init_object() {
   min_value_ = 0.0;

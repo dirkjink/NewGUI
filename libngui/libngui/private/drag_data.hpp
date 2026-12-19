@@ -5,7 +5,7 @@
  */
 #pragma once
 
-// Files in drags between applications (module P4): paths as the file://
+// Files in drags between applications: paths as the file://
 // URIs of a text/uri-list and back.
 
 #include <string>

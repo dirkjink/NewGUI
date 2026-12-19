@@ -17,6 +17,7 @@
 #include <expected>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string_view>
 #include <vector>
 
@@ -26,7 +27,7 @@ class PlatformState;
 
 namespace ngui::platform {
 
-/// The platform on SDL3 (module P2), for Linux (X11, Wayland) and Windows;
+/// The platform on SDL3, for Linux (X11, Wayland) and Windows;
 /// part of the library ngui_sdl3, built with LIBNGUI_WITH_SDL3. This header
 /// includes no SDL header.
 ///
@@ -57,7 +58,10 @@ class SdlPlatform final : public extension::Platform {
   /// else, ErrorCode::already_exists if \a registry has "sdl3".
   [[nodiscard]] static std::expected<void, Error> add_to_registry(
       PlatformRegistry& registry, int priority = 100);
-  /// Shuts SDL down; all windows must be gone.
+  /// Shuts SDL down, on the main thread. All its windows must be gone
+  /// (Platform::create_platform_window()): one destroyed afterwards would
+  /// close its SDL window in an SDL that was shut down, or hand that to a
+  /// main thread that no longer takes it.
   ~SdlPlatform() override;
   SdlPlatform(const SdlPlatform&) = delete;
   SdlPlatform& operator=(const SdlPlatform&) = delete;
@@ -67,7 +71,10 @@ class SdlPlatform final : public extension::Platform {
   /// "sdl3".
   /// \return Always "sdl3".
   [[nodiscard]] std::string_view name() const override;
-  /// SDL's video driver: "x11", "wayland", "windows", "offscreen" ...
+  /// SDL's video driver: "x11", "wayland", "windows", "offscreen" ... Asks
+  /// SDL, which allows that question on the main thread only; the platform
+  /// itself asks once, in create(), and answers has_transparent_windows() and
+  /// has_materials() from any thread with the name it got then.
   /// \return The name of the current driver; empty if SDL's video is not
   /// initialized.
   [[nodiscard]] static std::string_view video_driver();

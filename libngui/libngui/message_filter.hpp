@@ -43,7 +43,7 @@ enum class MessageSource : std::uint8_t {
   local  ///< B_LOCAL_SOURCE: this process.
 };
 
-/// Looks at a message before its handler gets it (module G3), as Haiku's
+/// Looks at a message before its handler gets it, as Haiku's
 /// MessageFilter: on a handler for the messages to it, or on a looper for all
 /// of its messages (common filters). A filter may skip a message or change its
 /// target to another handler of the same looper.

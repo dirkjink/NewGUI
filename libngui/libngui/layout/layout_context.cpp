@@ -14,18 +14,12 @@
 
 namespace ngui::layout {
 
-// constructor
 LayoutContextListener::LayoutContextListener() = default;
 
-// destructor
 LayoutContextListener::~LayoutContextListener() = default;
 
-// #pragma mark -
-
-// constructor
 LayoutContext::LayoutContext() = default;
 
-// destructor
 LayoutContext::~LayoutContext() {
   // notify the listeners
   for (LayoutContextListener* listener : listeners_) {
@@ -33,14 +27,12 @@ LayoutContext::~LayoutContext() {
   }
 }
 
-// AddListener
 void LayoutContext::add_listener(LayoutContextListener* listener) {
   if (listener != nullptr) {
     listeners_.push_back(listener);
   }
 }
 
-// remove_listener
 void LayoutContext::remove_listener(LayoutContextListener* listener) {
   if (listener != nullptr) {
     const auto found = std::ranges::find(listeners_, listener);

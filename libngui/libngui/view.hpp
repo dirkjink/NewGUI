@@ -29,6 +29,7 @@
 #include <libngui/text/text_system.hpp>
 
 #include <cstdint>
+#include <expected>
 #include <memory>
 #include <optional>
 #include <string>
@@ -123,6 +124,12 @@ inline constexpr ResizingMode follow_all = {
     .horizontal = HorizontalFollow::left_right,
     .vertical = VerticalFollow::top_bottom};
 
+/// The view color a View is made with: opaque white, as in Haiku. The layout
+/// builders take a view of this color for one that was never given a color
+/// (they give it the panel color); View::has_default_colors() tells the two
+/// apart.
+inline constexpr gfx::Color default_view_color{1, 1, 1, 1};
+
 /// Where the mouse is relative to a view in mouse_moved() (Haiku's
 /// B_ENTERED_VIEW ...).
 enum class MouseTransit : std::uint8_t {
@@ -200,7 +207,7 @@ struct MouseState {
   constexpr bool operator==(const MouseState& other) const = default;
 };
 
-/// A rectangle in a window that draws and handles events (module G8), as
+/// A rectangle in a window that draws and handles events, as
 /// Haiku's BView: views form a tree, each placed by its frame in its parent's
 /// coordinates.
 ///
@@ -209,6 +216,22 @@ struct MouseState {
 /// last; invalidate() drops only that list. The window's list is put together
 /// from the views' lists for every frame, each child placed with
 /// Canvas::draw_list() and clipped to its frame.
+///
+/// Threads (\ref threads): a view in a window is used on the window's thread,
+/// and a view in no window belongs to the thread that uses it; a tree is put
+/// together on one thread and goes to the window's thread with its window.
+/// That holds for every member of View and for the hooks, which run on that
+/// thread. View has no member with the exception "from any thread": another
+/// thread sends a message (Messenger). A member that takes a second view
+/// (adopt_view_colors()) needs both views on the calling thread. View does
+/// not check the thread; a call from another thread is a data race. A member
+/// that says "on the window's thread" repeats this rule where a call from
+/// elsewhere is likely, and adds nothing to it.
+///
+/// Ownership (\ref ownership): a view owns its children, its layout, its
+/// cursor and its font. A pointer to one of them that a member returns is
+/// valid until the call that removes or replaces the object, which that
+/// member names, and at the latest until the view is destroyed.
 ///
 /// Differences to Haiku:
 /// - Rectangles are half-open (specification 4.1): a view of frame
@@ -225,7 +248,7 @@ struct MouseState {
 /// - Positions are given to the mouse hooks; buttons, modifiers and clicks
 ///   are in window()->current_message() as in Haiku. key_down() gets the
 ///   typed text as std::string_view.
-/// - Layout (module G10) as in Haiku: set_layout() gives the view a layout
+/// - Layout as in Haiku: set_layout() gives the view a layout
 ///   that places its children; min_size(), max_size(), preferred_size() and
 ///   layout_alignment() tell layouts how large it may be. Sizes are pixel
 ///   counts (layout::LayoutUtils). A view that has a layout lays it out when
@@ -262,13 +285,21 @@ class LIBNGUI_EXPORT View : public Handler {
   // The tree
 
   /// Adds \a child, owned, before \a before (at the end if nullptr); returns
-  /// it. nullptr if \a child is nullptr or \a before is not a child.
-  /// \param child The view to add; the parent takes ownership.
+  /// it. nullptr if \a child is nullptr or \a before is not a child. A child
+  /// that is refused is destroyed, not handed back (ADR-138, \ref ownership):
+  /// a pointer the caller kept to it is dangling then, so test the result
+  /// before using such a pointer.
+  /// \param child The view to add, taken over; destroyed when \a before is
+  /// not a child.
   /// \param before The child to insert it before; nullptr appends it.
-  /// \return The added view, still owned by this view; nullptr on failure.
+  /// \return The added view, owned by this view until remove_child() gives it
+  /// back or this view is destroyed; nullptr when the call was refused.
   View* add_child(std::unique_ptr<View> child, View* before = nullptr);
-  /// Adds \a child to its layout (Layout::add_item()); nullptr if it has none.
-  /// \param child The layout item to add; the layout takes ownership.
+  /// Adds \a child to its layout (Layout::add_item()); nullptr if it has none
+  /// or the layout refuses the item. An item that is refused is destroyed, not
+  /// handed back (ADR-138, \ref ownership).
+  /// \param child The layout item to add, taken over by the layout; destroyed
+  /// without a layout or when the layout refuses it.
   /// \return The added item, owned by the layout; nullptr without a layout or
   /// if the layout refuses it.
   layout::LayoutItem* add_child(std::unique_ptr<layout::LayoutItem> child);
@@ -452,9 +483,14 @@ class LIBNGUI_EXPORT View : public Handler {
   // Drawing
 
   /// The look to draw and measure with: its window's look of this cycle
-  /// (Window::look()), or LookRegistry::default_look() outside a window.
-  /// \return The look; owned by the window or the registry, not by the
-  /// caller.
+  /// (Window::look()), or LookRegistry::default_look() outside a window. The
+  /// reference is for the measurement or the drawing at hand: ask again
+  /// instead of keeping it.
+  /// \return The look, not owned by the caller. In a window it is valid as
+  /// Window::look() says: until the window's next layout or drawing cycle or
+  /// until the window's look changes. Outside a window it is valid until the
+  /// next call of look() on this thread by any view outside a window, also
+  /// when the current look is replaced meanwhile.
   [[nodiscard]] const look::ControlLook& look() const;
 
   /// Draws the view in its own coordinates (bounds()) on context.canvas;
@@ -475,16 +511,18 @@ class LIBNGUI_EXPORT View : public Handler {
   /// Haiku's SetFont(): the parts of \a font that \a mode names (family and
   /// style, size, face, spacing, false bold) become the view's font, in which
   /// it and the look measure and draw its text. Until then the view has the
-  /// look's plain font and follows it when the look or the system's fonts
-  /// change.
+  /// font of its role (font_role(): the look's plain font; the bold one for a
+  /// box and a separator, which draw their label in it) and follows it when
+  /// the look or the system's fonts change.
   /// \param font The font to take the parts from.
   /// \param mode Which parts of \a font to take; all by default.
   virtual void set_font(const text::Font& font,
                         text::FontModeFlags mode = text::font_all);
-  /// Its font: as set_font() set it, else the plain one (NewGUI: returned,
-  /// get_font() wrote it into an out-parameter before, API consistency finding
+  /// Its font: as set_font() set it, else the font of its role (font_role():
+  /// the plain one; the bold one for a box and a separator). NewGUI: returned,
+  /// get_font() wrote it into an out-parameter before (API consistency finding
   /// 71).
-  /// \return The font.
+  /// \return The font, a copy.
   [[nodiscard]] text::Font font() const;
   /// set_font() of only the size.
   /// \param size The new font size, in logical pixels.
@@ -499,7 +537,7 @@ class LIBNGUI_EXPORT View : public Handler {
   [[nodiscard]] float string_width(std::string_view string) const;
 
   /// The background filled before draw(); std::nullopt for none
-  /// (B_TRANSPARENT_COLOR). White by default.
+  /// (B_TRANSPARENT_COLOR). default_view_color (white) by default.
   /// \param color The background color; std::nullopt for a transparent
   /// background. Replaces a UI color set before.
   void set_view_color(std::optional<gfx::Color> color);
@@ -517,13 +555,18 @@ class LIBNGUI_EXPORT View : public Handler {
   void set_view_color(look::ColorRole which, float tint = look::no_tint);
   /// The UI color of the background and its tint, std::nullopt if it is none
   /// (set_view_color()).
-  /// \param tint Receives the tint of the UI color; may be nullptr.
+  /// \param tint Receives the tint of the UI color, look::no_tint when the
+  /// result is std::nullopt; may be nullptr.
   /// \return The color role of the background; std::nullopt if the
   /// background is a fixed color or transparent.
-  std::optional<look::ColorRole> view_color_role(float* tint = nullptr) const;
+  [[nodiscard]] std::optional<look::ColorRole> view_color_role(
+      float* tint = nullptr) const;
   /// Haiku's AdoptViewColors(): the background of \a view, its UI color if it
-  /// has one. Nothing for nullptr. On the thread of both views' windows.
-  /// \param view The view to take the background from; may be nullptr.
+  /// has one. Nothing for nullptr. \a view is read during the call, so both
+  /// views belong to the calling thread: two views in windows are in the same
+  /// window.
+  /// \param view The view to take the background from, not kept; may be
+  /// nullptr.
   void adopt_view_colors(const View* view);
   /// The background was never set (white, as made).
   /// \return true if no set_view_color() was called, false otherwise.
@@ -573,7 +616,7 @@ class LIBNGUI_EXPORT View : public Handler {
   /// The view and its children rendered anew into a bitmap (B_RGBA32), as the
   /// window's backend draws them (specification 19.1, level a): its bounds, or
   /// \a options' area in its coordinates, after pending layout and drawing. On
-  /// the window's thread only; invalid_argument without a window.
+  /// the window's thread; invalid_argument without a window.
   /// \param options The area (in its coordinates), scale and backend; by
   /// default its bounds at the window's scale and backend.
   /// \return The rendered bitmap, or ErrorCode::invalid_argument without a
@@ -584,7 +627,7 @@ class LIBNGUI_EXPORT View : public Handler {
   /// (gfx::export_svg(), gfx::export_pdf(), printing; specification 19): its
   /// bounds, or \a options' area in its coordinates, which become the list's
   /// bounds(), on the panel background, after pending layout and drawing. On
-  /// the window's thread only; invalid_argument without a window.
+  /// the window's thread; invalid_argument without a window.
   /// \param options The area to record, in its coordinates; by default its
   /// bounds.
   /// \return The recorded DisplayList, or ErrorCode::invalid_argument without
@@ -592,7 +635,7 @@ class LIBNGUI_EXPORT View : public Handler {
   [[nodiscard]] std::expected<gfx::DisplayListRef, Error> record(
       const SnapshotOptions& options = {});
 
-  // Drag & drop (module P4)
+  // Drag & drop
 
   /// Starts dragging a copy of \a message, shown as the part \a drag_rect of
   /// the view (its coordinates) under the mouse; usually from mouse_down() or
@@ -611,7 +654,8 @@ class LIBNGUI_EXPORT View : public Handler {
   void drag_message(const Message& message, gfx::Rect drag_rect,
                     Handler* reply_to = nullptr);
   /// The same, shown as \a image with the mouse at \a offset in it (nullptr: no
-  /// image).
+  /// image). Without a window nothing is dragged and \a image is destroyed
+  /// (\ref ownership).
   /// \param message The message to drag; a copy is taken.
   /// \param image The image shown under the mouse, taken over; nullptr for
   /// none.
@@ -631,15 +675,17 @@ class LIBNGUI_EXPORT View : public Handler {
   /// It has the focus.
   /// \return Whether it has the keyboard focus of its window.
   [[nodiscard]] bool is_focus() const;
-  /// In mouse_down(): \a mask sends it all mouse events (Pointer), all key
-  /// events too (Keyboard), until the buttons are up, as Haiku's.
+  /// In mouse_down(): \a mask sends it all mouse events (EventMask::pointer),
+  /// all key events too (EventMask::keyboard), until the buttons are up, as
+  /// Haiku's SetMouseEventMask().
   /// \param mask The events to capture; nothing happens without a window.
   void set_mouse_event_mask(EventMaskFlags mask);
   /// As Haiku's SetEventMask(): while it is in a window, it gets all mouse
-  /// events (Pointer) or all key events (Keyboard) besides the view they are
-  /// for, also outside it and without the focus; empty to stop. Not while menus
-  /// are open, nor keys the window took (shortcuts, navigation). Haiku's
-  /// options (B_LOCK_WINDOW_FOCUS …) have no counterpart.
+  /// events (EventMask::pointer) or all key events (EventMask::keyboard)
+  /// besides the view they are for, also outside it and without the focus;
+  /// empty to stop. Not while menus are open, nor keys the window took
+  /// (shortcuts, navigation). Haiku's options (B_LOCK_WINDOW_FOCUS …) have no
+  /// counterpart.
   /// \param mask The events to get besides its own; empty stops them. Replaces
   /// the mask set before.
   void set_event_mask(EventMaskFlags mask);
@@ -671,7 +717,7 @@ class LIBNGUI_EXPORT View : public Handler {
   /// Takes the rectangle away.
   void end_rect_tracking();
 
-  // Cursor (module P2)
+  // Cursor
 
   /// The cursor shown while the mouse is over this view (not over its children,
   /// as in Haiku); an invalid cursor is ignored.
@@ -681,10 +727,13 @@ class LIBNGUI_EXPORT View : public Handler {
   /// NewGUI: the application's cursor over this view again.
   void clear_view_cursor();
   /// NewGUI: the cursor of set_view_cursor(), or nullptr.
-  /// \return The cursor, owned by the view; nullptr if none is set.
+  /// \return The cursor, owned by the view; nullptr if none is set. Valid
+  /// until the next set_view_cursor() with another cursor or
+  /// clear_view_cursor(), which destroy it, and at the latest until the view
+  /// is destroyed: copy the Cursor to keep it across such a call.
   [[nodiscard]] const Cursor* view_cursor() const;
 
-  // Accessibility (toolkit scope 11.3, ngui/Accessibility.h)
+  // Accessibility (the types are in ngui::accessibility)
 
   /// What it tells assistive technology. The view's own: role none (left out of
   /// the tree), the name and description set below (the description by default
@@ -755,7 +804,7 @@ class LIBNGUI_EXPORT View : public Handler {
   /// \return The value of the last set_input_private(); false by default.
   [[nodiscard]] bool is_input_private() const;
 
-  // Tooltips (module W6b)
+  // Tooltips
 
   /// A tooltip of \a text (TextToolTip), shown when the mouse rests over the
   /// view; an empty text removes it. A text tooltip it has takes the new text.
@@ -768,30 +817,38 @@ class LIBNGUI_EXPORT View : public Handler {
   /// \return The tooltip, shared; nullptr if it has none.
   [[nodiscard]] std::shared_ptr<widgets::ToolTip> tool_tip() const;
   /// Shows \a tip near the mouse, in a popup of its window; nothing for
-  /// nullptr. From the window's thread.
+  /// nullptr and without a window. On the window's thread.
   /// \param tip The tooltip to show, shared; nullptr shows nothing.
   void show_tool_tip(std::shared_ptr<widgets::ToolTip> tip);
   /// Hides the tooltip shown for it, after the hide delay. NewGUI: only its own
   /// (Haiku hid any).
   void hide_tool_tip();
   /// Hook: the tooltip for \a point (its coordinates), false for none. By
-  /// default tool_tip().
+  /// default tool_tip(). The toolkit calls it with a pointer that is never
+  /// nullptr, so an override need not check it.
   /// \param point The mouse position, in its coordinates.
-  /// \param tip Receives the tooltip; nullptr if none. Must not be nullptr.
+  /// \param tip Receives the tooltip, nullptr if there is none. The pointer
+  /// itself must not be nullptr: that is a programming error, which View's
+  /// implementation asserts and ignores (it returns false, ADR-138).
   /// \return true if there is a tooltip for \a point, false otherwise.
   virtual bool get_tool_tip_at(gfx::Point point,
                                std::shared_ptr<widgets::ToolTip>* tip);
 
-  // Layout (module G10)
+  // Layout
 
   /// Gives the view \a layout, which places its children (all of them are added
-  /// to it); the old layout is destroyed. Returns the layout.
+  /// to it). Returns the new layout, not the old one: unlike the other setters
+  /// of an owned object (\ref ownership), it does not hand the old layout
+  /// back. The old layout is destroyed with its items; the views stay
+  /// children. A pointer to the old layout (get_layout()) or to one of its
+  /// items is dangling afterwards.
   /// \param layout The new layout, taken over; nullptr removes the layout.
-  /// \return The new layout, owned by the view; nullptr if \a layout was
-  /// nullptr.
+  /// \return The new layout, owned by the view until the next set_layout()
+  /// or until the view is destroyed; nullptr if \a layout was nullptr.
   virtual layout::Layout* set_layout(std::unique_ptr<layout::Layout> layout);
   /// Its layout, or nullptr.
-  /// \return The layout, owned by the view; nullptr if it has none.
+  /// \return The layout, owned by the view and valid until the next
+  /// set_layout(), which destroys it; nullptr if it has none.
   [[nodiscard]] layout::Layout* get_layout() const;
 
   /// The explicit minimum where set, else the layout's, else
@@ -861,11 +918,17 @@ class LIBNGUI_EXPORT View : public Handler {
   /// \return true if its layout's height depends on its width, false
   /// otherwise and without a layout.
   virtual bool has_height_for_width();
-  /// The heights for \a width, from its layout.
+  /// The heights for \a width, from its layout. Without a layout nothing is
+  /// written: the three outputs keep the values the caller gave them, so ask
+  /// has_height_for_width() first or initialize them. Each pointer may be
+  /// nullptr for a height that is not wanted; an override has to allow that.
   /// \param width The width to ask for, in logical pixels.
-  /// \param min Receives the minimum height, in logical pixels.
-  /// \param max Receives the maximum height, in logical pixels.
-  /// \param preferred Receives the preferred height, in logical pixels.
+  /// \param min Receives the minimum height, in logical pixels; may be
+  /// nullptr.
+  /// \param max Receives the maximum height, in logical pixels; may be
+  /// nullptr.
+  /// \param preferred Receives the preferred height, in logical pixels; may be
+  /// nullptr.
   virtual void get_height_for_width(float width, float* min, float* max,
                                     float* preferred);
 
@@ -992,10 +1055,12 @@ class LIBNGUI_EXPORT View : public Handler {
   /// font_role()): for the toolkit's controls, which measure as the look then
   /// does.
   /// \return The font, owned by the view; nullptr if set_font() was never
-  /// called.
+  /// called. Valid as long as the view lives: a later set_font() changes the
+  /// object in place.
   [[nodiscard]] const text::Font* own_font() const;
-  /// The role of its font while it has none of its own: Plain by default, Bold
-  /// for a box's and a separator's label (Haiku sets be_bold_font).
+  /// The role of its font while it has none of its own: text::FontRole::plain
+  /// by default, text::FontRole::bold for a box's and a separator's label
+  /// (Haiku sets be_bold_font).
   /// \param role The font role it uses without a font of its own.
   void set_font_role(text::FontRole role);
   /// The role of set_font_role().
@@ -1052,14 +1117,14 @@ class LIBNGUI_EXPORT View : public Handler {
   void damage(const gfx::Rect& rect);
   gfx::DisplayListRef record_own(const DrawEnvironment& environment);
   gfx::DisplayListRef record_children_over(const DrawEnvironment& environment);
+  // The surface \a child lies on, in this view's \a palette: a group's
+  // (widgets::GroupBox, widgets::TabView), its panel background; none by
+  // default.
   [[nodiscard]] virtual std::optional<gfx::Color> child_surface(
       const View& child, const look::Palette& palette) const;
-  // the surface \a child lies on, in this view's
-  // \a palette: a group's (GroupBox, BTabView), its panel
-  // background; none by default
+  // The colors this view is drawn in: the frame's, with the surfaces of the
+  // groups around it.
   [[nodiscard]] look::Palette palette() const;
-  // the colors this view is drawn in: the frame's, with
-  // the surfaces of the groups around it
 
   gfx::Rect frame_;
   gfx::Point scroll_ = {0, 0};
@@ -1067,15 +1132,17 @@ class LIBNGUI_EXPORT View : public Handler {
   widgets::ScrollBar* hor_scroller_ = nullptr;
   ResizingMode resizing_mode_;
   EventMaskFlags event_mask_;
+  // The font of set_font(); none: the font of font_role_.
   std::optional<text::Font> font_;
+  // set_font_role(): the look's font it has while font_ is none.
   text::FontRole font_role_ = text::FontRole::plain;
-  // set_font(); none: the look's plain font
   ViewFlags flags_;
   std::optional<gfx::Color> view_color_;
   std::optional<look::ColorRole> view_ui_color_;
   float view_ui_tint_ = look::no_tint;
+  // One of the two set_view_color() was called (a color or a UI color), also
+  // through adopt_view_colors(): has_default_colors() is false then.
   bool colors_set_ = false;
-  // set_view_color() or set_view_color() was called
   std::shared_ptr<const gfx::Bitmap> view_bitmap_;
   gfx::Rect bitmap_source_ = {0, 0, 0, 0};
   gfx::Rect bitmap_destination_ = {0, 0, 0, 0};

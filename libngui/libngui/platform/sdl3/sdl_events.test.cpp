@@ -99,7 +99,7 @@ TEST(SdlEventsTest, MouseEventsBecomeHaikusMessages) {
   // down after it), "clicks" 2, "modifiers" and "when"; msg_mouse_up with
   // buttons 0; msg_mouse_moved with buttons 2; a wheel turned down gives a
   // positive "be:wheel_delta_y", the flipped one a negative.
-  // Why it matters: Views see only these messages (module P2); their
+  // Why it matters: Views see only these messages; their
   // fields must mean what they mean in Haiku.
   //
   // Given
@@ -311,7 +311,7 @@ TEST(SdlEventsTest, WindowEventsAndModifiers) {
   // msg_mouse_moved with "be:exited"; the close button asks to quit; Alt is
   // Command, Ctrl Control and the GUI key Option, on macOS the GUI key
   // (Cmd) Command and Alt (Option) Option.
-  // Why it matters: The window (G9) relayouts, tracks activation and
+  // Why it matters: The window relayouts, tracks activation and
   // asks quit_requested() from these messages.
   //
   // Given
@@ -339,6 +339,7 @@ TEST(SdlEventsTest, WindowEventsAndModifiers) {
   EXPECT_FALSE(messages[3].message.get_bool("active", true));
   EXPECT_TRUE(messages[4].message.get_bool("be:exited", false));
   EXPECT_EQ(messages[5].message.what, msg_quit_requested);
+  EXPECT_TRUE(messages[5].message.get_bool(user_close_field, false));
 
   EXPECT_EQ(modifiers_of(SDL_KMOD_RALT), ModifierFlags(alt_modifier).raw());
   EXPECT_EQ(modifiers_of(SDL_KMOD_LCTRL),
@@ -405,6 +406,7 @@ TEST(SdlEventsTest, QuitAsksTheApplication) {
   EXPECT_EQ(messages[0].window, application_event);
   EXPECT_EQ(messages[0].message.what, msg_quit_requested);
   EXPECT_TRUE(messages[0].message.has_int64("when"));
+  EXPECT_FALSE(messages[0].message.has_bool(user_close_field));
 }
 
 TEST(SdlEventsTest, ASwitchOfTheSystemsColorsGoesToTheApplication) {
@@ -413,7 +415,7 @@ TEST(SdlEventsTest, ASwitchOfTheSystemsColorsGoesToTheApplication) {
   // Success criteria: It becomes system_colors_changed with "when" for the
   // application (application_event).
   // Why it matters: The application follows the system's colors while it
-  // runs (module G6); it reads the new choice from the platform.
+  // runs; it reads the new choice from the platform.
   //
   // Given
   SDL_Event theme{};
@@ -438,7 +440,7 @@ TEST(SdlEventsTest, DropsBecomePlatformEvents) {
   // msg_drop_file with "path" and "where" for each file, msg_drop_text with
   // "text", msg_drop_complete with "where", all for window 3 and with "when".
   // Why it matters: The window collects the files of a drop and hands
-  // them to the view under the drop point (module P2).
+  // them to the view under the drop point.
   //
   // Given
   const auto drop = [](SDL_EventType type, float x, float y, const char* data) {
@@ -614,7 +616,7 @@ TEST(SdlEventsTest, OnlyPrintableKeysWithAModifierCarryTheirCharacter) {
 
 TEST(SdlEventsTest, TheRightAndMiddleButtonsHaveTheirBits) {
   // What is tested: translate() of presses and releases of the right and
-  // middle buttons and of a fourth button (X1), while the left button is
+  // middle buttons and of a fourth button, while the left button is
   // held (context.buttons 1).
   // Success criteria: "buttons" after the right press is 3, after the
   // middle press 5; after the right release 1; the X1 button adds no bit
@@ -701,7 +703,7 @@ TEST(SdlEventsTest, EventsWithoutTheirTextOrScaleStillTranslate) {
 TEST(SdlEventsTest, ADropPayloadBecomesItsDataAndTheCompletion) {
   // What is tested: translate() of an event of the payload type
   // (context.drop_data) carrying a DropPayload with two items, as the
-  // drag & drop with other programs queues it (module P4).
+  // drag & drop with other programs queues it.
   // Success criteria: Two messages for the window: extension::drop_data
   // with "where" and each item's data under its MIME type, then
   // msg_drop_complete with the same "where".

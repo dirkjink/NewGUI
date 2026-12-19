@@ -242,9 +242,9 @@ void init_unibreak() {
 // \a text as libunibreak may read it. Its decoder takes a lead byte and the
 // bytes after it as one character without looking at them, so a lead byte
 // without its continuation bytes swallowed what follows, a line break too
-// (open question Q3 of the defect analysis). Such a lead byte becomes 0xFF,
-// which libunibreak reads as a character of its own, a letter as U+FFFD
-// would be; the offsets stay. \a storage holds a changed copy.
+// (open question Q3 of the defect analysis of 2026-11-30). Such a lead byte
+// becomes 0xFF, which libunibreak reads as a character of its own, a letter
+// as U+FFFD would be; the offsets stay. \a storage holds a changed copy.
 std::string_view for_unibreak(std::string_view text, std::string& storage) {
   const auto is_continuation = [&](std::size_t i) {
     return i < text.size() &&
@@ -354,7 +354,8 @@ struct FontTextSystem::Font {
   Font(Font&&) = delete;
   Font& operator=(Font&&) = delete;
 
-  // HarfBuzz's objects over \a blob (taken over); false if it is no font.
+  // HarfBuzz's objects over \a font_blob (taken over); false if it is no
+  // font.
   bool open(hb_blob_t* font_blob, unsigned int index) {
     blob = font_blob;
     face = hb_face_create(blob, index);

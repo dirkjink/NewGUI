@@ -28,6 +28,7 @@
 #include <chrono>
 #include <cstdint>
 #include <expected>
+#include <future>
 #include <memory>
 #include <utility>
 
@@ -320,6 +321,55 @@ TEST(WindowSnapshotTest, RecordingsDrawAsSnapshots) {
   EXPECT_EQ(without_window.error().code, ErrorCode::invalid_argument);
   ASSERT_FALSE(gone.has_value());
   EXPECT_EQ(gone.error().code, ErrorCode::not_found);
+}
+
+TEST(WindowSnapshotTest, TheMemberFormsWorkBeforeTheWindowRuns) {
+  // What is tested: A window of 120 × 80 on the pixel backend that was not
+  // handed to Looper::run(), on the thread that made it: the member forms
+  // capture_frame(), before anything was drawn, snapshot() and record(),
+  // and the static snapshot() through its messenger.
+  // Success criteria: The member forms are ready at once: not_found for the
+  // frame, as none was drawn yet, a snapshot of 120 × 80 and a recording.
+  // The static form is not_found: a window that does not run answers no
+  // message.
+  // Why it matters: Until a window runs it belongs to the thread that made
+  // it, which may call everything; tests and exports render windows that
+  // never run. The member forms compared the calling thread with the
+  // window's, which it has none of before it runs, and failed with
+  // not_found, while View::snapshot() of the same window worked.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  Window window({50, 50, 170, 130}, "Unrun", WindowLook::titled);
+  (void)window.use_backend(std::make_unique<PixelBackend>());
+  window.add_child(std::make_unique<View>(gfx::Rect{10, 20, 60, 50}, "inner",
+                                          follow_left_top,
+                                          ViewFlag::will_draw));
+
+  // When
+  auto frame = window.capture_frame();
+  auto shot = window.snapshot();
+  auto recording = window.record();
+  const bool ready_at_once =
+      shot.wait_for(0s) == std::future_status::ready &&
+      recording.wait_for(0s) == std::future_status::ready &&
+      frame.wait_for(0s) == std::future_status::ready;
+  const auto bitmap = shot.get();
+  const auto list = recording.get();
+  const auto shown = frame.get();
+  const auto through_messenger = Window::snapshot(Messenger(&window)).get();
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_TRUE(ready_at_once);
+  ASSERT_TRUE(bitmap.has_value()) << bitmap.error().message;
+  EXPECT_EQ(size_of(bitmap), (gfx::Size{120, 80}));
+  EXPECT_TRUE(list.has_value());
+  ASSERT_FALSE(shown.has_value());
+  EXPECT_EQ(shown.error().code, ErrorCode::not_found);
+  ASSERT_FALSE(through_messenger.has_value());
+  EXPECT_EQ(through_messenger.error().code, ErrorCode::not_found);
 }
 
 }  // namespace

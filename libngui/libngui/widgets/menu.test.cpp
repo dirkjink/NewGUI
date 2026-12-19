@@ -2468,7 +2468,7 @@ TEST(MenuFieldTest, GoOnTheFieldsMenuStaysInThatMenu) {
   // bar) is supported: the tracking must stay in the menu go() opened.
   // Climbing into the bar selected its item, left it selected after the
   // menu closed and could report the bar's item as the choice (open
-  // question Q11 of the defect analysis).
+  // question Q11 of the defect analysis of 2026-11-30).
   //
   // Given
   ManualClock clock;

@@ -7,7 +7,7 @@
 
 // The system's libdbus on Linux, loaded with dlopen() as SDL loads it;
 // NewGUI builds against its headers only. For the desktop's notifications
-// (module P5) and its accent color (module G6).
+// and its accent color.
 
 #include <libngui/error.hpp>
 

@@ -4,46 +4,17 @@
  * SPDX-License-Identifier: MIT
  */
 
-// A window with a button and a label in the BeOS look: a Button tracks
-// the click as Haiku's does and sends its message to the window, which
-// counts the clicks in a Label; Enter clicks it too, as it is the
-// default button. Closing the window quits the application. It shows the
-// toolkit end to end: the platform's events as messages to the window,
-// distributed to views; the controls drawing through the look into their
-// Canvas; the window putting the DisplayLists together, Skia rendering
-// them, the presenter copying the changed area into the window; text
-// shaped by the text subsystem with the bundled Noto Sans (and the
-// system's fonts for characters it lacks), drawn by Skia with the same
-// font file; the layout keeping both centered when the
-// window is resized (layout::builder). Below them, in a GroupBox, a Slider
-// drives a StatusBar while its thumb moves (its modification message);
-// a ScrollView shows a list of check boxes that is longer than its room;
-// a SplitView puts both side by side with a splitter to drag, on the
-// first page of a TabView whose second page says what this is. A MenuBar
-// on top resets the counter (after asking in a Alert), quits, or shows
-// that page and an about alert (its menus open in popups of the window;
-// Alt+Escape opens them from the keyboard, Alt+R resets). A MenuField
-// chooses where the slider's hash marks are, a Spinner sets its exact
-// value, a OptionPopUp its thumb, and
-// a Separator heads the account fields; a right click on the label
-// opens a context menu (a PopUpMenu) with the same commands as the
-// menus. A page of colors has a ColorControl, with Haiku's 256-color
-// palette at the click of a check box, color wells (ColorWell) in their
-// three styles, which pick into the color control, and a mixer
-// (ChannelSlider) with a mute switch of pictures (PictureButton). A
-// TextView on a page of its own takes notes, styled by the Text menu
-// (Alt+B bold, Alt+L large, Alt+P plain); a TextField asks for a name,
-// and the label greets it when Enter is
-// pressed or the field is left. A page with lists shows a ListView (its
-// items dragged to another place) and a OutlineListView marked as a
-// sidebar (macOS's look draws it as a source list); a page of files
-// a ColumnListView (sortable by each title, its columns to move, resize
-// and hide, its folders to expand).
-// Text dragged from another application drops into the notes; files
-// dropped on the window are listed in an alert. File > Open
-// shows the system's file dialog (FilePanel). The texts are translated
-// (LIBNGUI_TRANSLATE(), a German catalog comes with it; NGUI_LANGUAGE=x-pseudo
-// pseudo-localizes them).
+// The demo of NewGUI: one window that shows the toolkit end to end, with most
+// of its controls on the pages of a TabView and its commands in a MenuBar.
+// The platform's events come as messages to the window and are distributed
+// to the views; the controls draw through the look into their Canvas; the
+// window puts the DisplayLists together, Skia renders them and the presenter
+// copies the changed area into the window; text is shaped by the text
+// subsystem with the bundled fonts (and the system's for characters they
+// lack) and drawn by Skia with the same font file; the layouts
+// (layout::builder) keep the content in place when the window is resized.
+// The texts are translated (LIBNGUI_TRANSLATE(); a German catalog comes with
+// it, NGUI_LANGUAGE=x-pseudo pseudo-localizes them).
 
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
@@ -398,7 +369,7 @@ class CounterWindow : public Window {
     auto button = std::make_unique<widgets::Button>(
         LIBNGUI_TRANSLATE("Click me"), std::make_unique<Message>(msg_clicked));
     widgets::Button* click_me = button.get();
-    // Tooltips show when the mouse rests over a view (W6b).
+    // Tooltips show when the mouse rests over a view.
     button->set_tool_tip(
         LIBNGUI_TRANSLATE("Counts the clicks.\nEnter clicks it too."));
     auto slider = std::make_unique<widgets::Slider>(

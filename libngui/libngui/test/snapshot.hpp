@@ -37,7 +37,7 @@ struct LIBNGUI_TESTKIT_EXPORT SnapshotSettings {
   /// \param lookup Returns the value of the named variable, std::nullopt if it
   /// is not set; nullptr for the process environment.
   /// \return The settings.
-  static SnapshotSettings from_environment(
+  [[nodiscard]] static SnapshotSettings from_environment(
       const std::function<std::optional<std::string>(const char*)>& lookup =
           nullptr);
 };
@@ -47,8 +47,7 @@ struct LIBNGUI_TESTKIT_EXPORT SnapshotSettings {
 /// consume_snapshot_flags().
 /// \return The settings, valid for the lifetime of the process; changes made
 /// through the reference apply to later checks.
-LIBNGUI_TESTKIT_EXPORT
-SnapshotSettings& snapshots();
+[[nodiscard]] LIBNGUI_TESTKIT_EXPORT SnapshotSettings& snapshots();
 
 /// Applies and removes the snapshot arguments of a command line:
 /// `--update-snapshots`, `--snapshot-dir=<path>` and
@@ -116,8 +115,7 @@ struct LIBNGUI_TESTKIT_EXPORT SnapshotResult {
 /// \param actual The rendered image.
 /// \param tolerance How far \a actual may differ from the reference.
 /// \return The outcome; on failure with a message and the report's path.
-LIBNGUI_TESTKIT_EXPORT
-SnapshotResult check_image_snapshot(
+[[nodiscard]] LIBNGUI_TESTKIT_EXPORT SnapshotResult check_image_snapshot(
     const SnapshotSettings& settings, const SnapshotKey& key,
     const Image& actual, const Tolerance& tolerance = Tolerance::exact());
 
@@ -129,10 +127,8 @@ SnapshotResult check_image_snapshot(
 /// \param extension The reference's file extension without dot.
 /// \param actual The text to compare.
 /// \return The outcome; on failure with a message and the report's path.
-LIBNGUI_TESTKIT_EXPORT
-SnapshotResult check_text_snapshot(const SnapshotSettings& settings,
-                                   const SnapshotKey& key,
-                                   std::string_view extension,
-                                   std::string_view actual);
+[[nodiscard]] LIBNGUI_TESTKIT_EXPORT SnapshotResult
+check_text_snapshot(const SnapshotSettings& settings, const SnapshotKey& key,
+                    std::string_view extension, std::string_view actual);
 
 }  // namespace ngui::test

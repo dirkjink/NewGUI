@@ -11,6 +11,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <span>
 #include <vector>
 
@@ -23,11 +24,11 @@ class DisplayListBuilder {
  public:
   explicit DisplayListBuilder(const Rect& bounds);
 
-  std::uint32_t add_clip(const Region& clip,
-                         std::span<const RRect> shapes = {});
   // Index of the clip, the region cut to the rounded
   // rectangles \a shapes as well; reuses the previous
   // index if both are the same (specification 11.2).
+  std::uint32_t add_clip(const Region& clip,
+                         std::span<const RRect> shapes = {});
 
   void fill_rect(std::uint32_t clip, const Rect& rect, const Paint& paint);
   void fill_rrect(std::uint32_t clip, const RRect& rrect, const Paint& paint);
@@ -49,14 +50,20 @@ class DisplayListBuilder {
                   Paint::Cap cap);
   void draw_image(std::uint32_t clip, ImageHandle image, const Rect& src,
                   const Rect& dst, float alpha);
-  void draw_glyph_run(std::uint32_t clip, const GlyphRun& run, Point origin,
-                      const Color& color, QuarterTurn turn = QuarterTurn::none);
   // run.false_bold_width goes into the flags, rounded to
   // 1/16 pixels
+  void draw_glyph_run(std::uint32_t clip, const GlyphRun& run, Point origin,
+                      const Color& color, QuarterTurn turn = QuarterTurn::none);
   void draw_list(std::uint32_t clip, const DisplayListRef& child, Point offset);
 
-  DisplayListRef finish();
+  // Whether a list that draws \a child still nests at most
+  // DisplayList::max_depth levels. The Canvas asks before draw_list(), which
+  // records the child whatever the answer (the tests make lists that are too
+  // deep with it).
+  [[nodiscard]] static bool can_nest(const DisplayList& child);
+
   // The list; the builder is empty afterwards.
+  DisplayListRef finish();
 
  private:
   template <typename Record>

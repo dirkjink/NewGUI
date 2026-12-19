@@ -5,8 +5,7 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/TextControl.cpp (commit
- * b1d497bb69), without archiving, scripting and icons. NewGUI (see
- * TextControl.h):
+ * b1d497bb69), without archiving and icons. NewGUI:
  * - Sizes are pixel counts; Haiku's inclusive rectangles become half-open
  *   ones with the same edges. The label item's width is one more than
  *   Haiku's.
@@ -135,8 +134,6 @@ gfx::Color with_lightness(const gfx::Color& color,
 
 }  // namespace
 
-// #pragma mark - LabelLayoutItem
-
 class TextField::LabelLayoutItem : public layout::AbstractLayoutItem {
  public:
   explicit LabelLayoutItem(TextField* parent)
@@ -211,8 +208,6 @@ class TextField::LabelLayoutItem : public layout::AbstractLayoutItem {
   View* view_;
   gfx::Rect frame_ = no_frame;
 };
-
-// #pragma mark - TextViewLayoutItem
 
 class TextField::TextViewLayoutItem : public layout::AbstractLayoutItem {
  public:
@@ -296,8 +291,6 @@ class TextField::TextViewLayoutItem : public layout::AbstractLayoutItem {
   View* view_;
   gfx::Rect frame_ = no_frame;
 };
-
-// #pragma mark - TextField
 
 TextField::TextField(gfx::Rect frame, std::string_view name,
                      std::string_view label, std::string_view text,
@@ -649,8 +642,6 @@ void TextField::do_layout() {
   invalidate();
 }
 
-// #pragma mark - private
-
 void TextField::update_text_view_colors(bool enable) {
   const look::Palette palette = look::Palette::current();
   gfx::Color text_color = palette.get(look::ColorRole::document_text);
@@ -848,8 +839,6 @@ void TextField::validate_layout_data() {
   reset_layout_invalidation();
 }
 
-// #pragma mark - Scripting
-
 namespace {
 
 // Ported from Haiku: src/kits/interface/TextControl.cpp (commit
@@ -944,8 +933,6 @@ std::expected<void, Error> TextField::get_supported_suites(Message* data) {
   return Control::get_supported_suites(data);
 }
 
-// #pragma mark - accessibility
-
 void TextField::get_accessible_info(accessibility::AccessibleInfo* info) const {
   Control::get_accessible_info(info);
   if (info == nullptr) {
@@ -1000,8 +987,7 @@ std::expected<void, Error> TextField::perform_accessible_action(
         return failure(ErrorCode::not_supported, "the text cannot be edited");
       }
       // NewGUI: typed by the text view, under its max_bytes() and
-      // disallow_char() (open question Q16 of the defect analysis); the
-      // rest as set_text()
+      // disallow_char() (ADR-006); the rest as set_text()
       if (auto typed = text->perform_accessible_action(action, data);
           !typed.has_value()) {
         return typed;

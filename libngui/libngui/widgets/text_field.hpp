@@ -15,9 +15,12 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/widgets/control.hpp>
 
+#include <cstdint>
+#include <expected>
 #include <memory>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace ngui::widgets::details {
 class TextInput;

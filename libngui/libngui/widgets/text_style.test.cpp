@@ -357,6 +357,41 @@ TEST(TextStyleTest, TypedTextTakesTheNullStyle) {
   text::TextSystem::set_default(nullptr);
 }
 
+TEST(TextStyleTest, TheCaretsStyleOutlivesMakingTheViewEditable) {
+  // What is tested: A stylable text view with "ab" that cannot be edited,
+  // the caret at its end given bold blue by set_font_and_color(); then made
+  // editable and "c" typed.
+  // Success criteria: "c" is bold blue: the runs are plain from 0 and bold
+  // from 2.
+  // Why it matters: set_font_and_color() without a selection styles what is
+  // typed next. make_editable(true) dropped that style (Haiku invalidates
+  // its null style there for its text controls, which recolor the text
+  // through the styles; NewGUI's set the text color), so the typed text
+  // was plain.
+  //
+  // Given
+  test::FixedTextSystem fixed;
+  text::TextSystem::set_default(&fixed);
+  widgets::TextView view({0, 0, 300, 100}, "view", {0, 0, 300, 100});
+  view.set_stylable(true);
+  view.set_text("ab");
+  view.make_editable(false);
+  const text::Font bold = text::Font::bold();
+
+  // When
+  view.select(2, 2);
+  view.set_font_and_color(&bold, text::font_all, &blue);
+  view.make_editable(true);
+  view.key_down("c");
+
+  // Then
+  EXPECT_EQ(view.text(), "abc");
+  EXPECT_EQ(
+      runs_text(view, 0, 3),
+      (std::vector<std::string>{"0 Default/Regular 12", "2 Default/Bold 12*"}));
+  text::TextSystem::set_default(nullptr);
+}
+
 TEST(TextStyleTest, RunsBeyondTheInsertedTextStyleNothingElse) {
   // What is tested: "XY" inserted behind "Hello" in a stylable text view
   // with runs whose offsets lie outside it, as a drop from another

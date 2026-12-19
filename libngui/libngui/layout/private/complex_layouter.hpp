@@ -53,10 +53,11 @@ class ComplexLayouter : public Layouter {
   // (a, b) bounds c[b] - c[a] (infinite: none).
   using Distances = std::vector<std::int64_t>;
 
-  bool layout_elements(std::int32_t size, const Distances& distances,
-                       std::span<std::int32_t> sizes);
-  bool add_optimizer_constraints();
-  bool add_optimizer_constraint(const Constraint* constraint);
+  [[nodiscard]] bool layout_elements(std::int32_t size,
+                                     const Distances& distances,
+                                     std::span<std::int32_t> sizes);
+  void add_optimizer_constraints();
+  void add_optimizer_constraint(const Constraint* constraint);
   [[nodiscard]] bool satisfies_constraints(
       std::span<const std::int32_t> sizes) const;
   [[nodiscard]] bool satisfies_constraints_sums(
@@ -73,8 +74,9 @@ class ComplexLayouter : public Layouter {
 
   std::int32_t element_count_;
   std::int32_t spacing_;
+  // per end element, a list by start; the constraints are owned by
+  // constraint_storage_
   std::vector<Constraint*> constraints_;
-  // per end element, a list by start
   std::vector<std::unique_ptr<Constraint>> constraint_storage_;
   std::vector<float> weights_;
   Distances distances_;

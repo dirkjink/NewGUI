@@ -48,7 +48,7 @@ TEST(CoreTextSourceTest, ItListsAndFindsTheSystemsFonts) {
   // 日 and م are in a font of the system; U+10FFFD in none (not the font
   // LastResort, which shows every character as its code).
   // Why it matters: Under macOS the system's fonts come through CoreText,
-  // with macOS's own fallback (module X1); without it, characters the
+  // with macOS's own fallback; without it, characters the
   // bundled fonts lack were boxes (the macOS look's desktop test,
   // 2026-12-04).
   //
@@ -121,7 +121,7 @@ TEST(CoreTextSourceTest, ATextSystemUsesTheSystemsFonts) {
   // Sans. Helvetica Bold is among the styles, and the BFont measures "A"
   // with it: 0.722 em at 12 px, 8.664 px (Noto Sans: 7.668).
   // Why it matters: Text that the bundled fonts cannot show is drawn with
-  // the system's fonts, and applications can choose them (module X1).
+  // the system's fonts, and applications can choose them.
   //
   // Given
   // the bundled Noto as the role fonts: a look that names none

@@ -52,6 +52,8 @@ XEvent client_message(Display* display, ::Window window, Atom type,
   event.xclient.window = window;
   event.xclient.message_type = type;
   event.xclient.format = 32;
+  // Xlib's C union has no other access, and format 32 says that l is the
+  // member in use.
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-union-access)
   std::ranges::copy(values, std::begin(event.xclient.data.l));
   return event;

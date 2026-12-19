@@ -25,17 +25,18 @@
 
 namespace ngui::look {
 
-/// Whether a look with \a info runs on a backend with \a caps (rule L9). Levels
-/// C1 and C2 need the core profile only, which every backend implements
-/// completely, linear gradients included (R3); the conformance levels of 21.4
-/// describe how far a backend is tested, not what it reports. Level Extended
-/// needs every capability set in LookInfo::extended_caps.
+/// Whether a look with \a info runs on a backend with \a caps (rule L9). The
+/// levels ConformanceLevel::c1 and ConformanceLevel::c2 need the core profile
+/// only, which every backend implements completely, linear gradients included
+/// (R3); the conformance levels of 21.4 describe how far a backend is tested,
+/// not what it reports. ConformanceLevel::extended needs every capability set
+/// in LookInfo::extended_caps.
 /// \param info The look's description, with its level and extended
 /// capabilities.
 /// \param caps The backend's capabilities.
 /// \return true if the look can run on the backend, false otherwise.
-LIBNGUI_EXPORT
-bool is_compatible(const LookInfo& info, const gfx::extension::Caps& caps);
+[[nodiscard]] LIBNGUI_EXPORT bool is_compatible(
+    const LookInfo& info, const gfx::extension::Caps& caps);
 
 /// The result of LookRegistry::select_at_start().
 struct LookSelection {
@@ -56,8 +57,12 @@ struct LookPluginReport {
 /// registry makes each look once, when it is first needed, and keeps it, since
 /// looks are immutable (L4).
 ///
-/// current() is read atomically and may be called from any thread; a window
-/// takes a snapshot at the start of each layout and drawing cycle (L10).
+/// Thread-safe (\ref threads). The members that find or list looks may wait
+/// while another thread's call runs a look's factory, which the registry calls
+/// with its lock held. current() does not: it copies the shared pointer under a
+/// lock of its own, held for that copy only (it is not lock-free). A window
+/// takes a snapshot with it at the start of each layout and drawing cycle
+/// (L10).
 /// set_current() replaces it; the registry of the process then tells every
 /// window (msg_look_changed, 18.5, module M17b), and a window without a look of
 /// its own (Window::set_control_look()) lays out and draws anew.
@@ -87,11 +92,13 @@ class LIBNGUI_EXPORT LookRegistry {
   /// The registry of the process, with the built-in looks and "be" as the
   /// current one.
   /// \return The process-wide registry, which lives until the process ends.
-  static LookRegistry& get_default();
+  [[nodiscard]] static LookRegistry& get_default();
 
   /// Adds a look.
   /// \param id The look's id, not empty and not yet registered.
-  /// \param factory Makes the look when it is first needed; not empty.
+  /// \param factory Makes the look when it is first needed; not empty. The
+  /// registry calls it while it holds its lock: it must not call into this
+  /// registry.
   /// \return Nothing if the look was registered; ErrorCode::invalid_argument
   /// if \a id or \a factory is empty, ErrorCode::already_exists if \a id is
   /// taken (NewGUI: false before, API consistency finding 56).
@@ -102,24 +109,25 @@ class LIBNGUI_EXPORT LookRegistry {
   /// order them by (API consistency finding 80).
   /// \return The ids, built-in looks and plugins alike; empty if none are
   /// registered.
-  std::vector<std::string> ids() const;
+  [[nodiscard]] std::vector<std::string> ids() const;
 
   /// The capabilities of the active backend, for L9.
   /// \param caps The capabilities the active backend reports.
   void set_backend_caps(const gfx::extension::Caps& caps);
   /// As set; the core profile by default.
   /// \return The capabilities last set; the core profile if none were set.
-  gfx::extension::Caps backend_caps() const;
+  [[nodiscard]] gfx::extension::Caps backend_caps() const;
 
   /// The looks compatible with backend_caps().
   /// \return The looks' descriptions, in order of registration; looks whose
   /// factory fails are left out.
-  std::vector<LookInfo> available() const;
+  [[nodiscard]] std::vector<LookInfo> available() const;
   /// The looks compatible with \a caps (L9). A look whose factory fails is left
   /// out.
   /// \param caps The backend's capabilities to check against.
   /// \return The looks' descriptions, in order of registration.
-  std::vector<LookInfo> available(const gfx::extension::Caps& caps) const;
+  [[nodiscard]] std::vector<LookInfo> available(
+      const gfx::extension::Caps& caps) const;
 
   /// The look \a id for a backend with \a caps: not_found if it is not
   /// registered, not_supported if it is incompatible with \a caps (L9) or its
@@ -130,14 +138,15 @@ class LIBNGUI_EXPORT LookRegistry {
   /// ErrorCode::not_supported as described.
   [[nodiscard]] std::expected<std::shared_ptr<const ControlLook>, Error> find(
       std::string_view id, const gfx::extension::Caps& caps) const;
-  /// The current look, atomically; nullptr until one is selected.
+  /// The current look; nullptr until one is selected. The pointer is copied
+  /// under a lock held for that copy only (not lock-free).
   /// \return The current look, shared; nullptr until one is selected.
-  std::shared_ptr<const ControlLook> current() const;
+  [[nodiscard]] std::shared_ptr<const ControlLook> current() const;
   /// The current look of get_default(), the BeOS look if none is selected: what
   /// windows take at the start of each layout and drawing cycle (L10).
   /// \return The current look of get_default(), or the BeOS look; never
   /// nullptr.
-  static std::shared_ptr<const ControlLook> default_look();
+  [[nodiscard]] static std::shared_ptr<const ControlLook> default_look();
   /// Makes \a id current: not_found if it is not registered, not_supported if
   /// it is incompatible with backend_caps() (L9) or its factory fails or makes
   /// a look with another id. The current look is unchanged on failure. In
@@ -181,7 +190,8 @@ class LIBNGUI_EXPORT LookRegistry {
   /// \param directory The directory to search.
   /// \return The ids registered and a warning per plugin refused; a warning
   /// also if \a directory cannot be read.
-  LookPluginReport load_plugins(const std::filesystem::path& directory);
+  [[nodiscard]] LookPluginReport load_plugins(
+      const std::filesystem::path& directory);
 
  private:
   struct LIBNGUI_EXPORT Entry {
@@ -190,16 +200,17 @@ class LIBNGUI_EXPORT LookRegistry {
     std::shared_ptr<const ControlLook> look;
   };
 
-  static std::shared_ptr<const ControlLook> look(Entry& entry);
+  [[nodiscard]] static std::shared_ptr<const ControlLook> look(Entry& entry);
 
   mutable std::mutex lock_;
   mutable std::vector<Entry> entries_;
   gfx::extension::Caps caps_;
-  // Not std::atomic<std::shared_ptr>: libc++ (Xcode's) does not have it.
+  // Workaround (libc++, Xcode's): a lock and a pointer, not
+  // std::atomic<std::shared_ptr>, which it does not have.
   mutable std::mutex current_lock_;
   std::shared_ptr<const ControlLook> current_;
-  bool tells_windows_ = false;
   // get_default(): set_current() sends msg_look_changed.
+  bool tells_windows_ = false;
 };
 
 }  // namespace ngui::look

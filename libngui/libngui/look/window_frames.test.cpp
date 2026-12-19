@@ -936,7 +936,7 @@ TEST(WindowFramesTest, AnOuterSizeBelowTheFrameLeavesAnEmptyContent) {
   // tab with room for its two buttons.
   // Why it matters: The content size is the outer size less the frame;
   // unclamped, it became negative and reached the views, the layout and
-  // the window system (open question Q20 of the defect analysis).
+  // the window system (ADR-007).
   //
   // Given
   const LookFrames frames;

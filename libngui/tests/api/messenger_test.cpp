@@ -141,17 +141,17 @@ TEST(MessengerTest, RepliesCanGoToAnotherLooper) {
   EXPECT_EQ(second, ErrorCode::invalid_argument);
 }
 
-TEST(MessengerTest, WaitingEndsOnTimeoutQuitAndDeadlock) {
-  // What is tested: A synchronous send to a busy looper with a timeout, a
-  // message still queued when its looper quits, a synchronous send from a
-  // looper to itself, and wait_for_looper_quit() with a timeout.
-  // Success criteria: timed_out after the timeout; the sender of the
-  // message sent around the quit gets msg_no_reply if it was queued, or
-  // not_found if the looper had closed already, and never waits for ever;
-  // invalid_argument instead of a deadlock; timed_out while the looper
-  // still runs.
+TEST(MessengerTest, WaitingEndsOnTimeoutAndDeadlock) {
+  // What is tested: A synchronous send to a busy looper with a timeout of
+  // 20 ms and with a negative one, a synchronous send from a looper to
+  // itself, and wait_for_looper_quit() with a timeout of 10 ms and with a
+  // negative one.
+  // Success criteria: timed_out after the timeout, and for the negative
+  // timeouts, which count as 0; invalid_argument instead of a deadlock;
+  // timed_out while the looper still runs.
   // Why it matters: A UI thread must never hang for ever on another
-  // thread, nor on itself.
+  // thread, nor on itself; and a caller may hand on what is left of a
+  // deadline that has run out, which is no programming error (ADR-138).
   //
   // Given
   auto record = std::make_shared<LooperRecord>();
@@ -167,9 +167,6 @@ TEST(MessengerTest, WaitingEndsOnTimeoutQuitAndDeadlock) {
       Message reply;
       self = looper.send_message(Message(3), &reply).error().code;
     }
-    if (message.what == 4) {
-      (void)looper.send_message(msg_quit_requested);
-    }
   });
 
   // When
@@ -177,32 +174,128 @@ TEST(MessengerTest, WaitingEndsOnTimeoutQuitAndDeadlock) {
   ASSERT_TRUE(looper.send_message(1).has_value());
   const ErrorCode timed_out =
       looper.send_message(Message(5), &late, 20ms).error().code;
+  const ErrorCode negative_send =
+      looper.send_message(Message(5), &late, -5ms).error().code;
   const ErrorCode still_running =
       looper.wait_for_looper_quit(10ms).error().code;
+  const ErrorCode negative_wait =
+      looper.wait_for_looper_quit(-5ms).error().code;
   ASSERT_TRUE(looper.send_message(2).has_value());
-  ASSERT_TRUE(looper.send_message(4).has_value());
-  Message dropped;
-  ErrorCode dropped_result{};
-  std::thread waiter([&] {
-    const auto sent = looper.send_message(Message(6), &dropped, 5s);
-    dropped_result = sent.has_value() ? ErrorCode{} : sent.error().code;
-  });
-  // Mostly the message is queued before the looper goes on; whether it
-  // is depends on the scheduler, so both outcomes are accepted below.
-  std::this_thread::sleep_for(10ms);
   release.set_value();
-  waiter.join();
-  ASSERT_TRUE(looper.wait_for_looper_quit(5s).has_value());
+  quit_and_wait(looper);
 
   // Then
   EXPECT_EQ(timed_out, ErrorCode::timed_out);
+  EXPECT_EQ(negative_send, ErrorCode::timed_out);
   EXPECT_EQ(still_running, ErrorCode::timed_out);
+  EXPECT_EQ(negative_wait, ErrorCode::timed_out);
   EXPECT_EQ(self, ErrorCode::invalid_argument);
-  if (dropped_result == ErrorCode{}) {
-    EXPECT_EQ(dropped.what, msg_no_reply);
-  } else {
-    EXPECT_EQ(dropped_result, ErrorCode::not_found);
+}
+
+TEST(MessengerTest, AMessageStillQueuedWhenItsLooperQuitsGetsNoReply) {
+  // What is tested: A synchronous send to a looper that quits while the
+  // message waits in its queue: the looper's handler holds a first message
+  // until the test's message is queued behind it (is_message_waiting()),
+  // then calls quit().
+  // Success criteria: The send succeeds and its reply is msg_no_reply.
+  // Why it matters: quit() drops the queue; the sender of a dropped
+  // message would otherwise wait for a reply that never comes.
+  //
+  // Given
+  auto record = std::make_shared<LooperRecord>();
+  auto owned = std::make_unique<RecordingLooper>(record);
+  // used on the looper's thread only
+  RecordingLooper* const self = owned.get();
+  std::promise<void> holding;
+  const std::future<void> held = holding.get_future();
+  owned->action = [&holding, self](const Message& message) {
+    if (message.what == 1) {
+      holding.set_value();
+      while (!self->is_message_waiting()) {
+        std::this_thread::yield();
+      }
+      self->quit();
+    }
+  };
+  const Messenger looper = *Looper::run(std::move(owned));
+  ASSERT_TRUE(looper.send_message(1).has_value());
+  ASSERT_EQ(held.wait_for(5s), std::future_status::ready);
+
+  // When
+  Message dropped;
+  const auto sent = looper.send_message(Message(6), &dropped, 5s);
+  ASSERT_TRUE(looper.wait_for_looper_quit(5s).has_value());
+
+  // Then
+  ASSERT_TRUE(sent.has_value());
+  EXPECT_EQ(dropped.what, msg_no_reply);
+}
+
+// A looper whose destructor says that it began and then waits until the
+// test lets it go: its loop has ended, its object still exists.
+class LingeringLooper : public Looper {
+ public:
+  LingeringLooper(std::promise<void> ending, std::shared_future<void> released)
+      : Looper("lingering"),
+        ending_(std::move(ending)),
+        released_(std::move(released)) {}
+
+  ~LingeringLooper() override {
+    ending_.set_value();
+    released_.wait();
   }
+
+  LingeringLooper(const LingeringLooper&) = delete;
+  LingeringLooper& operator=(const LingeringLooper&) = delete;
+  LingeringLooper(LingeringLooper&&) = delete;
+  LingeringLooper& operator=(LingeringLooper&&) = delete;
+
+ private:
+  std::promise<void> ending_;
+  std::shared_future<void> released_;
+};
+
+TEST(MessengerTest, ASendToALooperThatHasQuitIsRefusedAtOnce) {
+  // What is tested: A synchronous and an asynchronous send to a looper
+  // whose loop has ended while its object still exists (its destructor is
+  // held), and the same sends after it is destroyed.
+  // Success criteria: All four fail with not_found, the synchronous ones
+  // without waiting for their timeout; the messenger is invalid from the
+  // end of the loop on.
+  // Why it matters: Between the end of its loop and its destruction a
+  // looper takes no message any more; a sender that waited for an answer
+  // from it would wait until its timeout, or for ever without one.
+  //
+  // Given
+  std::promise<void> ending;
+  const std::future<void> loop_ended = ending.get_future();
+  std::promise<void> release;
+  const Messenger looper = *Looper::run(std::make_unique<LingeringLooper>(
+      std::move(ending), release.get_future().share()));
+  ASSERT_TRUE(looper.send_message(msg_quit_requested).has_value());
+  ASSERT_EQ(loop_ended.wait_for(5s), std::future_status::ready);
+
+  // When
+  Message reply;
+  const auto waited_for = looper.send_message(Message(6), &reply, 5s);
+  const auto sent = looper.send_message(6);
+  const bool valid_while_ending = looper.is_valid();
+  release.set_value();
+  ASSERT_TRUE(looper.wait_for_looper_quit(5s).has_value());
+  const auto waited_for_afterwards =
+      looper.send_message(Message(6), &reply, 5s);
+  const auto sent_afterwards = looper.send_message(6);
+
+  // Then
+  ASSERT_FALSE(waited_for.has_value());
+  EXPECT_EQ(waited_for.error().code, ErrorCode::not_found);
+  ASSERT_FALSE(sent.has_value());
+  EXPECT_EQ(sent.error().code, ErrorCode::not_found);
+  EXPECT_FALSE(valid_while_ending);
+  ASSERT_FALSE(waited_for_afterwards.has_value());
+  EXPECT_EQ(waited_for_afterwards.error().code, ErrorCode::not_found);
+  ASSERT_FALSE(sent_afterwards.has_value());
+  EXPECT_EQ(sent_afterwards.error().code, ErrorCode::not_found);
 }
 
 TEST(MessengerTest, CopiesCarryNoDelivery) {

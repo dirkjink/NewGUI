@@ -5,8 +5,8 @@
  */
 #pragma once
 
-// The desktop's portal on Linux, as far as NewGUI and SDL ask it (module
-// G6): org.freedesktop.portal.Settings on org.freedesktop.portal.Desktop,
+// The desktop's portal on Linux, as far as NewGUI and SDL ask it:
+// org.freedesktop.portal.Settings on org.freedesktop.portal.Desktop,
 // read() of org.freedesktop.appearance's color-scheme (1 dark, 2 light) and
 // accent-color (three doubles), and SettingChanged when the user changes
 // one. On a session bus of the test's own; answers on a thread of its own,
@@ -29,7 +29,8 @@ class FakePortal {
  public:
   using Rgb = std::array<double, 3>;
 
-  FakePortal(std::uint32_t scheme, std::optional<Rgb> accent = std::nullopt)
+  explicit FakePortal(std::uint32_t scheme,
+                      std::optional<Rgb> accent = std::nullopt)
       : scheme_(scheme), accent_(accent) {
     DBusError error;
     dbus_error_init(&error);

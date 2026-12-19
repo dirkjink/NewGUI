@@ -29,6 +29,7 @@
 #include <libngui/look/window_decorator.hpp>
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -58,81 +59,86 @@ class Decorator : public WindowDecorator {
 
   explicit Decorator(const text::TextSystem& text);
 
-  /// Whether \a look has a tab (Titled, Document, Floating).
+  /// Whether \a look has a tab (Look::titled, Look::document, Look::floating).
   static bool has_tab(Look look);
   /// Whether \a look's border is the full one of titled windows, with its
-  /// resize corner (Titled, Document, Modal).
+  /// resize corner (Look::titled, Look::document, Look::modal).
   static bool has_titled_border(Look look);
 
   [[nodiscard]] Look get_look() const;
   [[nodiscard]] const std::string& truncated_title() const;
+  // Haiku's tabLocation: 0 at the left, 1 at the right.
   [[nodiscard]] float tab_location() const;
-  // Haiku's tabLocation: 0 at the left, 1 at the
-  // right.
 
   // WindowDecorator
+
+  // Pixels from the left of the frame, limited as Haiku's _SetTabLocation();
+  // true if it moved.
   bool set_tab_location(float location) override;
-  // Pixels from the left of the frame, limited as
-  // Haiku's _SetTabLocation(); true if it moved.
   [[nodiscard]] float tab_offset() const override;
 
-  [[nodiscard]] gfx::Rect bounds() const override;
   // The frame and the content, half-open.
-  [[nodiscard]] std::vector<gfx::Rect> footprint() const override;
+  [[nodiscard]] gfx::Rect bounds() const override;
   // The areas the frame covers (borders, tab).
+  [[nodiscard]] std::vector<gfx::Rect> footprint() const override;
+  // The part of the content the frame covers: a resizable document window's
+  // knob; empty else.
   [[nodiscard]] gfx::Rect content_cutout() const override;
-  // the part of the content the frame covers: a
-  // resizable document window's knob; empty else
+  // The close or zoom button; Haiku's frames have no minimize button.
   [[nodiscard]] gfx::Rect button_rect(Region button) const override;
-  // The close or zoom button; Haiku's frames have
-  // no minimize button.
-  [[nodiscard]] gfx::Rect title_bar_rect() const override;
   // The tab.
+  [[nodiscard]] gfx::Rect title_bar_rect() const override;
+  // Where the frame resizes at the bottom right corner; empty if it does not.
   [[nodiscard]] gfx::Rect resize_rect() const override;
-  // Where the frame resizes at the bottom right
-  // corner; empty if it does not.
   [[nodiscard]] Region region_at(gfx::Point where) const override;
 
-  void draw(DrawContext& context) override;
   // The whole frame, in content coordinates.
+  void draw(DrawContext& context) override;
 
   [[nodiscard]] gfx::Rect tab_rect() const;
   [[nodiscard]] gfx::Rect close_rect() const;
   [[nodiscard]] gfx::Rect zoom_rect() const;
   [[nodiscard]] float border_width() const;
-  [[nodiscard]] float tab_height() const;
   // The tab's rows above the border.
+  [[nodiscard]] float tab_height() const;
 
  protected:
   // WindowDecorator: the window's state into Haiku's fields, as Haiku's
   // setters (set_look(), set_flags(), set_title() ...) take it
   void state_changed(Change change) override;
 
-  // TabDecorator's colors of a component, by these indices.
-  enum {
-    color_tab_frame_light = 0,
-    color_tab_frame_dark = 1,
-    color_tab = 2,
-    color_tab_light = 3,
-    color_tab_bevel = 4,
-    color_tab_shadow = 5,
-    color_tab_text = 6
+  // The part of the frame whose colors a decorator's get_component_colors()
+  // gives (TabDecorator's Component).
+  enum class Component : std::uint8_t {
+    tab,
+    close_button,
+    zoom_button,
+    left_border,
+    right_border,
+    top_border,
+    bottom_border,
+    resize_corner
   };
 
-  enum { color_button = 0, color_button_light = 1 };
-
-  enum Component {
-    component_tab,
-    component_close_button,
-    component_zoom_button,
-    component_left_border,
-    component_right_border,
-    component_top_border,
-    component_bottom_border,
-    component_resize_corner
-  };
-
+  // TabDecorator's colors of one component. What an entry means depends on
+  // the component: the constants below index the colors of the tab and of the
+  // two buttons; the borders and the resize corner use the first six by
+  // number, as each decorator draws its bevel.
   using ComponentColors = std::array<compat::RgbColor, 7>;
+
+  // Indices into the ComponentColors of Component::tab.
+  static constexpr std::size_t color_tab_frame_light = 0;
+  static constexpr std::size_t color_tab_frame_dark = 1;
+  static constexpr std::size_t color_tab = 2;
+  static constexpr std::size_t color_tab_light = 3;
+  static constexpr std::size_t color_tab_bevel = 4;
+  static constexpr std::size_t color_tab_shadow = 5;
+  static constexpr std::size_t color_tab_text = 6;
+
+  // Indices into the ComponentColors of Component::close_button and
+  // Component::zoom_button.
+  static constexpr std::size_t color_button = 0;
+  static constexpr std::size_t color_button_light = 1;
 
   // Haiku's Decorator::Tab, the one tab.
   struct Tab {

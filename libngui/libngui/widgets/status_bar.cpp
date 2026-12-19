@@ -5,9 +5,9 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/StatusBar.cpp (commit b1d497bb69),
- * without archiving and scripting. NewGUI (see status_bar.hpp):
+ * without archiving and scripting. NewGUI:
  * - The geometry is Haiku's, computed with inclusive rectangles
- *   (compat::BRect); sizes are pixel counts, Haiku's plus 1.
+ *   (compat::Rect); sizes are pixel counts, Haiku's plus 1.
  * - The bar color follows the palette until set_bar_color(); the background
  *   is the parent's view color (Haiku: AdoptParentColors(), low color), and
  *   the view fills nothing itself.
@@ -284,10 +284,8 @@ void StatusBar::set_trailing_text(std::string_view string) {
 }
 
 void StatusBar::set_max_value(float max) {
-  // R5 and/or Zeta's SetMaxValue does not trigger an invalidate here.
-  // this is probably not ideal behavior, but it does break apps in some cases
-  // as observed with SpaceMonitor.
-  // TODO: revisit this when we break binary compatibility
+  // No invalidate here, as in BeOS and Haiku (documented at the
+  // declaration): the bar shows the new maximum with its next update.
   // NewGUI: a negative or NaN maximum is 0, and the value stays within the
   // new maximum, as current_value() promises (API consistency finding 24)
   max_ = max > 0 ? max : 0.0F;
@@ -376,8 +374,6 @@ const std::string& StatusBar::label() const { return label_; }
 
 const std::string& StatusBar::trailing_label() const { return trailing_label_; }
 
-// #pragma mark - private
-
 void StatusBar::set_text_data(std::string& text, std::string_view source) {
   // If there were no changes, we don't have to do anything
   if (text == source) {
@@ -437,8 +433,6 @@ gfx::Color StatusBar::background(const look::DrawContext& context) const {
 
   return context.palette.get(look::ColorRole::panel_background);
 }
-
-// #pragma mark - accessibility
 
 void StatusBar::get_accessible_info(accessibility::AccessibleInfo* info) const {
   View::get_accessible_info(info);

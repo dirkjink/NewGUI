@@ -20,7 +20,8 @@ LIBNGUI_FUZZ_TARGET(Message) {
   // every message it accepts, flatten() and from_flattened() again.
   // Success criteria: No crash or sanitizer report; an accepted input is
   // canonical: flattening the message gives exactly the input bytes, and
-  // reading those gives an equal message.
+  // reading those gives an equal message. No field of an accepted message
+  // is without items.
   // Why it matters: Flattened messages come from other processes
   // (clipboard, drag and drop, remote control); forged counts and lengths
   // must neither crash nor allocate without bound.
@@ -34,6 +35,9 @@ LIBNGUI_FUZZ_TARGET(Message) {
   }
 
   // Then
+  for (const ngui::FieldInfo& field : message->fields()) {
+    LIBNGUI_FUZZ_CHECK(field.count >= 1);
+  }
   const std::expected<std::vector<std::byte>, ngui::Error> flattened =
       message->flatten();
   LIBNGUI_FUZZ_CHECK(flattened.has_value());

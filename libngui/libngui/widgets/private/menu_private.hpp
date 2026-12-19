@@ -5,7 +5,7 @@
  */
 #pragma once
 
-// Internal parts of the menus (W3b): the frame a shown menu sits in, and
+// Internal parts of the menus: the frame a shown menu sits in, and
 // the interface through which a window hands its events to menu tracking.
 
 #include <libngui/message.hpp>

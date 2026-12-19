@@ -5,10 +5,9 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/OutlineListView.cpp (commit
- * b1d497bb69), without archiving and scripting. NewGUI (see
- * OutlineListView.h):
+ * b1d497bb69), without archiving and scripting. NewGUI:
  * - The visible items are owned by the ListView, the hidden ones by
- *   fHidden; expanding and collapsing moves them between both.
+ *   hidden_; expanding and collapsing moves them between both.
  * - The first and last selected index are taken from the items
  *   (ListView::update_selection_range()) after expanding, collapsing,
  *   swapping and sorting.
@@ -300,7 +299,8 @@ bool OutlineListView::remove_items(std::int32_t full_list_index,
     return false;
   }
 
-  // TODO: very bad for performance!!
+  // one by one, each with its own update of the list (as in Haiku): slow
+  // for many items
   while (count-- > 0 && full_list_index < full_list_count_items()) {
     (void)OutlineListView::remove_item(full_list_index);
   }
@@ -553,8 +553,6 @@ ListItem* OutlineListView::item_under_at(ListItem* super_item,
   return nullptr;
 }
 
-// #pragma mark - protected
-
 bool OutlineListView::do_miscellaneous(MiscCode code, MiscData* data) {
   switch (code) {
     case MiscCode::swap:
@@ -743,8 +741,6 @@ void OutlineListView::draw_item(ListItem* item, look::DrawContext& context,
                      .content_left;
   ListView::draw_item(item, context, item_rect, complete);
 }
-
-// #pragma mark - private
 
 std::int32_t OutlineListView::to_full_list_index(std::int32_t index) const {
   ListItem* item = item_at(index);
@@ -1105,8 +1101,6 @@ std::unique_ptr<ListItem> OutlineListView::take_hidden(ListItem* item) {
   auto node = hidden_.extract(item);
   return node.empty() ? nullptr : std::move(node.mapped());
 }
-
-// #pragma mark - accessibility
 
 void OutlineListView::get_accessible_info(
     accessibility::AccessibleInfo* info) const {

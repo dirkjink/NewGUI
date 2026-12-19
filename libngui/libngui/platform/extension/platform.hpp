@@ -40,7 +40,7 @@
 
 namespace ngui::platform::extension {
 
-/// A screen (module P1).
+/// A screen.
 struct DisplayInfo {
   gfx::Rect frame{};     ///< Its area on the desktop, logical pixels.
   float scale = 1;       ///< Device pixels per logical pixel.
@@ -62,7 +62,7 @@ struct ShownFrame {
   std::vector<std::byte> rgba;  ///< `width * height * 4` bytes.
 };
 
-/// An entry of a system menu bar (macOS, module P3): an item of the window's
+/// An entry of a system menu bar (macOS): an item of the window's
 /// key menu bar as the platform shows it.
 struct SystemMenuItem {
   std::uint64_t id = 0;    ///< What system_menu_invoked names.
@@ -98,8 +98,8 @@ inline constexpr std::uint32_t system_menus_beginning = four_char_code("_SMB");
 /// menus_ended().
 inline constexpr std::uint32_t system_menus_ended = four_char_code("_SME");
 
-/// Data that goes to or comes from another application by drag & drop (module
-/// P4): a MIME type and its bytes, such as "text/plain" (UTF-8) or
+/// Data that goes to or comes from another application by drag & drop: a
+/// MIME type and its bytes, such as "text/plain" (UTF-8) or
 /// "text/uri-list" (file:// URLs, one per line).
 struct DragItem {
   std::string type;               ///< The MIME type.
@@ -116,8 +116,8 @@ struct DragItem {
 /// and each item as a field of its MIME type (TypeCode::mime).
 inline constexpr std::uint32_t drop_data = four_char_code("_DRD");
 
-/// What a new window looks like (module P1). Look and feel of Window map onto
-/// it (G9).
+/// What a new window looks like. Look and feel of Window map onto
+/// it.
 struct WindowSpec {
   std::string title;  ///< The title.
   /// The content area, logical pixels on the desktop.
@@ -131,14 +131,15 @@ struct WindowSpec {
   Messenger target;  ///< Where its events go.
   /// For a popup: the window it belongs to, which must outlive it.
   PlatformWindow* parent = nullptr;
-  /// A popup (a menu, a tooltip) of \a parent: without frame, above it, without
+  /// A popup (a menu, a tooltip) of #parent: without frame, above it, without
   /// the keyboard focus; #frame is still on the desktop.
   bool popup = false;
   /// With #popup: a tooltip, which takes no input (the mouse reaches what is
   /// below).
   bool tooltip = false;
   /// Without #decorated: where it draws no color (alpha 0), what is behind it
-  /// shows; for the frames NewGUI draws (Platform:: has_transparent_windows()).
+  /// shows; for the frames NewGUI draws
+  /// (Platform::has_transparent_windows()).
   bool transparent = false;
 };
 
@@ -201,19 +202,38 @@ struct WindowFrameLayout {
   /// what lies below, where the window system can.
   std::vector<gfx::Rect> input;
   /// What a press does where: the first area containing the point counts; the
-  /// content and the rest are Normal.
+  /// content and the rest are WindowFrameHit::normal.
   std::vector<WindowFrameArea> areas;
 };
 
-/// A window of the window system (module P1). Its events go to its target as
-/// messages (app_defs.hpp: msg_mouse_down, msg_window_resized ...). All methods
-/// may be called from any thread; an implementation forwards them to the main
-/// thread where the window system needs that.
+/// A window of the window system. Its events go to its target as
+/// messages (app_defs.hpp: msg_mouse_down, msg_window_resized ...). The close
+/// event of the window system is msg_quit_requested with the bool
+/// user_close_field set to true: without the field a window that is not
+/// closable would take the request for the program's own and close.
+///
+/// Threads (\ref threads): every member has to be thread-safe. NewGUI calls
+/// them from any thread: most of them on the thread of the Window that owns
+/// the platform window, and send_behind() hands in the platform window of
+/// another Window, whose thread uses it meanwhile. The caller never forwards
+/// a call: an implementation hands it on to the main thread itself where the
+/// window system needs that. An implementation that waits for the main thread
+/// in a member keeps what Platform asks of such waits
+/// (Platform::run_queued_work()); send_behind() must not wait at all. Where a
+/// member says "its Window calls it on the window's thread", that tells what
+/// NewGUI does and takes nothing from this rule.
+///
+/// A member that changes the window may return before the window system has
+/// done it. The interface does not promise that frame(), outer_frame(),
+/// scale() and native() show at once what move_to() or resize_to() asked for:
+/// they give what the window system told last, and the window hears the
+/// outcome as an event (msg_window_moved, msg_window_resized).
 class LIBNGUI_EXPORT PlatformWindow {
  public:
   /// A window of the platform; Platform::create_platform_window() makes them.
   PlatformWindow() = default;
-  /// Closes the window.
+  /// Closes the window. The Platform that made it still lives then
+  /// (Platform::create_platform_window()).
   virtual ~PlatformWindow() = default;
   PlatformWindow(const PlatformWindow&) = delete;
   PlatformWindow& operator=(const PlatformWindow&) = delete;
@@ -274,8 +294,13 @@ class LIBNGUI_EXPORT PlatformWindow {
   virtual void minimize(bool minimize);
   /// Puts it right behind \a other, a window of the same platform, or with
   /// nullptr behind all windows, as far as the window system lets a program;
-  /// \a other is valid only during the call. not_supported by default and where
-  /// the window system does not let a program restack its windows (Wayland).
+  /// \a other is valid only during the call. The caller holds the lock of the
+  /// application's window list during the call, which keeps \a other alive
+  /// (ADR-073): an implementation must not wait for another thread in it, the
+  /// main thread included, which may be waiting for that lock. One that needs
+  /// the main thread copies what it needs of \a other and lets the main
+  /// thread do the work afterwards. not_supported by default and where the
+  /// window system does not let a program restack its windows (Wayland).
   /// \param other The window to go behind, not owned; nullptr for behind all
   /// windows.
   /// \return Nothing on success; ErrorCode::not_supported as above.
@@ -295,8 +320,8 @@ class LIBNGUI_EXPORT PlatformWindow {
   /// the target; actions come as accessible_action.
   /// \return true while assistive technology listens, false otherwise.
   [[nodiscard]] virtual bool is_accessibility_active() const;
-  /// The window's accessibility tree, from the window's thread, while
-  /// is_accessibility_active(). Nothing by default.
+  /// The window's accessibility tree, while is_accessibility_active(); its
+  /// Window calls it on the window's thread. Nothing by default.
   /// \param tree The whole accessibility tree of the window.
   virtual void update_accessibility(const accessibility::AccessibleTree& tree);
   /// Shows the \a dirty device-pixel areas of \a pixels, a CPU surface of the
@@ -319,8 +344,8 @@ class LIBNGUI_EXPORT PlatformWindow {
   /// window presents pixels.
   [[nodiscard]] virtual bool draws_lists() const;
   /// Shows \a frame, the whole content area in logical pixels, on \a clear,
-  /// rendered by the platform at the window's scale; from the window's thread,
-  /// the list is kept. not_supported by default.
+  /// rendered by the platform at the window's scale; the list is kept. Its
+  /// Window calls it on the window's thread. not_supported by default.
   /// \param frame The frame's DisplayList, shared; the platform keeps it.
   /// \param clear The color behind the list.
   /// \return Nothing on success; ErrorCode::not_supported by default.
@@ -336,18 +361,22 @@ class LIBNGUI_EXPORT PlatformWindow {
   /// \return true if start_system_drag() works here, false otherwise.
   [[nodiscard]] virtual bool can_drag_to_system() const;
   /// Hands a drag that left the application's windows to the system: \a items
-  /// go to the program it is dropped on, from the main thread, while the mouse
-  /// button is down (module P4). The window then gets a msg_mouse_up when it
-  /// ends. not_supported by default.
+  /// go to the program it is dropped on. Called while the mouse
+  /// button is down; its Window calls it on the window's thread, and the
+  /// platform starts the drag on the thread the window system needs
+  /// (SdlPlatform: later, on the main thread). The window then gets a
+  /// msg_mouse_up when the drag ends. not_supported by default.
   /// \param items The data to drag, one item per MIME type.
-  /// \return Nothing if the system took the drag; ErrorCode::not_supported by
-  /// default.
+  /// \return Nothing if the platform took the drag on; the caller then ends
+  /// its own drag. A platform may return before the window system was asked
+  /// (SdlPlatform does), so success does not tell that the window system
+  /// started the drag. ErrorCode::not_supported by default and where
+  /// can_drag_to_system() is false.
   [[nodiscard]] virtual std::expected<void, Error> start_system_drag(
       std::vector<DragItem> items);
 
-  /// Whether the window's menus belong in a menu bar of the system (macOS,
-  /// module P3): its key menu bar then hides and passes its menus on. False by
-  /// default.
+  /// Whether the window's menus belong in a menu bar of the system (macOS):
+  /// its key menu bar then hides and passes its menus on. False by default.
   /// \return true if the menus go to the system menu bar, false otherwise.
   [[nodiscard]] virtual bool has_system_menu_bar() const;
   /// The window's menus for the system menu bar, empty for none; shown while
@@ -356,7 +385,10 @@ class LIBNGUI_EXPORT PlatformWindow {
   virtual void set_system_menu_bar(std::vector<SystemMenuItem> menus);
   /// The frame its Window draws around the content (WindowFrames::look): mouse
   /// positions come in window coordinates, the content at
-  /// layout.content_offset. Ignored by default.
+  /// layout.content_offset. A platform does not shift positions by it: whoever
+  /// makes an event (the window system, a test with HeadlessWindow::send())
+  /// gives its position in window coordinates, that offset added for a point
+  /// of the content. Ignored by default.
   /// \param layout Where the content lies and which areas the frame covers.
   virtual void set_frame_layout(const WindowFrameLayout& layout);
   /// NewGUI (18.20): the window system draws these materials behind the
@@ -400,14 +432,14 @@ struct LIBNGUI_EXPORT CursorSpec {
   bool operator==(const CursorSpec& other) const;
 };
 
-/// The colors the user chose for the system (module G6).
+/// The colors the user chose for the system.
 enum class SystemColorScheme : std::uint8_t {
   unknown,  ///< The system does not say.
   light,    ///< Dark text on light backgrounds.
   dark      ///< Light text on dark backgrounds.
 };
 
-/// A file dialog of the system (module P2): what to ask for.
+/// A file dialog of the system: what to ask for.
 struct LIBNGUI_EXPORT FileDialogSpec {
   /// What the dialog picks.
   enum class Kind : std::uint8_t {
@@ -423,11 +455,11 @@ struct LIBNGUI_EXPORT FileDialogSpec {
   std::string accept_label;
   /// The canceling button, empty for the system's.
   std::string cancel_label;
-  /// The folder (or for Save, the file) to start at; may be empty.
+  /// The folder (or for Kind::save, the file) to start at; may be empty.
   std::string location;
   /// Names and patterns ("Images", "png;jpg"); empty for all files.
   std::vector<std::pair<std::string, std::string>> filters;
-  /// Open, Folder: more than one may be picked.
+  /// With Kind::open and Kind::folder: more than one may be picked.
   bool many = false;
   /// The window it is modal to, or nullptr.
   PlatformWindow* parent = nullptr;
@@ -437,7 +469,7 @@ struct LIBNGUI_EXPORT FileDialogSpec {
 /// canceled.
 using FileDialogResult = std::expected<std::vector<std::string>, Error>;
 
-/// A notification of the system (module P5): what Notification::send() hands
+/// A notification of the system: what Notification::send() hands
 /// on.
 struct LIBNGUI_EXPORT NotificationSpec {
   /// How it matters (Haiku's notification_type).
@@ -471,7 +503,7 @@ struct LIBNGUI_EXPORT NotificationSpec {
   std::optional<Message> on_click;
 };
 
-/// What the desktop knows an application by (module P1): its name, version and
+/// What the desktop knows an application by: its name, version and
 /// ID, as Application::set_app_metadata() sets them.
 struct AppMetadata {
   /// Its name for people ("Beezer"); empty for none.
@@ -482,20 +514,27 @@ struct AppMetadata {
   std::string id;
 };
 
-/// The window system (module P1): windows, screens and the events of the main
+/// The window system: windows, screens and the events of the main
 /// thread. Application::use_platform() hands it to the application, whose loop
 /// then waits for the platform's events and its own messages together, on the
 /// main thread.
 ///
-/// create_platform_window() and displays() may be called from any thread;
-/// process_events(), wait_for_events() and run_queued_work() only on the main
-/// thread; wake() from any thread. A platform that runs such calls from other
+/// Threads (\ref threads): NewGUI calls process_events(), wait_for_events()
+/// and run_queued_work() on the main thread only. It calls every other member
+/// from any thread, so an implementation has to make all of them thread-safe;
+/// the list of the three is complete. A platform that runs calls from other
 /// threads on the main thread and waits for their result there (as SdlPlatform
-/// does) runs them in process_events() and run_queued_work(). While the
-/// application's thread waits for a window, it calls run_queued_work(), so such
-/// calls from the window go on meanwhile: in Application::quit_requested(), at
-/// the end of Application::run(), in a synchronous Messenger::send_message()
-/// and in Clipboard::lock().
+/// does) runs them in process_events() and run_queued_work().
+///
+/// The main thread serves that work also while it waits for another thread,
+/// which may itself be waiting for work it queued for the main thread: every
+/// wait of the application's thread for a Locker, for the reply to a
+/// synchronous Messenger::send_message(), for a looper's end and for the
+/// platform calls still running at the end of Application::run() calls
+/// run_queued_work() every few milliseconds (ADR-002). run_queued_work() can
+/// therefore be called while a task that it or process_events() started is
+/// still running, namely waiting; it then runs the tasks queued after that
+/// one.
 class LIBNGUI_EXPORT Platform {
  public:
   /// Default.
@@ -506,53 +545,74 @@ class LIBNGUI_EXPORT Platform {
   Platform(Platform&&) = delete;
   Platform& operator=(Platform&&) = delete;
 
-  /// Its id, e.g. "sdl3", "headless".
+  /// Its id, e.g. "sdl3", "headless". Called from any thread.
   /// \return The platform's id; lives as long as the platform.
   [[nodiscard]] virtual std::string_view name() const = 0;
-  /// A new, hidden window.
+  /// A new, hidden window. Called from any thread.
+  ///
+  /// The caller destroys the window before the platform; that order is the
+  /// caller's to keep, the types do not enforce it. Application keeps it for
+  /// the windows it runs (they must be closed before Application::run()
+  /// returns, see current()); code that uses a platform without an
+  /// application keeps it itself. What a window that outlives its platform
+  /// does is up to the implementation, and nothing a caller may rely on.
   /// \param spec What the window looks like and where its events go.
   /// \return The window, owned by the caller, or the error of the window
   /// system.
   [[nodiscard]] virtual std::expected<std::unique_ptr<PlatformWindow>, Error>
   create_platform_window(const WindowSpec& spec) = 0;
-  /// The screens, the primary one first.
+  /// The screens, the primary one first. Called from any thread.
   /// \return The screens; the primary one first.
   [[nodiscard]] virtual std::vector<DisplayInfo> displays() const = 0;
 
   /// Delivers the pending events as messages and runs the work queued for the
-  /// main thread; does not wait.
+  /// main thread; does not wait. Called on the main thread only.
   virtual void process_events() = 0;
-  /// Blocks until there is an event or wake() is called.
+  /// Blocks until there is an event or wake() is called; returns at once if
+  /// wake() was called since process_events() last returned (see wake()). It
+  /// may also return without either. Called on the main thread only.
   virtual void wait_for_events() = 0;
-  /// Ends wait_for_events() early; from any thread.
+  /// Ends wait_for_events() early. Called from any thread.
+  ///
+  /// The wake is latched: a wake() that comes after process_events() returned
+  /// and before wait_for_events() is entered makes that wait_for_events()
+  /// return at once; it is not lost because nobody waited yet. The
+  /// application's loop relies on it: it calls process_events(), looks for
+  /// its messages and then waits, and a message that arrives between that
+  /// look and the wait calls wake(); without the latch it would lie there
+  /// until the next event of the window system.
   virtual void wake() = 0;
   /// Runs the work that other threads queued for the main thread and wait for
   /// (create_platform_window(), displays(), clipboard() ... from a window's
-  /// thread), without taking events; only on the main thread. Nothing by
+  /// thread), without taking events. Called on the main thread only, also
+  /// while a task of that work is still running (see the class). Nothing by
   /// default, for platforms that queue no such work.
   virtual void run_queued_work();
 
-  /// Puts \a data on the system clipboard; from any thread. not_supported by
-  /// default.
+  /// Puts \a data on the system clipboard. Called from any thread.
+  /// not_supported by default.
   /// \param data The data, one entry per MIME type.
   /// \return Nothing on success; ErrorCode::not_supported by default.
   [[nodiscard]] virtual std::expected<void, Error> set_clipboard(
       const ClipboardData& data);
-  /// What the system clipboard holds; from any thread. not_supported by
-  /// default.
+  /// What the system clipboard holds. Called from any thread. not_supported
+  /// by default.
   /// \return The data, one entry per MIME type; ErrorCode::not_supported by
   /// default.
   [[nodiscard]] virtual std::expected<ClipboardData, Error> clipboard() const;
 
-  /// Shows \a cursor for the mouse; from any thread. Nothing by default.
+  /// Shows \a cursor for the mouse. Called from any thread. Nothing by
+  /// default.
   /// \param cursor The system cursor or image to show.
   virtual void set_cursor(const CursorSpec& cursor);
-  /// Shows or hides the mouse cursor; from any thread. Nothing by default.
+  /// Shows or hides the mouse cursor. Called from any thread. Nothing by
+  /// default.
   /// \param visible true to show the cursor, false to hide it.
   virtual void set_cursor_visible(bool visible);
 
   /// Shows the system's file dialog and returns at once; \a done gets the
-  /// result later, on any thread. From any thread. not_supported by default.
+  /// result later, on any thread. Called from any thread. not_supported by
+  /// default.
   /// \param spec What the dialog asks for.
   /// \param done Called once with the chosen paths, empty if canceled, or an
   /// error.
@@ -562,38 +622,43 @@ class LIBNGUI_EXPORT Platform {
       const FileDialogSpec& spec, std::function<void(FileDialogResult)> done);
 
   /// Light or dark as the user chose for the system; system_colors_changed to
-  /// the application when it changes. Unknown by default.
+  /// the application when it changes. Called from any thread. Unknown by
+  /// default.
   /// \return The scheme; SystemColorScheme::unknown if the system does not
   /// say.
   [[nodiscard]] virtual SystemColorScheme color_scheme() const;
   /// The accent color the user chose for the system; system_colors_changed to
-  /// the application when it changes. std::nullopt (none) by default.
+  /// the application when it changes. Called from any thread. std::nullopt
+  /// (none) by default.
   /// \return The accent color; std::nullopt if the system has none.
   [[nodiscard]] virtual std::optional<gfx::Color> accent_color() const;
-  /// Whether windows may be transparent (WindowSpec:: transparent), for the
-  /// frames NewGUI draws. False by default.
+  /// Whether windows may be transparent (WindowSpec::transparent), for the
+  /// frames NewGUI draws. Called from any thread. False by default.
   /// \return true if windows may be transparent, false otherwise.
   [[nodiscard]] virtual bool has_transparent_windows() const;
   /// NewGUI (18.20): whether the window system draws materials behind
-  /// transparent windows (PlatformWindow::set_materials()). False by default.
+  /// transparent windows (PlatformWindow::set_materials()). Called from any
+  /// thread. False by default.
   /// \return true if the window system draws materials, false otherwise.
   [[nodiscard]] virtual bool has_materials() const;
   /// Hands \a spec to the system's notifications and returns at once; a click
-  /// later sends its on_click to its target. From any thread. not_supported by
-  /// default.
+  /// later sends its on_click to its target. Called from any thread.
+  /// not_supported by default.
   /// \param spec The notification.
   /// \return Nothing if the system took it; ErrorCode::not_supported by
   /// default.
   [[nodiscard]] virtual std::expected<void, Error> show_notification(
       const NotificationSpec& spec);
   /// What the desktop knows the application by, for the windows that open after
-  /// it and the notifications. Nothing by default.
+  /// it and the notifications. Called from any thread. Nothing by default.
   /// \param metadata The application's name, version and ID.
   virtual void set_app_metadata(const AppMetadata& metadata);
 };
 
 /// The platform of the running application, nullptr without one. Valid while
-/// Application::run() runs; windows must be closed before it returns. The
+/// Application::run() runs; windows must be closed before it returns, since
+/// the platform goes with the application and a platform window does not
+/// outlive its platform (Platform::create_platform_window()). The
 /// thread that runs the application may use it until run() returns. Another
 /// thread cannot know when run() ends: the pointer may be gone right after this
 /// returns. The functions of NewGUI that may be called from any thread

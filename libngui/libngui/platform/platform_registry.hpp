@@ -22,7 +22,7 @@
 
 namespace ngui::platform {
 
-/// The window systems a program can run on, by name (module P1, specification
+/// The window systems a program can run on, by name (specification
 /// 20.2): "headless" is always there; SdlPlatform::add_to_registry() adds
 /// "sdl3". Application::use_platform(name) creates one from get_default(). A
 /// platform with a negative priority is only created by its name ("headless": a

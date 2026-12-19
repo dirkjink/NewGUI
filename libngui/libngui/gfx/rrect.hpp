@@ -24,7 +24,7 @@ struct LIBNGUI_EXPORT Radii {
   /// The same \a radius at all four corners.
   /// \param radius The radius of every corner, in logical pixels.
   /// \return Radii with \a radius at all four corners.
-  static constexpr Radii uniform(float radius);
+  [[nodiscard]] static constexpr Radii uniform(float radius);
 
   /// Exact comparison of all four radii.
   /// \param other The radii to compare with.

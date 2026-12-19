@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/Control.cpp (commit b1d497bb69).
- * Without archiving, scripting, icons and notices (see Control.h). The label
+ * Without archiving and the notices to watchers. The label
  * is a std::string, empty for none (Haiku: NULL); the message is owned by
  * the Invoker as std::unique_ptr.
  *
@@ -228,8 +228,6 @@ void Control::init_data() {
   wants_nav_ = flags().has(ViewFlag::navigable);
 }
 
-// #pragma mark - Scripting
-
 namespace {
 
 // Ported from Haiku: src/kits/interface/Control.cpp (commit b1d497bb69).
@@ -334,8 +332,6 @@ std::expected<void, Error> Control::get_supported_suites(Message* data) {
   }
   return View::get_supported_suites(data);
 }
-
-// #pragma mark - accessibility
 
 void Control::get_accessible_info(accessibility::AccessibleInfo* info) const {
   View::get_accessible_info(info);

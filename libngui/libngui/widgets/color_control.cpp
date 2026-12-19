@@ -215,8 +215,6 @@ std::string hex(const Rgb& rgb) {
 
 }  // namespace
 
-// #pragma mark - SystemPalette
-
 gfx::Color SystemPalette::color_for_index(std::uint8_t index) {
   return to_color(system_palette.at(index));
 }
@@ -240,8 +238,6 @@ std::uint8_t SystemPalette::index_for_color(const gfx::Color& color) {
   }
   return closest_index;
 }
-
-// #pragma mark - ColorControl
 
 ColorControl::ColorControl(gfx::Point left_top, ColorControlLayout layout,
                            float cell_size, std::string_view name,
@@ -297,12 +293,10 @@ void ColorControl::init_data(ColorControlLayout layout, float size) {
         std::make_unique<Message>(msg_color_entered), follow_left_top,
         ViewFlag::will_draw | ViewFlag::navigable);
     made->set_divider(label_width);
-    for (std::uint32_t i = 0; i < 256; i++) {
-      made->text_view()->disallow_char(i);
-    }
-    for (std::uint32_t i = '0'; i <= '9'; i++) {
-      made->text_view()->allow_char(i);
-    }
+    // digits only (Haiku: the bytes 0 to 255 without the digits, which
+    // as code points would leave everything from U+0100 on)
+    made->text_view()->disallow_chars(0, 0x10FFFF);
+    made->text_view()->allow_chars('0', '9');
     made->text_view()->set_max_bytes(3);
     // right align rgb values so that they line up
     made->set_alignment(layout::HorizontalAlignment::left,
@@ -874,8 +868,6 @@ void ColorControl::make_focus(bool focused) {
   focused_ramp_ = !palette_mode_ && focused ? 1 : -1;
   Control::make_focus(focused);
 }
-
-// #pragma mark - accessibility
 
 void ColorControl::get_accessible_info(
     accessibility::AccessibleInfo* info) const {

@@ -20,6 +20,7 @@
 #include <mutex>
 #include <optional>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace ngui::gfx {
@@ -55,7 +56,7 @@ class LIBNGUI_EXPORT ImageRegistry {
 
   /// The registry of the process; the one DisplayLists use.
   /// \return The process-wide registry; it lives until the process ends.
-  static ImageRegistry& get_default();
+  [[nodiscard]] static ImageRegistry& get_default();
 
   /// A new handle for a copy of \a pixels, with one reference;
   /// ErrorCode::invalid_argument if \a pixels is not valid,

@@ -7,7 +7,7 @@
  * After Haiku's src/kits/app/Clipboard.cpp (commit b1d497bb69): its
  * interface, with the content kept in the process per name (Haiku: by the
  * registrar) and, for the system clipboard, in the platform's clipboard
- * (see Clipboard.h).
+ * (see the class Clipboard).
  *
  * Authors (Haiku):
  *      Gabe Yoder (gyoder@stny.rr.com)
@@ -48,9 +48,10 @@ struct Clipboard::Store {
   Message data;
   std::uint32_t count = 0;
   // One commit to the name at a time, from its check of the count to the
-  // new content (finding 5 of the defect analysis of 2026-12-19). A Locker:
-  // the holder may be waiting for the main thread in set_clipboard(), and
-  // a main thread that waits here goes on with that work.
+  // new content (finding 5 of the defect analysis of 2026-12-19). A Locker,
+  // not a std::mutex: the holder may be waiting for the main thread in
+  // set_clipboard(), and only a Locker's wait serves that work there
+  // (details::WaitingWork).
   Locker committing{"clipboard commit"};
 
   static std::shared_ptr<Store> named(std::string_view name) {
@@ -91,9 +92,9 @@ bool Clipboard::lock() {
   // NewGUI: a nested lock keeps the content the outer holder may be filling;
   // Haiku fetches it again and drops what was not committed.
   const bool nested = lock_.is_locked();
-  // NewGUI: the thread that holds the lock may be waiting for the main
-  // thread, in clipboard() or set_clipboard() of a platform that runs them
-  // there; Locker goes on with that work while the main thread waits.
+  // NewGUI: the holder may be waiting for the main thread, in clipboard()
+  // or set_clipboard() of a platform that runs them there; on the main
+  // thread this wait serves that work (details::WaitingWork).
   if (!lock_.lock()) {
     return false;
   }

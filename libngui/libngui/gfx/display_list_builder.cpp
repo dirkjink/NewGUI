@@ -87,6 +87,7 @@ void add_unique(std::vector<T>& list, const T& value) {
 }  // namespace
 
 DisplayListBuilder::DisplayListBuilder(const Rect& bounds)
+    // DisplayList's constructor is private: std::make_unique cannot call it
     // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
     : list_(new DisplayList()) {
   list_->bounds_ = bounds;
@@ -285,8 +286,13 @@ void DisplayListBuilder::draw_list(std::uint32_t clip,
     found = children.insert(children.end(), child);
   }
   const auto index = static_cast<std::uint32_t>(found - children.begin());
+  list_->depth_ = std::max(list_->depth_, child->depth_ + 1);
   begin_op(OpCode::draw_list, clip,
            ListRecord{.child = index, .offset = offset}, 0);
+}
+
+bool DisplayListBuilder::can_nest(const DisplayList& child) {
+  return child.depth_ < DisplayList::max_depth;
 }
 
 DisplayListRef DisplayListBuilder::finish() {

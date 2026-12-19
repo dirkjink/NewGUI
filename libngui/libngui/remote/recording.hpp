@@ -50,8 +50,12 @@ struct RecordedEvent {
   /// The index of the window's open popup (a menu) it went to, -1 for the
   /// window.
   std::int32_t popup = -1;
-  /// Whether what it typed was masked (rule T5): its characters are bullets,
-  /// its key code 0.
+  /// Whether it is a key or an input method's event that went to a password
+  /// field or a view marked private (rule T5). The characters it typed are
+  /// bullets then and its key code is 0, whatever modifier keys were held. A
+  /// key that types nothing is as it was, key code included: a key down with
+  /// Command (a shortcut, which no view gets), a key whose bytes are control
+  /// characters (Backspace, an arrow, Enter, a function key) and the Menu key.
   bool masked = false;
   /// The event (msg_mouse_down, msg_key_down, msg_window_resized,
   /// msg_quit_requested, ...).
@@ -97,11 +101,16 @@ struct LIBNGUI_EXPORT Recording {
   /// write() into the file \a path: into "\a path.part" first, which then
   /// replaces \a path, so that a save that fails (io_error) leaves an old file
   /// as it was. Only the user may read the file, as the one
-  /// Application::start_recording() writes: what they typed is in it.
+  /// Application::start_recording() writes: what they typed is in it. The file
+  /// is a new one that protects itself wherever it lies: it has mode 0600, on
+  /// Windows an access list that grants only the user and takes nothing from
+  /// the directory. An old file's mode or access list is not kept.
   /// \param path The file to write; replaced if it exists, readable only by the
   /// user.
   /// \return Nothing on success; ErrorCode::io_error if the file cannot be
-  /// written or replaced (\a path is then unchanged), or the errors of write().
+  /// written or replaced, or on Windows cannot be given its access list (a file
+  /// system without access lists); \a path is then unchanged. Otherwise the
+  /// errors of write().
   [[nodiscard]] std::expected<void, Error> save(
       const std::filesystem::path& path) const;
 };

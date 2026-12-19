@@ -96,8 +96,8 @@ class LIBNGUI_EXPORT ToolTip {
  private:
   friend class details::ToolTipPopup;
 
+  // the view while it is not shown; the popup that shows it owns it then
   std::unique_ptr<View> owned_view_;
-  // while not shown
   View* view_;
   details::ToolTipPopup* shown_in_ = nullptr;
   gfx::Point relative_location_{};
@@ -137,7 +137,7 @@ class LIBNGUI_EXPORT ToolTipManager {
   /// The manager of the application.
   /// \return The application's manager; never nullptr, valid for the life of
   /// the process.
-  static ToolTipManager* manager();
+  [[nodiscard]] static ToolTipManager* manager();
 
   /// Shows \a tip for \a owner at \a where on the screen, in a popup of
   /// \a owner's window; from that window's thread. A tip already shown for the

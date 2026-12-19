@@ -15,6 +15,7 @@
 #include <cstdint>
 #include <expected>
 #include <memory>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -33,15 +34,16 @@ class PixelBackend : public gfx::extension::Backend {
           scale_(scale),
           bytes_(static_cast<std::size_t>(device_.w * device_.h * 4)) {}
 
-    gfx::Size device_size() const override { return device_; }
+    [[nodiscard]] gfx::Size device_size() const override { return device_; }
 
-    float scale() const override { return scale_; }
+    [[nodiscard]] float scale() const override { return scale_; }
 
-    gfx::extension::SurfaceKind kind() const override {
+    [[nodiscard]] gfx::extension::SurfaceKind kind() const override {
       return gfx::extension::SurfaceKind::cpu_raster;
     }
 
-    std::optional<gfx::extension::CpuPixels> pixels() const override {
+    [[nodiscard]] std::optional<gfx::extension::CpuPixels> pixels()
+        const override {
       const auto width = static_cast<std::int32_t>(device_.w);
       const auto height = static_cast<std::int32_t>(device_.h);
       return gfx::extension::CpuPixels{
@@ -58,15 +60,18 @@ class PixelBackend : public gfx::extension::Backend {
     std::vector<std::byte> bytes_;
   };
 
-  gfx::extension::Caps capabilities() const override { return {}; }
+  [[nodiscard]] gfx::extension::Caps capabilities() const override {
+    return {};
+  }
 
-  gfx::ImageHandle create_image(const gfx::extension::PixelData&) override {
+  [[nodiscard]] gfx::ImageHandle create_image(
+      const gfx::extension::PixelData&) override {
     return 0;
   }
 
   void release_image(gfx::ImageHandle) override {}
 
-  gfx::extension::SurfaceRef create_window_surface(
+  [[nodiscard]] gfx::extension::SurfaceRef create_window_surface(
       const gfx::extension::NativeWindow& window,
       gfx::extension::SurfaceKind kind) override {
     if (kind != gfx::extension::SurfaceKind::cpu_raster) {
@@ -77,8 +82,8 @@ class PixelBackend : public gfx::extension::Backend {
         window.scale);
   }
 
-  gfx::extension::SurfaceRef create_offscreen_surface(gfx::Size device,
-                                                      float scale) override {
+  [[nodiscard]] gfx::extension::SurfaceRef create_offscreen_surface(
+      gfx::Size device, float scale) override {
     return std::make_shared<PixelSurface>(device, scale);
   }
 
@@ -96,9 +101,9 @@ class PixelBackend : public gfx::extension::Backend {
 
   void end_frame(gfx::extension::Surface&) override {}
 
-  std::expected<void, Error> add_font(gfx::FontId font,
-                                      std::span<const std::byte>,
-                                      std::uint32_t = 0) override {
+  [[nodiscard]] std::expected<void, Error> add_font(
+      gfx::FontId font, std::span<const std::byte>,
+      std::uint32_t = 0) override {
     if (added_fonts != nullptr) {
       added_fonts->push_back(font);
     }

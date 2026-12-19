@@ -747,8 +747,8 @@ TEST(IconUtilsTest, NamesThatAreNoUtf8FindNoIcon) {
   // What is tested: get_system_icon() of "Folder_\xFF", with Haiku's icons
   // installed; the bytes are no UTF-8.
   // Success criteria: It is not_found; nothing is thrown.
-  // Why it matters: Open question Q1 of the defect analysis: the names
-  // reached std::filesystem::path, which MSVC lets throw for text that is
+  // Why it matters: Open question Q1 of the defect analysis of 2026-11-30: the
+  // names reached std::filesystem::path, which MSVC lets throw for text that is
   // no UTF-8; an exception escaped the icon functions under Windows.
   // get_file_icon() takes a std::filesystem::path now (API consistency
   // finding 69): the caller makes it.

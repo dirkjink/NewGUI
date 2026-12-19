@@ -10,11 +10,13 @@
 /// \brief Menu: a list of menu items.
 
 #include <libngui/export.hpp>
+#include <libngui/gfx/insets.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/view.hpp>
 
 #include <cstdint>
+#include <expected>
 #include <functional>
 #include <memory>
 #include <string_view>
@@ -45,7 +47,7 @@ using MenuItemCompare = std::function<int(const MenuItem*, const MenuItem*)>;
 /// frames; with check marks (one of them in radio mode), shortcuts, triggers
 /// and submenus. It sizes itself to its items.
 ///
-/// A submenu opens in a popup of the window its menu bar is in (W3b: popups
+/// A submenu opens in a popup of the window its menu bar is in (popups
 /// belong to the window); the menu bar tracks the mouse and the keyboard. The
 /// shortcuts of its items work in that window while it is attached.
 ///
@@ -108,7 +110,7 @@ class LIBNGUI_EXPORT Menu : public View {
   /// \param height Receives the preferred height, in logical pixels; may be
   /// nullptr.
   void get_preferred_size(float* width, float* height) override;
-  /// As BView's; the items are laid out anew in it, as Haiku's.
+  /// As View's; the items are laid out anew in it, as Haiku's.
   /// \param font The font to take the parts from.
   /// \param mode Which parts of \a font to take; all by default.
   void set_font(const text::Font& font,
@@ -224,11 +226,11 @@ class LIBNGUI_EXPORT Menu : public View {
   /// The index of \a item, or -1.
   /// \param item The item to look for.
   /// \return Its index, from 0; -1 if it is not in this menu.
-  std::int32_t index_of(const MenuItem* item) const;
+  [[nodiscard]] std::int32_t index_of(const MenuItem* item) const;
   /// The index of the item of \a submenu, or -1.
   /// \param submenu The submenu to look for.
   /// \return The index of its item, from 0; -1 if no item here opens it.
-  std::int32_t index_of(const Menu* submenu) const;
+  [[nodiscard]] std::int32_t index_of(const Menu* submenu) const;
   /// The item labeled \a label, also in submenus.
   /// \param label The label, compared exactly.
   /// \return The first item with \a label, depth first; nullptr if there is
@@ -394,7 +396,8 @@ class LIBNGUI_EXPORT Menu : public View {
   /// for nullptr.
   void get_accessible_items(
       std::vector<accessibility::AccessibleItem>* items) const override;
-  /// Click chooses the item of an open menu (a submenu opens), as Enter does.
+  /// AccessibleAction::click chooses the item of an open menu (a submenu
+  /// opens), as Enter does.
   /// \param index The item's index, from 0.
   /// \param action The action asked for.
   /// \param data What the action needs; unused by click.
@@ -460,24 +463,26 @@ class LIBNGUI_EXPORT Menu : public View {
 
   std::vector<std::unique_ptr<MenuItem>> items_;
   MenuItem* selected_ = nullptr;
+  // the frame of the popup while shown
   View* popup_ = nullptr;
+  // shown without a superitem: show_menu() lends the menu, which its owner
+  // keeps owning, to the popup's frame, and hide_menu() takes it back from
+  // the frame without destroying it
   bool standalone_ = false;
   TrackingHook tracking_hook_;
-  // shown without a superitem, lent by its owner
-  // the frame of the popup while shown (W3b)
-  gfx::Rect superbounds_ = {0, 0, 0, 0};
   // the supermenu on the screen while shown
+  gfx::Rect superbounds_ = {0, 0, 0, 0};
   Menu* super_ = nullptr;
   MenuItem* superitem_ = nullptr;
-  gfx::Rect pad_{};
-  // left, top, right, bottom margins (not a rectangle)
+  // the margins around each item's content (set_item_margins())
+  gfx::Insets pad_{};
   float ascent_ = -1.0F;
   float descent_ = -1.0F;
   float font_height_ = -1.0F;
   MenuLayout layout_;
   float max_content_width_ = 0.0F;
-  gfx::Size preferred_ = {layout::size_unset, layout::size_unset};
   // Haiku's size (pixels - 1)
+  gfx::Size preferred_ = {layout::size_unset, layout::size_unset};
   ResizingMode last_resizing_mode_;
   bool resize_to_fit_ = true;
   bool use_cached_menu_layout_ = false;

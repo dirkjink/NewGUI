@@ -505,6 +505,42 @@ TEST(DriverTest, GoneViewsAndWindowsAnswerWithNothing) {
   EXPECT_EQ(other_error->code, ErrorCode::invalid_argument);
 }
 
+TEST(DriverTest, AnApplicationThatCannotRunIsReported) {
+  // What is tested: A driver for an application whose signature is no
+  // application MIME type: its Application::init_check() fails, and its
+  // run() would return at once.
+  // Success criteria: The driver's init_check() is the application's error
+  // (invalid_argument, naming the signature), and so are wait_for_idle()
+  // and advance(); the driver has no windows.
+  // Why it matters: A start that failed is reported where it happened. A
+  // test would otherwise go on with an application that does not run and
+  // fail later, at a wait or a query, with a report that names another
+  // cause.
+  //
+  // Given
+  const TestEnvironment environment;
+  Application app("no signature");
+  ASSERT_FALSE(app.init_check().has_value());
+
+  // When
+  Driver driver(app);
+  const auto check = driver.init_check();
+  const auto idle = driver.wait_for_idle(10ms);
+  const auto advanced = driver.advance(10ms);
+  const std::vector<WindowRef> windows = driver.windows();
+
+  // Then
+  ASSERT_FALSE(check.has_value());
+  EXPECT_EQ(check.error().code, ErrorCode::invalid_argument);
+  EXPECT_NE(check.error().message.find("no signature"), std::string::npos)
+      << check.error().message;
+  ASSERT_FALSE(idle.has_value());
+  EXPECT_EQ(idle.error().message, check.error().message);
+  ASSERT_FALSE(advanced.has_value());
+  EXPECT_EQ(advanced.error().message, check.error().message);
+  EXPECT_TRUE(windows.empty());
+}
+
 TEST(DriverTest, QueriesOfNothingAnswerWithNothing) {
   // What is tested: A ViewRef and a WindowRef that refer to nothing, and
   // a driver of an application with another platform: its waits, window

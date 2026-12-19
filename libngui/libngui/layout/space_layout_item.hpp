@@ -105,12 +105,15 @@ class LIBNGUI_EXPORT SpaceLayoutItem : public LayoutItem {
 
  private:
   gfx::Rect frame_ = {0, 0, 0, 0};
-  // given to the constructor
+
+  // The next four: as given to the constructor.
   gfx::Size min_size_;
   gfx::Size max_size_;
   gfx::Size preferred_size_;
   layout::Alignment alignment_;
-  // the explicit ones over them, unset parts from them
+
+  // The next four: the explicit ones, which go before those of the
+  // constructor; their unset parts are taken from those.
   gfx::Size explicit_min_size_ = unset_size;
   gfx::Size explicit_max_size_ = unset_size;
   gfx::Size explicit_preferred_size_ = unset_size;

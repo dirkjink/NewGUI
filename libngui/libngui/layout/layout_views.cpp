@@ -49,8 +49,6 @@ GroupLayout* GroupView::group_layout() const {
   return dynamic_cast<GroupLayout*>(get_layout());
 }
 
-// #pragma mark - GridView
-
 GridView::GridView(float horizontal_spacing, float vertical_spacing)
     : GridView("", horizontal_spacing, vertical_spacing) {}
 
@@ -74,8 +72,6 @@ layout::Layout* GridView::set_layout(std::unique_ptr<layout::Layout> layout) {
 GridLayout* GridView::grid_layout() const {
   return dynamic_cast<GridLayout*>(get_layout());
 }
-
-// #pragma mark - CardView
 
 CardView::CardView(std::string_view name) : View(name, ViewFlags()) {
   set_view_color(look::ColorRole::panel_background);

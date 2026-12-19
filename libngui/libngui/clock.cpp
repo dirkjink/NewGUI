@@ -19,7 +19,8 @@ namespace ngui {
 
 namespace {
 
-std::atomic<Clock*>& default_text_system() {
+// The clock set_default() set; nullptr for the system clock.
+std::atomic<Clock*>& default_clock() {
   static std::atomic<Clock*> value = nullptr;
   return value;
 }
@@ -35,9 +36,8 @@ constexpr Clock::Time latest = std::chrono::duration_cast<Clock::Time>(
 // defect analysis of 2026-12-19).
 template <typename Timers>
 typename Timers::node_type take(Timers& timers, Clock::TimerId id) {
-  const auto found = std::find_if(
-      timers.begin(), timers.end(),
-      [id](const auto& entry) { return entry.second.first == id; });
+  const auto found = std::ranges::find_if(
+      timers, [id](const auto& entry) { return entry.second.first == id; });
   if (found == timers.end()) {
     return {};
   }
@@ -47,11 +47,11 @@ typename Timers::node_type take(Timers& timers, Clock::TimerId id) {
 }  // namespace
 
 Clock& Clock::get_default() {
-  Clock* clock = default_text_system().load();
+  Clock* clock = default_clock().load();
   return clock != nullptr ? *clock : SystemClock::instance();
 }
 
-void Clock::set_default(Clock* clock) { default_text_system().store(clock); }
+void Clock::set_default(Clock* clock) { default_clock().store(clock); }
 
 SystemClock::SystemClock() : thread_([this] { run(); }) {}
 

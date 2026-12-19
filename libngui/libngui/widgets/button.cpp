@@ -5,8 +5,9 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/Button.cpp (commit b1d497bb69).
- * NewGUI (see Button.h): the mouse is followed asynchronously; no pause
- * before invoking; no icons, archiving or scripting. Sizes are pixel
+ * NewGUI: the mouse is followed asynchronously; no pause before invoking;
+ * no archiving. The icon is Control's (set_icon()), drawn beside the label
+ * and counted in the preferred size; scripting is Control's. Sizes are pixel
  * counts: the preferred size and the minimum height of the frame
  * constructor are Haiku's plus 1. Measured with TextSystem::get_default() in
  * the view's font (View::set_font(); the plain role without one); the
@@ -52,16 +53,15 @@
 
 namespace ngui::widgets {
 
-namespace {
-
-enum {
-  flag_default = 0x01,
-  flag_flat = 0x02,
-  flag_inside = 0x04,
-  flag_was_pressed = 0x08,
+// Haiku's fFlags bits, kept as one word in flags_.
+enum class Button::Flag : std::uint32_t {
+  is_default = 1U << 0,
+  flat = 1U << 1,
+  // the mouse is over the button
+  inside = 1U << 2,
+  // a toggle button was on when it was pressed
+  was_pressed = 1U << 3,
 };
-
-}  // namespace
 
 namespace {
 
@@ -116,13 +116,13 @@ void Button::draw(look::DrawContext& context) {
 
   const look::ControlLook& look = this->look();
   look::ControlStateFlags flags = look.flags(*this);
-  if (has_flag(flag_default)) {
+  if (has_flag(Flag::is_default)) {
     flags |= look::ControlState::default_button;
   }
-  if (has_flag(flag_flat) && !is_tracking()) {
+  if (has_flag(Flag::flat) && !is_tracking()) {
     flags |= look::ControlState::flat;
   }
-  if (has_flag(flag_inside)) {
+  if (has_flag(Flag::inside)) {
     flags |= look::ControlState::hover;
   }
 
@@ -160,7 +160,7 @@ void Button::mouse_down(gfx::Point where) {
 
   if (toggle_behavior) {
     const bool was_pressed = value() == control_on;
-    set_flag(flag_was_pressed, was_pressed);
+    set_flag(Flag::was_pressed, was_pressed);
     set_value(was_pressed ? control_off : control_on);
     invalidate();
   } else {
@@ -224,11 +224,11 @@ void Button::make_default(bool flag) {
   }
 
   if (flag) {
-    if (has_flag(flag_default) && old_default == this) {
+    if (has_flag(Flag::is_default) && old_default == this) {
       return;
     }
 
-    if (set_flag(flag_default, true)) {
+    if (set_flag(Flag::is_default, true)) {
       if (flags().has(ViewFlag::supports_layout)) {
         invalidate_layout();
       } else {
@@ -241,7 +241,7 @@ void Button::make_default(bool flag) {
       window->set_default_button(this);
     }
   } else {
-    if (!set_flag(flag_default, false)) {
+    if (!set_flag(Flag::is_default, false)) {
       return;
     }
 
@@ -260,12 +260,12 @@ void Button::make_default(bool flag) {
 
 void Button::set_label(std::string_view label) { Control::set_label(label); }
 
-bool Button::is_default() const { return has_flag(flag_default); }
+bool Button::is_default() const { return has_flag(Flag::is_default); }
 
-bool Button::is_flat() const { return has_flag(flag_flat); }
+bool Button::is_flat() const { return has_flag(Flag::flat); }
 
 void Button::set_flat(bool flat) {
-  if (set_flag(flag_flat, flat)) {
+  if (set_flag(Flag::flat, flat)) {
     invalidate();
   }
 }
@@ -290,7 +290,7 @@ void Button::mouse_moved(gfx::Point where, MouseTransit transit,
                          const Message* /* dragged*/) {
   const bool inside =
       (transit != MouseTransit::exited) && bounds().contains(where);
-  if (set_flag(flag_inside, inside)) {
+  if (set_flag(Flag::inside, inside)) {
     invalidate();
   }
 
@@ -299,7 +299,7 @@ void Button::mouse_moved(gfx::Point where, MouseTransit transit,
   }
 
   if (behavior_ == Behavior::toggle) {
-    const bool pressed = inside ^ has_flag(flag_was_pressed);
+    const bool pressed = inside ^ has_flag(Flag::was_pressed);
     set_value(pressed ? control_on : control_off);
   } else {
     if ((value() == control_on) != inside) {
@@ -315,11 +315,11 @@ void Button::mouse_up(gfx::Point where) {
 
   if (bounds().contains(where)) {
     if (behavior_ == Behavior::toggle) {
-      set_value(has_flag(flag_was_pressed) ? control_off : control_on);
+      set_value(has_flag(Flag::was_pressed) ? control_off : control_on);
     }
 
     (void)invoke();
-  } else if (has_flag(flag_flat)) {
+  } else if (has_flag(Flag::flat)) {
     invalidate();
   }
 
@@ -470,25 +470,23 @@ gfx::Rect Button::pop_up_rect() const {
   return rect;
 }
 
-inline bool Button::has_flag(std::uint32_t flag) const {
-  return (flags_ & flag) != 0;
+inline bool Button::has_flag(Flag flag) const {
+  return (flags_ & std::to_underlying(flag)) != 0;
 }
 
-inline bool Button::set_flag(std::uint32_t flag, bool set) {
-  if (((flags_ & flag) != 0) == set) {
+inline bool Button::set_flag(Flag flag, bool set) {
+  if (has_flag(flag) == set) {
     return false;
   }
 
   if (set) {
-    flags_ |= flag;
+    flags_ |= std::to_underlying(flag);
   } else {
-    flags_ &= ~flag;
+    flags_ &= ~std::to_underlying(flag);
   }
 
   return true;
 }
-
-// #pragma mark - accessibility
 
 void Button::get_accessible_info(accessibility::AccessibleInfo* info) const {
   Control::get_accessible_info(info);

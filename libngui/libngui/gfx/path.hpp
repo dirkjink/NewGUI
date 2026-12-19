@@ -12,6 +12,7 @@
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 
+#include <cstddef>
 #include <cstdint>
 #include <span>
 #include <vector>
@@ -127,8 +128,8 @@ class LIBNGUI_EXPORT Path {
   /// \param point_count The number of points that come with \a verbs.
   /// \return true if every verb is known, the first (if any) is PathVerb::move
   /// and the verbs need exactly \a point_count points; false otherwise.
-  static bool is_valid_sequence(std::span<const PathVerb> verbs,
-                                std::size_t point_count);
+  [[nodiscard]] static bool is_valid_sequence(std::span<const PathVerb> verbs,
+                                              std::size_t point_count);
 
  private:
   void ensure_contour();
@@ -137,8 +138,8 @@ class LIBNGUI_EXPORT Path {
   std::vector<Point> points_;
   FillRule rule_ = FillRule::non_zero;
   Point contour_start_ = {0, 0};
-  bool open_ = false;
   // a contour is open (Move, not yet closed)
+  bool open_ = false;
 };
 
 }  // namespace ngui::gfx

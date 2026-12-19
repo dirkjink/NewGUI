@@ -12,6 +12,8 @@
 #include <libngui/export.hpp>
 #include <libngui/widgets/control.hpp>
 
+#include <cstdint>
+#include <expected>
 #include <memory>
 #include <string_view>
 
@@ -24,7 +26,7 @@ namespace ngui::widgets {
 /// Differences to Haiku: the mouse is always followed asynchronously; it is
 /// centered vertically in a layout (Haiku: vertically unset, which moves it
 /// above its cell when the cell is higher); the special cases of GroupBox come
-/// with GroupBox (W1). Sizes are pixel counts, one more than Haiku's.
+/// with GroupBox. Sizes are pixel counts, one more than Haiku's.
 class LIBNGUI_EXPORT RadioButton : public Control {
  public:
   /// A radio button at \a frame, at least as high as it needs.

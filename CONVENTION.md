@@ -236,7 +236,7 @@ by their IDs.
 | Topic | NewGUI | Why |
 | --- | --- | --- |
 | C++ standard ([CODE-1](https://dirkjink.github.io/cmake-canonical/spec/code/#code-1)) | **C++23** (`cxx_std_23`, `PUBLIC`), without modules | `std::expected` is the error type of the API (N2.2) |
-| Compilers ([TOOL-2](https://dirkjink.github.io/cmake-canonical/spec/toolset/#tool-2), [TOOL-5](https://dirkjink.github.io/cmake-canonical/spec/toolset/#tool-5)) | GCC 13 or newer, Clang 19 or newer, MSVC 2022 (17.x), on macOS Xcode's Clang (16 or newer) | Windows and macOS are platforms of NewGUI. Clang 17 and 18 get no `std::expected` from the GNU standard library (they report `__cpp_concepts` as `201907L`, the library requires `202002L`); before LLVM 20 libc++ has no `std::from_chars` for floating-point numbers and no `std::atomic<std::shared_ptr>` |
+| Compilers ([TOOL-2](https://dirkjink.github.io/cmake-canonical/spec/toolset/#tool-2), [TOOL-5](https://dirkjink.github.io/cmake-canonical/spec/toolset/#tool-5)) | GCC 13 or newer, Clang 19 or newer, MSVC 2022 (17.x), on macOS Xcode's Clang (16 or newer) | Windows and macOS are platforms of NewGUI. Clang 17 and 18 get no `std::expected` from the GNU standard library (they report `__cpp_concepts` as `201907L`, the library requires `202002L`); before LLVM 20 libc++ has no `std::from_chars` for floating-point numbers and no `std::atomic<std::shared_ptr>` (the code that follows from the two is marked `Workaround (libc++`, ADR-148) |
 | Formatting ([CODE-12](https://dirkjink.github.io/cmake-canonical/spec/code/#code-12)) | also the Objective-C++ sources of the macOS platform (`.mm`); `.in` templates are not formatted | clang-format formats Objective-C++ with the same rules; it breaks CMake's `@VAR@` placeholders |
 | Include order ([CODE-10](https://dirkjink.github.io/cmake-canonical/spec/code/#code-10), [CODE-38](https://dirkjink.github.io/cmake-canonical/spec/code/#code-38)) | the list of `.clang-format` knows NewGUI's dependencies: third-party headers without a directory of their own (`<png.h>`, `<lunasvg.h>`, `<hb.h>`, …) and Skia's `"include/…"` count as third-party, X11 and the macOS frameworks as system headers; `<winsock2.h>` and `<windows.h>` sort first among the system headers; the package's test helpers in quotes (`"support/…"`) belong to the package | ADR-143: Xlib defines `Bool`, `Status` and `None` as macros and so comes last; `<afunix.h>` needs `<winsock2.h>`, `<ole2.h>` and `<shellapi.h>` need `<windows.h>` |
 | Releases ([REL-1](https://dirkjink.github.io/cmake-canonical/spec/release/#rel-1)) | [docs/RELEASE.md](docs/RELEASE.md), the template's procedure without submodules | NewGUI has none |
@@ -246,6 +246,8 @@ by their IDs.
 | `modernize-use-std-print` ([QA-3](https://dirkjink.github.io/cmake-canonical/spec/quality/#qa-3)) | off | `std::print` needs `<print>`, which the libstdc++ of GCC 13, the oldest compiler above, does not have |
 | Platform macro names | no name in a public header is a macro of `<windows.h>` (without `WIN32_LEAN_AND_MEAN` and `NOMINMAX`) or of Xlib; `std::min`, `std::max` and `max()` members are put in parentheses there: `(std::max)(a, b)` | ADR-129; the target `ngui_platform_macro_check` (`libngui/tests/platform_macros/`) compiles every public header after these headers. Xlib's types `Window` and `Cursor` have the names of `ngui::Window` and `ngui::Cursor`; the API reference page "NewGUI and the platform's headers" says how to write them |
 | Programs | namespace `<package>_app` (`ngui_hey_app`); `main()` only calls `<package>_app::run()` | [CODE-19](https://dirkjink.github.io/cmake-canonical/spec/code/#code-19) asks for the namespace; `run()` keeps `main()` free of logic |
+| Threads ([CODE-29](https://dirkjink.github.io/cmake-canonical/spec/code/#code-29)) | `std::thread`, not `std::jthread` | ADR-148: before LLVM 20, libc++ has `std::jthread` only with `-fexperimental-library`, and Xcode 16 brings such a libc++; looper threads are detached by design (ADR-019), the two joined workers join in their owner's destructor |
+| clang-tidy over the workspace ([QA-4](https://dirkjink.github.io/cmake-canonical/spec/quality/#qa-4)) | the job "Preset tidy" lints what a Linux build compiles; sources only Windows or macOS compile are outside it | ADR-148: they are covered by the warnings-as-errors builds of their platforms and by clang-format; a lint job per platform is not added while the Linux one takes over an hour |
 | Indices ([CODE-27](https://dirkjink.github.io/cmake-canonical/spec/code/#code-27)) | item indices are `std::int32_t`, with -1 for "none" or "the end" as each function documents; `std::optional` only where -1 is a legal value; byte offsets into text are `std::size_t` | ADR-139: about 250 parameters of the ported classes keep Haiku's index arithmetic |
 
 ### N2. API rules
@@ -281,7 +283,7 @@ later. They apply to all code, ported code included.
    to the looper's own thread or to the time before `run()`. Haiku's
    `new BLooper`, `delete this` in `Quit()` and `LockLooper()` from other
    threads do not exist.
-   **The application belongs to `main`** (G4):
+   **The application belongs to `main`** (ADR-020):
    `MyApp app(signature, argc, argv); return app.run();`. `run()` blocks the
    main thread with the application's loop. There is no global pointer like
    Haiku's `be_app`; other threads reach the application through
@@ -509,4 +511,23 @@ checked in.
   every function with `\param` and `\return`; Doxygen fails on an
   undocumented one or a missing tag ([CODE-36](https://dirkjink.github.io/cmake-canonical/spec/code/#code-36)). Namespaces and the
   main page are in `libngui/docs/*.dox`.
+- **Comments (ADR-148):**
+  - Thread and ownership statements use the terms of the API reference
+    pages "Threads" and "Ownership and lifetime" (`libngui/docs/libngui.dox`):
+    thread-safe, from any thread, on the looper's (window's) thread, on the
+    main thread, taken over, owned by. A class of a looper states its rule
+    once in the class block and names the exceptions.
+  - A reference whose target matters is a `\ref`, which the documentation
+    build checks; other names are written qualified
+    (`ControlState::disabled`). A comment names a symbol, not a file, and
+    cites an ADR or a rule ID; an analysis of `docs/assessment/` only with
+    its date. Public documentation describes the API as it is, differences
+    from Haiku as such (N2.8), not its own history.
+  - `Workaround (<tool or library, version>):` marks code that exists for a
+    defect or gap elsewhere and says when it can go; `Invariant:` marks a
+    rule across functions that no type states (a lock order, what a lock
+    guards). `NewGUI:` and `Haiku:` mark a difference from Haiku and what
+    the original does.
+  - A member comment stands above its member. No section banners, no
+    commented-out code. A `TODO` names an issue: `TODO(#123): next action`.
 

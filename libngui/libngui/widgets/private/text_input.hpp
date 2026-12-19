@@ -10,6 +10,7 @@
 
 #include <libngui/widgets/text_view.hpp>
 
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -45,7 +46,7 @@ class TextInput : public widgets::TextView {
   void delete_text(std::int32_t from_offset, std::int32_t to_offset) override;
 
  private:
-  widgets::TextField* text_control();
+  [[nodiscard]] widgets::TextField* text_control();
 
   std::optional<std::string> previous_text_;
   bool in_mouse_down_ = false;

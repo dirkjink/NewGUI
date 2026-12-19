@@ -12,7 +12,7 @@
  * Changes to the original, each marked with "NewGUI:" in the code:
  * - Labels on the Tracker desktop (glow, outline) are left out, and with
  *   them the mutable members (specification 18.3, L4).
- * - Flags(BControl*) comes with the controls (module W2, L8).
+ * - Flags(BControl*) comes with the controls (L8).
  * - B_OP_INVERT for the pressed button is replaced by a darkened, half
  *   transparent rectangle (specification 16).
  * - be_plain_font is the plain font of the TextSystem, and ui_color() without
@@ -25,6 +25,8 @@
 #include <libngui/compat/private/interface_defs.hpp>
 #include <libngui/compat/private/rect.hpp>
 #include <libngui/text/text_system.hpp>
+
+#include <cstdint>
 
 namespace ngui::compat {
 
@@ -387,10 +389,10 @@ class BeControlLook : public ControlLook {
                                          const RgbColor& knob_light,
                                          layout::Orientation orientation);
 
-  const text::TextSystem& text_;
   // NewGUI: for be_plain_font.
-  const look::Palette& palette_;
+  const text::TextSystem& text_;
   // NewGUI: for ui_color() without a view.
+  const look::Palette& palette_;
 };
 
 }  // namespace ngui::compat

@@ -5,8 +5,7 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/MenuItem.cpp and SeparatorItem.cpp
- * (commit b1d497bb69), without archiving and BeOS compatibility. NewGUI
- * (see MenuItem.h):
+ * (commit b1d497bb69), without archiving and BeOS compatibility. NewGUI:
  * - bounds_ is Haiku's inclusive rectangle; frame() gives it half-open.
  * - Drawing goes to the DrawContext; the colors Haiku set as the menu's low
  *   and high color are low_color() and high_color().
@@ -31,6 +30,7 @@
 #include <libngui/compat/private/rect.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
+#include <libngui/gfx/insets.hpp>
 #include <libngui/gfx/paint.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
@@ -288,9 +288,7 @@ Menu* MenuItem::menu() const { return super_; }
 gfx::Rect MenuItem::frame() const { return from_rect(inclusive(bounds_)); }
 
 void MenuItem::get_content_size(float* width, float* height) {
-  // TODO: Get rid of this. Menu should handle this
-  // automatically. Maybe it's not even needed, since our
-  // Haiku's BFont::Height() caches the value locally
+  // the menu's font metrics, which the sizes below use
   super_->cache_font_info();
 
   // in the menu's font (View::set_font())
@@ -323,13 +321,13 @@ void MenuItem::draw_content(look::DrawContext& context) {
   float label_height = 0.0F;
   get_content_size(&label_width, &label_height);
 
-  const gfx::Rect& padding = super_->pad_;
+  const gfx::Insets& padding = super_->pad_;
   const float max_content_width = super_->max_content_width();
   // NewGUI: Haiku's Frame().width() is the pixel count - 1
   const float frame_width =
       max_content_width > 0
           ? max_content_width
-          : super_->frame().width() - 1 - padding.x0 - padding.x1;
+          : super_->frame().width() - 1 - padding.left - padding.right;
 
   const gfx::Color high = high_color(context);
   const text::TextSystem& text = context.text;
@@ -396,9 +394,9 @@ void MenuItem::highlight(bool /* highlight*/) { super_->invalidate(); }
 bool MenuItem::is_selected() const { return selected_; }
 
 gfx::Point MenuItem::content_location() const {
-  const gfx::Rect& padding = super_->pad_;
+  const gfx::Insets& padding = super_->pad_;
 
-  return {bounds_.x0 + padding.x0, bounds_.y0 + padding.y0};
+  return {bounds_.x0 + padding.left, bounds_.y0 + padding.top};
 }
 
 gfx::Color MenuItem::low_color(const look::DrawContext& context) const {
@@ -452,8 +450,6 @@ std::expected<void, Error> MenuItem::invoke(const Message* message) {
 
   return Invoker::invoke(&clone);
 }
-
-// #pragma mark - private
 
 void MenuItem::install(Window* window) {
   if (submenu_ != nullptr) {
@@ -610,8 +606,7 @@ void MenuItem::draw_shortcut_symbol(look::DrawContext& context, bool submenus) {
   where.y += (bounds.height() - 11) / 2 - 1;
   where.x -= 4;
 
-  // TODO: It would be nice to draw these taking into account the text (low)
-  // color.
+  // The symbols are images and do not follow the text color (as in Haiku).
   // NewGUI: the symbols of the keys that are Command and Control (Alt and
   // Ctrl as in Haiku's default keymap, Application::set_command_key()).
   compat::CompatView view(context);
@@ -651,8 +646,6 @@ void MenuItem::draw_submenu_symbol(look::DrawContext& context) {
   super_->look().draw_arrow_shape(context, frame, high_color(context),
                                   look::ArrowDirection::right, {}, mark_tint);
 }
-
-// #pragma mark - SeparatorItem
 
 SeparatorItem::SeparatorItem() : MenuItem("", nullptr) {
   MenuItem::set_enabled(false);

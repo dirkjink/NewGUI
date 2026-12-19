@@ -19,13 +19,10 @@
 
 namespace ngui::layout::details {
 
-// constructor
 LayoutInfo::LayoutInfo() = default;
 
-// destructor
 LayoutInfo::~LayoutInfo() = default;
 
-// element_range_size
 float LayoutInfo::element_range_size(std::int32_t position,
                                      std::int32_t length) {
   if (length == 1) {
@@ -37,15 +34,9 @@ float LayoutInfo::element_range_size(std::int32_t position,
          element_location(position);
 }
 
-// #pragma mark -
-
-// constructor
 Layouter::Layouter() = default;
 
-// destructor
 Layouter::~Layouter() = default;
-
-// #pragma mark -
 
 std::int32_t layouter_size(float size, std::int32_t not_a_number) {
   if (std::isnan(size)) {

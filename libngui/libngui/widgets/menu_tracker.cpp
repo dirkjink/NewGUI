@@ -7,7 +7,7 @@
  * Ported from Haiku: src/kits/interface/MenuBar.cpp (_Track(),
  * _StealFocus(), _RestoreFocus()) and Menu.cpp (_Track(),
  * _UpdateStateOpenSelect(), _UpdateNavigationArea(), _UpdateStateClose(),
- * key_down(), _SelectNextItem(), _NextItem()), commit b1d497bb69. NewGUI:
+ * KeyDown(), _SelectNextItem(), _NextItem()), commit b1d497bb69. NewGUI:
  * - One object follows the mouse for the bar and all its open menus, on
  *   the window's thread: each mouse event (in screen coordinates) is
  *   evaluated as Haiku's polling loops would evaluate it, at the level of
@@ -27,7 +27,8 @@
  *   closing (Haiku); a disabled item's trigger does nothing; triggers
  *   ignore the case of ASCII letters.
  * - next_item() also reaches the last item when none is selected.
- * - No scrolling menus (Page Up/Down) and no obscure_cursor().
+ * - Page Up and Page Down scroll a menu that has scrollers by a page
+ *   (scroll_page()); no obscure_cursor().
  * - A stand-alone pop-up menu (Haiku's BPopUpMenu::_StartTrack() and
  *   BMenu::Track()) is the root instead of a bar: outside all menus the
  *   root's rules of BMenu::_Track() apply. Released within the click time
@@ -436,8 +437,6 @@ void MenuTracker::view_detached(View* view) {
     prev_focus_ = nullptr;
   }
 }
-
-// #pragma mark - private
 
 widgets::Menu* MenuTracker::deepest_shown_menu() const {
   widgets::Menu* menu = root_;

@@ -93,7 +93,7 @@ TEST(TextControlTest, AssistiveTechnologySetsTheTextUnderTheLimits) {
   // Success criteria: The text is "Grac": the "x" dropped, the rest cut
   // to 4 bytes.
   // Why it matters: The control set its text past its text view's
-  // limits (open question Q16 of the defect analysis); assistive
+  // limits (ADR-006); assistive
   // technology types like the user.
   //
   // Given

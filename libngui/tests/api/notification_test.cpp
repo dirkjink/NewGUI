@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-// Notifications of the system (module P5): Notification and what it hands
+// Notifications of the system: Notification and what it hands
 // to the platform, on the headless platform, which keeps them and clicks
 // them as a user would.
 
@@ -67,7 +67,7 @@ TEST(NotificationTest, ANotificationKeepsWhatItIsGiven) {
   // to 1 (1.5 gives 1, -1 and NaN give 0); the copy has an icon of its
   // own; set_icon(nullptr) removes it; the invalid bitmap fails with
   // invalid_argument.
-  // Why it matters: Notification is Haiku's (module P5); what it keeps is
+  // Why it matters: Notification is Haiku's; what it keeps is
   // what the system shows.
   //
   // Given
@@ -173,7 +173,7 @@ TEST(NotificationTest, SendHandsItToThePlatform) {
   // 255; the second of kind Information with a timeout of -1 ms, no click
   // and no icon.
   // Why it matters: The platform's notifications show what send() hands
-  // on (module P5); the icon goes to the systems as plain RGBA.
+  // on; the icon goes to the systems as plain RGBA.
   //
   // Given
   const TestEnvironment environment;
@@ -240,7 +240,7 @@ TEST(NotificationTest, AClickReachesTheApplication) {
   // gives the application msg_open_mail with "mailbox" "inbox" once; the
   // click on the one without a click message fails with invalid_argument.
   // Why it matters: A progress is one notification that changes, and a
-  // click must reach the application (module P5), as Haiku's notifications
+  // click must reach the application, as Haiku's notifications
   // do.
   //
   // Given

@@ -15,6 +15,7 @@
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 
+#include <cstdint>
 #include <string>
 
 namespace ngui {
@@ -76,7 +77,7 @@ inline constexpr float use_border_insets = use_border_spacing;
 
 class LayoutItem;
 
-/// Size arithmetic of the layout engine (module G10), as Haiku's BLayoutUtils.
+/// Size arithmetic of the layout engine, as Haiku's BLayoutUtils.
 ///
 /// Sizes and distances are **pixel counts**, as the widths of gfx::Rect: a
 /// minimum width of 80 is 80 pixels. Haiku counts one less (a width of 79 is 80
@@ -89,35 +90,38 @@ class LIBNGUI_EXPORT LayoutUtils {
   /// \param a The first size, in pixels.
   /// \param b The second size, in pixels.
   /// \return The sum; size_unlimited if it reaches size_unlimited.
-  static std::int32_t add_sizes_int32(std::int32_t a, std::int32_t b);
+  [[nodiscard]] static std::int32_t add_sizes_int32(std::int32_t a,
+                                                    std::int32_t b);
   /// \a a + \a b + \a c, at most size_unlimited.
   /// \param a The first size, in pixels.
   /// \param b The second size, in pixels.
   /// \param c The third size, in pixels.
   /// \return The sum; size_unlimited if it reaches size_unlimited.
-  static std::int32_t add_sizes_int32(std::int32_t a, std::int32_t b,
-                                      std::int32_t c);
+  [[nodiscard]] static std::int32_t add_sizes_int32(std::int32_t a,
+                                                    std::int32_t b,
+                                                    std::int32_t c);
   /// \a a + \a b, at most size_unlimited.
   /// \param a The first distance, in logical pixels.
   /// \param b The second distance, in logical pixels.
   /// \return The sum; size_unlimited if it reaches size_unlimited.
-  static float add_distances(float a, float b);
+  [[nodiscard]] static float add_distances(float a, float b);
   /// \a a + \a b + \a c, at most size_unlimited.
   /// \param a The first distance, in logical pixels.
   /// \param b The second distance, in logical pixels.
   /// \param c The third distance, in logical pixels.
   /// \return The sum; size_unlimited if it reaches size_unlimited.
-  static float add_distances(float a, float b, float c);
+  [[nodiscard]] static float add_distances(float a, float b, float c);
   /// \a a - \a b, at least 0.
   /// \param a The size to subtract from, in pixels.
   /// \param b The size to subtract, in pixels.
   /// \return The difference; 0 if \a b is larger than \a a.
-  static std::int32_t subtract_sizes_int32(std::int32_t a, std::int32_t b);
+  [[nodiscard]] static std::int32_t subtract_sizes_int32(std::int32_t a,
+                                                         std::int32_t b);
   /// \a a - \a b, at least 0.
   /// \param a The distance to subtract from, in logical pixels.
   /// \param b The distance to subtract, in logical pixels.
   /// \return The difference; 0 if \a b is larger than \a a.
-  static float subtract_distances(float a, float b);
+  [[nodiscard]] static float subtract_distances(float a, float b);
   /// Raises \a max to \a min and puts \a preferred between them.
   /// \param min The minimum; stays as it is.
   /// \param max The maximum; raised to \a min if it is smaller.
@@ -135,33 +139,34 @@ class LIBNGUI_EXPORT LayoutUtils {
   /// Whether \a size is not size_unset (BSize::IsWidthSet()).
   /// \param size The extent to test.
   /// \return false if \a size is size_unset, true otherwise.
-  static bool is_set(float size);
+  [[nodiscard]] static bool is_set(float size);
   /// \a size, with its unset parts from \a layout_size.
   /// \param size The explicit size; its width or height may be size_unset.
   /// \param layout_size The size to take the unset extents from, e.g. the
   /// layout's.
   /// \return \a size with each size_unset extent replaced by that of
   /// \a layout_size.
-  static gfx::Size compose_size(gfx::Size size, gfx::Size layout_size);
+  [[nodiscard]] static gfx::Size compose_size(gfx::Size size,
+                                              gfx::Size layout_size);
   /// \a alignment, with its unset parts from \a layout_alignment.
   /// \param alignment The explicit alignment; either direction may be unset.
   /// \param layout_alignment The alignment to take the unset directions from.
   /// \return \a alignment with each unset direction replaced by that of
   /// \a layout_alignment.
-  static layout::Alignment compose_alignment(
+  [[nodiscard]] static layout::Alignment compose_alignment(
       layout::Alignment alignment, layout::Alignment layout_alignment);
   /// Alignment::relative_horizontal(): 0 left, 1 right, 0.5 center; -1 unset,
   /// -2 full width.
   /// \param alignment The alignment whose horizontal part is used.
   /// \return 0 for left, 1 for right, 0.5 for center, -1 for unset, -2 for
   /// use_full_width.
-  static float relative_horizontal(layout::Alignment alignment);
+  [[nodiscard]] static float relative_horizontal(layout::Alignment alignment);
   /// Alignment::relative_vertical(): 0 top, 1 bottom, 0.5 middle; -1 unset, -2
   /// full height.
   /// \param alignment The alignment whose vertical part is used.
   /// \return 0 for top, 1 for bottom, 0.5 for middle, -1 for unset, -2 for
   /// use_full_height.
-  static float relative_vertical(layout::Alignment alignment);
+  [[nodiscard]] static float relative_vertical(layout::Alignment alignment);
 
   /// \a frame reduced to \a max_size where it is larger and the alignment does
   /// not use the full extent, placed by \a alignment.
@@ -170,8 +175,9 @@ class LIBNGUI_EXPORT LayoutUtils {
   /// \param alignment Where in \a frame a smaller result goes; use_full_width
   /// or use_full_height keeps the whole extent of \a frame on that axis.
   /// \return The rectangle within \a frame, its offsets rounded toward zero.
-  static gfx::Rect align_in_frame(gfx::Rect frame, gfx::Size max_size,
-                                  layout::Alignment alignment);
+  [[nodiscard]] static gfx::Rect align_in_frame(gfx::Rect frame,
+                                                gfx::Size max_size,
+                                                layout::Alignment alignment);
   /// Moves and resizes \a view into \a frame by its maximum size and alignment,
   /// height for width included.
   /// \param view The view to place; must not be nullptr.
@@ -184,8 +190,8 @@ class LIBNGUI_EXPORT LayoutUtils {
   /// \param alignment Where on \a rect the result goes.
   /// \return A rectangle of \a size, offset from \a rect by the alignment, the
   /// offsets rounded toward zero.
-  static gfx::Rect align_on_rect(gfx::Rect rect, gfx::Size size,
-                                 layout::Alignment alignment);
+  [[nodiscard]] static gfx::Rect align_on_rect(gfx::Rect rect, gfx::Size size,
+                                               layout::Alignment alignment);
   /// \a spacing with the spacing constants resolved by the current look
   /// (LookRegistry, the BeOS look if none is selected) and
   /// TextSystem::get_default(), until windows have looks of their own (module
@@ -194,7 +200,7 @@ class LIBNGUI_EXPORT LayoutUtils {
   /// (use_default_spacing ...).
   /// \return The spacing in logical pixels; \a spacing itself if it is no
   /// spacing constant.
-  static float compose_spacing(float spacing);
+  [[nodiscard]] static float compose_spacing(float spacing);
   /// \a spacing with the spacing constants resolved by \a look for \a text, as
   /// Haiku's BControlLook::ComposeSpacing(); other values stay.
   /// \param spacing A spacing in logical pixels or one of the spacing constants
@@ -204,20 +210,21 @@ class LIBNGUI_EXPORT LayoutUtils {
   /// \param text The text system whose font the look measures with.
   /// \return The spacing in logical pixels; \a spacing itself if it is no
   /// spacing constant.
-  static float compose_spacing(float spacing, const look::ControlLook& look,
-                               const text::TextSystem& text);
+  [[nodiscard]] static float compose_spacing(float spacing,
+                                             const look::ControlLook& look,
+                                             const text::TextSystem& text);
 
   /// For debugging: \a view and its descendants, or its layout's items, with
   /// class, name, frame and minimum, maximum and preferred size, one level
   /// indented by four spaces further (Haiku's format).
   /// \param view The root of the dump; nullptr gives the line "<null view>".
   /// \return The dump, one line per entry, each ending in a newline.
-  static std::string get_layout_tree_dump(View* view);
+  [[nodiscard]] static std::string get_layout_tree_dump(View* view);
   /// For debugging: \a item and, for a layout, its items, as
   /// get_layout_tree_dump() of a view.
   /// \param item The root of the dump; nullptr gives the line "<null item>".
   /// \return The dump, one line per entry, each ending in a newline.
-  static std::string get_layout_tree_dump(LayoutItem* item);
+  [[nodiscard]] static std::string get_layout_tree_dump(LayoutItem* item);
 
   /// \a rect moved into the frame (0, 0, \a frame_size) as far as it fits, left
   /// and top edges first; its size stays.
@@ -226,7 +233,8 @@ class LIBNGUI_EXPORT LayoutUtils {
   /// \return \a rect moved left and up so that its right and bottom edges are
   /// inside the frame, then right and down so that its left and top edges are
   /// at least at 0.
-  static gfx::Rect move_into_frame(gfx::Rect rect, gfx::Size frame_size);
+  [[nodiscard]] static gfx::Rect move_into_frame(gfx::Rect rect,
+                                                 gfx::Size frame_size);
 };
 
 }  // namespace ngui::layout

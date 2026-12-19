@@ -19,6 +19,7 @@
 #include <cstdint>
 #include <expected>
 #include <memory>
+#include <optional>
 #include <string_view>
 
 namespace ngui::widgets {
@@ -234,7 +235,8 @@ class LIBNGUI_EXPORT ScrollBar : public View {
   /// decrement.
   /// \param info Receives the description.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
-  /// Increment and Decrement by the small step.
+  /// AccessibleAction::increment and AccessibleAction::decrement by the small
+  /// step.
   /// \param action The action asked for.
   /// \param data What other actions need; passed on to View's.
   /// \return Nothing for increment and decrement; View's result for others.

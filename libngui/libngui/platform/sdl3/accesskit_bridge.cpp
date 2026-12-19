@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-// The bridge to AccessKit (toolkit scope 11.3): a window's accessibility
+// The bridge to AccessKit: a window's accessibility
 // tree as AccessKit's tree updates, AccessKit's action requests as
 // accessible_action for the window. Modeled on AccessKit's SDL example
 // (accesskit-c, examples/sdl/hello_world.c):
@@ -439,8 +439,6 @@ std::optional<Message> action_message(const accesskit_action_request& request) {
   }
   return message;
 }
-
-// #pragma mark - AccessKitBridge
 
 AccessKitBridge::AccessKitBridge(Messenger target, std::string title)
     : target_(std::move(target)), title_(std::move(title)) {

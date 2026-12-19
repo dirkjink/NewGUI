@@ -25,7 +25,7 @@ TEST(DragDataTest, PathsBecomeFileUrisAndComeBack) {
   // a Windows path gets "file:///C:/" with forward slashes; paths_of()
   // gives each path back, the Windows one with forward slashes.
   // Why it matters: Files dragged to other applications travel as a
-  // text/uri-list (module P4); a byte encoded wrongly names another file
+  // text/uri-list; a byte encoded wrongly names another file
   // on the other side.
   //
   // Given

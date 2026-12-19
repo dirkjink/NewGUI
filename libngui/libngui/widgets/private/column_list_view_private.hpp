@@ -22,7 +22,7 @@ namespace ngui::widgets::details {
 // off the titles, hides it; a secondary click opens the menu of columns.
 class ColumnTitleView : public View {
  public:
-  ColumnTitleView(widgets::ColumnListView* master);
+  explicit ColumnTitleView(widgets::ColumnListView* master);
 
   void draw(look::DrawContext& context) override;
   void mouse_down(gfx::Point where) override;
@@ -60,7 +60,7 @@ class ColumnTitleView : public View {
 // The rows of a ColumnListView, the target of its scroll bars.
 class ColumnRowView : public View {
  public:
-  ColumnRowView(widgets::ColumnListView* master);
+  explicit ColumnRowView(widgets::ColumnListView* master);
 
   void draw(look::DrawContext& context) override;
   void mouse_down(gfx::Point where) override;
@@ -77,7 +77,7 @@ class ColumnRowView : public View {
 
  private:
   [[nodiscard]] bool highlighted() const;
-  static look::ControlStateFlags row_state(
+  [[nodiscard]] static look::ControlStateFlags row_state(
       const std::vector<widgets::ColumnListView::VisibleRow>& rows,
       std::vector<widgets::ColumnListView::VisibleRow>::const_iterator shown,
       bool highlighted);
@@ -107,8 +107,8 @@ class ColumnRowView : public View {
 };
 
 // The baseline of a line of a font of \a height centered vertically in rect.
-float column_text_baseline(const gfx::Rect& rect,
-                           const text::FontHeight& height);
+[[nodiscard]] float column_text_baseline(const gfx::Rect& rect,
+                                         const text::FontHeight& height);
 
 // The horizontal scroll bar: scrolls the titles along with the rows.
 class ColumnScrollBar : public widgets::ScrollBar {

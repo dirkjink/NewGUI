@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-// Drag & drop with other programs on Windows (module P4): the OLE objects
+// Drag & drop with other programs on Windows: the OLE objects
 // of the SDL platform, driven directly (a real drag needs a user's mouse).
 
 #include <libngui/platform/sdl3/private/ole_drag_drop.hpp>
@@ -101,7 +101,7 @@ TEST(OleDragDropTest, DragsOfferTheirDataInWindowsFormats) {
   // PNG's bytes; read back, the items are text/plain "héllo", the
   // text/uri-list with file:///C:/x%20y.txt and image/png.
   // Why it matters: Other programs on Windows read text, files and images
-  // in their clipboard formats (module P4); what NewGUI drags must arrive
+  // in their clipboard formats; what NewGUI drags must arrive
   // in the formats they know, and what they drag in must come back as
   // MIME data.
   //
@@ -176,7 +176,7 @@ TEST(OleDragDropTest, TheDropTargetReportsDropsWithTheirData) {
   // msg_drop_complete and no data.
   // Why it matters: Windows hands drops to the window's IDropTarget; the
   // window's views must get the drag's position and all its data by MIME
-  // type, as from SDL on the other systems (module P4).
+  // type, as from SDL on the other systems.
   //
   // Given
   const ScopedOle ole;

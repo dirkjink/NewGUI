@@ -326,8 +326,10 @@ target_sources(libngui
         libngui/look/haiku/haiku_decorator.cpp
         libngui/look/haiku/haiku_look.cpp
         libngui/platform/cpu_presenter.cpp
+        libngui/platform/extension/platform.cpp
         libngui/platform/headless_platform.cpp
         libngui/platform/platform_registry.cpp
+        libngui/remote/recorder.cpp
         libngui/remote/recording.cpp
         libngui/remote/details/hey.cpp
         libngui/remote/local_socket.cpp
@@ -700,7 +702,7 @@ if(LIBNGUI_WITH_BLEND2D)
 endif()
 
 # --- Text subsystem -----------------------------------------------------------------
-# The text subsystem (modules X1 to X5), its own library: HarfBuzz, SheenBidi,
+# The text subsystem, its own library: HarfBuzz, SheenBidi,
 # libunibreak, and the bundled fonts embedded as generated sources
 # (data/fonts/).
 if(LIBNGUI_WITH_TEXT)
@@ -761,7 +763,7 @@ if(LIBNGUI_WITH_TEXT)
 endif()
 
 # --- Vector icons -------------------------------------------------------------------
-# Vector icons (module W7): lunasvg draws SVG into bitmaps, its own library:
+# Vector icons: lunasvg draws SVG into bitmaps, its own library:
 # lunasvg headers appear in its sources only.
 if(LIBNGUI_WITH_SVG)
     find_package(lunasvg CONFIG REQUIRED)
@@ -778,7 +780,7 @@ if(LIBNGUI_WITH_SVG)
 endif()
 
 # --- SDL3 platform ------------------------------------------------------------------
-# The SDL3 platform (module P2), its own library: SDL headers appear in its
+# The SDL3 platform, its own library: SDL headers appear in its
 # sources only. libngui_sdl3_exposed is the platform as compiled, beside a
 # static SDL whose functions anyone linked with it can call; NewGUI's tests
 # of the platform use it. Applications get ngui::sdl3 (below).
@@ -798,9 +800,9 @@ if(LIBNGUI_WITH_SDL3)
             ngui::ngui
         PRIVATE
             SDL3::SDL3)
-    # Drag & drop with other programs on Windows (module P4; OLE) and the
-    # system's notifications there (module P5; Shell_NotifyIcon), its accent
-    # color (module G6; the registry) and the windows' Z order
+    # Drag & drop with other programs on Windows (OLE) and the
+    # system's notifications there (Shell_NotifyIcon), its accent
+    # color (the registry) and the windows' Z order
     # (BWindow::SendBehind(); SetWindowPos).
     if(WIN32)
         target_sources(libngui_sdl3_exposed PRIVATE libngui/platform/sdl3/ole_drag_drop.cpp
@@ -841,8 +843,8 @@ if(LIBNGUI_WITH_SDL3)
             target_compile_definitions(libngui_sdl3_exposed PRIVATE LIBNGUI_WITH_X11_INPUT_SHAPE=1)
         endif()
     endif()
-    # The desktop's notifications on Linux (module P5) and its accent color
-    # (module G6, through the portal): D-Bus's headers only, the system's
+    # The desktop's notifications on Linux and its accent color
+    # (through the portal): D-Bus's headers only, the system's
     # libdbus comes with dlopen() as SDL loads it.
     if(UNIX AND NOT APPLE)
         find_package(DBus1 CONFIG QUIET)
@@ -855,9 +857,9 @@ if(LIBNGUI_WITH_SDL3)
             target_link_libraries(libngui_sdl3_exposed PRIVATE ${CMAKE_DL_LIBS})
         endif()
     endif()
-    # The application's menu bar (module P3), drag & drop with other
-    # programs (module P4), the notifications (module P5), the accent color
-    # (module G6), the windows' order (BWindow::SendBehind()) and where
+    # The application's menu bar, drag & drop with other programs, the
+    # notifications, the accent color, the windows' order
+    # (Window::send_behind()) and where
     # transparent windows take the mouse (18.16) and the materials behind
     # them (18.20) on macOS; Objective-C++.
     if(APPLE)
@@ -870,7 +872,7 @@ if(LIBNGUI_WITH_SDL3)
         target_link_libraries(libngui_sdl3_exposed PRIVATE "-framework AppKit"
             "-framework UniformTypeIdentifiers" "-framework UserNotifications")
     endif()
-    # Screen readers through AccessKit (toolkit scope 11.3; vcpkg feature
+    # Screen readers through AccessKit (vcpkg feature
     # accessibility, overlay port vcpkg-ports/accesskit-c).
     if(LIBNGUI_WITH_ACCESSKIT)
         find_package(unofficial-accesskit-c CONFIG REQUIRED)
@@ -880,7 +882,7 @@ if(LIBNGUI_WITH_SDL3)
     endif()
     ngui_configure_target(libngui_sdl3_exposed)
 
-    # ngui::sdl3 hides SDL from the application (ADR-072): the platform and
+    # ngui::sdl3 hides SDL from the application (ADR-120): the platform and
     # the parts of the static SDL it needs become one object in which SDL's
     # symbols are local (cmake/NguiHideSdl.cmake). Calling SDL from the
     # application then does not link. Needs a static SDL and ld -r with
@@ -1144,8 +1146,8 @@ if(LIBNGUI_WITH_SDL3)
                 PRIVATE LIBNGUI_WITH_ACCESSKIT=1)
         endif()
     endif()
-    # Drag & drop (module P4), notifications (module P5) and the accent color
-    # (module G6) on Windows.
+    # Drag & drop, notifications and the accent color
+    # on Windows.
     if(WIN32)
         foreach(test IN ITEMS ole_drag_drop win_notifications win_accent)
             libngui_add_unit_test(libngui/platform/sdl3/${test}.test.cpp
@@ -1180,7 +1182,7 @@ if(LIBNGUI_WITH_SDL3)
                     PRIVATE LIBNGUI_WITH_WAYLAND_INPUT_SHAPE=1)
             endif()
         endif()
-        # The desktop's accent color through its portal (module G6) and
+        # The desktop's accent color through its portal and
         # AccessKit's adapter on the accessibility bus: the tests need a
         # session bus (dbus-run-session in the CI) and are skipped without one.
         if(TARGET dbus-1)
@@ -1216,15 +1218,29 @@ endif()
 #   fuzz/corpus/<target>/ (static configurations only, as unit tests);
 # - with LIBNGUI_FUZZING (Clang, preset "fuzz"): a libFuzzer executable,
 #   run by the nightly Fuzz workflow.
+# The scaffold is the same for every target, so it is compiled once, as the
+# object library libngui_fuzz_scaffold, and linked into each of them. An
+# object library, not an archive: its objects hold main() and the entry
+# point, which the linker must not leave out.
+if(LIBNGUI_FUZZING OR libngui_unit_tests)
+    add_library(libngui_fuzz_scaffold OBJECT fuzz/libfuzzer_main.cpp)
+    if(NOT LIBNGUI_FUZZING)
+        target_sources(libngui_fuzz_scaffold PRIVATE fuzz/regression_main.cpp)
+    endif()
+    target_link_libraries(libngui_fuzz_scaffold PRIVATE ngui::ngui)
+    target_include_directories(libngui_fuzz_scaffold PRIVATE "${PROJECT_SOURCE_DIR}/fuzz")
+    ngui_configure_target(libngui_fuzz_scaffold)
+endif()
+
 # libngui/gfx/canvas.fuzz.cpp -> target libngui.gfx.canvas.fuzz
 function(libngui_add_fuzz_target source)
     string(REGEX REPLACE "\\.cpp$" "" name "${source}")
     string(REPLACE "/" "." name "${name}")
     if(LIBNGUI_FUZZING)
-        add_executable(${name} ${source} fuzz/libfuzzer_main.cpp)
+        add_executable(${name} ${source})
         target_link_options(${name} PRIVATE -fsanitize=fuzzer)
     elseif(libngui_unit_tests)
-        add_executable(${name} ${source} fuzz/libfuzzer_main.cpp fuzz/regression_main.cpp)
+        add_executable(${name} ${source})
         add_test(NAME ${name} COMMAND ${name} "${PROJECT_SOURCE_DIR}/fuzz/corpus/${name}")
         set_tests_properties(${name} PROPERTIES
             TIMEOUT ${libngui_test_timeout}
@@ -1232,7 +1248,7 @@ function(libngui_add_fuzz_target source)
     else()
         return()
     endif()
-    target_link_libraries(${name} PRIVATE ngui::ngui ngui::testkit)
+    target_link_libraries(${name} PRIVATE libngui_fuzz_scaffold ngui::ngui ngui::testkit)
     # fuzz_target.hpp, and the shared helpers of the tests (gfx/region_invariants.hpp)
     target_include_directories(${name} PRIVATE "${PROJECT_SOURCE_DIR}/fuzz"
         "${PROJECT_SOURCE_DIR}/tests")
@@ -1278,9 +1294,25 @@ install(EXPORT libngui-targets
     NAMESPACE ngui::
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/libngui)
 set(LIBNGUI_INSTALLED_TARGETS ${libngui_installed_targets})
+# The system icons that are not built into the library, for
+# IconUtils::set_system_icon_directory(): an install component of its own,
+# libngui_icons, which an installation takes by default and a packager may
+# leave out or install alone (cmake --install <dir> --component
+# libngui_icons). The package tells where they are, in LIBNGUI_ICON_DIR.
+# Their README goes with them: it holds Haiku's copyright and permission
+# notice, which the MIT license wants in every copy.
+set(LIBNGUI_INSTALL_ICONDIR "${CMAKE_INSTALL_DATADIR}/libngui/icons/haiku")
+install(DIRECTORY data/icons/haiku/svg/
+    DESTINATION "${LIBNGUI_INSTALL_ICONDIR}"
+    COMPONENT libngui_icons
+    FILES_MATCHING PATTERN "*.svg")
+install(FILES data/icons/haiku/README.md
+    DESTINATION "${LIBNGUI_INSTALL_ICONDIR}"
+    COMPONENT libngui_icons)
 configure_package_config_file(cmake/libngui-config.cmake.in
     "${PROJECT_BINARY_DIR}/libngui-config.cmake"
-    INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/libngui)
+    INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/libngui
+    PATH_VARS LIBNGUI_INSTALL_ICONDIR)
 write_basic_package_version_file("${PROJECT_BINARY_DIR}/libngui-config-version.cmake"
     COMPATIBILITY ${LIBNGUI_COMPATIBILITY})
 install(FILES

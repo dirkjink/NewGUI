@@ -13,11 +13,14 @@
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/glyph_run.hpp>
 #include <libngui/gfx/image_registry.hpp>
+#include <libngui/gfx/int_rect.hpp>
 #include <libngui/gfx/line.hpp>
 #include <libngui/gfx/linear_gradient.hpp>
 #include <libngui/gfx/paint.hpp>
 #include <libngui/gfx/path.hpp>
+#include <libngui/gfx/private/display_list_builder.hpp>
 #include <libngui/gfx/private/png_writer.hpp>
+#include <libngui/gfx/region.hpp>
 #include <libngui/gfx/rrect.hpp>
 #include <libngui/gfx/svg_export_backend.hpp>
 #include <libngui/test/gtest.hpp>
@@ -737,17 +740,21 @@ TEST(SvgExportTest, ImagesWithoutPixelsAreLeftOutOrEmpty) {
 
 TEST(SvgExportTest, RoundedClipsDeepNestingAndUnknownOperations) {
   // What is tested: Two runs of operations under the same rounded clip
-  // with a clip in between, lists nested 70 deep, an operation of an
-  // opcode this version does not know, a list without operations, and
-  // export_svg() with bounds that are not finite and a scale that is not
-  // a number.
-  // Success criteria: The rounded clip is one clipPath used twice; 64
-  // levels of nesting are written and the deeper ones left out; the
-  // unknown operation is skipped; the empty list has no <defs>; the bad
-  // arguments are invalid_argument errors.
+  // with a clip in between, lists nested with the Canvas
+  // DisplayList::max_depth levels deep and with the builder 6 levels
+  // deeper, an operation of an opcode this version does not know, a list
+  // without operations, and export_svg() with bounds that are not finite
+  // and a scale that is not a number.
+  // Success criteria: The rounded clip is one clipPath used twice; the
+  // deepest list the Canvas records is written down to its innermost
+  // level; of the list beyond it max_depth levels are written and the
+  // deeper ones left out; the unknown operation is skipped; the empty
+  // list has no <defs>; the bad arguments are invalid_argument errors.
   // Why it matters: The export takes the same lists as the render
-  // backends, which skip unknown opcodes (specification 12) and limit the
-  // nesting; a deep list must not overflow the stack.
+  // backends, which skip unknown opcodes (specification 12), and recurses
+  // per level as they do: whatever the Canvas records has to be exported
+  // completely, and a list that broke the limit must not overflow the
+  // stack.
   //
   // Given
   Canvas clipped({0, 0, 40, 40});
@@ -765,10 +772,18 @@ TEST(SvgExportTest, RoundedClipsDeepNestingAndUnknownOperations) {
   Canvas leaf({0, 0, 4, 4});
   leaf.fill_rect({0, 0, 4, 4}, {.color = {1, 0, 0, 1}});
   DisplayListRef deep = leaf.finish();
-  for (int level = 1; level < 70; level++) {
+  for (int level = 0; level < DisplayList::max_depth; level++) {
     Canvas canvas({0, 0, 4, 4});
     canvas.draw_list(deep, {0, 0});
     deep = canvas.finish();
+  }
+  DisplayListRef too_deep = deep;
+  for (int level = 0; level < 6; level++) {
+    gfx::details::DisplayListBuilder builder({0, 0, 4, 4});
+    const std::uint32_t clip = builder.add_clip(
+        gfx::Region(gfx::IntRect{.x0 = 0, .y0 = 0, .x1 = 4, .y1 = 4}));
+    builder.draw_list(clip, too_deep, {0, 0});
+    too_deep = builder.finish();
   }
 
   Canvas arc({0, 0, 10, 10});
@@ -788,6 +803,7 @@ TEST(SvgExportTest, RoundedClipsDeepNestingAndUnknownOperations) {
   // When
   const auto with_shape = export_svg(*rounded, rounded->bounds(), {}, &text);
   const auto nested = export_svg(*deep, deep->bounds(), {}, &text);
+  const auto cut = export_svg(*too_deep, too_deep->bounds(), {}, &text);
   const auto skipped = export_svg(**strange, (*strange)->bounds(), {}, &text);
   const auto bare = export_svg(*empty, empty->bounds(), {}, &text);
   const auto unbounded = export_svg(*empty, {0, 0, inf, 10}, {}, &text);
@@ -796,12 +812,15 @@ TEST(SvgExportTest, RoundedClipsDeepNestingAndUnknownOperations) {
                  {.scale = std::numeric_limits<float>::quiet_NaN()}, &text);
 
   // Then
-  ASSERT_TRUE(with_shape.has_value() && nested.has_value() &&
+  ASSERT_TRUE(with_shape.has_value() && nested.has_value() && cut.has_value() &&
               skipped.has_value() && bare.has_value());
   EXPECT_EQ(count_of(*with_shape, "<clipPath "), 3U) << *with_shape;
   EXPECT_EQ(count_of(*with_shape, "url(#c2)"), 3U) << *with_shape;
-  EXPECT_EQ(count_of(*nested, "<g transform=\"translate(0 0)\">"), 64U);
-  EXPECT_EQ(count_of(*nested, "#ff0000"), 0U);
+  const auto depth = static_cast<std::size_t>(DisplayList::max_depth);
+  EXPECT_EQ(count_of(*nested, "<g transform=\"translate(0 0)\">"), depth);
+  EXPECT_EQ(count_of(*nested, "#ff0000"), 1U);
+  EXPECT_EQ(count_of(*cut, "<g transform=\"translate(0 0)\">"), depth);
+  EXPECT_EQ(count_of(*cut, "#ff0000"), 0U);
   EXPECT_EQ(count_of(*skipped, "<path"), 0U) << *skipped;
   EXPECT_EQ(count_of(*bare, "<defs>"), 0U);
   EXPECT_EQ(*bare,

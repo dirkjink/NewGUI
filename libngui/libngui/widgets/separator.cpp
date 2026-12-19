@@ -271,8 +271,6 @@ const std::string& Separator::label() const { return label_; }
 
 View* Separator::label_view() const { return label_view_; }
 
-// #pragma mark - accessibility
-
 void Separator::get_accessible_info(accessibility::AccessibleInfo* info) const {
   View::get_accessible_info(info);
   if (info == nullptr) {
@@ -287,8 +285,6 @@ void Separator::get_accessible_info(accessibility::AccessibleInfo* info) const {
     info->name = label_;
   }
 }
-
-// #pragma mark - protected/private
 
 void Separator::do_layout() {
   View::do_layout();
@@ -326,7 +322,7 @@ void Separator::init(std::string_view label, std::unique_ptr<View> label_view,
 }
 
 float Separator::border_size() const {
-  // TODO: Get these values from the BControlLook class.
+  // fixed sizes, not asked from the look (as in Haiku)
   switch (border_) {
     case BorderStyle::plain:
       return 1.0F;

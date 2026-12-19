@@ -24,7 +24,7 @@ namespace ngui {
 class Looper;
 class Message;
 
-/// Something that receives messages in a looper (module G3), as Haiku's
+/// Something that receives messages in a looper, as Haiku's
 /// BHandler: a looper calls message_received() on its thread. A handler that
 /// does not handle a message passes it to its next handler.
 ///

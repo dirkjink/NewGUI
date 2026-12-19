@@ -6,8 +6,8 @@
  */
 
 // Haiku's BLocaleRoster (headers/os/locale/LocaleRoster.h, commit
-// b1d497bb69): the preferred languages and the application's catalog; see
-// LocaleRoster.h for the differences.
+// b1d497bb69): the preferred languages and the application's catalog; the
+// class locale::LocaleRoster lists the differences.
 
 #include <libngui/locale/locale_roster.hpp>
 

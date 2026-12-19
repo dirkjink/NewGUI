@@ -5,23 +5,23 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/TextView.cpp (commit b1d497bb69),
- * the single-style core: text, selection, caret, keyboard, mouse,
- * scrolling, layout, the clipboard and undo (with
- * textview_support/UndoBuffer.cpp); without archiving, scripting, styles,
- * input methods, drag and drop and the offscreen bitmap.
- * NewGUI (see TextView.h):
+ * with textview_support/UndoBuffer.cpp. What an application sees of the
+ * differences is in the class documentation of TextView; here what a reader
+ * of this file needs beyond it.
+ * NewGUI:
  * - TextLayout breaks the lines and answers point_at() and offset_at();
  *   refresh() lays out all of the text again.
- * - The caret moves by graphemes (next_initial_byte() and
- *   previous_initial_byte() step over them in the text's order, Haiku: over
- *   code points). In text with right-to-left runs (module X3) the left and
+ * - The caret moves by graphemes in the text's order (Haiku: by code
+ *   points). In text with right-to-left runs the left and
  *   right arrows without Command or Option move visually
  *   (TextLayout::caret_left() and caret_right()), a selection
  *   grows from its anchor, and get_text_region() gives the pieces of the
  *   range on the screen (TextLayout::selection_rects()).
- * - highlight(), the caret and the selection invalidate; draw() fills the
- *   selection with the inverted colors and draws its text inverted
- *   (Haiku: B_OP_INVERT), while the view is active.
+ * - highlight(), the caret and the selection invalidate; draw() draws them
+ *   while the view is active: the selection on the look's color where the
+ *   look has one (ControlLook::text_selection_background()), otherwise
+ *   filled with the inverted background and its text drawn inverted
+ *   (Haiku: B_OP_INVERT on the screen).
  * - The caret blinks on a MessageRunner (Haiku: pulse() at 500 ms).
  * - Dragging the selection (Haiku's _InitiateDrag()) has no runner of its
  *   own (Haiku's _DISPOSE_DRAG_): the drag reaches the view through
@@ -73,7 +73,6 @@
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/region.hpp>
 #include <libngui/interface_defs.hpp>
-#include <libngui/layout/layout_builder.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
@@ -85,6 +84,7 @@
 #include <libngui/text/text_layout.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/menu_item.hpp>
 #include <libngui/widgets/pop_up_menu.hpp>
 #include <libngui/widgets/private/text_style_buffer.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
@@ -93,6 +93,7 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <cassert>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
@@ -129,17 +130,6 @@ constexpr Clock::Time auto_scroll_rate = 25ms;
 constexpr Clock::Time caret_blink_rate = 500ms;
 // Haiku's default click speed (get_click_speed())
 constexpr Clock::Time click_speed = 500ms;
-
-enum {
-  char_class_default,
-  char_class_whitespace,
-  char_class_graphical,
-  char_class_quote,
-  char_class_punctuation,
-  char_class_parens_open,
-  char_class_parens_close,
-  char_class_end_of_text
-};
 
 // The shortcuts activate() installs, in pairs that are installed only if
 // the window has neither (Haiku's fInstalled... flags).
@@ -230,9 +220,66 @@ std::span<const std::byte> bytes(std::string_view text) {
 constexpr std::string_view text_run_array_type =
     "application/x-vnd.Be-text_run_array";
 
-}  // namespace
+// Whether \a value is a Unicode scalar value: a code point that is no
+// surrogate, the only values UTF-8 text can hold.
+constexpr bool is_scalar_value(std::uint32_t value) {
+  return value <= 0x10ffff && (value < 0xd800 || value > 0xdfff);
+}
 
-// #pragma mark - UndoBuffer
+// What stands at an offset of UTF-8 text: a code point and the number of its
+// bytes, or one byte that belongs to no well-formed sequence.
+struct Utf8Sequence {
+  std::optional<std::uint32_t> code_point;
+  std::size_t length = 1;
+};
+
+// The sequence at \a at of \a text (inside it). No code point for a stray
+// continuation byte, a sequence that is cut off, an overlong form, a
+// surrogate and a value above U+10FFFF: such a byte equals no character
+// that disallow_char() can name.
+Utf8Sequence decode_utf8(std::string_view text, std::size_t at) {
+  const auto byte = [&text](std::size_t i) {
+    return static_cast<std::uint32_t>(static_cast<unsigned char>(text[i]));
+  };
+  const std::uint32_t first = byte(at);
+  if (first < 0x80) {
+    return {.code_point = first, .length = 1};
+  }
+
+  std::size_t length = 0;
+  std::uint32_t value = 0;
+  std::uint32_t minimum = 0;
+  if ((first & 0xe0) == 0xc0) {
+    length = 2;
+    value = first & 0x1f;
+    minimum = 0x80;
+  } else if ((first & 0xf0) == 0xe0) {
+    length = 3;
+    value = first & 0x0f;
+    minimum = 0x800;
+  } else if ((first & 0xf8) == 0xf0) {
+    length = 4;
+    value = first & 0x07;
+    minimum = 0x10000;
+  } else {
+    return {};
+  }
+  if (text.size() - at < length) {
+    return {};
+  }
+  for (std::size_t i = 1; i < length; i++) {
+    if ((byte(at + i) & 0xc0) != 0x80) {
+      return {};
+    }
+    value = (value << 6) | (byte(at + i) & 0x3f);
+  }
+  if (value < minimum || !is_scalar_value(value)) {
+    return {};
+  }
+  return {.code_point = value, .length = length};
+}
+
+}  // namespace
 
 // Ported from Haiku: src/kits/interface/textview_support/UndoBuffer.cpp
 // (commit b1d497bb69), with std::string. The
@@ -434,9 +481,9 @@ class TextView::TypingUndoBuffer : public TextView::UndoBuffer {
     const std::int32_t start = text_view_->sel_start_;
     const std::int32_t end = text_view_->sel_end_;
 
-    // NewGUI: the grapheme Backspace removes
+    // the grapheme Backspace removes (Haiku: the code point)
     const std::int32_t char_len =
-        start - text_view_->previous_initial_byte(start);
+        start - text_view_->previous_grapheme_start(start);
 
     if (start != typed_end_ || end != typed_end_) {
       reset();
@@ -452,12 +499,12 @@ class TextView::TypingUndoBuffer : public TextView::UndoBuffer {
   }
 
   void forward_erase() {
-    // TODO: Cleanup
     const std::int32_t start = text_view_->sel_start_;
     const std::int32_t end = text_view_->sel_end_;
 
-    // NewGUI: the grapheme Delete removes
-    const std::int32_t char_len = text_view_->next_initial_byte(start) - start;
+    // the grapheme Delete removes (Haiku: the code point)
+    const std::int32_t char_len =
+        text_view_->next_grapheme_start(start) - start;
 
     if (start != typed_end_ || end != typed_end_ || undone_ > 0) {
       reset();
@@ -509,7 +556,18 @@ class TextView::TypingUndoBuffer : public TextView::UndoBuffer {
   std::int32_t undone_ = 0;
 };
 
-// #pragma mark - TextView
+// Haiku's character classes: a word (find_word()) is a run of characters of
+// one class.
+enum class TextView::CharClass : std::uint8_t {
+  plain,
+  whitespace,
+  graphical,
+  quote,
+  punctuation,
+  parens_open,
+  parens_close,
+  end_of_text
+};
 
 TextView::TextView(gfx::Rect frame, std::string_view name, gfx::Rect text_rect,
                    ResizingMode resizing_mode, ViewFlags flags)
@@ -558,8 +616,9 @@ void TextView::detached_from_window() {
 }
 
 void TextView::draw(look::DrawContext& context) {
+  // the role set_text_color() gave, which resolved_color() reports too
   const gfx::Color text =
-      text_color_.value_or(context.palette.get(look::ColorRole::document_text));
+      text_color_.value_or(context.palette.get(text_ui_color_));
   const gfx::Color background = view_color().value_or(
       context.palette.get(look::ColorRole::document_background));
   const gfx::Point origin{text_rect_.x0, text_rect_.y0};
@@ -699,8 +758,10 @@ void TextView::mouse_down(gfx::Point where) {
 
   // tracking_mouse_ is set above; only stop_mouse_tracking() resets it.
   // NOLINTBEGIN(bugprone-unchecked-optional-access)
+  // NewGUI: not in hidden text, whose selection would leave the view as
+  // clear text in the drag message (ADR-067); the press is a click there
   if (sel_start_ != sel_end_ && !tracking_mouse_->shift_down &&
-      !multiple_click) {
+      !multiple_click && !hide_typing_) {
     gfx::Region region;
     get_text_region(sel_start_, sel_end_, &region);
     if (region.contains(where)) {
@@ -869,15 +930,20 @@ void TextView::key_down(std::string_view bytes) {
       break;
 
     default:
-      // bail out if the character is not allowed
-      if (std::ranges::find(disallowed_chars_,
-                            static_cast<std::uint32_t>(key_pressed)) !=
-          disallowed_chars_.end()) {
-        // NewGUI: no beep()
-        return;
+      if (disallowed_chars_.empty()) {
+        handle_alpha_key(bytes);
+        break;
       }
-
-      handle_alpha_key(bytes);
+      {
+        // NewGUI: the key's text without the code points disallow_char()
+        // names, as a paste (Haiku compared the first byte and bailed out)
+        const std::string allowed = filter_disallowed_chars(bytes);
+        if (allowed.empty()) {
+          // NewGUI: no beep()
+          return;
+        }
+        handle_alpha_key(allowed);
+      }
       break;
   }
 
@@ -1080,8 +1146,6 @@ void TextView::on_caret_blink() {
   }
 }
 
-// #pragma mark - text
-
 void TextView::set_text(std::string_view text, const TextRunArray* runs) {
   // NewGUI: a copy of text that lies in the view's own (set_text(text()),
   // or a part of it): the old text goes before the new one comes (finding
@@ -1111,6 +1175,12 @@ void TextView::set_text(std::string_view text, const TextRunArray* runs) {
 
   if (!text.empty()) {
     insert_text(text, 0, runs);
+  }
+
+  // NewGUI: the recorded step belongs to the text that is gone; undo()
+  // would apply its offsets and its text to the new one (Haiku keeps it)
+  if (undo_ != nullptr) {
+    undo_ = std::make_unique<UndoBuffer>(this, UndoState::unavailable);
   }
 
   caret_offset_ = sel_start_ = sel_end_ = 0;
@@ -1151,7 +1221,8 @@ void TextView::erase(std::int32_t start_offset, std::int32_t end_offset) {
   // NewGUI: a deletion ends a composition, as an insertion does
   // (do_insert_text()); its offsets would no longer hold, and its next
   // update deleted the user's text (open question Q14 of the defect
-  // analysis). Undo, Cut and assistive technology delete through here.
+  // analysis of 2026-11-30). Undo, Cut and assistive technology delete
+  // through here.
   cancel_input_method();
 
   // hide the caret/selection
@@ -1217,7 +1288,8 @@ void TextView::go_to_line(std::int32_t index) {
 }
 
 void TextView::cut(Clipboard* clipboard) {
-  if (!editable_) {
+  assert(clipboard != nullptr && "TextView::cut(nullptr)");
+  if (clipboard == nullptr || !editable_) {
     return;
   }
 
@@ -1230,6 +1302,11 @@ void TextView::cut(Clipboard* clipboard) {
 }
 
 void TextView::copy(Clipboard* clipboard) {
+  assert(clipboard != nullptr && "TextView::copy(nullptr)");
+  if (clipboard == nullptr) {
+    return;
+  }
+
   if (clipboard->lock()) {
     (void)clipboard->clear();
 
@@ -1357,7 +1434,8 @@ void TextView::get_drag_parameters(Message* drag,
 }
 
 void TextView::paste(Clipboard* clipboard) {
-  if (!editable_ || !clipboard->lock()) {
+  assert(clipboard != nullptr && "TextView::paste(nullptr)");
+  if (clipboard == nullptr || !editable_ || !clipboard->lock()) {
     return;
   }
 
@@ -1426,9 +1504,23 @@ bool TextView::accepts_paste(Clipboard* clipboard) {
 }
 
 void TextView::undo(Clipboard* clipboard) {
-  if (undo_) {
-    undo_->undo(clipboard);
+  if (undo_ == nullptr) {
+    return;
   }
+
+  // Only redoing a cut uses the clipboard (CutUndoBuffer::redo_self()).
+  // Without one that step is refused as a whole and stays to be redone
+  // (ADR-138): half of it would take the text out and leave the clipboard
+  // as it was.
+  bool is_redo = false;
+  const bool redoes_cut = undo_->state(&is_redo) == UndoState::cut && is_redo;
+  assert((clipboard != nullptr || !redoes_cut) &&
+         "TextView::undo(nullptr) to redo a cut");
+  if (clipboard == nullptr && redoes_cut) {
+    return;
+  }
+
+  undo_->undo(clipboard);
 }
 
 UndoState TextView::undo_state(bool* is_redo) const {
@@ -1809,8 +1901,6 @@ std::expected<TextRunArray, Error> TextView::unflatten_run_array(
   return run_array;
 }
 
-// #pragma mark - geometry
-
 std::int32_t TextView::line_at(std::int32_t offset) const {
   return layout_.line_at_offset(
       static_cast<std::size_t>(std::clamp(offset, 0, text_length())));
@@ -2082,8 +2172,6 @@ gfx::Insets TextView::insets() const {
           .bottom = layout_data_.bottom_inset};
 }
 
-// #pragma mark - settings
-
 void TextView::set_tab_width(float width) {
   if (width == tab_width_) {
     return;
@@ -2135,12 +2223,11 @@ void TextView::make_editable(bool editable) {
     adopt_system_colors();
   }
 
-  // TextControls change the color of the text when
-  // they are made editable, so we need to invalidate
-  // the NULL style here
-  if (editable_) {
-    styles_->invalidate_null_style();
-  }
+  // NewGUI: the null style stays valid (Haiku invalidated it here, because
+  // its text controls recolor the text through the styles when they are
+  // enabled; NewGUI's set the text color, which no style holds), so that
+  // the style set_font_and_color() gave the caret still styles what is
+  // typed next.
 
   if (window() != nullptr && active_) {
     if (!editable_ && !selectable_) {
@@ -2203,11 +2290,11 @@ void TextView::set_max_bytes(std::int32_t max) {
 
   if (max_bytes_ < text_length) {
     std::int32_t offset = max_bytes_;
-    // Delete the text after max_bytes_, but
-    // respect multibyte characters boundaries.
-    const std::int32_t previous_initial = previous_initial_byte(offset);
-    if (next_initial_byte(previous_initial) != offset) {
-      offset = previous_initial;
+    // Delete the text after max_bytes_, but only whole graphemes (Haiku:
+    // whole code points).
+    const std::int32_t previous_start = previous_grapheme_start(offset);
+    if (next_grapheme_start(previous_start) != offset) {
+      offset = previous_start;
     }
 
     erase(offset, text_length);
@@ -2217,14 +2304,73 @@ void TextView::set_max_bytes(std::int32_t max) {
 std::int32_t TextView::max_bytes() const { return max_bytes_; }
 
 void TextView::disallow_char(std::uint32_t character) {
-  if (std::ranges::find(disallowed_chars_, character) ==
-      disallowed_chars_.end()) {
-    disallowed_chars_.push_back(character);
+  // a value outside the domain names no character of any text (ADR-138)
+  if (!is_scalar_value(character)) {
+    return;
   }
+
+  disallow_chars(character, character);
 }
 
 void TextView::allow_char(std::uint32_t character) {
-  std::erase(disallowed_chars_, character);
+  allow_chars(character, character);
+}
+
+void TextView::disallow_chars(std::uint32_t first, std::uint32_t last) {
+  if (last < first) {
+    return;  // names no code point
+  }
+
+  // the new range takes in every range it overlaps or touches, so the
+  // ranges stay sorted and apart
+  CodePointRange added{.first = first, .last = last};
+  std::vector<CodePointRange> ranges;
+  ranges.reserve(disallowed_chars_.size() + 1);
+  auto range = disallowed_chars_.begin();
+  for (; range != disallowed_chars_.end() && range->last < added.first &&
+         added.first - range->last > 1;
+       ++range) {
+    ranges.push_back(*range);
+  }
+  for (; range != disallowed_chars_.end() &&
+         (range->first <= added.last || range->first - added.last == 1);
+       ++range) {
+    added.first = std::min(added.first, range->first);
+    added.last = std::max(added.last, range->last);
+  }
+  ranges.push_back(added);
+  ranges.insert(ranges.end(), range, disallowed_chars_.end());
+  disallowed_chars_ = std::move(ranges);
+}
+
+void TextView::allow_chars(std::uint32_t first, std::uint32_t last) {
+  if (last < first) {
+    return;  // names no code point
+  }
+
+  std::vector<CodePointRange> ranges;
+  ranges.reserve(disallowed_chars_.size() + 1);
+  for (const CodePointRange& range : disallowed_chars_) {
+    if (range.last < first || last < range.first) {
+      ranges.push_back(range);
+      continue;
+    }
+    // what the range has before and after the code points allowed again
+    if (range.first < first) {
+      ranges.push_back({.first = range.first, .last = first - 1});
+    }
+    if (last < range.last) {
+      ranges.push_back({.first = last + 1, .last = range.last});
+    }
+  }
+  disallowed_chars_ = std::move(ranges);
+}
+
+bool TextView::is_disallowed(std::uint32_t code_point) const {
+  return std::ranges::any_of(
+      disallowed_chars_, [code_point](const CodePointRange& range) {
+        return range.first <= code_point && code_point <= range.last;
+      });
 }
 
 void TextView::set_alignment(layout::HorizontalAlignment alignment) {
@@ -2251,8 +2397,6 @@ void TextView::set_color_space(gfx::ColorSpace colors) {
 }
 
 gfx::ColorSpace TextView::color_space() const { return color_space_; }
-
-// #pragma mark - layout
 
 void TextView::resize_to_preferred() { View::resize_to_preferred(); }
 
@@ -2364,8 +2508,6 @@ void TextView::do_layout() {
   reset_text_rect();
 }
 
-// #pragma mark - hooks
-
 void TextView::insert_text(std::string_view text, std::int32_t offset,
                            const TextRunArray* runs) {
   offset = std::clamp(offset, 0, text_length());
@@ -2426,16 +2568,17 @@ void TextView::delete_text(std::int32_t from_offset, std::int32_t to_offset) {
     // the remaining part is the part that was after the range
     sel_start_ = from_offset;
     sel_end_ = from_offset + sel_end_ - to_offset;
-  } else if (sel_start_ < from_offset && sel_end_ < to_offset) {
+  } else if (sel_start_ < from_offset && sel_end_ > from_offset &&
+             sel_end_ < to_offset) {
     // the selection starts before, but ends within the range
     sel_end_ = from_offset;
   } else if (sel_start_ < from_offset && sel_end_ >= to_offset) {
     // the selection starts before and ends after the range
     sel_end_ -= range;
   }
+  // NewGUI: a selection or caret before the range stays where it is (Haiku
+  // ended it at the range's start)
 }
-
-// #pragma mark - private
 
 void TextView::init_object(gfx::Rect text_rect, const text::Font* initial_font,
                            const gfx::Color* initial_color) {
@@ -2648,7 +2791,7 @@ void TextView::handle_backspace(std::int32_t modifiers) {
 
   if (sel_start_ == sel_end_) {
     if (sel_start_ != 0) {
-      sel_start_ = previous_initial_byte(sel_start_);
+      sel_start_ = previous_grapheme_start(sel_start_);
     }
   } else {
     highlight(sel_start_, sel_end_);
@@ -2786,7 +2929,7 @@ void TextView::move_caret_left(ModifierFlags flags, std::int32_t* sel_start,
     if ((command_key_down || option_key_down) && !control_key_down) {
       caret_offset_ = previous_word_start(caret_offset_ - 1);
     } else {
-      caret_offset_ = previous_initial_byte(caret_offset_);
+      caret_offset_ = previous_grapheme_start(caret_offset_);
     }
 
     if (shift_key_down && caret_offset_ != last_click_offset) {
@@ -2821,7 +2964,7 @@ void TextView::move_caret_right(ModifierFlags flags, std::int32_t* sel_start,
     if ((command_key_down || option_key_down) && !control_key_down) {
       caret_offset_ = next_word_end(caret_offset_);
     } else {
-      caret_offset_ = next_initial_byte(caret_offset_);
+      caret_offset_ = next_grapheme_start(caret_offset_);
     }
 
     if (shift_key_down && caret_offset_ != last_click_offset) {
@@ -2922,7 +3065,7 @@ void TextView::handle_delete(std::int32_t modifiers) {
   if ((command_key_down || option_key_down) && !control_key_down) {
     sel_start_ = caret_offset_;
     // NewGUI: the next grapheme (Haiku: + 1)
-    sel_end_ = next_initial_byte(next_word_end(caret_offset_));
+    sel_end_ = next_grapheme_start(next_word_end(caret_offset_));
   }
 
   if (TypingUndoBuffer* undo_buffer = typing_undo()) {
@@ -2931,7 +3074,7 @@ void TextView::handle_delete(std::int32_t modifiers) {
 
   if (sel_start_ == sel_end_) {
     if (sel_end_ != text_length()) {
-      sel_end_ = next_initial_byte(sel_end_);
+      sel_end_ = next_grapheme_start(sel_end_);
     }
   } else {
     highlight(sel_start_, sel_end_);
@@ -3045,7 +3188,7 @@ void TextView::move_caret_end(ModifierFlags flags, std::int32_t* sel_start,
     const std::int32_t current_line = line_at(last_click_offset);
     if (current_line + 1 < count_lines() &&
         !is_on_empty_last_line(offset_at(current_line + 1))) {
-      caret_offset_ = previous_initial_byte(offset_at(current_line + 1));
+      caret_offset_ = previous_grapheme_start(offset_at(current_line + 1));
     } else {
       if (caret_offset_ != text_length()) {
         // This check is needed to avoid moving the
@@ -3342,19 +3485,25 @@ gfx::Color TextView::resolved_color(
 
 std::string TextView::filter_disallowed_chars(std::string_view text,
                                               TextRunArray* run_array) const {
-  // Haiku's _FilterDisallowedChars(), byte by byte; the runs move with
-  // the text that is left
+  // Haiku's _FilterDisallowedChars(); NewGUI: code point by code point
+  // (Haiku: byte by byte, which never matched a character above U+007F
+  // and took single bytes out of others). Bytes that are no UTF-8 stay.
+  // The runs move with the text that is left.
   std::string filtered;
   filtered.reserve(text.size());
   std::vector<std::int32_t> kept_before(text.size() + 1, 0);
-  for (std::size_t i = 0; i < text.size(); i++) {
-    kept_before[i] = static_cast<std::int32_t>(filtered.size());
-    const char c = text[i];
-    if (std::ranges::find(disallowed_chars_,
-                          static_cast<std::uint32_t>(static_cast<unsigned char>(
-                              c))) == disallowed_chars_.end()) {
-      filtered.push_back(c);
+  for (std::size_t i = 0; i < text.size();) {
+    const Utf8Sequence sequence = decode_utf8(text, i);
+    const bool kept = !sequence.code_point.has_value() ||
+                      !is_disallowed(*sequence.code_point);
+    for (std::size_t k = 0; k < sequence.length; k++) {
+      kept_before[i + k] =
+          static_cast<std::int32_t>(filtered.size() + (kept ? k : 0));
     }
+    if (kept) {
+      filtered.append(text, i, sequence.length);
+    }
+    i += sequence.length;
   }
   kept_before[text.size()] = static_cast<std::int32_t>(filtered.size());
 
@@ -3666,7 +3815,6 @@ void TextView::track_mouse(gfx::Point where, const Message* message) {
   }
 }
 
-//!	Tracks the mouse position when the user is dragging some data.
 void TextView::track_drag(gfx::Point where) {
   if (bounds().contains(where)) {
     drag_caret(offset_at(where));
@@ -3694,8 +3842,13 @@ void TextView::drag_caret(std::int32_t offset) {
   }
 }
 
-//!	Initiates a drag operation.
 void TextView::initiate_drag() {
+  // NewGUI: hidden text does not leave the view by a drag either
+  // (ADR-067); mouse_down() begins none, this holds for any other caller
+  if (hide_typing_) {
+    return;
+  }
+
   Message drag_message(msg_mime_data);
   std::unique_ptr<gfx::Bitmap> drag_bitmap;
   gfx::Point bitmap_point{0, 0};
@@ -3726,7 +3879,6 @@ void TextView::auto_resize(bool redraw) {
     return;
   }
 
-  // NOTE: This container view thing is only used by Tracker.
   // move container view if not left aligned
   const float old_width = bounds().width();
   const float new_width = text_width();
@@ -3824,21 +3976,25 @@ void TextView::show_context_menu(gfx::Point where) {
   // NewGUI: the labels in English (the kit has no catalog of its own)
   auto menu = std::make_unique<PopUpMenu>("", false, false);
 
-  layout::builder::Menu<>(menu.get())
-      .add_item("Undo", msg_undo /* , 'Z'*/)
-      .set_enabled(can_edit && is_undo)
-      .add_item("Redo", msg_undo /* , 'Z', B_SHIFT_KEY*/)
-      .set_enabled(can_edit && is_redo)
-      .add_separator()
-      .add_item("Cut", msg_cut, 'X')
-      .set_enabled(can_edit && start != finish)
-      .add_item("Copy", msg_copy, 'C')
-      .set_enabled(start != finish)
-      .add_item("Paste", msg_paste, 'V')
-      .set_enabled(can_edit && Clipboard::system().system_count() > 0)
-      .add_separator()
-      .add_item("Select all", msg_select_all, 'A')
-      .set_enabled(!(start == 0 && finish == length));
+  const auto add_item = [&menu](std::string_view label, std::uint32_t what,
+                                char shortcut, bool enabled) {
+    auto item = std::make_unique<MenuItem>(
+        label, std::make_unique<Message>(what),
+        static_cast<std::uint32_t>(static_cast<unsigned char>(shortcut)));
+    item->set_enabled(enabled);
+    (void)menu->add_item(std::move(item));
+  };
+  // Undo and Redo show no shortcut, as in Haiku's menu
+  add_item("Undo", msg_undo, 0, can_edit && is_undo);
+  add_item("Redo", msg_undo, 0, can_edit && is_redo);
+  (void)menu->add_separator_item();
+  add_item("Cut", msg_cut, 'X', can_edit && start != finish);
+  add_item("Copy", msg_copy, 'C', start != finish);
+  add_item("Paste", msg_paste, 'V',
+           can_edit && Clipboard::system().system_count() > 0);
+  (void)menu->add_separator_item();
+  add_item("Select all", msg_select_all, 'A',
+           !(start == 0 && finish == length));
 
   (void)menu->set_target_for_items(this);  // shown: in a window
   // NewGUI: go() returns at once; the chosen item sends its message
@@ -3960,21 +4116,21 @@ void TextView::deactivate() {
   installed_shortcuts_.clear();
 }
 
-std::uint32_t TextView::char_classification(std::int32_t offset) const {
+TextView::CharClass TextView::char_classification(std::int32_t offset) const {
   // NewGUI: hidden text is one word, without white space or line breaks
   // (as its TextLayout)
   if (hide_typing_ && byte_at(offset) != '\0') {
-    return char_class_default;
+    return CharClass::plain;
   }
 
   switch (byte_at(offset)) {
     case '\0':
-      return char_class_end_of_text;
+      return CharClass::end_of_text;
 
     case keys::space:
     case keys::tab:
     case keys::enter:
-      return char_class_whitespace;
+      return CharClass::whitespace;
 
     case '=':
     case '+':
@@ -3991,11 +4147,11 @@ std::uint32_t TextView::char_classification(std::int32_t offset) const {
     case '>':
     case '/':
     case '~':
-      return char_class_graphical;
+      return CharClass::graphical;
 
     case '\'':
     case '"':
-      return char_class_quote;
+      return CharClass::quote;
 
     case ',':
     case '.':
@@ -4004,27 +4160,26 @@ std::uint32_t TextView::char_classification(std::int32_t offset) const {
     case ';':
     case ':':
     case '-':
-      return char_class_punctuation;
+      return CharClass::punctuation;
 
     case '(':
     case '[':
     case '{':
-      return char_class_parens_open;
+      return CharClass::parens_open;
 
     case ')':
     case ']':
     case '}':
-      return char_class_parens_close;
+      return CharClass::parens_close;
 
     default:
-      return char_class_default;
+      return CharClass::plain;
   }
 }
 
-std::int32_t TextView::next_initial_byte(std::int32_t offset) const {
-  // NewGUI: the next grapheme in the text's order (not on the screen:
-  // only the arrow keys move visually), always ahead, so that the loops
-  // stepping over the text end
+std::int32_t TextView::next_grapheme_start(std::int32_t offset) const {
+  // In the text's order (not on the screen: only the arrow keys move
+  // visually). Always ahead, so that the loops stepping over the text end.
   if (offset >= text_length()) {
     return offset;
   }
@@ -4034,8 +4189,8 @@ std::int32_t TextView::next_initial_byte(std::int32_t offset) const {
   return std::clamp(next, offset + 1, text_length());
 }
 
-std::int32_t TextView::previous_initial_byte(std::int32_t offset) const {
-  // NewGUI: the previous grapheme in the text's order, always back
+std::int32_t TextView::previous_grapheme_start(std::int32_t offset) const {
+  // In the text's order; always back, so that the loops end.
   offset = std::min(offset, text_length());
   if (offset <= 0) {
     return 0;
@@ -4051,8 +4206,8 @@ std::int32_t TextView::previous_line_start(std::int32_t offset) {
   }
 
   while (offset > 0) {
-    offset = previous_initial_byte(offset);
-    if (char_classification(offset) == char_class_whitespace &&
+    offset = previous_grapheme_start(offset);
+    if (char_classification(offset) == CharClass::whitespace &&
         byte_at(offset) == '\n') {
       return offset + 1;
     }
@@ -4068,21 +4223,21 @@ std::int32_t TextView::next_line_end(std::int32_t offset) {
   }
 
   while (offset < text_len) {
-    if (char_classification(offset) == char_class_whitespace &&
+    if (char_classification(offset) == CharClass::whitespace &&
         byte_at(offset) == '\n') {
       break;
     }
-    offset = next_initial_byte(offset);
+    offset = next_grapheme_start(offset);
   }
 
   return offset;
 }
 
 std::int32_t TextView::previous_word_boundary(std::int32_t offset) {
-  const std::uint32_t char_type = char_classification(offset);
+  const CharClass char_type = char_classification(offset);
   std::int32_t previous = 0;
   while (offset > 0) {
-    previous = previous_initial_byte(offset);
+    previous = previous_grapheme_start(offset);
     if (char_classification(previous) != char_type) {
       break;
     }
@@ -4094,9 +4249,9 @@ std::int32_t TextView::previous_word_boundary(std::int32_t offset) {
 
 std::int32_t TextView::next_word_boundary(std::int32_t offset) {
   const std::int32_t text_len = text_length();
-  const std::uint32_t char_type = char_classification(offset);
+  const CharClass char_type = char_classification(offset);
   while (offset < text_len) {
-    offset = next_initial_byte(offset);
+    offset = next_grapheme_start(offset);
     if (char_classification(offset) != char_type) {
       break;
     }
@@ -4112,19 +4267,19 @@ std::int32_t TextView::previous_word_start(std::int32_t offset) {
 
   --offset;
   // need to look at previous char
-  if (char_classification(offset) != char_class_default) {
+  if (char_classification(offset) != CharClass::plain) {
     // skip non-word characters
     while (offset > 0) {
-      offset = previous_initial_byte(offset);
-      if (char_classification(offset) == char_class_default) {
+      offset = previous_grapheme_start(offset);
+      if (char_classification(offset) == CharClass::plain) {
         break;
       }
     }
   }
   while (offset > 0) {
     // skip to start of word
-    const std::int32_t previous = previous_initial_byte(offset);
-    if (char_classification(previous) != char_class_default) {
+    const std::int32_t previous = previous_grapheme_start(offset);
+    if (char_classification(previous) != CharClass::plain) {
       break;
     }
     offset = previous;
@@ -4135,19 +4290,19 @@ std::int32_t TextView::previous_word_start(std::int32_t offset) {
 
 std::int32_t TextView::next_word_end(std::int32_t offset) {
   const std::int32_t text_len = text_length();
-  if (char_classification(offset) != char_class_default) {
+  if (char_classification(offset) != CharClass::plain) {
     // skip non-word characters
     while (offset < text_len) {
-      offset = next_initial_byte(offset);
-      if (char_classification(offset) == char_class_default) {
+      offset = next_grapheme_start(offset);
+      if (char_classification(offset) == CharClass::plain) {
         break;
       }
     }
   }
   while (offset < text_len) {
     // skip to end of word
-    offset = next_initial_byte(offset);
-    if (char_classification(offset) != char_class_default) {
+    offset = next_grapheme_start(offset);
+    if (char_classification(offset) != CharClass::plain) {
       break;
     }
   }
@@ -4207,8 +4362,6 @@ float TextView::uneditable_tint() {
       1000;
   return brightness > 127 ? look::darken1_tint : 0.853F;
 }
-
-// #pragma mark - accessibility
 
 namespace {
 
@@ -4438,12 +4591,11 @@ std::expected<void, Error> TextView::replace_accessible_text(
   if (!editable_) {
     return failure(ErrorCode::not_supported, "the text cannot be edited");
   }
-  // NewGUI: assistive technology types the text (open question Q16
-  // of the defect analysis): the characters disallow_char() names
-  // are dropped, as from a paste, and what does not fit into
-  // max_bytes() is cut at the start of a character. SetValue
-  // replaces the whole text, replace_selected_text the selection;
-  // the caret is after the new text.
+  // NewGUI: assistive technology types the text (ADR-006): the code
+  // points disallow_char() names are dropped, as from a paste, and what
+  // does not fit into max_bytes() is cut at the start of a code point.
+  // set_value replaces the whole text, replace_selected_text the
+  // selection; the caret is after the new text.
   const bool whole = action == accessibility::AccessibleAction::set_value;
   const std::int32_t from = whole ? 0 : sel_start_;
   const std::int32_t to = whole ? text_length() : sel_end_;

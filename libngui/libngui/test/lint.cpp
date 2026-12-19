@@ -310,7 +310,7 @@ void check_accessible_names(WindowLint& lint) {
                "a " +
                    std::string(accessibility::accessible_role_name(info.role)) +
                    " without a name for screen readers "
-                   "(BView::SetAccessibleName())");
+                   "(View::set_accessible_name())");
     }
   }
 }

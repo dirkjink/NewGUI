@@ -81,7 +81,7 @@ class LIBNGUI_EXPORT VectorIconRenderer {
 
   /// The renderer of the process, nullptr if none was set.
   /// \return The default renderer, not owned; nullptr if none was set.
-  static const VectorIconRenderer* get_default();
+  [[nodiscard]] static const VectorIconRenderer* get_default();
   /// Replaces the default; nullptr removes it. The object must outlive its use.
   /// \param renderer The new default, or nullptr; not owned.
   static void set_default(const VectorIconRenderer* renderer);
@@ -96,7 +96,9 @@ class LIBNGUI_EXPORT VectorIconRenderer {
 /// SVG (data/icons/haiku/svg/): those NewGUI shows itself are built into the
 /// library, the others are read from the icon directory
 /// (set_system_icon_directory()), where an application installs the contents of
-/// data/icons/haiku/svg/.
+/// data/icons/haiku/svg/. An installed NewGUI brings them as the install
+/// component libngui_icons; find_package(libngui) then sets LIBNGUI_ICON_DIR to
+/// their directory.
 class LIBNGUI_EXPORT IconUtils {
  public:
   /// Draws the vector icon \a icon into all of \a result, any color space
@@ -154,7 +156,8 @@ class LIBNGUI_EXPORT IconUtils {
   /// \param name The icon's name, without ".svg".
   /// \return The SVG bytes, valid for the lifetime of the process; empty for
   /// an unknown or invalid \a name.
-  static std::span<const std::byte> system_icon_data(std::string_view name);
+  [[nodiscard]] static std::span<const std::byte> system_icon_data(
+      std::string_view name);
   /// NewGUI: the directory of the system icons that are not built in, a copy of
   /// data/icons/haiku/svg/; overrides NGUI_ICON_DIR, an empty path returns to
   /// it.
@@ -163,7 +166,7 @@ class LIBNGUI_EXPORT IconUtils {
   /// NewGUI: the directory set_system_icon_directory() set, else the
   /// environment variable NGUI_ICON_DIR, else none (empty).
   /// \return The icon directory; empty if there is none.
-  static std::filesystem::path system_icon_directory();
+  [[nodiscard]] static std::filesystem::path system_icon_directory();
 };
 
 }  // namespace ngui::gfx

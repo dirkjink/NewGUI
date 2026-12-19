@@ -61,7 +61,7 @@ TEST(AccessKitBridgeTest, TreesBecomeAccessKitsUpdates) {
   // box; the toolkit is NewGUI with its version. The placeholder is the
   // window alone, focused.
   // Why it matters: Screen readers get the tree as NewGUI has it, in
-  // device pixels (toolkit scope 11.3).
+  // device pixels.
   //
   // Given
   accessibility::AccessibleTree tree;
@@ -179,7 +179,7 @@ TEST(AccessKitBridgeTest, TextRunsAndTheirSelection) {
   // run's node; the action gives the item and characters, and item -1
   // for a run of another node.
   // Why it matters: Screen readers read and move the caret through
-  // AccessKit's text runs (toolkit scope 11.3).
+  // AccessKit's text runs.
   //
   // Given
   const std::uint64_t run_id = (std::uint64_t{16} << 32) | 1;
@@ -276,7 +276,7 @@ TEST(AccessKitBridgeTest, TablesKeepTheirRowsAndColumns) {
   // their row and column indices, the row its level; cells are children
   // of their row.
   // Why it matters: Screen readers announce a cell with its row and
-  // column, and the column's title (toolkit scope 11.3).
+  // column, and the column's title.
   //
   // Given
   const auto item = [](std::uint64_t index) {

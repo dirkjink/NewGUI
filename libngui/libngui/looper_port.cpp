@@ -389,6 +389,9 @@ void end_looper_thread(std::uint64_t serial) {
 
 // Ends the count of its thread as the thread's thread_local objects are
 // destroyed: LooperThreads::entered() makes it first, so it goes last.
+// "Last" reaches as far as one order of destruction does: over all modules
+// where the thread has one list of destructors (Linux, macOS), within this
+// library where each module runs its own (MSVC); ADR-004 names that limit.
 class LooperThreadExit {
  public:
   explicit LooperThreadExit(std::uint64_t serial) : serial_(serial) {}

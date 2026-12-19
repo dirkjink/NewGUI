@@ -206,9 +206,8 @@ bool Region::intersects(const IntRect& rect) const {
     return false;
   }
 
-  const int result = Support::x_rect_in_region(this, convert_to_internal(rect));
-
-  return result > Support::rectangle_out;
+  return Support::x_rect_in_region(this, convert_to_internal(rect)) !=
+         Support::RectInRegion::out;
 }
 
 bool Region::contains(Point point) const {
@@ -321,8 +320,6 @@ void Region::exclusive_include(const Region& region) {
   adopt_region_data(result);
 }
 
-//	#pragma mark - Region private methods
-
 // \fn void Region::adopt_region_data(Region& region)
 // \brief Takes over the data of \a region and empties it.
 //
@@ -346,7 +343,6 @@ void Region::adopt_region_data(Region& region) {
   // called with internally allocated regions, so they don't need to
   // be left in a valid state.
   region.data_ = nullptr;
-  //	region.make_empty();
 }
 
 // \fn bool Region::set_size(int32 new_size)

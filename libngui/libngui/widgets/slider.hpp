@@ -15,6 +15,8 @@
 #include <libngui/widgets/control.hpp>
 #include <libngui/widgets/range.hpp>
 
+#include <cstdint>
+#include <expected>
 #include <memory>
 #include <optional>
 #include <string>
@@ -318,8 +320,9 @@ class LIBNGUI_EXPORT Slider : public Control {
   /// click.
   /// \param info Receives the description; nothing happens for nullptr.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
-  /// Increment and Decrement as the arrow keys do, SetValue ("number") as
-  /// set_value() and invoke().
+  /// AccessibleAction::increment and AccessibleAction::decrement as the arrow
+  /// keys do, AccessibleAction::set_value ("number") as set_value() and
+  /// invoke().
   /// \param action The action asked for.
   /// \param data What the action needs: the double "number" for set_value,
   /// rounded and clamped; unused by the others.
@@ -382,8 +385,8 @@ class LIBNGUI_EXPORT Slider : public Control {
   layout::Orientation orientation_;
   float bar_thickness_ = 6.0F;
 
-  gfx::Size min_size_ = {-1, -1};
   // Haiku's size convention (pixels - 1)
+  gfx::Size min_size_ = {-1, -1};
   float max_update_text_width_ = -1.0F;
 };
 

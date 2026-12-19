@@ -7,3 +7,17 @@
 # Documentation comments /*! */ → /// (the form; four comments moved to
 # the member they describe), ADR-134 step 5
 ec13940afb424aee2c69f04caae469e447b189f4
+
+# Comment hygiene after the comment audit of 2026-12-19 (ADR-148): comments
+# only, no statement changed. Module codes of the deleted planning document
+# and section banners removed; names in comments as the code has them; member
+# comments moved above their member.
+1e403d75f53e6595945f5023468093b22efc8f16
+f7940ea7e56bece3f940058264440de5434f45d5
+85d9051293e2dd5ba978092f5a31e165e8b5125a
+7234fb3cf218cc98762c1a88932e66c011db4944
+46dd15c572c1b68595f1e709b4bae623b44033cf
+fdff4eb754d765c513bfec82ac024db80b0b51f9
+b8c52ef5d6c9b7c86a6328b55c702096ba3e21b2
+30c5374df245980655a7c1094628c6e52bcc574d
+2ad059cf4c7ecbdc9a69f0f38ceefa7fe28ea30d

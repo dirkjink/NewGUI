@@ -48,10 +48,6 @@ namespace ngui::gfx {
 
 namespace {
 
-// Nesting depth of draw_list beyond which children are not drawn, as in the
-// Skia backend.
-constexpr int max_list_depth = 256;
-
 class Blend2DSurface : public extension::Surface {
  public:
   Blend2DSurface(BLImage image, float scale);
@@ -465,7 +461,10 @@ void Blend2DBackend::Data::render_list(const DisplayList& list,
     }
     if (op.code() == OpCode::draw_list) {
       const auto& record = op.as<ListRecord>();
-      if (depth < max_list_depth && !boxes.empty()) {
+      // No list from the Canvas or from deserialize() nests deeper than
+      // DisplayList::max_depth; the check keeps the recursion within it
+      // whatever the list.
+      if (depth < DisplayList::max_depth && !boxes.empty()) {
         const Transform child = {.offset = transform.offset + record.offset,
                                  .scale = transform.scale};
         render_list(*list.children()[record.child], child, depth + 1, boxes);

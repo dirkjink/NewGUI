@@ -177,7 +177,8 @@ std::optional<int> read_exponent(std::string_view text, std::size_t& at) {
 // An SVG coordinate in user units: a number ("2", "-1.5", ".5", "3e1"),
 // alone or in px, with white space around it; nothing (the attribute's
 // absence) is 0. std::nullopt for anything else, such as other units or
-// percentages. By hand: libc++ before LLVM 20 (Xcode's) has no
+// percentages.
+// Workaround (libc++ before LLVM 20, Xcode's): parsed by hand; it has no
 // from_chars() for floats, and strtof() would follow the locale.
 std::optional<float> user_units(std::string_view text) {
   text = trim_spaces(text);

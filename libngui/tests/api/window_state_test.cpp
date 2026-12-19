@@ -121,12 +121,12 @@ TEST(WindowStateTest, WindowsMinimizeAndComeBack) {
   // What is tested: minimize(true) and minimize(false) of a shown window;
   // the user minimizing it (msg_minimize from the window system), then
   // activate(); msg_minimize false for a window that is not minimized;
-  // minimize() of a modal window and of a hidden one.
+  // minimize() of a modal window, of a floating one and of a hidden one.
   // Success criteria: The window and its platform window are minimized
   // and back; the user's minimizing reaches the hook minimize(true) once
   // (the platform's answer to it is no second call); activate() brings it
-  // back; "false" for a window not minimized reaches no hook; modal and
-  // hidden windows do not minimize (Haiku's rule).
+  // back; "false" for a window not minimized reaches no hook; modal,
+  // floating and hidden windows do not minimize (Haiku's rule).
   // Why it matters: Haiku's applications minimize windows and hear when
   // the user does (B_MINIMIZE); an answer of the window system must not
   // loop.
@@ -182,9 +182,13 @@ TEST(WindowStateTest, WindowsMinimizeAndComeBack) {
   const Messenger modal = show_window("Modal", record, WindowFeel::modal_app);
   (void)driver.wait_for_idle();
   bool modal_minimized = true;
+  bool floating_minimized = true;
   on_window(driver, "Modal", [&](Window& dialog) {
     dialog.minimize(true);
     modal_minimized = dialog.is_minimized();
+    dialog.set_feel(WindowFeel::floating_app);
+    dialog.minimize(true);
+    floating_minimized = dialog.is_minimized();
     dialog.hide();
     dialog.set_feel(WindowFeel::normal);
     dialog.minimize(true);
@@ -201,6 +205,7 @@ TEST(WindowStateTest, WindowsMinimizeAndComeBack) {
   // the user's minimizing, then activate() bringing it back
   EXPECT_EQ(hooks, (std::vector<bool>{true, false}));
   EXPECT_FALSE(modal_minimized);
+  EXPECT_FALSE(floating_minimized);
 }
 
 TEST(WindowStateTest, TheWindowShownOrActivatedLastIsInFront) {

@@ -132,7 +132,7 @@ TEST(FontTextSystemTest, TruncationUsesTheCharactersAdvances) {
   // Haiku's algorithm keeps "O…" at 20 px; a text that fits stays; the
   // six bundled fonts come first, Noto's three with the ids 1 to 3 and
   // their roles, the BeOS look's Liberation fonts after them.
-  // Why it matters: X5 asks for Haiku's truncation with the font's
+  // Why it matters: Truncation is Haiku's, with the font's
   // metrics; backends need the same files to draw the glyphs (13.4).
   //
   // Given
@@ -254,7 +254,7 @@ TEST(FontTextSystemTest, ALineBreakAfterABrokenLeadByteStillBreaks) {
   // Success criteria: A line must begin at "foo" (offset 2); the layout
   // has two lines, the second from 2 to 5 and as wide as "foo"; the caret
   // after "foo" stands where the line ends.
-  // Why it matters: Open question Q3 of the defect analysis: if
+  // Why it matters: Open question Q3 of the defect analysis of 2026-11-30: if
   // libunibreak swallowed the line break into the broken character, the
   // text after it would get no segment, invisible and without carets.
   //
@@ -333,7 +333,7 @@ TEST(FontTextSystemTest, FontsOfAnySizeAndTheirStyles) {
   // 12.
   // Why it matters: BFont names the bundled fonts as Haiku names its
   // system fonts, and the text system measures and shapes any size, not
-  // only the roles' (W7).
+  // only the roles'.
   //
   // Given
   // the bundled Noto as the role fonts: a look that names none

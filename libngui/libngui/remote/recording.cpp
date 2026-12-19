@@ -4,36 +4,25 @@
  * SPDX-License-Identifier: MIT
  */
 
-// Record & Replay (specification 20.8): the recorder of the process and the
-// file format of ngui/Recording.h.
+// Record & Replay (specification 20.8): the file of a recording, its frames
+// and how they are read and written. The recorder of the process, which
+// writes them as the events come, is recorder.cpp.
 
 #include <libngui/remote/recording.hpp>
 
-#include <libngui/app_defs.hpp>
 #include <libngui/clock.hpp>
 #include <libngui/error.hpp>
-#include <libngui/gfx/rect.hpp>
-#include <libngui/interface_defs.hpp>
-#include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/private/read_file.hpp>
 #include <libngui/private/utf8_path.hpp>
-#include <libngui/private/window_list.hpp>
 #include <libngui/remote/private/local_socket.hpp>
 #include <libngui/remote/private/recorder.hpp>
-#include <libngui/window.hpp>
 
-#include <algorithm>
-#include <atomic>
-#include <cerrno>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <expected>
 #include <filesystem>
-#include <limits>
-#include <memory>
-#include <mutex>
 #include <optional>
 #include <span>
 #include <string>
@@ -42,7 +31,16 @@
 #include <utility>
 #include <vector>
 
-#ifndef _WIN32
+#ifdef _WIN32
+#include <cerrno>
+
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <aclapi.h>
+#include <sddl.h>
+#else
 #include <fcntl.h>
 #include <stdio.h>  // NOLINT(modernize-deprecated-headers): fdopen()
 #include <sys/stat.h>
@@ -52,149 +50,6 @@
 namespace ngui::remote::details {
 
 namespace {
-
-struct Recorder {
-  std::mutex lock;
-  std::FILE* file = nullptr;
-  std::string path;
-  std::optional<Error> error;
-  // the first that writing met; nothing is written
-  // after it
-  Clock::Time begin{};
-  std::vector<std::uint64_t> start_serials;
-  // the windows of the start, numbered 0 to n - 1
-  std::uint64_t first_new_serial = 0;
-  // the serial of window n
-
-  Recorder() = default;
-  ~Recorder() {
-    if (file != nullptr) {
-      // a C stream: closed where it ends
-      // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
-      (void)std::fclose(file);
-    }
-  }
-  Recorder(const Recorder&) = delete;
-  Recorder& operator=(const Recorder&) = delete;
-  Recorder(Recorder&&) = delete;
-  Recorder& operator=(Recorder&&) = delete;
-};
-
-// The running recorder. Not std::atomic<std::shared_ptr>: libc++ (Xcode's)
-// does not have it; the flag keeps the check of every event cheap.
-std::mutex& recorder_lock() {
-  static std::mutex value;
-  return value;
-}
-std::shared_ptr<Recorder>& running_recorder() {
-  static std::shared_ptr<Recorder> value;
-  return value;
-}
-std::atomic<bool>& recorder_runs() {
-  static std::atomic<bool> value = false;
-  return value;
-}
-
-std::shared_ptr<Recorder> current_recorder() {
-  if (!recorder_runs().load(std::memory_order_acquire)) {
-    return nullptr;
-  }
-  const std::scoped_lock lock(recorder_lock());
-  return running_recorder();
-}
-
-// The number of the window with \a serial in the recording.
-std::int32_t window_number(const Recorder& recorder, std::uint64_t serial) {
-  const auto found = std::ranges::find(recorder.start_serials, serial);
-  if (found != recorder.start_serials.end()) {
-    return static_cast<std::int32_t>(found - recorder.start_serials.begin());
-  }
-  if (serial < recorder.first_new_serial) {
-    return -1;
-  }
-  const std::uint64_t number =
-      recorder.start_serials.size() + (serial - recorder.first_new_serial);
-  return static_cast<std::int32_t>(std::min<std::uint64_t>(
-      number, std::numeric_limits<std::int32_t>::max()));
-}
-
-void write(Recorder& recorder, const RecordedEvent& event) {
-  const auto frame = encode_frame(event_message(event));
-  const std::scoped_lock lock(recorder.lock);
-  if (recorder.file == nullptr || recorder.error.has_value()) {
-    return;
-  }
-  // an event too large for a frame (a drop of more than 16 MiB): the
-  // recording would go on without it and replay something else
-  if (!frame.has_value()) {
-    recorder.error =
-        Error{.code = ErrorCode::io_error,
-              .message = "cannot record an event: " + frame.error().message};
-    return;
-  }
-  // at once, so that a crash loses at most the event in hand; after a
-  // failed write no more frames, they would not follow on a whole one
-  if (std::fwrite(frame->data(), 1, frame->size(), recorder.file) !=
-          frame->size() ||
-      std::fflush(recorder.file) != 0) {
-    recorder.error = Error{
-        .code = ErrorCode::io_error,
-        .message = "cannot write " + recorder.path + ": " +
-                   std::error_code(errno, std::generic_category()).message()};
-  }
-}
-
-// A file only the user may read (it may hold what they typed): created with
-// mode 0600 on POSIX; on Windows the user's profile keeps others out. With
-// \a create_new the file must not exist yet (POSIX: nor a symbolic link of
-// its name); else an existing file is emptied and written.
-std::FILE* open_private(const std::filesystem::path& path, bool create_new) {
-#ifdef _WIN32
-  if (create_new) {
-    std::error_code error;
-    if (std::filesystem::exists(std::filesystem::symlink_status(path, error))) {
-      return nullptr;
-    }
-  }
-  std::FILE* file = nullptr;
-  if (_wfopen_s(&file, path.c_str(), L"wb") != 0) {
-    return nullptr;
-  }
-  return file;
-#else
-  // POSIX's open() is variadic: only it takes the mode of a new file
-  // NOLINTBEGIN(cppcoreguidelines-pro-type-vararg)
-  const int fd = open(
-      path.c_str(),
-      O_WRONLY | O_CREAT | O_CLOEXEC | (create_new ? O_EXCL : O_TRUNC), 0600);
-  // NOLINTEND(cppcoreguidelines-pro-type-vararg)
-  if (fd < 0) {
-    return nullptr;
-  }
-  // an existing file keeps its mode: make it private as well
-  (void)fchmod(fd, 0600);
-  std::FILE* file = fdopen(fd, "wb");
-  if (file == nullptr) {
-    (void)close(fd);
-  }
-  return file;
-#endif
-}
-
-// \a text with each character a bullet, its control characters (keys that
-// type none) as they are.
-std::string bullets(std::string_view text) {
-  std::string masked;
-  for (std::size_t i = 0; i < text.size(); i++) {
-    const auto byte = static_cast<unsigned char>(text[i]);
-    if (byte < 0x20 || byte == 0x7f) {
-      masked += static_cast<char>(byte);
-    } else if (i == 0 || (byte & 0xc0) != 0x80) {
-      masked += "•";
-    }
-  }
-  return masked;
-}
 
 // The number of items of the field \a name, 0 without it.
 std::int32_t count(const Message& message, std::string_view name) {
@@ -233,166 +88,104 @@ std::expected<Message, Error> decode_at(std::span<const std::byte> bytes,
 
 }  // namespace
 
-std::expected<void, Error> start_recorder(const std::filesystem::path& path,
-                                          const RecordingStart& start) {
-  if (current_recorder() != nullptr) {
-    return failure(ErrorCode::invalid_argument, "a recording is running");
+#ifdef _WIN32
+std::expected<void*, Error> user_only_descriptor() {
+  HANDLE process = nullptr;
+  if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &process)) {
+    return failure(ErrorCode::io_error, "no process token");
   }
-  auto recorder = std::make_shared<Recorder>();
-  recorder->path = ngui::details::utf8_from_path(path);
-  recorder->file = open_private(path, false);
-  if (recorder->file == nullptr) {
-    const int error = errno;
-    return failure(
-        ErrorCode::io_error,
-        "cannot write " + recorder->path + ": " +
-            std::error_code(error, std::generic_category()).message());
+  DWORD size = 0;
+  (void)GetTokenInformation(process, TokenUser, nullptr, 0, &size);
+  std::vector<std::byte> buffer(size);
+  const bool got = size > 0 && GetTokenInformation(process, TokenUser,
+                                                   buffer.data(), size, &size);
+  CloseHandle(process);
+  if (!got) {
+    return failure(ErrorCode::io_error, "no user of the process");
   }
-  const auto frame = encode_frame(start_message(start));
-  if (!frame.has_value()) {
-    return std::unexpected(frame.error());
+  LPWSTR sid = nullptr;
+  if (!ConvertSidToStringSidW(
+          reinterpret_cast<TOKEN_USER*>(buffer.data())->User.Sid, &sid)) {
+    return failure(ErrorCode::io_error, "no SID of the user");
   }
-  if (std::fwrite(frame->data(), 1, frame->size(), recorder->file) !=
-          frame->size() ||
-      std::fflush(recorder->file) != 0) {
-    return failure(ErrorCode::io_error, "cannot write " + recorder->path);
+  const std::wstring sddl = L"D:P(A;;FA;;;" + std::wstring(sid) + L")";
+  LocalFree(sid);
+  PSECURITY_DESCRIPTOR descriptor = nullptr;
+  if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(
+          sddl.c_str(), SDDL_REVISION_1, &descriptor, nullptr)) {
+    return failure(ErrorCode::io_error, "no security descriptor");
   }
-
-  const std::vector<ngui::details::WindowEntry> windows =
-      ngui::details::window_entries();
-  for (const ngui::details::WindowEntry& window : windows) {
-    recorder->start_serials.push_back(window.serial);
-  }
-  recorder->first_new_serial = ngui::details::next_window_serial();
-  recorder->begin = Clock::get_default().now();
-  {
-    const std::scoped_lock lock(recorder_lock());
-    if (running_recorder() != nullptr) {
-      return failure(ErrorCode::invalid_argument, "a recording is running");
-    }
-    running_recorder() = recorder;
-    recorder_runs().store(true, std::memory_order_release);
-  }
-  // the windows' frames and scales as their first events
-  for (const ngui::details::WindowEntry& window : windows) {
-    (void)window.messenger.send_message(window_state_request);
-  }
-  return {};
+  return descriptor;
 }
+#endif
 
-std::expected<void, Error> stop_recorder() {
-  std::shared_ptr<Recorder> recorder;
-  {
-    const std::scoped_lock lock(recorder_lock());
-    recorder = std::move(running_recorder());
-    running_recorder() = nullptr;
-    recorder_runs().store(false, std::memory_order_release);
-  }
-  if (recorder == nullptr) {
-    return {};
-  }
-  const std::scoped_lock lock(recorder->lock);
-  if (recorder->file != nullptr &&
-      std::fclose(std::exchange(recorder->file, nullptr)) != 0 &&
-      !recorder->error.has_value()) {
-    recorder->error = Error{
-        .code = ErrorCode::io_error,
-        .message = "cannot write " + recorder->path + ": " +
-                   std::error_code(errno, std::generic_category()).message()};
-  }
-  if (recorder->error.has_value()) {
-    return std::unexpected(*recorder->error);
-  }
-  return {};
-}
-
-bool is_recording() { return recorder_runs().load(std::memory_order_acquire); }
-
-void record_platform_event(Looper& looper, const Handler* target,
-                           const Message& message) {
-  const std::shared_ptr<Recorder> recorder = current_recorder();
-  if (recorder == nullptr) {
-    return;
-  }
-  RecordedEvent event;
-  event.time = Clock::get_default().now() - recorder->begin;
-  if (const auto* window = dynamic_cast<const Window*>(&looper)) {
-    event.window =
-        window_number(*recorder, ngui::details::WindowAccess::serial(*window));
-    if (event.window < 0) {
-      return;
-    }
-    event.popup = ngui::details::WindowAccess::popup_index(*window, target);
-    event.masked = is_typing(message.what) &&
-                   ngui::details::WindowAccess::masks_input(*window);
-  }
-  event.message = event.masked ? mask_typing(message) : message;
-  write(*recorder, event);
-}
-
-void record_window_state(Window& window, const gfx::Rect& frame, float scale) {
-  const std::shared_ptr<Recorder> recorder = current_recorder();
-  if (recorder == nullptr) {
-    return;
-  }
-  RecordedEvent event;
-  event.time = Clock::get_default().now() - recorder->begin;
-  event.window =
-      window_number(*recorder, ngui::details::WindowAccess::serial(window));
-  if (event.window < 0) {
-    return;
-  }
-  event.message = Message(msg_window_moved);
-  (void)event.message.add_point("where", {frame.x0, frame.y0});
-  write(*recorder, event);
-  event.message = Message(msg_window_resized);
-  (void)event.message.add_float("width", frame.width());
-  (void)event.message.add_float("height", frame.height());
-  (void)event.message.add_float("be:scale", scale);
-  write(*recorder, event);
-}
-
-bool is_typing(std::uint32_t what) {
-  return what == msg_key_down || what == msg_key_up ||
-         what == msg_input_method_event;
-}
-
-Message mask_typing(const Message& event) {
-  Message masked(event);
-  if (event.what == msg_key_down || event.what == msg_key_up) {
-    const auto modifiers = ModifierFlags::from_raw(
-        static_cast<std::uint32_t>(event.get_int32("modifiers", 0)));
-    const bool shortcut = modifiers.has(Modifier::command) ||
-                          modifiers.has(Modifier::control) ||
-                          modifiers.has(Modifier::option);
-    const std::int32_t items = count(event, "bytes");
-    for (std::int32_t i = 0; i < items && !shortcut; i++) {
-      const std::string bytes(event.find_string("bytes", i).value_or(""));
-      (void)masked.replace_string("bytes", i, bullets(bytes));
-    }
-    if (event.has_int32("key")) {
-      (void)masked.replace_int32("key", 0);
-    }
-  } else if (event.what == msg_input_method_event) {
-    if (const auto text = event.find_string("be:string")) {
-      const std::string original(*text);
-      (void)masked.replace_string("be:string", bullets(original));
-      // the selection's byte offsets into the masked text
-      const std::int32_t items = count(event, "be:selection");
-      for (std::int32_t i = 0; i < items; i++) {
-        const std::int32_t offset =
-            event.find_int32("be:selection", i).value_or(0);
-        const std::size_t clamped =
-            static_cast<std::size_t>(std::clamp<std::int32_t>(
-                offset, 0, static_cast<std::int32_t>(original.size())));
-        (void)masked.replace_int32(
-            "be:selection", i,
-            static_cast<std::int32_t>(
-                bullets(original.substr(0, clamped)).size()));
-      }
+std::FILE* open_private(const std::filesystem::path& path, bool create_new) {
+#ifdef _WIN32
+  if (create_new) {
+    std::error_code error;
+    if (std::filesystem::exists(std::filesystem::symlink_status(path, error))) {
+      errno = EEXIST;
+      return nullptr;
     }
   }
-  return masked;
+  auto descriptor = user_only_descriptor();
+  if (!descriptor.has_value()) {
+    errno = EACCES;
+    return nullptr;
+  }
+  std::FILE* file = nullptr;
+  if (_wfopen_s(&file, path.c_str(), L"wb") != 0) {
+    LocalFree(*descriptor);
+    return nullptr;
+  }
+  // The access list is set by the file's name: the stream's handle may
+  // write the file, not its access list. No one reads the file in between:
+  // the stream shares it with nobody (_wfopen_s()), and it is empty still.
+  // An existing file loses the list it had, the entries it inherited from
+  // its directory included.
+  PACL list = nullptr;
+  BOOL present = FALSE;
+  BOOL defaulted = FALSE;
+  const bool is_private =
+      GetSecurityDescriptorDacl(*descriptor, &present, &list, &defaulted) &&
+      present &&
+      SetNamedSecurityInfoW(
+          const_cast<wchar_t*>(path.c_str()), SE_FILE_OBJECT,
+          DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION,
+          nullptr, nullptr, list, nullptr) == ERROR_SUCCESS;
+  LocalFree(*descriptor);
+  if (!is_private) {
+    // a file that cannot be made private is not written; a new one goes
+    // again
+    (void)std::fclose(file);
+    if (create_new) {
+      std::error_code ignored;
+      std::filesystem::remove(path, ignored);
+    }
+    errno = EACCES;
+    return nullptr;
+  }
+  return file;
+#else
+  // POSIX's open() is variadic: only it takes the mode of a new file
+  // NOLINTBEGIN(cppcoreguidelines-pro-type-vararg)
+  const int fd = open(
+      path.c_str(),
+      O_WRONLY | O_CREAT | O_CLOEXEC | (create_new ? O_EXCL : O_TRUNC), 0600);
+  // NOLINTEND(cppcoreguidelines-pro-type-vararg)
+  if (fd < 0) {
+    return nullptr;
+  }
+  // an existing file keeps its mode: make it private as well. Only its
+  // owner can: a file of another user that the user may write stays as
+  // that user made it.
+  (void)fchmod(fd, 0600);
+  std::FILE* file = fdopen(fd, "wb");
+  if (file == nullptr) {
+    (void)close(fd);
+  }
+  return file;
+#endif
 }
 
 Message start_message(const RecordingStart& start) {

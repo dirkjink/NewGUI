@@ -45,7 +45,7 @@ class LIBNGUI_EXPORT BackendRegistry {
   /// The registry of the process, with "dump".
   /// \return The process-wide registry; it is never destroyed and has "dump"
   /// with priority 0 from the start.
-  static BackendRegistry& get_default();
+  [[nodiscard]] static BackendRegistry& get_default();
 
   /// Adds a backend.
   /// \param name The name to register the backend under, e.g. "skia"; must not
@@ -64,7 +64,7 @@ class LIBNGUI_EXPORT BackendRegistry {
   /// The registered names, highest priority first.
   /// \return A copy of the registered names, highest priority first; equal
   /// priorities in the order of registration.
-  std::vector<std::string> names() const;
+  [[nodiscard]] std::vector<std::string> names() const;
 
   /// A new backend \a name; ErrorCode::not_found if there is none,
   /// ErrorCode::not_supported if its factory fails.

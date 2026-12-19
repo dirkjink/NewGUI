@@ -5,7 +5,7 @@
  */
 #pragma once
 
-// Drag & drop with other applications on Windows (module P4), through OLE:
+// Drag & drop with other applications on Windows, through OLE:
 // an IDataObject of DragItems for DoDragDrop(), an IDropSource, and an
 // IDropTarget that takes the place of SDL's and reports drops with all
 // their data. Main thread, which SDL has made OLE's (OleInitialize()).

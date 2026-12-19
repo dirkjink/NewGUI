@@ -5,9 +5,10 @@
  */
 
 // The test driver of specification 20.4 over the headless platform: input
-// as the platform's messages to the windows (as SdlEvents.cpp makes them),
-// queries on the windows' threads (run_on_looper()), the idle state from
-// the loopers' ports (LooperPort::states() and activity()).
+// as the platform's messages to the windows (as the SDL platform's
+// translate() makes them), queries on the windows' threads
+// (run_on_looper()), the idle state from the loopers' ports
+// (LooperPort::states() and activity()).
 
 #include <libngui/test/driver.hpp>
 
@@ -118,8 +119,6 @@ std::expected<void, Error> after_press(std::expected<void, Error> sent) {
 
 }  // namespace
 
-// #pragma mark - TestEnvironment
-
 TestEnvironment::TestEnvironment() {
   Clock::set_default(&clock_);
   locale::LocaleRoster::get_default().set_preferred_languages({"en"});
@@ -136,8 +135,6 @@ TestEnvironment::~TestEnvironment() {
 }
 
 ManualClock& TestEnvironment::clock() { return clock_; }
-
-// #pragma mark - ViewRef
 
 ViewRef::ViewRef(Messenger window, View* view)
     : window_(std::move(window)), view_(view) {}
@@ -244,8 +241,6 @@ std::string ViewRef::label() const {
              [](widgets::Control& control) { return control.label(); })
       .value_or("");
 }
-
-// #pragma mark - WindowRef
 
 WindowRef::WindowRef(Driver* driver, Messenger target)
     : driver_(driver), target_(std::move(target)) {}
@@ -410,9 +405,13 @@ ViewRef WindowRef::find_by_path(std::string_view path) const {
   return found == nullptr ? ViewRef() : ViewRef(window_messenger, found);
 }
 
-// #pragma mark - Driver
-
 Driver::Driver(Application& app) : app_(app) {
+  // An application that cannot run returns from run() at once and never
+  // gets to its platform: said here instead of waiting for it in vain.
+  if (auto ready = app.init_check(); !ready.has_value()) {
+    error_ = ready.error();
+    return;
+  }
   if (app.platform() == nullptr) {
     if (auto used = app.use_platform("headless"); !used.has_value()) {
       error_ = used.error();
@@ -430,6 +429,10 @@ Driver::Driver(Application& app) : app_(app) {
   while (platform::extension::current() != platform_ &&
          std::chrono::steady_clock::now() < deadline) {
     std::this_thread::sleep_for(100us);
+  }
+  if (platform::extension::current() != platform_) {
+    error_ = Error{.code = ErrorCode::timed_out,
+                   .message = "the application did not get to run in time"};
   }
 }
 
@@ -451,7 +454,7 @@ platform::HeadlessPlatform& Driver::platform() const { return *platform_; }
 
 std::expected<void, Error> Driver::wait_for_idle(
     std::chrono::milliseconds timeout) {
-  if (platform_ == nullptr) {
+  if (error_.has_value() || platform_ == nullptr) {
     return std::unexpected(error_.value_or(
         Error{.code = ErrorCode::invalid_argument, .message = "no platform"}));
   }
@@ -832,8 +835,8 @@ platform::HeadlessWindow* Driver::key_window() const {
   return nullptr;
 }
 
-// A key down and up, as SdlEvents.cpp makes them: "key" 0 (no scan code),
-// the bytes and modifiers.
+// A key down and up, as the SDL platform's translate() makes them: "key" 0
+// (no scan code), the bytes and modifiers.
 std::expected<void, Error> Driver::send_key(const InputTarget& target,
                                             std::string_view bytes,
                                             ModifierFlags modifiers) {
@@ -871,7 +874,7 @@ std::expected<void, Error> Driver::send_event(const InputTarget& target,
   return target.window.send_message(event);
 }
 
-// A mouse message as SdlEvents.cpp makes it.
+// A mouse message as the SDL platform's translate() makes it.
 std::expected<void, Error> Driver::mouse(const InputTarget& target,
                                          std::uint32_t what, gfx::Point where,
                                          std::int32_t buttons,

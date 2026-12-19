@@ -32,19 +32,21 @@
 #include <cstdint>
 #include <memory>
 #include <string_view>
+#include <utility>
 
 namespace ngui::layout::details {
 
-// Haiku's AdoptSystemColors() for a view with the default (white) color.
+// Haiku's AdoptSystemColors() for a view whose view color is
+// default_view_color: one that was made with it and one that was set to it.
 inline void adopt_panel_color(View* view) {
-  if (view->view_color() == gfx::Color{1, 1, 1, 1}) {
+  if (view->view_color() == default_view_color) {
     view->set_view_color(look::ColorRole::panel_background);
   }
 }
 
 }  // namespace ngui::layout::details
 
-// Documented in docs/api/ngui.dox.
+// The namespace is documented in libngui/docs/libngui.dox.
 namespace ngui::layout::builder {
 
 template <typename ParentBuilder>
@@ -63,6 +65,19 @@ template <typename ParentBuilder = void*>
 class MenuItem;
 
 /// What all builders share: the builder they came from.
+///
+/// Lifetime: the builder that add_group(), add_grid(), add_split(), add_cards()
+/// or add_menu() returns keeps a pointer to the builder object it was called
+/// on, and its end() returns a reference to that object. The object therefore
+/// has to be alive when end() is called. In one expression it is: the builders
+/// of a chain are temporaries that live to the end of the full expression. A
+/// nested builder kept in a variable, to add items in a loop for example, needs
+/// the builder it came from in a variable as well; end() after that one is
+/// destroyed is undefined. The item builder that Menu::add_item() returns has
+/// the parent of its menu's builder, not that builder. A builder made from a
+/// window, a view, a layout or a menu did not come from another one: it has no
+/// parent, and end() on it is undefined. The builders own nothing: what they
+/// add belongs to the layouts and views it is added to.
 ///
 /// NewGUI: an add can fail; a grid refuses cells that are taken or out of
 /// range, and the layouts report that with nullptr. The view, item or layout
@@ -84,7 +99,9 @@ class Base {
   /// \param parent The builder end() returns to.
   void set_parent(ParentBuilder* parent) { parent_ = parent; }
   /// The builder this one came from.
-  /// \return The parent builder; only for a builder that has one.
+  /// \return The parent builder, which has to be alive still. Only for a
+  /// builder that has one: on a builder that did not come from another one the
+  /// call is undefined (see the class description).
   ParentBuilder& end() { return *parent_; }
 
  protected:
@@ -116,7 +133,7 @@ class Group : public Base<ParentBuilder> {
             std::make_unique<GroupLayout>(orientation, spacing)))) {}
   /// A group as the layout of \a view.
   /// \param view The view that gets the new layout as its own; not nullptr. A
-  /// view with the default white view color gets the panel color.
+  /// view whose view color is default_view_color (white) gets the panel color.
   /// \param orientation Orientation::horizontal for a row,
   /// Orientation::vertical for a column.
   /// \param spacing The space between the items, in logical pixels, or a
@@ -485,6 +502,8 @@ class Group : public Base<ParentBuilder> {
   }
 
   /// The layout built.
+  /// \return The layout, as layout(); nullptr for a builder without layout,
+  /// as after a failed add.
   operator GroupLayout*() { return layout_; }
 
  private:
@@ -513,7 +532,7 @@ class Grid : public Base<ParentBuilder> {
             std::make_unique<GridLayout>(horizontal, vertical)))) {}
   /// A grid as the layout of \a view.
   /// \param view The view that gets the new layout as its own; not nullptr. A
-  /// view with the default white view color gets the panel color.
+  /// view whose view color is default_view_color (white) gets the panel color.
   /// \param horizontal The space between columns, in logical pixels, or a
   /// spacing constant; use_default_spacing for the look's item spacing.
   /// \param vertical The space between rows, in logical pixels, or a spacing
@@ -1060,6 +1079,8 @@ class Grid : public Base<ParentBuilder> {
   }
 
   /// The layout built.
+  /// \return The layout, as layout(); nullptr for a builder without layout,
+  /// as after a failed add.
   operator GridLayout*() { return layout_; }
 
  private:
@@ -1382,6 +1403,8 @@ class Split : public Base<ParentBuilder> {
   }
 
   /// The split view built.
+  /// \return The split view, as view(); nullptr for a builder without split
+  /// view, as after a failed add.
   operator SplitView*() { return view_; }
 
  private:
@@ -1405,7 +1428,7 @@ class Cards : public Base<ParentBuilder> {
             window->set_layout(std::make_unique<CardLayout>()))) {}
   /// Cards as the layout of \a view.
   /// \param view The view that gets the new layout as its own; not nullptr. A
-  /// view with the default white view color gets the panel color.
+  /// view whose view color is default_view_color (white) gets the panel color.
   explicit Cards(View* view) : layout_(nullptr) {
     details::adopt_panel_color(view);
     layout_ = dynamic_cast<CardLayout*>(
@@ -1653,6 +1676,8 @@ class Cards : public Base<ParentBuilder> {
   }
 
   /// The layout built.
+  /// \return The layout, as layout(); nullptr for a builder without layout,
+  /// as after a failed add.
   operator CardLayout*() { return layout_; }
 
  private:

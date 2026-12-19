@@ -100,41 +100,41 @@ class LIBNGUI_EXPORT Bitmap {
   [[nodiscard]] std::expected<void, Error> init_check() const;
   /// init_check() succeeded.
   /// \return Whether init_check() succeeded.
-  bool is_valid() const;
+  [[nodiscard]] bool is_valid() const;
 
   /// The pixels to change; image() takes them anew the next time.
   /// \return The pixels, row after row, bits_length() bytes; empty for an
   /// invalid bitmap.
-  std::span<std::uint8_t> bits();
+  [[nodiscard]] std::span<std::uint8_t> bits();
   /// The pixels.
   /// \return The pixels, row after row, bits_length() bytes; empty for an
   /// invalid bitmap.
-  std::span<const std::uint8_t> bits() const;
+  [[nodiscard]] std::span<const std::uint8_t> bits() const;
   /// Bytes of all rows.
   /// \return The number of bytes of all rows, padding included; 0 for an
   /// invalid bitmap.
-  std::size_t bits_length() const;
+  [[nodiscard]] std::size_t bits_length() const;
   /// Bytes of one row, with its padding.
   /// \return The number of bytes of one row, padding included; 0 for an invalid
   /// bitmap.
-  std::int32_t bytes_per_row() const;
+  [[nodiscard]] std::int32_t bytes_per_row() const;
   /// The pixel layout.
   /// \return The pixel layout; ColorSpace::no_color_space for an invalid
   /// bitmap.
-  ColorSpace color_space() const;
+  [[nodiscard]] ColorSpace color_space() const;
   /// The rectangle it was made with, at whole pixels.
   /// \return The rectangle, half-open, its size rounded up to whole pixels;
   /// empty for an invalid bitmap.
-  gfx::Rect bounds() const;
+  [[nodiscard]] gfx::Rect bounds() const;
   /// NewGUI: the number of pixels in a row, 0 for an invalid bitmap. Exact
   /// where bounds().width() of a bitmap away from 0, 0 can lose a pixel to
   /// float rounding.
   /// \return The number of pixels in a row; 0 for an invalid bitmap.
-  std::int32_t pixel_width() const;
+  [[nodiscard]] std::int32_t pixel_width() const;
   /// NewGUI: the number of rows, 0 for an invalid bitmap; exact as
   /// pixel_width().
   /// \return The number of rows; 0 for an invalid bitmap.
-  std::int32_t pixel_height() const;
+  [[nodiscard]] std::int32_t pixel_height() const;
 
   /// Converts \a data (rows of \a bytes_per_row bytes, or any_bytes_per_row for
   /// padded rows of the bitmap's width, in \a color_space) into its pixels,
@@ -196,7 +196,7 @@ class LIBNGUI_EXPORT Bitmap {
   /// image.
   /// \return The handle of the image, owned by the bitmap; 0 for an invalid
   /// bitmap or if the image cannot be made.
-  gfx::ImageHandle image() const;
+  [[nodiscard]] gfx::ImageHandle image() const;
 
  private:
   void changed();
@@ -207,8 +207,8 @@ class LIBNGUI_EXPORT Bitmap {
   std::int32_t height_ = 0;
   std::int32_t bytes_per_row_ = 0;
   ColorSpace color_space_ = ColorSpace::no_color_space;
-  mutable gfx::ImageHandle image_ = 0;
   // registered from the current pixels, or 0
+  mutable gfx::ImageHandle image_ = 0;
 };
 
 /// \a bitmap as a PNG file (specification 19.1, S4), by the encoder of the

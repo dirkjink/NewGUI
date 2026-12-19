@@ -52,7 +52,7 @@ LIBNGUI_FLAG_ENUM(NodeFlavor)
 using NodeFlavors = Flags<NodeFlavor>;
 
 /// A panel to choose files to open or a file to save (Haiku's BFilePanel),
-/// shown as the system's own file dialog (module P2). show() returns at once;
+/// shown as the system's own file dialog. show() returns at once;
 /// the choice arrives at the target as a message, as with Haiku:
 ///
 /// - Open: the panel's message (msg_refs_received by default) with the chosen
@@ -118,11 +118,11 @@ class LIBNGUI_EXPORT FilePanel {
   void hide();
   /// A dialog of this panel shows.
   /// \return true while a dialog of this panel shows, false otherwise.
-  bool is_showing() const;
+  [[nodiscard]] bool is_showing() const;
 
   /// Open or Save.
   /// \return The mode it was made with.
-  FilePanelMode panel_mode() const;
+  [[nodiscard]] FilePanelMode panel_mode() const;
   /// Where the choice goes.
   /// \param target Where the choice goes; an invalid messenger for nowhere.
   void set_target(Messenger target);
@@ -146,7 +146,7 @@ class LIBNGUI_EXPORT FilePanel {
   void set_panel_directory(std::string_view directory);
   /// The folder the next dialog starts in (Haiku's GetPanelDirectory()).
   /// \return The folder, UTF-8; empty if none was given.
-  std::string panel_directory() const;
+  [[nodiscard]] std::string panel_directory() const;
   /// Kept for Haiku's API: system dialogs always close when done.
   /// \param hide_when_done The value hides_when_done() returns; it changes
   /// nothing else.
@@ -154,7 +154,7 @@ class LIBNGUI_EXPORT FilePanel {
   /// See set_hide_when_done().
   /// \return The value of the last set_hide_when_done() (or of the
   /// constructor).
-  bool hides_when_done() const;
+  [[nodiscard]] bool hides_when_done() const;
 
   /// NewGUI: the dialog's title (Haiku: Window()->SetTitle()).
   /// \param title The title, UTF-8; empty for the system's.
@@ -186,8 +186,8 @@ class LIBNGUI_EXPORT FilePanel {
   std::string accept_label_;
   std::string cancel_label_;
   std::vector<std::pair<std::string, std::string>> filters_;
-  std::shared_ptr<Shared> showing_;
   // the dialog showing, shared with its callback
+  std::shared_ptr<Shared> showing_;
 };
 
 }  // namespace ngui::widgets

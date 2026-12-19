@@ -6,7 +6,8 @@
 
 // What a window does with the events the window system sends to one of its
 // popups (open_popup()): the wheel, keys, a change of scale, a close and
-// what a popup does not take.
+// what a popup does not take; and popups that a view's hook opens or closes
+// while the window walks them.
 
 #include "support/pixel_backend.hpp"
 #include <libngui/app_defs.hpp>
@@ -358,6 +359,287 @@ TEST(WindowPopupTest, APopupWindowFollowsTheSizeOfItsView) {
   EXPECT_EQ(after.height(), 90);
   EXPECT_EQ(after.x0, before.x0 + 10);
   EXPECT_EQ(after.y0, before.y0 + 10);
+}
+
+// What a HookView does to the popups of its window, once, in its hook.
+struct PopupChanges {
+  // the hook acts the next time it runs
+  bool armed = false;
+  // the name of the popup to close first; none if empty
+  std::string closes;
+  // how many popups to open then: enough to move the window's list of
+  // popups to new memory
+  int opens = 0;
+  // the HookView itself, if it closed its own popup: kept, as a view must
+  // not be destroyed in its own hook
+  std::unique_ptr<View> parked;
+  // how often the opened popups were drawn
+  int draws = 0;
+};
+
+// A popup opened by a hook; counts its draw() calls.
+class OpenedView : public View {
+ public:
+  explicit OpenedView(std::shared_ptr<PopupChanges> changes)
+      : View({500, 500, 520, 520}, "opened", follow_left_top,
+             ViewFlag::will_draw),
+        changes_(std::move(changes)) {}
+
+  void draw(look::DrawContext& /*context*/) override { changes_->draws++; }
+
+ private:
+  std::shared_ptr<PopupChanges> changes_;
+};
+
+// A view that closes a popup of its window and opens new ones in draw() or
+// in layout_invalidated(), as its PopupChanges say.
+class HookView : public View {
+ public:
+  enum class Hook : std::uint8_t { draw, layout_invalidated };
+
+  HookView(std::string_view name, Hook hook,
+           const std::shared_ptr<PopupChanges>& changes)
+      : View({300, 300, 340, 340}, name, follow_left_top, ViewFlag::will_draw),
+        hook_(hook),
+        changes_(changes) {}
+
+  void draw(look::DrawContext& /*context*/) override {
+    if (hook_ == Hook::draw) {
+      change_popups();
+    }
+  }
+
+ protected:
+  void layout_invalidated(bool descendants) override {
+    View::layout_invalidated(descendants);
+    if (hook_ == Hook::layout_invalidated) {
+      change_popups();
+    }
+  }
+
+ private:
+  void change_popups() {
+    // read first: the view has no window any more once its popup is closed
+    Window* const host = window();
+    const std::shared_ptr<PopupChanges> changes = changes_.lock();
+    if (changes == nullptr || !changes->armed || host == nullptr) {
+      return;
+    }
+    changes->armed = false;
+    for (std::int32_t i = 0; i < host->count_popups(); i++) {
+      View* const popup = host->popup_at(i);
+      if (popup->name() == changes->closes) {
+        std::unique_ptr<View> closed = host->close_popup(popup);
+        if (closed.get() == this) {
+          changes->parked = std::move(closed);
+        }
+        break;
+      }
+    }
+    for (int i = 0; i < changes->opens; i++) {
+      (void)host->open_popup(std::make_unique<OpenedView>(changes));
+    }
+  }
+
+  Hook hook_;
+  // weak: the changes keep this view once it is parked, so a shared pointer
+  // back would keep both alive for good
+  std::weak_ptr<PopupChanges> changes_;
+};
+
+// A plain popup view.
+std::unique_ptr<View> plain_popup(std::string_view name) {
+  return std::make_unique<View>(gfx::Rect{200, 200, 240, 240}, name,
+                                follow_left_top, ViewFlag::will_draw);
+}
+
+// How many popups a hook opens: far more than the window's list of popups
+// had room for, so that it moves to new memory. The tests put a popup behind
+// the one whose hook acts, so that the walk goes on in the list afterwards.
+constexpr int opened_by_hook = 40;
+
+TEST(WindowPopupTest, ADrawHookMayOpenAndCloseOtherPopups) {
+  // What is tested: A window that does not run, with the popups "other",
+  // "actor" and "last"; in the frame drawn then, the draw() of "actor"
+  // closes "other" and opens 40 popups.
+  // Success criteria: The frame ends without touching freed memory (the
+  // address sanitizer tells); afterwards "actor", "last" and the 40 new
+  // popups are open, and after the frame the new popups asked for each of
+  // them was drawn once.
+  // Why it matters: A view may open or close popups of its window while it
+  // draws (a menu that opens its submenu). The window walked its popups
+  // with iterators there, which a popup added or removed in the hook
+  // invalidates.
+  //
+  // Given
+  auto changes = std::make_shared<PopupChanges>();
+  changes->closes = "other";
+  changes->opens = opened_by_hook;
+  Window window({100, 100, 400, 300}, "Hooks");
+  ASSERT_TRUE(window.use_backend(std::make_unique<PixelBackend>()).has_value());
+  window.show();
+  (void)window.open_popup(plain_popup("other"));
+  (void)window.open_popup(
+      std::make_unique<HookView>("actor", HookView::Hook::draw, changes));
+  (void)window.open_popup(plain_popup("last"));
+  changes->armed = true;
+
+  // When
+  window.update_if_needed();
+  const std::int32_t open = window.count_popups();
+  const bool another_frame = window.needs_update();
+  window.update_if_needed();
+
+  // Then
+  EXPECT_FALSE(changes->armed);
+  EXPECT_EQ(open, 2 + opened_by_hook);
+  EXPECT_EQ(window.popup_at(0)->name(), "actor");
+  EXPECT_EQ(window.popup_at(1)->name(), "last");
+  EXPECT_TRUE(another_frame);
+  EXPECT_EQ(changes->draws, opened_by_hook);
+  EXPECT_FALSE(window.needs_update());
+}
+
+TEST(WindowPopupTest, ADrawHookMayCloseItsOwnPopup) {
+  // What is tested: A window that does not run, with the popup "actor"
+  // alone; in the frame drawn then, the draw() of "actor" closes its own
+  // popup, keeps its view and opens 40 popups.
+  // Success criteria: The frame ends without touching freed memory (the
+  // address sanitizer tells); "actor" is out of the window, the 40 new
+  // popups are open and, after the frame they asked for, drawn once each.
+  // Why it matters: A menu item's draw() may end the menu it is in. The
+  // window kept a reference to the popup across the views' draw() and went
+  // on drawing into the popup that was destroyed meanwhile.
+  //
+  // Given
+  auto changes = std::make_shared<PopupChanges>();
+  changes->closes = "actor";
+  changes->opens = opened_by_hook;
+  Window window({100, 100, 400, 300}, "Hooks");
+  ASSERT_TRUE(window.use_backend(std::make_unique<PixelBackend>()).has_value());
+  window.show();
+  (void)window.open_popup(
+      std::make_unique<HookView>("actor", HookView::Hook::draw, changes));
+  changes->armed = true;
+
+  // When
+  window.update_if_needed();
+  const std::int32_t open = window.count_popups();
+  window.update_if_needed();
+
+  // Then
+  ASSERT_NE(changes->parked, nullptr);
+  EXPECT_EQ(changes->parked->window(), nullptr);
+  EXPECT_EQ(open, opened_by_hook);
+  EXPECT_EQ(window.popup_at(0)->name(), "opened");
+  EXPECT_EQ(changes->draws, opened_by_hook);
+}
+
+TEST(WindowPopupTest, ALayoutHookMayOpenAndClosePopups) {
+  // What is tested: A window that does not run, with the popups "other",
+  // "actor" and "last", after its first frame: the window gets the look
+  // "be" of its own, which invalidates the layout of every popup; the
+  // layout_invalidated() of "actor" then closes its own popup, keeps its
+  // view and opens 40 popups. The same again, back to the current look,
+  // with a "second actor" before a popup "tail" that closes "other".
+  // Success criteria: Both look changes end without touching freed memory
+  // (the address sanitizer tells). After the first, "other", "last" and the
+  // 40 new popups are open and "actor" is out of the window; after the
+  // second, "other" is closed, and "second actor", "tail" and 40 more are
+  // open.
+  // Why it matters: A view may open or close popups when its layout is
+  // invalidated. The window walked its popups with iterators while it
+  // invalidated their layouts for a new look, and used the popup's view
+  // after the hook that may have closed it.
+  //
+  // Given
+  auto changes = std::make_shared<PopupChanges>();
+  changes->closes = "actor";
+  changes->opens = opened_by_hook;
+  Window window({100, 100, 400, 300}, "Hooks");
+  ASSERT_TRUE(window.use_backend(std::make_unique<PixelBackend>()).has_value());
+  window.show();
+  (void)window.open_popup(plain_popup("other"));
+  (void)window.open_popup(std::make_unique<HookView>(
+      "actor", HookView::Hook::layout_invalidated, changes));
+  (void)window.open_popup(plain_popup("last"));
+  window.update_if_needed();
+
+  // When
+  changes->armed = true;
+  const auto own_look = window.set_control_look("be");
+  const bool acted = !changes->armed;
+  const std::int32_t open_after_first = window.count_popups();
+  const bool actor_is_out =
+      changes->parked != nullptr && changes->parked->window() == nullptr;
+  window.update_if_needed();
+  auto closes_other = std::make_shared<PopupChanges>();
+  closes_other->closes = "other";
+  closes_other->opens = opened_by_hook;
+  (void)window.open_popup(std::make_unique<HookView>(
+      "second actor", HookView::Hook::layout_invalidated, closes_other));
+  (void)window.open_popup(plain_popup("tail"));
+  window.update_if_needed();
+  closes_other->armed = true;
+  const auto current_look = window.set_control_look("");
+  const bool acted_again = !closes_other->armed;
+  window.update_if_needed();
+
+  // Then
+  ASSERT_TRUE(own_look.has_value()) << own_look.error().message;
+  ASSERT_TRUE(current_look.has_value()) << current_look.error().message;
+  EXPECT_TRUE(acted);
+  EXPECT_EQ(open_after_first, 2 + opened_by_hook);
+  EXPECT_TRUE(actor_is_out);
+  EXPECT_TRUE(acted_again);
+  EXPECT_EQ(window.count_popups(), 3 + (2 * opened_by_hook));
+  EXPECT_EQ(window.popup_at(0)->name(), "last");
+}
+
+TEST(WindowPopupTest, ADrawHookMayChangeThePopupsOfASnapshot) {
+  // What is tested: A window that does not run, with the popups "other",
+  // "actor" and "last", after its first frame: with updates disabled
+  // "actor" is invalidated, and a snapshot with the popups is taken; while
+  // the snapshot records the popups, the draw() of "actor" closes its own
+  // popup, keeps its view and opens 40 popups.
+  // Success criteria: The snapshot is there and ends without touching
+  // freed memory (the address sanitizer tells); afterwards "other", "last"
+  // and the 40 new popups are open.
+  // Why it matters: A snapshot with the open menus records the popups'
+  // views, whose draw() may open or close popups; the window walked its
+  // popups with iterators there.
+  //
+  // Given
+  auto changes = std::make_shared<PopupChanges>();
+  changes->closes = "actor";
+  changes->opens = opened_by_hook;
+  Window window({100, 100, 400, 300}, "Hooks");
+  ASSERT_TRUE(window.use_backend(std::make_unique<PixelBackend>()).has_value());
+  window.show();
+  (void)window.open_popup(plain_popup("other"));
+  View* const actor = window.open_popup(
+      std::make_unique<HookView>("actor", HookView::Hook::draw, changes));
+  (void)window.open_popup(plain_popup("last"));
+  window.update_if_needed();
+  window.disable_updates();
+  actor->invalidate();
+  changes->armed = true;
+  SnapshotOptions with_popups;
+  with_popups.include_popups = true;
+
+  // When
+  const auto shot = window.snapshot(with_popups).get();
+  const std::int32_t open = window.count_popups();
+  window.enable_updates();
+  window.update_if_needed();
+
+  // Then
+  ASSERT_TRUE(shot.has_value()) << shot.error().message;
+  EXPECT_FALSE(changes->armed);
+  ASSERT_NE(changes->parked, nullptr);
+  EXPECT_EQ(open, 2 + opened_by_hook);
+  EXPECT_EQ(window.popup_at(0)->name(), "other");
+  EXPECT_EQ(window.popup_at(1)->name(), "last");
 }
 
 }  // namespace

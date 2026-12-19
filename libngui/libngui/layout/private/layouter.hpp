@@ -5,14 +5,15 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/layouter/Layouter.h (commit
- * b1d497bb69). Internal to the layout engine (module G10).
+ * b1d497bb69). Internal to the layout engine.
  *
- * NewGUI: sizes are pixel counts (ngui/LayoutUtils.h); the layouters
+ * NewGUI: sizes are pixel counts (layout::LayoutUtils); the layouters
  * return unique_ptr instead of raw pointers and take the layout info by
  * reference.
  */
 #pragma once
 
+#include <cstdint>
 #include <memory>
 
 namespace ngui::layout::details {
@@ -65,7 +66,7 @@ class Layouter {
 std::int32_t layouter_size(float size, std::int32_t not_a_number = 0);
 
 // NewGUI: a spacing as the layouters count it, whole pixels from
-// -kSizeUnlimited to size_unlimited (negative spacing overlaps the elements,
+// -size_unlimited to size_unlimited (negative spacing overlaps the elements,
 // as in Haiku); NaN counts as 0.
 std::int32_t layouter_spacing(float spacing);
 

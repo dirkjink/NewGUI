@@ -2,7 +2,7 @@
 
 **Status:** Accepted  
 **Date:** 2026-11-22  
-**Last updated:** 2026-12-13  
+**Last updated:** 2026-12-19  
 **Deciders:** Maintainer  
 **Related:** ADR-009 (no compatibility in the public API), ADR-012 (how deviations in the ports are marked),
 ADR-030 (the half-open rectangles the layer converts to), ADR-039 (the one drawing mode it does not support),
@@ -68,3 +68,11 @@ NewGUI has an **internal compatibility layer** (option 2; specification section 
   as the documents first described; PR #271 (2026-12-02) brought K3 and overview 25.2 up to date.
 - Recorded in the specification section 17 (K2, K3) and 18.3 (L7), overview 11.2 and 25.2, `CONVENTIONS.md`
   section 3 rule 1, PR #22, PR #23 and PR #96.
+- State on 2026-12-19 (architecture review of that day, finding 3): the numbers above are those of the
+  decision; the layer has about 1,950 production lines now. Since ADR-135 renamed the layer and the looks, a
+  diff against Haiku no longer lines up name by name, and functions were split for the complexity limits, so
+  "Haiku's fixes can be applied by diff" no longer holds; no later Haiku revision was taken over. What still
+  rests on the layer are the three ported looks and their snapshots (its rounding and gradient rules). Outside
+  `look/` and `compat/`, 17 files include its headers, so the exit condition K3 cannot occur while they do.
+  Whether the layer becomes the permanent internal drawing API of the ported looks, confined to `look/`, or
+  gets an exit condition that can occur, is not decided.

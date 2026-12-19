@@ -30,11 +30,11 @@ class Font {
   Font();
   // Without metrics until CompatView::font() gives one, as Haiku's
   // `BFont font; view->GetFont(&font);`.
-  Font(const text::TextSystem& text,
-       text::FontRole role = text::FontRole::plain);
-  Font(const text::TextSystem& text, const text::FontSpec& spec);
+  explicit Font(const text::TextSystem& text,
+                text::FontRole role = text::FontRole::plain);
   // a font of NewGUI's (text::Font::spec()), e.g. a
   // view's (View::set_font())
+  Font(const text::TextSystem& text, const text::FontSpec& spec);
 
   [[nodiscard]] float size() const;
   void set_size(float size);

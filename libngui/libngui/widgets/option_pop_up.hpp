@@ -12,6 +12,7 @@
 #include <libngui/export.hpp>
 #include <libngui/widgets/option_control.hpp>
 
+#include <cstdint>
 #include <expected>
 #include <memory>
 #include <optional>
@@ -71,7 +72,7 @@ class LIBNGUI_EXPORT OptionPopUp : public OptionControl {
 
   /// Its menu field.
   /// \return The menu field, a child owned by the control.
-  MenuField* menu_field();
+  [[nodiscard]] MenuField* menu_field();
 
   /// The item at \a index: its label and value.
   /// \param index The item's index, from 0.

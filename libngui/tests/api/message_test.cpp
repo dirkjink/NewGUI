@@ -18,6 +18,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cmath>
@@ -36,7 +37,7 @@ namespace {
 
 using namespace ngui;
 
-constexpr std::uint32_t kWhat = four_char_code("TEST");
+constexpr std::uint32_t test_what = four_char_code("TEST");
 
 // A message with one field of every flattenable type, the integers at
 // their limits, and a nested message.
@@ -44,7 +45,7 @@ Message message_with_every_type() {
   Message nested(four_char_code("NEST"));
   (void)nested.add_string("inner", "ä");
 
-  Message message(kWhat);
+  Message message(test_what);
   (void)message.add_bool("bool", true);
   (void)message.add_int8("int8", std::numeric_limits<std::int8_t>::min());
   (void)message.add_uint8("uint8", 255);
@@ -78,11 +79,11 @@ TEST(MessageTest, TypedFieldsKeepTheirItems) {
   // Success criteria: Items come back in the order they were added and
   // with their exact values; Get gives the item or the default; Replace
   // changes one item; Has tells whether an item of that type exists.
-  // Why it matters: Message is how every part of the toolkit talks
-  // (module G2); ported code uses exactly these method families.
+  // Why it matters: Message is how every part of the toolkit talks;
+  // ported code uses exactly these method families.
   //
   // Given
-  Message message(kWhat);
+  Message message(test_what);
 
   // When
   ASSERT_TRUE(message.add_int32("value", 1).has_value());
@@ -93,7 +94,7 @@ TEST(MessageTest, TypedFieldsKeepTheirItems) {
   ASSERT_TRUE(message.add_pointer("target", &message).has_value());
 
   // Then
-  EXPECT_EQ(message.what, kWhat);
+  EXPECT_EQ(message.what, test_what);
   EXPECT_EQ(*message.find_int32("value"), 1);
   EXPECT_EQ(*message.find_int32("value", 1), 3);
   EXPECT_EQ(*message.find_string("label"), "OK");
@@ -152,7 +153,7 @@ TEST(MessageTest, FieldsCanBeListedRenamedAndRemoved) {
   // does not know.
   //
   // Given
-  Message message(kWhat);
+  Message message(test_what);
   (void)message.add_int32("a", 1);
   (void)message.add_string("b", "x");
   (void)message.add_int32("c", 2);
@@ -184,7 +185,7 @@ TEST(MessageTest, FieldsCanBeListedRenamedAndRemoved) {
 
   message.make_empty();
   EXPECT_TRUE(message.is_empty());
-  EXPECT_EQ(message.what, kWhat);
+  EXPECT_EQ(message.what, test_what);
 }
 
 TEST(MessageTest, NestedMessagesAndRawDataAreValues) {
@@ -404,10 +405,10 @@ TEST(MessageTest, ToStringEscapesStrings) {
 
 // Every method of one type family on a field "f" with two items, \a first
 // and \a second, next to a field "raw" of raw data.
-#define CHECK_FAMILY(Name, first, second)                                    \
+#define LIBNGUI_CHECK_FAMILY(Name, first, second)                            \
   {                                                                          \
     SCOPED_TRACE(#Name);                                                     \
-    Message message(kWhat);                                                  \
+    Message message(test_what);                                              \
     EXPECT_TRUE(message.add_##Name("f", first).has_value());                 \
     EXPECT_TRUE(message.add_##Name("f", second).has_value());                \
     EXPECT_TRUE(message.find_##Name("f", 1) == (second));                    \
@@ -425,7 +426,7 @@ TEST(MessageTest, ToStringEscapesStrings) {
               ErrorCode::not_found);                                         \
     EXPECT_EQ(message.replace_##Name("f", 5, first).error().code,            \
               ErrorCode::out_of_range);                                      \
-    (void)message.add_data("raw", TypeCode::raw, kRawBytes);                 \
+    (void)message.add_data("raw", TypeCode::raw, raw_bytes);                 \
     EXPECT_EQ(message.find_##Name("raw").error().code, ErrorCode::bad_type); \
     EXPECT_FALSE(message.has_##Name("raw"));                                 \
     EXPECT_EQ(message.add_##Name("raw", first).error().code,                 \
@@ -439,7 +440,7 @@ TEST(MessageTest, ToStringEscapesStrings) {
   }
 
 // get_##Name with a missing field and with an item.
-#define CHECK_GET(Name, value, fallback)                                \
+#define LIBNGUI_CHECK_GET(Name, value, fallback)                        \
   {                                                                     \
     SCOPED_TRACE(#Name);                                                \
     Message message;                                                    \
@@ -448,7 +449,7 @@ TEST(MessageTest, ToStringEscapesStrings) {
     EXPECT_TRUE(message.get_##Name("missing", fallback) == (fallback)); \
   }
 
-constexpr std::array<std::byte, 3> kRawBytes = {std::byte{1}, std::byte{2},
+constexpr std::array<std::byte, 3> raw_bytes = {std::byte{1}, std::byte{2},
                                                 std::byte{3}};
 
 TEST(MessageTest, EveryTypeHasTheWholeFamily) {
@@ -470,44 +471,45 @@ TEST(MessageTest, EveryTypeHasTheWholeFamily) {
   int pointee = 0;
 
   // When / Then
-  CHECK_FAMILY(bool, true, false);
-  CHECK_FAMILY(int8, std::int8_t{-8}, std::int8_t{8});
-  CHECK_FAMILY(uint8, std::uint8_t{8}, std::uint8_t{250});
-  CHECK_FAMILY(int16, std::int16_t{-16}, std::int16_t{16});
-  CHECK_FAMILY(uint16, std::uint16_t{16}, std::uint16_t{65000});
-  CHECK_FAMILY(int32, -32, 32);
-  CHECK_FAMILY(uint32, 32U, 4000000000U);
-  CHECK_FAMILY(int64, std::int64_t{-64}, std::int64_t{1} << 40);
-  CHECK_FAMILY(uint64, std::uint64_t{64}, std::uint64_t{1} << 63);
-  CHECK_FAMILY(float, 0.5F, -1.25F);
-  CHECK_FAMILY(double, 0.25, -2.5);
-  CHECK_FAMILY(pointer, static_cast<const void*>(&pointee),
-               static_cast<const void*>(&nested_a));
-  CHECK_FAMILY(string, "one", "two");
-  CHECK_FAMILY(point, (gfx::Point{1, 2}), (gfx::Point{3, 4}));
-  CHECK_FAMILY(rect, (gfx::Rect{1, 2, 3, 4}), (gfx::Rect{5, 6, 7, 8}));
-  CHECK_FAMILY(size, (gfx::Size{1, 2}), (gfx::Size{3, 4}));
-  CHECK_FAMILY(color, (gfx::Color{1, 0, 0, 1}), (gfx::Color{0, 0, 1, 0.5F}));
-  CHECK_FAMILY(message, nested_a, nested_b);
+  LIBNGUI_CHECK_FAMILY(bool, true, false);
+  LIBNGUI_CHECK_FAMILY(int8, std::int8_t{-8}, std::int8_t{8});
+  LIBNGUI_CHECK_FAMILY(uint8, std::uint8_t{8}, std::uint8_t{250});
+  LIBNGUI_CHECK_FAMILY(int16, std::int16_t{-16}, std::int16_t{16});
+  LIBNGUI_CHECK_FAMILY(uint16, std::uint16_t{16}, std::uint16_t{65000});
+  LIBNGUI_CHECK_FAMILY(int32, -32, 32);
+  LIBNGUI_CHECK_FAMILY(uint32, 32U, 4000000000U);
+  LIBNGUI_CHECK_FAMILY(int64, std::int64_t{-64}, std::int64_t{1} << 40);
+  LIBNGUI_CHECK_FAMILY(uint64, std::uint64_t{64}, std::uint64_t{1} << 63);
+  LIBNGUI_CHECK_FAMILY(float, 0.5F, -1.25F);
+  LIBNGUI_CHECK_FAMILY(double, 0.25, -2.5);
+  LIBNGUI_CHECK_FAMILY(pointer, static_cast<const void*>(&pointee),
+                       static_cast<const void*>(&nested_a));
+  LIBNGUI_CHECK_FAMILY(string, "one", "two");
+  LIBNGUI_CHECK_FAMILY(point, (gfx::Point{1, 2}), (gfx::Point{3, 4}));
+  LIBNGUI_CHECK_FAMILY(rect, (gfx::Rect{1, 2, 3, 4}), (gfx::Rect{5, 6, 7, 8}));
+  LIBNGUI_CHECK_FAMILY(size, (gfx::Size{1, 2}), (gfx::Size{3, 4}));
+  LIBNGUI_CHECK_FAMILY(color, (gfx::Color{1, 0, 0, 1}),
+                       (gfx::Color{0, 0, 1, 0.5F}));
+  LIBNGUI_CHECK_FAMILY(message, nested_a, nested_b);
 
-  CHECK_GET(bool, true, false);
-  CHECK_GET(int8, std::int8_t{-8}, std::int8_t{0});
-  CHECK_GET(uint8, std::uint8_t{8}, std::uint8_t{0});
-  CHECK_GET(int16, std::int16_t{-16}, std::int16_t{0});
-  CHECK_GET(uint16, std::uint16_t{16}, std::uint16_t{0});
-  CHECK_GET(uint32, 32U, 0U);
-  CHECK_GET(int64, std::int64_t{-64}, std::int64_t{0});
-  CHECK_GET(uint64, std::uint64_t{64}, std::uint64_t{0});
-  CHECK_GET(float, 0.5F, 0.0F);
-  CHECK_GET(double, 0.25, 0.0);
-  CHECK_GET(pointer, static_cast<const void*>(&pointee),
-            static_cast<const void*>(nullptr));
-  CHECK_GET(size, (gfx::Size{1, 2}), (gfx::Size{0, 0}));
-  CHECK_GET(color, (gfx::Color{1, 0, 0, 1}), (gfx::Color{0, 0, 0, 0}));
+  LIBNGUI_CHECK_GET(bool, true, false);
+  LIBNGUI_CHECK_GET(int8, std::int8_t{-8}, std::int8_t{0});
+  LIBNGUI_CHECK_GET(uint8, std::uint8_t{8}, std::uint8_t{0});
+  LIBNGUI_CHECK_GET(int16, std::int16_t{-16}, std::int16_t{0});
+  LIBNGUI_CHECK_GET(uint16, std::uint16_t{16}, std::uint16_t{0});
+  LIBNGUI_CHECK_GET(uint32, 32U, 0U);
+  LIBNGUI_CHECK_GET(int64, std::int64_t{-64}, std::int64_t{0});
+  LIBNGUI_CHECK_GET(uint64, std::uint64_t{64}, std::uint64_t{0});
+  LIBNGUI_CHECK_GET(float, 0.5F, 0.0F);
+  LIBNGUI_CHECK_GET(double, 0.25, 0.0);
+  LIBNGUI_CHECK_GET(pointer, static_cast<const void*>(&pointee),
+                    static_cast<const void*>(nullptr));
+  LIBNGUI_CHECK_GET(size, (gfx::Size{1, 2}), (gfx::Size{0, 0}));
+  LIBNGUI_CHECK_GET(color, (gfx::Color{1, 0, 0, 1}), (gfx::Color{0, 0, 0, 0}));
 }
 
-#undef CHECK_GET
-#undef CHECK_FAMILY
+#undef LIBNGUI_CHECK_GET
+#undef LIBNGUI_CHECK_FAMILY
 
 TEST(MessageTest, RawDataAndDamagedInputAreChecked) {
   // What is tested: replace_data() of raw data, with a typed type and with
@@ -522,8 +524,8 @@ TEST(MessageTest, RawDataAndDamagedInputAreChecked) {
   // outside; every way in has to refuse what does not fit.
   //
   // Given
-  Message message(kWhat);
-  (void)message.add_data("raw", TypeCode::raw, kRawBytes);
+  Message message(test_what);
+  (void)message.add_data("raw", TypeCode::raw, raw_bytes);
   const std::array<std::byte, 1> other = {std::byte{9}};
   const std::array<std::byte, 4> damaged = {std::byte{'N'}, std::byte{'G'},
                                             std::byte{'M'}, std::byte{'S'}};
@@ -537,7 +539,7 @@ TEST(MessageTest, RawDataAndDamagedInputAreChecked) {
             ErrorCode::bad_type);
   EXPECT_FALSE(message.unflatten(damaged).has_value());
   EXPECT_TRUE(message.has_data("raw"));
-  EXPECT_EQ(message.what, kWhat);
+  EXPECT_EQ(message.what, test_what);
   EXPECT_EQ(message.remove_name("missing").error().code, ErrorCode::not_found);
   EXPECT_EQ(message.remove_data("raw", 3).error().code,
             ErrorCode::out_of_range);
@@ -562,7 +564,7 @@ TEST(MessageTest, ToStringShowsEveryType) {
   (void)message.add_rect("r", {1, 2, 3, 4});
   (void)message.add_size("s", {5, 6});
   (void)message.add_color("c", {1, 0, 0, 1});
-  (void)message.add_data("d", TypeCode::raw, kRawBytes);
+  (void)message.add_data("d", TypeCode::raw, raw_bytes);
   (void)message.add_bool("b", false);
 
   // When
@@ -593,7 +595,7 @@ TEST(MessageTest, SetReplacesTheFirstItemOrAdds) {
   // they exist.
   //
   // Given
-  Message message(kWhat);
+  Message message(test_what);
   const std::array<std::byte, 2> first = {std::byte{1}, std::byte{2}};
   const std::array<std::byte, 1> second = {std::byte{9}};
   // an application's own type code, as Haiku allows
@@ -647,14 +649,14 @@ TEST(MessageTest, AlignmentsFlattenMessengersDoNot) {
   // messengers point into this process and must not travel.
   //
   // Given
-  Message message(kWhat);
+  Message message(test_what);
   (void)message.add_alignment(
       "align", {.horizontal = layout::HorizontalAlignment::center,
                 .vertical = layout::VerticalAlignment::middle});
   (void)message.add_alignment(
       "align", {.horizontal = layout::HorizontalAlignment::use_full_width,
                 .vertical = layout::VerticalAlignment::unset});
-  Message with_messenger(kWhat);
+  Message with_messenger(test_what);
   const Messenger none;
 
   // When
@@ -710,7 +712,7 @@ TEST(MessageTest, StringListsComparingAndAppending) {
   //
   // Given
   const std::vector<std::string> names = {"a", "b", "c"};
-  Message list(kWhat);
+  Message list(test_what);
   Message ab(1);
   (void)ab.add_int32("a", 1);
   (void)ab.add_string("b", "x");
@@ -760,17 +762,48 @@ TEST(MessageTest, StringListsComparingAndAppending) {
   EXPECT_EQ(printed, ab.to_string());
 }
 
+TEST(MessageTest, AFailedAppendAddsNothing) {
+  // What is tested: A message with the fields "a" (int32 1) and "b"
+  // (string "x"), to which a message with "a" (int32 2), "b" (int32 3) and
+  // "c" (int32 4) is appended.
+  // Success criteria: append() fails with bad_type, and the message is as
+  // before: "a" has one item, "b" its string, and there is no "c".
+  // Why it matters: A batch is all or nothing (ADR-138). append() added
+  // the fields before the one of another type and then failed, so "a" had
+  // two items after a call that reported failure.
+  //
+  // Given
+  Message target(test_what);
+  (void)target.add_int32("a", 1);
+  (void)target.add_string("b", "x");
+  const Message before = target;
+  Message other(test_what);
+  (void)other.add_int32("a", 2);
+  (void)other.add_int32("b", 3);
+  (void)other.add_int32("c", 4);
+
+  // When
+  const auto appended = target.append(other);
+
+  // Then
+  ASSERT_FALSE(appended.has_value());
+  EXPECT_EQ(appended.error().code, ErrorCode::bad_type);
+  EXPECT_TRUE(target == before);
+  EXPECT_FALSE(target.find_int32("a", 1).has_value());
+  EXPECT_FALSE(target.has_int32("c"));
+}
+
 // set_##Name on a missing field, on the field and on a field of raw data.
-#define CHECK_SET(Name, first, second)                        \
+#define LIBNGUI_CHECK_SET(Name, first, second)                \
   {                                                           \
     SCOPED_TRACE(#Name);                                      \
-    Message message(kWhat);                                   \
+    Message message(test_what);                               \
     EXPECT_TRUE(message.set_##Name("f", first).has_value());  \
     EXPECT_TRUE(message.add_##Name("f", first).has_value());  \
     EXPECT_TRUE(message.set_##Name("f", second).has_value()); \
     EXPECT_TRUE(message.find_##Name("f", 0) == (second));     \
     EXPECT_TRUE(message.find_##Name("f", 1) == (first));      \
-    (void)message.add_data("raw", TypeCode::raw, kRawBytes);  \
+    (void)message.add_data("raw", TypeCode::raw, raw_bytes);  \
     EXPECT_EQ(message.set_##Name("raw", first).error().code,  \
               ErrorCode::bad_type);                           \
     EXPECT_EQ(message.find_##Name("f", -1).error().code,      \
@@ -795,32 +828,34 @@ TEST(MessageTest, SetWorksForEveryType) {
   const int other = 0;
 
   // When / Then
-  CHECK_SET(bool, true, false);
-  CHECK_SET(int8, std::int8_t{-8}, std::int8_t{8});
-  CHECK_SET(uint8, std::uint8_t{8}, std::uint8_t{250});
-  CHECK_SET(int16, std::int16_t{-16}, std::int16_t{16});
-  CHECK_SET(uint16, std::uint16_t{16}, std::uint16_t{65000});
-  CHECK_SET(int32, -32, 32);
-  CHECK_SET(uint32, 32U, 4000000000U);
-  CHECK_SET(int64, std::int64_t{-64}, std::int64_t{1} << 40);
-  CHECK_SET(uint64, std::uint64_t{64}, std::uint64_t{1} << 63);
-  CHECK_SET(float, 0.5F, -1.25F);
-  CHECK_SET(double, 0.25, -2.5);
-  CHECK_SET(pointer, static_cast<const void*>(&pointee),
-            static_cast<const void*>(&other));
-  CHECK_SET(string, "one", "two");
-  CHECK_SET(point, (gfx::Point{1, 2}), (gfx::Point{3, 4}));
-  CHECK_SET(rect, (gfx::Rect{1, 2, 3, 4}), (gfx::Rect{5, 6, 7, 8}));
-  CHECK_SET(size, (gfx::Size{1, 2}), (gfx::Size{3, 4}));
-  CHECK_SET(color, (gfx::Color{1, 0, 0, 1}), (gfx::Color{0, 0, 1, 0.5F}));
-  CHECK_SET(alignment,
-            (layout::Alignment{.horizontal = layout::HorizontalAlignment::left,
-                               .vertical = layout::VerticalAlignment::top}),
-            (layout::Alignment{.horizontal = layout::HorizontalAlignment::right,
-                               .vertical = layout::VerticalAlignment::bottom}));
+  LIBNGUI_CHECK_SET(bool, true, false);
+  LIBNGUI_CHECK_SET(int8, std::int8_t{-8}, std::int8_t{8});
+  LIBNGUI_CHECK_SET(uint8, std::uint8_t{8}, std::uint8_t{250});
+  LIBNGUI_CHECK_SET(int16, std::int16_t{-16}, std::int16_t{16});
+  LIBNGUI_CHECK_SET(uint16, std::uint16_t{16}, std::uint16_t{65000});
+  LIBNGUI_CHECK_SET(int32, -32, 32);
+  LIBNGUI_CHECK_SET(uint32, 32U, 4000000000U);
+  LIBNGUI_CHECK_SET(int64, std::int64_t{-64}, std::int64_t{1} << 40);
+  LIBNGUI_CHECK_SET(uint64, std::uint64_t{64}, std::uint64_t{1} << 63);
+  LIBNGUI_CHECK_SET(float, 0.5F, -1.25F);
+  LIBNGUI_CHECK_SET(double, 0.25, -2.5);
+  LIBNGUI_CHECK_SET(pointer, static_cast<const void*>(&pointee),
+                    static_cast<const void*>(&other));
+  LIBNGUI_CHECK_SET(string, "one", "two");
+  LIBNGUI_CHECK_SET(point, (gfx::Point{1, 2}), (gfx::Point{3, 4}));
+  LIBNGUI_CHECK_SET(rect, (gfx::Rect{1, 2, 3, 4}), (gfx::Rect{5, 6, 7, 8}));
+  LIBNGUI_CHECK_SET(size, (gfx::Size{1, 2}), (gfx::Size{3, 4}));
+  LIBNGUI_CHECK_SET(color, (gfx::Color{1, 0, 0, 1}),
+                    (gfx::Color{0, 0, 1, 0.5F}));
+  LIBNGUI_CHECK_SET(
+      alignment,
+      (layout::Alignment{.horizontal = layout::HorizontalAlignment::left,
+                         .vertical = layout::VerticalAlignment::top}),
+      (layout::Alignment{.horizontal = layout::HorizontalAlignment::right,
+                         .vertical = layout::VerticalAlignment::bottom}));
 }
 
-#undef CHECK_SET
+#undef LIBNGUI_CHECK_SET
 
 TEST(MessageTest, MessengersMessagesAndStringsCanBeSet) {
   // What is tested: set_messenger() of a new and of an existing field and
@@ -849,7 +884,7 @@ TEST(MessageTest, MessengersMessagesAndStringsCanBeSet) {
   const std::vector<std::string> two{"one", "two"};
   const std::vector<std::string> three{"three"};
   const std::vector<std::string> defaults{"default"};
-  Message message(kWhat);
+  Message message(test_what);
   (void)message.add_int32("number", 1);
 
   // When
@@ -955,9 +990,9 @@ TEST(MessageTest, AlignmentsAndMessengersHaveTheWholeFamily) {
   const layout::Alignment center{
       .horizontal = layout::HorizontalAlignment::center,
       .vertical = layout::VerticalAlignment::middle};
-  Message message(kWhat);
-  Message same(kWhat);
-  Message other(kWhat);
+  Message message(test_what);
+  Message same(test_what);
+  Message other(test_what);
   Message nested(four_char_code("NEST"));
   (void)nested.add_int32("n", 1);
 
@@ -971,7 +1006,7 @@ TEST(MessageTest, AlignmentsAndMessengersHaveTheWholeFamily) {
   (void)same.add_messenger("m", first);
   (void)other.add_messenger("m", second);
   const Message copy = same;
-  Message text_message(kWhat);
+  Message text_message(test_what);
   (void)text_message.add_int16("i16", -16);
   (void)text_message.add_uint8("u8", 8);
   (void)text_message.add_uint16("u16", 16);
@@ -1027,12 +1062,12 @@ TEST(MessageTest, ListsComparisonsAndSpecifiersRefuseWhatDoesNotFit) {
   // every way in must refuse what does not fit, as Haiku's BMessage does.
   //
   // Given
-  Message numbers(kWhat);
+  Message numbers(test_what);
   (void)numbers.add_int32("n", 1);
-  Message two_fields(kWhat);
+  Message two_fields(test_what);
   (void)two_fields.add_int32("n", 1);
   (void)two_fields.add_int32("m", 2);
-  Message other_name(kWhat);
+  Message other_name(test_what);
   (void)other_name.add_int32("x", 1);
   Message inner_a(1);
   (void)inner_a.add_int32("v", 1);
@@ -1045,7 +1080,7 @@ TEST(MessageTest, ListsComparisonsAndSpecifiersRefuseWhatDoesNotFit) {
   Message source(four_char_code("SRCE"));
   (void)source.add_string("s", "x");
   const std::vector<std::byte> source_bytes = *source.flatten();
-  Message fake_specifiers(kWhat);
+  Message fake_specifiers(test_what);
   (void)fake_specifiers.add_string("specifiers", "not one");
   const std::vector<std::byte> fake_bytes = *fake_specifiers.flatten();
   const std::vector<std::string> strings = {"a"};
@@ -1101,7 +1136,7 @@ TEST(MessageTest, SystemCodesAndTheFlattenedSize) {
   //
   // Given
   const Message every_type = message_with_every_type();
-  Message with_pointer(kWhat);
+  Message with_pointer(test_what);
   int target = 0;
   (void)with_pointer.add_pointer("pointer", &target);
 
@@ -1111,7 +1146,7 @@ TEST(MessageTest, SystemCodesAndTheFlattenedSize) {
 
   // Then
   EXPECT_TRUE(Message(msg_quit_requested).is_system());
-  EXPECT_FALSE(Message(kWhat).is_system());
+  EXPECT_FALSE(Message(test_what).is_system());
   EXPECT_FALSE(Message(four_char_code("_qrq")).is_system());
   EXPECT_FALSE(Message(four_char_code("_QR1")).is_system());
   ASSERT_TRUE(size.has_value());
@@ -1142,7 +1177,7 @@ std::vector<std::byte> nested_count_lies(int levels, std::size_t padding) {
     for (const char c : {'N', 'G', 'M', 'S', '\x01'}) {
       data.push_back(static_cast<std::byte>(c));
     }
-    put(kWhat);
+    put(test_what);
     put(field_count);
   };
   for (std::size_t level = 0; std::cmp_less(level, levels); level++) {
@@ -1282,7 +1317,7 @@ TEST(MessageTest, GeometryComparesByEachComponentAndPrintsInItsForm) {
   // is what a failing test prints.
   //
   // Given
-  Message base(kWhat);
+  Message base(test_what);
   (void)base.add_point("p", {1, 2});
   (void)base.add_rect("r", {1, 2, 3, 4});
   (void)base.add_size("s", {5, 6});
@@ -1315,13 +1350,13 @@ TEST(MessageTest, GeometryComparesByEachComponentAndPrintsInItsForm) {
         (void)m.replace_color("c", {0.5F, 0.25F, 0, 0.75F});
       }),
   };
-  Message one(kWhat);
+  Message one(test_what);
   (void)one.add_int32("x", 1);
-  Message renamed(kWhat);
+  Message renamed(test_what);
   (void)renamed.add_int32("y", 1);
-  Message retyped(kWhat);
+  Message retyped(test_what);
   (void)retyped.add_int64("x", 1);
-  Message longer(kWhat);
+  Message longer(test_what);
   (void)longer.add_int32("x", 1);
   (void)longer.add_int32("x", 1);
   Message text_message(0x01414243);
@@ -1374,7 +1409,7 @@ TEST(MessageTest, UndeliveredMessagesHaveNoSenderAndNoDrop) {
   // MessageReceived(&message)); none of them may assume a delivery.
   //
   // Given
-  Message message(kWhat);
+  Message message(test_what);
   (void)message.add_int32("kept", 7);
   gfx::Point offset{3, 4};
 
@@ -1394,6 +1429,110 @@ TEST(MessageTest, UndeliveredMessagesHaveNoSenderAndNoDrop) {
   EXPECT_FALSE(Message(four_char_code("_aBC")).is_system());
   EXPECT_FALSE(Message(four_char_code("ABCD")).is_system());
   EXPECT_EQ(message.get_int32("kept", 0), 7);
+}
+
+TEST(MessageTest, AnAddedSpecifierMovesTheCurrentIndexOnByOne) {
+  // What is tested: current_specifier_index() after three add_specifier()
+  // calls on a new message, after set_current_specifier(0) and one more
+  // add_specifier(), and after remove_name("specifiers") and one more.
+  // Success criteria: Every add moves the index on by one, whatever it
+  // was: 0, 1 and 2 on the new message; 1 after it was set back to 0,
+  // although the specifier added has index 3; 2 after the field was
+  // removed, where the specifier added has index 0.
+  // Why it matters: As Haiku's AddSpecifier(), add_specifier() counts and
+  // does not look, so the specifier added is the current one only as long
+  // as specifiers are only added. A handler that pops or sets the current
+  // specifier and then adds one to forward the message has to set the
+  // current one itself.
+  //
+  // Given
+  Message message(msg_get_property);
+
+  // When
+  (void)message.add_specifier("Frame");
+  const std::int32_t after_first = message.current_specifier_index();
+  (void)message.add_specifier("View", 1);
+  const std::int32_t after_second = message.current_specifier_index();
+  (void)message.add_specifier("Window", "main");
+  const std::int32_t after_third = message.current_specifier_index();
+  const auto set_back = message.set_current_specifier(0);
+  (void)message.add_specifier("Fourth");
+  const std::int32_t after_set_back = message.current_specifier_index();
+  const std::int32_t specifiers = message.get_info("specifiers")->count;
+  const auto removed = message.remove_name("specifiers");
+  (void)message.add_specifier("Alone");
+  const std::int32_t after_removal = message.current_specifier_index();
+  const std::int32_t left = message.get_info("specifiers")->count;
+
+  // Then
+  EXPECT_EQ(after_first, 0);
+  EXPECT_EQ(after_second, 1);
+  EXPECT_EQ(after_third, 2);
+  EXPECT_TRUE(set_back.has_value());
+  EXPECT_EQ(after_set_back, 1);
+  EXPECT_EQ(specifiers, 4);
+  EXPECT_TRUE(removed.has_value());
+  EXPECT_EQ(after_removal, 2);
+  EXPECT_EQ(left, 1);
+}
+
+TEST(MessageTest, NoOperationLeavesAFieldWithoutItems) {
+  // What is tested: The ways a field can lose its items: remove_data() of
+  // the only item of a field and of both items of another, one by one;
+  // set_strings() with an empty list; and unflatten() of data whose only
+  // field claims 0 items.
+  // Success criteria: A field that lost its last item is gone, and after
+  // every step each field that fields() lists has a count of at least 1;
+  // the data with a count of 0 is refused with bad_data and changes
+  // nothing.
+  // Why it matters: "A field is never empty" is what FieldInfo::count ("at
+  // least 1") and the forms of replace and set for item 0, which report no
+  // out_of_range, rely on. Separate functions keep it, and none of them
+  // may stop doing so unnoticed.
+  //
+  // Given
+  Message message(test_what);
+  (void)message.add_int32("one", 1);
+  (void)message.add_int32("two", 1);
+  (void)message.add_int32("two", 2);
+  (void)message.add_strings("strings", std::vector<std::string>{"a", "b"});
+  (void)message.add_bool("kept", true);
+  const auto every_field_has_an_item = [&message] {
+    return std::ranges::all_of(message.fields(), [](const FieldInfo& field) {
+      return field.count >= 1;
+    });
+  };
+  Message single(test_what);
+  (void)single.add_int32("f", 7);
+  std::vector<std::byte> no_items = *single.flatten();
+  // "NGMS", version, what, field count, name length, "f", type: the item
+  // count follows
+  constexpr std::size_t item_count_at = 4 + 1 + 4 + 4 + 4 + 1 + 4;
+  ASSERT_GT(no_items.size(), item_count_at + 4);
+  ASSERT_EQ(no_items[item_count_at], std::byte{1});
+  no_items[item_count_at] = std::byte{0};
+
+  // When / Then
+  ASSERT_TRUE(message.remove_data("one", 0).has_value());
+  EXPECT_FALSE(message.get_info("one").has_value());
+  EXPECT_TRUE(every_field_has_an_item());
+
+  ASSERT_TRUE(message.remove_data("two", 1).has_value());
+  EXPECT_EQ(message.get_info("two")->count, 1);
+  ASSERT_TRUE(message.remove_data("two", 0).has_value());
+  EXPECT_FALSE(message.get_info("two").has_value());
+  EXPECT_TRUE(every_field_has_an_item());
+
+  ASSERT_TRUE(message.set_strings("strings", {}).has_value());
+  EXPECT_FALSE(message.get_info("strings").has_value());
+  EXPECT_TRUE(every_field_has_an_item());
+  EXPECT_EQ(message.count_names(), 1);
+
+  const auto unflattened = message.unflatten(no_items);
+  ASSERT_FALSE(unflattened.has_value());
+  EXPECT_EQ(unflattened.error().code, ErrorCode::bad_data);
+  EXPECT_EQ(message.fields(),
+            (std::vector<FieldInfo>{{"kept", TypeCode::boolean, 1}}));
 }
 
 }  // namespace

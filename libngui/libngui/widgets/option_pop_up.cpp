@@ -75,8 +75,7 @@ OptionPopUp::OptionPopUp(gfx::Rect frame, std::string_view name,
 OptionPopUp::OptionPopUp(std::string_view name, std::string_view label,
                          std::unique_ptr<Message> message, ViewFlags flags)
     : OptionControl(name, label, std::move(message), flags) {
-  // TODO: Is this really needed ? Without this, the view
-  // doesn't get layoutted properly
+  // Haiku: without a layout of its own the view is not laid out properly
   (void)set_layout(
       std::make_unique<layout::GroupLayout>(layout::Orientation::horizontal));
 
@@ -153,7 +152,8 @@ std::expected<void, Error> OptionPopUp::add_option_at(std::string_view name,
   return {};
 }
 
-// BeOS R5 compatibility, do not remove
+// Only calls the base (Haiku keeps the override for binary compatibility with
+// BeOS).
 void OptionPopUp::all_attached() { OptionControl::all_attached(); }
 
 void OptionPopUp::attached_to_window() {
@@ -269,8 +269,6 @@ std::int32_t OptionPopUp::selected_option(std::string_view* out_name,
 
   return menu->index_of(marked);
 }
-
-// #pragma mark - accessibility
 
 void OptionPopUp::get_accessible_info(
     accessibility::AccessibleInfo* info) const {

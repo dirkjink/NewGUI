@@ -165,6 +165,47 @@ jobs:
           path: build/ci/snapshot-report
           if-no-files-found: ignore
 
+  # The options at their defaults: every LIBNGUI_WITH_* off, the configuration
+  # of someone who configures without a preset. The presets all turn on at
+  # least text and SVG, so only this job runs the CMake branches for absent
+  # libraries and the tests' selection without them. The preset ci gives the
+  # compiler flags; the two options it adds are turned off again.
+  defaults:
+    name: Default options (gcc-13)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CC: gcc-13
+      CXX: g++-13
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # for ngui_platform_macro_check, as in the job "linux"
+      - name: Install Xlib's headers
+        run: .github/scripts/apt-install.sh libx11-dev
+
+      - name: Set up vcpkg
+        uses: ./.github/actions/setup-vcpkg
+        with:
+          cache-key: defaults-gcc-13
+
+      - name: Configure, build and test
+        run: |
+          cmake --preset ci -B build/defaults -DLIBNGUI_WITH_TEXT=OFF -DLIBNGUI_WITH_SVG=OFF \
+            -DLIBNGUI_SNAPSHOT_REPORT_DIR="$PWD/build/defaults/snapshot-report"
+          cmake --build build/defaults
+          ctest --test-dir build/defaults --output-on-failure --no-tests=error
+
+      # vcpkg's new packages for later runs, also when the step failed
+      - name: Keep the vcpkg packages
+        if: always() && env.VCPKG_ROOT != ''
+        uses: ./.github/actions/save-vcpkg
+
   windows:
     name: Windows (msvc-2022${{ matrix.preset == 'shared-msvc' && ', DLLs' || '' }})
     needs: changes
@@ -472,10 +513,15 @@ jobs:
       # list what they registered.
       - name: Build the demo and the benchmarks against the installation
         run: |
-          # Haiku's icons, which libngui does not install, from its sources
+          # Haiku's icons from the installation (its component libngui_icons,
+          # the directory the package names in LIBNGUI_ICON_DIR)
+          test -f "$RUNNER_TEMP/prefix/share/libngui/icons/haiku/App_Generic_2.svg"
+          # (only the demo takes them: the benchmarks would warn about a
+          # variable they do not use)
+          cmake -S ngui_demo -B build/ngui_demo -G Ninja $VCPKG_ARGS -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix" \
+            -DNGUI_DEMO_ICON_DIR="$RUNNER_TEMP/prefix/share/libngui/icons/haiku"
+          cmake -S ngui_bench -B build/ngui_bench -G Ninja $VCPKG_ARGS -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix"
           for program in ngui_demo ngui_bench; do
-            cmake -S $program -B build/$program -G Ninja $VCPKG_ARGS -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix" \
-              -DNGUI_DEMO_ICON_DIR="$PWD/libngui/data/icons/haiku/svg"
             cmake --build build/$program
           done
           test -n "$(ls -A build/ngui_demo/icons/haiku)"
@@ -597,16 +643,16 @@ jobs:
       # Skia's OpenGL backend needs those of EGL, OpenGL and GLES. Mesa's
       # software renderer (llvmpipe) gives the GPU tests an OpenGL context
       # without a GPU (phase G); poppler's tools read the PDFs of the export
-      # tests (19.4); Xvfb is the X server of the XDND tests (module P4), XTest
+      # tests (19.4); Xvfb is the X server of the XDND tests, XTest
       # moves and presses their mouse; dbus gives the notification and color
-      # tests their session bus (modules P5, G6).
+      # tests their session bus.
       - name: Install the window system headers
         run: .github/scripts/apt-install.sh libx11-dev libxext-dev libwayland-dev wayland-protocols libxkbcommon-dev libegl-dev libgl-dev libgles-dev libegl-mesa0 libgl1-mesa-dri poppler-utils xvfb xauth libxtst-dev libxfixes-dev dbus
 
       - name: Configure, build and test with Skia and SDL3
         run: cmake --workflow --preset skia
 
-      # Drag & drop with other programs on X11 (module P4), the frames and the
+      # Drag & drop with other programs on X11, the frames and the
       # desktop's colors there: the tests need an X server (and the colors a
       # session bus for the portal the test plays), and the other tests run
       # without them (SDL's offscreen driver), so these run on their own.
@@ -616,8 +662,8 @@ jobs:
       - name: Test drag & drop, frames and colors on X11
         run: dbus-run-session -- xvfb-run -a ctest --test-dir build/skia -R '^SdlX11' --output-on-failure --no-tests=error
 
-      # The desktop's notifications (module P5) and its accent color (module
-      # G6): the tests are the notification server and the portal on a
+      # The desktop's notifications and its accent color: the tests are the
+      # notification server and the portal on a
       # session bus of their own, which the other tests do without.
       - name: Test notifications and the accent color over D-Bus
         run: dbus-run-session -- ctest --test-dir build/skia -R '^Dbus' --output-on-failure --no-tests=error
@@ -971,6 +1017,7 @@ jobs:
     needs:
       - changes
       - linux
+      - defaults
       - windows
       - macos
       - presets

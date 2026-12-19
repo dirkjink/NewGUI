@@ -24,7 +24,7 @@
 
 namespace ngui {
 
-/// The time source of the toolkit (module G5, rule T1 of specification 20.3):
+/// The time source of the toolkit (rule T1 of specification 20.3):
 /// everything that depends on time (timers of loopers, cursor blinking,
 /// tooltips, key repeat, double clicks, animations) asks a Clock and never the
 /// system clock, so that tests can control time.
@@ -74,7 +74,7 @@ class LIBNGUI_EXPORT Clock {
   /// it.
   /// \return The default clock: the one set_default() set, else
   /// SystemClock::instance().
-  static Clock& get_default();
+  [[nodiscard]] static Clock& get_default();
   /// Replaces the default clock, e.g. with a ManualClock in tests (M22);
   /// nullptr restores the system clock. Set it before anything schedules on it.
   /// \param clock The new default clock, not owned: it must outlive its use as
@@ -85,9 +85,19 @@ class LIBNGUI_EXPORT Clock {
 /// Wait without a time limit (B_INFINITE_TIMEOUT): the one constant of
 /// Messenger, Locker, the remote client and every other wait (NewGUI: each had
 /// its own before, API consistency finding 61). Durations of the toolkit are
-/// Clock::Time; a negative one is a programming error (ADR-138): asserted, then
-/// a setter ignores it (Application and Window::set_pulse_rate()) and a wait
-/// takes it as 0.
+/// Clock::Time. A negative duration is treated as the function that takes it
+/// says, one of two ways (ADR-138):
+/// - **A programming error** where the documentation says "not negative": the
+///   pulse rates (Application::set_pulse_rate(), Window::set_pulse_rate()),
+///   ManualClock::advance(), the timeouts of remote::Client and of a
+///   Notification. It is asserted; then a setter ignores it and the others
+///   take it as 0.
+/// - **Normalized** by the waits of Locker and Messenger
+///   (Locker::lock_with_timeout(), Messenger::send_message() with a reply,
+///   Messenger::wait_for_looper_quit()): a negative timeout counts as 0 and
+///   is not asserted, because a caller may hand on what is left of a deadline
+///   that has run out meanwhile. A timeout of 0 does not wait: the call
+///   succeeds only if it can at once.
 inline constexpr Clock::Time infinite_timeout = (Clock::Time::max)();
 
 /// The real time (steady, not affected by changes of the system time); actions
@@ -104,12 +114,14 @@ class LIBNGUI_EXPORT SystemClock final : public Clock {
   SystemClock& operator=(SystemClock&&) = delete;
 
   /// The clock of the process.
-  /// \return The system clock of the process, made at the first call.
-  static SystemClock& instance();
+  /// \return The system clock of the process, made at the first call and
+  /// destroyed with the static objects of the process, after main() returned.
+  /// Its timer thread lives as long: Application::run() does not end it.
+  [[nodiscard]] static SystemClock& instance();
 
   /// Microseconds since the steady clock's epoch.
   /// \return The current time, in microseconds since the steady clock's epoch.
-  Time now() const override;
+  [[nodiscard]] Time now() const override;
   /// See Clock.
   /// \param when When to run it, in microseconds since the clock's epoch.
   /// \param action What to run; it runs once, without a lock of the clock held.
@@ -123,7 +135,7 @@ class LIBNGUI_EXPORT SystemClock final : public Clock {
   /// See Clock.
   /// \return The due time of the earliest scheduled action; std::nullopt if
   /// none is scheduled.
-  std::optional<Time> next_timer() const override;
+  [[nodiscard]] std::optional<Time> next_timer() const override;
 
  private:
   void run();
@@ -148,7 +160,7 @@ class LIBNGUI_EXPORT ManualClock final : public Clock {
   /// The time the clock was advanced to.
   /// \return The time the clock was advanced to, in microseconds since its
   /// epoch.
-  Time now() const override;
+  [[nodiscard]] Time now() const override;
   /// See Clock; nothing runs until advance().
   /// \param when When to run it, in microseconds since the clock's epoch.
   /// \param action What to run; it runs on the thread that calls advance().
@@ -162,7 +174,7 @@ class LIBNGUI_EXPORT ManualClock final : public Clock {
   /// See Clock.
   /// \return The due time of the earliest scheduled action; std::nullopt if
   /// none is scheduled.
-  std::optional<Time> next_timer() const override;
+  [[nodiscard]] std::optional<Time> next_timer() const override;
 
   /// Moves time forward by \a duration. Each due action runs with now() at its
   /// own time, so that actions it schedules in turn are due when they should

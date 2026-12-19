@@ -10,6 +10,7 @@
 #pragma once
 
 #include <cmath>
+#include <cstdint>
 #include <memory>
 #include <vector>
 
@@ -20,14 +21,13 @@ static const double equals_epsilon = 0.000001;
 // A matrix as Haiku's double**: row pointers into one block of values.
 class Matrix {
  public:
-  Matrix(int m = 0, int n = 0);
+  explicit Matrix(int m = 0, int n = 0);
   Matrix(const Matrix&) = delete;
+  // Moving keeps the rows valid: the vector's block moves with it.
   Matrix(Matrix&&) = default;
   Matrix& operator=(const Matrix&) = delete;
   Matrix& operator=(Matrix&&) = default;
   ~Matrix() = default;
-  // Moving keeps the rows valid: the vector's
-  // block moves with it.
 
   operator double**();
 
@@ -38,19 +38,21 @@ class Matrix {
 
 class LayoutOptimizer {
  public:
-  LayoutOptimizer(std::int32_t variable_count);
+  explicit LayoutOptimizer(std::int32_t variable_count);
   ~LayoutOptimizer();
   LayoutOptimizer(const LayoutOptimizer&) = delete;
   LayoutOptimizer& operator=(const LayoutOptimizer&) = delete;
   LayoutOptimizer(LayoutOptimizer&&) = delete;
   LayoutOptimizer& operator=(LayoutOptimizer&&) = delete;
 
-  bool add_constraint(std::int32_t left, std::int32_t right, double value,
+  void add_constraint(std::int32_t left, std::int32_t right, double value,
                       bool equality);
-  bool add_constraints_from(const LayoutOptimizer* other);
+  // false, and nothing copied, without another optimizer or for one with
+  // another number of variables.
+  [[nodiscard]] bool add_constraints_from(const LayoutOptimizer* other);
   void remove_all_constraints();
 
-  bool solve(const double* desired, double size, double* values);
+  [[nodiscard]] bool solve(const double* desired, double size, double* values);
 
  private:
   struct Constraint;

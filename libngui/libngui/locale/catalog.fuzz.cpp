@@ -21,7 +21,7 @@ LIBNGUI_FUZZ_TARGET(Catalog) {
   // error, never a read outside the bytes; every text returned is there
   // and terminated.
   // Why it matters: Catalogs are files on disk that may be damaged or
-  // made to attack (module G7).
+  // made to attack.
   //
   // Given
   const auto catalog = ngui::locale::Catalog::from_data(std::as_bytes(data));

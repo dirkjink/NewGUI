@@ -141,7 +141,8 @@ enum class ConformanceLevel : std::uint8_t {
 
 /// A font of a look's role (NewGUI): family and style by name, as
 /// FontFamilyStyle names them; an empty family leaves the role to the text
-/// system.
+/// system. The views do not own their characters: see LookInfo for how long
+/// they have to stay valid.
 struct LookFont {
   std::string_view family;  ///< "Liberation Sans"; empty: the default.
   std::string_view style;   ///< "Regular", "Bold".
@@ -163,7 +164,7 @@ enum class ControlKind : std::uint8_t {
   button,        ///< Button.
   menu_field,    ///< MenuField: its menu bar with the frame around it.
   text_control,  ///< TextField: its text view with the frame around it.
-  tab_bar,       ///< BTabView: its tabs.
+  tab_bar,       ///< widgets::TabView: its tabs.
   check_box,     ///< CheckBox: the side of its box (interface version 8).
   radio_button   ///< RadioButton: the side of its knob (interface version 8).
 };
@@ -216,8 +217,18 @@ struct TabBarLayout {
 };
 
 /// Who a look is and what it needs (specification 18.3).
+///
+/// The string views (#id, #display_name and the names in #fonts) do not own
+/// their characters. The look that returns a LookInfo from ControlLook::info()
+/// keeps the characters valid and unchanged as long as the look itself lives;
+/// string literals do that, and the built-in looks use them. A copy, as
+/// LookRegistry::available() hands out, is valid that long as well: a
+/// LookRegistry keeps the looks it made until it is destroyed, the registry of
+/// the process until the process ends.
 struct LIBNGUI_EXPORT LookInfo {
-  std::string_view id;            ///< Stable key: "be", "haiku", "flat".
+  /// Stable key the look is registered and selected by (LookRegistry::add(),
+  /// LookRegistry::set_current()), e.g. "be".
+  std::string_view id;
   std::string_view display_name;  ///< Name for the settings.
   std::uint32_t version;          ///< Version of the look.
   /// Needed level; `requires` in the specification, a C++20 keyword.
@@ -228,10 +239,17 @@ struct LIBNGUI_EXPORT LookInfo {
   LookFonts fonts = {};
 };
 
-/// Everything a look draws with (specification 18.3, L1): the Canvas, the
-/// capabilities of the active backend, the palette and the text system.
+/// Everything a look draws with (specification 18.3, L1).
+///
+/// The caller, in the library the view or the window being drawn, makes a
+/// context for one drawing pass and never assigns it. A method of a ControlLook
+/// or a WindowDecorator that gets one may use it during that call only: it
+/// draws through it and keeps neither the context nor a pointer or reference to
+/// anything in it. The references are never null. What they refer to, and the
+/// font #font points to, is owned by the caller and lives at least until the
+/// call returns.
 struct DrawContext {
-  // Made for one call and never assigned; references: never null.
+  // References, not pointers: made for one call, never assigned, never null.
   // NOLINTBEGIN(cppcoreguidelines-avoid-const-or-ref-data-members)
   gfx::Canvas& canvas;               ///< Core profile (specification 6).
   const gfx::extension::Caps& caps;  ///< Capabilities of the active backend.
@@ -239,8 +257,8 @@ struct DrawContext {
   const text::TextSystem& text;      ///< Metrics and shaping.
   // NOLINTEND(cppcoreguidelines-avoid-const-or-ref-data-members)
   float scale{};  ///< Only informative, e.g. for icon sizes.
-  /// The font of the view being drawn (View::set_font()); nullptr for the plain
-  /// one. The looks draw labels in it.
+  /// The font of the view being drawn (View::set_font()), owned by that view;
+  /// nullptr for the plain one. The looks draw labels in it.
   const text::Font* font = nullptr;
   /// NewGUI (18.20): the window system draws the look's materials
   /// (ControlLook::material_tint()) behind this surface; the look draws those
@@ -249,9 +267,17 @@ struct DrawContext {
 };
 
 /// How the standard controls look and measure (specification 18): the successor
-/// of Haiku's BControlLook, with the same methods in the same order. Controls
-/// delegate all their drawing to the look and bring only their semantics:
-/// state, label, icon.
+/// of Haiku's BControlLook. Controls delegate all their drawing to the look and
+/// bring only their semantics: state, label, icon.
+///
+/// The methods from default_label_alignment() to scroll_bar_width() are
+/// BControlLook's methods under the project's names (ADR-135), in the
+/// order of Haiku's header, which helps when the two are compared; nothing
+/// depends on that order. Not among them are Flags(), which is flags() further
+/// down, ComposeSpacing(), which is layout::LayoutUtils::compose_spacing(), and
+/// ComposeIconSize(), SetBackgroundInfo(), ShouldDraw() and one of the
+/// DrawLabel() overloads, which have no counterpart. info() and everything
+/// after scroll_bar_width() is NewGUI's own.
 ///
 /// Differences to BControlLook:
 /// - Drawing goes through a DrawContext, never to a backend (L1).
@@ -265,7 +291,7 @@ struct DrawContext {
 ///   get the TextSystem or the Palette as a parameter.
 /// - Icons are ImageHandles, labels UTF-8 strings drawn with the
 ///   TextSystem.
-/// - flags(const Control&) came with the controls (module W2), as a
+/// - flags(const Control&) came with the controls, as a
 ///   method with a default implementation (L8, interface version 2).
 /// - The window frame: a look may supply one with
 ///   create_window_decorator() (18.9, interface version 3); Haiku's
@@ -336,7 +362,8 @@ struct DrawContext {
 ///   (ControlState::selected_below, 18.17); interface version 23.
 ///
 /// Methods added later go to the end of the class with a default
-/// implementation, and interface_version grows (L8, 18.6).
+/// implementation, and interface_version grows (L8, 18.6). Each of them states
+/// the interface version it came with ("Since").
 class LIBNGUI_EXPORT ControlLook {
  public:
   /// Version of this interface, checked by look plugins (L12).
@@ -349,7 +376,12 @@ class LIBNGUI_EXPORT ControlLook {
   ControlLook(ControlLook&&) = delete;
   ControlLook& operator=(ControlLook&&) = delete;
 
-  /// Who this look is.
+  /// Who this look is. For the implementer: the result is the same on every
+  /// call, above all LookInfo::id (LookRegistry refuses a look whose id is not
+  /// the one it was registered under); the string views in it stay valid as
+  /// LookInfo asks; the call is thread-safe (\ref threads), as every method of
+  /// a look; and it must not call into LookRegistry, which calls it while it
+  /// holds its own lock.
   /// \return The look's id, name, version, required conformance level and
   /// fonts.
   [[nodiscard]] virtual LookInfo info() const = 0;
@@ -374,8 +406,7 @@ class LIBNGUI_EXPORT ControlLook {
   // Drawing: it affects only the DisplayList.
 
   /// The frame of a button, with the look's radius.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area of the frame, in the view's coordinates; on return
   /// the area inside the border drawn, for the background.
   /// \param base The base color the look derives its shades from, usually the
@@ -391,8 +422,7 @@ class LIBNGUI_EXPORT ControlLook {
                                  ControlStateFlags flags = {},
                                  BorderFlags borders = all_borders) const = 0;
   /// The frame of a button with corner \a radius.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area of the frame, in the view's coordinates; on return
   /// the area inside the border drawn, for the background.
   /// \param radius The radius of every corner, in logical pixels.
@@ -409,8 +439,7 @@ class LIBNGUI_EXPORT ControlLook {
                                  ControlStateFlags flags = {},
                                  BorderFlags borders = all_borders) const = 0;
   /// The frame of a button with a radius per corner.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area of the frame, in the view's coordinates; on return
   /// the area inside the border drawn, for the background.
   /// \param left_top_radius The radius of the left top corner, in logical
@@ -438,8 +467,7 @@ class LIBNGUI_EXPORT ControlLook {
                                  BorderFlags borders = all_borders) const = 0;
 
   /// The background of a button.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area to draw in, in the view's coordinates; the look may
   /// change it, as Haiku's do.
   /// \param base The base color the look derives its shades from, usually the
@@ -455,8 +483,7 @@ class LIBNGUI_EXPORT ControlLook {
       layout::Orientation orientation =
           layout::Orientation::horizontal) const = 0;
   /// The background of a button with corner \a radius.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area to draw in, in the view's coordinates; the look may
   /// change it, as Haiku's do.
   /// \param radius The radius of every corner, in logical pixels.
@@ -474,8 +501,7 @@ class LIBNGUI_EXPORT ControlLook {
       layout::Orientation orientation =
           layout::Orientation::horizontal) const = 0;
   /// The background of a button with a radius per corner.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area to draw in, in the view's coordinates; the look may
   /// change it, as Haiku's do.
   /// \param left_top_radius The radius of the left top corner, in logical
@@ -502,8 +528,7 @@ class LIBNGUI_EXPORT ControlLook {
           layout::Orientation::horizontal) const = 0;
 
   /// The background of a menu bar.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area to draw in, in the view's coordinates; the look may
   /// change it, as Haiku's do.
   /// \param base The base color the look derives its shades from, usually the
@@ -517,8 +542,7 @@ class LIBNGUI_EXPORT ControlLook {
       BorderFlags borders = all_borders) const = 0;
 
   /// The frame of a menu field.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area of the frame, in the view's coordinates; on return
   /// the area inside the border drawn, for the background.
   /// \param base The base color the look derives its shades from, usually the
@@ -533,8 +557,7 @@ class LIBNGUI_EXPORT ControlLook {
       const gfx::Color& background, ControlStateFlags flags = {},
       BorderFlags borders = all_borders) const = 0;
   /// The frame of a menu field with corner \a radius.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area of the frame, in the view's coordinates; on return
   /// the area inside the border drawn, for the background.
   /// \param radius The radius of every corner, in logical pixels.
@@ -551,8 +574,7 @@ class LIBNGUI_EXPORT ControlLook {
       ControlStateFlags flags = {},
       BorderFlags borders = all_borders) const = 0;
   /// The frame of a menu field with a radius per corner.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area of the frame, in the view's coordinates; on return
   /// the area inside the border drawn, for the background.
   /// \param left_top_radius The radius of the left top corner, in logical
@@ -579,8 +601,7 @@ class LIBNGUI_EXPORT ControlLook {
 
   /// The background of a menu field, with a pop-up indicator if
   /// \a popup_indicator.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area to draw in, in the view's coordinates; the look may
   /// change it, as Haiku's do.
   /// \param base The base color the look derives its shades from, usually the
@@ -592,8 +613,7 @@ class LIBNGUI_EXPORT ControlLook {
       DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
       bool popup_indicator, ControlStateFlags flags = {}) const = 0;
   /// As above, with corner \a radius.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area to draw in, in the view's coordinates; the look may
   /// change it, as Haiku's do.
   /// \param radius The radius of every corner, in logical pixels.
@@ -607,8 +627,7 @@ class LIBNGUI_EXPORT ControlLook {
       const gfx::Color& base, bool popup_indicator,
       ControlStateFlags flags = {}) const = 0;
   /// As above, with a radius per corner.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area to draw in, in the view's coordinates; the look may
   /// change it, as Haiku's do.
   /// \param left_top_radius The radius of the left top corner, in logical
@@ -630,8 +649,7 @@ class LIBNGUI_EXPORT ControlLook {
       float right_bottom_radius, const gfx::Color& base, bool popup_indicator,
       ControlStateFlags flags = {}) const = 0;
   /// The background of a menu field without indicator.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area to draw in, in the view's coordinates; the look may
   /// change it, as Haiku's do.
   /// \param base The base color the look derives its shades from, usually the
@@ -645,8 +663,7 @@ class LIBNGUI_EXPORT ControlLook {
       BorderFlags borders = all_borders) const = 0;
 
   /// The background of a menu.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area to draw in, in the view's coordinates; the look may
   /// change it, as Haiku's do.
   /// \param base The base color the look derives its shades from, usually the
@@ -660,8 +677,7 @@ class LIBNGUI_EXPORT ControlLook {
       BorderFlags borders = all_borders) const = 0;
 
   /// The background of a menu item.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area to draw in, in the view's coordinates; the look may
   /// change it, as Haiku's do.
   /// \param base The base color the look derives its shades from, usually the
@@ -675,8 +691,7 @@ class LIBNGUI_EXPORT ControlLook {
       BorderFlags borders = all_borders) const = 0;
 
   /// A progress bar filled up to \a progress_position.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area to draw in, in the view's coordinates; the look may
   /// change it, as Haiku's do.
   /// \param base The base color the look derives its shades from, usually the
@@ -690,8 +705,7 @@ class LIBNGUI_EXPORT ControlLook {
                                float progress_position) const = 0;
 
   /// The box of a check box.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area of the box, in the view's coordinates; the look may
   /// change it, as Haiku's do.
   /// \param base The base color the look derives its shades from, usually the
@@ -704,8 +718,7 @@ class LIBNGUI_EXPORT ControlLook {
                               ControlStateFlags flags = {}) const = 0;
 
   /// The circle of a radio button.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area of the circle, in the view's coordinates; the look
   /// may change it, as Haiku's do.
   /// \param base The base color the look derives its shades from, usually the
@@ -717,8 +730,7 @@ class LIBNGUI_EXPORT ControlLook {
                                  ControlStateFlags flags = {}) const = 0;
 
   /// The background of a scroll bar on both sides of the thumb.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect1 The part before the thumb (left or above), in the view's
   /// coordinates; the look may change it.
   /// \param rect2 The part after the thumb (right or below), in the view's
@@ -733,8 +745,7 @@ class LIBNGUI_EXPORT ControlLook {
       const gfx::Color& base, ControlStateFlags flags,
       layout::Orientation orientation) const = 0;
   /// The background of a scroll bar in one piece.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area to draw in, in the view's coordinates; the look may
   /// change it, as Haiku's do.
   /// \param base The base color the look derives its shades from, usually the
@@ -747,8 +758,7 @@ class LIBNGUI_EXPORT ControlLook {
       ControlStateFlags flags, layout::Orientation orientation) const = 0;
 
   /// The frame of a scroll view around its scroll bars.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area of the frame, in the view's coordinates; on return
   /// the area inside the border drawn, for the background.
   /// \param vertical_scroll_bar_frame The frame of the vertical scroll bar, in
@@ -757,7 +767,7 @@ class LIBNGUI_EXPORT ControlLook {
   /// in the view's coordinates; empty without one.
   /// \param base The base color the look derives its shades from, usually the
   /// panel background.
-  /// \param border_style The style of the border: none, plain or fancy.
+  /// \param border_style The style of the border (BorderStyle).
   /// \param flags The state to draw (ControlState), e.g. disabled, focused or
   /// clicked.
   /// \param borders The sides to draw; the others are left open.
@@ -769,8 +779,7 @@ class LIBNGUI_EXPORT ControlLook {
       BorderFlags borders = all_borders) const = 0;
 
   /// An arrow pointing in \a direction.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area to draw in, in the view's coordinates; the look may
   /// change it, as Haiku's do.
   /// \param base The base color the look derives its shades from, usually the
@@ -795,8 +804,7 @@ class LIBNGUI_EXPORT ControlLook {
       const Palette& palette, const gfx::Color& base) const = 0;
 
   /// A slider bar filled in two colors at \a slider_scale.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area of the bar, in the view's coordinates.
   /// \param base The base color the look derives its shades from, usually the
   /// panel background.
@@ -815,8 +823,7 @@ class LIBNGUI_EXPORT ControlLook {
                                ControlStateFlags flags,
                                layout::Orientation orientation) const = 0;
   /// A slider bar in one fill color.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area of the bar, in the view's coordinates.
   /// \param base The base color the look derives its shades from, usually the
   /// panel background.
@@ -830,8 +837,7 @@ class LIBNGUI_EXPORT ControlLook {
                                layout::Orientation orientation) const = 0;
 
   /// A block thumb.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area of the thumb, in the view's coordinates; the look may
   /// change it, as Haiku's do.
   /// \param base The base color the look derives its shades from, usually the
@@ -845,8 +851,7 @@ class LIBNGUI_EXPORT ControlLook {
                                  layout::Orientation orientation) const = 0;
 
   /// A triangle thumb.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area of the thumb, in the view's coordinates; the look may
   /// change it, as Haiku's do.
   /// \param base The base color the look derives its shades from, usually the
@@ -859,8 +864,7 @@ class LIBNGUI_EXPORT ControlLook {
                                     ControlStateFlags flags,
                                     layout::Orientation orientation) const = 0;
   /// A triangle thumb filled with \a fill.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area of the thumb, in the view's coordinates; the look may
   /// change it, as Haiku's do.
   /// \param base The base color the look derives its shades from, usually the
@@ -876,8 +880,7 @@ class LIBNGUI_EXPORT ControlLook {
                                     layout::Orientation orientation) const = 0;
 
   /// \a count hash marks at \a location.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area along the bar the marks spread over, in the view's
   /// coordinates; the look may change it.
   /// \param base The base color the look derives its shades from, usually the
@@ -893,8 +896,7 @@ class LIBNGUI_EXPORT ControlLook {
       layout::Orientation orientation) const = 0;
 
   /// The selected tab of a tab view.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area of the tab, in the view's coordinates; the look may
   /// change it, as Haiku's do.
   /// \param base The base color the look derives its shades from, usually the
@@ -914,8 +916,7 @@ class LIBNGUI_EXPORT ControlLook {
       std::int32_t selected = -1, std::int32_t first = 0,
       std::int32_t last = 0) const = 0;
   /// A tab that is not selected.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area of the tab, in the view's coordinates; the look may
   /// change it, as Haiku's do.
   /// \param base The base color the look derives its shades from, usually the
@@ -936,8 +937,7 @@ class LIBNGUI_EXPORT ControlLook {
       std::int32_t last = 0) const = 0;
 
   /// The splitter between two panes.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area of the splitter, in the view's coordinates; the look
   /// may change it.
   /// \param base The base color the look derives its shades from, usually the
@@ -956,13 +956,12 @@ class LIBNGUI_EXPORT ControlLook {
   // Various borders.
 
   /// A border in \a border_style.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area of the frame, in the view's coordinates; on return
   /// the area inside the border drawn, for the background.
   /// \param base The base color the look derives its shades from, usually the
   /// panel background.
-  /// \param border_style The style of the border: none, plain or fancy.
+  /// \param border_style The style of the border (BorderStyle).
   /// \param flags The state to draw (ControlState), e.g. disabled, focused or
   /// clicked.
   /// \param borders The sides to draw; the others are left open.
@@ -972,8 +971,7 @@ class LIBNGUI_EXPORT ControlLook {
                            BorderFlags borders = all_borders) const = 0;
 
   /// A raised border.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area of the frame, in the view's coordinates; on return
   /// the area inside the border drawn, for the background.
   /// \param base The base color the look derives its shades from, usually the
@@ -987,8 +985,7 @@ class LIBNGUI_EXPORT ControlLook {
                                   BorderFlags borders = all_borders) const = 0;
 
   /// The frame of a group (a box).
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area of the frame, in the view's coordinates; on return
   /// the area inside the border drawn, for the background.
   /// \param base The base color the look derives its shades from, usually the
@@ -999,8 +996,7 @@ class LIBNGUI_EXPORT ControlLook {
                                 BorderFlags borders = all_borders) const = 0;
 
   /// The border of a text control.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area of the frame, in the view's coordinates; on return
   /// the area inside the border drawn, for the background.
   /// \param base The base color the look derives its shades from, usually the
@@ -1016,8 +1012,7 @@ class LIBNGUI_EXPORT ControlLook {
   // Aligned labels.
 
   /// \a label in \a rect with the default alignment.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param label The text to draw, UTF-8.
   /// \param rect The area to place the label in, in the view's coordinates.
   /// \param base The color behind the label, which the look derives the text
@@ -1030,8 +1025,7 @@ class LIBNGUI_EXPORT ControlLook {
                           ControlStateFlags flags,
                           const gfx::Color* text_color = nullptr) const = 0;
   /// \a label in \a rect with \a alignment.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param label The text to draw, UTF-8.
   /// \param rect The area to place the label in, in the view's coordinates.
   /// \param base The color behind the label, which the look derives the text
@@ -1046,8 +1040,7 @@ class LIBNGUI_EXPORT ControlLook {
                           const layout::Alignment& alignment,
                           const gfx::Color* text_color = nullptr) const = 0;
   /// \a label with its baseline starting at \a where.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param label The text to draw, UTF-8.
   /// \param base The color behind the label, which the look derives the text
   /// color from.
@@ -1060,8 +1053,7 @@ class LIBNGUI_EXPORT ControlLook {
                           const gfx::Point& where,
                           const gfx::Color* text_color = nullptr) const = 0;
   /// \a label and \a icon (0 for none) with the default alignment.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param label The text to draw, UTF-8.
   /// \param icon The icon drawn before the label; 0 for none.
   /// \param rect The area to place the icon and the label in, in the view's
@@ -1076,8 +1068,7 @@ class LIBNGUI_EXPORT ControlLook {
                   ControlStateFlags flags,
                   const gfx::Color* text_color = nullptr) const;
   /// \a label and \a icon with \a alignment.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param label The text to draw, UTF-8.
   /// \param icon The icon drawn before the label; 0 for none.
   /// \param rect The area to place the icon and the label in, in the view's
@@ -1125,8 +1116,7 @@ class LIBNGUI_EXPORT ControlLook {
       BackgroundType background_type, ControlStateFlags flags) const;
 
   /// The background of a button with a pop-up marker.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area to draw in, in the view's coordinates; the look may
   /// change it, as Haiku's do.
   /// \param base The base color the look derives its shades from, usually the
@@ -1142,8 +1132,7 @@ class LIBNGUI_EXPORT ControlLook {
       layout::Orientation orientation =
           layout::Orientation::horizontal) const = 0;
   /// As above, with corner \a radius.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area to draw in, in the view's coordinates; the look may
   /// change it, as Haiku's do.
   /// \param radius The radius of every corner, in logical pixels.
@@ -1161,8 +1150,7 @@ class LIBNGUI_EXPORT ControlLook {
       layout::Orientation orientation =
           layout::Orientation::horizontal) const = 0;
   /// As above, with a radius per corner.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area to draw in, in the view's coordinates; the look may
   /// change it, as Haiku's do.
   /// \param left_top_radius The radius of the left top corner, in logical
@@ -1189,8 +1177,7 @@ class LIBNGUI_EXPORT ControlLook {
           layout::Orientation::horizontal) const = 0;
 
   /// The frame around the tabs of a tab view.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area of the tab bar, in the view's coordinates; the look
   /// may change it, as Haiku's do.
   /// \param base The base color the look derives its shades from, usually the
@@ -1198,7 +1185,7 @@ class LIBNGUI_EXPORT ControlLook {
   /// \param flags The state to draw (ControlState), e.g. disabled, focused or
   /// clicked.
   /// \param borders The sides to draw; the others are left open.
-  /// \param border_style The style of the border: none, plain or fancy.
+  /// \param border_style The style of the border (BorderStyle).
   /// \param side The side of the tab view the tabs are on.
   virtual void draw_tab_frame(DrawContext& context, gfx::Rect& rect,
                               const gfx::Color& base,
@@ -1208,8 +1195,7 @@ class LIBNGUI_EXPORT ControlLook {
                               Border side = Border::top) const = 0;
 
   /// An arrow button of a scroll bar.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area of the button, in the view's coordinates.
   /// \param base The base color the look derives its shades from, usually the
   /// panel background.
@@ -1224,8 +1210,7 @@ class LIBNGUI_EXPORT ControlLook {
       const gfx::Color& text, ControlStateFlags flags, ArrowDirection direction,
       layout::Orientation orientation, bool down = false) const = 0;
   /// The thumb of a scroll bar.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area of the thumb, in the view's coordinates; the look may
   /// change it, as Haiku's do.
   /// \param base The base color the look derives its shades from, usually the
@@ -1239,8 +1224,7 @@ class LIBNGUI_EXPORT ControlLook {
       ControlStateFlags flags, layout::Orientation orientation,
       KnobStyle knob_style = KnobStyle::none) const = 0;
   /// The border of a scroll bar.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area of the scroll bar, in the view's coordinates.
   /// \param base The base color the look derives its shades from, usually the
   /// panel background.
@@ -1255,72 +1239,68 @@ class LIBNGUI_EXPORT ControlLook {
   /// \param text The text system whose plain font the look measures with.
   /// \param orientation Whether the scroll bar is horizontal (its height is
   /// asked for) or vertical (its width).
-  /// \return The width of a vertical or the height of a horizontal scroll bar,
-  /// in logical pixels.
+  /// \return The width of a vertical or the height of a horizontal scroll bar
+  /// as Haiku counts it, the distance between its first and last pixel: one
+  /// less than the logical pixels a widgets::ScrollBar takes.
   [[nodiscard]] virtual float scroll_bar_width(
       const text::TextSystem& text, layout::Orientation orientation) const = 0;
 
-  // Added in interface version 2 (L8)
-
-  /// The state flags \a control is drawn with: is_control; Disabled; Focused if
-  /// it has the focus of an active window; Activated or partially_activated by
-  /// its value; blend_frame if its parent draws on its children. As Haiku's
-  /// BeControlLook::Flags().
+  /// The state flags \a control is drawn with: ControlState::is_control;
+  /// ControlState::disabled if it is not enabled; ControlState::focused if it
+  /// has the focus of an active window; ControlState::activated or
+  /// ControlState::partially_activated by its value; ControlState::blend_frame
+  /// if its parent draws on its children. As Haiku's BeControlLook::Flags().
+  /// \since Interface version 2.
   /// \param control The control to draw.
   /// \return The flags to draw \a control with.
   [[nodiscard]] virtual ControlStateFlags flags(
       const widgets::Control& control) const;
 
-  // Added in interface version 3 (L8)
-
   /// A new frame for a window in this look, which measures with \a text (18.9);
   /// nullptr for a look without one, which leaves the window system's frame
   /// (the default). The frame must not outlive this look (Window keeps it while
   /// it has the frame).
+  /// \since Interface version 3.
   /// \param text The text system the frame measures its title with; must
   /// outlive the frame.
   /// \return The new frame, owned by the caller; nullptr by default.
   [[nodiscard]] virtual std::unique_ptr<WindowDecorator>
   create_window_decorator(const text::TextSystem& text) const;
 
-  // Added in interface version 4 (L8)
-
   /// The system colors of this look (18.10): light or \a dark, with the
   /// system's \a accent color if it has one. While it is the application's
   /// current look, they are the application's palette (Palette::current()).
   /// std::nullopt by default: Haiku's colors (Palette::light() or dark(),
   /// Palette::with_accent()).
+  /// \since Interface version 4.
   /// \param dark true for the dark palette, false for the light one.
   /// \param accent The system's accent color; std::nullopt for none.
   /// \return The look's palette; std::nullopt for Haiku's colors (the default).
   [[nodiscard]] virtual std::optional<Palette> colors(
       bool dark, const std::optional<gfx::Color>& accent) const;
 
-  // Added in interface version 5 (L8)
-
-  /// The surface of a group (18.11): the color a box (GroupBox) and the content
-  /// of a tab view (BTabView) fill their inside with, given the window's
-  /// \a palette. The views in the group get it as their panel background, and a
-  /// box with a label puts the label above it. std::nullopt by default: a group
-  /// is only its frame, as in Haiku.
+  /// The surface of a group (18.11): the color a box (widgets::GroupBox) and
+  /// the content of a tab view (widgets::TabView) fill their inside with, given
+  /// the window's \a palette. The views in the group get it as their panel
+  /// background, and a box with a label puts the label above it. std::nullopt
+  /// by default: a group is only its frame, as in Haiku.
+  /// \since Interface version 5.
   /// \param palette The window's palette.
   /// \return The color to fill groups with; std::nullopt for none (the
   /// default).
   [[nodiscard]] virtual std::optional<gfx::Color> group_background(
       const Palette& palette) const;
 
-  // Added in interface version 6 (L8)
-
   /// How a tab view places its tabs (18.12). Haiku's by default: at the start
   /// of their side, the border of the content after them.
+  /// \since Interface version 6.
   /// \return The layout of the tabs; a default TabBarLayout (Haiku's) by
   /// default.
   [[nodiscard]] virtual TabBarLayout tab_bar() const;
 
-  // Added in interface version 7 (L8)
-
   /// The height of a control of \a kind, a pixel count (18.13). std::nullopt by
   /// default: the control computes it from the font, as in Haiku.
+  /// \since Interface version 7.
   /// \param kind The kind of control.
   /// \param text The text system whose plain font the look measures with.
   /// \return The height in pixels; std::nullopt to let the control compute it
@@ -1329,6 +1309,7 @@ class LIBNGUI_EXPORT ControlLook {
       ControlKind kind, const text::TextSystem& text) const;
   /// How far a text control's text view lies inside the border it draws
   /// (18.13). 2 on every side by default, Haiku's.
+  /// \since Interface version 7.
   /// \param text The text system whose plain font the look measures with.
   /// \return The distance of the text view from the border on each side, in
   /// logical pixels; 2 on every side by default.
@@ -1336,13 +1317,14 @@ class LIBNGUI_EXPORT ControlLook {
       const text::TextSystem& text) const;
   /// Whether scroll bars have arrow buttons (18.13); without, the thumb moves
   /// along the whole bar. True by default, as in Haiku.
+  /// \since Interface version 7.
   /// \return true if scroll bars have arrow buttons (the default), false if
   /// not.
   [[nodiscard]] virtual bool has_scroll_bar_arrows() const;
   /// The frame around the pages of a tab view (18.13). draw_group_frame() by
   /// default, as in Haiku.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \since Interface version 7.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area of the frame, in the view's coordinates; on return
   /// the area inside the border drawn, for the background.
   /// \param base The base color the look derives its shades from, usually the
@@ -1352,10 +1334,9 @@ class LIBNGUI_EXPORT ControlLook {
                                       const gfx::Color& base,
                                       BorderFlags borders = all_borders) const;
 
-  // Added in interface version 8 (L8)
-
   /// The size of a slider's block thumb, pixel counts (18.14). std::nullopt by
   /// default: Haiku's, 18 along the bar and 8 more than the bar across it.
+  /// \since Interface version 8.
   /// \param text The text system whose plain font the look measures with.
   /// \param orientation Whether the slider is horizontal or vertical.
   /// \return The thumb's size in pixels; std::nullopt for Haiku's (the
@@ -1363,17 +1344,18 @@ class LIBNGUI_EXPORT ControlLook {
   [[nodiscard]] virtual std::optional<gfx::Size> slider_thumb_size(
       const text::TextSystem& text, layout::Orientation orientation) const;
   /// The size of a switch without its label, pixel counts (18.14). By default
-  /// as high as the plain font's line and twice as wide.
+  /// 2 more than the plain font's line (ascent and descent, rounded up) high,
+  /// and twice that wide.
+  /// \since Interface version 8.
   /// \param text The text system whose plain font the look measures with.
-  /// \return The size in pixels; by default 2 more than the plain font's line
-  /// high, twice that wide.
+  /// \return The size of the switch in pixels.
   [[nodiscard]] virtual gfx::Size switch_size(
       const text::TextSystem& text) const;
   /// A switch (Switch, 18.14), on with ControlState::activated. By default a
   /// slider's bar (draw_slider_bar(), filled when on) with its thumb
   /// (draw_slider_thumb()) at the end.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \since Interface version 8.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area of the switch, in the view's coordinates; nothing is
   /// drawn if it is empty.
   /// \param base The base color the look derives its shades from, usually the
@@ -1385,13 +1367,14 @@ class LIBNGUI_EXPORT ControlLook {
                            ControlStateFlags flags) const;
   /// Whether a spinner's two buttons are one stepper, up above down, instead of
   /// side by side (18.14). False by default, as in Haiku.
+  /// \since Interface version 8.
   /// \return true for a stepper, false for buttons side by side (the default).
   [[nodiscard]] virtual bool has_stepper() const;
-  /// One half of a stepper, \a direction Up or Down (18.14). By default a
-  /// button's background (draw_button_background()) with an arrow
-  /// (draw_arrow_shape()).
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// One half of a stepper, \a direction ArrowDirection::up or
+  /// ArrowDirection::down (18.14). By default a button's background
+  /// (draw_button_background()) with an arrow (draw_arrow_shape()).
+  /// \since Interface version 8.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area of the half, in the view's coordinates; the look may
   /// change it.
   /// \param base The base color the look derives its shades from, usually the
@@ -1405,12 +1388,11 @@ class LIBNGUI_EXPORT ControlLook {
                                    ControlStateFlags flags,
                                    ArrowDirection direction) const;
 
-  // Added in interface version 9 (L8)
-
   /// Whether scroll bars lie over the content they scroll, shown only while it
   /// scrolls or the mouse is on them (18.15), unless the application chose a
   /// style (ScrollBarInfo::style). False by default: beside it, always shown,
   /// as in Haiku.
+  /// \since Interface version 9.
   /// \return true for scroll bars over the content, false for scroll bars
   /// beside it (the default).
   [[nodiscard]] virtual bool scroll_bars_overlay() const;
@@ -1418,8 +1400,8 @@ class LIBNGUI_EXPORT ControlLook {
   /// \a thumb, at \a opacity (1 shown, less while it fades out); with
   /// ControlState::hover while the mouse is on it. By default the thumb
   /// (draw_scroll_bar_thumb()).
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \since Interface version 9.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param bar The scroll bar's whole area, in the view's coordinates; not
   /// drawn by default.
   /// \param thumb The thumb's area, in the view's coordinates.
@@ -1436,20 +1418,18 @@ class LIBNGUI_EXPORT ControlLook {
                                        layout::Orientation orientation,
                                        float opacity) const;
 
-  // Added in interface version 10 (L8)
-
   /// The radius of an open menu's corners (18.16): its window is transparent
   /// there and the menu cut to them, where the platform has transparent
   /// windows. 0 by default: square, as in Haiku.
+  /// \since Interface version 10.
   /// \return The radius in logical pixels; 0 (square) by default.
   [[nodiscard]] virtual float menu_corner_radius() const;
-
-  // Added in interface version 11 (L8)
 
   /// How far an open menu's shadow reaches beyond the menu on each side
   /// (18.16): its window is that much larger, transparent, and takes the mouse
   /// only on the menu, where the platform has transparent windows. None by
   /// default: no shadow, as in Haiku.
+  /// \since Interface version 11.
   /// \return How far the shadow reaches on each side, in logical pixels; 0 on
   /// every side by default.
   [[nodiscard]] virtual Insets menu_shadow_insets() const;
@@ -1457,19 +1437,18 @@ class LIBNGUI_EXPORT ControlLook {
   /// it, drawn before the menu. With DrawContext::materials the menu is a
   /// material (18.20) and the shadow must stay beside it: under it, it would
   /// show through. Nothing by default.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \since Interface version 11.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param menu The menu's area, in the coordinates of its window, which is
   /// larger by menu_shadow_insets().
   virtual void draw_menu_shadow(DrawContext& context, gfx::Rect menu) const;
-
-  // Added in interface version 12 (L8)
 
   /// Whether the lists (ListView, OutlineListView, ColumnListView) draw a
   /// selected row's background through the look (draw_list_row(), by default
   /// draw_list_row_background()), across the whole row, and StringItem no
   /// longer fills its own (18.17). False by default: the items and the column
   /// list fill their selection, as in Haiku.
+  /// \since Interface version 12.
   /// \return true if the look draws the selected rows, false if the items do
   /// (the default).
   [[nodiscard]] virtual bool list_rows_by_look() const;
@@ -1478,8 +1457,8 @@ class LIBNGUI_EXPORT ControlLook {
   /// ControlState::focused while the list has the focus in the active window;
   /// for every kind of list, unless the look overrides draw_list_row(). By
   /// default the selected row filled with ColorRole::list_selected_background.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \since Interface version 12.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param row The row's area, as wide as the list, in the list's coordinates.
   /// \param base The list's background color.
   /// \param flags activated for a selected row, focused while the list has the
@@ -1492,6 +1471,7 @@ class LIBNGUI_EXPORT ControlLook {
   /// draw_list_row_background(); the lists dim a disabled item's themselves).
   /// By default list_selected_item_text when selected, else list_item_text,
   /// whatever the focus.
+  /// \since Interface version 12.
   /// \param palette The palette to take the colors from.
   /// \param flags The row's state, as for draw_list_row_background().
   /// \return The color of the row's text.
@@ -1502,8 +1482,8 @@ class LIBNGUI_EXPORT ControlLook {
   /// pressed. By default Haiku's arrow (draw_arrow_shape()), right or down,
   /// darkened by darken4_tint on a light \a base (lightened by lighten2_tint on
   /// a dark one), at the darkest (lightest) while pressed.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \since Interface version 12.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The latch's area, in the list's coordinates.
   /// \param base The list's background color.
   /// \param expanded true for an expanded row, false for a collapsed one.
@@ -1512,14 +1492,12 @@ class LIBNGUI_EXPORT ControlLook {
                                const gfx::Color& base, bool expanded,
                                ControlStateFlags flags) const;
 
-  // Added in interface version 13 (L8)
-
   /// The background of a row of a list of \a kind, as
   /// draw_list_row_background() (18.17): the lists call this one, so that a
   /// look may draw the rows of each kind differently. By default
   /// draw_list_row_background().
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \since Interface version 13.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param row The row's area, as wide as the list, in the list's coordinates.
   /// \param base The list's background color.
   /// \param flags activated for a selected row, focused while the list has the
@@ -1530,17 +1508,17 @@ class LIBNGUI_EXPORT ControlLook {
                              const gfx::Color& base, ControlStateFlags flags,
                              ListKind kind) const;
 
-  // Added in interface version 14 (L8)
-
   /// The height of a list's row whose content needs \a height (18.17):
   /// StringItem, ListItem's update() and ColumnListView's rows take it, and
   /// StringItem centers its text in the extra space. By default \a height, as
   /// in Haiku.
+  /// \since Interface version 14.
   /// \param height The height the row's content needs, in logical pixels.
   /// \return The row's height in logical pixels; \a height by default.
   [[nodiscard]] virtual float list_row_height(float height) const;
   /// How far StringItem's text begins from the left of its row in a list of
   /// \a kind (18.17). By default default_label_spacing(), as in Haiku.
+  /// \since Interface version 14.
   /// \param text The text system whose plain font the look measures with.
   /// \param kind The kind of list.
   /// \return The inset in logical pixels; default_label_spacing() by default.
@@ -1548,6 +1526,7 @@ class LIBNGUI_EXPORT ControlLook {
                                                   ListKind kind) const;
   /// The height of a column list's titles, whose text needs \a height with
   /// Haiku's space around it (18.17). By default \a height.
+  /// \since Interface version 14.
   /// \param height The height the titles' text needs with Haiku's space around
   /// it, in logical pixels.
   /// \return The titles' height in logical pixels; \a height by default.
@@ -1556,8 +1535,8 @@ class LIBNGUI_EXPORT ControlLook {
   /// header_background): first of all of them in \a rect, then of a pressed
   /// title's in its own with ControlState::clicked (18.17). By default
   /// draw_button_background(), as in Haiku.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \since Interface version 14.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area of all titles, or of the pressed title, in the title
   /// view's coordinates.
   /// \param base The list's header_background color.
@@ -1568,12 +1547,12 @@ class LIBNGUI_EXPORT ControlLook {
                                             ControlStateFlags flags) const;
   /// A line of a column list's titles, in the list's colors \a line
   /// (separator_line) and \a light (separator_border), 18.17:
-  /// Orientation::vertical after the title in \a rect, Horizontal below all
-  /// titles in \a rect, drawn last. By default Haiku's: after a title a \a line
-  /// and a \a light pixel wide line down to the last pixel row, below all
-  /// titles a pixel high \a line.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// layout::Orientation::vertical after the title in \a rect,
+  /// layout::Orientation::horizontal below all titles in \a rect, drawn last.
+  /// By default Haiku's: after a title a \a line and a \a light pixel wide line
+  /// down to the last pixel row, below all titles a pixel high \a line.
+  /// \since Interface version 14.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area of a title (vertical) or of all titles (horizontal),
   /// in the title view's coordinates.
   /// \param line The color of the line, the list's separator_line.
@@ -1584,10 +1563,11 @@ class LIBNGUI_EXPORT ControlLook {
   virtual void draw_column_title_separator(
       DrawContext& context, gfx::Rect rect, const gfx::Color& line,
       const gfx::Color& light, layout::Orientation orientation) const;
-  /// Where in the column title \a rect the indicator of a sort column goes; the
+  /// Where in the column \a title the indicator of a sort column goes; the
   /// title's text ends left of it. Empty where the title has no room for it. By
   /// default 7 pixels square, 4 from the right, centered vertically, in titles
   /// wider than 15 pixels, as in Haiku (18.17).
+  /// \since Interface version 14.
   /// \param title The column title's area, in the title view's coordinates.
   /// \return The indicator's area in the same coordinates; an empty rectangle
   /// if the title has no room for it.
@@ -1596,8 +1576,8 @@ class LIBNGUI_EXPORT ControlLook {
   /// not, \a primary for the column sorted by first (18.17). By default Haiku's
   /// arrow up or down (draw_arrow_shape()), darkened by darken4_tint for the
   /// primary column, else by darken2_tint.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \since Interface version 14.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The indicator's area, from sort_indicator_frame().
   /// \param base The color behind the indicator.
   /// \param ascending true for an ascending sort, false for a descending one.
@@ -1608,6 +1588,7 @@ class LIBNGUI_EXPORT ControlLook {
                                    bool primary) const;
   /// Whether the title of the column sorted by first is drawn in the bold face
   /// of the titles' font (18.17). False by default.
+  /// \since Interface version 14.
   /// \return true to draw that title bold, false for the regular face (the
   /// default).
   [[nodiscard]] virtual bool bold_sorted_column_title() const;
@@ -1615,16 +1596,18 @@ class LIBNGUI_EXPORT ControlLook {
   /// (Menu::set_item_margins(), 18.16); the left one holds the item's mark.
   /// Haiku's by default: default_label_spacing() times 2.3 left, a third of it
   /// on top, ten thirds right, rounded up.
+  /// \since Interface version 15.
   /// \param text The text system whose plain font the look measures with.
   /// \return The margins in logical pixels.
   [[nodiscard]] virtual Insets menu_item_margins(
       const text::TextSystem& text) const;
   /// The mark of a marked menu item in \a margin, the item's left margin over
-  /// its height, in \a color (the label's, tinted); \a flags has Disabled for a
-  /// disabled item, Activated for a selected one (18.16). Haiku's check mark by
-  /// default: a polyline of 2 in a square of the margin's middle part.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// its height, in \a color (the label's, tinted); \a flags has
+  /// ControlState::disabled for a disabled item, ControlState::activated for a
+  /// selected one (18.16). Haiku's check mark by default: a polyline of 2 in a
+  /// square of the margin's middle part.
+  /// \since Interface version 15.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param margin The item's left margin over its height, in the menu's
   /// coordinates.
   /// \param color The color of the mark.
@@ -1636,12 +1619,14 @@ class LIBNGUI_EXPORT ControlLook {
                                    ControlStateFlags flags) const;
   /// Whether a column list draws a line below each row
   /// (ColumnListViewColor::row_divider, 18.17). True by default, as Haiku.
+  /// \since Interface version 17.
   /// \return true to draw a line below each row (the default), false for none.
   [[nodiscard]] virtual bool column_row_dividers() const;
   /// The color a text view fills its selection with, the text keeping its
-  /// colors, in \a palette; \a flags has Focused while the view has the focus
-  /// in the active window. std::nullopt by default: Haiku's inversion of the
-  /// background and the text (18.18).
+  /// colors, in \a palette; \a flags has ControlState::focused while the view
+  /// has the focus in the active window. std::nullopt by default: Haiku's
+  /// inversion of the background and the text (18.18).
+  /// \since Interface version 18.
   /// \param palette The text view's palette.
   /// \param flags focused while the text view has the focus in the active
   /// window.
@@ -1651,15 +1636,15 @@ class LIBNGUI_EXPORT ControlLook {
       const Palette& palette, ControlStateFlags flags) const;
   /// Whether a menu field fills its label with menu_selected_background while
   /// its menu is open, as BeOS R5 and Haiku do (18.18). True by default.
+  /// \since Interface version 18.
   /// \return true to highlight the label (the default), false to leave it as it
   /// is.
   [[nodiscard]] virtual bool highlights_menu_field_label() const;
 
-  // Added in interface version 19 (L8)
-
   /// The color a list of \a kind fills its whole area with before its rows, and
   /// on which the look draws them (18.17); std::nullopt by default: the list's
   /// view color, as in Haiku.
+  /// \since Interface version 19.
   /// \param palette The list's palette.
   /// \param kind The kind of list.
   /// \return The background color; std::nullopt for the list's view color (the
@@ -1669,6 +1654,7 @@ class LIBNGUI_EXPORT ControlLook {
   /// The text color of a row of a list of \a kind in the state \a flags, as
   /// list_row_text_color() (18.17): the lists call this one, so that a look may
   /// color the text of each kind differently. By default list_row_text_color().
+  /// \since Interface version 19.
   /// \param palette The palette to take the colors from.
   /// \param flags The row's state, as for draw_list_row_background().
   /// \param kind The kind of list.
@@ -1679,8 +1665,8 @@ class LIBNGUI_EXPORT ControlLook {
   /// The latch of a row with children of a list of \a kind, as
   /// draw_disclosure() (18.17): the outline lists call this one. By default
   /// draw_disclosure().
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \since Interface version 19.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The latch's area, in the list's coordinates.
   /// \param base The list's background color.
   /// \param expanded true for an expanded row, false for a collapsed one.
@@ -1690,13 +1676,12 @@ class LIBNGUI_EXPORT ControlLook {
                                const gfx::Color& base, bool expanded,
                                ControlStateFlags flags, ListKind kind) const;
 
-  // Added in interface version 20 (L8)
-
   /// Where an outline list of \a kind (ListKind::outline, sidebar_outline)
   /// places the latch and the item of a \a row at \a level (18.17), with or
   /// without children. By default Haiku's: the latch square, as wide as the
   /// plain font's size and one more, \a level times default_item_spacing() in,
   /// in the row's middle; the item from its right edge (inclusive).
+  /// \since Interface version 20.
   /// \param text The text system whose plain font the look measures with.
   /// \param row The row's area, in the list's coordinates.
   /// \param level The row's outline level, 0 for the top level.
@@ -1707,11 +1692,10 @@ class LIBNGUI_EXPORT ControlLook {
       const text::TextSystem& text, gfx::Rect row, std::int32_t level,
       ListKind kind) const;
 
-  // Added in interface version 21 (L8)
-
   /// The size of a color well (ColorWell, 18.19) in \a style. By default a
   /// button's height (the plain font's line and 6), twice as wide; the expanded
   /// style a square button more.
+  /// \since Interface version 21.
   /// \param text The text system whose plain font the look measures with.
   /// \param style The style of the color well.
   /// \return The size in logical pixels.
@@ -1723,8 +1707,8 @@ class LIBNGUI_EXPORT ControlLook {
   /// the color inside its frame, minimal the color with a line around it,
   /// expanded the color in a button and a button with an arrow down beside it;
   /// pressed or activated the buttons are pressed.
-  /// \param context The canvas, palette, text system and font to draw with,
-  /// valid for this call only.
+  /// \since Interface version 21.
+  /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The color well's area, in the view's coordinates; nothing is
   /// drawn if it is empty or not finite.
   /// \param base The base color the look derives its shades from, usually the
@@ -1739,12 +1723,11 @@ class LIBNGUI_EXPORT ControlLook {
                                ColorWellStyle style,
                                ControlStateFlags flags) const;
 
-  // Added in interface version 22 (L8)
-
   /// Whether the look wants \a material behind what it draws on it (18.20), and
   /// the color it draws over it then: where the platform has materials, a menu
   /// gets one, and DrawContext::materials while it and its shadow are drawn.
   /// std::nullopt (none) by default.
+  /// \since Interface version 22.
   /// \param material The material the platform can draw, e.g. behind a menu.
   /// \param palette The palette to take the tint from.
   /// \return The color to draw over the material; std::nullopt for no material
@@ -1752,12 +1735,11 @@ class LIBNGUI_EXPORT ControlLook {
   [[nodiscard]] virtual std::optional<gfx::Color> material_tint(
       Material material, const Palette& palette) const;
 
-  // Added in interface version 23 (L8)
-
   /// The room a check box or radio button keeps around its box for the focus
   /// ring (18.14): the box lies that far in from the control's left and at
   /// least that far from its top, and the control grows to match. None by
   /// default (Haiku's box at the left edge, 2 from the top).
+  /// \since Interface version 23.
   /// \param text The text system whose plain font the look measures with.
   /// \return The room on each side, in logical pixels; 0 on every side by
   /// default.

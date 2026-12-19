@@ -42,9 +42,10 @@ using ListItemCompare = std::function<int(const ListItem*, const ListItem*)>;
 /// A list of items, one below the other (Haiku's BListView): selected
 /// with the mouse (Shift extends, Command toggles in a multiple selection
 /// list) and the arrow keys, Home and End; a double click, Enter or Space
-/// invokes it. Each change of the selection sends the selection message;
-/// invoking sends the invocation message, both with the selected indices
-/// ("index"). In a ScrollView it sets up the scroll bars.
+/// invokes it. Each change of the selection calls selection_changed() and
+/// then sends the selection message (ADR-140), also while the selection
+/// follows the pressed mouse; invoking sends the invocation message, both with
+/// the selected indices ("index"). In a ScrollView it sets up the scroll bars.
 ///
 /// Differences to Haiku: the list owns its items (add_item() takes them as
 /// std::unique_ptr, remove_item() and replace_item() give them back,
@@ -83,7 +84,7 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// Measures the items; the window is the target if none is set.
   void attached_to_window() override;
   void frame_resized(float new_width, float new_height) override;
-  /// As BView's; the items are measured anew in it (Haiku: while in a window;
+  /// As View's; the items are measured anew in it (Haiku: while in a window;
   /// NewGUI: always).
   /// \param font The font to take the parts from.
   /// \param mode Which parts of \a font to take; all by default.
@@ -97,8 +98,16 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// Selects; a double click invokes.
   /// \param where The mouse position, in the list view's coordinates.
   void mouse_down(gfx::Point where) override;
+  /// In a single selection list: released on another item than the pressed
+  /// one, that item is selected, if no move selected it before (a disabled one
+  /// deselects all, as a click on it); released off the items, the pressed
+  /// item is selected again. A change is notified, an unchanged selection is
+  /// not (Haiku notified at every such release).
+  /// \param where The mouse position, in the list view's coordinates.
   void mouse_up(gfx::Point where) override;
-  /// In a single selection list, the selection follows the pressed mouse.
+  /// In a single selection list, the selection follows the pressed mouse to
+  /// each enabled item; every change is notified at once (hook, then message;
+  /// ADR-140. Haiku moved the selection silently and notified at the release).
   /// \param where The mouse position, in the list view's coordinates.
   /// \param transit Whether the mouse entered, moved inside, left or moved
   /// outside the view.
@@ -162,7 +171,9 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// \return \a item, now owned by the caller and deselected; nullptr if it is
   /// not in the list or selection_changed() took it out.
   [[nodiscard]] virtual std::unique_ptr<ListItem> remove_item(ListItem* item);
-  /// Takes \a count items out and destroys them.
+  /// Takes \a count items out and destroys them. Deselects all items first,
+  /// also those outside the range, and notifies if one was selected (hook,
+  /// then message, before the items leave).
   /// \param index The first item's index, from 0.
   /// \param count How many items to destroy; fewer if the list ends before.
   /// \return true if the items were removed, false if \a index is out of range
@@ -212,7 +223,7 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// The index of \a item, or -1.
   /// \param item The item to look for; may be nullptr.
   /// \return Its index, from 0; -1 if it is nullptr or not in the list.
-  std::int32_t index_of(const ListItem* item) const;
+  [[nodiscard]] std::int32_t index_of(const ListItem* item) const;
   /// The first item, or nullptr.
   /// \return The first item, owned by the list; nullptr for an empty list.
   [[nodiscard]] ListItem* first_item() const;
@@ -222,7 +233,7 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// Whether \a item is in the list.
   /// \param item The item to look for; may be nullptr.
   /// \return true if \a item is in the list, false otherwise.
-  bool has_item(const ListItem* item) const;
+  [[nodiscard]] bool has_item(const ListItem* item) const;
   /// The number of items.
   /// \return The number of items; 0 for an empty list.
   [[nodiscard]] std::int32_t count_items() const;
@@ -256,7 +267,8 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// default).
   [[nodiscard]] bool is_sidebar() const;
   /// NewGUI (18.17): the kind of list the look draws it as: ListKind::list or
-  /// Outline, as a sidebar sidebar_list or sidebar_outline.
+  /// ListKind::outline, as a sidebar ListKind::sidebar_list or
+  /// ListKind::sidebar_outline.
   /// \return ListKind::list or ListKind::outline (for an OutlineListView);
   /// ListKind::sidebar_list or ListKind::sidebar_outline for one marked as a
   /// sidebar.
@@ -270,7 +282,10 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   void scroll_to_selection();
 
   /// Selects item \a index; without \a extend the others lose their selection.
-  /// NewGUI: a single selection list ignores \a extend (Haiku did not).
+  /// NewGUI: a single selection list ignores \a extend (Haiku did not). A
+  /// disabled item is not selected, but without \a extend the others are
+  /// deselected all the same, so that nothing is selected then (as in Haiku).
+  /// A change is notified (hook, then message).
   /// \param index The item's index, from 0; out of range does nothing.
   /// \param extend true to keep the other selected items, false to deselect
   /// them.
@@ -303,10 +318,10 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
       const Message* message = nullptr) override;
   /// Scripting: counts "Item" and invokes items by index or range; counts,
   /// gets, sets and invokes the "Selection" (Haiku's properties); otherwise as
-  /// BView's.
+  /// View's.
   /// \param message The message to handle; owned by the looper, not nullptr.
   void message_received(Message* message) override;
-  /// Its scripting properties; otherwise as BView's.
+  /// Its scripting properties; otherwise as View's.
   /// \param message The scripting message being resolved.
   /// \param index The index of the current specifier in \a message.
   /// \param specifier The current specifier itself.
@@ -317,7 +332,7 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   Handler* resolve_specifier(Message* message, std::int32_t index,
                              const Message& specifier, std::uint32_t form,
                              std::string_view property) override;
-  /// "suite/vnd.Be-list-view" and BView's.
+  /// "suite/vnd.Be-list-view" and View's.
   /// \param data The message to add the "suites" and "messages" fields to.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a data is
   /// nullptr, or the error of adding a field.
@@ -373,9 +388,10 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// \a index is invalid.
   /// \param index The index of the item to replace, from 0.
   /// \param item The new item; the list takes ownership.
-  /// \return The old item, now owned by the caller and deselected; nullptr if
-  /// \a index is out of range or \a item is nullptr. A change of the
-  /// selection is notified (hook, then message).
+  /// \return The old item, now owned by the caller and deselected; nullptr,
+  /// destroying \a item, if \a index is out of range or \a item is nullptr
+  /// (ADR-138, \ref ownership). A change of the selection is notified (hook,
+  /// then message).
   [[nodiscard]] std::unique_ptr<ListItem> replace_item(
       std::int32_t index, std::unique_ptr<ListItem> item);
   /// Where item \a index is drawn.
@@ -389,16 +405,17 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// Role list; focus.
   /// \param info Receives the description; nothing happens for nullptr.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
-  /// Its items: list_item, the text of a StringItem as name, Selected,
-  /// Disabled; Click.
+  /// Its items: AccessibleRole::list_item, the text of a StringItem as name,
+  /// AccessibleState::selected, AccessibleState::disabled;
+  /// AccessibleAction::click.
   /// \param items Receives the items, in their order; nothing happens for
   /// nullptr.
   void get_accessible_items(
       std::vector<accessibility::AccessibleItem>* items) const override;
-  /// Click selects the item (alone), as a click does.
+  /// AccessibleAction::click selects the item (alone), as a click does.
   /// \param index The item's index, from 0.
   /// \param action The action asked for.
-  /// \param data What the action needs; unused by Click.
+  /// \param data What the action needs; unused by AccessibleAction::click.
   /// \return Nothing on success; ErrorCode::not_found for an index out of
   /// range, ErrorCode::not_supported for a disabled item, or
   /// View::perform_accessible_item_action()'s answer for other actions.
@@ -419,7 +436,9 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   struct MiscData {
     std::int32_t a;  ///< Index (replace), from (move), a (swap).
     std::int32_t b;  ///< to (move), b (swap).
-    /// The new item (replace); the old one afterwards.
+    /// The new item (replace); the old one afterwards. A replacement that
+    /// fails does not hand the new item back: it is destroyed, by
+    /// do_miscellaneous() or at the latest with this structure (ADR-138).
     std::unique_ptr<ListItem> item;
   };
 
@@ -456,7 +475,7 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
     bool is_dragging{};
   };
 
-  look::ControlStateFlags row_flags(const ListItem* item) const;
+  [[nodiscard]] look::ControlStateFlags row_flags(const ListItem* item) const;
   void init_object(ListViewType type);
   void fixup_scroll_bar();
   void invalidate_from(std::int32_t index);

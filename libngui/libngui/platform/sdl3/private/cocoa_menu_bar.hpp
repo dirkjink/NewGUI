@@ -5,7 +5,7 @@
  */
 #pragma once
 
-// The application's menu bar on macOS (module P3): NewGUI's application
+// The application's menu bar on macOS: NewGUI's application
 // menu, then the menus of the window in front. Objective-C++ inside
 // (cocoa_menu_bar.mm), plain C++ outside; main thread only, Apple only.
 

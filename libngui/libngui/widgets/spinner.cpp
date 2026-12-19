@@ -263,8 +263,6 @@ void Spinner::set_value_from_text() {
                                std::numeric_limits<std::int32_t>::max())));
 }
 
-// #pragma mark - accessibility
-
 void Spinner::get_accessible_info(accessibility::AccessibleInfo* info) const {
   AbstractSpinner::get_accessible_info(info);
   if (info == nullptr) {
@@ -275,8 +273,6 @@ void Spinner::get_accessible_info(accessibility::AccessibleInfo* info) const {
   info->maximum = max_value_;
   info->step = 1;
 }
-
-// #pragma mark - private
 
 void Spinner::init_object() {
   min_value_ = std::numeric_limits<std::int32_t>::min();

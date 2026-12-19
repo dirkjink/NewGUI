@@ -57,7 +57,7 @@ TEST(DirectWriteSourceTest, ItListsAndFindsTheSystemsFonts) {
   // style once. "A" like Arial is in arial.ttf; 日 is in a font of the
   // system that has it, as its file and face.
   // Why it matters: Under Windows the system's fonts come through
-  // DirectWrite, with Windows' own fallback (module X1).
+  // DirectWrite, with Windows' own fallback.
   //
   // Given
   auto source = create_directwrite_source();
@@ -116,7 +116,7 @@ TEST(DirectWriteSourceTest, ATextSystemUsesTheSystemsFonts) {
   // Sans. Arial Bold is among the styles, and the BFont measures "A" with
   // it: 1479 of 2048 units at 12 px, 8.666 px (Noto Sans: 7.668).
   // Why it matters: Text that the bundled fonts cannot show is drawn with
-  // the system's fonts, and applications can choose them (module X1).
+  // the system's fonts, and applications can choose them.
   //
   // Given
   // the bundled Noto as the role fonts: a look that names none

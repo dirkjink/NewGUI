@@ -14,6 +14,7 @@
 #include <libngui/gfx/rect.hpp>
 
 #include <cmath>
+#include <cstdint>
 
 namespace ngui {
 class View;
@@ -138,10 +139,10 @@ class LIBNGUI_EXPORT ListItem {
   bool expanded_;
   bool has_subitems_ = false;
   bool visible_ = true;
-  const std::uint64_t serial_ = next_serial();
   // NewGUI: unique in the process, never reused, so
   // that an item is found again after a hook that may
   // have destroyed it: a new item may get its address
+  const std::uint64_t serial_ = next_serial();
 };
 
 }  // namespace ngui::widgets

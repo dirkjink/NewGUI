@@ -15,6 +15,7 @@
 #include <libngui/layout/abstract_layout.hpp>
 #include <libngui/layout/private/layouter.hpp>
 
+#include <cstdint>
 #include <memory>
 #include <unordered_map>
 #include <vector>
@@ -25,7 +26,7 @@ namespace ngui::layout::details {
 // can drag, collapsing items that become too small.
 class SplitLayout : public AbstractLayout {
  public:
-  SplitLayout(layout::Orientation orientation, float spacing = 0.0F);
+  explicit SplitLayout(layout::Orientation orientation, float spacing = 0.0F);
   ~SplitLayout() override;
   SplitLayout(const SplitLayout&) = delete;
   SplitLayout& operator=(const SplitLayout&) = delete;
@@ -160,8 +161,8 @@ class SplitLayout : public AbstractLayout {
   // Incorporates the children's height for width constraints for a
   // concrete width. Cloned lazily from vertical_layouter_ when needed.
   std::unique_ptr<Layouter> height_for_width_vertical_layouter_;
-  std::unique_ptr<LayoutInfo> height_for_width_horizontal_layout_info_;
   // for computing height for width info
+  std::unique_ptr<LayoutInfo> height_for_width_horizontal_layout_info_;
 
   bool layout_valid_ = false;
 

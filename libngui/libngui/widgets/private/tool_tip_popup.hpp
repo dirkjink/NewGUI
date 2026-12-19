@@ -80,8 +80,8 @@ class ToolTipPopup {
   Window* window_;
   std::shared_ptr<widgets::ToolTip> tip_;
   const View* owner_ = nullptr;
-  View* view_ = nullptr;
   // the popup's root, while shown
+  View* view_ = nullptr;
   gfx::Point where_ = {0, 0};
   bool hidden_ = false;
   std::unique_ptr<MessageRunner> closer_;

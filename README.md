@@ -87,7 +87,7 @@ After installation, another application includes NewGUI with `find_package(libng
 
 ### Icons
 
-The icons are Haiku's own, converted to SVG (`libngui/data/icons/haiku/svg/`, 708 icons, MIT): the icons NewGUI itself shows are built into the library; `IconUtils::get_system_icon()` fetches the rest by name (such as `"Folder_generic"`) from the icon directory an application specifies with `IconUtils::set_system_icon_directory()` or `NGUI_ICON_DIR`.
+The icons are Haiku's own, converted to SVG (`libngui/data/icons/haiku/svg/`, 708 icons, MIT): the icons NewGUI itself shows are built into the library; `IconUtils::get_system_icon()` fetches the rest by name (such as `"Folder_generic"`) from the icon directory an application specifies with `IconUtils::set_system_icon_directory()` or `NGUI_ICON_DIR`. An installation brings them as the component `libngui_icons` (`share/libngui/icons/haiku`), and `find_package(libngui)` names that directory in `LIBNGUI_ICON_DIR`.
 
 NewGUI evaluates Haiku's levels of detail, which the SVGs carry as CSS media queries, for the drawn size, so small icons are drawn simpler, as in Haiku; and like Haiku's icon renderer it blends icons in linear light (gamma 2.2), so semi-transparent shadows and edges are as light as in Haiku.
 

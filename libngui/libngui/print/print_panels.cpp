@@ -66,8 +66,9 @@ std::optional<std::int32_t> integer(std::string_view text) {
 }
 
 // \a text as a decimal number ("150", "87.5", "87,5"); std::nullopt unless
-// it is one. By hand: libc++ before LLVM 20 (Xcode's) has no from_chars()
-// for floats, and strtof() would follow the locale.
+// it is one.
+// Workaround (libc++ before LLVM 20, Xcode's): parsed by hand; it has no
+// from_chars() for floats, and strtof() would follow the locale.
 std::optional<float> decimal(std::string_view text) {
   text = trimmed(text);
   float value = 0;

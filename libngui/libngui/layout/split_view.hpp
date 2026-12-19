@@ -16,6 +16,7 @@
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/view.hpp>
 
+#include <cstdint>
 #include <memory>
 #include <string_view>
 
@@ -42,13 +43,12 @@ namespace ngui::layout {
 /// they are used. Sizes are pixel counts.
 class LIBNGUI_EXPORT SplitView : public View {
  public:
-  /// A row (Horizontal) or a column (Vertical) for a layout.
+  /// A row (Orientation::horizontal) or a column (Orientation::vertical) for a
+  /// layout.
   /// \param orientation Orientation::horizontal for a row,
-  /// Orientation::vertical
-  /// for a column.
+  /// Orientation::vertical for a column.
   /// \param spacing The space on both sides of a splitter, in logical pixels or
-  /// a
-  /// spacing constant; the look's default spacing by default.
+  /// a spacing constant; the look's default spacing by default.
   explicit SplitView(
       layout::Orientation orientation = layout::Orientation::horizontal,
       float spacing = use_default_spacing);
@@ -107,7 +107,7 @@ class LIBNGUI_EXPORT SplitView : public View {
   /// The weight of \a item.
   /// \param item An item of this view.
   /// \return The weight; 0 for an item that is not in this view.
-  float item_weight(LayoutItem* item) const;
+  [[nodiscard]] float item_weight(LayoutItem* item) const;
   /// Sets the weight of item \a index.
   /// \param index The item's index, from 0; out of range is ignored.
   /// \param weight The item's share of the extra space.

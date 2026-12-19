@@ -4,8 +4,15 @@
  *
  * Ported from Haiku: headers/private/interface/RegionSupport.h (commit
  * b1d497bb69), which takes it from X11. The original notices follow and also
- * cover NewGUI's changes: class names, includes and what the compilers flag at
- * NewGUI's warning level.
+ * cover NewGUI's changes. A comparison with Haiku's file shows three kinds:
+ * - names: types, functions and members follow NewGUI's conventions, and
+ *   the includes are NewGUI's;
+ * - structure: the helper functions region_support.cpp was split into are
+ *   declared here (make_room(), append_rect(), merge_rect(),
+ *   mi_region_op_band(), mi_non_overlap_band(), mi_remaining_bands(),
+ *   RegionOpCursor); XOffsetRegion is left out;
+ * - types: the band functions return bool, false for a failed allocation,
+ *   and x_rect_in_region() returns the scoped enum RectInRegion.
  */
 /* $Xorg: region.h,v 1.4 2001/02/09 02:03:40 xorgcvs Exp $ */
 /************************************************************************
@@ -59,10 +66,15 @@ SOFTWARE.
 
 #include <libngui/gfx/region.hpp>
 
+#include <cstdint>
+
 namespace ngui::gfx {
 
 class Region::Support {
  public:
+  // Union, intersection and difference: the destination (new_reg, reg_d)
+  // must be neither of the two sources, which may be one and the same
+  // region; see mi_region_op() in region_support.cpp.
   static int x_union_region(const Region* reg1, const Region* reg2,
                             Region* new_reg);
 
@@ -72,13 +84,18 @@ class Region::Support {
   static int x_subtract_region(const Region* reg_m, const Region* reg_s,
                                Region* reg_d);
 
+  // Symmetric difference; works on regions of its own, so dr may be one of
+  // the sources.
   static int x_xor_region(const Region* sra, const Region* srb, Region* dr);
 
   static bool x_point_in_region(const Region* region, int x, int y);
 
-  enum { rectangle_out = 0, rectangle_part = 1, rectangle_in = 2 };
+  // How a rectangle lies to a region: outside of it, partly in it or wholly
+  // in it (X11's RectangleOut, RectanglePart and RectangleIn).
+  enum class RectInRegion : std::uint8_t { out, part, in };
 
-  static int x_rect_in_region(const Region* region, const ClippingRect& rect);
+  static RectInRegion x_rect_in_region(const Region* region,
+                                       const ClippingRect& rect);
 
  private:
   static bool make_room(Region* reg, ClippingRect*& next);
@@ -90,29 +107,35 @@ class Region::Support {
   static void destroy_region(Region* r);
 
   static void mi_set_extents(Region* p_reg);
-  static int mi_intersect_o(Region* p_reg, ClippingRect* r1,
-                            ClippingRect* r1_end, ClippingRect* r2,
-                            ClippingRect* r2_end, int top, int bottom);
+  static bool mi_intersect_o(Region* p_reg, ClippingRect* r1,
+                             ClippingRect* r1_end, ClippingRect* r2,
+                             ClippingRect* r2_end, int top, int bottom);
   static void mi_region_copy(Region* dstrgn, const Region* rgn);
   static int mi_coalesce(Region* p_reg, int prev_start, int cur_start);
-  static int mi_union_non_o(Region* p_reg, ClippingRect* r, ClippingRect* r_end,
-                            int top, int bottom);
-  static int mi_union_o(Region* p_reg, ClippingRect* r1, ClippingRect* r1_end,
-                        ClippingRect* r2, ClippingRect* r2_end, int top,
-                        int bottom);
-  static int mi_subtract_o(Region* p_reg, ClippingRect* r1,
-                           ClippingRect* r1_end, ClippingRect* r2,
-                           ClippingRect* r2_end, int top, int bottom);
-  static int mi_subtract_non_o1(Region* p_reg, ClippingRect* r,
-                                ClippingRect* r_end, int top, int bottom);
-
-  using OverlapProc = int (*)(Region* p_reg, ClippingRect* r1,
-                              ClippingRect* r1_end, ClippingRect* r2,
-                              ClippingRect* r2_end, int top, int bottom);
-
-  using NonOverlapProc = int (*)(Region* p_reg, ClippingRect* r,
+  static bool mi_union_non_o(Region* p_reg, ClippingRect* r,
+                             ClippingRect* r_end, int top, int bottom);
+  static bool mi_union_o(Region* p_reg, ClippingRect* r1, ClippingRect* r1_end,
+                         ClippingRect* r2, ClippingRect* r2_end, int top,
+                         int bottom);
+  static bool mi_subtract_o(Region* p_reg, ClippingRect* r1,
+                            ClippingRect* r1_end, ClippingRect* r2,
+                            ClippingRect* r2_end, int top, int bottom);
+  static bool mi_subtract_non_o1(Region* p_reg, ClippingRect* r,
                                  ClippingRect* r_end, int top, int bottom);
 
+  // The band functions of mi_region_op(): what to do with a band both
+  // regions cover (OverlapProc) and with one only one of them covers
+  // (NonOverlapProc). false: a rectangle could not be added, because
+  // make_room() ran out of memory and left the region empty; mi_region_op()
+  // stops.
+  using OverlapProc = bool (*)(Region* p_reg, ClippingRect* r1,
+                               ClippingRect* r1_end, ClippingRect* r2,
+                               ClippingRect* r2_end, int top, int bottom);
+
+  using NonOverlapProc = bool (*)(Region* p_reg, ClippingRect* r,
+                                  ClippingRect* r_end, int top, int bottom);
+
+  // new_reg must be neither reg1 nor reg2 (asserted).
   static void mi_region_op(Region* new_reg, const Region* reg1,
                            const Region* reg2, OverlapProc overlap_func,
                            NonOverlapProc non_overlap1_func,

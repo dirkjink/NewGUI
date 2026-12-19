@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/Box.cpp (commit b1d497bb69),
- * without archiving and scripting. NewGUI (see Box.h):
+ * without archiving and scripting. NewGUI:
  * - Sizes and the layout data are pixel counts (Haiku's plus 1); the label
  *   box and the border are drawn on Haiku's pixels.
  * - The label view is added outside the layout (View::attach_child()), and
@@ -364,8 +364,6 @@ void GroupBox::do_layout() {
   }
 }
 
-// #pragma mark - private
-
 void GroupBox::init_object() {
   label_.clear();
   label_view_ = nullptr;
@@ -590,8 +588,6 @@ void GroupBox::validate_layout_data() {
   layout_data_.valid = true;
   reset_layout_invalidation();
 }
-
-// #pragma mark - accessibility
 
 void GroupBox::get_accessible_info(accessibility::AccessibleInfo* info) const {
   View::get_accessible_info(info);

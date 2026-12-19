@@ -82,7 +82,7 @@ struct LIBNGUI_EXPORT PixelData {
 
   /// Positive extent, a sufficient stride, enough bytes.
   /// \return true if width and height are positive, the stride holds a row
-  /// and \a bytes holds all rows; false otherwise.
+  /// and #bytes holds all rows; false otherwise.
   [[nodiscard]] bool is_valid() const;
 };
 
@@ -158,8 +158,14 @@ struct NativeWindow;
 /// TextSystem::get_default() before its first frame, and those the text system
 /// loads later (a fallback) before the frame that uses them.
 ///
-/// Threads: create_image(), release_image() and add_font() are thread-safe;
-/// everything else runs on the render thread.
+/// Threads (\ref threads): a backend has one render thread, the thread that
+/// draws with it. For the backend of a Window that is the window's thread; for
+/// a backend the platform draws GPU surfaces with, the main thread. Every
+/// member of the backend and of its surfaces is called on the render thread
+/// only, unless its own documentation says thread-safe. A thread-safe member
+/// is called from any thread, also while the render thread is in a frame, so
+/// an implementation has to lock for it. The statement at the member is the
+/// one that holds; this block lists no members.
 class LIBNGUI_EXPORT Backend {
  public:
   Backend() = default;
@@ -177,7 +183,7 @@ class LIBNGUI_EXPORT Backend {
   /// \param pixels The image, borrowed for the call.
   /// \return The backend's own handle for the image; 0 if it cannot be
   /// created.
-  virtual ImageHandle create_image(const PixelData& pixels) = 0;
+  [[nodiscard]] virtual ImageHandle create_image(const PixelData& pixels) = 0;
   /// Frees the resource \a image. Thread-safe.
   /// \param image A handle create_image() of this backend returned.
   virtual void release_image(ImageHandle image) = 0;
@@ -218,13 +224,14 @@ class LIBNGUI_EXPORT Backend {
   /// \param window The platform's window the surface shows in.
   /// \param kind Whether the CPU or the GPU renders the surface.
   /// \return The new surface, shared; nullptr if \a kind is not supported.
-  virtual SurfaceRef create_window_surface(const NativeWindow& window,
-                                           SurfaceKind kind) = 0;
+  [[nodiscard]] virtual SurfaceRef create_window_surface(
+      const NativeWindow& window, SurfaceKind kind) = 0;
   /// A CPU surface without a window, for tests.
   /// \param device The size, in device pixels.
   /// \param scale Device pixels per logical pixel, greater than 0.
   /// \return The new surface, shared.
-  virtual SurfaceRef create_offscreen_surface(Size device, float scale) = 0;
+  [[nodiscard]] virtual SurfaceRef create_offscreen_surface(Size device,
+                                                            float scale) = 0;
   /// Changes size and scale of \a surface.
   /// \param surface A surface of this backend.
   /// \param device The new size, in device pixels.

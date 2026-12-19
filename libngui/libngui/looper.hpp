@@ -28,7 +28,7 @@ class LooperPort;
 
 namespace ngui {
 
-/// A thread with a message queue and a chain of handlers (module G3), as
+/// A thread with a message queue and a chain of handlers, as
 /// Haiku's BLooper: it takes one message after the other and dispatches it
 /// to its target handler, locked.
 ///
@@ -38,18 +38,27 @@ namespace ngui {
 ///   returns a Messenger; the thread destroys the looper when its loop
 ///   ends. There is no `new` and no `delete this`.
 /// - **Other threads use messages.** They quit a looper with
-///   msg_quit_requested through its messenger. quit(), lock(), add_handler()
-///   and post_message() belong to the looper's own thread, or to the time
-///   before run(); elsewhere they are programming errors (an assertion in
-///   debug builds) and are ignored (ADR-138): quit() and the handler and
-///   filter functions change nothing, lock() returns false, post_message()
-///   returns ErrorCode::invalid_argument. The same holds for a handler's
-///   filters and next handler (Handler::add_filter(), remove_filter(),
-///   set_next_handler()), which the looper's thread walks while it
-///   dispatches.
+///   msg_quit_requested through its messenger. Every member belongs to the
+///   looper's own thread, or to the time before run() (\ref threads);
+///   is_message_waiting() is the one exception. The members that change the
+///   looper check it: quit(), lock(), post_message(),
+///   detach_current_message(), dispatch_nested() and the handler and filter
+///   functions are programming errors elsewhere (an assertion in debug
+///   builds) and are ignored (ADR-138): quit() and the handler and filter
+///   functions change nothing, lock() returns false, post_message()
+///   returns ErrorCode::invalid_argument, detach_current_message() returns
+///   nullptr, dispatch_nested() destroys its message. unlock() is checked by
+///   the lock, which only its holder releases. The same holds for a
+///   handler's filters and next handler (Handler::add_filter(),
+///   remove_filter(), set_next_handler()), which the looper's thread walks
+///   while it dispatches. The members that only read (count_handlers(),
+///   handler_at(), current_message() ...) are not checked; from another
+///   thread they are a data race.
 /// - A looper left running when Application::run() ends is quit without
-///   being asked (quit(), not quit_requested()), and run() waits until its
-///   thread has ended: in Haiku it ends with the team.
+///   being asked (quit(), not quit_requested()); in Haiku it ends with the
+///   team. The application waits for its thread, but not without a limit:
+///   \ref ngui::Application::run "Application::run()" says what holds when
+///   it returns.
 /// - The queue has no capacity limit and no priority.
 ///
 /// \code
@@ -131,7 +140,11 @@ class LIBNGUI_EXPORT Looper : public Handler {
   /// \param handler The handler to deliver it to, in this looper; nullptr for
   /// the preferred handler at the time of dispatch.
   /// \param reply_to The handler that gets replies, not owned; nullptr for
-  /// none.
+  /// none. A handler of this looper, or of one that does not run yet: the
+  /// call makes a messenger from it, under the thread rule of the constructor
+  /// Messenger(const Handler*, const Looper*). For a handler of another
+  /// running looper, which is a programming error (asserted, the message
+  /// then goes without a reply target), pass a Messenger instead.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a handler is
   /// in another looper, otherwise the error of queuing the message.
   [[nodiscard]] std::expected<void, Error> post_message(
@@ -153,33 +166,33 @@ class LIBNGUI_EXPORT Looper : public Handler {
   /// added. nullptr or a handler that is in a looper already is ignored (an
   /// assertion in debug builds).
   void add_handler(Handler* handler);
-  /// Removes \a handler; false if it is not here. The looper itself cannot be
-  /// removed.
+  /// Removes \a handler. The looper itself cannot be removed.
   /// \param handler The handler to remove; it is no longer the preferred
   /// handler, and handlers that passed messages on to it pass them to the
   /// looper.
   /// \return Nothing if it was removed; ErrorCode::invalid_argument for
-  /// nullptr or the looper itself, ErrorCode::not_found for a handler that is
-  /// not in this looper (NewGUI: false before; a remover that hands nothing
-  /// back says not_found, API consistency finding 60).
+  /// nullptr, for the looper itself and for a call from another thread than
+  /// the looper's (a programming error, asserted first);
+  /// ErrorCode::not_found for a handler that is not in this looper (Haiku's
+  /// RemoveHandler() returns false for all of them).
   [[nodiscard]] std::expected<void, Error> remove_handler(Handler* handler);
   /// Its handlers, itself included.
   /// \return The number of handlers, at least 1 (the looper itself).
-  std::int32_t count_handlers() const;
+  [[nodiscard]] std::int32_t count_handlers() const;
   /// Handler \a index, nullptr outside.
   /// \param index The index, 0 for the looper itself.
   /// \return The handler, not owned; nullptr for an index below 0 or at least
   /// count_handlers().
-  Handler* handler_at(std::int32_t index) const;
+  [[nodiscard]] Handler* handler_at(std::int32_t index) const;
   /// The index of \a handler, -1 if it is not here.
   /// \param handler The handler to look for.
   /// \return Its index, 0 for the looper itself; -1 if \a handler is not in
   /// this looper.
-  std::int32_t index_of(const Handler* handler) const;
+  [[nodiscard]] std::int32_t index_of(const Handler* handler) const;
   /// Where messages without a handler go; nullptr means the looper itself.
   /// \return The preferred handler, not owned; nullptr if none is set, which
   /// means the looper itself.
-  Handler* preferred_handler() const;
+  [[nodiscard]] Handler* preferred_handler() const;
   /// Sets it; \a handler must be in this looper.
   /// \param handler The new preferred handler, in this looper; nullptr for the
   /// looper itself. A handler of another looper is ignored (an assertion in
@@ -201,37 +214,62 @@ class LIBNGUI_EXPORT Looper : public Handler {
   /// The common filters, in order.
   /// \return The common filters in the order they run, owned by the looper;
   /// empty for none.
-  std::vector<MessageFilter*> common_filter_list() const;
+  [[nodiscard]] std::vector<MessageFilter*> common_filter_list() const;
 
   /// The message being dispatched, nullptr between them.
   /// \return The message being dispatched, owned by the looper and valid during
   /// its dispatch; nullptr between messages or after detach_current_message().
-  Message* current_message() const;
-  /// Takes the current message, e.g. to reply later.
+  [[nodiscard]] Message* current_message() const;
+  /// Takes the current message, e.g. to reply later. On the looper's thread;
+  /// from another thread a programming error: asserted, then ignored
+  /// (ADR-138).
   /// \return The message being dispatched, owned by the caller now; nullptr
-  /// between messages or if it was detached already.
+  /// between messages, if it was detached already, or for a call from
+  /// another thread.
   [[nodiscard]] std::unique_ptr<Message> detach_current_message();
 
   /// Locks it recursively; on its own thread.
-  /// \return true once the calling thread holds the lock.
+  /// \return true once the calling thread holds the lock. false, at once and
+  /// without the lock, for a call from another thread than the looper's once
+  /// it runs: a programming error, asserted first (ADR-138). A caller tests
+  /// the result, as Autolock does, or it goes on unlocked.
   bool lock();
-  /// Unlocks one level.
+  /// Unlocks one level. From a thread that does not hold the lock a
+  /// programming error: asserted, then ignored (Locker::unlock()).
   void unlock();
   /// Whether the calling thread holds the lock.
   /// \return true if the calling thread holds the lock, false otherwise.
-  bool is_locked() const;
+  [[nodiscard]] bool is_locked() const;
   /// A message waits in its queue, besides the one being dispatched (Haiku's
-  /// IsMessageWaiting()). From any thread; the answer may be old at once.
+  /// IsMessageWaiting()). From any thread, as far as the call goes: it only
+  /// asks the queue, under the queue's lock, and the answer may be old at
+  /// once. The caller still has to know that the looper lives during the
+  /// call (\ref threads). Once a looper runs on a thread of its own, only
+  /// that thread knows, since it destroys the looper when its loop ends;
+  /// another thread may ask a looper that does not run yet, an Application
+  /// (its object outlives its loop), or a looper it keeps from ending
+  /// meanwhile, as a test does. Everybody else holds a Messenger, which
+  /// cannot ask.
   /// \return true if a message is queued, false if the queue is empty.
-  bool is_message_waiting() const;
+  [[nodiscard]] bool is_message_waiting() const;
   /// Its thread; std::thread::id() before run().
   /// \return The id of the looper's thread; std::thread::id() before run()
   /// (Application: until its loop runs).
-  std::thread::id thread() const;
+  [[nodiscard]] std::thread::id thread() const;
 
  protected:
   /// Other events a loop on the calling thread waits for besides its messages,
   /// e.g. those of the platform on the main thread.
+  ///
+  /// The loop calls process_events() and wait_for_events() on its thread;
+  /// wake() comes from any thread, at any time. **wake() is latched:** a
+  /// wake() that finds no wait_for_events() in progress is not lost, it makes
+  /// the next wait_for_events() return at once. The loop depends on that. It
+  /// looks at its queue and then calls wait_for_events(); a message queued in
+  /// between calls wake() before the wait has begun, and with a wake() that
+  /// only ends a wait in progress that message would stay in the queue until
+  /// the source's next event. One wait may use up any number of wake() calls
+  /// made before it.
   class LIBNGUI_EXPORT EventSource {
    public:
     /// Default.
@@ -243,9 +281,12 @@ class LIBNGUI_EXPORT Looper : public Handler {
     EventSource& operator=(EventSource&&) = delete;
     /// Handles the pending events without waiting.
     virtual void process_events() = 0;
-    /// Blocks until an event arrives or wake() is called.
+    /// Blocks until an event arrives or wake() is called; returns at once if
+    /// wake() was called since the previous wait_for_events() returned (the
+    /// latch of the class description).
     virtual void wait_for_events() = 0;
-    /// Ends wait_for_events(); from any thread.
+    /// Ends the wait_for_events() in progress, or else the next one, at once;
+    /// from any thread.
     virtual void wake() = 0;
   };
 
@@ -259,7 +300,9 @@ class LIBNGUI_EXPORT Looper : public Handler {
   /// Delivers \a message, made while another message is dispatched (Window's
   /// drops), at once as if it came from the queue: through the common filters
   /// and those of \a target, then dispatch_message(). Meanwhile it is
-  /// current_message(); on the looper's thread.
+  /// current_message(); on the looper's thread. From another thread a
+  /// programming error: asserted, then ignored, \a message destroyed
+  /// (ADR-138).
   /// \param message The message to deliver, taken over; nullptr delivers
   /// nothing.
   /// \param target The handler to deliver it to; nullptr delivers nothing.

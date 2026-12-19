@@ -102,8 +102,6 @@ class ToolTipView : public View {
 
 }  // namespace
 
-// #pragma mark - ToolTip
-
 ToolTip::ToolTip(std::unique_ptr<View> view)
     : owned_view_(std::move(view)), view_(owned_view_.get()) {
   const float spacing =
@@ -143,8 +141,6 @@ void ToolTip::content_changed() {
   }
 }
 
-// #pragma mark - TextToolTip
-
 namespace {
 
 std::unique_ptr<TextView> make_text_view(std::string_view text) {
@@ -175,8 +171,6 @@ void TextToolTip::set_text(std::string_view text) {
   text_view_->invalidate_layout();
   content_changed();
 }
-
-// #pragma mark - ToolTipManager
 
 ToolTipManager* ToolTipManager::manager() {
   static ToolTipManager manager;
@@ -221,8 +215,6 @@ void ToolTipManager::set_hide_delay(Clock::Time delay) {
 Clock::Time ToolTipManager::hide_delay() {
   return Clock::Time(hide_delay_micros().load());
 }
-
-// #pragma mark - ToolTipPopup
 
 details::ToolTipPopup::ToolTipPopup(Window* window) : window_(window) {}
 

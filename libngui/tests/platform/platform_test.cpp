@@ -64,7 +64,7 @@ TEST(PlatformTest, TheMainLoopServesPlatformAndMessages) {
   // platform::extension::current() is the platform while the application runs
   // and nullptr afterwards. Why it matters: On macOS and with SDL the window
   // system's events must be fetched on the main thread, which is also the
-  // application's thread; neither may starve the other (module P1).
+  // application's thread; neither may starve the other.
   //
   // Given
   auto record = std::make_shared<LooperRecord>();

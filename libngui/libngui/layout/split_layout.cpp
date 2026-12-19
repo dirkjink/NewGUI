@@ -123,8 +123,6 @@ class SplitLayout::SplitterItem : public LayoutItem {
   gfx::Rect frame_;
 };
 
-// #pragma mark -
-
 SplitLayout::SplitLayout(layout::Orientation orientation, float spacing)
     : orientation_(orientation), spacing_(spacing) {}
 
@@ -573,8 +571,6 @@ void SplitLayout::item_removed(LayoutItem* item, std::int32_t /* from_index*/) {
 
   item_infos_.erase(item);
 }
-
-// #pragma mark - private
 
 void SplitLayout::invalidate_cached_height_for_width() {
   height_for_width_vertical_layouter_.reset();

@@ -227,6 +227,45 @@ TEST(TextViewApiTest, CutAndClearAreUndoneAndRedone) {
   EXPECT_EQ(clear_redone, "");
 }
 
+TEST(TextViewApiTest, ANewTextForgetsTheRecordedStep) {
+  // What is tested: A text view with "Hello world" whose "Hello " is
+  //   clear()ed, then set_text("abc"), then undo(); undo_state() after
+  //   clear() and after set_text(). Then "b" is clear()ed and undone.
+  // Success criteria: undo_state() is UndoState::clear after clear() and
+  //   UndoState::unavailable after set_text(); undo() leaves "abc". The
+  //   later clear() is recorded and undone again ("abc").
+  // Why it matters: The recorded step holds offsets and text of the old
+  //   content. Undo after set_text() put "Hello " into the new text, which
+  //   a text field showed after the program replaced its value.
+  //
+  // Given
+  const FixedText fixed;
+  Clipboard clipboard("text-view-api-new-text");
+  widgets::TextView view({0, 0, 200, 100}, "view", {0, 0, 200, 100});
+  view.set_text("Hello world");
+  view.select(0, 6);
+  view.clear();
+  const widgets::UndoState recorded = view.undo_state(nullptr);
+
+  // When
+  view.set_text("abc");
+  const widgets::UndoState after_set = view.undo_state(nullptr);
+  view.undo(&clipboard);
+  const std::string after_undo(view.text());
+  view.select(1, 2);
+  view.clear();
+  const std::string cleared(view.text());
+  view.undo(&clipboard);
+  const std::string undone(view.text());
+
+  // Then
+  EXPECT_EQ(recorded, widgets::UndoState::clear);
+  EXPECT_EQ(after_set, widgets::UndoState::unavailable);
+  EXPECT_EQ(after_undo, "abc");
+  EXPECT_EQ(cleared, "ac");
+  EXPECT_EQ(undone, "abc");
+}
+
 TEST(TextViewApiTest, WithoutUndoNothingIsRecorded) {
   // What is tested: set_does_undo(false) on a text view with "abc", then
   //   clear() of "b", cut() of "c" and undo(); does_undo() before and
@@ -1142,6 +1181,105 @@ TEST(TextViewApiTest, AViewThatCannotBeUsedHasNoPaddingAndTinyViewsGrow) {
   EXPECT_GT(height, 2);
   EXPECT_GE(width, min.w);
   EXPECT_GE(height, min.h);
+}
+
+TEST(TextViewApiTest, ASelectionBeforeTheErasedRangeStays) {
+  // What is tested: In "abcdefghijklmnopqrstuvwxyz", 10 to 20 deleted
+  //   (delete_text()) with the caret at 4; with 2 to 5 selected; with 2 to
+  //   10 selected, which ends where the range begins.
+  // Success criteria: Each selection is what it was: (4, 4), (2, 5) and
+  //   (2, 10).
+  // Why it matters: The hook promises that the selection follows; a caret
+  //   before the deleted text became a selection up to it (4 to 10), as in
+  //   Haiku's DeleteText(), for a subclass that deletes text elsewhere.
+  //
+  // Given
+  const FixedText fixed;
+  const std::string_view letters = "abcdefghijklmnopqrstuvwxyz";
+  Deleting view({0, 0, 200, 100}, "text", {0, 0, 200, 100});
+  const auto deleted_with = [&view, letters](std::int32_t start,
+                                             std::int32_t end) {
+    view.set_text(letters);
+    view.select(start, end);
+    view.delete_text(10, 20);
+    return selection(view);
+  };
+
+  // When
+  const auto caret = deleted_with(4, 4);
+  const auto before = deleted_with(2, 5);
+  const auto touching = deleted_with(2, 10);
+
+  // Then
+  EXPECT_EQ(caret, std::pair(4, 4));
+  EXPECT_EQ(before, std::pair(2, 5));
+  EXPECT_EQ(touching, std::pair(2, 10));
+  EXPECT_EQ(view.text(), "abcdefghijuvwxyz");
+}
+
+TEST(TextViewApiTest, ACutIsRedoneOnlyWithAClipboard) {
+  // What is tested: "Hello world" with "Hello " cut to a clipboard of the
+  //   test's own, which then gets "zz" from another view; undo(nullptr);
+  //   undo(nullptr) again, which would redo the cut; undo() with the
+  //   clipboard. Then cut(), copy() and paste() with nullptr.
+  // Success criteria: The first undo(nullptr) brings the text back: undoing
+  //   a cut does not use the clipboard. Redoing it does: without assertions
+  //   undo(nullptr) redoes nothing, the text stays, the step is still a cut
+  //   to redo and the clipboard keeps "zz"; with the clipboard the cut is
+  //   redone and "Hello " is on it again. cut(), copy() and paste() without
+  //   a clipboard change nothing. With assertions each of these calls stops
+  //   the program (ADR-138).
+  // Why it matters: undo(nullptr) is how callers undo typing; the second
+  //   one after a cut dereferenced the null pointer, and the three clipboard
+  //   functions did so at once.
+  //
+  // Given
+  const FixedText fixed;
+  Clipboard clipboard("text-view-api-redo-cut");
+  widgets::TextView other({0, 0, 200, 100}, "other", {0, 0, 200, 100});
+  other.set_text("zz");
+  other.select_all();
+  widgets::TextView view({0, 0, 200, 100}, "view", {0, 0, 200, 100});
+  view.set_text("Hello world");
+  view.select(0, 6);
+  view.cut(&clipboard);
+  other.copy(&clipboard);
+
+  // When
+  view.undo(nullptr);
+  const std::string undone(view.text());
+
+  // Then
+  EXPECT_EQ(undone, "Hello world");
+#ifdef NDEBUG
+  view.undo(nullptr);
+  const std::string refused(view.text());
+  bool is_redo = false;
+  const widgets::UndoState state = view.undo_state(&is_redo);
+  const std::string kept = clipboard_text(clipboard);
+  view.undo(&clipboard);
+  const std::string redone(view.text());
+  const std::string cut_again = clipboard_text(clipboard);
+  view.select(0, 2);
+  view.cut(nullptr);
+  view.copy(nullptr);
+  view.paste(nullptr);
+
+  EXPECT_EQ(refused, "Hello world");
+  EXPECT_EQ(state, widgets::UndoState::cut);
+  EXPECT_TRUE(is_redo);
+  EXPECT_EQ(kept, "zz");
+  EXPECT_EQ(redone, "world");
+  EXPECT_EQ(cut_again, "Hello ");
+  EXPECT_EQ(view.text(), "world");
+  EXPECT_EQ(selection(view), std::pair(0, 2));
+  EXPECT_EQ(clipboard_text(clipboard), "Hello ");
+#else
+  EXPECT_DEATH(view.undo(nullptr), "redo a cut");
+  EXPECT_DEATH(view.cut(nullptr), "cut\\(nullptr\\)");
+  EXPECT_DEATH(view.copy(nullptr), "copy\\(nullptr\\)");
+  EXPECT_DEATH(view.paste(nullptr), "paste\\(nullptr\\)");
+#endif
 }
 
 }  // namespace

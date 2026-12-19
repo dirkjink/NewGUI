@@ -5,7 +5,7 @@
  */
 #pragma once
 
-// The accent color on Windows (module G6): the desktop window manager keeps
+// The accent color on Windows: the desktop window manager keeps
 // it in the registry, HKEY_CURRENT_USER\Software\Microsoft\Windows\DWM,
 // accent_color, a DWORD 0xAABBGGRR; a thread of its own hears the key change
 // (RegNotifyChangeKeyValue).

@@ -14,7 +14,10 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/view.hpp>
 
+#include <cstdint>
+#include <expected>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -38,7 +41,7 @@ enum class TabSide : std::uint8_t {
   bottom  ///< kBottomSide
 };
 
-/// One tab of a BTabView: a label and the view shown when it is selected
+/// One tab of a TabView: a label and the view shown when it is selected
 /// (Haiku's BTab). The label is the view's name unless set.
 ///
 /// Differences to Haiku: the tab owns its view while the view is not in the tab
@@ -121,7 +124,7 @@ class LIBNGUI_EXPORT Tab {
  private:
   friend class TabView;
 
-  look::BorderFlags borders(View* owner, gfx::Rect frame) const;
+  [[nodiscard]] look::BorderFlags borders(View* owner, gfx::Rect frame) const;
   [[nodiscard]] std::unique_ptr<View> take_view();
 
   bool enabled_ = true;
@@ -312,20 +315,21 @@ class LIBNGUI_EXPORT TabView : public View {
   /// The index of \a tab, or -1.
   /// \param tab The tab to look for; may be nullptr.
   /// \return Its index, from 0; -1 if it is not a tab of this view.
-  std::int32_t index_of(const Tab* tab) const;
+  [[nodiscard]] std::int32_t index_of(const Tab* tab) const;
 
   // Accessibility
 
   /// Role tab_list.
   /// \param info Filled in; nothing happens if it is nullptr.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
-  /// Its tabs: Tab with the label as name, Selected for the selected one,
-  /// Disabled; Click.
+  /// Its tabs: AccessibleRole::tab with the label as name,
+  /// AccessibleState::selected for the selected one,
+  /// AccessibleState::disabled; AccessibleAction::click.
   /// \param items Receives one item per tab, in their order; nothing happens if
   /// it is nullptr.
   void get_accessible_items(
       std::vector<accessibility::AccessibleItem>* items) const override;
-  /// Click selects the tab.
+  /// AccessibleAction::click selects the tab.
   /// \param index The tab's index, from 0.
   /// \param action The action asked for; others than click go to
   /// View::perform_accessible_item_action().
@@ -353,9 +357,9 @@ class LIBNGUI_EXPORT TabView : public View {
   View* container_view_ = nullptr;
   ButtonWidth tab_width_setting_{};
   float tab_height_ = 0;
-  bool tab_height_set_ = false;
   // set_tab_height() was called: the look's height
   // (control_height()) does not count
+  bool tab_height_set_ = false;
   std::int32_t selection_ = -1;
   std::int32_t focus_ = -1;
   BorderStyle border_style_ = BorderStyle::fancy;

@@ -12,7 +12,7 @@
  * Changes to the original, each marked with "NewGUI:" in the code:
  * - Labels on the Tracker desktop (glow, outline) are left out, and with
  *   them the mutable member (specification 18.3, L4).
- * - Flags(BControl*) comes with the controls (module W2, L8).
+ * - Flags(BControl*) comes with the controls (L8).
  * - No parent view: a flat button takes its base color instead of the
  *   parent's low color.
  * - be_plain_font is the plain font of the TextSystem, and ui_color() without
@@ -26,6 +26,8 @@
 #include <libngui/compat/private/interface_defs.hpp>
 #include <libngui/compat/private/rect.hpp>
 #include <libngui/text/text_system.hpp>
+
+#include <cstdint>
 
 namespace ngui::compat {
 
@@ -282,9 +284,6 @@ class HaikuControlLook : public ControlLook {
                           look::ControlStateFlags flags,
                           const layout::Alignment& alignment,
                           const RgbColor* text_color = nullptr);
-  // TODO: Would be nice to have a (non-virtual) version of this method
-  // which takes an array of labels and locations. That would save some
-  // setup with the view graphics state.
   virtual void draw_label(CompatView* view, const char* label,
                           const RgbColor& base, look::ControlStateFlags flags,
                           const Point& where,
@@ -506,21 +505,21 @@ class HaikuControlLook : public ControlLook {
       look::ControlStateFlags flags,
       layout::Orientation orientation = layout::Orientation::horizontal);
 
-  [[nodiscard]] float compose_spacing(float spacing) const;
   // NewGUI: instead of the static BControlLook
   // method, with this look's item spacing.
-  [[nodiscard]] RgbColor ui_color(look::ColorRole which) const;
+  [[nodiscard]] float compose_spacing(float spacing) const;
   // NewGUI: ui_color() from the palette.
+  [[nodiscard]] RgbColor ui_color(look::ColorRole which) const;
 
   bool radio_button_and_check_box_mark_color(
       const RgbColor& base, RgbColor& color,
       look::ControlStateFlags flags) const;
 
  private:
-  const text::TextSystem& text_;
   // NewGUI: for be_plain_font.
-  const look::Palette& palette_;
+  const text::TextSystem& text_;
   // NewGUI: for ui_color() without a view.
+  const look::Palette& palette_;
 };
 
 }  // namespace ngui::compat

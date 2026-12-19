@@ -17,8 +17,7 @@
 namespace ngui {
 
 // Enumerations of Haiku's InterfaceDefs.h, Alignment.h and Slider.h with the
-// same meaning, as enum class (CONVENTION.md, section N2.5); in the
-// port phase with the B prefix, without it after the switch (section 6).
+// same meaning, as enum class (CONVENTION.md, section N2.5).
 
 namespace layout {
 
@@ -59,7 +58,8 @@ enum class VerticalAlignment : std::int8_t {
 
 }  // namespace layout
 
-// The bytes of keys that type no text (documented in docs/api/ngui.dox).
+// The bytes of keys that type no text. The namespace is documented with the
+// other namespaces, in libngui/docs/libngui.dox.
 namespace keys {
 inline constexpr char backspace = 0x08;     ///< B_BACKSPACE
 inline constexpr char tab = 0x09;           ///< B_TAB
@@ -134,9 +134,12 @@ struct LIBNGUI_EXPORT Alignment {
 
 }  // namespace layout
 
-/// How wide the tabs of a tab view are (Haiku's button_width).
+/// How the width of each button or tab in a row is chosen (Haiku's
+/// button_width). What the usual width is, and whether it is a fixed width or
+/// a minimum that a wider label exceeds, says the function that takes the
+/// value.
 enum class ButtonWidth : std::uint8_t {
-  as_usual,     ///< B_WIDTH_AS_USUAL: a fixed width.
+  as_usual,     ///< B_WIDTH_AS_USUAL: the usual width of such a button or tab.
   from_widest,  ///< B_WIDTH_FROM_WIDEST: all as wide as the widest label.
   from_label    ///< B_WIDTH_FROM_LABEL: each as wide as its label.
 };

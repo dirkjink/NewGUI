@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-// Drag & drop with other programs on macOS (module P4): the pasteboard data
+// Drag & drop with other programs on macOS: the pasteboard data
 // of a drag, and drops on SDL's Cocoa windows. A real drag needs a user's
 // mouse; the drop is handed to the window as AppKit hands it. Cocoa wants
 // the process's main thread, so the application runs on the test's own
@@ -78,7 +78,7 @@ TEST(SdlCocoaDragDropTest, DragsWriteThePasteboardAsOtherProgramsReadIt) {
   // back, the items begin with text/uri-list (file:///tmp/a%20b.txt) and
   // text/plain and have image/png and text/html.
   // Why it matters: Programs on macOS read drags from NSPasteboard in its
-  // types (module P4); what NewGUI drags must be there in those types, and
+  // types; what NewGUI drags must be there in those types, and
   // what they drag in must come back as MIME data.
   //
   // Given
@@ -137,7 +137,7 @@ TEST(SdlCocoaDragDropTest, PathsAndTypesThatAreNoUtf8AreWritten) {
   // Success criteria: Writing does not throw; the pasteboard has the file
   // URL of /tmp/b.txt (that of /tmp/a\xFF as far as the pasteboard keeps
   // it).
-  // Why it matters: Open question Q7 of the defect analysis: paths_of()
+  // Why it matters: Open question Q7 of the defect analysis of 2026-11-30: paths_of()
   // decodes %FF to a byte that is no UTF-8; stringWithUTF8String then gave
   // nil, and fileURLWithPath: raised an Objective-C exception through C++
   // frames, which ends the program.
@@ -212,7 +212,7 @@ TEST(SdlCocoaDragDropTest, AWindowTakesDropsWithAllTheirData) {
   // as image/png, was_dropped(). Skipped without a window server.
   // Why it matters: SDL takes only files and text on macOS; NewGUI's
   // windows must get images and other data from other programs too, after
-  // the positions SDL reported during the drag (module P4).
+  // the positions SDL reported during the drag.
   //
   // Given
   const ScopedEnvironment driver("SDL_VIDEODRIVER", "cocoa");

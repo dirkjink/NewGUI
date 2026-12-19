@@ -46,7 +46,7 @@ struct SourceFont {
   bool fixed = false;
 };
 
-/// The fonts of the system for a FontTextSystem (module X1): which fonts there
+/// The fonts of the system for a FontTextSystem: which fonts there
 /// are, and where to find a font for characters the fonts it has do not have.
 /// Implemented over the system's font services (fontconfig, DirectWrite,
 /// CoreText) and, in tests, over fixed files. Thread-safe: several window
@@ -89,10 +89,10 @@ LIBNGUI_TEXT_EXPORT
 /// the library, io_error if fontconfig cannot read its configuration.
 ///
 /// fallback() asks fontconfig for the fonts sorted by how well they match the
-/// family, weight and slant of \a like (FcFontSort(), the system's preferences
-/// and aliases included) and takes the first TrueType or CFF font that has the
-/// character. list() lists those fonts. A variable font stands for its default
-/// instance.
+/// family, weight and slant of the font to resemble (FcFontSort(), the system's
+/// preferences and aliases included) and takes the first TrueType or CFF font
+/// that has the character. list() lists those fonts. A variable font stands for
+/// its default instance.
 /// \param config_file The path of a fonts.conf to use instead of the system's
 /// configuration; empty for the system's.
 /// \return The source; ErrorCode::not_supported on other systems or without the
@@ -107,10 +107,10 @@ create_fontconfig_source(std::string_view config_file = {});
 ///
 /// fallback() asks the system's font fallback (IDWriteFontFallback) for the
 /// font Windows itself would take for the character after the family, weight
-/// and slant of \a like. list() lists the fonts of the system's collection,
-/// without the faces DirectWrite only simulates (an emboldened or slanted
-/// regular face) and fonts that are not local files. A variable font stands for
-/// its default instance.
+/// and slant of the font to resemble. list() lists the fonts of the system's
+/// collection, without the faces DirectWrite only simulates (an emboldened or
+/// slanted regular face) and fonts that are not local files. A variable font
+/// stands for its default instance.
 /// \return The source; ErrorCode::not_supported on other systems,
 /// ErrorCode::io_error if DirectWrite cannot be started.
 LIBNGUI_TEXT_EXPORT
@@ -123,16 +123,16 @@ create_directwrite_source();
 /// fallback() asks the system's cascade of fonts
 /// (CTFontCreateForStringWithLanguage(), in the user's first language) for the
 /// font macOS itself would take for the character after the family, weight and
-/// slant of \a like; without that family, after the system's font. A font that
-/// does not have the character (LastResort) counts as none, as does one whose
-/// glyphs FreeType cannot draw (no glyf, CFF, CFF2, sbix or CBDT table;
-/// macOS 26's PingFang has only Apple's hvgl): then the font taken in its place
-/// before, else the next font of macOS's cascade list for the language that the
-/// backends can draw, else any of the system's fonts with the character. A
-/// character macOS has no font for finds none at once, without that search.
-/// list() lists the available fonts, without the system's own (their family
-/// starts with "."). The face of a collection (.ttc) is found by its PostScript
-/// name. A variable font stands for its default instance.
+/// slant of the font to resemble; without that family, after the system's font.
+/// A font that does not have the character (LastResort) counts as none, as does
+/// one whose glyphs FreeType cannot draw (no glyf, CFF, CFF2, sbix or CBDT
+/// table; macOS 26's PingFang has only Apple's hvgl): then the font taken in
+/// its place before, else the next font of macOS's cascade list for the
+/// language that the backends can draw, else any of the system's fonts with the
+/// character. A character macOS has no font for finds none at once, without
+/// that search. list() lists the available fonts, without the system's own
+/// (their family starts with "."). The face of a collection (.ttc) is found by
+/// its PostScript name. A variable font stands for its default instance.
 /// \return The source; ErrorCode::not_supported on other systems.
 LIBNGUI_TEXT_EXPORT
 [[nodiscard]] std::expected<std::unique_ptr<FontSource>, Error>

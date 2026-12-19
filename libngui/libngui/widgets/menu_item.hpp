@@ -14,6 +14,8 @@
 #include <libngui/invoker.hpp>
 #include <libngui/view.hpp>
 
+#include <cstdint>
+#include <expected>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -108,7 +110,8 @@ class LIBNGUI_EXPORT MenuItem : public Invoker {
   /// The shortcut character; its modifiers in \a modifiers.
   /// \param modifiers Receives the shortcut's modifier keys; may be nullptr.
   /// \return The shortcut character; 0 if there is no shortcut.
-  std::uint32_t shortcut(ModifierFlags* modifiers = nullptr) const;
+  [[nodiscard]] std::uint32_t shortcut(
+      ModifierFlags* modifiers = nullptr) const;
   /// The submenu, or nullptr.
   /// \return The submenu, owned by the item; nullptr if there is none.
   [[nodiscard]] Menu* submenu() const;
@@ -192,12 +195,12 @@ class LIBNGUI_EXPORT MenuItem : public Invoker {
 
   std::string label_;
   Menu* submenu_ = nullptr;
-  std::unique_ptr<Menu> owned_submenu_;
   // null while the submenu is shown (its popup has it)
+  std::unique_ptr<Menu> owned_submenu_;
   Window* window_ = nullptr;
   Menu* super_ = nullptr;
-  gfx::Rect bounds_ = {0, 0, -1, -1};
   // Haiku's inclusive rectangle
+  gfx::Rect bounds_ = {0, 0, -1, -1};
   ModifierFlags modifiers_;
   float cached_width_ = 0;
   std::int32_t trigger_index_ = -1;
@@ -207,10 +210,10 @@ class LIBNGUI_EXPORT MenuItem : public Invoker {
   bool selected_ = false;
   std::uint32_t trigger_ = 0;
   std::uint32_t shortcut_ = 0;
-  const std::uint64_t serial_ = next_serial();
   // NewGUI: unique in the process, never reused, so
   // that an item is found again after a hook that may
   // have destroyed it: a new item may get its address
+  const std::uint64_t serial_ = next_serial();
 };
 
 }  // namespace ngui::widgets

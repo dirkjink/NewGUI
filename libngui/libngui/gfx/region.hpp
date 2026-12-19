@@ -15,6 +15,8 @@
 #include <libngui/gfx/int_rect.hpp>
 #include <libngui/gfx/point.hpp>
 
+#include <cstdint>
+
 namespace ngui::gfx {
 
 /// The rectangle format a Region stores internally: whole pixels, right and

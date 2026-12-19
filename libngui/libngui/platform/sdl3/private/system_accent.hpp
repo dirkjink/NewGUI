@@ -5,7 +5,7 @@
  */
 #pragma once
 
-// The accent color the user chose for the system (module G6), which SDL
+// The accent color the user chose for the system, which SDL
 // does not report: on Linux the desktop's portal (org.freedesktop.portal.
 // Settings, org.freedesktop.appearance accent-color; dbus_accent.cpp), on
 // Windows the registry of the desktop window manager (win_accent.cpp), on

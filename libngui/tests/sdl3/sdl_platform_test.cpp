@@ -11,6 +11,7 @@
 #include <libngui/app_defs.hpp>
 #include <libngui/autolock.hpp>
 #include <libngui/clipboard.hpp>
+#include <libngui/cursor.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/int_rect.hpp>
 #include <libngui/locker.hpp>
@@ -98,7 +99,7 @@ TEST(SdlPlatformTest, WithoutAScreenReaderWindowsPassNoTree) {
   // Success criteria: is_accessibility_active() is false; neither the
   // update nor closing the window fails or blocks.
   // Why it matters: Without a screen reader the toolkit builds no trees,
-  // and the adapter never stands in the way (toolkit scope 11.3).
+  // and the adapter never stands in the way.
   //
   // Given
   const RunningApp app;
@@ -274,7 +275,7 @@ TEST(SdlPlatformTest, PopupsArePlacedRelativeToTheirParent) {
   // content area (SDL places popups relative to their parent); its frame
   // is reported on the desktop. Moved, it is at (20, 20) relative to the
   // window and at (30, 40, 50, 50) on the desktop.
-  // Why it matters: Menus are popups of their window (W3b), also under
+  // Why it matters: Menus are popups of their window, also under
   // Wayland, where only relative placement exists.
   //
   // Given
@@ -954,6 +955,63 @@ TEST(SdlPlatformTest, AResizedWindowShowsTheWholeFrame) {
   EXPECT_EQ(pixels.second, (std::array<std::uint8_t, 3>{255, 0, 0}));
 }
 
+TEST(SdlPlatformTest, AWakeBeforeTheWaitEndsTheWait) {
+  // What is tested: SdlPlatform without an application, on a thread of the
+  // test as its main thread: process_events() until SDL's queue is empty,
+  // then wake() from the test thread while nobody waits, then
+  // wait_for_events() on the platform's thread.
+  // Success criteria: SDL's queue was empty before the wake, and
+  // wait_for_events() returns within 10 s on its own: the wake that came
+  // before the wait was kept (the event the test pushes after that time to
+  // free the thread was not needed).
+  // Why it matters: The application's loop looks for its messages and then
+  // waits; a message that arrives in between calls wake() before the wait.
+  // A platform that forgot such a wake would leave the message lying until
+  // the next event of the window system (the latch Platform::wake() asks
+  // for).
+  //
+  // Given
+  std::promise<SdlPlatform*> started;
+  std::promise<void> woken;
+  std::promise<void> waited;
+  std::atomic<bool> queue_empty = false;
+  std::thread main_thread([&] {
+    auto platform = SdlPlatform::create();
+    if (!platform.has_value()) {
+      started.set_value(nullptr);
+      return;
+    }
+    // what SDL queued while it started
+    (*platform)->process_events();
+    queue_empty = !SDL_HasEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST);
+    started.set_value(platform->get());
+    woken.get_future().wait();
+    (*platform)->wait_for_events();
+    waited.set_value();
+  });
+  SdlPlatform* const platform = started.get_future().get();
+  if (platform == nullptr) {
+    main_thread.join();
+    FAIL() << "SDL did not start";
+  }
+
+  // When
+  platform->wake();
+  woken.set_value();
+  const bool returned =
+      waited.get_future().wait_for(10s) == std::future_status::ready;
+  if (!returned) {
+    SDL_Event rescue{};
+    rescue.type = SDL_EVENT_USER;
+    (void)SDL_PushEvent(&rescue);
+  }
+  main_thread.join();
+
+  // Then
+  EXPECT_TRUE(queue_empty);
+  EXPECT_TRUE(returned);
+}
+
 TEST(SdlPlatformTest, CursorsAreSdls) {
   // What is tested: set_cursor() from another thread with system cursors
   // (the arrow, the I-beam, one SDL has no match for, no_cursor) and with a
@@ -981,11 +1039,15 @@ TEST(SdlPlatformTest, CursorsAreSdls) {
   image->rgba.assign(16, 0xff);
 
   // When
-  for (const std::uint8_t id :
-       {std::uint8_t{1}, std::uint8_t{2}, std::uint8_t{27}, std::uint8_t{12}}) {
-    app.platform()->set_cursor({.system = id, .image = nullptr});
+  for (const StandardCursor cursor :
+       {StandardCursor::system_default, StandardCursor::i_beam,
+        StandardCursor::zoom_in, StandardCursor::no_cursor}) {
+    app.platform()->set_cursor(
+        {.system = static_cast<std::uint8_t>(cursor), .image = nullptr});
   }
-  app.platform()->set_cursor({.system = 1, .image = image});
+  app.platform()->set_cursor(
+      {.system = static_cast<std::uint8_t>(StandardCursor::system_default),
+       .image = image});
   app.platform()->set_cursor_visible(false);
   const bool hidden = !app.on_main([] { return SDL_CursorVisible(); });
   app.platform()->set_cursor_visible(true);

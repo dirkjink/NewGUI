@@ -12,7 +12,9 @@
 #include <libngui/export.hpp>
 #include <libngui/layout/two_dimensional_layout.hpp>
 
+#include <cstdint>
 #include <memory>
+#include <utility>
 #include <vector>
 
 namespace ngui::layout {
@@ -25,10 +27,9 @@ namespace ngui::layout {
 /// add_view() and add_item() take ownership as in Layout.
 class LIBNGUI_EXPORT GroupLayout : public TwoDimensionalLayout {
  public:
-  /// A row (Horizontal) or a column (Vertical).
+  /// A row (Orientation::horizontal) or a column (Orientation::vertical).
   /// \param orientation Orientation::horizontal for a row,
-  /// Orientation::vertical
-  /// for a column.
+  /// Orientation::vertical for a column.
   /// \param spacing The space between items, in logical pixels or a spacing
   /// constant; the look's item spacing by default.
   explicit GroupLayout(layout::Orientation orientation,

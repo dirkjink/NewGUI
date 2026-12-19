@@ -410,7 +410,9 @@ class OneBreakTextView : public widgets::TextView {
       : widgets::TextView({0, 0, 120, 50}, "view", {0, 0, 120, 50}),
         only_(only) {}
 
-  bool can_end_line(std::int32_t offset) override { return offset == only_; }
+  [[nodiscard]] bool can_end_line(std::int32_t offset) override {
+    return offset == only_;
+  }
 
  private:
   std::int32_t only_;
@@ -810,7 +812,7 @@ TEST(TextViewTest, ADeletionWhileComposingEndsTheComposition) {
   // Success criteria: The deletion ends the composition and keeps its
   // "ni" as text; "nih" comes as a new composition at the caret: the text
   // is "lloninih world", the user's " world" intact.
-  // Why it matters: Open question Q14 of the defect analysis: the
+  // Why it matters: Open question Q14 of the defect analysis of 2026-11-30: the
   // composition kept its old offsets, so its next update deleted two
   // bytes of the user's text (" w") instead of its own "ni". Undo, Cut
   // and assistive technology delete through erase() as well; insert()
@@ -949,13 +951,15 @@ TEST(TextViewTest, SizesForTheLayout) {
   // (not in a window) with "aaaa bbbb cccc dddd": set_insets() and
   // insets(); set_tab_width() with "a\tb"; not editable, the height for
   // a width of 50 and of 300; min_size() and preferred_size() wrapping and
-  // not wrapping.
+  // not wrapping; min_size() of a second view that does not wrap, with the
+  // three lines "aaaa", "bb" and "ccccccc".
   // Success criteria: The insets come back and move the text rect; the
   // tab stops at the tab width; not editable it has a height for width:
   // more lines when narrower, each 14 pixels plus the insets; its
   // minimum is three lines wide and one high (with the insets), without
   // wrapping as wide as the text (NewGUI: set_word_wrap() invalidates the
-  // layout; Haiku kept the old size).
+  // layout; Haiku kept the old size) and as high as all of its lines: the
+  // second view's is seven bytes wide and three lines high.
   // Why it matters: Text views in layouts (labels of alerts, forms) get
   // their size from these methods (Haiku's _ValidateLayoutData()).
   //
@@ -990,6 +994,11 @@ TEST(TextViewTest, SizesForTheLayout) {
   view.set_word_wrap(false);
   const gfx::Size unwrapped = view.min_size();
   const gfx::Size preferred = view.preferred_size();
+  widgets::TextView lines({0, 0, 200, 100}, "lines", {0, 0, 200, 100});
+  lines.set_insets(5, 6, 7, 8);
+  lines.set_text("aaaa\nbb\nccccccc");
+  lines.set_word_wrap(false);
+  const gfx::Size three_lines = lines.min_size();
 
   // Then
   EXPECT_EQ(left, 5);
@@ -1008,6 +1017,8 @@ TEST(TextViewTest, SizesForTheLayout) {
   EXPECT_EQ(min.h, 14 + 6 + 8);
   EXPECT_EQ(unwrapped.w, (7 * 19) + 5 + 7);
   EXPECT_EQ(preferred.w, unwrapped.w);
+  EXPECT_EQ(three_lines.w, (7 * 7) + 5 + 7);
+  EXPECT_EQ(three_lines.h, (3 * 14) + 6 + 8);
   text::TextSystem::set_default(nullptr);
 }
 
@@ -1108,8 +1119,8 @@ TEST(TextViewTest, AssistiveTechnologyTypesUnderTheLimits) {
   // it); "ab"; "h1234lo" (the room the rest of the text leaves, 4 bytes)
   // with the caret at 5, and the undo brings "hello" back.
   // Why it matters: Text set by assistive technology counts as typing
-  // (open question Q16 of the defect analysis); it bypassed max_bytes()
-  // and disallow_char(), so text_length() could exceed max_bytes().
+  // (ADR-006); it bypassed max_bytes() and disallow_char(), so
+  // text_length() could exceed max_bytes().
   //
   // Given
   test::FixedTextSystem fixed;
@@ -1168,6 +1179,150 @@ TEST(TextViewTest, AssistiveTechnologyTypesUnderTheLimits) {
   EXPECT_EQ(replaced_start, 5);
   EXPECT_EQ(replaced_end, 5);
   EXPECT_EQ(replaced.text(), "hello");
+}
+
+TEST(TextViewTest, DisallowedCharactersAreCodePoints) {
+  // What is tested: Text views with disallow_char(0xE9) (U+00E9, "\xC3\xA9":
+  // two bytes of UTF-8) and disallow_char(0x20AC) (U+20AC, "\xE2\x82\xAC":
+  // three bytes). Into one "a", U+00E9, U+00E8, U+20AC and "b" are typed;
+  // into one "a", U+00E9, "b", U+00E8, U+20AC and "c" are pasted; one gets
+  // the same text from assistive technology (set_value). Then views with
+  // disallow_char(0xE9) and disallow_char(0xC3), values that are also the
+  // first byte of other characters: U+00E8 (C3 A8), U+9000 (E9 80 80),
+  // U+00C3 and U+00E9 are typed into one, and U+9000, U+00E8, U+00C3,
+  // U+00E9 and a single byte E9 are pasted into the other.
+  // Success criteria: U+00E9 and U+20AC are dropped each way in and the rest
+  // goes in: "a", U+00E8, "b" typed, and "ab", U+00E8, "c" pasted and set.
+  // The values 0xE9 and 0xC3 name U+00E9 and U+00C3 only: U+00E8 and
+  // U+9000 are typed and pasted whole, and the single byte E9, which is no
+  // UTF-8, stays.
+  // Why it matters: disallow_char() takes a code point, but the filter
+  // compared bytes: a character above U+007F was never dropped, and a
+  // value from 0x80 to 0xFF took single bytes out of other characters
+  // (0xE9 the first of every U+9000 to U+9FFF in a paste, leaving bytes
+  // that are no UTF-8) or blocked them (0xC3 all of U+00C0 to U+00FF
+  // while typing).
+  //
+  // Given
+  test::FixedTextSystem fixed;
+  text::TextSystem::set_default(&fixed);
+  const std::string e_acute = "\xC3\xA9";      // U+00E9
+  const std::string e_grave = "\xC3\xA8";      // U+00E8
+  const std::string a_tilde = "\xC3\x83";      // U+00C3
+  const std::string euro = "\xE2\x82\xAC";     // U+20AC
+  const std::string retreat = "\xE9\x80\x80";  // U+9000
+  const std::string stray = "\xE9";
+  const std::string mixed = "a" + e_acute + "b" + e_grave + euro + "c";
+  const std::string bytes = retreat + e_grave + a_tilde + e_acute + stray;
+  const auto value_of = [](std::string_view text) {
+    Message data;
+    (void)data.add_string("value", text);
+    return data;
+  };
+  Clipboard clipboard("code-points");
+  widgets::TextView source({0, 0, 200, 50}, "source", {0, 0, 200, 50});
+  const auto copy = [&source, &clipboard](std::string_view text) {
+    source.set_text(text);
+    source.select_all();
+    source.copy(&clipboard);
+  };
+  widgets::TextView typed({0, 0, 200, 50}, "typed", {0, 0, 200, 50});
+  widgets::TextView pasted({0, 0, 200, 50}, "pasted", {0, 0, 200, 50});
+  widgets::TextView set({0, 0, 200, 50}, "set", {0, 0, 200, 50});
+  for (widgets::TextView* view : {&typed, &pasted, &set}) {
+    view->disallow_char(0xE9);
+    view->disallow_char(0x20AC);
+  }
+  widgets::TextView typed_bytes({0, 0, 200, 50}, "typed", {0, 0, 200, 50});
+  widgets::TextView pasted_bytes({0, 0, 200, 50}, "pasted", {0, 0, 200, 50});
+  for (widgets::TextView* view : {&typed_bytes, &pasted_bytes}) {
+    view->disallow_char(0xE9);
+    view->disallow_char(0xC3);
+  }
+
+  // When
+  for (const std::string& key :
+       {std::string("a"), e_acute, e_grave, euro, std::string("b")}) {
+    typed.key_down(key);
+  }
+  copy(mixed);
+  pasted.paste(&clipboard);
+  const auto set_result = set.perform_accessible_action(
+      accessibility::AccessibleAction::set_value, value_of(mixed));
+  for (const std::string& key : {e_grave, retreat, a_tilde, e_acute}) {
+    typed_bytes.key_down(key);
+  }
+  copy(bytes);
+  pasted_bytes.paste(&clipboard);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(typed.text(), "a" + e_grave + "b");
+  EXPECT_EQ(pasted.text(), "ab" + e_grave + "c");
+  EXPECT_TRUE(set_result.has_value());
+  EXPECT_EQ(set.text(), "ab" + e_grave + "c");
+  EXPECT_EQ(typed_bytes.text(), e_grave + retreat);
+  EXPECT_EQ(pasted_bytes.text(), retreat + e_grave + stray);
+}
+
+TEST(TextViewTest, RangesOfCodePointsAreDisallowedAndAllowed) {
+  // What is tested: Text views that are pasted into. One has
+  // disallow_chars(0, 0x10FFFF) and allow_chars('0', '9') and gets "a1",
+  // U+00E9, "2", U+20AC, "3". One has disallow_chars('a', 'f'),
+  // disallow_chars('g', 'm'), allow_chars('c', 'd') and allow_char('k') and
+  // gets "abcdefghijklmn". One has disallow_char('x'),
+  // disallow_chars('a', 'z') and allow_chars('a', 'z') and gets "xa". One
+  // has disallow_chars('z', 'a') and gets "az".
+  // Success criteria: The first holds "123", the second "cdkn", the third
+  // "xa" and the fourth "az".
+  // Why it matters: disallow_char() names one code point, so "digits
+  // only" could not be said: ColorControl disallowed the values 0 to 255
+  // without the digits, which as code points lets every character from
+  // U+0100 on into its fields. A range must take in the ranges it touches,
+  // allowing must split a range, and a range that ends before it starts
+  // names nothing.
+  //
+  // Given
+  test::FixedTextSystem fixed;
+  text::TextSystem::set_default(&fixed);
+  const std::string e_acute = "\xC3\xA9";   // U+00E9
+  const std::string euro = "\xE2\x82\xAC";  // U+20AC
+  Clipboard clipboard("code-point-ranges");
+  widgets::TextView source({0, 0, 200, 50}, "source", {0, 0, 200, 50});
+  const auto paste = [&source, &clipboard](widgets::TextView& view,
+                                           std::string_view text) {
+    source.set_text(text);
+    source.select_all();
+    source.copy(&clipboard);
+    view.paste(&clipboard);
+  };
+  widgets::TextView digits({0, 0, 200, 50}, "digits", {0, 0, 200, 50});
+  digits.disallow_chars(0, 0x10FFFF);
+  digits.allow_chars('0', '9');
+  widgets::TextView letters({0, 0, 200, 50}, "letters", {0, 0, 200, 50});
+  letters.disallow_chars('a', 'f');
+  letters.disallow_chars('g', 'm');
+  letters.allow_chars('c', 'd');
+  letters.allow_char('k');
+  widgets::TextView again({0, 0, 200, 50}, "again", {0, 0, 200, 50});
+  again.disallow_char('x');
+  again.disallow_chars('a', 'z');
+  again.allow_chars('a', 'z');
+  widgets::TextView reversed({0, 0, 200, 50}, "reversed", {0, 0, 200, 50});
+  reversed.disallow_chars('z', 'a');
+
+  // When
+  paste(digits, "a1" + e_acute + "2" + euro + "3");
+  paste(letters, "abcdefghijklmn");
+  paste(again, "xa");
+  paste(reversed, "az");
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(digits.text(), "123");
+  EXPECT_EQ(letters.text(), "cdkn");
+  EXPECT_EQ(again.text(), "xa");
+  EXPECT_EQ(reversed.text(), "az");
 }
 
 TEST(TextViewTest, AReversedRangeDeletesNothing) {
@@ -1376,6 +1531,73 @@ TEST(TextViewTest, ALookMayFillTheSelection) {
   EXPECT_NE(filled.find("origin=(3 11) color=(0 0 0 1)", fill),
             std::string::npos)
       << filled;
+}
+
+// The color of the first text drawn in \a dump: the "color=(...)" after its
+// origin; empty if no text was drawn.
+std::string drawn_text_color(const std::string& dump) {
+  const std::size_t origin = dump.find("origin=(");
+  if (origin == std::string::npos) {
+    return {};
+  }
+  const std::size_t color = dump.find("color=(", origin);
+  if (color == std::string::npos) {
+    return {};
+  }
+  return dump.substr(color, dump.find(')', color) + 1 - color);
+}
+
+TEST(TextViewTest, TheTextIsDrawnInTheRoleItReports) {
+  // What is tested: Under the dark palette (panel_text is 253 of 255,
+  //   document_text 234), a text view with "Hello" recorded three times: with
+  //   the text color role panel_text (set_text_color(look::ColorRole)); with
+  //   the color that get_font_and_color() reported for that role set as a
+  //   fixed text color; with the role document_text.
+  // Success criteria: get_font_and_color() reports the dark palette's
+  //   panel_text. The text is drawn in the same color with the role as with
+  //   that color set, and in another color with document_text.
+  // Why it matters: draw() ignored the role and always drew in
+  //   document_text, so the screen showed another color than the view
+  //   reported, in an alert (panel_text) and in a tool tip (tool_tip_text).
+  //   In the light palette all three are black, which hid it.
+  //
+  // Given
+  test::FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  const look::Palette previous = look::Palette::current();
+  look::Palette::set_current(look::Palette::dark());
+  Window window({0, 0, 300, 200}, "text");
+  auto* view = dynamic_cast<widgets::TextView*>(
+      window.add_child(std::make_unique<widgets::TextView>(
+          gfx::Rect{10, 10, 210, 110}, "text", gfx::Rect{0, 0, 200, 100})));
+  view->set_text("Hello");
+  const auto recorded = [&text, view] {
+    const gfx::extension::Caps caps;
+    return gfx::dump_text(*view->record_tree({.caps = caps,
+                                              .palette = look::Palette::dark(),
+                                              .text = text,
+                                              .scale = 1}));
+  };
+
+  // When
+  view->set_text_color(look::ColorRole::panel_text);
+  gfx::Color reported{};
+  view->get_font_and_color(0, nullptr, &reported);
+  const std::string by_role = drawn_text_color(recorded());
+  view->set_text_color(std::optional<gfx::Color>(reported));
+  const std::string by_color = drawn_text_color(recorded());
+  view->set_text_color(look::ColorRole::document_text);
+  const std::string by_document = drawn_text_color(recorded());
+  look::Palette::set_current(previous);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(reported, look::Palette::dark().get(look::ColorRole::panel_text));
+  EXPECT_NE(reported,
+            look::Palette::dark().get(look::ColorRole::document_text));
+  EXPECT_FALSE(by_role.empty());
+  EXPECT_EQ(by_role, by_color);
+  EXPECT_NE(by_role, by_document);
 }
 
 // FixedTextSystem that counts the layouts: each asks for the boundaries of

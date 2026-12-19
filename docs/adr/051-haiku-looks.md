@@ -2,6 +2,7 @@
 
 **Status:** Accepted  
 **Date:** 2026-11-22  
+**Last updated:** 2026-12-19  
 **Deciders:** Maintainer  
 **Related:** ADR-050 (the interface the ports implement), ADR-011 (the compatibility layer they run on),
 ADR-012 (how deviations are marked), ADR-039 (the pressed button without invert), ADR-055 (no Haiku pixel
@@ -45,6 +46,9 @@ the fallback for an unknown or incompatible look (L9). Until settings exist, `NG
 **Negative:**
 
 - About 12,500 lines of ported looks plus 2,800 lines of compatibility layer (overview 25.2).
+- Since ADR-135 (2026-12-13) the ports carry the project's names and were split where the complexity limits
+  asked for it: they are ports of Haiku's algorithms, no longer line-by-line copies, and a diff against Haiku
+  does not line up name by name (see the state note in ADR-011).
 - Each port carries marked deviations: no desktop-label caches (L4), `be_plain_font` and `ui_color()` from text
   system and palette, the flat button's base colour instead of the parent's low colour; Haiku frames grow with the
   font, so `FrameInsets()` takes the text system.

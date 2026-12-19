@@ -183,7 +183,7 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 - [ADR-080](080-macos-menu-bar.md) — macOS global menu bar (Accepted)
 - [ADR-081](081-accessibility.md) — Accessibility through AccessKit-C (Accepted)
 - [ADR-119](119-application-id.md) — The application ID for the desktop (Accepted)
-- [ADR-120](120-sdl-hidden-from-applications.md) — SDL hidden from applications (Proposed)
+- [ADR-120](120-sdl-hidden-from-applications.md) — SDL hidden from applications (Accepted)
 - [ADR-129](129-public-headers-and-platform-macros.md) — Public headers and the platform's macros (Accepted)
 
 ### Automation, export and testing
@@ -225,6 +225,7 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 - [ADR-144](144-layout-check-of-the-template.md) — The template's layout check (Accepted)
 - [ADR-145](145-template-scripts-kept-in-step.md) — The template's scripts, kept in step (Accepted)
 - [ADR-147](147-conventions-from-the-template.md) — The conventions page of the template (Accepted)
+- [ADR-148](148-comments-and-their-carriers.md) — Comments, their terms, references and carriers (Accepted)
 - [ADR-008](008-same-user-peers-are-bounded.md) — Bounded allocations for same-user peers (Accepted)
 
 ## Obsolete (superseded)

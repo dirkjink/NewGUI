@@ -24,7 +24,7 @@ namespace ngui::look {
 ///   inverted (specification 16).
 /// - No labels on the Tracker desktop (L4).
 /// \return A new instance of the look, shared.
-LIBNGUI_EXPORT
-std::shared_ptr<const ControlLook> create_be_look();
+[[nodiscard]] LIBNGUI_EXPORT std::shared_ptr<const ControlLook>
+create_be_look();
 
 }  // namespace ngui::look

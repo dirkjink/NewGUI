@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/ListView.cpp (commit b1d497bb69),
- * without archiving, scripting and drag and drop. NewGUI (see ListView.h):
+ * without archiving. NewGUI:
  * - The list owns its items (std::unique_ptr).
  * - Items get the text color as a parameter (Haiku: SetHighColor()) and
  *   the text system (Haiku: the view's font).
@@ -21,6 +21,9 @@
  *   (update_selection_range()); Haiku's bookkeeping lost track there (a
  *   disabled end of the range, selected items shifted by a move). The
  *   anchor follows a move like any index. remove_items() deselects first.
+ * - The selection that follows the pressed mouse is notified with each
+ *   change, as every change of the selection (ADR-140); Haiku moved it
+ *   silently and notified once, at the release.
  *
  * Authors (Haiku):
  *      Ulrich Wimboeck
@@ -99,8 +102,6 @@ ListView::ListView(std::string_view name, ListViewType type, ViewFlags flags)
   init_object(type);
 }
 
-// #pragma mark -
-
 void ListView::draw(look::DrawContext& context) {
   const gfx::Rect bounds = this->bounds();
   const look::ControlLook& look = this->look();
@@ -167,9 +168,6 @@ void ListView::set_font(const text::Font& font, text::FontModeFlags mode) {
 
 void ListView::targeted_by_scroll_view(ScrollView* view) {
   scroll_view_ = view;
-  // TODO: We could SetFlags(Flags() | B_FRAME_EVENTS) here, but that
-  // may break apps which override FrameResized() and rely on it not
-  // being called
 }
 
 void ListView::key_down(std::string_view bytes) {
@@ -345,14 +343,11 @@ void ListView::mouse_down(gfx::Point where) {
   const Clock::Time now = Clock::get_default().now();
 
   // was this a double click?
-  bool double_click = false;
-  if (track_.last_click_time.has_value() &&
-      now - *track_.last_click_time < click_speed &&
-      std::fabs(delta.x) < double_click_threshold &&
-      std::fabs(delta.y) < double_click_threshold &&
-      track_.item_index == index) {
-    double_click = true;
-  }
+  const bool double_click = track_.last_click_time.has_value() &&
+                            now - *track_.last_click_time < click_speed &&
+                            std::fabs(delta.x) < double_click_threshold &&
+                            std::fabs(delta.y) < double_click_threshold &&
+                            track_.item_index == index;
 
   if (double_click && index >= first_selected_ && index <= last_selected_) {
     track_.drag_start = {1e9F, 1e9F};
@@ -418,10 +413,19 @@ void ListView::mouse_up(gfx::Point where) {
     return;
   }
 
-  ListItem* item = item_at(index);
+  // NewGUI: the selection followed the mouse and each change was notified
+  // (ADR-140), so the release only selects what no move has selected yet,
+  // and an unchanged selection is not notified again. Haiku undid its
+  // silent selection here (item->Deselect()) to get the one notification of
+  // the whole drag out of _DoSelection().
+  const ListItem* item = item_at(index);
   if (item != nullptr) {
-    item->deselect();
-    do_selection(index);
+    if (item->is_enabled()) {
+      select(index);
+    } else {
+      // as a click on a disabled item
+      deselect_all();
+    }
   }
 
   View::mouse_up(where);
@@ -472,17 +476,14 @@ void ListView::mouse_moved(gfx::Point where, MouseTransit transit,
   if (!track_.is_dragging &&
       selection_mode_ != ListViewType::multiple_selection && last_index != -1 &&
       index != last_index) {
-    ListItem* last = item_at(last_index);
-    ListItem* item = item_at(index);
-    if (last != nullptr && item != nullptr && item->is_enabled()) {
-      last->deselect();
-      item->select();
-
-      // update selection index
-      first_selected_ = last_selected_ = index;
-
-      // redraw items whose selection has changed
-      invalidate();
+    const ListItem* item = item_at(index);
+    if (item != nullptr && item->is_enabled()) {
+      // NewGUI: through select(), so that the hook and the selection message
+      // follow every change (ADR-140). Haiku changed the two items directly
+      // and notified once, at the release, so that current_selection()
+      // named an item nobody had been told about. The hook may change the
+      // list: nothing of it is used afterwards.
+      select(index);
     }
   } else {
     invalidate();
@@ -555,8 +556,6 @@ void ListView::window_activated(bool active) {
   }
 }
 
-// #pragma mark - items
-
 bool ListView::add_item(std::unique_ptr<ListItem> item, std::int32_t index) {
   if (item == nullptr || index < 0 || index > count_items()) {
     return false;
@@ -596,13 +595,11 @@ bool ListView::add_item(std::unique_ptr<ListItem> item) {
 
 bool ListView::add_list(std::vector<std::unique_ptr<ListItem>> items,
                         std::int32_t index) {
-  if (index < 0 || index > count_items()) {
+  if (index < 0 || index > count_items() ||
+      std::ranges::any_of(items, [](const std::unique_ptr<ListItem>& item) {
+        return item == nullptr;
+      })) {
     return false;
-  }
-  for (const std::unique_ptr<ListItem>& item : items) {
-    if (item == nullptr) {
-      return false;
-    }
   }
 
   const auto count = static_cast<std::int32_t>(items.size());
@@ -631,7 +628,7 @@ bool ListView::add_list(std::vector<std::unique_ptr<ListItem>> items,
     recalc_item_tops(index + count - 1);
 
     fixup_scroll_bar();
-    invalidate();  // TODO
+    invalidate();
   }
 
   return true;
@@ -1051,8 +1048,6 @@ gfx::Rect ListView::item_frame(std::int32_t index) const {
   return frame;
 }
 
-// #pragma mark - protected
-
 bool ListView::do_miscellaneous(MiscCode code, MiscData* data) {
   switch (code) {
     case MiscCode::no_op:
@@ -1135,8 +1130,6 @@ look::ControlStateFlags ListView::row_flags(const ListItem* item) const {
   }
   return flags;
 }
-
-// #pragma mark - private
 
 void ListView::init_object(ListViewType type) {
   selection_mode_ = type;
@@ -1653,8 +1646,6 @@ ModifierFlags ListView::modifiers() const {
       current != nullptr ? current->get_int32("modifiers", 0) : 0));
 }
 
-// #pragma mark - Scripting
-
 namespace {
 
 // Ported from Haiku: src/kits/interface/ListView.cpp (commit b1d497bb69),
@@ -1879,8 +1870,6 @@ std::expected<void, Error> ListView::get_supported_suites(Message* data) {
   }
   return View::get_supported_suites(data);
 }
-
-// #pragma mark - accessibility
 
 void ListView::get_accessible_info(accessibility::AccessibleInfo* info) const {
   View::get_accessible_info(info);

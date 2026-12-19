@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/Alert.cpp (commit b1d497bb69),
- * without archiving, scripting and the sound (see Alert.h). The type icons
+ * without archiving, scripting and the sound. The type icons
  * are NewGUI's own SVG icons (IconUtils::get_system_icon()), drawn anew at
  * the window's scale. NewGUI: go() is static and asynchronous; the key filter
  * reads the first byte of "bytes" (Haiku: "byte"); B_MODAL_WINDOW is a bordered
@@ -442,8 +442,6 @@ gfx::Point Alert::alert_position(float width, float height) {
   return result;
 }
 
-// #pragma mark - private
-
 void Alert::init(std::string_view text, std::string_view button1,
                  std::string_view button2, std::string_view button3,
                  ButtonWidth button_width, ButtonSpacing spacing,
@@ -608,8 +606,6 @@ std::expected<Messenger, Error> Alert::show_alert(
   alert->show();
   return Looper::run(std::move(alert));
 }
-
-// #pragma mark - accessibility
 
 void Alert::get_accessible_info(accessibility::AccessibleInfo* info) const {
   Window::get_accessible_info(info);

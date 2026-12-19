@@ -15,7 +15,7 @@
  *   views in its desktop window); it is always drawn then, without Haiku's
  *   mutable cache of the workspace's background settings (specification
  *   18.3, L4).
- * - Flags(BControl*) comes with the controls (module W2, L8).
+ * - Flags(BControl*) comes with the controls (L8).
  * - B_OP_INVERT for the pressed button is replaced by a darkened, half
  *   transparent rectangle (specification 16).
  * - be_plain_font is the plain font of the TextSystem given to the
@@ -2114,8 +2114,6 @@ void BeControlLook::draw_splitter(CompatView* view, Rect& rect,
   }
 }
 
-//	#pragma mark - various borders
-
 void BeControlLook::draw_border(CompatView* view, Rect& rect,
                                 const Rect& update_rect, const RgbColor& base,
                                 BorderStyle border_style,
@@ -2275,8 +2273,6 @@ void BeControlLook::draw_group_frame(CompatView* view, Rect& rect,
                                      look::BorderFlags borders) {
   draw_border(view, rect, update_rect, base, BorderStyle::fancy, {}, borders);
 }
-
-//	#pragma mark - Labels
 
 void BeControlLook::draw_label(CompatView* view, const char* label, Rect rect,
                                const Rect& update_rect, const RgbColor& base,
@@ -2592,8 +2588,6 @@ void BeControlLook::draw_button_with_pop_up_background(
                                     right_bottom_radius, base, true, flags,
                                     borders, orientation);
 }
-
-//	#pragma mark - protected methods
 
 void BeControlLook::draw_button_frame_with_radii(
     CompatView* view, Rect& rect, const Rect& update_rect, float /*unused*/,

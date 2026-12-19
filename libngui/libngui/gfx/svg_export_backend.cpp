@@ -49,9 +49,6 @@ namespace ngui::gfx {
 
 namespace {
 
-// How deep nested lists are followed, as in the render backends.
-constexpr int max_list_depth = 64;
-
 std::string number_text(float value) { return details::dump_number(value); }
 
 std::uint8_t to_channel(float value) {
@@ -711,11 +708,14 @@ void Writer::write_turned_glyph_run(const Op& op) {
   close_element("</g>");
 }
 
-// A nested list in a translated group, up to max_list_depth.
+// A nested list in a translated group. No list from the Canvas or from
+// deserialize() nests deeper than DisplayList::max_depth; the check keeps
+// the recursion within it whatever the list.
 void Writer::write_nested_list(const DisplayList& list, const Op& op,
                                int depth) {
   const auto& record = op.as<ListRecord>();
-  if (depth >= max_list_depth || record.child >= list.children().size()) {
+  if (depth >= DisplayList::max_depth ||
+      record.child >= list.children().size()) {
     return;
   }
   open_element("<g transform=\"translate(" + number_text(record.offset.x) +

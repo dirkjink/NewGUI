@@ -81,8 +81,6 @@ void draw_focus_frame(gfx::Canvas& canvas, const gfx::Rect& rect,
 
 }  // namespace
 
-// #pragma mark - ColumnTitleView
-
 details::ColumnTitleView::ColumnTitleView(ColumnListView* master)
     : View({0, 0, 1, 1}, "titles", follow_left_top, ViewFlag::will_draw),
       master_(master) {
@@ -378,8 +376,6 @@ void details::ColumnTitleView::update_cursor(gfx::Point where) {
     clear_view_cursor();
   }
 }
-
-// #pragma mark - ColumnRowView
 
 details::ColumnRowView::ColumnRowView(ColumnListView* master)
     : View({0, 0, 1, 1}, "rows", follow_left_top,
@@ -735,8 +731,6 @@ void details::ColumnRowView::forget_column(const Column* column) {
 bool details::ColumnRowView::highlighted() const {
   return master_->is_focus() && window() != nullptr && window()->is_active();
 }
-
-// #pragma mark - ColumnScrollBar
 
 details::ColumnScrollBar::ColumnScrollBar(View* target, View* titles)
     : ScrollBar(gfx::Rect{0, 0, 14, 14}, "horizontal", target, 0.0F, 0.0F,

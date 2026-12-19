@@ -588,9 +588,8 @@ void Decorator::layout_tab_items(Tab* tab, const Rect& tab_rect) {
   }
 
   // calculate room for title
-  // TODO: the +2 is there because the title often appeared
-  //	truncated for no apparent reason - OTOH the title does
-  //	also not appear perfectly in the middle
+  // Haiku: the inset is added because the title was often truncated without
+  // it; the title is then not exactly in the middle
   size = (zoom_rect.left - close_rect.right) - tab->text_offset * 2 + inset;
 
   // NewGUI: a tab without room for text (a window without a size yet)

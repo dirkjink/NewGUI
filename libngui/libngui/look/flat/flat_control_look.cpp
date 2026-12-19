@@ -106,8 +106,6 @@ FlatControlLook::FlatControlLook(const text::TextSystem& text,
 
 FlatControlLook::~FlatControlLook() = default;
 
-// #pragma mark -
-
 void FlatControlLook::draw_button_frame(CompatView* view, Rect& rect,
                                         const Rect& update_rect,
                                         const RgbColor& base,
@@ -472,9 +470,6 @@ void FlatControlLook::draw_scroll_bar_background(
 
   // set clipping constraints to rect
   view->clip_to_rect(rect);
-
-  // NewGUI: unused in Haiku as well
-  // bool isEnabled = (flags & B_DISABLED) == 0;
 
   // fill background, we'll draw arrows and thumb on top
   view->set_drawing_mode(DrawingMode::copy);
@@ -1282,8 +1277,6 @@ void FlatControlLook::draw_splitter(CompatView* view, Rect& rect,
   }
 }
 
-// #pragma mark -
-
 void FlatControlLook::draw_border(CompatView* view, Rect& rect,
                                   const Rect& /* updateRect*/,
                                   const RgbColor& base,
@@ -1398,8 +1391,6 @@ void FlatControlLook::draw_button_with_pop_up_background(
                                     right_bottom_radius, base, true, flags,
                                     borders, orientation);
 }
-
-// #pragma mark -
 
 void FlatControlLook::draw_button_frame_with_radii(
     CompatView* view, Rect& rect, const Rect& update_rect,
@@ -1776,7 +1767,6 @@ void FlatControlLook::draw_non_flat_button_background(
       separator_base_color = tint_color(base, look::darken1_tint);
     }
 
-    // rgb_color separatorLightColor = tint_color(base, B_DARKEN_1_TINT);
     const RgbColor separator_shadow_color =
         tint_color(base, look::darken1_tint);
 

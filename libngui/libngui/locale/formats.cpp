@@ -10,7 +10,8 @@
 // library's (newlocale(), nl_langinfo_l(), strftime_l()), under Windows
 // GetLocaleInfoEx(), GetDateFormatEx() and GetTimeFormatEx(). The digits
 // of numbers are written here (std::to_chars), grouped by the locale's
-// conventions. See NumberFormat.h and DateFormat.h for the differences.
+// conventions. The classes locale::NumberFormat, locale::DateFormat and
+// locale::TimeFormat list the differences.
 
 #include <libngui/error.hpp>
 #include <libngui/locale/date_format.hpp>
@@ -325,8 +326,6 @@ std::string without_seconds(std::string_view pattern) {
 
 }  // namespace
 
-// #pragma mark - NumberFormat
-
 struct NumberFormat::Data {
   details::NumberConventions conventions;
   bool system = false;
@@ -522,8 +521,9 @@ double scaled(std::uint64_t mantissa, int exponent) {
 }  // namespace
 
 std::expected<double, Error> NumberFormat::parse(std::string_view text) const {
-  // By hand: libc++ before LLVM 20 has no from_chars() for floating point,
-  // and strtod() follows the C library's locale, not this one.
+  // Workaround (libc++ before LLVM 20, Xcode's): parsed by hand; it has no
+  // from_chars() for floating point, and strtod() follows the C library's
+  // locale, not this one.
   const details::NumberConventions& conventions = data_->conventions;
   const auto bad = [] {
     return failure(ErrorCode::bad_data, "not a number in this locale");
@@ -551,8 +551,6 @@ const std::string& NumberFormat::grouping_separator() const {
 }
 
 bool NumberFormat::is_system_locale() const { return data_->system; }
-
-// #pragma mark - DateFormat and TimeFormat
 
 struct DateFormat::Data {
   std::string name;

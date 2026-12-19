@@ -5,10 +5,17 @@
  */
 #pragma once
 
-// The shared parts of a looper (module G3): its message queue, which
-// messengers reach through a weak reference and which outlives the looper
-// object until the last messenger lets go, and what a delivered message
+// The shared parts of a looper: its message queue, which
+// messengers reach through a weak reference, and what a delivered message
 // carries: its target handler and whom to reply to.
+//
+// Who owns the queue (LooperPort): its looper (Looper::port_), the thread
+// of a looper that runs on one of its own, for the last statements of that
+// thread, and a call in progress for its length (the lock() of a
+// messenger's weak reference). A messenger never keeps it alive. The port
+// therefore goes with its looper: the looper's thread destroys the looper,
+// then calls finish(), then lets the port go. What a messenger needs after
+// that it has to copy, as it does the serial().
 
 #include <libngui/error.hpp>
 #include <libngui/export.hpp>
@@ -36,8 +43,7 @@ class Looper;
 
 namespace ngui::details {
 
-// Quits a looper without asking quit_requested() (Haiku's _QUIT_); the
-// application sends it to the windows left when it ends.
+// Quits a looper without asking quit_requested() (Haiku's _QUIT_).
 inline constexpr std::uint32_t quit_now = four_char_code("_QIT");
 
 // Runs a function on the looper's thread (its "work" pointer, a
@@ -60,22 +66,22 @@ class LooperPort {
   };
 
   // A new port, known to states() while it lives.
-  static std::shared_ptr<LooperPort> create();
+  [[nodiscard]] static std::shared_ptr<LooperPort> create();
   // The ports of loopers that were started (Looper::run(), Application::run())
   // and are not destroyed yet: their windows are still there. A looper that
   // never runs is left out, nothing ever handles its messages.
-  LIBNGUI_EXPORT static std::vector<State> states();
+  [[nodiscard]] LIBNGUI_EXPORT static std::vector<State> states();
   // Grows with every message pushed and every one dispatched: unchanged
   // over a look at all states(), nothing happened in between.
-  LIBNGUI_EXPORT static std::uint64_t activity();
+  [[nodiscard]] LIBNGUI_EXPORT static std::uint64_t activity();
 
   // A number no other port of the process has; it stays when the port
   // closes (Messenger::hash_value()).
-  std::uint64_t serial() const { return serial_; }
+  [[nodiscard]] std::uint64_t serial() const { return serial_; }
 
   void set_name(std::string name);
   // Whether a message waits in the queue.
-  bool has_queued() const;
+  [[nodiscard]] bool has_queued() const;
   [[nodiscard]] std::expected<void, Error> push(
       std::unique_ptr<Message> message);
   [[nodiscard]] std::unique_ptr<Message> pop();
@@ -87,21 +93,22 @@ class LooperPort {
   // it refers to may go away afterwards.
   void set_waker(std::function<void()> waker);
   void close();
-  bool is_open() const;
+  [[nodiscard]] bool is_open() const;
 
   void set_thread(std::thread::id thread);
-  std::thread::id thread() const;
+  [[nodiscard]] std::thread::id thread() const;
   // Whether the looper was handed to a thread (Looper::run(), or its
   // caller's, the application's); before that it answers no message and
   // cannot end on one, its owner destroys it.
   void set_started(bool started);
-  bool has_started() const;
+  [[nodiscard]] bool has_started() const;
 
   void finish();
-  bool wait_finished(std::chrono::microseconds timeout);
+  [[nodiscard]] bool wait_finished(std::chrono::microseconds timeout);
 
  private:
-  // Ends the dispatching of the last message popped; under fLock.
+  // Ends the dispatching of the last message popped; the caller holds
+  // lock_.
   void dispatched();
 
   static inline std::atomic<std::uint64_t> activity_count{0};
@@ -142,20 +149,22 @@ class LooperThreads {
   static void not_started(std::uint64_t serial);
   // The first thing on the new thread of \a serial: the thread counts
   // until its thread_local objects are destroyed. Made first, the object
-  // that ends the count is destroyed last.
+  // that ends the count is destroyed last (how far "last" reaches across
+  // modules: ADR-004).
   static void entered(std::uint64_t serial);
   // Quits all of them without asking (quit_now), those that start
   // meanwhile too, and waits until their threads have ended, at most
   // \a timeout, running the WaitingWork of the calling thread. The
   // names of those still running then; empty if all ended.
-  static std::vector<std::string> quit_all(std::chrono::microseconds timeout);
+  [[nodiscard]] static std::vector<std::string> quit_all(
+      std::chrono::microseconds timeout);
 };
 
 // Where a synchronous sender waits for its reply.
 class ReplyWaiter {
  public:
   void deliver(Message reply);
-  std::optional<Message> wait(std::chrono::microseconds timeout);
+  [[nodiscard]] std::optional<Message> wait(std::chrono::microseconds timeout);
 
  private:
   std::mutex lock_;
@@ -198,15 +207,20 @@ struct MessageDelivery {
   std::shared_ptr<const Message> previous;
 };
 
-// The work a thread goes on doing while it waits for another thread: set
-// for its lifetime on the thread that makes it. Application::run() sets
-// the platform's run_queued_work() on the main thread, since the window it
-// waits for may itself be waiting for work queued for the main thread
-// (e.g. a Alert made in the window's quit_requested(), whose platform
-// window the main thread creates). The waits for a reply and for a
-// looper's end run it every slice (wait_serving_work()), and so do the
-// waits for a Locker, e.g. Clipboard's or one an application shares
-// between its threads.
+// The work a thread goes on doing while it waits for another thread
+// (ADR-002): set for its lifetime on the thread that makes it.
+// Application::run() sets the platform's run_queued_work() on the main
+// thread, since the thread it waits for may itself be waiting for work
+// queued for the main thread (e.g. an Alert made in a window's
+// quit_requested(), whose platform window the main thread creates). Every
+// wait that goes through wait_serving_work() runs it every slice: the
+// waits for a reply and for a looper's end, the waits at the end of
+// Application::run(), and the waits for a Locker, e.g. Clipboard's or one
+// an application shares between its threads.
+//
+// What this asks of the work: it runs nested inside whatever its thread
+// was doing when it began to wait, with the locks that thread holds, so it
+// must not assume that it runs at the top of the event loop.
 class WaitingWork {
  public:
   static constexpr std::chrono::milliseconds slice{5};
@@ -220,7 +234,7 @@ class WaitingWork {
   WaitingWork& operator=(WaitingWork&&) = delete;
 
   // The work of the calling thread, nullptr if it has none.
-  static const std::function<void()>* current();
+  [[nodiscard]] static const std::function<void()>* current();
 
  private:
   std::function<void()> work_;
@@ -228,18 +242,25 @@ class WaitingWork {
 };
 
 // A wait of \a timeout from now on \a condition, under \a lock, until
-// \a predicate holds; beyond the clock's range it is infinite. With
-// WaitingWork on this thread, the wait runs it every slice, outside
-// \a lock (the work may need what the lock guards, e.g. send to the
-// looper whose lock it is). False if the time ran out.
+// \a predicate holds, against a steady deadline, so that changes of the
+// system time neither shorten nor lengthen it; beyond the clock's range it
+// is infinite, and a negative one counts as 0. With WaitingWork on this
+// thread, the wait runs it every slice, outside \a lock (the work may need
+// what the lock guards, e.g. send to the looper whose lock it is). A
+// timeout of 0 is no wait: it asks \a predicate once and runs no work, so
+// that Locker::try_lock(), which std::scoped_lock calls with other locks
+// held, stays free of side effects. False if the time ran out.
 template <typename Lock, typename Predicate>
 bool wait_serving_work(std::condition_variable& condition, Lock& lock,
                        std::chrono::microseconds timeout, Predicate predicate) {
+  const std::chrono::microseconds wait =
+      std::max(timeout, std::chrono::microseconds::zero());
+  if (wait == std::chrono::microseconds::zero()) {
+    return predicate();
+  }
   const auto now = std::chrono::steady_clock::now();
   const auto longest = std::chrono::duration_cast<std::chrono::microseconds>(
       std::chrono::steady_clock::time_point::max() - now);
-  const std::chrono::microseconds wait =
-      std::max(timeout, std::chrono::microseconds::zero());
   const std::function<void()>* work = WaitingWork::current();
   if (work == nullptr) {
     if (wait >= longest) {
@@ -266,20 +287,23 @@ bool wait_serving_work(std::condition_variable& condition, Lock& lock,
 }
 
 // Runs \a work on the thread of \a looper, with the looper, locked, and
-// waits for it, at most
-// \a timeout; not_found if the looper is gone (or goes first), timed_out if
-// it is busy for longer. For the test kit, whose queries read views on
-// their window's thread.
+// waits for it. \a timeout bounds only the time until the work starts:
+// work that has started is waited for until it ends, without a limit.
+// not_found if the looper is gone (or goes first), timed_out if it is busy
+// for longer. timed_out does not say that the work did not run: work that
+// started just as the time ran out has run to its end when the call
+// returns, so a caller that simply tries again may run it twice. For the
+// test kit, whose queries read views on their window's thread.
 [[nodiscard]] LIBNGUI_EXPORT std::expected<void, Error> run_on_looper(
     const Messenger& looper, std::function<void(Looper&)> work,
     std::chrono::microseconds timeout);
 
 // Runs the work of a msg_run_on_looper message and replies; false for other
 // messages. Looper calls it before dispatching.
-bool run_requested_work(Looper& looper, Message& message);
+[[nodiscard]] bool run_requested_work(Looper& looper, Message& message);
 
 // The looper whose loop runs on the calling thread, nullptr if none; also
 // while its filters run, before its dispatch_message().
-Looper* looper_of_this_thread();
+[[nodiscard]] Looper* looper_of_this_thread();
 
 }  // namespace ngui::details

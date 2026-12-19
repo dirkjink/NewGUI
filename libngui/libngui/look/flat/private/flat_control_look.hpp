@@ -24,6 +24,8 @@
 #include <libngui/look/haiku/private/haiku_control_look.hpp>
 #include <libngui/text/text_system.hpp>
 
+#include <cstdint>
+
 namespace ngui::compat {
 
 class FlatControlLook : public HaikuControlLook {

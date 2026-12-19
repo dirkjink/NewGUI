@@ -90,7 +90,7 @@ struct AppInfo {
   std::filesystem::path executable;
 };
 
-/// The application (module G4), as Haiku's BApplication: a looper whose
+/// The application, as Haiku's BApplication: a looper whose
 /// loop runs on the thread that calls run(), the main thread, as macOS and
 /// SDL require. There is one per process.
 ///
@@ -112,17 +112,11 @@ struct AppInfo {
 ///   application through app_messenger(), Haiku's be_app_messenger.
 /// - argv_received() takes the arguments as strings.
 /// - The pulse is timed by Clock::get_default() (rule T1).
-/// - Windows are reached through messengers (windows()); windows left when
-///   run() ends are quit without being asked, and run() waits for them.
-///   So are the other loopers that run on threads of their own, which in
-///   Haiku end with the team: run() returns once their threads have ended,
-///   thread_local objects destroyed, so nothing of theirs runs on while
-///   main() returns. That wait has a limit (ADR-004): a looper that does
-///   not end within 10 s, blocked in a handler say, is named on stderr and
-///   run() returns while its thread still runs; what that thread uses must
-///   then outlive it, which is the program's business. A window that never
-///   ran (made, but not handed to Looper::run()) is neither asked nor quit:
-///   it has no thread to answer, its owner destroys it.
+/// - Windows are reached through messengers (windows()). Windows left when
+///   run() ends are quit without being asked, and so are the other loopers
+///   that run on threads of their own, which in Haiku end with the team;
+///   run() waits for their threads, with a limit.
+///   \ref ngui::Application::run "run()" says what holds when it returns.
 /// - The cursor functions are static (there is no be_app to call them on):
 ///   any thread may call them, and they act on the process's cursor.
 class LIBNGUI_EXPORT Application : public Looper {
@@ -139,7 +133,19 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// argv_received(); may be nullptr. Copied; null entries are skipped.
   explicit Application(std::string_view signature, int argc = 0,
                        char** argv = nullptr);
-  /// Ends app_messenger().
+  /// Ends app_messenger() and the application's place as the one of the
+  /// process, stops remote control and ends a recording.
+  ///
+  /// The process-wide settings outlive it: who draws the window frames, the
+  /// color scheme, the accent color, the blending and the Command key
+  /// (set_window_frames(), set_color_scheme(), set_accent_color(),
+  /// set_blending(), set_command_key()) and the process's cursor
+  /// (set_cursor(), hide_cursor()) keep what was last set, by these functions
+  /// or by the environment variables a constructor read. They belong to the
+  /// process, not to this object (ADR-016): their setters are static and work
+  /// before an application exists, and windows read them from their threads
+  /// at any time. A program, or a test, that makes another application later
+  /// sets again what it needs different.
   ~Application() override;
   Application(const Application&) = delete;
   Application& operator=(const Application&) = delete;
@@ -166,7 +172,7 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// The platform, nullptr without one.
   /// \return The platform, owned by the application; nullptr if use_platform()
   /// was not called.
-  platform::extension::Platform* platform() const;
+  [[nodiscard]] platform::extension::Platform* platform() const;
 
   /// invalid_argument for a signature that is not an application MIME type
   /// ("application/..."), or if another application exists in the process.
@@ -174,14 +180,41 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// for an invalid signature or if another application exists.
   [[nodiscard]] std::expected<void, Error> init_check() const;
   /// Runs the loop on the calling thread until the application quits; first
-  /// argv_received() (if there are arguments) and ready_to_run(). At its end it
-  /// quits the windows that ran, then the other loopers with threads of their
-  /// own, without asking, and waits until their threads have ended, but no
-  /// longer than 10 s: a looper that has not ended by then is reported on
-  /// stderr, and run() goes on and returns while its thread still runs. Then
-  /// it waits, without a limit, for the calls of other threads that use the
-  /// platform (platform::extension::current()), reported on stderr after
-  /// 10 s. 0, or 1 if init_check() fails.
+  /// argv_received() (if there are arguments) and ready_to_run(). 0, or 1 if
+  /// init_check() fails.
+  ///
+  /// **The end of run()** (ADR-004). When the loop has ended, run() ends what
+  /// would otherwise run on while main() returns, in this order:
+  /// -# The windows that ran are quit without being asked (quit(), not
+  ///    quit_requested()), one after the other, and run() waits for each. A
+  ///    window that never ran (made, but not handed to Looper::run()) is
+  ///    neither asked nor quit: it has no thread to answer, its owner
+  ///    destroys it.
+  /// -# The other loopers that run on threads of their own are quit the same
+  ///    way, those started meanwhile too, and run() waits until every looper
+  ///    thread has ended, its thread_local objects destroyed, so that nothing
+  ///    of theirs runs while the process destroys its static objects and
+  ///    unloads look plugins.
+  /// -# run() waits for the calls of other threads that use the platform
+  ///    (platform::extension::current()), which goes with the application.
+  ///
+  /// Steps 1 and 2 share one limit: 10 s from the end of the loop. A looper
+  /// thread that has not ended by then, a window's as any other's, blocked in
+  /// a hook say, is named on stderr, and run() goes on and returns while that
+  /// thread still runs; what the thread uses must then outlive it, which is
+  /// the program's business. A window that takes all of the time leaves none
+  /// for the threads after it: they are quit, and named too unless they
+  /// ended at once. Step 3 has no limit; after 10 s it is reported on stderr
+  /// and the wait goes on.
+  ///
+  /// During all three waits the main thread goes on with the platform's work
+  /// (platform::extension::Platform::run_queued_work()), which a looper may
+  /// need as it quits.
+  ///
+  /// Not ended by run(): the timer thread of SystemClock. It belongs to
+  /// SystemClock::instance(), which joins it when the static objects of the
+  /// process are destroyed, after main() returned; a timer that fires until
+  /// then sends to loopers that are gone, which fails with not_found.
   /// \return 0 after the application quit, or 1 if init_check() fails.
   int run();
 
@@ -206,8 +239,8 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// \param active true if the application became active, false if it became
   /// inactive.
   virtual void app_activated(bool active);
-  /// The user asks for the about box; nothing by default until alerts exist
-  /// (W6).
+  /// The user asks for the about box (msg_about_requested); nothing by
+  /// default.
   virtual void about_requested();
   /// Asks the windows in the order they were made, as Haiku's: each that agrees
   /// quits at once, the first that refuses ends the asking with false. True if
@@ -220,18 +253,18 @@ class LIBNGUI_EXPORT Application : public Looper {
   bool quit_requested() override;
   /// The windows of the application.
   /// \return The number of windows, as windows() has them.
-  static std::int32_t count_windows();
+  [[nodiscard]] static std::int32_t count_windows();
   /// Messengers to its windows, in the order they were made; there are no
   /// pointers to them (CONVENTION.md, section N2.4).
   /// \return A messenger per window, in the order they were made; empty if
   /// there are none.
-  static std::vector<Messenger> windows();
+  [[nodiscard]] static std::vector<Messenger> windows();
   /// Window \a index of windows(), an invalid messenger if there is none (Haiku
   /// returns a Window*).
   /// \param index The window's index in windows(), from 0.
   /// \return A messenger to the window; an invalid messenger if \a index is
   /// negative or not less than count_windows().
-  static Messenger window_at(std::int32_t index);
+  [[nodiscard]] static Messenger window_at(std::int32_t index);
 
   // Cursor control
 
@@ -252,7 +285,7 @@ class LIBNGUI_EXPORT Application : public Looper {
   static void obscure_cursor();
   /// hide_cursor() was called more often than show_cursor().
   /// \return Whether hide_cursor() was called more often than show_cursor().
-  static bool is_cursor_hidden();
+  [[nodiscard]] static bool is_cursor_hidden();
 
   /// The interval of pulse(); 0 stops it.
   /// \param rate The interval between two pulse() calls; 0 stops the pulse. A
@@ -280,11 +313,11 @@ class LIBNGUI_EXPORT Application : public Looper {
                                 std::string_view frame_look);
   /// Who draws the frames of new windows.
   /// \return Who draws the frames of new windows: System unless set otherwise.
-  static WindowFrames window_frames();
+  [[nodiscard]] static WindowFrames window_frames();
   /// The id of the look whose frames new windows get with Look; empty for each
   /// window's own look.
   /// \return The look's id; empty for each window's own look.
-  static std::string window_frames_look();
+  [[nodiscard]] static std::string window_frames_look();
   /// NewGUI: which colors the application shows (Palette::current()); System by
   /// default, or as the environment variable NGUI_COLOR_SCHEME=light, dark or
   /// system says. With System the colors follow the user's choice while the
@@ -295,7 +328,7 @@ class LIBNGUI_EXPORT Application : public Looper {
   static void set_color_scheme(ColorScheme scheme);
   /// Which colors the application shows.
   /// \return The color scheme last set; System by default.
-  static ColorScheme color_scheme();
+  [[nodiscard]] static ColorScheme color_scheme();
   /// NewGUI: whose accent color the application shows while it follows the
   /// system's colors: System by default, or as the environment variable
   /// NGUI_ACCENT_COLOR=system or look says; Custom with the color of
@@ -313,12 +346,12 @@ class LIBNGUI_EXPORT Application : public Looper {
   static void set_accent_color(const gfx::Color& color);
   /// Whose accent color the application shows.
   /// \return Whose accent color the application shows; System by default.
-  static AccentColor accent_color();
+  [[nodiscard]] static AccentColor accent_color();
   /// The color of the last set_accent_color() with a color, or of
   /// NGUI_ACCENT_COLOR=\#rrggbb; what accent_color() Custom shows. Transparent
   /// black before any.
   /// \return The custom accent color; transparent black if none was set.
-  static gfx::Color custom_accent_color();
+  [[nodiscard]] static gfx::Color custom_accent_color();
   /// NewGUI: how the windows blend colors and interpolate gradients
   /// (specification 24.1): Encoded (gamma-naive, as Haiku's app_server) by
   /// default, or as the environment variable NGUI_BLENDING=encoded or linear
@@ -329,7 +362,7 @@ class LIBNGUI_EXPORT Application : public Looper {
   static void set_blending(gfx::extension::Blending blending);
   /// How the windows blend.
   /// \return The blending last set; Encoded by default.
-  static gfx::extension::Blending blending();
+  [[nodiscard]] static gfx::extension::Blending blending();
   /// NewGUI: which key of a PC keyboard is Command, for the keys pressed from
   /// now on: Alt by default (as Haiku), or as the environment variable
   /// NGUI_COMMAND_KEY=alt or ctrl says. With Control, Ctrl and Alt swap their
@@ -341,21 +374,21 @@ class LIBNGUI_EXPORT Application : public Looper {
   static void set_command_key(CommandKey key);
   /// Which key of a PC keyboard is Command.
   /// \return The key that acts as Command; Alt by default.
-  static CommandKey command_key();
+  [[nodiscard]] static CommandKey command_key();
   /// The interval of pulse(), 0 if stopped.
   /// \return The interval of pulse(); 0 if the pulse is stopped.
-  Clock::Time pulse_rate() const;
+  [[nodiscard]] Clock::Time pulse_rate() const;
   /// True until ready_to_run() has returned.
   /// \return true until ready_to_run() has returned, false afterwards.
-  bool is_launching() const;
+  [[nodiscard]] bool is_launching() const;
   /// The MIME type given to the constructor.
   /// \return The MIME type, as given to the constructor even if it is invalid.
-  const std::string& signature() const;
+  [[nodiscard]] const std::string& signature() const;
   /// What identifies the running application (Haiku's GetAppInfo() into an
   /// app_info).
   /// \return The application's signature, process id, thread and executable
   /// path.
-  AppInfo get_app_info() const;
+  [[nodiscard]] AppInfo get_app_info() const;
   /// NewGUI: what the desktop knows the application by: its name for people
   /// ("Beezer"), its version and its ID in reverse DNS
   /// ("io.github.example.App"), the name of its desktop file without
@@ -379,9 +412,10 @@ class LIBNGUI_EXPORT Application : public Looper {
       std::string_view name, std::string_view version, std::string_view id);
   /// NewGUI: as set_app_metadata() set it; empty values before.
   /// \return The metadata; empty values if set_app_metadata() was not called.
-  const platform::extension::AppMetadata& app_metadata() const;
+  [[nodiscard]] const platform::extension::AppMetadata& app_metadata() const;
 
-  /// The system commands of AppDefs.h, then as Looper's.
+  /// The system commands (the msg_ constants of app_defs.hpp), then as
+  /// Looper's.
   /// \param message The message to dispatch; owned by the looper.
   /// \param handler The handler it is addressed to.
   void dispatch_message(Message* message, Handler* handler) override;
@@ -432,12 +466,13 @@ class LIBNGUI_EXPORT Application : public Looper {
   void disable_remote_control();
   /// The socket, empty while remote control is off.
   /// \return The path of the socket; empty while remote control is off.
-  std::filesystem::path remote_control_path() const;
+  [[nodiscard]] std::filesystem::path remote_control_path() const;
 
   // Record & Replay (specification 20.8, rule T5)
 
   /// Records the events of the platform into \a file
-  /// (libngui/remote/recording.hpp), only the user may read it, until
+  /// (libngui/remote/recording.hpp), only the user may read it (how each
+  /// system sees to that, remote::Recording::save() says), until
   /// stop_recording(): what they type is in it. Call it only after the user
   /// agreed (rule T5); starting with NGUI_RECORD=\<file\> is that agreement.
   /// Typing into password fields and views marked private
@@ -458,7 +493,7 @@ class LIBNGUI_EXPORT Application : public Looper {
   [[nodiscard]] std::expected<void, Error> stop_recording();
   /// Whether a recording runs.
   /// \return Whether a recording runs.
-  bool is_recording() const;
+  [[nodiscard]] bool is_recording() const;
 
  private:
   class PlatformEvents;
@@ -474,16 +509,15 @@ class LIBNGUI_EXPORT Application : public Looper {
   bool valid_signature_;
   std::unique_ptr<remote::details::RemoteServer> remote_;
   bool recording_ = false;
+  // the files of a drop without a window, until it completes
+  // (msg_refs_received)
   std::vector<std::string> dropped_paths_;
-  // the files of a drop without a window, until it
-  // completes (msg_refs_received)
 };
 
 /// The messenger of the application, from any thread: Haiku's be_app_messenger.
 /// Invalid when there is no application or it has quit.
 /// \return The application's messenger; an invalid messenger when there is no
 /// application or it has quit.
-LIBNGUI_EXPORT
-Messenger app_messenger();
+[[nodiscard]] LIBNGUI_EXPORT Messenger app_messenger();
 
 }  // namespace ngui

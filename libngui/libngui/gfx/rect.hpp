@@ -54,7 +54,7 @@ struct LIBNGUI_EXPORT Rect {
   /// \param size The width and height; zero or negative gives an empty
   /// rectangle.
   /// \return `{origin.x, origin.y, origin.x + size.w, origin.y + size.h}`.
-  static constexpr Rect from_size(Point origin, gfx::Size size);
+  [[nodiscard]] static constexpr Rect from_size(Point origin, gfx::Size size);
 
   /// Exact comparison of all four edges.
   /// \param other The rectangle to compare with.
