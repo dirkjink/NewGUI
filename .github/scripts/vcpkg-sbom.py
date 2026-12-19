@@ -5,9 +5,10 @@
 """Write the SBOM of the workspace: its packages and their vcpkg dependencies.
 
 The root package is the workspace (newgui), versioned by the
-project() call in the top-level CMakeLists.txt. It CONTAINS every package the
-workspace adds with add_subdirectory(), each with the version of its own
-project() call, and DEPENDS_ON every vcpkg port.
+project() call in the top-level CMakeLists.txt. It CONTAINS every package of
+the repository, in build order as the layout discovery finds them
+(layout.py), each with the version of its own project() call, and
+DEPENDS_ON every vcpkg port.
 
 vcpkg writes an SPDX 2.3 document for every installed port
 (<installed>/<triplet>/share/<port>/vcpkg.spdx.json): the port itself (with a
@@ -27,7 +28,13 @@ The output is deterministic: sorted packages, and the creation time is
 SOURCE_DATE_EPOCH (the commit time if unset), so the same commit gives the
 same SBOM byte for byte.
 
+Every port the manifest requests must be in the installed tree: its
+dependencies, those of its default features, and those of each feature
+the install named (--feature, as vcpkg install --x-feature=<name>), a
+feature that requests another one of the same manifest included.
+
 Usage: python3 .github/scripts/vcpkg-sbom.py <installed>/<triplet> <output.spdx.json>
+           [--feature <name>]...
 """
 
 import hashlib
@@ -38,6 +45,8 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+
+from layout import discover
 
 NAME = "newgui"
 REPO_URL = "https://github.com/dirkjink/NewGUI"
@@ -55,9 +64,6 @@ def spdx_id(name: str) -> str:
     """The SPDX identifier of the package \\a name: a package name may hold
     "_" (ngui_demo), which SPDX does not allow in an ID."""
     return "SPDXRef-package-" + SPDX_ID_INVALID.sub("-", name)
-
-
-SUBDIRECTORY_RE = re.compile(r"^\s*add_subdirectory\(\s*([\w./-]+)", re.MULTILINE)
 
 
 def project_version(cmake_lists: Path) -> tuple[str, str]:
@@ -90,11 +96,55 @@ def own_package(name: str, version: str, spdx_id: str) -> dict:
     }
 
 
+def requested_ports(manifest: dict, features: list[str]) -> set[str]:
+    """The ports an install of \\a manifest with \\a features must hold: its
+    dependencies, those of its default features and of \\a features, and of
+    the features these request from the manifest itself. A dependency or
+    default feature with a "platform" expression may be left out by vcpkg,
+    so it is not required."""
+    own = manifest.get("name")
+    ports: set[str] = set()
+    visited: set[str] = set()
+
+    def add(dependencies: list) -> None:
+        for dependency in dependencies:
+            if isinstance(dependency, dict) and "platform" in dependency:
+                continue
+            port = dependency if isinstance(dependency, str) else dependency["name"]
+            if port == own:
+                for feature in dependency.get("features", []) if isinstance(dependency, dict) else []:
+                    visit(feature if isinstance(feature, str) else feature["name"])
+            else:
+                ports.add(port)
+
+    def visit(feature: str) -> None:
+        if feature in visited:
+            return
+        visited.add(feature)
+        if feature not in manifest.get("features", {}):
+            sys.exit(f"error: vcpkg.json has no feature {feature}")
+        add(manifest["features"][feature].get("dependencies", []))
+
+    add(manifest.get("dependencies", []))
+    defaults = [f for f in manifest.get("default-features", []) if not (isinstance(f, dict) and "platform" in f)]
+    for feature in [*(f if isinstance(f, str) else f["name"] for f in defaults), *features]:
+        visit(feature)
+    return ports
+
+
 def main() -> None:
-    if len(sys.argv) != 3:
+    arguments = sys.argv[1:]
+    features: list[str] = []
+    while "--feature" in arguments:
+        at = arguments.index("--feature")
+        if at + 1 >= len(arguments):
+            sys.exit(__doc__)
+        features.append(arguments[at + 1])
+        del arguments[at:at + 2]
+    if len(arguments) != 2:
         sys.exit(__doc__)
-    triplet_dir = Path(sys.argv[1])
-    output = Path(sys.argv[2])
+    triplet_dir = Path(arguments[0])
+    output = Path(arguments[1])
     top = Path("CMakeLists.txt")
     _, version = project_version(top)
 
@@ -112,13 +162,13 @@ def main() -> None:
         {"spdxElementId": "SPDXRef-DOCUMENT", "relationshipType": "DESCRIBES", "relatedSpdxElement": root_id}
     ]
 
-    # The workspace's own packages, in the order the top-level CMakeLists.txt
-    # adds them.
-    for subdir in SUBDIRECTORY_RE.findall(top.read_text(encoding="utf-8")):
-        name, package_version = project_version(Path(subdir) / "CMakeLists.txt")
+    # The repository's own packages, nested workspaces included, in build
+    # order.
+    for package in discover()["packages"]:
+        name, package_version = project_version(Path(package["path"]) / "CMakeLists.txt")
         package_id = spdx_id(name)
         if any(p["SPDXID"] == package_id for p in packages):
-            sys.exit(f"error: {subdir}: the SPDX ID {package_id} is taken by another package")
+            sys.exit(f"error: {package['path']}: the SPDX ID {package_id} is taken by another package")
         packages.append(own_package(name, package_version, package_id))
         relationships.append(
             {"spdxElementId": root_id, "relationshipType": "CONTAINS", "relatedSpdxElement": package_id}
@@ -131,6 +181,15 @@ def main() -> None:
         sys.exit(f"error: {triplet_dir.parent} is not a vcpkg install root (no vcpkg/ directory),"
                  " give <installed>/<triplet>")
     ports = sorted(triplet_dir.glob("share/*/vcpkg.spdx.json")) if triplet_dir.is_dir() else []
+    # Every port the manifest requests, its features' included, must be in
+    # the installed tree: a wrong triplet directory or a failed install
+    # would otherwise give an SBOM without ports, and the scan would pass
+    # with nothing to scan.
+    manifest = json.loads(Path("vcpkg.json").read_text(encoding="utf-8")) if Path("vcpkg.json").is_file() else {}
+    for port in sorted(requested_ports(manifest, features)):
+        if not (triplet_dir / "share" / port / "vcpkg.spdx.json").is_file():
+            sys.exit(f"error: {triplet_dir}/share/{port}/vcpkg.spdx.json not found: vcpkg.json requests"
+                     f" {port}, so {triplet_dir} is not the tree it installed")
     for spdx in ports:
         port = spdx.parent.name
         if port.startswith(BUILD_TOOL_PREFIX) or port in BUILD_TOOL_PORTS:

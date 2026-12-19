@@ -730,7 +730,9 @@ the code:
   Where it goes: at the top of `main()` of a test executable, at the top of
   the body of a GoogleTest `TEST(Suite, Name)`, or, for a test that only runs
   a program (`add_test` in CMake, no source of its own), as `#` comments
-  directly above `add_test(NAME <name> ...)`.
+  directly above `add_test(NAME <name> ...)`. A program below `tests/` that a
+  test only builds or runs as its input needs no block of its own; a comment
+  line `// Not a test: <the test>` says so.
 - From the blocks and the test run, `.github/scripts/generate-test-catalog.py`
   generates the **Test evidence** page of the docs site. The Build workflow
   checks the blocks on every pull request (`--check`); a test without a block
