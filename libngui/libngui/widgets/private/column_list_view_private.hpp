@@ -36,7 +36,8 @@ class ColumnTitleView : public View {
   // A column is being removed: forget it.
   void forget_column(const widgets::Column* column);
 
-  // The message of the items of the menu of columns, with "index".
+  // The message of the items of the menu of columns, with the pointer
+  // "column", which is looked up among the list's columns when it arrives.
   static constexpr std::uint32_t toggle_column = 0x5f43544c;  // '_CTL'
 
  private:

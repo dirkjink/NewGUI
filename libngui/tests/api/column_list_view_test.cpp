@@ -1143,7 +1143,8 @@ TEST(ColumnListViewTest, AColumnMayRemoveTheRowPressedOn) {
 // Kind (80), each at least 20 wide, and the rows b/10/x and a/1/y. msg_ask is
 // answered with each column as "name width" (or "name hidden") in order,
 // the number of sort columns, the number of popups and the selected rows;
-// msg_flags sets the column flags.
+// msg_flags sets the column flags, msg_move_first_last moves the first column
+// behind the others.
 class TitleWindow : public Window {
  public:
   TitleWindow() : Window({0, 0, 400, 300}, "columns") {
@@ -1170,6 +1171,10 @@ class TitleWindow : public Window {
           static_cast<std::uint32_t>(message->get_int32("flags", 0))));
       return;
     }
+    if (message->what == msg_move_first_last) {
+      list_->move_column(list_->column_at(0), list_->count_columns() - 1);
+      return;
+    }
     if (message->what != msg_ask) {
       Window::message_received(message);
       return;
@@ -1192,6 +1197,7 @@ class TitleWindow : public Window {
   }
 
   static constexpr std::uint32_t msg_flags = four_char_code("flgs");
+  static constexpr std::uint32_t msg_move_first_last = four_char_code("mvfl");
 
  private:
   widgets::ColumnListView* list_ = nullptr;
@@ -1244,6 +1250,11 @@ class RunningTitles {
     Message message(TitleWindow::msg_flags);
     (void)message.add_int32("flags", static_cast<std::int32_t>(flags.raw()));
     EXPECT_TRUE(window_.send_message(message).has_value());
+  }
+
+  void move_first_column_last() {
+    EXPECT_TRUE(window_.send_message(Message(TitleWindow::msg_move_first_last))
+                    .has_value());
   }
 
   // The selected rows.
@@ -1380,6 +1391,35 @@ TEST(ColumnListViewTest, TheMenuOfColumnsShowsAndHidesThem) {
   EXPECT_EQ(shown,
             (std::vector<std::string>{"Name 100", "Size 60", "Kind 80"}));
   EXPECT_EQ(without_flag, 0);
+}
+
+TEST(ColumnListViewTest, TheMenuOfColumnsNamesColumnsNotPlaces) {
+  // What is tested: In a running list with the columns Name, Size and
+  //   Kind: the menu of columns opened with a secondary click; while it is
+  //   open, Name moved behind the other columns; then Down and Enter.
+  // Success criteria: Size, the item chosen, is hidden; Kind and Name stay
+  //   shown, in their new order.
+  // Why it matters: The items of the menu named the place a column had
+  //   when the menu opened. A program that rearranged its columns in the
+  //   meantime had the column toggled that had come to lie there (Kind).
+  //
+  // Given
+  RunningTitles titles;
+
+  // When
+  titles.mouse(msg_mouse_down, {50, titles_height / 2}, 2);
+  titles.mouse(msg_mouse_up, {50, titles_height / 2}, 0);
+  std::int32_t opened = 0;
+  (void)titles.columns(nullptr, &opened);
+  titles.move_first_column_last();
+  titles.key(keys::down_arrow);
+  titles.key(keys::enter);
+  const std::vector<std::string> chosen = titles.columns();
+
+  // Then
+  EXPECT_EQ(opened, 1);
+  EXPECT_EQ(chosen,
+            (std::vector<std::string>{"Size hidden", "Kind 80", "Name 100"}));
 }
 
 TEST(ColumnListViewTest, StateKeepsTheArrangementOfTheColumns) {
