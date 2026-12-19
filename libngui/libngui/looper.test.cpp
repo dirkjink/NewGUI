@@ -178,6 +178,44 @@ TEST(LooperTest, QuitRequestedMayRefuse) {
   EXPECT_FALSE(looper.is_valid());
 }
 
+TEST(LooperTest, QuitRequestedMayTakeTheMessage) {
+  // What is tested: msg_quit_requested sent synchronously to a looper whose
+  // quit_requested() detaches the current message, destroys it and says
+  // no the first time; then a marker.
+  // Success criteria: The sender gets msg_no_reply, the answer of a message
+  // that went unanswered; the looper keeps running and receives the marker.
+  // Why it matters: detach_current_message() hands the message to its
+  // caller, for instance to answer once the user was asked. The looper
+  // went on to read the message it no longer had (a heap use after free);
+  // who takes the message answers it.
+  //
+  // Given
+  auto record = std::make_shared<LooperRecord>();
+  auto owned = std::make_unique<RecordingLooper>(record);
+  RecordingLooper* const running = owned.get();
+  owned->on_quit_requested = [running, asked = 0]() mutable {
+    if (++asked > 1) {
+      return true;
+    }
+    const std::unique_ptr<Message> taken = running->detach_current_message();
+    return false;
+  };
+  const Messenger looper = *Looper::run(std::move(owned));
+  Message reply;
+
+  // When
+  ASSERT_TRUE(
+      looper.send_message(Message(msg_quit_requested), &reply).has_value());
+  ASSERT_TRUE(looper.send_message(marker).has_value());
+  const bool arrived =
+      record->wait_for_entry("looper:" + std::to_string(marker), 1);
+  quit_and_wait(looper);
+
+  // Then
+  EXPECT_EQ(reply.what, msg_no_reply);
+  EXPECT_TRUE(arrived);
+}
+
 TEST(LooperTest, ManyThreadsCanSendAtOnce) {
   // What is tested: Four threads send 1,000 messages each to one looper.
   // Success criteria: All 4,000 arrive, those of each sender in its order.

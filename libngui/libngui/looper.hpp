@@ -101,7 +101,9 @@ class LIBNGUI_EXPORT Looper : public Handler {
   /// running.
   virtual bool quit_requested();
   /// Calls \a handler; msg_quit_requested to the looper itself asks
-  /// quit_requested(), replying with the bool "result" to a waiting sender.
+  /// quit_requested(), replying with the bool "result" to a waiting sender,
+  /// unless quit_requested() took the message (detach_current_message()): who
+  /// takes it answers it.
   /// \param message The message to dispatch; owned by the looper, not nullptr.
   /// \param handler The target handler, after the filters; in this looper, not
   /// nullptr.

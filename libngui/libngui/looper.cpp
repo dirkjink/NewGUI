@@ -385,7 +385,10 @@ void Looper::dispatch_message(Message* message, Handler* handler) {
   }
   if (message->what == msg_quit_requested && handler == this) {
     const bool quit = quit_requested();
-    if (message->is_source_waiting()) {
+    // NewGUI: the hook may have taken the message
+    // (detach_current_message()), to answer it later or not at all; then it
+    // is no longer the looper's to read, and who took it answers.
+    if (current_.get() == message && message->is_source_waiting()) {
       Message reply(msg_reply);
       (void)reply.add_bool("result", quit);
       (void)message->send_reply(reply);
