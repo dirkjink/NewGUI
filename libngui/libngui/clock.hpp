@@ -53,7 +53,9 @@ class LIBNGUI_EXPORT Clock {
   [[nodiscard]] virtual Time now() const = 0;
   /// Runs \a action once at \a when, or as soon as possible if that has passed.
   /// \param when When to run it, in microseconds since the clock's epoch.
-  /// \param action What to run; it runs once, without a lock of the clock held.
+  /// \param action What to run; it runs once, without a lock of the clock held,
+  /// and is destroyed without one too, after it ran or was canceled: what it
+  /// owns may use the clock as it ends.
   /// \return The id of the scheduled action, for cancel(); never 0.
   virtual TimerId schedule(Time when, std::function<void()> action) = 0;
   /// Cancels \a timer; false if it ran or is unknown. An action that is running
