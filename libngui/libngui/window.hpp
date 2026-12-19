@@ -340,7 +340,8 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// \return The default button, owned by its parent; nullptr if none.
   widgets::Button* default_button() const;
   /// Makes \a button (a view of this window) the default button, the old one an
-  /// ordinary one; nullptr for none.
+  /// ordinary one; nullptr for none. A button that is in no window or in
+  /// another one is a programming error: asserted, then ignored (ADR-138).
   /// \param button The new default button, a view of this window; nullptr for
   /// none.
   void set_default_button(widgets::Button* button);

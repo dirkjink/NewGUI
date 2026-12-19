@@ -27,6 +27,7 @@
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/button.hpp>
 #include <libngui/widgets/label.hpp>
 #include <libngui/widgets/menu_item.hpp>
 #include <libngui/widgets/pop_up_menu.hpp>
@@ -1304,6 +1305,43 @@ TEST(WindowTest, ADrawHookMayResizeItsWindow) {
   EXPECT_EQ(gfx::dump_text(*window.display_list())
                 .rfind("DisplayList bounds=[0 0 300 200]", 0),
             0U);
+}
+
+TEST(WindowTest, OnlyAButtonOfTheWindowBecomesItsDefaultButton) {
+  // What is tested: set_default_button() with a button of the window, then
+  // with a button that is in no window and with a button of another window.
+  // Success criteria: The window's own button becomes the default button.
+  // With the other two, a programming error, the assertion fires in a
+  // debug build; in a release build the call does nothing, the default
+  // button stays and the strangers are not marked as default.
+  // Why it matters: The window forgets its default button when that leaves
+  // the window. A button that never was in it is never forgotten: Enter
+  // went to it after it was destroyed.
+  //
+  // Given
+  Window window({0, 0, 200, 100}, "Default");
+  Window other({0, 0, 200, 100}, "Other");
+  auto* own = dynamic_cast<widgets::Button*>(
+      window.add_child(std::make_unique<widgets::Button>("own")));
+  auto* in_other = dynamic_cast<widgets::Button*>(
+      other.add_child(std::make_unique<widgets::Button>("in other")));
+  const auto loose = std::make_unique<widgets::Button>("loose");
+
+  // When / Then
+  window.set_default_button(own);
+  EXPECT_EQ(window.default_button(), own);
+  EXPECT_TRUE(own->is_default());
+#ifdef NDEBUG
+  window.set_default_button(loose.get());
+  window.set_default_button(in_other);
+  EXPECT_EQ(window.default_button(), own);
+  EXPECT_TRUE(own->is_default());
+  EXPECT_FALSE(loose->is_default());
+  EXPECT_FALSE(in_other->is_default());
+#else
+  EXPECT_DEATH(window.set_default_button(loose.get()), "set_default_button");
+  EXPECT_DEATH(window.set_default_button(in_other), "set_default_button");
+#endif
 }
 
 TEST(WindowTest, TheFrameKeepsItsValueForOneThatIsNoNumber) {

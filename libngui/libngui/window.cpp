@@ -832,6 +832,16 @@ widgets::Button* Window::default_button() const { return default_button_; }
 
 void Window::set_default_button(widgets::Button* button) {
   // Ported from Haiku: src/kits/interface/Window.cpp (commit b1d497bb69).
+  // NewGUI: a button of no window or of another one is a programming error,
+  // asserted and ignored (ADR-138). The window forgets its default button
+  // when that leaves it; a button that never was in it would stay, also
+  // once it is destroyed.
+  assert((button == nullptr || button->window() == this) &&
+         "Window::set_default_button() with a button that is not in this "
+         "window");
+  if (button != nullptr && button->window() != this) {
+    return;
+  }
   if (default_button_ == button) {
     return;
   }
