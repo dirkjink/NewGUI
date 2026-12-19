@@ -240,6 +240,42 @@ TEST(ChannelControlTest, TheValueFollowsTheChannelsThroughNone) {
   EXPECT_EQ(slider.value_for(1), 0);
 }
 
+TEST(ChannelControlTest, LimitLabelsStayWithinTheChannelsItCanHave) {
+  // What is tested: Sliders that can have 32 channels:
+  //   set_limit_labels_for() from channel 30 for the largest int32 of
+  //   channels, from channel -5 for ten channels, and for the single
+  //   channels 32 and -1.
+  // Success criteria: The calls return at once. Channels 30 and 31 and
+  //   the channels 0 to 4 have the labels; channel 5, channel 32 and
+  //   channel -1 have none.
+  // Why it matters: The range was not limited to max_channel_count(): a
+  //   large count looped two thousand million times on the window's thread
+  //   and stored labels for channels that can never exist until the memory
+  //   ran out (ADR-138: a count is clamped to its maximum).
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::ChannelSlider slider({0, 0, 200, 70}, "mix", "Mix", nullptr, 3);
+
+  // When
+  slider.set_limit_labels_for(30, std::numeric_limits<std::int32_t>::max(),
+                              "lo", "hi");
+  slider.set_limit_labels_for(-5, 10, "from", "to");
+  slider.set_limit_labels_for(32, "beyond", "beyond");
+  slider.set_limit_labels_for(-1, "before", "before");
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(slider.min_limit_label_for(30), "lo");
+  EXPECT_EQ(slider.max_limit_label_for(31), "hi");
+  EXPECT_EQ(slider.min_limit_label_for(0), "from");
+  EXPECT_EQ(slider.max_limit_label_for(4), "to");
+  EXPECT_EQ(slider.min_limit_label_for(5), "");
+  EXPECT_EQ(slider.min_limit_label_for(32), "");
+  EXPECT_EQ(slider.max_limit_label_for(-1), "");
+}
+
 TEST(ChannelControlTest, ItsOwnLimitLabelsCanBeSwapped) {
   // What is tested: Sliders with the limit labels "Low" and "High" and,
   //   for channel 1, "Soft" and "Loud", each pair given back the other way

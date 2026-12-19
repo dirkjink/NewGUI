@@ -30,7 +30,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
-#include <limits>
 #include <memory>
 #include <optional>
 #include <span>
@@ -493,6 +492,11 @@ const std::string& ChannelControl::max_limit_label() const {
 void ChannelControl::set_limit_labels_for(std::int32_t channel,
                                           std::string_view min_label,
                                           std::string_view max_label) {
+  // NewGUI: only a channel the control can have (ADR-138: an index out of
+  // range is refused); Haiku stored labels for any number
+  if (channel < 0 || channel >= max_channel_count()) {
+    return;
+  }
   // copies before either label changes, as in set_limit_labels()
   std::string new_min_label(min_label);
   std::string new_max_label(max_label);
@@ -507,11 +511,19 @@ void ChannelControl::set_limit_labels_for(std::int32_t from_channel,
                                           std::int32_t channel_count,
                                           std::string_view min_label,
                                           std::string_view max_label) {
-  // in 64 bits: the end may lie beyond int32
-  const std::int64_t end = std::int64_t{from_channel} + channel_count;
-  for (std::int64_t i = from_channel;
-       i < end && i <= std::numeric_limits<std::int32_t>::max(); i++) {
-    set_limit_labels_for(static_cast<std::int32_t>(i), min_label, max_label);
+  // NewGUI: the part of the range that lies in the channels the control can
+  // have (ADR-138: a count is clamped), so that a large count neither loops
+  // long nor stores labels for channels that never exist. In 64 bits: the
+  // end may lie beyond int32.
+  const std::int64_t end = std::min(std::int64_t{from_channel} + channel_count,
+                                    std::int64_t{max_channel_count()});
+  // copies: the views may point into a label that the first channel replaces
+  const std::string new_min_label(min_label);
+  const std::string new_max_label(max_label);
+  for (std::int64_t i = std::max(std::int64_t{from_channel}, std::int64_t{0});
+       i < end; i++) {
+    set_limit_labels_for(static_cast<std::int32_t>(i), new_min_label,
+                         new_max_label);
   }
 }
 

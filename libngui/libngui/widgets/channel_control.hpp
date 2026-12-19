@@ -260,13 +260,15 @@ class LIBNGUI_EXPORT ChannelControl : public Control {
   /// \return The label, UTF-8; empty if none.
   [[nodiscard]] const std::string& max_limit_label() const;
   /// Labels of \a channel's own; also for a channel that is added later.
-  /// \param channel The channel's index, from 0.
+  /// \param channel The channel's index, from 0 and below
+  /// max_channel_count(); any other index is refused, the call does nothing.
   /// \param min_label Its label at the minimum, UTF-8; empty for none.
   /// \param max_label Its label at the maximum, UTF-8; empty for none.
   virtual void set_limit_labels_for(std::int32_t channel,
                                     std::string_view min_label,
                                     std::string_view max_label);
-  /// Labels of the channels' own.
+  /// Labels of the channels' own. Only the channels of the range that the
+  /// control can have (0 to max_channel_count() - 1) get them.
   /// \param from_channel The first channel's index, from 0.
   /// \param channel_count How many channels get the labels.
   /// \param min_label Their label at the minimum, UTF-8; empty for none.
