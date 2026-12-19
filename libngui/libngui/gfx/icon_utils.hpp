@@ -96,7 +96,9 @@ class LIBNGUI_EXPORT VectorIconRenderer {
 /// SVG (data/icons/haiku/svg/): those NewGUI shows itself are built into the
 /// library, the others are read from the icon directory
 /// (set_system_icon_directory()), where an application installs the contents of
-/// data/icons/haiku/svg/.
+/// data/icons/haiku/svg/. An installed NewGUI brings them as the install
+/// component libngui_icons; find_package(libngui) then sets LIBNGUI_ICON_DIR to
+/// their directory.
 class LIBNGUI_EXPORT IconUtils {
  public:
   /// Draws the vector icon \a icon into all of \a result, any color space
