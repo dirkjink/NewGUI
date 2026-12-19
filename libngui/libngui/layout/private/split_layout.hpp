@@ -106,12 +106,12 @@ class SplitLayout : public AbstractLayout {
   SplitterItem* splitter_item_at(std::int32_t index) const;
 
   void get_splitter_value_range(std::int32_t index, ValueRange& range);
-  std::int32_t splitter_value(std::int32_t index) const;
+  std::int64_t splitter_value(std::int32_t index) const;
 
   void layout_item(LayoutItem* item, gfx::Rect frame, bool visible);
   [[nodiscard]] bool layout_item(LayoutItem* item, ItemLayoutInfo* info);
 
-  bool set_splitter_value(std::int32_t index, std::int32_t value);
+  bool set_splitter_value(std::int32_t index, std::int64_t value);
   [[nodiscard]] bool place_dragged_items(LayoutItem* previous_item,
                                          LayoutItem* splitter_item,
                                          LayoutItem* next_item,
@@ -177,8 +177,8 @@ class SplitLayout : public AbstractLayout {
   float cached_preferred_height_for_width_ = -1;
 
   gfx::Point dragging_start_point_{};
-  std::int32_t dragging_start_value_ = 0;
-  std::int32_t dragging_current_value_ = 0;
+  std::int64_t dragging_start_value_ = 0;
+  std::int64_t dragging_current_value_ = 0;
   std::int32_t dragging_splitter_index_ = -1;
 
   // Counts every item added and removed: an item or an info fetched before

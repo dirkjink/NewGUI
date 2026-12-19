@@ -48,7 +48,8 @@ class LIBNGUI_EXPORT SplitView : public View {
   /// \param orientation Orientation::horizontal for a row,
   /// Orientation::vertical for a column.
   /// \param spacing The space on both sides of a splitter, in logical pixels or
-  /// a spacing constant; the look's default spacing by default.
+  /// a spacing constant; the look's default spacing by default. NaN counts as
+  /// 0; pixels stop at size_unlimited in both directions.
   explicit SplitView(
       layout::Orientation orientation = layout::Orientation::horizontal,
       float spacing = use_default_spacing);
@@ -76,7 +77,8 @@ class LIBNGUI_EXPORT SplitView : public View {
   /// The space on both sides of a splitter.
   /// \return The spacing in logical pixels, constants resolved.
   [[nodiscard]] float spacing() const;
-  /// Sets the spacing (pixels or a spacing constant).
+  /// Sets the spacing (pixels or a spacing constant). NaN is ignored; pixels
+  /// stop at size_unlimited in both directions.
   /// \param spacing The space on both sides of a splitter, in logical pixels or
   /// a spacing constant.
   void set_spacing(float spacing);
@@ -93,7 +95,8 @@ class LIBNGUI_EXPORT SplitView : public View {
   /// The thickness of a splitter (6).
   /// \return The thickness of a splitter, in logical pixels.
   [[nodiscard]] float splitter_size() const;
-  /// Sets the thickness of the splitters.
+  /// Sets the thickness of the splitters. NaN is ignored; a negative size is
+  /// 0, and the size stops at size_unlimited.
   /// \param size The thickness of every splitter, in logical pixels.
   void set_splitter_size(float size);
 

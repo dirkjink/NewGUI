@@ -666,6 +666,70 @@ TEST(SplitViewTest, AFrameHookThatReplacesAPaneLaysOutAnew) {
   EXPECT_EQ(added->frame(), (gfx::Rect{163, 0, 320, 50}));
 }
 
+TEST(SplitViewTest, SpacingAndSplitterSizeOutsideTheirRangeAreLimited) {
+  // What is tested: A horizontal split view of 206 × 50 with spacing 0 and
+  // a splitter of 6: NaN as spacing and as splitter size; a negative and
+  // a huge splitter size; a huge spacing in both directions. Then, with
+  // spacing 0 and splitter 6 again and laid out, a drag of the splitter
+  // by 20 pixels during which the spacing becomes infinite, and a layout
+  // with the spacing back at 0.
+  // Success criteria: NaN leaves spacing and splitter size as they are; a
+  // negative splitter size is 0; huge values stop at size_unlimited (the
+  // spacing at minus that as well). The drag with the infinite spacing
+  // runs without undefined behavior and leaves the first pane its minimum
+  // of 20 at the left edge; the layout afterwards shares the 200 pixels
+  // beside the splitter between the panes, 20 and 180. (Where the second
+  // pane is then is not looked at: the drag moved it 2^31 pixels away,
+  // and a view comes back from there only as exactly as float counts.)
+  // Why it matters: A value outside its domain is normalized and NaN
+  // keeps the old value (ADR-138). The split layout kept both values as
+  // given and converted them to integers while a splitter was dragged,
+  // which is undefined for NaN and from 2^31 on, and the sums of the
+  // drag left 32 bits.
+  //
+  // Given
+  Split split(layout::Orientation::horizontal, 20, 20, 206);
+  const float nan = std::numeric_limits<float>::quiet_NaN();
+  const float huge = std::numeric_limits<float>::max();
+
+  // When
+  split.view.set_spacing(nan);
+  const float spacing_after_nan = split.view.spacing();
+  split.view.set_splitter_size(nan);
+  const float splitter_after_nan = split.view.splitter_size();
+  split.view.set_splitter_size(-5);
+  const float negative_splitter = split.view.splitter_size();
+  split.view.set_splitter_size(huge);
+  const float huge_splitter = split.view.splitter_size();
+  split.view.set_spacing(huge);
+  const float huge_spacing = split.view.spacing();
+  split.view.set_spacing(-huge);
+  const float huge_negative_spacing = split.view.spacing();
+  split.view.set_spacing(0);
+  split.view.set_splitter_size(6);
+  split.view.layout(true);
+  const float splitter = split.a->frame().x1 + 3;
+  split.view.mouse_down(split.along(splitter));
+  split.view.set_spacing(std::numeric_limits<float>::infinity());
+  split.view.mouse_moved(split.along(splitter + 20), MouseTransit::inside,
+                         nullptr);
+  const gfx::Rect first_dragged = split.a->frame();
+  split.view.mouse_up(split.along(splitter + 20));
+  split.view.set_spacing(0);
+  split.view.layout(true);
+
+  // Then
+  EXPECT_EQ(spacing_after_nan, 0);
+  EXPECT_EQ(splitter_after_nan, 6);
+  EXPECT_EQ(negative_splitter, 0);
+  EXPECT_EQ(huge_splitter, layout::size_unlimited);
+  EXPECT_EQ(huge_spacing, layout::size_unlimited);
+  EXPECT_EQ(huge_negative_spacing, -layout::size_unlimited);
+  EXPECT_EQ(first_dragged, (gfx::Rect{0, 0, 20, 50}));
+  EXPECT_EQ(split.a->frame(), (gfx::Rect{0, 0, 20, 50}));
+  EXPECT_EQ(split.length(split.b), 180);
+}
+
 // A split view that records the splitters it draws.
 class RecordingSplitView : public layout::SplitView {
  public:
