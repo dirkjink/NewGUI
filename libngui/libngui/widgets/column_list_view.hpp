@@ -122,7 +122,8 @@ class LIBNGUI_EXPORT Row {
   Row();
   /// A row whose content needs \a height pixels.
   /// \param height The height its content needs, in logical pixels; the look
-  /// may show the row higher (see height()).
+  /// may show the row higher (see height()). A negative one and NaN count
+  /// as 0.
   explicit Row(float height);
   Row(const Row&) = delete;
   Row& operator=(const Row&) = delete;
@@ -197,9 +198,11 @@ class LIBNGUI_EXPORT Row {
 class LIBNGUI_EXPORT Column {
  public:
   /// A column of \a width pixels, kept between \a min_width and \a max_width.
+  /// A negative size and NaN count as 0.
   /// \param width Its width in logical pixels.
   /// \param min_width The smallest width set_width() and the user allow.
-  /// \param max_width The largest width set_width() and the user allow.
+  /// \param max_width The largest width set_width() and the user allow; at
+  /// least \a min_width.
   /// \param alignment How fields and title are aligned.
   Column(float width, float min_width, float max_width,
          layout::HorizontalAlignment alignment =
@@ -215,7 +218,8 @@ class LIBNGUI_EXPORT Column {
   [[nodiscard]] float width() const;
   /// Sets the width, kept between min_width() and max_width(); the list
   /// follows.
-  /// \param width The new width in logical pixels.
+  /// \param width The new width in logical pixels. NaN and an infinite one
+  /// keep the old width (ADR-138).
   void set_width(float width);
   /// The smallest width.
   /// \return The smallest width in logical pixels.
@@ -784,7 +788,8 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
                                          const Column* column) const;
   /// The width of the latch area and of each level of indentation (default 15;
   /// 0: no latches).
-  /// \param width The width in logical pixels; a negative one counts as 0.
+  /// \param width The width in logical pixels; a negative one counts as 0,
+  /// NaN and an infinite one keep the old width (ADR-138).
   void set_latch_width(float width);
   /// The width of the latch area.
   /// \return The width in logical pixels; 0 for no latches.

@@ -669,4 +669,38 @@ TEST(ScrollViewTest, ATargetTakenOutAsAChildIsNoLongerTheTarget) {
   EXPECT_TRUE(bars_left);
 }
 
+TEST(ScrollViewTest, ATargetWithoutAnExtentShowsWhole) {
+  // What is tested: A scroll view for a layout with both bars around a
+  //   target whose preferred size is 1 x 1, resized to 1 x 1.
+  // Success criteria: Both bars have the proportion 1: all of the target
+  //   shows.
+  // Why it matters: The proportion is the room divided by the target's
+  //   extent, both counted one less than the pixels, so here 0 / 0. The
+  //   bars stored that NaN.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  Window window({0, 0, 300, 300}, "extent");
+  auto target = std::make_unique<View>("target");
+  target->set_explicit_min_size({1, 1});
+  target->set_explicit_preferred_size({1, 1});
+  auto* view = dynamic_cast<widgets::ScrollView*>(
+      window.add_child(std::make_unique<widgets::ScrollView>(
+          "scroll", std::move(target), ViewFlags{}, true, true,
+          BorderStyle::none)));
+
+  // When
+  view->resize_to(1, 1);
+  const float horizontal =
+      view->scroll_bar(layout::Orientation::horizontal)->proportion();
+  const float vertical =
+      view->scroll_bar(layout::Orientation::vertical)->proportion();
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(horizontal, 1);
+  EXPECT_EQ(vertical, 1);
+}
+
 }  // namespace

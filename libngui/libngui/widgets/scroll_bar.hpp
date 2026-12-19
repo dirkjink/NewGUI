@@ -165,7 +165,8 @@ class LIBNGUI_EXPORT ScrollBar : public View {
   virtual void value_changed(float new_value);
 
   /// The visible part of the target, 0 to 1; the size of a proportional thumb.
-  /// \param value The visible part, 0 to 1; clamped to that range.
+  /// \param value The visible part, 0 to 1; clamped to that range. NaN keeps
+  /// the old proportion (ADR-138).
   void set_proportion(float value);
   /// The visible part of the target.
   /// \return The visible part, 0 to 1.
@@ -180,7 +181,8 @@ class LIBNGUI_EXPORT ScrollBar : public View {
   /// \return The smallest and the largest value.
   [[nodiscard]] Range<float> range() const;
 
-  /// The steps of an arrow and of a page, rounded.
+  /// The steps of an arrow and of a page, rounded. A step that is NaN or
+  /// infinite keeps its old value (ADR-138).
   /// \param small_step The step of an arrow (and of the wheel), in logical
   /// pixels.
   /// \param large_step The step of a page, in logical pixels.

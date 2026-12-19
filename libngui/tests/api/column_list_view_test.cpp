@@ -38,6 +38,7 @@
 #include <expected>
 #include <format>
 #include <initializer_list>
+#include <limits>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -2799,6 +2800,51 @@ TEST(ColumnListViewTest, ADeepTreeOfRowsIsTakenApartLevelByLevel) {
   EXPECT_EQ(after_removal, 0);
   EXPECT_EQ(after_emptying, 0);
   EXPECT_EQ(list.count_rows(), 1);
+}
+
+TEST(ColumnListViewTest, SizesThatAreNoNumbersChangeNothing) {
+  // What is tested: A row and columns made with NaN sizes; in a list with
+  //   the columns Name (100) and Size (60): set_width() and
+  //   set_latch_width() with NaN and with infinity, and a state loaded
+  //   whose width for Name is NaN.
+  // Success criteria: In a constructor NaN counts as 0, like a negative
+  //   size: the row is 0 high, the column 0 wide between 0 and 0, and a
+  //   column with a NaN width starts at its minimum. The setters and the
+  //   loaded state keep the old width (100) and latch width (15).
+  // Why it matters: NaN keeps the old value (ADR-138). It passed the
+  //   clamps, which are comparisons, and was stored: a column or a latch
+  //   area of NaN pixels places every field after it nowhere.
+  //
+  // Given
+  const float nan = std::numeric_limits<float>::quiet_NaN();
+  const float infinity = std::numeric_limits<float>::infinity();
+  ListFixture fixture;
+  widgets::ColumnListView& list = fixture.list();
+  Message state;
+  (void)state.add_int32("columnID", 0);
+  (void)state.add_float("columnWidth", nan);
+  (void)state.add_bool("columnVisible", true);
+
+  // When
+  const widgets::Row row(nan);
+  const widgets::StringColumn nowhere("Nowhere", nan, nan, nan);
+  const widgets::StringColumn bounded("Bounded", nan, 20.0F, 400.0F);
+  fixture.name()->set_width(nan);
+  fixture.name()->set_width(infinity);
+  const float width_after_setter = fixture.name()->width();
+  list.set_latch_width(nan);
+  list.set_latch_width(infinity);
+  list.load_state(state);
+
+  // Then
+  EXPECT_EQ(row.height(), 0);
+  EXPECT_EQ(nowhere.width(), 0);
+  EXPECT_EQ(nowhere.min_width(), 0);
+  EXPECT_EQ(nowhere.max_width(), 0);
+  EXPECT_EQ(bounded.width(), 20);
+  EXPECT_EQ(width_after_setter, 100);
+  EXPECT_EQ(list.latch_width(), 15);
+  EXPECT_EQ(fixture.name()->width(), 100);
 }
 
 }  // namespace

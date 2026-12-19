@@ -67,6 +67,10 @@ float plain_row_height() {
          std::ceil(height.leading) + 4;
 }
 
+// \a value where it is positive, otherwise 0: also for NaN, which a clamp
+// by std::max() would let through.
+float non_negative(float value) { return value > 0.0F ? value : 0.0F; }
+
 float border_size_of(BorderStyle border) {
   switch (border) {
     case BorderStyle::fancy:
@@ -105,7 +109,7 @@ Field::~Field() = default;
 
 Row::Row() : height_(plain_row_height()) {}
 
-Row::Row(float height) : height_(std::max(height, 0.0F)) {}
+Row::Row(float height) : height_(non_negative(height)) {}
 
 Row::~Row() {
   // The subrows are taken apart here, level by level: left to the members'
@@ -171,10 +175,10 @@ void Row::invalidate() {
 
 Column::Column(float width, float min_width, float max_width,
                layout::HorizontalAlignment alignment)
-    : min_width_(std::max(min_width, 0.0F)),
-      max_width_(std::max({max_width, min_width, 0.0F})),
+    : min_width_(non_negative(min_width)),
+      max_width_(std::max(non_negative(max_width), min_width_)),
       alignment_(alignment) {
-  width_ = std::clamp(width, min_width_, max_width_);
+  width_ = std::clamp(non_negative(width), min_width_, max_width_);
 }
 
 Column::~Column() = default;
@@ -182,6 +186,11 @@ Column::~Column() = default;
 float Column::width() const { return width_; }
 
 void Column::set_width(float width) {
+  // NewGUI: no finite number keeps the old width (ADR-138); NaN passes the
+  // clamp
+  if (!std::isfinite(width)) {
+    return;
+  }
   width = std::clamp(width, min_width_, max_width_);
   if (width == width_) {
     return;
@@ -997,6 +1006,10 @@ gfx::Rect ColumnListView::get_field_rect(const Row* row,
 }
 
 void ColumnListView::set_latch_width(float width) {
+  // NewGUI: no finite number keeps the old width (ADR-138)
+  if (!std::isfinite(width)) {
+    return;
+  }
   latch_width_ = std::max(width, 0.0F);
   rows_changed();
 }
@@ -1091,7 +1104,9 @@ void ColumnListView::load_state(const Message& state) {
 
     std::unique_ptr<Column> column = std::move(columns_[found]);
     columns_.erase(columns_.begin() + static_cast<std::ptrdiff_t>(found));
-    if (auto width = state.find_float("columnWidth", i)) {
+    // a width that is no finite number keeps the column's (ADR-138)
+    if (auto width = state.find_float("columnWidth", i);
+        width && std::isfinite(*width)) {
       column->width_ =
           std::clamp(*width, column->min_width_, column->max_width_);
     }

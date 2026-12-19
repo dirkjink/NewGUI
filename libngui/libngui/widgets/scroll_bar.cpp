@@ -770,6 +770,11 @@ void ScrollBar::value_changed(float new_value) {
 }
 
 void ScrollBar::set_proportion(float value) {
+  // NewGUI: NaN keeps the old proportion (ADR-138); it passes every
+  // comparison below
+  if (std::isnan(value)) {
+    return;
+  }
   if (value < 0.0F) {
     value = 0.0F;
   } else if (value > 1.0F) {
@@ -820,8 +825,9 @@ void ScrollBar::set_steps(float small_step, float large_step) {
   // Steps are whole numbers, as in Haiku (the BeBook asks for integer values
   // in the float parameters); they may be set before the scroll bar is in a
   // window.
-  small_step = std::round(small_step);
-  large_step = std::round(large_step);
+  // NewGUI: a step that is no finite number keeps its old value (ADR-138)
+  small_step = std::isfinite(small_step) ? std::round(small_step) : small_step_;
+  large_step = std::isfinite(large_step) ? std::round(large_step) : large_step_;
   if (small_step_ == small_step && large_step_ == large_step) {
     return;
   }

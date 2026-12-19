@@ -722,6 +722,51 @@ TEST(ScrollBarTest, ANewOrientationMovesTheBarToTheTargetsOtherSide) {
   EXPECT_EQ(free.y0, 500);
 }
 
+TEST(ScrollBarTest, NaNLeavesStepsAndProportionAsTheyAre) {
+  // What is tested: A scroll bar with the steps 2 and 20 and the proportion
+  //   0.5: set_steps() with NaN as the small step, as the large step and
+  //   with two infinities; set_proportion() with NaN.
+  // Success criteria: A step that is not a finite number keeps its old
+  //   value while the other one is taken (2 and 30, then 3 and 30, then
+  //   unchanged); the proportion stays 0.5.
+  // Why it matters: NaN keeps the old value (ADR-138). It passed every
+  //   comparison of the clamps and was stored, and a NaN proportion or step
+  //   has no thumb to draw and no way back by a relative change.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::ScrollBar bar({0, 0, 15, 200}, "bar", nullptr, 0.0F, 100.0F,
+                         layout::Orientation::vertical);
+  bar.set_steps(2.0F, 20.0F);
+  bar.set_proportion(0.5F);
+  const float nan = std::numeric_limits<float>::quiet_NaN();
+  const float infinity = std::numeric_limits<float>::infinity();
+  const auto steps = [&bar] {
+    float small = -1;
+    float large = -1;
+    bar.get_steps(&small, &large);
+    return std::pair{small, large};
+  };
+
+  // When
+  bar.set_steps(nan, 30.0F);
+  const auto small_kept = steps();
+  bar.set_steps(3.0F, nan);
+  const auto large_kept = steps();
+  bar.set_steps(infinity, -infinity);
+  const auto both_kept = steps();
+  bar.set_proportion(nan);
+  const float proportion = bar.proportion();
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(small_kept, (std::pair{2.0F, 30.0F}));
+  EXPECT_EQ(large_kept, (std::pair{3.0F, 30.0F}));
+  EXPECT_EQ(both_kept, (std::pair{3.0F, 30.0F}));
+  EXPECT_EQ(proportion, 0.5F);
+}
+
 TEST(ScrollBarTest, ABarTakenOutOfItsWindowLetsGoOfTheThumb) {
   // What is tested: A vertical scroll bar from 0 to 100 with a proportion
   //   of 0.5 in a window: its thumb pressed, the bar taken out of the window

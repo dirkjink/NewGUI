@@ -227,7 +227,8 @@ void ScrollView::frame_resized(float new_width, float new_height) {
         text::TextSystem::get_default().font_size(text::FontRole::plain);
     if (horizontal_scroll_bar_ != nullptr) {
       float delta = size.w - bounds.width();
-      const float proportion = bounds.width() / size.w;
+      // NewGUI: a target without an extent shows whole (0 / 0 is NaN)
+      const float proportion = size.w > 0 ? bounds.width() / size.w : 1.0F;
       delta = std::max<float>(delta, 0);
 
       horizontal_scroll_bar_->set_range(0, delta);
@@ -236,7 +237,7 @@ void ScrollView::frame_resized(float new_width, float new_height) {
     }
     if (vertical_scroll_bar_ != nullptr) {
       float delta = size.h - bounds.height();
-      const float proportion = bounds.height() / size.h;
+      const float proportion = size.h > 0 ? bounds.height() / size.h : 1.0F;
       delta = std::max<float>(delta, 0);
 
       vertical_scroll_bar_->set_range(0, delta);
