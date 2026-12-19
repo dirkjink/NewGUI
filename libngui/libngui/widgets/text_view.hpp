@@ -310,6 +310,8 @@ class LIBNGUI_EXPORT TextView : public View {
 
   /// Undoes the last change, or redoes what was undone (undo_state() tells
   /// which). Nothing happens while undo_state() is UndoState::unavailable.
+  /// Both put back what was there, where it was: also a text longer than
+  /// max_bytes() (set_text()), and in a view that cannot be selected.
   /// \param clipboard The clipboard that redoing a cut puts the cut text on
   /// again; no other step reads or writes it (undoing a cut or a paste and
   /// redoing a paste leave it alone). May be nullptr unless the call redoes a
@@ -594,7 +596,7 @@ class LIBNGUI_EXPORT TextView : public View {
   /// or a drop that would make it longer changes nothing (Haiku deleted the
   /// selection it replaced); text that assistive technology sets is cut to
   /// fit, at the start of a code point (ADR-006). set_text() is not limited by
-  /// it.
+  /// it, and neither are undo() and its redo, which put back what was there.
   /// \param max The most bytes; a longer text is cut at the start of a
   /// grapheme, so it may end up shorter than \a max.
   void set_max_bytes(std::int32_t max);
@@ -866,6 +868,7 @@ class LIBNGUI_EXPORT TextView : public View {
                                       TextRunArray* run_array = nullptr) const;
   [[nodiscard]] TextRunArray resolved_runs(
       const std::vector<details::TextStyleRunEntry>& runs) const;
+  void restore_selection(std::int32_t start, std::int32_t end);
   TypingUndoBuffer* typing_undo();
   void handle_input_method_changed(Message* message);
   void remove_inline_input();

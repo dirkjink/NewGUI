@@ -936,6 +936,107 @@ TEST(TextViewApiTest, AKeyAfterAnUndoneStepBeginsAStepOfItsOwn) {
   EXPECT_EQ(typing_redone, "01234x56789");
 }
 
+TEST(TextViewApiTest, UndoRestoresATextLongerThanTheLimit) {
+  // What is tested: Text views with set_max_bytes(5) and the text
+  //   "0123456789" (set_text() is not limited). In one, all is selected and
+  //   "x" typed, then undo() twice; in one, "23456789" is cut to a clipboard
+  //   of the test's own, then undo(); in one, all is selected and "XYZ"
+  //   pasted, then undo().
+  // Success criteria: The typing leaves "x", the cut "01", the paste "XYZ".
+  //   Each undo brings all ten bytes back; the second undo of the typing
+  //   redoes it ("x").
+  // Why it matters: Undo put the text back through the same limit as
+  //   typing, which refused it: the view was empty after the undo and the
+  //   text lost.
+  //
+  // Given
+  const FixedText fixed;
+  Clipboard clipboard("text-view-api-undo-limit");
+  const std::string_view digits = "0123456789";
+  widgets::TextView typed({0, 0, 200, 100}, "typed", {0, 0, 200, 100});
+  typed.set_max_bytes(5);
+  typed.set_text(digits);
+  typed.select_all();
+  widgets::TextView cut({0, 0, 200, 100}, "cut", {0, 0, 200, 100});
+  cut.set_max_bytes(5);
+  cut.set_text(digits);
+  cut.select(2, 10);
+  widgets::TextView source({0, 0, 200, 100}, "source", {0, 0, 200, 100});
+  source.set_text("XYZ");
+  source.select_all();
+  widgets::TextView pasted({0, 0, 200, 100}, "pasted", {0, 0, 200, 100});
+  pasted.set_max_bytes(5);
+  pasted.set_text(digits);
+  pasted.select_all();
+
+  // When
+  typed.key_down("x");
+  const std::string after_typing(typed.text());
+  typed.undo(nullptr);
+  const std::string typing_undone(typed.text());
+  typed.undo(nullptr);
+  const std::string typing_redone(typed.text());
+  cut.cut(&clipboard);
+  const std::string after_cut(cut.text());
+  cut.undo(&clipboard);
+  source.copy(&clipboard);
+  pasted.paste(&clipboard);
+  const std::string after_paste(pasted.text());
+  pasted.undo(&clipboard);
+
+  // Then
+  EXPECT_EQ(after_typing, "x");
+  EXPECT_EQ(typing_undone, digits);
+  EXPECT_EQ(typing_redone, "x");
+  EXPECT_EQ(after_cut, "01");
+  EXPECT_EQ(cut.text(), digits);
+  EXPECT_EQ(after_paste, "XYZ");
+  EXPECT_EQ(pasted.text(), digits);
+}
+
+TEST(TextViewApiTest, UndoTakesTheIndentOfANewLineOutToo) {
+  // What is tested: With set_autoindent(true): Enter at the end of "  ab",
+  //   then undo() twice. In a second view with set_max_bytes(5), where the
+  //   line break fits and the indent does not: Enter at the end of "  ab",
+  //   then undo().
+  // Success criteria: Enter gives "  ab\n  "; undo takes the line break and
+  //   the indent out ("  ab"), the second undo puts both back. In the
+  //   limited view Enter gives "  ab\n" (no indent), and undo "  ab".
+  // Why it matters: The undo step counted the typed line break only; undo
+  //   left the indent behind ("  ab  ").
+  //
+  // Given
+  const FixedText fixed;
+  const std::string enter(1, keys::enter);
+  widgets::TextView view({0, 0, 200, 100}, "view", {0, 0, 200, 100});
+  view.set_autoindent(true);
+  view.set_text("  ab");
+  view.select(4, 4);
+  widgets::TextView limited({0, 0, 200, 100}, "limited", {0, 0, 200, 100});
+  limited.set_autoindent(true);
+  limited.set_max_bytes(5);
+  limited.set_text("  ab");
+  limited.select(4, 4);
+
+  // When
+  view.key_down(enter);
+  const std::string indented(view.text());
+  view.undo(nullptr);
+  const std::string undone(view.text());
+  view.undo(nullptr);
+  const std::string redone(view.text());
+  limited.key_down(enter);
+  const std::string without_indent(limited.text());
+  limited.undo(nullptr);
+
+  // Then
+  EXPECT_EQ(indented, "  ab\n  ");
+  EXPECT_EQ(undone, "  ab");
+  EXPECT_EQ(redone, "  ab\n  ");
+  EXPECT_EQ(without_indent, "  ab\n");
+  EXPECT_EQ(limited.text(), "  ab");
+}
+
 TEST(TextViewApiTest, StyledCutAndPasteAreRedoneWithTheirStyles) {
   // What is tested: A stylable text view with "red blue", "red" in red:
   //   "red" cut to a clipboard of the test's own, undone and redone; then

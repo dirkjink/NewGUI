@@ -1129,6 +1129,46 @@ TEST(TextViewKeysTest, TextDroppedFromOutsideIsUndoneAndRedone) {
   EXPECT_EQ(redone, (TextState{"Hello world", 5, 11}));
 }
 
+TEST(TextViewKeysTest, ADropIsRedoneWhereItWentInAViewThatCannotSelect) {
+  // What is tested: "Hello" in a text view that can be edited but not
+  //   selected, its caret at the start: " world" dropped from another
+  //   application at the end; undo(); undo() again.
+  // Success criteria: The drop goes in where it was dropped ("Hello
+  //   world"); undo takes it out, and the redo puts it back at the same
+  //   place.
+  // Why it matters: The redo selected the place of the drop and inserted at
+  //   the selection. A view that cannot be selected ignores select(), so
+  //   the text went in at the caret (" worldHello").
+  //
+  // Given
+  Editing editing("Hello");
+  editing.select(0, 0);
+  editing.run([](widgets::TextView& view) { view.make_selectable(false); });
+  const auto drop = [&editing](std::uint32_t what, std::string_view text) {
+    Message message(what);
+    (void)message.add_point("where", at(5));
+    if (!text.empty()) {
+      (void)message.add_string("text", text);
+    }
+    editing.post(message);
+  };
+
+  // When
+  drop(msg_drop_begin, {});
+  drop(msg_drop_text, " world");
+  drop(msg_drop_complete, {});
+  const std::string dropped = editing.state().text;
+  editing.run([](widgets::TextView& view) { view.undo(nullptr); });
+  const std::string undone = editing.state().text;
+  editing.run([](widgets::TextView& view) { view.undo(nullptr); });
+  const std::string redone = editing.state().text;
+
+  // Then
+  EXPECT_EQ(dropped, "Hello world");
+  EXPECT_EQ(undone, "Hello");
+  EXPECT_EQ(redone, "Hello world");
+}
+
 TEST(TextViewKeysTest, TypingWithoutUndoAndASelectionBackwards) {
   // What is tested: A text view "hello world" without undo: "X" typed at
   //   5, then Backspace, then Delete; Option+Left at offset 1; Shift+Left
