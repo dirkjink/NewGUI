@@ -618,6 +618,20 @@ class LIBNGUI_EXPORT TextView : public View {
   /// \param character The code point, as given to disallow_char(); nothing
   /// happens for one that is not disallowed.
   void allow_char(std::uint32_t character);
+  /// The code points from \a first to \a last cannot be entered by the user,
+  /// as disallow_char() says for one. With allow_chars() this leaves a few
+  /// characters of many: everything is disallowed, then the digits are
+  /// allowed again. (NewGUI's own; Haiku has the single character only.)
+  /// \param first The first code point of the range.
+  /// \param last The last code point of the range, itself part of it. A
+  /// range that ends before it starts names no code point, and neither does
+  /// its part beyond U+10FFFF: nothing happens for them.
+  void disallow_chars(std::uint32_t first, std::uint32_t last);
+  /// The code points from \a first to \a last can be entered again.
+  /// \param first The first code point of the range.
+  /// \param last The last code point of the range, itself part of it;
+  /// nothing happens for code points that are not disallowed.
+  void allow_chars(std::uint32_t first, std::uint32_t last);
   /// How the lines are aligned: left, center or right.
   /// \param alignment left, center or right; other values are ignored.
   void set_alignment(layout::HorizontalAlignment alignment);
@@ -722,6 +736,11 @@ class LIBNGUI_EXPORT TextView : public View {
   void do_layout() override;
 
  private:
+  // code points from first to last, both included
+  struct CodePointRange {
+    std::uint32_t first = 0;
+    std::uint32_t last = 0;
+  };
   struct LayoutData {
     float left_inset = 0;
     float top_inset = 0;
@@ -843,6 +862,7 @@ class LIBNGUI_EXPORT TextView : public View {
   [[nodiscard]] gfx::Color resolved_color(
       const std::optional<gfx::Color>& color) const;
   bool message_dropped(Message* message, gfx::Point where);
+  [[nodiscard]] bool is_disallowed(std::uint32_t code_point) const;
   std::string filter_disallowed_chars(std::string_view text,
                                       TextRunArray* run_array = nullptr) const;
   [[nodiscard]] TextRunArray resolved_runs(
@@ -920,8 +940,9 @@ class LIBNGUI_EXPORT TextView : public View {
   // UAX #14's answer, while the layout asks can_end_line()
   std::optional<bool> proposed_line_break_;
   std::int32_t max_bytes_ = INT32_MAX;
-  // the code points disallow_char() named
-  std::vector<std::uint32_t> disallowed_chars_;
+  // the code points disallow_char() and disallow_chars() named, as
+  // ranges: sorted, and apart from each other by at least one code point
+  std::vector<CodePointRange> disallowed_chars_;
   layout::HorizontalAlignment alignment_ = layout::HorizontalAlignment::left;
   bool autoindent_ = false;
   gfx::ColorSpace color_space_ = gfx::ColorSpace::rgb32;

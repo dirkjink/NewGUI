@@ -2314,14 +2314,68 @@ void TextView::disallow_char(std::uint32_t character) {
     return;
   }
 
-  if (std::ranges::find(disallowed_chars_, character) ==
-      disallowed_chars_.end()) {
-    disallowed_chars_.push_back(character);
-  }
+  disallow_chars(character, character);
 }
 
 void TextView::allow_char(std::uint32_t character) {
-  std::erase(disallowed_chars_, character);
+  allow_chars(character, character);
+}
+
+void TextView::disallow_chars(std::uint32_t first, std::uint32_t last) {
+  if (last < first) {
+    return;  // names no code point
+  }
+
+  // the new range takes in every range it overlaps or touches, so the
+  // ranges stay sorted and apart
+  CodePointRange added{.first = first, .last = last};
+  std::vector<CodePointRange> ranges;
+  ranges.reserve(disallowed_chars_.size() + 1);
+  auto range = disallowed_chars_.begin();
+  for (; range != disallowed_chars_.end() && range->last < added.first &&
+         added.first - range->last > 1;
+       ++range) {
+    ranges.push_back(*range);
+  }
+  for (; range != disallowed_chars_.end() &&
+         (range->first <= added.last || range->first - added.last == 1);
+       ++range) {
+    added.first = std::min(added.first, range->first);
+    added.last = std::max(added.last, range->last);
+  }
+  ranges.push_back(added);
+  ranges.insert(ranges.end(), range, disallowed_chars_.end());
+  disallowed_chars_ = std::move(ranges);
+}
+
+void TextView::allow_chars(std::uint32_t first, std::uint32_t last) {
+  if (last < first) {
+    return;  // names no code point
+  }
+
+  std::vector<CodePointRange> ranges;
+  ranges.reserve(disallowed_chars_.size() + 1);
+  for (const CodePointRange& range : disallowed_chars_) {
+    if (range.last < first || last < range.first) {
+      ranges.push_back(range);
+      continue;
+    }
+    // what the range has before and after the code points allowed again
+    if (range.first < first) {
+      ranges.push_back({.first = range.first, .last = first - 1});
+    }
+    if (last < range.last) {
+      ranges.push_back({.first = last + 1, .last = range.last});
+    }
+  }
+  disallowed_chars_ = std::move(ranges);
+}
+
+bool TextView::is_disallowed(std::uint32_t code_point) const {
+  return std::ranges::any_of(
+      disallowed_chars_, [code_point](const CodePointRange& range) {
+        return range.first <= code_point && code_point <= range.last;
+      });
 }
 
 void TextView::set_alignment(layout::HorizontalAlignment alignment) {
@@ -3451,10 +3505,8 @@ std::string TextView::filter_disallowed_chars(std::string_view text,
   std::vector<std::int32_t> kept_before(text.size() + 1, 0);
   for (std::size_t i = 0; i < text.size();) {
     const Utf8Sequence sequence = decode_utf8(text, i);
-    const bool kept =
-        !sequence.code_point.has_value() ||
-        std::ranges::find(disallowed_chars_, *sequence.code_point) ==
-            disallowed_chars_.end();
+    const bool kept = !sequence.code_point.has_value() ||
+                      !is_disallowed(*sequence.code_point);
     for (std::size_t k = 0; k < sequence.length; k++) {
       kept_before[i + k] =
           static_cast<std::int32_t>(filtered.size() + (kept ? k : 0));

@@ -20,6 +20,7 @@
 #include <libngui/view.hpp>
 #include <libngui/widgets/color_control.hpp>
 #include <libngui/widgets/text_field.hpp>
+#include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
 
 #include <gtest/gtest.h>
@@ -400,6 +401,36 @@ TEST(ColorControlTest, TheFieldsTakeNumbers) {
   // Then
   EXPECT_EQ(value, packed_color(0, 200, 255));
   EXPECT_EQ(blue_text, "255");
+}
+
+TEST(ColorControlTest, TheFieldsTakeDigitsOnly) {
+  // What is tested: The red field of a control, emptied, with these keys
+  // typed into its text view: "1", "x", U+00E9, U+20AC, "2".
+  // Success criteria: The field shows "12".
+  // Why it matters: The fields disallowed the values 0 to 255 without the
+  // digits. Since the text view compares code points, that left every
+  // character from U+0100 on, such as the euro sign; the fields now
+  // disallow all code points but the digits.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::ColorControl control({0, 0}, widgets::ColorControlLayout::cells32x8,
+                                8.0F, "color");
+  auto* red = dynamic_cast<widgets::TextField*>(control.find_view("_red"));
+  red->set_text("");
+
+  // When
+  for (const std::string& key :
+       {std::string("1"), std::string("x"), std::string("\xC3\xA9"),
+        std::string("\xE2\x82\xAC"), std::string("2")}) {
+    red->text_view()->key_down(key);
+  }
+  const std::string red_text(red->text());
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(red_text, "12");
 }
 
 TEST(ColorControlTest, ThePaletteShowsHaikusSystemColors) {

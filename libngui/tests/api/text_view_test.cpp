@@ -1265,6 +1265,66 @@ TEST(TextViewTest, DisallowedCharactersAreCodePoints) {
   EXPECT_EQ(pasted_bytes.text(), retreat + e_grave + stray);
 }
 
+TEST(TextViewTest, RangesOfCodePointsAreDisallowedAndAllowed) {
+  // What is tested: Text views that are pasted into. One has
+  // disallow_chars(0, 0x10FFFF) and allow_chars('0', '9') and gets "a1",
+  // U+00E9, "2", U+20AC, "3". One has disallow_chars('a', 'f'),
+  // disallow_chars('g', 'm'), allow_chars('c', 'd') and allow_char('k') and
+  // gets "abcdefghijklmn". One has disallow_char('x'),
+  // disallow_chars('a', 'z') and allow_chars('a', 'z') and gets "xa". One
+  // has disallow_chars('z', 'a') and gets "az".
+  // Success criteria: The first holds "123", the second "cdkn", the third
+  // "xa" and the fourth "az".
+  // Why it matters: disallow_char() names one code point, so "digits
+  // only" could not be said: ColorControl disallowed the values 0 to 255
+  // without the digits, which as code points lets every character from
+  // U+0100 on into its fields. A range must take in the ranges it touches,
+  // allowing must split a range, and a range that ends before it starts
+  // names nothing.
+  //
+  // Given
+  test::FixedTextSystem fixed;
+  text::TextSystem::set_default(&fixed);
+  const std::string e_acute = "\xC3\xA9";   // U+00E9
+  const std::string euro = "\xE2\x82\xAC";  // U+20AC
+  Clipboard clipboard("code-point-ranges");
+  widgets::TextView source({0, 0, 200, 50}, "source", {0, 0, 200, 50});
+  const auto paste = [&source, &clipboard](widgets::TextView& view,
+                                           std::string_view text) {
+    source.set_text(text);
+    source.select_all();
+    source.copy(&clipboard);
+    view.paste(&clipboard);
+  };
+  widgets::TextView digits({0, 0, 200, 50}, "digits", {0, 0, 200, 50});
+  digits.disallow_chars(0, 0x10FFFF);
+  digits.allow_chars('0', '9');
+  widgets::TextView letters({0, 0, 200, 50}, "letters", {0, 0, 200, 50});
+  letters.disallow_chars('a', 'f');
+  letters.disallow_chars('g', 'm');
+  letters.allow_chars('c', 'd');
+  letters.allow_char('k');
+  widgets::TextView again({0, 0, 200, 50}, "again", {0, 0, 200, 50});
+  again.disallow_char('x');
+  again.disallow_chars('a', 'z');
+  again.allow_chars('a', 'z');
+  widgets::TextView reversed({0, 0, 200, 50}, "reversed", {0, 0, 200, 50});
+  reversed.disallow_chars('z', 'a');
+
+  // When
+  paste(digits, "a1" + e_acute + "2" + euro + "3");
+  paste(letters, "abcdefghijklmn");
+  paste(again, "xa");
+  paste(reversed, "az");
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(digits.text(), "123");
+  EXPECT_EQ(letters.text(), "cdkn");
+  EXPECT_EQ(again.text(), "xa");
+  EXPECT_EQ(reversed.text(), "az");
+}
+
 TEST(TextViewTest, AReversedRangeDeletesNothing) {
   // What is tested: Delete(4, 1) in "hello" with the caret at its end.
   // Success criteria: The text stays "hello", the caret at 5.
