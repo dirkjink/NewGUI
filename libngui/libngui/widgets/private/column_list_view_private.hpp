@@ -77,7 +77,7 @@ class ColumnRowView : public View {
 
  private:
   [[nodiscard]] bool highlighted() const;
-  static look::ControlStateFlags row_state(
+  [[nodiscard]] static look::ControlStateFlags row_state(
       const std::vector<widgets::ColumnListView::VisibleRow>& rows,
       std::vector<widgets::ColumnListView::VisibleRow>::const_iterator shown,
       bool highlighted);
@@ -107,8 +107,8 @@ class ColumnRowView : public View {
 };
 
 // The baseline of a line of a font of \a height centered vertically in rect.
-float column_text_baseline(const gfx::Rect& rect,
-                           const text::FontHeight& height);
+[[nodiscard]] float column_text_baseline(const gfx::Rect& rect,
+                                         const text::FontHeight& height);
 
 // The horizontal scroll bar: scrolls the titles along with the rows.
 class ColumnScrollBar : public widgets::ScrollBar {

@@ -108,7 +108,8 @@ class LIBNGUI_EXPORT MenuItem : public Invoker {
   /// The shortcut character; its modifiers in \a modifiers.
   /// \param modifiers Receives the shortcut's modifier keys; may be nullptr.
   /// \return The shortcut character; 0 if there is no shortcut.
-  std::uint32_t shortcut(ModifierFlags* modifiers = nullptr) const;
+  [[nodiscard]] std::uint32_t shortcut(
+      ModifierFlags* modifiers = nullptr) const;
   /// The submenu, or nullptr.
   /// \return The submenu, owned by the item; nullptr if there is none.
   [[nodiscard]] Menu* submenu() const;

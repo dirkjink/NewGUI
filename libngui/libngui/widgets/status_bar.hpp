@@ -101,29 +101,29 @@ class LIBNGUI_EXPORT StatusBar : public View {
 
   /// The value.
   /// \return The value, from 0 to max_value().
-  float current_value() const;
+  [[nodiscard]] float current_value() const;
   /// The value of a full bar.
   /// \return The maximum; 100 by default.
-  float max_value() const;
+  [[nodiscard]] float max_value() const;
   /// Its own bar color, or the palette's.
   /// \return The bar's color.
-  gfx::Color bar_color() const;
+  [[nodiscard]] gfx::Color bar_color() const;
   /// The height of the bar; by default the height of the text plus 5.
   /// \return The height, in logical pixels, rounded up.
-  float bar_height() const;
+  [[nodiscard]] float bar_height() const;
 
   /// The text after the label.
   /// \return The text; empty if none is set.
-  const std::string& text() const;
+  [[nodiscard]] const std::string& text() const;
   /// The text before the trailing label.
   /// \return The trailing text; empty if none is set.
-  const std::string& trailing_text() const;
+  [[nodiscard]] const std::string& trailing_text() const;
   /// The label on the left.
   /// \return The label; empty if none is set.
-  const std::string& label() const;
+  [[nodiscard]] const std::string& label() const;
   /// The label on the right.
   /// \return The trailing label; empty if none is set.
-  const std::string& trailing_label() const;
+  [[nodiscard]] const std::string& trailing_label() const;
 
   /// Room for all texts and the bar.
   /// \param width Receives the preferred width, in logical pixels; may be
@@ -150,10 +150,10 @@ class LIBNGUI_EXPORT StatusBar : public View {
 
  private:
   void set_text_data(std::string& text, std::string_view source);
-  gfx::Rect compute_bar_frame() const;
-  float bar_position(const gfx::Rect& bar_frame) const;
-  bool has_text() const;
-  gfx::Color background(const look::DrawContext& context) const;
+  [[nodiscard]] gfx::Rect compute_bar_frame() const;
+  [[nodiscard]] float bar_position(const gfx::Rect& bar_frame) const;
+  [[nodiscard]] bool has_text() const;
+  [[nodiscard]] gfx::Color background(const look::DrawContext& context) const;
 
   std::string label_;
   std::string trailing_label_;

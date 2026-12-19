@@ -39,13 +39,13 @@ struct LIBNGUI_EXPORT SystemPalette {
   /// The color of \a index.
   /// \param index The palette index, 0 to 255.
   /// \return The palette color, opaque.
-  static gfx::Color color_for_index(std::uint8_t index);
+  [[nodiscard]] static gfx::Color color_for_index(std::uint8_t index);
   /// The index of the palette color nearest to \a color, as Haiku's
   /// BScreen::IndexForColor(): the color reduced to 5 bits a component, then
   /// the closest by Haiku's perceptual distance.
   /// \param color The color to look up; its alpha is ignored.
   /// \return The index of the nearest palette color.
-  static std::uint8_t index_for_color(const gfx::Color& color);
+  [[nodiscard]] static std::uint8_t index_for_color(const gfx::Color& color);
 };
 
 /// A control that chooses a color (Haiku's BColorControl): four ramps (gray,

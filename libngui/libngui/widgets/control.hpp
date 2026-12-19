@@ -200,7 +200,7 @@ class LIBNGUI_EXPORT Control : public View, public Invoker {
 
  private:
   void init_data();
-  std::optional<std::expected<void, Error>> script_property(
+  [[nodiscard]] std::optional<std::expected<void, Error>> script_property(
       const Message& message, std::string_view property, bool get,
       Message& reply);
 

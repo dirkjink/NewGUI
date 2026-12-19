@@ -156,44 +156,45 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// \param full_list_index The item's index in the full list, from 0.
   /// \return The item, owned by the outline view; nullptr if \a full_list_index
   /// is out of range.
-  ListItem* full_list_item_at(std::int32_t full_list_index) const;
+  [[nodiscard]] ListItem* full_list_item_at(std::int32_t full_list_index) const;
   /// The full list index of the item at \a where.
   /// \param where A point in the list view's coordinates; only its y counts.
   /// \return The full list index of the visible item at \a where; -1 if there
   /// is none.
-  std::int32_t full_list_index_of(gfx::Point where) const;
+  [[nodiscard]] std::int32_t full_list_index_of(gfx::Point where) const;
   /// The full list index of \a item, or -1.
   /// \param item The item to look for; may be nullptr.
   /// \return Its index in the full list, from 0; -1 if it is nullptr or not in
   /// the outline.
-  std::int32_t full_list_index_of(const ListItem* item) const;
+  [[nodiscard]] std::int32_t full_list_index_of(const ListItem* item) const;
   /// The first item, or nullptr.
   /// \return The first item of the full list, owned by the outline view;
   /// nullptr if it has no items.
-  ListItem* full_list_first_item() const;
+  [[nodiscard]] ListItem* full_list_first_item() const;
   /// The last item, or nullptr.
   /// \return The last item of the full list, owned by the outline view; nullptr
   /// if it has no items.
-  ListItem* full_list_last_item() const;
+  [[nodiscard]] ListItem* full_list_last_item() const;
   /// Whether \a item is in the outline.
   /// \param item The item to look for; may be nullptr.
   /// \return true if \a item is in the outline, visible or hidden; false
   /// otherwise.
-  bool full_list_has_item(const ListItem* item) const;
+  [[nodiscard]] bool full_list_has_item(const ListItem* item) const;
   /// The number of all items.
   /// \return The number of items, visible and hidden; 0 for none.
-  std::int32_t full_list_count_items() const;
+  [[nodiscard]] std::int32_t full_list_count_items() const;
   /// The full list index of the \a index-th selected item, or -1.
   /// \param index Which of the selected items, from 0 for the first.
   /// \return The item's index in the full list, from 0; -1 if fewer items are
   /// selected.
-  std::int32_t full_list_current_selection(std::int32_t index = 0) const;
+  [[nodiscard]] std::int32_t full_list_current_selection(
+      std::int32_t index = 0) const;
   /// Destroys all items.
   void make_empty() override;
   /// Whether it has no items.
   /// \return true if the outline has no items, visible or hidden; false
   /// otherwise.
-  bool full_list_is_empty() const;
+  [[nodiscard]] bool full_list_is_empty() const;
   /// Calls \a function with each item until it returns true; \a function may
   /// add and remove items, the walk goes on at the next index.
   /// \param function Called with each item of the full list in order, owned by
@@ -206,7 +207,7 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// \return The nearest item before it with a smaller outline level, owned by
   /// the outline view; nullptr for an item at the top level or not in the
   /// outline.
-  ListItem* superitem(const ListItem* item);
+  [[nodiscard]] ListItem* superitem(const ListItem* item);
   /// Shows the subitems of \a item.
   /// \param item The item to expand; nullptr, an expanded item or one not in
   /// the outline does nothing. A hidden item is marked expanded, its subitems
@@ -221,7 +222,7 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// \param full_list_index The item's index in the full list, from 0.
   /// \return true if the item is expanded; false if it is collapsed or
   /// \a full_list_index is out of range.
-  bool is_expanded(std::int32_t full_list_index) const;
+  [[nodiscard]] bool is_expanded(std::int32_t full_list_index) const;
 
   /// The widest item with its indentation and latch, as high as the visible
   /// items.
@@ -255,8 +256,8 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// \param one_level_only true to count only the direct subitems (the top
   /// level for nullptr), false to count all.
   /// \return The number of subitems; 0 if \a super_item is not in the outline.
-  std::int32_t count_items_under(ListItem* super_item,
-                                 bool one_level_only) const;
+  [[nodiscard]] std::int32_t count_items_under(ListItem* super_item,
+                                               bool one_level_only) const;
   /// Calls \a function with each subitem until it returns an item, and returns
   /// that.
   /// \param super_item The item whose subitems are visited, in full list order;
@@ -278,8 +279,9 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// \param index Which subitem, from 0, in full list order.
   /// \return The subitem, owned by the outline view; nullptr if there are fewer
   /// or \a super_item is not in the outline.
-  ListItem* item_under_at(ListItem* super_item, bool one_level_only,
-                          std::int32_t index) const;
+  [[nodiscard]] ListItem* item_under_at(ListItem* super_item,
+                                        bool one_level_only,
+                                        std::int32_t index) const;
 
   // Accessibility
 
@@ -324,7 +326,8 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// \param level The item's outline level, 0 for the top level.
   /// \return The latch's rectangle as the look places it, in the list view's
   /// coordinates.
-  virtual gfx::Rect latch_rect(gfx::Rect item_rect, std::int32_t level) const;
+  [[nodiscard]] virtual gfx::Rect latch_rect(gfx::Rect item_rect,
+                                             std::int32_t level) const;
   /// The look's latch (ControlLook::draw_disclosure(), 18.17), by default an
   /// arrow pointing right (collapsed) or down.
   /// \param context The canvas, look and environment to draw with, valid for
@@ -350,9 +353,9 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
                  gfx::Rect item_rect, bool complete = false) override;
 
  private:
-  std::int32_t to_full_list_index(std::int32_t index) const;
+  [[nodiscard]] std::int32_t to_full_list_index(std::int32_t index) const;
   bool do_swap_items(std::int32_t first, std::int32_t second);
-  std::int32_t subtree_end(std::int32_t full_list_index) const;
+  [[nodiscard]] std::int32_t subtree_end(std::int32_t full_list_index) const;
   void sort_range(std::int32_t begin, std::int32_t end, bool one_level_only,
                   const ListItemCompare& compare);
   void restructure();
@@ -361,10 +364,11 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
       ListItem* item, std::int32_t full_list_index);
   [[nodiscard]] std::vector<std::unique_ptr<ListItem>> take_subtree(
       ListItem* item, std::int32_t full_list_index);
-  ListItem* superitem_for_index(std::int32_t full_list_index,
-                                std::uint32_t level,
-                                std::int32_t* super_index = nullptr) const;
-  std::int32_t find_previous_visible_index(std::int32_t full_list_index) const;
+  [[nodiscard]] ListItem* superitem_for_index(
+      std::int32_t full_list_index, std::uint32_t level,
+      std::int32_t* super_index = nullptr) const;
+  [[nodiscard]] std::int32_t find_previous_visible_index(
+      std::int32_t full_list_index) const;
   bool items_under_setup(ListItem* super_item, std::int32_t& start_index,
                          std::uint32_t& base_level) const;
   [[nodiscard]] std::unique_ptr<ListItem> take_hidden(ListItem* item);

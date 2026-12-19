@@ -221,7 +221,7 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// The index of \a item, or -1.
   /// \param item The item to look for; may be nullptr.
   /// \return Its index, from 0; -1 if it is nullptr or not in the list.
-  std::int32_t index_of(const ListItem* item) const;
+  [[nodiscard]] std::int32_t index_of(const ListItem* item) const;
   /// The first item, or nullptr.
   /// \return The first item, owned by the list; nullptr for an empty list.
   [[nodiscard]] ListItem* first_item() const;
@@ -231,7 +231,7 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// Whether \a item is in the list.
   /// \param item The item to look for; may be nullptr.
   /// \return true if \a item is in the list, false otherwise.
-  bool has_item(const ListItem* item) const;
+  [[nodiscard]] bool has_item(const ListItem* item) const;
   /// The number of items.
   /// \return The number of items; 0 for an empty list.
   [[nodiscard]] std::int32_t count_items() const;
@@ -465,7 +465,7 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
     bool is_dragging{};
   };
 
-  look::ControlStateFlags row_flags(const ListItem* item) const;
+  [[nodiscard]] look::ControlStateFlags row_flags(const ListItem* item) const;
   void init_object(ListViewType type);
   void fixup_scroll_bar();
   void invalidate_from(std::int32_t index);

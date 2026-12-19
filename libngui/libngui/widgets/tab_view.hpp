@@ -121,7 +121,7 @@ class LIBNGUI_EXPORT Tab {
  private:
   friend class TabView;
 
-  look::BorderFlags borders(View* owner, gfx::Rect frame) const;
+  [[nodiscard]] look::BorderFlags borders(View* owner, gfx::Rect frame) const;
   [[nodiscard]] std::unique_ptr<View> take_view();
 
   bool enabled_ = true;
@@ -312,7 +312,7 @@ class LIBNGUI_EXPORT TabView : public View {
   /// The index of \a tab, or -1.
   /// \param tab The tab to look for; may be nullptr.
   /// \return Its index, from 0; -1 if it is not a tab of this view.
-  std::int32_t index_of(const Tab* tab) const;
+  [[nodiscard]] std::int32_t index_of(const Tab* tab) const;
 
   // Accessibility
 

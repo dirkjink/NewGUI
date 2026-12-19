@@ -103,12 +103,13 @@ class MenuTracker : public MenuTracking {
   void choose_by_trigger(widgets::Menu* menu, std::string_view bytes);
   bool select_next_item(widgets::Menu* menu, widgets::MenuItem* item,
                         bool forward);
-  widgets::MenuItem* next_item(const widgets::Menu* menu,
-                               widgets::MenuItem* item, bool forward) const;
+  [[nodiscard]] widgets::MenuItem* next_item(const widgets::Menu* menu,
+                                             widgets::MenuItem* item,
+                                             bool forward) const;
   bool open_or_choose(widgets::Menu* menu, widgets::MenuItem* item);
   [[nodiscard]] widgets::Menu* deepest_shown_menu() const;
   // the supermenu of \a menu, none for the root
-  widgets::Menu* outer(const widgets::Menu* menu) const;
+  [[nodiscard]] widgets::Menu* outer(const widgets::Menu* menu) const;
   static bool on_screen(const widgets::Menu* menu, gfx::Point screen);
   void update_state_open_select(widgets::Menu* menu, widgets::MenuItem* item,
                                 gfx::Point screen);
@@ -119,7 +120,7 @@ class MenuTracker : public MenuTracking {
                                      Level& level);
   void schedule_tick(Clock::Time when);
   void check_tracking_hook();
-  static MenuFrame* frame_of(const widgets::Menu* menu);
+  [[nodiscard]] static MenuFrame* frame_of(const widgets::Menu* menu);
   void invalidate_field();
 
   void begin(Window* window, bool sticky, const gfx::Rect* special_rect,

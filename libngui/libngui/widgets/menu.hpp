@@ -224,11 +224,11 @@ class LIBNGUI_EXPORT Menu : public View {
   /// The index of \a item, or -1.
   /// \param item The item to look for.
   /// \return Its index, from 0; -1 if it is not in this menu.
-  std::int32_t index_of(const MenuItem* item) const;
+  [[nodiscard]] std::int32_t index_of(const MenuItem* item) const;
   /// The index of the item of \a submenu, or -1.
   /// \param submenu The submenu to look for.
   /// \return The index of its item, from 0; -1 if no item here opens it.
-  std::int32_t index_of(const Menu* submenu) const;
+  [[nodiscard]] std::int32_t index_of(const Menu* submenu) const;
   /// The item labeled \a label, also in submenus.
   /// \param label The label, compared exactly.
   /// \return The first item with \a label, depth first; nullptr if there is

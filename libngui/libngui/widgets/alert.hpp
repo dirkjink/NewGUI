@@ -95,7 +95,7 @@ class LIBNGUI_EXPORT Alert : public Window {
 
   /// What it is about.
   /// \return What it is about; AlertType::info by default.
-  AlertType type() const;
+  [[nodiscard]] AlertType type() const;
   /// What it is about; its icon, unless set_icon() gave one.
   /// \param type What it is about.
   void set_type(AlertType type);
@@ -110,7 +110,7 @@ class LIBNGUI_EXPORT Alert : public Window {
   /// The icon, once shown: set_icon()'s or the type's; nullptr if none (no type
   /// icon without a VectorIconRenderer).
   /// \return The icon, owned by the alert; nullptr if there is none.
-  gfx::Bitmap* icon() const;
+  [[nodiscard]] gfx::Bitmap* icon() const;
   /// Its text (NewGUI: not const any more, it changes the alert; API
   /// consistency finding 82).
   /// \param text The text it shows.
@@ -130,7 +130,7 @@ class LIBNGUI_EXPORT Alert : public Window {
   /// \param button_index The button's index, from 0.
   /// \return The key's byte; 0 if the button has none or there is no button
   /// \a button_index.
-  char shortcut(std::int32_t button_index) const;
+  [[nodiscard]] char shortcut(std::int32_t button_index) const;
 
   /// Shows \a alert (in front of the window whose thread calls) and returns at
   /// once; when a button is pressed, \a invoker's message goes out with its
@@ -165,22 +165,22 @@ class LIBNGUI_EXPORT Alert : public Window {
   void add_button(std::string_view label, char key = 0);
   /// The number of buttons.
   /// \return The number of buttons.
-  std::int32_t count_buttons() const;
+  [[nodiscard]] std::int32_t count_buttons() const;
   /// Button \a index, or nullptr.
   /// \param index The button's index, from 0.
   /// \return The button, owned by the alert's layout; nullptr if there is no
   /// button \a index.
-  Button* button_at(std::int32_t index) const;
+  [[nodiscard]] Button* button_at(std::int32_t index) const;
   /// The view that shows the text.
   /// \return The text view, owned by the alert.
-  TextView* text_view() const;
+  [[nodiscard]] TextView* text_view() const;
 
   /// Where an alert of that size goes on the screen: centered, a quarter down.
   /// \param width The alert's width, in logical pixels.
   /// \param height The alert's height, in logical pixels.
   /// \return The alert's left top corner, in screen coordinates, on the screen
   /// of the window whose thread calls, if any.
-  static gfx::Point alert_position(float width, float height);
+  [[nodiscard]] static gfx::Point alert_position(float width, float height);
 
   /// Role alert, its text as description.
   /// \param info Filled in; nothing happens if it is nullptr.
@@ -196,7 +196,7 @@ class LIBNGUI_EXPORT Alert : public Window {
       std::int32_t which, std::string_view label);
   void create_type_icon();
   void prepare(const gfx::Rect* parent_frame);
-  gfx::Point position_in(const gfx::Rect& frame) const;
+  [[nodiscard]] gfx::Point position_in(const gfx::Rect& frame) const;
   [[nodiscard]] static std::expected<Messenger, Error> show_alert(
       std::unique_ptr<Alert> alert);
 

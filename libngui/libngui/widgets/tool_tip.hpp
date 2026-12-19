@@ -137,7 +137,7 @@ class LIBNGUI_EXPORT ToolTipManager {
   /// The manager of the application.
   /// \return The application's manager; never nullptr, valid for the life of
   /// the process.
-  static ToolTipManager* manager();
+  [[nodiscard]] static ToolTipManager* manager();
 
   /// Shows \a tip for \a owner at \a where on the screen, in a popup of
   /// \a owner's window; from that window's thread. A tip already shown for the
