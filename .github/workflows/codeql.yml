@@ -93,11 +93,14 @@ jobs:
       # analyze. The preset skia without tests, whose vcpkg feature then
       # follows BUILD_TESTING=OFF: they do not ship, and skipping them keeps
       # the database to the code a user of the toolkit actually runs (the
-      # libraries and the tools).
+      # libraries and the tools). The preset names the demo's icon directory
+      # (NGUI_DEMO_ICON_DIR), which nothing reads once the demo is off: CMake
+      # is told not to report variables given but not used.
       - name: Configure (dependencies, not analyzed)
         if: matrix.build-mode == 'manual'
         run: >-
           cmake --preset skia -DBUILD_TESTING=OFF -DNEWGUI_BUILD_DEMO=OFF
+          --no-warn-unused-cli
 
       # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
