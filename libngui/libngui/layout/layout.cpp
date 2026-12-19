@@ -152,6 +152,7 @@ LayoutItem* Layout::add_item(std::int32_t index,
 
   LayoutItem* added = item.get();
   items_.insert(items_.begin() + index, std::move(item));
+  item_changes_++;
 
   if (!item_added(added, index)) {
     item = std::move(items_[static_cast<std::size_t>(index)]);
@@ -207,6 +208,7 @@ std::unique_ptr<LayoutItem> Layout::remove_item(std::int32_t index) {
   std::unique_ptr<LayoutItem> item =
       std::move(items_[static_cast<std::size_t>(index)]);
   items_.erase(items_.begin() + index);
+  item_changes_++;
   // from the destructor the layout's own function is meant
   // NOLINTNEXTLINE(clang-analyzer-optin.cplusplus.VirtualCall)
   item_removed(item.get(), index);

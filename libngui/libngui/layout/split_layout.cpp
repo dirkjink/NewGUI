@@ -357,9 +357,10 @@ void SplitLayout::layout_invalidated(bool /* children*/) {
 
 void SplitLayout::do_layout() {
   // NewGUI: a frame hook (frame_moved(), frame_resized()) of an item may add
-  // or remove items, and a layout in progress takes no invalidation. When
-  // the count changed, the layout is computed anew and the items are
-  // placed again, in max_layout_passes passes at most.
+  // or remove items, also one for another so that their count stays, and a
+  // layout in progress takes no invalidation. When the items changed, the
+  // layout is computed anew and the items are placed again, in
+  // max_layout_passes passes at most.
   for (std::int32_t pass = 0; pass < max_layout_passes; pass++) {
     if (pass > 0) {
       layout_invalidated(false);
@@ -369,10 +370,14 @@ void SplitLayout::do_layout() {
       return;
     }
   }
+
+  // The hooks changed the items in every pass: nothing that was computed
+  // from the items of the last one is kept.
+  layout_invalidated(false);
 }
 
 // NewGUI: do_layout()'s single pass (Haiku's DoLayout()); false if a frame
-// hook changed the count of the items on the way.
+// hook added or removed items on the way.
 bool SplitLayout::place_items() {
   validate_min_max();
 
@@ -414,11 +419,12 @@ bool SplitLayout::place_items() {
     y_spacing = gap;
   }
 
-  // NewGUI: the placing stops when a frame hook changed the count of the
-  // items (see do_layout())
+  // NewGUI: the placing stops when a frame hook added or removed items
+  // (see do_layout())
+  const std::uint32_t item_changes = item_changes_;
   const std::int32_t item_count = count_items();
   for (std::int32_t i = 0; i < item_count; i++) {
-    if (count_items() != item_count) {
+    if (item_changes_ != item_changes) {
       return false;
     }
 
@@ -463,7 +469,7 @@ bool SplitLayout::place_items() {
     }
   }
 
-  return count_items() == item_count;
+  return item_changes_ == item_changes;
 }
 
 gfx::Rect SplitLayout::splitter_item_frame(std::int32_t index) const {
@@ -545,6 +551,7 @@ bool SplitLayout::item_added(LayoutItem* item, std::int32_t /* at_index*/) {
   // NewGUI: the splitter being dragged may now be another one; the drag
   // ends (Haiku went on with the index)
   dragging_splitter_index_ = -1;
+  item_changes_++;
 
   if (count_items() > 1) {
     auto splitter = std::make_unique<SplitterItem>(this);
@@ -563,6 +570,7 @@ void SplitLayout::item_removed(LayoutItem* item, std::int32_t /* from_index*/) {
   // NewGUI: the splitter being dragged or its neighbors may be gone; the
   // drag ends (Haiku went on with the index)
   dragging_splitter_index_ = -1;
+  item_changes_++;
 
   if (!splitter_items_.empty()) {
     item_infos_.erase(splitter_items_.back().get());

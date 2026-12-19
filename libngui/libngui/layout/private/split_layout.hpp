@@ -176,6 +176,11 @@ class SplitLayout : public AbstractLayout {
   std::int32_t dragging_start_value_ = 0;
   std::int32_t dragging_current_value_ = 0;
   std::int32_t dragging_splitter_index_ = -1;
+
+  // Counts every item added and removed: an item or an info fetched before
+  // a hook ran may be gone when it differs. The count of items does not
+  // tell, one item may replace another.
+  std::uint32_t item_changes_ = 0;
 };
 
 }  // namespace ngui::layout::details

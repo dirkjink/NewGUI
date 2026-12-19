@@ -234,6 +234,8 @@ class LIBNGUI_EXPORT Layout : public LayoutItem {
 
  private:
   friend class ngui::View;
+  // reads item_changes_ while it places its items
+  friend class TwoDimensionalLayout;
 
   void set_owner(View* owner);
   void set_target(View* target);
@@ -241,6 +243,10 @@ class LIBNGUI_EXPORT Layout : public LayoutItem {
   void layout_within_context(bool force, LayoutContext* context);
 
   std::uint32_t state_;
+  // Counts every item added and removed: what a layout pass computed from
+  // the items is stale when it differs. The count of items does not tell,
+  // one item may replace another.
+  std::uint32_t item_changes_{0};
   bool ancestors_visible_{true};
   std::int32_t invalidation_disabled_{0};
   LayoutContext* context_{nullptr};

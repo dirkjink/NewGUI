@@ -27,6 +27,7 @@
 #include <memory>
 #include <optional>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -546,6 +547,67 @@ TEST(SplitViewTest, AFrameHookThatAddsAPaneLaysOutAnew) {
   EXPECT_LT(b->frame().x1, added->frame().x0);
   EXPECT_GT(added->frame().width(), 0);
   EXPECT_EQ(b_after_move, b->frame());
+}
+
+// A pane that, when its size first changes, takes the item \a victim out of
+// its split view, destroys it and adds a pane in its place.
+class ReplacesOnResize : public View {
+ public:
+  ReplacesOnResize() : View("replacer", ViewFlag::frame_events) {
+    set_explicit_min_size({10, 10});
+    set_explicit_max_size({layout::size_unlimited, layout::size_unlimited});
+  }
+
+  void frame_resized(float /*width*/, float /*height*/) override {
+    if (split != nullptr && victim != nullptr) {
+      (void)split->get_layout()->remove_item(std::exchange(victim, nullptr));
+      added = split->add_view(pane("added", 10), 1.0F)->view();
+    }
+  }
+
+  layout::SplitView* split = nullptr;
+  layout::LayoutItem* victim = nullptr;
+  View* added = nullptr;
+};
+
+TEST(SplitViewTest, AFrameHookThatReplacesAPaneLaysOutAnew) {
+  // What is tested: A horizontal split view of 300 × 50 with a pane and an
+  // item whose height depends on its width. The pane, when it is first
+  // resized, removes and destroys that item and adds a pane in its place,
+  // so that the split view keeps two items; laid out, then widened to
+  // 320 and laid out again.
+  // Success criteria: The first layout places the new pane right of the
+  // first one, up to the right edge; the second layout shares the 320
+  // pixels between the two panes that are there.
+  // Why it matters: The layout noticed that a frame hook had changed its
+  // items only by their count. With the count kept, it left the new pane
+  // unplaced and kept the removed item in its lists, and the next layout
+  // asked the destroyed item for its height (a use after free).
+  //
+  // Given
+  layout::SplitView split(layout::Orientation::horizontal, 0.0F);
+  split.resize_to(300, 50);
+  auto* replacer = dynamic_cast<ReplacesOnResize*>(
+      split.add_view(std::make_unique<ReplacesOnResize>(), 1.0F)->view());
+  replacer->victim = split.add_item(std::make_unique<WrapItem>(), 1.0F);
+  replacer->split = &split;
+
+  // When
+  split.layout(true);
+  const std::int32_t count = split.count_items();
+  View* added = replacer->added;
+  ASSERT_NE(added, nullptr);
+  const gfx::Rect first = replacer->frame();
+  const gfx::Rect second = added->frame();
+  split.resize_to(320, 50);
+  split.relayout();
+
+  // Then
+  EXPECT_EQ(count, 2);
+  EXPECT_EQ(first, (gfx::Rect{0, 0, 147, 50}));
+  EXPECT_EQ(second, (gfx::Rect{153, 0, 300, 50}));
+  EXPECT_EQ(replacer->frame(), (gfx::Rect{0, 0, 157, 50}));
+  EXPECT_EQ(added->frame(), (gfx::Rect{163, 0, 320, 50}));
 }
 
 // A split view that records the splitters it draws.
