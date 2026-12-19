@@ -5,7 +5,8 @@
  */
 #pragma once
 
-// Messages between a view and its window that applications do not see.
+// Messages between a view and its window that applications do not see, and
+// what the two use to go on after a hook of a view.
 
 #include <libngui/message.hpp>
 #include <libngui/view.hpp>
@@ -13,6 +14,35 @@
 #include <cstdint>
 
 namespace ngui::details {
+
+// Tells whether a view was destroyed since the watch was made, without
+// touching the view. For code that goes on after it called a hook of the
+// view: the hook may take the view out of its parent and destroy it. A
+// watch lives on the stack of the thread that calls the hook, the thread
+// the view belongs to; watches end in the reverse order of their making.
+class ViewWatch {
+ public:
+  explicit ViewWatch(const View* view);
+  ~ViewWatch();
+  ViewWatch(const ViewWatch&) = delete;
+  ViewWatch& operator=(const ViewWatch&) = delete;
+  ViewWatch(ViewWatch&&) = delete;
+  ViewWatch& operator=(ViewWatch&&) = delete;
+
+  // Whether the view was destroyed since: it must not be touched any more.
+  [[nodiscard]] bool destroyed() const { return state_ == State::destroyed; }
+
+  // Called by ~View(): the watches of this thread for \a view see it
+  // destroyed.
+  static void view_destroyed(const View* view);
+
+ private:
+  enum class State : std::uint8_t { there, destroyed };
+
+  const View* view_;
+  ViewWatch* previous_;
+  State state_ = State::there;
+};
 
 // View::delayed_invalidate(): the view is invalidated when it arrives; the
 // window takes it before the view's message_received().

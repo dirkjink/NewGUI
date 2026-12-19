@@ -62,9 +62,12 @@ float half(float delta) { return std::trunc(delta / 2); }
 // turn comes: \a visit may call hooks, and those may add children, remove
 // them or destroy the removed ones. Children added meanwhile are not
 // visited. The pointers of a copy of the list are looked up in the list
-// before each visit, not followed.
+// before each visit, not followed. A hook may also destroy the view the
+// children belong to, which \a parent watches: the walk ends then, and the
+// caller asks \a parent before it goes on with that view.
 template <typename Visit>
 void for_each_child_still_there(
+    const details::ViewWatch& parent,
     const std::vector<std::unique_ptr<View>>& children, Visit visit) {
   if (children.empty()) {
     return;
@@ -75,6 +78,9 @@ void for_each_child_still_there(
     then.push_back(child.get());
   }
   for (std::size_t i = 0; i < then.size(); i++) {
+    if (parent.destroyed()) {
+      return;
+    }
     View* const child = then[i];
     const bool there =
         (i < children.size() && children[i].get() == child) ||
@@ -88,7 +94,30 @@ void for_each_child_still_there(
   }
 }
 
+// The watch made last on this thread that has not ended; each watch knows
+// the one made before it.
+details::ViewWatch*& innermost_view_watch() {
+  thread_local details::ViewWatch* value = nullptr;
+  return value;
+}
+
 }  // namespace
+
+details::ViewWatch::ViewWatch(const View* view)
+    : view_(view), previous_(innermost_view_watch()) {
+  innermost_view_watch() = this;
+}
+
+details::ViewWatch::~ViewWatch() { innermost_view_watch() = previous_; }
+
+void details::ViewWatch::view_destroyed(const View* view) {
+  for (ViewWatch* watch = innermost_view_watch(); watch != nullptr;
+       watch = watch->previous_) {
+    if (watch->view_ == view) {
+      watch->state_ = State::destroyed;
+    }
+  }
+}
 
 View::View(gfx::Rect frame, std::string_view name, ResizingMode resizing_mode,
            ViewFlags flags)
@@ -105,6 +134,8 @@ View::View(std::string_view name, ViewFlags flags)
 View::~View() {
   assert(parent_ == nullptr &&
          "View destroyed while in a parent; remove_child() it first");
+  // Code that called one of its hooks learns not to touch it any more.
+  details::ViewWatch::view_destroyed(this);
   // The scroll bars no longer scroll it.
   if (ver_scroller_ != nullptr) {
     ver_scroller_->set_target(static_cast<View*>(nullptr));
@@ -302,9 +333,15 @@ void View::resize_by(float dw, float dh) {
   } else {
     // NewGUI: the frame hooks may change the children; each one still
     // there follows once, those added meanwhile were placed for the new
-    // size (finding 13 of the defect analysis of 2026-12-06)
-    for_each_child_still_there(
-        children_, [dw, dh](View* child) { child->parent_resized(dw, dh); });
+    // size (finding 13 of the defect analysis of 2026-12-06). A hook that
+    // destroys this view ends the walk.
+    const details::ViewWatch watch(this);
+    for_each_child_still_there(watch, children_, [dw, dh](View* child) {
+      child->parent_resized(dw, dh);
+    });
+    if (watch.destroyed()) {
+      return;
+    }
   }
   if (flags_.has(ViewFlag::frame_events)) {
     frame_resized(frame_.width(), frame_.height());
@@ -1139,8 +1176,17 @@ void View::drag_message(const Message& message,
 }
 
 gfx::DisplayListRef View::record_tree(const DrawEnvironment& environment) {
+  // NewGUI: draw() and draw_after_children() are hooks. One may add or
+  // remove siblings, or take its own view out of its parent and destroy
+  // it: a view that is gone is not touched afterwards, and the list
+  // recorded so far is what the caller gets.
+  const details::ViewWatch watch(this);
   if (list_ == nullptr) {
-    list_ = record_own(environment);
+    gfx::DisplayListRef own = record_own(environment);
+    if (watch.destroyed()) {
+      return own;
+    }
+    list_ = std::move(own);
   }
   if (children_.empty() && !flags_.has(ViewFlag::draw_on_children)) {
     return list_;
@@ -1150,16 +1196,20 @@ gfx::DisplayListRef View::record_tree(const DrawEnvironment& environment) {
   const gfx::Rect bounds = this->bounds();
   gfx::Canvas canvas(bounds);
   canvas.draw_list(list_, {0, 0});
-  for (const std::unique_ptr<View>& child : children_) {
+  // each child that is still one when its turn comes; those added
+  // meanwhile are drawn with the next frame, which adding them asks for
+  for_each_child_still_there(watch, children_, [&](View* child) {
     if (child->hide_level_ > 0) {
-      continue;
+      return;
     }
     const gfx::Rect frame = child->frame();
     const gfx::Rect child_bounds = child->bounds();
     // a group's child on its surface (18.11)
+    const std::optional<gfx::Color> surface =
+        child_surface(*child, environment.palette);
+    const details::ViewWatch child_watch(child);
     gfx::DisplayListRef list;
-    if (const std::optional<gfx::Color> surface =
-            child_surface(*child, environment.palette)) {
+    if (surface.has_value()) {
       look::Palette inside = environment.palette;
       inside.set(look::ColorRole::panel_background, *surface);
       list = child->record_tree({.caps = environment.caps,
@@ -1170,15 +1220,26 @@ gfx::DisplayListRef View::record_tree(const DrawEnvironment& environment) {
     } else {
       list = child->record_tree(environment);
     }
+    // a child that left while it was drawn is not part of the frame
+    if (child_watch.destroyed() || child->parent_ != this) {
+      return;
+    }
     canvas.save();
     canvas.clip_rect(frame);
     canvas.draw_list(list,
                      {frame.x0 - child_bounds.x0, frame.y0 - child_bounds.y0});
     canvas.restore();
+  });
+  if (watch.destroyed()) {
+    return canvas.finish();
   }
   if (flags_.has(ViewFlag::draw_on_children)) {
     if (list_after_children_ == nullptr) {
-      list_after_children_ = record_children_over(environment);
+      gfx::DisplayListRef over = record_children_over(environment);
+      if (watch.destroyed()) {
+        return canvas.finish();
+      }
+      list_after_children_ = std::move(over);
     }
     canvas.draw_list(list_after_children_, {0, 0});
   }
@@ -1767,11 +1828,16 @@ void View::layout_tree(bool force, layout::LayoutContext* context) {
     // children; each one still there is laid out once, those added
     // meanwhile with the next layout, which adding them asks for (finding
     // 2 of the defect analysis of 2026-12-19)
-    for_each_child_still_there(children_, [force, context](View* child) {
+    const details::ViewWatch watch(this);
+    for_each_child_still_there(watch, children_, [force, context](View* child) {
       if (child->hide_level_ <= 0) {
         child->layout_tree(force, context);
       }
     });
+    // a child's hook destroyed this view
+    if (watch.destroyed()) {
+      return;
+    }
 
     layout_changed();
 

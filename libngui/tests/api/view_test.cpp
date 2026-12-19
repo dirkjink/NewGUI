@@ -437,6 +437,176 @@ TEST(ViewTest, ALayoutHookMayChangeTheSiblingsThatFollow) {
   EXPECT_EQ(parent.count_children(), 11);
 }
 
+// A view whose first draw() changes its siblings: it removes and destroys
+// the one named "victim" and adds eight new ones.
+class ChangesSiblingsWhenDrawn : public View {
+ public:
+  ChangesSiblingsWhenDrawn() : View(gfx::Rect{0, 0, 10, 10}, "changer") {}
+
+  void draw(look::DrawContext& /*context*/) override {
+    if (changed_) {
+      return;
+    }
+    changed_ = true;
+    if (View* found = parent()->find_view("victim")) {
+      (void)found->remove_self();
+    }
+    for (int i = 0; i < 8; i++) {
+      parent()->add_child(
+          std::make_unique<View>(gfx::Rect{0, 0, 10, 10}, "added"));
+    }
+  }
+
+ private:
+  bool changed_ = false;
+};
+
+TEST(ViewTest, ADrawHookMayChangeTheSiblingsThatFollow) {
+  // What is tested: record_tree() of a parent with the children "first", a
+  // ChangesSiblingsWhenDrawn, "victim" and "last"; the changer's draw()
+  // removes and destroys "victim" and adds eight views.
+  // Success criteria: "first" and "last" draw once, "victim" is destroyed
+  // without drawing; the parent has eleven children.
+  // Why it matters: The frame was put together in a range-for over the
+  // children across each child's draw(), which may change the list (a heap
+  // use after free when the list grew, a destroyed view when it shrank): a
+  // view that makes a sibling when it first draws.
+  //
+  // Given
+  const Environment environment;
+  View parent({0, 0, 100, 100}, "parent");
+  bool victim_destroyed = false;
+  auto* first = dynamic_cast<Probe*>(parent.add_child(
+      std::make_unique<Probe>(gfx::Rect{0, 0, 10, 10}, "first")));
+  parent.add_child(std::make_unique<ChangesSiblingsWhenDrawn>());
+  auto* victim = dynamic_cast<Probe*>(parent.add_child(
+      std::make_unique<Probe>(gfx::Rect{0, 0, 10, 10}, "victim")));
+  victim->destroyed = &victim_destroyed;
+  auto* last = dynamic_cast<Probe*>(parent.add_child(
+      std::make_unique<Probe>(gfx::Rect{0, 0, 10, 10}, "last")));
+
+  // When
+  (void)parent.record_tree(environment.environment);
+
+  // Then
+  EXPECT_EQ(first->draws, 1);
+  EXPECT_TRUE(victim_destroyed);
+  EXPECT_EQ(last->draws, 1);
+  EXPECT_EQ(parent.count_children(), 11);
+}
+
+// A view that ends in one of its hooks: it removes itself from its parent
+// and is destroyed. Before, it notes its frame in \a seen.
+class EndsItselfIn : public View {
+ public:
+  enum class Hook : std::uint8_t {
+    draw,
+    draw_after_children,
+    frame_moved,
+    frame_resized,
+    layout_changed
+  };
+
+  EndsItselfIn(Hook hook, gfx::Rect frame, ResizingMode mode, bool* ended,
+               gfx::Rect* seen = nullptr)
+      : View(frame, "ends", mode,
+             ViewFlag::will_draw | ViewFlag::frame_events |
+                 (hook == Hook::draw_after_children
+                      ? ViewFlags(ViewFlag::draw_on_children)
+                      : ViewFlags())),
+        hook_(hook),
+        ended_(ended),
+        seen_(seen) {}
+
+  ~EndsItselfIn() override { *ended_ = true; }
+  EndsItselfIn(const EndsItselfIn&) = delete;
+  EndsItselfIn& operator=(const EndsItselfIn&) = delete;
+  EndsItselfIn(EndsItselfIn&&) = delete;
+  EndsItselfIn& operator=(EndsItselfIn&&) = delete;
+
+  void draw(look::DrawContext& context) override {
+    context.canvas.fill_rect({1, 1, 3, 3}, gfx::Paint{.color = {0, 1, 0, 1}});
+    end_in(Hook::draw);
+  }
+
+  void draw_after_children(look::DrawContext& /*context*/) override {
+    end_in(Hook::draw_after_children);
+  }
+
+  void frame_moved(gfx::Point /*where*/) override { end_in(Hook::frame_moved); }
+
+  void frame_resized(float /*width*/, float /*height*/) override {
+    end_in(Hook::frame_resized);
+  }
+
+  void layout_changed() override { end_in(Hook::layout_changed); }
+
+ private:
+  void end_in(Hook hook) {
+    if (hook != hook_ || parent() == nullptr) {
+      return;
+    }
+    if (seen_ != nullptr) {
+      *seen_ = frame();
+    }
+    // destroys this view: no member is used afterwards
+    (void)remove_self();
+  }
+
+  Hook hook_;
+  bool* ended_;
+  gfx::Rect* seen_;
+};
+
+TEST(ViewTest, AViewMayEndItselfWhileItDraws) {
+  // What is tested: record_tree() of a parent with the children "first", a
+  // view with a child of its own that removes and destroys itself in
+  // draw(), one that does so in draw_after_children(), and "last"; then
+  // record_tree() once more.
+  // Success criteria: No destroyed view is touched (the address sanitizer
+  // tells). Both views are destroyed, "first" and "last" draw once and are
+  // the parent's children; the first list is the same as the second one,
+  // which is recorded without the views that ended.
+  // Why it matters: A view that finds while drawing that it has run out (a
+  // notice that expired) may end itself there; the recording stored the new
+  // list in the destroyed view and went on with its children.
+  //
+  // Given
+  const Environment environment;
+  View parent({0, 0, 100, 100}, "parent");
+  bool ended_in_draw = false;
+  bool ended_after_children = false;
+  auto* first = dynamic_cast<Probe*>(parent.add_child(
+      std::make_unique<Probe>(gfx::Rect{0, 0, 10, 10}, "first")));
+  View* ends = parent.add_child(std::make_unique<EndsItselfIn>(
+      EndsItselfIn::Hook::draw, gfx::Rect{10, 0, 20, 10}, follow_left_top,
+      &ended_in_draw));
+  ends->add_child(std::make_unique<Probe>(gfx::Rect{0, 0, 5, 5}, "inner"));
+  parent.add_child(std::make_unique<EndsItselfIn>(
+      EndsItselfIn::Hook::draw_after_children, gfx::Rect{20, 0, 30, 10},
+      follow_left_top, &ended_after_children));
+  auto* last = dynamic_cast<Probe*>(parent.add_child(
+      std::make_unique<Probe>(gfx::Rect{30, 0, 40, 10}, "last")));
+
+  // When
+  const gfx::DisplayListRef with_endings =
+      parent.record_tree(environment.environment);
+  const gfx::DisplayListRef afterwards =
+      parent.record_tree(environment.environment);
+
+  // Then
+  EXPECT_TRUE(ended_in_draw);
+  EXPECT_TRUE(ended_after_children);
+  EXPECT_EQ(first->draws, 1);
+  EXPECT_EQ(last->draws, 1);
+  ASSERT_EQ(parent.count_children(), 2);
+  EXPECT_EQ(parent.child_at(0), first);
+  EXPECT_EQ(parent.child_at(1), last);
+  ASSERT_NE(with_endings, nullptr);
+  ASSERT_NE(afterwards, nullptr);
+  EXPECT_EQ(gfx::dump_text(*with_endings), gfx::dump_text(*afterwards));
+}
+
 TEST(ViewTest, GeometryIsHalfOpen) {
   // What is tested: frame() and bounds() of a view of 100 × 50 at (10, 20),
   // moved, resized and scrolled; the conversions between its coordinates
