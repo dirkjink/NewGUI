@@ -135,12 +135,12 @@ class LIBNGUI_EXPORT Layout : public LayoutItem {
   /// The index of \a item, or -1.
   /// \param item The item to look for.
   /// \return Its index, from 0; -1 if it is not in this layout.
-  std::int32_t index_of_item(const LayoutItem* item) const;
+  [[nodiscard]] std::int32_t index_of_item(const LayoutItem* item) const;
   /// The index of the first item of \a child, or -1.
   /// \param child The view to look for; may be nullptr.
   /// \return The index of its first item in this layout, from 0; -1 if it has
   /// none here or \a child is nullptr.
-  std::int32_t index_of_view(View* child) const;
+  [[nodiscard]] std::int32_t index_of_view(View* child) const;
 
   /// Whether the layouts it is nested in are shown.
   /// \return true if all layouts it is nested in are shown, false if one is
@@ -176,7 +176,7 @@ class LIBNGUI_EXPORT Layout : public LayoutItem {
   /// nested layout.
   /// \return For an owned layout the owner's bounds (origin 0, 0); for a nested
   /// one its frame, in the target view's coordinates.
-  gfx::Rect layout_area();
+  [[nodiscard]] gfx::Rect layout_area();
   /// The layout pass running, or nullptr.
   /// \return The context of the pass that is laying this layout out; nullptr
   /// outside a pass.

@@ -22,7 +22,7 @@ namespace ngui::look {
 /// Deviations from Haiku, all documented in the port:
 /// - No labels on the Tracker desktop (L4).
 /// \return A new instance of the Haiku look.
-LIBNGUI_EXPORT
-std::shared_ptr<const ControlLook> create_haiku_look();
+[[nodiscard]] LIBNGUI_EXPORT std::shared_ptr<const ControlLook>
+create_haiku_look();
 
 }  // namespace ngui::look

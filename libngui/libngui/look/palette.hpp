@@ -79,15 +79,15 @@ class LIBNGUI_EXPORT Palette {
   /// the palette shown now, current(); the counterpart of dark(); API
   /// consistency finding 69).
   /// \return The light palette, valid for the lifetime of the process.
-  static const Palette& light();
+  [[nodiscard]] static const Palette& light();
   /// Haiku's default dark colors (_kDefaultColorsDark).
   /// \return The dark palette, valid for the lifetime of the process.
-  static const Palette& dark();
+  [[nodiscard]] static const Palette& dark();
   /// The application's colors now, Haiku's ui_color(): light or dark as
   /// Application::color_scheme() says, light() until set. From any
   /// thread.
   /// \return A copy of the application's palette.
-  static Palette current();
+  [[nodiscard]] static Palette current();
   /// Makes \a palette the application's colors; every window hears
   /// msg_colors_updated and draws anew. From any thread.
   /// \param palette The new colors; copied.
@@ -151,7 +151,7 @@ inline constexpr float disabled_mark_tint =
 /// \param tint The tint factor, such as darken1_tint: 1 leaves the color,
 /// 0 gives white, 2 black.
 /// \return The tinted color, with the alpha of \a color.
-LIBNGUI_EXPORT
-gfx::Color tint_color(const gfx::Color& color, float tint);
+[[nodiscard]] LIBNGUI_EXPORT gfx::Color tint_color(const gfx::Color& color,
+                                                   float tint);
 
 }  // namespace ngui::look

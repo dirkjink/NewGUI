@@ -28,7 +28,7 @@ namespace ngui::look {
 ///   as in the Haiku look (Haiku's flat look swaps the two colors).
 /// \return A new instance of the flat look, never nullptr; its info has the id
 /// "flat" and requires ConformanceLevel::c2.
-LIBNGUI_EXPORT
-std::shared_ptr<const ControlLook> create_flat_look();
+[[nodiscard]] LIBNGUI_EXPORT std::shared_ptr<const ControlLook>
+create_flat_look();
 
 }  // namespace ngui::look
