@@ -157,9 +157,18 @@ std::expected<void, Error> PdfDocument::close() {
   }
   data_->document = nullptr;
   const sk_sp<SkData> bytes = data_->stream.detachAsData();
-  data_->out->write(static_cast<const char*>(bytes->data()),
-                    static_cast<std::streamsize>(bytes->size()));
-  data_->out->flush();
+  // The stream is the caller's and may throw for a failure (exceptions());
+  // that is close()'s io_error like any other, and the destructor, which
+  // closes too, lets nothing out (finding 7 of the defect analysis of
+  // 2026-12-19). What a stream buffer of the caller throws is not known:
+  // all of it.
+  try {
+    data_->out->write(static_cast<const char*>(bytes->data()),
+                      static_cast<std::streamsize>(bytes->size()));
+    data_->out->flush();
+  } catch (...) {
+    return failure(ErrorCode::io_error, "the PDF could not be written");
+  }
   if (!*data_->out) {
     return failure(ErrorCode::io_error, "the PDF could not be written");
   }

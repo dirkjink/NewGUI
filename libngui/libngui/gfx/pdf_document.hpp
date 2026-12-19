@@ -124,7 +124,8 @@ class LIBNGUI_SKIA_EXPORT PdfDocument {
   [[nodiscard]] std::expected<void, Error> end_page();
   /// Ends the open page and writes the document to the stream; a document
   /// without pages has one empty page of 1 × 1 point, as PDF has no empty
-  /// documents. io_error if the stream fails; a second close() does nothing.
+  /// documents. io_error if the stream fails, also one that throws for it
+  /// (std::ostream::exceptions()); a second close() does nothing.
   /// \return Nothing on success or if already closed; ErrorCode::io_error if
   /// writing to the stream failed.
   [[nodiscard]] std::expected<void, Error> close();
