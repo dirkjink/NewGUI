@@ -312,10 +312,12 @@ TEST(WindowTest, FramesFollowInvalidationAndSize) {
 TEST(WindowTest, ChangedAreasReachThePresenter) {
   // What is tested: A window on a platform whose windows have a scale of
   // 2: shown, then one view of 20 × 10 at (10, 10) invalidated; and the
-  // close button of a window without not_closable and of one with it.
+  // close event of the window system (msg_quit_requested with
+  // user_close_field) for a window without not_closable and for one with
+  // it.
   // Success criteria: The platform window is shown; the first frame
   // presents the whole window in device pixels (400 × 200), the second
-  // only the view's area, (20, 20)-(60, 40); the close button quits the
+  // only the view's area, (20, 20)-(60, 40); the close event quits the
   // window, unless it is not_closable.
   // Why it matters: The CPU presenter copies only the union of the
   // invalidated areas (specification 12); the close button goes through
@@ -357,6 +359,7 @@ TEST(WindowTest, ChangedAreasReachThePresenter) {
   ASSERT_TRUE(platform_window->wait_for_presents(2));
   Message close(msg_quit_requested);
   (void)close.add_int64("when", 1);
+  (void)close.add_bool(user_close_field, true);
   locked_platform_window->send(close);
   (void)ask(locked_window);
   const bool locked_stays = locked_window.is_valid();
@@ -380,6 +383,43 @@ TEST(WindowTest, ChangedAreasReachThePresenter) {
   (void)locked_window.wait_for_looper_quit(5s);
   (void)app_messenger().send_message(msg_quit_requested);
   runner.join();
+}
+
+TEST(WindowTest, ANotClosableWindowRefusesOnlyTheUsersCloseRequest) {
+  // What is tested: A running window with WindowFlag::not_closable gets
+  // msg_quit_requested twice: as the user's request (with user_close_field,
+  // as the window system's close event and the close button of NewGUI's
+  // frame send it), then as a program sends it from a control, a menu item
+  // or a shortcut, which all add the int64 "when".
+  // Success criteria: The window still answers after the user's request;
+  // the program's request quits it.
+  // Why it matters: not_closable takes the close button from the user, not
+  // the "Close" button or menu item from the program. The window told the
+  // two apart by "when", which controls, menu items and shortcuts stamp as
+  // well, so a program could not close its own window with them.
+  //
+  // Given
+  auto owned = std::make_unique<TestWindow>(gfx::Rect{0, 0, 10, 10},
+                                            WindowFlag::not_closable);
+  const Messenger window = *Looper::run(std::move(owned));
+  Message from_user(msg_quit_requested);
+  (void)from_user.add_int64("when", 1);
+  (void)from_user.add_bool(user_close_field, true);
+  Message from_program(msg_quit_requested);
+  (void)from_program.add_int64("when", 2);
+
+  // When
+  ASSERT_TRUE(window.send_message(from_user).has_value());
+  Message answer;
+  const bool answered =
+      window.send_message(Message(msg_ask), &answer, 5s).has_value();
+  ASSERT_TRUE(window.send_message(from_program).has_value());
+  const bool closed = window.wait_for_looper_quit(5s).has_value();
+
+  // Then
+  EXPECT_TRUE(answered);
+  EXPECT_EQ(answer.what, msg_reply);
+  EXPECT_TRUE(closed);
 }
 
 constexpr std::uint32_t msg_open_popup = four_char_code("OPOP");

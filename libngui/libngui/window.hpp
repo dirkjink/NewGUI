@@ -123,7 +123,14 @@ enum class WindowType : std::uint8_t {
 /// Window options (Haiku's B_NOT_RESIZABLE ...).
 enum class WindowFlag : std::uint32_t {
   not_resizable = 1U << 0,  ///< B_NOT_RESIZABLE
-  not_closable = 1U << 1,   ///< B_NOT_CLOSABLE: the close button does nothing.
+  /// B_NOT_CLOSABLE: the user cannot close the window. The frame NewGUI draws
+  /// (WindowFrames::look) has no close button, the window has no Command+W, and
+  /// it ignores the user's close request, a msg_quit_requested with
+  /// user_close_field: the close event of the window system (the close button
+  /// of its frame) and the close button of NewGUI's frame. A msg_quit_requested
+  /// the program sends (a control, a menu item, a shortcut,
+  /// Looper::post_message()) still closes it, whatever else it carries.
+  not_closable = 1U << 1,
   /// B_QUIT_ON_WINDOW_CLOSE: the application quits with it.
   quit_on_window_close = 1U << 2,
   /// B_AUTO_UPDATE_SIZE_LIMITS: the size limits follow the root view's minimum

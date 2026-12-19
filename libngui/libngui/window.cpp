@@ -2203,9 +2203,13 @@ void Window::dispatch_message(Message* message, Handler* handler) {
       on_window_activated(*message);
       return;
     case msg_quit_requested: {
-      // The close button of a window that may not be closed; a
-      // request of the program (without "when") still counts.
-      if (flags_.has(WindowFlag::not_closable) && message->has_int64("when")) {
+      // The user's request to close a window that may not be closed: the
+      // close event of the window system, or the close button of NewGUI's
+      // frame (frame_tracking_released()), which both mark it with
+      // user_close_field. A request of the program still counts, whatever
+      // else it carries: a control, a menu item or a shortcut adds "when".
+      if (flags_.has(WindowFlag::not_closable) &&
+          message->get_bool(user_close_field, false)) {
         return;
       }
       // otherwise as Looper's; quit() closes the menus and popups
@@ -4197,8 +4201,10 @@ void Window::frame_tracking_released() {
     decorator_->set_pressed(ended->region, false);
     frame_changed();
     if (ended->region == Region::close_button) {
+      // the user's request, as the window system's close event
       Message quit(msg_quit_requested);
       (void)quit.add_int64("when", Clock::get_default().now().count());
+      (void)quit.add_bool(user_close_field, true);
       (void)post_message(quit, this);
     } else if (ended->region == Region::zoom_button) {
       zoom();

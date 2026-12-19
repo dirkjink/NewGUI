@@ -11,6 +11,7 @@
 #include <libngui/message.hpp>
 
 #include <cstdint>
+#include <string_view>
 
 namespace ngui {
 
@@ -19,8 +20,19 @@ namespace ngui {
 // class, since `what` also holds the commands of applications.
 
 /// Asks a looper to quit; it does if quit_requested() agrees
-/// (B_QUIT_REQUESTED).
+/// (B_QUIT_REQUESTED). The user's request to close a window is this message
+/// with the bool user_close_field.
 inline constexpr std::uint32_t msg_quit_requested = four_char_code("_QRQ");
+
+/// NewGUI: the bool field that makes a msg_quit_requested the user's request
+/// to close a window. Two senders set it to true, and no other does: a
+/// platform for the close event of the window system (the close button of its
+/// frame, its window menu, its shortcut), and Window for the close button of
+/// the frame NewGUI draws. A window with WindowFlag::not_closable ignores a
+/// request that has it; a msg_quit_requested without it is the program's own
+/// (a control, a menu item, a shortcut, Looper::post_message()) and counts
+/// whatever else it carries, "when" included.
+inline constexpr std::string_view user_close_field = "be:user_close";
 
 /// The answer a waiting sender gets when its message is destroyed without a
 /// reply (B_NO_REPLY).
@@ -81,7 +93,8 @@ inline constexpr std::uint32_t msg_about_requested = four_char_code("_ABR");
 
 // The events of the platform (module P1), sent to the target of a
 // PlatformWindow. Every one has the int64 "when", the time of the Clock in
-// microseconds. Positions are logical pixels in the content area.
+// microseconds. Positions are logical pixels in the content area. The close
+// event of the window system is msg_quit_requested with user_close_field.
 
 /// A mouse button went down (B_MOUSE_DOWN): "where" (Point), "buttons" (int32,
 /// the buttons now down: 1 primary, 2 secondary, 4 tertiary), "clicks" (int32,
