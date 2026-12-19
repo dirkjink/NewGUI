@@ -156,7 +156,7 @@ def read_api(build_dir, clang):
     return list(reader.decls.values()), headers
 
 
-# --- the rules of CONVENTION.md section 5 and ADR-134 --------------------------
+# --- the template's rules CODE-13 to CODE-21 and ADR-134 ----------------------
 
 
 def snake(name):

@@ -111,9 +111,9 @@ libhello/                       # package root: only build and project metadata
 
 **`private/` for true internals.** These headers go into a `PRIVATE` file set and are never installed. *Reason:* proprietary or platform-specific code must not leak out. A `PRIVATE` file set is not installed even when `install()` names it (tested).
 
-**File extensions:** `.hpp` for headers, `.cpp` for sources, `.cppm` for module interfaces, `.test.cpp` for unit tests and `.fuzz.cpp` for fuzz targets. File names are `lower_case` with `_` (CONVENTION.md, section 3). *Reason:* apart from the module extension, this is the P1204R0 convention. P1204R0 suggests `.mpp`, but CLion reads module information only from `.ixx`, `.cppm` and `.mxx` files ([CLion documentation](https://www.jetbrains.com/help/clion/support-for-c-20-modules.html)). CMake 4.4.5 lists `.cppm` in `CMAKE_CXX_SOURCE_FILE_EXTENSIONS`, so a `LANGUAGE` property is unnecessary; GCC 14 and Clang 18 build and test such a module (tested). The pattern `*.test.cpp` is unambiguous; `*-test.cpp` would also match `midterm-test.cpp`.
+**File extensions:** `.hpp` for headers, `.cpp` for sources, `.cppm` for module interfaces, `.test.cpp` for unit tests and `.fuzz.cpp` for fuzz targets. File names are `lower_case` with `_` ([CODE-4](https://dirkjink.github.io/cmake-canonical/spec/code/#code-4)). *Reason:* apart from the module extension, this is the P1204R0 convention. P1204R0 suggests `.mpp`, but CLion reads module information only from `.ixx`, `.cppm` and `.mxx` files ([CLion documentation](https://www.jetbrains.com/help/clion/support-for-c-20-modules.html)). CMake 4.4.5 lists `.cppm` in `CMAKE_CXX_SOURCE_FILE_EXTENSIONS`, so a `LANGUAGE` property is unnecessary; GCC 14 and Clang 18 build and test such a module (tested). The pattern `*.test.cpp` is unambiguous; `*-test.cpp` would also match `midterm-test.cpp`.
 
-**`#pragma once` in every header, no include guards.** P1204R0 leaves this open; the template requires `#pragma once` (CONVENTION.md, section 3). *Reason:* GCC, Clang and MSVC support it, and guard names cannot collide.
+**`#pragma once` in every header, no include guards.** P1204R0 leaves this open; the template requires `#pragma once` ([CODE-5](https://dirkjink.github.io/cmake-canonical/spec/code/#code-5)). *Reason:* GCC, Clang and MSVC support it, and guard names cannot collide.
 
 **`cmake/` contains only the package's own files,** such as the template for the package configuration. *Reason:* shared helpers would tie the packages to the workspace and violate the first principle.
 
@@ -143,7 +143,7 @@ libhello/libhello/
 
 **Subdirectories for sub-areas, includes with the full path.** `core/` gives `<libhello/core/text.hpp>` and the namespace `hello::core`. *Reason:* P1204R0 keeps subdirectories on installation. With the package root as `BASE_DIRS`, `text.hpp` ends up under `include/libhello/core/` (tested). When directory and namespace run in parallel, every include reveals where the file lives.
 
-**The namespace determines the directory, not the other way round.** Every namespace has exactly one place in the tree, but not every directory opens a namespace. The rules are in `CONVENTION.md`, section "Namespaces and directories":
+**The namespace determines the directory, not the other way round.** Every namespace has exactly one place in the tree, but not every directory opens a namespace. The rules are in `CONVENTION.md`, "Code" (the template's rules CODE-14 to CODE-19):
 
 1. The top-level namespace is the package name without `lib`: `hello`, for public and internal names.
 2. A nested namespace only for a public part of the API, one level deep, in the subdirectory of the same name: `hello::core` in `core/`.
@@ -394,7 +394,7 @@ if(LIBHELLO_BUILD_API_DOCS)
 endif()
 ```
 
-*Reason:* Doxygen is needed only for the docs site; the preset `docs` switches the option on. The file belongs to the package (principle 1). It reads the public headers, the generated ones included, and `docs/libhello.dox`, and fails on every undocumented element of the public API (CONVENTION.md, section 8).
+*Reason:* Doxygen is needed only for the docs site; the preset `docs` switches the option on. The file belongs to the package (principle 1). It reads the public headers, the generated ones included, and `docs/libhello.dox`, and fails on every undocumented element of the public API ([CODE-36](https://dirkjink.github.io/cmake-canonical/spec/code/#code-36)).
 
 ## Program package
 
@@ -478,7 +478,7 @@ endif()
 
 **Functional tests for programs call the program.** In the build tree through `$<TARGET_FILE:hello>`, built on its own through `find_program`, checked with `PASS_REGULAR_EXPRESSION`. *Reason:* the generator expression is also right in multi-config trees, where the program lies under `Debug/` or `Release/`. A fixed path such as `${CMAKE_BINARY_DIR}/hello` would break there.
 
-**Every test opens with a rationale block** (`What is tested:`, `Success criteria:`, `Why it matters:`), a test of a program in CMake as `#` comments above `add_test`. *Reason:* the test-evidence page of the docs site is generated from these blocks and a real test run; CI fails on a test without one (CONVENTION.md, section 9).
+**Every test opens with a rationale block** (`What is tested:`, `Success criteria:`, `Why it matters:`), a test of a program in CMake as `#` comments above `add_test`. *Reason:* the test-evidence page of the docs site is generated from these blocks and a real test run; CI fails on a test without one ([TEST-7](https://dirkjink.github.io/cmake-canonical/spec/testing/#test-7)).
 
 **Fuzz targets are registered through a second function of the package.** A fuzz target is a `*.fuzz.cpp` next to the code, like a unit test, and defines libFuzzer's entry point `LLVMFuzzerTestOneInput`.
 
@@ -486,7 +486,7 @@ endif()
 libhello_add_fuzz_target(libhello/core/text.fuzz.cpp)   # target libhello.core.text.fuzz
 ```
 
-*Reason:* the same source runs in two ways. In every static test run and with every compiler, it is linked with `fuzz/regression_main.cpp` and replays the empty input and its corpus `fuzz/corpus/<target>/` as the test `libhello.core.text.fuzz`. With `LIBHELLO_FUZZING` (preset `fuzz`, Clang only), it becomes a libFuzzer executable that the nightly Fuzz workflow runs with ASan and UBSan. The name is derived from the path, as for unit tests; the rules for the code are in CONVENTION.md, section 9.
+*Reason:* the same source runs in two ways. In every static test run and with every compiler, it is linked with `fuzz/regression_main.cpp` and replays the empty input and its corpus `fuzz/corpus/<target>/` as the test `libhello.core.text.fuzz`. With `LIBHELLO_FUZZING` (preset `fuzz`, Clang only), it becomes a libFuzzer executable that the nightly Fuzz workflow runs with ASan and UBSan. The name is derived from the path, as for unit tests; the rules for the code are in [TEST-8](https://dirkjink.github.io/cmake-canonical/spec/testing/#test-8).
 
 **CI additionally builds every package on its own and tests against the installation.** *Reason:* only this step uncovers includes of a neighboring package's private headers; in the workspace they compile (tested).
 

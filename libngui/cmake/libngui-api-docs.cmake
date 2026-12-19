@@ -7,7 +7,7 @@
 # in the build directory included (version.hpp), and the main page in
 # docs/libngui.dox. Every Doxygen warning fails the target, an undocumented
 # element of the public API included, so the reference stays complete
-# (CONVENTION.md, section 8). Included by the package's CMakeLists.txt with
+# (the template's rule CODE-36). Included by the package's CMakeLists.txt with
 # LIBNGUI_BUILD_API_DOCS.
 
 find_package(Doxygen 1.9.8 REQUIRED)
@@ -30,12 +30,12 @@ set(DOXYGEN_EXCLUDE_SYMBOLS "ngui::details" "details")
 set(DOXYGEN_EXTRACT_ALL NO)
 set(DOXYGEN_WARN_IF_UNDOCUMENTED YES)
 # A documented function without \param for each parameter, or without
-# \return for its value, is incomplete as well (CONVENTION.md, N1).
+# \return for its value, is incomplete as well (CODE-36).
 set(DOXYGEN_WARN_NO_PARAMDOC YES)
 set(DOXYGEN_WARN_AS_ERROR FAIL_ON_WARNINGS)
 set(DOXYGEN_QUIET YES)
-# The sources have no tabs since they are formatted (CONVENTION.md,
-# section 4); 4 is Doxygen's width for any that come back.
+# The sources have no tabs since they are formatted (the template's rule
+# CODE-12); 4 is Doxygen's width for any that come back.
 set(DOXYGEN_TAB_SIZE 4)
 # The export macros are noise in a signature: expanded to nothing.
 set(DOXYGEN_ENABLE_PREPROCESSING YES)

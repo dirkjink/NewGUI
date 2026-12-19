@@ -8,7 +8,7 @@ Reads the JUnit report of the test run (<build>/test-results.xml, written by
 the test preset "docs") - the authoritative record of what actually ran -
 and enriches each test with its rationale block: the "What is tested /
 Success criteria / Why it matters" comment run that opens the test
-(CONVENTION.md, section N6). Writes docs/tests/test-evidence.md, which the
+(the template's rule TEST-7). Writes docs/tests/test-evidence.md, which the
 Docs workflow feeds into the site.
 
 Where a test's rationale block lives:
@@ -44,7 +44,7 @@ Given/When/Then stage line. It also fails on a test source (*.test.cpp, a
 main() below a package's tests/ directory, a TEST() body, a fuzz target's
 entry point) without a block. A program below tests/ that a test only builds
 or runs as its input says so with a comment line "// Not a test: <the test>"
-and needs no block of its own (CONVENTION.md, section N6).
+and needs no block of its own (TEST-7).
 The Build workflow runs it on every pull request; the page generation
 applies the same checks.
 """
@@ -81,7 +81,7 @@ MAIN_RE = re.compile(r"^\s*int\s+main\s*\(")
 # (CONVENTION.md, section N6).
 FUZZ_RE = re.compile(r'^\s*(?:extern\s+"C"\s+int\s+(LLVMFuzzerTestOneInput)|([A-Z][A-Z0-9_]*_FUZZ_TARGET))\s*\(')
 # A program below tests/ whose main() is no test but the input of one, which
-# the comment names (CONVENTION.md, section N6).
+# the comment names (TEST-7).
 NOT_A_TEST_RE = re.compile(r"^\s*//\s*Not a test:\s*\S")
 ADD_TEST_RE = re.compile(r"^\s*add_test\(\s*NAME\s+([^\s$)]+)")
 # CTest names a GoogleTest test like GoogleTest does: "Suite.Name", with an
@@ -240,7 +240,7 @@ def extract_rationales():
     if problems:
         sys.exit(
             "error: tests whose rationale block is missing or breaks the shape of"
-            " CONVENTION.md, section N6 (the three labels, in order, then a bare `//`"
+            " the template's rule TEST-7 (the three labels, in order, then a bare `//`"
             " line before any stage line):\n  " + "\n  ".join(problems)
         )
     return by_name, by_source
@@ -329,7 +329,7 @@ def main() -> None:
         by_package[source.parent.as_posix()].append((name, status, seconds, rationale, source))
     if missing:
         sys.exit(
-            "error: tests without a rationale block (CONVENTION.md, section N6):\n  "
+            "error: tests without a rationale block (the template's rule TEST-7):\n  "
             + "\n  ".join(missing)
         )
 
@@ -345,8 +345,8 @@ def main() -> None:
     out.append(
         f"The run executed **{total}** ({totals['failures']} failed,"
         f" {totals['skipped']} skipped) in {totals['time']:.2f} s, with GCC on Linux"
-        " (preset `docs`). How the rationale blocks are structured is described in"
-        f" [`CONVENTION.md`, section N6]({REPO_URL}/blob/main/CONVENTION.md)."
+        " (preset `docs`). How the rationale blocks are written:"
+        " [TEST-7](https://dirkjink.github.io/cmake-canonical/spec/testing/#test-7)."
         f" The coverage of the same run: [coverage report]({SITE_URL}/coverage/)."
     )
     out.append("")

@@ -1,6 +1,6 @@
 # Project structure at a glance
 
-A CMake workspace of independent packages in the layout of [P1204R0](https://wg21.link/P1204R0) (Canonical Project Structure), taken from the template [cmake-canonical](https://github.com/dirkjink/cmake-canonical). This page is the short version. The binding rules are in the [conventions](../CONVENTION.md), section 8; the reasons behind the layout and the CMake rules are in the template's [CMake structure guide](https://github.com/dirkjink/cmake-canonical/blob/main/docs/cmake-project-structure-p1204r0-guide.md).
+A CMake workspace of independent packages in the layout of [P1204R0](https://wg21.link/P1204R0) (Canonical Project Structure), taken from the template [cmake-canonical](https://github.com/dirkjink/cmake-canonical). This page is the short version. The binding rules are the template's [specification](https://dirkjink.github.io/cmake-canonical/spec/) with NewGUI's deviations, summed up in the [conventions](../CONVENTION.md); the reasons behind the layout and the CMake rules are in the template's [CMake structure guide](https://github.com/dirkjink/cmake-canonical/blob/main/docs/cmake-project-structure-p1204r0-guide.md).
 
 ## Layout
 
@@ -65,7 +65,7 @@ NewGUI/
 | `shared` | shared libraries: exports, functional tests |
 | `shared-msvc` | the same as DLLs with MSVC |
 | `multi` | Debug and Release in one tree |
-| `tidy` | clang-tidy on every file, all backends of Linux, demo and benchmarks (CMake ≥ 3.30); in a pull request only on the files the change can affect ([CONVENTION](../CONVENTION.md), section 10) |
+| `tidy` | clang-tidy on every file, all backends of Linux, demo and benchmarks (CMake ≥ 3.30); in a pull request only on the files the change can affect ([QA-4](https://dirkjink.github.io/cmake-canonical/spec/quality/#qa-4)) |
 | `asan` | AddressSanitizer + UndefinedBehaviorSanitizer |
 | `skia`, `skia-msvc` | all backends, SDL3, AccessKit and the demo, warnings as errors |
 | `docs` | coverage with all backends, test evidence and API reference for the docs site |
