@@ -95,7 +95,7 @@ View::View(gfx::Rect frame, std::string_view name, ResizingMode resizing_mode,
       frame_(frame),
       resizing_mode_(resizing_mode),
       flags_(flags),
-      view_color_(gfx::Color{1, 1, 1, 1}) {}
+      view_color_(default_view_color) {}
 
 View::View(std::string_view name, ViewFlags flags)
     : View({0, 0, 0, 0}, name, follow_left_top,

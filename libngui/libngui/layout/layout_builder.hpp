@@ -36,9 +36,10 @@
 
 namespace ngui::layout::details {
 
-// Haiku's AdoptSystemColors() for a view with the default (white) color.
+// Haiku's AdoptSystemColors() for a view whose view color is
+// default_view_color: one that was made with it and one that was set to it.
 inline void adopt_panel_color(View* view) {
-  if (view->view_color() == gfx::Color{1, 1, 1, 1}) {
+  if (view->view_color() == default_view_color) {
     view->set_view_color(look::ColorRole::panel_background);
   }
 }
@@ -132,7 +133,7 @@ class Group : public Base<ParentBuilder> {
             std::make_unique<GroupLayout>(orientation, spacing)))) {}
   /// A group as the layout of \a view.
   /// \param view The view that gets the new layout as its own; not nullptr. A
-  /// view with the default white view color gets the panel color.
+  /// view whose view color is default_view_color (white) gets the panel color.
   /// \param orientation Orientation::horizontal for a row,
   /// Orientation::vertical for a column.
   /// \param spacing The space between the items, in logical pixels, or a
@@ -531,7 +532,7 @@ class Grid : public Base<ParentBuilder> {
             std::make_unique<GridLayout>(horizontal, vertical)))) {}
   /// A grid as the layout of \a view.
   /// \param view The view that gets the new layout as its own; not nullptr. A
-  /// view with the default white view color gets the panel color.
+  /// view whose view color is default_view_color (white) gets the panel color.
   /// \param horizontal The space between columns, in logical pixels, or a
   /// spacing constant; use_default_spacing for the look's item spacing.
   /// \param vertical The space between rows, in logical pixels, or a spacing
@@ -1427,7 +1428,7 @@ class Cards : public Base<ParentBuilder> {
             window->set_layout(std::make_unique<CardLayout>()))) {}
   /// Cards as the layout of \a view.
   /// \param view The view that gets the new layout as its own; not nullptr. A
-  /// view with the default white view color gets the panel color.
+  /// view whose view color is default_view_color (white) gets the panel color.
   explicit Cards(View* view) : layout_(nullptr) {
     details::adopt_panel_color(view);
     layout_ = dynamic_cast<CardLayout*>(

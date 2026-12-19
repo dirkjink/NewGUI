@@ -124,6 +124,12 @@ inline constexpr ResizingMode follow_all = {
     .horizontal = HorizontalFollow::left_right,
     .vertical = VerticalFollow::top_bottom};
 
+/// The view color a View is made with: opaque white, as in Haiku. The layout
+/// builders take a view of this color for one that was never given a color
+/// (they give it the panel color); View::has_default_colors() tells the two
+/// apart.
+inline constexpr gfx::Color default_view_color{1, 1, 1, 1};
+
 /// Where the mouse is relative to a view in mouse_moved() (Haiku's
 /// B_ENTERED_VIEW ...).
 enum class MouseTransit : std::uint8_t {
@@ -531,7 +537,7 @@ class LIBNGUI_EXPORT View : public Handler {
   [[nodiscard]] float string_width(std::string_view string) const;
 
   /// The background filled before draw(); std::nullopt for none
-  /// (B_TRANSPARENT_COLOR). White by default.
+  /// (B_TRANSPARENT_COLOR). default_view_color (white) by default.
   /// \param color The background color; std::nullopt for a transparent
   /// background. Replaces a UI color set before.
   void set_view_color(std::optional<gfx::Color> color);
