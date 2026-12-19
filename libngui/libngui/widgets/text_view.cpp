@@ -220,6 +220,32 @@ std::span<const std::byte> bytes(std::string_view text) {
 constexpr std::string_view text_run_array_type =
     "application/x-vnd.Be-text_run_array";
 
+// Puts \a text on \a clipboard in place of its content, with \a runs unless
+// nullptr. NewGUI: the runs flattened (Haiku: the text_run_array as it is in
+// memory).
+// \return Whether the clipboard took the text: false if its content cannot
+// be filled or the commit failed (the window system refused it).
+bool put_on_clipboard(Clipboard* clipboard, std::string_view text,
+                      const TextRunArray* runs) {
+  if (!clipboard->lock()) {
+    return false;
+  }
+
+  bool taken = false;
+  (void)clipboard->clear();
+  if (Message* clip = clipboard->data()) {
+    taken =
+        clip->add_data("text/plain", TypeCode::mime, bytes(text)).has_value();
+    if (taken && runs != nullptr) {
+      (void)clip->add_data(text_run_array_type, TypeCode::mime,
+                           TextView::flatten_run_array(*runs));
+    }
+    taken = taken && clipboard->commit().has_value();
+  }
+  clipboard->unlock();
+  return taken;
+}
+
 // Whether \a value is a Unicode scalar value: a code point that is no
 // surrogate, the only values UTF-8 text can hold.
 constexpr bool is_scalar_value(std::uint32_t value) {
@@ -306,10 +332,14 @@ class TextView::UndoBuffer {
   UndoBuffer(UndoBuffer&&) = delete;
   UndoBuffer& operator=(UndoBuffer&&) = delete;
 
+  // Undoes the step, or redoes it once it is undone. NewGUI: a step that
+  // could not be done stays to be done (the redo of a cut whose clipboard
+  // does not take the text).
   void undo(Clipboard* clipboard) {
-    redo_ ? redo_self(clipboard) : undo_self(clipboard);
-
-    redo_ = !redo_;
+    const bool done = redo_ ? redo_self(clipboard) : undo_self(clipboard);
+    if (done) {
+      redo_ = !redo_;
+    }
   }
 
   UndoState state(bool* is_redo) const {
@@ -321,13 +351,14 @@ class TextView::UndoBuffer {
   }
 
  protected:
-  virtual void undo_self(Clipboard* /* clipboard*/) {
+  virtual bool undo_self(Clipboard* /* clipboard*/) {
     select(start_, start_);
     insert_styled(start_, text_data_, run_array_);
     select(start_, start_);
+    return true;
   }
 
-  virtual void redo_self(Clipboard* /* clipboard*/) {}
+  virtual bool redo_self(Clipboard* /* clipboard*/) { return true; }
 
   // What a step replays with. NewGUI: undo and redo put back what was
   // there: at the offsets the step recorded, in a view that cannot be
@@ -387,22 +418,18 @@ class TextView::CutUndoBuffer : public TextView::UndoBuffer {
       : UndoBuffer(text_view, UndoState::cut) {}
 
  protected:
-  void redo_self(Clipboard* clipboard) override {
+  bool redo_self(Clipboard* clipboard) override {
+    // NewGUI: the clipboard first, and the text goes only once the
+    // clipboard has it, as in TextView::cut() (Haiku: the text first,
+    // whatever became of the copy)
+    const TextRunArray runs = text_view_->resolved_runs(run_array_);
+    if (!put_on_clipboard(clipboard, text_data_,
+                          run_array_.empty() ? nullptr : &runs)) {
+      return false;
+    }
     select(start_, start_);
     erase(start_, end_);
-    if (clipboard->lock()) {
-      (void)clipboard->clear();
-      if (Message* clip = clipboard->data()) {
-        (void)clip->add_data("text/plain", TypeCode::mime, bytes(text_data_));
-        if (!run_array_.empty()) {
-          (void)clip->add_data(
-              text_run_array_type, TypeCode::mime,
-              flatten_run_array(text_view_->resolved_runs(run_array_)));
-        }
-        (void)clipboard->commit();
-      }
-      clipboard->unlock();
-    }
+    return true;
   }
 };
 
@@ -415,14 +442,15 @@ class TextView::PasteUndoBuffer : public TextView::UndoBuffer {
         paste_run_array_(std::move(run_array)) {}
 
  protected:
-  void undo_self(Clipboard* /* clipboard*/) override {
+  bool undo_self(Clipboard* /* clipboard*/) override {
     select(start_, start_);
     erase(start_, start_ + static_cast<std::int32_t>(paste_text_.size()));
     insert_styled(start_, text_data_, run_array_);
     select(start_, end_);
+    return true;
   }
 
-  void redo_self(Clipboard* /* clipboard*/) override {
+  bool redo_self(Clipboard* /* clipboard*/) override {
     select(start_, start_);
     erase(start_, end_);
     insert(start_, paste_text_,
@@ -430,6 +458,7 @@ class TextView::PasteUndoBuffer : public TextView::UndoBuffer {
     const std::int32_t end =
         start_ + static_cast<std::int32_t>(paste_text_.size());
     select(end, end);
+    return true;
   }
 
  private:
@@ -454,7 +483,7 @@ class TextView::DropUndoBuffer : public TextView::UndoBuffer {
   }
 
  protected:
-  void undo_self(Clipboard* /* clipboard*/) override {
+  bool undo_self(Clipboard* /* clipboard*/) override {
     select(drop_location_, drop_location_);
     erase(drop_location_,
           drop_location_ + static_cast<std::int32_t>(drop_text_.size()));
@@ -463,9 +492,10 @@ class TextView::DropUndoBuffer : public TextView::UndoBuffer {
       insert_styled(start_, text_data_, run_array_);
     }
     select(start_, end_);
+    return true;
   }
 
-  void redo_self(Clipboard* /* clipboard*/) override {
+  bool redo_self(Clipboard* /* clipboard*/) override {
     if (internal_drop_) {
       select(start_, start_);
       erase(start_, end_);
@@ -475,6 +505,7 @@ class TextView::DropUndoBuffer : public TextView::UndoBuffer {
            drop_run_array_.has_value() ? &*drop_run_array_ : nullptr);
     select(drop_location_,
            drop_location_ + static_cast<std::int32_t>(drop_text_.size()));
+    return true;
   }
 
  private:
@@ -490,9 +521,10 @@ class TextView::ClearUndoBuffer : public TextView::UndoBuffer {
       : UndoBuffer(text_view, UndoState::clear) {}
 
  protected:
-  void redo_self(Clipboard* /* clipboard*/) override {
+  bool redo_self(Clipboard* /* clipboard*/) override {
     select(start_, start_);
     erase(start_, end_);
+    return true;
   }
 };
 
@@ -555,7 +587,7 @@ class TextView::TypingUndoBuffer : public TextView::UndoBuffer {
   }
 
  protected:
-  void undo_self(Clipboard* /* clipboard*/) override {
+  bool undo_self(Clipboard* /* clipboard*/) override {
     typed_text_ = text_view_->get_text(typed_start_, typed_end_ - typed_start_);
 
     select(typed_start_, typed_start_);
@@ -563,14 +595,16 @@ class TextView::TypingUndoBuffer : public TextView::UndoBuffer {
     insert(typed_start_, text_data_);
     select(start_, end_);
     undone_++;
+    return true;
   }
 
-  void redo_self(Clipboard* /* clipboard*/) override {
+  bool redo_self(Clipboard* /* clipboard*/) override {
     select(typed_start_, typed_start_);
     erase(typed_start_,
           typed_start_ + static_cast<std::int32_t>(text_data_.size()));
     insert(typed_start_, typed_text_);
     undone_--;
+    return true;
   }
 
  private:
@@ -1347,11 +1381,20 @@ void TextView::cut(Clipboard* clipboard) {
     return;
   }
 
+  // NewGUI: the selection goes only once the clipboard has it (Haiku erased
+  // it whatever became of the copy: the text was neither here nor there).
+  // copy() is a hook; TextView's tells in copy_failed_ whether the clipboard
+  // took the text.
+  copy_failed_ = false;
+  copy(clipboard);
+  if (copy_failed_) {
+    return;
+  }
+
   if (undo_) {
     undo_ = std::make_shared<CutUndoBuffer>(this);
   }
 
-  copy(clipboard);
   erase();
 }
 
@@ -1367,24 +1410,11 @@ void TextView::copy(Clipboard* clipboard) {
     return;
   }
 
-  if (clipboard->lock()) {
-    (void)clipboard->clear();
-
-    if (Message* clip = clipboard->data()) {
-      const std::string text = get_text(sel_start_, sel_end_ - sel_start_);
-      (void)clip->add_data("text/plain", TypeCode::mime, bytes(text));
-
-      // NewGUI: the runs flattened (Haiku: the text_run_array as it
-      // is in memory)
-      if (stylable_) {
-        (void)clip->add_data(
-            text_run_array_type, TypeCode::mime,
-            flatten_run_array(run_array(sel_start_, sel_end_)));
-      }
-      (void)clipboard->commit();
-    }
-    clipboard->unlock();
-  }
+  const std::string text = get_text(sel_start_, sel_end_ - sel_start_);
+  const TextRunArray runs =
+      stylable_ ? run_array(sel_start_, sel_end_) : TextRunArray{};
+  copy_failed_ =
+      !put_on_clipboard(clipboard, text, stylable_ ? &runs : nullptr);
 }
 
 bool TextView::accepts_drop(const Message* message) {

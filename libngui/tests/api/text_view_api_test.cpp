@@ -8,10 +8,13 @@
 // undo and redo, settings and the clipboard, as an application calls them.
 
 #include "support/bytes.hpp"
+#include "support/fake_platform.hpp"
 #include "support/fixed_text_system.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
 #include <libngui/clipboard.hpp>
+#include <libngui/clock.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/point.hpp>
@@ -21,25 +24,31 @@
 #include <libngui/layout/group_layout.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/platform/extension/platform.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/widgets/text_view.hpp>
 
 #include <gtest/gtest.h>
 
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <expected>
 #include <memory>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <utility>
 #include <vector>
 
 namespace {
 
 using namespace ngui;
+using namespace std::chrono_literals;
 
 // The fixed text system (7 pixels a byte, lines of 14) while it lives.
 class FixedText {
@@ -1511,6 +1520,79 @@ TEST(TextViewApiTest, CopyAndCutWithoutASelectionChangeNothing) {
   EXPECT_EQ(text, "cdef");
   EXPECT_EQ(state, widgets::UndoState::clear);
   EXPECT_EQ(view.text(), "abcdef");
+}
+
+// A platform whose window system refuses the clipboard.
+class RefusingPlatform : public test::FakePlatform {
+ public:
+  std::expected<void, Error> set_clipboard(
+      const platform::extension::ClipboardData& /*data*/) override {
+    return failure(ErrorCode::io_error, "the window system refused");
+  }
+  [[nodiscard]] std::expected<platform::extension::ClipboardData, Error>
+  clipboard() const override {
+    return platform::extension::ClipboardData{};
+  }
+};
+
+TEST(TextViewApiTest, ACutThatCannotReachTheClipboardKeepsTheText) {
+  // What is tested: On a platform whose window system refuses the
+  //   clipboard: "Hello world" whose "Hello " was clear()ed and undone (a
+  //   step to redo), then "world" selected and cut() to the system
+  //   clipboard. Then "Hello " cut to a clipboard of the test's own and
+  //   undone, and the cut redone with the system clipboard.
+  // Success criteria: The refused cut leaves "Hello world" with "world"
+  //   selected, and the recorded step is still the clear to redo. The cut
+  //   to the working clipboard is redone only where the clipboard takes it:
+  //   with the refusing one the text stays "Hello world" and the step stays
+  //   a cut to redo.
+  // Why it matters: cut() erased the selection although the commit had
+  //   failed: the text was neither in the view nor on the clipboard.
+  //
+  // Given
+  const FixedText fixed;
+  Application app("application/x-vnd.ngui-text-view-api-test");
+  app.set_pulse_rate(Clock::Time::zero());
+  ASSERT_TRUE(app.use_platform(std::make_unique<RefusingPlatform>()));
+  std::thread runner([&app] { (void)app.run(); });
+  const auto deadline = std::chrono::steady_clock::now() + 5s;
+  while (platform::extension::current() == nullptr &&
+         std::chrono::steady_clock::now() < deadline) {
+    std::this_thread::yield();
+  }
+  Clipboard working("text-view-api-refused-cut");
+  widgets::TextView view({0, 0, 200, 100}, "view", {0, 0, 200, 100});
+  view.set_text("Hello world");
+  view.select(0, 6);
+  view.clear();
+  view.undo(nullptr);
+  view.select(6, 11);
+
+  // When
+  view.cut(&Clipboard::system());
+  const std::string after_cut(view.text());
+  const auto selected = selection(view);
+  bool is_redo = false;
+  const widgets::UndoState state = view.undo_state(&is_redo);
+  view.select(0, 6);
+  view.cut(&working);
+  view.undo(&working);
+  view.undo(&Clipboard::system());
+  const std::string after_redo(view.text());
+  bool cut_is_redo = false;
+  const widgets::UndoState cut_state = view.undo_state(&cut_is_redo);
+
+  (void)app_messenger().send_message(msg_quit_requested);
+  runner.join();
+
+  // Then
+  EXPECT_EQ(after_cut, "Hello world");
+  EXPECT_EQ(selected, (std::pair{6, 11}));
+  EXPECT_EQ(state, widgets::UndoState::clear);
+  EXPECT_TRUE(is_redo);
+  EXPECT_EQ(after_redo, "Hello world");
+  EXPECT_EQ(cut_state, widgets::UndoState::cut);
+  EXPECT_TRUE(cut_is_redo);
 }
 
 // A text view whose delete_text() hook replaces the whole text once after

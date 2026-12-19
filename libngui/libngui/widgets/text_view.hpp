@@ -283,9 +283,13 @@ class LIBNGUI_EXPORT TextView : public View {
   /// the last line its end.
   void go_to_line(std::int32_t index);
 
-  /// Copies the selection to \a clipboard and deletes it. Without a
-  /// selection nothing happens: the clipboard keeps its content and the step
-  /// undo() would take back stays. (NewGUI: Haiku empties the clipboard.)
+  /// Copies the selection to \a clipboard (through copy()) and deletes it.
+  /// The selection is deleted only once the clipboard has it: if the
+  /// clipboard cannot be written (Clipboard::commit() fails), the text stays
+  /// and no step is recorded. Without a selection nothing happens: the
+  /// clipboard keeps its content and the step undo() would take back stays.
+  /// (NewGUI: Haiku deletes whatever became of the copy, and empties the
+  /// clipboard for no selection.)
   /// \param clipboard The clipboard; not nullptr, which is a programming error
   /// (ADR-138): asserted, and in a release build nothing happens. Nothing
   /// happens either if the view is not editable.
@@ -322,7 +326,8 @@ class LIBNGUI_EXPORT TextView : public View {
   /// redoing a paste leave it alone). May be nullptr unless the call redoes a
   /// cut (undo_state() gives UndoState::cut and a redo): there nullptr is a
   /// programming error (ADR-138), asserted, and in a release build nothing is
-  /// redone and the step stays to be redone.
+  /// redone and the step stays to be redone. It stays to be redone as well if
+  /// the clipboard cannot be written, as cut() keeps the text then.
   virtual void undo(Clipboard* clipboard);
   /// What undo() would undo; \a is_redo tells whether it would redo.
   /// \param is_redo Receives whether undo() would redo; may be nullptr.
@@ -969,6 +974,8 @@ class LIBNGUI_EXPORT TextView : public View {
   // (be_plain_font, be_bold_font, be_fixed_font)
   std::array<text::Font, 3> role_fonts_;
   bool stylable_ = false;
+  // copy() to cut(): the clipboard did not take the selection
+  bool copy_failed_ = false;
   std::unique_ptr<InlineInput> inline_;
   std::vector<std::pair<std::uint32_t, ModifierFlags>> installed_shortcuts_;
 };
