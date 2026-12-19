@@ -55,8 +55,9 @@ namespace ngui {
 ///   handler_at(), current_message() ...) are not checked; from another
 ///   thread they are a data race.
 /// - A looper left running when Application::run() ends is quit without
-///   being asked (quit(), not quit_requested()); in Haiku it ends with the
-///   team. The application waits for its thread, but not without a limit:
+///   being asked (quit(), not quit_requested()), and no filter sees that
+///   message, so that none can keep the looper running; in Haiku it ends with
+///   the team. The application waits for its thread, but not without a limit:
 ///   \ref ngui::Application::run "Application::run()" says what holds when
 ///   it returns.
 /// - The queue has no capacity limit and no priority.

@@ -220,10 +220,16 @@ void Looper::dispatch(std::unique_ptr<Message> message) {
   if (details::PlatformEventMark::take(*current_)) {
     remote::details::record_platform_event(*this, target(*current_), *current_);
   }
-  Handler* handler = filtered_target(current_.get(), target(*current_));
-  // a scripting message goes to the handler its specifiers name
-  if (handler != nullptr && current_->has_specifiers()) {
-    handler = resolve_specifier(handler, current_.get());
+  Handler* handler = target(*current_);
+  // NewGUI: the quit at the application's end asks nobody (ADR-004), so no
+  // filter sees it either: one that skips what it does not know would keep
+  // the looper running.
+  if (current_->what != details::quit_now || handler != this) {
+    handler = filtered_target(current_.get(), handler);
+    // a scripting message goes to the handler its specifiers name
+    if (handler != nullptr && current_->has_specifiers()) {
+      handler = resolve_specifier(handler, current_.get());
+    }
   }
   // A message for a handler that left the looper is dropped; its waiting
   // sender gets msg_no_reply.

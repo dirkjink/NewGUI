@@ -31,6 +31,7 @@
 #include <future>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <thread>
 #include <utility>
@@ -337,6 +338,43 @@ TEST(LooperTest, QuittingAllLoopersMayWaitWithoutLimit) {
   EXPECT_FALSE(messenger.is_valid());
   const std::scoped_lock guard(record->lock);
   EXPECT_TRUE(record->destroyed);
+}
+
+TEST(LooperTest, TheQuitOfTheApplicationsEndPassesNoFilter) {
+  // What is tested: A running looper with a common filter and a filter of
+  // its own that both skip every message they see: a marker sent, then
+  // details::quit_now (internal: what the end of Application::run() sends
+  // to every looper that still runs).
+  // Success criteria: The marker reaches no handler; the filters saw it,
+  // but not the quit, and the looper ends.
+  // Why it matters: At its end the application quits the loopers without
+  // asking them (ADR-004). A filter that swallows what it does not know,
+  // as one that blocks a window's input does, kept the looper running: the
+  // application waited ten seconds and returned with the thread alive.
+  //
+  // Given
+  auto record = std::make_shared<LooperRecord>();
+  auto seen = std::make_shared<std::vector<std::uint32_t>>();
+  const auto skip_all = [seen](Message* message, Handler**, MessageFilter*) {
+    seen->push_back(message->what);
+    return FilterResult::skip;
+  };
+  auto owned = std::make_unique<RecordingLooper>(record);
+  (void)owned->add_common_filter(
+      std::make_unique<MessageFilter>(std::nullopt, skip_all));
+  (void)owned->add_filter(
+      std::make_unique<MessageFilter>(std::nullopt, skip_all));
+  const Messenger looper = *Looper::run(std::move(owned));
+
+  // When
+  ASSERT_TRUE(looper.send_message(marker).has_value());
+  ASSERT_TRUE(looper.send_message(details::quit_now).has_value());
+  const bool ended = looper.wait_for_looper_quit(5s).has_value();
+
+  // Then
+  EXPECT_TRUE(ended);
+  EXPECT_EQ(*seen, std::vector<std::uint32_t>{marker});
+  EXPECT_TRUE(record->all_received().empty());
 }
 
 // An application that quits on the marker, without asking its windows.
