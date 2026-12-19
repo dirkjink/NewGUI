@@ -5,9 +5,10 @@
  */
 
 // The test driver of specification 20.4 over the headless platform: input
-// as the platform's messages to the windows (as SdlEvents.cpp makes them),
-// queries on the windows' threads (run_on_looper()), the idle state from
-// the loopers' ports (LooperPort::states() and activity()).
+// as the platform's messages to the windows (as the SDL platform's
+// translate() makes them), queries on the windows' threads
+// (run_on_looper()), the idle state from the loopers' ports
+// (LooperPort::states() and activity()).
 
 #include <libngui/test/driver.hpp>
 
@@ -842,8 +843,8 @@ platform::HeadlessWindow* Driver::key_window() const {
   return nullptr;
 }
 
-// A key down and up, as SdlEvents.cpp makes them: "key" 0 (no scan code),
-// the bytes and modifiers.
+// A key down and up, as the SDL platform's translate() makes them: "key" 0
+// (no scan code), the bytes and modifiers.
 std::expected<void, Error> Driver::send_key(const InputTarget& target,
                                             std::string_view bytes,
                                             ModifierFlags modifiers) {
@@ -881,7 +882,7 @@ std::expected<void, Error> Driver::send_event(const InputTarget& target,
   return target.window.send_message(event);
 }
 
-// A mouse message as SdlEvents.cpp makes it.
+// A mouse message as the SDL platform's translate() makes it.
 std::expected<void, Error> Driver::mouse(const InputTarget& target,
                                          std::uint32_t what, gfx::Point where,
                                          std::int32_t buttons,

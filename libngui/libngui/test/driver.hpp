@@ -44,13 +44,19 @@ class WindowRef;
 /// Clock::get_default() (rule T1: time moves only by Driver::advance()),
 /// English without a catalog. The text system stays the application's
 /// (FontTextSystem::create_bundled() gives the same metrics everywhere).
-/// Restores the defaults when it goes; one at a time.
+/// When it goes it sets the defaults, not the values that held before it; one
+/// at a time.
 class LIBNGUI_TESTKIT_EXPORT TestEnvironment {
  public:
-  /// Sets the clock, the language and Haiku's light colors
-  /// (ColorScheme::light).
+  /// Sets the clock, the language (English, and no catalog) and Haiku's light
+  /// colors (ColorScheme::light).
   TestEnvironment();
-  /// Restores the system clock and the user's languages.
+  /// Sets the defaults, whatever held before the environment was made: the
+  /// system clock, the user's languages, the system's color scheme
+  /// (ColorScheme::system) and the system's accent color
+  /// (AccentColor::system), which the constructor did not touch. A catalog,
+  /// color scheme or accent color that a test program set before it made the
+  /// environment is not brought back.
   ~TestEnvironment();
 
   TestEnvironment(const TestEnvironment&) = delete;
@@ -70,6 +76,14 @@ class LIBNGUI_TESTKIT_EXPORT TestEnvironment {
 /// A view found by a query (specification 20.4). The view lives on its window's
 /// thread, so every question runs there; a view that is gone since gives
 /// nothing (std::nullopt, false, empty). Copyable.
+///
+/// The view is recognized by its address: each question looks, on the window's
+/// thread, for a view at that address among the views of the window and
+/// answers for the one it finds. A reference therefore never reaches into a
+/// destroyed view; but once the view is destroyed and the window has got
+/// another view at the same address, the reference answers for that view and
+/// not with nothing. A test that rebuilds part of a window finds its views
+/// again instead of keeping the references.
 class LIBNGUI_TESTKIT_EXPORT ViewRef {
  public:
   /// Refers to nothing.
@@ -359,19 +373,23 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
   /// \return Nothing on success; the error of click() or of typing.
   [[nodiscard]] std::expected<void, Error> type(const ViewRef& view,
                                                 std::string_view text);
-  /// Types \a text into the active window, one key per character (UTF-8).
+  /// Types \a text, one key per character (UTF-8), into the active window;
+  /// if no window is active, into the first of windows() that is no popup.
+  /// Nothing tells which of the two it was: click() into a view first (as
+  /// type() with a view does) to choose the window.
   /// \param text The text to type, UTF-8.
-  /// \return Nothing on success; ErrorCode::not_found without an active window,
-  /// or the error of sending a key.
+  /// \return Nothing on success; ErrorCode::not_found if the application has
+  /// no window besides popups, or the error of sending a key.
   [[nodiscard]] std::expected<void, Error> type(std::string_view text);
-  /// Presses and releases a key of InterfaceDefs.h's keys (keys::tab,
-  /// keys::enter, an arrow, ...) or a character, with \a modifiers, in the
-  /// active window. A key that closes the window as it goes down (Escape in
-  /// an alert) is a success: its release goes nowhere, as on a window system.
+  /// Presses and releases a key of ngui::keys (keys::tab, keys::enter, an
+  /// arrow, ...) or a character, with \a modifiers, in the active window; if
+  /// no window is active, in the first of windows() that is no popup. A key
+  /// that closes the window as it goes down (Escape in an alert) is a
+  /// success: its release goes nowhere, as on a window system.
   /// \param key A key of keys (keys::tab, keys::enter ...) or a character.
   /// \param modifiers The modifier keys held down.
-  /// \return Nothing on success; ErrorCode::not_found without an active window,
-  /// or the error of sending the key.
+  /// \return Nothing on success; ErrorCode::not_found if the application has
+  /// no window besides popups, or the error of sending the key.
   [[nodiscard]] std::expected<void, Error> key(char key,
                                                ModifierFlags modifiers = {});
   /// Asks the view \a node of \a window's accessibility tree to do \a action,
