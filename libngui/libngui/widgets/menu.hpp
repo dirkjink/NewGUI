@@ -10,6 +10,7 @@
 /// \brief Menu: a list of menu items.
 
 #include <libngui/export.hpp>
+#include <libngui/gfx/insets.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/view.hpp>
@@ -461,24 +462,26 @@ class LIBNGUI_EXPORT Menu : public View {
 
   std::vector<std::unique_ptr<MenuItem>> items_;
   MenuItem* selected_ = nullptr;
+  // the frame of the popup while shown (W3b)
   View* popup_ = nullptr;
+  // shown without a superitem: show_menu() lends the menu, which its owner
+  // keeps owning, to the popup's frame, and hide_menu() takes it back from
+  // the frame without destroying it
   bool standalone_ = false;
   TrackingHook tracking_hook_;
-  // shown without a superitem, lent by its owner
-  // the frame of the popup while shown (W3b)
-  gfx::Rect superbounds_ = {0, 0, 0, 0};
   // the supermenu on the screen while shown
+  gfx::Rect superbounds_ = {0, 0, 0, 0};
   Menu* super_ = nullptr;
   MenuItem* superitem_ = nullptr;
-  gfx::Rect pad_{};
-  // left, top, right, bottom margins (not a rectangle)
+  // the margins around each item's content (set_item_margins())
+  gfx::Insets pad_{};
   float ascent_ = -1.0F;
   float descent_ = -1.0F;
   float font_height_ = -1.0F;
   MenuLayout layout_;
   float max_content_width_ = 0.0F;
-  gfx::Size preferred_ = {layout::size_unset, layout::size_unset};
   // Haiku's size (pixels - 1)
+  gfx::Size preferred_ = {layout::size_unset, layout::size_unset};
   ResizingMode last_resizing_mode_;
   bool resize_to_fit_ = true;
   bool use_cached_menu_layout_ = false;

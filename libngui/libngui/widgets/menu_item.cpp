@@ -31,6 +31,7 @@
 #include <libngui/compat/private/rect.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
+#include <libngui/gfx/insets.hpp>
 #include <libngui/gfx/paint.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
@@ -323,13 +324,13 @@ void MenuItem::draw_content(look::DrawContext& context) {
   float label_height = 0.0F;
   get_content_size(&label_width, &label_height);
 
-  const gfx::Rect& padding = super_->pad_;
+  const gfx::Insets& padding = super_->pad_;
   const float max_content_width = super_->max_content_width();
   // NewGUI: Haiku's Frame().width() is the pixel count - 1
   const float frame_width =
       max_content_width > 0
           ? max_content_width
-          : super_->frame().width() - 1 - padding.x0 - padding.x1;
+          : super_->frame().width() - 1 - padding.left - padding.right;
 
   const gfx::Color high = high_color(context);
   const text::TextSystem& text = context.text;
@@ -396,9 +397,9 @@ void MenuItem::highlight(bool /* highlight*/) { super_->invalidate(); }
 bool MenuItem::is_selected() const { return selected_; }
 
 gfx::Point MenuItem::content_location() const {
-  const gfx::Rect& padding = super_->pad_;
+  const gfx::Insets& padding = super_->pad_;
 
-  return {bounds_.x0 + padding.x0, bounds_.y0 + padding.y0};
+  return {bounds_.x0 + padding.left, bounds_.y0 + padding.top};
 }
 
 gfx::Color MenuItem::low_color(const look::DrawContext& context) const {

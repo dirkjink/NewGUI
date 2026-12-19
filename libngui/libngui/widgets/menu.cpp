@@ -789,22 +789,22 @@ Menu* Menu::supermenu() const { return super_; }
 MenuItem* Menu::superitem() const { return superitem_; }
 
 void Menu::set_item_margins(float left, float top, float right, float bottom) {
-  pad_ = {left, top, right, bottom};
+  pad_ = {.left = left, .top = top, .right = right, .bottom = bottom};
 }
 
 void Menu::get_item_margins(float* left, float* top, float* right,
                             float* bottom) const {
   if (left != nullptr) {
-    *left = pad_.x0;
+    *left = pad_.left;
   }
   if (top != nullptr) {
-    *top = pad_.y0;
+    *top = pad_.top;
   }
   if (right != nullptr) {
-    *right = pad_.x1;
+    *right = pad_.right;
   }
   if (bottom != nullptr) {
-    *bottom = pad_.y1;
+    *bottom = pad_.bottom;
   }
 }
 
@@ -915,9 +915,7 @@ void Menu::layout_invalidated(bool /* descendants*/) {
 
 void Menu::init_data() {
   // NewGUI: the look's margins (18.16; Haiku's by default)
-  const look::Insets margins =
-      look().menu_item_margins(text::TextSystem::get_default());
-  pad_ = {margins.left, margins.top, margins.right, margins.bottom};
+  pad_ = look().menu_item_margins(text::TextSystem::get_default());
 
   last_resizing_mode_ = resizing_mode();
 
@@ -1090,7 +1088,7 @@ void Menu::compute_layout(std::int32_t index, bool best_fit, bool move_items,
   gfx::Size size{};
   if (resizing_mode().horizontal == HorizontalFollow::left_right) {
     if (dynamic_cast<details::MenuFieldBar*>(this) != nullptr) {
-      size.w = bounds().width() - 1 - pad_.x1;
+      size.w = bounds().width() - 1 - pad_.right;
     } else if (parent() != nullptr) {
       size.w = parent()->frame().width() - 1;
     } else if (window() != nullptr) {
@@ -1157,13 +1155,13 @@ void Menu::compute_column_layout(std::int32_t index, bool /* best_fit*/,
 
     item->bounds_.x0 = 0.0F;
     item->bounds_.y0 = frame.y1 + 1.0F;
-    item->bounds_.y1 = item->bounds_.y0 + height + pad_.y0 + pad_.y1;
+    item->bounds_.y1 = item->bounds_.y0 + height + pad_.top + pad_.bottom;
 
     if (item->submenu_ != nullptr) {
       submenu = true;
     }
 
-    frame.x1 = std::max(frame.x1, width + pad_.x0 + pad_.x1);
+    frame.x1 = std::max(frame.x1, width + pad_.left + pad_.right);
     frame.y1 = item->bounds_.y1;
   }
 
@@ -1198,7 +1196,7 @@ void Menu::compute_row_layout(std::int32_t /* index*/, bool best_fit,
   const text::FontHeight fh = ngui::details::ViewText::height(
       own_font(), text::TextSystem::get_default());
   frame = {0.0F, 0.0F, 0.0F,
-           std::ceil(fh.ascent + fh.descent + pad_.y0 + pad_.y1)};
+           std::ceil(fh.ascent + fh.descent + pad_.top + pad_.bottom)};
 
   for (std::int32_t i = 0; i < count_items(); i++) {
     MenuItem* item = item_at(i);
@@ -1209,10 +1207,10 @@ void Menu::compute_row_layout(std::int32_t /* index*/, bool best_fit,
 
     item->bounds_.x0 = frame.x1;
     item->bounds_.y0 = 0.0F;
-    item->bounds_.x1 = item->bounds_.x0 + width + pad_.x0 + pad_.x1;
+    item->bounds_.x1 = item->bounds_.x0 + width + pad_.left + pad_.right;
 
     frame.x1 = item->bounds_.x1 + 1.0F;
-    frame.y1 = std::max(frame.y1, height + pad_.y0 + pad_.y1);
+    frame.y1 = std::max(frame.y1, height + pad_.top + pad_.bottom);
   }
 
   if (move_items) {
@@ -1348,7 +1346,7 @@ gfx::Rect Menu::calc_frame(gfx::Point where, bool* scroll_on) {
   if (in_menu_field) {
     const text::TextSystem& text = text::TextSystem::get_default();
     const float wider =
-        pad_.x0 - look().look::ControlLook::menu_item_margins(text).left;
+        pad_.left - look().look::ControlLook::menu_item_margins(text).left;
     frame.offset_by(-8.0F - wider, 0.0F);
   }
 
@@ -1421,8 +1419,8 @@ bool Menu::show_menu(bool select_first_item, Window* window) {
     // room for "<empty>"
     const float width = ngui::details::ViewText::width(
         own_font(), text::TextSystem::get_default(), "<empty>");
-    resize_to(std::ceil(width + pad_.x0 + pad_.x1) + 1,
-              font_height_ + pad_.y0 + pad_.y1 + 1);
+    resize_to(std::ceil(width + pad_.left + pad_.right) + 1,
+              font_height_ + pad_.top + pad_.bottom + 1);
   }
 
   bool scroll = false;
