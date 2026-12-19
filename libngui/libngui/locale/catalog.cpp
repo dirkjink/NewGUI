@@ -18,6 +18,7 @@
 #include <libngui/error.hpp>
 #include <libngui/locale/private/plural_forms.hpp>
 #include <libngui/private/byte_view.hpp>
+#include <libngui/private/read_file.hpp>
 
 #include <algorithm>
 #include <array>
@@ -25,11 +26,9 @@
 #include <cstdint>
 #include <expected>
 #include <filesystem>
-#include <fstream>
-#include <ios>
-#include <iterator>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -246,13 +245,13 @@ std::expected<std::shared_ptr<const Catalog>, Error> Catalog::from_data(
 
 std::expected<std::shared_ptr<const Catalog>, Error> Catalog::load(
     const std::filesystem::path& path) {
-  std::ifstream file(path, std::ios::binary);
-  if (!file) {
+  // read_file(): a file that opens but cannot be read (a directory) is an
+  // error here, not an exception of the file buffer
+  const std::optional<std::vector<char>> bytes = ngui::details::read_file(path);
+  if (!bytes.has_value()) {
     return failure(ErrorCode::io_error, "the catalog cannot be read");
   }
-  const std::vector<char> bytes((std::istreambuf_iterator<char>(file)),
-                                std::istreambuf_iterator<char>());
-  return from_data(std::as_bytes(std::span(bytes)));
+  return from_data(std::as_bytes(std::span(*bytes)));
 }
 
 std::shared_ptr<const Catalog> Catalog::pseudo() {

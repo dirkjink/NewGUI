@@ -266,11 +266,16 @@ TEST(CatalogTest, PluralFormulasKnowEveryOperator) {
 TEST(CatalogTest, BrokenFilesAreRejected) {
   // What is tested: from_data() of bytes too short, of a wrong magic
   // number, of revision 2, with a table beyond the end, with a string
-  // beyond the end; Load() of a file that is not there.
+  // beyond the end; load() of a file that is not there and of a
+  // directory.
   // Success criteria: bad_data for each broken file, io_error for the
-  // missing one; nothing is read outside the bytes (AddressSanitizer).
+  // missing one and for the directory; nothing is read outside the bytes
+  // (AddressSanitizer).
   // Why it matters: Catalogs are files on disk that may be damaged
-  // (and the reader has a fuzz target).
+  // (and the reader has a fuzz target). A directory opens for reading on
+  // Linux, and the read error left load() as an exception of the file
+  // buffer (finding 8 of the defect analysis of 2026-12-19, systemic
+  // pattern 3).
   //
   // Given
   const std::vector<std::byte> valid = mo_file({{"Open", "Öffnen"}});
@@ -294,6 +299,10 @@ TEST(CatalogTest, BrokenFilesAreRejected) {
   const auto missing = locale::Catalog::load("/nonexistent/catalog.mo");
   ASSERT_FALSE(missing.has_value());
   EXPECT_EQ(missing.error().code, ErrorCode::io_error);
+  const auto directory =
+      locale::Catalog::load(std::filesystem::temp_directory_path());
+  ASSERT_FALSE(directory.has_value());
+  EXPECT_EQ(directory.error().code, ErrorCode::io_error);
 }
 
 // The little-endian word at \a at of \a file.

@@ -16,6 +16,7 @@
 #include <libngui/interface_defs.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
+#include <libngui/private/read_file.hpp>
 #include <libngui/private/utf8_path.hpp>
 #include <libngui/private/window_list.hpp>
 #include <libngui/remote/private/local_socket.hpp>
@@ -30,9 +31,6 @@
 #include <cstdio>
 #include <expected>
 #include <filesystem>
-#include <fstream>
-#include <ios>
-#include <iterator>
 #include <limits>
 #include <memory>
 #include <mutex>
@@ -147,9 +145,17 @@ void write(Recorder& recorder, const RecordedEvent& event) {
 }
 
 // A file only the user may read (it may hold what they typed): created with
-// mode 0600 on POSIX; on Windows the user's profile keeps others out.
-std::FILE* open_private(const std::filesystem::path& path) {
+// mode 0600 on POSIX; on Windows the user's profile keeps others out. With
+// \a create_new the file must not exist yet (POSIX: nor a symbolic link of
+// its name); else an existing file is emptied and written.
+std::FILE* open_private(const std::filesystem::path& path, bool create_new) {
 #ifdef _WIN32
+  if (create_new) {
+    std::error_code error;
+    if (std::filesystem::exists(std::filesystem::symlink_status(path, error))) {
+      return nullptr;
+    }
+  }
   std::FILE* file = nullptr;
   if (_wfopen_s(&file, path.c_str(), L"wb") != 0) {
     return nullptr;
@@ -158,8 +164,9 @@ std::FILE* open_private(const std::filesystem::path& path) {
 #else
   // POSIX's open() is variadic: only it takes the mode of a new file
   // NOLINTBEGIN(cppcoreguidelines-pro-type-vararg)
-  const int fd =
-      open(path.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
+  const int fd = open(
+      path.c_str(),
+      O_WRONLY | O_CREAT | O_CLOEXEC | (create_new ? O_EXCL : O_TRUNC), 0600);
   // NOLINTEND(cppcoreguidelines-pro-type-vararg)
   if (fd < 0) {
     return nullptr;
@@ -233,7 +240,7 @@ std::expected<void, Error> start_recorder(const std::filesystem::path& path,
   }
   auto recorder = std::make_shared<Recorder>();
   recorder->path = ngui::details::utf8_from_path(path);
-  recorder->file = open_private(path);
+  recorder->file = open_private(path, false);
   if (recorder->file == nullptr) {
     const int error = errno;
     return failure(
@@ -468,18 +475,12 @@ std::expected<Recording, Error> Recording::read(
 
 std::expected<Recording, Error> Recording::load(
     const std::filesystem::path& path) {
-  std::ifstream file(path, std::ios::binary);
-  if (!file) {
+  const std::optional<std::vector<char>> chars = ngui::details::read_file(path);
+  if (!chars.has_value()) {
     return failure(ErrorCode::io_error,
                    "cannot read " + ngui::details::utf8_from_path(path));
   }
-  std::vector<char> chars((std::istreambuf_iterator<char>(file)),
-                          std::istreambuf_iterator<char>());
-  if (file.bad()) {
-    return failure(ErrorCode::io_error,
-                   "cannot read " + ngui::details::utf8_from_path(path));
-  }
-  return read(std::as_bytes(std::span(chars)));
+  return read(std::as_bytes(std::span(*chars)));
 }
 
 std::expected<std::vector<std::byte>, Error> Recording::write() const {
@@ -509,9 +510,17 @@ std::expected<void, Error> Recording::save(
   // save that fails leaves the old file as it was. Private, as the
   // recorder's file: what the user typed is in it, and the rename would
   // otherwise make a recording others may read out of one they may not.
+  // The file beside it is a new one of its own: a name left there (of an
+  // earlier save, or another name of \a path itself) goes first, and the
+  // file is made only if none has the name by then. Opened as it was, it
+  // would be emptied and written through that name, the old file gone
+  // before this save has succeeded (finding 6 of the defect analysis of
+  // 2026-12-19).
   std::filesystem::path partial = path;
   partial += ".part";
-  std::FILE* file = details::open_private(partial);
+  std::error_code stale;
+  std::filesystem::remove(partial, stale);
+  std::FILE* file = details::open_private(partial, true);
   bool written = file != nullptr && std::fwrite(bytes->data(), 1, bytes->size(),
                                                 file) == bytes->size();
   // a C stream: closed where it ends
@@ -524,8 +533,11 @@ std::expected<void, Error> Recording::save(
     std::filesystem::rename(partial, path, error);
   }
   if (!written || error) {
+    // only a file this save made: one it could not make is not its own
     std::error_code ignored;
-    std::filesystem::remove(partial, ignored);
+    if (file != nullptr) {
+      std::filesystem::remove(partial, ignored);
+    }
     return failure(ErrorCode::io_error,
                    "cannot write " + ngui::details::utf8_from_path(path));
   }

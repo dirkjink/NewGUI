@@ -21,6 +21,7 @@
 #include <libngui/gfx/size.hpp>
 #include <libngui/mime_type.hpp>
 #include <libngui/private/environment.hpp>
+#include <libngui/private/read_file.hpp>
 #include <libngui/private/utf8_path.hpp>
 
 #include <array>
@@ -29,9 +30,6 @@
 #include <cstdint>
 #include <expected>
 #include <filesystem>
-#include <fstream>
-#include <ios>
-#include <iterator>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -83,11 +81,10 @@ std::optional<std::filesystem::path>& icon_directory() {
   static std::optional<std::filesystem::path> value;
   return value;
 }
-std::map<std::filesystem::path,
-         std::unique_ptr<const std::vector<std::uint8_t>>>&
+std::map<std::filesystem::path, std::unique_ptr<const std::vector<char>>>&
 read_icons() {
   static std::map<std::filesystem::path,
-                  std::unique_ptr<const std::vector<std::uint8_t>>>
+                  std::unique_ptr<const std::vector<char>>>
       value;
   return value;
 }
@@ -142,13 +139,14 @@ std::span<const std::byte> read_icon(std::string_view name) {
   if (error || size == 0 || size > largest_icon_file) {
     return {};
   }
-  std::ifstream stream(path, std::ios::binary);
-  auto data = std::make_unique<std::vector<std::uint8_t>>(
-      (std::istreambuf_iterator<char>(stream)),
-      std::istreambuf_iterator<char>());
-  if (!stream.good() && !stream.eof()) {
+  // read_file(): a read error is no icon, not an exception of the file
+  // buffer; the limit holds for a file that grew since its size was asked
+  std::optional<std::vector<char>> bytes = ngui::details::read_file(
+      path, static_cast<std::size_t>(largest_icon_file));
+  if (!bytes.has_value()) {
     return {};
   }
+  auto data = std::make_unique<const std::vector<char>>(std::move(*bytes));
   const std::span<const std::byte> read = std::as_bytes(std::span(*data));
   read_icons().emplace(path, std::move(data));
   return read;
