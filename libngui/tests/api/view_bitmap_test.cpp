@@ -24,6 +24,7 @@
 
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -183,6 +184,46 @@ TEST(ViewBitmapTest, ViewsTellAndAdoptTheirColors) {
   EXPECT_EQ(adopting.view_color(), red);
   EXPECT_FALSE(adopting.has_system_colors());
   EXPECT_EQ(fresh.left_top(), (gfx::Point{5, 7}));
+}
+
+TEST(ViewBitmapTest, ABackgroundWithoutAUiColorHasNoTint) {
+  // What is tested: view_color_role() with a tint output for a new view, for
+  // a view whose tinted UI color was replaced by a fixed color, and for one
+  // whose tinted UI color was replaced by a transparent background.
+  // Success criteria: Each reports no UI color and writes look::no_tint over
+  // the caller's value, not the tint of the UI color set before.
+  // Why it matters: The output is documented as the tint of the UI color; a
+  // caller that passes result and tint on (adopt_view_colors() does) must not
+  // get the tint of a color the view no longer has.
+  //
+  // Given
+  const View fresh({0, 0, 10, 10}, "fresh", follow_left_top, ViewFlags());
+  View fixed({0, 0, 10, 10}, "fixed", follow_left_top, ViewFlags());
+  View transparent({0, 0, 10, 10}, "transparent", follow_left_top, ViewFlags());
+  const gfx::Color red = {1, 0, 0, 1};
+  const float stale = 0.25F;
+  float fresh_tint = stale;
+  float fixed_tint = stale;
+  float transparent_tint = stale;
+  fixed.set_view_color(look::ColorRole::panel_background, look::darken1_tint);
+  transparent.set_view_color(look::ColorRole::panel_background,
+                             look::darken2_tint);
+
+  // When
+  fixed.set_view_color(red);
+  transparent.set_view_color(std::nullopt);
+  const auto fresh_role = fresh.view_color_role(&fresh_tint);
+  const auto fixed_role = fixed.view_color_role(&fixed_tint);
+  const auto transparent_role = transparent.view_color_role(&transparent_tint);
+
+  // Then
+  EXPECT_FALSE(fresh_role.has_value());
+  EXPECT_EQ(fresh_tint, look::no_tint);
+  EXPECT_FALSE(fixed_role.has_value());
+  EXPECT_EQ(fixed_tint, look::no_tint);
+  EXPECT_EQ(fixed.view_color(), red);
+  EXPECT_FALSE(transparent_role.has_value());
+  EXPECT_EQ(transparent_tint, look::no_tint);
 }
 
 }  // namespace

@@ -899,6 +899,9 @@ void View::set_view_color(std::optional<gfx::Color> color) {
   }
   view_color_ = color;
   view_ui_color_.reset();
+  // The tint belongs to the UI color: without one, view_color_role() reports
+  // no tint instead of the one of a UI color set earlier.
+  view_ui_tint_ = look::no_tint;
   colors_set_ = true;
 }
 

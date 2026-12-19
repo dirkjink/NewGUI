@@ -548,7 +548,8 @@ class LIBNGUI_EXPORT View : public Handler {
   void set_view_color(look::ColorRole which, float tint = look::no_tint);
   /// The UI color of the background and its tint, std::nullopt if it is none
   /// (set_view_color()).
-  /// \param tint Receives the tint of the UI color; may be nullptr.
+  /// \param tint Receives the tint of the UI color, look::no_tint when the
+  /// result is std::nullopt; may be nullptr.
   /// \return The color role of the background; std::nullopt if the
   /// background is a fixed color or transparent.
   [[nodiscard]] std::optional<look::ColorRole> view_color_role(
