@@ -90,6 +90,42 @@ TEST(TextLayoutTest, LinesWrapAsInHaikusTextView) {
   EXPECT_EQ(breaks.height(), 56);
 }
 
+TEST(TextLayoutTest, AGraphemeWiderThanTheLineKeepsItsFontsHeight) {
+  // What is tested: "abc" (7 px per byte, ascent 9, descent 3, leading 1)
+  // wrapped at a width of 5, which is narrower than one character; then
+  // "ab" with a taller bold "b" at the same width.
+  // Success criteria: Each character stands alone on its line, and each
+  // line has the metrics of its font: ascent 9 and descent 4, 14 pixels to
+  // the next line, 42 in all; the bold line has the ascent 15.
+  // Why it matters: A view narrower than a glyph (a column dragged shut)
+  // got lines without height: one pixel apart, their text drawn over each
+  // other.
+  //
+  // Given
+  const TallBold text;
+  const std::vector<text::TextStyleRun> styles = {
+      {.start = 0, .font = text.role_font(text::FontRole::plain)},
+      {.start = 1, .font = text.role_font(text::FontRole::bold)}};
+
+  // When
+  const text::TextLayout narrow(text, "abc", text::FontRole::plain,
+                                {.width = 5});
+  const text::TextLayout styled(text, "ab", styles, {.width = 5});
+
+  // Then
+  EXPECT_EQ(lines(narrow), (Ranges{{0, 1}, {1, 2}, {2, 3}}));
+  for (std::int32_t i = 0; i < narrow.count_lines(); i++) {
+    EXPECT_EQ(narrow.line_at(i).ascent, 9) << "line " << i;
+    EXPECT_EQ(narrow.line_at(i).descent, 4) << "line " << i;
+    EXPECT_EQ(narrow.line_at(i).top, 14.0F * static_cast<float>(i))
+        << "line " << i;
+  }
+  EXPECT_EQ(narrow.height(), 42);
+  EXPECT_EQ(lines(styled), (Ranges{{0, 1}, {1, 2}}));
+  EXPECT_EQ(styled.line_at(0).ascent, 9);
+  EXPECT_EQ(styled.line_at(1).ascent, 15);
+}
+
 TEST(TextLayoutTest, PointsAndOffsetsAsInHaikusTextView) {
   // What is tested: point_at() and offset_at() of "Hello world foo" wrapped
   // at 50, and of "ab\n" (no wrapping).

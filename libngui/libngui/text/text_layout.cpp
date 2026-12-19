@@ -755,6 +755,13 @@ std::size_t TextLayout::break_inside_word(const TextSystem& system,
       offset = next_boundary(offset, TextBoundary::grapheme)) {
     str_width = measure(system, current, offset, str_width, nullptr, nullptr);
     if (str_width >= max_width) {
+      if (current == from_offset) {
+        // NewGUI: not even the first grapheme fits. layout() puts it on
+        // the line alone, so the line has the metrics of its fonts; left
+        // at 0, such lines stood one pixel apart, their text drawn over
+        // each other.
+        metrics(system, current, offset, line_ascent, line_descent);
+      }
       offset = current;
       break;
     }
