@@ -551,7 +551,8 @@ class LIBNGUI_EXPORT View : public Handler {
   /// \param tint Receives the tint of the UI color; may be nullptr.
   /// \return The color role of the background; std::nullopt if the
   /// background is a fixed color or transparent.
-  std::optional<look::ColorRole> view_color_role(float* tint = nullptr) const;
+  [[nodiscard]] std::optional<look::ColorRole> view_color_role(
+      float* tint = nullptr) const;
   /// Haiku's AdoptViewColors(): the background of \a view, its UI color if it
   /// has one. Nothing for nullptr. \a view is read during the call, so both
   /// views belong to the calling thread: two views in windows are in the same
