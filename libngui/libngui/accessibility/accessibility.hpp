@@ -5,6 +5,22 @@
  */
 #pragma once
 
+/// \file
+/// \brief Accessibility (toolkit scope 11.3): what assistive technology such
+/// as a screen reader learns of a window.
+///
+/// Each view says what it is (View::get_accessible_info()): a role, a name, a
+/// value, its states and the actions it takes; the window makes a tree of them
+/// (Window::get_accessible_tree(), test::WindowRef::accessible_tree()). Views
+/// whose role is none (layout containers, the text view inside a text
+/// control) are left out, their children are not. A platform passes the
+/// tree to the system's accessibility interface and the actions back to the
+/// window as accessible_action, which the view does
+/// (View::perform_accessible_action()) on the window's thread.
+///
+/// Haiku has no accessibility; the roles and actions follow AccessKit's, which
+/// maps them to AT-SPI, UI Automation and NSAccessibility.
+
 #include <libngui/export.hpp>
 #include <libngui/flags.hpp>
 #include <libngui/gfx/rect.hpp>
@@ -15,21 +31,6 @@
 #include <string>
 #include <string_view>
 #include <vector>
-
-/// \file
-/// Accessibility (toolkit scope 11.3): what assistive technology such as a
-/// screen reader learns of a window. Each view says what it is
-/// (View::get_accessible_info()): a role, a name, a value, its states and the
-/// actions it takes; the window makes a tree of them
-/// (Window::get_accessible_tree(), test::WindowRef::AccessibleTree()). Views
-/// whose role is none (layout containers, the text view inside a text
-/// control) are left out, their children are not. A platform passes the
-/// tree to the system's accessibility interface and the actions back to the
-/// window as accessible_action, which the view does
-/// (View::perform_accessible_action()) on the window's thread.
-///
-/// Haiku has no accessibility; the roles and actions follow AccessKit's, which
-/// maps them to AT-SPI, UI Automation and NSAccessibility.
 
 namespace ngui::accessibility {
 
@@ -184,7 +185,7 @@ struct AccessibleInfo {
   std::optional<double> numeric_value;
   std::optional<double> minimum;  ///< The smallest number.
   std::optional<double> maximum;  ///< The largest number.
-  std::optional<double> step;     ///< What increment() adds.
+  std::optional<double> step;     ///< What AccessibleAction::increment adds.
   AccessibleStates states;        ///< Its states.
   AccessibleActions actions;      ///< What it can be asked to do.
   /// Its depth in an outline, from 1; std::nullopt if it is in none (NewGUI: 0
@@ -222,8 +223,9 @@ struct AccessibleInfo {
 
 /// A part of a view that is no view of its own, for assistive technology: a
 /// list item, a tab, a menu item, a row of a table and its cells
-/// (View::get_accessible_items()). An item with the state Focused takes the
-/// focus while its view has it (a table's focus row).
+/// (View::get_accessible_items()). An item with the state
+/// AccessibleState::focused takes the focus while its view has it (a table's
+/// focus row).
 struct AccessibleItem {
   AccessibleInfo info;  ///< What it is.
   gfx::Rect frame{};    ///< Where it is, in its view's coordinates.
