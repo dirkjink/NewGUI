@@ -904,7 +904,15 @@ std::expected<void, Error> SvgExportBackend::write(
   Writer writer(text_ != nullptr ? *text_ : text::TextSystem::get_default(),
                 options);
   writer.write_list(list, 0);
-  out << writer.document(bounds);
+  const std::string document = writer.document(bounds);
+  // The stream is the caller's and may throw for a failure (exceptions());
+  // that is the io_error of write() like any other. What a stream buffer of
+  // the caller throws is not known: all of it.
+  try {
+    out << document;
+  } catch (...) {
+    return failure(ErrorCode::io_error, "the SVG could not be written");
+  }
   if (!out) {
     return failure(ErrorCode::io_error, "the SVG could not be written");
   }

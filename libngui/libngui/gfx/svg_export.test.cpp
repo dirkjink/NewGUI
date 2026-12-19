@@ -34,11 +34,14 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <expected>
 #include <ios>
 #include <limits>
 #include <optional>
+#include <ostream>
 #include <span>
 #include <sstream>
+#include <streambuf>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -410,6 +413,38 @@ TEST(SvgExportTest, BadArgumentsAndAFailingStreamAreErrors) {
   expected.bezier_paths = true;
   expected.concave_polygons = true;
   EXPECT_EQ(backend.capabilities(), expected);
+}
+
+// A stream buffer that fails every write.
+class FailingBuffer : public std::streambuf {
+ protected:
+  int_type overflow(int_type /* c*/) override { return traits_type::eof(); }
+};
+
+TEST(SvgExportTest, AStreamThatThrowsIsAnErrorOfWrite) {
+  // What is tested: write() to a stream that fails and throws for it
+  // (exceptions() with badbit and failbit).
+  // Success criteria: write() gives io_error and throws nothing.
+  // Why it matters: The API reports errors as values (the PDF document
+  // does the same for its stream); the stream's exception left write()
+  // before its check and would end a looper thread, which catches nothing.
+  //
+  // Given
+  Canvas canvas({0, 0, 10, 10});
+  canvas.fill_rect({0, 0, 10, 10}, {.color = {0, 0, 0, 1}});
+  const DisplayListRef list = canvas.finish();
+  SvgExportBackend backend;
+  FailingBuffer failing;
+  std::ostream throwing(&failing);
+  throwing.exceptions(std::ios::badbit | std::ios::failbit);
+  std::expected<void, Error> written = {};
+
+  // When
+  EXPECT_NO_THROW(written = backend.write(*list, list->bounds(), throwing, {}));
+
+  // Then
+  ASSERT_FALSE(written.has_value());
+  EXPECT_EQ(written.error().code, ErrorCode::io_error);
 }
 
 TEST(SvgExportTest, EmbeddedImagesArePngs) {
