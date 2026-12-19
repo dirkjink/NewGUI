@@ -521,8 +521,9 @@ double scaled(std::uint64_t mantissa, int exponent) {
 }  // namespace
 
 std::expected<double, Error> NumberFormat::parse(std::string_view text) const {
-  // By hand: libc++ before LLVM 20 has no from_chars() for floating point,
-  // and strtod() follows the C library's locale, not this one.
+  // Workaround (libc++ before LLVM 20, Xcode's): parsed by hand; it has no
+  // from_chars() for floating point, and strtod() follows the C library's
+  // locale, not this one.
   const details::NumberConventions& conventions = data_->conventions;
   const auto bad = [] {
     return failure(ErrorCode::bad_data, "not a number in this locale");

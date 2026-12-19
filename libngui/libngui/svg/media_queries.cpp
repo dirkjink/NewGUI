@@ -67,7 +67,9 @@ std::string_view next_term(std::string_view& text) {
 }
 
 // A CSS number without sign or exponent ("21.07", ".5"); std::nullopt for
-// anything else. By hand: libc++ before 20 has no from_chars() for float.
+// anything else.
+// Workaround (libc++ before LLVM 20, Xcode's): parsed by hand; it has no
+// from_chars() for floats.
 std::optional<float> number(std::string_view text) {
   double value = 0;
   double fraction = 1;

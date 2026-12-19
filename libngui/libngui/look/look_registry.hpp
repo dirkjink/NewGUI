@@ -205,7 +205,8 @@ class LIBNGUI_EXPORT LookRegistry {
   mutable std::mutex lock_;
   mutable std::vector<Entry> entries_;
   gfx::extension::Caps caps_;
-  // Not std::atomic<std::shared_ptr>: libc++ (Xcode's) does not have it.
+  // Workaround (libc++, Xcode's): a lock and a pointer, not
+  // std::atomic<std::shared_ptr>, which it does not have.
   mutable std::mutex current_lock_;
   std::shared_ptr<const ControlLook> current_;
   // get_default(): set_current() sends msg_look_changed.

@@ -86,8 +86,10 @@ struct Recorder {
   const std::uint64_t first_new_serial;
 };
 
-// The running recorder. Not std::atomic<std::shared_ptr>: libc++ (Xcode's)
-// does not have it; the flag keeps the check of every event cheap.
+// The running recorder.
+// Workaround (libc++, Xcode's): a lock and a pointer, not
+// std::atomic<std::shared_ptr>, which it does not have; the flag keeps the
+// check of every event cheap.
 std::mutex& recorder_lock() {
   static std::mutex value;
   return value;
