@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: MIT
 
 # Merges the SDL platform with the static SDL it uses into one object and
-# makes SDL's symbols local to it (script mode, ADR-072):
+# makes SDL's symbols local to it (script mode, ADR-120):
 #   cmake -DCXX=<compiler> -DNM=<nm> [-DOBJCOPY=<objcopy>] [-DAPPLE=ON]
 #         [-DARCHS=<arch;...>] -DPLATFORM=<libngui_sdl3_exposed.a>
 #         -DSDL=<libSDL3.a> -DOUTPUT=<object> -P NguiHideSdl.cmake

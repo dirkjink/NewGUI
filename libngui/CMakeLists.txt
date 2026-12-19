@@ -880,7 +880,7 @@ if(LIBNGUI_WITH_SDL3)
     endif()
     ngui_configure_target(libngui_sdl3_exposed)
 
-    # ngui::sdl3 hides SDL from the application (ADR-072): the platform and
+    # ngui::sdl3 hides SDL from the application (ADR-120): the platform and
     # the parts of the static SDL it needs become one object in which SDL's
     # symbols are local (cmake/NguiHideSdl.cmake). Calling SDL from the
     # application then does not link. Needs a static SDL and ld -r with

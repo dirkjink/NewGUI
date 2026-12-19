@@ -29,8 +29,8 @@ same overloads, translated mechanically (`BView*` → `DrawContext&`, inclusive 
 `uint32 flags` → `ControlStateFlags` with Haiku's bit values). Dropped: `updateRect`, `SetBackgroundInfo`,
 `_Reserved*`, `PrintToStream`. Methods that measure or derive colours take `const TextSystem&` / `const Palette&`
 as parameters (`SliderBarColor`, `ScrollBarWidth`, later the insets): "there is no global font and no global
-palette". New methods are added at the end with a default implementation (L8), bumping `kInterfaceVersion`
-(currently 2).
+palette". New methods are added at the end with a default implementation (L8), bumping the interface version
+(2 when this was decided; `ControlLook::interface_version` in the code holds the current number).
 
 **Immutability (L4).** All methods are `const`; a look has no mutable state after construction. Haiku's desktop
 label caches (`fCachedOutline`, `fCachedWorkspace`, `fBackgroundInfo`) are dropped.
