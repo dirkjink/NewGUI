@@ -1712,6 +1712,12 @@ class SdlWindow final : public extension::PlatformWindow {
 
   void set_target(Messenger target) override {
     const std::scoped_lock lock(state_->lock);
+#ifdef LIBNGUI_WITH_ACCESSKIT
+    // the requests of assistive technology follow the window's events
+    if (state_->accessibility != nullptr) {
+      state_->accessibility->set_target(target);
+    }
+#endif
     state_->target = std::move(target);
   }
 

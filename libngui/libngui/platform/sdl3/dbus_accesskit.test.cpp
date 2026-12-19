@@ -23,6 +23,7 @@
 #include <dbus/dbus.h>
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -337,16 +338,19 @@ TEST(DbusAccessKitTest, AssistiveTechnologyReadsTreesAndActsOnThem) {
   // accessibility bus, with a window "Form" whose button 8 "Send" takes a
   // click: the tree pushed (AccessKitBridge::set_tree() and push()), then
   // pushed again with the button renamed "Sent"; the button's DoAction
-  // asked as a screen reader asks it; then assistive technology turned off
-  // (IsEnabled false).
+  // asked as a screen reader asks it; then the bridge given another target
+  // (set_target()) and the DoAction asked again; then assistive technology
+  // turned off (IsEnabled false).
   // Success criteria: AccessKit tells assistive technology the button's
   // new name (a PropertyChange of accessible-name from the button's
   // object), so it read the pushed tree; the DoAction reaches the bridge's
-  // target as accessible_action for node 8; after IsEnabled false the
-  // bridge is no longer active.
+  // target as accessible_action for node 8, the second one the new target
+  // and not the first again; after IsEnabled false the bridge is no longer
+  // active.
   // Why it matters: Screen readers read the window as NewGUI describes it
-  // and press its buttons; when the user turns them off, the toolkit stops
-  // building trees.
+  // and press its buttons, which must reach whoever takes the window's
+  // events now (PlatformWindow::set_target()); when the user turns them
+  // off, the toolkit stops building trees.
   //
   // Given
   if (std::getenv("DBUS_SESSION_BUS_ADDRESS") == nullptr) {
@@ -395,8 +399,20 @@ TEST(DbusAccessKitTest, AssistiveTechnologyReadsTreesAndActsOnThem) {
   if (!renamed.path.empty()) {
     bus.do_action(renamed, 0);
   }
-  const bool acted = record->wait_for_entry(
-      "looper:" + std::to_string(accessibility::accessible_action), 1);
+  const std::string action_entry =
+      "looper:" + std::to_string(accessibility::accessible_action);
+  const bool acted = record->wait_for_entry(action_entry, 1);
+  auto later_record = std::make_shared<test::LooperRecord>();
+  const auto later_started =
+      Looper::run(std::make_unique<test::RecordingLooper>(later_record));
+  ASSERT_TRUE(later_started.has_value());
+  const Messenger& later = *later_started;
+  bridge->set_target(later);
+  if (!renamed.path.empty()) {
+    bus.do_action(renamed, 0);
+  }
+  const bool acted_later = later_record->wait_for_entry(action_entry, 1);
+  const std::vector<std::string> first_received = record->all_received();
   bus.disable();
   const auto deadline = std::chrono::steady_clock::now() + 5s;
   while (bridge->is_active() && std::chrono::steady_clock::now() < deadline) {
@@ -405,10 +421,14 @@ TEST(DbusAccessKitTest, AssistiveTechnologyReadsTreesAndActsOnThem) {
   const bool still_active = bridge->is_active();
   (void)target.send_message(msg_quit_requested);
   (void)target.wait_for_looper_quit(5s);
+  (void)later.send_message(msg_quit_requested);
+  (void)later.wait_for_looper_quit(5s);
 
   // Then
   EXPECT_FALSE(renamed.path.empty());
   EXPECT_TRUE(acted);
+  EXPECT_TRUE(acted_later);
+  EXPECT_EQ(std::ranges::count(first_received, action_entry), 1);
   EXPECT_FALSE(still_active);
 }
 
