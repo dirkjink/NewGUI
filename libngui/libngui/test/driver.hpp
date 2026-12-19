@@ -245,8 +245,10 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
   static constexpr std::chrono::milliseconds default_timeout{5000};
 
   /// Runs \a app on the headless platform (choosing it if \a app has no
-  /// platform yet) on a thread of its own. init_check() tells whether that
-  /// worked.
+  /// platform yet) on a thread of its own, and waits until it runs there, at
+  /// most default_timeout. init_check() tells whether that worked. An
+  /// application that cannot run (its Application::init_check() fails) or has
+  /// another platform is not started.
   /// \param app The application to run; it must outlive the driver.
   explicit Driver(Application& app);
   /// Quits the application and waits for its thread.
@@ -257,10 +259,14 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
   Driver(Driver&&) = delete;
   Driver& operator=(Driver&&) = delete;
 
-  /// invalid_argument if the application has another platform.
+  /// Whether the constructor got the application running on the headless
+  /// platform. After an error wait_for_idle() returns that error, and so does
+  /// everything that waits until idle first.
   /// \return Nothing if the application runs on the headless platform;
-  /// ErrorCode::invalid_argument if it has another platform, or the error of
-  /// choosing the headless one.
+  /// the error of Application::init_check() if the application cannot run,
+  /// ErrorCode::invalid_argument if it has another platform, the error of
+  /// choosing the headless one, or ErrorCode::timed_out if the application did
+  /// not get to run within default_timeout.
   [[nodiscard]] std::expected<void, Error> init_check() const;
   /// The headless platform.
   /// \return The application's headless platform; only valid if init_check()

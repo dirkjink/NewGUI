@@ -413,6 +413,12 @@ ViewRef WindowRef::find_by_path(std::string_view path) const {
 // #pragma mark - Driver
 
 Driver::Driver(Application& app) : app_(app) {
+  // An application that cannot run returns from run() at once and never
+  // gets to its platform: said here instead of waiting for it in vain.
+  if (auto ready = app.init_check(); !ready.has_value()) {
+    error_ = ready.error();
+    return;
+  }
   if (app.platform() == nullptr) {
     if (auto used = app.use_platform("headless"); !used.has_value()) {
       error_ = used.error();
@@ -430,6 +436,10 @@ Driver::Driver(Application& app) : app_(app) {
   while (platform::extension::current() != platform_ &&
          std::chrono::steady_clock::now() < deadline) {
     std::this_thread::sleep_for(100us);
+  }
+  if (platform::extension::current() != platform_) {
+    error_ = Error{.code = ErrorCode::timed_out,
+                   .message = "the application did not get to run in time"};
   }
 }
 
@@ -451,7 +461,7 @@ platform::HeadlessPlatform& Driver::platform() const { return *platform_; }
 
 std::expected<void, Error> Driver::wait_for_idle(
     std::chrono::milliseconds timeout) {
-  if (platform_ == nullptr) {
+  if (error_.has_value() || platform_ == nullptr) {
     return std::unexpected(error_.value_or(
         Error{.code = ErrorCode::invalid_argument, .message = "no platform"}));
   }
