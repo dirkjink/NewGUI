@@ -879,6 +879,36 @@ TEST(ListViewTest, SortingFollowsAnItemTheHookSelects) {
   EXPECT_FALSE(list.is_item_selected(2));
 }
 
+TEST(ListViewTest, AnEmptyCallableIsRefusedBeforeAnythingChanges) {
+  // What is tested: A list a b with b selected: sort_items() and
+  //   do_for_each() with an empty std::function.
+  // Success criteria: In a release build neither throws, the selection
+  //   stays and nothing is notified; in a debug build both assert.
+  // Why it matters: std::bad_function_call crossed the API, against N2.2,
+  //   and sort_items() had notified the deselection by then. A programming
+  //   error asserts and is ignored, never half-done (ADR-138).
+  //
+  // Given
+  NotifyingList list("ab", widgets::ListViewType::multiple_selection);
+  list.select(1);
+  list.events.clear();
+  const widgets::ListItemCompare no_compare;
+  const std::function<bool(widgets::ListItem*)> no_function;
+
+  // When / Then
+#ifdef NDEBUG
+  EXPECT_NO_THROW({
+    list.sort_items(no_compare);
+    list.do_for_each(no_function);
+  });
+  EXPECT_EQ(selection(list), std::vector<std::int32_t>{1});
+  EXPECT_TRUE(list.events.empty());
+#else
+  EXPECT_DEATH(list.sort_items(no_compare), "without a compare function");
+  EXPECT_DEATH(list.do_for_each(no_function), "without a function");
+#endif
+}
+
 // A running window with a ChangingList a .. f, b .. e selected with the
 // anchor on b, whose selection_changed() removes all items after b. It
 // answers msg_ask with the list's labels and its selection.

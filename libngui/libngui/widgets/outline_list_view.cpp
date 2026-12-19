@@ -42,6 +42,7 @@
 #include <libngui/widgets/list_view.hpp>
 
 #include <algorithm>
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -374,6 +375,12 @@ bool OutlineListView::full_list_is_empty() const { return full_list_.empty(); }
 
 void OutlineListView::full_list_do_for_each(
     const std::function<bool(ListItem* item)>& function) const {
+  assert(function &&
+         "OutlineListView::full_list_do_for_each() without a function");
+  if (!function) {
+    return;
+  }
+
   // NewGUI: an index loop, as Haiku's BList::DoForEach(): the function
   // may add or remove items
   for (std::int32_t i = 0; i < full_list_count_items(); i++) {
@@ -446,6 +453,12 @@ void OutlineListView::full_list_sort_items(const ListItemCompare& compare) {
 void OutlineListView::sort_items_under(ListItem* super_item,
                                        bool one_level_only,
                                        const ListItemCompare& compare) {
+  assert(compare &&
+         "OutlineListView::sort_items_under() without a compare function");
+  if (!compare) {
+    return;
+  }
+
   std::int32_t begin = 0;
   std::int32_t end = full_list_count_items();
   if (super_item != nullptr) {
@@ -493,6 +506,11 @@ std::int32_t OutlineListView::count_items_under(ListItem* super_item,
 ListItem* OutlineListView::each_item_under(
     ListItem* super_item, bool one_level_only,
     const std::function<ListItem*(ListItem* item)>& function) {
+  assert(function && "OutlineListView::each_item_under() without a function");
+  if (!function) {
+    return nullptr;
+  }
+
   std::int32_t i = 0;
   std::uint32_t base_level = 0;
   if (!items_under_setup(super_item, i, base_level)) {

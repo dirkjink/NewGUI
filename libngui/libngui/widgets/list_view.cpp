@@ -66,6 +66,7 @@
 #include <libngui/window.hpp>
 
 #include <algorithm>
+#include <cassert>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -869,6 +870,11 @@ bool ListView::is_empty() const { return list_.empty(); }
 
 void ListView::do_for_each(
     const std::function<bool(ListItem* item)>& function) const {
+  assert(function && "ListView::do_for_each() without a function");
+  if (!function) {
+    return;
+  }
+
   // NewGUI: an index loop, as Haiku's BList::DoForEach(): the function
   // may add or remove items
   for (std::int32_t i = 0; i < count_items(); i++) {
@@ -1012,6 +1018,11 @@ void ListView::selection_changed() {
 }
 
 void ListView::sort_items(const ListItemCompare& compare) {
+  assert(compare && "ListView::sort_items() without a compare function");
+  if (!compare) {
+    return;
+  }
+
   if (deselect_all_except(-1, -1)) {
     notify_selection();
   }

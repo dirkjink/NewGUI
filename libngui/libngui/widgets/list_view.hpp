@@ -251,7 +251,8 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// Calls \a function with each item until it returns true; \a function may
   /// add and remove items, the walk goes on at the next index.
   /// \param function Called with each item, owned by the list; returns true to
-  /// stop.
+  /// stop. An empty one is a programming error: it asserts and nothing
+  /// happens (ADR-138).
   void do_for_each(const std::function<bool(ListItem* item)>& function) const;
 
   /// Redraws the view, which NewGUI records whole (Haiku: item \a index only).
@@ -373,7 +374,9 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// so stay selected through the sort.
   /// \param compare Compares two items: less than 0 if the first comes first.
   /// Equal items keep their order. Any callable (NewGUI: a function pointer
-  /// before, so no lambda with captures; API consistency finding 71).
+  /// before, so no lambda with captures; API consistency finding 71). An
+  /// empty one is a programming error: it asserts and nothing happens
+  /// (ADR-138).
   virtual void sort_items(const ListItemCompare& compare);
   /// Swaps two items; if one of them is selected and the other not, the
   /// selection changed and is notified (hook, then message).

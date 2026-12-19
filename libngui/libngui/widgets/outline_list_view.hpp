@@ -203,7 +203,8 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// Calls \a function with each item until it returns true; \a function may
   /// add and remove items, the walk goes on at the next index.
   /// \param function Called with each item of the full list in order, owned by
-  /// the outline view; returns true to stop.
+  /// the outline view; returns true to stop. An empty one is a programming
+  /// error: it asserts and nothing happens (ADR-138).
   void full_list_do_for_each(
       const std::function<bool(ListItem* item)>& function) const;
 
@@ -240,6 +241,8 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
 
   /// Sorts the tree, as full_list_sort_items().
   /// \param compare Compares two items: less than 0 if the first comes first.
+  /// An empty one is a programming error, here and in the two functions that
+  /// follow: it asserts and nothing happens (ADR-138).
   void sort_items(const ListItemCompare& compare) override;
   /// Sorts the items of each level among themselves, each with its subitems.
   /// \param compare Compares two items of the same level: less than 0 if
@@ -270,7 +273,8 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// \param one_level_only true to visit only the direct subitems (the top
   /// level for nullptr), false to visit all.
   /// \param function Called with each subitem; returns nullptr to go on or an
-  /// item to stop.
+  /// item to stop. An empty one is a programming error: it asserts and
+  /// nullptr is returned (ADR-138).
   /// \return The item \a function returned; nullptr if it never returned one or
   /// \a super_item is not in the outline.
   ListItem* each_item_under(

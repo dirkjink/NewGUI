@@ -792,6 +792,46 @@ TEST(OutlineListViewTest, MakeEmptyNotifiesWhileBothListsAgree) {
   EXPECT_EQ(list.count_items(), 0);
 }
 
+TEST(OutlineListViewTest, AnEmptyCallableIsRefusedBeforeAnythingChanges) {
+  // What is tested: The outline of the first test: full_list_do_for_each()
+  //   and each_item_under() with an empty std::function, sort_items(),
+  //   full_list_sort_items() and sort_items_under() with an empty compare
+  //   function.
+  // Success criteria: In a release build none throws, each_item_under()
+  //   gives nullptr and the order stays; in a debug build each asserts.
+  // Why it matters: std::bad_function_call crossed the API, against N2.2.
+  //   A programming error asserts and is ignored (ADR-138).
+  //
+  // Given
+  widgets::OutlineListView list(gfx::Rect{0, 0, 150, 150}, "outline");
+  add_kits(list);
+  const std::vector<std::string> before = full(list);
+  const widgets::ListItemCompare no_compare;
+  const std::function<bool(widgets::ListItem*)> no_function;
+  const std::function<widgets::ListItem*(widgets::ListItem*)> no_visitor;
+
+  // When / Then
+#ifdef NDEBUG
+  EXPECT_NO_THROW({
+    list.full_list_do_for_each(no_function);
+    EXPECT_EQ(list.each_item_under(nullptr, false, no_visitor), nullptr);
+    list.sort_items(no_compare);
+    list.full_list_sort_items(no_compare);
+    list.sort_items_under(nullptr, true, no_compare);
+  });
+  EXPECT_EQ(full(list), before);
+#else
+  EXPECT_DEATH(list.full_list_do_for_each(no_function), "without a function");
+  EXPECT_DEATH((void)list.each_item_under(nullptr, false, no_visitor),
+               "without a function");
+  EXPECT_DEATH(list.sort_items(no_compare), "without a compare function");
+  EXPECT_DEATH(list.full_list_sort_items(no_compare),
+               "without a compare function");
+  EXPECT_DEATH(list.sort_items_under(nullptr, true, no_compare),
+               "without a compare function");
+#endif
+}
+
 TEST(OutlineListViewTest, TheFullListGrowsAtItsEdgesAndRefusesStrangers) {
   // What is tested: An empty outline: its first and last item and its
   //   preferred size; add_list() of nothing, of Kits and Apps, and of
