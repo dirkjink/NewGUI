@@ -19,12 +19,12 @@ namespace ngui::details {
 
 /// The signature of the application of the process, empty without one; from any
 /// thread.
-std::string app_signature();
+[[nodiscard]] std::string app_signature();
 
 /// Whether the application is active (msg_app_activated), true until it is told
 /// otherwise; from any thread. Floating windows (WindowFeel:: floating_app)
 /// show only while it is.
-bool app_is_active();
+[[nodiscard]] bool app_is_active();
 
 /// How long the end of Application::run() waits for the looper threads, and
 /// then for the platform's callers, before it names on stderr what is left

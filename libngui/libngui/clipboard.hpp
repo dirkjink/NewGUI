@@ -51,15 +51,15 @@ class LIBNGUI_EXPORT Clipboard {
 
   /// Its name.
   /// \return The name given to the constructor.
-  const std::string& name() const;
+  [[nodiscard]] const std::string& name() const;
   /// The count of the content last fetched.
   /// \return The commit count of this name when lock() or revert() last fetched
   /// the content, or after this clipboard's own last commit(); 0 before any.
-  std::uint32_t local_count() const;
+  [[nodiscard]] std::uint32_t local_count() const;
   /// The count of the content now: it grows with each commit() of a clipboard
   /// of this name.
   /// \return The number of commits to clipboards of this name in this process.
-  std::uint32_t system_count() const;
+  [[nodiscard]] std::uint32_t system_count() const;
 
   /// Locks it and fetches the content; recursive. A nested lock keeps the
   /// content as it is, uncommitted changes included (Haiku fetches it
@@ -72,7 +72,7 @@ class LIBNGUI_EXPORT Clipboard {
   void unlock();
   /// Whether the calling thread holds the lock.
   /// \return true if the calling thread holds the lock, false otherwise.
-  bool is_locked() const;
+  [[nodiscard]] bool is_locked() const;
 
   /// Empties data(); while locked.
   /// \return Nothing on success, or ErrorCode::invalid_argument if the
@@ -103,12 +103,12 @@ class LIBNGUI_EXPORT Clipboard {
   /// The content; nullptr unless locked.
   /// \return The clipboard's message, owned by the clipboard; nullptr unless
   /// the calling thread holds the lock.
-  Message* data() const;
+  [[nodiscard]] Message* data() const;
 
   /// The system clipboard (Haiku's be_clipboard).
   /// \return The process-wide clipboard named "system"; it lives until the
   /// process ends.
-  static Clipboard& system();
+  [[nodiscard]] static Clipboard& system();
 
  private:
   struct Store;

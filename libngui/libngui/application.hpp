@@ -172,7 +172,7 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// The platform, nullptr without one.
   /// \return The platform, owned by the application; nullptr if use_platform()
   /// was not called.
-  platform::extension::Platform* platform() const;
+  [[nodiscard]] platform::extension::Platform* platform() const;
 
   /// invalid_argument for a signature that is not an application MIME type
   /// ("application/..."), or if another application exists in the process.
@@ -253,18 +253,18 @@ class LIBNGUI_EXPORT Application : public Looper {
   bool quit_requested() override;
   /// The windows of the application.
   /// \return The number of windows, as windows() has them.
-  static std::int32_t count_windows();
+  [[nodiscard]] static std::int32_t count_windows();
   /// Messengers to its windows, in the order they were made; there are no
   /// pointers to them (CONVENTION.md, section N2.4).
   /// \return A messenger per window, in the order they were made; empty if
   /// there are none.
-  static std::vector<Messenger> windows();
+  [[nodiscard]] static std::vector<Messenger> windows();
   /// Window \a index of windows(), an invalid messenger if there is none (Haiku
   /// returns a Window*).
   /// \param index The window's index in windows(), from 0.
   /// \return A messenger to the window; an invalid messenger if \a index is
   /// negative or not less than count_windows().
-  static Messenger window_at(std::int32_t index);
+  [[nodiscard]] static Messenger window_at(std::int32_t index);
 
   // Cursor control
 
@@ -285,7 +285,7 @@ class LIBNGUI_EXPORT Application : public Looper {
   static void obscure_cursor();
   /// hide_cursor() was called more often than show_cursor().
   /// \return Whether hide_cursor() was called more often than show_cursor().
-  static bool is_cursor_hidden();
+  [[nodiscard]] static bool is_cursor_hidden();
 
   /// The interval of pulse(); 0 stops it.
   /// \param rate The interval between two pulse() calls; 0 stops the pulse. A
@@ -313,11 +313,11 @@ class LIBNGUI_EXPORT Application : public Looper {
                                 std::string_view frame_look);
   /// Who draws the frames of new windows.
   /// \return Who draws the frames of new windows: System unless set otherwise.
-  static WindowFrames window_frames();
+  [[nodiscard]] static WindowFrames window_frames();
   /// The id of the look whose frames new windows get with Look; empty for each
   /// window's own look.
   /// \return The look's id; empty for each window's own look.
-  static std::string window_frames_look();
+  [[nodiscard]] static std::string window_frames_look();
   /// NewGUI: which colors the application shows (Palette::current()); System by
   /// default, or as the environment variable NGUI_COLOR_SCHEME=light, dark or
   /// system says. With System the colors follow the user's choice while the
@@ -328,7 +328,7 @@ class LIBNGUI_EXPORT Application : public Looper {
   static void set_color_scheme(ColorScheme scheme);
   /// Which colors the application shows.
   /// \return The color scheme last set; System by default.
-  static ColorScheme color_scheme();
+  [[nodiscard]] static ColorScheme color_scheme();
   /// NewGUI: whose accent color the application shows while it follows the
   /// system's colors: System by default, or as the environment variable
   /// NGUI_ACCENT_COLOR=system or look says; Custom with the color of
@@ -346,12 +346,12 @@ class LIBNGUI_EXPORT Application : public Looper {
   static void set_accent_color(const gfx::Color& color);
   /// Whose accent color the application shows.
   /// \return Whose accent color the application shows; System by default.
-  static AccentColor accent_color();
+  [[nodiscard]] static AccentColor accent_color();
   /// The color of the last set_accent_color() with a color, or of
   /// NGUI_ACCENT_COLOR=\#rrggbb; what accent_color() Custom shows. Transparent
   /// black before any.
   /// \return The custom accent color; transparent black if none was set.
-  static gfx::Color custom_accent_color();
+  [[nodiscard]] static gfx::Color custom_accent_color();
   /// NewGUI: how the windows blend colors and interpolate gradients
   /// (specification 24.1): Encoded (gamma-naive, as Haiku's app_server) by
   /// default, or as the environment variable NGUI_BLENDING=encoded or linear
@@ -362,7 +362,7 @@ class LIBNGUI_EXPORT Application : public Looper {
   static void set_blending(gfx::extension::Blending blending);
   /// How the windows blend.
   /// \return The blending last set; Encoded by default.
-  static gfx::extension::Blending blending();
+  [[nodiscard]] static gfx::extension::Blending blending();
   /// NewGUI: which key of a PC keyboard is Command, for the keys pressed from
   /// now on: Alt by default (as Haiku), or as the environment variable
   /// NGUI_COMMAND_KEY=alt or ctrl says. With Control, Ctrl and Alt swap their
@@ -374,21 +374,21 @@ class LIBNGUI_EXPORT Application : public Looper {
   static void set_command_key(CommandKey key);
   /// Which key of a PC keyboard is Command.
   /// \return The key that acts as Command; Alt by default.
-  static CommandKey command_key();
+  [[nodiscard]] static CommandKey command_key();
   /// The interval of pulse(), 0 if stopped.
   /// \return The interval of pulse(); 0 if the pulse is stopped.
-  Clock::Time pulse_rate() const;
+  [[nodiscard]] Clock::Time pulse_rate() const;
   /// True until ready_to_run() has returned.
   /// \return true until ready_to_run() has returned, false afterwards.
-  bool is_launching() const;
+  [[nodiscard]] bool is_launching() const;
   /// The MIME type given to the constructor.
   /// \return The MIME type, as given to the constructor even if it is invalid.
-  const std::string& signature() const;
+  [[nodiscard]] const std::string& signature() const;
   /// What identifies the running application (Haiku's GetAppInfo() into an
   /// app_info).
   /// \return The application's signature, process id, thread and executable
   /// path.
-  AppInfo get_app_info() const;
+  [[nodiscard]] AppInfo get_app_info() const;
   /// NewGUI: what the desktop knows the application by: its name for people
   /// ("Beezer"), its version and its ID in reverse DNS
   /// ("io.github.example.App"), the name of its desktop file without
@@ -412,7 +412,7 @@ class LIBNGUI_EXPORT Application : public Looper {
       std::string_view name, std::string_view version, std::string_view id);
   /// NewGUI: as set_app_metadata() set it; empty values before.
   /// \return The metadata; empty values if set_app_metadata() was not called.
-  const platform::extension::AppMetadata& app_metadata() const;
+  [[nodiscard]] const platform::extension::AppMetadata& app_metadata() const;
 
   /// The system commands of AppDefs.h, then as Looper's.
   /// \param message The message to dispatch; owned by the looper.
@@ -465,7 +465,7 @@ class LIBNGUI_EXPORT Application : public Looper {
   void disable_remote_control();
   /// The socket, empty while remote control is off.
   /// \return The path of the socket; empty while remote control is off.
-  std::filesystem::path remote_control_path() const;
+  [[nodiscard]] std::filesystem::path remote_control_path() const;
 
   // Record & Replay (specification 20.8, rule T5)
 
@@ -491,7 +491,7 @@ class LIBNGUI_EXPORT Application : public Looper {
   [[nodiscard]] std::expected<void, Error> stop_recording();
   /// Whether a recording runs.
   /// \return Whether a recording runs.
-  bool is_recording() const;
+  [[nodiscard]] bool is_recording() const;
 
  private:
   class PlatformEvents;
@@ -516,7 +516,6 @@ class LIBNGUI_EXPORT Application : public Looper {
 /// Invalid when there is no application or it has quit.
 /// \return The application's messenger; an invalid messenger when there is no
 /// application or it has quit.
-LIBNGUI_EXPORT
-Messenger app_messenger();
+[[nodiscard]] LIBNGUI_EXPORT Messenger app_messenger();
 
 }  // namespace ngui

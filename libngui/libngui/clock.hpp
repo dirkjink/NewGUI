@@ -74,7 +74,7 @@ class LIBNGUI_EXPORT Clock {
   /// it.
   /// \return The default clock: the one set_default() set, else
   /// SystemClock::instance().
-  static Clock& get_default();
+  [[nodiscard]] static Clock& get_default();
   /// Replaces the default clock, e.g. with a ManualClock in tests (M22);
   /// nullptr restores the system clock. Set it before anything schedules on it.
   /// \param clock The new default clock, not owned: it must outlive its use as
@@ -117,11 +117,11 @@ class LIBNGUI_EXPORT SystemClock final : public Clock {
   /// \return The system clock of the process, made at the first call and
   /// destroyed with the static objects of the process, after main() returned.
   /// Its timer thread lives as long: Application::run() does not end it.
-  static SystemClock& instance();
+  [[nodiscard]] static SystemClock& instance();
 
   /// Microseconds since the steady clock's epoch.
   /// \return The current time, in microseconds since the steady clock's epoch.
-  Time now() const override;
+  [[nodiscard]] Time now() const override;
   /// See Clock.
   /// \param when When to run it, in microseconds since the clock's epoch.
   /// \param action What to run; it runs once, without a lock of the clock held.
@@ -135,7 +135,7 @@ class LIBNGUI_EXPORT SystemClock final : public Clock {
   /// See Clock.
   /// \return The due time of the earliest scheduled action; std::nullopt if
   /// none is scheduled.
-  std::optional<Time> next_timer() const override;
+  [[nodiscard]] std::optional<Time> next_timer() const override;
 
  private:
   void run();
@@ -160,7 +160,7 @@ class LIBNGUI_EXPORT ManualClock final : public Clock {
   /// The time the clock was advanced to.
   /// \return The time the clock was advanced to, in microseconds since its
   /// epoch.
-  Time now() const override;
+  [[nodiscard]] Time now() const override;
   /// See Clock; nothing runs until advance().
   /// \param when When to run it, in microseconds since the clock's epoch.
   /// \param action What to run; it runs on the thread that calls advance().
@@ -174,7 +174,7 @@ class LIBNGUI_EXPORT ManualClock final : public Clock {
   /// See Clock.
   /// \return The due time of the earliest scheduled action; std::nullopt if
   /// none is scheduled.
-  std::optional<Time> next_timer() const override;
+  [[nodiscard]] std::optional<Time> next_timer() const override;
 
   /// Moves time forward by \a duration. Each due action runs with now() at its
   /// own time, so that actions it schedules in turn are due when they should

@@ -66,22 +66,22 @@ class LooperPort {
   };
 
   // A new port, known to states() while it lives.
-  static std::shared_ptr<LooperPort> create();
+  [[nodiscard]] static std::shared_ptr<LooperPort> create();
   // The ports of loopers that were started (Looper::run(), Application::run())
   // and are not destroyed yet: their windows are still there. A looper that
   // never runs is left out, nothing ever handles its messages.
-  LIBNGUI_EXPORT static std::vector<State> states();
+  [[nodiscard]] LIBNGUI_EXPORT static std::vector<State> states();
   // Grows with every message pushed and every one dispatched: unchanged
   // over a look at all states(), nothing happened in between.
-  LIBNGUI_EXPORT static std::uint64_t activity();
+  [[nodiscard]] LIBNGUI_EXPORT static std::uint64_t activity();
 
   // A number no other port of the process has; it stays when the port
   // closes (Messenger::hash_value()).
-  std::uint64_t serial() const { return serial_; }
+  [[nodiscard]] std::uint64_t serial() const { return serial_; }
 
   void set_name(std::string name);
   // Whether a message waits in the queue.
-  bool has_queued() const;
+  [[nodiscard]] bool has_queued() const;
   [[nodiscard]] std::expected<void, Error> push(
       std::unique_ptr<Message> message);
   [[nodiscard]] std::unique_ptr<Message> pop();
@@ -93,18 +93,18 @@ class LooperPort {
   // it refers to may go away afterwards.
   void set_waker(std::function<void()> waker);
   void close();
-  bool is_open() const;
+  [[nodiscard]] bool is_open() const;
 
   void set_thread(std::thread::id thread);
-  std::thread::id thread() const;
+  [[nodiscard]] std::thread::id thread() const;
   // Whether the looper was handed to a thread (Looper::run(), or its
   // caller's, the application's); before that it answers no message and
   // cannot end on one, its owner destroys it.
   void set_started(bool started);
-  bool has_started() const;
+  [[nodiscard]] bool has_started() const;
 
   void finish();
-  bool wait_finished(std::chrono::microseconds timeout);
+  [[nodiscard]] bool wait_finished(std::chrono::microseconds timeout);
 
  private:
   // Ends the dispatching of the last message popped; the caller holds
@@ -156,14 +156,15 @@ class LooperThreads {
   // meanwhile too, and waits until their threads have ended, at most
   // \a timeout, running the WaitingWork of the calling thread. The
   // names of those still running then; empty if all ended.
-  static std::vector<std::string> quit_all(std::chrono::microseconds timeout);
+  [[nodiscard]] static std::vector<std::string> quit_all(
+      std::chrono::microseconds timeout);
 };
 
 // Where a synchronous sender waits for its reply.
 class ReplyWaiter {
  public:
   void deliver(Message reply);
-  std::optional<Message> wait(std::chrono::microseconds timeout);
+  [[nodiscard]] std::optional<Message> wait(std::chrono::microseconds timeout);
 
  private:
   std::mutex lock_;
@@ -233,7 +234,7 @@ class WaitingWork {
   WaitingWork& operator=(WaitingWork&&) = delete;
 
   // The work of the calling thread, nullptr if it has none.
-  static const std::function<void()>* current();
+  [[nodiscard]] static const std::function<void()>* current();
 
  private:
   std::function<void()> work_;
@@ -299,10 +300,10 @@ bool wait_serving_work(std::condition_variable& condition, Lock& lock,
 
 // Runs the work of a msg_run_on_looper message and replies; false for other
 // messages. Looper calls it before dispatching.
-bool run_requested_work(Looper& looper, Message& message);
+[[nodiscard]] bool run_requested_work(Looper& looper, Message& message);
 
 // The looper whose loop runs on the calling thread, nullptr if none; also
 // while its filters run, before its dispatch_message().
-Looper* looper_of_this_thread();
+[[nodiscard]] Looper* looper_of_this_thread();
 
 }  // namespace ngui::details

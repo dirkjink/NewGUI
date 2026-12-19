@@ -178,21 +178,21 @@ class LIBNGUI_EXPORT Looper : public Handler {
   [[nodiscard]] std::expected<void, Error> remove_handler(Handler* handler);
   /// Its handlers, itself included.
   /// \return The number of handlers, at least 1 (the looper itself).
-  std::int32_t count_handlers() const;
+  [[nodiscard]] std::int32_t count_handlers() const;
   /// Handler \a index, nullptr outside.
   /// \param index The index, 0 for the looper itself.
   /// \return The handler, not owned; nullptr for an index below 0 or at least
   /// count_handlers().
-  Handler* handler_at(std::int32_t index) const;
+  [[nodiscard]] Handler* handler_at(std::int32_t index) const;
   /// The index of \a handler, -1 if it is not here.
   /// \param handler The handler to look for.
   /// \return Its index, 0 for the looper itself; -1 if \a handler is not in
   /// this looper.
-  std::int32_t index_of(const Handler* handler) const;
+  [[nodiscard]] std::int32_t index_of(const Handler* handler) const;
   /// Where messages without a handler go; nullptr means the looper itself.
   /// \return The preferred handler, not owned; nullptr if none is set, which
   /// means the looper itself.
-  Handler* preferred_handler() const;
+  [[nodiscard]] Handler* preferred_handler() const;
   /// Sets it; \a handler must be in this looper.
   /// \param handler The new preferred handler, in this looper; nullptr for the
   /// looper itself. A handler of another looper is ignored (an assertion in
@@ -214,12 +214,12 @@ class LIBNGUI_EXPORT Looper : public Handler {
   /// The common filters, in order.
   /// \return The common filters in the order they run, owned by the looper;
   /// empty for none.
-  std::vector<MessageFilter*> common_filter_list() const;
+  [[nodiscard]] std::vector<MessageFilter*> common_filter_list() const;
 
   /// The message being dispatched, nullptr between them.
   /// \return The message being dispatched, owned by the looper and valid during
   /// its dispatch; nullptr between messages or after detach_current_message().
-  Message* current_message() const;
+  [[nodiscard]] Message* current_message() const;
   /// Takes the current message, e.g. to reply later. On the looper's thread;
   /// from another thread a programming error: asserted, then ignored
   /// (ADR-138).
@@ -239,7 +239,7 @@ class LIBNGUI_EXPORT Looper : public Handler {
   void unlock();
   /// Whether the calling thread holds the lock.
   /// \return true if the calling thread holds the lock, false otherwise.
-  bool is_locked() const;
+  [[nodiscard]] bool is_locked() const;
   /// A message waits in its queue, besides the one being dispatched (Haiku's
   /// IsMessageWaiting()). From any thread, as far as the call goes: it only
   /// asks the queue, under the queue's lock, and the answer may be old at
@@ -251,11 +251,11 @@ class LIBNGUI_EXPORT Looper : public Handler {
   /// meanwhile, as a test does. Everybody else holds a Messenger, which
   /// cannot ask.
   /// \return true if a message is queued, false if the queue is empty.
-  bool is_message_waiting() const;
+  [[nodiscard]] bool is_message_waiting() const;
   /// Its thread; std::thread::id() before run().
   /// \return The id of the looper's thread; std::thread::id() before run()
   /// (Application: until its loop runs).
-  std::thread::id thread() const;
+  [[nodiscard]] std::thread::id thread() const;
 
  protected:
   /// Other events a loop on the calling thread waits for besides its messages,

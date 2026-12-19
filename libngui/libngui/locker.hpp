@@ -82,28 +82,28 @@ class LIBNGUI_EXPORT Locker {
   /// The holder; std::thread::id() if it is free.
   /// \return The id of the thread that holds the lock; std::thread::id() if it
   /// is free.
-  std::thread::id locking_thread() const;
+  [[nodiscard]] std::thread::id locking_thread() const;
   /// Whether the calling thread holds the lock.
   /// \return true if the calling thread holds the lock, false if it is free or
   /// another thread holds it.
-  bool is_locked() const;
+  [[nodiscard]] bool is_locked() const;
   /// How often the holder has locked it, 0 if free.
   /// \return The holder's number of locks not yet unlocked; 0 if the lock is
   /// free.
-  std::int32_t count_locks() const;
+  [[nodiscard]] std::int32_t count_locks() const;
   /// Threads that hold or wait for the lock.
   /// \return The number of threads waiting, plus one if the lock is held.
-  std::int32_t count_lock_requests() const;
+  [[nodiscard]] std::int32_t count_lock_requests() const;
   /// The name given to the constructor.
   /// \return The name; empty if none was given.
-  const std::string& name() const;
+  [[nodiscard]] const std::string& name() const;
 
   /// lock_with_timeout(0) succeeded: it never waits, and on the main thread
   /// it runs none of the platform's work, so std::scoped_lock may call it
   /// with other locks held.
   /// \return true if the calling thread now holds the lock, false if another
   /// thread holds it.
-  bool try_lock();
+  [[nodiscard]] bool try_lock();
 
  private:
   std::string name_;
