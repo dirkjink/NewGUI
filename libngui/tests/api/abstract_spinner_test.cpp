@@ -13,6 +13,7 @@
 #include "look/stub_look.hpp"
 #include "support/control_window.hpp"
 #include "support/fixed_text_system.hpp"
+#include "support/inbox.hpp"
 #include "support/scoped_environment.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
@@ -604,6 +605,145 @@ TEST(AbstractSpinnerTest, TheFieldsArrowsMoveTheCaretWhereTheyDoNotStep) {
   EXPECT_EQ(after_down, 0);
   EXPECT_TRUE(other_focused);
   EXPECT_EQ(value_of(window), 3);
+}
+
+constexpr std::uint32_t msg_ended = four_char_code("ENDD");
+
+// A spinner of the kind \a Base, sending msg_ended, that removes itself from
+// its parent in value_changed() and is destroyed there.
+template <typename Base>
+class EndsWhenItsValueChanges : public Base {
+ public:
+  EndsWhenItsValueChanges(gfx::Rect frame, std::string_view name)
+      : Base(frame, name, "Count:", std::make_unique<Message>(msg_ended)) {}
+
+  void value_changed() override { (void)this->remove_self(); }
+};
+
+// A window with a spinner "ending" of the kind \a Base (0 to 5 at 0) at
+// (10, 10), which ends itself when its value changes and sends its message
+// to \a target, and the spinner "other" at (10, 50); "ending" focused.
+template <typename Base>
+std::function<void(Window&)> ending_spinner(const Messenger& target) {
+  return [target](Window& window) {
+    auto ending = std::make_unique<EndsWhenItsValueChanges<Base>>(
+        gfx::Rect{10, 10, 210, 34}, "ending");
+    ending->set_range(0, 5);
+    ending->set_target(target);
+    auto* focused = window.add_child(std::move(ending));
+    (void)window.add_child(std::make_unique<widgets::Spinner>(
+        gfx::Rect{10, 50, 210, 74}, "other", "Other:", nullptr));
+    focused->make_focus(true);
+  };
+}
+
+// What became of an ending spinner.
+struct Ending {
+  // it is gone, and the window goes on: the other spinner takes the focus
+  bool ended;
+  // the values of the messages it sent
+  std::vector<std::int32_t> sent;
+};
+
+// \a change made in a window with an ending spinner of the kind \a Base, and
+// what became of the spinner. Each window has an inbox of its own: the
+// inbox stops with the window's application.
+template <typename Base, typename Change>
+Ending ending_after(Change change) {
+  const Inbox inbox;
+  ControlWindow window("Spinners", {100, 100, 400, 200},
+                       ending_spinner<Base>(inbox.messenger()));
+  change(window);
+  const bool gone = !window.window().find("ending").exists();
+  const bool goes_on =
+      window.with<widgets::Spinner>("other", [](widgets::Spinner& other) {
+        other.make_focus(true);
+        return other.text_view()->is_focus();
+      });
+  std::vector<std::int32_t> sent;
+  for (const Message& message : inbox.messages()) {
+    if (message.what == msg_ended) {
+      sent.push_back(message.get_int32("be:value", -1));
+    }
+  }
+  return {.ended = gone && goes_on, .sent = std::move(sent)};
+}
+
+TEST(AbstractSpinnerTest, ASpinnerMayEndItselfWhenItsValueChanges) {
+  // What is tested: A spinner whose value_changed() removes it from its
+  //   parent and lets it expire, in a running window, once for each way to
+  //   change its value: a press on its increment button; the Up key in its
+  //   field; "3" typed and Enter; "3" typed and the focus moved to another
+  //   spinner; set_range(2, 5), which moves the value; and a decimal
+  //   spinner's increment button. The spinner sends its message to an
+  //   inbox.
+  // Success criteria: Each time the spinner is gone afterwards and the
+  //   window goes on: the other spinner takes the focus. Each of the
+  //   user's five changes sent the message once, with the new value;
+  //   set_range() sent none.
+  // Why it matters: The hook was called in the middle of the change, and
+  //   the spinner, its button and its field went on with themselves after
+  //   it (a heap use after free for a hook that rebuilds the window's
+  //   views).
+  //
+  // Given
+  const gfx::Point on_increment{10 + 188, 10 + 12};
+  const auto press = [on_increment](ControlWindow& window) {
+    mouse(window, msg_mouse_down, on_increment, 1);
+    mouse(window, msg_mouse_up, on_increment, 0);
+  };
+  const auto type_three = [](ControlWindow& window) {
+    (void)window.with<widgets::Spinner>("ending",
+                                        [](widgets::Spinner& spinner) {
+                                          spinner.text_view()->select_all();
+                                          return true;
+                                        });
+    window.key('3');
+  };
+
+  // When
+  const Ending pressed = ending_after<widgets::Spinner>(press);
+  const Ending stepped = ending_after<widgets::Spinner>(
+      [](ControlWindow& window) { window.key(keys::up_arrow); });
+  const Ending entered =
+      ending_after<widgets::Spinner>([&type_three](ControlWindow& window) {
+        type_three(window);
+        window.key(keys::enter);
+      });
+  const Ending left =
+      ending_after<widgets::Spinner>([&type_three](ControlWindow& window) {
+        type_three(window);
+        (void)window.with<widgets::Spinner>("other",
+                                            [](widgets::Spinner& other) {
+                                              other.make_focus(true);
+                                              return true;
+                                            });
+      });
+  const Ending ranged =
+      ending_after<widgets::Spinner>([](ControlWindow& window) {
+        (void)window.with<widgets::Spinner>("ending",
+                                            [](widgets::Spinner& spinner) {
+                                              spinner.set_range(2, 5);
+                                              return true;
+                                            });
+      });
+  const Ending decimal = ending_after<widgets::DecimalSpinner>(press);
+
+  // Then
+  using Sent = std::vector<std::int32_t>;
+  EXPECT_TRUE(pressed.ended);
+  EXPECT_EQ(pressed.sent, Sent{1});
+  EXPECT_TRUE(stepped.ended);
+  EXPECT_EQ(stepped.sent, Sent{1});
+  EXPECT_TRUE(entered.ended);
+  EXPECT_EQ(entered.sent, Sent{3});
+  EXPECT_TRUE(left.ended);
+  EXPECT_EQ(left.sent, Sent{3});
+  EXPECT_TRUE(ranged.ended);
+  EXPECT_EQ(ranged.sent, Sent{});
+  EXPECT_TRUE(decimal.ended);
+  // a decimal spinner's value is not the control's int32 value: 0
+  EXPECT_EQ(decimal.sent, Sent{0});
 }
 
 TEST(AbstractSpinnerTest, ItsLabelAndFieldCanBeTwoLayoutItems) {

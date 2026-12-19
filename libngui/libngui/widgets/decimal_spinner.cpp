@@ -257,8 +257,11 @@ void DecimalSpinner::set_range(double min, double max) {
   if (!ordered) {
     return;
   }
-  set_min_value(min);
-  set_max_value(max);
+  // both limits before the value is clipped once: value_changed() may end
+  // the spinner
+  min_value_ = min;
+  max_value_ = max;
+  set_value(value());
 }
 
 double DecimalSpinner::step() const { return step_; }
@@ -271,17 +274,15 @@ void DecimalSpinner::set_value(std::int32_t value) {
   set_value(static_cast<double>(value));
 }
 
-void DecimalSpinner::set_value(double value) { (void)update_value(value); }
+void DecimalSpinner::set_value(double value) { update_value(value, false); }
 
 void DecimalSpinner::set_value_by_user(double value) {
   // NewGUI: only a step or text of the user invokes, a call does not
   // (ADR-140, API consistency finding 51; Haiku's SetValue() invoked)
-  if (update_value(value)) {
-    (void)invoke();
-  }
+  update_value(value, true);
 }
 
-bool DecimalSpinner::update_value(double value) {
+void DecimalSpinner::update_value(double value, bool by_user) {
   // clip to range
   if (value < min_value_) {
     value = min_value_;
@@ -298,14 +299,18 @@ bool DecimalSpinner::update_value(double value) {
   set_decrement_enabled(is_enabled() && value > min_value_);
 
   if (value == value_) {
-    return false;
+    return;
   }
 
   value_ = value;
-  value_changed();
-
   invalidate();
-  return true;
+  if (by_user) {
+    (void)invoke();
+  }
+
+  // The hook last, and nothing of the spinner after it: it may remove the
+  // spinner from its parent and destroy it.
+  value_changed();
 }
 
 void DecimalSpinner::set_value_from_text() {
@@ -314,7 +319,7 @@ void DecimalSpinner::set_value_from_text() {
     set_value_by_user(round_to(*parsed_value, precision()));
   } else {
     // NewGUI: the text of the value again (Haiku kept what was typed)
-    (void)update_value(value_);
+    update_value(value_, false);
   }
 }
 

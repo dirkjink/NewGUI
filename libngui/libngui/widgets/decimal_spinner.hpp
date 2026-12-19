@@ -112,8 +112,8 @@ class LIBNGUI_EXPORT DecimalSpinner : public AbstractSpinner {
   /// consistency finding 78).
   /// \return The lower and the upper limit.
   [[nodiscard]] Range<double> range() const;
-  /// Sets both limits; a minimum above the maximum or NaN is a programming
-  /// error, asserted and ignored (ADR-141).
+  /// Sets both limits, then clips the value once; a minimum above the maximum
+  /// or NaN is a programming error, asserted and ignored (ADR-141).
   /// \param min The new lower limit.
   /// \param max The new upper limit; not below \a min.
   virtual void set_range(double min, double max);
@@ -148,8 +148,9 @@ class LIBNGUI_EXPORT DecimalSpinner : public AbstractSpinner {
   void init_object();
   // set_value() and invoke() if the value changed
   void set_value_by_user(double value);
-  // set_value()'s work; true if the value changed
-  bool update_value(double value);
+  // set_value()'s work; if the value changed, invoke() for \a by_user and
+  // then value_changed(), after which the spinner may be gone
+  void update_value(double value, bool by_user);
   [[nodiscard]] std::expected<void, Error> script_precision(
       const Message& message, bool get, Message& reply);
   [[nodiscard]] std::expected<void, Error> script_number(

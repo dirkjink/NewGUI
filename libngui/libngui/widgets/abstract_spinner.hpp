@@ -106,7 +106,11 @@ class LIBNGUI_EXPORT AbstractSpinner : public Control {
   /// this call only.
   void draw(look::DrawContext& context) override;
   void frame_resized(float width, float height) override;
-  /// Hook: the value changed (by a step or the text).
+  /// Hook: the value changed, by a step, the text or set_value(). It is the
+  /// last step of the change: the new value is shown and, for a change by
+  /// the user, the message is sent before. The hook may remove the spinner
+  /// from its parent and destroy it; the spinner and its parts do not touch
+  /// themselves after it.
   virtual void value_changed();
   /// Scripting ("Align", "button_style", "Divider"); otherwise as Control's.
   /// \param message The message to handle; owned by the looper, not nullptr.
