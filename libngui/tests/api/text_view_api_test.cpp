@@ -1144,4 +1144,38 @@ TEST(TextViewApiTest, AViewThatCannotBeUsedHasNoPaddingAndTinyViewsGrow) {
   EXPECT_GE(height, min.h);
 }
 
+TEST(TextViewApiTest, ASelectionBeforeTheErasedRangeStays) {
+  // What is tested: In "abcdefghijklmnopqrstuvwxyz", 10 to 20 deleted
+  //   (delete_text()) with the caret at 4; with 2 to 5 selected; with 2 to
+  //   10 selected, which ends where the range begins.
+  // Success criteria: Each selection is what it was: (4, 4), (2, 5) and
+  //   (2, 10).
+  // Why it matters: The hook promises that the selection follows; a caret
+  //   before the deleted text became a selection up to it (4 to 10), as in
+  //   Haiku's DeleteText(), for a subclass that deletes text elsewhere.
+  //
+  // Given
+  const FixedText fixed;
+  const std::string_view letters = "abcdefghijklmnopqrstuvwxyz";
+  Deleting view({0, 0, 200, 100}, "text", {0, 0, 200, 100});
+  const auto deleted_with = [&view, letters](std::int32_t start,
+                                             std::int32_t end) {
+    view.set_text(letters);
+    view.select(start, end);
+    view.delete_text(10, 20);
+    return selection(view);
+  };
+
+  // When
+  const auto caret = deleted_with(4, 4);
+  const auto before = deleted_with(2, 5);
+  const auto touching = deleted_with(2, 10);
+
+  // Then
+  EXPECT_EQ(caret, std::pair(4, 4));
+  EXPECT_EQ(before, std::pair(2, 5));
+  EXPECT_EQ(touching, std::pair(2, 10));
+  EXPECT_EQ(view.text(), "abcdefghijuvwxyz");
+}
+
 }  // namespace

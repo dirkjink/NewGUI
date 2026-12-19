@@ -2496,13 +2496,16 @@ void TextView::delete_text(std::int32_t from_offset, std::int32_t to_offset) {
     // the remaining part is the part that was after the range
     sel_start_ = from_offset;
     sel_end_ = from_offset + sel_end_ - to_offset;
-  } else if (sel_start_ < from_offset && sel_end_ < to_offset) {
+  } else if (sel_start_ < from_offset && sel_end_ > from_offset &&
+             sel_end_ < to_offset) {
     // the selection starts before, but ends within the range
     sel_end_ = from_offset;
   } else if (sel_start_ < from_offset && sel_end_ >= to_offset) {
     // the selection starts before and ends after the range
     sel_end_ -= range;
   }
+  // NewGUI: a selection or caret before the range stays where it is (Haiku
+  // ended it at the range's start)
 }
 
 // #pragma mark - private

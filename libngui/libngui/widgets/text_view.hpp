@@ -679,7 +679,9 @@ class LIBNGUI_EXPORT TextView : public View {
   /// that is not stylable) for the null style.
   virtual void insert_text(std::string_view text, std::int32_t offset,
                            const TextRunArray* runs);
-  /// Hook: takes the bytes out of the text; the selection follows.
+  /// Hook: takes the bytes out of the text; the selection follows: before the
+  /// range it stays, after it it moves up, and the part of it inside the range
+  /// goes.
   /// \param from_offset The byte offset of the first byte; clamped to the text.
   /// \param to_offset The byte offset after the last; clamped to the text.
   /// Nothing happens for an empty range.
