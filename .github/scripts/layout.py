@@ -9,8 +9,8 @@ JSON: {"nested": [{"path", "name"}], "packages": [{"path", "name",
 implementation in Python, so the scripts and the workflows cannot disagree
 on what a package is (docs/spec/layout.md, "Terms").
 
-Imported by tidy-changed.py; it runs from the repository root, with cmake
-and git on the PATH.
+Imported by tidy-changed.py and vcpkg-sbom.py; they run from the repository
+root, with cmake and git on the PATH.
 
 Taken over from the cmake-canonical template
 (https://github.com/dirkjink/cmake-canonical, .github/scripts/): docs/spec/

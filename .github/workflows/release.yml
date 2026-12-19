@@ -119,10 +119,12 @@ jobs:
       - name: Build the SBOM
         env:
           VERSION: ${{ steps.meta.outputs.version }}
+          # The same list as in the dependency scan of build.yml.
+          SHIPPED_FEATURES: text svg skia blend2d sdl3 accessibility
         run: |
           .github/scripts/apt-install.sh libx11-dev libxext-dev libwayland-dev wayland-protocols libxkbcommon-dev libegl-dev libgl-dev libgles-dev
-          "$VCPKG_ROOT/vcpkg" install --triplet x64-linux --x-feature=text --x-feature=svg --x-feature=skia --x-feature=blend2d --x-feature=sdl3 --x-feature=accessibility --x-install-root=build/sbom/vcpkg_installed
-          python3 .github/scripts/vcpkg-sbom.py build/sbom/vcpkg_installed/x64-linux dist/newgui-"$VERSION".spdx.json
+          "$VCPKG_ROOT/vcpkg" install --triplet x64-linux $(printf -- '--x-feature=%s ' $SHIPPED_FEATURES) --x-install-root=build/sbom/vcpkg_installed
+          python3 .github/scripts/vcpkg-sbom.py build/sbom/vcpkg_installed/x64-linux dist/newgui-"$VERSION".spdx.json $(printf -- '--feature %s ' $SHIPPED_FEATURES)
 
       # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages

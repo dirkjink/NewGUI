@@ -836,6 +836,9 @@ jobs:
       # Same compiler and cache as the job "skia", so that Skia is built once.
       CC: gcc-13
       CXX: g++-13
+      # The features that ship, for vcpkg and for the SBOM's check that
+      # every port they request is installed; the same list in release.yml.
+      SHIPPED_FEATURES: text svg skia blend2d sdl3 accessibility
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -854,7 +857,8 @@ jobs:
       # the SVG icons, Skia, Blend2D (the second backend, with AsmJit), SDL3
       # and accessibility, without the test-only "tests" and "bench".
       - name: Install the shipped dependencies
-        run: '"$VCPKG_ROOT/vcpkg" install --triplet x64-linux --x-feature=text --x-feature=svg --x-feature=skia --x-feature=blend2d --x-feature=sdl3 --x-feature=accessibility --x-install-root=build/sbom/vcpkg_installed'
+        run: |
+          "$VCPKG_ROOT/vcpkg" install --triplet x64-linux $(printf -- '--x-feature=%s ' $SHIPPED_FEATURES) --x-install-root=build/sbom/vcpkg_installed
 
       # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
@@ -862,7 +866,8 @@ jobs:
         uses: ./.github/actions/save-vcpkg
 
       - name: Generate the SPDX SBOM of the shipped dependencies
-        run: python3 .github/scripts/vcpkg-sbom.py build/sbom/vcpkg_installed/x64-linux build/sbom/newgui.spdx.json
+        run: |
+          python3 .github/scripts/vcpkg-sbom.py build/sbom/vcpkg_installed/x64-linux build/sbom/newgui.spdx.json $(printf -- '--feature %s ' $SHIPPED_FEATURES)
 
       # Fails the job when a dependency is affected by a known advisory.
       # Exceptions go into osv-scanner.toml with reason and expiry date, see

@@ -40,7 +40,7 @@ On Windows, use `bootstrap-vcpkg.bat -disableMetrics` accordingly. Keep `~/vcpkg
 
 ## SBOM and vulnerability scan
 
-`.github/scripts/vcpkg-sbom.py` merges vcpkg's SPDX files into one SPDX 2.3 document: the workspace (version from the top-level `CMakeLists.txt`) contains its packages (each with the version of its `project()`) and depends on every vcpkg port. vcpkg's helper ports (`vcpkg-cmake` …) and pure host tools are missing from it, as are the test-only features (`tests`, `bench`): the manifest is installed with the shipped features. The SBOM is deterministic; the same commit yields the same bytes.
+`.github/scripts/vcpkg-sbom.py` merges vcpkg's SPDX files into one SPDX 2.3 document: the workspace (version from the top-level `CMakeLists.txt`) contains its packages (each with the version of its `project()`) and depends on every vcpkg port. vcpkg's helper ports (`vcpkg-cmake` …) and pure host tools are missing from it, as are the test-only features (`tests`, `bench`): the manifest is installed with the shipped features. The script is given the same features (`--feature <name>`) and fails when a port they request is missing from the installed tree: a wrong triplet directory or a failed install would otherwise give an SBOM without ports, and the scan would pass with nothing to scan. The SBOM is deterministic; the same commit yields the same bytes.
 
 `.github/scripts/osv-scan.py` queries the [OSV](https://osv.dev/) database for the upstream source of every port (Git repository and tag or commit, as vcpkg records them) and fails on a known vulnerability. The build workflow runs both on every PR, on `main` and weekly (job "Dependency vulnerability scan", outside the required check: a new report must not block unrelated PRs, ADR-099); every release gets the SBOM as an asset.
 
@@ -50,7 +50,8 @@ An exception is made only for a vulnerability that cannot be fixed yet and is de
 vcpkg install --triplet x64-linux --x-feature=text --x-feature=svg --x-feature=skia \
 	--x-feature=blend2d --x-feature=sdl3 --x-feature=accessibility \
 	--x-install-root=build/sbom/vcpkg_installed
-python3 .github/scripts/vcpkg-sbom.py build/sbom/vcpkg_installed/x64-linux build/sbom/newgui.spdx.json
+python3 .github/scripts/vcpkg-sbom.py build/sbom/vcpkg_installed/x64-linux build/sbom/newgui.spdx.json \
+	--feature text --feature svg --feature skia --feature blend2d --feature sdl3 --feature accessibility
 python3 .github/scripts/osv-scan.py build/sbom/newgui.spdx.json
 ```
 
