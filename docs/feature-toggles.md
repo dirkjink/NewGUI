@@ -78,6 +78,8 @@ An option that is ON turns its vcpkg feature on (section 1).
 
 `find_package(libngui)` finds the dependencies of the libraries that were actually installed ([`libngui/cmake/libngui-config.cmake.in`](../libngui/cmake/libngui-config.cmake.in)). An application links the components it wants, for example `ngui::skia`, and an absent component is an absent target.
 
+The system icons that are not built into the library are the install component `libngui_icons` (`share/libngui/icons/haiku`). It is installed by default; `cmake --install <dir> --component libngui_icons` installs it alone. When it is present, the package sets `LIBNGUI_ICON_DIR` to the directory, for `IconUtils::set_system_icon_directory()`, `NGUI_ICON_DIR` or a copy beside the application.
+
 ## 3. Macros CMake sets by itself
 
 Nobody sets these by hand. CMake defines them when it finds the system headers a feature needs; the libraries themselves come with `dlopen()` at run time, as SDL loads them. All of them are `PRIVATE` to `libngui_sdl3_exposed` ([`libngui/CMakeLists.txt`](../libngui/CMakeLists.txt) lines 786-857):

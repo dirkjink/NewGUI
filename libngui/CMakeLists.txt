@@ -1280,7 +1280,8 @@ install(EXPORT libngui-targets
 set(LIBNGUI_INSTALLED_TARGETS ${libngui_installed_targets})
 configure_package_config_file(cmake/libngui-config.cmake.in
     "${PROJECT_BINARY_DIR}/libngui-config.cmake"
-    INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/libngui)
+    INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/libngui
+    PATH_VARS LIBNGUI_INSTALL_ICONDIR)
 write_basic_package_version_file("${PROJECT_BINARY_DIR}/libngui-config-version.cmake"
     COMPATIBILITY ${LIBNGUI_COMPATIBILITY})
 install(FILES
@@ -1292,6 +1293,21 @@ install(FILES
 if(libngui_tests)
     if(NOT libngui_unit_tests)
         message(STATUS "libngui: shared build, unit tests skipped (functional tests still run)")
+# The system icons that are not built into the library, for
+# IconUtils::set_system_icon_directory(): an install component of its own,
+# libngui_icons, which an installation takes by default and a packager may
+# leave out or install alone (cmake --install <dir> --component
+# libngui_icons). The package tells where they are, in LIBNGUI_ICON_DIR.
+# Their README goes with them: it holds Haiku's copyright and permission
+# notice, which the MIT license wants in every copy.
+set(LIBNGUI_INSTALL_ICONDIR "${CMAKE_INSTALL_DATADIR}/libngui/icons/haiku")
+install(DIRECTORY data/icons/haiku/svg/
+    DESTINATION "${LIBNGUI_INSTALL_ICONDIR}"
+    COMPONENT libngui_icons
+    FILES_MATCHING PATTERN "*.svg")
+install(FILES data/icons/haiku/README.md
+    DESTINATION "${LIBNGUI_INSTALL_ICONDIR}"
+    COMPONENT libngui_icons)
     endif()
     add_subdirectory(tests)
 endif()

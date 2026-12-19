@@ -34,6 +34,9 @@ ported. The converter reads HVIF too, for an application's own icon (the
   directory, wherever an application installs the contents of `svg/`
   (`IconUtils::set_system_icon_directory()`, `NGUI_ICON_DIR`); the demo copies
   them to `icons/haiku/` beside its executable.
+- An installation of libngui brings the contents of `svg/` as the install
+  component `libngui_icons` (`share/libngui/icons/haiku`); the package names
+  the directory in `LIBNGUI_ICON_DIR`.
 
 ## Names
 

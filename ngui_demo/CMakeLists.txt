@@ -55,9 +55,11 @@ add_custom_command(TARGET ngui_demo POST_BUILD
     VERBATIM)
 # Haiku's icons beside it, where it points IconUtils::set_system_icon_directory()
 # (icons/haiku): those NewGUI does not build in, for its pages of icons and
-# files. libngui does not install them, and the demo reaches nothing outside
-# its directory (LAY-6 of the template): the presets name them, built on
-# its own the demo is told, -DNGUI_DEMO_ICON_DIR=<libngui>/data/icons/haiku/svg.
+# files. The demo reaches nothing outside its directory (LAY-6 of the
+# template): the presets name them, built on its own the demo is told,
+# -DNGUI_DEMO_ICON_DIR=<libngui>/data/icons/haiku/svg or, against an
+# installation with the component libngui_icons, the directory the package
+# names in LIBNGUI_ICON_DIR (<prefix>/share/libngui/icons/haiku).
 # Without them the pages show the icons NewGUI builds in.
 set(NGUI_DEMO_ICON_DIR "" CACHE PATH "The SVG icons the demo copies beside it (libngui/data/icons/haiku/svg)")
 if(IS_DIRECTORY "${NGUI_DEMO_ICON_DIR}")

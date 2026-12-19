@@ -38,5 +38,13 @@ if("libngui_testkit_main" IN_LIST _libngui_targets)
 endif()
 unset(_libngui_targets)
 
+# The system icons that are not built into the library (the install
+# component libngui_icons): the directory for
+# ngui::gfx::IconUtils::set_system_icon_directory() or NGUI_ICON_DIR, or to
+# copy beside an application. Not set when the component was left out.
+if(IS_DIRECTORY "@PACKAGE_LIBNGUI_INSTALL_ICONDIR@")
+    set(LIBNGUI_ICON_DIR "@PACKAGE_LIBNGUI_INSTALL_ICONDIR@")
+endif()
+
 include("${CMAKE_CURRENT_LIST_DIR}/libngui-targets.cmake")
 check_required_components(libngui)

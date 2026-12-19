@@ -40,7 +40,8 @@ translations (PR #453, LAY-3) settled:
 - **Data from outside a package:**
   - **The demo's icons:** `NGUI_DEMO_ICON_DIR` has no default any more. The presets that build the demo (`skia`,
     `skia-msvc`, `tidy`) set it to `${sourceDir}/libngui/data/icons/haiku/svg`. The job that builds the demo against
-    an installation passes it with `-D`. Without it, the demo is not given Haiku's icons, and its pages show only
+    an installation passes it with `-D` (since 2026-12-19 the installed icons, the component `libngui_icons`).
+    Without it, the demo is not given Haiku's icons, and its pages show only
     the icons NewGUI builds in.
   - **libngui's tests:** in-tree they take libngui's data and headers from `libngui_SOURCE_DIR`. Built on their own
     against an installation, they need `-DLIBNGUI_DATA_DIR=<libngui>/data`.
