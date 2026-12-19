@@ -37,7 +37,7 @@ TEST(MessageFilterTest, FiltersSkipAndRedirect) {
   // sent to "b" is skipped, sent to "a" arrives at "a"; the common filter
   // sees every message first; looper() of a filter is its owner's looper.
   // Why it matters: Filters are how windows implement shortcuts and how
-  // controls intercept keys (G9, W2); their order and redirection follow
+  // controls intercept keys; their order and redirection follow
   // Haiku's _TopLevelFilter().
   //
   // Given

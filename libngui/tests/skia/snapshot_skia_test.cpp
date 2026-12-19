@@ -275,7 +275,7 @@ TEST(SnapshotSkiaTest, TheFormMatchesItsSnapshotsInEveryLook) {
   //   labels.
   // Why it matters: A look must work with real controls, their layout and
   //   their labels, not only method by method, and dark mode shows Haiku's
-  //   dark colors through the looks and the views' UI colors (module G6);
+  //   dark colors through the looks and the views' UI colors;
   //   the references, checked by eye, pin that the whole window follows.
   //
   // Given
@@ -312,7 +312,7 @@ TEST(SnapshotSkiaTest, TheAccentColorMatchesItsSnapshots) {
   //   focus mark (BeOS: the label's underline, Haiku and flat: the check
   //   box's frame) in its navigation color, the rest in the scheme's
   //   colors.
-  // Why it matters: An accent applies in every scheme (module G6) and
+  // Why it matters: An accent applies in every scheme and
   //   changes four roles only; one window per look and scheme pins them.
   //
   // Given

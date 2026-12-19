@@ -24,7 +24,7 @@ namespace ngui::layout {
 
 class Layout;
 
-/// Something a layout places (module G10), as Haiku's BLayoutItem: a view
+/// Something a layout places, as Haiku's BLayoutItem: a view
 /// (through an internal item add_view() makes), a space (SpaceLayoutItem) or a
 /// nested layout.
 ///

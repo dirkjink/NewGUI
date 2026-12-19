@@ -52,7 +52,7 @@ LIBNGUI_FLAG_ENUM(NodeFlavor)
 using NodeFlavors = Flags<NodeFlavor>;
 
 /// A panel to choose files to open or a file to save (Haiku's BFilePanel),
-/// shown as the system's own file dialog (module P2). show() returns at once;
+/// shown as the system's own file dialog. show() returns at once;
 /// the choice arrives at the target as a message, as with Haiku:
 ///
 /// - Open: the panel's message (msg_refs_received by default) with the chosen

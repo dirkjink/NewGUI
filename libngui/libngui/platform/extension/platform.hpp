@@ -40,7 +40,7 @@
 
 namespace ngui::platform::extension {
 
-/// A screen (module P1).
+/// A screen.
 struct DisplayInfo {
   gfx::Rect frame{};     ///< Its area on the desktop, logical pixels.
   float scale = 1;       ///< Device pixels per logical pixel.
@@ -62,7 +62,7 @@ struct ShownFrame {
   std::vector<std::byte> rgba;  ///< `width * height * 4` bytes.
 };
 
-/// An entry of a system menu bar (macOS, module P3): an item of the window's
+/// An entry of a system menu bar (macOS): an item of the window's
 /// key menu bar as the platform shows it.
 struct SystemMenuItem {
   std::uint64_t id = 0;    ///< What system_menu_invoked names.
@@ -98,8 +98,8 @@ inline constexpr std::uint32_t system_menus_beginning = four_char_code("_SMB");
 /// menus_ended().
 inline constexpr std::uint32_t system_menus_ended = four_char_code("_SME");
 
-/// Data that goes to or comes from another application by drag & drop (module
-/// P4): a MIME type and its bytes, such as "text/plain" (UTF-8) or
+/// Data that goes to or comes from another application by drag & drop: a
+/// MIME type and its bytes, such as "text/plain" (UTF-8) or
 /// "text/uri-list" (file:// URLs, one per line).
 struct DragItem {
   std::string type;               ///< The MIME type.
@@ -116,8 +116,8 @@ struct DragItem {
 /// and each item as a field of its MIME type (TypeCode::mime).
 inline constexpr std::uint32_t drop_data = four_char_code("_DRD");
 
-/// What a new window looks like (module P1). Look and feel of Window map onto
-/// it (G9).
+/// What a new window looks like. Look and feel of Window map onto
+/// it.
 struct WindowSpec {
   std::string title;  ///< The title.
   /// The content area, logical pixels on the desktop.
@@ -206,7 +206,7 @@ struct WindowFrameLayout {
   std::vector<WindowFrameArea> areas;
 };
 
-/// A window of the window system (module P1). Its events go to its target as
+/// A window of the window system. Its events go to its target as
 /// messages (app_defs.hpp: msg_mouse_down, msg_window_resized ...). The close
 /// event of the window system is msg_quit_requested with the bool
 /// user_close_field set to true: without the field a window that is not
@@ -361,7 +361,7 @@ class LIBNGUI_EXPORT PlatformWindow {
   /// \return true if start_system_drag() works here, false otherwise.
   [[nodiscard]] virtual bool can_drag_to_system() const;
   /// Hands a drag that left the application's windows to the system: \a items
-  /// go to the program it is dropped on (module P4). Called while the mouse
+  /// go to the program it is dropped on. Called while the mouse
   /// button is down; its Window calls it on the window's thread, and the
   /// platform starts the drag on the thread the window system needs
   /// (SdlPlatform: later, on the main thread). The window then gets a
@@ -375,9 +375,8 @@ class LIBNGUI_EXPORT PlatformWindow {
   [[nodiscard]] virtual std::expected<void, Error> start_system_drag(
       std::vector<DragItem> items);
 
-  /// Whether the window's menus belong in a menu bar of the system (macOS,
-  /// module P3): its key menu bar then hides and passes its menus on. False by
-  /// default.
+  /// Whether the window's menus belong in a menu bar of the system (macOS):
+  /// its key menu bar then hides and passes its menus on. False by default.
   /// \return true if the menus go to the system menu bar, false otherwise.
   [[nodiscard]] virtual bool has_system_menu_bar() const;
   /// The window's menus for the system menu bar, empty for none; shown while
@@ -433,14 +432,14 @@ struct LIBNGUI_EXPORT CursorSpec {
   bool operator==(const CursorSpec& other) const;
 };
 
-/// The colors the user chose for the system (module G6).
+/// The colors the user chose for the system.
 enum class SystemColorScheme : std::uint8_t {
   unknown,  ///< The system does not say.
   light,    ///< Dark text on light backgrounds.
   dark      ///< Light text on dark backgrounds.
 };
 
-/// A file dialog of the system (module P2): what to ask for.
+/// A file dialog of the system: what to ask for.
 struct LIBNGUI_EXPORT FileDialogSpec {
   /// What the dialog picks.
   enum class Kind : std::uint8_t {
@@ -470,7 +469,7 @@ struct LIBNGUI_EXPORT FileDialogSpec {
 /// canceled.
 using FileDialogResult = std::expected<std::vector<std::string>, Error>;
 
-/// A notification of the system (module P5): what Notification::send() hands
+/// A notification of the system: what Notification::send() hands
 /// on.
 struct LIBNGUI_EXPORT NotificationSpec {
   /// How it matters (Haiku's notification_type).
@@ -504,7 +503,7 @@ struct LIBNGUI_EXPORT NotificationSpec {
   std::optional<Message> on_click;
 };
 
-/// What the desktop knows an application by (module P1): its name, version and
+/// What the desktop knows an application by: its name, version and
 /// ID, as Application::set_app_metadata() sets them.
 struct AppMetadata {
   /// Its name for people ("Beezer"); empty for none.
@@ -515,7 +514,7 @@ struct AppMetadata {
   std::string id;
 };
 
-/// The window system (module P1): windows, screens and the events of the main
+/// The window system: windows, screens and the events of the main
 /// thread. Application::use_platform() hands it to the application, whose loop
 /// then waits for the platform's events and its own messages together, on the
 /// main thread.

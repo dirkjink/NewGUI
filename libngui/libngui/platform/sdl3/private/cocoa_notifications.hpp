@@ -5,7 +5,7 @@
  */
 #pragma once
 
-// The system's notifications on macOS (module P5): UNUserNotificationCenter,
+// The system's notifications on macOS: UNUserNotificationCenter,
 // which only an application bundle may use (it throws for a program
 // without one). Objective-C++ inside (cocoa_notifications.mm), plain C++
 // outside; from any thread.

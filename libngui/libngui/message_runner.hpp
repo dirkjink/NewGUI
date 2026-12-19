@@ -20,7 +20,7 @@
 
 namespace ngui {
 
-/// Sends a message to a target at regular intervals (module G3), as Haiku's
+/// Sends a message to a target at regular intervals, as Haiku's
 /// BMessageRunner, timed by a Clock (rule T1): the first message one interval
 /// after construction, then every interval, \a count times or until the runner
 /// is destroyed.

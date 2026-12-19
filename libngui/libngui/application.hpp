@@ -90,7 +90,7 @@ struct AppInfo {
   std::filesystem::path executable;
 };
 
-/// The application (module G4), as Haiku's BApplication: a looper whose
+/// The application, as Haiku's BApplication: a looper whose
 /// loop runs on the thread that calls run(), the main thread, as macOS and
 /// SDL require. There is one per process.
 ///

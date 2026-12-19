@@ -20,7 +20,7 @@ namespace ngui::layout {
 
 class LayoutContext;
 
-/// Places layout items in the bounds of a view (module G10), as Haiku's Layout.
+/// Places layout items in the bounds of a view, as Haiku's Layout.
 /// Subclasses compute the sizes in LayoutItem's methods and place the items in
 /// do_layout().
 ///

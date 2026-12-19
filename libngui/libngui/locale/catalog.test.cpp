@@ -61,7 +61,7 @@ TEST(CatalogTest, TranslationsComeFromTheMoFile) {
   // comes back as the same pointer. Both byte orders read alike; the
   // language is "de", two texts.
   // Why it matters: Applications are translated by gettext catalogs, as
-  // with Haiku's BCatalog (module G7).
+  // with Haiku's BCatalog.
   //
   // Given
   const std::vector<std::pair<std::string, std::string>> entries = {
@@ -91,7 +91,7 @@ TEST(CatalogTest, ItReadsWhatMsgfmtWrites) {
   // the about text has its line breaks; "Clicked %d time(s)" is "%d-mal
   // geklickt" for 1 and 5; 72 texts, language "de".
   // Why it matters: Catalogs come from gettext's own tools, not from
-  // NewGUI's tests (module G7).
+  // NewGUI's tests.
   //
   // Given
   const auto catalog = locale::Catalog::load(LIBNGUI_TEST_CATALOG);
@@ -479,7 +479,7 @@ TEST(CatalogTest, TheRosterFindsTheCatalogOfTheUsersLanguage) {
   // "x-pseudo" gives the pseudo catalog, "en_US" none without an error
   // (the texts are English), "ja" none and not_found.
   // Why it matters: The user's language decides the catalog, as gettext
-  // and Haiku's BLocaleRoster do (module G7).
+  // and Haiku's BLocaleRoster do.
   //
   // Given
   const std::filesystem::path directory =
@@ -651,7 +651,7 @@ TEST(CatalogTest, TheRosterLooksBesideTheExecutableAndInTheEnvironment) {
   //   beside its directory; the domain is not found there. Without a
   //   catalog the plural follows English (1 file, 2 files).
   // Why it matters: An installed application finds its catalogs beside
-  //   itself (module G7) and must run untranslated without one.
+  //   itself and must run untranslated without one.
   //
   // Given
   using namespace locale::details;

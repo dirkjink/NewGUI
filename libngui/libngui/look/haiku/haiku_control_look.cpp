@@ -16,7 +16,7 @@
  *   views in its desktop window); it is always drawn then, without Haiku's
  *   mutable cache of the workspace's background settings (specification
  *   18.3, L4).
- * - Flags(BControl*) comes with the controls (module W2, L8).
+ * - Flags(BControl*) comes with the controls (L8).
  * - No parent view: a flat button takes its base color instead of the
  *   parent's low color.
  * - be_plain_font is the plain font of the TextSystem given to the
@@ -338,7 +338,7 @@ RgbColor HaikuControlLook::ui_color(look::ColorRole which) const {
 
 // NewGUI: ComposeSpacing() of this look, not of be_control_look; the look
 // composes only B_USE_ITEM_SPACING. Flags(BControl*) comes with the controls
-// (module W2, L8).
+// (L8).
 float HaikuControlLook::compose_spacing(float spacing) const {
   if (static_cast<std::int32_t>(spacing) == use_item_spacing) {
     return default_item_spacing();

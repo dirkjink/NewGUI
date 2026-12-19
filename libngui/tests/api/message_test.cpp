@@ -79,8 +79,8 @@ TEST(MessageTest, TypedFieldsKeepTheirItems) {
   // Success criteria: Items come back in the order they were added and
   // with their exact values; Get gives the item or the default; Replace
   // changes one item; Has tells whether an item of that type exists.
-  // Why it matters: Message is how every part of the toolkit talks
-  // (module G2); ported code uses exactly these method families.
+  // Why it matters: Message is how every part of the toolkit talks;
+  // ported code uses exactly these method families.
   //
   // Given
   Message message(test_what);

@@ -200,7 +200,7 @@ struct MouseState {
   constexpr bool operator==(const MouseState& other) const = default;
 };
 
-/// A rectangle in a window that draws and handles events (module G8), as
+/// A rectangle in a window that draws and handles events, as
 /// Haiku's BView: views form a tree, each placed by its frame in its parent's
 /// coordinates.
 ///
@@ -241,7 +241,7 @@ struct MouseState {
 /// - Positions are given to the mouse hooks; buttons, modifiers and clicks
 ///   are in window()->current_message() as in Haiku. key_down() gets the
 ///   typed text as std::string_view.
-/// - Layout (module G10) as in Haiku: set_layout() gives the view a layout
+/// - Layout as in Haiku: set_layout() gives the view a layout
 ///   that places its children; min_size(), max_size(), preferred_size() and
 ///   layout_alignment() tell layouts how large it may be. Sizes are pixel
 ///   counts (layout::LayoutUtils). A view that has a layout lays it out when
@@ -628,7 +628,7 @@ class LIBNGUI_EXPORT View : public Handler {
   [[nodiscard]] std::expected<gfx::DisplayListRef, Error> record(
       const SnapshotOptions& options = {});
 
-  // Drag & drop (module P4)
+  // Drag & drop
 
   /// Starts dragging a copy of \a message, shown as the part \a drag_rect of
   /// the view (its coordinates) under the mouse; usually from mouse_down() or
@@ -710,7 +710,7 @@ class LIBNGUI_EXPORT View : public Handler {
   /// Takes the rectangle away.
   void end_rect_tracking();
 
-  // Cursor (module P2)
+  // Cursor
 
   /// The cursor shown while the mouse is over this view (not over its children,
   /// as in Haiku); an invalid cursor is ignored.
@@ -726,7 +726,7 @@ class LIBNGUI_EXPORT View : public Handler {
   /// is destroyed: copy the Cursor to keep it across such a call.
   [[nodiscard]] const Cursor* view_cursor() const;
 
-  // Accessibility (toolkit scope 11.3; the types are in ngui::accessibility)
+  // Accessibility (the types are in ngui::accessibility)
 
   /// What it tells assistive technology. The view's own: role none (left out of
   /// the tree), the name and description set below (the description by default
@@ -797,7 +797,7 @@ class LIBNGUI_EXPORT View : public Handler {
   /// \return The value of the last set_input_private(); false by default.
   [[nodiscard]] bool is_input_private() const;
 
-  // Tooltips (module W6b)
+  // Tooltips
 
   /// A tooltip of \a text (TextToolTip), shown when the mouse rests over the
   /// view; an empty text removes it. A text tooltip it has takes the new text.
@@ -827,7 +827,7 @@ class LIBNGUI_EXPORT View : public Handler {
   virtual bool get_tool_tip_at(gfx::Point point,
                                std::shared_ptr<widgets::ToolTip>* tip);
 
-  // Layout (module G10)
+  // Layout
 
   /// Gives the view \a layout, which places its children (all of them are added
   /// to it). Returns the new layout, not the old one: unlike the other setters

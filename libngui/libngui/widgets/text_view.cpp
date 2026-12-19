@@ -12,7 +12,7 @@
  * - TextLayout breaks the lines and answers point_at() and offset_at();
  *   refresh() lays out all of the text again.
  * - The caret moves by graphemes in the text's order (Haiku: by code
- *   points). In text with right-to-left runs (module X3) the left and
+ *   points). In text with right-to-left runs the left and
  *   right arrows without Command or Option move visually
  *   (TextLayout::caret_left() and caret_right()), a selection
  *   grows from its anchor, and get_text_region() gives the pieces of the

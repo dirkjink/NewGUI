@@ -24,7 +24,7 @@
 
 namespace ngui {
 
-/// The time source of the toolkit (module G5, rule T1 of specification 20.3):
+/// The time source of the toolkit (rule T1 of specification 20.3):
 /// everything that depends on time (timers of loopers, cursor blinking,
 /// tooltips, key repeat, double clicks, animations) asks a Clock and never the
 /// system clock, so that tests can control time.

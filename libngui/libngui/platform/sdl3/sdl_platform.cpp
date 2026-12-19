@@ -174,13 +174,12 @@ struct WindowState {
   std::unique_ptr<details::AccessKitBridge> accessibility;
 #endif
 #ifdef _WIN32
-  // NewGUI's OLE drop target in place of SDL's (module P4; windows, not
+  // NewGUI's OLE drop target in place of SDL's (windows, not
   // popups); main thread
   void* drop_target = nullptr;
 #endif
 #ifdef LIBNGUI_WITH_X11_DND
   // an X11 window (not a popup) that takes drops and drags out with XDND
-  // (module P4)
   bool x11_drops = false;
 #endif
   // the frame its Window draws (WindowFrames::look), for SDL's hit test,
@@ -193,7 +192,7 @@ struct WindowState {
   SDL_HitTestResult last_hit = SDL_HITTEST_NORMAL;
 #ifdef __APPLE__
   // an NSWindow of SDL's Cocoa driver (not a popup): its menus go into
-  // the application's menu bar (module P3), as its Window passed them on
+  // the application's menu bar, as its Window passed them on
   bool cocoa = false;
   std::vector<extension::SystemMenuItem> system_menus;
 #endif
@@ -633,7 +632,7 @@ class details::PlatformState {
   // the window whose menus the menu bar shows (main thread only)
   std::weak_ptr<WindowState> menu_owner;
 #endif
-  // the system's notifications (module P5), made on first use, under
+  // the system's notifications, made on first use, under
   // notify_lock: the desktop's over D-Bus on Linux, the icon in the
   // notification area on Windows, UNUserNotificationCenter on macOS
   std::mutex notify_lock;
@@ -647,7 +646,7 @@ class details::PlatformState {
 #elif defined(__APPLE__)
   std::unique_ptr<details::CocoaNotifications> notifications;
 #endif
-  // the system's accent color (module G6), asked on first use, under
+  // the system's accent color, asked on first use, under
   // accent_lock; nullptr where it cannot be asked
   std::mutex accent_lock;
   bool accent_asked = false;
@@ -1955,20 +1954,20 @@ std::shared_ptr<WindowState> register_window(
                  SDL_GetPointerProperty(SDL_GetWindowProperties(window),
                                         SDL_PROP_WINDOW_COCOA_WINDOW_POINTER,
                                         nullptr) != nullptr;
-  // drops with all their data (module P4)
+  // drops with all their data
   if (state->cocoa) {
     details::accept_cocoa_drops(window, data.drop_data_event);
   }
 #endif
 #ifdef LIBNGUI_WITH_X11_DND
-  // drops with all their data (module P4)
+  // drops with all their data
   state->x11_drops =
       !spec.popup &&
       state->native.kind == gfx::extension::NativeWindow::Kind::x11 &&
       details::accept_x11_drops(window, data.drop_data_event);
 #endif
 #ifdef _WIN32
-  // drops with all their data, drags out to other programs (module P4)
+  // drops with all their data, drags out to other programs
   if (!spec.popup && state->native.window != 0) {
     state->drop_target = details::register_drop_target(
         reinterpret_cast<void*>(state->native.window), spec.target,

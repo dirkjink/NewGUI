@@ -117,9 +117,9 @@ struct FieldInfo {
   bool operator==(const FieldInfo& other) const = default;
 };
 
-/// A message (module G2): a command `what` and named fields, each a list of
-/// items of one type, as Haiku's BMessage. Messages travel between loopers
-/// (G3), and, flattened, to the clipboard, through drag and drop and to
+/// A message: a command `what` and named fields, each a list of
+/// items of one type, as Haiku's BMessage. Messages travel between loopers,
+/// and, flattened, to the clipboard, through drag and drop and to
 /// remote control (specification 20.7).
 ///
 /// Differences to Haiku:
@@ -182,8 +182,7 @@ class LIBNGUI_EXPORT Message {
   // Drag and drop
 
   /// It was dropped on a view: dragged in the application
-  /// (View::drag_message()) or a file or text from another application (module
-  /// P2).
+  /// (View::drag_message()) or a file or text from another application.
   /// \return Whether it was dropped on a view.
   [[nodiscard]] bool was_dropped() const;
   /// Where it was dropped, on the screen; (0, 0) if it was not. \a offset gets

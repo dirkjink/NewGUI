@@ -15,7 +15,7 @@
  *   views in its desktop window); it is always drawn then, without Haiku's
  *   mutable cache of the workspace's background settings (specification
  *   18.3, L4).
- * - Flags(BControl*) comes with the controls (module W2, L8).
+ * - Flags(BControl*) comes with the controls (L8).
  * - B_OP_INVERT for the pressed button is replaced by a darkened, half
  *   transparent rectangle (specification 16).
  * - be_plain_font is the plain font of the TextSystem given to the

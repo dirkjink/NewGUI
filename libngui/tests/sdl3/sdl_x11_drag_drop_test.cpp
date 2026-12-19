@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-// Drag & drop with other programs on X11 (module P4): the test is the other
+// Drag & drop with other programs on X11: the test is the other
 // program on a connection of its own. As an XDND source it drops on a
 // window of SDL's X11 driver as file managers and browsers do; as an XDND
 // target it takes a drag out of a NewGUI window, with the mouse moved and
@@ -398,8 +398,8 @@ TEST(SdlX11DragDropTest, AWindowTakesDropsWithAllTheirData) {
   // text/plain "hi" (UTF-8 before the other text) and all of the PNG's
   // bytes as image/png. Skipped without an X server.
   // Why it matters: SDL takes only files and text on X11; NewGUI's
-  // windows must get images and other data from other programs too
-  // (module P4), in the protocol file managers and browsers speak.
+  // windows must get images and other data from other programs too,
+  // in the protocol file managers and browsers speak.
   //
   // Given
   Display* display = XOpenDisplay(nullptr);
@@ -806,7 +806,7 @@ TEST(SdlX11DragDropTest, DragsGoToOtherPrograms) {
   // different ones; back in the window after the drop it is neither drag
   // cursor. Skipped without an X server or XTest.
   // Why it matters: A drag out of NewGUI's windows must reach other
-  // programs on X11 as on Windows and macOS (module P4); SDL drags
+  // programs on X11 as on Windows and macOS; SDL drags
   // nothing out.
   //
   // Given

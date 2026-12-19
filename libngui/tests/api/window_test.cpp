@@ -213,7 +213,7 @@ TEST(WindowTest, EventsReachTheRightViews) {
   // the mouse gets the moves again and C its exit; the key goes to the
   // focus view C; every view learns of the activation.
   // Why it matters: Haiku's event distribution (_DetermineTarget,
-  // set_mouse_event_mask()) is what controls are written against (W2).
+  // set_mouse_event_mask()) is what controls are written against.
   //
   // Given
   auto record = std::make_shared<LooperRecord>();
@@ -487,8 +487,8 @@ TEST(WindowTest, PopupsAreSurfacesOfTheWindow) {
   // window's events reach it too: (20, 20) in the window is (-50, -50)
   // for P. Moving P moves the platform popup; invalidating P presents
   // only the popup, not the window again. Closing gives P back.
-  // Why it matters: Menus and tooltips are popups of their window (the
-  // W3b decision): drawn and fed in its thread, across surfaces.
+  // Why it matters: Menus and tooltips are popups of their window
+  // (ADR-057): drawn and fed in its thread, across surfaces.
   //
   // Given
   auto platform = std::make_unique<FakePlatform>();
@@ -658,7 +658,7 @@ TEST(WindowTest, TheWindowLaysOutItsViews) {
   // again: the view moves to (110, 50). resize_to() stays within the
   // limits, as Haiku's app_server: 60 × 40. resize_to_preferred() gives the
   // window the preferred size 70 × 45.
-  // Why it matters: Windows lay out their views (module G10) and keep the
+  // Why it matters: Windows lay out their views and keep the
   // user from making them smaller than their content, as Haiku's
   // B_AUTO_UPDATE_SIZE_LIMITS.
   //

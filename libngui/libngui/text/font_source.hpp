@@ -46,7 +46,7 @@ struct SourceFont {
   bool fixed = false;
 };
 
-/// The fonts of the system for a FontTextSystem (module X1): which fonts there
+/// The fonts of the system for a FontTextSystem: which fonts there
 /// are, and where to find a font for characters the fonts it has do not have.
 /// Implemented over the system's font services (fontconfig, DirectWrite,
 /// CoreText) and, in tests, over fixed files. Thread-safe: several window

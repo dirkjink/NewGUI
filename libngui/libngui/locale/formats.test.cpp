@@ -37,7 +37,7 @@ TEST(FormatsTest, TheCLocaleIsTheSameEverywhere) {
   // 2026", the time "21:05" and "21:05:09". The unknown locale writes as
   // "C" and says it is not the system's.
   // Why it matters: "C" is the fallback, and tests and files need text
-  // that does not depend on the machine (module G7).
+  // that does not depend on the machine.
   //
   // Given
   const locale::NumberFormat numbers("C");
@@ -110,7 +110,7 @@ TEST(FormatsTest, TheLongDateLeavesTheTimeOutCompletely) {
   // system has no "C.UTF-8" (Windows).
   // Why it matters: The long date stands alone in date columns and
   // labels; leftovers of the time ("Wed Nov 25 :: 2026") read as
-  // garbage (module G7).
+  // garbage.
   //
   // Given
   if (!locale::NumberFormat("C.UTF-8").is_system_locale()) {
@@ -178,7 +178,7 @@ TEST(FormatsTest, TheSystemsLocalesWriteTheirWay) {
   // "11/25/2026", the short time "09:05 PM" (glibc), "9:05 PM" (Windows)
   // or "21:05" (macOS, whose en_US writes 24 hours).
   // Why it matters: The user's settings decide how numbers and dates
-  // look, as decided for module G7.
+  // look (ADR-049).
   //
   // Given
   const locale::NumberFormat german_numbers("de_DE");
@@ -239,7 +239,7 @@ TEST(FormatsTest, NumbersAreReadWhateverTheirBlanksAndLength) {
   //   alone and a letter are bad data. Minus infinity is "-inf". "POSIX" is
   //   C: not the system's locale, "1234.5" as it is.
   // Why it matters: Spinners and text fields parse whatever the user
-  //   typed or pasted (module G7).
+  //   typed or pasted.
   //
   // Given
   const locale::NumberFormat numbers("C");
@@ -286,7 +286,7 @@ TEST(FormatsTest, PatternsWithFlagsAndSecondsLoseTheTime) {
   //   glibc; other systems write their own). A grouping
   //   separator must stand between digits: both texts are bad data.
   // Why it matters: Every locale's patterns, flags included, must give a
-  //   date without leftovers of the time (module G7).
+  //   date without leftovers of the time.
   //
   // Given
   const bool czech = locale::NumberFormat("cs_CZ").is_system_locale();

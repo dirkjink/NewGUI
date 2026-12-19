@@ -219,7 +219,7 @@ TEST(ButtonTest, PreferredSizeFollowsHaikusFormula) {
   // 22 + 8 + 1 = 31. A button made 80 × 10 is raised to 12 + 12 + 1 =
   // 25. An explicit minimum wins.
   // Why it matters: Buttons must come out as large as in Haiku so that
-  // ported windows lay out the same (W2).
+  // ported windows lay out the same.
   //
   // Given
   widgets::Button ok("OK");

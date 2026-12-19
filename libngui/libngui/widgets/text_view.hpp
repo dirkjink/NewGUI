@@ -70,7 +70,7 @@ enum class UndoState : std::uint8_t {
   drop          ///< B_UNDO_DROP
 };
 
-/// A view that shows and edits text (Haiku's BTextView, module W5): lines
+/// A view that shows and edits text (Haiku's BTextView): lines
 /// wrapped at its width (or not), a selection, a blinking caret, editing with
 /// the keyboard (arrows, Home/End, Page Up/Down, Backspace, Delete, with Shift
 /// to select and Command or Option to go by words or lines), selecting with the
@@ -115,7 +115,7 @@ enum class UndoState : std::uint8_t {
 /// steps a second, by the distance to the border). Pressed in the selection and
 /// moved, the selection is dragged (get_drag_parameters()); dropped into the
 /// same view it moves, elsewhere it is copied, also to other applications (the
-/// MIME fields, module P4); a drag that may be dropped shows a caret where it
+/// MIME fields); a drag that may be dropped shows a caret where it
 /// would go. make_resizable() fits a container to the text.
 class LIBNGUI_EXPORT TextView : public View {
  public:

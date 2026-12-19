@@ -7,7 +7,7 @@
 #pragma once
 
 // The tracking of a menu bar's menus (W3b2) or of a stand-alone pop-up
-// menu (W3c): Haiku's BMenuBar::_Track(), BMenu::_Track() and
+// menu: Haiku's BMenuBar::_Track(), BMenu::_Track() and
 // BMenu::KeyDown(), driven by the window's events instead of polling the
 // mouse in a thread of their own. Internal.
 

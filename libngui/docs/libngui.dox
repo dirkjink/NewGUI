@@ -140,7 +140,7 @@
 
 
 /// \namespace ngui::platform
-/// \brief The platform layer (modules P1, P2): windows, screens and the events
+/// \brief The platform layer: windows, screens and the events
 /// of the window system, and the CPU presenter that shows rendered pixels.
 
 
@@ -154,17 +154,16 @@
 
 
 /// \namespace ngui::text
-/// \brief The text subsystem (modules X1, X2, X4, X5): fonts, shaping with
+/// \brief The text subsystem: fonts, shaping with
 /// HarfBuzz, line, word and grapheme boundaries with libunibreak, metrics and
 /// truncation. Library ngui_text with the bundled Noto fonts (vcpkg feature
-/// text, LIBNGUI_WITH_TEXT). The paragraph layout on top of it (X6) is
+/// text, LIBNGUI_WITH_TEXT). The paragraph layout on top of it is
 /// ngui::text::TextLayout, in the core library.
 
 
 
 /// \namespace ngui::widgets
-/// \brief The controls and views built on BView (modules W1 to W7 and their
-/// successors): buttons, text fields and text views, lists, menus, scroll
+/// \brief The controls and views built on View: buttons, text fields and text views, lists, menus, scroll
 /// bars, tab views, alerts, tooltips, file panels ...
 
 
@@ -173,7 +172,7 @@
 
 
 /// \namespace ngui::layout::builder
-/// \brief Builders that put layouts together in one expression (module G10), as
+/// \brief Builders that put layouts together in one expression, as
 /// Haiku's BLayoutBuilder:
 ///
 /// \code

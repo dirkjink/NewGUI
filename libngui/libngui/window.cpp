@@ -102,7 +102,7 @@ struct WindowRecord {
   // its place in the order the windows were made
   std::uint64_t serial = 0;
   // where it is on the screen: a drag from a window of the application must
-  // find the window under the mouse (module P4)
+  // find the window under the mouse
   gfx::Rect frame = {0, 0, 0, 0};
   // on the screen: neither hidden nor minimized nor away with the application
   bool shown = false;
@@ -210,7 +210,7 @@ Messenger window_at(gfx::Point screen) {
   return found;
 }
 
-// What of \a message goes to other applications (module P4): its MIME
+// What of \a message goes to other applications: its MIME
 // fields, and its "paths" as a text/uri-list.
 std::vector<platform::extension::DragItem> drag_items_of(
     const Message& message) {
@@ -485,7 +485,7 @@ struct Window::Shortcut {
   }
 };
 
-// What a drag started in this window keeps (drag_message(), module P4).
+// What a drag started in this window keeps (drag_message()).
 struct Window::Drag {
   Message message;
   Messenger reply_to;
@@ -2824,7 +2824,7 @@ void Window::check_tool_tip_owner(const View* under) {
 // Notes the data of a drop from another application, and the paths of its
 // "text/uri-list".
 void Window::take_drop_data(const Message& message) {
-  // everything at once, by MIME type (module P4)
+  // everything at once, by MIME type
   for (const FieldInfo& field : message.fields(TypeCode::mime)) {
     const auto data = message.find_data(field.name, TypeCode::mime);
     if (!data.has_value()) {
@@ -2842,7 +2842,7 @@ void Window::take_drop_data(const Message& message) {
 }
 
 void Window::drop_event(Message* message) {
-  // NewGUI: files and text dragged from other applications (module P2).
+  // NewGUI: files and text dragged from other applications.
   // The platform reports them one by one; the drop goes, as Haiku's
   // app_server delivers it, to the view under the drop point as
   // msg_simple_data with the paths, or msg_mime_data with "text/plain".
@@ -5117,7 +5117,7 @@ widgets::MenuBar* Window::key_menu_bar() const { return key_menu_bar_; }
 
 namespace {
 
-// The items of \a menu for the system's menu bar (module P3); the id of an
+// The items of \a menu for the system's menu bar; the id of an
 // entry is its item's address, checked against the menus when chosen.
 std::vector<platform::extension::SystemMenuItem> system_items_of(
     const widgets::Menu& menu) {
@@ -5163,7 +5163,7 @@ widgets::MenuItem* find_system_item(const widgets::Menu& menu,
 }  // namespace
 
 // Passes the key menu bar on to the system's menu bar when it changed, and
-// hides it in the window (module P3).
+// hides it in the window.
 void Window::update_system_menu_bar() {
   if (platform_window_ == nullptr || !platform_window_->has_system_menu_bar()) {
     return;

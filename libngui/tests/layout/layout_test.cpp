@@ -160,7 +160,7 @@ TEST(LayoutItemTest, SpaceItemsAreGlueAndStruts) {
   // Success criteria: Glue goes from 0 to unlimited; the strut is exactly
   // 10 wide (Haiku: 11 pixels, from its width 10 plus 1) and from 0 to
   // unlimited high; an explicit maximum changes only the set part.
-  // Why it matters: Glue and struts push items apart in groups (G10c);
+  // Why it matters: Glue and struts push items apart in groups;
   // their sizes must be pixel counts like everything else.
   //
   // Given
@@ -482,7 +482,7 @@ TEST(LayoutTest, NestedLayoutsShareTheTarget) {
   // nested layout gets the frame (0, 0, 50, 20) and places its view in
   // it, once. Removed, it has no target and no items; its view stays a
   // child of the owner, as in Haiku.
-  // Why it matters: Builders nest groups in groups (G10d); the views of
+  // Why it matters: Builders nest groups in groups; the views of
   // all of them are children of one view.
   //
   // Given
@@ -683,7 +683,7 @@ TEST(LayoutTest, ContextsTellTheirListeners) {
   // Success criteria: Only the remaining listener learns that the
   // context is left, once; a view has no context outside a layout pass.
   // Why it matters: Grid layouts keep computed data for one pass and drop
-  // it when the context ends (TwoDimensionalLayout, G10c).
+  // it when the context ends (TwoDimensionalLayout).
   //
   // Given
   ContextListener kept;

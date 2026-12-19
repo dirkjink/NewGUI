@@ -5,8 +5,8 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/InterfaceDefs.cpp (commit
- * b1d497bb69), truncate_string(): the truncation of Font::truncate_string()
- * (module X5). Internal; text systems use it with their own escapements.
+ * b1d497bb69), truncate_string(): the truncation of Font::truncate_string().
+ * Internal; text systems use it with their own escapements.
  */
 #pragma once
 

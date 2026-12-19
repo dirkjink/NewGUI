@@ -96,7 +96,7 @@ TEST(FontconfigSourceTest, ItListsAndFindsTheFontsOfItsConfiguration) {
   // for Thai, and for "A" like Noto Sans Mono that file (fontconfig sorts
   // by the family first). The missing file is an io_error.
   // Why it matters: The system's fonts come through fontconfig under
-  // Linux, with its configuration (module X1).
+  // Linux, with its configuration.
   //
   // Given
   const TestConfig config;
@@ -164,7 +164,7 @@ TEST(FontconfigSourceTest, ATextSystemOffersTheSystemsFamilies) {
   // the same FontId. The BFont measures 한 with the KR face: its 920
   // units, 11.04 px, as the shaped text.
   // Why it matters: Applications choose the system's fonts by family and
-  // style, as with Haiku's get_font_family() and BFont (module X1).
+  // style, as with Haiku's get_font_family() and BFont.
   //
   // Given
   // the bundled Noto as the role fonts: a look that names none
@@ -239,7 +239,7 @@ TEST(FontconfigSourceTest, FallbacksFollowTheWeightAndSlantAsked) {
   //   family, a style and a file each, and system_font_source() is
   //   fontconfig's (none where the system's configuration cannot be read).
   // Why it matters: A fallback should look like the text around it
-  //   (fontconfig's matching by weight and slant, module X1).
+  //   (fontconfig's matching by weight and slant).
   //
   // Given
   const TestConfig config;

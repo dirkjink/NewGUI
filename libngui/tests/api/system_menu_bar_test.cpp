@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-// The key menu bar in a menu bar of the system (macOS, module P3), on the
+// The key menu bar in a menu bar of the system (macOS), on the
 // headless platform acting as one that has it (Options::system_menu_bar).
 
 #include "support/fixed_text_system.hpp"
@@ -132,7 +132,7 @@ TEST(SystemMenuBarTest, TheKeyMenuBarGoesIntoTheSystemMenuBar) {
   // Without the system's menu bar the bar shows in the window again and
   // no menus are passed on.
   // Why it matters: Mac programs have their menus in the menu bar at the
-  // top of the screen (module P3); the items must look and work as in the
+  // top of the screen; the items must look and work as in the
   // window, and the program's hooks must run as for its own menus.
   //
   // Given

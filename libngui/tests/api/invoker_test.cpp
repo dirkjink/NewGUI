@@ -34,7 +34,7 @@ TEST(InvokerTest, InvokeSendsItsMessageToItsTarget) {
   // given one; the reply of the target reaches the reply handler; without
   // a message invoke() fails with invalid_argument; command() is what of
   // the message, 0 without one.
-  // Why it matters: Every control and menu item is an invoker (W2, W3);
+  // Why it matters: Every control and menu item is an invoker;
   // the message must stay with the invoker so that it can be sent again.
   //
   // Given

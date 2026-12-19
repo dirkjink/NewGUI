@@ -12,8 +12,8 @@
 
 namespace ngui {
 
-/// Locks a Locker for the lifetime of a scope, as Haiku's BAutolock
-/// (module G1). Unlike std::scoped_lock it can be asked whether the lock
+/// Locks a Locker for the lifetime of a scope, as Haiku's BAutolock.
+/// Unlike std::scoped_lock it can be asked whether the lock
 /// was taken and can unlock early. Locking a Locker always succeeds; locking
 /// a Looper fails only from a thread other than its own, a programming error
 /// that asserts (ADR-138).

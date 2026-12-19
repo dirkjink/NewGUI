@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-// Drag & drop inside the application (module P4): View::drag_message() as in
+// Drag & drop inside the application: View::drag_message() as in
 // Haiku, between views of a window and between windows.
 
 #include "support/bytes.hpp"
@@ -546,7 +546,7 @@ TEST(DragTest, ADragLeavesForOtherApplications) {
   // image is gone). The second stays in the application: nothing more
   // goes to the system.
   // Why it matters: Data dragged out of a window must reach other
-  // programs (module P4); what other programs cannot read stays home.
+  // programs; what other programs cannot read stays home.
   //
   // Given
   const TestEnvironment environment;
@@ -625,7 +625,7 @@ TEST(DragTest, DataFromOtherApplicationsIsDropped) {
   // field; the second as msg_mime_data with the image/png bytes; both
   // was_dropped().
   // Why it matters: Other programs drag images, links and files; a view
-  // must get them by their MIME types (module P4), files as paths as
+  // must get them by their MIME types, files as paths as
   // before.
   //
   // Given
@@ -854,7 +854,7 @@ TEST(DragTest, SelectedTextLeavesForOtherApplications) {
   // "text/plain" ("two") and its runs as
   // "application/x-vnd.Be-text_run_array"; the text view keeps its text.
   // Why it matters: Text dragged out of a text view must reach other
-  // programs (module P4), as text in their editors.
+  // programs, as text in their editors.
   //
   // Given
   const TestEnvironment environment;

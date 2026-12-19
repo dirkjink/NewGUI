@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-// AccessKit's adapter on Linux (toolkit scope 11.3) with assistive
+// AccessKit's adapter on Linux with assistive
 // technology listening: the test is the desktop's accessibility bus as far
 // as AccessKit asks it (org.a11y.Bus with org.a11y.Status IsEnabled, the
 // registry's org.a11y.atspi.Socket Embed), on a session bus of its own
@@ -346,7 +346,7 @@ TEST(DbusAccessKitTest, AssistiveTechnologyReadsTreesAndActsOnThem) {
   // bridge is no longer active.
   // Why it matters: Screen readers read the window as NewGUI describes it
   // and press its buttons; when the user turns them off, the toolkit stops
-  // building trees (toolkit scope 11.3).
+  // building trees.
   //
   // Given
   if (std::getenv("DBUS_SESSION_BUS_ADDRESS") == nullptr) {

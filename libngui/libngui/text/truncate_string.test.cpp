@@ -35,7 +35,7 @@ TEST(TruncateStringTest, HaikusAlgorithmForEachMode) {
   // text fits and stays; at 5 px not even the ellipsis fits and the text
   // is empty.
   // Why it matters: Labels of buttons and menu fields are truncated this
-  // way in Haiku (module X5); the ported looks lay out with these results.
+  // way in Haiku; the ported looks lay out with these results.
   //
   // When / Then
   EXPECT_EQ(truncated("abcdefgh", text::TruncationMode::end, 50, 8), "abcd…");

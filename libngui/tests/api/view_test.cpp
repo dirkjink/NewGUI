@@ -101,7 +101,7 @@ TEST(ViewTest, ChildrenAreOwnedByTheirParent) {
   // removing gives the child back as std::unique_ptr without a parent;
   // find_view() searches depth first; destroying the parent destroys its
   // children; adding before a view that is no child fails.
-  // Why it matters: The view tree is the backbone of a window (G8); its
+  // Why it matters: The view tree is the backbone of a window; its
   // ownership is explicit (CONVENTION.md, section N2.3) where Haiku deletes
   // children in the parent's destructor.
   //

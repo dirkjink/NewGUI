@@ -32,7 +32,7 @@ enum class NotificationType : std::uint8_t {
   progress      ///< B_PROGRESS_NOTIFICATION: how far a task has come.
 };
 
-/// A notification of the system (module P5, Haiku's BNotification): a headline,
+/// A notification of the system (Haiku's BNotification): a headline,
 /// a text and an icon that the system shows outside the application's windows
 /// for a while, in a group; one of type Progress with how far a task has come.
 /// send() hands it to the platform's notifications: those of the desktop over

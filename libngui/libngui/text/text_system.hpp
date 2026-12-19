@@ -105,7 +105,7 @@ struct FontHeight {
   float leading;  ///< Extra space between lines.
 };
 
-/// The boundaries in a text (module X4), for TextSystem::boundaries(): a flag
+/// The boundaries in a text, for TextSystem::boundaries(): a flag
 /// at offset i stands for the boundary before byte i.
 enum class TextBoundary : std::uint8_t {
   /// A caret may stand here: between user-perceived characters (UAX #29), never
@@ -121,7 +121,7 @@ LIBNGUI_FLAG_ENUM(TextBoundary)
 /// A set of TextBoundary.
 using TextBoundaryFlags = Flags<TextBoundary>;
 
-/// The direction of a run of text (module X3).
+/// The direction of a run of text.
 enum class TextDirection : std::uint8_t {
   left_to_right,  ///< Latin, Greek, Cyrillic, CJK, numbers ...
   right_to_left   ///< Arabic, Hebrew ...
@@ -166,7 +166,7 @@ struct FontFile {
   std::uint32_t face_index = 0;
 };
 
-/// A stretch of the glyphs of a ShapedText in one font (module X1).
+/// A stretch of the glyphs of a ShapedText in one font.
 struct ShapedFontRun {
   gfx::FontId font = 0;  ///< The font of the stretch.
   /// The glyph after it; it begins where the stretch before it ends.
@@ -175,9 +175,9 @@ struct ShapedFontRun {
 
 /// Shaped text that owns its glyphs, positions, text and clusters; runs() views
 /// it as the GlyphRuns the Canvas draws, one per font, and draw() draws them.
-/// Characters the font asked for does not have come in the fonts of a fallback
-/// (module X1). The glyphs are in visual order, left to right; in right-to-left
-/// parts (module X3) the clusters decrease.
+/// Characters the font asked for does not have come in the fonts of a fallback.
+/// The glyphs are in visual order, left to right; in right-to-left
+/// parts the clusters decrease.
 struct LIBNGUI_EXPORT ShapedText {
   /// The font asked for; the glyphs are in it unless #font_runs says otherwise.
   gfx::FontId font = 0;
@@ -224,7 +224,7 @@ struct LIBNGUI_EXPORT ShapedText {
 /// kerning and line breaking all happen behind this interface; a look and the
 /// Canvas never see code points.
 ///
-/// Implemented by the text subsystem (modules X1 to X6, FreeType and HarfBuzz)
+/// Implemented by the text subsystem (FreeType and HarfBuzz)
 /// and, for deterministic tests, by a test implementation with fixed metrics.
 /// Thread-safe: several window threads use it at once.
 class LIBNGUI_EXPORT TextSystem {

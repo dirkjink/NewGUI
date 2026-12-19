@@ -702,7 +702,7 @@ if(LIBNGUI_WITH_BLEND2D)
 endif()
 
 # --- Text subsystem -----------------------------------------------------------------
-# The text subsystem (modules X1 to X5), its own library: HarfBuzz, SheenBidi,
+# The text subsystem, its own library: HarfBuzz, SheenBidi,
 # libunibreak, and the bundled fonts embedded as generated sources
 # (data/fonts/).
 if(LIBNGUI_WITH_TEXT)
@@ -763,7 +763,7 @@ if(LIBNGUI_WITH_TEXT)
 endif()
 
 # --- Vector icons -------------------------------------------------------------------
-# Vector icons (module W7): lunasvg draws SVG into bitmaps, its own library:
+# Vector icons: lunasvg draws SVG into bitmaps, its own library:
 # lunasvg headers appear in its sources only.
 if(LIBNGUI_WITH_SVG)
     find_package(lunasvg CONFIG REQUIRED)
@@ -780,7 +780,7 @@ if(LIBNGUI_WITH_SVG)
 endif()
 
 # --- SDL3 platform ------------------------------------------------------------------
-# The SDL3 platform (module P2), its own library: SDL headers appear in its
+# The SDL3 platform, its own library: SDL headers appear in its
 # sources only. libngui_sdl3_exposed is the platform as compiled, beside a
 # static SDL whose functions anyone linked with it can call; NewGUI's tests
 # of the platform use it. Applications get ngui::sdl3 (below).
@@ -800,9 +800,9 @@ if(LIBNGUI_WITH_SDL3)
             ngui::ngui
         PRIVATE
             SDL3::SDL3)
-    # Drag & drop with other programs on Windows (module P4; OLE) and the
-    # system's notifications there (module P5; Shell_NotifyIcon), its accent
-    # color (module G6; the registry) and the windows' Z order
+    # Drag & drop with other programs on Windows (OLE) and the
+    # system's notifications there (Shell_NotifyIcon), its accent
+    # color (the registry) and the windows' Z order
     # (BWindow::SendBehind(); SetWindowPos).
     if(WIN32)
         target_sources(libngui_sdl3_exposed PRIVATE libngui/platform/sdl3/ole_drag_drop.cpp
@@ -843,8 +843,8 @@ if(LIBNGUI_WITH_SDL3)
             target_compile_definitions(libngui_sdl3_exposed PRIVATE LIBNGUI_WITH_X11_INPUT_SHAPE=1)
         endif()
     endif()
-    # The desktop's notifications on Linux (module P5) and its accent color
-    # (module G6, through the portal): D-Bus's headers only, the system's
+    # The desktop's notifications on Linux and its accent color
+    # (through the portal): D-Bus's headers only, the system's
     # libdbus comes with dlopen() as SDL loads it.
     if(UNIX AND NOT APPLE)
         find_package(DBus1 CONFIG QUIET)
@@ -857,9 +857,9 @@ if(LIBNGUI_WITH_SDL3)
             target_link_libraries(libngui_sdl3_exposed PRIVATE ${CMAKE_DL_LIBS})
         endif()
     endif()
-    # The application's menu bar (module P3), drag & drop with other
-    # programs (module P4), the notifications (module P5), the accent color
-    # (module G6), the windows' order (BWindow::SendBehind()) and where
+    # The application's menu bar, drag & drop with other programs, the
+    # notifications, the accent color, the windows' order
+    # (Window::send_behind()) and where
     # transparent windows take the mouse (18.16) and the materials behind
     # them (18.20) on macOS; Objective-C++.
     if(APPLE)
@@ -872,7 +872,7 @@ if(LIBNGUI_WITH_SDL3)
         target_link_libraries(libngui_sdl3_exposed PRIVATE "-framework AppKit"
             "-framework UniformTypeIdentifiers" "-framework UserNotifications")
     endif()
-    # Screen readers through AccessKit (toolkit scope 11.3; vcpkg feature
+    # Screen readers through AccessKit (vcpkg feature
     # accessibility, overlay port vcpkg-ports/accesskit-c).
     if(LIBNGUI_WITH_ACCESSKIT)
         find_package(unofficial-accesskit-c CONFIG REQUIRED)
@@ -1146,8 +1146,8 @@ if(LIBNGUI_WITH_SDL3)
                 PRIVATE LIBNGUI_WITH_ACCESSKIT=1)
         endif()
     endif()
-    # Drag & drop (module P4), notifications (module P5) and the accent color
-    # (module G6) on Windows.
+    # Drag & drop, notifications and the accent color
+    # on Windows.
     if(WIN32)
         foreach(test IN ITEMS ole_drag_drop win_notifications win_accent)
             libngui_add_unit_test(libngui/platform/sdl3/${test}.test.cpp
@@ -1182,7 +1182,7 @@ if(LIBNGUI_WITH_SDL3)
                     PRIVATE LIBNGUI_WITH_WAYLAND_INPUT_SHAPE=1)
             endif()
         endif()
-        # The desktop's accent color through its portal (module G6) and
+        # The desktop's accent color through its portal and
         # AccessKit's adapter on the accessibility bus: the tests need a
         # session bus (dbus-run-session in the CI) and are skipped without one.
         if(TARGET dbus-1)

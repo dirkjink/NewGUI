@@ -22,7 +22,7 @@
 
 namespace ngui::locale {
 
-/// The translations of an application (Haiku's BCatalog, module G7), from a
+/// The translations of an application (Haiku's BCatalog), from a
 /// gettext catalog (.mo file): get_string() gives the translation of a text in
 /// a context, get_plural_string() the form of a plural message for a count, by
 /// the catalog's rule ("Plural-Forms" in its header). Texts the catalog does

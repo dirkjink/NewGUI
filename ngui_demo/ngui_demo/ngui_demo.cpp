@@ -369,7 +369,7 @@ class CounterWindow : public Window {
     auto button = std::make_unique<widgets::Button>(
         LIBNGUI_TRANSLATE("Click me"), std::make_unique<Message>(msg_clicked));
     widgets::Button* click_me = button.get();
-    // Tooltips show when the mouse rests over a view (W6b).
+    // Tooltips show when the mouse rests over a view.
     button->set_tool_tip(
         LIBNGUI_TRANSLATE("Counts the clicks.\nEnter clicks it too."));
     auto slider = std::make_unique<widgets::Slider>(

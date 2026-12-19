@@ -98,7 +98,7 @@ TEST(ApplicationTest, RunsOnTheCallingThreadUntilItQuits) {
   // returns 0 after the accepted one; app_messenger() is valid only while
   // the application exists.
   // Why it matters: The application loop must run on the main thread
-  // (macOS, SDL) and belong to main (the decision for G4); other threads
+  // (macOS, SDL) and belong to main (ADR-020); other threads
   // reach it only through its messenger.
   //
   // Given

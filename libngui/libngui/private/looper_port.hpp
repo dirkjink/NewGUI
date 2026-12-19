@@ -5,7 +5,7 @@
  */
 #pragma once
 
-// The shared parts of a looper (module G3): its message queue, which
+// The shared parts of a looper: its message queue, which
 // messengers reach through a weak reference, and what a delivered message
 // carries: its target handler and whom to reply to.
 //

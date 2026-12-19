@@ -1,8 +1,8 @@
 # Test fonts
 
 Fonts the tests load from files, for the fallback of the text subsystem
-(module X1) and for right-to-left text (module X3): characters that none
-of the bundled Noto fonts has.
+and for right-to-left text: characters that none of the bundled Noto fonts
+has.
 
 | File | Faces | Characters |
 |---|---|---|

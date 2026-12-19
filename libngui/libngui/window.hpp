@@ -208,7 +208,7 @@ struct SizeLimits {
   constexpr bool operator==(const SizeLimits& other) const = default;
 };
 
-/// A window (module G9), as Haiku's BWindow: a looper with a window of the
+/// A window, as Haiku's BWindow: a looper with a window of the
 /// platform and a tree of views below its root view, which covers the content
 /// area. It distributes the platform's events to the views and draws them.
 ///
@@ -319,7 +319,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// \return The root view, owned by the window; never nullptr.
   View* root_view() const;
 
-  // Look and default button (module W2)
+  // Look and default button
 
   /// The look of this cycle: taken at the start of each layout and drawing
   /// cycle (rule L10), the window's own (set_control_look()) or
@@ -345,7 +345,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// none.
   void set_default_button(widgets::Button* button);
 
-  // Layout (module G10)
+  // Layout
 
   /// The layout of the root view (View::set_layout()).
   /// \param layout The new layout, taken over; nullptr removes the layout.
@@ -840,7 +840,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   [[nodiscard]] std::expected<void, Error> get_supported_suites(
       Message* data) override;
 
-  // Accessibility (toolkit scope 11.3, accessibility::AccessibleTree)
+  // Accessibility (accessibility::AccessibleTree)
 
   /// The window's: role window (dialog and modal for WindowFeel::modal_app),
   /// its title as name.
@@ -1053,7 +1053,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   WindowFeel feel_ = WindowFeel::normal;
   std::unique_ptr<View> root_;
   std::unique_ptr<platform::extension::PlatformWindow> platform_window_;
-  // the items of the system's menu bar as passed on last (module P3)
+  // the items of the system's menu bar as passed on last
   std::vector<platform::extension::SystemMenuItem> system_menus_;
   std::unique_ptr<gfx::extension::Backend> backend_;
   gfx::extension::SurfaceRef surface_;

@@ -2,7 +2,7 @@
 
 Haiku's vector icons (`data/artwork/icons` of the Haiku repository, commit
 `b1d497bb69`), converted from Icon-O-Matic's native files to SVG. NewGUI
-draws every icon from SVG (lunasvg, module W7); Haiku's HVIF format is not
+draws every icon from SVG (lunasvg); Haiku's HVIF format is not
 ported. The converter reads HVIF too, for an application's own icon (the
 `vector_icon` of its resource file), so a port can turn it into SVG.
 

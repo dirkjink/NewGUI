@@ -640,16 +640,16 @@ jobs:
       # Skia's OpenGL backend needs those of EGL, OpenGL and GLES. Mesa's
       # software renderer (llvmpipe) gives the GPU tests an OpenGL context
       # without a GPU (phase G); poppler's tools read the PDFs of the export
-      # tests (19.4); Xvfb is the X server of the XDND tests (module P4), XTest
+      # tests (19.4); Xvfb is the X server of the XDND tests, XTest
       # moves and presses their mouse; dbus gives the notification and color
-      # tests their session bus (modules P5, G6).
+      # tests their session bus.
       - name: Install the window system headers
         run: .github/scripts/apt-install.sh libx11-dev libxext-dev libwayland-dev wayland-protocols libxkbcommon-dev libegl-dev libgl-dev libgles-dev libegl-mesa0 libgl1-mesa-dri poppler-utils xvfb xauth libxtst-dev libxfixes-dev dbus
 
       - name: Configure, build and test with Skia and SDL3
         run: cmake --workflow --preset skia
 
-      # Drag & drop with other programs on X11 (module P4), the frames and the
+      # Drag & drop with other programs on X11, the frames and the
       # desktop's colors there: the tests need an X server (and the colors a
       # session bus for the portal the test plays), and the other tests run
       # without them (SDL's offscreen driver), so these run on their own.
@@ -659,8 +659,8 @@ jobs:
       - name: Test drag & drop, frames and colors on X11
         run: dbus-run-session -- xvfb-run -a ctest --test-dir build/skia -R '^SdlX11' --output-on-failure --no-tests=error
 
-      # The desktop's notifications (module P5) and its accent color (module
-      # G6): the tests are the notification server and the portal on a
+      # The desktop's notifications and its accent color: the tests are the
+      # notification server and the portal on a
       # session bus of their own, which the other tests do without.
       - name: Test notifications and the accent color over D-Bus
         run: dbus-run-session -- ctest --test-dir build/skia -R '^Dbus' --output-on-failure --no-tests=error

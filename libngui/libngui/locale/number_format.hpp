@@ -20,7 +20,7 @@
 
 namespace ngui::locale {
 
-/// Numbers written as a locale writes them (Haiku's BNumberFormat, module G7):
+/// Numbers written as a locale writes them (Haiku's BNumberFormat):
 /// its decimal and grouping separators, its grouping and minus sign, from the
 /// system (the C library's locale data, under Windows GetLocaleInfoEx()).
 ///

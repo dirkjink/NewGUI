@@ -327,7 +327,7 @@ Message window_resized_message(const SDL_WindowEvent& window,
 Message drop_message(const SDL_Event& event,
                      const TranslationContext& context) {
   // Files and text come one by one before the drop completes;
-  // the window collects them (module P2).
+  // the window collects them.
   const SDL_DropEvent& drop = event.drop;
   std::uint32_t what = msg_drop_complete;
   if (event.type == SDL_EVENT_DROP_POSITION) {
@@ -456,7 +456,7 @@ std::vector<TranslatedEvent> translate(std::span<const SDL_Event> events,
             {application_event, stamped(msg_quit_requested, context)});
         break;
       case SDL_EVENT_SYSTEM_THEME_CHANGED:
-        // the user switched the system to light or dark (module G6):
+        // the user switched the system to light or dark:
         // the application takes its colors anew
         translated.push_back(
             {application_event,

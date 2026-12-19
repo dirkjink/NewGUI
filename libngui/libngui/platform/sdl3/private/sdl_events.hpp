@@ -5,7 +5,7 @@
  */
 #pragma once
 
-// The translation of SDL's events into NewGUI's messages (module P2):
+// The translation of SDL's events into NewGUI's messages:
 // pure functions over a batch of events, so that tests can feed them
 // events without a window system.
 
@@ -40,7 +40,7 @@ struct TranslationContext {
   std::int32_t buttons = 0;     // the mouse buttons down, as "buttons"
   std::function<float(SDL_WindowID)> scale;  // device pixels per logical pixel
   std::uint32_t drop_data = 0;               // the event type of a DropPayload,
-                                             // 0 for none (module P4)
+                                             // 0 for none
 };
 
 std::uint32_t modifiers_of(SDL_Keymod modifiers);

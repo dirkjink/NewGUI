@@ -6,7 +6,7 @@
 #pragma once
 
 /// \file
-/// \brief Accessibility (toolkit scope 11.3): what assistive technology such
+/// \brief Accessibility: what assistive technology such
 /// as a screen reader learns of a window.
 ///
 /// Each view says what it is (View::get_accessible_info()): a role, a name, a

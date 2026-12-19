@@ -5,7 +5,7 @@
  */
 #pragma once
 
-// Drag & drop with other applications on macOS (module P4), through
+// Drag & drop with other applications on macOS, through
 // NSPasteboard: SDL's Cocoa windows take drops of all their data, and drags
 // leave through an NSDraggingSession. Objective-C++ inside
 // (cocoa_drag_drop.mm), plain C++ outside; main thread only, Apple only.

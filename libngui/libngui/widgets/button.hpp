@@ -28,7 +28,7 @@ namespace ngui::widgets {
 /// Differences to Haiku: the mouse is always followed asynchronously, as with
 /// B_ASYNCHRONOUS_CONTROLS (the window thread never waits in a loop); the
 /// button does not pause (snooze()) before it sends its message; icons come
-/// with gfx::Bitmap (W7). Sizes are pixel counts, one more than Haiku's sizes.
+/// with gfx::Bitmap. Sizes are pixel counts, one more than Haiku's sizes.
 class LIBNGUI_EXPORT Button : public Control {
  public:
   /// How the button behaves.

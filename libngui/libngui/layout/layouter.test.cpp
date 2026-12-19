@@ -58,7 +58,7 @@ TEST(LayoutUtilsTest, SizesArePixelCounts) {
   // size_unlimited stay there; a difference is never below 0 (Haiku: -1);
   // fix_size_constraints() raises max to min and clamps preferred.
   // Why it matters: The whole layout engine counts sizes in pixels, as
-  // gfx::Rect does (decision for module G10); the helpers are where Haiku's
+  // gfx::Rect does (ADR-030); the helpers are where Haiku's
   // convention would leak in.
   //
   // When / Then
@@ -90,7 +90,7 @@ TEST(LayouterTest, SimpleLayouterDistributesWithinMinAndMax) {
   // pixels, element 0 is cut to 20 and element 2 to 10, and the 37 left
   // go to element 1: sizes 20, 70, 10 at 0, 25, 100. At 20 the layouter
   // uses its minimum: 10, 30, 0.
-  // Why it matters: Group layouts (G10c) lay out their items this way;
+  // Why it matters: Group layouts lay out their items this way;
   // the numbers are Haiku's algorithm in pixel counts.
   //
   // Given
@@ -141,7 +141,7 @@ TEST(LayouterTest, ComplexLayouterSolvesSpanningConstraints) {
   // spanning constraint, so the optimizer finds the closest solution:
   // 49.5 and 50.5 for the first two, floored on the sums to 49 and 51,
   // and 10. With spacing the same sizes start at 0, 53 and 108.
-  // Why it matters: Grid cells spanning several columns (G10c) are such
+  // Why it matters: Grid cells spanning several columns are such
   // constraints; the active set method of LayoutOptimizer solves them.
   //
   // Given

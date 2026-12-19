@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-// The desktop's notifications on Linux (module P5): the test is the
+// The desktop's notifications on Linux: the test is the
 // desktop's notification server, org.freedesktop.Notifications on a session
 // bus of its own (dbus-run-session in the CI). Without one, or when a real
 // server owns the name, the test is skipped.
@@ -450,7 +450,7 @@ TEST(DbusNotificationsTest, NotificationsGoToTheDesktop) {
   // looper gets msg_opened. Skipped without a session bus or when another
   // server owns the name.
   // Why it matters: On Linux the desktop shows notifications only through
-  // this specification (module P5); a progress must replace itself, and a
+  // this specification; a progress must replace itself, and a
   // click must reach the application.
   //
   // Given

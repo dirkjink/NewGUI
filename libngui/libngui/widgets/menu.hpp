@@ -47,7 +47,7 @@ using MenuItemCompare = std::function<int(const MenuItem*, const MenuItem*)>;
 /// frames; with check marks (one of them in radio mode), shortcuts, triggers
 /// and submenus. It sizes itself to its items.
 ///
-/// A submenu opens in a popup of the window its menu bar is in (W3b: popups
+/// A submenu opens in a popup of the window its menu bar is in (popups
 /// belong to the window); the menu bar tracks the mouse and the keyboard. The
 /// shortcuts of its items work in that window while it is attached.
 ///
@@ -463,7 +463,7 @@ class LIBNGUI_EXPORT Menu : public View {
 
   std::vector<std::unique_ptr<MenuItem>> items_;
   MenuItem* selected_ = nullptr;
-  // the frame of the popup while shown (W3b)
+  // the frame of the popup while shown
   View* popup_ = nullptr;
   // shown without a superitem: show_menu() lends the menu, which its owner
   // keeps owning, to the popup's frame, and hide_menu() takes it back from

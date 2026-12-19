@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-// The system's notifications on Windows (module P5): what a notification
+// The system's notifications on Windows: what a notification
 // becomes as a balloon, and the icon in the notification area with its
 // click. The click is sent to the icon's window as the shell sends it (a
 // real one needs a user's mouse); without a taskbar the icon test is
@@ -58,7 +58,7 @@ TEST(WinNotificationsTest, ANotificationBecomesABalloon) {
   // pair stays whole, so it goes).
   // Why it matters: The shell takes at most 63 and 255 characters and
   // shows no balloon without text; a cut surrogate pair would show as a
-  // broken character (module P5).
+  // broken character.
   //
   // Given
   extension::NotificationSpec important;
@@ -113,8 +113,8 @@ TEST(WinNotificationsTest, AClickOnTheBalloonReachesTheApplication) {
   // notification without a click message and a click on it.
   // Success criteria: Both balloons are shown; the looper gets opened_message
   // once, after the first click only. Skipped without a taskbar.
-  // Why it matters: On Windows the balloon is the notification (module
-  // P5); its click must reach the application, and a balloon without a
+  // Why it matters: On Windows the balloon is the notification; its
+  // click must reach the application, and a balloon without a
   // click message must not send the one before it.
   //
   // Given

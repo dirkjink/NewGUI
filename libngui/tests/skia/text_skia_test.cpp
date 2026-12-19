@@ -210,7 +210,7 @@ TEST(TextSkiaTest, FallbackFontsAreDrawnWithTheirFaces) {
   // their index: with every font handed over as face 0, 한 (its glyph
   // number taken from face 0) looks different in many pixels.
   // Why it matters: Fallback fonts reach the backend like the bundled
-  // ones, collections (.ttc, common for CJK) included (module X1).
+  // ones, collections (.ttc, common for CJK) included.
   //
   // Given
   const auto text = std::move(
@@ -283,7 +283,7 @@ TEST(TextSkiaTest, RightToLeftTextMatchesItsSnapshot) {
   // are mirrored around "abc" and the "!" stands at the left end; all
   // lines start at the left (absolute alignment, as in Haiku).
   // Why it matters: The bidirectional algorithm, right-to-left shaping and
-  // the fallback fonts together, as a user sees them (module X3).
+  // the fallback fonts together, as a user sees them.
   //
   // Given
   // Noto, as the reference shows it: a look that names no fonts of its own
@@ -2189,8 +2189,8 @@ TEST(TextSkiaTest, StyledTextMatchesItsSnapshot) {
   // font, size and color on one baseline per line; the first line as
   // high as "big" needs, the wrapped one as high as the plain font; the
   // selection inverted, the red run in its inverse (cyan).
-  // Why it matters: Styled text is laid out and drawn run by run (W5f,
-  // Haiku's text_run_array).
+  // Why it matters: Styled text is laid out and drawn run by run
+  // (Haiku's text_run_array).
   //
   // Given
   for (const LookVariant& variant : look_variants) {

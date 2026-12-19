@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-// The accent color on Linux (module G6), from the desktop's portal
+// The accent color on Linux, from the desktop's portal
 // (org.freedesktop.appearance accent-color), without SDL: the test is the
 // portal (fake_portal.hpp) on a session bus of its own (dbus-run-session in the
 // CI); skipped without one or when a real portal owns the name.

@@ -132,7 +132,7 @@ TEST(FontTextSystemTest, TruncationUsesTheCharactersAdvances) {
   // Haiku's algorithm keeps "O…" at 20 px; a text that fits stays; the
   // six bundled fonts come first, Noto's three with the ids 1 to 3 and
   // their roles, the BeOS look's Liberation fonts after them.
-  // Why it matters: X5 asks for Haiku's truncation with the font's
+  // Why it matters: Truncation is Haiku's, with the font's
   // metrics; backends need the same files to draw the glyphs (13.4).
   //
   // Given
@@ -333,7 +333,7 @@ TEST(FontTextSystemTest, FontsOfAnySizeAndTheirStyles) {
   // 12.
   // Why it matters: BFont names the bundled fonts as Haiku names its
   // system fonts, and the text system measures and shapes any size, not
-  // only the roles' (W7).
+  // only the roles'.
   //
   // Given
   // the bundled Noto as the role fonts: a look that names none

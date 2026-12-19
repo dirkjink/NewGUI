@@ -23,8 +23,8 @@
 
 namespace ngui {
 
-/// A recursive lock that knows its owner thread, as Haiku's BLocker (module
-/// G1): the thread that holds it may lock it again and must unlock it as often.
+/// A recursive lock that knows its owner thread, as Haiku's BLocker: the
+/// thread that holds it may lock it again and must unlock it as often.
 /// Loopers and windows build on it.
 ///
 /// Differences to Haiku:

@@ -291,7 +291,7 @@ struct DrawContext {
 ///   get the TextSystem or the Palette as a parameter.
 /// - Icons are ImageHandles, labels UTF-8 strings drawn with the
 ///   TextSystem.
-/// - flags(const Control&) came with the controls (module W2), as a
+/// - flags(const Control&) came with the controls, as a
 ///   method with a default implementation (L8, interface version 2).
 /// - The window frame: a look may supply one with
 ///   create_window_decorator() (18.9, interface version 3); Haiku's

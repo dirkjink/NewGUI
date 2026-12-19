@@ -6,7 +6,7 @@
 #pragma once
 
 // A window's accessibility tree as AccessKit's tree updates, and AccessKit's
-// action requests as accessible_action (toolkit scope 11.3). Only for the
+// action requests as accessible_action. Only for the
 // bridge and its tests: AccessKit's header brings windows.h.
 
 #include <libngui/accessibility/accessibility.hpp>

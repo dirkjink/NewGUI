@@ -46,7 +46,7 @@ enum class MenuBarBorder : std::uint8_t {
 /// gives it back when the menus close. The shortcuts of the items work while
 /// the menus are closed (see Window::add_shortcut()).
 ///
-/// On a platform with a menu bar of the system (macOS, module P3) the window's
+/// On a platform with a menu bar of the system (macOS) the window's
 /// key menu bar is shown there while the window is in front, and hides in the
 /// window; set_uses_system_menu_bar(false) keeps it in the window.
 ///

@@ -85,8 +85,8 @@ TEST(BidiTest, ParagraphsAndLinesFollowTheBidirectionalAlgorithm) {
   // Latin run comes first from the left, then the space and the Hebrew,
   // as one right-to-left run. A line without right-to-left characters is
   // one left-to-right run; an empty line has that one empty run.
-  // Why it matters: UAX #9 decides where each piece of mixed text stands
-  // (module X3); its paragraph direction is automatic, as decided.
+  // Why it matters: UAX #9 decides where each piece of mixed text stands;
+  // its paragraph direction is automatic, as decided.
   //
   // Given
   const auto text = with_right_to_left();
@@ -129,7 +129,7 @@ TEST(BidiTest, ShapingOrdersMirrorsAndJoins) {
   // the isolated م. shape_run() of "ab" right to left puts b before a, as
   // wide as left to right.
   // Why it matters: Right-to-left text must read right to left, with its
-  // brackets turned and its letters joined (module X3).
+  // brackets turned and its letters joined.
   //
   // Given
   // the bundled Noto as the role fonts: a look that names none
@@ -183,7 +183,7 @@ TEST(BidiTest, LayoutPutsCaretsWhereTheCharactersAre) {
   // its first letter is at its right end, after its last at 0 (in whole
   // pixels, as point_at() gives them).
   // Why it matters: The caret follows the characters on the screen, not
-  // their order in memory (module X3).
+  // their order in memory.
   //
   // Given
   const auto text = with_right_to_left();
@@ -244,7 +244,7 @@ TEST(BidiTest, CaretsMoveHitAndSelectVisually) {
   // The selection of "c ש" is two rectangles: "c " on the left and ש at
   // the right end of the word.
   // Why it matters: Arrow keys, clicks and selections in mixed text must
-  // follow what the user sees (module X3).
+  // follow what the user sees.
   //
   // Given
   const auto text = with_right_to_left();
@@ -287,7 +287,7 @@ TEST(BidiTest, ASelectionOfOnlyALineBreakIsACaretWideMark) {
   //   caret's place after the word (its left edge, in right-to-left text),
   //   as high as the line.
   // Why it matters: A selection that only crosses a line break still
-  //   shows where it is, also in lines laid out by grapheme (module X3).
+  //   shows where it is, also in lines laid out by grapheme.
   //
   // Given
   const auto text = with_right_to_left();
@@ -314,8 +314,7 @@ TEST(BidiTest, TextViewsMoveAndHighlightVisually) {
   // 10, 8, then back 10, 4; the region of "c ש" has two rectangles. A text
   // without right-to-left characters keeps Haiku's moves (tested
   // elsewhere).
-  // Why it matters: Text views are where users edit mixed text (module
-  // X3).
+  // Why it matters: Text views are where users edit mixed text.
   //
   // Given
   const auto text = with_right_to_left();
@@ -735,7 +734,7 @@ TEST(BidiTest, ShiftArrowsSelectVisuallyInRightToLeftText) {
   //   the first letter (0 to 2). The anchor stays at 0.
   // Why it matters: Shift with the arrows selects over what is left and
   //   right on the screen, from the selection's anchor, in right-to-left
-  //   text too (module X3).
+  //   text too.
   //
   // Given
   auto text = with_right_to_left();

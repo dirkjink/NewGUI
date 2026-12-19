@@ -22,7 +22,7 @@ namespace ngui {
 class Handler;
 class Looper;
 
-/// A message and where to send it (module G3), as Haiku's BInvoker; the base of
+/// A message and where to send it, as Haiku's BInvoker; the base of
 /// controls and menu items, which send it when they are used.
 ///
 /// Differences to Haiku: the message is owned as std::unique_ptr; the target is

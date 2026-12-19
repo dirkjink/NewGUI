@@ -12,7 +12,7 @@
  * Changes to the original, each marked with "NewGUI:" in the code:
  * - Labels on the Tracker desktop (glow, outline) are left out, and with
  *   them the mutable member (specification 18.3, L4).
- * - Flags(BControl*) comes with the controls (module W2, L8).
+ * - Flags(BControl*) comes with the controls (L8).
  * - No parent view: a flat button takes its base color instead of the
  *   parent's low color.
  * - be_plain_font is the plain font of the TextSystem, and ui_color() without

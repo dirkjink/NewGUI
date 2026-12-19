@@ -5,7 +5,7 @@
  */
 #pragma once
 
-// Drag & drop with other applications on X11 (module P4), through XDND: SDL
+// Drag & drop with other applications on X11, through XDND: SDL
 // takes only files and text there, and drags nothing out. NewGUI handles
 // the XDND messages of its windows itself (SDL's X11 event hook; SDL does
 // not see them). As the target it asks the source for every type it offers

@@ -25,7 +25,7 @@
 namespace ngui::locale {
 
 /// The languages of the user and the catalog of the application (Haiku's
-/// LocaleRoster, module G7): LIBNGUI_TRANSLATE() translates with Catalog().
+/// LocaleRoster): LIBNGUI_TRANSLATE() translates with Catalog().
 ///
 /// preferred_languages() come from the environment: NGUI_LANGUAGE (a list
 /// separated by ":", e.g. "x-pseudo" for pseudo-localization), then as gettext
@@ -34,7 +34,8 @@ namespace ngui::locale {
 /// from "de-DE.UTF-8") and followed by its language alone ("de").
 ///
 /// Differences to Haiku: no BLocale, BCountry or formatting conventions here
-/// (they come with the next step of module G7), no catalogs of add-ons; an
+/// (NumberFormat and DateFormat write as the user's locale does), no
+/// catalogs of add-ons; an
 /// application loads its catalog with load_catalog(), from gettext's layout
 /// \<directory\>/\<language\>/LC_MESSAGES/\<domain\>.mo. A catalog that is
 /// replaced stays alive until the roster goes, since the texts of

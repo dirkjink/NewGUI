@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-// The system's colors on Linux (module G6): SDL reads light or dark from
+// The system's colors on Linux: SDL reads light or dark from
 // the desktop's portal (org.freedesktop.portal.Settings, namespace
 // org.freedesktop.appearance, key color-scheme), NewGUI the accent color
 // (key accent-color); both hear their change (SettingChanged). The test is

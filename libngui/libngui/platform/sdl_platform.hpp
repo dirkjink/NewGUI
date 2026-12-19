@@ -27,7 +27,7 @@ class PlatformState;
 
 namespace ngui::platform {
 
-/// The platform on SDL3 (module P2), for Linux (X11, Wayland) and Windows;
+/// The platform on SDL3, for Linux (X11, Wayland) and Windows;
 /// part of the library ngui_sdl3, built with LIBNGUI_WITH_SDL3. This header
 /// includes no SDL header.
 ///

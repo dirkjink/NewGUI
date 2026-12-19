@@ -91,7 +91,7 @@ inline constexpr std::uint32_t msg_pulse = four_char_code("_PUL");
 /// (B_ABOUT_REQUESTED).
 inline constexpr std::uint32_t msg_about_requested = four_char_code("_ABR");
 
-// The events of the platform (module P1), sent to the target of a
+// The events of the platform, sent to the target of a
 // PlatformWindow. Every one has the int64 "when", the time of the Clock in
 // microseconds. Positions are logical pixels in the content area. The close
 // event of the window system is msg_quit_requested with user_close_field.
@@ -199,8 +199,7 @@ inline constexpr std::uint32_t msg_simple_data = four_char_code("DATA");
 /// "text/plain" (TypeCode::mime) with the UTF-8 text.
 inline constexpr std::uint32_t msg_mime_data = four_char_code("MIME");
 
-/// A drag from another application entered the window (platform event, module
-/// P2).
+/// A drag from another application entered the window (platform event).
 inline constexpr std::uint32_t msg_drop_begin = four_char_code("_DRB");
 
 /// The drag is at "where" in the window (platform event).

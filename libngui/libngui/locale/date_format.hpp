@@ -36,7 +36,7 @@ enum class TimeFormatStyle : std::uint8_t {
   medium  ///< B_MEDIUM_TIME_FORMAT: with seconds, "21:05:09".
 };
 
-/// Dates written as a locale writes them (Haiku's BDateFormat, module G7), by
+/// Dates written as a locale writes them (Haiku's BDateFormat), by
 /// the system: the C library's strftime_l() with the locale's patterns (D_FMT;
 /// for Long its date and time pattern D_T_FMT without the time), under Windows
 /// GetDateFormatEx(). The default is the user's locale (POSIX: LC_ALL, LC_TIME,

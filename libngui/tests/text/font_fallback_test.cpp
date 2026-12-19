@@ -93,7 +93,7 @@ TEST(FontFallbackTest, CharactersComeFromTheOtherBundledFonts) {
   // stays in font 1 as its missing glyph, in one run. Truncation uses the
   // arrow's 7.2 px: "→…" fits 20 px.
   // Why it matters: Text must not show boxes for characters the default
-  // font lacks while another font has them (module X1).
+  // font lacks while another font has them.
   //
   // Given
   // the bundled Noto as the role fonts: a look that names none
@@ -150,7 +150,7 @@ TEST(FontFallbackTest, ASourceAddsFontsOfTheSystem) {
   // 12 px (1000 units): "一…" fits 25 px, two would not. Unreadable fonts
   // are not added and the text keeps its font.
   // Why it matters: Fonts of the system fill in what the bundled ones
-  // lack, loaded once and handed to the backends (module X1).
+  // lack, loaded once and handed to the backends.
   //
   // Given
   // the bundled Noto as the role fonts: a look that names none

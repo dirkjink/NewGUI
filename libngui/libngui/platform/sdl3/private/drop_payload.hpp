@@ -5,7 +5,7 @@
  */
 #pragma once
 
-// A drop with all its data (module P4), as an event of SDL's queue, so that
+// A drop with all its data, as an event of SDL's queue, so that
 // it comes after the positions SDL queued during the drag. NewGUI's drop
 // targets push it, Cocoa's (cocoa_drag_drop.mm) and X11's
 // (x11_drag_drop.cpp), as data1 of an event of the type the platform

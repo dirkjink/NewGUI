@@ -283,7 +283,7 @@ later. They apply to all code, ported code included.
    to the looper's own thread or to the time before `run()`. Haiku's
    `new BLooper`, `delete this` in `Quit()` and `LockLooper()` from other
    threads do not exist.
-   **The application belongs to `main`** (G4):
+   **The application belongs to `main`** (ADR-020):
    `MyApp app(signature, argc, argv); return app.run();`. `run()` blocks the
    main thread with the application's loop. There is no global pointer like
    Haiku's `be_app`; other threads reach the application through

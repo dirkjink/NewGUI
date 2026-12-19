@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-// The accent color on Windows (module G6), from the registry as the desktop
+// The accent color on Windows, from the registry as the desktop
 // window manager keeps it (accent_color, 0xAABBGGRR). The test writes a key of
 // its own below HKEY_CURRENT_USER, not the system's, and removes it.
 

@@ -28,7 +28,7 @@ class LooperPort;
 
 namespace ngui {
 
-/// A thread with a message queue and a chain of handlers (module G3), as
+/// A thread with a message queue and a chain of handlers, as
 /// Haiku's BLooper: it takes one message after the other and dispatches it
 /// to its target handler, locked.
 ///

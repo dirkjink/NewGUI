@@ -77,7 +77,7 @@ inline constexpr float use_border_insets = use_border_spacing;
 
 class LayoutItem;
 
-/// Size arithmetic of the layout engine (module G10), as Haiku's BLayoutUtils.
+/// Size arithmetic of the layout engine, as Haiku's BLayoutUtils.
 ///
 /// Sizes and distances are **pixel counts**, as the widths of gfx::Rect: a
 /// minimum width of 80 is 80 pixels. Haiku counts one less (a width of 79 is 80

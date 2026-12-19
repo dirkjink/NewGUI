@@ -99,7 +99,7 @@ TEST(SdlPlatformTest, WithoutAScreenReaderWindowsPassNoTree) {
   // Success criteria: is_accessibility_active() is false; neither the
   // update nor closing the window fails or blocks.
   // Why it matters: Without a screen reader the toolkit builds no trees,
-  // and the adapter never stands in the way (toolkit scope 11.3).
+  // and the adapter never stands in the way.
   //
   // Given
   const RunningApp app;
@@ -275,7 +275,7 @@ TEST(SdlPlatformTest, PopupsArePlacedRelativeToTheirParent) {
   // content area (SDL places popups relative to their parent); its frame
   // is reported on the desktop. Moved, it is at (20, 20) relative to the
   // window and at (30, 40, 50, 50) on the desktop.
-  // Why it matters: Menus are popups of their window (W3b), also under
+  // Why it matters: Menus are popups of their window, also under
   // Wayland, where only relative placement exists.
   //
   // Given

@@ -56,9 +56,9 @@ TEST(LooperTest, MessagesRunInOrderOnTheLoopersThread) {
   // Success criteria: They arrive in order, all on one thread that is not
   // the sender's; after the quit the looper object is destroyed on that
   // same thread, the messenger is invalid and sending fails with not_found.
-  // Why it matters: A looper is a thread with a queue (G3); it owns
+  // Why it matters: A looper is a thread with a queue; it owns
   // itself and dies on its own thread, so nobody else can hold a dangling
-  // pointer to it (CONVENTION.md, section N2.3, the model chosen for G3).
+  // pointer to it (CONVENTION.md, section N2.3; ADR-019).
   //
   // Given
   auto record = std::make_shared<LooperRecord>();
@@ -96,7 +96,7 @@ TEST(LooperTest, HandlersReceiveTheirMessagesAndPassOnTheRest) {
   // message reaches the looper as next handler; the message to the
   // removed handler is dropped; the handler list counts the looper.
   // Why it matters: The chain of handlers is how views and windows share
-  // one thread (G8, G9): a view handles what it knows and passes on the
+  // one thread: a view handles what it knows and passes on the
   // rest.
   //
   // Given
@@ -150,7 +150,7 @@ TEST(LooperTest, QuitRequestedMayRefuse) {
   // the looper keeps running; the second reply says true and the looper
   // ends.
   // Why it matters: A window asks the user before it closes; the sender
-  // (e.g. Application when quitting, G4) learns the answer.
+  // (e.g. Application when quitting) learns the answer.
   //
   // Given
   auto record = std::make_shared<LooperRecord>();

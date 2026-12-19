@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-// The system's notifications on macOS (module P5): what a notification
+// The system's notifications on macOS: what a notification
 // becomes for UNUserNotificationCenter, the refusal outside an application
 // bundle (the test program has none) and the way a click goes. A delivered
 // notification needs a bundle and the user's permission.
@@ -44,7 +44,7 @@ TEST(SdlCocoaNotificationsTest, ANotificationBecomesARequest) {
   // "example-mail", not time sensitive; the third another new identifier.
   // Why it matters: The identifier makes a notification with the same id
   // take the place of the one delivered, and the thread groups them as
-  // Haiku's groups do (module P5).
+  // Haiku's groups do.
   //
   // Given
   extension::NotificationSpec mail;
@@ -85,7 +85,7 @@ TEST(SdlCocoaNotificationsTest, WithoutABundleThereAreNone) {
   // Success criteria: It fails with not_supported (instead of
   // UNUserNotificationCenter throwing).
   // Why it matters: macOS gives notifications to bundles only; a program
-  // without one must hear so from send() rather than crash (module P5).
+  // without one must hear so from send() rather than crash.
   //
   // Given
   if (NSBundle.mainBundle.bundleIdentifier != nil) {
@@ -106,8 +106,8 @@ TEST(SdlCocoaNotificationsTest, AClickSendsTheClickMessage) {
   // "done" without one; the user clicks "done", "mail" and "unknown"
   // (clicked(), as the center's delegate does for the default action).
   // Success criteria: The looper gets opened_message once.
-  // Why it matters: A click on a notification must reach the application
-  // (module P5), and only for the notification that has a click message.
+  // Why it matters: A click on a notification must reach the application,
+  // and only for the notification that has a click message.
   //
   // Given
   auto record = std::make_shared<LooperRecord>();

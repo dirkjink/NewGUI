@@ -31,7 +31,7 @@
 
 namespace ngui::text {
 
-/// The text subsystem (modules X1, X2, X4, X5; library ngui_text): fonts,
+/// The text subsystem (library ngui_text): fonts,
 /// shaping with HarfBuzz, line, word and grapheme boundaries with libunibreak,
 /// metrics and truncation, without hinting (specification 13.4).
 ///
@@ -41,7 +41,7 @@ namespace ngui::text {
 /// Haiku. They give the same metrics on every system, so layouts and tests do
 /// not depend on the machine (specification 20.3).
 ///
-/// Fallback (module X1): characters a font does not have come in another font,
+/// Fallback: characters a font does not have come in another font,
 /// a grapheme cluster (UAX #29) at a time: first in the other bundled fonts
 /// (Noto Sans Mono has arrows and symbols that Noto Sans lacks), then in the
 /// font a FontSource finds, which is loaded on first use and gets the next free

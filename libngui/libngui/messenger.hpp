@@ -32,7 +32,7 @@ class Handler;
 class Looper;
 class Message;
 
-/// The address of a handler in a looper (module G3), as Haiku's BMessenger: a
+/// The address of a handler in a looper, as Haiku's BMessenger: a
 /// small value that any thread may copy and send messages to. It stays safe
 /// when the looper is gone; sending then fails with not_found.
 ///

@@ -36,7 +36,7 @@ inline constexpr std::int32_t control_on = 1;   ///< B_CONTROL_ON
 inline constexpr std::int32_t control_partially_on =
     2;  ///< B_CONTROL_PARTIALLY_ON
 
-/// The base of the controls (module W2), as Haiku's BControl: a view with a
+/// The base of the controls, as Haiku's BControl: a view with a
 /// label, a value and an enabled state that sends its message when the user
 /// changes it (Invoker). Its target is its window unless set.
 ///

@@ -51,8 +51,8 @@ enum class ButtonSpacing : std::uint8_t {
   offset  ///< B_OFFSET_SPACING: the first button apart from the others.
 };
 
-/// A modal window with a text and up to three buttons (Haiku's BAlert, module
-/// W6): the buttons sit at the bottom right, the last one is the default
+/// A modal window with a text and up to three buttons (Haiku's BAlert):
+/// the buttons sit at the bottom right, the last one is the default
 /// button; a key given to a button presses it. go() shows it; it closes when a
 /// button is pressed, which it reports with the button's index ("which", 0 for
 /// the first).
