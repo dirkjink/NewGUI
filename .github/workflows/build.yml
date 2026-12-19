@@ -165,6 +165,47 @@ jobs:
           path: build/ci/snapshot-report
           if-no-files-found: ignore
 
+  # The options at their defaults: every LIBNGUI_WITH_* off, the configuration
+  # of someone who configures without a preset. The presets all turn on at
+  # least text and SVG, so only this job runs the CMake branches for absent
+  # libraries and the tests' selection without them. The preset ci gives the
+  # compiler flags; the two options it adds are turned off again.
+  defaults:
+    name: Default options (gcc-13)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CC: gcc-13
+      CXX: g++-13
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # for ngui_platform_macro_check, as in the job "linux"
+      - name: Install Xlib's headers
+        run: .github/scripts/apt-install.sh libx11-dev
+
+      - name: Set up vcpkg
+        uses: ./.github/actions/setup-vcpkg
+        with:
+          cache-key: defaults-gcc-13
+
+      - name: Configure, build and test
+        run: |
+          cmake --preset ci -B build/defaults -DLIBNGUI_WITH_TEXT=OFF -DLIBNGUI_WITH_SVG=OFF \
+            -DLIBNGUI_SNAPSHOT_REPORT_DIR="$PWD/build/defaults/snapshot-report"
+          cmake --build build/defaults
+          ctest --test-dir build/defaults --output-on-failure --no-tests=error
+
+      # vcpkg's new packages for later runs, also when the step failed
+      - name: Keep the vcpkg packages
+        if: always() && env.VCPKG_ROOT != ''
+        uses: ./.github/actions/save-vcpkg
+
   windows:
     name: Windows (msvc-2022${{ matrix.preset == 'shared-msvc' && ', DLLs' || '' }})
     needs: changes
@@ -973,6 +1014,7 @@ jobs:
     needs:
       - changes
       - linux
+      - defaults
       - windows
       - macos
       - presets
