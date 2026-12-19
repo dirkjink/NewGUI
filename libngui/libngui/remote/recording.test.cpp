@@ -528,15 +528,12 @@ TEST(RecordingTest, TheFileIsFramesThatMayBeCutOff) {
   EXPECT_EQ(directory.error().code, ErrorCode::io_error);
 }
 
-#ifndef _WIN32
 TEST(RecordingTest, ASaveWritesAFileOfItsOwn) {
   // What is tested: Recording::save() over an old file while its ".part"
-  // name exists already: first as another name of the old file (a hard
-  // link), then as a symbolic link to a third file.
-  // Success criteria: Both saves succeed and the file loads as the
+  // name exists already as another name of the old file (a hard link).
+  // Success criteria: The save succeeds and the file loads as the
   // recording; the old file's content, kept under a further hard link, is
-  // as it was, and so is the third file; no ".part" name is left, and the
-  // file is no symbolic link.
+  // as it was; no ".part" name is left.
   // Why it matters: Finding 6 of the defect analysis of 2026-12-19:
   // save() opened "<file>.part" as it was and cut it off, so that a name
   // left there wrote through to the file it named: the old recording was
@@ -554,6 +551,57 @@ TEST(RecordingTest, ASaveWritesAFileOfItsOwn) {
   partial += ".part";
   std::filesystem::path backup = file;
   backup += ".backup";
+  {
+    std::ofstream old(file, std::ios::binary);
+    old << "an old file";
+  }
+  std::error_code linked;
+  std::filesystem::create_hard_link(file, backup, linked);
+  ASSERT_FALSE(linked) << linked.message();
+  std::filesystem::create_hard_link(file, partial, linked);
+  ASSERT_FALSE(linked) << linked.message();
+
+  // When
+  const auto saved = recording.save(file);
+  const std::vector<std::byte> old_content = read_bytes(backup);
+  const bool link_left = std::filesystem::exists(partial);
+  const auto loaded = remote::Recording::load(file);
+  std::error_code ignored;
+  for (const auto& path : {file, partial, backup}) {
+    std::filesystem::remove(path, ignored);
+  }
+
+  // Then
+  EXPECT_TRUE(saved.has_value());
+  EXPECT_TRUE(contains(old_content, "an old file"));
+  EXPECT_EQ(old_content.size(), 11U);
+  EXPECT_FALSE(link_left);
+  EXPECT_TRUE(loaded.has_value());
+}
+
+#ifndef _WIN32
+TEST(RecordingTest, ASaveReplacesASymbolicLinkAtItsPartName) {
+  // What is tested: Recording::save() over an old file while its ".part"
+  // name is a symbolic link to another file.
+  // Success criteria: The save succeeds and the file loads as the
+  // recording; the other file is as it was; no ".part" name is left, and
+  // the file is no symbolic link.
+  // Why it matters: Finding 6 of the defect analysis of 2026-12-19:
+  // save() followed a link left at "<file>.part", wrote the recording into
+  // the file it named and then renamed the link over the file: a file the
+  // save was never given was overwritten, and the recording's name pointed
+  // at it. Symbolic links need a privilege on Windows, hence POSIX only.
+  //
+  // Given
+  const remote::Recording recording{
+      .start = {.signature = "application/x-vnd.test",
+                .look = "haiku",
+                .languages = {},
+                .windows = {}},
+      .events = {}};
+  const std::filesystem::path file = temporary_file("ngui-save-link");
+  std::filesystem::path partial = file;
+  partial += ".part";
   std::filesystem::path other = file;
   other += ".other";
   {
@@ -563,43 +611,28 @@ TEST(RecordingTest, ASaveWritesAFileOfItsOwn) {
     third << "another file";
   }
   std::error_code linked;
-  std::filesystem::create_hard_link(file, backup, linked);
-  ASSERT_FALSE(linked) << linked.message();
-  std::filesystem::create_hard_link(file, partial, linked);
+  std::filesystem::create_symlink(other, partial, linked);
   ASSERT_FALSE(linked) << linked.message();
 
   // When
-  const auto over_link = recording.save(file);
-  const std::vector<std::byte> old_content = read_bytes(backup);
-  const bool link_left = std::filesystem::exists(partial);
-  const auto loaded = remote::Recording::load(file);
-  std::error_code ignored;
-  std::filesystem::remove(partial, ignored);
-  std::filesystem::create_symlink(other, partial, linked);
-  const bool symlink_made = !linked;
-  const auto over_symlink = recording.save(file);
+  const auto saved = recording.save(file);
   const std::vector<std::byte> other_content = read_bytes(other);
   const bool symlink_left =
       std::filesystem::exists(std::filesystem::symlink_status(partial));
   const bool became_symlink = std::filesystem::is_symlink(file);
-  const auto loaded_again = remote::Recording::load(file);
-  for (const auto& path : {file, partial, backup, other}) {
+  const auto loaded = remote::Recording::load(file);
+  std::error_code ignored;
+  for (const auto& path : {file, partial, other}) {
     std::filesystem::remove(path, ignored);
   }
 
   // Then
-  EXPECT_TRUE(over_link.has_value());
-  EXPECT_TRUE(contains(old_content, "an old file"));
-  EXPECT_EQ(old_content.size(), 11U);
-  EXPECT_FALSE(link_left);
-  EXPECT_TRUE(loaded.has_value());
-  EXPECT_TRUE(symlink_made);
-  EXPECT_TRUE(over_symlink.has_value());
+  EXPECT_TRUE(saved.has_value());
   EXPECT_TRUE(contains(other_content, "another file"));
   EXPECT_EQ(other_content.size(), 12U);
   EXPECT_FALSE(symlink_left);
   EXPECT_FALSE(became_symlink);
-  EXPECT_TRUE(loaded_again.has_value());
+  EXPECT_TRUE(loaded.has_value());
 }
 #endif
 
