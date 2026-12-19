@@ -95,28 +95,33 @@ class Region::Support {
   static void destroy_region(Region* r);
 
   static void mi_set_extents(Region* p_reg);
-  static int mi_intersect_o(Region* p_reg, ClippingRect* r1,
-                            ClippingRect* r1_end, ClippingRect* r2,
-                            ClippingRect* r2_end, int top, int bottom);
+  static bool mi_intersect_o(Region* p_reg, ClippingRect* r1,
+                             ClippingRect* r1_end, ClippingRect* r2,
+                             ClippingRect* r2_end, int top, int bottom);
   static void mi_region_copy(Region* dstrgn, const Region* rgn);
   static int mi_coalesce(Region* p_reg, int prev_start, int cur_start);
-  static int mi_union_non_o(Region* p_reg, ClippingRect* r, ClippingRect* r_end,
-                            int top, int bottom);
-  static int mi_union_o(Region* p_reg, ClippingRect* r1, ClippingRect* r1_end,
-                        ClippingRect* r2, ClippingRect* r2_end, int top,
-                        int bottom);
-  static int mi_subtract_o(Region* p_reg, ClippingRect* r1,
-                           ClippingRect* r1_end, ClippingRect* r2,
-                           ClippingRect* r2_end, int top, int bottom);
-  static int mi_subtract_non_o1(Region* p_reg, ClippingRect* r,
-                                ClippingRect* r_end, int top, int bottom);
-
-  using OverlapProc = int (*)(Region* p_reg, ClippingRect* r1,
-                              ClippingRect* r1_end, ClippingRect* r2,
-                              ClippingRect* r2_end, int top, int bottom);
-
-  using NonOverlapProc = int (*)(Region* p_reg, ClippingRect* r,
+  static bool mi_union_non_o(Region* p_reg, ClippingRect* r,
+                             ClippingRect* r_end, int top, int bottom);
+  static bool mi_union_o(Region* p_reg, ClippingRect* r1, ClippingRect* r1_end,
+                         ClippingRect* r2, ClippingRect* r2_end, int top,
+                         int bottom);
+  static bool mi_subtract_o(Region* p_reg, ClippingRect* r1,
+                            ClippingRect* r1_end, ClippingRect* r2,
+                            ClippingRect* r2_end, int top, int bottom);
+  static bool mi_subtract_non_o1(Region* p_reg, ClippingRect* r,
                                  ClippingRect* r_end, int top, int bottom);
+
+  // The band functions of mi_region_op(): what to do with a band both
+  // regions cover (OverlapProc) and with one only one of them covers
+  // (NonOverlapProc). false: a rectangle could not be added, because
+  // make_room() ran out of memory and left the region empty; mi_region_op()
+  // stops.
+  using OverlapProc = bool (*)(Region* p_reg, ClippingRect* r1,
+                               ClippingRect* r1_end, ClippingRect* r2,
+                               ClippingRect* r2_end, int top, int bottom);
+
+  using NonOverlapProc = bool (*)(Region* p_reg, ClippingRect* r,
+                                  ClippingRect* r_end, int top, int bottom);
 
   // new_reg must be neither reg1 nor reg2 (asserted).
   static void mi_region_op(Region* new_reg, const Region* reg1,
