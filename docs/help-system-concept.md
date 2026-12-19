@@ -193,7 +193,7 @@ The design follows from these properties of NewGUI. Each row names its evidence 
 | A looper runs its common filters before it dispatches a message to its target. | [`looper.cpp:274-289`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/looper.cpp#L274-L289) (`filtered_target()`), [`window.cpp:2016-2018`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/window.cpp#L2016-L2018) | F1 and Shift+F1 can be caught by a filter on the window without a change to the window's key handling. |
 | Haiku's scripting protocol is in the core; specifier forms up to `specifiers_end` (128) belong to the toolkit. | [ADR-082](adr/082-scripting.md); [`message.hpp:89-103`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/message.hpp#L89-L103) | The help window is scriptable; a new specifier form can address views by path ([section 6.1.7](#617-scripting)). |
 | The test kit drives applications on the headless platform, finds views by name and by path, lints windows and compares snapshots per look. | [ADR-087](adr/087-test-kit.md); [`test/driver.hpp:194-208`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/test/driver.hpp#L194-L208), [`test/lint.hpp:96-120`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/test/lint.hpp#L96-L120); [`CONVENTION.md` N6](../CONVENTION.md#n6-tests-evidence-and-api-documentation) | Help is tested like any other part, including a coverage check of the context map ([section 17](#17-tests-and-evidence)). |
-| Code that reads outside data gets a fuzz target. | [`CONVENTION.md` section 9](../CONVENTION.md#9-tests) and [N6](../CONVENTION.md#n6-tests-evidence-and-api-documentation) | Package reader, address and selector parsers, the front matter parser and the image decoder get fuzz targets. |
+| Code that reads outside data gets a fuzz target. | [TEST-8](https://dirkjink.github.io/cmake-canonical/spec/testing/#test-8) and [`CONVENTION.md` N6](../CONVENTION.md#n6-tests-evidence-and-api-documentation) | Package reader, address and selector parsers, the front matter parser and the image decoder get fuzz targets. |
 | There is no stable API yet. | [`README.md:19`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/README.md#L19) | Help is developed together with libngui and stays in the workspace for now ([section 19.4](#194-when-help-could-move-to-a-repository-of-its-own)). |
 | A repository developed together with this one becomes a package of the workspace, not a submodule. | [CMake structure guide](cmake-project-structure-p1204r0-guide.md), section "Own repositories: `external/`" ([line 621](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/docs/cmake-project-structure-p1204r0-guide.md#L621)) | Same as above. |
 | Names, namespaces and package names follow fixed rules. | [ADR-130](adr/130-target-names-and-namespaces.md), [ADR-134](adr/134-names-of-the-template.md); [CMake structure guide](cmake-project-structure-p1204r0-guide.md), [section "Naming"](cmake-project-structure-p1204r0-guide.md#naming) | Names in this document follow them ([section 19.1](#191-packages-and-targets)). |
@@ -251,7 +251,7 @@ This section first states what the format must do and why, then measures the est
 |---|---|---|
 | C1 | **Read in place.** After opening, a topic, the contents, the keyword index, the context map and the search dictionary are reached by offset or by binary search, without parsing or decompressing the rest. | F1 must answer at once: the budgets are under 10 ms to open and validate 5 MB and under 50 µs to resolve a context ([section 18](#18-performance-budgets)). The data is read-only, so a layout made for reading beats one made for editing. |
 | C2 | **Precomputed structures, not just files.** The document trees, the contents, the sorted keyword index, the context map sorted by last name, the search dictionary with postings and per-field statistics are stored ready to use. | Nothing is built at run time. Merging an application's and its plugins' help needs the raw search statistics of each package ([section 11.6](#116-ranking)). |
-| C3 | **Complete validation in one place.** Every offset, length, index, order and string can be checked before use, with work linear in the size, and one fuzz target covers the check. | Packages are data from outside ([section 16.1](#161-threat-model)); code that reads outside data gets a fuzz target ([`CONVENTION.md` section 9](../CONVENTION.md#9-tests)). The `.mo` reader checks every length and offset against the file size ([ADR-049](adr/049-translations.md)). |
+| C3 | **Complete validation in one place.** Every offset, length, index, order and string can be checked before use, with work linear in the size, and one fuzz target covers the check. | Packages are data from outside ([section 16.1](#161-threat-model)); code that reads outside data gets a fuzz target ([TEST-8](https://dirkjink.github.io/cmake-canonical/spec/testing/#test-8)). The `.mo` reader checks every length and offset against the file size ([ADR-049](adr/049-translations.md)). |
 | C4 | **No new shipped dependency**, and a reader small enough to own. | The core has no third-party dependency and features are libraries of their own ([ADR-094](adr/094-core-without-dependencies.md)); shipped dependencies are scanned ([ADR-099](adr/099-vulnerability-scan.md)); expat was removed for this reason ([ADR-136](adr/136-dependencies-without-expat.md)); "own small implementations instead of large libraries" ([ADR-049](adr/049-translations.md)). NewGUI's PNG writer stores its image data uncompressed rather than link zlib: "Deterministic and without dependencies" ([`gfx/private/png_writer.hpp:15-19`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/gfx/private/png_writer.hpp#L15-L19)). |
 | C5 | **Reproducible bytes:** the same sources give the same file. | Golden tests of packages ([section 17.2](#172-ngui-helpc)), reproducible builds, reviewable `--dump` differences ([section 8.3](#83-reproducible-output)). |
 | C6 | **Versioned and extensible:** a reader skips parts it does not know and refuses an incompatible version explicitly. | A plugin's package may come from a newer or older compiler than the application's ([section 12.7](#127-merging)). |
@@ -3470,7 +3470,7 @@ with the application and is trusted to say what it says, but not to act: it cann
 
 ### 16.2 Parsers and their fuzz targets
 
-| Parser | Package | Fuzz target ([`CONVENTION.md` section 9](../CONVENTION.md#9-tests)) | Invariants checked |
+| Parser | Package | Fuzz target ([TEST-8](https://dirkjink.github.io/cmake-canonical/spec/testing/#test-8)) | Invariants checked |
 |---|---|---|---|
 | `Package::from_data()` | `libngui_helpcore` | `libngui_helpcore.package.fuzz` | no read outside the data; after a successful open, every accessor and a full walk of every document, contents and index succeed; `HelpSet::create()` and a few searches on the package succeed |
 | `decode_qoi()` | `libngui_helpcore` | `libngui_helpcore.qoi.fuzz` | no read or write outside; output size equals width × height × 4; the pixel limit holds |
@@ -3480,7 +3480,7 @@ with the application and is trusted to say what it says, but not to act: it cann
 | manifest, front matter, selectors, `tags.md` | `ngui_helpc` | `ngui_helpc.front_matter.fuzz` | no crash; errors carry a position inside the input |
 | `DocumentView` layout and drawing | `ngui::help` | `libngui.help.document_view.fuzz` (packages from the corpus of the package target, drawn on the dump backend at several widths) | terminates; no crash; every drawn rectangle finite |
 
-Corpora start from packages the compiler makes of the test help trees, plus every finding ([`CONVENTION.md` section 9](../CONVENTION.md#9-tests)).
+Corpora start from packages the compiler makes of the test help trees, plus every finding ([TEST-9](https://dirkjink.github.io/cmake-canonical/spec/testing/#test-9)).
 
 ### 16.3 Content is data
 
@@ -3501,7 +3501,7 @@ terms; a tag filter holds at most 64 ids. What is cut is dropped, which widens t
 
 ## 17. Tests and evidence
 
-Every test carries the rationale block of [`CONVENTION.md` section 9](../CONVENTION.md#9-tests); tests are deterministic, with injected time and a
+Every test carries the rationale block of [TEST-7](https://dirkjink.github.io/cmake-canonical/spec/testing/#test-7); tests are deterministic, with injected time and a
 fixed text system.
 
 ### 17.1 `libngui_helpcore`
@@ -4139,7 +4139,7 @@ All paths at commit `f466a2d` (2026-12-17); paths without a directory are in `li
 | Property tables | [`property_info.hpp:26-38`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/property_info.hpp#L26-L38) |
 | Test kit: running on the window's thread, keys | [`test/driver.hpp:114-120`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/test/driver.hpp#L114-L120)[`,358-364`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/test/driver.hpp#L358-L364) |
 | Snapshot macros | [`test/gtest.hpp:263-264`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/test/gtest.hpp#L263-L264); [`CONVENTION.md` N6](../CONVENTION.md#n6-tests-evidence-and-api-documentation) |
-| Rationale blocks, fuzz targets | [`CONVENTION.md` section 9](../CONVENTION.md#9-tests) |
+| Rationale blocks, fuzz targets | [TEST-7](https://dirkjink.github.io/cmake-canonical/spec/testing/#test-7), [TEST-8](https://dirkjink.github.io/cmake-canonical/spec/testing/#test-8) |
 | md4c 0.6.0: flags, admonition types | [`md4c.h`](https://github.com/mity/md4c/blob/v0.6.0/src/md4c.h) at tag `v0.6.0`, lines [340-342](https://github.com/mity/md4c/blob/v0.6.0/src/md4c.h#L340-L342) and [386-411](https://github.com/mity/md4c/blob/v0.6.0/src/md4c.h#L386-L411) |
 
 ## Appendix G: open-source projects

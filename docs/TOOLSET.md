@@ -1,6 +1,6 @@
 # Toolset
 
-Supported versions of the toolchain. *Supported* means: the workspace configures, builds, tests and passes every check with that version. The *Tested* column names the versions this workspace was run with on 2026-12-08: in CI (`.github/workflows/build.yml`, runner images below) and locally on Ubuntu 24.04.5 LTS. A lower bound is given with the reason a test or the code showed for it. The decisions on language and compilers are in `CONVENTION.md`, section 1.
+Supported versions of the toolchain. *Supported* means: the workspace configures, builds, tests and passes every check with that version. The *Tested* column names the versions this workspace was run with on 2026-12-08: in CI (`.github/workflows/build.yml`, runner images below) and locally on Ubuntu 24.04.5 LTS. A lower bound is given with the reason a test or the code showed for it. The decisions on language and compilers are in `CONVENTION.md`, section N1, and the template's rules [CODE-1](https://dirkjink.github.io/cmake-canonical/spec/code/#code-1) and [TOOL-5](https://dirkjink.github.io/cmake-canonical/spec/toolset/#tool-5).
 
 ## Build tools
 

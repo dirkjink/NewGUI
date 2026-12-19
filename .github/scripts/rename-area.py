@@ -234,7 +234,7 @@ IMPLEMENTATIONS = {'platform': ('sdl3',)}
 def moved_namespace(ns, area, rel=''):
     """The namespace of the area's code after the switch: ngui ->
     ngui::<area>, ngui::detail -> ngui::<area>::details; what an area's
-    private/ declares is in its details (rule 3 of CONVENTION.md 5), what
+    private/ declares is in its details (the template's rule CODE-16), what
     its extension/ declares in its extension. rel is the file."""
     parts = ns.split('::') if ns else []
     if not parts or parts[0] != 'ngui' or area == 'rest':

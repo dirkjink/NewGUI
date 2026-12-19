@@ -27,7 +27,7 @@ The docs site **<https://dirkjink.github.io/NewGUI/>** contains these documents,
 | [`docs/feature-overview.md`](docs/feature-overview.md) | What the library can do, explained for readers without prior knowledge, with dependencies, settings and glossary |
 | [`docs/canvas-core-profile-specification.md`](docs/canvas-core-profile-specification.md) | Specification of the canvas layer, the backends, looks, export, screenshots and the test kit |
 | [`docs/project-structure.md`](docs/project-structure.md) | Layout of the packages and their rules on one page |
-| [`CONVENTION.md`](CONVENTION.md) | Conventions for the code: the template's, with NewGUI's deviations, API rules, directories and build (section "NewGUI") |
+| [`CONVENTION.md`](CONVENTION.md) | The conventions on one page: the template's rules in short, linked to its specification, then NewGUI's deviations, API rules, directories and build (section "NewGUI") |
 | [`docs/TOOLSET.md`](docs/TOOLSET.md) | Supported versions of compilers and tools |
 | [`docs/VCPKG.md`](docs/VCPKG.md) | Dependencies via vcpkg: rules, SBOM, recipes |
 
@@ -221,7 +221,7 @@ The benchmarks in the package `ngui_bench/` measure what a frame costs on the CP
 
 CI (`.github/workflows/build.yml`) runs the workflow `ci` with GCC 13 and 14 and Clang 19 and 20 on Linux, MSVC 2022 on Windows and Xcode's Clang on macOS (Apple Silicon), and the workflow `skia` on Linux, Windows and macOS. vcpkg is checked out there at exactly the commit of the registry baseline. In addition there are the presets `multi`, `shared`, `shared-msvc`, `asan` and `tidy`, the builds against an installation (library, tests and tools; demo and benchmarks with Skia) and spelling (codespell). The job `Build` sums up the results and is the required check for `main`.
 
-If a pull request changes only documentation (Markdown files outside `vcpkg-ports/`, `mkdocs.yml`, issue forms, the docs tooling, codespell's configuration), it skips the jobs that build, test or check code; spelling, the rationale check and the docs site still run. In a pull request, `tidy` analyzes only the files the change can affect: the changed sources, those that include a changed header, and a program package whose build files changed (`.github/scripts/tidy-changed.py`, [`CONVENTION.md`](CONVENTION.md), section 10). A push to `main` and the weekly run analyze every file. Temporarily (since 2026-11-30) the macOS jobs there only warn, because GitHub has too few macOS runners; they still run.
+If a pull request changes only documentation (Markdown files outside `vcpkg-ports/`, `mkdocs.yml`, issue forms, the docs tooling, codespell's configuration), it skips the jobs that build, test or check code; spelling, the rationale check and the docs site still run. In a pull request, `tidy` analyzes only the files the change can affect: the changed sources, those that include a changed header, and a program package whose build files changed (`.github/scripts/tidy-changed.py`, the template's rule [QA-4](https://dirkjink.github.io/cmake-canonical/spec/quality/#qa-4)). A push to `main` and the weekly run analyze every file. Temporarily (since 2026-11-30) the macOS jobs there only warn, because GitHub has too few macOS runners; they still run.
 
 ### Reproducibility and SBOM
 
