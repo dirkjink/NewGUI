@@ -74,6 +74,18 @@ float distance(std::int32_t from, std::int32_t to) {
   return (float)((double)to - from);
 }
 
+// The most hash marks drawn, however long the bar is.
+constexpr float most_hash_marks = 65536.0F;
+
+// How many hash marks are drawn along \a length pixels at most: one for
+// each pixel; none for a length that is no number.
+std::int32_t marks_along(float length) {
+  if (!(length >= 1.0F)) {
+    return 0;
+  }
+  return static_cast<std::int32_t>(std::min(length, most_hash_marks));
+}
+
 // The height of \a view's font (Haiku's BView::GetFontHeight()).
 text::FontHeight font_height_of(const View& view) {
   text::FontHeight height{};
@@ -461,8 +473,17 @@ void Slider::draw_hash_marks(look::DrawContext& context) {
   const look::ControlLook& look = this->look();
   const look::ControlStateFlags flags = look.flags(*this);
 
-  look.draw_slider_hash_marks(context, frame, base, hash_mark_count_,
-                              hash_marks_, flags, orientation_);
+  // NewGUI: at most one mark for each pixel along the bar. The looks draw
+  // two lines for every mark, so a number from a computation (one mark per
+  // unit of a wide range) must not decide how long the window's thread
+  // draws.
+  const std::int32_t count =
+      std::min(hash_mark_count_,
+               marks_along(orientation_ == layout::Orientation::horizontal
+                               ? frame.width()
+                               : frame.height()));
+  look.draw_slider_hash_marks(context, frame, base, count, hash_marks_, flags,
+                              orientation_);
 }
 
 void Slider::draw_thumb(look::DrawContext& context) {
@@ -809,7 +830,8 @@ std::int32_t Slider::key_increment_value() const {
 }
 
 void Slider::set_hash_mark_count(std::int32_t hash_mark_count) {
-  hash_mark_count_ = hash_mark_count;
+  // NewGUI: a negative number is none (ADR-138)
+  hash_mark_count_ = std::max(hash_mark_count, 0);
   invalidate();
 }
 

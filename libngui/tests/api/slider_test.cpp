@@ -38,6 +38,7 @@
 
 #include <cstdint>
 #include <expected>
+#include <limits>
 #include <memory>
 #include <regex>
 #include <string>
@@ -646,6 +647,67 @@ TEST(SliderTest, TheSettersKeepTheirLimits) {
   EXPECT_GT(width, 0);
   EXPECT_EQ(layouted.frame(), before);
   EXPECT_EQ(layouted.max_limit_label(), "Max");
+}
+
+TEST(SliderTest, HashMarksAreAtMostOnePerPixel) {
+  // What is tested: A horizontal slider of 200 × 35 and a vertical one of
+  //   35 × 200 with hash marks on both sides, given the largest int32 as
+  //   their number, then 7, then -3; each recorded with a look that notes
+  //   the number it is asked to draw.
+  // Success criteria: hash_mark_count() gives what was set, and 0 for the
+  //   negative number. The look is asked for no more marks than the bar is
+  //   long in pixels (the width or the height of the hash marks'
+  //   rectangle), for 7 when 7 are set and for none of a negative number.
+  // Why it matters: The looks draw two lines for every mark; a number
+  //   from a computation, such as one mark per unit of a wide range, kept
+  //   the window's thread busy for minutes, ran out of memory or
+  //   overflowed int32 in the looks.
+  //
+  // Given
+  register_look();
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  Window window({0, 0, 300, 300}, "sliders");
+  ASSERT_TRUE(window.set_control_look("slider recording").has_value());
+  auto* flat = dynamic_cast<widgets::Slider*>(
+      window.add_child(std::make_unique<widgets::Slider>(
+          gfx::Rect{0, 0, 200, 35}, "flat", "Flat", nullptr, 0, 100)));
+  auto* upright = dynamic_cast<widgets::Slider*>(
+      window.add_child(std::make_unique<widgets::Slider>(
+          gfx::Rect{210, 0, 245, 200}, "upright", "Up", nullptr, 0, 100,
+          layout::Orientation::vertical)));
+  flat->set_hash_marks(HashMarkLocation::both);
+  upright->set_hash_marks(HashMarkLocation::both);
+  constexpr std::int32_t huge = std::numeric_limits<std::int32_t>::max();
+
+  // When
+  flat->set_hash_mark_count(huge);
+  upright->set_hash_mark_count(huge);
+  const std::int32_t kept = flat->hash_mark_count();
+  const SliderSeen wide = record(*flat);
+  const SliderSeen high = record(*upright);
+  flat->set_hash_mark_count(7);
+  const SliderSeen seven = record(*flat);
+  flat->set_hash_mark_count(-3);
+  const std::int32_t negative = flat->hash_mark_count();
+  const SliderSeen none = record(*flat);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(kept, huge);
+  ASSERT_EQ(wide.hash_counts.size(), 1U);
+  EXPECT_GT(wide.hash_counts[0], 100);
+  EXPECT_LE(static_cast<float>(wide.hash_counts[0]),
+            wide.hash_marks[0].width());
+  ASSERT_EQ(high.hash_counts.size(), 1U);
+  EXPECT_GT(high.hash_counts[0], 50);
+  EXPECT_LE(static_cast<float>(high.hash_counts[0]),
+            high.hash_marks[0].height());
+  ASSERT_EQ(seven.hash_counts.size(), 1U);
+  EXPECT_EQ(seven.hash_counts[0], 7);
+  EXPECT_EQ(negative, 0);
+  ASSERT_EQ(none.hash_counts.size(), 1U);
+  EXPECT_EQ(none.hash_counts[0], 0);
 }
 
 TEST(SliderTest, AssistiveTechnologyStepsAndSetsIt) {

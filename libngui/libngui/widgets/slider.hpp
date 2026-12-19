@@ -251,7 +251,9 @@ class LIBNGUI_EXPORT Slider : public Control {
   [[nodiscard]] std::int32_t key_increment_value() const;
 
   /// The number of hash marks.
-  /// \param count The number of hash marks.
+  /// \param count The number of hash marks; a negative number is 0. At most
+  /// one mark is drawn for each pixel along the bar (and never more than
+  /// 65536), however many are set.
   virtual void set_hash_mark_count(std::int32_t count);
   /// The number of hash marks.
   /// \return The number of hash marks; 0 by default.
