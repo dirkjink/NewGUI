@@ -48,7 +48,11 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
     std::vector<std::byte> bytes;  ///< The pixels.
   };
 
-  /// Leaves its platform's list.
+  /// Leaves its platform's list (HeadlessPlatform::windows()) and its
+  /// stacking order. If it was the active window, no window is active
+  /// afterwards and the application gets msg_app_activated with "active"
+  /// false, as from HeadlessPlatform::deactivate_all(); the window itself
+  /// gets no msg_window_activated any more.
   ~HeadlessWindow() override;
   HeadlessWindow(const HeadlessWindow&) = delete;
   HeadlessWindow& operator=(const HeadlessWindow&) = delete;
@@ -76,7 +80,10 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   /// Its content area on the virtual screen.
   /// \return The content area, in logical pixels on the virtual screen.
   gfx::Rect frame() const override;
-  /// The virtual screen's scale.
+  /// The scale the virtual screen had when the window was made. A later
+  /// HeadlessPlatform::set_screen() does not change it (nor native()): the
+  /// headless platform sends no msg_window_resized with another scale, so the
+  /// Window goes on drawing at this one.
   /// \return The scale, device pixels per logical pixel.
   float scale() const override;
   /// Its size and scale, no handle: windows render into CPU surfaces.
@@ -141,7 +148,10 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   /// \param menus The menus of the bar, each with its items; empty for none.
   void set_system_menu_bar(
       std::vector<extension::SystemMenuItem> menus) override;
-  /// Keeps \a layout: send() and the test driver place mouse positions by it.
+  /// Keeps \a layout for frame_layout(). send() does not shift positions by
+  /// it: whoever sends a mouse event gives its position in window coordinates
+  /// (PlatformWindow::set_frame_layout()), as the test driver does, which
+  /// adds the content's offset from frame_layout().
   /// \param layout Where the content lies and which areas the frame covers.
   void set_frame_layout(const extension::WindowFrameLayout& layout) override;
   /// Keeps \a areas (materials()).
@@ -180,8 +190,9 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   /// before set_size_limits().
   std::pair<gfx::Size, gfx::Size> size_limits() const;
   /// Where its events go.
-  /// \return The messenger its events go to; an invalid one before
-  /// set_target().
+  /// \return The messenger its events go to: WindowSpec::target as the window
+  /// was made with, until set_target() names another; an invalid one if
+  /// neither named one.
   Messenger target() const;
   /// The last frame shown, nullptr before the first.
   /// \return The last frame shown, shared with the window; nullptr before the
@@ -192,7 +203,8 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   std::size_t count_frames() const;
 
   /// Sends \a message to its Window as an event of the window system: input,
-  /// msg_window_resized ...
+  /// msg_window_resized ... Mouse positions are in window coordinates
+  /// (PlatformWindow::set_frame_layout()); the message goes on unchanged.
   /// \param message The event to send; copied and marked as an event of the
   /// platform.
   /// \return Nothing on success; the error of Messenger::send_message(), such
@@ -420,6 +432,8 @@ class LIBNGUI_EXPORT HeadlessPlatform final : public extension::Platform {
   void set_accent_color(std::optional<gfx::Color> accent);
   /// Acts as a user changing the screen's resolution or scale: displays() tells
   /// the new one, and every window that is no popup gets msg_screen_changed.
+  /// The windows that exist keep the scale they were made with
+  /// (HeadlessWindow::scale()); windows made afterwards get the new one.
   /// \param size The screen's new size, in logical pixels.
   /// \param scale The new scale, device pixels per logical pixel.
   void set_screen(gfx::Size size, float scale);

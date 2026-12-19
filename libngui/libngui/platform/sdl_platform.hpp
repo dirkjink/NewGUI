@@ -58,7 +58,10 @@ class SdlPlatform final : public extension::Platform {
   /// else, ErrorCode::already_exists if \a registry has "sdl3".
   [[nodiscard]] static std::expected<void, Error> add_to_registry(
       PlatformRegistry& registry, int priority = 100);
-  /// Shuts SDL down; all windows must be gone.
+  /// Shuts SDL down, on the main thread. All its windows must be gone
+  /// (Platform::create_platform_window()): one destroyed afterwards would
+  /// close its SDL window in an SDL that was shut down, or hand that to a
+  /// main thread that no longer takes it.
   ~SdlPlatform() override;
   SdlPlatform(const SdlPlatform&) = delete;
   SdlPlatform& operator=(const SdlPlatform&) = delete;
