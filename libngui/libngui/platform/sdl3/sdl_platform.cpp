@@ -9,6 +9,7 @@
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
+#include <libngui/cursor.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/backend_registry.hpp>
 #include <libngui/gfx/color.hpp>
@@ -762,9 +763,9 @@ class details::PlatformState {
       return found->second;
     }
     SDL_Cursor* cursor = nullptr;
-    if (id == 12) {
-      // B_CURSOR_ID_NO_CURSOR: a transparent pixel (SDL has no such
-      // system cursor; hiding it would mix with hide_cursor())
+    if (id == static_cast<std::uint8_t>(StandardCursor::no_cursor)) {
+      // a transparent pixel (SDL has no such system cursor; hiding it
+      // would mix with hide_cursor())
       std::array<std::uint8_t, 4> clear = {0, 0, 0, 0};
       SDL_Surface* surface =
           SDL_CreateSurfaceFrom(1, 1, SDL_PIXELFORMAT_RGBA32, clear.data(), 4);
@@ -781,53 +782,63 @@ class details::PlatformState {
     return cursor;
   }
 
-  // The nearest SDL cursor of a StandardCursor value.
+  // The nearest SDL cursor of a StandardCursor value; the arrow for a value
+  // that is none. Without a default, so that the compiler asks for a place
+  // here when StandardCursor gets a new enumerator (-Wswitch).
   static SDL_SystemCursor system_cursor_for(std::uint8_t id) {
-    switch (id) {
-      case 2:   // i_beam
-      case 10:  // i_beam_horizontal
+    switch (static_cast<StandardCursor>(id)) {
+      case StandardCursor::i_beam:
+      case StandardCursor::i_beam_horizontal:
         return SDL_SYSTEM_CURSOR_TEXT;
-      case 5:  // cross_hair
+      case StandardCursor::cross_hair:
         return SDL_SYSTEM_CURSOR_CROSSHAIR;
-      case 6:  // follow_link
+      case StandardCursor::follow_link:
         return SDL_SYSTEM_CURSOR_POINTER;
-      case 7:   // Grab
-      case 8:   // Grabbing
-      case 11:  // Move
+      case StandardCursor::grab:
+      case StandardCursor::grabbing:
+      case StandardCursor::move:
         return SDL_SYSTEM_CURSOR_MOVE;
-      case 13:  // not_allowed
+      case StandardCursor::not_allowed:
         return SDL_SYSTEM_CURSOR_NOT_ALLOWED;
-      case 14:  // Progress
+      case StandardCursor::progress:
         return SDL_SYSTEM_CURSOR_PROGRESS;
-      case 15:  // resize_north
+      case StandardCursor::resize_north:
         return SDL_SYSTEM_CURSOR_N_RESIZE;
-      case 16:  // resize_east
+      case StandardCursor::resize_east:
         return SDL_SYSTEM_CURSOR_E_RESIZE;
-      case 17:  // resize_south
+      case StandardCursor::resize_south:
         return SDL_SYSTEM_CURSOR_S_RESIZE;
-      case 18:  // resize_west
+      case StandardCursor::resize_west:
         return SDL_SYSTEM_CURSOR_W_RESIZE;
-      case 19:  // resize_north_east
+      case StandardCursor::resize_north_east:
         return SDL_SYSTEM_CURSOR_NE_RESIZE;
-      case 20:  // resize_north_west
+      case StandardCursor::resize_north_west:
         return SDL_SYSTEM_CURSOR_NW_RESIZE;
-      case 21:  // resize_south_east
+      case StandardCursor::resize_south_east:
         return SDL_SYSTEM_CURSOR_SE_RESIZE;
-      case 22:  // resize_south_west
+      case StandardCursor::resize_south_west:
         return SDL_SYSTEM_CURSOR_SW_RESIZE;
-      case 23:  // resize_north_south
+      case StandardCursor::resize_north_south:
         return SDL_SYSTEM_CURSOR_NS_RESIZE;
-      case 24:  // resize_east_west
+      case StandardCursor::resize_east_west:
         return SDL_SYSTEM_CURSOR_EW_RESIZE;
-      case 25:  // resize_north_east_south_west
+      case StandardCursor::resize_north_east_south_west:
         return SDL_SYSTEM_CURSOR_NESW_RESIZE;
-      case 26:  // resize_north_west_south_east
+      case StandardCursor::resize_north_west_south_east:
         return SDL_SYSTEM_CURSOR_NWSE_RESIZE;
-      default:
-        // system_default; SDL has no context menu, copy, link, help
-        // or zoom cursor
+      case StandardCursor::system_default:
+      // SDL has no context menu, copy, link, help or zoom cursor
+      case StandardCursor::context_menu:
+      case StandardCursor::copy:
+      case StandardCursor::help:
+      case StandardCursor::zoom_in:
+      case StandardCursor::zoom_out:
+      case StandardCursor::create_link:
+      // never asked here: system_cursor() shows a transparent pixel for it
+      case StandardCursor::no_cursor:
         return SDL_SYSTEM_CURSOR_DEFAULT;
     }
+    return SDL_SYSTEM_CURSOR_DEFAULT;
   }
 
   // Frees the cursors; on the main thread, before SDL_Quit().

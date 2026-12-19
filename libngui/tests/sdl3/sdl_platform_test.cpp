@@ -11,6 +11,7 @@
 #include <libngui/app_defs.hpp>
 #include <libngui/autolock.hpp>
 #include <libngui/clipboard.hpp>
+#include <libngui/cursor.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/int_rect.hpp>
 #include <libngui/locker.hpp>
@@ -1038,11 +1039,15 @@ TEST(SdlPlatformTest, CursorsAreSdls) {
   image->rgba.assign(16, 0xff);
 
   // When
-  for (const std::uint8_t id :
-       {std::uint8_t{1}, std::uint8_t{2}, std::uint8_t{27}, std::uint8_t{12}}) {
-    app.platform()->set_cursor({.system = id, .image = nullptr});
+  for (const StandardCursor cursor :
+       {StandardCursor::system_default, StandardCursor::i_beam,
+        StandardCursor::zoom_in, StandardCursor::no_cursor}) {
+    app.platform()->set_cursor(
+        {.system = static_cast<std::uint8_t>(cursor), .image = nullptr});
   }
-  app.platform()->set_cursor({.system = 1, .image = image});
+  app.platform()->set_cursor(
+      {.system = static_cast<std::uint8_t>(StandardCursor::system_default),
+       .image = image});
   app.platform()->set_cursor_visible(false);
   const bool hidden = !app.on_main([] { return SDL_CursorVisible(); });
   app.platform()->set_cursor_visible(true);
