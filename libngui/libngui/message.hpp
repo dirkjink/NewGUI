@@ -1463,8 +1463,8 @@ class LIBNGUI_EXPORT Message {
   /// \param name The field's name; not empty.
   /// \param strings The strings to append, UTF-8; the message keeps copies.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a name is
-  /// empty, ErrorCode::bad_type if the field holds another type. The strings
-  /// before a failure stay added.
+  /// empty, ErrorCode::bad_type if the field holds another type; nothing is
+  /// added then.
   [[nodiscard]] std::expected<void, Error> add_strings(
       std::string_view name, std::span<const std::string> strings);
   /// All strings of field \a name.
@@ -1645,10 +1645,11 @@ class LIBNGUI_EXPORT Message {
                                    bool ignore_field_order = true,
                                    bool deep = false) const;
   /// Adds every item of \a other to the field of its name; bad_type for a field
-  /// of another type (the items before it stay added, as in Haiku).
+  /// of another type, and the message is then unchanged (NewGUI: Haiku keeps
+  /// the items of the fields before it).
   /// \param other The message whose items are added; may be this message.
   /// \return Nothing on success; ErrorCode::bad_type for a field of another
-  /// type.
+  /// type, with nothing added.
   [[nodiscard]] std::expected<void, Error> append(const Message& other);
 
  private:

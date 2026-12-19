@@ -762,6 +762,37 @@ TEST(MessageTest, StringListsComparingAndAppending) {
   EXPECT_EQ(printed, ab.to_string());
 }
 
+TEST(MessageTest, AFailedAppendAddsNothing) {
+  // What is tested: A message with the fields "a" (int32 1) and "b"
+  // (string "x"), to which a message with "a" (int32 2), "b" (int32 3) and
+  // "c" (int32 4) is appended.
+  // Success criteria: append() fails with bad_type, and the message is as
+  // before: "a" has one item, "b" its string, and there is no "c".
+  // Why it matters: A batch is all or nothing (ADR-138). append() added
+  // the fields before the one of another type and then failed, so "a" had
+  // two items after a call that reported failure.
+  //
+  // Given
+  Message target(test_what);
+  (void)target.add_int32("a", 1);
+  (void)target.add_string("b", "x");
+  const Message before = target;
+  Message other(test_what);
+  (void)other.add_int32("a", 2);
+  (void)other.add_int32("b", 3);
+  (void)other.add_int32("c", 4);
+
+  // When
+  const auto appended = target.append(other);
+
+  // Then
+  ASSERT_FALSE(appended.has_value());
+  EXPECT_EQ(appended.error().code, ErrorCode::bad_type);
+  EXPECT_TRUE(target == before);
+  EXPECT_FALSE(target.find_int32("a", 1).has_value());
+  EXPECT_FALSE(target.has_int32("c"));
+}
+
 // set_##Name on a missing field, on the field and on a field of raw data.
 #define LIBNGUI_CHECK_SET(Name, first, second)                \
   {                                                           \

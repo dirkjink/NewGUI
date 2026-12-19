@@ -1311,14 +1311,19 @@ bool Message::has_same_data(const Message& other, bool ignore_field_order,
 std::expected<void, Error> Message::append(const Message& other) {
   // copied first: \a other may be this message
   const std::vector<Field> fields = other.fields_;
+  // NewGUI: all or nothing (ADR-138), so every field is checked before the
+  // first is added (Haiku keeps the items before the field that fails)
+  for (const Field& field : fields) {
+    if (const Field* own = find_field(field.name);
+        own != nullptr && own->type != field.type) {
+      return std::unexpected(wrong_type(field.name));
+    }
+  }
   for (const Field& field : fields) {
     Field* own = find_field(field.name);
     if (own == nullptr) {
       fields_.push_back(field);
       continue;
-    }
-    if (own->type != field.type) {
-      return std::unexpected(wrong_type(field.name));
     }
     own->items.insert(own->items.end(), field.items.begin(), field.items.end());
   }
