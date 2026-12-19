@@ -564,7 +564,9 @@ class LIBNGUI_EXPORT View : public Handler {
   /// The background filled before draw(); std::nullopt for none
   /// (B_TRANSPARENT_COLOR). default_view_color (white) by default.
   /// \param color The background color; std::nullopt for a transparent
-  /// background. Replaces a UI color set before.
+  /// background. Replaces a UI color set before. Its components are clamped
+  /// to `[0, 1]` (gfx::Color::normalized()); a color with a component that is
+  /// not a number changes nothing.
   void set_view_color(std::optional<gfx::Color> color);
   /// The background, std::nullopt if transparent; a UI color in the colors of
   /// the frame being drawn (or the application's).
@@ -576,7 +578,7 @@ class LIBNGUI_EXPORT View : public Handler {
   /// change (msg_colors_updated).
   /// \param which The palette's color role for the background.
   /// \param tint The tint applied to it (tint_color()); look::no_tint keeps
-  /// the color as it is.
+  /// the color as it is. A tint that is not a number changes nothing.
   void set_view_color(look::ColorRole which, float tint = look::no_tint);
   /// The UI color of the background and its tint, std::nullopt if it is none
   /// (set_view_color()).

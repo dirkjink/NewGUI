@@ -124,9 +124,11 @@ std::optional<Palette>& current_palette() {
   return value;
 }
 
-// A float component as Haiku's 8-bit value.
+// A float component as Haiku's 8-bit value. One that is not a number counts
+// as 0: std::clamp() passes NaN on, and its conversion to an integer is
+// undefined.
 std::uint8_t to_byte(float value) {
-  const float clamped = std::clamp(value, 0.0F, 1.0F);
+  const float clamped = value > 0.0F ? std::min(value, 1.0F) : 0.0F;
   return static_cast<std::uint8_t>(std::lround(clamped * 255.0F));
 }
 
@@ -194,9 +196,14 @@ Palette Palette::with_accent(const gfx::Color& accent) const {
   // Haiku's ColorsView::_SetColor() of B_STATUS_BAR_COLOR with the secondary
   // colors picked automatically (src/preferences/appearance/ColorsView.cpp)
   Palette result = *this;
-  result.set(ColorRole::status_bar, accent);
+  // NewGUI: an accent with a component that is not a number derives nothing
+  const std::optional<gfx::Color> normalized = accent.normalized();
+  if (!normalized.has_value()) {
+    return result;
+  }
+  result.set(ColorRole::status_bar, *normalized);
   const details::HslColor status_color_hsl =
-      details::HslColor::from_rgb(accent);
+      details::HslColor::from_rgb(*normalized);
 
   details::HslColor control_highlight = status_color_hsl;
   control_highlight.saturation =
@@ -242,8 +249,12 @@ gfx::Color Palette::get(ColorRole which) const {
 void Palette::set(ColorRole which, const gfx::Color& color) {
   const auto index = static_cast<std::size_t>(which);
   assert(index < colors_.size() && "Palette::set() with an unknown role");
-  if (index < colors_.size()) {
-    colors_.at(index) = color;
+  // NewGUI: only a color enters (ADR-138): its components are clamped, and
+  // one that is not a number, which has no nearest value, keeps the old
+  // color. The looks turn these colors into bytes.
+  const std::optional<gfx::Color> normalized = color.normalized();
+  if (index < colors_.size() && normalized.has_value()) {
+    colors_.at(index) = *normalized;
   }
 }
 
@@ -251,11 +262,15 @@ gfx::Color tint_color(const gfx::Color& color, float tint) {
   // Haiku's tint_color(), src/kits/interface/InterfaceDefs.cpp:
   //   LIGHTEN(x) ((uint8)(255.0f - (255.0f - x) * tint))
   //   DARKEN(x)  ((uint8)(x * (2 - tint)))
-  const auto tinted = [tint](float component) {
+  // NewGUI: a tint that is not a number tints nothing. An infinite tint
+  // times 0 is not a number either; it counts as 0, as its conversion to an
+  // integer is undefined (std::clamp() passes NaN on).
+  const float factor = std::isnan(tint) ? no_tint : tint;
+  const auto tinted = [factor](float component) {
     const float x = to_byte(component);
     const float value =
-        tint < 1.0F ? 255.0F - ((255.0F - x) * tint) : x * (2 - tint);
-    const float clamped = std::clamp(value, 0.0F, 255.0F);
+        factor < 1.0F ? 255.0F - ((255.0F - x) * factor) : x * (2 - factor);
+    const float clamped = value > 0.0F ? std::min(value, 255.0F) : 0.0F;
     return static_cast<std::uint8_t>(clamped);
   };
   return gfx::Color::from_rgba8(tinted(color.r), tinted(color.g),

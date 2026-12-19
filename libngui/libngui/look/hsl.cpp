@@ -60,8 +60,11 @@ HslColor HslColor::from_rgb(const gfx::Color& rgb) {
 
 gfx::Color HslColor::to_rgb() const {
   // uint8(x * 255): truncated, as Haiku's to_rgb()
+  // NewGUI: a value that is not a number counts as 0 (std::clamp() passes
+  // NaN on, and its conversion to an integer is undefined)
   const auto byte = [](float value) {
-    return static_cast<std::uint8_t>(std::clamp(value, 0.0F, 1.0F) * 255);
+    const float clamped = value > 0.0F ? std::min(value, 1.0F) : 0.0F;
+    return static_cast<std::uint8_t>(clamped * 255);
   };
   if (saturation == 0) {
     // grayscale

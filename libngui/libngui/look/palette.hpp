@@ -101,7 +101,9 @@ class LIBNGUI_EXPORT Palette {
   /// Changes the color for \a which.
   /// \param which The role whose color to change; a value out of the enum
   /// asserts and changes nothing.
-  /// \param color The new color.
+  /// \param color The new color; its components are clamped to `[0, 1]`
+  /// (gfx::Color::normalized()), and a color with a component that is not a
+  /// number changes nothing.
   void set(ColorRole which, const gfx::Color& color);
 
   /// The same colors.
@@ -115,9 +117,11 @@ class LIBNGUI_EXPORT Palette {
   /// These colors with \a accent as the status bar color and the colors Haiku's
   /// Appearance preferences derive from it: control highlight, control mark,
   /// keyboard navigation (the focus and selection of controls).
-  /// \param accent The accent color, the new status bar color.
-  /// \return A copy of this palette with the accent and its derived colors;
-  /// this palette is unchanged.
+  /// \param accent The accent color, the new status bar color; normalized as
+  /// by set().
+  /// \return A copy of this palette with the accent and its derived colors,
+  /// or a plain copy if a component of \a accent is not a number; this
+  /// palette is unchanged.
   [[nodiscard]] Palette with_accent(const gfx::Color& accent) const;
 
  private:
@@ -147,9 +151,11 @@ inline constexpr float disabled_mark_tint =
 /// \a color lightened (tint < 1) or darkened (tint > 1) exactly like Haiku's
 /// tint_color(): on 8-bit components, truncated, alpha unchanged. The 8-bit
 /// steps are what makes the ported looks pixel-identical to Haiku.
-/// \param color The color to tint.
+/// \param color The color to tint; a component that is not a number counts
+/// as 0.
 /// \param tint The tint factor, such as darken1_tint: 1 leaves the color,
-/// 0 gives white, 2 black.
+/// 0 gives white, 2 black. A tint that is not a number tints nothing, as
+/// no_tint.
 /// \return The tinted color, with the alpha of \a color.
 [[nodiscard]] LIBNGUI_EXPORT gfx::Color tint_color(const gfx::Color& color,
                                                    float tint);

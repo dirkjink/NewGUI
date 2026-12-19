@@ -11,6 +11,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 
 namespace {
 
@@ -84,6 +85,46 @@ TEST(PaletteTest, AnUnknownRoleThrowsNothing) {
   EXPECT_DEATH((void)palette.get(beyond), "unknown role");
   EXPECT_DEATH(palette.set(beyond, Color{}), "unknown role");
 #endif
+}
+
+TEST(PaletteTest, OnlyColorsEnterAPalette) {
+  // What is tested: set() with a red of 1.5 and an alpha of -1; set() with
+  // a green that is not a number; with_accent() of such a color;
+  // tint_color() with a tint that is not a number, with infinite tints
+  // for black and white, and of a color with such a component.
+  // Success criteria: The components out of range are clamped to 1 and 0.
+  // The color with NaN changes nothing, and neither does such an accent.
+  // A tint that is not a number tints nothing (no_tint); the infinite
+  // tints give a color with components in [0, 1]; the NaN component of a
+  // tinted color counts as 0.
+  // Why it matters: The looks turn the palette's colors into bytes, and
+  // the conversion of NaN to an integer is undefined; a color computed
+  // from a division by zero must not reach it.
+  //
+  // Given
+  const float nan = std::numeric_limits<float>::quiet_NaN();
+  const float infinity = std::numeric_limits<float>::infinity();
+  Palette palette = Palette::light();
+  const Color before = palette.get(ColorRole::control_border);
+
+  // When
+  palette.set(ColorRole::panel_background, {1.5F, 0.5F, 0.25F, -1});
+  palette.set(ColorRole::control_border, {0.5F, nan, 0.5F, 1});
+  const Palette accented = Palette::light().with_accent({nan, 0.5F, 0.5F, 1});
+  const Color untinted = tint_color(Color::from_rgba8(216, 100, 0), nan);
+  const Color white = tint_color(Color::from_rgba8(255, 255, 255), -infinity);
+  const Color black = tint_color(Color::from_rgba8(0, 0, 0), infinity);
+  const Color tinted = tint_color({nan, 1, 1, 1}, ngui::look::no_tint);
+
+  // Then
+  EXPECT_EQ(palette.get(ColorRole::panel_background),
+            (Color{1, 0.5F, 0.25F, 0}));
+  EXPECT_EQ(palette.get(ColorRole::control_border), before);
+  EXPECT_EQ(accented, Palette::light());
+  EXPECT_EQ(untinted, Color::from_rgba8(216, 100, 0));
+  EXPECT_TRUE(white.is_valid());
+  EXPECT_TRUE(black.is_valid());
+  EXPECT_EQ(tinted, Color::from_rgba8(0, 255, 255));
 }
 
 TEST(PaletteTest, TintColorMatchesHaiku) {

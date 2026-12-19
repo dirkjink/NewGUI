@@ -15,6 +15,7 @@
 #include <cmath>
 #include <cstdint>
 #include <initializer_list>
+#include <optional>
 
 namespace ngui::gfx {
 
@@ -60,6 +61,12 @@ struct LIBNGUI_EXPORT Color {
   /// \return true if all four components lie in `[0, 1]`; false if one is
   /// out of range or NaN.
   [[nodiscard]] bool is_valid() const;
+  /// The nearest valid color: every component clamped to `[0, 1]`. Views and
+  /// palettes keep their colors this way (View::set_view_color(),
+  /// look::Palette::set()).
+  /// \return The color with all four components in `[0, 1]`; std::nullopt if
+  /// one is NaN, which has no nearest value.
+  [[nodiscard]] std::optional<Color> normalized() const;
 
   /// The same color with the alpha \a alpha.
   /// \param alpha The new alpha in `[0, 1]`; 1 is opaque.
@@ -79,6 +86,14 @@ inline bool Color::is_valid() const {
   return std::ranges::all_of(std::array{r, g, b, a}, [](float component) {
     return component >= 0.0F && component <= 1.0F;
   });
+}
+
+inline std::optional<Color> Color::normalized() const {
+  if (std::isnan(r) || std::isnan(g) || std::isnan(b) || std::isnan(a)) {
+    return std::nullopt;
+  }
+  return Color{std::clamp(r, 0.0F, 1.0F), std::clamp(g, 0.0F, 1.0F),
+               std::clamp(b, 0.0F, 1.0F), std::clamp(a, 0.0F, 1.0F)};
 }
 
 constexpr Color Color::with_alpha(float alpha) const {

@@ -1008,6 +1008,14 @@ float View::string_width(std::string_view string) const {
 }
 
 void View::set_view_color(std::optional<gfx::Color> color) {
+  if (color.has_value()) {
+    // Only a color enters (ADR-138): its components are clamped, and one
+    // that is not a number, which has no nearest value, keeps the old color.
+    color = color->normalized();
+    if (!color.has_value()) {
+      return;
+    }
+  }
   if (color != view_color_ || view_ui_color_.has_value()) {
     invalidate();
   }
@@ -1028,6 +1036,10 @@ std::optional<gfx::Color> View::view_color() const {
 }
 
 void View::set_view_color(look::ColorRole which, float tint) {
+  if (std::isnan(tint)) {
+    // no tint: the old color stays (ADR-138)
+    return;
+  }
   if (view_ui_color_ != which || view_ui_tint_ != tint) {
     invalidate();
   }
