@@ -498,10 +498,12 @@ struct Window::Drag {
 // The mouse pressed on the frame NewGUI draws (Haiku's DefaultWindowBehaviour
 // and its states).
 struct Window::FrameTracking {
+  // Which button on which part of the frame starts which action is decided
+  // in Window::frame_mouse_down().
   enum class Action : std::uint8_t {
     drag,           // DragState: the window moves
     resize,         // ResizeState: the right bottom corner
-    resize_border,  // ResizeBorderState: the borders by the secondary button
+    resize_border,  // ResizeBorderState: the borders nearest to the press
     slide_tab,      // SlideTabState: the tab along the top
     button          // DecoratorButtonState: close, zoom or minimize
   };
@@ -854,10 +856,10 @@ void Window::set_default_button(widgets::Button* button) {
 
 // #pragma mark - Layout
 //
-// Ported from Haiku: src/kits/app/Window.cpp (commit b1d497bb69), the layout
-// part. NewGUI: there is no app_server, so set_size_limits() keeps the limits
-// itself, passes them to the platform window and resizes into them; layout
-// runs before a frame instead of on B_LAYOUT_WINDOW.
+// Ported from Haiku: src/kits/interface/Window.cpp (commit b1d497bb69), the
+// layout part. NewGUI: there is no app_server, so set_size_limits() keeps the
+// limits itself, passes them to the platform window and resizes into them;
+// layout runs before a frame instead of on B_LAYOUT_WINDOW.
 
 layout::Layout* Window::set_layout(std::unique_ptr<layout::Layout> layout) {
   return root_->set_layout(std::move(layout));
@@ -1899,10 +1901,9 @@ void Window::on_minimize(const Message& message) {
   }
 }
 
-// msg_pulse: the views that need it pulse.
+// msg_pulse (Haiku's B_PULSE): the views that need it pulse; the pulse ends
+// once none does.
 void Window::on_pulse() {
-  // Haiku's B_PULSE: the views that need it; the pulse ends once
-  // none does
   bool needed = pulse(root_.get());
   // NOLINTNEXTLINE(modernize-loop-convert): a pulse may open a popup
   for (std::size_t i = 0; i < popups_.size(); i++) {
@@ -1924,25 +1925,23 @@ void Window::on_mouse(Message* message) {
   mouse_event(message, root_.get());
 }
 
-// msg_input_method_event to the focus view.
+// msg_input_method_event to the focus view, as Haiku's _DetermineTarget();
+// not while menus are open.
 void Window::on_input_method(Message* message) {
-  // To the focus view, as Haiku's _DetermineTarget(); not while
-  // menus are open.
   if (focus_ != nullptr && menu_tracking_ == nullptr) {
     focus_->message_received(message);
   }
 }
 
-// msg_mouse_wheel_changed to the menus or the view under the mouse.
+// msg_mouse_wheel_changed: while menus are open to their tracking (Haiku: to
+// the menu window's view under the mouse), else to the view under the mouse,
+// as Haiku's _DetermineTarget(); it passes the wheel on to its parents if it
+// cannot scroll.
 void Window::on_mouse_wheel(Message* message) {
-  // While menus are open, to their tracking (Haiku: to the menu
-  // window's view under the mouse).
   if (menu_tracking_ != nullptr) {
     wheel_to_menus(message);
     return;
   }
-  // To the view under the mouse, as Haiku's _DetermineTarget();
-  // it passes the wheel on to its parents if it cannot scroll.
   if (mouse_view_ != nullptr) {
     mouse_view_->message_received(message);
   }
@@ -1966,10 +1965,9 @@ void Window::on_window_resized(const Message& message) {
   frame_changed();
 }
 
-// msg_colors_updated: the views and the frame take the new colors.
+// msg_colors_updated (Haiku's B_COLORS_UPDATED), the application's colors
+// changed: the views hear it and draw anew, the frame NewGUI draws too.
 void Window::on_colors_updated(Message* message) {
-  // the application's colors changed (B_COLORS_UPDATED): the views
-  // hear it and draw anew, the frame NewGUI draws too
   take_look();
   // a view may take views out of the window as it hears it
   const auto tell = [message](View* view) { view->message_received(message); };
@@ -2006,9 +2004,8 @@ void Window::on_look_changed(Message* message) {
   }
 }
 
-// An item chosen in the system's menu bar is invoked.
+// An item chosen in the system's menu bar is invoked, if it still is there.
 void Window::on_system_menu_invoked(const Message& message) {
-  // an item chosen in the system's menu bar, if it still is there
   if (widgets::MenuItem* item = system_menu_item(
           static_cast<std::uint64_t>(message.get_int64("id", 0)));
       item != nullptr && item->is_enabled()) {
@@ -3315,7 +3312,6 @@ void Window::mouse_event(Message* message, View* root) {
     details::CursorState::get_default().mouse_moved();
   }
 
-  // While menus are open, their tracking gets every mouse event.
   if (menu_tracking_ != nullptr) {
     mouse_to_menus(*message, screen, exited);
     return;
@@ -3453,7 +3449,7 @@ void Window::key_event(Message* message) {
 }
 
 // The key to the focus view, then to the views that hear keys besides it;
-// without a focus the window navigates.
+// without a focus the window navigates, as Haiku's MessageReceived().
 void Window::key_to_views(const Message& message, std::string_view bytes) {
   // set_mouse_event_mask(Keyboard) while the buttons are down, and
   // set_event_mask(Keyboard): they hear the key besides the focus
@@ -3465,7 +3461,6 @@ void Window::key_to_views(const Message& message, std::string_view bytes) {
     }
   };
   if (focus_ == nullptr) {
-    // Without a focus the window navigates, as Haiku's MessageReceived().
     if (message.what == msg_key_down) {
       keyboard_navigation();
     }
@@ -3706,7 +3701,7 @@ void Window::add_accessible_menus(accessibility::AccessibleTree& tree) const {
 }
 
 // The focus of \a tree: the node of the focus view or of a parent, or an
-// item of it that has the focus itself.
+// item of it that has the focus itself (a table's focus row).
 void Window::find_accessible_focus(accessibility::AccessibleTree& tree) const {
   for (const View* view = focus_; view != nullptr; view = view->parent()) {
     const auto id =
@@ -3716,8 +3711,6 @@ void Window::find_accessible_focus(accessibility::AccessibleTree& tree) const {
       break;
     }
   }
-  // an item of the focused view that has the focus itself (a table's
-  // focus row)
   if (tree.focus != tree.nodes.front().id) {
     for (const accessibility::AccessibleNode& node : tree.nodes) {
       if (node.id >> 32 == tree.focus &&
@@ -3729,10 +3722,9 @@ void Window::find_accessible_focus(accessibility::AccessibleTree& tree) const {
   }
 }
 
-// The focus of \a tree while menus are tracked, and the focused state on the
-// focus alone.
+// The focus of \a tree while menus are tracked, the selected item of the
+// innermost menu, and the focused state on the focus alone.
 void Window::mark_accessible_focus(accessibility::AccessibleTree& tree) const {
-  // while menus are tracked, the selected item of the innermost menu
   if (menu_tracking_ != nullptr) {
     for (const accessibility::AccessibleNode& node : tree.nodes) {
       if (node.info.role == accessibility::AccessibleRole::menu_item &&
@@ -3761,12 +3753,9 @@ accessibility::AccessibleTree Window::get_accessible_tree() const {
   tree.nodes.push_back(std::move(window));
   tree.focus = tree.nodes.front().id;
 
-  // the shown views, a node for each whose role is not none, its items
-  // first
   if (root_ != nullptr) {
     add_accessible_children(tree, root_.get(), 0, {0, 0});
   }
-  // open menus (not tooltips), where they are on the screen
   add_accessible_menus(tree);
 
   find_accessible_focus(tree);
@@ -4153,7 +4142,7 @@ std::optional<std::uint8_t> frame_resize_cursor(
 
 }  // namespace
 
-// DefaultWindowBehaviour::mouse_down(): the action of the primary button on
+// DefaultWindowBehaviour::MouseDown(): the action of the primary button on
 // \a region of \a decorator.
 Window::FrameTracking::Action Window::FrameTracking::primary_action(
     const look::WindowDecorator& decorator,
@@ -4196,7 +4185,6 @@ Window::FrameTracking::Action Window::FrameTracking::primary_action(
 // pressed, by \a dx, \a dy since then (frame_tracking_).
 void Window::resize_by_borders(float dx, float dy) {
   const FrameTracking& tracking = *frame_tracking_;
-  // the borders nearest to where it was pressed
   const ResizedBorders borders = resized_borders(tracking.region);
   float width = tracking.frame.width();
   float height = tracking.frame.height();
@@ -4329,7 +4317,7 @@ bool Window::frame_mouse_down(const Message& message, gfx::Point where,
     return !bounds().contains(where);
   }
 
-  // DefaultWindowBehaviour::mouse_down(): the region's action
+  // DefaultWindowBehaviour::MouseDown(): the region's action
   const auto modifiers =
       static_cast<std::uint32_t>(message.get_int32("modifiers", 0));
   Action action = Action::drag;
@@ -4437,7 +4425,6 @@ bool Window::create_main_surface() {
   if (platform_window_ != nullptr) {
     native = platform_window_->native();
   }
-  // the whole window, with NewGUI's frame
   const gfx::Rect outer = platform_frame(frame_);
   native.size = {outer.width(), outer.height()};
   native.scale = scale_;
@@ -4447,8 +4434,12 @@ bool Window::create_main_surface() {
     return false;
   }
   frame_dirty_ = decorator_ != nullptr;
-  // Not `dirty_ = {bounds()}`: GCC warns wrongly about the bounds
-  // of the initializer list (-Warray-bounds) in optimized builds.
+  // Workaround (GCC, -Warray-bounds): not `dirty_ = {bounds()}`. GCC warned
+  // wrongly about the bounds of the initializer list in optimized builds
+  // when this was written (GCC 13 and 14 are in the matrix). Checked again on
+  // 2026-12-19: GCC 13.3.0 accepts the short form in the preset `ci`; GCC 14
+  // and the other presets were not tried. Remove once the short form builds
+  // on every GCC of docs/TOOLSET.md.
   dirty_.clear();
   dirty_.push_back(bounds());
   return true;
@@ -4488,8 +4479,6 @@ bool Window::draw_main_surface(const gfx::extension::Caps& caps,
   last_frame_ = with_tracking(root_->record_tree(environment));
   add_fonts(text);
   frame_count_++;
-  // the surface's changed areas: with NewGUI's frame the content's
-  // moved by its offset, all of it when the frame changed
   const std::vector<gfx::Rect> areas = surface_areas();
   // only those rastered anew, the surface keeps the rest (24.12)
   if (decorator_ != nullptr) {
