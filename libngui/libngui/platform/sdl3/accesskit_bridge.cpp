@@ -22,6 +22,7 @@
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/platform/sdl3/private/accesskit_tree.hpp>
+#include <libngui/private/utf8_text.hpp>
 #include <libngui/version.hpp>
 
 #include <accesskit.h>
@@ -36,7 +37,11 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <span>
+#include <string>
+#include <string_view>
 #include <utility>
+#include <vector>
 
 #if defined(__APPLE__)
 #include <objc/runtime.h>
@@ -202,9 +207,66 @@ AccessKitBridge* bridge_of(void* userdata) {
   return found != live_bridges().end() ? found->second : nullptr;
 }
 
-// Sets the label, description and value of \a made.
-void set_texts(accesskit_node* made,
-               const accessibility::AccessibleInfo& info) {
+// A text run's text as AccessKit can take it. AccessKit gets the value as
+// a C string, which ends at a NUL and whose bytes that are no UTF-8 its
+// bindings replace by longer ones, and cuts it into characters by the
+// lengths; lengths that do not fit the value it reads make it panic, which
+// ends the process. A text view holds whatever bytes it was given, so the
+// value is made well-formed here, and the lengths are the node's only if
+// they describe that value.
+struct RunText {
+  // well-formed UTF-8 without a NUL
+  std::string value;
+  // the bytes of each character of `value`; their sum is its size and
+  // each ends where a code point ends
+  std::vector<std::uint8_t> lengths;
+  // Whether `lengths` are the node's own. Otherwise they are one per code
+  // point, and what counts the node's characters (positions, widths, word
+  // starts) fits no longer.
+  bool as_given = true;
+};
+
+// Whether \a lengths cut \a value, well-formed UTF-8, into characters:
+// none empty, each ending where a code point ends, all of them the value.
+bool describes(std::span<const std::uint8_t> lengths, std::string_view value) {
+  std::size_t at = 0;
+  for (const std::uint8_t length : lengths) {
+    if (length == 0 || length > value.size() - at) {
+      return false;
+    }
+    at += length;
+    if (at < value.size() &&
+        (static_cast<unsigned char>(value[at]) & 0xc0U) == 0x80U) {
+      return false;
+    }
+  }
+  return at == value.size();
+}
+
+RunText run_text(const accessibility::AccessibleInfo& info) {
+  RunText run;
+  std::string without_nul = info.value;
+  std::ranges::replace(without_nul, '\0', '\xff');
+  // every byte that is no UTF-8, the NULs among them, becomes U+FFFD
+  run.value = ngui::details::well_formed_utf8(without_nul);
+  if (run.value == info.value && describes(info.character_lengths, run.value)) {
+    run.lengths = info.character_lengths;
+    return run;
+  }
+  run.as_given = false;
+  for (std::size_t at = 0; at < run.value.size();) {
+    const std::size_t length =
+        ngui::details::utf8_sequence_length(run.value, at);
+    run.lengths.push_back(static_cast<std::uint8_t>(length));
+    at += length;
+  }
+  return run;
+}
+
+// Sets the label, description and value of \a made; \a run is its text if
+// it is a text run.
+void set_texts(accesskit_node* made, const accessibility::AccessibleInfo& info,
+               const std::optional<RunText>& run) {
   if (!info.name.empty()) {
     accesskit_node_set_label(made, info.name.c_str());
   }
@@ -213,8 +275,9 @@ void set_texts(accesskit_node* made,
   }
   // a text run always has a value, empty for an empty line (AccessKit
   // panics without one when assistive technology reads its text)
-  if (!info.value.empty() ||
-      info.role == accessibility::AccessibleRole::text_run) {
+  if (run.has_value()) {
+    accesskit_node_set_value(made, run->value.c_str());
+  } else if (!info.value.empty()) {
     accesskit_node_set_value(made, info.value.c_str());
   } else if (info.role == accessibility::AccessibleRole::label &&
              !info.name.empty()) {
@@ -262,24 +325,36 @@ void set_numbers(accesskit_node* made,
 
 // Sets the text run geometry of \a made and the selection in its runs.
 void set_text_runs(accesskit_node* made,
-                   const accessibility::AccessibleNode& node) {
+                   const accessibility::AccessibleNode& node,
+                   const std::optional<RunText>& run) {
   const accessibility::AccessibleInfo& info = node.info;
   // text runs and the selection in them
-  if (!info.character_lengths.empty()) {
-    accesskit_node_set_character_lengths(made, info.character_lengths.size(),
-                                         info.character_lengths.data());
-  }
-  if (!info.word_starts.empty()) {
-    accesskit_node_set_word_starts(made, info.word_starts.size(),
-                                   info.word_starts.data());
-  }
-  if (!info.character_positions.empty()) {
-    accesskit_node_set_character_positions(
-        made, info.character_positions.size(), info.character_positions.data());
-  }
-  if (!info.character_widths.empty()) {
-    accesskit_node_set_character_widths(made, info.character_widths.size(),
-                                        info.character_widths.data());
+  if (run.has_value()) {
+    const std::size_t characters = run->lengths.size();
+    if (characters > 0) {
+      accesskit_node_set_character_lengths(made, characters,
+                                           run->lengths.data());
+    }
+    // what counts the characters is told only if it counts these: AccessKit
+    // looks a character's position and width up by its index
+    const bool counted = run->as_given;
+    if (counted && !info.word_starts.empty() &&
+        std::ranges::all_of(info.word_starts, [characters](std::uint8_t at) {
+          return at < characters;
+        })) {
+      accesskit_node_set_word_starts(made, info.word_starts.size(),
+                                     info.word_starts.data());
+    }
+    if (counted && characters > 0 &&
+        info.character_positions.size() == characters) {
+      accesskit_node_set_character_positions(made, characters,
+                                             info.character_positions.data());
+    }
+    if (counted && characters > 0 &&
+        info.character_widths.size() == characters) {
+      accesskit_node_set_character_widths(made, characters,
+                                          info.character_widths.data());
+    }
   }
   if (info.text_selection.has_value()) {
     const accessibility::AccessibleTextSelection& selection =
@@ -333,9 +408,15 @@ accesskit_node* make_node(const accessibility::AccessibleNode& node, bool root,
                           double scale) {
   const accessibility::AccessibleInfo& info = node.info;
   accesskit_node* made = accesskit_node_new(role_of(info));
-  set_texts(made, info);
+  // a node with characters is read as a text run whatever its role says
+  const std::optional<RunText> run =
+      info.role == accessibility::AccessibleRole::text_run ||
+              !info.character_lengths.empty()
+          ? std::optional<RunText>(run_text(info))
+          : std::nullopt;
+  set_texts(made, info, run);
   set_numbers(made, info);
-  set_text_runs(made, node);
+  set_text_runs(made, node, run);
   if (info.live == accessibility::AccessibleLive::polite) {
     accesskit_node_set_live(made, ACCESSKIT_LIVE_POLITE);
   } else if (info.live == accessibility::AccessibleLive::assertive) {
