@@ -128,8 +128,8 @@ class LIBNGUI_EXPORT Path {
   /// \param point_count The number of points that come with \a verbs.
   /// \return true if every verb is known, the first (if any) is PathVerb::move
   /// and the verbs need exactly \a point_count points; false otherwise.
-  static bool is_valid_sequence(std::span<const PathVerb> verbs,
-                                std::size_t point_count);
+  [[nodiscard]] static bool is_valid_sequence(std::span<const PathVerb> verbs,
+                                              std::size_t point_count);
 
  private:
   void ensure_contour();

@@ -37,7 +37,7 @@ struct LIBNGUI_EXPORT IntRect {
   /// \param rect The rectangle to round, in logical pixels.
   /// \return The rounded rectangle; `IntRect{0, 0, 0, 0}` if an edge of \a rect
   /// is NaN.
-  static IntRect rounded_from(const Rect& rect);
+  [[nodiscard]] static IntRect rounded_from(const Rect& rect);
 
   /// Exact comparison of all four edges.
   /// \param other The rectangle to compare with.

@@ -108,7 +108,7 @@ struct LIBNGUI_EXPORT PaintRecord {
   /// \param paint The paint to store.
   /// \return The record, with unused gradient stops zero and an absent gradient
   /// all zero.
-  static PaintRecord from(const Paint& paint);
+  [[nodiscard]] static PaintRecord from(const Paint& paint);
   /// The Paint this record stands for.
   /// \return The paint, with a gradient only if #has_gradient is set.
   [[nodiscard]] Paint to_paint() const;
@@ -234,7 +234,7 @@ class LIBNGUI_EXPORT Op {
   /// fill_rect.
   /// \return The record, valid while the list lives.
   template <typename Record>
-  const Record& as() const;
+  [[nodiscard]] const Record& as() const;
 
   /// fill_convex_polygon, stroke_polyline: the points.
   /// \return The points that follow the PointsRecord, PointsRecord::count of
@@ -320,7 +320,7 @@ class LIBNGUI_EXPORT DisplayList {
     Iterator() = default;
     /// The current operation.
     /// \return The operation at this position; not for the end.
-    Op operator*() const;
+    [[nodiscard]] Op operator*() const;
     /// Moves to the next operation.
     /// \return This iterator, at the next operation.
     Iterator& operator++();

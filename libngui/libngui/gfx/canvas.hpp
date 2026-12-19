@@ -204,7 +204,7 @@ class LIBNGUI_EXPORT Canvas {
   /// The recorded list; closes open save() calls. The Canvas records nothing
   /// afterwards, and a second call returns nullptr.
   /// \return The recorded list; nullptr on a second call.
-  DisplayListRef finish();
+  [[nodiscard]] DisplayListRef finish();
 
   /// How many operations were dropped as invalid so far; operations on empty
   /// input, under an empty clip or after finish() do not count.

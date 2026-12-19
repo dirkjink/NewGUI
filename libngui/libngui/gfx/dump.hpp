@@ -35,8 +35,7 @@ namespace ngui::gfx {
 /// \endcode
 /// \param list The list to write, with its nested lists.
 /// \return The text, one line per operation, each ending in a newline.
-LIBNGUI_EXPORT
-std::string dump_text(const DisplayList& list);
+[[nodiscard]] LIBNGUI_EXPORT std::string dump_text(const DisplayList& list);
 
 /// The DisplayList \a list as deterministic JSON (specification 15): an object
 /// with `bounds` and `ops`; every operation is an object with `op` (its name),
@@ -46,7 +45,6 @@ std::string dump_text(const DisplayList& list);
 /// dump_text(); text is valid UTF-8 (invalid bytes become U+FFFD).
 /// \param list The list to write, with its nested lists.
 /// \return The JSON document.
-LIBNGUI_EXPORT
-std::string dump_json(const DisplayList& list);
+[[nodiscard]] LIBNGUI_EXPORT std::string dump_json(const DisplayList& list);
 
 }  // namespace ngui::gfx

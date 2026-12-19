@@ -46,9 +46,10 @@ struct LIBNGUI_EXPORT Color {
   /// \param blue Blue, sRGB-encoded in `[0, 255]`.
   /// \param alpha Alpha in `[0, 255]`; 255 (the default) is opaque.
   /// \return The color with components in `[0, 1]`.
-  static constexpr Color from_rgba8(std::uint8_t red, std::uint8_t green,
-                                    std::uint8_t blue,
-                                    std::uint8_t alpha = 255);
+  [[nodiscard]] static constexpr Color from_rgba8(std::uint8_t red,
+                                                  std::uint8_t green,
+                                                  std::uint8_t blue,
+                                                  std::uint8_t alpha = 255);
 
   /// Exact comparison of all components.
   /// \param other The color to compare with.

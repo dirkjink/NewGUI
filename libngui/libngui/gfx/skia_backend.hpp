@@ -106,7 +106,8 @@ class LIBNGUI_SKIA_EXPORT SkiaBackend : public extension::Backend {
   /// An SkImage copy of \a pixels; 0 if invalid.
   /// \param pixels The pixels to copy.
   /// \return This backend's handle for the image; 0 if \a pixels is invalid.
-  ImageHandle create_image(const extension::PixelData& pixels) override;
+  [[nodiscard]] ImageHandle create_image(
+      const extension::PixelData& pixels) override;
   /// Frees the image.
   /// \param image This backend's handle, from create_image().
   void release_image(ImageHandle image) override;
@@ -120,7 +121,7 @@ class LIBNGUI_SKIA_EXPORT SkiaBackend : public extension::Backend {
   /// the
   /// window's OpenGL framebuffer.
   /// \return The surface; nullptr if it cannot be made.
-  extension::SurfaceRef create_window_surface(
+  [[nodiscard]] extension::SurfaceRef create_window_surface(
       const extension::NativeWindow& window,
       extension::SurfaceKind kind) override;
   /// A CPU raster surface of \a device pixels, rounded.
@@ -128,8 +129,8 @@ class LIBNGUI_SKIA_EXPORT SkiaBackend : public extension::Backend {
   /// \param scale Device pixels per logical pixel; greater than 0.
   /// \return The surface; nullptr for a size or scale that is not finite, or
   /// if Skia cannot make it.
-  extension::SurfaceRef create_offscreen_surface(Size device,
-                                                 float scale) override;
+  [[nodiscard]] extension::SurfaceRef create_offscreen_surface(
+      Size device, float scale) override;
   /// A new raster of the given size; the content is lost.
   /// \param surface A surface of this backend.
   /// \param device The new size in device pixels.
