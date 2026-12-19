@@ -12,6 +12,7 @@
 #include <ios>
 #include <limits>
 #include <optional>
+#include <system_error>
 #include <vector>
 
 namespace ngui::details {
@@ -24,10 +25,16 @@ namespace ngui::details {
 // (std::istreambuf_iterator) let the buffer's exception out instead:
 // libstdc++ throws from basic_filebuf::underflow() when read() fails, e.g.
 // with EISDIR for a directory, which opens for reading on Linux (finding 8
-// of the defect analysis of 2026-12-19).
+// of the defect analysis of 2026-12-19). A directory is refused before
+// that, so that it is unreadable whatever the standard library makes of
+// one: some open it and read nothing, which would be an empty file.
 inline std::optional<std::vector<char>> read_file(
     const std::filesystem::path& path,
     std::size_t limit = std::numeric_limits<std::size_t>::max()) {
+  std::error_code error;
+  if (std::filesystem::is_directory(path, error)) {
+    return std::nullopt;
+  }
   std::ifstream file(path, std::ios::binary);
   if (!file) {
     return std::nullopt;

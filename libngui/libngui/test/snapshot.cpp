@@ -8,6 +8,7 @@
 
 #include <libngui/error.hpp>
 #include <libngui/private/environment.hpp>
+#include <libngui/private/read_file.hpp>
 #include <libngui/test/image.hpp>
 #include <libngui/test/image_compare.hpp>
 #include <libngui/test/private/report.hpp>
@@ -22,13 +23,13 @@
 #include <fstream>
 #include <functional>
 #include <ios>
-#include <iterator>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
 #include <system_error>
 #include <utility>
+#include <vector>
 
 namespace ngui::test {
 
@@ -63,12 +64,13 @@ SnapshotResult invalid(const std::string& why) {
 }
 
 std::optional<std::string> read_text(const std::filesystem::path& path) {
-  std::ifstream file(path, std::ios::binary);
-  if (!file) {
+  // not through iterators over the file's buffer, which let its exception
+  // out for a path that opens and cannot be read, a directory say
+  const std::optional<std::vector<char>> bytes = ngui::details::read_file(path);
+  if (!bytes.has_value()) {
     return std::nullopt;
   }
-  std::string text((std::istreambuf_iterator<char>(file)),
-                   std::istreambuf_iterator<char>());
+  const std::string_view text(bytes->data(), bytes->size());
   // A checkout may have turned LF into CR LF.
   std::string normalized;
   normalized.reserve(text.size());
