@@ -60,15 +60,17 @@ struct LIBNGUI_EXPORT Paint {
   /// \return true if every field of \a other equals this paint's.
   bool operator==(const Paint& other) const = default;
 
-  /// The color and the gradient (if set) are valid, and the stroke width is
-  /// finite and not negative (specification 6.2).
+  /// The color and the gradient (if set) are valid, the stroke width is
+  /// finite and not negative (specification 6.2), and #cap and #join are
+  /// enumerators (a cast can make other values).
   /// \return Whether the paint can be drawn with.
   [[nodiscard]] bool is_valid() const;
 };
 
 inline bool Paint::is_valid() const {
   return color.is_valid() && (!gradient.has_value() || gradient->is_valid()) &&
-         std::isfinite(stroke_width) && stroke_width >= 0.0F;
+         std::isfinite(stroke_width) && stroke_width >= 0.0F &&
+         cap <= Cap::square && join <= Join::bevel;
 }
 
 }  // namespace ngui::gfx
