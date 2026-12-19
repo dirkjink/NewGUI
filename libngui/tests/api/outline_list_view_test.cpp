@@ -792,6 +792,55 @@ TEST(OutlineListViewTest, MakeEmptyNotifiesWhileBothListsAgree) {
   EXPECT_EQ(list.count_items(), 0);
 }
 
+// An outline view that records both counts whenever its selection changes
+// and selects its first item while nothing is selected.
+class ReselectingOutline : public widgets::OutlineListView {
+ public:
+  ReselectingOutline() : OutlineListView({0, 0, 150, 150}, "outline") {}
+
+  void selection_changed() override {
+    counts.emplace_back(full_list_count_items(), count_items());
+    if (current_selection() < 0 && count_items() > 0) {
+      select(0);
+    }
+  }
+
+  std::vector<std::pair<std::int32_t, std::int32_t>> counts;
+};
+
+TEST(OutlineListViewTest,
+     AHookThatSelectsWhileTheOutlineEmptiesSeesWholeLists) {
+  // What is tested: An outline of Kits with the subitem Interface and of
+  //   Apps, Apps selected, whose selection_changed() selects the first item
+  //   while nothing is selected; then emptied.
+  // Success criteria: The hook sees the deselection and its own selection
+  //   of Kits with 3 items in both lists, and is called once more when
+  //   both lists are empty.
+  // Why it matters: The item the hook selected was deselected again, and
+  //   notified, after the full list was cleared and before the visible one
+  //   was: the hook saw 3 visible items of an outline with no item, and an
+  //   item it added then stayed in the full list after it was destroyed.
+  //
+  // Given
+  test::FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  ReselectingOutline list;
+  (void)list.add_list(items_of({"Kits", "Apps"}));
+  (void)list.add_item(std::make_unique<widgets::StringItem>("Interface", 1), 1);
+  list.select(2);
+  list.counts.clear();
+
+  // When
+  list.make_empty();
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(list.counts, (std::vector<std::pair<std::int32_t, std::int32_t>>{
+                             {3, 3}, {3, 3}, {0, 0}}));
+  EXPECT_EQ(list.full_list_count_items(), 0);
+  EXPECT_EQ(list.count_items(), 0);
+}
+
 TEST(OutlineListViewTest, AnEmptyCallableIsRefusedBeforeAnythingChanges) {
   // What is tested: The outline of the first test: full_list_do_for_each()
   //   and each_item_under() with an empty std::function, sort_items(),

@@ -194,7 +194,9 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// selected.
   [[nodiscard]] std::int32_t full_list_current_selection(
       std::int32_t index = 0) const;
-  /// Destroys all items.
+  /// Destroys all items. The selection is notified while the outline is
+  /// still whole; should selection_changed() select again, it is called once
+  /// more when the outline is empty.
   void make_empty() override;
   /// Whether it has no items.
   /// \return true if the outline has no items, visible or hidden; false

@@ -366,9 +366,16 @@ void OutlineListView::make_empty() {
   // visible one still agree (API consistency finding 34); emptied, nothing
   // is selected and nothing more is notified
   ListView::deselect_all();
+  // unless the hook selected again: those items leave deselected, without a
+  // word while only one of the lists is cleared, and the hook learns of it
+  // last, when both are empty
+  const bool selected_again = deselect_all_except(-1, -1);
   full_list_.clear();
   hidden_.clear();
   ListView::make_empty();
+  if (selected_again) {
+    notify_selection();
+  }
 }
 
 bool OutlineListView::full_list_is_empty() const { return full_list_.empty(); }

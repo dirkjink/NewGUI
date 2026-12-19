@@ -840,6 +840,64 @@ TEST(ListViewTest, TheSelectionHookMaySelectTheItemBeingRemoved) {
   EXPECT_TRUE(pair.is_item_selected(0));
 }
 
+// A multiple selection list of the items a, b, c ... whose
+// selection_changed() selects the first item while nothing is selected. It
+// records what each call sees: the number of items and the first selected
+// index.
+class ReselectingList : public widgets::ListView {
+ public:
+  explicit ReselectingList(std::string_view labels)
+      : widgets::ListView({0, 0, 100, 100}, "list",
+                          widgets::ListViewType::multiple_selection) {
+    for (const char label : labels) {
+      add_item(std::make_unique<widgets::StringItem>(std::string(1, label)));
+    }
+  }
+
+  void selection_changed() override {
+    seen.emplace_back(count_items(), current_selection());
+    if (current_selection() < 0 && count_items() > 0) {
+      select(0);
+    }
+  }
+
+  std::vector<std::pair<std::int32_t, std::int32_t>> seen;
+};
+
+TEST(ListViewTest, ItemsTheHookSelectsWhileTheyLeaveAreNotifiedLast) {
+  // What is tested: Lists a b c with a selected whose selection_changed()
+  //   selects the first item while nothing is selected: make_empty() of
+  //   one, remove_items() of a and b of the other.
+  // Success criteria: The hook sees the deselection (3 items, nothing
+  //   selected) and its own selection of a. It is then called once more
+  //   when a has left: with the empty list, or with c alone and nothing
+  //   selected, where it selects c.
+  // Why it matters: A change of the selection is always notified, last
+  //   (ADR-140). The item the hook had selected left without a word, so
+  //   the hook's last knowledge was a selection that no longer existed.
+  //
+  // Given
+  using Seen = std::vector<std::pair<std::int32_t, std::int32_t>>;
+  ReselectingList emptied("abc");
+  emptied.select(0);
+  emptied.seen.clear();
+  ReselectingList shortened("abc");
+  shortened.select(0);
+  shortened.seen.clear();
+
+  // When
+  emptied.make_empty();
+  const bool removed = shortened.remove_items(0, 2);
+
+  // Then
+  EXPECT_EQ(emptied.seen, (Seen{{3, -1}, {3, 0}, {0, -1}}));
+  EXPECT_EQ(emptied.count_items(), 0);
+  EXPECT_TRUE(removed);
+  EXPECT_EQ(shortened.seen, (Seen{{3, -1}, {3, 0}, {1, -1}, {1, 0}}));
+  EXPECT_EQ(text_at(shortened, 0), "c");
+  EXPECT_EQ(selection(shortened), std::vector<std::int32_t>{0});
+}
+
 TEST(ListViewTest, SortingFollowsAnItemTheHookSelects) {
   // What is tested: A single selection list c b a with c selected, whose
   //   selection_changed() selects the first item again when sort_items()

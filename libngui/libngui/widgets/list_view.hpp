@@ -355,8 +355,9 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   void deselect(std::int32_t index);
   /// Hook: the selection changed. It may change the list; remove_item() then
   /// still takes out the item it was called for (nullptr if the hook took it
-  /// out). Should the hook select that item again, it still leaves, deselected,
-  /// and the hook is called once more.
+  /// out). Should the hook select an item that is leaving (remove_item(),
+  /// remove_items(), make_empty()), it still leaves, deselected, and the hook
+  /// is called once more.
   virtual void selection_changed();
   /// Hook: the mouse was pressed on item \a index at \a where (\a was_selected:
   /// it was selected before) and moved 5 pixels away. A list that drags its

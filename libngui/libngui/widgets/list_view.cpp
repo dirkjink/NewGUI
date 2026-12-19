@@ -733,7 +733,15 @@ bool ListView::remove_items(std::int32_t index, std::int32_t count) {
   // selection_changed() may have changed the list
   index = std::min(index, count_items());
   count = std::min(count, count_items() - index);
-  list_.erase(list_.begin() + index, list_.begin() + index + count);
+  const auto first = list_.begin() + index;
+  const auto last = first + count;
+  // an item the hook selected again leaves like the others, and the hook
+  // learns of it last
+  const bool selected_again = std::ranges::any_of(
+      first, last, [](const std::unique_ptr<ListItem>& item) {
+        return item->is_selected();
+      });
+  list_.erase(first, last);
   // the selection range from the items: it may be stale (nothing in it
   // was selected), or the hook may have selected items
   update_selection_range();
@@ -746,6 +754,10 @@ bool ListView::remove_items(std::int32_t index, std::int32_t count) {
 
   invalidate();
   fixup_scroll_bar();
+
+  if (selected_again) {
+    notify_selection();
+  }
 
   return true;
 }
@@ -855,6 +867,12 @@ void ListView::make_empty() {
     notify_selection();
   }
 
+  // an item the hook selected again leaves like the others, and the hook
+  // learns of it last
+  const bool selected_again =
+      std::ranges::any_of(list_, [](const std::unique_ptr<ListItem>& item) {
+        return item->is_selected();
+      });
   list_.clear();
   // NewGUI: also when nothing in the range was selected
   first_selected_ = last_selected_ = -1;
@@ -863,6 +881,10 @@ void ListView::make_empty() {
   if (window() != nullptr) {
     fixup_scroll_bar();
     invalidate();
+  }
+
+  if (selected_again) {
+    notify_selection();
   }
 }
 
