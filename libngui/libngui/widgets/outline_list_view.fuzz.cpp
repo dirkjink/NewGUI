@@ -32,7 +32,7 @@ namespace {
 // An item of a fixed height that draws nothing; its key orders it.
 class OutlineFuzzItem : public ngui::widgets::ListItem {
  public:
-  OutlineFuzzItem(std::uint8_t key)
+  explicit OutlineFuzzItem(std::uint8_t key)
       : ngui::widgets::ListItem(key % 4, (key & 0x10) != 0), key_(key) {}
 
   void draw_item(ngui::View* /*owner*/, ngui::look::DrawContext& /*context*/,

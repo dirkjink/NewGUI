@@ -222,7 +222,7 @@ std::expected<void, Error> set_scroll_bar_info(const ScrollBarInfo& info) {
 // our way into binary compatibility
 class ScrollBar::Private {
  public:
-  Private(widgets::ScrollBar* scroll_bar)
+  explicit Private(widgets::ScrollBar* scroll_bar)
       : scroll_bar(scroll_bar),
 
         scroll_bar_info(get_scroll_bar_info()),

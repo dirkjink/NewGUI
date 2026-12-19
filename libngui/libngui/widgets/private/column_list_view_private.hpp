@@ -22,7 +22,7 @@ namespace ngui::widgets::details {
 // off the titles, hides it; a secondary click opens the menu of columns.
 class ColumnTitleView : public View {
  public:
-  ColumnTitleView(widgets::ColumnListView* master);
+  explicit ColumnTitleView(widgets::ColumnListView* master);
 
   void draw(look::DrawContext& context) override;
   void mouse_down(gfx::Point where) override;
@@ -60,7 +60,7 @@ class ColumnTitleView : public View {
 // The rows of a ColumnListView, the target of its scroll bars.
 class ColumnRowView : public View {
  public:
-  ColumnRowView(widgets::ColumnListView* master);
+  explicit ColumnRowView(widgets::ColumnListView* master);
 
   void draw(look::DrawContext& context) override;
   void mouse_down(gfx::Point where) override;
