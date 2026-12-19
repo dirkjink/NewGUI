@@ -1212,8 +1212,11 @@ std::expected<void, Error> Message::set_data(std::string_view name,
 
 std::expected<void, Error> Message::add_strings(
     std::string_view name, std::span<const std::string> strings) {
+  // NewGUI: a copy, since \a name may be a view into an item of this field,
+  // and the first string added may move the items
+  const std::string field_name(name);
   for (const std::string& string : strings) {
-    if (std::expected<void, Error> added = add_string(name, string);
+    if (std::expected<void, Error> added = add_string(field_name, string);
         !added.has_value()) {
       return added;
     }
