@@ -78,7 +78,8 @@ class LIBNGUI_EXPORT ListItem {
   void set_width(float width);
 
   /// Draws it into \a frame of \a owner; \a complete asks for the background
-  /// too.
+  /// too. Called while the list walks its items: it must not add, remove or
+  /// move items of \a owner (a change is posted as a message instead).
   /// \param owner The list it is drawn in.
   /// \param context The canvas, look and environment to draw with; its font is
   /// the list's.
@@ -91,6 +92,8 @@ class LIBNGUI_EXPORT ListItem {
   /// Measures it for \a owner: the owner's width and the height of a line of
   /// \a font, the list's (View::set_font()); nullptr for the plain one. As high
   /// as the look makes such a row (ControlLook::list_row_height(), 18.17).
+  /// Called while the list walks its items, as draw_item(): it must not add,
+  /// remove or move items of \a owner.
   /// \param owner The list it is in; not nullptr.
   /// \param text The text system to measure with.
   /// \param font The list's font; nullptr for the plain one.

@@ -357,7 +357,10 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// still takes out the item it was called for (nullptr if the hook took it
   /// out). Should the hook select an item that is leaving (remove_item(),
   /// remove_items(), make_empty()), it still leaves, deselected, and the hook
-  /// is called once more.
+  /// is called once more. The hook may take the list out of its window but
+  /// must not destroy it: the list sends its selection message and goes on
+  /// after the hook. A list that is to go when an item is chosen is ended
+  /// from the handler of that message.
   virtual void selection_changed();
   /// Hook: the mouse was pressed on item \a index at \a where (\a was_selected:
   /// it was selected before) and moved 5 pixels away. A list that drags its
@@ -458,7 +461,9 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// index or item.
   virtual bool do_miscellaneous(MiscCode code, MiscData* data);
   /// Draws \a item in its text color (ControlLook::list_item_text_color(),
-  /// 18.17; dimmed when disabled).
+  /// 18.17; dimmed when disabled). Called while the list walks its items, as
+  /// ListItem::draw_item() and ListItem::update(): it must not add, remove or
+  /// move items (a change is posted as a message instead).
   /// \param item The item to draw, owned by the list.
   /// \param context The canvas, look and environment to draw with, valid for
   /// this call only.

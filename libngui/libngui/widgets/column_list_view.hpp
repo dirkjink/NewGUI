@@ -228,14 +228,18 @@ class LIBNGUI_EXPORT Column {
   /// \return The largest width in logical pixels.
   [[nodiscard]] float max_width() const;
 
-  /// Hook: draws the title in \a rect; draws nothing.
+  /// Hook: draws the title in \a rect; draws nothing. Called while the list
+  /// walks its columns, as draw_field() while it walks its rows: neither may
+  /// add, remove or move columns or rows of the list (a change is posted as a
+  /// message instead).
   /// \param owner The view of the titles.
   /// \param context The canvas, look and font to draw with.
   /// \param rect The title's place, in \a owner's coordinates.
   /// \param text_color The color to draw the title's text in.
   virtual void draw_title(View* owner, look::DrawContext& context,
                           gfx::Rect rect, const gfx::Color& text_color);
-  /// Hook: draws \a field in \a rect, clipped to it; draws nothing.
+  /// Hook: draws \a field in \a rect, clipped to it; draws nothing. It must
+  /// not change the rows or columns of the list (see draw_title()).
   /// \param field The field to draw; accepted by accepts_field().
   /// \param owner The view of the rows, scroll_view().
   /// \param context The canvas, look and font to draw with.
@@ -529,7 +533,9 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   [[nodiscard]] Row* next_selected(Row* after = nullptr) const;
   /// Hook: the selection changed. Does nothing; the selection message is
   /// sent after it, whether an override calls it or not (NewGUI: it sent the
-  /// message).
+  /// message). The hook must not destroy the list, which sends that message
+  /// and goes on after it; a list that is to go when a row is chosen is ended
+  /// from the handler of the message.
   virtual void selection_changed();
   /// The message sent after each change of the selection.
   /// \param message The message, taken over; nullptr for none.
@@ -798,7 +804,9 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   [[nodiscard]] float latch_width() const;
   /// Hook: draws the latch of \a row in \a frame, the look's
   /// (ControlLook::draw_list_latch() with ListKind::columns, 18.17), by
-  /// default an arrow pointing right (closed) or down (open).
+  /// default an arrow pointing right (closed) or down (open). Called while
+  /// the list walks its rows, as draw_row_background(): neither may add,
+  /// remove or move rows or columns of the list.
   /// \param view The view of the rows.
   /// \param context The canvas, look and font to draw with.
   /// \param frame The latch's place, in the coordinates of the rows.
