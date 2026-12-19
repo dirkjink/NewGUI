@@ -840,6 +840,45 @@ TEST(ListViewTest, TheSelectionHookMaySelectTheItemBeingRemoved) {
   EXPECT_TRUE(pair.is_item_selected(0));
 }
 
+TEST(ListViewTest, SortingFollowsAnItemTheHookSelects) {
+  // What is tested: A single selection list c b a with c selected, whose
+  //   selection_changed() selects the first item again when sort_items()
+  //   has deselected it; sorted by text; then b selected.
+  // Success criteria: After the sort the selected c is the last item and
+  //   current_selection() names it (2). Selecting b then leaves b alone
+  //   selected.
+  // Why it matters: sort_items() notified the deselection and sorted
+  //   without looking at the selection again. The range still named index
+  //   0, where a had come to lie: current_selection() and the invocation
+  //   message named an item that was not selected, and the next select()
+  //   found nothing to deselect, leaving two selected items in a single
+  //   selection list.
+  //
+  // Given
+  ChangingList list("cba");
+  list.set_selection_mode(widgets::ListViewType::single_selection);
+  list.select(0);
+  list.pending_change = [](widgets::ListView& changed) { changed.select(0); };
+
+  // When
+  list.sort_items([](const widgets::ListItem* a, const widgets::ListItem* b) {
+    const auto* first = dynamic_cast<const widgets::StringItem*>(a);
+    const auto* second = dynamic_cast<const widgets::StringItem*>(b);
+    return first->text().compare(second->text());
+  });
+  const std::string sorted = list.labels();
+  const std::int32_t current = list.current_selection();
+  const bool c_selected = list.is_item_selected(2);
+  list.select(1);
+
+  // Then
+  EXPECT_EQ(sorted, "abc");
+  EXPECT_EQ(current, 2);
+  EXPECT_TRUE(c_selected);
+  EXPECT_EQ(selection(list), std::vector<std::int32_t>{1});
+  EXPECT_FALSE(list.is_item_selected(2));
+}
+
 // A running window with a ChangingList a .. f, b .. e selected with the
 // anchor on b, whose selection_changed() removes all items after b. It
 // answers msg_ask with the list's labels and its selection.

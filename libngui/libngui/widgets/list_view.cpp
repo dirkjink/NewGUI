@@ -1012,6 +1012,11 @@ void ListView::sort_items(const ListItemCompare& compare) {
                              return compare(a.get(), b.get()) < 0;
                            });
 
+  // selection_changed() may have selected items, which the sort has moved:
+  // the range and the anchor are taken from the items
+  update_selection_range();
+  anchor_index_ = first_selected_;
+
   recalc_item_tops(0);
   invalidate();
 }

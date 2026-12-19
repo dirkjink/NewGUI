@@ -366,7 +366,8 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
                              bool was_selected);
 
   /// Sorts the items by \a compare (less than 0: the first comes first);
-  /// deselects all.
+  /// deselects all. Items that selection_changed() selects when it is told
+  /// so stay selected through the sort.
   /// \param compare Compares two items: less than 0 if the first comes first.
   /// Equal items keep their order. Any callable (NewGUI: a function pointer
   /// before, so no lambda with captures; API consistency finding 71).
