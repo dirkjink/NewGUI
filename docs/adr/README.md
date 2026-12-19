@@ -224,6 +224,7 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 - [ADR-143](143-include-order-by-clang-format.md) — clang-format enforces the include order (Accepted)
 - [ADR-144](144-layout-check-of-the-template.md) — The template's layout check (Accepted)
 - [ADR-145](145-template-scripts-kept-in-step.md) — The template's scripts, kept in step (Accepted)
+- [ADR-147](147-conventions-from-the-template.md) — The conventions page of the template (Accepted)
 - [ADR-008](008-same-user-peers-are-bounded.md) — Bounded allocations for same-user peers (Accepted)
 
 ## Obsolete (superseded)
