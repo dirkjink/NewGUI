@@ -21,9 +21,11 @@ namespace ngui::gfx {
 /// arguments, a `clip` line whenever the clip region changes (with all its
 /// rectangles), nested lists indented below their DrawList. Numbers are
 /// rounded to three decimals with trailing zeros removed, so the text is
-/// the same on every platform. As in the backends, lists are written down
-/// to 256 levels below \a list; a deeper one is the line
-/// `nested too deeply, not written` below its DrawList.
+/// the same on every platform. Lists nest at most DisplayList::max_depth
+/// levels and are written down to that level, so every list of the Canvas or
+/// of DisplayList::deserialize() is written completely; were one ever nested
+/// deeper, the line `nested too deeply, not written` would stand below its
+/// DrawList in its place.
 ///
 /// \code
 /// DisplayList bounds=[0 0 100 100] ops=2
@@ -39,9 +41,9 @@ std::string dump_text(const DisplayList& list);
 /// The DisplayList \a list as deterministic JSON (specification 15): an object
 /// with `bounds` and `ops`; every operation is an object with `op` (its name),
 /// `clip` (the resolved rectangles) and its arguments; a DrawList carries the
-/// nested list as `list`, which is `null` for a list nested deeper than
-/// dump_text() writes. Numbers are rounded like in dump_text(); text is valid
-/// UTF-8 (invalid bytes become U+FFFD).
+/// nested list as `list`, which would be `null` for a list nested deeper than
+/// DisplayList::max_depth, as in dump_text(). Numbers are rounded like in
+/// dump_text(); text is valid UTF-8 (invalid bytes become U+FFFD).
 /// \param list The list to write, with its nested lists.
 /// \return The JSON document.
 LIBNGUI_EXPORT

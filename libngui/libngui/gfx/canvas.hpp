@@ -187,8 +187,11 @@ class LIBNGUI_EXPORT Canvas {
   /// \param origin The run's origin, in the current coordinates.
   /// \param paint Its color is used; a gradient is ignored.
   void draw_glyph_run(const GlyphRun& run, Point origin, const Paint& paint);
-  /// Inserts \a child at \a offset under the current clip.
-  /// \param child The list to insert; nullptr drops the operation.
+  /// Inserts \a child at \a offset under the current clip. Lists nest at most
+  /// DisplayList::max_depth levels: a child that itself nests that deep is
+  /// dropped as invalid input and counts in discarded_operations().
+  /// \param child The list to insert; nullptr drops the operation, as does a
+  /// child that nests DisplayList::max_depth levels already.
   /// \param offset Where the child's origin goes, in the current coordinates.
   void draw_list(const DisplayListRef& child, Point offset);
 

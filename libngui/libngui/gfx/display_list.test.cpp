@@ -532,8 +532,8 @@ TEST(DisplayListTest, ChildListsCountAsOftenAsTheyAreDrawn) {
   // deep that each draw their child twice.
   // Success criteria: 1024 draws of the child are 1024 + 1024 · 1023 =
   // 2^20 = max_drawn_op_count operations and accepted; 1025 draws are
-  // rejected. The nested lists, a few kilobytes that would draw 2^65
-  // operations, are rejected.
+  // rejected. The nested lists, a small input that would draw twice as
+  // many operations with every level, are rejected.
   // Why it matters: A child list may be drawn more than once, and the
   // backends, the SVG export and the dumps visit it each time; without a
   // limit on the operations drawn, a small crafted input from outside

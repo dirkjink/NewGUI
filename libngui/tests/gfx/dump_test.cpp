@@ -222,26 +222,30 @@ TEST(DumpTest, FalseBoldShowsItsWidth) {
       << json;
 }
 
-TEST(DumpTest, DeepNestingEndsInAMarker) {
-  // What is tested: dump_text() and dump_json() of 300 lists nested in each
-  // other with the Canvas, the innermost filling a rectangle.
-  // Success criteria: As in the backends, 256 levels below the outer list
-  // are written: the text has 257 "DisplayList" lines and once the line
-  // "nested too deeply, not written", indented 257 levels; the JSON has
-  // 257 "bounds" and once "list":null. The rectangle of the innermost list
-  // is in neither.
-  // Why it matters: The writers recurse for each level; lists from the
-  // Canvas may nest without a limit, and a deep one overflowed the stack.
+TEST(DumpTest, TheDeepestListIsWrittenToItsInnermostLevel) {
+  // What is tested: dump_text() and dump_json() of lists nested in each
+  // other with the Canvas DisplayList::max_depth levels deep, the
+  // innermost filling a rectangle.
+  // Success criteria: The Canvas dropped nothing; every level is written:
+  // the text has max_depth + 1 "DisplayList" lines, the JSON as many
+  // "bounds", both have the rectangle of the innermost list once, and
+  // neither has the marker of a list that is nested too deeply.
+  // Why it matters: The writers recurse for each level. The Canvas nests
+  // lists no deeper than max_depth, and whatever it records has to be
+  // written completely without overflowing the stack.
   //
   // Given
   Canvas leaf({0, 0, 4, 4});
   leaf.fill_rect({0, 0, 4, 4}, Paint{.color = red_color});
   DisplayListRef list = leaf.finish();
-  for (int level = 1; level < 300; level++) {
+  std::uint32_t dropped = 0;
+  for (int level = 0; level < DisplayList::max_depth; level++) {
     Canvas canvas({0, 0, 4, 4});
     canvas.draw_list(list, {0, 0});
+    dropped += canvas.discarded_operations();
     list = canvas.finish();
   }
+  const auto levels = static_cast<std::size_t>(DisplayList::max_depth) + 1;
   const auto count = [](const std::string& text, const std::string& part) {
     std::size_t found = 0;
     for (std::size_t at = text.find(part); at != std::string::npos;
@@ -256,15 +260,13 @@ TEST(DumpTest, DeepNestingEndsInAMarker) {
   const std::string json = dump_json(*list);
 
   // Then
-  EXPECT_EQ(count(text, "DisplayList bounds="), 257U);
-  EXPECT_EQ(
-      count(text, "\n" + std::string(static_cast<std::size_t>(2 * 257), ' ') +
-                      "nested too deeply, not written\n"),
-      1U);
-  EXPECT_EQ(count(text, "FillRect"), 0U);
-  EXPECT_EQ(count(json, "\"bounds\""), 257U);
-  EXPECT_EQ(count(json, "\"list\":null"), 1U);
-  EXPECT_EQ(count(json, "FillRect"), 0U);
+  EXPECT_EQ(dropped, 0U);
+  EXPECT_EQ(count(text, "DisplayList bounds="), levels);
+  EXPECT_EQ(count(text, "nested too deeply, not written"), 0U);
+  EXPECT_EQ(count(text, "FillRect"), 1U);
+  EXPECT_EQ(count(json, "\"bounds\""), levels);
+  EXPECT_EQ(count(json, "\"list\":null"), 0U);
+  EXPECT_EQ(count(json, "FillRect"), 1U);
 }
 
 // A list with every operation the Canvas records that make_sample() lacks:

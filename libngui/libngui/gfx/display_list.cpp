@@ -999,6 +999,7 @@ std::expected<DisplayListRef, Error> DisplayList::deserialize_nested(
     if (!child) {
       return std::unexpected(std::move(child.error()));
     }
+    list->depth_ = std::max(list->depth_, (*child)->depth_ + 1);
     list->children_.push_back(std::move(*child));
     child_drawn_ops.push_back(child_ops);
   }

@@ -414,8 +414,12 @@ void Canvas::draw_glyph_run(const GlyphRun& run, Point origin,
 
 void Canvas::draw_list(const DisplayListRef& child, Point offset) {
   const Point moved = translated(offset);
-  if (!can_draw() ||
-      !accept(child != nullptr && moved.is_finite(), "DrawList")) {
+  // A child that would nest the list deeper than every DisplayList may be
+  // (DisplayList::max_depth) is dropped here, the one place that refuses it
+  // when recording.
+  if (!can_draw() || !accept(child != nullptr && moved.is_finite() &&
+                                 details::DisplayListBuilder::can_nest(*child),
+                             "DrawList")) {
     return;
   }
   builder_->draw_list(clip(), child, moved);

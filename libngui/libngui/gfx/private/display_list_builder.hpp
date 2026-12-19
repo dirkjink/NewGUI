@@ -55,6 +55,12 @@ class DisplayListBuilder {
   // 1/16 pixels
   void draw_list(std::uint32_t clip, const DisplayListRef& child, Point offset);
 
+  // Whether a list that draws \a child still nests at most
+  // DisplayList::max_depth levels. The Canvas asks before draw_list(), which
+  // records the child whatever the answer (the tests make lists that are too
+  // deep with it).
+  [[nodiscard]] static bool can_nest(const DisplayList& child);
+
   DisplayListRef finish();
   // The list; the builder is empty afterwards.
 

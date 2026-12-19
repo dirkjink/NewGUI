@@ -331,7 +331,13 @@ class LIBNGUI_EXPORT DisplayList {
   /// The current version of the binary format.
   static constexpr std::uint16_t version = 2;
 
-  /// Nesting depth deserialize() accepts for draw_list.
+  /// How deep lists nest at most: the levels of draw_list below a list, none
+  /// for a list that draws no other list. No DisplayList nests deeper:
+  /// Canvas::draw_list() drops a child that would exceed it, counted in
+  /// Canvas::discarded_operations(), and deserialize() rejects such data. It is
+  /// the one limit of whatever recurses per level, and keeps their stack
+  /// bounded: the backends, dump_text() and dump_json(), the exports and
+  /// deserialize() itself.
   static constexpr int max_depth = 64;
 
   /// Operations deserialize() accepts in all, counted as drawing the list
@@ -341,7 +347,10 @@ class LIBNGUI_EXPORT DisplayList {
   /// 2^64 operations. An operation counts once more for every item it carries
   /// beyond the first (points, path verbs and points, lines, glyphs and text
   /// bytes) and for every rectangle or rounded rectangle of its clip beyond the
-  /// first, as drawing and dumping walk through them too.
+  /// first, as drawing and dumping walk through them too. The limit holds for
+  /// data from outside only: the Canvas records what the program draws, however
+  /// much that is, so a recorded list that draws more serializes to bytes
+  /// deserialize() does not read back.
   static constexpr std::uint64_t max_drawn_op_count = 1U << 20;
 
   /// Gives back the image references the list holds.
@@ -395,8 +404,7 @@ class LIBNGUI_EXPORT DisplayList {
   /// Reads a binary form; the boundary for data from outside. It accepts the
   /// canonical form of a valid list and nothing else:
   /// - the structure adds up: magic, #version, lengths, counts and clip
-  /// indices,
-  ///   with no byte left over;
+  ///   indices, with no byte left over;
   /// - every clip is a canonical Region, its rounded rectangles finite and
   ///   normalized;
   /// - every operation of an opcode this version knows is one the Canvas could
@@ -431,6 +439,9 @@ class LIBNGUI_EXPORT DisplayList {
 
   Rect bounds_ = {0, 0, 0, 0};
   std::uint32_t op_count_ = 0;
+  // The levels of draw_list below this list: 0 without a child, otherwise one
+  // more than the deepest of children_.
+  int depth_ = 0;
   std::vector<std::byte> ops_;
   std::vector<std::uint32_t> clip_starts_;
   std::vector<IntRect> clip_rects_;

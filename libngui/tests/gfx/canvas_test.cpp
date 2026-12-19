@@ -420,6 +420,53 @@ TEST(CanvasTest, NestedListsAndFinish) {
   EXPECT_EQ(list->op_count(), 1U);
 }
 
+TEST(CanvasTest, ListsNestNoDeeperThanTheLimit) {
+  // What is tested: Lists nested in each other with draw_list()
+  // DisplayList::max_depth levels deep, the innermost filling a rectangle;
+  // the deepest list serialized and read back; and a Canvas asked to nest
+  // it one level deeper.
+  // Success criteria: No draw_list() up to the limit is dropped, and the
+  // deepest list is read back to the same bytes. The draw_list() beyond
+  // the limit is dropped and counted as one discarded operation; its
+  // Canvas records nothing for it.
+  // Why it matters: Whatever walks a list recurses per level (backends,
+  // dumps, exports, deserialize()). The limit is one number for all of
+  // them, and the Canvas is the one place that refuses what would exceed
+  // it: everything it records can be drawn, written and read back, and
+  // what it cannot record shows in discarded_operations() instead of
+  // disappearing in a backend.
+  //
+  // Given
+  Canvas leaf({0, 0, 4, 4});
+  leaf.fill_rect({0, 0, 4, 4}, Paint{.color = red_color});
+  DisplayListRef deepest = leaf.finish();
+  std::uint32_t dropped = 0;
+  for (int level = 0; level < DisplayList::max_depth; level++) {
+    Canvas canvas({0, 0, 4, 4});
+    canvas.draw_list(deepest, {0, 0});
+    dropped += canvas.discarded_operations();
+    deepest = canvas.finish();
+  }
+
+  // When
+  const std::vector<std::byte> bytes = deepest->serialize();
+  const auto restored = DisplayList::deserialize(bytes);
+  Canvas beyond({0, 0, 4, 4});
+  beyond.draw_list(deepest, {0, 0});
+  const std::uint32_t dropped_beyond = beyond.discarded_operations();
+  const DisplayListRef too_deep = beyond.finish();
+
+  // Then
+  EXPECT_EQ(dropped, 0U);
+  EXPECT_EQ(deepest->op_count(), 1U);
+  ASSERT_TRUE(restored.has_value()) << restored.error().message;
+  EXPECT_EQ((*restored)->serialize(), bytes);
+  EXPECT_EQ(dropped_beyond, 1U);
+  ASSERT_NE(too_deep, nullptr);
+  EXPECT_EQ(too_deep->op_count(), 0U);
+  EXPECT_TRUE(too_deep->children().empty());
+}
+
 TEST(CanvasTest, RecordedListsDeserialize) {
   // What is tested: A list recorded with one operation of every kind,
   // serialized and deserialized.

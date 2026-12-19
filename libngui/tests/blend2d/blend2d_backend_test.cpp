@@ -787,18 +787,20 @@ TEST(Blend2DBackendTest, ClipsThatLeaveNothingDrawNothing) {
   // What is tested: Under a rounded clip with one square corner, a fill;
   // under a rounded clip beside its clip rectangle, a fill; under a clip
   // that lies off the surface, a nested list and a rounded clip; a list
-  // nested 300 deep; a rounded clip narrower than a pixel; a rectangle
+  // nested as deep as lists go; a rounded clip narrower than a pixel; a
+  // rectangle
   // smaller than a device pixel; at scale 0.4 a clip one pixel wide; and
   // an operation of an unknown opcode.
   // Success criteria: The square corner is red, the rounded one white;
   // the disjoint clip, the clip off the surface, the narrow shape, the
   // small rectangle and the clip that rounds to nothing leave white; the
-  // list nested 300 deep is not drawn (256 levels at most); the unknown
+  // list nested DisplayList::max_depth levels deep, the deepest the
+  // Canvas records, is drawn down to its innermost level; the unknown
   // operation is skipped and the rest drawn.
   // Why it matters: Clips cut the drawing in whole device pixels on
   // Blend2D (specification 7.1, 14.2); one that leaves no pixel must
-  // draw nothing rather than everything, and deep lists must not
-  // overflow the stack.
+  // draw nothing rather than everything, and the deepest list there is
+  // must be drawn without overflowing the stack.
   //
   // Given
   Canvas canvas({0, 0, 60, 20});
@@ -818,12 +820,13 @@ TEST(Blend2DBackendTest, ClipsThatLeaveNothingDrawNothing) {
   Canvas leaf({0, 0, 4, 4});
   leaf.fill_rect({0, 0, 4, 4}, red_paint);
   DisplayListRef deep = leaf.finish();
-  for (int level = 1; level < 300; level++) {
+  for (int level = 1; level < DisplayList::max_depth; level++) {
     Canvas nested({0, 0, 4, 4});
     nested.draw_list(deep, {0, 0});
     deep = nested.finish();
   }
   canvas.draw_list(deep, {40, 0});
+  const std::uint32_t dropped = canvas.discarded_operations();
   const DisplayListRef list = canvas.finish();
 
   Canvas outside({0, 0, 10, 10});
@@ -862,7 +865,8 @@ TEST(Blend2DBackendTest, ClipsThatLeaveNothingDrawNothing) {
     EXPECT_EQ(rendered.at(x, 5), opaque_white) << x;
   }
   EXPECT_EQ(rendered.at(30, 0), opaque_white);
-  EXPECT_EQ(rendered.at(41, 1), opaque_white);
+  EXPECT_EQ(dropped, 0U);
+  EXPECT_EQ(rendered.at(41, 1), opaque_red);
   for (int y = 0; y < 10; y++) {
     for (int x = 0; x < 10; x++) {
       EXPECT_EQ(shifted.at(x, y), opaque_white) << x << " " << y;
