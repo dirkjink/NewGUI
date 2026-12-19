@@ -32,9 +32,9 @@ class Font {
   // `BFont font; view->GetFont(&font);`.
   explicit Font(const text::TextSystem& text,
                 text::FontRole role = text::FontRole::plain);
-  Font(const text::TextSystem& text, const text::FontSpec& spec);
   // a font of NewGUI's (text::Font::spec()), e.g. a
   // view's (View::set_font())
+  Font(const text::TextSystem& text, const text::FontSpec& spec);
 
   [[nodiscard]] float size() const;
   void set_size(float size);

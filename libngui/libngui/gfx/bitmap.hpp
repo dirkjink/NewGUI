@@ -207,8 +207,8 @@ class LIBNGUI_EXPORT Bitmap {
   std::int32_t height_ = 0;
   std::int32_t bytes_per_row_ = 0;
   ColorSpace color_space_ = ColorSpace::no_color_space;
-  mutable gfx::ImageHandle image_ = 0;
   // registered from the current pixels, or 0
+  mutable gfx::ImageHandle image_ = 0;
 };
 
 /// \a bitmap as a PNG file (specification 19.1, S4), by the encoder of the

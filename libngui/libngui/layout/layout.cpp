@@ -8,7 +8,7 @@
  * Ported from Haiku: src/kits/interface/Layout.cpp (commit b1d497bb69),
  * without archiving. NewGUI: the layout owns its items (unique_ptr); an item
  * removed as the last one of its view takes the view along (see
- * LayoutItem.h); add_view() with a pointer takes views that are children of
+ * LayoutItem); add_view() with a pointer takes views that are children of
  * the target already, add_view() with a unique_ptr adds new ones; a layout
  * with an owner is not added as an item (Haiku shared it between its view
  * and the other layout and needed BView::_LayoutLeft() for that).

@@ -14,8 +14,8 @@
 namespace ngui::test {
 
 /// Checks the canonical form a Region promises (the y-x banding of X11,
-/// described in RegionSupport.cpp), so that two regions covering the same area
-/// always have the same rectangles:
+/// described in gfx/region_support.cpp), so that two regions covering the same
+/// area always have the same rectangles:
 ///
 /// - every rectangle is non-empty,
 /// - the rectangles are sorted by top, then by left,

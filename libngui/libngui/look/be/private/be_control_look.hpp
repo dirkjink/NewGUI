@@ -389,10 +389,10 @@ class BeControlLook : public ControlLook {
                                          const RgbColor& knob_light,
                                          layout::Orientation orientation);
 
-  const text::TextSystem& text_;
   // NewGUI: for be_plain_font.
-  const look::Palette& palette_;
+  const text::TextSystem& text_;
   // NewGUI: for ui_color() without a view.
+  const look::Palette& palette_;
 };
 
 }  // namespace ngui::compat

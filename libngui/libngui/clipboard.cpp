@@ -7,7 +7,7 @@
  * After Haiku's src/kits/app/Clipboard.cpp (commit b1d497bb69): its
  * interface, with the content kept in the process per name (Haiku: by the
  * registrar) and, for the system clipboard, in the platform's clipboard
- * (see Clipboard.h).
+ * (see the class Clipboard).
  *
  * Authors (Haiku):
  *      Gabe Yoder (gyoder@stny.rr.com)

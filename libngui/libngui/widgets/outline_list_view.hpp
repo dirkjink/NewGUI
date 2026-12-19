@@ -243,7 +243,7 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   void sort_items(const ListItemCompare& compare) override;
   /// Sorts the items of each level among themselves, each with its subitems.
   /// \param compare Compares two items of the same level: less than 0 if
-  /// \a first comes first.
+  /// the first comes first.
   void full_list_sort_items(const ListItemCompare& compare);
   /// Sorts the subitems of \a super_item (all items without one), only its
   /// direct subitems if \a one_level_only.
@@ -252,7 +252,7 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// \param one_level_only true to sort only the direct subitems, false to sort
   /// every level below \a super_item.
   /// \param compare Compares two items of the same level: less than 0 if
-  /// \a first comes first.
+  /// the first comes first.
   void sort_items_under(ListItem* super_item, bool one_level_only,
                         const ListItemCompare& compare);
   /// The number of subitems of \a super_item.

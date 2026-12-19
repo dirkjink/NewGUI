@@ -138,8 +138,8 @@ class LIBNGUI_EXPORT Path {
   std::vector<Point> points_;
   FillRule rule_ = FillRule::non_zero;
   Point contour_start_ = {0, 0};
-  bool open_ = false;
   // a contour is open (Move, not yet closed)
+  bool open_ = false;
 };
 
 }  // namespace ngui::gfx

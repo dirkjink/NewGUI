@@ -5,7 +5,7 @@
  */
 
 // The lists of the test kit that every look's tests draw from
-// (ngui/test/LookCalls.h).
+// (test::every_look_call() and its siblings).
 
 #include "support/fixed_text_system.hpp"
 #include <libngui/gfx/canvas.hpp>

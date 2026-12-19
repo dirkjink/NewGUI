@@ -82,7 +82,7 @@ struct LIBNGUI_EXPORT PixelData {
 
   /// Positive extent, a sufficient stride, enough bytes.
   /// \return true if width and height are positive, the stride holds a row
-  /// and \a bytes holds all rows; false otherwise.
+  /// and #bytes holds all rows; false otherwise.
   [[nodiscard]] bool is_valid() const;
 };
 

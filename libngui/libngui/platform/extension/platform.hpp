@@ -131,7 +131,7 @@ struct WindowSpec {
   Messenger target;  ///< Where its events go.
   /// For a popup: the window it belongs to, which must outlive it.
   PlatformWindow* parent = nullptr;
-  /// A popup (a menu, a tooltip) of \a parent: without frame, above it, without
+  /// A popup (a menu, a tooltip) of #parent: without frame, above it, without
   /// the keyboard focus; #frame is still on the desktop.
   bool popup = false;
   /// With #popup: a tooltip, which takes no input (the mouse reaches what is

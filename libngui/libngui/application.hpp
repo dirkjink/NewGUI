@@ -414,7 +414,8 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// \return The metadata; empty values if set_app_metadata() was not called.
   [[nodiscard]] const platform::extension::AppMetadata& app_metadata() const;
 
-  /// The system commands of AppDefs.h, then as Looper's.
+  /// The system commands (the msg_ constants of app_defs.hpp), then as
+  /// Looper's.
   /// \param message The message to dispatch; owned by the looper.
   /// \param handler The handler it is addressed to.
   void dispatch_message(Message* message, Handler* handler) override;

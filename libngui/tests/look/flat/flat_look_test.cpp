@@ -65,7 +65,7 @@ const look::Palette& palette_of(std::string_view scheme) {
   return scheme == "dark" ? look::Palette::dark() : look::Palette::light();
 }
 
-// The drawing methods FlatControlLook overrides (FlatControlLook.h), by the
+// The drawing methods FlatControlLook overrides, by the
 // names of test::every_look_call() (draw_tabs draws the active tab).
 const std::set<std::string> overridden = {"DrawButtonFrame",
                                           "DrawButtonBackground",

@@ -157,7 +157,7 @@ void expect_look_alike(const look::ControlLook& look,
 
 TEST(CrossBackendTest, TheBeOSLookLooksTheSame) {
   // What is tested: Every drawing method of the BeOS look in every state
-  // (look/LookCalls.h), rendered by Skia and Blend2D.
+  // (test::every_look_call()), rendered by Skia and Blend2D.
   // Success criteria: Pixel for pixel the same, except the five methods
   // with antialiased shapes (arrows, the check mark, radio buttons,
   // slider triangles, scroll bar arrows), which look alike: on average at

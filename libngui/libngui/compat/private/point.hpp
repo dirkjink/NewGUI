@@ -41,8 +41,8 @@ class Point {
   bool operator==(const Point& other) const;
 };
 
+// (0, 0)
 extern const Point origin;
-// returns (0, 0)
 
 inline Point::Point() : x(0.0F), y(0.0F) {}
 

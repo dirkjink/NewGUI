@@ -161,8 +161,8 @@ class SplitLayout : public AbstractLayout {
   // Incorporates the children's height for width constraints for a
   // concrete width. Cloned lazily from vertical_layouter_ when needed.
   std::unique_ptr<Layouter> height_for_width_vertical_layouter_;
-  std::unique_ptr<LayoutInfo> height_for_width_horizontal_layout_info_;
   // for computing height for width info
+  std::unique_ptr<LayoutInfo> height_for_width_horizontal_layout_info_;
 
   bool layout_valid_ = false;
 

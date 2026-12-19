@@ -18,7 +18,7 @@ namespace ngui::test {
 // A look that draws nothing and records which methods were called, in
 // order. Every draw_…_frame() method shrinks the rectangle by 1 on each side
 // (L6). For tests of the ControlLook interface, of controls and of the look
-// registry. All overrides; generated from ngui/ControlLook.h, so that the
+// registry. All overrides; generated from look::ControlLook, so that the
 // stub breaks the build when the interface changes.
 class StubLook : public look::ControlLook {
  public:

@@ -7,7 +7,7 @@
  * Ported from Haiku: src/kits/interface/layouter/Layouter.h (commit
  * b1d497bb69). Internal to the layout engine.
  *
- * NewGUI: sizes are pixel counts (ngui/LayoutUtils.h); the layouters
+ * NewGUI: sizes are pixel counts (layout::LayoutUtils); the layouters
  * return unique_ptr instead of raw pointers and take the layout info by
  * reference.
  */

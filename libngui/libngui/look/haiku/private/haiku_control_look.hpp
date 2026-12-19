@@ -505,21 +505,21 @@ class HaikuControlLook : public ControlLook {
       look::ControlStateFlags flags,
       layout::Orientation orientation = layout::Orientation::horizontal);
 
-  [[nodiscard]] float compose_spacing(float spacing) const;
   // NewGUI: instead of the static BControlLook
   // method, with this look's item spacing.
-  [[nodiscard]] RgbColor ui_color(look::ColorRole which) const;
+  [[nodiscard]] float compose_spacing(float spacing) const;
   // NewGUI: ui_color() from the palette.
+  [[nodiscard]] RgbColor ui_color(look::ColorRole which) const;
 
   bool radio_button_and_check_box_mark_color(
       const RgbColor& base, RgbColor& color,
       look::ControlStateFlags flags) const;
 
  private:
-  const text::TextSystem& text_;
   // NewGUI: for be_plain_font.
-  const look::Palette& palette_;
+  const text::TextSystem& text_;
   // NewGUI: for ui_color() without a view.
+  const look::Palette& palette_;
 };
 
 }  // namespace ngui::compat

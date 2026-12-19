@@ -209,7 +209,7 @@ class LIBNGUI_TESTKIT_EXPORT WindowRef {
   /// \return The first match, depth first; an empty reference if there is none.
   template <typename T = View>
   [[nodiscard]] ViewRef find(std::string_view name) const;
-  /// All \a Ts.
+  /// All views of type \a T.
   /// \return The views of type \a T, depth first; empty if there is none.
   template <typename T = View>
   [[nodiscard]] std::vector<ViewRef> find_all() const;
