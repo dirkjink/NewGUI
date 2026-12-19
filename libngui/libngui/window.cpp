@@ -91,47 +91,69 @@ constexpr std::uint32_t msg_update = four_char_code("_UPD");
 // Asks a window to activate itself (from a window a modal one blocks).
 constexpr std::uint32_t msg_activate_request = four_char_code("_ACQ");
 
-// The windows of the process, in the order they were made, for the
-// application (Haiku's looper list).
-std::mutex& windows_lock() {
-  static std::mutex value;
-  return value;
-}
-std::vector<Messenger>& all_windows() {
-  static std::vector<Messenger> value;
-  return value;
-}
-// their titles, in the same order (window_entries())
-std::vector<std::string>& window_titles() {
-  static std::vector<std::string> value;
-  return value;
-}
-// their serials, in the same order, and the next one
-std::vector<std::uint64_t>& window_serials() {
-  static std::vector<std::uint64_t> value;
-  return value;
-}
-std::uint64_t& window_serial_counter() {
-  static std::uint64_t value = 0;
-  return value;
-}
-
-// Where they are on the screen, in the same order: for a drag from one of
-// them, which must find the window under the mouse (module P4).
-struct WindowPlace {
+// One window of the process as the other threads see it: what the
+// application, scripting (window_entries()), a drag (window_at()) and the
+// order of the windows (is_front(), send_behind()) need of a window without
+// touching it.
+struct WindowRecord {
+  Messenger messenger;
+  // Window::title(), for window_entries()
+  std::string title;
+  // its place in the order the windows were made
+  std::uint64_t serial = 0;
+  // where it is on the screen: a drag from a window of the application must
+  // find the window under the mouse (module P4)
   gfx::Rect frame = {0, 0, 0, 0};
+  // on the screen: neither hidden nor minimized nor away with the application
   bool shown = false;
-  std::uint64_t front = 0;  // larger: activated or shown later
+  // larger: activated or shown later
+  std::uint64_t front = 0;
   WindowFeel feel = WindowFeel::normal;
-  // its platform window, while the window lives (send_behind())
+  // Its platform window, for send_behind() of another window. Lifetime: the
+  // window's destructor takes the record out under the registry's lock before
+  // it destroys the platform window, so the pointer is valid for whoever
+  // holds the lock (ADR-073).
   platform::extension::PlatformWindow* platform_window = nullptr;
 };
-std::vector<WindowPlace>& window_places() {
-  static std::vector<WindowPlace> value;
-  return value;
-}
-std::uint64_t& next_front() {
-  static std::uint64_t value = 1;
+
+// A shown window with a modal feel (Window::is_modal()).
+struct ModalWindow {
+  const Window* window;
+  Messenger messenger;
+  WindowFeel feel;
+  // modal_subset: the windows it blocks
+  std::vector<Messenger> subset;
+};
+
+// The windows of the process (Haiku's looper list).
+//
+// Invariant: `lock` guards every other member, the fields of the records
+// included; whoever reads or writes one holds it. Nothing waits for another
+// thread while it holds the lock (ADR-073): every thread that makes a window
+// takes it, the main thread too.
+struct WindowRegistry {
+  std::mutex lock;
+  // one record per window, in the order the windows were made
+  std::vector<WindowRecord> windows;
+  // the serial the next window gets
+  std::uint64_t next_serial = 0;
+  // the WindowRecord::front the next window brought to the front gets
+  std::uint64_t next_front = 1;
+  // the modal windows shown, in the order they were shown: the last one has
+  // the input (Window::update_modal(), Window::blocked_by_modal())
+  std::vector<ModalWindow> modal;
+
+  // The record of \a window, nullptr if it is no window of the process (or
+  // none any more); with the lock held.
+  WindowRecord* find(const Messenger& window) {
+    const auto found =
+        std::ranges::find(windows, window, &WindowRecord::messenger);
+    return found != windows.end() ? &*found : nullptr;
+  }
+};
+
+WindowRegistry& window_registry() {
+  static WindowRegistry value;
   return value;
 }
 
@@ -160,14 +182,15 @@ std::int64_t& next_drag() {
 
 // The window of the application in front at \a screen, if any.
 Messenger window_at(gfx::Point screen) {
-  const std::scoped_lock lock(windows_lock());
+  WindowRegistry& registry = window_registry();
+  const std::scoped_lock lock(registry.lock);
   Messenger found;
   std::uint64_t front = 0;
-  for (std::size_t i = 0; i < all_windows().size(); i++) {
-    const WindowPlace& place = window_places()[i];
-    if (place.shown && place.frame.contains(screen) && place.front >= front) {
-      found = all_windows()[i];
-      front = place.front;
+  for (const WindowRecord& record : registry.windows) {
+    if (record.shown && record.frame.contains(screen) &&
+        record.front >= front) {
+      found = record.messenger;
+      front = record.front;
     }
   }
   return found;
@@ -195,18 +218,6 @@ std::vector<platform::extension::DragItem> drag_items_of(
         {"text/uri-list", std::vector<std::byte>(bytes.begin(), bytes.end())});
   }
   return items;
-}
-
-// The shown windows with WindowFeel::modal_app, under windows_lock.
-struct ModalWindow {
-  const Window* window;
-  Messenger messenger;
-  WindowFeel feel;
-  std::vector<Messenger> subset;  // modal_subset: the windows it blocks
-};
-std::vector<ModalWindow>& modal_windows() {
-  static std::vector<ModalWindow> value;
-  return value;
 }
 
 // Mouse and keyboard input, which a modal window takes from the others.
@@ -501,12 +512,13 @@ Window::Window(gfx::Rect frame, std::string_view title, WindowLook look,
       frame_(frame),
       window_look_(look) {
   {
-    const std::scoped_lock lock(windows_lock());
-    all_windows().emplace_back(this);
-    window_titles().push_back(title_);
-    serial_ = window_serial_counter()++;
-    window_serials().push_back(serial_);
-    window_places().push_back({frame, false, 0});
+    WindowRegistry& registry = window_registry();
+    const std::scoped_lock lock(registry.lock);
+    serial_ = registry.next_serial++;
+    registry.windows.push_back({.messenger = Messenger(this),
+                                .title = title_,
+                                .serial = serial_,
+                                .frame = frame});
   }
   look_ = look::LookRegistry::default_look();
   palette_ = look::Palette::current();
@@ -547,11 +559,10 @@ Window::Window(gfx::Rect frame, std::string_view title, WindowLook look,
     if (window.has_value()) {
       platform_window_ = std::move(*window);
       scale_ = platform_window_->scale();
-      const std::scoped_lock lock(windows_lock());
-      const auto own = std::ranges::find(all_windows(), Messenger(this));
-      if (own != all_windows().end()) {
-        window_places()[static_cast<std::size_t>(own - all_windows().begin())]
-            .platform_window = platform_window_.get();
+      WindowRegistry& registry = window_registry();
+      const std::scoped_lock lock(registry.lock);
+      if (WindowRecord* own = registry.find(Messenger(this))) {
+        own->platform_window = platform_window_.get();
       }
     }
     if (decorator_ != nullptr) {
@@ -586,19 +597,17 @@ Window::Window(gfx::Rect frame, std::string_view title, WindowLook look,
 
 Window::~Window() {
   {
+    // Lifetime: the record goes under the registry's lock, before the
+    // platform window is destroyed below. Another window's send_behind()
+    // reads WindowRecord::platform_window and calls into it while it holds
+    // that lock (ADR-073), so this order must stay.
     const Messenger self(this);
-    const std::scoped_lock lock(windows_lock());
-    const auto found = std::ranges::find(all_windows(), self);
-    if (found != all_windows().end()) {
-      window_titles().erase(window_titles().begin() +
-                            (found - all_windows().begin()));
-      window_serials().erase(window_serials().begin() +
-                             (found - all_windows().begin()));
-      window_places().erase(window_places().begin() +
-                            (found - all_windows().begin()));
-      all_windows().erase(found);
-    }
-    std::erase_if(modal_windows(), [this](const ModalWindow& modal) {
+    WindowRegistry& registry = window_registry();
+    const std::scoped_lock lock(registry.lock);
+    std::erase_if(registry.windows, [&self](const WindowRecord& record) {
+      return record.messenger == self;
+    });
+    std::erase_if(registry.modal, [this](const ModalWindow& modal) {
       return modal.window == this;
     });
   }
@@ -1289,11 +1298,10 @@ void Window::set_title(std::string_view title) {
   title_ = title;
   {
     const Messenger self(this);
-    const std::scoped_lock lock(windows_lock());
-    const auto found = std::ranges::find(all_windows(), self);
-    if (found != all_windows().end()) {
-      window_titles()[static_cast<std::size_t>(found - all_windows().begin())] =
-          title_;
+    WindowRegistry& registry = window_registry();
+    const std::scoped_lock lock(registry.lock);
+    if (WindowRecord* own = registry.find(self)) {
+      own->title = title_;
     }
   }
   // the window's own copy from here on: \a title may be a view into the
@@ -1459,47 +1467,42 @@ WindowFeel Window::feel() const { return feel_; }
 
 bool Window::is_front() const {
   const Messenger self(this);
-  const std::scoped_lock lock(windows_lock());
-  const auto found = std::ranges::find(all_windows(), self);
-  if (found == all_windows().end()) {
+  WindowRegistry& registry = window_registry();
+  const std::scoped_lock lock(registry.lock);
+  const WindowRecord* own = registry.find(self);
+  if (own == nullptr || !own->shown) {
     return false;
   }
-  const WindowPlace& own =
-      window_places()[static_cast<std::size_t>(found - all_windows().begin())];
-  if (!own.shown) {
-    return false;
-  }
-  return std::ranges::none_of(window_places(),
-                              [&own](const WindowPlace& place) {
-                                return place.shown && place.front > own.front;
-                              });
+  return std::ranges::none_of(
+      registry.windows, [own](const WindowRecord& record) {
+        return record.shown && record.front > own->front;
+      });
 }
 
 std::expected<void, Error> Window::send_behind(const Messenger& window) {
   const Messenger self(this);
-  std::unique_lock lock(windows_lock());
-  const auto own = std::ranges::find(all_windows(), self);
-  if (own == all_windows().end()) {
+  WindowRegistry& registry = window_registry();
+  std::unique_lock lock(registry.lock);
+  WindowRecord* const own = registry.find(self);
+  if (own == nullptr) {
     return failure(ErrorCode::invalid_argument, "the window is not registered");
   }
-  const auto other = window.is_valid()
-                         ? std::ranges::find(all_windows(), window)
-                         : all_windows().end();
+  WindowRecord* const behind =
+      window.is_valid() ? registry.find(window) : nullptr;
   // NewGUI: a messenger that is no window is not_found, as for snapshot()
   // and record() (API consistency finding 55); itself is a wrong argument
-  if (window.is_valid() && other == all_windows().end()) {
+  if (window.is_valid() && behind == nullptr) {
     return failure(ErrorCode::not_found, "no window of the application");
   }
-  if (window.is_valid() && other == own) {
+  if (behind == own) {
     return failure(ErrorCode::invalid_argument, "the window itself");
   }
-  WindowPlace& place =
-      window_places()[static_cast<std::size_t>(own - all_windows().begin())];
-  WindowPlace* behind = other != all_windows().end()
-                            ? &window_places()[static_cast<std::size_t>(
-                                  other - all_windows().begin())]
-                            : nullptr;
-  // under the lock: the other window's platform window lives meanwhile
+  // Lifetime: called with the registry's lock held. The other window's
+  // destructor takes its record out under this lock before it destroys its
+  // platform window, so `behind->platform_window` lives during the call. The
+  // platform must not wait for another thread in it: it copies its state
+  // and works on the main thread afterwards (ADR-073); the main thread takes
+  // this lock when it makes a window.
   if (platform_window_ != nullptr) {
     const std::expected<void, Error> sent = platform_window_->send_behind(
         behind != nullptr ? behind->platform_window : nullptr);
@@ -1509,29 +1512,29 @@ std::expected<void, Error> Window::send_behind(const Messenger& window) {
   }
   // the order of the application's windows: right behind, or behind all
   if (behind == nullptr) {
-    std::uint64_t lowest = place.front;
-    for (const WindowPlace& each : window_places()) {
+    std::uint64_t lowest = own->front;
+    for (const WindowRecord& each : registry.windows) {
       lowest = std::min(lowest, each.front);
     }
-    for (WindowPlace& each : window_places()) {
-      if (&each != &place) {
+    for (WindowRecord& each : registry.windows) {
+      if (&each != own) {
         each.front++;
       }
     }
-    place.front = lowest;
-    next_front()++;
+    own->front = lowest;
+    registry.next_front++;
     lock.unlock();
     tell_floating_subsets();
     return {};
   }
   const std::uint64_t target = behind->front;
-  for (WindowPlace& each : window_places()) {
-    if (&each != &place && each.front >= target) {
+  for (WindowRecord& each : registry.windows) {
+    if (&each != own && each.front >= target) {
       each.front++;
     }
   }
-  place.front = target;
-  next_front()++;
+  own->front = target;
+  registry.next_front++;
   lock.unlock();
   tell_floating_subsets();
   return {};
@@ -1568,16 +1571,16 @@ std::expected<void, Error> Window::add_to_subset(const Messenger& window) {
                    "the window has no subset feel");
   }
   {
-    const std::scoped_lock lock(windows_lock());
-    const auto found = std::ranges::find(all_windows(), window);
-    if (found == all_windows().end()) {
+    WindowRegistry& registry = window_registry();
+    const std::scoped_lock lock(registry.lock);
+    const WindowRecord* const found = registry.find(window);
+    if (found == nullptr) {
       return failure(ErrorCode::not_found, "no window of the application");
     }
     if (window == Messenger(this)) {
       return failure(ErrorCode::invalid_argument, "the window itself");
     }
-    if (window_places()[static_cast<std::size_t>(found - all_windows().begin())]
-            .feel != WindowFeel::normal) {
+    if (found->feel != WindowFeel::normal) {
       return failure(ErrorCode::invalid_argument,
                      "the window has not the normal feel");
     }
@@ -1601,15 +1604,15 @@ std::expected<void, Error> Window::remove_from_subset(const Messenger& window) {
 
 bool Window::front_in_subset() const {
   // the application's front window of the normal feel is in the subset
-  const std::scoped_lock lock(windows_lock());
+  WindowRegistry& registry = window_registry();
+  const std::scoped_lock lock(registry.lock);
   std::uint64_t front = 0;
   Messenger front_window;
-  for (std::size_t i = 0; i < all_windows().size(); i++) {
-    const WindowPlace& place = window_places()[i];
-    if (place.shown && place.feel == WindowFeel::normal &&
-        place.front >= front) {
-      front = place.front;
-      front_window = all_windows()[i];
+  for (const WindowRecord& record : registry.windows) {
+    if (record.shown && record.feel == WindowFeel::normal &&
+        record.front >= front) {
+      front = record.front;
+      front_window = record.messenger;
     }
   }
   return front_window.is_valid() &&
@@ -1623,10 +1626,11 @@ void Window::tell_floating_subsets() const {
   }
   std::vector<Messenger> floating;
   {
-    const std::scoped_lock lock(windows_lock());
-    for (std::size_t i = 0; i < all_windows().size(); i++) {
-      if (window_places()[i].feel == WindowFeel::floating_subset) {
-        floating.push_back(all_windows()[i]);
+    WindowRegistry& registry = window_registry();
+    const std::scoped_lock lock(registry.lock);
+    for (const WindowRecord& record : registry.windows) {
+      if (record.feel == WindowFeel::floating_subset) {
+        floating.push_back(record.messenger);
       }
     }
   }
@@ -1644,13 +1648,14 @@ bool Window::is_floating() const {
 View* Window::last_mouse_moved_view() const { return mouse_view_; }
 
 void Window::update_modal() {
-  // registered while shown with the modal feel
-  const std::scoped_lock lock(windows_lock());
-  std::erase_if(modal_windows(), [this](const ModalWindow& modal) {
+  // registered while shown with a modal feel
+  WindowRegistry& registry = window_registry();
+  const std::scoped_lock lock(registry.lock);
+  std::erase_if(registry.modal, [this](const ModalWindow& modal) {
     return modal.window == this;
   });
   if (is_modal() && !is_hidden()) {
-    modal_windows().push_back({this, Messenger(this), feel_, subset_});
+    registry.modal.push_back({this, Messenger(this), feel_, subset_});
   }
 }
 
@@ -1659,8 +1664,9 @@ bool Window::blocked_by_modal(Messenger* modal) const {
   // modal ones too, are blocked. A modal_subset window only those of its
   // subset.
   const Messenger self(this);
-  const std::scoped_lock lock(windows_lock());
-  for (auto& modal_window : std::ranges::reverse_view(modal_windows())) {
+  WindowRegistry& registry = window_registry();
+  const std::scoped_lock lock(registry.lock);
+  for (auto& modal_window : std::ranges::reverse_view(registry.modal)) {
     if (modal_window.window == this) {
       return false;
     }
@@ -3088,20 +3094,17 @@ void Window::drag_track(Message* track) {
 
 void Window::publish_place(bool to_front) {
   const Messenger self(this);
-  const std::scoped_lock lock(windows_lock());
-  const auto found = std::ranges::find(all_windows(), self);
-  if (found == all_windows().end()) {
+  WindowRegistry& registry = window_registry();
+  const std::scoped_lock lock(registry.lock);
+  WindowRecord* const own = registry.find(self);
+  if (own == nullptr) {
     return;
   }
-  WindowPlace& place =
-      window_places()[static_cast<std::size_t>(found - all_windows().begin())];
-  place.frame = frame_;
-  // on the screen: neither hidden nor minimized nor away with the
-  // application
-  place.shown = !is_hidden() && !minimized_ && !hidden_by_feel_;
-  place.feel = feel_;
+  own->frame = frame_;
+  own->shown = !is_hidden() && !minimized_ && !hidden_by_feel_;
+  own->feel = feel_;
   if (to_front) {
-    place.front = next_front()++;
+    own->front = registry.next_front++;
   }
 }
 
@@ -3777,24 +3780,31 @@ void Window::accessible_action(Message* message) {
 }
 
 std::vector<Messenger> Window::windows() {
-  const std::scoped_lock lock(windows_lock());
-  return all_windows();
+  WindowRegistry& registry = window_registry();
+  const std::scoped_lock lock(registry.lock);
+  std::vector<Messenger> windows;
+  windows.reserve(registry.windows.size());
+  for (const WindowRecord& record : registry.windows) {
+    windows.push_back(record.messenger);
+  }
+  return windows;
 }
 
 std::vector<details::WindowEntry> details::window_entries() {
-  const std::scoped_lock lock(windows_lock());
+  WindowRegistry& registry = window_registry();
+  const std::scoped_lock lock(registry.lock);
   std::vector<details::WindowEntry> entries;
-  entries.reserve(all_windows().size());
-  for (std::size_t i = 0; i < all_windows().size(); i++) {
-    entries.push_back(
-        {all_windows()[i], window_titles()[i], window_serials()[i]});
+  entries.reserve(registry.windows.size());
+  for (const WindowRecord& record : registry.windows) {
+    entries.push_back({record.messenger, record.title, record.serial});
   }
   return entries;
 }
 
 std::uint64_t details::next_window_serial() {
-  const std::scoped_lock lock(windows_lock());
-  return window_serial_counter();
+  WindowRegistry& registry = window_registry();
+  const std::scoped_lock lock(registry.lock);
+  return registry.next_serial;
 }
 
 std::uint64_t details::WindowAccess::serial(const Window& window) {
@@ -3828,8 +3838,12 @@ bool details::WindowAccess::masks_input(const Window& window) {
 void details::post_to_windows(std::uint32_t what) {
   std::vector<Messenger> windows;
   {
-    const std::scoped_lock lock(windows_lock());
-    windows = all_windows();
+    WindowRegistry& registry = window_registry();
+    const std::scoped_lock lock(registry.lock);
+    windows.reserve(registry.windows.size());
+    for (const WindowRecord& record : registry.windows) {
+      windows.push_back(record.messenger);
+    }
   }
   for (const Messenger& window : windows) {
     (void)window.send_message(what);
