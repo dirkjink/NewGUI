@@ -5,8 +5,7 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/TextControl.cpp (commit
- * b1d497bb69), without archiving, scripting and icons. NewGUI (see
- * TextControl.h):
+ * b1d497bb69), without archiving and icons. NewGUI:
  * - Sizes are pixel counts; Haiku's inclusive rectangles become half-open
  *   ones with the same edges. The label item's width is one more than
  *   Haiku's.

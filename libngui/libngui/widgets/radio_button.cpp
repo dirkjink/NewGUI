@@ -5,8 +5,11 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/RadioButton.cpp (commit b1d497bb69).
- * NewGUI (see radio_button.hpp): asynchronous tracking only; vertically
- * centered in a layout; no icons, archiving, scripting, or GroupBox cases yet.
+ * NewGUI: asynchronous tracking only; vertically centered in a layout; no
+ * archiving; set_value() looks for the other radio buttons among the
+ * siblings only (Haiku's cases for a parent BBox are not ported). The icon is
+ * Control's (set_icon()), drawn beside the label and counted in the preferred
+ * size; scripting is Control's.
  * Sizes are pixel counts (Haiku's plus 1); the knob frame is Haiku's
  * inclusive one as a half-open rectangle, on the same pixels.
  *
@@ -143,7 +146,7 @@ void RadioButton::set_value(std::int32_t value) {
   }
 
   // turn off the other radio buttons among the siblings
-  // (NewGUI: the GroupBox cases come with GroupBox)
+  // (NewGUI: Haiku's cases for a parent BBox are not ported)
   View* parent = this->parent();
   View* child = nullptr;
 

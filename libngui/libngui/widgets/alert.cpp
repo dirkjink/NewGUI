@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/Alert.cpp (commit b1d497bb69),
- * without archiving, scripting and the sound (see Alert.h). The type icons
+ * without archiving, scripting and the sound. The type icons
  * are NewGUI's own SVG icons (IconUtils::get_system_icon()), drawn anew at
  * the window's scale. NewGUI: go() is static and asynchronous; the key filter
  * reads the first byte of "bytes" (Haiku: "byte"); B_MODAL_WINDOW is a bordered

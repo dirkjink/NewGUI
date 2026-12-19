@@ -5,8 +5,7 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/ScrollBar.cpp (commit b1d497bb69),
- * without archiving, scripting and B_VALUE_CHANGED. NewGUI (see
- * ScrollBar.h):
+ * without archiving, scripting and B_VALUE_CHANGED. NewGUI:
  * - The geometry (thumb frame, buttons, values for points) is Haiku's,
  *   computed with inclusive rectangles (compat::BRect) and converted for
  *   the look and the public interface, so the same pixels are hit.

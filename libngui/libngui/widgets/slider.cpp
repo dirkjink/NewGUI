@@ -5,8 +5,8 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/Slider.cpp (commit b1d497bb69),
- * without archiving, scripting, icons and the off-screen view (Haiku has it
- * switched off, USE_OFF_SCREEN_VIEW 0). NewGUI (see Slider.h):
+ * without archiving, icons and the off-screen view (Haiku has it switched
+ * off, USE_OFF_SCREEN_VIEW 0); scripting is Control's. NewGUI:
  * - The geometry is Haiku's: BarFrame(), ThumbFrame() and the positions
  *   are computed with inclusive rectangles (compat::BRect) and converted
  *   at the public interface (FromBRect / ToBRect), so the pixels are the

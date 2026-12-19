@@ -5,8 +5,7 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/TabView.cpp (commit b1d497bb69),
- * without archiving, scripting and BeOS compatibility. NewGUI (see
- * TabView.h):
+ * without archiving, scripting and BeOS compatibility. NewGUI:
  * - Ownership: the tab view owns its tabs; a tab owns its view while the
  *   view is not in the container view (Haiku: the tab owned it always).
  * - The geometry is Haiku's, computed with inclusive rectangles

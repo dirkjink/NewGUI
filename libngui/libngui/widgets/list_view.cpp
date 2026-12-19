@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/ListView.cpp (commit b1d497bb69),
- * without archiving, scripting and drag and drop. NewGUI (see ListView.h):
+ * without archiving. NewGUI:
  * - The list owns its items (std::unique_ptr).
  * - Items get the text color as a parameter (Haiku: SetHighColor()) and
  *   the text system (Haiku: the view's font).

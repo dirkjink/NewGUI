@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/MenuField.cpp (commit b1d497bb69),
- * without archiving and scripting. NewGUI (see MenuField.h):
+ * without archiving and scripting. NewGUI:
  * - Sizes are pixel counts; Haiku's inclusive rectangles become half-open
  *   ones with the same edges.
  * - The tracking runs on the window's thread (MenuTracker), which redraws

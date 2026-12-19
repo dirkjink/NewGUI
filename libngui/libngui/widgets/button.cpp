@@ -5,8 +5,9 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/Button.cpp (commit b1d497bb69).
- * NewGUI (see Button.h): the mouse is followed asynchronously; no pause
- * before invoking; no icons, archiving or scripting. Sizes are pixel
+ * NewGUI: the mouse is followed asynchronously; no pause before invoking;
+ * no archiving. The icon is Control's (set_icon()), drawn beside the label
+ * and counted in the preferred size; scripting is Control's. Sizes are pixel
  * counts: the preferred size and the minimum height of the frame
  * constructor are Haiku's plus 1. Measured with TextSystem::get_default() in
  * the view's font (View::set_font(); the plain role without one); the

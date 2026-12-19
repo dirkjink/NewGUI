@@ -5,10 +5,9 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/OutlineListView.cpp (commit
- * b1d497bb69), without archiving and scripting. NewGUI (see
- * OutlineListView.h):
+ * b1d497bb69), without archiving and scripting. NewGUI:
  * - The visible items are owned by the ListView, the hidden ones by
- *   fHidden; expanding and collapsing moves them between both.
+ *   hidden_; expanding and collapsing moves them between both.
  * - The first and last selected index are taken from the items
  *   (ListView::update_selection_range()) after expanding, collapsing,
  *   swapping and sorting.

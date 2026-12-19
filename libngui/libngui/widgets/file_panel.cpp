@@ -9,8 +9,7 @@
 // TFilePanel, commit b1d497bb69) over the system's file dialog
 // (Platform::show_file_dialog()). The messages are TFilePanel's: the choice,
 // then B_CANCEL with "old_what" and "source" as the panel closes
-// (TFilePanel::quit_requested(), after a choice when it hides when done).
-// See FilePanel.h for the differences.
+// (TFilePanel::QuitRequested(), after a choice when it hides when done).
 
 #include <libngui/widgets/file_panel.hpp>
 

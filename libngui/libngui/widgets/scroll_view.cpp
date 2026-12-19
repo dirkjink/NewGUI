@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/ScrollView.cpp (commit
- * b1d497bb69), without archiving and scripting. NewGUI (see ScrollView.h):
+ * b1d497bb69), without archiving and scripting. NewGUI:
  * - The geometry is Haiku's: computed with inclusive rectangles and
  *   Haiku's sizes (compat::BRect, pixels - 1) and converted where views
  *   are moved, resized or asked for their sizes (pixel counts).

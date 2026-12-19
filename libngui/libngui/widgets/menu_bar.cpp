@@ -5,8 +5,8 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/MenuBar.cpp (commit b1d497bb69),
- * without archiving and scripting; the tracking is MenuTracker (see
- * MenuBar.h); MenuTracker steals and restores the focus.
+ * without archiving and scripting; the tracking is MenuTracker, which also
+ * steals and restores the focus.
  *
  * Authors (Haiku):
  *      Marc Flerackers (mflerackers@androme.be)

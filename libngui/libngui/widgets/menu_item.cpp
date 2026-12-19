@@ -5,8 +5,7 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/MenuItem.cpp and SeparatorItem.cpp
- * (commit b1d497bb69), without archiving and BeOS compatibility. NewGUI
- * (see MenuItem.h):
+ * (commit b1d497bb69), without archiving and BeOS compatibility. NewGUI:
  * - bounds_ is Haiku's inclusive rectangle; frame() gives it half-open.
  * - Drawing goes to the DrawContext; the colors Haiku set as the menu's low
  *   and high color are low_color() and high_color().

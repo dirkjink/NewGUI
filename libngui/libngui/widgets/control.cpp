@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/Control.cpp (commit b1d497bb69).
- * Without archiving, scripting, icons and notices (see Control.h). The label
+ * Without archiving and the notices to watchers. The label
  * is a std::string, empty for none (Haiku: NULL); the message is owned by
  * the Invoker as std::unique_ptr.
  *

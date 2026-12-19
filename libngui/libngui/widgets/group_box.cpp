@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/Box.cpp (commit b1d497bb69),
- * without archiving and scripting. NewGUI (see Box.h):
+ * without archiving and scripting. NewGUI:
  * - Sizes and the layout data are pixel counts (Haiku's plus 1); the label
  *   box and the border are drawn on Haiku's pixels.
  * - The label view is added outside the layout (View::attach_child()), and

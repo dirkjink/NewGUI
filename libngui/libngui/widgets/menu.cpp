@@ -5,9 +5,9 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/Menu.cpp (commit b1d497bb69): the
- * items, their layout and drawing (W3a). Tracking, the menu window,
- * keyboard navigation, dynamic items and scripting come with MenuBar
- * (W3b). NewGUI (see Menu.h):
+ * items, their layout and drawing (W3a), dynamic items and the frame of a
+ * shown menu (W3b). Tracking and keyboard navigation are MenuTracker's;
+ * scripting is not ported. NewGUI:
  * - The menu owns its items; remove_item() gives them back.
  * - Item frames are Haiku's inclusive rectangles and the cached preferred
  *   size is Haiku's (pixels - 1); the public sizes are pixel counts.
@@ -15,8 +15,8 @@
  *   invalidated and drew in the next update).
  * - A submenu is shown in a popup of its menu bar's window (W3b: popups
  *   belong to the window, MenuFrame instead of BMenuWindow); while shown,
- *   the popup's frame owns it, afterwards its superitem again. No
- *   scrolling menus yet.
+ *   the popup's frame owns it, afterwards its superitem again. A menu
+ *   higher than the screen scrolls in its frame (MenuFrame's scrollers).
  * - The menu font is the plain font of TextSystem::get_default(); triggers
  *   are hidden by default, as with Haiku's default menu_info.
  * - Automatic triggers: Unicode case folding and spaces only for ASCII

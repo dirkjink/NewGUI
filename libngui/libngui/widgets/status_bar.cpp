@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/StatusBar.cpp (commit b1d497bb69),
- * without archiving and scripting. NewGUI (see status_bar.hpp):
+ * without archiving and scripting. NewGUI:
  * - The geometry is Haiku's, computed with inclusive rectangles
  *   (compat::BRect); sizes are pixel counts, Haiku's plus 1.
  * - The bar color follows the palette until set_bar_color(); the background
