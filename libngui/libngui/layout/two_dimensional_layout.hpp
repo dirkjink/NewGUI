@@ -15,6 +15,7 @@
 #include <libngui/layout/abstract_layout.hpp>
 #include <libngui/layout/layout_utils.hpp>
 
+#include <cstdint>
 #include <memory>
 
 namespace ngui::layout {

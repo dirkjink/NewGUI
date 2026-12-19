@@ -32,6 +32,7 @@
 #include <cstdint>
 #include <memory>
 #include <string_view>
+#include <utility>
 
 namespace ngui::layout::details {
 

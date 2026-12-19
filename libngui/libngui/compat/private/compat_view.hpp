@@ -37,6 +37,7 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/text/font.hpp>
 
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <vector>

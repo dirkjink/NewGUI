@@ -18,6 +18,8 @@
 #include <libngui/compat/private/point.hpp>
 #include <libngui/compat/private/size.hpp>
 
+#include <cstdint>
+
 #include <math.h>
 
 namespace ngui::compat {

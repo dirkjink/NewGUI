@@ -15,6 +15,7 @@
 #include <libngui/layout/abstract_layout.hpp>
 #include <libngui/layout/private/layouter.hpp>
 
+#include <cstdint>
 #include <memory>
 #include <unordered_map>
 #include <vector>

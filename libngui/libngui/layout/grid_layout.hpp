@@ -12,6 +12,7 @@
 #include <libngui/export.hpp>
 #include <libngui/layout/two_dimensional_layout.hpp>
 
+#include <cstdint>
 #include <memory>
 #include <utility>
 #include <vector>

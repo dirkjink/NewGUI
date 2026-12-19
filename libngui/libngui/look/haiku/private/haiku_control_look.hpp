@@ -27,6 +27,8 @@
 #include <libngui/compat/private/rect.hpp>
 #include <libngui/text/text_system.hpp>
 
+#include <cstdint>
+
 namespace ngui::compat {
 
 class HaikuControlLook : public ControlLook {

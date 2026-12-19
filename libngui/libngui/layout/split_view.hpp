@@ -16,6 +16,7 @@
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/view.hpp>
 
+#include <cstdint>
 #include <memory>
 #include <string_view>
 

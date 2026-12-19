@@ -15,6 +15,7 @@
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 
+#include <cstdint>
 #include <string>
 
 namespace ngui {

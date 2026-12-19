@@ -12,6 +12,8 @@
 #include <libngui/export.hpp>
 #include <libngui/layout/abstract_layout.hpp>
 
+#include <cstdint>
+
 namespace ngui::layout {
 
 /// Shows one of its items at a time, in the whole layout area (Haiku's
