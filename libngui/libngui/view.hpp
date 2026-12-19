@@ -807,7 +807,9 @@ class LIBNGUI_EXPORT View : public Handler {
   /// Whether what is typed into it, or into a view in it, is kept out of
   /// recordings (rule T5): its characters are recorded as bullets "\u2022" (and
   /// replayed so), its keys without their codes. For a credit card number, say;
-  /// text views that hide typing (passwords) are private anyway.
+  /// text views that hide typing (passwords) are private anyway. Keys it only
+  /// hears (EventMask::keyboard) while another view has the focus are kept
+  /// out as well.
   /// \param is_private true to keep its typing out of recordings, false to
   /// record it normally again.
   void set_input_private(bool is_private);

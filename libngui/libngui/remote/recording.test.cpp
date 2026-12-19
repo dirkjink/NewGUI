@@ -12,6 +12,7 @@
 #include <libngui/application.hpp>
 #include <libngui/clock.hpp>
 #include <libngui/error.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
@@ -21,6 +22,7 @@
 #include <libngui/remote/private/recorder.hpp>
 #include <libngui/test/driver.hpp>
 #include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
 #include <libngui/widgets/check_box.hpp>
 #include <libngui/widgets/menu.hpp>
 #include <libngui/widgets/menu_bar.hpp>
@@ -101,6 +103,23 @@ class LoginWindow : public Window {
     add_child(std::make_unique<widgets::MenuField>(
         gfx::Rect{10, 130, 210, 154}, "size", "Size:", std::move(sizes), true));
   }
+};
+
+// A view marked private that hears every key of its window
+// (EventMask::keyboard) and keeps what it heard.
+class PrivateListener : public View {
+ public:
+  PrivateListener() : View(gfx::Rect{10, 160, 290, 180}, "listener") {
+    set_input_private(true);
+    set_event_mask(EventMask::keyboard);
+  }
+
+  void key_down(std::string_view bytes) override { heard_ += bytes; }
+
+  [[nodiscard]] std::string heard() const { return heard_; }
+
+ private:
+  std::string heard_;
 };
 
 Messenger open_login() {
@@ -839,6 +858,63 @@ TEST(RecordingTest, TypingWithControlOrOptionIsMaskedToo) {
   const std::string bullet = "\xE2\x80\xA2";
   EXPECT_EQ(keys_down,
             (std::vector<std::string>{bullet, bullet, bullet, "x", "\x08"}));
+}
+
+TEST(RecordingTest, TypingThatAPrivateViewHearsIsMaskedToo) {
+  // What is tested: An application with the login form and, in its window,
+  // a view marked private that hears every key (EventMask::keyboard)
+  // records while the driver types "ab" into the name field, which is not
+  // private.
+  // Success criteria: The private view heard "ab"; both keys are recorded
+  // as masked, their characters as bullets.
+  // Why it matters: Masking went by the focus view alone, while the window
+  // hands every key to the views that listen as well: what a private view
+  // takes for typed text was in the recording in plain text (rule T5).
+  //
+  // Given
+  const TestEnvironment environment;
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  Application app("application/x-vnd.ngui-recording-test");
+  Driver driver(app);
+  ASSERT_TRUE(driver.init_check().has_value());
+  const std::filesystem::path file = temporary_file("ngui-recording-listener");
+  auto owned = std::make_unique<LoginWindow>();
+  owned->add_child(std::make_unique<PrivateListener>());
+  owned->show();
+  const Messenger login = *Looper::run(std::move(owned));
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const WindowRef window = driver.window("Login");
+
+  // When
+  ASSERT_TRUE(app.start_recording(file).has_value());
+  ASSERT_TRUE(driver.type(window.find("name"), "ab").has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const std::string heard =
+      window.find("listener")
+          .with<PrivateListener>(
+              [](PrivateListener& listener) { return listener.heard(); })
+          .value_or("");
+  const auto stopped = app.stop_recording();
+  const auto loaded = remote::Recording::load(file);
+  std::error_code ignored;
+  std::filesystem::remove(file, ignored);
+  close(login);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_TRUE(stopped.has_value());
+  EXPECT_EQ(heard, "ab");
+  ASSERT_TRUE(loaded.has_value()) << loaded.error().message;
+  std::vector<std::string> keys_down;
+  for (const remote::RecordedEvent& event : loaded->events) {
+    if (event.message.what == msg_key_down) {
+      EXPECT_TRUE(event.masked);
+      keys_down.emplace_back(event.message.get_string("bytes", ""));
+    }
+  }
+  const std::string bullet = "\xE2\x80\xA2";
+  EXPECT_EQ(keys_down, (std::vector<std::string>{bullet, bullet}));
 }
 
 TEST(RecordingTest, OtherFramesAndEventsAreToldApart) {

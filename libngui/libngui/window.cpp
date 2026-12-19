@@ -3931,9 +3931,13 @@ std::int32_t details::WindowAccess::popup_index(const Window& window,
   return -1;
 }
 
-bool details::WindowAccess::masks_input(const Window& window) {
-  for (const View* view = window.current_focus(); view != nullptr;
-       view = view->parent()) {
+namespace {
+
+// Whether what \a receiver hears of the keyboard is kept out of recordings:
+// it, or a view it is in, is View::is_input_private(), or a text view that
+// hides typing.
+bool keeps_typing_private(const View* receiver) {
+  for (const View* view = receiver; view != nullptr; view = view->parent()) {
     if (view->is_input_private()) {
       return true;
     }
@@ -3943,6 +3947,17 @@ bool details::WindowAccess::masks_input(const Window& window) {
     }
   }
   return false;
+}
+
+}  // namespace
+
+bool details::WindowAccess::masks_input(const Window& window) {
+  // Every view that hears a key counts (key_to_views()), not the focus
+  // alone: a private view gets the same characters through
+  // set_event_mask() or set_mouse_event_mask() with EventMask::keyboard.
+  return keeps_typing_private(window.current_focus()) ||
+         keeps_typing_private(window.key_capture_) ||
+         std::ranges::any_of(window.key_listeners_, keeps_typing_private);
 }
 
 void details::post_to_windows(std::uint32_t what) {
