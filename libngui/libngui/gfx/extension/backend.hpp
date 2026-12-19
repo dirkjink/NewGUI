@@ -158,8 +158,14 @@ struct NativeWindow;
 /// TextSystem::get_default() before its first frame, and those the text system
 /// loads later (a fallback) before the frame that uses them.
 ///
-/// Threads: create_image(), release_image() and add_font() are thread-safe;
-/// everything else runs on the render thread.
+/// Threads (\ref threads): a backend has one render thread, the thread that
+/// draws with it. For the backend of a Window that is the window's thread; for
+/// a backend the platform draws GPU surfaces with, the main thread. Every
+/// member of the backend and of its surfaces is called on the render thread
+/// only, unless its own documentation says thread-safe. A thread-safe member
+/// is called from any thread, also while the render thread is in a frame, so
+/// an implementation has to lock for it. The statement at the member is the
+/// one that holds; this block lists no members.
 class LIBNGUI_EXPORT Backend {
  public:
   Backend() = default;
