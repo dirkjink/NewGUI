@@ -224,12 +224,12 @@ class LIBNGUI_EXPORT Layout : public LayoutItem {
   /// \param shown Whether the layouts it is nested in are now all shown.
   void ancestor_visibility_changed(bool shown) override;
 
-  // To be called by sub-classes in set_visible().
-  /// Tells the items of a nested layout.
+  /// Tells the items of a nested layout. For subclasses to call in their
+  /// set_visible().
   /// \param show Whether the layout is now shown.
   void visibility_changed(bool show);
-  // To be called when layout data is known to be good
-  /// The sizes are computed.
+  /// The sizes are computed. For subclasses to call when their layout data is
+  /// known to be good.
   void reset_layout_invalidation();
 
  private:

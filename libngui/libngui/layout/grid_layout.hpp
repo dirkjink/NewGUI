@@ -241,8 +241,8 @@ class LIBNGUI_EXPORT GridLayout : public TwoDimensionalLayout {
                        bool resize);
   static float weight_of(const std::vector<Info>& infos, std::int32_t index);
 
-  std::vector<std::vector<LayoutItem*>> grid_;
   // [column][row]: the item covering the cell
+  std::vector<std::vector<LayoutItem*>> grid_;
   std::int32_t column_count_ = 0;
   std::int32_t row_count_ = 0;
   std::vector<Info> row_infos_;

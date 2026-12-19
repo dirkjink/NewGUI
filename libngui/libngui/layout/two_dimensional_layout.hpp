@@ -57,8 +57,9 @@ class LIBNGUI_EXPORT TwoDimensionalLayout : public AbstractLayout {
   /// \return The insets, in logical pixels.
   [[nodiscard]] gfx::Insets insets() const;
 
-  /// Lays out its columns (Horizontal) or rows (Vertical) together with
-  /// \a other's, so that they line up, also across views.
+  /// Lays out its columns (Orientation::horizontal) or rows
+  /// (Orientation::vertical) together with \a other's, so that they line up,
+  /// also across views.
   /// \param other The layout to line up with, not owned; nullptr or this layout
   /// itself does nothing.
   /// \param orientation Orientation::horizontal to line up the columns,

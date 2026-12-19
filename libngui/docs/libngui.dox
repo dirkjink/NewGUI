@@ -186,9 +186,11 @@
 ///
 /// Each add…() returns the builder again; add_group(), add_grid(),
 /// add_split() and add_cards() return a builder for the new layout or split
-/// view, whose end() returns to the builder it came from. An add that
-/// fails, into a grid cell that is taken for example, adds nothing; the
-/// builder for it has no layout (builder::Base).
+/// view, whose end() returns to the builder it came from. That builder
+/// object has to be alive then, which it is in one expression; a nested
+/// builder kept in a variable needs the one it came from in a variable too
+/// (builder::Base). An add that fails, into a grid cell that is taken for
+/// example, adds nothing; the builder for it has no layout (builder::Base).
 ///
 /// NewGUI: views, items and layouts are added as std::unique_ptr and owned
 /// by the layouts and views they are added to. A builder starts at a

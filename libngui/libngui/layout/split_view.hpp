@@ -42,13 +42,12 @@ namespace ngui::layout {
 /// they are used. Sizes are pixel counts.
 class LIBNGUI_EXPORT SplitView : public View {
  public:
-  /// A row (Horizontal) or a column (Vertical) for a layout.
+  /// A row (Orientation::horizontal) or a column (Orientation::vertical) for a
+  /// layout.
   /// \param orientation Orientation::horizontal for a row,
-  /// Orientation::vertical
-  /// for a column.
+  /// Orientation::vertical for a column.
   /// \param spacing The space on both sides of a splitter, in logical pixels or
-  /// a
-  /// spacing constant; the look's default spacing by default.
+  /// a spacing constant; the look's default spacing by default.
   explicit SplitView(
       layout::Orientation orientation = layout::Orientation::horizontal,
       float spacing = use_default_spacing);

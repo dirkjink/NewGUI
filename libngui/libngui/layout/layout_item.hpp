@@ -178,8 +178,8 @@ class LIBNGUI_EXPORT LayoutItem {
 
   Layout* layout_ = nullptr;
   void* layout_data_ = nullptr;
-  std::unique_ptr<View> removed_view_;
   // its view, taken out of the target on removal
+  std::unique_ptr<View> removed_view_;
 };
 
 }  // namespace ngui::layout
