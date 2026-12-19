@@ -17,10 +17,10 @@ if(APPLE)
     enable_language(OBJCXX)
 endif()
 
+# C++23 comes with ngui::ngui, the other compiler settings from the presets
+# (ADR-097).
 if(PROJECT_IS_TOP_LEVEL)
     include(CTest)
-    list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../cmake")
-    include(NguiCompilerOptions)
 endif()
 # In-tree the aliases already exist; standalone they come from the package.
 if(NOT TARGET ngui::ngui)
@@ -29,15 +29,25 @@ endif()
 find_package(GTest CONFIG REQUIRED)
 include(GoogleTest)
 
-# The package's directories, the same in-tree and standalone.
-get_filename_component(libngui_root "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
+# libngui's data (its bundled fonts, Haiku's icons): in-tree in the package
+# whose project() is libngui; the tests built on their own against an
+# installation are told where it is, -DLIBNGUI_DATA_DIR=<libngui>/data.
+if(DEFINED libngui_SOURCE_DIR)
+    set(LIBNGUI_DATA_DIR "${libngui_SOURCE_DIR}/data")
+endif()
+set(LIBNGUI_DATA_DIR "${LIBNGUI_DATA_DIR}" CACHE PATH "libngui's data directory (libngui/data)")
+if(NOT IS_DIRECTORY "${LIBNGUI_DATA_DIR}/fonts")
+    message(FATAL_ERROR "LIBNGUI_DATA_DIR (\"${LIBNGUI_DATA_DIR}\") is not libngui's data directory: configure with -DLIBNGUI_DATA_DIR=<libngui>/data")
+endif()
 
 # Snapshots (specification 20.5): the references are checked in under
 # snapshots/, failed comparisons leave their HTML reports in
-# <build>/snapshot-report (a CI artifact).
+# LIBNGUI_SNAPSHOT_REPORT_DIR (a CI artifact), as for the unit tests.
+set(LIBNGUI_SNAPSHOT_REPORT_DIR "${PROJECT_BINARY_DIR}/snapshot-report" CACHE PATH
+    "Where failed snapshot comparisons leave their HTML reports")
 set(snapshotArguments
     "--snapshot-dir=${CMAKE_CURRENT_SOURCE_DIR}/snapshots"
-    "--snapshot-report-dir=${CMAKE_BINARY_DIR}/snapshot-report")
+    "--snapshot-report-dir=${LIBNGUI_SNAPSHOT_REPORT_DIR}")
 # A test that hangs fails after five minutes instead of holding the CI job
 # until its time limit.
 set(testTimeout 300)
@@ -58,7 +68,6 @@ foreach(variant IN ITEMS "0;test_look_plugin" "1;test_look_plugin_old"
     list(GET variant 0 number)
     list(GET variant 1 name)
     add_library(${name} MODULE plugin/test_look_plugin.cpp)
-    ngui_configure_target(${name})
     target_compile_definitions(${name} PRIVATE LIBNGUI_TEST_PLUGIN_VARIANT=${number})
     target_include_directories(${name} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     target_link_libraries(${name} PRIVATE ngui::ngui)
@@ -88,12 +97,11 @@ function(libngui_tests_add group)
     target_compile_definitions(${target}
         PRIVATE
             LIBNGUI_TEST_FONTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data/fonts"
-            LIBNGUI_BUNDLED_FONTS_DIR="${libngui_root}/data/fonts"
-            LIBNGUI_HAIKU_ICONS_DIR="${libngui_root}/data/icons/haiku/svg"
+            LIBNGUI_BUNDLED_FONTS_DIR="${LIBNGUI_DATA_DIR}/fonts"
+            LIBNGUI_HAIKU_ICONS_DIR="${LIBNGUI_DATA_DIR}/icons/haiku/svg"
             LIBNGUI_TEST_LOOK_PLUGIN_DIR="${lookPluginDir}"
             LIBNGUI_TEST_LOOK_PLUGIN_SUFFIX="${CMAKE_SHARED_MODULE_SUFFIX}")
     add_dependencies(${target} ${lookPlugins})
-    ngui_configure_target(${target})
     foreach(source IN LISTS arg_SOURCES)
         if(source MATCHES "\\.mm$")
             set_source_files_properties(${source} PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
@@ -196,7 +204,8 @@ if(TARGET ngui::skia)
     # A stand-in for libcups, loaded by the print service in its place.
     if(TARGET ngui::text AND NOT WIN32)
         add_library(ngui_fake_cups MODULE print/fake_cups.cpp)
-        ngui_configure_target(ngui_fake_cups)
+        # links no part of NewGUI, so C++23 is its own
+        target_compile_features(ngui_fake_cups PRIVATE cxx_std_23)
         add_dependencies(libngui-tests.skia ngui_fake_cups)
         target_compile_definitions(libngui-tests.skia
             PRIVATE LIBNGUI_TEST_FAKE_CUPS="$<TARGET_FILE:ngui_fake_cups>")
@@ -288,12 +297,13 @@ endif()
 if(TARGET libngui_sdl3)
     add_executable(ngui_sdl3_probe EXCLUDE_FROM_ALL sdl3_hidden/calls_sdl.cpp)
     target_link_libraries(ngui_sdl3_probe PRIVATE ngui::sdl3)
-    ngui_configure_target(ngui_sdl3_probe)
     libngui_tests_add(sdl3_hidden SOURCES sdl3_hidden/sdl_hidden_test.cpp
         LIBRARIES ngui::sdl3
         ENVIRONMENT "SDL_VIDEODRIVER=offscreen")
     target_compile_definitions(libngui-tests.sdl3_hidden
         PRIVATE
             "LIBNGUI_TEST_CMAKE=\"${CMAKE_COMMAND}\""
-            "LIBNGUI_TEST_BUILD_DIR=\"${CMAKE_BINARY_DIR}\"")
+            # cmake --build starts at the root of the build tree, also
+            # when the tests are a subdirectory of a workspace's build
+            "LIBNGUI_TEST_BUILD_DIR=\"${CMAKE_BINARY_DIR}\"")  # LAY-6: build tree root
 endif()

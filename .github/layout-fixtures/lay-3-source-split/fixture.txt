@@ -1,0 +1,3 @@
+base: valid-flat
+expect: LAY-3
+Sources split into src/ instead of beside the headers in libcore/.

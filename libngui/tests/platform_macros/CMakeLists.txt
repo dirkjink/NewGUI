@@ -31,7 +31,8 @@ if(headerRoot)
     get_target_property(headerRoot ngui::ngui HEADER_DIRS)
     list(GET headerRoot 0 headerRoot)
 else()
-    set(headerRoot "${libngui_root}")
+    # in-tree: the package whose project() is libngui
+    set(headerRoot "${libngui_SOURCE_DIR}")
 endif()
 file(GLOB_RECURSE publicHeaders RELATIVE "${headerRoot}" CONFIGURE_DEPENDS
     "${headerRoot}/libngui/*.hpp")
@@ -72,6 +73,3 @@ foreach(target IN ITEMS skia blend2d text svg)
     endif()
 endforeach()
 target_include_directories(ngui_platform_macro_check PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/stand-in")
-# The headers of the optional libraries come with them; standalone, only
-# those of the installed ones are there.
-ngui_configure_target(ngui_platform_macro_check)

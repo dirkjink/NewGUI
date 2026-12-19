@@ -18,10 +18,6 @@ project(ngui_demo VERSION 0.1.0 LANGUAGES CXX)
 if(NOT TARGET ngui::ngui)
     find_package(libngui 0.1 CONFIG REQUIRED)
 endif()
-if(NOT COMMAND ngui_configure_target)
-    list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../libngui/cmake")
-    include(NguiCompilerOptions)
-endif()
 foreach(library IN ITEMS skia sdl3 svg text)
     if(NOT TARGET ngui::${library})
         message(FATAL_ERROR "ngui_demo needs ngui::${library}: build libngui with "
@@ -37,8 +33,13 @@ target_link_libraries(ngui_demo
         ngui::skia
         ngui::svg
         ngui::text)
-ngui_configure_target(ngui_demo)
-ngui_strip_in_release(ngui_demo)
+# Stripped in Release (ADR-121): GCC and Clang on ELF drop the symbol table,
+# Apple's linker the debug information and local symbols (its -s is
+# obsolete); MSVC writes no symbol table into an .exe. C++23 comes with
+# ngui::ngui, the other compiler settings from the presets (ADR-097).
+target_link_options(ngui_demo PRIVATE
+    "$<$<AND:$<CONFIG:Release>,$<PLATFORM_ID:Darwin>>:LINKER:-S,-x>"
+    "$<$<AND:$<CONFIG:Release>,$<NOT:$<OR:$<PLATFORM_ID:Darwin>,$<CXX_COMPILER_ID:MSVC>>>>:-s>")
 # Blend2D as a second backend to choose with NGUI_BACKEND=blend2d.
 if(TARGET ngui::blend2d)
     target_link_libraries(ngui_demo PRIVATE ngui::blend2d)
@@ -54,15 +55,20 @@ add_custom_command(TARGET ngui_demo POST_BUILD
     VERBATIM)
 # Haiku's icons beside it, where it points IconUtils::set_system_icon_directory()
 # (icons/haiku): those NewGUI does not build in, for its pages of icons and
-# files. libngui does not install them, so they come from its sources, as
-# NguiCompilerOptions above does.
-set(NGUI_DEMO_ICON_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../libngui/data/icons/haiku/svg"
-    CACHE PATH "The SVG icons the demo copies beside it (libngui/data/icons/haiku/svg)")
-add_custom_command(TARGET ngui_demo POST_BUILD
-    COMMAND "${CMAKE_COMMAND}" -E copy_directory
-        "${NGUI_DEMO_ICON_DIR}"
-        "$<TARGET_FILE_DIR:ngui_demo>/icons/haiku"
-    VERBATIM)
+# files. libngui does not install them, and the demo reaches nothing outside
+# its directory (LAY-6 of the template): the presets name them, built on
+# its own the demo is told, -DNGUI_DEMO_ICON_DIR=<libngui>/data/icons/haiku/svg.
+# Without them the pages show the icons NewGUI builds in.
+set(NGUI_DEMO_ICON_DIR "" CACHE PATH "The SVG icons the demo copies beside it (libngui/data/icons/haiku/svg)")
+if(IS_DIRECTORY "${NGUI_DEMO_ICON_DIR}")
+    add_custom_command(TARGET ngui_demo POST_BUILD
+        COMMAND "${CMAKE_COMMAND}" -E copy_directory
+            "${NGUI_DEMO_ICON_DIR}"
+            "$<TARGET_FILE_DIR:ngui_demo>/icons/haiku"
+        VERBATIM)
+else()
+    message(STATUS "ngui_demo: NGUI_DEMO_ICON_DIR names no directory, so Haiku's icons are not copied beside the demo")
+endif()
 # Not installed: it reads its translations and icons from beside the
 # executable, which a bin/ directory shared with other programs does not
 # offer.

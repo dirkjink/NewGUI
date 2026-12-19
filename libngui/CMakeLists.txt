@@ -26,9 +26,9 @@ endif()
 
 # The vcpkg features follow from the CMake options (API consistency finding
 # 75); when libngui is built on its own, its project() is the first, where
-# the toolchain reads them.
+# the toolchain reads them: no project() has run yet.
 include(${CMAKE_CURRENT_LIST_DIR}/cmake/NguiVcpkgFeatures.cmake)
-if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+if(NOT DEFINED PROJECT_NAME)
     ngui_vcpkg_features_from_options()
 endif()
 
@@ -1010,12 +1010,15 @@ endif()
 
 # Snapshots (specification 20.5): the references are checked in under
 # tests/snapshots/, failed comparisons leave their HTML reports in
-# <build>/snapshot-report (a CI artifact). As arguments to the tests rather
-# than in the environment: gtest_discover_tests keeps only the first variable
-# of a list. NGUI_UPDATE_SNAPSHOTS=1 passes through.
+# LIBNGUI_SNAPSHOT_REPORT_DIR (a CI artifact; the presets put it at the root
+# of the build tree, build/<preset>/snapshot-report). As arguments to the
+# tests rather than in the environment: gtest_discover_tests keeps only the
+# first variable of a list. NGUI_UPDATE_SNAPSHOTS=1 passes through.
+set(LIBNGUI_SNAPSHOT_REPORT_DIR "${PROJECT_BINARY_DIR}/snapshot-report" CACHE PATH
+    "Where failed snapshot comparisons leave their HTML reports")
 set(libngui_snapshot_arguments
     "--snapshot-dir=${PROJECT_SOURCE_DIR}/tests/snapshots"
-    "--snapshot-report-dir=${CMAKE_BINARY_DIR}/snapshot-report")
+    "--snapshot-report-dir=${LIBNGUI_SNAPSHOT_REPORT_DIR}")
 # A test that hangs fails after five minutes instead of holding the CI job
 # until its time limit.
 set(libngui_test_timeout 300)

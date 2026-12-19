@@ -1,0 +1,3 @@
+base: valid-nested
+expect: PRE-2
+A package with presets of its own.

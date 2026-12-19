@@ -1,0 +1,5 @@
+base: valid-nested
+expect: LAY-7
+A symbolic link in workspaces/: git lists it as one entry, so it would
+pass for nothing at all.
+symlink: workspaces/link -> ../libcore

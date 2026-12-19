@@ -20,10 +20,6 @@ project(ngui_bench VERSION 0.1.0 LANGUAGES CXX)
 if(NOT TARGET ngui::ngui)
     find_package(libngui 0.1 CONFIG REQUIRED)
 endif()
-if(NOT COMMAND ngui_configure_target)
-    list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../libngui/cmake")
-    include(NguiCompilerOptions)
-endif()
 foreach(library IN ITEMS skia text testkit)
     if(NOT TARGET ngui::${library})
         message(FATAL_ERROR "ngui_bench needs ngui::${library}: build libngui with "
@@ -51,6 +47,11 @@ if(TARGET ngui::blend2d)
     target_link_libraries(ngui_bench PRIVATE ngui::blend2d)
     target_compile_definitions(ngui_bench PRIVATE NGUI_BENCH_WITH_BLEND2D=1)
 endif()
-ngui_configure_target(ngui_bench)
-ngui_strip_in_release(ngui_bench)
+# Stripped in Release (ADR-121): GCC and Clang on ELF drop the symbol table,
+# Apple's linker the debug information and local symbols (its -s is
+# obsolete); MSVC writes no symbol table into an .exe. C++23 comes with
+# ngui::ngui, the other compiler settings from the presets (ADR-097).
+target_link_options(ngui_bench PRIVATE
+    "$<$<AND:$<CONFIG:Release>,$<PLATFORM_ID:Darwin>>:LINKER:-S,-x>"
+    "$<$<AND:$<CONFIG:Release>,$<NOT:$<OR:$<PLATFORM_ID:Darwin>,$<CXX_COMPILER_ID:MSVC>>>>:-s>")
 # Not installed: a measuring tool for NewGUI's own development.

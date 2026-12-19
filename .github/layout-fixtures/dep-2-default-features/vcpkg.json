@@ -1,0 +1,29 @@
+{
+  "name": "fixture",
+  "version-semver": "0.1.0",
+  "dependencies": [
+    "fmt",
+    {
+      "name": "curl",
+      "default-features": false,
+      "features": [
+        "ssl",
+        "http2"
+      ]
+    }
+  ],
+  "features": {
+    "tests": {
+      "description": "Test-only dependencies",
+      "dependencies": [
+        "catch2"
+      ]
+    }
+  },
+  "overrides": [
+    {
+      "name": "fmt",
+      "version": "12.2.1"
+    }
+  ]
+}

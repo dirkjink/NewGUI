@@ -1,0 +1,4 @@
+base: valid-flat
+expect: LAY-6
+The comment "# LAY-6: build tree root" lets CMAKE_BINARY_DIR pass, not
+CMAKE_SOURCE_DIR on the same line.

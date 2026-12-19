@@ -51,7 +51,8 @@ jobs:
       - name: List the fuzz targets
         id: list
         run: |
-          targets=$(git ls-files '*.fuzz.cpp' | python3 -c '
+          # not the layout checker's fixtures, which no build compiles
+          targets=$(git ls-files '*.fuzz.cpp' ':(exclude).github/layout-fixtures/**' | python3 -c '
           import json, sys
           out = []
           for line in sys.stdin.read().split():

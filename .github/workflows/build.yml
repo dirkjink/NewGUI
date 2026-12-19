@@ -382,7 +382,8 @@ jobs:
 
       - name: Test libngui against the installation
         run: |
-          cmake -S libngui/tests -B build/libngui-tests -G Ninja $VCPKG_ARGS -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix"
+          cmake -S libngui/tests -B build/libngui-tests -G Ninja $VCPKG_ARGS -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix" \
+            -DLIBNGUI_DATA_DIR="$PWD/libngui/data"
           cmake --build build/libngui-tests
           ctest --test-dir build/libngui-tests --output-on-failure --no-tests=error
 
@@ -448,10 +449,13 @@ jobs:
       # list what they registered.
       - name: Build the demo and the benchmarks against the installation
         run: |
+          # Haiku's icons, which libngui does not install, from its sources
           for program in ngui_demo ngui_bench; do
-            cmake -S $program -B build/$program -G Ninja $VCPKG_ARGS -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix"
+            cmake -S $program -B build/$program -G Ninja $VCPKG_ARGS -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix" \
+              -DNGUI_DEMO_ICON_DIR="$PWD/libngui/data/icons/haiku/svg"
             cmake --build build/$program
           done
+          test -n "$(ls -A build/ngui_demo/icons/haiku)"
           status=0
           NGUI_PLATFORM=headless timeout 5 build/ngui_demo/ngui-demo || status=$?
           test "$status" -eq 124
@@ -479,7 +483,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -514,11 +518,26 @@ jobs:
               && cmake --build "$dir/build")
           done
           # The core library (with its embedded icons), the text library
-          # (embedded fonts), the icon renderer and the tools.
-          for file in libngui/libngui.a libngui/libngui_text.a libngui/libngui_svg.a \
-              ngui_hey/ngui-hey ngui_replay/ngui-replay; do
+          # (embedded fonts) and the icon renderer: their own prefix maps
+          # hold them.
+          for file in libngui/libngui.a libngui/libngui_text.a libngui/libngui_svg.a; do
             sha256sum "$RUNNER_TEMP"/a/build/$file \
               "$RUNNER_TEMP"/b/other/place/build/$file | tee hashes.txt
+            test "$(cut -d' ' -f1 hashes.txt | sort -u | wc -l)" -eq 1
+          done
+
+      # The tools take their prefix map from the presets, as every package
+      # but libngui (ADR-097): built with the preset ci, below each copy.
+      - name: Build the tools twice with the preset and compare
+        run: |
+          for dir in "$RUNNER_TEMP/a" "$RUNNER_TEMP/b/other/place"; do
+            (cd "$dir/src" \
+              && cmake --preset ci -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=OFF \
+              && cmake --build build/ci --target ngui_hey ngui_replay)
+          done
+          for file in ngui_hey/ngui-hey ngui_replay/ngui-replay; do
+            sha256sum "$RUNNER_TEMP"/a/src/build/ci/$file \
+              "$RUNNER_TEMP"/b/other/place/src/build/ci/$file | tee hashes.txt
             test "$(cut -d' ' -f1 hashes.txt | sort -u | wc -l)" -eq 1
           done
 
@@ -779,6 +798,29 @@ jobs:
           done
           exit $status
 
+  # The layout rules of the cmake-canonical template on the repository, then
+  # on the template's fixture trees: each valid tree must pass, each
+  # violation must fail with exactly the rule it is named after (ADR-144).
+  # Reads the sources only, so it runs for every change, like the
+  # formatting check.
+  layout:
+    name: Layout
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the layout
+        run: |
+          cmake --version
+          cmake -P .github/scripts/check-layout.cmake
+
+      - name: Check the checker on its fixtures
+        run: cmake -P .github/scripts/check-layout-fixtures.cmake
+
   # Published advisories in the dependencies that ship (CONVENTION.md, section N5.2).
   # Deliberately not part of the required check "Build": a newly published
   # advisory must be visible at once, but it must not block unrelated pull
@@ -879,7 +921,8 @@ jobs:
   # succeeded (a skipped or canceled one fails it too), except the dependency
   # scan and Skia on Windows, which run alongside. For a pull request that
   # changes only documentation, the jobs that "changes" leaves out count as
-  # passed when skipped; spelling and the rationale check must still pass.
+  # passed when skipped; spelling, the layout and the rationale check must
+  # still pass.
   build:
     name: Build
     if: always()
@@ -895,6 +938,7 @@ jobs:
       - skia
       - skia-macos
       - style
+      - layout
       - test-rationale
       - sdl-boundary
     runs-on: ubuntu-24.04

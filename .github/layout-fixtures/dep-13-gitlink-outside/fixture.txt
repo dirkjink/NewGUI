@@ -1,0 +1,5 @@
+base: valid-nested
+expect: DEP-13
+A submodule in workspaces/: neither third_party/ nor external/, and git
+lists it as one entry, so it would pass for nothing at all.
+gitlink: workspaces/vendored

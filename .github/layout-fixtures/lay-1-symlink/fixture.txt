@@ -1,0 +1,5 @@
+base: valid-flat
+expect: LAY-1
+A symbolic link to a package's directory at workspace level: git lists it
+as one entry, without the files behind it, and it is no package.
+symlink: alias -> libcore

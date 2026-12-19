@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.28...4.4)
+project(dsl-workspace VERSION 0.1.0 LANGUAGES CXX)
+add_subdirectory(libdsl)
+add_subdirectory(dslc)
+ADD_LIBRARY(dsl_extra INTERFACE)

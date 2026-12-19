@@ -1,0 +1,4 @@
+base: valid-flat
+expect: LAY-1
+A directory with a non-ASCII name at workspace level that is no package:
+git quotes such a path unless told not to, and it must not get lost.

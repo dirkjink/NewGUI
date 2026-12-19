@@ -18,16 +18,17 @@ include(GNUInstallDirs)
 if(NOT TARGET ngui::ngui)
     find_package(libngui 0.1 CONFIG REQUIRED)
 endif()
-if(NOT COMMAND ngui_configure_target)
-    list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../libngui/cmake")
-    include(NguiCompilerOptions)
-endif()
 
 add_executable(ngui_replay ngui_replay/ngui_replay.cpp)
 set_target_properties(ngui_replay PROPERTIES OUTPUT_NAME ngui-replay)
 target_link_libraries(ngui_replay PRIVATE ngui::ngui)
-ngui_configure_target(ngui_replay)
-ngui_strip_in_release(ngui_replay)
+# Stripped in Release (ADR-121): GCC and Clang on ELF drop the symbol table,
+# Apple's linker the debug information and local symbols (its -s is
+# obsolete); MSVC writes no symbol table into an .exe. C++23 comes with
+# ngui::ngui, the other compiler settings from the presets (ADR-097).
+target_link_options(ngui_replay PRIVATE
+    "$<$<AND:$<CONFIG:Release>,$<PLATFORM_ID:Darwin>>:LINKER:-S,-x>"
+    "$<$<AND:$<CONFIG:Release>,$<NOT:$<OR:$<PLATFORM_ID:Darwin>,$<CXX_COMPILER_ID:MSVC>>>>:-s>")
 
 # CMake strips the build RPATH on install. A relative install RPATH keeps a
 # shared libngui in the same prefix loadable and the install relocatable.

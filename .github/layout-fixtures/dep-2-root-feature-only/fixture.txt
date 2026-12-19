@@ -1,0 +1,5 @@
+base: valid-nested
+expect: DEP-2
+The nested workspace requests catch2 in its dependencies, which the root
+requests only in its feature "tests": a build of the root without that
+feature does not install it.

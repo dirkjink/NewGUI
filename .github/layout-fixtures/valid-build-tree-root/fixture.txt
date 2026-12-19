@@ -1,0 +1,3 @@
+base: valid-flat
+CMAKE_BINARY_DIR where the root of the build tree is meant, on lines
+marked "# LAY-6: build tree root", once and twice on a line.

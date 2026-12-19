@@ -29,9 +29,9 @@ There were three choices of build types: Release only, Release and RelWithDebInf
 
 **NewGUI's programs are stripped in Release builds; nothing else is.**
 
-- `ngui_strip_in_release(<target>)` in `libngui/cmake/NguiCompilerOptions.cmake` adds the link option under
-  `$<CONFIG:Release>`. `ngui_hey`, `ngui_replay`, `ngui_demo` and `ngui_bench` call it after
-  `ngui_configure_target()`.
+- `ngui_hey`, `ngui_replay`, `ngui_demo` and `ngui_bench` each add the link option under `$<CONFIG:Release>`
+  themselves (until 2026-12-19 through `ngui_strip_in_release()` in `libngui/cmake/NguiCompilerOptions.cmake`,
+  see History).
 - **Per toolchain:**
   - GCC and Clang on ELF: `-s`, which removes the whole symbol table.
   - Apple's linker: `-S -x`, which removes debug information and local symbols. Apple's `-s` is obsolete. A
@@ -63,3 +63,9 @@ There were three choices of build types: Release only, Release and RelWithDebInf
 - Applications that include NewGUI with `add_subdirectory()` are not affected; they decide about stripping their own
   programs. The release ships no binaries (ADR-101).
 - Recorded in the PR that added `ngui_strip_in_release()` (2026-12-04).
+
+## History
+
+- 2026-12-04: added with `ngui_strip_in_release()` in `libngui/cmake/NguiCompilerOptions.cmake`.
+- 2026-12-19 (ADR-144): the programs add the link options themselves; `ngui_strip_in_release()` is gone, because a
+  package uses no CMake code of another package (LAY-5 of the template).

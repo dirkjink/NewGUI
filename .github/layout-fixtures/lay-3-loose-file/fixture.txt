@@ -1,0 +1,4 @@
+base: valid-flat
+expect: LAY-3
+A loose file in the package root: a script belongs in tools/, data in
+data/.

@@ -1,0 +1,6 @@
+base: valid-nested
+Submodules where DEP-13 puts them: third_party/ and external/ of the root
+and of a nested workspace.
+gitlink: third_party/fmt
+gitlink: external/tool
+gitlink: workspaces/dsl/third_party/re2

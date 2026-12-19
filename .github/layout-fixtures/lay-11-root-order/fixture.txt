@@ -1,0 +1,3 @@
+base: valid-nested
+expect: LAY-11
+The root adds a package of its own before the nested workspace.

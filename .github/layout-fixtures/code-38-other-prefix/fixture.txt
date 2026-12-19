@@ -1,0 +1,4 @@
+base: valid-flat
+expect: CODE-38
+The .clang-format of libcore names the prefix of another package, copied
+from it without the change.

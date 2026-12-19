@@ -1,0 +1,3 @@
+base: valid-nested
+expect: DEP-2
+The root requests fmt on Windows only, the nested workspace everywhere.
