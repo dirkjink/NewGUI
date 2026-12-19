@@ -17,11 +17,12 @@ Where a test's rationale block lives:
   driver): at the top of main() in its source. The source is found through
   the build: CTest names the executable a test runs, compile_commands.json
   the sources compiled into it.
-- a fuzz target (a *.fuzz.cpp next to the code): at the top of the body of
-  LIBNGUI_FUZZ_TARGET(Name) or LLVMFuzzerTestOneInput(), found the same way; its regression test replays
-  the corpus.
+- a fuzz target (a *.fuzz.cpp next to the code): at the top of
+  LLVMFuzzerTestOneInput(), or of the body of the package's macro
+  <PKG>_FUZZ_TARGET(Name) that defines it, found the same way; its
+  regression test replays the corpus.
 - a GoogleTest test: at the top of the TEST(Suite, Name) body, matched by
-  "Suite.Name".
+  "Suite.Name"; a name that clang-format moved to the next line counts.
 - a test that runs a program with arguments (add_test in CMake, no test
   source of its own): in the comment block directly above
   add_test(NAME <name> ...).
@@ -41,7 +42,9 @@ block that breaks the shape: a missing label, the labels out of order, a
 label of its own, or no bare `//` line between the block and a following
 Given/When/Then stage line. It also fails on a test source (*.test.cpp, a
 main() below a package's tests/ directory, a TEST() body, a fuzz target's
-LLVMFuzzerTestOneInput()) without a block.
+entry point) without a block. A program below tests/ that a test only builds
+or runs as its input says so with a comment line "// Not a test: <the test>"
+and needs no block of its own (CONVENTION.md, section N6).
 The Build workflow runs it on every pull request; the page generation
 applies the same checks.
 """
@@ -73,9 +76,13 @@ FIXTURES = ".github/layout-fixtures/"
 TEST_RE = re.compile(r"^\s*(?:TEST|TEST_F|TEST_P|TYPED_TEST|TYPED_TEST_P)\(\s*(\w+)\s*,\s*(\w+)\s*\)")
 TEST_HEAD_RE = re.compile(r"^\s*(?:TEST|TEST_F|TEST_P|TYPED_TEST|TYPED_TEST_P)\(\s*\w+\s*,\s*$")
 MAIN_RE = re.compile(r"^\s*int\s+main\s*\(")
-# libFuzzer's entry point, or NewGUI's macro that defines it through
-# fuzz/libfuzzer_main.cpp (CONVENTION.md, section N6).
-FUZZ_RE = re.compile(r'^\s*(?:extern\s+"C"\s+int\s+LLVMFuzzerTestOneInput\s*\(|LIBNGUI_FUZZ_TARGET\s*\()')
+# libFuzzer's entry point, or a package's macro that defines it, as
+# LIBNGUI_FUZZ_TARGET(Name) { ... } through fuzz/libfuzzer_main.cpp
+# (CONVENTION.md, section N6).
+FUZZ_RE = re.compile(r'^\s*(?:extern\s+"C"\s+int\s+(LLVMFuzzerTestOneInput)|([A-Z][A-Z0-9_]*_FUZZ_TARGET))\s*\(')
+# A program below tests/ whose main() is no test but the input of one, which
+# the comment names (CONVENTION.md, section N6).
+NOT_A_TEST_RE = re.compile(r"^\s*//\s*Not a test:\s*\S")
 ADD_TEST_RE = re.compile(r"^\s*add_test\(\s*NAME\s+([^\s$)]+)")
 # CTest names a GoogleTest test like GoogleTest does: "Suite.Name", with an
 # instance prefix and a parameter suffix for parameterized and typed tests
@@ -99,10 +106,13 @@ LABEL_LINE_RE = re.compile(r"^[A-Z][A-Za-z' ]{2,40}:(\s|$)")
 
 def tracked_files(*patterns: str) -> list[Path]:
     """The repository's files as they are on disk: new ones not yet committed
-    included, deleted or renamed ones (still in the index) left out."""
-    out = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard",
-                          "--", *patterns], check=True, capture_output=True, text=True).stdout.split()
-    return sorted({Path(p) for p in out if not p.startswith((*EXCLUDED_DIRS, FIXTURES)) and Path(p).is_file()})
+    included, deleted or renamed ones (still in the index) left out.
+    NUL-separated: a path with a space or a non-ASCII character (which git
+    otherwise quotes) is one path, not skipped."""
+    out = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard",
+                          "--", *patterns], check=True, capture_output=True, text=True).stdout
+    return sorted({Path(p) for p in out.split("\0")
+                   if p and not p.startswith((*EXCLUDED_DIRS, FIXTURES)) and Path(p).is_file()})
 
 
 def parse_block(comment: list[str], raw: list[str], reached_stage: bool,
@@ -159,16 +169,10 @@ def body_comment(lines: list[str], start: int) -> tuple[list[str], list[str], bo
     return comment, raw, reached_stage
 
 
-# Programs below a tests/ directory that a test builds as its input; their
-# main() is not a test, the rationale is the building test's.
-NOT_TESTS = {
-    Path("libngui/tests/sdl3_hidden/calls_sdl.cpp"),  # SdlHiddenTest
-}
-
-
-def is_test_source(source: Path) -> bool:
-    """A source whose main() is a test: *.test.cpp or below a tests/ dir."""
-    if source in NOT_TESTS:
+def is_test_source(source: Path, lines: list[str]) -> bool:
+    """A source whose main() is a test: *.test.cpp or below a tests/ dir,
+    unless it says it is the input of another test ("// Not a test: ...")."""
+    if any(NOT_A_TEST_RE.match(line) for line in lines):
         return False
     return source.name.endswith(".test.cpp") or "tests" in source.parts[:-1]
 
@@ -190,18 +194,21 @@ def extract_rationales():
     by_name, by_source, problems = {}, {}, []
     for source in tracked_files("*.cpp", "*.cc", "*.cxx", "*.mm"):
         lines = source.read_text(encoding="utf-8").splitlines()
+        test_source = is_test_source(source, lines)
         for i, line in enumerate(lines):
             # clang-format puts a long test name on the next line.
             if TEST_HEAD_RE.match(line) and i + 1 < len(lines):
                 line = f"{line} {lines[i + 1].strip()}"
             test = TEST_RE.match(line)
-            fuzz = FUZZ_RE.match(line) and is_fuzz_target(source)
-            if not test and not fuzz and not (MAIN_RE.match(line) and is_test_source(source)):
+            fuzz = FUZZ_RE.match(line) if is_fuzz_target(source) else None
+            if not test and not fuzz and not (MAIN_RE.match(line) and test_source):
                 continue
             if test:
                 name = f"{test.group(1)}.{test.group(2)}"
+            elif fuzz:
+                name = f"{fuzz.group(1) or fuzz.group(2)}()"
             else:
-                name = "LLVMFuzzerTestOneInput()" if fuzz else "main()"
+                name = "main()"
             where = f"{source}:{i + 1}: {name}"
             parsed = parse_block(*body_comment(lines, i), where, problems)
             if not parsed:
@@ -334,7 +341,7 @@ def main() -> None:
         " blocks in the test sources. Do not edit by hand."
     )
     out.append("")
-    total = f"{totals['tests']} Test" if totals["tests"] == 1 else f"{totals['tests']} Tests"
+    total = f"{totals['tests']} test" if totals["tests"] == 1 else f"{totals['tests']} tests"
     out.append(
         f"The run executed **{total}** ({totals['failures']} failed,"
         f" {totals['skipped']} skipped) in {totals['time']:.2f} s, with GCC on Linux"
