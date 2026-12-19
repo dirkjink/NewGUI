@@ -1,4 +1,4 @@
-# ADR-144: UI description language compiled to C++
+# ADR-146: UI description language compiled to C++
 
 **Status:** Proposed  
 **Date:** 2026-12-18  
@@ -561,8 +561,8 @@ Proposed. Nothing is implemented. Prerequisites:
   `View::set_accessible_name()` (documented for "a text field with a label beside it"),
   `View::set_accessible_description()`, `View::set_live_region()` with `accessibility::AccessibleLive` (`off`,
   `polite`, `assertive`) and `test::LintCheck::unnamed`. Neither header has a relation between a view and its label.
-- The grammar check is reproducible: [`assets/144/ngui.lark`](assets/144/ngui.lark) transcribes the EBNF for the
-  `lark` parser generator, and `python3 docs/adr/assets/144/check_grammar.py docs/adr/144-ui-description-language.md`
+- The grammar check is reproducible: [`assets/146/ngui.lark`](assets/146/ngui.lark) transcribes the EBNF for the
+  `lark` parser generator, and `python3 docs/adr/assets/146/check_grammar.py docs/adr/146-ui-description-language.md`
   builds an LALR(1) parser, parses the example of this ADR and runs positive and negative cases (requires `lark`).
 - Open questions for implementation: the default target of controls created by `setup()`, and whether the schema is
   written by hand or generated from the headers (`.github/scripts/api-names.py` already reads the installed headers
@@ -575,3 +575,8 @@ Proposed. Nothing is implemented. Prerequisites:
   - XAML vocabularies and [MS-XAML]: <https://learn.microsoft.com/en-us/openspecs/microsoft_domain_specific_languages/ms-wpfxv-2012/bf28cd01-484a-428a-8526-4111df33f4f2>
   - LVGL XML license: <https://docs.lvgl.io/9.3/details/auxiliary-modules/xml/license.html>
   - KDL: <https://github.com/kdl-org/kdl>, ckdl: <https://github.com/tjol/ckdl>
+
+## History
+
+- 2026-12-19: renumbered from ADR-144 to ADR-146. Both this ADR and the layout check (PR #454) were merged as
+  ADR-144, and the layout check came first; its number stays.
