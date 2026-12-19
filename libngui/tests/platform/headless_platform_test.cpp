@@ -653,6 +653,100 @@ TEST(HeadlessPlatformTest, WindowsKeepWhatTheyAreTold) {
   EXPECT_EQ(platform.color_scheme(), extension::SystemColorScheme::light);
 }
 
+TEST(HeadlessPlatformTest, AWindowHasTheTargetOfItsSpecAndKeepsItsScale) {
+  // What is tested: A window made with a target in its WindowSpec on a
+  // screen of scale 1, before any set_target(); then set_screen() to scale
+  // 2, and a second window made after it.
+  // Success criteria: target() is the spec's target from the start. After
+  // the screen change displays() tells scale 2, the first window's scale()
+  // and native().scale are still 1, and the second window has scale 2.
+  // Why it matters: Tests read both accessors. The target is the Window
+  // that made the platform window, not an invalid messenger; and a window
+  // keeps the scale its Window draws at, since the headless platform sends
+  // no resize with a new scale when the screen changes.
+  //
+  // Given
+  HeadlessPlatform platform({.screen = {800, 600}, .scale = 1});
+  const auto started = Looper::run(std::make_unique<Looper>("target"));
+  ASSERT_TRUE(started.has_value());
+  const Messenger& looper = *started;
+  extension::WindowSpec spec;
+  spec.title = "first";
+  spec.frame = {0, 0, 100, 80};
+  spec.target = looper;
+  auto first = platform.create_platform_window(spec);
+  ASSERT_TRUE(first.has_value());
+  auto* first_window = dynamic_cast<HeadlessWindow*>(first->get());
+  ASSERT_NE(first_window, nullptr);
+
+  // When
+  const Messenger target_as_made = first_window->target();
+  platform.set_screen({1280, 720}, 2);
+  const float first_scale = (*first)->scale();
+  const float first_native_scale = (*first)->native().scale;
+  spec.title = "second";
+  auto second = platform.create_platform_window(spec);
+  ASSERT_TRUE(second.has_value());
+  const float second_scale = (*second)->scale();
+  const std::vector<extension::DisplayInfo> displays = platform.displays();
+  (void)looper.send_message(msg_quit_requested);
+  (void)looper.wait_for_looper_quit(5s);
+
+  // Then
+  EXPECT_EQ(target_as_made, looper);
+  ASSERT_EQ(displays.size(), 1U);
+  EXPECT_EQ(displays[0].scale, 2.0F);
+  EXPECT_EQ(first_scale, 1.0F);
+  EXPECT_EQ(first_native_scale, 1.0F);
+  EXPECT_EQ(second_scale, 2.0F);
+}
+
+TEST(HeadlessPlatformTest, TheActiveWindowGoingAwayLeavesNoneActive) {
+  // What is tested: Two shown windows of a headless platform without an
+  // application, the second one activated and then destroyed.
+  // Success criteria: After the activation the second window is the active
+  // one and in front. After its destruction no window is active, and
+  // windows() and stacking_order() hold only the first.
+  // Why it matters: The platform keeps raw pointers to its windows; a
+  // window that stayed in one of the three places after its destruction
+  // would be used after it was freed by the next activation or screen
+  // change.
+  //
+  // Given
+  HeadlessPlatform platform;
+  extension::WindowSpec spec;
+  spec.title = "first";
+  spec.frame = {0, 0, 100, 80};
+  auto first = platform.create_platform_window(spec);
+  ASSERT_TRUE(first.has_value());
+  spec.title = "second";
+  auto second = platform.create_platform_window(spec);
+  ASSERT_TRUE(second.has_value());
+  (*first)->show();
+  (*second)->show();
+
+  // When
+  (*second)->activate();
+  const HeadlessWindow* const active_before = platform.active_window();
+  const std::vector<HeadlessWindow*> stacking_before =
+      platform.stacking_order();
+  const extension::PlatformWindow* const second_window = second->get();
+  second->reset();
+  const HeadlessWindow* const active_after = platform.active_window();
+  const std::vector<HeadlessWindow*> windows_after = platform.windows();
+  const std::vector<HeadlessWindow*> stacking_after = platform.stacking_order();
+
+  // Then
+  EXPECT_EQ(active_before, second_window);
+  ASSERT_EQ(stacking_before.size(), 2U);
+  EXPECT_EQ(stacking_before[0], second_window);
+  EXPECT_EQ(active_after, nullptr);
+  ASSERT_EQ(windows_after.size(), 1U);
+  EXPECT_EQ(windows_after[0], first->get());
+  ASSERT_EQ(stacking_after.size(), 1U);
+  EXPECT_EQ(stacking_after[0], first->get());
+}
+
 TEST(HeadlessPlatformTest, ThePlatformIsIdleOnlyWithoutWork) {
   // What is tested: HeadlessPlatform::is_idle() and activity() before
   // work is posted, with work posted, while process_events() runs it, and
