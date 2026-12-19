@@ -96,6 +96,33 @@ TEST(IntRectTest, RoundedFromFollowsTheClipRule) {
   EXPECT_EQ(IntRect::rounded_from(Rect{0, nan, 1, 1}), (IntRect{0, 0, 0, 0}));
 }
 
+TEST(IntRectTest, RoundedFromKeepsWholeEdgesBeyondFloatsHalves) {
+  // What is tested: rounded_from() of rectangles one pixel wide at
+  // 8 388 609 and at -8 388 610, where a float has no halves any more, and
+  // of the last halves a float has, 8 388 607.5 and -8 388 607.5.
+  // Success criteria: The whole edges stay as they are, so each rectangle
+  // is one pixel wide; the halves round up, to 8 388 608 and -8 388 607.
+  // Why it matters: From 2^23 on, a float steps by one, so the sum v + 0.5
+  // of the rule floor(v + 0.5) cannot be told and is rounded to the even
+  // neighbor before floor() sees it: an odd edge moved up by one pixel and
+  // a clip rectangle one pixel wide became empty.
+  //
+  // Given
+  const Rect right{8388609.0F, 0, 8388610.0F, 1};
+  const Rect left{-8388610.0F, 0, -8388609.0F, 1};
+
+  // When
+  const IntRect rounded_right = IntRect::rounded_from(right);
+  const IntRect rounded_left = IntRect::rounded_from(left);
+  const IntRect halves =
+      IntRect::rounded_from(Rect{-8388607.5F, 0, 8388607.5F, 1});
+
+  // Then
+  EXPECT_EQ(rounded_right, (IntRect{8388609, 0, 8388610, 1}));
+  EXPECT_EQ(rounded_left, (IntRect{-8388610, 0, -8388609, 1}));
+  EXPECT_EQ(halves, (IntRect{-8388607, 0, 8388608, 1}));
+}
+
 TEST(IntRectTest, WidthAndHeightStayWithinInt32) {
   // What is tested: width() and height() of the rectangle rounded_from()
   // gives for edges beyond ±2^30 (it reaches from -2^30 to 2^30), of a

@@ -92,10 +92,14 @@ inline IntRect IntRect::rounded_from(const Rect& rect) {
     return {.x0 = 0, .y0 = 0, .x1 = 0, .y1 = 0};
   }
 
-  static constexpr auto limit = static_cast<float>(1 << 30);
+  // In double: from 2^23 on a float has no halves, so the sum v + 0.5 would
+  // be rounded to an even float before floor() sees it and move an odd
+  // whole edge by one. A double holds the sum of every float within the
+  // limit exactly.
+  static constexpr auto limit = static_cast<double>(1 << 30);
   const auto round = [](float value) {
-    return static_cast<std::int32_t>(
-        std::clamp(std::floor(value + 0.5F), -limit, limit));
+    return static_cast<std::int32_t>(std::clamp(
+        std::floor(static_cast<double>(value) + 0.5), -limit, limit));
   };
   return {.x0 = round(rect.x0),
           .y0 = round(rect.y0),
