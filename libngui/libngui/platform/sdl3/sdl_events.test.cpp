@@ -339,6 +339,7 @@ TEST(SdlEventsTest, WindowEventsAndModifiers) {
   EXPECT_FALSE(messages[3].message.get_bool("active", true));
   EXPECT_TRUE(messages[4].message.get_bool("be:exited", false));
   EXPECT_EQ(messages[5].message.what, msg_quit_requested);
+  EXPECT_TRUE(messages[5].message.get_bool(user_close_field, false));
 
   EXPECT_EQ(modifiers_of(SDL_KMOD_RALT), ModifierFlags(alt_modifier).raw());
   EXPECT_EQ(modifiers_of(SDL_KMOD_LCTRL),
@@ -405,6 +406,7 @@ TEST(SdlEventsTest, QuitAsksTheApplication) {
   EXPECT_EQ(messages[0].window, application_event);
   EXPECT_EQ(messages[0].message.what, msg_quit_requested);
   EXPECT_TRUE(messages[0].message.has_int64("when"));
+  EXPECT_FALSE(messages[0].message.has_bool(user_close_field));
 }
 
 TEST(SdlEventsTest, ASwitchOfTheSystemsColorsGoesToTheApplication) {

@@ -450,7 +450,10 @@ std::expected<void, Error> HeadlessWindow::send(const Message& message) const {
 }
 
 std::expected<void, Error> HeadlessWindow::request_close() const {
-  return send(Message(msg_quit_requested));
+  // the user's request, which a window that is not closable ignores
+  Message message(msg_quit_requested);
+  (void)message.add_bool(user_close_field, true);
+  return send(message);
 }
 
 // #pragma mark - HeadlessPlatform

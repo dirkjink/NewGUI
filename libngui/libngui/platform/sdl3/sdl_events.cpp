@@ -430,10 +430,13 @@ std::vector<TranslatedEvent> translate(std::span<const SDL_Event> events,
         translated.push_back({event.window.windowID, std::move(message)});
         break;
       }
-      case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
-        translated.push_back(
-            {event.window.windowID, stamped(msg_quit_requested, context)});
+      case SDL_EVENT_WINDOW_CLOSE_REQUESTED: {
+        // the user's request, which a window that is not closable ignores
+        Message message = stamped(msg_quit_requested, context);
+        (void)message.add_bool(user_close_field, true);
+        translated.push_back({event.window.windowID, std::move(message)});
         break;
+      }
       case SDL_EVENT_DROP_BEGIN:
         translated.push_back(
             {event.drop.windowID, stamped(msg_drop_begin, context)});

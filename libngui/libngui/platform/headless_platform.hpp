@@ -210,7 +210,8 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   /// \return Nothing on success; the error of Messenger::send_message(), such
   /// as one for no target.
   [[nodiscard]] std::expected<void, Error> send(const Message& message) const;
-  /// Asks it to close, as its close button does (msg_quit_requested).
+  /// Asks it to close, as its close button does: msg_quit_requested with
+  /// user_close_field, which a window with WindowFlag::not_closable ignores.
   /// \return Nothing on success; the error of send().
   [[nodiscard]] std::expected<void, Error> request_close() const;
   /// Acts as assistive technology that begins to listen

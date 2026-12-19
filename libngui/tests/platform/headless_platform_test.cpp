@@ -330,6 +330,51 @@ TEST(HeadlessPlatformTest, WindowsGetEventsAndKeepTheirFrames) {
   EXPECT_TRUE(gone);
 }
 
+TEST(HeadlessPlatformTest, ACloseRequestIsTheUsers) {
+  // What is tested: A window with WindowFlag::not_closable on the headless
+  // platform: a close request through its platform window, then a click
+  // through it, then msg_quit_requested sent by the program.
+  // Success criteria: The click still reaches the view, so the close
+  // request before it did not close the window; the program's request
+  // quits it.
+  // Why it matters: A window that is not closable ignores the user's close
+  // request, which it knows by user_close_field. A platform that left the
+  // field out would close such a window, an alert without a "Cancel"
+  // among them.
+  //
+  // Given
+  HeadlessApp app({.screen = {800, 600}});
+  auto record = std::make_shared<LooperRecord>();
+  auto owned = std::make_unique<Window>(gfx::Rect{30, 40, 150, 120}, "Stays",
+                                        WindowLook::titled, WindowFeel::normal,
+                                        WindowFlag::not_closable);
+  ASSERT_TRUE(owned->use_backend(std::make_unique<PixelBackend>()).has_value());
+  owned->add_child(
+      std::make_unique<RecordView>(gfx::Rect{0, 0, 120, 80}, record));
+  owned->show();
+  const Messenger messenger = *Looper::run(std::move(owned));
+  ASSERT_TRUE(wait_until([&] {
+    const auto windows = app.platform().windows();
+    return windows.size() == 1 && windows[0]->count_frames() > 0;
+  }));
+  HeadlessWindow* platform_window = app.platform().windows()[0];
+  Message click(msg_mouse_down);
+  (void)click.add_point("where", {10, 20});
+  (void)click.add_int32("buttons", 1);
+  (void)click.add_int32("clicks", 1);
+
+  // When
+  ASSERT_TRUE(platform_window->request_close().has_value());
+  ASSERT_TRUE(platform_window->send(click).has_value());
+  const bool clicked = record->wait_for_entry("down 10,20", 1);
+  ASSERT_TRUE(messenger.send_message(msg_quit_requested).has_value());
+  const bool quit = messenger.wait_for_looper_quit(5s).has_value();
+
+  // Then
+  EXPECT_TRUE(clicked);
+  EXPECT_TRUE(quit);
+}
+
 TEST(HeadlessPlatformTest, ClipboardDialogsCursorAndScreenAreVirtual) {
   // What is tested: The system clipboard written by Clipboard and by the
   // platform; a FilePanel shown without an answer and with one; the
