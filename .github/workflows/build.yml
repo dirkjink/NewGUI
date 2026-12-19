@@ -774,6 +774,11 @@ jobs:
           "$RUNNER_TEMP/venv/bin/codespell" --version
           "$RUNNER_TEMP/venv/bin/codespell"
 
+      # A repository committed into the work tree without .gitmodules entry
+      # is no submodule: clones leave it empty without an error.
+      - name: Check the gitlinks
+        run: .github/scripts/check-gitlinks.sh
+
       # The catalogs are committed, so that the build needs no gettext:
       # the demo's (ngui_demo/README.md, "Translations") and the catalog
       # test's copy; each must be what msgfmt makes of its .po.
