@@ -516,9 +516,12 @@ jobs:
           # Haiku's icons from the installation (its component libngui_icons,
           # the directory the package names in LIBNGUI_ICON_DIR)
           test -f "$RUNNER_TEMP/prefix/share/libngui/icons/haiku/App_Generic_2.svg"
+          # (only the demo takes them: the benchmarks would warn about a
+          # variable they do not use)
+          cmake -S ngui_demo -B build/ngui_demo -G Ninja $VCPKG_ARGS -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix" \
+            -DNGUI_DEMO_ICON_DIR="$RUNNER_TEMP/prefix/share/libngui/icons/haiku"
+          cmake -S ngui_bench -B build/ngui_bench -G Ninja $VCPKG_ARGS -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix"
           for program in ngui_demo ngui_bench; do
-            cmake -S $program -B build/$program -G Ninja $VCPKG_ARGS -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix" \
-              -DNGUI_DEMO_ICON_DIR="$RUNNER_TEMP/prefix/share/libngui/icons/haiku"
             cmake --build build/$program
           done
           test -n "$(ls -A build/ngui_demo/icons/haiku)"
