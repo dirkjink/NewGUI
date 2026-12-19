@@ -305,11 +305,22 @@ class LIBNGUI_EXPORT View : public Handler {
   layout::LayoutItem* add_child(std::unique_ptr<layout::LayoutItem> child);
   /// Takes \a child out and gives it back; nullptr if it is not a child. Its
   /// items in layouts of this view are removed and destroyed.
+  ///
+  /// A widget that was given the child for a role goes on without it: the
+  /// target of a ScrollView, the label view of a GroupBox or a Separator
+  /// (they learn of it in invalidate_layout(), which this call ends with).
+  /// The parts a widget builds itself and hands out through an accessor
+  /// (such as the scroll bars of a ScrollView, the text view of a TextField
+  /// or a spinner, the text fields of a ColorControl, the views of a
+  /// ColumnListView, the menu bar of a MenuField) must stay its children:
+  /// the widget goes on using them, and taking one out is a programming
+  /// error it does not check.
   /// \param child The child to remove.
   /// \return The removed view, now owned by the caller; nullptr if \a child is
   /// not a child.
   [[nodiscard]] std::unique_ptr<View> remove_child(View* child);
-  /// remove_child() on the parent.
+  /// remove_child() on the parent, with what it says about children a widget
+  /// was given and parts it built.
   /// \return This view, now owned by the caller; nullptr without a parent.
   [[nodiscard]] std::unique_ptr<View> remove_self();
   /// The parent, nullptr for a root.

@@ -298,4 +298,54 @@ TEST(GroupBoxTest, ResizingToThePreferredSizeOnlyGrows) {
   EXPECT_EQ(inner->view_color(), red);
 }
 
+TEST(GroupBoxTest, ALabelViewTakenOutAsAChildIsNoLongerTheLabel) {
+  // What is tested: A box for a layout around a child, in a window, with a
+  //   label view that is taken out with remove_self() and destroyed; the
+  //   box then asked for its sizes, laid out and drawn; a second child
+  //   added; then a label string set.
+  // Success criteria: The box has no label view any more and sizes itself
+  //   as a box without a label; the child added later is no label view
+  //   either. The label string is taken.
+  // Why it matters: remove_child() and remove_self() are open to every
+  //   program and tell nobody. The box kept the pointer to the label view
+  //   that had left and asked it for its size in the next layout (a
+  //   use-after-free).
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  Window window({0, 0, 300, 300}, "boxes");
+  auto* box = dynamic_cast<widgets::GroupBox*>(
+      window.add_child(std::make_unique<widgets::GroupBox>(
+          "box", ViewFlag::will_draw, BorderStyle::fancy, sized_child())));
+  (void)box->set_label(
+      std::make_unique<widgets::CheckBox>("enable", "Enable", nullptr));
+  box->resize_to(200, 120);
+  box->layout(true);
+  widgets::GroupBox plain_box(BorderStyle::fancy, sized_child());
+
+  // When
+  std::unique_ptr<View> taken = box->label_view()->remove_self();
+  taken.reset();
+  const View* label_view = box->label_view();
+  const gfx::Size min = box->min_size();
+  const float offset = box->top_border_offset();
+  box->layout(true);
+  (void)record(*box);
+  View* later = box->add_child(
+      std::make_unique<widgets::CheckBox>("later", "Later", nullptr));
+  box->layout(true);
+  const View* label_view_after_add = box->label_view();
+  box->set_label("Options");
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(label_view, nullptr);
+  EXPECT_EQ(min, plain_box.min_size());
+  EXPECT_EQ(offset, 0);
+  EXPECT_NE(later, nullptr);
+  EXPECT_EQ(label_view_after_add, nullptr);
+  EXPECT_EQ(box->label(), "Options");
+}
+
 }  // namespace

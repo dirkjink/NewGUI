@@ -152,6 +152,42 @@ gfx::Point label_origin(View& view) {
   return {std::stof(match[1].str()), std::stof(match[2].str())};
 }
 
+TEST(SeparatorViewTest, ALabelViewTakenOutAsAChildIsNoLongerTheLabel) {
+  // What is tested: A horizontal separator 200 × 20 with the label string
+  //   "Options" and a label view over it (a string view "abc"), laid out;
+  //   the label view taken out with remove_self() and destroyed; the
+  //   separator then asked for its size, laid out and drawn.
+  // Success criteria: The separator has no label view any more; it is as
+  //   large as its label string asks (59 × 13) and draws that string.
+  // Why it matters: remove_child() and remove_self() are open to every
+  //   program and tell nobody. The separator kept the pointer to the label
+  //   view that had left and asked it for its size and frame (a
+  //   use-after-free).
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::Separator separator(
+      std::make_unique<widgets::Label>("label", "abc"));
+  separator.set_label("Options");
+  separator.resize_to(200, 20);
+  separator.layout(true);
+
+  // When
+  std::unique_ptr<View> taken = separator.label_view()->remove_self();
+  taken.reset();
+  const View* label_view = separator.label_view();
+  const gfx::Size preferred = separator.preferred_size();
+  separator.layout(true);
+  const gfx::Point drawn_at = label_origin(separator);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(label_view, nullptr);
+  EXPECT_EQ(preferred, (gfx::Size{59, 13}));
+  EXPECT_NE(drawn_at, (gfx::Point{-1000, -1000}));
+}
+
 TEST(SeparatorViewTest, TheAlignmentPlacesTheLabelAndTheSettersKeepTheirState) {
   // What is tested: With the fixed text system, a horizontal separator 200
   //   × 20 "Options" (49 wide) aligned left, right and center; a vertical

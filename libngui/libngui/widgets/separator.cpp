@@ -257,11 +257,8 @@ std::unique_ptr<View> Separator::set_label(std::unique_ptr<View> label_view) {
     previous = remove_child(label_view_);
   }
 
-  label_view_ = label_view.get();
-
-  if (label_view_ != nullptr) {
-    add_child(std::move(label_view));
-  }
+  // label_view_ names a child: nullptr for none
+  label_view_ = add_child(std::move(label_view));
 
   invalidate_layout();
   return previous;
@@ -270,6 +267,17 @@ std::unique_ptr<View> Separator::set_label(std::unique_ptr<View> label_view) {
 const std::string& Separator::label() const { return label_; }
 
 View* Separator::label_view() const { return label_view_; }
+
+void Separator::invalidate_layout(bool descendants) {
+  // View::remove_child() ends with this call, the removed view then still
+  // alive and without a parent. It is the only word a view gets of a child
+  // that a program takes out through the child interface, and label_view_
+  // must not outlive that.
+  if (label_view_ != nullptr && label_view_->parent() != this) {
+    label_view_ = nullptr;
+  }
+  View::invalidate_layout(descendants);
+}
 
 void Separator::get_accessible_info(accessibility::AccessibleInfo* info) const {
   View::get_accessible_info(info);
@@ -304,10 +312,10 @@ void Separator::do_layout() {
 void Separator::init(std::string_view label, std::unique_ptr<View> label_view,
                      layout::Orientation orientation,
                      layout::Alignment alignment, BorderStyle border) {
-  label_.clear();
-  label_view_ = nullptr;
-
-  orientation_ = layout::Orientation::horizontal;
+  // set here, not with the setters: a view that is being constructed has
+  // nothing to draw or lay out anew
+  label_ = label;
+  orientation_ = orientation;
   alignment_ = alignment;
   border_ = border;
 
@@ -316,9 +324,8 @@ void Separator::init(std::string_view label, std::unique_ptr<View> label_view,
   set_font_role(text::FontRole::bold);
   set_view_color(std::nullopt);
 
-  set_label(label);
-  (void)set_label(std::move(label_view));
-  set_orientation(orientation);
+  // label_view_ names a child: nullptr for none
+  label_view_ = add_child(std::move(label_view));
 }
 
 float Separator::border_size() const {

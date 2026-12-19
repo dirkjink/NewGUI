@@ -98,8 +98,10 @@ class LIBNGUI_EXPORT GroupBox : public View {
   /// The label string, empty if there is none.
   /// \return The label string, UTF-8; empty if there is none or a label view.
   [[nodiscard]] const std::string& label() const;
-  /// The label view, or nullptr.
-  /// \return The label view, owned by the box; nullptr if there is none.
+  /// The label view, or nullptr. It is a child and may also leave as one,
+  /// with remove_child() or remove_self(): the box then has no label.
+  /// \return The label view, owned by the box, valid until set_label()
+  /// replaces it or it is taken out as a child; nullptr if there is none.
   [[nodiscard]] View* label_view() const;
 
   /// The border, interrupted by the label.
@@ -141,6 +143,10 @@ class LIBNGUI_EXPORT GroupBox : public View {
   /// \return The new layout, owned by the box; nullptr if \a layout was
   /// nullptr.
   layout::Layout* set_layout(std::unique_ptr<layout::Layout> layout) override;
+  /// As View's; a label view that left through remove_child() or
+  /// remove_self() is noticed here and is the label no longer.
+  /// \param descendants Whether the descendants' layouts are invalidated too.
+  void invalidate_layout(bool descendants = false) override;
 
   // Accessibility
 

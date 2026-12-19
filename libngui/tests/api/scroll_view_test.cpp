@@ -17,6 +17,7 @@
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/card_layout.hpp>
 #include <libngui/layout/layout_utils.hpp>
@@ -594,6 +595,78 @@ TEST(ScrollViewTest, ScrollViewsWithOneBarOrNoneSetUpWhatTheyHave) {
   EXPECT_TRUE(vertical->is_border_highlighted());
   EXPECT_EQ(after.x0, before.x0 + 1);
   EXPECT_EQ(after.width(), before.width() - 2);
+}
+
+TEST(ScrollViewTest, ATargetTakenOutAsAChildIsNoLongerTheTarget) {
+  // What is tested: Two scroll views for a layout with both bars around a
+  //   list each, in a window. The first list is taken out with
+  //   remove_self() and destroyed; the scroll view is then asked for its
+  //   sizes, laid out, resized and given a new border. The second list is
+  //   taken out and kept, its scroll view destroyed, and the list then told
+  //   to take and give up the focus.
+  // Success criteria: The first scroll view has no target any more, sizes
+  //   itself as one without a target and its bars scroll nothing. The list
+  //   taken out of the second one has no scroll bars and is no longer the
+  //   target of a scroll view, so it does not reach for the destroyed one.
+  // Why it matters: remove_child() and remove_self() are open to every
+  //   program and tell nobody. The scroll view kept the pointer to the
+  //   target that had left and used it in the next layout, and the list
+  //   kept the pointer to its scroll view (use-after-free both ways).
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  Window window({0, 0, 600, 300}, "taken");
+  const auto add = [&window](const char* name) {
+    auto list = std::make_unique<widgets::ListView>("list");
+    list->add_item(std::make_unique<widgets::StringItem>("one"));
+    auto* view = dynamic_cast<widgets::ScrollView*>(
+        window.add_child(std::make_unique<widgets::ScrollView>(
+            name, std::move(list), ViewFlags{}, true, true)));
+    view->resize_to(200, 100);
+    view->layout(true);
+    return view;
+  };
+  widgets::ScrollView* first = add("first");
+  widgets::ScrollView* second = add("second");
+  widgets::ScrollView without("without", nullptr, ViewFlags{}, true, true);
+
+  // When
+  std::unique_ptr<View> destroyed = first->target()->remove_self();
+  destroyed.reset();
+  const View* target = first->target();
+  const View* scrolled_vertically =
+      first->scroll_bar(layout::Orientation::vertical)->target();
+  const View* scrolled_horizontally =
+      first->scroll_bar(layout::Orientation::horizontal)->target();
+  const gfx::Size min = first->min_size();
+  const gfx::Size preferred = first->preferred_size();
+  const gfx::Size max = first->max_size();
+  first->resize_to(220, 120);
+  first->layout(true);
+  first->set_border(BorderStyle::plain);
+
+  std::unique_ptr<View> kept = second->target()->remove_self();
+  auto* list = dynamic_cast<widgets::ListView*>(kept.get());
+  const bool bars_left =
+      list != nullptr &&
+      list->scroll_bar(layout::Orientation::vertical) == nullptr &&
+      list->scroll_bar(layout::Orientation::horizontal) == nullptr;
+  std::unique_ptr<View> gone = second->remove_self();
+  gone.reset();
+  View* added = window.add_child(std::move(kept));
+  added->make_focus(true);
+  added->make_focus(false);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(target, nullptr);
+  EXPECT_EQ(scrolled_vertically, nullptr);
+  EXPECT_EQ(scrolled_horizontally, nullptr);
+  EXPECT_EQ(min, without.min_size());
+  EXPECT_EQ(preferred, without.preferred_size());
+  EXPECT_EQ(max, without.max_size());
+  EXPECT_TRUE(bars_left);
 }
 
 }  // namespace

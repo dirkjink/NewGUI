@@ -832,7 +832,9 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// \param state A message filled by save_state().
   void load_state(const Message& state);
   /// The view the rows are drawn in.
-  /// \return The view of the rows, owned by the list.
+  /// \return The view of the rows, owned by the list; like the titles and the
+  /// scroll bars a part of the list that must stay its child
+  /// (View::remove_child()).
   [[nodiscard]] View* scroll_view() const;
   /// Sorts all rows anew and redraws.
   void refresh();
