@@ -436,14 +436,29 @@ class LIBNGUI_EXPORT TextSystem {
   [[nodiscard]] virtual std::expected<void, Error> remove_font(
       std::string_view family, std::string_view style) const;
 
-  /// The text system of the process: the one given to set_default(), otherwise
-  /// a placeholder until the text subsystem exists (modules X1 to X6). The
-  /// placeholder measures a 12 px font approximately (0.6 em per character,
-  /// ascent 0.75 em, descent 0.25 em) and shapes nothing, so no text is drawn.
-  /// \return The default text system; valid until set_default() replaces it.
+  /// The text system of the process: the one the application installed with
+  /// set_default(), otherwise the placeholder. The placeholder is what a
+  /// process has that installs none (and what it has again after
+  /// set_default(nullptr)): it measures a 12 px font approximately (0.6 em per
+  /// character, ascent 0.75 em, descent 0.25 em) and shapes nothing, so such a
+  /// process lays its views out but draws no text. Thread-safe.
+  /// \return The default text system. The placeholder lives as long as the
+  /// process; an installed one is owned by whoever installed it and lives as
+  /// set_default() says. The reference is not kept valid by this call: a
+  /// thread that holds it is not told when set_default() replaces the default.
   [[nodiscard]] static const TextSystem& get_default();
-  /// Replaces the default; nullptr restores the placeholder. The object must
-  /// outlive its use.
+  /// Installs \a text as the default of the process; nullptr restores the
+  /// placeholder. The application installs its text system once, before it
+  /// creates windows and before Application::run(), and takes it out
+  /// (nullptr) after run() has returned and before it destroys the object. In
+  /// between every window thread measures, lays out and draws with it, and
+  /// the windows' backends draw with the font files it handed them, so the
+  /// object must live until no looper measures or draws any more: until the
+  /// application has run. The call itself is thread-safe, but it does not
+  /// reach what exists: views keep the sizes and the shaped text of the old
+  /// default, and a thread in the middle of a call still uses it. Replace the
+  /// default only while no window measures or draws (as the layout lint does
+  /// between its configurations).
   /// \param text The new default, not owned; nullptr for the placeholder.
   static void set_default(const TextSystem* text);
 
