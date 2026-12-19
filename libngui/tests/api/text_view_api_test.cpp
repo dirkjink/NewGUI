@@ -850,6 +850,63 @@ TEST(TextViewApiTest, UndoWithNothingToUndoChangesNothing) {
   EXPECT_FALSE(is_redo);
 }
 
+TEST(TextViewApiTest, AKeyAfterAnUndoneStepBeginsAStepOfItsOwn) {
+  // What is tested: "0123456789" with the caret at 5: Delete, undo(),
+  //   Backspace, undo(), undo(). The same text in a second view: Delete,
+  //   undo(), "x" typed, undo(), undo().
+  // Success criteria: After the undone Delete, Backspace removes the "4"
+  //   ("012356789"); its undo brings the whole text back and is no redo,
+  //   the next one redoes it ("012356789"). The typed "x" likewise:
+  //   "01234x56789", the whole text, "01234x56789".
+  // Why it matters: Only Delete began a new step after an undo. Backspace
+  //   and a typed character went into the undone step, whose next undo ran
+  //   as a redo: the first sequence ended with "012345789", the "6" that
+  //   nobody had touched gone for good.
+  //
+  // Given
+  const FixedText fixed;
+  const std::string del(1, keys::del);
+  const std::string backspace(1, keys::backspace);
+  widgets::TextView erased({0, 0, 200, 100}, "erased", {0, 0, 200, 100});
+  erased.set_text("0123456789");
+  erased.select(5, 5);
+  widgets::TextView typed({0, 0, 200, 100}, "typed", {0, 0, 200, 100});
+  typed.set_text("0123456789");
+  typed.select(5, 5);
+
+  // When
+  erased.key_down(del);
+  erased.undo(nullptr);
+  erased.key_down(backspace);
+  const std::string after_backspace(erased.text());
+  bool backspace_is_redo = true;
+  (void)erased.undo_state(&backspace_is_redo);
+  erased.undo(nullptr);
+  const std::string backspace_undone(erased.text());
+  erased.undo(nullptr);
+  const std::string backspace_redone(erased.text());
+  typed.key_down(del);
+  typed.undo(nullptr);
+  typed.key_down("x");
+  const std::string after_typing(typed.text());
+  bool typing_is_redo = true;
+  (void)typed.undo_state(&typing_is_redo);
+  typed.undo(nullptr);
+  const std::string typing_undone(typed.text());
+  typed.undo(nullptr);
+  const std::string typing_redone(typed.text());
+
+  // Then
+  EXPECT_EQ(after_backspace, "012356789");
+  EXPECT_FALSE(backspace_is_redo);
+  EXPECT_EQ(backspace_undone, "0123456789");
+  EXPECT_EQ(backspace_redone, "012356789");
+  EXPECT_EQ(after_typing, "01234x56789");
+  EXPECT_FALSE(typing_is_redo);
+  EXPECT_EQ(typing_undone, "0123456789");
+  EXPECT_EQ(typing_redone, "01234x56789");
+}
+
 TEST(TextViewApiTest, StyledCutAndPasteAreRedoneWithTheirStyles) {
   // What is tested: A stylable text view with "red blue", "red" in red:
   //   "red" cut to a clipboard of the test's own, undone and redone; then

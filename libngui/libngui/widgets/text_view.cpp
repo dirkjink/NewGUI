@@ -470,7 +470,7 @@ class TextView::TypingUndoBuffer : public TextView::UndoBuffer {
     const std::int32_t start = text_view_->sel_start_;
     const std::int32_t end = text_view_->sel_end_;
 
-    if (start != typed_end_ || end != typed_end_) {
+    if (!continues_at(start, end)) {
       reset();
     }
 
@@ -485,7 +485,7 @@ class TextView::TypingUndoBuffer : public TextView::UndoBuffer {
     const std::int32_t char_len =
         start - text_view_->previous_grapheme_start(start);
 
-    if (start != typed_end_ || end != typed_end_) {
+    if (!continues_at(start, end)) {
       reset();
       // if we've got a selection, we're already done
       if (start != end) {
@@ -506,7 +506,7 @@ class TextView::TypingUndoBuffer : public TextView::UndoBuffer {
     const std::int32_t char_len =
         text_view_->next_grapheme_start(start) - start;
 
-    if (start != typed_end_ || end != typed_end_ || undone_ > 0) {
+    if (!continues_at(start, end)) {
       reset();
       // if we've got a selection, we're already done
       if (start_ == end_) {
@@ -537,6 +537,15 @@ class TextView::TypingUndoBuffer : public TextView::UndoBuffer {
   }
 
  private:
+  // Whether a key at the selection \a start to \a end goes on with this
+  // step: the caret is where its typing ended, and the step was not undone.
+  // NewGUI: every key begins a new step after an undo (Haiku: only Delete;
+  // Backspace and typed text went into the undone step, whose next undo then
+  // ran as a redo and took out text nobody had touched).
+  [[nodiscard]] bool continues_at(std::int32_t start, std::int32_t end) const {
+    return start == typed_end_ && end == typed_end_ && undone_ == 0;
+  }
+
   void reset() {
     start_ = text_view_->sel_start_;
     end_ = text_view_->sel_end_;
