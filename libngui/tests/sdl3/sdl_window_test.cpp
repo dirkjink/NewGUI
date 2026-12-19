@@ -91,6 +91,9 @@ class Recorder {
       : record_(std::make_shared<LooperRecord>()), handler_("window", record_) {
     auto owned = std::make_unique<RecordingLooper>(record_);
     owned->add_handler(&handler_);
+    // before the looper runs: afterwards only its thread may make a
+    // messenger from one of its handlers
+    target_ = Messenger(&handler_);
     looper_ = *Looper::run(std::move(owned));
   }
 
@@ -104,12 +107,13 @@ class Recorder {
   Recorder(Recorder&&) = delete;
   Recorder& operator=(Recorder&&) = delete;
 
-  Messenger target() { return Messenger(&handler_); }
+  Messenger target() { return target_; }
   LooperRecord& record() { return *record_; }
 
  private:
   std::shared_ptr<LooperRecord> record_;
   RecordingHandler handler_;
+  Messenger target_;
   Messenger looper_;
 };
 
