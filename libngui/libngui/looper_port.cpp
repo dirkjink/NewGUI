@@ -496,6 +496,8 @@ ReplyToken::~ReplyToken() {
 
 bool ReplyToken::is_waiting() const { return !answered_ && !waiter.expired(); }
 
+bool ReplyToken::is_answered() const { return answered_; }
+
 bool ReplyToken::answer() {
   if (answered_) {
     return false;
