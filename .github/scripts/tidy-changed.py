@@ -16,34 +16,41 @@ change can affect:
   other headers (the project's own #include lines, matched by path suffix,
   so a few more files than needed may be analyzed, never fewer).
 
-A change to the build or to clang-tidy's configuration can change the
-findings of every file; then the script builds the whole preset as before
-(cmake --build <build dir>, with CMAKE_CXX_CLANG_TIDY set at configure
-time). These are .clang-tidy, CMakePresets.json, the vcpkg manifest and
-configuration, overlay ports and this script, and the build files of the
-root or of a library package (below).
-
 A changed file in .github/layout-fixtures/ is ignored: the layout checker's
 fixtures are trees no build compiles, and their CMakePresets.json,
 vcpkg.json and build files change neither the flags nor the dependencies
 of the real build.
 
+A change to the build or to clang-tidy's configuration can change the
+findings of every file; then the script builds the whole preset as before
+(cmake --build <build dir>, with CMAKE_CXX_CLANG_TIDY set at configure
+time). These are .clang-tidy, CMakePresets.json, the vcpkg manifest and
+configuration, overlay ports, this script and the layout discovery it
+uses (layout.py), and the build files of the root or of a library package
+(below).
+
 A build file is a CMakeLists.txt, a *.cmake, or a file CMake configures
 (two suffixes, the last .in: version.hpp.in, libfoo-config.cmake.in; a
 requirements.in of pip-compile is none). A change to one counts by where
-it is:
+it is, with workspaces and packages taken from the layout discovery
+(layout.py, which runs discover-layout.cmake):
 
-- at the root, or in a library package (its name starts with "lib", as
-  the canonical layout names them) outside a tests/ directory: every file,
-  because a library's usage requirements reach every consumer;
-- anywhere else, so in a program package or in a library's tests: every
-  compiled file below the build file's directory, which is all it can
-  change.
+- directly in a workspace (the root or workspaces/<name>/), in a library
+  package (its name starts with "lib", as the canonical layout names them)
+  outside its tests/ directory, or outside every package: every file,
+  because a workspace's settings and a library's usage requirements reach
+  every consumer, in a nested workspace and in the root alike;
+- in a package's tests/ tree: every compiled file of that tests/ tree;
+- elsewhere in a program package (its CMakeLists.txt, a module of its
+  cmake/ directory): every compiled file of the package, which is all it
+  can change.
 
 A change to a CMakeLists.txt or a *.cmake that only touches comments and
-blank lines changes nothing that is compiled and is ignored. A line that
-opens a bracket comment (#[[) counts as code: changing it can turn the
-lines below it into code.
+whitespace changes nothing that is compiled and is ignored. Both versions
+of the file are split into CMake's tokens (cmake_tokens()) and compared:
+a "#" inside a quoted or bracket argument, such as an #include in the code
+of check_cxx_source_compiles(), is text, not a comment, and a change to
+the delimiters of a bracket comment changes which lines are comments.
 
 A push to main and the scheduled runs build the whole preset, so a finding
 that only a full run sees (a header change that alters the findings in a
@@ -72,12 +79,17 @@ import os
 import re
 import subprocess
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+
+from layout import discover, package_of, workspace_paths
 
 HEADER_SUFFIXES = {".h", ".hh", ".hpp", ".hxx", ".inl", ".ipp"}
 SOURCE_SUFFIXES = {".c", ".cc", ".cpp", ".cxx"}
 # Foreign code keeps its upstream style; the build does not analyze it.
 SKIPPED_DIRECTORIES = ("third_party/", "external/")
+# The layout checker's fixtures: trees that no build compiles, ignored
+# entirely (ADR-144).
+FIXTURES = ".github/layout-fixtures/"
 
 # Changes after which every file is analyzed: they change the flags, the
 # dependencies' headers or clang-tidy's checks. Build files are scoped by
@@ -86,16 +98,16 @@ GLOBAL_PATTERNS = [
     ".clang-tidy",
     "*/.clang-tidy",
     "CMakePresets.json",
+    "CMakePresets.policy.json",
     "CMakeUserPresets.json",
     "vcpkg.json",
     "vcpkg-configuration.json",
     "vcpkg-ports/*",
     ".github/scripts/tidy-changed.py",
+    # The layout discovery decides which package and workspace a file
+    # belongs to, and so the selection itself.
+    ".github/scripts/layout.py",
 ]
-
-# The layout checker's fixtures: trees that no build compiles, ignored
-# entirely (ADR-144).
-FIXTURES = ".github/layout-fixtures/"
 
 SUPPRESSED = re.compile(r"^\d+ warnings? (and \d+ errors? )?generated\.$")
 DOT_SEGMENTS = re.compile(r"^(\.\.?/)+")
@@ -114,14 +126,19 @@ def git(*args: str) -> str:
     ).stdout
 
 
+def git_paths(*args: str) -> list[str]:
+    """The paths git lists with \\a args and -z: NUL-separated, so a path
+    with a non-ASCII character, which git otherwise quotes, stays as it is."""
+    return [path for path in git(*args, "-z").split("\0") if path]
+
+
 def changed_files(base: str, head: str) -> list[str]:
     """Every changed path, including deleted paths and both sides of renames.
 
     Deleting a configuration or an optional header affects surviving sources.
     compiled_files() later excludes sources that no longer exist.
     """
-    output = git("diff", "--name-only", "--no-renames", f"{base}...{head}")
-    return [line for line in output.splitlines() if line]
+    return git_paths("diff", "--name-only", "--no-renames", f"{base}...{head}")
 
 
 def global_change(files: list[str]) -> str | None:
@@ -149,37 +166,136 @@ def in_cmake_syntax(file: str) -> bool:
     )
 
 
+BRACKET_OPEN = re.compile(r"\[(=*)\[")
+
+
+def cmake_tokens(text: str) -> list[str] | None:
+    """The tokens of the CMake code \\a text, without comments and
+    whitespace, or None if \\a text cannot be split (an unterminated
+    quoted argument, bracket argument or bracket comment).
+
+    Follows CMake's lexer: "#" starts a comment anywhere outside a quoted or
+    bracket argument, "#[[" or "#[=[" a bracket comment up to the matching
+    "]]" or "]=]"; a quoted argument runs to the next unescaped '"', a
+    bracket argument "[[" or "[=[" to its matching close. Both arguments are
+    kept verbatim, "#" included.
+    """
+    tokens: list[str] = []
+    word = ""
+    i = 0
+    length = len(text)
+
+    def bracket_end(start: int, equals: str) -> int | None:
+        end = text.find("]" + equals + "]", start)
+        return None if end < 0 else end + len(equals) + 2
+
+    while i < length:
+        char = text[i]
+        if char == "#":
+            if word:
+                tokens.append(word)
+                word = ""
+            opening = BRACKET_OPEN.match(text, i + 1)
+            if opening:
+                end = bracket_end(opening.end(), opening.group(1))
+                if end is None:
+                    return None
+                i = end
+            else:
+                newline = text.find("\n", i)
+                i = length if newline < 0 else newline
+            continue
+        if char == '"':
+            if word:
+                tokens.append(word)
+                word = ""
+            j = i + 1
+            while j < length and text[j] != '"':
+                j += 2 if text[j] == "\\" else 1
+            if j >= length:
+                return None
+            tokens.append(text[i : j + 1])
+            i = j + 1
+            continue
+        if char == "[" and not word:
+            opening = BRACKET_OPEN.match(text, i)
+            if opening:
+                end = bracket_end(opening.end(), opening.group(1))
+                if end is None:
+                    return None
+                tokens.append(text[i:end])
+                i = end
+                continue
+        if char.isspace() or char in "()":
+            if word:
+                tokens.append(word)
+                word = ""
+            if char in "()":
+                tokens.append(char)
+            i += 1
+            continue
+        if char == "\\" and i + 1 < length:
+            word += text[i : i + 2]
+            i += 2
+            continue
+        word += char
+        i += 1
+    if word:
+        tokens.append(word)
+    return tokens
+
+
+def file_at(commit: str, file: str) -> str | None:
+    """The content of \\a file at \\a commit, or None if it has none there."""
+    result = subprocess.run(
+        ["git", "show", f"{commit}:{file}"],
+        capture_output=True, text=True, check=False,
+    )
+    return result.stdout if result.returncode == 0 else None
+
+
 def only_comments_changed(base: str, head: str, file: str) -> bool:
     """Whether the change to the CMake file \\a file touches only comments
-    and blank lines."""
-    diff = git("diff", "-U0", "--no-color", f"{base}...{head}", "--", file)
-    for line in diff.splitlines():
-        if line.startswith(("+++", "---")) or not line.startswith(("+", "-")):
-            continue
-        text = line[1:].strip()
-        if not text:
-            continue
-        # "#[[" or "#[=[" opens a bracket comment: what follows it changes
-        if not text.startswith("#") or text.startswith("#["):
-            return False
-    return True
+    and whitespace: the same tokens before and after, compared from the
+    merge base, as the diff of the pull request is. A file added or deleted
+    counts as code."""
+    merge_base = git("merge-base", base, head).strip()
+    before = file_at(merge_base, file)
+    after = file_at(head, file)
+    if before is None or after is None:
+        return False
+    old_tokens = cmake_tokens(before)
+    new_tokens = cmake_tokens(after)
+    return old_tokens is not None and old_tokens == new_tokens
 
 
-def build_file_scope(file: str) -> str | None:
+def build_file_scope(file: str, layout: dict) -> str | None:
     """The directory whose files the build file \\a file can affect, with a
     trailing slash, or None when it can affect every file."""
-    parts = Path(file).parts
-    if len(parts) == 1:
+    parent = PurePosixPath(file).parent.as_posix()
+    if parent in workspace_paths(layout):
         return None
-    if parts[0].startswith("lib") and "tests" not in parts[1:-1]:
+    package = package_of(layout, file)
+    if package is None:
+        # Outside every package, such as a cmake/ directory of a workspace:
+        # it may be included anywhere.
         return None
-    return Path(file).parent.as_posix() + "/"
+    inside = PurePosixPath(file).relative_to(package["path"]).parts[:-1]
+    if inside and inside[0] == "tests":
+        # The package's tests/ tree, with every subdirectory and cmake/
+        # module of it: a project of its own that builds only these files.
+        return f"{package['path']}/tests/"
+    if package["kind"] == "library":
+        return None
+    # A program package: its CMakeLists.txt, or a module of its cmake/
+    # directory that the CMakeLists.txt includes, builds the whole package.
+    return f"{package['path']}/"
 
 
 def includes_by_file(root: Path) -> dict[str, list[str]]:
     """The #include specs of every tracked C or C++ file, by its path."""
     specs: dict[str, list[str]] = {}
-    for file in git("ls-files").splitlines():
+    for file in git_paths("ls-files"):
         suffix = Path(file).suffix
         if suffix not in HEADER_SUFFIXES and suffix not in SOURCE_SUFFIXES:
             continue
@@ -277,6 +393,7 @@ def main() -> int:
     args = parser.parse_args()
 
     root = Path(git("rev-parse", "--show-toplevel").strip())
+    layout = discover(root)
     build_dir = args.build_dir.resolve()
     changed = changed_files(args.base, args.head)
     print(f"{files(len(changed))} changed")
@@ -297,7 +414,7 @@ def main() -> int:
         ):
             print(f"{file}: only comments changed, ignored")
             continue
-        scope = build_file_scope(file)
+        scope = build_file_scope(file, layout)
         if scope is None:
             reason = file
         else:
