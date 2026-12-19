@@ -290,8 +290,10 @@ Handler* Looper::filtered_target(Message* message, Handler* target) {
 
 void Looper::dispatch_nested(std::unique_ptr<Message> message,
                              Handler* target) {
-  assert(on_own_thread() && "BLooper::_DispatchNested() from another thread");
-  if (message == nullptr || target == nullptr) {
+  assert(on_own_thread() && "Looper::dispatch_nested() from another thread");
+  // NewGUI: from another thread a programming error, ignored (ADR-138): the
+  // message is destroyed undelivered instead of racing with the dispatch.
+  if (message == nullptr || target == nullptr || !on_own_thread()) {
     return;
   }
   if (message->delivery_ == nullptr) {
@@ -569,6 +571,13 @@ void Looper::set_preferred_handler(Handler* handler) {
 Message* Looper::current_message() const { return current_.get(); }
 
 std::unique_ptr<Message> Looper::detach_current_message() {
+  assert(on_own_thread() &&
+         "Looper::detach_current_message() from another thread");
+  // NewGUI: from another thread a programming error, ignored (ADR-138); the
+  // looper's thread keeps the message it is dispatching.
+  if (!on_own_thread()) {
+    return nullptr;
+  }
   return std::move(current_);
 }
 

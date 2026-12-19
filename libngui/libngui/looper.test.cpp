@@ -694,6 +694,75 @@ TEST(LooperTest, CallsFromAnotherThreadAreIgnored) {
   quit_and_wait(messenger);
 }
 
+// A RecordingLooper whose dispatch_nested() a test can call.
+class NestingLooper : public RecordingLooper {
+ public:
+  using Looper::dispatch_nested;
+  using RecordingLooper::RecordingLooper;
+};
+
+TEST(LooperTest, ANestedDispatchAndADetachFromAnotherThreadAreIgnored) {
+  // What is tested: While a running looper is inside message_received()
+  //   for a message, from the test thread (not the looper's):
+  //   dispatch_nested() of another message to the looper, and
+  //   detach_current_message().
+  // Success criteria: In a release build the nested message reaches no
+  //   handler, detach_current_message() returns nullptr and the looper
+  //   still has its current message when its handler goes on. In a debug
+  //   build each call fails its assertion.
+  // Why it matters: Both belong to the looper's thread (ADR-019).
+  //   dispatch_nested() asserted and then carried on, which called the
+  //   handlers on the caller's thread while the looper dispatched;
+  //   detach_current_message() was not checked and took the message from
+  //   under the looper. A programming error is ignored (ADR-138).
+  //
+  // Given
+  constexpr std::uint32_t nested = four_char_code("NEST");
+  auto record = std::make_shared<LooperRecord>();
+  auto owned = std::make_unique<NestingLooper>(record);
+  NestingLooper* const looper = owned.get();
+  std::promise<void> entered;
+  const std::future<void> inside = entered.get_future();
+  std::promise<void> release;
+  std::shared_future<void> released = release.get_future().share();
+  bool kept_current = false;
+  owned->action = [&](const Message& message) {
+    if (message.what == marker) {
+      entered.set_value();
+      released.wait();
+      // on the looper's thread
+      kept_current = looper->current_message() == &message;
+    }
+  };
+  const Messenger messenger = *Looper::run(std::move(owned));
+  ASSERT_TRUE(messenger.send_message(marker).has_value());
+  ASSERT_EQ(inside.wait_for(5s), std::future_status::ready);
+
+#ifdef NDEBUG
+  // When
+  looper->dispatch_nested(std::make_unique<Message>(nested), looper);
+  const std::unique_ptr<Message> detached = looper->detach_current_message();
+  release.set_value();
+  quit_and_wait(messenger);
+
+  // Then
+  EXPECT_EQ(detached, nullptr);
+  EXPECT_TRUE(kept_current);
+  EXPECT_EQ(record->all_received(),
+            std::vector<std::string>{"looper:" + std::to_string(marker)});
+#else
+  // When / Then
+  EXPECT_DEATH(
+      looper->dispatch_nested(std::make_unique<Message>(nested), looper),
+      "dispatch_nested\\(\\) from another thread");
+  EXPECT_DEATH((void)looper->detach_current_message(),
+               "detach_current_message\\(\\) from another thread");
+  release.set_value();
+  quit_and_wait(messenger);
+  (void)kept_current;
+#endif
+}
+
 TEST(LooperTest, AZeroTimeoutOnAHeldLockRunsNoWaitingWork) {
   // What is tested: On a thread with a WaitingWork (internal: what the
   //   main thread of a running application has), while another thread

@@ -38,15 +38,22 @@ namespace ngui {
 ///   returns a Messenger; the thread destroys the looper when its loop
 ///   ends. There is no `new` and no `delete this`.
 /// - **Other threads use messages.** They quit a looper with
-///   msg_quit_requested through its messenger. quit(), lock(), add_handler()
-///   and post_message() belong to the looper's own thread, or to the time
-///   before run(); elsewhere they are programming errors (an assertion in
-///   debug builds) and are ignored (ADR-138): quit() and the handler and
-///   filter functions change nothing, lock() returns false, post_message()
-///   returns ErrorCode::invalid_argument. The same holds for a handler's
-///   filters and next handler (Handler::add_filter(), remove_filter(),
-///   set_next_handler()), which the looper's thread walks while it
-///   dispatches.
+///   msg_quit_requested through its messenger. Every member belongs to the
+///   looper's own thread, or to the time before run() (\ref threads);
+///   is_message_waiting() is the one exception. The members that change the
+///   looper check it: quit(), lock(), post_message(),
+///   detach_current_message(), dispatch_nested() and the handler and filter
+///   functions are programming errors elsewhere (an assertion in debug
+///   builds) and are ignored (ADR-138): quit() and the handler and filter
+///   functions change nothing, lock() returns false, post_message()
+///   returns ErrorCode::invalid_argument, detach_current_message() returns
+///   nullptr, dispatch_nested() destroys its message. unlock() is checked by
+///   the lock, which only its holder releases. The same holds for a
+///   handler's filters and next handler (Handler::add_filter(),
+///   remove_filter(), set_next_handler()), which the looper's thread walks
+///   while it dispatches. The members that only read (count_handlers(),
+///   handler_at(), current_message() ...) are not checked; from another
+///   thread they are a data race.
 /// - A looper left running when Application::run() ends is quit without
 ///   being asked (quit(), not quit_requested()); in Haiku it ends with the
 ///   team. The application waits for its thread, but not without a limit:
@@ -209,9 +216,12 @@ class LIBNGUI_EXPORT Looper : public Handler {
   /// \return The message being dispatched, owned by the looper and valid during
   /// its dispatch; nullptr between messages or after detach_current_message().
   Message* current_message() const;
-  /// Takes the current message, e.g. to reply later.
+  /// Takes the current message, e.g. to reply later. On the looper's thread;
+  /// from another thread a programming error: asserted, then ignored
+  /// (ADR-138).
   /// \return The message being dispatched, owned by the caller now; nullptr
-  /// between messages or if it was detached already.
+  /// between messages, if it was detached already, or for a call from
+  /// another thread.
   [[nodiscard]] std::unique_ptr<Message> detach_current_message();
 
   /// Locks it recursively; on its own thread.
@@ -261,7 +271,9 @@ class LIBNGUI_EXPORT Looper : public Handler {
   /// Delivers \a message, made while another message is dispatched (Window's
   /// drops), at once as if it came from the queue: through the common filters
   /// and those of \a target, then dispatch_message(). Meanwhile it is
-  /// current_message(); on the looper's thread.
+  /// current_message(); on the looper's thread. From another thread a
+  /// programming error: asserted, then ignored, \a message destroyed
+  /// (ADR-138).
   /// \param message The message to deliver, taken over; nullptr delivers
   /// nothing.
   /// \param target The handler to deliver it to; nullptr delivers nothing.
