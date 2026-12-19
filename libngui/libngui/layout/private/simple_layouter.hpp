@@ -55,6 +55,7 @@ class SimpleLayouter : public Layouter {
   static std::int64_t calculate_sum_weight(
       std::vector<ElementInfo*>& element_infos);
 
+  [[nodiscard]] std::int32_t total_spacing() const;
   void validate_min_max();
   void layout_max();
   void layout_standard();

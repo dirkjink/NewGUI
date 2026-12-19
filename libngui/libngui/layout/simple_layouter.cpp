@@ -8,7 +8,10 @@
  * b1d497bb69). Haiku counts the pixels internally and converts at the
  * interface ("+ 1" in add_constraints() and layout(), "- 1" in the sizes it
  * returns); NewGUI's sizes are pixel counts already, so these are gone.
- * BList became std::vector.
+ * BList became std::vector. The sum of the minimums stays at size_unlimited
+ * as that of the maximums does, and spacings, locations and the space to
+ * share are counted in 64 bits: sizes and spacings of size_unlimited left
+ * the 32 bits Haiku counts in.
  */
 
 #include <libngui/layout/private/simple_layouter.hpp>
@@ -29,7 +32,9 @@ namespace ngui::layout::details {
 class SimpleLayouter::ElementLayoutInfo {
  public:
   std::int32_t size{0};
-  std::int32_t location{0};
+  // NewGUI: 64 bits; sizes and spacings of up to size_unlimited each add
+  // up beyond 32
+  std::int64_t location{0};
 
   ElementLayoutInfo() = default;
 };
@@ -185,11 +190,11 @@ void SimpleLayouter::layout(LayoutInfo& layout_info, float requested_size) {
   }
 
   // set locations
-  int location = 0;
+  std::int64_t location = 0;
   for (int i = 0; i < element_count_; i++) {
     layout_info_->elements[static_cast<std::size_t>(i)].location = location;
-    location +=
-        spacing_ + layout_info_->elements[static_cast<std::size_t>(i)].size;
+    location += (std::int64_t)spacing_ +
+                layout_info_->elements[static_cast<std::size_t>(i)].size;
   }
 }
 
@@ -282,6 +287,16 @@ std::int64_t SimpleLayouter::calculate_sum_weight(
   return weight;
 }
 
+// NewGUI: the spacings between all elements, within the range of one
+// spacing: multiplied in 64 bits, where a spacing of size_unlimited between
+// three elements left 32 bits (undefined), and kept in the range the sums
+// below count in.
+std::int32_t SimpleLayouter::total_spacing() const {
+  const auto limit = (std::int64_t)size_unlimited;
+  return (std::int32_t)std::clamp((std::int64_t)(element_count_ - 1) * spacing_,
+                                  -limit, limit);
+}
+
 void SimpleLayouter::validate_min_max() {
   if (min_max_valid_) {
     return;
@@ -296,7 +311,7 @@ void SimpleLayouter::validate_min_max() {
     return;
   }
 
-  const int spacing = (element_count_ - 1) * spacing_;
+  const std::int32_t spacing = total_spacing();
   min_ = spacing;
   max_ = spacing;
   preferred_ = spacing;
@@ -313,7 +328,9 @@ void SimpleLayouter::validate_min_max() {
     }
 
     // sum up
-    min_ += info.min;
+    // NewGUI: the minimums stay at size_unlimited as the others do; two of
+    // size_unlimited overflowed (undefined) and gave a negative minimum
+    min_ = LayoutUtils::add_sizes_int32(min_, info.min);
     max_ = LayoutUtils::add_sizes_int32(max_, info.max);
     preferred_ = LayoutUtils::add_sizes_int32(preferred_, info.preferred);
   }
@@ -327,7 +344,9 @@ void SimpleLayouter::layout_max() {
   const std::span<const ElementInfo> infos =
       std::span(elements_).first(static_cast<std::size_t>(count));
 
-  const std::int32_t additional_space = layout_info_->size - max_;
+  // NewGUI: in 64 bits; with a negative spacing max_ may be as small as
+  // -size_unlimited
+  const std::int64_t additional_space = (std::int64_t)layout_info_->size - max_;
 
   // layout to the maximum first
   for (const ElementInfo& info : infos) {
@@ -343,14 +362,18 @@ void SimpleLayouter::layout_max() {
   std::int64_t done = 0;
   for (const ElementInfo& info : infos) {
     const std::int64_t old_sum_size = sum_size;
-    sum_size = (std::int64_t)additional_space * ++done / count;
+    sum_size = additional_space * ++done / count;
     layout_info_->elements[static_cast<std::size_t>(info.index)].size +=
         std::int32_t(sum_size - old_sum_size);
   }
 }
 
 void SimpleLayouter::layout_standard() {
-  std::int32_t space = layout_info_->size - ((element_count_ - 1) * spacing_);
+  // NewGUI: the space and what is assigned of it are counted in 64 bits:
+  // with a negative spacing the space is up to twice size_unlimited. Every
+  // element's size is brought between its minimum and maximum before it is
+  // stored, so the sizes stay within 32 bits.
+  std::int64_t space = (std::int64_t)layout_info_->size - total_spacing();
 
   std::vector<ElementInfo*> infos_to_layout;
   infos_to_layout.reserve(static_cast<std::size_t>(element_count_));
@@ -362,11 +385,11 @@ void SimpleLayouter::layout_standard() {
   std::vector<ElementInfo*> infos_under_max;
   std::vector<ElementInfo*> infos_over_min;
   while (!infos_to_layout.empty()) {
-    std::int32_t remaining_space = 0;
+    std::int64_t remaining_space = 0;
     auto info_count = (std::int32_t)infos_to_layout.size();
     const std::int64_t sum_weight = calculate_sum_weight(infos_to_layout);
     std::int64_t assigned_weight = 0;
-    std::int32_t assigned_size = 0;
+    std::int64_t assigned_size = 0;
 
     for (std::int32_t i = 0; i < info_count; i++) {
       ElementInfo* info = infos_to_layout[static_cast<std::size_t>(i)];
@@ -379,19 +402,20 @@ void SimpleLayouter::layout_standard() {
       // assign the difference of total assignment for all infos including
       // the current one minus the total excluding the current one.
       assigned_weight += info->temp_weight;
-      const std::int32_t old_assigned_size = assigned_size;
-      assigned_size = sum_weight != 0
-                          ? (std::int32_t)(space * assigned_weight / sum_weight)
-                          : 0;
-      layout_info.size += assigned_size - old_assigned_size;
+      const std::int64_t old_assigned_size = assigned_size;
+      assigned_size =
+          sum_weight != 0 ? space * assigned_weight / sum_weight : 0;
+      std::int64_t element_size =
+          layout_info.size + (assigned_size - old_assigned_size);
 
-      if (layout_info.size < info->min) {
-        remaining_space += layout_info.size - info->min;
-        layout_info.size = info->min;
-      } else if (layout_info.size > info->max) {
-        remaining_space += layout_info.size - info->max;
-        layout_info.size = info->max;
+      if (element_size < info->min) {
+        remaining_space += element_size - info->min;
+        element_size = info->min;
+      } else if (element_size > info->max) {
+        remaining_space += element_size - info->max;
+        element_size = info->max;
       }
+      layout_info.size = (std::int32_t)element_size;
 
       if (layout_info.size > info->min) {
         infos_over_min.push_back(info);
