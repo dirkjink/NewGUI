@@ -642,4 +642,41 @@ TEST(OptionPopUpTest, ItemsWithoutAValueAreSkipped) {
   EXPECT_EQ(marked_value, 9);
 }
 
+TEST(OptionPopUpTest, AValueOfZeroPassesItemsWithoutAValue) {
+  // What is tested: A pop-up whose menu has a command item "Reset" with a
+  // message of its own (no "be:value") before the options Off (0) and On
+  // (1): set_value(1), then set_value(0).
+  // Success criteria: set_value(0) marks Off, the option with the value
+  // 0, and not the command item; selected_option() is Off's index 1.
+  // Why it matters: The value of an item was read with the default 0, so
+  // the first item with any message counted as the option 0 and was
+  // marked and shown, while option_at() and select_option_for() take an
+  // item without a value as no option.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::OptionPopUp pop_up({0, 0, 200, 24}, "power", "Power:", nullptr);
+  widgets::Menu* menu = pop_up.menu_field()->menu();
+  menu->add_item(std::make_unique<widgets::MenuItem>(
+      "Reset", std::make_unique<Message>(four_char_code("RSET"))));
+  ASSERT_TRUE(pop_up.add_option("Off", 0).has_value());
+  ASSERT_TRUE(pop_up.add_option("On", 1).has_value());
+
+  // When
+  pop_up.set_value(1);
+  const bool on_marked = menu->item_at(2)->is_marked();
+  pop_up.set_value(0);
+  const bool reset_marked = menu->item_at(0)->is_marked();
+  const bool off_marked = menu->item_at(1)->is_marked();
+  const std::int32_t selected = pop_up.selected_option(nullptr, nullptr);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_TRUE(on_marked);
+  EXPECT_FALSE(reset_marked);
+  EXPECT_TRUE(off_marked);
+  EXPECT_EQ(selected, 1);
+}
+
 }  // namespace
