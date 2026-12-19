@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/textview_support/StyleBuffer.cpp
- * (commit b1d497bb69); see TextStyleBuffer.h.
+ * (commit b1d497bb69); the differences are at details::TextStyleBuffer.
  *
  * Authors (Haiku):
  *      Marc Flerackers, mflerackers@androme.be

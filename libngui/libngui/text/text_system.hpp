@@ -71,8 +71,6 @@ struct FontFamilyStyle {
   bool fixed{};        ///< Monospaced.
 };
 
-/// A font at a size, as the text system measures and shapes it: what a BFont
-/// comes down to.
 /// How the characters of a font are spaced (Haiku's B_CHAR_SPACING ...).
 enum class FontSpacing : std::uint8_t {
   /// B_CHAR_SPACING: each character's fractional advance, no kerning and no
@@ -296,7 +294,7 @@ class LIBNGUI_EXPORT TextSystem {
   /// \return The families and styles; empty if it has none.
   [[nodiscard]] virtual std::vector<FontFamilyStyle> styles() const;
   /// The style \a style of \a family, if it has a font for it; by default from
-  /// styles(). For BFont, which looks its font up for every measurement.
+  /// styles(). For Font, which looks its font up for every measurement.
   /// \param family The family, e.g. "Noto Sans"; compared exactly.
   /// \param style The style, e.g. "Bold"; compared exactly.
   /// \return The style; std::nullopt if it has no font for it.
@@ -411,10 +409,10 @@ class LIBNGUI_EXPORT TextSystem {
   [[nodiscard]] virtual std::optional<std::vector<CodePointRange>> code_points(
       gfx::FontId font) const;
   /// Adds the font \a face_index of \a file (a collection has several) for the
-  /// process (Haiku's Font::load_font(), BFont's way to it): its family and
-  /// style from its name table, now in styles(). already_exists if a font of
-  /// that family and style exists, io_error if the file cannot be read,
-  /// bad_data if it is no font; not_supported by default.
+  /// process (Haiku's BFont::LoadFont(); Font::load_font() comes here): its
+  /// family and style from its name table, now in styles(). already_exists if
+  /// a font of that family and style exists, io_error if the file cannot be
+  /// read, bad_data if it is no font; not_supported by default.
   /// \param file The font file.
   /// \param face_index The font in a collection, from 0; 0 for a single font.
   /// \return The family and style added; or the errors named above.

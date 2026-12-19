@@ -50,7 +50,7 @@ struct TextLayoutOptions {
   bool wrap = true;
   /// The distance of tab stops (Haiku's SetTabWidth()).
   float tab_width = 28;
-  /// Left, Center or Right (Haiku's SetAlignment()).
+  /// left, center or right (Haiku's SetAlignment()).
   layout::HorizontalAlignment alignment = layout::HorizontalAlignment::left;
   /// Whether each character (code point) is measured and drawn as a bullet "•"
   /// (Haiku's password mode, BTextView::HideTyping()). Offsets stay those of
@@ -86,7 +86,7 @@ struct TextLayoutOptions {
 /// none does) takes the direction of its first strong character, right-to-left
 /// runs are shaped right to left; the separator has no width, and the caret
 /// before it stands after the paragraph's text. The alignment stays absolute,
-/// as in Haiku (Left is left). In a line with right-to-left runs the caret
+/// as in Haiku (left is left). In a line with right-to-left runs the caret
 /// before a character stands at its leading edge (the right one right to left);
 /// where two directions meet, at the edge of the character in the paragraph's
 /// direction (the "strong" caret), and after the line's text at its end in that
@@ -281,14 +281,14 @@ class LIBNGUI_EXPORT TextLayout {
 
   struct LineData {
     Line line;
-    std::vector<float> carets;
     // x of each offset from start to end
+    std::vector<float> carets;
     std::vector<Segment> segments;
-    std::vector<Cluster> clusters;
     // left to right; only in lines with right-to-left
     // runs (module X3), the others are left to right
-    bool right_to_left = false;
+    std::vector<Cluster> clusters;
     // its paragraph's direction
+    bool right_to_left = false;
   };
 
   // The paragraph (UAX #9) of the lines being laid out: from its start to

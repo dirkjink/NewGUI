@@ -4,7 +4,7 @@
  * Distributed under the terms of the MIT License.
  * SPDX-License-Identifier: MIT
  *
- * NewGUI's BFont (see Font.h): Haiku's API over the text system instead of
+ * NewGUI's BFont (text::Font): Haiku's API over the text system instead of
  * the app_server. Family and style are kept by name and resolved against
  * TextSystem::get_default() when the font is measured.
  */
@@ -40,7 +40,7 @@ namespace ngui::text {
 
 namespace {
 
-// The style \a family / \a style of \a text, or nullptr.
+// The style \a family / \a style in \a styles, or nullptr.
 const FontFamilyStyle* find_style(const std::vector<FontFamilyStyle>& styles,
                                   std::string_view family,
                                   std::string_view style) {

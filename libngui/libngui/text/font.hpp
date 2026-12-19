@@ -82,7 +82,7 @@ enum class FontMetricMode : std::uint8_t {
 
 /// A font: a family and style at a size (Haiku's BFont), a facade to the text
 /// system (TextSystem::get_default()). It names its font; measuring resolves
-/// the name to the text system's font file (spec()), so a BFont stays valid
+/// the name to the text system's font file (spec()), so a Font stays valid
 /// when the text system changes.
 ///
 /// The fonts of the roles: plain(), bold() and fixed() (Haiku's be_plain_font,

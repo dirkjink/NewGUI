@@ -8,7 +8,7 @@
  * (src/kits/interface/TextView.cpp, commit b1d497bb69:
  * _RecalculateLineBreaks(), _FindLineBreak(), PointAt(), OffsetAt(),
  * LineWidth(), TextHeight(), _ActualTabWidth()), as a layout of its own
- * (module X6). NewGUI (see TextLayout.h):
+ * (module X6). NewGUI:
  * - Line break opportunities, graphemes and words come from
  *   TextSystem::boundaries() instead of CanEndLine() and the character
  *   classes; a line also ends at any mandatory break, and a word broken

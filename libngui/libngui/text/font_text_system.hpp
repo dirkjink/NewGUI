@@ -267,20 +267,20 @@ class LIBNGUI_TEXT_EXPORT FontTextSystem final : public TextSystem {
                             std::vector<ShapedFontRun> fonts);
 
   mutable std::mutex lock_;
-  mutable std::vector<std::unique_ptr<Font>> fonts_;
   // guarded by lock_; only appended
-  mutable std::map<std::pair<gfx::FontId, char32_t>, gfx::FontId> fallbacks_;
+  mutable std::vector<std::unique_ptr<Font>> fonts_;
   // what the source found, 0 for nothing
-  mutable std::vector<std::unique_ptr<Known>> known_;
+  mutable std::map<std::pair<gfx::FontId, char32_t>, gfx::FontId> fallbacks_;
   // the fonts of the source, by location
+  mutable std::vector<std::unique_ptr<Known>> known_;
   mutable gfx::FontId next_id_ = 7;
-  mutable std::vector<FontFamilyStyle> styles_;
   // the bundled and the source's fonts, once listed
+  mutable std::vector<FontFamilyStyle> styles_;
   mutable std::map<std::pair<std::string, std::string>, std::size_t>
       style_index_;
   mutable bool listed_ = false;
-  mutable std::vector<gfx::FontId> added_;
   // add_font()'s fonts still in styles_
+  mutable std::vector<gfx::FontId> added_;
   std::unique_ptr<FontSource> source_;
   float size_ = default_size;
 };
