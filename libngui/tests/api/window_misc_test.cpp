@@ -100,9 +100,11 @@ TEST(WindowMiscTest, ZoomStaysWithinTheZoomLimitsAndTogglesBack) {
 }
 
 TEST(WindowMiscTest, AlignmentStepsAndLayoutItemsAreChecked) {
-  // What is tested: set_window_alignment() with a negative step, an
-  // offset as large as its step, an offset without a step, and valid
-  // steps; flags(); find_view() at a point; add_child() of a layout item
+  // What is tested: set_window_alignment() with a negative step, a
+  // negative offset, an offset as large as its step, an offset without a
+  // step, and valid steps, among them a step without an offset (the
+  // default arguments); flags(); find_view() at a point; add_child() of a
+  // layout item
   // without and with a layout; invalidate_layout(); screen_changed() of
   // Window itself.
   // Success criteria: The invalid steps are invalid_argument and keep
@@ -123,6 +125,10 @@ TEST(WindowMiscTest, AlignmentStepsAndLayoutItemsAreChecked) {
 
   // When
   const auto negative = window.set_window_alignment(WindowAlignment::pixel, -1);
+  const auto negative_offset =
+      window.set_window_alignment(WindowAlignment::pixel, 4, -1);
+  const auto step_alone =
+      window.set_window_alignment(WindowAlignment::pixel, 4);
   const auto offset_too_large =
       window.set_window_alignment(WindowAlignment::pixel, 4, 4);
   const auto offset_without_step =
@@ -144,6 +150,9 @@ TEST(WindowMiscTest, AlignmentStepsAndLayoutItemsAreChecked) {
 
   // Then
   EXPECT_EQ(negative.error().code, ErrorCode::invalid_argument);
+  ASSERT_FALSE(negative_offset.has_value());
+  EXPECT_EQ(negative_offset.error().code, ErrorCode::invalid_argument);
+  EXPECT_TRUE(step_alone.has_value());
   EXPECT_EQ(offset_too_large.error().code, ErrorCode::invalid_argument);
   EXPECT_EQ(offset_without_step.error().code, ErrorCode::invalid_argument);
   EXPECT_EQ(bad_height.error().code, ErrorCode::invalid_argument);
