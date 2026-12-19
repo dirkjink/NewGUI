@@ -33,6 +33,7 @@
 #include <ostream>
 #include <span>
 #include <sstream>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -214,15 +215,36 @@ std::expected<void, Error> PdfExportBackend::write(
     }
   }
 
-  PdfDocument document(*backend_, out, options_);
-  if (auto begun = document.begin_page(page); !begun.has_value()) {
-    return begun;
+  // The document goes to memory first: one that is given up still writes
+  // what it has (~PdfDocument()), and a refused export must leave \a out
+  // as it was.
+  std::ostringstream memory(std::ios::binary);
+  {
+    PdfDocument document(*backend_, memory, options_);
+    if (auto begun = document.begin_page(page); !begun.has_value()) {
+      return begun;
+    }
+    if (auto drawn = document.draw(list, bounds, {0, 0}, points_per_pixel);
+        !drawn.has_value()) {
+      return drawn;
+    }
+    if (auto closed = document.close(); !closed.has_value()) {
+      return closed;
+    }
   }
-  if (auto drawn = document.draw(list, bounds, {0, 0}, points_per_pixel);
-      !drawn.has_value()) {
-    return drawn;
+  const std::string bytes = std::move(memory).str();
+  // The stream is the caller's and may throw for a failure (exceptions());
+  // that is io_error like any other failure of it.
+  try {
+    out.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+    out.flush();
+  } catch (...) {
+    return failure(ErrorCode::io_error, "the PDF could not be written");
   }
-  return document.close();
+  if (!out) {
+    return failure(ErrorCode::io_error, "the PDF could not be written");
+  }
+  return {};
 }
 
 std::expected<std::vector<std::byte>, Error> export_pdf(

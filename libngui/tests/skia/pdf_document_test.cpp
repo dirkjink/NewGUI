@@ -355,6 +355,46 @@ TEST(PdfDocumentTest, AStreamThatThrowsIsAnErrorOfClose) {
   EXPECT_EQ(closed.error().code, ErrorCode::io_error);
 }
 
+TEST(PdfDocumentTest, ARefusedExportWritesNothing) {
+  // What is tested: PdfExportBackend::write() into a stream that already
+  // holds "before", with bounds that make a page larger than PDF allows
+  // and with a resolution so high that the page's factor overflows; then
+  // with bounds it can export.
+  // Success criteria: Both refused exports are invalid_argument and leave
+  // the stream holding "before" alone; the export that succeeds appends a
+  // PDF to it.
+  // Why it matters: The caller's stream is often a file. A document that
+  // is given up still writes what it has (an empty page), so a refused
+  // export would otherwise leave a valid PDF without the drawing behind,
+  // which reads as a success.
+  //
+  // Given
+  Canvas canvas({0, 0, 40, 30});
+  canvas.fill_rect({5, 5, 35, 25}, {.color = {0, 0.5F, 0, 1}});
+  const DisplayListRef list = canvas.finish();
+  PdfExportBackend exporter(nullptr);
+  PdfExportBackend overflowing_exporter(nullptr, {.resolution = 3e38F});
+  std::ostringstream out(std::ios::binary);
+  out << "before";
+
+  // When
+  const auto too_large = exporter.write(*list, {0, 0, 100000, 10}, out, {});
+  const auto overflowing = overflowing_exporter.write(
+      *list, {0, 0, 0.001F, 0.001F}, out, {.scale = 1e6F});
+  const std::string after_refusals = out.str();
+  const auto exported = exporter.write(*list, list->bounds(), out, {});
+  const std::string after_export = out.str();
+
+  // Then
+  ASSERT_FALSE(too_large.has_value());
+  EXPECT_EQ(too_large.error().code, ErrorCode::invalid_argument);
+  ASSERT_FALSE(overflowing.has_value());
+  EXPECT_EQ(overflowing.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(after_refusals, "before");
+  EXPECT_TRUE(exported.has_value());
+  EXPECT_TRUE(after_export.starts_with("before%PDF-")) << after_export.size();
+}
+
 TEST(PdfDocumentTest, EveryArgumentIsChecked) {
   // What is tested: begin_page() with a height of 0, a width beyond
   // pdf_max_page_size and a width that is not a number; draw() with an
