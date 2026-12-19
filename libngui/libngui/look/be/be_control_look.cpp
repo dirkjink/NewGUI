@@ -53,6 +53,7 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 
 namespace ngui::compat {
 
@@ -2038,7 +2039,10 @@ void BeControlLook::draw_splitter(CompatView* view, Rect& rect,
     Point dot = rect.left_top();
     const Point stop = rect.left_bottom();
     std::int32_t num = 1;
-    while (dot.y <= stop.y) {
+    // NewGUI: from 2^24 on a float has no next whole number; adding 1 leaves
+    // the position where it is, and the dots end there
+    float drawn = -std::numeric_limits<float>::infinity();
+    while (dot.y <= stop.y && dot.y > drawn) {
       RgbColor col1{};
       RgbColor col2{};
       switch (num) {
@@ -2065,6 +2069,7 @@ void BeControlLook::draw_splitter(CompatView* view, Rect& rect,
       dot.x -= 1.0F;
       // next pixel
       num++;
+      drawn = dot.y;
       dot.y++;
     }
   } else {
@@ -2082,7 +2087,10 @@ void BeControlLook::draw_splitter(CompatView* view, Rect& rect,
     Point dot = rect.left_top();
     const Point stop = rect.right_top();
     std::int32_t num = 1;
-    while (dot.x <= stop.x) {
+    // NewGUI: from 2^24 on a float has no next whole number; adding 1 leaves
+    // the position where it is, and the dots end there
+    float drawn = -std::numeric_limits<float>::infinity();
+    while (dot.x <= stop.x && dot.x > drawn) {
       RgbColor col1{};
       RgbColor col2{};
       switch (num) {
@@ -2109,6 +2117,7 @@ void BeControlLook::draw_splitter(CompatView* view, Rect& rect,
       dot.y -= 1.0F;
       // next pixel
       num++;
+      drawn = dot.x;
       dot.x++;
     }
   }

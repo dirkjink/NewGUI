@@ -18,6 +18,7 @@
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/be_look.hpp>
 #include <libngui/look/control_look.hpp>
+#include <libngui/look/flat_look.hpp>
 #include <libngui/look/haiku_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/text/text_system.hpp>
@@ -775,6 +776,38 @@ TEST(PortedLookPathsTest, ALongScrollBarThumbHasThreeKnobDots) {
         << look->info().id;
     EXPECT_EQ(long_horizontal, short_horizontal + (2 * ops_per_dot))
         << look->info().id;
+  }
+}
+
+TEST(PortedLookPathsTest, ASplitterBeyondTheWholeNumbersOfAFloatEnds) {
+  // What is tested: draw_splitter() of the Haiku, BeOS and flat looks,
+  // horizontal and vertical, with a rectangle that reaches past 2^24, from
+  // where a float has no next whole number.
+  // Success criteria: Each call returns, and has recorded no more than the
+  // few dots up to 2^24 and the background.
+  // Why it matters: The looks place the dots by adding 1 to a float position.
+  // Where that leaves the position as it is, the loop did not end, and
+  // recorded dots until the memory was used up.
+  //
+  // Given
+  const gfx::Color panel =
+      look::Palette::light().get(look::ColorRole::panel_background);
+  const float limit = 16777216.0F;
+  for (const auto& look : {look::create_haiku_look(), look::create_be_look(),
+                           look::create_flat_look()}) {
+    // When
+    Drawing down;
+    gfx::Rect tall{10, limit - 4, 14, limit + 4};
+    look->draw_splitter(down.context(), tall, panel,
+                        layout::Orientation::horizontal, {}, {});
+    Drawing across;
+    gfx::Rect wide{limit - 4, 10, limit + 4, 14};
+    look->draw_splitter(across.context(), wide, panel,
+                        layout::Orientation::vertical, {}, {});
+
+    // Then
+    EXPECT_LT(down.finish()->op_count(), 40U) << look->info().id;
+    EXPECT_LT(across.finish()->op_count(), 40U) << look->info().id;
   }
 }
 
