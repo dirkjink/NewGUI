@@ -9,7 +9,7 @@
  * - Ownership: the tab view owns its tabs; a tab owns its view while the
  *   view is not in the container view (Haiku: the tab owned it always).
  * - The geometry is Haiku's, computed with inclusive rectangles
- *   (compat::BRect) and given out half-open: tab_frame() covers the same
+ *   (compat::Rect) and given out half-open: tab_frame() covers the same
  *   pixels, neighboring tabs share one. Sizes are pixel counts.
  * - fTabOffset is not ported: Haiku computes it in Select() but never
  *   uses it.

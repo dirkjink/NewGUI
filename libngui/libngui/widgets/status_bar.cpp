@@ -7,7 +7,7 @@
  * Ported from Haiku: src/kits/interface/StatusBar.cpp (commit b1d497bb69),
  * without archiving and scripting. NewGUI:
  * - The geometry is Haiku's, computed with inclusive rectangles
- *   (compat::BRect); sizes are pixel counts, Haiku's plus 1.
+ *   (compat::Rect); sizes are pixel counts, Haiku's plus 1.
  * - The bar color follows the palette until set_bar_color(); the background
  *   is the parent's view color (Haiku: AdoptParentColors(), low color), and
  *   the view fills nothing itself.

@@ -119,7 +119,8 @@ class LIBNGUI_EXPORT Alert : public Window {
   /// \param spacing How the buttons are spaced.
   void set_button_spacing(ButtonSpacing spacing);
   /// How wide its buttons are (before go()).
-  /// \param width How wide the buttons are.
+  /// \param width How wide the buttons are. ButtonWidth::as_usual is a
+  /// minimum here: a button whose label needs more keeps its own width.
   void set_button_width(ButtonWidth width);
   /// \a key presses button \a button_index, e.g. keys::escape for "Cancel".
   /// \param button_index The button's index, from 0; nothing happens for an

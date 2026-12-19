@@ -7,7 +7,7 @@
  * Ported from Haiku: src/kits/interface/ScrollBar.cpp (commit b1d497bb69),
  * without archiving, scripting and B_VALUE_CHANGED. NewGUI:
  * - The geometry (thumb frame, buttons, values for points) is Haiku's,
- *   computed with inclusive rectangles (compat::BRect) and converted for
+ *   computed with inclusive rectangles (compat::Rect) and converted for
  *   the look and the public interface, so the same pixels are hit.
  * - The repeat of a held button is a MessageRunner that sends msg_repeat
  *   every 25 ms; the scroll bar starts repeating 300 ms after the press,

@@ -8,7 +8,7 @@
  * without archiving, icons and the off-screen view (Haiku has it switched
  * off, USE_OFF_SCREEN_VIEW 0); scripting is Control's. NewGUI:
  * - The geometry is Haiku's: BarFrame(), ThumbFrame() and the positions
- *   are computed with inclusive rectangles (compat::BRect) and converted
+ *   are computed with inclusive rectangles (compat::Rect) and converted
  *   at the public interface (FromBRect / ToBRect), so the pixels are the
  *   same; the focus mark is drawn through CompatView.
  * - Sizes are pixel counts: the public sizes are Haiku's plus 1; the

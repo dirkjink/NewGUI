@@ -1239,8 +1239,9 @@ class LIBNGUI_EXPORT ControlLook {
   /// \param text The text system whose plain font the look measures with.
   /// \param orientation Whether the scroll bar is horizontal (its height is
   /// asked for) or vertical (its width).
-  /// \return The width of a vertical or the height of a horizontal scroll bar,
-  /// in logical pixels.
+  /// \return The width of a vertical or the height of a horizontal scroll bar
+  /// as Haiku counts it, the distance between its first and last pixel: one
+  /// less than the logical pixels a widgets::ScrollBar takes.
   [[nodiscard]] virtual float scroll_bar_width(
       const text::TextSystem& text, layout::Orientation orientation) const = 0;
 
