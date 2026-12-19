@@ -86,6 +86,7 @@ SOFTWARE.
 #include <libngui/gfx/region.hpp>
 
 #include <algorithm>
+#include <cassert>
 #include <cstdlib>
 #include <new>
 
@@ -424,11 +425,9 @@ int Region::Support::x_intersect_region(
   }
 
   /*
-   * Can't alter new_reg's bounds_ before we call mi_region_op because
-   * it might be one of the source regions and mi_region_op depends
-   * on the bounds_ of those regions being the same. Besides, this
-   * way there's no checking against rectangles that will be nuked
-   * due to coalescing, so we have to examine fewer rectangles.
+   * The bounds_ are set after mi_region_op: this way there's no checking
+   * against rectangles that will be nuked due to coalescing, so we have
+   * to examine fewer rectangles.
    */
   mi_set_extents(new_reg);
   return 1;
@@ -703,32 +702,25 @@ bool Region::Support::mi_remaining_bands(Region* new_reg, ClippingRect* r,
   return true;
 }
 
-/* -
- *-----------------------------------------------------------------------
- * mi_region_op --
- *  Apply an operation to two regions. Called by miUnion, miInverse,
- *  miSubtract, miIntersect...
- *
- * Results:
- *  None.
- *
- * Side Effects:
- *  The new region is overwritten.
- *
- * Notes:
- *  The idea behind this function is to view the two regions as sets.
- *  Together they cover a rectangle of area that this function divides
- *  into horizontal bands where points are covered only by one region
- *  or by both. For the first case, the nonOverlapFunc is called with
- *  each the band and the band's upper and lower bounds_. For the
- *  second, the overlap_func is called to process the entire band. It
- *  is responsible for clipping the rectangles in the band, though
- *  this function provides the boundaries.
- *  At the end of each band, the new region is coalesced, if possible,
- *  to reduce the number of rectangles in the region.
- *
- *-----------------------------------------------------------------------
- */
+// Applies an operation to two regions and overwrites new_reg with the
+// result. Called by x_union_region(), x_subtract_region() and
+// x_intersect_region().
+//
+// new_reg must be neither reg1 nor reg2 (which may be one and the same
+// region): it is emptied first, and its buffer is reallocated while this
+// function still reads the rectangles and the bounds_ of the sources through
+// pointers.
+//
+// The idea behind this function is to view the two regions as sets.
+// Together they cover a rectangle of area that this function divides
+// into horizontal bands where points are covered only by one region
+// or by both. For the first case, non_overlap1_func or non_overlap2_func
+// is called with each the band and the band's upper and lower bounds_. For
+// the second, the overlap_func is called to process the entire band. It
+// is responsible for clipping the rectangles in the band, though
+// this function provides the boundaries.
+// At the end of each band, the new region is coalesced, if possible,
+// to reduce the number of rectangles in the region.
 void Region::Support::mi_region_op(
     Region* new_reg,    /* Place to store result */
     const Region* reg1, /* First region in operation */
@@ -748,25 +740,21 @@ void Region::Support::mi_region_op(
                                            * overlapping bands in region
                                            * 2 */
 {
+  assert(new_reg != reg1 && new_reg != reg2);
+
   RegionOpCursor cursor{};
-  //   clipping_rect*  	  	oldRects;   	    	/* Old data_ for new_reg
-  //   */
   int cur_band = 0; /* Index of start of current
                      * band in new_reg */
 
   /*
    * Initialization:
-   *  set r1, r2, r1End and r2End appropriately, preserve the important
-   * parts of the destination region until the end in case it's one of
-   * the two source regions, then mark the "new" region empty, allocating
-   * another array of rectangles for it to use.
+   *  set r1, r2, r1_end and r2_end appropriately, then mark the "new"
+   * region empty.
    */
   cursor.r1 = reg1->data_;
   cursor.r2 = reg2->data_;
   cursor.r1_end = cursor.r1 + reg1->count_;
   cursor.r2_end = cursor.r2 + reg2->count_;
-
-  //    oldRects = new_reg->data_;
 
   new_reg->make_empty();
 
@@ -774,8 +762,7 @@ void Region::Support::mi_region_op(
    * Allocate a reasonable number of rectangles for the new region. The idea
    * is to allocate enough so the individual functions don't need to
    * reallocate and copy the array, which is time consuming, yet we don't
-   * have to worry about using too much memory. I hope to be able to
-   * nuke the realloc() at the end of this function eventually.
+   * have to worry about using too much memory.
    */
   if (!new_reg->set_size(std::max(reg1->count_, reg2->count_) * 2)) {
     return;
@@ -839,38 +826,6 @@ void Region::Support::mi_region_op(
   if (new_reg->count_ != cur_band) {
     (void)mi_coalesce(new_reg, cursor.prev_band, cur_band);
   }
-
-  /*
-   * A bit of cleanup. To keep regions from growing without bound,
-   * we shrink the array of rectangles to match the new number of
-   * rectangles in the region. This never goes to 0, however...
-   *
-   * Only do this stuff if the number of rectangles allocated is more than
-   * twice the number of rectangles in the region (a simple optimization...).
-   */
-  //    if (new_reg->count_ < (new_reg->data_size_ >> 1))
-  //    {
-  //	if (new_reg->count_ != 0)
-  //	{
-  //	    clipping_rect* prev_rects = new_reg->data_;
-  //	    new_reg->data_size_ = new_reg->count_;
-  //	    new_reg->data_ = (clipping_rect*) realloc ((char *) new_reg->data_,
-  //				   (unsigned) (sizeof(clipping_rect) *
-  // new_reg->data_size_)); 	    if (! new_reg->data_)
-  // new_reg->data_ = prev_rects;
-  //	}
-  //	else
-  //	{
-  //	    /*
-  //	     * No point in doing the extra work involved in an realloc if
-  //	     * the region is empty
-  //	     */
-  //	    new_reg->data_size_ = 1;
-  //	    free((char *) new_reg->data_);
-  //	    new_reg->data_ = (clipping_rect*) malloc(sizeof(clipping_rect));
-  //	}
-  //    }
-  //    free ((char *) oldRects);
 }
 
 /* ======================================================================
@@ -969,9 +924,7 @@ int Region::Support::x_union_region(const Region* reg1,
    * Region* 1 and 2 are the same or region 1 is empty
    */
   if ((reg1 == reg2) || ((reg1->count_) == 0)) {
-    if (new_reg != reg2) {
-      mi_region_copy(new_reg, reg2);
-    }
+    mi_region_copy(new_reg, reg2);
     return 1;
   }
 
@@ -979,9 +932,7 @@ int Region::Support::x_union_region(const Region* reg1,
    * if nothing to union (region 2 empty)
    */
   if ((reg2->count_) == 0) {
-    if (new_reg != reg1) {
-      mi_region_copy(new_reg, reg1);
-    }
+    mi_region_copy(new_reg, reg1);
     return 1;
   }
 
@@ -992,9 +943,7 @@ int Region::Support::x_union_region(const Region* reg1,
       (reg1->bounds_.top <= reg2->bounds_.top) &&
       (reg1->bounds_.right >= reg2->bounds_.right) &&
       (reg1->bounds_.bottom >= reg2->bounds_.bottom)) {
-    if (new_reg != reg1) {
-      mi_region_copy(new_reg, reg1);
-    }
+    mi_region_copy(new_reg, reg1);
     return 1;
   }
 
@@ -1005,9 +954,7 @@ int Region::Support::x_union_region(const Region* reg1,
       (reg2->bounds_.top <= reg1->bounds_.top) &&
       (reg2->bounds_.right >= reg1->bounds_.right) &&
       (reg2->bounds_.bottom >= reg1->bounds_.bottom)) {
-    if (new_reg != reg2) {
-      mi_region_copy(new_reg, reg2);
-    }
+    mi_region_copy(new_reg, reg2);
     return 1;
   }
 
@@ -1163,11 +1110,9 @@ int Region::Support::x_subtract_region(const Region* reg_m, const Region* reg_s,
   mi_region_op(reg_d, reg_m, reg_s, mi_subtract_o, mi_subtract_non_o1, nullptr);
 
   /*
-   * Can't alter new_reg's bounds_ before we call mi_region_op because
-   * it might be one of the source regions and mi_region_op depends
-   * on the bounds_ of those regions being the unaltered. Besides, this
-   * way there's no checking against rectangles that will be nuked
-   * due to coalescing, so we have to examine fewer rectangles.
+   * The bounds_ are set after mi_region_op: this way there's no checking
+   * against rectangles that will be nuked due to coalescing, so we have
+   * to examine fewer rectangles.
    */
   mi_set_extents(reg_d);
   return 1;

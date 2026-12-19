@@ -63,6 +63,9 @@ namespace ngui::gfx {
 
 class Region::Support {
  public:
+  // Union, intersection and difference: the destination (new_reg, reg_d)
+  // must be neither of the two sources, which may be one and the same
+  // region; see mi_region_op() in region_support.cpp.
   static int x_union_region(const Region* reg1, const Region* reg2,
                             Region* new_reg);
 
@@ -72,6 +75,8 @@ class Region::Support {
   static int x_subtract_region(const Region* reg_m, const Region* reg_s,
                                Region* reg_d);
 
+  // Symmetric difference; works on regions of its own, so dr may be one of
+  // the sources.
   static int x_xor_region(const Region* sra, const Region* srb, Region* dr);
 
   static bool x_point_in_region(const Region* region, int x, int y);
@@ -113,6 +118,7 @@ class Region::Support {
   using NonOverlapProc = int (*)(Region* p_reg, ClippingRect* r,
                                  ClippingRect* r_end, int top, int bottom);
 
+  // new_reg must be neither reg1 nor reg2 (asserted).
   static void mi_region_op(Region* new_reg, const Region* reg1,
                            const Region* reg2, OverlapProc overlap_func,
                            NonOverlapProc non_overlap1_func,
