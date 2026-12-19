@@ -1055,14 +1055,14 @@ class LIBNGUI_EXPORT View : public Handler {
   void damage(const gfx::Rect& rect);
   gfx::DisplayListRef record_own(const DrawEnvironment& environment);
   gfx::DisplayListRef record_children_over(const DrawEnvironment& environment);
+  // The surface \a child lies on, in this view's \a palette: a group's
+  // (widgets::GroupBox, widgets::TabView), its panel background; none by
+  // default.
   [[nodiscard]] virtual std::optional<gfx::Color> child_surface(
       const View& child, const look::Palette& palette) const;
-  // the surface \a child lies on, in this view's
-  // \a palette: a group's (GroupBox, BTabView), its panel
-  // background; none by default
+  // The colors this view is drawn in: the frame's, with the surfaces of the
+  // groups around it.
   [[nodiscard]] look::Palette palette() const;
-  // the colors this view is drawn in: the frame's, with
-  // the surfaces of the groups around it
 
   gfx::Rect frame_;
   gfx::Point scroll_ = {0, 0};
@@ -1070,15 +1070,17 @@ class LIBNGUI_EXPORT View : public Handler {
   widgets::ScrollBar* hor_scroller_ = nullptr;
   ResizingMode resizing_mode_;
   EventMaskFlags event_mask_;
+  // The font of set_font(); none: the font of font_role_.
   std::optional<text::Font> font_;
+  // set_font_role(): the look's font it has while font_ is none.
   text::FontRole font_role_ = text::FontRole::plain;
-  // set_font(); none: the look's plain font
   ViewFlags flags_;
   std::optional<gfx::Color> view_color_;
   std::optional<look::ColorRole> view_ui_color_;
   float view_ui_tint_ = look::no_tint;
+  // One of the two set_view_color() was called (a color or a UI color), also
+  // through adopt_view_colors(): has_default_colors() is false then.
   bool colors_set_ = false;
-  // set_view_color() or set_view_color() was called
   std::shared_ptr<const gfx::Bitmap> view_bitmap_;
   gfx::Rect bitmap_source_ = {0, 0, 0, 0};
   gfx::Rect bitmap_destination_ = {0, 0, 0, 0};
