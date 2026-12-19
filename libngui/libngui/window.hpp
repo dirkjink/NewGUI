@@ -929,7 +929,7 @@ class LIBNGUI_EXPORT Window : public Looper {
                   gfx::Point offset, Messenger reply_to);
   void drag_to(gfx::Point screen, bool drop);
   void end_drag();
-  void drag_track(Message* track);
+  void drag_track(Message* track, const Messenger& reply_to);
   void publish_place(bool to_front);
   void view_cursor_changed(const View* view);
   void update_popup(PopupSurface& popup, const gfx::extension::Caps& caps,

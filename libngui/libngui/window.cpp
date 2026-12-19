@@ -59,6 +59,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <bit>
 #include <cassert>
 #include <cmath>
@@ -70,7 +71,6 @@
 #include <functional>
 #include <future>
 #include <limits>
-#include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -168,9 +168,6 @@ constexpr std::string_view drag_track_where = "where";
 constexpr std::string_view drag_track_message = "message";
 // Point: the mouse in the drag's image, the offset of Message::drop_point()
 constexpr std::string_view drag_track_offset = "offset";
-// int64: the drag's number, under which drag_replies() keeps where the
-// replies to a drop go; not in the message of a drag that ends (end_drag())
-constexpr std::string_view drag_track_number = "drag";
 // int32: drag_over, drag_dropped or drag_gone; a message without it counts
 // as drag_over
 constexpr std::string_view drag_track_phase = "phase";
@@ -181,19 +178,16 @@ constexpr std::int32_t drag_dropped = 1;
 // gone from it, or ended without a drop
 constexpr std::int32_t drag_gone = 2;
 
-// Where the replies to a running drag go, by the drag's number
-// (drag_track_number): a Message carries no messenger.
-std::mutex& drag_replies_lock() {
-  static std::mutex value;
-  return value;
-}
-std::map<std::int64_t, Messenger>& drag_replies() {
-  static std::map<std::int64_t, Messenger> value;
-  return value;
-}
-std::int64_t& next_drag() {
-  static std::int64_t value = 1;
-  return value;
+// A number for a drag, by which its window tells the drag it runs from one
+// that a hook started in its place. Where the replies to a drop go travels
+// with the message of the drop, as its reply address
+// (Message::return_address()): it ends with that message, also when the
+// window it was sent to quits before it gets there. NewGUI kept it in a list
+// of the process by this number before, which the window of the drop
+// cleared; a drop that was never delivered left its entry there for good.
+std::int64_t next_drag_number() {
+  static std::atomic<std::int64_t> value = 1;
+  return value++;
 }
 
 // The window of the application in front at \a screen, if any.
@@ -492,7 +486,7 @@ struct Window::Drag {
   Message message;
   Messenger reply_to;
   gfx::Point offset{};      // the mouse in the image
-  std::int64_t number = 0;  // its reply_to in drag_replies
+  std::int64_t number = 0;  // next_drag_number()
   View* image = nullptr;    // its popup, if it has one
   Messenger over;           // the window the mouse is over
 };
@@ -2206,7 +2200,7 @@ void Window::dispatch_message(Message* message, Handler* handler) {
       drop_event(message);
       return;
     case msg_drag_track:
-      drag_track(message);
+      drag_track(message, message->return_address());
       return;
     case widgets::details::tool_tip_close:
       if (tool_tip_ != nullptr) {
@@ -3064,11 +3058,7 @@ void Window::start_drag(const Message& message,
   drag_->message = message;
   drag_->reply_to = std::move(reply_to);
   drag_->offset = offset;
-  {
-    const std::scoped_lock lock(drag_replies_lock());
-    drag_->number = next_drag()++;
-    drag_replies()[drag_->number] = drag_->reply_to;
-  }
+  drag_->number = next_drag_number();
   const gfx::Point mouse =
       last_mouse_.value_or(gfx::Point{frame_.x0, frame_.y0});
   if (image != nullptr && image->is_valid()) {
@@ -3101,23 +3091,24 @@ void Window::drag_to(gfx::Point screen, bool drop) {
   }
   const Messenger self(this);
   const Messenger over = window_at(screen);
-  const auto send = [this, &self](const Messenger& window, Message& track) {
+  // \a reply_to: where the replies to a drop go, none for the other phases
+  const auto send = [this, &self](const Messenger& window, Message& track,
+                                  const Messenger& reply_to) {
     // this window at once, in order with its own events
     if (window == self) {
-      drag_track(&track);
+      drag_track(&track, reply_to);
     } else {
-      (void)window.send_message(track);
+      (void)window.send_message(track, reply_to);
     }
   };
   Message track(msg_drag_track);
   (void)track.add_point(drag_track_where, screen);
   (void)track.add_message(drag_track_message, drag_->message);
   (void)track.add_point(drag_track_offset, drag_->offset);
-  (void)track.add_int64(drag_track_number, drag_->number);
   if (drag_->over.is_valid() && !(drag_->over == over)) {
     Message gone(track);
     (void)gone.add_int32(drag_track_phase, drag_gone);
-    send(drag_->over, gone);
+    send(drag_->over, gone, Messenger());
     if (ended()) {
       return;
     }
@@ -3136,17 +3127,17 @@ void Window::drag_to(gfx::Point screen, bool drop) {
   }
   (void)track.add_int32(drag_track_phase, drop ? drag_dropped : drag_over);
   if (over.is_valid()) {
-    send(over, track);
+    // copied: what the views of this window hear of the drop may end the
+    // drag while the message is under way
+    const Messenger reply_to = drop ? drag_->reply_to : Messenger();
+    send(over, track, reply_to);
     if (ended()) {
       return;
     }
   }
   if (drop) {
-    // the drop's window takes its reply_to when it gets the drop, which
-    // may be after this
-    if (over.is_valid()) {
-      drag_->number = 0;
-    }
+    // the window of the drop has heard of it, or will: it is not told
+    // that the drag is gone
     drag_->over = Messenger();
     end_drag();
   }
@@ -3160,10 +3151,6 @@ void Window::end_drag() {
   if (drag == nullptr) {
     return;
   }
-  if (drag->number != 0) {
-    const std::scoped_lock lock(drag_replies_lock());
-    drag_replies().erase(drag->number);
-  }
   if (drag->image != nullptr) {
     (void)close_popup_surface(drag->image);
   }
@@ -3174,22 +3161,22 @@ void Window::end_drag() {
                          last_mouse_.value_or(gfx::Point{0, 0}));
     (void)gone.add_message(drag_track_message, drag->message);
     if (drag->over == Messenger(this)) {
-      drag_track(&gone);
+      drag_track(&gone, Messenger());
     } else {
       (void)drag->over.send_message(gone);
     }
   }
 }
 
-// A drag of the application over this window (msg_drag_track).
-void Window::drag_track(Message* track) {
+// A drag of the application over this window (msg_drag_track); the replies
+// to a drop go to \a reply_to.
+void Window::drag_track(Message* track, const Messenger& reply_to) {
   const gfx::Point screen = track->get_point(drag_track_where, {0, 0});
   const gfx::Point where{screen.x - frame_.x0, screen.y - frame_.y0};
   const std::int32_t phase = track->get_int32(drag_track_phase, drag_over);
   // read before the views' hooks below, which may take \a track
   // (detach_current_message()) and destroy it
   const gfx::Point drop_offset = track->get_point(drag_track_offset, {0, 0});
-  const std::int64_t number = track->get_int64(drag_track_number, 0);
   Message drag;
   if (auto found = track->find_message(drag_track_message); found.has_value()) {
     drag = std::move(*found);
@@ -3217,15 +3204,6 @@ void Window::drag_track(Message* track) {
   // if it does not handle it; replies to the drag's replyTo.
   drag.drop_point_ = screen;
   drag.drop_offset_ = drop_offset;
-  Messenger reply_to;
-  {
-    const std::scoped_lock lock(drag_replies_lock());
-    const auto found = drag_replies().find(number);
-    if (found != drag_replies().end()) {
-      reply_to = found->second;
-      drag_replies().erase(found);
-    }
-  }
   if (reply_to.is_valid()) {
     drag.delivery_ = std::make_unique<details::MessageDelivery>();
     drag.delivery_->reply = std::make_unique<details::ReplyToken>(
