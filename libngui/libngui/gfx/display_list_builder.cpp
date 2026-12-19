@@ -8,6 +8,7 @@
 
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/image_registry.hpp>
 #include <libngui/gfx/int_rect.hpp>
 #include <libngui/gfx/line.hpp>
 #include <libngui/gfx/linear_gradient.hpp>
@@ -244,7 +245,16 @@ void DisplayListBuilder::draw_image(std::uint32_t clip, ImageHandle image,
   begin_op(OpCode::draw_image, clip,
            ImageRecord{.image = image, .alpha = alpha, .src = src, .dst = dst},
            0);
-  add_unique(list_->images_, image);
+  if (std::ranges::find(list_->images_, image) != list_->images_.end()) {
+    return;
+  }
+  list_->images_.push_back(image);
+  // Held from its first use on (specification 9), not from finish() on: its
+  // owner may let go of it right after drawing. Only an image the registry
+  // knows; another is left out by the backends.
+  if (ImageRegistry::get_default().retain(image).has_value()) {
+    list_->retained_images_.push_back(image);
+  }
 }
 
 void DisplayListBuilder::draw_glyph_run(std::uint32_t clip, const GlyphRun& run,
@@ -296,7 +306,6 @@ bool DisplayListBuilder::can_nest(const DisplayList& child) {
 }
 
 DisplayListRef DisplayListBuilder::finish() {
-  list_->retain_images();
   DisplayListRef result(std::move(list_));
   // DisplayList's constructor is private: std::make_unique cannot call it
   // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
