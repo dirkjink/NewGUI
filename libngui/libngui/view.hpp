@@ -233,6 +233,17 @@ struct MouseState {
 /// valid until the call that removes or replaces the object, which that
 /// member names, and at the latest until the view is destroyed.
 ///
+/// Hooks and the tree: a hook that the tree is walked with
+/// (attached_to_window(), all_attached(), detached_from_window(),
+/// all_detached(), draw(), draw_after_children(), frame_moved(),
+/// frame_resized(), layout_invalidated(), do_layout(), layout_changed()) may
+/// add, remove and destroy views, its own view included. The walk goes on with
+/// the views that are still there: a view that such a hook destroyed is not
+/// touched again, one that it took out gets no further hook of that walk
+/// (but all_detached(), if it was leaving its window), and a child added to
+/// a view whose children are being drawn or laid out is not visited before
+/// the next frame.
+///
 /// Differences to Haiku:
 /// - Rectangles are half-open (specification 4.1): a view of frame
 ///   {0, 0, 100, 50} is 100 × 50 pixels.
@@ -241,7 +252,10 @@ struct MouseState {
 /// - draw() gets a DrawContext instead of an update rectangle and draws on
 ///   its Canvas; there is no BView drawing state (high color, pen ...).
 /// - frame_moved() and frame_resized() are called when the frame changes,
-///   not later through messages. When a layout places the view, a hook
+///   not later through messages. A change of both (a layout that places the
+///   view, the resizing mode, the scripting property "Frame") applies
+///   position and size first and then calls frame_moved(), then
+///   frame_resized(). When a layout places the view, a hook
 ///   may add or remove items of that layout; the layout then lays out
 ///   anew, up to three times (a hook that keeps changing the items
 ///   leaves the rest of them where they were).
