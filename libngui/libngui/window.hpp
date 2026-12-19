@@ -17,9 +17,10 @@
 #include <libngui/gfx/int_rect.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/looper.hpp>
-#include <libngui/platform/extension/platform.hpp>
 #include <libngui/view.hpp>
 
+#include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <functional>
@@ -33,6 +34,11 @@
 namespace ngui::look {
 class WindowDecorator;
 }  // namespace ngui::look
+
+namespace ngui::platform::extension {
+class PlatformWindow;
+struct SystemMenuItem;
+}  // namespace ngui::platform::extension
 
 namespace ngui::print {
 class PrintJob;
