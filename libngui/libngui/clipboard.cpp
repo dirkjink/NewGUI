@@ -15,7 +15,9 @@
 
 #include <libngui/clipboard.hpp>
 
+#include <libngui/autolock.hpp>
 #include <libngui/error.hpp>
+#include <libngui/locker.hpp>
 #include <libngui/message.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/private/application_private.hpp>
@@ -45,6 +47,11 @@ struct Clipboard::Store {
   std::mutex lock;
   Message data;
   std::uint32_t count = 0;
+  // One commit to the name at a time, from its check of the count to the
+  // new content (finding 5 of the defect analysis of 2026-12-19). A Locker:
+  // the holder may be waiting for the main thread in set_clipboard(), and
+  // a main thread that waits here goes on with that work.
+  Locker committing{"clipboard commit"};
 
   static std::shared_ptr<Store> named(std::string_view name) {
     static std::mutex lock;
@@ -117,6 +124,10 @@ std::expected<void, Error> Clipboard::commit(bool fail_if_changed) {
     return failure(ErrorCode::invalid_argument, "the clipboard is not locked");
   }
 
+  // NewGUI: the check and the publishing are one step among the clipboards
+  // of the name; two commits that both saw the old count would otherwise
+  // both pass, and the second would replace the first's content unnoticed.
+  const Autolock commit(store_->committing);
   if (fail_if_changed && system_count() != count_) {
     // NewGUI: a code of its own, so that a caller can tell a conflict from
     // a misuse (API consistency finding 55)
