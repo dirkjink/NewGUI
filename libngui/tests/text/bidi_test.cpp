@@ -486,6 +486,61 @@ TEST(BidiTest, InformationSeparatorsKeepARightToLeftParagraphInOrder) {
   EXPECT_GT(layout.point_at(0).x, layout.point_at(17).x + 1);
 }
 
+TEST(BidiTest, ParagraphsAskedAboutInTurnsKeepTheirOwnOrder) {
+  // What is tested: visual_runs() and paragraph_direction() for the lines
+  // of two paragraphs of the same length, "שלום abc" and "abc שלום" (12
+  // bytes each, lines of 6), asked in turns from one thread; and the same
+  // questions from a thread that asks them for the first time.
+  // Success criteria: Every answer is that of the paragraph asked about:
+  // the first is right to left with "abc" leftmost on its second line,
+  // the second left to right with the Hebrew last; the other thread gets
+  // the same answers.
+  // Why it matters: The text subsystem keeps the analysis of the paragraph
+  // it was asked about last, because a layout asks for each line of a
+  // paragraph in turn; the answer must still follow the text, not the
+  // question before.
+  //
+  // Given
+  const auto text = with_right_to_left();
+  const std::string rtl = std::string(shalom) + " abc";
+  const std::string ltr = std::string("abc ") + shalom;
+  using Runs = std::vector<text::DirectionRun>;
+  const auto ask = [&] {
+    std::vector<Runs> answers;
+    for (int turn = 0; turn < 2; turn++) {
+      answers.push_back(text->visual_runs(rtl, 0, 6));
+      answers.push_back(text->visual_runs(ltr, 0, 6));
+      answers.push_back(text->visual_runs(rtl, 6, 12));
+      answers.push_back(text->visual_runs(ltr, 6, 12));
+    }
+    return answers;
+  };
+
+  // When
+  const std::vector<Runs> here = ask();
+  const text::TextDirection first = text->paragraph_direction(rtl);
+  const text::TextDirection second = text->paragraph_direction(ltr);
+  const std::vector<Runs> there = std::async(std::launch::async, ask).get();
+
+  // Then
+  const std::vector<Runs> expected = {
+      {{.start = 0, .end = 6, .direction = text::TextDirection::right_to_left}},
+      {{.start = 0, .end = 4, .direction = text::TextDirection::left_to_right},
+       {.start = 4, .end = 6, .direction = text::TextDirection::right_to_left}},
+      {{.start = 9, .end = 12, .direction = text::TextDirection::left_to_right},
+       {.start = 6, .end = 9, .direction = text::TextDirection::right_to_left}},
+      {{.start = 6,
+        .end = 12,
+        .direction = text::TextDirection::right_to_left}}};
+  ASSERT_EQ(here.size(), 8U);
+  for (std::size_t i = 0; i < here.size(); i++) {
+    EXPECT_EQ(here[i], expected[i % 4]) << "answer " << i;
+  }
+  EXPECT_EQ(there, here);
+  EXPECT_EQ(first, text::TextDirection::right_to_left);
+  EXPECT_EQ(second, text::TextDirection::left_to_right);
+}
+
 TEST(BidiTest, ASelectionRedrawsOnlyTheLinesUnderIt) {
   // What is tested: A TextView of 60 lines "abc שלום" with 0 to 9 "x"
   // after it, focused in an active window, recorded once with the caret
