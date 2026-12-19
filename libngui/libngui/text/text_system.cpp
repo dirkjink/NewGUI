@@ -266,7 +266,10 @@ std::vector<float> TextSystem::carets_of(std::string_view text,
   }
 
   const std::vector<std::size_t> starts = code_point_starts(text);
+  // by the clusters only if every glyph has its cluster and its position (a
+  // text system of the application may shape otherwise)
   if (shaped.clusters.size() == shaped.glyphs.size() &&
+      shaped.positions.size() == shaped.glyphs.size() &&
       !shaped.clusters.empty()) {
     place_cluster_carets(shaped, starts, size, right_to_left, &carets);
   } else if (dynamic_cast<const PlaceholderTextSystem*>(this) != nullptr) {

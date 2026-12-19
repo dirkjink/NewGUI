@@ -227,6 +227,14 @@ struct LIBNGUI_EXPORT ShapedText {
 /// Implemented by the text subsystem (FreeType and HarfBuzz)
 /// and, for deterministic tests, by a test implementation with fixed metrics.
 /// Thread-safe: several window threads use it at once.
+///
+/// An application may implement it too. Its answers are then the program's
+/// own code, not data from outside, and are used as they are documented here.
+/// Where TextLayout and caret_positions() index them, an answer of another
+/// shape cannot make them read outside it: boundaries() of another length is
+/// cut or filled with offsets that are no boundary, visual_runs() outside the
+/// line are not used, and glyphs without a cluster or a position each are
+/// measured instead.
 class LIBNGUI_EXPORT TextSystem {
  public:
   TextSystem() = default;

@@ -11,6 +11,7 @@
 #include "support/fixed_text_system.hpp"
 #include <libngui/error.hpp>
 #include <libngui/gfx/path.hpp>
+#include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/font_source.hpp>
@@ -169,6 +170,47 @@ TEST(TextSystemEdgesTest, ATruncationObserverMayReplaceItself) {
   EXPECT_EQ(*seen, (std::vector<std::string>{
                        "the first observer, kept on the heap: one long label",
                        "the second observer: two long labels"}));
+}
+
+// FixedTextSystem that shapes a cluster for each glyph, but one position
+// for all of them.
+class OnePositionTextSystem : public test::FixedTextSystem {
+ public:
+  [[nodiscard]] text::ShapedText shape(std::string_view text,
+                                       text::FontRole role) const override {
+    text::ShapedText shaped = test::FixedTextSystem::shape(text, role);
+    for (std::size_t i = 0; i < shaped.glyphs.size(); i++) {
+      shaped.clusters.push_back(static_cast<std::uint32_t>(i));
+    }
+    // a vector of its own: one that only shrank would keep the others
+    shaped.positions = std::vector<gfx::Point>{{0, 0}};
+    return shaped;
+  }
+};
+
+TEST(TextSystemEdgesTest, GlyphsWithoutAPositionEachAreMeasured) {
+  // What is tested: caret_positions() of 20 letters with a text system whose
+  // shape() answers with 20 glyphs and 20 clusters, but one position.
+  // Success criteria: The carets do not come from the clusters, which would
+  // need a position for each glyph, but from string_width() of each
+  // beginning: 7 pixels a letter, 21 values from 0 to 140.
+  // Why it matters: An application may bring its own text system. The carets
+  // took the position of every glyph that has a cluster, and with fewer
+  // positions read past their end.
+  //
+  // Given
+  const OnePositionTextSystem text;
+  const std::string letters(20, 'x');
+
+  // When
+  const std::vector<float> carets =
+      text.caret_positions(letters, text::FontRole::plain);
+
+  // Then
+  ASSERT_EQ(carets.size(), 21U);
+  for (std::size_t i = 0; i < carets.size(); i++) {
+    EXPECT_EQ(carets[i], 7.0F * static_cast<float>(i)) << i;
+  }
 }
 
 TEST(TextSystemEdgesTest, RightToLeftScriptsAndMarksAreFound) {

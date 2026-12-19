@@ -513,6 +513,22 @@ std::vector<TextBoundaryFlags> hidden_boundaries(std::string_view text) {
   return boundaries;
 }
 
+// \a boundaries as the layout reads them: a set of flags for each byte
+// offset of a text of \a size bytes and one after it. TextSystem::boundaries()
+// promises that, but the text system may be the application's own, and the
+// layout indexes the flags by offset: an answer of another length is cut or
+// filled with offsets that are no boundary, and gets the grapheme and word
+// boundary at both ends that every answer has.
+void fit_boundaries(std::vector<TextBoundaryFlags>& boundaries,
+                    std::size_t size) {
+  if (boundaries.size() == size + 1) {
+    return;
+  }
+  boundaries.resize(size + 1, TextBoundaryFlags());
+  boundaries.front() |= TextBoundary::grapheme | TextBoundary::word;
+  boundaries.back() |= TextBoundary::grapheme | TextBoundary::word;
+}
+
 }  // namespace
 
 // The owner's say on where lines may break (options_.line_breaks) applied
@@ -538,6 +554,7 @@ void TextLayout::layout(const TextSystem& system) {
     boundaries_ = hidden_boundaries(text_);
   } else {
     boundaries_ = system.boundaries(text_);
+    fit_boundaries(boundaries_, text_.size());
     // the owner's say on where lines may break (Haiku's CanEndLine())
     if (options_.line_breaks) {
       apply_line_breaks();
@@ -919,7 +936,8 @@ float TextLayout::measure(const TextSystem& system, std::size_t from,
   }
   if (clusters != nullptr) {
     std::ranges::stable_sort(*clusters, {}, &Cluster::left);
-    if (carets != nullptr) {
+    // without a cluster (runs that cover no text) the carets stay as they are
+    if (carets != nullptr && !clusters->empty()) {
       place_carets(*visual, from, to, carets);
     }
   }
@@ -955,7 +973,17 @@ void TextLayout::order_runs(const TextSystem& system, Paragraph* paragraph,
     ordered = system.visual_runs(text, from - paragraph->start,
                                  text_end - paragraph->start);
   }
-  if (!ordered.empty()) {
+  // NewGUI: runs that do not lie in the line (the text system may be the
+  // application's own) are not used, and the line stays one left-to-right
+  // run: the runs index the text.
+  const std::size_t line_start = from - paragraph->start;
+  const std::size_t line_end = text_end - paragraph->start;
+  const bool in_line =
+      std::ranges::all_of(ordered, [&](const DirectionRun& run) {
+        return run.start >= line_start && run.start <= run.end &&
+               run.end <= line_end;
+      });
+  if (!ordered.empty() && in_line) {
     for (DirectionRun& run : ordered) {
       run.start += paragraph->start;
       run.end += paragraph->start;
