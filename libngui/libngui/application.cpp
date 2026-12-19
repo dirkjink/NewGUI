@@ -538,7 +538,8 @@ int Application::run() {
   // run() returns once their threads have ended, thread_local objects
   // destroyed, so that nothing of theirs runs on while main() returns
   // (static destruction, look plugins unloaded); the platform stays
-  // meanwhile, for a looper that needs it as it quits.
+  // meanwhile, for a looper that needs it as it quits. One that has not
+  // ended after ending_patience is named and left running (ADR-004).
   const std::vector<std::string> left =
       details::LooperThreads::quit_all(ending_patience);
   if (!left.empty()) {

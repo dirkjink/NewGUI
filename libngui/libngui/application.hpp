@@ -117,9 +117,12 @@ struct AppInfo {
 ///   So are the other loopers that run on threads of their own, which in
 ///   Haiku end with the team: run() returns once their threads have ended,
 ///   thread_local objects destroyed, so nothing of theirs runs on while
-///   main() returns. A window that never ran (made, but not handed to
-///   Looper::run()) is neither asked nor quit: it has no thread to
-///   answer, its owner destroys it.
+///   main() returns. That wait has a limit (ADR-004): a looper that does
+///   not end within 10 s, blocked in a handler say, is named on stderr and
+///   run() returns while its thread still runs; what that thread uses must
+///   then outlive it, which is the program's business. A window that never
+///   ran (made, but not handed to Looper::run()) is neither asked nor quit:
+///   it has no thread to answer, its owner destroys it.
 /// - The cursor functions are static (there is no be_app to call them on):
 ///   any thread may call them, and they act on the process's cursor.
 class LIBNGUI_EXPORT Application : public Looper {
@@ -173,10 +176,12 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// Runs the loop on the calling thread until the application quits; first
   /// argv_received() (if there are arguments) and ready_to_run(). At its end it
   /// quits the windows that ran, then the other loopers with threads of their
-  /// own, without asking, and waits until their threads have ended (a looper
-  /// that does not end within 10 s is reported on stderr); then it waits for
-  /// the calls of other threads that use the platform
-  /// (platform::extension::current()). 0, or 1 if init_check() fails.
+  /// own, without asking, and waits until their threads have ended, but no
+  /// longer than 10 s: a looper that has not ended by then is reported on
+  /// stderr, and run() goes on and returns while its thread still runs. Then
+  /// it waits, without a limit, for the calls of other threads that use the
+  /// platform (platform::extension::current()), reported on stderr after
+  /// 10 s. 0, or 1 if init_check() fails.
   /// \return 0 after the application quit, or 1 if init_check() fails.
   int run();
 
