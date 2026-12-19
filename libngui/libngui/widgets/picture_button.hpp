@@ -154,10 +154,10 @@ class LIBNGUI_EXPORT PictureButton : public Control {
   std::optional<gfx::Picture> disabled_off_;
   std::optional<gfx::Picture> disabled_on_;
   PictureButtonBehavior behavior_;
-  std::int32_t value_before_ = control_off;
   // while pressed: the value before the press
-  std::int32_t value_pressed_ = control_on;
+  std::int32_t value_before_ = control_off;
   // while pressed: the value the press gives
+  std::int32_t value_pressed_ = control_on;
 };
 
 }  // namespace ngui::widgets

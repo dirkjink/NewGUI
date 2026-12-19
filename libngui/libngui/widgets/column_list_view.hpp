@@ -916,7 +916,9 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
     Row* row;
     float top;
     std::int32_t level;
-    float height;  // the look's (list_row_height())
+    // as high as the look makes it (ControlLook::list_row_height() of
+    // Row::height())
+    float height;
   };
 
   void init(BorderStyle border, bool show_horizontal_scroll_bar);

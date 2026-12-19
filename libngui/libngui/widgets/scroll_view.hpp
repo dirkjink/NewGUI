@@ -170,8 +170,8 @@ class LIBNGUI_EXPORT ScrollView : public View {
   BorderStyle border_;
   look::BorderFlags borders_ = look::all_borders;
   bool highlighted_ = false;
-  bool overlay_ = false;
   // the bars lie over the target (18.15)
+  bool overlay_ = false;
 };
 
 }  // namespace ngui::widgets

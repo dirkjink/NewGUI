@@ -227,10 +227,10 @@ class LIBNGUI_EXPORT ColorControl : public Control {
   // the modification message if the value is no longer \a before
   void notify_modification(std::int32_t before);
 
-  gfx::Rect palette_frame_ = {0, 0, 0, 0};
   // empty until layout_view(); the constructor's
   // text_rect_offset() reads it before (Haiku's BRect is
   // (0, 0, -1, -1) then)
+  gfx::Rect palette_frame_ = {0, 0, 0, 0};
   std::int16_t selected_palette_color_index_ = -1;
   float cell_size_ = 0;
   std::int32_t rows_ = 0;

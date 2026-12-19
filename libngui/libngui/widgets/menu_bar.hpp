@@ -189,14 +189,14 @@ class LIBNGUI_EXPORT MenuBar : public Menu {
   look::BorderFlags borders_ = look::all_borders;
   std::unique_ptr<details::MenuTracker> tracker_;
   bool uses_system_menu_bar_ = true;
-  bool hidden_for_system_menu_bar_ = false;
   // hidden by the window for the system's menu bar
-  std::unique_ptr<MenuItem> overflow_item_;
+  bool hidden_for_system_menu_bar_ = false;
   // "»", made the first time items do not fit
-  std::int32_t first_hidden_ = -1;
+  std::unique_ptr<MenuItem> overflow_item_;
   // the first item in the overflow menu, -1 for none
-  std::vector<MenuItem*> proxied_;
+  std::int32_t first_hidden_ = -1;
   // the items in the overflow menu, in order
+  std::vector<MenuItem*> proxied_;
 };
 
 }  // namespace ngui::widgets

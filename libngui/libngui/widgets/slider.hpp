@@ -385,8 +385,8 @@ class LIBNGUI_EXPORT Slider : public Control {
   layout::Orientation orientation_;
   float bar_thickness_ = 6.0F;
 
-  gfx::Size min_size_ = {-1, -1};
   // Haiku's size convention (pixels - 1)
+  gfx::Size min_size_ = {-1, -1};
   float max_update_text_width_ = -1.0F;
 };
 

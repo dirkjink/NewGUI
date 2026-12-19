@@ -357,9 +357,9 @@ class LIBNGUI_EXPORT TabView : public View {
   View* container_view_ = nullptr;
   ButtonWidth tab_width_setting_{};
   float tab_height_ = 0;
-  bool tab_height_set_ = false;
   // set_tab_height() was called: the look's height
   // (control_height()) does not count
+  bool tab_height_set_ = false;
   std::int32_t selection_ = -1;
   std::int32_t focus_ = -1;
   BorderStyle border_style_ = BorderStyle::fancy;

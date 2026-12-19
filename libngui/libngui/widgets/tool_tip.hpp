@@ -96,8 +96,8 @@ class LIBNGUI_EXPORT ToolTip {
  private:
   friend class details::ToolTipPopup;
 
+  // the view while it is not shown; the popup that shows it owns it then
   std::unique_ptr<View> owned_view_;
-  // while not shown
   View* view_;
   details::ToolTipPopup* shown_in_ = nullptr;
   gfx::Point relative_location_{};

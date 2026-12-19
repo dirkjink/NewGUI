@@ -186,8 +186,8 @@ class LIBNGUI_EXPORT FilePanel {
   std::string accept_label_;
   std::string cancel_label_;
   std::vector<std::pair<std::string, std::string>> filters_;
-  std::shared_ptr<Shared> showing_;
   // the dialog showing, shared with its callback
+  std::shared_ptr<Shared> showing_;
 };
 
 }  // namespace ngui::widgets

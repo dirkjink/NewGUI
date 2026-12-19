@@ -127,13 +127,13 @@ class MenuTracker : public MenuTracking {
              std::optional<gfx::Point> screen, std::uint32_t buttons);
 
   widgets::Menu* root_;
-  widgets::MenuBar* bar_;
   // the root if it is a menu bar
-  bool field_bar_ = false;
+  widgets::MenuBar* bar_;
   // the bar is a MenuField's (Haiku's _BMCMenuBar_);
   // set by begin(): the bar makes its tracker in
   // MenuBar's constructor, before it is a
   // MenuFieldBar
+  bool field_bar_ = false;
   Window* window_ = nullptr;
   bool tracking_ = false;
   bool auto_invoke_ = true;
@@ -155,11 +155,11 @@ class MenuTracker : public MenuTracking {
   std::optional<gfx::Rect> extra_rect_;
   std::map<const widgets::Menu*, Level> levels_;
   std::unique_ptr<MessageRunner> ticker_;
-  std::unique_ptr<MessageRunner> hook_ticker_;
   // polls a tracking hook while one is asked
-  std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);
+  std::unique_ptr<MessageRunner> hook_ticker_;
   // expires with the tracker: stop() may destroy
   // it (see there)
+  std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);
 };
 
 }  // namespace ngui::widgets::details
