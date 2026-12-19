@@ -560,10 +560,22 @@ void show_frame(WindowState& state) {
 // NOLINTNEXTLINE(clang-analyzer-optin.performance.Padding)
 class details::PlatformState {
  public:
-  std::thread::id main_thread;
-  std::uint32_t wake_event = 0;
-  // a drop with all its data (DropPayload), pushed by the Cocoa drop target
-  std::uint32_t drop_data_event = 0;
+  // Made by SdlPlatform::create(): on the main thread, SDL's video
+  // initialized.
+  PlatformState()
+      : main_thread(std::this_thread::get_id()),
+        wake_event(SDL_RegisterEvents(1)),
+        drop_data_event(SDL_RegisterEvents(1)),
+        video_driver(SdlPlatform::video_driver()) {}
+
+  // The four below are fixed from then on and read from any thread.
+  const std::thread::id main_thread;
+  const std::uint32_t wake_event;
+  // a drop with all its data (drop_payload.hpp says who pushes and who
+  // frees it)
+  const std::uint32_t drop_data_event;
+  // SDL's video driver; SDL tells it on the main thread only
+  const std::string video_driver;
   // whether one of the windows had the input focus after the last events
   // (msg_app_activated); only the main thread uses it
   bool app_active = false;
@@ -1720,15 +1732,14 @@ std::expected<std::unique_ptr<SdlPlatform>, Error> SdlPlatform::create() {
     return failure(ErrorCode::not_supported,
                    std::string("SDL: ") + SDL_GetError());
   }
+  // on this thread, the main thread, with SDL's video up: the state notes
+  // the thread, its event types and the video driver
   std::unique_ptr<SdlPlatform> platform(new SdlPlatform());
-  platform->data_->main_thread = std::this_thread::get_id();
   // Phase G on request, until it is the default
   static constexpr std::array<std::string_view, 2> renderers = {"cpu", "gpu"};
   if (ngui::details::environment_choice("NGUI_RENDERER", renderers) == 1U) {
     platform->data_->gpu_wanted = true;
   }
-  platform->data_->wake_event = SDL_RegisterEvents(1);
-  platform->data_->drop_data_event = SDL_RegisterEvents(1);
   if (platform->data_->wake_event == 0) {
     SDL_Quit();
     return failure(ErrorCode::not_supported, "SDL has no user events left");
@@ -2450,14 +2461,17 @@ std::optional<gfx::Color> SdlPlatform::accent_color() const {
 
 bool SdlPlatform::has_materials() const {
 #ifdef __APPLE__
-  return video_driver() == "cocoa";
+  // the driver as create() noted it: callers are on any thread
+  return data_->video_driver == "cocoa";
 #else
   return false;
 #endif
 }
 
 bool SdlPlatform::has_transparent_windows() const {
-  const std::string_view driver = video_driver();
+  // the driver as create() noted it: callers are on any thread, and SDL
+  // tells its driver on the main thread only
+  const std::string_view driver = data_->video_driver;
   if (driver == "wayland" || driver == "windows" || driver == "cocoa") {
     return true;
   }

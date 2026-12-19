@@ -71,7 +71,10 @@ class SdlPlatform final : public extension::Platform {
   /// "sdl3".
   /// \return Always "sdl3".
   [[nodiscard]] std::string_view name() const override;
-  /// SDL's video driver: "x11", "wayland", "windows", "offscreen" ...
+  /// SDL's video driver: "x11", "wayland", "windows", "offscreen" ... Asks
+  /// SDL, which allows that question on the main thread only; the platform
+  /// itself asks once, in create(), and answers has_transparent_windows() and
+  /// has_materials() from any thread with the name it got then.
   /// \return The name of the current driver; empty if SDL's video is not
   /// initialized.
   [[nodiscard]] static std::string_view video_driver();
