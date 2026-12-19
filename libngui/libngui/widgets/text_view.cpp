@@ -230,6 +230,65 @@ std::span<const std::byte> bytes(std::string_view text) {
 constexpr std::string_view text_run_array_type =
     "application/x-vnd.Be-text_run_array";
 
+// Whether \a value is a Unicode scalar value: a code point that is no
+// surrogate, the only values UTF-8 text can hold.
+constexpr bool is_scalar_value(std::uint32_t value) {
+  return value <= 0x10ffff && (value < 0xd800 || value > 0xdfff);
+}
+
+// What stands at an offset of UTF-8 text: a code point and the number of its
+// bytes, or one byte that belongs to no well-formed sequence.
+struct Utf8Sequence {
+  std::optional<std::uint32_t> code_point;
+  std::size_t length = 1;
+};
+
+// The sequence at \a at of \a text (inside it). No code point for a stray
+// continuation byte, a sequence that is cut off, an overlong form, a
+// surrogate and a value above U+10FFFF: such a byte equals no character
+// that disallow_char() can name.
+Utf8Sequence decode_utf8(std::string_view text, std::size_t at) {
+  const auto byte = [&text](std::size_t i) {
+    return static_cast<std::uint32_t>(static_cast<unsigned char>(text[i]));
+  };
+  const std::uint32_t first = byte(at);
+  if (first < 0x80) {
+    return {.code_point = first, .length = 1};
+  }
+
+  std::size_t length = 0;
+  std::uint32_t value = 0;
+  std::uint32_t minimum = 0;
+  if ((first & 0xe0) == 0xc0) {
+    length = 2;
+    value = first & 0x1f;
+    minimum = 0x80;
+  } else if ((first & 0xf0) == 0xe0) {
+    length = 3;
+    value = first & 0x0f;
+    minimum = 0x800;
+  } else if ((first & 0xf8) == 0xf0) {
+    length = 4;
+    value = first & 0x07;
+    minimum = 0x10000;
+  } else {
+    return {};
+  }
+  if (text.size() - at < length) {
+    return {};
+  }
+  for (std::size_t i = 1; i < length; i++) {
+    if ((byte(at + i) & 0xc0) != 0x80) {
+      return {};
+    }
+    value = (value << 6) | (byte(at + i) & 0x3f);
+  }
+  if (value < minimum || !is_scalar_value(value)) {
+    return {};
+  }
+  return {.code_point = value, .length = length};
+}
+
 }  // namespace
 
 // #pragma mark - UndoBuffer
@@ -869,15 +928,20 @@ void TextView::key_down(std::string_view bytes) {
       break;
 
     default:
-      // bail out if the character is not allowed
-      if (std::ranges::find(disallowed_chars_,
-                            static_cast<std::uint32_t>(key_pressed)) !=
-          disallowed_chars_.end()) {
-        // NewGUI: no beep()
-        return;
+      if (disallowed_chars_.empty()) {
+        handle_alpha_key(bytes);
+        break;
       }
-
-      handle_alpha_key(bytes);
+      {
+        // NewGUI: the key's text without the code points disallow_char()
+        // names, as a paste (Haiku compared the first byte and bailed out)
+        const std::string allowed = filter_disallowed_chars(bytes);
+        if (allowed.empty()) {
+          // NewGUI: no beep()
+          return;
+        }
+        handle_alpha_key(allowed);
+      }
       break;
   }
 
@@ -2217,6 +2281,11 @@ void TextView::set_max_bytes(std::int32_t max) {
 std::int32_t TextView::max_bytes() const { return max_bytes_; }
 
 void TextView::disallow_char(std::uint32_t character) {
+  // a value outside the domain names no character of any text (ADR-138)
+  if (!is_scalar_value(character)) {
+    return;
+  }
+
   if (std::ranges::find(disallowed_chars_, character) ==
       disallowed_chars_.end()) {
     disallowed_chars_.push_back(character);
@@ -3342,19 +3411,27 @@ gfx::Color TextView::resolved_color(
 
 std::string TextView::filter_disallowed_chars(std::string_view text,
                                               TextRunArray* run_array) const {
-  // Haiku's _FilterDisallowedChars(), byte by byte; the runs move with
-  // the text that is left
+  // Haiku's _FilterDisallowedChars(); NewGUI: code point by code point
+  // (Haiku: byte by byte, which never matched a character above U+007F
+  // and took single bytes out of others). Bytes that are no UTF-8 stay.
+  // The runs move with the text that is left.
   std::string filtered;
   filtered.reserve(text.size());
   std::vector<std::int32_t> kept_before(text.size() + 1, 0);
-  for (std::size_t i = 0; i < text.size(); i++) {
-    kept_before[i] = static_cast<std::int32_t>(filtered.size());
-    const char c = text[i];
-    if (std::ranges::find(disallowed_chars_,
-                          static_cast<std::uint32_t>(static_cast<unsigned char>(
-                              c))) == disallowed_chars_.end()) {
-      filtered.push_back(c);
+  for (std::size_t i = 0; i < text.size();) {
+    const Utf8Sequence sequence = decode_utf8(text, i);
+    const bool kept =
+        !sequence.code_point.has_value() ||
+        std::ranges::find(disallowed_chars_, *sequence.code_point) ==
+            disallowed_chars_.end();
+    for (std::size_t k = 0; k < sequence.length; k++) {
+      kept_before[i + k] =
+          static_cast<std::int32_t>(filtered.size() + (kept ? k : 0));
     }
+    if (kept) {
+      filtered.append(text, i, sequence.length);
+    }
+    i += sequence.length;
   }
   kept_before[text.size()] = static_cast<std::int32_t>(filtered.size());
 

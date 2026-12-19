@@ -567,12 +567,21 @@ class LIBNGUI_EXPORT TextView : public View {
   /// The most bytes the text may have.
   /// \return The most bytes.
   [[nodiscard]] std::int32_t max_bytes() const;
-  /// \a character cannot be typed: it is dropped from typing, a paste, a drop
-  /// and text that assistive technology sets, not from set_text() or insert().
-  /// \param character The code point.
+  /// \a character cannot be entered by the user: the code point is dropped
+  /// from what is typed, from a paste, from a drop and from text that assistive
+  /// technology sets, and the rest of that text goes in; not from set_text() or
+  /// insert(). The text is compared code point by code point, not by bytes and
+  /// not by graphemes: U+00E9 names the one code point "é", neither a byte of
+  /// another character's UTF-8 nor an "e" followed by a combining accent. Bytes
+  /// that are not well-formed UTF-8 name no code point and are never dropped.
+  /// (Haiku compares single bytes.)
+  /// \param character The code point, a Unicode scalar value (U+0000 to
+  /// U+10FFFF without the surrogates U+D800 to U+DFFF). Any other value is
+  /// outside the domain (ADR-138) and is ignored: nothing is disallowed.
   void disallow_char(std::uint32_t character);
-  /// \a character can be typed again.
-  /// \param character The code point.
+  /// \a character can be entered again.
+  /// \param character The code point, as given to disallow_char(); nothing
+  /// happens for one that is not disallowed.
   void allow_char(std::uint32_t character);
   /// Left, Center or Right.
   /// \param alignment left, center or right; other values are ignored.
@@ -864,6 +873,7 @@ class LIBNGUI_EXPORT TextView : public View {
   // UAX #14's answer, while the layout asks
   // can_end_line()
   std::int32_t max_bytes_ = INT32_MAX;
+  // the code points disallow_char() named
   std::vector<std::uint32_t> disallowed_chars_;
   layout::HorizontalAlignment alignment_ = layout::HorizontalAlignment::left;
   bool autoindent_ = false;

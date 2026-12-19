@@ -1170,6 +1170,90 @@ TEST(TextViewTest, AssistiveTechnologyTypesUnderTheLimits) {
   EXPECT_EQ(replaced.text(), "hello");
 }
 
+TEST(TextViewTest, DisallowedCharactersAreCodePoints) {
+  // What is tested: Text views with disallow_char(0xE9) (U+00E9, "\xC3\xA9":
+  // two bytes of UTF-8) and disallow_char(0x20AC) (U+20AC, "\xE2\x82\xAC":
+  // three bytes). Into one "a", U+00E9, U+00E8, U+20AC and "b" are typed;
+  // into one "a", U+00E9, "b", U+00E8, U+20AC and "c" are pasted; one gets
+  // the same text from assistive technology (set_value). Then views with
+  // disallow_char(0xE9) and disallow_char(0xC3), values that are also the
+  // first byte of other characters: U+00E8 (C3 A8), U+9000 (E9 80 80),
+  // U+00C3 and U+00E9 are typed into one, and U+9000, U+00E8, U+00C3,
+  // U+00E9 and a single byte E9 are pasted into the other.
+  // Success criteria: U+00E9 and U+20AC are dropped each way in and the rest
+  // goes in: "a", U+00E8, "b" typed, and "ab", U+00E8, "c" pasted and set.
+  // The values 0xE9 and 0xC3 name U+00E9 and U+00C3 only: U+00E8 and
+  // U+9000 are typed and pasted whole, and the single byte E9, which is no
+  // UTF-8, stays.
+  // Why it matters: disallow_char() takes a code point, but the filter
+  // compared bytes: a character above U+007F was never dropped, and a
+  // value from 0x80 to 0xFF took single bytes out of other characters
+  // (0xE9 the first of every U+9000 to U+9FFF in a paste, leaving bytes
+  // that are no UTF-8) or blocked them (0xC3 all of U+00C0 to U+00FF
+  // while typing).
+  //
+  // Given
+  test::FixedTextSystem fixed;
+  text::TextSystem::set_default(&fixed);
+  const std::string e_acute = "\xC3\xA9";      // U+00E9
+  const std::string e_grave = "\xC3\xA8";      // U+00E8
+  const std::string a_tilde = "\xC3\x83";      // U+00C3
+  const std::string euro = "\xE2\x82\xAC";     // U+20AC
+  const std::string retreat = "\xE9\x80\x80";  // U+9000
+  const std::string stray = "\xE9";
+  const std::string mixed = "a" + e_acute + "b" + e_grave + euro + "c";
+  const std::string bytes = retreat + e_grave + a_tilde + e_acute + stray;
+  const auto value_of = [](std::string_view text) {
+    Message data;
+    (void)data.add_string("value", text);
+    return data;
+  };
+  Clipboard clipboard("code-points");
+  widgets::TextView source({0, 0, 200, 50}, "source", {0, 0, 200, 50});
+  const auto copy = [&source, &clipboard](std::string_view text) {
+    source.set_text(text);
+    source.select_all();
+    source.copy(&clipboard);
+  };
+  widgets::TextView typed({0, 0, 200, 50}, "typed", {0, 0, 200, 50});
+  widgets::TextView pasted({0, 0, 200, 50}, "pasted", {0, 0, 200, 50});
+  widgets::TextView set({0, 0, 200, 50}, "set", {0, 0, 200, 50});
+  for (widgets::TextView* view : {&typed, &pasted, &set}) {
+    view->disallow_char(0xE9);
+    view->disallow_char(0x20AC);
+  }
+  widgets::TextView typed_bytes({0, 0, 200, 50}, "typed", {0, 0, 200, 50});
+  widgets::TextView pasted_bytes({0, 0, 200, 50}, "pasted", {0, 0, 200, 50});
+  for (widgets::TextView* view : {&typed_bytes, &pasted_bytes}) {
+    view->disallow_char(0xE9);
+    view->disallow_char(0xC3);
+  }
+
+  // When
+  for (const std::string& key :
+       {std::string("a"), e_acute, e_grave, euro, std::string("b")}) {
+    typed.key_down(key);
+  }
+  copy(mixed);
+  pasted.paste(&clipboard);
+  const auto set_result = set.perform_accessible_action(
+      accessibility::AccessibleAction::set_value, value_of(mixed));
+  for (const std::string& key : {e_grave, retreat, a_tilde, e_acute}) {
+    typed_bytes.key_down(key);
+  }
+  copy(bytes);
+  pasted_bytes.paste(&clipboard);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(typed.text(), "a" + e_grave + "b");
+  EXPECT_EQ(pasted.text(), "ab" + e_grave + "c");
+  EXPECT_TRUE(set_result.has_value());
+  EXPECT_EQ(set.text(), "ab" + e_grave + "c");
+  EXPECT_EQ(typed_bytes.text(), e_grave + retreat);
+  EXPECT_EQ(pasted_bytes.text(), retreat + e_grave + stray);
+}
+
 TEST(TextViewTest, AReversedRangeDeletesNothing) {
   // What is tested: Delete(4, 1) in "hello" with the caret at its end.
   // Success criteria: The text stays "hello", the caret at 5.

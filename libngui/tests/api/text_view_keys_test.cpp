@@ -680,6 +680,40 @@ TEST(TextViewKeysTest, ADropThatCannotBeTakenChangesNothing) {
   EXPECT_EQ(editing.state().text, "plain bold");
 }
 
+TEST(TextViewKeysTest, ADropLosesTheDisallowedCodePoints) {
+  // What is tested: "a", U+00E9 (two bytes of UTF-8), "b", U+20AC (three
+  //   bytes) and "c" selected in "text" and dragged into "other", which has
+  //   disallow_char(0xE9) and disallow_char(0x20AC).
+  // Success criteria: "other" gets "abc"; "text" keeps its text (a drop
+  //   into another view copies).
+  // Why it matters: disallow_char() names code points, for a drop as for
+  //   typing and a paste; the filter compared single bytes, which never
+  //   matched a character above U+007F, so both characters arrived.
+  //
+  // Given
+  const std::string content =
+      "a\xC3\xA9"
+      "b\xE2\x82\xAC"
+      "c";
+  Editing editing(content);
+  editing.run(
+      [](widgets::TextView& view) {
+        view.disallow_char(0xE9);
+        view.disallow_char(0x20AC);
+      },
+      "other");
+  editing.select(0, 8);
+
+  // When
+  ASSERT_TRUE(
+      test::Driver::drag(editing.window(), at(3), other_at(0)).has_value());
+  ASSERT_TRUE(editing.driver().wait_for_idle().has_value());
+
+  // Then
+  EXPECT_EQ(editing.state("other").text, "abc");
+  EXPECT_EQ(editing.state().text, content);
+}
+
 TEST(TextViewKeysTest, TheCaretBlinksAndFollowsTheSettings) {
   // What is tested: In "abcd" with the caret at 2 (the fixed text
   //   system: at x 17, 14 high), the display list of the text view: as
