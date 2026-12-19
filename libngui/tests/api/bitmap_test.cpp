@@ -237,6 +237,54 @@ TEST(BitmapTest, PartsAreImportedAndClipped) {
                    .has_value());
 }
 
+TEST(BitmapTest, ABitmapImportsFromItsOwnPixels) {
+  // What is tested: A 4 × 4 B_GRAY8 bitmap whose pixels number their
+  // place (10 * row + column) importing itself three times: its rows 0 to
+  // 2 into rows 1 to 3, then its columns 0 to 2 into columns 1 to 3 (both
+  // through the overload for a bitmap), then its own bytes from the
+  // second row on to its start (the overload for raw data).
+  // Success criteria: After the first import each row holds what the row
+  // above held, the first row as before. After the second each pixel
+  // holds what its left neighbor held, the first column as before. After
+  // the third each row holds what the row below held, the last as before.
+  // Why it matters: Scrolling the content of a bitmap in place. The rows
+  // were copied one by one from pixels just written (every row became
+  // the first), and a row copied onto itself overlapped, which memcpy()
+  // does not allow.
+  //
+  // Given
+  gfx::Bitmap bitmap({0, 0, 4, 4}, gfx::ColorSpace::gray8);
+  for (std::size_t y = 0; y < 4; y++) {
+    for (std::size_t x = 0; x < 4; x++) {
+      bitmap.bits()[(y * 4) + x] = static_cast<std::uint8_t>((10 * y) + x);
+    }
+  }
+  const auto pixels = [&] {
+    const std::span<const std::uint8_t> bits = bitmap.bits();
+    return std::vector<std::uint8_t>(bits.begin(), bits.end());
+  };
+  using Pixels = std::vector<std::uint8_t>;
+
+  // When
+  const auto down = bitmap.import_bits(bitmap, {0, 0}, {0, 1}, {4, 3});
+  const Pixels moved_down = pixels();
+  const auto right = bitmap.import_bits(bitmap, {0, 0}, {1, 0}, {3, 4});
+  const Pixels moved_right = pixels();
+  const auto up = bitmap.import_bits(
+      std::span<const std::uint8_t>(bitmap.bits()).subspan(4), 4, 0,
+      gfx::ColorSpace::gray8);
+  const Pixels moved_up = pixels();
+
+  // Then
+  EXPECT_TRUE(down.has_value() && right.has_value() && up.has_value());
+  EXPECT_EQ(moved_down,
+            (Pixels{0, 1, 2, 3, 0, 1, 2, 3, 10, 11, 12, 13, 20, 21, 22, 23}));
+  EXPECT_EQ(moved_right,
+            (Pixels{0, 0, 1, 2, 0, 0, 1, 2, 10, 10, 11, 12, 20, 20, 21, 22}));
+  EXPECT_EQ(moved_up, (Pixels{0, 0, 1, 2, 10, 10, 11, 12, 20, 20, 21, 22, 20,
+                              20, 21, 22}));
+}
+
 TEST(BitmapTest, FractionalPartsRoundAsTheConstructor) {
   // What is tested: Into 4 × 3 B_GRAY8 bitmaps, parts of the 3 × 3 source
   // (values 10 * row + column): from (-0.5, 0.5) to (1.5, 0) of 1.9 × 0.2;
