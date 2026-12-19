@@ -22,6 +22,11 @@ bool is_uri_character(unsigned char c) {
          c == '~' || c == '/';
 }
 
+// Whether \a c can name a drive ("C:").
+bool is_drive_letter(char c) {
+  return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
+}
+
 // The value of the hex digit \a c, or -1.
 int hex_value(char c) {
   if (c >= '0' && c <= '9') {
@@ -54,16 +59,20 @@ std::string percent_decoded(std::string_view line) {
 
 }  // namespace
 
-std::string file_uri(std::string_view path) {
+std::string file_uri(std::string_view path, bool drives) {
   static constexpr std::string_view hex = "0123456789ABCDEF";
   std::string uri = "file://";
   // Windows paths ("C:\\x") become file:///C:/x
-  if (path.size() >= 2 && path[1] == ':') {
+  const bool drive =
+      drives && path.size() >= 2 && is_drive_letter(path[0]) && path[1] == ':';
+  if (drive) {
     uri += '/';
   }
-  for (const char raw : path) {
-    const auto c = static_cast<unsigned char>(raw == '\\' ? '/' : raw);
-    if (is_uri_character(c) || (c == ':' && uri.size() == 9)) {
+  for (std::size_t i = 0; i < path.size(); i++) {
+    const auto c =
+        static_cast<unsigned char>(drives && path[i] == '\\' ? '/' : path[i]);
+    // the drive's colon stays as it is
+    if (is_uri_character(c) || (drive && i == 1)) {
       uri += static_cast<char>(c);
       continue;
     }
@@ -75,7 +84,7 @@ std::string file_uri(std::string_view path) {
 }
 
 // The paths of the file:// URIs of a text/uri-list, decoded.
-std::vector<std::string> paths_of(std::string_view list) {
+std::vector<std::string> paths_of(std::string_view list, bool drives) {
   std::vector<std::string> paths;
   while (!list.empty()) {
     const std::size_t end = list.find('\n');
@@ -94,8 +103,9 @@ std::vector<std::string> paths_of(std::string_view list) {
         slash != std::string_view::npos) {
       line.remove_prefix(slash);
     }
-    // "/C:/x" is a Windows path
-    if (line.size() >= 3 && line[0] == '/' && line[2] == ':') {
+    // "/C:/x" is a Windows path where paths have drives
+    if (drives && line.size() >= 3 && line[0] == '/' &&
+        is_drive_letter(line[1]) && line[2] == ':') {
       line.remove_prefix(1);
     }
     paths.push_back(percent_decoded(line));

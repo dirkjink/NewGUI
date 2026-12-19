@@ -621,7 +621,8 @@ TEST(DragTest, DataFromOtherApplicationsIsDropped) {
   // path with a space, a Unix path), then a PNG alone; over a view, as
   // the platform reports them.
   // Success criteria: The first drop reaches the view as msg_simple_data with
-  // the decoded paths "C:/x y.txt" and "/home/u/z" and the image/png
+  // the decoded paths "C:/x y.txt" (under Windows; elsewhere "/C:/x y.txt",
+  // a directory "C:" in the root) and "/home/u/z" and the image/png
   // field; the second as msg_mime_data with the image/png bytes; both
   // was_dropped().
   // Why it matters: Other programs drag images, links and files; a view
@@ -682,7 +683,11 @@ TEST(DragTest, DataFromOtherApplicationsIsDropped) {
   // Then
   EXPECT_EQ(with_files.what, msg_simple_data);
   EXPECT_TRUE(with_files.was_dropped());
+#ifdef _WIN32
   EXPECT_EQ(with_files.get_string("paths", ""), "C:/x y.txt");
+#else
+  EXPECT_EQ(with_files.get_string("paths", ""), "/C:/x y.txt");
+#endif
   EXPECT_EQ(with_files.find_string("paths", 1).value_or(""), "/home/u/z");
   EXPECT_TRUE(with_files.has_data("image/png", TypeCode::mime));
   EXPECT_EQ(image_only.what, msg_mime_data);
