@@ -774,7 +774,10 @@ class LIBNGUI_EXPORT Window : public Looper {
   virtual void menus_ended();
   /// As Looper's, and ends the menus, the tooltip and a drag and closes the
   /// popups at once, while the window is whole: done callbacks and
-  /// menus_ended() may use the subclass.
+  /// menus_ended() may use the subclass. On the window's thread. From another
+  /// thread it is a programming error, asserted and ignored as a whole
+  /// (ADR-138): the window neither quits nor closes anything; other threads
+  /// send msg_quit_requested.
   void quit() override;
   /// The platform's events to the views, then as Looper's.
   /// \param message The message to dispatch; owned by the looper, not nullptr.

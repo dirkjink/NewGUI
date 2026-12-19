@@ -626,7 +626,14 @@ Window::~Window() {
 }
 
 void Window::quit() {
-  // Looper's first: it checks the thread
+  // The same check as Looper::quit(), which ignores the call from another
+  // thread without telling (ADR-138): the popups, the menus and a drag belong
+  // to the window's thread as well.
+  assert(on_looper_thread() &&
+         "Window::quit() from another thread; send msg_quit_requested");
+  if (!on_looper_thread()) {
+    return;
+  }
   Looper::quit();
   close_popups();
 }
