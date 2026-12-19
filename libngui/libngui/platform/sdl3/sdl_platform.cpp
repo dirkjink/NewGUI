@@ -100,6 +100,26 @@ namespace {
 // The state of one window, shared by the window object, the work queued
 // for the main thread and the event routing, so that none of them outlives
 // what it uses. SDL objects are touched on the main thread only.
+//
+// The locks of this file and their order, which nothing checks:
+// - WindowState::lock guards the fields of its window, except those that
+//   belong to frame_lock or to the main thread alone, as they say. What
+//   only the main thread writes (window, gl, the geometry) it writes under
+//   the lock and may read without it; other threads read it under the lock.
+// - Only the main thread holds two of these locks at once. Any other thread
+//   takes one at a time: present() and present_list() leave the window's
+//   lock before they queue work, which takes PlatformState::lock.
+// - On the main thread a popup's lock comes before its parent's
+//   (update_geometry(), move_to()) and a window's lock before
+//   PlatformState::lock (~SdlWindow). The locks of two windows that are not
+//   popup and parent are never held together (send_behind()).
+// - PlatformState::lock is a leaf: nothing is locked while it is held, so
+//   send_screen_changes() collects the windows under it and locks each one
+//   afterwards. frame_lock is a leaf too; SDL's hit test takes it while the
+//   main thread may hold the window's lock, never the other way round.
+// - PlatformState's accent_lock and notify_lock guard only what their
+//   comments name and are not held together with any of the locks above.
+//
 // The fields stay grouped by their use; there is one per window.
 // NOLINTNEXTLINE(clang-analyzer-optin.performance.Padding)
 struct WindowState {
@@ -135,8 +155,11 @@ struct WindowState {
 
   // Phase G: a window whose lists the main thread renders on the GPU,
   // through the window's OpenGL context (SDL allows OpenGL only there).
-  // gl and gpu_surface are used on the main thread only; the window
-  // thread hands over the next frame (present_list()).
+  // gl is set before the window is published and reset on the main thread
+  // under `lock` when the window closes; as a context only the main thread
+  // uses it, other threads only test it for nullptr, under `lock`
+  // (draws_lists(), present_list()). gpu_surface belongs to the main thread
+  // alone. The window thread hands over the next frame (present_list()).
   SDL_GLContext gl = nullptr;
   gfx::extension::SurfaceRef gpu_surface;
   gfx::DisplayListRef pending_frame;
@@ -206,7 +229,8 @@ gfx::extension::NativeWindow native_of(SDL_Window* window) {
 }
 
 // Reads position, size and pixel density of \a state's window into it;
-// main thread, with the state's lock held.
+// main thread, with the state's lock held or before others see the state
+// (register_window()). Takes the lock of a popup's parent meanwhile.
 void update_geometry(WindowState& state) {
   int x = 0;
   int y = 0;
@@ -483,9 +507,14 @@ void show_frame(WindowState& state) {
   if (surface == nullptr) {
     return;
   }
+  // Workaround (SDL 3.4.20 of the vcpkg baseline, GNOME 46):
   // SDL may keep a surface of the size before (GNOME's Mutter under
   // Wayland, a window resized before it was first shown): one that does
-  // not fit the window's pixels is made anew, or the frame would be cut
+  // not fit the window's pixels is made anew, or the frame would be cut.
+  // It did not show under Weston or a headless Mutter, so no test has it,
+  // and no issue is filed with SDL. It can go when SDL_GetWindowSurface()
+  // gives a surface of the window's pixel size in that case, tried by hand
+  // on such a desktop with a window resized before it is shown.
   int pixel_width = 0;
   int pixel_height = 0;
   if (SDL_GetWindowSizeInPixels(state.window, &pixel_width, &pixel_height) &&
@@ -555,8 +584,11 @@ void show_frame(WindowState& state) {
 
 }  // namespace
 
-// What the platform and its windows share; the windows keep it alive. The
-// fields stay grouped by their use; there is one per process.
+// What the platform and its windows share; the windows keep it alive, but
+// not SDL: once ~SdlPlatform has shut SDL down, nothing here may be used
+// any more, and the windows have to be gone by then
+// (Platform::create_platform_window()). The fields stay grouped by their
+// use; there is one per process.
 // NOLINTNEXTLINE(clang-analyzer-optin.performance.Padding)
 class details::PlatformState {
  public:
@@ -580,6 +612,8 @@ class details::PlatformState {
   // (msg_app_activated); only the main thread uses it
   bool app_active = false;
   std::atomic<bool> wake_pending = false;
+  // Guards work and windows. A leaf: nothing is locked while it is held
+  // (the order of the locks stands at WindowState).
   std::mutex lock;
   std::deque<std::function<void()>> work;
   std::map<SDL_WindowID, std::weak_ptr<WindowState>> windows;
@@ -688,9 +722,13 @@ class details::PlatformState {
   }
 
   // Runs \a task on the main thread and returns its result; from the
-  // main thread directly. An exception of \a task reaches the caller; a
-  // task dropped unrun (the platform shuts down) gives
-  // std::future_error (broken_promise).
+  // main thread directly. An exception of \a task reaches the caller.
+  // A queued task is never dropped unrun, so the caller sees no
+  // std::future_error: the queue lives in this state, which the caller
+  // holds, and ~SdlPlatform runs what is queued before it shuts SDL down.
+  // A call that came after that would wait for ever, since no main thread
+  // takes the queue any more. NewGUI's own callers hold the platform for
+  // the length of their call (ADR-003), and the windows are gone by then.
   //
   // A promise, not std::packaged_task: the packaged task moves the
   // result out of a temporary and destroys that, and GCC 13 at -O3
@@ -868,7 +906,6 @@ class details::PlatformState {
 
 namespace {
 
-// A window of SdlPlatform.
 // Phase G: draws \a frame on \a clear into the back buffer of a GPU
 // window, its OpenGL context made current, the surface fitted to the
 // window's size; on the main thread. False if it cannot.
@@ -1108,6 +1145,9 @@ void show_menus_of(details::PlatformState& platform,
 }
 #endif
 
+// A window of SdlPlatform. Its members only copy state under the window's
+// lock or hand work to the main thread without waiting for it; only
+// read_shown_frame() waits (on_main()).
 class SdlWindow final : public extension::PlatformWindow {
  public:
   SdlWindow(std::shared_ptr<details::PlatformState> platform,
@@ -1423,7 +1463,12 @@ class SdlWindow final : public extension::PlatformWindow {
           bridge = state->accessibility.get();
         }
       }
-      // without the window's lock: the adapter may call back
+      // Without the window's lock, which window threads wait for: the
+      // adapter calls update() back, which builds the whole tree under the
+      // bridge's own lock, and on Windows and macOS raises its events into
+      // the system. No handler of the bridge takes the window's lock; the
+      // short calls set_bounds() and set_focused() take no handler and are
+      // made with it held (track_window_message()).
       if (bridge != nullptr) {
         bridge->push();
       }
@@ -1568,9 +1613,14 @@ class SdlWindow final : public extension::PlatformWindow {
                    : static_cast<int>(std::lround(size));
       };
       SDL_SetWindowMinimumSize(state->window, limit(min.w), limit(min.h));
+      // Workaround (SDL 3.4.20 of the vcpkg baseline, GNOME 46):
       // With one side limited, SDL tells X11's window manager 0 for
       // the other, which it takes as 0 (GNOME's Mutter then keeps the
       // window at its minimum height): the largest side X11 has instead.
+      // No issue is filed with SDL. It can go when SDL leaves the other
+      // side out of WM_NORMAL_HINTS or writes a usable maximum itself:
+      // SdlX11WindowTest.OneLimitedSideLeavesTheOtherFree reads the hints
+      // as the window manager does and read 0 there without this.
       int max_width = limit(max.w);
       int max_height = limit(max.h);
       constexpr int largest_side = 32767;
