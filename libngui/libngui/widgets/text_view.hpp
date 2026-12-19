@@ -48,8 +48,8 @@ struct TextStyleRunEntry;
 
 namespace ngui::widgets {
 
-/// A run of styled text (Haiku's text_run): from \a offset on, in \a font and
-/// \a color.
+/// A run of styled text (Haiku's text_run): from its offset on, in its font
+/// and color.
 struct TextRun {
   /// Where it begins, relative to the start of the text it styles.
   std::int32_t offset = 0;

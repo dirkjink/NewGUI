@@ -31,7 +31,7 @@ class Canvas;
 
 namespace ngui::text {
 
-/// A part of a TextLayout's text in one font and color: from \a start to the
+/// A part of a TextLayout's text in one font and color: from its start to the
 /// next run's start.
 struct TextStyleRun {
   std::size_t start{};  ///< Byte offset where the run begins.

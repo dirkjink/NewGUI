@@ -147,7 +147,7 @@ enum class TruncationMode : std::uint8_t {
   middle      ///< B_TRUNCATE_MIDDLE: "Lon…ext"
 };
 
-/// Code points from \a first to \a last, both included.
+/// Code points from first to last, both included.
 struct CodePointRange {
   char32_t first;  ///< The first code point.
   char32_t last;   ///< The last code point.

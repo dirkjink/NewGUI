@@ -54,8 +54,8 @@ using FontModeFlags = Flags<FontMode>;
 inline constexpr FontModeFlags font_all = FontModeFlags::from_raw(0x01ff);
 
 /// How far a character's glyph reaches beyond its escapement, in ems (Haiku's
-/// edge_info): \a left from the origin to the glyph's left edge, \a right from
-/// the escapement to its right edge (negative where the glyph ends before it).
+/// edge_info): left from the origin to the glyph's left edge, right from the
+/// escapement to its right edge (negative where the glyph ends before it).
 struct EdgeInfo {
   float left = 0;   ///< The left edge from the origin.
   float right = 0;  ///< The right edge from the escapement.
@@ -67,7 +67,7 @@ struct EdgeInfo {
 };
 
 /// Extra space after each character, in pixels (Haiku's escapement_delta):
-/// \a space after white space, \a nonspace after the others.
+/// space after white space, nonspace after the others.
 struct EscapementDelta {
   float nonspace = 0;  ///< After the other characters.
   float space = 0;     ///< After white space.
