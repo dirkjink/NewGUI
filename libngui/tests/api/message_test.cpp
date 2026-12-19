@@ -18,6 +18,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cmath>
@@ -1397,6 +1398,110 @@ TEST(MessageTest, UndeliveredMessagesHaveNoSenderAndNoDrop) {
   EXPECT_FALSE(Message(four_char_code("_aBC")).is_system());
   EXPECT_FALSE(Message(four_char_code("ABCD")).is_system());
   EXPECT_EQ(message.get_int32("kept", 0), 7);
+}
+
+TEST(MessageTest, AnAddedSpecifierMovesTheCurrentIndexOnByOne) {
+  // What is tested: current_specifier_index() after three add_specifier()
+  // calls on a new message, after set_current_specifier(0) and one more
+  // add_specifier(), and after remove_name("specifiers") and one more.
+  // Success criteria: Every add moves the index on by one, whatever it
+  // was: 0, 1 and 2 on the new message; 1 after it was set back to 0,
+  // although the specifier added has index 3; 2 after the field was
+  // removed, where the specifier added has index 0.
+  // Why it matters: As Haiku's AddSpecifier(), add_specifier() counts and
+  // does not look, so the specifier added is the current one only as long
+  // as specifiers are only added. A handler that pops or sets the current
+  // specifier and then adds one to forward the message has to set the
+  // current one itself.
+  //
+  // Given
+  Message message(msg_get_property);
+
+  // When
+  (void)message.add_specifier("Frame");
+  const std::int32_t after_first = message.current_specifier_index();
+  (void)message.add_specifier("View", 1);
+  const std::int32_t after_second = message.current_specifier_index();
+  (void)message.add_specifier("Window", "main");
+  const std::int32_t after_third = message.current_specifier_index();
+  const auto set_back = message.set_current_specifier(0);
+  (void)message.add_specifier("Fourth");
+  const std::int32_t after_set_back = message.current_specifier_index();
+  const std::int32_t specifiers = message.get_info("specifiers")->count;
+  const auto removed = message.remove_name("specifiers");
+  (void)message.add_specifier("Alone");
+  const std::int32_t after_removal = message.current_specifier_index();
+  const std::int32_t left = message.get_info("specifiers")->count;
+
+  // Then
+  EXPECT_EQ(after_first, 0);
+  EXPECT_EQ(after_second, 1);
+  EXPECT_EQ(after_third, 2);
+  EXPECT_TRUE(set_back.has_value());
+  EXPECT_EQ(after_set_back, 1);
+  EXPECT_EQ(specifiers, 4);
+  EXPECT_TRUE(removed.has_value());
+  EXPECT_EQ(after_removal, 2);
+  EXPECT_EQ(left, 1);
+}
+
+TEST(MessageTest, NoOperationLeavesAFieldWithoutItems) {
+  // What is tested: The ways a field can lose its items: remove_data() of
+  // the only item of a field and of both items of another, one by one;
+  // set_strings() with an empty list; and unflatten() of data whose only
+  // field claims 0 items.
+  // Success criteria: A field that lost its last item is gone, and after
+  // every step each field that fields() lists has a count of at least 1;
+  // the data with a count of 0 is refused with bad_data and changes
+  // nothing.
+  // Why it matters: "A field is never empty" is what FieldInfo::count ("at
+  // least 1") and the forms of replace and set for item 0, which report no
+  // out_of_range, rely on. Separate functions keep it, and none of them
+  // may stop doing so unnoticed.
+  //
+  // Given
+  Message message(test_what);
+  (void)message.add_int32("one", 1);
+  (void)message.add_int32("two", 1);
+  (void)message.add_int32("two", 2);
+  (void)message.add_strings("strings", std::vector<std::string>{"a", "b"});
+  (void)message.add_bool("kept", true);
+  const auto every_field_has_an_item = [&message] {
+    return std::ranges::all_of(message.fields(), [](const FieldInfo& field) {
+      return field.count >= 1;
+    });
+  };
+  Message single(test_what);
+  (void)single.add_int32("f", 7);
+  std::vector<std::byte> no_items = *single.flatten();
+  // "NGMS", version, what, field count, name length, "f", type: the item
+  // count follows
+  constexpr std::size_t item_count_at = 4 + 1 + 4 + 4 + 4 + 1 + 4;
+  ASSERT_GT(no_items.size(), item_count_at + 4);
+  ASSERT_EQ(no_items[item_count_at], std::byte{1});
+  no_items[item_count_at] = std::byte{0};
+
+  // When / Then
+  ASSERT_TRUE(message.remove_data("one", 0).has_value());
+  EXPECT_FALSE(message.get_info("one").has_value());
+  EXPECT_TRUE(every_field_has_an_item());
+
+  ASSERT_TRUE(message.remove_data("two", 1).has_value());
+  EXPECT_EQ(message.get_info("two")->count, 1);
+  ASSERT_TRUE(message.remove_data("two", 0).has_value());
+  EXPECT_FALSE(message.get_info("two").has_value());
+  EXPECT_TRUE(every_field_has_an_item());
+
+  ASSERT_TRUE(message.set_strings("strings", {}).has_value());
+  EXPECT_FALSE(message.get_info("strings").has_value());
+  EXPECT_TRUE(every_field_has_an_item());
+  EXPECT_EQ(message.count_names(), 1);
+
+  const auto unflattened = message.unflatten(no_items);
+  ASSERT_FALSE(unflattened.has_value());
+  EXPECT_EQ(unflattened.error().code, ErrorCode::bad_data);
+  EXPECT_EQ(message.fields(),
+            (std::vector<FieldInfo>{{"kept", TypeCode::boolean, 1}}));
 }
 
 }  // namespace
