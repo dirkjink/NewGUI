@@ -2446,7 +2446,8 @@ struct ClipboardOffer {
   }
 
   static void cleanup(void* userdata) {
-    // taken back from SDL, which held it since set_clipboard()
+    // taken back from SDL, which held it since set_clipboard(); nothing
+    // else frees an offer
     const std::unique_ptr<ClipboardOffer> offer(
         static_cast<ClipboardOffer*>(userdata));
   }
@@ -2605,13 +2606,19 @@ std::expected<void, Error> SdlPlatform::set_clipboard(
       for (const std::string& mime : offer->mime_types) {
         mime_types.push_back(mime.c_str());
       }
-      ClipboardOffer* raw = offer.release();
-      done =
-          SDL_SetClipboardData(&ClipboardOffer::serve, &ClipboardOffer::cleanup,
-                               raw, mime_types.data(), mime_types.size());
-      if (!done) {
-        ClipboardOffer::cleanup(raw);
-      }
+      // SDL owns the offer from this call on, also when the call fails:
+      // ClipboardOffer::cleanup() is the one place that frees it. SDL calls
+      // it when the clipboard gets other data or is cleared and when the
+      // video subsystem ends; after a failure at once where it gave the
+      // offer up (it could not keep the MIME types), later where it kept
+      // it (the window system refused the data). So the offer is not freed
+      // here after a failure: that would free it a second time. SDL leaves
+      // an offer untaken only without a video subsystem or without MIME
+      // types; the platform has the one as long as it lives, and \a data
+      // is not empty here.
+      done = SDL_SetClipboardData(&ClipboardOffer::serve,
+                                  &ClipboardOffer::cleanup, offer.release(),
+                                  mime_types.data(), mime_types.size());
     }
     if (!done) {
       return failure(ErrorCode::io_error, SDL_GetError());
