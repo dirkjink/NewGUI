@@ -378,6 +378,76 @@ TEST(DisplayListTest, UnknownOpcodesAreKept) {
   EXPECT_EQ((*list)->serialize(), bytes);
 }
 
+TEST(DisplayListTest, DeserializeRejectsFlagsOnOperationsThatHaveNone) {
+  // What is tested: deserialize() of a list with one operation of every
+  // kind of the core profile and of lists with a filled and a stroked
+  // path, with the flags of one operation at a time set to 1; and of the
+  // first list with the flags set on an operation whose opcode was made
+  // unknown.
+  // Success criteria: The flags are rejected on every operation but the
+  // glyph run, whose flags are its turn; the unknown operation is kept
+  // with its flags and written back unchanged.
+  // Why it matters: The flags are reserved for the extended profile and 0
+  // for every opcode but draw_glyph_run (specification 11.2, ADR-027). The
+  // binary form is canonical; flags that are read back and ignored would
+  // be a second form of the same list, and a later use of the bits would
+  // meet old data that already has them set.
+  //
+  // Given
+  const std::vector<std::byte> bytes = every_operation_bytes();
+  // The operations start behind the header (48 bytes) and the two clips
+  // (4 + 16 and 4 + 4 * 16 bytes of rectangles, each with 4 bytes of
+  // rounded rectangles, none).
+  std::size_t at = 48 + 24 + 72;
+  std::vector<std::size_t> starts;
+  std::vector<OpCode> codes;
+  for (std::uint32_t i = 0; i < every_operation()->op_count(); i++) {
+    std::uint16_t code = 0;
+    std::uint32_t size = 0;
+    std::memcpy(&code, &bytes.at(at), sizeof(code));
+    std::memcpy(&size, &bytes.at(at + 4), sizeof(size));
+    starts.push_back(at);
+    codes.push_back(static_cast<OpCode>(code));
+    at += op_header_size + size;
+  }
+  const std::uint16_t set = 1;
+  const std::uint16_t unknown = 999;
+
+  // When / Then
+  ASSERT_EQ(starts.size(), 13U);
+  EXPECT_EQ(rejection(bytes), "");
+  for (std::size_t i = 0; i < starts.size(); i++) {
+    const std::string why = rejection(patched_at(bytes, starts[i] + 2, set));
+    if (codes[i] == OpCode::draw_glyph_run) {
+      EXPECT_EQ(why, "") << "operation " << i;
+    } else {
+      EXPECT_EQ(why, "reserved operation flags not zero") << "operation " << i;
+    }
+  }
+  Path path;
+  path.move_to({0, 0});
+  path.line_to({10, 0});
+  path.line_to({5, 8});
+  path.close();
+  for (const OpCode code : {OpCode::fill_path, OpCode::stroke_path}) {
+    const std::vector<std::byte> drawn = one_clip_list(
+        [&](details::DisplayListBuilder& builder, std::uint32_t clip) {
+          builder.draw_path(code, clip, path, Paint{});
+        });
+    EXPECT_EQ(rejection(drawn), "");
+    EXPECT_EQ(rejection(patched_at(drawn, first_op_at + 2, set)),
+              "reserved operation flags not zero");
+  }
+  // the first operation, a fill_rect, as an opcode this version does not
+  // know
+  const std::vector<std::byte> strange =
+      patched_at(patched_at(bytes, starts[0], unknown), starts[0] + 2, set);
+  const auto kept = DisplayList::deserialize(strange);
+  ASSERT_TRUE(kept.has_value()) << kept.error().message;
+  EXPECT_EQ((*(*kept)->ops().begin()).flags(), 1U);
+  EXPECT_EQ((*kept)->serialize(), strange);
+}
+
 TEST(DisplayListTest, GlyphRunsKeepTheirTurnAndBold) {
   // What is tested: Glyph runs recorded turned by half a turn with a false
   // bold width of 1.53 pixels, of 2000 pixels and of none; serialized and

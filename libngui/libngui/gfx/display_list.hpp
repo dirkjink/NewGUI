@@ -392,11 +392,28 @@ class LIBNGUI_EXPORT DisplayList {
   /// \return The canonical bytes, little endian, which deserialize() reads
   /// back.
   [[nodiscard]] std::vector<std::byte> serialize() const;
-  /// Reads a binary form; ErrorCode::bad_data unless \a data is exactly what
-  /// serialize() would give for a list the Canvas could have recorded (finite
-  /// coordinates, valid paints, indices in range, at most #max_depth levels)
-  /// and draws at most #max_drawn_op_count operations, counted with their items
-  /// and clips as there.
+  /// Reads a binary form; the boundary for data from outside. It accepts the
+  /// canonical form of a valid list and nothing else:
+  /// - the structure adds up: magic, #version, lengths, counts and clip
+  /// indices,
+  ///   with no byte left over;
+  /// - every clip is a canonical Region, its rounded rectangles finite and
+  ///   normalized;
+  /// - every operation of an opcode this version knows is one the Canvas could
+  ///   have recorded: finite coordinates, valid paints and enumerators, array
+  ///   lengths that match the payload, glyph clusters in order, reserved fields
+  ///   0 and, for every opcode but draw_glyph_run, flags 0;
+  /// - images, fonts and child lists are listed exactly as the operations use
+  ///   them, in order of first use;
+  /// - the lists nest at most #max_depth levels and draw at most
+  ///   #max_drawn_op_count operations, counted with their items and clips as
+  ///   there.
+  ///
+  /// An operation of an opcode this version does not know is kept as it is,
+  /// with any flags and any payload whose size is a multiple of 4
+  /// (specification 11.2). The Canvas records no such operation; serialize()
+  /// writes it back unchanged, and whoever walks the list has to skip it
+  /// (Op::code()).
   /// \param data The bytes of a binary form.
   /// \return The list, its own copy of the data; ErrorCode::bad_data if \a data
   /// is not valid as described.

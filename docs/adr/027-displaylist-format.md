@@ -32,14 +32,17 @@ The binary form follows specification 11.2 and is **canonical, padding-free and 
 - **Canonical:** little endian, versioned (`DisplayList::kVersion = 1`), reserved fields 0, resources in order of
   first use; `Serialize(Deserialize(x)) == x`.
 - **`Deserialize` is the boundary for foreign data:** it checks magic, version, lengths without overflow, clip
-  indices, canonical clips, finite coordinates, valid paints and enum values, glyph-run lengths and cluster order,
-  resource lists, child order and a depth limit of 64 (`kMaxDepth`). Unknown opcodes are kept and skipped by `size`.
+  indices, canonical clips, finite coordinates, valid paints and enum values, reserved fields and reserved `flags`
+  of 0, glyph-run lengths and cluster order, resource lists, child order and a depth limit of 64 (`kMaxDepth`).
+  Unknown opcodes are kept and skipped by `size`, with whatever `flags` and payload they have: the rules for a
+  payload and for `flags` belong to the opcode, and a reader that does not know the opcode cannot apply them.
 - **The Canvas rejects exactly what `Deserialize` would reject** (PR #14). The fuzz target `Canvas` checks that every
   recorded list is accepted by `Deserialize` and serialised back byte-identically; the fuzz target `DisplayList`
   feeds arbitrary bytes to `Deserialize`.
 - **Extensions without a format change:** `FillPath` (14) and `StrokePath` (15) are Extended opcodes (PR #79);
   `flags` of `DrawGlyphRun` carry the quarter turn in bits 0–1 and the false-bold width in 1/16 pixel in bits 2–15
-  (PR #177, PR #193). All other opcodes keep `flags` at 0.
+  (PR #177, PR #193). All other opcodes keep `flags` at 0, and `Deserialize` rejects any other value for the
+  opcodes it knows: the bits stay free for a later use, and the form stays canonical.
 
 ## Consequences
 
@@ -63,3 +66,6 @@ The binary form follows specification 11.2 and is **canonical, padding-free and 
 - PR #177 (2026-11-29) put the quarter turn into the reserved `flags`, and `Deserialize` rejected values above 3.
   PR #193 (2026-11-29) added the false-bold width to the same field, and `Deserialize` no longer rejects flags
   above 3.
+- 2026-12-19: `Deserialize` rejects `flags` other than 0 on every opcode it knows except `DrawGlyphRun`. The rule
+  "all other opcodes keep `flags` at 0" had been written here and in specification 11.2 but was checked nowhere;
+  the Canvas has always written 0.
