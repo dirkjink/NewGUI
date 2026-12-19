@@ -52,6 +52,7 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <utility>
 
@@ -69,6 +70,15 @@ std::atomic<std::int64_t>& show_delay_micros() {
 std::atomic<std::int64_t>& hide_delay_micros() {
   static std::atomic<std::int64_t> value{50000};
   return value;
+}
+
+// Guards which popup shows a tooltip and which of the two has its view
+// (ToolTip::shown_in_ and owned_view_): views of several windows, each on
+// its own thread, may share one tooltip. Held for these two members only,
+// never while a hook or a view is called.
+std::mutex& showing_lock() {
+  static std::mutex lock;
+  return lock;
 }
 
 // The view of the popup (Haiku's ToolTipView): the tip's view in a group
@@ -136,8 +146,13 @@ void ToolTip::attached_to_window() {}
 void ToolTip::detached_from_window() {}
 
 void ToolTip::content_changed() {
-  if (shown_in_ != nullptr) {
-    shown_in_->content_changed();
+  details::ToolTipPopup* popup = nullptr;
+  {
+    const std::scoped_lock guard(showing_lock());
+    popup = shown_in_;
+  }
+  if (popup != nullptr) {
+    popup->content_changed();
   }
 }
 
@@ -240,18 +255,23 @@ void details::ToolTipPopup::show(const std::shared_ptr<widgets::ToolTip>& tip,
   if (view_ != nullptr) {
     return;
   }
-  // shown in another window
-  if (tip->shown_in_ != nullptr || tip->owned_view_ == nullptr) {
-    return;
+  std::unique_ptr<View> content;
+  {
+    const std::scoped_lock guard(showing_lock());
+    // shown in another window
+    if (tip->shown_in_ != nullptr || tip->owned_view_ == nullptr) {
+      return;
+    }
+    content = std::move(tip->owned_view_);
+    tip->shown_in_ = this;
   }
 
   auto root = std::make_unique<ToolTipView>();
-  (void)root->add_child(std::move(tip->owned_view_));
+  (void)root->add_child(std::move(content));
   tip_ = tip;
   owner_ = owner;
   hidden_ = false;
   view_ = root.get();
-  tip->shown_in_ = this;
   // figure out size and location
   reset_frame(where);
   (void)window_->open_popup_surface(std::move(root), true);
@@ -291,12 +311,19 @@ void details::ToolTipPopup::close() {
   closer_.reset();
 
   std::unique_ptr<View> root = window_->close_popup_surface(view);
+  // don't delete this one: the tip keeps its view
+  std::unique_ptr<View> content =
+      root != nullptr ? root->remove_child(tip->view_) : nullptr;
+  {
+    const std::scoped_lock guard(showing_lock());
+    if (root != nullptr) {
+      tip->owned_view_ = std::move(content);
+    }
+    tip->shown_in_ = nullptr;
+  }
   if (root != nullptr) {
-    // don't delete this one: the tip keeps its view
-    tip->owned_view_ = root->remove_child(tip->view_);
     window_->dispose_later(std::move(root));
   }
-  tip->shown_in_ = nullptr;
   tip->detached_from_window();
 }
 
