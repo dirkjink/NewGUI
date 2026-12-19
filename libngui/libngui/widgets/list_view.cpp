@@ -21,6 +21,9 @@
  *   (update_selection_range()); Haiku's bookkeeping lost track there (a
  *   disabled end of the range, selected items shifted by a move). The
  *   anchor follows a move like any index. remove_items() deselects first.
+ * - The selection that follows the pressed mouse is notified with each
+ *   change, as every change of the selection (ADR-140); Haiku moved it
+ *   silently and notified once, at the release.
  *
  * Authors (Haiku):
  *      Ulrich Wimboeck
@@ -418,10 +421,19 @@ void ListView::mouse_up(gfx::Point where) {
     return;
   }
 
-  ListItem* item = item_at(index);
+  // NewGUI: the selection followed the mouse and each change was notified
+  // (ADR-140), so the release only selects what no move has selected yet,
+  // and an unchanged selection is not notified again. Haiku undid its
+  // silent selection here (item->Deselect()) to get the one notification of
+  // the whole drag out of _DoSelection().
+  const ListItem* item = item_at(index);
   if (item != nullptr) {
-    item->deselect();
-    do_selection(index);
+    if (item->is_enabled()) {
+      select(index);
+    } else {
+      // as a click on a disabled item
+      deselect_all();
+    }
   }
 
   View::mouse_up(where);
@@ -472,17 +484,14 @@ void ListView::mouse_moved(gfx::Point where, MouseTransit transit,
   if (!track_.is_dragging &&
       selection_mode_ != ListViewType::multiple_selection && last_index != -1 &&
       index != last_index) {
-    ListItem* last = item_at(last_index);
-    ListItem* item = item_at(index);
-    if (last != nullptr && item != nullptr && item->is_enabled()) {
-      last->deselect();
-      item->select();
-
-      // update selection index
-      first_selected_ = last_selected_ = index;
-
-      // redraw items whose selection has changed
-      invalidate();
+    const ListItem* item = item_at(index);
+    if (item != nullptr && item->is_enabled()) {
+      // NewGUI: through select(), so that the hook and the selection message
+      // follow every change (ADR-140). Haiku changed the two items directly
+      // and notified once, at the release, so that current_selection()
+      // named an item nobody had been told about. The hook may change the
+      // list: nothing of it is used afterwards.
+      select(index);
     }
   } else {
     invalidate();

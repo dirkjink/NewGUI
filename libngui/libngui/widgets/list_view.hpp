@@ -42,9 +42,10 @@ using ListItemCompare = std::function<int(const ListItem*, const ListItem*)>;
 /// A list of items, one below the other (Haiku's BListView): selected
 /// with the mouse (Shift extends, Command toggles in a multiple selection
 /// list) and the arrow keys, Home and End; a double click, Enter or Space
-/// invokes it. Each change of the selection sends the selection message;
-/// invoking sends the invocation message, both with the selected indices
-/// ("index"). In a ScrollView it sets up the scroll bars.
+/// invokes it. Each change of the selection calls selection_changed() and
+/// then sends the selection message (ADR-140), also while the selection
+/// follows the pressed mouse; invoking sends the invocation message, both with
+/// the selected indices ("index"). In a ScrollView it sets up the scroll bars.
 ///
 /// Differences to Haiku: the list owns its items (add_item() takes them as
 /// std::unique_ptr, remove_item() and replace_item() give them back,
@@ -97,8 +98,16 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// Selects; a double click invokes.
   /// \param where The mouse position, in the list view's coordinates.
   void mouse_down(gfx::Point where) override;
+  /// In a single selection list: released on another item than the pressed
+  /// one, that item is selected, if no move selected it before (a disabled one
+  /// deselects all, as a click on it); released off the items, the pressed
+  /// item is selected again. A change is notified, an unchanged selection is
+  /// not (Haiku notified at every such release).
+  /// \param where The mouse position, in the list view's coordinates.
   void mouse_up(gfx::Point where) override;
-  /// In a single selection list, the selection follows the pressed mouse.
+  /// In a single selection list, the selection follows the pressed mouse to
+  /// each enabled item; every change is notified at once (hook, then message;
+  /// ADR-140. Haiku moved the selection silently and notified at the release).
   /// \param where The mouse position, in the list view's coordinates.
   /// \param transit Whether the mouse entered, moved inside, left or moved
   /// outside the view.

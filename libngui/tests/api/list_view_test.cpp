@@ -323,8 +323,9 @@ TEST(ListViewTest, OneItemIsSelectedWithMouseAndKeys) {
   // Home, End and Enter.
   // Success criteria: The click selects item 1; the second click is a
   // double click and invokes. Pressing selects item 0, the selection
-  // follows the mouse without a message and is reported when it is
-  // released on item 2. Down selects item 3 and scrolls it into view
+  // follows the mouse to item 2 and is reported there at once (ADR-140;
+  // Haiku reported it at the release); the release on item 2 reports
+  // nothing more. Down selects item 3 and scrolls it into view
   // (bottom 68 − 50 = 18); Home selects item 0 at the top, End item 5 at
   // the bottom (102 − 50 = 52); Enter invokes with item 5.
   // Why it matters: Choosing from a list with mouse and keyboard works as
@@ -356,7 +357,7 @@ TEST(ListViewTest, OneItemIsSelectedWithMouseAndKeys) {
 
   // Then
   EXPECT_EQ(clicked, (std::vector<std::string>{"s1", "i1"}));
-  EXPECT_EQ(pressed, (std::vector<std::string>{"s1", "i1", "s0"}));
+  EXPECT_EQ(pressed, (std::vector<std::string>{"s1", "i1", "s0", "s2"}));
   EXPECT_EQ(released, (std::vector<std::string>{"s1", "i1", "s0", "s2"}));
   EXPECT_EQ(keyed.back(), "s3");
   EXPECT_EQ(down, 18);
@@ -1551,7 +1552,8 @@ TEST(ListViewTest, TheMouseBeyondTheListPicksTheEnds) {
   //   (52), beside the list nothing changes; just above it again the
   //   selection follows to the item there (2) and the list scrolls up to it
   //   (34). Released off the items, the item pressed (0) is selected again,
-  //   as in Haiku. A second press while the first is held is not a new
+  //   as in Haiku. Each of these changes sends the selection message once
+  //   (0, 5, 2, 0). A second press while the first is held is not a new
   //   click: item 1 is selected once.
   // Why it matters: Dragging past the ends of a list scrolls it to them;
   //   releasing off the list takes the choice back.
@@ -1590,7 +1592,61 @@ TEST(ListViewTest, TheMouseBeyondTheListPicksTheEnds) {
   EXPECT_EQ(back_above, std::vector<std::int32_t>{2});
   EXPECT_EQ(back_at_top, 34);
   EXPECT_EQ(released, std::vector<std::int32_t>{0});
-  EXPECT_EQ(list.received(), (std::vector<std::string>{"s0", "s0", "s1"}));
+  EXPECT_EQ(list.received(),
+            (std::vector<std::string>{"s0", "s5", "s2", "s0", "s1"}));
+}
+
+TEST(ListViewTest, TheSelectionIsNotifiedWhileItFollowsTheMouse) {
+  // What is tested: In a single selection list of four items of 17 pixels
+  //   with item 2 disabled: item 0 pressed, the mouse moved to item 1, moved
+  //   within item 1, over the disabled item 2 and to item 3 and released
+  //   there; item 0 pressed, the mouse moved to item 1 and back and released
+  //   on item 0; item 1 pressed and released below all items.
+  // Success criteria: The selection message is sent once for each item the
+  //   selection reaches, when it reaches it (0, 1, 3); a move within an
+  //   item, a move over the disabled item and the release on the item that
+  //   is selected already send nothing. Back on the pressed item the
+  //   messages are 0, 1, 0. Released off the items with the pressed item
+  //   still selected, only the press sent a message (1).
+  // Why it matters: ADR-140: a change of a list's selection always
+  //   notifies, from user input too, and what changes nothing notifies
+  //   nothing. The selection followed the mouse silently, so an application
+  //   that mirrors it from the message saw it only at the release, and a
+  //   release off the items reported a selection that had not changed.
+  //
+  // Given
+  DrivenList list(widgets::ListViewType::single_selection, numbered(4, {2}),
+                  102);
+
+  // When
+  list.mouse(msg_mouse_down, {20, 8});
+  list.mouse(msg_mouse_moved, {20, 25});
+  list.mouse(msg_mouse_moved, {20, 28});
+  list.mouse(msg_mouse_moved, {20, 42});
+  const std::vector<std::int32_t> over_disabled = list.selected();
+  list.mouse(msg_mouse_moved, {20, 59});
+  const std::vector<std::string> before_release = list.received();
+  list.mouse(msg_mouse_up, {20, 59});
+  const std::vector<std::string> followed = list.received();
+  ASSERT_TRUE(list.driver().advance(1s).has_value());
+  list.mouse(msg_mouse_down, {20, 8});
+  list.mouse(msg_mouse_moved, {20, 25});
+  list.mouse(msg_mouse_moved, {20, 8});
+  list.mouse(msg_mouse_up, {20, 8});
+  const std::vector<std::string> back = list.received();
+  ASSERT_TRUE(list.driver().advance(1s).has_value());
+  list.mouse(msg_mouse_down, {20, 25});
+  list.mouse(msg_mouse_up, {20, 90});
+
+  // Then
+  EXPECT_EQ(over_disabled, std::vector<std::int32_t>{1});
+  EXPECT_EQ(before_release, (std::vector<std::string>{"s0", "s1", "s3"}));
+  EXPECT_EQ(followed, before_release);
+  EXPECT_EQ(back,
+            (std::vector<std::string>{"s0", "s1", "s3", "s0", "s1", "s0"}));
+  EXPECT_EQ(list.received(), (std::vector<std::string>{"s0", "s1", "s3", "s0",
+                                                       "s1", "s0", "s1"}));
+  EXPECT_EQ(list.selected(), std::vector<std::int32_t>{1});
 }
 
 TEST(ListViewTest, ClicksBelowTheItemsSelectNothing) {
