@@ -109,9 +109,10 @@ namespace details {
 constexpr std::int32_t limited_difference(std::int32_t last,
                                           std::int32_t first) {
   const std::int64_t difference = std::int64_t{last} - first;
+  // (min)() and (max)(): <windows.h> defines macros of these names (ADR-129)
   return static_cast<std::int32_t>(std::clamp<std::int64_t>(
-      difference, std::numeric_limits<std::int32_t>::min(),
-      std::numeric_limits<std::int32_t>::max()));
+      difference, (std::numeric_limits<std::int32_t>::min)(),
+      (std::numeric_limits<std::int32_t>::max)()));
 }
 
 }  // namespace details
