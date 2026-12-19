@@ -115,6 +115,20 @@ void remove_empty_card(layout::Layout& cards, std::int32_t index) {
   }
 }
 
+// The nearest enabled tab of \a tabs beside tab \a from, in steps of
+// \a step (1 or -1); -1 if there is none on that side.
+std::int32_t enabled_tab_beside(const TabView& tabs, std::int32_t from,
+                                std::int32_t step) {
+  const std::int32_t count = tabs.count_tabs();
+  for (std::int32_t i = from + step; i >= 0 && i < count; i += step) {
+    const Tab* tab = tabs.tab_at(i);
+    if (tab != nullptr && tab->is_enabled()) {
+      return i;
+    }
+  }
+  return -1;
+}
+
 bool is_layouted(View* child_view) {
   View* container = child_view->parent();
   if (container != nullptr) {
@@ -501,7 +515,12 @@ void TabView::key_down(std::string_view bytes) {
 
     case keys::enter:
     case keys::space:
-      select(focus_tab());
+      // NewGUI: the user cannot select a disabled tab; the arrows still
+      // pass over it (Haiku selected it)
+      if (const Tab* tab = tab_at(focus_tab());
+          tab != nullptr && tab->is_enabled()) {
+        select(focus_tab());
+      }
       break;
 
     default:
@@ -518,23 +537,29 @@ void TabView::mouse_down(gfx::Point where) {
     buttons = current_message->get_int32("buttons", 0);
   }
 
-  const std::int32_t selection = this->selection();
-  const std::int32_t num_tabs = count_tabs();
+  // NewGUI: the user cannot select a disabled tab, as assistive technology
+  // cannot: the back and forward buttons go past it, a click on it does
+  // nothing (Haiku selected it)
   if ((buttons & back_mouse_button) != 0) {
     // The "back" mouse button moves to previous tab
-    if (selection > 0 && num_tabs > 1) {
-      select(this->selection() - 1);
+    if (const std::int32_t previous =
+            enabled_tab_beside(*this, selection(), -1);
+        previous >= 0) {
+      select(previous);
     }
   } else if ((buttons & forward_mouse_button) != 0) {
     // The "forward" mouse button moves to next tab
-    if (selection < num_tabs - 1) {
-      select(this->selection() + 1);
+    if (const std::int32_t next = enabled_tab_beside(*this, selection(), 1);
+        next >= 0) {
+      select(next);
     }
   } else {
     // Other buttons are used to select a tab by clicking directly on it
     for (std::int32_t i = 0; i < count_tabs(); i++) {
       if (tab_frame(i).contains(where) && i != this->selection()) {
-        select(i);
+        if (tab_at(i)->is_enabled()) {
+          select(i);
+        }
         return;
       }
     }

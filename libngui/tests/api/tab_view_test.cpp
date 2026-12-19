@@ -1010,6 +1010,55 @@ TEST(TabViewTest, ClicksAndTheBackAndForwardButtonsSelect) {
   EXPECT_EQ(forwards, (std::vector<std::int32_t>{1, 2, 2}));
 }
 
+TEST(TabViewTest, TheUserCannotSelectADisabledTab) {
+  // What is tested: In a running window, the focused tab view with its
+  //   second tab disabled and the first selected: a click on the second
+  //   tab; the forward mouse button, then the back button; Right and
+  //   Enter, which focus the second tab; then select(1) called.
+  // Success criteria: The click changes nothing. Forward goes past the
+  //   disabled tab to the third, back to the first again. The keys focus
+  //   the disabled tab, but Enter does not select it. select() does.
+  // Why it matters: Assistive technology was refused a disabled tab while
+  //   the mouse and the keys selected it; a disabled tab has one meaning
+  //   for every way the user has, and the program still decides.
+  //
+  // Given
+  ControlWindow window("Tabs", {100, 100, 420, 300}, build_tabs);
+  const gfx::Rect second =
+      window.with<widgets::TabView>("tabs", [](widgets::TabView& tabs) {
+        tabs.make_focus(true);
+        tabs.tab_at(1)->set_enabled(false);
+        return tabs.tab_frame(1);
+      });
+  const gfx::Point on_second{second.x0 + 5, second.y0 + 5};
+  const gfx::Point beside{295, 5};
+  constexpr std::int32_t back = 1 << 3;
+  constexpr std::int32_t forward = 1 << 4;
+
+  // When
+  window.click(on_second);
+  const std::int32_t clicked = state(window).first;
+  window.click(beside, forward);
+  const std::int32_t went_forward = state(window).first;
+  window.click(beside, back);
+  const std::int32_t went_back = state(window).first;
+  window.key(keys::right_arrow);
+  window.key(keys::enter);
+  const auto entered = state(window);
+  const std::int32_t by_program =
+      window.with<widgets::TabView>("tabs", [](widgets::TabView& tabs) {
+        tabs.select(1);
+        return tabs.selection();
+      });
+
+  // Then
+  EXPECT_EQ(clicked, 0);
+  EXPECT_EQ(went_forward, 2);
+  EXPECT_EQ(went_back, 0);
+  EXPECT_EQ(entered, (std::pair{0, 1}));
+  EXPECT_EQ(by_program, 1);
+}
+
 TEST(TabViewTest, ANewLookSetsTheTabHeightUnlessItWasSet) {
   // What is tested: A tab view in a window whose look changes to one with
   //   tab bars 31 high, told by msg_look_changed; then with

@@ -79,7 +79,11 @@ class LIBNGUI_EXPORT Tab {
   /// Takes its view out (without a layout).
   virtual void deselect();
 
-  /// Enables or disables the tab.
+  /// Enables or disables the tab. The user cannot select a disabled tab: a
+  /// click on it and Enter or Space on it do nothing, the back and forward
+  /// mouse buttons go past it, and assistive technology is refused (NewGUI:
+  /// Haiku only drew it disabled). TabView::select() still shows its page,
+  /// and a tab stays selected when it is disabled.
   /// \param enable true to enable it, false to disable it.
   virtual void set_enabled(bool enable);
   /// Whether the tab is enabled.
@@ -188,15 +192,16 @@ class LIBNGUI_EXPORT TabView : public View {
   /// height.
   /// \param message The message to handle; owned by the looper, not nullptr.
   void message_received(Message* message) override;
-  /// Arrows move the focus tab; Enter and Space select it.
+  /// Arrows move the focus tab; Enter and Space select it unless it is
+  /// disabled.
   /// \param bytes The typed text, UTF-8; arrow keys as their key codes.
   void key_down(std::string_view bytes) override;
   /// Selects the tab clicked, or the previous or next one with the back and
-  /// forward buttons.
+  /// forward buttons; never a disabled tab.
   /// \param where The mouse position, in the tab view's coordinates.
   void mouse_down(gfx::Point where) override;
 
-  /// Shows page \a index.
+  /// Shows page \a index, also of a disabled tab.
   /// \param index The tab's index, from 0; out of range keeps the selection.
   virtual void select(std::int32_t index);
   /// The selected page, or -1.
