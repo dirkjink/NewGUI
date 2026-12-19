@@ -78,6 +78,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -4907,7 +4908,15 @@ std::future<std::expected<T, Error>> on_window_thread(
   if (details::WaitingWork::current() != nullptr) {
     return ready(wait());
   }
-  return std::async(std::launch::async, wait);
+  // The system may refuse a thread: an error like the looper's
+  // (Looper::run()), in a future that is ready.
+  try {
+    return std::async(std::launch::async, wait);
+  } catch (const std::system_error& error) {
+    return ready(std::expected<T, Error>(failure(
+        ErrorCode::out_of_memory,
+        std::string("no thread to wait for the window: ") + error.what())));
+  }
 }
 
 }  // namespace

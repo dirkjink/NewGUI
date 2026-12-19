@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <mutex>
 #include <optional>
+#include <system_error>
 #include <thread>
 #include <utility>
 
@@ -35,12 +36,21 @@ class WinAccent final : public SystemAccent {
     color_ = read();
     // armed before the thread runs, so no change after read() is missed
     arm();
-    thread_ = std::thread([this] { run(); });
+    // The system may refuse a thread: the color stays the one read now, and
+    // its changes are not heard. Nothing is thrown out of the constructor,
+    // whose callers return no error (Platform::accent_color()).
+    try {
+      thread_ = std::thread([this] { run(); });
+    } catch (const std::system_error&) {
+      thread_ = std::thread();
+    }
   }
 
   ~WinAccent() override {
     SetEvent(stop_);
-    thread_.join();
+    if (thread_.joinable()) {
+      thread_.join();
+    }
     RegCloseKey(key_);
     CloseHandle(key_changed_);
     CloseHandle(stop_);
