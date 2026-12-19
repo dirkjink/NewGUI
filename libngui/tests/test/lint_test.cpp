@@ -292,8 +292,10 @@ TEST(LintTest, ParentsNamesAndRowsAreChecked) {
   // naming "its parent"); "right" and "notes" are unnamed, the read-only
   // text view is not; "left" comes after "right" in Tab order. Without
   // those checks only the error is left. The text names the checks
-  // "outside", "unnamed" and "focus order". The layout text marks the
-  // hidden child. No window has no findings and no layout text.
+  // "outside", "unnamed" and "focus order", and for an unnamed control
+  // the function that names it, View::set_accessible_name(). The layout
+  // text marks the hidden child. No window has no findings and no layout
+  // text.
   // Why it matters: The lint finds controls that screen readers cannot
   // name and children that leave their parent, not only the window.
   //
@@ -337,6 +339,9 @@ TEST(LintTest, ParentsNamesAndRowsAreChecked) {
       << report_text;
   EXPECT_NE(report_text.find("warning: Unnamed: right (unnamed)"),
             std::string::npos);
+  EXPECT_NE(report_text.find("(View::set_accessible_name())"),
+            std::string::npos)
+      << report_text;
   EXPECT_NE(report_text.find("(focus order)"), std::string::npos);
   EXPECT_NE(layout.find("\"hidden\" (10, 30, 20, 40) hidden\n"),
             std::string::npos)
