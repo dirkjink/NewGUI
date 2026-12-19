@@ -145,6 +145,12 @@ View::~View() {
          "View destroyed while in a parent; remove_child() it first");
   // Code that called one of its hooks learns not to touch it any more.
   details::ViewWatch::view_destroyed(this);
+  // Destroyed in one of its own detach hooks, which took it out of its
+  // parent first: the window forgets it and its subtree here, since detach()
+  // does not go on with a view that is gone.
+  if (window_ != nullptr) {
+    forget_window();
+  }
   // The scroll bars no longer scroll it.
   if (ver_scroller_ != nullptr) {
     ver_scroller_->set_target(static_cast<View*>(nullptr));
@@ -208,7 +214,10 @@ std::unique_ptr<View> View::remove_child(View* child) {
   }
   // As Haiku: detached while still a child, so that the hooks see the
   // tree whole; they may change the children, so it is looked up anew.
-  if (window_ != nullptr && child->window_ != nullptr) {
+  // NewGUI: a child that is being detached already, because an ancestor
+  // leaves the window or because the call comes from one of the child's own
+  // detach hooks, is only taken out: detach() finishes with it.
+  if (window_ != nullptr && child->window_ != nullptr && !child->detaching_) {
     damage(convert_to_parent(child->frame()));
     child->detach();
   }
@@ -1433,7 +1442,16 @@ void View::attach(Window* window) {
 }
 
 void View::detach() {
+  // NewGUI: the detach hooks may take the view out of its parent
+  // (remove_self()), which does not detach it a second time, and destroy
+  // it, which makes the window forget it (~View()): a view that is gone is
+  // not touched afterwards.
+  const details::ViewWatch watch(this);
+  detaching_ = true;
   detached_from_window();
+  if (watch.destroyed()) {
+    return;
+  }
   // by index, since a hook may change the children; one removed in a hook
   // is detached already. NewGUI: a hook that removes an earlier sibling
   // moves the rest forward; the walk then starts over, past the children
@@ -1441,11 +1459,15 @@ void View::detach() {
   std::size_t i = 0;
   while (i < children_.size()) {
     View* child = children_[i].get();
-    if (child->window_ == nullptr) {
+    if (child->window_ == nullptr || child->detaching_) {
       i++;
       continue;
     }
     child->detach();
+    // a child's hook destroyed this view
+    if (watch.destroyed()) {
+      return;
+    }
     if (i < children_.size() && children_[i].get() == child) {
       i++;
     } else {
@@ -1453,10 +1475,27 @@ void View::detach() {
     }
   }
   all_detached();
+  if (watch.destroyed()) {
+    return;
+  }
   details::ViewWatch::view_left_window(this);
   window_->view_detached(this);
   (void)window_->remove_handler(this);
   window_ = nullptr;
+  detaching_ = false;
+}
+
+void View::forget_window() {
+  for (const std::unique_ptr<View>& child : children_) {
+    if (child->window_ != nullptr) {
+      child->forget_window();
+    }
+  }
+  details::ViewWatch::view_left_window(this);
+  window_->view_detached(this);
+  (void)window_->remove_handler(this);
+  window_ = nullptr;
+  detaching_ = false;
 }
 
 void View::set_view_cursor(const Cursor& cursor) {

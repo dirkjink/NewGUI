@@ -464,6 +464,112 @@ TEST(ViewTest, RemovingAParentDetachesEveryChild) {
   EXPECT_EQ(window.index_of(t), -1);
 }
 
+// A view that removes itself from its parent in one of its detach hooks; it
+// goes to \a keeps, or is destroyed without one.
+class LeavesWhenDetached : public View {
+ public:
+  enum class Hook : std::uint8_t { detached_from_window, all_detached };
+
+  LeavesWhenDetached(std::string_view name, Hook hook,
+                     std::unique_ptr<View>* keeps, int* calls)
+      : View(gfx::Rect{0, 0, 10, 10}, name),
+        hook_(hook),
+        keeps_(keeps),
+        calls_(calls) {}
+
+  void detached_from_window() override {
+    if (hook_ == Hook::detached_from_window) {
+      leave();
+    }
+  }
+
+  void all_detached() override {
+    if (hook_ == Hook::all_detached) {
+      leave();
+    }
+  }
+
+ private:
+  void leave() {
+    (*calls_)++;
+    std::unique_ptr<View>* const keeps = keeps_;
+    // this view: no member is used afterwards
+    std::unique_ptr<View> self = remove_self();
+    if (keeps != nullptr) {
+      *keeps = std::move(self);
+    }
+  }
+
+  Hook hook_;
+  std::unique_ptr<View>* keeps_;
+  int* calls_;
+};
+
+TEST(ViewTest, AViewMayTakeItselfOutWhileItIsDetached) {
+  // What is tested: In a window, a parent P with the children "keeps", which
+  // has a child and removes itself in detached_from_window() and is kept,
+  // "ends", which has a child and removes itself in all_detached() and is
+  // destroyed, and "last"; P is removed from the window. Then a view that
+  // removes itself in detached_from_window() is removed from the window
+  // directly.
+  // Success criteria: Each hook runs once; "keeps", its child and "last"
+  // have no window; P has "last" as its only child; the window has the
+  // handlers it had before P came. The direct removal gives nullptr, since
+  // the hook took the view.
+  // Why it matters: remove_self() is valid on any view with a parent, also
+  // on one that is leaving its window: the removal detached the view a
+  // second time, which called the hook again without end (a stack
+  // overflow), or, with a hook that guards itself, cleared the window under
+  // the first detach (a null dereference).
+  //
+  // Given
+  Window window({0, 0, 200, 100}, "detach", WindowLook::titled);
+  const std::int32_t handlers = window.count_handlers();
+  std::unique_ptr<View> kept;
+  int keeps_calls = 0;
+  int ends_calls = 0;
+  View* parent = window.add_child(
+      std::make_unique<View>(gfx::Rect{0, 0, 100, 100}, "parent"));
+  View* keeps = parent->add_child(std::make_unique<LeavesWhenDetached>(
+      "keeps", LeavesWhenDetached::Hook::detached_from_window, &kept,
+      &keeps_calls));
+  View* inner =
+      keeps->add_child(std::make_unique<View>(gfx::Rect{0, 0, 5, 5}, "inner"));
+  View* ends = parent->add_child(std::make_unique<LeavesWhenDetached>(
+      "ends", LeavesWhenDetached::Hook::all_detached, nullptr, &ends_calls));
+  ends->add_child(std::make_unique<View>(gfx::Rect{0, 0, 5, 5}, "inner"));
+  View* last = parent->add_child(
+      std::make_unique<View>(gfx::Rect{0, 0, 10, 10}, "last"));
+
+  // When
+  const std::unique_ptr<View> removed = window.remove_child(parent);
+  const std::int32_t handlers_afterwards = window.count_handlers();
+  std::unique_ptr<View> kept_direct;
+  int direct_calls = 0;
+  View* direct = window.add_child(std::make_unique<LeavesWhenDetached>(
+      "direct", LeavesWhenDetached::Hook::detached_from_window, &kept_direct,
+      &direct_calls));
+  const std::unique_ptr<View> removed_direct = window.remove_child(direct);
+
+  // Then
+  ASSERT_EQ(removed.get(), parent);
+  EXPECT_EQ(keeps_calls, 1);
+  EXPECT_EQ(ends_calls, 1);
+  ASSERT_EQ(kept.get(), keeps);
+  EXPECT_EQ(keeps->parent(), nullptr);
+  EXPECT_EQ(keeps->window(), nullptr);
+  EXPECT_EQ(inner->window(), nullptr);
+  EXPECT_EQ(last->window(), nullptr);
+  ASSERT_EQ(parent->count_children(), 1);
+  EXPECT_EQ(parent->child_at(0), last);
+  EXPECT_EQ(handlers_afterwards, handlers);
+  EXPECT_EQ(direct_calls, 1);
+  EXPECT_EQ(removed_direct, nullptr);
+  EXPECT_EQ(kept_direct.get(), direct);
+  EXPECT_EQ(direct->window(), nullptr);
+  EXPECT_EQ(window.count_handlers(), handlers);
+}
+
 // A view whose first frame_resized() changes its siblings: it removes the one
 // named "victim" and adds eight new ones.
 class SiblingChanger : public View {

@@ -1125,6 +1125,9 @@ class LIBNGUI_EXPORT View : public Handler {
   void draw_view_bitmap(gfx::Canvas& canvas) const;
   void attach(Window* window);
   void detach();
+  // Makes the window forget the view and its subtree, without their detach
+  // hooks: for a view that is destroyed in one of its own detach hooks.
+  void forget_window();
   void damage(const gfx::Rect& rect);
   gfx::DisplayListRef record_own(const DrawEnvironment& environment);
   gfx::DisplayListRef record_children_over(const DrawEnvironment& environment);
@@ -1167,6 +1170,9 @@ class LIBNGUI_EXPORT View : public Handler {
   gfx::DisplayListRef list_after_children_;
   std::shared_ptr<widgets::ToolTip> tool_tip_;
   bool input_private_ = false;
+  // detach() runs: a detach hook that takes the view out of its parent does
+  // not detach it a second time.
+  bool detaching_ = false;
   std::string accessible_name_;
   accessibility::AccessibleLive live_region_ =
       accessibility::AccessibleLive::off;
