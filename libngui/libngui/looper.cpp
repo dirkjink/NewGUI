@@ -249,9 +249,13 @@ Handler* Looper::target(const Message& message) {
   return handler != handlers_.end() ? *handler : nullptr;
 }
 
+bool Looper::has_handler(const Handler* handler) const {
+  return std::ranges::find(handlers_, handler) != handlers_.end();
+}
+
 Handler* Looper::apply_filters(
     const std::vector<std::unique_ptr<MessageFilter>>& filters,
-    Message* message, Handler* target) {
+    Message* message, Handler* target, const Handler* owner) const {
   // By index, with the size read again each time, as Haiku: a filter may
   // add or remove filters of this list, itself included, while it runs.
   // NOLINTNEXTLINE(modernize-loop-convert): a filter may add filters
@@ -266,6 +270,13 @@ Handler* Looper::apply_filters(
     if (filter->filter(message, &target) == FilterResult::skip) {
       return nullptr;
     }
+    // NewGUI: the filter may have removed the handler whose filters these
+    // are, or destroyed it and the list with it: the rest of them does not
+    // run, and the message is dropped unless the filter chose another
+    // target.
+    if (owner != nullptr && !has_handler(owner)) {
+      return target != owner ? target : nullptr;
+    }
   }
   return target;
 }
@@ -273,19 +284,21 @@ Handler* Looper::apply_filters(
 Handler* Looper::filtered_target(Message* message, Handler* target) {
   // As Haiku's _TopLevelFilter(): the common filters, then the filters of
   // the target, again for each new target a filter chooses. A target in
-  // another looper drops the message.
-  target = apply_filters(common_filters_, message, target);
+  // another looper drops the message. NewGUI: so does one that a filter
+  // removed from this looper or destroyed, which is why a target is looked
+  // up among the handlers by its address and not asked for its looper.
+  target = apply_filters(common_filters_, message, target, nullptr);
   for (int round = 0; target != nullptr && round < 64; round++) {
-    if (target->looper_ != this) {
+    if (!has_handler(target)) {
       return nullptr;
     }
-    Handler* next = apply_filters(target->filters_, message, target);
+    Handler* next = apply_filters(target->filters_, message, target, target);
     if (next == target) {
       return target;
     }
     target = next;
   }
-  return target != nullptr && target->looper_ == this ? target : nullptr;
+  return target != nullptr && has_handler(target) ? target : nullptr;
 }
 
 void Looper::dispatch_nested(std::unique_ptr<Message> message,

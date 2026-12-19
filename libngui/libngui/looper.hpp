@@ -314,9 +314,14 @@ class LIBNGUI_EXPORT Looper : public Handler {
 
   bool on_own_thread() const;
   Handler* target(const Message& message);
-  static Handler* apply_filters(
+  // Whether \a handler is one of this looper's, without reading it: a filter
+  // may have destroyed it.
+  bool has_handler(const Handler* handler) const;
+  // The target after \a filters; \a owner is the handler whose filters they
+  // are, nullptr for the common filters.
+  Handler* apply_filters(
       const std::vector<std::unique_ptr<MessageFilter>>& filters,
-      Message* message, Handler* target);
+      Message* message, Handler* target, const Handler* owner) const;
   Handler* filtered_target(Message* message, Handler* target);
   void loop();
   void dispatch(std::unique_ptr<Message> message);
