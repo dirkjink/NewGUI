@@ -9,6 +9,7 @@
 
 #include <gtest/gtest.h>
 
+#include <cstdint>
 #include <limits>
 #include <type_traits>
 
@@ -93,6 +94,40 @@ TEST(IntRectTest, RoundedFromFollowsTheClipRule) {
   EXPECT_EQ(IntRect::rounded_from(Rect{-huge, 0, huge, 1}),
             (IntRect{-(1 << 30), 0, 1 << 30, 1}));
   EXPECT_EQ(IntRect::rounded_from(Rect{0, nan, 1, 1}), (IntRect{0, 0, 0, 0}));
+}
+
+TEST(IntRectTest, WidthAndHeightStayWithinInt32) {
+  // What is tested: width() and height() of the rectangle rounded_from()
+  // gives for edges beyond ±2^30 (it reaches from -2^30 to 2^30), of a
+  // rectangle from the smallest to the largest std::int32_t, and of that
+  // one reversed.
+  // Success criteria: The first two are the largest std::int32_t (the
+  // true 2^31 and 2^32 - 1 do not fit), the reversed one the smallest; an
+  // ordinary rectangle keeps x1 - x0 and y1 - y0.
+  // Why it matters: The clamp of rounded_from() alone does not keep the
+  // width within 32 bits, and a signed overflow is undefined behavior;
+  // the presenter hands widths to the window system.
+  //
+  // Given
+  const float huge = 1e20F;
+  const std::int32_t smallest = std::numeric_limits<std::int32_t>::min();
+  const std::int32_t largest = std::numeric_limits<std::int32_t>::max();
+  const IntRect clamped = IntRect::rounded_from(Rect{-huge, -huge, huge, huge});
+  const IntRect whole{
+      .x0 = smallest, .y0 = smallest, .x1 = largest, .y1 = largest};
+  const IntRect reversed{
+      .x0 = largest, .y0 = largest, .x1 = smallest, .y1 = smallest};
+
+  // When / Then
+  EXPECT_EQ(clamped.width(), largest);
+  EXPECT_EQ(clamped.height(), largest);
+  EXPECT_EQ(whole.width(), largest);
+  EXPECT_EQ(whole.height(), largest);
+  EXPECT_EQ(reversed.width(), smallest);
+  EXPECT_EQ(reversed.height(), smallest);
+  EXPECT_EQ((IntRect{.x0 = -3, .y0 = 2, .x1 = 7, .y1 = 4}).width(), 10);
+  EXPECT_EQ((IntRect{.x0 = -3, .y0 = 2, .x1 = 7, .y1 = 4}).height(), 2);
+  static_assert((IntRect{.x0 = 0, .y0 = 0, .x1 = 9, .y1 = 9}).width() == 9);
 }
 
 }  // namespace

@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 
 namespace ngui::gfx {
 
@@ -32,7 +33,8 @@ struct LIBNGUI_EXPORT IntRect {
   std::int32_t y1;  ///< Bottom edge, exclusive.
 
   /// Every edge of \a rect rounded with `floor(v + 0.5)` (specification 7),
-  /// clamped to ±2^30 so that widths do not overflow; a rectangle with a NaN
+  /// clamped to ±2^30, which every edge fits in (the width and height of such
+  /// a rectangle are limited by width() and height()); a rectangle with a NaN
   /// edge gives the empty `IntRect{0, 0, 0, 0}`.
   /// \param rect The rectangle to round, in logical pixels.
   /// \return The rounded rectangle; `IntRect{0, 0, 0, 0}` if an edge of \a rect
@@ -44,10 +46,11 @@ struct LIBNGUI_EXPORT IntRect {
   /// \return Whether all four edges are equal.
   constexpr bool operator==(const IntRect& other) const = default;
 
-  /// `x1 - x0`; zero or negative if empty.
+  /// `x1 - x0`, limited to what std::int32_t holds (the difference of two
+  /// edges may need 33 bits); zero or negative if empty.
   /// \return The width in logical pixels; zero or negative if empty.
   [[nodiscard]] constexpr std::int32_t width() const;
-  /// `y1 - y0`; zero or negative if empty.
+  /// `y1 - y0`, limited as width(); zero or negative if empty.
   /// \return The height in logical pixels; zero or negative if empty.
   [[nodiscard]] constexpr std::int32_t height() const;
   /// Covers no pixel: `!(x0 < x1 && y0 < y1)`.
@@ -100,9 +103,26 @@ inline IntRect IntRect::rounded_from(const Rect& rect) {
           .y1 = round(rect.y1)};
 }
 
-constexpr std::int32_t IntRect::width() const { return x1 - x0; }
+namespace details {
 
-constexpr std::int32_t IntRect::height() const { return y1 - y0; }
+// \a last - \a first, limited to what std::int32_t holds.
+constexpr std::int32_t limited_difference(std::int32_t last,
+                                          std::int32_t first) {
+  const std::int64_t difference = std::int64_t{last} - first;
+  return static_cast<std::int32_t>(std::clamp<std::int64_t>(
+      difference, std::numeric_limits<std::int32_t>::min(),
+      std::numeric_limits<std::int32_t>::max()));
+}
+
+}  // namespace details
+
+constexpr std::int32_t IntRect::width() const {
+  return details::limited_difference(x1, x0);
+}
+
+constexpr std::int32_t IntRect::height() const {
+  return details::limited_difference(y1, y0);
+}
 
 constexpr bool IntRect::is_empty() const { return !(x0 < x1 && y0 < y1); }
 
