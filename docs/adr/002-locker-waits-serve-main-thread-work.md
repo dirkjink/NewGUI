@@ -2,6 +2,7 @@
 
 **Status:** Accepted  
 **Date:** 2026-12-01  
+**Last updated:** 2026-12-19  
 **Deciders:** Maintainer  
 **Related:** ADR-003 (calls from other threads that rely on this), ADR-004 (the end of Run() that waits this way)
 
@@ -53,10 +54,13 @@ lock that an application shares between its main thread and windows, as Haiku pr
 **Negative:**
 
 - Platform work can now run nested inside any lock wait on the main thread; that work must not assume it runs
-  at the top of the event loop (the reply and looper-end waits already required this).
+  at the top of the event loop (the reply and looper-end waits already required this). It runs with the locks
+  the main thread holds at that moment.
 
 **Neutral:**
 
 - Threads other than the main thread are unaffected: they have no `WaitingWork`.
+- A wait with a zero timeout is no wait and serves no work: `Locker::try_lock()` and a lock with a timeout of 0
+  return at once (since 2026-12-19; before, a zero timeout ran the queued work once).
 - Implemented in PR #250, test corrected in PR #252 (the first test locked a looper from another thread, which
   the Docs workflow's assertions rejected).

@@ -470,7 +470,8 @@ class LIBNGUI_EXPORT Application : public Looper {
   // Record & Replay (specification 20.8, rule T5)
 
   /// Records the events of the platform into \a file
-  /// (libngui/remote/recording.hpp), only the user may read it, until
+  /// (libngui/remote/recording.hpp), only the user may read it (how each
+  /// system sees to that, remote::Recording::save() says), until
   /// stop_recording(): what they type is in it. Call it only after the user
   /// agreed (rule T5); starting with NGUI_RECORD=\<file\> is that agreement.
   /// Typing into password fields and views marked private

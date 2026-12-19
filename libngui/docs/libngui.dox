@@ -52,8 +52,11 @@
 ///   own lock as soon as one of them changes it.
 /// - **A looper and what belongs to it** (Looper, Handler, Window, View,
 ///   every widget and layout): every member is on the looper's thread, unless
-///   its documentation says "from any thread". A view or a layout that is in
-///   no window belongs to the thread that uses it.
+///   its documentation says "from any thread". A member that changes the
+///   looper asserts its thread and ignores a call from another one (ADR-138);
+///   a member that only reads is not checked, and from another thread it is a
+///   data race. A view or a layout that is in no window belongs to the thread
+///   that uses it.
 /// - **Messenger** is a thread-safe value: any thread copies it and sends
 ///   with it, whatever became of its target.
 /// - **Process-wide registries and defaults** (LookRegistry, BackendRegistry,
