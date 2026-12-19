@@ -348,14 +348,11 @@ void ListView::mouse_down(gfx::Point where) {
   const Clock::Time now = Clock::get_default().now();
 
   // was this a double click?
-  bool double_click = false;
-  if (track_.last_click_time.has_value() &&
-      now - *track_.last_click_time < click_speed &&
-      std::fabs(delta.x) < double_click_threshold &&
-      std::fabs(delta.y) < double_click_threshold &&
-      track_.item_index == index) {
-    double_click = true;
-  }
+  const bool double_click = track_.last_click_time.has_value() &&
+                            now - *track_.last_click_time < click_speed &&
+                            std::fabs(delta.x) < double_click_threshold &&
+                            std::fabs(delta.y) < double_click_threshold &&
+                            track_.item_index == index;
 
   if (double_click && index >= first_selected_ && index <= last_selected_) {
     track_.drag_start = {1e9F, 1e9F};
@@ -605,13 +602,11 @@ bool ListView::add_item(std::unique_ptr<ListItem> item) {
 
 bool ListView::add_list(std::vector<std::unique_ptr<ListItem>> items,
                         std::int32_t index) {
-  if (index < 0 || index > count_items()) {
+  if (index < 0 || index > count_items() ||
+      std::ranges::any_of(items, [](const std::unique_ptr<ListItem>& item) {
+        return item == nullptr;
+      })) {
     return false;
-  }
-  for (const std::unique_ptr<ListItem>& item : items) {
-    if (item == nullptr) {
-      return false;
-    }
   }
 
   const auto count = static_cast<std::int32_t>(items.size());
