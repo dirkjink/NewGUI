@@ -2847,4 +2847,36 @@ TEST(ColumnListViewTest, SizesThatAreNoNumbersChangeNothing) {
   EXPECT_EQ(fixture.name()->width(), 100);
 }
 
+TEST(ColumnListViewTest, AColorOutsideTheEnumerationIsRefused) {
+  // What is tested: set_color() and color() of a list with a
+  //   ColumnListViewColor made by a cast from a value past the last
+  //   enumerator.
+  // Success criteria: In a release build neither throws, set_color() sets
+  //   no color and color() gives transparent black; in a debug build both
+  //   assert.
+  // Why it matters: .at() threw std::out_of_range across the API, against
+  //   N2.2. A programming error asserts and is ignored (ADR-138).
+  //
+  // Given
+  ListFixture fixture;
+  widgets::ColumnListView& list = fixture.list();
+  const gfx::Color red{1, 0, 0, 1};
+  // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange): on purpose
+  const auto beyond = static_cast<widgets::ColumnListViewColor>(
+      widgets::column_list_view_color_count + 3);
+
+  // When / Then
+#ifdef NDEBUG
+  const gfx::Color text = list.color(widgets::ColumnListViewColor::text);
+  EXPECT_NO_THROW({
+    list.set_color(beyond, red);
+    EXPECT_EQ(list.color(beyond), (gfx::Color{0, 0, 0, 0}));
+  });
+  EXPECT_EQ(list.color(widgets::ColumnListViewColor::text), text);
+#else
+  EXPECT_DEATH(list.set_color(beyond, red), "unknown color");
+  EXPECT_DEATH((void)list.color(beyond), "unknown color");
+#endif
+}
+
 }  // namespace

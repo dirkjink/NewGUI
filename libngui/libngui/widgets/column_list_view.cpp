@@ -30,6 +30,7 @@
 #include <libngui/window.hpp>
 
 #include <algorithm>
+#include <cassert>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -963,7 +964,13 @@ text::Font ColumnListView::font(ColumnListViewFont which) const {
 }
 
 void ColumnListView::set_color(ColumnListViewColor which, gfx::Color color) {
-  colors_.at(static_cast<std::size_t>(which)) = color;
+  const auto index = static_cast<std::size_t>(which);
+  assert(index < colors_.size() &&
+         "ColumnListView::set_color(): unknown color");
+  if (index >= colors_.size()) {
+    return;
+  }
+  colors_.at(index) = color;
   invalidate();
   title_view_->invalidate();
   row_view_->invalidate();
@@ -1820,8 +1827,12 @@ float ColumnListView::default_row_height() const {
 
 gfx::Color ColumnListView::color_in(ColumnListViewColor which,
                                     const look::Palette& palette) const {
-  const std::optional<gfx::Color>& set =
-      colors_.at(static_cast<std::size_t>(which));
+  const auto index = static_cast<std::size_t>(which);
+  assert(index < colors_.size() && "ColumnListView::color(): unknown color");
+  if (index >= colors_.size()) {
+    return gfx::Color{0, 0, 0, 0};
+  }
+  const std::optional<gfx::Color>& set = colors_.at(index);
   if (set.has_value()) {
     return *set;
   }

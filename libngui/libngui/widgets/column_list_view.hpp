@@ -758,13 +758,15 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   [[nodiscard]] text::Font font(ColumnListViewFont which) const;
   using View::font;
   /// Sets a color instead of the palette's.
-  /// \param which The color to set.
+  /// \param which The color to set. A value that is no enumerator is a
+  /// programming error: it asserts and nothing is set (ADR-138).
   /// \param color The new color.
   void set_color(ColumnListViewColor which, gfx::Color color);
   /// All colors follow the palette again.
   void reset_colors();
   /// A color, from the default palette unless set.
-  /// \param which The color to get.
+  /// \param which The color to get. A value that is no enumerator is a
+  /// programming error: it asserts and gives transparent black (ADR-138).
   /// \return The color set with set_color(), or else the current palette's.
   [[nodiscard]] gfx::Color color(ColumnListViewColor which) const;
   /// Where text starts in the field of \a row and \a column (nullptr: the first
