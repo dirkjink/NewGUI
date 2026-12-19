@@ -6,8 +6,9 @@
 #pragma once
 
 /// \file
-/// The snapshot macros for GoogleTest (specification 20.5, 20.9). A
-/// snapshot is named `<test suite>_<name>`; its directories and the update
+/// \brief The snapshot macros for GoogleTest (specification 20.5, 20.9).
+///
+/// A snapshot is named `<test suite>_<name>`; its directories and the update
 /// mode come from snapshots(). Link `ngui::testkit_main` for a main that
 /// understands `--update-snapshots`, `--snapshot-dir=` and
 /// `--snapshot-report-dir=`.
