@@ -153,11 +153,11 @@ std::expected<std::shared_ptr<const ControlLook>, Error> LookRegistry::find(
   std::shared_ptr<const ControlLook> made = look(*entry);
   if (made == nullptr) {
     return failure(ErrorCode::not_supported,
-                   "the made \"" + std::string(id) + "\" cannot be made");
+                   "the look \"" + std::string(id) + "\" cannot be made");
   }
   if (!is_compatible(made->info(), caps)) {
     return failure(ErrorCode::not_supported,
-                   "the made \"" + std::string(id) +
+                   "the look \"" + std::string(id) +
                        "\" needs capabilities the backend does not have");
   }
   return made;

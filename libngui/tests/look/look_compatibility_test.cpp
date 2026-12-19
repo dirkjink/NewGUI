@@ -7,7 +7,9 @@
 // Rule L9 for each capability of the extended profile, and the look plugin
 // loader on directories it cannot read or that hold no plugins.
 
+#include <libngui/error.hpp>
 #include <libngui/gfx/extension/backend.hpp>
+#include <libngui/look/be_look.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/look_registry.hpp>
 
@@ -15,6 +17,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <memory>
 #include <string>
 #include <system_error>
 #include <utility>
@@ -77,6 +80,40 @@ TEST(LookCompatibilityTest, EachExtendedCapabilityIsChecked) {
     EXPECT_FALSE(on_lacking) << name;
     EXPECT_TRUE(on_everything) << name;
   }
+}
+
+TEST(LookCompatibilityTest, ALookThatCannotBeUsedIsNamedInTheError) {
+  // What is tested: find() of a registry for a look whose factory makes
+  // nothing, and for the look "be" on a backend that does not claim the
+  // core profile.
+  // Success criteria: Both are not_supported, and each message names "the
+  // look" with its id and says what is wrong: it cannot be made, or it
+  // needs capabilities the backend does not have.
+  // Why it matters: The messages are read by people (a look chosen in the
+  // settings that does not appear); a rename had garbled them into "the
+  // made ... cannot be made".
+  //
+  // Given
+  look::LookRegistry registry;
+  (void)registry.add("empty",
+                     [] { return std::shared_ptr<const look::ControlLook>(); });
+  (void)registry.add("be", look::create_be_look);
+  const gfx::extension::Caps core;
+  gfx::extension::Caps broken;
+  broken.core = false;
+
+  // When
+  const auto unmade = registry.find("empty", core);
+  const auto demanding = registry.find("be", broken);
+
+  // Then
+  ASSERT_FALSE(unmade.has_value());
+  EXPECT_EQ(unmade.error().code, ErrorCode::not_supported);
+  EXPECT_EQ(unmade.error().message, "the look \"empty\" cannot be made");
+  ASSERT_FALSE(demanding.has_value());
+  EXPECT_EQ(demanding.error().code, ErrorCode::not_supported);
+  EXPECT_EQ(demanding.error().message,
+            "the look \"be\" needs capabilities the backend does not have");
 }
 
 TEST(LookCompatibilityTest, PluginDirectoriesWithoutPluginsLoadNothing) {
