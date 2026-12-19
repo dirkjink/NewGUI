@@ -61,7 +61,7 @@ void FlatDecorator::get_component_colors(Component component,
   // tile and of resizing
   const bool focus = tab != nullptr && tab->button_focus;
   switch (component) {
-    case component_tab:
+    case Component::tab:
       if (focus) {
         colors[color_tab_frame_light] = tint_color(focus_tab_color_, 1.0F);
         colors[color_tab_frame_dark] = tint_color(focus_tab_color_, 1.2F);
@@ -81,8 +81,8 @@ void FlatDecorator::get_component_colors(Component component,
       }
       break;
 
-    case component_close_button:
-    case component_zoom_button:
+    case Component::close_button:
+    case Component::zoom_button:
       if (focus) {
         colors[color_button] = focus_tab_color_;
         colors[color_button_light] = focus_tab_color_light_;
@@ -92,7 +92,7 @@ void FlatDecorator::get_component_colors(Component component,
       }
       break;
 
-    case component_top_border: {
+    case Component::top_border: {
       const RgbColor tab_color =
           focus ? focus_tab_color_ : non_focus_tab_color_;
       const RgbColor frame_color =
@@ -105,7 +105,7 @@ void FlatDecorator::get_component_colors(Component component,
       colors[5] = tint_color(frame_color, 1.1F);  // borde menu 1
       break;
     }
-    case component_resize_corner:
+    case Component::resize_corner:
       if (focus) {
         colors[0] = tint_color(focus_frame_color_, 1.25F);  // borde exterior
         colors[1] = tint_color(focus_frame_color_, 1.0F);   // borde top
@@ -123,8 +123,8 @@ void FlatDecorator::get_component_colors(Component component,
         colors[5] = tint_color(non_focus_frame_color_, 1.1F);  // borde menu 1
       }
       break;
-    case component_left_border:
-    case component_right_border:
+    case Component::left_border:
+    case Component::right_border:
       if (focus) {
         colors[0] = tint_color(focus_frame_color_, 1.25F);  // borde exterior
         colors[1] = tint_color(focus_frame_color_, look::no_tint);
@@ -147,7 +147,7 @@ void FlatDecorator::get_component_colors(Component component,
             tint_color(non_focus_tab_color_, 1.2F);  // border tab to be part
       }
       break;
-    case component_bottom_border:
+    case Component::bottom_border:
     default: {
       const RgbColor base = focus ? focus_frame_color_ : non_focus_frame_color_;
       colors[0] = tint_color(base, 1.25F);  // borde exterior
@@ -188,7 +188,7 @@ void FlatDecorator::draw_frame(CompatView& view, Rect rect) {
     case Look::bordered: {
       // TODO: Draw the borders individually!
       ComponentColors colors;
-      get_component_colors(component_left_border, colors, top_tab_);
+      get_component_colors(Component::left_border, colors, top_tab_);
 
       stroke_rect(view, r, colors[5]);
       break;
@@ -219,7 +219,7 @@ void FlatDecorator::draw_titled_border(CompatView& view, Rect rect,
   if (rect.intersects(
           left_border_.inset_by_copy(0, -static_cast<float>(border_width_)))) {
     ComponentColors colors;
-    get_component_colors(component_left_border, colors, top_tab_);
+    get_component_colors(Component::left_border, colors, top_tab_);
 
     for (int i = 0; i < 5; i++) {
       const auto step = static_cast<float>(i);
@@ -234,7 +234,7 @@ void FlatDecorator::draw_titled_border(CompatView& view, Rect rect,
   // bottom
   if (rect.intersects(bottom_border_)) {
     ComponentColors colors;
-    get_component_colors(component_bottom_border, colors, top_tab_);
+    get_component_colors(Component::bottom_border, colors, top_tab_);
 
     for (int i = 0; i < 5; i++) {
       const auto step = static_cast<float>(i);
@@ -247,7 +247,7 @@ void FlatDecorator::draw_titled_border(CompatView& view, Rect rect,
   if (rect.intersects(
           right_border_.inset_by_copy(0, -static_cast<float>(border_width_)))) {
     ComponentColors colors;
-    get_component_colors(component_right_border, colors, top_tab_);
+    get_component_colors(Component::right_border, colors, top_tab_);
 
     for (int i = 0; i < 5; i++) {
       const auto step = static_cast<float>(i);
@@ -262,7 +262,7 @@ void FlatDecorator::draw_titled_border(CompatView& view, Rect rect,
   // top
   if (rect.intersects(top_border_)) {
     ComponentColors colors;
-    get_component_colors(component_top_border, colors, top_tab_);
+    get_component_colors(Component::top_border, colors, top_tab_);
 
     for (int i = 0; i < 5; i++) {
       const auto step = static_cast<float>(i);
@@ -286,7 +286,7 @@ void FlatDecorator::draw_floating_border(CompatView& view, Rect rect,
   // top
   if (rect.intersects(top_border_)) {
     ComponentColors colors;
-    get_component_colors(component_top_border, colors, top_tab_);
+    get_component_colors(Component::top_border, colors, top_tab_);
 
     for (int i = 0; i < 3; i++) {
       const auto step = static_cast<float>(i);
@@ -307,7 +307,7 @@ void FlatDecorator::draw_floating_border(CompatView& view, Rect rect,
   if (rect.intersects(
           left_border_.inset_by_copy(0, -static_cast<float>(border_width_)))) {
     ComponentColors colors;
-    get_component_colors(component_left_border, colors, top_tab_);
+    get_component_colors(Component::left_border, colors, top_tab_);
 
     for (int i = 0; i < 3; i++) {
       const auto step = static_cast<float>(i);
@@ -319,7 +319,7 @@ void FlatDecorator::draw_floating_border(CompatView& view, Rect rect,
   // bottom
   if (rect.intersects(bottom_border_)) {
     ComponentColors colors;
-    get_component_colors(component_bottom_border, colors, top_tab_);
+    get_component_colors(Component::bottom_border, colors, top_tab_);
 
     for (int i = 0; i < 3; i++) {
       const auto step = static_cast<float>(i);
@@ -333,7 +333,7 @@ void FlatDecorator::draw_floating_border(CompatView& view, Rect rect,
   if (rect.intersects(
           right_border_.inset_by_copy(0, -static_cast<float>(border_width_)))) {
     ComponentColors colors;
-    get_component_colors(component_right_border, colors, top_tab_);
+    get_component_colors(Component::right_border, colors, top_tab_);
 
     for (int i = 0; i < 3; i++) {
       const auto step = static_cast<float>(i);
@@ -348,7 +348,7 @@ void FlatDecorator::draw_floating_border(CompatView& view, Rect rect,
 // Draws the resize knob of a document window in the content's corner.
 void FlatDecorator::draw_resize_knob(CompatView& view) const {
   ComponentColors colors;
-  get_component_colors(component_resize_corner, colors, top_tab_);
+  get_component_colors(Component::resize_corner, colors, top_tab_);
   const float x = resize_rect_.right - 3;
   const float y = resize_rect_.bottom - 3;
   const Rect background(x - 15, y - 15, x, y);
@@ -381,7 +381,7 @@ void FlatDecorator::draw_resize_knob(CompatView& view) const {
 void FlatDecorator::draw_resize_corner_lines(CompatView& view,
                                              Rect rect) const {
   ComponentColors colors;
-  get_component_colors(component_resize_corner, colors, top_tab_);
+  get_component_colors(Component::resize_corner, colors, top_tab_);
 
   if (rect.intersects(Rect(right_border_.right - border_resize_length,
                            bottom_border_.bottom - border_resize_length,
@@ -431,7 +431,7 @@ void FlatDecorator::draw_tab(CompatView& view, Tab* tab, Rect invalid) {
   }
 
   ComponentColors colors;
-  get_component_colors(component_tab, colors, tab);
+  get_component_colors(Component::tab, colors, tab);
 
   // outer frame (the same with and without the focus)
   stroke_line(view, tab_rect.left_top(), tab_rect.left_bottom(),
@@ -480,7 +480,7 @@ void FlatDecorator::draw_title(CompatView& view, Tab* tab, Rect /* rect*/) {
   const Rect& close_rect = tab->close_rect;
 
   ComponentColors colors;
-  get_component_colors(component_tab, colors, tab);
+  get_component_colors(Component::tab, colors, tab);
 
   view.set_drawing_mode(compat::DrawingMode::over);
   view.set_high_color(colors[color_tab_text]);
@@ -512,7 +512,7 @@ void FlatDecorator::draw_close(CompatView& view, Tab* tab, Rect frame) {
   }
 
   ComponentColors colors;
-  get_component_colors(component_close_button, colors, tab);
+  get_component_colors(Component::close_button, colors, tab);
 
   const Rect rect(frame.left, frame.top, frame.left + width - 1,
                   frame.top + height - 1);
@@ -534,7 +534,7 @@ void FlatDecorator::draw_zoom(CompatView& view, Tab* tab, Rect frame) {
   }
 
   ComponentColors colors;
-  get_component_colors(component_zoom_button, colors, tab);
+  get_component_colors(Component::zoom_button, colors, tab);
 
   const Rect rect(frame.left, frame.top, frame.left + width - 1,
                   frame.top + height - 1);

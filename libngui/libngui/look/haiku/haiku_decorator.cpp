@@ -68,7 +68,7 @@ void HaikuDecorator::get_component_colors(Component component,
   // DefaultDecorator::GetComponentColors() without the highlight of
   // resizing
   switch (component) {
-    case component_tab:
+    case Component::tab:
       if (tab != nullptr && tab->button_focus) {
         colors[color_tab_frame_light] =
             tint_color(focus_frame_color_, look::darken2_tint);
@@ -92,8 +92,8 @@ void HaikuDecorator::get_component_colors(Component component,
       }
       break;
 
-    case component_close_button:
-    case component_zoom_button:
+    case Component::close_button:
+    case Component::zoom_button:
       if (tab != nullptr && tab->button_focus) {
         colors[color_button] = focus_tab_color_;
         colors[color_button_light] = focus_tab_color_light_;
@@ -103,11 +103,11 @@ void HaikuDecorator::get_component_colors(Component component,
       }
       break;
 
-    case component_left_border:
-    case component_right_border:
-    case component_top_border:
-    case component_bottom_border:
-    case component_resize_corner:
+    case Component::left_border:
+    case Component::right_border:
+    case Component::top_border:
+    case Component::bottom_border:
+    case Component::resize_corner:
     default: {
       const RgbColor base = tab != nullptr && tab->button_focus
                                 ? focus_frame_color_
@@ -153,7 +153,7 @@ void HaikuDecorator::draw_frame(CompatView& view, Rect rect) {
     case Look::bordered: {
       // TODO: Draw the borders individually!
       ComponentColors colors;
-      get_component_colors(component_left_border, colors, top_tab_);
+      get_component_colors(Component::left_border, colors, top_tab_);
 
       stroke_rect(view, border, colors[5]);
       break;
@@ -201,7 +201,7 @@ void HaikuDecorator::draw_titled_border(CompatView& view, Rect rect,
   // top
   if (rect.intersects(top_border_)) {
     ComponentColors colors;
-    get_component_colors(component_top_border, colors, top_tab_);
+    get_component_colors(Component::top_border, colors, top_tab_);
 
     for (int i = 0; i < border_width_; i++) {
       const int color_index = colors_index(i, border_width_, 5);
@@ -216,7 +216,7 @@ void HaikuDecorator::draw_titled_border(CompatView& view, Rect rect,
   if (rect.intersects(
           left_border_.inset_by_copy(0, -static_cast<float>(border_width_)))) {
     ComponentColors colors;
-    get_component_colors(component_left_border, colors, top_tab_);
+    get_component_colors(Component::left_border, colors, top_tab_);
 
     for (int i = 0; i < border_width_; i++) {
       const int color_index = colors_index(i, border_width_, 5);
@@ -229,7 +229,7 @@ void HaikuDecorator::draw_titled_border(CompatView& view, Rect rect,
   // bottom
   if (rect.intersects(bottom_border_)) {
     ComponentColors colors;
-    get_component_colors(component_bottom_border, colors, top_tab_);
+    get_component_colors(Component::bottom_border, colors, top_tab_);
 
     for (int i = 0; i < border_width_; i++) {
       const int color_index = colors_index(i, border_width_, 5);
@@ -244,7 +244,7 @@ void HaikuDecorator::draw_titled_border(CompatView& view, Rect rect,
   if (rect.intersects(
           right_border_.inset_by_copy(0, -static_cast<float>(border_width_)))) {
     ComponentColors colors;
-    get_component_colors(component_right_border, colors, top_tab_);
+    get_component_colors(Component::right_border, colors, top_tab_);
 
     for (int i = 0; i < border_width_; i++) {
       const int color_index = colors_index(i, border_width_, 5);
@@ -263,7 +263,7 @@ void HaikuDecorator::draw_floating_border(CompatView& view, Rect rect,
   // top
   if (rect.intersects(top_border_)) {
     ComponentColors colors;
-    get_component_colors(component_top_border, colors, top_tab_);
+    get_component_colors(Component::top_border, colors, top_tab_);
 
     for (int i = 0; i < border_width_; i++) {
       const int color_index = colors_index(i, border_width_, 3);
@@ -278,7 +278,7 @@ void HaikuDecorator::draw_floating_border(CompatView& view, Rect rect,
   if (rect.intersects(
           left_border_.inset_by_copy(0, -static_cast<float>(border_width_)))) {
     ComponentColors colors;
-    get_component_colors(component_left_border, colors, top_tab_);
+    get_component_colors(Component::left_border, colors, top_tab_);
 
     for (int i = 0; i < border_width_; i++) {
       const int color_index = colors_index(i, border_width_, 3);
@@ -291,7 +291,7 @@ void HaikuDecorator::draw_floating_border(CompatView& view, Rect rect,
   // bottom
   if (rect.intersects(bottom_border_)) {
     ComponentColors colors;
-    get_component_colors(component_bottom_border, colors, top_tab_);
+    get_component_colors(Component::bottom_border, colors, top_tab_);
 
     for (int i = 0; i < border_width_; i++) {
       const int color_index = colors_index(i, border_width_, 3);
@@ -306,7 +306,7 @@ void HaikuDecorator::draw_floating_border(CompatView& view, Rect rect,
   if (rect.intersects(
           right_border_.inset_by_copy(0, -static_cast<float>(border_width_)))) {
     ComponentColors colors;
-    get_component_colors(component_right_border, colors, top_tab_);
+    get_component_colors(Component::right_border, colors, top_tab_);
 
     for (int i = 0; i < border_width_; i++) {
       const int color_index = colors_index(i, border_width_, 3);
@@ -322,7 +322,7 @@ void HaikuDecorator::draw_floating_border(CompatView& view, Rect rect,
 // Draws the resize knob of a document window in the content's corner.
 void HaikuDecorator::draw_resize_knob(CompatView& view) const {
   ComponentColors colors;
-  get_component_colors(component_resize_corner, colors, top_tab_);
+  get_component_colors(Component::resize_corner, colors, top_tab_);
   Rect knob = resize_rect_;
   const float x = knob.right -= 3;
   const float y = knob.bottom -= 3;
@@ -363,7 +363,7 @@ void HaikuDecorator::draw_resize_knob(CompatView& view) const {
 void HaikuDecorator::draw_resize_corner_lines(CompatView& view,
                                               Rect rect) const {
   ComponentColors colors;
-  get_component_colors(component_resize_corner, colors, top_tab_);
+  get_component_colors(Component::resize_corner, colors, top_tab_);
 
   if (rect.intersects(Rect(right_border_.right - border_resize_length_,
                            bottom_border_.bottom - border_resize_length_,
@@ -393,7 +393,7 @@ void HaikuDecorator::draw_tab(CompatView& view, Tab* tab, Rect invalid) {
   }
 
   ComponentColors colors;
-  get_component_colors(component_tab, colors, tab);
+  get_component_colors(Component::tab, colors, tab);
 
   // outer frame
   stroke_line(view, tab_rect.left_top(), tab_rect.left_bottom(),
@@ -437,7 +437,7 @@ void HaikuDecorator::draw_title(CompatView& view, Tab* tab, Rect /* rect*/) {
   const Rect& close_rect = tab->close_rect;
 
   ComponentColors colors;
-  get_component_colors(component_tab, colors, tab);
+  get_component_colors(Component::tab, colors, tab);
 
   view.set_drawing_mode(compat::DrawingMode::over);
   view.set_high_color(colors[color_tab_text]);
@@ -470,7 +470,7 @@ void HaikuDecorator::draw_close(CompatView& view, Tab* tab, Rect frame) {
   }
 
   ComponentColors colors;
-  get_component_colors(component_close_button, colors, tab);
+  get_component_colors(Component::close_button, colors, tab);
 
   const Rect rect(frame.left, frame.top, frame.left + width - 1,
                   frame.top + height - 1);
@@ -491,7 +491,7 @@ void HaikuDecorator::draw_zoom(CompatView& view, Tab* tab, Rect frame) {
   }
 
   ComponentColors colors;
-  get_component_colors(component_zoom_button, colors, tab);
+  get_component_colors(Component::zoom_button, colors, tab);
 
   const Rect rect(frame.left, frame.top, frame.left + width - 1,
                   frame.top + height - 1);

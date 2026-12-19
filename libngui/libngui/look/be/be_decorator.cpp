@@ -116,7 +116,7 @@ void BeDecorator::get_component_colors(Component component,
   // BeDecorator::GetComponentColors() without the highlights of stack and
   // tile and of resizing
   switch (component) {
-    case component_tab:
+    case Component::tab:
       if (tab != nullptr && tab->button_focus) {
         colors[color_tab_frame_light] =
             compat::tint_color(focus_frame_color_, look::darken2_tint);
@@ -140,8 +140,8 @@ void BeDecorator::get_component_colors(Component component,
       }
       break;
 
-    case component_close_button:
-    case component_zoom_button:
+    case Component::close_button:
+    case Component::zoom_button:
       if (tab != nullptr && tab->button_focus) {
         colors[color_button] = focus_tab_color_;
         colors[color_button_light] = focus_tab_color_light_;
@@ -151,11 +151,11 @@ void BeDecorator::get_component_colors(Component component,
       }
       break;
 
-    case component_left_border:
-    case component_right_border:
-    case component_top_border:
-    case component_bottom_border:
-    case component_resize_corner:
+    case Component::left_border:
+    case Component::right_border:
+    case Component::top_border:
+    case Component::bottom_border:
+    case Component::resize_corner:
     default: {
       const RgbColor base = tab != nullptr && tab->button_focus
                                 ? focus_frame_color_
@@ -207,7 +207,7 @@ void BeDecorator::draw_frame(CompatView& view, Rect invalid) {
     case Look::bordered: {
       // TODO: Draw the borders individually!
       ComponentColors colors;
-      get_component_colors(component_left_border, colors, top_tab_);
+      get_component_colors(Component::left_border, colors, top_tab_);
 
       stroke_rect(view, r, colors[5]);
       break;
@@ -237,7 +237,7 @@ void BeDecorator::draw_titled_border(CompatView& view, Rect invalid,
   // top
   if (invalid.intersects(top_border_)) {
     ComponentColors colors;
-    get_component_colors(component_top_border, colors, top_tab_);
+    get_component_colors(Component::top_border, colors, top_tab_);
 
     for (int i = 0; i < 5; i++) {
       const auto step = static_cast<float>(i);
@@ -258,7 +258,7 @@ void BeDecorator::draw_titled_border(CompatView& view, Rect invalid,
   if (invalid.intersects(
           left_border_.inset_by_copy(0, -static_cast<float>(border_width_)))) {
     ComponentColors colors;
-    get_component_colors(component_left_border, colors, top_tab_);
+    get_component_colors(Component::left_border, colors, top_tab_);
 
     for (int i = 0; i < 5; i++) {
       const auto step = static_cast<float>(i);
@@ -270,7 +270,7 @@ void BeDecorator::draw_titled_border(CompatView& view, Rect invalid,
   // bottom
   if (invalid.intersects(bottom_border_)) {
     ComponentColors colors;
-    get_component_colors(component_bottom_border, colors, top_tab_);
+    get_component_colors(Component::bottom_border, colors, top_tab_);
 
     for (int i = 0; i < 5; i++) {
       const auto step = static_cast<float>(i);
@@ -284,7 +284,7 @@ void BeDecorator::draw_titled_border(CompatView& view, Rect invalid,
   if (invalid.intersects(
           right_border_.inset_by_copy(0, -static_cast<float>(border_width_)))) {
     ComponentColors colors;
-    get_component_colors(component_right_border, colors, top_tab_);
+    get_component_colors(Component::right_border, colors, top_tab_);
 
     for (int i = 0; i < 5; i++) {
       const auto step = static_cast<float>(i);
@@ -302,7 +302,7 @@ void BeDecorator::draw_floating_border(CompatView& view, Rect invalid,
   // top
   if (invalid.intersects(top_border_)) {
     ComponentColors colors;
-    get_component_colors(component_top_border, colors, top_tab_);
+    get_component_colors(Component::top_border, colors, top_tab_);
 
     for (int i = 0; i < 3; i++) {
       const auto step = static_cast<float>(i);
@@ -323,7 +323,7 @@ void BeDecorator::draw_floating_border(CompatView& view, Rect invalid,
   if (invalid.intersects(
           left_border_.inset_by_copy(0, -static_cast<float>(border_width_)))) {
     ComponentColors colors;
-    get_component_colors(component_left_border, colors, top_tab_);
+    get_component_colors(Component::left_border, colors, top_tab_);
 
     for (int i = 0; i < 3; i++) {
       const auto step = static_cast<float>(i);
@@ -335,7 +335,7 @@ void BeDecorator::draw_floating_border(CompatView& view, Rect invalid,
   // bottom
   if (invalid.intersects(bottom_border_)) {
     ComponentColors colors;
-    get_component_colors(component_bottom_border, colors, top_tab_);
+    get_component_colors(Component::bottom_border, colors, top_tab_);
 
     for (int i = 0; i < 3; i++) {
       const auto step = static_cast<float>(i);
@@ -349,7 +349,7 @@ void BeDecorator::draw_floating_border(CompatView& view, Rect invalid,
   if (invalid.intersects(
           right_border_.inset_by_copy(0, -static_cast<float>(border_width_)))) {
     ComponentColors colors;
-    get_component_colors(component_right_border, colors, top_tab_);
+    get_component_colors(Component::right_border, colors, top_tab_);
 
     for (int i = 0; i < 3; i++) {
       const auto step = static_cast<float>(i);
@@ -364,7 +364,7 @@ void BeDecorator::draw_floating_border(CompatView& view, Rect invalid,
 // Draws the resize knob of a document window in the content's corner.
 void BeDecorator::draw_resize_knob(CompatView& view) const {
   ComponentColors colors;
-  get_component_colors(component_resize_corner, colors, top_tab_);
+  get_component_colors(Component::resize_corner, colors, top_tab_);
   const float x = resize_rect_.right - 3;
   const float y = resize_rect_.bottom - 3;
   const Rect background(x - 13, y - 13, x, y);
@@ -399,7 +399,7 @@ void BeDecorator::draw_resize_knob(CompatView& view) const {
 void BeDecorator::draw_resize_corner_lines(CompatView& view,
                                            Rect invalid) const {
   ComponentColors colors;
-  get_component_colors(component_resize_corner, colors, top_tab_);
+  get_component_colors(Component::resize_corner, colors, top_tab_);
 
   if (invalid.intersects(Rect(right_border_.right - border_resize_length,
                               bottom_border_.bottom - border_resize_length,
@@ -429,7 +429,7 @@ void BeDecorator::draw_tab(CompatView& view, Tab* tab, Rect invalid) {
   }
 
   ComponentColors colors;
-  get_component_colors(component_tab, colors, tab);
+  get_component_colors(Component::tab, colors, tab);
 
   // outer frame
   stroke_line(view, tab_rect.left_top(), tab_rect.left_bottom(),
@@ -467,7 +467,7 @@ void BeDecorator::draw_title(CompatView& view, Tab* tab, Rect /* r*/) {
   const Rect& close_rect = tab->close_rect;
 
   ComponentColors colors;
-  get_component_colors(component_tab, colors, tab);
+  get_component_colors(Component::tab, colors, tab);
 
   view.set_drawing_mode(compat::DrawingMode::over);
   view.set_high_color(colors[color_tab_text]);
@@ -501,7 +501,7 @@ void BeDecorator::draw_close(CompatView& view, Tab* tab, Rect frame) {
   }
 
   ComponentColors colors;
-  get_component_colors(component_close_button, colors, tab);
+  get_component_colors(Component::close_button, colors, tab);
 
   const RgbColor button_color(colors[color_button]);
   const bool is_grayscale = button_color.red == button_color.green &&
@@ -578,7 +578,7 @@ void BeDecorator::draw_zoom(CompatView& view, Tab* tab, Rect frame) {
   }
 
   ComponentColors colors;
-  get_component_colors(component_zoom_button, colors, tab);
+  get_component_colors(Component::zoom_button, colors, tab);
 
   const RgbColor button_color(colors[color_button]);
   const bool is_grayscale = button_color.red == button_color.green &&
