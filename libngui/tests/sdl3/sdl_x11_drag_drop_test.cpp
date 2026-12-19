@@ -1062,6 +1062,91 @@ TEST(SdlX11DragDropTest, ATypeListOfBytesOffersNothing) {
   EXPECT_EQ(requests, 0);
 }
 
+TEST(SdlX11DragDropTest, ATypeThatIsNoAtomIsLeftOutOfTheDrop) {
+  // What is tested: An application on the SDL platform with SDL's X11
+  // driver and a window "Drops" with a view; the test, as another
+  // program, drags onto it with XDND twice: first with an XdndTypeList of
+  // a number that is no atom of the server and UTF8_STRING, then with the
+  // same two types in XdndEnter itself. On request it gives "hi" as
+  // UTF8_STRING.
+  // Success criteria: Both drops are answered with XdndFinished (accepted)
+  // and the view gets text/plain "hi" each time; the application goes on.
+  // Skipped without an X server.
+  // Why it matters: The types of a drag are numbers another program
+  // sends. Asking the server for the name of one that is no atom gives
+  // the X error BadAtom, and Xlib's default handler ends the program over
+  // any error, so a faulty program could end every application it
+  // dragged over.
+  //
+  // Given
+  Display* display = open_display();
+  if (display == nullptr) {
+    GTEST_SKIP() << "no X server";
+  }
+  Source source(display);
+  const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
+  RunningApp app;
+  if (app.platform() == nullptr) {
+    GTEST_SKIP() << "no X11 video";
+  }
+  std::mutex lock;
+  Message dropped;
+  std::atomic<bool> done = false;
+  auto owned = std::make_unique<DropWindow>(lock, dropped, done);
+  owned->show();
+  (void)Looper::run(std::move(owned));
+  const ::Window target = window_of(app, "Drops");
+  ASSERT_NE(target, 0U);
+  const auto serve = [](const std::string& type) -> std::string {
+    return type == "UTF8_STRING" ? "hi" : "";
+  };
+  // far above the atoms a server has interned
+  const Atom no_atom = 0x1ffffff0;
+  int root_x = 0;
+  int root_y = 0;
+  ::Window child = 0;
+  (void)XTranslateCoordinates(display, target, DefaultRootWindow(display), 50,
+                              40, &root_x, &root_y, &child);
+  // One drag from the position to the end of the drop; the text the view
+  // got, empty if the drop did not end or brought none.
+  const auto drop = [&]() -> std::string {
+    done = false;
+    source.send(target, "XdndPosition", 0,
+                (static_cast<long>(root_x) << 16) | root_y, CurrentTime,
+                static_cast<long>(source.intern("XdndActionCopy")));
+    XClientMessageEvent status{};
+    if (!source.wait_for("XdndStatus", serve, &status)) {
+      return {};
+    }
+    source.send(target, "XdndDrop", 0, CurrentTime, 0, 0);
+    XClientMessageEvent finished{};
+    if (!source.wait_for("XdndFinished", serve, &finished) ||
+        (client_longs(finished)[1] & 1) == 0) {
+      return {};
+    }
+    const auto wait_end = std::chrono::steady_clock::now() + 5s;
+    while (!done && std::chrono::steady_clock::now() < wait_end) {
+      std::this_thread::sleep_for(10ms);
+    }
+    const std::scoped_lock guard(lock);
+    const auto text = dropped.find_data("text/plain", TypeCode::mime);
+    return text.has_value()
+               ? std::string(ngui::test::byte_pointer<char>(text->data()),
+                             text->size())
+               : std::string();
+  };
+
+  // When
+  source.enter(target, {no_atom, source.intern("UTF8_STRING")});
+  const std::string listed = drop();
+  source.enter_inline(target, {no_atom, source.intern("UTF8_STRING"), None});
+  const std::string named = drop();
+
+  // Then
+  EXPECT_EQ(listed, "hi");
+  EXPECT_EQ(named, "hi");
+}
+
 TEST(SdlX11DragDropTest, AnXdndAwareOfBytesTakesNoDrags) {
   // What is tested: An application on the SDL platform with SDL's X11
   // driver and a window "Drags" whose view drags "hello" and a PNG when

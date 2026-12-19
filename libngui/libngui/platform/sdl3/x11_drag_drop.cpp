@@ -180,51 +180,51 @@ const Xlib* load_xlib() {
   return library;
 }
 
-// Traps BadWindow while it lives: XDND talks to the windows of other
-// programs, and one may be gone by the time a request reaches it (a
-// program closing during a drag). Xlib's default handler ends the program
-// on any error; other errors still go to the handler before the trap.
-// Main thread, as all of XDND here.
-class WindowErrorTrap {
+// Absorbs the X errors of the requests made while it lives. XDND talks to
+// other programs with the windows, atoms and properties they name, and any
+// of them may be gone or made up by the time a request reaches the server
+// (a program closing during a drag, a faulty one): a window gives BadWindow,
+// a number that is no atom BadAtom, data the server cannot take BadAlloc.
+// Xlib's default handler ends the program on any error, so every request
+// with something of another program in it runs inside a trap. The trap hides
+// no error of SDL's requests: it takes the errors still on their way before
+// it is set and before it goes, and only XDND makes requests meanwhile. Main
+// thread, as all of XDND here.
+class PeerErrorTrap {
  public:
-  WindowErrorTrap(const Xlib& x, Display* display) : x_(x), display_(display) {
+  PeerErrorTrap(const Xlib& x, Display* display) : x_(x), display_(display) {
     (void)x_.sync(display_, False);
     error_seen = false;
     // The handler is set after the sync.
     // NOLINTNEXTLINE(cppcoreguidelines-prefer-member-initializer)
     previous_ = x_.set_error_handler(&trap);
-    previous_handler = previous_;
   }
 
-  ~WindowErrorTrap() {
+  ~PeerErrorTrap() {
     (void)x_.sync(display_, False);
     (void)x_.set_error_handler(previous_);
-    previous_handler = nullptr;
   }
 
-  WindowErrorTrap(const WindowErrorTrap&) = delete;
-  WindowErrorTrap& operator=(const WindowErrorTrap&) = delete;
-  WindowErrorTrap(WindowErrorTrap&&) = delete;
-  WindowErrorTrap& operator=(WindowErrorTrap&&) = delete;
+  PeerErrorTrap(const PeerErrorTrap&) = delete;
+  PeerErrorTrap& operator=(const PeerErrorTrap&) = delete;
+  PeerErrorTrap(PeerErrorTrap&&) = delete;
+  PeerErrorTrap& operator=(PeerErrorTrap&&) = delete;
 
-  // Whether a request since the trap was set met a window that is gone
-  // (after a round trip, which brings the errors).
+  // Whether a request since the trap was set met an error (after a round
+  // trip, which brings the errors): its window, atom or property is gone or
+  // never was.
   bool failed() {
     (void)x_.sync(display_, False);
     return error_seen;
   }
 
  private:
-  static int trap(Display* display, XErrorEvent* error) {
-    if (error->error_code == BadWindow) {
-      error_seen = true;
-      return 0;
-    }
-    return previous_handler != nullptr ? previous_handler(display, error) : 0;
+  static int trap(Display* /* display*/, XErrorEvent* /* error*/) {
+    error_seen = true;
+    return 0;
   }
 
   static inline bool error_seen = false;
-  static inline XErrorHandler previous_handler = nullptr;
 
   const Xlib& x_;
   Display* display_;
@@ -396,7 +396,7 @@ void send(const Xlib& x, const Target& target, ::Window ours, Atom type,
   XEvent event = client_message(target.display, target.source, type,
                                 {static_cast<long>(ours), l1, l2, 0, l4});
   // the source may be gone
-  const WindowErrorTrap trap(x, target.display);
+  const PeerErrorTrap trap(x, target.display);
   (void)x.send_event(target.display, target.source, False, NoEventMask, &event);
 }
 
@@ -432,7 +432,9 @@ void forget_data(Target& target) {
   std::vector<std::byte>().swap(target.incoming);
 }
 
-// Asks the source for the next type, or finishes.
+// Asks the source for the next type, or finishes. The type's atom is one
+// the server named (on_drop()), the window and the property are NewGUI's:
+// the request meets no X error.
 void request_next(const Xlib& x, ::Window ours, Target& target) {
   if (target.pending.empty()) {
     finish(x, ours, target);
@@ -451,7 +453,7 @@ void read_type_list(const Xlib& x, Target& target) {
   const Atoms& atoms = target.atoms;
   // more than three types: in XdndTypeList of the source, which
   // may be gone
-  const WindowErrorTrap trap(x, target.display);
+  const PeerErrorTrap trap(x, target.display);
   Atom type = None;
   int format = 0;
   unsigned long count = 0;
@@ -548,26 +550,32 @@ void on_drop(const Xlib& x, const XClientMessageEvent& message,
   forget_data(target);
   // each MIME type once, in the source's order; text as UTF-8 where
   // the source offers it
-  for (const Atom atom : target.offered) {
-    const std::string name = name_of(x, target.display, atom);
-    const std::string mime = mime_of(name);
-    if (mime.empty()) {
-      continue;
-    }
-    const bool utf8 =
-        atom == atoms.utf8_string || name.find("utf-8") != std::string::npos;
-    bool known = false;
-    for (auto& [other, otherMime] : target.pending) {
-      if (otherMime != mime) {
+  {
+    // the types are numbers the source sent: one that is no atom has no
+    // name (BadAtom, absorbed) and is left out like a type without a MIME
+    // type
+    const PeerErrorTrap trap(x, target.display);
+    for (const Atom atom : target.offered) {
+      const std::string name = name_of(x, target.display, atom);
+      const std::string mime = mime_of(name);
+      if (mime.empty()) {
         continue;
       }
-      known = true;
-      if (utf8) {
-        other = atom;
+      const bool utf8 =
+          atom == atoms.utf8_string || name.find("utf-8") != std::string::npos;
+      bool known = false;
+      for (auto& [other, otherMime] : target.pending) {
+        if (otherMime != mime) {
+          continue;
+        }
+        known = true;
+        if (utf8) {
+          other = atom;
+        }
       }
-    }
-    if (!known) {
-      target.pending.emplace_back(atom, mime);
+      if (!known) {
+        target.pending.emplace_back(atom, mime);
+      }
     }
   }
   request_next(x, ours, target);
@@ -775,7 +783,7 @@ bool select_property_changes(const Xlib& x, Display* display, ::Window window) {
 void deselect_property_changes(const Xlib& x, Display* display,
                                ::Window window) {
   // the window may be gone
-  const WindowErrorTrap trap(x, display);
+  const PeerErrorTrap trap(x, display);
   XWindowAttributes attributes{};
   if (x.get_window_attributes(display, window, &attributes) != 0) {
     (void)x.select_input(display, window,
@@ -790,7 +798,7 @@ bool send_piece(const Xlib& x, const Drag& drag, Drag::Transfer& transfer) {
   const std::vector<std::byte>& bytes = drag.offered[transfer.type].second;
   const std::size_t size = std::min(incr_chunk, bytes.size() - transfer.offset);
   // the requestor may be gone; then the transfer is done
-  WindowErrorTrap trap(x, drag.display);
+  PeerErrorTrap trap(x, drag.display);
   (void)x.change_property(drag.display, transfer.requestor, transfer.property,
                           drag.offered[transfer.type].first, 8, PropModeReplace,
                           ngui::details::byte_pointer<unsigned char>(
@@ -807,7 +815,7 @@ bool send_to(const Xlib& x, const Drag& drag, Atom type, long l1, long l2,
   XEvent event =
       client_message(drag.display, drag.target, type,
                      {static_cast<long>(drag.source), l1, l2, l3, l4});
-  WindowErrorTrap trap(x, drag.display);
+  PeerErrorTrap trap(x, drag.display);
   (void)x.send_event(drag.display, drag.target, False, NoEventMask, &event);
   return !trap.failed();
 }
@@ -874,7 +882,7 @@ std::pair<::Window, long> target_at(const Xlib& x, const Drag& drag, int root_x,
                                     int root_y) {
   const ::Window root = x.root_window_of(drag.display);
   ::Window window = root;
-  WindowErrorTrap trap(x, drag.display);
+  PeerErrorTrap trap(x, drag.display);
   for (int depth = 0; depth < 16; depth++) {
     int child_x = 0;
     int child_y = 0;
@@ -1011,8 +1019,9 @@ bool request_of(const Xlib& x, const XSelectionRequestEvent& request) {
     return false;
   }
   Drag& drag = *running;
-  // the requestor may be gone
-  const WindowErrorTrap trap(x, drag.display);
+  // the requestor may be gone, and the property and the target are numbers
+  // it sent
+  const PeerErrorTrap trap(x, drag.display);
   const Atom property =
       request.property != None ? request.property : request.target;
   XEvent reply{};
