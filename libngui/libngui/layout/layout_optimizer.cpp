@@ -5,11 +5,13 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/layouter/LayoutOptimizer.cpp (commit
- * b1d497bb69). The algorithm is Haiku's, line by line. NewGUI: the
+ * b1d497bb69). The algorithm is Haiku's, statement by statement. NewGUI: the
  * variable-length arrays became std::vector, the matrices Matrix, BList a
- * std::vector; the tracing is gone. add_constraints_from() copies the
- * constraints of the other optimizer: Haiku counted its own (none, when it
- * is called on a fresh clone) and so copied nothing.
+ * std::vector; the tracing is gone; the longest functions are split into
+ * helpers. add_constraints_from() copies the constraints of the other
+ * optimizer: Haiku counted its own (none, when it is called on a fresh
+ * clone) and so copied nothing. add_constraint() returns nothing: Haiku's
+ * could fail to allocate, here that throws.
  */
 
 #include <libngui/layout/private/layout_optimizer.hpp>
@@ -24,8 +26,9 @@
 
 namespace ngui::layout::details {
 
-// Haiku's solver, line by line: its matrices are arrays of row pointers
-// (Matrix) and its vectors pointers with a length, indexed as in Haiku.
+// Haiku's solver, statement by statement: its matrices are arrays of row
+// pointers (Matrix) and its vectors pointers with a length, indexed as in
+// Haiku.
 // NOLINTBEGIN(cppcoreguidelines-pro-bounds-pointer-arithmetic)
 
 // \class LayoutOptimizer
@@ -497,11 +500,10 @@ LayoutOptimizer::~LayoutOptimizer() = default;
 //   \sum_{i=left+1}^{right} x_i >=/= value, if left < right
 //   -\sum_{i=right+1}^{left} x_i >=/= value, if left > right
 // If \a equality is \c true, the constraint is an equality constraint.
-bool LayoutOptimizer::add_constraint(std::int32_t left, std::int32_t right,
+void LayoutOptimizer::add_constraint(std::int32_t left, std::int32_t right,
                                      double value, bool equality) {
   constraints_.push_back(std::make_unique<Constraint>(
       left, right, value, equality, (std::int32_t)constraints_.size()));
-  return true;
 }
 
 bool LayoutOptimizer::add_constraints_from(const LayoutOptimizer* other) {
@@ -510,10 +512,8 @@ bool LayoutOptimizer::add_constraints_from(const LayoutOptimizer* other) {
   }
 
   for (const std::unique_ptr<Constraint>& constraint : other->constraints_) {
-    if (!add_constraint(constraint->left, constraint->right, constraint->value,
-                        constraint->equality)) {
-      return false;
-    }
+    add_constraint(constraint->left, constraint->right, constraint->value,
+                   constraint->equality);
   }
 
   return true;
@@ -540,9 +540,7 @@ bool LayoutOptimizer::solve(const double* desired, double size,
   active_matrix_temp_ = Matrix(constraint_count, variable_count_);
 
   // add sum constraint
-  if (!add_constraint(-1, variable_count_ - 1, size, true)) {
-    return false;
-  }
+  add_constraint(-1, variable_count_ - 1, size, true);
 
   const bool success = solve_active_set(desired, values);
 

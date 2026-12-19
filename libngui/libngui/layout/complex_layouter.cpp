@@ -267,9 +267,14 @@ void ComplexLayouter::layout(LayoutInfo& result_info, float requested_size) {
   add_bound(distances, 0, element_count_, size);
   add_bound(distances, element_count_, 0, -size);
 
+  // A solve that fails still leaves sizes that fill the total: the weighted
+  // distribution if the optimizer gave up, else its rounded result, which
+  // breaks a constraint. The layout takes them, as in Haiku, rather than
+  // place nothing. Neither the tests nor the fuzz corpus reach a failure:
+  // validate_layout() leaves the constraints consistent and the solver
+  // starts from a feasible point.
   std::vector<std::int32_t> sizes(static_cast<std::size_t>(element_count_));
-  if (!layout_elements(size, distances, sizes)) {
-  }
+  (void)layout_elements(size, distances, sizes);
 
   layout_info->init_from_sizes(sizes);
 }
@@ -323,9 +328,7 @@ bool ComplexLayouter::layout_elements(std::int32_t size,
 
   const std::vector<double> real_sizes(sizes.begin(), sizes.end());
 
-  if (!add_optimizer_constraints()) {
-    return false;
-  }
+  add_optimizer_constraints();
 
   // prepare a feasible solution (the minimum)
   // NewGUI: the smallest sums -d(i, 0) of the constraints with the total
@@ -367,9 +370,9 @@ bool ComplexLayouter::layout_elements(std::int32_t size,
   return satisfies_constraints(sizes);
 }
 
-bool ComplexLayouter::add_optimizer_constraints() {
+void ComplexLayouter::add_optimizer_constraints() {
   if (optimizer_constraints_added_) {
-    return true;
+    return;
   }
 
   optimizer_->remove_all_constraints();
@@ -378,21 +381,18 @@ bool ComplexLayouter::add_optimizer_constraints() {
   for (std::int32_t i = 0; i < element_count_; i++) {
     Constraint* constraint = constraints_[static_cast<std::size_t>(i)];
     while (constraint != nullptr) {
-      if (!add_optimizer_constraint(constraint)) {
-        return false;
-      }
+      add_optimizer_constraint(constraint);
 
       constraint = constraint->next;
     }
   }
 
   optimizer_constraints_added_ = true;
-  return true;
 }
 
 // Adds one constraint to the optimizer, as an equality or as its min and max
-// bounds; returns false when the optimizer refuses it.
-bool ComplexLayouter::add_optimizer_constraint(const Constraint* constraint) {
+// bounds.
+void ComplexLayouter::add_optimizer_constraint(const Constraint* constraint) {
   // NewGUI: all constraints go to the optimizer, except maximums of
   // "unlimited", which no layout reaches. Haiku left out those it
   // considered redundant because the bounds of the sums were
@@ -405,31 +405,23 @@ bool ComplexLayouter::add_optimizer_constraint(const Constraint* constraint) {
   const bool max_redundant = constraint->effective_max >= unlimited_;
 
   if (!min_redundant || !max_redundant) {
-    bool success = true;
     if (constraint->min == constraint->effective_max) {
       // min and max equal -- add an equality constraint
-      success = optimizer_->add_constraint(
-          constraint->start - 1, constraint->end, constraint->min, true);
+      optimizer_->add_constraint(constraint->start - 1, constraint->end,
+                                 constraint->min, true);
     } else {
       // min and max not equal -- add them individually,
       // unless redundant
       if (!min_redundant) {
-        success |= optimizer_->add_constraint(
-            constraint->start - 1, constraint->end, constraint->min, false);
+        optimizer_->add_constraint(constraint->start - 1, constraint->end,
+                                   constraint->min, false);
       }
       if (!max_redundant) {
-        success |=
-            optimizer_->add_constraint(constraint->end, constraint->start - 1,
-                                       -constraint->effective_max, false);
+        optimizer_->add_constraint(constraint->end, constraint->start - 1,
+                                   -constraint->effective_max, false);
       }
     }
-
-    if (!success) {
-      return false;
-    }
   }
-
-  return true;
 }
 
 bool ComplexLayouter::satisfies_constraints(

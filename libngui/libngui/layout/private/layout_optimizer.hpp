@@ -44,12 +44,14 @@ class LayoutOptimizer {
   LayoutOptimizer(LayoutOptimizer&&) = delete;
   LayoutOptimizer& operator=(LayoutOptimizer&&) = delete;
 
-  bool add_constraint(std::int32_t left, std::int32_t right, double value,
+  void add_constraint(std::int32_t left, std::int32_t right, double value,
                       bool equality);
-  bool add_constraints_from(const LayoutOptimizer* other);
+  // false, and nothing copied, without another optimizer or for one with
+  // another number of variables.
+  [[nodiscard]] bool add_constraints_from(const LayoutOptimizer* other);
   void remove_all_constraints();
 
-  bool solve(const double* desired, double size, double* values);
+  [[nodiscard]] bool solve(const double* desired, double size, double* values);
 
  private:
   struct Constraint;
