@@ -98,18 +98,6 @@ namespace ngui::gfx {
 // with pointers.
 // NOLINTBEGIN(cppcoreguidelines-pro-bounds-pointer-arithmetic)
 
-#ifdef DEBUG
-#include <stdio.h>
-#define LIBNGUI_REGION_ASSERT(expr)                                     \
-  {                                                                     \
-    if (!(expr))                                                        \
-      fprintf(stderr, "Assertion failed file %s, line %d: " #expr "\n", \
-              __FILE__, __LINE__);                                      \
-  }
-#else
-#define LIBNGUI_REGION_ASSERT(expr)
-#endif
-
 namespace {
 
 // Whether \a a and \a b overlap; right and bottom are not in a region.
@@ -166,7 +154,7 @@ bool Region::Support::append_rect(Region* reg, ClippingRect*& next, int left,
   next->bottom = bottom;
   reg->count_ += 1;
   next++;
-  LIBNGUI_REGION_ASSERT(reg->count_ <= reg->data_size_);
+  assert(reg->count_ <= reg->data_size_);
   return true;
 }
 
@@ -180,12 +168,12 @@ bool Region::Support::merge_rect(Region* reg, ClippingRect*& next,
       previous->bottom == bottom && previous->right >= r->left) {
     if (previous->right < r->right) {
       previous->right = r->right;
-      LIBNGUI_REGION_ASSERT(previous->left < previous->right);
+      assert(previous->left < previous->right);
     }
   } else if (!append_rect(reg, next, r->left, top, r->right, bottom)) {
     return false;
   }
-  LIBNGUI_REGION_ASSERT(reg->count_ <= reg->data_size_);
+  assert(reg->count_ <= reg->data_size_);
   r++;
   return true;
 }
@@ -342,13 +330,13 @@ void Region::Support::mi_set_extents(Region* p_reg) {
   p_extents->right = p_box_end->right;
   p_extents->bottom = p_box_end->bottom;
 
-  LIBNGUI_REGION_ASSERT(p_extents->top < p_extents->bottom);
+  assert(p_extents->top < p_extents->bottom);
   while (p_box <= p_box_end) {
     p_extents->left = std::min(p_box->left, p_extents->left);
     p_extents->right = std::max(p_box->right, p_extents->right);
     p_box++;
   }
-  LIBNGUI_REGION_ASSERT(p_extents->left < p_extents->right);
+  assert(p_extents->left < p_extents->right);
 }
 
 /* ======================================================================
@@ -388,7 +376,7 @@ int Region::Support::mi_intersect_o(Region* p_reg, ClippingRect* r1,
      * right next to each other. Since that should never happen...
      */
     if (left < right) {
-      LIBNGUI_REGION_ASSERT(top < bottom);
+      assert(top < bottom);
 
       if (!append_rect(p_reg, p_next_rect, left, top, right, bottom)) {
         return 0;
@@ -852,10 +840,10 @@ int Region::Support::mi_union_non_o(Region* p_reg, ClippingRect* r,
                                     ClippingRect* r_end, int top, int bottom) {
   ClippingRect* p_next_rect = &p_reg->data_[p_reg->count_];
 
-  LIBNGUI_REGION_ASSERT(top < bottom);
+  assert(top < bottom);
 
   while (r != r_end) {
-    LIBNGUI_REGION_ASSERT(r->left < r->right);
+    assert(r->left < r->right);
     if (!append_rect(p_reg, p_next_rect, r->left, top, r->right, bottom)) {
       return 0;
     }
@@ -885,7 +873,7 @@ int Region::Support::mi_union_o(Region* p_reg, ClippingRect* r1,
                                 ClippingRect* r2_end, int top, int bottom) {
   ClippingRect* p_next_rect = &p_reg->data_[p_reg->count_];
 
-  LIBNGUI_REGION_ASSERT(top < bottom);
+  assert(top < bottom);
   while ((r1 != r1_end) && (r2 != r2_end)) {
     if (r1->left < r2->left) {
       if (!merge_rect(p_reg, p_next_rect, r1, top, bottom)) {
@@ -998,10 +986,10 @@ int Region::Support::mi_subtract_non_o1(Region* p_reg, ClippingRect* r,
 
   p_next_rect = &p_reg->data_[p_reg->count_];
 
-  LIBNGUI_REGION_ASSERT(top < bottom);
+  assert(top < bottom);
 
   while (r != r_end) {
-    LIBNGUI_REGION_ASSERT(r->left < r->right);
+    assert(r->left < r->right);
     if (!append_rect(p_reg, p_next_rect, r->left, top, r->right, bottom)) {
       return 0;
     }
@@ -1033,7 +1021,7 @@ int Region::Support::mi_subtract_o(Region* p_reg, ClippingRect* r1,
 
   left = r1->left;
 
-  LIBNGUI_REGION_ASSERT(top < bottom);
+  assert(top < bottom);
   p_next_rect = &p_reg->data_[p_reg->count_];
 
   while ((r1 != r1_end) && (r2 != r2_end)) {
@@ -1052,7 +1040,7 @@ int Region::Support::mi_subtract_o(Region* p_reg, ClippingRect* r1,
        * Left part of subtrahend covers part of minuend: add uncovered
        * part of minuend to region and skip to next subtrahend.
        */
-      LIBNGUI_REGION_ASSERT(left < r2->left);
+      assert(left < r2->left);
       if (!append_rect(p_reg, p_next_rect, left, top, r2->left, bottom)) {
         return 0;
       }
@@ -1073,7 +1061,7 @@ int Region::Support::mi_subtract_o(Region* p_reg, ClippingRect* r1,
    * Add remaining minuend rectangles to region.
    */
   while (r1 != r1_end) {
-    LIBNGUI_REGION_ASSERT(left < r1->right);
+    assert(left < r1->right);
     if (!append_rect(p_reg, p_next_rect, left, top, r1->right, bottom)) {
       return 0;
     }
