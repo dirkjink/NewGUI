@@ -10,7 +10,9 @@
 #include <libngui/application.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
+#include <libngui/look/control_look.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/message_filter.hpp>
@@ -30,6 +32,7 @@
 #include <expected>
 #include <future>
 #include <memory>
+#include <string_view>
 #include <utility>
 
 namespace {
@@ -370,6 +373,91 @@ TEST(WindowSnapshotTest, TheMemberFormsWorkBeforeTheWindowRuns) {
   EXPECT_EQ(shown.error().code, ErrorCode::not_found);
   ASSERT_FALSE(through_messenger.has_value());
   EXPECT_EQ(through_messenger.error().code, ErrorCode::not_found);
+}
+
+// A view that leaves in its draw() once it is armed: it removes itself from
+// its parent and goes to \a keeps, or is destroyed without one.
+class LeavesWhenDrawn : public View {
+ public:
+  LeavesWhenDrawn(std::string_view name, std::unique_ptr<View>* keeps,
+                  bool* ended)
+      : View(gfx::Rect{10, 20, 60, 50}, name, follow_left_top,
+             ViewFlag::will_draw),
+        keeps_(keeps),
+        ended_(ended) {}
+
+  ~LeavesWhenDrawn() override { *ended_ = true; }
+  LeavesWhenDrawn(const LeavesWhenDrawn&) = delete;
+  LeavesWhenDrawn& operator=(const LeavesWhenDrawn&) = delete;
+  LeavesWhenDrawn(LeavesWhenDrawn&&) = delete;
+  LeavesWhenDrawn& operator=(LeavesWhenDrawn&&) = delete;
+
+  void draw(look::DrawContext& /*context*/) override {
+    if (!armed || parent() == nullptr) {
+      return;
+    }
+    std::unique_ptr<View>* const keeps = keeps_;
+    // this view: no member is used afterwards
+    std::unique_ptr<View> self = remove_self();
+    if (keeps != nullptr) {
+      *keeps = std::move(self);
+    }
+  }
+
+  bool armed = false;
+
+ private:
+  std::unique_ptr<View>* keeps_;
+  bool* ended_;
+};
+
+TEST(WindowSnapshotTest, TheFrameBeforeAnExportMayEndItsView) {
+  // What is tested: A window that does not run, with a frame pending and
+  // two views that leave in draw(): record() of the one that removes and
+  // destroys itself there; then, with a frame pending again, snapshot() of
+  // the one that removes itself and is kept.
+  // Success criteria: No destroyed view is touched (the address sanitizer
+  // tells). Both calls return invalid_argument; the first view is
+  // destroyed, the second one is kept and has no window; the window has no
+  // child left.
+  // Why it matters: A snapshot or a recording of a view draws the pending
+  // frame first, and draw() is a hook that may end its view. The export
+  // went on with the pointer it was given: it read the layout state of a
+  // destroyed view (a heap use after free), or recorded a view that was in
+  // no window any more.
+  //
+  // Given
+  Window window({50, 50, 170, 130}, "Shot", WindowLook::titled);
+  ASSERT_TRUE(window.use_backend(std::make_unique<PixelBackend>()).has_value());
+  window.show();
+  bool ended = false;
+  bool kept_ended = false;
+  std::unique_ptr<View> kept;
+  auto* ends = dynamic_cast<LeavesWhenDrawn*>(window.add_child(
+      std::make_unique<LeavesWhenDrawn>("ends", nullptr, &ended)));
+  auto* leaves = dynamic_cast<LeavesWhenDrawn*>(window.add_child(
+      std::make_unique<LeavesWhenDrawn>("leaves", &kept, &kept_ended)));
+  ASSERT_TRUE(window.needs_update());
+
+  // When
+  ends->armed = true;
+  const auto recorded = ends->record();
+  leaves->armed = true;
+  leaves->invalidate();
+  const bool pending_again = window.needs_update();
+  const auto shot = leaves->snapshot();
+
+  // Then
+  EXPECT_TRUE(ended);
+  ASSERT_FALSE(recorded.has_value());
+  EXPECT_EQ(recorded.error().code, ErrorCode::invalid_argument);
+  EXPECT_TRUE(pending_again);
+  ASSERT_FALSE(shot.has_value());
+  EXPECT_EQ(shot.error().code, ErrorCode::invalid_argument);
+  EXPECT_FALSE(kept_ended);
+  ASSERT_EQ(kept.get(), leaves);
+  EXPECT_EQ(kept->window(), nullptr);
+  EXPECT_EQ(window.count_children(), 0);
 }
 
 }  // namespace

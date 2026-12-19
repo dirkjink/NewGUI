@@ -4975,9 +4975,22 @@ std::future<std::expected<gfx::DisplayListRef, Error>> Window::record(
 std::expected<gfx::DisplayListRef, Error> Window::record_display_list(
     const SnapshotOptions& options, View* view,
     const gfx::extension::Caps& caps, float scale, bool background) {
+  // NewGUI: the pending frame and the layout run hooks of the views, which
+  // may take \a view out of the window or destroy it. There is nothing of
+  // this window to record then, and a view that is gone is not touched.
+  const details::ViewWatch watch(view != nullptr ? view : root_.get());
+  const auto gone = [this, view, &watch] {
+    return view != nullptr && (watch.destroyed() || view->window() != this);
+  };
   update_if_needed();
+  if (gone()) {
+    return failure(ErrorCode::invalid_argument, "the view left its window");
+  }
   if (view != nullptr && !view->is_layout_valid()) {
     view->layout(false);
+    if (gone()) {
+      return failure(ErrorCode::invalid_argument, "the view left its window");
+    }
   }
 
   // a view in a group on the group's surface (18.11)
