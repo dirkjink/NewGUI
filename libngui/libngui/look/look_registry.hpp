@@ -25,11 +25,12 @@
 
 namespace ngui::look {
 
-/// Whether a look with \a info runs on a backend with \a caps (rule L9). Levels
-/// C1 and C2 need the core profile only, which every backend implements
-/// completely, linear gradients included (R3); the conformance levels of 21.4
-/// describe how far a backend is tested, not what it reports. Level Extended
-/// needs every capability set in LookInfo::extended_caps.
+/// Whether a look with \a info runs on a backend with \a caps (rule L9). The
+/// levels ConformanceLevel::c1 and ConformanceLevel::c2 need the core profile
+/// only, which every backend implements completely, linear gradients included
+/// (R3); the conformance levels of 21.4 describe how far a backend is tested,
+/// not what it reports. ConformanceLevel::extended needs every capability set
+/// in LookInfo::extended_caps.
 /// \param info The look's description, with its level and extended
 /// capabilities.
 /// \param caps The backend's capabilities.
@@ -56,8 +57,12 @@ struct LookPluginReport {
 /// registry makes each look once, when it is first needed, and keeps it, since
 /// looks are immutable (L4).
 ///
-/// current() is read atomically and may be called from any thread; a window
-/// takes a snapshot at the start of each layout and drawing cycle (L10).
+/// Thread-safe (\ref threads). The members that find or list looks may wait
+/// while another thread's call runs a look's factory, which the registry calls
+/// with its lock held. current() does not: it copies the shared pointer under a
+/// lock of its own, held for that copy only (it is not lock-free). A window
+/// takes a snapshot with it at the start of each layout and drawing cycle
+/// (L10).
 /// set_current() replaces it; the registry of the process then tells every
 /// window (msg_look_changed, 18.5, module M17b), and a window without a look of
 /// its own (Window::set_control_look()) lays out and draws anew.
@@ -91,7 +96,9 @@ class LIBNGUI_EXPORT LookRegistry {
 
   /// Adds a look.
   /// \param id The look's id, not empty and not yet registered.
-  /// \param factory Makes the look when it is first needed; not empty.
+  /// \param factory Makes the look when it is first needed; not empty. The
+  /// registry calls it while it holds its lock: it must not call into this
+  /// registry.
   /// \return Nothing if the look was registered; ErrorCode::invalid_argument
   /// if \a id or \a factory is empty, ErrorCode::already_exists if \a id is
   /// taken (NewGUI: false before, API consistency finding 56).
@@ -130,7 +137,8 @@ class LIBNGUI_EXPORT LookRegistry {
   /// ErrorCode::not_supported as described.
   [[nodiscard]] std::expected<std::shared_ptr<const ControlLook>, Error> find(
       std::string_view id, const gfx::extension::Caps& caps) const;
-  /// The current look, atomically; nullptr until one is selected.
+  /// The current look; nullptr until one is selected. The pointer is copied
+  /// under a lock held for that copy only (not lock-free).
   /// \return The current look, shared; nullptr until one is selected.
   std::shared_ptr<const ControlLook> current() const;
   /// The current look of get_default(), the BeOS look if none is selected: what
@@ -198,8 +206,8 @@ class LIBNGUI_EXPORT LookRegistry {
   // Not std::atomic<std::shared_ptr>: libc++ (Xcode's) does not have it.
   mutable std::mutex current_lock_;
   std::shared_ptr<const ControlLook> current_;
-  bool tells_windows_ = false;
   // get_default(): set_current() sends msg_look_changed.
+  bool tells_windows_ = false;
 };
 
 }  // namespace ngui::look
