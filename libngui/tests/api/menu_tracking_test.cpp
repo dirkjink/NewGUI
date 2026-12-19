@@ -785,6 +785,42 @@ TEST(MenuTrackingTest, AssistiveTechnologyClicksItemsOfOpenMenus) {
                                                "0"}));
 }
 
+TEST(MenuTrackingTest, AssistiveTechnologyClicksNoItemOutsideTheOpenMenus) {
+  // What is tested: A window with a menu "palette" (the item Plain, 9) as
+  // a plain view, while the window's sticky pop-up menu is open: assistive
+  // technology clicks Plain; then Escape.
+  // Success criteria: The click is refused with "the menu is not open";
+  // the pop-up menu stays open, Plain's message is not sent, and Escape
+  // ends the pop-up menu without a choice.
+  // Why it matters: A menu may be a view of a window like any other. Its
+  // item was handed to the tracking of the menus that happened to be open,
+  // which ended them with an item that is none of theirs.
+  //
+  // Given
+  Session session({800, 600}, {0, 0, 300, 300}, bar_of(300, {}), keyed_popup());
+  widgets::Menu* palette = nullptr;
+  session.run([&palette](TrackWindow& window) {
+    auto menu = std::make_unique<widgets::Menu>("palette");
+    menu->add_item(item("Plain", 9));
+    palette = dynamic_cast<widgets::Menu*>(window.add_child(std::move(menu)));
+  });
+  std::string clicked;
+
+  // When
+  session.go({50, 150});
+  session.run([&](TrackWindow&) {
+    clicked = outcome(palette->perform_accessible_item_action(
+        0, accessibility::AccessibleAction::click, Message()));
+  });
+  const std::size_t open = session.popups().size();
+  session.key(keys::escape);
+
+  // Then
+  EXPECT_EQ(clicked, "the menu is not open");
+  EXPECT_EQ(open, 1U);
+  EXPECT_EQ(session.log().all(), std::vector<std::string>{"done none"});
+}
+
 TEST(MenuTrackingTest, AMenuInTheOverflowOpensThere) {
   // What is tested: A bar 100 wide with Alpha, Beta, Gamma (disabled) and
   // Delta, of which none fits: Beta's item marked, Gamma's enabled and

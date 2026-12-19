@@ -75,7 +75,7 @@ class MenuTracker : public MenuTracking {
                    std::uint32_t buttons) override;
   bool track_key(std::uint32_t what, std::string_view bytes) override;
   void cancel_tracking() override;
-  void choose(widgets::MenuItem* item) override;
+  bool choose(widgets::MenuItem* item) override;
   void view_detached(View* view) override;
 
  private:
@@ -110,6 +110,7 @@ class MenuTracker : public MenuTracking {
   [[nodiscard]] widgets::Menu* deepest_shown_menu() const;
   // the supermenu of \a menu, none for the root
   [[nodiscard]] widgets::Menu* outer(const widgets::Menu* menu) const;
+  [[nodiscard]] bool has_open(const widgets::Menu* menu) const;
   static bool on_screen(const widgets::Menu* menu, gfx::Point screen);
   void update_state_open_select(widgets::Menu* menu, widgets::MenuItem* item,
                                 gfx::Point screen);

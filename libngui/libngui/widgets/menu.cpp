@@ -1900,10 +1900,10 @@ std::expected<void, Error> Menu::perform_accessible_item_action(
     return failure(ErrorCode::not_supported, "the item is disabled");
   }
   Window* window = root_window();
-  if (window == nullptr || window->menu_tracking_ == nullptr) {
+  if (window == nullptr || window->menu_tracking_ == nullptr ||
+      !window->menu_tracking_->choose(item)) {
     return failure(ErrorCode::not_supported, "the menu is not open");
   }
-  window->menu_tracking_->choose(item);
   return {};
 }
 
