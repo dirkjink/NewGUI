@@ -152,7 +152,8 @@ std::expected<void, Error> OptionPopUp::add_option_at(std::string_view name,
   return {};
 }
 
-// BeOS R5 compatibility, do not remove
+// Only calls the base (Haiku keeps the override for binary compatibility with
+// BeOS).
 void OptionPopUp::all_attached() { OptionControl::all_attached(); }
 
 void OptionPopUp::attached_to_window() {

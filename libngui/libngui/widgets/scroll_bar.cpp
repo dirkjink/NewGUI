@@ -218,8 +218,8 @@ std::expected<void, Error> set_scroll_bar_info(const ScrollBarInfo& info) {
   return {};
 }
 
-// Because the R5 version kept a lot of data on server-side, we need to kludge
-// our way into binary compatibility
+// The scroll bar's private state: the scroll bar settings, the thumb's frame
+// and the button that is pressed.
 class ScrollBar::Private {
  public:
   explicit Private(widgets::ScrollBar* scroll_bar)
@@ -801,13 +801,9 @@ void ScrollBar::set_range(float min, float max) {
 Range<float> ScrollBar::range() const { return {.min = min_, .max = max_}; }
 
 void ScrollBar::set_steps(float small_step, float large_step) {
-  // Under R5, steps can be set only after being attached to a window,
-  // probably because the data is kept server-side. We'll just remove
-  // that limitation... :P
-
-  // The BeBook also says that we need to specify an integer value even
-  // though the step values are floats. For the moment, we'll just make
-  // sure that they are integers
+  // Steps are whole numbers, as in Haiku (the BeBook asks for integer values
+  // in the float parameters); they may be set before the scroll bar is in a
+  // window.
   small_step = std::round(small_step);
   large_step = std::round(large_step);
   if (small_step_ == small_step && large_step_ == large_step) {
@@ -856,9 +852,8 @@ void ScrollBar::set_target(View* target) {
 }
 
 void ScrollBar::set_target(std::string_view target_name) {
-  // NOTE 1: BeOS implementation crashes for target_name == NULL
-  // NOTE 2: BeOS implementation also does not modify the target
-  // if it can't be found
+  // As in BeOS and Haiku, the target stays as it is if no view of the name
+  // is found.
   // NewGUI: without a window nothing happens (Haiku: debugger()).
   if (window() == nullptr) {
     return;
@@ -1047,7 +1042,7 @@ void ScrollBar::update_thumb_frame() {
 
     if (proportion == 0.0F) {
       // Special case a proportion of 0.0, use the large step value
-      // in that case (NOTE: min_ == fMax already handled above)
+      // in that case (min_ >= max_ is handled above)
       // This calculation is based on the assumption that "large step"
       // scrolls by one "page size".
       proportion = large_step_ / (2 * (max_ - min_));
