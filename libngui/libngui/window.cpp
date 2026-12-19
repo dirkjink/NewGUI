@@ -3326,8 +3326,8 @@ void Window::mouse_event(Message* message, View* root) {
     if (message->what == msg_mouse_up) {
       drag_to(screen, true);
       // NewGUI: the release may have come to the drag image, whose
-      // popup closed with the drag (open question Q18 of the defect
-      // analysis); it goes on in the window's own views
+      // popup closed with the drag (defect analysis of 2026-11-30,
+      // question Q18); it goes on in the window's own views
       if (!is_surface_root(root)) {
         root = root_.get();
         const gfx::Point root_origin = surface_origin(root);

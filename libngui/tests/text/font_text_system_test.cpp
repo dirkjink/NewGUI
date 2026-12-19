@@ -254,7 +254,7 @@ TEST(FontTextSystemTest, ALineBreakAfterABrokenLeadByteStillBreaks) {
   // Success criteria: A line must begin at "foo" (offset 2); the layout
   // has two lines, the second from 2 to 5 and as wide as "foo"; the caret
   // after "foo" stands where the line ends.
-  // Why it matters: Open question Q3 of the defect analysis: if
+  // Why it matters: Open question Q3 of the defect analysis of 2026-11-30: if
   // libunibreak swallowed the line break into the broken character, the
   // text after it would get no segment, invisible and without carets.
   //

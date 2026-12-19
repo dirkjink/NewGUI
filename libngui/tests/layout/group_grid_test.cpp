@@ -403,8 +403,8 @@ TEST(GridLayoutTest, AnAlignedGridForgetsARemovedHeightForWidthItem) {
   // Success criteria: Before the removal both grids have height for
   // width; afterwards only the first, whose height for 300 is that of its
   // own item (7), and both lay out.
-  // Why it matters: Open question Q17 of the defect analysis: the first
-  // grid's height for width reads the rows of all aligned grids; if the
+  // Why it matters: Open question Q17 of the defect analysis of 2026-11-30: the
+  // first grid's height for width reads the rows of all aligned grids; if the
   // second grid was not revalidated first, it used its stale list of
   // height-for-width items, with the destroyed item and no horizontal
   // layout info (a null dereference or use-after-free).

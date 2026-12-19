@@ -309,8 +309,8 @@ TEST(FilePanelTest, TextThatIsNoUtf8IsNoPathOnWindowsOnly) {
   // Success criteria: Under Windows "a\xFF" is no path (nullopt), and
   // nothing is thrown; elsewhere its bytes are the path. "aé" is a path
   // everywhere, under Windows as the UTF-16 "aé".
-  // Why it matters: Open question Q1 of the defect analysis: MSVC's
-  // std::filesystem::path(std::u8string) throws std::system_error for
+  // Why it matters: Open question Q1 of the defect analysis of 2026-11-30:
+  // MSVC's std::filesystem::path(std::u8string) throws std::system_error for
   // bytes that are no UTF-8; file panels, icons, catalogs and printing to
   // a file took such text from programs and let the exception escape.
   //
@@ -339,8 +339,8 @@ TEST(FilePanelTest, ASaveNameThatIsNoUtf8IsLeftOutOnWindows) {
   // Success criteria: show() succeeds and throws nothing. The dialog
   // starts at /tmp/x/a\xFF.txt, or under Windows, where the name is no
   // path, at /tmp/x.
-  // Why it matters: Open question Q1 of the defect analysis: the name
-  // came from the program and reached std::filesystem::path, which MSVC
+  // Why it matters: Open question Q1 of the defect analysis of 2026-11-30: the
+  // name came from the program and reached std::filesystem::path, which MSVC
   // lets throw.
   //
   // Given

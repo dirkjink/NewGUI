@@ -1280,9 +1280,9 @@ TEST(SdlX11DragDropTest, ADropTakesNoMoreThan64MiBOfAType) {
   // image/png nor application/x-large. Skipped without an X server.
   // Why it matters: Data of one type in one piece was taken only up to
   // 64 MiB, in pieces without a limit: another program could make the
-  // application allocate what it liked (open question Q21 of the defect
-  // analysis). Data beyond the limit is left out, not cut short, and the
-  // source must not be left waiting for the target to take its pieces.
+  // application allocate what it liked (ADR-008). Data beyond the limit is left
+  // out, not cut short, and the source must not be left waiting for the target
+  // to take its pieces.
   //
   // Given
   Display* display = open_display();

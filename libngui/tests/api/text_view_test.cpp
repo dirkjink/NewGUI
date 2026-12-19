@@ -812,7 +812,7 @@ TEST(TextViewTest, ADeletionWhileComposingEndsTheComposition) {
   // Success criteria: The deletion ends the composition and keeps its
   // "ni" as text; "nih" comes as a new composition at the caret: the text
   // is "lloninih world", the user's " world" intact.
-  // Why it matters: Open question Q14 of the defect analysis: the
+  // Why it matters: Open question Q14 of the defect analysis of 2026-11-30: the
   // composition kept its old offsets, so its next update deleted two
   // bytes of the user's text (" w") instead of its own "ni". Undo, Cut
   // and assistive technology delete through erase() as well; insert()

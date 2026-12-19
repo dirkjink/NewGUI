@@ -609,7 +609,7 @@ void TwoDimensionalLayout::VerticalCompoundLayouter::
                                   float* preferred_height) {
   // NewGUI: the aligned layouts are validated first; one changed since
   // its last validation still listed its old height-for-width items,
-  // destroyed ones too (open question Q17 of the defect analysis)
+  // destroyed ones too (defect analysis of 2026-11-30, question Q17)
   for (LocalLayouter* layouter :
        std::vector<LocalLayouter*>(local_layouters_)) {
     layouter->validate_min_max();

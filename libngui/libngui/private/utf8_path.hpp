@@ -16,7 +16,7 @@ namespace ngui::details {
 // \a text, UTF-8, as a path on every system; nullopt where the system
 // cannot take it. Windows converts it to UTF-16, and MSVC's
 // std::filesystem::path throws std::system_error for bytes that are no
-// UTF-8 (open question Q1 of the defect analysis); elsewhere the bytes are
+// UTF-8 (defect analysis of 2026-11-30, question Q1); elsewhere the bytes are
 // the path as they are, so a file name that is no UTF-8 still works there.
 inline std::optional<std::filesystem::path> path_from_utf8(
     std::string_view text) {

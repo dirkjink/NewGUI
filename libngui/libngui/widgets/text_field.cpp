@@ -987,8 +987,7 @@ std::expected<void, Error> TextField::perform_accessible_action(
         return failure(ErrorCode::not_supported, "the text cannot be edited");
       }
       // NewGUI: typed by the text view, under its max_bytes() and
-      // disallow_char() (open question Q16 of the defect analysis); the
-      // rest as set_text()
+      // disallow_char() (ADR-006); the rest as set_text()
       if (auto typed = text->perform_accessible_action(action, data);
           !typed.has_value()) {
         return typed;

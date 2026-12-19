@@ -137,7 +137,7 @@ TEST(SdlCocoaDragDropTest, PathsAndTypesThatAreNoUtf8AreWritten) {
   // Success criteria: Writing does not throw; the pasteboard has the file
   // URL of /tmp/b.txt (that of /tmp/a\xFF as far as the pasteboard keeps
   // it).
-  // Why it matters: Open question Q7 of the defect analysis: paths_of()
+  // Why it matters: Open question Q7 of the defect analysis of 2026-11-30: paths_of()
   // decodes %FF to a byte that is no UTF-8; stringWithUTF8String then gave
   // nil, and fileURLWithPath: raised an Objective-C exception through C++
   // frames, which ends the program.

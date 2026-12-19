@@ -277,8 +277,8 @@ TEST(DragTest, AReleaseOverTheDragImageDrops) {
   // the popup of the drag image instead of the window.
   // Success criteria: The drop goes to the target and the image closes;
   // nothing uses the closed popup.
-  // Why it matters: Open question Q18 of the defect analysis: the image
-  // lies under the mouse, and a platform may give it the release ("the
+  // Why it matters: Open question Q18 of the defect analysis of 2026-11-30: the
+  // image lies under the mouse, and a platform may give it the release ("the
   // mouse may reach it anyway"). The release ended the drag, which
   // closed the image's popup, and the window then looked for the view
   // under the mouse in that popup's freed views.
