@@ -171,7 +171,9 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// \return \a item, now owned by the caller and deselected; nullptr if it is
   /// not in the list or selection_changed() took it out.
   [[nodiscard]] virtual std::unique_ptr<ListItem> remove_item(ListItem* item);
-  /// Takes \a count items out and destroys them.
+  /// Takes \a count items out and destroys them. Deselects all items first,
+  /// also those outside the range, and notifies if one was selected (hook,
+  /// then message, before the items leave).
   /// \param index The first item's index, from 0.
   /// \param count How many items to destroy; fewer if the list ends before.
   /// \return true if the items were removed, false if \a index is out of range
@@ -279,7 +281,10 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   void scroll_to_selection();
 
   /// Selects item \a index; without \a extend the others lose their selection.
-  /// NewGUI: a single selection list ignores \a extend (Haiku did not).
+  /// NewGUI: a single selection list ignores \a extend (Haiku did not). A
+  /// disabled item is not selected, but without \a extend the others are
+  /// deselected all the same, so that nothing is selected then (as in Haiku).
+  /// A change is notified (hook, then message).
   /// \param index The item's index, from 0; out of range does nothing.
   /// \param extend true to keep the other selected items, false to deselect
   /// them.
@@ -382,9 +387,10 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// \a index is invalid.
   /// \param index The index of the item to replace, from 0.
   /// \param item The new item; the list takes ownership.
-  /// \return The old item, now owned by the caller and deselected; nullptr if
-  /// \a index is out of range or \a item is nullptr. A change of the
-  /// selection is notified (hook, then message).
+  /// \return The old item, now owned by the caller and deselected; nullptr,
+  /// destroying \a item, if \a index is out of range or \a item is nullptr
+  /// (ADR-138, \ref ownership). A change of the selection is notified (hook,
+  /// then message).
   [[nodiscard]] std::unique_ptr<ListItem> replace_item(
       std::int32_t index, std::unique_ptr<ListItem> item);
   /// Where item \a index is drawn.
@@ -428,7 +434,9 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   struct MiscData {
     std::int32_t a;  ///< Index (replace), from (move), a (swap).
     std::int32_t b;  ///< to (move), b (swap).
-    /// The new item (replace); the old one afterwards.
+    /// The new item (replace); the old one afterwards. A replacement that
+    /// fails does not hand the new item back: it is destroyed, by
+    /// do_miscellaneous() or at the latest with this structure (ADR-138).
     std::unique_ptr<ListItem> item;
   };
 

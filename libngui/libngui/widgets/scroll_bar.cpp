@@ -16,7 +16,8 @@
  * - The modifiers and buttons come from the window's current message
  *   (Haiku: modifiers(), the "buttons" field).
  * - Sizes are pixel counts; ControlLook::scroll_bar_width() is Haiku's
- *   GetScrollBarWidth(), one less.
+ *   GetScrollBarWidth() (14 with the plain font at 12), the size of an
+ *   inclusive rectangle and so one less than the pixels the bar takes (15).
  * - A look may leave out the arrow buttons
  * (ControlLook::has_scroll_bar_arrows(), specification 18.13); the thumb then
  * moves along the whole bar.
@@ -899,7 +900,9 @@ void ScrollBar::set_border_highlighted(bool highlight) {
 }
 
 void ScrollBar::get_preferred_size(float* width, float* height) {
-  // NewGUI: pixel counts; scroll_bar_width() is Haiku's size, one less.
+  // NewGUI: pixel counts; the look's scroll_bar_width() is Haiku's size
+  // (GetScrollBarWidth(), the extent of an inclusive rectangle), one less
+  // than the pixels the bar takes.
   const look::ControlLook& look = this->look();
   const text::TextSystem& text = text::TextSystem::get_default();
   if (orientation_ == layout::Orientation::vertical) {

@@ -146,7 +146,10 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   [[nodiscard]] std::vector<std::unique_ptr<ListItem>> remove_subtree(
       ListItem* item);
   /// Removes \a count items (with their subitems) at \a full_list_index; false
-  /// if \a full_list_index is out of range or \a count negative.
+  /// if \a full_list_index is out of range or \a count negative. Each item
+  /// leaves as with remove_item(): only the removed items are deselected, each
+  /// with its own notification (ListView::remove_items() deselects all items
+  /// first).
   /// \param full_list_index The first item's index in the full list, from 0.
   /// \param count How many items to remove, each with its subitems; fewer if
   /// the list ends before.

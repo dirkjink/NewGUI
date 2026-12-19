@@ -54,9 +54,10 @@ enum class ColumnFlag : std::uint32_t {
   /// it fits the column to its fields.
   resize = 1U << 1,
   /// B_ALLOW_COLUMN_POPUP: a secondary click on the titles opens a menu that
-  /// shows and hides columns.
+  /// shows and hides columns; it does not hide the last visible one.
   pop_up = 1U << 2,
-  /// B_ALLOW_COLUMN_REMOVE: a title dragged off the titles hides its column.
+  /// B_ALLOW_COLUMN_REMOVE: a title dragged off the titles hides its column,
+  /// unless it is the last visible one.
   remove = 1U << 3
 };
 LIBNGUI_FLAG_ENUM(ColumnFlag)
@@ -119,8 +120,9 @@ class LIBNGUI_EXPORT Row {
  public:
   /// A row as high as a line of the plain font and 4 pixels.
   Row();
-  /// A row of \a height pixels.
-  /// \param height Its height in logical pixels.
+  /// A row whose content needs \a height pixels.
+  /// \param height The height its content needs, in logical pixels; the look
+  /// may show the row higher (see height()).
   explicit Row(float height);
   Row(const Row&) = delete;
   Row& operator=(const Row&) = delete;
@@ -155,8 +157,11 @@ class LIBNGUI_EXPORT Row {
   [[nodiscard]] std::unique_ptr<Field> set_field(
       std::unique_ptr<Field> field, std::int32_t logical_field_index);
 
-  /// Its height in pixels.
-  /// \return The height in logical pixels.
+  /// The height its content needs, as the constructor got it: not the height
+  /// it is shown with. A list lays the row out as high as its look makes a row
+  /// of this height (ControlLook::list_row_height(), which may give more);
+  /// ColumnListView::get_row_rect() gives the rectangle shown.
+  /// \return The height asked for, in logical pixels.
   [[nodiscard]] float height() const;
   /// Whether its subrows are shown.
   /// \return true if its subrows are shown.
@@ -384,8 +389,13 @@ class LIBNGUI_EXPORT Column {
 ///   nothing.
 /// - save_state() and load_state() keep the columns by their logical field
 ///   index, in a message of their own layout.
-/// - The menu of columns opens with any secondary click on the titles;
-///   the last visible column cannot be hidden.
+/// - The menu of columns opens with any secondary click on the titles.
+///   The user cannot hide the last visible column, neither in that menu nor
+///   by dragging its title off. This limits the user only, it is no invariant
+///   of the list: set_column_visible(), Column::set_visible() and
+///   load_state() hide any column, and a list has no visible column before
+///   the first add_column(). Without one, suggest_text_position() gives
+///   `(0, 0)`.
 /// - New: draw_row_background() draws the background of each row, so that a
 ///   subclass can color rows by their data or let them alternate.
 class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
@@ -420,8 +430,11 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   // Interaction
 
   /// Shows or hides the subrows of \a row; collapsing deselects them and moves
-  /// the focus row out of them.
-  /// \param row A row of the list; nullptr is ignored.
+  /// the focus row out of them. Row has no setter of its own for this: to add
+  /// a row already expanded, call this before add_row().
+  /// \param row A row of the list, or a row that is in no list: that one only
+  /// takes the state and keeps it until it is added. nullptr and a row of
+  /// another list are ignored (the other list would not update its rows).
   /// \param expand true to show its subrows, false to hide them.
   virtual void expand_or_collapse(Row* row, bool expand);
   /// Sends \a message (or the invocation message) with "when" and "source".
@@ -567,11 +580,13 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   // Columns
 
   /// Appends \a column, showing the fields of \a logical_field_index (0 or
-  /// more).
-  /// \param column The column, taken over; nullptr or a column of a list is
-  /// ignored.
+  /// more). The call is refused for nullptr, a column that is in a list
+  /// already and a negative \a logical_field_index; \a column is destroyed
+  /// then (ADR-138, \ref ownership), and nothing reports it: a pointer kept to
+  /// the column is dangling. count_columns() tells whether it was added.
+  /// \param column The column, taken over; destroyed if the call is refused.
   /// \param logical_field_index The field index of the rows it shows, 0 or
-  /// more; a negative one is ignored.
+  /// more; a negative one refuses the call.
   void add_column(std::unique_ptr<Column> column,
                   std::int32_t logical_field_index);
   /// Moves \a column to place \a index.
