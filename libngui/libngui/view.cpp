@@ -2007,14 +2007,26 @@ void View::layout_tree(bool force, layout::LayoutContext* context) {
 
     // NewGUI: do_layout() and layout_changed() are hooks, and the layout
     // calls the frame hooks of the views it places. One may take this view
-    // out of its parent and destroy it: it is not touched afterwards.
+    // out of its parent and destroy it: it is not touched afterwards. A
+    // view that was taken out and lives on, alone or with the subtree it is
+    // in, gets no further hook of this pass, nor do its children: what the
+    // pass set in it for its time is put back, and its layout stays
+    // invalid, so that the next pass it is part of lays it out.
     const details::ViewWatch watch(this);
+    const auto taken_out = [&watch] {
+      return watch.left_parent() || watch.left_window();
+    };
     layout_in_progress_ = true;
     do_layout();
     if (watch.destroyed()) {
       return;
     }
     layout_in_progress_ = false;
+    if (taken_out()) {
+      layout_valid_ = false;
+      layout_context_ = old_context;
+      return;
+    }
 
     layout_valid_ = true;
     min_max_valid_ = true;
@@ -2024,12 +2036,18 @@ void View::layout_tree(bool force, layout::LayoutContext* context) {
     // children; each one still there is laid out once, those added
     // meanwhile with the next layout, which adding them asks for (finding
     // 2 of the defect analysis of 2026-12-19)
-    for_each_child_still_there(watch, children_, [force, context](View* child) {
-      if (child->hide_level_ <= 0) {
-        child->layout_tree(force, context);
-      }
-    });
+    for_each_child_still_there(watch, children_,
+                               [force, context, &taken_out](View* child) {
+                                 if (child->hide_level_ <= 0 && !taken_out()) {
+                                   child->layout_tree(force, context);
+                                 }
+                               });
     if (watch.destroyed()) {
+      return;
+    }
+    if (taken_out()) {
+      layout_valid_ = false;
+      layout_context_ = old_context;
       return;
     }
 

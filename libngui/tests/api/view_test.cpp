@@ -1238,6 +1238,87 @@ TEST(ViewTest, AViewMayEndItselfInLayoutChanged) {
   EXPECT_EQ(parent.count_children(), 2);
 }
 
+// A view whose first do_layout() takes it out of its parent, into \a keeps;
+// it counts its do_layout() and layout_changed() calls.
+class LeavesWhenLaidOut : public View {
+ public:
+  LeavesWhenLaidOut(std::unique_ptr<View>* keeps, int* laid_out, int* changed)
+      : View("leaves"), keeps_(keeps), laid_out_(laid_out), changed_(changed) {}
+
+  void layout_changed() override { (*changed_)++; }
+
+ protected:
+  void do_layout() override {
+    (*laid_out_)++;
+    if (!left_ && parent() != nullptr) {
+      left_ = true;
+      *keeps_ = remove_self();
+    }
+  }
+
+ private:
+  std::unique_ptr<View>* keeps_;
+  int* laid_out_;
+  int* changed_;
+  bool left_ = false;
+};
+
+TEST(ViewTest, AViewTakenOutInDoLayoutHearsNoLayoutChanged) {
+  // What is tested: A parent without a layout, with the children "first", a
+  // view with a child of its own whose do_layout() takes it out of the
+  // parent and keeps it, and "last"; layout(true). Then the kept view is
+  // added again and the parent is laid out once more.
+  // Success criteria: In the first pass the view hears do_layout() once and
+  // no layout_changed(), and neither does its child; "first" and "last" are
+  // laid out once. In the second pass the view, which stays this time, hears
+  // do_layout() and layout_changed() once each, and its child
+  // layout_changed().
+  // Why it matters: A view that a hook took out of its parent gets no
+  // further hook of that walk (view.hpp, "Hooks and the tree"); the layout
+  // pass told only a destroyed view from one that goes on, so a view that
+  // was taken out and kept still heard layout_changed() for a layout it was
+  // no part of any more. What the pass set in the view for its time must not
+  // stay either, or the view is never laid out again.
+  //
+  // Given
+  View parent("parent");
+  int first_layouts = 0;
+  int last_layouts = 0;
+  int inner_layouts = 0;
+  int laid_out = 0;
+  int changed = 0;
+  std::unique_ptr<View> kept;
+  parent.add_child(std::make_unique<CountsLayouts>("first", first_layouts));
+  View* leaves = parent.add_child(
+      std::make_unique<LeavesWhenLaidOut>(&kept, &laid_out, &changed));
+  leaves->add_child(std::make_unique<CountsLayouts>("inner", inner_layouts));
+  parent.add_child(std::make_unique<CountsLayouts>("last", last_layouts));
+
+  // When
+  parent.layout(true);
+  const int laid_out_first = laid_out;
+  const int changed_first = changed;
+  const int inner_first = inner_layouts;
+  const int first_first = first_layouts;
+  const int last_first = last_layouts;
+  const bool was_kept = kept.get() == leaves && leaves->parent() == nullptr;
+  if (kept != nullptr) {
+    parent.add_child(std::move(kept));
+  }
+  parent.layout(true);
+
+  // Then
+  EXPECT_TRUE(was_kept);
+  EXPECT_EQ(laid_out_first, 1);
+  EXPECT_EQ(changed_first, 0);
+  EXPECT_EQ(inner_first, 0);
+  EXPECT_EQ(first_first, 1);
+  EXPECT_EQ(last_first, 1);
+  EXPECT_EQ(laid_out, 2);
+  EXPECT_EQ(changed, 1);
+  EXPECT_EQ(inner_layouts, 1);
+}
+
 TEST(ViewTest, GeometryIsHalfOpen) {
   // What is tested: frame() and bounds() of a view of 100 × 50 at (10, 20),
   // moved, resized and scrolled; the conversions between its coordinates
