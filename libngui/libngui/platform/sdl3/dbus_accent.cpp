@@ -22,6 +22,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <system_error>
 #include <thread>
 #include <utility>
 
@@ -76,12 +77,21 @@ class DbusAccent final : public SystemAccent {
              Changed changed)
       : dbus_(dbus), connection_(connection), changed_(std::move(changed)) {
     color_ = read();
-    thread_ = std::thread([this] { run(); });
+    // The system may refuse a thread: the color stays the one read now, and
+    // its changes are not heard. Nothing is thrown out of the constructor,
+    // whose callers return no error (Platform::accent_color()).
+    try {
+      thread_ = std::thread([this] { run(); });
+    } catch (const std::system_error&) {
+      thread_ = std::thread();
+    }
   }
 
   ~DbusAccent() override {
     stop_ = true;
-    thread_.join();
+    if (thread_.joinable()) {
+      thread_.join();
+    }
     dbus_.connection_close(connection_);
     dbus_.connection_unref(connection_);
   }

@@ -26,6 +26,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <thread>
 #include <utility>
 
@@ -290,7 +291,17 @@ DbusNotifications::create() {
   dbus->error_free(&error);
   auto impl = std::make_unique<Impl>(*dbus, connection);
   Impl* running = impl.get();
-  impl->thread = std::thread([running] { running->run(); });
+  // The system may refuse a thread: an error like the looper's
+  // (Looper::run()), and the connection, which nothing uses, is closed.
+  try {
+    impl->thread = std::thread([running] { running->run(); });
+  } catch (const std::system_error& error) {
+    dbus->connection_close(connection);
+    dbus->connection_unref(connection);
+    return failure(
+        ErrorCode::out_of_memory,
+        std::string("no thread for the notifications: ") + error.what());
+  }
   return std::unique_ptr<DbusNotifications>(
       new DbusNotifications(std::move(impl)));
 }
