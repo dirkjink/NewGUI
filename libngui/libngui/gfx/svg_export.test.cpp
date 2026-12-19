@@ -738,6 +738,128 @@ TEST(SvgExportTest, TextKeepsItsFontAndEscapesItsCharacters) {
             std::string::npos);
 }
 
+// The fixed metrics, the outlines of OutlineText, and font 2 with a control
+// character in its family name, which ends in half a character.
+class UnprintableFamilyText : public OutlineText {
+ public:
+  [[nodiscard]] std::vector<text::FontFamilyStyle> styles() const override {
+    return {{.family = "Odd\x01"
+                       "Name\xc3",
+             .style = "Regular",
+             .font = 2,
+             .face = text::FontFace::regular,
+             .fixed = false}};
+  }
+};
+
+// Whether \a document holds only characters XML 1.0 allows, as valid UTF-8:
+// tab, line feed, carriage return, U+0020 to U+D7FF, U+E000 to U+FFFD and
+// U+10000 to U+10FFFF.
+bool has_only_xml_characters(std::string_view document) {
+  for (std::size_t i = 0; i < document.size();) {
+    const auto lead = static_cast<unsigned char>(document[i]);
+    std::size_t length = 1;
+    std::uint32_t code_point = lead;
+    if (lead >= 0xf0) {
+      length = 4;
+      code_point = lead & 0x07U;
+    } else if (lead >= 0xe0) {
+      length = 3;
+      code_point = lead & 0x0fU;
+    } else if (lead >= 0xc0) {
+      length = 2;
+      code_point = lead & 0x1fU;
+    } else if (lead >= 0x80) {
+      return false;
+    }
+    if (i + length > document.size()) {
+      return false;
+    }
+    for (std::size_t k = 1; k < length; k++) {
+      const auto next = static_cast<unsigned char>(document[i + k]);
+      if ((next & 0xc0U) != 0x80U) {
+        return false;
+      }
+      code_point = (code_point << 6U) | (next & 0x3fU);
+    }
+    const bool allowed = code_point == '\t' || code_point == '\n' ||
+                         code_point == '\r' ||
+                         (code_point >= 0x20 && code_point <= 0xd7ff) ||
+                         (code_point >= 0xe000 && code_point <= 0xfffd) ||
+                         (code_point >= 0x10000 && code_point <= 0x10ffff);
+    if (!allowed) {
+      return false;
+    }
+    i += length;
+  }
+  return true;
+}
+
+TEST(SvgExportTest, TextThatXmlCannotHoldStaysWellFormed) {
+  // What is tested: Glyph runs exported as text whose characters XML 1.0
+  // does not allow: "a", U+0001 and "b"; "A" after a lead byte without its
+  // continuation byte. Then a run with a tab, a line feed and a carriage
+  // return between letters, and a run in a font whose family name has a
+  // control character and ends in half a character.
+  // Success criteria: The first two runs are drawn as paths, not as text,
+  // and their document has only characters XML allows. The third run is
+  // text with the three characters as character references, which a
+  // parser does not turn into spaces or line feeds. In the family name
+  // U+FFFD stands for each offending byte.
+  // Why it matters: A control character or broken UTF-8 makes an SVG
+  // file that is not well-formed, and parsers refuse all of it.
+  //
+  // Given
+  const std::array<std::uint32_t, 3> three = {65, 66, 67};
+  const std::array<std::uint32_t, 3> three_clusters = {0, 1, 2};
+  const std::array<std::uint32_t, 2> two = {65, 66};
+  const std::array<std::uint32_t, 2> two_clusters = {0, 1};
+  const std::array<std::uint32_t, 5> five = {65, 66, 67, 68, 69};
+  const std::array<std::uint32_t, 5> five_clusters = {0, 1, 2, 3, 4};
+  const auto canvas_with = [](const auto& draw) {
+    Canvas canvas({0, 0, 100, 60});
+    draw(canvas);
+    return canvas.finish();
+  };
+  const DisplayListRef unprintable = canvas_with([&](Canvas& canvas) {
+    draw_run(canvas, 9, three,
+             "a\x01"
+             "b",
+             three_clusters, {0, 0, 0, 1});
+    draw_run(canvas, 9, two,
+             "\xc3"
+             "A",
+             two_clusters, {0, 0, 0, 1});
+  });
+  const DisplayListRef spaced = canvas_with([&](Canvas& canvas) {
+    draw_run(canvas, 9, five, "a\tb\n\r", five_clusters, {0, 0, 0, 1});
+  });
+  const DisplayListRef named = canvas_with([&](Canvas& canvas) {
+    draw_run(canvas, 2, two, "Ab", two_clusters, {0, 0, 0, 1});
+  });
+  const UnprintableFamilyText text;
+  const ExportOptions as_text{.text = ExportOptions::TextMode::text};
+
+  // When
+  const auto first =
+      export_svg(*unprintable, unprintable->bounds(), as_text, &text);
+  const auto second = export_svg(*spaced, spaced->bounds(), as_text, &text);
+  const auto third = export_svg(*named, named->bounds(), as_text, &text);
+
+  // Then
+  ASSERT_TRUE(first.has_value() && second.has_value() && third.has_value());
+  EXPECT_EQ(count_of(*first, "<text"), 0U) << *first;
+  EXPECT_EQ(count_of(*first, "<use "), 5U) << *first;
+  EXPECT_TRUE(has_only_xml_characters(*first));
+  EXPECT_NE(second->find(">a&#9;b&#10;&#13;</text>"), std::string::npos)
+      << *second;
+  EXPECT_NE(third->find("font-family=\"Odd\xef\xbf\xbd"
+                        "Name\xef\xbf\xbd\""),
+            std::string::npos)
+      << *third;
+  EXPECT_TRUE(has_only_xml_characters(*third));
+}
+
 TEST(SvgExportTest, ImagesWithoutPixelsAreLeftOutOrEmpty) {
   // What is tested: draw_image of a handle the registry does not know, of
   // a source rectangle outside the image, and of an image drawn 1:1

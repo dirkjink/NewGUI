@@ -26,7 +26,8 @@ struct LIBNGUI_EXPORT ExportOptions {
   enum class TextMode : std::uint8_t {
     paths,  ///< The outlines of the glyphs: looks the same everywhere.
     /// The text with its font: selectable and searchable; falls back to paths
-    /// where the glyphs do not map 1:1 to characters.
+    /// where the glyphs do not map 1:1 to characters, and for text that XML
+    /// cannot hold (a control character, bytes that are no UTF-8).
     text
   };
 

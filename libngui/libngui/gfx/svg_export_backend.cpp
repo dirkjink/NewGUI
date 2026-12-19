@@ -68,11 +68,84 @@ std::string hex_color(const Color& color) {
   return text;
 }
 
-// \a text for an attribute value or element content.
+// The length in bytes of the character at \a at of the UTF-8 \a text, if
+// XML 1.0 allows it (its production Char: tab, line feed, carriage return,
+// U+0020 to U+D7FF, U+E000 to U+FFFD and U+10000 to U+10FFFF); 0 for any
+// other control character, for U+FFFE and U+FFFF, and for bytes that are no
+// UTF-8 (a broken or overlong sequence, a surrogate).
+std::size_t xml_character_length(std::string_view text, std::size_t at) {
+  const auto byte = [&](std::size_t i) -> std::uint32_t {
+    return i < text.size() ? static_cast<unsigned char>(text[i]) : 0U;
+  };
+  const std::uint32_t lead = byte(at);
+  if (lead < 0x80U) {
+    const bool allowed =
+        lead >= 0x20U || lead == 0x09U || lead == 0x0aU || lead == 0x0dU;
+    return allowed ? 1 : 0;
+  }
+  std::size_t length = 0;
+  std::uint32_t code_point = 0;
+  std::uint32_t smallest = 0;
+  if ((lead & 0xe0U) == 0xc0U) {
+    length = 2;
+    code_point = lead & 0x1fU;
+    smallest = 0x80U;
+  } else if ((lead & 0xf0U) == 0xe0U) {
+    length = 3;
+    code_point = lead & 0x0fU;
+    smallest = 0x800U;
+  } else if ((lead & 0xf8U) == 0xf0U) {
+    length = 4;
+    code_point = lead & 0x07U;
+    smallest = 0x10000U;
+  } else {
+    return 0;
+  }
+  for (std::size_t i = 1; i < length; i++) {
+    const std::uint32_t next = byte(at + i);
+    if ((next & 0xc0U) != 0x80U) {
+      return 0;
+    }
+    code_point = (code_point << 6U) | (next & 0x3fU);
+  }
+  const bool allowed = code_point >= smallest && code_point <= 0x10ffffU &&
+                       (code_point < 0xd800U || code_point > 0xdfffU) &&
+                       code_point != 0xfffeU && code_point != 0xffffU;
+  return allowed ? length : 0;
+}
+
+// Whether \a text is UTF-8 of characters XML 1.0 allows only.
+bool is_xml_text(std::string_view text) {
+  for (std::size_t i = 0; i < text.size();) {
+    const std::size_t length = xml_character_length(text, i);
+    if (length == 0) {
+      return false;
+    }
+    i += length;
+  }
+  return true;
+}
+
+// \a text for an attribute value or element content, so that the document
+// stays well-formed whatever the bytes: the markup characters as entities;
+// tab, line feed and carriage return as character references, which a parser
+// does not turn into spaces or line feeds; U+FFFD for each byte that begins
+// no character XML allows (xml_character_length()).
 std::string escape_xml(std::string_view text) {
   std::string escaped;
-  for (const char c : text) {
-    switch (c) {
+  for (std::size_t i = 0; i < text.size();) {
+    const std::size_t length = xml_character_length(text, i);
+    if (length == 0) {
+      escaped += "\xef\xbf\xbd";
+      i++;
+      continue;
+    }
+    if (length > 1) {
+      escaped += text.substr(i, length);
+      i += length;
+      continue;
+    }
+    switch (text[i]) {
       case '&':
         escaped += "&amp;";
         break;
@@ -85,9 +158,19 @@ std::string escape_xml(std::string_view text) {
       case '"':
         escaped += "&quot;";
         break;
+      case '\t':
+        escaped += "&#9;";
+        break;
+      case '\n':
+        escaped += "&#10;";
+        break;
+      case '\r':
+        escaped += "&#13;";
+        break;
       default:
-        escaped += c;
+        escaped += text[i];
     }
+    i++;
   }
   return escaped;
 }
@@ -461,13 +544,17 @@ std::optional<std::string> Writer::glyph_id(FontId font, std::uint32_t glyph,
 }
 
 // A run as <text> with the family of its font and a position per character;
-// false if its glyphs do not map 1:1 to the characters of its text.
+// false if its glyphs do not map 1:1 to the characters of its text, or if
+// XML cannot hold its text (a control character, bytes that are no UTF-8):
+// with other characters in their place the text would not be what the glyphs
+// show, so such a run is drawn as paths.
 bool Writer::write_text_run(const Op& op) {
   const auto& record = op.as<GlyphRunRecord>();
   const std::string_view text = op.text();
   const std::span<const std::uint32_t> clusters = op.clusters();
   const std::span<const Point> positions = op.positions();
-  if (text.empty() || clusters.size() != positions.size()) {
+  if (text.empty() || clusters.size() != positions.size() ||
+      !is_xml_text(text)) {
     return false;
   }
   // one glyph per code point, in order
