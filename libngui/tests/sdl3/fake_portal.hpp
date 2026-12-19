@@ -29,7 +29,8 @@ class FakePortal {
  public:
   using Rgb = std::array<double, 3>;
 
-  FakePortal(std::uint32_t scheme, std::optional<Rgb> accent = std::nullopt)
+  explicit FakePortal(std::uint32_t scheme,
+                      std::optional<Rgb> accent = std::nullopt)
       : scheme_(scheme), accent_(accent) {
     DBusError error;
     dbus_error_init(&error);
