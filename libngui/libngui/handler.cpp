@@ -159,7 +159,7 @@ bool Handler::on_looper_thread() const {
 }
 
 MessageFilter* Handler::add_filter(std::unique_ptr<MessageFilter> filter) {
-  assert(on_looper_thread() && "BHandler::AddFilter() from another thread");
+  assert(on_looper_thread() && "Handler::add_filter() from another thread");
   if (filter == nullptr || !on_looper_thread()) {
     return nullptr;
   }
@@ -169,7 +169,7 @@ MessageFilter* Handler::add_filter(std::unique_ptr<MessageFilter> filter) {
 }
 
 std::unique_ptr<MessageFilter> Handler::remove_filter(MessageFilter* filter) {
-  assert(on_looper_thread() && "BHandler::RemoveFilter() from another thread");
+  assert(on_looper_thread() && "Handler::remove_filter() from another thread");
   if (!on_looper_thread()) {
     return nullptr;
   }
@@ -199,9 +199,9 @@ Handler* Handler::next_handler() const { return next_handler_; }
 
 void Handler::set_next_handler(Handler* handler) {
   assert(on_looper_thread() &&
-         "BHandler::SetNextHandler() from another thread");
+         "Handler::set_next_handler() from another thread");
   assert((handler == nullptr || handler->looper_ == looper_) &&
-         "BHandler::SetNextHandler() with a handler of another looper");
+         "Handler::set_next_handler() with a handler of another looper");
   if (!on_looper_thread() ||
       (handler != nullptr && handler->looper_ != looper_)) {
     return;

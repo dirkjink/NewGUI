@@ -509,7 +509,7 @@ TEST(LooperTest, AFilterOfNullptrIsAProgrammingError) {
   EXPECT_TRUE(looper.common_filter_list().empty());
 #else
   EXPECT_DEATH((void)looper.add_common_filter(nullptr),
-               "AddCommonFilter\\(nullptr\\)");
+               "add_common_filter\\(nullptr\\)");
 #endif
 }
 

@@ -313,8 +313,8 @@ void Looper::dispatch_nested(std::unique_ptr<Message> message,
 
 MessageFilter* Looper::add_common_filter(
     std::unique_ptr<MessageFilter> filter) {
-  assert(on_own_thread() && "BLooper::AddCommonFilter() from another thread");
-  assert(filter != nullptr && "BLooper::AddCommonFilter(nullptr)");
+  assert(on_own_thread() && "Looper::add_common_filter() from another thread");
+  assert(filter != nullptr && "Looper::add_common_filter(nullptr)");
   // NewGUI: from another thread or nullptr a programming error, ignored
   // (ADR-138)
   if (filter == nullptr || !on_own_thread()) {
@@ -328,7 +328,7 @@ MessageFilter* Looper::add_common_filter(
 std::unique_ptr<MessageFilter> Looper::remove_common_filter(
     MessageFilter* filter) {
   assert(on_own_thread() &&
-         "BLooper::RemoveCommonFilter() from another thread");
+         "Looper::remove_common_filter() from another thread");
   if (!on_own_thread()) {
     return nullptr;
   }
@@ -356,7 +356,7 @@ std::vector<MessageFilter*> Looper::common_filter_list() const {
 
 void Looper::quit() {
   assert(on_own_thread() &&
-         "BLooper::Quit() from another thread; send kQuitRequested");
+         "Looper::quit() from another thread; send msg_quit_requested");
   if (!on_own_thread()) {
     return;
   }
@@ -486,7 +486,7 @@ std::expected<void, Error> Looper::post_message(const Message& message,
                                                 Handler* handler,
                                                 const Messenger& reply_to) {
   assert(on_own_thread() &&
-         "BLooper::PostMessage() from another thread; use a BMessenger");
+         "Looper::post_message() from another thread; use a Messenger");
   if (!on_own_thread()) {
     return failure(ErrorCode::invalid_argument,
                    "post_message() from another thread; use a Messenger");
@@ -500,9 +500,9 @@ std::expected<void, Error> Looper::post_message(const Message& message,
 }
 
 void Looper::add_handler(Handler* handler) {
-  assert(on_own_thread() && "BLooper::AddHandler() from another thread");
+  assert(on_own_thread() && "Looper::add_handler() from another thread");
   assert((handler != nullptr && handler->looper_ == nullptr) &&
-         "BLooper::AddHandler() with a handler that is in a looper");
+         "Looper::add_handler() with a handler that is in a looper");
   if (handler == nullptr || handler->looper_ != nullptr || !on_own_thread()) {
     return;
   }
@@ -514,7 +514,7 @@ void Looper::add_handler(Handler* handler) {
 }
 
 std::expected<void, Error> Looper::remove_handler(Handler* handler) {
-  assert(on_own_thread() && "BLooper::RemoveHandler() from another thread");
+  assert(on_own_thread() && "Looper::remove_handler() from another thread");
   if (!on_own_thread() || handler == this || handler == nullptr) {
     return failure(ErrorCode::invalid_argument,
                    "nullptr, the looper itself or another thread");
@@ -559,9 +559,9 @@ Handler* Looper::preferred_handler() const { return preferred_; }
 
 void Looper::set_preferred_handler(Handler* handler) {
   assert(on_own_thread() &&
-         "BLooper::SetPreferredHandler() from another thread");
+         "Looper::set_preferred_handler() from another thread");
   assert((handler == nullptr || handler->looper_ == this) &&
-         "BLooper::SetPreferredHandler() with a handler of another looper");
+         "Looper::set_preferred_handler() with a handler of another looper");
   if (!on_own_thread() || (handler != nullptr && handler->looper_ != this)) {
     return;
   }
@@ -583,7 +583,7 @@ std::unique_ptr<Message> Looper::detach_current_message() {
 
 bool Looper::lock() {
   assert(on_own_thread() &&
-         "BLooper::Lock() from another thread; send a message");
+         "Looper::lock() from another thread; send a message");
   if (!on_own_thread()) {
     return false;
   }

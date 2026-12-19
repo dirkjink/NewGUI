@@ -55,8 +55,7 @@ std::expected<void, Error> Locker::lock_with_timeout(
 void Locker::unlock() {
   std::unique_lock guard(mutex_);
   const bool owned = owner_ == std::this_thread::get_id() && count_ > 0;
-  assert(owned &&
-         "BLocker::Unlock() from a thread that does not hold the lock");
+  assert(owned && "Locker::unlock() from a thread that does not hold the lock");
   if (!owned) {
     return;
   }
