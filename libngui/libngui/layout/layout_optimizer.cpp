@@ -11,7 +11,9 @@
  * helpers. add_constraints_from() copies the constraints of the other
  * optimizer: Haiku counted its own (none, when it is called on a fresh
  * clone) and so copied nothing. add_constraint() returns nothing: Haiku's
- * could fail to allocate, here that throws.
+ * could fail to allocate, here that throws. The active-set loop gives up
+ * after a number of iterations that grows with the constraints; Haiku's ran
+ * until it found the optimum.
  */
 
 #include <libngui/layout/private/layout_optimizer.hpp>
@@ -449,6 +451,11 @@ bool qr_decomposition(double** a, int m, int n, double* d, double** q) {
   return true;
 }
 
+// The active-set loop gives up after this many iterations per constraint
+// and variable, and not before this many in all.
+constexpr std::int64_t solver_iterations_per_constraint = 8;
+constexpr std::int64_t min_solver_iterations = 64;
+
 }  // namespace
 
 struct LayoutOptimizer::Constraint {
@@ -587,7 +594,19 @@ bool LayoutOptimizer::solve_active_set(const double* desired, double* values) {
   // solution. We compute a vector p that brings our x closer to the optimum.
   // We do that by computing the QP resulting from our active constraint set,
   // W^k. Afterward each iteration we adjust the active set.
-  while (true) {
+  // NewGUI: the iterations are limited. Each one adds a constraint to the
+  // active set, drops one or takes the last step, so a solve that converges
+  // needs a few per constraint (the tests and the fuzz corpus stay below
+  // one per constraint). Without a limit the loop ends only at the optimum
+  // or at a system it cannot solve: values that never compare equal (NaN),
+  // or a constraint that the fuzzy comparisons drop and add in turn, would
+  // keep it running, and the window thread with it. Giving up is a failed
+  // solve, for which the caller has the weighted distribution.
+  const std::int64_t max_iterations = std::max<std::int64_t>(
+      min_solver_iterations,
+      solver_iterations_per_constraint *
+          ((std::int64_t)constraint_count + variable_count_));
+  for (std::int64_t iteration = 0; iteration < max_iterations; iteration++) {
     // solve the QP:
     //   min_p 1/2p^TGp + g_k^Tp
     //   s.t. a_i^Tp = 0
@@ -642,6 +661,9 @@ bool LayoutOptimizer::solve_active_set(const double* desired, double* values) {
       step_towards_optimum(active_constraints, p.data(), x.data());
     }
   }
+
+  // no optimum within the limit
+  return false;
 }
 
 // Writes one row per active constraint into the active matrix: 1 for its

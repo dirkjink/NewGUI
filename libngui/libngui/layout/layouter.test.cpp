@@ -9,13 +9,16 @@
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/layout/private/collapsing_layouter.hpp>
 #include <libngui/layout/private/complex_layouter.hpp>
+#include <libngui/layout/private/layout_optimizer.hpp>
 #include <libngui/layout/private/one_element_layouter.hpp>
 #include <libngui/layout/private/simple_layouter.hpp>
 
 #include <gtest/gtest.h>
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <ostream>
 #include <vector>
@@ -353,6 +356,38 @@ TEST(LayouterTest, ComplexLayouterKeepsHugeMinimumsAndSpacingsIn32Bits) {
             (std::vector<Placed>{{0, 10},
                                  {layout::size_unlimited, 10},
                                  {2 * layout::size_unlimited, 10}}));
+}
+
+TEST(LayoutOptimizerTest, ASolveThatDoesNotConvergeGivesUp) {
+  // What is tested: An optimizer of two variables that are at least 10
+  // each, asked to share 100 as close as possible to a distribution that
+  // is not a number; then asked for 30 and 70.
+  // Success criteria: The first solve returns false; the second one finds
+  // 30 and 70.
+  // Why it matters: The solver's loop ended only at the optimum or at a
+  // system it could not solve. Values that never compare equal met
+  // neither, so it ran forever, and the window thread that was laying out
+  // with it.
+  //
+  // Given
+  layout::details::LayoutOptimizer optimizer(2);
+  optimizer.add_constraint(-1, 0, 10, false);
+  optimizer.add_constraint(0, 1, 10, false);
+  const double nan = std::numeric_limits<double>::quiet_NaN();
+  const std::array<double, 2> undefined = {nan, nan};
+  const std::array<double, 2> desired = {30, 70};
+  std::array<double, 2> stuck = {50, 50};
+  std::array<double, 2> solved = {50, 50};
+
+  // When
+  const bool gave_up = !optimizer.solve(undefined.data(), 100, stuck.data());
+  const bool found = optimizer.solve(desired.data(), 100, solved.data());
+
+  // Then
+  EXPECT_TRUE(gave_up);
+  EXPECT_TRUE(found);
+  EXPECT_NEAR(solved[0], 30, 1e-6);
+  EXPECT_NEAR(solved[1], 70, 1e-6);
 }
 
 TEST(LayouterTest, CollapsingLayouterDropsEmptyElements) {
