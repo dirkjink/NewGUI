@@ -590,8 +590,15 @@ bool View::reply_to_property(Message* message) {
     return false;
   }
   Message reply(msg_reply);
+  // NewGUI: setting "Frame" calls the frame hooks, which may take the
+  // window's current message (Looper::detach_current_message()) and destroy
+  // it, or the view: the reply is then up to whoever took the message.
+  const details::DispatchedMessage dispatched(window(), message);
   const std::expected<void, Error> result =
       property_result(message, match, reply);
+  if (dispatched.taken()) {
+    return true;
+  }
   details::send_scripting_reply(*message, std::move(reply), result);
   return true;
 }

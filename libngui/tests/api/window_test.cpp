@@ -1439,6 +1439,152 @@ TEST(WindowTest, AScriptedFrameKeepsItsValueForOneThatIsNoNumber) {
             (gfx::Rect{10, 30, 110, 90}));
 }
 
+// A view that takes the window's current message in key_down() and when it
+// hears msg_colors_updated, and destroys it at once.
+class TakesTheMessage : public View {
+ public:
+  TakesTheMessage(std::string_view name, std::shared_ptr<LooperRecord> record)
+      : View(gfx::Rect{0, 0, 10, 10}, name), record_(std::move(record)) {}
+
+  void key_down(std::string_view bytes) override {
+    record_->add(name() + " key " + std::string(bytes));
+    (void)window()->detach_current_message();
+  }
+
+  void message_received(Message* message) override {
+    if (message->what != msg_colors_updated) {
+      View::message_received(message);
+      return;
+    }
+    record_->add(name() + " colors");
+    (void)window()->detach_current_message();
+  }
+
+ private:
+  std::shared_ptr<LooperRecord> record_;
+};
+
+// A view that notes when it hears msg_colors_updated.
+class NotesColors : public View {
+ public:
+  NotesColors(std::string_view name, std::shared_ptr<LooperRecord> record)
+      : View(gfx::Rect{20, 0, 30, 10}, name), record_(std::move(record)) {}
+
+  void message_received(Message* message) override {
+    if (message->what == msg_colors_updated) {
+      record_->add(name() + " colors");
+    }
+    View::message_received(message);
+  }
+
+ private:
+  std::shared_ptr<LooperRecord> record_;
+};
+
+// A window whose frame_resized() takes the current message and destroys it
+// at once.
+class TakesWhenResized : public TestWindow {
+ public:
+  using TestWindow::TestWindow;
+
+  void frame_resized(float /*width*/, float /*height*/) override {
+    (void)detach_current_message();
+  }
+};
+
+TEST(WindowTest, AKeyHookMayTakeTheCurrentMessage) {
+  // What is tested: A running window with the focus view "taker", whose
+  // key_down() takes the window's current message
+  // (detach_current_message()) and destroys it, and the view "listener",
+  // which hears the keys besides the focus (set_event_mask()); a key "x" is
+  // sent.
+  // Success criteria: The message is not read after it was destroyed (the
+  // address sanitizer tells); the listener hears the key "x" after the
+  // focus view.
+  // Why it matters: Any hook may take the current message, which is the
+  // caller's then. The window went on reading the message, and the typed
+  // text inside it, for the views that hear the key after the focus view.
+  //
+  // Given
+  auto record = std::make_shared<LooperRecord>();
+  auto owned = std::make_unique<TestWindow>(gfx::Rect{0, 0, 200, 100});
+  View* taker =
+      owned->add_child(std::make_unique<TakesTheMessage>("taker", record));
+  View* listener = owned->add_child(std::make_unique<EventView>(
+      gfx::Rect{20, 0, 30, 10}, "listener", record));
+  listener->set_event_mask(EventMask::keyboard);
+  taker->make_focus();
+  const Messenger window = *Looper::run(std::move(owned));
+
+  // When
+  Message key(msg_key_down);
+  (void)key.add_string("bytes", "x");
+  ASSERT_TRUE(window.send_message(key).has_value());
+  (void)ask(window);
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
+  ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
+
+  // Then
+  EXPECT_EQ(record->all_received(),
+            (std::vector<std::string>{"listener attached", "taker key x",
+                                      "listener key x"}));
+}
+
+TEST(WindowTest, AViewMayTakeAMessageThatEveryViewHears) {
+  // What is tested: A running window with the views "taker" and "after";
+  // msg_colors_updated is sent, which every view hears, and "taker" takes
+  // the window's current message as it hears it and destroys it.
+  // Success criteria: The message is not read after it was destroyed (the
+  // address sanitizer tells); "after" hears the message too.
+  // Why it matters: The window handed the same message to one view after
+  // the other and then to its own message_received(); a view that took it
+  // left the rest with a destroyed message.
+  //
+  // Given
+  auto record = std::make_shared<LooperRecord>();
+  auto owned = std::make_unique<TestWindow>(gfx::Rect{0, 0, 200, 100});
+  owned->add_child(std::make_unique<TakesTheMessage>("taker", record));
+  owned->add_child(std::make_unique<NotesColors>("after", record));
+  const Messenger window = *Looper::run(std::move(owned));
+
+  // When
+  ASSERT_TRUE(window.send_message(msg_colors_updated).has_value());
+  (void)ask(window);
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
+  ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
+
+  // Then
+  EXPECT_EQ(record->all_received(),
+            (std::vector<std::string>{"taker colors", "after colors"}));
+}
+
+TEST(WindowTest, AHookMayTakeTheMessageOfAScriptingRequest) {
+  // What is tested: A running window of 200 × 100 whose frame_resized()
+  // takes the current message and destroys it; the scripting request to
+  // set its "Frame" to 300 × 150 is sent.
+  // Success criteria: The message is not read after it was destroyed (the
+  // address sanitizer tells); the window has the new size.
+  // Why it matters: The window answered a scripting request through the
+  // request's message after the setter ran, whose hooks may take that
+  // message; the answer is then the business of whoever took it.
+  //
+  // Given
+  auto owned = std::make_unique<TakesWhenResized>(gfx::Rect{0, 0, 200, 100});
+  const Messenger window = *Looper::run(std::move(owned));
+  Message set_frame(msg_set_property);
+  (void)set_frame.add_specifier("Frame");
+  (void)set_frame.add_rect("data", {0, 0, 300, 150});
+
+  // When
+  ASSERT_TRUE(window.send_message(set_frame).has_value());
+  const Message state = ask(window);
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
+  ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
+
+  // Then
+  EXPECT_EQ(state.get_rect("bounds", {}), (gfx::Rect{0, 0, 300, 150}));
+}
+
 // A view that, when it loses the focus, takes the view named "next" out of
 // the window and keeps it.
 class RemovesNextFocus : public View {

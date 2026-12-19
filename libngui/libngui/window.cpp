@@ -1989,24 +1989,44 @@ void Window::on_window_resized(const Message& message) {
 }
 
 // msg_colors_updated (Haiku's B_COLORS_UPDATED), the application's colors
-// changed: the views hear it and draw anew, the frame NewGUI draws too.
-void Window::on_colors_updated(Message* message) {
+// changed: the views hear it and draw anew, the frame NewGUI draws too. Then
+// it goes on to \a handler, unless a view took the message.
+void Window::on_colors_updated(Message* message, Handler* handler) {
   take_look();
+  const bool still_dispatched = tell_views(message);
+  if (decorator_ != nullptr) {
+    frame_changed();
+  }
+  if (still_dispatched) {
+    Looper::dispatch_message(message, handler);
+  }
+}
+
+// Lets the views of the window and of its popups hear \a message; false if
+// one of them took it (Looper::detach_current_message()), so that the caller
+// does not use it any more.
+bool Window::tell_views(Message* message) {
+  // The message is the taker's then, who may destroy it at once: the views
+  // after it hear a copy. Such a message comes seldom (the colors or the
+  // look changed), so the copy does not count.
+  const details::DispatchedMessage dispatched(this, message);
+  Message copy = *message;
   // a view may take views out of the window as it hears it
-  const auto tell = [message](View* view) { view->message_received(message); };
+  const auto tell = [&dispatched, &copy, message](View* view) {
+    view->message_received(dispatched.taken() ? &copy : message);
+  };
   visit_views_that_stay(views_below(root_.get()), tell);
   // by index: the views may open or close popups
   // NOLINTNEXTLINE(modernize-loop-convert): a view may open a popup
   for (std::size_t i = 0; i < popups_.size(); i++) {
     visit_views_that_stay(views_below(popups_[i]->root.get()), tell);
   }
-  if (decorator_ != nullptr) {
-    frame_changed();
-  }
+  return !dispatched.taken();
 }
 
 // msg_look_changed: the window and its views take the application's look.
-void Window::on_look_changed(Message* message) {
+// Then it goes on to \a handler, unless a view took the message.
+void Window::on_look_changed(Message* message, Handler* handler) {
   // a window with a look of its own keeps it (18.5)
   if (own_look_ == nullptr) {
     look_changed();
@@ -2016,14 +2036,9 @@ void Window::on_look_changed(Message* message) {
     root_->invalidate_layout(true);
     for_each_view(root_.get(), [](View* view) { view->invalidate(); });
   }
-  // the views hear it: a text view takes the new role fonts; one may take
-  // views out of the window as it hears it
-  const auto tell = [message](View* view) { view->message_received(message); };
-  visit_views_that_stay(views_below(root_.get()), tell);
-  // by index: the views may open or close popups
-  // NOLINTNEXTLINE(modernize-loop-convert): a view may open a popup
-  for (std::size_t i = 0; i < popups_.size(); i++) {
-    visit_views_that_stay(views_below(popups_[i]->root.get()), tell);
+  // the views hear it: a text view takes the new role fonts
+  if (tell_views(message)) {
+    Looper::dispatch_message(message, handler);
   }
 }
 
@@ -2190,8 +2205,8 @@ void Window::dispatch_message(Message* message, Handler* handler) {
     case msg_colors_updated:
       // the views first, then the window's message_received(), as Haiku's
       // BWindow does
-      on_colors_updated(message);
-      break;
+      on_colors_updated(message, handler);
+      return;
     case msg_blending_changed:
       // the application blends otherwise (specification 24.1): every
       // surface anew, all of it drawn
@@ -2204,8 +2219,8 @@ void Window::dispatch_message(Message* message, Handler* handler) {
       return;
     case msg_look_changed:
       // the views first, then the window's message_received()
-      on_look_changed(message);
-      break;
+      on_look_changed(message, handler);
+      return;
     case msg_command_key_changed:
       // the menus show the key's symbol: measured and drawn anew, open
       // ones too
@@ -3119,6 +3134,10 @@ void Window::drag_track(Message* track) {
   const gfx::Point screen = track->get_point(drag_track_where, {0, 0});
   const gfx::Point where{screen.x - frame_.x0, screen.y - frame_.y0};
   const std::int32_t phase = track->get_int32(drag_track_phase, drag_over);
+  // read before the views' hooks below, which may take \a track
+  // (detach_current_message()) and destroy it
+  const gfx::Point drop_offset = track->get_point(drag_track_offset, {0, 0});
+  const std::int64_t number = track->get_int64(drag_track_number, 0);
   Message drag;
   if (auto found = track->find_message(drag_track_message); found.has_value()) {
     drag = std::move(*found);
@@ -3145,12 +3164,11 @@ void Window::drag_track(Message* track) {
   // Haiku's drop: to the view under the mouse, its parents and the window
   // if it does not handle it; replies to the drag's replyTo.
   drag.drop_point_ = screen;
-  drag.drop_offset_ = track->get_point(drag_track_offset, {0, 0});
+  drag.drop_offset_ = drop_offset;
   Messenger reply_to;
   {
     const std::scoped_lock lock(drag_replies_lock());
-    const auto found =
-        drag_replies().find(track->get_int64(drag_track_number, 0));
+    const auto found = drag_replies().find(number);
     if (found != drag_replies().end()) {
       reply_to = found->second;
       drag_replies().erase(found);
@@ -3202,8 +3220,9 @@ void Window::view_cursor_changed(const View* view) {
 }
 
 // While menus are open, their tracking gets every mouse event.
-void Window::mouse_to_menus(const Message& message, gfx::Point screen,
-                            bool exited) {
+void Window::mouse_to_menus(std::uint32_t what,
+                            std::optional<std::uint32_t> pressed,
+                            gfx::Point screen, bool exited) {
   // but a leave: it says where the mouse is not. The window system
   // sends it as the mouse goes on from a surface (a menu's popup to its
   // submenu's, to the window), and the next surface tells where the
@@ -3215,14 +3234,13 @@ void Window::mouse_to_menus(const Message& message, gfx::Point screen,
     return;
   }
   // the application's cursor over menus (their views have none)
-  if (message.what == msg_mouse_moved) {
+  if (what == msg_mouse_moved) {
     update_cursor(nullptr);
   }
-  const auto buttons = static_cast<std::uint32_t>(message.get_int32(
-      "buttons",
-      message.what == msg_mouse_up ? 0 : static_cast<std::int32_t>(buttons_)));
+  const std::uint32_t buttons =
+      pressed.value_or(what == msg_mouse_up ? 0 : buttons_);
   buttons_ = buttons;
-  menu_tracking_->track_mouse(message.what, screen, buttons);
+  menu_tracking_->track_mouse(what, screen, buttons);
 }
 
 // Whether \a root is the root of the window's or a popup's surface.
@@ -3236,9 +3254,9 @@ bool Window::is_surface_root(const View* root) const {
 
 // The press to the view that captures the mouse or else the one under it,
 // and to the listeners.
-void Window::mouse_down_to_views(const Message& message, View* under,
+void Window::mouse_down_to_views(std::uint32_t buttons, View* under,
                                  gfx::Point screen) {
-  buttons_ = static_cast<std::uint32_t>(message.get_int32("buttons", 1));
+  buttons_ = buttons;
   View* target = capture_ != nullptr ? capture_ : under;
   if (target != nullptr) {
     target->mouse_down(target->convert_from_screen(screen));
@@ -3251,9 +3269,9 @@ void Window::mouse_down_to_views(const Message& message, View* under,
 
 // The release to the view that captures the mouse or else the one under
 // it, and to the listeners; the capture ends with the last button.
-void Window::mouse_up_to_views(const Message& message, View* under,
+void Window::mouse_up_to_views(std::uint32_t buttons, View* under,
                                gfx::Point screen) {
-  buttons_ = static_cast<std::uint32_t>(message.get_int32("buttons", 0));
+  buttons_ = buttons;
   View* target = capture_ != nullptr ? capture_ : under;
   if (buttons_ == 0) {
     capture_ = nullptr;
@@ -3317,26 +3335,45 @@ void Window::mouse_moved_over(View* under, gfx::Point screen) {
   }
 }
 
+namespace {
+
+// The mouse buttons \a message names as held down; none if it names none.
+std::optional<std::uint32_t> buttons_of(const Message& message) {
+  const std::expected<std::int32_t, Error> buttons =
+      message.find_int32("buttons");
+  if (!buttons.has_value()) {
+    return std::nullopt;
+  }
+  return static_cast<std::uint32_t>(*buttons);
+}
+
+}  // namespace
+
 void Window::mouse_event(Message* message, View* root) {
+  // NewGUI: what the event needs is read here, before the first hook. A
+  // hook may take the current message (detach_current_message()), which is
+  // its own then, and destroy it: \a message is not read further down.
+  const std::uint32_t what = message->what;
+  const bool has_where = message->has_point("where");
+  const gfx::Point where = message->get_point("where", {-1, -1});
+  const bool exited = message->get_bool("be:exited", false);
+  const std::optional<std::uint32_t> buttons = buttons_of(*message);
   // NewGUI: the position on the screen, so that a view of another surface
   // (the window, a popup) gets it in its own coordinates.
-  const gfx::Point where = message->get_point("where", {-1, -1});
   const gfx::Point origin = surface_origin(root);
   const gfx::Point screen = {where.x + origin.x, where.y + origin.y};
-  const bool exited = message->get_bool("be:exited", false);
-  if (message->what == msg_mouse_moved && message->has_point("where") &&
-      root == root_.get()) {
+  if (what == msg_mouse_moved && has_where && root == root_.get()) {
     track_rect(screen);
   }
-  if (message->has_point("where")) {
+  if (has_where) {
     last_mouse_ = screen;
   }
-  if (message->what == msg_mouse_moved) {
+  if (what == msg_mouse_moved) {
     details::CursorState::get_default().mouse_moved();
   }
 
   if (menu_tracking_ != nullptr) {
-    mouse_to_menus(*message, screen, exited);
+    mouse_to_menus(what, buttons, screen, exited);
     return;
   }
 
@@ -3345,12 +3382,12 @@ void Window::mouse_event(Message* message, View* root) {
 
   // While something is dragged (drag_message()), the drag gets the moves;
   // the release drops it, then goes on to the views as usual.
-  if (drag_ != nullptr && message->has_point("where")) {
-    if (message->what == msg_mouse_moved) {
+  if (drag_ != nullptr && has_where) {
+    if (what == msg_mouse_moved) {
       drag_to(screen, false);
       return;
     }
-    if (message->what == msg_mouse_up) {
+    if (what == msg_mouse_up) {
       drag_to(screen, true);
       // NewGUI: the release may have come to the drag image, whose
       // popup closed with the drag (defect analysis of 2026-11-30,
@@ -3367,19 +3404,19 @@ void Window::mouse_event(Message* message, View* root) {
   // The hooks may remove views (NewGUI): then the view under the mouse is
   // looked up anew, in a root that is still there.
   const std::uint64_t detached = views_detached_;
-  if (message->what == msg_mouse_moved) {
+  if (what == msg_mouse_moved) {
     mouse_moved_for_tool_tip(screen);
     // the cursor of the view under the mouse, also while another one
     // gets the events (Haiku's Window::MouseMoved())
     update_cursor(under);
   }
 
-  switch (message->what) {
+  switch (what) {
     case msg_mouse_down:
-      mouse_down_to_views(*message, under, screen);
+      mouse_down_to_views(buttons.value_or(1), under, screen);
       break;
     case msg_mouse_up:
-      mouse_up_to_views(*message, under, screen);
+      mouse_up_to_views(buttons.value_or(0), under, screen);
       break;
     case msg_mouse_moved:
       check_tool_tip_owner(under);
@@ -3425,30 +3462,35 @@ bool Window::focus_context_menu() {
 }
 
 void Window::key_event(Message* message) {
-  const std::string_view bytes = message->get_string("bytes", "");
+  // NewGUI: what the key needs is read here, before the first hook, and the
+  // typed text is copied. A hook may take the current message
+  // (detach_current_message()), which is its own then, and destroy it:
+  // \a message is not read further down, also not for the views that hear
+  // the key after the focus view.
+  const std::uint32_t what = message->what;
+  const std::string bytes(message->get_string("bytes", ""));
+  const auto modifiers = ModifierFlags::from_raw(
+      static_cast<std::uint32_t>(message->get_int32("modifiers", 0)));
+  const std::int32_t key_code = message->get_int32("key", 0);
   // A key hides a tooltip that is not sticky (Haiku's ToolTipView::KeyDown()).
-  if (message->what == msg_key_down && tool_tip_ != nullptr) {
+  if (what == msg_key_down && tool_tip_ != nullptr) {
     tool_tip_->key_down();
   }
   // While menus are open, their tracking gets the keys first.
-  if (menu_tracking_ != nullptr &&
-      menu_tracking_->track_key(message->what, bytes)) {
+  if (menu_tracking_ != nullptr && menu_tracking_->track_key(what, bytes)) {
     return;
   }
   // Then the window's own keys (Haiku's _HandleKeyDown()).
-  if (message->what == msg_key_down && handle_key_down(message)) {
+  if (what == msg_key_down && handle_key_down(bytes, modifiers)) {
     return;
   }
-  const auto modifiers = ModifierFlags::from_raw(
-      static_cast<std::uint32_t>(message->get_int32("modifiers", 0)));
   // NewGUI: the Menu key, or Shift+F10, opens the context menu of the
   // focus view or of a parent (Windows and the Linux desktops do so)
-  const std::int32_t key_code = message->get_int32("key", 0);
-  if (message->what == msg_key_down && focus_ != nullptr &&
+  if (what == msg_key_down && focus_ != nullptr &&
       opens_context_menu(key_code, modifiers) && focus_context_menu()) {
     return;
   }
-  if (message->what == msg_key_down && bytes == "\t" &&
+  if (what == msg_key_down && bytes == "\t" &&
       modifiers.has(Modifier::option)) {
     // Option+Tab navigates even out of views that use Tab themselves.
     keyboard_navigation();
@@ -3461,33 +3503,33 @@ void Window::key_event(Message* message) {
       bytes[0] == keys::enter &&
       !modifiers.has_any(Modifier::shift | Modifier::command |
                          Modifier::control | Modifier::option)) {
-    if (message->what == msg_key_down) {
+    if (what == msg_key_down) {
       default_button_->key_down(bytes);
     } else {
       default_button_->key_up(bytes);
     }
     return;
   }
-  key_to_views(*message, bytes);
+  key_to_views(what, bytes);
 }
 
 // The key to the focus view, then to the views that hear keys besides it;
 // without a focus the window navigates, as Haiku's MessageReceived().
-void Window::key_to_views(const Message& message, std::string_view bytes) {
+void Window::key_to_views(std::uint32_t what, std::string_view bytes) {
   // set_mouse_event_mask(Keyboard) while the buttons are down, and
   // set_event_mask(Keyboard): they hear the key besides the focus
-  const auto to_listener = [&](View& view) {
-    if (message.what == msg_key_down) {
+  const auto to_listener = [what, bytes](View& view) {
+    if (what == msg_key_down) {
       view.key_down(bytes);
     } else {
       view.key_up(bytes);
     }
   };
   if (focus_ == nullptr) {
-    if (message.what == msg_key_down) {
+    if (what == msg_key_down) {
       keyboard_navigation();
     }
-  } else if (message.what == msg_key_down) {
+  } else if (what == msg_key_down) {
     focus_->key_down(bytes);
   } else {
     focus_->key_up(bytes);
@@ -3815,6 +3857,7 @@ View* Window::view_with_token(std::int32_t token) const {
 
 // accessible_action: an action of assistive technology for a view.
 void Window::accessible_action(Message* message) {
+  const details::DispatchedMessage dispatched(this, message);
   const std::int64_t node = message->get_int64("node", 0);
   const auto action = static_cast<accessibility::AccessibleAction>(
       message->get_int32("action", 0));
@@ -3840,7 +3883,8 @@ void Window::accessible_action(Message* message) {
   // what changed reaches assistive technology at the next update, also
   // when nothing is drawn anew (a selection without the focus)
   schedule_update();
-  if (message->is_source_waiting()) {
+  // a message that the action's hook took is answered by whoever has it
+  if (!dispatched.taken() && message->is_source_waiting()) {
     details::send_scripting_reply(*message, Message(msg_reply), result);
   }
 }
@@ -5338,18 +5382,15 @@ bool Window::handle_shortcut(std::uint32_t key, ModifierFlags modifiers) {
   return shortcut != nullptr;
 }
 
-bool Window::handle_key_down(Message* event) {
+bool Window::handle_key_down(std::string_view bytes, ModifierFlags modifiers) {
   // Ported from Haiku: src/kits/interface/Window.cpp (commit b1d497bb69),
   // the menu bar key, Command+Q and the shortcuts.
-  const std::string_view bytes = event->get_string("bytes", "");
   if (bytes.empty()) {
     return false;
   }
 
   const std::uint32_t key =
       Shortcut::prepare_key(static_cast<unsigned char>(bytes[0]));
-  const auto modifiers = ModifierFlags::from_raw(
-      static_cast<std::uint32_t>(event->get_int32("modifiers", 0)));
 
   // handle MenuBar key
   if (key == static_cast<std::uint32_t>(keys::escape) &&
@@ -5516,6 +5557,11 @@ void Window::message_received(Message* message) {
   const bool set = message->what == msg_set_property;
   Message reply(msg_reply);
   std::expected<void, Error> result;
+  // NewGUI: the setters call hooks (frame_moved(), frame_resized(),
+  // window_activated()), which may take the current message
+  // (detach_current_message()) and destroy it: the reply is then up to
+  // whoever took it.
+  const details::DispatchedMessage dispatched(this, message);
   switch (PropertyInfo(window_properties)
               .find_match(*message, specifier->index, specifier->form,
                           specifier->property)) {
@@ -5534,6 +5580,9 @@ void Window::message_received(Message* message) {
     default:
       Looper::message_received(message);
       return;
+  }
+  if (dispatched.taken()) {
+    return;
   }
   details::send_scripting_reply(*message, std::move(reply), result);
 }

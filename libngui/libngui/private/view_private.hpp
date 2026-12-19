@@ -8,6 +8,7 @@
 // Messages between a view and its window that applications do not see, and
 // what the two use to go on after a hook of a view.
 
+#include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/view.hpp>
 
@@ -49,6 +50,31 @@ class ViewWatch {
   const View* view_;
   ViewWatch* previous_;
   State state_ = State::there;
+};
+
+// Tells whether a hook took the message that a looper dispatches
+// (Looper::detach_current_message()). The message belongs to the hook's
+// author then, who may destroy it at once or hand it to another thread: the
+// dispatch must not read it any more, and a reply is its new owner's to
+// send. A message that is not the looper's current one (a call of
+// dispatch_message() or message_received() from outside the loop) cannot be
+// taken.
+class DispatchedMessage {
+ public:
+  DispatchedMessage(const Looper* looper, const Message* message)
+      : looper_(looper),
+        message_(message),
+        current_(looper != nullptr && looper->current_message() == message) {}
+
+  // Whether a hook took the message since.
+  [[nodiscard]] bool taken() const {
+    return current_ && looper_->current_message() != message_;
+  }
+
+ private:
+  const Looper* looper_;
+  const Message* message_;
+  bool current_;
 };
 
 // View::delayed_invalidate(): the view is invalidated when it arrives; the

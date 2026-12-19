@@ -240,6 +240,14 @@ struct SizeLimits {
 /// navigable_jump, Shift goes backwards. The close button asks
 /// quit_requested().
 ///
+/// A hook that the window calls while it dispatches a message (a view's
+/// key_down(), mouse_down() or message_received(), a frame hook) may take
+/// that message with detach_current_message() and destroy it or pass it on.
+/// The window does not read the message afterwards: the views that hear a key
+/// after the focus view get the text typed, a message for every view
+/// (msg_colors_updated, msg_look_changed) reaches the views after the taker as
+/// a copy, and the reply to a scripting request is then up to the taker.
+///
 /// The application knows its windows: Application::quit_requested() asks them,
 /// and windows left when the application ends are quit.
 class LIBNGUI_EXPORT Window : public Looper {
@@ -960,7 +968,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   void frame_changed();
   gfx::DisplayListRef with_frame(const gfx::DisplayListRef& content,
                                  const DrawEnvironment& environment);
-  bool handle_key_down(Message* event);
+  bool handle_key_down(std::string_view bytes, ModifierFlags modifiers);
   bool handle_shortcut(std::uint32_t key, ModifierFlags modifiers);
   void post_shortcut_message(const Shortcut& shortcut);
   void add_item_shortcut(std::uint32_t* key, ModifierFlags* modifiers,
@@ -973,17 +981,17 @@ class LIBNGUI_EXPORT Window : public Looper {
   void set_mouse_capture(View* view);
   void update();
   void mouse_event(Message* message, View* root);
-  void mouse_to_menus(const Message& message, gfx::Point screen, bool exited);
+  void mouse_to_menus(std::uint32_t what, std::optional<std::uint32_t> pressed,
+                      gfx::Point screen, bool exited);
   bool is_surface_root(const View* root) const;
-  void mouse_down_to_views(const Message& message, View* under,
+  void mouse_down_to_views(std::uint32_t buttons, View* under,
                            gfx::Point screen);
-  void mouse_up_to_views(const Message& message, View* under,
-                         gfx::Point screen);
+  void mouse_up_to_views(std::uint32_t buttons, View* under, gfx::Point screen);
   bool mouse_moved_to_capture(View* under, gfx::Point screen, bool exited);
   void mouse_moved_over(View* under, gfx::Point screen);
   void key_event(Message* message);
   bool focus_context_menu();
-  void key_to_views(const Message& message, std::string_view bytes);
+  void key_to_views(std::uint32_t what, std::string_view bytes);
   bool is_own_input(const Message& message, const Handler* handler) const;
   void on_delayed_invalidate(Handler* handler);
   bool blocked_input(const Message& message, const Handler* handler);
@@ -993,8 +1001,9 @@ class LIBNGUI_EXPORT Window : public Looper {
   void on_input_method(Message* message);
   void on_mouse_wheel(Message* message);
   void on_window_resized(const Message& message);
-  void on_colors_updated(Message* message);
-  void on_look_changed(Message* message);
+  void on_colors_updated(Message* message, Handler* handler);
+  void on_look_changed(Message* message, Handler* handler);
+  bool tell_views(Message* message);
   void on_system_menu_invoked(const Message& message);
   void on_window_activated(const Message& message);
   [[nodiscard]] std::expected<void, Error> script_active(const Message& message,
