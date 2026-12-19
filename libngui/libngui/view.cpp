@@ -993,15 +993,17 @@ void View::set_font(const text::Font& font, text::FontModeFlags mode) {
     return;
   }
   font_ = std::move(changed);
+  invalidate();
   // the text's size changes the view's (Haiku relayouts on the next
   // frame too); a view whose sizes were never asked for through the
-  // layout drops what it measured all the same
+  // layout drops what it measured all the same. NewGUI: the last step,
+  // since layout_invalidated() is a hook that may take the view out of its
+  // parent and destroy it; nothing here touches the view afterwards.
   if (min_max_valid_) {
     invalidate_layout();
   } else {
     layout_invalidated(false);
   }
-  invalidate();
 }
 
 const text::Font* View::own_font() const {

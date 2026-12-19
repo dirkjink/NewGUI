@@ -883,6 +883,65 @@ TEST(ViewTest, ALayoutInvalidatedHookMayChangeTheSiblingsThatFollow) {
   EXPECT_EQ(parent.count_children(), 11);
 }
 
+// A view that ends when its layout is invalidated: it removes itself from
+// its parent and is destroyed.
+class EndsItselfWhenInvalidated : public View {
+ public:
+  explicit EndsItselfWhenInvalidated(bool* ended)
+      : View(gfx::Rect{0, 0, 10, 10}, "ends", follow_left_top,
+             ViewFlag::will_draw),
+        ended_(ended) {}
+
+  ~EndsItselfWhenInvalidated() override { *ended_ = true; }
+  EndsItselfWhenInvalidated(const EndsItselfWhenInvalidated&) = delete;
+  EndsItselfWhenInvalidated& operator=(const EndsItselfWhenInvalidated&) =
+      delete;
+  EndsItselfWhenInvalidated(EndsItselfWhenInvalidated&&) = delete;
+  EndsItselfWhenInvalidated& operator=(EndsItselfWhenInvalidated&&) = delete;
+
+ protected:
+  void layout_invalidated(bool /* descendants*/) override {
+    if (parent() != nullptr) {
+      // destroys this view: no member is used afterwards
+      (void)remove_self();
+    }
+  }
+
+ private:
+  bool* ended_;
+};
+
+TEST(ViewTest, AViewMayEndItselfWhenItsFontChanges) {
+  // What is tested: A parent with the children "first", a view that removes
+  // and destroys itself in layout_invalidated(), and "last"; the view gets
+  // set_font_size(24), its first font of its own.
+  // Success criteria: No destroyed view is touched (the address sanitizer
+  // tells). The view is destroyed; "first" and "last" are the parent's
+  // children.
+  // Why it matters: A new font changes the size a view asks for, so
+  // set_font() invalidates its layout, and layout_invalidated() is a hook
+  // that may end its view. set_font() invalidated the drawing of the view
+  // after the hook, which reset the lists of a view that was destroyed (a
+  // heap use after free).
+  //
+  // Given
+  View parent("parent");
+  bool ended = false;
+  View* first = parent.add_child(std::make_unique<View>("first"));
+  View* ends =
+      parent.add_child(std::make_unique<EndsItselfWhenInvalidated>(&ended));
+  View* last = parent.add_child(std::make_unique<View>("last"));
+
+  // When
+  ends->set_font_size(24);
+
+  // Then
+  EXPECT_TRUE(ended);
+  ASSERT_EQ(parent.count_children(), 2);
+  EXPECT_EQ(parent.child_at(0), first);
+  EXPECT_EQ(parent.child_at(1), last);
+}
+
 // A view whose first draw() changes its siblings: it removes and destroys
 // the one named "victim" and adds eight new ones.
 class ChangesSiblingsWhenDrawn : public View {
