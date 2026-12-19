@@ -290,4 +290,39 @@ TEST(PolygonTest, PointsFrameMappingAndPath) {
   EXPECT_EQ(gfx::Polygon(three), gfx::Polygon(three));
 }
 
+TEST(PolygonTest, APolygonMayAppendItsOwnPoints) {
+  // What is tested: add_points() with the first two points of the
+  // polygon's own points(), on a polygon of three points whose storage is
+  // full, and once more on one with room to spare.
+  // Success criteria: No freed memory is touched (the address sanitizer
+  // tells). Each polygon has five points: its three, then copies of its
+  // first two.
+  // Why it matters: points() hands out a span into the polygon, and
+  // repeating a part of the outline is an ordinary use of it. add_points()
+  // gave that span to the vector's insert(), which must not be given a
+  // range of the vector itself: it is undefined behavior, and when the
+  // vector grows, the range lies in the storage it has just freed.
+  //
+  // Given
+  const std::vector<gfx::Point> three = {{0, 0}, {10, 0}, {10, 10}};
+  const std::vector<gfx::Point> expected = {
+      {0, 0}, {10, 0}, {10, 10}, {0, 0}, {10, 0}};
+  gfx::Polygon full(three);
+  gfx::Polygon roomy;
+  for (int i = 0; i < 64; i++) {
+    roomy.add_points(three);
+  }
+  gfx::Polygon reference = roomy;
+  reference.add_points(std::span<const gfx::Point>(three).first(2));
+
+  // When
+  full.add_points(full.points().first(2));
+  roomy.add_points(roomy.points().first(2));
+
+  // Then
+  ASSERT_EQ(full.count_points(), 5);
+  EXPECT_TRUE(std::ranges::equal(full.points(), expected));
+  EXPECT_EQ(roomy, reference);
+}
+
 }  // namespace
