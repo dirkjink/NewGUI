@@ -854,6 +854,11 @@ void AbstractSpinner::set_button_style(SpinnerButtonStyle button_style) {
 float AbstractSpinner::divider() const { return divider_; }
 
 void AbstractSpinner::set_divider(float position) {
+  // NewGUI: a position that is no finite number keeps the divider
+  // (ADR-138); the text field would be laid out from it
+  if (!std::isfinite(position)) {
+    return;
+  }
   position = std::round(position);
 
   const float delta = divider_ - position;

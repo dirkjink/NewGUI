@@ -736,6 +736,35 @@ TEST(SliderTest, NotANumberKeepsThePosition) {
   EXPECT_EQ(slider.value(), 25);
 }
 
+TEST(SliderTest, ABarThicknessThatIsNoFiniteNumberIsIgnored) {
+  // What is tested: A slider with a bar 6 thick: set_bar_thickness() with
+  //   NaN and with infinity, then with 8.
+  // Success criteria: NaN and infinity change nothing, the thickness stays
+  //   6; 8 is taken.
+  // Why it matters: NaN passed the comparison with the minimum and was
+  //   stored: the bar and the slider's size were computed from it
+  //   (ADR-138: NaN keeps the old value).
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::Slider slider({0, 0, 200, 35}, "slider", "Volume", nullptr, 0, 100);
+  slider.set_bar_thickness(6);
+
+  // When
+  slider.set_bar_thickness(std::numeric_limits<float>::quiet_NaN());
+  const float nan_thick = slider.bar_thickness();
+  slider.set_bar_thickness(std::numeric_limits<float>::infinity());
+  const float infinitely_thick = slider.bar_thickness();
+  slider.set_bar_thickness(8);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(nan_thick, 6);
+  EXPECT_EQ(infinitely_thick, 6);
+  EXPECT_EQ(slider.bar_thickness(), 8);
+}
+
 TEST(SliderTest, ItsOwnLimitLabelsCanBeSwapped) {
   // What is tested: A slider with the limit labels "Low" and "High" given
   //   its own labels the other way round:

@@ -998,6 +998,49 @@ TEST(StatusBarTest, ValuesAndMessagesUpdateIt) {
   EXPECT_EQ(bar.bar_color(), red);
 }
 
+TEST(StatusBarTest, NotANumberKeepsTheValueAndTheBarHeight) {
+  // What is tested: A status bar at 40 of 100 with a bar 12 high: set_to()
+  // and update() with NaN, each with a new text; set_bar_height() with
+  // NaN and with infinity; then update(10) and set_bar_height(20).
+  // Success criteria: NaN keeps the value 40 and still sets the texts;
+  // NaN and infinity keep the bar height 12. The numbers after them are
+  // taken: 50 and 20.
+  // Why it matters: NaN, as 0 / 0 gives it for a share of nothing, passed
+  // the comparisons that keep the value within 0 .. max_value() and was
+  // stored; a bar never recovered from it, since update() adds to the
+  // value (ADR-138: NaN keeps the old value).
+  //
+  // Given
+  widgets::StatusBar bar("bar");
+  bar.set_to(40);
+  bar.set_bar_height(12);
+  const float nan = std::numeric_limits<float>::quiet_NaN();
+
+  // When
+  bar.set_to(nan, "set", "to");
+  const float set = bar.current_value();
+  const std::string set_text = bar.text();
+  bar.update(nan, "updated");
+  const float updated = bar.current_value();
+  const std::string updated_text = bar.text();
+  bar.set_bar_height(nan);
+  const float nan_height = bar.bar_height();
+  bar.set_bar_height(std::numeric_limits<float>::infinity());
+  const float infinite_height = bar.bar_height();
+  bar.update(10);
+  bar.set_bar_height(20);
+
+  // Then
+  EXPECT_EQ(set, 40);
+  EXPECT_EQ(set_text, "set");
+  EXPECT_EQ(updated, 40);
+  EXPECT_EQ(updated_text, "updated");
+  EXPECT_EQ(nan_height, 12);
+  EXPECT_EQ(infinite_height, 12);
+  EXPECT_EQ(bar.current_value(), 50);
+  EXPECT_EQ(bar.bar_height(), 20);
+}
+
 TEST(StatusBarTest, ItsOwnTextsAndLabelsCanBeSwapped) {
   // What is tested: A status bar with the labels "Left" and "Right" and
   // the texts "one" and "two", each pair given back the other way round:

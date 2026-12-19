@@ -257,6 +257,11 @@ void StatusBar::set_bar_color(gfx::Color color) {
 }
 
 void StatusBar::set_bar_height(float bar_height) {
+  // NewGUI: a height that is no finite number keeps the height (ADR-138);
+  // the status bar would resize itself to it
+  if (!std::isfinite(bar_height)) {
+    return;
+  }
   const float old_height = this->bar_height();
 
   custom_bar_height_ = true;
@@ -333,6 +338,10 @@ void StatusBar::set_to(float value, std::string_view text,
   set_text(new_text);
   set_trailing_text(new_trailing_text);
 
+  // NewGUI: NaN keeps the value (ADR-138); it would pass both comparisons
+  if (std::isnan(value)) {
+    return;
+  }
   if (value > max_) {
     value = max_;
   } else if (value < 0) {

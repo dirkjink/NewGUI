@@ -298,7 +298,8 @@ class LIBNGUI_EXPORT Slider : public Control {
   /// \return The thickness, in logical pixels.
   [[nodiscard]] float bar_thickness() const;
   /// Sets the thickness, at least 1, rounded.
-  /// \param thickness The thickness, in logical pixels.
+  /// \param thickness The thickness, in logical pixels; one that is no finite
+  /// number keeps the thickness.
   virtual void set_bar_thickness(float thickness);
 
   /// The width of update_text() at the maximum.

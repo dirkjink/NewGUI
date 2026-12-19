@@ -149,7 +149,8 @@ class LIBNGUI_EXPORT AbstractSpinner : public Control {
   [[nodiscard]] float divider() const;
   /// Moves the text field's left edge.
   /// \param position The new divider's x, in the spinner's coordinates, in
-  /// logical pixels; rounded to a whole pixel.
+  /// logical pixels; rounded to a whole pixel. A position that is no finite
+  /// number keeps the divider.
   virtual void set_divider(float position);
 
   /// Also the text field (editable, navigable) and its colors.

@@ -31,6 +31,7 @@
 #include <libngui/layout/layout_builder.hpp>
 #include <libngui/layout/layout_item.hpp>
 #include <libngui/layout/layout_utils.hpp>
+#include <libngui/locale/number_format.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/look_registry.hpp>
 #include <libngui/look/palette.hpp>
@@ -55,6 +56,7 @@
 #include <cstdint>
 #include <functional>
 #include <initializer_list>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <regex>
@@ -1148,6 +1150,76 @@ TEST(AbstractSpinnerTest, ScriptingCoversEveryProperty) {
   EXPECT_DOUBLE_EQ(zoom_value.get_double("result", -1), 1.5);
   EXPECT_EQ(scripting_result(bad_value).error().code, ErrorCode::bad_type);
   EXPECT_EQ(scripting_result(bad_precision).error().code, ErrorCode::bad_type);
+}
+
+TEST(AbstractSpinnerTest, ScriptedNumbersOutsideTheirDomainChangeNothing) {
+  // What is tested: Scripting the window's spinners: "Divider" set to 70,
+  //   then to NaN; the decimal spinner's "Value" set to 2.5, then "Value",
+  //   "Step", "MinValue" and "MaxValue" set to NaN; its "Precision" set to
+  //   400 and the text "7.25" taken as its value.
+  // Success criteria: NaN keeps what was there: the divider 70, the value
+  //   2.5, the step 1, the limits 0 and 100. With 400 digits after the
+  //   separator the typed number is taken as it is: 7.25.
+  // Why it matters: Scripting data comes from outside. NaN passed the
+  //   comparisons of the range and became the divider, the value or a
+  //   limit; rounding to more digits than a double has overflowed to
+  //   infinity and made the value NaN (ADR-138: NaN keeps the old value).
+  //
+  // Given
+  ControlWindow window("Spinners", {100, 100, 400, 200}, scripted_spinners);
+  const Messenger target = window.messenger();
+  const auto ask = [&target](const Message& message) {
+    Message reply;
+    EXPECT_TRUE(target.send_message(message, &reply, 5s).has_value());
+    return reply;
+  };
+  const auto set = [&ask](std::string_view property, std::string_view view,
+                          auto add) {
+    Message message = script(msg_set_property, property, view);
+    add(message);
+    return ask(message);
+  };
+  const auto get = [&ask](std::string_view property, std::string_view view) {
+    return ask(script(msg_get_property, property, view));
+  };
+  const auto nan_float = [](Message& m) {
+    (void)m.add_float("data", std::numeric_limits<float>::quiet_NaN());
+  };
+  const auto nan_double = [](Message& m) {
+    (void)m.add_double("data", std::numeric_limits<double>::quiet_NaN());
+  };
+
+  // When
+  (void)set("Divider", "count",
+            [](Message& m) { (void)m.add_float("data", 70); });
+  (void)set("Divider", "count", nan_float);
+  const Message divider = get("Divider", "count");
+  (void)set("Value", "zoom",
+            [](Message& m) { (void)m.add_double("data", 2.5); });
+  (void)set("Value", "zoom", nan_double);
+  (void)set("Step", "zoom", nan_double);
+  (void)set("MinValue", "zoom", nan_double);
+  (void)set("MaxValue", "zoom", nan_double);
+  const Message zoom_value = get("Value", "zoom");
+  const Message zoom_step = get("Step", "zoom");
+  const Message zoom_min = get("MinValue", "zoom");
+  const Message zoom_max = get("MaxValue", "zoom");
+  (void)set("Precision", "zoom",
+            [](Message& m) { (void)m.add_int32("data", 400); });
+  const double typed = window.with<widgets::DecimalSpinner>(
+      "zoom", [](widgets::DecimalSpinner& zoom) {
+        zoom.text_view()->set_text(locale::NumberFormat().format(7.25, 2));
+        zoom.set_value_from_text();
+        return zoom.value();
+      });
+
+  // Then
+  EXPECT_EQ(divider.get_float("result", -1), 70);
+  EXPECT_DOUBLE_EQ(zoom_value.get_double("result", -1), 2.5);
+  EXPECT_DOUBLE_EQ(zoom_step.get_double("result", -1), 1);
+  EXPECT_DOUBLE_EQ(zoom_min.get_double("result", -1), 0);
+  EXPECT_DOUBLE_EQ(zoom_max.get_double("result", -1), 100);
+  EXPECT_DOUBLE_EQ(typed, 7.25);
 }
 
 TEST(AbstractSpinnerTest, SuitesNeedAMessage) {

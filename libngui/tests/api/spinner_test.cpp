@@ -23,6 +23,7 @@
 #include <libngui/text/text_system.hpp>
 #include <libngui/widgets/abstract_spinner.hpp>
 #include <libngui/widgets/decimal_spinner.hpp>
+#include <libngui/widgets/range.hpp>
 #include <libngui/widgets/spinner.hpp>
 #include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
@@ -297,6 +298,54 @@ TEST(SpinnerTest, AReversedRangeIsRefused) {
   EXPECT_DEATH(decimal.set_range(10, 1), "minimum above the maximum");
 #endif
   text::TextSystem::set_default(nullptr);
+}
+
+TEST(DecimalSpinnerTest, NotANumberKeepsItsNumbers) {
+  // What is tested: A decimal spinner from 0 to 2 at 1 with the step 0.5:
+  // set_value(), set_min_value(), set_max_value() and set_step() with
+  // NaN; then set_value() with infinity; a precision of 4000000000 and
+  // the value 1.25.
+  // Success criteria: NaN changes nothing: the value 1, the range 0 to 2,
+  // the step 0.5, and the field still shows a number. Infinity is clipped
+  // to the maximum 2. With the huge precision the value 1.25 is shown
+  // with the most digits a number is written with, not as "nan".
+  // Why it matters: NaN passed the comparisons of the range and became
+  // the value or a limit, after which the buttons and the range stopped
+  // working (ADR-138: NaN keeps the old value).
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::DecimalSpinner decimal({0, 0, 200, 24}, "amount",
+                                  "Amount:", nullptr);
+  decimal.set_range(0, 2);
+  decimal.set_step(0.5);
+  decimal.set_value(1.0);
+  const double nan = std::numeric_limits<double>::quiet_NaN();
+
+  // When
+  decimal.set_value(nan);
+  decimal.set_min_value(nan);
+  decimal.set_max_value(nan);
+  decimal.set_step(nan);
+  const double value = decimal.value();
+  const widgets::Range<double> range = decimal.range();
+  const double step = decimal.step();
+  const std::string shown(decimal.text_view()->text());
+  decimal.set_value(std::numeric_limits<double>::infinity());
+  const double clipped = decimal.value();
+  decimal.set_precision(4000000000U);
+  decimal.set_value(1.25);
+  const std::string precise(decimal.text_view()->text());
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(value, 1);
+  EXPECT_EQ(range, (widgets::Range<double>{.min = 0, .max = 2}));
+  EXPECT_EQ(step, 0.5);
+  EXPECT_EQ(shown.find("nan"), std::string::npos);
+  EXPECT_EQ(clipped, 2);
+  EXPECT_TRUE(precise.starts_with("1") && precise.size() > 40) << precise;
 }
 
 TEST(SpinnerTest, KeysStepAndEnterTakesTheText) {

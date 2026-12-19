@@ -914,6 +914,11 @@ void Slider::set_orientation(layout::Orientation posture) {
 float Slider::bar_thickness() const { return bar_thickness_; }
 
 void Slider::set_bar_thickness(float thickness) {
+  // NewGUI: a thickness that is no finite number keeps the thickness
+  // (ADR-138); NaN would pass the comparison and be stored
+  if (!std::isfinite(thickness)) {
+    return;
+  }
   if (thickness < 1.0F) {
     thickness = 1.0F;
   } else {
