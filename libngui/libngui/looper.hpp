@@ -140,7 +140,11 @@ class LIBNGUI_EXPORT Looper : public Handler {
   /// \param handler The handler to deliver it to, in this looper; nullptr for
   /// the preferred handler at the time of dispatch.
   /// \param reply_to The handler that gets replies, not owned; nullptr for
-  /// none.
+  /// none. A handler of this looper, or of one that does not run yet: the
+  /// call makes a messenger from it, under the thread rule of the constructor
+  /// Messenger(const Handler*, const Looper*). For a handler of another
+  /// running looper, which is a programming error (asserted, the message
+  /// then goes without a reply target), pass a Messenger instead.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a handler is
   /// in another looper, otherwise the error of queuing the message.
   [[nodiscard]] std::expected<void, Error> post_message(

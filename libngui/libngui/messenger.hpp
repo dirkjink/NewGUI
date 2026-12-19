@@ -36,6 +36,12 @@ class Message;
 /// small value that any thread may copy and send messages to. It stays safe
 /// when the looper is gone; sending then fails with not_found.
 ///
+/// A messenger is thread-safe (\ref threads) once it exists. Making one from
+/// a Handler is not: that reads which looper the handler is in, which belongs
+/// to that looper's thread (the constructor from a Handler says when it may
+/// be called). The members that take a Handler* for the replies make such a
+/// messenger and share that rule; another thread passes a Messenger.
+///
 /// Differences to Haiku: only targets in the same process; no Target() and no
 /// LockTarget(), since other threads reach a looper only through messages
 /// (CONVENTION.md, section N2.4); wait_for_looper_quit() is new.
@@ -45,8 +51,20 @@ class LIBNGUI_EXPORT Messenger {
   Messenger() = default;
   /// Targets \a handler in its looper, or, if \a handler is nullptr, the
   /// preferred handler of \a looper; invalid if neither is in a looper, or if
-  /// both are given and \a handler is in another looper. On the looper's
-  /// thread, or before it runs.
+  /// both are given and \a handler is in another looper.
+  ///
+  /// On the looper's thread, or before the looper runs: the call reads which
+  /// looper the handler is in, which that thread may change, and the looper,
+  /// which that thread destroys. From another thread it is a programming
+  /// error: asserted, then ignored, which leaves the messenger invalid
+  /// (ADR-138). Another thread copies a messenger made on the looper's
+  /// thread, or the one Looper::run() returned.
+  ///
+  /// The exception is a looper itself, given as \a handler or as \a looper
+  /// without a handler: it is its own handler all its life, so any thread
+  /// that knows the looper lives during the call may target it, as the owner
+  /// of an Application does. For a looper that runs on a thread of its own
+  /// only that thread knows.
   /// \param handler The target handler, not owned; nullptr for the preferred
   /// handler of \a looper.
   /// \param looper The target looper, not owned; nullptr for the looper of
@@ -80,9 +98,11 @@ class LIBNGUI_EXPORT Messenger {
     return *this;
   }
 
-  /// Targets as the constructor does; invalid_argument (the messenger then
-  /// invalid) if neither is in a looper, or if \a handler belongs to another
-  /// looper than \a looper (Haiku's B_MISMATCHED_VALUES).
+  /// Targets as the constructor does, under the constructor's thread rule;
+  /// invalid_argument (the messenger then invalid) if neither is in a looper,
+  /// or if \a handler belongs to another looper than \a looper (Haiku's
+  /// B_MISMATCHED_VALUES), and for a call from another thread than the one
+  /// that rule allows, which is a programming error and asserted first.
   /// \param handler The target handler, not owned; nullptr for the preferred
   /// handler of \a looper.
   /// \param looper The target looper, not owned; nullptr for the looper of
@@ -100,9 +120,14 @@ class LIBNGUI_EXPORT Messenger {
   [[nodiscard]] static bool is_target_local();
 
   /// Sends a message with what = \a command; replies go to \a reply_to.
+  /// With a \a reply_to only on the thread of that handler's looper, or
+  /// before it runs: the call makes a messenger from the handler, as the
+  /// constructor Messenger(const Handler*, const Looper*) does, with its
+  /// thread rule. Any other thread uses the overload that takes a Messenger.
   /// \param command The `what` of the message to send.
   /// \param reply_to The handler that gets replies, not owned; nullptr for
-  /// none.
+  /// none. Given from another thread than its looper's it is a programming
+  /// error: asserted, and the message is then sent without a reply target.
   /// \return Nothing on success; ErrorCode::not_found if the looper is gone,
   /// or the error of queuing the message.
   [[nodiscard]] std::expected<void, Error> send_message(

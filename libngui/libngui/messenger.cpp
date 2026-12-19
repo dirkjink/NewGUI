@@ -11,6 +11,7 @@
 #include <libngui/message.hpp>
 #include <libngui/private/looper_port.hpp>
 
+#include <cassert>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -24,6 +25,21 @@
 namespace ngui {
 
 Messenger::Messenger(const Handler* handler, const Looper* looper) {
+  // NewGUI: which looper a handler is in belongs to that looper's thread
+  // once it runs, which adds and removes handlers and ends the looper. From
+  // another thread a programming error, ignored (ADR-138): the messenger
+  // stays invalid; other threads copy a messenger. A looper as its own
+  // handler is exempt: it is in itself all its life and keeps its port, so
+  // whoever knows that it lives (the owner of an Application) may target it.
+  const bool of_another_thread =
+      handler != nullptr && handler->looper_ != nullptr &&
+      static_cast<const Handler*>(handler->looper_) != handler &&
+      !handler->looper_->on_own_thread();
+  assert(!of_another_thread &&
+         "Messenger(handler) from another thread; copy a Messenger");
+  if (of_another_thread) {
+    return;
+  }
   if (handler != nullptr) {
     // NewGUI: a handler of another looper than the one given makes the
     // messenger invalid, as set_to() does; it did target the handler's own
@@ -54,7 +70,8 @@ std::expected<void, Error> Messenger::set_to(const Handler* handler,
   *this = Messenger(handler, looper);
   if (port_.expired()) {
     return failure(ErrorCode::invalid_argument,
-                   "neither handler nor looper is in a looper");
+                   "neither handler nor looper is in a looper, or the "
+                   "handler's looper runs on another thread");
   }
   return {};
 }

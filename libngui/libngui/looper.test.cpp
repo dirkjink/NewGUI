@@ -640,12 +640,16 @@ TEST(LooperTest, CallsFromAnotherThreadAreIgnored) {
   // What is tested: On a running looper, from the test thread (not the
   //   looper's): lock(), post_message(), add_common_filter(), add_handler(),
   //   set_preferred_handler(), the looper's own add_filter() and
-  //   set_next_handler() as a handler, and quit(); in a debug build lock()
-  //   alone.
+  //   set_next_handler() as a handler, a Messenger made from a handler of
+  //   the looper and Messenger::set_to() with it, a Messenger to the looper
+  //   itself, and quit(); in a debug build lock() alone.
   // Success criteria: In a release build none of them changes anything:
   //   lock() returns false, post_message() returns invalid_argument, the
   //   filters and the handler are not added, the preferred and the next
-  //   handler stay, and the looper still answers a message after quit().
+  //   handler stay, the messenger to the handler is invalid and set_to()
+  //   returns invalid_argument, and the looper still answers a message after
+  //   quit(). The messenger to the looper itself is valid: a looper is its
+  //   own handler all its life.
   //   In a debug build lock() from another thread fails its assertion.
   // Why it matters: These belong to the looper's thread (ADR-019). In a
   //   release build some of them asserted and carried on, a data race with
@@ -656,6 +660,8 @@ TEST(LooperTest, CallsFromAnotherThreadAreIgnored) {
   auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<RecordingLooper>(record);
   Looper* const looper = owned.get();
+  Handler added("added");
+  owned->add_handler(&added);
   const Messenger messenger = *Looper::run(std::move(owned));
   Handler* const next = looper->next_handler();
 
@@ -672,10 +678,20 @@ TEST(LooperTest, CallsFromAnotherThreadAreIgnored) {
   MessageFilter* const own_filter =
       looper->add_filter(std::make_unique<MessageFilter>(marker));
   looper->set_next_handler(nullptr);
+  const Messenger to_handler(&added);
+  const Messenger to_looper(looper);
+  Messenger set;
+  const auto set_to = set.set_to(&added);
   looper->quit();
 
   // Then
   EXPECT_FALSE(locked);
+  EXPECT_FALSE(to_handler.is_valid());
+  EXPECT_TRUE(to_handler == Messenger());
+  EXPECT_TRUE(to_looper == messenger);
+  ASSERT_FALSE(set_to.has_value());
+  EXPECT_EQ(set_to.error().code, ErrorCode::invalid_argument);
+  EXPECT_FALSE(set.is_valid());
   ASSERT_FALSE(posted.has_value());
   EXPECT_EQ(posted.error().code, ErrorCode::invalid_argument);
   EXPECT_EQ(filter, nullptr);
