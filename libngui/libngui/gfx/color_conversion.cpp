@@ -386,7 +386,7 @@ struct Cursor {
   std::size_t byte;
 };
 
-// Reads the pixel at \a cursor of \a layout (the source functions of Haiku's
+// Reads the pixel at \a cursor in \a space (the source functions of Haiku's
 // ConvertBits()); false at the end of the buffer.
 bool read_pixel(std::span<const std::uint8_t> buffer, Cursor& cursor,
                 gfx::ColorSpace space, std::int32_t index,

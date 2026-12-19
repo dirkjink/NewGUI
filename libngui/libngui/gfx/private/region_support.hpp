@@ -4,8 +4,15 @@
  *
  * Ported from Haiku: headers/private/interface/RegionSupport.h (commit
  * b1d497bb69), which takes it from X11. The original notices follow and also
- * cover NewGUI's changes: class names, includes and what the compilers flag at
- * NewGUI's warning level.
+ * cover NewGUI's changes. A comparison with Haiku's file shows three kinds:
+ * - names: types, functions and members follow NewGUI's conventions, and
+ *   the includes are NewGUI's;
+ * - structure: the helper functions region_support.cpp was split into are
+ *   declared here (make_room(), append_rect(), merge_rect(),
+ *   mi_region_op_band(), mi_non_overlap_band(), mi_remaining_bands(),
+ *   RegionOpCursor); XOffsetRegion is left out;
+ * - types: the band functions return bool, false for a failed allocation,
+ *   and x_rect_in_region() returns the scoped enum RectInRegion.
  */
 /* $Xorg: region.h,v 1.4 2001/02/09 02:03:40 xorgcvs Exp $ */
 /************************************************************************

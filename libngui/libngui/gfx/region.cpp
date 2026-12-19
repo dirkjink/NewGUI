@@ -345,7 +345,6 @@ void Region::adopt_region_data(Region& region) {
   // called with internally allocated regions, so they don't need to
   // be left in a valid state.
   region.data_ = nullptr;
-  //	region.make_empty();
 }
 
 // \fn bool Region::set_size(int32 new_size)

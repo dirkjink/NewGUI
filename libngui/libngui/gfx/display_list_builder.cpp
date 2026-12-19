@@ -87,6 +87,7 @@ void add_unique(std::vector<T>& list, const T& value) {
 }  // namespace
 
 DisplayListBuilder::DisplayListBuilder(const Rect& bounds)
+    // DisplayList's constructor is private: std::make_unique cannot call it
     // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
     : list_(new DisplayList()) {
   list_->bounds_ = bounds;
