@@ -631,15 +631,17 @@ class LIBNGUI_EXPORT View : public Handler {
   /// It has the focus.
   /// \return Whether it has the keyboard focus of its window.
   [[nodiscard]] bool is_focus() const;
-  /// In mouse_down(): \a mask sends it all mouse events (Pointer), all key
-  /// events too (Keyboard), until the buttons are up, as Haiku's.
+  /// In mouse_down(): \a mask sends it all mouse events (EventMask::pointer),
+  /// all key events too (EventMask::keyboard), until the buttons are up, as
+  /// Haiku's SetMouseEventMask().
   /// \param mask The events to capture; nothing happens without a window.
   void set_mouse_event_mask(EventMaskFlags mask);
   /// As Haiku's SetEventMask(): while it is in a window, it gets all mouse
-  /// events (Pointer) or all key events (Keyboard) besides the view they are
-  /// for, also outside it and without the focus; empty to stop. Not while menus
-  /// are open, nor keys the window took (shortcuts, navigation). Haiku's
-  /// options (B_LOCK_WINDOW_FOCUS …) have no counterpart.
+  /// events (EventMask::pointer) or all key events (EventMask::keyboard)
+  /// besides the view they are for, also outside it and without the focus;
+  /// empty to stop. Not while menus are open, nor keys the window took
+  /// (shortcuts, navigation). Haiku's options (B_LOCK_WINDOW_FOCUS …) have no
+  /// counterpart.
   /// \param mask The events to get besides its own; empty stops them. Replaces
   /// the mask set before.
   void set_event_mask(EventMaskFlags mask);
@@ -684,7 +686,7 @@ class LIBNGUI_EXPORT View : public Handler {
   /// \return The cursor, owned by the view; nullptr if none is set.
   [[nodiscard]] const Cursor* view_cursor() const;
 
-  // Accessibility (toolkit scope 11.3, ngui/Accessibility.h)
+  // Accessibility (toolkit scope 11.3; the types are in ngui::accessibility)
 
   /// What it tells assistive technology. The view's own: role none (left out of
   /// the tree), the name and description set below (the description by default
@@ -994,8 +996,9 @@ class LIBNGUI_EXPORT View : public Handler {
   /// \return The font, owned by the view; nullptr if set_font() was never
   /// called.
   [[nodiscard]] const text::Font* own_font() const;
-  /// The role of its font while it has none of its own: Plain by default, Bold
-  /// for a box's and a separator's label (Haiku sets be_bold_font).
+  /// The role of its font while it has none of its own: text::FontRole::plain
+  /// by default, text::FontRole::bold for a box's and a separator's label
+  /// (Haiku sets be_bold_font).
   /// \param role The font role it uses without a font of its own.
   void set_font_role(text::FontRole role);
   /// The role of set_font_role().

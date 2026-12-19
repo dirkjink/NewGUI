@@ -17,8 +17,7 @@
 namespace ngui {
 
 // Enumerations of Haiku's InterfaceDefs.h, Alignment.h and Slider.h with the
-// same meaning, as enum class (CONVENTION.md, section N2.5); in the
-// port phase with the B prefix, without it after the switch (section 6).
+// same meaning, as enum class (CONVENTION.md, section N2.5).
 
 namespace layout {
 
@@ -59,7 +58,8 @@ enum class VerticalAlignment : std::int8_t {
 
 }  // namespace layout
 
-// The bytes of keys that type no text (documented in docs/api/ngui.dox).
+// The bytes of keys that type no text. The namespace is documented with the
+// other namespaces, in libngui/docs/libngui.dox.
 namespace keys {
 inline constexpr char backspace = 0x08;     ///< B_BACKSPACE
 inline constexpr char tab = 0x09;           ///< B_TAB
