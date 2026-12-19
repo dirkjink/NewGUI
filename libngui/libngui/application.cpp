@@ -52,6 +52,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -1075,8 +1076,18 @@ std::expected<std::filesystem::path, Error> Application::enable_remote_control(
   // The same endpoint again starts anew, with a new token; the old server
   // has to go first, since the new one listens at its path. NewGUI: another
   // endpoint is started before the old one goes, so that a failure there
-  // leaves remote control as it was instead of off.
-  if (remote_ != nullptr && remote_->path() == endpoint) {
+  // leaves remote control as it was instead of off. The same endpoint is
+  // the same name in the same directory, whatever the directory is called
+  // this time ("dir/.", a symbolic link to it): told by the text alone, the
+  // new server took the old one's socket and token over, and the old one
+  // removed both as it went. The directories are compared, which both
+  // exist; std::filesystem::equivalent() does not compare two sockets.
+  std::error_code ignored;
+  if (remote_ != nullptr &&
+      (remote_->path() == endpoint ||
+       (remote_->path().filename() == endpoint.filename() &&
+        std::filesystem::equivalent(remote_->path().parent_path(),
+                                    endpoint.parent_path(), ignored)))) {
     remote_.reset();
   }
   auto server = remote::details::RemoteServer::start(endpoint, Messenger(this));
