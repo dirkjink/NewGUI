@@ -20,6 +20,7 @@
 #include <libngui/gfx/rect.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/looper.hpp>
+#include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/platform_registry.hpp>
@@ -35,6 +36,7 @@
 #include <cstdint>
 #include <future>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <span>
 #include <string>
@@ -640,6 +642,101 @@ TEST(SdlWindowTest, NotificationsWithoutASessionBusFail) {
   EXPECT_FALSE(second.has_value());
 }
 #endif
+
+TEST(SdlWindowTest, TypedTextOutlivesTheWorkThatRunsBeforeItIsDelivered) {
+  // What is tested: A window of the platform; a text input event put into
+  // SDL's queue whose text is memory of the test, and work queued for the
+  // main thread that overwrites that memory. The work is queued so that
+  // the main thread runs it after it took the event from SDL and before
+  // it translates it.
+  // Success criteria: The window's target gets one msg_key_down whose
+  // bytes are the text as it was when the event was taken ("first"), not
+  // what the work wrote ("LATER").
+  // Why it matters: The text of SDL's events is SDL's temporary memory,
+  // freed the next time SDL pumps events. Queued work runs between taking
+  // and translating a batch, and work that pumps (a native dialog, a wait
+  // for a window) would leave the batch pointing at freed memory; the
+  // test's own memory stands in for it, since freed memory cannot be read
+  // back.
+  //
+  // Given
+  const RunningApp app;
+  ASSERT_NE(app.platform(), nullptr);
+  struct Typed {
+    std::mutex lock;
+    std::vector<std::string> bytes;
+  };
+  const auto typed = std::make_shared<Typed>();
+  const auto record = std::make_shared<LooperRecord>();
+  auto owned = std::make_unique<RecordingLooper>(record);
+  owned->action = [typed](Message& message) {
+    if (message.what == msg_key_down) {
+      const std::scoped_lock guard(typed->lock);
+      typed->bytes.emplace_back(message.get_string("bytes", ""));
+    }
+  };
+  const Messenger target = *Looper::run(std::move(owned));
+  extension::WindowSpec spec = spec_of("typing", {10, 20, 110, 120});
+  spec.target = target;
+  std::unique_ptr<extension::PlatformWindow> window =
+      *app.platform()->create_platform_window(spec);
+  window->show();
+  const auto text = std::make_shared<std::array<char, 6>>();
+  std::ranges::copy(std::string_view("first"), text->begin());
+
+  // When
+  // The first work puts the event into SDL's queue; each work after it
+  // overwrites the text once the main thread has taken the event. A work
+  // that has not done so waits until the next one is queued behind it:
+  // the main thread then runs that one in its next look at the queue,
+  // which comes after it took the events and before it translates them.
+  bool written = false;
+  std::shared_ptr<std::promise<void>> release_previous;
+  for (int attempt = 0; attempt < 8 && !written; attempt++) {
+    const auto reported = std::make_shared<std::promise<bool>>();
+    const auto next_queued = std::make_shared<std::promise<void>>();
+    app.platform()->run_on_main_thread([attempt, text, reported, next_queued] {
+      bool done = false;
+      if (attempt == 0) {
+        SDL_Event event{};
+        event.type = SDL_EVENT_TEXT_INPUT;
+        event.text.windowID = SDL_GetWindowID(sdl_window_titled("typing"));
+        event.text.text = text->data();
+        (void)SDL_PushEvent(&event);
+      } else if (!SDL_HasEvent(SDL_EVENT_TEXT_INPUT)) {
+        std::ranges::copy(std::string_view("LATER"), text->begin());
+        done = true;
+      }
+      reported->set_value(done);
+      if (!done) {
+        next_queued->get_future().wait();
+      }
+    });
+    if (release_previous != nullptr) {
+      release_previous->set_value();
+    }
+    release_previous = next_queued;
+    written = reported->get_future().get();
+  }
+  if (!written) {
+    release_previous->set_value();
+  }
+  const bool arrived =
+      record->wait_for_entry("looper:" + std::to_string(msg_key_down), 1);
+  std::vector<std::string> bytes;
+  {
+    const std::scoped_lock guard(typed->lock);
+    bytes = typed->bytes;
+  }
+  window.reset();
+  (void)target.send_message(msg_quit_requested);
+  (void)target.wait_for_looper_quit(5s);
+
+  // Then
+  EXPECT_TRUE(written);
+  EXPECT_TRUE(arrived);
+  EXPECT_EQ(bytes, (std::vector<std::string>{"first"}));
+}
 
 TEST(SdlWindowTest, AScreenChangeLeavesWindowsOnTheSameScreenAlone) {
   // What is tested: SDL_EVENT_DISPLAY_CONTENT_SCALE_CHANGED put into SDL's

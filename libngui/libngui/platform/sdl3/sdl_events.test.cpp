@@ -19,6 +19,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <deque>
 #include <optional>
 #include <string>
 #include <vector>
@@ -415,6 +416,62 @@ TEST(SdlEventsTest, AChangeOfDensityAloneIsAResizeWithTheNewScale) {
   EXPECT_EQ(resized[0].message.get_float("be:scale", 0), 2);
   EXPECT_TRUE(known.empty());
   EXPECT_TRUE(untold.empty());
+}
+
+TEST(SdlEventsTest, AnEventsTextIsCopiedForLater) {
+  // What is tested: own_event_string() of typed text, of composed text, of
+  // a dropped file and of a drop's end without data, each pointing into a
+  // buffer of the test; then the buffer overwritten, and the events
+  // translated.
+  // Success criteria: The messages carry the text as it was when the
+  // events were taken ("first"), not what the buffer holds afterwards; the
+  // event without data stays without.
+  // Why it matters: SDL frees the text of its events the next time it
+  // pumps events. The platform takes a batch of events, runs the work
+  // queued for the main thread and translates only then; work that pumps
+  // (a native dialog, a wait for a window) would leave the batch pointing
+  // at freed memory.
+  //
+  // Given
+  std::string buffer = "first";
+  SDL_Event typed{};
+  typed.type = SDL_EVENT_TEXT_INPUT;
+  typed.text.windowID = window_id;
+  typed.text.text = buffer.c_str();
+  SDL_Event composed{};
+  composed.type = SDL_EVENT_TEXT_EDITING;
+  composed.edit.windowID = window_id;
+  composed.edit.text = buffer.c_str();
+  SDL_Event dropped{};
+  dropped.type = SDL_EVENT_DROP_FILE;
+  dropped.drop.windowID = window_id;
+  dropped.drop.data = buffer.c_str();
+  SDL_Event completed{};
+  completed.type = SDL_EVENT_DROP_COMPLETE;
+  completed.drop.windowID = window_id;
+  std::vector<SDL_Event> events = {typed, composed, dropped, completed};
+  std::deque<std::string> copies;
+
+  // When
+  for (SDL_Event& event : events) {
+    own_event_string(event, copies);
+  }
+  buffer.assign("LATER");
+  const std::vector<TranslatedEvent> messages =
+      translate(events, make_context());
+
+  // Then
+  std::vector<std::string> texts;
+  for (const TranslatedEvent& translated : messages) {
+    for (const char* field : {"bytes", "be:string", "path"}) {
+      if (const auto text = translated.message.find_string(field)) {
+        texts.emplace_back(*text);
+      }
+    }
+  }
+  EXPECT_EQ(texts, (std::vector<std::string>{"first", "first", "first"}));
+  EXPECT_EQ(events[3].drop.data, nullptr);
+  EXPECT_EQ(copies.size(), 3U);
 }
 
 TEST(SdlEventsTest, MinimizingAndRestoringBecomeMinimize) {

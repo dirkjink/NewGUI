@@ -2287,9 +2287,13 @@ void SdlPlatform::process_events() {
   // the events left it set after its wake event was taken, and later
   // wake()s pushed nothing.)
   std::vector<SDL_Event> events;
+  // The text of the events, copied: SDL frees its own the next time it
+  // pumps events, and the work below runs before the events are translated.
+  std::deque<std::string> strings;
   SDL_Event event;
   while (SDL_PollEvent(&event)) {
     if (event.type != data_->wake_event) {
+      details::own_event_string(event, strings);
       events.push_back(event);
     }
   }

@@ -17,9 +17,11 @@
 #include <SDL3/SDL_keycode.h>
 
 #include <cstdint>
+#include <deque>
 #include <functional>
 #include <optional>
 #include <span>
+#include <string>
 #include <vector>
 
 namespace ngui::platform::details {
@@ -61,5 +63,12 @@ std::int32_t buttons_of(SDL_MouseButtonFlags buttons);
 // screen of another scale). Events NewGUI does not use are left out.
 std::vector<TranslatedEvent> translate(std::span<const SDL_Event> events,
                                        const TranslationContext& context);
+
+// Copies the string \a event points to (typed or composed text, a dropped
+// file or text) into \a copies and makes the event point to the copy. SDL
+// frees the strings of its events the next time it pumps events, which
+// whatever runs between taking an event and translating it may do; the copy
+// lives as long as \a copies, whose elements stay where they are.
+void own_event_string(SDL_Event& event, std::deque<std::string>& copies);
 
 }  // namespace ngui::platform::details

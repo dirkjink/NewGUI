@@ -20,6 +20,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <deque>
 #include <optional>
 #include <span>
 #include <string>
@@ -509,6 +510,31 @@ std::vector<TranslatedEvent> translate(std::span<const SDL_Event> events,
     }
   }
   return translated;
+}
+
+void own_event_string(SDL_Event& event, std::deque<std::string>& copies) {
+  const auto own = [&copies](const char*& text) {
+    if (text != nullptr) {
+      text = copies.emplace_back(text).c_str();
+    }
+  };
+  switch (event.type) {
+    case SDL_EVENT_TEXT_EDITING:
+      own(event.edit.text);
+      break;
+    case SDL_EVENT_TEXT_INPUT:
+      own(event.text.text);
+      break;
+    case SDL_EVENT_DROP_BEGIN:
+    case SDL_EVENT_DROP_POSITION:
+    case SDL_EVENT_DROP_FILE:
+    case SDL_EVENT_DROP_TEXT:
+    case SDL_EVENT_DROP_COMPLETE:
+      own(event.drop.data);
+      break;
+    default:
+      break;
+  }
 }
 
 }  // namespace ngui::platform::details
