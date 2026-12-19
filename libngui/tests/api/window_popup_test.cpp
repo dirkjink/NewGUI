@@ -398,10 +398,10 @@ class HookView : public View {
   enum class Hook : std::uint8_t { draw, layout_invalidated };
 
   HookView(std::string_view name, Hook hook,
-           std::shared_ptr<PopupChanges> changes)
+           const std::shared_ptr<PopupChanges>& changes)
       : View({300, 300, 340, 340}, name, follow_left_top, ViewFlag::will_draw),
         hook_(hook),
-        changes_(std::move(changes)) {}
+        changes_(changes) {}
 
   void draw(look::DrawContext& /*context*/) override {
     if (hook_ == Hook::draw) {
@@ -421,27 +421,30 @@ class HookView : public View {
   void change_popups() {
     // read first: the view has no window any more once its popup is closed
     Window* const host = window();
-    if (!changes_->armed || host == nullptr) {
+    const std::shared_ptr<PopupChanges> changes = changes_.lock();
+    if (changes == nullptr || !changes->armed || host == nullptr) {
       return;
     }
-    changes_->armed = false;
+    changes->armed = false;
     for (std::int32_t i = 0; i < host->count_popups(); i++) {
       View* const popup = host->popup_at(i);
-      if (popup->name() == changes_->closes) {
+      if (popup->name() == changes->closes) {
         std::unique_ptr<View> closed = host->close_popup(popup);
         if (closed.get() == this) {
-          changes_->parked = std::move(closed);
+          changes->parked = std::move(closed);
         }
         break;
       }
     }
-    for (int i = 0; i < changes_->opens; i++) {
-      (void)host->open_popup(std::make_unique<OpenedView>(changes_));
+    for (int i = 0; i < changes->opens; i++) {
+      (void)host->open_popup(std::make_unique<OpenedView>(changes));
     }
   }
 
   Hook hook_;
-  std::shared_ptr<PopupChanges> changes_;
+  // weak: the changes keep this view once it is parked, so a shared pointer
+  // back would keep both alive for good
+  std::weak_ptr<PopupChanges> changes_;
 };
 
 // A plain popup view.
