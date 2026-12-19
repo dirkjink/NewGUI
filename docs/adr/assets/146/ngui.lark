@@ -2,7 +2,7 @@
 // Distributed under the terms of the MIT License.
 // SPDX-License-Identifier: MIT
 //
-// Mechanical transcription of the EBNF in ADR-144 for verification with lark (LALR(1)).
+// Mechanical transcription of the EBNF in ADR-146 for verification with lark (LALR(1)).
 // Priorities emulate the "longest match, keyword wins" tokenization rule of the ADR.
 
 start: FILE_COMMENT* using_decl+ file_option* component+
