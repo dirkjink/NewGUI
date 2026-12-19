@@ -103,7 +103,7 @@ View::View(std::string_view name, ViewFlags flags)
 
 View::~View() {
   assert(parent_ == nullptr &&
-         "BView destroyed while in a parent; RemoveChild() it first");
+         "View destroyed while in a parent; remove_child() it first");
   // The scroll bars no longer scroll it.
   if (ver_scroller_ != nullptr) {
     ver_scroller_->set_target(static_cast<View*>(nullptr));
