@@ -776,11 +776,14 @@ void Window::look_changed() {
   }
   root_->invalidate_layout(true);
   for_each_view(root_.get(), [](View* view) { view->invalidate(); });
-  // by index: the hooks may open or close popups
-  for (const auto& popup : popups_) {
-    View* const root = popup->root.get();
+  // NOLINTNEXTLINE(modernize-loop-convert): a layout hook may open a popup
+  for (std::size_t i = 0; i < popups_.size(); i++) {
+    View* const root = popups_[i]->root.get();
     root->invalidate_layout(true);
-    for_each_view(root, [](View* view) { view->invalidate(); });
+    // View::layout_invalidated() may have closed this popup
+    if (popup_of(root) != nullptr) {
+      for_each_view(root, [](View* view) { view->invalidate(); });
+    }
   }
 }
 
@@ -2147,10 +2150,14 @@ void Window::dispatch_message(Message* message, Handler* handler) {
       // ones too
       root_->invalidate_layout(true);
       for_each_view(root_.get(), [](View* view) { view->invalidate(); });
-      for (const std::unique_ptr<PopupSurface>& popup : popups_) {
-        popup->root->invalidate_layout(true);
-        for_each_view(popup->root.get(),
-                      [](View* view) { view->invalidate(); });
+      // NOLINTNEXTLINE(modernize-loop-convert): a layout hook may open a popup
+      for (std::size_t i = 0; i < popups_.size(); i++) {
+        View* const root = popups_[i]->root.get();
+        root->invalidate_layout(true);
+        // View::layout_invalidated() may have closed this popup
+        if (popup_of(root) != nullptr) {
+          for_each_view(root, [](View* view) { view->invalidate(); });
+        }
       }
       return;
     case accessibility::accessible_action:
@@ -4485,9 +4492,9 @@ void Window::update() {
     }
   }
 
-  // by index: the drawing hooks may open or close popups
-  for (const auto& popup : popups_) {
-    update_popup(*popup, caps, text);
+  // NOLINTNEXTLINE(modernize-loop-convert): a draw() may open a popup
+  for (std::size_t i = 0; i < popups_.size(); i++) {
+    update_popup(*popups_[i], caps, text);
   }
   update_accessibility();
   update_system_menu_bar();
@@ -4548,9 +4555,21 @@ void Window::update_popup(PopupSurface& popup, const gfx::extension::Caps& caps,
                                     .text = text,
                                     .scale = popup.scale,
                                     .materials = popup.material};
-  popup.last_frame =
-      popup_list(popup.root->record_tree(environment),
-                 {frame.width(), frame.height()}, popup.corner_radius);
+  // The views' draw() may close this popup, which destroys `popup`, and
+  // open another one at its address: it is found again by its handler token,
+  // which no other handler of the process gets. A draw() that resizes the
+  // popup's view drops the surface; the update it asks for draws the popup.
+  const std::int32_t token = static_cast<const Handler&>(popup).token_;
+  const gfx::DisplayListRef recorded = popup.root->record_tree(environment);
+  const bool still_open = std::ranges::any_of(
+      popups_, [token](const std::unique_ptr<PopupSurface>& each) {
+        return static_cast<const Handler&>(*each).token_ == token;
+      });
+  if (!still_open || popup.surface == nullptr) {
+    return;
+  }
+  popup.last_frame = popup_list(recorded, {frame.width(), frame.height()},
+                                popup.corner_radius);
   if (popup.has_shadow()) {
     // the look's shadow around the menu, the menu beside it (18.16)
     gfx::Canvas canvas({0, 0, outer.width(), outer.height()});
@@ -4790,10 +4809,11 @@ std::expected<gfx::DisplayListRef, Error> Window::record_display_list(
   }
   canvas.draw_list(root->record_tree(environment), {0, 0});
   if (view == nullptr && options.include_popups) {
-    // by index: the drawing hooks may open or close popups; what the
-    // list needs of the popup is taken before them
-    for (const auto& each : popups_) {
-      const PopupSurface& popup = *each;
+    // what the list needs of the popup is taken before the drawing hooks,
+    // which may close it
+    // NOLINTNEXTLINE(modernize-loop-convert): a draw() may open a popup
+    for (std::size_t i = 0; i < popups_.size(); i++) {
+      const PopupSurface& popup = *popups_[i];
       const gfx::Rect frame = popup.root->frame();
       const gfx::Point at{frame.x0 - frame_.x0, frame.y0 - frame_.y0};
       const float radius = popup.corner_radius;
