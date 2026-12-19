@@ -951,13 +951,15 @@ TEST(TextViewTest, SizesForTheLayout) {
   // (not in a window) with "aaaa bbbb cccc dddd": set_insets() and
   // insets(); set_tab_width() with "a\tb"; not editable, the height for
   // a width of 50 and of 300; min_size() and preferred_size() wrapping and
-  // not wrapping.
+  // not wrapping; min_size() of a second view that does not wrap, with the
+  // three lines "aaaa", "bb" and "ccccccc".
   // Success criteria: The insets come back and move the text rect; the
   // tab stops at the tab width; not editable it has a height for width:
   // more lines when narrower, each 14 pixels plus the insets; its
   // minimum is three lines wide and one high (with the insets), without
   // wrapping as wide as the text (NewGUI: set_word_wrap() invalidates the
-  // layout; Haiku kept the old size).
+  // layout; Haiku kept the old size) and as high as all of its lines: the
+  // second view's is seven bytes wide and three lines high.
   // Why it matters: Text views in layouts (labels of alerts, forms) get
   // their size from these methods (Haiku's _ValidateLayoutData()).
   //
@@ -992,6 +994,11 @@ TEST(TextViewTest, SizesForTheLayout) {
   view.set_word_wrap(false);
   const gfx::Size unwrapped = view.min_size();
   const gfx::Size preferred = view.preferred_size();
+  widgets::TextView lines({0, 0, 200, 100}, "lines", {0, 0, 200, 100});
+  lines.set_insets(5, 6, 7, 8);
+  lines.set_text("aaaa\nbb\nccccccc");
+  lines.set_word_wrap(false);
+  const gfx::Size three_lines = lines.min_size();
 
   // Then
   EXPECT_EQ(left, 5);
@@ -1010,6 +1017,8 @@ TEST(TextViewTest, SizesForTheLayout) {
   EXPECT_EQ(min.h, 14 + 6 + 8);
   EXPECT_EQ(unwrapped.w, (7 * 19) + 5 + 7);
   EXPECT_EQ(preferred.w, unwrapped.w);
+  EXPECT_EQ(three_lines.w, (7 * 7) + 5 + 7);
+  EXPECT_EQ(three_lines.h, (3 * 14) + 6 + 8);
   text::TextSystem::set_default(nullptr);
 }
 

@@ -626,8 +626,10 @@ class LIBNGUI_EXPORT TextView : public View {
 
   void resize_to_preferred() override;
   void get_preferred_size(float* width, float* height) override;
-  /// Three lines' height wide, one line high, with the insets; without wrapping
-  /// as wide as the text.
+  /// With wrapping three lines' height wide and one line high, with the
+  /// insets. Without wrapping the size of the text, which is the preferred
+  /// size too: as wide as its widest line (at least three lines' height) and
+  /// as high as all of its lines, with the insets.
   /// \return The minimum size, in logical pixels; the explicit minimum where
   /// set.
   gfx::Size min_size() override;
