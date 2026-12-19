@@ -630,6 +630,98 @@ TEST(ScrollBarTest, TheTargetScrollsWithTheValue) {
   EXPECT_EQ(left, nullptr);
 }
 
+TEST(ScrollBarTest, ASecondBarOfAnOrientationTakesTheTargetOver) {
+  // What is tested: A view with a vertical scroll bar; a second vertical
+  //   bar given the same view as its target; then the first bar destroyed,
+  //   the view destroyed and the second bar destroyed.
+  // Success criteria: The second bar is the view's vertical scroll bar and
+  //   the first bar has no target any more. Destroying the first bar leaves
+  //   the second one registered; the destroyed view leaves the second bar
+  //   without a target.
+  // Why it matters: A view has one scroll bar per orientation. The first
+  //   bar kept its target and, when it left, cleared the registration of
+  //   the second bar, which the view then no longer told of its end: the
+  //   second bar wrote into the destroyed view.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  auto target = std::make_unique<View>(gfx::Rect{0, 0, 100, 100}, "target",
+                                       follow_left_top, ViewFlags{});
+  auto first = std::make_unique<widgets::ScrollBar>(
+      gfx::Rect{100, 0, 115, 100}, "first", target.get(), 0.0F, 100.0F,
+      layout::Orientation::vertical);
+  auto second = std::make_unique<widgets::ScrollBar>(
+      gfx::Rect{115, 0, 130, 100}, "second", nullptr, 0.0F, 100.0F,
+      layout::Orientation::vertical);
+
+  // When
+  second->set_target(target.get());
+  const View* target_of_first = first->target();
+  const bool second_registered =
+      target->scroll_bar(layout::Orientation::vertical) == second.get();
+  first.reset();
+  const bool still_registered =
+      target->scroll_bar(layout::Orientation::vertical) == second.get();
+  target.reset();
+  const View* target_of_second = second->target();
+  second.reset();
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(target_of_first, nullptr);
+  EXPECT_TRUE(second_registered);
+  EXPECT_TRUE(still_registered);
+  EXPECT_EQ(target_of_second, nullptr);
+}
+
+TEST(ScrollBarTest, ANewOrientationMovesTheBarToTheTargetsOtherSide) {
+  // What is tested: A horizontal scroll bar with a target view, turned
+  //   vertical with set_orientation() and set to 30; then the bar destroyed
+  //   and the view scrolled.
+  // Success criteria: After the turn the bar is the view's vertical scroll
+  //   bar and no longer its horizontal one, and its value scrolls the view
+  //   down. Once the bar is destroyed the view has no scroll bar and scrolls
+  //   freely.
+  // Why it matters: The view names its bars by orientation. A turned bar
+  //   stayed registered as the horizontal one; destroyed, it cleared the
+  //   vertical entry and the view called into the freed bar when scrolled.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  View target(gfx::Rect{0, 0, 100, 100}, "target", follow_left_top,
+              ViewFlags{});
+  auto bar = std::make_unique<widgets::ScrollBar>(
+      gfx::Rect{0, 100, 100, 115}, "bar", &target, 0.0F, 100.0F,
+      layout::Orientation::horizontal);
+
+  // When
+  bar->set_orientation(layout::Orientation::vertical);
+  const bool left_horizontal =
+      target.scroll_bar(layout::Orientation::horizontal) == nullptr;
+  const bool entered_vertical =
+      target.scroll_bar(layout::Orientation::vertical) == bar.get();
+  bar->set_value(30.0F);
+  const gfx::Rect scrolled = target.bounds();
+  bar.reset();
+  const bool without_bars =
+      target.scroll_bar(layout::Orientation::horizontal) == nullptr &&
+      target.scroll_bar(layout::Orientation::vertical) == nullptr;
+  target.scroll_to({500, 500});
+  const gfx::Rect free = target.bounds();
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_TRUE(left_horizontal);
+  EXPECT_TRUE(entered_vertical);
+  EXPECT_EQ(scrolled.x0, 0);
+  EXPECT_EQ(scrolled.y0, 30);
+  EXPECT_TRUE(without_bars);
+  EXPECT_EQ(free.x0, 500);
+  EXPECT_EQ(free.y0, 500);
+}
+
 TEST(ScrollBarTest, ItsSizeLeavesRoomForArrowsAndThumb) {
   // What is tested: get_preferred_size() (also with one place only),
   //   preferred_size(), min_size() and max_size() of a vertical and a

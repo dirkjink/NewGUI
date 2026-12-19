@@ -186,7 +186,9 @@ class LIBNGUI_EXPORT ScrollBar : public View {
   /// \param large_step Receives the step of a page; may be nullptr.
   void get_steps(float* small_step, float* large_step) const;
 
-  /// The view it scrolls, or nullptr.
+  /// The view it scrolls, or nullptr. A view has one scroll bar for each
+  /// orientation (View::scroll_bar()): the bar of this orientation that
+  /// scrolled \a target so far loses its target.
   /// \param target The view to scroll, not owned; nullptr for none.
   void set_target(View* target);
   /// The view of its window named \a target_name; nothing happens without a
@@ -197,7 +199,8 @@ class LIBNGUI_EXPORT ScrollBar : public View {
   /// \return The target, not owned; nullptr if none.
   [[nodiscard]] View* target() const;
 
-  /// Horizontal or vertical.
+  /// Horizontal or vertical. A bar with a target becomes the target's scroll
+  /// bar of the new orientation, in place of the one it has there.
   /// \param direction Whether it scrolls horizontally or vertically.
   void set_orientation(layout::Orientation direction);
   /// Horizontal or vertical.
@@ -262,6 +265,7 @@ class LIBNGUI_EXPORT ScrollBar : public View {
   [[nodiscard]] float empty_area_step(gfx::Point point) const;
   void update_arrow_buttons();
   void repeat();
+  [[nodiscard]] ScrollBar*& registration_in(View& view) const;
   [[nodiscard]] gfx::Size minimum_size() const;
 
   float min_;

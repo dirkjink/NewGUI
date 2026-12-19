@@ -831,23 +831,31 @@ void ScrollBar::get_steps(float* small_step, float* large_step) const {
   }
 }
 
+// The place where \a view names its scroll bar of this bar's orientation.
+ScrollBar*& ScrollBar::registration_in(View& view) const {
+  return orientation_ == layout::Orientation::vertical ? view.ver_scroller_
+                                                       : view.hor_scroller_;
+}
+
 void ScrollBar::set_target(View* target) {
+  // A view names one bar per orientation, and a bar has a target exactly
+  // while that view names it: View's destructor and this one's rely on it.
   if (target_ != nullptr) {
     // unset the previous target's scrollbar pointer
-    if (orientation_ == layout::Orientation::vertical) {
-      target_->ver_scroller_ = nullptr;
-    } else {
-      target_->hor_scroller_ = nullptr;
+    ScrollBar*& registered = registration_in(*target_);
+    if (registered == this) {
+      registered = nullptr;
     }
   }
 
   target_ = target;
   if (target_ != nullptr) {
-    if (orientation_ == layout::Orientation::vertical) {
-      target_->ver_scroller_ = this;
-    } else {
-      target_->hor_scroller_ = this;
+    // the bar that scrolled the target so far lets go of it
+    ScrollBar* const previous = registration_in(*target_);
+    if (previous != nullptr && previous != this) {
+      previous->set_target(static_cast<View*>(nullptr));
     }
+    registration_in(*target_) = this;
   }
 }
 
@@ -872,7 +880,12 @@ void ScrollBar::set_orientation(layout::Orientation direction) {
     return;
   }
 
+  // the target names its bars by orientation: left under the old one,
+  // entered under the new one
+  View* const target = target_;
+  set_target(static_cast<View*>(nullptr));
   orientation_ = direction;
+  set_target(target);
   invalidate_layout();
   invalidate();
 }
