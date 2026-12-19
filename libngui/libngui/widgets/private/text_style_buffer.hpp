@@ -13,6 +13,7 @@
 #include <libngui/gfx/color.hpp>
 #include <libngui/text/font.hpp>
 
+#include <cstdint>
 #include <optional>
 #include <vector>
 

@@ -197,7 +197,7 @@ class LIBNGUI_EXPORT TextView : public View {
   /// \param message The dropped or dragged message; may be nullptr.
   /// \return true if the view is editable and \a message has "text/plain",
   /// false otherwise (also for nullptr).
-  virtual bool accepts_drop(const Message* message);
+  [[nodiscard]] virtual bool accepts_drop(const Message* message);
   /// What dragging the selection drags (Haiku's GetDragParameters()): adds
   /// "be:originator" (this view), the text as "text/plain" and its runs as
   /// "application/x-vnd.Be-text_run_array" (both TypeCode::mime) to \a drag; no
@@ -293,7 +293,7 @@ class LIBNGUI_EXPORT TextView : public View {
   /// \param clipboard The clipboard; may be nullptr.
   /// \return true if the view is editable and \a clipboard has "text/plain",
   /// false otherwise.
-  virtual bool accepts_paste(Clipboard* clipboard);
+  [[nodiscard]] virtual bool accepts_paste(Clipboard* clipboard);
 
   /// Undoes the last change, or redoes what was undone (undo_state() tells
   /// which).
@@ -308,7 +308,7 @@ class LIBNGUI_EXPORT TextView : public View {
   /// \param is_redo Receives whether undo() would redo; may be nullptr.
   /// \return What undo() would undo; unavailable if nothing, or if undoing is
   /// off.
-  UndoState undo_state(bool* is_redo) const;
+  [[nodiscard]] UndoState undo_state(bool* is_redo) const;
   /// Whether changes can be undone (by default).
   /// \param undo true to record changes for undo(), false to stop and forget
   /// them.
@@ -437,7 +437,8 @@ class LIBNGUI_EXPORT TextView : public View {
   /// \param runs The runs to flatten.
   /// \return The bytes: a 12-byte header and 148 bytes per run; family and
   /// style names cut to 63 bytes.
-  static std::vector<std::byte> flatten_run_array(const TextRunArray& runs);
+  [[nodiscard]] static std::vector<std::byte> flatten_run_array(
+      const TextRunArray& runs);
   /// The runs of flattened \a data; bad_data if it is not in that format.
   /// \param data The flattened bytes.
   /// \return The runs; ErrorCode::bad_data for a wrong header or data cut off.
@@ -563,7 +564,7 @@ class LIBNGUI_EXPORT TextView : public View {
   /// \param offset The byte offset.
   /// \return true if a line may begin there, false otherwise (also outside the
   /// text).
-  virtual bool can_end_line(std::int32_t offset);
+  [[nodiscard]] virtual bool can_end_line(std::int32_t offset);
   /// With \a resize, \a resize_view (usually a parent of this view, laid out so
   /// that the view follows it) grows and shrinks to the width of the text,
   /// moved for a centered or right alignment, as Tracker's rename field; this
@@ -726,6 +727,7 @@ class LIBNGUI_EXPORT TextView : public View {
     std::vector<std::pair<std::int32_t, std::int32_t>> clauses;
   };
 
+  enum class CharClass : std::uint8_t;
   class UndoBuffer;
   class CutUndoBuffer;
   class PasteUndoBuffer;
@@ -853,7 +855,7 @@ class LIBNGUI_EXPORT TextView : public View {
   void activate();
   void deactivate();
   [[nodiscard]] std::int32_t current_modifiers() const;
-  [[nodiscard]] std::uint32_t char_classification(std::int32_t offset) const;
+  [[nodiscard]] CharClass char_classification(std::int32_t offset) const;
   // The start of the grapheme after the one at \a offset, and of the one
   // before \a offset; the ends of the text where there is none.
   [[nodiscard]] std::int32_t next_grapheme_start(std::int32_t offset) const;

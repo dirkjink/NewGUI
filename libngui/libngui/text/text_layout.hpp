@@ -16,6 +16,7 @@
 #include <libngui/text/text_system.hpp>
 
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <optional>
 #include <span>

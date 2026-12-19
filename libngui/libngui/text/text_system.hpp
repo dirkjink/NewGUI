@@ -441,7 +441,7 @@ class LIBNGUI_EXPORT TextSystem {
   /// placeholder measures a 12 px font approximately (0.6 em per character,
   /// ascent 0.75 em, descent 0.25 em) and shapes nothing, so no text is drawn.
   /// \return The default text system; valid until set_default() replaces it.
-  static const TextSystem& get_default();
+  [[nodiscard]] static const TextSystem& get_default();
   /// Replaces the default; nullptr restores the placeholder. The object must
   /// outlive its use.
   /// \param text The new default, not owned; nullptr for the placeholder.
@@ -509,7 +509,7 @@ class LIBNGUI_EXPORT TextSystem {
   /// The role of font 1, 2 or 3 (others: plain), for the defaults.
   /// \param font The font file.
   /// \return bold for font 2, fixed for font 3, plain for any other.
-  static FontRole role_of(gfx::FontId font);
+  [[nodiscard]] static FontRole role_of(gfx::FontId font);
 
  private:
   [[nodiscard]] std::vector<float> carets_of(std::string_view text,

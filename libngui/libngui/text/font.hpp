@@ -15,6 +15,7 @@
 #include <libngui/text/text_system.hpp>
 #include <libngui/text/unicode_block.hpp>
 
+#include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <filesystem>
@@ -119,18 +120,18 @@ class LIBNGUI_EXPORT Font {
 
   /// The font of labels and most controls (be_plain_font).
   /// \return The plain role's font at its size.
-  static Font plain();
+  [[nodiscard]] static Font plain();
   /// The font of titles (be_bold_font).
   /// \return The bold role's font at its size.
-  static Font bold();
+  [[nodiscard]] static Font bold();
   /// The monospaced font (be_fixed_font).
   /// \return The fixed role's font at its size.
-  static Font fixed();
+  [[nodiscard]] static Font fixed();
   /// The font of \a role at its size.
   /// \param role The role whose font to return.
   /// \return The text system's font of \a role, with its family, style and
   /// size.
-  static Font of_role(FontRole role);
+  [[nodiscard]] static Font of_role(FontRole role);
 
   /// Family and style; an empty family keeps the family, an empty style takes
   /// the family's regular style (or its first).
@@ -236,7 +237,7 @@ class LIBNGUI_EXPORT Font {
   /// none.
   /// \return One width in ems per character; 0 each if the size is not above
   /// 0.
-  std::vector<float> get_escapements(
+  [[nodiscard]] std::vector<float> get_escapements(
       std::string_view characters,
       const EscapementDelta* delta = nullptr) const;
   /// How far each character's glyph reaches beyond its escapement (0 for none).
@@ -259,7 +260,7 @@ class LIBNGUI_EXPORT Font {
   /// none.
   /// \return One box per character, y down; empty for a character without a
   /// glyph.
-  std::vector<gfx::Rect> get_bounding_boxes_as_string(
+  [[nodiscard]] std::vector<gfx::Rect> get_bounding_boxes_as_string(
       std::string_view characters, FontMetricMode mode = FontMetricMode::screen,
       const EscapementDelta* delta = nullptr) const;
   /// The box of each string's glyphs (with its delta, if given).
@@ -340,11 +341,11 @@ class LIBNGUI_EXPORT Font {
 
   /// The font families, in the text system's order.
   /// \return The family names, each once.
-  static std::vector<std::string> families();
+  [[nodiscard]] static std::vector<std::string> families();
   /// The styles of \a family.
   /// \param family The family's name.
   /// \return The style names; empty for an unknown family.
-  static std::vector<std::string> styles(std::string_view family);
+  [[nodiscard]] static std::vector<std::string> styles(std::string_view family);
 
  private:
   Font(std::string family, std::string style, float size);

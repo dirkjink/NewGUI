@@ -130,17 +130,6 @@ constexpr Clock::Time caret_blink_rate = 500ms;
 // Haiku's default click speed (get_click_speed())
 constexpr Clock::Time click_speed = 500ms;
 
-enum {
-  char_class_default,
-  char_class_whitespace,
-  char_class_graphical,
-  char_class_quote,
-  char_class_punctuation,
-  char_class_parens_open,
-  char_class_parens_close,
-  char_class_end_of_text
-};
-
 // The shortcuts activate() installs, in pairs that are installed only if
 // the window has neither (Haiku's fInstalled... flags).
 struct NavigationShortcut {
@@ -567,6 +556,19 @@ class TextView::TypingUndoBuffer : public TextView::UndoBuffer {
   std::int32_t typed_start_;
   std::int32_t typed_end_;
   std::int32_t undone_ = 0;
+};
+
+// Haiku's character classes: a word (find_word()) is a run of characters of
+// one class.
+enum class TextView::CharClass : std::uint8_t {
+  plain,
+  whitespace,
+  graphical,
+  quote,
+  punctuation,
+  parens_open,
+  parens_close,
+  end_of_text
 };
 
 // #pragma mark - TextView
@@ -4070,21 +4072,21 @@ void TextView::deactivate() {
   installed_shortcuts_.clear();
 }
 
-std::uint32_t TextView::char_classification(std::int32_t offset) const {
+TextView::CharClass TextView::char_classification(std::int32_t offset) const {
   // NewGUI: hidden text is one word, without white space or line breaks
   // (as its TextLayout)
   if (hide_typing_ && byte_at(offset) != '\0') {
-    return char_class_default;
+    return CharClass::plain;
   }
 
   switch (byte_at(offset)) {
     case '\0':
-      return char_class_end_of_text;
+      return CharClass::end_of_text;
 
     case keys::space:
     case keys::tab:
     case keys::enter:
-      return char_class_whitespace;
+      return CharClass::whitespace;
 
     case '=':
     case '+':
@@ -4101,11 +4103,11 @@ std::uint32_t TextView::char_classification(std::int32_t offset) const {
     case '>':
     case '/':
     case '~':
-      return char_class_graphical;
+      return CharClass::graphical;
 
     case '\'':
     case '"':
-      return char_class_quote;
+      return CharClass::quote;
 
     case ',':
     case '.':
@@ -4114,20 +4116,20 @@ std::uint32_t TextView::char_classification(std::int32_t offset) const {
     case ';':
     case ':':
     case '-':
-      return char_class_punctuation;
+      return CharClass::punctuation;
 
     case '(':
     case '[':
     case '{':
-      return char_class_parens_open;
+      return CharClass::parens_open;
 
     case ')':
     case ']':
     case '}':
-      return char_class_parens_close;
+      return CharClass::parens_close;
 
     default:
-      return char_class_default;
+      return CharClass::plain;
   }
 }
 
@@ -4161,7 +4163,7 @@ std::int32_t TextView::previous_line_start(std::int32_t offset) {
 
   while (offset > 0) {
     offset = previous_grapheme_start(offset);
-    if (char_classification(offset) == char_class_whitespace &&
+    if (char_classification(offset) == CharClass::whitespace &&
         byte_at(offset) == '\n') {
       return offset + 1;
     }
@@ -4177,7 +4179,7 @@ std::int32_t TextView::next_line_end(std::int32_t offset) {
   }
 
   while (offset < text_len) {
-    if (char_classification(offset) == char_class_whitespace &&
+    if (char_classification(offset) == CharClass::whitespace &&
         byte_at(offset) == '\n') {
       break;
     }
@@ -4188,7 +4190,7 @@ std::int32_t TextView::next_line_end(std::int32_t offset) {
 }
 
 std::int32_t TextView::previous_word_boundary(std::int32_t offset) {
-  const std::uint32_t char_type = char_classification(offset);
+  const CharClass char_type = char_classification(offset);
   std::int32_t previous = 0;
   while (offset > 0) {
     previous = previous_grapheme_start(offset);
@@ -4203,7 +4205,7 @@ std::int32_t TextView::previous_word_boundary(std::int32_t offset) {
 
 std::int32_t TextView::next_word_boundary(std::int32_t offset) {
   const std::int32_t text_len = text_length();
-  const std::uint32_t char_type = char_classification(offset);
+  const CharClass char_type = char_classification(offset);
   while (offset < text_len) {
     offset = next_grapheme_start(offset);
     if (char_classification(offset) != char_type) {
@@ -4221,11 +4223,11 @@ std::int32_t TextView::previous_word_start(std::int32_t offset) {
 
   --offset;
   // need to look at previous char
-  if (char_classification(offset) != char_class_default) {
+  if (char_classification(offset) != CharClass::plain) {
     // skip non-word characters
     while (offset > 0) {
       offset = previous_grapheme_start(offset);
-      if (char_classification(offset) == char_class_default) {
+      if (char_classification(offset) == CharClass::plain) {
         break;
       }
     }
@@ -4233,7 +4235,7 @@ std::int32_t TextView::previous_word_start(std::int32_t offset) {
   while (offset > 0) {
     // skip to start of word
     const std::int32_t previous = previous_grapheme_start(offset);
-    if (char_classification(previous) != char_class_default) {
+    if (char_classification(previous) != CharClass::plain) {
       break;
     }
     offset = previous;
@@ -4244,11 +4246,11 @@ std::int32_t TextView::previous_word_start(std::int32_t offset) {
 
 std::int32_t TextView::next_word_end(std::int32_t offset) {
   const std::int32_t text_len = text_length();
-  if (char_classification(offset) != char_class_default) {
+  if (char_classification(offset) != CharClass::plain) {
     // skip non-word characters
     while (offset < text_len) {
       offset = next_grapheme_start(offset);
-      if (char_classification(offset) == char_class_default) {
+      if (char_classification(offset) == CharClass::plain) {
         break;
       }
     }
@@ -4256,7 +4258,7 @@ std::int32_t TextView::next_word_end(std::int32_t offset) {
   while (offset < text_len) {
     // skip to end of word
     offset = next_grapheme_start(offset);
-    if (char_classification(offset) != char_class_default) {
+    if (char_classification(offset) != CharClass::plain) {
       break;
     }
   }
