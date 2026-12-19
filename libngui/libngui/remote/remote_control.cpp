@@ -239,8 +239,6 @@ std::vector<Endpoint> list_applications(
   return endpoints;
 }
 
-// #pragma mark - Client
-
 namespace {
 
 // \a timeout as the socket functions take it: milliseconds, rounded up; the
@@ -327,8 +325,6 @@ std::expected<Message, Error> Client::send(const Message& message,
   }
   return reply;
 }
-
-// #pragma mark - Server
 
 namespace details {
 

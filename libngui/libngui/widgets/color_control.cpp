@@ -215,8 +215,6 @@ std::string hex(const Rgb& rgb) {
 
 }  // namespace
 
-// #pragma mark - SystemPalette
-
 gfx::Color SystemPalette::color_for_index(std::uint8_t index) {
   return to_color(system_palette.at(index));
 }
@@ -240,8 +238,6 @@ std::uint8_t SystemPalette::index_for_color(const gfx::Color& color) {
   }
   return closest_index;
 }
-
-// #pragma mark - ColorControl
 
 ColorControl::ColorControl(gfx::Point left_top, ColorControlLayout layout,
                            float cell_size, std::string_view name,
@@ -872,8 +868,6 @@ void ColorControl::make_focus(bool focused) {
   focused_ramp_ = !palette_mode_ && focused ? 1 : -1;
   Control::make_focus(focused);
 }
-
-// #pragma mark - accessibility
 
 void ColorControl::get_accessible_info(
     accessibility::AccessibleInfo* info) const {

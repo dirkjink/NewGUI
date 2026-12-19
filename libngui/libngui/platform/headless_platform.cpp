@@ -104,8 +104,6 @@ void send_app_activated(bool active) {
 
 }  // namespace
 
-// #pragma mark - HeadlessWindow
-
 HeadlessWindow::HeadlessWindow(std::shared_ptr<Shared> shared,
                                const extension::WindowSpec& spec, float scale)
     : shared_(std::move(shared)),
@@ -455,8 +453,6 @@ std::expected<void, Error> HeadlessWindow::request_close() const {
   (void)message.add_bool(user_close_field, true);
   return send(message);
 }
-
-// #pragma mark - HeadlessPlatform
 
 HeadlessPlatform::HeadlessPlatform() : HeadlessPlatform(Options{}) {}
 

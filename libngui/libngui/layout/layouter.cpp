@@ -34,13 +34,9 @@ float LayoutInfo::element_range_size(std::int32_t position,
          element_location(position);
 }
 
-// #pragma mark -
-
 Layouter::Layouter() = default;
 
 Layouter::~Layouter() = default;
-
-// #pragma mark -
 
 std::int32_t layouter_size(float size, std::int32_t not_a_number) {
   if (std::isnan(size)) {

@@ -459,8 +459,6 @@ std::expected<Message, Error> parse_hey_command(
   return message;
 }
 
-// #pragma mark - Printing
-
 namespace {
 
 std::string code_name(std::uint32_t code) {

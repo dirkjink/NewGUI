@@ -488,8 +488,6 @@ inline bool Button::set_flag(Flag flag, bool set) {
   return true;
 }
 
-// #pragma mark - accessibility
-
 void Button::get_accessible_info(accessibility::AccessibleInfo* info) const {
   Control::get_accessible_info(info);
   if (info == nullptr) {

@@ -458,8 +458,6 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
   std::optional<Error> error_;
 };
 
-// #pragma mark - templates
-
 template <typename T, typename Work>
 auto ViewRef::with(Work work) const
     -> std::optional<decltype(work(std::declval<T&>()))> {

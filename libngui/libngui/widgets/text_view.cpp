@@ -281,8 +281,6 @@ Utf8Sequence decode_utf8(std::string_view text, std::size_t at) {
 
 }  // namespace
 
-// #pragma mark - UndoBuffer
-
 // Ported from Haiku: src/kits/interface/textview_support/UndoBuffer.cpp
 // (commit b1d497bb69), with std::string. The
 // runs are kept as the style buffer has them (colors that follow the text
@@ -571,8 +569,6 @@ enum class TextView::CharClass : std::uint8_t {
   parens_close,
   end_of_text
 };
-
-// #pragma mark - TextView
 
 TextView::TextView(gfx::Rect frame, std::string_view name, gfx::Rect text_rect,
                    ResizingMode resizing_mode, ViewFlags flags)
@@ -1150,8 +1146,6 @@ void TextView::on_caret_blink() {
     invalidate_caret();
   }
 }
-
-// #pragma mark - text
 
 void TextView::set_text(std::string_view text, const TextRunArray* runs) {
   // NewGUI: a copy of text that lies in the view's own (set_text(text()),
@@ -1908,8 +1902,6 @@ std::expected<TextRunArray, Error> TextView::unflatten_run_array(
   return run_array;
 }
 
-// #pragma mark - geometry
-
 std::int32_t TextView::line_at(std::int32_t offset) const {
   return layout_.line_at_offset(
       static_cast<std::size_t>(std::clamp(offset, 0, text_length())));
@@ -2181,8 +2173,6 @@ gfx::Insets TextView::insets() const {
           .bottom = layout_data_.bottom_inset};
 }
 
-// #pragma mark - settings
-
 void TextView::set_tab_width(float width) {
   if (width == tab_width_) {
     return;
@@ -2409,8 +2399,6 @@ void TextView::set_color_space(gfx::ColorSpace colors) {
 
 gfx::ColorSpace TextView::color_space() const { return color_space_; }
 
-// #pragma mark - layout
-
 void TextView::resize_to_preferred() { View::resize_to_preferred(); }
 
 void TextView::get_preferred_size(float* width, float* height) {
@@ -2521,8 +2509,6 @@ void TextView::do_layout() {
   reset_text_rect();
 }
 
-// #pragma mark - hooks
-
 void TextView::insert_text(std::string_view text, std::int32_t offset,
                            const TextRunArray* runs) {
   offset = std::clamp(offset, 0, text_length());
@@ -2594,8 +2580,6 @@ void TextView::delete_text(std::int32_t from_offset, std::int32_t to_offset) {
   // NewGUI: a selection or caret before the range stays where it is (Haiku
   // ended it at the range's start)
 }
-
-// #pragma mark - private
 
 void TextView::init_object(gfx::Rect text_rect, const text::Font* initial_font,
                            const gfx::Color* initial_color) {
@@ -4379,8 +4363,6 @@ float TextView::uneditable_tint() {
       1000;
   return brightness > 127 ? look::darken1_tint : 0.853F;
 }
-
-// #pragma mark - accessibility
 
 namespace {
 

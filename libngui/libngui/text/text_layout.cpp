@@ -496,8 +496,6 @@ void TextLayout::draw(gfx::Canvas& canvas, gfx::Point origin,
   }
 }
 
-// #pragma mark - private
-
 namespace {
 
 // The boundaries of hidden text: a caret between the characters, a word

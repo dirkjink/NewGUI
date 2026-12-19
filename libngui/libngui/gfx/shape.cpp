@@ -157,8 +157,6 @@ void add_arc(gfx::Path& path, gfx::Point from, float rx, float ry, float angle,
 
 }  // namespace
 
-// #pragma mark - ShapeIterator
-
 ShapeIterator::~ShapeIterator() = default;
 
 void ShapeIterator::iterate_move_to(gfx::Point /* point*/) {}
@@ -210,8 +208,6 @@ void ShapeIterator::iterate(const Shape& shape) {
     }
   }
 }
-
-// #pragma mark - Shape
 
 Shape::Shape(Shape&& other) noexcept { move_from(other); }
 

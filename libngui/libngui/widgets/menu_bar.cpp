@@ -194,8 +194,6 @@ MenuItem* MenuBar::overflow_item() const {
   return has_overflow() ? overflow_item_.get() : nullptr;
 }
 
-// #pragma mark - overflow (NewGUI)
-
 bool MenuBar::has_overflow() const {
   return first_hidden_ >= 0 && overflow_item_ != nullptr;
 }
@@ -352,8 +350,6 @@ void MenuBar::init_data() {
   borders_ = look::all_borders;
   tracker_ = std::make_unique<details::MenuTracker>(this);
 }
-
-// #pragma mark - accessibility
 
 void MenuBar::get_accessible_info(accessibility::AccessibleInfo* info) const {
   Menu::get_accessible_info(info);

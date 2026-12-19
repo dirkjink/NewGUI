@@ -233,8 +233,6 @@ class TwoDimensionalLayout::LocalLayouter : private LayoutContextListener {
   void layout_context_left(LayoutContext* context) override;
 };
 
-// #pragma mark -
-
 TwoDimensionalLayout::TwoDimensionalLayout()
     : local_layouter_(std::make_unique<LocalLayouter>(this)) {}
 
@@ -418,8 +416,6 @@ void TwoDimensionalLayout::validate_min_max() {
   local_layouter_->validate_min_max();
 }
 
-// #pragma mark - CompoundLayouter
-
 TwoDimensionalLayout::CompoundLayouter::CompoundLayouter(
     layout::Orientation orientation)
     : orientation_(orientation) {}
@@ -569,8 +565,6 @@ float TwoDimensionalLayout::CompoundLayouter::spacing() {
   }
   return 0;
 }
-
-// #pragma mark - VerticalCompoundLayouter
 
 TwoDimensionalLayout::VerticalCompoundLayouter::VerticalCompoundLayouter()
     : CompoundLayouter(layout::Orientation::vertical) {}
@@ -732,8 +726,6 @@ void TwoDimensionalLayout::VerticalCompoundLayouter::layout_context_left(
     LayoutContext* /* context*/) {
   height_for_width_layout_context_ = nullptr;
 }
-
-// #pragma mark - LocalLayouter
 
 TwoDimensionalLayout::LocalLayouter::LocalLayouter(TwoDimensionalLayout* layout)
     : layout_(layout),

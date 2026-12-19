@@ -270,8 +270,6 @@ std::int32_t OptionPopUp::selected_option(std::string_view* out_name,
   return menu->index_of(marked);
 }
 
-// #pragma mark - accessibility
-
 void OptionPopUp::get_accessible_info(
     accessibility::AccessibleInfo* info) const {
   OptionControl::get_accessible_info(info);

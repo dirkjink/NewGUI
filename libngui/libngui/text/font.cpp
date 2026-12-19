@@ -203,8 +203,6 @@ std::string Font::truncate_string(std::string_view text, TruncationMode mode,
   return shown;
 }
 
-// #pragma mark - measuring characters
-
 namespace {
 
 // Haiku's GlyphLayoutEngine::IsWhiteSpace()

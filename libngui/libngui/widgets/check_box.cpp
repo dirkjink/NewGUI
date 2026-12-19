@@ -320,8 +320,6 @@ std::int32_t CheckBox::next_state() const {
   }
 }
 
-// #pragma mark - accessibility
-
 void CheckBox::get_accessible_info(accessibility::AccessibleInfo* info) const {
   Control::get_accessible_info(info);
   if (info == nullptr) {

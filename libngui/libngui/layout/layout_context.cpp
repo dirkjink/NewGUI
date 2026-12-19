@@ -18,8 +18,6 @@ LayoutContextListener::LayoutContextListener() = default;
 
 LayoutContextListener::~LayoutContextListener() = default;
 
-// #pragma mark -
-
 LayoutContext::LayoutContext() = default;
 
 LayoutContext::~LayoutContext() {

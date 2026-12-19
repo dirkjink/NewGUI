@@ -309,8 +309,6 @@ float LayoutUtils::compose_spacing(float spacing) {
                          text::TextSystem::get_default());
 }
 
-// #pragma mark - debugging
-
 namespace {
 
 // The class of \a object, readable where the compiler allows (Haiku's

@@ -66,8 +66,6 @@ unsigned char fold_case(char c) {
 
 }  // namespace
 
-// #pragma mark - TitledColumn
-
 TitledColumn::TitledColumn(std::string_view title, float width, float min_width,
                            float max_width,
                            layout::HorizontalAlignment alignment)
@@ -135,15 +133,11 @@ void TitledColumn::set_title(std::string_view title) { title_ = title; }
 
 const std::string& TitledColumn::title() const { return title_; }
 
-// #pragma mark - StringField
-
 StringField::StringField(std::string_view string) : string_(string) {}
 
 void StringField::set_string(std::string_view string) { string_ = string; }
 
 const std::string& StringField::string() const { return string_; }
-
-// #pragma mark - StringColumn
 
 StringColumn::StringColumn(std::string_view title, float width, float min_width,
                            float max_width, text::TruncationMode truncate,
@@ -204,15 +198,11 @@ float StringColumn::get_preferred_width(Field* field, View* parent) const {
          (2 * text_margin);
 }
 
-// #pragma mark - DateField
-
 DateField::DateField(std::time_t time) : time_(time) {}
 
 void DateField::set_unix_time(std::time_t time) { time_ = time; }
 
 std::time_t DateField::unix_time() const { return time_; }
-
-// #pragma mark - DateColumn
 
 DateColumn::DateColumn(std::string_view title, float width, float min_width,
                        float max_width, layout::HorizontalAlignment alignment)
@@ -276,15 +266,11 @@ std::string DateColumn::format_time(std::time_t time, int form) const {
   }
 }
 
-// #pragma mark - SizeField
-
 SizeField::SizeField(std::uint64_t size) : size_(size) {}
 
 void SizeField::set_size(std::uint64_t size) { size_ = size; }
 
 std::uint64_t SizeField::size() const { return size_; }
-
-// #pragma mark - SizeColumn
 
 SizeColumn::SizeColumn(std::string_view title, float width, float min_width,
                        float max_width, layout::HorizontalAlignment alignment)
@@ -337,15 +323,11 @@ std::string SizeColumn::format_size(std::uint64_t size) {
   return locale::NumberFormat().format(value, 2) + " " + units.at(unit);
 }
 
-// #pragma mark - IntegerField
-
 IntegerField::IntegerField(std::int32_t value) : value_(value) {}
 
 void IntegerField::set_value(std::int32_t value) { value_ = value; }
 
 std::int32_t IntegerField::value() const { return value_; }
-
-// #pragma mark - IntegerColumn
 
 IntegerColumn::IntegerColumn(std::string_view title, float width,
                              float min_width, float max_width,
@@ -384,8 +366,6 @@ float IntegerColumn::get_preferred_width(Field* field, View* parent) const {
                                 dynamic_cast<IntegerField*>(field)->value()})) +
          (2 * text_margin);
 }
-
-// #pragma mark - GraphColumn
 
 GraphColumn::GraphColumn(std::string_view title, float width, float min_width,
                          float max_width, layout::HorizontalAlignment alignment)
@@ -427,8 +407,6 @@ void GraphColumn::get_field_text(Field* field, std::string* into) const {
   }
 }
 
-// #pragma mark - BitmapField
-
 BitmapField::BitmapField(std::shared_ptr<const gfx::Bitmap> bitmap)
     : bitmap_(std::move(bitmap)) {}
 
@@ -437,8 +415,6 @@ void BitmapField::set_bitmap(std::shared_ptr<const gfx::Bitmap> bitmap) {
 }
 
 const gfx::Bitmap* BitmapField::bitmap() const { return bitmap_.get(); }
-
-// #pragma mark - BitmapColumn
 
 BitmapColumn::BitmapColumn(std::string_view title, float width, float min_width,
                            float max_width,

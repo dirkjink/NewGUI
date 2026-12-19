@@ -364,8 +364,6 @@ void GroupBox::do_layout() {
   }
 }
 
-// #pragma mark - private
-
 void GroupBox::init_object() {
   label_.clear();
   label_view_ = nullptr;
@@ -590,8 +588,6 @@ void GroupBox::validate_layout_data() {
   layout_data_.valid = true;
   reset_layout_invalidation();
 }
-
-// #pragma mark - accessibility
 
 void GroupBox::get_accessible_info(accessibility::AccessibleInfo* info) const {
   View::get_accessible_info(info);

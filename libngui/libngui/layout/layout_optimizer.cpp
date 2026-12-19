@@ -63,8 +63,6 @@ namespace ngui::layout::details {
 // enter the next iteration, i.e. by computing a new optimal solution with
 // respect to the active set.
 
-// #pragma mark - Matrix
-
 Matrix::Matrix(int m, int n)
     : values_(static_cast<std::size_t>(m) * static_cast<std::size_t>(n)),
       rows_(static_cast<std::size_t>(m)) {
@@ -75,8 +73,6 @@ Matrix::Matrix(int m, int n)
 }
 
 Matrix::operator double**() { return rows_.data(); }
-
-// #pragma mark - vector and matrix operations
 
 namespace {
 
@@ -198,8 +194,6 @@ inline void multiply_optimization_matrix_matrix(const double* const* a, int m,
     b[m - 1][k] = a[m - 1][k] - a[m - 2][k];
   }
 }
-
-// #pragma mark - algorithms
 
 bool solve_equations(double** a, int n, double* b) {
   // index array for row permutation
@@ -483,8 +477,6 @@ struct LayoutOptimizer::Constraint {
   std::int32_t index;
   bool equality;
 };
-
-// #pragma mark - LayoutOptimizer
 
 LayoutOptimizer::LayoutOptimizer(std::int32_t variable_count)
     : variable_count_(variable_count),

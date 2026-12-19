@@ -438,8 +438,6 @@ void MenuTracker::view_detached(View* view) {
   }
 }
 
-// #pragma mark - private
-
 widgets::Menu* MenuTracker::deepest_shown_menu() const {
   widgets::Menu* menu = root_;
   if (bar_ == nullptr && !root_->is_shown()) {

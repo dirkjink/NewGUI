@@ -442,8 +442,6 @@ gfx::Point Alert::alert_position(float width, float height) {
   return result;
 }
 
-// #pragma mark - private
-
 void Alert::init(std::string_view text, std::string_view button1,
                  std::string_view button2, std::string_view button3,
                  ButtonWidth button_width, ButtonSpacing spacing,
@@ -608,8 +606,6 @@ std::expected<Messenger, Error> Alert::show_alert(
   alert->show();
   return Looper::run(std::move(alert));
 }
-
-// #pragma mark - accessibility
 
 void Alert::get_accessible_info(accessibility::AccessibleInfo* info) const {
   Window::get_accessible_info(info);

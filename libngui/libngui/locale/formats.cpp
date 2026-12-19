@@ -326,8 +326,6 @@ std::string without_seconds(std::string_view pattern) {
 
 }  // namespace
 
-// #pragma mark - NumberFormat
-
 struct NumberFormat::Data {
   details::NumberConventions conventions;
   bool system = false;
@@ -552,8 +550,6 @@ const std::string& NumberFormat::grouping_separator() const {
 }
 
 bool NumberFormat::is_system_locale() const { return data_->system; }
-
-// #pragma mark - DateFormat and TimeFormat
 
 struct DateFormat::Data {
   std::string name;

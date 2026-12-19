@@ -196,8 +196,6 @@ std::string quoted(std::string_view text) {
   return out + "\"";
 }
 
-// #pragma mark - text
-
 class TextWriter {
  public:
   void write(const DisplayList& list, int depth);
@@ -446,8 +444,6 @@ void TextWriter::append_path(const Op& op, std::string& text) {
   }
   text += " " + paint_text(record.paint);
 }
-
-// #pragma mark - JSON
 
 class JsonWriter {
  public:

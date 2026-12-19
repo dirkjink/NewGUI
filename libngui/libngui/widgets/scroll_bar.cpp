@@ -266,8 +266,6 @@ class ScrollBar::Private {
   bool mouse_inside = false;
 };
 
-//	#pragma mark - ScrollBar
-
 ScrollBar::ScrollBar(gfx::Rect frame, std::string_view name, View* target,
                      float min, float max, layout::Orientation direction,
                      std::optional<ResizingMode> resizing_mode, ViewFlags flags)
@@ -944,8 +942,6 @@ gfx::Size ScrollBar::preferred_size() {
                                            preferred_size);
 }
 
-// #pragma mark - private
-
 // NewGUI: whether the look gives scroll bars arrow buttons (18.13); over
 // the content they have none (18.15).
 bool ScrollBar::arrows() const {
@@ -1297,8 +1293,6 @@ gfx::Size ScrollBar::minimum_size() const {
 
   return min_size;
 }
-
-// #pragma mark - accessibility
 
 void ScrollBar::get_accessible_info(accessibility::AccessibleInfo* info) const {
   View::get_accessible_info(info);

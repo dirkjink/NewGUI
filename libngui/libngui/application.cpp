@@ -921,8 +921,6 @@ platform::extension::Platform* details::PlatformUse::get() const {
   return platform_;
 }
 
-// #pragma mark - Scripting
-
 namespace {
 
 // Ported from Haiku: src/kits/app/Application.cpp (commit b1d497bb69),
@@ -1061,8 +1059,6 @@ std::expected<void, Error> Application::get_supported_suites(Message* data) {
   }
   return Looper::get_supported_suites(data);
 }
-
-// #pragma mark - Remote control
 
 std::expected<std::filesystem::path, Error> Application::enable_remote_control(
     const std::filesystem::path& directory) {

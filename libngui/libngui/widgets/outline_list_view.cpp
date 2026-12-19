@@ -552,8 +552,6 @@ ListItem* OutlineListView::item_under_at(ListItem* super_item,
   return nullptr;
 }
 
-// #pragma mark - protected
-
 bool OutlineListView::do_miscellaneous(MiscCode code, MiscData* data) {
   switch (code) {
     case MiscCode::swap:
@@ -742,8 +740,6 @@ void OutlineListView::draw_item(ListItem* item, look::DrawContext& context,
                      .content_left;
   ListView::draw_item(item, context, item_rect, complete);
 }
-
-// #pragma mark - private
 
 std::int32_t OutlineListView::to_full_list_index(std::int32_t index) const {
   ListItem* item = item_at(index);
@@ -1104,8 +1100,6 @@ std::unique_ptr<ListItem> OutlineListView::take_hidden(ListItem* item) {
   auto node = hidden_.extract(item);
   return node.empty() ? nullptr : std::move(node.mapped());
 }
-
-// #pragma mark - accessibility
 
 void OutlineListView::get_accessible_info(
     accessibility::AccessibleInfo* info) const {

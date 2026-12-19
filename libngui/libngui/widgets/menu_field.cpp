@@ -74,8 +74,6 @@ bool is_valid_frame(const gfx::Rect& frame) {
 
 }  // namespace
 
-// #pragma mark - LabelLayoutItem
-
 class MenuField::LabelLayoutItem : public layout::AbstractLayoutItem {
  public:
   explicit LabelLayoutItem(MenuField* parent)
@@ -152,8 +150,6 @@ class MenuField::LabelLayoutItem : public layout::AbstractLayoutItem {
   gfx::Rect frame_ = no_frame;
 };
 
-// #pragma mark - MenuBarLayoutItem
-
 class MenuField::MenuBarLayoutItem : public layout::AbstractLayoutItem {
  public:
   explicit MenuBarLayoutItem(MenuField* parent)
@@ -225,8 +221,6 @@ class MenuField::MenuBarLayoutItem : public layout::AbstractLayoutItem {
   View* view_;
   gfx::Rect frame_ = no_frame;
 };
-
-// #pragma mark - MenuField
 
 MenuField::MenuField(gfx::Rect frame, std::string_view name,
                      std::string_view label, std::unique_ptr<Menu> menu,
@@ -626,8 +620,6 @@ void MenuField::do_layout() {
   invalidate();
 }
 
-// #pragma mark - private
-
 void MenuField::init_object(std::string_view label) {
   set_label(label);
 
@@ -872,8 +864,6 @@ float MenuField::menu_bar_offset() const {
 float MenuField::menu_bar_width() const {
   return bounds().width() - (menu_bar_offset() + v_margin);
 }
-
-// #pragma mark - accessibility
 
 void MenuField::get_accessible_info(accessibility::AccessibleInfo* info) const {
   View::get_accessible_info(info);

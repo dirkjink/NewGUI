@@ -188,8 +188,6 @@ ScrollView::ScrollView(std::string_view name, std::unique_ptr<View> target,
   init(std::move(target), horizontal, vertical);
 }
 
-// #pragma mark - Hook methods
-
 void ScrollView::draw(look::DrawContext& context) {
   look::ControlStateFlags flags;
   if (highlighted_ && window() != nullptr && window()->is_active()) {
@@ -260,8 +258,6 @@ void ScrollView::window_activated(bool active) {
 
   View::window_activated(active);
 }
-
-// #pragma mark - Size methods
 
 void ScrollView::get_preferred_size(float* width, float* height) {
   const gfx::Size size = preferred_size();
@@ -335,8 +331,6 @@ gfx::Size ScrollView::preferred_size() {
 
   return layout::LayoutUtils::compose_size(explicit_preferred_size(), size);
 }
-
-// #pragma mark - ScrollView methods
 
 widgets::ScrollBar* ScrollView::scroll_bar(
     layout::Orientation direction) const {
@@ -509,8 +503,6 @@ std::unique_ptr<View> ScrollView::set_target(std::unique_ptr<View> target) {
 
 View* ScrollView::target() const { return target_; }
 
-//	#pragma mark - Protected methods
-
 void ScrollView::layout_invalidated(bool /* descendants*/) {}
 
 namespace {
@@ -593,8 +585,6 @@ void ScrollView::message_received(Message* message) {
   }
   View::message_received(message);
 }
-
-// #pragma mark - Private methods
 
 // Where the target lies: Haiku's _InnerFrame(), beside the bars, or with
 // \a overlay the whole inside of the border, the bars over it (18.15).
@@ -710,8 +700,6 @@ void ScrollView::init(std::unique_ptr<View> target, bool horizontal,
   align_scroll_bars(horizontal_scroll_bar_, vertical_scroll_bar_, border_,
                     target_frame);
 }
-
-// #pragma mark - accessibility
 
 void ScrollView::get_accessible_info(
     accessibility::AccessibleInfo* info) const {

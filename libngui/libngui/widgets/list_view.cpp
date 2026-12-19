@@ -102,8 +102,6 @@ ListView::ListView(std::string_view name, ListViewType type, ViewFlags flags)
   init_object(type);
 }
 
-// #pragma mark -
-
 void ListView::draw(look::DrawContext& context) {
   const gfx::Rect bounds = this->bounds();
   const look::ControlLook& look = this->look();
@@ -560,8 +558,6 @@ void ListView::window_activated(bool active) {
     invalidate();
   }
 }
-
-// #pragma mark - items
 
 bool ListView::add_item(std::unique_ptr<ListItem> item, std::int32_t index) {
   if (item == nullptr || index < 0 || index > count_items()) {
@@ -1055,8 +1051,6 @@ gfx::Rect ListView::item_frame(std::int32_t index) const {
   return frame;
 }
 
-// #pragma mark - protected
-
 bool ListView::do_miscellaneous(MiscCode code, MiscData* data) {
   switch (code) {
     case MiscCode::no_op:
@@ -1139,8 +1133,6 @@ look::ControlStateFlags ListView::row_flags(const ListItem* item) const {
   }
   return flags;
 }
-
-// #pragma mark - private
 
 void ListView::init_object(ListViewType type) {
   selection_mode_ = type;
@@ -1657,8 +1649,6 @@ ModifierFlags ListView::modifiers() const {
       current != nullptr ? current->get_int32("modifiers", 0) : 0));
 }
 
-// #pragma mark - Scripting
-
 namespace {
 
 // Ported from Haiku: src/kits/interface/ListView.cpp (commit b1d497bb69),
@@ -1883,8 +1873,6 @@ std::expected<void, Error> ListView::get_supported_suites(Message* data) {
   }
   return View::get_supported_suites(data);
 }
-
-// #pragma mark - accessibility
 
 void ListView::get_accessible_info(accessibility::AccessibleInfo* info) const {
   View::get_accessible_info(info);

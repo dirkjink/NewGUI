@@ -1365,8 +1365,6 @@ void View::detach() {
   window_ = nullptr;
 }
 
-// #pragma mark - Cursor
-
 void View::set_view_cursor(const Cursor& cursor) {
   if (!cursor.init_check().has_value()) {
     return;
@@ -1394,8 +1392,6 @@ void View::clear_view_cursor() {
 
 const Cursor* View::view_cursor() const { return cursor_.get(); }
 
-// #pragma mark - Tooltips
-//
 // Ported from Haiku: src/kits/interface/View.cpp (commit b1d497bb69).
 
 void View::set_tool_tip(std::string_view text) {
@@ -1518,8 +1514,6 @@ bool View::get_tool_tip_at(gfx::Point /* point*/,
   return tool_tip_ != nullptr;
 }
 
-// #pragma mark - Layout Functions
-//
 // Ported from Haiku: src/kits/interface/View.cpp (commit b1d497bb69), the
 // layout part. NewGUI: the view owns its layout (unique_ptr); the layout
 // data are members instead of a BView::LayoutData; a top-level view tells

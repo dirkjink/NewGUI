@@ -99,13 +99,9 @@ float details::column_text_baseline(const gfx::Rect& rect,
                     height.ascent);
 }
 
-// #pragma mark - Field
-
 Field::Field() = default;
 
 Field::~Field() = default;
-
-// #pragma mark - Row
 
 Row::Row() : height_(plain_row_height()) {}
 
@@ -161,8 +157,6 @@ void Row::invalidate() {
     list_->invalidate_row(this);
   }
 }
-
-// #pragma mark - Column
 
 Column::Column(float width, float min_width, float max_width,
                layout::HorizontalAlignment alignment)
@@ -268,8 +262,6 @@ std::int32_t Column::logical_field_num() const { return field_id_; }
 
 bool Column::accepts_field(const Field* /* field*/) const { return true; }
 
-// #pragma mark - ColumnListView
-
 ColumnListView::ColumnListView(gfx::Rect frame, std::string_view name,
                                ResizingMode resizing_mode, ViewFlags flags,
                                BorderStyle border,
@@ -294,8 +286,6 @@ ColumnListView::~ColumnListView() {
     row_view_->forget_row(nullptr);
   }
 }
-
-// #pragma mark - interaction
 
 void ColumnListView::expand_or_collapse(Row* row, bool expand) {
   // A row of another list is that list's to change: it would not update
@@ -386,8 +376,6 @@ void ColumnListView::set_mouse_tracking_enabled(bool enabled) {
   mouse_tracking_ = enabled;
 }
 
-// #pragma mark - selection
-
 ListViewType ColumnListView::selection_mode() const { return selection_mode_; }
 
 void ColumnListView::set_selection_mode(ListViewType mode) {
@@ -461,8 +449,6 @@ std::uint32_t ColumnListView::selection_command() const {
   return selection_message_ != nullptr ? selection_message_->what : 0;
 }
 
-// #pragma mark - sorting
-
 void ColumnListView::set_sorting_enabled(bool enabled) {
   if (sorting_enabled_ == enabled) {
     return;
@@ -514,8 +500,6 @@ bool ColumnListView::is_sort_ascending(const Column* column) {
   return column != nullptr && column->sort_ascending_;
 }
 
-// #pragma mark - status view
-
 std::unique_ptr<View> ColumnListView::add_status_view(
     std::unique_ptr<View> view) {
   if (view == nullptr) {
@@ -541,8 +525,6 @@ std::unique_ptr<View> ColumnListView::remove_status_view() {
   layout_children();
   return view;
 }
-
-// #pragma mark - columns
 
 void ColumnListView::add_column(std::unique_ptr<Column> column,
                                 std::int32_t logical_field_index) {
@@ -702,8 +684,6 @@ void ColumnListView::resize_all_columns_to_preferred() {
     resize_column_to_preferred(i);
   }
 }
-
-// #pragma mark - rows
 
 Row* ColumnListView::row_at(std::int32_t index, Row* parent) const {
   if (parent != nullptr && !owns(parent)) {
@@ -938,8 +918,6 @@ void ColumnListView::scroll_to(const Row* row) {
   }
 }
 
-// #pragma mark - appearance
-
 void ColumnListView::set_font(const text::Font& font,
                               text::FontModeFlags mode) {
   View::set_font(font, mode);
@@ -1146,8 +1124,6 @@ void ColumnListView::refresh() {
     rows_changed();
   }
 }
-
-// #pragma mark - BView
 
 void ColumnListView::make_focus(bool focus) {
   if (is_focus() == focus) {
@@ -1376,8 +1352,6 @@ gfx::Size ColumnListView::max_size() {
 
 void ColumnListView::do_layout() { layout_children(); }
 
-// #pragma mark - accessibility
-
 void ColumnListView::get_accessible_info(
     accessibility::AccessibleInfo* info) const {
   View::get_accessible_info(info);
@@ -1551,8 +1525,6 @@ std::expected<void, Error> ColumnListView::perform_accessible_item_action(
                      "the item does not take this action");
   }
 }
-
-// #pragma mark - private
 
 void ColumnListView::init(BorderStyle border, bool show_horizontal_scroll_bar) {
   border_style_ = border;

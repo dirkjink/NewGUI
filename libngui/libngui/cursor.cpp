@@ -187,8 +187,6 @@ bool Cursor::operator==(const Cursor& other) const {
 
 const platform::extension::CursorSpec& Cursor::shape() const { return shape_; }
 
-// #pragma mark - CursorState
-
 namespace details {
 
 CursorState& CursorState::get_default() {

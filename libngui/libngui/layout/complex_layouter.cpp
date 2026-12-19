@@ -156,8 +156,6 @@ constexpr auto unlimited_distance = (std::int64_t)size_unlimited;
 
 }  // namespace
 
-// #pragma mark - ComplexLayouter
-
 ComplexLayouter::ComplexLayouter(std::int32_t element_count, float spacing)
     : element_count_(element_count),
       // NewGUI: NaN and huge spacings are not converted (undefined)

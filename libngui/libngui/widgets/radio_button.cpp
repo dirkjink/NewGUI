@@ -277,8 +277,6 @@ gfx::Rect RadioButton::knob_frame(const text::FontHeight& font_height) const {
           top - 2.0F + std::ceil(5.0F + font_height.ascent) + 1};
 }
 
-// #pragma mark - accessibility
-
 void RadioButton::get_accessible_info(
     accessibility::AccessibleInfo* info) const {
   Control::get_accessible_info(info);

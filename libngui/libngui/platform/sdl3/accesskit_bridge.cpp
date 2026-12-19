@@ -440,8 +440,6 @@ std::optional<Message> action_message(const accesskit_action_request& request) {
   return message;
 }
 
-// #pragma mark - AccessKitBridge
-
 AccessKitBridge::AccessKitBridge(Messenger target, std::string title)
     : target_(std::move(target)), title_(std::move(title)) {
   const std::scoped_lock bridges(live_bridges_lock());

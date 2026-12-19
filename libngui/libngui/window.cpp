@@ -734,8 +734,6 @@ View* Window::current_focus() const { return focus_; }
 
 View* Window::root_view() const { return root_.get(); }
 
-// #pragma mark - Look and default button
-
 const look::ControlLook& Window::look() const { return *look_; }
 
 void Window::take_look() {
@@ -854,8 +852,6 @@ void Window::set_default_button(widgets::Button* button) {
   }
 }
 
-// #pragma mark - Layout
-//
 // Ported from Haiku: src/kits/interface/Window.cpp (commit b1d497bb69), the
 // layout part. NewGUI: there is no app_server, so set_size_limits() keeps the
 // limits itself, passes them to the platform window and resizes into them;
@@ -4683,8 +4679,6 @@ void Window::add_fonts(const text::TextSystem& text) {
   fonts_added_ = fonts.size();
 }
 
-// #pragma mark - snapshots
-
 namespace {
 
 // \a pixels of a CPU surface as a B_RGBA32 bitmap (B, G, R, A, not
@@ -5030,8 +5024,6 @@ std::expected<gfx::Bitmap, Error> Window::capture_frame_now() {
   return bitmap_of(*pixels);
 }
 
-// #pragma mark - menus
-
 Window* Window::dispatching_window() { return window_dispatching_now(); }
 
 void Window::dispose_later(std::unique_ptr<View> view) {
@@ -5054,8 +5046,6 @@ void Window::clear_composition() {
     platform_window_->clear_composition();
   }
 }
-
-// #pragma mark - shortcuts
 
 void Window::add_shortcut(std::uint32_t key, ModifierFlags modifiers,
                           std::unique_ptr<Message> message) {
@@ -5350,8 +5340,6 @@ bool Window::handle_key_down(Message* event) {
   // we always eat the event if the command key was pressed
   return modifiers.has(Modifier::command);
 }
-
-// #pragma mark - Scripting
 
 namespace {
 

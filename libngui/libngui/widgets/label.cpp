@@ -275,8 +275,6 @@ float Label::label_width(std::string_view text) {
   return max_width;
 }
 
-// #pragma mark - accessibility
-
 void Label::get_accessible_info(accessibility::AccessibleInfo* info) const {
   View::get_accessible_info(info);
   if (info == nullptr) {

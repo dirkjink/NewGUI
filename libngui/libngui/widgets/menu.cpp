@@ -281,8 +281,6 @@ void place_below_item(compat::Rect& frame, const compat::Rect& screen_frame,
 
 }  // namespace
 
-// #pragma mark - Menu
-
 Menu::Menu(std::string_view name, MenuLayout layout)
     : View({0, 0, 0, 0}, name, follow_left_top, ViewFlag::will_draw),
       layout_(layout) {
@@ -911,8 +909,6 @@ void Menu::layout_invalidated(bool /* descendants*/) {
   preferred_ = {layout::size_unset, layout::size_unset};
 }
 
-// #pragma mark - private
-
 void Menu::init_data() {
   // NewGUI: the look's margins (18.16; Haiku's by default)
   pad_ = look().menu_item_margins(text::TextSystem::get_default());
@@ -1297,8 +1293,6 @@ void Menu::calc_triggers() const {
   }
 }
 
-// #pragma mark - showing (W3b)
-
 gfx::Point Menu::screen_location() {
   Menu* super_menu = supermenu();
   MenuItem* super_item = superitem();
@@ -1573,8 +1567,6 @@ MenuItem* Menu::hit_test_items(gfx::Point where) const {
   return nullptr;
 }
 
-// #pragma mark - MenuFrame
-
 details::MenuFrame::MenuFrame(gfx::Rect frame, Menu* menu, float border)
     : View(frame, "menu frame", follow_all, ViewFlag::will_draw),
       menu_(menu),
@@ -1789,8 +1781,6 @@ void details::MenuFrame::scroll_items_by(float step) {
   }
 }
 
-// #pragma mark - MenuScroller
-
 details::MenuScroller::MenuScroller(gfx::Rect frame, bool upper)
     : View(frame, "menu scroller", follow_left_top, ViewFlag::will_draw),
       upper_(upper) {
@@ -1846,8 +1836,6 @@ void details::MenuScroller::draw(look::DrawContext& context) {
                        Point(middle - 5, frame.bottom - half - 2));
   }
 }
-
-// #pragma mark - accessibility
 
 void Menu::get_accessible_info(accessibility::AccessibleInfo* info) const {
   View::get_accessible_info(info);

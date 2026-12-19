@@ -346,8 +346,6 @@ float HaikuControlLook::compose_spacing(float spacing) const {
   return spacing;
 }
 
-// #pragma mark -
-
 void HaikuControlLook::draw_button_frame(CompatView* view, Rect& rect,
                                          const Rect& update_rect,
                                          const RgbColor& base,
@@ -2188,8 +2186,6 @@ void HaikuControlLook::draw_splitter(CompatView* view, Rect& rect,
   }
 }
 
-// #pragma mark -
-
 void HaikuControlLook::draw_border(CompatView* view, Rect& rect,
                                    const Rect& /* updateRect*/,
                                    const RgbColor& base,
@@ -2622,8 +2618,6 @@ void HaikuControlLook::draw_button_with_pop_up_background(
                                     right_bottom_radius, base, true, flags,
                                     borders, orientation);
 }
-
-// #pragma mark -
 
 void HaikuControlLook::draw_button_frame_with_radii(
     CompatView* view, Rect& rect, const Rect& update_rect,

@@ -320,8 +320,6 @@ void Region::exclusive_include(const Region& region) {
   adopt_region_data(result);
 }
 
-//	#pragma mark - Region private methods
-
 // \fn void Region::adopt_region_data(Region& region)
 // \brief Takes over the data of \a region and empties it.
 //

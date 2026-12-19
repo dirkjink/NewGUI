@@ -228,8 +228,6 @@ void Control::init_data() {
   wants_nav_ = flags().has(ViewFlag::navigable);
 }
 
-// #pragma mark - Scripting
-
 namespace {
 
 // Ported from Haiku: src/kits/interface/Control.cpp (commit b1d497bb69).
@@ -334,8 +332,6 @@ std::expected<void, Error> Control::get_supported_suites(Message* data) {
   }
   return View::get_supported_suites(data);
 }
-
-// #pragma mark - accessibility
 
 void Control::get_accessible_info(accessibility::AccessibleInfo* info) const {
   View::get_accessible_info(info);

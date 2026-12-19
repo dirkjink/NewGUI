@@ -356,8 +356,6 @@ void Tab::draw_tab(look::DrawContext& context, gfx::Rect frame,
   draw_label(context, frame);
 }
 
-//	#pragma mark - Tab private methods
-
 look::BorderFlags Tab::borders(View* owner, gfx::Rect frame) const {
   look::BorderFlags borders;
   if (owner == nullptr || tab_view_ == nullptr) {
@@ -389,8 +387,6 @@ look::BorderFlags Tab::borders(View* owner, gfx::Rect frame) const {
 }
 
 std::unique_ptr<View> Tab::take_view() { return std::move(owned_view_); }
-
-//	#pragma mark - BTabView
 
 TabView::TabView(std::string_view name, ButtonWidth width, ViewFlags flags)
     : View(name, flags) {
@@ -770,8 +766,6 @@ gfx::Rect TabView::tab_frame(std::int32_t index) const {
   }
 }
 
-// #pragma mark -
-
 gfx::Size TabView::size(gfx::Size container_size) const {
   // Haiku's sizes (pixels - 1), then the pixel count.
   gfx::Size size = tabs_min_size();
@@ -816,8 +810,6 @@ gfx::Size TabView::preferred_size() {
 
   return layout::LayoutUtils::compose_size(explicit_preferred_size(), size);
 }
-
-// #pragma mark -
 
 void TabView::add_tab(std::unique_ptr<View> target, std::unique_ptr<Tab> tab) {
   if (tab == nullptr) {
@@ -975,8 +967,6 @@ std::int32_t TabView::index_of(const Tab* tab) const {
 
   return -1;
 }
-
-// #pragma mark - private
 
 void TabView::init_object(bool layouted, ButtonWidth width) {
   tab_width_setting_ = width;
@@ -1141,8 +1131,6 @@ void TabView::layout_container_view(bool layouted) {
     container_view_->resize_to(bounds.width() + 1, bounds.height() + 1);
   }
 }
-
-// #pragma mark - accessibility
 
 void TabView::get_accessible_info(accessibility::AccessibleInfo* info) const {
   View::get_accessible_info(info);

@@ -683,8 +683,6 @@ bool add_child_draws(std::uint64_t& drawn_units,
 
 }  // namespace
 
-// #pragma mark - Op
-
 Op::Op(const std::byte* header) : header_(header) {}
 
 OpCode Op::code() const {
@@ -788,8 +786,6 @@ std::string_view Op::text() const {
   return {first, as<GlyphRunRecord>().text_bytes};
 }
 
-// #pragma mark - DisplayList::Iterator
-
 DisplayList::Iterator::Iterator(const std::byte* position)
     : position_(position) {}
 
@@ -805,8 +801,6 @@ DisplayList::Iterator DisplayList::Iterator::operator++(int) {
   ++*this;
   return previous;
 }
-
-// #pragma mark - DisplayList
 
 DisplayList::~DisplayList() {
   for (const ImageHandle image : retained_images_) {

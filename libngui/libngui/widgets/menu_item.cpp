@@ -453,8 +453,6 @@ std::expected<void, Error> MenuItem::invoke(const Message* message) {
   return Invoker::invoke(&clone);
 }
 
-// #pragma mark - private
-
 void MenuItem::install(Window* window) {
   if (submenu_ != nullptr) {
     submenu_->install(window);
@@ -651,8 +649,6 @@ void MenuItem::draw_submenu_symbol(look::DrawContext& context) {
   super_->look().draw_arrow_shape(context, frame, high_color(context),
                                   look::ArrowDirection::right, {}, mark_tint);
 }
-
-// #pragma mark - SeparatorItem
 
 SeparatorItem::SeparatorItem() : MenuItem("", nullptr) {
   MenuItem::set_enabled(false);

@@ -119,8 +119,6 @@ std::expected<void, Error> after_press(std::expected<void, Error> sent) {
 
 }  // namespace
 
-// #pragma mark - TestEnvironment
-
 TestEnvironment::TestEnvironment() {
   Clock::set_default(&clock_);
   locale::LocaleRoster::get_default().set_preferred_languages({"en"});
@@ -137,8 +135,6 @@ TestEnvironment::~TestEnvironment() {
 }
 
 ManualClock& TestEnvironment::clock() { return clock_; }
-
-// #pragma mark - ViewRef
 
 ViewRef::ViewRef(Messenger window, View* view)
     : window_(std::move(window)), view_(view) {}
@@ -245,8 +241,6 @@ std::string ViewRef::label() const {
              [](widgets::Control& control) { return control.label(); })
       .value_or("");
 }
-
-// #pragma mark - WindowRef
 
 WindowRef::WindowRef(Driver* driver, Messenger target)
     : driver_(driver), target_(std::move(target)) {}
@@ -410,8 +404,6 @@ ViewRef WindowRef::find_by_path(std::string_view path) const {
       query_timeout);
   return found == nullptr ? ViewRef() : ViewRef(window_messenger, found);
 }
-
-// #pragma mark - Driver
 
 Driver::Driver(Application& app) : app_(app) {
   // An application that cannot run returns from run() at once and never

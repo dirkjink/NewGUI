@@ -530,8 +530,6 @@ void ChannelSlider::update_tool_tip(std::int32_t current_value) {
   set_tool_tip(std::to_string(current_value));
 }
 
-// #pragma mark - accessibility
-
 void ChannelSlider::get_accessible_info(
     accessibility::AccessibleInfo* info) const {
   ChannelControl::get_accessible_info(info);
@@ -622,8 +620,6 @@ std::expected<void, Error> ChannelSlider::perform_accessible_item_action(
                             static_cast<std::size_t>(count_channels())));
   return {};
 }
-
-// #pragma mark - private
 
 void ChannelSlider::init_data() {
   update_font_dimens();

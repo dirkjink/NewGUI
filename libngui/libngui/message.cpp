@@ -1368,8 +1368,6 @@ std::expected<Message, Error> Message::from_flattened(
   return message;
 }
 
-// #pragma mark - Specifiers
-
 // Ported from Haiku: src/kits/app/Message.cpp (commit b1d497bb69).
 
 std::expected<void, Error> Message::add_specifier(std::string_view property) {

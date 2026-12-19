@@ -94,8 +94,6 @@ class Rect {
   [[nodiscard]] bool contains(Rect rect) const;
 };
 
-// #pragma mark - inline definitions
-
 inline Point Rect::left_top() const { return {left, top}; }
 
 inline Point Rect::right_bottom() const { return {right, bottom}; }

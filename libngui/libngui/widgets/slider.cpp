@@ -424,8 +424,6 @@ Range<std::int32_t> Slider::range() const {
   return {.min = min_value_, .max = max_value_};
 }
 
-// #pragma mark - drawing
-
 void Slider::draw(look::DrawContext& context) {
   // NewGUI: the view color is filled by the view (Haiku filled the area
   // outside the bar here).
@@ -590,8 +588,6 @@ void Slider::draw_text(look::DrawContext& context) {
     }
   }
 }
-
-// #pragma mark -
 
 std::string Slider::update_text() const { return {}; }
 
@@ -947,8 +943,6 @@ float Slider::max_update_text_width() {
   return width;
 }
 
-// #pragma mark - layout related
-
 gfx::Size Slider::min_size() {
   const gfx::Size min_size = validate_min_size();
   // NewGUI: pixel counts
@@ -987,8 +981,6 @@ void Slider::layout_invalidated(bool /* descendants*/) {
   // invalidate cached preferred size
   min_size_ = {-1, -1};
 }
-
-// #pragma mark - private
 
 void Slider::draw_block_thumb(look::DrawContext& context) {
   gfx::Rect frame = thumb_frame();
@@ -1167,8 +1159,6 @@ gfx::Size Slider::vertical_min_size(const text::FontHeight& font_height,
 
   return {width, height};
 }
-
-// #pragma mark - accessibility
 
 void Slider::get_accessible_info(accessibility::AccessibleInfo* info) const {
   Control::get_accessible_info(info);

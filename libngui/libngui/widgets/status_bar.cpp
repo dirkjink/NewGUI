@@ -376,8 +376,6 @@ const std::string& StatusBar::label() const { return label_; }
 
 const std::string& StatusBar::trailing_label() const { return trailing_label_; }
 
-// #pragma mark - private
-
 void StatusBar::set_text_data(std::string& text, std::string_view source) {
   // If there were no changes, we don't have to do anything
   if (text == source) {
@@ -437,8 +435,6 @@ gfx::Color StatusBar::background(const look::DrawContext& context) const {
 
   return context.palette.get(look::ColorRole::panel_background);
 }
-
-// #pragma mark - accessibility
 
 void StatusBar::get_accessible_info(accessibility::AccessibleInfo* info) const {
   View::get_accessible_info(info);
