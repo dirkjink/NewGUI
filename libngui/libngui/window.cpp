@@ -843,9 +843,10 @@ void Window::look_changed() {
   }
   root_->invalidate_layout(true);
   for_each_view(root_.get(), [](View* view) { view->invalidate(); });
-  // NOLINTNEXTLINE(modernize-loop-convert): a layout hook may open a popup
-  for (std::size_t i = 0; i < popups_.size(); i++) {
-    View* const root = popups_[i]->root.get();
+  // a layout hook may open or close popups (next_popup())
+  std::vector<std::int32_t> visited;
+  while (const PopupSurface* popup = next_popup(visited)) {
+    View* const root = popup->root.get();
     root->invalidate_layout(true);
     // View::layout_invalidated() may have closed this popup
     if (popup_of(root) != nullptr) {
@@ -1954,9 +1955,10 @@ void Window::on_minimize(const Message& message) {
 // once none does.
 void Window::on_pulse() {
   bool needed = pulse(root_.get());
-  // NOLINTNEXTLINE(modernize-loop-convert): a pulse may open a popup
-  for (std::size_t i = 0; i < popups_.size(); i++) {
-    needed = pulse(popups_[i]->root.get()) || needed;
+  // a pulse may open or close popups (next_popup())
+  std::vector<std::int32_t> visited;
+  while (const PopupSurface* popup = next_popup(visited)) {
+    needed = pulse(popup->root.get()) || needed;
   }
   if (!needed) {
     pulse_runner_.reset();
@@ -2042,10 +2044,10 @@ bool Window::tell_views(Message* message) {
     view->message_received(dispatched.taken() ? &copy : message);
   };
   visit_views_that_stay(views_below(root_.get()), tell);
-  // by index: the views may open or close popups
-  // NOLINTNEXTLINE(modernize-loop-convert): a view may open a popup
-  for (std::size_t i = 0; i < popups_.size(); i++) {
-    visit_views_that_stay(views_below(popups_[i]->root.get()), tell);
+  // the views may open or close popups (next_popup())
+  std::vector<std::int32_t> visited;
+  while (const PopupSurface* popup = next_popup(visited)) {
+    visit_views_that_stay(views_below(popup->root.get()), tell);
   }
   return !dispatched.taken();
 }
@@ -2247,14 +2249,15 @@ void Window::dispatch_message(Message* message, Handler* handler) {
       // the views first, then the window's message_received()
       on_look_changed(message, handler);
       return;
-    case msg_command_key_changed:
+    case msg_command_key_changed: {
       // the menus show the key's symbol: measured and drawn anew, open
       // ones too
       root_->invalidate_layout(true);
       for_each_view(root_.get(), [](View* view) { view->invalidate(); });
-      // NOLINTNEXTLINE(modernize-loop-convert): a layout hook may open a popup
-      for (std::size_t i = 0; i < popups_.size(); i++) {
-        View* const root = popups_[i]->root.get();
+      // a layout hook may open or close popups (next_popup())
+      std::vector<std::int32_t> visited;
+      while (const PopupSurface* popup = next_popup(visited)) {
+        View* const root = popup->root.get();
         root->invalidate_layout(true);
         // View::layout_invalidated() may have closed this popup
         if (popup_of(root) != nullptr) {
@@ -2262,6 +2265,7 @@ void Window::dispatch_message(Message* message, Handler* handler) {
         }
       }
       return;
+    }
     case accessibility::accessible_action:
       accessible_action(message);
       return;
@@ -2387,6 +2391,26 @@ gfx::Point Window::surface_origin(const View* root) const {
 Window::PopupSurface* Window::popup_of(const View* root) const {
   for (const std::unique_ptr<PopupSurface>& popup : popups_) {
     if (popup->root.get() == root) {
+      return popup.get();
+    }
+  }
+  return nullptr;
+}
+
+// The first open popup that is not among \a visited, which it joins;
+// nullptr once every open popup is there. For a walk over the popups whose
+// steps run hooks of the views, which may open and close popups:
+// `while (PopupSurface* popup = next_popup(visited))` comes to every popup
+// that is open when its turn comes, once, also to those opened meanwhile. A
+// walk by index left out the popup behind one that closed. The popups are
+// told apart by their handler tokens, which no other handler of the process
+// gets, not by their addresses, which a new popup may get again.
+Window::PopupSurface* Window::next_popup(
+    std::vector<std::int32_t>& visited) const {
+  for (const std::unique_ptr<PopupSurface>& popup : popups_) {
+    const std::int32_t token = static_cast<const Handler&>(*popup).token_;
+    if (std::ranges::find(visited, token) == visited.end()) {
+      visited.push_back(token);
       return popup.get();
     }
   }
@@ -4629,10 +4653,10 @@ void Window::update() {
   if (!root_->is_layout_valid()) {
     layout(false);
   }
-  // by index: the layout hooks may open or close popups
-  // NOLINTNEXTLINE(modernize-loop-convert): a layout may open a popup
-  for (std::size_t i = 0; i < popups_.size(); i++) {
-    View* const root = popups_[i]->root.get();
+  // the layout hooks may open or close popups (next_popup())
+  std::vector<std::int32_t> laid_out;
+  while (const PopupSurface* popup = next_popup(laid_out)) {
+    View* const root = popup->root.get();
     if (!root->is_layout_valid()) {
       root->layout(false);
     }
@@ -4676,9 +4700,11 @@ void Window::update() {
     }
   }
 
-  // NOLINTNEXTLINE(modernize-loop-convert): a draw() may open a popup
-  for (std::size_t i = 0; i < popups_.size(); i++) {
-    update_popup(*popups_[i], caps, text);
+  // a draw() may open or close popups, its own too (next_popup()): the
+  // popup behind one that closed itself is drawn in this frame as well
+  std::vector<std::int32_t> drawn;
+  while (PopupSurface* popup = next_popup(drawn)) {
+    update_popup(*popup, caps, text);
   }
   update_accessibility();
   update_system_menu_bar();
@@ -5017,10 +5043,10 @@ std::expected<gfx::DisplayListRef, Error> Window::record_display_list(
   canvas.draw_list(root->record_tree(environment), {0, 0});
   if (view == nullptr && options.include_popups) {
     // what the list needs of the popup is taken before the drawing hooks,
-    // which may close it
-    // NOLINTNEXTLINE(modernize-loop-convert): a draw() may open a popup
-    for (std::size_t i = 0; i < popups_.size(); i++) {
-      const PopupSurface& popup = *popups_[i];
+    // which may close it or another one (next_popup())
+    std::vector<std::int32_t> recorded;
+    while (const PopupSurface* open = next_popup(recorded)) {
+      const PopupSurface& popup = *open;
       const gfx::Rect frame = popup.root->frame();
       const gfx::Point at{frame.x0 - frame_.x0, frame.y0 - frame_.y0};
       const float radius = popup.corner_radius;

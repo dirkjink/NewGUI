@@ -899,6 +899,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   gfx::Point surface_origin(const View* root) const;
   void root_frame_changed(View* root);
   PopupSurface* popup_of(const View* root) const;
+  PopupSurface* next_popup(std::vector<std::int32_t>& visited) const;
   bool in_popup(const View* view) const;
   View* view_with_token(std::int32_t token) const;
   void accessible_action(Message* message);
