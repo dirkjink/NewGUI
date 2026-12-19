@@ -271,17 +271,21 @@ class LIBNGUI_EXPORT TextView : public View {
   void go_to_line(std::int32_t index);
 
   /// Copies the selection to \a clipboard and deletes it.
-  /// \param clipboard The clipboard; not nullptr. Nothing happens if the view
-  /// is not editable.
+  /// \param clipboard The clipboard; not nullptr, which is a programming error
+  /// (ADR-138): asserted, and in a release build nothing happens. Nothing
+  /// happens either if the view is not editable.
   virtual void cut(Clipboard* clipboard);
   /// Puts the selection on \a clipboard as "text/plain".
-  /// \param clipboard The clipboard; not nullptr. A stylable view adds the
-  /// runs.
+  /// \param clipboard The clipboard; not nullptr, which is a programming error
+  /// (ADR-138): asserted, and in a release build nothing happens. A stylable
+  /// view adds the runs.
   virtual void copy(Clipboard* clipboard);
   /// Replaces the selection with the "text/plain" of \a clipboard, without
-  /// disallowed characters.
-  /// \param clipboard The clipboard; not nullptr. Nothing happens if the view
-  /// is not editable or the text would exceed max_bytes().
+  /// the code points disallow_char() names.
+  /// \param clipboard The clipboard; not nullptr, which is a programming error
+  /// (ADR-138): asserted, and in a release build nothing happens. Nothing
+  /// happens either if the view is not editable or the text would exceed
+  /// max_bytes().
   virtual void paste(Clipboard* clipboard);
   /// Deletes the selection, to be undone as such.
   void clear();
@@ -291,8 +295,14 @@ class LIBNGUI_EXPORT TextView : public View {
   /// false otherwise.
   virtual bool accepts_paste(Clipboard* clipboard);
 
-  /// Undoes the last change, or redoes what was undone.
-  /// \param clipboard The clipboard, for undoing a cut or paste.
+  /// Undoes the last change, or redoes what was undone (undo_state() tells
+  /// which).
+  /// \param clipboard The clipboard that redoing a cut puts the cut text on
+  /// again; no other step reads or writes it (undoing a cut or a paste and
+  /// redoing a paste leave it alone). May be nullptr unless the call redoes a
+  /// cut (undo_state() gives UndoState::cut and a redo): there nullptr is a
+  /// programming error (ADR-138), asserted, and in a release build nothing is
+  /// redone and the step stays to be redone.
   virtual void undo(Clipboard* clipboard);
   /// What undo() would undo; \a is_redo tells whether it would redo.
   /// \param is_redo Receives whether undo() would redo; may be nullptr.

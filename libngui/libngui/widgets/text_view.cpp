@@ -93,6 +93,7 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <cassert>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
@@ -1282,7 +1283,8 @@ void TextView::go_to_line(std::int32_t index) {
 }
 
 void TextView::cut(Clipboard* clipboard) {
-  if (!editable_) {
+  assert(clipboard != nullptr && "TextView::cut(nullptr)");
+  if (clipboard == nullptr || !editable_) {
     return;
   }
 
@@ -1295,6 +1297,11 @@ void TextView::cut(Clipboard* clipboard) {
 }
 
 void TextView::copy(Clipboard* clipboard) {
+  assert(clipboard != nullptr && "TextView::copy(nullptr)");
+  if (clipboard == nullptr) {
+    return;
+  }
+
   if (clipboard->lock()) {
     (void)clipboard->clear();
 
@@ -1422,7 +1429,8 @@ void TextView::get_drag_parameters(Message* drag,
 }
 
 void TextView::paste(Clipboard* clipboard) {
-  if (!editable_ || !clipboard->lock()) {
+  assert(clipboard != nullptr && "TextView::paste(nullptr)");
+  if (clipboard == nullptr || !editable_ || !clipboard->lock()) {
     return;
   }
 
@@ -1491,9 +1499,23 @@ bool TextView::accepts_paste(Clipboard* clipboard) {
 }
 
 void TextView::undo(Clipboard* clipboard) {
-  if (undo_) {
-    undo_->undo(clipboard);
+  if (undo_ == nullptr) {
+    return;
   }
+
+  // Only redoing a cut uses the clipboard (CutUndoBuffer::redo_self()).
+  // Without one that step is refused as a whole and stays to be redone
+  // (ADR-138): half of it would take the text out and leave the clipboard
+  // as it was.
+  bool is_redo = false;
+  const bool redoes_cut = undo_->state(&is_redo) == UndoState::cut && is_redo;
+  assert((clipboard != nullptr || !redoes_cut) &&
+         "TextView::undo(nullptr) to redo a cut");
+  if (clipboard == nullptr && redoes_cut) {
+    return;
+  }
+
+  undo_->undo(clipboard);
 }
 
 UndoState TextView::undo_state(bool* is_redo) const {

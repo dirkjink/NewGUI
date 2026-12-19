@@ -1178,4 +1178,69 @@ TEST(TextViewApiTest, ASelectionBeforeTheErasedRangeStays) {
   EXPECT_EQ(view.text(), "abcdefghijuvwxyz");
 }
 
+TEST(TextViewApiTest, ACutIsRedoneOnlyWithAClipboard) {
+  // What is tested: "Hello world" with "Hello " cut to a clipboard of the
+  //   test's own, which then gets "zz" from another view; undo(nullptr);
+  //   undo(nullptr) again, which would redo the cut; undo() with the
+  //   clipboard. Then cut(), copy() and paste() with nullptr.
+  // Success criteria: The first undo(nullptr) brings the text back: undoing
+  //   a cut does not use the clipboard. Redoing it does: without assertions
+  //   undo(nullptr) redoes nothing, the text stays, the step is still a cut
+  //   to redo and the clipboard keeps "zz"; with the clipboard the cut is
+  //   redone and "Hello " is on it again. cut(), copy() and paste() without
+  //   a clipboard change nothing. With assertions each of these calls stops
+  //   the program (ADR-138).
+  // Why it matters: undo(nullptr) is how callers undo typing; the second
+  //   one after a cut dereferenced the null pointer, and the three clipboard
+  //   functions did so at once.
+  //
+  // Given
+  const FixedText fixed;
+  Clipboard clipboard("text-view-api-redo-cut");
+  widgets::TextView other({0, 0, 200, 100}, "other", {0, 0, 200, 100});
+  other.set_text("zz");
+  other.select_all();
+  widgets::TextView view({0, 0, 200, 100}, "view", {0, 0, 200, 100});
+  view.set_text("Hello world");
+  view.select(0, 6);
+  view.cut(&clipboard);
+  other.copy(&clipboard);
+
+  // When
+  view.undo(nullptr);
+  const std::string undone(view.text());
+
+  // Then
+  EXPECT_EQ(undone, "Hello world");
+#ifdef NDEBUG
+  view.undo(nullptr);
+  const std::string refused(view.text());
+  bool is_redo = false;
+  const widgets::UndoState state = view.undo_state(&is_redo);
+  const std::string kept = clipboard_text(clipboard);
+  view.undo(&clipboard);
+  const std::string redone(view.text());
+  const std::string cut_again = clipboard_text(clipboard);
+  view.select(0, 2);
+  view.cut(nullptr);
+  view.copy(nullptr);
+  view.paste(nullptr);
+
+  EXPECT_EQ(refused, "Hello world");
+  EXPECT_EQ(state, widgets::UndoState::cut);
+  EXPECT_TRUE(is_redo);
+  EXPECT_EQ(kept, "zz");
+  EXPECT_EQ(redone, "world");
+  EXPECT_EQ(cut_again, "Hello ");
+  EXPECT_EQ(view.text(), "world");
+  EXPECT_EQ(selection(view), std::pair(0, 2));
+  EXPECT_EQ(clipboard_text(clipboard), "Hello ");
+#else
+  EXPECT_DEATH(view.undo(nullptr), "redo a cut");
+  EXPECT_DEATH(view.cut(nullptr), "cut\\(nullptr\\)");
+  EXPECT_DEATH(view.copy(nullptr), "copy\\(nullptr\\)");
+  EXPECT_DEATH(view.paste(nullptr), "paste\\(nullptr\\)");
+#endif
+}
+
 }  // namespace
