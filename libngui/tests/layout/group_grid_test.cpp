@@ -691,6 +691,45 @@ TEST(GridLayoutTest, AFrameHookThatInvalidatesAnAlignedGridLaysOutAnew) {
   EXPECT_EQ(narrow->frame(), (gfx::Rect{0, 0, 250, 50}));
 }
 
+// An item of at least 20 wide without a height of its own (its minimum and
+// maximum height are unset), but with one for its width: 2000 / width pixels.
+class WrapOnlyItem : public WrapItem {
+ public:
+  gfx::Size base_min_size() override { return {20, layout::size_unset}; }
+
+  gfx::Size base_max_size() override {
+    return {layout::size_unlimited, layout::size_unset};
+  }
+};
+
+TEST(GridLayoutTest, AHeightForWidthItemWithoutAHeightOfItsOwnIsLaidOut) {
+  // What is tested: A grid in a view of 100 × 300 whose only item has no
+  // minimum and no maximum height, but a height for its width
+  // (2000 / width); the grid's height for the width 100; laid out.
+  // Success criteria: The grid needs 20 pixels for 100; the item gets its
+  // 20 pixels, centered in the 300: (0, 140, 100, 160).
+  // Why it matters: A row without a limit of its own takes no part in the
+  // layout until the heights for the width add one. The layout info was
+  // made before that and belonged to a layouter without the row (a null
+  // dereference when the row was laid out).
+  //
+  // Given
+  View owner({0, 0, 100, 300}, "owner");
+  auto* grid = dynamic_cast<layout::GridLayout*>(
+      owner.set_layout(std::make_unique<layout::GridLayout>(0.0F, 0.0F)));
+  auto* item = dynamic_cast<WrapOnlyItem*>(
+      grid->add_item(std::make_unique<WrapOnlyItem>(), 0, 0));
+  float at100 = 0;
+
+  // When
+  grid->get_height_for_width(100, &at100, nullptr, nullptr);
+  owner.layout(false);
+
+  // Then
+  EXPECT_EQ(at100, 20);
+  EXPECT_EQ(item->area, (gfx::Rect{0, 140, 100, 160}));
+}
+
 TEST(GroupLayoutTest, SizesBeyondInt32CountAsUnlimited) {
   // What is tested: Explicit maxima of FLT_MAX ("no limit") and NaN: a
   // horizontal group with spacing 10 in a view of 300 × 50, item a at
