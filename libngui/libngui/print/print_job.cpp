@@ -71,17 +71,25 @@ void PrintService::set_default(PrintService* service) {
   default_service().store(service);
 }
 
+// Thread-safety: draw_list() comes from any thread, also from several at
+// once and while the thread of the job begins, spools or ends it. `state`
+// guards the pages and the two flags; it is held for the statements that
+// read or change them and never across a call out of the job (the print
+// service, a view's drawing, a panel). `lock` guards the settings alone and
+// is taken on its own, not while `state` is held.
 struct PrintJob::Data {
   std::string name;
   // the settings, shared with the panels, which change them on
   // their threads
   std::shared_ptr<std::mutex> lock = std::make_shared<std::mutex>();
   std::shared_ptr<PrintSettings> settings = std::make_shared<PrintSettings>();
+  // guards pages, begun and page_open
+  std::mutex state;
   std::vector<PrintPage> pages;
   bool begun = false;
   bool page_open = false;
 
-  // The current page, begun if none is open.
+  // The current page, begun if none is open; with state held.
   PrintPage& current_page(gfx::Size size);
 };
 
@@ -186,15 +194,21 @@ std::expected<void, Error> PrintJob::begin_job() {
       return failure(ErrorCode::not_found, "no printer " + current.printer);
     }
   }
-  data_->pages.clear();
-  data_->page_open = false;
-  data_->begun = true;
+  // the pages of a job that was not ended go without the lock: a list may
+  // own what calls back into the job as it is destroyed
+  std::vector<PrintPage> dropped;
+  {
+    const std::scoped_lock guard(data_->state);
+    dropped.swap(data_->pages);
+    data_->page_open = false;
+    data_->begun = true;
+  }
   return {};
 }
 
 std::expected<void, Error> PrintJob::draw_view(View* view, gfx::Rect rect,
                                                gfx::Point where) {
-  if (!data_->begun) {
+  if (!can_continue()) {
     return failure(ErrorCode::invalid_argument, "the job is not begun");
   }
   if (view == nullptr) {
@@ -217,7 +231,7 @@ std::expected<void, Error> PrintJob::draw_view(View* view, gfx::Rect rect,
 std::expected<void, Error> PrintJob::draw_list(gfx::DisplayListRef list,
                                                gfx::Rect area,
                                                gfx::Point where) {
-  if (!data_->begun) {
+  if (!can_continue()) {
     return failure(ErrorCode::invalid_argument, "the job is not begun");
   }
   if (list == nullptr || !area.is_finite() || !(area.width() > 0) ||
@@ -227,36 +241,50 @@ std::expected<void, Error> PrintJob::draw_list(gfx::DisplayListRef list,
   if (!where.is_finite()) {
     return failure(ErrorCode::invalid_argument, "no place on the page");
   }
+  // the settings first, with their own lock (Data)
   const gfx::Rect paper = paper_rect();
   const gfx::Rect printable = printable_rect();
+  const float points_per_pixel = 0.75F * settings().scale / 100;
+  // NewGUI: from any thread, so the page is chosen and the list placed on
+  // it in one step among the callers; the job may have ended meanwhile
+  const std::scoped_lock guard(data_->state);
+  if (!data_->begun) {
+    return failure(ErrorCode::invalid_argument, "the job is not begun");
+  }
   PrintPage& page = data_->current_page({paper.width(), paper.height()});
   page.placements.push_back({std::move(list),
                              area,
                              {printable.x0 + where.x, printable.y0 + where.y},
-                             0.75F * settings().scale / 100});
+                             points_per_pixel});
   return {};
 }
 
 void PrintJob::spool_page() {
+  const gfx::Rect paper = paper_rect();
+  const std::scoped_lock guard(data_->state);
   if (!data_->begun) {
     return;
   }
   // a page without drawing is a blank page
   if (!data_->page_open) {
-    const gfx::Rect paper = paper_rect();
     (void)data_->current_page({paper.width(), paper.height()});
   }
   data_->page_open = false;
 }
 
 std::expected<void, Error> PrintJob::commit_job() {
-  if (!data_->begun) {
-    return failure(ErrorCode::invalid_argument, "the job is not begun");
+  // taken over with the lock, printed without it: the service may take
+  // long, and a draw_list() meanwhile finds a job that is over
+  std::vector<PrintPage> pages;
+  {
+    const std::scoped_lock guard(data_->state);
+    if (!data_->begun) {
+      return failure(ErrorCode::invalid_argument, "the job is not begun");
+    }
+    data_->page_open = false;
+    data_->begun = false;
+    pages.swap(data_->pages);
   }
-  data_->page_open = false;
-  data_->begun = false;
-  std::vector<PrintPage> pages = std::move(data_->pages);
-  data_->pages.clear();
   if (pages.empty()) {
     return failure(ErrorCode::invalid_argument, "the job has no pages");
   }
@@ -268,12 +296,20 @@ std::expected<void, Error> PrintJob::commit_job() {
 }
 
 void PrintJob::cancel_job() {
-  data_->pages.clear();
-  data_->page_open = false;
-  data_->begun = false;
+  // the pages end without the lock, as in begin_job()
+  std::vector<PrintPage> dropped;
+  {
+    const std::scoped_lock guard(data_->state);
+    dropped.swap(data_->pages);
+    data_->page_open = false;
+    data_->begun = false;
+  }
 }
 
-bool PrintJob::can_continue() const { return data_->begun; }
+bool PrintJob::can_continue() const {
+  const std::scoped_lock guard(data_->state);
+  return data_->begun;
+}
 
 PrintSettings PrintJob::settings() const {
   const std::scoped_lock guard(*data_->lock);
@@ -316,6 +352,7 @@ std::int32_t PrintJob::first_page() const { return settings().first_page; }
 std::int32_t PrintJob::last_page() const { return settings().last_page; }
 
 std::int32_t PrintJob::spooled_pages() const {
+  const std::scoped_lock guard(data_->state);
   return static_cast<std::int32_t>(data_->pages.size());
 }
 
