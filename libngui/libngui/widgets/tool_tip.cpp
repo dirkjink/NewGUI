@@ -235,6 +235,11 @@ void details::ToolTipPopup::show(const std::shared_ptr<widgets::ToolTip>& tip,
   }
 
   close();
+  // NewGUI: the tip that just closed showed another one from its hook,
+  // which stays
+  if (view_ != nullptr) {
+    return;
+  }
   // shown in another window
   if (tip->shown_in_ != nullptr || tip->owned_view_ == nullptr) {
     return;
@@ -249,8 +254,11 @@ void details::ToolTipPopup::show(const std::shared_ptr<widgets::ToolTip>& tip,
   tip->shown_in_ = this;
   // figure out size and location
   reset_frame(where);
-  tip_->attached_to_window();
   (void)window_->open_popup_surface(std::move(root), true);
+  // NewGUI: the hook last, when the popup is whole (Haiku: when the tip's
+  // view was attached to its window): it may show another tip, which
+  // closes this one, or close it itself.
+  tip->attached_to_window();
 }
 
 void details::ToolTipPopup::hide() {
@@ -274,19 +282,22 @@ void details::ToolTipPopup::close() {
     return;
   }
 
-  std::unique_ptr<View> root = window_->close_popup_surface(view_);
-  view_ = nullptr;
-  if (root != nullptr) {
-    // don't delete this one: the tip keeps its view
-    tip_->owned_view_ = root->remove_child(tip_->view_);
-    window_->dispose_later(std::move(root));
-  }
-  tip_->shown_in_ = nullptr;
-  tip_->detached_from_window();
-  tip_.reset();
+  // NewGUI: the popup has let go of the tip before the tip hears of it: its
+  // hook may show a tip again, this one included.
+  const std::shared_ptr<widgets::ToolTip> tip = std::move(tip_);
+  View* const view = std::exchange(view_, nullptr);
   owner_ = nullptr;
   hidden_ = false;
   closer_.reset();
+
+  std::unique_ptr<View> root = window_->close_popup_surface(view);
+  if (root != nullptr) {
+    // don't delete this one: the tip keeps its view
+    tip->owned_view_ = root->remove_child(tip->view_);
+    window_->dispose_later(std::move(root));
+  }
+  tip->shown_in_ = nullptr;
+  tip->detached_from_window();
 }
 
 void details::ToolTipPopup::close_if_hidden() {

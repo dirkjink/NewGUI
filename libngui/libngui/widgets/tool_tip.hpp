@@ -83,9 +83,11 @@ class LIBNGUI_EXPORT ToolTip {
   /// bottom by default.
   [[nodiscard]] layout::Alignment alignment() const;
 
-  /// Hook: it is about to be shown.
+  /// Hook: it is about to be shown; its view is in the popup already. It may
+  /// show another tooltip (ToolTipManager::show_tip()), which closes this one.
   virtual void attached_to_window();
-  /// Hook: it was hidden.
+  /// Hook: it was hidden and has its view back. It may show a tooltip again,
+  /// this one included.
   virtual void detached_from_window();
 
  protected:

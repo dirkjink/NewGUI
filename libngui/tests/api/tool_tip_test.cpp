@@ -66,6 +66,38 @@ class HalvesView : public View {
   std::shared_ptr<widgets::ToolTip> right_;
 };
 
+// A text tooltip whose hook shows another one, "Next", for the same view at
+// the same place: attached_to_window() with \a at_attach, otherwise
+// detached_from_window().
+class ChainingTip : public widgets::TextToolTip {
+ public:
+  ChainingTip(std::string_view text, bool at_attach, gfx::Point where,
+              const View* owner)
+      : TextToolTip(text),
+        at_attach_(at_attach),
+        where_(where),
+        owner_(owner) {}
+
+  void attached_to_window() override {
+    if (at_attach_) {
+      widgets::ToolTipManager::show_tip(next_, where_, owner_);
+    }
+  }
+
+  void detached_from_window() override {
+    if (!at_attach_) {
+      widgets::ToolTipManager::show_tip(next_, where_, owner_);
+    }
+  }
+
+ private:
+  bool at_attach_;
+  gfx::Point where_;
+  const View* owner_;
+  std::shared_ptr<widgets::ToolTip> next_ =
+      std::make_shared<widgets::TextToolTip>("Next");
+};
+
 // A window at (100, 100) on the screen with views at y 10 ("tipped", the
 // tooltip "Hello"), 60 ("plain", none, with a child without one), 110
 // ("sticky", a sticky "Follow"), 160 (HalvesView) and 210 ("Parent", with
@@ -74,7 +106,8 @@ class HalvesView : public View {
 // and text; msg_detach removes the tipped view, msg_remove_tip the sticky
 // view's tooltip; msg_close_all asks close_popup() for every popup and answers
 // how many it gave back. msg_show_tip shows a TextToolTip with its "text" (a
-// custom ToolTip with a 30 × 20 view if "custom", none if "null"), alignment
+// custom ToolTip with a 30 × 20 view if "custom", none if "null", a
+// ChainingTip for "tipped" if "chain" is "attach" or "detach"), alignment
 // "h" and "v" (if given) and "sticky", at "where" on the screen through
 // ToolTipManager::show_tip(), for the view named "owner" (none if empty, a
 // view outside the window for "loose"); msg_hide_tip calls
@@ -174,6 +207,11 @@ class TipWindow : public Window {
     if (message.get_bool("custom", false)) {
       tip = std::make_shared<widgets::ToolTip>(std::make_unique<View>(
           gfx::Rect{0, 0, 30, 20}, "custom", ResizingMode{}, ViewFlags{}));
+    } else if (message.has_string("chain")) {
+      tip = std::make_shared<ChainingTip>(
+          message.get_string("text", ""),
+          message.get_string("chain", "") == "attach",
+          message.get_point("where", {0, 0}), find_view("tipped"));
     } else {
       tip = std::make_shared<widgets::TextToolTip>(
           message.get_string("text", ""));
@@ -974,6 +1012,54 @@ TEST(ToolTipTest, TheManagerShowsAndHidesTipsAtOnce) {
   EXPECT_EQ(shown_anew.popups, 1);
   EXPECT_EQ(closed.popups, 0);
   EXPECT_EQ(after_close.popups, 0);
+}
+
+TEST(ToolTipTest, ATipsHooksMayShowAnotherTip) {
+  // What is tested: With a hide delay of 0, a tip "First" whose
+  // detached_from_window() shows the tip "Next": shown and hidden, then
+  // the mouse moved in the window. And a tip "First" whose
+  // attached_to_window() shows "Next": shown, then hidden.
+  // Success criteria: When the first tip closes, "Next" is shown in its
+  // place, and the mouse move hides it as any tip. The tip that shows
+  // "Next" as it is shown itself gives way to it: one popup, with "Next",
+  // which closes when hidden.
+  // Why it matters: The hooks are the tip's own and may use the manager.
+  // The popup called them halfway through its change: after the first
+  // hook it forgot the tip it had just been given and used it at the next
+  // mouse move (a null pointer); after the second it opened a popup for
+  // the tip that had given way, which nothing closed any more.
+  //
+  // Given
+  RunningTips tips;
+  widgets::ToolTipManager::set_hide_delay(Clock::Time::zero());
+  Message request =
+      tip_request("First", {300, 300}, layout::HorizontalAlignment::right,
+                  layout::VerticalAlignment::bottom);
+  (void)request.add_string("chain", "detach");
+
+  // When
+  tips.show_tip(request);
+  const TipState first = tips.ask();
+  tips.hide_tip();
+  const TipState next = tips.ask();
+  tips.move({200, 200});
+  const TipState after_move = tips.ask();
+  (void)request.replace_string("chain", "attach");
+  tips.show_tip(request);
+  const TipState instead = tips.ask();
+  tips.hide_tip();
+  const TipState closed = tips.ask();
+  widgets::ToolTipManager::set_hide_delay(50ms);
+
+  // Then
+  ASSERT_EQ(first.popups, 1);
+  EXPECT_EQ(first.text, "First");
+  ASSERT_EQ(next.popups, 1);
+  EXPECT_EQ(next.text, "Next");
+  EXPECT_EQ(after_move.popups, 0);
+  ASSERT_EQ(instead.popups, 1);
+  EXPECT_EQ(instead.text, "Next");
+  EXPECT_EQ(closed.popups, 0);
 }
 
 TEST(ToolTipTest, TheMouseOverTheTipClosesOrMovesIt) {
