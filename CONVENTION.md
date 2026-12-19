@@ -246,6 +246,8 @@ by their IDs.
 | `modernize-use-std-print` ([QA-3](https://dirkjink.github.io/cmake-canonical/spec/quality/#qa-3)) | off | `std::print` needs `<print>`, which the libstdc++ of GCC 13, the oldest compiler above, does not have |
 | Platform macro names | no name in a public header is a macro of `<windows.h>` (without `WIN32_LEAN_AND_MEAN` and `NOMINMAX`) or of Xlib; `std::min`, `std::max` and `max()` members are put in parentheses there: `(std::max)(a, b)` | ADR-129; the target `ngui_platform_macro_check` (`libngui/tests/platform_macros/`) compiles every public header after these headers. Xlib's types `Window` and `Cursor` have the names of `ngui::Window` and `ngui::Cursor`; the API reference page "NewGUI and the platform's headers" says how to write them |
 | Programs | namespace `<package>_app` (`ngui_hey_app`); `main()` only calls `<package>_app::run()` | [CODE-19](https://dirkjink.github.io/cmake-canonical/spec/code/#code-19) asks for the namespace; `run()` keeps `main()` free of logic |
+| Threads ([CODE-29](https://dirkjink.github.io/cmake-canonical/spec/code/#code-29)) | `std::thread`, not `std::jthread` | ADR-148: before LLVM 20, libc++ has `std::jthread` only with `-fexperimental-library`, and Xcode 16 brings such a libc++; looper threads are detached by design (ADR-019), the two joined workers join in their owner's destructor |
+| clang-tidy over the workspace ([QA-4](https://dirkjink.github.io/cmake-canonical/spec/quality/#qa-4)) | the job "Preset tidy" lints what a Linux build compiles; sources only Windows or macOS compile are outside it | ADR-148: they are covered by the warnings-as-errors builds of their platforms and by clang-format; a lint job per platform is not added while the Linux one takes over an hour |
 | Indices ([CODE-27](https://dirkjink.github.io/cmake-canonical/spec/code/#code-27)) | item indices are `std::int32_t`, with -1 for "none" or "the end" as each function documents; `std::optional` only where -1 is a legal value; byte offsets into text are `std::size_t` | ADR-139: about 250 parameters of the ported classes keep Haiku's index arithmetic |
 
 ### N2. API rules
@@ -509,4 +511,23 @@ checked in.
   every function with `\param` and `\return`; Doxygen fails on an
   undocumented one or a missing tag ([CODE-36](https://dirkjink.github.io/cmake-canonical/spec/code/#code-36)). Namespaces and the
   main page are in `libngui/docs/*.dox`.
+- **Comments (ADR-148):**
+  - Thread and ownership statements use the terms of the API reference
+    pages "Threads" and "Ownership and lifetime" (`libngui/docs/libngui.dox`):
+    thread-safe, from any thread, on the looper's (window's) thread, on the
+    main thread, taken over, owned by. A class of a looper states its rule
+    once in the class block and names the exceptions.
+  - A reference whose target matters is a `\ref`, which the documentation
+    build checks; other names are written qualified
+    (`ControlState::disabled`). A comment names a symbol, not a file, and
+    cites an ADR or a rule ID; an analysis of `docs/assessment/` only with
+    its date. Public documentation describes the API as it is, differences
+    from Haiku as such (N2.8), not its own history.
+  - `Workaround (<tool or library, version>):` marks code that exists for a
+    defect or gap elsewhere and says when it can go; `Invariant:` marks a
+    rule across functions that no type states (a lock order, what a lock
+    guards). `NewGUI:` and `Haiku:` mark a difference from Haiku and what
+    the original does.
+  - A member comment stands above its member. No section banners, no
+    commented-out code. A `TODO` names an issue: `TODO(#123): next action`.
 
