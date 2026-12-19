@@ -832,6 +832,52 @@ TEST(RecordingTest, WhatIsNoRegularFileIsNoRecording) {
 }
 #endif
 
+TEST(RecordingTest, ATypedBulletIsMaskedLikeAnyCharacter) {
+  // What is tested: mask_typing() of keys with the key code 38 whose bytes
+  // are the bullet the mask itself writes ("\xE2\x80\xA2"), two bullets,
+  // and a bullet after a Backspace; and of a key down and up of Backspace
+  // alone.
+  // Success criteria: Each key with a bullet keeps one bullet per character
+  // and gets the key code 0; the Backspace alone keeps its bytes and its
+  // code.
+  // Why it matters: A masked key that still has its code names the
+  // character the user typed (rule T5, ADR-084). Whether a key typed
+  // something follows from its bytes; a text that happens to equal its
+  // mask was typed all the same.
+  //
+  // Given
+  constexpr std::int32_t code = 38;
+  const auto key_of = [](std::string_view bytes,
+                         std::uint32_t what = msg_key_down) {
+    Message key(what);
+    (void)key.add_int32("key", code);
+    (void)key.add_int32("modifiers", 0);
+    (void)key.add_string("bytes", bytes);
+    return key;
+  };
+  const std::string bullet = "\xE2\x80\xA2";
+
+  // When
+  const Message one = remote::details::mask_typing(key_of(bullet));
+  const Message one_up =
+      remote::details::mask_typing(key_of(bullet, msg_key_up));
+  const Message two = remote::details::mask_typing(key_of(bullet + bullet));
+  const Message mixed = remote::details::mask_typing(key_of("\x08" + bullet));
+  const Message backspace = remote::details::mask_typing(key_of("\x08"));
+
+  // Then
+  EXPECT_EQ(one.get_string("bytes", ""), bullet);
+  EXPECT_EQ(one.get_int32("key", -1), 0);
+  EXPECT_EQ(one_up.get_string("bytes", ""), bullet);
+  EXPECT_EQ(one_up.get_int32("key", -1), 0);
+  EXPECT_EQ(two.get_string("bytes", ""), bullet + bullet);
+  EXPECT_EQ(two.get_int32("key", -1), 0);
+  EXPECT_EQ(mixed.get_string("bytes", ""), "\x08" + bullet);
+  EXPECT_EQ(mixed.get_int32("key", -1), 0);
+  EXPECT_EQ(backspace.get_string("bytes", ""), "\x08");
+  EXPECT_EQ(backspace.get_int32("key", -1), code);
+}
+
 TEST(RecordingTest, TypingWithControlOrOptionIsMaskedToo) {
   // What is tested: An application with the login form records while the
   // driver types into the password field: "p", then "@" with Option held

@@ -167,6 +167,16 @@ std::string bullets(std::string_view text) {
   return masked;
 }
 
+// Whether \a text has a character: a byte that is no control character.
+// The bytes of a key that types nothing are control characters only
+// (Backspace, an arrow, a function key).
+bool has_character(std::string_view text) {
+  return std::ranges::any_of(text, [](char unit) {
+    const auto byte = static_cast<unsigned char>(unit);
+    return byte >= 0x20 && byte != 0x7f;
+  });
+}
+
 // The number of items of the field \a name, 0 without it.
 std::int32_t count(const Message& message, std::string_view name) {
   const auto info = message.get_info(name);
@@ -327,10 +337,11 @@ Message mask_typing(const Message& event) {
     const std::int32_t items = count(event, "bytes");
     for (std::int32_t i = 0; i < items; i++) {
       const std::string bytes(event.find_string("bytes", i).value_or(""));
-      const std::string hidden = bullets(bytes);
-      if (hidden != bytes) {
+      // by the bytes themselves, not by whether masking changes them: a
+      // typed bullet is a character like any other
+      if (has_character(bytes)) {
         character = true;
-        (void)masked.replace_string("bytes", i, hidden);
+        (void)masked.replace_string("bytes", i, bullets(bytes));
       } else if (!bytes.empty()) {
         control_key = true;
       }
