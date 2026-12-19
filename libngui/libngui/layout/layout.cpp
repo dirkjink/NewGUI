@@ -276,9 +276,21 @@ void Layout::invalidate_layout(bool children) {
   if ((target_ != nullptr) && target_->is_layout_invalidation_disabled()) {
     return;
   }
-  if (invalidation_disabled_ > 0 ||
-      (state_ & layout_invalidation_illegal) != 0) {
+  if (invalidation_disabled_ > 0 || (state_ & layout_in_progress) != 0) {
     return;
+  }
+  if ((state_ & layout_cache_invalid) != 0) {
+    // Invalid already, so the layouts above know of it. NewGUI: unless the
+    // layout this one is nested in was laying out when it was told, which
+    // takes no invalidation: it is valid again by now and has to learn of
+    // this one. Haiku returned here in any case, and every later
+    // invalidation of a nested layout that was invalidated after its turn
+    // in the pass ended at it, so that nothing was laid out again.
+    const Layout* nested_in = layout();
+    if (nested_in == nullptr ||
+        (nested_in->state_ & layout_invalidation_illegal) != 0) {
+      return;
+    }
   }
 
   state_ |= layout_necessary;

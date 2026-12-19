@@ -691,6 +691,56 @@ TEST(GridLayoutTest, AFrameHookThatInvalidatesAnAlignedGridLaysOutAnew) {
   EXPECT_EQ(narrow->frame(), (gfx::Rect{0, 0, 250, 50}));
 }
 
+TEST(GroupLayoutTest, ANestedGroupInvalidatedInALayoutTakesInvalidationsAgain) {
+  // What is tested: A view of 300 × 100 with a column of two nested rows,
+  // laid out. The first row holds two boxes with a minimum width of 10.
+  // The view is widened to 320 and laid out; the view in the second row,
+  // when that layout resizes it, gives the first box a minimum width of
+  // 250, which invalidates the first row after it was laid out. After
+  // that layout the first box gets a minimum width of 200 and the view is
+  // laid out again.
+  // Success criteria: The second change invalidates the view's layout, and
+  // the layout that follows gives the first box its 200 pixels.
+  // Why it matters: A layout in progress takes no invalidation, so the
+  // column never learned of the first one. The row stayed marked as
+  // invalid, and as a layout that is invalid already passes nothing on,
+  // every later invalidation ended at it: the view was never laid out
+  // again.
+  //
+  // Given
+  View owner({0, 0, 300, 100}, "owner");
+  auto* column = dynamic_cast<layout::GroupLayout*>(
+      owner.set_layout(std::make_unique<layout::GroupLayout>(
+          layout::Orientation::vertical, 0.0F)));
+  auto* upper = dynamic_cast<layout::GroupLayout*>(
+      column->add_item(std::make_unique<layout::GroupLayout>(
+          layout::Orientation::horizontal, 0.0F)));
+  auto* lower = dynamic_cast<layout::GroupLayout*>(
+      column->add_item(std::make_unique<layout::GroupLayout>(
+          layout::Orientation::horizontal, 0.0F)));
+  View* box = add_box(upper, {10, 10});
+  (void)add_box(upper, {10, 10});
+  auto* widener = dynamic_cast<WidensOnResize*>(
+      lower->add_view(std::make_unique<WidensOnResize>())->view());
+  widener->set_explicit_min_size({10, 10});
+  owner.layout(false);
+  widener->other = box;
+
+  // When
+  owner.resize_to(320, 100);
+  owner.relayout();
+  const bool valid_after_layout = owner.is_layout_valid();
+  box->set_explicit_min_size({200, 10});
+  const bool valid_after_change = owner.is_layout_valid();
+  owner.layout(false);
+
+  // Then
+  EXPECT_EQ(widener->other, nullptr);
+  EXPECT_TRUE(valid_after_layout);
+  EXPECT_FALSE(valid_after_change);
+  EXPECT_EQ(box->frame().width(), 200);
+}
+
 // An item of at least 20 wide without a height of its own (its minimum and
 // maximum height are unset), but with one for its width: 2000 / width pixels.
 class WrapOnlyItem : public WrapItem {
