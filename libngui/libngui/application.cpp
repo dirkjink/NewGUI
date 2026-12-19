@@ -1101,9 +1101,7 @@ std::expected<void, Error> Application::start_recording(
     start.look = std::string(look->info().id);
   }
   start.languages = locale::LocaleRoster::get_default().preferred_languages();
-  for (const details::WindowEntry& window : details::window_entries()) {
-    start.windows.push_back({window.title});
-  }
+  // the windows are the recorder's to tell: it numbers them as it reads them
   if (auto started = remote::details::start_recorder(file, start);
       !started.has_value()) {
     return started;

@@ -36,9 +36,10 @@ inline constexpr std::uint32_t window_state_request = four_char_code("_RWS");
 // The version of the frames.
 inline constexpr std::int32_t recording_format = 1;
 
-// Begins recording into \a path with \a start; the windows are numbered
-// from their serials now. invalid_argument while recording, io_error if the
-// file cannot be written.
+// Begins recording into \a path with \a start, whose windows it replaces by
+// the windows of the process as they are now, numbered from their serials
+// (one reading of the window list gives both). invalid_argument while
+// recording, io_error if the file cannot be written.
 [[nodiscard]] std::expected<void, Error> start_recorder(
     const std::filesystem::path& path, const RecordingStart& start);
 // Ends the recording and closes its file; the first error writing it met

@@ -190,16 +190,28 @@ std::expected<void, Error> start_recorder(const std::filesystem::path& path,
   if (current_recorder() != nullptr) {
     return failure(ErrorCode::invalid_argument, "a recording is running");
   }
-  // the windows as they are now: the recorder numbers them from these
-  // serials, and it cannot change them once it is made
-  const std::vector<ngui::details::WindowEntry> windows =
+  // The windows as they are now: the recorder numbers them from these
+  // serials, and it cannot change them once it is made. Other threads make
+  // and destroy windows meanwhile, so the windows of the start are one
+  // reading of the list, cut at the serial the next window had before it:
+  // a window made since then, in the list or not, has a serial from there
+  // on and is numbered as one made during the recording. The titles the
+  // start tells and the serials are of the same windows.
+  const std::uint64_t first_new_serial = ngui::details::next_window_serial();
+  std::vector<ngui::details::WindowEntry> windows =
       ngui::details::window_entries();
+  std::erase_if(windows,
+                [first_new_serial](const ngui::details::WindowEntry& window) {
+                  return window.serial >= first_new_serial;
+                });
   std::vector<std::uint64_t> serials;
   serials.reserve(windows.size());
+  RecordingStart told = start;
+  told.windows.clear();
   for (const ngui::details::WindowEntry& window : windows) {
     serials.push_back(window.serial);
+    told.windows.push_back({window.title});
   }
-  const std::uint64_t first_new_serial = ngui::details::next_window_serial();
   const Clock::Time begin = Clock::get_default().now();
 
   std::string name = ngui::details::utf8_from_path(path);
@@ -215,7 +227,7 @@ std::expected<void, Error> start_recorder(const std::filesystem::path& path,
   // is the running one below, so its file needs no lock yet
   const auto recorder = std::make_shared<Recorder>(
       file, std::move(name), begin, std::move(serials), first_new_serial);
-  const auto frame = encode_frame(start_message(start));
+  const auto frame = encode_frame(start_message(told));
   if (!frame.has_value()) {
     return std::unexpected(frame.error());
   }
