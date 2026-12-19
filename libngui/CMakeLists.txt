@@ -1216,15 +1216,29 @@ endif()
 #   fuzz/corpus/<target>/ (static configurations only, as unit tests);
 # - with LIBNGUI_FUZZING (Clang, preset "fuzz"): a libFuzzer executable,
 #   run by the nightly Fuzz workflow.
+# The scaffold is the same for every target, so it is compiled once, as the
+# object library libngui_fuzz_scaffold, and linked into each of them. An
+# object library, not an archive: its objects hold main() and the entry
+# point, which the linker must not leave out.
+if(LIBNGUI_FUZZING OR libngui_unit_tests)
+    add_library(libngui_fuzz_scaffold OBJECT fuzz/libfuzzer_main.cpp)
+    if(NOT LIBNGUI_FUZZING)
+        target_sources(libngui_fuzz_scaffold PRIVATE fuzz/regression_main.cpp)
+    endif()
+    target_link_libraries(libngui_fuzz_scaffold PRIVATE ngui::ngui)
+    target_include_directories(libngui_fuzz_scaffold PRIVATE "${PROJECT_SOURCE_DIR}/fuzz")
+    ngui_configure_target(libngui_fuzz_scaffold)
+endif()
+
 # libngui/gfx/canvas.fuzz.cpp -> target libngui.gfx.canvas.fuzz
 function(libngui_add_fuzz_target source)
     string(REGEX REPLACE "\\.cpp$" "" name "${source}")
     string(REPLACE "/" "." name "${name}")
     if(LIBNGUI_FUZZING)
-        add_executable(${name} ${source} fuzz/libfuzzer_main.cpp)
+        add_executable(${name} ${source})
         target_link_options(${name} PRIVATE -fsanitize=fuzzer)
     elseif(libngui_unit_tests)
-        add_executable(${name} ${source} fuzz/libfuzzer_main.cpp fuzz/regression_main.cpp)
+        add_executable(${name} ${source})
         add_test(NAME ${name} COMMAND ${name} "${PROJECT_SOURCE_DIR}/fuzz/corpus/${name}")
         set_tests_properties(${name} PROPERTIES
             TIMEOUT ${libngui_test_timeout}
@@ -1232,7 +1246,7 @@ function(libngui_add_fuzz_target source)
     else()
         return()
     endif()
-    target_link_libraries(${name} PRIVATE ngui::ngui ngui::testkit)
+    target_link_libraries(${name} PRIVATE libngui_fuzz_scaffold ngui::ngui ngui::testkit)
     # fuzz_target.hpp, and the shared helpers of the tests (gfx/region_invariants.hpp)
     target_include_directories(${name} PRIVATE "${PROJECT_SOURCE_DIR}/fuzz"
         "${PROJECT_SOURCE_DIR}/tests")
@@ -1278,21 +1292,6 @@ install(EXPORT libngui-targets
     NAMESPACE ngui::
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/libngui)
 set(LIBNGUI_INSTALLED_TARGETS ${libngui_installed_targets})
-configure_package_config_file(cmake/libngui-config.cmake.in
-    "${PROJECT_BINARY_DIR}/libngui-config.cmake"
-    INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/libngui
-    PATH_VARS LIBNGUI_INSTALL_ICONDIR)
-write_basic_package_version_file("${PROJECT_BINARY_DIR}/libngui-config-version.cmake"
-    COMPATIBILITY ${LIBNGUI_COMPATIBILITY})
-install(FILES
-        "${PROJECT_BINARY_DIR}/libngui-config.cmake"
-        "${PROJECT_BINARY_DIR}/libngui-config-version.cmake"
-    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/libngui)
-
-# --- Functional tests ---------------------------------------------------------------
-if(libngui_tests)
-    if(NOT libngui_unit_tests)
-        message(STATUS "libngui: shared build, unit tests skipped (functional tests still run)")
 # The system icons that are not built into the library, for
 # IconUtils::set_system_icon_directory(): an install component of its own,
 # libngui_icons, which an installation takes by default and a packager may
@@ -1308,6 +1307,21 @@ install(DIRECTORY data/icons/haiku/svg/
 install(FILES data/icons/haiku/README.md
     DESTINATION "${LIBNGUI_INSTALL_ICONDIR}"
     COMPONENT libngui_icons)
+configure_package_config_file(cmake/libngui-config.cmake.in
+    "${PROJECT_BINARY_DIR}/libngui-config.cmake"
+    INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/libngui
+    PATH_VARS LIBNGUI_INSTALL_ICONDIR)
+write_basic_package_version_file("${PROJECT_BINARY_DIR}/libngui-config-version.cmake"
+    COMPATIBILITY ${LIBNGUI_COMPATIBILITY})
+install(FILES
+        "${PROJECT_BINARY_DIR}/libngui-config.cmake"
+        "${PROJECT_BINARY_DIR}/libngui-config-version.cmake"
+    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/libngui)
+
+# --- Functional tests ---------------------------------------------------------------
+if(libngui_tests)
+    if(NOT libngui_unit_tests)
+        message(STATUS "libngui: shared build, unit tests skipped (functional tests still run)")
     endif()
     add_subdirectory(tests)
 endif()
