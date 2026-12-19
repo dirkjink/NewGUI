@@ -318,6 +318,29 @@ add a schema for its own views and select it with an additional `using` declarat
 - Generated code follows `CONVENTION.md` like hand-written code: no global objects (ADR-016), names per ADR-134. All
   checks happen at compile time; `setup()` contains no validation logic.
 - Output is deterministic: the same input, schema and compiler version produce byte-identical files.
+- **Templates and output model:** Code generation has two layers. `qmltc` works the same way: it builds an output
+  model (`QmltcOutputIR`) and writes it with a code writer (`QmltcCodeWriter`).
+  - The generator turns the checked syntax tree into a model of the output, and every decision is made there: the
+    order of includes and members, escaped string literals and comments (including the backslash rule of
+    Comments), the choice of the translation macro and the line directives. The model uses ordered containers,
+    which keeps the output deterministic.
+  - Each output file (header, source, render source and the `.pot` template) is rendered from a text template that
+    holds the banner, the slots for file comments, the includes, the namespace and the skeleton of the type.
+  - The templates are logic-less: a subset of Mustache with variables, sections over lists, inverted sections,
+    partials and comments, and without escaping. Mustache escapes variables for HTML by default, which would
+    break `#include <...>` and `&&`; all escaping for C++ happens in the model before data reaches a template.
+    Engines in the style of Jinja, such as inja, were not chosen: loops and conditions in templates move
+    decisions out of typed, tested code, and inja would bring nlohmann/json as a dependency.
+  - The statements of `setup()` follow the nesting of the views, which templates indent badly. A code writer
+    renders each statement from a partial template (creating a view, setting a property, adding a child) and
+    adds only indentation and order. The finished block goes into the source template unchanged.
+  - `libngui_dsl` implements the template subset itself and needs no template library.
+  - The templates are files in `libngui_dsl/templates/`, embedded into `ngui_uic` at build time, so the compiler
+    reads no files at run time other than its inputs and schemas.
+  - Users cannot replace templates in version 1. The data model of the templates would become public API while
+    the vocabulary still changes in 0.x (ADR-142), and NewGUI could no longer test that the generated code
+    compiles.
+  - Each template has a golden-file test of its output; the conformance test in libngui compiles the result.
 
 Illustrative header for the example (the C++ API names are subject to the schema):
 
@@ -443,8 +466,8 @@ tree is possible, but it must not be presented as a wireframe; it is not part of
 The language lives in a nested workspace `workspaces/ngui_dsl/` with two packages, following the nested-workspace
 rules of cmake-canonical:
 
-- `libngui_dsl`: lexer, parser, syntax tree, schema loader, checker, formatter and code generator. It does not depend on
-  libngui; the schema is input data.
+- `libngui_dsl`: lexer, parser, syntax tree, schema loader, checker, formatter, code generator and its templates.
+  It does not depend on libngui; the schema is input data.
 - `ngui_uic`: the command-line front end.
 
 Because packages in a nested workspace may only depend on their own workspace, tests that compile generated code
@@ -454,10 +477,19 @@ a test schema.
 
 ### License of the output
 
-The code templates of `ngui_uic` are licensed MIT-0. Generated files therefore carry no license obligation, and
-applications may use them under any terms. The compiler itself is MIT like the rest of NewGUI. File comments let a
-project put its own copyright and SPDX lines into the generated files, so license tools see the same terms as for
-the `.ngui` source.
+- The compiler is MIT like the rest of NewGUI.
+- The text that `ngui_uic` emits comes from the template files in `libngui_dsl/templates/` (see Generated code).
+  Each template starts with a Mustache comment that holds its copyright line and
+  `SPDX-License-Identifier: MIT-0`. A comment is not rendered, so the tag stays in the template and never reaches
+  a generated file. License tools such as REUSE read the tag per file, which makes the boundary between the MIT
+  compiler and the MIT-0 text it emits exact.
+- No emitted text is a literal in the compiler's C++ code: the code writer for `setup()` renders partial templates
+  and adds only indentation and order. Text that a generated file needs is added as a template or a partial,
+  never as a string in the generator.
+- Generated files therefore carry no license obligation from NewGUI, and applications may use them under any
+  terms. The rest of a generated file is the application's own material: names, strings and comments from its
+  `.ngui` file. File comments let a project put its own copyright and SPDX lines into the generated files, so
+  license tools see the same terms as for the `.ngui` source.
 
 ## Consequences
 
@@ -575,6 +607,8 @@ Proposed. Nothing is implemented. Prerequisites:
   - XAML vocabularies and [MS-XAML]: <https://learn.microsoft.com/en-us/openspecs/microsoft_domain_specific_languages/ms-wpfxv-2012/bf28cd01-484a-428a-8526-4111df33f4f2>
   - LVGL XML license: <https://docs.lvgl.io/9.3/details/auxiliary-modules/xml/license.html>
   - KDL: <https://github.com/kdl-org/kdl>, ckdl: <https://github.com/tjol/ckdl>
+  - qmltc code writer: <https://code.qt.io/cgit/qt/qtdeclarative.git/tree/tools/qmltc/qmltccodewriter.h>
+  - Mustache manual (logic-less templates, escaping): <https://manpages.ubuntu.com/manpages/noble/man5/mustache.5.html>
 
 ## History
 
