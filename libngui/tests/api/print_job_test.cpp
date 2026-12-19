@@ -253,6 +253,49 @@ TEST(PrintJobTest, SettingsAreKeptAsTheGettersReadThem) {
   EXPECT_EQ(stored.margins.bottom, 10);
 }
 
+TEST(PrintJobTest, CopiesStayWithinWhatAPrinterTakes) {
+  // What is tested: set_settings() with 1,000,000 copies, with the largest
+  // int32, with -5 and with 9999, each read back with settings(); then a
+  // page committed with 1,000,000 copies set.
+  // Success criteria: 1,000,000 and the largest int32 become 9999, -5
+  // becomes 1 and 9999 stays; the service gets the job with 9999 copies.
+  // Why it matters: The number comes from a text field or from a program's
+  // own arithmetic. A slip of a few digits would be a job that prints for
+  // days, and CUPS refuses a job beyond its limit (MaxCopies, 9999 by
+  // default) without saying which setting was wrong.
+  //
+  // Given
+  RecordingService service;
+  const ScopedService installed(&service);
+  print::PrintJob job("Many");
+  const auto stored_copies = [&job](std::int32_t copies) {
+    print::PrintSettings settings;
+    settings.copies = copies;
+    job.set_settings(settings);
+    return job.settings().copies;
+  };
+
+  // When
+  const std::int32_t million = stored_copies(1'000'000);
+  const std::int32_t largest =
+      stored_copies(std::numeric_limits<std::int32_t>::max());
+  const std::int32_t negative = stored_copies(-5);
+  const std::int32_t most = stored_copies(9999);
+  (void)stored_copies(1'000'000);
+  ASSERT_TRUE(job.begin_job().has_value());
+  ASSERT_TRUE(
+      job.draw_list(make_square(), {0, 0, 100, 50}, {0, 0}).has_value());
+  const auto committed = job.commit_job();
+
+  // Then
+  EXPECT_EQ(million, 9999);
+  EXPECT_EQ(largest, 9999);
+  EXPECT_EQ(negative, 1);
+  EXPECT_EQ(most, 9999);
+  ASSERT_TRUE(committed.has_value()) << committed.error().message;
+  EXPECT_EQ(service.last_settings.copies, 9999);
+}
+
 TEST(PrintJobTest, AViewKnowsThatItIsPrinted) {
   // What is tested: draw_view() of a view with a child, both noting
   // is_printing() when they draw; is_printing() asked before and after; the

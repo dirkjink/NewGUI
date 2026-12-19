@@ -22,6 +22,11 @@
 
 namespace ngui::print::details {
 
+/// The most copies of a job: what CUPS takes by default (MaxCopies) and
+/// what fits GDI's DEVMODE. A number beyond it is a slip of the user or an
+/// error of the program, and would be a job without end.
+inline constexpr std::int32_t max_copies = 9999;
+
 /// A page in pixels: rows of B, G, R, A from the top, opaque.
 struct RasterPage {
   std::int32_t width = 0;
@@ -38,8 +43,8 @@ using PageRasterizer = std::function<std::expected<RasterPage, Error>(
 std::vector<print::PrinterInfo> cups_printers(const std::string& library);
 
 /// Sends \a pdf to the CUPS destination \a printer as the job \a title, in
-/// \a copies copies. not_supported without the library, io_error if CUPS
-/// refuses it.
+/// \a copies copies, at most max_copies. not_supported without the library,
+/// io_error if CUPS refuses it.
 [[nodiscard]] std::expected<void, Error> cups_print(
     const std::string& library, std::string_view printer,
     std::string_view title, std::span<const std::byte> pdf,

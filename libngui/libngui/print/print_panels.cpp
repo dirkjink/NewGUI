@@ -11,6 +11,7 @@
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/message.hpp>
 #include <libngui/print/print_job.hpp>
+#include <libngui/print/private/system_printers.hpp>
 #include <libngui/widgets/button.hpp>
 #include <libngui/widgets/control.hpp>
 #include <libngui/widgets/label.hpp>
@@ -326,7 +327,8 @@ class PrintJobPanel final : public PrintPanel {
     settings.file = printer != nullptr && printer->writes_file
                         ? std::string(trimmed(file_->text()))
                         : std::string();
-    settings.copies = std::max(integer(copies_->text()).value_or(1), 1);
+    settings.copies = std::clamp(integer(copies_->text()).value_or(1), 1,
+                                 details::max_copies);
     settings.first_page = 1;
     settings.last_page = 0x7fffffff;
     if (range_->value() == widgets::control_on) {

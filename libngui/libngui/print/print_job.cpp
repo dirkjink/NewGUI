@@ -12,6 +12,7 @@
 #include <libngui/looper.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/print/private/print_panels.hpp>
+#include <libngui/print/private/system_printers.hpp>
 #include <libngui/view.hpp>
 #include <libngui/window.hpp>
 
@@ -100,11 +101,11 @@ PrintJob::~PrintJob() = default;
 
 namespace {
 
-// \a settings as the getters read them: copies from 1, a positive scale,
-// the pages from 1 and in order, margins not negative. NewGUI: every field,
-// whoever sets them (API consistency finding 43).
+// \a settings as the getters read them: copies from 1 to max_copies, a
+// positive scale, the pages from 1 and in order, margins not negative.
+// NewGUI: every field, whoever sets them (API consistency finding 43).
 PrintSettings normalized(PrintSettings settings) {
-  settings.copies = std::max(settings.copies, 1);
+  settings.copies = std::clamp(settings.copies, 1, details::max_copies);
   if (!std::isfinite(settings.scale) || settings.scale <= 0) {
     settings.scale = 100;
   }

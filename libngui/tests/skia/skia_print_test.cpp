@@ -243,6 +243,43 @@ TEST(SkiaPrintTest, CupsGetsTheDocument) {
   EXPECT_NE(refused.error().message.find("the printer is broken"),
             std::string::npos);
 }
+
+TEST(SkiaPrintTest, CupsGetsNoMoreCopiesThanItTakes) {
+  // What is tested: A service with a stand-in for libcups; print() called
+  // on the service itself (no PrintJob before it) for the printer Lab with
+  // 2,000,000,000 copies.
+  // Success criteria: CUPS gets the job with copies=9999.
+  // Why it matters: A program may hand a job to the service directly, so
+  // the settings are normalized by no one. CUPS refuses a job beyond its
+  // MaxCopies (9999 by default), and a printer that took the number would
+  // print without end.
+  //
+  // Given
+  const std::filesystem::path directory =
+      std::filesystem::path(testing::TempDir()) / "fakecups-copies";
+  std::filesystem::create_directories(directory);
+  const std::string directory_name = directory.string();
+  const ScopedEnvironment fake_directory("FAKE_CUPS_DIR",
+                                         directory_name.c_str());
+  print::SkiaPrintService service(nullptr,
+                                  {.cups_library = LIBNGUI_TEST_FAKE_CUPS});
+  print::PrintSettings settings;
+  settings.printer = "Lab";
+  settings.copies = 2'000'000'000;
+  const print::PrintPage page{.size = {100, 100},
+                              .placements = {{.list = make_square(),
+                                              .area = {0, 0, 10, 10},
+                                              .at = {0, 0},
+                                              .points_per_pixel = 1}}};
+
+  // When
+  const auto printed = service.print("Many", std::span(&page, 1), settings);
+
+  // Then
+  ASSERT_TRUE(printed.has_value()) << printed.error().message;
+  EXPECT_EQ(read_file(directory / "job.txt"),
+            "printer=Lab\ntitle=Many\nformat=application/pdf\ncopies=9999\n");
+}
 #endif
 
 #if defined(LIBNGUI_TEST_FAKE_CUPS)

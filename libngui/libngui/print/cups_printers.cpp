@@ -171,8 +171,11 @@ std::expected<void, Error> details::cups_print(const std::string& library,
   cups_option_t* options = nullptr;
   int option_count = 0;
   if (copies > 1) {
-    option_count = cups->add_option("copies", std::to_string(copies).c_str(),
-                                    option_count, &options);
+    // at most what CUPS takes by default: beyond its MaxCopies it refuses
+    // the job
+    option_count = cups->add_option(
+        "copies", std::to_string(std::min(copies, max_copies)).c_str(),
+        option_count, &options);
   }
   const int job = cups->create_job(nullptr, name.c_str(), job_title.c_str(),
                                    option_count, options);

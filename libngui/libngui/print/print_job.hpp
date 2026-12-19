@@ -86,7 +86,9 @@ struct PrintSettings {
   /// Percent of the natural size: at 100, a logical pixel is 0.75 points (96
   /// per inch), as on a screen of 96 dpi.
   float scale = 100;
-  std::int32_t copies = 1;  ///< Copies of the document, at least 1.
+  /// Copies of the document, 1 to 9999; a number outside is brought into this
+  /// range (PrintJob::set_settings(), the print panel, the system's printers).
+  std::int32_t copies = 1;
   /// The first page to print, from 1 (first_page()).
   std::int32_t first_page = 1;
   /// The last page to print (last_page()); the largest int32 for all.
@@ -268,10 +270,10 @@ class LIBNGUI_EXPORT PrintJob {
   /// The settings (a copy: a panel may change them on its thread).
   /// \return A copy of the settings.
   [[nodiscard]] PrintSettings settings() const;
-  /// Replaces them, normalized: copies below 1 become 1, a scale that is not
-  /// positive 100, a first page below 1 is 1, a last page before the first
-  /// is the first, a negative or not finite margin 0. settings() gives them
-  /// back so.
+  /// Replaces them, normalized: copies below 1 become 1 and above 9999 become
+  /// 9999, a scale that is not positive 100, a first page below 1 is 1, a last
+  /// page before the first is the first, a negative or not finite margin 0.
+  /// settings() gives them back so.
   /// \param settings The new settings.
   void set_settings(const PrintSettings& settings);
 
