@@ -125,7 +125,9 @@ class LIBNGUI_EXPORT Tab {
   friend class TabView;
 
   [[nodiscard]] look::BorderFlags borders(View* owner, gfx::Rect frame) const;
-  [[nodiscard]] std::unique_ptr<View> take_view();
+  // In a tab view made for layouts: gives the tab its card at \a index of
+  // \a cards, its view's or an empty one while it has no view.
+  void add_card(layout::Layout& cards, std::int32_t index);
 
   bool enabled_ = true;
   bool selected_ = false;
@@ -254,7 +256,8 @@ class LIBNGUI_EXPORT TabView : public View {
 
   /// Adds a page with \a target in \a tab (a new Tab by default).
   /// \param target The view of the new page, taken over; its name becomes the
-  /// label.
+  /// label. nullptr leaves \a tab the view it has; a tab without a view shows
+  /// an empty page until Tab::set_view() gives it one.
   /// \param tab The tab, taken over; nullptr makes a new Tab.
   virtual void add_tab(std::unique_ptr<View> target,
                        std::unique_ptr<Tab> tab = nullptr);

@@ -775,6 +775,85 @@ TEST(TabViewTest, ALayoutedTabViewShowsItsPagesAsCards) {
   EXPECT_EQ(preferred, layout_preferred);
 }
 
+TEST(TabViewTest, ALayoutedTabWithoutAViewHasACardOfItsOwn) {
+  // What is tested: A tab view made for layouts: a tab without a view
+  //   added, then the tabs with the views "One" and "Two"; each tab
+  //   selected in turn; the first tab given the view "Late" and selected
+  //   again; a fourth tab without a view added and removed, then the
+  //   first tab removed.
+  // Success criteria: Every tab has one card at its own index: three
+  //   cards for three tabs, and selecting a tab shows its view, or an
+  //   empty card for the tab without one. view_for_tab() gives the views.
+  //   The late view takes the place of the empty card. A removed tab takes
+  //   its card along, and its view out of the cards.
+  // Why it matters: A tab without a view added no card: the tabs behind
+  //   it asked for a card index the layout refused, which destroyed their
+  //   page while the tab went on pointing to it (a heap use after free,
+  //   at the latest when the tab view went).
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::TabView tabs("tabs");
+  auto* cards =
+      dynamic_cast<layout::CardLayout*>(tabs.container_view()->get_layout());
+  ASSERT_NE(cards, nullptr);
+  const auto shown = [cards]() -> std::string {
+    layout::LayoutItem* item = cards->visible_item();
+    if (item == nullptr) {
+      return "no card";
+    }
+    const View* view = item->view();
+    return view != nullptr ? view->name() : "empty";
+  };
+
+  // When
+  tabs.add_tab(nullptr);
+  tabs.add_tab(std::make_unique<View>("One", ViewFlag::will_draw));
+  tabs.add_tab(std::make_unique<View>("Two", ViewFlag::will_draw));
+  const std::int32_t three_cards = cards->count_items();
+  std::vector<std::string> pages;
+  for (const std::int32_t index : {1, 0, 2}) {
+    tabs.select(index);
+    pages.push_back(shown());
+  }
+  const std::string second =
+      tabs.view_for_tab(1) != nullptr ? tabs.view_for_tab(1)->name() : "none";
+  const std::string third =
+      tabs.view_for_tab(2) != nullptr ? tabs.view_for_tab(2)->name() : "none";
+  const std::unique_ptr<View> none =
+      tabs.tab_at(0)->set_view(std::make_unique<View>("Late"));
+  const std::int32_t still_three = cards->count_items();
+  tabs.select(0);
+  const std::string late = shown();
+  tabs.add_tab(nullptr);
+  const std::int32_t four_cards = cards->count_items();
+  const std::unique_ptr<widgets::Tab> empty = tabs.remove_tab(3);
+  const std::int32_t three_again = cards->count_items();
+  const std::unique_ptr<widgets::Tab> first = tabs.remove_tab(0);
+  const std::int32_t two_cards = cards->count_items();
+  const bool taken_out =
+      first->view() != nullptr && first->view()->parent() == nullptr;
+  tabs.select(1);
+  const std::string last = shown();
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(three_cards, 3);
+  EXPECT_EQ(pages, (std::vector<std::string>{"One", "empty", "Two"}));
+  EXPECT_EQ(second, "One");
+  EXPECT_EQ(third, "Two");
+  EXPECT_EQ(none, nullptr);
+  EXPECT_EQ(still_three, 3);
+  EXPECT_EQ(late, "Late");
+  EXPECT_EQ(four_cards, 4);
+  EXPECT_EQ(empty->view(), nullptr);
+  EXPECT_EQ(three_again, 3);
+  EXPECT_EQ(two_cards, 2);
+  EXPECT_TRUE(taken_out);
+  EXPECT_EQ(last, "Two");
+}
+
 TEST(TabViewTest, WithoutALayoutTheSizesAddTheTabsAndTheBorder) {
   // What is tested: min_size(), max_size() and preferred_size() of a tab
   //   view without a layout, with three tabs (as_usual) in a look with
