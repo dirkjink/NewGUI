@@ -1041,40 +1041,41 @@ class LIBNGUI_EXPORT Window : public Looper {
   void look_changed();
 
   std::string title_;
-  std::uint64_t serial_ = 0;
   // its place in the order the windows were made
+  std::uint64_t serial_ = 0;
   WindowFlags flags_;
   WindowFeel feel_ = WindowFeel::normal;
   std::unique_ptr<View> root_;
   std::unique_ptr<platform::extension::PlatformWindow> platform_window_;
+  // the items of the system's menu bar as passed on last (module P3)
   std::vector<platform::extension::SystemMenuItem> system_menus_;
-  // passed on last (module P3)
   std::unique_ptr<gfx::extension::Backend> backend_;
   gfx::extension::SurfaceRef surface_;
-  const text::TextSystem* fonts_of_ = nullptr;
-  std::size_t fonts_added_ = 0;
   // The text system whose fonts backend_ has.
+  const text::TextSystem* fonts_of_ = nullptr;
+  // how many of its fonts backend_ has, in the order of TextSystem::fonts()
+  std::size_t fonts_added_ = 0;
   gfx::Rect frame_;
   float scale_ = 1;
   std::vector<gfx::Rect> dirty_;
   gfx::DisplayListRef last_frame_;
+  // what the platform has, while it listens
   std::optional<accessibility::AccessibleTree> accessible_tree_;
+  // the last announcement and how many there were
   std::string announcement_;
   accessibility::AccessibleLive announcement_live_ =
       accessibility::AccessibleLive::polite;
   std::uint32_t announcements_ = 0;
-  // the last announcement and how many there were
-  // what the platform has, while it listens
   std::uint64_t frame_count_ = 0;
   View* focus_ = nullptr;
   View* mouse_view_ = nullptr;
   View* capture_ = nullptr;
   std::uint32_t buttons_ = 0;
-  // set_event_mask(): the views that get every mouse or key event;
-  // set_mouse_event_mask(Keyboard): the one that gets the keys until
-  // the buttons are up
+  // set_event_mask(): the views that get every mouse or key event
   std::vector<View*> pointer_listeners_;
   std::vector<View*> key_listeners_;
+  // set_mouse_event_mask() with EventMask::keyboard: the one that gets the
+  // keys until the buttons are up
   View* key_capture_ = nullptr;
   // begin_rect_tracking(): the rectangle over the content
   struct RectTracking {
@@ -1085,87 +1086,90 @@ class LIBNGUI_EXPORT Window : public Looper {
   int hide_level_ = 1;
   bool update_pending_ = false;
   bool minimized_ = false;
+  // away with its feel, is_hidden() unchanged (apply_feel()): floating_app
+  // while the application is inactive, floating_subset also while the front
+  // window is not in its subset
   bool hidden_by_feel_ = false;
-  // floating_app while the application is inactive
   bool on_top_ = false;
-  std::vector<Messenger> subset_;
   // add_to_subset(): the windows a subset feel is for
+  std::vector<Messenger> subset_;
   WindowLook window_look_ = WindowLook::titled;
-  bool look_frames_ = false;
   // made for NewGUI's frames (transparent): set_look()
   // may add and remove them
+  bool look_frames_ = false;
+  // disable_updates()
   bool updates_disabled_ = false;
-  // disable_updates(); a frame waits meanwhile
+  // a frame waits for enable_updates() or end_view_transaction()
   bool update_deferred_ = false;
   Clock::Time pulse_rate_ = std::chrono::milliseconds(500);
   std::unique_ptr<MessageRunner> pulse_runner_;
   std::shared_ptr<const look::ControlLook> look_;
-  look::Palette palette_;
   // the application's colors for this frame
-  std::shared_ptr<const look::ControlLook> own_look_;
+  look::Palette palette_;
   // set_control_look(), or nullptr for the current one.
+  std::shared_ptr<const look::ControlLook> own_look_;
   widgets::Button* default_button_ = nullptr;
   gfx::Size min_size_ = {0, 0};
   gfx::Size max_size_ = {layout::size_unlimited, layout::size_unlimited};
   bool active_ = false;
   std::vector<std::unique_ptr<PopupSurface>> popups_;
-  widgets::details::MenuTracking* menu_tracking_ = nullptr;
   // the menu tracking that gets the events, while it runs
+  widgets::details::MenuTracking* menu_tracking_ = nullptr;
   std::vector<std::unique_ptr<Shortcut>> shortcuts_;
   widgets::MenuBar* key_menu_bar_ = nullptr;
   bool no_quit_shortcut_ = false;
-  std::optional<gfx::Point> last_mouse_;
   // on the screen, from the last mouse event
-  std::vector<std::unique_ptr<View>> disposals_;
+  std::optional<gfx::Point> last_mouse_;
   // destroyed after the message being dispatched
+  std::vector<std::unique_ptr<View>> disposals_;
+  // the view under the mouse whose cursor shows
   const View* cursor_view_ = nullptr;
-  std::optional<std::uint8_t> frame_cursor_;
   // NewGUI (18.9): a resize cursor (a StandardCursor) over
   // the part of NewGUI's frame that resizes, before
   // the cursor of the view under the mouse
+  std::optional<std::uint8_t> frame_cursor_;
   std::vector<std::string> drop_paths_;
   std::string drop_text_;
   bool drop_text_seen_ = false;
-  Message drop_data_;
   // MIME data of a drop from another application
-  View* drag_view_ = nullptr;
-  std::uint64_t views_detached_ = 0;
-  // counts view_detached(): a hook removed views
+  Message drop_data_;
   // the view a drag is over (from outside or from a
   // window of the application)
+  View* drag_view_ = nullptr;
+  // counts view_detached(): a hook removed views
+  std::uint64_t views_detached_ = 0;
   struct Drag;
-  std::unique_ptr<Drag> drag_;
   // a drag started in this window (drag_message())
-  std::optional<Message> drag_over_;
+  std::unique_ptr<Drag> drag_;
   // the message dragged over this window, for the
   // exit of its view
-  // the view under the mouse whose cursor shows
-  std::unique_ptr<widgets::details::ToolTipPopup> tool_tip_;
+  std::optional<Message> drag_over_;
   // the tooltip shown, once one was
+  std::unique_ptr<widgets::details::ToolTipPopup> tool_tip_;
   std::unique_ptr<MessageRunner> idle_runner_;
   Clock::Time last_move_{0};
+  // the mouse moved and has not rested yet
   bool idle_pending_ = false;
   bool in_view_transaction_ = false;
   WindowAlignmentInfo alignment_;
-  bool printing_ = false;
   // views are drawn for PrintJob (View::is_printing())
-  // the mouse moved and has not rested yet
-  bool main_update_wanted_ = true;
+  bool printing_ = false;
   // The content area needs a frame (not only popups).
-  std::shared_ptr<const look::ControlLook> decorator_look_;
+  bool main_update_wanted_ = true;
   // the look that made decorator_, kept while it lives:
   // its code may be a plugin's (declared before it, so
   // that it goes after it)
-  std::unique_ptr<look::WindowDecorator> decorator_;
+  std::shared_ptr<const look::ControlLook> decorator_look_;
   // the frame NewGUI draws (WindowFrames::look),
   // nullptr for the window system's
+  std::unique_ptr<look::WindowDecorator> decorator_;
   struct FrameTracking;
-  std::unique_ptr<FrameTracking> frame_tracking_;
   // the mouse pressed on the frame
-  bool frame_dirty_ = false;
+  std::unique_ptr<FrameTracking> frame_tracking_;
   // the frame needs drawing
-  std::optional<gfx::Rect> previous_frame_;
+  bool frame_dirty_ = false;
   // where zoom() found the window
+  std::optional<gfx::Rect> previous_frame_;
   gfx::Size max_zoom_ = {layout::size_unlimited, layout::size_unlimited};
 };
 
