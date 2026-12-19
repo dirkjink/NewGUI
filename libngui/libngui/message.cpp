@@ -25,7 +25,9 @@
 #include <cstring>
 #include <expected>
 #include <format>
+#include <limits>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -303,6 +305,15 @@ class MessageFlattener {
   static constexpr std::uint8_t version = 1;
   static constexpr int max_depth = 64;
 
+  // A count or a length as the format holds it, in 32 bits; nothing if it
+  // does not fit there.
+  static constexpr std::optional<std::uint32_t> counted(std::uint64_t count) {
+    if (count > std::numeric_limits<std::uint32_t>::max()) {
+      return std::nullopt;
+    }
+    return static_cast<std::uint32_t>(count);
+  }
+
   static std::expected<void, Error> write(const Message& message,
                                           std::vector<std::byte>& out) {
     const std::size_t start = out.size();
@@ -311,20 +322,18 @@ class MessageFlattener {
     }
     out.push_back(static_cast<std::byte>(version));
     put(out, message.what);
-    put(out, static_cast<std::uint32_t>(message.fields_.size()));
+    if (const auto fields = put_count(out, message.fields_.size()); !fields) {
+      out.resize(start);
+      return fields;
+    }
     for (const Message::Field& field : message.fields_) {
-      put_bytes(out, std::as_bytes(std::span(field.name)));
-      put(out, static_cast<std::uint32_t>(field.type));
-      put(out, static_cast<std::uint32_t>(field.items.size()));
-      for (const Message::Item& item : field.items) {
-        const std::expected<void, Error> written = write_item(item, out);
-        if (!written.has_value()) {
-          out.resize(start);
-          return std::unexpected(Error{
-              .code = written.error().code,
-              .message =
-                  "field \"" + field.name + "\": " + written.error().message});
-        }
+      const std::expected<void, Error> written = write_field(field, out);
+      if (!written.has_value()) {
+        out.resize(start);
+        return std::unexpected(Error{
+            .code = written.error().code,
+            .message =
+                "field \"" + field.name + "\": " + written.error().message});
       }
     }
     return {};
@@ -527,10 +536,45 @@ class MessageFlattener {
     }
   }
 
-  static void put_bytes(std::vector<std::byte>& out,
-                        std::span<const std::byte> bytes) {
-    put(out, static_cast<std::uint32_t>(bytes.size()));
+  // \a count as the format's 32 bits; out_of_range, with nothing written, if
+  // it does not fit there.
+  static std::expected<void, Error> put_count(std::vector<std::byte>& out,
+                                              std::size_t count) {
+    const std::optional<std::uint32_t> fitting = counted(count);
+    if (!fitting.has_value()) {
+      return failure(ErrorCode::out_of_range,
+                     "a count or a length beyond the 32 bits of the "
+                     "flattened form");
+    }
+    put(out, *fitting);
+    return {};
+  }
+
+  static std::expected<void, Error> put_bytes(
+      std::vector<std::byte>& out, std::span<const std::byte> bytes) {
+    if (const auto length = put_count(out, bytes.size()); !length) {
+      return length;
+    }
     out.insert(out.end(), bytes.begin(), bytes.end());
+    return {};
+  }
+
+  static std::expected<void, Error> write_field(const Message::Field& field,
+                                                std::vector<std::byte>& out) {
+    if (const auto name = put_bytes(out, std::as_bytes(std::span(field.name)));
+        !name) {
+      return name;
+    }
+    put(out, static_cast<std::uint32_t>(field.type));
+    if (const auto items = put_count(out, field.items.size()); !items) {
+      return items;
+    }
+    for (const Message::Item& item : field.items) {
+      if (const auto written = write_item(item, out); !written) {
+        return written;
+      }
+    }
+    return {};
   }
 
   static std::expected<void, Error> write_item(const Message::Item& item,
@@ -543,7 +587,7 @@ class MessageFlattener {
           } else if constexpr (std::is_arithmetic_v<T>) {
             put(out, value);
           } else if constexpr (std::is_same_v<T, std::string>) {
-            put_bytes(out, std::as_bytes(std::span(value)));
+            return put_bytes(out, std::as_bytes(std::span(value)));
           } else if constexpr (std::is_same_v<T, gfx::Point>) {
             put(out, value.x);
             put(out, value.y);
@@ -576,9 +620,9 @@ class MessageFlattener {
             if (!written.has_value()) {
               return written;
             }
-            put_bytes(out, nested);
+            return put_bytes(out, nested);
           } else {
-            put_bytes(out, value);
+            return put_bytes(out, value);
           }
           return {};
         },
@@ -709,6 +753,13 @@ class MessageFlattener {
     return Message::Item(std::vector<std::byte>(bytes.begin(), bytes.end()));
   }
 };
+
+// The limit of the format, checked here: a message that reaches it at run
+// time holds 4 GiB.
+static_assert(MessageFlattener::counted(0) == 0U);
+static_assert(MessageFlattener::counted(0xffff'ffffULL) == 0xffff'ffffU);
+static_assert(!MessageFlattener::counted(0x1'0000'0000ULL).has_value());
+static_assert(!MessageFlattener::counted(~0ULL).has_value());
 
 Message::Message() = default;
 
