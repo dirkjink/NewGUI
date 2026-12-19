@@ -29,6 +29,7 @@
 #include <libngui/text/text_system.hpp>
 
 #include <cstdint>
+#include <expected>
 #include <memory>
 #include <optional>
 #include <string>

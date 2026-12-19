@@ -7,8 +7,10 @@
 
 #include <libngui/look/control_look.hpp>
 
+#include <cstdint>
 #include <mutex>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace ngui::test {
