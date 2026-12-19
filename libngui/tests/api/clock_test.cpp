@@ -310,6 +310,37 @@ TEST(ClockTest, AManualClockEndsWithActionsThatCancelEachOther) {
   EXPECT_FALSE(found);
 }
 
+TEST(ClockTest, AManualClockStopsAtTheEndOfItsRange) {
+  // What is tested: A ManualClock that starts 10 µs before Clock::Time's
+  // largest value, with an action 5 µs later and one at the largest value;
+  // advance() by an hour, then by 1 µs more.
+  // Success criteria: Both actions run, and now() is the largest value
+  // after each advance.
+  // Why it matters: The start of a ManualClock is the test's choice, and
+  // advance() added the duration to it unchecked: beyond the range that is
+  // a signed overflow, which is undefined behavior and in practice a clock
+  // that jumps back by 584 000 years.
+  //
+  // Given
+  ManualClock clock(Time::max() - Time(10us));
+  bool before_the_end = false;
+  bool at_the_end = false;
+  clock.schedule(Time::max() - Time(5us), [&] { before_the_end = true; });
+  clock.schedule(Time::max(), [&] { at_the_end = true; });
+
+  // When
+  clock.advance(1h);
+  const Time after_an_hour = clock.now();
+  clock.advance(1us);
+
+  // Then
+  EXPECT_TRUE(before_the_end);
+  EXPECT_TRUE(at_the_end);
+  EXPECT_EQ(after_an_hour, Time::max());
+  EXPECT_EQ(clock.now(), Time::max());
+  EXPECT_EQ(clock.next_timer(), std::nullopt);
+}
+
 TEST(ClockTest, TheDefaultClockCanBeReplaced) {
   // What is tested: Clock::get_default() before, during and after
   // set_default() with a ManualClock.

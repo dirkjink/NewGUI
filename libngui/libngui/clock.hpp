@@ -186,7 +186,8 @@ class LIBNGUI_EXPORT ManualClock final : public Clock {
 
   /// Moves time forward by \a duration. Each due action runs with now() at its
   /// own time, so that actions it schedules in turn are due when they should
-  /// be.
+  /// be. The clock stops at the largest Time: an advance beyond it ends
+  /// there.
   /// \param duration How far to advance; not negative, which is a programming
   /// error: asserted, then taken as 0 (API consistency finding 61).
   void advance(Time duration);

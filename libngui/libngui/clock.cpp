@@ -188,7 +188,10 @@ std::optional<Clock::Time> ManualClock::next_timer() const {
 void ManualClock::advance(Time duration) {
   assert(duration >= Time::zero() && "ManualClock::advance(): negative");
   std::unique_lock lock(lock_);
-  const Time end = now_ + std::max(duration, Time::zero());
+  // the end of the clock's range is the furthest it goes; the sum beyond
+  // it would be a signed overflow
+  const Time step = std::max(duration, Time::zero());
+  const Time end = now_ > Time::max() - step ? Time::max() : now_ + step;
   while (!timers_.empty() && timers_.begin()->first <= end) {
     now_ = std::max(now_, timers_.begin()->first);
     auto due_timer = timers_.extract(timers_.begin());
