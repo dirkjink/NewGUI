@@ -122,7 +122,8 @@ class LIBNGUI_TEXT_EXPORT FontTextSystem final : public TextSystem {
       std::string_view text) const override;
 
   /// UAX #9 with SheenBidi; one left-to-right run if the paragraph has no
-  /// right-to-left characters.
+  /// right-to-left characters. U+001C to U+001E inside the paragraph do not
+  /// end it: they are ordered as U+001F, a segment separator.
   /// \param paragraph The paragraph, UTF-8.
   /// \param line_start The byte offset of the line's start in \a paragraph.
   /// \param line_end The byte offset after the line's end in \a paragraph.
@@ -130,7 +131,8 @@ class LIBNGUI_TEXT_EXPORT FontTextSystem final : public TextSystem {
   [[nodiscard]] std::vector<DirectionRun> visual_runs(
       std::string_view paragraph, std::size_t line_start,
       std::size_t line_end) const override;
-  /// UAX #9, rules P2 and P3, with SheenBidi.
+  /// UAX #9, rules P2 and P3, with SheenBidi; U+001C to U+001E do not end the
+  /// paragraph, as for visual_runs().
   /// \param paragraph The paragraph, UTF-8.
   /// \return The direction of its first strong character; left to right
   /// without one.

@@ -230,6 +230,25 @@ class Bidi {
   SBParagraphRef paragraph_;
 };
 
+// \a paragraph as SheenBidi reads it as one paragraph. UAX #9 ends a
+// paragraph at the information separators U+001C to U+001E too (class B),
+// a layout only where a line must end (UAX #14 breaks no line after them),
+// so they stand inside the paragraphs it asks about. SheenBidi analyzed the
+// text up to the first of them only, and a line past it had no order. Here
+// they become U+001F, their neighbor of class S: a segment separator, which
+// takes the paragraph's level as they do (rule L1) and ends nothing. The
+// offsets stay. \a storage holds a changed copy.
+std::string_view as_one_paragraph(std::string_view paragraph,
+                                  std::string& storage) {
+  const auto ends_paragraph = [](char c) { return c >= 0x1c && c <= 0x1e; };
+  if (std::ranges::none_of(paragraph, ends_paragraph)) {
+    return paragraph;
+  }
+  storage.assign(paragraph);
+  std::ranges::replace_if(storage, ends_paragraph, '\x1f');
+  return storage;
+}
+
 void init_unibreak() {
   static std::once_flag initialized;
   std::call_once(initialized, [] {
@@ -1132,7 +1151,8 @@ std::vector<DirectionRun> FontTextSystem::visual_runs(
     std::string_view paragraph, std::size_t line_start,
     std::size_t line_end) const {
   if (has_right_to_left(paragraph)) {
-    const Bidi bidi(paragraph, 0);
+    std::string storage;
+    const Bidi bidi(as_one_paragraph(paragraph, storage), 0);
     if (std::vector<DirectionRun> runs = bidi.line(line_start, line_end);
         !runs.empty()) {
       return runs;
@@ -1145,8 +1165,11 @@ std::vector<DirectionRun> FontTextSystem::visual_runs(
 
 TextDirection FontTextSystem::paragraph_direction(
     std::string_view paragraph) const {
-  if (has_right_to_left(paragraph) && Bidi(paragraph, 0).right_to_left()) {
-    return TextDirection::right_to_left;
+  if (has_right_to_left(paragraph)) {
+    std::string storage;
+    if (Bidi(as_one_paragraph(paragraph, storage), 0).right_to_left()) {
+      return TextDirection::right_to_left;
+    }
   }
   return TextDirection::left_to_right;
 }

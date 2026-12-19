@@ -369,7 +369,10 @@ class LIBNGUI_EXPORT TextSystem {
   /// (offsets in it), in visual order (UAX #9 with rule L1 and L2). By default
   /// one left-to-right run; the text subsystem follows Unicode with SheenBidi,
   /// the paragraph's direction from its first strong character.
-  /// \param paragraph The paragraph, UTF-8.
+  /// \param paragraph The paragraph, UTF-8. The information separators U+001C
+  /// to U+001E inside it do not end it (a TextLayout ends a paragraph only
+  /// where a line must end); the text subsystem orders them as U+001F, a
+  /// segment separator.
   /// \param line_start The byte offset of the line's start in \a paragraph.
   /// \param line_end The byte offset after the line's end in \a paragraph.
   /// \return The runs, with offsets in \a paragraph, in visual order; by

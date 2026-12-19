@@ -452,6 +452,40 @@ TEST(BidiTest, ControlsOfClassBInsideALineDoNotEndIt) {
   EXPECT_GE(layout.line_at(0).width, abcd - tolerance);
 }
 
+TEST(BidiTest, InformationSeparatorsKeepARightToLeftParagraphInOrder) {
+  // What is tested: "שלום", U+001D (group separator) and "שלום" as one
+  // paragraph: visual_runs() of all of it, paragraph_direction() of it
+  // and of a paragraph that begins with U+001C, and a TextLayout of it,
+  // left aligned.
+  // Success criteria: The line is one right-to-left run; both paragraphs
+  // are right to left; in the layout the caret before the first letter
+  // stands right of the caret after the last.
+  // Why it matters: UAX #9 ends a paragraph at U+001C to U+001E, the
+  // layout only where a line must end. The analysis covered the text up to
+  // the control, the line reached past it, and the whole line was laid out
+  // left to right (GS1 barcode data in Hebrew or Arabic, for example).
+  //
+  // Given
+  const auto text = with_right_to_left();
+  const std::string separated = std::string(shalom) + "\x1d" + shalom;
+  const std::string led = std::string("\x1c") + shalom;
+
+  // When
+  const std::vector<text::DirectionRun> runs =
+      text->visual_runs(separated, 0, separated.size());
+  const text::TextLayout layout(*text, separated, text::FontRole::plain,
+                                {.width = 500});
+
+  // Then
+  EXPECT_EQ(runs, (std::vector<text::DirectionRun>{
+                      {0, 17, text::TextDirection::right_to_left}}));
+  EXPECT_EQ(text->paragraph_direction(separated),
+            text::TextDirection::right_to_left);
+  EXPECT_EQ(text->paragraph_direction(led), text::TextDirection::right_to_left);
+  ASSERT_EQ(layout.count_lines(), 1);
+  EXPECT_GT(layout.point_at(0).x, layout.point_at(17).x + 1);
+}
+
 TEST(BidiTest, ASelectionRedrawsOnlyTheLinesUnderIt) {
   // What is tested: A TextView of 60 lines "abc שלום" with 0 to 9 "x"
   // after it, focused in an active window, recorded once with the caret
