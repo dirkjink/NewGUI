@@ -2325,6 +2325,13 @@ void TextView::make_editable(bool editable) {
       !text_color_.has_value() &&
       text_ui_color_ == look::ColorRole::document_text;
 
+  // NewGUI: a view that cannot be edited takes no messages of an input
+  // method, so a composition could neither change nor end. It ends here and
+  // its text stays, as when the view loses the focus.
+  if (!editable) {
+    cancel_input_method();
+  }
+
   editable_ = editable;
 
   if (system_colors) {

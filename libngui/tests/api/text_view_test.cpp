@@ -853,6 +853,40 @@ Message composition(std::string_view text) {
   return message;
 }
 
+TEST(TextViewTest, AViewMadeReadOnlyEndsTheComposition) {
+  // What is tested: "abcd" with the caret at 2, where an input method
+  // composes "xy"; make_editable(false); then make_editable(true) and the
+  // input method's stop.
+  // Success criteria: Making the view read-only ends the composition and
+  // keeps its text, as losing the focus does: the text is "abxycd", and the
+  // stop that comes later takes nothing out.
+  // Why it matters: A read-only view ignores the input method's messages,
+  // so the composition could neither change nor end: its text stayed marked
+  // as composed, and once the view was editable again the next message of
+  // the input method deleted it.
+  //
+  // Given
+  test::FixedTextSystem fixed;
+  text::TextSystem::set_default(&fixed);
+  widgets::TextView view({0, 0, 200, 50}, "view", {0, 0, 200, 50});
+  view.set_text("abcd");
+  view.select(2, 2);
+  Message composing = composition("xy");
+  Message stopped = composition("");
+
+  // When
+  view.message_received(&composing);
+  view.make_editable(false);
+  const std::string read_only(view.text());
+  view.make_editable(true);
+  view.message_received(&stopped);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(read_only, "abxycd");
+  EXPECT_EQ(view.text(), "abxycd");
+}
+
 TEST(TextViewTest, NavigationKeysMoveAndSelect) {
   // What is tested: In "one two three\nfour five\nsix\n" (lines of 14,
   // 10 and 4 bytes, then an empty one): Command+End, Command+Home; End,

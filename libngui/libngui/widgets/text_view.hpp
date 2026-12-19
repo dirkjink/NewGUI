@@ -572,7 +572,9 @@ class LIBNGUI_EXPORT TextView : public View {
   /// Whether the text can be selected.
   /// \return true if the text can be selected, false otherwise.
   [[nodiscard]] bool is_selectable() const;
-  /// Whether the text can be changed.
+  /// Whether the text can be changed. Making it read-only ends an input
+  /// method's composition; the composed text stays, as when the view loses
+  /// the focus.
   /// \param editable true to let the text be changed, false otherwise.
   void make_editable(bool editable = true);
   /// Whether the text can be changed.
