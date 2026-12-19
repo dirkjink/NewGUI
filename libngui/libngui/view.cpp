@@ -1733,11 +1733,22 @@ void View::invalidate_layout(bool descendants) {
 
   layout_valid_ = false;
   min_max_valid_ = false;
+  // NewGUI: layout_invalidated() is a hook. It may change the siblings or
+  // destroy its view: each child still there when its turn comes hears the
+  // invalidation once, those added meanwhile are new and laid out with the
+  // next pass anyway, and a view that is gone is not touched afterwards.
+  const details::ViewWatch watch(this);
   layout_invalidated(descendants);
+  if (watch.destroyed()) {
+    return;
+  }
 
   if (descendants) {
-    for (const std::unique_ptr<View>& child : children_) {
+    for_each_child_still_there(watch, children_, [descendants](View* child) {
       child->invalidate_layout(descendants);
+    });
+    if (watch.destroyed()) {
+      return;
     }
   }
 
@@ -1745,6 +1756,9 @@ void View::invalidate_layout(bool descendants) {
     layout_->invalidate_layout(descendants);
   } else {
     invalidate_parent_layout();
+  }
+  if (watch.destroyed()) {
+    return;
   }
 
   if (parent_ == nullptr && window_ != nullptr) {

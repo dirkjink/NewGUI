@@ -437,6 +437,81 @@ TEST(ViewTest, ALayoutHookMayChangeTheSiblingsThatFollow) {
   EXPECT_EQ(parent.count_children(), 11);
 }
 
+// A view whose layout_invalidated() changes its siblings once it is armed:
+// it removes and destroys the one named "victim" and adds eight new ones.
+class ChangesSiblingsWhenInvalidated : public View {
+ public:
+  ChangesSiblingsWhenInvalidated() : View("changer") {}
+
+  bool armed = false;
+
+ protected:
+  void layout_invalidated(bool /* descendants*/) override {
+    if (!armed) {
+      return;
+    }
+    armed = false;
+    if (View* found = parent()->find_view("victim")) {
+      (void)found->remove_self();
+    }
+    for (int i = 0; i < 8; i++) {
+      parent()->add_child(std::make_unique<View>("added"));
+    }
+  }
+};
+
+// A view that counts its layout_invalidated() calls.
+class CountsInvalidations : public View {
+ public:
+  CountsInvalidations(std::string_view name, int& invalidations)
+      : View(name), invalidations_(invalidations) {}
+
+ protected:
+  void layout_invalidated(bool /* descendants*/) override { invalidations_++; }
+
+ private:
+  int& invalidations_;
+};
+
+TEST(ViewTest, ALayoutInvalidatedHookMayChangeTheSiblingsThatFollow) {
+  // What is tested: A laid out parent with the children "first", a
+  // ChangesSiblingsWhenInvalidated, "victim" and "last";
+  // invalidate_layout(true), and the changer's layout_invalidated() removes
+  // and destroys "victim" and adds eight views.
+  // Success criteria: "first" and "last" hear the invalidation once,
+  // "victim" not at all; the parent has eleven children.
+  // Why it matters: The invalidation of the descendants went through the
+  // children in a range-for over the list that layout_invalidated() may
+  // change (a heap use after free when the list grew, a destroyed view when
+  // it shrank); a look change invalidates every window that way.
+  //
+  // Given
+  View parent("parent");
+  int first_invalidations = 0;
+  int victim_invalidations = 0;
+  int last_invalidations = 0;
+  parent.add_child(
+      std::make_unique<CountsInvalidations>("first", first_invalidations));
+  auto* changer = dynamic_cast<ChangesSiblingsWhenInvalidated*>(
+      parent.add_child(std::make_unique<ChangesSiblingsWhenInvalidated>()));
+  parent.add_child(
+      std::make_unique<CountsInvalidations>("victim", victim_invalidations));
+  parent.add_child(
+      std::make_unique<CountsInvalidations>("last", last_invalidations));
+  parent.layout(true);
+  changer->armed = true;
+
+  // When
+  parent.invalidate_layout(true);
+
+  // Then
+  EXPECT_EQ(first_invalidations, 1);
+  EXPECT_EQ(victim_invalidations, 0);
+  EXPECT_EQ(last_invalidations, 1);
+  EXPECT_EQ(parent.find_view("victim"), nullptr);
+  EXPECT_EQ(parent.count_children(), 11);
+}
+
 // A view whose first draw() changes its siblings: it removes and destroys
 // the one named "victim" and adds eight new ones.
 class ChangesSiblingsWhenDrawn : public View {
