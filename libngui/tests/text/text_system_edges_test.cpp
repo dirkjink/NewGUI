@@ -137,6 +137,40 @@ TEST(TextSystemEdgesTest, ThePlaceholderPlacesCaretsWithoutMeasuringEach) {
   EXPECT_EQ(no_room, "");
 }
 
+TEST(TextSystemEdgesTest, ATruncationObserverMayReplaceItself) {
+  // What is tested: An observer of truncations that, told of one, sets
+  // another observer in its place and then uses what it captured; then a
+  // second truncation.
+  // Success criteria: The first observer finishes with its captured label
+  // after it was replaced; the second truncation reaches the second
+  // observer only.
+  // Why it matters: An observer that ends or hands over its observation
+  // from inside its call destroyed the function that was still running.
+  //
+  // Given
+  const auto seen = std::make_shared<std::vector<std::string>>();
+  TextSystem::set_truncation_observer(
+      [seen, label = std::string("the first observer, kept on the heap")](
+          std::string_view text, std::string_view /*shown*/) {
+        TextSystem::set_truncation_observer(
+            [seen](std::string_view later, std::string_view /*shown*/) {
+              seen->push_back("the second observer: " + std::string(later));
+            });
+        seen->push_back(label + ": " + std::string(text));
+      });
+
+  // When
+  TextSystem::report_truncation("one long label", "one");
+  TextSystem::report_truncation("two long labels", "two");
+  TextSystem::set_truncation_observer(nullptr);
+  TextSystem::report_truncation("three long labels", "three");
+
+  // Then
+  EXPECT_EQ(*seen, (std::vector<std::string>{
+                       "the first observer, kept on the heap: one long label",
+                       "the second observer: two long labels"}));
+}
+
 TEST(TextSystemEdgesTest, RightToLeftScriptsAndMarksAreFound) {
   // What is tested: FontTextSystem::paragraph_direction() of a Samaritan
   //   letter (U+0800), a Phoenician (U+10900) and an Adlam one (U+1E900),

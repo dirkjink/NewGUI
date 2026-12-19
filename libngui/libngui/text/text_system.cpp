@@ -497,8 +497,13 @@ void TextSystem::set_truncation_observer(TruncationObserver observer) {
 
 void TextSystem::report_truncation(std::string_view text,
                                    std::string_view shown) {
-  if (truncation_observer() && shown != text) {
-    truncation_observer()(text, shown);
+  if (shown == text) {
+    return;
+  }
+  // A copy is called: the observer may set another one from inside its
+  // call (set_truncation_observer()), which destroys the one kept here.
+  if (const TruncationObserver observer = truncation_observer()) {
+    observer(text, shown);
   }
 }
 

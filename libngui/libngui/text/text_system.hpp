@@ -466,6 +466,8 @@ class LIBNGUI_EXPORT TextSystem {
       std::function<void(std::string_view text, std::string_view shown)>;
 
   /// Observes the cuts on the calling thread (a window's); nullptr ends it.
+  /// The observer may call this function from inside its call, to end the
+  /// observation or to hand it to another observer.
   /// \param observer Called with each text and its shown part; an empty
   /// function ends the observation.
   static void set_truncation_observer(TruncationObserver observer);
