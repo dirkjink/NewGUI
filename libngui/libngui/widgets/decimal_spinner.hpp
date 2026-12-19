@@ -101,13 +101,17 @@ class LIBNGUI_EXPORT DecimalSpinner : public AbstractSpinner {
   /// The smallest value.
   /// \return The lower limit; 0 by default.
   [[nodiscard]] double min_value() const;
-  /// Sets it; the value is clipped to the range.
+  /// Sets it; the value is clipped to the range. The limits stay ordered: a
+  /// minimum above max_value() raises the maximum to it (NewGUI; unlike
+  /// set_range(), a single limit cannot be told from the first of two calls
+  /// that give a new range, so it is taken).
   /// \param min The new lower limit; NaN keeps the limit.
   virtual void set_min_value(double min);
   /// The largest value.
   /// \return The upper limit; 100 by default.
   [[nodiscard]] double max_value() const;
-  /// Sets it; the value is clipped to the range.
+  /// Sets it; the value is clipped to the range. The limits stay ordered: a
+  /// maximum below min_value() lowers the minimum to it.
   /// \param max The new upper limit; NaN keeps the limit.
   virtual void set_max_value(double max);
   /// Both limits (NewGUI, ADR-141: two out-parameters before, API

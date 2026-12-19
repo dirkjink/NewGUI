@@ -258,6 +258,10 @@ void DecimalSpinner::set_min_value(double min) {
     return;
   }
   min_value_ = min;
+  // NewGUI: the pair stays ordered, the other limit moves along; so two
+  // single calls give a range in either order (Haiku kept a minimum above
+  // the maximum)
+  max_value_ = std::max(max_value_, min);
   set_value(value());
 }
 
@@ -269,6 +273,8 @@ void DecimalSpinner::set_max_value(double max) {
     return;
   }
   max_value_ = max;
+  // NewGUI: the pair stays ordered, as for set_min_value()
+  min_value_ = std::min(min_value_, max);
   set_value(value());
 }
 

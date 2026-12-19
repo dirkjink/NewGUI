@@ -300,6 +300,59 @@ TEST(SpinnerTest, AReversedRangeIsRefused) {
   text::TextSystem::set_default(nullptr);
 }
 
+TEST(SpinnerTest, ASingleLimitMovesTheOtherOneAlong) {
+  // What is tested: A spinner from 0 to 5 at 3: set_min_value(10), then
+  // set_max_value(20), then set_max_value(4). A decimal spinner from 0 to
+  // 2 at 1: set_max_value(-1), then set_min_value(-3).
+  // Success criteria: A minimum above the maximum takes the maximum along
+  // (10 to 10, the value 10), a maximum below the minimum the minimum (4
+  // to 4, the value 4; -1 to -1, the value -1); a limit on its own side
+  // moves alone (10 to 20; -3 to -1). The range is never reversed.
+  // Why it matters: ADR-141 rules set_range() only. The single setters
+  // took a minimum above the maximum, and the value then was the minimum,
+  // above the maximum; refusing it as set_range() does would make the
+  // order of two single calls matter.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::Spinner spinner({0, 0, 200, 24}, "count", "Count:", nullptr);
+  spinner.set_range(0, 5);
+  spinner.set_value(3);
+  widgets::DecimalSpinner decimal({0, 0, 200, 24}, "amount",
+                                  "Amount:", nullptr);
+  decimal.set_range(0, 2);
+  decimal.set_value(1.0);
+  using IntRange = widgets::Range<std::int32_t>;
+  using DoubleRange = widgets::Range<double>;
+
+  // When
+  spinner.set_min_value(10);
+  const IntRange raised = spinner.range();
+  const std::int32_t raised_value = spinner.value();
+  spinner.set_max_value(20);
+  const IntRange widened = spinner.range();
+  spinner.set_max_value(4);
+  const IntRange lowered = spinner.range();
+  const std::int32_t lowered_value = spinner.value();
+  decimal.set_max_value(-1);
+  const DoubleRange below = decimal.range();
+  const double below_value = decimal.value();
+  decimal.set_min_value(-3);
+  const DoubleRange opened = decimal.range();
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(raised, (IntRange{.min = 10, .max = 10}));
+  EXPECT_EQ(raised_value, 10);
+  EXPECT_EQ(widened, (IntRange{.min = 10, .max = 20}));
+  EXPECT_EQ(lowered, (IntRange{.min = 4, .max = 4}));
+  EXPECT_EQ(lowered_value, 4);
+  EXPECT_EQ(below, (DoubleRange{.min = -1, .max = -1}));
+  EXPECT_EQ(below_value, -1);
+  EXPECT_EQ(opened, (DoubleRange{.min = -3, .max = -1}));
+}
+
 TEST(DecimalSpinnerTest, NotANumberKeepsItsNumbers) {
   // What is tested: A decimal spinner from 0 to 2 at 1 with the step 0.5:
   // set_value(), set_min_value(), set_max_value() and set_step() with

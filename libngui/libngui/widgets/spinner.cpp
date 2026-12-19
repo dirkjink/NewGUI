@@ -173,6 +173,10 @@ std::int32_t Spinner::min_value() const { return min_value_; }
 
 void Spinner::set_min_value(std::int32_t min) {
   min_value_ = min;
+  // NewGUI: the pair stays ordered, the other limit moves along; so two
+  // single calls give a range in either order (Haiku kept a minimum above
+  // the maximum)
+  max_value_ = std::max(max_value_, min);
   set_value(value());
 }
 
@@ -180,6 +184,8 @@ std::int32_t Spinner::max_value() const { return max_value_; }
 
 void Spinner::set_max_value(std::int32_t max) {
   max_value_ = max;
+  // NewGUI: the pair stays ordered, as for set_min_value()
+  min_value_ = std::min(min_value_, max);
   set_value(value());
 }
 
