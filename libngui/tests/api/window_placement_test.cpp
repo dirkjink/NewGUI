@@ -56,6 +56,28 @@ class PulseView : public View {
   std::atomic<int>& pulses_;
 };
 
+// A view that ends itself at its first pulse: it takes its sibling
+// "doomed" and itself out of the window and destroys both.
+class EndsAtItsPulse : public View {
+ public:
+  EndsAtItsPulse(gfx::Rect frame, std::atomic<int>& pulses)
+      : View(frame, "ending", follow_left_top,
+             ViewFlag::will_draw | ViewFlag::pulse_needed),
+        pulses_(pulses) {}
+
+  void pulse() override {
+    pulses_++;
+    if (View* doomed = parent()->find_view("doomed")) {
+      (void)doomed->remove_self();
+    }
+    // the last statement: the view is destroyed with the owner returned
+    (void)remove_self();
+  }
+
+ private:
+  std::atomic<int>& pulses_;
+};
+
 // The application on the headless platform, a screen of 1920 × 1080 whose
 // top 30 pixels are a panel, and the window "Place" at 100, 100 of
 // 200 × 100 with a view "pulsing" (ViewFlag::pulse_needed) and a view
@@ -463,6 +485,58 @@ TEST(WindowPlacementTest, TheFrameAroundTheWindowAndItsAlignment) {
   EXPECT_EQ(wrong.error().code, ErrorCode::invalid_argument);
   EXPECT_EQ(alignment, (WindowAlignmentInfo{WindowAlignment::pixel, 8, 2, 4, 0,
                                             16, 0, 0, 0}));
+}
+
+TEST(WindowPlacementTest, AViewMayEndItselfInItsPulse) {
+  // What is tested: The window "Place" with two more views before
+  // "pulsing": "ending", which at its pulse removes and destroys the next
+  // view "doomed" (a pulsing view too) and then itself, with a child of
+  // its own; two pulses of 500 ms.
+  // Success criteria: "ending" pulses once and is gone with "doomed",
+  // which never pulses; "pulsing" behind them pulses in the same round and
+  // in the next.
+  // Why it matters: Finding 1 of the defect analysis of 2026-12-19: the
+  // walk over the views went on with the view after its pulse() (a heap
+  // use after free for a view that ended there, as a display that ran out
+  // does).
+  //
+  // Given
+  PlaceApp app;
+  std::atomic<int> ending_pulses = 0;
+  std::atomic<int> doomed_pulses = 0;
+  app.on_window([&](Window& window) {
+    View* pulsing = window.find_view("pulsing");
+    View* ending = window.add_child(std::make_unique<EndsAtItsPulse>(
+                                        gfx::Rect{0, 0, 10, 10}, ending_pulses),
+                                    pulsing);
+    ending->add_child(std::make_unique<PulseView>(
+        gfx::Rect{0, 0, 5, 5}, "inner",
+        ViewFlag::will_draw | ViewFlag::pulse_needed, ending_pulses));
+    window.add_child(
+        std::make_unique<PulseView>(
+            gfx::Rect{10, 0, 20, 10}, "doomed",
+            ViewFlag::will_draw | ViewFlag::pulse_needed, doomed_pulses),
+        pulsing);
+  });
+
+  // When
+  (void)app.drive().advance(500ms);
+  const int first_round = app.pulses();
+  bool ending_left = true;
+  bool doomed_left = true;
+  app.on_window([&](Window& window) {
+    ending_left = window.find_view("ending") != nullptr;
+    doomed_left = window.find_view("doomed") != nullptr;
+  });
+  (void)app.drive().advance(500ms);
+
+  // Then
+  EXPECT_EQ(ending_pulses, 1);
+  EXPECT_EQ(doomed_pulses, 0);
+  EXPECT_FALSE(ending_left);
+  EXPECT_FALSE(doomed_left);
+  EXPECT_EQ(first_round, 1);
+  EXPECT_EQ(app.pulses(), 2);
 }
 
 TEST(WindowPlacementTest, ViewsThatNeedItGetThePulse) {

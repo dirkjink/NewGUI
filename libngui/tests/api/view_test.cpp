@@ -368,6 +368,74 @@ TEST(ViewTest, AFrameHookMayChangeTheSiblingsThatFollow) {
   }
 }
 
+// A view whose first layout_changed() changes its siblings: it removes and
+// destroys the one named "victim" and adds eight new ones.
+class ChangesSiblingsWhenLaidOut : public View {
+ public:
+  ChangesSiblingsWhenLaidOut() : View("changer") {}
+
+  void layout_changed() override {
+    if (changed_) {
+      return;
+    }
+    changed_ = true;
+    if (View* found = parent()->find_view("victim")) {
+      (void)found->remove_self();
+    }
+    for (int i = 0; i < 8; i++) {
+      parent()->add_child(std::make_unique<View>("added"));
+    }
+  }
+
+ private:
+  bool changed_ = false;
+};
+
+// A view that counts its layout_changed() calls.
+class CountsLayouts : public View {
+ public:
+  CountsLayouts(std::string_view name, int& layouts)
+      : View(name), layouts_(layouts) {}
+
+  void layout_changed() override { layouts_++; }
+
+ private:
+  int& layouts_;
+};
+
+TEST(ViewTest, ALayoutHookMayChangeTheSiblingsThatFollow) {
+  // What is tested: A parent without a layout, with the children "first",
+  // a ChangesSiblingsWhenLaidOut, "victim" and "last"; layout(true), and
+  // the changer's layout_changed() removes and destroys "victim" and adds
+  // eight views.
+  // Success criteria: "first" and "last" are laid out once, "victim" not
+  // at all; the parent has eleven children.
+  // Why it matters: Finding 2 of the defect analysis of 2026-12-19: the
+  // layout pass went through the children in a range-for over the list
+  // that layout_changed() may change (a heap use after free when the list
+  // grew, a destroyed view when it shrank).
+  //
+  // Given
+  View parent("parent");
+  int first_layouts = 0;
+  int victim_layouts = 0;
+  int last_layouts = 0;
+  parent.add_child(std::make_unique<CountsLayouts>("first", first_layouts));
+  parent.add_child(std::make_unique<ChangesSiblingsWhenLaidOut>());
+  parent.add_child(std::make_unique<CountsLayouts>("victim", victim_layouts));
+  parent.add_child(std::make_unique<CountsLayouts>("last", last_layouts));
+
+  // When
+  parent.layout(true);
+
+  // Then
+  EXPECT_EQ(first_layouts, 1);
+  EXPECT_EQ(victim_layouts, 0);
+  EXPECT_EQ(last_layouts, 1);
+  EXPECT_EQ(parent.find_view("victim"), nullptr);
+  EXPECT_EQ(parent.count_children(), 11);
+}
+
 TEST(ViewTest, GeometryIsHalfOpen) {
   // What is tested: frame() and bounds() of a view of 100 × 50 at (10, 20),
   // moved, resized and scrolled; the conversions between its coordinates

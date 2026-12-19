@@ -1726,22 +1726,54 @@ void Window::need_pulse() {
 bool Window::pulse(View* view) {
   // Haiku's BView::_Pulse() for \a view and its children, or with nullptr
   // only whether a view needs it; true if one has ViewFlag::pulse_needed.
-  const auto walk = [](const auto& self, View* node, bool call) -> bool {
-    bool needed = node->flags().has(ViewFlag::pulse_needed);
-    if (needed && call) {
-      node->pulse();
-    }
-    for (std::int32_t i = 0; i < node->count_children(); i++) {
-      needed = self(self, node->child_at(i), call) || needed;
-    }
-    return needed;
+  std::vector<View*> pulsing;
+  const auto collect = [&pulsing](View* root) {
+    for_each_view(root, [&pulsing](View* node) {
+      if (node->flags().has(ViewFlag::pulse_needed)) {
+        pulsing.push_back(node);
+      }
+    });
   };
-  if (view != nullptr) {
-    return walk(walk, view, true);
+  if (view == nullptr) {
+    collect(root_.get());
+    for (const std::unique_ptr<PopupSurface>& popup : popups_) {
+      collect(popup->root.get());
+    }
+    return !pulsing.empty();
   }
-  bool needed = walk(walk, root_.get(), false);
-  for (const std::unique_ptr<PopupSurface>& popup : popups_) {
-    needed = walk(walk, popup->root.get(), false) || needed;
+  // NewGUI: the views are listed first, since a pulse() may take views out
+  // of the window and destroy them, the pulsing one too (a display that
+  // ran out); each one still in the window when its turn comes pulses
+  // (finding 1 of the defect analysis of 2026-12-19). Once a view left,
+  // the rest of the list is looked up among the views the window has now,
+  // not followed.
+  collect(view);
+  const bool needed = !pulsing.empty();
+  std::uint64_t detached = views_detached_;
+  for (std::size_t i = 0; i < pulsing.size(); i++) {
+    if (views_detached_ != detached) {
+      detached = views_detached_;
+      std::vector<View*> attached;
+      const auto list = [&attached](View* node) { attached.push_back(node); };
+      for_each_view(root_.get(), list);
+      for (const std::unique_ptr<PopupSurface>& popup : popups_) {
+        for_each_view(popup->root.get(), list);
+      }
+      std::ranges::sort(attached, std::less<>());
+      const auto gone = [&attached](View* node) {
+        return !std::ranges::binary_search(attached, node, std::less<>());
+      };
+      pulsing.erase(
+          std::remove_if(pulsing.begin() + static_cast<std::ptrdiff_t>(i),
+                         pulsing.end(), gone),
+          pulsing.end());
+      if (i >= pulsing.size()) {
+        break;
+      }
+    }
+    if (pulsing[i]->flags().has(ViewFlag::pulse_needed)) {
+      pulsing[i]->pulse();
+    }
   }
   return needed;
 }
