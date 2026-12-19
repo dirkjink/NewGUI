@@ -637,25 +637,40 @@ TEST(RecordingTest, ASaveReplacesASymbolicLinkAtItsPartName) {
 #endif
 
 TEST(RecordingTest, TypingIsMaskedButNotItsKeys) {
-  // What is tested: mask_typing() of a key typing "a", one typing "é" (two
-  // bytes), Backspace, Command+A, a space, and an input method composing
-  // "aé" with "é" selected (bytes 1 to 3).
-  // Success criteria: "a", "é" and the space become one bullet each and
-  // the key code 0; Backspace and Command+A stay as they are (shortcuts
-  // and editing keys tell nothing typed); the composition becomes two
-  // bullets with the selection on the second (bytes 3 to 6).
-  // Why it matters: A masked recording still replays the editing, only
-  // not the characters (rule T5).
+  // What is tested: mask_typing() of keys with the key code 38: one typing
+  // "a", one typing "\xC3\xA9" (two bytes), a space, "@" with Option, "c" with
+  // Control (down and up), Backspace, Shift+F10, Command+A (down and up); of
+  // a key up without bytes, of the Menu key, and of an input method
+  // composing "a\xC3\xA9" with "\xC3\xA9" selected (bytes 1 to 3).
+  // Success criteria: Every character becomes one bullet and its key's
+  // code 0, with Control or Option as without; the key up without bytes
+  // loses its code too. Backspace, Shift+F10, the Menu key and the key
+  // down of Command+A stay as they are, key code included; the key up of
+  // Command+A is masked. The composition becomes two bullets with the
+  // selection on the second (bytes 3 to 6).
+  // Why it matters: What a view can take for typed text must not be in a
+  // recording, by its character or by its key (rule T5); the keys that
+  // type nothing must stay whole, or the replay could not perform the
+  // editing, the shortcuts and the context menu (ADR-084).
   //
   // Given
-  const auto key_of = [](std::string_view bytes, ModifierFlags modifiers = {}) {
-    Message key(msg_key_down);
-    (void)key.add_int32("key", 38);
+  constexpr std::int32_t code = 38;
+  const auto key_of = [](std::string_view bytes, ModifierFlags modifiers = {},
+                         std::uint32_t what = msg_key_down) {
+    Message key(what);
+    (void)key.add_int32("key", code);
     (void)key.add_int32("modifiers",
                         static_cast<std::int32_t>(modifiers.raw()));
     (void)key.add_string("bytes", bytes);
     return key;
   };
+  const std::string function_key(1, keys::function_key);
+  Message release(msg_key_up);
+  (void)release.add_int32("key", code);
+  (void)release.add_string("bytes", "");
+  Message menu_key(msg_key_down);
+  (void)menu_key.add_int32("key", keys::menu_key_code);
+  (void)menu_key.add_string("bytes", "");
   Message compose(msg_input_method_event);
   (void)compose.add_int32("be:opcode", input_method_changed);
   (void)compose.add_string("be:string", "a\xC3\xA9");
@@ -665,39 +680,117 @@ TEST(RecordingTest, TypingIsMaskedButNotItsKeys) {
   // When
   const Message a = remote::details::mask_typing(key_of("a"));
   const Message accented = remote::details::mask_typing(key_of("\xC3\xA9"));
+  const Message space = remote::details::mask_typing(key_of(" "));
+  const Message at =
+      remote::details::mask_typing(key_of("@", Modifier::option));
+  const Message control_down =
+      remote::details::mask_typing(key_of("c", Modifier::control));
+  const Message control_up =
+      remote::details::mask_typing(key_of("c", Modifier::control, msg_key_up));
   const Message backspace = remote::details::mask_typing(key_of("\x08"));
+  const Message shift_f10 =
+      remote::details::mask_typing(key_of(function_key, Modifier::shift));
   const Message select_all =
       remote::details::mask_typing(key_of("a", Modifier::command));
-  const Message space = remote::details::mask_typing(key_of(" "));
+  const Message select_all_up =
+      remote::details::mask_typing(key_of("a", Modifier::command, msg_key_up));
+  const Message released = remote::details::mask_typing(release);
+  const Message menu = remote::details::mask_typing(menu_key);
   const Message composed = remote::details::mask_typing(compose);
 
   // Then
-  EXPECT_EQ(a.get_string("bytes", ""), "•");
-  EXPECT_EQ(a.get_int32("key", -1), 0);
-  EXPECT_EQ(accented.get_string("bytes", ""), "•");
+  const std::string bullet = "\xE2\x80\xA2";
+  for (const Message* typed : {&a, &accented, &space, &at, &control_down,
+                               &control_up, &select_all_up}) {
+    EXPECT_EQ(typed->get_string("bytes", ""), bullet);
+    EXPECT_EQ(typed->get_int32("key", -1), 0);
+  }
+  EXPECT_EQ(released.get_string("bytes", "?"), "");
+  EXPECT_EQ(released.get_int32("key", -1), 0);
   EXPECT_EQ(backspace.get_string("bytes", ""), "\x08");
+  EXPECT_EQ(backspace.get_int32("key", -1), code);
+  EXPECT_EQ(shift_f10.get_string("bytes", ""), function_key);
+  EXPECT_EQ(shift_f10.get_int32("key", -1), code);
   EXPECT_EQ(select_all.get_string("bytes", ""), "a");
-  EXPECT_EQ(space.get_string("bytes", ""), "•");
-  EXPECT_EQ(composed.get_string("be:string", ""), "••");
+  EXPECT_EQ(select_all.get_int32("key", -1), code);
+  EXPECT_EQ(menu.get_int32("key", -1), keys::menu_key_code);
+  EXPECT_EQ(composed.get_string("be:string", ""), bullet + bullet);
   EXPECT_EQ(composed.find_int32("be:selection", 0).value_or(-1), 3);
   EXPECT_EQ(composed.find_int32("be:selection", 1).value_or(-1), 6);
   EXPECT_TRUE(remote::details::is_typing(msg_key_up));
   EXPECT_FALSE(remote::details::is_typing(msg_mouse_down));
 }
 
+TEST(RecordingTest, TypingWithControlOrOptionIsMaskedToo) {
+  // What is tested: An application with the login form records while the
+  // driver types into the password field: "p", then "@" with Option held
+  // (how a Mac keyboard types it), "q" with Control held, "x" with Command
+  // held and Backspace.
+  // Success criteria: The field took "p", "@" and "q" and lost "q" to
+  // Backspace: it holds "p@"; Command+X typed nothing. In the file the
+  // keys down are three bullets, then "x" and Backspace as they were; none
+  // of "p", "@" and "q" is the bytes of a key.
+  // Why it matters: A window gives its views every key but those with
+  // Command, so a character typed with Control or Option is typed text. A
+  // password must not be in a recording whatever keys typed it (rule T5),
+  // while the shortcuts and the editing still replay.
+  //
+  // Given
+  const TestEnvironment environment;
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  Application app("application/x-vnd.ngui-recording-test");
+  Driver driver(app);
+  ASSERT_TRUE(driver.init_check().has_value());
+  const std::filesystem::path file = temporary_file("ngui-recording-modifiers");
+  const Messenger login = open_login();
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const WindowRef window = driver.window("Login");
+
+  // When
+  ASSERT_TRUE(app.start_recording(file).has_value());
+  ASSERT_TRUE(driver.type(window.find("password"), "p").has_value());
+  ASSERT_TRUE(driver.key('@', Modifier::option).has_value());
+  ASSERT_TRUE(driver.key('q', Modifier::control).has_value());
+  ASSERT_TRUE(driver.key('x', Modifier::command).has_value());
+  ASSERT_TRUE(driver.key(keys::backspace).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const Form form = read(driver);
+  const auto stopped = app.stop_recording();
+  const auto loaded = remote::Recording::load(file);
+  std::error_code ignored;
+  std::filesystem::remove(file, ignored);
+  close(login);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_TRUE(stopped.has_value());
+  EXPECT_EQ(form.password, "p@");
+  ASSERT_TRUE(loaded.has_value()) << loaded.error().message;
+  std::vector<std::string> keys_down;
+  for (const remote::RecordedEvent& event : loaded->events) {
+    if (event.message.what == msg_key_down) {
+      EXPECT_TRUE(event.masked);
+      keys_down.emplace_back(event.message.get_string("bytes", ""));
+    }
+  }
+  const std::string bullet = "\xE2\x80\xA2";
+  EXPECT_EQ(keys_down,
+            (std::vector<std::string>{bullet, bullet, bullet, "x", "\x08"}));
+}
+
 TEST(RecordingTest, OtherFramesAndEventsAreToldApart) {
   // What is tested: Recordings that begin with a frame too large, a
   // damaged frame, a start of another format, and ones whose second frame
   // is another message or a recorded event without its event; a save into
-  // a missing directory; stopping when nothing records; mask_typing() of a
-  // key up with Control, a key down with Option and Delete without a key
-  // code, an input method event without text and a mouse event.
+  // a missing directory; stopping when nothing records; mask_typing() of
+  // Delete without a key code, an input method event without text and a
+  // mouse event.
   // Success criteria: Every broken recording is bad_data, the save is
-  // io_error, the stop succeeds and nothing is recording. The keys with
-  // Control and Option stay as they are, Delete as well and without a
-  // key code; the other events are not changed.
+  // io_error, the stop succeeds and nothing is recording. Delete stays as
+  // it is and without a key code; the other events are not changed.
   // Why it matters: A replay must not take any file for a recording, and
-  // masking must keep shortcuts and events that type nothing as they are.
+  // masking must keep events that type nothing as they are.
   //
   // Given
   const auto frame_of = [](const Message& message) {
@@ -742,10 +835,6 @@ TEST(RecordingTest, OtherFramesAndEventsAreToldApart) {
                                   "ngui-missing-directory" / "recording");
   const auto stopped = remote::details::stop_recorder();
   const bool recording = remote::details::is_recording();
-  const Message control =
-      remote::details::mask_typing(key(msg_key_up, Modifier::control, "c"));
-  const Message option =
-      remote::details::mask_typing(key(msg_key_down, Modifier::option, "o"));
   const Message erase =
       remote::details::mask_typing(key(msg_key_down, Modifier::shift, "\x7f"));
   const Message input = remote::details::mask_typing(quiet_input);
@@ -760,8 +849,6 @@ TEST(RecordingTest, OtherFramesAndEventsAreToldApart) {
   EXPECT_EQ(saved.error().code, ErrorCode::io_error);
   EXPECT_TRUE(stopped.has_value());
   EXPECT_FALSE(recording);
-  EXPECT_EQ(control.get_string("bytes", ""), "c");
-  EXPECT_EQ(option.get_string("bytes", ""), "o");
   EXPECT_EQ(erase.get_string("bytes", ""), "\x7f");
   EXPECT_FALSE(erase.has_int32("key"));
   EXPECT_FALSE(input.has_string("be:string"));

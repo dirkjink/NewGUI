@@ -50,8 +50,12 @@ struct RecordedEvent {
   /// The index of the window's open popup (a menu) it went to, -1 for the
   /// window.
   std::int32_t popup = -1;
-  /// Whether what it typed was masked (rule T5): its characters are bullets,
-  /// its key code 0.
+  /// Whether it is a key or an input method's event that went to a password
+  /// field or a view marked private (rule T5). The characters it typed are
+  /// bullets then and its key code is 0, whatever modifier keys were held. A
+  /// key that types nothing is as it was, key code included: a key down with
+  /// Command (a shortcut, which no view gets), a key whose bytes are control
+  /// characters (Backspace, an arrow, Enter, a function key) and the Menu key.
   bool masked = false;
   /// The event (msg_mouse_down, msg_key_down, msg_window_resized,
   /// msg_quit_requested, ...).

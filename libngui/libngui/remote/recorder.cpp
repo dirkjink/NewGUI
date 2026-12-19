@@ -309,15 +309,39 @@ Message mask_typing(const Message& event) {
   if (event.what == msg_key_down || event.what == msg_key_up) {
     const auto modifiers = ModifierFlags::from_raw(
         static_cast<std::uint32_t>(event.get_int32("modifiers", 0)));
-    const bool shortcut = modifiers.has(Modifier::command) ||
-                          modifiers.has(Modifier::control) ||
-                          modifiers.has(Modifier::option);
-    const std::int32_t items = count(event, "bytes");
-    for (std::int32_t i = 0; i < items && !shortcut; i++) {
-      const std::string bytes(event.find_string("bytes", i).value_or(""));
-      (void)masked.replace_string("bytes", i, bullets(bytes));
+    // A key down with Command is the one key with a character that no view
+    // gets: the window keeps it for its shortcuts
+    // (Window::handle_key_down()), so its character names a shortcut and
+    // was not typed. Control and Option do not make a shortcut of a key:
+    // the window gives such a key to the focus view, bytes and all, and
+    // Option is how a Mac keyboard types "@" or "[". A key up is masked
+    // even with Command: it may be the release of a character typed before
+    // Command went down.
+    if (event.what == msg_key_down && modifiers.has(Modifier::command)) {
+      return masked;
     }
-    if (event.has_int32("key")) {
+    bool character = false;
+    bool control_key = false;
+    const std::int32_t items = count(event, "bytes");
+    for (std::int32_t i = 0; i < items; i++) {
+      const std::string bytes(event.find_string("bytes", i).value_or(""));
+      const std::string hidden = bullets(bytes);
+      if (hidden != bytes) {
+        character = true;
+        (void)masked.replace_string("bytes", i, hidden);
+      } else if (!bytes.empty()) {
+        control_key = true;
+      }
+    }
+    // The key code names the key as well as its character does, and a key
+    // without bytes may be the release of one that typed. It stays only
+    // with a key that types nothing on any layout: one whose bytes are
+    // control characters (Backspace, an arrow, a function key), and the
+    // Menu key, which has none; the window opens the context menu by these
+    // codes.
+    const bool types_nothing = (control_key && !character) ||
+                               event.get_int32("key", 0) == keys::menu_key_code;
+    if (!types_nothing && event.has_int32("key")) {
       (void)masked.replace_int32("key", 0);
     }
   } else if (event.what == msg_input_method_event) {
