@@ -155,14 +155,16 @@ class LIBNGUI_EXPORT Control : public View, public Invoker {
   /// (nullptr: none).
   /// \param bitmap The bitmap to copy, which stays the caller's; nullptr
   /// removes this one bitmap (the icon goes when none is left).
-  /// \param which The state the bitmap is drawn in.
+  /// \param which The state the bitmap is drawn in; a value that is no
+  /// enumerator is a programming error, asserted and refused (ADR-138).
   /// \param disabled true for the bitmap drawn while the control is disabled.
   /// \return Nothing on success; ErrorCode::invalid_argument for an invalid
-  /// bitmap, ErrorCode::out_of_memory if the copy cannot be made.
+  /// bitmap or state, ErrorCode::out_of_memory if the copy cannot be made.
   [[nodiscard]] std::expected<void, Error> set_icon_bitmap(
       const gfx::Bitmap* bitmap, IconState which, bool disabled = false);
   /// One of the icon's bitmaps, nullptr if there is none.
-  /// \param which The state the bitmap is drawn in.
+  /// \param which The state the bitmap is drawn in; a value that is no
+  /// enumerator is a programming error, asserted, and gives nullptr.
   /// \param disabled true for the bitmap drawn while the control is disabled.
   /// \return The bitmap, owned by the control; nullptr if there is none.
   [[nodiscard]] const gfx::Bitmap* icon_bitmap(IconState which,

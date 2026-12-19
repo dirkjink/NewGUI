@@ -1152,6 +1152,43 @@ TEST(AbstractSpinnerTest, ScriptingCoversEveryProperty) {
   EXPECT_EQ(scripting_result(bad_precision).error().code, ErrorCode::bad_type);
 }
 
+TEST(AbstractSpinnerTest, AScriptedAlignmentOutsideTheEnumerationIsRefused) {
+  // What is tested: Scripting the window's spinner: "Align" set to 1
+  //   (right), then to 99 and to -1, and read.
+  // Success criteria: 99 and -1 are no alignment: out_of_range, and Align
+  //   still reads 1.
+  // Why it matters: Scripting data comes from outside. Any int32 was
+  //   stored as the alignment, while "ButtonStyle" beside it checked its
+  //   number.
+  //
+  // Given
+  const ControlWindow window("Spinners", {100, 100, 400, 200},
+                             scripted_spinners);
+  const Messenger target = window.messenger();
+  const auto ask = [&target](const Message& message) {
+    Message reply;
+    EXPECT_TRUE(target.send_message(message, &reply, 5s).has_value());
+    return reply;
+  };
+  const auto set = [&ask](std::int32_t alignment) {
+    Message message = script(msg_set_property, "Align", "count");
+    (void)message.add_int32("data", alignment);
+    return ask(message);
+  };
+
+  // When
+  const Message right = set(1);
+  const Message beyond = set(99);
+  const Message negative = set(-1);
+  const Message align = ask(script(msg_get_property, "Align", "count"));
+
+  // Then
+  EXPECT_TRUE(scripting_result(right).has_value());
+  EXPECT_EQ(scripting_result(beyond).error().code, ErrorCode::out_of_range);
+  EXPECT_EQ(scripting_result(negative).error().code, ErrorCode::out_of_range);
+  EXPECT_EQ(align.get_int32("result", -1), 1);
+}
+
 TEST(AbstractSpinnerTest, ScriptedNumbersOutsideTheirDomainChangeNothing) {
   // What is tested: Scripting the window's spinners: "Divider" set to 70,
   //   then to NaN; the decimal spinner's "Value" set to 2.5, then "Value",

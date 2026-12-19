@@ -771,6 +771,12 @@ std::optional<std::expected<void, Error>> AbstractSpinner::script_alignment(
     return reply.add_int32("result", static_cast<std::int32_t>(alignment_));
   }
   if (const auto align = message.find_int32("data")) {
+    // a number from outside: only an enumerator becomes the alignment
+    if (*align < 0 ||
+        *align > static_cast<std::int32_t>(
+                     layout::HorizontalAlignment::use_full_width)) {
+      return failure(ErrorCode::out_of_range, "no such alignment");
+    }
     set_alignment(static_cast<layout::HorizontalAlignment>(*align));
     return std::expected<void, Error>();
   }

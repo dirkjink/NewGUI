@@ -24,10 +24,15 @@ class ControlIcon {
   // The bitmaps made from \a bitmap as \a flags say (Haiku's SetTo()).
   [[nodiscard]] std::expected<void, Error> set_to(const gfx::Bitmap& bitmap,
                                                   IconFlags flags);
-  // One bitmap, a copy of \a bitmap in rgba32 (nullptr: none).
+  // Whether \a which is an enumerator; a cast can make one that is not.
+  [[nodiscard]] static bool has_state(IconState which);
+  // One bitmap, a copy of \a bitmap in rgba32 (nullptr: none). A state that
+  // is no enumerator is asserted and refused with invalid_argument.
   [[nodiscard]] std::expected<void, Error> set_bitmap(const gfx::Bitmap* bitmap,
                                                       IconState which,
                                                       bool disabled);
+  // The bitmap of the state; nullptr if there is none, and, asserted, for a
+  // state that is no enumerator.
   [[nodiscard]] const gfx::Bitmap* bitmap(IconState which, bool disabled) const;
   // Whether it has no bitmap at all.
   [[nodiscard]] bool is_empty() const;

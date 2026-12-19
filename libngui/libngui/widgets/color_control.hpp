@@ -164,7 +164,9 @@ class LIBNGUI_EXPORT ColorControl : public Control {
   /// at least 6.
   [[nodiscard]] float cell_size() const;
   /// Columns and rows of cells; resizes.
-  /// \param layout How many columns of cells it has.
+  /// \param layout How many columns of cells it has; a value that is no
+  /// enumerator is a programming error, asserted and ignored (ADR-138). The
+  /// constructors take cells32x8 for such a value.
   virtual void set_layout(ColorControlLayout layout);
   /// Columns and rows of cells.
   /// \return How many columns of cells it has.

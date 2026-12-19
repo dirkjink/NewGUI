@@ -294,6 +294,44 @@ TEST(ColorControlTest, CellsAndFieldsMakeItsSize) {
   EXPECT_EQ(palette.height(), std::max(69.0F, bounds.height()));
 }
 
+TEST(ColorControlTest, ALayoutOutsideTheEnumerationIsRefused) {
+  // What is tested: A control of 32 × 8 cells given a layout that is no
+  // enumerator (0 and 5 columns, by a cast); a control made with 0
+  // columns.
+  // Success criteria: In a release build set_layout() is ignored and the
+  // control keeps its 32 × 8 cells; the control made with 0 columns has
+  // 32 × 8 cells. In a debug build each asserts.
+  // Why it matters: The number of rows is 256 divided by the columns: 0
+  // columns divided by zero, and any other number was stored (ADR-138: an
+  // enumerator outside its enumeration is a programming error, asserted
+  // and ignored).
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::ColorControl control({0, 0}, widgets::ColorControlLayout::cells32x8,
+                                8.0F, "color");
+  // NOLINTBEGIN(clang-analyzer-optin.core.EnumCastOutOfRange): on purpose
+  const auto none = static_cast<widgets::ColorControlLayout>(0);
+  const auto five = static_cast<widgets::ColorControlLayout>(5);
+  // NOLINTEND(clang-analyzer-optin.core.EnumCastOutOfRange)
+
+  // When / Then
+#ifdef NDEBUG
+  control.set_layout(none);
+  control.set_layout(five);
+  EXPECT_EQ(control.layout(), widgets::ColorControlLayout::cells32x8);
+  const widgets::ColorControl made({0, 0}, none, 8.0F, "made");
+  EXPECT_EQ(made.layout(), widgets::ColorControlLayout::cells32x8);
+#else
+  EXPECT_DEATH(control.set_layout(none), "layout outside");
+  EXPECT_DEATH(control.set_layout(five), "layout outside");
+  EXPECT_DEATH(widgets::ColorControl({0, 0}, none, 8.0F, "made"),
+               "layout outside");
+#endif
+  text::TextSystem::set_default(nullptr);
+}
+
 TEST(ColorControlTest, TheMouseSetsAComponent) {
   // What is tested: In a running window, the control at (10, 10) with 32
   // × 8 cells of 8 pixels at black: a press in the middle of the red ramp
