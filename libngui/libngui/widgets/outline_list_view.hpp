@@ -12,6 +12,8 @@
 #include <libngui/export.hpp>
 #include <libngui/widgets/list_view.hpp>
 
+#include <cstdint>
+#include <expected>
 #include <functional>
 #include <memory>
 #include <string_view>

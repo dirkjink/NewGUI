@@ -14,6 +14,7 @@
 #include <libngui/layout/layout_item.hpp>
 #include <libngui/view.hpp>
 
+#include <expected>
 #include <memory>
 #include <string>
 #include <string_view>

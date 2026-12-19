@@ -15,6 +15,8 @@
 #include <libngui/widgets/control.hpp>
 #include <libngui/widgets/range.hpp>
 
+#include <cstdint>
+#include <expected>
 #include <memory>
 #include <optional>
 #include <string>

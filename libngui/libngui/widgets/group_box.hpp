@@ -14,6 +14,7 @@
 #include <libngui/view.hpp>
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 

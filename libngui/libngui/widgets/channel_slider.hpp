@@ -13,6 +13,7 @@
 #include <libngui/interface_defs.hpp>
 #include <libngui/widgets/channel_control.hpp>
 
+#include <cstdint>
 #include <expected>
 #include <memory>
 #include <string_view>

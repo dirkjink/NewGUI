@@ -14,6 +14,7 @@
 #include <libngui/gfx/rect.hpp>
 
 #include <cmath>
+#include <cstdint>
 
 namespace ngui {
 class View;

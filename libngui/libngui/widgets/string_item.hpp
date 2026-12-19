@@ -12,6 +12,7 @@
 #include <libngui/export.hpp>
 #include <libngui/widgets/list_item.hpp>
 
+#include <cstdint>
 #include <string>
 #include <string_view>
 

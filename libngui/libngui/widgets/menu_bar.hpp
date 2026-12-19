@@ -13,6 +13,8 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/widgets/menu.hpp>
 
+#include <cstdint>
+#include <expected>
 #include <memory>
 #include <string_view>
 #include <vector>

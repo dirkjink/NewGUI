@@ -14,6 +14,7 @@
 #include <libngui/invoker.hpp>
 #include <libngui/view.hpp>
 
+#include <cstdint>
 #include <expected>
 #include <memory>
 #include <optional>

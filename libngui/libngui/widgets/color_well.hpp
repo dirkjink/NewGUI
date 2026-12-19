@@ -12,6 +12,8 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/widgets/control.hpp>
 
+#include <cstdint>
+#include <expected>
 #include <memory>
 #include <string_view>
 
