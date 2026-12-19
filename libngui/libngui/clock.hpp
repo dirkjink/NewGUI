@@ -104,7 +104,9 @@ class LIBNGUI_EXPORT SystemClock final : public Clock {
   SystemClock& operator=(SystemClock&&) = delete;
 
   /// The clock of the process.
-  /// \return The system clock of the process, made at the first call.
+  /// \return The system clock of the process, made at the first call and
+  /// destroyed with the static objects of the process, after main() returned.
+  /// Its timer thread lives as long: Application::run() does not end it.
   static SystemClock& instance();
 
   /// Microseconds since the steady clock's epoch.

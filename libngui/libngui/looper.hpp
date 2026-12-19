@@ -48,8 +48,10 @@ namespace ngui {
 ///   set_next_handler()), which the looper's thread walks while it
 ///   dispatches.
 /// - A looper left running when Application::run() ends is quit without
-///   being asked (quit(), not quit_requested()), and run() waits until its
-///   thread has ended: in Haiku it ends with the team.
+///   being asked (quit(), not quit_requested()); in Haiku it ends with the
+///   team. The application waits for its thread, but not without a limit:
+///   \ref ngui::Application::run "Application::run()" says what holds when
+///   it returns.
 /// - The queue has no capacity limit and no priority.
 ///
 /// \code

@@ -7,6 +7,7 @@
 
 #include <libngui/message.hpp>
 
+#include <chrono>
 #include <cstdint>
 #include <string>
 
@@ -24,6 +25,18 @@ std::string app_signature();
 /// otherwise; from any thread. Floating windows (WindowFeel:: floating_app)
 /// show only while it is.
 bool app_is_active();
+
+/// How long the end of Application::run() waits for the looper threads, and
+/// then for the platform's callers, before it names on stderr what is left
+/// (ADR-004).
+inline constexpr std::chrono::microseconds default_ending_patience =
+    std::chrono::seconds(10);
+
+/// Another patience for the applications that end from now on; from any
+/// thread. For unit tests, which cannot wait default_ending_patience for a
+/// looper that is blocked on purpose; they set it back afterwards.
+/// \param patience How long to wait; not negative.
+void set_ending_patience(std::chrono::microseconds patience);
 
 /// To a window: the application became active or inactive; it shows or hides
 /// its floating windows.

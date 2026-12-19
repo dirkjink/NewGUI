@@ -9,19 +9,25 @@
 #include "support/address_space_limit.hpp"
 #include "support/recording_looper.hpp"
 #include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
 #include <libngui/clock.hpp>
 #include <libngui/error.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/handler.hpp>
 #include <libngui/message.hpp>
 #include <libngui/message_filter.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/private/application_private.hpp>
 #include <libngui/private/looper_port.hpp>
+#include <libngui/window.hpp>
 
 #include <gtest/gtest.h>
 
+#include <chrono>
 #include <cstdint>
 #include <cstdlib>
 #include <expected>
+#include <future>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -292,6 +298,112 @@ TEST(LooperTest, QuittingAllLoopersMayWaitWithoutLimit) {
   EXPECT_FALSE(messenger.is_valid());
   const std::scoped_lock guard(record->lock);
   EXPECT_TRUE(record->destroyed);
+}
+
+// An application that quits on the marker, without asking its windows.
+class QuittingApp : public Application {
+ public:
+  QuittingApp() : Application("application/x-vnd.ngui-looper-test") {}
+
+  void ready_to_run() override { ready.set_value(); }
+
+  void message_received(Message* message) override {
+    if (message->what == marker) {
+      quit();
+      return;
+    }
+    Application::message_received(message);
+  }
+
+  std::promise<void> ready;
+};
+
+// A window whose message_received() does not return from the marker until
+// the test lets it.
+class BlockedWindow : public Window {
+ public:
+  BlockedWindow(std::promise<void> entered, std::shared_future<void> released)
+      : Window(gfx::Rect{0, 0, 10, 10}, "blocked window"),
+        entered_(std::move(entered)),
+        released_(std::move(released)) {}
+
+  void message_received(Message* message) override {
+    if (message->what == marker) {
+      entered_.set_value();
+      released_.wait();
+      return;
+    }
+    Window::message_received(message);
+  }
+
+ private:
+  std::promise<void> entered_;
+  std::shared_future<void> released_;
+};
+
+// Sets the patience of the end of Application::run() for a scope.
+class ScopedEndingPatience {
+ public:
+  explicit ScopedEndingPatience(std::chrono::microseconds patience) {
+    details::set_ending_patience(patience);
+  }
+  ~ScopedEndingPatience() {
+    details::set_ending_patience(details::default_ending_patience);
+  }
+  ScopedEndingPatience(const ScopedEndingPatience&) = delete;
+  ScopedEndingPatience& operator=(const ScopedEndingPatience&) = delete;
+  ScopedEndingPatience(ScopedEndingPatience&&) = delete;
+  ScopedEndingPatience& operator=(ScopedEndingPatience&&) = delete;
+};
+
+TEST(LooperTest, TheEndOfTheApplicationNamesAWindowThatDoesNotEnd) {
+  // What is tested: The end of Application::run() (internal: with its
+  // patience shortened from 10 s to 100 ms) while a window that ran is
+  // blocked in message_received().
+  // Success criteria: run() returns although the window's thread still
+  // runs, and stderr names the window as a looper thread left; once the
+  // test releases the hook, the window ends on the quit it was sent.
+  // Why it matters: The wait for a window had no limit, so a window
+  // blocked in a hook held the end of the process for ever without a
+  // word, although ADR-004 bounds the wait for every looper thread and
+  // names the ones left.
+  //
+  // Given
+  const ScopedEndingPatience patience(100ms);
+  std::promise<void> entered;
+  const std::future<void> window_entered = entered.get_future();
+  std::promise<void> release;
+  auto owned = std::make_unique<BlockedWindow>(std::move(entered),
+                                               release.get_future().share());
+  QuittingApp app;
+  const std::future<void> ready = app.ready.get_future();
+  const Messenger window = *Looper::run(std::move(owned));
+  ASSERT_TRUE(window.send_message(marker).has_value());
+  ASSERT_EQ(window_entered.wait_for(5s), std::future_status::ready);
+  std::promise<void> ended;
+  const std::future<void> run_ended = ended.get_future();
+  testing::internal::CaptureStderr();
+  std::thread runner([&] {
+    (void)app.run();
+    ended.set_value();
+  });
+  ASSERT_EQ(ready.wait_for(5s), std::future_status::ready);
+
+  // When
+  ASSERT_TRUE(app_messenger().send_message(marker).has_value());
+  const bool returned = run_ended.wait_for(5s) == std::future_status::ready;
+  const bool window_still_runs = window.is_valid();
+  release.set_value();
+  runner.join();
+  const std::string said = testing::internal::GetCapturedStderr();
+  const bool window_ended = window.wait_for_looper_quit(5s).has_value();
+
+  // Then
+  EXPECT_TRUE(returned) << "run() waited for the blocked window";
+  EXPECT_TRUE(window_still_runs);
+  EXPECT_NE(said.find("looper threads still run"), std::string::npos) << said;
+  EXPECT_NE(said.find("\"blocked window\""), std::string::npos) << said;
+  EXPECT_TRUE(window_ended);
 }
 
 TEST(LooperTest, AnUnrunLooperManagesHandlersFiltersAndItsLock) {

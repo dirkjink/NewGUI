@@ -112,17 +112,11 @@ struct AppInfo {
 ///   application through app_messenger(), Haiku's be_app_messenger.
 /// - argv_received() takes the arguments as strings.
 /// - The pulse is timed by Clock::get_default() (rule T1).
-/// - Windows are reached through messengers (windows()); windows left when
-///   run() ends are quit without being asked, and run() waits for them.
-///   So are the other loopers that run on threads of their own, which in
-///   Haiku end with the team: run() returns once their threads have ended,
-///   thread_local objects destroyed, so nothing of theirs runs on while
-///   main() returns. That wait has a limit (ADR-004): a looper that does
-///   not end within 10 s, blocked in a handler say, is named on stderr and
-///   run() returns while its thread still runs; what that thread uses must
-///   then outlive it, which is the program's business. A window that never
-///   ran (made, but not handed to Looper::run()) is neither asked nor quit:
-///   it has no thread to answer, its owner destroys it.
+/// - Windows are reached through messengers (windows()). Windows left when
+///   run() ends are quit without being asked, and so are the other loopers
+///   that run on threads of their own, which in Haiku end with the team;
+///   run() waits for their threads, with a limit.
+///   \ref ngui::Application::run "run()" says what holds when it returns.
 /// - The cursor functions are static (there is no be_app to call them on):
 ///   any thread may call them, and they act on the process's cursor.
 class LIBNGUI_EXPORT Application : public Looper {
@@ -174,14 +168,41 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// for an invalid signature or if another application exists.
   [[nodiscard]] std::expected<void, Error> init_check() const;
   /// Runs the loop on the calling thread until the application quits; first
-  /// argv_received() (if there are arguments) and ready_to_run(). At its end it
-  /// quits the windows that ran, then the other loopers with threads of their
-  /// own, without asking, and waits until their threads have ended, but no
-  /// longer than 10 s: a looper that has not ended by then is reported on
-  /// stderr, and run() goes on and returns while its thread still runs. Then
-  /// it waits, without a limit, for the calls of other threads that use the
-  /// platform (platform::extension::current()), reported on stderr after
-  /// 10 s. 0, or 1 if init_check() fails.
+  /// argv_received() (if there are arguments) and ready_to_run(). 0, or 1 if
+  /// init_check() fails.
+  ///
+  /// **The end of run()** (ADR-004). When the loop has ended, run() ends what
+  /// would otherwise run on while main() returns, in this order:
+  /// -# The windows that ran are quit without being asked (quit(), not
+  ///    quit_requested()), one after the other, and run() waits for each. A
+  ///    window that never ran (made, but not handed to Looper::run()) is
+  ///    neither asked nor quit: it has no thread to answer, its owner
+  ///    destroys it.
+  /// -# The other loopers that run on threads of their own are quit the same
+  ///    way, those started meanwhile too, and run() waits until every looper
+  ///    thread has ended, its thread_local objects destroyed, so that nothing
+  ///    of theirs runs while the process destroys its static objects and
+  ///    unloads look plugins.
+  /// -# run() waits for the calls of other threads that use the platform
+  ///    (platform::extension::current()), which goes with the application.
+  ///
+  /// Steps 1 and 2 share one limit: 10 s from the end of the loop. A looper
+  /// thread that has not ended by then, a window's as any other's, blocked in
+  /// a hook say, is named on stderr, and run() goes on and returns while that
+  /// thread still runs; what the thread uses must then outlive it, which is
+  /// the program's business. A window that takes all of the time leaves none
+  /// for the threads after it: they are quit, and named too unless they
+  /// ended at once. Step 3 has no limit; after 10 s it is reported on stderr
+  /// and the wait goes on.
+  ///
+  /// During all three waits the main thread goes on with the platform's work
+  /// (platform::extension::Platform::run_queued_work()), which a looper may
+  /// need as it quits.
+  ///
+  /// Not ended by run(): the timer thread of SystemClock. It belongs to
+  /// SystemClock::instance(), which joins it when the static objects of the
+  /// process are destroyed, after main() returned; a timer that fires until
+  /// then sends to loopers that are gone, which fails with not_found.
   /// \return 0 after the application quit, or 1 if init_check() fails.
   int run();
 

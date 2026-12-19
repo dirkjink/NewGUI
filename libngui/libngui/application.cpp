@@ -197,8 +197,12 @@ std::atomic<CommandKey>& command_key_setting() {
 }
 
 // How long the end of run() waits for the loopers and for the platform's
-// callers before it says so.
-constexpr std::chrono::seconds ending_patience{10};
+// callers before it says so (details::set_ending_patience()).
+std::atomic<std::chrono::microseconds>& ending_patience() {
+  static std::atomic<std::chrono::microseconds> value =
+      details::default_ending_patience;
+  return value;
+}
 
 bool is_application_signature(std::string_view signature) {
   constexpr std::string_view prefix = "application/";
@@ -521,27 +525,40 @@ int Application::run() {
     PlatformEvents events(*platform_);
     run_on_this_thread(&events);
   }
+  // One patience for the end of all looper threads, the windows' and the
+  // others' (ADR-004); what is left of it, never negative.
+  const std::chrono::microseconds patience = ending_patience();
+  const auto end_of_patience = std::chrono::steady_clock::now() + patience;
+  const auto patience_left = [end_of_patience] {
+    return std::max(std::chrono::duration_cast<std::chrono::microseconds>(
+                        end_of_patience - std::chrono::steady_clock::now()),
+                    std::chrono::microseconds::zero());
+  };
   // The windows go before the application, and before its platform:
-  // quit without asking, as Haiku's _QuitAllWindows(true). NewGUI: not
-  // one that never ran, which has no thread to end it (its owner
-  // destroys it).
+  // quit without asking, one after the other, as Haiku's
+  // _QuitAllWindows(true). NewGUI: not one that never ran, which has no
+  // thread to end it (its owner destroys it); and one that does not end,
+  // blocked in a hook say, holds the application only for the patience
+  // left: quit_all() below names it with the other threads.
   for (const Messenger& window : windows()) {
     const std::shared_ptr<details::LooperPort> port = window.port_.lock();
     if (port == nullptr || !port->has_started()) {
       continue;
     }
     if (window.send_message(details::quit_now).has_value()) {
-      (void)window.wait_for_looper_quit();
+      (void)window.wait_for_looper_quit(patience_left());
     }
   }
-  // NewGUI: so do the other loopers, which in Haiku end with the team.
-  // run() returns once their threads have ended, thread_local objects
-  // destroyed, so that nothing of theirs runs on while main() returns
-  // (static destruction, look plugins unloaded); the platform stays
-  // meanwhile, for a looper that needs it as it quits. One that has not
-  // ended after ending_patience is named and left running (ADR-004).
+  // NewGUI: so do the other loopers, which in Haiku end with the team,
+  // after the windows, which may need them as they quit. run() returns
+  // once their threads have ended, thread_local objects destroyed, so
+  // that nothing of theirs runs on while main() returns (static
+  // destruction, look plugins unloaded); the platform stays meanwhile,
+  // for a looper that needs it as it quits. A thread, a window's too,
+  // that has not ended when the patience is over is named and left
+  // running (ADR-004).
   const std::vector<std::string> left =
-      details::LooperThreads::quit_all(ending_patience);
+      details::LooperThreads::quit_all(patience_left());
   if (!left.empty()) {
     std::string names;
     for (const std::string& name : left) {
@@ -561,7 +578,7 @@ int Application::run() {
     std::unique_lock lock(application_lock());
     running_platform() = nullptr;
     const auto released = [] { return platform_uses() == 0; };
-    if (!details::wait_serving_work(platform_released(), lock, ending_patience,
+    if (!details::wait_serving_work(platform_released(), lock, patience,
                                     released)) {
       std::fputs(std::format("ngui: the application waits for {} platform "
                              "calls of other threads\n",
@@ -846,6 +863,12 @@ std::string Application::window_frames_look() {
 }
 
 WindowFrames Application::window_frames() { return window_frames_setting(); }
+
+void details::set_ending_patience(std::chrono::microseconds patience) {
+  assert(patience >= std::chrono::microseconds::zero() &&
+         "set_ending_patience(): negative");
+  ending_patience() = std::max(patience, std::chrono::microseconds::zero());
+}
 
 std::string details::app_signature() {
   const std::scoped_lock lock(application_lock());
