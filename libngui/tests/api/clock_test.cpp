@@ -275,6 +275,41 @@ TEST(ClockTest, AnActionMayCancelTimersWhenItIsDestroyed) {
   EXPECT_TRUE(result.system_run_dropped_the_other);
 }
 
+TEST(ClockTest, AManualClockEndsWithActionsThatCancelEachOther) {
+  // What is tested: A ManualClock destroyed with three pending timers; the
+  // action of the middle one is the only owner of an object that cancels
+  // the latest timer of the same clock when it ends (as the last owner of a
+  // MessageRunner does).
+  // Success criteria: No freed memory is touched (the address sanitizer
+  // tells). The owned object ends once, and its cancel() finds no timer:
+  // the clock is empty by then.
+  // Why it matters: What an action owns may use the clock as it ends
+  // (Clock::schedule()). ManualClock had no destructor of its own, so its
+  // list of timers destroyed the actions while it took itself apart, and a
+  // cancel() from there walked nodes that were freed already (a heap use
+  // after free); SystemClock detaches its timers first.
+  //
+  // Given
+  int ended = 0;
+  bool found = true;
+
+  // When
+  {
+    ManualClock clock;
+    clock.schedule(Time(1h), [] {});
+    const Clock::TimerId latest = clock.schedule(Time(3h), [] {});
+    std::shared_ptr<void> owner(nullptr, [&](void* /*unused*/) {
+      ended++;
+      found = clock.cancel(latest);
+    });
+    clock.schedule(Time(2h), [kept = std::move(owner)] {});
+  }
+
+  // Then
+  EXPECT_EQ(ended, 1);
+  EXPECT_FALSE(found);
+}
+
 TEST(ClockTest, TheDefaultClockCanBeReplaced) {
   // What is tested: Clock::get_default() before, during and after
   // set_default() with a ManualClock.

@@ -156,6 +156,14 @@ class LIBNGUI_EXPORT ManualClock final : public Clock {
   /// A clock at \a start.
   /// \param start The clock's first time, in microseconds since its epoch.
   explicit ManualClock(Time start = Time::zero());
+  /// Drops the pending actions: each ends while the clock has no timers and
+  /// holds no lock, so that what it owns may still cancel timers of this
+  /// clock.
+  ~ManualClock() override;
+  ManualClock(const ManualClock&) = delete;
+  ManualClock& operator=(const ManualClock&) = delete;
+  ManualClock(ManualClock&&) = delete;
+  ManualClock& operator=(ManualClock&&) = delete;
 
   /// The time the clock was advanced to.
   /// \return The time the clock was advanced to, in microseconds since its

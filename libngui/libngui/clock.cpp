@@ -138,6 +138,24 @@ void SystemClock::run() {
 
 ManualClock::ManualClock(Time start) : now_(start) {}
 
+ManualClock::~ManualClock() {
+  // The pending actions end before the list of timers does, and without the
+  // lock, as everywhere (take()): what an action owns may cancel a timer of
+  // this clock as it ends, and must then find a clock without timers, not a
+  // list that is taking itself apart. One of them may also schedule anew,
+  // which is dropped in the next round.
+  for (;;) {
+    decltype(timers_) dropped;
+    {
+      const std::scoped_lock lock(lock_);
+      dropped.swap(timers_);
+    }
+    if (dropped.empty()) {
+      return;
+    }
+  }
+}
+
 Clock::Time ManualClock::now() const {
   const std::scoped_lock lock(lock_);
   return now_;
