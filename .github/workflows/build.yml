@@ -889,7 +889,8 @@ jobs:
   # site (CONVENTION.md, section N6); a missing or malformed one fails here,
   # before it can reach the page. Reads the sources only, no build needed,
   # so it runs for every change: the job "Changes" counts its script,
-  # generate-test-catalog.py, as documentation.
+  # generate-test-catalog.py, as documentation. The scripts' own tests run
+  # here as well, since they need nothing but Python, git and CMake.
   test-rationale:
     name: Test rationale
     runs-on: ubuntu-24.04
@@ -902,6 +903,14 @@ jobs:
 
       - name: Check the rationale blocks
         run: python3 .github/scripts/generate-test-catalog.py --check
+
+      # The scripts' own regression tests, as in the template: the
+      # incremental clang-tidy selection, the test-evidence check, the SBOM
+      # and the dependency scan (with a stub for the OSV API).
+      - name: Test the scripts
+        run: |
+          python3 .github/scripts/test-tidy-changed.py
+          python3 .github/scripts/test-reports.py
 
   # SDL stays inside the platform layer (ADR-072): only the platform's
   # directories include SDL headers, and only libngui_sdl3_exposed links
