@@ -207,8 +207,9 @@ class LIBNGUI_EXPORT ChannelSlider : public ChannelControl {
   /// Role group, its label as name.
   /// \param info Receives the description; nothing happens for nullptr.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
-  /// A Slider per channel ("Channel 1" …), its value, limits and step 1;
-  /// Increment, Decrement and SetValue ("number") while enabled.
+  /// An AccessibleRole::slider per channel ("Channel 1" …), its value, limits
+  /// and step 1; AccessibleAction::increment, AccessibleAction::decrement and
+  /// AccessibleAction::set_value ("number") while enabled.
   /// \param items Receives one item per channel, in channel order; nothing
   /// happens for nullptr.
   void get_accessible_items(

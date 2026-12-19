@@ -293,13 +293,16 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// Role tree.
   /// \param info Receives the description; nothing happens for nullptr.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
-  /// Its shown items: tree_item with their level (from 1); Expanded or
-  /// Collapsed, Expand or Collapse, if they have subitems.
+  /// Its shown items: AccessibleRole::tree_item with their level (from 1);
+  /// AccessibleState::expanded with AccessibleAction::collapse, or
+  /// AccessibleState::collapsed with AccessibleAction::expand, if they have
+  /// subitems.
   /// \param items Receives the visible items, in their order, appended; nothing
   /// happens for nullptr.
   void get_accessible_items(
       std::vector<accessibility::AccessibleItem>* items) const override;
-  /// Expand and Collapse as expand() and collapse(); the rest as ListView's.
+  /// AccessibleAction::expand and AccessibleAction::collapse as expand() and
+  /// collapse(); the rest as ListView's.
   /// \param index The index of the visible item, from 0.
   /// \param action The action asked for; others than expand and collapse go to
   /// ListView::perform_accessible_item_action().

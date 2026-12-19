@@ -84,7 +84,7 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// Measures the items; the window is the target if none is set.
   void attached_to_window() override;
   void frame_resized(float new_width, float new_height) override;
-  /// As BView's; the items are measured anew in it (Haiku: while in a window;
+  /// As View's; the items are measured anew in it (Haiku: while in a window;
   /// NewGUI: always).
   /// \param font The font to take the parts from.
   /// \param mode Which parts of \a font to take; all by default.
@@ -267,7 +267,8 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// default).
   [[nodiscard]] bool is_sidebar() const;
   /// NewGUI (18.17): the kind of list the look draws it as: ListKind::list or
-  /// Outline, as a sidebar sidebar_list or sidebar_outline.
+  /// ListKind::outline, as a sidebar ListKind::sidebar_list or
+  /// ListKind::sidebar_outline.
   /// \return ListKind::list or ListKind::outline (for an OutlineListView);
   /// ListKind::sidebar_list or ListKind::sidebar_outline for one marked as a
   /// sidebar.
@@ -317,10 +318,10 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
       const Message* message = nullptr) override;
   /// Scripting: counts "Item" and invokes items by index or range; counts,
   /// gets, sets and invokes the "Selection" (Haiku's properties); otherwise as
-  /// BView's.
+  /// View's.
   /// \param message The message to handle; owned by the looper, not nullptr.
   void message_received(Message* message) override;
-  /// Its scripting properties; otherwise as BView's.
+  /// Its scripting properties; otherwise as View's.
   /// \param message The scripting message being resolved.
   /// \param index The index of the current specifier in \a message.
   /// \param specifier The current specifier itself.
@@ -331,7 +332,7 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   Handler* resolve_specifier(Message* message, std::int32_t index,
                              const Message& specifier, std::uint32_t form,
                              std::string_view property) override;
-  /// "suite/vnd.Be-list-view" and BView's.
+  /// "suite/vnd.Be-list-view" and View's.
   /// \param data The message to add the "suites" and "messages" fields to.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a data is
   /// nullptr, or the error of adding a field.
@@ -404,16 +405,17 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// Role list; focus.
   /// \param info Receives the description; nothing happens for nullptr.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
-  /// Its items: list_item, the text of a StringItem as name, Selected,
-  /// Disabled; Click.
+  /// Its items: AccessibleRole::list_item, the text of a StringItem as name,
+  /// AccessibleState::selected, AccessibleState::disabled;
+  /// AccessibleAction::click.
   /// \param items Receives the items, in their order; nothing happens for
   /// nullptr.
   void get_accessible_items(
       std::vector<accessibility::AccessibleItem>* items) const override;
-  /// Click selects the item (alone), as a click does.
+  /// AccessibleAction::click selects the item (alone), as a click does.
   /// \param index The item's index, from 0.
   /// \param action The action asked for.
-  /// \param data What the action needs; unused by Click.
+  /// \param data What the action needs; unused by AccessibleAction::click.
   /// \return Nothing on success; ErrorCode::not_found for an index out of
   /// range, ErrorCode::not_supported for a disabled item, or
   /// View::perform_accessible_item_action()'s answer for other actions.

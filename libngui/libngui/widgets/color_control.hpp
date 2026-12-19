@@ -195,7 +195,8 @@ class LIBNGUI_EXPORT ColorControl : public Control {
   /// Role color_well, the value "#rrggbb"; focus and set_value.
   /// \param info Filled in; nothing happens if it is nullptr.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
-  /// SetValue: "value" as "#rrggbb", which invokes; Focus.
+  /// AccessibleAction::set_value: "value" as "#rrggbb", which invokes;
+  /// AccessibleAction::focus.
   /// \param action The action to do; others than set_value and focus go to
   /// Control::perform_accessible_action().
   /// \param data For set_value, a string field "value" as `#rrggbb`.

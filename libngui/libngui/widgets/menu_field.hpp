@@ -197,7 +197,7 @@ class LIBNGUI_EXPORT MenuField : public View {
   /// Role combo_box: its label as name, the marked item as value; click.
   /// \param info Receives the description; nothing happens for nullptr.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
-  /// Click opens its menu, as Space does.
+  /// AccessibleAction::click opens its menu, as Space does.
   /// \param action The action asked for.
   /// \param data What the action needs; unused by click.
   /// \return Nothing on success; ErrorCode::not_supported for click while

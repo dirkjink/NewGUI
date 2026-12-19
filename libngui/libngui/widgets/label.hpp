@@ -65,7 +65,7 @@ class LIBNGUI_EXPORT Label : public View {
   /// How too wide lines are shortened.
   /// \return The truncation mode; std::nullopt if lines are not truncated.
   [[nodiscard]] std::optional<text::TruncationMode> truncation() const;
-  /// As BView's; the preferred width follows the text in the new font.
+  /// As View's; the preferred width follows the text in the new font.
   /// \param font The font to take the parts from.
   /// \param mode Which parts of \a font to take; all by default.
   void set_font(const text::Font& font,

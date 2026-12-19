@@ -110,7 +110,7 @@ class LIBNGUI_EXPORT Menu : public View {
   /// \param height Receives the preferred height, in logical pixels; may be
   /// nullptr.
   void get_preferred_size(float* width, float* height) override;
-  /// As BView's; the items are laid out anew in it, as Haiku's.
+  /// As View's; the items are laid out anew in it, as Haiku's.
   /// \param font The font to take the parts from.
   /// \param mode Which parts of \a font to take; all by default.
   void set_font(const text::Font& font,
@@ -396,7 +396,8 @@ class LIBNGUI_EXPORT Menu : public View {
   /// for nullptr.
   void get_accessible_items(
       std::vector<accessibility::AccessibleItem>* items) const override;
-  /// Click chooses the item of an open menu (a submenu opens), as Enter does.
+  /// AccessibleAction::click chooses the item of an open menu (a submenu
+  /// opens), as Enter does.
   /// \param index The item's index, from 0.
   /// \param action The action asked for.
   /// \param data What the action needs; unused by click.

@@ -320,8 +320,9 @@ class LIBNGUI_EXPORT Slider : public Control {
   /// click.
   /// \param info Receives the description; nothing happens for nullptr.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
-  /// Increment and Decrement as the arrow keys do, SetValue ("number") as
-  /// set_value() and invoke().
+  /// AccessibleAction::increment and AccessibleAction::decrement as the arrow
+  /// keys do, AccessibleAction::set_value ("number") as set_value() and
+  /// invoke().
   /// \param action The action asked for.
   /// \param data What the action needs: the double "number" for set_value,
   /// rounded and clamped; unused by the others.

@@ -201,9 +201,9 @@ class LIBNGUI_EXPORT AbstractSpinner : public Control {
   /// decrement and set_value while enabled.
   /// \param info Receives the description; nothing happens for nullptr.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
-  /// Increment and Decrement step as the buttons do (if enabled); SetValue
-  /// ("value") takes it as the text would be taken; Focus focuses the text
-  /// field.
+  /// AccessibleAction::increment and AccessibleAction::decrement step as the
+  /// buttons do (if enabled); AccessibleAction::set_value ("value") takes it as
+  /// the text would be taken; AccessibleAction::focus focuses the text field.
   /// \param action The action asked for.
   /// \param data What the action needs: the string "value" for set_value;
   /// unused by the others.

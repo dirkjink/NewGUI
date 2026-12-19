@@ -102,8 +102,8 @@ class LIBNGUI_EXPORT ColorWell : public Control {
   /// is open; nullptr if the picker is closed.
   [[nodiscard]] ColorControl* picker() const;
 
-  /// The well by the look; Activated while the picker is open, Clicked while
-  /// pressed.
+  /// The well by the look; ControlState::activated while the picker is open,
+  /// ControlState::clicked while pressed.
   /// \param context The canvas, look and environment to draw with, valid for
   /// this call only.
   void draw(look::DrawContext& context) override;
@@ -162,8 +162,9 @@ class LIBNGUI_EXPORT ColorWell : public Control {
   /// Role color_well, the value "#rrggbb"; expanded while the picker is open.
   /// \param info Filled in; nothing happens if it is nullptr.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
-  /// Click opens or closes the picker; SetValue ("#rrggbb" in "value") takes
-  /// the color and invokes the message.
+  /// AccessibleAction::click opens or closes the picker;
+  /// AccessibleAction::set_value ("#rrggbb" in "value") takes the color and
+  /// invokes the message.
   /// \param action The action to do; others than click and set_value go to
   /// Control::perform_accessible_action().
   /// \param data The action's data: for set_value a string field "value" as

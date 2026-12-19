@@ -97,7 +97,7 @@ inline constexpr std::size_t column_list_view_color_count = 12;
 
 /// The data of one cell (Haiku's BField): a row holds one field for each
 /// logical field index, a column draws and compares the fields of its index.
-/// Derived classes hold the data; StringField (ColumnTypes.h) a string.
+/// Derived classes hold the data; StringField a string.
 class LIBNGUI_EXPORT Field {
  public:
   /// An empty field.
@@ -187,7 +187,9 @@ class LIBNGUI_EXPORT Row {
 
 /// A column of a column list view (Haiku's BColumn): it draws the title and,
 /// for each row, the field of its logical field index; it compares fields for
-/// sorting. TitledColumn and the columns of ColumnTypes.h derive from it.
+/// sorting. TitledColumn and the columns built on it (StringColumn,
+/// DateColumn, SizeColumn, IntegerColumn, GraphColumn, BitmapColumn) derive
+/// from it.
 ///
 /// Differences to Haiku: the drawing hooks get the DrawContext and the color to
 /// draw text in; get_column_name() fills a std::string. New: get_field_text()
@@ -788,8 +790,8 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// \return The width in logical pixels; 0 for no latches.
   [[nodiscard]] float latch_width() const;
   /// Hook: draws the latch of \a row in \a frame, the look's
-  /// (ControlLook::draw_disclosure(), 18.17), by default an arrow pointing
-  /// right (closed) or down (open).
+  /// (ControlLook::draw_list_latch() with ListKind::columns, 18.17), by
+  /// default an arrow pointing right (closed) or down (open).
   /// \param view The view of the rows.
   /// \param context The canvas, look and font to draw with.
   /// \param frame The latch's place, in the coordinates of the rows.
@@ -800,9 +802,10 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// Hook (NewGUI): draws the background of \a row in \a frame, the row across
   /// the whole width of the rows. \a shown_index counts the shown rows from 0,
   /// expanded subrows included, so that rows can alternate. \a state has
-  /// ControlState::activated when the row is selected, Focused while the list
-  /// has the focus in the active window and selected_below when the next shown
-  /// row is selected too. By default the look draws the row
+  /// ControlState::activated when the row is selected, ControlState::focused
+  /// while the list has the focus in the active window and
+  /// ControlState::selected_below when the next shown row is selected too. By
+  /// default the look draws the row
   /// (ControlLook::draw_list_row() with ListKind::columns, 18.17) if it draws
   /// the rows; otherwise a selected row is filled with the selection color and
   /// the others are left alone, so that the list's background shows. The
@@ -834,7 +837,7 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// Sorts all rows anew and redraws.
   void refresh();
 
-  // BView
+  // View
 
   /// Highlights the border and the selection.
   /// \param focus true to take the focus, false to give it up.
@@ -875,24 +878,29 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// titles' row too) and of visible columns.
   /// \param info Filled in; nothing happens if it is nullptr.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
-  /// A Row of ColumnHeaders (the column names), then a Row for each shown row
-  /// (Selected, Expanded or Collapsed, Focused for the focus row; its level in
-  /// a tree_table) with a Cell for each visible column
-  /// (Column::get_field_text()).
+  /// An AccessibleRole::row of AccessibleRole::column_header items (the
+  /// column names), then an AccessibleRole::row for each shown row
+  /// (AccessibleState::selected, AccessibleState::expanded or
+  /// AccessibleState::collapsed, AccessibleState::focused for the focus row;
+  /// its level in a tree_table) with an AccessibleRole::cell for each visible
+  /// column (Column::get_field_text()).
   /// \param items Receives the items, in their order; nothing happens if it is
   /// nullptr.
   void get_accessible_items(
       std::vector<accessibility::AccessibleItem>* items) const override;
-  /// On a column header, Click sorts as a click on the title. On a row or its
-  /// cells, Click selects the row alone, Focus makes it the focus row (and
-  /// focuses the list), Expand and Collapse show and hide its subrows.
+  /// On a column header, AccessibleAction::click sorts as a click on the
+  /// title. On a row or its cells, AccessibleAction::click selects the row
+  /// alone, AccessibleAction::focus makes it the focus row (and focuses the
+  /// list), AccessibleAction::expand and AccessibleAction::collapse show and
+  /// hide its subrows.
   /// \param index The item's position in get_accessible_items(), from 0.
   /// \param action The action asked for.
   /// \param data What the action needs; unused.
   /// \return Nothing on success; ErrorCode::not_found for an index out of
   /// range,
-  /// ErrorCode::not_supported for an action the item does not take (Expand
-  /// and Collapse on a row without subrows).
+  /// ErrorCode::not_supported for an action the item does not take
+  /// (AccessibleAction::expand and AccessibleAction::collapse on a row without
+  /// subrows).
   [[nodiscard]] std::expected<void, Error> perform_accessible_item_action(
       std::int32_t index, accessibility::AccessibleAction action,
       const Message& data) override;

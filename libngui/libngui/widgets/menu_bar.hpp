@@ -156,8 +156,8 @@ class LIBNGUI_EXPORT MenuBar : public Menu {
   /// Role menu_bar; its items as Menu's.
   /// \param info Receives the description.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
-  /// Click opens the item's menu, as the keyboard does; while its menus are
-  /// open, as Menu's.
+  /// AccessibleAction::click opens the item's menu, as the keyboard does;
+  /// while its menus are open, as Menu's.
   /// \param index The item's index in the bar, from 0.
   /// \param action The action asked for.
   /// \param data What the action needs; passed on to Menu's.

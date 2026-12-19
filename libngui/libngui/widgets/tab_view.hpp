@@ -41,7 +41,7 @@ enum class TabSide : std::uint8_t {
   bottom  ///< kBottomSide
 };
 
-/// One tab of a BTabView: a label and the view shown when it is selected
+/// One tab of a TabView: a label and the view shown when it is selected
 /// (Haiku's BTab). The label is the view's name unless set.
 ///
 /// Differences to Haiku: the tab owns its view while the view is not in the tab
@@ -322,13 +322,14 @@ class LIBNGUI_EXPORT TabView : public View {
   /// Role tab_list.
   /// \param info Filled in; nothing happens if it is nullptr.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
-  /// Its tabs: Tab with the label as name, Selected for the selected one,
-  /// Disabled; Click.
+  /// Its tabs: AccessibleRole::tab with the label as name,
+  /// AccessibleState::selected for the selected one,
+  /// AccessibleState::disabled; AccessibleAction::click.
   /// \param items Receives one item per tab, in their order; nothing happens if
   /// it is nullptr.
   void get_accessible_items(
       std::vector<accessibility::AccessibleItem>* items) const override;
-  /// Click selects the tab.
+  /// AccessibleAction::click selects the tab.
   /// \param index The tab's index, from 0.
   /// \param action The action asked for; others than click go to
   /// View::perform_accessible_item_action().
