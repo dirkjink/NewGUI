@@ -78,6 +78,15 @@ enum class UndoState : std::uint8_t {
 /// bars. Offsets are byte offsets into the UTF-8 text; the caret moves by
 /// graphemes.
 ///
+/// Three units occur in this interface, and each place says which it means.
+/// Bytes: offsets, lengths and max_bytes(). Code points (Unicode scalar
+/// values): the characters disallow_char() names, the bullets of hide_typing()
+/// and the cut of text that assistive technology sets. Graphemes
+/// (user-perceived characters, UAX #29, which may be several code points): the
+/// steps of the caret, what Backspace and Delete remove, the cut of
+/// set_max_bytes() and the characters of the text runs for assistive
+/// technology.
+///
 /// A stylable text view (set_stylable()) has a font and color per run of text
 /// (set_font_and_color(), set_run_array()); otherwise one for all of it. Typed
 /// and inserted text takes the style before it, or the one set_font_and_color()
@@ -213,6 +222,11 @@ class LIBNGUI_EXPORT TextView : public View {
                                    gfx::Point* point, Handler** handler);
 
   /// Replaces the text, styled by \a runs if stylable; the caret goes to 0.
+  /// The call is not recorded for undo(), and it leaves the recorded step as
+  /// it is: undo_state() still reports the change made before, and undo() then
+  /// applies that change's offsets and text to the new text. A caller that
+  /// replaces the content forgets the step with set_does_undo(false) and
+  /// set_does_undo(true).
   /// \param text The new text, UTF-8; not limited by max_bytes().
   /// \param runs Its styles, offsets relative to its start; nullptr (or a view
   /// that is not stylable) for the null style.
@@ -577,12 +591,13 @@ class LIBNGUI_EXPORT TextView : public View {
   /// Whether make_resizable() is on.
   /// \return true if make_resizable() is on, false otherwise.
   [[nodiscard]] bool is_resizable() const;
-  /// The most bytes the text may have; longer text is cut. A typed character, a
-  /// paste or a drop that would make it longer changes nothing (Haiku deleted
-  /// the selection it replaced); text that assistive technology sets is cut to
-  /// fit, at the start of a character. set_text() is not limited by it.
+  /// The most bytes the text may have; longer text is cut. Typed text, a paste
+  /// or a drop that would make it longer changes nothing (Haiku deleted the
+  /// selection it replaced); text that assistive technology sets is cut to
+  /// fit, at the start of a code point (ADR-006). set_text() is not limited by
+  /// it.
   /// \param max The most bytes; a longer text is cut at the start of a
-  /// character.
+  /// grapheme, so it may end up shorter than \a max.
   void set_max_bytes(std::int32_t max);
   /// The most bytes the text may have.
   /// \return The most bytes.
@@ -603,7 +618,7 @@ class LIBNGUI_EXPORT TextView : public View {
   /// \param character The code point, as given to disallow_char(); nothing
   /// happens for one that is not disallowed.
   void allow_char(std::uint32_t character);
-  /// Left, Center or Right.
+  /// How the lines are aligned: left, center or right.
   /// \param alignment left, center or right; other values are ignored.
   void set_alignment(layout::HorizontalAlignment alignment);
   /// The lines' alignment.
@@ -655,11 +670,11 @@ class LIBNGUI_EXPORT TextView : public View {
   /// \param items Receives the text runs; nothing happens for nullptr.
   void get_accessible_items(
       std::vector<accessibility::AccessibleItem>* items) const override;
-  /// SetValue ("value") sets the text; set_text_selection selects between the
+  /// set_value ("value") sets the text; set_text_selection selects between the
   /// positions; replace_selected_text replaces the selection by "value". Both
-  /// edits count as typing: characters disallow_char() names are dropped, the
-  /// text is cut to max_bytes() at the start of a character, the caret goes
-  /// after the new text, and undo() takes the edit back.
+  /// edits count as typing (ADR-006): the code points disallow_char() names
+  /// are dropped, the text is cut to max_bytes() at the start of a code point,
+  /// the caret goes after the new text, and undo() takes the edit back.
   /// \param action The action asked for.
   /// \param data What the action needs: "value" (a string) for set_value and
   /// replace_selected_text, the positions for set_text_selection.
@@ -671,7 +686,7 @@ class LIBNGUI_EXPORT TextView : public View {
   /// Its text as text runs, for its node or the node of a control it is part
   /// of: a run per line, or per 255 characters of a long one, with the line
   /// break at its end; an empty run for an empty last line. The characters are
-  /// graphemes; a text that hides typing gives a bullet per character and no
+  /// graphemes; a text that hides typing gives a bullet per code point and no
   /// words. Frames in its own coordinates. \a selection, if not nullptr, is its
   /// selection in them, the focus where the caret is.
   /// \param runs Receives the text runs; may be nullptr.
@@ -718,8 +733,10 @@ class LIBNGUI_EXPORT TextView : public View {
     bool valid = false;
   };
 
-  // The text an input method composes (Haiku's InlineInput). No default
-  // member initializers, see TrackState.
+  // The text an input method composes (Haiku's InlineInput), made with all
+  // its members (on_input_method_event()). TrackState's restriction does not
+  // apply to it: it is held by a std::unique_ptr, which needs no default
+  // constructor inside TextView.
   struct InlineInput {
     std::int32_t offset;
     std::int32_t length;
@@ -738,24 +755,26 @@ class LIBNGUI_EXPORT TextView : public View {
   class TypingUndoBuffer;
 
   // What mouse_down() starts and mouse_moved() follows (Haiku's
-  // TextTrackState). No default member initializers: Clang does not
-  // count a nested class with them as constructible inside TextView.
-  // No default member initializers: a nested class with them is not
-  // default constructible for std::optional while TextView is incomplete
-  // (Clang with libstdc++); it is made with all its members.
+  // TextTrackState). No default member initializers: with them a nested
+  // struct does not count as default constructible while TextView is
+  // incomplete, and Clang 19 and 20 with libstdc++ rejected
+  // std::optional<TrackState>::emplace() for that. mouse_down() assigns one
+  // made with all its members.
   struct TrackState {
     std::int32_t click_offset;
     bool shift_down;
     std::int32_t anchor;
     std::int32_t sel_start;
     std::int32_t sel_end;
-    gfx::Point where;  // the mouse, on the screen
-    std::unique_ptr<MessageRunner> runner;
+    // the mouse, on the screen
+    gfx::Point where;
     // scrolls while the mouse stands outside
+    std::unique_ptr<MessageRunner> runner;
+    // pressed in the selection: moving drags it (Haiku: a valid
+    // selectionRect)
     bool dragging;
-    // pressed in the selection: moving drags it
-    // (Haiku: a valid selectionRect)
-    gfx::Point pressed;  // where, in the view
+    // where it was pressed, in the view
+    gfx::Point pressed;
   };
 
   void init_object(gfx::Rect text_rect,
@@ -884,7 +903,8 @@ class LIBNGUI_EXPORT TextView : public View {
   std::int32_t sel_start_ = 0;
   std::int32_t sel_end_ = 0;
   bool caret_visible_ = false;
-  std::int32_t drag_offset_ = -1;  // where a drop would go, or -1
+  // where a drop would go, or -1
+  std::int32_t drag_offset_ = -1;
   std::int32_t caret_offset_ = 0;
   std::int32_t click_count_ = 0;
   std::optional<std::int64_t> click_time_;
@@ -894,11 +914,11 @@ class LIBNGUI_EXPORT TextView : public View {
   bool editable_ = true;
   bool wrap_ = true;
   bool resizable_ = false;
-  View* container_view_ = nullptr;  // resized with the text
+  // resized with the text (make_resizable()); not owned
+  View* container_view_ = nullptr;
   bool hide_typing_ = false;
+  // UAX #14's answer, while the layout asks can_end_line()
   std::optional<bool> proposed_line_break_;
-  // UAX #14's answer, while the layout asks
-  // can_end_line()
   std::int32_t max_bytes_ = INT32_MAX;
   // the code points disallow_char() named
   std::vector<std::uint32_t> disallowed_chars_;

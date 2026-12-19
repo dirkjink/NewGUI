@@ -5,11 +5,10 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/TextView.cpp (commit b1d497bb69),
- * the single-style core: text, selection, caret, keyboard, mouse,
- * scrolling, layout, the clipboard and undo (with
- * textview_support/UndoBuffer.cpp); without archiving, scripting, styles,
- * input methods, drag and drop and the offscreen bitmap.
- * NewGUI (see TextView.h):
+ * with textview_support/UndoBuffer.cpp. What an application sees of the
+ * differences is in the class documentation of TextView; here what a reader
+ * of this file needs beyond it.
+ * NewGUI:
  * - TextLayout breaks the lines and answers point_at() and offset_at();
  *   refresh() lays out all of the text again.
  * - The caret moves by graphemes in the text's order (Haiku: by code
@@ -18,9 +17,11 @@
  *   (TextLayout::caret_left() and caret_right()), a selection
  *   grows from its anchor, and get_text_region() gives the pieces of the
  *   range on the screen (TextLayout::selection_rects()).
- * - highlight(), the caret and the selection invalidate; draw() fills the
- *   selection with the inverted colors and draws its text inverted
- *   (Haiku: B_OP_INVERT), while the view is active.
+ * - highlight(), the caret and the selection invalidate; draw() draws them
+ *   while the view is active: the selection on the look's color where the
+ *   look has one (ControlLook::text_selection_background()), otherwise
+ *   filled with the inverted background and its text drawn inverted
+ *   (Haiku: B_OP_INVERT on the screen).
  * - The caret blinks on a MessageRunner (Haiku: pulse() at 500 ms).
  * - Dragging the selection (Haiku's _InitiateDrag()) has no runner of its
  *   own (Haiku's _DISPOSE_DRAG_): the drag reaches the view through
@@ -1221,7 +1222,8 @@ void TextView::erase(std::int32_t start_offset, std::int32_t end_offset) {
   // NewGUI: a deletion ends a composition, as an insertion does
   // (do_insert_text()); its offsets would no longer hold, and its next
   // update deleted the user's text (open question Q14 of the defect
-  // analysis). Undo, Cut and assistive technology delete through here.
+  // analysis of 2026-11-30). Undo, Cut and assistive technology delete
+  // through here.
   cancel_input_method();
 
   // hide the caret/selection
@@ -3772,7 +3774,6 @@ void TextView::track_mouse(gfx::Point where, const Message* message) {
   }
 }
 
-//!	Tracks the mouse position when the user is dragging some data.
 void TextView::track_drag(gfx::Point where) {
   if (bounds().contains(where)) {
     drag_caret(offset_at(where));
@@ -3800,7 +3801,6 @@ void TextView::drag_caret(std::int32_t offset) {
   }
 }
 
-//!	Initiates a drag operation.
 void TextView::initiate_drag() {
   // NewGUI: hidden text does not leave the view by a drag either
   // (ADR-067); mouse_down() begins none, this holds for any other caller
@@ -3838,7 +3838,6 @@ void TextView::auto_resize(bool redraw) {
     return;
   }
 
-  // NOTE: This container view thing is only used by Tracker.
   // move container view if not left aligned
   const float old_width = bounds().width();
   const float new_width = text_width();
@@ -4553,12 +4552,11 @@ std::expected<void, Error> TextView::replace_accessible_text(
   if (!editable_) {
     return failure(ErrorCode::not_supported, "the text cannot be edited");
   }
-  // NewGUI: assistive technology types the text (open question Q16
-  // of the defect analysis): the characters disallow_char() names
-  // are dropped, as from a paste, and what does not fit into
-  // max_bytes() is cut at the start of a character. SetValue
-  // replaces the whole text, replace_selected_text the selection;
-  // the caret is after the new text.
+  // NewGUI: assistive technology types the text (ADR-006): the code
+  // points disallow_char() names are dropped, as from a paste, and what
+  // does not fit into max_bytes() is cut at the start of a code point.
+  // set_value replaces the whole text, replace_selected_text the
+  // selection; the caret is after the new text.
   const bool whole = action == accessibility::AccessibleAction::set_value;
   const std::int32_t from = whole ? 0 : sel_start_;
   const std::int32_t to = whole ? text_length() : sel_end_;

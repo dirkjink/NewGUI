@@ -1119,8 +1119,8 @@ TEST(TextViewTest, AssistiveTechnologyTypesUnderTheLimits) {
   // it); "ab"; "h1234lo" (the room the rest of the text leaves, 4 bytes)
   // with the caret at 5, and the undo brings "hello" back.
   // Why it matters: Text set by assistive technology counts as typing
-  // (open question Q16 of the defect analysis); it bypassed max_bytes()
-  // and disallow_char(), so text_length() could exceed max_bytes().
+  // (ADR-006); it bypassed max_bytes() and disallow_char(), so
+  // text_length() could exceed max_bytes().
   //
   // Given
   test::FixedTextSystem fixed;
