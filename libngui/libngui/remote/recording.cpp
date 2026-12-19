@@ -31,7 +31,16 @@
 #include <utility>
 #include <vector>
 
-#ifndef _WIN32
+#ifdef _WIN32
+#include <cerrno>
+
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <aclapi.h>
+#include <sddl.h>
+#else
 #include <fcntl.h>
 #include <stdio.h>  // NOLINT(modernize-deprecated-headers): fdopen()
 #include <sys/stat.h>
@@ -79,16 +88,81 @@ std::expected<Message, Error> decode_at(std::span<const std::byte> bytes,
 
 }  // namespace
 
+#ifdef _WIN32
+std::expected<void*, Error> user_only_descriptor() {
+  HANDLE process = nullptr;
+  if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &process)) {
+    return failure(ErrorCode::io_error, "no process token");
+  }
+  DWORD size = 0;
+  (void)GetTokenInformation(process, TokenUser, nullptr, 0, &size);
+  std::vector<std::byte> buffer(size);
+  const bool got = size > 0 && GetTokenInformation(process, TokenUser,
+                                                   buffer.data(), size, &size);
+  CloseHandle(process);
+  if (!got) {
+    return failure(ErrorCode::io_error, "no user of the process");
+  }
+  LPWSTR sid = nullptr;
+  if (!ConvertSidToStringSidW(
+          reinterpret_cast<TOKEN_USER*>(buffer.data())->User.Sid, &sid)) {
+    return failure(ErrorCode::io_error, "no SID of the user");
+  }
+  const std::wstring sddl = L"D:P(A;;FA;;;" + std::wstring(sid) + L")";
+  LocalFree(sid);
+  PSECURITY_DESCRIPTOR descriptor = nullptr;
+  if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(
+          sddl.c_str(), SDDL_REVISION_1, &descriptor, nullptr)) {
+    return failure(ErrorCode::io_error, "no security descriptor");
+  }
+  return descriptor;
+}
+#endif
+
 std::FILE* open_private(const std::filesystem::path& path, bool create_new) {
 #ifdef _WIN32
   if (create_new) {
     std::error_code error;
     if (std::filesystem::exists(std::filesystem::symlink_status(path, error))) {
+      errno = EEXIST;
       return nullptr;
     }
   }
+  auto descriptor = user_only_descriptor();
+  if (!descriptor.has_value()) {
+    errno = EACCES;
+    return nullptr;
+  }
   std::FILE* file = nullptr;
   if (_wfopen_s(&file, path.c_str(), L"wb") != 0) {
+    LocalFree(*descriptor);
+    return nullptr;
+  }
+  // The access list is set by the file's name: the stream's handle may
+  // write the file, not its access list. No one reads the file in between:
+  // the stream shares it with nobody (_wfopen_s()), and it is empty still.
+  // An existing file loses the list it had, the entries it inherited from
+  // its directory included.
+  PACL list = nullptr;
+  BOOL present = FALSE;
+  BOOL defaulted = FALSE;
+  const bool is_private =
+      GetSecurityDescriptorDacl(*descriptor, &present, &list, &defaulted) &&
+      present &&
+      SetNamedSecurityInfoW(
+          const_cast<wchar_t*>(path.c_str()), SE_FILE_OBJECT,
+          DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION,
+          nullptr, nullptr, list, nullptr) == ERROR_SUCCESS;
+  LocalFree(*descriptor);
+  if (!is_private) {
+    // a file that cannot be made private is not written; a new one goes
+    // again
+    (void)std::fclose(file);
+    if (create_new) {
+      std::error_code ignored;
+      std::filesystem::remove(path, ignored);
+    }
+    errno = EACCES;
     return nullptr;
   }
   return file;
@@ -102,7 +176,9 @@ std::FILE* open_private(const std::filesystem::path& path, bool create_new) {
   if (fd < 0) {
     return nullptr;
   }
-  // an existing file keeps its mode: make it private as well
+  // an existing file keeps its mode: make it private as well. Only its
+  // owner can: a file of another user that the user may write stays as
+  // that user made it.
   (void)fchmod(fd, 0600);
   std::FILE* file = fdopen(fd, "wb");
   if (file == nullptr) {

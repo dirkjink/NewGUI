@@ -54,6 +54,11 @@
 #include <vector>
 
 #ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <aclapi.h>
 #include <process.h>
 #else
 #include <signal.h>  // NOLINT(modernize-deprecated-headers): SIGXFSZ
@@ -193,6 +198,56 @@ std::filesystem::path temporary_file(const char* name) {
          (std::string(name) + "-" + std::to_string(process) + ".ngrec");
 }
 
+#ifdef _WIN32
+// The access list of a file: whether it takes nothing from its directory,
+// how many entries it has, and whether its first entry allows the user of
+// this process.
+struct AccessList {
+  bool is_protected = false;
+  DWORD entries = 0;
+  bool for_the_user = false;
+};
+
+AccessList access_list_of(const std::filesystem::path& file) {
+  AccessList result;
+  PACL list = nullptr;
+  PSECURITY_DESCRIPTOR descriptor = nullptr;
+  const DWORD read = GetNamedSecurityInfoW(
+      file.c_str(), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION, nullptr, nullptr,
+      &list, nullptr, &descriptor);
+  SECURITY_DESCRIPTOR_CONTROL control = 0;
+  DWORD revision = 0;
+  result.is_protected =
+      read == ERROR_SUCCESS &&
+      GetSecurityDescriptorControl(descriptor, &control, &revision) &&
+      (control & SE_DACL_PROTECTED) != 0;
+  result.entries =
+      read == ERROR_SUCCESS && list != nullptr ? list->AceCount : 0;
+  void* entry = nullptr;
+  if (result.entries == 1 && GetAce(list, 0, &entry)) {
+    HANDLE process = nullptr;
+    if (OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &process)) {
+      DWORD size = 0;
+      (void)GetTokenInformation(process, TokenUser, nullptr, 0, &size);
+      std::vector<std::byte> user(size);
+      if (size > 0 &&
+          GetTokenInformation(process, TokenUser, user.data(), size, &size)) {
+        const auto* allowed = static_cast<ACCESS_ALLOWED_ACE*>(entry);
+        result.for_the_user =
+            allowed->Header.AceType == ACCESS_ALLOWED_ACE_TYPE &&
+            EqualSid(const_cast<DWORD*>(&allowed->SidStart),
+                     reinterpret_cast<TOKEN_USER*>(user.data())->User.Sid);
+      }
+      CloseHandle(process);
+    }
+  }
+  if (descriptor != nullptr) {
+    LocalFree(descriptor);
+  }
+  return result;
+}
+#endif
+
 #ifndef _WIN32
 // Files of the process may hold at most \a size bytes while it lives
 // (RLIMIT_FSIZE, with SIGXFSZ ignored: writing beyond fails with EFBIG).
@@ -239,7 +294,8 @@ TEST(RecordingTest, AFormFilledInIsReplayedHeadless) {
   // "be"; its first events are the window's frame and scale; nothing in
   // it is the password or the card number, their keys are masked; the
   // name's keys are in it; the events carry the clock's seconds; a popup
-  // event goes to popup 0; on POSIX only the user may read the file.
+  // event goes to popup 0; only the user may read the file (mode 0600, on
+  // Windows an access list with the user alone that inherits nothing).
   // Replayed, the new form has "Ada", a password and a card number of
   // bullets (as many characters as typed), the check box on and "Large";
   // the replay took the recorded time on the virtual clock.
@@ -268,7 +324,9 @@ TEST(RecordingTest, AFormFilledInIsReplayedHeadless) {
   const std::vector<std::byte> bytes = read_bytes(file);
   const auto loaded = remote::Recording::load(file);
   std::error_code ignored;
-#ifndef _WIN32
+#ifdef _WIN32
+  const AccessList access = access_list_of(file);
+#else
   const auto permissions = std::filesystem::status(file).permissions();
 #endif
   std::filesystem::remove(file, ignored);
@@ -311,7 +369,11 @@ TEST(RecordingTest, AFormFilledInIsReplayedHeadless) {
       [](const remote::RecordedEvent& event) { return event.popup == 0; });
   EXPECT_GE(popup_events, 1);
   EXPECT_EQ(loaded->events.back().time, Clock::Time(2s));
-#ifndef _WIN32
+#ifdef _WIN32
+  EXPECT_TRUE(access.is_protected);
+  EXPECT_EQ(access.entries, 1U);
+  EXPECT_TRUE(access.for_the_user);
+#else
   EXPECT_EQ(
       permissions & std::filesystem::perms::all,
       std::filesystem::perms::owner_read | std::filesystem::perms::owner_write);
@@ -1042,6 +1104,64 @@ TEST(RecordingTest, ASavedRecordingIsPrivate) {
       << std::oct << (over_status.st_mode & 0777);
   EXPECT_EQ(made_status.st_mode & 0777, 0600U)
       << std::oct << (made_status.st_mode & 0777);
+}
+#endif
+
+#ifdef _WIN32
+TEST(RecordingTest, ARecordingHasTheUsersAccessListOnly) {
+  // What is tested: On Windows, files made the usual way, which take the
+  // access list of their directory: start_recording() into one of them,
+  // Recording::save() over another, and save() into a new file.
+  // Success criteria: Each of the three files has an access list that
+  // takes nothing from its directory and has one entry, which allows the
+  // user of the process.
+  // Why it matters: A recording holds what the user typed and is theirs
+  // alone (rule T5) wherever it lies, as the token file of remote control
+  // is: the directory a caller chose may let others read.
+  //
+  // Given
+  const TestEnvironment environment;
+  Application app("application/x-vnd.ngui-recording-test");
+  Driver driver(app);
+  ASSERT_TRUE(driver.init_check().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  remote::Recording recording;
+  recording.start = {.signature = "application/x-vnd.test",
+                     .look = "haiku",
+                     .languages = {"en"},
+                     .windows = {{"Main"}}};
+  const std::filesystem::path recorded = temporary_file("ngui-list-recorded");
+  const std::filesystem::path old = temporary_file("ngui-list-old");
+  const std::filesystem::path fresh = temporary_file("ngui-list-new");
+  std::error_code ignored;
+  std::filesystem::remove(fresh, ignored);
+  for (const std::filesystem::path& file : {recorded, old}) {
+    std::ofstream stream(file, std::ios::binary);
+    stream << "an old file";
+  }
+
+  // When
+  const auto started = app.start_recording(recorded);
+  const auto stopped = app.stop_recording();
+  const auto over = recording.save(old);
+  const auto made = recording.save(fresh);
+  const AccessList recorded_list = access_list_of(recorded);
+  const AccessList over_list = access_list_of(old);
+  const AccessList made_list = access_list_of(fresh);
+  std::filesystem::remove(recorded, ignored);
+  std::filesystem::remove(old, ignored);
+  std::filesystem::remove(fresh, ignored);
+
+  // Then
+  ASSERT_TRUE(started.has_value()) << started.error().message;
+  EXPECT_TRUE(stopped.has_value());
+  EXPECT_TRUE(over.has_value());
+  EXPECT_TRUE(made.has_value());
+  for (const AccessList& list : {recorded_list, over_list, made_list}) {
+    EXPECT_TRUE(list.is_protected);
+    EXPECT_EQ(list.entries, 1U);
+    EXPECT_TRUE(list.for_the_user);
+  }
 }
 #endif
 
