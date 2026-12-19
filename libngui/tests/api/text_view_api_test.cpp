@@ -10,6 +10,7 @@
 #include "support/bytes.hpp"
 #include "support/fixed_text_system.hpp"
 #include <libngui/accessibility/accessibility.hpp>
+#include <libngui/app_defs.hpp>
 #include <libngui/clipboard.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
@@ -1467,6 +1468,121 @@ TEST(TextViewApiTest, ACutIsRedoneOnlyWithAClipboard) {
   EXPECT_DEATH(view.copy(nullptr), "copy\\(nullptr\\)");
   EXPECT_DEATH(view.paste(nullptr), "paste\\(nullptr\\)");
 #endif
+}
+
+// A text view whose delete_text() hook replaces the whole text once after
+// replace_on_next_deletion(): an application that answers a deletion with
+// set_text().
+class Replacing : public widgets::TextView {
+ public:
+  using TextView::TextView;
+
+  void replace_on_next_deletion() { armed_ = true; }
+
+ protected:
+  void delete_text(std::int32_t from_offset, std::int32_t to_offset) override {
+    TextView::delete_text(from_offset, to_offset);
+    if (armed_) {
+      armed_ = false;
+      set_text("fresh");
+    }
+  }
+
+ private:
+  bool armed_ = false;
+};
+
+TEST(TextViewApiTest, AHookMayReplaceTheTextWhileAStepIsUndone) {
+  // What is tested: A text view whose delete_text() hook calls set_text()
+  //   once: "abc" with "d" typed at its end, then undo(), which deletes the
+  //   "d" through the hook.
+  // Success criteria: The text is what the hook set ("fresh"), nothing of
+  //   the undone step is put into it, and there is nothing to undo
+  //   (unavailable, no redo).
+  // Why it matters: set_text() replaces the recorded step. The step that
+  //   was replaying was destroyed under its own feet and went on reading
+  //   its text and offsets from freed memory.
+  //
+  // Given
+  const FixedText fixed;
+  Replacing view({0, 0, 200, 100}, "view", {0, 0, 200, 100});
+  view.set_text("abc");
+  view.select(3, 3);
+  view.key_down("d");
+  const std::string typed(view.text());
+
+  // When
+  view.replace_on_next_deletion();
+  view.undo(nullptr);
+  bool is_redo = true;
+  const widgets::UndoState state = view.undo_state(&is_redo);
+
+  // Then
+  EXPECT_EQ(typed, "abcd");
+  EXPECT_EQ(view.text(), "fresh");
+  EXPECT_EQ(state, widgets::UndoState::unavailable);
+  EXPECT_FALSE(is_redo);
+}
+
+// An input method's message with the text it composes, or the one that
+// stops the composition for no text.
+Message composition(std::string_view text) {
+  Message message(msg_input_method_event);
+  if (text.empty()) {
+    (void)message.add_int32("be:opcode", input_method_stopped);
+  } else {
+    (void)message.add_int32("be:opcode", input_method_changed);
+    (void)message.add_string("be:string", text);
+    (void)message.add_bool("be:confirmed", false);
+    (void)message.add_int32("be:selection", 0);
+  }
+  return message;
+}
+
+TEST(TextViewApiTest, AHookMayReplaceTheTextWhileAnInputMethodComposes) {
+  // What is tested: Text views whose delete_text() hook calls set_text()
+  //   once, each with "ab" and an input method composing "xy" at the start.
+  //   In one the composition changes to "xyz", which deletes "xy" through
+  //   the hook; then "q" is composed and the composition stopped. In the
+  //   other a letter is typed, which takes the composition out through the
+  //   hook.
+  // Success criteria: The first view holds what the hook set ("fresh"); the
+  //   next composition goes in at the caret ("qfresh") and leaves when it
+  //   stops ("fresh"). The second view holds "fresh" with the typed letter
+  //   at the caret ("mfresh").
+  // Why it matters: set_text() ends the composition and frees its state;
+  //   the view went on writing into that state after the hook returned.
+  //
+  // Given
+  const FixedText fixed;
+  Replacing changed({0, 0, 200, 100}, "changed", {0, 0, 200, 100});
+  changed.set_text("ab");
+  Replacing typed({0, 0, 200, 100}, "typed", {0, 0, 200, 100});
+  typed.set_text("ab");
+  Message composing = composition("xy");
+  Message longer = composition("xyz");
+  Message next = composition("q");
+  Message stopped = composition("");
+
+  // When
+  changed.message_received(&composing);
+  const std::string composed(changed.text());
+  changed.replace_on_next_deletion();
+  changed.message_received(&longer);
+  const std::string replaced(changed.text());
+  changed.message_received(&next);
+  const std::string composed_again(changed.text());
+  changed.message_received(&stopped);
+  typed.message_received(&composing);
+  typed.replace_on_next_deletion();
+  typed.key_down("m");
+
+  // Then
+  EXPECT_EQ(composed, "xyab");
+  EXPECT_EQ(replaced, "fresh");
+  EXPECT_EQ(composed_again, "qfresh");
+  EXPECT_EQ(changed.text(), "fresh");
+  EXPECT_EQ(typed.text(), "mfresh");
 }
 
 }  // namespace

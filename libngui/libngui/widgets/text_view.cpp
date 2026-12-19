@@ -334,17 +334,30 @@ class TextView::UndoBuffer {
   // selected too (where select() does nothing), and beyond max_bytes(),
   // which limits what the user enters and not the text (set_text()). Haiku
   // replays through Select(), Insert() and Delete().
+  //
+  // Each of them runs hooks of the view (insert_text(), delete_text(),
+  // select()). Once a hook replaced this record, as set_text() does, the
+  // rest of the replay does nothing: its offsets belong to the text that is
+  // gone. TextView::undo() keeps the record until the replay is over.
+  [[nodiscard]] bool replaced() const {
+    return text_view_->undo_.get() != this;
+  }
+
   void select(std::int32_t start, std::int32_t end) const {
-    text_view_->restore_selection(start, end);
+    if (!replaced()) {
+      text_view_->restore_selection(start, end);
+    }
   }
 
   void erase(std::int32_t start, std::int32_t end) const {
-    text_view_->erase(start, end);
+    if (!replaced()) {
+      text_view_->erase(start, end);
+    }
   }
 
   void insert(std::int32_t offset, std::string_view text,
               const TextRunArray* runs = nullptr) const {
-    if (!text.empty()) {
+    if (!replaced() && !text.empty()) {
       text_view_->do_insert_text(text, offset, runs);
     }
   }
@@ -352,7 +365,9 @@ class TextView::UndoBuffer {
   void insert_styled(
       std::int32_t offset, std::string_view text,
       const std::vector<details::TextStyleRunEntry>& runs) const {
-    text_view_->insert_styled(offset, text, runs);
+    if (!replaced()) {
+      text_view_->insert_styled(offset, text, runs);
+    }
   }
 
   TextView* text_view_;
@@ -1211,7 +1226,7 @@ void TextView::set_text(std::string_view text, const TextRunArray* runs) {
   // NewGUI: the recorded step belongs to the text that is gone; undo()
   // would apply its offsets and its text to the new one (Haiku keeps it)
   if (undo_ != nullptr) {
-    undo_ = std::make_unique<UndoBuffer>(this, UndoState::unavailable);
+    undo_ = std::make_shared<UndoBuffer>(this, UndoState::unavailable);
   }
 
   caret_offset_ = sel_start_ = sel_end_ = 0;
@@ -1327,7 +1342,7 @@ void TextView::cut(Clipboard* clipboard) {
   }
 
   if (undo_) {
-    undo_ = std::make_unique<CutUndoBuffer>(this);
+    undo_ = std::make_shared<CutUndoBuffer>(this);
   }
 
   copy(clipboard);
@@ -1417,7 +1432,7 @@ bool TextView::message_dropped(Message* message, gfx::Point where) {
   }
 
   if (undo_) {
-    undo_ = std::make_unique<DropUndoBuffer>(this, text, run_array, drop_offset,
+    undo_ = std::make_shared<DropUndoBuffer>(this, text, run_array, drop_offset,
                                              internal_drop);
   }
 
@@ -1505,7 +1520,7 @@ void TextView::paste_text(const Message& clip, std::string_view pasted) {
   }
 
   if (undo_) {
-    undo_ = std::make_unique<PasteUndoBuffer>(this, text, run_array);
+    undo_ = std::make_shared<PasteUndoBuffer>(this, text, run_array);
   }
 
   if (sel_start_ != sel_end_) {
@@ -1518,7 +1533,7 @@ void TextView::paste_text(const Message& clip, std::string_view pasted) {
 
 void TextView::clear() {
   if (undo_) {
-    undo_ = std::make_unique<ClearUndoBuffer>(this);
+    undo_ = std::make_shared<ClearUndoBuffer>(this);
   }
 
   erase();
@@ -1561,7 +1576,11 @@ void TextView::undo(Clipboard* clipboard) {
     return;
   }
 
-  undo_->undo(clipboard);
+  // The record replays through the view's hooks (insert_text(),
+  // delete_text(), select()). One of them may replace the record, as
+  // set_text() does; this reference keeps it until its replay is over.
+  const std::shared_ptr<UndoBuffer> record = undo_;
+  record->undo(clipboard);
 }
 
 UndoState TextView::undo_state(bool* is_redo) const {
@@ -1570,7 +1589,7 @@ UndoState TextView::undo_state(bool* is_redo) const {
 
 void TextView::set_does_undo(bool undo) {
   if (undo && undo_ == nullptr) {
-    undo_ = std::make_unique<UndoBuffer>(this, UndoState::unavailable);
+    undo_ = std::make_shared<UndoBuffer>(this, UndoState::unavailable);
   } else if (!undo && undo_ != nullptr) {
     undo_.reset();
   }
@@ -1587,7 +1606,7 @@ void TextView::hide_typing(bool enabled) {
     erase(0, text_length());
     // NewGUI: nor can undo bring it back
     if (undo_ != nullptr) {
-      undo_ = std::make_unique<UndoBuffer>(this, UndoState::unavailable);
+      undo_ = std::make_shared<UndoBuffer>(this, UndoState::unavailable);
     }
   }
   hide_typing_ = enabled;
@@ -3599,7 +3618,7 @@ TextView::TypingUndoBuffer* TextView::typing_undo() {
 
   auto* undo_buffer = dynamic_cast<TypingUndoBuffer*>(undo_.get());
   if (undo_buffer == nullptr) {
-    auto typing = std::make_unique<TypingUndoBuffer>(this);
+    auto typing = std::make_shared<TypingUndoBuffer>(this);
     undo_buffer = typing.get();
     undo_ = std::move(typing);
   }
@@ -3630,6 +3649,14 @@ void TextView::handle_input_method_changed(Message* message) {
   if (inline_->active) {
     const std::int32_t old_offset = inline_->offset;
     delete_text(old_offset, old_offset + inline_->length);
+    // NewGUI: the hook may have ended the composition, as set_text() does:
+    // its state is gone, and its offsets belong to the text that is gone.
+    // The input method's next text begins a new one.
+    if (inline_ == nullptr) {
+      refresh(sel_end_);
+      show_caret();
+      return;
+    }
     if (confirmed) {
       inline_->active = false;
     }
@@ -3701,6 +3728,12 @@ void TextView::remove_inline_input() {
   hide_caret();
   const std::int32_t offset = inline_->offset;
   delete_text(offset, offset + inline_->length);
+  // the hook may have ended the composition (handle_input_method_changed())
+  if (inline_ == nullptr) {
+    refresh(sel_end_);
+    show_caret();
+    return;
+  }
   inline_->active = false;
   caret_offset_ = sel_start_ = sel_end_ = offset;
   refresh(caret_offset_);

@@ -718,7 +718,10 @@ class LIBNGUI_EXPORT TextView : public View {
 
  protected:
   /// Hook: puts \a text into the text at \a offset, styled by \a runs (or the
-  /// null style); the selection follows.
+  /// null style); the selection follows. An override may change the text
+  /// itself, also with set_text(); this holds for delete_text() and select()
+  /// too. What the view was doing with the old text (an undo, an input
+  /// method's composition) ends there.
   /// \param text The text to insert, UTF-8.
   /// \param offset The byte offset; clamped to the text.
   /// \param runs Its styles, offsets relative to its start; nullptr (or a view
@@ -952,7 +955,8 @@ class LIBNGUI_EXPORT TextView : public View {
   LayoutData layout_data_;
   std::int32_t last_click_offset_ = -1;
   std::unique_ptr<MessageRunner> caret_runner_;
-  std::unique_ptr<UndoBuffer> undo_;
+  // shared, so that undo() can keep the record while it replays
+  std::shared_ptr<UndoBuffer> undo_;
   std::optional<gfx::Color> text_color_;
   look::ColorRole text_ui_color_ = look::ColorRole::document_text;
   std::unique_ptr<details::TextStyleBuffer> styles_;
