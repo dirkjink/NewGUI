@@ -549,6 +549,62 @@ TEST(SplitViewTest, AFrameHookThatAddsAPaneLaysOutAnew) {
   EXPECT_EQ(b_after_move, b->frame());
 }
 
+// A pane that takes \a victim out of its split view and destroys it when its
+// own size next changes.
+class ClosesOnResize : public View {
+ public:
+  ClosesOnResize() : View("closer", ViewFlag::frame_events) {
+    set_explicit_min_size({10, 10});
+    set_explicit_max_size({layout::size_unlimited, layout::size_unlimited});
+  }
+
+  void frame_resized(float /*width*/, float /*height*/) override {
+    if (victim != nullptr) {
+      (void)std::exchange(victim, nullptr)->remove_self();
+    }
+  }
+
+  View* victim = nullptr;
+};
+
+TEST(SplitViewTest, APaneRemovedByAFrameHookEndsTheDrag) {
+  // What is tested: A horizontal split view of 300 × 50 with two panes; its
+  // splitter is dragged by 40 pixels, and the first pane removes and
+  // destroys the second one when the drag resizes it. Then a further
+  // move, the release and a layout.
+  // Success criteria: The split view has one pane left; the further move
+  // changes nothing; laid out, that pane fills the split view.
+  // Why it matters: Frame hooks may remove a pane while a splitter moves
+  // (a pane that closes below a width). The drag went on with the
+  // splitter and the pane it had looked up before, which were gone (a
+  // null item, a destroyed pane).
+  //
+  // Given
+  layout::SplitView split(layout::Orientation::horizontal, 0.0F);
+  split.resize_to(300, 50);
+  auto* closer = dynamic_cast<ClosesOnResize*>(
+      split.add_view(std::make_unique<ClosesOnResize>(), 1.0F)->view());
+  View* b = split.add_view(pane("b", 10), 1.0F)->view();
+  split.layout(true);
+  const float splitter = b->frame().x0 - 3;
+  closer->victim = b;
+
+  // When
+  split.mouse_down({splitter, 25});
+  split.mouse_moved({splitter + 40, 25}, MouseTransit::inside, nullptr);
+  const std::int32_t count = split.count_items();
+  const gfx::Rect after_removal = closer->frame();
+  split.mouse_moved({splitter + 80, 25}, MouseTransit::inside, nullptr);
+  const gfx::Rect after_move = closer->frame();
+  split.mouse_up({splitter + 80, 25});
+  split.layout(true);
+
+  // Then
+  EXPECT_EQ(count, 1);
+  EXPECT_EQ(after_move, after_removal);
+  EXPECT_EQ(closer->frame(), (gfx::Rect{0, 0, 300, 50}));
+}
+
 // A pane that, when its size first changes, takes the item \a victim out of
 // its split view, destroys it and adds a pane in its place.
 class ReplacesOnResize : public View {

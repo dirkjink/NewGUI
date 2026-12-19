@@ -109,9 +109,13 @@ class SplitLayout : public AbstractLayout {
   std::int32_t splitter_value(std::int32_t index) const;
 
   void layout_item(LayoutItem* item, gfx::Rect frame, bool visible);
-  void layout_item(LayoutItem* item, ItemLayoutInfo* info);
+  [[nodiscard]] bool layout_item(LayoutItem* item, ItemLayoutInfo* info);
 
   bool set_splitter_value(std::int32_t index, std::int32_t value);
+  [[nodiscard]] bool place_dragged_items(LayoutItem* previous_item,
+                                         LayoutItem* splitter_item,
+                                         LayoutItem* next_item,
+                                         bool height_for_width);
 
   ItemLayoutInfo* item_layout_info(const LayoutItem* item) const;
 

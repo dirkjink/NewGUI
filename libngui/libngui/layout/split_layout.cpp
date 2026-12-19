@@ -20,7 +20,7 @@
  *   unlimited maxima overflowed int32 in Haiku (undefined behavior).
  * - do_layout() lays out anew when a frame hook of an item added or
  *   removed items; the drag of a splitter ends when an item is added or
- *   removed.
+ *   removed, also by a frame hook of an item that the drag moves.
  */
 
 #include <libngui/layout/private/split_layout.hpp>
@@ -686,26 +686,38 @@ void SplitLayout::layout_item(LayoutItem* item, gfx::Rect frame, bool visible) {
   }
 }
 
-void SplitLayout::layout_item(LayoutItem* item, ItemLayoutInfo* info) {
+// NewGUI: false if a hook of the item's view added or removed items of the
+// layout meanwhile: showing, hiding and placing a view run its hooks.
+// \a item and \a info may be gone then and are not used any more.
+bool SplitLayout::layout_item(LayoutItem* item, ItemLayoutInfo* info) {
+  const std::uint32_t item_changes = item_changes_;
+
   // update the visibility of the item
   const bool is_visible = item->is_visible();
   const bool visibility_changed = (info->is_visible != is_visible);
   if (visibility_changed) {
     item->set_visible(info->is_visible);
+    if (item_changes_ != item_changes) {
+      return false;
+    }
   }
 
   // nothing more to do, if the item is not visible
   if (!info->is_visible) {
-    return;
+    return true;
   }
 
   item->align_in_frame(info->layout_frame);
+  if (item_changes_ != item_changes) {
+    return false;
+  }
 
   // if the item became visible, we need to update its internal layout
   if (visibility_changed && (orientation_ != layout::Orientation::horizontal ||
                              !has_height_for_width())) {
     item->relayout(true);
   }
+  return item_changes_ == item_changes;
 }
 
 namespace {
@@ -848,9 +860,10 @@ bool SplitLayout::set_splitter_value(std::int32_t index, std::int32_t value) {
   // if both items are collapsed, nothing can be dragged
   LayoutItem* previous_item = item_at(index);
   LayoutItem* next_item = item_at(index + 1);
+  SplitterItem* splitter_item = splitter_item_at(index);
   ItemLayoutInfo* previous_info = item_layout_info(previous_item);
   ItemLayoutInfo* next_info = item_layout_info(next_item);
-  ItemLayoutInfo* splitter_info = item_layout_info(splitter_item_at(index));
+  ItemLayoutInfo* splitter_info = item_layout_info(splitter_item);
   const bool previous_visible = previous_info->is_visible;
   const bool next_visible = next_info->is_visible;
   if (!previous_visible && !next_visible) {
@@ -983,6 +996,30 @@ bool SplitLayout::set_splitter_value(std::int32_t index, std::int32_t value) {
     update_splitter_weights();
   }
 
+  // do the layout
+  // NewGUI: a hook of an item's view may add or remove items meanwhile (a
+  // pane that closes below a width). That ends the drag, and the items and
+  // infos fetched above may be gone, so nothing more is done with them.
+  // true either way: the split view looks different.
+  if (place_dragged_items(previous_item, splitter_item, next_item,
+                          height_for_width)) {
+    dragging_current_value_ = new_value;
+  }
+
+  return true;
+}
+
+// NewGUI: the end of set_splitter_value(): gives the two items next to the
+// dragged splitter and the splitter the frames of their infos. Invalidating
+// and placing an item run hooks of its view; false as soon as one of them
+// added or removed items of the layout, after which none of the three is
+// used any more.
+bool SplitLayout::place_dragged_items(LayoutItem* previous_item,
+                                      LayoutItem* splitter_item,
+                                      LayoutItem* next_item,
+                                      bool height_for_width) {
+  const std::uint32_t item_changes = item_changes_;
+
   // If we have height for width items, we need to invalidate the previous
   // and the next item. Actually we would only need to invalidate height for
   // width items, but since non height for width items might be aligned with
@@ -992,17 +1029,20 @@ bool SplitLayout::set_splitter_value(std::int32_t index, std::int32_t value) {
   // an immediate relayout.
   if (height_for_width) {
     previous_item->invalidate_layout();
+    if (item_changes_ != item_changes) {
+      return false;
+    }
     next_item->invalidate_layout();
+    if (item_changes_ != item_changes) {
+      return false;
+    }
   }
 
-  // do the layout
-  layout_item(previous_item, previous_info);
-  layout_item(splitter_item_at(index), splitter_info);
-  layout_item(next_item, next_info);
-
-  dragging_current_value_ = new_value;
-
-  return true;
+  // Each info is looked up when its turn comes: the item before it left
+  // the items as they were.
+  return layout_item(previous_item, item_layout_info(previous_item)) &&
+         layout_item(splitter_item, item_layout_info(splitter_item)) &&
+         layout_item(next_item, item_layout_info(next_item));
 }
 
 SplitLayout::ItemLayoutInfo* SplitLayout::item_layout_info(
