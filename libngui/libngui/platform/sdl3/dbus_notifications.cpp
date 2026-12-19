@@ -11,6 +11,7 @@
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/sdl3/private/dbus.hpp>
+#include <libngui/private/utf8_text.hpp>
 
 #include <algorithm>
 #include <atomic>
@@ -95,8 +96,12 @@ struct DbusNotifications::Impl {
     }
   }
 
+  // Appends \a text as well-formed UTF-8: libdbus checks a string it is
+  // given and ends the process over one that is not, and the texts are the
+  // application's (a file name in a title).
   void append_string(DBusMessageIter* iter, const std::string& text) const {
-    const char* value = text.c_str();
+    const std::string valid = ngui::details::well_formed_utf8(text);
+    const char* value = valid.c_str();
     (void)dbus.append_basic(iter, DBUS_TYPE_STRING,
                             static_cast<const void*>(&value));
   }
@@ -168,8 +173,11 @@ struct DbusNotifications::Impl {
     }
     const auto pixels = static_cast<std::size_t>(spec.icon_width) *
                         static_cast<std::size_t>(spec.icon_height);
+    // an icon longer than the longest array of a D-Bus message is left out:
+    // libdbus ends the process over such an array
     if (spec.icon_width > 0 && spec.icon_height > 0 &&
-        spec.icon.size() == pixels * 4) {
+        spec.icon.size() == pixels * 4 &&
+        std::cmp_less_equal(spec.icon.size(), DBUS_MAXIMUM_ARRAY_LENGTH)) {
       // width, height, rowstride, has_alpha, bits_per_sample, channels,
       // data: RGBA, not premultiplied
       append_hint(

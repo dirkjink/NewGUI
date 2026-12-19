@@ -16,6 +16,7 @@
 #include <libngui/message.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/private/application_private.hpp>
+#include <libngui/private/utf8_text.hpp>
 
 #include <algorithm>
 #include <cassert>
@@ -80,6 +81,11 @@ std::string_view icon_name_of(NotificationType type) {
 // The side of the icon send() draws when the notification has none: the
 // systems scale it down, so it stays sharp on screens of a higher density.
 constexpr float default_icon_size = 64;
+
+// The most pixels of an icon: 4096 × 4096. As RGBA bytes that is the
+// longest array a D-Bus message holds (64 MiB), which is how the icon
+// reaches the desktop on Linux.
+constexpr std::int64_t max_icon_pixels = std::int64_t{4096} * 4096;
 
 // \a icon into \a spec as RGBA bytes, not premultiplied.
 void put_icon(platform::extension::NotificationSpec& spec,
@@ -197,6 +203,12 @@ std::expected<void, Error> Notification::set_icon(const gfx::Bitmap* icon) {
   if (!icon->is_valid()) {
     return failure(ErrorCode::invalid_argument, "invalid icon");
   }
+  const std::int64_t pixels =
+      std::int64_t{icon->pixel_width()} * std::int64_t{icon->pixel_height()};
+  if (pixels > max_icon_pixels) {
+    return failure(ErrorCode::invalid_argument,
+                   "an icon of more than 4096 x 4096 pixels");
+  }
   icon_ = std::make_unique<gfx::Bitmap>(*icon);
   return {};
 }
@@ -210,11 +222,13 @@ std::expected<void, Error> Notification::send(
   }
   platform::extension::NotificationSpec spec;
   spec.kind = kind_of(type_);
-  spec.application = source_name_;
-  spec.group = group_;
-  spec.title = title_;
-  spec.content = content_;
-  spec.id = id_;
+  // The systems take UTF-8 only (libdbus ends the process over other
+  // bytes): what is none goes on as U+FFFD.
+  spec.application = details::well_formed_utf8(source_name_);
+  spec.group = details::well_formed_utf8(group_);
+  spec.title = details::well_formed_utf8(title_);
+  spec.content = details::well_formed_utf8(content_);
+  spec.id = details::well_formed_utf8(id_);
   spec.progress = progress_;
   assert((!timeout.has_value() || *timeout >= Clock::Time::zero()) &&
          "Notification::send(): a negative timeout");

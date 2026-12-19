@@ -47,7 +47,8 @@ enum class NotificationType : std::uint8_t {
 /// notification shows Haiku's notification icon of its type (Notify_Notice for
 /// information and progress, Notify_Achtung for important ones, Notify_Danger
 /// for errors; 64 × 64, with a vector icon renderer) where Haiku shows the
-/// application's icon. Strings are UTF-8.
+/// application's icon. Strings are UTF-8; send() replaces bytes that are no
+/// UTF-8 with U+FFFD (the replacement character).
 class LIBNGUI_EXPORT Notification {
  public:
   /// An empty notification of \a type, from the running application.
@@ -129,10 +130,11 @@ class LIBNGUI_EXPORT Notification {
   /// \return The icon, owned by this notification; nullptr for none.
   [[nodiscard]] const gfx::Bitmap* icon() const;
   /// Takes a copy of \a icon; nullptr for none. invalid_argument for an invalid
-  /// bitmap.
+  /// bitmap and for one of more than 4096 × 4096 pixels (16,777,216), the most
+  /// the desktop's notification service can be sent.
   /// \param icon The icon to copy; not taken over; nullptr removes the icon.
   /// \return Nothing on success; ErrorCode::invalid_argument for an invalid
-  /// bitmap, which leaves the icon unchanged.
+  /// bitmap or one with too many pixels, which leaves the icon unchanged.
   [[nodiscard]] std::expected<void, Error> set_icon(const gfx::Bitmap* icon);
 
   /// Hands it to the system's notifications, to show for \a timeout

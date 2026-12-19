@@ -11,6 +11,7 @@
 #include <libngui/application.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/message.hpp>
 #include <libngui/notification.hpp>
 #include <libngui/platform/extension/platform.hpp>
@@ -25,6 +26,7 @@
 #include <cmath>
 #include <cstdint>
 #include <memory>
+#include <string>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -227,6 +229,97 @@ TEST(NotificationTest, SendHandsItToThePlatform) {
   EXPECT_EQ(shown[1].timeout, -1ms);
   EXPECT_FALSE(shown[1].on_click.has_value());
   EXPECT_TRUE(shown[1].icon.empty());
+}
+
+TEST(NotificationTest, SendHandsTextOnAsWellFormedUtf8) {
+  // What is tested: A notification on the headless platform whose title is
+  // "März" in Latin-1 (the byte E4), whose content holds a stray
+  // continuation byte, an overlong "/" (C0 AF), a surrogate (ED A0 80) and
+  // a sequence cut off at the end (E2 82), whose group is the byte FF and
+  // whose message id is "id" and the byte 80; a second one with the
+  // well-formed "Grüße € 😀".
+  // Success criteria: The platform gets each byte that is no UTF-8 as
+  // U+FFFD (EF BF BD) and everything else unchanged; the getters still
+  // give what was set.
+  // Why it matters: Titles come from file names and other programs' data.
+  // The desktop's notification service is reached over D-Bus, whose
+  // library ends the process when it is handed a string that is no UTF-8,
+  // after send() has already returned success.
+  //
+  // Given
+  const TestEnvironment environment;
+  MailApp app;
+  auto owned = std::make_unique<HeadlessPlatform>();
+  HeadlessPlatform* platform = owned.get();
+  ASSERT_TRUE(app.use_platform(std::move(owned)).has_value());
+  const Driver driver(app);
+  const std::string replacement = "\xef\xbf\xbd";
+  Notification broken(NotificationType::information);
+  broken.set_title("M\xe4rz");
+  broken.set_content("a\x80 b\xc0\xaf c\xed\xa0\x80 d\xe2\x82");
+  broken.set_group("\xff");
+  broken.set_message_id("id\x80");
+  Notification fine(NotificationType::information);
+  const std::string greeting =
+      "Gr\xc3\xbc\xc3\x9f"
+      "e \xe2\x82\xac \xf0\x9f\x98\x80";
+  fine.set_title(greeting);
+
+  // When
+  const auto sent = broken.send();
+  const auto sent_fine = fine.send();
+  const std::vector<extension::NotificationSpec> shown =
+      platform->notifications();
+
+  // Then
+  ASSERT_TRUE(sent.has_value()) << sent.error().message;
+  ASSERT_TRUE(sent_fine.has_value());
+  ASSERT_EQ(shown.size(), 2U);
+  EXPECT_EQ(shown[0].title, "M" + replacement + "rz");
+  EXPECT_EQ(shown[0].content, "a" + replacement + " b" + replacement +
+                                  replacement + " c" + replacement +
+                                  replacement + replacement + " d" +
+                                  replacement + replacement);
+  EXPECT_EQ(shown[0].group, replacement);
+  EXPECT_EQ(shown[0].id, "id" + replacement);
+  EXPECT_EQ(broken.title(), "M\xe4rz");
+  EXPECT_EQ(shown[1].title, greeting);
+}
+
+TEST(NotificationTest, AnIconWithTooManyPixelsIsRefused) {
+  // What is tested: set_icon() of a notification that has a 2 × 1 icon,
+  // with a bitmap of 4097 × 4096 pixels, then with one of 4096 × 4096.
+  // Success criteria: The first is invalid_argument and the 2 × 1 icon
+  // stays; the second is taken.
+  // Why it matters: The icon reaches the desktop as the bytes of a D-Bus
+  // message, whose arrays hold 64 MiB at most (4096 × 4096 pixels of four
+  // bytes); the D-Bus library ends the process over a longer one, after
+  // send() has already returned success.
+  //
+  // Given
+  const gfx::Bitmap small(gfx::Rect{0, 0, 2, 1}, gfx::ColorSpace::rgba32);
+  const gfx::Bitmap too_large(gfx::Rect{0, 0, 4097, 4096},
+                              gfx::ColorSpace::rgba32);
+  const gfx::Bitmap largest(gfx::Rect{0, 0, 4096, 4096},
+                            gfx::ColorSpace::rgba32);
+  ASSERT_TRUE(too_large.is_valid());
+  ASSERT_TRUE(largest.is_valid());
+  Notification notification(NotificationType::information);
+  ASSERT_TRUE(notification.set_icon(&small).has_value());
+
+  // When
+  const auto refused = notification.set_icon(&too_large);
+  const gfx::Bitmap* kept = notification.icon();
+  const std::int32_t kept_width = kept != nullptr ? kept->pixel_width() : 0;
+  const auto taken = notification.set_icon(&largest);
+
+  // Then
+  ASSERT_FALSE(refused.has_value());
+  EXPECT_EQ(refused.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(kept_width, 2);
+  ASSERT_TRUE(taken.has_value()) << taken.error().message;
+  ASSERT_NE(notification.icon(), nullptr);
+  EXPECT_EQ(notification.icon()->pixel_width(), 4096);
 }
 
 TEST(NotificationTest, AClickReachesTheApplication) {
