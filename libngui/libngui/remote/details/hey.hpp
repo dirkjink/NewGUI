@@ -28,6 +28,7 @@
 #include <libngui/export.hpp>
 #include <libngui/message.hpp>
 
+#include <cstdint>
 #include <expected>
 #include <span>
 #include <string>

@@ -15,6 +15,7 @@
 #include <libngui/gfx/pdf_document.hpp>
 #include <libngui/print/print_job.hpp>
 
+#include <cstdint>
 #include <expected>
 #include <memory>
 #include <span>

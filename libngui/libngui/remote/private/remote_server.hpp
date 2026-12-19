@@ -15,8 +15,10 @@
 #include <libngui/remote/private/local_socket.hpp>
 
 #include <atomic>
+#include <cstdint>
 #include <expected>
 #include <filesystem>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <thread>

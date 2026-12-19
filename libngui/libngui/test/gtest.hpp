@@ -31,6 +31,7 @@
 
 #include <gtest/gtest.h>
 
+#include <expected>
 #include <string>
 #include <string_view>
 
