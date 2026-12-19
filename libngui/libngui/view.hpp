@@ -302,12 +302,15 @@ class LIBNGUI_EXPORT View : public Handler {
   /// it. nullptr if \a child is nullptr or \a before is not a child. A child
   /// that is refused is destroyed, not handed back (ADR-138, \ref ownership):
   /// a pointer the caller kept to it is dangling then, so test the result
-  /// before using such a pointer.
+  /// before using such a pointer. In a window the attach hooks of \a child
+  /// run before this returns; nullptr also if one of them took the child out
+  /// again, which then belongs to whoever took it.
   /// \param child The view to add, taken over; destroyed when \a before is
   /// not a child.
   /// \param before The child to insert it before; nullptr appends it.
   /// \return The added view, owned by this view until remove_child() gives it
-  /// back or this view is destroyed; nullptr when the call was refused.
+  /// back or this view is destroyed; nullptr when the call was refused or an
+  /// attach hook took the child out again.
   View* add_child(std::unique_ptr<View> child, View* before = nullptr);
   /// Adds \a child to its layout (Layout::add_item()); nullptr if it has none
   /// or the layout refuses the item. An item that is refused is destroyed, not

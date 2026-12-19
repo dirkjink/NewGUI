@@ -16,12 +16,12 @@
 
 namespace ngui::details {
 
-// Tells whether a view was destroyed, or left its window, since the watch
-// was made, without touching the view. For code that goes on after it
-// called a hook of the view: the hook may take the view out of its parent
-// and destroy it. A watch lives on the stack of the thread that calls the
-// hook, the thread the view belongs to; watches end in the reverse order of
-// their making.
+// Tells whether a view was destroyed, left its window or was taken out of
+// its parent since the watch was made, without touching the view. For code
+// that goes on after it called a hook of the view: the hook may take the
+// view out of its parent and destroy it. A watch lives on the stack of the
+// thread that calls the hook, the thread the view belongs to; watches end in
+// the reverse order of their making.
 class ViewWatch {
  public:
   explicit ViewWatch(const View* view);
@@ -36,6 +36,11 @@ class ViewWatch {
   // Whether the view left its window since, also if it came back, or was
   // destroyed.
   [[nodiscard]] bool left_window() const { return state_ != State::there; }
+  // Whether the view was taken out of its parent since, also if it was
+  // added again, or was destroyed.
+  [[nodiscard]] bool left_parent() const {
+    return left_parent_ || state_ == State::destroyed;
+  }
 
   // Called by ~View(): the watches of this thread for \a view see it
   // destroyed.
@@ -43,6 +48,9 @@ class ViewWatch {
   // Called by View when it has left its window: the watches of this thread
   // for \a view see that.
   static void view_left_window(const View* view);
+  // Called by View when it was taken out of its parent: the watches of this
+  // thread for \a view see that.
+  static void view_left_parent(const View* view);
 
  private:
   enum class State : std::uint8_t { there, left_window, destroyed };
@@ -50,6 +58,7 @@ class ViewWatch {
   const View* view_;
   ViewWatch* previous_;
   State state_ = State::there;
+  bool left_parent_ = false;
 };
 
 // Tells whether a hook took the message that a looper dispatches

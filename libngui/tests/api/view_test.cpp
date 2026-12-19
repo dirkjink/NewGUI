@@ -332,6 +332,47 @@ TEST(ViewTest, AnAttachHookMayEndItsView) {
   EXPECT_EQ(window.count_handlers(), handlers + 3);
 }
 
+TEST(ViewTest, AViewAddedToAnAttachedParentMayEndInItsAttachHook) {
+  // What is tested: Three views added one by one to a parent that is in a
+  // window: one whose attached_to_window() removes it from the parent and
+  // destroys it, one whose hook removes it and keeps it, and a plain one.
+  // Success criteria: No destroyed view is touched (the address sanitizer
+  // tells). add_child() returns nullptr for the two that left and the view
+  // for the third, which is the parent's only child; the kept view has no
+  // parent and no window, and neither hears all_attached().
+  // Why it matters: add_child() of an attached view runs the attach hooks
+  // of the new child at once. The attach itself ends when the hook takes
+  // the view out, but add_child() went on to read the frame of the child
+  // through the pointer it had (a heap use after free) and returned that
+  // pointer as the added view.
+  //
+  // Given
+  Window window({0, 0, 200, 100}, "attach", WindowLook::titled);
+  View* parent = window.add_child(
+      std::make_unique<View>(gfx::Rect{0, 0, 100, 100}, "parent"));
+  const std::int32_t handlers = window.count_handlers();
+  int all_attached_calls = 0;
+  std::unique_ptr<View> kept;
+
+  // When
+  View* const ended = parent->add_child(std::make_unique<RemovesWhenAttached>(
+      "ends", "ends", nullptr, &all_attached_calls));
+  View* const taken = parent->add_child(std::make_unique<RemovesWhenAttached>(
+      "leaves", "leaves", &kept, &all_attached_calls));
+  View* const stays = parent->add_child(std::make_unique<AttachCounter>("C"));
+
+  // Then
+  EXPECT_EQ(ended, nullptr);
+  EXPECT_EQ(taken, nullptr);
+  ASSERT_NE(kept, nullptr);
+  EXPECT_EQ(kept->parent(), nullptr);
+  EXPECT_EQ(kept->window(), nullptr);
+  EXPECT_EQ(all_attached_calls, 0);
+  ASSERT_EQ(parent->count_children(), 1);
+  EXPECT_EQ(parent->child_at(0), stays);
+  EXPECT_EQ(window.count_handlers(), handlers + 1);
+}
+
 TEST(ViewTest, AnAttachHookMayRemoveAnEarlierSibling) {
   // What is tested: A parent with the children S, C and T is added to a
   // window; C's attached_to_window() removes and destroys S, which is

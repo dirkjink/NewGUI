@@ -128,6 +128,15 @@ void details::ViewWatch::view_left_window(const View* view) {
   }
 }
 
+void details::ViewWatch::view_left_parent(const View* view) {
+  for (ViewWatch* watch = innermost_view_watch(); watch != nullptr;
+       watch = watch->previous_) {
+    if (watch->view_ == view) {
+      watch->left_parent_ = true;
+    }
+  }
+}
+
 View::View(gfx::Rect frame, std::string_view name, ResizingMode resizing_mode,
            ViewFlags flags)
     : Handler(name),
@@ -198,7 +207,16 @@ View* View::attach_child(std::unique_ptr<View> child, View* before) {
   added->parent_ = this;
   children_.insert(position, std::move(child));
   if (window_ != nullptr) {
+    // NewGUI: the attach hooks of the new child and of its children may take
+    // it out of this view again and destroy it, or this view with it. A
+    // view that is gone is not touched, and a child that left is not added:
+    // whoever took it has it, also if they added it here once more.
+    const details::ViewWatch watch(this);
+    const details::ViewWatch added_watch(added);
     added->attach(window_);
+    if (watch.destroyed() || added_watch.left_parent()) {
+      return nullptr;
+    }
     damage(convert_to_parent(added->frame()));
   }
   invalidate_layout();
@@ -228,6 +246,7 @@ std::unique_ptr<View> View::remove_child(View* child) {
   std::unique_ptr<View> removed = std::move(*found);
   children_.erase(found);
   removed->parent_ = nullptr;
+  details::ViewWatch::view_left_parent(removed.get());
   // Without a parent, the removal of its last item does not take the view
   // out once more (Layout::remove_item()).
   removed->remove_layout_items_from_layout();
