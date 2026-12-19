@@ -157,10 +157,27 @@ void MenuTracker::start(std::int32_t menu_index, bool sticky,
     return;
   }
 
+  // NewGUI: the window's hook may build its menus anew: remove or destroy the
+  // bar, and with it this tracker, or open menus itself. Nothing of the bar
+  // is tracked then; where the hook opened none of its menus, the window
+  // still gets its menus_ended(), last, since that may destroy the bar too.
+  const std::weak_ptr<bool> alive = alive_;
+  window->menus_beginning();
+  if (alive.expired()) {
+    window->menus_ended();
+    return;
+  }
+  if (tracking_) {
+    return;
+  }
+  if (bar_->window() != window || window->menu_tracking_ != nullptr) {
+    window->menus_ended();
+    return;
+  }
+
   auto_invoke_ = true;
   done_ = nullptr;
   click_end_.reset();
-  window->menus_beginning();
   begin(window, sticky, special_rect, screen, buttons);
 
   if (menu_index != -1) {
