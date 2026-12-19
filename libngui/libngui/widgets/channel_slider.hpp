@@ -152,7 +152,8 @@ class LIBNGUI_EXPORT ChannelSlider : public ChannelControl {
   /// \param orientation Horizontal or vertical; the same as now changes
   /// nothing.
   void set_orientation(layout::Orientation orientation);
-  /// 32.
+  /// 32. A subclass may return another number: the sliders work with as
+  /// many channels as set_channel_count() then takes.
   /// \return Always 32.
   [[nodiscard]] std::int32_t max_channel_count() const override;
   /// false.

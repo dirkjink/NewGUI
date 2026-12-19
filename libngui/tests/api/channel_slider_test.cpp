@@ -429,6 +429,63 @@ TEST(ChannelSliderTest, ADragEndsWhenTheSlidersAreDisabledMeanwhile) {
   EXPECT_EQ(messages[0].find_int32("be:channel_value", 1).value_or(-1), 50);
 }
 
+// Sliders whose subclass allows 40 channels.
+class FortyChannels : public widgets::ChannelSlider {
+ public:
+  using ChannelSlider::ChannelSlider;
+
+  [[nodiscard]] std::int32_t max_channel_count() const override { return 40; }
+};
+
+TEST(ChannelSliderTest, ASubclassMayHaveMoreThanThirtyTwoChannels) {
+  // What is tested: Sliders of a subclass whose max_channel_count() is
+  // 40, with 40 channels and a message for an inbox: channel 35 stepped
+  // up by assistive technology; channel 36 made the current one and
+  // stepped up with the Right key.
+  // Success criteria: Both steps set their channel to 1 and send the
+  // message with 40 values, of which only the stepped channel is marked
+  // as changed.
+  // Why it matters: The flags of the changed channels were an array of
+  // 32: with more channels the step of channel 35 threw
+  // std::out_of_range, and every message read flags past the end of the
+  // array.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  const Inbox inbox;
+  FortyChannels slider({0, 0, 600, 70}, "many", "Many",
+                       std::make_unique<Message>(msg_changed), 3);
+  slider.set_target(inbox.messenger());
+  ASSERT_TRUE(slider.set_channel_count(40).has_value());
+  const auto changed = [](const Message& message) {
+    std::vector<std::int32_t> channels;
+    for (std::int32_t i = 0; i < 40; i++) {
+      if (message.find_bool("be:channel_changed", i).value_or(false)) {
+        channels.push_back(i);
+      }
+    }
+    return channels;
+  };
+
+  // When
+  const auto stepped = slider.perform_accessible_item_action(
+      35, accessibility::AccessibleAction::increment, Message());
+  ASSERT_TRUE(slider.set_current_channel(36).has_value());
+  slider.key_down(std::string(1, keys::right_arrow));
+  const std::vector<Message> messages = inbox.messages();
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_TRUE(stepped.has_value());
+  EXPECT_EQ(slider.value_for(35), 1);
+  EXPECT_EQ(slider.value_for(36), 1);
+  ASSERT_EQ(messages.size(), 2U);
+  EXPECT_EQ(changed(messages[0]), (std::vector<std::int32_t>{35}));
+  EXPECT_EQ(changed(messages[1]), (std::vector<std::int32_t>{36}));
+  EXPECT_TRUE(messages[1].find_int32("be:channel_value", 39).has_value());
+}
+
 TEST(ChannelSliderTest, TheWidestLimitsDoNotOverflow) {
   // What is tested: The horizontal sliders of three channels outside a
   // window with the limits of int32 (-2^31 to 2^31 - 1), all at 0: the
