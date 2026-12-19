@@ -52,6 +52,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <utility>
 
@@ -146,9 +147,12 @@ gfx::Rect GroupBox::inner_frame() {
 }
 
 void GroupBox::set_label(std::string_view string) {
+  // copied first: the view may point into the label or into the label
+  // view, which go now
+  std::string label(string);
   (void)clear_label();
 
-  label_ = string;
+  label_ = std::move(label);
 
   invalidate_layout();
   invalidate();

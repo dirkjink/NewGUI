@@ -86,7 +86,9 @@ class LIBNGUI_EXPORT GroupBox : public View {
 
   /// A label string (bold); empty for none. Removes a label view and destroys
   /// it; set_label(nullptr) gives it back first.
-  /// \param string The label, UTF-8; empty for none.
+  /// \param string The label, UTF-8; empty for none. It is copied before the
+  /// old label goes, so it may be a part of label() or belong to the label
+  /// view.
   void set_label(std::string_view string);
   /// A label view in the top border, at its preferred size; nullptr for none.
   /// Removes a label string.

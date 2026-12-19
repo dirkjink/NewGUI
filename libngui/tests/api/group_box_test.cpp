@@ -26,6 +26,7 @@
 #include <libngui/view.hpp>
 #include <libngui/widgets/check_box.hpp>
 #include <libngui/widgets/group_box.hpp>
+#include <libngui/widgets/label.hpp>
 #include <libngui/window.hpp>
 
 #include <gtest/gtest.h>
@@ -296,6 +297,43 @@ TEST(GroupBoxTest, ResizingToThePreferredSizeOnlyGrows) {
   EXPECT_EQ(small->bounds().height(), height);
   EXPECT_EQ(large->bounds(), (gfx::Rect{0, 0, 300, 200}));
   EXPECT_EQ(inner->view_color(), red);
+}
+
+TEST(GroupBoxTest, ALabelMayBeSetFromItselfOrFromTheLabelViewsText) {
+  // What is tested: A box labeled "Options": set_label() with its own
+  //   label() and then with the part "tion" of it. A second box whose label
+  //   view is a Label with the text "Network settings": set_label() with
+  //   that view's text.
+  // Success criteria: The first box is labeled "Options", then "tion"; the
+  //   second is labeled "Network settings" and has no label view any more.
+  // Why it matters: set_label() cleared the old label before it read its
+  //   argument: a view of the box's own label then named a cleared string
+  //   (the label lost its first byte), one of the label view's text a
+  //   destroyed view.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::GroupBox box(gfx::Rect{0, 0, 200, 100}, "box");
+  box.set_label("Options");
+  widgets::GroupBox with_view(gfx::Rect{0, 0, 200, 100}, "with view");
+  auto label = std::make_unique<widgets::Label>("label", "Network settings");
+  const std::string_view label_text = label->text();
+  (void)with_view.set_label(std::move(label));
+
+  // When
+  box.set_label(box.label());
+  const std::string from_itself = box.label();
+  box.set_label(std::string_view(box.label()).substr(2, 4));
+  const std::string from_a_part = box.label();
+  with_view.set_label(label_text);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(from_itself, "Options");
+  EXPECT_EQ(from_a_part, "tion");
+  EXPECT_EQ(with_view.label(), "Network settings");
+  EXPECT_EQ(with_view.label_view(), nullptr);
 }
 
 TEST(GroupBoxTest, ALabelViewTakenOutAsAChildIsNoLongerTheLabel) {
