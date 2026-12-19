@@ -1688,6 +1688,48 @@ TEST(ListViewTest, TheSelectionIsNotifiedWhileItFollowsTheMouse) {
   EXPECT_EQ(list.selected(), std::vector<std::int32_t>{1});
 }
 
+TEST(ListViewTest, AListTakenOutOfItsWindowLetsGoOfThePress) {
+  // What is tested: A single selection list a b c in a window (items of 17
+  //   pixels): pressed on a, taken out of the window and added again
+  //   without a release, the mouse then moved over c; after that a press on
+  //   b.
+  // Success criteria: a stays selected while the mouse moves; the new press
+  //   selects b.
+  // Why it matters: The window drops the mouse capture of a view that
+  //   leaves, so the release never reaches it. The list kept the press: the
+  //   selection followed a mouse that merely passed over it, and the next
+  //   press was taken for a second button and ignored.
+  //
+  // Given
+  test::FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  Window window({0, 0, 200, 200}, "press");
+  auto* list = dynamic_cast<widgets::ListView*>(
+      window.add_child(std::make_unique<widgets::ListView>(
+          gfx::Rect{0, 0, 100, 100}, "list",
+          widgets::ListViewType::single_selection)));
+  for (const char* label : {"a", "b", "c"}) {
+    list->add_item(std::make_unique<widgets::StringItem>(label));
+  }
+
+  // When
+  list->mouse_down({10, 5});
+  const std::vector<std::int32_t> pressed = selection(*list);
+  std::unique_ptr<View> taken = list->remove_self();
+  (void)window.add_child(std::move(taken));
+  list->mouse_moved({10, 40}, MouseTransit::inside, nullptr);
+  const std::vector<std::int32_t> moved = selection(*list);
+  list->mouse_down({10, 22});
+  const std::vector<std::int32_t> pressed_again = selection(*list);
+  list->mouse_up({10, 22});
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(pressed, std::vector<std::int32_t>{0});
+  EXPECT_EQ(moved, std::vector<std::int32_t>{0});
+  EXPECT_EQ(pressed_again, std::vector<std::int32_t>{1});
+}
+
 TEST(ListViewTest, ClicksBelowTheItemsSelectNothing) {
   // What is tested: In a single selection list of two items in 50 pixels:
   //   a click below the items; pressed below them, moved there and released

@@ -166,6 +166,16 @@ void ListView::set_font(const text::Font& font, text::FontModeFlags mode) {
   invalidate();
 }
 
+void ListView::detached_from_window() {
+  // the window drops the mouse capture of a view that leaves, so no release
+  // will come for a press: the selection no longer follows the mouse and
+  // the next press is a new one
+  track_.is_active = false;
+  track_.try_drag = false;
+  track_.is_dragging = false;
+  View::detached_from_window();
+}
+
 void ListView::targeted_by_scroll_view(ScrollView* view) {
   scroll_view_ = view;
 }

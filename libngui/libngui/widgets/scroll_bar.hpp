@@ -143,6 +143,9 @@ class LIBNGUI_EXPORT ScrollBar : public View {
   /// Ends dragging or repeating.
   /// \param where The mouse position, in its coordinates.
   void mouse_up(gfx::Point where) override;
+  /// NewGUI: ends dragging or repeating, as a release does; none reaches a
+  /// view that left its window.
+  void detached_from_window() override;
   /// Works only in an active window, as in Haiku.
   /// \param active true if the window became active, false if inactive.
   void window_activated(bool active) override;
@@ -265,6 +268,7 @@ class LIBNGUI_EXPORT ScrollBar : public View {
   [[nodiscard]] float empty_area_step(gfx::Point point) const;
   void update_arrow_buttons();
   void repeat();
+  void end_tracking();
   [[nodiscard]] ScrollBar*& registration_in(View& view) const;
   [[nodiscard]] gfx::Size minimum_size() const;
 

@@ -90,6 +90,9 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// \param mode Which parts of \a font to take; all by default.
   void set_font(const text::Font& font,
                 text::FontModeFlags mode = text::font_all) override;
+  /// NewGUI: a press ends here, as with a release; none reaches a view that
+  /// left its window.
+  void detached_from_window() override;
   void targeted_by_scroll_view(ScrollView* view) override;
   /// Up, Down, Home, End select; Page Up and Down scroll; Enter and Space
   /// invoke.

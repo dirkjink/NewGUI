@@ -2715,4 +2715,47 @@ TEST(ColumnListViewTest, ColumnsRemovedWhilePressedAreForgotten) {
   EXPECT_EQ(kind_column->width(), 80);
 }
 
+TEST(ColumnListViewTest, AListTakenOutOfItsWindowLetsGoOfThePress) {
+  // What is tested: A list in a window with the columns Name (100 wide
+  //   after the latch area of 15) and Size and the row a with a subrow, its
+  //   titles and rows driven directly: the right edge of Name pressed, the
+  //   list taken out of its window and added again without a release, the
+  //   mouse moved 45 pixels to the right over the titles; then the latch of
+  //   a pressed, the list taken out and added again, the mouse released on
+  //   the latch.
+  // Success criteria: Name keeps its width of 100 and a stays collapsed.
+  // Why it matters: The window drops the mouse capture of a view that
+  //   leaves, so the release never reaches it. The titles and the rows kept
+  //   the press: a mouse passing over them resized the column, and the next
+  //   release toggled the row.
+  //
+  // Given
+  ListFixture fixture;
+  widgets::ColumnListView& list = fixture.list();
+  list.add_row(make_row({"a", "1"}));
+  list.add_row(make_row({"a1", "2"}), list.row_at(0));
+  Window* window = list.window();
+  View* titles = list.child_at(1);
+  View* rows = list.scroll_view();
+  const float y = titles_height / 2;
+  const auto take_out_and_add = [&list, window] {
+    std::unique_ptr<View> taken = list.remove_self();
+    (void)window->add_child(std::move(taken));
+  };
+
+  // When
+  titles->mouse_down({115, y});
+  take_out_and_add();
+  titles->mouse_moved({160, y}, MouseTransit::inside, nullptr);
+  const float width = fixture.name()->width();
+  titles->mouse_up({160, y});
+  rows->mouse_down({7, row_height / 2});
+  take_out_and_add();
+  rows->mouse_up({7, row_height / 2});
+
+  // Then
+  EXPECT_EQ(width, 100);
+  EXPECT_FALSE(list.row_at(0)->is_expanded());
+}
+
 }  // namespace

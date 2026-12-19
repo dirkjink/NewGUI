@@ -722,6 +722,38 @@ TEST(ScrollBarTest, ANewOrientationMovesTheBarToTheTargetsOtherSide) {
   EXPECT_EQ(free.y0, 500);
 }
 
+TEST(ScrollBarTest, ABarTakenOutOfItsWindowLetsGoOfTheThumb) {
+  // What is tested: A vertical scroll bar from 0 to 100 with a proportion
+  //   of 0.5 in a window: its thumb pressed, the bar taken out of the window
+  //   and added again without a release, then the mouse moved down over it.
+  // Success criteria: The value stays 0: the thumb no longer follows the
+  //   mouse.
+  // Why it matters: The window drops the mouse capture of a view that
+  //   leaves, so the release never reaches it. The bar kept the press and
+  //   scrolled its target under a mouse that merely passed over it.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  Window window({0, 0, 300, 300}, "press");
+  auto* bar = dynamic_cast<widgets::ScrollBar*>(
+      window.add_child(std::make_unique<widgets::ScrollBar>(
+          gfx::Rect{0, 0, 15, 200}, "bar", nullptr, 0.0F, 100.0F,
+          layout::Orientation::vertical)));
+  bar->set_proportion(0.5F);
+
+  // When
+  bar->mouse_down({7, 50});
+  std::unique_ptr<View> taken = bar->remove_self();
+  (void)window.add_child(std::move(taken));
+  bar->mouse_moved({7, 120}, MouseTransit::inside, nullptr);
+  const float moved = bar->value();
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(moved, 0);
+}
+
 TEST(ScrollBarTest, ItsSizeLeavesRoomForArrowsAndThumb) {
   // What is tested: get_preferred_size() (also with one place only),
   //   preferred_size(), min_size() and max_size() of a vertical and a

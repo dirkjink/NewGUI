@@ -29,6 +29,8 @@ class ColumnTitleView : public View {
   void mouse_up(gfx::Point where) override;
   void mouse_moved(gfx::Point where, MouseTransit transit,
                    const Message* drag_message) override;
+  // A press ends here, as with a release.
+  void detached_from_window() override;
   void message_received(Message* message) override;
 
   // A column is being removed: forget it.
@@ -67,6 +69,8 @@ class ColumnRowView : public View {
   void mouse_up(gfx::Point where) override;
   void mouse_moved(gfx::Point where, MouseTransit transit,
                    const Message* drag_message) override;
+  // A press ends here, as with a release.
+  void detached_from_window() override;
   void frame_resized(float new_width, float new_height) override;
   void message_received(Message* message) override;
 

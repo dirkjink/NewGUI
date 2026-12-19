@@ -289,6 +289,16 @@ void details::ColumnTitleView::mouse_moved(gfx::Point where,
   }
 }
 
+void details::ColumnTitleView::detached_from_window() {
+  // the window drops the mouse capture of a view that leaves, so no release
+  // will come for a press on a title or an edge
+  pressed_ = nullptr;
+  pressed_inside_ = false;
+  moving_ = false;
+  resizing_ = nullptr;
+  View::detached_from_window();
+}
+
 void details::ColumnTitleView::message_received(Message* message) {
   if (message->what != toggle_column) {
     View::message_received(message);
@@ -683,6 +693,13 @@ void details::ColumnRowView::mouse_moved(gfx::Point where, MouseTransit transit,
   }
 
   View::mouse_moved(where, transit, drag_message);
+}
+
+void details::ColumnRowView::detached_from_window() {
+  // the window drops the mouse capture of a view that leaves, so no release
+  // will come for a press on a latch, a row or a field
+  forget_row(nullptr);
+  View::detached_from_window();
 }
 
 void details::ColumnRowView::frame_resized(float new_width, float new_height) {

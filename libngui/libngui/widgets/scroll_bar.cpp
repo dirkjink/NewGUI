@@ -692,7 +692,18 @@ void ScrollBar::mouse_moved(gfx::Point point, MouseTransit transit,
 
 void ScrollBar::mouse_up(gfx::Point /* where*/) {
   invalidate();
+  end_tracking();
+}
 
+void ScrollBar::detached_from_window() {
+  // the window drops the mouse capture of a view that leaves, so no release
+  // will come for a press
+  end_tracking();
+  View::detached_from_window();
+}
+
+// The press is over: nothing is dragged or repeated any more.
+void ScrollBar::end_tracking() {
   private_data_->button_down = noarrow;
   // NewGUI: the repeater stops at once
   private_data_->repeater.reset();
