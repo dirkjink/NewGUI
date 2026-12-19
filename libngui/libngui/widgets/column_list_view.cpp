@@ -107,7 +107,18 @@ Row::Row() : height_(plain_row_height()) {}
 
 Row::Row(float height) : height_(std::max(height, 0.0F)) {}
 
-Row::~Row() = default;
+Row::~Row() {
+  // The subrows are taken apart here, level by level: left to the members'
+  // destructors, each level of the tree would be a level of the stack, and
+  // deep trees must not exhaust it.
+  std::vector<std::unique_ptr<Row>> pending = std::move(children_);
+  while (!pending.empty()) {
+    const std::unique_ptr<Row> row = std::move(pending.back());
+    pending.pop_back();
+    std::ranges::move(row->children_, std::back_inserter(pending));
+    row->children_.clear();
+  }
+}
 
 bool Row::has_latch() const { return !children_.empty(); }
 

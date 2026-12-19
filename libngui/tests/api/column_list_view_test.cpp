@@ -2758,4 +2758,47 @@ TEST(ColumnListViewTest, AListTakenOutOfItsWindowLetsGoOfThePress) {
   EXPECT_FALSE(list.row_at(0)->is_expanded());
 }
 
+TEST(ColumnListViewTest, ADeepTreeOfRowsIsTakenApartLevelByLevel) {
+  // What is tested: A list with a chain of 100,000 collapsed rows, each the
+  //   only subrow of the one before: the top row removed and destroyed; a
+  //   second chain of that depth emptied with make_empty(); a third one
+  //   left to the list's destructor.
+  // Success criteria: All three finish, and the list is empty after the
+  //   first two.
+  // Why it matters: The depth of the tree is not limited. Destroying a row
+  //   destroyed its subrows by recursion, one level of the stack per level
+  //   of the tree, while every walk of the tree avoids just that.
+  //
+  // Given
+  constexpr std::int32_t depth = 100000;
+  ListFixture fixture;
+  widgets::ColumnListView& list = fixture.list();
+  const auto add_chain = [&list] {
+    widgets::Row* parent = nullptr;
+    for (std::int32_t level = 0; level < depth; level++) {
+      auto row = std::make_unique<widgets::Row>();
+      widgets::Row* added = row.get();
+      list.add_row(std::move(row), parent);
+      parent = added;
+    }
+  };
+
+  // When
+  add_chain();
+  std::unique_ptr<widgets::Row> removed = list.remove_row(list.row_at(0));
+  const bool whole = removed != nullptr && removed->has_latch();
+  removed.reset();
+  const std::int32_t after_removal = list.count_rows();
+  add_chain();
+  list.make_empty();
+  const std::int32_t after_emptying = list.count_rows();
+  add_chain();
+
+  // Then
+  EXPECT_TRUE(whole);
+  EXPECT_EQ(after_removal, 0);
+  EXPECT_EQ(after_emptying, 0);
+  EXPECT_EQ(list.count_rows(), 1);
+}
+
 }  // namespace
