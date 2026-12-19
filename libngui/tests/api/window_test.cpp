@@ -1439,6 +1439,54 @@ TEST(WindowTest, AScriptedFrameKeepsItsValueForOneThatIsNoNumber) {
             (gfx::Rect{10, 30, 110, 90}));
 }
 
+// A view that, when it loses the focus, takes the view named "next" out of
+// the window and keeps it.
+class RemovesNextFocus : public View {
+ public:
+  RemovesNextFocus() : View(gfx::Rect{0, 0, 10, 10}, "old") {}
+
+  void make_focus(bool focus) override {
+    View::make_focus(focus);
+    if (!focus && window() != nullptr) {
+      if (View* next = window()->find_view("next")) {
+        removed = next->remove_self();
+      }
+    }
+  }
+
+  std::unique_ptr<View> removed;
+};
+
+TEST(WindowTest, AFocusHookMayRemoveTheViewThatGainsTheFocus) {
+  // What is tested: A window with the focus view "old", whose
+  // make_focus(false) takes the view "next" out of the window, and "next";
+  // "next" is given the focus.
+  // Success criteria: "old" lost the focus, "next" is out of the window and
+  // the window has no focus view.
+  // Why it matters: make_focus(true) first takes the focus from the old
+  // focus view through its make_focus(false), a hook. It then set the focus
+  // through the window of the new view without looking whether the view
+  // still had one (a null dereference), or made a view outside the window
+  // its focus.
+  //
+  // Given
+  Window window({0, 0, 200, 100}, "Focus");
+  auto* old = dynamic_cast<RemovesNextFocus*>(
+      window.add_child(std::make_unique<RemovesNextFocus>()));
+  View* next = window.add_child(
+      std::make_unique<View>(gfx::Rect{20, 0, 30, 10}, "next"));
+  old->make_focus(true);
+  ASSERT_EQ(window.current_focus(), old);
+
+  // When
+  next->make_focus();
+
+  // Then
+  ASSERT_EQ(old->removed.get(), next);
+  EXPECT_EQ(next->window(), nullptr);
+  EXPECT_EQ(window.current_focus(), nullptr);
+}
+
 constexpr std::uint32_t msg_huge_band = four_char_code("HUGB");
 
 // A TestWindow that starts a rubber band of {0, 0, 1e8, 10} in its first

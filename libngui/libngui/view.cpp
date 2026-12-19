@@ -1325,7 +1325,13 @@ void View::make_focus(bool focus) {
   if (focus) {
     // Unfocus a previous focus view
     if (focus_view != nullptr && focus_view != this) {
+      // NewGUI: its make_focus(false) is a hook, which may take this view
+      // out of the window: then it does not get the focus
+      const details::ViewWatch watch(this);
       focus_view->make_focus(false);
+      if (watch.left_window()) {
+        return;
+      }
     }
 
     // if we want to make this view the current focus view
