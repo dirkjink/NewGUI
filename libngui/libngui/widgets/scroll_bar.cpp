@@ -712,6 +712,11 @@ void ScrollBar::end_tracking() {
 
 void ScrollBar::window_activated(bool active) {
   private_data_->enabled = active;
+  // NewGUI: a bar works only in an active window, so a press ends with the
+  // activation; whether the release still arrives is up to the platform
+  if (!active) {
+    end_tracking();
+  }
   invalidate();
 }
 

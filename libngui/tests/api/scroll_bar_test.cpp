@@ -1105,6 +1105,40 @@ TEST(ScrollBarTest, AHeldArrowRepeatsWhileTheMouseIsOnIt) {
   EXPECT_EQ(stopped, 6);
 }
 
+TEST(ScrollBarTest, AHeldArrowStopsWhenTheWindowIsDeactivated) {
+  // What is tested: In the window "Bars": the vertical bar's lower arrow
+  //   pressed and held for 375 ms; the window deactivated without a release,
+  //   100 ms more; the window activated again, 100 ms more.
+  // Success criteria: The repeat has stepped to 5 when the window loses the
+  //   activation and stops there, also once the window is active again.
+  // Why it matters: A bar works only in an active window, and whether the
+  //   release still reaches a window that lost the activation is up to the
+  //   platform. The repeat went on in the background until a release came.
+  //
+  // Given
+  RunningBars bars;
+
+  // When
+  bars.press({7, 190});
+  ASSERT_TRUE(bars.driver().advance(275ms).has_value());
+  bars.tick(4);
+  const float repeated = bars.value("v");
+  bars.driver().platform().deactivate_all();
+  ASSERT_TRUE(bars.driver().wait_for_idle().has_value());
+  bars.tick(4);
+  const float inactive = bars.value("v");
+  bars.window().platform_window()->activate();
+  ASSERT_TRUE(bars.driver().wait_for_idle().has_value());
+  bars.tick(4);
+  const float active_again = bars.value("v");
+  bars.release({7, 190});
+
+  // Then
+  EXPECT_EQ(repeated, 5);
+  EXPECT_EQ(inactive, 5);
+  EXPECT_EQ(active_again, 5);
+}
+
 TEST(ScrollBarTest, AHeldEmptyAreaPagesTowardTheMouse) {
   // What is tested: In the window "Bars": the vertical bar's empty area
   //   pressed at y 150 and held for 300 ms and 10 × 25 ms; the mouse moved

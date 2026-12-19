@@ -146,7 +146,8 @@ class LIBNGUI_EXPORT ScrollBar : public View {
   /// NewGUI: ends dragging or repeating, as a release does; none reaches a
   /// view that left its window.
   void detached_from_window() override;
-  /// Works only in an active window, as in Haiku.
+  /// Works only in an active window, as in Haiku. NewGUI: a window that
+  /// becomes inactive ends dragging or repeating, as a release does.
   /// \param active true if the window became active, false if inactive.
   void window_activated(bool active) override;
 
