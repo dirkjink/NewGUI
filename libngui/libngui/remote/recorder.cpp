@@ -126,12 +126,18 @@ std::int32_t window_number(const Recorder& recorder, std::uint64_t serial) {
       number, std::numeric_limits<std::int32_t>::max()));
 }
 
-void write(Recorder& recorder, const RecordedEvent& event) {
-  const auto frame = encode_frame(event_message(event));
+// Writes \a event with the time of now. The time is taken and the event
+// encoded with the lock held, so that the events are in the file in the
+// order of their times, whichever threads record them: the windows record
+// on their own threads, and an event that took its time before the lock
+// stood behind later ones that were encoded faster.
+void write(Recorder& recorder, RecordedEvent event) {
   const std::scoped_lock lock(recorder.lock);
   if (recorder.file == nullptr || recorder.error.has_value()) {
     return;
   }
+  event.time = Clock::get_default().now() - recorder.begin;
+  const auto frame = encode_frame(event_message(event));
   // an event too large for a frame (a drop of more than 16 MiB): the
   // recording would go on without it and replay something else
   if (!frame.has_value()) {
@@ -286,7 +292,6 @@ void record_platform_event(Looper& looper, const Handler* target,
     return;
   }
   RecordedEvent event;
-  event.time = Clock::get_default().now() - recorder->begin;
   if (const auto* window = dynamic_cast<const Window*>(&looper)) {
     event.window =
         window_number(*recorder, ngui::details::WindowAccess::serial(*window));
@@ -298,7 +303,7 @@ void record_platform_event(Looper& looper, const Handler* target,
                    ngui::details::WindowAccess::masks_input(*window);
   }
   event.message = event.masked ? mask_typing(message) : message;
-  write(*recorder, event);
+  write(*recorder, std::move(event));
 }
 
 void record_window_state(Window& window, const gfx::Rect& frame, float scale) {
@@ -307,7 +312,6 @@ void record_window_state(Window& window, const gfx::Rect& frame, float scale) {
     return;
   }
   RecordedEvent event;
-  event.time = Clock::get_default().now() - recorder->begin;
   event.window =
       window_number(*recorder, ngui::details::WindowAccess::serial(window));
   if (event.window < 0) {

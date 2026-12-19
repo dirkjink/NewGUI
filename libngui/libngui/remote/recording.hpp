@@ -76,7 +76,10 @@ struct RecordedEvent {
 /// (View::set_input_private(); rule T5).
 struct LIBNGUI_EXPORT Recording {
   RecordingStart start;  ///< The state at the start.
-  /// The events, in the order they were dispatched.
+  /// The events, in the order they were dispatched. The windows dispatch on
+  /// their own threads: events of several windows are in the order in which
+  /// the recording took them, which is the order of their times. A time is
+  /// never earlier than the one before it.
   std::vector<RecordedEvent> events;
 
   /// The recording in \a bytes: bad_data if it does not begin with a start

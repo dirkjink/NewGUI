@@ -37,6 +37,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <csignal>
 #include <cstddef>
@@ -52,6 +53,7 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -1147,6 +1149,70 @@ TEST(RecordingTest, AnEventTooLargeToRecordIsReported) {
   EXPECT_EQ(stopped.error().code, ErrorCode::io_error);
   ASSERT_TRUE(loaded.has_value()) << loaded.error().message;
   EXPECT_TRUE(loaded->events.empty());
+}
+
+TEST(RecordingTest, TheTimesOfARecordingNeverGoBack) {
+  // What is tested: A recording on a manual clock into which one thread
+  // records an event of 8 MiB while another one records small events, each
+  // after advancing the clock by 1 ms, until the large one is written and
+  // 100 more times.
+  // Success criteria: All events are in the recording, and no event has an
+  // earlier time than the one before it.
+  // Why it matters: The windows record on their own threads. An event took
+  // its time first and its place in the file later, after it was encoded,
+  // so an event that took long to encode stood behind later ones with an
+  // earlier time. A replay advances its clock from event to event, and
+  // the time of such an event was past already.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  ManualClock clock;
+  Clock::set_default(&clock);
+  const std::filesystem::path file = temporary_file("ngui-recording-times");
+  Application app("application/x-vnd.ngui-recording-times");
+  Message large(four_char_code("tBIG"));
+  (void)large.add_string(
+      "data", std::string(static_cast<std::size_t>(8 * 1024 * 1024), 'd'));
+  ASSERT_TRUE(app.start_recording(file).has_value());
+  std::atomic<bool> started = false;
+  std::atomic<bool> written = false;
+
+  // When
+  std::thread slow([&app, &large, &started, &written] {
+    started = true;
+    remote::details::record_platform_event(app, nullptr, large);
+    written = true;
+  });
+  while (!started) {
+    std::this_thread::yield();
+  }
+  std::size_t small_events = 0;
+  int after = 0;
+  while (after < 100) {
+    after += written ? 1 : 0;
+    clock.advance(1ms);
+    remote::details::record_platform_event(app, nullptr,
+                                           Message(msg_mouse_moved));
+    small_events++;
+  }
+  slow.join();
+  const auto stopped = app.stop_recording();
+  const auto loaded = remote::Recording::load(file);
+  std::error_code ignored;
+  std::filesystem::remove(file, ignored);
+  Clock::set_default(nullptr);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_TRUE(stopped.has_value());
+  ASSERT_TRUE(loaded.has_value()) << loaded.error().message;
+  EXPECT_EQ(loaded->events.size(), small_events + 1);
+  std::size_t steps_back = 0;
+  for (std::size_t i = 1; i < loaded->events.size(); i++) {
+    steps_back += loaded->events[i].time < loaded->events[i - 1].time ? 1 : 0;
+  }
+  EXPECT_EQ(steps_back, 0U);
 }
 
 TEST(RecordingTest, ARecordingMayHaveAnyName) {
