@@ -552,9 +552,12 @@ std::expected<void, Error> Looper::remove_handler(Handler* handler) {
     preferred_ = nullptr;
   }
   // Handlers that passed on to the removed one now pass on to the looper.
+  // NewGUI: the looper is among its handlers, and it is the end of the
+  // chain then: as its own next handler it would pass an unhandled message
+  // on to itself without end.
   for (Handler* other : handlers_) {
     if (other->next_handler_ == handler) {
-      other->next_handler_ = this;
+      other->next_handler_ = other == this ? nullptr : this;
     }
   }
   return {};

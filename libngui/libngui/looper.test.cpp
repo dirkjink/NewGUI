@@ -608,6 +608,71 @@ TEST(LooperTest, AddHandlerMakesTheLooperTheNextHandler) {
                                       "looper:" + std::to_string(marker)}));
 }
 
+TEST(LooperTest, ALooperWhoseNextHandlerLeavesIsTheEndOfTheChain) {
+  // What is tested: A looper that does not run, with a handler that passes
+  // on to nobody and is made the looper's next handler; the handler is
+  // removed, then the looper gets a message that nothing handles.
+  // Success criteria: After remove_handler() the looper has no next handler,
+  // and the message returns from the looper's message_received().
+  // Why it matters: remove_handler() makes the handlers that passed on to
+  // the one that leaves pass on to the looper. The looper is a handler of
+  // itself, so it became its own next handler: the first unhandled message
+  // went round without end (a stack overflow, or a looper that never
+  // returns from the message).
+  //
+  // Given
+  Looper looper("plain");
+  Handler handler("handler");
+  looper.add_handler(&handler);
+  handler.set_next_handler(nullptr);
+  looper.set_next_handler(&handler);
+  Message unhandled(marker);
+
+  // When
+  const auto removed = looper.remove_handler(&handler);
+  Handler* const next = looper.next_handler();
+  ASSERT_EQ(next, nullptr);
+  looper.message_received(&unhandled);
+
+  // Then
+  EXPECT_TRUE(removed.has_value());
+  EXPECT_EQ(looper.next_handler(), nullptr);
+}
+
+TEST(LooperTest, ANextHandlerThatClosesACircleIsAProgrammingError) {
+  // What is tested: On a looper that does not run, with the handlers
+  // "first" and "second" (second passes on to first, first to the looper):
+  // set_next_handler() of the looper with "second", and of "first" with
+  // itself.
+  // Success criteria: With assertions each stops the program; without,
+  // both are ignored: the looper keeps no next handler and "first" keeps
+  // the looper (ADR-138).
+  // Why it matters: A message that nothing handles goes along the next
+  // handlers until one has none. A link back into the chain makes that a
+  // walk without end; add_handler() lets every handler pass on to the
+  // looper, so the looper's own link closes a circle with any of them.
+  //
+  // Given
+  Looper looper("plain");
+  Handler first("first");
+  Handler second("second");
+  looper.add_handler(&first);
+  looper.add_handler(&second);
+  second.set_next_handler(&first);
+
+  // When / Then
+#ifdef NDEBUG
+  looper.set_next_handler(&second);
+  first.set_next_handler(&first);
+  EXPECT_EQ(looper.next_handler(), nullptr);
+  EXPECT_EQ(first.next_handler(), &looper);
+  EXPECT_EQ(second.next_handler(), &first);
+#else
+  EXPECT_DEATH(looper.set_next_handler(&second), "closes a circle");
+  EXPECT_DEATH(first.set_next_handler(&first), "closes a circle");
+#endif
+}
+
 TEST(LooperTest, AFilterOfNullptrIsAProgrammingError) {
   // What is tested: add_common_filter(nullptr).
   // Success criteria: With assertions it stops the program; without, it

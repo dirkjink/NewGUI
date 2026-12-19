@@ -101,10 +101,18 @@ class LIBNGUI_EXPORT Handler {
   [[nodiscard]] Handler* next_handler() const;
   /// Changes the next handler; it must be in the same looper. The looper keeps
   /// the link valid: a handler that leaves it or is destroyed is taken out of
-  /// the chain. Between two handlers that are in no looper nothing does, and
-  /// add_handler() replaces such a link by the looper.
+  /// the chain, and those that passed on to it pass on to the looper (the
+  /// looper itself to nobody). Between two handlers that are in no looper
+  /// nothing does, and add_handler() replaces such a link by the looper.
+  ///
+  /// The chain must end: a handler that passes on to this one, directly or
+  /// through others, cannot be its next handler, nor can the handler itself.
+  /// Since add_handler() lets every handler pass on to the looper, give a
+  /// handler another next handler (or none) before the looper passes on to
+  /// it.
   /// \param handler The new next handler, or nullptr for none; not owned. A
-  /// handler of another looper is ignored (and asserts in a debug build).
+  /// handler of another looper, and one that would close a circle, is
+  /// ignored (and asserts in a debug build, ADR-138).
   void set_next_handler(Handler* handler);
 
   /// Adds a filter for the messages to this handler, after the others; returns

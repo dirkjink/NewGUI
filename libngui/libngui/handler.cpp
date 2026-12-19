@@ -206,6 +206,23 @@ void Handler::set_next_handler(Handler* handler) {
       (handler != nullptr && handler->looper_ != looper_)) {
     return;
   }
+  // NewGUI: a link that leads back to this handler would send an unhandled
+  // message round without end. In a looper the links are kept valid, so
+  // the chain from \a handler on can be followed; it has an end, since this
+  // check has kept every link before. Outside a looper nothing keeps the
+  // links, which may name handlers that are gone: only the handler itself
+  // is told there.
+  bool circle = handler == this;
+  if (looper_ != nullptr) {
+    for (const Handler* next = handler; next != nullptr && !circle;
+         next = next->next_handler_) {
+      circle = next == this;
+    }
+  }
+  assert(!circle && "Handler::set_next_handler() closes a circle");
+  if (circle) {
+    return;
+  }
   next_handler_ = handler;
 }
 
