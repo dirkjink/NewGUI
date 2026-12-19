@@ -86,7 +86,9 @@ class LIBNGUI_EXPORT PictureButton : public Control {
   /// Presses it: on, or toggled for a two-state button.
   /// \param where The mouse position, in its coordinates.
   void mouse_down(gfx::Point where) override;
-  /// Over it: a one-state button off again, then it invokes.
+  /// Ends the press. Over it: a one-state button off again, then it invokes.
+  /// Outside it, or on a button disabled since the press: the value from
+  /// before the press, nothing sent.
   /// \param where The mouse position, in its coordinates.
   void mouse_up(gfx::Point where) override;
   /// While pressed: the value from before the press outside it, the new one

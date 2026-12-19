@@ -102,7 +102,8 @@ class LIBNGUI_EXPORT ChannelSlider : public ChannelControl {
   /// Starts dragging the channel under it.
   /// \param where The mouse position, in its coordinates.
   void mouse_down(gfx::Point where) override;
-  /// Ends the drag and invokes.
+  /// Ends the drag and invokes, also when the sliders were disabled since the
+  /// drag began.
   /// \param where The mouse position, in its coordinates.
   void mouse_up(gfx::Point where) override;
   /// Follows the drag.

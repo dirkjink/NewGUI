@@ -101,12 +101,15 @@ void PictureButton::mouse_down(gfx::Point where) {
 }
 
 void PictureButton::mouse_up(gfx::Point where) {
-  if (!is_enabled() || !is_tracking()) {
+  if (!is_tracking()) {
     return;
   }
 
+  // NewGUI: the press ends also for a button that was disabled meanwhile,
+  // without a click: as a press that ended outside (Haiku ignored the
+  // release, and the press went on when the button was enabled again)
   set_tracking(false);
-  if (bounds().contains(where)) {
+  if (is_enabled() && bounds().contains(where)) {
     // NewGUI: Haiku waited 75 ms before a one-state button went off
     if (behavior_ == PictureButtonBehavior::one_state) {
       set_value(control_off);

@@ -246,7 +246,10 @@ void ChannelSlider::mouse_down(gfx::Point where) {
 }
 
 void ChannelSlider::mouse_up(gfx::Point where) {
-  if (is_enabled() && is_tracking()) {
+  // NewGUI: the drag ends also for sliders that were disabled meanwhile,
+  // with the message for the values it changed until then (Haiku ignored
+  // the release, and the drag went on when they were enabled again)
+  if (is_tracking()) {
     finish_change();
     set_tracking(false);
     all_channels_ = false;

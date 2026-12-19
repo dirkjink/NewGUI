@@ -5,6 +5,7 @@
  */
 
 #include "support/fixed_text_system.hpp"
+#include "support/inbox.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
@@ -385,6 +386,47 @@ TEST(ChannelSliderTest, ADragEndsWhenItsChannelGoes) {
   EXPECT_TRUE(reduced.has_value());
   EXPECT_EQ(slider.count_channels(), 1);
   EXPECT_EQ(moved, 50);
+}
+
+TEST(ChannelSliderTest, ADragEndsWhenTheSlidersAreDisabledMeanwhile) {
+  // What is tested: The horizontal sliders of three channels outside a
+  // window (grooves from x 10.5, range 179; lanes from y 20, 11 apart),
+  // sending msg_changed to an inbox: channel 1 pressed halfway along, the
+  // sliders disabled, the mouse released; enabled again, the mouse moved
+  // to the right end of the groove.
+  // Success criteria: The press sets all channels to 50. The release ends
+  // the drag although the sliders are disabled, and sends the message with
+  // the values 50 once. The move without a press changes nothing.
+  // Why it matters: The release was ignored while the sliders were
+  // disabled and the drag went on: once they were enabled again, the
+  // values followed the mouse without a button pressed.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  const Inbox inbox;
+  widgets::ChannelSlider slider({0, 0, 200, 70}, "mix", "Mix",
+                                std::make_unique<Message>(msg_changed), 3);
+  slider.set_target(inbox.messenger());
+  const float lane_one = 20 + 11 + 6;
+
+  // When
+  slider.mouse_down({10.5F + 89.5F, lane_one});
+  const std::optional<std::int32_t> pressed = slider.value_for(1);
+  slider.set_enabled(false);
+  slider.mouse_up({10.5F + 89.5F, lane_one});
+  slider.set_enabled(true);
+  slider.mouse_moved({10.5F + 179, lane_one}, MouseTransit::inside, nullptr);
+  const std::optional<std::int32_t> moved = slider.value_for(1);
+  const std::vector<Message> messages = inbox.messages();
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(pressed, 50);
+  EXPECT_EQ(moved, 50);
+  ASSERT_EQ(messages.size(), 1U);
+  EXPECT_EQ(messages[0].what, msg_changed);
+  EXPECT_EQ(messages[0].find_int32("be:channel_value", 1).value_or(-1), 50);
 }
 
 TEST(ChannelSliderTest, TheWidestLimitsDoNotOverflow) {

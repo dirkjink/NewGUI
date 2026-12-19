@@ -50,6 +50,7 @@ constexpr std::uint32_t msg_pressed = four_char_code("PRSD");
 constexpr std::uint32_t msg_ask = four_char_code("ASK ");
 constexpr std::uint32_t msg_focus = four_char_code("FOCS");
 constexpr std::uint32_t msg_disable = four_char_code("DISA");
+constexpr std::uint32_t msg_enable = four_char_code("ENAB");
 
 // A picture of \a width × \a height: a rectangle filled with \a color.
 gfx::Picture filled(float width, float height, gfx::Color color) {
@@ -225,6 +226,9 @@ class PictureWindow : public Window {
         return;
       case msg_disable:
         button_->set_enabled(false);
+        return;
+      case msg_enable:
+        button_->set_enabled(true);
         return;
       case msg_ask: {
         Message reply(msg_ask);
@@ -433,6 +437,45 @@ TEST(PictureButtonTest, ATwoStateButtonToggles) {
   EXPECT_EQ(accessibility::accessible_role_name(
                 accessibility::AccessibleRole::toggle_button),
             "togglebutton");
+}
+
+TEST(PictureButtonTest, APressEndsWhenTheButtonIsDisabledMeanwhile) {
+  // What is tested: A two-state picture button (off) in a running window:
+  // pressed, disabled while pressed, released over it; enabled again, the
+  // mouse moved over it without a button; then a click.
+  // Success criteria: The press shows it on. The release while disabled
+  // ends the press without a click: the button is off again and nothing
+  // is sent. The move without a button changes nothing; the click
+  // toggles it on and sends the message.
+  // Why it matters: The release was ignored while the button was
+  // disabled and the press went on: enabled again, the button's value
+  // followed the mouse without a button pressed.
+  //
+  // Given
+  RunningPictures pictures(widgets::PictureButtonBehavior::two_state);
+
+  // When
+  pictures.mouse(msg_mouse_down, inside_point, 1);
+  const std::int32_t pressed = pictures.value();
+  pictures.send(msg_disable);
+  pictures.mouse(msg_mouse_up, inside_point, 0);
+  const std::int32_t released = pictures.value();
+  pictures.send(msg_enable);
+  pictures.mouse(msg_mouse_moved, inside_point, 0);
+  const std::int32_t hovered = pictures.value();
+  const std::vector<std::int32_t> none = pictures.sent();
+  pictures.mouse(msg_mouse_down, inside_point, 1);
+  pictures.mouse(msg_mouse_up, inside_point, 0);
+  const std::int32_t toggled = pictures.value();
+  const std::vector<std::int32_t> clicked = pictures.sent();
+
+  // Then
+  EXPECT_EQ(pressed, widgets::control_on);
+  EXPECT_EQ(released, widgets::control_off);
+  EXPECT_EQ(hovered, widgets::control_off);
+  EXPECT_TRUE(none.empty());
+  EXPECT_EQ(toggled, widgets::control_on);
+  EXPECT_EQ(clicked, (std::vector<std::int32_t>{1}));
 }
 
 TEST(PictureButtonTest, ALayoutedButtonTakesNewPicturesAndIgnoresStrayEvents) {
