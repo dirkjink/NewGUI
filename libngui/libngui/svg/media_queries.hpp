@@ -32,7 +32,7 @@ namespace ngui::svg {
 /// \param width The width the icon is drawn at, in pixels, compared with the
 /// queries' `px` values.
 /// \return The SVG text without `@media` rules; the rest unchanged.
-LIBNGUI_SVG_EXPORT
-std::string resolve_media_queries(std::string_view svg, float width);
+[[nodiscard]] LIBNGUI_SVG_EXPORT std::string resolve_media_queries(
+    std::string_view svg, float width);
 
 }  // namespace ngui::svg

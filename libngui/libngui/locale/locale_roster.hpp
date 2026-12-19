@@ -45,13 +45,13 @@ class LIBNGUI_EXPORT LocaleRoster {
   /// \return The roster; never destroyed (NewGUI: a reference, as the
   /// registries and TextSystem::get_default() give theirs; a pointer that was
   /// never nullptr before, API consistency finding 69).
-  static LocaleRoster& get_default();
+  [[nodiscard]] static LocaleRoster& get_default();
 
   /// The user's languages, the most preferred first (see the class), or those
   /// set.
   /// \return The language codes in gettext's form, each followed by its
   /// language alone; empty if the system names none.
-  std::vector<std::string> preferred_languages() const;
+  [[nodiscard]] std::vector<std::string> preferred_languages() const;
   /// Uses \a languages (in gettext's form or as BCP 47 tags) instead of the
   /// system's; empty for the system's again.
   /// \param languages The languages, the most preferred first; each gets its
@@ -61,7 +61,7 @@ class LIBNGUI_EXPORT LocaleRoster {
   /// The catalog of LIBNGUI_TRANSLATE(); nullptr: none, the texts stay as they
   /// are.
   /// \return The catalog, shared; nullptr if none is set.
-  std::shared_ptr<const Catalog> catalog() const;
+  [[nodiscard]] std::shared_ptr<const Catalog> catalog() const;
   /// Makes \a catalog the one of LIBNGUI_TRANSLATE().
   /// \param catalog The new catalog, shared with the roster; nullptr for none.
   /// The one it replaces is kept alive.
@@ -89,7 +89,7 @@ class LIBNGUI_EXPORT LocaleRoster {
   /// "../share/locale" from it.
   /// \return The two directories; empty if the executable's directory is
   /// unknown.
-  static std::vector<std::filesystem::path> catalog_directories();
+  [[nodiscard]] static std::vector<std::filesystem::path> catalog_directories();
 
  private:
   LocaleRoster() = default;

@@ -102,8 +102,8 @@ inline constexpr std::uint32_t remote_welcome = four_char_code("_RWL");
 /// list with only the user, not inherited). It goes with the socket.
 /// \param socket The path of an application's socket, ending in ".sock".
 /// \return The path of its token file, beside the socket.
-LIBNGUI_EXPORT
-std::filesystem::path token_path(const std::filesystem::path& socket);
+[[nodiscard]] LIBNGUI_EXPORT std::filesystem::path token_path(
+    const std::filesystem::path& socket);
 
 /// A running application that has remote control enabled.
 struct LIBNGUI_EXPORT Endpoint {
@@ -118,18 +118,16 @@ struct LIBNGUI_EXPORT Endpoint {
 /// \param signature The application's MIME signature.
 /// \param process The application's process id.
 /// \return The path of the socket; whether it exists is not checked.
-LIBNGUI_EXPORT
-std::filesystem::path endpoint_path(const std::filesystem::path& directory,
-                                    std::string_view signature,
-                                    std::int64_t process);
+[[nodiscard]] LIBNGUI_EXPORT std::filesystem::path endpoint_path(
+    const std::filesystem::path& directory, std::string_view signature,
+    std::int64_t process);
 
 /// The applications with remote control in \a directory (default_directory() if
 /// empty) whose processes still run, in order of their paths.
 /// \param directory The socket directory; empty for default_directory().
 /// \return The running applications; empty if there are none or the
 /// directory cannot be read.
-LIBNGUI_EXPORT
-std::vector<Endpoint> list_applications(
+[[nodiscard]] LIBNGUI_EXPORT std::vector<Endpoint> list_applications(
     const std::filesystem::path& directory = {});
 
 /// A connection to an application's remote control.

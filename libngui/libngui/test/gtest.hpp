@@ -52,8 +52,8 @@ struct SnapshotOptions {
 /// \param options Look, scheme, backend and scale for the key.
 /// \return The key: the test suite's name and \a name, with the options' look,
 /// scheme, backend and scale.
-inline SnapshotKey current_snapshot_key(std::string_view name,
-                                        const SnapshotOptions& options) {
+[[nodiscard]] inline SnapshotKey current_snapshot_key(
+    std::string_view name, const SnapshotOptions& options) {
   const ::testing::TestInfo* test =
       ::testing::UnitTest::GetInstance()->current_test_info();
   const std::string prefix =
@@ -73,7 +73,7 @@ inline SnapshotKey current_snapshot_key(std::string_view name,
 /// also the tolerance.
 /// \return Success if it matches (or update mode wrote the reference), failure
 /// with the message of the comparison otherwise.
-inline ::testing::AssertionResult matches_image_snapshot(
+[[nodiscard]] inline ::testing::AssertionResult matches_image_snapshot(
     const Image& image, std::string_view name,
     const SnapshotOptions& options = {}) {
   const SnapshotResult result =
@@ -94,7 +94,7 @@ inline ::testing::AssertionResult matches_image_snapshot(
 /// also the tolerance.
 /// \return Success if it matches (or update mode wrote the reference), failure
 /// with the message of the comparison otherwise.
-inline ::testing::AssertionResult matches_image_snapshot(
+[[nodiscard]] inline ::testing::AssertionResult matches_image_snapshot(
     const gfx::Bitmap& bitmap, std::string_view name,
     const SnapshotOptions& options = {}) {
   return matches_image_snapshot(Image::from_bitmap(bitmap), name, options);
@@ -110,7 +110,7 @@ inline ::testing::AssertionResult matches_image_snapshot(
 /// also the tolerance.
 /// \return Success if it matches (or update mode wrote the reference), failure
 /// with the message of the comparison or of a failed snapshot otherwise.
-inline ::testing::AssertionResult matches_image_snapshot(
+[[nodiscard]] inline ::testing::AssertionResult matches_image_snapshot(
     const WindowRef& window, std::string_view name,
     const SnapshotOptions& options = {}) {
   ngui::SnapshotOptions snapshot;
@@ -132,7 +132,7 @@ inline ::testing::AssertionResult matches_image_snapshot(
 /// \param options Look, scheme, backend and scale for the file name.
 /// \return Success if it matches (or update mode wrote the reference), failure
 /// with the message of the comparison otherwise.
-inline ::testing::AssertionResult matches_list_snapshot(
+[[nodiscard]] inline ::testing::AssertionResult matches_list_snapshot(
     const gfx::DisplayList& list, std::string_view name,
     SnapshotOptions options = {}) {
   if (options.backend == "none") {
@@ -161,7 +161,7 @@ inline ::testing::AssertionResult matches_list_snapshot(
 /// for TextSystem::get_default().
 /// \return Success if it matches (or update mode wrote the reference), failure
 /// with the message of the comparison or of a failed export otherwise.
-inline ::testing::AssertionResult matches_svg_snapshot(
+[[nodiscard]] inline ::testing::AssertionResult matches_svg_snapshot(
     const gfx::DisplayList& list, std::string_view name,
     SnapshotOptions options = {}, gfx::ExportOptions export_options = {},
     const text::TextSystem* text = nullptr) {
@@ -190,7 +190,7 @@ inline ::testing::AssertionResult matches_svg_snapshot(
 /// \param options Look, scheme, backend and scale for the file name.
 /// \return Success if it matches (or update mode wrote the reference), failure
 /// with the message of the comparison otherwise.
-inline ::testing::AssertionResult matches_layout_snapshot(
+[[nodiscard]] inline ::testing::AssertionResult matches_layout_snapshot(
     const WindowRef& window, std::string_view name,
     SnapshotOptions options = {}) {
   if (options.backend == "none") {
@@ -214,7 +214,7 @@ inline ::testing::AssertionResult matches_layout_snapshot(
 /// \param options Look, scheme, backend and scale for the file name.
 /// \return Success if it matches (or update mode wrote the reference), failure
 /// with the message of the comparison otherwise.
-inline ::testing::AssertionResult matches_accessibility_snapshot(
+[[nodiscard]] inline ::testing::AssertionResult matches_accessibility_snapshot(
     const WindowRef& window, std::string_view name,
     SnapshotOptions options = {}) {
   if (options.backend == "none") {
@@ -234,7 +234,8 @@ inline ::testing::AssertionResult matches_accessibility_snapshot(
 /// \param report The report of a layout lint.
 /// \return Success with the report's text if it has no errors, failure with
 /// it otherwise.
-inline ::testing::AssertionResult has_no_lint_errors(const LintReport& report) {
+[[nodiscard]] inline ::testing::AssertionResult has_no_lint_errors(
+    const LintReport& report) {
   if (!report.has_errors()) {
     return ::testing::AssertionSuccess() << report.text();
   }

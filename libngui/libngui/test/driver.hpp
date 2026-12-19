@@ -60,7 +60,7 @@ class LIBNGUI_TESTKIT_EXPORT TestEnvironment {
   /// The clock of the test.
   /// \return The test's clock, owned by the environment; Clock::get_default()
   /// while it lives.
-  ManualClock& clock();
+  [[nodiscard]] ManualClock& clock();
 
  private:
   ManualClock clock_;
@@ -180,13 +180,14 @@ class LIBNGUI_TESTKIT_EXPORT WindowRef {
   /// match.
   /// \return The first match; an empty reference if there is none or the window
   /// is gone.
-  ViewRef find_if(const std::function<bool(View&)>& matches) const;
+  [[nodiscard]] ViewRef find_if(
+      const std::function<bool(View&)>& matches) const;
   /// All views that \a matches, depth first.
   /// \param matches Called with each view on the window's thread; true for a
   /// match.
   /// \return The matches, depth first; empty if there is none or the window is
   /// gone.
-  std::vector<ViewRef> find_all_if(
+  [[nodiscard]] std::vector<ViewRef> find_all_if(
       const std::function<bool(View&)>& matches) const;
   /// The first \a T named \a name.
   /// \param name The view's name.
@@ -294,10 +295,10 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
   /// is none.
   /// \param title The window's title.
   /// \return The window; an invalid reference if no window has \a title.
-  WindowRef window(std::string_view title);
+  [[nodiscard]] WindowRef window(std::string_view title);
   /// The windows (popups too), after waiting until idle.
   /// \return The windows, oldest first; empty if there is none.
-  std::vector<WindowRef> windows();
+  [[nodiscard]] std::vector<WindowRef> windows();
 
   /// Moves the mouse to the middle of \a view, presses and releases \a buttons,
   /// as a click of the user; its window is activated first, as a window system
@@ -416,7 +417,8 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
     Messenger window;
     gfx::Point content_offset{};
   };
-  static InputTarget input_target(const platform::HeadlessWindow& window);
+  [[nodiscard]] static InputTarget input_target(
+      const platform::HeadlessWindow& window);
   [[nodiscard]] static std::expected<void, Error> send_event(
       const InputTarget& target, const Message& message);
   [[nodiscard]] static std::expected<void, Error> send_key(

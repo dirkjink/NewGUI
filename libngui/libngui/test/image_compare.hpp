@@ -33,20 +33,20 @@ struct Tolerance {
 
   /// Pixel-identical: axis-parallel primitives (A1/A3).
   /// \return No deviating pixel and no component difference.
-  static constexpr Tolerance exact();
+  [[nodiscard]] static constexpr Tolerance exact();
   /// ≤ 1 % of the pixels, ≤ 32/255: ellipses, rounded corners, arcs, diagonals.
   /// \return At most 1 % deviating pixels, components at most 32 apart.
-  static constexpr Tolerance anti_aliased();
+  [[nodiscard]] static constexpr Tolerance anti_aliased();
   /// Any number of pixels, ≤ 3/255: gradients.
   /// \return Any share of deviating pixels, components at most 3 apart.
-  static constexpr Tolerance gradient();
+  [[nodiscard]] static constexpr Tolerance gradient();
   /// ≤ 3 % of the pixels, any difference: text; meant for an image cut to the
   /// text's bounding box. A pixel deviates only by more than 3/255: the
   /// gradients of the controls around the text differ by a step or two
   /// between platforms.
   /// \return At most 3 % pixels deviating by more than 3, components any
   /// distance apart.
-  static constexpr Tolerance text();
+  [[nodiscard]] static constexpr Tolerance text();
 
   /// Same limits.
   /// \param other The tolerance to compare with.
@@ -87,9 +87,8 @@ struct LIBNGUI_TESTKIT_EXPORT ImageComparison {
 /// \return Whether \a actual passed, the counts and the difference image;
 /// passed and sizes_match are false and difference is empty if the sizes
 /// differ.
-LIBNGUI_TESTKIT_EXPORT
-ImageComparison compare_images(const Image& reference, const Image& actual,
-                               const Tolerance& tolerance);
+[[nodiscard]] LIBNGUI_TESTKIT_EXPORT ImageComparison compare_images(
+    const Image& reference, const Image& actual, const Tolerance& tolerance);
 
 /// The result of compare_rasterizers().
 struct LIBNGUI_TESTKIT_EXPORT RasterizerComparison {
@@ -117,9 +116,8 @@ struct LIBNGUI_TESTKIT_EXPORT RasterizerComparison {
 /// \param actual The same drawing by the other rasterizer, of the same size.
 /// \return The differences and whether they look alike; not passed if the sizes
 /// differ or the images are empty.
-LIBNGUI_TESTKIT_EXPORT
-RasterizerComparison compare_rasterizers(const Image& reference,
-                                         const Image& actual);
+[[nodiscard]] LIBNGUI_TESTKIT_EXPORT RasterizerComparison
+compare_rasterizers(const Image& reference, const Image& actual);
 
 constexpr Tolerance Tolerance::exact() {
   return {.max_differing_fraction = 0, .max_channel_difference = 0};

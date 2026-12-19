@@ -46,7 +46,8 @@ struct LookCall {
 /// outlive the calls. The methods NewGUI added are in every_added_look_call().
 /// \param look The look whose methods the calls draw with; kept by reference.
 /// \return One LookCall per method of Haiku's BControlLook, named after it.
-inline std::vector<LookCall> every_look_call(const look::ControlLook& look) {
+[[nodiscard]] inline std::vector<LookCall> every_look_call(
+    const look::ControlLook& look) {
   const gfx::Color panel =
       look::Palette::light().get(look::ColorRole::panel_background);
   const gfx::Color text =
@@ -300,7 +301,7 @@ inline std::vector<LookCall> every_look_call(const look::ControlLook& look) {
 /// \param look The look whose methods the calls draw with; kept by reference.
 /// \return One LookCall per added method and per variant that draws a
 /// different shape, named after the method and its variant.
-inline std::vector<LookCall> every_added_look_call(
+[[nodiscard]] inline std::vector<LookCall> every_added_look_call(
     const look::ControlLook& look) {
   const gfx::Color panel =
       look::Palette::light().get(look::ColorRole::panel_background);

@@ -60,12 +60,13 @@ class LIBNGUI_TESTKIT_EXPORT Image {
   /// \param pixels The surface's pixels; only read during the call.
   /// \return The image; empty if \a pixels is empty, too large or has too few
   /// bytes for its size and stride.
-  static Image from_cpu_pixels(const gfx::extension::CpuPixels& pixels);
+  [[nodiscard]] static Image from_cpu_pixels(
+      const gfx::extension::CpuPixels& pixels);
   /// A copy of \a bitmap's pixels in RGBA, e.g. of a Window::snapshot(); empty
   /// for an invalid bitmap.
   /// \param bitmap The bitmap to copy.
   /// \return The image; empty for an invalid bitmap.
-  static Image from_bitmap(const gfx::Bitmap& bitmap);
+  [[nodiscard]] static Image from_bitmap(const gfx::Bitmap& bitmap);
 
   /// Width in pixels.
   /// \return The width in pixels; 0 for an empty image.
