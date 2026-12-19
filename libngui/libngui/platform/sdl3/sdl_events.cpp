@@ -8,6 +8,7 @@
 
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
+#include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/message.hpp>
 #include <libngui/platform/extension/platform.hpp>
@@ -19,6 +20,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -323,6 +325,39 @@ Message window_resized_message(const SDL_WindowEvent& window,
   return message;
 }
 
+// The message of a window's pixel density changing without a resize, for
+// the event \a index of \a events (a pixel size or display scale change):
+// msg_window_resized with the size the window has and the new scale. None
+// if a resize of the window is among \a events (its message carries the
+// scale), if an earlier event of \a events gave this message, or if the
+// window knows the scale.
+std::optional<Message> rescaled_message(std::span<const SDL_Event> events,
+                                        std::size_t index,
+                                        const TranslationContext& context) {
+  const SDL_WindowID id = events[index].window.windowID;
+  for (std::size_t i = 0; i < events.size(); i++) {
+    const SDL_Event& other = events[i];
+    const bool resize = other.type == SDL_EVENT_WINDOW_RESIZED;
+    const bool density = other.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED ||
+                         other.type == SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED;
+    if ((resize || (density && i < index)) && other.window.windowID == id) {
+      return std::nullopt;
+    }
+  }
+  if (!context.rescaled) {
+    return std::nullopt;
+  }
+  const std::optional<gfx::Size> size = context.rescaled(id);
+  if (!size.has_value()) {
+    return std::nullopt;
+  }
+  Message message = stamped(msg_window_resized, context);
+  (void)message.add_float("width", size->w);
+  (void)message.add_float("height", size->h);
+  (void)message.add_float("be:scale", context.scale ? context.scale(id) : 1.0F);
+  return message;
+}
+
 // The message of a drop position, file, text or completion.
 Message drop_message(const SDL_Event& event,
                      const TranslationContext& context) {
@@ -396,6 +431,13 @@ std::vector<TranslatedEvent> translate(std::span<const SDL_Event> events,
       case SDL_EVENT_WINDOW_RESIZED:
         translated.push_back({event.window.windowID,
                               window_resized_message(event.window, context)});
+        break;
+      case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+      case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
+        if (std::optional<Message> message =
+                rescaled_message(events, i, context)) {
+          translated.push_back({event.window.windowID, std::move(*message)});
+        }
         break;
       case SDL_EVENT_WINDOW_MOVED: {
         const SDL_WindowEvent& window = event.window;

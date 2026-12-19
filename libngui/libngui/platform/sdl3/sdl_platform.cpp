@@ -19,6 +19,7 @@
 #include <libngui/gfx/glyph_run.hpp>
 #include <libngui/gfx/int_rect.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
@@ -133,6 +134,10 @@ struct WindowState {
   // the window with the window system's frame, if SDL tells it
   std::optional<gfx::Rect> outer;
   float scale = 1;
+  // the scale its window knows: scale() when the window was made, then the
+  // "be:scale" of the last msg_window_resized sent to it. A pixel density
+  // that differs from it is told (translation_context()).
+  float told_scale = 1;
   gfx::extension::NativeWindow native;
   // the screen it is on, as msg_screen_changed told it last (main thread)
   gfx::Rect screen_frame = {0, 0, 0, 0};
@@ -1669,6 +1674,7 @@ class SdlWindow final : public extension::PlatformWindow {
         update_geometry(*state);
         target = state->target;
         scale = state->scale > 0 ? state->scale : 1;
+        state->told_scale = scale;
       }
       Message resized(msg_window_resized);
       (void)resized.add_float("width", static_cast<float>(width));
@@ -1975,6 +1981,7 @@ std::shared_ptr<WindowState> register_window(
   }
 #endif
   update_geometry(*state);
+  state->told_scale = state->scale;
   (void)screen_of(*state);
 #ifdef LIBNGUI_WITH_ACCESSKIT
   // while the window is hidden, as the Windows adapter requires
@@ -2112,8 +2119,7 @@ void show_frames_again(details::PlatformState& data,
 }
 
 // What translating SDL's events needs to know now.
-details::TranslationContext translation_context(
-    const details::PlatformState& data) {
+details::TranslationContext translation_context(details::PlatformState& data) {
   details::TranslationContext context;
   context.when = Clock::get_default().now();
   context.modifiers = details::modifiers_of(SDL_GetModState());
@@ -2125,6 +2131,26 @@ details::TranslationContext translation_context(
         window != nullptr ? SDL_GetWindowPixelDensity(window) : 1;
     return density > 0 ? density : 1.0F;
   };
+  // a window whose pixel density is not the scale it was told: its size
+  // now. The context is used while \a data lives (deliver_events()).
+  context.rescaled = [&data](SDL_WindowID id) -> std::optional<gfx::Size> {
+    const std::shared_ptr<WindowState> state = window_of(data, id);
+    if (state == nullptr) {
+      return std::nullopt;
+    }
+    const std::scoped_lock lock(state->lock);
+    if (state->window == nullptr) {
+      return std::nullopt;
+    }
+    const float density = SDL_GetWindowPixelDensity(state->window);
+    if ((density > 0 ? density : 1.0F) == state->told_scale) {
+      return std::nullopt;
+    }
+    int width = 0;
+    int height = 0;
+    SDL_GetWindowSize(state->window, &width, &height);
+    return gfx::Size{static_cast<float>(width), static_cast<float>(height)};
+  };
   return context;
 }
 
@@ -2133,6 +2159,9 @@ details::TranslationContext translation_context(
 void track_window_message(WindowState& state, const Message& message) {
   if (message.what == msg_window_resized || message.what == msg_window_moved) {
     update_geometry(state);
+    if (message.what == msg_window_resized) {
+      state.told_scale = message.get_float("be:scale", state.scale);
+    }
 #ifdef LIBNGUI_WITH_ACCESSKIT
     if (state.accessibility != nullptr) {
       const gfx::Rect& frame = state.frame;

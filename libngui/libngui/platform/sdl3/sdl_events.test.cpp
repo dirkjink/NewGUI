@@ -9,6 +9,7 @@
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/clock.hpp>
+#include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/message.hpp>
 #include <libngui/platform/extension/platform.hpp>
@@ -18,6 +19,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 namespace {
@@ -349,6 +351,70 @@ TEST(SdlEventsTest, WindowEventsAndModifiers) {
       modifiers_of(SDL_KMOD_CAPS | SDL_KMOD_NUM | SDL_KMOD_SCROLL),
       (Modifier::caps_lock | Modifier::num_lock | Modifier::scroll_lock).raw());
   EXPECT_EQ(buttons_of(SDL_BUTTON_LMASK | SDL_BUTTON_MMASK), 5);
+}
+
+TEST(SdlEventsTest, AChangeOfDensityAloneIsAResizeWithTheNewScale) {
+  // What is tested: SDL's events of a window whose pixel density changed
+  // and whose size did not (it moved to a screen of another scale): a
+  // change of the pixel size followed by a change of the display scale,
+  // translated with a context that says the window is 640 x 480 and does
+  // not know its scale of 2; the same two events with a resize to 800 x
+  // 600 between them; the two events of a window that knows its scale; and
+  // the two events without the context's function.
+  // Success criteria: The two events alone give one msg_window_resized for
+  // the window, with the size 640 x 480 the window has and "be:scale" 2.
+  // With the resize among them there is one message too: the resize's,
+  // 800 x 600 with the scale. A window that knows its scale, and a context
+  // that cannot tell, give no message.
+  // Why it matters: SDL sends no resize when only the density changes, so
+  // a window dragged to a screen of another scale kept its old scale: it
+  // drew its frames for the wrong number of pixels, blurred or in a
+  // corner, until the user resized it. The window relayouts and draws
+  // anew from msg_window_resized with "be:scale"; one message per change
+  // keeps it from doing so twice.
+  //
+  // Given
+  TranslationContext context = make_context();
+  std::vector<SDL_WindowID> asked;
+  context.rescaled = [&asked](SDL_WindowID id) -> std::optional<gfx::Size> {
+    asked.push_back(id);
+    return gfx::Size{640, 480};
+  };
+  TranslationContext knowing = make_context();
+  knowing.rescaled = [](SDL_WindowID) -> std::optional<gfx::Size> {
+    return std::nullopt;
+  };
+  const std::vector<SDL_Event> density = {
+      window_event(SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED, 1280, 960),
+      window_event(SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED)};
+  const std::vector<SDL_Event> with_resize = {
+      window_event(SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED, 1600, 1200),
+      window_event(SDL_EVENT_WINDOW_RESIZED, 800, 600),
+      window_event(SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED)};
+
+  // When
+  const std::vector<TranslatedEvent> alone = translate(density, context);
+  const std::vector<TranslatedEvent> resized = translate(with_resize, context);
+  const std::vector<TranslatedEvent> known = translate(density, knowing);
+  const std::vector<TranslatedEvent> untold =
+      translate(density, make_context());
+
+  // Then
+  ASSERT_EQ(alone.size(), 1U);
+  EXPECT_EQ(alone[0].window, window_id);
+  EXPECT_EQ(alone[0].message.what, msg_window_resized);
+  EXPECT_EQ(alone[0].message.get_float("width", 0), 640);
+  EXPECT_EQ(alone[0].message.get_float("height", 0), 480);
+  EXPECT_EQ(alone[0].message.get_float("be:scale", 0), 2);
+  EXPECT_TRUE(alone[0].message.has_int64("when"));
+  EXPECT_EQ(asked, (std::vector<SDL_WindowID>{window_id}));
+  ASSERT_EQ(resized.size(), 1U);
+  EXPECT_EQ(resized[0].message.what, msg_window_resized);
+  EXPECT_EQ(resized[0].message.get_float("width", 0), 800);
+  EXPECT_EQ(resized[0].message.get_float("height", 0), 600);
+  EXPECT_EQ(resized[0].message.get_float("be:scale", 0), 2);
+  EXPECT_TRUE(known.empty());
+  EXPECT_TRUE(untold.empty());
 }
 
 TEST(SdlEventsTest, MinimizingAndRestoringBecomeMinimize) {
