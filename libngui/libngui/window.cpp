@@ -704,7 +704,13 @@ void Window::close_popups() {
   while (menu_tracking_ != nullptr) {
     menu_tracking_->cancel_tracking();
   }
-  tool_tip_.reset();
+  // NewGUI: retired, not destroyed. The tip's detached_from_window() may
+  // show a tip again; in a new popup of the closing window its surface
+  // would be closed below with the tip's view in it, which the tip would
+  // go on pointing at.
+  if (tool_tip_ != nullptr) {
+    tool_tip_->retire();
+  }
   idle_runner_.reset();
   // a drag from here ends; its image is one of the popups
   end_drag();

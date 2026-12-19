@@ -237,7 +237,7 @@ details::ToolTipPopup::~ToolTipPopup() { close(); }
 
 void details::ToolTipPopup::show(const std::shared_ptr<widgets::ToolTip>& tip,
                                  gfx::Point where, const View* owner) {
-  if (tip == nullptr) {
+  if (tip == nullptr || retired_) {
     return;
   }
   if (view_ != nullptr && tip_ == tip) {
@@ -331,6 +331,11 @@ void details::ToolTipPopup::close_if_hidden() {
   if (hidden_) {
     close();
   }
+}
+
+void details::ToolTipPopup::retire() {
+  retired_ = true;
+  close();
 }
 
 void details::ToolTipPopup::mouse_moved(gfx::Point where) {

@@ -57,6 +57,9 @@ class ToolTipPopup {
   void close();
   // tool_tip_close: closes if still hidden.
   void close_if_hidden();
+  // The window closes its popups for good: closes like close() and shows
+  // no tip any more, also not from the hook of the tip that closes.
+  void retire();
 
   // The mouse moved to \a where (screen) anywhere in the window: a
   // sticky tip follows, another one hides.
@@ -84,6 +87,8 @@ class ToolTipPopup {
   View* view_ = nullptr;
   gfx::Point where_ = {0, 0};
   bool hidden_ = false;
+  // the window closes: nothing is shown any more
+  bool retired_ = false;
   std::unique_ptr<MessageRunner> closer_;
 };
 

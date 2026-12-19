@@ -27,6 +27,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -98,6 +99,40 @@ class ChainingTip : public widgets::TextToolTip {
       std::make_shared<widgets::TextToolTip>("Next");
 };
 
+// What a ReturningTip did, kept by a test beyond the tip's window. The
+// window gets it through a message, which carries pointers to constants;
+// written on the window's thread, read when the window has ended.
+struct TipHooks {
+  mutable int attached = 0;
+  mutable int detached = 0;
+  mutable std::shared_ptr<widgets::ToolTip> tip;
+};
+
+// A text tooltip that counts its hooks in \a hooks and, the first time it
+// is detached, shows itself again for the same view at the same place.
+class ReturningTip : public widgets::TextToolTip {
+ public:
+  ReturningTip(std::string_view text, gfx::Point where, const View* owner,
+               const TipHooks* hooks)
+      : TextToolTip(text), where_(where), owner_(owner), hooks_(hooks) {}
+
+  void attached_to_window() override { hooks_->attached++; }
+
+  void detached_from_window() override {
+    hooks_->detached++;
+    if (!returned_) {
+      returned_ = true;
+      widgets::ToolTipManager::show_tip(hooks_->tip, where_, owner_);
+    }
+  }
+
+ private:
+  gfx::Point where_;
+  const View* owner_;
+  const TipHooks* hooks_;
+  bool returned_ = false;
+};
+
 // A window at (100, 100) on the screen with views at y 10 ("tipped", the
 // tooltip "Hello"), 60 ("plain", none, with a child without one), 110
 // ("sticky", a sticky "Follow"), 160 (HalvesView) and 210 ("Parent", with
@@ -107,7 +142,8 @@ class ChainingTip : public widgets::TextToolTip {
 // view's tooltip; msg_close_all asks close_popup() for every popup and answers
 // how many it gave back. msg_show_tip shows a TextToolTip with its "text" (a
 // custom ToolTip with a 30 × 20 view if "custom", none if "null", a
-// ChainingTip for "tipped" if "chain" is "attach" or "detach"), alignment
+// ChainingTip for "tipped" if "chain" is "attach" or "detach", a
+// ReturningTip for "tipped" with the TipHooks "hooks" points at), alignment
 // "h" and "v" (if given) and "sticky", at "where" on the screen through
 // ToolTipManager::show_tip(), for the view named "owner" (none if empty, a
 // view outside the window for "loose"); msg_hide_tip calls
@@ -207,6 +243,12 @@ class TipWindow : public Window {
     if (message.get_bool("custom", false)) {
       tip = std::make_shared<widgets::ToolTip>(std::make_unique<View>(
           gfx::Rect{0, 0, 30, 20}, "custom", ResizingMode{}, ViewFlags{}));
+    } else if (const auto* hooks = static_cast<const TipHooks*>(
+                   message.get_pointer("hooks", nullptr))) {
+      tip = std::make_shared<ReturningTip>(message.get_string("text", ""),
+                                           message.get_point("where", {0, 0}),
+                                           find_view("tipped"), hooks);
+      hooks->tip = tip;
     } else if (message.has_string("chain")) {
       tip = std::make_shared<ChainingTip>(
           message.get_string("text", ""),
@@ -1060,6 +1102,41 @@ TEST(ToolTipTest, ATipsHooksMayShowAnotherTip) {
   ASSERT_EQ(instead.popups, 1);
   EXPECT_EQ(instead.text, "Next");
   EXPECT_EQ(closed.popups, 0);
+}
+
+TEST(ToolTipTest, AClosingWindowShowsNoTipFromATipsHook) {
+  // What is tested: A tip whose detached_from_window() shows the tip
+  // again, shown in a window that then quits; the test keeps the tip beyond
+  // the window.
+  // Success criteria: The tip is attached once and detached once: the
+  // closing window does not show it again. Afterwards the tip still has its
+  // view with its text.
+  // Why it matters: A window that closed its popups destroyed its tooltip
+  // popup first. The tip shown from the hook got a new popup, whose surface
+  // the window then closed with the tip's view in it: the tip went on
+  // pointing at a destroyed view.
+  //
+  // Given
+  const TipHooks hooks;
+  std::optional<RunningTips> tips(std::in_place);
+  Message request =
+      tip_request("Again", {300, 300}, layout::HorizontalAlignment::right,
+                  layout::VerticalAlignment::bottom);
+  (void)request.add_pointer("hooks", &hooks);
+
+  // When
+  tips->show_tip(request);
+  const TipState shown = tips->ask();
+  tips.reset();
+
+  // Then
+  EXPECT_EQ(shown.popups, 1);
+  ASSERT_NE(hooks.tip, nullptr);
+  EXPECT_EQ(hooks.attached, 1);
+  EXPECT_EQ(hooks.detached, 1);
+  const auto* text = dynamic_cast<widgets::TextView*>(hooks.tip->view());
+  ASSERT_NE(text, nullptr);
+  EXPECT_EQ(text->text(), "Again");
 }
 
 TEST(ToolTipTest, TheMouseOverTheTipClosesOrMovesIt) {
