@@ -206,9 +206,8 @@ bool Region::intersects(const IntRect& rect) const {
     return false;
   }
 
-  const int result = Support::x_rect_in_region(this, convert_to_internal(rect));
-
-  return result > Support::rectangle_out;
+  return Support::x_rect_in_region(this, convert_to_internal(rect)) !=
+         Support::RectInRegion::out;
 }
 
 bool Region::contains(Point point) const {

@@ -1041,8 +1041,8 @@ bool Region::Support::x_point_in_region(const Region* p_region, int x, int y) {
   return false;
 }
 
-int Region::Support::x_rect_in_region(const Region* region,
-                                      const ClippingRect& rect) {
+Region::Support::RectInRegion Region::Support::x_rect_in_region(
+    const Region* region, const ClippingRect& rect) {
   ClippingRect* pbox = nullptr;
   ClippingRect* pbox_end = nullptr;
   const ClippingRect* prect = &rect;
@@ -1053,7 +1053,7 @@ int Region::Support::x_rect_in_region(const Region* region,
 
   /* this is (just) a useful optimization */
   if ((region->count_ == 0) || !extents_overlap(region->bounds_, *prect)) {
-    return (rectangle_out);
+    return RectInRegion::out;
   }
 
   scan.part_out = false;
@@ -1069,9 +1069,9 @@ int Region::Support::x_rect_in_region(const Region* region,
   }
 
   if (!scan.part_in) {
-    return rectangle_out;
+    return RectInRegion::out;
   }
-  return scan.ry < prect->bottom ? rectangle_part : rectangle_in;
+  return scan.ry < prect->bottom ? RectInRegion::part : RectInRegion::in;
 }
 
 // NOLINTEND(cppcoreguidelines-pro-bounds-pointer-arithmetic)

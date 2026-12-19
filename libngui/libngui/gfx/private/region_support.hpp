@@ -59,6 +59,8 @@ SOFTWARE.
 
 #include <libngui/gfx/region.hpp>
 
+#include <cstdint>
+
 namespace ngui::gfx {
 
 class Region::Support {
@@ -81,9 +83,12 @@ class Region::Support {
 
   static bool x_point_in_region(const Region* region, int x, int y);
 
-  enum { rectangle_out = 0, rectangle_part = 1, rectangle_in = 2 };
+  // How a rectangle lies to a region: outside of it, partly in it or wholly
+  // in it (X11's RectangleOut, RectanglePart and RectangleIn).
+  enum class RectInRegion : std::uint8_t { out, part, in };
 
-  static int x_rect_in_region(const Region* region, const ClippingRect& rect);
+  static RectInRegion x_rect_in_region(const Region* region,
+                                       const ClippingRect& rect);
 
  private:
   static bool make_room(Region* reg, ClippingRect*& next);
