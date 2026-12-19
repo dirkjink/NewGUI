@@ -216,6 +216,8 @@ struct SizeLimits {
 /// Looper::run() (CONVENTION.md, section N2.4); show() makes it visible. Its
 /// platform window is created in the constructor if an application with a
 /// platform runs; without one the window still records and renders, for tests.
+/// If the platform cannot make the window, or one for a popup, the window goes
+/// on the same way, and a line on stderr ("ngui: window ...") says why.
 ///
 /// Threads (\ref threads): every member, also one that only reads, is on the
 /// window's thread, unless its documentation says "from any thread". Until

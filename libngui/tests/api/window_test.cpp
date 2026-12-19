@@ -12,6 +12,7 @@
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/clock.hpp>
+#include <libngui/error.hpp>
 #include <libngui/gfx/dump.hpp>
 #include <libngui/gfx/glyph_run.hpp>
 #include <libngui/gfx/int_rect.hpp>
@@ -39,6 +40,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <expected>
 #include <limits>
 #include <memory>
 #include <mutex>
@@ -385,6 +387,70 @@ TEST(WindowTest, ChangedAreasReachThePresenter) {
   (void)locked_window.wait_for_looper_quit(5s);
   (void)app_messenger().send_message(msg_quit_requested);
   runner.join();
+}
+
+// A platform whose window system refuses the window titled "refused" and
+// every popup.
+class RefusingPlatform : public FakePlatform {
+ public:
+  std::expected<std::unique_ptr<platform::extension::PlatformWindow>, Error>
+  create_platform_window(const platform::extension::WindowSpec& spec) override {
+    if (spec.popup || spec.title == "refused") {
+      return failure(ErrorCode::io_error, "no display");
+    }
+    return FakePlatform::create_platform_window(spec);
+  }
+};
+
+TEST(WindowTest, APlatformWindowThatCannotBeMadeIsReported) {
+  // What is tested: An application on a platform that refuses the window
+  // titled "refused" and every popup; a window with that title is made,
+  // and a window titled "main" opens a popup.
+  // Success criteria: Both windows and the popup exist as without a
+  // platform; stderr holds one line for the window and one for the popup,
+  // each with the window's title and the platform's reason "no display".
+  // Why it matters: The error of the platform was dropped: the application
+  // went on with a window that nobody could ever see, and nothing said
+  // why.
+  //
+  // Given
+  Application app("application/x-vnd.ngui-window-test");
+  app.set_pulse_rate(Clock::Time::zero());
+  ASSERT_TRUE(
+      app.use_platform(std::make_unique<RefusingPlatform>()).has_value());
+  std::thread runner([&] { (void)app.run(); });
+  const auto deadline = std::chrono::steady_clock::now() + 5s;
+  while (platform::extension::current() == nullptr &&
+         std::chrono::steady_clock::now() < deadline) {
+    std::this_thread::yield();
+  }
+  ASSERT_NE(platform::extension::current(), nullptr);
+
+  // When
+  testing::internal::CaptureStderr();
+  std::int32_t children = 0;
+  std::int32_t popups = 0;
+  {
+    Window refused(gfx::Rect{0, 0, 100, 50}, "refused");
+    refused.add_child(
+        std::make_unique<View>(gfx::Rect{0, 0, 10, 10}, "content"));
+    children = refused.count_children();
+    Window main_window(gfx::Rect{0, 0, 100, 50}, "main");
+    (void)main_window.open_popup(
+        std::make_unique<View>(gfx::Rect{10, 10, 60, 40}, "popup"));
+    popups = main_window.count_popups();
+  }
+  const std::string told = testing::internal::GetCapturedStderr();
+  (void)app_messenger().send_message(msg_quit_requested);
+  runner.join();
+
+  // Then
+  EXPECT_EQ(children, 1);
+  EXPECT_EQ(popups, 1);
+  EXPECT_EQ(told,
+            "ngui: window \"refused\": no platform window: no display\n"
+            "ngui: window \"main\": no platform window for a popup: no "
+            "display\n");
 }
 
 TEST(WindowTest, ANotClosableWindowRefusesOnlyTheUsersCloseRequest) {

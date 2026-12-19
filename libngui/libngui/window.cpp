@@ -64,6 +64,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <expected>
 #include <format>
 #include <functional>
@@ -540,6 +541,22 @@ struct Window::FrameTracking {
   }
 };
 
+namespace {
+
+// Tells on stderr why the platform made no window. A constructor and
+// open_popup() cannot return the error, and the window goes on without a
+// platform window, as it does without a platform: it still records and
+// renders, but nobody sees it, and without this line nobody learns why.
+void report_no_platform_window(std::string_view title, std::string_view what,
+                               const Error& error) {
+  std::fputs(std::format("ngui: window \"{}\": no platform window{}: {}\n",
+                         title, what, error.message)
+                 .c_str(),
+             stderr);
+}
+
+}  // namespace
+
 Window::Window(gfx::Rect frame, std::string_view title, WindowLook look,
                WindowFlags flags)
     : Looper(title),
@@ -600,6 +617,8 @@ Window::Window(gfx::Rect frame, std::string_view title, WindowLook look,
       if (WindowRecord* own = registry.find(Messenger(this))) {
         own->platform_window = platform_window_.get();
       }
+    } else {
+      report_no_platform_window(title_, "", window.error());
     }
     if (decorator_ != nullptr) {
       frame_changed();
@@ -2468,6 +2487,8 @@ View* Window::open_popup_surface(std::unique_ptr<View> view, bool tooltip) {
         popup->set_input_shape(frame);
         popup->set_material(frame, palette_.is_dark());
         popup->platform_window->show();
+      } else {
+        report_no_platform_window(title_, " for a popup", window.error());
       }
     }
   }
