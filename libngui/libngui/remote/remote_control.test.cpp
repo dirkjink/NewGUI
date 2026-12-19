@@ -10,6 +10,7 @@
 #include "support/scoped_environment.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
+#include <libngui/clock.hpp>
 #include <libngui/error.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
@@ -836,6 +837,52 @@ TEST(RemoteControlTest, AClientIsClosedAfterAnError) {
   EXPECT_EQ(next.error().code, ErrorCode::not_found) << next.error().message;
   ASSERT_TRUE(fresh.has_value()) << fresh.error().message;
   EXPECT_TRUE(fresh->has_string("suites"));
+}
+
+TEST(RemoteControlTest, WithoutATimeLimitAClientWaitsForTheAnswer) {
+  // What is tested: Client::connect() with ngui::infinite_timeout, and on
+  // that client a request the application answers only after 600 ms, sent
+  // with ngui::infinite_timeout; on a thread.
+  // Success criteria: Within 10 s the client connects and gets the answer
+  // (one window).
+  // Why it matters: Finding 9 of the defect analysis of 2026-12-19: no
+  // limit became -1 ms for the socket functions, to which a negative time
+  // is none at all: connect() and send() gave timed_out at once and
+  // closed the connection of an application that was about to answer.
+  //
+  // Given
+  const TestEnvironment environment;
+  const TemporaryDirectory directory;
+  SlowApp app;
+  Driver driver(app);
+  (void)driver.wait_for_idle();
+  const auto path = app.enable_remote_control(directory.path());
+  ASSERT_TRUE(path.has_value()) << path.error().message;
+  Message slow(msg_count_properties);
+  (void)slow.add_specifier("Window");
+  (void)slow.add_bool("slow", true);
+  std::expected<remote::Client, Error> client =
+      std::unexpected(Error{.code = ErrorCode::not_found, .message = ""});
+  std::expected<Message, Error> answer =
+      std::unexpected(Error{.code = ErrorCode::not_found, .message = ""});
+
+  // When
+  const bool in_time = finishes_within(
+      10s,
+      [&] {
+        client = remote::Client::connect(*path, infinite_timeout);
+        if (client.has_value()) {
+          answer = client->send(slow, infinite_timeout);
+        }
+      },
+      [&app] { app.disable_remote_control(); });
+  client = std::unexpected(Error{.code = ErrorCode::not_found, .message = ""});
+  app.disable_remote_control();
+
+  // Then
+  EXPECT_TRUE(in_time);
+  ASSERT_TRUE(answer.has_value()) << answer.error().message;
+  EXPECT_EQ(answer->get_int32("result", -1), 0);
 }
 
 TEST(RemoteControlTest, AHelloMustComeWithinItsTimeInAll) {
