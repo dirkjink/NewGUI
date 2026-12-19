@@ -789,7 +789,7 @@ TEST(RecordingTest, TypingWithControlOrOptionIsMaskedToo) {
   // (how a Mac keyboard types it), "q" with Control held, "x" with Command
   // held and Backspace.
   // Success criteria: The field took "p", "@" and "q" and lost "q" to
-  // Backspace: it holds "p@"; Command+X typed nothing. In the file the
+  // Backspace, so it holds "p@"; Command+X typed nothing. In the file the
   // keys down are three bullets, then "x" and Backspace as they were; none
   // of "p", "@" and "q" is the bytes of a key.
   // Why it matters: A window gives its views every key but those with
