@@ -76,6 +76,7 @@
 #include <ranges>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -156,16 +157,30 @@ WindowRegistry& window_registry() {
   return value;
 }
 
-// A drag of the application over a window (drag_message()): to the window
-// under the mouse, with "where" (screen), "message", "offset", "reply"
-// (Messenger) and "phase": 0 over it, 1 dropped on it, 2 gone from it.
+// A drag of the application over a window (drag_message()): sent to the
+// window under the mouse, with the drag_track_* fields below.
 constexpr std::uint32_t msg_drag_track = four_char_code("_DTK");
+// Point: the mouse, on the screen
+constexpr std::string_view drag_track_where = "where";
+// Message: what is dragged
+constexpr std::string_view drag_track_message = "message";
+// Point: the mouse in the drag's image, the offset of Message::drop_point()
+constexpr std::string_view drag_track_offset = "offset";
+// int64: the drag's number, under which drag_replies() keeps where the
+// replies to a drop go; not in the message of a drag that ends (end_drag())
+constexpr std::string_view drag_track_number = "drag";
+// int32: drag_over, drag_dropped or drag_gone; a message without it counts
+// as drag_over
+constexpr std::string_view drag_track_phase = "phase";
+// over the window
 constexpr std::int32_t drag_over = 0;
+// dropped on it
 constexpr std::int32_t drag_dropped = 1;
+// gone from it, or ended without a drop
 constexpr std::int32_t drag_gone = 2;
 
-// Where the replies to a running drag go, by the drag's number ("drag" of
-// msg_drag_track): a Message carries no messenger.
+// Where the replies to a running drag go, by the drag's number
+// (drag_track_number): a Message carries no messenger.
 std::mutex& drag_replies_lock() {
   static std::mutex value;
   return value;
@@ -501,6 +516,26 @@ struct Window::FrameTracking {
   static Action primary_action(const look::WindowDecorator& decorator,
                                look::WindowDecorator::Region region,
                                std::uint32_t modifiers);
+
+  // The name of \a action, for the trace (NGUI_TRACE_FRAME). A switch
+  // without a default, so that the compiler reports an action that has no
+  // name here (-Wswitch).
+  static const char* action_name(Action action) {
+    switch (action) {
+      case Action::drag:
+        return "move";
+      case Action::resize:
+        return "resize at the corner";
+      case Action::resize_border:
+        return "resize at a border";
+      case Action::slide_tab:
+        return "slide the tab";
+      case Action::button:
+        return "button";
+    }
+    // a value outside the enumeration, only possible through a cast
+    return "unknown";
+  }
 };
 
 Window::Window(gfx::Rect frame, std::string_view title, WindowLook look,
@@ -2988,13 +3023,13 @@ void Window::drag_to(gfx::Point screen, bool drop) {
     }
   };
   Message track(msg_drag_track);
-  (void)track.add_point("where", screen);
-  (void)track.add_message("message", drag_->message);
-  (void)track.add_point("offset", drag_->offset);
-  (void)track.add_int64("drag", drag_->number);
+  (void)track.add_point(drag_track_where, screen);
+  (void)track.add_message(drag_track_message, drag_->message);
+  (void)track.add_point(drag_track_offset, drag_->offset);
+  (void)track.add_int64(drag_track_number, drag_->number);
   if (drag_->over.is_valid() && !(drag_->over == over)) {
     Message gone(track);
-    (void)gone.add_int32("phase", drag_gone);
+    (void)gone.add_int32(drag_track_phase, drag_gone);
     send(drag_->over, gone);
     if (ended()) {
       return;
@@ -3012,7 +3047,7 @@ void Window::drag_to(gfx::Point screen, bool drop) {
       return;
     }
   }
-  (void)track.add_int32("phase", drop ? drag_dropped : drag_over);
+  (void)track.add_int32(drag_track_phase, drop ? drag_dropped : drag_over);
   if (over.is_valid()) {
     send(over, track);
     if (ended()) {
@@ -3047,9 +3082,10 @@ void Window::end_drag() {
   }
   if (drag->over.is_valid()) {
     Message gone(msg_drag_track);
-    (void)gone.add_int32("phase", drag_gone);
-    (void)gone.add_point("where", last_mouse_.value_or(gfx::Point{0, 0}));
-    (void)gone.add_message("message", drag->message);
+    (void)gone.add_int32(drag_track_phase, drag_gone);
+    (void)gone.add_point(drag_track_where,
+                         last_mouse_.value_or(gfx::Point{0, 0}));
+    (void)gone.add_message(drag_track_message, drag->message);
     if (drag->over == Messenger(this)) {
       drag_track(&gone);
     } else {
@@ -3060,11 +3096,11 @@ void Window::end_drag() {
 
 // A drag of the application over this window (msg_drag_track).
 void Window::drag_track(Message* track) {
-  const gfx::Point screen = track->get_point("where", {0, 0});
+  const gfx::Point screen = track->get_point(drag_track_where, {0, 0});
   const gfx::Point where{screen.x - frame_.x0, screen.y - frame_.y0};
-  const std::int32_t phase = track->get_int32("phase", drag_over);
+  const std::int32_t phase = track->get_int32(drag_track_phase, drag_over);
   Message drag;
-  if (auto found = track->find_message("message"); found.has_value()) {
+  if (auto found = track->find_message(drag_track_message); found.has_value()) {
     drag = std::move(*found);
   }
   if (phase == drag_over) {
@@ -3089,11 +3125,12 @@ void Window::drag_track(Message* track) {
   // Haiku's drop: to the view under the mouse, its parents and the window
   // if it does not handle it; replies to the drag's replyTo.
   drag.drop_point_ = screen;
-  drag.drop_offset_ = track->get_point("offset", {0, 0});
+  drag.drop_offset_ = track->get_point(drag_track_offset, {0, 0});
   Messenger reply_to;
   {
     const std::scoped_lock lock(drag_replies_lock());
-    const auto found = drag_replies().find(track->get_int64("drag", 0));
+    const auto found =
+        drag_replies().find(track->get_int64(drag_track_number, 0));
     if (found != drag_replies().end()) {
       reply_to = found->second;
       drag_replies().erase(found);
@@ -4019,12 +4056,42 @@ gfx::DisplayListRef Window::with_frame(const gfx::DisplayListRef& content,
 
 namespace {
 
-// NGUI_TRACE_FRAME: the parts by name (WindowDecorator::Region)
-constexpr auto frame_region_names = std::to_array<const char*>(
-    {"none", "title bar", "close button", "zoom button", "minimize button",
-     "left border", "right border", "top border", "bottom border",
-     "left top corner", "left bottom corner", "right top corner",
-     "right bottom corner"});
+// The name of a part of the frame, for the trace (NGUI_TRACE_FRAME). A
+// switch without a default, so that the compiler reports a part that has no
+// name here (-Wswitch).
+const char* frame_region_name(look::WindowDecorator::Region region) {
+  using Region = look::WindowDecorator::Region;
+  switch (region) {
+    case Region::none:
+      return "none";
+    case Region::title_bar:
+      return "title bar";
+    case Region::close_button:
+      return "close button";
+    case Region::zoom_button:
+      return "zoom button";
+    case Region::minimize_button:
+      return "minimize button";
+    case Region::left_border:
+      return "left border";
+    case Region::right_border:
+      return "right border";
+    case Region::top_border:
+      return "top border";
+    case Region::bottom_border:
+      return "bottom border";
+    case Region::left_top_corner:
+      return "left top corner";
+    case Region::left_bottom_corner:
+      return "left bottom corner";
+    case Region::right_top_corner:
+      return "right top corner";
+    case Region::right_bottom_corner:
+      return "right bottom corner";
+  }
+  // a value outside the enumeration, only possible through a cast
+  return "unknown";
+}
 
 // The borders a resize by the borders moves: those nearest to where it was
 // pressed.
@@ -4222,9 +4289,10 @@ void Window::frame_mouse_moved(const Message& message, gfx::Point where) {
   const bool exited = message.get_bool("be:exited", false);
   const Region hover = exited ? Region::none : decorator_->region_at(where);
   if (hover != decorator_->hover()) {
-    details::frame_trace(
-        std::format("hover ({}, {}): {}", where.x, where.y,
-                    frame_region_names.at(static_cast<std::size_t>(hover))));
+    if (details::frame_trace_on()) {
+      details::frame_trace(std::format("hover ({}, {}): {}", where.x, where.y,
+                                       frame_region_name(hover)));
+    }
     decorator_->set_hover(hover);
     frame_changed();
   }
@@ -4286,18 +4354,12 @@ bool Window::frame_mouse_down(const Message& message, gfx::Point where,
   }
 
   if (details::frame_trace_on()) {
-    static constexpr auto actions = std::to_array<const char*>(
-        {"move", "resize at the corner", "resize at a border", "slide the tab",
-         "button"});
     details::frame_trace(std::format(
         "press ({}, {}) buttons {}: {}, {}{}", where.x, where.y, buttons,
-        frame_region_names.at(static_cast<std::size_t>(region)),
-        actions.at(static_cast<std::size_t>(action)),
-        resizing.has_value()
-            ? std::format(" (resize area: {})",
-                          frame_region_names.at(
-                              static_cast<std::size_t>(tracked_region)))
-            : ""));
+        frame_region_name(region), FrameTracking::action_name(action),
+        resizing.has_value() ? std::format(" (resize area: {})",
+                                           frame_region_name(tracked_region))
+                             : ""));
   }
 
   auto tracking = std::make_unique<FrameTracking>();
