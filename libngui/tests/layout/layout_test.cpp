@@ -562,6 +562,61 @@ TEST(LayoutTest, NestedLayoutsShareTheTarget) {
   EXPECT_EQ(view->parent(), &owner);
 }
 
+// A view with frame events that takes the item \a victim out of \a layout
+// and destroys it when its size first changes.
+class RemovesItemOnResize : public View {
+ public:
+  RemovesItemOnResize() : View("remover", ViewFlag::frame_events) {}
+
+  void frame_resized(float /*width*/, float /*height*/) override {
+    if (layout != nullptr && victim != nullptr) {
+      (void)layout->remove_item(std::exchange(victim, nullptr));
+    }
+  }
+
+  layout::Layout* layout = nullptr;
+  layout::LayoutItem* victim = nullptr;
+};
+
+TEST(LayoutTest, ANestedLayoutRemovedByAFrameHookIsNotLaidOut) {
+  // What is tested: A view of 100 × 50 whose layout holds two nested
+  // layouts without owner, each with a view. The view of the first one,
+  // when the layout pass first resizes it, removes the second nested
+  // layout from the outer layout and destroys it.
+  // Success criteria: The outer layout has one item left and is laid out
+  // anew for it, twice in all; the first nested layout is laid out once
+  // and its view fills the owner; the view of the destroyed layout stays
+  // a child of the owner.
+  // Why it matters: The pass goes through the nested layouts in a copy of
+  // their list, which guards against the list changing, not against a
+  // layout in it being destroyed; the pass then read the state of the
+  // destroyed layout (a use after free).
+  //
+  // Given
+  View owner({0, 0, 100, 50}, "owner");
+  StackLayout* stack = stack_of(owner);
+  auto* first = dynamic_cast<StackLayout*>(
+      stack->add_item(std::make_unique<StackLayout>()));
+  auto* second = dynamic_cast<StackLayout*>(
+      stack->add_item(std::make_unique<StackLayout>()));
+  auto* remover = dynamic_cast<RemovesItemOnResize*>(
+      first->add_view(std::make_unique<RemovesItemOnResize>())->view());
+  View* orphan = second->add_view(std::make_unique<View>("orphan"))->view();
+  remover->layout = stack;
+  remover->victim = second;
+
+  // When
+  owner.layout(false);
+
+  // Then
+  EXPECT_EQ(stack->count_items(), 1);
+  EXPECT_EQ(stack->item_at(0), first);
+  EXPECT_EQ(stack->layouts, 2);
+  EXPECT_EQ(first->layouts, 1);
+  EXPECT_EQ(remover->frame(), (gfx::Rect{0, 0, 100, 50}));
+  EXPECT_EQ(orphan->parent(), &owner);
+}
+
 TEST(LayoutTest, EveryKindOfItemInvalidatesWhenItChanges) {
   // What is tested: A view's stack layout holding a plain AbstractLayoutItem,
   // a glue item and a nested layout without owner; after a layout pass

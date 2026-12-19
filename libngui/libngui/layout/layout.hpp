@@ -208,7 +208,10 @@ class LIBNGUI_EXPORT Layout : public LayoutItem {
   /// The sizes must be computed again.
   /// \param children Whether the items are invalidated as well.
   void layout_invalidated(bool children) override;
-  /// Places the items in layout_area().
+  /// Places the items in layout_area(). A frame hook of a view it places may
+  /// add or remove items of the layout; when a hook of a view that a nested
+  /// layout places did so, do_layout() is called again, after
+  /// layout_invalidated(), three times at most.
   virtual void do_layout() = 0;
   /// The owner changed from \a was to owner().
   /// \param was The previous owner; nullptr if there was none.
@@ -241,6 +244,7 @@ class LIBNGUI_EXPORT Layout : public LayoutItem {
   void set_target(View* target);
 
   void layout_within_context(bool force, LayoutContext* context);
+  void layout_nested_layouts(bool force, LayoutContext* context);
 
   std::uint32_t state_;
   // Counts every item added and removed: what a layout pass computed from
