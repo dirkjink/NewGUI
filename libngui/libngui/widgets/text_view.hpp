@@ -718,9 +718,11 @@ class LIBNGUI_EXPORT TextView : public View {
   /// Its text as text runs, for its node or the node of a control it is part
   /// of: a run per line, or per 255 characters of a long one, with the line
   /// break at its end; an empty run for an empty last line. The characters are
-  /// graphemes; a text that hides typing gives a bullet per code point and no
-  /// words. Frames in its own coordinates. \a selection, if not nullptr, is its
-  /// selection in them, the focus where the caret is.
+  /// graphemes; one of more than 255 bytes is given in pieces of whole code
+  /// points, since a character's length is one byte and the lengths of a run
+  /// add up to the bytes of its value. A text that hides typing gives a bullet
+  /// per code point and no words. Frames in its own coordinates. \a selection,
+  /// if not nullptr, is its selection in them, the focus where the caret is.
   /// \param runs Receives the text runs; may be nullptr.
   /// \param selection Receives the selection in the runs; may be nullptr.
   void get_accessible_text(

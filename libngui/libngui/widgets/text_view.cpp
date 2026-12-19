@@ -4575,13 +4575,34 @@ struct TextRunPiece {
 
 // AccessKit's limit: indices of characters in a run are bytes.
 constexpr std::size_t run_characters = 255;
+// And so is a character's length in bytes.
+constexpr std::size_t character_bytes = 255;
 
 bool is_space(char c) { return c == ' ' || c == '\t' || c == '\n'; }
 
-// The runs of the text: a piece per line, or per 255 characters of one; an
+// Where the character of a text run that begins at \a offset of \a text ends:
+// at the end of its grapheme, \a next. A grapheme of more bytes than a length
+// can say (a letter with a hundred combining marks) is given in pieces of as
+// many whole code points as fit, so that the lengths of a run add up to the
+// bytes of its value.
+std::size_t character_end(std::string_view text, std::size_t offset,
+                          std::size_t next) {
+  if (next - offset <= character_bytes) {
+    return next;
+  }
+  std::size_t end = offset + character_bytes;
+  while (end > offset && end < text.size() &&
+         (static_cast<unsigned char>(text[end]) & 0xC0) == 0x80) {
+    end--;
+  }
+  // bytes that are no UTF-8 are cut where the length ends
+  return end > offset ? end : offset + character_bytes;
+}
+
+// The runs of \a text: a piece per line, or per 255 characters of one; an
 // empty piece for an empty text or an empty last line.
 std::vector<TextRunPiece> run_pieces(const text::TextLayout& layout,
-                                     std::size_t length) {
+                                     std::string_view text) {
   std::vector<TextRunPiece> pieces;
   for (std::int32_t i = 0; i < layout.count_lines(); i++) {
     const text::TextLayout::Line& line = layout.line_at(i);
@@ -4595,11 +4616,13 @@ std::vector<TextRunPiece> run_pieces(const text::TextLayout& layout,
         piece.start = offset;
       }
       piece.characters.push_back(offset);
-      offset = std::min(
+      const std::size_t next = std::min(
           layout.next_boundary(offset, text::TextBoundary::grapheme), line.end);
+      offset = character_end(text, offset, next);
     }
     piece.end = line.end;
-    if (!piece.characters.empty() || pieces.empty() || line.start == length) {
+    if (!piece.characters.empty() || pieces.empty() ||
+        line.start == text.size()) {
       pieces.push_back(std::move(piece));
     }
   }
@@ -4637,9 +4660,11 @@ accessibility::AccessibleItem accessible_run(const TextView& view,
       run.info.value += "\u2022";
       run.info.character_lengths.push_back(3);
     } else {
+      // at most character_bytes long (run_pieces()), so the lengths
+      // describe all of the value
       run.info.value.append(text, offset, next - offset);
       run.info.character_lengths.push_back(
-          static_cast<std::uint8_t>(std::min<std::size_t>(next - offset, 255)));
+          static_cast<std::uint8_t>(next - offset));
       // a word begins after white space, and where the layout
       // sees one begin that is no white space
       if (!is_space(text[offset]) &&
@@ -4730,7 +4755,7 @@ void TextView::get_accessible_items(
 void TextView::get_accessible_text(
     std::vector<accessibility::AccessibleItem>* runs,
     std::optional<accessibility::AccessibleTextSelection>* selection) const {
-  const std::vector<TextRunPiece> pieces = run_pieces(layout_, text_.size());
+  const std::vector<TextRunPiece> pieces = run_pieces(layout_, text_);
   const bool hidden = is_typing_hidden();
   if (runs != nullptr) {
     for (const TextRunPiece& piece : pieces) {
@@ -4753,7 +4778,7 @@ void TextView::get_accessible_text(
 
 std::int32_t TextView::accessible_text_offset(
     accessibility::AccessibleTextPosition position) const {
-  const std::vector<TextRunPiece> pieces = run_pieces(layout_, text_.size());
+  const std::vector<TextRunPiece> pieces = run_pieces(layout_, text_);
   if (position.item < 0 ||
       static_cast<std::size_t>(position.item) >= pieces.size() ||
       position.character < 0) {

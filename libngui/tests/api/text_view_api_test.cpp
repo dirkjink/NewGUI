@@ -810,6 +810,72 @@ TEST(TextViewApiTest, AssistiveTechnologyIsToldWhatItCannotDo) {
   EXPECT_EQ(label_info.name, "Your name");
 }
 
+// The fixed text system with a grapheme of Unicode: a combining acute accent
+// (U+0301) belongs to the character before it.
+class CombiningText : public test::FixedTextSystem {
+ public:
+  [[nodiscard]] std::vector<text::TextBoundaryFlags> boundaries(
+      std::string_view text) const override {
+    std::vector<text::TextBoundaryFlags> flags =
+        FixedTextSystem::boundaries(text);
+    for (std::size_t i = 0; i + 1 < text.size(); i++) {
+      if (text.substr(i, 2) == "\xCC\x81") {
+        flags[i] = text::TextBoundaryFlags{};
+      }
+    }
+    return flags;
+  }
+};
+
+TEST(TextViewApiTest, ACharacterOfManyBytesIsReportedInPieces) {
+  // What is tested: With a text system that keeps a combining accent with
+  //   the character before it: "e" followed by 200 combining acute accents
+  //   (U+0301, two bytes each) and "z" in a text view that does not wrap,
+  //   which is one grapheme of 401 bytes and one of 1. Its text runs for
+  //   assistive technology, and the byte offsets of the run's characters.
+  // Success criteria: One run whose value is the whole text and whose
+  //   character lengths add up to the value's bytes: the long grapheme is
+  //   given as pieces of at most 255 bytes that end between code points
+  //   (255 and 146), then the "z" (1), with a position and a width each.
+  //   The characters begin at the bytes 0, 255 and 401; the place after the
+  //   last is byte 402.
+  // Why it matters: A character's length is one byte wide. The long
+  //   grapheme was reported with 255 bytes while the value carried all 401,
+  //   so a screen reader looked up every character after it at the wrong
+  //   bytes of the value.
+  //
+  // Given
+  CombiningText combining;
+  text::TextSystem::set_default(&combining);
+  std::string text = "e";
+  for (int i = 0; i < 200; i++) {
+    text += "\xCC\x81";
+  }
+  text += "z";
+  widgets::TextView view({0, 0, 200, 100}, "view", {0, 0, 200, 100});
+  view.set_word_wrap(false);
+  view.set_text(text);
+
+  // When
+  std::vector<accessibility::AccessibleItem> runs;
+  view.get_accessible_text(&runs, nullptr);
+  std::vector<std::int32_t> offsets;
+  for (std::int32_t character = 0; character <= 3; character++) {
+    offsets.push_back(
+        view.accessible_text_offset({.item = 0, .character = character}));
+  }
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  ASSERT_EQ(runs.size(), 1U);
+  EXPECT_EQ(runs[0].info.value, text);
+  EXPECT_EQ(runs[0].info.character_lengths,
+            (std::vector<std::uint8_t>{255, 146, 1}));
+  EXPECT_EQ(runs[0].info.character_positions.size(), 3U);
+  EXPECT_EQ(runs[0].info.character_widths.size(), 3U);
+  EXPECT_EQ(offsets, (std::vector<std::int32_t>{0, 255, 401, 402}));
+}
+
 TEST(TextViewApiTest, AViewMadeForALayoutTakesItsFontAndColor) {
   // What is tested: The layout constructor with an initial font (the bold
   //   role font) and color (blue); "abc" set; get_font_and_color() of it.
