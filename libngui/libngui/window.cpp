@@ -429,6 +429,11 @@ struct Window::Shortcut {
   widgets::MenuItem* menu_item = nullptr;
   std::unique_ptr<Message> message;
   Handler* target = nullptr;
+  // The target's token (Handler::token_), 0 without a target: what the
+  // target is looked up by when the key comes. The pointer is only
+  // compared, never followed: a handler that is no view may be destroyed
+  // while its shortcut stays.
+  std::int32_t target_token = 0;
 
   static ModifierFlags allowed_modifiers() {
     // NewGUI: no Menu key
@@ -1291,8 +1296,11 @@ void Window::set_title(std::string_view title) {
           title_;
     }
   }
+  // the window's own copy from here on: \a title may be a view into the
+  // old title, which the assignment above changed (finding 14 of the defect
+  // analysis of 2026-12-19)
   if (platform_window_ != nullptr) {
-    platform_window_->set_title(title);
+    platform_window_->set_title(title_);
   }
   if (decorator_ != nullptr) {
     decorator_->set_title(title_);
@@ -4952,6 +4960,7 @@ void Window::add_shortcut(std::uint32_t key, ModifierFlags modifiers,
   shortcut->modifiers = Shortcut::prepare_modifiers(modifiers);
   shortcut->message = std::move(message);
   shortcut->target = target;
+  shortcut->target_token = target != nullptr ? target->token_ : 0;
 
   // removes the shortcut if it already exists!
   (void)remove_shortcut(shortcut->key,
@@ -5116,9 +5125,24 @@ Window::Shortcut* Window::find_shortcut(std::uint32_t key,
 // Posts the message of \a shortcut, to its target or else to the focus or
 // the window.
 void Window::post_shortcut_message(const Shortcut& shortcut) {
-  Handler* target = shortcut.target;
-  if (target == nullptr) {
+  Handler* target = nullptr;
+  if (shortcut.target == nullptr) {
     target = current_focus();
+  } else {
+    // NewGUI: the target is the handler of the window that has its token.
+    // One that left the window gets nothing, and it may be destroyed by
+    // now: a view takes its shortcuts with it, another handler does not
+    // (open question 18 of the defect analysis of 2026-12-19; Haiku
+    // follows the pointer it kept).
+    for (std::int32_t i = 0; i < count_handlers() && target == nullptr; i++) {
+      Handler* const candidate = handler_at(i);
+      if (candidate->token_ == shortcut.target_token) {
+        target = candidate;
+      }
+    }
+    if (target == nullptr) {
+      return;
+    }
   }
   Message message(*shortcut.message);
   const auto now = Clock::get_default().now().count();

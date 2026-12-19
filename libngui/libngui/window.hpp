@@ -689,12 +689,15 @@ class LIBNGUI_EXPORT Window : public Looper {
                     std::unique_ptr<Message> message);
   /// As above, to \a target; nullptr for the focus view (or the window without
   /// one). A shortcut for a view is removed when the view leaves the window.
+  /// One for another handler stays and sends nothing while that handler is
+  /// not a handler of the window; the handler may be destroyed before the
+  /// shortcut is removed (NewGUI: Haiku keeps and follows the pointer).
   /// \param key The character of the key; a to z count as A to Z.
   /// \param modifiers The modifier keys; Command is added unless
   /// Modifier::no_command is among them.
   /// \param message The message to send, taken over; nullptr adds nothing.
-  /// \param target The handler the message goes to, not owned; nullptr for
-  /// the focus view.
+  /// \param target The handler the message goes to, not owned and alive at
+  /// this call; nullptr for the focus view.
   void add_shortcut(std::uint32_t key, ModifierFlags modifiers,
                     std::unique_ptr<Message> message, Handler* target);
   /// Removes the shortcut; Command+Q too, which is not a real one.
