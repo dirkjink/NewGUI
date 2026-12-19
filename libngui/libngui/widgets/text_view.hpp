@@ -49,6 +49,8 @@ struct TextStyleRunEntry;
 
 namespace ngui::widgets {
 
+class AbstractSpinner;
+
 /// A run of styled text (Haiku's text_run): from its offset on, in its font
 /// and color.
 struct TextRun {
@@ -796,8 +798,10 @@ class LIBNGUI_EXPORT TextView : public View {
   class ClearUndoBuffer;
   class TypingUndoBuffer;
 
-  // TextField's text view asks is_composing() before it takes Enter and Tab.
+  // TextField's text view asks is_composing() before it takes Enter and Tab,
+  // the field of a spinner before it takes those and the keys that step.
   friend class details::TextInput;
+  friend class AbstractSpinner;
 
   // What mouse_down() starts and mouse_moved() follows (Haiku's
   // TextTrackState). No default member initializers: with them a nested

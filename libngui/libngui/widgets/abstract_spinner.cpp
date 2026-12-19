@@ -406,6 +406,15 @@ class AbstractSpinner::Field : public TextView {
       return;
     }
 
+    // NewGUI: while an input method composes, Enter, Space, Tab and the
+    // arrows are its keys, as in a text field: a step would replace the
+    // text under the composition, and Enter would take a number that is
+    // not entered yet.
+    if (is_composing()) {
+      TextView::key_down(bytes);
+      return;
+    }
+
     // NewGUI: the modifiers of the message being handled (Haiku:
     // modifiers())
     std::int32_t modifiers = 0;

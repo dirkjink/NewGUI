@@ -455,6 +455,52 @@ TEST(SpinnerTest, KeysStepAndEnterTakesTheText) {
   EXPECT_EQ(clipped.sent, 7);
 }
 
+TEST(SpinnerTest, StepKeysAreLeftToAnInputMethodThatComposes) {
+  // What is tested: A spinner from 0 to 5 with the value 1 in a window, in
+  // whose field an input method composes "2": Up and Enter while it
+  // composes; then the composition stops and Up is pressed again.
+  // Success criteria: While the input method composes, Up does not step
+  // and Enter does not take the text: the value stays 1. After the
+  // composition Up steps to 2.
+  // Why it matters: These keys commonly choose and confirm a candidate of
+  // the input method. The field took them first: a step replaced the text
+  // under the composition, and Enter took a number that was not entered
+  // yet, while the text view behind the field leaves these keys alone.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  Window window({0, 0, 300, 100}, "spinner", WindowLook::titled);
+  auto* spinner = dynamic_cast<widgets::Spinner*>(
+      window.add_child(std::make_unique<widgets::Spinner>(
+          gfx::Rect{0, 0, 200, 24}, "count", "Count:", nullptr)));
+  ASSERT_NE(spinner, nullptr);
+  spinner->set_range(0, 5);
+  spinner->set_value(1);
+  Message composing(msg_input_method_event);
+  (void)composing.add_int32("be:opcode", input_method_changed);
+  (void)composing.add_string("be:string", "2");
+  (void)composing.add_bool("be:confirmed", false);
+  (void)composing.add_int32("be:selection", 0);
+  (void)composing.add_int32("be:selection", 1);
+  Message stopped(msg_input_method_event);
+  (void)stopped.add_int32("be:opcode", input_method_stopped);
+
+  // When
+  spinner->text_view()->message_received(&composing);
+  spinner->text_view()->key_down(std::string(1, keys::up_arrow));
+  spinner->text_view()->key_down(std::string(1, keys::enter));
+  const std::int32_t while_composing = spinner->value();
+  spinner->text_view()->message_received(&stopped);
+  spinner->text_view()->key_down(std::string(1, keys::up_arrow));
+  const std::int32_t stepped = spinner->value();
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(while_composing, 1);
+  EXPECT_EQ(stepped, 2);
+}
+
 TEST(SpinnerTest, AButtonRepeatsWhileItIsPressed) {
   // What is tested: With a ManualClock, the spinner (0 to 5) at 0: the
   // up button pressed, the clock on by 200 ms twice, released, on by
