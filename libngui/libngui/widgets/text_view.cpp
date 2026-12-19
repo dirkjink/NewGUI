@@ -12,9 +12,8 @@
  * NewGUI (see TextView.h):
  * - TextLayout breaks the lines and answers point_at() and offset_at();
  *   refresh() lays out all of the text again.
- * - The caret moves by graphemes (next_initial_byte() and
- *   previous_initial_byte() step over them in the text's order, Haiku: over
- *   code points). In text with right-to-left runs (module X3) the left and
+ * - The caret moves by graphemes in the text's order (Haiku: by code
+ *   points). In text with right-to-left runs (module X3) the left and
  *   right arrows without Command or Option move visually
  *   (TextLayout::caret_left() and caret_right()), a selection
  *   grows from its anchor, and get_text_region() gives the pieces of the
@@ -494,9 +493,9 @@ class TextView::TypingUndoBuffer : public TextView::UndoBuffer {
     const std::int32_t start = text_view_->sel_start_;
     const std::int32_t end = text_view_->sel_end_;
 
-    // NewGUI: the grapheme Backspace removes
+    // the grapheme Backspace removes (Haiku: the code point)
     const std::int32_t char_len =
-        start - text_view_->previous_initial_byte(start);
+        start - text_view_->previous_grapheme_start(start);
 
     if (start != typed_end_ || end != typed_end_) {
       reset();
@@ -516,8 +515,9 @@ class TextView::TypingUndoBuffer : public TextView::UndoBuffer {
     const std::int32_t start = text_view_->sel_start_;
     const std::int32_t end = text_view_->sel_end_;
 
-    // NewGUI: the grapheme Delete removes
-    const std::int32_t char_len = text_view_->next_initial_byte(start) - start;
+    // the grapheme Delete removes (Haiku: the code point)
+    const std::int32_t char_len =
+        text_view_->next_grapheme_start(start) - start;
 
     if (start != typed_end_ || end != typed_end_ || undone_ > 0) {
       reset();
@@ -2291,11 +2291,11 @@ void TextView::set_max_bytes(std::int32_t max) {
 
   if (max_bytes_ < text_length) {
     std::int32_t offset = max_bytes_;
-    // Delete the text after max_bytes_, but
-    // respect multibyte characters boundaries.
-    const std::int32_t previous_initial = previous_initial_byte(offset);
-    if (next_initial_byte(previous_initial) != offset) {
-      offset = previous_initial;
+    // Delete the text after max_bytes_, but only whole graphemes (Haiku:
+    // whole code points).
+    const std::int32_t previous_start = previous_grapheme_start(offset);
+    if (next_grapheme_start(previous_start) != offset) {
+      offset = previous_start;
     }
 
     erase(offset, text_length);
@@ -2744,7 +2744,7 @@ void TextView::handle_backspace(std::int32_t modifiers) {
 
   if (sel_start_ == sel_end_) {
     if (sel_start_ != 0) {
-      sel_start_ = previous_initial_byte(sel_start_);
+      sel_start_ = previous_grapheme_start(sel_start_);
     }
   } else {
     highlight(sel_start_, sel_end_);
@@ -2882,7 +2882,7 @@ void TextView::move_caret_left(ModifierFlags flags, std::int32_t* sel_start,
     if ((command_key_down || option_key_down) && !control_key_down) {
       caret_offset_ = previous_word_start(caret_offset_ - 1);
     } else {
-      caret_offset_ = previous_initial_byte(caret_offset_);
+      caret_offset_ = previous_grapheme_start(caret_offset_);
     }
 
     if (shift_key_down && caret_offset_ != last_click_offset) {
@@ -2917,7 +2917,7 @@ void TextView::move_caret_right(ModifierFlags flags, std::int32_t* sel_start,
     if ((command_key_down || option_key_down) && !control_key_down) {
       caret_offset_ = next_word_end(caret_offset_);
     } else {
-      caret_offset_ = next_initial_byte(caret_offset_);
+      caret_offset_ = next_grapheme_start(caret_offset_);
     }
 
     if (shift_key_down && caret_offset_ != last_click_offset) {
@@ -3018,7 +3018,7 @@ void TextView::handle_delete(std::int32_t modifiers) {
   if ((command_key_down || option_key_down) && !control_key_down) {
     sel_start_ = caret_offset_;
     // NewGUI: the next grapheme (Haiku: + 1)
-    sel_end_ = next_initial_byte(next_word_end(caret_offset_));
+    sel_end_ = next_grapheme_start(next_word_end(caret_offset_));
   }
 
   if (TypingUndoBuffer* undo_buffer = typing_undo()) {
@@ -3027,7 +3027,7 @@ void TextView::handle_delete(std::int32_t modifiers) {
 
   if (sel_start_ == sel_end_) {
     if (sel_end_ != text_length()) {
-      sel_end_ = next_initial_byte(sel_end_);
+      sel_end_ = next_grapheme_start(sel_end_);
     }
   } else {
     highlight(sel_start_, sel_end_);
@@ -3141,7 +3141,7 @@ void TextView::move_caret_end(ModifierFlags flags, std::int32_t* sel_start,
     const std::int32_t current_line = line_at(last_click_offset);
     if (current_line + 1 < count_lines() &&
         !is_on_empty_last_line(offset_at(current_line + 1))) {
-      caret_offset_ = previous_initial_byte(offset_at(current_line + 1));
+      caret_offset_ = previous_grapheme_start(offset_at(current_line + 1));
     } else {
       if (caret_offset_ != text_length()) {
         // This check is needed to avoid moving the
@@ -4131,10 +4131,9 @@ std::uint32_t TextView::char_classification(std::int32_t offset) const {
   }
 }
 
-std::int32_t TextView::next_initial_byte(std::int32_t offset) const {
-  // NewGUI: the next grapheme in the text's order (not on the screen:
-  // only the arrow keys move visually), always ahead, so that the loops
-  // stepping over the text end
+std::int32_t TextView::next_grapheme_start(std::int32_t offset) const {
+  // In the text's order (not on the screen: only the arrow keys move
+  // visually). Always ahead, so that the loops stepping over the text end.
   if (offset >= text_length()) {
     return offset;
   }
@@ -4144,8 +4143,8 @@ std::int32_t TextView::next_initial_byte(std::int32_t offset) const {
   return std::clamp(next, offset + 1, text_length());
 }
 
-std::int32_t TextView::previous_initial_byte(std::int32_t offset) const {
-  // NewGUI: the previous grapheme in the text's order, always back
+std::int32_t TextView::previous_grapheme_start(std::int32_t offset) const {
+  // In the text's order; always back, so that the loops end.
   offset = std::min(offset, text_length());
   if (offset <= 0) {
     return 0;
@@ -4161,7 +4160,7 @@ std::int32_t TextView::previous_line_start(std::int32_t offset) {
   }
 
   while (offset > 0) {
-    offset = previous_initial_byte(offset);
+    offset = previous_grapheme_start(offset);
     if (char_classification(offset) == char_class_whitespace &&
         byte_at(offset) == '\n') {
       return offset + 1;
@@ -4182,7 +4181,7 @@ std::int32_t TextView::next_line_end(std::int32_t offset) {
         byte_at(offset) == '\n') {
       break;
     }
-    offset = next_initial_byte(offset);
+    offset = next_grapheme_start(offset);
   }
 
   return offset;
@@ -4192,7 +4191,7 @@ std::int32_t TextView::previous_word_boundary(std::int32_t offset) {
   const std::uint32_t char_type = char_classification(offset);
   std::int32_t previous = 0;
   while (offset > 0) {
-    previous = previous_initial_byte(offset);
+    previous = previous_grapheme_start(offset);
     if (char_classification(previous) != char_type) {
       break;
     }
@@ -4206,7 +4205,7 @@ std::int32_t TextView::next_word_boundary(std::int32_t offset) {
   const std::int32_t text_len = text_length();
   const std::uint32_t char_type = char_classification(offset);
   while (offset < text_len) {
-    offset = next_initial_byte(offset);
+    offset = next_grapheme_start(offset);
     if (char_classification(offset) != char_type) {
       break;
     }
@@ -4225,7 +4224,7 @@ std::int32_t TextView::previous_word_start(std::int32_t offset) {
   if (char_classification(offset) != char_class_default) {
     // skip non-word characters
     while (offset > 0) {
-      offset = previous_initial_byte(offset);
+      offset = previous_grapheme_start(offset);
       if (char_classification(offset) == char_class_default) {
         break;
       }
@@ -4233,7 +4232,7 @@ std::int32_t TextView::previous_word_start(std::int32_t offset) {
   }
   while (offset > 0) {
     // skip to start of word
-    const std::int32_t previous = previous_initial_byte(offset);
+    const std::int32_t previous = previous_grapheme_start(offset);
     if (char_classification(previous) != char_class_default) {
       break;
     }
@@ -4248,7 +4247,7 @@ std::int32_t TextView::next_word_end(std::int32_t offset) {
   if (char_classification(offset) != char_class_default) {
     // skip non-word characters
     while (offset < text_len) {
-      offset = next_initial_byte(offset);
+      offset = next_grapheme_start(offset);
       if (char_classification(offset) == char_class_default) {
         break;
       }
@@ -4256,7 +4255,7 @@ std::int32_t TextView::next_word_end(std::int32_t offset) {
   }
   while (offset < text_len) {
     // skip to end of word
-    offset = next_initial_byte(offset);
+    offset = next_grapheme_start(offset);
     if (char_classification(offset) != char_class_default) {
       break;
     }

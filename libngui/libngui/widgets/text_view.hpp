@@ -854,8 +854,10 @@ class LIBNGUI_EXPORT TextView : public View {
   void deactivate();
   [[nodiscard]] std::int32_t current_modifiers() const;
   [[nodiscard]] std::uint32_t char_classification(std::int32_t offset) const;
-  [[nodiscard]] std::int32_t next_initial_byte(std::int32_t offset) const;
-  [[nodiscard]] std::int32_t previous_initial_byte(std::int32_t offset) const;
+  // The start of the grapheme after the one at \a offset, and of the one
+  // before \a offset; the ends of the text where there is none.
+  [[nodiscard]] std::int32_t next_grapheme_start(std::int32_t offset) const;
+  [[nodiscard]] std::int32_t previous_grapheme_start(std::int32_t offset) const;
   std::int32_t previous_line_start(std::int32_t offset);
   std::int32_t next_line_end(std::int32_t offset);
   std::int32_t previous_word_boundary(std::int32_t offset);
