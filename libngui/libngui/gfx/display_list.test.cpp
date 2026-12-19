@@ -25,6 +25,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <iterator>
 #include <limits>
 #include <span>
 #include <string>
@@ -496,6 +497,45 @@ TEST(DisplayListTest, GlyphRunsKeepTheirTurnAndBold) {
   EXPECT_EQ(ops[1].false_bold_width(), 1023.9375F);
   EXPECT_EQ(ops[2].false_bold_width(), 0.0F);
   EXPECT_EQ((*list)->serialize(), bytes);
+}
+
+// The reason the iterator has a default constructor at all.
+static_assert(std::forward_iterator<DisplayList::Iterator>);
+
+TEST(DisplayListTest, ADefaultConstructedIteratorEndsNoListWithOperations) {
+  // What is tested: A default-constructed DisplayList::Iterator, compared
+  // with the ends of the operations of a list without operations and of a
+  // list with one operation.
+  // Success criteria: It equals another default-constructed iterator and
+  // both ends of the list without operations. It equals neither end of the
+  // list with an operation, and the loop from begin() to end() of that list
+  // visits the one operation.
+  // Why it matters: The iterator can be default-constructed because a
+  // forward iterator must be, not as an end marker. A loop that ran until
+  // it met a default-constructed iterator would read past the operations
+  // of every list that has any; the documentation must not promise it.
+  //
+  // Given
+  details::DisplayListBuilder empty_builder({0, 0, 10, 10});
+  const DisplayListRef empty = empty_builder.finish();
+  details::DisplayListBuilder builder({0, 0, 10, 10});
+  builder.fill_rect(builder.add_clip(full_clip()), {0, 0, 10, 10}, Paint{});
+  const DisplayListRef one = builder.finish();
+
+  // When
+  const DisplayList::Iterator none;
+  int visited = 0;
+  for (auto it = one->ops().begin(); it != one->ops().end(); ++it) {
+    visited++;
+  }
+
+  // Then
+  EXPECT_EQ(none, DisplayList::Iterator());
+  EXPECT_EQ(empty->ops().begin(), none);
+  EXPECT_EQ(empty->ops().end(), none);
+  EXPECT_NE(one->ops().begin(), none);
+  EXPECT_NE(one->ops().end(), none);
+  EXPECT_EQ(visited, 1);
 }
 
 TEST(DisplayListTest, NestingDepthIsLimited) {

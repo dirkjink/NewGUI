@@ -196,13 +196,21 @@ struct ListRecord {
 /// One operation of a DisplayList, as the iterator of DisplayList::ops() yields
 /// it. The accessors for a record or its trailing arrays may only be used for
 /// the opcodes they belong to.
+///
+/// An Op is a view: it owns nothing and points into the list it comes from. The
+/// Op and everything its accessors return, a record, a span or the text, are
+/// valid while that list lives, whether the accessor says so or not; hold a
+/// DisplayListRef for as long as they are used. Nothing else ends them, because
+/// a list never changes (\ref ownership).
 class LIBNGUI_EXPORT Op {
  public:
   /// The opcode; may be one this version does not know.
   /// \return The opcode, possibly a value outside OpCode's enumerators.
   [[nodiscard]] OpCode code() const;
-  /// For the extended profile (draw_glyph_run: its QuarterTurn), kept as
-  /// recorded.
+  /// The flags of the operation, kept as recorded. What their bits mean
+  /// belongs to the opcode and stands there: OpCode::draw_glyph_run is the
+  /// only opcode of this version that has any, read by turn() and
+  /// false_bold_width(); for every other opcode it knows they are 0.
   /// \return The flags as recorded.
   [[nodiscard]] std::uint16_t flags() const;
   /// draw_glyph_run: how far it is turned around its origin.
@@ -283,9 +291,18 @@ class LIBNGUI_EXPORT Op {
 /// form of serialize() is the memory layout, little endian and versioned
 /// (specification 11.3); it is canonical, so `serialize(deserialize(data))`
 /// gives `data` again.
+///
+/// Lifetime (\ref ownership): a list lives as long as a DisplayListRef to it.
+/// What it hands out are views into it: the operations (Op, Iterator, OpRange)
+/// and every span of its accessors and of those of Op are valid while the list
+/// lives, whether the accessor says so or not, and nothing else ends them,
+/// because a list never changes. So do not walk the operations of a reference
+/// that is a temporary, as in `for (Op op : make_list()->ops())`: not every
+/// compiler keeps the temporary for the loop.
 class LIBNGUI_EXPORT DisplayList {
  public:
-  /// A forward iterator over the operations.
+  /// A forward iterator over the operations: a position in a list, valid while
+  /// the list lives, as is the Op it yields.
   class LIBNGUI_EXPORT Iterator {
    public:
     // NOLINTBEGIN(readability-identifier-naming): std::iterator_traits
@@ -294,7 +311,12 @@ class LIBNGUI_EXPORT DisplayList {
     using difference_type = std::ptrdiff_t;               ///< Distance type.
     // NOLINTEND(readability-identifier-naming)
 
-    /// The end of any list.
+    /// A position in no list. It is there because a forward iterator can be
+    /// default-constructed (std::forward_iterator), not as a sentinel: it is
+    /// equal to another one like it and to both ends of the operations of a
+    /// list that has none, and to no position in a list that has operations,
+    /// its end included. Compare with OpRange::end() to end a loop. It must
+    /// not be dereferenced or incremented.
     Iterator() = default;
     /// The current operation.
     /// \return The operation at this position; not for the end.
@@ -318,7 +340,8 @@ class LIBNGUI_EXPORT DisplayList {
     const std::byte* position_ = nullptr;
   };
 
-  /// The operations, for a range-based for loop.
+  /// The operations, for a range-based for loop: two positions in the list,
+  /// valid while the list lives.
   struct OpRange {
     Iterator first;  ///< First operation.
     Iterator last;   ///< Behind the last operation.
