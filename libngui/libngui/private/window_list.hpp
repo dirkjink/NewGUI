@@ -29,8 +29,8 @@ void post_to_windows(std::uint32_t what);
 struct WindowEntry {
   Messenger messenger;
   std::string title;
-  std::uint64_t serial = 0;
   // its place in the order the windows were made
+  std::uint64_t serial = 0;
 };
 
 // The windows of the process with their titles, in the order they were
