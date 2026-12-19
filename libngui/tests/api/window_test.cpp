@@ -38,6 +38,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <mutex>
 #include <span>
@@ -1251,6 +1252,101 @@ TEST(WindowTest, AShortcutGoesWithItsTargetView) {
   ASSERT_NE(removed, nullptr);
   EXPECT_FALSE(window.has_shortcut('S', Modifier::command));
   EXPECT_TRUE(window.has_shortcut('D', Modifier::command));
+}
+
+TEST(WindowTest, TheFrameKeepsItsValueForOneThatIsNoNumber) {
+  // What is tested: A window of 200 × 100 at (100, 100) with a view that
+  // follows its size, resized and moved with NaN in one coordinate and in
+  // both, moved by and to infinity, and given size limits of which two are
+  // NaN; then moved and resized with numbers.
+  // Success criteria: A coordinate or a limit that is NaN, or a position
+  // that is infinite, keeps its old value, the other one is applied, and
+  // the view follows; the calls with numbers work as before.
+  // Why it matters: ADR-138: NaN keeps the old value. The limits of the
+  // size let NaN through, and the root view then got a size that is no
+  // number, which it never left again: an empty window.
+  //
+  // Given
+  const float nan = std::numeric_limits<float>::quiet_NaN();
+  const float infinity = std::numeric_limits<float>::infinity();
+  Window window({100, 100, 300, 200}, "Numbers");
+  View* content = window.add_child(
+      std::make_unique<View>(gfx::Rect{0, 0, 200, 100}, "content", follow_all));
+
+  // When
+  window.resize_to(nan, 150);
+  window.resize_by(nan, nan);
+  window.move_to({nan, 120});
+  window.move_by(infinity, nan);
+  window.move_to({-infinity, infinity});
+  const gfx::Rect kept = window.frame();
+  const gfx::Rect kept_content = content->frame();
+  window.set_size_limits(nan, 400, 50, nan);
+  const SizeLimits limits = window.size_limits();
+  window.move_to({10, 20});
+  window.resize_to(50, 60);
+
+  // Then
+  EXPECT_EQ(kept, (gfx::Rect{100, 120, 300, 270}));
+  EXPECT_EQ(kept_content, (gfx::Rect{0, 0, 200, 150}));
+  EXPECT_EQ(limits, (SizeLimits{.min_width = 0,
+                                .max_width = 400,
+                                .min_height = 50,
+                                .max_height = layout::size_unlimited}));
+  EXPECT_EQ(window.frame(), (gfx::Rect{10, 20, 60, 80}));
+}
+
+TEST(WindowTest, AScriptedFrameKeepsItsValueForOneThatIsNoNumber) {
+  // What is tested: A running window of 200 × 100 at (100, 100) with a view
+  // of 100 × 50 at (10, 20); scripting sets the "Frame" of the window to
+  // (NaN, 130, NaN, 290) and that of the view to (NaN, 30, NaN, 90), then
+  // asks for both.
+  // Success criteria: Both requests succeed. The left edge and the width,
+  // which the request gave no number for, keep their values; the top edge
+  // and the height are applied: (100, 130, 300, 290) for the window,
+  // (10, 30, 110, 90) for the view.
+  // Why it matters: A scripting request comes from another process and may
+  // hold any bits; a NaN in it went into the frame, which never became a
+  // number again (ADR-138 keeps the old value).
+  //
+  // Given
+  const float nan = std::numeric_limits<float>::quiet_NaN();
+  auto owned = std::make_unique<TestWindow>(gfx::Rect{100, 100, 300, 200});
+  owned->add_child(
+      std::make_unique<View>(gfx::Rect{10, 20, 110, 70}, "content"));
+  const Messenger window = *Looper::run(std::move(owned));
+  Message set_window(msg_set_property);
+  (void)set_window.add_specifier("Frame");
+  (void)set_window.add_rect("data", {nan, 130, nan, 290});
+  Message set_view(msg_set_property);
+  (void)set_view.add_specifier("Frame");
+  (void)set_view.add_specifier("View", "content");
+  (void)set_view.add_rect("data", {nan, 30, nan, 90});
+  Message get_window(msg_get_property);
+  (void)get_window.add_specifier("Frame");
+  Message get_view(msg_get_property);
+  (void)get_view.add_specifier("Frame");
+  (void)get_view.add_specifier("View", "content");
+
+  // When
+  Message window_set;
+  Message view_set;
+  Message window_frame;
+  Message view_frame;
+  ASSERT_TRUE(window.send_message(set_window, &window_set, 5s).has_value());
+  ASSERT_TRUE(window.send_message(set_view, &view_set, 5s).has_value());
+  ASSERT_TRUE(window.send_message(get_window, &window_frame, 5s).has_value());
+  ASSERT_TRUE(window.send_message(get_view, &view_frame, 5s).has_value());
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
+  ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
+
+  // Then
+  EXPECT_EQ(window_set.get_int32("error", -1), 0);
+  EXPECT_EQ(view_set.get_int32("error", -1), 0);
+  EXPECT_EQ(window_frame.find_rect("result").value_or(gfx::Rect{0, 0, 0, 0}),
+            (gfx::Rect{100, 130, 300, 290}));
+  EXPECT_EQ(view_frame.find_rect("result").value_or(gfx::Rect{0, 0, 0, 0}),
+            (gfx::Rect{10, 30, 110, 90}));
 }
 
 constexpr std::uint32_t msg_huge_band = four_char_code("HUGB");

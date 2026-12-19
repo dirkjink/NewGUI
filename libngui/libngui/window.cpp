@@ -899,6 +899,12 @@ void Window::resize_to_preferred() {
 
 void Window::set_size_limits(float min_width, float max_width, float min_height,
                              float max_height) {
+  // NewGUI: a limit that is NaN keeps its value (ADR-138); every comparison
+  // below would let it through
+  min_width = std::isnan(min_width) ? min_size_.w : min_width;
+  max_width = std::isnan(max_width) ? max_size_.w : max_width;
+  min_height = std::isnan(min_height) ? min_size_.h : min_height;
+  max_height = std::isnan(max_height) ? max_size_.h : max_height;
   if (min_width > max_width || min_height > max_height) {
     return;
   }
@@ -997,6 +1003,13 @@ gfx::Rect Window::bounds() const {
 }
 
 void Window::move_to(gfx::Point where) {
+  // NewGUI: a coordinate that is no finite number keeps its value (ADR-138)
+  if (!std::isfinite(where.x)) {
+    where.x = frame_.x0;
+  }
+  if (!std::isfinite(where.y)) {
+    where.y = frame_.y0;
+  }
   if (platform_window_ != nullptr) {
     const gfx::Point offset = content_offset();
     platform_window_->move_to({where.x - offset.x, where.y - offset.y});
@@ -1011,9 +1024,13 @@ void Window::move_to(gfx::Point where) {
 }
 
 void Window::resize_to(float width, float height) {
-  // what the app_server does: the size stays within the limits
-  width = std::clamp(width, min_size_.w, max_size_.w);
-  height = std::clamp(height, min_size_.h, max_size_.h);
+  // what the app_server does: the size stays within the limits. NewGUI: a
+  // size that is NaN keeps its value (ADR-138); the limits would let it
+  // through, and the root view would never have a size again
+  width = std::clamp(std::isnan(width) ? frame_.width() : width, min_size_.w,
+                     max_size_.w);
+  height = std::clamp(std::isnan(height) ? frame_.height() : height,
+                      min_size_.h, max_size_.h);
   if (decorator_ != nullptr) {
     const gfx::Point before = content_offset();
     decorator_->set_content_size({width, height});

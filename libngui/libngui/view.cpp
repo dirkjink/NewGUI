@@ -313,6 +313,15 @@ void View::move_to(gfx::Point where) {
 }
 
 bool View::shift_frame(float dx, float dy) {
+  // NewGUI: a coordinate that would be no finite number keeps its value
+  // (ADR-138). The frame changes by differences, so one that held NaN once
+  // would never be a number again.
+  if (!std::isfinite(frame_.x0 + dx) || !std::isfinite(frame_.x1 + dx)) {
+    dx = 0;
+  }
+  if (!std::isfinite(frame_.y0 + dy) || !std::isfinite(frame_.y1 + dy)) {
+    dy = 0;
+  }
   if (dx == 0 && dy == 0) {
     return false;
   }
@@ -338,9 +347,15 @@ void View::resize_to(float width, float height) {
 
 bool View::grow_frame(float dw, float dh) {
   // NewGUI: the size stops at 0, so that a view never has a negative size
-  // (ADR-007), as a window stops at its limits; Haiku inverted the frame
-  dw = std::max(frame_.width() + dw, 0.0F) - frame_.width();
-  dh = std::max(frame_.height() + dh, 0.0F) - frame_.height();
+  // (ADR-007), as a window stops at its limits; Haiku inverted the frame.
+  // A size that would be no finite number keeps its value (ADR-138), as a
+  // position does.
+  dw = std::isfinite(frame_.width() + dw) && std::isfinite(frame_.x1 + dw)
+           ? std::max(frame_.width() + dw, 0.0F) - frame_.width()
+           : 0;
+  dh = std::isfinite(frame_.height() + dh) && std::isfinite(frame_.y1 + dh)
+           ? std::max(frame_.height() + dh, 0.0F) - frame_.height()
+           : 0;
   if (dw == 0 && dh == 0) {
     return false;
   }
@@ -407,6 +422,14 @@ void View::scroll_by(float dx, float dy) {
 
 void View::scroll_to(gfx::Point where) {
   // Ported from Haiku: src/kits/interface/View.cpp (commit b1d497bb69).
+
+  // NewGUI: a coordinate that is no finite number keeps its value (ADR-138)
+  if (!std::isfinite(where.x)) {
+    where.x = scroll_.x;
+  }
+  if (!std::isfinite(where.y)) {
+    where.y = scroll_.y;
+  }
 
   // scrolling by fractional values is not supported
   where.x = std::round(where.x);

@@ -31,6 +31,7 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <string>
@@ -1187,6 +1188,50 @@ TEST(ViewTest, TheSizeStopsAtZero) {
   EXPECT_EQ(negative, (gfx::Rect{0, 0, 0, 0}));
   EXPECT_EQ(view.events,
             (std::vector<std::string>{"resized 0x30", "resized 0x0"}));
+}
+
+TEST(ViewTest, GeometryKeepsItsValueForOneThatIsNoNumber) {
+  // What is tested: A view of 100 × 50 at (10, 20) with frame_events, moved
+  // and resized with NaN and with infinity, each in one coordinate and in
+  // both, and scrolled to NaN; then moved, resized and scrolled with
+  // numbers.
+  // Success criteria: A coordinate that is NaN or infinite keeps its old
+  // value, the other one is applied; no hook reports a value that is no
+  // number; the calls with numbers work as before.
+  // Why it matters: ADR-138: NaN keeps the old value. The clamps let NaN
+  // through, and since the frame changes by differences, a frame that held
+  // NaN once never became a number again, so that the view stayed empty
+  // and deaf.
+  //
+  // Given
+  const float nan = std::numeric_limits<float>::quiet_NaN();
+  const float infinity = std::numeric_limits<float>::infinity();
+  Probe view({10, 20, 110, 70}, "view", follow_left_top,
+             ViewFlag::frame_events);
+
+  // When
+  view.resize_to(nan, 60);
+  view.resize_by(nan, nan);
+  view.resize_to(infinity, -infinity);
+  view.move_to({nan, 25});
+  view.move_by(nan, -infinity);
+  view.move_to({infinity, nan});
+  view.scroll_to({nan, 3});
+  view.scroll_by(infinity, nan);
+  const gfx::Rect kept = view.frame();
+  const gfx::Rect kept_bounds = view.bounds();
+  view.move_to({1, 2});
+  view.resize_to(30, 40);
+  view.scroll_to({0, 0});
+
+  // Then
+  EXPECT_EQ(kept, (gfx::Rect{10, 25, 110, 85}));
+  EXPECT_EQ(kept_bounds, (gfx::Rect{0, 3, 100, 63}));
+  EXPECT_EQ(view.frame(), (gfx::Rect{1, 2, 31, 42}));
+  EXPECT_EQ(view.bounds(), (gfx::Rect{0, 0, 30, 40}));
+  EXPECT_EQ(view.events,
+            (std::vector<std::string>{"resized 100x60", "moved 10,25",
+                                      "moved 1,2", "resized 30x40"}));
 }
 
 TEST(ViewTest, ChildrenFollowTheirResizingModes) {
