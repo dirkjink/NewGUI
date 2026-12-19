@@ -6,15 +6,12 @@
 
 #include <libngui/application.hpp>
 
-#include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/clock.hpp>
 #include <libngui/cursor.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
-#include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/extension/backend.hpp>
-#include <libngui/gfx/rect.hpp>
 #include <libngui/locale/locale_roster.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/look_registry.hpp>
@@ -49,7 +46,6 @@
 #include <expected>
 #include <filesystem>
 #include <format>
-#include <functional>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -875,98 +871,6 @@ std::string details::app_signature() {
   return application_signature();
 }
 
-void platform::extension::PlatformWindow::activate() {}
-
-void platform::extension::PlatformWindow::set_always_on_top(bool /* on_top*/) {}
-
-std::optional<gfx::Rect> platform::extension::PlatformWindow::outer_frame()
-    const {
-  return std::nullopt;
-}
-
-void platform::extension::PlatformWindow::set_decorated(bool /* decorated*/) {}
-
-void platform::extension::PlatformWindow::minimize(bool /* minimize*/) {}
-
-std::expected<void, Error> platform::extension::PlatformWindow::send_behind(
-    platform::extension::PlatformWindow* /* other*/) {
-  return failure(ErrorCode::not_supported,
-                 "the window system does not restack windows");
-}
-
-void platform::extension::PlatformWindow::set_text_input_area(
-    gfx::Rect /* rect*/, std::int32_t /* cursor*/) {}
-
-void platform::extension::PlatformWindow::clear_composition() {}
-
-bool platform::extension::PlatformWindow::is_accessibility_active() const {
-  return false;
-}
-
-bool platform::extension::PlatformWindow::draws_lists() const { return false; }
-
-std::expected<void, Error> platform::extension::PlatformWindow::present_list(
-    // The virtual's signature in platform.hpp.
-    // NOLINTNEXTLINE(performance-unnecessary-value-param)
-    gfx::DisplayListRef /* frame*/, const gfx::Color& /* clear*/) {
-  return failure(ErrorCode::not_supported,
-                 "the platform does not render lists");
-}
-
-std::expected<platform::extension::ShownFrame, Error>
-platform::extension::PlatformWindow::read_shown_frame() {
-  return failure(ErrorCode::not_supported,
-                 "the platform does not render lists");
-}
-
-bool platform::extension::PlatformWindow::can_drag_to_system() const {
-  return false;
-}
-
-std::expected<void, Error>
-platform::extension::PlatformWindow::start_system_drag(
-    // The virtual's signature in platform.hpp.
-    // NOLINTNEXTLINE(performance-unnecessary-value-param)
-    std::vector<platform::extension::DragItem> /* items*/) {
-  return failure(ErrorCode::not_supported,
-                 "the platform has no drags to other applications");
-}
-
-bool platform::extension::PlatformWindow::has_system_menu_bar() const {
-  return false;
-}
-
-void
-// The virtual's signature in platform.hpp.
-// NOLINTBEGIN(performance-unnecessary-value-param)
-platform::extension::PlatformWindow::set_system_menu_bar(
-    std::vector<platform::extension::SystemMenuItem> /* menus*/) {}
-// NOLINTEND(performance-unnecessary-value-param)
-
-void platform::extension::PlatformWindow::set_frame_layout(
-    const platform::extension::WindowFrameLayout& /* layout*/) {}
-
-void platform::extension::PlatformWindow::set_materials(
-    const std::vector<platform::extension::MaterialArea>& /* areas*/) {}
-
-bool platform::extension::Platform::has_transparent_windows() const {
-  return false;
-}
-
-bool platform::extension::Platform::has_materials() const { return false; }
-
-platform::extension::SystemColorScheme
-platform::extension::Platform::color_scheme() const {
-  return platform::extension::SystemColorScheme::unknown;
-}
-
-std::optional<gfx::Color> platform::extension::Platform::accent_color() const {
-  return std::nullopt;
-}
-
-void platform::extension::PlatformWindow::update_accessibility(
-    const accessibility::AccessibleTree& /* tree*/) {}
-
 std::expected<void, Error> Application::set_cursor(const Cursor& cursor) {
   if (!cursor.init_check().has_value()) {
     return failure(ErrorCode::invalid_argument, "the cursor is not valid");
@@ -985,48 +889,6 @@ void Application::obscure_cursor() {
 
 bool Application::is_cursor_hidden() {
   return details::CursorState::get_default().is_hidden();
-}
-
-bool platform::extension::CursorSpec::operator==(
-    const platform::extension::CursorSpec& other) const {
-  if (image != nullptr || other.image != nullptr) {
-    return image != nullptr && other.image != nullptr &&
-           (image == other.image || *image == *other.image);
-  }
-  return system == other.system;
-}
-
-void platform::extension::Platform::run_queued_work() {}
-
-void platform::extension::Platform::set_cursor(
-    const platform::extension::CursorSpec& /* cursor*/) {}
-
-void platform::extension::Platform::set_cursor_visible(bool /* visible*/) {}
-
-std::expected<void, Error> platform::extension::Platform::show_file_dialog(
-    const platform::extension::FileDialogSpec& /* spec*/,
-    // The virtual's signature in platform.hpp.
-    // NOLINTNEXTLINE(performance-unnecessary-value-param)
-    std::function<void(platform::extension::FileDialogResult)> /* done*/) {
-  return failure(ErrorCode::not_supported, "no file dialogs");
-}
-
-std::expected<void, Error> platform::extension::Platform::show_notification(
-    const platform::extension::NotificationSpec& /* spec*/) {
-  return failure(ErrorCode::not_supported, "no notifications");
-}
-
-void platform::extension::Platform::set_app_metadata(
-    const platform::extension::AppMetadata& /* metadata*/) {}
-
-std::expected<void, Error> platform::extension::Platform::set_clipboard(
-    const platform::extension::ClipboardData& /* data*/) {
-  return failure(ErrorCode::not_supported, "no clipboard");
-}
-
-std::expected<platform::extension::ClipboardData, Error>
-platform::extension::Platform::clipboard() const {
-  return failure(ErrorCode::not_supported, "no clipboard");
 }
 
 platform::extension::Platform* platform::extension::current() {

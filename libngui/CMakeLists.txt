@@ -326,6 +326,7 @@ target_sources(libngui
         libngui/look/haiku/haiku_decorator.cpp
         libngui/look/haiku/haiku_look.cpp
         libngui/platform/cpu_presenter.cpp
+        libngui/platform/extension/platform.cpp
         libngui/platform/headless_platform.cpp
         libngui/platform/platform_registry.cpp
         libngui/remote/recorder.cpp

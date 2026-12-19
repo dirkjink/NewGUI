@@ -133,7 +133,19 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// argv_received(); may be nullptr. Copied; null entries are skipped.
   explicit Application(std::string_view signature, int argc = 0,
                        char** argv = nullptr);
-  /// Ends app_messenger().
+  /// Ends app_messenger() and the application's place as the one of the
+  /// process, stops remote control and ends a recording.
+  ///
+  /// The process-wide settings outlive it: who draws the window frames, the
+  /// color scheme, the accent color, the blending and the Command key
+  /// (set_window_frames(), set_color_scheme(), set_accent_color(),
+  /// set_blending(), set_command_key()) and the process's cursor
+  /// (set_cursor(), hide_cursor()) keep what was last set, by these functions
+  /// or by the environment variables a constructor read. They belong to the
+  /// process, not to this object (ADR-016): their setters are static and work
+  /// before an application exists, and windows read them from their threads
+  /// at any time. A program, or a test, that makes another application later
+  /// sets again what it needs different.
   ~Application() override;
   Application(const Application&) = delete;
   Application& operator=(const Application&) = delete;
