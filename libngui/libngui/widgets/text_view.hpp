@@ -156,7 +156,10 @@ class LIBNGUI_EXPORT TextView : public View {
 
   void attached_to_window() override;
   void detached_from_window() override;
-  /// The text, the selection (inverted, while active) and the caret.
+  /// The text and, while the view is active (the focus of an active window),
+  /// the selection and the caret: the selection on the look's selection color
+  /// where the look has one (look::ControlLook::text_selection_background()),
+  /// otherwise inverted.
   /// \param context The canvas, look and environment to draw with, valid for
   /// this call only.
   void draw(look::DrawContext& context) override;
@@ -332,7 +335,8 @@ class LIBNGUI_EXPORT TextView : public View {
   /// The document colors of the palette (a tint darker when not editable).
   void adopt_system_colors();
   /// The color of the text without a color of its own; std::nullopt for the
-  /// palette's document text color. NewGUI: the text follows it as long as no
+  /// palette's color of the role set_text_color(look::ColorRole) gave
+  /// (document_text unless set). NewGUI: the text follows it as long as no
   /// set_font_and_color() gave it a color.
   /// \param color The color; std::nullopt to follow the palette's color again.
   void set_text_color(std::optional<gfx::Color> color);
@@ -342,7 +346,9 @@ class LIBNGUI_EXPORT TextView : public View {
   [[nodiscard]] std::optional<gfx::Color> text_color() const;
   /// NewGUI, as Haiku's SetHighUIColor(): the text without a color of its own
   /// is the palette's color \a which and follows the application's colors
-  /// (B_DOCUMENT_TEXT_COLOR by default).
+  /// (B_DOCUMENT_TEXT_COLOR by default). draw() draws it in that color, and
+  /// get_font_and_color() and run_array() report it; a color given with
+  /// set_text_color(std::optional<gfx::Color>) before is dropped.
   /// \param which The palette's color the text takes.
   void set_text_color(look::ColorRole which);
 

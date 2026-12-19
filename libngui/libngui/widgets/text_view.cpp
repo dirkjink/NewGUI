@@ -617,8 +617,9 @@ void TextView::detached_from_window() {
 }
 
 void TextView::draw(look::DrawContext& context) {
+  // the role set_text_color() gave, which resolved_color() reports too
   const gfx::Color text =
-      text_color_.value_or(context.palette.get(look::ColorRole::document_text));
+      text_color_.value_or(context.palette.get(text_ui_color_));
   const gfx::Color background = view_color().value_or(
       context.palette.get(look::ColorRole::document_background));
   const gfx::Point origin{text_rect_.x0, text_rect_.y0};

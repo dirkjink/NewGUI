@@ -1462,6 +1462,73 @@ TEST(TextViewTest, ALookMayFillTheSelection) {
       << filled;
 }
 
+// The color of the first text drawn in \a dump: the "color=(...)" after its
+// origin; empty if no text was drawn.
+std::string drawn_text_color(const std::string& dump) {
+  const std::size_t origin = dump.find("origin=(");
+  if (origin == std::string::npos) {
+    return {};
+  }
+  const std::size_t color = dump.find("color=(", origin);
+  if (color == std::string::npos) {
+    return {};
+  }
+  return dump.substr(color, dump.find(')', color) + 1 - color);
+}
+
+TEST(TextViewTest, TheTextIsDrawnInTheRoleItReports) {
+  // What is tested: Under the dark palette (panel_text is 253 of 255,
+  //   document_text 234), a text view with "Hello" recorded three times: with
+  //   the text color role panel_text (set_text_color(look::ColorRole)); with
+  //   the color that get_font_and_color() reported for that role set as a
+  //   fixed text color; with the role document_text.
+  // Success criteria: get_font_and_color() reports the dark palette's
+  //   panel_text. The text is drawn in the same color with the role as with
+  //   that color set, and in another color with document_text.
+  // Why it matters: draw() ignored the role and always drew in
+  //   document_text, so the screen showed another color than the view
+  //   reported, in an alert (panel_text) and in a tool tip (tool_tip_text).
+  //   In the light palette all three are black, which hid it.
+  //
+  // Given
+  test::FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  const look::Palette previous = look::Palette::current();
+  look::Palette::set_current(look::Palette::dark());
+  Window window({0, 0, 300, 200}, "text");
+  auto* view = dynamic_cast<widgets::TextView*>(
+      window.add_child(std::make_unique<widgets::TextView>(
+          gfx::Rect{10, 10, 210, 110}, "text", gfx::Rect{0, 0, 200, 100})));
+  view->set_text("Hello");
+  const auto recorded = [&text, view] {
+    const gfx::extension::Caps caps;
+    return gfx::dump_text(*view->record_tree({.caps = caps,
+                                              .palette = look::Palette::dark(),
+                                              .text = text,
+                                              .scale = 1}));
+  };
+
+  // When
+  view->set_text_color(look::ColorRole::panel_text);
+  gfx::Color reported{};
+  view->get_font_and_color(0, nullptr, &reported);
+  const std::string by_role = drawn_text_color(recorded());
+  view->set_text_color(std::optional<gfx::Color>(reported));
+  const std::string by_color = drawn_text_color(recorded());
+  view->set_text_color(look::ColorRole::document_text);
+  const std::string by_document = drawn_text_color(recorded());
+  look::Palette::set_current(previous);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(reported, look::Palette::dark().get(look::ColorRole::panel_text));
+  EXPECT_NE(reported,
+            look::Palette::dark().get(look::ColorRole::document_text));
+  EXPECT_FALSE(by_role.empty());
+  EXPECT_EQ(by_role, by_color);
+  EXPECT_NE(by_role, by_document);
+}
+
 // FixedTextSystem that counts the layouts: each asks for the boundaries of
 // all of the text once.
 class LayoutCounter : public test::FixedTextSystem {
