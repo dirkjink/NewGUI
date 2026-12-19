@@ -109,14 +109,16 @@ enum class UndoState : std::uint8_t {
 /// wake up for nothing; a subclass that wants pulse() sets the flag.
 /// count_lines() counts the empty line after a final line break. Input methods
 /// (msg_input_method_event) compose their text inline, on Haiku's colors; the
-/// window's platform shows their candidates at the caret. The secondary button
-/// opens Haiku's context menu (undo, redo, cut, copy, paste, select all); while
-/// selecting, the view scrolls towards the mouse when it is outside (Haiku: 40
-/// steps a second, by the distance to the border). Pressed in the selection and
-/// moved, the selection is dragged (get_drag_parameters()); dropped into the
-/// same view it moves, elsewhere it is copied, also to other applications (the
-/// MIME fields); a drag that may be dropped shows a caret where it
-/// would go. make_resizable() fits a container to the text.
+/// window's platform shows their candidates at the caret. Composed text is
+/// typed text: the view shows of it what max_bytes() and disallow_char() let
+/// in, also before it is confirmed. The secondary button opens Haiku's context
+/// menu (undo, redo, cut, copy, paste, select all); while selecting, the view
+/// scrolls towards the mouse when it is outside (Haiku: 40 steps a second, by
+/// the distance to the border). Pressed in the selection and moved, the
+/// selection is dragged (get_drag_parameters()); dropped into the same view it
+/// moves, elsewhere it is copied, also to other applications (the MIME
+/// fields); a drag that may be dropped shows a caret where it would go.
+/// make_resizable() fits a container to the text.
 class LIBNGUI_EXPORT TextView : public View {
  public:
   /// A text view at \a frame whose text goes into \a text_rect (its own
@@ -605,7 +607,8 @@ class LIBNGUI_EXPORT TextView : public View {
   /// The most bytes the text may have; longer text is cut. Typed text, a paste
   /// or a drop that would make it longer changes nothing (Haiku deleted the
   /// selection it replaced); text that assistive technology sets is cut to
-  /// fit, at the start of a code point (ADR-006). set_text() is not limited by
+  /// fit, at the start of a code point (ADR-006), and so is the text an input
+  /// method composes, which is typed text too. set_text() is not limited by
   /// it, and neither are undo() and its redo, which put back what was there.
   /// \param max The most bytes; a longer text is cut at the start of a
   /// grapheme, so it may end up shorter than \a max.
@@ -614,13 +617,14 @@ class LIBNGUI_EXPORT TextView : public View {
   /// \return The most bytes.
   [[nodiscard]] std::int32_t max_bytes() const;
   /// \a character cannot be entered by the user: the code point is dropped
-  /// from what is typed, from a paste, from a drop and from text that assistive
-  /// technology sets, and the rest of that text goes in; not from set_text() or
-  /// insert(). The text is compared code point by code point, not by bytes and
-  /// not by graphemes: U+00E9 names the one code point "é", neither a byte of
-  /// another character's UTF-8 nor an "e" followed by a combining accent. Bytes
-  /// that are not well-formed UTF-8 name no code point and are never dropped.
-  /// (Haiku compares single bytes.)
+  /// from what is typed, from the text an input method composes, from a paste,
+  /// from a drop and from text that assistive technology sets, and the rest of
+  /// that text goes in; not from set_text() or insert(). The text is compared
+  /// code point by code point, not by bytes and not by graphemes: U+00E9 names
+  /// the one code point "é", neither a byte of another character's UTF-8 nor
+  /// an "e" followed by a combining accent. Bytes that are not well-formed
+  /// UTF-8 name no code point and are never dropped. (Haiku compares single
+  /// bytes.)
   /// \param character The code point, a Unicode scalar value (U+0000 to
   /// U+10FFFF without the surrogates U+D800 to U+DFFF). Any other value is
   /// outside the domain (ADR-138) and is ignored: nothing is disallowed.
@@ -859,6 +863,8 @@ class LIBNGUI_EXPORT TextView : public View {
                       const TextRunArray* runs = nullptr, bool refresh = true);
   [[nodiscard]] bool exceeds_max_bytes(std::int32_t removed_bytes,
                                        std::size_t inserted_bytes) const;
+  [[nodiscard]] std::string fitting_max_bytes(std::string text,
+                                              std::int32_t removed_bytes) const;
   void apply_style_range(std::int32_t from_offset, std::int32_t to_offset,
                          text::FontModeFlags mode = text::font_all,
                          const text::Font* font = nullptr,

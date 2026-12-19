@@ -3454,6 +3454,25 @@ bool TextView::exceeds_max_bytes(std::int32_t removed_bytes,
          max_bytes();
 }
 
+// NewGUI: \a text cut to the room max_bytes() leaves once \a removed_bytes
+// of the view's text are gone, at the start of a code point: for text that
+// comes as a whole, from assistive technology or an input method.
+std::string TextView::fitting_max_bytes(std::string text,
+                                        std::int32_t removed_bytes) const {
+  const std::int64_t room = std::max<std::int64_t>(
+      static_cast<std::int64_t>(max_bytes()) - (text_length() - removed_bytes),
+      0);
+  if (std::cmp_greater(text.size(), room)) {
+    auto length = static_cast<std::size_t>(room);
+    while (length > 0 &&
+           (static_cast<unsigned char>(text[length]) & 0xC0) == 0x80) {
+      length--;
+    }
+    text.resize(length);
+  }
+  return text;
+}
+
 void TextView::apply_style_range(std::int32_t from_offset,
                                  std::int32_t to_offset,
                                  text::FontModeFlags mode,
@@ -3711,10 +3730,18 @@ void TextView::handle_input_method_changed(Message* message) {
     caret_offset_ = sel_start_ = sel_end_ = old_offset;
   }
 
-  const auto string_len = static_cast<std::int32_t>(string.size());
+  // NewGUI: composed text is typed text. What the view shows of a
+  // composition is what the user could type: without the code points
+  // disallow_char() names, and cut to the room max_bytes() leaves. A
+  // composition that ends and stays (cancel_input_method()) then holds
+  // nothing that typing would have refused. Confirmed text is typed through
+  // key_down(), which filters and limits it.
+  const std::string composed =
+      confirmed ? std::string()
+                : fitting_max_bytes(filter_disallowed_chars(string), 0);
 
   inline_->offset = sel_start_;
-  inline_->length = string_len;
+  inline_->length = static_cast<std::int32_t>(composed.size());
   inline_->clauses.clear();
 
   if (!confirmed && !inline_->active) {
@@ -3752,13 +3779,20 @@ void TextView::handle_input_method_changed(Message* message) {
     refresh(sel_end_);
   } else {
     // temporarily show transient state of inline input
-    inline_->selection_offset = message->get_int32("be:selection", 0);
+    // NewGUI: its selected part pinned to what is shown of it
+    const std::int32_t selection_start =
+        std::clamp(message->get_int32("be:selection", 0), 0, inline_->length);
     const auto selection_end = message->find_int32("be:selection", 1);
-    inline_->selection_length = selection_end.has_value()
-                                    ? *selection_end - inline_->selection_offset
-                                    : 0;
+    inline_->selection_offset = selection_start;
+    inline_->selection_length =
+        selection_end.has_value()
+            ? std::clamp(*selection_end, selection_start, inline_->length) -
+                  selection_start
+            : 0;
 
-    insert_text(string, sel_start_, nullptr);
+    if (!composed.empty()) {
+      insert_text(composed, sel_start_, nullptr);
+    }
 
     refresh(sel_end_);
     show_caret();
@@ -4745,18 +4779,8 @@ std::expected<void, Error> TextView::replace_accessible_text(
   const bool whole = action == accessibility::AccessibleAction::set_value;
   const std::int32_t from = whole ? 0 : sel_start_;
   const std::int32_t to = whole ? text_length() : sel_end_;
-  std::string text = filter_disallowed_chars(*value);
-  const std::int64_t room = std::max<std::int64_t>(
-      static_cast<std::int64_t>(max_bytes()) - (text_length() - (to - from)),
-      0);
-  if (std::cmp_greater(text.size(), room)) {
-    auto length = static_cast<std::size_t>(room);
-    while (length > 0 &&
-           (static_cast<unsigned char>(text[length]) & 0xC0) == 0x80) {
-      length--;
-    }
-    text.resize(length);
-  }
+  const std::string text =
+      fitting_max_bytes(filter_disallowed_chars(*value), to - from);
   if (from == to && text.empty()) {
     return {};
   }
