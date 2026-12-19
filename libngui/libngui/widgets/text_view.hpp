@@ -222,11 +222,10 @@ class LIBNGUI_EXPORT TextView : public View {
                                    gfx::Point* point, Handler** handler);
 
   /// Replaces the text, styled by \a runs if stylable; the caret goes to 0.
-  /// The call is not recorded for undo(), and it leaves the recorded step as
-  /// it is: undo_state() still reports the change made before, and undo() then
-  /// applies that change's offsets and text to the new text. A caller that
-  /// replaces the content forgets the step with set_does_undo(false) and
-  /// set_does_undo(true).
+  /// The call is not recorded for undo(), and it forgets the recorded step:
+  /// undo_state() is UndoState::unavailable afterwards, since the step
+  /// belonged to the text that is gone. (NewGUI: Haiku keeps the step and
+  /// applies it to the new text.)
   /// \param text The new text, UTF-8; not limited by max_bytes().
   /// \param runs Its styles, offsets relative to its start; nullptr (or a view
   /// that is not stylable) for the null style.

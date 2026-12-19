@@ -227,6 +227,45 @@ TEST(TextViewApiTest, CutAndClearAreUndoneAndRedone) {
   EXPECT_EQ(clear_redone, "");
 }
 
+TEST(TextViewApiTest, ANewTextForgetsTheRecordedStep) {
+  // What is tested: A text view with "Hello world" whose "Hello " is
+  //   clear()ed, then set_text("abc"), then undo(); undo_state() after
+  //   clear() and after set_text(). Then "b" is clear()ed and undone.
+  // Success criteria: undo_state() is UndoState::clear after clear() and
+  //   UndoState::unavailable after set_text(); undo() leaves "abc". The
+  //   later clear() is recorded and undone again ("abc").
+  // Why it matters: The recorded step holds offsets and text of the old
+  //   content. Undo after set_text() put "Hello " into the new text, which
+  //   a text field showed after the program replaced its value.
+  //
+  // Given
+  const FixedText fixed;
+  Clipboard clipboard("text-view-api-new-text");
+  widgets::TextView view({0, 0, 200, 100}, "view", {0, 0, 200, 100});
+  view.set_text("Hello world");
+  view.select(0, 6);
+  view.clear();
+  const widgets::UndoState recorded = view.undo_state(nullptr);
+
+  // When
+  view.set_text("abc");
+  const widgets::UndoState after_set = view.undo_state(nullptr);
+  view.undo(&clipboard);
+  const std::string after_undo(view.text());
+  view.select(1, 2);
+  view.clear();
+  const std::string cleared(view.text());
+  view.undo(&clipboard);
+  const std::string undone(view.text());
+
+  // Then
+  EXPECT_EQ(recorded, widgets::UndoState::clear);
+  EXPECT_EQ(after_set, widgets::UndoState::unavailable);
+  EXPECT_EQ(after_undo, "abc");
+  EXPECT_EQ(cleared, "ac");
+  EXPECT_EQ(undone, "abc");
+}
+
 TEST(TextViewApiTest, WithoutUndoNothingIsRecorded) {
   // What is tested: set_does_undo(false) on a text view with "abc", then
   //   clear() of "b", cut() of "c" and undo(); does_undo() before and

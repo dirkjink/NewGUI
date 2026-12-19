@@ -1184,6 +1184,12 @@ void TextView::set_text(std::string_view text, const TextRunArray* runs) {
     insert_text(text, 0, runs);
   }
 
+  // NewGUI: the recorded step belongs to the text that is gone; undo()
+  // would apply its offsets and its text to the new one (Haiku keeps it)
+  if (undo_ != nullptr) {
+    undo_ = std::make_unique<UndoBuffer>(this, UndoState::unavailable);
+  }
+
   caret_offset_ = sel_start_ = sel_end_ = 0;
   refresh();
 
