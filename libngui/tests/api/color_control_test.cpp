@@ -45,6 +45,7 @@ constexpr std::uint32_t msg_picked = four_char_code("PICK");
 constexpr std::uint32_t msg_modified = four_char_code("MODI");
 constexpr std::uint32_t msg_ask = four_char_code("ASK ");
 constexpr std::uint32_t msg_palette = four_char_code("PALT");
+constexpr std::uint32_t msg_disable = four_char_code("DISA");
 
 // The packed value of red, green and blue.
 constexpr std::int32_t packed_color(std::uint32_t red, std::uint32_t green,
@@ -56,7 +57,7 @@ constexpr std::int32_t packed_color(std::uint32_t red, std::uint32_t green,
 // (10, 10), focused, sending msg_picked and as modification message
 // msg_modified to the window, which counts them; msg_ask is answered with
 // the value, the three texts and the counts;
-// msg_palette switches the palette mode.
+// msg_palette switches the palette mode, msg_disable disables the control.
 class ColorWindow : public Window {
  public:
   ColorWindow() : Window({0, 0, 500, 200}, "color") {
@@ -79,6 +80,10 @@ class ColorWindow : public Window {
     }
     if (message->what == msg_palette) {
       control_->set_palette_mode(message->get_bool("on", true));
+      return;
+    }
+    if (message->what == msg_disable) {
+      control_->set_enabled(false);
       return;
     }
     if (message->what != msg_ask) {
@@ -370,6 +375,35 @@ TEST(ColorControlTest, KeysStepTheFocusedRamp) {
   EXPECT_EQ(stays.value, packed_color(1, 2, 0));
   EXPECT_EQ(faster.value, packed_color(1, 2, 5));
   EXPECT_EQ(space.value, faster.value);
+}
+
+TEST(ColorControlTest, ADisabledControlIgnoresKeys) {
+  // What is tested: The focused control at black: Right; then, disabled
+  // while it has the focus, Right, Down and Right again.
+  // Success criteria: The first Right makes red 1 and sends the message.
+  // Disabled, the keys change nothing: the value stays, the focus stays on
+  // the red ramp and no message is sent.
+  // Why it matters: A disabled control takes no input. The mouse, a drop
+  // and assistive technology were refused, but the keys still changed
+  // the color and sent the message.
+  //
+  // Given
+  RunningColor control;
+
+  // When
+  control.key(std::string(1, keys::right_arrow));
+  const ColorState enabled = control.ask();
+  control.send(Message(msg_disable));
+  control.key(std::string(1, keys::right_arrow));
+  control.key(std::string(1, keys::down_arrow));
+  control.key(std::string(1, keys::right_arrow));
+  const ColorState disabled = control.ask();
+
+  // Then
+  EXPECT_EQ(enabled.value, packed_color(1, 0, 0));
+  EXPECT_EQ(enabled.picked, 1);
+  EXPECT_EQ(disabled.value, packed_color(1, 0, 0));
+  EXPECT_EQ(disabled.picked, 1);
 }
 
 TEST(ColorControlTest, TheFieldsTakeNumbers) {

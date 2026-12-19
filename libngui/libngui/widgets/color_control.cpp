@@ -696,7 +696,9 @@ void ColorControl::set_palette_mode(bool palette) {
 bool ColorControl::is_palette_mode() const { return palette_mode_; }
 
 void ColorControl::key_down(std::string_view bytes) {
-  if (is_focus() && !palette_mode_ && bytes.size() == 1) {
+  // NewGUI: a disabled control takes no input, by key as little as by
+  // mouse; Haiku stepped the color and invoked
+  if (is_enabled() && is_focus() && !palette_mode_ && bytes.size() == 1) {
     Rgb color = from_value(value());
 
     const bool go_faster = is_fast_key_repeat(window());
