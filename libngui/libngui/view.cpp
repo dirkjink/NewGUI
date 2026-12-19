@@ -237,7 +237,14 @@ std::unique_ptr<View> View::remove_child(View* child) {
   // detach hooks, is only taken out: detach() finishes with it.
   if (window_ != nullptr && child->window_ != nullptr && !child->detaching_) {
     damage(convert_to_parent(child->frame()));
+    // A detach hook may also take this view out of its own parent and
+    // destroy it, and the child with it: nothing is left to hand back then,
+    // and this view is not touched.
+    const details::ViewWatch watch(this);
     child->detach();
+    if (watch.destroyed()) {
+      return nullptr;
+    }
   }
   const auto found = std::ranges::find_if(children_, is_child);
   if (found == children_.end()) {

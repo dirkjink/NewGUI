@@ -334,7 +334,7 @@ class LIBNGUI_EXPORT View : public Handler {
   /// error it does not check.
   /// \param child The child to remove.
   /// \return The removed view, now owned by the caller; nullptr if \a child is
-  /// not a child.
+  /// not a child, or is none any more after its detach hooks ran.
   [[nodiscard]] std::unique_ptr<View> remove_child(View* child);
   /// remove_child() on the parent, with what it says about children a widget
   /// was given and parts it built.

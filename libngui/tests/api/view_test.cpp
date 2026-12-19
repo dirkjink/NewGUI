@@ -613,6 +613,65 @@ TEST(ViewTest, AViewMayTakeItselfOutWhileItIsDetached) {
   EXPECT_EQ(window.count_handlers(), handlers);
 }
 
+// A view whose detached_from_window() takes its parent out of the tree and
+// destroys it, and with the parent itself.
+class EndsItsParentWhenDetached : public View {
+ public:
+  explicit EndsItsParentWhenDetached(bool* ended)
+      : View(gfx::Rect{0, 0, 10, 10}, "child"), ended_(ended) {}
+
+  ~EndsItsParentWhenDetached() override { *ended_ = true; }
+  EndsItsParentWhenDetached(const EndsItsParentWhenDetached&) = delete;
+  EndsItsParentWhenDetached& operator=(const EndsItsParentWhenDetached&) =
+      delete;
+  EndsItsParentWhenDetached(EndsItsParentWhenDetached&&) = delete;
+  EndsItsParentWhenDetached& operator=(EndsItsParentWhenDetached&&) = delete;
+
+  void detached_from_window() override {
+    // destroys the parent and this view with it: no member is used
+    // afterwards
+    (void)parent()->remove_self();
+  }
+
+ private:
+  bool* ended_;
+};
+
+TEST(ViewTest, ADetachHookMayEndTheParentThatRemovesItsView) {
+  // What is tested: In a window, a view "outer" with the child "parent",
+  // which has one child; "parent" removes that child, whose
+  // detached_from_window() takes "parent" out of "outer" and destroys it,
+  // and so the child too.
+  // Success criteria: No destroyed view is touched (the address sanitizer
+  // tells). The child is destroyed, remove_child() returns nullptr, "outer"
+  // has no child left, and the window has the handlers it had before
+  // "parent" came.
+  // Why it matters: A view that leaves may close the group it was the last
+  // member of. remove_child() looked the child up again after the detach
+  // hooks, in the list of children of a parent that was destroyed meanwhile
+  // (a heap use after free).
+  //
+  // Given
+  Window window({0, 0, 200, 100}, "detach", WindowLook::titled);
+  View* outer = window.add_child(
+      std::make_unique<View>(gfx::Rect{0, 0, 100, 100}, "outer"));
+  const std::int32_t handlers = window.count_handlers();
+  View* parent = outer->add_child(
+      std::make_unique<View>(gfx::Rect{0, 0, 50, 50}, "parent"));
+  bool ended = false;
+  View* child =
+      parent->add_child(std::make_unique<EndsItsParentWhenDetached>(&ended));
+
+  // When
+  const std::unique_ptr<View> removed = parent->remove_child(child);
+
+  // Then
+  EXPECT_TRUE(ended);
+  EXPECT_EQ(removed, nullptr);
+  EXPECT_EQ(outer->count_children(), 0);
+  EXPECT_EQ(window.count_handlers(), handlers);
+}
+
 // A view whose first frame_resized() changes its siblings: it removes the one
 // named "victim" and adds eight new ones.
 class SiblingChanger : public View {
