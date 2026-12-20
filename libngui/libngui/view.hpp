@@ -73,8 +73,9 @@ enum class ViewFlag : std::uint32_t {
   /// whole (11.4).
   full_update_on_resize = 1U << 6,
   input_method_aware = 1U << 7,  ///< B_INPUT_METHOD_AWARE
-  /// B_SUPPORTS_LAYOUT: a new size lays out its children instead of moving them
-  /// by their resizing modes.
+  /// B_SUPPORTS_LAYOUT: its children do not follow their resizing modes; in a
+  /// window a new size lays them out instead, outside a window they stay where
+  /// they are until layout() is called.
   supports_layout = 1U << 8,
   /// B_INVALIDATE_AFTER_LAYOUT: invalidated after each layout.
   invalidate_after_layout = 1U << 9,
@@ -267,9 +268,10 @@ struct MouseState {
 /// - Layout as in Haiku: set_layout() gives the view a layout
 ///   that places its children; min_size(), max_size(), preferred_size() and
 ///   layout_alignment() tell layouts how large it may be. Sizes are pixel
-///   counts (layout::LayoutUtils). A view that has a layout lays it out when
-///   its size changes and, in a window, before each frame in which a layout
-///   was invalidated.
+///   counts (layout::LayoutUtils). In a window, a view that has a layout lays
+///   it out when its size changes and before each frame in which a layout
+///   was invalidated; outside a window it is laid out only when layout() is
+///   called.
 /// - Without a window, one rule per kind of call (API consistency finding
 ///   60): a question answers as for a view that is not shown (is_focus(),
 ///   is_printing() false); an action without a result does nothing
@@ -385,29 +387,37 @@ class LIBNGUI_EXPORT View : public Handler {
   /// The left top corner of bounds(): the scroll position.
   /// \return The scroll position, in its own coordinates.
   [[nodiscard]] gfx::Point left_top() const;
-  /// Moves the frame.
+  /// Moves the frame. A coordinate of the frame that would be no finite number
+  /// (NaN or infinite) keeps its value, the other one moves (ADR-138).
   /// \param dx Horizontal distance, in the parent's coordinates.
   /// \param dy Vertical distance, in the parent's coordinates.
   void move_by(float dx, float dy);
-  /// Moves the frame's left top corner to \a where.
+  /// Moves the frame's left top corner to \a where; a coordinate that is no
+  /// finite number keeps its value, as with move_by().
   /// \param where The new left top corner, in the parent's coordinates.
   void move_to(gfx::Point where);
-  /// Changes the size; children follow their resizing modes. The size stops at
-  /// 0: a view never has a negative width or height.
+  /// Changes the size. Children follow their resizing modes; with
+  /// ViewFlag::supports_layout they do not, and in a window the view is laid
+  /// out instead. The size stops at 0: a view never has a negative width or
+  /// height. A width or height that would be no finite number (NaN or
+  /// infinite) keeps its value (ADR-138).
   /// \param dw Change of the width, in logical pixels; negative shrinks.
   /// \param dh Change of the height, in logical pixels; negative shrinks.
   void resize_by(float dw, float dh);
-  /// Sets the size; a negative width or height is 0.
+  /// Sets the size as resize_by() does: a negative width or height is 0, one
+  /// that is no finite number keeps its value.
   /// \param width The new width of the frame, in logical pixels.
   /// \param height The new height of the frame, in logical pixels.
   void resize_to(float width, float height);
-  /// Moves the content: bounds() moves, frame() stays.
+  /// Moves the content: bounds() moves, frame() stays. A coordinate that would
+  /// be no finite number keeps its value, as with scroll_to().
   /// \param dx Horizontal distance the scroll position moves, in logical
   /// pixels.
   /// \param dy Vertical distance the scroll position moves, in logical pixels.
   void scroll_by(float dx, float dy);
   /// Sets the left top corner of bounds(), rounded to whole pixels and kept
-  /// within the ranges of its scroll bars; they follow.
+  /// within the ranges of its scroll bars; they follow. A coordinate that is no
+  /// finite number (NaN or infinite) keeps its value (ADR-138).
   /// \param where The new scroll position, in its own coordinates.
   void scroll_to(gfx::Point where);
   /// The scroll bar that scrolls it in \a direction, or nullptr.

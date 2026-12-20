@@ -392,8 +392,9 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// Resizes to the root view's preferred size within its minimum and maximum.
   void resize_to_preferred();
   /// Limits the size of the content area (ignored if a minimum is above its
-  /// maximum; a negative minimum becomes 0, a maximum below it the minimum);
-  /// resizes the window into the limits.
+  /// maximum; a negative minimum becomes 0, a maximum below it the minimum;
+  /// a limit that is NaN keeps its value, ADR-138); resizes the window into
+  /// the limits.
   /// \param min_width The smallest width, in logical pixels.
   /// \param max_width The largest width, in logical pixels.
   /// \param min_height The smallest height, in logical pixels.
@@ -429,18 +430,22 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// The content area in its own coordinates.
   /// \return The content area with its left top corner at 0, 0.
   gfx::Rect bounds() const;
-  /// Moves the content area's left top corner.
+  /// Moves the content area's left top corner. A coordinate that is no finite
+  /// number (NaN or infinite) keeps its value (ADR-138).
   /// \param where The new left top corner, in screen coordinates.
   void move_to(gfx::Point where);
-  /// Resizes the content area, within the size limits.
+  /// Resizes the content area, within the size limits. A width or height that
+  /// is NaN keeps its value (ADR-138); an infinite one goes through the
+  /// limits like any other.
   /// \param width The new width, in logical pixels.
   /// \param height The new height, in logical pixels.
   void resize_to(float width, float height);
-  /// Moves the content area by \a dx, \a dy.
+  /// Moves the content area by \a dx, \a dy, as move_to() does.
   /// \param dx The horizontal distance, in logical pixels.
   /// \param dy The vertical distance, in logical pixels.
   void move_by(float dx, float dy);
-  /// Grows the content area by \a dw, \a dh, within the size limits.
+  /// Grows the content area by \a dw, \a dh, within the size limits, as
+  /// resize_to() does.
   /// \param dw What to add to the width, in logical pixels; negative shrinks.
   /// \param dh What to add to the height, in logical pixels; negative shrinks.
   void resize_by(float dw, float dh);
