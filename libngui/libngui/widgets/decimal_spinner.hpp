@@ -114,8 +114,7 @@ class LIBNGUI_EXPORT DecimalSpinner : public AbstractSpinner {
   /// maximum below min_value() lowers the minimum to it.
   /// \param max The new upper limit; NaN keeps the limit.
   virtual void set_max_value(double max);
-  /// Both limits (NewGUI, ADR-141: two out-parameters before, API
-  /// consistency finding 78).
+  /// Both limits (ADR-141).
   /// \return The lower and the upper limit.
   [[nodiscard]] Range<double> range() const;
   /// Sets both limits, then clips the value once; a minimum above the maximum

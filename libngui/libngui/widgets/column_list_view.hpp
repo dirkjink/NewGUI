@@ -384,7 +384,7 @@ class LIBNGUI_EXPORT Column {
 /// - The list owns its rows (add_row() takes a std::unique_ptr,
 ///   remove_row() gives it back with its subrows, make_empty() destroys them)
 ///   and columns (add_column(), remove_column()); a status view the same.
-/// - Sorting happens at once in the window's thread (Haiku sorts large
+/// - Sorting happens at once on the window's thread (Haiku sorts large
 ///   lists in a thread of its own); rows with a field missing sort last.
 /// - Only visible rows are selected: collapsing a row deselects its
 ///   subrows; next_selected() goes through the selection in the order
@@ -524,8 +524,8 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   void deselect_all();
   /// The first selected row after \a after (nullptr: the first), in the order
   /// of the rows; or nullptr (NewGUI: Haiku's CurrentSelection(), named
-  /// current_selection() before, which on ListView takes an index and returns
-  /// one; API consistency finding 74).
+  /// apart from ListView::current_selection(), which takes an index and returns
+  /// one).
   /// \param after The row to continue after; nullptr to start at the first
   /// row.
   /// \return The next selected row; nullptr if there is none, or if \a after
@@ -578,8 +578,9 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
 
   // Status view
 
-  /// Puts \a view left of the horizontal scroll bar, as wide as its frame;
-  /// replaces one there.
+  /// Puts \a view left of the horizontal scroll bar, as wide as its frame and
+  /// as high as the bar; replaces one there. A list made without a horizontal
+  /// scroll bar gives it no height, so it is not seen.
   /// \param view The status view, taken over; nullptr is ignored.
   /// \return The status view it replaces, now the caller's (NewGUI: it was
   /// destroyed); nullptr if there was none or \a view is nullptr.
@@ -623,7 +624,9 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// there.
   [[nodiscard]] Column* column_at(gfx::Point point) const;
   /// Shows or hides \a column.
-  /// \param column The column; nullptr is ignored.
+  /// \param column The column; nullptr and a column of another list are
+  /// ignored (the other list would not update its rows). A column in no list
+  /// only takes the state and keeps it until it is added.
   /// \param visible true to show it, false to hide it.
   void set_column_visible(Column* column, bool visible);
   /// Shows or hides the column at place \a index.
@@ -641,7 +644,7 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// \return What the user may do with the columns.
   [[nodiscard]] ColumnFlags column_flags() const;
   /// Fits the column at place \a index to its title and the fields of all rows
-  /// (Column:: get_preferred_width()), the first visible column with their
+  /// (Column::get_preferred_width()), the first visible column with their
   /// indentation.
   /// \param index The place, from 0; out of range is ignored.
   void resize_column_to_preferred(std::int32_t index);
@@ -713,9 +716,12 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// \param row A row of the list.
   /// \return The row, now the caller's; nullptr if it is not in the list.
   [[nodiscard]] std::unique_ptr<Row> remove_row(Row* row);
-  /// Takes \a rows out; those in a removed row come with it.
+  /// Takes \a rows out, one after the other in the order given, each with its
+  /// subrows. A subrow named after its parent came with the parent and is
+  /// skipped; one named before its parent is taken out on its own first and
+  /// returned as an entry of its own, and the parent comes back without it.
   /// \param rows Rows of the list; others are skipped.
-  /// \return The rows taken out, now the caller's.
+  /// \return The rows taken out, now the caller's, in the order given.
   [[nodiscard]] std::vector<std::unique_ptr<Row>> remove_rows(
       const std::vector<Row*>& rows);
   /// \a row changed: sorts it in anew and redraws.
@@ -732,8 +738,8 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// out of range, a parent not in the list, or one row containing the other.
   bool swap_rows(std::int32_t index1, std::int32_t index2,
                  Row* parent1 = nullptr, Row* parent2 = nullptr);
-  /// Destroys all rows (NewGUI: clear() before; make_empty() as ListView,
-  /// Message and Region name it, API consistency finding 79).
+  /// Destroys all rows (NewGUI: Haiku's Clear(); make_empty() as ListView,
+  /// Message and Region name it).
   void make_empty();
   /// Redraws \a row.
   /// \param row A row of the list.
@@ -757,8 +763,8 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// \param mode Which parts of \a font to take; all by default.
   void set_font(ColumnListViewFont which, const text::Font& font,
                 text::FontModeFlags mode = text::font_all);
-  /// The font of the rows or of the titles (NewGUI: returned, get_font() wrote
-  /// it into an out-parameter before, API consistency finding 71).
+  /// The font of the rows or of the titles (NewGUI: returned; Haiku's GetFont()
+  /// writes it into an out-parameter).
   /// \param which The rows or the titles.
   /// \return The font.
   [[nodiscard]] text::Font font(ColumnListViewFont which) const;

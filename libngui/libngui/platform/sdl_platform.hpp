@@ -27,18 +27,23 @@ class PlatformState;
 
 namespace ngui::platform {
 
-/// The platform on SDL3, for Linux (X11, Wayland) and Windows;
+/// The platform on SDL3, for Linux (X11, Wayland), Windows and macOS;
 /// part of the library ngui_sdl3, built with LIBNGUI_WITH_SDL3. This header
 /// includes no SDL header.
 ///
-/// SDL wants its video functions on one thread, the main thread: create()
-/// must be called there, and so must the application's run(). Calls from
-/// other threads (create_platform_window(), the methods of the windows) are
-/// handed to the main thread; create_platform_window() waits for its result,
-/// so the main thread must be running the application's loop then, or be
-/// waiting in it for a window (run_queued_work()).
+/// Threads (\ref threads): SDL wants its video functions on one thread, the
+/// main thread: create(), the destructor and video_driver() must be called
+/// there, and so must the application's run(). Every other member, of the
+/// platform and of its windows, is thread-safe as Platform asks; what needs
+/// SDL is handed to the main thread when called from another thread.
+/// create_platform_window(), displays(), color_scheme(), set_clipboard(),
+/// clipboard(), under macOS accent_color(), and a window's read_shown_frame()
+/// wait for the main thread to run it: the main thread must then be in the
+/// application's loop or in one of the waits that serve the queued work (see
+/// Platform), or the caller hangs. A call on the main thread runs at once.
 ///
-/// Events become the messages of app_defs.hpp. "key" is the USB HID usage of
+/// Events become the messages msg_mouse_down, msg_key_down and the others of
+/// their kind. "key" is the USB HID usage of
 /// the key (the keyboard page, as SDL's scancodes); "bytes" is the text a
 /// key types, taken from the text input that follows it.
 class SdlPlatform final : public extension::Platform {
@@ -125,7 +130,8 @@ class SdlPlatform final : public extension::Platform {
   /// SDL_ShowFileDialogWithProperties(): the system's dialog (Windows' and
   /// macOS' own; under Linux the xdg-desktop-portal's, without one zenity's).
   /// \param spec The kind of dialog, its filters and its parent window.
-  /// \param done Gets the result later, on any thread; must not be empty.
+  /// \param done Gets the result later, called from any thread; must not be
+  /// empty.
   /// \return Nothing once the dialog is requested; ErrorCode::invalid_argument
   /// for an empty \a done.
   [[nodiscard]] std::expected<void, Error> show_file_dialog(
@@ -173,8 +179,10 @@ class SdlPlatform final : public extension::Platform {
   /// thread draws their lists through an OpenGL context of each window with the
   /// backend of the BackendRegistry that has GPU surfaces; without OpenGL, such
   /// a backend or a context they draw on the CPU (said once on stderr). Popups
-  /// always draw on the CPU. Off by default; NGUI_RENDERER=gpu turns it on at
-  /// create().
+  /// always draw on the CPU, and so does a window made with
+  /// WindowSpec::transparent (one with the frame its Window draws), without a
+  /// word on stderr; PlatformWindow::draws_lists() tells how a window draws.
+  /// Off by default; NGUI_RENDERER=gpu turns it on at create().
   /// \param gpu Whether windows made from now on render on the GPU.
   void set_gpu_rendering(bool gpu);
   /// Whether new windows render on the GPU.
@@ -182,7 +190,7 @@ class SdlPlatform final : public extension::Platform {
   /// available), false if on the CPU.
   [[nodiscard]] bool gpu_rendering() const;
   /// Runs \a work on the main thread: at once if called there, otherwise during
-  /// the next process_events().
+  /// the next process_events() or run_queued_work(); does not wait for it.
   /// \param work The work to run; run once, on the main thread.
   void run_on_main_thread(std::function<void()> work);
 

@@ -3,8 +3,8 @@
 # SPDX-License-Identifier: MIT
 
 # The CMake options are the only switch of an optional part (API consistency
-# finding 75): the vcpkg manifest features follow from them, so that vcpkg
-# builds what is used and nothing that is not.
+# analysis 2026-12-16T15-02-14, finding 75): the vcpkg manifest features
+# follow from them, so that vcpkg builds what is used and nothing that is not.
 #
 # ngui_vcpkg_features_from_options() runs before the first project(), where
 # the vcpkg toolchain reads VCPKG_MANIFEST_FEATURES. The options are not

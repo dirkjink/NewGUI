@@ -26,8 +26,8 @@ namespace ngui::widgets {
 /// clicks.
 ///
 /// Differences to Haiku: the mouse is always followed asynchronously, as with
-/// B_ASYNCHRONOUS_CONTROLS (the window thread never waits in a loop); the
-/// button does not pause (snooze()) before it sends its message; icons come
+/// B_ASYNCHRONOUS_CONTROLS (nothing on the window's thread waits in a loop);
+/// the button does not pause (snooze()) before it sends its message; icons come
 /// with gfx::Bitmap. Sizes are pixel counts, one more than Haiku's sizes.
 class LIBNGUI_EXPORT Button : public Control {
  public:
@@ -121,8 +121,8 @@ class LIBNGUI_EXPORT Button : public Control {
   /// \return The message, owned by the button; nullptr if none is set.
   [[nodiscard]] Message* pop_up_message() const;
   /// Sets the message of the pop-up part.
-  /// \param message The message sent when the pop-up part is clicked; the
-  /// button takes ownership. nullptr for none.
+  /// \param message The message sent when the pop-up part is clicked, taken
+  /// over by the button. nullptr for none.
   void set_pop_up_message(std::unique_ptr<Message> message);
 
   /// Hover, and pressed while the mouse is inside.

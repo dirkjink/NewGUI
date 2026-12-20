@@ -363,8 +363,8 @@ std::int32_t OutlineListView::full_list_current_selection(
 
 void OutlineListView::make_empty() {
   // NewGUI: the selection is notified first, while the full list and the
-  // visible one still agree (API consistency finding 34); emptied, nothing
-  // is selected and nothing more is notified
+  // visible one still agree (API consistency analysis 2026-12-16T15-02-14,
+  // finding 34); emptied, nothing is selected and nothing more is notified
   ListView::deselect_all();
   // unless the hook selected again: those items leave deselected, without a
   // word while only one of the lists is cleared, and the hook learns of it
@@ -477,11 +477,15 @@ void OutlineListView::sort_items_under(ListItem* super_item,
     end = subtree_end(super_index);
   }
 
+  // NewGUI: the selection changed if the visible indices of the selected
+  // items change, as for a swap; Haiku did not notify
+  const std::vector<std::int32_t> selected_before = selected_visible_indices();
+
   sort_range(begin, end, one_level_only, compare);
 
   // NewGUI: with levels that skip, an item can end up below a collapsed
   // one, so the structure is worked out anew
-  restructure();
+  restructure(&selected_before);
 }
 
 std::int32_t OutlineListView::count_items_under(ListItem* super_item,
@@ -778,15 +782,15 @@ std::int32_t OutlineListView::to_full_list_index(std::int32_t index) const {
 }
 
 bool OutlineListView::do_swap_items(std::int32_t first, std::int32_t second) {
-  if (first == second) {
-    return true;
-  }
-
   if (first < 0 || first >= count_items()) {
     return false;
   }
   if (second < 0 || second >= count_items()) {
     return false;
+  }
+  // an index out of range is refused first, as ListView's swap refuses it
+  if (first == second) {
+    return true;
   }
 
   const std::int32_t first_index = std::min(first, second);
@@ -819,12 +823,31 @@ bool OutlineListView::do_swap_items(std::int32_t first, std::int32_t second) {
   };
   const std::size_t first_end = visible_end(first_index);
   const std::size_t second_end = visible_end(second_index);
+  // NewGUI: the selection changed if a selected visible item gets another
+  // index: one in either block or, when the blocks differ in size, between
+  // them. It is notified last, hook and message, as ListView's swap does
+  // (ADR-140); Haiku did not notify.
+  const auto range_end = static_cast<std::int32_t>(second_end);
+  const auto selected_indices = [this, first_index, range_end] {
+    std::vector<std::int32_t> indices;
+    for (std::int32_t i = first_index; i < range_end; i++) {
+      if (item_at(i)->is_selected()) {
+        indices.push_back(i);
+      }
+    }
+    return indices;
+  };
+  const std::vector<std::int32_t> selected_before = selected_indices();
   swap_blocks(list_, static_cast<std::size_t>(first_index), first_end,
               static_cast<std::size_t>(second_index), second_end);
+  const bool selection_changed = selected_indices() != selected_before;
 
   recalc_item_tops(first_index);
   update_selection_range();
   invalidate();
+  if (selection_changed) {
+    notify_selection();
+  }
   return true;
 }
 
@@ -910,7 +933,18 @@ void OutlineListView::sort_range(std::int32_t begin, std::int32_t end,
   }
 }
 
-void OutlineListView::restructure() {
+std::vector<std::int32_t> OutlineListView::selected_visible_indices() const {
+  std::vector<std::int32_t> indices;
+  for (std::size_t i = 0; i < list_.size(); i++) {
+    if (list_[i]->is_selected()) {
+      indices.push_back(static_cast<std::int32_t>(i));
+    }
+  }
+  return indices;
+}
+
+void OutlineListView::restructure(
+    const std::vector<std::int32_t>* selected_before) {
   // which items have subitems
   for (std::size_t i = 0; i < full_list_.size(); i++) {
     full_list_[i]->has_subitems_ =
@@ -965,7 +999,9 @@ void OutlineListView::restructure() {
   recalc_item_tops(0);
   update_selection_range();
   anchor_index_ = first_selected_;
-  if (selection_lost) {
+  const bool moved = selected_before != nullptr &&
+                     selected_visible_indices() != *selected_before;
+  if (selection_lost || moved) {
     notify_selection();
   }
 
@@ -1045,21 +1081,23 @@ std::vector<std::unique_ptr<ListItem>> OutlineListView::take_subtree(
                                       : take_hidden(leaving);
   };
   // NewGUI: the subtree is given back in the order of the full list, so
-  // that add_list() can add it again (API consistency finding 50)
+  // that add_list() can add it again (ADR-138)
   std::vector<std::unique_ptr<ListItem>> subtree(sub_items.size() + 1);
   for (std::size_t i = sub_items.size(); i-- > 0;) {
     subtree[i + 1] = take(sub_items[i]);
   }
   subtree[0] = take(item);
   if (subtree[0] == nullptr) {
-    // a hook destroyed the item: its subitems go with it
+    // a hook destroyed the item: its subitems go with it. The hooks that
+    // run while an item leaves are those of fixup_scroll_bar(): a scroll
+    // bar's value_changed() and an override of get_preferred_size()
     subtree.clear();
   }
   if (selection_changed) {
     update_selection_range();
   }
-  // a hook may have destroyed one; the others leave visible, as they come
-  // back when added again
+  // one of those hooks may have destroyed one; the others leave visible, as
+  // they come back when added again
   std::erase(subtree, nullptr);
   for (const std::unique_ptr<ListItem>& taken : subtree) {
     taken->set_item_visible(true);

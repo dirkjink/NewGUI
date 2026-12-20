@@ -5,7 +5,8 @@
  */
 
 // Record & Replay (specification 20.8): the recorder of the process. What it
-// writes, and how a recording is read, is recording.cpp.
+// writes, and how a recording is read, is Recording's (Recording::read(),
+// Recording::save(), start_message(), event_message()).
 
 #include <libngui/remote/private/recorder.hpp>
 
@@ -46,11 +47,16 @@ namespace {
 
 // The recorder of a running recording.
 //
-// Thread-safety: lock guards file, error and state_told, which the windows'
-// threads use through write() and claim_state() and stop_recorder() closes.
-// The other members are const: they are fixed when the recorder is made,
-// before another thread can reach it, and are read without the lock on
-// every thread.
+// Invariant: lock guards file, error and state_told, which the loopers'
+// threads (the windows' and the application's, whose events are window -1)
+// use through write() and claim_state(), and which stop_recorder() closes;
+// the destructor, which runs for the last owner, alone touches them without
+// it. The other members are const: they are fixed when the recorder is
+// made, before another thread can reach it, and are read without the lock
+// on every thread. recorder_lock() and a recorder's lock are never held
+// together: a recorder's lock is taken only after recorder_lock() was left
+// (current_recorder(), stop_recorder()). write() reads Clock::get_default()
+// with lock held, so a clock's now() must not record.
 struct Recorder {
   Recorder(std::FILE* opened, std::string name, Clock::Time start,
            std::vector<std::uint64_t> serials, std::uint64_t next_serial)
@@ -92,9 +98,11 @@ struct Recorder {
 };
 
 // The running recorder.
-// Workaround (libc++, Xcode's): a lock and a pointer, not
-// std::atomic<std::shared_ptr>, which it does not have; the flag keeps the
-// check of every event cheap.
+// Workaround (libc++ without __cpp_lib_atomic_shared_ptr, Xcode's): a lock
+// and a pointer, not std::atomic<std::shared_ptr>, which that libc++ does not
+// have; the flag keeps the check of every event cheap. The lock can go once
+// the oldest libc++ of the matrix (Xcode 16's) defines
+// __cpp_lib_atomic_shared_ptr, as at LookRegistry::current_lock_.
 std::mutex& recorder_lock() {
   static std::mutex value;
   return value;
@@ -259,7 +267,19 @@ std::expected<void, Error> start_recorder(const std::filesystem::path& path,
   const Clock::Time begin = Clock::get_default().now();
 
   std::string name = ngui::details::utf8_from_path(path);
-  std::FILE* file = open_private(path, false);
+  // The file is a new one, as Recording::save() makes it: an existing file
+  // of the name, or a link, goes first, so that nothing of it carries over,
+  // neither its owner nor its mode nor its access list. Written in place, a
+  // file of another user that the user may write kept its owner and its
+  // mode, and others could read what was typed. A file that the user may
+  // not remove is not written.
+  std::error_code removed;
+  (void)std::filesystem::remove(path, removed);
+  if (removed) {
+    return failure(ErrorCode::io_error,
+                   "cannot replace " + name + ": " + removed.message());
+  }
+  std::FILE* file = open_private(path);
   if (file == nullptr) {
     const int error = errno;
     return failure(

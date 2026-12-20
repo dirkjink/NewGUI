@@ -32,9 +32,11 @@ namespace ngui::gfx {
 ///
 /// - add() copies the pixels and returns a handle with one reference,
 ///   which belongs to the caller. Handles are never reused.
-/// - Every DisplayList that draws an image holds a reference of its own
-///   (taken when it is finished or deserialized, given back when it is
-///   destroyed), so an image lives as long as any list uses it.
+/// - Every DisplayList that draws an image holds a reference of its own,
+///   given back when it is destroyed, so an image lives as long as any list
+///   uses it. A list being recorded takes it at its first draw of the image
+///   (Canvas::draw_image()), so the owner may release its handle right after
+///   drawing; a deserialized list takes it when it is made.
 /// - The last release() frees the pixels and calls Backend::release_image()
 ///   on every backend that has a resource for it.
 ///
@@ -70,7 +72,7 @@ class LIBNGUI_EXPORT ImageRegistry {
   /// Adds a reference; not_found (and nothing changes) for an unknown handle.
   /// \param image The handle to add a reference to.
   /// \return Nothing if the reference was added; ErrorCode::not_found for an
-  /// unknown handle (NewGUI: false before, API consistency finding 57).
+  /// unknown handle.
   [[nodiscard]] std::expected<void, Error> retain(ImageHandle image);
   /// Gives a reference back; the last one frees the image. not_found (and
   /// nothing changes) for an unknown handle.

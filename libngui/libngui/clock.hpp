@@ -33,6 +33,14 @@ namespace ngui {
 /// Actions run on the clock's own thread (SystemClock) or on the thread that
 /// advances it (ManualClock), never with a lock of the clock held; they must be
 /// short and should only send messages.
+///
+/// A program may install a clock of its own (set_default()). Its four members
+/// are thread-safe (\ref threads), also while an action runs: every looper
+/// thread schedules and cancels on the default clock, an action schedules
+/// again on the thread it runs on, the test driver asks next_timer() from its
+/// own. It runs and destroys an action with none of its locks held, as
+/// schedule() says: a MessageRunner calls the clock with its own lock held,
+/// and its action takes that lock.
 class LIBNGUI_EXPORT Clock {
  public:
   /// A point in time: microseconds since the clock's epoch.
@@ -83,21 +91,16 @@ class LIBNGUI_EXPORT Clock {
 };
 
 /// Wait without a time limit (B_INFINITE_TIMEOUT): the one constant of
-/// Messenger, Locker, the remote client and every other wait (NewGUI: each had
-/// its own before, API consistency finding 61). Durations of the toolkit are
-/// Clock::Time. A negative duration is treated as the function that takes it
-/// says, one of two ways (ADR-138):
-/// - **A programming error** where the documentation says "not negative": the
-///   pulse rates (Application::set_pulse_rate(), Window::set_pulse_rate()),
-///   ManualClock::advance(), the timeouts of remote::Client and of a
-///   Notification. It is asserted; then a setter ignores it and the others
-///   take it as 0.
-/// - **Normalized** by the waits of Locker and Messenger
-///   (Locker::lock_with_timeout(), Messenger::send_message() with a reply,
-///   Messenger::wait_for_looper_quit()): a negative timeout counts as 0 and
-///   is not asserted, because a caller may hand on what is left of a deadline
-///   that has run out meanwhile. A timeout of 0 does not wait: the call
-///   succeeds only if it can at once.
+/// Messenger, Locker, the remote client and every other wait. Durations of the
+/// toolkit are Clock::Time. What a negative duration does, the parameter that
+/// takes it says (ADR-138): a programming error where it says "not negative"
+/// (asserted, then ignored or taken as 0), clamped or refused where it says
+/// so. The waits for a lock, a reply or the end of a looper
+/// (Locker::lock_with_timeout(), Messenger::send_message() with a reply,
+/// Messenger::wait_for_looper_quit()) count a negative timeout as 0 and do not
+/// assert it, because a caller may hand on what is left of a deadline that has
+/// run out meanwhile. A timeout of 0 does not wait: the call succeeds only if
+/// it can at once.
 inline constexpr Clock::Time infinite_timeout = (Clock::Time::max)();
 
 /// The real time (steady, not affected by changes of the system time); actions
@@ -189,7 +192,8 @@ class LIBNGUI_EXPORT ManualClock final : public Clock {
   /// be. The clock stops at the largest Time: an advance beyond it ends
   /// there.
   /// \param duration How far to advance; not negative, which is a programming
-  /// error: asserted, then taken as 0 (API consistency finding 61).
+  /// error: asserted, then taken as 0 (API consistency analysis
+  /// 2026-12-16T15-02-14, finding 61).
   void advance(Time duration);
 
  private:

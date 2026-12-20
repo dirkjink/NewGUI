@@ -127,9 +127,10 @@ inline constexpr std::uint32_t msg_key_down = four_char_code("_KYD");
 /// A key went up (B_KEY_UP): "key", "bytes", "modifiers".
 inline constexpr std::uint32_t msg_key_up = four_char_code("_KYU");
 
-/// The content area changed its size (B_WINDOW_RESIZED): the floats "width" and
-/// "height", logical pixels, and the float "be:scale" (device pixels per
-/// logical pixel).
+/// The content area changed its size or its scale (B_WINDOW_RESIZED): the
+/// floats "width" and "height", logical pixels, and the float "be:scale"
+/// (device pixels per logical pixel). A platform sends it for a change of the
+/// scale alone too (platform::extension::PlatformWindow::scale()).
 inline constexpr std::uint32_t msg_window_resized = four_char_code("_WRS");
 
 /// The window moved (B_WINDOW_MOVED): "where", the content area's left top

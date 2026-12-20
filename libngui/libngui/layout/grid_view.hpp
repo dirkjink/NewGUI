@@ -40,7 +40,7 @@ class LIBNGUI_EXPORT GridView : public View {
                     float vertical_spacing = use_default_spacing);
 
   /// Takes only a GridLayout; nullptr for others.
-  /// \param layout The new layout; the view takes ownership. Another kind of
+  /// \param layout The new layout, taken over by the view. Another kind of
   /// layout is destroyed and the current one kept.
   /// \return The layout now owned by the view; nullptr if \a layout was no
   /// GridLayout.

@@ -9,8 +9,8 @@ if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_CURRENT_BINARY_DIR)
     message(FATAL_ERROR "In-source builds are not supported. Remove CMakeCache.txt "
         "and CMakeFiles/, then use a preset: cmake --preset dev")
 endif()
-# The vcpkg features follow from the CMake options (API consistency finding
-# 75); the toolchain reads them at project().
+# The vcpkg features follow from the CMake options (API consistency analysis
+# 2026-12-16T15-02-14, finding 75); the toolchain reads them at project().
 include(libngui/cmake/NguiVcpkgFeatures.cmake)
 ngui_vcpkg_features_from_options()
 

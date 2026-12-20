@@ -242,7 +242,7 @@ TEST(OutlineListViewTest, ASubtreeComesBackWhole) {
   // give back an empty vector and change nothing.
   // Why it matters: remove_item() destroys the subitems, while
   // ColumnListView::remove_row() gives a row back with its subrows; moving
-  // a subtree needs the whole of it (API consistency finding 50).
+  // a subtree needs the whole of it (ADR-138).
   //
   // Given
   widgets::OutlineListView list(gfx::Rect{0, 0, 150, 150}, "outline");
@@ -770,7 +770,7 @@ TEST(OutlineListViewTest, MakeEmptyNotifiesWhileBothListsAgree) {
   //   empty.
   // Why it matters: make_empty() cleared the full list before the base
   //   notified, so the hook saw 0 items in the full list and 3 visible
-  //   ones (API consistency finding 34).
+  //   ones (API consistency analysis 2026-12-16T15-02-14, finding 34).
   //
   // Given
   test::FixedTextSystem text;
@@ -790,6 +790,119 @@ TEST(OutlineListViewTest, MakeEmptyNotifiesWhileBothListsAgree) {
             (std::vector<std::pair<std::int32_t, std::int32_t>>{{3, 3}}));
   EXPECT_EQ(list.full_list_count_items(), 0);
   EXPECT_EQ(list.count_items(), 0);
+}
+
+// An outline view that records the hook and the selection message.
+class NotifyingOutline : public widgets::OutlineListView {
+ public:
+  NotifyingOutline() : OutlineListView({0, 0, 150, 150}, "outline") {
+    set_selection_message(std::make_unique<Message>(1));
+  }
+
+  void selection_changed() override { events.emplace_back("hook"); }
+
+  std::expected<void, Error> invoke(const Message* message) override {
+    if (message != nullptr && message == selection_message()) {
+      events.emplace_back("message");
+    }
+    return {};
+  }
+
+  std::vector<std::string> events;
+};
+
+TEST(OutlineListViewTest, ASwapThatMovesTheSelectionNotifiesOnce) {
+  // What is tested: An outline of Kits with the subitem Interface, of Apps
+  //   and of Docs, Apps selected: swap_items() of Apps and Docs, which
+  //   moves the selected item; then, Docs selected, of Kits and Apps, a
+  //   block of two and one of one, which moves Docs between them; then of
+  //   Apps and Kits with nothing selected.
+  // Success criteria: The first two swaps notify once each, hook then
+  //   message, and the selected item is at its new index (3, then 1); the
+  //   third swap moves no selected item and notifies nothing.
+  // Why it matters: ListView::swap_items() promises a notification when the
+  //   selection changed (ADR-140). The outline view, which swaps an item with
+  //   its subitems, never notified, so a program that keeps the selected
+  //   index from the selection message acted on another item.
+  //
+  // Given
+  test::FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  NotifyingOutline list;
+  (void)list.add_list(items_of({"Kits", "Apps", "Docs"}));
+  (void)list.add_item(std::make_unique<widgets::StringItem>("Interface", 1), 1);
+  list.select(2);
+  list.events.clear();
+  const std::vector<std::string> once{"hook", "message"};
+
+  // When
+  (void)list.swap_items(2, 3);
+  const std::vector<std::string> moved = std::exchange(list.events, {});
+  const std::int32_t selected_after_first = list.current_selection();
+  list.select(2);
+  list.events.clear();
+  (void)list.swap_items(0, 3);
+  const std::vector<std::string> shifted = std::exchange(list.events, {});
+  const std::int32_t selected_after_second = list.current_selection();
+  list.deselect_all();
+  list.events.clear();
+  (void)list.swap_items(0, 2);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(moved, once);
+  EXPECT_EQ(selected_after_first, 3);
+  EXPECT_EQ(shifted, once);
+  EXPECT_EQ(selected_after_second, 1);
+  EXPECT_TRUE(list.events.empty());
+  EXPECT_EQ(visible(list),
+            (std::vector<std::string>{"Kits", "Interface", "Docs", "Apps"}));
+}
+
+TEST(OutlineListViewTest, ASortThatMovesTheSelectionNotifiesOnce) {
+  // What is tested: An outline of Kits with the subitem Interface, of Apps
+  //   and of Docs, Apps selected (index 2): sort_items() by name, which
+  //   moves Apps to the top; then the same sort again; then swap_items() of
+  //   an index with itself, in range and out of range.
+  // Success criteria: The first sort notifies once, hook then message, and
+  //   Apps stays selected, at 0; the second sort moves nothing and notifies
+  //   nothing. swap_items(1, 1) succeeds, swap_items(7, 7) fails, as
+  //   ListView's does.
+  // Why it matters: The outline's sort keeps the selected items selected at
+  //   their new indices; without a notification a program that keeps the
+  //   selected index from the selection message acts on another item (as
+  //   for a swap, ADR-140).
+  //
+  // Given
+  test::FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  NotifyingOutline list;
+  (void)list.add_list(items_of({"Kits", "Apps", "Docs"}));
+  (void)list.add_item(std::make_unique<widgets::StringItem>("Interface", 1), 1);
+  list.select(2);
+  list.events.clear();
+  const auto by_name = [](const widgets::ListItem* a,
+                          const widgets::ListItem* b) {
+    return text_of(a).compare(text_of(b));
+  };
+
+  // When
+  list.sort_items(by_name);
+  const std::vector<std::string> sorted = std::exchange(list.events, {});
+  const std::int32_t selected = list.current_selection();
+  list.sort_items(by_name);
+  const bool same_in_range = list.swap_items(1, 1);
+  const bool same_out_of_range = list.swap_items(7, 7);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(sorted, (std::vector<std::string>{"hook", "message"}));
+  EXPECT_EQ(selected, 0);
+  EXPECT_TRUE(list.events.empty());
+  EXPECT_EQ(visible(list),
+            (std::vector<std::string>{"Apps", "Docs", "Kits", "Interface"}));
+  EXPECT_TRUE(same_in_range);
+  EXPECT_FALSE(same_out_of_range);
 }
 
 // An outline view that records both counts whenever its selection changes
@@ -894,10 +1007,10 @@ TEST(OutlineListViewTest, TheFullListGrowsAtItsEdgesAndRefusesStrangers) {
   //   stranger collapsed; the hidden Interface collapsed.
   // Success criteria: An empty outline has no first or last item and
   //   reports its frame as preferred size. add_list() of an empty list
-  //   succeeds, as ListView's does (API consistency finding 45), refuses a
-  //   list holding nothing, adding none of it, and inserts the items one
-  //   after the other; add_item() refuses nothing and an index out of the
-  //   full list, as ListView does (API consistency findings 29 and 33).
+  //   succeeds, as ListView's does (ADR-138), refuses a list holding nothing,
+  //   adding none of it, and inserts the items one after the other; add_item()
+  //   refuses nothing and an index out of the full list, as ListView does
+  //   (ADR-138; API consistency analysis 2026-12-16T15-02-14, finding 29).
   //   Strangers and nothing are refused or not found; a stranger stays
   //   expanded. Z under the collapsed Kits stays hidden; W shows right after
   //   Kits, the last visible item before it. Collapsing the hidden Interface

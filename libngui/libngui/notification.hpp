@@ -35,8 +35,9 @@ enum class NotificationType : std::uint8_t {
 /// A notification of the system (Haiku's BNotification): a headline,
 /// a text and an icon that the system shows outside the application's windows
 /// for a while, in a group; one of type Progress with how far a task has come.
-/// send() hands it to the platform's notifications: those of the desktop over
-/// D-Bus on Linux.
+/// send() hands it to the platform's notifications, the desktop's own. On
+/// macOS only a program in an application bundle has them; without one send()
+/// fails with not_supported.
 ///
 /// Differences to Haiku: no archiving; instead of starting an application or
 /// opening files (OnClickApp(), OnClickFile(), OnClickRef(), OnClickArg()), a
@@ -119,8 +120,7 @@ class LIBNGUI_EXPORT Notification {
   /// \return The message, owned by this notification; nullptr for none.
   [[nodiscard]] const Message* on_click_message() const;
   /// NewGUI: a click on it sends a copy of \a message to the application
-  /// (app_messenger()); nullptr for none, as set_icon() takes its icon
-  /// (clear_on_click_message() did that before; API consistency finding 62).
+  /// (app_messenger()); nullptr for none, as set_icon() takes its icon.
   /// \param message The message to send on a click; copied, not taken over;
   /// nullptr for none.
   void set_on_click_message(const Message* message);
@@ -130,8 +130,9 @@ class LIBNGUI_EXPORT Notification {
   /// \return The icon, owned by this notification; nullptr for none.
   [[nodiscard]] const gfx::Bitmap* icon() const;
   /// Takes a copy of \a icon; nullptr for none. invalid_argument for an invalid
-  /// bitmap and for one of more than 4096 × 4096 pixels (16,777,216), the most
-  /// the desktop's notification service can be sent.
+  /// bitmap and for one of more than 4096 × 4096 pixels (16,777,216), on every
+  /// platform: the most that reaches the desktop's notification service on
+  /// Linux, kept everywhere so that a program behaves alike.
   /// \param icon The icon to copy; not taken over; nullptr removes the icon.
   /// \return Nothing on success; ErrorCode::invalid_argument for an invalid
   /// bitmap or one with too many pixels, which leaves the icon unchanged.
@@ -144,8 +145,8 @@ class LIBNGUI_EXPORT Notification {
   /// not_supported as well.
   /// \param timeout How long to show it (shown to the system in
   /// milliseconds); std::nullopt, the default, for as long as the system likes
-  /// (NewGUI: a negative one meant that before; now it is a programming error,
-  /// asserted and taken as 0, API consistency finding 61).
+  /// (NewGUI: Haiku takes a negative timeout for that; here a negative one is a
+  /// programming error, asserted and taken as 0).
   /// \return Nothing on success; ErrorCode::not_supported without a running
   /// application or a platform with notifications, else the platform's
   /// error.

@@ -162,8 +162,9 @@ SnapshotSettings SnapshotSettings::from_environment(
       directory && !directory->empty()) {
     settings.report_directory = *directory;
   }
-  // NewGUI's rule for switches (API consistency finding 76): true, yes and
-  // on switch it on as 1 does; an unknown value is warned about
+  // NewGUI's rule for switches (API consistency analysis 2026-12-16T15-02-14,
+  // finding 76): true, yes and on switch it on as 1 does; an unknown value is
+  // warned about
   settings.update = ngui::details::switch_value("NGUI_UPDATE_SNAPSHOTS",
                                                 get("NGUI_UPDATE_SNAPSHOTS"));
   return settings;

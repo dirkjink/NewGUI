@@ -236,8 +236,7 @@ std::unique_ptr<View> Tab::set_view(std::unique_ptr<View> view) {
         tab_view_->container_view()->get_layout());
   }
 
-  // NewGUI: the old view goes back to the caller (API consistency finding
-  // 49; Haiku deleted it)
+  // NewGUI: the old view goes back to the caller (ADR-138; Haiku deleted it)
   std::unique_ptr<View> old;
   if (owned_view_ != nullptr) {
     old = std::move(owned_view_);
@@ -570,8 +569,8 @@ void TabView::mouse_down(gfx::Point where) {
 
 void TabView::select(std::int32_t index) {
   // NewGUI: an index out of range changes nothing (Haiku selected the
-  // selected tab again, which moved the focus tab; API consistency finding
-  // 37)
+  // selected tab again, which moved the focus tab; API consistency analysis
+  // 2026-12-16T15-02-14, finding 37)
   if (index == selection() || index < 0 || index >= count_tabs()) {
     return;
   }
@@ -759,7 +758,7 @@ void TabView::draw_box(look::DrawContext& context,
     look().draw_border(context, frame, base, BorderStyle::plain, {},
                        borders_to_draw);
   }
-  // B_NO_BORDER draws no box
+  // BorderStyle::none draws no box
 }
 
 gfx::Rect TabView::tab_frame(std::int32_t index) const {
@@ -960,6 +959,12 @@ void TabView::set_tab_width(ButtonWidth width) {
 ButtonWidth TabView::tab_width() const { return tab_width_setting_; }
 
 void TabView::set_tab_height(float height) {
+  // NewGUI: a size outside its domain is normalized (ADR-138): no finite
+  // number keeps the old height, a negative one is 0.
+  if (!std::isfinite(height)) {
+    return;
+  }
+  height = std::max(height, 0.0F);
   if (tab_height_set_ && tab_height_ == height) {
     return;
   }

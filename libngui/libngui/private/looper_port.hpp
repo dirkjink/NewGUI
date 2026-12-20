@@ -9,9 +9,9 @@
 // messengers reach through a weak reference, and what a delivered message
 // carries: its target handler and whom to reply to.
 //
-// Who owns the queue (LooperPort): its looper (Looper::port_), the thread
-// of a looper that runs on one of its own, for the last statements of that
-// thread, and a call in progress for its length (the lock() of a
+// Invariant: who owns the queue (LooperPort): its looper (Looper::port_), the
+// thread of a looper that runs on one of its own, for the last statements of
+// that thread, and a call in progress for its length (the lock() of a
 // messenger's weak reference). A messenger never keeps it alive. The port
 // therefore goes with its looper: the looper's thread destroys the looper,
 // then calls finish(), then lets the port go. What a messenger needs after
@@ -46,8 +46,9 @@ namespace ngui::details {
 // Quits a looper without asking quit_requested() (Haiku's _QUIT_).
 inline constexpr std::uint32_t quit_now = four_char_code("_QIT");
 
-// Runs a function on the looper's thread (its "work" pointer, a
-// std::function<void()>) and replies; for run_on_looper().
+// Runs the work of run_on_looper() on the looper's thread and replies. The
+// message carries only the work's number ("work", int64), which the looper
+// looks up, so that a request that times out can take its work back.
 inline constexpr std::uint32_t msg_run_on_looper = four_char_code("_RUN");
 
 // The queue of a looper. push() from any thread, pop() only on the looper
@@ -88,9 +89,9 @@ class LooperPort {
   // The next message, or nullptr at once if there is none.
   [[nodiscard]] std::unique_ptr<Message> try_pop();
   // Called after each push(), outside the lock, e.g. to wake a platform
-  // event loop that waits for its own events (Application). Returns only
-  // when no call of the previous waker is running any more, so that what
-  // it refers to may go away afterwards.
+  // event loop that waits for its own events (Application). Invariant:
+  // returns only when no call of the previous waker is running any more, so
+  // that what it refers to may go away afterwards.
   void set_waker(std::function<void()> waker);
   void close();
   [[nodiscard]] bool is_open() const;
@@ -133,9 +134,9 @@ class LooperPort {
 };
 
 // The threads of the loopers that run on threads of their own
-// (Looper::run()), each counted from before it starts until it has ended,
-// its thread_local objects destroyed. Application::run() quits them and
-// waits for them at its end: a thread that went on past main() would run
+// (Looper::run()). Invariant: each is counted from before it starts until it
+// has ended, its thread_local objects destroyed. Application::run() quits them
+// and waits for them at its end: a thread that went on past main() would run
 // its thread_local destructors while the process ends (static
 // destruction, look plugins unloaded).
 class LooperThreads {

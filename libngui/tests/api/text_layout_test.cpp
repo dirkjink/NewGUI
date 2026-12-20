@@ -225,7 +225,7 @@ TEST(TextLayoutTest, TheCaretMovesByGraphemes) {
   // "b" and "c"; a line may begin after the space; the line break is
   // mandatory. The ends are boundaries of every kind but Line; the next
   // boundary after SIZE_MAX is the end, not the start (API consistency
-  // finding 66).
+  // analysis 2026-12-16T15-02-14, finding 66).
   // Why it matters: The caret never stands inside a character; double
   // clicks and Option+arrows find words.
   //

@@ -6,7 +6,8 @@
 
 // Record & Replay (specification 20.8): the file of a recording, its frames
 // and how they are read and written. The recorder of the process, which
-// writes them as the events come, is recorder.cpp.
+// writes them as the events come, is details::start_recorder() and
+// details::record_platform_event().
 
 #include <libngui/remote/recording.hpp>
 
@@ -43,7 +44,6 @@
 #else
 #include <fcntl.h>
 #include <stdio.h>  // NOLINT(modernize-deprecated-headers): fdopen()
-#include <sys/stat.h>
 #include <unistd.h>
 #endif
 
@@ -119,14 +119,12 @@ std::expected<void*, Error> user_only_descriptor() {
 }
 #endif
 
-std::FILE* open_private(const std::filesystem::path& path, bool create_new) {
+std::FILE* open_private(const std::filesystem::path& path) {
 #ifdef _WIN32
-  if (create_new) {
-    std::error_code error;
-    if (std::filesystem::exists(std::filesystem::symlink_status(path, error))) {
-      errno = EEXIST;
-      return nullptr;
-    }
+  std::error_code error;
+  if (std::filesystem::exists(std::filesystem::symlink_status(path, error))) {
+    errno = EEXIST;
+    return nullptr;
   }
   auto descriptor = user_only_descriptor();
   if (!descriptor.has_value()) {
@@ -141,8 +139,6 @@ std::FILE* open_private(const std::filesystem::path& path, bool create_new) {
   // The access list is set by the file's name: the stream's handle may
   // write the file, not its access list. No one reads the file in between:
   // the stream shares it with nobody (_wfopen_s()), and it is empty still.
-  // An existing file loses the list it had, the entries it inherited from
-  // its directory included.
   PACL list = nullptr;
   BOOL present = FALSE;
   BOOL defaulted = FALSE;
@@ -155,13 +151,10 @@ std::FILE* open_private(const std::filesystem::path& path, bool create_new) {
           nullptr, nullptr, list, nullptr) == ERROR_SUCCESS;
   LocalFree(*descriptor);
   if (!is_private) {
-    // a file that cannot be made private is not written; a new one goes
-    // again
+    // a file that cannot be made private is not written, and goes again
     (void)std::fclose(file);
-    if (create_new) {
-      std::error_code ignored;
-      std::filesystem::remove(path, ignored);
-    }
+    std::error_code ignored;
+    std::filesystem::remove(path, ignored);
     errno = EACCES;
     return nullptr;
   }
@@ -169,17 +162,12 @@ std::FILE* open_private(const std::filesystem::path& path, bool create_new) {
 #else
   // POSIX's open() is variadic: only it takes the mode of a new file
   // NOLINTBEGIN(cppcoreguidelines-pro-type-vararg)
-  const int fd = open(
-      path.c_str(),
-      O_WRONLY | O_CREAT | O_CLOEXEC | (create_new ? O_EXCL : O_TRUNC), 0600);
+  const int fd =
+      open(path.c_str(), O_WRONLY | O_CREAT | O_CLOEXEC | O_EXCL, 0600);
   // NOLINTEND(cppcoreguidelines-pro-type-vararg)
   if (fd < 0) {
     return nullptr;
   }
-  // an existing file keeps its mode: make it private as well. Only its
-  // owner can: a file of another user that the user may write stays as
-  // that user made it.
-  (void)fchmod(fd, 0600);
   std::FILE* file = fdopen(fd, "wb");
   if (file == nullptr) {
     (void)close(fd);
@@ -314,13 +302,12 @@ std::expected<void, Error> Recording::save(
   // earlier save, or another name of \a path itself) goes first, and the
   // file is made only if none has the name by then. Opened as it was, it
   // would be emptied and written through that name, the old file gone
-  // before this save has succeeded (finding 6 of the defect analysis of
-  // 2026-12-19).
+  // before this save has succeeded (RecordingTest.ASaveWritesAFileOfItsOwn).
   std::filesystem::path partial = path;
   partial += ".part";
   std::error_code stale;
   std::filesystem::remove(partial, stale);
-  std::FILE* file = details::open_private(partial, true);
+  std::FILE* file = details::open_private(partial);
   bool written = file != nullptr && std::fwrite(bytes->data(), 1, bytes->size(),
                                                 file) == bytes->size();
   // a C stream: closed where it ends

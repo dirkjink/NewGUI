@@ -99,7 +99,8 @@ TEST(ApplicationSettingsTest, TheEnvironmentChoosesFramesColorsAndBlending) {
   // Success criteria: Each known value sets its setting, "look:<id>" also
   // the frame look; "look:" without an id and unknown values leave the
   // setting as it was. Values differ only in case are the same ("Dark",
-  // "LOOK:flat", "Linear"; API consistency finding 76).
+  // "LOOK:flat", "Linear"; API consistency analysis 2026-12-16T15-02-14,
+  // finding 76).
   // Why it matters: These variables let a user choose the frames, colors,
   // blending and the Command key of any NewGUI program without a change to
   // it (specifications 18.9, 24.1); a typo must not change anything.

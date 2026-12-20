@@ -537,10 +537,9 @@ TEST(WindowPlacementTest, AViewMayEndItselfInItsPulse) {
   // Success criteria: "ending" pulses once and is gone with "doomed",
   // which never pulses; "pulsing" behind them pulses in the same round and
   // in the next.
-  // Why it matters: Finding 1 of the defect analysis of 2026-12-19: the
-  // walk over the views went on with the view after its pulse() (a heap
-  // use after free for a view that ended there, as a display that ran out
-  // does).
+  // Why it matters: Finding 1 of the defect analysis 2026-12-19T12-40-14: the
+  // walk over the views went on with the view after its pulse() (a heap use
+  // after free for a view that ended there, as a display that ran out does).
   //
   // Given
   PlaceApp app;
@@ -590,12 +589,11 @@ TEST(WindowPlacementTest, AViewMayEndItselfWhenToldOfTheWindow) {
   // Success criteria: "ending" is told once each time, "inner" and "doomed"
   // never; both are gone from the window afterwards, and nothing reads a
   // destroyed view (the sanitizer build would stop there).
-  // Why it matters: Systemic pattern 1 of the defect analysis of
-  // 2026-12-19: as the pulse (finding 1), these three walks called a hook
-  // of each view from inside the walk over the tree and went on with the
-  // children of a view the hook had destroyed (a heap use after free). A
-  // view that closes itself when the window loses the activation does
-  // just that.
+  // Why it matters: Systemic pattern 1 of the defect analysis
+  // 2026-12-19T12-40-14: as the pulse (finding 1), these three walks called a
+  // hook of each view from inside the walk over the tree and went on with the
+  // children of a view the hook had destroyed (a heap use after free). A view
+  // that closes itself when the window loses the activation does just that.
   //
   // Given
   PlaceApp app;

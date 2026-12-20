@@ -213,7 +213,7 @@ std::expected<void, Error> IconUtils::get_type_icon(const MimeType& type,
                                                     Bitmap& result) {
   // BNodeInfo::GetTrackerIcon() without preferred applications: the type's
   // icon, else the supertype's; NewGUI: an icon that cannot be drawn gives
-  // its own error (API consistency finding 63)
+  // its own error (API consistency analysis 2026-12-16T15-02-14, finding 63)
   auto own = type.get_icon(result);
   if (own.has_value() || own.error().code != ErrorCode::not_found) {
     return own;

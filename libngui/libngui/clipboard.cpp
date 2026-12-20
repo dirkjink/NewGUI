@@ -49,8 +49,8 @@ struct Clipboard::Store {
   Message data;
   std::uint32_t count = 0;
   // One commit to the name at a time, from its check of the count to the
-  // new content (finding 5 of the defect analysis of 2026-12-19). A Locker,
-  // not a std::mutex: the holder may be waiting for the main thread in
+  // new content (ClipboardTest.OfTwoConditionalCommitsAtOnceOneSucceeds). A
+  // Locker, not a std::mutex: the holder may be waiting for the main thread in
   // set_clipboard(), and only a Locker's wait serves that work there
   // (details::WaitingWork).
   Locker committing{"clipboard commit"};
@@ -132,7 +132,7 @@ std::expected<void, Error> Clipboard::commit(bool fail_if_changed) {
   const Autolock commit(store_->committing);
   if (fail_if_changed && system_count() != count_) {
     // NewGUI: a code of its own, so that a caller can tell a conflict from
-    // a misuse (API consistency finding 55)
+    // a misuse (ADR-138)
     return failure(ErrorCode::conflict, "the clipboard changed");
   }
 

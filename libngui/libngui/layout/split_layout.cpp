@@ -150,8 +150,7 @@ SplitLayout::SplitLayout(layout::Orientation orientation, float spacing)
 SplitLayout::~SplitLayout() = default;
 
 void SplitLayout::set_insets(float left, float top, float right, float bottom) {
-  // NewGUI: laid out anew only for new insets (ADR-140, API consistency
-  // finding 54)
+  // NewGUI: laid out anew only for new insets (ADR-140)
   if (left == left_inset_ && top == top_inset_ && right == right_inset_ &&
       bottom == bottom_inset_) {
     return;
@@ -308,7 +307,7 @@ void SplitLayout::set_collapsible(std::int32_t first, std::int32_t last,
                                   bool collapsible) {
   // the range clamped to the items first: last == INT32_MAX overflowed the
   // counter, and a huge range ran empty iterations (API consistency
-  // finding 66)
+  // analysis 2026-12-16T15-02-14, finding 66)
   first = std::max(first, 0);
   last = std::min(last, count_items() - 1);
   for (std::int32_t i = first; i <= last; i++) {
@@ -319,8 +318,12 @@ void SplitLayout::set_collapsible(std::int32_t first, std::int32_t last,
 }
 
 bool SplitLayout::is_item_collapsed(std::int32_t index) const {
-  ItemLayoutInfo* info = item_layout_info(item_at(index));
-  return info != nullptr && !info->is_visible;
+  // NewGUI: what set_item_collapsed() or a drag made of the item, at once:
+  // its visibility, which the next layout pass takes over. Haiku read the
+  // state of the last pass, so the getter did not follow the setter until
+  // the split view was laid out.
+  LayoutItem* item = item_at(index);
+  return item != nullptr && !item->is_visible();
 }
 
 void SplitLayout::set_item_collapsed(std::int32_t index, bool collapsed) {
@@ -1093,9 +1096,9 @@ void SplitLayout::update_splitter_weights() {
   }
 
   // Just updating the splitter weights is fine in principle. The next
-  // layout_items() will use the correct values. But, if our orientation is
-  // vertical, the cached height for width info needs to be flushed, or the
-  // obsolete cached values will be used.
+  // layout pass (do_layout()) will use the correct values. But, if our
+  // orientation is vertical, the cached height for width info needs to be
+  // flushed, or the obsolete cached values will be used.
   if (orientation_ == layout::Orientation::vertical) {
     invalidate_cached_height_for_width();
   }

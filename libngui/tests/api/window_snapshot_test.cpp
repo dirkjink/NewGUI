@@ -32,8 +32,11 @@
 #include <expected>
 #include <future>
 #include <memory>
+#include <optional>
 #include <string_view>
+#include <thread>
 #include <utility>
+#include <vector>
 
 namespace {
 
@@ -373,6 +376,84 @@ TEST(WindowSnapshotTest, TheMemberFormsWorkBeforeTheWindowRuns) {
   EXPECT_EQ(shown.error().code, ErrorCode::not_found);
   ASSERT_FALSE(through_messenger.has_value());
   EXPECT_EQ(through_messenger.error().code, ErrorCode::not_found);
+}
+
+// A view that notes each thread it is drawn on in \a drawn_on.
+class NotesItsDrawThread : public View {
+ public:
+  explicit NotesItsDrawThread(std::vector<std::thread::id>& drawn_on)
+      : View(gfx::Rect{10, 20, 60, 50}, "notes", follow_left_top,
+             ViewFlag::will_draw),
+        drawn_on_(&drawn_on) {}
+
+  void draw(look::DrawContext& /*context*/) override {
+    drawn_on_->push_back(std::this_thread::get_id());
+  }
+
+ private:
+  std::vector<std::thread::id>* drawn_on_;
+};
+
+// What a call answered: whether it failed, and with which code.
+struct Outcome {
+  bool failed = false;
+  ErrorCode code{};
+};
+
+template <typename Result>
+Outcome outcome_of(const Result& result) {
+  return result.has_value()
+             ? Outcome{}
+             : Outcome{.failed = true, .code = result.error().code};
+}
+
+TEST(WindowSnapshotTest, TheMemberFormsFromAnotherThreadBeforeTheWindowRuns) {
+  // What is tested: A window of 120 × 80 on the pixel backend that was not
+  // handed to Looper::run(), with a view that notes the threads it is drawn
+  // on; a second thread calls the member forms snapshot(), capture_frame()
+  // and record(); then the thread that made the window calls snapshot().
+  // Success criteria: On the second thread each of the three takes the
+  // Messenger form and answers not_found, as a window that does not run
+  // answers no message, and no view is drawn there. The maker's snapshot()
+  // is ready and draws the view on the maker's thread.
+  // Why it matters: Until a window runs it belongs to the thread that made
+  // it. The member forms took every thread for the window's own before it
+  // ran, so a second thread laid out and drew the views unsynchronized with
+  // the maker.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  Window window({50, 50, 170, 130}, "Unrun", WindowLook::titled);
+  (void)window.use_backend(std::make_unique<PixelBackend>());
+  std::vector<std::thread::id> drawn_on;
+  window.add_child(std::make_unique<NotesItsDrawThread>(drawn_on));
+
+  // When
+  Outcome other_shot;
+  Outcome other_frame;
+  Outcome other_recording;
+  std::thread other([&] {
+    other_shot = outcome_of(window.snapshot().get());
+    other_frame = outcome_of(window.capture_frame().get());
+    other_recording = outcome_of(window.record().get());
+  });
+  other.join();
+  const std::vector<std::thread::id> drawn_on_other = drawn_on;
+  const auto own_shot = window.snapshot().get();
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_TRUE(other_shot.failed);
+  EXPECT_EQ(other_shot.code, ErrorCode::not_found);
+  EXPECT_TRUE(other_frame.failed);
+  EXPECT_EQ(other_frame.code, ErrorCode::not_found);
+  EXPECT_TRUE(other_recording.failed);
+  EXPECT_EQ(other_recording.code, ErrorCode::not_found);
+  EXPECT_TRUE(drawn_on_other.empty());
+  ASSERT_TRUE(own_shot.has_value()) << own_shot.error().message;
+  EXPECT_EQ(drawn_on,
+            (std::vector<std::thread::id>{std::this_thread::get_id()}));
 }
 
 // A view that leaves in its draw() once it is armed: it removes itself from

@@ -1689,8 +1689,8 @@ void HaikuControlLook::draw_slider_hash_marks(
   }
 
   const std::int32_t hash_mark_count = std::max(count, (std::int32_t)2);
-  // draw at least two hashmarks at min/max if
-  // fHashMarks != B_HASH_MARKS_NONE
+  // draw at least two hash marks at min/max if there are any (Haiku: if
+  // fHashMarks != B_HASH_MARKS_NONE)
   float factor = 0.0F;
   float start_pos = 0.0F;
   if (orientation == layout::Orientation::horizontal) {

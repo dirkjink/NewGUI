@@ -62,7 +62,7 @@ void set_style_from_mode(text::FontModeFlags mode, const text::Font* from_font,
 // NewGUI: family and style are compared by name (Haiku compared the whole
 // fonts, so that different sizes cleared B_FONT_FAMILY_AND_STYLE too), and
 // the face is compared as well (Haiku left B_FONT_FACE set whatever the
-// faces; finding 16 of the defect analysis of 2026-12-19).
+// faces; TextStyleBufferTest.WhatTheFirstRunsDoNotShareStaysCleared).
 void fixup_mode(const TextStyle& first_style, const TextStyle& other_style,
                 text::FontModeFlags& mode, bool& same_color) {
   if (mode.has(text::FontMode::family_and_style)) {

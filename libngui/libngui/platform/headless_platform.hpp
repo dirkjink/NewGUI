@@ -93,10 +93,13 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   /// \param target Where its events go; an invalid messenger for nowhere.
   void set_target(Messenger target) override;
   /// Puts it right behind \a other (a window of this platform), or with nullptr
-  /// behind all, in HeadlessPlatform::stacking_order().
+  /// behind all, in HeadlessPlatform::stacking_order(). A HeadlessWindow that
+  /// is not in that order (one never shown, activated or sent behind, or one
+  /// of another HeadlessPlatform) is taken as nullptr: the window goes behind
+  /// all, and the call succeeds.
   /// \param other The window to go behind, not owned; nullptr for behind all.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a other is
-  /// this window or no window of this platform.
+  /// this window or no HeadlessWindow.
   [[nodiscard]] std::expected<void, Error> send_behind(
       extension::PlatformWindow* other) override;
   /// Records it (is_always_on_top()).
@@ -115,8 +118,8 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   /// msg_app_activated to the application.
   void activate() override;
   /// Keeps a copy of \a pixels as the last frame.
-  /// \param pixels The CPU surface to show, borrowed for the call; its pixels
-  /// are copied.
+  /// \param pixels The CPU surface to show, which has to live only during the
+  /// call; its pixels are copied.
   /// \param dirty The areas to show anew, in device pixels; ignored, the whole
   /// frame is kept.
   /// \return Always nothing: the headless window cannot fail.
@@ -181,9 +184,9 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   /// Made transparent where it draws nothing (WindowSpec::transparent).
   /// \return true if it was made transparent, false otherwise.
   bool is_transparent() const;
-  /// The window of a popup, nullptr otherwise.
-  /// \return The window of a popup, not owned; nullptr for a window that is no
-  /// popup.
+  /// WindowSpec::parent as the window was made with: the window of a popup.
+  /// \return The window of a popup, not owned; for a window that is no popup
+  /// what its spec named, normally nullptr.
   extension::PlatformWindow* parent() const;
   /// The limits set last.
   /// \return The smallest and the largest size, in logical pixels; both (0, 0)
@@ -261,8 +264,8 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   HeadlessWindow(std::shared_ptr<Shared> shared,
                  const extension::WindowSpec& spec, float scale);
 
-  // What the windows share with their platform. Its lock is taken before
-  // lock_, never while lock_ is held (Shared in headless_platform.cpp).
+  // What the windows share with their platform (HeadlessWindow::Shared).
+  // Invariant: its lock is taken before lock_, never while lock_ is held.
   const std::shared_ptr<Shared> shared_;
   // Guards every member below that is not const; the const ones are fixed
   // when the window is made and read without a lock.
@@ -413,7 +416,8 @@ class LIBNGUI_EXPORT HeadlessPlatform final : public extension::Platform {
   /// \return The active window, not owned; nullptr if none is active.
   [[nodiscard]] HeadlessWindow* active_window() const;
   /// Its windows from front to back, as show(), activate() and send_behind()
-  /// put them; valid while the windows live.
+  /// put them; valid while the windows live. A window enters the order with
+  /// the first of these calls: one only made is in windows() and not here.
   /// \return The windows, not owned, front first; empty if there is none.
   [[nodiscard]] std::vector<HeadlessWindow*> stacking_order() const;
   /// Acts as a user switching to another application: msg_window_activated with

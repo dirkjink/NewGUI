@@ -61,7 +61,7 @@ std::expected<ImageHandle, Error> ImageRegistry::add(
 }
 
 // NewGUI: a lookup that misses is std::nullopt, an action on an unknown
-// handle not_found (API consistency finding 57)
+// handle not_found (ADR-138)
 std::expected<void, Error> ImageRegistry::retain(ImageHandle image) {
   const std::scoped_lock lock(lock_);
   const auto found = images_.find(image);

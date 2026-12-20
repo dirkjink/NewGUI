@@ -203,7 +203,7 @@ TEST(ColorWellTest, AClickOpensThePickerAndItsColorBecomesTheWells) {
   //   NewGUI has no system color panel, so Haiku's BColorControl picks in
   //   a popup, and the application hears each color as it is chosen (the
   //   modification message) and the choice when the picker closes
-  //   (ADR-140, API consistency finding 51; it invoked on every change).
+  //   (ADR-140; it invoked on every change).
   //
   // Given
   WellApp app;

@@ -92,7 +92,7 @@ struct AbstractLayout::DataProxy : Proxy {
   layout::Alignment explicit_alignment;
   // empty until laid out, as SpaceLayoutItem's; Haiku's inclusive
   // "invalid" {-1, -1, 0, 0} is a 1 × 1 rectangle when half-open (API
-  // consistency finding 67)
+  // consistency analysis 2026-12-16T15-02-14, finding 67)
   gfx::Rect area = {0, 0, 0, 0};
   bool visible = true;
 };

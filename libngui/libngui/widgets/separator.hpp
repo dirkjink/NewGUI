@@ -20,16 +20,16 @@
 namespace ngui::widgets {
 
 /// A line that separates parts of a window, with an optional label in it
-/// (Haiku's BSeparatorView): the label in the bold font, or a label view,
-/// placed by the alignment between 5 pixels from each end; the line in the
-/// border style (plain: one pixel, fancy: two, none: no line) through the
-/// middle, interrupted by the label. Horizontal separators grow in width,
-/// vertical ones in height.
+/// (Haiku's BSeparatorView): the label in the view's font (bold until
+/// View::set_font()), or a label view, placed by the alignment between 5
+/// pixels from each end; the line in the border style (plain: one pixel,
+/// fancy: two, none: no line) through the middle, interrupted by the label.
+/// Horizontal separators grow in width, vertical ones in height.
 ///
 /// Differences to Haiku: the label view is owned (std::unique_ptr) and
 /// set_label() gives the previous one back (Haiku's deletePrevious). A vertical
-/// separator draws its label upright (the Canvas cannot turn text; Haiku turned
-/// it by 90 degrees), so its size is not swapped either. The label string is
+/// separator draws its label upright (not turned yet; Haiku turns it by 90
+/// degrees), so its size is not swapped either. The label string is
 /// drawn in the panel text color (Haiku: the parent's high color). Sizes are
 /// pixel counts, one more than Haiku's. No archiving.
 class LIBNGUI_EXPORT Separator : public View {
@@ -41,7 +41,8 @@ class LIBNGUI_EXPORT Separator : public View {
                      BorderStyle border = BorderStyle::plain);
   /// A line named \a name with \a label.
   /// \param name Its name, as find_view() and scripting look it up.
-  /// \param label The label string, drawn in the bold font; empty for none.
+  /// \param label The label string, drawn in the view's font (bold by
+  /// default); empty for none.
   /// \param orientation Horizontal or vertical.
   /// \param border The line's style.
   /// \param alignment Where the label goes, see set_alignment().
@@ -53,7 +54,7 @@ class LIBNGUI_EXPORT Separator : public View {
                 .vertical = layout::VerticalAlignment::middle});
   /// A line named \a name with \a label_view in it.
   /// \param name Its name, as find_view() and scripting look it up.
-  /// \param label_view The label view; the separator takes ownership. May be
+  /// \param label_view The label view, taken over by the separator. May be
   /// nullptr.
   /// \param orientation Horizontal or vertical.
   /// \param border The line's style.
@@ -65,7 +66,8 @@ class LIBNGUI_EXPORT Separator : public View {
                 .horizontal = layout::HorizontalAlignment::center,
                 .vertical = layout::VerticalAlignment::middle});
   /// An unnamed line with \a label.
-  /// \param label The label string, drawn in the bold font; empty for none.
+  /// \param label The label string, drawn in the view's font (bold by
+  /// default); empty for none.
   /// \param orientation Horizontal or vertical.
   /// \param border The line's style.
   /// \param alignment Where the label goes, see set_alignment().
@@ -77,7 +79,7 @@ class LIBNGUI_EXPORT Separator : public View {
           .horizontal = layout::HorizontalAlignment::center,
           .vertical = layout::VerticalAlignment::middle});
   /// An unnamed line with \a label_view in it.
-  /// \param label_view The label view; the separator takes ownership. May be
+  /// \param label_view The label view, taken over by the separator. May be
   /// nullptr.
   /// \param orientation Horizontal or vertical.
   /// \param border The line's style.
@@ -119,8 +121,9 @@ class LIBNGUI_EXPORT Separator : public View {
   [[nodiscard]] layout::Orientation orientation() const;
   /// Where the label goes: the horizontal part for a horizontal line, the
   /// vertical part for a vertical one.
-  /// \param alignment The label's alignment; only the part along the line is
-  /// used.
+  /// \param alignment The label's alignment. A label string uses only the part
+  /// along the line; a label view is placed by both parts within the
+  /// separator's bounds.
   void set_alignment(layout::Alignment alignment);
   /// Where the label goes.
   /// \return The alignment as set; centered by default.
@@ -134,12 +137,13 @@ class LIBNGUI_EXPORT Separator : public View {
   /// A label string; empty for none. A label view, while there is one, is
   /// shown in its place; the string stays (GroupBox drops either for the
   /// other).
-  /// \param label The label string, drawn in the bold font; empty for none.
+  /// \param label The label string, drawn in the view's font (bold by
+  /// default); empty for none.
   void set_label(std::string_view label);
   /// A label view, placed at its maximum size by the alignment; nullptr for
   /// none. Returns the previous one.
-  /// \param label_view The new label view, added as a child; the separator
-  /// takes ownership. nullptr for none.
+  /// \param label_view The new label view, added as a child, taken over by the
+  /// separator. nullptr for none.
   /// \return The previous label view, removed from the separator; nullptr if
   /// there was none. \a label_view itself if it is the current one.
   [[nodiscard]] std::unique_ptr<View> set_label(

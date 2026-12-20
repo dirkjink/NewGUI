@@ -123,7 +123,8 @@ TEST(MenuItemTest, MenusHaveTheListFunctionsOfListView) {
   // matrix "N" takes the frame of "M".
   // Why it matters: Menu lacked make_empty(), has_item(), replace_item()
   // and add_list() without an index, which ListView has (API consistency
-  // finding 79); ported code filled one and not the other.
+  // analysis 2026-12-16T15-02-14, finding 79); ported code filled one and not
+  // the other.
   //
   // Given
   test::FixedTextSystem text;
@@ -186,9 +187,9 @@ TEST(MenuItemTest, SubmenusAreFoundAndRemovedByTheirMenu) {
   // 6; find_marked_index(); set_target_for_items() with a messenger.
   // Success criteria: Sub is at index 0; the other menu and nullptr are
   // at -1 and remove nothing (nullptr found the plain item One, API
-  // consistency finding 28). Command 5 is found in the submenu, 6 nowhere; no
-  // item is marked (-1). The target reaches every item. Removed, Sub's item
-  // comes back with Sub, and One is left.
+  // consistency analysis 2026-12-16T15-02-14, finding 28). Command 5 is found
+  // in the submenu, 6 nowhere; no item is marked (-1). The target reaches every
+  // item. Removed, Sub's item comes back with Sub, and One is left.
   // Why it matters: Haiku's BMenu finds and removes submenus by their
   // menu, and gives all items one target.
   //

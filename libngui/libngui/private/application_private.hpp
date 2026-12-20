@@ -45,7 +45,8 @@ inline constexpr std::uint32_t app_active_changed = four_char_code("_ACH");
 /// Makes the colors of Application::color_scheme() the current palette: with
 /// System, the light or dark colors of the platform's choice; the current
 /// look's (ControlLook::colors()) if it has its own, Haiku's otherwise. From
-/// any thread.
+/// any thread; with System and a running application it asks the platform,
+/// which may wait for the main thread.
 void apply_color_scheme();
 
 /// The platform of the running application for the length of a call, from any

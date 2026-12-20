@@ -328,10 +328,9 @@ TEST(PdfDocumentTest, AStreamThatThrowsIsAnErrorOfClose) {
   // Success criteria: close() gives io_error and throws nothing; the
   // destructor throws nothing either (the test would end in
   // std::terminate).
-  // Why it matters: Finding 7 of the defect analysis of 2026-12-19: the
-  // stream's exception left close() before its check, against the API's
-  // rule of errors as values, and out of the destructor it ended the
-  // process.
+  // Why it matters: Finding 7 of the defect analysis 2026-12-19T12-40-14: the
+  // stream's exception left close() before its check, against the API's rule of
+  // errors as values, and out of the destructor it ended the process.
   //
   // Given
   SkiaBackend backend;

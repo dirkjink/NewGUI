@@ -84,7 +84,7 @@ TEST(ImageTest, BadInputIsAnErrorNotACrash) {
   // replaced; the test kit must report that, not allocate 40 GB. A
   // directory opens for reading on Linux and fails at the first read:
   // read through iterators over the file's buffer, that was an exception
-  // (systemic pattern 3 of the defect analysis of 2026-12-19).
+  // (systemic pattern 3 of the defect analysis 2026-12-19T12-40-14).
   //
   // Given
   const Image tiny(2, 2, {.r = 1, .g = 2, .b = 3, .a = 255});

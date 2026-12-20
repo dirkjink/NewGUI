@@ -92,7 +92,8 @@ std::vector<std::size_t> code_point_starts(std::string_view text) {
   return starts;
 }
 
-// Metrics without fonts, until the text subsystem exists.
+// Metrics without fonts, for a process that installs no text system
+// (TextSystem::get_default()).
 class PlaceholderTextSystem final : public TextSystem {
  public:
   static constexpr float size = 12;

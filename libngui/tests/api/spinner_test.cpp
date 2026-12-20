@@ -171,7 +171,8 @@ TEST(SpinnerTest, ValuesStayInTheirRange) {
   // Success criteria: 7 becomes 5 ("5"), the up button off and the down
   // button on; 4 enables both; -2 becomes 0. Taking "3" gives 3; "x" is
   // no number and keeps 3, shown again (atol() gave 0; API consistency
-  // finding 26). A step past an end changes nothing.
+  // analysis 2026-12-16T15-02-14, finding 26). A step past an end changes
+  // nothing.
   // Why it matters: Haiku's BSpinner clips to its range and tells the
   // buttons whether they can still step.
   //
@@ -268,8 +269,7 @@ TEST(SpinnerTest, AReversedRangeIsRefused) {
   // Success criteria: In a release build each call is ignored: the ranges
   // and values stay. In a debug build each asserts.
   // Why it matters: Haiku took a reversed range, and set_value() then
-  // gave a value equal to the minimum and above the maximum (API
-  // consistency finding 27, ADR-141).
+  // gave a value equal to the minimum and above the maximum (ADR-141).
   //
   // Given
   FixedTextSystem text;
@@ -614,7 +614,7 @@ TEST(SpinnerTest, OnlyTheUserInvokes) {
   //   value does not.
   // Why it matters: ADR-140: a programmatic setter sends nothing, user input
   //   does. Haiku's SetValue() invoked, so an application setting the value
-  //   in reaction to its own message looped (API consistency finding 51).
+  //   in reaction to its own message looped.
   //
   // Given
   FixedTextSystem text;

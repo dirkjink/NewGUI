@@ -24,7 +24,7 @@ namespace ngui::layout {
 /// is the look's item spacing by default.
 ///
 /// NewGUI: weights are kept by the layout (Haiku: in the items' layout data);
-/// add_view() and add_item() take ownership as in Layout.
+/// what add_view() and add_item() are given is taken over as in Layout.
 class LIBNGUI_EXPORT GroupLayout : public TwoDimensionalLayout {
  public:
   /// A row (Orientation::horizontal) or a column (Orientation::vertical).
@@ -66,7 +66,7 @@ class LIBNGUI_EXPORT GroupLayout : public TwoDimensionalLayout {
   using Layout::add_view;
 
   /// add_view() with \a weight.
-  /// \param child The view to add; the layout's target view takes ownership.
+  /// \param child The view to add, taken over by the layout's target view.
   /// \param weight Its share of the space beyond the preferred sizes.
   /// \return The new item, owned by the layout; nullptr if it was not added (as
   /// Layout::add_view()).
@@ -74,14 +74,14 @@ class LIBNGUI_EXPORT GroupLayout : public TwoDimensionalLayout {
   /// add_view() at \a index with \a weight.
   /// \param index Where to insert the item; from 0 to
   /// count_items(); out of range refuses it.
-  /// \param child The view to add; the layout's target view takes ownership.
+  /// \param child The view to add, taken over by the layout's target view.
   /// \param weight Its share of the space beyond the preferred sizes.
   /// \return The new item, owned by the layout; nullptr if it was not added (as
   /// Layout::add_view()).
   LayoutItem* add_view(std::int32_t index, std::unique_ptr<View> child,
                        float weight);
   /// add_item() with \a weight.
-  /// \param item The item to add; the layout takes ownership.
+  /// \param item The item to add, taken over by the layout.
   /// \param weight Its share of the space beyond the preferred sizes.
   /// \return The item, owned by the layout; nullptr if it was not added (it is
   /// then destroyed).
@@ -89,7 +89,7 @@ class LIBNGUI_EXPORT GroupLayout : public TwoDimensionalLayout {
   /// add_item() at \a index with \a weight.
   /// \param index Where to insert \a item; from 0 to
   /// count_items(); out of range refuses it.
-  /// \param item The item to add; the layout takes ownership.
+  /// \param item The item to add, taken over by the layout.
   /// \param weight Its share of the space beyond the preferred sizes.
   /// \return The item, owned by the layout; nullptr if it was not added (it is
   /// then destroyed).

@@ -263,10 +263,15 @@ class LIBNGUI_EXPORT TabView : public View {
   /// \param target The view of the new page, taken over; its name becomes the
   /// label. nullptr leaves \a tab the view it has; a tab without a view shows
   /// an empty page until Tab::set_view() gives it one.
-  /// \param tab The tab, taken over; nullptr makes a new Tab.
+  /// \param tab The tab, taken over; nullptr makes a new Tab. With a \a target,
+  /// a view \a tab already has is destroyed (as in Haiku): to keep it, take it
+  /// out with Tab::set_view() before the call.
   virtual void add_tab(std::unique_ptr<View> target,
                        std::unique_ptr<Tab> tab = nullptr);
-  /// Takes tab \a tab_index out, with its view.
+  /// Takes tab \a tab_index out, with its view. The selection follows: a tab
+  /// removed before the selected one keeps that page selected, selection() one
+  /// lower; removing the selected tab selects the one before it, or the first;
+  /// removing the only tab leaves none selected. No message tells of it.
   /// \param tab_index The tab's index, from 0.
   /// \return The tab, which owns its view again; nullptr for an index out of
   /// range.
@@ -286,6 +291,8 @@ class LIBNGUI_EXPORT TabView : public View {
 
   /// How high the tabs are (Haiku's measure: the bottom row of the tabs).
   /// \param height The height in logical pixels; overrides the look's height.
+  /// A negative height is 0; NaN and an infinite one keep the old height
+  /// (ADR-138).
   virtual void set_tab_height(float height);
   /// How high the tabs are: what set_tab_height() set, or else the look's
   /// height (control_height(), a pixel count, one more) or Haiku's from the

@@ -24,7 +24,8 @@ namespace ngui::widgets {
 /// asked to and too wide. It takes its parent's background color.
 ///
 /// Sizes are pixel counts, one more than Haiku's; the text is measured and
-/// drawn with the plain font of the text system.
+/// drawn with the view's font (View::font()), the plain one until
+/// View::set_font().
 class LIBNGUI_EXPORT Label : public View {
  public:
   /// A text at \a frame.

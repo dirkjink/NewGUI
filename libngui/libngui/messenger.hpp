@@ -36,10 +36,13 @@ class Message;
 /// small value that any thread may copy and send messages to. It stays safe
 /// when the looper is gone; sending then fails with not_found.
 ///
-/// A messenger is thread-safe (\ref threads) once it exists. Making one from
-/// a Handler is not: that reads which looper the handler is in, which belongs
-/// to that looper's thread (the constructor from a Handler says when it may
-/// be called). The members that take a Handler* for the replies make such a
+/// Its `const` members are thread-safe (\ref threads) once it exists: several
+/// threads may copy, send with and compare one messenger at once. Changing a
+/// messenger (assigning to it, set_to(), moving from it) is not: no other
+/// thread may use that object meanwhile, as for any value. Making one from a
+/// Handler is not either: that reads which looper the handler is in, which
+/// belongs to that looper's thread (the constructor from a Handler says when it
+/// may be called). The members that take a Handler* for the replies make such a
 /// messenger and share that rule; another thread passes a Messenger.
 ///
 /// Differences to Haiku: only targets in the same process; no Target() and no
@@ -134,7 +137,7 @@ class LIBNGUI_EXPORT Messenger {
       std::uint32_t command, Handler* reply_to = nullptr) const;
   /// As above; replies go to \a reply_to, a handler of any looper (NewGUI:
   /// reply targets are messengers, the Handler* overloads stay for
-  /// convenience; API consistency finding 62).
+  /// convenience).
   /// \param command The `what` of the message to send.
   /// \param reply_to Where replies go; an invalid messenger for none.
   /// \return Nothing on success; ErrorCode::not_found if the looper is gone,
@@ -158,7 +161,9 @@ class LIBNGUI_EXPORT Messenger {
   /// message is destroyed unanswered. timed_out after \a reply_timeout;
   /// invalid_argument on the target's own thread, where it would deadlock;
   /// NewGUI: not_found at once if the target was not started (Looper::run(),
-  /// Application::run()), since nothing would answer (Haiku waits).
+  /// Application::run()), since nothing would answer (Haiku waits). On the
+  /// main thread of a running application the wait goes on with the
+  /// platform's work, as a Locker's does.
   /// \param message The message to send; a copy is sent.
   /// \param reply Receives the reply (msg_no_reply if there is none); must
   /// not be nullptr.
@@ -187,10 +192,10 @@ class LIBNGUI_EXPORT Messenger {
   /// timed_out after \a timeout. On the main thread of a running application
   /// the wait goes on with the platform's work, as a Locker's does.
   ///
-  /// The looper's thread is not gone yet when the wait ends: it still
-  /// destroys its thread_local objects (a view's cached look, say). Only the
-  /// end of Application::run() waits for that as well (ADR-004). A program
-  /// without a running application, a tool or a test, that returns from
+  /// The looper's thread is not gone yet when the wait ends: it still destroys
+  /// its thread_local objects (a view's cached look, say). Only the end of
+  /// Application::run() waits for that as well, as far as it says (ADR-004). A
+  /// program without a running application, a tool or a test, that returns from
   /// main() or unloads a plugin right after this wait can still meet those
   /// destructors.
   /// \param timeout How long to wait at most; infinite_timeout for no limit,

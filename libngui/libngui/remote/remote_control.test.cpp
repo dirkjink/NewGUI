@@ -216,7 +216,8 @@ TEST(RemoteControlTest, AFailedMoveKeepsWhatListens) {
   //   and a client connects.
   // Why it matters: A second call destroyed the running server before it
   //   started the new one, so a failure left remote control off without
-  //   telling the caller (API consistency finding 10).
+  //   telling the caller (API consistency analysis 2026-12-16T15-02-14, finding
+  //   10).
   //
   // Given
   const TestEnvironment environment;
@@ -879,10 +880,10 @@ TEST(RemoteControlTest, WithoutATimeLimitAClientWaitsForTheAnswer) {
   // with ngui::infinite_timeout; on a thread.
   // Success criteria: Within 10 s the client connects and gets the answer
   // (one window).
-  // Why it matters: Finding 9 of the defect analysis of 2026-12-19: no
-  // limit became -1 ms for the socket functions, to which a negative time
-  // is none at all: connect() and send() gave timed_out at once and
-  // closed the connection of an application that was about to answer.
+  // Why it matters: Finding 9 of the defect analysis 2026-12-19T12-40-14: no
+  // limit became -1 ms for the socket functions, to which a negative time is
+  // none at all: connect() and send() gave timed_out at once and closed the
+  // connection of an application that was about to answer.
   //
   // Given
   const TestEnvironment environment;
@@ -1026,8 +1027,9 @@ TEST(RemoteControlTest, ClientsKeepTheirTimeout) {
   // once: not_found).
   // Why it matters: Remote control's client promises timed_out after its
   // timeout: 0 must not become poll()'s "for ever" (a negative one is a
-  // programming error now; API consistency finding 61), and a
-  // full queue (many ngui-hey at once) must not block connect() for ever.
+  // programming error now; API consistency analysis 2026-12-16T15-02-14,
+  // finding 61), and a full queue (many ngui-hey at once) must not block
+  // connect() for ever.
   //
   // Given
   const TestEnvironment environment;

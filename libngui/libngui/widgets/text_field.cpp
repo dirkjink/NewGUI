@@ -274,7 +274,7 @@ class TextField::TextViewLayoutItem : public layout::AbstractLayoutItem {
 
   gfx::Size base_preferred_size() override {
     gfx::Size size(base_min_size());
-    // puh, no idea...
+    // Haiku's preferred width, a fixed 100 (its source gives no reason)
     size.w = 100;
     return size;
   }
@@ -701,7 +701,8 @@ void TextField::init_text(std::string_view initial_text) {
   text_->set_alignment(layout::HorizontalAlignment::left);
 
   // Although this is not strictly initializing the text view,
-  // it cannot be done while fText is NULL, so it resides here.
+  // it cannot be done while text_ is nullptr (Haiku's fText is NULL), so it
+  // resides here.
   if (this->flags().has(ViewFlag::navigable)) {
     View::set_flags(ViewFlags::from_raw(this->flags().raw() &
                                         ~ViewFlags(ViewFlag::navigable).raw()));

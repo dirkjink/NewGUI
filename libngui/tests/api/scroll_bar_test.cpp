@@ -339,7 +339,7 @@ TEST(ScrollBarTest, AResizingModeAndFlagsCanBeGiven) {
   // width; the given mode is taken; the given flag is added to those the
   // bar needs (will_draw, frame_events).
   // Why it matters: ScrollBar took neither, which every other view takes
-  // (API consistency finding 82).
+  // (API consistency analysis 2026-12-16T15-02-14, finding 82).
   //
   // Given
   FixedTextSystem text;
@@ -383,9 +383,9 @@ TEST(ScrollBarTest, TheValueStaysWithinTheRange) {
   //   (100, 0); NaN is ignored. A range with the minimum above the maximum,
   //   NaN or an infinity becomes 0 .. 0 and moves the value to 0. A range
   //   around the value keeps it, one above moves it to its minimum (70).
-  //   The constructors keep the range as set_range() does (API consistency
-  //   finding 23): minus to plus infinity and 50 .. 20 become 0 .. 0,
-  //   10.4 .. 59.6 becomes 10 .. 60 with the value at 10, within it.
+  //   The constructors keep the range as set_range() does (ADR-141): minus to
+  //   plus infinity and 50 .. 20 become 0 .. 0, 10.4 .. 59.6 becomes 10 .. 60
+  //   with the value at 10, within it.
   // Why it matters: The value scrolls the target; a value outside the range
   //   or not a number would scroll it to nowhere.
   //

@@ -34,7 +34,16 @@ class Message;
 /// or after it was removed from the looper there. On another thread it is a
 /// programming error that cannot be ignored, since the looper keeps the
 /// handler and may be calling it; Looper::remove_handler() asserts it in a
-/// debug build. It owns its filters. Observers come later.
+/// debug build. It owns its filters. Differences to Haiku: no observers
+/// (StartWatching(), SendNotices()); a handler tells others with messages.
+///
+/// Threads (\ref threads): a handler in a looper is on the looper's thread,
+/// one in no looper belongs to the thread that uses it. add_filter(),
+/// remove_filter() and set_next_handler() check the thread, since the
+/// looper's thread walks the filters and the chain while it dispatches: from
+/// another thread they assert in a debug build and change nothing (ADR-138),
+/// add_filter() and remove_filter() return nullptr. Every other member,
+/// set_name() as well, is not checked; from another thread it is a data race.
 ///
 /// **Scripting** (specification 20.7): a message with specifiers is
 /// resolved by the looper before it is handled; each handler on the way
@@ -117,7 +126,7 @@ class LIBNGUI_EXPORT Handler {
 
   /// Adds a filter for the messages to this handler, after the others; returns
   /// it, nullptr for nullptr.
-  /// \param filter The filter; the handler takes ownership.
+  /// \param filter The filter, taken over by the handler.
   /// \return The filter, owned by the handler; nullptr if \a filter was
   /// nullptr.
   MessageFilter* add_filter(std::unique_ptr<MessageFilter> filter);

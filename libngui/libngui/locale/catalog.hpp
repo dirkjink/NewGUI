@@ -49,7 +49,7 @@ class LIBNGUI_EXPORT Catalog {
   /// The catalog of the .mo file at \a path; io_error if it cannot be read, is
   /// no regular file (a directory, a device, a FIFO) or holds more than 64 MiB.
   /// \param path The file's path (NewGUI: std::filesystem::path, as every path
-  /// of the toolkit; a UTF-8 string before, API consistency finding 69).
+  /// of the toolkit).
   /// \return The catalog, shared; ErrorCode::io_error if the file cannot be
   /// read, is no regular file or holds more than 64 MiB, ErrorCode::bad_data if
   /// it is no valid .mo file.

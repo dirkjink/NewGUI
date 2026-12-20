@@ -82,7 +82,7 @@ TEST(ImageRegistryTest, ReferencesKeepImagesAlive) {
   // Success criteria: Handles are unique and non-zero; an image lives until
   // its last reference is given back; then it has no reference count
   // (std::nullopt), and retain() and release() of the unknown handle are
-  // not_found and change nothing (API consistency finding 57).
+  // not_found and change nothing (ADR-138).
   // Why it matters: Specification 9: an image is freed only when nothing
   // refers to it any more.
   //

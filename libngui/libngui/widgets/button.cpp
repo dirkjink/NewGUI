@@ -201,7 +201,7 @@ void Button::key_down(std::string_view bytes) {
     }
 
     // NewGUI: a toggle button toggles, as with the mouse; Haiku switched it
-    // on only (API consistency finding 21)
+    // on only (API consistency analysis 2026-12-16T15-02-14, finding 21)
     if (behavior_ == Behavior::toggle) {
       set_value(value() == control_on ? control_off : control_on);
     } else {
@@ -328,7 +328,7 @@ void Button::mouse_up(gfx::Point where) {
 
 void Button::set_value(std::int32_t value) {
   // NewGUI: on or off, as every two-state control (API consistency
-  // finding 72)
+  // analysis 2026-12-16T15-02-14, finding 72)
   value = value == control_off ? control_off : control_on;
   if (value != this->value()) {
     Control::set_value(value);

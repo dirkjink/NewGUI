@@ -51,7 +51,7 @@ class LIBNGUI_EXPORT MenuField : public View {
   /// \param frame Its frame, in the future parent's coordinates.
   /// \param name Its name, as find_view() looks it up.
   /// \param label The label left of the menu; empty for none.
-  /// \param menu The menu; the field takes ownership. nullptr for none.
+  /// \param menu The menu, taken over by the field. nullptr for none.
   /// \param resizing_mode How it follows its parent's size (resizing_mode()).
   /// \param flags What it asks of its window (flags()).
   MenuField(gfx::Rect frame, std::string_view name, std::string_view label,
@@ -63,7 +63,7 @@ class LIBNGUI_EXPORT MenuField : public View {
   /// \param frame Its frame, in the future parent's coordinates.
   /// \param name Its name, as find_view() looks it up.
   /// \param label The label left of the menu; empty for none.
-  /// \param menu The menu; the field takes ownership. nullptr for none.
+  /// \param menu The menu, taken over by the field. nullptr for none.
   /// \param fixed_size Whether the menu bar reaches to the right edge instead
   /// of growing with its item.
   /// \param resizing_mode How it follows its parent's size (resizing_mode()).
@@ -75,7 +75,7 @@ class LIBNGUI_EXPORT MenuField : public View {
   /// A field for a layout.
   /// \param name Its name, as find_view() looks it up.
   /// \param label The label left of the menu; empty for none.
-  /// \param menu The menu; the field takes ownership. nullptr for none.
+  /// \param menu The menu, taken over by the field. nullptr for none.
   /// \param flags What it asks of its window (flags()).
   MenuField(std::string_view name, std::string_view label,
             std::unique_ptr<Menu> menu,
@@ -84,7 +84,7 @@ class LIBNGUI_EXPORT MenuField : public View {
   /// left.
   /// \param name Its name, as find_view() looks it up.
   /// \param label The label left of the menu; empty for none.
-  /// \param menu The menu; the field takes ownership. nullptr for none.
+  /// \param menu The menu, taken over by the field. nullptr for none.
   /// \param fixed_size Whether the menu bar takes the full width instead of
   /// keeping to the left.
   /// \param flags What it asks of its window (flags()).
@@ -93,7 +93,7 @@ class LIBNGUI_EXPORT MenuField : public View {
             ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /// An unnamed field for a layout.
   /// \param label The label left of the menu; empty for none.
-  /// \param menu The menu; the field takes ownership. nullptr for none.
+  /// \param menu The menu, taken over by the field. nullptr for none.
   /// \param flags What it asks of its window (flags()).
   MenuField(std::string_view label, std::unique_ptr<Menu> menu,
             ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);

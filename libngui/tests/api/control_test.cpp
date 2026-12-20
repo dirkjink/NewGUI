@@ -889,7 +889,8 @@ TEST(StatusBarTest, ANewMaximumKeepsTheValueWithinIt) {
   // 0; with 100 again it can be set to 30.
   // Why it matters: current_value() promises a value from 0 to
   // max_value(); a lower maximum left it above, and a negative maximum
-  // made the range empty (API consistency finding 24).
+  // made the range empty (API consistency analysis 2026-12-16T15-02-14, finding
+  // 24).
   //
   // Given
   widgets::StatusBar bar("bar");

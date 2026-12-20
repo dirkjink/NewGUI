@@ -77,6 +77,14 @@ class LIBNGUI_TESTKIT_EXPORT TestEnvironment {
 /// thread, so every question runs there; a view that is gone since gives
 /// nothing (std::nullopt, false, empty). Copyable.
 ///
+/// "Nothing" is not proof that the view is gone. A question waits 5 s of real
+/// time (not the test's clock) for the window to take it; a window busy for
+/// longer answers with the same nothing. Asked on the window's own thread
+/// (inside the work of run() or the matches of WindowRef::find_if()), a
+/// question cannot reach the window and gives nothing at once. A test that
+/// asserts absence (`EXPECT_FALSE(view.exists())`) therefore also passes for
+/// a hung window; run() tells the cases apart by its error.
+///
 /// The view is recognized by its address: each question looks, on the window's
 /// thread, for a view at that address among the views of the window and
 /// answers for the one it finds. A reference therefore never reaches into a
@@ -131,7 +139,12 @@ class LIBNGUI_TESTKIT_EXPORT ViewRef {
   /// \param work Called with the view on its window's thread; not called if the
   /// view is gone.
   /// \return Nothing on success; ErrorCode::not_found for an empty reference or
-  /// a view that is gone, or the error of reaching the window's thread.
+  /// a view that is gone, or the error of reaching the window's thread:
+  /// ErrorCode::timed_out if the window did not take the work within 5 s,
+  /// ErrorCode::invalid_argument on the window's own thread. timed_out does
+  /// not say that \a work did not run: work that started just as the time ran
+  /// out has run to its end when run() returns, so a test that simply tries
+  /// again may run it twice.
   [[nodiscard]] std::expected<void, Error> run(
       const std::function<void(View&)>& work) const;
 
@@ -155,7 +168,12 @@ class LIBNGUI_TESTKIT_EXPORT ViewRef {
 };
 
 /// A window of the application under test, on the headless platform. Copyable;
-/// a window that closed answers with nothing.
+/// a window that closed answers with nothing. It must not outlive the Driver it
+/// came from: is_valid(), title(), frame() and platform_window() ask that
+/// driver, and one destroyed since leaves them a dangling pointer (snapshot(),
+/// capture_frame() and the finders use only the window's Messenger). The
+/// finders and accessible_tree() reach the window as ViewRef's questions do,
+/// with the same limits.
 class LIBNGUI_TESTKIT_EXPORT WindowRef {
  public:
   /// Refers to nothing.
@@ -174,8 +192,9 @@ class LIBNGUI_TESTKIT_EXPORT WindowRef {
   /// closed.
   [[nodiscard]] gfx::Rect frame() const;
   /// Its window of the headless platform, nullptr if it closed.
-  /// \return The window of the headless platform, not owned; nullptr if it
-  /// closed.
+  /// \return The window of the headless platform, owned by the platform and
+  /// valid until the window closes, which happens on the application's thread
+  /// beside the test's; nullptr if it closed.
   [[nodiscard]] platform::HeadlessWindow* platform_window() const;
   /// Window::snapshot() of the window (its popups' Window for a popup), waited
   /// for.
@@ -213,7 +232,7 @@ class LIBNGUI_TESTKIT_EXPORT WindowRef {
   /// \return The views of type \a T, depth first; empty if there is none.
   template <typename T = View>
   [[nodiscard]] std::vector<ViewRef> find_all() const;
-  /// The first view whose label (or a string view's text) is \a label.
+  /// The first view whose label (or the text of a widgets::Label) is \a label.
   /// \param label The label of a Control or the text of a Label.
   /// \return The first match, depth first; an empty reference if there is none.
   [[nodiscard]] ViewRef find_by_label(std::string_view label) const;
@@ -350,7 +369,8 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
   /// \param from Where the primary button is pressed, in the window's
   /// coordinates.
   /// \param to Where it is released, in the window's coordinates.
-  /// \param steps The number of mouse moves from \a from to \a to; at least 1.
+  /// \param steps The number of mouse moves from \a from to \a to; less than 1
+  /// counts as 1.
   /// \return Nothing on success; ErrorCode::not_found if the window is gone, or
   /// the error of sending an event.
   [[nodiscard]] static std::expected<void, Error> drag(const WindowRef& window,

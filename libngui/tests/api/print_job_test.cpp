@@ -228,7 +228,8 @@ TEST(PrintJobTest, SettingsAreKeptAsTheGettersReadThem) {
   // 10.
   // Why it matters: set_settings() corrected copies and scale but left the
   // pages to the getters and the margins to anyone, so settings() and the
-  // getters disagreed (API consistency finding 43).
+  // getters disagreed (API consistency analysis 2026-12-16T15-02-14, finding
+  // 43).
   //
   // Given
   print::PrintJob job("pages");

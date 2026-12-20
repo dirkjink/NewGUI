@@ -238,7 +238,7 @@ Palette Palette::with_accent(const gfx::Color& accent) const {
 
 // NewGUI: a role out of range (only a cast makes one) is a programming
 // error, asserted and ignored (ADR-138); .at() threw across the API (API
-// consistency finding 44)
+// consistency analysis 2026-12-16T15-02-14, finding 44)
 gfx::Color Palette::get(ColorRole which) const {
   const auto index = static_cast<std::size_t>(which);
   assert(index < colors_.size() && "Palette::get() with an unknown role");

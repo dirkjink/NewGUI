@@ -116,7 +116,7 @@ TEST(RadioButtonTest, TwoStateControlsStoreOnOrOff) {
   // Why it matters: A check box and a switch normalized their values while
   //   a button and a radio button stored any value, so value() ==
   //   widgets::control_on was false for a control that was on (API consistency
-  //   finding 72).
+  //   analysis 2026-12-16T15-02-14, finding 72).
   //
   // Given
   FixedTextSystem text;

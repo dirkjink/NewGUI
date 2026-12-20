@@ -41,9 +41,8 @@ Messenger::Messenger(const Handler* handler, const Looper* looper) {
     return;
   }
   if (handler != nullptr) {
-    // NewGUI: a handler of another looper than the one given makes the
-    // messenger invalid, as set_to() does; it did target the handler's own
-    // looper and ignore \a looper.
+    // A handler of another looper than the one given makes the messenger
+    // invalid, as in Haiku (B_MISMATCHED_VALUES) and as set_to() does.
     if (handler->looper_ == nullptr ||
         (looper != nullptr && handler->looper_ != looper)) {
       return;

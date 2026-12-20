@@ -185,7 +185,7 @@ TEST(ColorControlTest, TheValueIsThePackedColor) {
   // Success criteria: The value is red << 24 | green << 16 | blue << 8;
   // color() gives the color back; the three text fields show the
   // components; a low byte set in the value is cleared, as ColorWell does
-  // (API consistency finding 72).
+  // (API consistency analysis 2026-12-16T15-02-14, finding 72).
   // Why it matters: Haiku's BColorControl keeps the color in its int32
   // value; applications read it either way.
   //
@@ -224,7 +224,8 @@ TEST(ColorControlTest, ALayoutAndFlagsCanBeGiven) {
   // the given resizing mode and flags are taken; by default it follows
   // left and top and is navigable.
   // Why it matters: ColorControl had neither a layout constructor nor
-  // flags, which every other control has (API consistency finding 82).
+  // flags, which every other control has (API consistency analysis
+  // 2026-12-16T15-02-14, finding 82).
   //
   // Given
   FixedTextSystem text;
@@ -383,8 +384,7 @@ TEST(ColorControlTest, TheMouseSetsAComponent) {
   // gray press. A move without a press sends nothing.
   // Why it matters: Haiku's ramps: a click or drag on a ramp picks that
   // component. ADR-140: the modification message during the interaction,
-  // the message at its end (API consistency finding 51; Haiku invoked on
-  // every press and move).
+  // the message at its end (Haiku invoked on every press and move).
   //
   // Given
   RunningColor control;

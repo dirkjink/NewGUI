@@ -135,7 +135,7 @@ TEST(AlertIconTest, SetIconReplacesTheIconOrBringsBackTheType) {
   // one.
   // Why it matters: Haiku's SetIcon(NULL) brings back the type's icon; a
   // program may change the icon until the alert shows. A setter of an
-  // owned object gives the old one back (API consistency finding 49).
+  // owned object gives the old one back (ADR-138).
   //
   // Given
   test::FixedTextSystem fixed;

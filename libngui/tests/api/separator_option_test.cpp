@@ -200,8 +200,8 @@ TEST(SeparatorViewTest, TheAlignmentPlacesTheLabelAndTheSettersKeepTheirState) {
   //   (baseline 14) or ends 5 above the bottom (baseline 191). The getters
   //   give what was set. The label view decides the preferred size: its
   //   own, 10 longer for the line's ends; drawn, the line is clipped
-  //   around the label view, which takes the string's place (API
-  //   consistency finding 49; Haiku drew the string under it).
+  //   around the label view, which takes the string's place (ADR-138; Haiku
+  //   drew the string under it).
   // Why it matters: Haiku's BSeparatorView places its label by the
   //   alignment, at either end or in the middle.
   //
@@ -288,9 +288,9 @@ TEST(OptionPopUpTest, OptionsAreItemsOfItsMenu) {
   // Small marked); "Tiny" goes in at index 1, index 9 is out_of_range.
   // select_option_for(3) and ("Medium") choose those, not_found for 7 and
   // "Huge"; option_at() gives name and value; removing one leaves three,
-  // removing index 9 is out_of_range (API consistency finding 59);
-  // SetEnabled(false) disables the menu field too. The pop-up itself is
-  // not exposed to assistive technology (its menu field is).
+  // removing index 9 is out_of_range (ADR-138); SetEnabled(false) disables the
+  // menu field too. The pop-up itself is not exposed to assistive technology
+  // (its menu field is).
   // Why it matters: Haiku's BOptionControl/OptionPopUp: options are the
   // menu's items, the value is the chosen option's.
   //
@@ -586,11 +586,10 @@ TEST(OptionPopUpTest, ItemsWithoutAValueAreSkipped) {
   // Success criteria: set_value(2) marks Two, past the plain item;
   // set_value(5) keeps the mark on Two but the value is 5. The plain item
   // has its name and no value, so neither select_option_for() takes it
-  // (not_found; 0 chose it before, API consistency finding 59); One gives
-  // its name and value; past the end there is no option; index -1 is
-  // out_of_range. With no
-  // item marked selected_option() is -1; with the plain item marked it is
-  // 0 and the value stays 9. A null info is ignored.
+  // (not_found; 0 chose it before, ADR-138); One gives its name and value; past
+  // the end there is no option; index -1 is out_of_range. With no item marked
+  // selected_option() is -1; with the plain item marked it is 0 and the value
+  // stays 9. A null info is ignored.
   // Why it matters: Programs add their own items (a separator, a
   // command) to the menu of a pop-up; they must not be taken for options.
   //

@@ -10,7 +10,8 @@
  * search from src/servers/app/SystemPalette.cpp. NewGUI: half-open
  * rectangles and pixel counts (Haiku's inclusive right and bottom edges
  * are one less); the palette mode is a choice (set_palette_mode()), not the
- * screen's color space; labels in English (the kit has no catalog).
+ * screen's color space; labels in English (the kit ships no catalog of its
+ * own texts).
  *
  * Authors (Haiku):
  *      Marc Flerackers (mflerackers@androme.be)
@@ -377,14 +378,16 @@ void ColorControl::layout_view() {
 
 void ColorControl::set_value(std::int32_t value) {
   // NewGUI: only the color's bytes, as ColorWell keeps them (API
-  // consistency finding 72)
+  // consistency analysis 2026-12-16T15-02-14, finding 72)
   value = static_cast<std::int32_t>(static_cast<std::uint32_t>(value) &
                                     0xFFFFFF00U);
   const Rgb c1 = from_value(this->value());
   Rgb c2 = from_value(value);
 
   if (palette_mode_) {
-    // workaround when two indexes have the same color
+    // The palette has some colors at two indexes, and index_for_color()
+    // finds the first: a value whose color the selected index already has
+    // keeps that index, so a click on the second one stays there.
     if (selected_palette_color_index_ == -1 ||
         system_palette.at(
             static_cast<std::size_t>(selected_palette_color_index_)) != c2) {
@@ -796,8 +799,7 @@ void ColorControl::key_down(std::string_view bytes) {
 void ColorControl::mouse_up(gfx::Point /* where*/) {
   clicked_ramp_ = -1;
   // NewGUI: the message once, at the end of the drag, if it changed the
-  // value (ADR-140, API consistency finding 51; Haiku invoked on every
-  // press and move)
+  // value (ADR-140; Haiku invoked on every press and move)
   if (is_tracking() && value() != value_at_press_) {
     (void)invoke();
   }

@@ -81,7 +81,7 @@ std::string at(gfx::Point point) {
          std::to_string(static_cast<int>(point.y));
 }
 
-// A view that records its events and draws a counter of its draw() calls.
+// A view that records its events and counts its draw() calls.
 class EventView : public View {
  public:
   EventView(gfx::Rect frame, std::string_view name,
@@ -216,8 +216,8 @@ TEST(WindowTest, EventsReachTheRightViews) {
   // move (also outside it) and the mouse up; afterwards the view under
   // the mouse gets the moves again and C its exit; the key goes to the
   // focus view C; every view learns of the activation.
-  // Why it matters: Haiku's event distribution (_DetermineTarget,
-  // set_mouse_event_mask()) is what controls are written against.
+  // Why it matters: Haiku's event distribution (_DetermineTarget(),
+  // SetMouseEventMask()) is what controls are written against.
   //
   // Given
   auto record = std::make_shared<LooperRecord>();
@@ -1023,8 +1023,8 @@ TEST(WindowTest, TabStaysInThePopupOfTheFocus) {
 struct OutOfWindow {
   std::mutex lock;
   std::vector<std::string> heard;
-  std::vector<std::unique_ptr<View>> removed;
   // kept alive, so that a call to a removed view is seen, not a crash
+  std::vector<std::unique_ptr<View>> removed;
 
   void add(std::string entry) {
     const std::scoped_lock guard(lock);
@@ -1053,7 +1053,7 @@ class OutsideView : public View {
 
 // An OutsideView that removes the view \a victim from the window when it
 // hears \a trigger, a transit, with the mouse at \a from_y or below in the
-// window; a listener (set_event_mask(Pointer)) if \a listens.
+// window; a listener (set_event_mask(EventMask::pointer)) if \a listens.
 class RemovingView : public OutsideView {
  public:
   RemovingView(gfx::Rect frame, std::string_view name,
@@ -1271,7 +1271,7 @@ TEST(WindowTest, ADirectQuitClosesTheMenusAtOnce) {
   // Why it matters: Only a quit by msg_quit_requested or quit_now closed the
   // menus while the window was whole; a window that called quit() itself
   // closed them in ~Window, where done callbacks and menus_ended() ran on
-  // a half-destroyed window. In Haiku Window::Quit() is the place.
+  // a half-destroyed window. In Haiku BWindow::Quit() is the place.
   //
   // Given
   FixedTextSystem text;

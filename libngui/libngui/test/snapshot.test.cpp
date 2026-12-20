@@ -356,8 +356,8 @@ TEST(SnapshotTest, SettingsComeFromEnvironmentAndFlag) {
   // Success criteria: Defaults "snapshots" and "snapshot-report" without
   // update; the variables set both directories, and update for "1" and
   // "True", not for "0" (NewGUI's rule for switches, API consistency
-  // finding 76: "true" turned updating off before);
-  // the three arguments set update and both directories over the
+  // analysis 2026-12-16T15-02-14, finding 76: "true" turned updating off
+  // before); the three arguments set update and both directories over the
   // environment and are removed from argv, the others keep their order.
   // Why it matters: CI and developers switch the directories and the
   // update mode this way (specification 20.5).

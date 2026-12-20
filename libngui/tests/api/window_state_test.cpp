@@ -306,8 +306,7 @@ TEST(WindowStateTest, WindowsGoBehindOthers) {
   // window behind itself and behind a looper that is no window.
   // Success criteria: The platform's stacking order and is_front() follow:
   // Two, One, Three; then One, Three, Two. Itself is invalid_argument, a
-  // looper not_found (it is no window; API consistency finding 55), and
-  // the order stays.
+  // looper not_found (it is no window; ADR-138), and the order stays.
   // Why it matters: Haiku's code sends windows behind others (a palette
   // behind its document, Tracker's windows); the application's own
   // order (is_front(), the target of drags) must agree with the screen.

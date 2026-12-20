@@ -188,9 +188,10 @@ TEST(MessageRunnerTest, InvalidRunnersAndStartSending) {
   // invalid target; start_sending() with a count of 2 and with an unlimited
   // count.
   // Success criteria: init_check() gives invalid_argument for the invalid
-  // ones (count -5 as set_count() refuses it, API consistency finding 11)
-  // and they schedule nothing; start_sending() sends exactly two
-  // messages without a runner object, and refuses an unlimited count.
+  // ones (count -5 as set_count() refuses it, API consistency analysis
+  // 2026-12-16T15-02-14, finding 11) and they schedule nothing; start_sending()
+  // sends exactly two messages without a runner object, and refuses an
+  // unlimited count.
   // Why it matters: Haiku's InitCheck() pattern and its fire-and-forget
   // form; a detached runner must neither stop early nor leak.
   //

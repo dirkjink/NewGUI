@@ -140,35 +140,38 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   void window_activated(bool active) override;
 
   /// Appends \a item.
-  /// \param item The item to append; the list takes ownership.
+  /// \param item The item to append, taken over by the list.
   /// \return true if it was added, false if \a item is nullptr (then it is
   /// destroyed).
   virtual bool add_item(std::unique_ptr<ListItem> item);
   /// Inserts \a item at \a at_index.
-  /// \param item The item to insert; the list takes ownership.
+  /// \param item The item to insert, taken over by the list.
   /// \param at_index Where to insert it, from 0 to count_items().
   /// \return true if it was added, false if \a item is nullptr or \a at_index
   /// is out of range (then \a item is destroyed).
   virtual bool add_item(std::unique_ptr<ListItem> item, std::int32_t at_index);
   /// Inserts \a items at \a at_index.
-  /// \param items The items to insert, in order; the list takes ownership.
+  /// \param items The items to insert, in order, taken over by the list.
   /// \param at_index Where to insert them, from 0 to count_items().
   /// \return true if they were added, false if one of them is nullptr or
   /// \a at_index is out of range (then none is added and all are destroyed).
   virtual bool add_list(std::vector<std::unique_ptr<ListItem>> items,
                         std::int32_t at_index);
   /// Appends \a items.
-  /// \param items The items to append, in order; the list takes ownership.
+  /// \param items The items to append, in order, taken over by the list.
   /// \return true if they were added, false if one of them is nullptr (then
   /// none is added and all are destroyed).
   virtual bool add_list(std::vector<std::unique_ptr<ListItem>> items);
-  /// Takes item \a index out and gives it back.
+  /// Takes item \a index out and gives it back. A selected item is deselected
+  /// first and the change notified (hook, then message) while it is still in
+  /// the list, as in Haiku: the indices of that selection message are those
+  /// before the removal.
   /// \param index The item's index, from 0.
   /// \return The item, now owned by the caller and deselected; nullptr if
   /// \a index is out of range or selection_changed() took the item out.
   [[nodiscard]] virtual std::unique_ptr<ListItem> remove_item(
       std::int32_t index);
-  /// Takes \a item out and gives it back.
+  /// Takes \a item out and gives it back, as remove_item(std::int32_t) does.
   /// \param item The item to take out; nullptr or an item not in the list does
   /// nothing.
   /// \return \a item, now owned by the caller and deselected; nullptr if it is
@@ -206,8 +209,8 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// \return The what of the invocation message; 0 if there is none.
   [[nodiscard]] std::uint32_t invocation_command() const;
 
-  /// Single or multiple selection (NewGUI: set_list_type() before, named as
-  /// ColumnListView's; API consistency finding 79).
+  /// Single or multiple selection (NewGUI: Haiku's SetListType(), named as
+  /// ColumnListView's).
   /// \param mode The new mode; from multiple to single selection only the
   /// first selected item stays selected.
   virtual void set_selection_mode(ListViewType mode);
@@ -243,7 +246,8 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// All items in order (Haiku's Items(), the array of the list).
   /// \return The items, owned by the list; valid until the list changes.
   [[nodiscard]] std::span<const std::unique_ptr<ListItem>> items() const;
-  /// Destroys all items.
+  /// Destroys all items. Deselects them first and notifies if one was
+  /// selected (hook, then message, before the items leave).
   virtual void make_empty();
   /// Whether it has no items.
   /// \return true if the list has no items, false otherwise.
@@ -313,7 +317,9 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// selected.
   [[nodiscard]] std::int32_t current_selection(std::int32_t index = 0) const;
   /// Sends \a message (or the invocation message) with "when", "source" and the
-  /// selected "index"es.
+  /// selected "index"es: in a single selection list always one "index", -1 if
+  /// nothing is selected; in a multiple selection list one per selected item,
+  /// none if nothing is selected (as in Haiku).
   /// \param message The message to send a copy of, which stays the caller's;
   /// nullptr for the invocation message.
   /// \return Nothing on success; ErrorCode::invalid_argument if there is no
@@ -353,14 +359,16 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// Deselects item \a index.
   /// \param index The item's index, from 0.
   void deselect(std::int32_t index);
-  /// Hook: the selection changed. It may change the list; remove_item() then
-  /// still takes out the item it was called for (nullptr if the hook took it
-  /// out). Should the hook select an item that is leaving (remove_item(),
-  /// remove_items(), make_empty()), it still leaves, deselected, and the hook
-  /// is called once more. The hook may take the list out of its window but
-  /// must not destroy it: the list sends its selection message and goes on
-  /// after the hook. A list that is to go when an item is chosen is ended
-  /// from the handler of that message.
+  /// Hook: the selection changed. remove_item(), remove_items(), make_empty()
+  /// and sort_items() call it before they change the list, as Haiku does (an
+  /// exception to the last step of ADR-140); the others after. It may change
+  /// the list; remove_item() then still takes out the item it was called for
+  /// (nullptr if the hook took it out). Should the hook select an item that is
+  /// leaving (remove_item(), remove_items(), make_empty()), it still leaves,
+  /// deselected, and the hook is called once more. The hook may take the list
+  /// out of its window but must not destroy it: the list sends its selection
+  /// message and goes on after the hook. A list that is to go when an item is
+  /// chosen is ended from the handler of that message.
   virtual void selection_changed();
   /// Hook: the mouse was pressed on item \a index at \a where (\a was_selected:
   /// it was selected before) and moved 5 pixels away. A list that drags its
@@ -373,14 +381,14 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   virtual bool initiate_drag(gfx::Point where, std::int32_t index,
                              bool was_selected);
 
-  /// Sorts the items by \a compare (less than 0: the first comes first);
-  /// deselects all. Items that selection_changed() selects when it is told
-  /// so stay selected through the sort.
+  /// Sorts the items by \a compare (less than 0: the first comes first).
+  /// Deselects all items first and notifies if one was selected (hook, then
+  /// message, before the sort). Items that selection_changed() selects when
+  /// it is told so stay selected through the sort.
   /// \param compare Compares two items: less than 0 if the first comes first.
-  /// Equal items keep their order. Any callable (NewGUI: a function pointer
-  /// before, so no lambda with captures; API consistency finding 71). An
-  /// empty one is a programming error: it asserts and nothing happens
-  /// (ADR-138).
+  /// Equal items keep their order. Any callable (NewGUI: Haiku's SortItems()
+  /// takes a function pointer, so no lambda with captures). An empty one is a
+  /// programming error: it asserts and nothing happens (ADR-138).
   virtual void sort_items(const ListItemCompare& compare);
   /// Swaps two items; if one of them is selected and the other not, the
   /// selection changed and is notified (hook, then message).
@@ -398,7 +406,7 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// Puts \a item in place of item \a index and gives that back; nullptr if
   /// \a index is invalid.
   /// \param index The index of the item to replace, from 0.
-  /// \param item The new item; the list takes ownership.
+  /// \param item The new item, taken over by the list.
   /// \return The old item, now owned by the caller and deselected; nullptr,
   /// destroying \a item, if \a index is out of range or \a item is nullptr
   /// (ADR-138, \ref ownership). A change of the selection is notified (hook,

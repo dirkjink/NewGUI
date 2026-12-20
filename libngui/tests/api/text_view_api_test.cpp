@@ -187,7 +187,8 @@ TEST(TextViewApiTest, CutAndClearAreUndoneAndRedone) {
   //   clear()ed; undo(); undo() again; undo_state() along the way.
   // Success criteria: The cut puts "Hello " on the clipboard; undo brings
   //   it back, the second undo (redo) cuts it again and puts it on the
-  //   clipboard once more. clear() deletes without the clipboard; its undo
+  //   clipboard once more. clear() deletes without the clipboard, which
+  //   still holds the redone cut's "Hello "; its undo
   //   state is UndoState::clear; undo brings "world" back, redo deletes it.
   // Why it matters: Undo and redo of Cut and Clear are menu items of every
   //   editor (Haiku's CutUndoBuffer, ClearUndoBuffer).
@@ -202,6 +203,7 @@ TEST(TextViewApiTest, CutAndClearAreUndoneAndRedone) {
   // When
   view.cut(&clipboard);
   const std::string cut(view.text());
+  const std::string on_clipboard = clipboard_text(clipboard);
   if (clipboard.lock()) {
     (void)clipboard.clear();
     (void)clipboard.commit();
@@ -215,6 +217,7 @@ TEST(TextViewApiTest, CutAndClearAreUndoneAndRedone) {
   view.select(0, 5);
   view.clear();
   const std::string cleared(view.text());
+  const std::string after_clear = clipboard_text(clipboard);
   bool is_redo = true;
   const widgets::UndoState state = view.undo_state(&is_redo);
   view.undo(&clipboard);
@@ -226,10 +229,12 @@ TEST(TextViewApiTest, CutAndClearAreUndoneAndRedone) {
 
   // Then
   EXPECT_EQ(cut, "world");
+  EXPECT_EQ(on_clipboard, "Hello ");
   EXPECT_EQ(undone, "Hello world");
   EXPECT_EQ(redone, "world");
   EXPECT_EQ(cut_again, "Hello ");
   EXPECT_EQ(cleared, "");
+  EXPECT_EQ(after_clear, "Hello ");
   EXPECT_EQ(state, widgets::UndoState::clear);
   EXPECT_FALSE(is_redo);
   EXPECT_EQ(clear_undone, "world");
@@ -281,7 +286,8 @@ TEST(TextViewApiTest, WithoutUndoNothingIsRecorded) {
   //   clear() of "b", cut() of "c" and undo(); does_undo() before and
   //   after; set_does_undo(false) twice and set_does_undo(true) again.
   // Success criteria: does_undo() is true by default and false after;
-  //   undo_state() is unavailable; undo() changes nothing ("a" stays);
+  //   undo_state() is unavailable and writes false to an is_redo preset
+  //   to true; undo() changes nothing ("a" stays);
   //   switching it on again records anew (does_undo() true, state still
   //   unavailable until the next change).
   // Why it matters: Applications switch undo off for views whose changes
@@ -304,13 +310,15 @@ TEST(TextViewApiTest, WithoutUndoNothingIsRecorded) {
   view.undo(&clipboard);
   const std::string after_undo(view.text());
   const bool off = view.does_undo();
-  const widgets::UndoState off_state = view.undo_state(nullptr);
+  bool off_redo = true;
+  const widgets::UndoState off_state = view.undo_state(&off_redo);
   view.set_does_undo(true);
 
   // Then
   EXPECT_TRUE(by_default);
   EXPECT_FALSE(off);
   EXPECT_EQ(off_state, widgets::UndoState::unavailable);
+  EXPECT_FALSE(off_redo);
   EXPECT_EQ(after_undo, "a");
   EXPECT_TRUE(view.does_undo());
   EXPECT_EQ(view.undo_state(nullptr), widgets::UndoState::unavailable);
@@ -379,10 +387,11 @@ TEST(TextViewApiTest, AReadOnlyViewMovesItsCaretOrScrolls) {
   // Success criteria: Selectable, the arrows move the caret (Right to 1,
   //   End to the line's end, 21) and the letter is not inserted. Not
   //   selectable, the keys scroll as in Haiku: Down by 12 pixels, Up back,
-  //   Page Down by a page (to the line under the view's bottom), Page Up
-  //   back, End to the text's bottom (20 lines and the empty one after the
-  //   last line break, of 14 each, the insets of 1, minus the view's 50:
-  //   246), Home to the top, Right by 10, Left back.
+  //   Page Down by a page (the line the view's bottom cuts, the fourth at
+  //   43, comes to the top below the inset of 1: 42), Page Up back, End to the
+  //   text's bottom (20 lines and the empty one after the last line break, of
+  //   14 each, the insets of 1, minus the view's 50: 246), Home to the top,
+  //   Right by 10, Left back.
   // Why it matters: Read-only text views (a log, a help text) are read
   //   with the keyboard.
   //
@@ -424,7 +433,7 @@ TEST(TextViewApiTest, AReadOnlyViewMovesItsCaretOrScrolls) {
   EXPECT_EQ(typed, lines);
   EXPECT_EQ(down.y0, 12);
   EXPECT_EQ(up.y0, 0);
-  EXPECT_GT(page_down.y0, 0);
+  EXPECT_EQ(page_down.y0, 42);
   EXPECT_EQ(page_up.y0, 0);
   EXPECT_EQ(bottom.y0, 246);
   EXPECT_EQ(top.y0, 0);
@@ -535,19 +544,39 @@ TEST(TextViewApiTest, ThePreferredSizeIsAtLeastTheMinimum) {
   EXPECT_EQ(small.bounds().height(), 16);
 }
 
+// A FixedTextSystem that also has a family whose name fills the 64 bytes of
+// a flattened run's name field.
+class LongFamilyTextSystem : public test::FixedTextSystem {
+ public:
+  static inline const std::string family = std::string(64, 'F');
+
+  [[nodiscard]] std::vector<text::FontFamilyStyle> styles() const override {
+    std::vector<text::FontFamilyStyle> all = FixedTextSystem::styles();
+    all.push_back({.family = family,
+                   .style = "Regular",
+                   .font = 2,
+                   .face = text::FontFace::regular});
+    return all;
+  }
+};
+
 TEST(TextViewApiTest, ARunArrayIsReadBackWithoutOverrunningItsFields) {
   // What is tested: unflatten_run_array() of a flattened run whose family
-  //   name fills its field of 64 bytes without a terminating 0; and
-  //   set_run_array() with no runs on a view that is not stylable.
+  //   name fills its field of 64 bytes without a terminating 0, followed by
+  //   a style field of "Bold", with a text system that has a family of that
+  //   name; and set_run_array() with no runs on a view that is not
+  //   stylable.
   // Success criteria: The run is read (offset and color as written); the
-  //   name stops at the field's end. The empty run array leaves the view's
-  //   style as it was.
+  //   name stops at the field's end, so the run's family is the name of 64
+  //   bytes (read on into "Bold" it would name no family and be refused).
+  //   The empty run array leaves the view's style as it was.
   // Why it matters: Run arrays come from the clipboard and from drops of
   //   other applications; a name without its 0 must not read the next
   //   field as part of it.
   //
   // Given
-  const FixedText fixed;
+  LongFamilyTextSystem text;
+  text::TextSystem::set_default(&text);
   widgets::TextRun run;
   run.offset = 3;
   run.color = gfx::Color::from_rgba8(10, 20, 30, 255);
@@ -555,6 +584,10 @@ TEST(TextViewApiTest, ARunArrayIsReadBackWithoutOverrunningItsFields) {
   // header 12 bytes, offset 4: the family field from 16 to 80
   for (std::size_t i = 16; i < 80; i++) {
     flat[i] = static_cast<std::byte>('F');
+  }
+  // the style field from 80 to 144
+  for (std::size_t i = 0; const char c : std::string_view("Bold")) {
+    flat[80 + i++] = static_cast<std::byte>(c);
   }
   widgets::TextView view({0, 0, 200, 100}, "view", {0, 0, 200, 100});
   view.set_text("abc");
@@ -567,12 +600,14 @@ TEST(TextViewApiTest, ARunArrayIsReadBackWithoutOverrunningItsFields) {
   view.set_run_array(0, 3, {});
   text::Font after;
   view.get_font_and_color(0, &after, nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_TRUE(runs.has_value());
   ASSERT_EQ(runs->size(), 1U);
   EXPECT_EQ(runs->front().offset, 3);
   EXPECT_EQ(runs->front().color, gfx::Color::from_rgba8(10, 20, 30, 255));
+  EXPECT_EQ(runs->front().font.family(), LongFamilyTextSystem::family);
   EXPECT_EQ(after, before);
 }
 
@@ -617,14 +652,12 @@ TEST(TextViewApiTest, KeysOutsideTheTextChangeNothing) {
 TEST(TextViewApiTest, TheTextRectAndInsetsAreKeptAsGiven) {
   // What is tested: set_text_rect() with the rect it has; with one that
   //   reaches beyond the bounds at the top left; set_insets(), then
-  //   set_text_rect() again; insets() taken one value at a time;
-  //   set_insets() changing only the bottom; set_text_rect() of a view that
-  //   does not wrap.
+  //   set_text_rect() again; set_insets() changing only the bottom;
+  //   set_text_rect() of a view that does not wrap.
   // Success criteria: The same rect changes nothing. A rect beyond the
   //   bounds gives insets of 0 there (no text hidden). Insets set
-  //   explicitly stay when the text rect changes. Each value is answered
-  //   alone. A view that does not wrap keeps its text rect as wide as its
-  //   text.
+  //   explicitly stay when the text rect changes. A view that does not
+  //   wrap keeps its text rect as wide as its text.
   // Why it matters: Haiku's code places the text with SetTextRect() and
   //   SetInsets(); what it set must hold.
   //
@@ -638,17 +671,13 @@ TEST(TextViewApiTest, TheTextRectAndInsetsAreKeptAsGiven) {
   view.set_text_rect({10, 10, 190, 90});
   const gfx::Rect same = view.text_rect();
   view.set_text_rect({-5, -5, 190, 90});
-  float left = -1;
-  left = view.insets().left;
-  float top = -1;
-  top = view.insets().top;
+  const float left = view.insets().left;
+  const float top = view.insets().top;
   view.set_insets(4, 4, 4, 4);
   view.set_insets(4, 4, 4, 6);
   view.set_text_rect({20, 20, 180, 80});
-  float right = -1;
-  right = view.insets().right;
-  float bottom = -1;
-  bottom = view.insets().bottom;
+  const float right = view.insets().right;
+  const float bottom = view.insets().bottom;
   const gfx::Rect inset = view.text_rect();
   view.set_word_wrap(false);
   view.set_text_rect({30, 30, 100, 60});
@@ -694,10 +723,13 @@ TEST(TextViewApiTest, SmallSettersIgnoreWhatChangesNothing) {
   view.set_alignment(layout::HorizontalAlignment::use_full_width);
   view.hide_typing(false);
   view.make_selectable(true);
+  const auto before_insert = selection(view);
   view.insert(1, "");
+  const auto after_insert = selection(view);
   view.select(1, 1);
   view.highlight(1, 1);
   view.scroll_to_selection();
+  const auto after_scroll = selection(view);
   const bool before_text = view.can_end_line(-1);
   view.get_text_region(0, 1, nullptr);
   view.select(0, 1);
@@ -714,6 +746,8 @@ TEST(TextViewApiTest, SmallSettersIgnoreWhatChangesNothing) {
   EXPECT_FALSE(view.is_typing_hidden());
   EXPECT_EQ(view.text(), "a");
   EXPECT_EQ(view.bounds(), (gfx::Rect{0, 0, 200, 100}));
+  EXPECT_EQ(after_insert, before_insert);
+  EXPECT_EQ(after_scroll, (std::pair{1, 1}));
   EXPECT_FALSE(before_text);
   EXPECT_EQ(unselectable, (std::pair{0, 0}));
   EXPECT_FALSE(view.has_height_for_width());
@@ -798,8 +832,10 @@ TEST(TextViewApiTest, AssistiveTechnologyIsToldWhatItCannotDo) {
   EXPECT_EQ(click.error().code, ErrorCode::not_supported);
   ASSERT_FALSE(before_first.has_value());
   EXPECT_EQ(before_first.error().code, ErrorCode::invalid_argument);
-  EXPECT_FALSE(after_last.has_value());
-  EXPECT_FALSE(negative.has_value());
+  ASSERT_FALSE(after_last.has_value());
+  EXPECT_EQ(after_last.error().code, ErrorCode::invalid_argument);
+  ASSERT_FALSE(negative.has_value());
+  EXPECT_EQ(negative.error().code, ErrorCode::invalid_argument);
   EXPECT_TRUE(replaced.has_value());
   EXPECT_EQ(replaced_text, "aXb");
   ASSERT_FALSE(refused.has_value());
@@ -903,8 +939,8 @@ TEST(TextViewApiTest, AViewMadeForALayoutTakesItsFontAndColor) {
 TEST(TextViewApiTest, UndoWithNothingToUndoChangesNothing) {
   // What is tested: A new text view with "abc" (set_text() records
   //   nothing): undo() twice; undo_state() after each.
-  // Success criteria: The text stays "abc"; the state is unavailable, the
-  //   second undo a redo of nothing.
+  // Success criteria: The text stays "abc"; after each undo the state is
+  //   unavailable and no redo: an undo of nothing records nothing to redo.
   // Why it matters: Edit ▸ Undo may be chosen before any change.
   //
   // Given
@@ -915,12 +951,16 @@ TEST(TextViewApiTest, UndoWithNothingToUndoChangesNothing) {
   // When
   view.undo(nullptr);
   const std::string once(view.text());
+  bool once_redo = true;
+  const widgets::UndoState once_state = view.undo_state(&once_redo);
   view.undo(nullptr);
-  bool is_redo = false;
+  bool is_redo = true;
   const widgets::UndoState state = view.undo_state(&is_redo);
 
   // Then
   EXPECT_EQ(once, "abc");
+  EXPECT_EQ(once_state, widgets::UndoState::unavailable);
+  EXPECT_FALSE(once_redo);
   EXPECT_EQ(view.text(), "abc");
   EXPECT_EQ(state, widgets::UndoState::unavailable);
   EXPECT_FALSE(is_redo);

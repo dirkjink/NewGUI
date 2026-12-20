@@ -175,9 +175,23 @@ View::~View() {
 }
 
 View* View::add_child(std::unique_ptr<View> child, View* before) {
+  // NewGUI: attach_child() ends with invalidate_layout(), whose hook may
+  // destroy this view or take the child out again: then neither is touched,
+  // and the child is not added to the layout.
+  if (child == nullptr) {
+    return nullptr;
+  }
+  const details::ViewWatch watch(this);
+  const details::ViewWatch added_watch(child.get());
   View* added = attach_child(std::move(child), before);
-  if (added != nullptr && layout_) {
+  if (added == nullptr || watch.destroyed() || added_watch.left_parent()) {
+    return nullptr;
+  }
+  if (layout_) {
     (void)layout_->add_view(added);
+    if (watch.destroyed() || added_watch.left_parent()) {
+      return nullptr;
+    }
   }
   return added;
 }
@@ -223,6 +237,14 @@ View* View::attach_child(std::unique_ptr<View> child, View* before) {
   return added;
 }
 
+// Invariant: every path that takes a child out of this view and leaves this
+// view alive ends with the virtual invalidate_layout(), called after the
+// child's parent was cleared and while the child still lives (here, or in the
+// nested remove_child() of a detach hook that took it out first). It is the
+// only word a widget gets of a child that a program takes out through the
+// child interface: Separator, GroupBox and ScrollView clear their pointers to
+// a label view or a target in their invalidate_layout() overrides, and a
+// condition on that last call leaves those pointers dangling.
 std::unique_ptr<View> View::remove_child(View* child) {
   const auto is_child = [child](const std::unique_ptr<View>& candidate) {
     return candidate.get() == child;
@@ -254,8 +276,9 @@ std::unique_ptr<View> View::remove_child(View* child) {
   children_.erase(found);
   removed->parent_ = nullptr;
   details::ViewWatch::view_left_parent(removed.get());
-  // Without a parent, the removal of its last item does not take the view
-  // out once more (Layout::remove_item()).
+  // Invariant: the parent is cleared before the items go. Without a parent,
+  // the removal of its last item does not take the view out once more
+  // (Layout::remove_item()).
   removed->remove_layout_items_from_layout();
   invalidate_layout();
   return removed;
@@ -516,15 +539,20 @@ widgets::ScrollBar* View::scroll_bar(layout::Orientation direction) const {
   return nullptr;
 }
 
-void View::targeted_by_scroll_view(widgets::ScrollView* /* scroll_view*/) {
-  // hook method
-}
+void View::targeted_by_scroll_view(widgets::ScrollView* /* scroll_view*/) {}
 
 namespace {
 
+// The indices of the entries of view_properties that property_result()
+// answers: they have to follow the order of the table.
+constexpr std::int32_t frame_entry = 0;
+constexpr std::int32_t hidden_entry = 1;
+constexpr std::int32_t name_entry = 2;
+constexpr std::int32_t count_children_entry = 3;
+
 // Ported from Haiku: src/kits/interface/View.cpp (commit b1d497bb69),
-// sViewPropInfo without "Shelf" and with "Name" (specification 20.7); the
-// indices are those of BView::MessageReceived().
+// sViewPropInfo without "Shelf" and with "Name" (specification 20.7), in the
+// order of BView::MessageReceived().
 const std::vector<PropertyInfoEntry> view_properties = {
     {.name = "Frame",
      .commands = {msg_get_property, msg_set_property},
@@ -567,10 +595,10 @@ std::expected<void, Error> View::property_result(Message* message,
                                                  std::int32_t match,
                                                  Message& reply) {
   const bool get = message->what == msg_get_property;
-  if (match == 0 && get) {
+  if (match == frame_entry && get) {
     return reply.add_rect("result", frame());
   }
-  if (match == 0) {
+  if (match == frame_entry) {
     const auto frame = message->find_rect("data");
     if (frame.has_value()) {
       move_and_resize_to(*frame);
@@ -578,10 +606,10 @@ std::expected<void, Error> View::property_result(Message* message,
     return frame.has_value() ? std::expected<void, Error>()
                              : std::unexpected(frame.error());
   }
-  if (match == 1 && get) {
+  if (match == hidden_entry && get) {
     return reply.add_bool("result", is_hidden());
   }
-  if (match == 1) {
+  if (match == hidden_entry) {
     const auto hide = message->find_bool("data");
     if (hide.has_value()) {
       if (*hide) {
@@ -593,7 +621,7 @@ std::expected<void, Error> View::property_result(Message* message,
     return hide.has_value() ? std::expected<void, Error>()
                             : std::unexpected(hide.error());
   }
-  if (match == 2) {
+  if (match == name_entry) {
     return reply.add_string("result", name());
   }
   return reply.add_int32("result", count_children());
@@ -612,7 +640,7 @@ bool View::reply_to_property(Message* message) {
                 .find_match(*message, specifier->index, specifier->form,
                             specifier->property)
           : -1;
-  if (match < 0 || match > 3) {
+  if (match < frame_entry || match > count_children_entry) {
     return false;
   }
   Message reply(msg_reply);
@@ -1023,7 +1051,7 @@ void View::set_font_size(float size) {
 }
 
 text::FontHeight View::font_height() const {
-  // without a font of its own the plain role, as the look measures
+  // without a font of its own its font role, as the look measures
   const text::TextSystem& text = text::TextSystem::get_default();
   return font_.has_value() ? text.height(font_->spec())
                            : text.height(font_role_);
@@ -1297,12 +1325,21 @@ gfx::DisplayListRef View::record_tree(const DrawEnvironment& environment) {
   // it: a view that is gone is not touched afterwards, and the list
   // recorded so far is what the caller gets.
   const details::ViewWatch watch(this);
+  // A view that a hook took out of its parent or its window and that lives
+  // on is not part of this walk any more: its children are not drawn, and it
+  // gets no draw_after_children().
+  const auto taken_out = [&watch] {
+    return watch.left_parent() || watch.left_window();
+  };
   if (list_ == nullptr) {
     gfx::DisplayListRef own = record_own(environment);
     if (watch.destroyed()) {
       return own;
     }
     list_ = std::move(own);
+    if (taken_out()) {
+      return list_;
+    }
   }
   if (children_.empty() && !flags_.has(ViewFlag::draw_on_children)) {
     return list_;
@@ -1315,7 +1352,7 @@ gfx::DisplayListRef View::record_tree(const DrawEnvironment& environment) {
   // each child that is still one when its turn comes; those added
   // meanwhile are drawn with the next frame, which adding them asks for
   for_each_child_still_there(watch, children_, [&](View* child) {
-    if (child->hide_level_ > 0) {
+    if (child->hide_level_ > 0 || taken_out()) {
       return;
     }
     const gfx::Rect frame = child->frame();
@@ -1346,7 +1383,7 @@ gfx::DisplayListRef View::record_tree(const DrawEnvironment& environment) {
                      {frame.x0 - child_bounds.x0, frame.y0 - child_bounds.y0});
     canvas.restore();
   });
-  if (watch.destroyed()) {
+  if (watch.destroyed() || taken_out()) {
     return canvas.finish();
   }
   if (flags_.has(ViewFlag::draw_on_children)) {
@@ -1629,7 +1666,10 @@ void View::clear_view_cursor() {
 
 const Cursor* View::view_cursor() const { return cursor_.get(); }
 
-// Ported from Haiku: src/kits/interface/View.cpp (commit b1d497bb69).
+// Ported from Haiku: src/kits/interface/View.cpp (commit b1d497bb69), the
+// tool tip members: set_tool_tip(), tool_tip(), and show_tool_tip(),
+// hide_tool_tip() and get_tool_tip_at() after the accessibility and record
+// and replay members, which are NewGUI's own.
 
 void View::set_tool_tip(std::string_view text) {
   if (text.empty()) {
@@ -1752,10 +1792,10 @@ bool View::get_tool_tip_at(gfx::Point /* point*/,
 }
 
 // Ported from Haiku: src/kits/interface/View.cpp (commit b1d497bb69), the
-// layout part. NewGUI: the view owns its layout (unique_ptr); the layout
-// data are members instead of a BView::LayoutData; a top-level view tells
-// its window to lay out before the next frame instead of posting
-// B_LAYOUT_WINDOW.
+// layout part, from set_layout() to drop_layout(). NewGUI: the view owns its
+// layout (unique_ptr); the layout data are members instead of a
+// BView::LayoutData; a top-level view tells its window to lay out before the
+// next frame instead of posting B_LAYOUT_WINDOW.
 
 layout::Layout* View::set_layout(std::unique_ptr<layout::Layout> layout) {
   flags_ |= ViewFlag::supports_layout;
@@ -1774,7 +1814,13 @@ layout::Layout* View::set_layout(std::unique_ptr<layout::Layout> layout) {
     }
   }
 
+  // NewGUI: the last step; layout_invalidated() is a hook, which may destroy
+  // this view, and then nothing is touched afterwards.
+  const details::ViewWatch watch(this);
   invalidate_layout();
+  if (watch.destroyed()) {
+    return nullptr;
+  }
   return layout_.get();
 }
 
@@ -1826,9 +1872,9 @@ void View::get_preferred_size(float* width, float* height) {
 
 void View::resize_to_preferred() {
   // NewGUI: a view with a layout takes the layout's preferred size within
-  // its limits, as Window::resize_to_preferred() (API consistency finding
-  // 65); Haiku took get_preferred_size(), the current bounds, so nothing
-  // changed
+  // its limits, as Window::resize_to_preferred() (API consistency analysis
+  // 2026-12-16T15-02-14, finding 65); Haiku took get_preferred_size(), the
+  // current bounds, so nothing changed
   if (layout_ != nullptr) {
     const gfx::Size preferred = preferred_size();
     const gfx::Size min = min_size();
@@ -1845,8 +1891,7 @@ void View::resize_to_preferred() {
   resize_to(width, height);
 }
 
-// NewGUI: the explicit values lay out anew only when they change (ADR-140,
-// API consistency finding 54)
+// NewGUI: the explicit values lay out anew only when they change (ADR-140)
 void View::set_explicit_min_size(gfx::Size size) {
   if (std::exchange(min_size_, size) != size) {
     invalidate_layout();
@@ -1980,9 +2025,7 @@ void View::relayout() {
   }
 }
 
-void View::layout_invalidated(bool /* descendants*/) {
-  // hook method
-}
+void View::layout_invalidated(bool /* descendants*/) {}
 
 void View::do_layout() {
   if (layout_) {
@@ -1990,9 +2033,7 @@ void View::do_layout() {
   }
 }
 
-void View::layout_changed() {
-  // hook method
-}
+void View::layout_changed() {}
 
 void View::layout_tree(bool force, layout::LayoutContext* context) {
   if (needs_relayout_ || !layout_valid_ || force) {
@@ -2034,8 +2075,8 @@ void View::layout_tree(bool force, layout::LayoutContext* context) {
 
     // layout children. NewGUI: their layout hooks may change the
     // children; each one still there is laid out once, those added
-    // meanwhile with the next layout, which adding them asks for (finding
-    // 2 of the defect analysis of 2026-12-19)
+    // meanwhile with the next layout, which adding them asks for
+    // (ViewTest.ALayoutHookMayChangeTheSiblingsThatFollow)
     for_each_child_still_there(watch, children_,
                                [force, context, &taken_out](View* child) {
                                  if (child->hide_level_ <= 0 && !taken_out()) {

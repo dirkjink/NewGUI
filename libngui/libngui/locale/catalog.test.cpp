@@ -278,7 +278,7 @@ TEST(CatalogTest, BrokenFilesAreRejected) {
   // Why it matters: Catalogs are files on disk that may be damaged
   // (and the reader has a fuzz target). A directory opens for reading on
   // Linux, and the read error left load() as an exception of the file
-  // buffer (finding 8 of the defect analysis of 2026-12-19, systemic
+  // buffer (finding 8 of the defect analysis 2026-12-19T12-40-14, systemic
   // pattern 3).
   //
   // Given

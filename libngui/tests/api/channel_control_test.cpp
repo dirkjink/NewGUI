@@ -71,14 +71,13 @@ TEST(ChannelControlTest, ChannelsAndLimitsOutOfRangeAreRefused) {
   //   limit labels for channels 1 and 2.
   // Success criteria: Counts and channels out of range are out_of_range,
   //   a minimum above the maximum invalid_argument; channel 1's range is
-  //   0 to 12 (API consistency finding 78); values beyond the channels are not
-  //   read or written (no value for channel -1, API consistency finding 58; 0
-  //   and 1 read). Limits move values into them, up and down. The control's
-  //   value is clipped to the current channel's maximum; with one channel the
-  //   current channel becomes 0 and the control's value that channel's
-  //   (finding 11 of the defect analysis of 2026-12-19: it stayed that of
-  //   the channel that went); without channels set_value() does nothing.
-  //   Labels go to channels 1 and 2 only.
+  //   0 to 12 (ADR-141); values beyond the channels are not read or written (no
+  //   value for channel -1, ADR-139; 0 and 1 read). Limits move values into
+  //   them, up and down. The control's value is clipped to the current
+  //   channel's maximum; with one channel the current channel becomes 0 and the
+  //   control's value that channel's (finding 11 of the defect analysis
+  //   2026-12-19T12-40-14: it stayed that of the channel that went); without
+  //   channels set_value() does nothing. Labels go to channels 1 and 2 only.
   // Why it matters: Haiku's BChannelControl is driven by mixer code with
   //   varying channel counts; out-of-range calls must neither crash nor
   //   touch other channels.
@@ -175,7 +174,8 @@ TEST(ChannelControlTest, NewLimitsMoveTheControlsValue) {
   //   whole: channel 0 keeps its limits 0 to 30.
   // Why it matters: value() and the scripting property "be:value" lay
   //   outside the new limits, and a refused batch changed the channels
-  //   before the inverted pair (API consistency finding 22, ADR-138).
+  //   before the inverted pair (API consistency analysis 2026-12-16T15-02-14,
+  //   finding 22, ADR-138).
   //
   // Given
   FixedTextSystem text;
@@ -343,9 +343,10 @@ TEST(ChannelControlTest, InvokedMessagesCarryTheChannels) {
   //   invoke_channel() adds the values from its channel on and whether each
   //   changed: all without a mask, only those the mask names with one. A
   //   count beyond the channels, however large, means all to the end
-  //   (finding 10 of the defect analysis of 2026-12-19: the sum of channel
-  //   and count overflowed). A channel beyond the sliders is out_of_range;
-  //   without a message there is nothing to send (invalid_argument).
+  //   (finding 10 of the defect analysis 2026-12-19T12-40-14: the sum of
+  //   channel and count overflowed). A channel beyond the sliders is
+  //   out_of_range; without a message there is nothing to send
+  //   (invalid_argument).
   // Why it matters: Haiku's mixer reads "be:channel_value" and
   //   "be:channel_changed" to apply a drag to the right channels.
   //

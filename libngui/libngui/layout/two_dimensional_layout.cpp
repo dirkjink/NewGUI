@@ -245,8 +245,7 @@ TwoDimensionalLayout::~TwoDimensionalLayout() = default;
 
 void TwoDimensionalLayout::set_insets(float left, float top, float right,
                                       float bottom) {
-  // NewGUI: laid out anew only for new insets (ADR-140, API consistency
-  // finding 54)
+  // NewGUI: laid out anew only for new insets (ADR-140)
   if (left == left_inset_ && top == top_inset_ && right == right_inset_ &&
       bottom == bottom_inset_) {
     return;

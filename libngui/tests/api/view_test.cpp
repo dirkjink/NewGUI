@@ -65,6 +65,9 @@ class Probe : public View {
 
   void draw(look::DrawContext& context) override {
     draws++;
+    if (counted_draws != nullptr) {
+      (*counted_draws)++;
+    }
     context.canvas.fill_rect({1, 1, 3, 3}, gfx::Paint{.color = {1, 0, 0, 1}});
   }
 
@@ -83,6 +86,8 @@ class Probe : public View {
   }
 
   int draws = 0;
+  // the draws counted outside, where they outlive the view
+  int* counted_draws = nullptr;
   bool* destroyed = nullptr;
   std::vector<std::string> events;
 };
@@ -102,7 +107,9 @@ TEST(ViewTest, ChildrenAreOwnedByTheirParent) {
   // and the destruction of a parent with children.
   // Success criteria: The order of the children follows the insertions;
   // removing gives the child back as std::unique_ptr without a parent;
-  // find_view() searches depth first; destroying the parent destroys its
+  // find_view() searches depth first (of two views of one name, the one in
+  // the first child's subtree is found, though it lies deeper); destroying
+  // the parent destroys its
   // children; adding before a view that is no child fails.
   // Why it matters: The view tree is the backbone of a window; its
   // ownership is explicit (CONVENTION.md, section N2.3) where Haiku deletes
@@ -118,6 +125,13 @@ TEST(ViewTest, ChildrenAreOwnedByTheirParent) {
       root->add_child(std::make_unique<View>(gfx::Rect{0, 0, 10, 10}, "b"), c);
   auto* deep = dynamic_cast<Probe*>(
       b->add_child(std::make_unique<Probe>(gfx::Rect{1, 1, 2, 2}, "deep")));
+  // one "twin" below a's child, one right below b: depth first finds the
+  // deeper one, which comes first; breadth first would find b's
+  View* const inner =
+      a->add_child(std::make_unique<View>(gfx::Rect{0, 0, 5, 5}, "inner"));
+  View* const deeper_twin =
+      inner->add_child(std::make_unique<View>(gfx::Rect{0, 0, 1, 1}, "twin"));
+  b->add_child(std::make_unique<View>(gfx::Rect{0, 0, 1, 1}, "twin"));
   bool deep_destroyed = false;
   deep->destroyed = &deep_destroyed;
   View outsider({0, 0, 1, 1}, "outsider");
@@ -132,6 +146,7 @@ TEST(ViewTest, ChildrenAreOwnedByTheirParent) {
   EXPECT_EQ(c->previous_sibling(), b);
   EXPECT_EQ(a->previous_sibling(), nullptr);
   EXPECT_EQ(root->find_view("deep"), deep);
+  EXPECT_EQ(root->find_view("twin"), deeper_twin);
   EXPECT_EQ(root->find_view("root"), root.get());
   EXPECT_EQ(root->find_view("none"), nullptr);
   EXPECT_EQ(deep->parent(), b);
@@ -220,6 +235,7 @@ class RemovesWhenAttached : public View {
         all_attached_calls_(all_attached_calls) {}
 
   void attached_to_window() override {
+    attached++;
     std::unique_ptr<View>* const keeps = keeps_;
     View* const victim = parent()->find_view(victim_);
     if (victim == nullptr) {
@@ -233,6 +249,8 @@ class RemovesWhenAttached : public View {
   }
 
   void all_attached() override { (*all_attached_calls_)++; }
+
+  int attached = 0;
 
  private:
   std::string victim_;
@@ -390,8 +408,9 @@ TEST(ViewTest, AnAttachHookMayRemoveAnEarlierSibling) {
   int all_attached_calls = 0;
   auto parent = std::make_unique<View>(gfx::Rect{0, 0, 100, 100}, "parent");
   parent->add_child(std::make_unique<AttachCounter>("S"));
-  parent->add_child(std::make_unique<RemovesWhenAttached>("C", "S", nullptr,
-                                                          &all_attached_calls));
+  auto* c = dynamic_cast<RemovesWhenAttached*>(
+      parent->add_child(std::make_unique<RemovesWhenAttached>(
+          "C", "S", nullptr, &all_attached_calls)));
   auto* t = dynamic_cast<AttachCounter*>(
       parent->add_child(std::make_unique<AttachCounter>("T")));
 
@@ -400,6 +419,7 @@ TEST(ViewTest, AnAttachHookMayRemoveAnEarlierSibling) {
 
   // Then
   EXPECT_EQ(added->count_children(), 2);
+  EXPECT_EQ(c->attached, 1);
   EXPECT_EQ(all_attached_calls, 1);
   EXPECT_EQ(t->attached, 1);
   EXPECT_EQ(t->all_attached_calls, 1);
@@ -782,10 +802,10 @@ TEST(ViewTest, ALayoutHookMayChangeTheSiblingsThatFollow) {
   // eight views.
   // Success criteria: "first" and "last" are laid out once, "victim" not
   // at all; the parent has eleven children.
-  // Why it matters: Finding 2 of the defect analysis of 2026-12-19: the
-  // layout pass went through the children in a range-for over the list
-  // that layout_changed() may change (a heap use after free when the list
-  // grew, a destroyed view when it shrank).
+  // Why it matters: Finding 2 of the defect analysis 2026-12-19T12-40-14: the
+  // layout pass went through the children in a range-for over the list that
+  // layout_changed() may change (a heap use after free when the list grew, a
+  // destroyed view when it shrank).
   //
   // Given
   View parent("parent");
@@ -987,6 +1007,8 @@ TEST(ViewTest, ADrawHookMayChangeTheSiblingsThatFollow) {
   auto* victim = dynamic_cast<Probe*>(parent.add_child(
       std::make_unique<Probe>(gfx::Rect{0, 0, 10, 10}, "victim")));
   victim->destroyed = &victim_destroyed;
+  int victim_draws = 0;
+  victim->counted_draws = &victim_draws;
   auto* last = dynamic_cast<Probe*>(parent.add_child(
       std::make_unique<Probe>(gfx::Rect{0, 0, 10, 10}, "last")));
 
@@ -996,6 +1018,7 @@ TEST(ViewTest, ADrawHookMayChangeTheSiblingsThatFollow) {
   // Then
   EXPECT_EQ(first->draws, 1);
   EXPECT_TRUE(victim_destroyed);
+  EXPECT_EQ(victim_draws, 0);
   EXPECT_EQ(last->draws, 1);
   EXPECT_EQ(parent.count_children(), 11);
 }
@@ -1009,7 +1032,8 @@ class EndsItselfIn : public View {
     draw_after_children,
     frame_moved,
     frame_resized,
-    layout_changed
+    layout_changed,
+    layout_invalidated
   };
 
   EndsItselfIn(Hook hook, gfx::Rect frame, ResizingMode mode, bool* ended,
@@ -1045,6 +1069,10 @@ class EndsItselfIn : public View {
   }
 
   void layout_changed() override { end_in(Hook::layout_changed); }
+
+  void layout_invalidated(bool /*descendants*/) override {
+    end_in(Hook::layout_invalidated);
+  }
 
  private:
   void end_in(Hook hook) {
@@ -1274,11 +1302,11 @@ TEST(ViewTest, AViewTakenOutInDoLayoutHearsNoLayoutChanged) {
   // do_layout() and layout_changed() once each, and its child
   // layout_changed().
   // Why it matters: A view that a hook took out of its parent gets no
-  // further hook of that walk (view.hpp, "Hooks and the tree"); the layout
-  // pass told only a destroyed view from one that goes on, so a view that
-  // was taken out and kept still heard layout_changed() for a layout it was
-  // no part of any more. What the pass set in the view for its time must not
-  // stay either, or the view is never laid out again.
+  // further hook of that walk (View's class block, "Hooks and the tree"); the
+  // layout pass told only a destroyed view from one that goes on, so a view
+  // that was taken out and kept still heard layout_changed() for a layout it
+  // was no part of any more. What the pass set in the view for its time must
+  // not stay either, or the view is never laid out again.
   //
   // Given
   View parent("parent");
@@ -1317,6 +1345,132 @@ TEST(ViewTest, AViewTakenOutInDoLayoutHearsNoLayoutChanged) {
   EXPECT_EQ(laid_out, 2);
   EXPECT_EQ(changed, 1);
   EXPECT_EQ(inner_layouts, 1);
+}
+
+TEST(ViewTest, AViewMayEndItselfWhenItsLayoutIsInvalidated) {
+  // What is tested: Three children of a parent, each of which removes and
+  // destroys itself in layout_invalidated() while it has a parent: one is
+  // given a layout with set_layout(), one with a layout and a valid size gets
+  // a child through add_child(), and one with a layout and a valid size gets
+  // a new view through its layout's add_view().
+  // Success criteria: No destroyed view or layout is touched (the address
+  // sanitizer tells). All three are destroyed, the three calls return
+  // nullptr, and the parent has no children left.
+  // Why it matters: The class block lets layout_invalidated() destroy its
+  // own view. set_layout() and add_child() end with invalidate_layout() and
+  // read the view's layout afterwards, and the layout's add_view() went on
+  // with the layout of the destroyed view (a heap use after free).
+  //
+  // Given
+  View parent({0, 0, 100, 100}, "parent");
+  bool ended_in_set_layout = false;
+  bool ended_in_add_child = false;
+  bool ended_in_add_view = false;
+  // the hook ends a view only while it has a parent, so the layouts of the
+  // second and the third view are set before they are added
+  auto ends_in_add_child = std::make_unique<EndsItselfIn>(
+      EndsItselfIn::Hook::layout_invalidated, gfx::Rect{0, 0, 10, 10},
+      follow_left_top, &ended_in_add_child);
+  (void)ends_in_add_child->set_layout(
+      std::make_unique<ngui::test::StackLayout>());
+  auto ends_in_add_view = std::make_unique<EndsItselfIn>(
+      EndsItselfIn::Hook::layout_invalidated, gfx::Rect{0, 0, 10, 10},
+      follow_left_top, &ended_in_add_view);
+  layout::Layout* layout_of_third =
+      ends_in_add_view->set_layout(std::make_unique<ngui::test::StackLayout>());
+  View* first = parent.add_child(std::make_unique<EndsItselfIn>(
+      EndsItselfIn::Hook::layout_invalidated, gfx::Rect{0, 0, 10, 10},
+      follow_left_top, &ended_in_set_layout));
+  View* second = parent.add_child(std::move(ends_in_add_child));
+  View* third = parent.add_child(std::move(ends_in_add_view));
+  ASSERT_NE(first, nullptr);
+  ASSERT_NE(second, nullptr);
+  ASSERT_NE(third, nullptr);
+  ASSERT_NE(layout_of_third, nullptr);
+  second->reset_layout_invalidation();
+  third->reset_layout_invalidation();
+
+  // When
+  layout::Layout* const set =
+      first->set_layout(std::make_unique<ngui::test::StackLayout>());
+  View* const added = second->add_child(std::make_unique<View>("inner"));
+  layout::LayoutItem* const item =
+      layout_of_third->add_view(std::make_unique<View>("inner"));
+
+  // Then
+  EXPECT_TRUE(ended_in_set_layout);
+  EXPECT_TRUE(ended_in_add_child);
+  EXPECT_TRUE(ended_in_add_view);
+  EXPECT_EQ(set, nullptr);
+  EXPECT_EQ(added, nullptr);
+  EXPECT_EQ(item, nullptr);
+  EXPECT_EQ(parent.count_children(), 0);
+}
+
+// A view that takes itself out of its parent in draw() and goes to \a keeps;
+// it counts its draw_after_children().
+class LeavesWhenDrawn : public View {
+ public:
+  LeavesWhenDrawn(std::unique_ptr<View>* keeps, int* after_children)
+      : View(gfx::Rect{10, 0, 40, 30}, "leaves", follow_left_top,
+             ViewFlags(ViewFlag::will_draw) | ViewFlag::draw_on_children),
+        keeps_(keeps),
+        after_children_(after_children) {}
+
+  void draw(look::DrawContext& /*context*/) override {
+    if (parent() != nullptr) {
+      *keeps_ = remove_self();
+    }
+  }
+
+  void draw_after_children(look::DrawContext& /*context*/) override {
+    ++*after_children_;
+  }
+
+ private:
+  std::unique_ptr<View>* keeps_;
+  int* after_children_;
+};
+
+TEST(ViewTest, AViewTakenOutInDrawHearsNoMoreOfTheWalk) {
+  // What is tested: record_tree() of a parent with the children "first", a
+  // view with a child of its own and draw_on_children that takes itself out
+  // of the parent in draw() and keeps itself, and "last".
+  // Success criteria: The view was kept and has no parent; it heard no
+  // draw_after_children() and its child was not drawn; "first" and "last"
+  // were drawn once.
+  // Why it matters: A view that a hook took out of its parent gets no
+  // further hook of that walk (View's class block, "Hooks and the tree"). The
+  // drawing walk only asked whether the view was destroyed, so one that lived
+  // on still had its children drawn and heard draw_after_children(), outside
+  // the tree it was drawn for.
+  //
+  // Given
+  const Environment environment;
+  View parent({0, 0, 100, 100}, "parent");
+  std::unique_ptr<View> kept;
+  int after_children = 0;
+  auto* first = dynamic_cast<Probe*>(parent.add_child(
+      std::make_unique<Probe>(gfx::Rect{0, 0, 10, 10}, "first")));
+  View* leaves = parent.add_child(
+      std::make_unique<LeavesWhenDrawn>(&kept, &after_children));
+  auto* inner = dynamic_cast<Probe*>(leaves->add_child(
+      std::make_unique<Probe>(gfx::Rect{0, 0, 5, 5}, "inner")));
+  auto* last = dynamic_cast<Probe*>(parent.add_child(
+      std::make_unique<Probe>(gfx::Rect{40, 0, 50, 10}, "last")));
+  ASSERT_NE(inner, nullptr);
+
+  // When
+  (void)parent.record_tree(environment.environment);
+
+  // Then
+  EXPECT_EQ(kept.get(), leaves);
+  EXPECT_EQ(leaves->parent(), nullptr);
+  EXPECT_EQ(after_children, 0);
+  EXPECT_EQ(inner->draws, 0);
+  EXPECT_EQ(first->draws, 1);
+  EXPECT_EQ(last->draws, 1);
+  EXPECT_EQ(parent.count_children(), 2);
 }
 
 TEST(ViewTest, GeometryIsHalfOpen) {
@@ -1366,11 +1520,11 @@ TEST(ViewTest, WithoutAWindowConversionsStopAtTheRoot) {
   // converted to the window and the screen and back.
   // Success criteria: Both give (6, 6) and (6, 6, 8, 9), in the root
   // view's coordinates, and convert back; the rectangles as the points
-  // (API consistency finding 70: View had no rectangle versions of
-  // convert_from_window() and of the screen conversions).
+  // (API consistency analysis 2026-12-16T15-02-14, finding 70: View had no
+  // rectangle versions of convert_from_window() and of the screen conversions).
   // Why it matters: The documentation promised the root view's coordinates,
   // as Haiku's ConvertToScreen() gave; the frame of the root was added
-  // anyway (API consistency finding 20).
+  // anyway (API consistency analysis 2026-12-16T15-02-14, finding 20).
   //
   // Given
   View root({10, 20, 110, 120}, "root");
@@ -1405,7 +1559,7 @@ TEST(ViewTest, TheSizeStopsAtZero) {
   // Why it matters: ADR-007 says views never see a negative size; it held
   // only for sizes from the window, while resize_by() and resize_to()
   // inverted the frame and reported a negative size to frame_resized()
-  // (API consistency finding 17).
+  // (API consistency analysis 2026-12-16T15-02-14, finding 17).
   //
   // Given
   Probe view({0, 0, 100, 50}, "view", follow_left_top, ViewFlag::frame_events);
@@ -1516,7 +1670,7 @@ TEST(ViewTest, HidingNestsAndHidesTheSubtree) {
   // Success criteria: The parent stays hidden until shown as often as
   // hidden; its child counts as hidden through it; a hidden child is left
   // out of the parent's recording.
-  // Why it matters: Haiku's nested hide()/Show() is relied on by views
+  // Why it matters: Haiku's nested Hide()/Show() is relied on by views
   // that hide parts of themselves temporarily.
   //
   // Given

@@ -390,10 +390,9 @@ TEST(FontTextSystemTest, GlyphOutlinesComeFromTheFont) {
   // within its advance of 781 and between the baseline and about 714
   // units above it (y up in the font is y down here); the space has an
   // empty outline; the others have none, and the unknown font has no code
-  // points either, rather than the plain font's (API consistency finding
-  // 38). The SVG has one path for each of
-  // the four different glyphs and uses five; as text it names the family
-  // "Noto Sans".
+  // points either, rather than the plain font's (API consistency analysis
+  // 2026-12-16T15-02-14, finding 38). The SVG has one path for each of the four
+  // different glyphs and uses five; as text it names the family "Noto Sans".
   // Why it matters: The SVG export draws glyphs from these outlines
   // (specification 19.3), so that the text looks the same everywhere.
   //

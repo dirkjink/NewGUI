@@ -12,7 +12,8 @@
  *   is the parent's view color (Haiku: AdoptParentColors(), low color), and
  *   the view fills nothing itself.
  * - Text is measured with TextSystem::get_default() and drawn with the
- *   DrawContext's text system, plain font role.
+ *   DrawContext's text system, in the view's font (the plain role until
+ *   View::set_font()).
  *
  * Authors (Haiku):
  *      Marc Flerackers (mflerackers@androme.be)
@@ -294,7 +295,8 @@ void StatusBar::set_max_value(float max) {
   // No invalidate here, as in BeOS and Haiku (documented at the
   // declaration): the bar shows the new maximum with its next update.
   // NewGUI: a negative or NaN maximum is 0, and the value stays within the
-  // new maximum, as current_value() promises (API consistency finding 24)
+  // new maximum, as current_value() promises (API consistency analysis
+  // 2026-12-16T15-02-14, finding 24)
   max_ = max > 0 ? max : 0.0F;
   current_ = std::min(current_, max_);
 }

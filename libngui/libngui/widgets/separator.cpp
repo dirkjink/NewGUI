@@ -7,7 +7,7 @@
  * Ported from Haiku: src/kits/interface/SeparatorView.cpp (commit
  * b1d497bb69), without archiving. NewGUI: half-open rectangles and pixel
  * counts (Haiku's sizes plus 1); the label measured and drawn with the
- * bold font of the text system, upright also on a vertical line (Haiku
+ * view's font, bold by default, upright also on a vertical line (Haiku
  * turns it by 90 degrees; the Canvas's quarter-turn glyph runs could, not
  * used yet); with no view color the parent shows through
  * (Haiku: transparent, then filled with the parent's color).
@@ -118,8 +118,8 @@ void Separator::draw(look::DrawContext& context) {
     canvas.restore();
   }
 
-  // NewGUI: a label view takes the string's place, as in the sizes (API
-  // consistency finding 49; Haiku drew the string under it)
+  // NewGUI: a label view takes the string's place, as in the sizes (ADR-138;
+  // Haiku drew the string under it)
   if (label_view_ == nullptr && !label_.empty()) {
     const text::FontHeight font_height = ngui::details::ViewText::height(
         context.font, context.text, font_role());
@@ -269,10 +269,9 @@ const std::string& Separator::label() const { return label_; }
 View* Separator::label_view() const { return label_view_; }
 
 void Separator::invalidate_layout(bool descendants) {
-  // View::remove_child() ends with this call, the removed view then still
-  // alive and without a parent. It is the only word a view gets of a child
-  // that a program takes out through the child interface, and label_view_
-  // must not outlive that.
+  // A label view that a program took out through the child interface is no
+  // child any more, and label_view_ must not outlive that (the invariant at
+  // View::remove_child(), which ends with this call).
   if (label_view_ != nullptr && label_view_->parent() != this) {
     label_view_ = nullptr;
   }

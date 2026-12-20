@@ -207,7 +207,7 @@ struct WindowFrameLayout {
 };
 
 /// A window of the window system. Its events go to its target as
-/// messages (app_defs.hpp: msg_mouse_down, msg_window_resized ...). The close
+/// messages (msg_mouse_down, msg_window_resized ...). The close
 /// event of the window system is msg_quit_requested with the bool
 /// user_close_field set to true: without the field a window that is not
 /// closable would take the request for the program's own and close.
@@ -267,7 +267,11 @@ class LIBNGUI_EXPORT PlatformWindow {
   /// \return The window with its frame, in logical pixels on the desktop;
   /// std::nullopt if the window system does not tell it.
   [[nodiscard]] virtual std::optional<gfx::Rect> outer_frame() const;
-  /// Device pixels per logical pixel.
+  /// Device pixels per logical pixel. Its Window asks once, when the window
+  /// is made; from then on it follows the float "be:scale" of
+  /// msg_window_resized. An implementation whose scale changes later sends
+  /// msg_window_resized with the new scale, also when the logical size stays;
+  /// otherwise the Window goes on drawing at the old one.
   /// \return The scale, device pixels per logical pixel.
   [[nodiscard]] virtual float scale() const = 0;
   /// For Backend::create_window_surface().
@@ -327,7 +331,8 @@ class LIBNGUI_EXPORT PlatformWindow {
   /// Shows the \a dirty device-pixel areas of \a pixels, a CPU surface of the
   /// window's size (the CPU presenter, specification 12). The pixels are copied
   /// before it returns.
-  /// \param pixels The CPU surface to show, borrowed for the call.
+  /// \param pixels The CPU surface to show, which has to live only during the
+  /// call.
   /// \param dirty The areas to show anew, in device pixels.
   /// \return Nothing on success, or the error of the window system.
   [[nodiscard]] virtual std::expected<void, Error> present(
@@ -610,9 +615,9 @@ class LIBNGUI_EXPORT Platform {
   /// \param visible true to show the cursor, false to hide it.
   virtual void set_cursor_visible(bool visible);
 
-  /// Shows the system's file dialog and returns at once; \a done gets the
-  /// result later, on any thread. Called from any thread. not_supported by
-  /// default.
+  /// Shows the system's file dialog and returns at once; \a done is called
+  /// later with the result, from any thread. The function itself is called
+  /// from any thread. not_supported by default.
   /// \param spec What the dialog asks for.
   /// \param done Called once with the chosen paths, empty if canceled, or an
   /// error.

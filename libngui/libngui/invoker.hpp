@@ -48,7 +48,7 @@ class LIBNGUI_EXPORT Invoker {
   Invoker& operator=(Invoker&&) = delete;
 
   /// Replaces the message; nullptr for none.
-  /// \param message The new message; the invoker takes ownership and frees
+  /// \param message The new message, taken over by the invoker, which frees
   /// the previous one. nullptr for none.
   void set_message(std::unique_ptr<Message> message);
   /// The message, nullptr if none.
@@ -84,8 +84,7 @@ class LIBNGUI_EXPORT Invoker {
   /// \param handler The handler that receives the replies; nullptr for
   /// nowhere.
   void set_handler_for_reply(Handler* handler);
-  /// Where replies go, as handler_for_reply() gives it (NewGUI, API
-  /// consistency finding 62).
+  /// Where replies go, as handler_for_reply() gives it (NewGUI).
   /// \param reply_to The messenger that receives the replies; an invalid one
   /// for nowhere.
   void set_handler_for_reply(const Messenger& reply_to);

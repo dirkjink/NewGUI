@@ -111,7 +111,7 @@ platform::extension::Platform*& running_platform() {
   static platform::extension::Platform* value = nullptr;
   return value;
 }
-// the calls of other threads that hold running_platform (detail::PlatformUse);
+// the calls of other threads that hold running_platform (details::PlatformUse);
 // signaled as the last one ends
 int& platform_uses() {
   static int value = 0;
@@ -151,13 +151,13 @@ std::atomic<AccentColor>& accent_color_setting() {
   static std::atomic<AccentColor> value = AccentColor::system;
   return value;
 }
-// The applications of the colors, numbered as they start: each takes its
-// number before it reads the settings, so a higher number has read newer
-// ones. Two may run at once (the application's thread for a change of the
-// system's colors, another for a setter); the palette takes the colors of
-// the highest number that finished, not of the one that finished last.
-// The lock covers only the comparison and the setting: the computation
-// asks the platform, which may wait for the main thread.
+// Invariant: the applications of the colors are numbered as they start:
+// each takes its number before it reads the settings, so a higher number has
+// read newer ones. Two may run at once (the application's thread for a change
+// of the system's colors, another for a setter); the palette takes the colors
+// of the highest number that finished, not of the one that finished last. The
+// lock covers only the comparison and the setting: the computation asks the
+// platform, which may wait for the main thread.
 std::atomic<std::uint64_t>& colors_started() {
   static std::atomic<std::uint64_t> value = 0;
   return value;
@@ -257,7 +257,7 @@ void select_look_from_environment() {
 void window_frames_from_environment() {
   // the frames of the windows (WindowFrames)
   // the words without regard to case, the look's name as given (API
-  // consistency finding 76)
+  // consistency analysis 2026-12-16T15-02-14, finding 76)
   if (const std::optional<std::string> frames =
           details::environment_variable("NGUI_WINDOW_FRAMES");
       frames.has_value() && !frames->empty()) {
@@ -485,6 +485,9 @@ int Application::run() {
   if (!init_check().has_value()) {
     return 1;
   }
+  // The calling thread is the main thread from here on, also when another
+  // thread made the application (the test kit's Driver does).
+  take_over_for_this_thread();
   // Started from here, before the messages below are posted: the test
   // kit's wait_for_idle() waits only for loopers that run.
   if (const std::shared_ptr<details::LooperPort> port =
@@ -740,8 +743,7 @@ Messenger app_messenger() {
 }
 
 void Application::set_color_scheme(ColorScheme scheme) {
-  // NewGUI: only a change recomputes the colors (ADR-140, API consistency
-  // finding 53)
+  // NewGUI: only a change recomputes the colors (ADR-140)
   if (color_scheme_setting().exchange(scheme) == scheme) {
     return;
   }
@@ -790,7 +792,7 @@ gfx::extension::Blending Application::blending() { return blending_setting(); }
 
 void Application::set_command_key(CommandKey key) {
   // NewGUI: the windows hear a change, as the menus show the key's symbol
-  // (API consistency finding 53; it told nobody)
+  // (ADR-140; it told nobody)
   if (command_key_setting().exchange(key) == key) {
     return;
   }
@@ -910,8 +912,9 @@ details::PlatformUse::~PlatformUse() {
   if (platform_ == nullptr) {
     return;
   }
-  // signaled under the lock: the application may go on as soon as it
-  // has the lock again
+  // signaled under the lock: as soon as run() has the lock again it may
+  // return, main() may end, and the static objects go, platform_released()
+  // among them; notified after the unlock, it could be destroyed already
   const std::scoped_lock lock(application_lock());
   if (--platform_uses() == 0) {
     platform_released().notify_all();
@@ -932,6 +935,10 @@ enum : std::uint32_t {
   window_by_name,
   application_itself
 };
+// The indices of the entries of application_properties that
+// message_received() answers: they have to follow the order of the table.
+constexpr std::int32_t name_entry = 2;
+constexpr std::int32_t count_windows_entry = 3;
 
 const std::vector<PropertyInfoEntry> application_properties = {
     {.name = "Window",
@@ -973,12 +980,12 @@ void Application::message_received(Message* message) {
       Message reply(msg_reply);
       // the result first: the reply is passed by value, and compilers
       // evaluate arguments in different orders
-      if (match == 2) {
+      if (match == name_entry) {
         const auto added = reply.add_string("result", signature_);
         details::send_scripting_reply(*message, std::move(reply), added);
         return;
       }
-      if (match == 3) {
+      if (match == count_windows_entry) {
         const auto added = reply.add_int32("result", count_windows());
         details::send_scripting_reply(*message, std::move(reply), added);
         return;
@@ -996,8 +1003,8 @@ Handler* Application::resolve_specifier(Message* message, std::int32_t index,
   // Index 0, not \a index, as Haiku's BApplication::ResolveSpecifier()
   // (Application.cpp): the commands of an entry ("get Name", "count Window")
   // are always compared, so the application answers them for itself wherever
-  // the specifier stands; Looper passes \a index (API consistency finding
-  // 73, confirmed against Haiku and kept).
+  // the specifier stands; Looper passes \a index (API consistency analysis
+  // 2026-12-16T15-02-14, finding 73, confirmed against Haiku and kept).
   if (PropertyInfo(application_properties)
           .find_match(*message, 0, form, property, &data) < 0) {
     return Looper::resolve_specifier(message, index, specifier, form, property);

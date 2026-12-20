@@ -671,7 +671,8 @@ TEST(ListViewTest, ASingleSelectionListKeepsOneItem) {
   //   0, the first of the range.
   // Why it matters: Haiku's _Select() did not look at the list type, so a
   //   single selection list held several items while invoke() reported
-  //   only the first (API consistency finding 30).
+  //   only the first (API consistency analysis 2026-12-16T15-02-14, finding
+  //   30).
   //
   // Given
   NotifyingList list("abcd", widgets::ListViewType::single_selection);
@@ -698,7 +699,8 @@ TEST(ListViewTest, EveryChangeOfTheSelectionNotifiesOnceLast) {
   // Why it matters: ADR-140: a change of the selection always notifies,
   //   once and last; deselect() notified changes that were none, swap,
   //   move and replace called the hook only, and replace gave the old item
-  //   back still selected (API consistency findings 31, 32 and 35).
+  //   back still selected (API consistency analysis 2026-12-16T15-02-14,
+  //   finding 35).
   //
   // Given
   NotifyingList list("abcd", widgets::ListViewType::multiple_selection);

@@ -61,13 +61,14 @@ void record_window_state(Window& window, const gfx::Rect& frame, float scale);
 
 // \a event with what it types masked (rule T5). A key: each character of
 // its "bytes" becomes a bullet and its key code 0, whatever modifiers are
-// held; a key up without bytes loses its key code as well. Two kinds of key
-// stay as they are, key code included, so that a replay performs the
-// shortcuts and the editing: a key down with Command, which the window keeps
-// for its shortcuts and gives to no view, and a key that types no character
-// (its bytes are control characters: Backspace, arrows, Enter, function
-// keys; or it is the Menu key). An input method's event: each character of
-// "be:string" a bullet, "be:selection" moved to the same characters.
+// held; a key without bytes, down or up, loses its key code as well,
+// unless it is of the two kinds that follow. Two kinds of key stay as they are,
+// key code included, so that a replay performs the shortcuts and the editing: a
+// key down with Command, which the window keeps for its shortcuts and gives to
+// no view, and a key that types no character (its bytes are control characters:
+// Backspace, arrows, Enter, function keys; or it is the Menu key). An input
+// method's event: each character of "be:string" a bullet, "be:selection" moved
+// to the same characters.
 Message mask_typing(const Message& event);
 // Whether \a what is an event that types (keys, input methods).
 bool is_typing(std::uint32_t what);
@@ -76,19 +77,16 @@ bool is_typing(std::uint32_t what);
 Message start_message(const RecordingStart& start);
 Message event_message(const RecordedEvent& event);
 
-// A file only the user may read (it may hold what they typed), opened for
-// writing; nullptr, with errno set, if it cannot be.
-// - POSIX: created with mode 0600. An existing file is given that mode as
-//   well, which only its owner can do: a file of another user that the user
-//   may write keeps the mode it has.
-// - Windows: the file gets the access list of user_only_descriptor(), a new
-//   file and an existing one alike; a file that cannot get it (a file
-//   system without access lists) is not opened.
-// With \a create_new the file must not exist yet, nor a symbolic link of its
-// name (POSIX makes the file in the same step, Windows after the check);
-// else an existing file is emptied and written.
-[[nodiscard]] std::FILE* open_private(const std::filesystem::path& path,
-                                      bool create_new);
+// A new file only the user may read (it may hold what they typed), opened
+// for writing; nullptr, with errno set, if it cannot be. It must not exist
+// yet, nor a symbolic link of its name (POSIX makes the file in the same
+// step, Windows after the check): a file that exists is never written, so
+// nothing of it, its owner, mode or access list, carries over.
+// - POSIX: created with mode 0600.
+// - Windows: the file gets the access list of user_only_descriptor(); one
+//   that cannot get it (a file system without access lists) is removed again
+//   and not opened.
+[[nodiscard]] std::FILE* open_private(const std::filesystem::path& path);
 
 #ifdef _WIN32
 // A security descriptor whose access list grants only the user, all of it,

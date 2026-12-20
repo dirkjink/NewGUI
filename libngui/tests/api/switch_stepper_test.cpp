@@ -223,7 +223,7 @@ TEST(SwitchStepperTest, ALabelAloneMakesASwitch) {
   // off; the second has the message.
   // Why it matters: Button, CheckBox and RadioButton have this
   // constructor; Switch, documented "as CheckBox", lacked it (API
-  // consistency finding 82).
+  // consistency analysis 2026-12-16T15-02-14, finding 82).
   //
   // Given / When
   const widgets::Switch plain("Wi-Fi");

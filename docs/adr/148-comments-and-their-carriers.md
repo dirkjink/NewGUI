@@ -2,6 +2,7 @@
 
 **Status:** Accepted  
 **Date:** 2026-12-19  
+**Last updated:** 2026-12-20  
 **Deciders:** Maintainer  
 **Related:** ADR-138 (the failure contract the ownership terms rest on), ADR-134 (the migration that renamed
 identifiers and left prose behind), ADR-137 (`[[nodiscard]]` as a carrier), ADR-019 (loopers are detached),
@@ -44,13 +45,20 @@ members that are exceptions; an extension interface states per member which thre
   reference, `\ref`, which fails the documentation build when its target goes. Other mentions stay plain names,
   written qualified (`ControlState::disabled`), which Doxygen links.
 - A comment names a symbol, not a file, where a symbol exists.
-- A comment cites what stays: an ADR, a rule of the specification or of the template by its ID. An analysis in
-  `docs/assessment/` is cited with its date ("defect analysis of 2026-12-06, question 14"), and only where no ADR
-  records the decision.
+- A comment cites what stays: an ADR, a rule of the specification or of the template by its ID. Where no ADR
+  records the decision and a named test pins the case, the comment names the test
+  (`ViewTest.ALayoutHookMayChangeTheSiblingsThatFollow`). Only failing both it cites an analysis in
+  `docs/assessment/`, by the full stamp of its file ("defect analysis 2026-12-19T12-40-14, finding 3"; for the
+  only analysis of a kind, "API consistency analysis 2026-12-16T15-02-14, finding 61"). A date alone does not
+  suffice: three defect analyses carry the date 2026-12-19, and their numbers collide (comment audit
+  2026-12-20T01-16-07, finding 72).
 - The module codes of the deleted planning document are removed; the sentences around them stand without them.
 - Public documentation describes the API as it is. A difference from Haiku is stated as such (`CONVENTION.md`,
   section N2.8); what NewGUI's own API looked like before a release is carried by the analysis documents and the
-  history, not by the reference.
+  history, not by the reference. The sentences of that kind that exist are treated by kind (decided 2026-12-20,
+  comment audit 2026-12-20T01-16-07, finding 138): where the old shape was Haiku's, the sentence becomes the
+  difference from Haiku (`NewGUI:`); where Haiku has no counterpart, the chronicle goes from the public block; a
+  why-not with a failure mode stays, and its citation follows the rule above.
 
 ### Prefixes
 
@@ -65,7 +73,10 @@ three labels of a test's rationale block. Two more mark reasoning that has no ot
 ### Placement and dead text
 
 - A member comment stands **above** the member it describes.
-- No section banners; the function names carry the structure.
+- No section banners; the function names carry the structure. A banner is a `// #pragma mark` or a rule line
+  (`// ----`, `// ====`); a one-line label above a group of members (`// Accessibility`) is not one and may stay
+  (decided 2026-12-20, comment audit 2026-12-20T01-16-07, finding 142). It has to stay above the members it
+  names.
 - No commented-out code; version control carries it.
 - A `TODO` follows CODE-37 and names an issue: `TODO(#123): next action`. A note inherited from Haiku that
   NewGUI does not plan to act on is removed, or restated as the difference it describes.
@@ -76,8 +87,9 @@ three labels of a test's rationale block. Two more mark reasoning that has no ot
 
 - **Threads (CODE-29):** NewGUI uses `std::thread`. Before LLVM 20, libc++ offers `std::jthread` only with
   `-fexperimental-library`, and Xcode 16 brings such a libc++; looper threads are detached by design (ADR-019),
-  and the two joined workers (the system clock's timer, the test driver) join in their owner's destructor.
-  Revisit with the lower bound of Xcode.
+  and the joined workers join in their owner's destructor: the system clock's timer, the remote-control server,
+  the accent and notification listeners of D-Bus and Windows, and the test driver's runner. Revisit with the
+  lower bound of Xcode.
 - **clang-tidy (QA-4):** the job "Preset tidy" runs on Linux and lints what a Linux build compiles. Sources that
   only Windows or macOS compile (nine Windows files, thirteen Objective-C++ files) and the native branches of
   shared sources are outside it. They are covered by the warnings-as-errors builds of their platforms and by
@@ -99,9 +111,8 @@ three labels of a test's rationale block. Two more mark reasoning that has no ot
   possible and not written yet.
 - Native Windows and macOS code gets no clang-tidy feedback.
 - About 90 places in the public documentation still say what NewGUI's own API looked like before the first
-  release ("NewGUI: false before, API consistency finding 56"). The rule above holds for new comments; whether
-  the existing ones go, or become the difference from Haiku where the old form was Haiku's, is decided per kind
-  (comment audit of 2026-12-19, finding 103).
+  release ("NewGUI: false before, API consistency finding 56"). The rule above holds for new comments; the
+  existing ones are treated by kind as section "References" says (decided 2026-12-20).
 
 **Neutral:**
 

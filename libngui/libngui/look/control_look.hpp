@@ -128,8 +128,8 @@ enum class KnobStyle : std::uint8_t {
   lines  ///< B_KNOB_LINES
 };
 
-/// Distances from the four sides of a rectangle, in logical pixels (in gfx
-/// since API consistency finding 71, which the layouts give back too).
+/// Distances from the four sides of a rectangle, in logical pixels (in gfx,
+/// since the layouts give them back too).
 using Insets = gfx::Insets;
 
 /// The conformance a look needs from the backend (specification 21.4).
@@ -279,6 +279,11 @@ struct DrawContext {
 /// DrawLabel() overloads, which have no counterpart. info() and everything
 /// after scroll_bar_width() is NewGUI's own.
 ///
+/// The hooks are of two kinds, wherever they stand in the class: one that
+/// returns a size, an inset, a spacing, a height or an alignment is a metric
+/// and affects the layout; one that draws into a DrawContext affects only the
+/// DisplayList the view records.
+///
 /// Differences to BControlLook:
 /// - Drawing goes through a DrawContext, never to a backend (L1).
 /// - All methods are const; a look has no mutable state after construction
@@ -386,8 +391,6 @@ class LIBNGUI_EXPORT ControlLook {
   /// fonts.
   [[nodiscard]] virtual LookInfo info() const = 0;
 
-  // Metrics: they affect the layout.
-
   /// Where labels go by default.
   /// \return The alignment draw_label() uses without one of its own.
   [[nodiscard]] virtual layout::Alignment default_label_alignment() const = 0;
@@ -402,8 +405,6 @@ class LIBNGUI_EXPORT ControlLook {
   /// spacing constants (LayoutUtils::compose_spacing()).
   [[nodiscard]] virtual float default_item_spacing(
       const text::TextSystem& text) const = 0;
-
-  // Drawing: it affects only the DisplayList.
 
   /// The frame of a button, with the look's radius.
   /// \param context What to draw with (DrawContext), valid for this call only.
@@ -953,8 +954,6 @@ class LIBNGUI_EXPORT ControlLook {
                              ControlStateFlags flags = {},
                              BorderFlags borders = all_borders) const = 0;
 
-  // Various borders.
-
   /// A border in \a border_style.
   /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area of the frame, in the view's coordinates; on return
@@ -1008,8 +1007,6 @@ class LIBNGUI_EXPORT ControlLook {
       DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
       ControlStateFlags flags = {},
       BorderFlags borders = all_borders) const = 0;
-
-  // Aligned labels.
 
   /// \a label in \a rect with the default alignment.
   /// \param context What to draw with (DrawContext), valid for this call only.
@@ -1643,10 +1640,13 @@ class LIBNGUI_EXPORT ControlLook {
 
   /// The color a list of \a kind fills its whole area with before its rows, and
   /// on which the look draws them (18.17); std::nullopt by default: the list's
-  /// view color, as in Haiku.
+  /// view color, as in Haiku. ListView and OutlineListView ask, the latter
+  /// also for the base of its latches; ColumnListView does not ask and takes
+  /// its background from its own colors, so ListKind::columns never comes.
   /// \since Interface version 19.
   /// \param palette The list's palette.
-  /// \param kind The kind of list.
+  /// \param kind The kind of list: ListKind::list, outline, sidebar_list or
+  /// sidebar_outline.
   /// \return The background color; std::nullopt for the list's view color (the
   /// default).
   [[nodiscard]] virtual std::optional<gfx::Color> list_background(
@@ -1663,15 +1663,18 @@ class LIBNGUI_EXPORT ControlLook {
                                                         ControlStateFlags flags,
                                                         ListKind kind) const;
   /// The latch of a row with children of a list of \a kind, as
-  /// draw_disclosure() (18.17): the outline lists call this one. By default
-  /// draw_disclosure().
+  /// draw_disclosure() (18.17): every list with latches calls this one, the
+  /// outline lists with their kind and ColumnListView with ListKind::columns;
+  /// nothing calls draw_disclosure() directly. By default draw_disclosure().
   /// \since Interface version 19.
   /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The latch's area, in the list's coordinates.
   /// \param base The list's background color.
   /// \param expanded true for an expanded row, false for a collapsed one.
-  /// \param flags clicked while the latch is pressed.
-  /// \param kind The kind of list.
+  /// \param flags clicked while the latch is pressed; only ColumnListView
+  /// passes it, the outline lists pass no flags.
+  /// \param kind The kind of list: ListKind::outline, sidebar_outline or
+  /// columns.
   virtual void draw_list_latch(DrawContext& context, gfx::Rect rect,
                                const gfx::Color& base, bool expanded,
                                ControlStateFlags flags, ListKind kind) const;

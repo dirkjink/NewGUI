@@ -190,10 +190,10 @@ TEST(LayoutTest, AddViewMakesTheViewAChildOfTheTarget) {
   // Success criteria: The new view becomes a child of the layout's owner
   // with an item at index 0; a view that is not a child is refused;
   // add_child() adds the child to the layout, and adding it again is
-  // refused (API consistency finding 16); the hooks see the indexes 0,
-  // 1, 2 and 0; an index out of range is refused, the view destroyed,
-  // as by ListView (API consistency finding 47; Haiku appended); a new
-  // layout gets an item for every existing child.
+  // refused (API consistency analysis 2026-12-16T15-02-14, finding 16); the
+  // hooks see the indexes 0, 1, 2 and 0; an index out of range is refused, the
+  // view destroyed, as by ListView (ADR-138; Haiku appended); a new layout gets
+  // an item for every existing child.
   // Why it matters: Views in a layout are children of its target view, as
   // in Haiku; ownership stays explicit: the layout owns the items, the
   // view its children.
@@ -627,7 +627,7 @@ TEST(LayoutTest, EveryKindOfItemInvalidatesWhenItChanges) {
   // value again does neither.
   // Why it matters: Whether a set_explicit_*() call took effect depended on
   // the class of the item, and a hidden space only showed after another
-  // change (API consistency findings 13 and 14).
+  // change (ADR-140).
   //
   // Given
   View owner({0, 0, 200, 100}, "owner");
@@ -678,7 +678,7 @@ TEST(LayoutTest, OnlyANewValueInvalidatesTheLayout) {
   // Why it matters: Spacing and orientation laid out anew only for a
   //   change, the insets, the grid's columns and rows and a view's explicit
   //   values for every call, so an application setting them in each pass
-  //   laid out for ever (ADR-140, API consistency finding 54).
+  //   laid out for ever (ADR-140).
   //
   // Given
   View grouped({0, 0, 200, 100}, "grouped");
@@ -746,7 +746,7 @@ TEST(LayoutTest, AViewWithALayoutResizesToTheLayoutsPreferredSize) {
   // Why it matters: resize_to_preferred() took get_preferred_size(), the
   //   current size by default, so a view with a layout kept its size;
   //   Window::resize_to_preferred() used the layout (API consistency
-  //   finding 65).
+  //   analysis 2026-12-16T15-02-14, finding 65).
   //
   // Given
   View owner({0, 0, 200, 100}, "owner");

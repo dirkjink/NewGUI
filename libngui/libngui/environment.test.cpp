@@ -28,7 +28,8 @@ TEST(EnvironmentTest, ChoicesIgnoreCaseAndUnknownValuesWarnOnce) {
   // time none.
   // Why it matters: Every variable of NewGUI reads its values the same
   // way: case does not matter, and a typo is told once instead of being
-  // ignored silently (API consistency finding 76).
+  // ignored silently (API consistency analysis 2026-12-16T15-02-14, finding
+  // 76).
   //
   // Given
   static constexpr std::array<std::string_view, 3> choices = {"light", "dark",
@@ -70,7 +71,7 @@ TEST(EnvironmentTest, SwitchesTakeTheUsualWords) {
   // is warned about.
   // Why it matters: NGUI_UPDATE_SNAPSHOTS=true turned updating off and
   // NGUI_REMOTE_CONTROL=yes did nothing; a switch must mean what it says
-  // (API consistency finding 76).
+  // (API consistency analysis 2026-12-16T15-02-14, finding 76).
   //
   // Given
   const char* name = "NGUI_TEST_SWITCH";

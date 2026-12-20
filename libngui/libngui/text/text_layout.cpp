@@ -161,7 +161,7 @@ gfx::Point TextLayout::point_at(std::size_t offset) const {
 
   result.x += alignment_offset(line_num);
 
-  // round up
+  // to the nearest whole pixel
   result.x = std::round(result.x);
   result.y = std::round(result.y);
   return result;
@@ -393,7 +393,7 @@ std::size_t TextLayout::edge_offset(std::int32_t line_num, std::size_t index,
 std::size_t TextLayout::next_boundary(std::size_t offset,
                                       TextBoundary kind) const {
   // clamped as in previous_boundary(), so SIZE_MAX does not wrap to the
-  // start (API consistency finding 66)
+  // start (API consistency analysis 2026-12-16T15-02-14, finding 66)
   offset = std::min(offset, text_.size());
   for (std::size_t i = offset + 1; i < boundaries_.size(); i++) {
     if (boundaries_[i].has(kind)) {

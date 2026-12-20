@@ -116,7 +116,7 @@ class LIBNGUI_EXPORT ListItem {
   // change (ListView::select(), OutlineListView::expand(), the level given
   // to the constructor); public, they bypassed the list's bookkeeping, so
   // that current_selection() missed an item drawn selected (API
-  // consistency finding 36). Haiku's were public.
+  // consistency analysis 2026-12-16T15-02-14, finding 36). Haiku's were public.
   void select();
   void deselect();
   void set_expanded(bool expanded);

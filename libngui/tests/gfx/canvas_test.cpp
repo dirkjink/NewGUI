@@ -223,8 +223,8 @@ TEST(CanvasTest, EmptyRectanglesHaveNoEffect) {
   // Success criteria: Nothing is recorded, and nothing counts as discarded.
   // Why it matters: Specification 4.1: operations on an empty rectangle
   // have no effect. They are valid calls, not errors; no lines are empty
-  // input as an empty Path is, not invalid input (API consistency finding
-  // 64).
+  // input as an empty Path is, not invalid input (API consistency analysis
+  // 2026-12-16T15-02-14, finding 64).
   //
   // Given
   Canvas canvas({0, 0, 100, 100});

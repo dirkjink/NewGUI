@@ -588,6 +588,50 @@ TEST(TextViewKeysTest, DroppedTextKeepsItsStyles) {
   EXPECT_EQ(color, (gfx::Color{1, 0, 0, 1}));
 }
 
+TEST(TextViewKeysTest, AFilteredDropKeepsTheStylesOfWhatIsLeft) {
+  // What is tested: Both text views stylable, "other" with
+  //   disallow_char('o'); "plain bold" with "bold" red; "bold" selected and
+  //   dragged into "other".
+  // Success criteria: "other" gets "bld" in red: the filter takes the "o"
+  //   out and the runs move with the text that is left.
+  // Why it matters: A drop and a paste go through the same filter
+  //   (disallow_char()); the drop lost all its styles as soon as one
+  //   character was filtered, a paste moved them.
+  //
+  // Given
+  Editing editing("plain bold");
+  editing.run(
+      [](widgets::TextView& view) {
+        view.set_stylable(true);
+        view.disallow_char('o');
+      },
+      "other");
+  editing.run([](widgets::TextView& view) {
+    view.set_stylable(true);
+    const gfx::Color red{1, 0, 0, 1};
+    view.set_font_and_color(6, 10, nullptr, text::font_all, &red);
+    view.select(6, 10);
+  });
+
+  // When
+  ASSERT_TRUE(
+      test::Driver::drag(editing.window(), at(7), other_at(0)).has_value());
+  ASSERT_TRUE(editing.driver().wait_for_idle().has_value());
+  gfx::Color first{0, 0, 0, 0};
+  gfx::Color last{0, 0, 0, 0};
+  editing.run(
+      [&first, &last](widgets::TextView& view) {
+        view.get_font_and_color(0, nullptr, &first);
+        view.get_font_and_color(2, nullptr, &last);
+      },
+      "other");
+
+  // Then
+  EXPECT_EQ(editing.state("other").text, "bld");
+  EXPECT_EQ(first, (gfx::Color{1, 0, 0, 1}));
+  EXPECT_EQ(last, (gfx::Color{1, 0, 0, 1}));
+}
+
 TEST(TextViewKeysTest, ADragShowsWhereTheTextWouldGo) {
   // What is tested: "bold" of "plain bold" pressed, then the mouse moved
   //   with the button held to the start of the empty view "other" (in

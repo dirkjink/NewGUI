@@ -970,8 +970,8 @@ TEST(Blend2DBackendTest, SurfacesSurviveMisuse) {
   // arguments give no surface and change nothing; the frames that start
   // on a usable surface clear it, the others draw nothing; the bad data
   // gives bad_data, invalid_argument and no image; the font loads, the
-  // same id again is already_exists until remove_fonts() (API consistency
-  // finding 56), its sixth face is bad_data; the registry makes a backend.
+  // same id again is already_exists until remove_fonts() (ADR-138), its sixth
+  // face is bad_data; the registry makes a backend.
   // Why it matters: The platform layer calls these in any order, for
   // instance on a resize during a frame (specification 12); the backend
   // must stay usable.

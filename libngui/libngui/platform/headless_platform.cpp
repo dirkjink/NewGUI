@@ -42,7 +42,7 @@ namespace ngui::platform {
 // that: Platform::create_platform_window() asks them to destroy the windows
 // first.)
 //
-// The rules everything here keeps:
+// Invariant: the rules everything here keeps:
 // - `lock` guards every member that is not const.
 // - The windows are held as raw pointers (windows, active, stacking). Such a
 //   pointer is used only while `lock` is held: ~HeadlessWindow takes `lock`

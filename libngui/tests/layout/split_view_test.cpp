@@ -218,7 +218,7 @@ TEST(SplitViewTest, ItemsAtAnIndexWeightsAndCollapsing) {
   split.set_collapsible(3, 10, true);
   split.set_collapsible(-2, 0, true);
   // the end of the int32 range: the counter overflowed before (API
-  // consistency finding 66)
+  // consistency analysis 2026-12-16T15-02-14, finding 66)
   split.set_collapsible(4, std::numeric_limits<std::int32_t>::max(), true);
   const bool collapsible_first = split.is_collapsible(0);
   const bool collapsible_second = split.is_collapsible(1);
@@ -256,6 +256,47 @@ TEST(SplitViewTest, ItemsAtAnIndexWeightsAndCollapsing) {
   EXPECT_LT(a->frame().y1, b->frame().y0);
 }
 
+TEST(SplitViewTest, ACollapsedItemReadsCollapsedBeforeTheNextLayout) {
+  // What is tested: A vertical split view of 100 × 300 with two panes that
+  // was never laid out: is_item_collapsed() of each; item 1 collapsed and
+  // read back without a layout pass; shown again and read back; then
+  // collapsed and laid out.
+  // Success criteria: Neither item is collapsed at first; item 1 reads
+  // collapsed right after set_item_collapsed(1, true) and not collapsed
+  // right after set_item_collapsed(1, false); after the layout pass it is
+  // collapsed and its pane is hidden.
+  // Why it matters: A program that collapses a pane from a menu and reads
+  // the state back in the same handler got the state of the last layout
+  // pass, the old one, and an item that was never laid out read as shown
+  // whatever was set.
+  //
+  // Given
+  layout::SplitView split(layout::Orientation::vertical, 0.0F);
+  split.resize_to(100, 300);
+  View* a = split.add_view(pane("a", 10), 1.0F)->view();
+  (void)split.add_view(pane("b", 10), 1.0F);
+
+  // When
+  const bool first_at_start = split.is_item_collapsed(0);
+  const bool second_at_start = split.is_item_collapsed(1);
+  split.set_item_collapsed(1, true);
+  const bool collapsed_at_once = split.is_item_collapsed(1);
+  split.set_item_collapsed(1, false);
+  const bool shown_at_once = !split.is_item_collapsed(1);
+  split.set_item_collapsed(1, true);
+  split.layout(true);
+
+  // Then
+  EXPECT_FALSE(first_at_start);
+  EXPECT_FALSE(second_at_start);
+  EXPECT_TRUE(collapsed_at_once);
+  EXPECT_TRUE(shown_at_once);
+  EXPECT_TRUE(split.is_item_collapsed(1));
+  EXPECT_FALSE(split.is_item_collapsed(0));
+  EXPECT_TRUE(split.get_layout()->item_at(1)->view()->is_hidden());
+  EXPECT_FALSE(a->is_hidden());
+}
+
 TEST(SplitViewTest, AWeightOfAnItemTakesEffectAtOnce) {
   // What is tested: A horizontal split view of two equal panes, 206 wide
   // and laid out; the weight of pane b set to 3 through its item; then
@@ -264,8 +305,7 @@ TEST(SplitViewTest, AWeightOfAnItemTakesEffectAtOnce) {
   // next layout divides the 200 pixels 1 : 3 (50 and 150).
   // Why it matters: The item overload only stored the weight, which the
   // layouters read when they were made anew; unlike the index overload
-  // and GroupLayout it changed nothing until some other change (API
-  // consistency finding 15).
+  // and GroupLayout it changed nothing until some other change (ADR-140).
   //
   // Given
   Split split(layout::Orientation::horizontal, 10, 10, 206);
@@ -281,6 +321,42 @@ TEST(SplitViewTest, AWeightOfAnItemTakesEffectAtOnce) {
   EXPECT_TRUE(invalid);
   EXPECT_EQ(split.length(split.a), 50.0F);
   EXPECT_EQ(split.length(split.b), 150.0F);
+}
+
+TEST(SplitViewTest, TheWeightsShareTheWholeRoomWithinTheMinimums) {
+  // What is tested: A horizontal split view, 206 wide, of two panes of
+  //   weight 1: a of minimum 10 and preferred 120, b of minimum 10 and
+  //   preferred 20. Then a second one of weights 1 and 3 whose pane a has
+  //   the minimum 80.
+  // Success criteria: The first divides the 200 pixels 1 : 1 (100 and 100),
+  //   whatever the preferred sizes (given first, a would get 150). The
+  //   second gives a its minimum of 80 instead of the 50 of its weight, b
+  //   the rest (120).
+  // Why it matters: The class block of SplitView says which size limits
+  //   an item against its weight and which setter changes it; it said the
+  //   preferred size, which the split layout's layouter does not read.
+  //
+  // Given
+  layout::SplitView even(layout::Orientation::horizontal, 0.0F);
+  auto wide = pane("a", 10);
+  wide->set_explicit_preferred_size({120, 20});
+  View* const a = even.add_view(std::move(wide), 1.0F)->view();
+  View* const b = even.add_view(pane("b", 10), 1.0F)->view();
+  layout::SplitView weighted(layout::Orientation::horizontal, 0.0F);
+  View* const held = weighted.add_view(pane("a", 80), 1.0F)->view();
+  View* const rest = weighted.add_view(pane("b", 10), 3.0F)->view();
+
+  // When
+  even.resize_to(206, 50);
+  even.layout(true);
+  weighted.resize_to(206, 50);
+  weighted.layout(true);
+
+  // Then
+  EXPECT_EQ(a->frame().width(), 100.0F);
+  EXPECT_EQ(b->frame().width(), 100.0F);
+  EXPECT_EQ(held->frame().width(), 80.0F);
+  EXPECT_EQ(rest->frame().width(), 120.0F);
 }
 
 TEST(SplitViewTest, AVerticalSplitterDragsAndCollapses) {

@@ -52,13 +52,12 @@ TEST(ChannelControlTest, EachChannelHasItsValueAndLimits) {
   // five channels, then 40; labels for channel 4; the values read in one
   // go.
   // Success criteria: Each channel starts at 0 between 0 and 100. 150 is
-  // clamped to 100 (Haiku's StuffValues() left it out; API consistency
-  // finding 59); limiting channel 2 keeps its 15, 0 then becomes its
-  // minimum 10, a minimum above its maximum is
-  // invalid_argument. All to 70 leaves channel 2 at 20. The control's value
-  // is the current channel's (70 for channel 1); channel 3 is out_of_range.
-  // Five channels add two at 0; 40 is beyond 32 (out_of_range). Labels
-  // belong to their channel only. range() gives channel 0's.
+  // clamped to 100 (Haiku's StuffValues() left it out; ADR-138); limiting
+  // channel 2 keeps its 15, 0 then becomes its minimum 10, a minimum above its
+  // maximum is invalid_argument. All to 70 leaves channel 2 at 20. The
+  // control's value is the current channel's (70 for channel 1); channel 3 is
+  // out_of_range. Five channels add two at 0; 40 is beyond 32 (out_of_range).
+  // Labels belong to their channel only. range() gives channel 0's.
   // Why it matters: Haiku's BChannelControl keeps independent values with
   // limits for each channel (a mixer's volumes).
   //
@@ -127,7 +126,8 @@ TEST(ChannelSliderTest, KeysStepTheValueAndChooseTheChannel) {
   // the next or previous channel and stop at the ends. Disabled, it keeps
   // its value.
   // Why it matters: Haiku's BChannelSlider took no keys; the control
-  // was out of reach without a mouse (API consistency finding 82).
+  // was out of reach without a mouse (API consistency analysis
+  // 2026-12-16T15-02-14, finding 82).
   //
   // Given
   FixedTextSystem text;

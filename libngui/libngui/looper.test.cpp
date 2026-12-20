@@ -221,7 +221,9 @@ TEST(LooperTest, ManyThreadsCanSendAtOnce) {
   // What is tested: Four threads send 1,000 messages each to one looper.
   // Success criteria: All 4,000 arrive, those of each sender in its order.
   // Why it matters: The queue is the only meeting point of threads; it
-  // must stay consistent under load (run under ThreadSanitizer as well).
+  // must stay consistent under load. A data race need not disturb the
+  // count or the order: only a race detector shows one (ThreadSanitizer or
+  // valgrind --tool=helgrind), which no preset runs.
   //
   // Given
   auto record = std::make_shared<LooperRecord>();
@@ -345,8 +347,9 @@ TEST(LooperTest, TheQuitOfTheApplicationsEndPassesNoFilter) {
   // its own that both skip every message they see: a marker sent, then
   // details::quit_now (internal: what the end of Application::run() sends
   // to every looper that still runs).
-  // Success criteria: The marker reaches no handler; the filters saw it,
-  // but not the quit, and the looper ends.
+  // Success criteria: The marker reaches no handler; the common filter saw
+  // it (and, skipping it, ended its dispatch before the looper's own
+  // filter), neither filter saw the quit, and the looper ends.
   // Why it matters: At its end the application quits the loopers without
   // asking them (ADR-004). A filter that swallows what it does not know,
   // as one that blocks a window's input does, kept the looper running: the
@@ -498,10 +501,9 @@ TEST(LooperTest, AnUnrunLooperManagesHandlersFiltersAndItsLock) {
   // lock() and unlock(); removing the preferred handler clears the
   // preference and makes the handlers that passed on to it pass on to the
   // looper; the looper and nullptr are invalid_argument, a handler that
-  // left not_found (API consistency finding 60);
-  // filters come back as added and removed, without owner afterwards; the
-  // suites are the looper's, then the handler's; a handler of another
-  // looper is invalid_argument.
+  // left not_found (ADR-138); filters come back as added and removed, without
+  // owner afterwards; the suites are the looper's, then the handler's; a
+  // handler of another looper is invalid_argument.
   // Why it matters: Haiku's BLooper keeps these rules; ported code adds
   // and removes handlers and filters while setting up its loopers.
   //
@@ -676,7 +678,7 @@ TEST(LooperTest, ANextHandlerThatClosesACircleIsAProgrammingError) {
 TEST(LooperTest, AFilterOfNullptrIsAProgrammingError) {
   // What is tested: add_common_filter(nullptr).
   // Success criteria: With assertions it stops the program; without, it
-  //   adds nothing and gives nullptr (ADR-138, API consistency finding 60).
+  //   adds nothing and gives nullptr (ADR-138).
   // Why it matters: A missing filter is a programming error as a missing
   //   handler is for add_handler(); both are treated alike.
   //
@@ -836,7 +838,8 @@ TEST(LooperTest,
   // 'ASK' from within to the second handler with the first as reply_to,
   // given as a handler and as a messenger, which the second answers with
   // 'ANSR'; then Messenger::send_message() of 'ASK' to the second with a
-  // messenger of the first as reply_to (API consistency finding 62).
+  // messenger of the first as reply_to (API consistency analysis
+  // 2026-12-16T15-02-14, finding 62).
   // Success criteria: 'PING' is delivered once, after the filters gave up
   // (an even number of rounds: to the first handler); each answer to 'ASK'
   // reaches the first handler. Why it matters: Filters that disagree must not
@@ -909,15 +912,16 @@ TEST(LooperTest, CallsFromAnotherThreadAreIgnored) {
   // Success criteria: In a release build none of them changes anything:
   //   lock() returns false, post_message() returns invalid_argument, the
   //   filters and the handler are not added, the preferred and the next
-  //   handler stay, the messenger to the handler is invalid and set_to()
-  //   returns invalid_argument, and the looper still answers a message after
-  //   quit(). The messenger to the looper itself is valid: a looper is its
-  //   own handler all its life.
-  //   In a debug build lock() from another thread fails its assertion.
+  //   handler, both set to a handler of the looper before it ran, stay, the
+  //   messenger to the handler is invalid and set_to() returns
+  //   invalid_argument, and the looper still answers a message after quit().
+  //   The messenger to the looper itself is valid: a looper is its own handler
+  //   all its life. In a debug build lock() from another thread fails its
+  //   assertion.
   // Why it matters: These belong to the looper's thread (ADR-019). In a
   //   release build some of them asserted and carried on, a data race with
   //   the looper's dispatch; a programming error is now ignored the same way
-  //   everywhere (ADR-138, API consistency finding 7).
+  //   everywhere (ADR-138).
   //
   // Given
   auto record = std::make_shared<LooperRecord>();
@@ -925,6 +929,12 @@ TEST(LooperTest, CallsFromAnotherThreadAreIgnored) {
   Looper* const looper = owned.get();
   Handler added("added");
   owned->add_handler(&added);
+  // set before it runs, so that the calls with nullptr below would change
+  // them; "added" first leads nowhere, as its link back to the looper would
+  // close a circle
+  owned->set_preferred_handler(&added);
+  added.set_next_handler(nullptr);
+  owned->set_next_handler(&added);
   const Messenger messenger = *Looper::run(std::move(owned));
   Handler* const next = looper->next_handler();
 
@@ -962,7 +972,9 @@ TEST(LooperTest, CallsFromAnotherThreadAreIgnored) {
   EXPECT_EQ(handler.looper(), nullptr);
   EXPECT_EQ(own_filter, nullptr);
   EXPECT_TRUE(looper->filter_list().empty());
-  EXPECT_EQ(looper->next_handler(), next);
+  EXPECT_EQ(next, &added);
+  EXPECT_EQ(looper->next_handler(), &added);
+  EXPECT_EQ(looper->preferred_handler(), &added);
   ASSERT_TRUE(messenger.send_message(marker).has_value());
   EXPECT_TRUE(record->wait_for(1));
 #else

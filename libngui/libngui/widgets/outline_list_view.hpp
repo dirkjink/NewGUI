@@ -30,7 +30,7 @@ namespace ngui::widgets {
 /// collapsed one.
 ///
 /// The inherited methods work on the visible items (item_at(),
-/// current_selection(), select() ...); the FullList methods on all items.
+/// current_selection(), select() ...); the full_list_*() methods on all items.
 /// add_item(), remove_item() and add_list() take indices into the full list.
 ///
 /// Differences to Haiku:
@@ -43,7 +43,8 @@ namespace ngui::widgets {
 ///   and the latches are brought up to date (Haiku left them).
 /// - replace_item() puts the new item in the full list too, with the old
 ///   one's level and expansion; move_item() is refused (Haiku moved the
-///   item only among the visible ones); sort_items() sorts the tree like
+///   item only among the visible ones); swap_items() swaps only siblings of
+///   the same level, each with its subitems; sort_items() sorts the tree like
 ///   full_list_sort_items() (Haiku: only the visible items, tearing the
 ///   tree apart).
 /// - each_item_under() and full_list_do_for_each() take a std::function.
@@ -75,8 +76,9 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
                                              ViewFlag::navigable);
 
   /// A click on a latch expands or collapses.
-  /// \param where The mouse position, in the list view's coordinates; off a
-  /// latch the press goes to ListView::mouse_down().
+  /// \param where The mouse position, in the list view's coordinates; on an
+  /// item, off its latch, the press goes to ListView::mouse_down(); off the
+  /// items it only makes the list the focus.
   void mouse_down(gfx::Point where) override;
   /// Right expands the selected item or selects its first subitem; Left
   /// collapses it or selects its superitem.
@@ -84,24 +86,24 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// ListView::key_down().
   void key_down(std::string_view bytes) override;
 
-  /// Adds \a item as the first subitem of \a super_item (at the top level
-  /// without one).
-  /// \param item The item to add, one level deeper than \a super_item; the
-  /// outline view takes ownership.
+  /// Adds \a item as the first subitem of \a super_item (appends it as
+  /// add_item() does without one).
+  /// \param item The item to add; the call gives it the level one deeper than
+  /// \a super_item. Taken over by the outline view.
   /// \param super_item The item to add it under, in the outline; nullptr
   /// appends \a item to the full list at its own level.
   /// \return true if it was added; false if \a item is nullptr or \a super_item
   /// is not in the outline (then \a item is destroyed).
   virtual bool add_under(std::unique_ptr<ListItem> item, ListItem* super_item);
   /// Appends \a item to the full list.
-  /// \param item The item to append, at its own outline level; the outline view
-  /// takes ownership.
+  /// \param item The item to append, at its own outline level, taken over by
+  /// the outline view.
   /// \return true if it was added, false if \a item is nullptr.
   bool add_item(std::unique_ptr<ListItem> item) override;
   /// Inserts \a item at \a full_list_index; its level makes it a subitem of the
   /// item before.
-  /// \param item The item to insert, at its own outline level; the outline view
-  /// takes ownership.
+  /// \param item The item to insert, at its own outline level, taken over by
+  /// the outline view.
   /// \param full_list_index Where to insert it in the full list, 0 to
   /// full_list_count_items().
   /// \return true if it was added, false if \a item is nullptr or the index is
@@ -136,8 +138,7 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   [[nodiscard]] std::unique_ptr<ListItem> remove_item(
       std::int32_t full_list_index) override;
   /// Takes \a item out with its subitems and gives them all back, as
-  /// ColumnListView::remove_row() gives a row back with its subrows (NewGUI;
-  /// API consistency finding 50).
+  /// ColumnListView::remove_row() gives a row back with its subrows (NewGUI).
   /// \param item The item to take out, visible or hidden.
   /// \return The item and its subitems in the order of the full list, \a item
   /// first, at their outline levels and deselected, now owned by the caller;
@@ -241,7 +242,10 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// current size.
   void get_preferred_size(float* width, float* height) override;
 
-  /// Sorts the tree, as full_list_sort_items().
+  /// Sorts the tree, as full_list_sort_items(). Unlike ListView::sort_items()
+  /// it keeps the selection: the selected items stay selected, at their new
+  /// indices (sort_items_under() says when one is not and when the change is
+  /// notified).
   /// \param compare Compares two items: less than 0 if the first comes first.
   /// An empty one is a programming error, here and in the two functions that
   /// follow: it asserts and nothing happens (ADR-138).
@@ -251,7 +255,10 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// the first comes first.
   void full_list_sort_items(const ListItemCompare& compare);
   /// Sorts the subitems of \a super_item (all items without one), only its
-  /// direct subitems if \a one_level_only.
+  /// direct subitems if \a one_level_only. The selected items stay selected;
+  /// one that the sort moves below a collapsed item is hidden and deselected.
+  /// If that happens or a selected item gets another index, the selection is
+  /// notified once, as the last step (hook, then message; Haiku did not).
   /// \param super_item The item whose subitems are sorted; nullptr for all
   /// items. An item not in the outline does nothing.
   /// \param one_level_only true to sort only the direct subitems, false to sort
@@ -326,8 +333,9 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// \param code What to do; MiscCode::move is refused.
   /// \param data The indices of visible items and, for a replacement, the new
   /// item; receives the old item then. Must not be nullptr.
-  /// \return true if the items were changed; false for move, no_op or an
-  /// invalid index or item.
+  /// \return true if the items were changed; false for move, no_op, an
+  /// invalid index or item, or a swap of two items that are not siblings of
+  /// the same level.
   bool do_miscellaneous(MiscCode code, MiscData* data) override;
 
   /// Shows or hides the subitems of \a super_item.
@@ -373,7 +381,10 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   [[nodiscard]] std::int32_t subtree_end(std::int32_t full_list_index) const;
   void sort_range(std::int32_t begin, std::int32_t end, bool one_level_only,
                   const ListItemCompare& compare);
-  void restructure();
+  [[nodiscard]] std::vector<std::int32_t> selected_visible_indices() const;
+  // \a selected_before: the selected visible indices before a change; the
+  // selection is notified if they differ afterwards
+  void restructure(const std::vector<std::int32_t>* selected_before = nullptr);
   void order_visible_items();
   [[nodiscard]] std::unique_ptr<ListItem> take_item(
       ListItem* item, std::int32_t full_list_index);

@@ -155,8 +155,7 @@ std::unique_ptr<Field> Row::set_field(std::unique_ptr<Field> field,
   if (index >= fields_.size()) {
     fields_.resize(index + 1);
   }
-  // NewGUI: the old field goes back to the caller (API consistency finding
-  // 49; Haiku deleted it)
+  // NewGUI: the old field goes back to the caller (ADR-138; Haiku deleted it)
   std::unique_ptr<Field> old = std::exchange(fields_[index], std::move(field));
   invalidate();
   return old;
@@ -300,7 +299,7 @@ ColumnListView::ColumnListView(std::string_view name, ViewFlags flags,
 }
 
 ColumnListView::~ColumnListView() {
-  // the child views go with BView; they must not look at the rows then
+  // the child views go with ~View(); they must not look at the rows then
   focus_row_ = nullptr;
   anchor_row_ = nullptr;
   if (row_view_ != nullptr) {
@@ -528,7 +527,7 @@ std::unique_ptr<View> ColumnListView::add_status_view(
   }
 
   // NewGUI: the old one goes back to the caller, as from every setter of
-  // an owned object (API consistency finding 49; it was destroyed)
+  // an owned object (ADR-138; it was destroyed)
   std::unique_ptr<View> old = remove_status_view();
   view->set_resizing_mode(follow_left_top);
   status_view_ = add_child(std::move(view));
@@ -569,8 +568,7 @@ void ColumnListView::move_column(Column* column, std::int32_t index) {
     return;
   }
 
-  // NewGUI: an index out of range is refused, not clamped (API consistency
-  // finding 47)
+  // NewGUI: an index out of range is refused, not clamped (ADR-138)
   if (index < 0 || std::cmp_greater_equal(index, columns_.size())) {
     return;
   }
@@ -629,10 +627,14 @@ Column* ColumnListView::column_at(gfx::Point point) const {
 }
 
 void ColumnListView::set_column_visible(Column* column, bool visible) {
-  if (column == nullptr) {
+  // A column of another list is that list's to change, as for rows
+  // (expand_or_collapse()): it would not update its rows. A column outside
+  // any list keeps the state until it is added.
+  if (column == nullptr ||
+      (column->list_ != nullptr && column->list_ != this)) {
     return;
   }
-  if (column->list_ != this) {
+  if (column->list_ == nullptr) {
     column->visible_ = visible;
     return;
   }
@@ -781,7 +783,7 @@ bool ColumnListView::add_row(std::unique_ptr<Row> row, Row* parent) {
 bool ColumnListView::add_row(std::unique_ptr<Row> row, std::int32_t index,
                              Row* parent) {
   // NewGUI: an index out of range is refused, count_rows(parent) appends
-  // (ADR-138, API consistency finding 47; it appended before)
+  // (ADR-138; it appended before)
   if (row == nullptr || row->list_ != nullptr ||
       (parent != nullptr && !owns(parent)) || index < 0 ||
       index > count_rows(parent)) {
@@ -803,9 +805,8 @@ bool ColumnListView::add_row(std::unique_ptr<Row> row, std::int32_t index,
 
 bool ColumnListView::add_rows(std::vector<std::unique_ptr<Row>> rows,
                               std::int32_t index, Row* parent) {
-  // NewGUI: all or nothing, as ListView::add_list() (API consistency
-  // finding 45); it skipped a row it could not add. These are what make
-  // add_row() fail.
+  // NewGUI: all or nothing, as ListView::add_list() (ADR-138); it skipped a row
+  // it could not add. These are what make add_row() fail.
   if ((parent != nullptr && !owns(parent)) || index < 0 ||
       index > count_rows(parent) ||
       std::ranges::any_of(rows, [](const std::unique_ptr<Row>& row) {
@@ -2136,8 +2137,8 @@ bool ColumnListView::select_range(Row* from, Row* to, bool extend) {
 void ColumnListView::notify_selection() {
   row_view_->invalidate();
   // NewGUI: the hook is a hook only and the message is sent after it, as
-  // in ListView (ADR-140, API consistency finding 52); the hook sent it,
-  // so an override that did not call the base dropped it
+  // in ListView (ADR-140); the hook sent it, so an override that did not call
+  // the base dropped it
   selection_changed();
   if (selection_message_ != nullptr) {
     (void)invoke(selection_message_.get());

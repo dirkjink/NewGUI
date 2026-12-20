@@ -161,11 +161,10 @@ TEST(FontLoadTest, FontsThatCannotBeLoadedLeaveTheFont) {
   // that are no font, a face the collection does not have; unload_font() of
   // the plain font; load_font() with a text system that cannot add fonts.
   // Success criteria: already_exists for the existing family and style
-  // and for the second Hebrew load, io_error for the missing file (API
-  // consistency findings 55 and 56), bad_data
-  // for the bytes and the face, not_found for unloading the plain font,
-  // not_supported for the other text system; the font stays the plain font
-  // of size 15 throughout.
+  // and for the second Hebrew load, io_error for the missing file (ADR-138),
+  // bad_data for the bytes and the face, not_found for unloading the plain
+  // font, not_supported for the other text system; the font stays the plain
+  // font of size 15 throughout.
   // Why it matters: A program's fonts come from files that may be missing
   // or broken; a failed load must not change the font.
   //

@@ -8,42 +8,21 @@
  * with textview_support/UndoBuffer.cpp. What an application sees of the
  * differences is in the class documentation of TextView; here what a reader
  * of this file needs beyond it.
- * NewGUI:
+ * NewGUI, across the file:
  * - TextLayout breaks the lines and answers point_at() and offset_at();
  *   refresh() lays out all of the text again.
- * - The caret moves by graphemes in the text's order (Haiku: by code
- *   points). In text with right-to-left runs the left and
- *   right arrows without Command or Option move visually
- *   (TextLayout::caret_left() and caret_right()), a selection
- *   grows from its anchor, and get_text_region() gives the pieces of the
- *   range on the screen (TextLayout::selection_rects()).
- * - highlight(), the caret and the selection invalidate; draw() draws them
- *   while the view is active: the selection on the look's color where the
- *   look has one (ControlLook::text_selection_background()), otherwise
- *   filled with the inverted background and its text drawn inverted
- *   (Haiku: B_OP_INVERT on the screen).
- * - The caret blinks on a MessageRunner (Haiku: pulse() at 500 ms).
- * - Dragging the selection (Haiku's _InitiateDrag()) has no runner of its
- *   own (Haiku's _DISPOSE_DRAG_): the drag reaches the view through
- *   mouse_moved() as any other, and draw() draws the drag caret. The drag
- *   has no "be_actions" (Tracker's trash). A dropped text keeps its runs
- *   only if no character was filtered out.
- * - The context menu's labels are English (the kit has no catalog); its
- *   go() returns at once, the chosen item sends its message to the view.
- * - Auto scrolling runs on a MessageRunner of its own while the mouse is
- *   tracked (Haiku's TextTrackState); the mouse is kept on the screen,
- *   since the view scrolls under it (Haiku: GetMouse()).
- * - scroll_to_offset() does not realign a text that does not wrap.
- * - Sizes are pixel counts; Haiku's inclusive rectangles become
- *   half-open ones with the same edges.
- * - Typing undo erases and restores graphemes (Haiku: code points), as
- *   Backspace and Delete remove them.
- * - Input methods: msg_input_method_event as Haiku's B_INPUT_METHOD_EVENT, but
- *   without an input method messenger (the platform composes; no location
- *   replies, the text input area goes to the platform window instead);
- *   input_method_stopped takes an active composition's text out (its final
- *   text comes as key events), and while composing the view leaves the
- *   input method's control keys (Backspace, arrows, Enter ...) alone.
+ * - Views are redrawn whole: highlight(), the caret and the selection
+ *   invalidate, and draw() draws them while the view is active (Haiku:
+ *   B_OP_INVERT on the screen).
+ * - Sizes are pixel counts; Haiku's inclusive rectangles become half-open
+ *   ones with the same edges.
+ * The other differences are stated where they are made: the caret by
+ * graphemes and the visual arrows (next_grapheme_start(),
+ * handle_arrow_key()), the caret's timer (start_blinking()), the drag
+ * (get_drag_parameters(), initiate_drag(), message_dropped()), the context
+ * menu (show_context_menu()), auto scrolling (perform_auto_scrolling(),
+ * on_track_ping()), typing undo by graphemes (TypingUndoBuffer) and input
+ * methods (key_down(), on_input_method_event(), update_text_input_area()).
  *
  * Authors (Haiku):
  *      Hiroshi Lockheimer (BTextView is based on his STEngine)
@@ -750,7 +729,7 @@ void TextView::draw(look::DrawContext& context) {
     }
 
     // Haiku's Highlight(): B_OP_INVERT over the selection; NewGUI: or
-    // the look's color under the text as it is (18.18)
+    // the look's color under the text as it is (specification 18.18)
     const std::optional<gfx::Color> fill = look().text_selection_background(
         context.palette, look::ControlState::focused);
     gfx::Region region;
@@ -1147,6 +1126,9 @@ void TextView::on_look_changed() {
 
 // message_received() for msg_input_method_event.
 void TextView::on_input_method_event(Message* message) {
+  // NewGUI: Haiku's B_INPUT_METHOD_EVENT without an input method messenger:
+  // the platform composes, and no location request is answered
+  // (update_text_input_area() tells the platform window instead)
   if (!editable_) {
     return;
   }
@@ -1236,8 +1218,8 @@ void TextView::on_caret_blink() {
 
 void TextView::set_text(std::string_view text, const TextRunArray* runs) {
   // NewGUI: a copy of text that lies in the view's own (set_text(text()),
-  // or a part of it): the old text goes before the new one comes (finding
-  // 15 of the defect analysis of 2026-12-19)
+  // or a part of it): the old text goes before the new one comes
+  // (TextViewTest.TheTextMayBeSetFromItself)
   std::string kept;
   if (!text.empty() && std::less_equal<>()(text_.data(), text.data()) &&
       std::less<>()(text.data(), std::to_address(text_.end()))) {
@@ -1461,24 +1443,24 @@ bool TextView::message_dropped(Message* message, gfx::Point where) {
   }
   const std::string_view dropped(
       ngui::details::byte_pointer<char>(data->data()), data->size());
-  const std::string text = filter_disallowed_chars(dropped);
+  // the runs move with the text the filter leaves, as for a paste
+  // (paste_text())
+  std::optional<TextRunArray> run_array;
+  if (stylable_) {
+    if (auto runs = message->find_data(text_run_array_type, TypeCode::mime)) {
+      if (auto unflattened = unflatten_run_array(*runs)) {
+        run_array = std::move(*unflattened);
+      }
+    }
+  }
+  const std::string text = filter_disallowed_chars(
+      dropped, run_array.has_value() ? &*run_array : nullptr);
   // NewGUI: no beep() for nothing left, nor for a text that does not fit
   // (Haiku recorded the drop for undo, then insert() refused it)
   if (text.empty() ||
       exceeds_max_bytes(internal_drop ? sel_end_ - sel_start_ : 0,
                         text.size())) {
     return true;
-  }
-
-  // NewGUI: the runs only while the filter kept the text as it was (Haiku
-  // moved them with the removed characters)
-  std::optional<TextRunArray> run_array;
-  if (stylable_ && text.size() == dropped.size()) {
-    if (auto runs = message->find_data(text_run_array_type, TypeCode::mime)) {
-      if (auto unflattened = unflatten_run_array(*runs)) {
-        run_array = std::move(*unflattened);
-      }
-    }
   }
 
   if (undo_) {
@@ -1509,8 +1491,7 @@ void TextView::get_drag_parameters(Message* drag,
     return;
   }
 
-  // Add originator and action
-  // NewGUI: no "be_actions" (B_TRASH_TARGET is Tracker's)
+  // the originator; NewGUI: no "be_actions" (B_TRASH_TARGET is Tracker's)
   (void)drag->add_pointer("be:originator", this);
 
   // add the text
@@ -1640,7 +1621,15 @@ void TextView::undo(Clipboard* clipboard) {
 }
 
 UndoState TextView::undo_state(bool* is_redo) const {
-  return undo_ == nullptr ? UndoState::unavailable : undo_->state(is_redo);
+  if (undo_ == nullptr) {
+    // NewGUI: the out-parameter is written in every case; Haiku left it
+    // alone while undoing was off.
+    if (is_redo != nullptr) {
+      *is_redo = false;
+    }
+    return UndoState::unavailable;
+  }
+  return undo_->state(is_redo);
 }
 
 void TextView::set_does_undo(bool undo) {
@@ -2001,7 +1990,9 @@ std::expected<TextRunArray, Error> TextView::unflatten_run_array(
 
     const auto face = text::FontFaceFlags::from_raw(get_uint16(data, field));
     if (face != text::FontFaceFlags(text::FontFace::regular)) {
-      // Be's version doesn't seem to set this correctly
+      // Haiku: a face of regular in the data is not applied, the run keeps
+      // the face its family and style gave it ("Be's version doesn't seem
+      // to set this correctly")
       (void)run.font.set_face(face);
     }
     field += 2;
@@ -2185,6 +2176,7 @@ void TextView::get_text_region(std::int32_t start_offset,
 }
 
 void TextView::scroll_to_offset(std::int32_t offset) {
+  // NewGUI: a text that does not wrap is not realigned
   const gfx::Rect bounds = this->bounds();
   const gfx::Point point = point_at(offset);
   const float line_height = caret_height(offset);
@@ -2391,8 +2383,6 @@ void TextView::make_resizable(bool resize, View* resize_view) {
 
     // We need to reset the right inset, as otherwise the auto-resize would
     // get confused about just how wide the textview needs to be.
-    // This seems to be an artifact of how Tracker creates the textview
-    // during a rename action.
     layout_data_.right_inset = layout_data_.left_inset;
   } else {
     resizable_ = false;
@@ -2863,8 +2853,8 @@ void TextView::refresh_layout() {
 }
 
 void TextView::refresh(std::optional<std::int32_t> scroll_to) {
-  // recalculate line breaks and redraw everything (NewGUI: Haiku
-  // recalculated and drew only the lines from from_offset to to_offset)
+  // recalculate line breaks and redraw everything (NewGUI: Haiku's
+  // _Refresh() recalculated and drew only the lines of the changed range)
   refresh_layout();
 
   if (window() == nullptr) {
@@ -3386,13 +3376,12 @@ void TextView::handle_alpha_key(std::string_view bytes) {
   }
 
   // NewGUI: a character that does not fit changes nothing (Haiku recorded
-  // it for undo and deleted the selection, then do_insert_text() refused
+  // it for undo and deleted the selection, then its _DoInsertText() refused
   // it)
   if (exceeds_max_bytes(sel_end_ - sel_start_, bytes.size())) {
     return;
   }
 
-  // we're only going to handle the first character
   // NewGUI: not in hidden text, which is one line. The indent is read
   // before anything changes, so that the undo step records all that goes
   // in (Haiku: the typed line break only, and undo left the indent); an
@@ -3598,6 +3587,11 @@ void TextView::insert_styled(
   // NewGUI: laid out once, with the styles (insert() laid the text out
   // before they were set)
   do_insert_text(text, at, nullptr, false);
+  // insert_text() is a hook: after an override that put in another text the
+  // runs would style the wrong bytes (do_insert_text() itself takes all of
+  // the text, max_bytes() does not limit it). The return skips refresh():
+  // the text is laid out again only if the override's change did it, as
+  // set_text() does.
   if (text_length() - before != length) {
     return;
   }
@@ -3779,7 +3773,7 @@ void TextView::handle_input_method_changed(Message* message) {
 
     // now we need to feed ourselves the individual characters as if the
     // user would have pressed them now - this lets key_down() pick out all
-    // the special characters like B_BACKSPACE, cursor keys and the like:
+    // the special characters like keys::backspace, cursor keys and the like:
     std::size_t i = 0;
     while (i < string.size()) {
       std::size_t next = i + 1;
@@ -4117,8 +4111,7 @@ void TextView::perform_auto_scrolling() {
   const gfx::Point where = convert_from_screen(tracking_mouse_->where);
   gfx::Point scroll_by{0, 0};
 
-  // R5 does a pretty soft auto-scroll, we try to do the same by
-  // simply scrolling the distance between cursor and border
+  // scroll by the distance between the mouse and the border
   // NewGUI: half-open bounds, so the last pixel inside is x1 - 1
   if (where.x >= bounds.x1) {
     scroll_by.x = where.x - (bounds.x1 - 1);
@@ -4174,7 +4167,8 @@ void TextView::show_context_menu(gfx::Point where) {
   const bool can_edit = is_editable();
   const std::int32_t length = text_length();
 
-  // NewGUI: the labels in English (the kit has no catalog of its own)
+  // NewGUI: the labels in English (the kit ships no catalog of its own
+  // texts)
   auto menu = std::make_unique<PopUpMenu>("", false, false);
 
   const auto add_item = [&menu](std::string_view label, std::uint32_t what,

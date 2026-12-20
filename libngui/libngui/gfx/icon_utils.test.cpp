@@ -311,9 +311,9 @@ TEST(IconUtilsTest, SystemIconsAndErrors) {
   // What is tested: The four built-in system icons, Haiku's alert icons,
   // drawn into 32 × 32 bitmaps, without an icon directory; an unknown
   // name; then the errors: no renderer installed, an invalid bitmap
-  // (a missing one cannot be passed: a reference, API consistency finding
-  // 63), data that is no SVG, an empty one, an SVG of width 0,
-  // and the renderer given a bitmap other than B_RGBA32.
+  // (a missing one cannot be passed: a reference, API consistency analysis
+  // 2026-12-16T15-02-14, finding 63), data that is no SVG, an empty one, an SVG
+  // of width 0, and the renderer given a bitmap other than B_RGBA32.
   // Success criteria: Each system icon draws something opaque and leaves
   // a corner transparent. An unknown name is not_found and has no data.
   // Without a renderer get_vector_icon() is not_supported; a
@@ -630,8 +630,8 @@ TEST(IconUtilsTest, TypesFallBackToTheirSupertype) {
   // supertype application); text/x-unknown text's File_Text; the unknown
   // supertype and its type have none (not_found). The icons that are there
   // but cannot be drawn into the invalid bitmap give invalid_argument, the
-  // error of get_vector_icon() (it was not_found; API consistency finding
-  // 63).
+  // error of get_vector_icon() (it was not_found; API consistency analysis
+  // 2026-12-16T15-02-14, finding 63).
   // Why it matters: This is how Haiku's Tracker finds a type's icon
   // (BNodeInfo::GetTrackerIcon()); most types have none of their own.
   //
@@ -751,7 +751,7 @@ TEST(IconUtilsTest, NamesThatAreNoUtf8FindNoIcon) {
   // names reached std::filesystem::path, which MSVC lets throw for text that is
   // no UTF-8; an exception escaped the icon functions under Windows.
   // get_file_icon() takes a std::filesystem::path now (API consistency
-  // finding 69): the caller makes it.
+  // analysis 2026-12-16T15-02-14, finding 69): the caller makes it.
   //
   // Given
   const InstalledRenderer renderer;
@@ -795,8 +795,9 @@ TEST(IconUtilsTest, ARendererNeedsOnlyToDraw) {
   // not_supported; the gray bitmap gets the brightness of green (149) in
   // every pixel; the refused icon's error (bad_data) reaches the caller.
   // Why it matters: Applications may install their own renderer
-  // (specification 12.3); the other two methods have defaults, and bitmaps
-  // in other color spaces are drawn through a B_RGBA32 one.
+  // (VectorIconRenderer::set_default()); the other two methods have
+  // defaults, and bitmaps in other color spaces are drawn through a
+  // B_RGBA32 one.
   //
   // Given
   const GreenRenderer green;

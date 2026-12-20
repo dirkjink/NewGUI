@@ -1447,7 +1447,7 @@ class LIBNGUI_EXPORT Message {
   [[nodiscard]] bool has_messenger(std::string_view name,
                                    std::int32_t index = 0) const;
   /// Replaces item 0 of field \a name, or adds it if there is no such field
-  /// (NewGUI: as the other types have it; API consistency finding 81).
+  /// (NewGUI: as the other types have it).
   /// \param name The field's name; not empty if the field is added.
   /// \param value The new messenger.
   /// \return Nothing on success; ErrorCode::invalid_argument if the field is
@@ -1473,7 +1473,7 @@ class LIBNGUI_EXPORT Message {
   [[nodiscard]] std::expected<std::vector<std::string>, Error> find_strings(
       std::string_view name) const;
   /// All strings of field \a name, or \a default_value (NewGUI: as the other
-  /// types have get_; API consistency finding 81).
+  /// types have get_).
   /// \param name The field's name.
   /// \param default_value Returned if there is no field \a name or it holds
   /// another type.
@@ -1483,7 +1483,7 @@ class LIBNGUI_EXPORT Message {
       std::span<const std::string> default_value = {}) const;
   /// Field \a name holds \a strings and nothing else; added if there is no
   /// such field, removed for no strings (NewGUI: as the other types have
-  /// set_; API consistency finding 81).
+  /// set_).
   /// \param name The field's name; not empty if the field is added.
   /// \param strings The strings, UTF-8; the message keeps copies.
   /// \return Nothing on success; ErrorCode::invalid_argument if the field is
@@ -1510,7 +1510,7 @@ class LIBNGUI_EXPORT Message {
   [[nodiscard]] std::expected<Message, Error> find_message(
       std::string_view name, std::int32_t index = 0) const;
   /// Item 0 of field \a name, or \a default_value (NewGUI: as the other
-  /// types have it; API consistency finding 81).
+  /// types have it).
   /// \param name The field's name.
   /// \param default_value Returned if field \a name has no message item 0.
   /// \return A copy of item 0 of field \a name, or of \a default_value.
@@ -1540,7 +1540,7 @@ class LIBNGUI_EXPORT Message {
   [[nodiscard]] bool has_message(std::string_view name,
                                  std::int32_t index = 0) const;
   /// Replaces item 0 of field \a name, or adds it if there is no such field
-  /// (NewGUI: as the other types have it; API consistency finding 81).
+  /// (NewGUI: as the other types have it).
   /// \param name The field's name; not empty if the field is added.
   /// \param value The new message; the message keeps a copy.
   /// \return Nothing on success; ErrorCode::invalid_argument if the field is
@@ -1551,8 +1551,8 @@ class LIBNGUI_EXPORT Message {
 
   // Raw data of an application's own type
 
-  /// Appends bytes of \a type; bad_type for Any and the types with typed
-  /// methods.
+  /// Appends bytes of \a type; bad_type for TypeCode::any and the types with
+  /// typed methods.
   /// \param name The field's name; not empty.
   /// \param type The type of the bytes: an application's own, not TypeCode::any
   /// and none with typed methods.
@@ -1562,7 +1562,7 @@ class LIBNGUI_EXPORT Message {
   /// if \a name is empty.
   [[nodiscard]] std::expected<void, Error> add_data(
       std::string_view name, TypeCode type, std::span<const std::byte> data);
-  /// The bytes of item \a index; \a type may be Any.
+  /// The bytes of item \a index; \a type may be TypeCode::any.
   /// \param name The field's name.
   /// \param type The type the field must hold; TypeCode::any for every type.
   /// \param index The item's index, from 0.
@@ -1665,12 +1665,12 @@ class LIBNGUI_EXPORT Message {
   struct Field {
     std::string name;
     TypeCode type{};
-    // Never empty: a field exists only while it has an item. FieldInfo::count
-    // ("at least 1") and the item-0 forms of replace_*() and set_*(), which
-    // report no out_of_range, rely on it. Four places keep it: add() makes a
-    // field only together with its first item, remove_data() erases the
-    // field with its last item, set_strings() erases it for an empty list,
-    // and unflatten() refuses a field with a count of 0. A new mutator or
+    // Invariant: never empty, a field exists only while it has an item.
+    // FieldInfo::count ("at least 1") and the item-0 forms of replace_*() and
+    // set_*(), which report no out_of_range, rely on it. Four places keep it:
+    // add() makes a field only together with its first item, remove_data()
+    // erases the field with its last item, set_strings() erases it for an empty
+    // list, and unflatten() refuses a field with a count of 0. A new mutator or
     // reader has to keep it as well.
     std::vector<Item> items;
   };

@@ -531,13 +531,13 @@ void ListView::get_preferred_size(float* width, float* height) {
 }
 
 gfx::Size ListView::min_size() {
-  // We need a stable min size: the BView implementation uses
+  // We need a stable min size: View's implementation uses
   // get_preferred_size(), which by default just returns the current size.
   return layout::LayoutUtils::compose_size(explicit_min_size(), {10, 10});
 }
 
 gfx::Size ListView::preferred_size() {
-  // We need a stable preferred size: the BView implementation uses
+  // We need a stable preferred size: View's implementation uses
   // get_preferred_size(), which by default just returns the current size.
   return layout::LayoutUtils::compose_size(explicit_preferred_size(),
                                            {100, 50});
@@ -1166,8 +1166,8 @@ look::ListKind ListView::look_kind() const {
   return outline ? look::ListKind::outline : look::ListKind::list;
 }
 
-// NewGUI (18.17): \a item's state for the look: Activated when it is
-// selected, focused while the list has the focus in the active window.
+// NewGUI (18.17): \a item's state for the look: ControlState::activated when it
+// is selected, focused while the list has the focus in the active window.
 look::ControlStateFlags ListView::row_flags(const ListItem* item) const {
   look::ControlStateFlags flags;
   if (item->is_selected()) {
@@ -1262,7 +1262,8 @@ bool ListView::do_select(std::int32_t index, bool extend) {
   }
 
   // NewGUI: a single selection list keeps one item selected; Haiku's
-  // _Select() did not look at the list type (API consistency finding 30)
+  // _Select() did not look at the list type (API consistency analysis
+  // 2026-12-16T15-02-14, finding 30)
   if (selection_mode_ == ListViewType::single_selection) {
     extend = false;
   }
@@ -1582,7 +1583,7 @@ std::unique_ptr<ListItem> ListView::do_replace_item(
   }
 
   // track selection; NewGUI: the old item comes back deselected, as from
-  // remove_item() (API consistency finding 35)
+  // remove_item() (API consistency analysis 2026-12-16T15-02-14, finding 35)
   if (replaced->is_selected()) {
     replaced->deselect();
   }
@@ -1696,8 +1697,18 @@ ModifierFlags ListView::modifiers() const {
 
 namespace {
 
+// The indices of the entries of list_view_properties that
+// message_received() answers: they have to follow the order of the table.
+constexpr std::int32_t count_items_entry = 0;
+constexpr std::int32_t execute_items_entry = 1;
+constexpr std::int32_t count_selection_entry = 2;
+constexpr std::int32_t execute_selection_entry = 3;
+constexpr std::int32_t get_selection_entry = 4;
+constexpr std::int32_t set_selection_entry = 5;
+constexpr std::int32_t set_whole_selection_entry = 6;
+
 // Ported from Haiku: src/kits/interface/ListView.cpp (commit b1d497bb69),
-// sProperties; the indices are those of ListView::message_received().
+// sProperties.
 const std::vector<PropertyInfoEntry> list_view_properties = {
     {.name = "Item",
      .commands = {msg_count_properties},
@@ -1855,13 +1866,13 @@ void ListView::message_received(Message* message) {
   Message reply(msg_reply);
   std::expected<void, Error> result;
   switch (match) {
-    case 0:
+    case count_items_entry:
       result = reply.add_int32("result", count_items());
       break;
-    case 1:
+    case execute_items_entry:
       result = execute_specified_items(specifier->specifier, specifier->form);
       break;
-    case 2: {
+    case count_selection_entry: {
       std::int32_t count = 0;
       for (std::int32_t i = 0; i < count_items(); i++) {
         count += item_at(i)->is_selected() ? 1 : 0;
@@ -1869,21 +1880,21 @@ void ListView::message_received(Message* message) {
       result = reply.add_int32("result", count);
       break;
     }
-    case 3:
+    case execute_selection_entry:
       result = invoke();
       break;
-    case 4:
+    case get_selection_entry:
       for (std::int32_t i = 0; result.has_value() && i < count_items(); i++) {
         if (item_at(i)->is_selected()) {
           result = reply.add_int32("result", i);
         }
       }
       break;
-    case 5:
+    case set_selection_entry:
       result = set_specified_selection(*message, specifier->specifier,
                                        specifier->form);
       break;
-    case 6:
+    case set_whole_selection_entry:
       result = set_whole_selection(*message);
       break;
     default:

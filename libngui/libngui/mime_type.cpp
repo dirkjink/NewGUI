@@ -7,8 +7,8 @@
 
 // Haiku's BMimeType (src/kits/storage/MimeType.cpp, commit b1d497bb69): the
 // validity of a type, its supertype and equality as there; the database is
-// Haiku's src/data/mime_db as a table (MimeTable.cpp). See MimeType.h for
-// the differences.
+// Haiku's src/data/mime_db as a table (details::mime_table). The class block
+// of MimeType says the differences.
 
 #include <libngui/mime_type.hpp>
 

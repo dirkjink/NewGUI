@@ -55,8 +55,7 @@ class LIBNGUI_EXPORT PlatformRegistry {
   /// to create it only by its name.
   /// \param factory Creates the platform; not empty.
   /// \return Nothing if it was added; ErrorCode::invalid_argument if \a name
-  /// or \a factory is empty, ErrorCode::already_exists if \a name is taken
-  /// (NewGUI: false before, API consistency finding 56).
+  /// or \a factory is empty, ErrorCode::already_exists if \a name is taken.
   [[nodiscard]] std::expected<void, Error> add(std::string name, int priority,
                                                Factory factory);
   /// The registered names, highest priority first.

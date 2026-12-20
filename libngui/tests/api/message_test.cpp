@@ -871,7 +871,7 @@ TEST(MessageTest, MessengersMessagesAndStringsCanBeSet) {
   // none and refuses another type with bad_type.
   // Why it matters: these types lacked set_ (messenger, message), get_
   // (message) or both (strings), which all other types have (API
-  // consistency finding 81).
+  // consistency analysis 2026-12-16T15-02-14, finding 81).
   //
   // Given
   Looper first_looper("first");
@@ -940,10 +940,10 @@ TEST(MessageTest, ANameMayBeAViewIntoTheMessage) {
   // the name.
   // Success criteria: The field keeps its name and holds the two new
   // strings; after remove_data() the message is empty.
-  // Why it matters: Finding 4 of the defect analysis of 2026-12-19: both
-  // destroyed the field's value and then read the name from it (a heap
-  // use after free); a view found in a message is valid until the message
-  // changes, so it is a valid argument of the call that changes it.
+  // Why it matters: Finding 4 of the defect analysis 2026-12-19T12-40-14: both
+  // destroyed the field's value and then read the name from it (a heap use
+  // after free); a view found in a message is valid until the message changes,
+  // so it is a valid argument of the call that changes it.
   //
   // Given
   const std::string text(64, 'n');

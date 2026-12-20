@@ -46,8 +46,7 @@ class LIBNGUI_EXPORT ShapeIterator {
   /// the end of the previous step.
   virtual void iterate_line_to(std::span<const gfx::Point> points);
   /// Cubic Bézier curves, three points each: two control points, then the end
-  /// (NewGUI: iterate_bezier_to() before, named as Path::cubic_to(); API
-  /// consistency finding 80).
+  /// (NewGUI: Haiku's IterateBezierTo(), named as Path::cubic_to()).
   /// \param points The curves' points, a multiple of three: control point 1,
   /// control point 2, end point for each curve.
   virtual void iterate_cubic_to(std::span<const gfx::Point> points);
@@ -138,7 +137,7 @@ class LIBNGUI_EXPORT Shape {
   /// \param point The end point of the line; it starts at the current position.
   void line_to(gfx::Point point);
   /// A cubic Bézier curve: two control points, then the end (NewGUI:
-  /// bezier_to() before, named as Path's; API consistency finding 80).
+  /// Haiku's BezierTo(), named as Path's).
   /// \param control_points The first control point, the second control point
   /// and the end point, in this order.
   void cubic_to(std::span<const gfx::Point, 3> control_points);

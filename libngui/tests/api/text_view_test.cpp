@@ -1508,11 +1508,10 @@ TEST(TextViewTest, TheTextMayBeSetFromItself) {
   // set_text() with the view text() gave, and with the last five bytes of
   // it.
   // Success criteria: The first still holds "A", the second "world".
-  // Why it matters: Finding 15 of the defect analysis of 2026-12-19:
-  // set_text() deleted the old text and then inserted the caller's view,
-  // which pointed into it (a zero byte instead of "A"); text() is valid
-  // until the text changes, so it is a valid argument of the call that
-  // changes it.
+  // Why it matters: Finding 15 of the defect analysis 2026-12-19T12-40-14:
+  // set_text() deleted the old text and then inserted the caller's view, which
+  // pointed into it (a zero byte instead of "A"); text() is valid until the
+  // text changes, so it is a valid argument of the call that changes it.
   //
   // Given
   test::FixedTextSystem fixed;

@@ -73,8 +73,9 @@ enum class ViewFlag : std::uint32_t {
   /// whole (11.4).
   full_update_on_resize = 1U << 6,
   input_method_aware = 1U << 7,  ///< B_INPUT_METHOD_AWARE
-  /// B_SUPPORTS_LAYOUT: a new size lays out its children instead of moving them
-  /// by their resizing modes.
+  /// B_SUPPORTS_LAYOUT: its children do not follow their resizing modes; in a
+  /// window a new size lays them out instead, outside a window they stay where
+  /// they are until layout() is called.
   supports_layout = 1U << 8,
   /// B_INVALIDATE_AFTER_LAYOUT: invalidated after each layout.
   invalidate_after_layout = 1U << 9,
@@ -142,7 +143,10 @@ enum class MouseTransit : std::uint8_t {
 /// Events a view asks for beyond those over it (Haiku's B_POINTER_EVENTS,
 /// B_KEYBOARD_EVENTS).
 enum class EventMask : std::uint32_t {
-  pointer = 1U << 0,  ///< All mouse events until the buttons are up.
+  /// All mouse events: until the buttons are up when asked for with
+  /// View::set_mouse_event_mask(), while the view is in its window when asked
+  /// for with View::set_event_mask().
+  pointer = 1U << 0,
   keyboard = 1U << 1  ///< All key events, also without the focus.
 };
 LIBNGUI_FLAG_ENUM(EventMask)
@@ -168,8 +172,10 @@ struct SnapshotOptions {
   float scale = 0;
   /// The backend that renders, by name; empty for the window's (CPU raster).
   std::string backend;
-  /// Window::snapshot(): with the window's open menus and tooltips over it (the
-  /// cursor never).
+  /// A snapshot or recording of the whole window (Window::snapshot(),
+  /// Window::record()): with every popup that is open over it, its menus,
+  /// tooltips, drag image and the views of Window::open_popup() (the cursor
+  /// never). Without effect for a view's snapshot or recording.
   bool include_popups = false;
 };
 
@@ -236,8 +242,10 @@ struct MouseState {
 /// Hooks and the tree: a hook that the tree is walked with
 /// (attached_to_window(), all_attached(), detached_from_window(),
 /// all_detached(), draw(), draw_after_children(), frame_moved(),
-/// frame_resized(), layout_invalidated(), do_layout(), layout_changed()) may
-/// add, remove and destroy views, its own view included. The walk goes on with
+/// frame_resized(), layout_invalidated(), do_layout(), layout_changed(), and
+/// in a window pulse(), window_activated() and message_received() for the
+/// messages every view of the window hears) may add, remove and destroy
+/// views, its own view included. The walk goes on with
 /// the views that are still there: a view that such a hook destroyed is not
 /// touched again, one that it took out gets no further hook of that walk
 /// (but all_detached(), if it was leaving its window), and a child added to
@@ -265,15 +273,15 @@ struct MouseState {
 /// - Layout as in Haiku: set_layout() gives the view a layout
 ///   that places its children; min_size(), max_size(), preferred_size() and
 ///   layout_alignment() tell layouts how large it may be. Sizes are pixel
-///   counts (layout::LayoutUtils). A view that has a layout lays it out when
-///   its size changes and, in a window, before each frame in which a layout
-///   was invalidated.
-/// - Without a window, one rule per kind of call (API consistency finding
-///   60): a question answers as for a view that is not shown (is_focus(),
-///   is_printing() false); an action without a result does nothing
-///   (make_focus(), drag_message(), set_mouse_event_mask(),
-///   delayed_invalidate()); an action with a result fails with
-///   ErrorCode::invalid_argument (snapshot(), record()).
+///   counts (layout::LayoutUtils). In a window, a view that has a layout lays
+///   it out when its size changes and before each frame in which a layout
+///   was invalidated; outside a window it is laid out only when layout() is
+///   called.
+/// - Without a window, one rule per kind of call (ADR-138): a question answers
+///   as for a view that is not shown (is_focus(), is_printing() false); an
+///   action without a result does nothing (make_focus(), drag_message(),
+///   set_mouse_event_mask(), delayed_invalidate()); an action with a result
+///   fails with ErrorCode::invalid_argument (snapshot(), record()).
 class LIBNGUI_EXPORT View : public Handler {
  public:
   /// A view at \a frame in its future parent.
@@ -304,13 +312,15 @@ class LIBNGUI_EXPORT View : public Handler {
   /// a pointer the caller kept to it is dangling then, so test the result
   /// before using such a pointer. In a window the attach hooks of \a child
   /// run before this returns; nullptr also if one of them took the child out
-  /// again, which then belongs to whoever took it.
+  /// again, which then belongs to whoever took it. The call ends with
+  /// layout_invalidated(): nullptr as well if that hook destroyed this view or
+  /// took the child out.
   /// \param child The view to add, taken over; destroyed when \a before is
   /// not a child.
   /// \param before The child to insert it before; nullptr appends it.
   /// \return The added view, owned by this view until remove_child() gives it
-  /// back or this view is destroyed; nullptr when the call was refused or an
-  /// attach hook took the child out again.
+  /// back or this view is destroyed; nullptr when the call was refused or a
+  /// hook took the child out again or destroyed this view.
   View* add_child(std::unique_ptr<View> child, View* before = nullptr);
   /// Adds \a child to its layout (Layout::add_item()); nullptr if it has none
   /// or the layout refuses the item. An item that is refused is destroyed, not
@@ -381,29 +391,37 @@ class LIBNGUI_EXPORT View : public Handler {
   /// The left top corner of bounds(): the scroll position.
   /// \return The scroll position, in its own coordinates.
   [[nodiscard]] gfx::Point left_top() const;
-  /// Moves the frame.
+  /// Moves the frame. A coordinate of the frame that would be no finite number
+  /// (NaN or infinite) keeps its value, the other one moves (ADR-138).
   /// \param dx Horizontal distance, in the parent's coordinates.
   /// \param dy Vertical distance, in the parent's coordinates.
   void move_by(float dx, float dy);
-  /// Moves the frame's left top corner to \a where.
+  /// Moves the frame's left top corner to \a where; a coordinate that is no
+  /// finite number keeps its value, as with move_by().
   /// \param where The new left top corner, in the parent's coordinates.
   void move_to(gfx::Point where);
-  /// Changes the size; children follow their resizing modes. The size stops at
-  /// 0: a view never has a negative width or height.
+  /// Changes the size. Children follow their resizing modes; with
+  /// ViewFlag::supports_layout they do not, and in a window the view is laid
+  /// out instead. The size stops at 0: a view never has a negative width or
+  /// height. A width or height that would be no finite number (NaN or
+  /// infinite) keeps its value (ADR-138).
   /// \param dw Change of the width, in logical pixels; negative shrinks.
   /// \param dh Change of the height, in logical pixels; negative shrinks.
   void resize_by(float dw, float dh);
-  /// Sets the size; a negative width or height is 0.
+  /// Sets the size as resize_by() does: a negative width or height is 0, one
+  /// that is no finite number keeps its value.
   /// \param width The new width of the frame, in logical pixels.
   /// \param height The new height of the frame, in logical pixels.
   void resize_to(float width, float height);
-  /// Moves the content: bounds() moves, frame() stays.
+  /// Moves the content: bounds() moves, frame() stays. A coordinate that would
+  /// be no finite number keeps its value, as with scroll_to().
   /// \param dx Horizontal distance the scroll position moves, in logical
   /// pixels.
   /// \param dy Vertical distance the scroll position moves, in logical pixels.
   void scroll_by(float dx, float dy);
   /// Sets the left top corner of bounds(), rounded to whole pixels and kept
-  /// within the ranges of its scroll bars; they follow.
+  /// within the ranges of its scroll bars; they follow. A coordinate that is no
+  /// finite number (NaN or infinite) keeps its value (ADR-138).
   /// \param where The new scroll position, in its own coordinates.
   void scroll_to(gfx::Point where);
   /// The scroll bar that scrolls it in \a direction, or nullptr.
@@ -450,7 +468,7 @@ class LIBNGUI_EXPORT View : public Handler {
   /// the popup's).
   [[nodiscard]] gfx::Rect convert_to_window(const gfx::Rect& rect) const;
   /// From the window's content area to its coordinates (NewGUI: as Window has
-  /// it; API consistency finding 70).
+  /// it).
   /// \param rect A rectangle in the coordinates of the window's content area
   /// (or the popup's); without a window, in those of its root view.
   /// \return The rectangle in its own coordinates.
@@ -465,8 +483,7 @@ class LIBNGUI_EXPORT View : public Handler {
   /// coordinates of its root view.
   /// \return The point in its own coordinates.
   [[nodiscard]] gfx::Point convert_from_screen(gfx::Point point) const;
-  /// From its coordinates to the desktop's (NewGUI: as Window has it; API
-  /// consistency finding 70).
+  /// From its coordinates to the desktop's (NewGUI: as Window has it).
   /// \param rect A rectangle in its own coordinates.
   /// \return The rectangle in screen coordinates; without a window, in the
   /// coordinates of its root view.
@@ -547,9 +564,8 @@ class LIBNGUI_EXPORT View : public Handler {
   virtual void set_font(const text::Font& font,
                         text::FontModeFlags mode = text::font_all);
   /// Its font: as set_font() set it, else the font of its role (font_role():
-  /// the plain one; the bold one for a box and a separator). NewGUI: returned,
-  /// get_font() wrote it into an out-parameter before (API consistency finding
-  /// 71).
+  /// the plain one; the bold one for a box and a separator). NewGUI: returned;
+  /// Haiku's GetFont() writes it into an out-parameter.
   /// \return The font, a copy.
   [[nodiscard]] text::Font font() const;
   /// set_font() of only the size.
@@ -649,8 +665,12 @@ class LIBNGUI_EXPORT View : public Handler {
   /// the window's thread; invalid_argument without a window.
   /// \param options The area (in its coordinates), scale and backend; by
   /// default its bounds at the window's scale and backend.
-  /// \return The rendered bitmap, or ErrorCode::invalid_argument without a
-  /// window.
+  /// \return The rendered bitmap, or the error of rendering it:
+  /// ErrorCode::invalid_argument without a window, for an area that is empty
+  /// or not finite, and for a view that left its window during the pending
+  /// layout and drawing; the error of gfx::BackendRegistry for a backend it
+  /// cannot make; ErrorCode::not_supported for a backend without offscreen
+  /// surfaces or CPU pixels; ErrorCode::out_of_range for a bitmap too large.
   [[nodiscard]] std::expected<gfx::Bitmap, Error> snapshot(
       const SnapshotOptions& options = {});
   /// The view and its children recorded anew as a DisplayList, for an export
@@ -660,8 +680,9 @@ class LIBNGUI_EXPORT View : public Handler {
   /// the window's thread; invalid_argument without a window.
   /// \param options The area to record, in its coordinates; by default its
   /// bounds.
-  /// \return The recorded DisplayList, or ErrorCode::invalid_argument without
-  /// a window.
+  /// \return The recorded DisplayList, or the error of recording it:
+  /// ErrorCode::invalid_argument in the cases of snapshot(); the error of
+  /// gfx::BackendRegistry for a backend it cannot make.
   [[nodiscard]] std::expected<gfx::DisplayListRef, Error> record(
       const SnapshotOptions& options = {});
 
@@ -725,8 +746,7 @@ class LIBNGUI_EXPORT View : public Handler {
   /// Where the mouse is, in its coordinates, and its buttons, as the window's
   /// events last told; (0, 0) and none outside a window. Haiku could also look
   /// into the message queue; here it is the state of the events handled so far
-  /// (NewGUI: returned, get_mouse() wrote it into two out-parameters before,
-  /// API consistency finding 71).
+  /// (NewGUI: returned; Haiku's GetMouse() writes it into two out-parameters).
   /// \return The mouse position, in its coordinates, and the buttons held
   /// down.
   [[nodiscard]] MouseState mouse() const;
@@ -873,10 +893,13 @@ class LIBNGUI_EXPORT View : public Handler {
   /// of an owned object (\ref ownership), it does not hand the old layout
   /// back. The old layout is destroyed with its items; the views stay
   /// children. A pointer to the old layout (get_layout()) or to one of its
-  /// items is dangling afterwards.
+  /// items is dangling afterwards. The view's flags get
+  /// ViewFlag::supports_layout, for nullptr too, and keep it, as in Haiku: its
+  /// children no longer follow their resizing modes.
   /// \param layout The new layout, taken over; nullptr removes the layout.
   /// \return The new layout, owned by the view until the next set_layout()
-  /// or until the view is destroyed; nullptr if \a layout was nullptr.
+  /// or until the view is destroyed; nullptr if \a layout was nullptr or if
+  /// layout_invalidated(), which the call ends with, destroyed the view.
   virtual layout::Layout* set_layout(std::unique_ptr<layout::Layout> layout);
   /// Its layout, or nullptr.
   /// \return The layout, owned by the view and valid until the next

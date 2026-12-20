@@ -91,8 +91,7 @@ class LIBNGUI_EXPORT ScrollBar : public View {
   /// \param direction Whether it scrolls horizontally or vertically.
   /// \param resizing_mode How it follows its parent's size; std::nullopt for
   /// the right side (vertical) or the bottom (horizontal), along the whole
-  /// length (NewGUI: as the other views take one; API consistency finding
-  /// 82).
+  /// length (NewGUI: as the other views take one).
   /// \param flags What it asks of its window besides what it needs
   /// (ViewFlag::will_draw, full_update_on_resize and frame_events).
   ScrollBar(gfx::Rect frame, std::string_view name, View* target, float min,
@@ -176,8 +175,7 @@ class LIBNGUI_EXPORT ScrollBar : public View {
   /// \param min The smallest value.
   /// \param max The largest value.
   void set_range(float min, float max);
-  /// The range (NewGUI, ADR-141: get_range() with two out-parameters
-  /// before, API consistency finding 78).
+  /// The range (NewGUI, ADR-141: Haiku's GetRange() writes two out-parameters).
   /// \return The smallest and the largest value.
   [[nodiscard]] Range<float> range() const;
 

@@ -520,14 +520,18 @@ checked in.
   - A reference whose target matters is a `\ref`, which the documentation
     build checks; other names are written qualified
     (`ControlState::disabled`). A comment names a symbol, not a file, and
-    cites an ADR or a rule ID; an analysis of `docs/assessment/` only with
-    its date. Public documentation describes the API as it is, differences
-    from Haiku as such (N2.8), not its own history.
+    cites an ADR or a rule ID. Where none records the decision, it names the
+    test that pins the case, and only failing that an analysis of
+    `docs/assessment/`, by the full stamp of its file ("defect analysis
+    2026-12-19T12-40-14, finding 3"): a date alone no longer names one.
+    Public documentation describes the API as it is, differences from Haiku
+    as such (N2.8), not its own history.
   - `Workaround (<tool or library, version>):` marks code that exists for a
     defect or gap elsewhere and says when it can go; `Invariant:` marks a
     rule across functions that no type states (a lock order, what a lock
     guards). `NewGUI:` and `Haiku:` mark a difference from Haiku and what
     the original does.
-  - A member comment stands above its member. No section banners, no
-    commented-out code. A `TODO` names an issue: `TODO(#123): next action`.
+  - A member comment stands above its member. No section banners (a
+    `#pragma mark` or a rule line; a one-line label of a group of members is
+    none), no commented-out code. A `TODO` names an issue: `TODO(#123): next action`.
 

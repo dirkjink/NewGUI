@@ -211,7 +211,8 @@ TEST(LookSwitchTest, SwitchingWhileWindowsDrawIsSafe) {
   // "haiku" from the test thread while three windows lay out and draw for
   // each change, then "be" once more.
   // Success criteria: Nothing crashes or hangs; afterwards every window
-  // draws with "be". Under ThreadSanitizer, no data race.
+  // draws with "be". A data race would show only under a race detector
+  // such as ThreadSanitizer, which no preset runs.
   // Why it matters: Specification 18.7 asks for this stress test: each
   // window takes its look at the start of a cycle (L10) while another
   // thread replaces it; the old look lives on while a cycle holds it.

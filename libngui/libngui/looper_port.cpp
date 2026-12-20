@@ -37,8 +37,8 @@ const std::function<void()>*& t_waiting_work() {
   return value;
 }
 
-// The ports of the process, for states(); expired ones are dropped as
-// they are found.
+// The ports of the process, for states(); expired ones are skipped there and
+// dropped when the next port is made.
 std::mutex& ports_lock() {
   static std::mutex value;
   return value;
@@ -188,7 +188,11 @@ bool run_requested_work(Looper& looper, Message& message) {
       work = &found->second.work;
     }
   }
-  // the entry stays while it runs: its sender waits for that
+  // the entry stays while it runs: its sender waits for that. Other threads
+  // add and erase entries of their own meanwhile; this pointer stays valid
+  // only because std::unordered_map keeps an element in place while others
+  // are added (across a rehash too) or erased. A flat container would break
+  // it.
   if (work != nullptr && *work) {
     (*work)(looper);
   }

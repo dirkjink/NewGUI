@@ -119,6 +119,11 @@ struct AppInfo {
 ///   \ref ngui::Application::run "run()" says what holds when it returns.
 /// - The cursor functions are static (there is no be_app to call them on):
 ///   any thread may call them, and they act on the process's cursor.
+///
+/// Threads (\ref threads): every static member is from any thread: the
+/// windows (windows(), count_windows(), window_at()), the process-wide
+/// settings and what reads them, and the cursor functions. The other members
+/// follow Looper; the application's thread is the main thread.
 class LIBNGUI_EXPORT Application : public Looper {
  public:
   /// The default pulse rate of Haiku: 0.5 s.
@@ -156,7 +161,9 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// for the platform's events and the messages together, and
   /// platform::extension::current() gives it to other threads. invalid_argument
   /// for nullptr or once run() was called, also after it returned.
-  /// \param platform The window system; the application takes ownership.
+  /// A second call before run() replaces the platform and destroys the one
+  /// given before: a pointer kept from platform() is dangling then.
+  /// \param platform The window system, taken over by the application.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a platform is
   /// nullptr or run() was called already.
   [[nodiscard]] std::expected<void, Error> use_platform(
@@ -170,8 +177,8 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// be made, or ErrorCode::invalid_argument if run() was called already.
   [[nodiscard]] std::expected<void, Error> use_platform(std::string_view name);
   /// The platform, nullptr without one.
-  /// \return The platform, owned by the application; nullptr if use_platform()
-  /// was not called.
+  /// \return The platform, owned by the application until use_platform()
+  /// replaces it; nullptr if use_platform() was not called.
   [[nodiscard]] platform::extension::Platform* platform() const;
 
   /// invalid_argument for a signature that is not an application MIME type
@@ -194,7 +201,12 @@ class LIBNGUI_EXPORT Application : public Looper {
   ///    way, those started meanwhile too, and run() waits until every looper
   ///    thread has ended, its thread_local objects destroyed, so that nothing
   ///    of theirs runs while the process destroys its static objects and
-  ///    unloads look plugins.
+  ///    unloads look plugins. That reaches as far as one order of
+  ///    thread_local destruction does: on Linux and macOS over every module;
+  ///    with a shared libngui built with MSVC, where each module destroys its
+  ///    own thread_local objects, only over libngui's, and those of the
+  ///    program and of a look plugin may still be destroyed after run()
+  ///    returned (ADR-004; no test covers that configuration).
   /// -# run() waits for the calls of other threads that use the platform
   ///    (platform::extension::current()), which goes with the application.
   ///
@@ -273,8 +285,7 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// \param cursor The cursor to show; copied.
   /// \return Nothing on success; ErrorCode::invalid_argument for a cursor
   /// that is not valid (Cursor::init_check()), which changes nothing
-  /// (NewGUI: ignored silently before, as Notification::set_icon() does not;
-  /// API consistency finding 60).
+  /// (NewGUI: Haiku's SetCursor() ignores it; ADR-138).
   [[nodiscard]] static std::expected<void, Error> set_cursor(
       const Cursor& cursor);
   /// Undoes one hide_cursor().
@@ -290,16 +301,19 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// The interval of pulse(); 0 stops it.
   /// \param rate The interval between two pulse() calls; 0 stops the pulse. A
   /// negative one is a programming error: asserted, then ignored, as by
-  /// Window::set_pulse_rate() (NewGUI: it stopped the pulse before; API
-  /// consistency finding 61).
+  /// Window::set_pulse_rate() (NewGUI: Haiku's SetPulseRate() takes it as 0,
+  /// which stops the pulse; API consistency analysis 2026-12-16T15-02-14,
+  /// finding 61).
   void set_pulse_rate(Clock::Time rate);
-  /// NewGUI: who draws the frames of the windows made from now on; System by
-  /// default, Look with the environment variable NGUI_WINDOW_FRAMES=look. With
-  /// Look, each window's frame is its own look's. From any thread, at any
+  /// NewGUI: who draws the frames of the windows made from now on;
+  /// WindowFrames::system by default, WindowFrames::look with the environment
+  /// variable NGUI_WINDOW_FRAMES=look. With WindowFrames::look, each window's
+  /// frame is its own look's. From any thread, at any
   /// time; windows already open keep their frames.
   /// \param frames Who draws the frames: the system or the look.
   static void set_window_frames(WindowFrames frames);
-  /// NewGUI: as set_window_frames(frames), but with Look the frames of the look
+  /// NewGUI: as set_window_frames(frames), but with WindowFrames::look the
+  /// frames of the look
   /// \a frame_look (its id in LookRegistry::get_default()), whatever look the
   /// windows draw their controls in, as Haiku chooses its decorator apart from
   /// its control look; also NGUI_WINDOW_FRAMES=look:haiku for "haiku". An empty
@@ -307,33 +321,42 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// no frame, leaves each window its own look's frame. A window keeps this
   /// frame when the looks change.
   /// \param frames Who draws the frames: the system or the look.
-  /// \param frame_look The id of the look whose frames windows get with Look;
-  /// empty for each window's own look.
+  /// \param frame_look The id of the look whose frames windows get with
+  /// WindowFrames::look; empty for each window's own look.
   static void set_window_frames(WindowFrames frames,
                                 std::string_view frame_look);
   /// Who draws the frames of new windows.
-  /// \return Who draws the frames of new windows: System unless set otherwise.
+  /// \return Who draws the frames of new windows: WindowFrames::system unless
+  /// set otherwise.
   [[nodiscard]] static WindowFrames window_frames();
-  /// The id of the look whose frames new windows get with Look; empty for each
-  /// window's own look.
+  /// The id of the look whose frames new windows get with WindowFrames::look;
+  /// empty for each window's own look.
   /// \return The look's id; empty for each window's own look.
   [[nodiscard]] static std::string window_frames_look();
-  /// NewGUI: which colors the application shows (Palette::current()); System by
-  /// default, or as the environment variable NGUI_COLOR_SCHEME=light, dark or
-  /// system says. With System the colors follow the user's choice while the
+  /// NewGUI: which colors the application shows (Palette::current());
+  /// ColorScheme::system by default, or as the environment variable
+  /// NGUI_COLOR_SCHEME=light, dark or system says. With ColorScheme::system the
+  /// colors follow the user's choice while the
   /// application runs, with the system's accent color (Palette::with_accent()).
-  /// From any thread, at any time; without a running application System shows
-  /// the light colors. Setting the scheme it has changes nothing.
+  /// From any thread, at any time; without a running application
+  /// ColorScheme::system shows the light colors. Setting the scheme it has
+  /// changes nothing. A change to ColorScheme::system, while an application
+  /// runs, asks the platform for the system's colors, which may wait for the
+  /// main thread: the caller must not hold a lock that the main thread waits
+  /// for (a Locker is fine, its waits go on with the platform's work).
   /// \param scheme Light, dark, or following the system.
   static void set_color_scheme(ColorScheme scheme);
   /// Which colors the application shows.
-  /// \return The color scheme last set; System by default.
+  /// \return The color scheme last set; ColorScheme::system by default.
   [[nodiscard]] static ColorScheme color_scheme();
   /// NewGUI: whose accent color the application shows while it follows the
-  /// system's colors: System by default, or as the environment variable
-  /// NGUI_ACCENT_COLOR=system or look says; Custom with the color of
-  /// set_accent_color(const gfx::Color&). The colors change at once. From any
-  /// thread, at any time; setting the accent it has changes nothing.
+  /// system's colors: AccentColor::system by default, or as the environment
+  /// variable NGUI_ACCENT_COLOR=system or look says; AccentColor::custom with
+  /// the color of set_accent_color(const gfx::Color&). The colors change at
+  /// once. From any thread, at any time; setting the accent it has changes
+  /// nothing. While the colors follow the system (ColorScheme::system) and an
+  /// application runs, a change asks the platform, which may wait for the main
+  /// thread, as set_color_scheme() says.
   /// \param accent Whose accent color: the system's, the look's, or the custom
   /// one.
   static void set_accent_color(AccentColor accent);
@@ -341,39 +364,45 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// (AccentColor::custom), light and dark, in every color scheme; a change of
   /// the system's accent or scheme keeps it. As the environment variable
   /// NGUI_ACCENT_COLOR=\#rrggbb. The colors change at once. From any thread, at
-  /// any time; the custom color it has already changes nothing.
+  /// any time; the custom color it has already changes nothing. While the
+  /// colors follow the system and an application runs, a change asks the
+  /// platform, which may wait for the main thread, as set_color_scheme() says.
   /// \param color The accent color; also selects AccentColor::custom.
   static void set_accent_color(const gfx::Color& color);
   /// Whose accent color the application shows.
-  /// \return Whose accent color the application shows; System by default.
+  /// \return Whose accent color the application shows; AccentColor::system by
+  /// default.
   [[nodiscard]] static AccentColor accent_color();
   /// The color of the last set_accent_color() with a color, or of
-  /// NGUI_ACCENT_COLOR=\#rrggbb; what accent_color() Custom shows. Transparent
+  /// NGUI_ACCENT_COLOR=\#rrggbb; what AccentColor::custom shows. Transparent
   /// black before any.
   /// \return The custom accent color; transparent black if none was set.
   [[nodiscard]] static gfx::Color custom_accent_color();
   /// NewGUI: how the windows blend colors and interpolate gradients
-  /// (specification 24.1): Encoded (gamma-naive, as Haiku's app_server) by
-  /// default, or as the environment variable NGUI_BLENDING=encoded or linear
-  /// says. Every window draws anew, on a change only; a backend without
-  /// gfx::Caps::linear_blending stays encoded. Icons always blend in linear
-  /// light, as Haiku's. From any thread, at any time.
+  /// (specification 24.1): gfx::extension::Blending::encoded (gamma-naive, as
+  /// Haiku's app_server) by default, or as the environment variable
+  /// NGUI_BLENDING=encoded or linear says. Every window draws anew, on a change
+  /// only; a backend without gfx::Caps::linear_blending stays encoded. Icons
+  /// always blend in linear light, as Haiku's. From any thread, at any time.
   /// \param blending Encoded or linear blending.
   static void set_blending(gfx::extension::Blending blending);
   /// How the windows blend.
-  /// \return The blending last set; Encoded by default.
+  /// \return The blending last set; gfx::extension::Blending::encoded by
+  /// default.
   [[nodiscard]] static gfx::extension::Blending blending();
   /// NewGUI: which key of a PC keyboard is Command, for the keys pressed from
-  /// now on: Alt by default (as Haiku), or as the environment variable
-  /// NGUI_COMMAND_KEY=alt or ctrl says. With Control, Ctrl and Alt swap their
+  /// now on: CommandKey::alt by default (as Haiku), or as the environment
+  /// variable NGUI_COMMAND_KEY=alt or ctrl says. With CommandKey::control, Ctrl
+  /// and Alt swap their
   /// roles: Ctrl+C copies and Alt is Control. Menus show the key's symbol
   /// beside their shortcuts; on a change every window measures and draws its
   /// views anew (NewGUI). Without effect on macOS, whose keyboards have
   /// their own Command key (Cmd, ⌘ in menus). From any thread, at any time.
-  /// \param key The key that acts as Command: Alt or Control.
+  /// \param key The key that acts as Command: CommandKey::alt or
+  /// CommandKey::control.
   static void set_command_key(CommandKey key);
   /// Which key of a PC keyboard is Command.
-  /// \return The key that acts as Command; Alt by default.
+  /// \return The key that acts as Command; CommandKey::alt by default.
   [[nodiscard]] static CommandKey command_key();
   /// The interval of pulse(), 0 if stopped.
   /// \return The interval of pulse(); 0 if the pulse is stopped.
@@ -473,15 +502,20 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// Records the events of the platform into \a file
   /// (libngui/remote/recording.hpp), only the user may read it (how each
   /// system sees to that, remote::Recording::save() says), until
-  /// stop_recording(): what they type is in it. Call it only after the user
+  /// stop_recording(): what they type is in it. The file is a new one, as
+  /// save() makes it: a file or a link of that name is removed first, so that
+  /// nothing of it, its owner, its mode or its access list, carries over, and
+  /// one that cannot be removed is not written. Call it only after the user
   /// agreed (rule T5); starting with NGUI_RECORD=\<file\> is that agreement.
   /// Typing into password fields and views marked private
   /// (View::set_input_private()) is masked. invalid_argument while a recording
-  /// runs, io_error if \a file cannot be written. Test::Driver::replay() plays
-  /// it back.
-  /// \param file The file to record into; readable only by the user.
+  /// runs, io_error if \a file cannot be removed or written.
+  /// test::Driver::replay() plays it back.
+  /// \param file The file to record into; replaced if it exists, readable only
+  /// by the user.
   /// \return Nothing once the recording runs; ErrorCode::invalid_argument while
-  /// a recording runs, ErrorCode::io_error if \a file cannot be written.
+  /// a recording runs, ErrorCode::io_error if \a file cannot be removed or
+  /// written.
   [[nodiscard]] std::expected<void, Error> start_recording(
       const std::filesystem::path& file);
   /// Ends the recording and closes its file (also when the application goes,

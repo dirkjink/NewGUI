@@ -851,7 +851,7 @@ std::expected<void, Error> Message::send_reply(const Message& reply) {
       delivery_ != nullptr ? delivery_->reply.get() : nullptr;
   // answered already comes first: an answered token waits no more, and
   // without a reply address it would look like nobody to reply to
-  // (finding 13 of the defect analysis of 2026-12-19)
+  // (MessengerTest.SynchronousSendWaitsForTheReply)
   if (token != nullptr && token->is_answered()) {
     return failure(ErrorCode::invalid_argument,
                    "the message was answered already");
@@ -987,7 +987,7 @@ std::expected<void, Error> Message::remove_data(std::string_view name,
   field->items.erase(field->items.begin() + index);
   if (field->items.empty()) {
     // by its place: \a name may be a view into the item that just went
-    // (finding 4 of the defect analysis of 2026-12-19)
+    // (MessageTest.ANameMayBeAViewIntoTheMessage)
     std::erase_if(fields_, [field](const Field& candidate) {
       return &candidate == field;
     });
@@ -1005,8 +1005,7 @@ std::expected<void, Error> Message::rename(std::string_view old_name,
     return failure(ErrorCode::invalid_argument, "the new name is empty");
   }
   if (new_name != old_name && find_field(new_name) != nullptr) {
-    // NewGUI: its own code, as Haiku's B_NAME_IN_USE (API consistency
-    // finding 56)
+    // NewGUI: its own code, as Haiku's B_NAME_IN_USE (ADR-138)
     return failure(ErrorCode::already_exists, "the new name is taken");
   }
   field->name = new_name;
@@ -1214,7 +1213,8 @@ LIBNGUI_MESSAGE_SET(size, const gfx::Size&)
 LIBNGUI_MESSAGE_SET(color, const gfx::Color&)
 LIBNGUI_MESSAGE_SET(pointer, const void*)
 LIBNGUI_MESSAGE_SET(alignment, const layout::Alignment&)
-// NewGUI: Haiku has neither (API consistency finding 81)
+// NewGUI: Haiku has neither (API consistency analysis 2026-12-16T15-02-14,
+// finding 81)
 LIBNGUI_MESSAGE_SET(message, const Message&)
 LIBNGUI_MESSAGE_SET(messenger, const Messenger&)
 
@@ -1309,7 +1309,7 @@ std::expected<void, Error> Message::set_strings(
   }
   // NewGUI: the field stays and gets the new items; removed and added
   // anew, its old strings went first, and \a name may be a view into one
-  // of them (finding 4 of the defect analysis of 2026-12-19)
+  // of them (MessageTest.ANameMayBeAViewIntoTheMessage)
   if (strings.empty()) {
     std::erase_if(fields_, [field](const Field& candidate) {
       return &candidate == field;
@@ -1522,7 +1522,7 @@ bool Message::has_specifiers() const {
 std::expected<void, Error> Message::pop_specifier() {
   if (current_specifier_ < 0 || !was_delivered()) {
     // NewGUI: bad_script_syntax as get_current_specifier() (Haiku:
-    // B_BAD_VALUE; API consistency finding 55)
+    // B_BAD_VALUE; ADR-138)
     return failure(ErrorCode::bad_script_syntax, "no specifier to pop");
   }
   current_specifier_--;

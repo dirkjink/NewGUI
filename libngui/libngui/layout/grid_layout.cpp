@@ -119,8 +119,9 @@ void GridLayout::set_spacing(float horizontal, float vertical) {
 }
 
 // NewGUI: a column or row the grid cannot have weighs 0, as an item out of
-// range of GroupLayout or SplitView (API consistency finding 65); one it may
-// get weighs 1 until set (Haiku: 1 for any)
+// range of GroupLayout or SplitView (API consistency analysis
+// 2026-12-16T15-02-14, finding 65); one it may get weighs 1 until set (Haiku: 1
+// for any)
 float GridLayout::weight_of(const std::vector<Info>& infos,
                             std::int32_t index) {
   if (index < 0 || index >= max_column_row_count) {
@@ -134,8 +135,7 @@ float GridLayout::column_weight(std::int32_t column) const {
   return weight_of(column_infos_, column);
 }
 
-// NewGUI: the setters lay out anew only for a new value (ADR-140, API
-// consistency finding 54)
+// NewGUI: the setters lay out anew only for a new value (ADR-140)
 void GridLayout::set_column_weight(std::int32_t column, float weight) {
   if (Info* info = info_at(column_infos_, column, true);
       info != nullptr && info->weight != weight) {

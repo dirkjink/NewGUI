@@ -163,7 +163,8 @@ Form read(Driver& driver) {
 }
 
 // Fills in the form with the mouse and the keyboard, choosing "Large" in the
-// size menu, a second between each step.
+// size menu, with a second of the clock after the name and after the
+// password.
 void fill_in(Driver& driver) {
   const WindowRef window = driver.window("Login");
   ASSERT_TRUE(driver.type(window.find("name"), "Ada").has_value());
@@ -310,11 +311,13 @@ TEST(RecordingTest, AFormFilledInIsReplayedHeadless) {
   // file (start_recording()) while the driver types "Ada" as the name, a
   // password with "ë" and Backspace, "4242" as the card number (a view
   // marked private), clicks the check box and chooses "Large" in the
-  // size menu (a popup), with a second of the clock between steps. Then
+  // size menu (a popup), with a second of the clock after the name and
+  // after the password. Then
   // the form is opened anew and the recording loaded and replayed.
   // Success criteria: The file begins with one window "Login" and the look
-  // "be"; its first events are the window's frame and scale; nothing in
-  // it is the password or the card number, their keys are masked; the
+  // "be"; its first events are the window's frame and scale (1); no key
+  // of the password or of the card number, down or up, has one of their
+  // characters, and their keys are masked; the
   // name's keys are in it; the events carry the clock's seconds; a popup
   // event goes to popup 0; only the user may read the file (mode 0600, on
   // Windows an access list with the user alone that inherits nothing).
@@ -378,6 +381,19 @@ TEST(RecordingTest, AFormFilledInIsReplayedHeadless) {
   EXPECT_EQ(loaded->events[0].window, 0);
   EXPECT_EQ(loaded->events[1].message.what, msg_window_resized);
   EXPECT_EQ(loaded->events[1].message.get_float("width", 0), 300.0F);
+  EXPECT_EQ(loaded->events[1].message.get_float("be:scale", 0), 1.0F);
+  // per event, down and up: the driver types one key per character, so the
+  // whole text never stands in the file even unmasked
+  bool typed_in_plain = false;
+  for (const remote::RecordedEvent& event : loaded->events) {
+    for (std::int32_t i = 0;
+         const auto key = event.message.find_string("bytes", i); i++) {
+      typed_in_plain = typed_in_plain ||
+                       key->find_first_of("s3crt42") != std::string::npos ||
+                       key->find("\xC3\xAB") != std::string::npos;
+    }
+  }
+  EXPECT_FALSE(typed_in_plain);
   EXPECT_FALSE(contains(bytes, "s3cr"));
   EXPECT_FALSE(contains(bytes, "\xC3\xAB"));
   EXPECT_FALSE(contains(bytes, "4242"));
@@ -545,9 +561,9 @@ TEST(RecordingTest, TheFileIsFramesThatMayBeCutOff) {
   // that cannot be read is io_error, and so is a directory.
   // Why it matters: A recording of a crash ends in the middle of a frame;
   // a damaged file must not replay something else. Finding 8 of the
-  // defect analysis of 2026-12-19: a directory opens for reading on
-  // Linux, and the read error left load() as an exception of the file
-  // buffer ("ngui-replay --dump ." ended in std::terminate).
+  // defect analysis 2026-12-19T12-40-14: a directory opens for reading on
+  // Linux, and the read error left load() as an exception of the file buffer
+  // ("ngui-replay --dump ." ended in std::terminate).
   //
   // Given
   remote::Recording recording;
@@ -618,10 +634,10 @@ TEST(RecordingTest, ASaveWritesAFileOfItsOwn) {
   // Success criteria: The save succeeds and the file loads as the
   // recording; the old file's content, kept under a further hard link, is
   // as it was; no ".part" name is left.
-  // Why it matters: Finding 6 of the defect analysis of 2026-12-19:
-  // save() opened "<file>.part" as it was and cut it off, so that a name
-  // left there wrote through to the file it named: the old recording was
-  // gone before the save had succeeded, against save()'s promise.
+  // Why it matters: Finding 6 of the defect analysis 2026-12-19T12-40-14:
+  // save() opened "<file>.part" as it was and cut it off, so that a name left
+  // there wrote through to the file it named: the old recording was gone before
+  // the save had succeeded, against save()'s promise.
   //
   // Given
   const remote::Recording recording{
@@ -670,11 +686,11 @@ TEST(RecordingTest, ASaveReplacesASymbolicLinkAtItsPartName) {
   // Success criteria: The save succeeds and the file loads as the
   // recording; the other file is as it was; no ".part" name is left, and
   // the file is no symbolic link.
-  // Why it matters: Finding 6 of the defect analysis of 2026-12-19:
-  // save() followed a link left at "<file>.part", wrote the recording into
-  // the file it named and then renamed the link over the file: a file the
-  // save was never given was overwritten, and the recording's name pointed
-  // at it. Symbolic links need a privilege on Windows, hence POSIX only.
+  // Why it matters: Finding 6 of the defect analysis 2026-12-19T12-40-14:
+  // save() followed a link left at "<file>.part", wrote the recording into the
+  // file it named and then renamed the link over the file: a file the save was
+  // never given was overwritten, and the recording's name pointed at it.
+  // Symbolic links need a privilege on Windows, hence POSIX only.
   //
   // Given
   const remote::Recording recording{
@@ -867,6 +883,8 @@ TEST(RecordingTest, ATypedBulletIsMaskedLikeAnyCharacter) {
   const Message two = remote::details::mask_typing(key_of(bullet + bullet));
   const Message mixed = remote::details::mask_typing(key_of("\x08" + bullet));
   const Message backspace = remote::details::mask_typing(key_of("\x08"));
+  const Message backspace_up =
+      remote::details::mask_typing(key_of("\x08", msg_key_up));
 
   // Then
   EXPECT_EQ(one.get_string("bytes", ""), bullet);
@@ -879,6 +897,8 @@ TEST(RecordingTest, ATypedBulletIsMaskedLikeAnyCharacter) {
   EXPECT_EQ(mixed.get_int32("key", -1), 0);
   EXPECT_EQ(backspace.get_string("bytes", ""), "\x08");
   EXPECT_EQ(backspace.get_int32("key", -1), code);
+  EXPECT_EQ(backspace_up.get_string("bytes", ""), "\x08");
+  EXPECT_EQ(backspace_up.get_int32("key", -1), code);
 }
 
 TEST(RecordingTest, TypingWithControlOrOptionIsMaskedToo) {
@@ -887,9 +907,11 @@ TEST(RecordingTest, TypingWithControlOrOptionIsMaskedToo) {
   // (how a Mac keyboard types it), "q" with Control held, "x" with Command
   // held and Backspace.
   // Success criteria: The field took "p", "@" and "q" and lost "q" to
-  // Backspace, so it holds "p@"; Command+X typed nothing. In the file the
-  // keys down are three bullets, then "x" and Backspace as they were; none
-  // of "p", "@" and "q" is the bytes of a key.
+  // Backspace, so it holds "p@"; Command+X typed nothing. In the file every
+  // key down and key up is masked. The keys down are three bullets, then
+  // "x" and Backspace as they were; the keys up are four bullets, the
+  // release of "x" included, and Backspace. So none of "p", "@" and "q" is
+  // the bytes of a key, down or up.
   // Why it matters: A window gives its views every key but those with
   // Command, so a character typed with Control or Option is typed text. A
   // password must not be in a recording whatever keys typed it (rule T5),
@@ -928,15 +950,24 @@ TEST(RecordingTest, TypingWithControlOrOptionIsMaskedToo) {
   EXPECT_EQ(form.password, "p@");
   ASSERT_TRUE(loaded.has_value()) << loaded.error().message;
   std::vector<std::string> keys_down;
+  std::vector<std::string> keys_up;
   for (const remote::RecordedEvent& event : loaded->events) {
     if (event.message.what == msg_key_down) {
       EXPECT_TRUE(event.masked);
       keys_down.emplace_back(event.message.get_string("bytes", ""));
     }
+    if (event.message.what == msg_key_up) {
+      EXPECT_TRUE(event.masked);
+      keys_up.emplace_back(event.message.get_string("bytes", ""));
+    }
   }
   const std::string bullet = "\xE2\x80\xA2";
   EXPECT_EQ(keys_down,
             (std::vector<std::string>{bullet, bullet, bullet, "x", "\x08"}));
+  // a key up is masked even with Command: it may release a character typed
+  // before Command went down
+  EXPECT_EQ(keys_up,
+            (std::vector<std::string>{bullet, bullet, bullet, bullet, "\x08"}));
 }
 
 TEST(RecordingTest, TypingThatAPrivateViewHearsIsMaskedToo) {
@@ -945,7 +976,7 @@ TEST(RecordingTest, TypingThatAPrivateViewHearsIsMaskedToo) {
   // records while the driver types "ab" into the name field, which is not
   // private.
   // Success criteria: The private view heard "ab"; both keys are recorded
-  // as masked, their characters as bullets.
+  // as masked, down and up, their characters as bullets.
   // Why it matters: Masking went by the focus view alone, while the window
   // hands every key to the views that listen as well: what a private view
   // takes for typed text was in the recording in plain text (rule T5).
@@ -986,14 +1017,20 @@ TEST(RecordingTest, TypingThatAPrivateViewHearsIsMaskedToo) {
   EXPECT_EQ(heard, "ab");
   ASSERT_TRUE(loaded.has_value()) << loaded.error().message;
   std::vector<std::string> keys_down;
+  std::vector<std::string> keys_up;
   for (const remote::RecordedEvent& event : loaded->events) {
     if (event.message.what == msg_key_down) {
       EXPECT_TRUE(event.masked);
       keys_down.emplace_back(event.message.get_string("bytes", ""));
     }
+    if (event.message.what == msg_key_up) {
+      EXPECT_TRUE(event.masked);
+      keys_up.emplace_back(event.message.get_string("bytes", ""));
+    }
   }
   const std::string bullet = "\xE2\x80\xA2";
   EXPECT_EQ(keys_down, (std::vector<std::string>{bullet, bullet}));
+  EXPECT_EQ(keys_up, (std::vector<std::string>{bullet, bullet}));
 }
 
 TEST(RecordingTest, OtherFramesAndEventsAreToldApart) {
@@ -1162,7 +1199,7 @@ TEST(RecordingTest, AWindowsFirstEventsAreItsFrameAndScale) {
   // order: msg_window_moved with the window's position, msg_window_resized
   // with its size and scale, then the press. The state is there once.
   // Why it matters: A replay places and sizes a window by its first events
-  // and gives it the input after them (recording.hpp). The state was
+  // and gives it the input after them (remote::Recording). The state was
   // recorded when the window got to the request, behind the input that was
   // queued already, so a replay gave that input to a window of another
   // frame.
@@ -1198,6 +1235,9 @@ TEST(RecordingTest, AWindowsFirstEventsAreItsFrameAndScale) {
   EXPECT_EQ(loaded->events[1].message.what, msg_window_resized);
   EXPECT_EQ(loaded->events[1].message.get_float("width", 0), 200);
   EXPECT_EQ(loaded->events[1].message.get_float("height", 0), 100);
+  // the window's own scale, which the recorder reads (1 for a window
+  // without a platform window), not one the call gave
+  EXPECT_EQ(loaded->events[1].message.get_float("be:scale", 0), 1.0F);
   EXPECT_EQ(loaded->events[2].window, 0);
   EXPECT_EQ(loaded->events[2].message.what, msg_mouse_down);
 }
@@ -1319,6 +1359,98 @@ TEST(RecordingTest, ARecordingMayHaveAnyName) {
   EXPECT_NE(refused.error().message.find("\xE7\x84\xA1\xE3\x81\x84"),
             std::string::npos)
       << refused.error().message;
+}
+
+TEST(RecordingTest, ARecordingIsANewFileWhereAnotherNameLeadsElsewhere) {
+  // What is tested: start_recording() into a path that is the second name
+  // of a file of 11 bytes (a hard link), and on POSIX into a path that is a
+  // symbolic link to another such file; both files of mode 0644 on POSIX;
+  // then stop_recording().
+  // Success criteria: Both recordings start and stop. Each path is then a
+  // file of its own that load() reads as a recording, mode 0600 on POSIX;
+  // the files the names led to keep their 11 bytes and, on POSIX, their
+  // mode 0644.
+  // Why it matters: A recording holds what the user typed and is the
+  // user's alone (rule T5). The recorder wrote into an existing file in
+  // place, so a file that another user owns and the user may write kept its
+  // owner and its mode, and others could read the recording.
+  //
+  // Given
+  const TestEnvironment environment;
+  Application app("application/x-vnd.ngui-recording-test");
+  Driver driver(app);
+  ASSERT_TRUE(driver.init_check().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const std::filesystem::path shared = temporary_file("ngui-new-shared");
+  const std::filesystem::path linked = temporary_file("ngui-new-linked");
+  std::error_code ignored;
+  std::filesystem::remove(linked, ignored);
+  {
+    std::ofstream file(shared, std::ios::binary);
+    file << "an old file";
+  }
+  std::filesystem::create_hard_link(shared, linked);
+#ifndef _WIN32
+  const std::filesystem::path target = temporary_file("ngui-new-target");
+  const std::filesystem::path symbolic = temporary_file("ngui-new-symbolic");
+  std::filesystem::remove(symbolic, ignored);
+  {
+    std::ofstream file(target, std::ios::binary);
+    file << "an old file";
+  }
+  std::filesystem::create_symlink(target, symbolic);
+  const mode_t previous = umask(022);
+  std::filesystem::permissions(shared, std::filesystem::perms(0644));
+  std::filesystem::permissions(target, std::filesystem::perms(0644));
+#endif
+
+  // When
+  const auto started_linked = app.start_recording(linked);
+  const auto stopped_linked = app.stop_recording();
+  const auto read_linked = remote::Recording::load(linked);
+  const std::uintmax_t shared_size = std::filesystem::file_size(shared);
+#ifndef _WIN32
+  const auto started_symbolic = app.start_recording(symbolic);
+  const auto stopped_symbolic = app.stop_recording();
+  const auto read_symbolic = remote::Recording::load(symbolic);
+  const bool still_a_link = std::filesystem::is_symlink(symbolic);
+  const std::uintmax_t target_size = std::filesystem::file_size(target);
+  struct stat linked_status{};
+  struct stat shared_status{};
+  struct stat symbolic_status{};
+  struct stat target_status{};
+  const bool stated = stat(linked.c_str(), &linked_status) == 0 &&
+                      stat(shared.c_str(), &shared_status) == 0 &&
+                      lstat(symbolic.c_str(), &symbolic_status) == 0 &&
+                      stat(target.c_str(), &target_status) == 0;
+  (void)umask(previous);
+  std::filesystem::remove(target, ignored);
+  std::filesystem::remove(symbolic, ignored);
+#endif
+  std::filesystem::remove(shared, ignored);
+  std::filesystem::remove(linked, ignored);
+
+  // Then
+  ASSERT_TRUE(started_linked.has_value()) << started_linked.error().message;
+  EXPECT_TRUE(stopped_linked.has_value());
+  EXPECT_TRUE(read_linked.has_value());
+  EXPECT_EQ(shared_size, 11U);
+#ifndef _WIN32
+  ASSERT_TRUE(started_symbolic.has_value()) << started_symbolic.error().message;
+  EXPECT_TRUE(stopped_symbolic.has_value());
+  EXPECT_TRUE(read_symbolic.has_value());
+  EXPECT_FALSE(still_a_link);
+  EXPECT_EQ(target_size, 11U);
+  ASSERT_TRUE(stated);
+  EXPECT_EQ(linked_status.st_mode & 0777, 0600U)
+      << std::oct << (linked_status.st_mode & 0777);
+  EXPECT_EQ(symbolic_status.st_mode & 0777, 0600U)
+      << std::oct << (symbolic_status.st_mode & 0777);
+  EXPECT_EQ(shared_status.st_mode & 0777, 0644U)
+      << std::oct << (shared_status.st_mode & 0777);
+  EXPECT_EQ(target_status.st_mode & 0777, 0644U)
+      << std::oct << (target_status.st_mode & 0777);
+#endif
 }
 
 #ifndef _WIN32

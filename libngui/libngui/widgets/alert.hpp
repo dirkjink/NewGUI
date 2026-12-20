@@ -101,7 +101,7 @@ class LIBNGUI_EXPORT Alert : public Window {
   void set_type(AlertType type);
   /// The icon left of the text instead of the type's (Haiku took ownership of
   /// the pointer); nullptr brings the type's back.
-  /// \param bitmap The icon; the alert takes ownership. nullptr brings the
+  /// \param bitmap The icon, taken over by the alert. nullptr brings the
   /// type's icon back.
   /// \return The icon an earlier set_icon() gave, now the caller's (NewGUI);
   /// nullptr if the alert showed its type's icon or none.
@@ -111,8 +111,7 @@ class LIBNGUI_EXPORT Alert : public Window {
   /// icon without a VectorIconRenderer).
   /// \return The icon, owned by the alert; nullptr if there is none.
   [[nodiscard]] gfx::Bitmap* icon() const;
-  /// Its text (NewGUI: not const any more, it changes the alert; API
-  /// consistency finding 82).
+  /// Its text (NewGUI: not const, as Haiku's is: it changes the alert).
   /// \param text The text it shows.
   void set_text(std::string_view text);
   /// How its buttons are spaced (before go()).

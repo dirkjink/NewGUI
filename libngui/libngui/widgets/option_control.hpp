@@ -38,7 +38,8 @@ inline constexpr std::uint32_t option_control_value = four_char_code("_BMV");
 ///
 /// The control itself is not navigable by default: the keyboard reaches the
 /// view a subclass shows its options in (OptionPopUp: the menu field), and a
-/// second stop on the control would do nothing (API consistency finding 82).
+/// second stop on the control would do nothing (API consistency analysis
+/// 2026-12-16T15-02-14, finding 82).
 class LIBNGUI_EXPORT OptionControl : public Control {
  public:
   /// A control at \a frame that sends \a message.
@@ -90,14 +91,14 @@ class LIBNGUI_EXPORT OptionControl : public Control {
 
   /// The option at \a index (Haiku's GetOptionAt()).
   /// \param index The option's index, from 0.
-  /// \return The option; std::nullopt if there is none (NewGUI: a bool and
-  /// out-parameters before, API consistency finding 59).
+  /// \return The option; std::nullopt if there is none (NewGUI: Haiku's
+  /// GetOptionAt() returns a bool and fills out-parameters).
   [[nodiscard]] virtual std::optional<Option> option_at(
       std::int32_t index) const = 0;
   /// Removes the option at \a index.
   /// \param index The option's index, from 0.
   /// \return Nothing on success; ErrorCode::out_of_range if there is no option
-  /// at \a index (NewGUI: ignored before, API consistency finding 59).
+  /// at \a index (NewGUI: Haiku's RemoveOptionAt() says nothing).
   [[nodiscard]] virtual std::expected<void, Error> remove_option_at(
       std::int32_t index) = 0;
   /// How many options there are.

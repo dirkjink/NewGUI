@@ -29,11 +29,11 @@ std::atomic<Clock*>& default_clock() {
 constexpr Clock::Time latest = std::chrono::duration_cast<Clock::Time>(
     std::chrono::steady_clock::duration::max());
 
-// Takes the timer \a id out of \a timers; empty if it was not there. The
-// caller lets go of the clock's lock before the node ends: what an action
+// Takes the timer \a id out of \a timers; empty if it was not there.
+// Invariant: the caller unlocks the clock before the node ends: what an action
 // owns may cancel timers of the clock when it is destroyed (the last owner
-// of a MessageRunner), which locks the clock again (finding 3 of the
-// defect analysis of 2026-12-19).
+// of a MessageRunner), which locks the clock again
+// (ClockTest.AnActionMayCancelTimersWhenItIsDestroyed).
 template <typename Timers>
 typename Timers::node_type take(Timers& timers, Clock::TimerId id) {
   const auto found = std::ranges::find_if(

@@ -5,10 +5,10 @@
  */
 #pragma once
 
-// The bridge between a window's accessibility tree (ngui/accessibility.hpp)
-// and AccessKit's adapter of the platform: AT-SPI on
-// Linux, UI Automation on Windows, NSAccessibility on macOS (where SDL's
-// window is an NSWindow, not with the offscreen driver).
+// The bridge between a window's accessibility tree
+// (accessibility::AccessibleTree) and AccessKit's adapter of the platform:
+// AT-SPI on Linux, UI Automation on Windows, NSAccessibility on macOS (where
+// SDL's window is an NSWindow, not with the offscreen driver).
 
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/messenger.hpp>

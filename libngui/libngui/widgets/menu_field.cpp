@@ -62,7 +62,6 @@ namespace ngui::widgets {
 namespace {
 
 constexpr float min_menu_bar_width = 20.0F;
-// found by experimenting on BeOS R5
 constexpr float v_margin = details::menu_field_margin;
 
 // No frame yet (Haiku's invalid BRect()).

@@ -1224,7 +1224,8 @@ bool x11_has_compositor() {
   if (x == nullptr) {
     return false;
   }
-  // a connection of its own: SDL's may not be open yet
+  // a connection of its own: SDL's belongs to the main thread and may not
+  // be open yet, and this runs on any thread
   Display* display = x->open_display(nullptr);
   if (display == nullptr) {
     return false;

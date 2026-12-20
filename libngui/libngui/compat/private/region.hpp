@@ -49,8 +49,8 @@ inline gfx::IntRect Region::to_int_rect(Rect rect) {
     return {.x0 = 0, .y0 = 0, .x1 = 0, .y1 = 0};
   }
   // NewGUI: kept within 2^30 before the conversion, which would be
-  // undefined for the huge update rectangle the looks get (kUpdateAll in
-  // PortedLook.h); Haiku converts unchecked.
+  // undefined for the huge update rectangle the looks get
+  // (look::details::update_all); Haiku converts unchecked.
   static constexpr auto limit = static_cast<float>(1 << 30);
   const auto edge = [](float value) {
     return static_cast<std::int32_t>(std::clamp(value, -limit, limit));

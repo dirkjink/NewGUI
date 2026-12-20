@@ -93,10 +93,8 @@ constexpr std::uint32_t msg_update = four_char_code("_UPD");
 // Asks a window to activate itself (from a window a modal one blocks).
 constexpr std::uint32_t msg_activate_request = four_char_code("_ACQ");
 
-// One window of the process as the other threads see it: what the
-// application, scripting (window_entries()), a drag (window_at()) and the
-// order of the windows (is_front(), send_behind()) need of a window without
-// touching it.
+// One window of the process as the other threads see it: what they need of
+// a window without touching it.
 struct WindowRecord {
   Messenger messenger;
   // Window::title(), for window_entries()
@@ -110,8 +108,9 @@ struct WindowRecord {
   bool shown = false;
   // larger: activated or shown later
   std::uint64_t front = 0;
+  // its feel: the subsets of floating and modal windows read it
   WindowFeel feel = WindowFeel::normal;
-  // Its platform window, for send_behind() of another window. Lifetime: the
+  // Its platform window, for send_behind() of another window. Invariant: the
   // window's destructor takes the record out under the registry's lock before
   // it destroys the platform window, so the pointer is valid for whoever
   // holds the lock (ADR-073).
@@ -179,12 +178,7 @@ constexpr std::int32_t drag_dropped = 1;
 constexpr std::int32_t drag_gone = 2;
 
 // A number for a drag, by which its window tells the drag it runs from one
-// that a hook started in its place. Where the replies to a drop go travels
-// with the message of the drop, as its reply address
-// (Message::return_address()): it ends with that message, also when the
-// window it was sent to quits before it gets there. NewGUI kept it in a list
-// of the process by this number before, which the window of the drop
-// cleared; a drop that was never delivered left its entry there for good.
+// that a hook started in its place.
 std::int64_t next_drag_number() {
   static std::atomic<std::int64_t> value = 1;
   return value++;
@@ -433,8 +427,10 @@ gfx::DisplayListRef popup_list(const gfx::DisplayListRef& root, gfx::Size size,
   return canvas.finish();
 }
 
-// The window whose message this thread dispatches (Haiku's
-// BLooper::LooperForThread(find_thread(NULL))).
+// The window whose message this thread dispatches: set only while
+// Window::dispatch_message() runs, so nullptr in its message filters and
+// between messages. The window of this thread, filters included, is
+// details::looper_of_this_thread().
 Window*& window_dispatching_now() {
   thread_local Window* value = nullptr;
   return value;
@@ -647,7 +643,7 @@ Window::Window(gfx::Rect frame, std::string_view title, WindowLook look,
 
 Window::~Window() {
   {
-    // Lifetime: the record goes under the registry's lock, before the
+    // Invariant: the record goes under the registry's lock, before the
     // platform window is destroyed below. Another window's send_behind()
     // reads WindowRecord::platform_window and calls into it while it holds
     // that lock (ADR-073), so this order must stay.
@@ -663,7 +659,10 @@ Window::~Window() {
   }
   // another window may be in front now
   tell_floating_subsets();
-  // done already when the window quit on its thread
+  // done already when the window quit on its thread. A window destroyed
+  // without quit(), one that never ran, closes them here, after the
+  // destructor of its subclass: menus_ended() is Window's own then, and a
+  // menu's done callback that uses the subclass finds it gone.
   close_popups();
   root_->detach();
   root_.reset();
@@ -1315,8 +1314,7 @@ gfx::Rect Window::convert_from_screen(const gfx::Rect& rect) const {
 
 void Window::zoom() {
   // Haiku's BWindow::Zoom(): the smallest of the zoom limits, the size
-  // limits and the screen (NewGUI: the screen the window is on, without
-  // the system's panels in place of Deskbar)
+  // limits and the screen
   float max_zoom_width = std::min(max_zoom_.w, max_size_.w);
   float max_zoom_height = std::min(max_zoom_.h, max_size_.h);
 
@@ -1357,23 +1355,20 @@ void Window::zoom() {
     zoom_area.x1 = zoom_area.x0 + max_zoom_width;
   }
 
-  // Un-Zoom
+  // at the zoomed size already: back to the frame before
   if (previous_frame_.has_value() && frame_.width() == zoom_area.width() &&
       frame_.height() == zoom_area.height()) {
-    // already zoomed!
     const gfx::Rect previous = *previous_frame_;
     zoom({previous.x0, previous.y0}, previous.width(), previous.height());
     return;
   }
 
-  // Zoom: remember fFrame for later "unzooming"
+  // the frame to go back to on the next zoom()
   previous_frame_ = frame_;
   zoom({zoom_area.x0, zoom_area.y0}, zoom_area.width(), zoom_area.height());
 }
 
 void Window::zoom(gfx::Point origin, float width, float height) {
-  // the default implementation of this hook function
-  // just does the obvious:
   move_to(origin);
   resize_to(width, height);
 }
@@ -1395,8 +1390,8 @@ void Window::set_title(std::string_view title) {
     }
   }
   // the window's own copy from here on: \a title may be a view into the
-  // old title, which the assignment above changed (finding 14 of the defect
-  // analysis of 2026-12-19)
+  // old title, which the assignment above changed
+  // (WindowMiscTest.ATitleMayBePartOfTheOldOne)
   if (platform_window_ != nullptr) {
     platform_window_->set_title(title_);
   }
@@ -1438,7 +1433,11 @@ void Window::set_look(WindowLook look) {
     decorator_.reset();
     decorator_look_.reset();
     // its drag and its cursor go with it (finding 30 of the defect
-    // analysis of 2026-12-06): the views' cursor at once
+    // analysis of 2026-12-06): the views' cursor at once.
+    // Invariant: a hook of the window or its views may get here while
+    // frame_tracking_moved() or resize_by_borders() hold a reference to
+    // *frame_tracking_ and use decorator_; neither reads them after a call
+    // that runs hooks (move_to(), resize_to()).
     frame_tracking_.reset();
     if (frame_cursor_.has_value()) {
       frame_cursor_.reset();
@@ -1525,8 +1524,9 @@ void Window::set_feel(WindowFeel feel) {
 }
 
 void Window::apply_feel() {
-  // floating windows lie above the others; floating_app hides while the
-  // application is inactive (Haiku's app_server), is_hidden() unchanged
+  // floating and modal_all windows lie above the others; floating_app and
+  // floating_subset windows hide while they are away, as show() says
+  // (Haiku's app_server), is_hidden() unchanged
   const bool on_top =
       feel_ == WindowFeel::floating_app || feel_ == WindowFeel::floating_all ||
       feel_ == WindowFeel::floating_subset || feel_ == WindowFeel::modal_all;
@@ -1580,14 +1580,14 @@ std::expected<void, Error> Window::send_behind(const Messenger& window) {
   WindowRecord* const behind =
       window.is_valid() ? registry.find(window) : nullptr;
   // NewGUI: a messenger that is no window is not_found, as for snapshot()
-  // and record() (API consistency finding 55); itself is a wrong argument
+  // and record() (ADR-138); itself is a wrong argument
   if (window.is_valid() && behind == nullptr) {
     return failure(ErrorCode::not_found, "no window of the application");
   }
   if (behind == own) {
     return failure(ErrorCode::invalid_argument, "the window itself");
   }
-  // Lifetime: called with the registry's lock held. The other window's
+  // Invariant: called with the registry's lock held. The other window's
   // destructor takes its record out under this lock before it destroys its
   // platform window, so `behind->platform_window` lives during the call. The
   // platform must not wait for another thread in it: it copies its state
@@ -1797,7 +1797,7 @@ void Window::enable_updates() {
 
 void Window::set_pulse_rate(Clock::Time rate) {
   // Haiku's: a negative rate is refused; NewGUI: a programming error,
-  // asserted (API consistency finding 61)
+  // asserted (API consistency analysis 2026-12-16T15-02-14, finding 61)
   assert(rate >= Clock::Time::zero() && "Window::set_pulse_rate(): negative");
   if (rate < Clock::Time::zero()) {
     return;
@@ -1840,8 +1840,8 @@ bool Window::pulse(View* view) {
   }
   // NewGUI: a pulse() may take views out of the window and destroy them,
   // the pulsing one too (a display that ran out): each one still in the
-  // window when its turn comes pulses (finding 1 of the defect analysis of
-  // 2026-12-19).
+  // window when its turn comes pulses
+  // (WindowPlacementTest.AViewMayEndItselfInItsPulse).
   visit_views_that_stay(std::move(pulsing), [](View* node) {
     if (node->flags().has(ViewFlag::pulse_needed)) {
       node->pulse();
@@ -2440,7 +2440,7 @@ void Window::root_frame_changed(View* root) {
       popup->set_material(frame, palette_.is_dark());
     }
   }
-  // A new size needs a new surface.
+  // A frame that changed, also by a move only, gets a new surface.
   popup->surface.reset();
   popup->dirty.clear();
   popup->dirty.emplace_back(0.0F, 0.0F, outer.width(), outer.height());
@@ -2700,7 +2700,8 @@ void Window::set_mouse_capture(View* view) {
 }
 
 void Window::set_key_capture(View* view) {
-  // the keys until the buttons are up (set_mouse_event_mask(Keyboard))
+  // the keys until the buttons are up
+  // (set_mouse_event_mask(EventMask::keyboard))
   if (buttons_ != 0) {
     key_capture_ = view;
   }
@@ -3169,7 +3170,12 @@ void Window::end_drag() {
 }
 
 // A drag of the application over this window (msg_drag_track); the replies
-// to a drop go to \a reply_to.
+// to a drop go to \a reply_to. Where they go travels with the message of the
+// drop, as its reply address (Message::return_address()), set in drag_to()
+// and attached here: it ends with that message, also when the window it was
+// sent to quits before it gets there. NewGUI kept it in a list of the
+// process by the drag's number before, which the window of the drop
+// cleared; a drop that was never delivered left its entry there for good.
 void Window::drag_track(Message* track, const Messenger& reply_to) {
   const gfx::Point screen = track->get_point(drag_track_where, {0, 0});
   const gfx::Point where{screen.x - frame_.x0, screen.y - frame_.y0};
@@ -3291,7 +3297,7 @@ void Window::mouse_down_to_views(std::uint32_t buttons, View* under,
   if (target != nullptr) {
     target->mouse_down(target->convert_from_screen(screen));
   }
-  // set_event_mask(Pointer): the listeners hear it too
+  // set_event_mask(EventMask::pointer): the listeners hear it too
   to_listeners(pointer_listeners_, target, [&screen](View& view) {
     view.mouse_down(view.convert_from_screen(screen));
   });
@@ -3319,9 +3325,9 @@ void Window::mouse_up_to_views(std::uint32_t buttons, View* under,
 // if one does.
 bool Window::mouse_moved_to_capture(View* under, gfx::Point screen,
                                     bool exited) {
-  // set_event_mask(Pointer): the listeners hear it, inside or
-  // outside them (not the view under the mouse, which hears it
-  // anyway)
+  // set_event_mask(EventMask::pointer): the listeners hear it, inside or
+  // outside them (not the view that captures the mouse or, without one,
+  // the view under the mouse, which hears it anyway)
   to_listeners(pointer_listeners_, capture_ != nullptr ? capture_ : under,
                [&screen, exited](View& view) {
                  const gfx::Point local = view.convert_from_screen(screen);
@@ -3546,8 +3552,8 @@ void Window::key_event(Message* message) {
 // The key to the focus view, then to the views that hear keys besides it;
 // without a focus the window navigates, as Haiku's MessageReceived().
 void Window::key_to_views(std::uint32_t what, std::string_view bytes) {
-  // set_mouse_event_mask(Keyboard) while the buttons are down, and
-  // set_event_mask(Keyboard): they hear the key besides the focus
+  // set_mouse_event_mask(EventMask::keyboard) while the buttons are down, and
+  // set_event_mask(EventMask::keyboard): they hear the key besides the focus
   const auto to_listener = [what, bytes](View& view) {
     if (what == msg_key_down) {
       view.key_down(bytes);
@@ -3611,7 +3617,8 @@ View* navigation_top(View* focus, View* root) {
 
 View* Window::find_next_navigable(View* focus, ViewFlags flags) const {
   // Ported from Haiku: the next view in depth-first order, wrapping
-  // around at the root view.
+  // around at navigation_top() (the root view, or a popup's root while
+  // the focus is in a popup).
   View* const top = navigation_top(focus, root_.get());
   if (focus == nullptr) {
     focus = top;
@@ -4300,6 +4307,8 @@ Window::FrameTracking::Action Window::FrameTracking::primary_action(
 // The window resized by the borders nearest to where the frame was
 // pressed, by \a dx, \a dy since then (frame_tracking_).
 void Window::resize_by_borders(float dx, float dy) {
+  // not read after move_to() or resize_to(): a hook may drop the frame
+  // (the invariant at set_look())
   const FrameTracking& tracking = *frame_tracking_;
   const ResizedBorders borders = resized_borders(tracking.region);
   float width = tracking.frame.width();
@@ -4328,6 +4337,8 @@ void Window::resize_by_borders(float dx, float dy) {
 // the tab slides, or a pressed button shows whether the mouse is on it.
 void Window::frame_tracking_moved(gfx::Point where, gfx::Point screen) {
   using Action = FrameTracking::Action;
+  // not read after move_to(), resize_to() or resize_by_borders(): a hook may
+  // drop the frame (the invariant at set_look())
   FrameTracking const& tracking = *frame_tracking_;
   const float dx = screen.x - tracking.start.x;
   const float dy = screen.y - tracking.start.y;
@@ -4550,12 +4561,13 @@ bool Window::create_main_surface() {
     return false;
   }
   frame_dirty_ = decorator_ != nullptr;
-  // Workaround (GCC, -Warray-bounds): not `dirty_ = {bounds()}`. GCC warned
-  // wrongly about the bounds of the initializer list in optimized builds
-  // when this was written (GCC 13 and 14 are in the matrix). Checked again on
+  // Workaround (GCC 13, -Warray-bounds): not `dirty_ = {bounds()}`. GCC 13,
+  // the host compiler when this was written (2026-11-23), warned wrongly about
+  // the bounds of the initializer list in optimized builds. Checked again on
   // 2026-12-19: GCC 13.3.0 accepts the short form in the preset `ci`; GCC 14
   // and the other presets were not tried. Remove once the short form builds
-  // on every GCC of docs/TOOLSET.md.
+  // on every GCC of docs/TOOLSET.md, here and in the test
+  // AccessibilityTest.EveryRoleHasAName, which has a copy.
   dirty_.clear();
   dirty_.push_back(bounds());
   return true;
@@ -4930,9 +4942,10 @@ std::future<std::expected<T, Error>> on_window_thread(
 }  // namespace
 
 // The member forms: at once on the window's thread, which for a window that
-// does not run yet is the caller's (Handler::on_looper_thread()); a window
-// that does not run answers no message, so the Messenger form would report
-// it as not found. From another thread as the Messenger form.
+// does not run yet is the thread that made it (Handler::on_looper_thread());
+// a window that does not run answers no message, so the Messenger form would
+// report it as not found to that thread. From another thread as the
+// Messenger form, also before the window runs.
 std::future<std::expected<gfx::Bitmap, Error>> Window::snapshot(
     const SnapshotOptions& options) {
   if (on_looper_thread()) {
@@ -5396,8 +5409,8 @@ void Window::post_shortcut_message(const Shortcut& shortcut) {
     // NewGUI: the target is the handler of the window that has its token.
     // One that left the window gets nothing, and it may be destroyed by
     // now: a view takes its shortcuts with it, another handler does not
-    // (open question 18 of the defect analysis of 2026-12-19; Haiku
-    // follows the pointer it kept).
+    // (WindowMiscTest.AShortcutOutlivesItsTargetHandler; Haiku follows the
+    // pointer it kept).
     for (std::int32_t i = 0; i < count_handlers() && target == nullptr; i++) {
       Handler* const candidate = handler_at(i);
       if (candidate->token_ == shortcut.target_token) {
@@ -5445,8 +5458,8 @@ bool Window::handle_shortcut(std::uint32_t key, ModifierFlags modifiers) {
         (void)shortcut->menu_item->invoke();
       } else {
         // Process disabled shortcuts as if they did not exist.
-        // (This lets B_NO_COMMAND_KEY shortcuts fall back to
-        // regular key events.)
+        // (This lets shortcuts without Command, Haiku's B_NO_COMMAND_KEY
+        // ones, fall back to regular key events.)
         shortcut = nullptr;
       }
     } else {
@@ -5501,9 +5514,15 @@ bool Window::handle_key_down(std::string_view bytes, ModifierFlags modifiers) {
 
 namespace {
 
+// The indices of the entries of window_properties that message_received()
+// answers: they have to follow the order of the table.
+constexpr std::int32_t active_entry = 0;
+constexpr std::int32_t frame_entry = 1;
+constexpr std::int32_t hidden_entry = 2;
+constexpr std::int32_t title_entry = 3;
+
 // Ported from Haiku: src/kits/interface/Window.cpp (commit b1d497bb69),
-// sWindowPropInfo with the properties NewGUI's windows have; the indices
-// are those of message_received().
+// sWindowPropInfo with the properties NewGUI's windows have.
 const std::vector<PropertyInfoEntry> window_properties = {
     {.name = "Active",
      .commands = {msg_get_property, msg_set_property},
@@ -5637,23 +5656,23 @@ void Window::message_received(Message* message) {
   Message reply(msg_reply);
   std::expected<void, Error> result;
   // NewGUI: the setters call hooks (frame_moved(), frame_resized(),
-  // window_activated()), which may take the current message
+  // minimize()), which may take the current message
   // (detach_current_message()) and destroy it: the reply is then up to
   // whoever took it.
   const details::DispatchedMessage dispatched(this, message);
   switch (PropertyInfo(window_properties)
               .find_match(*message, specifier->index, specifier->form,
                           specifier->property)) {
-    case 0:
+    case active_entry:
       result = script_active(*message, get, set, &reply);
       break;
-    case 1:
+    case frame_entry:
       result = script_frame(*message, get, set, &reply);
       break;
-    case 2:
+    case hidden_entry:
       result = script_hidden(*message, get, set, &reply);
       break;
-    case 3:
+    case title_entry:
       result = script_title(*message, get, set, &reply);
       break;
     default:

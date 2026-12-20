@@ -32,11 +32,11 @@ namespace ngui::layout {
 /// minimum collapses. The weights of the items follow their sizes after each
 /// drag.
 ///
-/// The weights share only the room beyond the preferred sizes, as in Haiku:
-/// each item gets its preferred size first. A view that prefers all of its
-/// content, as a ColumnListView the width of all its columns, keeps that much
-/// whatever its weight; give it an explicit preferred size
-/// (View::set_explicit_preferred_size()) to let the weights decide.
+/// The weights share the whole room, as in Haiku: the preferred sizes play no
+/// part, and each item is kept between its minimum and its maximum
+/// (SplitViewTest.TheWeightsShareTheWholeRoomWithinTheMinimums). An item that
+/// is to keep a size whatever its weight gets it as an explicit minimum
+/// (View::set_explicit_min_size()).
 ///
 /// Differences to Haiku: children are owned (add_child() takes them as
 /// std::unique_ptr); insets and spacing may be spacing constants, resolved when
@@ -69,8 +69,8 @@ class LIBNGUI_EXPORT SplitView : public View {
   /// The insets (pixels or spacing constants).
   /// \param insets All four insets, in logical pixels or a spacing constant.
   void set_insets(float insets);
-  /// The insets, spacing constants resolved (NewGUI: returned, get_insets()
-  /// wrote them into four out-parameters before, API consistency finding 71).
+  /// The insets, spacing constants resolved (NewGUI: returned; Haiku's
+  /// GetInsets() writes them into four out-parameters).
   /// \return The insets, in logical pixels.
   [[nodiscard]] gfx::Insets insets() const;
 
@@ -141,7 +141,9 @@ class LIBNGUI_EXPORT SplitView : public View {
   /// \param collapsible Whether they may collapse.
   void set_collapsible(std::int32_t first, std::int32_t last, bool collapsible);
 
-  /// Whether item \a index is collapsed.
+  /// Whether item \a index is collapsed: hidden by set_item_collapsed() or by
+  /// a drag of a splitter, from that call on, also before the next layout
+  /// pass.
   /// \param index The item's index, from 0.
   /// \return true if it is collapsed; false for an index out of range.
   [[nodiscard]] bool is_item_collapsed(std::int32_t index) const;
@@ -151,29 +153,28 @@ class LIBNGUI_EXPORT SplitView : public View {
   void set_item_collapsed(std::int32_t index, bool collapsed);
 
   /// Adds \a child at the end with \a weight, as GroupLayout::add_view() does
-  /// (NewGUI: add_child() before, which View::add_child() hid and which
-  /// returned a View* there; API consistency finding 70).
-  /// \param child The view to add; this view takes ownership.
+  /// (NewGUI: Haiku's AddChild(), which View::add_child() would hide here).
+  /// \param child The view to add, taken over by this view.
   /// \param weight Its share of the extra space.
   /// \return The new item, owned by the layout; nullptr if it was not added.
   LayoutItem* add_view(std::unique_ptr<View> child, float weight);
   /// Adds \a child at \a index with \a weight.
   /// \param index Where to insert it, from 0 to the number of items; out of
   /// range refuses it (then \a child is destroyed).
-  /// \param child The view to add; this view takes ownership.
+  /// \param child The view to add, taken over by this view.
   /// \param weight Its share of the extra space.
   /// \return The new item, owned by the layout; nullptr if it was not added.
   LayoutItem* add_view(std::int32_t index, std::unique_ptr<View> child,
                        float weight);
   /// Adds \a child at the end with \a weight.
-  /// \param child The item to add; the layout takes ownership.
+  /// \param child The item to add, taken over by the layout.
   /// \param weight Its share of the extra space.
   /// \return The item, owned by the layout; nullptr if it was not added.
   LayoutItem* add_item(std::unique_ptr<LayoutItem> child, float weight);
   /// Adds \a child at \a index with \a weight.
   /// \param index Where to insert it, from 0 to the number of items; out of
   /// range refuses it (then \a child is destroyed).
-  /// \param child The item to add; the layout takes ownership.
+  /// \param child The item to add, taken over by the layout.
   /// \param weight Its share of the extra space.
   /// \return The item, owned by the layout; nullptr if it was not added.
   LayoutItem* add_item(std::int32_t index, std::unique_ptr<LayoutItem> child,

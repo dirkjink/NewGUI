@@ -75,9 +75,9 @@ inline constexpr std::size_t color_role_count =
 /// msg_colors_updated (B_COLORS_UPDATED) to every window.
 class LIBNGUI_EXPORT Palette {
  public:
-  /// Haiku's default light colors (NewGUI: get_default() before, which read as
-  /// the palette shown now, current(); the counterpart of dark(); API
-  /// consistency finding 69).
+  /// Haiku's default light colors (not get_default(), which would read as the
+  /// palette shown now, current(); the counterpart of dark(); API consistency
+  /// analysis 2026-12-16T15-02-14, finding 69).
   /// \return The light palette, valid for the lifetime of the process.
   [[nodiscard]] static const Palette& light();
   /// Haiku's default dark colors (_kDefaultColorsDark).

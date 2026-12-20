@@ -56,8 +56,8 @@ TEST(MessengerTest, SynchronousSendWaitsForTheReply) {
   // unanswered message gives msg_no_reply when it is destroyed.
   // Why it matters: Haiku's synchronous messaging; B_NO_REPLY keeps a
   // sender from waiting for ever on a handler that ignores the message.
-  // Finding 13 of the defect analysis of 2026-12-19: the second answer
-  // to a waiting sender was not_found, as if the sender had gone.
+  // Finding 13 of the defect analysis 2026-12-19T12-40-14: the second answer to
+  // a waiting sender was not_found, as if the sender had gone.
   //
   // Given
   auto record = std::make_shared<LooperRecord>();
@@ -503,10 +503,10 @@ TEST(MessengerTest, AMessengerMovedFromIsAnInvalidOne) {
   // construction and by assignment, compared with a default messenger.
   // Success criteria: The source is invalid, equal to a default messenger
   // and has its hash; the destination targets the looper.
-  // Why it matters: Finding 12 of the defect analysis of 2026-12-19: a
-  // move took the port and left its serial number, so that the source
-  // equaled a default messenger but hashed differently: equal keys in
-  // different buckets of an unordered container.
+  // Why it matters: Finding 12 of the defect analysis 2026-12-19T12-40-14: a
+  // move took the port and left its serial number, so that the source equaled a
+  // default messenger but hashed differently: equal keys in different buckets
+  // of an unordered container.
   //
   // Given
   auto record = std::make_shared<LooperRecord>();

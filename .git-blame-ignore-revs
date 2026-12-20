@@ -21,3 +21,17 @@ fdff4eb754d765c513bfec82ac024db80b0b51f9
 b8c52ef5d6c9b7c86a6328b55c702096ba3e21b2
 30c5374df245980655a7c1094628c6e52bcc574d
 2ad059cf4c7ecbdc9a69f0f38ceefa7fe28ea30d
+
+# Comment hygiene after the comment audit of 2026-12-20 (ADR-148): comments
+# only, no statement changed. Citations of the analyses by ADR, test or full
+# stamp; the module codes of LookRegistry removed; the prefix Invariant:; names
+# in comments as the code has them; symbols instead of file names; the defined
+# terms of ownership and threads.
+2b51b84092f4b1d77061d12e7cc83fc5ac3a4124
+e2c7e6ce6c695104c91cd37bb3e1a004bde9f0f8
+ac22d2d03fdd293faf079febdf1d896f30f43925
+67f5d94545f0bba5cea2e2b2c333408313cb1795
+66355aec15da3789cdb1d62f3f5302084ed608f9
+ff2fdf7a3e788b34a8fbe0c43f498558f362d8f2
+ffa7f14f813743712684508a4b18504735d9eb15
+2edd6b038ff94ec646600f0f03bb59a2130cc4dd

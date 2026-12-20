@@ -212,7 +212,7 @@ struct SizeLimits {
 /// platform and a tree of views below its root view, which covers the content
 /// area. It distributes the platform's events to the views and draws them.
 ///
-/// Life: made on any thread before it runs, then handed to its thread with
+/// Life: made from any thread before it runs, then handed to its thread with
 /// Looper::run() (CONVENTION.md, section N2.4); show() makes it visible. Its
 /// platform window is created in the constructor if an application with a
 /// platform runs; without one the window still records and renders, for tests.
@@ -225,8 +225,10 @@ struct SizeLimits {
 /// exceptions are the member forms of snapshot(), capture_frame() and
 /// record(), which are from any thread; their static forms take a Messenger
 /// and are thread-safe. Other threads reach a window with messages through
-/// its Messenger. Window does not check the calling thread, except in quit():
-/// a call from another thread is a data race.
+/// its Messenger. Of Window's own members only quit() checks the calling
+/// thread (asserted, then ignored, ADR-138); the members it inherits from
+/// Looper and Handler check it as those classes say. Every other member is
+/// not checked: a call from another thread is a data race.
 ///
 /// Frames: an invalidate() of a view, a change of the tree or of a frame asks
 /// for a frame. The window puts the views' DisplayLists together (specification
@@ -287,17 +289,21 @@ class LIBNGUI_EXPORT Window : public Looper {
 
   // Views
 
-  /// Adds \a child to the root view.
-  /// \param child The view to add; the root view takes ownership.
+  /// View::add_child() of the root view, which states what happens to a
+  /// child that is refused or that an attach hook takes out again.
+  /// \param child The view to add, taken over by the root view.
   /// \param before The child of the root view to insert it before; nullptr
   /// appends it.
-  /// \return The added view, owned by the root view; nullptr if \a child is
-  /// nullptr or \a before is not a child of the root view.
+  /// \return The added view, owned by the root view; nullptr in the cases of
+  /// View::add_child(): \a child is nullptr, \a before is not a child of the
+  /// root view, or an attach hook took the child out again (it then belongs to
+  /// whoever took it).
   View* add_child(std::unique_ptr<View> child, View* before = nullptr);
-  /// Takes a child of the root view back.
+  /// View::remove_child() of the root view: takes a child of it back.
   /// \param child The child to remove.
   /// \return The removed view, now owned by the caller; nullptr if \a child is
-  /// not a child of the root view.
+  /// not a child of the root view, or is none any more after its detach hooks
+  /// ran (View::remove_child()).
   [[nodiscard]] std::unique_ptr<View> remove_child(View* child);
   /// The children of the root view.
   /// \return The number of direct children of the root view.
@@ -333,8 +339,12 @@ class LIBNGUI_EXPORT Window : public Looper {
 
   /// The look of this cycle: taken at the start of each layout and drawing
   /// cycle (rule L10), the window's own (set_control_look()) or
-  /// LookRegistry::default_look(), and kept until the next one.
-  /// \return The look, valid until the next layout or drawing cycle.
+  /// LookRegistry::default_look(), and kept until the next one. The window's
+  /// look also changes between two cycles: set_control_look(), a new current
+  /// look of the application and new system colors take a look at once.
+  /// \return The look, not owned by the caller; valid until the next layout
+  /// or drawing cycle or until the window's look changes, whichever comes
+  /// first. View::look() refers to this bound.
   const look::ControlLook& look() const;
   /// Gives the window a look of its own that overrides the current one (18.5),
   /// e.g. for a live preview; an empty \a id goes back to the current one. Lays
@@ -366,8 +376,9 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// The root view's layout, or nullptr.
   /// \return The layout, owned by the root view; nullptr if it has none.
   layout::Layout* get_layout() const;
-  /// Adds \a child to the root view's layout.
-  /// \param child The layout item to add; the layout takes ownership.
+  /// Adds \a child to the root view's layout (View::add_child()).
+  /// \param child The layout item to add, taken over by the layout; destroyed
+  /// without a layout or when the layout refuses it.
   /// \return The added item, owned by the layout; nullptr without a layout or
   /// if the layout refuses it.
   layout::LayoutItem* add_child(std::unique_ptr<layout::LayoutItem> child);
@@ -381,16 +392,17 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// Resizes to the root view's preferred size within its minimum and maximum.
   void resize_to_preferred();
   /// Limits the size of the content area (ignored if a minimum is above its
-  /// maximum; a negative minimum becomes 0, a maximum below it the minimum);
-  /// resizes the window into the limits.
+  /// maximum; a negative minimum becomes 0, a maximum below it the minimum;
+  /// a limit that is NaN keeps its value, ADR-138); resizes the window into
+  /// the limits.
   /// \param min_width The smallest width, in logical pixels.
   /// \param max_width The largest width, in logical pixels.
   /// \param min_height The smallest height, in logical pixels.
   /// \param max_height The largest height, in logical pixels.
   void set_size_limits(float min_width, float max_width, float min_height,
                        float max_height);
-  /// The limits (NewGUI: returned, get_size_limits() wrote them into four
-  /// out-parameters before, API consistency finding 71).
+  /// The limits (NewGUI: returned; Haiku's GetSizeLimits() writes them into
+  /// four out-parameters).
   /// \return The smallest and largest width and height, in logical pixels.
   [[nodiscard]] SizeLimits size_limits() const;
   /// With auto_update_size_limits: the limits from the root view's minimum and
@@ -399,7 +411,9 @@ class LIBNGUI_EXPORT Window : public Looper {
 
   // The window
 
-  /// Makes it visible; nested with hide(), as in Haiku.
+  /// Undoes one hide(), and makes the window visible when none is left; a new
+  /// window counts as hidden once. NewGUI: on a window that is shown it does
+  /// nothing; Haiku counted on, so that the next Hide() did not hide it.
   void show();
   /// Hides it.
   void hide();
@@ -411,25 +425,29 @@ class LIBNGUI_EXPORT Window : public Looper {
   gfx::Rect frame() const;
   /// The window with its frame (border and tab) on the desktop: the one NewGUI
   /// draws (WindowFrames::look), else the window system's if it tells it; else,
-  /// as Haiku without decorator settings, a border of 5 (Bordered: 1,
-  /// no_border: none) and no tab.
+  /// as Haiku without decorator settings, a border of 5 (WindowLook::bordered:
+  /// 1, WindowLook::no_border: none) and no tab.
   /// \return The frame with border and tab, in screen coordinates.
   gfx::Rect decorator_frame() const;
   /// The content area in its own coordinates.
   /// \return The content area with its left top corner at 0, 0.
   gfx::Rect bounds() const;
-  /// Moves the content area's left top corner.
+  /// Moves the content area's left top corner. A coordinate that is no finite
+  /// number (NaN or infinite) keeps its value (ADR-138).
   /// \param where The new left top corner, in screen coordinates.
   void move_to(gfx::Point where);
-  /// Resizes the content area, within the size limits.
+  /// Resizes the content area, within the size limits. A width or height that
+  /// is NaN keeps its value (ADR-138); an infinite one goes through the
+  /// limits like any other.
   /// \param width The new width, in logical pixels.
   /// \param height The new height, in logical pixels.
   void resize_to(float width, float height);
-  /// Moves the content area by \a dx, \a dy.
+  /// Moves the content area by \a dx, \a dy, as move_to() does.
   /// \param dx The horizontal distance, in logical pixels.
   /// \param dy The vertical distance, in logical pixels.
   void move_by(float dx, float dy);
-  /// Grows the content area by \a dw, \a dh, within the size limits.
+  /// Grows the content area by \a dw, \a dh, within the size limits, as
+  /// resize_to() does.
   /// \param dw What to add to the width, in logical pixels; negative shrinks.
   /// \param dh What to add to the height, in logical pixels; negative shrinks.
   void resize_by(float dw, float dh);
@@ -677,13 +695,19 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// is ready at once, also in its message filters. On the main thread of a
   /// running application the call waits for the window, doing the platform's
   /// work for the main thread meanwhile (the window may need it), and the
-  /// result is ready then. From another window's thread, waiting for the future
-  /// deadlocks if \a window waits for that one at the same time.
+  /// result is ready then. From any other thread a thread of the library waits
+  /// for the window, and the future is that thread's: its destructor waits
+  /// until the window answered, as std::async()'s does, so dropping it unread
+  /// waits as well. From another window's thread, waiting for the future, or
+  /// destroying it, deadlocks if \a window waits for that one at the same
+  /// time. The same holds for the member forms called from another thread and
+  /// for the Messenger forms of capture_frame() and record().
   /// \param window A messenger to the window.
   /// \param options The area, scale and backend; the defaults give all of the
   /// window at its scale.
   /// \return A future of the bitmap; ErrorCode::not_found if the window is
-  /// gone, else the errors of rendering.
+  /// gone, ErrorCode::out_of_memory if the system refuses the thread that
+  /// waits for it, else the errors of rendering.
   static std::future<std::expected<gfx::Bitmap, Error>> snapshot(
       const Messenger& window, const SnapshotOptions& options = {});
   /// The frame shown last, as it is (level b); not_found before the first. From
@@ -695,7 +719,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// thread at once, as snapshot().
   /// \param window A messenger to the window.
   /// \return A future of the bitmap; ErrorCode::not_found if the window is
-  /// gone or has shown no frame yet.
+  /// gone or has shown no frame yet, ErrorCode::out_of_memory as snapshot().
   static std::future<std::expected<gfx::Bitmap, Error>> capture_frame(
       const Messenger& window);
   /// The window recorded anew as a DisplayList, for an export
@@ -716,7 +740,8 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// \param options The area, scale and backend; the defaults give all of the
   /// window at its scale.
   /// \return A future of the list; ErrorCode::not_found if the window is
-  /// gone, else the errors of recording.
+  /// gone, ErrorCode::out_of_memory as snapshot(), else the errors of
+  /// recording.
   static std::future<std::expected<gfx::DisplayListRef, Error>> record(
       const Messenger& window, const SnapshotOptions& options = {});
 
@@ -748,7 +773,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// \param key The character of the key, as given to add_shortcut().
   /// \param modifiers The modifier keys, as given to add_shortcut().
   /// \return Nothing if it was removed; ErrorCode::not_found if there is no
-  /// such shortcut (NewGUI: ignored before, API consistency finding 60).
+  /// such shortcut (NewGUI: Haiku's RemoveShortcut() says nothing).
   [[nodiscard]] std::expected<void, Error> remove_shortcut(
       std::uint32_t key, ModifierFlags modifiers);
   /// Whether there is such a shortcut.

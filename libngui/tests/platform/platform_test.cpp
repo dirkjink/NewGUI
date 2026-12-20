@@ -266,7 +266,7 @@ TEST(PlatformTest, CallsFromOtherThreadsAreSafeWhileRunEnds) {
   // set_color_scheme() in a tight loop while run() ends, and on after the
   // application and its platform are gone. Both change the scheme (from
   // light to system, in turns), as an unchanged one asks the platform
-  // nothing (API consistency finding 53).
+  // nothing (ADR-140).
   // Success criteria: run() serves the held call's work before it
   // returns (no time-out after 5 s); no call reaches the platform after
   // its destruction; the calls after the end do nothing.

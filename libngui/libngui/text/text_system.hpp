@@ -186,8 +186,7 @@ struct LIBNGUI_EXPORT ShapedText {
   std::vector<std::uint32_t> glyphs;
   /// Baseline position of each glyph, relative to the origin.
   std::vector<gfx::Point> positions;
-  /// The shaped text, UTF-8 (NewGUI: std::string as all text the API takes,
-  /// std::u8string before; API consistency finding 83).
+  /// The shaped text, UTF-8 (std::string, as all text the API takes).
   std::string text;
   /// Per glyph the byte offset of its cluster in #text.
   std::vector<std::uint32_t> clusters;
@@ -224,8 +223,9 @@ struct LIBNGUI_EXPORT ShapedText {
 /// kerning and line breaking all happen behind this interface; a look and the
 /// Canvas never see code points.
 ///
-/// Implemented by the text subsystem (FreeType and HarfBuzz)
-/// and, for deterministic tests, by a test implementation with fixed metrics.
+/// Implemented by the text subsystem, FontTextSystem (whose block names the
+/// libraries it uses), and, for deterministic tests, by a test implementation
+/// with fixed metrics.
 /// Thread-safe: several window threads use it at once.
 ///
 /// An application may implement it too. Its answers are then the program's

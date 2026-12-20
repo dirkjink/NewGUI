@@ -122,7 +122,8 @@ TEST(AbstractLayoutTest, OwnedLayoutsActOnTheirViewNestedOnesOnThemselves) {
   // with its base sizes, and its own frame (set_frame() of a new frame
   // lays it out). A layout without base sizes of its own is 0 × 0 at
   // least and prefers 0 × 0. A layout that was never laid out has an empty
-  // frame (API consistency finding 67: it was a 1 × 1 rectangle).
+  // frame (API consistency analysis 2026-12-16T15-02-14, finding 67: it was a 1
+  // × 1 rectangle).
   // Why it matters: Haiku's layouts store their explicit data in their
   // view when they have one, so that the view and the layout agree; a
   // nested layout has nowhere else to keep it.
@@ -462,7 +463,8 @@ TEST(LayoutItemTest, ViewItemsAndSpaceItemsTakeExplicitSizes) {
   // frame is the view's frame. The strut is 0 × 15 at least and 15 high
   // at most; an unset side of an explicit size or alignment takes the
   // strut's own value again, so an explicit value can be cleared (API
-  // consistency finding 18); a hidden space item is not visible.
+  // consistency analysis 2026-12-16T15-02-14, finding 18); a hidden space item
+  // is not visible.
   // Why it matters: Items are what layouts see of views and spaces; they
   // must report and accept the same values the views and spaces hold.
   //
@@ -584,12 +586,12 @@ TEST(GridLayoutTest, RowsSpacingsAndPlacesOfItems) {
   // the removal of a two-row item at the end of the grid.
   // Success criteria: The spacings are kept and change the minimum; row
   // values are kept, invalid rows give weight 0 (as GroupLayout's items
-  // out of range, API consistency finding 65), unknown rows the default 1,
-  // limits unset, and are not set; the row limits shape the layout (row 0 at
-  // least 30 high, row 1 at most 20); bad cells give nullptr; items without a
-  // cell start column 1 when no cell is free, then fill its free cell (1, 1),
-  // then start column 2; removing the item
-  // that spans rows 0 and 1 of the last column shrinks the grid.
+  // out of range, API consistency analysis 2026-12-16T15-02-14, finding 65),
+  // unknown rows the default 1, limits unset, and are not set; the row limits
+  // shape the layout (row 0 at least 30 high, row 1 at most 20); bad cells give
+  // nullptr; items without a cell start column 1 when no cell is free, then
+  // fill its free cell (1, 1), then start column 2; removing the item that
+  // spans rows 0 and 1 of the last column shrinks the grid.
   // Why it matters: Forms are built as grids; their rows need limits and
   // weights as their columns do.
   //
@@ -803,9 +805,9 @@ TEST(GridLayoutTest, CellsAndColumnsOutsideTheGridAreRefused) {
   // set.
   // Success criteria: Outside the grid there is no item; the settings of
   // -1 change nothing (column -1 still reads as unset, weight 0, as an
-  // item out of range of GroupLayout; API consistency finding 65); the
-  // view at -1 and the null view are not added. Unset columns read as
-  // unset with weight 1.
+  // item out of range of GroupLayout; API consistency analysis
+  // 2026-12-16T15-02-14, finding 65); the view at -1 and the null view are not
+  // added. Unset columns read as unset with weight 1.
   // Why it matters: Grids are filled by index from application code; a
   // wrong index must be refused, not write outside the grid.
   //

@@ -32,8 +32,9 @@ class Shape;
 namespace ngui::text {
 
 /// Which properties of a font a call sets, as Haiku's B_FONT_* mode flags
-/// (TextView::set_font_and_color()). NewGUI's fonts have only the family and
-/// style, the face and the size; the others are accepted and ignored.
+/// (View::set_font(), widgets::TextView::set_font_and_color()). Each call says
+/// which flags it applies; the others it accepts and ignores, since NewGUI's
+/// fonts have no shear, rotation, encoding or flags.
 enum class FontMode : std::uint32_t {
   family_and_style = 0x0001,  ///< B_FONT_FAMILY_AND_STYLE
   size = 0x0002,              ///< B_FONT_SIZE
@@ -149,7 +150,7 @@ class LIBNGUI_EXPORT Font {
   [[nodiscard]] std::expected<void, Error> set_family_and_face(
       std::string_view family, FontFaceFlags face);
   /// In logical pixels. A size not above 0 or not finite is a programming
-  /// error: asserted, then ignored (ADR-138, API consistency finding 60).
+  /// error: asserted, then ignored (ADR-138).
   /// \param size The new size, in logical pixels; above 0 and finite.
   void set_size(float size);
   /// How the characters are spaced (FontSpacing).
@@ -160,8 +161,7 @@ class LIBNGUI_EXPORT Font {
   [[nodiscard]] FontSpacing spacing() const;
   /// Draws the glyphs thickened by \a width pixels on each side (0: not); the
   /// advances stay. A width below 0 or not finite is a programming error:
-  /// asserted, then ignored (NewGUI: it became 0 before; ADR-138, API
-  /// consistency finding 60).
+  /// asserted, then ignored (ADR-138).
   /// \param width The thickening on each side, in pixels; 0 or more, finite.
   void set_false_bold_width(float width);
   /// The false bold width; 0 by default.
@@ -171,13 +171,12 @@ class LIBNGUI_EXPORT Font {
   /// flags are ignored); set_family_and_face() with the font's family.
   /// \param face The face to pick a style for.
   /// \return Nothing on success; ErrorCode::not_found if the family has no
-  /// style of that face, which leaves the font as it was (NewGUI: it said
-  /// nothing before, API consistency finding 60).
+  /// style of that face, which leaves the font as it was (NewGUI: Haiku's
+  /// SetFace() says nothing).
   [[nodiscard]] std::expected<void, Error> set_face(FontFaceFlags face);
 
   /// Its family (NewGUI: family() and style() return what
-  /// get_family_and_style() wrote into its out-parameters before, API
-  /// consistency finding 71).
+  /// Haiku's GetFamilyAndStyle() writes into out-parameters).
   /// \return The family; empty for a role font of a text system without one.
   [[nodiscard]] const std::string& family() const;
   /// Its style.
@@ -195,16 +194,16 @@ class LIBNGUI_EXPORT Font {
   /// does not have it.
   [[nodiscard]] bool is_fixed() const;
 
-  /// Ascent, descent and leading (NewGUI: returned, get_height() wrote them
-  /// into an out-parameter before, API consistency finding 71).
+  /// Ascent, descent and leading (NewGUI: returned; Haiku's GetHeight() writes
+  /// them into an out-parameter).
   /// \return The metrics, in logical pixels.
   [[nodiscard]] FontHeight height() const;
   /// The width of \a string (UTF-8).
   /// \param string The text to measure, UTF-8.
   /// \return The width, in logical pixels.
   [[nodiscard]] float string_width(std::string_view string) const;
-  /// \a text shortened with an ellipsis to fit \a width (NewGUI: returned, it
-  /// replaced an in-out parameter before, API consistency finding 71).
+  /// \a text shortened with an ellipsis to fit \a width (NewGUI: returned;
+  /// Haiku's TruncateString() replaces an in-out parameter).
   /// \param text The text, UTF-8.
   /// \param mode Where the ellipsis goes.
   /// \param width The width to fit, in logical pixels.
@@ -308,8 +307,7 @@ class LIBNGUI_EXPORT Font {
   /// as it was then.
   /// \param file The font file.
   /// \param face_index The font's index in a collection; 0 for a single font
-  /// (NewGUI: index before, named as TextSystem's; API consistency finding
-  /// 80).
+  /// (named as TextSystem's).
   /// \return Nothing on success; ErrorCode::already_exists,
   /// ErrorCode::io_error, ErrorCode::bad_data or ErrorCode::not_supported as
   /// above.
@@ -325,8 +323,10 @@ class LIBNGUI_EXPORT Font {
   /// Takes the font that load_font() added out of the text system and becomes
   /// the plain font, at its size (Haiku resets the family and style too).
   /// not_found if this font was not loaded or is gone already.
-  /// \return Nothing on success; ErrorCode::not_found as above, which leaves
-  /// the font unchanged.
+  /// \return Nothing on success; otherwise the error of
+  /// TextSystem::remove_font() of the default text system, which leaves the
+  /// font unchanged: ErrorCode::not_found as above, ErrorCode::not_supported
+  /// for a text system that cannot remove fonts.
   [[nodiscard]] std::expected<void, Error> unload_font();
 
   /// The text system's font file and the size: what it measures and shapes.

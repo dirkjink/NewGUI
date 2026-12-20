@@ -46,7 +46,7 @@ class LIBNGUI_EXPORT ScrollView : public View {
   /// A scroll view around \a target (may be nullptr), its frame computed from
   /// the target's.
   /// \param name Its name, as find_view() and scripting look it up.
-  /// \param target The view to scroll; the scroll view takes ownership. nullptr
+  /// \param target The view to scroll, taken over by the scroll view. nullptr
   /// for none.
   /// \param resizing_mode How it follows its parent's size (resizing_mode()).
   /// \param flags What it asks of its window (flags()).
@@ -59,7 +59,7 @@ class LIBNGUI_EXPORT ScrollView : public View {
              BorderStyle border = BorderStyle::fancy);
   /// A scroll view for a layout.
   /// \param name Its name, as find_view() and scripting look it up.
-  /// \param target The view to scroll; the scroll view takes ownership. nullptr
+  /// \param target The view to scroll, taken over by the scroll view. nullptr
   /// for none.
   /// \param flags What it asks of its window (flags()).
   /// \param horizontal true for a horizontal scroll bar.
@@ -141,7 +141,7 @@ class LIBNGUI_EXPORT ScrollView : public View {
   [[nodiscard]] bool is_border_highlighted() const;
 
   /// A new target (may be nullptr) in the room for it; gives the old one back.
-  /// \param target The new view to scroll; the scroll view takes ownership.
+  /// \param target The new view to scroll, taken over by the scroll view.
   /// nullptr for none.
   /// \return The old target, now owned by the caller; nullptr if there was none
   /// or \a target is the current target.
