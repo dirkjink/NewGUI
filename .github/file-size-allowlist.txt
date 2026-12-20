@@ -10,7 +10,6 @@ libngui/libngui/layout/layout_builder.hpp         # 1,040, public header, its te
 libngui/tests/api/text_view_keys_test.cpp         # 1,014, at the limit
 
 # Not split yet.
-libngui/libngui/widgets/text_view.cpp             # 3,700
 libngui/libngui/platform/sdl3/sdl_platform.cpp    # 2,238
 libngui/tests/api/column_list_view_test.cpp       # 2,090
 libngui/tests/skia/text_skia_test.cpp             # 2,030
