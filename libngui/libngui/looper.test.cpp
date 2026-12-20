@@ -221,7 +221,9 @@ TEST(LooperTest, ManyThreadsCanSendAtOnce) {
   // What is tested: Four threads send 1,000 messages each to one looper.
   // Success criteria: All 4,000 arrive, those of each sender in its order.
   // Why it matters: The queue is the only meeting point of threads; it
-  // must stay consistent under load (run under ThreadSanitizer as well).
+  // must stay consistent under load. A data race need not disturb the
+  // count or the order: only a race detector shows one (ThreadSanitizer or
+  // valgrind --tool=helgrind), which no preset runs.
   //
   // Given
   auto record = std::make_shared<LooperRecord>();
@@ -345,8 +347,9 @@ TEST(LooperTest, TheQuitOfTheApplicationsEndPassesNoFilter) {
   // its own that both skip every message they see: a marker sent, then
   // details::quit_now (internal: what the end of Application::run() sends
   // to every looper that still runs).
-  // Success criteria: The marker reaches no handler; the filters saw it,
-  // but not the quit, and the looper ends.
+  // Success criteria: The marker reaches no handler; the common filter saw
+  // it (and, skipping it, ended its dispatch before the looper's own
+  // filter), neither filter saw the quit, and the looper ends.
   // Why it matters: At its end the application quits the loopers without
   // asking them (ADR-004). A filter that swallows what it does not know,
   // as one that blocks a window's input does, kept the looper running: the

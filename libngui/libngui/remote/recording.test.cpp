@@ -163,7 +163,8 @@ Form read(Driver& driver) {
 }
 
 // Fills in the form with the mouse and the keyboard, choosing "Large" in the
-// size menu, a second between each step.
+// size menu, with a second of the clock after the name and after the
+// password.
 void fill_in(Driver& driver) {
   const WindowRef window = driver.window("Login");
   ASSERT_TRUE(driver.type(window.find("name"), "Ada").has_value());

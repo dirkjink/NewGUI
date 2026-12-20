@@ -652,14 +652,12 @@ TEST(TextViewApiTest, KeysOutsideTheTextChangeNothing) {
 TEST(TextViewApiTest, TheTextRectAndInsetsAreKeptAsGiven) {
   // What is tested: set_text_rect() with the rect it has; with one that
   //   reaches beyond the bounds at the top left; set_insets(), then
-  //   set_text_rect() again; insets() taken one value at a time;
-  //   set_insets() changing only the bottom; set_text_rect() of a view that
-  //   does not wrap.
+  //   set_text_rect() again; set_insets() changing only the bottom;
+  //   set_text_rect() of a view that does not wrap.
   // Success criteria: The same rect changes nothing. A rect beyond the
   //   bounds gives insets of 0 there (no text hidden). Insets set
-  //   explicitly stay when the text rect changes. Each value is answered
-  //   alone. A view that does not wrap keeps its text rect as wide as its
-  //   text.
+  //   explicitly stay when the text rect changes. A view that does not
+  //   wrap keeps its text rect as wide as its text.
   // Why it matters: Haiku's code places the text with SetTextRect() and
   //   SetInsets(); what it set must hold.
   //
@@ -673,17 +671,13 @@ TEST(TextViewApiTest, TheTextRectAndInsetsAreKeptAsGiven) {
   view.set_text_rect({10, 10, 190, 90});
   const gfx::Rect same = view.text_rect();
   view.set_text_rect({-5, -5, 190, 90});
-  float left = -1;
-  left = view.insets().left;
-  float top = -1;
-  top = view.insets().top;
+  const float left = view.insets().left;
+  const float top = view.insets().top;
   view.set_insets(4, 4, 4, 4);
   view.set_insets(4, 4, 4, 6);
   view.set_text_rect({20, 20, 180, 80});
-  float right = -1;
-  right = view.insets().right;
-  float bottom = -1;
-  bottom = view.insets().bottom;
+  const float right = view.insets().right;
+  const float bottom = view.insets().bottom;
   const gfx::Rect inset = view.text_rect();
   view.set_word_wrap(false);
   view.set_text_rect({30, 30, 100, 60});

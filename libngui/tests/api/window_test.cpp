@@ -81,7 +81,7 @@ std::string at(gfx::Point point) {
          std::to_string(static_cast<int>(point.y));
 }
 
-// A view that records its events and draws a counter of its draw() calls.
+// A view that records its events and counts its draw() calls.
 class EventView : public View {
  public:
   EventView(gfx::Rect frame, std::string_view name,
@@ -1023,8 +1023,8 @@ TEST(WindowTest, TabStaysInThePopupOfTheFocus) {
 struct OutOfWindow {
   std::mutex lock;
   std::vector<std::string> heard;
-  std::vector<std::unique_ptr<View>> removed;
   // kept alive, so that a call to a removed view is seen, not a crash
+  std::vector<std::unique_ptr<View>> removed;
 
   void add(std::string entry) {
     const std::scoped_lock guard(lock);
