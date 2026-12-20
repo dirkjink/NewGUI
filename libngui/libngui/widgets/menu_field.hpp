@@ -43,8 +43,8 @@ class MenuItem;
 /// through its item in the menu bar); the bar's item copies only the label of
 /// the item it starts with (Haiku: an archived copy, with its message and
 /// shortcut). A disabled field does not open its menu with the mouse either.
-/// The layout items are handed over once (see create_label_layout_item()). No
-/// archiving and scripting.
+/// The layout items are handed out once while they live (see
+/// create_label_layout_item()). No archiving and scripting.
 class LIBNGUI_EXPORT MenuField : public View {
  public:
   /// A field at \a frame whose menu bar grows with its item.
