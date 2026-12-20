@@ -266,7 +266,19 @@ std::expected<void, Error> start_recorder(const std::filesystem::path& path,
   const Clock::Time begin = Clock::get_default().now();
 
   std::string name = ngui::details::utf8_from_path(path);
-  std::FILE* file = open_private(path, false);
+  // The file is a new one, as Recording::save() makes it: an existing file
+  // of the name, or a link, goes first, so that nothing of it carries over,
+  // neither its owner nor its mode nor its access list. Written in place, a
+  // file of another user that the user may write kept its owner and its
+  // mode, and others could read what was typed. A file that the user may
+  // not remove is not written.
+  std::error_code removed;
+  (void)std::filesystem::remove(path, removed);
+  if (removed) {
+    return failure(ErrorCode::io_error,
+                   "cannot replace " + name + ": " + removed.message());
+  }
+  std::FILE* file = open_private(path);
   if (file == nullptr) {
     const int error = errno;
     return failure(

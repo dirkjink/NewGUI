@@ -77,19 +77,16 @@ bool is_typing(std::uint32_t what);
 Message start_message(const RecordingStart& start);
 Message event_message(const RecordedEvent& event);
 
-// A file only the user may read (it may hold what they typed), opened for
-// writing; nullptr, with errno set, if it cannot be.
-// - POSIX: created with mode 0600. An existing file is given that mode as
-//   well, which only its owner can do: a file of another user that the user
-//   may write keeps the mode it has.
-// - Windows: the file gets the access list of user_only_descriptor(), a new
-//   file and an existing one alike; a file that cannot get it (a file
-//   system without access lists) is not opened.
-// With \a create_new the file must not exist yet, nor a symbolic link of its
-// name (POSIX makes the file in the same step, Windows after the check);
-// else an existing file is emptied and written.
-[[nodiscard]] std::FILE* open_private(const std::filesystem::path& path,
-                                      bool create_new);
+// A new file only the user may read (it may hold what they typed), opened
+// for writing; nullptr, with errno set, if it cannot be. It must not exist
+// yet, nor a symbolic link of its name (POSIX makes the file in the same
+// step, Windows after the check): a file that exists is never written, so
+// nothing of it, its owner, mode or access list, carries over.
+// - POSIX: created with mode 0600.
+// - Windows: the file gets the access list of user_only_descriptor(); one
+//   that cannot get it (a file system without access lists) is removed again
+//   and not opened.
+[[nodiscard]] std::FILE* open_private(const std::filesystem::path& path);
 
 #ifdef _WIN32
 // A security descriptor whose access list grants only the user, all of it,

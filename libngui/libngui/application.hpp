@@ -494,15 +494,20 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// Records the events of the platform into \a file
   /// (libngui/remote/recording.hpp), only the user may read it (how each
   /// system sees to that, remote::Recording::save() says), until
-  /// stop_recording(): what they type is in it. Call it only after the user
+  /// stop_recording(): what they type is in it. The file is a new one, as
+  /// save() makes it: a file or a link of that name is removed first, so that
+  /// nothing of it, its owner, its mode or its access list, carries over, and
+  /// one that cannot be removed is not written. Call it only after the user
   /// agreed (rule T5); starting with NGUI_RECORD=\<file\> is that agreement.
   /// Typing into password fields and views marked private
   /// (View::set_input_private()) is masked. invalid_argument while a recording
-  /// runs, io_error if \a file cannot be written. Test::Driver::replay() plays
-  /// it back.
-  /// \param file The file to record into; readable only by the user.
+  /// runs, io_error if \a file cannot be removed or written.
+  /// Test::Driver::replay() plays it back.
+  /// \param file The file to record into; replaced if it exists, readable only
+  /// by the user.
   /// \return Nothing once the recording runs; ErrorCode::invalid_argument while
-  /// a recording runs, ErrorCode::io_error if \a file cannot be written.
+  /// a recording runs, ErrorCode::io_error if \a file cannot be removed or
+  /// written.
   [[nodiscard]] std::expected<void, Error> start_recording(
       const std::filesystem::path& file);
   /// Ends the recording and closes its file (also when the application goes,

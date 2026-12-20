@@ -25,7 +25,9 @@ Recording starts only through `BApplication::StartRecording(file)`, which the ap
 agreed, or at start with `NGUI_RECORD=<file>`: whoever sets the variable consents. The file is created with mode
 0600; `ngui-replay --dump <file>` shows its content before anyone passes it on. On Windows, since 2026-12-19, the
 file gets an access list that grants only the user and inherits nothing, as the token file of remote control has;
-a recording whose list cannot be set is refused.
+a recording whose list cannot be set is refused. Since 2026-12-20 the file is always a new one: a file or a link of
+its name is removed first, so that a file of another user that the user may write keeps neither its owner nor its
+mode or list for the recording (comment audit 2026-12-20T01-16-07, finding 3).
 
 ### What is recorded (PR #107)
 

@@ -1338,6 +1338,98 @@ TEST(RecordingTest, ARecordingMayHaveAnyName) {
       << refused.error().message;
 }
 
+TEST(RecordingTest, ARecordingIsANewFileWhereAnotherNameLeadsElsewhere) {
+  // What is tested: start_recording() into a path that is the second name
+  // of a file of 11 bytes (a hard link), and on POSIX into a path that is a
+  // symbolic link to another such file; both files of mode 0644 on POSIX;
+  // then stop_recording().
+  // Success criteria: Both recordings start and stop. Each path is then a
+  // file of its own that load() reads as a recording, mode 0600 on POSIX;
+  // the files the names led to keep their 11 bytes and, on POSIX, their
+  // mode 0644.
+  // Why it matters: A recording holds what the user typed and is the
+  // user's alone (rule T5). The recorder wrote into an existing file in
+  // place, so a file that another user owns and the user may write kept its
+  // owner and its mode, and others could read the recording.
+  //
+  // Given
+  const TestEnvironment environment;
+  Application app("application/x-vnd.ngui-recording-test");
+  Driver driver(app);
+  ASSERT_TRUE(driver.init_check().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const std::filesystem::path shared = temporary_file("ngui-new-shared");
+  const std::filesystem::path linked = temporary_file("ngui-new-linked");
+  std::error_code ignored;
+  std::filesystem::remove(linked, ignored);
+  {
+    std::ofstream file(shared, std::ios::binary);
+    file << "an old file";
+  }
+  std::filesystem::create_hard_link(shared, linked);
+#ifndef _WIN32
+  const std::filesystem::path target = temporary_file("ngui-new-target");
+  const std::filesystem::path symbolic = temporary_file("ngui-new-symbolic");
+  std::filesystem::remove(symbolic, ignored);
+  {
+    std::ofstream file(target, std::ios::binary);
+    file << "an old file";
+  }
+  std::filesystem::create_symlink(target, symbolic);
+  const mode_t previous = umask(022);
+  std::filesystem::permissions(shared, std::filesystem::perms(0644));
+  std::filesystem::permissions(target, std::filesystem::perms(0644));
+#endif
+
+  // When
+  const auto started_linked = app.start_recording(linked);
+  const auto stopped_linked = app.stop_recording();
+  const auto read_linked = remote::Recording::load(linked);
+  const std::uintmax_t shared_size = std::filesystem::file_size(shared);
+#ifndef _WIN32
+  const auto started_symbolic = app.start_recording(symbolic);
+  const auto stopped_symbolic = app.stop_recording();
+  const auto read_symbolic = remote::Recording::load(symbolic);
+  const bool still_a_link = std::filesystem::is_symlink(symbolic);
+  const std::uintmax_t target_size = std::filesystem::file_size(target);
+  struct stat linked_status{};
+  struct stat shared_status{};
+  struct stat symbolic_status{};
+  struct stat target_status{};
+  const bool stated = stat(linked.c_str(), &linked_status) == 0 &&
+                      stat(shared.c_str(), &shared_status) == 0 &&
+                      lstat(symbolic.c_str(), &symbolic_status) == 0 &&
+                      stat(target.c_str(), &target_status) == 0;
+  (void)umask(previous);
+  std::filesystem::remove(target, ignored);
+  std::filesystem::remove(symbolic, ignored);
+#endif
+  std::filesystem::remove(shared, ignored);
+  std::filesystem::remove(linked, ignored);
+
+  // Then
+  ASSERT_TRUE(started_linked.has_value()) << started_linked.error().message;
+  EXPECT_TRUE(stopped_linked.has_value());
+  EXPECT_TRUE(read_linked.has_value());
+  EXPECT_EQ(shared_size, 11U);
+#ifndef _WIN32
+  ASSERT_TRUE(started_symbolic.has_value()) << started_symbolic.error().message;
+  EXPECT_TRUE(stopped_symbolic.has_value());
+  EXPECT_TRUE(read_symbolic.has_value());
+  EXPECT_FALSE(still_a_link);
+  EXPECT_EQ(target_size, 11U);
+  ASSERT_TRUE(stated);
+  EXPECT_EQ(linked_status.st_mode & 0777, 0600U)
+      << std::oct << (linked_status.st_mode & 0777);
+  EXPECT_EQ(symbolic_status.st_mode & 0777, 0600U)
+      << std::oct << (symbolic_status.st_mode & 0777);
+  EXPECT_EQ(shared_status.st_mode & 0777, 0644U)
+      << std::oct << (shared_status.st_mode & 0777);
+  EXPECT_EQ(target_status.st_mode & 0777, 0644U)
+      << std::oct << (target_status.st_mode & 0777);
+#endif
+}
+
 #ifndef _WIN32
 TEST(RecordingTest, ASavedRecordingIsPrivate) {
   // What is tested: Recording::save() of a recording with typed text over
