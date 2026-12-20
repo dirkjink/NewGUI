@@ -435,9 +435,9 @@ bool GridLayout::insert_item_into_grid(LayoutItem* item) {
   // enter the item in the grid
   for (std::int32_t x = 0; x < column_count; x++) {
     for (std::int32_t y = 0; y < row_count; y++) {
-      // NOLINTNEXTLINE(bugprone-misplaced-widening-cast): valid indices in int
-      grid_[static_cast<std::size_t>(column + x)]
-           [static_cast<std::size_t>(row + y)] = item;
+      // valid indices, so neither is negative
+      grid_[static_cast<std::size_t>(column) + static_cast<std::size_t>(x)]
+           [static_cast<std::size_t>(row) + static_cast<std::size_t>(y)] = item;
     }
   }
 

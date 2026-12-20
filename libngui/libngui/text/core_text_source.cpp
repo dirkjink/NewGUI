@@ -11,14 +11,14 @@
 // does not give as an index.
 
 #include <libngui/error.hpp>
-#include <libngui/private/byte_view.hpp>
 #include <libngui/text/font_source.hpp>
-#include <libngui/text/private/harfbuzz_holders.hpp>
 
 #include <expected>
 #include <memory>
 
 #ifdef __APPLE__
+#include <libngui/private/byte_view.hpp>
+#include <libngui/text/private/harfbuzz_holders.hpp>
 
 #include <hb-ot.h>
 #include <hb.h>

@@ -524,8 +524,8 @@ class Group : public Base<ParentBuilder> {
   /// The layout built.
   /// \return The layout, as layout(); nullptr for a builder without layout,
   /// as after a failed add.
-  // NOLINTNEXTLINE(google-explicit-constructor): Haiku's builders convert
-  // to what they built, `GroupLayout* x = builder::...;`
+  // Haiku's builders convert to what they built, `GroupLayout* x =
+  // builder::...;` NOLINTNEXTLINE(google-explicit-constructor)
   operator GroupLayout*() { return layout_; }
 
  private:
@@ -1117,8 +1117,8 @@ class Grid : public Base<ParentBuilder> {
   /// The layout built.
   /// \return The layout, as layout(); nullptr for a builder without layout,
   /// as after a failed add.
-  // NOLINTNEXTLINE(google-explicit-constructor): Haiku's builders convert
-  // to what they built, `GridLayout* x = builder::...;`
+  // Haiku's builders convert to what they built, `GridLayout* x =
+  // builder::...;` NOLINTNEXTLINE(google-explicit-constructor)
   operator GridLayout*() { return layout_; }
 
  private:
@@ -1449,8 +1449,8 @@ class Split : public Base<ParentBuilder> {
   /// The split view built.
   /// \return The split view, as view(); nullptr for a builder without split
   /// view, as after a failed add.
-  // NOLINTNEXTLINE(google-explicit-constructor): Haiku's builders convert
-  // to what they built, `SplitView* x = builder::...;`
+  // Haiku's builders convert to what they built, `SplitView* x = builder::...;`
+  // NOLINTNEXTLINE(google-explicit-constructor)
   operator SplitView*() { return view_; }
 
  private:
@@ -1737,8 +1737,8 @@ class Cards : public Base<ParentBuilder> {
   /// The layout built.
   /// \return The layout, as layout(); nullptr for a builder without layout,
   /// as after a failed add.
-  // NOLINTNEXTLINE(google-explicit-constructor): Haiku's builders convert
-  // to what they built, `CardLayout* x = builder::...;`
+  // Haiku's builders convert to what they built, `CardLayout* x =
+  // builder::...;` NOLINTNEXTLINE(google-explicit-constructor)
   operator CardLayout*() { return layout_; }
 
  private:
