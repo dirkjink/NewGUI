@@ -40,9 +40,12 @@ class TextView;
 /// constructor (Haiku's subclasses override View()); views share a tooltip
 /// through std::shared_ptr instead of BReferenceable. A tooltip is shown in one
 /// window at a time: views of several windows may share one, and while one
-/// window shows it, another shows nothing for it. Its content is changed from
-/// the thread of the window that shows it, or while it is not shown (Haiku
-/// locked the looper).
+/// window shows it, another shows nothing for it. Its content and its
+/// settings (set_sticky(), set_mouse_relative_location(), set_alignment()) are
+/// changed on the window's thread of the one window that may show it, or while
+/// no window can show it: a tooltip that views of several windows share is
+/// changed before it is shared, since any of their threads may begin to show it
+/// (Haiku locked the looper).
 class LIBNGUI_EXPORT ToolTip {
  public:
   /// A tooltip showing \a view, which it owns: below and right of the mouse
@@ -77,7 +80,10 @@ class LIBNGUI_EXPORT ToolTip {
   /// pixels; the look's big spacing by default.
   [[nodiscard]] gfx::Point mouse_relative_location() const;
   /// Which side of the mouse it prefers: Left, Center or Right; Top, Middle or
-  /// Bottom. Where it does not fit on the screen, it goes to the other side.
+  /// Bottom. Where it does not fit on the screen: horizontally it is moved to
+  /// the screen's edge on the same side; vertically it goes to the other side
+  /// of the mouse, and where it fits on neither side, it is moved onto the
+  /// screen (as in Haiku).
   /// \param alignment The preferred horizontal and vertical side of the mouse.
   void set_alignment(layout::Alignment alignment);
   /// The preferred side.
