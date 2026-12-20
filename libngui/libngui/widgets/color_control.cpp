@@ -10,7 +10,8 @@
  * search from src/servers/app/SystemPalette.cpp. NewGUI: half-open
  * rectangles and pixel counts (Haiku's inclusive right and bottom edges
  * are one less); the palette mode is a choice (set_palette_mode()), not the
- * screen's color space; labels in English (the kit has no catalog).
+ * screen's color space; labels in English (the kit ships no catalog of its
+ * own texts).
  *
  * Authors (Haiku):
  *      Marc Flerackers (mflerackers@androme.be)
