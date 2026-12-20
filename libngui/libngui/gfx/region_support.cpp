@@ -146,10 +146,10 @@ bool Region::Support::make_room(Region* reg, details::ClippingRect*& next) {
   // Haiku's region keeps its rectangles in a buffer that realloc() grows
   // NOLINTBEGIN(cppcoreguidelines-owning-memory,cppcoreguidelines-no-malloc)
   auto* grown = static_cast<details::ClippingRect*>(
-      realloc(reg->data_, 2 * sizeof(details::ClippingRect) *
-                              static_cast<std::size_t>(reg->data_size_)));
+      std::realloc(reg->data_, 2 * sizeof(details::ClippingRect) *
+                                   static_cast<std::size_t>(reg->data_size_)));
   if (grown == nullptr) {
-    free(reg->data_);
+    std::free(reg->data_);
     reg->data_ = nullptr;
     reg->data_size_ = 0;
     reg->make_empty();

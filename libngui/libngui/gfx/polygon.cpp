@@ -79,8 +79,8 @@ void Polygon::add_points(std::span<const gfx::Point> points) {
   points_.insert(points_.end(), points.begin(), points.end());
 }
 
-int32_t Polygon::count_points() const {
-  return static_cast<int32_t>(points_.size());
+std::int32_t Polygon::count_points() const {
+  return static_cast<std::int32_t>(points_.size());
 }
 
 std::span<const gfx::Point> Polygon::points() const { return points_; }

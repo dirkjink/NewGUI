@@ -52,7 +52,7 @@ class LIBNGUI_EXPORT Polygon {
   void add_points(std::span<const gfx::Point> points);
   /// The number of points.
   /// \return The number of points; 0 for none.
-  [[nodiscard]] int32_t count_points() const;
+  [[nodiscard]] std::int32_t count_points() const;
   /// The points.
   /// \return The points in order; valid until the polygon changes or is
   /// destroyed.

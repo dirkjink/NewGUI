@@ -74,8 +74,8 @@ void draw_scroll_bar_knob_dots(CompatView* view, const Rect& rect,
                                layout::Orientation orientation,
                                const RgbColor& knob_light,
                                const RgbColor& knob_dark) {
-  const float hcenter = rect.left + roundf(rect.width() / 2);
-  const float vmiddle = rect.top + roundf(rect.height() / 2);
+  const float hcenter = rect.left + std::round(rect.width() / 2);
+  const float vmiddle = rect.top + std::round(rect.height() / 2);
   const Rect knob(hcenter - 1, vmiddle - 1, hcenter, vmiddle);
 
   if (orientation == layout::Orientation::horizontal) {
@@ -322,12 +322,12 @@ layout::Alignment HaikuControlLook::default_label_alignment() const {
 }
 
 float HaikuControlLook::default_label_spacing() const {
-  return ceilf(
+  return std::ceil(
       static_cast<float>(text_.font_size(text::FontRole::plain) / 2.0));
 }
 
 float HaikuControlLook::default_item_spacing() const {
-  return ceilf(
+  return std::ceil(
       static_cast<float>(text_.font_size(text::FontRole::plain) * 0.85));
 }
 
@@ -696,10 +696,10 @@ void HaikuControlLook::draw_check_box(CompatView* view, Rect& rect,
 
     Font font;
     font = view->font();
-    const float inset = std::max(2.0F, roundf(font.size() / 6));
+    const float inset = std::max(2.0F, std::round(font.size() / 6));
     rect.inset_by(inset, inset);
 
-    const float pen_size = std::max(1.0F, ceilf(rect.width() / 3.5F));
+    const float pen_size = std::max(1.0F, std::ceil(rect.width() / 3.5F));
     if (pen_size > 1.0F && fmodf(pen_size, 2.0F) == 0.0F) {
       // Tweak ends to "include" the pixel at the index,
       // we need to do this in order to produce results like R5,
@@ -789,7 +789,7 @@ void HaikuControlLook::draw_radio_button(CompatView* view, Rect& rect,
     view->set_high_color(mark_color);
     Font font;
     font = view->font();
-    const float inset = roundf(font.size() / 4);
+    const float inset = std::round(font.size() / 4);
     rect.inset_by(inset, inset);
     view->fill_ellipse(rect);
   }
@@ -1236,7 +1236,7 @@ void HaikuControlLook::draw_arrow_shape(CompatView* view, Rect& rect,
 
   view->move_pen_to(Point(0, 0));
 
-  view->set_pen_size(ceilf(h_inset / 2.0F));
+  view->set_pen_size(std::ceil(h_inset / 2.0F));
   view->set_drawing_mode(DrawingMode::over);
   view->stroke_shape(&arrow_shape);
 
@@ -1264,12 +1264,12 @@ void HaikuControlLook::draw_slider_bar(
 
   if (orientation == layout::Orientation::horizontal) {
     slider_position =
-        floorf(rect.left + 2 + ((rect.width() - 2) * slider_scale));
+        std::floor(rect.left + 2 + ((rect.width() - 2) * slider_scale));
     left_bar_side.right = slider_position - 1;
     right_bar_side.left = slider_position;
   } else {
     // NOTE: position is reverse of coords
-    slider_position = floorf(static_cast<float>(
+    slider_position = std::floor(static_cast<float>(
         rect.top + 2 + ((rect.height() - 2) * (1.0 - slider_scale))));
     left_bar_side.top = slider_position;
     right_bar_side.bottom = slider_position - 1;
@@ -1306,13 +1306,13 @@ void HaikuControlLook::draw_slider_bar(CompatView* view, Rect rect,
   if (orientation == layout::Orientation::horizontal) {
     left_corner.right = left_corner.left + left_corner.height();
     right_corner.left = right_corner.right - right_corner.height();
-    bar_rect.left += ceilf(bar_rect.height() / 2);
-    bar_rect.right -= ceilf(bar_rect.height() / 2);
+    bar_rect.left += std::ceil(bar_rect.height() / 2);
+    bar_rect.right -= std::ceil(bar_rect.height() / 2);
   } else {
     left_corner.bottom = left_corner.top + left_corner.width();
     right_corner.top = right_corner.bottom - right_corner.width();
-    bar_rect.top += ceilf(bar_rect.width() / 2);
-    bar_rect.bottom -= ceilf(bar_rect.width() / 2);
+    bar_rect.top += std::ceil(bar_rect.width() / 2);
+    bar_rect.bottom -= std::ceil(bar_rect.width() / 2);
   }
 
   // fill the background for the corners, exclude the middle bar for now
@@ -1513,8 +1513,8 @@ void HaikuControlLook::draw_slider_thumb(CompatView* view, Rect& rect,
 
   // thumb edge
   if (orientation == layout::Orientation::horizontal) {
-    rect.inset_by(0, floorf(rect.height() / 4));
-    rect.left = floorf((rect.left + rect.right) / 2);
+    rect.inset_by(0, std::floor(rect.height() / 4));
+    rect.left = std::floor((rect.left + rect.right) / 2);
     rect.right = rect.left + 1;
     shadow_color = tint_color(base, look::darken2_tint);
     shadow_color.alpha = 128;
@@ -1525,8 +1525,8 @@ void HaikuControlLook::draw_slider_thumb(CompatView* view, Rect& rect,
     view->set_high_color(light_color);
     view->stroke_line(rect.right_top(), rect.right_bottom());
   } else {
-    rect.inset_by(floorf(rect.width() / 4), 0);
-    rect.top = floorf((rect.top + rect.bottom) / 2);
+    rect.inset_by(std::floor(rect.width() / 4), 0);
+    rect.top = std::floor((rect.top + rect.bottom) / 2);
     rect.bottom = rect.top + 1;
     shadow_color = tint_color(base, look::darken2_tint);
     shadow_color.alpha = 128;
@@ -1764,10 +1764,10 @@ void HaikuControlLook::draw_active_tab(
   }
 
   // Snap the rectangle to pixels to avoid rounding errors.
-  rect.left = floorf(rect.left);
-  rect.right = floorf(rect.right);
-  rect.top = floorf(rect.top);
-  rect.bottom = floorf(rect.bottom);
+  rect.left = std::floor(rect.left);
+  rect.right = std::floor(rect.right);
+  rect.top = std::floor(rect.top);
+  rect.bottom = std::floor(rect.bottom);
 
   // save the clipping constraints of the view
   view->push_state();
@@ -1809,25 +1809,27 @@ void HaikuControlLook::draw_active_tab(
 
   // left top corner dimensions
   Rect left_top_corner(rect);
-  left_top_corner.right = floorf(left_top_corner.left + round_corner_radius);
-  left_top_corner.bottom = floorf(rect.top + round_corner_radius);
+  left_top_corner.right =
+      std::floor(left_top_corner.left + round_corner_radius);
+  left_top_corner.bottom = std::floor(rect.top + round_corner_radius);
 
   // right top corner dimensions
   Rect right_top_corner(rect);
-  right_top_corner.left = floorf(right_top_corner.right - round_corner_radius);
-  right_top_corner.bottom = floorf(rect.top + round_corner_radius);
+  right_top_corner.left =
+      std::floor(right_top_corner.right - round_corner_radius);
+  right_top_corner.bottom = std::floor(rect.top + round_corner_radius);
 
   // left bottom corner dimensions
   Rect left_bottom_corner(rect);
   left_bottom_corner.right =
-      floorf(left_bottom_corner.left + round_corner_radius);
-  left_bottom_corner.top = floorf(rect.bottom - round_corner_radius);
+      std::floor(left_bottom_corner.left + round_corner_radius);
+  left_bottom_corner.top = std::floor(rect.bottom - round_corner_radius);
 
   // right bottom corner dimensions
   Rect right_bottom_corner(rect);
   right_bottom_corner.left =
-      floorf(right_bottom_corner.right - round_corner_radius);
-  right_bottom_corner.top = floorf(rect.bottom - round_corner_radius);
+      std::floor(right_bottom_corner.right - round_corner_radius);
+  right_bottom_corner.top = std::floor(rect.bottom - round_corner_radius);
 
   std::array<Rect, 2> round_corner;
 
@@ -2104,7 +2106,7 @@ void HaikuControlLook::draw_splitter(CompatView* view, Rect& rect,
     if (rect.width() > 2) {
       // background on left/right
       Region region(rect);
-      rect.left = floorf(((rect.left + rect.right) / 2.0F) - 0.5F);
+      rect.left = std::floor(((rect.left + rect.right) / 2.0F) - 0.5F);
       rect.right = rect.left + 1;
       region.exclude(rect);
       view->set_high_color(background);
@@ -2151,7 +2153,7 @@ void HaikuControlLook::draw_splitter(CompatView* view, Rect& rect,
     if (rect.height() > 2) {
       // background on left/right
       Region region(rect);
-      rect.top = floorf(((rect.top + rect.bottom) / 2.0F) - 0.5F);
+      rect.top = std::floor(((rect.top + rect.bottom) / 2.0F) - 0.5F);
       rect.bottom = rect.top + 1;
       region.exclude(rect);
       view->set_high_color(background);
@@ -2497,12 +2499,12 @@ void HaikuControlLook::draw_label(CompatView* view, const char* label,
 
   truncated_label = String(font.truncate_string(
       truncated_label, text::TruncationMode::end, available_width));
-  width += ceilf(font.string_width(truncated_label.c_string()));
+  width += std::ceil(font.string_width(truncated_label.c_string()));
 
   FontHeight font_height{};
   font_height = font.height();
   const float text_height =
-      ceilf(font_height.ascent) + ceilf(font_height.descent);
+      std::ceil(font_height.ascent) + std::ceil(font_height.descent);
   height = std::max(height, text_height);
 
   // handle alignment
@@ -2512,7 +2514,7 @@ void HaikuControlLook::draw_label(CompatView* view, const char* label,
   if (icon != nullptr) {
     Point location(aligned_rect.left_top());
     if (icon->bounds().height() + 1 < height) {
-      location.y += ceilf((height - icon->bounds().height() - 1) / 2);
+      location.y += std::ceil((height - icon->bounds().height() - 1) / 2);
     }
 
     const DrawingMode old_mode = view->drawing_mode();
@@ -2522,9 +2524,9 @@ void HaikuControlLook::draw_label(CompatView* view, const char* label,
   }
 
   Point location(aligned_rect.left + text_offset,
-                 aligned_rect.top + ceilf(font_height.ascent));
+                 aligned_rect.top + std::ceil(font_height.ascent));
   if (text_height < height) {
-    location.y += ceilf((height - text_height) / 2);
+    location.y += std::ceil((height - text_height) / 2);
   }
 
   draw_label(view, truncated_label.c_string(), base, flags, location,
@@ -2552,7 +2554,7 @@ void HaikuControlLook::get_frame_insets(look::FrameType frame_type,
       break;
   }
 
-  inset = ceilf(inset * (text_.font_size(text::FontRole::plain) / 12.0F));
+  inset = std::ceil(inset * (text_.font_size(text::FontRole::plain) / 12.0F));
 
   left = inset;
   top = inset;
@@ -2713,9 +2715,9 @@ void HaikuControlLook::draw_button_frame_with_radii(
   if (borders.has(look::Border::left) && borders.has(look::Border::top) &&
       left_top_radius > 0) {
     // draw left top rounded corner
-    Rect left_top_corner(floorf(rect.left), floorf(rect.top),
-                         floorf(rect.left + left_top_radius),
-                         floorf(rect.top + left_top_radius));
+    Rect left_top_corner(std::floor(rect.left), std::floor(rect.top),
+                         std::floor(rect.left + left_top_radius),
+                         std::floor(rect.top + left_top_radius));
     const Rect corner_rect(left_top_corner);
     draw_round_corner_frame_left_top(view, left_top_corner, update_rect,
                                      corner_bg_color, edge_shadow_color,
@@ -2726,9 +2728,9 @@ void HaikuControlLook::draw_button_frame_with_radii(
   if (borders.has(look::Border::top) && borders.has(look::Border::right) &&
       right_top_radius > 0) {
     // draw right top rounded corner
-    Rect right_top_corner(floorf(rect.right - right_top_radius),
-                          floorf(rect.top), floorf(rect.right),
-                          floorf(rect.top + right_top_radius));
+    Rect right_top_corner(std::floor(rect.right - right_top_radius),
+                          std::floor(rect.top), std::floor(rect.right),
+                          std::floor(rect.top + right_top_radius));
     const Rect corner_rect(right_top_corner);
     draw_round_corner_frame_right_top(
         view, right_top_corner, update_rect, corner_bg_color, edge_shadow_color,
@@ -2740,8 +2742,8 @@ void HaikuControlLook::draw_button_frame_with_radii(
       left_bottom_radius > 0) {
     // draw left bottom rounded corner
     Rect left_bottom_corner(
-        floorf(rect.left), floorf(rect.bottom - left_bottom_radius),
-        floorf(rect.left + left_bottom_radius), floorf(rect.bottom));
+        std::floor(rect.left), std::floor(rect.bottom - left_bottom_radius),
+        std::floor(rect.left + left_bottom_radius), std::floor(rect.bottom));
     const Rect corner_rect(left_bottom_corner);
     // Light top and left, shadow right and bottom, as in Haiku.
     // NOLINTNEXTLINE(readability-suspicious-call-argument)
@@ -2754,9 +2756,9 @@ void HaikuControlLook::draw_button_frame_with_radii(
   if (borders.has(look::Border::right) && borders.has(look::Border::bottom) &&
       right_bottom_radius > 0) {
     // draw right bottom rounded corner
-    Rect right_bottom_corner(floorf(rect.right - right_bottom_radius),
-                             floorf(rect.bottom - right_bottom_radius),
-                             floorf(rect.right), floorf(rect.bottom));
+    Rect right_bottom_corner(std::floor(rect.right - right_bottom_radius),
+                             std::floor(rect.bottom - right_bottom_radius),
+                             std::floor(rect.right), std::floor(rect.bottom));
     const Rect corner_rect(right_bottom_corner);
     draw_round_corner_frame_right_bottom(view, right_bottom_corner, update_rect,
                                          corner_bg_color, edge_light_color,
@@ -2979,9 +2981,9 @@ void HaikuControlLook::draw_non_flat_button_background(
   if (borders.has(look::Border::left) && borders.has(look::Border::top) &&
       left_top_radius > 0) {
     // draw left top rounded corner
-    Rect left_top_corner(floorf(rect.left), floorf(rect.top),
-                         floorf(rect.left + left_top_radius - 2.0F),
-                         floorf(rect.top + left_top_radius - 2.0F));
+    Rect left_top_corner(std::floor(rect.left), std::floor(rect.top),
+                         std::floor(rect.left + left_top_radius - 2.0F),
+                         std::floor(rect.top + left_top_radius - 2.0F));
     clipping.exclude(left_top_corner);
     const Rect corner_rect(left_top_corner);
     draw_round_corner_background_left_top(view, left_top_corner, update_rect,
@@ -2992,9 +2994,9 @@ void HaikuControlLook::draw_non_flat_button_background(
   if (borders.has(look::Border::top) && borders.has(look::Border::right) &&
       right_top_radius > 0) {
     // draw right top rounded corner
-    Rect right_top_corner(floorf(rect.right - right_top_radius + 2.0F),
-                          floorf(rect.top), floorf(rect.right),
-                          floorf(rect.top + right_top_radius - 2.0F));
+    Rect right_top_corner(std::floor(rect.right - right_top_radius + 2.0F),
+                          std::floor(rect.top), std::floor(rect.right),
+                          std::floor(rect.top + right_top_radius - 2.0F));
     clipping.exclude(right_top_corner);
     const Rect corner_rect(right_top_corner);
     draw_round_corner_background_right_top(view, right_top_corner, update_rect,
@@ -3006,9 +3008,10 @@ void HaikuControlLook::draw_non_flat_button_background(
   if (borders.has(look::Border::left) && borders.has(look::Border::bottom) &&
       left_bottom_radius > 0) {
     // draw left bottom rounded corner
-    Rect left_bottom_corner(
-        floorf(rect.left), floorf(rect.bottom - left_bottom_radius + 2.0F),
-        floorf(rect.left + left_bottom_radius - 2.0F), floorf(rect.bottom));
+    Rect left_bottom_corner(std::floor(rect.left),
+                            std::floor(rect.bottom - left_bottom_radius + 2.0F),
+                            std::floor(rect.left + left_bottom_radius - 2.0F),
+                            std::floor(rect.bottom));
     clipping.exclude(left_bottom_corner);
     const Rect corner_rect(left_bottom_corner);
     draw_round_corner_background_left_bottom(view, left_bottom_corner,
@@ -3020,9 +3023,10 @@ void HaikuControlLook::draw_non_flat_button_background(
   if (borders.has(look::Border::right) && borders.has(look::Border::bottom) &&
       right_bottom_radius > 0) {
     // draw right bottom rounded corner
-    Rect right_bottom_corner(floorf(rect.right - right_bottom_radius + 2.0F),
-                             floorf(rect.bottom - right_bottom_radius + 2.0F),
-                             floorf(rect.right), floorf(rect.bottom));
+    Rect right_bottom_corner(
+        std::floor(rect.right - right_bottom_radius + 2.0F),
+        std::floor(rect.bottom - right_bottom_radius + 2.0F),
+        std::floor(rect.right), std::floor(rect.bottom));
     clipping.exclude(right_bottom_corner);
     const Rect corner_rect(right_bottom_corner);
     draw_round_corner_background_right_bottom(
@@ -3092,10 +3096,10 @@ void HaikuControlLook::draw_non_flat_button_background(
 void HaikuControlLook::draw_pop_up_marker(CompatView* view, const Rect& rect,
                                           const RgbColor& base,
                                           look::ControlStateFlags flags) {
-  const Point center(roundf((rect.left + rect.right) / 2.0F),
-                     roundf((rect.top + rect.bottom) / 2.0F));
-  const float metric = roundf(rect.width() * 3.125F) / 10.0F;
-  const float offset = ceilf((metric * 0.2F) * 10.0F) / 10.0F;
+  const Point center(std::round((rect.left + rect.right) / 2.0F),
+                     std::round((rect.top + rect.bottom) / 2.0F));
+  const float metric = std::round(rect.width() * 3.125F) / 10.0F;
+  const float offset = std::ceil((metric * 0.2F) * 10.0F) / 10.0F;
   std::array<Point, 3> triangle;
   triangle[0] = center + Point(-metric, -offset);
   triangle[1] = center + Point(metric, -offset);
@@ -3130,7 +3134,7 @@ void HaikuControlLook::draw_menu_field_background_outside(
     const float indicator_width =
         compose_spacing(button_pop_up_indicator_width);
     const float spacing =
-        (indicator_width <= 11.0F) ? 1.0F : roundf(indicator_width / 11.0F);
+        (indicator_width <= 11.0F) ? 1.0F : std::round(indicator_width / 11.0F);
 
     Rect left_rect(rect);
     left_rect.right -= indicator_width - spacing;
@@ -3153,10 +3157,10 @@ void HaikuControlLook::draw_menu_field_background_outside(
     // draw a line on the left of the popup frame
     const RgbColor bevel_shadow = bevel_shadow_color(base, flags);
     view->set_high_color(bevel_shadow);
-    const Point left_top_corner(floorf(right_rect.left - spacing),
-                                floorf(right_rect.top - spacing));
-    const Point left_bottom_corner(floorf(right_rect.left - spacing),
-                                   floorf(right_rect.bottom + spacing));
+    const Point left_top_corner(std::floor(right_rect.left - spacing),
+                                std::floor(right_rect.top - spacing));
+    const Point left_bottom_corner(std::floor(right_rect.left - spacing),
+                                   std::floor(right_rect.bottom + spacing));
     for (int i = 0; static_cast<float>(i) < spacing; i++) {
       const Point offset(static_cast<float>(i), 0);
       view->stroke_line(left_top_corner + offset, left_bottom_corner + offset);
@@ -3228,9 +3232,9 @@ void HaikuControlLook::draw_menu_field_background_inside(
   if (borders.has(look::Border::left) && borders.has(look::Border::top) &&
       left_top_radius > 0) {
     // draw left top rounded corner
-    Rect left_top_corner(floorf(rect.left), floorf(rect.top),
-                         floorf(rect.left + left_top_radius - 2.0F),
-                         floorf(rect.top + left_top_radius - 2.0F));
+    Rect left_top_corner(std::floor(rect.left), std::floor(rect.top),
+                         std::floor(rect.left + left_top_radius - 2.0F),
+                         std::floor(rect.top + left_top_radius - 2.0F));
     const Rect corner_rect(left_top_corner);
 
     view->push_state();
@@ -3256,9 +3260,9 @@ void HaikuControlLook::draw_menu_field_background_inside(
   if (borders.has(look::Border::top) && borders.has(look::Border::right) &&
       right_top_radius > 0) {
     // draw right top rounded corner
-    Rect right_top_corner(floorf(rect.right - right_top_radius + 2.0F),
-                          floorf(rect.top), floorf(rect.right),
-                          floorf(rect.top + right_top_radius - 2.0F));
+    Rect right_top_corner(std::floor(rect.right - right_top_radius + 2.0F),
+                          std::floor(rect.top), std::floor(rect.right),
+                          std::floor(rect.top + right_top_radius - 2.0F));
     const Rect corner_rect(right_top_corner);
 
     view->push_state();
@@ -3294,9 +3298,10 @@ void HaikuControlLook::draw_menu_field_background_inside(
   if (borders.has(look::Border::left) && borders.has(look::Border::bottom) &&
       left_bottom_radius > 0) {
     // draw left bottom rounded corner
-    Rect left_bottom_corner(
-        floorf(rect.left), floorf(rect.bottom - left_bottom_radius + 2.0F),
-        floorf(rect.left + left_bottom_radius - 2.0F), floorf(rect.bottom));
+    Rect left_bottom_corner(std::floor(rect.left),
+                            std::floor(rect.bottom - left_bottom_radius + 2.0F),
+                            std::floor(rect.left + left_bottom_radius - 2.0F),
+                            std::floor(rect.bottom));
     const Rect corner_rect(left_bottom_corner);
 
     view->push_state();
@@ -3332,9 +3337,10 @@ void HaikuControlLook::draw_menu_field_background_inside(
   if (borders.has(look::Border::right) && borders.has(look::Border::bottom) &&
       right_bottom_radius > 0) {
     // draw right bottom rounded corner
-    Rect right_bottom_corner(floorf(rect.right - right_bottom_radius + 2.0F),
-                             floorf(rect.bottom - right_bottom_radius + 2.0F),
-                             floorf(rect.right), floorf(rect.bottom));
+    Rect right_bottom_corner(
+        std::floor(rect.right - right_bottom_radius + 2.0F),
+        std::floor(rect.bottom - right_bottom_radius + 2.0F),
+        std::floor(rect.right), std::floor(rect.bottom));
     const Rect corner_rect(right_bottom_corner);
 
     view->push_state();

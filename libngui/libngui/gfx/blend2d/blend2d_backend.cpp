@@ -889,7 +889,7 @@ std::expected<std::vector<std::byte>, Error> Blend2DBackend::encode_png(
   }
   premultiply_pixels(pixels, data);
   BLImageCodec codec;
-  BLArray<uint8_t> encoded;
+  BLArray<std::uint8_t> encoded;
   if (codec.findByName("PNG") != BL_SUCCESS ||
       image.writeToData(encoded, codec) != BL_SUCCESS) {
     return failure(ErrorCode::io_error, "Blend2D cannot encode the PNG");

@@ -55,10 +55,10 @@ inline gfx::IntRect Region::to_int_rect(Rect rect) {
   const auto edge = [](float value) {
     return static_cast<std::int32_t>(std::clamp(value, -limit, limit));
   };
-  return {.x0 = edge(floorf(rect.left)),
-          .y0 = edge(floorf(rect.top)),
-          .x1 = edge(ceilf(rect.right)) + 1,
-          .y1 = edge(ceilf(rect.bottom)) + 1};
+  return {.x0 = edge(std::floor(rect.left)),
+          .y0 = edge(std::floor(rect.top)),
+          .x1 = edge(std::ceil(rect.right)) + 1,
+          .y1 = edge(std::ceil(rect.bottom)) + 1};
 }
 
 inline void Region::set(Rect rect) { region_.set(to_int_rect(rect)); }

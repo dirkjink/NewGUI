@@ -96,7 +96,7 @@ Region::~Region() {
   if (data_ != &bounds_) {
     // Haiku's region keeps its rectangles in a buffer that realloc() grows
     // NOLINTNEXTLINE(cppcoreguidelines-owning-memory,cppcoreguidelines-no-malloc)
-    free(data_);
+    std::free(data_);
   }
 }
 
@@ -110,9 +110,9 @@ Region& Region::operator=(const Region& other) {
     // As in operator==: no memcpy() from the null buffer of a moved-from
     // region.
     if (other.count_ > 0 && data_ != nullptr) {
-      memcpy(data_, other.data_,
-             static_cast<std::size_t>(other.count_) *
-                 sizeof(details::ClippingRect));
+      std::memcpy(data_, other.data_,
+                  static_cast<std::size_t>(other.count_) *
+                      sizeof(details::ClippingRect));
     }
 
     bounds_ = other.bounds_;
@@ -143,9 +143,9 @@ bool Region::operator==(const Region& other) const {
     return true;
   }
 
-  return memcmp(data_, other.data_,
-                static_cast<std::size_t>(count_) *
-                    sizeof(details::ClippingRect)) == 0;
+  return std::memcmp(data_, other.data_,
+                     static_cast<std::size_t>(count_) *
+                         sizeof(details::ClippingRect)) == 0;
 }
 
 void Region::set(const IntRect& rect) {
@@ -179,7 +179,7 @@ void Region::move_from(Region& other) {
   if (data_ != &bounds_) {
     // Haiku's region keeps its rectangles in a buffer that realloc() grows
     // NOLINTNEXTLINE(cppcoreguidelines-owning-memory,cppcoreguidelines-no-malloc)
-    free(data_);
+    std::free(data_);
   }
 
   count_ = other.count_;
@@ -226,8 +226,8 @@ bool Region::contains(Point point) const {
 
   // floor() instead of Haiku's cast, which rounds towards zero and would
   // put (-0.5, 0) into the pixel (0, 0).
-  const float x = floorf(point.x);
-  const float y = floorf(point.y);
+  const float x = std::floor(point.x);
+  const float y = std::floor(point.y);
   // NewGUI: a point beyond int32 lies outside every region; the cast
   // would be undefined.
   if (!(x >= -2147483648.0F && x < 2147483648.0F && y >= -2147483648.0F &&
@@ -337,7 +337,7 @@ void Region::adopt_region_data(Region& region) {
   if (data_ != &bounds_) {
     // Haiku's region keeps its rectangles in a buffer that realloc() grows
     // NOLINTNEXTLINE(cppcoreguidelines-owning-memory,cppcoreguidelines-no-malloc)
-    free(data_);
+    std::free(data_);
   }
   if (region.data_ != &region.bounds_) {
     data_ = region.data_;
@@ -368,25 +368,25 @@ bool Region::set_size(std::int32_t new_size) {
   // Haiku's region keeps its rectangles in a buffer that realloc() grows
   // NOLINTBEGIN(cppcoreguidelines-owning-memory,cppcoreguidelines-no-malloc)
   if (data_ == &bounds_) {
-    data_ = static_cast<details::ClippingRect*>(malloc(
+    data_ = static_cast<details::ClippingRect*>(std::malloc(
         static_cast<std::size_t>(new_size) * sizeof(details::ClippingRect)));
     if (data_ != nullptr) {
       *data_ = bounds_;
     }
   } else if (data_ != nullptr) {
-    auto* resized_data = static_cast<details::ClippingRect*>(realloc(
+    auto* resized_data = static_cast<details::ClippingRect*>(std::realloc(
         data_,
         static_cast<std::size_t>(new_size) * sizeof(details::ClippingRect)));
     if (resized_data == nullptr) {
       // failed to resize, but we cannot keep the
       // previous state of the object
-      free(data_);
+      std::free(data_);
       data_ = nullptr;
     } else {
       data_ = resized_data;
     }
   } else {
-    data_ = static_cast<details::ClippingRect*>(malloc(
+    data_ = static_cast<details::ClippingRect*>(std::malloc(
         static_cast<std::size_t>(new_size) * sizeof(details::ClippingRect)));
   }
   // NOLINTEND(cppcoreguidelines-owning-memory,cppcoreguidelines-no-malloc)

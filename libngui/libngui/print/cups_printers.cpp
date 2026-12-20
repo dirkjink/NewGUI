@@ -62,7 +62,7 @@ struct Cups {
                     cups_option_t*) = nullptr;
   int (*start_document)(http_t*, const char*, int, const char*, const char*,
                         int) = nullptr;
-  int (*write_request_data)(http_t*, const char*, size_t) = nullptr;
+  int (*write_request_data)(http_t*, const char*, std::size_t) = nullptr;
   int (*finish_document)(http_t*, const char*) = nullptr;
   int (*cancel_job)(const char*, int) = nullptr;
   const char* (*last_error_string)() = nullptr;

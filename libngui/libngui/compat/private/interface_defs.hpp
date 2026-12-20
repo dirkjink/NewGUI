@@ -45,10 +45,10 @@ struct RgbColor {
     // Useful in particular to decide if the color is "light" or "dark"
     // by checking if the perceptual brightness is > 127.
 
-    return static_cast<std::uint8_t>(roundf(
-        sqrtf((0.299F * static_cast<float>(red) * static_cast<float>(red)) +
-              (0.587F * static_cast<float>(green) * static_cast<float>(green)) +
-              (0.114F * static_cast<float>(blue) * static_cast<float>(blue)))));
+    return static_cast<std::uint8_t>(std::round(std::sqrt(
+        (0.299F * static_cast<float>(red) * static_cast<float>(red)) +
+        (0.587F * static_cast<float>(green) * static_cast<float>(green)) +
+        (0.114F * static_cast<float>(blue) * static_cast<float>(blue)))));
   }
 
   [[nodiscard]] bool is_dark() const { return brightness() <= 127; }

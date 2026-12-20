@@ -19,8 +19,6 @@
 
 #include <cstdint>
 
-#include <limits.h>
-
 namespace ngui::compat {
 
 class Size {

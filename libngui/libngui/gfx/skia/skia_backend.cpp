@@ -1106,7 +1106,7 @@ void SkiaBackend::begin_partial_frame(extension::Surface& surface,
     // within the surface (and int32), whatever the caller passed
     const Size device = data_->frame->device_size();
     const auto pixel = [](float value, float limit) {
-      return static_cast<int32_t>(std::clamp(value, 0.0F, limit));
+      return static_cast<std::int32_t>(std::clamp(value, 0.0F, limit));
     };
     std::vector<SkIRect> rects;
     for (const Rect& rect : damage) {

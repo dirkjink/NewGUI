@@ -230,9 +230,9 @@ void Slider::key_down(std::string_view bytes) {
       return;
   }
 
-  new_value = std::max<int64_t>(new_value, min_value_);
+  new_value = std::max<std::int64_t>(new_value, min_value_);
 
-  new_value = std::min<int64_t>(new_value, max_value_);
+  new_value = std::min<std::int64_t>(new_value, max_value_);
 
   if (new_value != value()) {
     initial_location_ = location();

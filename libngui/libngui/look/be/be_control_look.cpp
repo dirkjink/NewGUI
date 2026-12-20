@@ -299,12 +299,12 @@ layout::Alignment BeControlLook::default_label_alignment() const {
 }
 
 float BeControlLook::default_label_spacing() const {
-  return ceilf(
+  return std::ceil(
       static_cast<float>(text_.font_size(text::FontRole::plain) / 2.0));
 }
 
 float BeControlLook::default_item_spacing() const {
-  return ceilf(
+  return std::ceil(
       static_cast<float>(text_.font_size(text::FontRole::plain) * 0.85));
 }
 
@@ -472,7 +472,7 @@ void BeControlLook::draw_check_box(CompatView* view, Rect& rect,
     rect.inset_by(4, 4);
 
     const float pen_size = std::max(1.0F, 2.0F);
-    if (pen_size > 1 && fmodf(pen_size, 2) == 0) {
+    if (pen_size > 1 && std::fmod(pen_size, 2.0F) == 0) {
       // Tweak ends to "include" the pixel at the index,
       // we need to do this in order to produce results like R5,
       // where coordinates were inclusive
@@ -685,7 +685,7 @@ void BeControlLook::draw_scroll_bar_button(
 
   switch (direction) {
     case look::ArrowDirection::left:
-      tri1.set(r.left + 3, floorf((r.top + r.bottom) / 2));
+      tri1.set(r.left + 3, std::floor((r.top + r.bottom) / 2));
       tri2.set(r.right - 4, r.top + 4);
       tri3.set(r.right - 4, r.bottom - 4);
       break;
@@ -694,19 +694,19 @@ void BeControlLook::draw_scroll_bar_button(
     case look::ArrowDirection::right:
       tri1.set(r.left + 4, r.bottom - 4);
       tri2.set(r.left + 4, r.top + 4);
-      tri3.set(r.right - 3, floorf((r.top + r.bottom) / 2));
+      tri3.set(r.right - 3, std::floor((r.top + r.bottom) / 2));
       break;
 
     case look::ArrowDirection::up:
       tri1.set(r.left + 4, r.bottom - 4);
-      tri2.set(floorf((r.left + r.right) / 2), r.top + 3);
+      tri2.set(std::floor((r.left + r.right) / 2), r.top + 3);
       tri3.set(r.right - 4, r.bottom - 4);
       break;
 
     case look::ArrowDirection::down:
       tri1.set(r.left + 4, r.top + 4);
       tri2.set(r.right - 4, r.top + 4);
-      tri3.set(floorf((r.left + r.right) / 2), r.bottom - 3);
+      tri3.set(std::floor((r.left + r.right) / 2), r.bottom - 3);
       break;
   }
 
@@ -1250,12 +1250,12 @@ void BeControlLook::draw_slider_bar(
 
   if (orientation == layout::Orientation::horizontal) {
     slider_position =
-        floorf(rect.left + 2 + ((rect.width() - 2) * slider_scale));
+        std::floor(rect.left + 2 + ((rect.width() - 2) * slider_scale));
     left_bar_side.right = slider_position - 1;
     right_bar_side.left = slider_position;
   } else {
     // NOTE: position is reverse of coords
-    slider_position = floorf(static_cast<float>(
+    slider_position = std::floor(static_cast<float>(
         rect.top + 2 + ((rect.height() - 2) * (1.0 - slider_scale))));
     left_bar_side.top = slider_position;
     right_bar_side.bottom = slider_position - 1;
@@ -2028,8 +2028,8 @@ void BeControlLook::draw_splitter(CompatView* view, Rect& rect,
     if (rect.width() > 2) {
       // background on left/right
       Region region(rect);
-      rect.left =
-          floorf(static_cast<float>(((rect.left + rect.right) / 2.0) - 0.5));
+      rect.left = std::floor(
+          static_cast<float>(((rect.left + rect.right) / 2.0) - 0.5));
       rect.right = rect.left + 1;
       region.exclude(rect);
       view->set_high_color(background);
@@ -2076,8 +2076,8 @@ void BeControlLook::draw_splitter(CompatView* view, Rect& rect,
     if (rect.height() > 2) {
       // background on left/right
       Region region(rect);
-      rect.top =
-          floorf(static_cast<float>(((rect.top + rect.bottom) / 2.0) - 0.5));
+      rect.top = std::floor(
+          static_cast<float>(((rect.top + rect.bottom) / 2.0) - 0.5));
       rect.bottom = rect.top + 1;
       region.exclude(rect);
       view->set_high_color(background);
@@ -2454,12 +2454,12 @@ void BeControlLook::draw_label(CompatView* view, const char* label,
 
   truncated_label = String(font.truncate_string(
       truncated_label, text::TruncationMode::middle, available_width));
-  width += ceilf(font.string_width(truncated_label.c_string()));
+  width += std::ceil(font.string_width(truncated_label.c_string()));
 
   FontHeight font_height{};
   font_height = font.height();
   const float text_height =
-      ceilf(font_height.ascent) + ceilf(font_height.descent);
+      std::ceil(font_height.ascent) + std::ceil(font_height.descent);
   height = std::max(height, text_height);
 
   // handle alignment
@@ -2469,7 +2469,7 @@ void BeControlLook::draw_label(CompatView* view, const char* label,
   if (icon != nullptr) {
     Point location(aligned_rect.left_top());
     if (icon->bounds().height() + 1 < height) {
-      location.y += ceilf((height - icon->bounds().height() - 1) / 2);
+      location.y += std::ceil((height - icon->bounds().height() - 1) / 2);
     }
 
     view->set_drawing_mode(DrawingMode::over);
@@ -2478,15 +2478,15 @@ void BeControlLook::draw_label(CompatView* view, const char* label,
   }
 
   Point location(aligned_rect.left + text_offset,
-                 aligned_rect.top + ceilf(font_height.ascent));
+                 aligned_rect.top + std::ceil(font_height.ascent));
   if (text_height < height) {
-    location.y += ceilf((height - text_height) / 2);
+    location.y += std::ceil((height - text_height) / 2);
   }
 
   if (flags.has(look::ControlState::focused)) {
     // draw underline under label
     const float x = location.x;
-    const float y = location.y + ceilf(font_height.descent);
+    const float y = location.y + std::ceil(font_height.descent);
     view->set_high_color(view->ui_color(look::ColorRole::keyboard_navigation));
     view->stroke_line(
         Point(x, y),

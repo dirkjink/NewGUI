@@ -238,7 +238,7 @@ namespace std {
 template <>
 struct hash<ngui::Messenger> {
   /// Messenger::hash_value() of \a messenger.
-  size_t operator()(const ngui::Messenger& messenger) const noexcept {
+  std::size_t operator()(const ngui::Messenger& messenger) const noexcept {
     return messenger.hash_value();
   }
 };
