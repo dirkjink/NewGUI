@@ -70,7 +70,7 @@ std::expected<void, Error> LookRegistry::add(std::string id, Factory factory) {
   if (id.empty() || !factory) {
     return failure(ErrorCode::invalid_argument, "an empty id or factory");
   }
-  const std::lock_guard lock(lock_);
+  const std::scoped_lock lock(lock_);
   const bool taken = std::ranges::any_of(
       entries_, [&](const Entry& entry) { return entry.id == id; });
   if (taken) {
@@ -82,7 +82,7 @@ std::expected<void, Error> LookRegistry::add(std::string id, Factory factory) {
 }
 
 std::vector<std::string> LookRegistry::ids() const {
-  const std::lock_guard lock(lock_);
+  const std::scoped_lock lock(lock_);
   std::vector<std::string> ids;
   ids.reserve(entries_.size());
   for (const Entry& entry : entries_) {
@@ -92,12 +92,12 @@ std::vector<std::string> LookRegistry::ids() const {
 }
 
 void LookRegistry::set_backend_caps(const gfx::extension::Caps& caps) {
-  const std::lock_guard lock(lock_);
+  const std::scoped_lock lock(lock_);
   caps_ = caps;
 }
 
 gfx::extension::Caps LookRegistry::backend_caps() const {
-  const std::lock_guard lock(lock_);
+  const std::scoped_lock lock(lock_);
   return caps_;
 }
 
@@ -120,7 +120,7 @@ std::vector<LookInfo> LookRegistry::available() const {
 
 std::vector<LookInfo> LookRegistry::available(
     const gfx::extension::Caps& caps) const {
-  const std::lock_guard lock(lock_);
+  const std::scoped_lock lock(lock_);
   std::vector<LookInfo> found;
   for (Entry& entry : entries_) {
     const std::shared_ptr<const ControlLook> made = look(entry);
@@ -144,7 +144,7 @@ std::shared_ptr<const ControlLook> LookRegistry::default_look() {
 
 std::expected<std::shared_ptr<const ControlLook>, Error> LookRegistry::find(
     std::string_view id, const gfx::extension::Caps& caps) const {
-  const std::lock_guard lock(lock_);
+  const std::scoped_lock lock(lock_);
   const auto entry = std::ranges::find_if(
       entries_, [&](const Entry& candidate) { return candidate.id == id; });
   if (entry == entries_.end()) {

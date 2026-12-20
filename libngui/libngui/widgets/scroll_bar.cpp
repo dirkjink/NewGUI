@@ -198,7 +198,7 @@ std::int32_t horizontal_arrow_at(Point where, const Rect& bounds,
 }  // namespace
 
 ScrollBarInfo get_scroll_bar_info() {
-  const std::lock_guard lock(scroll_bar_info_lock());
+  const std::scoped_lock lock(scroll_bar_info_lock());
   return shared_scroll_bar_info();
 }
 
@@ -210,7 +210,7 @@ std::expected<void, Error> set_scroll_bar_info(const ScrollBarInfo& info) {
         Error{.code = ErrorCode::invalid_argument,
               .message = "minKnobSize must be within 9 .. 50"});
   }
-  const std::lock_guard lock(scroll_bar_info_lock());
+  const std::scoped_lock lock(scroll_bar_info_lock());
   shared_scroll_bar_info() = info;
   return {};
 }
