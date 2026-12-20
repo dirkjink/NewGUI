@@ -1213,7 +1213,7 @@ std::expected<void, Error> Window::set_decorator_settings(
   }
   if (const std::expected<float, Error> location =
           settings.find_float("tab location")) {
-    if (decorator_->set_tab_location(*location)) {
+    if (decorator_->set_tab_offset(*location)) {
       frame_changed();
     }
   }
@@ -4353,7 +4353,7 @@ void Window::frame_tracking_moved(gfx::Point where, gfx::Point screen) {
       resize_by_borders(dx, dy);
       break;
     case Action::slide_tab:
-      if (decorator_->set_tab_location(tracking.tab_offset + dx)) {
+      if (decorator_->set_tab_offset(tracking.tab_offset + dx)) {
         frame_changed();
       }
       break;

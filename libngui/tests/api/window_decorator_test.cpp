@@ -156,10 +156,10 @@ TEST(WindowDecoratorTest, TheHaikuLooksSupplyHaikusFramesAndOtherLooksNone) {
 
 TEST(WindowDecoratorTest, AFrameWithoutASlidingTabKeepsItsDefaults) {
   // What is tested: A decorator that overrides only what it must
-  //   (StubDecorator): set_tab_location(), tab_offset(), content_cutout(),
+  //   (StubDecorator): set_tab_offset(), tab_offset(), content_cutout(),
   //   resize_rect(), resize_areas(), content_shape() and the protected
   //   text() of WindowDecorator.
-  // Success criteria: set_tab_location() refuses (false) and the tab
+  // Success criteria: set_tab_offset() refuses (false) and the tab
   //   offset stays 0; there is no cutout, resize rectangle, resize area or
   //   rounded content; text() is the text system the decorator was made
   //   with.
@@ -178,7 +178,7 @@ TEST(WindowDecoratorTest, AFrameWithoutASlidingTabKeepsItsDefaults) {
   decorator.set_content_size({200, 100});
 
   // When
-  const bool moved = decorator.set_tab_location(30);
+  const bool moved = decorator.set_tab_offset(30);
 
   // Then
   EXPECT_FALSE(moved);

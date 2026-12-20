@@ -76,14 +76,15 @@ class Decorator : public WindowDecorator {
 
   [[nodiscard]] Look get_look() const;
   [[nodiscard]] const std::string& truncated_title() const;
-  // Haiku's tabLocation: 0 at the left, 1 at the right.
+  // Haiku's tabLocation: where the tab stands within the room it can slide
+  // in, 0 at the left, 1 at the right (set_tab_offset() takes pixels).
   [[nodiscard]] float tab_location() const;
 
   // WindowDecorator
 
   // Pixels from the left of the frame, limited as Haiku's _SetTabLocation();
   // true if it moved.
-  bool set_tab_location(float location) override;
+  bool set_tab_offset(float offset) override;
   [[nodiscard]] float tab_offset() const override;
 
   // The frame and the content, half-open.

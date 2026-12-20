@@ -144,7 +144,7 @@ const std::string& Decorator::truncated_title() const {
   return tab_.truncated_title;
 }
 
-bool Decorator::set_tab_location(float location) {
+bool Decorator::set_tab_offset(float offset) {
   // TabDecorator::_SetTabLocation() for one tab
   Tab* tab = &tab_;
   Rect& tab_rect = tab->tab_rect;
@@ -154,29 +154,28 @@ bool Decorator::set_tab_location(float location) {
 
   // NewGUI: NaN passed both clamps and was converted to the unsigned
   // offset (undefined); infinities are clamped below
-  if (std::isnan(location)) {
+  if (std::isnan(offset)) {
     return false;
   }
 
-  location = std::max<float>(location, 0);
+  offset = std::max<float>(offset, 0);
 
   // NewGUI: no room below 0 when the tab is wider than the window; the
   // offset is unsigned
-  const float max_location = std::max(
+  const float max_offset = std::max(
       0.0F, right_border_.right - left_border_.left - tab_rect.width());
-  location = std::min(location, max_location);
+  offset = std::min(offset, max_offset);
 
-  const float delta =
-      std::floor(location - static_cast<float>(tab->tab_offset));
+  const float delta = std::floor(offset - static_cast<float>(tab->tab_offset));
   if (delta == 0.0F) {
     return false;
   }
 
   tab_rect.offset_by(delta, 0);
-  tab->tab_offset = static_cast<std::uint32_t>(location);
+  tab->tab_offset = static_cast<std::uint32_t>(offset);
   layout_tab_items(tab, tab_rect);
-  tab->tab_location = max_location > 0.0F
-                          ? static_cast<float>(tab->tab_offset) / max_location
+  tab->tab_location = max_offset > 0.0F
+                          ? static_cast<float>(tab->tab_offset) / max_offset
                           : 0.0F;
   title_bar_rect_ = tab_rect;
   return true;

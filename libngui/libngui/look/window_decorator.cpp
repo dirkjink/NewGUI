@@ -130,7 +130,7 @@ gfx::RRect WindowDecorator::content_shape() const {
   return {.rect = {0, 0, 0, 0}, .radii = gfx::Radii::uniform(0)};
 }
 
-bool WindowDecorator::set_tab_location(float /* offset*/) { return false; }
+bool WindowDecorator::set_tab_offset(float /* offset*/) { return false; }
 
 float WindowDecorator::tab_offset() const { return 0; }
 

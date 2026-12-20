@@ -229,7 +229,7 @@ class LIBNGUI_EXPORT WindowDecorator {
   /// \param offset The title bar's distance from the frame's left, in logical
   /// pixels.
   /// \return true if the title bar moved; false by default.
-  virtual bool set_tab_location(float offset);
+  virtual bool set_tab_offset(float offset);
   /// Pixels from the frame's left; 0 by default.
   /// \return The title bar's distance from the frame's left, in logical pixels;
   /// 0 by default.
