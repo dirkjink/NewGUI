@@ -54,6 +54,7 @@ nav:
       - "Concept: help system": help-system-concept.md
       - Conventions: project/CONVENTION.md
       - Public names after the switch: naming/api-names.md
+      - "Haiku's constants in NewGUI": naming/haiku-names.md
       - Toolset: TOOLSET.md
       - vcpkg: VCPKG.md
       - Third-party code: THIRD_PARTY.md

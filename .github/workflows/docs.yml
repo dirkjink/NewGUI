@@ -93,6 +93,11 @@ jobs:
       - name: Install MkDocs Material and gcovr
         run: pip install --require-hashes -r .github/docs-requirements.txt
 
+      # docs/naming/haiku-names.md is generated from the headers' comments
+      # and committed; a comment changed without the table fails here.
+      - name: Check the table of Haiku's constants
+        run: python3 .github/scripts/haiku-names.py --check
+
       # Instrumented build, test run with JUnit output and API reference
       # (Doxygen warnings are errors). A red suite blocks the deploy on
       # purpose: stale docs beat docs that certify a broken build.
