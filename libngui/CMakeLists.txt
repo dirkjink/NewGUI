@@ -283,6 +283,7 @@ target_sources(libngui
         libngui/layout/two_dimensional_layout.cpp
         libngui/version.cpp
         libngui/view.cpp
+        libngui/view_drawing.cpp
         libngui/view_geometry.cpp
         libngui/layout/view_layout_item.cpp
         libngui/window.cpp
