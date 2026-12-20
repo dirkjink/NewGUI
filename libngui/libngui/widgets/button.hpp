@@ -35,7 +35,7 @@ class LIBNGUI_EXPORT Button : public Control {
   enum class Behavior : std::uint8_t {
     button,  ///< B_BUTTON_BEHAVIOR: on while pressed.
     toggle,  ///< B_TOGGLE_BEHAVIOR: each click, Space or Enter switches the
-             ///< value (NewGUI: the keys switched it on only).
+             ///< value (Haiku: the keys switched it on only).
     pop_up   ///< B_POP_UP_BEHAVIOR: with a pop-up part at the right.
   };
 

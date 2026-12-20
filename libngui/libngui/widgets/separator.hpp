@@ -28,8 +28,8 @@ namespace ngui::widgets {
 ///
 /// Differences to Haiku: the label view is owned (std::unique_ptr) and
 /// set_label() gives the previous one back (Haiku's deletePrevious). A vertical
-/// separator draws its label upright (not turned yet; Haiku turns it by 90
-/// degrees), so its size is not swapped either. The label string is
+/// separator draws its label upright (Haiku turns it by 90 degrees), so its
+/// size is not swapped either. The label string is
 /// drawn in the panel text color (Haiku: the parent's high color). Sizes are
 /// pixel counts, one more than Haiku's. No archiving.
 class LIBNGUI_EXPORT Separator : public View {
