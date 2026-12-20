@@ -496,21 +496,21 @@ std::expected<std::unique_ptr<FontTextSystem>, Error> FontTextSystem::create(
     std::span<const unsigned char> (*bytes)();
   };
   const auto bundled = std::to_array<Bundled>(
-      {{.id = 1, .role = FontRole::plain, .bytes = embedded::noto_sans_regular},
-       {.id = 2, .role = FontRole::bold, .bytes = embedded::noto_sans_bold},
+      {{.id = 1, .role = FontRole::plain, .bytes = details::noto_sans_regular},
+       {.id = 2, .role = FontRole::bold, .bytes = details::noto_sans_bold},
        {.id = 3,
         .role = FontRole::fixed,
-        .bytes = embedded::noto_sans_mono_regular},
+        .bytes = details::noto_sans_mono_regular},
        // the BeOS look's (LookInfo::fonts)
        {.id = 4,
         .role = FontRole::plain,
-        .bytes = embedded::liberation_sans_regular},
+        .bytes = details::liberation_sans_regular},
        {.id = 5,
         .role = FontRole::bold,
-        .bytes = embedded::liberation_sans_bold},
+        .bytes = details::liberation_sans_bold},
        {.id = 6,
         .role = FontRole::fixed,
-        .bytes = embedded::liberation_mono_regular}});
+        .bytes = details::liberation_mono_regular}});
   static_assert(std::size(bundled) == bundled_fonts);
   assert(system->next_id_ == bundled_fonts + 1 &&
          "the identifiers of loaded fonts begin after the bundled ones");

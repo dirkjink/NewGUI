@@ -59,13 +59,13 @@ struct SystemIcon {
 // The icons NewGUI shows itself, built into the library (the list in
 // libngui/CMakeLists.txt).
 const std::array<SystemIcon, 7> system_icons = {{
-    {.name = "Alert_Info", .bytes = gfx::embedded::alert_info},
-    {.name = "Alert_Idea", .bytes = gfx::embedded::alert_idea},
-    {.name = "Alert_Warning", .bytes = gfx::embedded::alert_warning},
-    {.name = "Alert_Stop", .bytes = gfx::embedded::alert_stop},
-    {.name = "Notify_Notice", .bytes = gfx::embedded::notify_notice},
-    {.name = "Notify_Achtung", .bytes = gfx::embedded::notify_achtung},
-    {.name = "Notify_Danger", .bytes = gfx::embedded::notify_danger},
+    {.name = "Alert_Info", .bytes = gfx::details::alert_info},
+    {.name = "Alert_Idea", .bytes = gfx::details::alert_idea},
+    {.name = "Alert_Warning", .bytes = gfx::details::alert_warning},
+    {.name = "Alert_Stop", .bytes = gfx::details::alert_stop},
+    {.name = "Notify_Notice", .bytes = gfx::details::notify_notice},
+    {.name = "Notify_Achtung", .bytes = gfx::details::notify_achtung},
+    {.name = "Notify_Danger", .bytes = gfx::details::notify_danger},
 }};
 
 // Larger files are no icons (Haiku's largest SVG has some 100 KB).

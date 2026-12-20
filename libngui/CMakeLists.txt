@@ -143,7 +143,7 @@ foreach(icon IN ITEMS
     add_custom_command(
         OUTPUT "${output}"
         COMMAND "${CMAKE_COMMAND}" "-DINPUT=${input}" "-DOUTPUT=${output}"
-            -DNAMESPACE=ngui::gfx::embedded "-DSYMBOL=${symbol}"
+            -DNAMESPACE=ngui::gfx::details "-DSYMBOL=${symbol}"
             -DHEADER=libngui/gfx/private/embedded_icons.hpp
             -P "${PROJECT_SOURCE_DIR}/cmake/NguiEmbedFile.cmake"
         DEPENDS "${input}" "${PROJECT_SOURCE_DIR}/cmake/NguiEmbedFile.cmake"
@@ -731,7 +731,7 @@ if(LIBNGUI_WITH_TEXT)
         add_custom_command(
             OUTPUT "${output}"
             COMMAND "${CMAKE_COMMAND}" "-DINPUT=${input}" "-DOUTPUT=${output}"
-                -DNAMESPACE=ngui::text::embedded "-DSYMBOL=${symbol}"
+                -DNAMESPACE=ngui::text::details "-DSYMBOL=${symbol}"
                 -DHEADER=libngui/text/private/embedded_fonts.hpp
                 -P "${PROJECT_SOURCE_DIR}/cmake/NguiEmbedFile.cmake"
             DEPENDS "${input}" "${PROJECT_SOURCE_DIR}/cmake/NguiEmbedFile.cmake"

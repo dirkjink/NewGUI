@@ -10,7 +10,7 @@
 // The system icons NewGUI shows itself, Haiku's SVG files, embedded by
 // cmake/NguiEmbedFile.cmake (the list in CMakeLists.txt): each function returns
 // a file's bytes.
-namespace ngui::gfx::embedded {
+namespace ngui::gfx::details {
 
 std::span<const unsigned char> alert_info();
 std::span<const unsigned char> alert_idea();
@@ -20,4 +20,4 @@ std::span<const unsigned char> notify_notice();
 std::span<const unsigned char> notify_achtung();
 std::span<const unsigned char> notify_danger();
 
-}  // namespace ngui::gfx::embedded
+}  // namespace ngui::gfx::details

@@ -19,6 +19,8 @@
 
 namespace ngui::gfx {
 
+namespace details {
+
 /// The rectangle format a Region stores internally: whole pixels, right and
 /// bottom exclusive, exactly like inside Haiku's BRegion. Not part of the API;
 /// it keeps the ported banding code (region_support.cpp) unchanged.
@@ -28,6 +30,8 @@ struct ClippingRect {
   std::int32_t right;   ///< Right edge, exclusive.
   std::int32_t bottom;  ///< Bottom edge, exclusive.
 };
+
+}  // namespace details
 
 /// An area made of axis-parallel rectangles in whole pixels: the clip region of
 /// the Canvas (specification 7). Ported from Haiku's BRegion, which in turn
@@ -157,18 +161,18 @@ class LIBNGUI_EXPORT Region {
   class Support;
   friend class Support;
 
-  explicit Region(const ClippingRect& clipping);
+  explicit Region(const details::ClippingRect& clipping);
 
   void adopt_region_data(Region& region);
   bool set_size(std::int32_t new_size);
 
-  static ClippingRect convert_to_internal(const IntRect& rect);
-  static IntRect convert_from_internal(const ClippingRect& rect);
+  static details::ClippingRect convert_to_internal(const IntRect& rect);
+  static IntRect convert_from_internal(const details::ClippingRect& rect);
 
   std::int32_t count_;
   std::int32_t data_size_;
-  ClippingRect bounds_;
-  ClippingRect* data_;
+  details::ClippingRect bounds_;
+  details::ClippingRect* data_;
 };
 
 }  // namespace ngui::gfx

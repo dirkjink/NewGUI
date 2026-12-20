@@ -9,7 +9,7 @@
 
 // The bundled fonts, embedded by cmake/NguiEmbedFile.cmake (the list in
 // CMakeLists.txt): each function returns a file's bytes.
-namespace ngui::text::embedded {
+namespace ngui::text::details {
 
 std::span<const unsigned char> noto_sans_regular();
 std::span<const unsigned char> noto_sans_bold();
@@ -18,4 +18,4 @@ std::span<const unsigned char> liberation_sans_regular();
 std::span<const unsigned char> liberation_sans_bold();
 std::span<const unsigned char> liberation_mono_regular();
 
-}  // namespace ngui::text::embedded
+}  // namespace ngui::text::details

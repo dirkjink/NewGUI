@@ -30,6 +30,7 @@
 
 namespace ngui::details {
 struct MessageDelivery;
+class MessageFlattener;
 struct PlatformEventMark;
 }  // namespace ngui::details
 
@@ -1706,7 +1707,7 @@ class LIBNGUI_EXPORT Message {
   friend class Looper;
   friend class Window;
   friend class Messenger;
-  friend class MessageFlattener;
+  friend class details::MessageFlattener;
   friend struct details::PlatformEventMark;
   friend struct remote::details::RemoteSourceMark;
 };
