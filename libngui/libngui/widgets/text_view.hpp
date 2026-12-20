@@ -401,7 +401,9 @@ class LIBNGUI_EXPORT TextView : public View {
   /// stylable: all of the text.
   /// \param font The font to take the properties from; nullptr for the null
   /// style's font (that of the caret).
-  /// \param mode Which properties of \a font to take.
+  /// \param mode Which properties of \a font to take: family and style, face
+  /// and size; the others are ignored (NewGUI: a run has no spacing or false
+  /// bold width of its own, unlike View::set_font()).
   /// \param color The new color, copied; nullptr for the null style's color. It
   /// counts only with all of \a mode or none.
   void set_font_and_color(const text::Font* font,
@@ -414,7 +416,9 @@ class LIBNGUI_EXPORT TextView : public View {
   /// if not stylable.
   /// \param font The font to take the properties from; nullptr for the null
   /// style's font (that of the caret).
-  /// \param mode Which properties of \a font to take.
+  /// \param mode Which properties of \a font to take: family and style, face
+  /// and size; the others are ignored (NewGUI: a run has no spacing or false
+  /// bold width of its own, unlike View::set_font()).
   /// \param color The new color, copied; nullptr for the null style's color. It
   /// counts only with all of \a mode or none.
   void set_font_and_color(std::int32_t start_offset, std::int32_t end_offset,

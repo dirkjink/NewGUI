@@ -32,8 +32,9 @@ class Shape;
 namespace ngui::text {
 
 /// Which properties of a font a call sets, as Haiku's B_FONT_* mode flags
-/// (TextView::set_font_and_color()). NewGUI's fonts have only the family and
-/// style, the face and the size; the others are accepted and ignored.
+/// (View::set_font(), widgets::TextView::set_font_and_color()). Each call says
+/// which flags it applies; the others it accepts and ignores, since NewGUI's
+/// fonts have no shear, rotation, encoding or flags.
 enum class FontMode : std::uint32_t {
   family_and_style = 0x0001,  ///< B_FONT_FAMILY_AND_STYLE
   size = 0x0002,              ///< B_FONT_SIZE
@@ -325,8 +326,10 @@ class LIBNGUI_EXPORT Font {
   /// Takes the font that load_font() added out of the text system and becomes
   /// the plain font, at its size (Haiku resets the family and style too).
   /// not_found if this font was not loaded or is gone already.
-  /// \return Nothing on success; ErrorCode::not_found as above, which leaves
-  /// the font unchanged.
+  /// \return Nothing on success; otherwise the error of
+  /// TextSystem::remove_font() of the default text system, which leaves the
+  /// font unchanged: ErrorCode::not_found as above, ErrorCode::not_supported
+  /// for a text system that cannot remove fonts.
   [[nodiscard]] std::expected<void, Error> unload_font();
 
   /// The text system's font file and the size: what it measures and shapes.

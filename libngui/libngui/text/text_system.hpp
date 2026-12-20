@@ -224,8 +224,9 @@ struct LIBNGUI_EXPORT ShapedText {
 /// kerning and line breaking all happen behind this interface; a look and the
 /// Canvas never see code points.
 ///
-/// Implemented by the text subsystem (FreeType and HarfBuzz)
-/// and, for deterministic tests, by a test implementation with fixed metrics.
+/// Implemented by the text subsystem, FontTextSystem (whose block names the
+/// libraries it uses), and, for deterministic tests, by a test implementation
+/// with fixed metrics.
 /// Thread-safe: several window threads use it at once.
 ///
 /// An application may implement it too. Its answers are then the program's

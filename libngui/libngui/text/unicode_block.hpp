@@ -126,9 +126,12 @@ inline constexpr UnicodeBlock malayalam_block{0, 0x800000};
 inline constexpr UnicodeBlock thai_block{0, 0x1000000};
 /// B_LAO_BLOCK: U+0E80–0EFF.
 inline constexpr UnicodeBlock lao_block{0, 0x2000000};
-/// B_BASIC_GEORGIAN_BLOCK: U+10A0–10CF.
+/// B_BASIC_GEORGIAN_BLOCK: U+10A0–10FF in unicode_block_ranges,
+/// georgian_extended_block's range included.
 inline constexpr UnicodeBlock basic_georgian_block{0, 0x4000000};
-/// B_GEORGIAN_EXTENDED_BLOCK: U+10D0–10FF.
+/// B_GEORGIAN_EXTENDED_BLOCK (U+10D0–10FF). It has no row in
+/// unicode_block_ranges, as in Haiku: Font::blocks() never reports it, and its
+/// code points count for basic_georgian_block.
 inline constexpr UnicodeBlock georgian_extended_block{0, 0x8000000};
 /// B_HANGUL_JAMO_BLOCK: U+1100–11FF.
 inline constexpr UnicodeBlock hangul_jamo_block{0, 0x10000000};
@@ -190,9 +193,12 @@ inline constexpr UnicodeBlock enclosed_cjk_letters_and_months_block{
     0, 0x40000000000000};
 /// B_CJK_COMPATIBILITY_BLOCK: U+3300–33FF.
 inline constexpr UnicodeBlock cjk_compatibility_block{0, 0x80000000000000};
-/// B_HANGUL_BLOCK: U+AC00–D7AF.
+/// B_HANGUL_BLOCK (U+AC00–D7AF). It has no row in unicode_block_ranges, as in
+/// Haiku: Font::blocks() never reports it (unless the text system cannot tell
+/// and reports every block), and no block stands for these code points.
 inline constexpr UnicodeBlock hangul_block{0, 0x100000000000000};
-/// B_HIGH_SURROGATES_BLOCK: U+D800–DBFF.
+/// B_HIGH_SURROGATES_BLOCK: U+D800–DB7F in unicode_block_ranges (the high
+/// private use surrogates U+DB80–DBFF belong to no block).
 inline constexpr UnicodeBlock high_surrogates_block{0, 0x200000000000000};
 /// B_LOW_SURROGATES_BLOCK: U+DC00–DFFF.
 inline constexpr UnicodeBlock low_surrogates_block{0, 0x400000000000000};
@@ -216,17 +222,21 @@ inline constexpr UnicodeBlock combining_half_marks_block{0x1, 0};
 inline constexpr UnicodeBlock cjk_compatibility_forms_block{0x2, 0};
 /// B_SMALL_FORM_VARIANTS_BLOCK: U+FE50–FE6F.
 inline constexpr UnicodeBlock small_form_variants_block{0x4, 0};
-/// B_ARABIC_PRESENTATION_FORMS_B_BLOCK: U+FE70–FEFE.
+/// B_ARABIC_PRESENTATION_FORMS_B_BLOCK: U+FE70–FEFF in unicode_block_ranges,
+/// U+FEFF included.
 inline constexpr UnicodeBlock arabic_presentation_forms_b_block{0x8, 0};
 /// B_HALFWIDTH_AND_FULLWIDTH_FORMS_BLOCK: U+FF00–FFEF.
 inline constexpr UnicodeBlock halfwidth_and_fullwidth_forms_block{0x10, 0};
-/// B_SPECIALS_BLOCK: U+FEFF and FFF0–FFFF.
+/// B_SPECIALS_BLOCK: U+FFF0–FFFF in unicode_block_ranges (U+FEFF counts for
+/// arabic_presentation_forms_b_block there).
 inline constexpr UnicodeBlock specials_block{0x20, 0};
-/// B_TIBETAN_BLOCK: U+0F00–0FBF.
+/// B_TIBETAN_BLOCK: U+0F00–0FFF in unicode_block_ranges.
 inline constexpr UnicodeBlock tibetan_block{0x40, 0};
 
-/// The code points of the blocks, ascending (Haiku's kUnicodeBlockMap). As in
-/// Haiku, some blocks have no range here.
+/// The code points of the blocks, ascending (Haiku's kUnicodeBlockMap); what
+/// Font::blocks() uses, and where a block constant names its range, this table
+/// is the one that holds. As in Haiku, georgian_extended_block and
+/// hangul_block have no range here, so no font reports them.
 inline constexpr std::array<UnicodeBlockRange, 69> unicode_block_ranges = {{
     {.start = 0x0000, .end = 0x007f, .block = basic_latin_block},
     {.start = 0x0080, .end = 0x00ff, .block = latin1_supplement_block},
