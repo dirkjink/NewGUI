@@ -293,6 +293,7 @@ target_sources(libngui
         libngui/window_mouse.cpp
         libngui/window_popup.cpp
         libngui/window_registry.cpp
+        libngui/window_scripting.cpp
         libngui/window_surface.cpp
         libngui/look/window_decorator.cpp
         libngui/compat/compat_view.cpp
