@@ -287,7 +287,9 @@ void ColorControl::init_data(ColorControlLayout layout, float size) {
   if (!known) {
     layout = ColorControlLayout::cells32x8;
   }
-  columns_ = static_cast<std::int32_t>(layout);
+  layout_ = layout;
+  // the value of a layout is its number of columns
+  columns_ = std::to_underlying(layout);
   rows_ = 256 / columns_;
 
   apply_cell_size(size);
@@ -709,16 +711,16 @@ void ColorControl::set_layout(ColorControlLayout layout) {
   if (!known) {
     return;
   }
-  columns_ = static_cast<std::int32_t>(layout);
+  layout_ = layout;
+  // the value of a layout is its number of columns
+  columns_ = std::to_underlying(layout);
   rows_ = 256 / columns_;
 
   resize_to_preferred();
   invalidate();
 }
 
-ColorControlLayout ColorControl::layout() const {
-  return static_cast<ColorControlLayout>(columns_);
-}
+ColorControlLayout ColorControl::layout() const { return layout_; }
 
 void ColorControl::set_palette_mode(bool palette) {
   if (palette == palette_mode_) {
