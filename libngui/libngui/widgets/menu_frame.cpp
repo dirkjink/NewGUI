@@ -22,27 +22,20 @@
  *      John Scipione, jscipione@gmail.com
  */
 
-#include <libngui/accessibility/accessibility.hpp>
 #include <libngui/compat/private/compat_view.hpp>
 #include <libngui/compat/private/interface_defs.hpp>
 #include <libngui/compat/private/point.hpp>
 #include <libngui/compat/private/rect.hpp>
-#include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
-#include <libngui/gfx/size.hpp>
-#include <libngui/handler.hpp>
-#include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/material.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
-#include <libngui/messenger.hpp>
 #include <libngui/private/screen_frame.hpp>
 #include <libngui/private/view_text.hpp>
-#include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/menu.hpp>
@@ -50,22 +43,17 @@
 #include <libngui/widgets/menu_item.hpp>
 #include <libngui/widgets/private/menu_field_bar.hpp>
 #include <libngui/widgets/private/menu_private.hpp>
-#include <libngui/widgets/private/menu_symbols.hpp>
 #include <libngui/widgets/private/menu_tracker.hpp>
 #include <libngui/widgets/separator_item.hpp>
 #include <libngui/window.hpp>
 
 #include <algorithm>
 #include <cmath>
-#include <cstddef>
 #include <cstdint>
-#include <expected>
 #include <memory>
 #include <optional>
-#include <set>
 #include <string_view>
 #include <utility>
-#include <vector>
 
 namespace ngui::widgets {
 
