@@ -626,7 +626,7 @@ TEST(MessengerTest, ALooperThatWasNotStartedAnswersNothing) {
   //   message).
   // Why it matters: The send without a time limit waited until the
   //   looper was destroyed, for ever on the thread that was to start it
-  //   (API consistency analysis of 2026-12-16, finding 6).
+  //   (API consistency analysis 2026-12-16T15-02-14, finding 6).
   //
   // Given
   auto idle = std::make_unique<Looper>("idle");
