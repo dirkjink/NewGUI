@@ -319,6 +319,7 @@ target_sources(libngui
         libngui/locale/plural_forms.cpp
         libngui/look/be/be_control_look.cpp
         libngui/look/be/be_control_look_button.cpp
+        libngui/look/be/be_control_look_menu.cpp
         libngui/look/be/be_decorator.cpp
         libngui/look/be/be_look.cpp
         libngui/look/flat/flat_control_look.cpp
