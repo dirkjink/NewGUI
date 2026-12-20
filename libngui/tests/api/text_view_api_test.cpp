@@ -550,7 +550,7 @@ class LongFamilyTextSystem : public test::FixedTextSystem {
  public:
   static inline const std::string family = std::string(64, 'F');
 
-  std::vector<text::FontFamilyStyle> styles() const override {
+  [[nodiscard]] std::vector<text::FontFamilyStyle> styles() const override {
     std::vector<text::FontFamilyStyle> all = FixedTextSystem::styles();
     all.push_back({.family = family,
                    .style = "Regular",

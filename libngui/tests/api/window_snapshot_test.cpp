@@ -394,6 +394,19 @@ class NotesItsDrawThread : public View {
   std::vector<std::thread::id>* drawn_on_;
 };
 
+// What a call answered: whether it failed, and with which code.
+struct Outcome {
+  bool failed = false;
+  ErrorCode code{};
+};
+
+template <typename Result>
+Outcome outcome_of(const Result& result) {
+  return result.has_value()
+             ? Outcome{}
+             : Outcome{.failed = true, .code = result.error().code};
+}
+
 TEST(WindowSnapshotTest, TheMemberFormsFromAnotherThreadBeforeTheWindowRuns) {
   // What is tested: A window of 120 × 80 on the pixel backend that was not
   // handed to Looper::run(), with a view that notes the threads it is drawn
@@ -417,13 +430,13 @@ TEST(WindowSnapshotTest, TheMemberFormsFromAnotherThreadBeforeTheWindowRuns) {
   window.add_child(std::make_unique<NotesItsDrawThread>(drawn_on));
 
   // When
-  std::optional<std::expected<gfx::Bitmap, Error>> other_shot;
-  std::optional<std::expected<gfx::Bitmap, Error>> other_frame;
-  std::optional<std::expected<gfx::DisplayListRef, Error>> other_recording;
+  Outcome other_shot;
+  Outcome other_frame;
+  Outcome other_recording;
   std::thread other([&] {
-    other_shot = window.snapshot().get();
-    other_frame = window.capture_frame().get();
-    other_recording = window.record().get();
+    other_shot = outcome_of(window.snapshot().get());
+    other_frame = outcome_of(window.capture_frame().get());
+    other_recording = outcome_of(window.record().get());
   });
   other.join();
   const std::vector<std::thread::id> drawn_on_other = drawn_on;
@@ -431,13 +444,12 @@ TEST(WindowSnapshotTest, TheMemberFormsFromAnotherThreadBeforeTheWindowRuns) {
   text::TextSystem::set_default(nullptr);
 
   // Then
-  ASSERT_TRUE(other_shot && other_frame && other_recording);
-  ASSERT_FALSE(other_shot->has_value());
-  EXPECT_EQ(other_shot->error().code, ErrorCode::not_found);
-  ASSERT_FALSE(other_frame->has_value());
-  EXPECT_EQ(other_frame->error().code, ErrorCode::not_found);
-  ASSERT_FALSE(other_recording->has_value());
-  EXPECT_EQ(other_recording->error().code, ErrorCode::not_found);
+  EXPECT_TRUE(other_shot.failed);
+  EXPECT_EQ(other_shot.code, ErrorCode::not_found);
+  EXPECT_TRUE(other_frame.failed);
+  EXPECT_EQ(other_frame.code, ErrorCode::not_found);
+  EXPECT_TRUE(other_recording.failed);
+  EXPECT_EQ(other_recording.code, ErrorCode::not_found);
   EXPECT_TRUE(drawn_on_other.empty());
   ASSERT_TRUE(own_shot.has_value()) << own_shot.error().message;
   EXPECT_EQ(drawn_on,
