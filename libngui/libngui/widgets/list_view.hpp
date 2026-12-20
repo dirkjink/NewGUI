@@ -313,7 +313,9 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// selected.
   [[nodiscard]] std::int32_t current_selection(std::int32_t index = 0) const;
   /// Sends \a message (or the invocation message) with "when", "source" and the
-  /// selected "index"es.
+  /// selected "index"es: in a single selection list always one "index", -1 if
+  /// nothing is selected; in a multiple selection list one per selected item,
+  /// none if nothing is selected (as in Haiku).
   /// \param message The message to send a copy of, which stays the caller's;
   /// nullptr for the invocation message.
   /// \return Nothing on success; ErrorCode::invalid_argument if there is no
