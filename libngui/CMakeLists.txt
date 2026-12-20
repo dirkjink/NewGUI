@@ -320,6 +320,7 @@ target_sources(libngui
         libngui/look/be/be_control_look.cpp
         libngui/look/be/be_control_look_button.cpp
         libngui/look/be/be_control_look_menu.cpp
+        libngui/look/be/be_control_look_scroll_bar.cpp
         libngui/look/be/be_decorator.cpp
         libngui/look/be/be_look.cpp
         libngui/look/flat/flat_control_look.cpp
