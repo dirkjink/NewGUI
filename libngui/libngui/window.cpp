@@ -1430,7 +1430,11 @@ void Window::set_look(WindowLook look) {
     decorator_.reset();
     decorator_look_.reset();
     // its drag and its cursor go with it (finding 30 of the defect
-    // analysis of 2026-12-06): the views' cursor at once
+    // analysis of 2026-12-06): the views' cursor at once.
+    // Invariant: a hook of the window or its views may get here while
+    // frame_tracking_moved() or resize_by_borders() hold a reference to
+    // *frame_tracking_ and use decorator_; neither reads them after a call
+    // that runs hooks (move_to(), resize_to()).
     frame_tracking_.reset();
     if (frame_cursor_.has_value()) {
       frame_cursor_.reset();
@@ -4299,6 +4303,8 @@ Window::FrameTracking::Action Window::FrameTracking::primary_action(
 // The window resized by the borders nearest to where the frame was
 // pressed, by \a dx, \a dy since then (frame_tracking_).
 void Window::resize_by_borders(float dx, float dy) {
+  // not read after move_to() or resize_to(): a hook may drop the frame
+  // (the invariant at set_look())
   const FrameTracking& tracking = *frame_tracking_;
   const ResizedBorders borders = resized_borders(tracking.region);
   float width = tracking.frame.width();
@@ -4327,6 +4333,8 @@ void Window::resize_by_borders(float dx, float dy) {
 // the tab slides, or a pressed button shows whether the mouse is on it.
 void Window::frame_tracking_moved(gfx::Point where, gfx::Point screen) {
   using Action = FrameTracking::Action;
+  // not read after move_to(), resize_to() or resize_by_borders(): a hook may
+  // drop the frame (the invariant at set_look())
   FrameTracking const& tracking = *frame_tracking_;
   const float dx = screen.x - tracking.start.x;
   const float dy = screen.y - tracking.start.y;
