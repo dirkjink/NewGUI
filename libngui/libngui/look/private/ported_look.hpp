@@ -33,16 +33,13 @@ namespace ngui::look::details {
 using compat::CompatView;
 using compat::Rect;
 using compat::RgbColor;
+using compat::to_rect;
 
 // Everything is drawn: a View records its whole DisplayList (18.3).
 inline const Rect update_all(std::numeric_limits<float>::lowest(),
                              std::numeric_limits<float>::lowest(),
                              std::numeric_limits<float>::max(),
                              std::numeric_limits<float>::max());
-
-inline Rect to_brect(const gfx::Rect& rect) {
-  return {rect.x0, rect.y0, rect.x1 - 1, rect.y1 - 1};
-}
 
 inline RgbColor to_rgb(const gfx::Color& color) {
   return compat::to_rgb_color(color);
@@ -91,7 +88,7 @@ struct Port {
 // writes the rectangle back half-open (L6).
 template <typename Look, typename Draw>
 void with_rect(DrawContext& context, gfx::Rect& rect, Draw draw) {
-  Rect haiku_rect = to_brect(rect);
+  Rect haiku_rect = to_rect(rect);
   {
     Port<Look> port(context);
     draw(port.look, &port.view, haiku_rect);
@@ -325,8 +322,8 @@ class PortedLook final : public ControlLook {
       DrawContext& context, gfx::Rect& rect1, gfx::Rect& rect2,
       const gfx::Color& base, ControlStateFlags flags,
       layout::Orientation orientation) const override {
-    Rect haiku_rect1 = to_brect(rect1);
-    Rect haiku_rect2 = to_brect(rect2);
+    Rect haiku_rect1 = to_rect(rect1);
+    Rect haiku_rect2 = to_rect(rect2);
     {
       Port<Look> port(context);
       port.look.draw_scroll_bar_background(&port.view, haiku_rect1, haiku_rect2,
@@ -354,8 +351,8 @@ class PortedLook final : public ControlLook {
                               BorderFlags borders) const override {
     with_rect<Look>(context, rect, [&](Look& look, CompatView* view, Rect& r) {
       look.draw_scroll_view_frame(view, r, update_all,
-                                  to_brect(vertical_scroll_bar_frame),
-                                  to_brect(horizontal_scroll_bar_frame),
+                                  to_rect(vertical_scroll_bar_frame),
+                                  to_rect(horizontal_scroll_bar_frame),
                                   to_rgb(base), border_style, flags, borders);
     });
   }
@@ -381,7 +378,7 @@ class PortedLook final : public ControlLook {
                        ControlStateFlags flags,
                        layout::Orientation orientation) const override {
     Port<Look> port(context);
-    port.look.draw_slider_bar(&port.view, to_brect(rect), update_all,
+    port.look.draw_slider_bar(&port.view, to_rect(rect), update_all,
                               to_rgb(base), to_rgb(left_fill_color),
                               to_rgb(right_fill_color), slider_scale, flags,
                               orientation);
@@ -392,7 +389,7 @@ class PortedLook final : public ControlLook {
                        ControlStateFlags flags,
                        layout::Orientation orientation) const override {
     Port<Look> port(context);
-    port.look.draw_slider_bar(&port.view, to_brect(rect), update_all,
+    port.look.draw_slider_bar(&port.view, to_rect(rect), update_all,
                               to_rgb(base), to_rgb(fill_color), flags,
                               orientation);
   }
@@ -518,7 +515,7 @@ class PortedLook final : public ControlLook {
     const Label text(label);
     const TextColor color(text_color);
     Port<Look> port(context);
-    port.look.draw_label(&port.view, text.get(), to_brect(rect), update_all,
+    port.look.draw_label(&port.view, text.get(), to_rect(rect), update_all,
                          to_rgb(base), flags, alignment, color.get());
   }
 
@@ -544,7 +541,7 @@ class PortedLook final : public ControlLook {
     const compat::Bitmap bitmap(icon);
     Port<Look> port(context);
     port.look.draw_label(&port.view, text.get(), icon != 0 ? &bitmap : nullptr,
-                         to_brect(rect), update_all, to_rgb(base), flags,
+                         to_rect(rect), update_all, to_rgb(base), flags,
                          alignment, color.get());
   }
 
@@ -619,7 +616,7 @@ class PortedLook final : public ControlLook {
                               layout::Orientation orientation,
                               bool down) const override {
     Port<Look> port(context);
-    port.look.draw_scroll_bar_button(&port.view, to_brect(rect), update_all,
+    port.look.draw_scroll_bar_button(&port.view, to_rect(rect), update_all,
                                      to_rgb(base), to_rgb(text), flags,
                                      direction, orientation, down);
   }
@@ -638,7 +635,7 @@ class PortedLook final : public ControlLook {
                               const gfx::Color& base, ControlStateFlags flags,
                               layout::Orientation orientation) const override {
     Port<Look> port(context);
-    port.look.draw_scroll_bar_border(&port.view, to_brect(rect), update_all,
+    port.look.draw_scroll_bar_border(&port.view, to_rect(rect), update_all,
                                      to_rgb(base), flags, orientation);
   }
 

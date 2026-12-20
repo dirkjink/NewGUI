@@ -23,7 +23,10 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
+#include <libngui/private/wide_text.hpp>
+
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <mutex>
 #include <set>
@@ -42,6 +45,9 @@ namespace ngui::text {
 #ifdef _WIN32
 
 namespace {
+
+using ngui::details::to_utf8;
+using ngui::details::to_wide;
 
 // Holds a COM interface and releases it.
 template <typename T>
@@ -75,44 +81,30 @@ class Com {
   Com<U> as() const {
     Com<U> other;
     if (pointer_ != nullptr) {
-      (void)pointer_->QueryInterface(__uuidof(U),
-                                     reinterpret_cast<void**>(other.out()));
+      (void)pointer_->QueryInterface(
+          __uuidof(U),
+          // COM's out parameter is a void**
+          // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+          reinterpret_cast<void**>(other.out()));
     }
     return other;
   }
 
   Com(Com&& other) noexcept
       : pointer_(std::exchange(other.pointer_, nullptr)) {}
+  Com& operator=(Com&& other) noexcept {
+    if (this != &other) {
+      if (pointer_ != nullptr) {
+        pointer_->Release();
+      }
+      pointer_ = std::exchange(other.pointer_, nullptr);
+    }
+    return *this;
+  }
 
  private:
   T* pointer_ = nullptr;
 };
-
-std::wstring to_wide(std::string_view text) {
-  if (text.empty()) {
-    return {};
-  }
-  const int length = MultiByteToWideChar(
-      CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
-  std::wstring wide(static_cast<std::size_t>(length), L'\0');
-  (void)MultiByteToWideChar(CP_UTF8, 0, text.data(),
-                            static_cast<int>(text.size()), wide.data(), length);
-  return wide;
-}
-
-std::string to_utf8(std::wstring_view text) {
-  if (text.empty()) {
-    return {};
-  }
-  const int length = WideCharToMultiByte(CP_UTF8, 0, text.data(),
-                                         static_cast<int>(text.size()), nullptr,
-                                         0, nullptr, nullptr);
-  std::string utf8(static_cast<std::size_t>(length), '\0');
-  (void)WideCharToMultiByte(CP_UTF8, 0, text.data(),
-                            static_cast<int>(text.size()), utf8.data(), length,
-                            nullptr, nullptr);
-  return utf8;
-}
 
 // The English name in \a names, else the first.
 std::string english_name(IDWriteLocalizedStrings* names) {
@@ -228,7 +220,7 @@ class CharacterSource final : public IDWriteTextAnalysisSource {
 
   HRESULT STDMETHODCALLTYPE GetLocaleName(UINT32 position, UINT32* length,
                                           const WCHAR** locale) override {
-    *locale = locale_;
+    *locale = locale_.data();
     *length = static_cast<UINT32>(text_.size()) -
               std::min(position, static_cast<UINT32>(text_.size()));
     return S_OK;
@@ -247,14 +239,14 @@ class CharacterSource final : public IDWriteTextAnalysisSource {
 
   // The user's locale: Han characters come in the fonts of its language.
   void use_user_locale() {
-    if (GetUserDefaultLocaleName(locale_, LOCALE_NAME_MAX_LENGTH) == 0) {
+    if (GetUserDefaultLocaleName(locale_.data(), LOCALE_NAME_MAX_LENGTH) == 0) {
       locale_[0] = L'\0';
     }
   }
 
  private:
   std::wstring text_;
-  WCHAR locale_[LOCALE_NAME_MAX_LENGTH] = {};
+  std::array<WCHAR, LOCALE_NAME_MAX_LENGTH> locale_{};
 };
 
 class DirectWriteSource final : public FontSource {
@@ -266,7 +258,7 @@ class DirectWriteSource final : public FontSource {
         fallback_(std::move(fallback)),
         fonts_(std::move(fonts)) {}
 
-  std::optional<FontLocation> fallback(
+  [[nodiscard]] std::optional<FontLocation> fallback(
       char32_t code_point, const FontFamilyStyle& like) const override {
     std::wstring text;
     if (code_point >= 0x10000) {
@@ -292,7 +284,7 @@ class DirectWriteSource final : public FontSource {
                                         : DWRITE_FONT_STYLE_NORMAL;
     const std::wstring family = to_wide(like.family);
 
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     UINT32 mapped = 0;
     Com<IDWriteFont> font;
     FLOAT scale = 1;
@@ -306,8 +298,8 @@ class DirectWriteSource final : public FontSource {
     return location_of(font.get());
   }
 
-  std::vector<SourceFont> list() const override {
-    std::scoped_lock lock(lock_);
+  [[nodiscard]] std::vector<SourceFont> list() const override {
+    const std::scoped_lock lock(lock_);
     std::vector<SourceFont> list;
     std::set<std::pair<std::string, std::string>> seen;
     const UINT32 families = fonts_->GetFontFamilyCount();
@@ -379,6 +371,8 @@ std::expected<std::unique_ptr<FontSource>, Error> create_directwrite_source() {
   Com<IDWriteFactory2> factory;
   if (FAILED(DWriteCreateFactory(
           DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory2),
+          // COM's out parameter is an IUnknown**
+          // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
           reinterpret_cast<IUnknown**>(factory.out())))) {
     return failure(ErrorCode::io_error,
                    "DirectWrite 2 (Windows 8.1) cannot be started");

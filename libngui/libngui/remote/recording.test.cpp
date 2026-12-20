@@ -258,8 +258,11 @@ AccessList access_list_of(const std::filesystem::path& file) {
         const auto* allowed = static_cast<ACCESS_ALLOWED_ACE*>(entry);
         result.for_the_user =
             allowed->Header.AceType == ACCESS_ALLOWED_ACE_TYPE &&
-            EqualSid(const_cast<DWORD*>(&allowed->SidStart),
-                     reinterpret_cast<TOKEN_USER*>(user.data())->User.Sid);
+            EqualSid(
+                const_cast<DWORD*>(&allowed->SidStart),
+                // GetTokenInformation() fills a TOKEN_USER into the byte buffer
+                // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+                reinterpret_cast<TOKEN_USER*>(user.data())->User.Sid);
       }
       CloseHandle(process);
     }

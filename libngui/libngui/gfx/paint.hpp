@@ -8,7 +8,6 @@
 /// \file
 /// \brief Paint: how a Canvas operation fills or strokes.
 
-#include <libngui/export.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/linear_gradient.hpp>
 
@@ -24,7 +23,7 @@ namespace ngui::gfx {
 ///
 /// An aggregate and trivially copyable, as the DisplayList requires:
 /// `Paint{.color = red, .stroke_width = 2}`.
-struct LIBNGUI_EXPORT Paint {
+struct Paint {
   /// The end of an open stroke.
   enum class Cap : std::uint8_t {
     butt,   ///< Ends exactly at the end point.

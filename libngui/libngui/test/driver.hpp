@@ -154,7 +154,7 @@ class LIBNGUI_TESTKIT_EXPORT ViewRef {
   /// \return The result of \a work; std::nullopt if the view is gone or no
   /// \a T.
   template <typename T, typename Work>
-  auto with(Work work) const
+  [[nodiscard]] auto with(Work work) const
       -> std::optional<decltype(work(std::declval<T&>()))>;
 
  private:

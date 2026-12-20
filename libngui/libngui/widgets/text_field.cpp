@@ -354,9 +354,7 @@ void TextField::mark_as_invalid(bool invalid) {
   if (invalid) {
     look_ |= look::ControlState::invalid;
   } else {
-    look_ = look::ControlStateFlags::from_raw(
-        look_.raw() &
-        ~look::ControlStateFlags(look::ControlState::invalid).raw());
+    look_.clear(look::ControlState::invalid);
   }
 
   if (look != look_) {
@@ -488,8 +486,7 @@ void TextField::set_enabled(bool enable) {
   if (enable) {
     text_->set_flags(text_->flags() | ViewFlag::navigable);
   } else {
-    text_->set_flags(ViewFlags::from_raw(
-        text_->flags().raw() & ~ViewFlags(ViewFlag::navigable).raw()));
+    text_->set_flags(text_->flags() & ~ViewFlags(ViewFlag::navigable));
   }
 
   update_text_view_colors(enable);
@@ -704,8 +701,7 @@ void TextField::init_text(std::string_view initial_text) {
   // it cannot be done while text_ is nullptr (Haiku's fText is NULL), so it
   // resides here.
   if (this->flags().has(ViewFlag::navigable)) {
-    View::set_flags(ViewFlags::from_raw(this->flags().raw() &
-                                        ~ViewFlags(ViewFlag::navigable).raw()));
+    View::set_flags(this->flags() & ~ViewFlags(ViewFlag::navigable));
   }
 
   update_text_view_colors(is_enabled());

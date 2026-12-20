@@ -930,11 +930,10 @@ namespace {
 // Ported from Haiku: src/kits/app/Application.cpp (commit b1d497bb69),
 // sPropertyInfo without the loopers and the messenger lists, which cannot
 // be flattened for remote control.
-enum : std::uint32_t {
-  window_by_index = 1,
-  window_by_name,
-  application_itself
-};
+// The extra_data of the entries: what the specifier names.
+constexpr std::uint32_t window_by_index = 1;
+constexpr std::uint32_t window_by_name = 2;
+constexpr std::uint32_t application_itself = 3;
 // The indices of the entries of application_properties that
 // message_received() answers: they have to follow the order of the table.
 constexpr std::int32_t name_entry = 2;

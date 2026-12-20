@@ -79,16 +79,16 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   void set_size_limits(gfx::Size min, gfx::Size max) override;
   /// Its content area on the virtual screen.
   /// \return The content area, in logical pixels on the virtual screen.
-  gfx::Rect frame() const override;
+  [[nodiscard]] gfx::Rect frame() const override;
   /// The scale the virtual screen had when the window was made. A later
   /// HeadlessPlatform::set_screen() does not change it (nor native()): the
   /// headless platform sends no msg_window_resized with another scale, so the
   /// Window goes on drawing at this one.
   /// \return The scale, device pixels per logical pixel.
-  float scale() const override;
+  [[nodiscard]] float scale() const override;
   /// Its size and scale, no handle: windows render into CPU surfaces.
   /// \return The size of the content area and the scale; no native handle.
-  gfx::extension::NativeWindow native() const override;
+  [[nodiscard]] gfx::extension::NativeWindow native() const override;
   /// Where send() sends.
   /// \param target Where its events go; an invalid messenger for nowhere.
   void set_target(Messenger target) override;
@@ -129,14 +129,14 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   /// As set_accessibility_active() set it; false at first.
   /// \return true while assistive technology listens
   /// (set_accessibility_active()), false otherwise.
-  bool is_accessibility_active() const override;
+  [[nodiscard]] bool is_accessibility_active() const override;
   /// Keeps \a tree as the last one and counts it.
   /// \param tree The whole accessibility tree of the window.
   void update_accessibility(const accessibility::AccessibleTree& tree) override;
   /// Options::system_drag, for a window that is no popup.
   /// \return true if Options::system_drag is set and the window is no popup,
   /// false otherwise.
-  bool can_drag_to_system() const override;
+  [[nodiscard]] bool can_drag_to_system() const override;
   /// Keeps \a items as a drag to the system.
   /// \param items The data to drag, one item per MIME type.
   /// \return Nothing if the drag was kept; ErrorCode::not_supported if
@@ -146,7 +146,7 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   /// Options::system_menu_bar, for a window that is no popup.
   /// \return true if Options::system_menu_bar is set and the window is no
   /// popup, false otherwise.
-  bool has_system_menu_bar() const override;
+  [[nodiscard]] bool has_system_menu_bar() const override;
   /// Keeps \a menus as the last ones and counts them.
   /// \param menus The menus of the bar, each with its items; empty for none.
   void set_system_menu_bar(
@@ -164,46 +164,46 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
 
   /// The title.
   /// \return The title, UTF-8; empty if none was set.
-  std::string title() const;
+  [[nodiscard]] std::string title() const;
   /// Whether show() was called last.
   /// \return true if show() was called after the last hide(), false otherwise.
-  bool is_shown() const;
+  [[nodiscard]] bool is_shown() const;
   /// Whether minimize() was called last with true.
   /// \return true if the last minimize() asked to minimize it, false otherwise.
-  bool is_minimized() const;
+  [[nodiscard]] bool is_minimized() const;
   /// As set_always_on_top() set it last; false as made.
   /// \return true if it stays above all other windows, false otherwise.
-  bool is_always_on_top() const;
+  [[nodiscard]] bool is_always_on_top() const;
   /// With the window system's frame: as made (WindowSpec::decorated) or as
   /// set_decorated() set it last.
   /// \return true if it has the window system's frame, false otherwise.
-  bool is_decorated() const;
+  [[nodiscard]] bool is_decorated() const;
   /// A popup (a menu or tooltip) of parent().
   /// \return true for a popup, false for a window of its own.
-  bool is_popup() const;
+  [[nodiscard]] bool is_popup() const;
   /// Made transparent where it draws nothing (WindowSpec::transparent).
   /// \return true if it was made transparent, false otherwise.
-  bool is_transparent() const;
+  [[nodiscard]] bool is_transparent() const;
   /// WindowSpec::parent as the window was made with: the window of a popup.
   /// \return The window of a popup, not owned; for a window that is no popup
   /// what its spec named, normally nullptr.
-  extension::PlatformWindow* parent() const;
+  [[nodiscard]] extension::PlatformWindow* parent() const;
   /// The limits set last.
   /// \return The smallest and the largest size, in logical pixels; both (0, 0)
   /// before set_size_limits().
-  std::pair<gfx::Size, gfx::Size> size_limits() const;
+  [[nodiscard]] std::pair<gfx::Size, gfx::Size> size_limits() const;
   /// Where its events go.
   /// \return The messenger its events go to: WindowSpec::target as the window
   /// was made with, until set_target() names another; an invalid one if
   /// neither named one.
-  Messenger target() const;
+  [[nodiscard]] Messenger target() const;
   /// The last frame shown, nullptr before the first.
   /// \return The last frame shown, shared with the window; nullptr before the
   /// first.
-  std::shared_ptr<const PresentedFrame> last_frame() const;
+  [[nodiscard]] std::shared_ptr<const PresentedFrame> last_frame() const;
   /// How many frames were shown.
   /// \return The number of present() calls.
-  std::size_t count_frames() const;
+  [[nodiscard]] std::size_t count_frames() const;
 
   /// Sends \a message to its Window as an event of the window system: input,
   /// msg_window_resized ... Mouse positions are in window coordinates
@@ -224,29 +224,31 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   void set_accessibility_active(bool active);
   /// The tree its Window passed on last, nullopt before the first.
   /// \return A copy of the last tree; std::nullopt before the first.
-  std::optional<accessibility::AccessibleTree> last_accessible_tree() const;
+  [[nodiscard]] std::optional<accessibility::AccessibleTree>
+  last_accessible_tree() const;
   /// How many trees its Window passed on.
   /// \return The number of update_accessibility() calls.
-  std::size_t count_accessible_updates() const;
+  [[nodiscard]] std::size_t count_accessible_updates() const;
   /// The drags handed to the system, oldest first.
   /// \return The items of each drag, oldest drag first; empty if there was
   /// none.
-  std::vector<std::vector<extension::DragItem>> system_drags() const;
+  [[nodiscard]] std::vector<std::vector<extension::DragItem>> system_drags()
+      const;
   /// The menus its Window passed on last for the system's menu bar.
   /// \return The menus, each with its items; empty before the first or for
   /// none.
-  std::vector<extension::SystemMenuItem> system_menu_bar() const;
+  [[nodiscard]] std::vector<extension::SystemMenuItem> system_menu_bar() const;
   /// How many times it passed them on.
   /// \return The number of set_system_menu_bar() calls.
-  std::size_t count_system_menu_bar_updates() const;
+  [[nodiscard]] std::size_t count_system_menu_bar_updates() const;
   /// The frame its Window draws, as it passed it on last; none (offset 0) for
   /// the window system's.
   /// \return The frame layout set last; the default (offset 0) before the
   /// first.
-  extension::WindowFrameLayout frame_layout() const;
+  [[nodiscard]] extension::WindowFrameLayout frame_layout() const;
   /// The materials its Window asked for last, none at first.
   /// \return The areas and their materials; empty at first.
-  std::vector<extension::MaterialArea> materials() const;
+  [[nodiscard]] std::vector<extension::MaterialArea> materials() const;
   /// Acts as a user choosing the entry \a id in the system's menu bar: the
   /// menus open (system_menus_beginning), the entry is chosen
   /// (system_menu_invoked), the menus close (system_menus_ended).

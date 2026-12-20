@@ -16,7 +16,7 @@
 
 namespace ngui::layout::details {
 
-static const double equals_epsilon = 0.000001;
+constexpr double equals_epsilon = 0.000001;
 
 // A matrix as Haiku's double**: row pointers into one block of values.
 class Matrix {
@@ -29,6 +29,8 @@ class Matrix {
   Matrix& operator=(Matrix&&) = default;
   ~Matrix() = default;
 
+  // The ported solver passes the matrix where Haiku passes its double**.
+  // NOLINTNEXTLINE(google-explicit-constructor)
   operator double**();
 
  private:

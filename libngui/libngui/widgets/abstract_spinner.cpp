@@ -905,8 +905,7 @@ void AbstractSpinner::set_enabled(bool enable) {
   if (enable) {
     flags |= ViewFlag::navigable;
   } else {
-    flags = ViewFlags::from_raw(flags.raw() &
-                                ~ViewFlags(ViewFlag::navigable).raw());
+    flags.clear(ViewFlag::navigable);
   }
   text_view_->set_flags(flags);
 
@@ -1198,8 +1197,7 @@ void AbstractSpinner::init_object() {
       increment_frame, "increment", SpinnerDirection::increment)));
 
   if (flags().has(ViewFlag::navigable)) {
-    Control::set_flags(ViewFlags::from_raw(
-        flags().raw() & ~ViewFlags(ViewFlag::navigable).raw()));
+    Control::set_flags(flags() & ~ViewFlags(ViewFlag::navigable));
   }
 }
 

@@ -467,11 +467,9 @@ struct Window::Shortcut {
   }
 
   static ModifierFlags prepare_modifiers(ModifierFlags modifiers) {
-    const ModifierFlags allowed =
-        ModifierFlags::from_raw(modifiers.raw() & allowed_modifiers().raw());
+    ModifierFlags allowed = modifiers & allowed_modifiers();
     if (modifiers.has(Modifier::no_command)) {
-      return ModifierFlags::from_raw(allowed.raw() &
-                                     ~ModifierFlags(Modifier::command).raw());
+      return allowed.clear(Modifier::command);
     }
     return allowed | Modifier::command;
   }
@@ -1213,7 +1211,7 @@ std::expected<void, Error> Window::set_decorator_settings(
   }
   if (const std::expected<float, Error> location =
           settings.find_float("tab location")) {
-    if (decorator_->set_tab_location(*location)) {
+    if (decorator_->set_tab_offset(*location)) {
       frame_changed();
     }
   }
@@ -2315,25 +2313,18 @@ void Window::dispatch_message(Message* message, Handler* handler) {
 }
 
 void Window::add_dirty(const gfx::Rect& rect) {
-  const gfx::Rect bounds = this->bounds();
-  const gfx::Rect clipped = {
-      std::max(rect.x0, bounds.x0), std::max(rect.y0, bounds.y0),
-      std::min(rect.x1, bounds.x1), std::min(rect.y1, bounds.y1)};
-  if (clipped.x1 <= clipped.x0 || clipped.y1 <= clipped.y0) {
+  const gfx::Rect clipped = rect & bounds();
+  if (clipped.is_empty()) {
     return;
   }
-  // An area inside one already noted adds nothing; noted areas inside
-  // the new one are dropped, so that the presenter copies each pixel
-  // once.
-  const auto contains = [](const gfx::Rect& outer, const gfx::Rect& inner) {
-    return outer.x0 <= inner.x0 && outer.y0 <= inner.y0 &&
-           outer.x1 >= inner.x1 && outer.y1 >= inner.y1;
-  };
+  // An area inside one already noted adds nothing; noted areas (none is
+  // empty) inside the new one are dropped, so that the presenter copies each
+  // pixel once.
   const bool covered = std::ranges::any_of(
-      dirty_, [&](const gfx::Rect& noted) { return contains(noted, clipped); });
+      dirty_, [&](const gfx::Rect& noted) { return noted.contains(clipped); });
   if (!covered) {
     std::erase_if(dirty_, [&](const gfx::Rect& noted) {
-      return contains(clipped, noted);
+      return clipped.contains(noted);
     });
     dirty_.push_back(clipped);
   }
@@ -4353,7 +4344,7 @@ void Window::frame_tracking_moved(gfx::Point where, gfx::Point screen) {
       resize_by_borders(dx, dy);
       break;
     case Action::slide_tab:
-      if (decorator_->set_tab_location(tracking.tab_offset + dx)) {
+      if (decorator_->set_tab_offset(tracking.tab_offset + dx)) {
         frame_changed();
       }
       break;
@@ -5423,16 +5414,8 @@ void Window::post_shortcut_message(const Shortcut& shortcut) {
   }
   Message message(*shortcut.message);
   const auto now = Clock::get_default().now().count();
-  if (message.has_int64("when")) {
-    (void)message.replace_int64("when", now);
-  } else {
-    (void)message.add_int64("when", now);
-  }
-  if (message.has_bool("shortcut")) {
-    (void)message.replace_bool("shortcut", true);
-  } else {
-    (void)message.add_bool("shortcut", true);
-  }
+  (void)message.set_int64("when", now);
+  (void)message.set_bool("shortcut", true);
   (void)post_message(message, target != nullptr ? target : this);
 }
 
@@ -5487,7 +5470,7 @@ bool Window::handle_key_down(std::string_view bytes, ModifierFlags modifiers) {
   // handle MenuBar key
   if (key == static_cast<std::uint32_t>(keys::escape) &&
       modifiers.has(Modifier::command) && key_menu_bar_ != nullptr) {
-    key_menu_bar_->start_menu_bar(0, true, false, nullptr);
+    key_menu_bar_->start_menu_bar(0, true, nullptr);
     return true;
   }
 

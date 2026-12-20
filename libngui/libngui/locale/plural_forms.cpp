@@ -12,6 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -34,17 +35,18 @@ class details::PluralForms::Parser {
   Parser(std::string_view text, std::vector<Node>* nodes)
       : text_(text), nodes_(nodes) {}
 
-  // The whole formula; false if it is none.
-  bool parse(std::uint32_t* root) {
-    if (!choice(root)) {
-      return false;
-    }
+  // The index of the whole formula's node; std::nullopt if it is none.
+  std::optional<std::uint32_t> parse() {
+    const Index root = choice();
     skip();
-    return position_ == text_.size();
+    return root.has_value() && position_ == text_.size() ? root : std::nullopt;
   }
 
  private:
   using Kind = Node::Kind;
+  // The index of a node in nodes_; std::nullopt if the text is no formula
+  // there, or the formula too large or too deep.
+  using Index = std::optional<std::uint32_t>;
 
   void skip() {
     while (position_ < text_.size() &&
@@ -56,110 +58,94 @@ class details::PluralForms::Parser {
   // Takes \a token if it comes next.
   bool take(std::string_view token) {
     skip();
-    if (text_.substr(position_, token.size()) != token) {
+    if (!text_.substr(position_).starts_with(token)) {
       return false;
     }
     position_ += token.size();
     return true;
   }
 
-  bool add(Node node, std::uint32_t* index) {
+  Index add(Node node) {
     if (nodes_->size() >= max_nodes) {
-      return false;
+      return std::nullopt;
     }
-    *index = static_cast<std::uint32_t>(nodes_->size());
+    const auto index = static_cast<std::uint32_t>(nodes_->size());
     nodes_->push_back(node);
-    return true;
+    return index;
   }
 
-  bool binary(Kind kind, std::uint32_t left, std::uint32_t right,
-              std::uint32_t* index) {
+  Index binary(Kind kind, std::uint32_t left, std::uint32_t right) {
     Node node;
     node.kind = kind;
     node.operands[0] = left;
     node.operands[1] = right;
-    return add(node, index);
+    return add(node);
   }
 
   // condition ? a : b
-  bool choice(std::uint32_t* index) {
+  Index choice() {
     if (++depth_ > max_depth) {
-      return false;
+      return std::nullopt;
     }
-    std::uint32_t condition = 0;
-    bool ok = disjunction(&condition);
-    if (ok && take("?")) {
-      std::uint32_t yes = 0;
-      std::uint32_t no = 0;
-      ok = choice(&yes) && take(":") && choice(&no);
-      if (ok) {
+    Index result = disjunction();
+    if (result.has_value() && take("?")) {
+      const Index yes = choice();
+      const Index no = yes.has_value() && take(":") ? choice() : std::nullopt;
+      if (no.has_value()) {
         Node node;
         node.kind = Kind::choice;
-        node.operands[0] = condition;
-        node.operands[1] = yes;
-        node.operands[2] = no;
-        ok = add(node, index);
+        node.operands[0] = *result;
+        node.operands[1] = *yes;
+        node.operands[2] = *no;
+        result = add(node);
+      } else {
+        result = std::nullopt;
       }
-    } else {
-      *index = condition;
     }
     depth_--;
-    return ok;
+    return result;
   }
 
-  bool disjunction(std::uint32_t* index) {
-    if (!conjunction(index)) {
-      return false;
+  Index disjunction() {
+    Index left = conjunction();
+    while (left.has_value() && take("||")) {
+      const Index right = conjunction();
+      left = right.has_value() ? binary(Kind::logical_or, *left, *right)
+                               : std::nullopt;
     }
-    while (take("||")) {
-      std::uint32_t right = 0;
-      if (!conjunction(&right) ||
-          !binary(Kind::logical_or, *index, right, index)) {
-        return false;
-      }
-    }
-    return true;
+    return left;
   }
 
-  bool conjunction(std::uint32_t* index) {
-    if (!equality(index)) {
-      return false;
+  Index conjunction() {
+    Index left = equality();
+    while (left.has_value() && take("&&")) {
+      const Index right = equality();
+      left = right.has_value() ? binary(Kind::logical_and, *left, *right)
+                               : std::nullopt;
     }
-    while (take("&&")) {
-      std::uint32_t right = 0;
-      if (!equality(&right) ||
-          !binary(Kind::logical_and, *index, right, index)) {
-        return false;
-      }
-    }
-    return true;
+    return left;
   }
 
-  bool equality(std::uint32_t* index) {
-    if (!relation(index)) {
-      return false;
-    }
-    while (true) {
+  Index equality() {
+    Index left = relation();
+    while (left.has_value()) {
       Kind kind{};
       if (take("==")) {
         kind = Kind::equal;
       } else if (take("!=")) {
         kind = Kind::not_equal;
       } else {
-        return true;
+        break;
       }
-      std::uint32_t right = 0;
-      if (!relation(&right) || !binary(kind, *index, right, index)) {
-        return false;
-      }
+      const Index right = relation();
+      left = right.has_value() ? binary(kind, *left, *right) : std::nullopt;
     }
+    return left;
   }
 
-  bool relation(std::uint32_t* index) {
-    if (!sum(index)) {
-      return false;
-    }
-    while (true) {
+  Index relation() {
+    Index left = sum();
+    while (left.has_value()) {
       Kind kind{};
       if (take("<=")) {
         kind = Kind::less_equal;
@@ -170,40 +156,34 @@ class details::PluralForms::Parser {
       } else if (take(">")) {
         kind = Kind::greater;
       } else {
-        return true;
+        break;
       }
-      std::uint32_t right = 0;
-      if (!sum(&right) || !binary(kind, *index, right, index)) {
-        return false;
-      }
+      const Index right = sum();
+      left = right.has_value() ? binary(kind, *left, *right) : std::nullopt;
     }
+    return left;
   }
 
-  bool sum(std::uint32_t* index) {
-    if (!product(index)) {
-      return false;
-    }
-    while (true) {
+  Index sum() {
+    Index left = product();
+    while (left.has_value()) {
       Kind kind{};
       if (take("+")) {
         kind = Kind::add;
       } else if (take("-")) {
         kind = Kind::subtract;
       } else {
-        return true;
+        break;
       }
-      std::uint32_t right = 0;
-      if (!product(&right) || !binary(kind, *index, right, index)) {
-        return false;
-      }
+      const Index right = product();
+      left = right.has_value() ? binary(kind, *left, *right) : std::nullopt;
     }
+    return left;
   }
 
-  bool product(std::uint32_t* index) {
-    if (!unary(index)) {
-      return false;
-    }
-    while (true) {
+  Index product() {
+    Index left = unary();
+    while (left.has_value()) {
       Kind kind{};
       if (take("*")) {
         kind = Kind::multiply;
@@ -212,49 +192,48 @@ class details::PluralForms::Parser {
       } else if (take("%")) {
         kind = Kind::remainder;
       } else {
-        return true;
+        break;
       }
-      std::uint32_t right = 0;
-      if (!unary(&right) || !binary(kind, *index, right, index)) {
-        return false;
-      }
+      const Index right = unary();
+      left = right.has_value() ? binary(kind, *left, *right) : std::nullopt;
     }
+    return left;
   }
 
-  bool unary(std::uint32_t* index) {
+  Index unary() {
     if (++depth_ > max_depth) {
-      return false;
+      return std::nullopt;
     }
-    bool ok = false;
+    Index result;
     if (take("!")) {
-      std::uint32_t operand = 0;
-      if (unary(&operand)) {
+      const Index operand = unary();
+      if (operand.has_value()) {
         Node node;
         node.kind = Kind::logical_not;
-        node.operands[0] = operand;
-        ok = add(node, index);
+        node.operands[0] = *operand;
+        result = add(node);
       }
-      depth_--;
-      return ok;
+    } else {
+      result = primary();
     }
-    ok = primary(index);
     depth_--;
-    return ok;
+    return result;
   }
 
-  bool primary(std::uint32_t* index) {
+  Index primary() {
     skip();
     if (take("(")) {
-      return choice(index) && take(")");
+      const Index inner = choice();
+      return inner.has_value() && take(")") ? inner : std::nullopt;
     }
     if (take("n")) {
       Node node;
       node.kind = Kind::variable;
-      return add(node, index);
+      return add(node);
     }
     if (position_ >= text_.size() ||
         std::isdigit(static_cast<unsigned char>(text_[position_])) == 0) {
-      return false;
+      return std::nullopt;
     }
     std::uint64_t value = 0;
     while (position_ < text_.size() &&
@@ -268,7 +247,7 @@ class details::PluralForms::Parser {
     Node node;
     node.kind = Kind::number;
     node.value = value;
-    return add(node, index);
+    return add(node);
   }
 
   std::string_view text_;
@@ -309,10 +288,10 @@ std::expected<details::PluralForms, Error> details::PluralForms::parse(
 
   details::PluralForms forms;
   forms.count_ = count;
-  std::uint32_t root = 0;
   Parser parser(formula, &forms.nodes_);
   // a node comes after its operands, so the root is the last
-  if (!parser.parse(&root) || root + 1 != forms.nodes_.size()) {
+  const std::optional<std::uint32_t> root = parser.parse();
+  if (!root.has_value() || *root + 1 != forms.nodes_.size()) {
     return failure(ErrorCode::bad_data, "the plural formula cannot be read");
   }
   return forms;

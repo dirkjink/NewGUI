@@ -541,7 +541,7 @@ TEST(ChannelSliderTest, TheConstructorsKeepToThirtyTwoChannels) {
   //   hold 32 channels: the step of channel 35 threw std::out_of_range
   //   from the control, and every invocation read past the mask. 32
   //   channels, documented as allowed, were refused by set_channel_count()
-  //   (API consistency analysis of 2026-12-16, finding 2).
+  //   (API consistency analysis 2026-12-16T15-02-14, finding 2).
   //
   // Given
   FixedTextSystem text;

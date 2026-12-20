@@ -179,7 +179,7 @@ class LIBNGUI_EXPORT ColorWell : public Control {
  protected:
   /// Drops the cached preferred size.
   /// \param descendants Whether the descendants' layouts are invalidated too.
-  void layout_invalidated(bool descendants = false) override;
+  void layout_invalidated(bool descendants) override;
 
  private:
   class PickerView;

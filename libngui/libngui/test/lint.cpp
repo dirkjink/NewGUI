@@ -430,7 +430,7 @@ std::string layout_text(const WindowRef& window) {
           return;
         }
         target->update_if_needed();
-        out << "BWindow \"" << target->title() << "\" "
+        out << "Window \"" << target->title() << "\" "
             << rect_text(target->bounds()) << "\n";
         for (std::int32_t i = 0; i < target->count_children(); i++) {
           layout_lines(*target->child_at(i), 1, out);

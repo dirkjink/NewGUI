@@ -61,14 +61,7 @@ namespace ngui::widgets {
 using compat::from_rect;
 using compat::Point;
 using compat::Rect;
-
-namespace {
-
-Rect to_brect(const gfx::Rect& rect) {
-  return {rect.x0, rect.y0, rect.x1 - 1, rect.y1 - 1};
-}
-
-}  // namespace
+using compat::to_rect;
 
 GroupBox::GroupBox(gfx::Rect frame, std::string_view name,
                    ResizingMode resizing_mode, ViewFlags flags,
@@ -118,7 +111,6 @@ void GroupBox::set_border(BorderStyle border) {
 
 BorderStyle GroupBox::border() const { return style_; }
 
-//! This function is not part of the R5 API and is not yet finalized yet
 float GroupBox::top_border_offset() {
   validate_layout_data();
 
@@ -127,13 +119,12 @@ float GroupBox::top_border_offset() {
     if (layout_data_.surface) {
       return layout_data_.label_height;
     }
-    return to_brect(layout_data_.label_box).height() / 2;
+    return to_rect(layout_data_.label_box).height() / 2;
   }
 
   return 0;
 }
 
-//! This function is not part of the R5 API and is not yet finalized yet
 gfx::Rect GroupBox::inner_frame() {
   validate_layout_data();
 
@@ -416,7 +407,7 @@ void GroupBox::init_object() {
 void GroupBox::draw_plain(look::DrawContext& context,
                           gfx::Rect /* label_box*/) {
   compat::CompatView view(context);
-  Rect rect = to_brect(bounds());
+  Rect rect = to_rect(bounds());
   rect.top += top_border_offset();
 
   float light_tint = 0.0F;
@@ -455,7 +446,7 @@ void GroupBox::draw_plain(look::DrawContext& context,
 
 void GroupBox::draw_fancy(look::DrawContext& context,
                           gfx::Rect /* label_box*/) {
-  Rect rect = to_brect(bounds());
+  Rect rect = to_rect(bounds());
   rect.top += top_border_offset();
 
   const gfx::Color base = view_color().value_or(

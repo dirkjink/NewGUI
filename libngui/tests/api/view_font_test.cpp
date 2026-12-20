@@ -382,11 +382,11 @@ TEST(ViewFontTest, ATextViewStartsInItsInitialFont) {
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_TRUE(styled_font == large);
+  EXPECT_EQ(styled_font, large);
   EXPECT_EQ(styled_color, red);
   EXPECT_GT(styled_line, plain_line);
-  EXPECT_TRUE(plain_before == text::Font::plain());
-  EXPECT_TRUE(plain_after == text::Font::plain());
+  EXPECT_EQ(plain_before, text::Font::plain());
+  EXPECT_EQ(plain_after, text::Font::plain());
 }
 
 }  // namespace

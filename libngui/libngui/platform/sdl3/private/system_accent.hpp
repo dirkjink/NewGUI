@@ -25,8 +25,8 @@ class SystemAccent {
  public:
   using Changed = std::function<void()>;
 
-  /// Ends hearing the changes.
   SystemAccent() = default;
+  /// Ends hearing the changes.
   virtual ~SystemAccent() = default;
   SystemAccent(const SystemAccent&) = delete;
   SystemAccent& operator=(const SystemAccent&) = delete;

@@ -20,6 +20,7 @@
 #include <libngui/gfx/paint.hpp>
 #include <libngui/gfx/path.hpp>
 #include <libngui/gfx/point.hpp>
+#include <libngui/gfx/private/axis_line.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/rrect.hpp>
 #include <libngui/gfx/size.hpp>
@@ -94,11 +95,11 @@ class SkiaSurface : public extension::Surface {
   SkiaSurface(SkiaSurface&&) = delete;
   SkiaSurface& operator=(SkiaSurface&&) = delete;
 
-  Size device_size() const override;
-  float scale() const override;
-  extension::SurfaceKind kind() const override;
-  std::optional<extension::CpuPixels> pixels() const override;
+  [[nodiscard]] Size device_size() const override;
+  [[nodiscard]] float scale() const override;
+  [[nodiscard]] extension::SurfaceKind kind() const override;
   // A GPU surface's pixels are read back.
+  [[nodiscard]] std::optional<extension::CpuPixels> pixels() const override;
 
   // where a frame draws: the surface, or for a GPU surface that
   // blends in linear light the target it is copied from
@@ -316,8 +317,8 @@ SkPaint::Join to_sk_join(Paint::Join join) {
 struct Transform {
   Point offset;
   float scale;
-  bool vector = false;
   // device units mapped by the canvas matrix (PDF)
+  bool vector = false;
 
   [[nodiscard]] SkMatrix matrix() const;
   [[nodiscard]] float device(float logical, float shift) const;
@@ -363,9 +364,10 @@ SkPaint to_sk_paint(const PaintRecord& record, const SkMatrix* shader_matrix) {
   paint.setStrokeJoin(to_sk_join(static_cast<Paint::Join>(record.join)));
   if (record.has_gradient != 0) {
     const GradientRecord& gradient = record.gradient;
-    const std::uint32_t count = std::min<std::uint32_t>(gradient.count, 4);
-    std::array<SkColor4f, 4> colors{};
-    std::array<float, 4> positions{};
+    const std::uint32_t count =
+        std::min<std::uint32_t>(gradient.count, LinearGradient::max_stops);
+    std::array<SkColor4f, LinearGradient::max_stops> colors{};
+    std::array<float, LinearGradient::max_stops> positions{};
     const std::span<const GradientStop> stops =
         std::span(gradient.stops).first(count);
     std::ranges::transform(stops, colors.begin(), [](const GradientStop& stop) {
@@ -656,9 +658,10 @@ void SkiaBackend::Data::draw_path(SkCanvas* canvas, const Op& op,
   // Extended profile: Skia draws paths natively.
   const auto& record = op.as<PathRecord>();
   const bool fill = op.code() == OpCode::fill_path;
-  const SkPath path =
-      path_of(op, fill && record.fill_rule == 1 ? SkPathFillType::kEvenOdd
-                                                : SkPathFillType::kWinding);
+  const SkPath path = path_of(
+      op, fill && static_cast<FillRule>(record.fill_rule) == FillRule::even_odd
+              ? SkPathFillType::kEvenOdd
+              : SkPathFillType::kWinding);
   SkPaint paint = to_sk_paint(record.paint, nullptr);
   paint.setStyle(fill ? SkPaint::kFill_Style : SkPaint::kStroke_Style);
   under_matrix(canvas, matrix, [&] { canvas->drawPath(path, paint); });
@@ -736,26 +739,12 @@ void SkiaBackend::Data::draw_lines(SkCanvas* canvas, const Op& op,
                                    const SkMatrix& matrix) {
   const auto& record = op.as<LinesRecord>();
   const auto cap = static_cast<Paint::Cap>(record.cap);
-  const float half = record.width / 2;
   for (const Line& line : op.lines()) {
     SkPaint paint;
     paint.setColor4f(to_sk_color(line.color), nullptr);
-    const bool horizontal = line.p0.y == line.p1.y;
-    const bool vertical = line.p0.x == line.p1.x;
-    if ((horizontal || vertical) && cap != Paint::Cap::round) {
-      // Rule A3: the line widened by w/2 to both sides, the cap
-      // extends square lines by w/2 along their length.
-      const float extend = cap == Paint::Cap::square ? half : 0;
-      const float x_min = std::min(line.p0.x, line.p1.x);
-      const float x_max = std::max(line.p0.x, line.p1.x);
-      const float y_min = std::min(line.p0.y, line.p1.y);
-      const float y_max = std::max(line.p0.y, line.p1.y);
-      const Rect rect =
-          horizontal && !(vertical && cap == Paint::Cap::butt)
-              ? Rect{x_min - extend, y_min - half, x_max + extend, y_max + half}
-              : Rect{x_min - half, y_min - extend, x_max + half,
-                     y_max + extend};
-      fill_device(canvas, transform.device_rect(rect), paint);
+    if (const std::optional<Rect> rect =
+            details::axis_line_rect(line, cap, record.width)) {
+      fill_device(canvas, transform.device_rect(*rect), paint);
       continue;
     }
     paint.setAntiAlias(true);
@@ -1117,7 +1106,7 @@ void SkiaBackend::begin_partial_frame(extension::Surface& surface,
     // within the surface (and int32), whatever the caller passed
     const Size device = data_->frame->device_size();
     const auto pixel = [](float value, float limit) {
-      return static_cast<int32_t>(std::clamp(value, 0.0F, limit));
+      return static_cast<std::int32_t>(std::clamp(value, 0.0F, limit));
     };
     std::vector<SkIRect> rects;
     for (const Rect& rect : damage) {

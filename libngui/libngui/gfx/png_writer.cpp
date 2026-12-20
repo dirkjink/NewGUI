@@ -22,7 +22,7 @@ namespace {
 // CRC-32 of PNG chunks (ISO 3309, polynomial 0xedb88320).
 std::uint32_t crc32(std::span<const std::uint8_t> bytes,
                     std::uint32_t crc = 0) {
-  static const std::array<std::uint32_t, 256> table = [] {
+  static constexpr std::array<std::uint32_t, 256> table = [] {
     std::array<std::uint32_t, 256> entries{};
     std::uint32_t n = 0;
     for (std::uint32_t& entry : entries) {

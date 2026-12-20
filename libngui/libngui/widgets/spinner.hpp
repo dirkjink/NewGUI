@@ -22,8 +22,9 @@ namespace ngui::widgets {
 
 /// A spinner for an int32 value (Haiku's BSpinner, a private class there):
 /// steps of 1 within min_value() and max_value() (all of int32 by default), the
-/// text right-aligned, only digits and "-" typed. A change by the user (a
-/// step, typed text) invokes it.
+/// text right-aligned. Of ASCII, only digits, "+" and "-" can be typed; text
+/// beyond ASCII is not filtered (as in Haiku). A change by the user (a step,
+/// typed text) invokes it.
 ///
 /// Differences to Haiku: the scripting properties "MinValue" and "MaxValue" are
 /// answered (Haiku only listed them); no archiving. set_value() and the range

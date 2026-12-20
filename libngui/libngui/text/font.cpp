@@ -540,12 +540,6 @@ FontSpec Font::spec() const {
           .false_bold_width = false_bold_width_};
 }
 
-bool Font::operator==(const Font& other) const {
-  return family_ == other.family_ && style_ == other.style_ &&
-         size_ == other.size_ && spacing_ == other.spacing_ &&
-         false_bold_width_ == other.false_bold_width_;
-}
-
 std::vector<std::string> Font::families() {
   std::vector<std::string> families;
   for (const FontFamilyStyle& entry : TextSystem::get_default().styles()) {

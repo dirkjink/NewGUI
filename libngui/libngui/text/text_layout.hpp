@@ -270,7 +270,7 @@ class LIBNGUI_EXPORT TextLayout {
 
   // A grapheme cluster of a line with right-to-left runs, where it is on
   // the screen.
-  struct LIBNGUI_EXPORT Cluster {
+  struct Cluster {
     std::size_t start = 0;
     std::size_t end = 0;
     float left = 0;
@@ -313,8 +313,7 @@ class LIBNGUI_EXPORT TextLayout {
   void layout(const TextSystem& system);
   void apply_line_breaks();
   std::size_t find_line_break(const TextSystem& system, std::size_t from,
-                              float* line_ascent, float* line_descent,
-                              float* width) const;
+                              float* line_ascent, float* line_descent) const;
   std::size_t break_inside_word(const TextSystem& system,
                                 std::size_t from_offset, float max_width,
                                 float* line_ascent, float* line_descent,

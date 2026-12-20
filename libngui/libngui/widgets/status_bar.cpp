@@ -51,14 +51,7 @@ namespace ngui::widgets {
 
 using compat::from_rect;
 using compat::Rect;
-
-namespace {
-
-Rect to_brect(const gfx::Rect& rect) {
-  return {rect.x0, rect.y0, rect.x1 - 1, rect.y1 - 1};
-}
-
-}  // namespace
+using compat::to_rect;
 
 StatusBar::StatusBar(gfx::Rect frame, std::string_view name,
                      std::string_view label, std::string_view trailing_label)
@@ -151,7 +144,7 @@ void StatusBar::draw(look::DrawContext& context) {
   const text::TextSystem& text_system = context.text;
   const text::FontHeight font_height =
       ngui::details::ViewText::height(own_font(), text_system);
-  const Rect bar_frame = to_brect(compute_bar_frame());
+  const Rect bar_frame = to_rect(compute_bar_frame());
   const Rect outer_frame = bar_frame.inset_by_copy(-2, -2);
 
   // NewGUI: the background is the parent's (no view color)
@@ -420,12 +413,12 @@ gfx::Rect StatusBar::compute_bar_frame() const {
     top = std::ceil(height.ascent + height.descent) + 6;
   }
 
-  const Rect bounds = to_brect(this->bounds());
+  const Rect bounds = to_rect(this->bounds());
   return from_rect(Rect(2, top, bounds.right - 2, top + bar_height() - 4));
 }
 
 float StatusBar::bar_position(const gfx::Rect& frame) const {
-  const Rect bar_frame = to_brect(frame);
+  const Rect bar_frame = to_rect(frame);
   if (current_ == 0) {
     return bar_frame.left - 1;
   }

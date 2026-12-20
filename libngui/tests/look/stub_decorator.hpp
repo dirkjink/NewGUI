@@ -31,7 +31,7 @@ class StubDecorator : public look::WindowDecorator {
   static constexpr float title_bar_height = 24;
 
   // Every change state_changed() was told of, in order
-  const std::vector<Change>& changes() const { return changes_; }
+  [[nodiscard]] const std::vector<Change>& changes() const { return changes_; }
 
   // The hover of the last frame any StubDecorator drew (on a window's
   // thread; read it once the window is idle)
@@ -40,19 +40,19 @@ class StubDecorator : public look::WindowDecorator {
     return hover;
   }
 
-  gfx::Rect bounds() const override {
+  [[nodiscard]] gfx::Rect bounds() const override {
     const gfx::Size size = content_size();
     return {0, has_title_bar() ? -title_bar_height : 0, size.w, size.h};
   }
 
-  std::vector<gfx::Rect> footprint() const override {
+  [[nodiscard]] std::vector<gfx::Rect> footprint() const override {
     if (!has_title_bar()) {
       return {};
     }
     return {title_bar_rect()};
   }
 
-  Region region_at(gfx::Point where) const override {
+  [[nodiscard]] Region region_at(gfx::Point where) const override {
     for (const Region button :
          {Region::close_button, Region::minimize_button, Region::zoom_button}) {
       if (button_rect(button).contains(where)) {
@@ -65,7 +65,7 @@ class StubDecorator : public look::WindowDecorator {
     return Region::none;
   }
 
-  gfx::Rect button_rect(Region button) const override {
+  [[nodiscard]] gfx::Rect button_rect(Region button) const override {
     if (!has_title_bar()) {
       return {0, 0, 0, 0};
     }
@@ -92,7 +92,7 @@ class StubDecorator : public look::WindowDecorator {
     return {x, -20, x + 16, -4};
   }
 
-  gfx::Rect title_bar_rect() const override {
+  [[nodiscard]] gfx::Rect title_bar_rect() const override {
     if (!has_title_bar()) {
       return {0, 0, 0, 0};
     }
@@ -105,7 +105,7 @@ class StubDecorator : public look::WindowDecorator {
       return;
     }
     context.canvas.fill_rect(title_bar_rect(),
-                             {.color = {0.5f, 0.5f, 0.5f, 1}});
+                             {.color = {0.5F, 0.5F, 0.5F, 1}});
     if (const gfx::Rect button = button_rect(hover()); button.x1 > button.x0) {
       context.canvas.fill_rect(button, {.color = {1, 0, 0, 1}});
     }
@@ -115,7 +115,7 @@ class StubDecorator : public look::WindowDecorator {
   void state_changed(Change change) override { changes_.push_back(change); }
 
  private:
-  bool has_title_bar() const {
+  [[nodiscard]] bool has_title_bar() const {
     return window_look() != WindowLook::no_border &&
            window_look() != WindowLook::bordered &&
            window_look() != WindowLook::modal;

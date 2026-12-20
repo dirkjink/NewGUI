@@ -1629,9 +1629,9 @@ TEST(WindowFramesTest, EveryDecoratorDrawsEveryWindowLook) {
 TEST(WindowFramesTest, TheDecoratorKeepsItsTabsTitleAndPlace) {
   // What is tested: The decorator of the look "haiku" with a long title
   // around content of 150 × 50, then of 400 × 50: truncated_title(),
-  // tab_height(), tab_location() after set_tab_location(); the content
-  // then 4 wide, narrower than the tab; set_tab_location(NaN); a bordered
-  // window's tab_height() and set_tab_location().
+  // tab_height(), tab_location() after set_tab_offset(); the content
+  // then 4 wide, narrower than the tab; set_tab_offset(NaN); a bordered
+  // window's tab_height() and set_tab_offset().
   // Success criteria: The narrow window's title is truncated (shorter than
   // the title, not empty), the wide window's is whole; the tab is 19 rows
   // high above the border; moving the tab by 50 to the right gives a tab
@@ -1659,16 +1659,16 @@ TEST(WindowFramesTest, TheDecoratorKeepsItsTabsTitleAndPlace) {
   const float height = decorator->tab_height();
   const float room =
       decorator->bounds().width() - decorator->tab_rect().width();
-  const bool moved = decorator->set_tab_location(50);
-  const bool again = decorator->set_tab_location(50);
+  const bool moved = decorator->set_tab_offset(50);
+  const bool again = decorator->set_tab_offset(50);
   const float location = decorator->tab_location();
   decorator->set_content_size({4, 50});
   const gfx::Rect squeezed = decorator->tab_rect();
   const bool nan =
-      decorator->set_tab_location(std::numeric_limits<float>::quiet_NaN());
+      decorator->set_tab_offset(std::numeric_limits<float>::quiet_NaN());
   decorator->set_window_look(WindowLook::bordered);
   const float bordered_height = decorator->tab_height();
-  const bool without_tab = decorator->set_tab_location(10);
+  const bool without_tab = decorator->set_tab_offset(10);
 
   // Then
   EXPECT_LT(narrow.size(), title.size());

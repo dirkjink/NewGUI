@@ -252,7 +252,7 @@ TEST(SdlPlatformTest, WindowsHaveTheirSurfaceBeforeTheyShow) {
   // When
   std::unique_ptr<extension::PlatformWindow> window =
       *app.platform()->create_platform_window(spec);
-  const auto [hidden, hasSurface] = app.on_main([] {
+  const auto [hidden, has_surface] = app.on_main([] {
     const std::vector<SDL_Window*> windows = sdl_windows();
     SDL_Window* found = windows.empty() ? nullptr : windows.front();
     return std::pair<bool, bool>{
@@ -263,7 +263,7 @@ TEST(SdlPlatformTest, WindowsHaveTheirSurfaceBeforeTheyShow) {
 
   // Then
   EXPECT_TRUE(hidden);
-  EXPECT_TRUE(hasSurface);
+  EXPECT_TRUE(has_surface);
   window.reset();
 }
 

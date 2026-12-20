@@ -45,8 +45,8 @@ constexpr std::uint32_t msg_marker = four_char_code("MARK");
 // An application that records its hooks.
 class TestApp : public Application {
  public:
-  TestApp(std::shared_ptr<LooperRecord> record, int argc = 0,
-          char** argv = nullptr)
+  explicit TestApp(std::shared_ptr<LooperRecord> record, int argc = 0,
+                   char** argv = nullptr)
       : Application("application/x-vnd.ngui-test", argc, argv),
         record_(std::move(record)) {}
 
@@ -168,7 +168,7 @@ TEST(ApplicationTest, ThereIsOneApplicationWithAProperSignature) {
     TestApp second(record);
     EXPECT_EQ(second.init_check().error().code, ErrorCode::invalid_argument);
     EXPECT_EQ(second.run(), 1);
-    EXPECT_TRUE(app_messenger() == first_messenger);
+    EXPECT_EQ(app_messenger(), first_messenger);
   }
   first.reset();
   {

@@ -235,7 +235,7 @@ class LIBNGUI_EXPORT Looper : public Handler {
   /// \return true once the calling thread holds the lock. false, at once and
   /// without the lock, for a call from another thread than the looper's once
   /// it runs: a programming error, asserted first (ADR-138). A caller tests
-  /// the result, as Autolock does, or it goes on unlocked.
+  /// the result, or it goes on unlocked.
   bool lock();
   /// Unlocks one level. From a thread that does not hold the lock a
   /// programming error: asserted, then ignored (Locker::unlock()).
@@ -323,7 +323,7 @@ class LIBNGUI_EXPORT Looper : public Handler {
   // Whether the calling thread owns the looper: its own thread once run()
   // started it, the thread that made it before (\ref threads), no thread
   // while run() hands it over.
-  bool on_own_thread() const;
+  [[nodiscard]] bool on_own_thread() const;
   // Application::run(): the thread that calls it takes the looper over
   // before its loop starts, since that thread is the main thread (\ref
   // threads).
@@ -331,16 +331,17 @@ class LIBNGUI_EXPORT Looper : public Handler {
   Handler* target(const Message& message);
   // Whether \a handler is one of this looper's, without reading it: a filter
   // may have destroyed it.
-  bool has_handler(const Handler* handler) const;
+  [[nodiscard]] bool has_handler(const Handler* handler) const;
   // The target after \a filters; \a owner is the handler whose filters they
   // are, nullptr for the common filters.
-  Handler* apply_filters(
+  [[nodiscard]] Handler* apply_filters(
       const std::vector<std::unique_ptr<MessageFilter>>& filters,
       Message* message, Handler* target, const Handler* owner) const;
   Handler* filtered_target(Message* message, Handler* target);
   void loop();
   void dispatch(std::unique_ptr<Message> message);
-  Handler* resolve_specifier(Handler* target, Message* message) const;
+  [[nodiscard]] Handler* resolve_specifier(Handler* target,
+                                           Message* message) const;
 
   std::shared_ptr<details::LooperPort> port_;
   Locker lock_;

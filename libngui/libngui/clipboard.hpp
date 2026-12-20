@@ -65,7 +65,7 @@ class LIBNGUI_EXPORT Clipboard {
   /// content as it is, uncommitted changes included (Haiku fetches it
   /// again).
   /// \return true once the calling thread holds the lock, always: it waits as
-  /// Locker::lock() does. The result is kept for Autolock and Haiku's
+  /// Locker::lock() does. The result is kept for Haiku's
   /// `if (clipboard->Lock())`.
   bool lock();
   /// Unlocks it.

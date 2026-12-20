@@ -35,7 +35,7 @@ class LIBNGUI_EXPORT Button : public Control {
   enum class Behavior : std::uint8_t {
     button,  ///< B_BUTTON_BEHAVIOR: on while pressed.
     toggle,  ///< B_TOGGLE_BEHAVIOR: each click, Space or Enter switches the
-             ///< value (NewGUI: the keys switched it on only).
+             ///< value (Haiku: the keys switched it on only).
     pop_up   ///< B_POP_UP_BEHAVIOR: with a pop-up part at the right.
   };
 
@@ -186,7 +186,7 @@ class LIBNGUI_EXPORT Button : public Control {
   /// Drops the cached preferred size.
   /// \param descendants Whether the descendants' layouts are invalidated too;
   /// the button drops its size either way.
-  void layout_invalidated(bool descendants = false) override;
+  void layout_invalidated(bool descendants) override;
 
  private:
   gfx::Size validate_preferred_size();

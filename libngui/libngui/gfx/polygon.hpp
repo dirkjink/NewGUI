@@ -22,10 +22,11 @@ namespace ngui::gfx {
 
 /// A polygon (Haiku's BPolygon): points in order, drawn closed as to_path().
 ///
-/// Differences to Haiku: no PrintToStream(); frame() is the half-open rectangle
-/// around the points ({0, 0, 0, 0} for none); map_to() scales by half-open
-/// widths and leaves an axis of zero source size where it maps to (Haiku
-/// divided by zero); points() gives the points (Haiku: only BView could).
+/// Differences to Haiku: no PrintToStream(); bounds() is the half-open
+/// rectangle around the points ({0, 0, 0, 0} for none); map_to() scales by
+/// half-open widths and leaves an axis of zero source size where it maps to
+/// (Haiku divided by zero); points() gives the points (Haiku: only BView
+/// could).
 class LIBNGUI_EXPORT Polygon {
  public:
   /// No points.
@@ -37,12 +38,12 @@ class LIBNGUI_EXPORT Polygon {
 
   /// The smallest rectangle around the points (NewGUI: Haiku's Frame(), named
   /// as Path's and Shape's).
-  /// \return The half-open rectangle from the smallest to the largest
-  /// coordinates of the points; {0, 0, 0, 0} without points.
   /// These are geometric bounds, the extremes of the points: a line or a single
   /// point has an empty Rect (is_empty()), which Rect::operator| leaves out,
   /// and the largest point lies on the edge, not inside (contains() is false).
   /// Outset them by the stroke before joining them with other areas.
+  /// \return The half-open rectangle from the smallest to the largest
+  /// coordinates of the points; {0, 0, 0, 0} without points.
   [[nodiscard]] gfx::Rect bounds() const;
   /// Appends \a points; none of them if the polygon would then have more than
   /// 10 000 000 points.
@@ -51,7 +52,7 @@ class LIBNGUI_EXPORT Polygon {
   void add_points(std::span<const gfx::Point> points);
   /// The number of points.
   /// \return The number of points; 0 for none.
-  [[nodiscard]] int32_t count_points() const;
+  [[nodiscard]] std::int32_t count_points() const;
   /// The points.
   /// \return The points in order; valid until the polygon changes or is
   /// destroyed.

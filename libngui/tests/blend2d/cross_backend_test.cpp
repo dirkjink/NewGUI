@@ -297,13 +297,13 @@ TEST(CrossBackendTest, TurnedTextLooksTheSame) {
 
   // When
   const auto [reference, actual] = render_both(*all, 1, (*text)->fonts());
-  const auto [skiaTurned, blend2dTurned] =
+  const auto [skia_turned, blend2d_turned] =
       render_both(*clockwise, 1, (*text)->fonts());
 
   // Then
   const RasterizerComparison alike = compare_rasterizers(reference, actual);
   EXPECT_TRUE(alike.passed) << alike.describe();
-  for (const Image* image : {&skiaTurned, &blend2dTurned}) {
+  for (const Image* image : {&skia_turned, &blend2d_turned}) {
     const auto [width, height] = ink(*image);
     EXPECT_GT(height, 2 * width) << width << " x " << height;
     EXPECT_GT(width, 4);
@@ -346,24 +346,25 @@ TEST(CrossBackendTest, FalseBoldLooksTheSame) {
   };
 
   // When
-  const auto [skiaPlain, blend2dPlain] =
+  const auto [skia_plain, blend2d_plain] =
       render_both(*drawn(0), 1, (*text)->fonts());
-  const auto [skiaBold, blend2dBold] =
+  const auto [skia_bold, blend2d_bold] =
       render_both(*drawn(0.75F), 1, (*text)->fonts());
 
   // Then
   const RasterizerComparison plain =
-      compare_rasterizers(skiaPlain, blend2dPlain);
-  const RasterizerComparison bold = compare_rasterizers(skiaBold, blend2dBold);
+      compare_rasterizers(skia_plain, blend2d_plain);
+  const RasterizerComparison bold =
+      compare_rasterizers(skia_bold, blend2d_bold);
   EXPECT_TRUE(plain.passed) << plain.describe();
   EXPECT_LE(bold.mean_difference, plain.mean_difference * 1.25)
       << bold.describe();
-  EXPECT_LE(bold.strong_pixels, skiaBold.width() * skiaBold.height() / 100)
+  EXPECT_LE(bold.strong_pixels, skia_bold.width() * skia_bold.height() / 100)
       << bold.describe();
-  EXPECT_GT(ink(skiaBold), ink(skiaPlain) * 5 / 4)
-      << ink(skiaBold) << " " << ink(skiaPlain);
-  EXPECT_GT(ink(blend2dBold), ink(blend2dPlain) * 5 / 4)
-      << ink(blend2dBold) << " " << ink(blend2dPlain);
+  EXPECT_GT(ink(skia_bold), ink(skia_plain) * 5 / 4)
+      << ink(skia_bold) << " " << ink(skia_plain);
+  EXPECT_GT(ink(blend2d_bold), ink(blend2d_plain) * 5 / 4)
+      << ink(blend2d_bold) << " " << ink(blend2d_plain);
 }
 
 // Two frames on one surface of \a BackendT at \a scale: the first all red,

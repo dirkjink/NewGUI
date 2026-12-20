@@ -8,8 +8,6 @@
 /// \file
 /// \brief Point: a point in logical pixels.
 
-#include <libngui/export.hpp>
-
 #include <cmath>
 
 namespace ngui::gfx {
@@ -19,7 +17,7 @@ namespace ngui::gfx {
 ///
 /// Trivial and trivially copyable, as the DisplayList requires
 /// (specification 5): `Point{x, y}`.
-struct LIBNGUI_EXPORT Point {
+struct Point {
   float x;  ///< Horizontal coordinate.
   float y;  ///< Vertical coordinate.
 

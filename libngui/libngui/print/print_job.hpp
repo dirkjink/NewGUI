@@ -20,6 +20,7 @@
 #include <cstdint>
 #include <expected>
 #include <functional>
+#include <limits>
 #include <memory>
 #include <span>
 #include <string>
@@ -91,8 +92,13 @@ struct PrintSettings {
   std::int32_t copies = 1;
   /// The first page to print, from 1 (first_page()).
   std::int32_t first_page = 1;
-  /// The last page to print (last_page()); the largest int32 for all.
-  std::int32_t last_page = 0x7fffffff;
+  /// last_page for all pages: the largest int32.
+  // (max)(): <windows.h> defines a macro of this name (ADR-129)
+  static constexpr std::int32_t all_pages =
+      (std::numeric_limits<std::int32_t>::max)();
+
+  /// The last page to print (last_page()); #all_pages for all.
+  std::int32_t last_page = all_pages;
   /// For a printer that writes files (the PDF printer): the file. On Windows a
   /// GDI printer writes its job into it instead of printing (DOCINFO's
   /// lpszOutput), which lets one that writes files, such as "Microsoft Print to
@@ -256,8 +262,8 @@ class LIBNGUI_EXPORT PrintJob {
   /// Ends the current page; the next drawing starts a new one.
   void spool_page();
   /// Ends the current page and prints the job; it is over then.
-  /// invalid_argument without a begun job or without pages, else what the
-  /// service reports.
+  /// invalid_argument without a begun job or without pages, not_supported
+  /// without a print service, else what the service reports.
   /// \return Nothing on success, or the error as above.
   [[nodiscard]] std::expected<void, Error> commit_job();
   /// Drops the job and its pages.

@@ -138,7 +138,7 @@ TEST(CompatRectTest, ComparisonIntersectionAndContainmentFollowHaiku) {
   const Rect rect(0, 0, 10, 10);
 
   // Then: equality looks at every edge
-  EXPECT_TRUE(rect == Rect(0, 0, 10, 10));
+  EXPECT_EQ(rect, Rect(0, 0, 10, 10));
   EXPECT_FALSE(rect != Rect(0, 0, 10, 10));
   EXPECT_TRUE(rect != Rect(1, 0, 10, 10));
   EXPECT_TRUE(rect != Rect(0, 0, 11, 10));
@@ -284,7 +284,7 @@ TEST(CompatSizeTest, UnsetSizesAndComparisonFollowBSize) {
   size.set(1, 2);
 
   // Then
-  EXPECT_TRUE(size == Size(1, 2));
+  EXPECT_EQ(size, Size(1, 2));
   EXPECT_FALSE(size != Size(1, 2));
   EXPECT_TRUE(size != Size(1, 3));
   EXPECT_TRUE(size != Size(2, 2));
@@ -543,7 +543,7 @@ TEST(CompatColorTest, RgbColorsAreSetAndCompareByEveryComponent) {
   // Then
   EXPECT_EQ(&set, &color);
   EXPECT_EQ(color.alpha, 255);
-  EXPECT_TRUE(color == compat::make_color(10, 20, 30));
+  EXPECT_EQ(color, compat::make_color(10, 20, 30));
   EXPECT_FALSE(color == compat::make_color(11, 20, 30));
   EXPECT_FALSE(color == compat::make_color(10, 21, 30));
   EXPECT_FALSE(color == compat::make_color(10, 20, 31));

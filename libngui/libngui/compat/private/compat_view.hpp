@@ -49,6 +49,11 @@ inline gfx::Rect from_rect(Rect rect) {
   return {rect.left, rect.top, rect.right + 1, rect.bottom + 1};
 }
 
+// The other way: a half-open rectangle as Haiku's inclusive one.
+inline Rect to_rect(const gfx::Rect& rect) {
+  return {rect.x0, rect.y0, rect.x1 - 1, rect.y1 - 1};
+}
+
 inline gfx::Point pixel_center(Point point) {
   return {point.x + 0.5F, point.y + 0.5F};
 }

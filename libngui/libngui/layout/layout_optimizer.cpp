@@ -502,7 +502,8 @@ LayoutOptimizer::~LayoutOptimizer() = default;
 void LayoutOptimizer::add_constraint(std::int32_t left, std::int32_t right,
                                      double value, bool equality) {
   constraints_.push_back(std::make_unique<Constraint>(
-      left, right, value, equality, (std::int32_t)constraints_.size()));
+      left, right, value, equality,
+      static_cast<std::int32_t>(constraints_.size())));
 }
 
 bool LayoutOptimizer::add_constraints_from(const LayoutOptimizer* other) {
@@ -532,7 +533,8 @@ bool LayoutOptimizer::solve(const double* desired, double size,
     return false;
   }
 
-  const std::int32_t constraint_count = (std::int32_t)constraints_.size() + 1;
+  const std::int32_t constraint_count =
+      static_cast<std::int32_t>(constraints_.size()) + 1;
 
   // allocate the active constraint matrix and its transposed matrix
   active_matrix_ = Matrix(constraint_count, variable_count_);
@@ -553,7 +555,7 @@ bool LayoutOptimizer::solve(const double* desired, double size,
 }
 
 bool LayoutOptimizer::solve_active_set(const double* desired, double* values) {
-  auto constraint_count = (std::int32_t)constraints_.size();
+  auto constraint_count = static_cast<std::int32_t>(constraints_.size());
 
   // our QP is supposed to be in this form:
   //   min_x 1/2x^TGx + x^Td
@@ -605,7 +607,7 @@ bool LayoutOptimizer::solve_active_set(const double* desired, double* values) {
   const std::int64_t max_iterations = std::max<std::int64_t>(
       min_solver_iterations,
       solver_iterations_per_constraint *
-          ((std::int64_t)constraint_count + variable_count_));
+          (static_cast<std::int64_t>(constraint_count) + variable_count_));
   for (std::int64_t iteration = 0; iteration < max_iterations; iteration++) {
     // solve the QP:
     //   min_p 1/2p^TGp + g_k^Tp
@@ -614,7 +616,7 @@ bool LayoutOptimizer::solve_active_set(const double* desired, double* values) {
     //        g_k = Gx_k + d
     //        p = x - x_k
 
-    auto active_count = (std::int32_t)active_constraints.size();
+    auto active_count = static_cast<std::int32_t>(active_constraints.size());
     if (active_count == 0) {
       // no more active constraints
       return false;
@@ -670,7 +672,7 @@ bool LayoutOptimizer::solve_active_set(const double* desired, double* values) {
 // right and -1 for its left variable.
 void LayoutOptimizer::fill_active_matrix(
     const std::vector<Constraint*>& active_constraints, int am, int an) {
-  auto active_count = (std::int32_t)active_constraints.size();
+  auto active_count = static_cast<std::int32_t>(active_constraints.size());
   zero_matrix(active_matrix_, am, an);
 
   for (std::int32_t i = 0; i < active_count; i++) {
@@ -691,7 +693,7 @@ LayoutOptimizer::ActiveSetStep LayoutOptimizer::drop_negative_multiplier(
     std::vector<Constraint*>& active_constraints,
     const std::vector<bool>& independent_rows, const std::vector<double>& gxd,
     int am, const double* x, double* values) {
-  auto active_count = (std::int32_t)active_constraints.size();
+  auto active_count = static_cast<std::int32_t>(active_constraints.size());
   const int an = variable_count_;
 
   // A^T is over-determined, hence we need to reduce the number of
@@ -757,7 +759,7 @@ LayoutOptimizer::ActiveSetStep LayoutOptimizer::drop_negative_multiplier(
 void LayoutOptimizer::step_towards_optimum(
     std::vector<Constraint*>& active_constraints, const double* p,
     double* x) const {
-  auto constraint_count = (std::int32_t)constraints_.size();
+  auto constraint_count = static_cast<std::int32_t>(constraints_.size());
 
   // compute alpha_k
   double alpha = 1;

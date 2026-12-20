@@ -51,6 +51,8 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
+#include <libngui/private/wide_text.hpp>
+
 #include <vector>
 
 #include <windows.h>
@@ -72,13 +74,17 @@ namespace {
 
 bool is_c(std::string_view name) { return name == "C" || name == "POSIX"; }
 
-// The broken-down \a time, local or UTC; false if it has none.
-bool broken_down(std::time_t time, bool utc, std::tm* out) {
+// The broken-down \a time, local or UTC; std::nullopt if it has none.
+std::optional<std::tm> broken_down(std::time_t time, bool utc) {
+  std::tm out{};
 #ifdef _WIN32
-  return (utc ? gmtime_s(out, &time) : localtime_s(out, &time)) == 0;
+  const bool done =
+      (utc ? gmtime_s(&out, &time) : localtime_s(&out, &time)) == 0;
 #else
-  return (utc ? gmtime_r(&time, out) : localtime_r(&time, out)) != nullptr;
+  const bool done =
+      (utc ? gmtime_r(&time, &out) : localtime_r(&time, &out)) != nullptr;
 #endif
+  return done ? std::optional(out) : std::nullopt;
 }
 
 // C's formats, the same on every system: "%m/%d/%y", D_T_FMT's date
@@ -123,18 +129,6 @@ std::wstring windows_name(std::string_view name) {
   return wide;
 }
 
-std::string to_utf8(const wchar_t* text, int length) {
-  if (length <= 0) {
-    return {};
-  }
-  const int size = WideCharToMultiByte(CP_UTF8, 0, text, length, nullptr, 0,
-                                       nullptr, nullptr);
-  std::string utf8(static_cast<std::size_t>(size), '\0');
-  (void)WideCharToMultiByte(CP_UTF8, 0, text, length, utf8.data(), size,
-                            nullptr, nullptr);
-  return utf8;
-}
-
 // Whether Windows has the locale \a name: one of EnumSystemLocalesEx()
 // (IsValidLocaleName() accepts any well-formed tag, and Windows makes up a
 // locale for it).
@@ -143,10 +137,14 @@ bool is_known_locale(const std::wstring& name) {
     std::vector<std::wstring> names;
     (void)EnumSystemLocalesEx(
         [](LPWSTR locale, DWORD, LPARAM list) -> BOOL {
+          // the context of EnumSystemLocalesEx() comes back as an LPARAM
+          // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
           reinterpret_cast<std::vector<std::wstring>*>(list)->emplace_back(
               locale);
           return TRUE;
         },
+        // EnumSystemLocalesEx() passes its context as an LPARAM
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
         LOCALE_ALL, reinterpret_cast<LPARAM>(&names), nullptr);
     return names;
   }();
@@ -180,7 +178,10 @@ struct SystemLocale {
     std::array<wchar_t, 64> buffer{};
     const int length = GetLocaleInfoEx(api_name(), type, buffer.data(),
                                        static_cast<int>(buffer.size()));
-    return length > 1 ? to_utf8(buffer.data(), length - 1) : std::string();
+    return length > 1
+               ? ngui::details::to_utf8(std::wstring_view(
+                     buffer.data(), static_cast<std::size_t>(length - 1)))
+               : std::string();
   }
 };
 
@@ -215,11 +216,7 @@ struct SystemLocale {
     }
     std::string name(
         locale.substr(0, std::min(locale.find_first_of(".@"), locale.size())));
-    for (char& c : name) {
-      if (c == '-') {
-        c = '_';
-      }
-    }
+    std::ranges::replace(name, '-', '_');
     for (const char* suffix : {".UTF-8", ".utf8", ""}) {
       handle = newlocale(mask, (name + suffix).c_str(),
                          static_cast<locale_t>(nullptr));
@@ -582,10 +579,11 @@ DateFormat::DateFormat(std::string_view locale)
 
 std::string DateFormat::format(std::time_t time, DateFormatStyle style,
                                bool utc) const {
-  std::tm broken{};
-  if (!broken_down(time, utc, &broken)) {
+  const std::optional<std::tm> broken_at = broken_down(time, utc);
+  if (!broken_at.has_value()) {
     return {};
   }
+  const std::tm& broken = *broken_at;
   // the locale is opened for each call: the C library's locale objects
   // are not to be shared between threads by every implementation
   const SystemLocale locale(data_->name);
@@ -600,7 +598,8 @@ std::string DateFormat::format(std::time_t time, DateFormatStyle style,
       style == DateFormatStyle::short_form ? DATE_SHORTDATE : DATE_LONGDATE,
       &system, nullptr, buffer.data(), static_cast<int>(buffer.size()),
       nullptr);
-  return length > 1 ? to_utf8(buffer.data(), length - 1)
+  return length > 1 ? ngui::details::to_utf8(std::wstring_view(
+                          buffer.data(), static_cast<std::size_t>(length - 1)))
                     : c_date(broken, style);
 #else
   if (!locale.valid()) {
@@ -624,10 +623,11 @@ TimeFormat::TimeFormat(std::string_view locale)
 
 std::string TimeFormat::format(std::time_t time, TimeFormatStyle style,
                                bool utc) const {
-  std::tm broken{};
-  if (!broken_down(time, utc, &broken)) {
+  const std::optional<std::tm> broken_at = broken_down(time, utc);
+  if (!broken_at.has_value()) {
     return {};
   }
+  const std::tm& broken = *broken_at;
   const SystemLocale locale(data_->name);
 #ifdef _WIN32
   if (!locale.valid) {
@@ -639,7 +639,8 @@ std::string TimeFormat::format(std::time_t time, TimeFormatStyle style,
       locale.api_name(),
       style == TimeFormatStyle::short_form ? TIME_NOSECONDS : 0, &system,
       nullptr, buffer.data(), static_cast<int>(buffer.size()));
-  return length > 1 ? to_utf8(buffer.data(), length - 1)
+  return length > 1 ? ngui::details::to_utf8(std::wstring_view(
+                          buffer.data(), static_cast<std::size_t>(length - 1)))
                     : c_time(broken, style);
 #else
   if (!locale.valid()) {

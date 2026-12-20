@@ -17,7 +17,8 @@
  *   invoke() (Haiku: InvokeNotify(..., B_CONTROL_MODIFIED)).
  * - draw() does not fill the background; the view does (its view color).
  * - Text is measured with TextSystem::get_default() and drawn with the
- *   DrawContext's text system, plain font role.
+ *   DrawContext's text system, in the view's font (the plain role until
+ *   View::set_font()).
  *
  * Authors (Haiku):
  *      Stephan Aßmus <superstippi@gmx.de>
@@ -61,18 +62,16 @@ namespace ngui::widgets {
 using compat::from_rect;
 using compat::Point;
 using compat::Rect;
+using compat::to_rect;
 
 namespace {
 
 // A half-open rectangle as Haiku's inclusive one on the same pixels.
-Rect to_brect(const gfx::Rect& rect) {
-  return {rect.x0, rect.y0, rect.x1 - 1, rect.y1 - 1};
-}
 
 // NewGUI: \a to - \a from without int32 overflow (Haiku subtracted the
 // limits in int32).
 float distance(std::int32_t from, std::int32_t to) {
-  return (float)((double)to - from);
+  return static_cast<float>(static_cast<double>(to) - from);
 }
 
 // The most hash marks drawn, however long the bar is.
@@ -176,18 +175,18 @@ void Slider::attached_to_window() {
 
   resize_to_preferred();
 
+  // Makes sure the value is within the bounds.
   const std::int32_t value = this->value();
   set_value(value);
-  // makes sure the value is within valid bounds
+  // Makes sure the thumb is where the value is.
   set_location_for_value(this->value());
-  // makes sure the location is correct
   update_text_changed();
 }
 
 void Slider::frame_resized(float w, float h) {
   Control::frame_resized(w, h);
 
-  const Rect bounds(to_brect(this->bounds()));
+  const Rect bounds(to_rect(this->bounds()));
 
   if (bounds.right <= 0.0F || bounds.bottom <= 0.0F) {
     return;
@@ -231,13 +230,13 @@ void Slider::key_down(std::string_view bytes) {
       return;
   }
 
-  new_value = std::max<int64_t>(new_value, min_value_);
+  new_value = std::max<std::int64_t>(new_value, min_value_);
 
-  new_value = std::min<int64_t>(new_value, max_value_);
+  new_value = std::min<std::int64_t>(new_value, max_value_);
 
   if (new_value != value()) {
     initial_location_ = location();
-    set_value((std::int32_t)new_value);
+    set_value(static_cast<std::int32_t>(new_value));
     if (modification_message() != nullptr) {
       (void)invoke(modification_message());
     }
@@ -409,9 +408,10 @@ std::int32_t Slider::value_for_point(gfx::Point location) const {
   // (Haiku overflowed for wide limits)
   const float value = std::round(
       ((position - min) * distance(min_value_, max_value_) / (max - min)) +
-      (float)min_value_);
-  return (std::int32_t)std::clamp((double)value, (double)min_value_,
-                                  (double)max_value_);
+      static_cast<float>(min_value_));
+  return static_cast<std::int32_t>(std::clamp(static_cast<double>(value),
+                                              static_cast<double>(min_value_),
+                                              static_cast<double>(max_value_)));
 }
 
 void Slider::set_position(float position) {
@@ -425,10 +425,10 @@ void Slider::set_position(float position) {
   } else if (position >= 1.0F) {
     set_value(max_value_);
   } else {
-    set_value((std::int32_t)std::clamp(
-        (double)((position * distance(min_value_, max_value_)) +
-                 (float)min_value_),
-        (double)min_value_, (double)max_value_));
+    set_value(static_cast<std::int32_t>(std::clamp(
+        static_cast<double>((position * distance(min_value_, max_value_)) +
+                            static_cast<float>(min_value_)),
+        static_cast<double>(min_value_), static_cast<double>(max_value_))));
   }
 }
 
@@ -510,7 +510,7 @@ void Slider::draw_focus_mark(look::DrawContext& context) {
   }
 
   compat::CompatView view(context);
-  Rect frame = to_brect(thumb_frame());
+  Rect frame = to_rect(thumb_frame());
 
   view.push_state();
   view.set_high_color(view.ui_color(look::ColorRole::keyboard_navigation));
@@ -535,7 +535,7 @@ void Slider::draw_focus_mark(look::DrawContext& context) {
 }
 
 void Slider::draw_text(look::DrawContext& context) {
-  const Rect bounds(to_brect(this->bounds()));
+  const Rect bounds(to_rect(this->bounds()));
   const gfx::Color base = view_color().value_or(
       context.palette.get(look::ColorRole::panel_background));
   const gfx::Color text = context.palette.get(look::ColorRole::panel_text);
@@ -642,7 +642,7 @@ void Slider::update_text_changed() {
 }
 
 gfx::Rect Slider::bar_frame() const {
-  Rect frame(to_brect(bounds()));
+  Rect frame(to_rect(bounds()));
 
   const text::FontHeight font_height = font_height_of(*this);
 
@@ -702,7 +702,7 @@ gfx::Rect Slider::bar_frame() const {
 }
 
 gfx::Rect Slider::hash_marks_frame() const {
-  Rect frame(to_brect(bar_frame()));
+  Rect frame(to_rect(bar_frame()));
 
   if (orientation_ == layout::Orientation::horizontal) {
     frame.top -= 6.0F;
@@ -716,7 +716,7 @@ gfx::Rect Slider::hash_marks_frame() const {
 }
 
 gfx::Rect Slider::thumb_frame() const {
-  Rect frame(to_brect(bounds()));
+  Rect frame(to_rect(bounds()));
 
   const text::FontHeight font_height = font_height_of(*this);
 
@@ -728,7 +728,7 @@ gfx::Rect Slider::thumb_frame() const {
   // on the bar (18.14)
   if (const std::optional<gfx::Size> thumb =
           style_ == ThumbStyle::block ? look_thumb_size() : std::nullopt) {
-    const Rect bar(to_brect(bar_frame()));
+    const Rect bar(to_rect(bar_frame()));
     const float position =
         std::floor((this->position() * (max_position() - min_position())) +
                    min_position());
@@ -1064,7 +1064,7 @@ std::optional<gfx::Size> Slider::look_thumb_size() const {
 float Slider::min_position() const {
   // from the constructors' set_value(0) the slider's own function is meant
   // NOLINTNEXTLINE(clang-analyzer-optin.cplusplus.VirtualCall)
-  const Rect bar(to_brect(bar_frame()));
+  const Rect bar(to_rect(bar_frame()));
   if (orientation_ == layout::Orientation::horizontal) {
     return bar.left + 1.0F;
   }
@@ -1075,7 +1075,7 @@ float Slider::min_position() const {
 float Slider::max_position() const {
   // from the constructors' set_value(0) the slider's own function is meant
   // NOLINTNEXTLINE(clang-analyzer-optin.cplusplus.VirtualCall)
-  const Rect bar(to_brect(bar_frame()));
+  const Rect bar(to_rect(bar_frame()));
   if (orientation_ == layout::Orientation::horizontal) {
     return bar.right - 1.0F;
   }
@@ -1150,8 +1150,8 @@ gfx::Size Slider::horizontal_min_size(const text::FontHeight& font_height,
     rows++;
   }
 
-  height += (float)rows * (std::ceil(font_height.ascent) +
-                           std::ceil(font_height.descent) + 4.0F);
+  height += static_cast<float>(rows) * (std::ceil(font_height.ascent) +
+                                        std::ceil(font_height.descent) + 4.0F);
 
   return {width, height};
 }

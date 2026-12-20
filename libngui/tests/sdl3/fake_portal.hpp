@@ -63,13 +63,15 @@ class FakePortal {
 
   FakePortal(const FakePortal&) = delete;
   FakePortal& operator=(const FakePortal&) = delete;
+  FakePortal(FakePortal&&) = delete;
+  FakePortal& operator=(FakePortal&&) = delete;
 
   // Whether the test's portal owns the name (no real one runs).
-  bool is_owner() const { return owner_; }
+  [[nodiscard]] bool is_owner() const { return owner_; }
 
   // The user switches the system to \a scheme: SettingChanged.
   void switch_scheme(std::uint32_t scheme) {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     scheme_ = scheme;
     pending_.push_back(Change::scheme);
   }
@@ -77,7 +79,7 @@ class FakePortal {
   // The user chooses \a accent, or none (-1 for each component, outside 0
   // to 1 as the portal says it): SettingChanged.
   void set_accent(std::optional<Rgb> accent) {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     accent_ = accent;
     pending_.push_back(Change::accent);
   }
@@ -86,19 +88,19 @@ class FakePortal {
   // \a as_struct is false, else a struct of three strings
   // (SettingChanged).
   void send_malformed_accent(bool as_struct) {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     pending_.push_back(as_struct ? Change::struct_of_strings : Change::string);
   }
 
   // Leaves the next \a count Reads of the accent color unanswered, as a
   // portal that hangs would: the caller's call times out.
   void ignore_accent_reads(int count) {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     ignored_reads_ = count;
   }
 
   // How many Reads of the accent color came, answered or not.
-  int accent_reads() const { return accent_reads_; }
+  [[nodiscard]] int accent_reads() const { return accent_reads_; }
 
  private:
   static constexpr const char* settings = "org.freedesktop.portal.Settings";
@@ -109,14 +111,14 @@ class FakePortal {
     while (!stop_) {
       (void)dbus_connection_read_write(connection_, 20);
       while (DBusMessage* message = dbus_connection_pop_message(connection_)) {
-        if (dbus_message_is_method_call(message, settings, "Read")) {
+        if (dbus_message_is_method_call(message, settings, "Read") != 0U) {
           answer(message);
         }
         dbus_message_unref(message);
       }
       std::deque<Change> pending;
       {
-        std::scoped_lock lock(lock_);
+        const std::scoped_lock lock(lock_);
         pending.swap(pending_);
       }
       for (const Change change : pending) {
@@ -127,7 +129,7 @@ class FakePortal {
 
   // A value of \a change in \a iter: u for the scheme, (ddd) for the accent.
   void append_value(DBusMessageIter* iter, Change change) {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     DBusMessageIter value;
     if (change == Change::scheme) {
       const dbus_uint32_t scheme = scheme_;
@@ -138,7 +140,8 @@ class FakePortal {
       const char* text = "blue";
       (void)dbus_message_iter_open_container(iter, DBUS_TYPE_VARIANT, "s",
                                              &value);
-      (void)dbus_message_iter_append_basic(&value, DBUS_TYPE_STRING, &text);
+      (void)dbus_message_iter_append_basic(&value, DBUS_TYPE_STRING,
+                                           static_cast<const void*>(&text));
     } else if (change == Change::struct_of_strings) {
       const char* text = "0.5";
       DBusMessageIter fields;
@@ -147,7 +150,8 @@ class FakePortal {
       (void)dbus_message_iter_open_container(&value, DBUS_TYPE_STRUCT, nullptr,
                                              &fields);
       for (int i = 0; i < 3; i++) {
-        (void)dbus_message_iter_append_basic(&fields, DBUS_TYPE_STRING, &text);
+        (void)dbus_message_iter_append_basic(&fields, DBUS_TYPE_STRING,
+                                             static_cast<const void*>(&text));
       }
       (void)dbus_message_iter_close_container(&value, &fields);
     } else {
@@ -173,15 +177,17 @@ class FakePortal {
     const char* key = nullptr;
     DBusError error;
     dbus_error_init(&error);
+    // D-Bus reads the arguments into a list of type and pointer pairs
     const bool read =
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg)
         dbus_message_get_args(call, &error, DBUS_TYPE_STRING, &name,
-                              DBUS_TYPE_STRING, &key, DBUS_TYPE_INVALID);
+                              DBUS_TYPE_STRING, &key, DBUS_TYPE_INVALID) != 0U;
     dbus_error_free(&error);
     const bool scheme = read && std::strcmp(key, "color-scheme") == 0;
     const bool accent = read && std::strcmp(key, "accent-color") == 0;
     bool chosen = false;
     {
-      std::scoped_lock lock(lock_);
+      const std::scoped_lock lock(lock_);
       chosen = accent_.has_value();
       if (accent) {
         ++accent_reads_;
@@ -220,8 +226,10 @@ class FakePortal {
     const char* key =
         change == Change::scheme ? "color-scheme" : "accent-color";
     dbus_message_iter_init_append(signal, &args);
-    (void)dbus_message_iter_append_basic(&args, DBUS_TYPE_STRING, &name);
-    (void)dbus_message_iter_append_basic(&args, DBUS_TYPE_STRING, &key);
+    (void)dbus_message_iter_append_basic(&args, DBUS_TYPE_STRING,
+                                         static_cast<const void*>(&name));
+    (void)dbus_message_iter_append_basic(&args, DBUS_TYPE_STRING,
+                                         static_cast<const void*>(&key));
     append_value(&args, change);
     (void)dbus_connection_send(connection_, signal, nullptr);
     dbus_message_unref(signal);

@@ -45,10 +45,10 @@ struct RgbColor {
     // Useful in particular to decide if the color is "light" or "dark"
     // by checking if the perceptual brightness is > 127.
 
-    return (std::uint8_t)roundf(
-        sqrtf((0.299F * static_cast<float>(red) * static_cast<float>(red)) +
-              (0.587F * static_cast<float>(green) * static_cast<float>(green)) +
-              (0.114F * static_cast<float>(blue) * static_cast<float>(blue))));
+    return static_cast<std::uint8_t>(std::round(std::sqrt(
+        (0.299F * static_cast<float>(red) * static_cast<float>(red)) +
+        (0.587F * static_cast<float>(green) * static_cast<float>(green)) +
+        (0.114F * static_cast<float>(blue) * static_cast<float>(blue)))));
   }
 
   [[nodiscard]] bool is_dark() const { return brightness() <= 127; }
@@ -91,22 +91,26 @@ inline RgbColor tint_color(RgbColor color, float tint) {
 inline RgbColor mix_color(RgbColor color1, RgbColor color2,
                           std::uint8_t amount) {
   color1.red =
-      (std::uint8_t)((((std::int16_t(color2.red) - std::int16_t(color1.red)) *
-                       amount) /
-                      255) +
-                     color1.red);
-  color1.green = (std::uint8_t)((((std::int16_t(color2.green) -
-                                   std::int16_t(color1.green)) *
+      static_cast<std::uint8_t>((((static_cast<std::int16_t>(color2.red) -
+                                   static_cast<std::int16_t>(color1.red)) *
+                                  amount) /
+                                 255) +
+                                color1.red);
+  color1.green =
+      static_cast<std::uint8_t>((((static_cast<std::int16_t>(color2.green) -
+                                   static_cast<std::int16_t>(color1.green)) *
                                   amount) /
                                  255) +
                                 color1.green);
   color1.blue =
-      (std::uint8_t)((((std::int16_t(color2.blue) - std::int16_t(color1.blue)) *
-                       amount) /
-                      255) +
-                     color1.blue);
-  color1.alpha = (std::uint8_t)((((std::int16_t(color2.alpha) -
-                                   std::int16_t(color1.alpha)) *
+      static_cast<std::uint8_t>((((static_cast<std::int16_t>(color2.blue) -
+                                   static_cast<std::int16_t>(color1.blue)) *
+                                  amount) /
+                                 255) +
+                                color1.blue);
+  color1.alpha =
+      static_cast<std::uint8_t>((((static_cast<std::int16_t>(color2.alpha) -
+                                   static_cast<std::int16_t>(color1.alpha)) *
                                   amount) /
                                  255) +
                                 color1.alpha);

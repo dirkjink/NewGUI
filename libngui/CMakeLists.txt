@@ -143,7 +143,7 @@ foreach(icon IN ITEMS
     add_custom_command(
         OUTPUT "${output}"
         COMMAND "${CMAKE_COMMAND}" "-DINPUT=${input}" "-DOUTPUT=${output}"
-            -DNAMESPACE=ngui::gfx::embedded "-DSYMBOL=${symbol}"
+            -DNAMESPACE=ngui::gfx::details "-DSYMBOL=${symbol}"
             -DHEADER=libngui/gfx/private/embedded_icons.hpp
             -P "${PROJECT_SOURCE_DIR}/cmake/NguiEmbedFile.cmake"
         DEPENDS "${input}" "${PROJECT_SOURCE_DIR}/cmake/NguiEmbedFile.cmake"
@@ -488,6 +488,7 @@ target_sources(libngui
     BASE_DIRS "${PROJECT_SOURCE_DIR}"
     FILES
         libngui/private/application_private.hpp
+        libngui/look/private/brightness.hpp
         libngui/private/byte_view.hpp
         libngui/gfx/private/color_conversion.hpp
         libngui/widgets/private/column_list_view_private.hpp
@@ -499,6 +500,7 @@ target_sources(libngui
         libngui/private/environment.hpp
         libngui/private/frame_trace.hpp
         libngui/private/function_symbol.hpp
+        libngui/text/private/harfbuzz_holders.hpp
         libngui/look/private/hsl.hpp
         libngui/private/looper_port.hpp
         libngui/widgets/private/menu_field_bar.hpp
@@ -520,6 +522,7 @@ target_sources(libngui
         libngui/text/private/truncate_string.hpp
         libngui/private/utf8_path.hpp
         libngui/private/utf8_text.hpp
+        libngui/private/wide_text.hpp
         libngui/layout/private/view_layout_item.hpp
         libngui/private/view_private.hpp
         libngui/private/view_text.hpp
@@ -542,6 +545,7 @@ target_sources(libngui
         libngui/gfx/private/display_list_builder.hpp
         libngui/gfx/private/dump_number.hpp
         libngui/gfx/private/png_writer.hpp
+        libngui/gfx/private/axis_line.hpp
         libngui/gfx/private/region_support.hpp
         libngui/layout/private/collapsing_layouter.hpp
         libngui/layout/private/complex_layouter.hpp
@@ -727,7 +731,7 @@ if(LIBNGUI_WITH_TEXT)
         add_custom_command(
             OUTPUT "${output}"
             COMMAND "${CMAKE_COMMAND}" "-DINPUT=${input}" "-DOUTPUT=${output}"
-                -DNAMESPACE=ngui::text::embedded "-DSYMBOL=${symbol}"
+                -DNAMESPACE=ngui::text::details "-DSYMBOL=${symbol}"
                 -DHEADER=libngui/text/private/embedded_fonts.hpp
                 -P "${PROJECT_SOURCE_DIR}/cmake/NguiEmbedFile.cmake"
             DEPENDS "${input}" "${PROJECT_SOURCE_DIR}/cmake/NguiEmbedFile.cmake"

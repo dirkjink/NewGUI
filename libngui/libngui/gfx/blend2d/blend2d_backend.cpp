@@ -24,6 +24,7 @@
 #include <libngui/gfx/paint.hpp>
 #include <libngui/gfx/path.hpp>
 #include <libngui/gfx/point.hpp>
+#include <libngui/gfx/private/axis_line.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/rrect.hpp>
 #include <libngui/gfx/size.hpp>
@@ -248,7 +249,9 @@ BLGradient make_gradient(const PaintRecord& paint, Map map) {
   const BLPoint p1 = map(record.p1);
   BLGradient gradient(BLLinearGradientValues(p0.x, p0.y, p1.x, p1.y));
   const std::span<const GradientStop> stops =
-      std::span(record.stops).first(std::min<std::size_t>(record.count, 4));
+      std::span(record.stops)
+          .first(
+              std::min<std::size_t>(record.count, LinearGradient::max_stops));
   for (std::size_t i = 0; i < stops.size(); i++) {
     const GradientStop& stop = stops[i];
     if (i > 0) {
@@ -654,8 +657,10 @@ void Blend2DBackend::Data::draw_path(const Op& op, const Transform& transform) {
   under(transform);
   if (op.code() == OpCode::fill_path) {
     set_fill(record.paint);
-    (void)context.setFillRule(record.fill_rule == 1 ? BL_FILL_RULE_EVEN_ODD
-                                                    : BL_FILL_RULE_NON_ZERO);
+    (void)context.setFillRule(static_cast<FillRule>(record.fill_rule) ==
+                                      FillRule::even_odd
+                                  ? BL_FILL_RULE_EVEN_ODD
+                                  : BL_FILL_RULE_NON_ZERO);
     (void)context.fillPath(path);
   } else {
     set_stroke(record.paint);
@@ -716,24 +721,11 @@ void Blend2DBackend::Data::draw_lines(const Op& op,
                                       const Transform& transform) {
   const auto& record = op.as<LinesRecord>();
   const auto cap = static_cast<Paint::Cap>(record.cap);
-  const float half = record.width / 2;
   for (const Line& line : op.lines()) {
     PaintRecord paint = PaintRecord::from({.color = line.color});
-    const bool horizontal = line.p0.y == line.p1.y;
-    const bool vertical = line.p0.x == line.p1.x;
-    if ((horizontal || vertical) && cap != Paint::Cap::round) {
-      // Rule A3, as in the Skia backend.
-      const float extend = cap == Paint::Cap::square ? half : 0;
-      const float x_min = std::min(line.p0.x, line.p1.x);
-      const float x_max = std::max(line.p0.x, line.p1.x);
-      const float y_min = std::min(line.p0.y, line.p1.y);
-      const float y_max = std::max(line.p0.y, line.p1.y);
-      const Rect rect =
-          horizontal && !(vertical && cap == Paint::Cap::butt)
-              ? Rect{x_min - extend, y_min - half, x_max + extend, y_max + half}
-              : Rect{x_min - half, y_min - extend, x_max + half,
-                     y_max + extend};
-      fill_device(transform.device_box(rect), paint, transform);
+    if (const std::optional<Rect> rect =
+            details::axis_line_rect(line, cap, record.width)) {
+      fill_device(transform.device_box(*rect), paint, transform);
       continue;
     }
     under(transform);
@@ -897,7 +889,7 @@ std::expected<std::vector<std::byte>, Error> Blend2DBackend::encode_png(
   }
   premultiply_pixels(pixels, data);
   BLImageCodec codec;
-  BLArray<uint8_t> encoded;
+  BLArray<std::uint8_t> encoded;
   if (codec.findByName("PNG") != BL_SUCCESS ||
       image.writeToData(encoded, codec) != BL_SUCCESS) {
     return failure(ErrorCode::io_error, "Blend2D cannot encode the PNG");

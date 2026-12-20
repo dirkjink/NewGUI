@@ -16,6 +16,7 @@
 #include <libngui/gfx/private/dump_number.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/rrect.hpp>
+#include <libngui/private/utf8_text.hpp>
 
 #include <algorithm>
 #include <array>
@@ -102,13 +103,13 @@ std::size_t point_count(PathVerb verb) {
 }
 
 const char* cap_name(std::uint8_t cap) {
-  static const auto names =
+  static constexpr auto names =
       std::to_array<const char*>({"Butt", "Round", "Square"});
   return cap < names.size() ? names.at(cap) : "?";
 }
 
 const char* join_name(std::uint8_t join) {
-  static const auto names =
+  static constexpr auto names =
       std::to_array<const char*>({"Miter", "Round", "Bevel"});
   return join < names.size() ? names.at(join) : "?";
 }
@@ -136,45 +137,12 @@ void append_utf8(std::string& out, std::uint32_t c) {
 // and its length, or U+FFFD and 1 for an invalid byte (overlong forms,
 // surrogates and values beyond U+10FFFF included).
 std::pair<std::uint32_t, std::size_t> decode_utf8(std::string_view text) {
-  const auto byte = [&](std::size_t i) {
-    return static_cast<std::uint32_t>(static_cast<unsigned char>(text[i]));
-  };
-  const std::uint32_t first = byte(0);
-  if (first < 0x80) {
-    return {first, 1};
-  }
-
-  std::size_t length = 0;
-  std::uint32_t c = 0;
-  std::uint32_t minimum = 0;
-  if ((first & 0xe0) == 0xc0) {
-    length = 2;
-    c = first & 0x1f;
-    minimum = 0x80;
-  } else if ((first & 0xf0) == 0xe0) {
-    length = 3;
-    c = first & 0x0f;
-    minimum = 0x800;
-  } else if ((first & 0xf8) == 0xf0) {
-    length = 4;
-    c = first & 0x07;
-    minimum = 0x10000;
-  } else {
+  const ngui::details::Utf8Character character =
+      ngui::details::utf8_character_at(text, 0);
+  if (character.length == 0) {
     return {0xfffd, 1};
   }
-  if (text.size() < length) {
-    return {0xfffd, 1};
-  }
-  for (std::size_t i = 1; i < length; i++) {
-    if ((byte(i) & 0xc0) != 0x80) {
-      return {0xfffd, 1};
-    }
-    c = (c << 6) | (byte(i) & 0x3f);
-  }
-  if (c < minimum || c > 0x10ffff || (c >= 0xd800 && c <= 0xdfff)) {
-    return {0xfffd, 1};
-  }
-  return {c, length};
+  return {character.code_point, character.length};
 }
 
 // A quoted string: valid UTF-8, with quote, backslash and control
@@ -293,7 +261,8 @@ std::string TextWriter::paint_text(const PaintRecord& paint) {
                         point_text(gradient.p1));
     for (const GradientStop& stop :
          std::span(gradient.stops)
-             .first(std::min<std::size_t>(gradient.count, 4))) {
+             .first(std::min<std::size_t>(gradient.count,
+                                          LinearGradient::max_stops))) {
       text += std::format(" stop={}:{}", details::dump_number(stop.offset),
                           color_text(stop.color));
     }
@@ -440,7 +409,9 @@ void TextWriter::append_path(const Op& op, std::string& text) {
     }
   }
   if (op.code() == OpCode::fill_path) {
-    text += record.fill_rule == 0 ? " rule=nonzero" : " rule=evenodd";
+    text += static_cast<FillRule>(record.fill_rule) == FillRule::non_zero
+                ? " rule=nonzero"
+                : " rule=evenodd";
   }
   text += " " + paint_text(record.paint);
 }
@@ -669,8 +640,9 @@ void JsonWriter::write_path(const Op& op) {
   }
   out_ += ']';
   if (op.code() == OpCode::fill_path) {
-    out_ +=
-        record.fill_rule == 0 ? R"(,"rule":"nonzero")" : R"(,"rule":"evenodd")";
+    out_ += static_cast<FillRule>(record.fill_rule) == FillRule::non_zero
+                ? R"(,"rule":"nonzero")"
+                : R"(,"rule":"evenodd")";
   }
   out_ += ",\"paint\":" + paint_json(record.paint);
 }
@@ -711,7 +683,8 @@ std::string JsonWriter::paint_json(const PaintRecord& paint) {
     const char* separator = "";
     for (const GradientStop& stop :
          std::span(gradient.stops)
-             .first(std::min<std::size_t>(gradient.count, 4))) {
+             .first(std::min<std::size_t>(gradient.count,
+                                          LinearGradient::max_stops))) {
       text += std::format(R"({}{{"offset":{},"color":{}}})", separator,
                           json_number(stop.offset), color_json(stop.color));
       separator = ",";

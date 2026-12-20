@@ -59,7 +59,7 @@ LIBNGUI_FUZZ_TARGET(Layouter) {
   Bytes bytes(data);
   const int kind = bytes.next() % 3;
   const std::int32_t count = 1 + (bytes.next() % 8);
-  const auto spacing = (float)(bytes.next() % 8);
+  const auto spacing = static_cast<float>(bytes.next() % 8);
   std::unique_ptr<layout::details::Layouter> layouter;
   if (kind == 0) {
     layouter =
@@ -71,14 +71,14 @@ LIBNGUI_FUZZ_TARGET(Layouter) {
     layouter =
         std::make_unique<layout::details::CollapsingLayouter>(count, spacing);
   }
-  const auto size = (float)(bytes.next() * 4);
+  const auto size = static_cast<float>(bytes.next() * 4);
   while (!bytes.at_end()) {
     const std::int32_t element = bytes.next() % count;
     const std::int32_t length =
         kind == 0 ? 1 : 1 + (bytes.next() % (count - element));
-    const auto min = (float)bytes.next();
+    const auto min = static_cast<float>(bytes.next());
     const int max_byte = bytes.next();
-    float max = min + (float)max_byte;
+    float max = min + static_cast<float>(max_byte);
     if (max_byte == 255) {
       max = layout::size_unlimited;
     } else if (max_byte == 254) {
@@ -87,7 +87,7 @@ LIBNGUI_FUZZ_TARGET(Layouter) {
       max = std::numeric_limits<float>::quiet_NaN();
     }
     layouter->add_constraints(element, length, min, max, min);
-    layouter->set_weight(element, (float)(bytes.next() % 4));
+    layouter->set_weight(element, static_cast<float>(bytes.next() % 4));
   }
 
   // When

@@ -47,7 +47,7 @@ struct AbstractLayout::Proxy {
   [[nodiscard]] virtual gfx::Rect frame() const = 0;
   virtual void set_frame(const gfx::Rect& frame) = 0;
 
-  [[nodiscard]] virtual bool is_visible(bool ancestor_hidden) const = 0;
+  [[nodiscard]] virtual bool is_visible(bool ancestors_visible) const = 0;
   virtual void set_visible(bool visible) = 0;
 };
 
@@ -80,7 +80,7 @@ struct AbstractLayout::DataProxy : Proxy {
 
   void set_frame(const gfx::Rect& new_frame) override { area = new_frame; }
 
-  [[nodiscard]] bool is_visible(bool /*ancestor_hidden*/) const override {
+  [[nodiscard]] bool is_visible(bool /*ancestors_visible*/) const override {
     return visible;
   }
 

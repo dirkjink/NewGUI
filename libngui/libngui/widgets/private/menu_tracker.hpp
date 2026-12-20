@@ -6,7 +6,7 @@
  */
 #pragma once
 
-// The tracking of a menu bar's menus (W3b2) or of a stand-alone pop-up
+// The tracking of a menu bar's menus or of a stand-alone pop-up
 // menu: Haiku's BMenuBar::_Track(), BMenu::_Track() and
 // BMenu::KeyDown(), driven by the window's events instead of polling the
 // mouse in a thread of their own. Internal.
@@ -52,7 +52,7 @@ class MenuTracker : public MenuTracking {
   [[nodiscard]] std::weak_ptr<bool> alive() const;
   // \a screen is the mouse position, if known (not when the
   // keyboard starts).
-  void start(std::int32_t menu_index, bool sticky, bool show_menu,
+  void start(std::int32_t menu_index, bool sticky,
              const gfx::Rect* special_rect, std::optional<gfx::Point> screen,
              std::uint32_t buttons);
   // Shows the stand-alone root in a popup of \a window and tracks

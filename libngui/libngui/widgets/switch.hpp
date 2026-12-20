@@ -111,7 +111,7 @@ class LIBNGUI_EXPORT Switch : public Control {
   /// Drops the cached preferred size.
   /// \param descendants Whether the descendants are invalidated as well;
   /// unused.
-  void layout_invalidated(bool descendants = false) override;
+  void layout_invalidated(bool descendants) override;
 
  private:
   [[nodiscard]] gfx::Rect switch_frame() const;

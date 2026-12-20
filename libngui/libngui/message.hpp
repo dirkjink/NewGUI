@@ -30,6 +30,7 @@
 
 namespace ngui::details {
 struct MessageDelivery;
+class MessageFlattener;
 struct PlatformEventMark;
 }  // namespace ngui::details
 
@@ -192,7 +193,7 @@ class LIBNGUI_EXPORT Message {
   /// if it was not dropped; nullptr if not wanted.
   /// \return The drop point, in screen coordinates; (0, 0) if it was not
   /// dropped.
-  gfx::Point drop_point(gfx::Point* offset = nullptr) const;
+  [[nodiscard]] gfx::Point drop_point(gfx::Point* offset = nullptr) const;
 
   // Delivery and replies
 
@@ -1706,7 +1707,7 @@ class LIBNGUI_EXPORT Message {
   friend class Looper;
   friend class Window;
   friend class Messenger;
-  friend class MessageFlattener;
+  friend class details::MessageFlattener;
   friend struct details::PlatformEventMark;
   friend struct remote::details::RemoteSourceMark;
 };

@@ -5,8 +5,8 @@
  */
 #pragma once
 
-// The windows of PrintJob::ConfigPage() and config_job(): each edits a copy
-// of the job's settings and reports them once, when it closes.
+// The windows of print::PrintJob::config_page() and config_job(): each edits a
+// copy of the job's settings and reports them once, when it closes.
 
 #include <libngui/print/print_job.hpp>
 #include <libngui/window.hpp>

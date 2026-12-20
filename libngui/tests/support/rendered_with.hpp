@@ -35,13 +35,15 @@ struct Rgba {
   bool operator==(const Rgba& other) const = default;
 };
 
+// GoogleTest finds the printer by this name
+// NOLINTNEXTLINE(readability-identifier-naming)
 inline void PrintTo(const Rgba& c, std::ostream* out) {
   *out << "(" << c.r << " " << c.g << " " << c.b << " " << c.a << ")";
 }
 
-inline constexpr Rgba opaque_white = {255, 255, 255, 255};
-inline constexpr Rgba opaque_red = {255, 0, 0, 255};
-inline constexpr Rgba opaque_blue = {0, 0, 255, 255};
+inline constexpr Rgba opaque_white = {.r = 255, .g = 255, .b = 255, .a = 255};
+inline constexpr Rgba opaque_red = {.r = 255, .g = 0, .b = 0, .a = 255};
+inline constexpr Rgba opaque_blue = {.r = 0, .g = 0, .b = 255, .a = 255};
 
 // Renders a list with a fresh \a BackendT into a new offscreen surface on
 // white and keeps it for reading pixels; \a fonts are added to the backend
@@ -53,7 +55,7 @@ class RenderedWith {
                Point offset = {0, 0},
                std::span<const text::FontFile> fonts = {});
 
-  Rgba at(int x, int y) const;
+  [[nodiscard]] Rgba at(int x, int y) const;
 
  private:
   BackendT backend_;
@@ -75,11 +77,14 @@ RenderedWith<BackendT>::RenderedWith(const DisplayListRef& list, Size device,
 
 template <typename BackendT>
 Rgba RenderedWith<BackendT>::at(int x, int y) const {
-  const gfx::extension::CpuPixels pixels = *surface_->pixels();
-  const std::byte* p = pixels.bytes.data() +
-                       static_cast<std::size_t>(y) * pixels.stride +
-                       static_cast<std::size_t>(x) * 4;
-  const auto byte = [&](int i) { return static_cast<int>(p[i]); };
+  // an offscreen surface of a CPU backend always has its pixels
+  // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
+  const gfx::extension::CpuPixels pixels = surface_->pixels().value();
+  const std::span<const std::byte> pixel =
+      pixels.bytes.subspan((static_cast<std::size_t>(y) * pixels.stride) +
+                               (static_cast<std::size_t>(x) * 4),
+                           4);
+  const auto byte = [&](std::size_t i) { return static_cast<int>(pixel[i]); };
   return pixels.format == gfx::extension::PixelFormat::bgra8_premul
              ? Rgba{byte(2), byte(1), byte(0), byte(3)}
              : Rgba{byte(0), byte(1), byte(2), byte(3)};

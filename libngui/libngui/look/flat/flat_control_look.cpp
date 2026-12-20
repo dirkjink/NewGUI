@@ -24,7 +24,7 @@
  *      Nahuel Tello, ntello@unarix.com.ar
  */
 
-/*! FlatControlLook flat Haiku */
+// The flat control look of Haiku.
 
 #include <libngui/look/flat/private/flat_control_look.hpp>
 
@@ -49,9 +49,9 @@ namespace ngui::compat {
 // NewGUI: kEdgeBevelLightTint, kEdgeBevelShadowTint (both 1.0) and
 // kHoverTintFactor (0.55) are left out; Haiku defines them but does not use
 // them here.
-const static float default_radius = 3.0F;
+constexpr float default_radius = 3.0F;
 
-static const float button_pop_up_indicator_width = 11;
+constexpr float button_pop_up_indicator_width = 11;
 
 namespace {
 
@@ -187,10 +187,12 @@ void FlatControlLook::draw_menu_bar_background(CompatView* view, Rect& rect,
   float bottom_tint = 1.0F;
 
   RgbColor custom_color = base;
-  const bool is_enabled = flags.has(look::ControlState::disabled);
+  // Haiku names it isEnabled, but it holds the disabled state; the port keeps
+  // the condition as Haiku draws it.
+  const bool is_disabled = flags.has(look::ControlState::disabled);
   const bool is_focused = flags.has(look::ControlState::focused);
 
-  if (is_enabled || is_focused) {
+  if (is_disabled || is_focused) {
     custom_color = tint_color(ui_color(look::ColorRole::window_tab), 1.0F);
     const RgbColor bevel_color1 = tint_color(custom_color, 1.0F);
     const RgbColor bevel_color2 = tint_color(custom_color, 1.0F);
@@ -676,13 +678,13 @@ void FlatControlLook::draw_slider_bar(
 
   if (orientation == layout::Orientation::horizontal) {
     slider_position =
-        floorf(rect.left + 2 + ((rect.width() - 2) * slider_scale));
+        std::floor(rect.left + 2 + ((rect.width() - 2) * slider_scale));
     left_bar_side.right = slider_position - 1;
     right_bar_side.left = slider_position;
   } else {
     // NOTE: position is reverse of coords
-    slider_position =
-        floorf(rect.top + 2 + ((rect.height() - 2) * (1.0F - slider_scale)));
+    slider_position = std::floor(rect.top + 2 +
+                                 ((rect.height() - 2) * (1.0F - slider_scale)));
     left_bar_side.top = slider_position;
     right_bar_side.bottom = slider_position - 1;
   }
@@ -725,13 +727,13 @@ void FlatControlLook::draw_slider_bar(CompatView* view, Rect rect,
   if (orientation == layout::Orientation::horizontal) {
     left_corner.right = left_corner.left + left_corner.height();
     right_corner.left = right_corner.right - right_corner.height();
-    bar_rect.left += ceilf(bar_rect.height() / 2);
-    bar_rect.right -= ceilf(bar_rect.height() / 2);
+    bar_rect.left += std::ceil(bar_rect.height() / 2);
+    bar_rect.right -= std::ceil(bar_rect.height() / 2);
   } else {
     left_corner.bottom = left_corner.top + left_corner.width();
     right_corner.top = right_corner.bottom - right_corner.width();
-    bar_rect.top += ceilf(bar_rect.width() / 2);
-    bar_rect.bottom -= ceilf(bar_rect.width() / 2);
+    bar_rect.top += std::ceil(bar_rect.width() / 2);
+    bar_rect.bottom -= std::ceil(bar_rect.width() / 2);
   }
 
   // fill the background for the corners, exclude the middle bar for now
@@ -768,14 +770,15 @@ void FlatControlLook::draw_slider_bar(CompatView* view, Rect rect,
     frame_light_alpha = 40;
     frame_shadow_alpha = 45;
 
-    fill_color.red = std::uint8_t((static_cast<float>(fill_color.red) * 0.4F) +
+    fill_color.red =
+        static_cast<std::uint8_t>((static_cast<float>(fill_color.red) * 0.4F) +
                                   (static_cast<float>(base.red) * 0.6F));
-    fill_color.green =
-        std::uint8_t((static_cast<float>(fill_color.green) * 0.4F) +
-                     (static_cast<float>(base.green) * 0.6F));
+    fill_color.green = static_cast<std::uint8_t>(
+        (static_cast<float>(fill_color.green) * 0.4F) +
+        (static_cast<float>(base.green) * 0.6F));
     fill_color.blue =
-        std::uint8_t((static_cast<float>(fill_color.blue) * 0.4F) +
-                     (static_cast<float>(base.blue) * 0.6F));
+        static_cast<std::uint8_t>((static_cast<float>(fill_color.blue) * 0.4F) +
+                                  (static_cast<float>(base.blue) * 0.6F));
   } else {
     edge_light_tint = 1.1F;
     edge_shadow_tint = 1.1F;
@@ -934,8 +937,8 @@ void FlatControlLook::draw_slider_thumb(CompatView* view, Rect& rect,
 
   // thumb edge
   if (orientation == layout::Orientation::horizontal) {
-    rect.inset_by(0, floorf(rect.height() / 4));
-    rect.left = floorf((rect.left + rect.right) / 2);
+    rect.inset_by(0, std::floor(rect.height() / 4));
+    rect.left = std::floor((rect.left + rect.right) / 2);
     rect.right = rect.left;
     shadow_color = tint_color(thumb_color, 1.5F);
     view->set_high_color(shadow_color);
@@ -944,8 +947,8 @@ void FlatControlLook::draw_slider_thumb(CompatView* view, Rect& rect,
     view->set_high_color(light_color);
     view->stroke_line(rect.right_top(), rect.right_bottom());
   } else {
-    rect.inset_by(floorf(rect.width() / 4), 0);
-    rect.top = floorf((rect.top + rect.bottom) / 2);
+    rect.inset_by(std::floor(rect.width() / 4), 0);
+    rect.top = std::floor((rect.top + rect.bottom) / 2);
     rect.bottom = rect.top + 1;
     shadow_color = tint_color(thumb_color, 1.5F);
     view->set_high_color(shadow_color);
@@ -968,10 +971,10 @@ void FlatControlLook::draw_active_tab(
   }
 
   // Snap the rectangle to pixels to avoid rounding errors.
-  rect.left = floorf(rect.left);
-  rect.right = floorf(rect.right);
-  rect.top = floorf(rect.top);
-  rect.bottom = floorf(rect.bottom);
+  rect.left = std::floor(rect.left);
+  rect.right = std::floor(rect.right);
+  rect.top = std::floor(rect.top);
+  rect.bottom = std::floor(rect.bottom);
 
   // save the clipping constraints of the view
   view->push_state();
@@ -1010,29 +1013,31 @@ void FlatControlLook::draw_active_tab(
     fill_gradient.add_color(tint_color(base, 1.0F), 155);
   }
 
-  static const float round_corner_radius = default_radius;
+  constexpr float round_corner_radius = default_radius;
 
   // left top corner dimensions
   Rect left_top_corner(rect);
-  left_top_corner.right = floorf(left_top_corner.left + round_corner_radius);
-  left_top_corner.bottom = floorf(rect.top + round_corner_radius);
+  left_top_corner.right =
+      std::floor(left_top_corner.left + round_corner_radius);
+  left_top_corner.bottom = std::floor(rect.top + round_corner_radius);
 
   // right top corner dimensions
   Rect right_top_corner(rect);
-  right_top_corner.left = floorf(right_top_corner.right - round_corner_radius);
-  right_top_corner.bottom = floorf(rect.top + round_corner_radius);
+  right_top_corner.left =
+      std::floor(right_top_corner.right - round_corner_radius);
+  right_top_corner.bottom = std::floor(rect.top + round_corner_radius);
 
   // left bottom corner dimensions
   Rect left_bottom_corner(rect);
   left_bottom_corner.right =
-      floorf(left_bottom_corner.left + round_corner_radius);
-  left_bottom_corner.top = floorf(rect.bottom - round_corner_radius);
+      std::floor(left_bottom_corner.left + round_corner_radius);
+  left_bottom_corner.top = std::floor(rect.bottom - round_corner_radius);
 
   // right bottom corner dimensions
   Rect right_bottom_corner(rect);
   right_bottom_corner.left =
-      floorf(right_bottom_corner.right - round_corner_radius);
-  right_bottom_corner.top = floorf(rect.bottom - round_corner_radius);
+      std::floor(right_bottom_corner.right - round_corner_radius);
+  right_bottom_corner.top = std::floor(rect.bottom - round_corner_radius);
 
   std::array<Rect, 2> round_corner;
 
@@ -1193,7 +1198,7 @@ void FlatControlLook::draw_splitter(CompatView* view, Rect& rect,
     if (rect.width() > 2) {
       // background on left/right
       Region region(rect);
-      rect.left = floorf(((rect.left + rect.right) / 2.0F) - 0.5F);
+      rect.left = std::floor(((rect.left + rect.right) / 2.0F) - 0.5F);
       rect.right = rect.left + 1;
       region.exclude(rect);
       view->set_high_color(background);
@@ -1240,7 +1245,7 @@ void FlatControlLook::draw_splitter(CompatView* view, Rect& rect,
     if (rect.height() > 2) {
       // background on left/right
       Region region(rect);
-      rect.top = floorf(((rect.top + rect.bottom) / 2.0F) - 0.5F);
+      rect.top = std::floor(((rect.top + rect.bottom) / 2.0F) - 0.5F);
       rect.bottom = rect.top + 1;
       region.exclude(rect);
       view->set_high_color(background);
@@ -1529,9 +1534,9 @@ void FlatControlLook::draw_button_frame_corners(
   if (borders.has(look::Border::left) && borders.has(look::Border::top) &&
       left_top_radius > 0) {
     // draw left top rounded corner
-    Rect left_top_corner(floorf(rect.left), floorf(rect.top),
-                         floorf(rect.left + left_top_radius),
-                         floorf(rect.top + left_top_radius));
+    Rect left_top_corner(std::floor(rect.left), std::floor(rect.top),
+                         std::floor(rect.left + left_top_radius),
+                         std::floor(rect.top + left_top_radius));
     const Rect corner_rect(left_top_corner);
     draw_round_corner_frame_left_top(
         view, left_top_corner, update_rect, colors.corner_bg_color,
@@ -1542,9 +1547,9 @@ void FlatControlLook::draw_button_frame_corners(
   if (borders.has(look::Border::top) && borders.has(look::Border::right) &&
       right_top_radius > 0) {
     // draw right top rounded corner
-    Rect right_top_corner(floorf(rect.right - right_top_radius),
-                          floorf(rect.top), floorf(rect.right),
-                          floorf(rect.top + right_top_radius));
+    Rect right_top_corner(std::floor(rect.right - right_top_radius),
+                          std::floor(rect.top), std::floor(rect.right),
+                          std::floor(rect.top + right_top_radius));
     const Rect corner_rect(right_top_corner);
     // Light top and left, shadow right and bottom, as in Haiku.
     // NOLINTNEXTLINE(readability-suspicious-call-argument)
@@ -1559,8 +1564,8 @@ void FlatControlLook::draw_button_frame_corners(
       left_bottom_radius > 0) {
     // draw left bottom rounded corner
     Rect left_bottom_corner(
-        floorf(rect.left), floorf(rect.bottom - left_bottom_radius),
-        floorf(rect.left + left_bottom_radius), floorf(rect.bottom));
+        std::floor(rect.left), std::floor(rect.bottom - left_bottom_radius),
+        std::floor(rect.left + left_bottom_radius), std::floor(rect.bottom));
     const Rect corner_rect(left_bottom_corner);
     // Light top and left, shadow right and bottom, as in Haiku.
     // NOLINTNEXTLINE(readability-suspicious-call-argument)
@@ -1574,9 +1579,9 @@ void FlatControlLook::draw_button_frame_corners(
   if (borders.has(look::Border::right) && borders.has(look::Border::bottom) &&
       right_bottom_radius > 0) {
     // draw right bottom rounded corner
-    Rect right_bottom_corner(floorf(rect.right - right_bottom_radius),
-                             floorf(rect.bottom - right_bottom_radius),
-                             floorf(rect.right), floorf(rect.bottom));
+    Rect right_bottom_corner(std::floor(rect.right - right_bottom_radius),
+                             std::floor(rect.bottom - right_bottom_radius),
+                             std::floor(rect.right), std::floor(rect.bottom));
     const Rect corner_rect(right_bottom_corner);
     draw_round_corner_frame_right_bottom(
         view, right_bottom_corner, update_rect, colors.corner_bg_color,
@@ -1622,7 +1627,7 @@ void FlatControlLook::draw_button_background_with_radii(
   // save the clipping constraints of the view
   view->push_state();
 
-  // set clipping constraints to updateRect
+  // set clipping constraints to rect (Haiku's comment: updateRect)
   view->clip_to_rect(rect);
 
   // If the button is flat and neither activated nor otherwise highlighted
@@ -1672,9 +1677,9 @@ void FlatControlLook::draw_non_flat_button_background(
   if (borders.has(look::Border::left) && borders.has(look::Border::top) &&
       left_top_radius > 0) {
     // draw left top rounded corner
-    Rect left_top_corner(floorf(rect.left), floorf(rect.top),
-                         floorf(rect.left + left_top_radius - 2.0F),
-                         floorf(rect.top + left_top_radius - 2.0F));
+    Rect left_top_corner(std::floor(rect.left), std::floor(rect.top),
+                         std::floor(rect.left + left_top_radius - 2.0F),
+                         std::floor(rect.top + left_top_radius - 2.0F));
     clipping.exclude(left_top_corner);
     const Rect corner_rect(left_top_corner);
     draw_round_corner_background_left_top(view, left_top_corner, update_rect,
@@ -1685,9 +1690,9 @@ void FlatControlLook::draw_non_flat_button_background(
   if (borders.has(look::Border::top) && borders.has(look::Border::right) &&
       right_top_radius > 0) {
     // draw right top rounded corner
-    Rect right_top_corner(floorf(rect.right - right_top_radius + 2.0F),
-                          floorf(rect.top), floorf(rect.right),
-                          floorf(rect.top + right_top_radius - 2.0F));
+    Rect right_top_corner(std::floor(rect.right - right_top_radius + 2.0F),
+                          std::floor(rect.top), std::floor(rect.right),
+                          std::floor(rect.top + right_top_radius - 2.0F));
     clipping.exclude(right_top_corner);
     const Rect corner_rect(right_top_corner);
     draw_round_corner_background_right_top(view, right_top_corner, update_rect,
@@ -1699,9 +1704,10 @@ void FlatControlLook::draw_non_flat_button_background(
   if (borders.has(look::Border::left) && borders.has(look::Border::bottom) &&
       left_bottom_radius > 0) {
     // draw left bottom rounded corner
-    Rect left_bottom_corner(
-        floorf(rect.left), floorf(rect.bottom - left_bottom_radius + 2.0F),
-        floorf(rect.left + left_bottom_radius - 2.0F), floorf(rect.bottom));
+    Rect left_bottom_corner(std::floor(rect.left),
+                            std::floor(rect.bottom - left_bottom_radius + 2.0F),
+                            std::floor(rect.left + left_bottom_radius - 2.0F),
+                            std::floor(rect.bottom));
     clipping.exclude(left_bottom_corner);
     const Rect corner_rect(left_bottom_corner);
     draw_round_corner_background_left_bottom(view, left_bottom_corner,
@@ -1713,9 +1719,10 @@ void FlatControlLook::draw_non_flat_button_background(
   if (borders.has(look::Border::right) && borders.has(look::Border::bottom) &&
       right_bottom_radius > 0) {
     // draw right bottom rounded corner
-    Rect right_bottom_corner(floorf(rect.right - right_bottom_radius + 2.0F),
-                             floorf(rect.bottom - right_bottom_radius + 2.0F),
-                             floorf(rect.right), floorf(rect.bottom));
+    Rect right_bottom_corner(
+        std::floor(rect.right - right_bottom_radius + 2.0F),
+        std::floor(rect.bottom - right_bottom_radius + 2.0F),
+        std::floor(rect.right), std::floor(rect.bottom));
     clipping.exclude(right_bottom_corner);
     const Rect corner_rect(right_bottom_corner);
     draw_round_corner_background_right_bottom(
@@ -1810,8 +1817,8 @@ void FlatControlLook::draw_non_flat_button_background(
 void FlatControlLook::draw_pop_up_marker(CompatView* view, const Rect& rect,
                                          const RgbColor& base,
                                          look::ControlStateFlags flags) {
-  const Point center(roundf((rect.left + rect.right) / 2.0F),
-                     roundf((rect.top + rect.bottom) / 2.0F));
+  const Point center(std::round((rect.left + rect.right) / 2.0F),
+                     std::round((rect.top + rect.bottom) / 2.0F));
   std::array<Point, 3> triangle;
   triangle[0] = center + Point(-2.5F, -0.5F);
   triangle[1] = center + Point(2.5F, -0.5F);
@@ -1854,7 +1861,7 @@ void FlatControlLook::draw_menu_field_background_outside(
     const float indicator_width =
         compose_spacing(button_pop_up_indicator_width);
     const float spacing =
-        (indicator_width <= 11.0F) ? 1.0F : roundf(indicator_width / 11.0F);
+        (indicator_width <= 11.0F) ? 1.0F : std::round(indicator_width / 11.0F);
 
     Rect left_rect(rect);
     left_rect.right -= indicator_width - spacing;
@@ -1882,10 +1889,10 @@ void FlatControlLook::draw_menu_field_background_outside(
     }
     view->set_high_color(bevel_shadow_color);
 
-    const Point left_top_corner(floorf(right_rect.left - spacing),
-                                floorf(right_rect.top - spacing));
-    const Point left_bottom_corner(floorf(right_rect.left - spacing),
-                                   floorf(right_rect.bottom + spacing));
+    const Point left_top_corner(std::floor(right_rect.left - spacing),
+                                std::floor(right_rect.top - spacing));
+    const Point left_bottom_corner(std::floor(right_rect.left - spacing),
+                                   std::floor(right_rect.bottom + spacing));
 
     for (int i = 0; static_cast<float>(i) < spacing; i++) {
       const Point offset(static_cast<float>(i), 0);
@@ -1959,9 +1966,9 @@ void FlatControlLook::draw_menu_field_background_inside(
   if (borders.has(look::Border::left) && borders.has(look::Border::top) &&
       left_top_radius > 0) {
     // draw left top rounded corner
-    Rect left_top_corner(floorf(rect.left), floorf(rect.top),
-                         floorf(rect.left + left_top_radius - 2.0F),
-                         floorf(rect.top + left_top_radius - 2.0F));
+    Rect left_top_corner(std::floor(rect.left), std::floor(rect.top),
+                         std::floor(rect.left + left_top_radius - 2.0F),
+                         std::floor(rect.top + left_top_radius - 2.0F));
     const Rect corner_rect(left_top_corner);
 
     view->push_state();
@@ -1987,9 +1994,9 @@ void FlatControlLook::draw_menu_field_background_inside(
   if (borders.has(look::Border::top) && borders.has(look::Border::right) &&
       right_top_radius > 0) {
     // draw right top rounded corner
-    Rect right_top_corner(floorf(rect.right - right_top_radius + 2.0F),
-                          floorf(rect.top), floorf(rect.right),
-                          floorf(rect.top + right_top_radius - 2.0F));
+    Rect right_top_corner(std::floor(rect.right - right_top_radius + 2.0F),
+                          std::floor(rect.top), std::floor(rect.right),
+                          std::floor(rect.top + right_top_radius - 2.0F));
     const Rect corner_rect(right_top_corner);
 
     view->push_state();
@@ -2016,9 +2023,10 @@ void FlatControlLook::draw_menu_field_background_inside(
   if (borders.has(look::Border::left) && borders.has(look::Border::bottom) &&
       left_bottom_radius > 0) {
     // draw left bottom rounded corner
-    Rect left_bottom_corner(
-        floorf(rect.left), floorf(rect.bottom - left_bottom_radius + 2.0F),
-        floorf(rect.left + left_bottom_radius - 2.0F), floorf(rect.bottom));
+    Rect left_bottom_corner(std::floor(rect.left),
+                            std::floor(rect.bottom - left_bottom_radius + 2.0F),
+                            std::floor(rect.left + left_bottom_radius - 2.0F),
+                            std::floor(rect.bottom));
     const Rect corner_rect(left_bottom_corner);
 
     view->push_state();
@@ -2045,9 +2053,10 @@ void FlatControlLook::draw_menu_field_background_inside(
   if (borders.has(look::Border::right) && borders.has(look::Border::bottom) &&
       right_bottom_radius > 0) {
     // draw right bottom rounded corner
-    Rect right_bottom_corner(floorf(rect.right - right_bottom_radius + 2.0F),
-                             floorf(rect.bottom - right_bottom_radius + 2.0F),
-                             floorf(rect.right), floorf(rect.bottom));
+    Rect right_bottom_corner(
+        std::floor(rect.right - right_bottom_radius + 2.0F),
+        std::floor(rect.bottom - right_bottom_radius + 2.0F),
+        std::floor(rect.right), std::floor(rect.bottom));
     const Rect corner_rect(right_bottom_corner);
 
     view->push_state();

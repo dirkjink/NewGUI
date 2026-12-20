@@ -44,12 +44,12 @@ enum class SpinnerButtonStyle : std::uint8_t {
 ///
 /// Differences to Haiku: the text view, the buttons and the layout items are
 /// owned (create_label_layout_item() and create_text_view_layout_item() hand
-/// them over once, as TextField's); Navigable given to the constructor goes to
-/// the text field (View::set_flags() is no hook: Haiku moved it there in
-/// set_flags() as well); sizes are pixel counts, one more than Haiku's. The
-/// scripting properties are implemented: Haiku lists "Align", "button_style"
-/// and "Divider" but answers only Control's; the "Message" property is left out
-/// (a message is no scripting value here). No archiving.
+/// them out once while they live, as TextField's); Navigable given to the
+/// constructor goes to the text field (View::set_flags() is no hook: Haiku
+/// moved it there in set_flags() as well); sizes are pixel counts, one more
+/// than Haiku's. The scripting properties are implemented: Haiku lists "Align",
+/// "ButtonStyle" and "Divider" but answers only Control's; the "Message"
+/// property is left out (a message is no scripting value here). No archiving.
 class LIBNGUI_EXPORT AbstractSpinner : public Control {
  public:
   /// A spinner at \a frame that sends \a message.
@@ -87,7 +87,7 @@ class LIBNGUI_EXPORT AbstractSpinner : public Control {
   /// nullptr, or the error of adding a field.
   [[nodiscard]] std::expected<void, Error> get_supported_suites(
       Message* message) override;
-  /// Itself for "Align", "button_style" and "Divider".
+  /// Itself for "Align", "ButtonStyle" and "Divider".
   /// \param message The scripting message being resolved.
   /// \param index The index of the current specifier in \a message.
   /// \param specifier The current specifier itself.
@@ -99,7 +99,9 @@ class LIBNGUI_EXPORT AbstractSpinner : public Control {
                              const Message& specifier, std::uint32_t form,
                              std::string_view property) override;
 
-  /// Sets the text and the buttons from the value.
+  /// Takes the parent's colors, makes the text field editable as the
+  /// spinner is enabled, and lays out the text field again (the window's look
+  /// may draw another stepper).
   void attached_to_window() override;
   /// The label and the frame of the text field.
   /// \param context The canvas, look and environment to draw with, valid for
@@ -112,7 +114,7 @@ class LIBNGUI_EXPORT AbstractSpinner : public Control {
   /// from its parent and destroy it; the spinner and its parts do not touch
   /// themselves after it.
   virtual void value_changed();
-  /// Scripting ("Align", "button_style", "Divider"); otherwise as Control's.
+  /// Scripting ("Align", "ButtonStyle", "Divider"); otherwise as Control's.
   /// \param message The message to handle; owned by the looper, not nullptr.
   void message_received(Message* message) override;
 
@@ -187,13 +189,14 @@ class LIBNGUI_EXPORT AbstractSpinner : public Control {
   /// \return The alignment in a larger layout cell.
   layout::Alignment layout_alignment() override;
 
-  /// The label's part, for a grid; nullptr after the first call.
-  /// \return The layout item, owned by the caller; nullptr after the first
-  /// call.
+  /// The label's part, for a grid; nullptr while an earlier one still exists.
+  /// \return The layout item, owned by the caller; nullptr while the item of
+  /// an earlier call exists (destroying it allows a new one).
   [[nodiscard]] std::unique_ptr<layout::LayoutItem> create_label_layout_item();
-  /// The field's part, with the buttons; nullptr after the first call.
-  /// \return The layout item, owned by the caller; nullptr after the first
-  /// call.
+  /// The field's part, with the buttons; nullptr while an earlier one still
+  /// exists.
+  /// \return The layout item, owned by the caller; nullptr while the item of
+  /// an earlier call exists (destroying it allows a new one).
   [[nodiscard]] std::unique_ptr<layout::LayoutItem>
   create_text_view_layout_item();
 

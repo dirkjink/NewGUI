@@ -48,7 +48,7 @@ struct PopUpOptions {
 /// stays in this menu and its submenus, and the supermenu (the field's bar) is
 /// left as it was, with nothing selected.
 ///
-/// Differences to Haiku: Go() is asynchronous only (Haiku waits for the choice
+/// Differences to Haiku: go() is asynchronous only (Haiku waits for the choice
 /// and returns the item, unless asked to be asynchronous): the choice arrives
 /// through the \a done callback and, with \a auto_invoke, through the item's
 /// message. Haiku's SetAsyncAutoDestruct() is the overload that takes

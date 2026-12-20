@@ -32,7 +32,7 @@ namespace ngui::gfx {
 
 /// Records the drawing of one View into a DisplayList (specification 6). The
 /// Canvas replaces the drawing calls of Haiku's BView: it has no drawing state
-/// besides translation and clip, every operation gets its Paint.
+/// besides translation, clip and text turn, every operation gets its Paint.
 ///
 /// - **State:** save() and restore() keep translation, clip and text turn
 ///   on a stack; translate() moves all following coordinates (no scaling or
@@ -72,10 +72,10 @@ class LIBNGUI_EXPORT Canvas {
   Canvas(Canvas&&) = delete;
   Canvas& operator=(Canvas&&) = delete;
 
-  /// Pushes translation and clip.
+  /// Pushes translation, clip and text turn.
   void save();
-  /// Pops translation and clip; without a matching save() a programming error
-  /// (an assertion in debug builds, ignored otherwise).
+  /// Pops translation, clip and text turn; without a matching save() a
+  /// programming error (an assertion in debug builds, ignored otherwise).
   void restore();
   /// Moves all following coordinates by `(dx, dy)`.
   /// \param dx Horizontal offset, in logical pixels; adds to earlier

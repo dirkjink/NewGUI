@@ -33,6 +33,7 @@
 #include <cstdint>
 #include <memory>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 
 namespace ngui::layout::details {
@@ -77,7 +78,7 @@ class MenuItem;
 /// destroyed is undefined. The item builder that Menu::add_item() returns has
 /// the parent of its menu's builder, not that builder. A builder made from a
 /// window, a view, a layout or a menu did not come from another one: it has no
-/// parent, and end() on it is undefined. The builders own nothing: what they
+/// parent and no end(). The builders own nothing: what they
 /// add belongs to the layouts and views it is added to.
 ///
 /// NewGUI: an add can fail; a grid refuses cells that are taken or out of
@@ -106,9 +107,13 @@ class Base {
   void set_parent(ParentBuilder* parent) { parent_ = parent; }
   /// The builder this one came from.
   /// \return The parent builder, which has to be alive still. Only for a
-  /// builder that has one: on a builder that did not come from another one the
-  /// call is undefined (see the class description).
-  ParentBuilder& end() { return *parent_; }
+  /// builder that has one: a builder that did not come from another one has no
+  /// end(), the call does not compile (see the class description).
+  ParentBuilder& end()
+    requires(!std::is_same_v<ParentBuilder, void*>)
+  {
+    return *parent_;
+  }
 
  protected:
   /// The builder this one came from.
@@ -524,6 +529,8 @@ class Group : public Base<ParentBuilder> {
   /// The layout built.
   /// \return The layout, as layout(); nullptr for a builder without layout,
   /// as after a failed add.
+  // Haiku's builders convert to what they built, `GroupLayout* x =
+  // builder::...;` NOLINTNEXTLINE(google-explicit-constructor)
   operator GroupLayout*() { return layout_; }
 
  private:
@@ -1115,6 +1122,8 @@ class Grid : public Base<ParentBuilder> {
   /// The layout built.
   /// \return The layout, as layout(); nullptr for a builder without layout,
   /// as after a failed add.
+  // Haiku's builders convert to what they built, `GridLayout* x =
+  // builder::...;` NOLINTNEXTLINE(google-explicit-constructor)
   operator GridLayout*() { return layout_; }
 
  private:
@@ -1445,6 +1454,8 @@ class Split : public Base<ParentBuilder> {
   /// The split view built.
   /// \return The split view, as view(); nullptr for a builder without split
   /// view, as after a failed add.
+  // Haiku's builders convert to what they built, `SplitView* x = builder::...;`
+  // NOLINTNEXTLINE(google-explicit-constructor)
   operator SplitView*() { return view_; }
 
  private:
@@ -1731,6 +1742,8 @@ class Cards : public Base<ParentBuilder> {
   /// The layout built.
   /// \return The layout, as layout(); nullptr for a builder without layout,
   /// as after a failed add.
+  // Haiku's builders convert to what they built, `CardLayout* x =
+  // builder::...;` NOLINTNEXTLINE(google-explicit-constructor)
   operator CardLayout*() { return layout_; }
 
  private:

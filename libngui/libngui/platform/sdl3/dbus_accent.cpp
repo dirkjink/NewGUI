@@ -100,7 +100,7 @@ class DbusAccent final : public SystemAccent {
   DbusAccent(DbusAccent&&) = delete;
   DbusAccent& operator=(DbusAccent&&) = delete;
 
-  std::optional<gfx::Color> color() const override {
+  [[nodiscard]] std::optional<gfx::Color> color() const override {
     const std::scoped_lock lock(lock_);
     return color_;
   }

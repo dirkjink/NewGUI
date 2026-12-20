@@ -21,7 +21,7 @@
 namespace ngui::gfx {
 
 /// How an export backend writes a DisplayList (specification 19.2).
-struct LIBNGUI_EXPORT ExportOptions {
+struct ExportOptions {
   /// How glyph runs are written.
   enum class TextMode : std::uint8_t {
     paths,  ///< The outlines of the glyphs: looks the same everywhere.

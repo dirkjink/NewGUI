@@ -153,7 +153,7 @@ std::expected<std::unique_ptr<CocoaNotifications>, Error> CocoaNotifications::cr
 }
 
 CocoaNotifications::~CocoaNotifications() {
-  std::scoped_lock guard(clicks_lock);
+  const std::scoped_lock guard(clicks_lock);
   clicks.clear();
 }
 
@@ -207,7 +207,7 @@ void CocoaNotifications::clicked(const std::string& identifier) {
   Messenger target;
   Message message;
   {
-    std::scoped_lock guard(clicks_lock);
+    const std::scoped_lock guard(clicks_lock);
     const auto found = clicks.find(identifier);
     if (found == clicks.end()) {
       return;
@@ -221,7 +221,7 @@ void CocoaNotifications::clicked(const std::string& identifier) {
 }
 
 void CocoaNotifications::remember(const std::string& identifier, const NotificationSpec& spec) {
-  std::scoped_lock guard(clicks_lock);
+  const std::scoped_lock guard(clicks_lock);
   if (!spec.on_click.has_value()) {
     clicks.erase(identifier);
     return;

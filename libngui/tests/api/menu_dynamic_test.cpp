@@ -74,7 +74,7 @@ class DynamicMenu : public widgets::Menu {
 // A menu bar that adds a menu "Help" when it is attached.
 class DynamicBar : public widgets::MenuBar {
  public:
-  DynamicBar(std::vector<std::string>& log)
+  explicit DynamicBar(std::vector<std::string>& log)
       : widgets::MenuBar(gfx::Rect{0, 0, 300, 20}, "bar"), log_(log) {}
 
   bool add_dynamic_item(AddState state) override {

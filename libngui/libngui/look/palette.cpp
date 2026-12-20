@@ -8,6 +8,7 @@
 
 #include <libngui/app_defs.hpp>
 #include <libngui/gfx/color.hpp>
+#include <libngui/look/private/brightness.hpp>
 #include <libngui/look/private/hsl.hpp>
 #include <libngui/private/window_list.hpp>
 
@@ -124,13 +125,7 @@ std::optional<Palette>& current_palette() {
   return value;
 }
 
-// A float component as Haiku's 8-bit value. One that is not a number counts
-// as 0: std::clamp() passes NaN on, and its conversion to an integer is
-// undefined.
-std::uint8_t to_byte(float value) {
-  const float clamped = value > 0.0F ? std::min(value, 1.0F) : 0.0F;
-  return static_cast<std::uint8_t>(std::lround(clamped * 255.0F));
-}
+using details::to_byte;
 
 }  // namespace
 
@@ -176,20 +171,8 @@ void Palette::set_current(const Palette& palette) {
 }
 
 bool Palette::is_dark() const {
-  // Haiku's rgb_color::IsDark() of the panel background: the perceived
-  // brightness (Brightness(), http://alienryderflex.com/hsp.html) at most
-  // 127
-  const gfx::Color panel = get(ColorRole::panel_background);
-  const auto component = [](float value) {
-    return static_cast<float>(to_byte(value));
-  };
-  const float red = component(panel.r);
-  const float green = component(panel.g);
-  const float blue = component(panel.b);
-  const auto brightness = static_cast<std::uint8_t>(
-      std::round(std::sqrt((0.299F * red * red) + (0.587F * green * green) +
-                           (0.114F * blue * blue))));
-  return brightness <= 127;
+  // Haiku's rgb_color::IsDark() of the panel background
+  return details::perceived_brightness(get(ColorRole::panel_background)) <= 127;
 }
 
 Palette Palette::with_accent(const gfx::Color& accent) const {

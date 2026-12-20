@@ -46,8 +46,8 @@ namespace ngui::layout {
 
 // add_sizes_int32
 std::int32_t LayoutUtils::add_sizes_int32(std::int32_t a, std::int32_t b) {
-  if (a >= (std::int32_t)size_unlimited - b) {
-    return (std::int32_t)size_unlimited;
+  if (a >= static_cast<std::int32_t>(size_unlimited) - b) {
+    return static_cast<std::int32_t>(size_unlimited);
   }
   return a + b;
 }
@@ -272,22 +272,22 @@ float LayoutUtils::compose_spacing(float spacing, const look::ControlLook& look,
     return spacing;
   }
 
-  switch ((int)spacing) {
-    case (int)use_default_spacing:
-    case (int)use_item_spacing:
+  switch (static_cast<int>(spacing)) {
+    case static_cast<int>(use_default_spacing):
+    case static_cast<int>(use_item_spacing):
       return look.default_item_spacing(text);
-    case (int)use_half_item_spacing:
+    case static_cast<int>(use_half_item_spacing):
       return std::ceil(look.default_item_spacing(text) * 0.5F);
-    case (int)use_window_spacing:
+    case static_cast<int>(use_window_spacing):
       return look.default_item_spacing(text);
-    case (int)use_small_spacing:
+    case static_cast<int>(use_small_spacing):
       return std::ceil(look.default_item_spacing(text) * 0.7F);
-    case (int)use_corner_spacing:
+    case static_cast<int>(use_corner_spacing):
       return std::ceil(look.default_item_spacing(text) * 1.272F);
-    case (int)use_big_spacing:
+    case static_cast<int>(use_big_spacing):
       return std::ceil(look.default_item_spacing(text) * 1.8F);
 
-    case (int)use_border_spacing:
+    case static_cast<int>(use_border_spacing):
       return std::max(1.0F,
                       std::floor(look.default_item_spacing(text) / 11.0F));
 

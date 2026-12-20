@@ -55,10 +55,12 @@
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
+#include <libngui/look/private/brightness.hpp>
 #include <libngui/message.hpp>
 #include <libngui/message_runner.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/private/byte_view.hpp>
+#include <libngui/private/utf8_text.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_layout.hpp>
 #include <libngui/text/text_system.hpp>
@@ -80,6 +82,7 @@
 #include <expected>
 #include <functional>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <span>
 #include <string_view>
@@ -206,10 +209,8 @@ constexpr std::string_view text_run_array_type =
 // be filled or the commit failed (the window system refused it).
 bool put_on_clipboard(Clipboard* clipboard, std::string_view text,
                       const TextRunArray* runs) {
-  if (!clipboard->lock()) {
-    return false;
-  }
-
+  // Clipboard::lock() always succeeds
+  const std::scoped_lock guard(*clipboard);
   bool taken = false;
   (void)clipboard->clear();
   if (Message* clip = clipboard->data()) {
@@ -221,7 +222,6 @@ bool put_on_clipboard(Clipboard* clipboard, std::string_view text,
     }
     taken = taken && clipboard->commit().has_value();
   }
-  clipboard->unlock();
   return taken;
 }
 
@@ -243,45 +243,12 @@ struct Utf8Sequence {
 // surrogate and a value above U+10FFFF: such a byte equals no character
 // that disallow_char() can name.
 Utf8Sequence decode_utf8(std::string_view text, std::size_t at) {
-  const auto byte = [&text](std::size_t i) {
-    return static_cast<std::uint32_t>(static_cast<unsigned char>(text[i]));
-  };
-  const std::uint32_t first = byte(at);
-  if (first < 0x80) {
-    return {.code_point = first, .length = 1};
-  }
-
-  std::size_t length = 0;
-  std::uint32_t value = 0;
-  std::uint32_t minimum = 0;
-  if ((first & 0xe0) == 0xc0) {
-    length = 2;
-    value = first & 0x1f;
-    minimum = 0x80;
-  } else if ((first & 0xf0) == 0xe0) {
-    length = 3;
-    value = first & 0x0f;
-    minimum = 0x800;
-  } else if ((first & 0xf8) == 0xf0) {
-    length = 4;
-    value = first & 0x07;
-    minimum = 0x10000;
-  } else {
+  const ngui::details::Utf8Character character =
+      ngui::details::utf8_character_at(text, at);
+  if (character.length == 0) {
     return {};
   }
-  if (text.size() - at < length) {
-    return {};
-  }
-  for (std::size_t i = 1; i < length; i++) {
-    if ((byte(at + i) & 0xc0) != 0x80) {
-      return {};
-    }
-    value = (value << 6) | (byte(at + i) & 0x3f);
-  }
-  if (value < minimum || !is_scalar_value(value)) {
-    return {};
-  }
-  return {.code_point = value, .length = length};
+  return {.code_point = character.code_point, .length = character.length};
 }
 
 }  // namespace
@@ -693,11 +660,11 @@ void TextView::draw(look::DrawContext& context) {
       get_text_region(from, to, &region);
       for (std::int32_t i = 0; i < region.count_rects(); i++) {
         const gfx::Rect rect = region.rect_at(i).to_rect();
-        const auto [firstLine, lastLine] = lines_under(rect);
+        const auto [first_line, last_line] = lines_under(rect);
         context.canvas.save();
         context.canvas.clip_rect(rect);
         context.canvas.fill_rect(rect, gfx::Paint{.color = color});
-        layout_.draw(context.canvas, origin, text, firstLine, lastLine);
+        layout_.draw(context.canvas, origin, text, first_line, last_line);
         context.canvas.restore();
       }
     };
@@ -736,16 +703,16 @@ void TextView::draw(look::DrawContext& context) {
     get_text_region(sel_start_, sel_end_, &region);
     for (std::int32_t i = 0; i < region.count_rects(); i++) {
       const gfx::Rect rect = region.rect_at(i).to_rect();
-      const auto [firstLine, lastLine] = lines_under(rect);
+      const auto [first_line, last_line] = lines_under(rect);
       context.canvas.save();
       context.canvas.clip_rect(rect);
       if (fill.has_value()) {
         context.canvas.fill_rect(rect, gfx::Paint{.color = *fill});
-        layout_.draw(context.canvas, origin, text, firstLine, lastLine);
+        layout_.draw(context.canvas, origin, text, first_line, last_line);
       } else {
         context.canvas.fill_rect(rect,
                                  gfx::Paint{.color = inverted(background)});
-        layout_.draw(context.canvas, origin, text, firstLine, lastLine,
+        layout_.draw(context.canvas, origin, text, first_line, last_line,
                      inverted);
       }
       context.canvas.restore();
@@ -1514,10 +1481,10 @@ void TextView::get_drag_parameters(Message* drag,
 
 void TextView::paste(Clipboard* clipboard) {
   assert(clipboard != nullptr && "TextView::paste(nullptr)");
-  if (clipboard == nullptr || !editable_ || !clipboard->lock()) {
+  if (clipboard == nullptr || !editable_) {
     return;
   }
-
+  const std::scoped_lock guard(*clipboard);
   if (Message* clip = clipboard->data()) {
     if (auto data = clip->find_data("text/plain", TypeCode::mime)) {
       paste_text(*clip, std::string_view(
@@ -1525,8 +1492,6 @@ void TextView::paste(Clipboard* clipboard) {
                             data->size()));
     }
   }
-
-  clipboard->unlock();
 }
 
 // paste() of the text \a pasted from \a clip, with the styles there.
@@ -1577,15 +1542,12 @@ void TextView::clear() {
 }
 
 bool TextView::accepts_paste(Clipboard* clipboard) {
-  bool result = false;
-
-  if (editable_ && clipboard != nullptr && clipboard->lock()) {
-    Message* data = clipboard->data();
-    result = data != nullptr && data->has_data("text/plain", TypeCode::mime);
-    clipboard->unlock();
+  if (!editable_ || clipboard == nullptr) {
+    return false;
   }
-
-  return result;
+  const std::scoped_lock guard(*clipboard);
+  const Message* data = clipboard->data();
+  return data != nullptr && data->has_data("text/plain", TypeCode::mime);
 }
 
 void TextView::undo(Clipboard* clipboard) {
@@ -4549,13 +4511,14 @@ float TextView::full_text_height() const {
 }
 
 float TextView::uneditable_tint() {
-  // Haiku's rgb_color::IsLight(): brightness above 127
+  // Haiku's _UneditableTint(): darker on a light document background, else
+  // a little lighter (Haiku's literal 0.853, between no_tint and lighten1)
+  constexpr float lighten_uneditable_tint = 0.853F;
   const gfx::Color background =
       look::Palette::current().get(look::ColorRole::document_background);
-  const float brightness =
-      (background.r * 299 + background.g * 587 + background.b * 114) * 255 /
-      1000;
-  return brightness > 127 ? look::darken1_tint : 0.853F;
+  return look::details::perceived_brightness(background) > 127
+             ? look::darken1_tint
+             : lighten_uneditable_tint;
 }
 
 namespace {

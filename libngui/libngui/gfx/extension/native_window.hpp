@@ -8,7 +8,6 @@
 /// \file
 /// \brief NativeWindow: a window as a backend sees it.
 
-#include <libngui/export.hpp>
 #include <libngui/gfx/size.hpp>
 
 #include <cstdint>
@@ -18,7 +17,7 @@ namespace ngui::gfx::extension {
 /// A window as a backend sees it (specification 12): its size and pixel density
 /// for CPU surfaces, and the native handles a GPU surface would need (phase G).
 /// Filled in by the platform layer.
-struct LIBNGUI_EXPORT NativeWindow {
+struct NativeWindow {
   /// The window system the handles belong to.
   enum class Kind : std::uint8_t {
     none,     ///< No native window (headless, tests).

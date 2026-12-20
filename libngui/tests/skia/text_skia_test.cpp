@@ -2265,7 +2265,7 @@ TEST(TextSkiaTest, AlertMatchesItsSnapshot) {
     constexpr std::uint32_t msg_record = four_char_code("RCRD");
     class RecordingAlert : public widgets::Alert {
      public:
-      RecordingAlert(const text::TextSystem& text_system)
+      explicit RecordingAlert(const text::TextSystem& text_system)
           : widgets::Alert(
                 "Alert",
                 "Save changes to the document \"Untitled\" before closing?",

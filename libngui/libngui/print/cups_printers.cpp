@@ -62,7 +62,7 @@ struct Cups {
                     cups_option_t*) = nullptr;
   int (*start_document)(http_t*, const char*, int, const char*, const char*,
                         int) = nullptr;
-  int (*write_request_data)(http_t*, const char*, size_t) = nullptr;
+  int (*write_request_data)(http_t*, const char*, std::size_t) = nullptr;
   int (*finish_document)(http_t*, const char*) = nullptr;
   int (*cancel_job)(const char*, int) = nullptr;
   const char* (*last_error_string)() = nullptr;
@@ -123,6 +123,33 @@ std::string last_error(const Cups& cups) {
          (message != nullptr ? message : "unknown error");
 }
 
+// The destinations cupsGetDests() lists, freed with cupsFreeDests().
+class Dests {
+ public:
+  explicit Dests(const Cups& cups)
+      : cups_(cups), count_(cups.get_dests(&dests_)) {}
+  ~Dests() {
+    if (dests_ != nullptr) {
+      cups_.free_dests(count_, dests_);
+    }
+  }
+  Dests(const Dests&) = delete;
+  Dests& operator=(const Dests&) = delete;
+  Dests(Dests&&) = delete;
+  Dests& operator=(Dests&&) = delete;
+
+  [[nodiscard]] std::span<const cups_dest_t> list() const {
+    return dests_ != nullptr && count_ > 0
+               ? std::span(dests_, static_cast<std::size_t>(count_))
+               : std::span<const cups_dest_t>();
+  }
+
+ private:
+  const Cups& cups_;
+  cups_dest_t* dests_ = nullptr;
+  int count_;
+};
+
 }  // namespace
 
 std::vector<PrinterInfo> details::cups_printers(const std::string& library) {
@@ -130,14 +157,9 @@ std::vector<PrinterInfo> details::cups_printers(const std::string& library) {
   if (cups == nullptr) {
     return {};
   }
-  cups_dest_t* dests = nullptr;
-  const int count = cups->get_dests(&dests);
+  const Dests dests(*cups);
   std::vector<PrinterInfo> printers;
-  const std::span<const cups_dest_t> list =
-      dests != nullptr && count > 0
-          ? std::span(dests, static_cast<std::size_t>(count))
-          : std::span<const cups_dest_t>();
-  for (const cups_dest_t& dest : list) {
+  for (const cups_dest_t& dest : dests.list()) {
     if (dest.name == nullptr) {
       continue;
     }
@@ -150,9 +172,6 @@ std::vector<PrinterInfo> details::cups_printers(const std::string& library) {
         cups->get_option("printer-info", dest.num_options, dest.options);
     printers.push_back(
         {name, info != nullptr ? info : "", dest.is_default != 0, false});
-  }
-  if (dests != nullptr) {
-    cups->free_dests(count, dests);
   }
   return printers;
 }

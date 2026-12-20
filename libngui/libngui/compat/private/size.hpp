@@ -19,8 +19,6 @@
 
 #include <cstdint>
 
-#include <limits.h>
-
 namespace ngui::compat {
 
 class Size {
@@ -42,7 +40,6 @@ class Size {
   [[nodiscard]] inline bool is_height_set() const;
 
   inline bool operator==(const Size& other) const;
-  inline bool operator!=(const Size& other) const;
 };
 
 inline Size::Size() : width(layout::size_unset), height(layout::size_unset) {}
@@ -59,10 +56,12 @@ inline void Size::set_width(float new_width) { width = new_width; }
 
 inline void Size::set_height(float new_height) { height = new_height; }
 
-inline std::int32_t Size::integer_width() const { return (std::int32_t)width; }
+inline std::int32_t Size::integer_width() const {
+  return static_cast<std::int32_t>(width);
+}
 
 inline std::int32_t Size::integer_height() const {
-  return (std::int32_t)height;
+  return static_cast<std::int32_t>(height);
 }
 
 inline bool Size::is_width_set() const { return width != layout::size_unset; }
@@ -71,10 +70,6 @@ inline bool Size::is_height_set() const { return height != layout::size_unset; }
 
 inline bool Size::operator==(const Size& other) const {
   return (width == other.width && height == other.height);
-}
-
-inline bool Size::operator!=(const Size& other) const {
-  return !(*this == other);
 }
 
 }  // namespace ngui::compat

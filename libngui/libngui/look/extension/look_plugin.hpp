@@ -71,18 +71,21 @@ namespace ngui::look::extension {
 }  // namespace ngui::look::extension
 
 /// Defines the functions a look plugin exports (specification 18.6), with
-/// \a create, a function without arguments that returns a new look
-/// (`ngui::look::ControlLook*`, made with `new`):
+/// \a create, a function without arguments that returns a new look as
+/// `ngui::look::ControlLook*` (the plugin interface is a C one, so the look
+/// crosses it as a raw pointer):
 ///
 /// \code
-/// ngui::look::ControlLook* CreateMyLook() { return new MyLook(); }
-/// LIBNGUI_LOOK_PLUGIN(CreateMyLook)
+/// ngui::look::ControlLook* create_my_look() {
+///   return std::make_unique<MyLook>().release();
+/// }
+/// LIBNGUI_LOOK_PLUGIN(create_my_look)
 /// \endcode
 ///
-/// - `ngui_create_control_look(interfaceVersion)` makes the look, or gives
-///   nullptr if \a interfaceVersion is not ControlLook::interface_version
+/// - `ngui_create_control_look(interface_version)` makes the look, or gives
+///   nullptr if `interface_version` is not ControlLook::interface_version
 ///   (rule L12) or \a create throws.
-/// - `ngui_destroy_control_look(look)` destroys it with `delete`.
+/// - `ngui_destroy_control_look(look)` destroys it.
 /// - `ngui_look_plugin_build_key()` gives look_plugin_build_key() as the
 ///   plugin was built.
 ///
@@ -93,24 +96,25 @@ namespace ngui::look::extension {
 /// images of gfx::Bitmap) are other ones in the plugin.
 // A macro: it defines the plugin's exported C functions in the plugin.
 // NOLINTBEGIN(cppcoreguidelines-macro-usage)
-#define LIBNGUI_LOOK_PLUGIN(create)                                       \
-  LIBNGUI_LOOK_PLUGIN_EXPORT ::ngui::look::ControlLook*                   \
-  ngui_create_control_look(std::uint32_t interfaceVersion) {              \
-    if (interfaceVersion != ::ngui::look::ControlLook::interface_version) \
-      return nullptr;                                                     \
-    try {                                                                 \
-      return (create)();                                                  \
-    } catch (...) {                                                       \
-      return nullptr;                                                     \
-    }                                                                     \
-  }                                                                       \
-  LIBNGUI_LOOK_PLUGIN_EXPORT void ngui_destroy_control_look(              \
-      ::ngui::look::ControlLook* look) {                                  \
-    const std::unique_ptr<::ngui::look::ControlLook> owned(look);         \
-  }                                                                       \
-  LIBNGUI_LOOK_PLUGIN_EXPORT const char* ngui_look_plugin_build_key() {   \
-    static const std::string key =                                        \
-        ::ngui::look::extension::look_plugin_build_key();                 \
-    return key.c_str();                                                   \
+#define LIBNGUI_LOOK_PLUGIN(create)                                          \
+  LIBNGUI_LOOK_PLUGIN_EXPORT ::ngui::look::ControlLook*                      \
+  ngui_create_control_look(std::uint32_t interface_version) {                \
+    if (interface_version != ::ngui::look::ControlLook::interface_version) { \
+      return nullptr;                                                        \
+    }                                                                        \
+    try {                                                                    \
+      return (create)();                                                     \
+    } catch (...) {                                                          \
+      return nullptr;                                                        \
+    }                                                                        \
+  }                                                                          \
+  LIBNGUI_LOOK_PLUGIN_EXPORT void ngui_destroy_control_look(                 \
+      ::ngui::look::ControlLook* look) {                                     \
+    const std::unique_ptr<::ngui::look::ControlLook> owned(look);            \
+  }                                                                          \
+  LIBNGUI_LOOK_PLUGIN_EXPORT const char* ngui_look_plugin_build_key() {      \
+    static const std::string key =                                           \
+        ::ngui::look::extension::look_plugin_build_key();                    \
+    return key.c_str();                                                      \
   }
 // NOLINTEND(cppcoreguidelines-macro-usage)

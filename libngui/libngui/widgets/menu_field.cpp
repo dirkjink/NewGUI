@@ -347,7 +347,7 @@ void MenuField::mouse_down(gfx::Point /* where*/) {
   const gfx::Point origin = convert_to_screen({bounds.x0, bounds.y0});
   gfx::Rect screen = {origin.x, origin.y, origin.x + bounds.width(),
                       origin.y + bounds.height()};
-  menu_bar_->start_menu_bar(-1, false, true, &screen);
+  menu_bar_->start_menu_bar(-1, false, &screen);
 }
 
 void MenuField::key_down(std::string_view bytes) {
@@ -364,7 +364,7 @@ void MenuField::key_down(std::string_view bytes) {
         const gfx::Point origin = convert_to_screen({bounds.x0, bounds.y0});
         gfx::Rect screen = {origin.x, origin.y, origin.x + bounds.width(),
                             origin.y + bounds.height()};
-        menu_bar_->start_menu_bar(0, true, true, &screen);
+        menu_bar_->start_menu_bar(0, true, &screen);
         invalidate();
         break;
       }

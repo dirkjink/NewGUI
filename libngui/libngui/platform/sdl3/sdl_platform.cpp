@@ -365,8 +365,7 @@ bool changes_screens(const SDL_Event& event) {
   }
 }
 
-gfx::extension::PixelFormat format_of(SDL_PixelFormat format, bool& known) {
-  known = true;
+std::optional<gfx::extension::PixelFormat> format_of(SDL_PixelFormat format) {
   switch (format) {
     case SDL_PIXELFORMAT_BGRA32:
     case SDL_PIXELFORMAT_BGRX32:
@@ -375,8 +374,7 @@ gfx::extension::PixelFormat format_of(SDL_PixelFormat format, bool& known) {
     case SDL_PIXELFORMAT_RGBX32:
       return gfx::extension::PixelFormat::rgba8_premul;
     default:
-      known = false;
-      return gfx::extension::PixelFormat::bgra8_premul;
+      return std::nullopt;
   }
 }
 
@@ -556,14 +554,14 @@ void show_frame(WindowState& state) {
                                          .stride = state.stride,
                                          .format = state.format,
                                          .bytes = state.pixels};
-  bool known = false;
-  const gfx::extension::PixelFormat format = format_of(surface->format, known);
-  if (known && SDL_LockSurface(surface)) {
+  const std::optional<gfx::extension::PixelFormat> format =
+      format_of(surface->format);
+  if (format.has_value() && SDL_LockSurface(surface)) {
     const PixelTarget target{
         .width = surface->w,
         .height = surface->h,
         .stride = static_cast<std::size_t>(surface->pitch),
-        .format = format,
+        .format = *format,
         .bytes = std::span(static_cast<std::byte*>(surface->pixels),
                            static_cast<std::size_t>(surface->pitch) *
                                static_cast<std::size_t>(surface->h))};
@@ -1011,12 +1009,19 @@ std::expected<extension::ShownFrame, Error> read_gpu_frame(
       bind_buffer == nullptr || pixel_store == nullptr) {
     return failure(ErrorCode::not_supported, "OpenGL lacks glReadPixels()");
   }
+  // the values of OpenGL's header, which SDL's offscreen builds lack
+  constexpr unsigned gl_framebuffer = 0x8D40;
+  constexpr unsigned gl_pixel_pack_buffer = 0x88EB;
+  constexpr unsigned gl_pack_row_length = 0x0D02;
+  constexpr unsigned gl_pack_alignment = 0x0D05;
+  constexpr unsigned gl_rgba = 0x1908;
+  constexpr unsigned gl_unsigned_byte = 0x1401;
   // the state the backend may have left: the default framebuffer, no
   // pixel buffer, tight rows
-  bind_framebuffer(0x8D40, 0);  // GL_FRAMEBUFFER
-  bind_buffer(0x88EB, 0);       // GL_PIXEL_PACK_BUFFER
-  pixel_store(0x0D02, 0);       // GL_PACK_ROW_LENGTH
-  pixel_store(0x0D05, 4);       // GL_PACK_ALIGNMENT
+  bind_framebuffer(gl_framebuffer, 0);
+  bind_buffer(gl_pixel_pack_buffer, 0);
+  pixel_store(gl_pack_row_length, 0);
+  pixel_store(gl_pack_alignment, 4);
   finish();
 
   const gfx::Size device = state.gpu_surface->device_size();
@@ -1026,8 +1031,8 @@ std::expected<extension::ShownFrame, Error> read_gpu_frame(
   const auto stride = static_cast<std::size_t>(shown.width) * 4;
   std::vector<std::byte> bottom_up(stride *
                                    static_cast<std::size_t>(shown.height));
-  read(0, 0, shown.width, shown.height, 0x1908, 0x1401,
-       bottom_up.data());  // RGBA, bytes
+  read(0, 0, shown.width, shown.height, gl_rgba, gl_unsigned_byte,
+       bottom_up.data());
   shown.rgba.resize(bottom_up.size());
   for (std::int32_t y = 0; y < shown.height; y++) {
     std::copy_n(bottom_up.begin() + static_cast<std::ptrdiff_t>(stride) *
@@ -1154,7 +1159,7 @@ void show_menus_of(details::PlatformState& platform,
   std::vector<extension::SystemMenuItem> menus;
   Messenger target;
   {
-    std::scoped_lock lock(state->lock);
+    const std::scoped_lock lock(state->lock);
     if (state->window == nullptr || !state->cocoa) {
       return;
     }
@@ -1194,6 +1199,8 @@ class SdlWindow final : public extension::PlatformWindow {
 #ifdef _WIN32
       if (state->drop_target != nullptr) {
         details::revoke_drop_target(
+            // the platform layer keeps the HWND as an integer
+            // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
             reinterpret_cast<void*>(state->native.window), state->drop_target);
         state->drop_target = nullptr;
       }
@@ -1204,7 +1211,9 @@ class SdlWindow final : public extension::PlatformWindow {
       }
 #endif
 #ifdef __APPLE__
-      if (state->cocoa) details::forget_cocoa_drops(state->window);
+      if (state->cocoa) {
+        details::forget_cocoa_drops(state->window);
+      }
       // its menus leave the menu bar with it
       if (platform->menu_owner.lock() == state) {
         platform->menu_owner.reset();
@@ -1231,10 +1240,10 @@ class SdlWindow final : public extension::PlatformWindow {
 
   [[nodiscard]] bool can_drag_to_system() const override {
 #ifdef _WIN32
-    std::scoped_lock lock(state_->lock);
+    const std::scoped_lock lock(state_->lock);
     return state_->drop_target != nullptr;
 #elif defined(__APPLE__)
-    std::scoped_lock lock(state_->lock);
+    const std::scoped_lock lock(state_->lock);
     return state_->cocoa;
 #elif defined(LIBNGUI_WITH_X11_DND)
     const std::scoped_lock lock(state_->lock);
@@ -1261,7 +1270,7 @@ class SdlWindow final : public extension::PlatformWindow {
       Message up(msg_mouse_up);
       Messenger target;
       {
-        std::scoped_lock lock(state->lock);
+        const std::scoped_lock lock(state->lock);
         const float scale = state->scale > 0 ? state->scale : 1;
         (void)up.add_point("where", {x / scale - state->frame.x0,
                                      y / scale - state->frame.y0});
@@ -1283,7 +1292,7 @@ class SdlWindow final : public extension::PlatformWindow {
       SDL_Window* window = nullptr;
       Messenger target;
       {
-        std::scoped_lock lock(state->lock);
+        const std::scoped_lock lock(state->lock);
         window = state->window;
         target = state->target;
       }
@@ -1318,7 +1327,7 @@ class SdlWindow final : public extension::PlatformWindow {
 
   [[nodiscard]] bool has_system_menu_bar() const override {
 #ifdef __APPLE__
-    std::scoped_lock lock(state_->lock);
+    const std::scoped_lock lock(state_->lock);
     return state_->cocoa;
 #else
     return false;
@@ -1332,7 +1341,7 @@ class SdlWindow final : public extension::PlatformWindow {
     run_on_main([state = state_, areas] {
       SDL_Window* window = nullptr;
       {
-        std::scoped_lock lock(state->lock);
+        const std::scoped_lock lock(state->lock);
         window = state->window;
       }
       if (window == nullptr) {
@@ -1386,7 +1395,7 @@ class SdlWindow final : public extension::PlatformWindow {
       std::vector<extension::SystemMenuItem> menus) override {
 #ifdef __APPLE__
     {
-      std::scoped_lock lock(state_->lock);
+      const std::scoped_lock lock(state_->lock);
       state_->system_menus = std::move(menus);
     }
     run_on_main([state = state_, platform = platform_] {
@@ -1999,6 +2008,8 @@ std::shared_ptr<WindowState> register_window(
   // drops with all their data, drags out to other programs
   if (!spec.popup && state->native.window != 0) {
     state->drop_target = details::register_drop_target(
+        // the platform layer keeps the HWND as an integer
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
         reinterpret_cast<void*>(state->native.window), spec.target,
         [window] { return SDL_GetWindowPixelDensity(window); });
   }

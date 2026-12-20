@@ -34,19 +34,28 @@
 namespace ngui::layout {
 
 namespace {
-// flags for our state
-const std::uint32_t layout_invalid = 0x80000000UL;        // needs layout
-const std::uint32_t layout_cache_invalid = 0x40000000UL;  // needs recalculation
-const std::uint32_t layout_required = 0x20000000UL;       // needs layout
-const std::uint32_t layout_in_progress = 0x10000000UL;
-const std::uint32_t layout_all_clear = 0UL;
+// The bits of Layout::state_, as Haiku's BLayout.
+// Set by invalidate_layout(): the items changed; read by is_valid().
+constexpr std::uint32_t layout_invalid = 0x80000000UL;
+// Set by invalidate_layout(): the sizes must be computed again; cleared by
+// reset_layout_invalidation().
+constexpr std::uint32_t layout_cache_invalid = 0x40000000UL;
+// Set by require_layout() and relayout(): lay out again, sizes kept.
+constexpr std::uint32_t layout_required = 0x20000000UL;
+// While layout_within_context() runs.
+constexpr std::uint32_t layout_in_progress = 0x10000000UL;
+constexpr std::uint32_t layout_all_clear = 0UL;
 
-// handy masks to check various states
-const std::uint32_t layout_invalidation_illegal =
+// States of the layout it is nested in that end invalidate_layout() there:
+// that layout knows already or is laying out.
+constexpr std::uint32_t layout_invalidation_illegal =
     layout_cache_invalid | layout_in_progress;
-const std::uint32_t layout_necessary =
+// States in which layout_items() has something to do.
+constexpr std::uint32_t layout_necessary =
     layout_invalid | layout_required | layout_cache_invalid;
-const std::uint32_t relayout_not_ok = layout_invalid | layout_in_progress;
+// States in which relayout() leaves the layout to the pending one, unless
+// immediate.
+constexpr std::uint32_t relayout_not_ok = layout_invalid | layout_in_progress;
 }  // namespace
 
 Layout::Layout() : state_(layout_all_clear) {}
@@ -198,7 +207,7 @@ std::unique_ptr<View> Layout::remove_view(View* child) {
   }
 
   // a view can have any number of layout items - we need to remove them all
-  auto remaining = (std::int32_t)child->layout_items_.size();
+  auto remaining = static_cast<std::int32_t>(child->layout_items_.size());
   for (std::int32_t i = count_items() - 1; i >= 0 && remaining > 0; i--) {
     if (item_at(i)->view() != child) {
       continue;
@@ -257,12 +266,14 @@ LayoutItem* Layout::item_at(std::int32_t index) const {
   return items_[static_cast<std::size_t>(index)].get();
 }
 
-std::int32_t Layout::count_items() const { return (std::int32_t)items_.size(); }
+std::int32_t Layout::count_items() const {
+  return static_cast<std::int32_t>(items_.size());
+}
 
 std::int32_t Layout::index_of_item(const LayoutItem* item) const {
   for (std::size_t i = 0; i < items_.size(); i++) {
     if (items_[i].get() == item) {
-      return (std::int32_t)i;
+      return static_cast<std::int32_t>(i);
     }
   }
   return -1;

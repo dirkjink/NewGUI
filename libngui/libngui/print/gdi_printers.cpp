@@ -4,12 +4,22 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/error.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/print/print_job.hpp>
 #include <libngui/print/private/system_printers.hpp>
+#include <libngui/private/wide_text.hpp>
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
 #include <memory>
+#include <span>
 #include <string>
+#include <string_view>
+#include <type_traits>
 #include <vector>
 
 #ifndef NOMINMAX
@@ -25,31 +35,15 @@ namespace ngui::print {
 
 namespace {
 
-std::wstring Wide(std::string_view text) {
-  if (text.empty()) {
-    return {};
-  }
-  const int length = MultiByteToWideChar(
-      CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
-  std::wstring wide(static_cast<std::size_t>(length), L'\0');
-  (void)MultiByteToWideChar(CP_UTF8, 0, text.data(),
-                            static_cast<int>(text.size()), wide.data(), length);
-  return wide;
+using ngui::details::to_utf8;
+using ngui::details::to_wide;
+
+// \a text as a view; empty for nullptr.
+std::wstring_view wide_view(const wchar_t* text) {
+  return text != nullptr ? std::wstring_view(text) : std::wstring_view();
 }
 
-std::string Utf8(const wchar_t* text) {
-  if (text == nullptr || *text == L'\0') {
-    return {};
-  }
-  const int length =
-      WideCharToMultiByte(CP_UTF8, 0, text, -1, nullptr, 0, nullptr, nullptr);
-  std::string utf8(static_cast<std::size_t>(std::max(length - 1, 0)), '\0');
-  (void)WideCharToMultiByte(CP_UTF8, 0, text, -1, utf8.data(), length, nullptr,
-                            nullptr);
-  return utf8;
-}
-
-std::wstring DefaultPrinter() {
+std::wstring default_printer_name() {
   DWORD size = 0;
   (void)GetDefaultPrinterW(nullptr, &size);
   if (size == 0) {
@@ -63,25 +57,41 @@ std::wstring DefaultPrinter() {
   return name;
 }
 
+// Closes a printer that OpenPrinterW() opened.
+struct ClosePrinterHandle {
+  void operator()(HANDLE printer) const { (void)ClosePrinter(printer); }
+};
+using PrinterHandle =
+    std::unique_ptr<std::remove_pointer_t<HANDLE>, ClosePrinterHandle>;
+
+// Deletes an information context that CreateICW() made.
+struct DeleteInformationContext {
+  void operator()(HDC dc) const { (void)DeleteDC(dc); }
+};
+using InformationContext =
+    std::unique_ptr<std::remove_pointer_t<HDC>, DeleteInformationContext>;
+
 // The settings of \a printer (its DEVMODE) with the paper and orientation
 // of a page of \a page points and \a copies copies; empty if the driver
 // gives none.
-std::vector<std::byte> DeviceMode(const std::wstring& printer, gfx::Size page,
-                                  std::int32_t copies) {
-  HANDLE handle = nullptr;
-  if (!OpenPrinterW(const_cast<wchar_t*>(printer.c_str()), &handle, nullptr)) {
+std::vector<std::byte> device_mode(const std::wstring& printer, gfx::Size page,
+                                   std::int32_t copies) {
+  HANDLE opened = nullptr;
+  if (!OpenPrinterW(const_cast<wchar_t*>(printer.c_str()), &opened, nullptr)) {
     return {};
   }
-  const LONG size = DocumentPropertiesW(nullptr, handle,
+  const PrinterHandle handle(opened);
+  const LONG size = DocumentPropertiesW(nullptr, handle.get(),
                                         const_cast<wchar_t*>(printer.c_str()),
                                         nullptr, nullptr, 0);
   std::vector<std::byte> bytes(size > 0 ? static_cast<std::size_t>(size) : 0);
+  // DocumentPropertiesW() fills a DEVMODEW into the byte buffer
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
   auto* mode = reinterpret_cast<DEVMODEW*>(bytes.data());
   if (bytes.empty() ||
-      DocumentPropertiesW(nullptr, handle,
+      DocumentPropertiesW(nullptr, handle.get(),
                           const_cast<wchar_t*>(printer.c_str()), mode, nullptr,
                           DM_OUT_BUFFER) != IDOK) {
-    ClosePrinter(handle);
     return {};
   }
   // the paper upright in tenths of a millimeter, turned for a wide page
@@ -94,11 +104,11 @@ std::vector<std::byte> DeviceMode(const std::wstring& printer, gfx::Size page,
   mode->dmPaperLength = static_cast<short>(std::lround(long_side * 254 / 72));
   mode->dmOrientation =
       static_cast<short>(landscape ? DMORIENT_LANDSCAPE : DMORIENT_PORTRAIT);
-  mode->dmCopies = static_cast<short>(std::clamp(copies, 1, 9999));
-  (void)DocumentPropertiesW(nullptr, handle,
+  mode->dmCopies =
+      static_cast<short>(std::clamp(copies, 1, details::max_copies));
+  (void)DocumentPropertiesW(nullptr, handle.get(),
                             const_cast<wchar_t*>(printer.c_str()), mode, mode,
                             DM_IN_BUFFER | DM_OUT_BUFFER);
-  ClosePrinter(handle);
   return bytes;
 }
 
@@ -140,18 +150,22 @@ std::vector<PrinterInfo> details::gdi_printers() {
     return {};
   }
   std::vector<std::byte> buffer(needed);
+  // EnumPrintersW() fills the byte buffer
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
   if (!EnumPrintersW(flags, nullptr, 4, reinterpret_cast<LPBYTE>(buffer.data()),
                      needed, &needed, &count)) {
     return {};
   }
-  const std::wstring default_printer = DefaultPrinter();
+  const std::wstring default_printer = default_printer_name();
+  // EnumPrintersW() fills PRINTER_INFO_4W into the byte buffer
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
   const auto* infos = reinterpret_cast<const PRINTER_INFO_4W*>(buffer.data());
   std::vector<PrinterInfo> printers;
   for (DWORD i = 0; i < count; i++) {
     if (infos[i].pPrinterName == nullptr) {
       continue;
     }
-    printers.push_back({Utf8(infos[i].pPrinterName),
+    printers.push_back({to_utf8(wide_view(infos[i].pPrinterName)),
                         {},
                         default_printer == infos[i].pPrinterName,
                         false});
@@ -163,20 +177,22 @@ std::expected<void, Error> details::gdi_print(
     std::string_view printer, std::string_view title,
     std::span<const PrintPage> pages, const PrintSettings& settings,
     const details::PageRasterizer& raster) {
-  const std::wstring name = Wide(printer);
+  const std::wstring name = to_wide(printer);
   const std::vector<std::byte> mode =
-      DeviceMode(name, pages.front().size, settings.copies);
+      device_mode(name, pages.front().size, settings.copies);
   DeviceContext context;
   context.dc = CreateDCW(
       nullptr, name.c_str(), nullptr,
+      // the byte buffer holds the DEVMODEW of device_mode()
+      // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
       mode.empty() ? nullptr : reinterpret_cast<const DEVMODEW*>(mode.data()));
   if (context.dc == nullptr) {
     return failure(ErrorCode::not_found,
                    "Windows has no printer " + std::string(printer));
   }
 
-  const std::wstring document = Wide(title);
-  const std::wstring output = Wide(settings.file);
+  const std::wstring document = to_wide(title);
+  const std::wstring output = to_wide(settings.file);
   DOCINFOW info{};
   info.cbSize = sizeof(info);
   info.lpszDocName = document.c_str();
@@ -228,13 +244,13 @@ std::expected<void, Error> details::gdi_print(
 
 std::int32_t details::gdi_resolution(std::string_view printer) {
   const std::wstring name =
-      Wide(printer.empty() ? Utf8(DefaultPrinter().c_str()) : printer);
-  HDC dc = CreateICW(nullptr, name.c_str(), nullptr, nullptr);
+      to_wide(printer.empty() ? to_utf8(default_printer_name()) : printer);
+  const InformationContext dc(
+      CreateICW(nullptr, name.c_str(), nullptr, nullptr));
   if (dc == nullptr) {
     return 300;
   }
-  const int dpi = GetDeviceCaps(dc, LOGPIXELSX);
-  (void)DeleteDC(dc);
+  const int dpi = GetDeviceCaps(dc.get(), LOGPIXELSX);
   return dpi > 0 ? dpi : 300;
 }
 

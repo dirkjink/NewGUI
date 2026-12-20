@@ -45,8 +45,8 @@ std::int32_t count_used_columns(
   bool empty = true;
   for (; column_count > 0; column_count--) {
     for (std::int32_t row = 0; empty && row < row_count; row++) {
-      empty &=
-          (grid[(std::size_t)column_count - 1][(std::size_t)row] == nullptr);
+      empty &= (grid[static_cast<std::size_t>(column_count) - 1]
+                    [static_cast<std::size_t>(row)] == nullptr);
     }
 
     if (!empty) {
@@ -63,8 +63,8 @@ std::int32_t count_used_rows(const std::vector<std::vector<LayoutItem*>>& grid,
   bool empty = true;
   for (; row_count > 0; row_count--) {
     for (std::int32_t column = 0; empty && column < column_count; column++) {
-      empty &=
-          (grid[(std::size_t)column][(std::size_t)row_count - 1] == nullptr);
+      empty &= (grid[static_cast<std::size_t>(column)]
+                    [static_cast<std::size_t>(row_count) - 1] == nullptr);
     }
 
     if (!empty) {
@@ -214,7 +214,7 @@ LayoutItem* GridLayout::item_at(std::int32_t column, std::int32_t row) const {
     return nullptr;
   }
 
-  return grid_[(std::size_t)column][(std::size_t)row];
+  return grid_[static_cast<std::size_t>(column)][static_cast<std::size_t>(row)];
 }
 
 LayoutItem* GridLayout::add_view(std::unique_ptr<View> child,
@@ -328,10 +328,10 @@ void GridLayout::item_removed(LayoutItem* item, std::int32_t /* from_index*/) {
   for (int x = 0; x < item_dimensions.width; x++) {
     for (int y = 0; y < item_dimensions.height; y++) {
       // NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a valid index in int
-      grid_[(std::size_t)(item_dimensions.x + x)]
+      grid_[static_cast<std::size_t>(item_dimensions.x + x)]
            // A valid index in int.
            // NOLINTNEXTLINE(bugprone-misplaced-widening-cast)
-           [(std::size_t)(item_dimensions.y + y)] = nullptr;
+           [static_cast<std::size_t>(item_dimensions.y + y)] = nullptr;
     }
   }
 
@@ -390,7 +390,8 @@ bool GridLayout::is_grid_cell_empty(std::int32_t column, std::int32_t row) {
     return true;
   }
 
-  return grid_[(std::size_t)column][(std::size_t)row] == nullptr;
+  return grid_[static_cast<std::size_t>(column)]
+              [static_cast<std::size_t>(row)] == nullptr;
 }
 
 bool GridLayout::are_grid_cells_empty(std::int32_t column, std::int32_t row,
@@ -403,7 +404,8 @@ bool GridLayout::are_grid_cells_empty(std::int32_t column, std::int32_t row,
   const std::int32_t to_row = std::min(row + row_count, row_count_);
   for (std::int32_t x = column; x < to_column; x++) {
     for (std::int32_t y = row; y < to_row; y++) {
-      if (grid_[(std::size_t)x][(std::size_t)y] != nullptr) {
+      if (grid_[static_cast<std::size_t>(x)][static_cast<std::size_t>(y)] !=
+          nullptr) {
         return false;
       }
     }
@@ -433,8 +435,9 @@ bool GridLayout::insert_item_into_grid(LayoutItem* item) {
   // enter the item in the grid
   for (std::int32_t x = 0; x < column_count; x++) {
     for (std::int32_t y = 0; y < row_count; y++) {
-      // NOLINTNEXTLINE(bugprone-misplaced-widening-cast): valid indices in int
-      grid_[(std::size_t)(column + x)][(std::size_t)(row + y)] = item;
+      // valid indices, so neither is negative
+      grid_[static_cast<std::size_t>(column) + static_cast<std::size_t>(x)]
+           [static_cast<std::size_t>(row) + static_cast<std::size_t>(y)] = item;
     }
   }
 
@@ -443,9 +446,9 @@ bool GridLayout::insert_item_into_grid(LayoutItem* item) {
 
 void GridLayout::resize_grid(std::int32_t column_count,
                              std::int32_t row_count) {
-  grid_.resize((std::size_t)column_count);
+  grid_.resize(static_cast<std::size_t>(column_count));
   for (std::vector<LayoutItem*>& column : grid_) {
-    column.resize((std::size_t)row_count, nullptr);
+    column.resize(static_cast<std::size_t>(row_count), nullptr);
   }
   column_count_ = column_count;
   row_count_ = row_count;
@@ -465,7 +468,7 @@ const GridLayout::Info* GridLayout::info_at(const std::vector<Info>& infos,
   if (index < 0 || std::cmp_greater_equal(index, infos.size())) {
     return nullptr;
   }
-  return &infos[(std::size_t)index];
+  return &infos[static_cast<std::size_t>(index)];
 }
 
 GridLayout::Info* GridLayout::info_at(std::vector<Info>& infos,
@@ -479,10 +482,10 @@ GridLayout::Info* GridLayout::info_at(std::vector<Info>& infos,
     if (!resize) {
       return nullptr;
     }
-    infos.resize((std::size_t)index + 1);
+    infos.resize(static_cast<std::size_t>(index) + 1);
   }
 
-  return &infos[(std::size_t)index];
+  return &infos[static_cast<std::size_t>(index)];
 }
 
 }  // namespace ngui::layout

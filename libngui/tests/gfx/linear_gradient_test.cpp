@@ -202,7 +202,7 @@ TEST(LinearGradientTest, EqualityLooksAtTheUsedStopsOnly) {
   infinite.p1.y = std::numeric_limits<float>::infinity();
 
   // When / Then
-  EXPECT_TRUE(gradient == leftovers);
+  EXPECT_EQ(gradient, leftovers);
   EXPECT_FALSE(gradient == moved);
   EXPECT_FALSE(gradient == recolored);
   EXPECT_FALSE(gradient == three);
@@ -210,7 +210,7 @@ TEST(LinearGradientTest, EqualityLooksAtTheUsedStopsOnly) {
   EXPECT_FALSE(one.is_valid());
   EXPECT_FALSE(five.is_valid());
   EXPECT_FALSE(infinite.is_valid());
-  EXPECT_TRUE(gradient.stops[0] == leftovers.stops[0]);
+  EXPECT_EQ(gradient.stops[0], leftovers.stops[0]);
   EXPECT_FALSE(gradient.stops[1] == recolored.stops[1]);
 }
 

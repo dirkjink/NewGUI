@@ -57,13 +57,13 @@ std::int32_t count(const Message& message, std::string_view name) {
   return info.has_value() ? info->count : 0;
 }
 
-std::expected<Message, Error> decode_at(std::span<const std::byte> bytes,
-                                        std::size_t* offset, bool* end) {
-  *end = false;
+// The frame at \a offset, which moves past it; std::nullopt where the
+// recording ends (a frame cut off included).
+std::expected<std::optional<Message>, Error> decode_at(
+    std::span<const std::byte> bytes, std::size_t* offset) {
   const std::size_t left = bytes.size() - *offset;
   if (left < 4) {
-    *end = true;
-    return Message();
+    return std::nullopt;
   }
   std::uint32_t size = 0;
   for (std::size_t i = 4; i-- > 0;) {
@@ -75,15 +75,14 @@ std::expected<Message, Error> decode_at(std::span<const std::byte> bytes,
   }
   if (left - 4 < size) {
     // cut off: where the recording ends
-    *end = true;
-    return Message();
+    return std::nullopt;
   }
   auto message = decode_frame(bytes.subspan(*offset, 4 + std::size_t{size}));
   *offset += 4 + std::size_t{size};
   if (!message.has_value()) {
     return failure(ErrorCode::bad_data, "a frame of the recording is damaged");
   }
-  return message;
+  return std::optional<Message>(std::move(*message));
 }
 
 }  // namespace
@@ -105,6 +104,8 @@ std::expected<void*, Error> user_only_descriptor() {
   }
   LPWSTR sid = nullptr;
   if (!ConvertSidToStringSidW(
+          // GetTokenInformation() fills a TOKEN_USER into the byte buffer
+          // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
           reinterpret_cast<TOKEN_USER*>(buffer.data())->User.Sid, &sid)) {
     return failure(ErrorCode::io_error, "no SID of the user");
   }
@@ -119,7 +120,7 @@ std::expected<void*, Error> user_only_descriptor() {
 }
 #endif
 
-std::FILE* open_private(const std::filesystem::path& path) {
+File open_private(const std::filesystem::path& path) {
 #ifdef _WIN32
   std::error_code error;
   if (std::filesystem::exists(std::filesystem::symlink_status(path, error))) {
@@ -131,11 +132,12 @@ std::FILE* open_private(const std::filesystem::path& path) {
     errno = EACCES;
     return nullptr;
   }
-  std::FILE* file = nullptr;
-  if (_wfopen_s(&file, path.c_str(), L"wb") != 0) {
+  std::FILE* opened = nullptr;
+  if (_wfopen_s(&opened, path.c_str(), L"wb") != 0) {
     LocalFree(*descriptor);
     return nullptr;
   }
+  File file(opened);
   // The access list is set by the file's name: the stream's handle may
   // write the file, not its access list. No one reads the file in between:
   // the stream shares it with nobody (_wfopen_s()), and it is empty still.
@@ -152,7 +154,7 @@ std::FILE* open_private(const std::filesystem::path& path) {
   LocalFree(*descriptor);
   if (!is_private) {
     // a file that cannot be made private is not written, and goes again
-    (void)std::fclose(file);
+    file.reset();
     std::error_code ignored;
     std::filesystem::remove(path, ignored);
     errno = EACCES;
@@ -168,7 +170,7 @@ std::FILE* open_private(const std::filesystem::path& path) {
   if (fd < 0) {
     return nullptr;
   }
-  std::FILE* file = fdopen(fd, "wb");
+  File file(fdopen(fd, "wb"));
   if (file == nullptr) {
     (void)close(fd);
   }
@@ -208,12 +210,12 @@ std::expected<Recording, Error> Recording::read(
     std::span<const std::byte> bytes) {
   Recording recording;
   std::size_t offset = 0;
-  bool end = false;
-  auto first = details::decode_at(bytes, &offset, &end);
-  if (!first.has_value()) {
-    return std::unexpected(first.error());
+  auto decoded = details::decode_at(bytes, &offset);
+  if (!decoded.has_value()) {
+    return std::unexpected(decoded.error());
   }
-  if (end || first->what != details::recording_start) {
+  const std::optional<Message>& first = *decoded;
+  if (!first.has_value() || first->what != details::recording_start) {
     return failure(ErrorCode::bad_data, "no recording: its start is missing");
   }
   if (first->get_int32("format", 0) != details::recording_format) {
@@ -231,23 +233,24 @@ std::expected<Recording, Error> Recording::read(
   }
 
   while (true) {
-    auto frame = details::decode_at(bytes, &offset, &end);
-    if (!frame.has_value()) {
-      return std::unexpected(frame.error());
+    auto next = details::decode_at(bytes, &offset);
+    if (!next.has_value()) {
+      return std::unexpected(next.error());
     }
-    if (end) {
+    if (!next->has_value()) {
       break;
     }
-    auto event = frame->find_message("event");
-    if (frame->what != details::recorded_event || !event.has_value()) {
+    const Message& frame = **next;
+    auto event = frame.find_message("event");
+    if (frame.what != details::recorded_event || !event.has_value()) {
       return failure(ErrorCode::bad_data,
                      "a frame of the recording is no event");
     }
     RecordedEvent recorded;
-    recorded.time = Clock::Time(frame->get_int64("time", 0));
-    recorded.window = frame->get_int32("window", -1);
-    recorded.popup = frame->get_int32("popup", -1);
-    recorded.masked = frame->get_bool("masked", false);
+    recorded.time = Clock::Time(frame.get_int64("time", 0));
+    recorded.window = frame.get_int32("window", -1);
+    recorded.popup = frame.get_int32("popup", -1);
+    recorded.masked = frame.get_bool("masked", false);
     recorded.message = std::move(*event);
     recording.events.push_back(std::move(recorded));
   }
@@ -307,12 +310,11 @@ std::expected<void, Error> Recording::save(
   partial += ".part";
   std::error_code stale;
   std::filesystem::remove(partial, stale);
-  std::FILE* file = details::open_private(partial);
-  bool written = file != nullptr && std::fwrite(bytes->data(), 1, bytes->size(),
-                                                file) == bytes->size();
-  // a C stream: closed where it ends
-  // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
-  if (file != nullptr && std::fclose(file) != 0) {
+  details::File file = details::open_private(partial);
+  const bool made = file != nullptr;
+  bool written = made && std::fwrite(bytes->data(), 1, bytes->size(),
+                                     file.get()) == bytes->size();
+  if (made && !details::close_file(file)) {
     written = false;
   }
   std::error_code error;
@@ -322,7 +324,7 @@ std::expected<void, Error> Recording::save(
   if (!written || error) {
     // only a file this save made: one it could not make is not its own
     std::error_code ignored;
-    if (file != nullptr) {
+    if (made) {
       std::filesystem::remove(partial, ignored);
     }
     return failure(ErrorCode::io_error,

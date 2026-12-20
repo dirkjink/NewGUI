@@ -5,9 +5,9 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/OptionPopUp.cpp (commit
- * b1d497bb69), without archiving. NewGUI: the menu field is owned as a
- * child; strings measured with the plain font of the text system; sizes
- * are pixel counts (Haiku's plus 1).
+ * b1d497bb69), without archiving. NewGUI: the menu field is owned as a child;
+ * strings measured with the view's font (the plain role until
+ * View::set_font()); sizes are pixel counts (Haiku's plus 1).
  *
  * Authors (Haiku):
  *      Stefano Ceccherini (burton666@libero.it)
@@ -263,7 +263,7 @@ std::int32_t OptionPopUp::selected_option(std::string_view* out_name,
   if (out_name != nullptr) {
     *out_name = marked->label();
   }
-  // NewGUI: left as it is without a value, as in get_option_at()
+  // NewGUI: left as it is without a value, as in option_at()
   if (out_value != nullptr && marked->message() != nullptr) {
     if (const auto value = marked->message()->find_int32("be:value")) {
       *out_value = *value;

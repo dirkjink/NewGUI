@@ -24,6 +24,7 @@
 #include <libngui/private/read_file.hpp>
 #include <libngui/private/utf8_path.hpp>
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <cstddef>
@@ -56,15 +57,15 @@ struct SystemIcon {
 };
 
 // The icons NewGUI shows itself, built into the library (the list in
-// src/CMakeLists.txt).
+// libngui/CMakeLists.txt).
 const std::array<SystemIcon, 7> system_icons = {{
-    {.name = "Alert_Info", .bytes = gfx::embedded::alert_info},
-    {.name = "Alert_Idea", .bytes = gfx::embedded::alert_idea},
-    {.name = "Alert_Warning", .bytes = gfx::embedded::alert_warning},
-    {.name = "Alert_Stop", .bytes = gfx::embedded::alert_stop},
-    {.name = "Notify_Notice", .bytes = gfx::embedded::notify_notice},
-    {.name = "Notify_Achtung", .bytes = gfx::embedded::notify_achtung},
-    {.name = "Notify_Danger", .bytes = gfx::embedded::notify_danger},
+    {.name = "Alert_Info", .bytes = gfx::details::alert_info},
+    {.name = "Alert_Idea", .bytes = gfx::details::alert_idea},
+    {.name = "Alert_Warning", .bytes = gfx::details::alert_warning},
+    {.name = "Alert_Stop", .bytes = gfx::details::alert_stop},
+    {.name = "Notify_Notice", .bytes = gfx::details::notify_notice},
+    {.name = "Notify_Achtung", .bytes = gfx::details::notify_achtung},
+    {.name = "Notify_Danger", .bytes = gfx::details::notify_danger},
 }};
 
 // Larger files are no icons (Haiku's largest SVG has some 100 KB).
@@ -288,10 +289,12 @@ std::expected<void, Error> IconUtils::get_file_icon(
 }
 
 std::span<const std::byte> IconUtils::system_icon_data(std::string_view name) {
-  for (const SystemIcon& icon : system_icons) {
-    if (icon.name == name) {
-      return std::as_bytes(icon.bytes());
-    }
+  // an iterator of std::array is a pointer in libstdc++ only, not in MSVC's
+  // standard library, so auto* would not compile everywhere
+  // NOLINTNEXTLINE(readability-qualified-auto)
+  const auto icon = std::ranges::find(system_icons, name, &SystemIcon::name);
+  if (icon != system_icons.end()) {
+    return std::as_bytes(icon->bytes());
   }
   return read_icon(name);
 }

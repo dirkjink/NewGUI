@@ -1006,4 +1006,31 @@ TEST(LayoutBuilderTest, AMenuBuilderWithoutMenuAddsNothing) {
   EXPECT_EQ(target_item->messenger(), target);
 }
 
+// Whether \a Builder has an end() to call.
+template <typename Builder>
+concept has_end = requires(Builder& builder) { builder.end(); };
+
+TEST(LayoutBuilderTest, OnlyANestedBuilderHasEnd) {
+  // What is tested: Whether end() can be called on the builders made from
+  // a window, view, layout or menu (parent type void*) and on the builders
+  // that add_group(), add_grid(), add_split(), add_cards() and add_menu()
+  // return.
+  // Success criteria: The root builders have no end(); the nested ones of
+  // each kind have one.
+  // Why it matters: end() on a root builder dereferenced a null parent;
+  // the constraint turns that undefined behavior into a compile error
+  // (code style analysis 2026-12-20T01-18-36, open question 55).
+  static_assert(!has_end<layout::builder::Group<>>);
+  static_assert(!has_end<layout::builder::Grid<>>);
+  static_assert(!has_end<layout::builder::Split<>>);
+  static_assert(!has_end<layout::builder::Cards<>>);
+  static_assert(!has_end<layout::builder::Menu<>>);
+  static_assert(has_end<layout::builder::Group<layout::builder::Group<>>>);
+  static_assert(has_end<layout::builder::Grid<layout::builder::Group<>>>);
+  static_assert(has_end<layout::builder::Split<layout::builder::Grid<>>>);
+  static_assert(has_end<layout::builder::Cards<layout::builder::Split<>>>);
+  static_assert(has_end<layout::builder::Menu<layout::builder::Menu<>>>);
+  SUCCEED();
+}
+
 }  // namespace

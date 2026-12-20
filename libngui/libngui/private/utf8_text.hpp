@@ -17,17 +17,25 @@
 
 namespace ngui::details {
 
-// The number of bytes of the well-formed UTF-8 sequence at \a at of \a text
-// (inside it), 1 to 4; 0 if the byte there begins none: a stray
-// continuation byte, a sequence that is cut off, an overlong form, a
-// surrogate or a value above U+10FFFF.
-inline std::size_t utf8_sequence_length(std::string_view text, std::size_t at) {
+// A character decoded from UTF-8: its code point and the number of bytes of
+// its sequence, 1 to 4; a length of 0 if the bytes are no well-formed
+// sequence.
+struct Utf8Character {
+  std::uint32_t code_point;
+  std::size_t length;
+};
+
+// The well-formed UTF-8 sequence at \a at of \a text (inside it); a length
+// of 0 if the byte there begins none: a stray continuation byte, a sequence
+// that is cut off, an overlong form, a surrogate or a value above U+10FFFF.
+inline Utf8Character utf8_character_at(std::string_view text, std::size_t at) {
+  constexpr Utf8Character none{.code_point = 0, .length = 0};
   const auto byte = [&text](std::size_t i) {
     return static_cast<std::uint32_t>(static_cast<unsigned char>(text[i]));
   };
   const std::uint32_t first = byte(at);
   if (first < 0x80) {
-    return 1;
+    return {.code_point = first, .length = 1};
   }
   std::size_t length = 0;
   std::uint32_t value = 0;
@@ -45,22 +53,28 @@ inline std::size_t utf8_sequence_length(std::string_view text, std::size_t at) {
     value = first & 0x07;
     minimum = 0x10000;
   } else {
-    return 0;
+    return none;
   }
   if (text.size() - at < length) {
-    return 0;
+    return none;
   }
   for (std::size_t i = 1; i < length; i++) {
     if ((byte(at + i) & 0xc0) != 0x80) {
-      return 0;
+      return none;
     }
     value = (value << 6) | (byte(at + i) & 0x3f);
   }
   if (value < minimum || value > 0x10ffff ||
       (value >= 0xd800 && value <= 0xdfff)) {
-    return 0;
+    return none;
   }
-  return length;
+  return {.code_point = value, .length = length};
+}
+
+// The number of bytes of the well-formed UTF-8 sequence at \a at of \a text
+// (inside it), 1 to 4; 0 if the byte there begins none (utf8_character_at()).
+inline std::size_t utf8_sequence_length(std::string_view text, std::size_t at) {
+  return utf8_character_at(text, at).length;
 }
 
 // Whether \a text is well-formed UTF-8 all through.

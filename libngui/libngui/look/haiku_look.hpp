@@ -20,7 +20,9 @@ namespace ngui::look {
 /// for its linear gradients, which every backend of the core profile draws.
 ///
 /// Deviations from Haiku, all documented in the port:
-/// - No labels on the Tracker desktop (L4).
+/// - Labels with look::ControlState::label_halo get the desktop halo (glow,
+///   outline) whenever the caller sets it, without Haiku's cache of the
+///   workspace settings (L4).
 /// \return A new instance of the Haiku look.
 [[nodiscard]] LIBNGUI_EXPORT std::shared_ptr<const ControlLook>
 create_haiku_look();

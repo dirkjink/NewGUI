@@ -35,3 +35,19 @@ ac22d2d03fdd293faf079febdf1d896f30f43925
 ff2fdf7a3e788b34a8fbe0c43f498558f362d8f2
 ffa7f14f813743712684508a4b18504735d9eb15
 2edd6b038ff94ec646600f0f03bb59a2130cc4dd
+
+# Documentation drift after the code style analysis of 2026-12-20T01-18-36:
+# comments only, no statement changed. Contracts and notes that contradicted
+# the code (Autolock, spinners, label halo, view fonts, stale reasons, five
+# contracts, three comments), drifted comments moved above what they
+# describe; citations by full stamp.
+26bee332a75763900a6391041b495aca9c943dda
+cd6c97139a7576703fd0f0fb51b169c5e399143a
+f82b65a9e3681b06c0481eec1f867196ebb291fa
+61f7cb22874dff0066549e392f8018dfb78b57e5
+42d353a9eb7889e2b6f4e3b415b84ecf2a4a7d7c
+93a96329509d55ea1f9a16eba18bbda1b474cc90
+e82631b04f0c06c2ec0da0d7578659c116ef1c38
+fd2abe4725fa4f2c221d140ab447c405e59721b5
+535f510536e50df6ea92d933247e4a1f34725f93
+91c1246d86b9f4cc77acea1d66e1d9cc5cf86efa

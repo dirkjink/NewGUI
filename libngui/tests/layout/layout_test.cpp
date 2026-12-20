@@ -442,7 +442,7 @@ TEST(LayoutTest, ExplicitSizesSetBeforeTheOwnerGoToIt) {
   //   view keeps them when its layout goes.
   // Why it matters: The usual order of building is to configure a layout,
   //   then give it to its view; set_layout() dropped every value set
-  //   before (API consistency analysis of 2026-12-16, finding 5).
+  //   before (API consistency analysis 2026-12-16T15-02-14, finding 5).
   //
   // Given
   View owner({0, 0, 100, 50}, "owner");

@@ -17,12 +17,11 @@
 
 namespace ngui::layout::details {
 
-/* This layouter wraps either a Compound, Simple or OneElement layouter, and
- * removes elements which have no constraints, or min/max constraints of
- * size_unset. The child layouter is given only the constraints for the
- * remaining elements. When using the LayoutInfo of this layouter,
- * collapsed (removed) elements are given no space on screen.
- */
+// This layouter wraps a ComplexLayouter, SimpleLayouter or
+// OneElementLayouter and removes elements which have no constraints, or
+// min/max constraints of size_unset. The child layouter is given only the
+// constraints for the remaining elements. When using the LayoutInfo of this
+// layouter, collapsed (removed) elements are given no space on screen.
 class CollapsingLayouter : public Layouter {
  public:
   CollapsingLayouter(std::int32_t element_count, float spacing);

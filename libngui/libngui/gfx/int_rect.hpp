@@ -8,7 +8,6 @@
 /// \file
 /// \brief IntRect: a half-open rectangle in whole logical pixels.
 
-#include <libngui/export.hpp>
 #include <libngui/gfx/rect.hpp>
 
 #include <algorithm>
@@ -26,7 +25,7 @@ namespace ngui::gfx {
 /// 0, 9, 9}` covers 10 × 10 pixels) and exclusive inside BRegion.
 ///
 /// An aggregate and trivially copyable: `IntRect{x0, y0, x1, y1}`.
-struct LIBNGUI_EXPORT IntRect {
+struct IntRect {
   std::int32_t x0;  ///< Left edge, inclusive.
   std::int32_t y0;  ///< Top edge, inclusive.
   std::int32_t x1;  ///< Right edge, exclusive.

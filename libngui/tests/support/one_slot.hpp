@@ -5,6 +5,7 @@
  */
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <new>
 
@@ -24,13 +25,13 @@ class OneSlot {
   static void* allocate(std::size_t size) {
     if (!slot_used && size <= slot_size) {
       slot_used = true;
-      return slot;
+      return slot.data();
     }
     return ::operator new(size);
   }
 
   static void free(void* object) {
-    if (object == static_cast<void*>(slot)) {
+    if (object == static_cast<void*>(slot.data())) {
       slot_used = false;
     } else {
       ::operator delete(object);
@@ -40,7 +41,8 @@ class OneSlot {
   static bool used() { return slot_used; }
 
  private:
-  alignas(std::max_align_t) static inline std::byte slot[slot_size];
+  alignas(
+      std::max_align_t) static inline std::array<std::byte, slot_size> slot{};
   static inline bool slot_used = false;
 };
 

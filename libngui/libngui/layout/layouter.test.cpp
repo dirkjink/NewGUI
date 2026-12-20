@@ -73,8 +73,8 @@ TEST(LayoutUtilsTest, SizesArePixelCounts) {
   EXPECT_EQ(layout::LayoutUtils::subtract_distances(5, 10), 0);
   EXPECT_EQ(layout::LayoutUtils::add_sizes_int32(10, 20, 5), 35);
   EXPECT_EQ(layout::LayoutUtils::add_sizes_int32(
-                (std::int32_t)layout::size_unlimited - 1, 5),
-            (std::int32_t)layout::size_unlimited);
+                static_cast<std::int32_t>(layout::size_unlimited) - 1, 5),
+            static_cast<std::int32_t>(layout::size_unlimited));
   EXPECT_EQ(layout::LayoutUtils::subtract_sizes_int32(5, 10), 0);
   float min = 50;
   float max = 20;

@@ -48,12 +48,13 @@ class Chars {
     }
   }
 
-  [[nodiscard]] int32_t count() const {
-    return static_cast<int32_t>(starts_.size());
+  [[nodiscard]] std::int32_t count() const {
+    return static_cast<std::int32_t>(starts_.size());
   }
 
   // The code points [first, first + count).
-  [[nodiscard]] std::string_view range(int32_t first, int32_t count) const {
+  [[nodiscard]] std::string_view range(std::int32_t first,
+                                       std::int32_t count) const {
     const auto begin = static_cast<std::size_t>(first);
     // NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a valid index in int
     const auto end = static_cast<std::size_t>(first + count);
@@ -73,13 +74,13 @@ class Chars {
 std::optional<std::string> truncate_beginning(
     const Chars& chars, std::span<const float> escapement_array, float width,
     float font_size, float ellipsis_width) {
-  const int32_t char_count = chars.count();
-  const auto escapement = [&](int32_t i) {
+  const std::int32_t char_count = chars.count();
+  const auto escapement = [&](std::int32_t i) {
     return escapement_array[static_cast<std::size_t>(i)];
   };
 
   float total_width = 0;
-  for (int32_t i = char_count - 1; i >= 0; i--) {
+  for (std::int32_t i = char_count - 1; i >= 0; i--) {
     const float char_width = escapement(i) * font_size;
     if (total_width + char_width > width) {
       // we need to truncate
@@ -110,13 +111,13 @@ std::optional<std::string> truncate_end(const Chars& chars,
                                         std::span<const float> escapement_array,
                                         float width, float font_size,
                                         float ellipsis_width) {
-  const int32_t char_count = chars.count();
-  const auto escapement = [&](int32_t i) {
+  const std::int32_t char_count = chars.count();
+  const auto escapement = [&](std::int32_t i) {
     return escapement_array[static_cast<std::size_t>(i)];
   };
 
   float total_width = 0;
-  for (int32_t i = 0; i < char_count; i++) {
+  for (std::int32_t i = 0; i < char_count; i++) {
     const float char_width = escapement(i) * font_size;
     if (total_width + char_width > width) {
       // we need to truncate
@@ -145,18 +146,18 @@ std::optional<std::string> truncate_end(const Chars& chars,
 std::optional<std::string> truncate_middle(
     const Chars& chars, std::span<const float> escapement_array, float width,
     float font_size, float ellipsis_width) {
-  const int32_t char_count = chars.count();
-  const auto escapement = [&](int32_t i) {
+  const std::int32_t char_count = chars.count();
+  const auto escapement = [&](std::int32_t i) {
     return escapement_array[static_cast<std::size_t>(i)];
   };
 
   float left_width = 0;
   float right_width = 0;
-  int32_t left_index = 0;
-  int32_t right_index = char_count - 1;
+  std::int32_t left_index = 0;
+  std::int32_t right_index = char_count - 1;
   bool left = true;
 
-  for (int32_t i = 0; i < char_count; i++) {
+  for (std::int32_t i = 0; i < char_count; i++) {
     const float char_width =
         escapement(left ? left_index : right_index) * font_size;
 
@@ -207,7 +208,7 @@ std::string details::truncate_string(std::string_view text, TruncationMode mode,
                                      std::span<const float> escapement_array,
                                      float font_size, float ellipsis_width) {
   const Chars chars(text);
-  const int32_t char_count = chars.count();
+  const std::int32_t char_count = chars.count();
   if (static_cast<std::size_t>(char_count) > escapement_array.size()) {
     return std::string(text);
   }

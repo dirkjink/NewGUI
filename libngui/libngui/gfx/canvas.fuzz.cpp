@@ -34,7 +34,7 @@ using namespace ngui::gfx;
 // Reads values from the input; missing bytes count as zero.
 class Reader {
  public:
-  Reader(std::span<const std::uint8_t> data);
+  explicit Reader(std::span<const std::uint8_t> data);
 
   [[nodiscard]] bool at_end() const;
   std::uint8_t byte();

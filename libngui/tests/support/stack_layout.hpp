@@ -58,16 +58,18 @@ class StackLayout : public layout::AbstractLayout {
     }
   }
 
-  bool item_added(layout::LayoutItem*, std::int32_t at_index) override {
+  bool item_added(layout::LayoutItem* /*item*/,
+                  std::int32_t at_index) override {
     events.push_back("added " + std::to_string(at_index));
     return true;
   }
 
-  void item_removed(layout::LayoutItem*, std::int32_t from_index) override {
+  void item_removed(layout::LayoutItem* /*item*/,
+                    std::int32_t from_index) override {
     events.push_back("removed " + std::to_string(from_index));
   }
 
-  void layout_invalidated(bool) override { invalidations++; }
+  void layout_invalidated(bool /*children*/) override { invalidations++; }
 };
 
 }  // namespace ngui::test

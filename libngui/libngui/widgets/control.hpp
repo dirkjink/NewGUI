@@ -43,8 +43,8 @@ inline constexpr std::int32_t control_partially_on =
 /// An icon (set_icon()) is drawn beside the label by Button, CheckBox and
 /// RadioButton, as in Haiku.
 ///
-/// Not ported (yet): the notices to watchers, and the field "be:sender" of the
-/// invocation message (Message has no messenger fields).
+/// Not ported: the notices to watchers, and the field "be:sender" of the
+/// invocation message.
 class LIBNGUI_EXPORT Control : public View, public Invoker {
  public:
   /// A control at \a frame that sends \a message.

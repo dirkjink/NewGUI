@@ -92,70 +92,68 @@ void FlatDecorator::get_component_colors(Component component,
       }
       break;
 
+    // The lines of the frame from outside in: 0 the outer edge, 1 to 3 the
+    // frame itself, 4 the inner edge, 5 the edge at the menu; 6 for the
+    // sides, their top where the tab joins the frame.
     case Component::top_border: {
       const RgbColor tab_color =
           focus ? focus_tab_color_ : non_focus_tab_color_;
       const RgbColor frame_color =
           focus ? focus_frame_color_ : non_focus_frame_color_;
-      colors[0] = tint_color(tab_color, 1.2F);    // borde exterior
-      colors[1] = tint_color(tab_color, 1.0F);    // borde top
-      colors[2] = tint_color(tab_color, 1.0F);    // borde top
-      colors[3] = tint_color(tab_color, 1.0F);    // borde top
-      colors[4] = tint_color(frame_color, 1.1F);  // borde interior
-      colors[5] = tint_color(frame_color, 1.1F);  // borde menu 1
+      colors[0] = tint_color(tab_color, 1.2F);
+      colors[1] = tint_color(tab_color, 1.0F);
+      colors[2] = tint_color(tab_color, 1.0F);
+      colors[3] = tint_color(tab_color, 1.0F);
+      colors[4] = tint_color(frame_color, 1.1F);
+      colors[5] = tint_color(frame_color, 1.1F);
       break;
     }
     case Component::resize_corner:
       if (focus) {
-        colors[0] = tint_color(focus_frame_color_, 1.25F);  // borde exterior
-        colors[1] = tint_color(focus_frame_color_, 1.0F);   // borde top
-        colors[2] = tint_color(focus_frame_color_, 1.0F);   // borde top
-        colors[3] = tint_color(focus_tab_color_, 1.0F);     // borde top
-        colors[4] = tint_color(focus_frame_color_, 1.1F);   // borde interior
-        colors[5] = tint_color(focus_frame_color_, 1.1F);   // borde menu 1
+        colors[0] = tint_color(focus_frame_color_, 1.25F);
+        colors[1] = tint_color(focus_frame_color_, 1.0F);
+        colors[2] = tint_color(focus_frame_color_, 1.0F);
+        colors[3] = tint_color(focus_tab_color_, 1.0F);
+        colors[4] = tint_color(focus_frame_color_, 1.1F);
+        colors[5] = tint_color(focus_frame_color_, 1.1F);
       } else {
-        colors[0] =
-            tint_color(non_focus_frame_color_, 1.25F);  // borde exterior
+        colors[0] = tint_color(non_focus_frame_color_, 1.25F);
         colors[1] = tint_color(non_focus_frame_color_, look::no_tint);
         colors[2] = tint_color(non_focus_frame_color_, look::no_tint);
         colors[3] = tint_color(non_focus_frame_color_, look::no_tint);
-        colors[4] = tint_color(non_focus_frame_color_, 1.1F);  // borde interior
-        colors[5] = tint_color(non_focus_frame_color_, 1.1F);  // borde menu 1
+        colors[4] = tint_color(non_focus_frame_color_, 1.1F);
+        colors[5] = tint_color(non_focus_frame_color_, 1.1F);
       }
       break;
     case Component::left_border:
     case Component::right_border:
       if (focus) {
-        colors[0] = tint_color(focus_frame_color_, 1.25F);  // borde exterior
+        colors[0] = tint_color(focus_frame_color_, 1.25F);
         colors[1] = tint_color(focus_frame_color_, look::no_tint);
         colors[2] = tint_color(focus_frame_color_, look::no_tint);
         colors[3] = tint_color(focus_frame_color_, look::no_tint);
-        colors[4] = tint_color(focus_frame_color_, 1.05F);  // borde interior
-        colors[5] = tint_color(focus_frame_color_, 1.1F);   // borde menu 1
-        colors[6] =
-            tint_color(focus_tab_color_, 1.2F);  // border tab to be part
+        colors[4] = tint_color(focus_frame_color_, 1.05F);
+        colors[5] = tint_color(focus_frame_color_, 1.1F);
+        colors[6] = tint_color(focus_tab_color_, 1.2F);
       } else {
-        colors[0] =
-            tint_color(non_focus_frame_color_, 1.25F);  // borde exterior
+        colors[0] = tint_color(non_focus_frame_color_, 1.25F);
         colors[1] = tint_color(non_focus_frame_color_, look::no_tint);
         colors[2] = tint_color(non_focus_frame_color_, look::no_tint);
         colors[3] = tint_color(non_focus_frame_color_, look::no_tint);
-        colors[4] =
-            tint_color(non_focus_frame_color_, 1.05F);         // borde interior
-        colors[5] = tint_color(non_focus_frame_color_, 1.0F);  // borde menu 1
-        colors[6] =
-            tint_color(non_focus_tab_color_, 1.2F);  // border tab to be part
+        colors[4] = tint_color(non_focus_frame_color_, 1.05F);
+        colors[5] = tint_color(non_focus_frame_color_, 1.0F);
+        colors[6] = tint_color(non_focus_tab_color_, 1.2F);
       }
       break;
     case Component::bottom_border:
     default: {
       const RgbColor base = focus ? focus_frame_color_ : non_focus_frame_color_;
-      colors[0] = tint_color(base, 1.25F);  // borde exterior
+      colors[0] = tint_color(base, 1.25F);
       colors[1] = tint_color(base, look::no_tint);
       colors[2] = tint_color(base, look::no_tint);
       colors[3] = tint_color(base, look::no_tint);
-      colors[4] = tint_color(base, 1.1F);  // borde interior
-      colors[5] = tint_color(base, 1.1F);  // borde menu 1
+      colors[4] = tint_color(base, 1.1F);
+      colors[5] = tint_color(base, 1.1F);
       break;
     }
   }

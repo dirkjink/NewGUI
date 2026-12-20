@@ -65,7 +65,7 @@ Bitmap::Bitmap(gfx::Rect bounds, ColorSpace color_space,
   // bounds is in floats and might be valid but much larger than what we
   // can handle the size could not be expressed in int32
   if (static_cast<double>(width_f) * static_cast<double>(height_f) >
-      double(INT_MAX / 4)) {
+      static_cast<double>(INT_MAX / 4)) {
     return;
   }
 
@@ -82,7 +82,8 @@ Bitmap::Bitmap(gfx::Rect bounds, ColorSpace color_space,
   }
   // NewGUI: rows of any length a caller asks for, but no more than the
   // whole bitmap may hold
-  if (static_cast<double>(bytes_per_row) * height > double(INT_MAX)) {
+  if (static_cast<double>(bytes_per_row) * height >
+      static_cast<double>(INT_MAX)) {
     return;
   }
 
@@ -242,7 +243,8 @@ std::expected<void, Error> Bitmap::import_bits(
   // (int32) casts moved -0.5 to pixel 0 and cut a size of 1.9 to 1 (API
   // consistency analysis 2026-12-16T15-02-14, finding 40)
   const auto point = [](float value) {
-    if (!(value > float(INT_MIN)) || !(value < float(INT_MAX))) {
+    if (!(value > static_cast<float>(INT_MIN)) ||
+        !(value < static_cast<float>(INT_MAX))) {
       return value > 0 ? INT_MAX : INT_MIN;
     }
     return static_cast<std::int32_t>(std::floor(value));

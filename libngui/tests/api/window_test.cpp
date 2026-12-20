@@ -146,7 +146,7 @@ class EventView : public View {
 // A window that answers msg_ask with what it drew, for the test thread.
 class TestWindow : public Window {
  public:
-  TestWindow(gfx::Rect frame, WindowFlags flags = {})
+  explicit TestWindow(gfx::Rect frame, WindowFlags flags = {})
       : Window(frame, "test", WindowLook::titled, flags) {}
 
   void message_received(Message* message) override {

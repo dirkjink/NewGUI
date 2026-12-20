@@ -151,7 +151,7 @@ void MenuBar::mouse_down(gfx::Point where) {
       window() != nullptr ? window()->current_message() : nullptr;
   const auto buttons = static_cast<std::uint32_t>(
       current != nullptr ? current->get_int32("buttons", 1) : 1);
-  tracker_->start(-1, false, false, nullptr, convert_to_screen(where), buttons);
+  tracker_->start(-1, false, nullptr, convert_to_screen(where), buttons);
 }
 
 void MenuBar::frame_resized(float width, float height) {
@@ -326,7 +326,7 @@ void MenuBar::sync_overflow() {
 }
 
 void MenuBar::start_menu_bar(std::int32_t menu_index, bool sticky,
-                             bool show_menu, gfx::Rect* special_rect) {
+                             gfx::Rect* special_rect) {
   if (tracker_->is_tracking() || window() == nullptr) {
     return;
   }
@@ -340,7 +340,7 @@ void MenuBar::start_menu_bar(std::int32_t menu_index, bool sticky,
         convert_from_window(current->get_point("where", {0, 0})));
   }
   tracker_->start(
-      menu_index, sticky, show_menu, special_rect, screen,
+      menu_index, sticky, special_rect, screen,
       static_cast<std::uint32_t>(
           current != nullptr ? current->get_int32("buttons", 0) : 0));
 }
@@ -379,7 +379,7 @@ std::expected<void, Error> MenuBar::perform_accessible_item_action(
     return failure(ErrorCode::not_supported, "the item is disabled");
   }
   // as the keyboard opens it
-  start_menu_bar(index, true, true);
+  start_menu_bar(index, true);
   return {};
 }
 

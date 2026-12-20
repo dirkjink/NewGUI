@@ -132,13 +132,13 @@ void GroupLayout::prepare_items(layout::Orientation /* orientation*/) {
 
 std::int32_t GroupLayout::internal_count_columns() {
   return (orientation_ == layout::Orientation::horizontal
-              ? (std::int32_t)visible_items_.size()
+              ? static_cast<std::int32_t>(visible_items_.size())
               : 1);
 }
 
 std::int32_t GroupLayout::internal_count_rows() {
   return (orientation_ == layout::Orientation::vertical
-              ? (std::int32_t)visible_items_.size()
+              ? static_cast<std::int32_t>(visible_items_.size())
               : 1);
 }
 
@@ -149,7 +149,8 @@ void GroupLayout::get_column_row_constraints(
   constraints->max = size_unlimited;
   constraints->weight = 1;
   if (index >= 0 && std::cmp_less(index, visible_items_.size())) {
-    constraints->weight = weight(visible_items_[(std::size_t)index]);
+    constraints->weight =
+        weight(visible_items_[static_cast<std::size_t>(index)]);
   }
 }
 
@@ -159,7 +160,8 @@ void GroupLayout::get_item_dimensions(LayoutItem* item,
   if (found == visible_items_.end()) {
     return;
   }
-  const std::int32_t index = (std::int32_t)(found - visible_items_.begin());
+  const std::int32_t index =
+      static_cast<std::int32_t>(found - visible_items_.begin());
 
   if (orientation_ == layout::Orientation::horizontal) {
     dimensions->x = index;

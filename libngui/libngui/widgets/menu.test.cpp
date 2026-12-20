@@ -240,8 +240,8 @@ TEST(MenuTest, ANullSubmenuIsRefused) {
   //   for a nullptr item; the MenuItem is a plain item without a label and
   //   without a submenu.
   // Why it matters: The item for the submenu dereferenced the nullptr
-  //   (SIGSEGV) instead of refusing it (API consistency analysis of
-  //   2026-12-16, finding 1).
+  //   (SIGSEGV) instead of refusing it (API consistency analysis
+  //   2026-12-16T15-02-14, finding 1).
   //
   // Given
   widgets::Menu menu("menu");

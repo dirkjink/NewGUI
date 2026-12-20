@@ -72,6 +72,7 @@ namespace ngui::widgets {
 using compat::from_rect;
 using compat::Point;
 using compat::Rect;
+using compat::to_rect;
 using namespace std::chrono_literals;
 
 namespace {
@@ -126,10 +127,6 @@ std::mutex& scroll_bar_info_lock() {
 ScrollBarInfo& shared_scroll_bar_info() {
   static ScrollBarInfo value;
   return value;
-}
-
-Rect to_brect(const gfx::Rect& rect) {
-  return {rect.x0, rect.y0, rect.x1 - 1, rect.y1 - 1};
 }
 
 Point to_bpoint(gfx::Point point) { return {point.x, point.y}; }
@@ -201,7 +198,7 @@ std::int32_t horizontal_arrow_at(Point where, const Rect& bounds,
 }  // namespace
 
 ScrollBarInfo get_scroll_bar_info() {
-  const std::lock_guard lock(scroll_bar_info_lock());
+  const std::scoped_lock lock(scroll_bar_info_lock());
   return shared_scroll_bar_info();
 }
 
@@ -213,7 +210,7 @@ std::expected<void, Error> set_scroll_bar_info(const ScrollBarInfo& info) {
         Error{.code = ErrorCode::invalid_argument,
               .message = "minKnobSize must be within 9 .. 50"});
   }
-  const std::lock_guard lock(scroll_bar_info_lock());
+  const std::scoped_lock lock(scroll_bar_info_lock());
   shared_scroll_bar_info() = info;
   return {};
 }
@@ -231,11 +228,10 @@ class ScrollBar::Private {
         click_offset(0.0, 0.0),
 
         button_down(noarrow) {
-    scroll_bar_info.min_knob_size =
-        (std::int32_t)((float)scroll_bar_info.min_knob_size *
-                       (text::TextSystem::get_default().font_size(
-                            text::FontRole::plain) /
-                        12.0F));
+    scroll_bar_info.min_knob_size = static_cast<std::int32_t>(
+        static_cast<float>(scroll_bar_info.min_knob_size) *
+        (text::TextSystem::get_default().font_size(text::FontRole::plain) /
+         12.0F));
   }
 
   widgets::ScrollBar* scroll_bar;
@@ -365,7 +361,7 @@ void ScrollBar::draw(look::DrawContext& context) {
   };
 
   // draw border
-  Rect rect = to_brect(bounds());
+  Rect rect = to_rect(bounds());
   look.draw_scroll_bar_border(context, from_rect(rect), base, flags,
                               orientation_);
 
@@ -1025,9 +1021,9 @@ bool ScrollBar::double_arrows() const {
 
   // if there is not enough room, switch to single arrows even though
   // double arrows is specified
-  const Rect bounds = to_brect(this->bounds());
+  const Rect bounds = to_rect(this->bounds());
   const auto min_knob_size =
-      (float)private_data_->scroll_bar_info.min_knob_size;
+      static_cast<float>(private_data_->scroll_bar_info.min_knob_size);
   if (orientation_ == layout::Orientation::horizontal) {
     return bounds.width() > (bounds.height() + 1) * 4 + min_knob_size * 2;
   }
@@ -1035,12 +1031,13 @@ bool ScrollBar::double_arrows() const {
 }
 
 void ScrollBar::update_thumb_frame() {
-  Rect bounds = to_brect(this->bounds());
+  Rect bounds = to_rect(this->bounds());
   bounds.inset_by(1.0, 1.0);
 
   const Rect old_frame = private_data_->thumb_frame;
   private_data_->thumb_frame = bounds;
-  auto min_size = (float)private_data_->scroll_bar_info.min_knob_size;
+  auto min_size =
+      static_cast<float>(private_data_->scroll_bar_info.min_knob_size);
   float max_size = 0.0F;
   float button_size = 0.0F;
 
@@ -1130,7 +1127,7 @@ void ScrollBar::update_thumb_frame() {
 }
 
 float ScrollBar::value_for(gfx::Point where) const {
-  Rect bounds = to_brect(this->bounds());
+  Rect bounds = to_rect(this->bounds());
   bounds.inset_by(1.0F, 1.0F);
 
   float offset = 0.0F;
@@ -1184,7 +1181,7 @@ std::int32_t ScrollBar::button_for(gfx::Point point) const {
   }
 
   const Point where = to_bpoint(point);
-  Rect bounds = to_brect(this->bounds());
+  Rect bounds = to_rect(this->bounds());
   bounds.inset_by(1.0F, 1.0F);
 
   const float button_size = orientation_ == layout::Orientation::vertical
@@ -1198,7 +1195,7 @@ std::int32_t ScrollBar::button_for(gfx::Point point) const {
 }
 
 gfx::Rect ScrollBar::button_rect_for(std::int32_t button) const {
-  Rect bounds = to_brect(this->bounds());
+  Rect bounds = to_rect(this->bounds());
   bounds.inset_by(1.0F, 1.0F);
 
   const float button_size = orientation_ == layout::Orientation::vertical
@@ -1307,7 +1304,7 @@ gfx::Size ScrollBar::minimum_size() const {
   // NewGUI: pixel counts
   gfx::Size min_size{};
   const auto min_knob_size =
-      (float)private_data_->scroll_bar_info.min_knob_size;
+      static_cast<float>(private_data_->scroll_bar_info.min_knob_size);
   // NewGUI: without arrows (18.13) the thumb's room alone
   const float arrows = this->arrows() ? 1.0F : 0.0F;
   if (orientation_ == layout::Orientation::horizontal) {

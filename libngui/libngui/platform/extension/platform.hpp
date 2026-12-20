@@ -445,7 +445,7 @@ enum class SystemColorScheme : std::uint8_t {
 };
 
 /// A file dialog of the system: what to ask for.
-struct LIBNGUI_EXPORT FileDialogSpec {
+struct FileDialogSpec {
   /// What the dialog picks.
   enum class Kind : std::uint8_t {
     open,   ///< Existing files.
@@ -476,7 +476,7 @@ using FileDialogResult = std::expected<std::vector<std::string>, Error>;
 
 /// A notification of the system: what Notification::send() hands
 /// on.
-struct LIBNGUI_EXPORT NotificationSpec {
+struct NotificationSpec {
   /// How it matters (Haiku's notification_type).
   enum class Kind : std::uint8_t {
     information,  ///< Something to know.

@@ -143,8 +143,8 @@ TEST(CursorStateTest, ImageCursorsCompareByTheirPixels) {
 
   // Then
   EXPECT_NE(first.image, second.image);
-  EXPECT_TRUE(first == second);
-  EXPECT_TRUE(first == copy);
+  EXPECT_EQ(first, second);
+  EXPECT_EQ(first, copy);
   EXPECT_FALSE(first == different);
   EXPECT_FALSE(first == system);
   EXPECT_FALSE(system == first);

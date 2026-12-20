@@ -453,7 +453,7 @@ TEST(CompatViewTest, EmptyAndMissingArgumentsDrawNothing) {
   EXPECT_EQ(low, make_color(1, 2, 3, 4));
   EXPECT_EQ(pen, Point(6, 18));
   EXPECT_EQ(mode, DrawingMode::invert);
-  EXPECT_TRUE(unknown.bounds() == Rect());
+  EXPECT_EQ(unknown.bounds(), Rect());
   EXPECT_EQ(
       dump,
       "DisplayList bounds=[0 0 20 20] ops=3\n"

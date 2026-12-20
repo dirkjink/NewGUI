@@ -58,21 +58,15 @@ namespace {
 // (current_recorder(), stop_recorder()). write() reads Clock::get_default()
 // with lock held, so a clock's now() must not record.
 struct Recorder {
-  Recorder(std::FILE* opened, std::string name, Clock::Time start,
+  Recorder(File opened, std::string name, Clock::Time start,
            std::vector<std::uint64_t> serials, std::uint64_t next_serial)
-      : file(opened),
+      : file(std::move(opened)),
         state_told(serials.size(), false),
         path(std::move(name)),
         begin(start),
         start_serials(std::move(serials)),
         first_new_serial(next_serial) {}
-  ~Recorder() {
-    if (file != nullptr) {
-      // a C stream: closed where it ends
-      // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
-      (void)std::fclose(file);
-    }
-  }
+  ~Recorder() = default;
   Recorder(const Recorder&) = delete;
   Recorder& operator=(const Recorder&) = delete;
   Recorder(Recorder&&) = delete;
@@ -80,7 +74,7 @@ struct Recorder {
 
   std::mutex lock;
   // guarded by lock: the open file, nullptr once the recording has stopped
-  std::FILE* file;
+  File file;
   // guarded by lock: the first error that writing met; nothing is written
   // after it
   std::optional<Error> error;
@@ -161,9 +155,9 @@ void write(Recorder& recorder, RecordedEvent event) {
   }
   // at once, so that a crash loses at most the event in hand; after a
   // failed write no more frames, they would not follow on a whole one
-  if (std::fwrite(frame->data(), 1, frame->size(), recorder.file) !=
+  if (std::fwrite(frame->data(), 1, frame->size(), recorder.file.get()) !=
           frame->size() ||
-      std::fflush(recorder.file) != 0) {
+      std::fflush(recorder.file.get()) != 0) {
     recorder.error = Error{
         .code = ErrorCode::io_error,
         .message = "cannot write " + recorder.path + ": " +
@@ -279,7 +273,7 @@ std::expected<void, Error> start_recorder(const std::filesystem::path& path,
     return failure(ErrorCode::io_error,
                    "cannot replace " + name + ": " + removed.message());
   }
-  std::FILE* file = open_private(path);
+  File file = open_private(path);
   if (file == nullptr) {
     const int error = errno;
     return failure(
@@ -289,15 +283,16 @@ std::expected<void, Error> start_recorder(const std::filesystem::path& path,
   }
   // owns the file from here on; no other thread has the recorder before it
   // is the running one below, so its file needs no lock yet
-  const auto recorder = std::make_shared<Recorder>(
-      file, std::move(name), begin, std::move(serials), first_new_serial);
+  const auto recorder =
+      std::make_shared<Recorder>(std::move(file), std::move(name), begin,
+                                 std::move(serials), first_new_serial);
   const auto frame = encode_frame(start_message(told));
   if (!frame.has_value()) {
     return std::unexpected(frame.error());
   }
-  if (std::fwrite(frame->data(), 1, frame->size(), recorder->file) !=
+  if (std::fwrite(frame->data(), 1, frame->size(), recorder->file.get()) !=
           frame->size() ||
-      std::fflush(recorder->file) != 0) {
+      std::fflush(recorder->file.get()) != 0) {
     return failure(ErrorCode::io_error, "cannot write " + recorder->path);
   }
   {
@@ -327,8 +322,7 @@ std::expected<void, Error> stop_recorder() {
     return {};
   }
   const std::scoped_lock lock(recorder->lock);
-  if (recorder->file != nullptr &&
-      std::fclose(std::exchange(recorder->file, nullptr)) != 0 &&
+  if (recorder->file != nullptr && !close_file(recorder->file) &&
       !recorder->error.has_value()) {
     recorder->error = Error{
         .code = ErrorCode::io_error,

@@ -25,8 +25,9 @@ namespace ngui::widgets {
 ///
 /// Differences to Haiku: the mouse is always followed asynchronously; it is
 /// centered vertically in a layout (Haiku: vertically unset, which moves it
-/// above its cell when the cell is higher); the special cases of GroupBox come
-/// with GroupBox. Sizes are pixel counts, one more than Haiku's.
+/// above its cell when the cell is higher); switching on turns off the sibling
+/// radio buttons only, Haiku's cases for a parent BBox are not ported. Sizes
+/// are pixel counts, one more than Haiku's.
 class LIBNGUI_EXPORT RadioButton : public Control {
  public:
   /// A radio button at \a frame, at least as high as it needs.

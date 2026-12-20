@@ -11,6 +11,7 @@
 #include <libngui/private/byte_view.hpp>
 #include <libngui/private/drag_data.hpp>
 #include <libngui/private/platform_event.hpp>
+#include <libngui/private/wide_text.hpp>
 
 #include <algorithm>
 #include <atomic>
@@ -37,31 +38,8 @@ namespace ngui::platform::details {
 
 namespace {
 
-std::wstring to_wide(std::string_view text) {
-  if (text.empty()) {
-    return {};
-  }
-  const int length = MultiByteToWideChar(
-      CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
-  std::wstring wide(static_cast<std::size_t>(std::max(length, 0)), L'\0');
-  (void)MultiByteToWideChar(CP_UTF8, 0, text.data(),
-                            static_cast<int>(text.size()), wide.data(), length);
-  return wide;
-}
-
-std::string to_utf8(std::wstring_view text) {
-  if (text.empty()) {
-    return {};
-  }
-  const int length = WideCharToMultiByte(CP_UTF8, 0, text.data(),
-                                         static_cast<int>(text.size()), nullptr,
-                                         0, nullptr, nullptr);
-  std::string utf8(static_cast<std::size_t>(std::max(length, 0)), '\0');
-  (void)WideCharToMultiByte(CP_UTF8, 0, text.data(),
-                            static_cast<int>(text.size()), utf8.data(), length,
-                            nullptr, nullptr);
-  return utf8;
-}
+using ngui::details::to_utf8;
+using ngui::details::to_wide;
 
 std::string_view as_text(const std::vector<std::byte>& bytes) {
   return {ngui::details::byte_pointer<char>(bytes.data()), bytes.size()};
@@ -498,6 +476,8 @@ std::vector<extension::DragItem> items_of(void* data_object) {
         const std::vector<std::byte> text =
             up_to_zero(std::move(*bytes), sizeof(wchar_t));
         const std::string utf8 =
+            // the clipboard's UTF-16 text comes in a byte buffer
+            // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
             to_utf8({reinterpret_cast<const wchar_t*>(text.data()),
                      text.size() / sizeof(wchar_t)});
         add("text/plain", to_bytes(utf8.data(), utf8.size()));

@@ -88,7 +88,7 @@ enum class QuarterTurn : std::uint8_t {
 struct GradientRecord {
   Point p0;  ///< LinearGradient::p0.
   Point p1;  ///< LinearGradient::p1.
-  std::array<GradientStop, 4>
+  std::array<GradientStop, LinearGradient::max_stops>
       stops;            ///< LinearGradient::stops; unused ones zero.
   std::uint32_t count;  ///< LinearGradient::count.
 };

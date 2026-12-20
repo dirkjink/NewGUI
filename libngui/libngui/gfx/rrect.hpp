@@ -15,7 +15,7 @@ namespace ngui::gfx {
 
 /// The corner radii of a rounded rectangle, one per corner, in logical pixels.
 /// A corner is a quarter circle with this radius (specification 6.1).
-struct LIBNGUI_EXPORT Radii {
+struct Radii {
   float tl;  ///< Top left.
   float tr;  ///< Top right.
   float br;  ///< Bottom right.

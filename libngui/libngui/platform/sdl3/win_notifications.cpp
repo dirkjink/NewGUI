@@ -6,6 +6,8 @@
 
 #include <libngui/platform/sdl3/private/win_notifications.hpp>
 
+#include <libngui/private/wide_text.hpp>
+
 #include <algorithm>
 #include <atomic>
 #include <cmath>
@@ -33,21 +35,11 @@ namespace ngui::platform::details {
 
 namespace {
 
+using ngui::details::to_wide;
+
 constexpr UINT show_message = WM_APP + 2;
 constexpr UINT icon_id = 1;
 constexpr const wchar_t* class_name = L"NGUINotifications";
-
-std::wstring to_wide(std::string_view text) {
-  if (text.empty()) {
-    return {};
-  }
-  const int length = MultiByteToWideChar(
-      CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
-  std::wstring wide(static_cast<std::size_t>(std::max(length, 0)), L'\0');
-  (void)MultiByteToWideChar(CP_UTF8, 0, text.data(),
-                            static_cast<int>(text.size()), wide.data(), length);
-  return wide;
-}
 
 // \a text within \a limit characters, without cutting a surrogate pair.
 std::wstring limited(std::wstring text, std::size_t limit) {
@@ -91,6 +83,8 @@ icon_of(const extension::NotificationSpec& spec) {
   void* bits = nullptr;
   HDC screen = GetDC(nullptr);
   HBITMAP color =
+      // a BITMAPV5HEADER begins a BITMAPINFO
+      // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
       CreateDIBSection(screen, reinterpret_cast<const BITMAPINFO*>(&header),
                        DIB_RGB_COLORS, &bits, nullptr, 0);
   ReleaseDC(nullptr, screen);
@@ -191,7 +185,7 @@ struct WinNotifications::Impl {
   void show_next() {
     std::deque<extension::NotificationSpec> showing;
     {
-      std::scoped_lock guard(lock);
+      const std::scoped_lock guard(lock);
       showing.swap(queue);
     }
     for (const extension::NotificationSpec& spec : showing) {
@@ -263,6 +257,8 @@ struct WinNotifications::Impl {
   static LRESULT CALLBACK procedure(HWND window, UINT message, WPARAM w_param,
                                     LPARAM l_param) {
     auto* impl =
+        // Win32 keeps the pointer in the window's user data
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
         reinterpret_cast<Impl*>(GetWindowLongPtrW(window, GWLP_USERDATA));
     if (impl == nullptr) {
       return DefWindowProcW(window, message, w_param, l_param);
@@ -288,6 +284,8 @@ struct WinNotifications::Impl {
       started.set_value(false);
       return;
     }
+    // Win32 keeps the pointer in the window's user data
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
     SetWindowLongPtrW(window, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(this));
     taskbar_created = RegisterWindowMessageW(L"TaskbarCreated");
     // the program's own icon, else Windows' one for applications
@@ -355,7 +353,7 @@ WinNotifications::~WinNotifications() {
 
 void WinNotifications::show(const extension::NotificationSpec& spec) {
   {
-    std::scoped_lock guard(impl_->lock);
+    const std::scoped_lock guard(impl_->lock);
     impl_->queue.push_back(spec);
   }
   (void)PostMessageW(impl_->window, show_message, 0, 0);

@@ -14,6 +14,7 @@
 #include <libngui/private/platform_event.hpp>
 
 #include <map>
+#include <memory>
 #include <string>
 #include <string_view>
 
@@ -28,10 +29,21 @@ using ngui::platform::extension::DragItem;
 namespace {
 
 // The NSWindows that take drops, with their SDL ids; main thread.
-std::map<void*, SDL_WindowID> drop_windows;
-std::uint32_t drop_event = 0;
-// SDL's performDragOperation: of its window class, for windows not ours.
-IMP sdl_perform = nullptr;
+std::map<void*, SDL_WindowID>& drop_windows() {
+  static std::map<void*, SDL_WindowID> windows;
+  return windows;
+}
+// The SDL event type of a drop; main thread.
+std::uint32_t& drop_event() {
+  static std::uint32_t value = 0;
+  return value;
+}
+// SDL's performDragOperation: of its window class, for windows not ours;
+// main thread.
+IMP& sdl_perform() {
+  static IMP value = nullptr;
+  return value;
+}
 
 std::vector<std::byte> to_bytes(NSData* data) {
   const auto* bytes = static_cast<const std::byte*>(data.bytes);
@@ -128,22 +140,28 @@ ngui::gfx::Point content_point(NSWindow* window, NSPoint point) {
 // In place of SDL's performDragOperation: on its window class: for the
 // windows that take drops, all the data in a DropPayload in SDL's queue.
 BOOL perform_drag_operation(id self, SEL selector, id<NSDraggingInfo> sender) {
-  const auto found = drop_windows.find((__bridge void*)self);
-  if (found == drop_windows.end()) {
+  const auto found = drop_windows().find((__bridge void*)self);
+  if (found == drop_windows().end()) {
     using Perform = BOOL (*)(id, SEL, id<NSDraggingInfo>);
-    return sdl_perform != nullptr ? reinterpret_cast<Perform>(sdl_perform)(self, selector, sender)
-                                  : NO;
+    return sdl_perform() != nullptr
+               // the Objective-C runtime hands a method out as an IMP
+               // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+               ? reinterpret_cast<Perform>(sdl_perform())(self, selector, sender)
+               : NO;
   }
   std::vector<DragItem> items =
       ngui::platform::details::read_drag_items((__bridge void*)[sender draggingPasteboard]);
   const bool any = !items.empty();
   SDL_Event event{};
-  event.type = drop_event;
+  event.type = drop_event();
   event.user.windowID = found->second;
-  event.user.data1 = new ngui::platform::details::DropPayload{
-      std::move(items), content_point((NSWindow*)self, [sender draggingLocation])};
-  if (!SDL_PushEvent(&event)) {
-    delete static_cast<ngui::platform::details::DropPayload*>(event.user.data1);
+  auto payload =
+      std::make_unique<ngui::platform::details::DropPayload>(ngui::platform::details::DropPayload{
+          std::move(items), content_point((NSWindow*)self, [sender draggingLocation])});
+  event.user.data1 = payload.get();
+  if (SDL_PushEvent(&event)) {
+    // the platform takes it back from SDL's queue
+    (void)payload.release();
   }
   return any ? YES : NO;
 }
@@ -160,8 +178,11 @@ BOOL perform_drag_operation(id self, SEL selector, id<NSDraggingInfo> sender) {
 
 namespace {
 
-// The drag running, kept while AppKit runs it.
-NGUIDragSource* running_source = nil;
+// The drag running, kept while AppKit runs it; main thread.
+NGUIDragSource* __strong& running_source() {
+  static NGUIDragSource* source = nil;
+  return source;
+}
 
 }  // namespace
 
@@ -192,8 +213,8 @@ NGUIDragSource* running_source = nil;
   (void)up.add_int32("buttons", 0);
   ngui::details::PlatformEventMark::set(up);
   (void)_target.send_message(up);
-  if (running_source == self) {
-    running_source = nil;
+  if (running_source() == self) {
+    running_source() = nil;
   }
 }
 
@@ -207,11 +228,14 @@ void accept_cocoa_drops(SDL_Window* window, std::uint32_t event_type) {
   if (ns_window == nil) {
     return;
   }
-  drop_event = event_type;
-  drop_windows[(__bridge void*)ns_window] = SDL_GetWindowID(window);
-  if (sdl_perform == nullptr) {
-    sdl_perform = class_replaceMethod(object_getClass(ns_window), @selector(performDragOperation:),
-                                      reinterpret_cast<IMP>(&perform_drag_operation), "c@:@");
+  drop_event() = event_type;
+  drop_windows()[(__bridge void*)ns_window] = SDL_GetWindowID(window);
+  if (sdl_perform() == nullptr) {
+    sdl_perform() =
+        class_replaceMethod(object_getClass(ns_window), @selector(performDragOperation:),
+                            // the Objective-C runtime takes a method as an IMP
+                            // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+                            reinterpret_cast<IMP>(&perform_drag_operation), "c@:@");
   }
   [ns_window registerForDraggedTypes:@[
     NSPasteboardTypeFileURL, NSPasteboardTypeString, NSPasteboardTypePNG, NSPasteboardTypeTIFF,
@@ -222,7 +246,7 @@ void accept_cocoa_drops(SDL_Window* window, std::uint32_t event_type) {
 void forget_cocoa_drops(SDL_Window* window) {
   void* ns_window = SDL_GetPointerProperty(SDL_GetWindowProperties(window),
                                            SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, nullptr);
-  drop_windows.erase(ns_window);
+  drop_windows().erase(ns_window);
 }
 
 bool start_cocoa_drag(SDL_Window* window, const std::vector<DragItem>& items, Messenger target) {
@@ -266,7 +290,7 @@ bool start_cocoa_drag(SDL_Window* window, const std::vector<DragItem>& items, Me
   if (session == nil) {
     return false;
   }
-  running_source = source;
+  running_source() = source;
   return true;
 }
 

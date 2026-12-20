@@ -65,11 +65,11 @@ class PixelBackend : public gfx::extension::Backend {
   }
 
   [[nodiscard]] gfx::ImageHandle create_image(
-      const gfx::extension::PixelData&) override {
+      const gfx::extension::PixelData& /*pixels*/) override {
     return 0;
   }
 
-  void release_image(gfx::ImageHandle) override {}
+  void release_image(gfx::ImageHandle /*image*/) override {}
 
   [[nodiscard]] gfx::extension::SurfaceRef create_window_surface(
       const gfx::extension::NativeWindow& window,
@@ -87,11 +87,14 @@ class PixelBackend : public gfx::extension::Backend {
     return std::make_shared<PixelSurface>(device, scale);
   }
 
-  void resize_surface(gfx::extension::Surface&, gfx::Size, float) override {}
+  void resize_surface(gfx::extension::Surface& /*surface*/,
+                      gfx::Size /*device*/, float /*scale*/) override {}
 
-  void begin_frame(gfx::extension::Surface&, const gfx::Color&) override {}
+  void begin_frame(gfx::extension::Surface& /*surface*/,
+                   const gfx::Color& /*clear*/) override {}
 
-  void render(const gfx::DisplayList&, gfx::Point) override {
+  void render(const gfx::DisplayList& /*list*/,
+              gfx::Point /*offset*/) override {
     renders++;
     // font 0 marks a frame among the added fonts
     if (added_fonts != nullptr && mark_renders) {
@@ -99,11 +102,11 @@ class PixelBackend : public gfx::extension::Backend {
     }
   }
 
-  void end_frame(gfx::extension::Surface&) override {}
+  void end_frame(gfx::extension::Surface& /*surface*/) override {}
 
   [[nodiscard]] std::expected<void, Error> add_font(
-      gfx::FontId font, std::span<const std::byte>,
-      std::uint32_t = 0) override {
+      gfx::FontId font, std::span<const std::byte> /*font_file*/,
+      std::uint32_t /*face_index*/ = 0) override {
     if (added_fonts != nullptr) {
       added_fonts->push_back(font);
     }

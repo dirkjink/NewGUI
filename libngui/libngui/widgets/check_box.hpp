@@ -147,7 +147,7 @@ class LIBNGUI_EXPORT CheckBox : public Control {
  protected:
   /// Drops the cached preferred size.
   /// \param descendants Whether the descendants' layouts are invalidated too.
-  void layout_invalidated(bool descendants = false) override;
+  void layout_invalidated(bool descendants) override;
 
  private:
   [[nodiscard]] gfx::Rect check_box_frame(

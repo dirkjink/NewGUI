@@ -74,14 +74,14 @@ inline Rect LayoutUtils::align_in_frame(Rect frame, Size max_size,
   // align according to the given alignment
   if (max_size.width < frame.width() &&
       alignment.horizontal != layout::HorizontalAlignment::use_full_width) {
-    frame.left += truncf((frame.width() - max_size.width) *
-                         relative_horizontal(alignment));
+    frame.left += std::trunc((frame.width() - max_size.width) *
+                             relative_horizontal(alignment));
     frame.right = frame.left + max_size.width;
   }
   if (max_size.height < frame.height() &&
       alignment.vertical != layout::VerticalAlignment::use_full_height) {
-    frame.top += truncf((frame.height() - max_size.height) *
-                        relative_vertical(alignment));
+    frame.top += std::trunc((frame.height() - max_size.height) *
+                            relative_vertical(alignment));
     frame.bottom = frame.top + max_size.height;
   }
 
@@ -91,9 +91,9 @@ inline Rect LayoutUtils::align_in_frame(Rect frame, Size max_size,
 inline Rect LayoutUtils::align_on_rect(Rect rect, Size size,
                                        layout::Alignment alignment) {
   rect.left +=
-      truncf((rect.width() - size.width) * relative_horizontal(alignment));
-  rect.top +=
-      truncf(((rect.height() - size.height)) * relative_vertical(alignment));
+      std::trunc((rect.width() - size.width) * relative_horizontal(alignment));
+  rect.top += std::trunc(((rect.height() - size.height)) *
+                         relative_vertical(alignment));
   rect.right = rect.left + size.width;
   rect.bottom = rect.top + size.height;
 

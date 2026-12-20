@@ -71,14 +71,14 @@ TEST(ValueTypesTest, AlignmentsAndModesCompareByEveryMember) {
   }
 
   // Then
-  EXPECT_TRUE(info == WindowAlignmentInfo(info));
+  EXPECT_EQ(info, WindowAlignmentInfo(info));
   EXPECT_EQ(equal, std::vector<bool>(9, false));
-  EXPECT_TRUE(mode == ResizingMode(mode));
+  EXPECT_EQ(mode, ResizingMode(mode));
   EXPECT_FALSE(mode == (ResizingMode{.horizontal = HorizontalFollow::right,
                                      .vertical = VerticalFollow::top}));
   EXPECT_FALSE(mode == (ResizingMode{.horizontal = HorizontalFollow::left,
                                      .vertical = VerticalFollow::bottom}));
-  EXPECT_TRUE(alignment == layout::Alignment(alignment));
+  EXPECT_EQ(alignment, layout::Alignment(alignment));
   EXPECT_FALSE(
       alignment ==
       (layout::Alignment{.horizontal = layout::HorizontalAlignment::right,
@@ -87,7 +87,7 @@ TEST(ValueTypesTest, AlignmentsAndModesCompareByEveryMember) {
       alignment ==
       (layout::Alignment{.horizontal = layout::HorizontalAlignment::left,
                          .vertical = layout::VerticalAlignment::bottom}));
-  EXPECT_TRUE(field == FieldInfo(field));
+  EXPECT_EQ(field, FieldInfo(field));
   EXPECT_FALSE(field ==
                (FieldInfo{.name = "b", .type = TypeCode::int32, .count = 1}));
   EXPECT_FALSE(field ==

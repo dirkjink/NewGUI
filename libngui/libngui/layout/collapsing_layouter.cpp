@@ -268,8 +268,9 @@ void CollapsingLayouter::pass_on_constraints() {
 
   for (std::int32_t i = 0; i < element_count_; i++) {
     ElementInfo& element = elements_[static_cast<std::size_t>(i)];
-    for (std::int32_t k = (std::int32_t)element.constraints.size() - 1; k >= 0;
-         k--) {
+    for (std::int32_t k =
+             static_cast<std::int32_t>(element.constraints.size()) - 1;
+         k >= 0; k--) {
       pass_on_constraints(element.position,
                           &element.constraints[static_cast<std::size_t>(k)]);
     }

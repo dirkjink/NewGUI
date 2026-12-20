@@ -18,7 +18,7 @@
 
 namespace ngui::svg::details {
 
-/// AGG's gamma_lut of 2.2: dir() into linear light, inv() back.
+/// AGG's gamma_lut of 2.2: dir into linear light, inv back.
 struct IconGamma {
   std::array<std::uint8_t, 256> dir;
   std::array<std::uint8_t, 256> inv;

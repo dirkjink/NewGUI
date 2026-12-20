@@ -54,7 +54,7 @@ TEST(FontTest, TheRolesHaveTheirFonts) {
   EXPECT_EQ(family_and_style(plain),
             (std::pair<std::string, std::string>{"Default", "Regular"}));
   EXPECT_EQ(plain.size(), 12);
-  EXPECT_TRUE(text::Font() == plain);
+  EXPECT_EQ(text::Font(), plain);
   EXPECT_EQ(family_and_style(bold),
             (std::pair<std::string, std::string>{"Default", "Bold"}));
   EXPECT_TRUE(bold.face().has(text::FontFace::bold));

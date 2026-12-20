@@ -411,11 +411,11 @@ TEST(MessageTest, ToStringEscapesStrings) {
     Message message(test_what);                                              \
     EXPECT_TRUE(message.add_##Name("f", first).has_value());                 \
     EXPECT_TRUE(message.add_##Name("f", second).has_value());                \
-    EXPECT_TRUE(message.find_##Name("f", 1) == (second));                    \
+    EXPECT_EQ(message.find_##Name("f", 1), (second));                        \
     EXPECT_TRUE(message.replace_##Name("f", 1, first).has_value());          \
     EXPECT_TRUE(message.replace_##Name("f", second).has_value());            \
-    EXPECT_TRUE(message.find_##Name("f") == (second));                       \
-    EXPECT_TRUE(message.find_##Name("f", 1) == (first));                     \
+    EXPECT_EQ(message.find_##Name("f"), (second));                           \
+    EXPECT_EQ(message.find_##Name("f", 1), (first));                         \
     EXPECT_TRUE(message.has_##Name("f", 1));                                 \
     EXPECT_FALSE(message.has_##Name("f", 2));                                \
     EXPECT_EQ(message.find_##Name("f", 2).error().code,                      \
@@ -434,19 +434,19 @@ TEST(MessageTest, ToStringEscapesStrings) {
     EXPECT_EQ(message.replace_##Name("raw", first).error().code,             \
               ErrorCode::bad_type);                                          \
     Message copy = message;                                                  \
-    EXPECT_TRUE(copy == message);                                            \
+    EXPECT_EQ(copy, message);                                                \
     (void)copy.replace_##Name("f", first);                                   \
     EXPECT_FALSE(copy == message);                                           \
   }
 
 // get_##Name with a missing field and with an item.
-#define LIBNGUI_CHECK_GET(Name, value, fallback)                        \
-  {                                                                     \
-    SCOPED_TRACE(#Name);                                                \
-    Message message;                                                    \
-    (void)message.add_##Name("f", value);                               \
-    EXPECT_TRUE(message.get_##Name("f", fallback) == (value));          \
-    EXPECT_TRUE(message.get_##Name("missing", fallback) == (fallback)); \
+#define LIBNGUI_CHECK_GET(Name, value, fallback)                    \
+  {                                                                 \
+    SCOPED_TRACE(#Name);                                            \
+    Message message;                                                \
+    (void)message.add_##Name("f", value);                           \
+    EXPECT_EQ(message.get_##Name("f", fallback), (value));          \
+    EXPECT_EQ(message.get_##Name("missing", fallback), (fallback)); \
   }
 
 constexpr std::array<std::byte, 3> raw_bytes = {std::byte{1}, std::byte{2},
@@ -685,7 +685,7 @@ TEST(MessageTest, AlignmentsFlattenMessengersDoNot) {
   EXPECT_EQ(refused.error().code, ErrorCode::bad_data);
   EXPECT_EQ(refused.error().message, "an alignment out of range");
   EXPECT_TRUE(has);
-  EXPECT_TRUE(found == none);
+  EXPECT_EQ(found, none);
   EXPECT_FALSE(with_messenger.has_alignment("reply"));
   ASSERT_FALSE(flattened.has_value());
   EXPECT_EQ(flattened.error().code, ErrorCode::not_supported);
@@ -788,7 +788,7 @@ TEST(MessageTest, AFailedAppendAddsNothing) {
   // Then
   ASSERT_FALSE(appended.has_value());
   EXPECT_EQ(appended.error().code, ErrorCode::bad_type);
-  EXPECT_TRUE(target == before);
+  EXPECT_EQ(target, before);
   EXPECT_FALSE(target.find_int32("a", 1).has_value());
   EXPECT_FALSE(target.has_int32("c"));
 }
@@ -801,8 +801,8 @@ TEST(MessageTest, AFailedAppendAddsNothing) {
     EXPECT_TRUE(message.set_##Name("f", first).has_value());  \
     EXPECT_TRUE(message.add_##Name("f", first).has_value());  \
     EXPECT_TRUE(message.set_##Name("f", second).has_value()); \
-    EXPECT_TRUE(message.find_##Name("f", 0) == (second));     \
-    EXPECT_TRUE(message.find_##Name("f", 1) == (first));      \
+    EXPECT_EQ(message.find_##Name("f", 0), (second));         \
+    EXPECT_EQ(message.find_##Name("f", 1), (first));          \
     (void)message.add_data("raw", TypeCode::raw, raw_bytes);  \
     EXPECT_EQ(message.set_##Name("raw", first).error().code,  \
               ErrorCode::bad_type);                           \
@@ -910,7 +910,7 @@ TEST(MessageTest, MessengersMessagesAndStringsCanBeSet) {
   // Then
   EXPECT_TRUE(messenger_added.has_value());
   EXPECT_TRUE(messenger_replaced.has_value());
-  EXPECT_TRUE(message.find_messenger("m") == second);
+  EXPECT_EQ(message.find_messenger("m"), second);
   EXPECT_FALSE(message.has_messenger("m", 1));
   ASSERT_FALSE(messenger_wrong.has_value());
   EXPECT_EQ(messenger_wrong.error().code, ErrorCode::bad_type);
@@ -1049,12 +1049,12 @@ TEST(MessageTest, AlignmentsAndMessengersHaveTheWholeFamily) {
 
   // Then
   EXPECT_TRUE(replaced_alignment.has_value());
-  EXPECT_TRUE(message.find_alignment("a", 1) == center);
-  EXPECT_TRUE(message.get_alignment("a", center) == left_top);
+  EXPECT_EQ(message.find_alignment("a", 1), center);
+  EXPECT_EQ(message.get_alignment("a", center), left_top);
   EXPECT_TRUE(replaced_messenger.has_value());
-  EXPECT_TRUE(message.find_messenger("m", 1) == second);
-  EXPECT_TRUE(message.get_messenger("m", Messenger()) == first);
-  EXPECT_TRUE(copy == same);
+  EXPECT_EQ(message.find_messenger("m", 1), second);
+  EXPECT_EQ(message.get_messenger("m", Messenger()), first);
+  EXPECT_EQ(copy, same);
   EXPECT_FALSE(same == other);
   EXPECT_FALSE(same.has_same_data(other));
   EXPECT_NE(text.find("i16 'SHRT': -16"), std::string::npos) << text;

@@ -8,8 +8,6 @@
 /// \file
 /// \brief Size: a width and a height in logical pixels.
 
-#include <libngui/export.hpp>
-
 #include <cmath>
 
 namespace ngui::gfx {
@@ -19,7 +17,7 @@ namespace ngui::gfx {
 /// Unlike Haiku's BSize, which stores the inclusive width (a one pixel wide
 /// BRect has the width 0), Size is the extent of a half-open rectangle: one
 /// pixel is `Size{1, 1}` (specification 4.1).
-struct LIBNGUI_EXPORT Size {
+struct Size {
   float w;  ///< Width.
   float h;  ///< Height.
 

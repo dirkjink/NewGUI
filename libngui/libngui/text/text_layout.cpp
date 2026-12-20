@@ -573,9 +573,8 @@ void TextLayout::layout(const TextSystem& system) {
   for (bool first = true; first || from_offset < text_length; first = false) {
     float ascent = 0.0F;
     float descent = 0.0F;
-    float width = 0.0F;
     std::size_t to_offset =
-        find_line_break(system, from_offset, &ascent, &descent, &width);
+        find_line_break(system, from_offset, &ascent, &descent);
 
     // we want to advance at least by one character
     const std::size_t next_offset =
@@ -642,8 +641,8 @@ void TextLayout::layout(const TextSystem& system) {
 
 std::size_t TextLayout::find_line_break(const TextSystem& system,
                                         std::size_t from_offset,
-                                        float* line_ascent, float* line_descent,
-                                        float* in_out_width) const {
+                                        float* line_ascent,
+                                        float* line_descent) const {
   *line_ascent = 0.0;
   *line_descent = 0.0;
 
@@ -653,7 +652,6 @@ std::size_t TextLayout::find_line_break(const TextSystem& system,
   if (from_offset >= limit) {
     // try to return valid height info anyway
     metrics(system, from_offset, from_offset, line_ascent, line_descent);
-    *in_out_width = 0;
     return limit;
   }
 
@@ -665,8 +663,6 @@ std::size_t TextLayout::find_line_break(const TextSystem& system,
     // NewGUI: without any paragraph separator, not only a line feed
     const std::size_t to_offset = text_end(from_offset, offset);
 
-    *in_out_width =
-        measure(system, from_offset, to_offset, 0, nullptr, nullptr);
     metrics(system, from_offset, to_offset, line_ascent, line_descent);
     return offset;
   }
@@ -745,7 +741,6 @@ std::size_t TextLayout::find_line_break(const TextSystem& system,
                                line_descent, &str_width);
   }
 
-  *in_out_width = str_width;
   return std::min(offset, limit);
 }
 

@@ -18,8 +18,10 @@ namespace ngui::test {
 
 // A look and a color scheme that a snapshot of a look is drawn in.
 struct LookVariant {
-  std::string_view look;    // the look's id: "be", "haiku", "flat"
-  std::string_view scheme;  // "light" or "dark"
+  // the look's id: "be", "haiku", "flat"
+  std::string_view look;
+  // "light" or "dark"
+  std::string_view scheme;
 
   [[nodiscard]] bool dark() const { return scheme == "dark"; }
 };
@@ -63,6 +65,8 @@ class ScopedScheme {
 
   ScopedScheme(const ScopedScheme&) = delete;
   ScopedScheme& operator=(const ScopedScheme&) = delete;
+  ScopedScheme(ScopedScheme&&) = delete;
+  ScopedScheme& operator=(ScopedScheme&&) = delete;
 
  private:
   look::Palette previous_;

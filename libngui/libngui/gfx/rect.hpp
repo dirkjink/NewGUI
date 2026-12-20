@@ -8,7 +8,6 @@
 /// \file
 /// \brief Rect: a half-open rectangle in logical pixels.
 
-#include <libngui/export.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/size.hpp>
 
@@ -31,7 +30,7 @@ namespace ngui::gfx {
 ///
 /// Trivial and trivially copyable, as the DisplayList requires
 /// (specification 5): `Rect{x0, y0, x1, y1}`.
-struct LIBNGUI_EXPORT Rect {
+struct Rect {
   float x0;  ///< Left edge, inclusive.
   float y0;  ///< Top edge, inclusive.
   float x1;  ///< Right edge, exclusive.

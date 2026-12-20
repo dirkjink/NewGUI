@@ -112,7 +112,7 @@ inline constexpr std::uint32_t remote_welcome = four_char_code("_RWL");
     const std::filesystem::path& socket);
 
 /// A running application that has remote control enabled.
-struct LIBNGUI_EXPORT Endpoint {
+struct Endpoint {
   std::string signature;       ///< Its signature, as in its socket's name.
   std::int64_t process;        ///< Its process id.
   std::filesystem::path path;  ///< Its socket.

@@ -31,8 +31,8 @@ inline std::vector<std::byte> mo_file(
     }
   };
   const std::uint32_t originals = 28;
-  const std::uint32_t translations = originals + 8 * count;
-  std::uint32_t strings = translations + 8 * count;
+  const std::uint32_t translations = originals + (8 * count);
+  std::uint32_t strings = translations + (8 * count);
   word(0x950412de);
   word(0);
   word(count);

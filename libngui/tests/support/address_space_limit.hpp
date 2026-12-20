@@ -37,8 +37,8 @@ inline bool limit_address_space(std::size_t extra) {
   if (getrlimit(RLIMIT_AS, &limit) != 0) {
     return false;
   }
-  limit.rlim_cur =
-      static_cast<rlim_t>(pages * static_cast<std::size_t>(page_size) + extra);
+  limit.rlim_cur = static_cast<rlim_t>(
+      (pages * static_cast<std::size_t>(page_size)) + extra);
   return setrlimit(RLIMIT_AS, &limit) == 0;
 #else
   (void)extra;

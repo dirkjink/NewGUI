@@ -122,7 +122,7 @@ class LIBNGUI_EXPORT TwoDimensionalLayout : public AbstractLayout {
   /// Drops the computed constraints.
   /// \param children Whether the items of nested layouts are invalidated as
   /// well; not used here.
-  void layout_invalidated(bool children = false) override;
+  void layout_invalidated(bool children) override;
   /// Lays out columns and rows and places the items.
   void do_layout() override;
 

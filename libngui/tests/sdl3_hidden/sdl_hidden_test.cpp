@@ -82,7 +82,7 @@ TEST(SdlHiddenTest, AnApplicationRunsOnTheHiddenSdl) {
   SdlPlatform* platform = started.get_future().get();
   if (platform == nullptr) {
     main.join();
-    FAIL() << "SdlPlatform::Create() failed";
+    FAIL() << "SdlPlatform::create() failed";
   }
   // run() makes the platform the current one and the application's
   // messenger valid only after the thread has signaled.

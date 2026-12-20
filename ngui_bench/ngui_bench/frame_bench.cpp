@@ -165,10 +165,9 @@ class TypicalWindow : public Window {
         .set_insets(layout::use_window_insets)
         .add(std::move(box))
         .add(std::move(split), 1.0F)
-        .add(std::make_unique<widgets::Slider>("slider", "Value", nullptr, 0,
-                                               100,
-                                               layout::Orientation::horizontal))
-        .end();
+        .add(std::make_unique<widgets::Slider>(
+            "slider", "Value", nullptr, 0, 100,
+            layout::Orientation::horizontal));
   }
 
   void message_received(Message* message) override {

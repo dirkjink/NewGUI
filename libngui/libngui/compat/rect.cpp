@@ -163,8 +163,6 @@ bool Rect::operator==(Rect other) const {
          bottom == other.bottom;
 }
 
-bool Rect::operator!=(Rect other) const { return !(*this == other); }
-
 Rect Rect::operator&(Rect other) const {
   return {std::max(left, other.left), std::max(top, other.top),
           std::min(right, other.right), std::min(bottom, other.bottom)};

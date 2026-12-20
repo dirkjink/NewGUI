@@ -24,8 +24,6 @@
 
 namespace ngui::test {
 
-using namespace std::chrono_literals;
-
 // An application with the SDL platform, run on a thread of the test as on
 // a main thread. SDL is initialized on that thread, as it must be; the
 // test thread uses the platform as any other thread of a program would.
@@ -53,7 +51,8 @@ class RunningApp {
     // run() makes the platform the current one only after the thread
     // has signaled; the system clipboard, cursors and dialogs reach
     // it through platform::extension::current().
-    const auto deadline = std::chrono::steady_clock::now() + 5s;
+    const auto deadline =
+        std::chrono::steady_clock::now() + std::chrono::seconds(5);
     while (platform_ != nullptr &&
            platform::extension::current() != platform_ &&
            std::chrono::steady_clock::now() < deadline) {
@@ -69,7 +68,12 @@ class RunningApp {
     thread_.join();
   }
 
-  platform::SdlPlatform* platform() const { return platform_; }
+  RunningApp(const RunningApp&) = delete;
+  RunningApp& operator=(const RunningApp&) = delete;
+  RunningApp(RunningApp&&) = delete;
+  RunningApp& operator=(RunningApp&&) = delete;
+
+  [[nodiscard]] platform::SdlPlatform* platform() const { return platform_; }
 
   // Runs \a work on the main thread and waits for it.
   template <typename Work>
@@ -84,7 +88,7 @@ class RunningApp {
   bool wait_for_end(std::chrono::milliseconds timeout) {
     const auto deadline = std::chrono::steady_clock::now() + timeout;
     while (!ended_ && std::chrono::steady_clock::now() < deadline) {
-      std::this_thread::sleep_for(10ms);
+      std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
     return ended_;
   }
@@ -116,7 +120,8 @@ class RunningApp {
   };
 
   static Messenger wait_for_app() {
-    const auto deadline = std::chrono::steady_clock::now() + 5s;
+    const auto deadline =
+        std::chrono::steady_clock::now() + std::chrono::seconds(5);
     while (!app_messenger().is_valid() &&
            std::chrono::steady_clock::now() < deadline) {
       std::this_thread::yield();

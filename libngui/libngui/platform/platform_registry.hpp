@@ -61,7 +61,7 @@ class LIBNGUI_EXPORT PlatformRegistry {
   /// The registered names, highest priority first.
   /// \return The registered names, highest priority first; among equal
   /// priorities in the order they were added.
-  std::vector<std::string> names() const;
+  [[nodiscard]] std::vector<std::string> names() const;
   /// A new platform \a name; not_found if there is none, else its factory's
   /// result.
   /// \param name The platform's name.

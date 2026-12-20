@@ -78,7 +78,7 @@ void Bitmap::combine(const Bitmap& other, Function function) {
 // Reads the operations; missing bytes count as zero.
 class Reader {
  public:
-  Reader(std::span<const std::uint8_t> data);
+  explicit Reader(std::span<const std::uint8_t> data);
 
   [[nodiscard]] bool at_end() const;
   std::uint8_t byte();

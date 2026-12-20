@@ -292,6 +292,8 @@ void append_value_text(std::string& text, const T& value) {
 
 }  // namespace
 
+namespace details {
+
 // Writes and reads the flattened form. The format (version 1, all numbers
 // little-endian):
 //   "NGMS" u8 version  u32 what  u32 field_count
@@ -754,12 +756,16 @@ class MessageFlattener {
   }
 };
 
+}  // namespace details
+
 // The limit of the format, checked here: a message that reaches it at run
 // time holds 4 GiB.
-static_assert(MessageFlattener::counted(0) == 0U);
-static_assert(MessageFlattener::counted(0xffff'ffffULL) == 0xffff'ffffU);
-static_assert(!MessageFlattener::counted(0x1'0000'0000ULL).has_value());
-static_assert(!MessageFlattener::counted(~0ULL).has_value());
+static_assert(details::MessageFlattener::counted(0) == 0U);
+static_assert(details::MessageFlattener::counted(0xffff'ffffULL) ==
+              0xffff'ffffU);
+static_assert(
+    !details::MessageFlattener::counted(0x1'0000'0000ULL).has_value());
+static_assert(!details::MessageFlattener::counted(~0ULL).has_value());
 
 Message::Message() = default;
 
@@ -1392,7 +1398,7 @@ void Message::print_to_stream() const {
 std::expected<std::vector<std::byte>, Error> Message::flatten() const {
   std::vector<std::byte> bytes;
   const std::expected<void, Error> written =
-      MessageFlattener::write(*this, bytes);
+      details::MessageFlattener::write(*this, bytes);
   if (!written.has_value()) {
     return std::unexpected(written.error());
   }
@@ -1410,7 +1416,8 @@ std::expected<void, Error> Message::unflatten(std::span<const std::byte> data) {
 
 std::expected<Message, Error> Message::from_flattened(
     std::span<const std::byte> data) {
-  std::expected<Message, Error> message = MessageFlattener::read(data, 0);
+  std::expected<Message, Error> message =
+      details::MessageFlattener::read(data, 0);
   // a new scripting message: its last specifier is the current one
   if (message.has_value()) {
     const Field* specifiers = message->find_field(specifier_field);

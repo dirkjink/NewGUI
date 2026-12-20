@@ -19,8 +19,9 @@ namespace ngui::svg::details {
 
 namespace {
 
-// AGG's uround()
-std::uint8_t round(double value) {
+// \a value rounded to a byte, clamped to 0..255 (AGG's uround() with the
+// clamp of its gamma table).
+std::uint8_t rounded_byte(double value) {
   // AGG's rounding, kept bit-identical.
   // NOLINTBEGIN(bugprone-incorrect-roundings)
   return static_cast<std::uint8_t>(
@@ -99,6 +100,8 @@ void skip_spaces(std::string_view& text) {
 
 // The number, or percentage of 255, at the start of \a inner after white
 // space, which it removes from \a inner; std::nullopt if there is none.
+// Workaround (libc++ before LLVM 20, Xcode's): parsed by hand; it has no
+// from_chars() for floats.
 std::optional<double> read_component(std::string_view& inner) {
   skip_spaces(inner);
   std::size_t end = 0;
@@ -156,7 +159,8 @@ std::optional<std::string> linear_rgb(std::string_view value) {
     if (!number) {
       return std::nullopt;
     }
-    result += std::to_string(gamma.dir.at(round(std::min(*number, 255.0))));
+    result +=
+        std::to_string(gamma.dir.at(rounded_byte(std::min(*number, 255.0))));
     skip_spaces(inner);
     if (component < 2) {
       if (inner.empty() || inner.front() != ',') {
@@ -190,7 +194,7 @@ std::optional<std::string> linear_color(std::string_view value) {
 // Whether \a text at \a at starts the property \a name, not inside a
 // longer name ("fill" in "fill-opacity" or "data-fill").
 bool name_at(std::string_view text, std::size_t at, std::string_view name) {
-  if (at + name.size() > text.size() || text.substr(at, name.size()) != name) {
+  if (at > text.size() || !text.substr(at).starts_with(name)) {
     return false;
   }
   if (at > 0) {
@@ -273,8 +277,8 @@ const IconGamma& IconGamma::haiku() {
     IconGamma made{};
     for (std::size_t i = 0; i < 256; i++) {
       const double value = static_cast<double>(i) / 255.0;
-      made.dir.at(i) = round(std::pow(value, 2.2) * 255.0);
-      made.inv.at(i) = round(std::pow(value, 1.0 / 2.2) * 255.0);
+      made.dir.at(i) = rounded_byte(std::pow(value, 2.2) * 255.0);
+      made.inv.at(i) = rounded_byte(std::pow(value, 1.0 / 2.2) * 255.0);
     }
     return made;
   }();

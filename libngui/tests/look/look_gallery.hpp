@@ -16,6 +16,8 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 
+#include <array>
+
 namespace ngui::test {
 
 // Controls of \a look without labels on a panel of 240 × 136: a
@@ -44,10 +46,10 @@ inline gfx::DisplayListRef look_gallery(const look::ControlLook& look) {
   button({126, 8, 176, 32}, look::ControlState::activated);
   button({182, 8, 232, 32}, look::ControlState::disabled);
 
-  const look::ControlStateFlags marks[] = {
-      {},
-      look::ControlState::activated,
-      look::ControlState::partially_activated};
+  const auto marks = std::to_array<look::ControlStateFlags>(
+      {{},
+       look::ControlState::activated,
+       look::ControlState::partially_activated});
   float x = 8;
   for (const look::ControlStateFlags flags : marks) {
     gfx::Rect box{x, 42, x + 14, 56};
@@ -61,17 +63,17 @@ inline gfx::DisplayListRef look_gallery(const look::ControlLook& look) {
       context, focused, panel,
       look::ControlState::activated | look::ControlState::focused);
 
-  gfx::Rect bar{8, 70, 120, 76};
+  const gfx::Rect bar{8, 70, 120, 76};
   look.draw_slider_bar(context, bar, panel,
                        scheme_palette().get(look::ColorRole::control_highlight),
-                       look.slider_bar_color(scheme_palette(), panel), 0.4f, {},
+                       look.slider_bar_color(scheme_palette(), panel), 0.4F, {},
                        layout::Orientation::horizontal);
   gfx::Rect thumb{48, 64, 64, 82};
   look.draw_slider_thumb(context, thumb, panel, {},
                          layout::Orientation::horizontal);
 
-  gfx::Rect scroll{130, 66, 232, 80};
-  gfx::Rect scroll_border = scroll;
+  const gfx::Rect scroll{130, 66, 232, 80};
+  const gfx::Rect scroll_border = scroll;
   look.draw_scroll_bar_border(context, scroll_border, panel, {},
                               layout::Orientation::horizontal);
   gfx::Rect track{144, 67, 218, 79};
