@@ -274,7 +274,7 @@ class TextField::TextViewLayoutItem : public layout::AbstractLayoutItem {
 
   gfx::Size base_preferred_size() override {
     gfx::Size size(base_min_size());
-    // puh, no idea...
+    // Haiku's preferred width, a fixed 100 (its source gives no reason)
     size.w = 100;
     return size;
   }

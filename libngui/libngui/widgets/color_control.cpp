@@ -385,7 +385,9 @@ void ColorControl::set_value(std::int32_t value) {
   Rgb c2 = from_value(value);
 
   if (palette_mode_) {
-    // workaround when two indexes have the same color
+    // The palette has some colors at two indexes, and index_for_color()
+    // finds the first: a value whose color the selected index already has
+    // keeps that index, so a click on the second one stays there.
     if (selected_palette_color_index_ == -1 ||
         system_palette.at(
             static_cast<std::size_t>(selected_palette_color_index_)) != c2) {

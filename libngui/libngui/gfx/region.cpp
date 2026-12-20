@@ -353,7 +353,6 @@ void Region::adopt_region_data(Region& region) {
 bool Region::set_size(std::int32_t new_size) {
   // we never shrink the size
   new_size = data_size_ > new_size ? data_size_ : new_size;
-  // The amount of rectangles that the region should be able to hold.
   if (new_size == data_size_) {
     return true;
   }

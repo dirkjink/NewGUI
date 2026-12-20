@@ -161,7 +161,7 @@ gfx::Point TextLayout::point_at(std::size_t offset) const {
 
   result.x += alignment_offset(line_num);
 
-  // round up
+  // to the nearest whole pixel
   result.x = std::round(result.x);
   result.y = std::round(result.y);
   return result;
