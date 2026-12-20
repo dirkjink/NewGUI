@@ -578,8 +578,9 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
 
   // Status view
 
-  /// Puts \a view left of the horizontal scroll bar, as wide as its frame;
-  /// replaces one there.
+  /// Puts \a view left of the horizontal scroll bar, as wide as its frame and
+  /// as high as the bar; replaces one there. A list made without a horizontal
+  /// scroll bar gives it no height, so it is not seen.
   /// \param view The status view, taken over; nullptr is ignored.
   /// \return The status view it replaces, now the caller's (NewGUI: it was
   /// destroyed); nullptr if there was none or \a view is nullptr.
@@ -623,7 +624,8 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// there.
   [[nodiscard]] Column* column_at(gfx::Point point) const;
   /// Shows or hides \a column.
-  /// \param column The column; nullptr is ignored.
+  /// \param column The column; nullptr is ignored. A column in no list only
+  /// takes the state and keeps it until it is added.
   /// \param visible true to show it, false to hide it.
   void set_column_visible(Column* column, bool visible);
   /// Shows or hides the column at place \a index.
@@ -641,7 +643,7 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// \return What the user may do with the columns.
   [[nodiscard]] ColumnFlags column_flags() const;
   /// Fits the column at place \a index to its title and the fields of all rows
-  /// (Column:: get_preferred_width()), the first visible column with their
+  /// (Column::get_preferred_width()), the first visible column with their
   /// indentation.
   /// \param index The place, from 0; out of range is ignored.
   void resize_column_to_preferred(std::int32_t index);
@@ -713,9 +715,12 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// \param row A row of the list.
   /// \return The row, now the caller's; nullptr if it is not in the list.
   [[nodiscard]] std::unique_ptr<Row> remove_row(Row* row);
-  /// Takes \a rows out; those in a removed row come with it.
+  /// Takes \a rows out, one after the other in the order given, each with its
+  /// subrows. A subrow named after its parent came with the parent and is
+  /// skipped; one named before its parent is taken out on its own first and
+  /// returned as an entry of its own, and the parent comes back without it.
   /// \param rows Rows of the list; others are skipped.
-  /// \return The rows taken out, now the caller's.
+  /// \return The rows taken out, now the caller's, in the order given.
   [[nodiscard]] std::vector<std::unique_ptr<Row>> remove_rows(
       const std::vector<Row*>& rows);
   /// \a row changed: sorts it in anew and redraws.
