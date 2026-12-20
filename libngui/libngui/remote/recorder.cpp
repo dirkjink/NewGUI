@@ -5,7 +5,8 @@
  */
 
 // Record & Replay (specification 20.8): the recorder of the process. What it
-// writes, and how a recording is read, is recording.cpp.
+// writes, and how a recording is read, is Recording's (Recording::read(),
+// Recording::save(), start_message(), event_message()).
 
 #include <libngui/remote/private/recorder.hpp>
 

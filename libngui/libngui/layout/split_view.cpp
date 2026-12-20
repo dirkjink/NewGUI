@@ -6,7 +6,7 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/SplitView.cpp (commit b1d497bb69),
- * without archiving (see split_view.hpp).
+ * without archiving (see the class block of SplitView).
  */
 
 #include <libngui/layout/split_view.hpp>

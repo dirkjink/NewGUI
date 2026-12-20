@@ -207,7 +207,7 @@ struct WindowFrameLayout {
 };
 
 /// A window of the window system. Its events go to its target as
-/// messages (app_defs.hpp: msg_mouse_down, msg_window_resized ...). The close
+/// messages (msg_mouse_down, msg_window_resized ...). The close
 /// event of the window system is msg_quit_requested with the bool
 /// user_close_field set to true: without the field a window that is not
 /// closable would take the request for the program's own and close.

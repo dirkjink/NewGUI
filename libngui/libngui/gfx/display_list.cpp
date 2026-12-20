@@ -136,7 +136,7 @@ bool same_spans(std::span<const IntRect> a, std::span<const IntRect> b) {
   });
 }
 
-// The canonical banded form a Region keeps (region_support.cpp), checked in
+// The canonical banded form a Region keeps (Region::Support), checked in
 // one pass: non-empty rectangles, sorted bands that do not overlap, no two
 // rectangles of a band touching, and no two touching bands with the same
 // rectangles.

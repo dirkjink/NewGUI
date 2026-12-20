@@ -1302,11 +1302,11 @@ TEST(ViewTest, AViewTakenOutInDoLayoutHearsNoLayoutChanged) {
   // do_layout() and layout_changed() once each, and its child
   // layout_changed().
   // Why it matters: A view that a hook took out of its parent gets no
-  // further hook of that walk (view.hpp, "Hooks and the tree"); the layout
-  // pass told only a destroyed view from one that goes on, so a view that
-  // was taken out and kept still heard layout_changed() for a layout it was
-  // no part of any more. What the pass set in the view for its time must not
-  // stay either, or the view is never laid out again.
+  // further hook of that walk (View's class block, "Hooks and the tree"); the
+  // layout pass told only a destroyed view from one that goes on, so a view
+  // that was taken out and kept still heard layout_changed() for a layout it
+  // was no part of any more. What the pass set in the view for its time must
+  // not stay either, or the view is never laid out again.
   //
   // Given
   View parent("parent");
@@ -1440,9 +1440,9 @@ TEST(ViewTest, AViewTakenOutInDrawHearsNoMoreOfTheWalk) {
   // draw_after_children() and its child was not drawn; "first" and "last"
   // were drawn once.
   // Why it matters: A view that a hook took out of its parent gets no
-  // further hook of that walk (view.hpp, "Hooks and the tree"). The drawing
-  // walk only asked whether the view was destroyed, so one that lived on
-  // still had its children drawn and heard draw_after_children(), outside
+  // further hook of that walk (View's class block, "Hooks and the tree"). The
+  // drawing walk only asked whether the view was destroyed, so one that lived
+  // on still had its children drawn and heard draw_after_children(), outside
   // the tree it was drawn for.
   //
   // Given

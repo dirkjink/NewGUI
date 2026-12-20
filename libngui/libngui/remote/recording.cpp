@@ -6,7 +6,8 @@
 
 // Record & Replay (specification 20.8): the file of a recording, its frames
 // and how they are read and written. The recorder of the process, which
-// writes them as the events come, is recorder.cpp.
+// writes them as the events come, is details::start_recorder() and
+// details::record_platform_event().
 
 #include <libngui/remote/recording.hpp>
 

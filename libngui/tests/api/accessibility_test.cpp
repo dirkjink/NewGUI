@@ -1113,7 +1113,8 @@ TEST(AccessibilityTest, EveryRoleHasAName) {
   window.info.name = "W";
   window.bounds = {0, 0, 10, 10};
   // not `= {2}`: GCC warns wrongly about the bounds of the initializer
-  // list (-Warray-bounds) in optimized builds, as in window.cpp
+  // list (-Warray-bounds) in optimized builds, as in
+  // Window::create_main_surface()
   window.children.push_back(2);
   broken.nodes.push_back(window);
 

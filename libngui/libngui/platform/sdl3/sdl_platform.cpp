@@ -305,7 +305,8 @@ bool screen_of(WindowState& state) {
   return true;
 }
 
-// Whether windows of \a kind can be restacked (window_stacking.hpp).
+// Whether windows of \a kind can be restacked (stack_behind_x11(),
+// stack_behind_win32(), stack_behind_cocoa()).
 bool can_restack(gfx::extension::NativeWindow::Kind kind) {
   switch (kind) {
 #ifdef LIBNGUI_WITH_X11_DND
@@ -617,7 +618,7 @@ class details::PlatformState {
   // The four below are fixed from then on and read from any thread.
   const std::thread::id main_thread;
   const std::uint32_t wake_event;
-  // a drop with all its data (drop_payload.hpp says who pushes and who
+  // a drop with all its data (details::DropPayload says who pushes and who
   // frees it)
   const std::uint32_t drop_data_event;
   // SDL's video driver; SDL tells it on the main thread only

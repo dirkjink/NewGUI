@@ -42,7 +42,8 @@ namespace ngui::platform {
 /// application's loop or in one of the waits that serve the queued work (see
 /// Platform), or the caller hangs. A call on the main thread runs at once.
 ///
-/// Events become the messages of app_defs.hpp. "key" is the USB HID usage of
+/// Events become the messages msg_mouse_down, msg_key_down and the others of
+/// their kind. "key" is the USB HID usage of
 /// the key (the keyboard page, as SDL's scancodes); "bytes" is the text a
 /// key types, taken from the text input that follows it.
 class SdlPlatform final : public extension::Platform {

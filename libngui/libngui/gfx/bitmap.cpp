@@ -8,9 +8,9 @@
 // Ported from Haiku: src/kits/interface/Bitmap.cpp (commit b1d497bb69), the
 // part of a bitmap without app_server link (B_BITMAP_NO_SERVER_LINK).
 //
-// Differences to Haiku: see Bitmap.h. Haiku's IntegerWidth() + 1 is the
-// width rounded up of the half-open bounds; import_bits() with a size takes
-// pixel counts (Haiku: BSize, one less).
+// Differences to Haiku: see the class block of gfx::Bitmap. Haiku's
+// IntegerWidth() + 1 is the width rounded up of the half-open bounds;
+// import_bits() with a size takes pixel counts (Haiku: BSize, one less).
 
 #include <libngui/gfx/bitmap.hpp>
 

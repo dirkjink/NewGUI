@@ -1199,7 +1199,7 @@ TEST(RecordingTest, AWindowsFirstEventsAreItsFrameAndScale) {
   // order: msg_window_moved with the window's position, msg_window_resized
   // with its size and scale, then the press. The state is there once.
   // Why it matters: A replay places and sizes a window by its first events
-  // and gives it the input after them (recording.hpp). The state was
+  // and gives it the input after them (remote::Recording). The state was
   // recorded when the window got to the request, behind the input that was
   // queued already, so a replay gave that input to a window of another
   // frame.
