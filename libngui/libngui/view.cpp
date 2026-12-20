@@ -276,8 +276,9 @@ std::unique_ptr<View> View::remove_child(View* child) {
   children_.erase(found);
   removed->parent_ = nullptr;
   details::ViewWatch::view_left_parent(removed.get());
-  // Without a parent, the removal of its last item does not take the view
-  // out once more (Layout::remove_item()).
+  // Invariant: the parent is cleared before the items go. Without a parent,
+  // the removal of its last item does not take the view out once more
+  // (Layout::remove_item()).
   removed->remove_layout_items_from_layout();
   invalidate_layout();
   return removed;

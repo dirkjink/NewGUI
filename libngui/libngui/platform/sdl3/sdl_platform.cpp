@@ -102,7 +102,7 @@ namespace {
 // for the main thread and the event routing, so that none of them outlives
 // what it uses. SDL objects are touched on the main thread only.
 //
-// The locks of this file and their order, which nothing checks:
+// Invariant: the locks of this file and their order, which nothing checks:
 // - WindowState::lock guards the fields of its window, except those that
 //   belong to frame_lock or to the main thread alone, as they say. What
 //   only the main thread writes (window, gl, the geometry) it writes under
@@ -626,8 +626,8 @@ class details::PlatformState {
   // (msg_app_activated); only the main thread uses it
   bool app_active = false;
   std::atomic<bool> wake_pending = false;
-  // Guards work and windows. A leaf: nothing is locked while it is held
-  // (the order of the locks stands at WindowState).
+  // Invariant: guards work and windows. A leaf: nothing is locked while it
+  // is held (the order of the locks stands at WindowState).
   std::mutex lock;
   std::deque<std::function<void()>> work;
   std::map<SDL_WindowID, std::weak_ptr<WindowState>> windows;
@@ -2296,10 +2296,10 @@ void deliver_events(details::PlatformState& data,
 }  // namespace
 
 void SdlPlatform::process_events() {
-  // The order matters (a lost wake-up hung the main thread): first take
-  // all events, the wake events among them; then reset the flag, so that
-  // any wake() from now on pushes a wake event again; only then look at
-  // the work here and, in the looper, at its messages. Work or a message
+  // Invariant: the order matters (a lost wake-up hung the main thread):
+  // first take all events, the wake events among them; then reset the flag,
+  // so that any wake() from now on pushes a wake event again; only then look
+  // at the work here and, in the looper, at its messages. Work or a message
   // that comes after that check has its wake event in the queue, and
   // wait_for_events() returns at once. (Resetting the flag before taking
   // the events left it set after its wake event was taken, and later

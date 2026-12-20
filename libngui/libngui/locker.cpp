@@ -60,8 +60,9 @@ void Locker::unlock() {
     return;
   }
   owner_ = std::thread::id();
-  // While the mutex is held: once it is released, another thread may lock,
-  // unlock and destroy the locker, and the condition variable with it.
+  // Invariant: notified while the mutex is held. Once it is released,
+  // another thread may lock, unlock and destroy the locker, and the
+  // condition variable with it.
   free_.notify_one();
 }
 

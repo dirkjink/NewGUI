@@ -151,13 +151,13 @@ std::atomic<AccentColor>& accent_color_setting() {
   static std::atomic<AccentColor> value = AccentColor::system;
   return value;
 }
-// The applications of the colors, numbered as they start: each takes its
-// number before it reads the settings, so a higher number has read newer
-// ones. Two may run at once (the application's thread for a change of the
-// system's colors, another for a setter); the palette takes the colors of
-// the highest number that finished, not of the one that finished last.
-// The lock covers only the comparison and the setting: the computation
-// asks the platform, which may wait for the main thread.
+// Invariant: the applications of the colors are numbered as they start:
+// each takes its number before it reads the settings, so a higher number has
+// read newer ones. Two may run at once (the application's thread for a change
+// of the system's colors, another for a setter); the palette takes the colors
+// of the highest number that finished, not of the one that finished last. The
+// lock covers only the comparison and the setting: the computation asks the
+// platform, which may wait for the main thread.
 std::atomic<std::uint64_t>& colors_started() {
   static std::atomic<std::uint64_t> value = 0;
   return value;

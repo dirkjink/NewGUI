@@ -1665,12 +1665,12 @@ class LIBNGUI_EXPORT Message {
   struct Field {
     std::string name;
     TypeCode type{};
-    // Never empty: a field exists only while it has an item. FieldInfo::count
-    // ("at least 1") and the item-0 forms of replace_*() and set_*(), which
-    // report no out_of_range, rely on it. Four places keep it: add() makes a
-    // field only together with its first item, remove_data() erases the
-    // field with its last item, set_strings() erases it for an empty list,
-    // and unflatten() refuses a field with a count of 0. A new mutator or
+    // Invariant: never empty, a field exists only while it has an item.
+    // FieldInfo::count ("at least 1") and the item-0 forms of replace_*() and
+    // set_*(), which report no out_of_range, rely on it. Four places keep it:
+    // add() makes a field only together with its first item, remove_data()
+    // erases the field with its last item, set_strings() erases it for an empty
+    // list, and unflatten() refuses a field with a count of 0. A new mutator or
     // reader has to keep it as well.
     std::vector<Item> items;
   };

@@ -71,7 +71,7 @@ void PrintService::set_default(PrintService* service) {
   default_service().store(service);
 }
 
-// Thread-safety: draw_list() comes from any thread, also from several at
+// Invariant: draw_list() comes from any thread, also from several at
 // once and while the thread of the job begins, spools or ends it. `state`
 // guards the pages and the two flags; it is held for the statements that
 // read or change them and never across a call out of the job (the print

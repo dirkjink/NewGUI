@@ -67,7 +67,7 @@ class MenuItem;
 
 /// What all builders share: the builder they came from.
 ///
-/// Lifetime: the builder that add_group(), add_grid(), add_split(), add_cards()
+/// The builder that add_group(), add_grid(), add_split(), add_cards()
 /// or add_menu() returns keeps a pointer to the builder object it was called
 /// on, and its end() returns a reference to that object. The object therefore
 /// has to be alive when end() is called. In one expression it is: the builders

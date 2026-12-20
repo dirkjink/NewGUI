@@ -110,7 +110,7 @@ struct WindowRecord {
   std::uint64_t front = 0;
   // its feel: the subsets of floating and modal windows read it
   WindowFeel feel = WindowFeel::normal;
-  // Its platform window, for send_behind() of another window. Lifetime: the
+  // Its platform window, for send_behind() of another window. Invariant: the
   // window's destructor takes the record out under the registry's lock before
   // it destroys the platform window, so the pointer is valid for whoever
   // holds the lock (ADR-073).
@@ -643,7 +643,7 @@ Window::Window(gfx::Rect frame, std::string_view title, WindowLook look,
 
 Window::~Window() {
   {
-    // Lifetime: the record goes under the registry's lock, before the
+    // Invariant: the record goes under the registry's lock, before the
     // platform window is destroyed below. Another window's send_behind()
     // reads WindowRecord::platform_window and calls into it while it holds
     // that lock (ADR-073), so this order must stay.
@@ -1587,7 +1587,7 @@ std::expected<void, Error> Window::send_behind(const Messenger& window) {
   if (behind == own) {
     return failure(ErrorCode::invalid_argument, "the window itself");
   }
-  // Lifetime: called with the registry's lock held. The other window's
+  // Invariant: called with the registry's lock held. The other window's
   // destructor takes its record out under this lock before it destroys its
   // platform window, so `behind->platform_window` lives during the call. The
   // platform must not wait for another thread in it: it copies its state

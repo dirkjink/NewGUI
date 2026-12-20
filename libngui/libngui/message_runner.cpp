@@ -57,9 +57,9 @@ struct MessageRunner::State {
   // Schedules the next message one interval after \a from; with lock held.
   // A runner object holds its state, so the action holds it weakly; a
   // detached one (start_sending()) lives through its scheduled actions.
-  // Each action carries its generation: one that the clock had already
-  // taken out when a change scheduled anew could not be canceled, and
-  // must not start a second chain when it runs.
+  // Invariant: each action carries its generation: one that the clock had
+  // already taken out when a change scheduled anew could not be canceled,
+  // and must not start a second chain when it runs.
   static void schedule_next(const std::shared_ptr<State>& state,
                             Clock::Time from) {
     // A due time beyond the clock's range cannot be told. The action waits

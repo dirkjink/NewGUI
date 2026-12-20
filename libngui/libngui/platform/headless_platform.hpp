@@ -264,8 +264,8 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   HeadlessWindow(std::shared_ptr<Shared> shared,
                  const extension::WindowSpec& spec, float scale);
 
-  // What the windows share with their platform. Its lock is taken before
-  // lock_, never while lock_ is held (Shared in headless_platform.cpp).
+  // What the windows share with their platform (HeadlessWindow::Shared).
+  // Invariant: its lock is taken before lock_, never while lock_ is held.
   const std::shared_ptr<Shared> shared_;
   // Guards every member below that is not const; the const ones are fixed
   // when the window is made and read without a lock.

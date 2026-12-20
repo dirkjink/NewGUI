@@ -987,8 +987,8 @@ class LIBNGUI_EXPORT TextView : public View {
   // UAX #14's answer, while the layout asks can_end_line()
   std::optional<bool> proposed_line_break_;
   std::int32_t max_bytes_ = INT32_MAX;
-  // the code points disallow_char() and disallow_chars() named, as
-  // ranges: sorted, and apart from each other by at least one code point
+  // the code points disallow_char() and disallow_chars() named, as ranges.
+  // Invariant: sorted, and apart from each other by at least one code point
   std::vector<CodePointRange> disallowed_chars_;
   layout::HorizontalAlignment alignment_ = layout::HorizontalAlignment::left;
   bool autoindent_ = false;
@@ -997,7 +997,7 @@ class LIBNGUI_EXPORT TextView : public View {
   LayoutData layout_data_;
   std::int32_t last_click_offset_ = -1;
   std::unique_ptr<MessageRunner> caret_runner_;
-  // shared, so that undo() can keep the record while it replays
+  // Invariant: shared, so that undo() can keep the record while it replays
   std::shared_ptr<UndoBuffer> undo_;
   std::optional<gfx::Color> text_color_;
   look::ColorRole text_ui_color_ = look::ColorRole::document_text;
@@ -1006,7 +1006,7 @@ class LIBNGUI_EXPORT TextView : public View {
   // (be_plain_font, be_bold_font, be_fixed_font)
   std::array<text::Font, 3> role_fonts_;
   bool stylable_ = false;
-  // copy() to cut(): the clipboard did not take the selection
+  // Invariant: copy() tells cut() that the clipboard did not take the text
   bool copy_failed_ = false;
   std::unique_ptr<InlineInput> inline_;
   std::vector<std::pair<std::uint32_t, ModifierFlags>> installed_shortcuts_;
