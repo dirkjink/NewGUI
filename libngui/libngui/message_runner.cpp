@@ -21,6 +21,12 @@ namespace ngui {
 
 // Shared with the scheduled action, which holds it weakly: a runner that is
 // destroyed stops at once, even while the clock is about to run it.
+//
+// Invariant: State::lock comes before any lock of the clock. The runner calls
+// the clock (now(), schedule(), cancel()) with the lock held, and the clock's
+// action takes it in fire(); that is free of deadlock only because a clock
+// runs and destroys its actions with none of its own locks held (Clock's
+// class block and schedule()).
 struct MessageRunner::State {
   std::mutex lock;
   Clock& clock;
@@ -44,7 +50,7 @@ struct MessageRunner::State {
         interval(the_interval),
         count(the_count),
         // NewGUI: a count below -1 is invalid, as set_count() refuses it;
-        // it was unlimited here
+        // Haiku sends without end for every negative count
         valid(the_interval > Clock::Time::zero() && the_count != 0 &&
               the_count >= -1 && target.is_valid()) {}
 
