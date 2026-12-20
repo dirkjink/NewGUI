@@ -191,9 +191,6 @@ class IconNameColumn : public widgets::StringColumn {
   }
 };
 
-// Haiku's icons at 16, 32 and 64 pixels, one size a row: those NewGUI
-// shows itself (alerts, notifications), file types, a flag. Each drawn for
-// the device pixels, so they stay sharp on screens of a higher density.
 // A list whose items are dragged to another place in it (ListView's
 // initiate_drag() hook; the drag carries the item's index).
 class KitList : public widgets::ListView {
@@ -222,6 +219,9 @@ class KitList : public widgets::ListView {
   }
 };
 
+// Haiku's icons at 16, 32 and 64 pixels, one size a row: those NewGUI
+// shows itself (alerts, notifications), file types, a flag. Each drawn for
+// the device pixels, so they stay sharp on screens of a higher density.
 class IconSheet : public View {
  public:
   IconSheet() : View("icons", ViewFlag::will_draw) {
@@ -757,9 +757,6 @@ class CounterWindow : public Window {
   std::unique_ptr<widgets::FilePanel> open_panel_;
   widgets::TextView* notes_ = nullptr;
 
-  // The page of files: folders with their files, by name, size and date;
-  // a double click or Enter names the row in the label. Left of the
-  // horizontal scroll bar, how many files there are.
   // A page with a ColorControl (its ramps, or Haiku's 256-color palette
   // with the check box); a chosen color is shown in the label.
   std::unique_ptr<View> make_colors() {
@@ -826,6 +823,9 @@ class CounterWindow : public Window {
     return page;
   }
 
+  // The page of files: folders with their files, by name, size and date;
+  // a double click or Enter names the row in the label. Left of the
+  // horizontal scroll bar, how many files there are.
   std::unique_ptr<View> make_files() {
     auto files = std::make_unique<widgets::ColumnListView>(
         "files", ViewFlag::navigable, BorderStyle::plain);

@@ -561,13 +561,13 @@ void align_scroll_bars(widgets::ScrollBar* horizontal_bar,
     rect.left = rect.right + 1;
     rect.right = rect.left + haiku_preferred_width(vertical_bar);
     if (border != BorderStyle::none || horizontal) {
-      // extend scrollbar so that it overlaps one pixel with vertical
+      // extend scrollbar so that it overlaps one pixel with horizontal
       // scrollbar
       rect.bottom++;
     }
 
     if (border != BorderStyle::none) {
-      // the scrollbar draws part of the surrounding frame on the left
+      // the scrollbar draws part of the surrounding frame at the top
       rect.top--;
     }
 

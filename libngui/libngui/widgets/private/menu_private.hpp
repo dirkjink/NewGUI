@@ -84,14 +84,14 @@ class MenuFrame : public View {
   float limit_ = 0;
 };
 
-// What a window gives to the menu tracking while it runs: all mouse events
-// on the screen, from every surface, and the keys.
 // The what of the tick that re-evaluates the mouse while it stands still
 // (the navigation area's timeout); the window passes it to its tracking.
 inline constexpr std::uint32_t menu_tracker_tick = four_char_code("_MTT");
 // The poll of a menu's tracking hook (Menu::set_tracking_hook()) to the window.
 inline constexpr std::uint32_t menu_tracker_hook_tick = four_char_code("_MTH");
 
+// What a window gives to the menu tracking while it runs: all mouse events
+// on the screen, from every surface, and the keys.
 class MenuTracking {
  public:
   MenuTracking() = default;

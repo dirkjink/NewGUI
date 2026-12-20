@@ -177,11 +177,11 @@ void Slider::attached_to_window() {
 
   resize_to_preferred();
 
+  // Makes sure the value is within the bounds.
   const std::int32_t value = this->value();
   set_value(value);
-  // makes sure the value is within valid bounds
+  // Makes sure the thumb is where the value is.
   set_location_for_value(this->value());
-  // makes sure the location is correct
   update_text_changed();
 }
 

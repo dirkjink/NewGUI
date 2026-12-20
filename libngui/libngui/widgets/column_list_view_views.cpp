@@ -51,12 +51,12 @@ constexpr Clock::Time click_speed = 500ms;
 // B_SECONDARY_MOUSE_BUTTON
 constexpr std::int32_t secondary_mouse_button = 2;
 
-// How far the mouse moves before a pressed title is dragged, and how near
-// the right edge of a title it resizes the column.
+// How far the mouse moves before a pressed title is dragged.
 constexpr float drag_threshold = 4.0F;
 // How far the mouse moves before a pressed row is dragged (Haiku's
 // kRowDragSensitivity).
 constexpr float row_drag_sensitivity = 5.0F;
+// How near the right edge of a title a press resizes the column.
 constexpr float edge_slop = 3.0F;
 
 std::int32_t buttons_of(const View& view) {
