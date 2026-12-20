@@ -69,6 +69,7 @@
 #include <libngui/widgets/menu_item.hpp>
 #include <libngui/widgets/pop_up_menu.hpp>
 #include <libngui/widgets/private/text_style_buffer.hpp>
+#include <libngui/widgets/private/text_view_internal.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
 #include <libngui/window.hpp>
 
@@ -96,17 +97,6 @@ using namespace std::chrono_literals;
 
 namespace {
 
-constexpr float horizontal_scroll_bar_step = 10.0F;
-constexpr float vertical_scroll_bar_step = 12.0F;
-
-constexpr std::uint32_t msg_navigate_arrow = four_char_code("_NVA");
-constexpr std::uint32_t msg_navigate_page = four_char_code("_NVP");
-constexpr std::uint32_t msg_remove_word = four_char_code("_RMW");
-// NewGUI: the caret's timer (Haiku: pulse())
-constexpr std::uint32_t msg_caret_blink = four_char_code("_TVB");
-// While selecting: scroll towards a mouse outside (Haiku's _PING_ of
-// TextTrackState)
-constexpr std::uint32_t msg_track_ping = four_char_code("_TVP");
 // Haiku: 40 scroll steps per second
 constexpr Clock::Time auto_scroll_rate = 25ms;
 
@@ -126,64 +116,64 @@ const auto navigation_shortcuts =
     std::to_array<std::array<NavigationShortcut, 2>>({
         {{{.key = keys::left_arrow,
            .modifiers = Modifier::command,
-           .what = msg_navigate_arrow},
+           .what = details::msg_navigate_arrow},
           {.key = keys::right_arrow,
            .modifiers = Modifier::command,
-           .what = msg_navigate_arrow}}},
+           .what = details::msg_navigate_arrow}}},
         {{{.key = keys::left_arrow,
            .modifiers = Modifier::command | Modifier::shift,
-           .what = msg_navigate_arrow},
+           .what = details::msg_navigate_arrow},
           {.key = keys::right_arrow,
            .modifiers = Modifier::command | Modifier::shift,
-           .what = msg_navigate_arrow}}},
+           .what = details::msg_navigate_arrow}}},
         {{{.key = keys::del,
            .modifiers = Modifier::command,
-           .what = msg_remove_word},
+           .what = details::msg_remove_word},
           {.key = keys::backspace,
            .modifiers = Modifier::command,
-           .what = msg_remove_word}}},
+           .what = details::msg_remove_word}}},
         {{{.key = keys::left_arrow,
            .modifiers = Modifier::option,
-           .what = msg_navigate_arrow},
+           .what = details::msg_navigate_arrow},
           {.key = keys::right_arrow,
            .modifiers = Modifier::option,
-           .what = msg_navigate_arrow}}},
+           .what = details::msg_navigate_arrow}}},
         {{{.key = keys::left_arrow,
            .modifiers = Modifier::option | Modifier::shift,
-           .what = msg_navigate_arrow},
+           .what = details::msg_navigate_arrow},
           {.key = keys::right_arrow,
            .modifiers = Modifier::option | Modifier::shift,
-           .what = msg_navigate_arrow}}},
+           .what = details::msg_navigate_arrow}}},
         {{{.key = keys::del,
            .modifiers = Modifier::option,
-           .what = msg_remove_word},
+           .what = details::msg_remove_word},
           {.key = keys::backspace,
            .modifiers = Modifier::option,
-           .what = msg_remove_word}}},
+           .what = details::msg_remove_word}}},
         {{{.key = keys::up_arrow,
            .modifiers = Modifier::option,
-           .what = msg_navigate_arrow},
+           .what = details::msg_navigate_arrow},
           {.key = keys::down_arrow,
            .modifiers = Modifier::option,
-           .what = msg_navigate_arrow}}},
+           .what = details::msg_navigate_arrow}}},
         {{{.key = keys::up_arrow,
            .modifiers = Modifier::option | Modifier::shift,
-           .what = msg_navigate_arrow},
+           .what = details::msg_navigate_arrow},
           {.key = keys::down_arrow,
            .modifiers = Modifier::option | Modifier::shift,
-           .what = msg_navigate_arrow}}},
+           .what = details::msg_navigate_arrow}}},
         {{{.key = keys::home,
            .modifiers = Modifier::command,
-           .what = msg_navigate_page},
+           .what = details::msg_navigate_page},
           {.key = keys::end,
            .modifiers = Modifier::command,
-           .what = msg_navigate_page}}},
+           .what = details::msg_navigate_page}}},
         {{{.key = keys::home,
            .modifiers = Modifier::command | Modifier::shift,
-           .what = msg_navigate_page},
+           .what = details::msg_navigate_page},
           {.key = keys::end,
            .modifiers = Modifier::command | Modifier::shift,
-           .what = msg_navigate_page}}},
+           .what = details::msg_navigate_page}}},
     });
 
 gfx::Color inverted(const gfx::Color& color) {
@@ -193,38 +183,6 @@ gfx::Color inverted(const gfx::Color& color) {
 // Haiku's colors of the text an input method composes.
 constexpr gfx::Color blue_input_color = gfx::Color::from_rgba8(152, 203, 255);
 constexpr gfx::Color red_input_color = gfx::Color::from_rgba8(255, 152, 152);
-
-// The clipboard's text as bytes.
-std::span<const std::byte> bytes(std::string_view text) {
-  return std::as_bytes(std::span(text.data(), text.size()));
-}
-
-// The type of the runs on the clipboard.
-constexpr std::string_view text_run_array_type =
-    "application/x-vnd.Be-text_run_array";
-
-// Puts \a text on \a clipboard in place of its content, with \a runs unless
-// nullptr. NewGUI: the runs flattened (Haiku: the text_run_array as it is in
-// memory).
-// \return Whether the clipboard took the text: false if its content cannot
-// be filled or the commit failed (the window system refused it).
-bool put_on_clipboard(Clipboard* clipboard, std::string_view text,
-                      const TextRunArray* runs) {
-  // Clipboard::lock() always succeeds
-  const std::scoped_lock guard(*clipboard);
-  bool taken = false;
-  (void)clipboard->clear();
-  if (Message* clip = clipboard->data()) {
-    taken =
-        clip->add_data("text/plain", TypeCode::mime, bytes(text)).has_value();
-    if (taken && runs != nullptr) {
-      (void)clip->add_data(text_run_array_type, TypeCode::mime,
-                           TextView::flatten_run_array(*runs));
-    }
-    taken = taken && clipboard->commit().has_value();
-  }
-  return taken;
-}
 
 // Whether \a value is a Unicode scalar value: a code point that is no
 // surrogate, the only values UTF-8 text can hold.
@@ -370,8 +328,8 @@ class TextView::CutUndoBuffer : public TextView::UndoBuffer {
     // clipboard has it, as in TextView::cut() (Haiku: the text first,
     // whatever became of the copy)
     const TextRunArray runs = text_view_->resolved_runs(run_array_);
-    if (!put_on_clipboard(clipboard, text_data_,
-                          run_array_.empty() ? nullptr : &runs)) {
+    if (!details::put_on_clipboard(clipboard, text_data_,
+                                   run_array_.empty() ? nullptr : &runs)) {
       return false;
     }
     select(start_, start_);
@@ -766,7 +724,7 @@ void TextView::mouse_down(gfx::Point where) {
                                .pressed = where};
   if (window() != nullptr) {
     tracking_mouse_->runner = std::make_unique<MessageRunner>(
-        Messenger(this), Message(msg_track_ping), auto_scroll_rate);
+        Messenger(this), Message(details::msg_track_ping), auto_scroll_rate);
   }
   tracking_mouse_->shift_down = modifiers.has(Modifier::shift);
 
@@ -1046,25 +1004,25 @@ void TextView::message_received(Message* message) {
       on_input_method_event(message);
       break;
 
-    case msg_navigate_arrow:
+    case details::msg_navigate_arrow:
       handle_arrow_key(static_cast<std::uint8_t>(message->get_int32("key", 0)),
                        modifiers_of(*message));
       break;
 
-    case msg_navigate_page:
+    case details::msg_navigate_page:
       handle_page_key(static_cast<std::uint8_t>(message->get_int32("key", 0)),
                       modifiers_of(*message));
       break;
 
-    case msg_remove_word:
+    case details::msg_remove_word:
       on_remove_word(*message);
       break;
 
-    case msg_track_ping:
+    case details::msg_track_ping:
       on_track_ping();
       break;
 
-    case msg_caret_blink:
+    case details::msg_caret_blink:
       on_caret_blink();
       break;
 
@@ -1369,7 +1327,7 @@ void TextView::copy(Clipboard* clipboard) {
   const TextRunArray runs =
       stylable_ ? run_array(sel_start_, sel_end_) : TextRunArray{};
   copy_failed_ =
-      !put_on_clipboard(clipboard, text, stylable_ ? &runs : nullptr);
+      !details::put_on_clipboard(clipboard, text, stylable_ ? &runs : nullptr);
 }
 
 bool TextView::accepts_drop(const Message* message) {
@@ -1412,7 +1370,8 @@ bool TextView::message_dropped(Message* message, gfx::Point where) {
   // (paste_text())
   std::optional<TextRunArray> run_array;
   if (stylable_) {
-    if (auto runs = message->find_data(text_run_array_type, TypeCode::mime)) {
+    if (auto runs =
+            message->find_data(details::text_run_array_type, TypeCode::mime)) {
       if (auto unflattened = unflatten_run_array(*runs)) {
         run_array = std::move(*unflattened);
       }
@@ -1461,11 +1420,11 @@ void TextView::get_drag_parameters(Message* drag,
 
   // add the text
   const std::string text = get_text(sel_start_, sel_end_ - sel_start_);
-  (void)drag->add_data("text/plain", TypeCode::mime, bytes(text));
+  (void)drag->add_data("text/plain", TypeCode::mime, details::bytes(text));
 
   // add the corresponding styles
   // NewGUI: flattened, as on the clipboard
-  (void)drag->add_data(text_run_array_type, TypeCode::mime,
+  (void)drag->add_data(details::text_run_array_type, TypeCode::mime,
                        flatten_run_array(run_array(sel_start_, sel_end_)));
 
   if (bitmap != nullptr) {
@@ -1496,7 +1455,8 @@ void TextView::paste(Clipboard* clipboard) {
 void TextView::paste_text(const Message& clip, std::string_view pasted) {
   std::optional<TextRunArray> run_array;
   if (stylable_) {
-    if (auto runs = clip.find_data(text_run_array_type, TypeCode::mime)) {
+    if (auto runs =
+            clip.find_data(details::text_run_array_type, TypeCode::mime)) {
       if (auto unflattened = unflatten_run_array(*runs)) {
         run_array = std::move(*unflattened);
       }
@@ -2979,7 +2939,7 @@ void TextView::move_caret_left(ModifierFlags flags, std::int32_t* sel_start,
   const std::int32_t last_click_offset = caret_offset_;
 
   if (!editable_ && !selectable_) {
-    scroll_text_by(-horizontal_scroll_bar_step, 0);
+    scroll_text_by(-details::horizontal_scroll_bar_step, 0);
   } else if (sel_start_ != sel_end_ && !shift_key_down) {
     caret_offset_ = sel_start_;
   } else if (layout_.has_right_to_left() && !command_key_down &&
@@ -3014,7 +2974,7 @@ void TextView::move_caret_right(ModifierFlags flags, std::int32_t* sel_start,
   const std::int32_t last_click_offset = caret_offset_;
 
   if (!editable_ && !selectable_) {
-    scroll_text_by(horizontal_scroll_bar_step, 0);
+    scroll_text_by(details::horizontal_scroll_bar_step, 0);
   } else if (sel_start_ != sel_end_ && !shift_key_down) {
     caret_offset_ = sel_end_;
   } else if (layout_.has_right_to_left() && !command_key_down &&
@@ -3049,7 +3009,7 @@ void TextView::move_caret_up(ModifierFlags flags, std::int32_t* sel_start,
   const std::int32_t last_click_offset = caret_offset_;
 
   if (!editable_ && !selectable_) {
-    scroll_text_by(0, -vertical_scroll_bar_step);
+    scroll_text_by(0, -details::vertical_scroll_bar_step);
   } else if (sel_start_ != sel_end_ && !shift_key_down) {
     caret_offset_ = sel_start_;
   } else {
@@ -3090,7 +3050,7 @@ void TextView::move_caret_down(ModifierFlags flags, std::int32_t* sel_start,
   const std::int32_t last_click_offset = caret_offset_;
 
   if (!editable_ && !selectable_) {
-    scroll_text_by(0, vertical_scroll_bar_step);
+    scroll_text_by(0, details::vertical_scroll_bar_step);
   } else if (sel_start_ != sel_end_ && !shift_key_down) {
     caret_offset_ = sel_end_;
   } else {
@@ -3833,7 +3793,7 @@ void TextView::start_blinking() {
     return;
   }
   caret_runner_ = std::make_unique<MessageRunner>(
-      Messenger(this), Message(msg_caret_blink), caret_blink_rate);
+      Messenger(this), Message(details::msg_caret_blink), caret_blink_rate);
 }
 
 void TextView::stop_mouse_tracking() { tracking_mouse_.reset(); }
@@ -4158,7 +4118,7 @@ void TextView::update_scrollbars() {
 
     horizontal_scroll_bar->set_range(0, max_range);
     horizontal_scroll_bar->set_proportion(view_width / data_width);
-    horizontal_scroll_bar->set_steps(horizontal_scroll_bar_step,
+    horizontal_scroll_bar->set_steps(details::horizontal_scroll_bar_step,
                                      data_width / 10);
   }
 
@@ -4171,7 +4131,8 @@ void TextView::update_scrollbars() {
 
     vertical_scroll_bar->set_range(0, max_range);
     vertical_scroll_bar->set_proportion(view_height / data_height);
-    vertical_scroll_bar->set_steps(vertical_scroll_bar_step, view_height);
+    vertical_scroll_bar->set_steps(details::vertical_scroll_bar_step,
+                                   view_height);
   }
 }
 
