@@ -159,8 +159,8 @@ TEST(GroupBoxTest, ANewBorderChangesTheInsets) {
   // Success criteria: The same border changes nothing. Without a border
   //   the box adds nothing to the child's sizes and the inner frame is the
   //   bounds; plain adds 1 on each side. Setting a label view gives back
-  //   nothing, setting no label view gives that one back (API consistency
-  //   finding 49; Haiku deleted it) and leaves the box without one.
+  //   nothing, setting no label view gives that one back (ADR-138; Haiku
+  //   deleted it) and leaves the box without one.
   // Why it matters: Haiku's BBox::SetBorder() changes the room its child
   //   gets.
   //

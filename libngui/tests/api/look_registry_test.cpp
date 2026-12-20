@@ -109,7 +109,7 @@ TEST(LookRegistryTest, RegistrationKeepsOrderAndRejectsDuplicates) {
   // empty factory; ids().
   // Success criteria: Only the new ids are accepted, in their order; a
   // duplicate is already_exists, an empty id or factory invalid_argument
-  // (API consistency finding 56).
+  // (ADR-138).
   // Why it matters: The id is the stable key of the setting
   // ngui.controlLook; two looks with one id would make it ambiguous.
   //

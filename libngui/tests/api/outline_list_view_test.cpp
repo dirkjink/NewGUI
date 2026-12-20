@@ -242,7 +242,7 @@ TEST(OutlineListViewTest, ASubtreeComesBackWhole) {
   // give back an empty vector and change nothing.
   // Why it matters: remove_item() destroys the subitems, while
   // ColumnListView::remove_row() gives a row back with its subrows; moving
-  // a subtree needs the whole of it (API consistency finding 50).
+  // a subtree needs the whole of it (ADR-138).
   //
   // Given
   widgets::OutlineListView list(gfx::Rect{0, 0, 150, 150}, "outline");
@@ -770,7 +770,7 @@ TEST(OutlineListViewTest, MakeEmptyNotifiesWhileBothListsAgree) {
   //   empty.
   // Why it matters: make_empty() cleared the full list before the base
   //   notified, so the hook saw 0 items in the full list and 3 visible
-  //   ones (API consistency finding 34).
+  //   ones (API consistency analysis 2026-12-16T15-02-14, finding 34).
   //
   // Given
   test::FixedTextSystem text;
@@ -961,10 +961,10 @@ TEST(OutlineListViewTest, TheFullListGrowsAtItsEdgesAndRefusesStrangers) {
   //   stranger collapsed; the hidden Interface collapsed.
   // Success criteria: An empty outline has no first or last item and
   //   reports its frame as preferred size. add_list() of an empty list
-  //   succeeds, as ListView's does (API consistency finding 45), refuses a
-  //   list holding nothing, adding none of it, and inserts the items one
-  //   after the other; add_item() refuses nothing and an index out of the
-  //   full list, as ListView does (API consistency findings 29 and 33).
+  //   succeeds, as ListView's does (ADR-138), refuses a list holding nothing,
+  //   adding none of it, and inserts the items one after the other; add_item()
+  //   refuses nothing and an index out of the full list, as ListView does
+  //   (ADR-138; API consistency analysis 2026-12-16T15-02-14, finding 29).
   //   Strangers and nothing are refused or not found; a stranger stays
   //   expanded. Z under the collapsed Kits stays hidden; W shows right after
   //   Kits, the last visible item before it. Collapsing the hidden Interface

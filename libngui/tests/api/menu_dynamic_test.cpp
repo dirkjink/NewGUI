@@ -284,8 +284,8 @@ TEST(MenuDynamicTest, ListsOfItemsGoInAtOnce) {
   // in order, the same objects item_at() gives.
   // Why it matters: Haiku's BMenu::AddList() and ListView::items() are
   // used by ported code to fill and walk lists in one go. A batch is all
-  // or nothing, as ListView::add_list() (API consistency finding 45);
-  // Haiku's stopped at the first failure, leaving the items before it.
+  // or nothing, as ListView::add_list() (ADR-138); Haiku's stopped at the first
+  // failure, leaving the items before it.
   //
   // Given
   widgets::Menu menu("menu");

@@ -28,8 +28,8 @@ using namespace std::chrono_literals;
 TEST(InvokerTest, InvokeSendsItsMessageToItsTarget) {
   // What is tested: An invoker with message 10 aimed at a handler, a
   // reply handler (set as a handler, then as a messenger, API consistency
-  // finding 62), invoke() without and with an explicit message, and an
-  // invoker without a message.
+  // analysis 2026-12-16T15-02-14, finding 62), invoke() without and with an
+  // explicit message, and an invoker without a message.
   // Success criteria: invoke() sends a copy of its own message, or the
   // given one; the reply of the target reaches the reply handler; without
   // a message invoke() fails with invalid_argument; command() is what of
@@ -92,7 +92,7 @@ TEST(InvokerTest, ATargetInAnotherLooperIsRefused) {
   //   too; the handler alone in its looper is a valid target.
   // Why it matters: The constructor targeted the handler's own looper and
   //   ignored the one given, and set_target() returned nothing, while
-  //   Messenger::set_to() refused the same pair (API consistency finding 8).
+  //   Messenger::set_to() refused the same pair (ADR-138).
   //
   // Given
   Looper first("first");

@@ -119,8 +119,7 @@ TEST(FontTest, SizesThatCannotBeLaidOutAreProgrammingErrors) {
   // NaN and -1.
   // Success criteria: With assertions each impossible value stops the
   // program; without, the font keeps its size 12 and its width 0, and 30
-  // makes it 30 (ADR-138, API consistency finding 60; the width became 0
-  // before).
+  // makes it 30 (ADR-138; the width became 0 before).
   // Why it matters: Text cannot be laid out in an infinite size (its
   // widths become infinite, their differences NaN); the sizes of
   // flattened run arrays of other programs are checked before they get

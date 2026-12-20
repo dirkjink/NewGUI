@@ -1520,11 +1520,11 @@ TEST(ViewTest, WithoutAWindowConversionsStopAtTheRoot) {
   // converted to the window and the screen and back.
   // Success criteria: Both give (6, 6) and (6, 6, 8, 9), in the root
   // view's coordinates, and convert back; the rectangles as the points
-  // (API consistency finding 70: View had no rectangle versions of
-  // convert_from_window() and of the screen conversions).
+  // (API consistency analysis 2026-12-16T15-02-14, finding 70: View had no
+  // rectangle versions of convert_from_window() and of the screen conversions).
   // Why it matters: The documentation promised the root view's coordinates,
   // as Haiku's ConvertToScreen() gave; the frame of the root was added
-  // anyway (API consistency finding 20).
+  // anyway (API consistency analysis 2026-12-16T15-02-14, finding 20).
   //
   // Given
   View root({10, 20, 110, 120}, "root");
@@ -1559,7 +1559,7 @@ TEST(ViewTest, TheSizeStopsAtZero) {
   // Why it matters: ADR-007 says views never see a negative size; it held
   // only for sizes from the window, while resize_by() and resize_to()
   // inverted the frame and reported a negative size to frame_resized()
-  // (API consistency finding 17).
+  // (API consistency analysis 2026-12-16T15-02-14, finding 17).
   //
   // Given
   Probe view({0, 0, 100, 50}, "view", follow_left_top, ViewFlag::frame_events);

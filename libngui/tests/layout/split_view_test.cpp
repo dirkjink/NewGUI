@@ -218,7 +218,7 @@ TEST(SplitViewTest, ItemsAtAnIndexWeightsAndCollapsing) {
   split.set_collapsible(3, 10, true);
   split.set_collapsible(-2, 0, true);
   // the end of the int32 range: the counter overflowed before (API
-  // consistency finding 66)
+  // consistency analysis 2026-12-16T15-02-14, finding 66)
   split.set_collapsible(4, std::numeric_limits<std::int32_t>::max(), true);
   const bool collapsible_first = split.is_collapsible(0);
   const bool collapsible_second = split.is_collapsible(1);
@@ -305,8 +305,7 @@ TEST(SplitViewTest, AWeightOfAnItemTakesEffectAtOnce) {
   // next layout divides the 200 pixels 1 : 3 (50 and 150).
   // Why it matters: The item overload only stored the weight, which the
   // layouters read when they were made anew; unlike the index overload
-  // and GroupLayout it changed nothing until some other change (API
-  // consistency finding 15).
+  // and GroupLayout it changed nothing until some other change (ADR-140).
   //
   // Given
   Split split(layout::Orientation::horizontal, 10, 10, 206);

@@ -150,9 +150,9 @@ TEST(ColumnListViewTest, RowsFormATreeBelowTheColumns) {
   // expanded; row_at(), index_of() and find_parent() find them in the tree and
   // by y. The latch area takes the first 15 pixels; the first visible column of
   // a subrow starts 15 pixels further in; column_at() finds the visible columns
-  // by x; a move to a place out of range is ignored (it was clamped; API
-  // consistency finding 47). A removed row comes back with its subrows; a
-  // row cannot be swapped below itself.
+  // by x; a move to a place out of range is ignored (it was clamped; ADR-138).
+  // A removed row comes back with its subrows; a row cannot be swapped below
+  // itself.
   // Why it matters: Every drawing, click and key goes through this
   // geometry of rows and columns.
   //
@@ -338,7 +338,7 @@ TEST(ColumnListViewTest, TheSelectionMessageFollowsTheHook) {
   //   hook, message, hook, message.
   // Why it matters: The hook sent the message, so an override that did not
   //   call the base dropped it; in ListView the hook is a hook only
-  //   (ADR-140, API consistency finding 52).
+  //   (ADR-140).
   //
   // Given
   SilentHookList list;
@@ -1802,9 +1802,8 @@ TEST(ColumnListViewTest, ChangesToRowsAndColumnsNotOfTheListAreRefused) {
   //   is shown or hidden by itself.
   // Why it matters: Rows and columns belong to one list; a pointer from
   //   another list must not corrupt this one. A batch is all or nothing and
-  //   an index out of range is refused, as by ListView (API consistency
-  //   findings 45 and 47; add_rows() skipped the refused row, and an index
-  //   out of range appended).
+  //   an index out of range is refused, as by ListView (ADR-138; add_rows()
+  //   skipped the refused row, and an index out of range appended).
   //
   // Given
   ListFixture fixture;
@@ -1921,12 +1920,11 @@ TEST(ColumnListViewTest, SettingsAreKeptAndAskedBack) {
   //   field rectangles of shown, hidden and missing rows and columns.
   // Success criteria: Each setting reads back as set and nothing before;
   //   enabling sorting again sorts the rows; a sort column of another list
-  //   is ignored. A new status view gives the one it replaces back (API
-  //   consistency finding 49; it was destroyed). invoke() without a
-  //   message fails. A set color replaces
-  //   the palette's until the colors are reset. The text of a field starts
-  //   a margin right of its left edge on the baseline; a hidden row or
-  //   column has no field.
+  //   is ignored. A new status view gives the one it replaces back (ADR-138; it
+  //   was destroyed). invoke() without a message fails. A set color replaces
+  //   the palette's until the colors are reset. The text of a field starts a
+  //   margin right of its left edge on the baseline; a hidden row or column has
+  //   no field.
   // Why it matters: Applications set up and query their lists through
   //   these calls and must get back what they put in.
   //
@@ -2501,14 +2499,13 @@ TEST(ColumnListViewTest, SortingFocusAndTitlesHandleTheEdgeCases) {
   //   hidden; a list with a fancy border against one with a plain border; then,
   //   in a list of one focus row, the row removed and Up pressed.
   // Success criteria: A field at -1 is not set or found; each set_field()
-  //   gives back the field it replaces (API consistency finding 49; Haiku
-  //   deleted it). Rows whose field
-  //   the sort column does not take sort last, as do rows without it, in
-  //   their order. A click on the title turns the order around, but not
-  //   with sorting disabled. Above the rows there is no row; without a
-  //   visible column there is no text position. A fancy border is one
-  //   pixel wider on each side than a plain one. Removing the only row
-  //   leaves no focus row, and Up on an empty list does nothing.
+  //   gives back the field it replaces (ADR-138; Haiku deleted it). Rows whose
+  //   field the sort column does not take sort last, as do rows without it, in
+  //   their order. A click on the title turns the order around, but not with
+  //   sorting disabled. Above the rows there is no row; without a visible
+  //   column there is no text position. A fancy border is one pixel wider on
+  //   each side than a plain one. Removing the only row leaves no focus row,
+  //   and Up on an empty list does nothing.
   // Why it matters: Real data has gaps and odd values, and lists change
   //   under the user's hands.
   //

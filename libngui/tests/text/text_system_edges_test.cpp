@@ -594,7 +594,7 @@ TEST(TextSystemEdgesTest, FontsCopeWithOddStyles) {
   //   it has no regular one.
   // Why it matters: Fonts come from families of the system of any shape
   //   (the out-parameters that took nullptr are return values since API
-  //   consistency finding 71).
+  //   consistency analysis 2026-12-16T15-02-14, finding 71).
   //
   // Given
   const OddStyles odd;

@@ -411,9 +411,8 @@ TEST(ApplicationTest, ANewCommandKeyReachesTheWindows) {
   // Success criteria: The window hears msg_command_key_changed twice:
   //   for each change, not for the same key again.
   // Why it matters: Menus show the key's symbol beside their shortcuts and
-  //   must be measured and drawn anew; set_command_key() told nobody (API
-  //   consistency finding 53), and a process-wide setting notifies on a
-  //   change only (ADR-140).
+  //   must be measured and drawn anew; set_command_key() told nobody, and a
+  //   process-wide setting notifies on a change only (ADR-140).
   //
   // Given
   Application::set_command_key(CommandKey::alt);

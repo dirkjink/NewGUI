@@ -447,7 +447,7 @@ TEST(TextFieldTest, SetTextSendsNoModificationMessage) {
   //   modification message once.
   // Why it matters: ADR-140: a value setter sends no message, user input
   //   does. set_text() sent the modification message twice, for the
-  //   deletion and for the insertion (API consistency finding 25).
+  //   deletion and for the insertion.
   //
   // Given
   const FixedText fixed;

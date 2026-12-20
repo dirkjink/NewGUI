@@ -197,8 +197,8 @@ TEST(WindowMiscTest, CommandQAsksTheApplicationUnlessItsShortcutIsRemoved) {
   // twice, and Command+Q typed again.
   // Success criteria: The first Command+Q sends the application one
   // msg_quit_requested marked as from the shortcut; the first removal
-  // succeeds, the second is not_found (API consistency finding 60); after
-  // the shortcut is removed, Command+Q sends nothing more.
+  // succeeds, the second is not_found (ADR-138); after the shortcut is removed,
+  // Command+Q sends nothing more.
   // Why it matters: Haiku's BWindow quits the application on Command+Q,
   // a fake shortcut that RemoveShortcut('Q', B_COMMAND_KEY) turns off;
   // programs that must not quit that way (a kiosk, an editor that asks
@@ -359,11 +359,11 @@ TEST(WindowMiscTest, PulseRatesAndSizeLimitsAreKeptAsGiven) {
   // given by the test clock; set_type() to document and back to titled;
   // size_limits().
   // Success criteria: A negative rate (a programming error, asserted, so
-  // tried only without assertions; API consistency finding 61) is refused
-  // and the rate stays; 0
-  // stops the pulse; 100 ms starts it again for the view that needs it,
-  // which pulses after 100 ms; set_type(titled) gives the titled look and
-  // the normal feel back; size_limits() gives the limits.
+  // tried only without assertions; API consistency analysis
+  // 2026-12-16T15-02-14, finding 61) is refused and the rate stays; 0 stops the
+  // pulse; 100 ms starts it again for the view that needs it, which pulses
+  // after 100 ms; set_type(titled) gives the titled look and the normal feel
+  // back; size_limits() gives the limits.
   // Why it matters: Haiku's BWindow::SetPulseRate() restarts the pulse
   // for views that need it (a clock, a blinking caret).
   //

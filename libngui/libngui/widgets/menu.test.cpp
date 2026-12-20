@@ -196,7 +196,7 @@ TEST(MenuTest, RemoveItemsTakesAnyCount) {
   // Why it matters: "All from here on" is naturally asked with the
   // largest count. The last index, index + count - 1, overflowed (undefined
   // behavior): the first call removed nothing, the second the first item.
-  // remove_items(-2, 3) removed item 0 (API consistency finding 47).
+  // remove_items(-2, 3) removed item 0 (ADR-138).
   //
   // Given
   widgets::Menu menu("menu");

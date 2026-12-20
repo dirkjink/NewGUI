@@ -57,9 +57,8 @@ TEST(ClipboardTest, ClipboardsOfANameShareTheirContent) {
   // Success criteria: The second sees "one" after the first's commit;
   // the counts grow with each commit (local_count() is that of the content
   // fetched); commit(true) fails after the other's commit with conflict
-  // (API consistency finding 55), commit(true) unlocked with
-  // invalid_argument; data() is
-  // nullptr and clear() fails while unlocked; another name stays empty.
+  // (ADR-138), commit(true) unlocked with invalid_argument; data() is nullptr
+  // and clear() fails while unlocked; another name stays empty.
   // Why it matters: TextView copies and pastes through clipboards; Haiku
   // code locks, fills and commits them this way.
   //
@@ -270,7 +269,7 @@ TEST(ClipboardTest, ARefusedCommitChangesNothingInTheProcess) {
   // Why it matters: The commit changed the process's clipboard first and
   //   reported the platform's failure afterwards, and a nested lock()
   //   fetched the content again and dropped the outer holder's (API
-  //   consistency finding 9).
+  //   consistency analysis 2026-12-16T15-02-14, finding 9).
   //
   // Given
   Application app("application/x-vnd.ngui-clipboard-test");

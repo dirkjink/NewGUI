@@ -871,7 +871,7 @@ TEST(MessageTest, MessengersMessagesAndStringsCanBeSet) {
   // none and refuses another type with bad_type.
   // Why it matters: these types lacked set_ (messenger, message), get_
   // (message) or both (strings), which all other types have (API
-  // consistency finding 81).
+  // consistency analysis 2026-12-16T15-02-14, finding 81).
   //
   // Given
   Looper first_looper("first");

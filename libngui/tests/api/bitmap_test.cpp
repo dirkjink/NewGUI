@@ -297,8 +297,8 @@ TEST(BitmapTest, FractionalPartsRoundAsTheConstructor) {
   // Why it matters: Haiku's casts truncated towards zero: -0.5 was pixel 0
   // and a size of 1.9 one pixel, unlike the constructor (ceil) and
   // Region::contains() (floor); any negative row length but -1 is refused
-  // by import_bits() and now by the constructor (API consistency findings
-  // 40 and 41).
+  // by import_bits() and now by the constructor (API consistency analysis
+  // 2026-12-16T15-02-14, findings 40 and 41).
   //
   // Given
   gfx::Bitmap source({0, 0, 3, 3}, gfx::ColorSpace::gray8);

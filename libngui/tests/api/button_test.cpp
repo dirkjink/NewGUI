@@ -287,7 +287,8 @@ TEST(ButtonTest, AToggleButtonTogglesFromTheKeyboard) {
   //   message each.
   // Why it matters: Haiku's BButton switched a toggle button on from the
   //   keyboard but never off, while the mouse toggled it; a keyboard user
-  //   could not undo it (API consistency finding 21).
+  //   could not undo it (API consistency analysis 2026-12-16T15-02-14, finding
+  //   21).
   //
   // Given
   FixedTextSystem text;

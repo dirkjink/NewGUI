@@ -184,7 +184,7 @@ TEST(RegionTest, IntersectingWithARectangleKeepsWhatLiesInIt) {
   // Success criteria: The same as intersect_with() of a region of the
   // square; the empty rectangle leaves nothing.
   // Why it matters: include() and exclude() took an IntRect, intersect_with()
-  // only a region (API consistency finding 81).
+  // only a region (API consistency analysis 2026-12-16T15-02-14, finding 81).
   //
   // Given
   Region shape(IntRect{.x0 = 0, .y0 = 0, .x1 = 20, .y1 = 10});

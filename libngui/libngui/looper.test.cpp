@@ -501,10 +501,9 @@ TEST(LooperTest, AnUnrunLooperManagesHandlersFiltersAndItsLock) {
   // lock() and unlock(); removing the preferred handler clears the
   // preference and makes the handlers that passed on to it pass on to the
   // looper; the looper and nullptr are invalid_argument, a handler that
-  // left not_found (API consistency finding 60);
-  // filters come back as added and removed, without owner afterwards; the
-  // suites are the looper's, then the handler's; a handler of another
-  // looper is invalid_argument.
+  // left not_found (ADR-138); filters come back as added and removed, without
+  // owner afterwards; the suites are the looper's, then the handler's; a
+  // handler of another looper is invalid_argument.
   // Why it matters: Haiku's BLooper keeps these rules; ported code adds
   // and removes handlers and filters while setting up its loopers.
   //
@@ -679,7 +678,7 @@ TEST(LooperTest, ANextHandlerThatClosesACircleIsAProgrammingError) {
 TEST(LooperTest, AFilterOfNullptrIsAProgrammingError) {
   // What is tested: add_common_filter(nullptr).
   // Success criteria: With assertions it stops the program; without, it
-  //   adds nothing and gives nullptr (ADR-138, API consistency finding 60).
+  //   adds nothing and gives nullptr (ADR-138).
   // Why it matters: A missing filter is a programming error as a missing
   //   handler is for add_handler(); both are treated alike.
   //
@@ -839,7 +838,8 @@ TEST(LooperTest,
   // 'ASK' from within to the second handler with the first as reply_to,
   // given as a handler and as a messenger, which the second answers with
   // 'ANSR'; then Messenger::send_message() of 'ASK' to the second with a
-  // messenger of the first as reply_to (API consistency finding 62).
+  // messenger of the first as reply_to (API consistency analysis
+  // 2026-12-16T15-02-14, finding 62).
   // Success criteria: 'PING' is delivered once, after the filters gave up
   // (an even number of rounds: to the first handler); each answer to 'ASK'
   // reaches the first handler. Why it matters: Filters that disagree must not
@@ -921,7 +921,7 @@ TEST(LooperTest, CallsFromAnotherThreadAreIgnored) {
   // Why it matters: These belong to the looper's thread (ADR-019). In a
   //   release build some of them asserted and carried on, a data race with
   //   the looper's dispatch; a programming error is now ignored the same way
-  //   everywhere (ADR-138, API consistency finding 7).
+  //   everywhere (ADR-138).
   //
   // Given
   auto record = std::make_shared<LooperRecord>();

@@ -114,7 +114,8 @@ TEST(BackendRegistryTest, SelectsByNameAndPriority) {
   // Success criteria: "dump" is always there; names come highest priority
   // first; a preferred known backend wins, otherwise the highest priority;
   // unknown names give ErrorCode::not_found, also as a preference (API
-  // consistency finding 39); names cannot be taken twice.
+  // consistency analysis 2026-12-16T15-02-14, finding 39); names cannot be
+  // taken twice.
   // Why it matters: Choosing the backend is part of M11; a program must
   // start with the best backend built in and fall back to one that works.
   //
@@ -156,8 +157,9 @@ TEST(BackendRegistryTest, TheEnvironmentChoosesTheBackend) {
   // NGUI_BACKEND names a registered backend, an unknown one, and with a
   // preference of its own.
   // Success criteria: The named backend is made; an unknown name is
-  // not_found, as for NGUI_PLATFORM (API consistency finding 39); a
-  // preference passed in wins over the variable.
+  // not_found, as for NGUI_PLATFORM (API consistency analysis
+  // 2026-12-16T15-02-14, finding 39); a preference passed in wins over the
+  // variable.
   // Why it matters: As NGUI_PLATFORM for the platform, NGUI_BACKEND lets a
   // user start any program with Blend2D instead of Skia without changing
   // it (specification 14).
@@ -201,7 +203,8 @@ TEST(BackendRegistryTest, WithoutANameTheNextBackendIsTriedWhenOneFails) {
   // message.
   // Why it matters: A GPU backend that cannot start must not leave a
   // program without a renderer while a CPU one is registered; the
-  // platform registry already worked so (API consistency finding 39).
+  // platform registry already worked so (API consistency analysis
+  // 2026-12-16T15-02-14, finding 39).
   //
   // Given
   const ngui::test::ScopedEnvironment variable("NGUI_BACKEND", "");

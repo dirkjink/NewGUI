@@ -62,7 +62,8 @@ TEST(PaletteTest, AnUnknownRoleThrowsNothing) {
   // set() changes nothing, neither throwing; in a debug build both assert.
   // Why it matters: .at() threw std::out_of_range across the API, against
   // N2.2 (no exception crosses it); a programming error asserts and is
-  // ignored (ADR-138, API consistency finding 44).
+  // ignored (ADR-138, API consistency analysis 2026-12-16T15-02-14, finding
+  // 44).
   //
   // Given
   Palette palette;

@@ -799,10 +799,10 @@ TEST(SkiaBackendTest, SurfacesSurviveMisuse) {
   // switch to linear blending clears all of the surface made anew, whose pixels
   // read back red where red was drawn; the bad data gives bad_data,
   // invalid_argument and no image, the face index invalid_argument; the font
-  // loads, the same id again is already_exists until remove_fonts() (API
-  // consistency finding 56); the registry makes a backend, once. Why it
-  // matters: The platform layer calls these in any order, for instance on a
-  // resize during a frame (specification 12); the backend must stay usable.
+  // loads, the same id again is already_exists until remove_fonts() (ADR-138);
+  // the registry makes a backend, once. Why it matters: The platform layer
+  // calls these in any order, for instance on a resize during a frame
+  // (specification 12); the backend must stay usable.
   //
   // Given
   SkiaBackend backend;

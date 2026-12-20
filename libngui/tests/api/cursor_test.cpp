@@ -271,12 +271,10 @@ TEST(CursorTest, TheViewUnderTheMouseChoosesTheCursor) {
   // shows its cursor; a child without one shows the application's (Haiku
   // does not inherit view cursors); a new application cursor shows at once
   // where no view has one, and outside the window; an invalid one is
-  // invalid_argument and changes nothing (API consistency finding 60). A
-  // view cursor given
-  // under the mouse shows at once. The cursor is hidden until as many
-  // show_cursor() as hide_cursor() calls; is_cursor_hidden() says so. An
-  // obscured cursor shows again when the mouse moves, without changing
-  // is_cursor_hidden().
+  // invalid_argument and changes nothing (ADR-138). A view cursor given under
+  // the mouse shows at once. The cursor is hidden until as many show_cursor()
+  // as hide_cursor() calls; is_cursor_hidden() says so. An obscured cursor
+  // shows again when the mouse moves, without changing is_cursor_hidden().
   // Why it matters: Text views show the I-beam, split views the resize
   // arrows; applications hide the cursor while typing (obscure_cursor()).
   //
@@ -292,7 +290,7 @@ TEST(CursorTest, TheViewUnderTheMouseChoosesTheCursor) {
   EXPECT_EQ(app.shown(), system(StandardCursor::system_default));
   (void)Application::set_cursor(Cursor(StandardCursor::progress));
   EXPECT_EQ(app.shown(), system(StandardCursor::progress));
-  // API consistency finding 60: an invalid cursor is refused, not ignored
+  // ADR-138: an invalid cursor is refused, not ignored
   const auto refused =
       Application::set_cursor(Cursor(std::span<const std::byte>{}));
   ASSERT_FALSE(refused.has_value());

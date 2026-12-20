@@ -70,8 +70,7 @@ TEST(LookPluginTest, ADirectoryOfPluginsIsLoadedAndChecked) {
   // plugin gives a warning, in the order of the file names: the taken
   // id, no look plugin, declined version (L12), other build; the text
   // file is not tried. A missing file is io_error, the valid plugin a
-  // second time already_exists (its id is taken; API consistency findings
-  // 55 and 56).
+  // second time already_exists (its id is taken; ADR-138).
   // Why it matters: A plugin is foreign code in the program; the loader
   // must take exactly the ones built for it and say why it refuses the
   // others (specification 18.6).

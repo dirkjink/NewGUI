@@ -552,16 +552,16 @@ TEST(TabViewTest, TabsAreAddedRemovedAndReplaced) {
   //   without a view labeled, enabled twice.
   // Success criteria: Outside a window nothing is selected until the press
   //   selects the second tab; select(7) and select(-5) keep the selection
-  //   and the focus (API consistency finding 37);
-  //   the focus wraps from 5 to the first tab and from -3 to the last; the
-  //   new label is the tab's; removing a tab before the selection
-  //   moves it back; the selected tab's new view is in the container, the
-  //   old one given back out of it (API consistency finding 49; Haiku
-  //   deleted it), an unselected tab's new view is not and its old one
-  //   comes back too; set_view() with nothing gives nothing; without a view a
-  //   tab keeps an empty label. Removing the last tab leaves no selection
-  //   and no focus, and select(0) finds nothing to select; removed tabs
-  //   give their views back. A loose tab takes its label and state.
+  //   and the focus (API consistency analysis 2026-12-16T15-02-14, finding 37);
+  //   the focus wraps from 5 to the first tab and from -3 to the last; the new
+  //   label is the tab's; removing a tab before the selection moves it back;
+  //   the selected tab's new view is in the container, the old one given back
+  //   out of it (ADR-138; Haiku deleted it), an unselected tab's new view is
+  //   not and its old one comes back too; set_view() with nothing gives
+  //   nothing; without a view a tab keeps an empty label. Removing the last tab
+  //   leaves no selection and no focus, and select(0) finds nothing to select;
+  //   removed tabs give their views back. A loose tab takes its label and
+  //   state.
   // Why it matters: Applications build and rebuild tab views at run time;
   //   NewGUI's ownership (the tab owns its view while it is not shown) must
   //   hold through every change.
@@ -678,7 +678,7 @@ TEST(TabViewTest, RemovingTheSelectedFirstTabSelectsTheNextOne) {
   //   container.
   // Why it matters: remove_tab() reached the new selection by selecting
   //   -1, which select() no longer takes as "the selected index again"
-  //   (API consistency finding 37).
+  //   (API consistency analysis 2026-12-16T15-02-14, finding 37).
   //
   // Given
   FixedTextSystem text;

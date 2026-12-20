@@ -107,10 +107,9 @@ TEST(ScriptingTest, SpecifiersAreAddedAndPopped) {
   // Success criteria: Each specifier is a message in "specifiers" with
   // its form as what, "property", and "index", "range" or "name"; the
   // last one added is current. Undelivered, get_current_specifier() is
-  // bad_script_syntax and pop_specifier() too (Haiku: B_BAD_VALUE; API
-  // consistency finding 55). An
-  // empty property and a negative range are refused. Read back from
-  // flatten() the message has its specifiers with the last current.
+  // bad_script_syntax and pop_specifier() too (Haiku: B_BAD_VALUE; ADR-138). An
+  // empty property and a negative range are refused. Read back from flatten()
+  // the message has its specifiers with the last current.
   // Why it matters: A scripting message names its property with a chain
   // of specifiers ("Value of View volume of Window Settings"), resolved
   // from the last added to the first (specification 20.7).

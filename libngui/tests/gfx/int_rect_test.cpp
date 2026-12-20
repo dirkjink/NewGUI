@@ -48,7 +48,8 @@ TEST(IntRectTest, ContainsIntersectsAndCombinesAsRect) {
   // & gives the common part (empty if apart), | the bounding rectangle,
   // leaving an empty operand out.
   // Why it matters: IntRect is the rectangle of Region and the clip; it
-  // lacked the operations of Rect (API consistency finding 81).
+  // lacked the operations of Rect (API consistency analysis
+  // 2026-12-16T15-02-14, finding 81).
   //
   // When / Then
   constexpr IntRect square{.x0 = 0, .y0 = 0, .x1 = 10, .y1 = 10};
