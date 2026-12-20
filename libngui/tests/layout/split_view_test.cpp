@@ -256,6 +256,47 @@ TEST(SplitViewTest, ItemsAtAnIndexWeightsAndCollapsing) {
   EXPECT_LT(a->frame().y1, b->frame().y0);
 }
 
+TEST(SplitViewTest, ACollapsedItemReadsCollapsedBeforeTheNextLayout) {
+  // What is tested: A vertical split view of 100 × 300 with two panes that
+  // was never laid out: is_item_collapsed() of each; item 1 collapsed and
+  // read back without a layout pass; shown again and read back; then
+  // collapsed and laid out.
+  // Success criteria: Neither item is collapsed at first; item 1 reads
+  // collapsed right after set_item_collapsed(1, true) and not collapsed
+  // right after set_item_collapsed(1, false); after the layout pass it is
+  // collapsed and its pane is hidden.
+  // Why it matters: A program that collapses a pane from a menu and reads
+  // the state back in the same handler got the state of the last layout
+  // pass, the old one, and an item that was never laid out read as shown
+  // whatever was set.
+  //
+  // Given
+  layout::SplitView split(layout::Orientation::vertical, 0.0F);
+  split.resize_to(100, 300);
+  View* a = split.add_view(pane("a", 10), 1.0F)->view();
+  (void)split.add_view(pane("b", 10), 1.0F);
+
+  // When
+  const bool first_at_start = split.is_item_collapsed(0);
+  const bool second_at_start = split.is_item_collapsed(1);
+  split.set_item_collapsed(1, true);
+  const bool collapsed_at_once = split.is_item_collapsed(1);
+  split.set_item_collapsed(1, false);
+  const bool shown_at_once = !split.is_item_collapsed(1);
+  split.set_item_collapsed(1, true);
+  split.layout(true);
+
+  // Then
+  EXPECT_FALSE(first_at_start);
+  EXPECT_FALSE(second_at_start);
+  EXPECT_TRUE(collapsed_at_once);
+  EXPECT_TRUE(shown_at_once);
+  EXPECT_TRUE(split.is_item_collapsed(1));
+  EXPECT_FALSE(split.is_item_collapsed(0));
+  EXPECT_TRUE(split.get_layout()->item_at(1)->view()->is_hidden());
+  EXPECT_FALSE(a->is_hidden());
+}
+
 TEST(SplitViewTest, AWeightOfAnItemTakesEffectAtOnce) {
   // What is tested: A horizontal split view of two equal panes, 206 wide
   // and laid out; the weight of pane b set to 3 through its item; then

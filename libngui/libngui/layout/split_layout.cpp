@@ -319,8 +319,12 @@ void SplitLayout::set_collapsible(std::int32_t first, std::int32_t last,
 }
 
 bool SplitLayout::is_item_collapsed(std::int32_t index) const {
-  ItemLayoutInfo* info = item_layout_info(item_at(index));
-  return info != nullptr && !info->is_visible;
+  // NewGUI: what set_item_collapsed() or a drag made of the item, at once:
+  // its visibility, which the next layout pass takes over. Haiku read the
+  // state of the last pass, so the getter did not follow the setter until
+  // the split view was laid out.
+  LayoutItem* item = item_at(index);
+  return item != nullptr && !item->is_visible();
 }
 
 void SplitLayout::set_item_collapsed(std::int32_t index, bool collapsed) {

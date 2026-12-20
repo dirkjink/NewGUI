@@ -141,7 +141,9 @@ class LIBNGUI_EXPORT SplitView : public View {
   /// \param collapsible Whether they may collapse.
   void set_collapsible(std::int32_t first, std::int32_t last, bool collapsible);
 
-  /// Whether item \a index is collapsed.
+  /// Whether item \a index is collapsed: hidden by set_item_collapsed() or by
+  /// a drag of a splitter, from that call on, also before the next layout
+  /// pass.
   /// \param index The item's index, from 0.
   /// \return true if it is collapsed; false for an index out of range.
   [[nodiscard]] bool is_item_collapsed(std::int32_t index) const;
