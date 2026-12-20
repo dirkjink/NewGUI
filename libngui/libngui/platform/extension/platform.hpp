@@ -331,7 +331,8 @@ class LIBNGUI_EXPORT PlatformWindow {
   /// Shows the \a dirty device-pixel areas of \a pixels, a CPU surface of the
   /// window's size (the CPU presenter, specification 12). The pixels are copied
   /// before it returns.
-  /// \param pixels The CPU surface to show, borrowed for the call.
+  /// \param pixels The CPU surface to show, which has to live only during the
+  /// call.
   /// \param dirty The areas to show anew, in device pixels.
   /// \return Nothing on success, or the error of the window system.
   [[nodiscard]] virtual std::expected<void, Error> present(
@@ -614,9 +615,9 @@ class LIBNGUI_EXPORT Platform {
   /// \param visible true to show the cursor, false to hide it.
   virtual void set_cursor_visible(bool visible);
 
-  /// Shows the system's file dialog and returns at once; \a done gets the
-  /// result later, on any thread. Called from any thread. not_supported by
-  /// default.
+  /// Shows the system's file dialog and returns at once; \a done is called
+  /// later with the result, from any thread. The function itself is called
+  /// from any thread. not_supported by default.
   /// \param spec What the dialog asks for.
   /// \param done Called once with the chosen paths, empty if canceled, or an
   /// error.

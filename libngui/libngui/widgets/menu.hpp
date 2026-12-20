@@ -117,35 +117,35 @@ class LIBNGUI_EXPORT Menu : public View {
                 text::FontModeFlags mode = text::font_all) override;
 
   /// Adds \a item at the end (not in a matrix).
-  /// \param item The item; the menu takes ownership.
+  /// \param item The item, taken over by the menu.
   /// \return true if it was added; false for nullptr or a matrix menu (\a item
   /// is then destroyed).
   bool add_item(std::unique_ptr<MenuItem> item);
   /// Adds \a item at \a index (not in a matrix).
-  /// \param item The item; the menu takes ownership.
+  /// \param item The item, taken over by the menu.
   /// \param index Its position, from 0 to count_items().
   /// \return true if it was added; false for nullptr, an index out of range or
   /// a matrix menu (\a item is then destroyed).
   bool add_item(std::unique_ptr<MenuItem> item, std::int32_t index);
   /// Adds \a item at \a frame (only in a matrix).
-  /// \param item The item; the menu takes ownership.
+  /// \param item The item, taken over by the menu.
   /// \param frame Its frame, in the menu's coordinates.
   /// \return true if it was added; false for nullptr or a menu that is no
   /// matrix (\a item is then destroyed).
   bool add_item(std::unique_ptr<MenuItem> item, gfx::Rect frame);
   /// Adds an item that opens \a submenu.
-  /// \param submenu The submenu; the new item takes ownership.
+  /// \param submenu The submenu, taken over by the new item.
   /// \return true if it was added; false for nullptr or a matrix menu
   /// (\a submenu is then destroyed).
   bool add_item(std::unique_ptr<Menu> submenu);
   /// Adds an item that opens \a submenu at \a index.
-  /// \param submenu The submenu; the new item takes ownership.
+  /// \param submenu The submenu, taken over by the new item.
   /// \param index The item's position, from 0 to count_items().
   /// \return true if it was added; false for nullptr, an index out of range or
   /// a matrix menu (\a submenu is then destroyed).
   bool add_item(std::unique_ptr<Menu> submenu, std::int32_t index);
   /// Adds an item that opens \a submenu at \a frame.
-  /// \param submenu The submenu; the new item takes ownership.
+  /// \param submenu The submenu, taken over by the new item.
   /// \param frame The item's frame, in the menu's coordinates.
   /// \return true if it was added; false for nullptr or a menu that is no
   /// matrix (\a submenu is then destroyed).
@@ -155,7 +155,7 @@ class LIBNGUI_EXPORT Menu : public View {
   bool add_separator_item();
   /// Inserts \a items at \a index, in order (Haiku's AddList() of a BList);
   /// all or none (NewGUI: Haiku stopped at the first that failed).
-  /// \param items The items; the menu takes ownership.
+  /// \param items The items, taken over by the menu.
   /// \param index The position of the first, from 0 to count_items().
   /// \return true if all were added, also none of an empty \a items; false,
   /// adding none and destroying all, if one is nullptr, \a index is out of
@@ -163,7 +163,7 @@ class LIBNGUI_EXPORT Menu : public View {
   bool add_list(std::vector<std::unique_ptr<MenuItem>> items,
                 std::int32_t index);
   /// Appends \a items, in order; all or none (NewGUI: as ListView's).
-  /// \param items The items; the menu takes ownership.
+  /// \param items The items, taken over by the menu.
   /// \return true if all were added, also none of an empty \a items; false,
   /// adding none and destroying all, if one is nullptr or the menu lays out
   /// its items in a matrix.
@@ -172,7 +172,7 @@ class LIBNGUI_EXPORT Menu : public View {
   /// ListView::replace_item()). In a matrix,
   /// \a item takes the old item's frame.
   /// \param index The index of the item to replace, from 0.
-  /// \param item The new item; the menu takes ownership.
+  /// \param item The new item, taken over by the menu.
   /// \return The old item, now owned by the caller; nullptr, destroying
   /// \a item, if \a index is out of range, \a item is nullptr or the old
   /// item could not leave (a menu bar that its closing menus changed).

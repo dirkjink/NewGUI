@@ -84,18 +84,18 @@ class LIBNGUI_EXPORT PopUpMenu : public Menu {
   PopUpMenu& operator=(PopUpMenu&&) = delete;
 
   /// Opens the menu with its left top corner at \a where (on the screen, moved
-  /// onto it if needed) and tracks it; returns at once. Call it in the thread
-  /// of the window it opens in, while that window handles a message (e.g. in
-  /// mouse_down()). Fails if there is no such window, if menus of that window
-  /// are open, or if this menu is. With a supermenu (a MenuField's menu), only
-  /// this menu is tracked.
+  /// onto it if needed) and tracks it; returns at once. Call it on the window's
+  /// thread (of the window it opens in), while that window handles a message
+  /// (e.g. in mouse_down()). Fails if there is no such window, if menus of that
+  /// window are open, or if this menu is. With a supermenu (a MenuField's
+  /// menu), only this menu is tracked.
   /// \param where The menu's left top corner, in screen coordinates.
   /// \param options How the menu is tracked.
   /// \param done Called when the menu closes, with the chosen item or nullptr;
   /// may be empty.
   /// \return Nothing once the menu is open; ErrorCode::invalid_argument if no
-  /// window is handling a message in this thread, if menus of that window or
-  /// this menu are open, or if the menu cannot be shown.
+  /// window is handling a message on the calling thread, if menus of that
+  /// window or this menu are open, or if the menu cannot be shown.
   [[nodiscard]] std::expected<void, Error> go(gfx::Point where,
                                               GoOptions options = {},
                                               DoneFunction done = {});

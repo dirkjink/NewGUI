@@ -130,7 +130,8 @@ class SdlPlatform final : public extension::Platform {
   /// SDL_ShowFileDialogWithProperties(): the system's dialog (Windows' and
   /// macOS' own; under Linux the xdg-desktop-portal's, without one zenity's).
   /// \param spec The kind of dialog, its filters and its parent window.
-  /// \param done Gets the result later, on any thread; must not be empty.
+  /// \param done Gets the result later, called from any thread; must not be
+  /// empty.
   /// \return Nothing once the dialog is requested; ErrorCode::invalid_argument
   /// for an empty \a done.
   [[nodiscard]] std::expected<void, Error> show_file_dialog(

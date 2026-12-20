@@ -62,14 +62,14 @@ class LIBNGUI_EXPORT Layout : public LayoutItem {
 
   /// Makes \a child a child of the target view and adds an item for it; returns
   /// the item, nullptr if there is no target.
-  /// \param child The view to add; the layout's target view takes ownership.
+  /// \param child The view to add, taken over by the layout's target view.
   /// \return The new item, owned by the layout; nullptr if there is no target,
   /// \a child is nullptr or the item is refused (then \a child is destroyed).
   LayoutItem* add_view(std::unique_ptr<View> child);
   /// The same at \a index.
   /// \param index Where to insert the item, from 0 to count_items() (NewGUI:
   /// out of range refuses it; Haiku appended).
-  /// \param child The view to add; the layout's target view takes ownership.
+  /// \param child The view to add, taken over by the layout's target view.
   /// \return The new item, owned by the layout; nullptr if there is no target,
   /// \a child is nullptr or the item is refused (then \a child is destroyed).
   LayoutItem* add_view(std::int32_t index, std::unique_ptr<View> child);
@@ -92,14 +92,14 @@ class LIBNGUI_EXPORT Layout : public LayoutItem {
   /// \a item is nullptr, a layout with an owner, the item of a view
   /// (add_view()) whose view has one in this layout already, or refused by
   /// item_added().
-  /// \param item The item to add; the layout takes ownership.
+  /// \param item The item to add, taken over by the layout.
   /// \return The item, owned by the layout; nullptr if it was not added (it is
   /// then destroyed).
   LayoutItem* add_item(std::unique_ptr<LayoutItem> item);
   /// The same at \a index.
   /// \param index Where to insert \a item, from 0 to count_items(); out of
   /// range refuses it (NewGUI: Haiku appended).
-  /// \param item The item to add; the layout takes ownership.
+  /// \param item The item to add, taken over by the layout.
   /// \return The item, owned by the layout; nullptr if it was not added (it is
   /// then destroyed).
   virtual LayoutItem* add_item(std::int32_t index,

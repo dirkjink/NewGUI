@@ -126,7 +126,7 @@ class LIBNGUI_EXPORT Handler {
 
   /// Adds a filter for the messages to this handler, after the others; returns
   /// it, nullptr for nullptr.
-  /// \param filter The filter; the handler takes ownership.
+  /// \param filter The filter, taken over by the handler.
   /// \return The filter, owned by the handler; nullptr if \a filter was
   /// nullptr.
   MessageFilter* add_filter(std::unique_ptr<MessageFilter> filter);

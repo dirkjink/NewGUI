@@ -163,7 +163,7 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// for nullptr or once run() was called, also after it returned.
   /// A second call before run() replaces the platform and destroys the one
   /// given before: a pointer kept from platform() is dangling then.
-  /// \param platform The window system; the application takes ownership.
+  /// \param platform The window system, taken over by the application.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a platform is
   /// nullptr or run() was called already.
   [[nodiscard]] std::expected<void, Error> use_platform(

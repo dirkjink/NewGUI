@@ -138,7 +138,7 @@ class LIBNGUI_EXPORT GridLayout : public TwoDimensionalLayout {
 
   /// Adds \a child covering these cells; nullptr if a cell is taken or out of
   /// range.
-  /// \param child The view to add; the layout's target view takes ownership.
+  /// \param child The view to add, taken over by the layout's target view.
   /// \param column The first column it covers, from 0.
   /// \param row The first row it covers, from 0.
   /// \param column_count The number of columns it covers, at least 1.
@@ -164,7 +164,7 @@ class LIBNGUI_EXPORT GridLayout : public TwoDimensionalLayout {
   /// Adds \a item in the first free cell (row by row), in a new column if there
   /// is none; \a index is ignored, as in Haiku.
   /// \param index Ignored.
-  /// \param item The item to add; the layout takes ownership.
+  /// \param item The item to add, taken over by the layout.
   /// \return \a item, now owned by the layout; nullptr if Layout::add_item()
   /// fails for it (no target, \a item is nullptr, a layout with an owner, or
   /// refused).
@@ -172,7 +172,7 @@ class LIBNGUI_EXPORT GridLayout : public TwoDimensionalLayout {
                        std::unique_ptr<LayoutItem> item) override;
   /// Adds \a item covering these cells; nullptr if a cell is taken or out of
   /// range.
-  /// \param item The item to add; the layout takes ownership.
+  /// \param item The item to add, taken over by the layout.
   /// \param column The first column it covers, from 0.
   /// \param row The first row it covers, from 0.
   /// \param column_count The number of columns it covers, at least 1.

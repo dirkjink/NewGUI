@@ -54,7 +54,7 @@ class LIBNGUI_EXPORT Separator : public View {
                 .vertical = layout::VerticalAlignment::middle});
   /// A line named \a name with \a label_view in it.
   /// \param name Its name, as find_view() and scripting look it up.
-  /// \param label_view The label view; the separator takes ownership. May be
+  /// \param label_view The label view, taken over by the separator. May be
   /// nullptr.
   /// \param orientation Horizontal or vertical.
   /// \param border The line's style.
@@ -79,7 +79,7 @@ class LIBNGUI_EXPORT Separator : public View {
           .horizontal = layout::HorizontalAlignment::center,
           .vertical = layout::VerticalAlignment::middle});
   /// An unnamed line with \a label_view in it.
-  /// \param label_view The label view; the separator takes ownership. May be
+  /// \param label_view The label view, taken over by the separator. May be
   /// nullptr.
   /// \param orientation Horizontal or vertical.
   /// \param border The line's style.
@@ -142,8 +142,8 @@ class LIBNGUI_EXPORT Separator : public View {
   void set_label(std::string_view label);
   /// A label view, placed at its maximum size by the alignment; nullptr for
   /// none. Returns the previous one.
-  /// \param label_view The new label view, added as a child; the separator
-  /// takes ownership. nullptr for none.
+  /// \param label_view The new label view, added as a child, taken over by the
+  /// separator. nullptr for none.
   /// \return The previous label view, removed from the separator; nullptr if
   /// there was none. \a label_view itself if it is the current one.
   [[nodiscard]] std::unique_ptr<View> set_label(

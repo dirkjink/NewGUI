@@ -48,7 +48,7 @@ class LIBNGUI_EXPORT Invoker {
   Invoker& operator=(Invoker&&) = delete;
 
   /// Replaces the message; nullptr for none.
-  /// \param message The new message; the invoker takes ownership and frees
+  /// \param message The new message, taken over by the invoker, which frees
   /// the previous one. nullptr for none.
   void set_message(std::unique_ptr<Message> message);
   /// The message, nullptr if none.

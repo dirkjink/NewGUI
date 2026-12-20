@@ -89,21 +89,21 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// Adds \a item as the first subitem of \a super_item (appends it as
   /// add_item() does without one).
   /// \param item The item to add; the call gives it the level one deeper than
-  /// \a super_item. The outline view takes ownership.
+  /// \a super_item. Taken over by the outline view.
   /// \param super_item The item to add it under, in the outline; nullptr
   /// appends \a item to the full list at its own level.
   /// \return true if it was added; false if \a item is nullptr or \a super_item
   /// is not in the outline (then \a item is destroyed).
   virtual bool add_under(std::unique_ptr<ListItem> item, ListItem* super_item);
   /// Appends \a item to the full list.
-  /// \param item The item to append, at its own outline level; the outline view
-  /// takes ownership.
+  /// \param item The item to append, at its own outline level, taken over by
+  /// the outline view.
   /// \return true if it was added, false if \a item is nullptr.
   bool add_item(std::unique_ptr<ListItem> item) override;
   /// Inserts \a item at \a full_list_index; its level makes it a subitem of the
   /// item before.
-  /// \param item The item to insert, at its own outline level; the outline view
-  /// takes ownership.
+  /// \param item The item to insert, at its own outline level, taken over by
+  /// the outline view.
   /// \param full_list_index Where to insert it in the full list, 0 to
   /// full_list_count_items().
   /// \return true if it was added, false if \a item is nullptr or the index is

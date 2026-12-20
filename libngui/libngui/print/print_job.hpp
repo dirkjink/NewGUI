@@ -233,8 +233,8 @@ class LIBNGUI_EXPORT PrintJob {
   [[nodiscard]] std::expected<void, Error> begin_job();
   /// Draws \a rect of \a view (its coordinates) and its children on the current
   /// page, the top left corner at \a where (points from printable_rect()'s top
-  /// left). On the view's window thread. invalid_argument without a begun job,
-  /// a view in a window or a rectangle.
+  /// left). On the window's thread (of the view's window). invalid_argument
+  /// without a begun job, a view in a window or a rectangle.
   /// \param view The view to draw, not owned; must be in a window.
   /// \param rect The part of \a view to draw, in its coordinates.
   /// \param where Where the top left corner of \a rect goes, in points from

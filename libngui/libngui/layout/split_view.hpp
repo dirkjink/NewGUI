@@ -154,27 +154,27 @@ class LIBNGUI_EXPORT SplitView : public View {
 
   /// Adds \a child at the end with \a weight, as GroupLayout::add_view() does
   /// (NewGUI: Haiku's AddChild(), which View::add_child() would hide here).
-  /// \param child The view to add; this view takes ownership.
+  /// \param child The view to add, taken over by this view.
   /// \param weight Its share of the extra space.
   /// \return The new item, owned by the layout; nullptr if it was not added.
   LayoutItem* add_view(std::unique_ptr<View> child, float weight);
   /// Adds \a child at \a index with \a weight.
   /// \param index Where to insert it, from 0 to the number of items; out of
   /// range refuses it (then \a child is destroyed).
-  /// \param child The view to add; this view takes ownership.
+  /// \param child The view to add, taken over by this view.
   /// \param weight Its share of the extra space.
   /// \return The new item, owned by the layout; nullptr if it was not added.
   LayoutItem* add_view(std::int32_t index, std::unique_ptr<View> child,
                        float weight);
   /// Adds \a child at the end with \a weight.
-  /// \param child The item to add; the layout takes ownership.
+  /// \param child The item to add, taken over by the layout.
   /// \param weight Its share of the extra space.
   /// \return The item, owned by the layout; nullptr if it was not added.
   LayoutItem* add_item(std::unique_ptr<LayoutItem> child, float weight);
   /// Adds \a child at \a index with \a weight.
   /// \param index Where to insert it, from 0 to the number of items; out of
   /// range refuses it (then \a child is destroyed).
-  /// \param child The item to add; the layout takes ownership.
+  /// \param child The item to add, taken over by the layout.
   /// \param weight Its share of the extra space.
   /// \return The item, owned by the layout; nullptr if it was not added.
   LayoutItem* add_item(std::int32_t index, std::unique_ptr<LayoutItem> child,

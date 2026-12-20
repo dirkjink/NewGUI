@@ -118,8 +118,8 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   /// msg_app_activated to the application.
   void activate() override;
   /// Keeps a copy of \a pixels as the last frame.
-  /// \param pixels The CPU surface to show, borrowed for the call; its pixels
-  /// are copied.
+  /// \param pixels The CPU surface to show, which has to live only during the
+  /// call; its pixels are copied.
   /// \param dirty The areas to show anew, in device pixels; ignored, the whole
   /// frame is kept.
   /// \return Always nothing: the headless window cannot fail.

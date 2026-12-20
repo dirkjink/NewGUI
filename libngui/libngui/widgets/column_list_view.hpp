@@ -384,7 +384,7 @@ class LIBNGUI_EXPORT Column {
 /// - The list owns its rows (add_row() takes a std::unique_ptr,
 ///   remove_row() gives it back with its subrows, make_empty() destroys them)
 ///   and columns (add_column(), remove_column()); a status view the same.
-/// - Sorting happens at once in the window's thread (Haiku sorts large
+/// - Sorting happens at once on the window's thread (Haiku sorts large
 ///   lists in a thread of its own); rows with a field missing sort last.
 /// - Only visible rows are selected: collapsing a row deselects its
 ///   subrows; next_selected() goes through the selection in the order

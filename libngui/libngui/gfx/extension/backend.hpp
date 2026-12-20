@@ -180,7 +180,7 @@ class LIBNGUI_EXPORT Backend {
   [[nodiscard]] virtual Caps capabilities() const = 0;
 
   /// A resource for \a pixels; 0 if it cannot be created. Thread-safe.
-  /// \param pixels The image, borrowed for the call.
+  /// \param pixels The image, which has to live only during the call.
   /// \return The backend's own handle for the image; 0 if it cannot be
   /// created.
   [[nodiscard]] virtual ImageHandle create_image(const PixelData& pixels) = 0;
@@ -189,11 +189,12 @@ class LIBNGUI_EXPORT Backend {
   virtual void release_image(ImageHandle image) = 0;
 
   /// Makes face \a face_index of \a font_file (0 unless it is a collection) the
-  /// font of the glyph runs in \a font. The bytes are only borrowed for the
+  /// font of the glyph runs in \a font. The bytes have to live only for the
   /// call. A font \a font has already stays: remove_fonts() first for the
   /// fonts of another text system (ADR-138). Thread-safe.
   /// \param font The id the glyph runs use for the font.
-  /// \param font_file The bytes of the font file, borrowed for the call.
+  /// \param font_file The bytes of the font file, which have to live only
+  /// during the call.
   /// \param face_index The face in a collection; 0 for a single font.
   /// \return Nothing if the backend took the font; ErrorCode::already_exists
   /// if \a font has one, ErrorCode::bad_data if the backend cannot read it,
@@ -206,7 +207,7 @@ class LIBNGUI_EXPORT Backend {
   virtual void remove_fonts();
   /// \a pixels as a PNG file, by the backend's encoder (specification 19.1,
   /// S4); not_supported by default. Thread-safe.
-  /// \param pixels The image to encode, borrowed for the call.
+  /// \param pixels The image to encode, which has to live only during the call.
   /// \return The bytes of the PNG file, or an Error; ErrorCode::not_supported
   /// by default.
   [[nodiscard]] virtual std::expected<std::vector<std::byte>, Error> encode_png(

@@ -50,7 +50,7 @@ class LIBNGUI_EXPORT ToolTip {
  public:
   /// A tooltip showing \a view, which it owns: below and right of the mouse
   /// (alignment Right, Bottom), at the big spacing from it, not sticky.
-  /// \param view The content view; the tooltip takes ownership.
+  /// \param view The content view, taken over by the tooltip.
   explicit ToolTip(std::unique_ptr<View> view);
   /// Destroys the content view.
   virtual ~ToolTip();

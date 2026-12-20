@@ -201,7 +201,7 @@ class Group : public Base<ParentBuilder> {
   }
 
   /// Adds \a view.
-  /// \param view The view to add; the layout's target view takes ownership,
+  /// \param view The view to add, taken over by the layout's target view,
   /// destroyed if the add fails.
   /// \return This builder, for chaining.
   ThisBuilder& add(std::unique_ptr<View> view) {
@@ -211,7 +211,7 @@ class Group : public Base<ParentBuilder> {
     return *this;
   }
   /// Adds \a view with \a weight.
-  /// \param view The view to add; the layout's target view takes ownership,
+  /// \param view The view to add, taken over by the layout's target view,
   /// destroyed if the add fails.
   /// \param weight Its share of the space beyond the preferred sizes, relative
   /// to the others.
@@ -223,7 +223,7 @@ class Group : public Base<ParentBuilder> {
     return *this;
   }
   /// Adds \a item.
-  /// \param item The item to add; the layout takes ownership, destroyed if the
+  /// \param item The item to add, taken over by the layout, destroyed if the
   /// add fails.
   /// \return This builder, for chaining.
   ThisBuilder& add(std::unique_ptr<LayoutItem> item) {
@@ -233,7 +233,7 @@ class Group : public Base<ParentBuilder> {
     return *this;
   }
   /// Adds \a item with \a weight.
-  /// \param item The item to add; the layout takes ownership, destroyed if the
+  /// \param item The item to add, taken over by the layout, destroyed if the
   /// add fails.
   /// \param weight Its share of the space beyond the preferred sizes, relative
   /// to the others.
@@ -279,7 +279,7 @@ class Group : public Base<ParentBuilder> {
     return builder;
   }
   /// Adds \a group_layout nested and builds it.
-  /// \param group_layout The layout to nest; the layout takes ownership,
+  /// \param group_layout The layout to nest, taken over by the layout,
   /// destroyed if the add fails.
   /// \param weight Its share of the space beyond the preferred sizes, relative
   /// to the others.
@@ -309,7 +309,7 @@ class Group : public Base<ParentBuilder> {
     return add_grid(std::make_unique<GridLayout>(horizontal, vertical), weight);
   }
   /// Adds \a grid_layout nested and builds it.
-  /// \param grid_layout The layout to nest; the layout takes ownership,
+  /// \param grid_layout The layout to nest, taken over by the layout,
   /// destroyed if the add fails.
   /// \param weight Its share of the space beyond the preferred sizes, relative
   /// to the others.
@@ -385,7 +385,7 @@ class Group : public Base<ParentBuilder> {
   }
   /// Adds \a card_layout nested and builds it (Haiku added its owner, which it
   /// does not have).
-  /// \param card_layout The layout to nest; the layout takes ownership,
+  /// \param card_layout The layout to nest, taken over by the layout,
   /// destroyed if the add fails.
   /// \param weight Its share of the space beyond the preferred sizes, relative
   /// to the others.
@@ -612,7 +612,7 @@ class Grid : public Base<ParentBuilder> {
   }
 
   /// Adds \a view covering these cells.
-  /// \param view The view to add; the layout's target view takes ownership,
+  /// \param view The view to add, taken over by the layout's target view,
   /// destroyed if the add fails.
   /// \param column The leftmost column, from 0.
   /// \param row The top row, from 0.
@@ -628,7 +628,7 @@ class Grid : public Base<ParentBuilder> {
     return *this;
   }
   /// Adds \a item covering these cells.
-  /// \param item The item to add; the layout takes ownership, destroyed if the
+  /// \param item The item to add, taken over by the layout, destroyed if the
   /// add fails.
   /// \param column The leftmost column, from 0.
   /// \param row The top row, from 0.
@@ -646,7 +646,7 @@ class Grid : public Base<ParentBuilder> {
   /// Adds \a menu_field with its label in these columns and its menu bar in the
   /// next ones, so that fields in rows below line up. Adds nothing if the cells
   /// of either part are taken.
-  /// \param menu_field The menu field to add; the grid takes ownership,
+  /// \param menu_field The menu field to add, taken over by the grid,
   /// destroyed if it is not added. nullptr adds nothing.
   /// \param column The leftmost column, from 0.
   /// \param row The top row, from 0.
@@ -693,7 +693,7 @@ class Grid : public Base<ParentBuilder> {
   }
   /// Adds \a text_control with its label in these columns and its field in the
   /// next ones. Adds nothing if the cells of either part are taken.
-  /// \param text_control The text control to add; the grid takes ownership,
+  /// \param text_control The text control to add, taken over by the grid,
   /// destroyed if it is not added. nullptr adds nothing.
   /// \param column The leftmost column, from 0.
   /// \param row The top row, from 0.
@@ -781,7 +781,7 @@ class Grid : public Base<ParentBuilder> {
     return builder;
   }
   /// Adds \a group_layout nested in these cells.
-  /// \param group_layout The layout to nest; the layout takes ownership,
+  /// \param group_layout The layout to nest, taken over by the layout,
   /// destroyed if the add fails.
   /// \param column The leftmost column, from 0.
   /// \param row The top row, from 0.
@@ -821,7 +821,7 @@ class Grid : public Base<ParentBuilder> {
         column, row, column_count, row_count);
   }
   /// Adds \a grid_layout nested in these cells.
-  /// \param grid_layout The layout to nest; the layout takes ownership,
+  /// \param grid_layout The layout to nest, taken over by the layout,
   /// destroyed if the add fails.
   /// \param column The leftmost column, from 0.
   /// \param row The top row, from 0.
@@ -919,7 +919,7 @@ class Grid : public Base<ParentBuilder> {
                      row_count);
   }
   /// Adds \a card_layout nested in these cells.
-  /// \param card_layout The layout to nest; the layout takes ownership,
+  /// \param card_layout The layout to nest, taken over by the layout,
   /// destroyed if the add fails.
   /// \param column The leftmost column, from 0.
   /// \param row The top row, from 0.
@@ -1162,14 +1162,14 @@ class Split : public Base<ParentBuilder> {
   }
 
   /// Adds \a view.
-  /// \param view The view to add; the split view takes ownership, destroyed if
+  /// \param view The view to add, taken over by the split view, destroyed if
   /// the add fails.
   /// \return This builder, for chaining.
   ThisBuilder& add(std::unique_ptr<View> view) {
     return add(std::move(view), 1.0F);
   }
   /// Adds \a view with \a weight.
-  /// \param view The view to add; the split view takes ownership, destroyed if
+  /// \param view The view to add, taken over by the split view, destroyed if
   /// the add fails.
   /// \param weight Its share of the space beyond the preferred sizes, relative
   /// to the others.
@@ -1181,14 +1181,14 @@ class Split : public Base<ParentBuilder> {
     return *this;
   }
   /// Adds \a item.
-  /// \param item The item to add; the split view takes ownership, destroyed if
+  /// \param item The item to add, taken over by the split view, destroyed if
   /// the add fails.
   /// \return This builder, for chaining.
   ThisBuilder& add(std::unique_ptr<LayoutItem> item) {
     return add(std::move(item), 1.0F);
   }
   /// Adds \a item with \a weight.
-  /// \param item The item to add; the split view takes ownership, destroyed if
+  /// \param item The item to add, taken over by the split view, destroyed if
   /// the add fails.
   /// \param weight Its share of the space beyond the preferred sizes, relative
   /// to the others.
@@ -1216,7 +1216,7 @@ class Split : public Base<ParentBuilder> {
                      weight);
   }
   /// Adds \a group_view and builds its layout.
-  /// \param group_view The view to add; the split view takes ownership,
+  /// \param group_view The view to add, taken over by the split view,
   /// destroyed if the add fails.
   /// \param weight Its share of the space beyond the preferred sizes, relative
   /// to the others.
@@ -1234,7 +1234,7 @@ class Split : public Base<ParentBuilder> {
     return builder;
   }
   /// Adds \a group_layout nested and builds it.
-  /// \param group_layout The layout to nest; the split view takes ownership,
+  /// \param group_layout The layout to nest, taken over by the split view,
   /// destroyed if the add fails.
   /// \param weight Its share of the space beyond the preferred sizes, relative
   /// to the others.
@@ -1264,7 +1264,7 @@ class Split : public Base<ParentBuilder> {
     return add_grid(std::make_unique<GridLayout>(horizontal, vertical), weight);
   }
   /// Adds \a grid_view and builds its layout.
-  /// \param grid_view The view to add; the split view takes ownership,
+  /// \param grid_view The view to add, taken over by the split view,
   /// destroyed if the add fails.
   /// \param weight Its share of the space beyond the preferred sizes, relative
   /// to the others.
@@ -1282,7 +1282,7 @@ class Split : public Base<ParentBuilder> {
     return builder;
   }
   /// Adds \a grid_layout nested and builds it.
-  /// \param grid_layout The layout to nest; the split view takes ownership,
+  /// \param grid_layout The layout to nest, taken over by the split view,
   /// destroyed if the add fails.
   /// \param weight Its share of the space beyond the preferred sizes, relative
   /// to the others.
@@ -1312,7 +1312,7 @@ class Split : public Base<ParentBuilder> {
     return add_split(std::make_unique<SplitView>(orientation, spacing), weight);
   }
   /// Adds \a split_view and builds it.
-  /// \param split_view The view to add; the split view takes ownership,
+  /// \param split_view The view to add, taken over by the split view,
   /// destroyed if the add fails.
   /// \param weight Its share of the space beyond the preferred sizes, relative
   /// to the others.
@@ -1339,7 +1339,7 @@ class Split : public Base<ParentBuilder> {
     return add_cards(std::make_unique<CardView>(), weight);
   }
   /// Adds \a card_layout nested and builds it.
-  /// \param card_layout The layout to nest; the split view takes ownership,
+  /// \param card_layout The layout to nest, taken over by the split view,
   /// destroyed if the add fails.
   /// \param weight Its share of the space beyond the preferred sizes, relative
   /// to the others.
@@ -1354,7 +1354,7 @@ class Split : public Base<ParentBuilder> {
     return builder;
   }
   /// Adds \a card_view and builds its layout.
-  /// \param card_view The view to add; the split view takes ownership,
+  /// \param card_view The view to add, taken over by the split view,
   /// destroyed if the add fails.
   /// \param weight Its share of the space beyond the preferred sizes, relative
   /// to the others.
@@ -1521,7 +1521,7 @@ class Cards : public Base<ParentBuilder> {
   }
 
   /// Adds \a view as a page.
-  /// \param view The view to add; the layout's target view takes ownership,
+  /// \param view The view to add, taken over by the layout's target view,
   /// destroyed if the add fails.
   /// \return This builder, for chaining.
   ThisBuilder& add(std::unique_ptr<View> view) {
@@ -1531,7 +1531,7 @@ class Cards : public Base<ParentBuilder> {
     return *this;
   }
   /// Adds \a item as a page.
-  /// \param item The item to add; the layout takes ownership, destroyed if the
+  /// \param item The item to add, taken over by the layout, destroyed if the
   /// add fails.
   /// \return This builder, for chaining.
   ThisBuilder& add(std::unique_ptr<LayoutItem> item) {
@@ -1568,7 +1568,7 @@ class Cards : public Base<ParentBuilder> {
     return builder;
   }
   /// Adds \a group_layout nested as a page.
-  /// \param group_layout The layout to nest; the layout takes ownership,
+  /// \param group_layout The layout to nest, taken over by the layout,
   /// destroyed if the add fails.
   /// \return A builder for the new group, whose end() returns to this builder;
   /// without layout if the add failed.
@@ -1592,7 +1592,7 @@ class Cards : public Base<ParentBuilder> {
     return add_grid(std::make_unique<GridLayout>(horizontal, vertical));
   }
   /// Adds \a grid_layout nested as a page.
-  /// \param grid_layout The layout to nest; the layout takes ownership,
+  /// \param grid_layout The layout to nest, taken over by the layout,
   /// destroyed if the add fails.
   /// \return A builder for the new grid, whose end() returns to this builder;
   /// without layout if the add failed.
@@ -1651,7 +1651,7 @@ class Cards : public Base<ParentBuilder> {
   /// without layout if the add failed.
   CardBuilder add_cards() { return add_cards(std::make_unique<CardView>()); }
   /// Adds \a card_layout nested as a page.
-  /// \param card_layout The layout to nest; the layout takes ownership,
+  /// \param card_layout The layout to nest, taken over by the layout,
   /// destroyed if the add fails.
   /// \return A builder for the new cards, whose end() returns to this builder;
   /// without layout if the add failed.
@@ -1765,7 +1765,7 @@ class Menu : public Base<ParentBuilder> {
   }
 
   /// Adds \a item.
-  /// \param item The item to add; the menu takes ownership, destroyed if the
+  /// \param item The item to add, taken over by the menu, destroyed if the
   /// add fails.
   /// \return A builder for the new item that goes on adding to this menu;
   /// without item if the add failed.
@@ -1777,7 +1777,7 @@ class Menu : public Base<ParentBuilder> {
     return ItemBuilder(this->parent_, menu_, added);
   }
   /// Adds an item for the submenu \a menu.
-  /// \param menu The submenu; the menu takes ownership through its new item,
+  /// \param menu The submenu, taken over by the menu through its new item,
   /// destroyed if the add fails.
   /// \return A builder for the new item that goes on adding to this menu;
   /// without item if the add failed.
@@ -1819,7 +1819,7 @@ class Menu : public Base<ParentBuilder> {
   }
 
   /// Adds the submenu \a menu and builds on it; end() comes back here.
-  /// \param menu The submenu to add; the menu takes ownership, destroyed if the
+  /// \param menu The submenu to add, taken over by the menu, destroyed if the
   /// add fails.
   /// \return A builder for the submenu, whose end() returns to this builder;
   /// without menu if the add failed.

@@ -78,7 +78,7 @@ class LIBNGUI_BLEND2D_EXPORT Blend2DBackend : public extension::Backend {
   /// Drops every font face add_font() made.
   void remove_fonts() override;
   /// Blend2D's PNG codec.
-  /// \param pixels The image to encode, borrowed for the call.
+  /// \param pixels The image to encode, which has to live only during the call.
   /// \return The bytes of the PNG file; ErrorCode::invalid_argument for
   /// invalid \a pixels, ErrorCode::out_of_memory or ErrorCode::io_error if
   /// Blend2D fails.
@@ -89,7 +89,7 @@ class LIBNGUI_BLEND2D_EXPORT Blend2DBackend : public extension::Backend {
   /// \return The capabilities: core, bezier_paths and concave_polygons.
   [[nodiscard]] extension::Caps capabilities() const override;
   /// A premultiplied copy of \a pixels; 0 if invalid.
-  /// \param pixels The image, borrowed for the call.
+  /// \param pixels The image, which has to live only during the call.
   /// \return The backend's handle for the copy; 0 if \a pixels is invalid.
   [[nodiscard]] ImageHandle create_image(
       const extension::PixelData& pixels) override;

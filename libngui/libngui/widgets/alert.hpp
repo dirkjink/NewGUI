@@ -101,7 +101,7 @@ class LIBNGUI_EXPORT Alert : public Window {
   void set_type(AlertType type);
   /// The icon left of the text instead of the type's (Haiku took ownership of
   /// the pointer); nullptr brings the type's back.
-  /// \param bitmap The icon; the alert takes ownership. nullptr brings the
+  /// \param bitmap The icon, taken over by the alert. nullptr brings the
   /// type's icon back.
   /// \return The icon an earlier set_icon() gave, now the caller's (NewGUI);
   /// nullptr if the alert showed its type's icon or none.

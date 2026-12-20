@@ -140,25 +140,25 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   void window_activated(bool active) override;
 
   /// Appends \a item.
-  /// \param item The item to append; the list takes ownership.
+  /// \param item The item to append, taken over by the list.
   /// \return true if it was added, false if \a item is nullptr (then it is
   /// destroyed).
   virtual bool add_item(std::unique_ptr<ListItem> item);
   /// Inserts \a item at \a at_index.
-  /// \param item The item to insert; the list takes ownership.
+  /// \param item The item to insert, taken over by the list.
   /// \param at_index Where to insert it, from 0 to count_items().
   /// \return true if it was added, false if \a item is nullptr or \a at_index
   /// is out of range (then \a item is destroyed).
   virtual bool add_item(std::unique_ptr<ListItem> item, std::int32_t at_index);
   /// Inserts \a items at \a at_index.
-  /// \param items The items to insert, in order; the list takes ownership.
+  /// \param items The items to insert, in order, taken over by the list.
   /// \param at_index Where to insert them, from 0 to count_items().
   /// \return true if they were added, false if one of them is nullptr or
   /// \a at_index is out of range (then none is added and all are destroyed).
   virtual bool add_list(std::vector<std::unique_ptr<ListItem>> items,
                         std::int32_t at_index);
   /// Appends \a items.
-  /// \param items The items to append, in order; the list takes ownership.
+  /// \param items The items to append, in order, taken over by the list.
   /// \return true if they were added, false if one of them is nullptr (then
   /// none is added and all are destroyed).
   virtual bool add_list(std::vector<std::unique_ptr<ListItem>> items);
@@ -399,7 +399,7 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// Puts \a item in place of item \a index and gives that back; nullptr if
   /// \a index is invalid.
   /// \param index The index of the item to replace, from 0.
-  /// \param item The new item; the list takes ownership.
+  /// \param item The new item, taken over by the list.
   /// \return The old item, now owned by the caller and deselected; nullptr,
   /// destroying \a item, if \a index is out of range or \a item is nullptr
   /// (ADR-138, \ref ownership). A change of the selection is notified (hook,

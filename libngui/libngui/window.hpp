@@ -212,7 +212,7 @@ struct SizeLimits {
 /// platform and a tree of views below its root view, which covers the content
 /// area. It distributes the platform's events to the views and draws them.
 ///
-/// Life: made on any thread before it runs, then handed to its thread with
+/// Life: made from any thread before it runs, then handed to its thread with
 /// Looper::run() (CONVENTION.md, section N2.4); show() makes it visible. Its
 /// platform window is created in the constructor if an application with a
 /// platform runs; without one the window still records and renders, for tests.
