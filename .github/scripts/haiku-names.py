@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+# Copyright 2026, The NewGUI Authors. All rights reserved.
+# Distributed under the terms of the MIT License.
+# SPDX-License-Identifier: MIT
+"""Write the table of Haiku's constants and the NewGUI names that replace them.
+
+Many enumerators and constants of the public headers name the Haiku constant
+they stand for at the start of their comment:
+
+    button,  ///< B_BUTTON_BEHAVIOR: on while pressed.
+
+This script collects these names into docs/naming/haiku-names.md, so that
+code ported from Haiku finds the NewGUI name for a constant such as
+B_BUTTON_BEHAVIOR. NewGUI is not source compatible with Haiku (ADR-009): the
+table is a porting aid, the Haiku names are no identifiers of NewGUI.
+
+It runs Doxygen on libngui/libngui with the API reference's input (the
+private headers and ngui::details left out, libngui-api-docs.cmake) and reads
+the XML output: every enumerator or variable whose description starts
+with one or more B_ names, separated by commas, becomes one row per name.
+
+usage: haiku-names.py [--doxygen doxygen] [--check]
+
+With --check it writes nothing and fails if the table is not up to date.
+"""
+import argparse
+import re
+import subprocess
+import sys
+import tempfile
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+SOURCE = ROOT / 'libngui' / 'libngui'
+TABLE = ROOT / 'docs' / 'naming' / 'haiku-names.md'
+# The main page holds the sections the headers' \ref commands point to.
+MAIN_PAGE = ROOT / 'libngui' / 'docs' / 'libngui.dox'
+
+# The input of the API reference (libngui/cmake/libngui-api-docs.cmake);
+# XML instead of HTML, and every member, documented or not, so that an
+# enumerator is found even if its enum lacks a comment.
+DOXYFILE = """\
+INPUT = {main_page} {source}
+RECURSIVE = YES
+FILE_PATTERNS = *.hpp *.dox
+EXCLUDE_PATTERNS = */private/*
+EXCLUDE_SYMBOLS = ngui::details details
+EXTRACT_ALL = YES
+FULL_PATH_NAMES = YES
+STRIP_FROM_PATH = {strip}
+ENABLE_PREPROCESSING = YES
+MACRO_EXPANSION = YES
+EXPAND_ONLY_PREDEF = YES
+PREDEFINED = LIBNGUI_EXPORT= LIBNGUI_SKIA_EXPORT= LIBNGUI_BLEND2D_EXPORT= \
+LIBNGUI_TEXT_EXPORT= LIBNGUI_SVG_EXPORT= LIBNGUI_TESTKIT_EXPORT=
+GENERATE_HTML = NO
+GENERATE_LATEX = NO
+GENERATE_XML = YES
+XML_PROGRAMLISTING = NO
+OUTPUT_DIRECTORY = {output}
+QUIET = YES
+WARNINGS = NO
+WARN_IF_UNDOCUMENTED = NO
+HAVE_DOT = NO
+"""
+
+# One or more Haiku names at the start of a comment: "B_ENTER, B_RETURN";
+# B_CELLS_4x64 has a lower-case letter.
+HAIKU_NAMES = re.compile(
+    r'B_[A-Z0-9][A-Za-z0-9_]*(?:,\s*B_[A-Z0-9][A-Za-z0-9_]*)*(?=[:,\s.]|$)')
+
+
+def run_doxygen(doxygen, output):
+    """Write the XML of the public headers to output/xml."""
+    config = DOXYFILE.format(main_page=MAIN_PAGE, source=SOURCE,
+                             strip=SOURCE.parent, output=output)
+    subprocess.run([doxygen, '-'], input=config, text=True, check=True)
+    return Path(output) / 'xml'
+
+
+def text_of(element):
+    """The plain text of a description element, whitespace collapsed."""
+    if element is None:
+        return ''
+    return ' '.join(''.join(element.itertext()).split())
+
+
+def haiku_names(element):
+    """The Haiku names the description of a member starts with, or [].
+
+    A one-line comment is the brief description; one of several lines,
+    without JAVADOC_AUTOBRIEF, the detailed description.
+    """
+    text = (text_of(element.find('briefdescription'))
+            or text_of(element.find('detaileddescription')))
+    match = HAIKU_NAMES.match(text)
+    if match is None:
+        return []
+    return [name.strip() for name in match.group(0).split(',')]
+
+
+def read_rows(xml_dir):
+    """(Haiku name, NewGUI name, header) for every match, sorted."""
+    rows = set()
+    seen = set()
+    for compound in sorted(xml_dir.glob('*.xml')):
+        if compound.name == 'index.xml':
+            continue
+        for member in ET.parse(compound).iter('memberdef'):
+            if member.get('id') in seen:
+                continue
+            seen.add(member.get('id'))
+            header = member.find('location').get('file')
+            qualified = member.findtext('qualifiedname')
+            if member.get('kind') == 'enum':
+                # The values of an unscoped enum belong to its scope.
+                scope = (qualified if member.get('strong') == 'yes'
+                         else qualified.rpartition('::')[0])
+                for value in member.iter('enumvalue'):
+                    name = f'{scope}::{value.findtext("name")}'.lstrip(':')
+                    rows.update((haiku, name, header)
+                                for haiku in haiku_names(value))
+            elif member.get('kind') == 'variable':
+                rows.update((haiku, qualified, header)
+                            for haiku in haiku_names(member))
+    return sorted(rows)
+
+
+def markdown(rows):
+    """The page docs/naming/haiku-names.md."""
+    lines = [
+        "# Haiku's constants in NewGUI",
+        '',
+        'Generated by `.github/scripts/haiku-names.py` from the comments of '
+        'the public headers; do not edit. An enumerator or constant whose '
+        'comment starts with a Haiku constant '
+        '(`button,  ///< B_BUTTON_BEHAVIOR: on while pressed.`) stands for '
+        'it; the table lists them by Haiku name, for code ported from Haiku.',
+        '',
+        'The Haiku names are not names of NewGUI: NewGUI is not source '
+        'compatible with Haiku ([ADR-009](../adr/009-no-haiku-compatibility.md)). '
+        'The NewGUI element may differ in behavior; its comment in the header '
+        'says how. A Haiku constant missing here has no constant of its own '
+        'in NewGUI, or its comment names it elsewhere.',
+        '',
+        f'{len(rows)} names.',
+        '',
+        '| Haiku | NewGUI | Header |',
+        '|---|---|---|',
+    ]
+    lines += [f'| `{haiku}` | `{name}` | `{header}` |'
+              for haiku, name, header in rows]
+    return '\n'.join(lines) + '\n'
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument('--doxygen', default='doxygen')
+    parser.add_argument('--check', action='store_true',
+                        help='fail if the table is not up to date')
+    args = parser.parse_args()
+
+    with tempfile.TemporaryDirectory() as output:
+        page = markdown(read_rows(run_doxygen(args.doxygen, output)))
+
+    if args.check:
+        if TABLE.read_text(encoding='utf-8') != page:
+            print(f'{TABLE.relative_to(ROOT)} is not up to date: run '
+                  '.github/scripts/haiku-names.py', file=sys.stderr)
+            return 1
+        return 0
+    TABLE.write_text(page, encoding='utf-8')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
