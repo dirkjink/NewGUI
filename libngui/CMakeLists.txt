@@ -549,6 +549,7 @@ target_sources(libngui
         libngui/layout/private/split_layout.hpp
         libngui/widgets/private/text_input.hpp
         libngui/widgets/private/text_style_buffer.hpp
+        libngui/widgets/private/text_undo_buffer.hpp
         libngui/widgets/private/text_view_internal.hpp
         libngui/widgets/private/tool_tip_popup.hpp
         libngui/text/private/truncate_string.hpp
