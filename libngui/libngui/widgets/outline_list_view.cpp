@@ -827,10 +827,10 @@ bool OutlineListView::do_swap_items(std::int32_t first, std::int32_t second) {
   // index: one in either block or, when the blocks differ in size, between
   // them. It is notified last, hook and message, as ListView's swap does
   // (ADR-140); Haiku did not notify.
-  const auto selected_indices = [this, first_index, second_end] {
+  const auto range_end = static_cast<std::int32_t>(second_end);
+  const auto selected_indices = [this, first_index, range_end] {
     std::vector<std::int32_t> indices;
-    for (std::int32_t i = first_index;
-         i < static_cast<std::int32_t>(second_end); i++) {
+    for (std::int32_t i = first_index; i < range_end; i++) {
       if (item_at(i)->is_selected()) {
         indices.push_back(i);
       }
