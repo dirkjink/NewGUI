@@ -17,6 +17,7 @@
 #include <libngui/app_defs.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/look/control_look.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/view.hpp>
@@ -131,17 +132,17 @@ Display* open_display() {
   return window;
 }
 
-// Waits until the window \a messenger has shown a frame and its X window
-// \a window is viewable, so that it is drawn and takes the mouse; false
-// after 5 s.
+// Waits until the view of a test window has drawn (\a drawn) and its X
+// window \a window is viewable, so that it takes the mouse; false after 5 s.
+// (Window::capture_frame() would not do: on the SDL platform it reads GPU
+// windows only.)
 bool wait_until_shown(Display* display, ::Window window,
-                      const Messenger& messenger) {
+                      const std::atomic<bool>& drawn) {
   const auto deadline = std::chrono::steady_clock::now() + 5s;
   while (std::chrono::steady_clock::now() < deadline) {
     XWindowAttributes attributes{};
-    if (XGetWindowAttributes(display, window, &attributes) != 0 &&
-        attributes.map_state == IsViewable &&
-        ngui::Window::capture_frame(messenger).get().has_value()) {
+    if (drawn && XGetWindowAttributes(display, window, &attributes) != 0 &&
+        attributes.map_state == IsViewable) {
       return true;
     }
     std::this_thread::sleep_for(10ms);
@@ -149,7 +150,6 @@ bool wait_until_shown(Display* display, ::Window window,
   return false;
 }
 
-// A window "Drops" whose view keeps what is dropped on it.
 // The serial of the cursor shown now (0 if XFixes cannot tell): the same
 // cursor, the same serial.
 unsigned long shown_cursor(Display* display) {
@@ -173,6 +173,7 @@ std::string big_png() {
   return png;
 }
 
+// A window "Drops" whose view keeps what is dropped on it.
 class DropWindow : public ngui::Window {
  public:
   DropWindow(std::mutex& lock, Message& dropped, std::atomic<bool>& done,
@@ -180,12 +181,19 @@ class DropWindow : public ngui::Window {
       : ngui::Window(frame, "Drops", WindowLook::titled) {
     class DropView : public View {
      public:
-      DropView(std::mutex& lock, Message& dropped, std::atomic<bool>& done)
+      DropView(std::mutex& lock, Message& dropped, std::atomic<bool>& done,
+               std::shared_ptr<std::atomic<bool>> drawn)
           : View(gfx::Rect{0, 0, 200, 120}, "drop", follow_all,
                  ViewFlag::will_draw),
             lock_(lock),
             dropped_(dropped),
-            done_(done) {}
+            done_(done),
+            drawn_(std::move(drawn)) {}
+
+      void draw(look::DrawContext& context) override {
+        View::draw(context);
+        *drawn_ = true;
+      }
 
       void message_received(Message* message) override {
         if (message->what == msg_simple_data ||
@@ -202,9 +210,19 @@ class DropWindow : public ngui::Window {
       std::mutex& lock_;
       Message& dropped_;
       std::atomic<bool>& done_;
+      std::shared_ptr<std::atomic<bool>> drawn_;
     };
-    add_child(std::make_unique<DropView>(lock, dropped, done));
+    add_child(std::make_unique<DropView>(lock, dropped, done, drawn_));
   }
+
+  // Set once the view has drawn; it outlives the window.
+  [[nodiscard]] std::shared_ptr<std::atomic<bool>> drawn() const {
+    return drawn_;
+  }
+
+ private:
+  std::shared_ptr<std::atomic<bool>> drawn_ =
+      std::make_shared<std::atomic<bool>>(false);
 };
 
 // An XDND source (version 5) on a connection of its own; data larger than
@@ -597,10 +615,16 @@ class DragWindow : public ngui::Window {
       : ngui::Window({200, 200, 400, 320}, "Drags", WindowLook::titled) {
     class DragView : public View {
      public:
-      explicit DragView(gfx::Rect dragged)
+      DragView(gfx::Rect dragged, std::shared_ptr<std::atomic<bool>> drawn)
           : View(gfx::Rect{0, 0, 200, 120}, "drag", follow_all,
                  ViewFlag::will_draw),
-            dragged_(dragged) {}
+            dragged_(dragged),
+            drawn_(std::move(drawn)) {}
+
+      void draw(look::DrawContext& context) override {
+        View::draw(context);
+        *drawn_ = true;
+      }
 
       void mouse_down(gfx::Point /* where*/) override {
         Message message(msg_simple_data);
@@ -615,9 +639,19 @@ class DragWindow : public ngui::Window {
 
      private:
       gfx::Rect dragged_;
+      std::shared_ptr<std::atomic<bool>> drawn_;
     };
-    add_child(std::make_unique<DragView>(dragged));
+    add_child(std::make_unique<DragView>(dragged, drawn_));
   }
+
+  // Set once the view has drawn; it outlives the window.
+  [[nodiscard]] std::shared_ptr<std::atomic<bool>> drawn() const {
+    return drawn_;
+  }
+
+ private:
+  std::shared_ptr<std::atomic<bool>> drawn_ =
+      std::make_shared<std::atomic<bool>>(false);
 };
 
 // An XDND target (version 5) of the test's own, a window at (600, 200) of
@@ -847,8 +881,9 @@ TEST(SdlX11DragDropTest, DragsGoToOtherPrograms) {
     GTEST_SKIP() << "no X11 video";
   }
   auto owned = std::make_unique<DragWindow>();
+  const std::shared_ptr<std::atomic<bool>> drawn = owned->drawn();
   owned->show();
-  const Messenger drags = *Looper::run(std::move(owned));
+  (void)Looper::run(std::move(owned));
   ::Window window = 0;
   const auto deadline = std::chrono::steady_clock::now() + 5s;
   while (window == 0 && std::chrono::steady_clock::now() < deadline) {
@@ -870,7 +905,7 @@ TEST(SdlX11DragDropTest, DragsGoToOtherPrograms) {
     }
   }
   ASSERT_NE(window, 0U);
-  ASSERT_TRUE(wait_until_shown(display, window, drags));
+  ASSERT_TRUE(wait_until_shown(display, window, *drawn));
   int start_x = 0;
   int start_y = 0;
   ::Window child = 0;
@@ -971,11 +1006,12 @@ TEST(SdlX11DragDropTest, ADragImageUnderThePointerIsNoTarget) {
     GTEST_SKIP() << "no X11 video";
   }
   auto owned = std::make_unique<DragWindow>(gfx::Rect{0, 0, 200, 120});
+  const std::shared_ptr<std::atomic<bool>> drawn = owned->drawn();
   owned->show();
-  const Messenger drags = *Looper::run(std::move(owned));
+  (void)Looper::run(std::move(owned));
   const ::Window window = window_of(app, "Drags");
   ASSERT_NE(window, 0U);
-  ASSERT_TRUE(wait_until_shown(display, window, drags));
+  ASSERT_TRUE(wait_until_shown(display, window, *drawn));
   int start_x = 0;
   int start_y = 0;
   ::Window child = 0;
@@ -1197,11 +1233,12 @@ TEST(SdlX11DragDropTest, AnXdndAwareOfBytesTakesNoDrags) {
     GTEST_SKIP() << "no X11 video";
   }
   auto owned = std::make_unique<DragWindow>();
+  const std::shared_ptr<std::atomic<bool>> drawn = owned->drawn();
   owned->show();
-  const Messenger drags = *Looper::run(std::move(owned));
+  (void)Looper::run(std::move(owned));
   const ::Window window = window_of(app, "Drags");
   ASSERT_NE(window, 0U);
-  ASSERT_TRUE(wait_until_shown(display, window, drags));
+  ASSERT_TRUE(wait_until_shown(display, window, *drawn));
   int start_x = 0;
   int start_y = 0;
   ::Window child = 0;
@@ -1284,17 +1321,19 @@ TEST(SdlX11DragDropTest, ADropOnAnotherWindowKeepsItsEvents) {
   std::atomic<bool> done = false;
   auto drops = std::make_unique<DropWindow>(lock, dropped, done,
                                             gfx::Rect{600, 200, 800, 320});
+  const std::shared_ptr<std::atomic<bool>> drops_drawn = drops->drawn();
   drops->show();
-  const Messenger drops_messenger = *Looper::run(std::move(drops));
+  (void)Looper::run(std::move(drops));
   auto drags = std::make_unique<DragWindow>();
+  const std::shared_ptr<std::atomic<bool>> drags_drawn = drags->drawn();
   drags->show();
-  const Messenger drags_messenger = *Looper::run(std::move(drags));
+  (void)Looper::run(std::move(drags));
   const ::Window drops_window = window_of(app, "Drops");
   const ::Window drags_window = window_of(app, "Drags");
   ASSERT_NE(drops_window, 0U);
   ASSERT_NE(drags_window, 0U);
-  ASSERT_TRUE(wait_until_shown(display, drops_window, drops_messenger));
-  ASSERT_TRUE(wait_until_shown(display, drags_window, drags_messenger));
+  ASSERT_TRUE(wait_until_shown(display, drops_window, *drops_drawn));
+  ASSERT_TRUE(wait_until_shown(display, drags_window, *drags_drawn));
   XWindowAttributes attributes{};
   ASSERT_NE(XGetWindowAttributes(display, drops_window, &attributes), 0);
   const long before = attributes.all_event_masks;
