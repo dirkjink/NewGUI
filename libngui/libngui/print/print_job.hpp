@@ -93,8 +93,9 @@ struct PrintSettings {
   /// The first page to print, from 1 (first_page()).
   std::int32_t first_page = 1;
   /// last_page for all pages: the largest int32.
+  // (max)(): <windows.h> defines a macro of this name (ADR-129)
   static constexpr std::int32_t all_pages =
-      std::numeric_limits<std::int32_t>::max();
+      (std::numeric_limits<std::int32_t>::max)();
 
   /// The last page to print (last_page()); #all_pages for all.
   std::int32_t last_page = all_pages;
