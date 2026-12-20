@@ -627,10 +627,14 @@ Column* ColumnListView::column_at(gfx::Point point) const {
 }
 
 void ColumnListView::set_column_visible(Column* column, bool visible) {
-  if (column == nullptr) {
+  // A column of another list is that list's to change, as for rows
+  // (expand_or_collapse()): it would not update its rows. A column outside
+  // any list keeps the state until it is added.
+  if (column == nullptr ||
+      (column->list_ != nullptr && column->list_ != this)) {
     return;
   }
-  if (column->list_ != this) {
+  if (column->list_ == nullptr) {
     column->visible_ = visible;
     return;
   }

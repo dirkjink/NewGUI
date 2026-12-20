@@ -1798,8 +1798,9 @@ TEST(ColumnListViewTest, ChangesToRowsAndColumnsNotOfTheListAreRefused) {
   // Success criteria: Every refused change returns false, nothing, -1 or 0
   //   and leaves the rows and columns as they were; add_rows() adds none of
   //   a batch with a refused row and refuses an index out of range, as
-  //   add_row() does; at count_rows() it appends. A column not in the list
-  //   is shown or hidden by itself.
+  //   add_row() does; at count_rows() it appends. A column in no list is
+  //   shown or hidden by itself; one of the other list is left visible, as a
+  //   row of the other list is left as it is.
   // Why it matters: Rows and columns belong to one list; a pointer from
   //   another list must not corrupt this one. A batch is all or nothing and
   //   an index out of range is refused, as by ListView (ADR-138; add_rows()
@@ -1907,7 +1908,7 @@ TEST(ColumnListViewTest, ChangesToRowsAndColumnsNotOfTheListAreRefused) {
   EXPECT_FALSE(foreign_column.is_visible());
   EXPECT_TRUE(column_at_negative);
   EXPECT_FALSE(visible_beyond);
-  EXPECT_FALSE(other_column->is_visible());
+  EXPECT_TRUE(other_column->is_visible());
   EXPECT_EQ(names(other), std::vector<std::string>{"x"});
 }
 

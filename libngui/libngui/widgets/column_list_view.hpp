@@ -624,8 +624,9 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// there.
   [[nodiscard]] Column* column_at(gfx::Point point) const;
   /// Shows or hides \a column.
-  /// \param column The column; nullptr is ignored. A column in no list only
-  /// takes the state and keeps it until it is added.
+  /// \param column The column; nullptr and a column of another list are
+  /// ignored (the other list would not update its rows). A column in no list
+  /// only takes the state and keeps it until it is added.
   /// \param visible true to show it, false to hide it.
   void set_column_visible(Column* column, bool visible);
   /// Shows or hides the column at place \a index.
