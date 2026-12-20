@@ -9,7 +9,6 @@
 // text_view_*.cpp, text_undo_buffer.hpp): the messages a text view sends
 // itself, the scroll steps and the clipboard. Included by these files only.
 
-#include <libngui/app_defs.hpp>
 #include <libngui/clipboard.hpp>
 #include <libngui/message.hpp>
 #include <libngui/widgets/text_view.hpp>
