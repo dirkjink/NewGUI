@@ -171,110 +171,6 @@ bool same_item(const Item& a, const Item& b) {
       a);
 }
 
-// Appends the text of the geometry value \a value (Point, Rect, Size or
-// Color) to \a text.
-template <typename T>
-void append_geometry_text(std::string& text, const T& value) {
-  if constexpr (std::is_same_v<T, gfx::Point>) {
-    text += std::format(" ({:g} {:g})", static_cast<double>(value.x),
-                        static_cast<double>(value.y));
-  } else if constexpr (std::is_same_v<T, gfx::Rect>) {
-    text += std::format(" [{:g} {:g} {:g} {:g}]", static_cast<double>(value.x0),
-                        static_cast<double>(value.y0),
-                        static_cast<double>(value.x1),
-                        static_cast<double>(value.y1));
-  } else if constexpr (std::is_same_v<T, gfx::Size>) {
-    text += std::format(" {:g}x{:g}", static_cast<double>(value.w),
-                        static_cast<double>(value.h));
-  } else {
-    text +=
-        std::format(" ({:g} {:g} {:g} {:g})", static_cast<double>(value.r),
-                    static_cast<double>(value.g), static_cast<double>(value.b),
-                    static_cast<double>(value.a));
-  }
-}
-
-// Appends the text of the nested message \a message to \a text, indented.
-void append_nested_text(std::string& text, const Message& message) {
-  const std::string nested = message.to_string();
-  std::string indented;
-  for (const char c : nested) {
-    indented += c;
-    if (c == '\n') {
-      indented += "  ";
-    }
-  }
-  text += " " + indented.substr(0, indented.size() - 2);
-  text.pop_back();
-}
-
-// Appends the text of the item value \a value to \a text (to_string()).
-// \a value in double quotes, as C writes a string: a quote, a backslash and
-// the control characters escaped, so that a value with a quote or a line
-// break cannot be taken for the next item or field. UTF-8 stays as it is.
-void append_quoted_text(std::string& text, std::string_view value) {
-  text += " \"";
-  for (const char c : value) {
-    switch (c) {
-      case '"':
-        text += "\\\"";
-        break;
-      case '\\':
-        text += "\\\\";
-        break;
-      case '\n':
-        text += "\\n";
-        break;
-      case '\r':
-        text += "\\r";
-        break;
-      case '\t':
-        text += "\\t";
-        break;
-      default:
-        if (const auto byte = static_cast<unsigned char>(c);
-            byte < 0x20 || byte == 0x7f) {
-          text += std::format("\\x{:02x}", byte);
-        } else {
-          text += c;
-        }
-        break;
-    }
-  }
-  text += '"';
-}
-
-template <typename T>
-void append_value_text(std::string& text, const T& value) {
-  if constexpr (std::is_same_v<T, bool>) {
-    text += value ? " true" : " false";
-  } else if constexpr (std::is_integral_v<T> && std::is_signed_v<T>) {
-    text += std::format(" {}", static_cast<std::int64_t>(value));
-  } else if constexpr (std::is_unsigned_v<T>) {
-    text += std::format(" {}", static_cast<std::uint64_t>(value));
-  } else if constexpr (std::is_floating_point_v<T>) {
-    text += std::format(" {:g}", static_cast<double>(value));
-  } else if constexpr (std::is_same_v<T, std::string>) {
-    append_quoted_text(text, value);
-  } else if constexpr (std::is_same_v<T, gfx::Point> ||
-                       std::is_same_v<T, gfx::Rect> ||
-                       std::is_same_v<T, gfx::Size> ||
-                       std::is_same_v<T, gfx::Color>) {
-    append_geometry_text(text, value);
-  } else if constexpr (std::is_same_v<T, const void*>) {
-    text += std::format(" {}", value);
-  } else if constexpr (std::is_same_v<T, layout::Alignment>) {
-    text += std::format(" ({} {})", static_cast<int>(value.horizontal),
-                        static_cast<int>(value.vertical));
-  } else if constexpr (std::is_same_v<T, Messenger>) {
-    text += value.is_valid() ? " messenger" : " invalid messenger";
-  } else if constexpr (std::is_same_v<T, std::shared_ptr<const Message>>) {
-    append_nested_text(text, *value);
-  } else {
-    text += " " + std::to_string(value.size()) + " bytes";
-  }
-}
-
 }  // namespace
 
 Message::Message() = default;
@@ -902,11 +798,6 @@ std::expected<void, Error> Message::append(const Message& other) {
   return {};
 }
 
-void Message::print_to_stream() const {
-  std::fputs(to_string().c_str(), stdout);
-  std::fflush(stdout);
-}
-
 // Ported from Haiku: src/kits/app/Message.cpp (commit b1d497bb69).
 
 std::expected<void, Error> Message::add_specifier(std::string_view property) {
@@ -1012,20 +903,6 @@ std::expected<void, Error> Message::pop_specifier() {
   }
   current_specifier_--;
   return {};
-}
-
-std::string Message::to_string() const {
-  std::string text =
-      "BMessage(" + details::code_text(static_cast<TypeCode>(what)) + ") {\n";
-  for (const Field& field : fields_) {
-    text += "  " + field.name + " " + details::code_text(field.type) + ":";
-    for (const Item& item : field.items) {
-      std::visit([&](const auto& value) { append_value_text(text, value); },
-                 item);
-    }
-    text += "\n";
-  }
-  return text + "}\n";
 }
 
 }  // namespace ngui

@@ -249,6 +249,7 @@ target_sources(libngui
         libngui/message_filter.cpp
         libngui/message_flatten.cpp
         libngui/message_runner.cpp
+        libngui/message_text.cpp
         libngui/messenger.cpp
         libngui/mime_table.cpp
         libngui/mime_type.cpp
