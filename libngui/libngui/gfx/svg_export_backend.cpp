@@ -22,11 +22,13 @@
 #include <libngui/gfx/linear_gradient.hpp>
 #include <libngui/gfx/path.hpp>
 #include <libngui/gfx/point.hpp>
+#include <libngui/gfx/private/axis_line.hpp>
 #include <libngui/gfx/private/dump_number.hpp>
 #include <libngui/gfx/private/png_writer.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/rrect.hpp>
 #include <libngui/gfx/size.hpp>
+#include <libngui/private/utf8_text.hpp>
 #include <libngui/text/text_system.hpp>
 
 #include <algorithm>
@@ -74,44 +76,14 @@ std::string hex_color(const Color& color) {
 // other control character, for U+FFFE and U+FFFF, and for bytes that are no
 // UTF-8 (a broken or overlong sequence, a surrogate).
 std::size_t xml_character_length(std::string_view text, std::size_t at) {
-  const auto byte = [&](std::size_t i) -> std::uint32_t {
-    return i < text.size() ? static_cast<unsigned char>(text[i]) : 0U;
-  };
-  const std::uint32_t lead = byte(at);
-  if (lead < 0x80U) {
-    const bool allowed =
-        lead >= 0x20U || lead == 0x09U || lead == 0x0aU || lead == 0x0dU;
-    return allowed ? 1 : 0;
-  }
-  std::size_t length = 0;
-  std::uint32_t code_point = 0;
-  std::uint32_t smallest = 0;
-  if ((lead & 0xe0U) == 0xc0U) {
-    length = 2;
-    code_point = lead & 0x1fU;
-    smallest = 0x80U;
-  } else if ((lead & 0xf0U) == 0xe0U) {
-    length = 3;
-    code_point = lead & 0x0fU;
-    smallest = 0x800U;
-  } else if ((lead & 0xf8U) == 0xf0U) {
-    length = 4;
-    code_point = lead & 0x07U;
-    smallest = 0x10000U;
-  } else {
-    return 0;
-  }
-  for (std::size_t i = 1; i < length; i++) {
-    const std::uint32_t next = byte(at + i);
-    if ((next & 0xc0U) != 0x80U) {
-      return 0;
-    }
-    code_point = (code_point << 6U) | (next & 0x3fU);
-  }
-  const bool allowed = code_point >= smallest && code_point <= 0x10ffffU &&
-                       (code_point < 0xd800U || code_point > 0xdfffU) &&
-                       code_point != 0xfffeU && code_point != 0xffffU;
-  return allowed ? length : 0;
+  const ngui::details::Utf8Character character =
+      ngui::details::utf8_character_at(text, at);
+  const std::uint32_t code_point = character.code_point;
+  const bool allowed =
+      code_point >= 0x20U
+          ? code_point != 0xfffeU && code_point != 0xffffU
+          : code_point == 0x09U || code_point == 0x0aU || code_point == 0x0dU;
+  return allowed ? character.length : 0;
 }
 
 // Whether \a text is UTF-8 of characters XML 1.0 allows only.
@@ -705,23 +677,13 @@ void Writer::write_stroke_arc(const Op& op) {
 // One line of a draw_lines operation: a horizontal or vertical one without
 // round caps as a <rect>, any other as a <line>.
 void Writer::write_line(const Line& line, Paint::Cap cap, float width) {
-  const float half = width / 2;
-  const bool horizontal = line.p0.y == line.p1.y;
-  const bool vertical = line.p0.x == line.p1.x;
   const std::string color = hex_color(line.color);
   const std::string opacity =
       line.color.a < 1 ? "\" fill-opacity=\"" + number_text(line.color.a) : "";
-  if ((horizontal || vertical) && cap != Paint::Cap::round) {
-    // rule A3, as the render backends draw it
-    const float extend = cap == Paint::Cap::square ? half : 0;
-    const float x_min = std::min(line.p0.x, line.p1.x);
-    const float x_max = std::max(line.p0.x, line.p1.x);
-    const float y_min = std::min(line.p0.y, line.p1.y);
-    const float y_max = std::max(line.p0.y, line.p1.y);
-    const Rect r =
-        horizontal && !(vertical && cap == Paint::Cap::butt)
-            ? Rect{x_min - extend, y_min - half, x_max + extend, y_max + half}
-            : Rect{x_min - half, y_min - extend, x_max + half, y_max + extend};
+  // rule A3, as the render backends draw it
+  if (const std::optional<Rect> rect =
+          details::axis_line_rect(line, cap, width)) {
+    const Rect& r = *rect;
     if (r.x1 <= r.x0 || r.y1 <= r.y0) {
       return;
     }

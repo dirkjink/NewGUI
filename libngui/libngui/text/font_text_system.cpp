@@ -921,20 +921,7 @@ std::optional<gfx::Path> FontTextSystem::glyph_outline(gfx::FontId id,
 }
 
 gfx::Rect FontTextSystem::do_font_bounds(const FontSpec& spec) const {
-  const Font* font = nullptr;
-  {
-    const std::scoped_lock lock(lock_);
-    for (const std::unique_ptr<Font>& loaded : fonts_) {
-      if (loaded->file.id == spec.font) {
-        font = loaded.get();
-      }
-    }
-    for (const std::unique_ptr<Known>& known : known_) {
-      if (font == nullptr && known->id == spec.font) {
-        font = load_locked(*known);
-      }
-    }
-  }
+  const Font* font = find_font(spec.font);
   if (font == nullptr) {
     return TextSystem::do_font_bounds(spec);
   }

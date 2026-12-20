@@ -20,6 +20,7 @@
 #include <libngui/gfx/paint.hpp>
 #include <libngui/gfx/path.hpp>
 #include <libngui/gfx/point.hpp>
+#include <libngui/gfx/private/axis_line.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/rrect.hpp>
 #include <libngui/gfx/size.hpp>
@@ -736,26 +737,12 @@ void SkiaBackend::Data::draw_lines(SkCanvas* canvas, const Op& op,
                                    const SkMatrix& matrix) {
   const auto& record = op.as<LinesRecord>();
   const auto cap = static_cast<Paint::Cap>(record.cap);
-  const float half = record.width / 2;
   for (const Line& line : op.lines()) {
     SkPaint paint;
     paint.setColor4f(to_sk_color(line.color), nullptr);
-    const bool horizontal = line.p0.y == line.p1.y;
-    const bool vertical = line.p0.x == line.p1.x;
-    if ((horizontal || vertical) && cap != Paint::Cap::round) {
-      // Rule A3: the line widened by w/2 to both sides, the cap
-      // extends square lines by w/2 along their length.
-      const float extend = cap == Paint::Cap::square ? half : 0;
-      const float x_min = std::min(line.p0.x, line.p1.x);
-      const float x_max = std::max(line.p0.x, line.p1.x);
-      const float y_min = std::min(line.p0.y, line.p1.y);
-      const float y_max = std::max(line.p0.y, line.p1.y);
-      const Rect rect =
-          horizontal && !(vertical && cap == Paint::Cap::butt)
-              ? Rect{x_min - extend, y_min - half, x_max + extend, y_max + half}
-              : Rect{x_min - half, y_min - extend, x_max + half,
-                     y_max + extend};
-      fill_device(canvas, transform.device_rect(rect), paint);
+    if (const std::optional<Rect> rect =
+            details::axis_line_rect(line, cap, record.width)) {
+      fill_device(canvas, transform.device_rect(*rect), paint);
       continue;
     }
     paint.setAntiAlias(true);

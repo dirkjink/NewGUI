@@ -99,6 +99,8 @@ void skip_spaces(std::string_view& text) {
 
 // The number, or percentage of 255, at the start of \a inner after white
 // space, which it removes from \a inner; std::nullopt if there is none.
+// Workaround (libc++ before LLVM 20, Xcode's): parsed by hand; it has no
+// from_chars() for floats.
 std::optional<double> read_component(std::string_view& inner) {
   skip_spaces(inner);
   std::size_t end = 0;
