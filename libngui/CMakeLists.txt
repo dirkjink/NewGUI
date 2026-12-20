@@ -327,6 +327,7 @@ target_sources(libngui
         libngui/look/haiku/haiku_control_look_button.cpp
         libngui/look/haiku/haiku_control_look_menu.cpp
         libngui/look/haiku/haiku_control_look_scroll_bar.cpp
+        libngui/look/haiku/haiku_control_look_shapes.cpp
         libngui/look/haiku/haiku_control_look_slider.cpp
         libngui/look/haiku/haiku_control_look_tab.cpp
         libngui/look/haiku/haiku_decorator.cpp
