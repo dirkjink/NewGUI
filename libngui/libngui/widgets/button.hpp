@@ -10,6 +10,7 @@
 /// \brief Button: a push button.
 
 #include <libngui/export.hpp>
+#include <libngui/flags.hpp>
 #include <libngui/widgets/control.hpp>
 
 #include <cstdint>
@@ -194,6 +195,9 @@ class LIBNGUI_EXPORT Button : public Control {
 
   // The bits of flags_, defined with the functions that use them.
   enum class Flag : std::uint32_t;
+  // Opts Flag into Flags (LIBNGUI_FLAG_ENUM(), which cannot stand in a
+  // class); argument-dependent lookup finds it as a friend of Button.
+  friend constexpr bool ngui_is_flag_enum(Flag /* flag*/) { return true; }
 
   [[nodiscard]] bool has_flag(Flag flag) const;
   bool set_flag(Flag flag, bool set);
@@ -201,7 +205,7 @@ class LIBNGUI_EXPORT Button : public Control {
   gfx::Size preferred_size_ = {-1, -1};
   // the height the frame constructor was given
   std::optional<float> frame_height_;
-  std::uint32_t flags_ = 0;
+  Flags<Flag> flags_;
   Behavior behavior_ = Behavior::button;
   std::unique_ptr<Message> pop_up_message_;
 };
