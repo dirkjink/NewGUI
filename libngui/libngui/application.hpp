@@ -119,6 +119,11 @@ struct AppInfo {
 ///   \ref ngui::Application::run "run()" says what holds when it returns.
 /// - The cursor functions are static (there is no be_app to call them on):
 ///   any thread may call them, and they act on the process's cursor.
+///
+/// Threads (\ref threads): every static member is from any thread: the
+/// windows (windows(), count_windows(), window_at()), the process-wide
+/// settings and what reads them, and the cursor functions. The other members
+/// follow Looper; the application's thread is the main thread.
 class LIBNGUI_EXPORT Application : public Looper {
  public:
   /// The default pulse rate of Haiku: 0.5 s.
@@ -156,6 +161,8 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// for the platform's events and the messages together, and
   /// platform::extension::current() gives it to other threads. invalid_argument
   /// for nullptr or once run() was called, also after it returned.
+  /// A second call before run() replaces the platform and destroys the one
+  /// given before: a pointer kept from platform() is dangling then.
   /// \param platform The window system; the application takes ownership.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a platform is
   /// nullptr or run() was called already.
@@ -170,8 +177,8 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// be made, or ErrorCode::invalid_argument if run() was called already.
   [[nodiscard]] std::expected<void, Error> use_platform(std::string_view name);
   /// The platform, nullptr without one.
-  /// \return The platform, owned by the application; nullptr if use_platform()
-  /// was not called.
+  /// \return The platform, owned by the application until use_platform()
+  /// replaces it; nullptr if use_platform() was not called.
   [[nodiscard]] platform::extension::Platform* platform() const;
 
   /// invalid_argument for a signature that is not an application MIME type

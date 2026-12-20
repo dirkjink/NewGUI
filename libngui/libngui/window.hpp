@@ -225,8 +225,10 @@ struct SizeLimits {
 /// exceptions are the member forms of snapshot(), capture_frame() and
 /// record(), which are from any thread; their static forms take a Messenger
 /// and are thread-safe. Other threads reach a window with messages through
-/// its Messenger. Window does not check the calling thread, except in quit():
-/// a call from another thread is a data race.
+/// its Messenger. Of Window's own members only quit() checks the calling
+/// thread (asserted, then ignored, ADR-138); the members it inherits from
+/// Looper and Handler check it as those classes say. Every other member is
+/// not checked: a call from another thread is a data race.
 ///
 /// Frames: an invalidate() of a view, a change of the tree or of a frame asks
 /// for a frame. The window puts the views' DisplayLists together (specification

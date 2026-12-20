@@ -36,10 +36,13 @@ class Message;
 /// small value that any thread may copy and send messages to. It stays safe
 /// when the looper is gone; sending then fails with not_found.
 ///
-/// A messenger is thread-safe (\ref threads) once it exists. Making one from
-/// a Handler is not: that reads which looper the handler is in, which belongs
-/// to that looper's thread (the constructor from a Handler says when it may
-/// be called). The members that take a Handler* for the replies make such a
+/// Its `const` members are thread-safe (\ref threads) once it exists: several
+/// threads may copy, send with and compare one messenger at once. Changing a
+/// messenger (assigning to it, set_to(), moving from it) is not: no other
+/// thread may use that object meanwhile, as for any value. Making one from a
+/// Handler is not either: that reads which looper the handler is in, which
+/// belongs to that looper's thread (the constructor from a Handler says when it
+/// may be called). The members that take a Handler* for the replies make such a
 /// messenger and share that rule; another thread passes a Messenger.
 ///
 /// Differences to Haiku: only targets in the same process; no Target() and no
