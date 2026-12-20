@@ -247,6 +247,7 @@ target_sources(libngui
         libngui/widgets/menu_tracker.cpp
         libngui/message.cpp
         libngui/message_filter.cpp
+        libngui/message_flatten.cpp
         libngui/message_runner.cpp
         libngui/messenger.cpp
         libngui/mime_table.cpp

@@ -15,7 +15,6 @@ libngui/tests/api/column_list_view_test.cpp       # 2,090
 libngui/tests/skia/text_skia_test.cpp             # 2,030
 libngui/libngui/widgets/menu.test.cpp             # 1,874
 libngui/tests/api/list_view_test.cpp              # 1,497
-libngui/libngui/message.cpp                       # 1,347
 libngui/tests/sdl3/sdl_x11_drag_drop_test.cpp     # 1,301
 libngui/libngui/remote/recording.test.cpp         # 1,265
 libngui/tests/api/view_test.cpp                   # 1,222
