@@ -81,6 +81,7 @@
 #include <expected>
 #include <functional>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <span>
 #include <string_view>
@@ -207,10 +208,8 @@ constexpr std::string_view text_run_array_type =
 // be filled or the commit failed (the window system refused it).
 bool put_on_clipboard(Clipboard* clipboard, std::string_view text,
                       const TextRunArray* runs) {
-  if (!clipboard->lock()) {
-    return false;
-  }
-
+  // Clipboard::lock() always succeeds
+  const std::scoped_lock guard(*clipboard);
   bool taken = false;
   (void)clipboard->clear();
   if (Message* clip = clipboard->data()) {
@@ -222,7 +221,6 @@ bool put_on_clipboard(Clipboard* clipboard, std::string_view text,
     }
     taken = taken && clipboard->commit().has_value();
   }
-  clipboard->unlock();
   return taken;
 }
 
@@ -1515,10 +1513,10 @@ void TextView::get_drag_parameters(Message* drag,
 
 void TextView::paste(Clipboard* clipboard) {
   assert(clipboard != nullptr && "TextView::paste(nullptr)");
-  if (clipboard == nullptr || !editable_ || !clipboard->lock()) {
+  if (clipboard == nullptr || !editable_) {
     return;
   }
-
+  const std::scoped_lock guard(*clipboard);
   if (Message* clip = clipboard->data()) {
     if (auto data = clip->find_data("text/plain", TypeCode::mime)) {
       paste_text(*clip, std::string_view(
@@ -1526,8 +1524,6 @@ void TextView::paste(Clipboard* clipboard) {
                             data->size()));
     }
   }
-
-  clipboard->unlock();
 }
 
 // paste() of the text \a pasted from \a clip, with the styles there.
@@ -1578,15 +1574,12 @@ void TextView::clear() {
 }
 
 bool TextView::accepts_paste(Clipboard* clipboard) {
-  bool result = false;
-
-  if (editable_ && clipboard != nullptr && clipboard->lock()) {
-    Message* data = clipboard->data();
-    result = data != nullptr && data->has_data("text/plain", TypeCode::mime);
-    clipboard->unlock();
+  if (!editable_ || clipboard == nullptr) {
+    return false;
   }
-
-  return result;
+  const std::scoped_lock guard(*clipboard);
+  const Message* data = clipboard->data();
+  return data != nullptr && data->has_data("text/plain", TypeCode::mime);
 }
 
 void TextView::undo(Clipboard* clipboard) {
