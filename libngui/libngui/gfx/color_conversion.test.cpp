@@ -67,8 +67,8 @@ TEST(ColorConversionTest, EveryColorSpaceKeepsAPrimaryColor) {
   // black for both (below half brightness); every pair of spaces with color
   // keeps red red.
   // Why it matters: BBitmap::ImportBits() and the image import of the test
-  // kit convert through these routines (specification 12.1); each source
-  // and destination layout has its own shifts and masks.
+  // kit convert through these routines; each source and destination
+  // layout has its own shifts and masks.
   //
   // Given
   const Pixel red = {0, 0, 0xff, 0xff};

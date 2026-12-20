@@ -795,8 +795,9 @@ TEST(IconUtilsTest, ARendererNeedsOnlyToDraw) {
   // not_supported; the gray bitmap gets the brightness of green (149) in
   // every pixel; the refused icon's error (bad_data) reaches the caller.
   // Why it matters: Applications may install their own renderer
-  // (specification 12.3); the other two methods have defaults, and bitmaps
-  // in other color spaces are drawn through a B_RGBA32 one.
+  // (VectorIconRenderer::set_default()); the other two methods have
+  // defaults, and bitmaps in other color spaces are drawn through a
+  // B_RGBA32 one.
   //
   // Given
   const GreenRenderer green;

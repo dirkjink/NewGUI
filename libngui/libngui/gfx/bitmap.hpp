@@ -62,8 +62,13 @@ inline constexpr std::int32_t any_bytes_per_row = -1;
 /// overlay; CMAP8, the 48 and 64 bit and the YUV color spaces are not
 /// supported. The pixels start as zeros. Bounds are half-open: a bitmap of {0,
 /// 0, 32, 32} has 32 × 32 pixels (Haiku: BRect(0, 0, 31, 31)); sizes count
-/// pixels. import_bits() returns an Error instead of a status_t. Not
-/// thread-safe.
+/// pixels. import_bits() returns an Error instead of a status_t.
+///
+/// Threads (\ref threads): one bitmap is not thread-safe, not even for
+/// reading: image() is const but makes and keeps the image, so two threads
+/// that only call const members of one bitmap still need the caller's lock
+/// when one of them may call image(). Different bitmaps on different threads
+/// need nothing.
 class LIBNGUI_EXPORT Bitmap {
  public:
   /// A bitmap of the size of \a bounds (rounded up to whole pixels);
@@ -102,9 +107,13 @@ class LIBNGUI_EXPORT Bitmap {
   /// \return Whether init_check() succeeded.
   [[nodiscard]] bool is_valid() const;
 
-  /// The pixels to change; image() takes them anew the next time.
+  /// The pixels to change; image() takes them anew the next time. It is this
+  /// call that drops the image, not a write through the span: a span kept
+  /// across image() changes pixels that image() no longer looks at, so fetch
+  /// it anew after each image().
   /// \return The pixels, row after row, bits_length() bytes; empty for an
-  /// invalid bitmap.
+  /// invalid bitmap. Valid until the bitmap is assigned to, moved from or
+  /// destroyed.
   [[nodiscard]] std::span<std::uint8_t> bits();
   /// The pixels.
   /// \return The pixels, row after row, bits_length() bytes; empty for an
@@ -196,9 +205,12 @@ class LIBNGUI_EXPORT Bitmap {
   /// NewGUI: the pixels as an image of gfx::ImageRegistry::get_default(), for
   /// Canvas::draw_image() (source rectangle in pixels from 0, 0); 0 for an
   /// invalid bitmap. The bitmap keeps the reference; changed pixels give a new
-  /// image.
-  /// \return The handle of the image, owned by the bitmap; 0 for an invalid
-  /// bitmap or if the image cannot be made.
+  /// image, made by the first image() after the non-const bits(), an
+  /// import_bits() or an assignment to the bitmap. Not thread-safe, although
+  /// const (see the class).
+  /// \return The handle of the image, owned by the bitmap: the bitmap
+  /// releases it with the next non-const bits(), import_bits(), assignment or
+  /// its destruction; 0 for an invalid bitmap or if the image cannot be made.
   [[nodiscard]] gfx::ImageHandle image() const;
 
  private:

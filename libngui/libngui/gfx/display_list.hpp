@@ -278,9 +278,12 @@ class LIBNGUI_EXPORT Op {
 };
 
 /// The recorded drawing of one View (specification 11): immutable, reference
-/// counted (DisplayListRef), thread-neutral and self-contained. Coordinates are
-/// absolute in the space of the list; translations were applied when recording,
-/// and Save, Restore and Translate do not appear.
+/// counted (DisplayListRef) and self-contained. It is thread-safe
+/// (\ref threads), because every member only reads a list that never changes:
+/// a list recorded on one thread may be drawn, serialized or walked on others,
+/// by several at once (the specification calls this thread-neutral).
+/// Coordinates are absolute in the space of the list; translations were applied
+/// when recording, and Save, Restore and Translate do not appear.
 ///
 /// Every operation refers to a clip region of the clip table, a list of
 /// canonical rectangles from Region. Images and fonts are referred to by handle
@@ -361,9 +364,10 @@ class LIBNGUI_EXPORT DisplayList {
   /// for a list that draws no other list. No DisplayList nests deeper:
   /// Canvas::draw_list() drops a child that would exceed it, counted in
   /// Canvas::discarded_operations(), and deserialize() rejects such data. It is
-  /// the one limit of whatever recurses per level, and keeps their stack
-  /// bounded: the backends, dump_text() and dump_json(), the exports and
-  /// deserialize() itself.
+  /// the one limit of whatever recurses per level, and keeps the stack of
+  /// each of them bounded: among others the backends, serialize(),
+  /// deserialize(), dump_text() and dump_json(), the exports and the
+  /// destruction of nested lists.
   static constexpr int max_depth = 64;
 
   /// Operations deserialize() accepts in all, counted as drawing the list
