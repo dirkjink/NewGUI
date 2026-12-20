@@ -157,8 +157,8 @@ TEST(ApplicationActivationTest, WindowsByIndexAndTheApplicationsIdentity) {
   const AppInfo info = app.get_app_info();
 
   // Then
-  EXPECT_TRUE(at0 == one);
-  EXPECT_TRUE(at1 == two);
+  EXPECT_EQ(at0, one);
+  EXPECT_EQ(at1, two);
   EXPECT_FALSE(at2.is_valid());
   EXPECT_FALSE(at_minus.is_valid());
   EXPECT_EQ(info.signature, "application/x-vnd.ngui-activation-test");

@@ -389,16 +389,16 @@ TEST(PlatformTest, ValuesForThePlatformCompareEveryField) {
   dark.dark = true;
 
   // When / Then
-  EXPECT_TRUE(cursor(image) == cursor(image));
+  EXPECT_EQ(cursor(image), cursor(image));
   EXPECT_FALSE(cursor(image) == cursor(wider));
   EXPECT_FALSE(cursor(image) == cursor(taller));
   EXPECT_FALSE(cursor(image) == cursor(moved));
   EXPECT_FALSE(cursor(image) == cursor(other_pixels));
-  EXPECT_TRUE(item == SystemMenuItem(item));
+  EXPECT_EQ(item, SystemMenuItem(item));
   for (std::size_t i = 0; i < changed_items.size(); i++) {
     EXPECT_FALSE(item == changed_items[i]) << "field " << i;
   }
-  EXPECT_TRUE(area == MaterialArea(area));
+  EXPECT_EQ(area, MaterialArea(area));
   EXPECT_FALSE(area == other_rect);
   EXPECT_FALSE(area == other_radius);
   EXPECT_FALSE(area == dark);

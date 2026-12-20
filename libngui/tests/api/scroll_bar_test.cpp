@@ -323,7 +323,7 @@ TEST(ScrollBarTest, SettingsDifferInAnyOfTheirFields) {
        })});
 
   // Then
-  EXPECT_TRUE(defaults == widgets::ScrollBarInfo{});
+  EXPECT_EQ(defaults, widgets::ScrollBarInfo{});
   for (const widgets::ScrollBarInfo& copy : copies) {
     EXPECT_FALSE(copy == defaults);
     EXPECT_TRUE(copy != defaults);

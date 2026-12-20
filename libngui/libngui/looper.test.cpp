@@ -960,8 +960,8 @@ TEST(LooperTest, CallsFromAnotherThreadAreIgnored) {
   // Then
   EXPECT_FALSE(locked);
   EXPECT_FALSE(to_handler.is_valid());
-  EXPECT_TRUE(to_handler == Messenger());
-  EXPECT_TRUE(to_looper == messenger);
+  EXPECT_EQ(to_handler, Messenger());
+  EXPECT_EQ(to_looper, messenger);
   ASSERT_FALSE(set_to.has_value());
   EXPECT_EQ(set_to.error().code, ErrorCode::invalid_argument);
   EXPECT_FALSE(set.is_valid());

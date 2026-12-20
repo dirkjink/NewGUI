@@ -373,7 +373,7 @@ TEST(MessengerTest, MessengersAreValues) {
   EXPECT_FALSE(Messenger(&free_handler).is_valid());
   EXPECT_TRUE(to_handler.is_valid());
   EXPECT_TRUE(to_handler.is_target_local());
-  EXPECT_TRUE(to_handler == Messenger(to_handler));
+  EXPECT_EQ(to_handler, Messenger(to_handler));
   EXPECT_FALSE(to_handler == looper);
   EXPECT_FALSE(to_preferred == looper);
   quit_and_wait(looper);
@@ -521,14 +521,14 @@ TEST(MessengerTest, AMessengerMovedFromIsAnInvalidOne) {
   assigned = std::move(assigned_from);
 
   // Then
-  EXPECT_TRUE(constructed == original);
-  EXPECT_TRUE(assigned == original);
+  EXPECT_EQ(constructed, original);
+  EXPECT_EQ(assigned, original);
   // What a move leaves behind is what is tested.
   // NOLINTBEGIN(bugprone-use-after-move,clang-analyzer-cplusplus.Move)
   EXPECT_FALSE(constructed_from.is_valid());
-  EXPECT_TRUE(constructed_from == Messenger());
+  EXPECT_EQ(constructed_from, Messenger());
   EXPECT_EQ(constructed_from.hash_value(), Messenger().hash_value());
-  EXPECT_TRUE(assigned_from == Messenger());
+  EXPECT_EQ(assigned_from, Messenger());
   EXPECT_EQ(assigned_from.hash_value(), Messenger().hash_value());
   // NOLINTEND(bugprone-use-after-move,clang-analyzer-cplusplus.Move)
 }

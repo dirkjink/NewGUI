@@ -109,7 +109,7 @@ TEST(FontLoadTest, AFontFileIsLoadedAndUnloaded) {
   EXPECT_TRUE(file_listed);
   EXPECT_EQ(alef, std::vector<bool>{true});
   ASSERT_TRUE(unloaded.has_value());
-  EXPECT_TRUE(font == plain);
+  EXPECT_EQ(font, plain);
   EXPECT_FALSE(listed_after);
   EXPECT_TRUE(file_listed_after);
   EXPECT_EQ(other_after, plain_id);
