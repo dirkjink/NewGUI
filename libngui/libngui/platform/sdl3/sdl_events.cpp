@@ -92,8 +92,7 @@ Message mouse_message(std::uint32_t what, float x, float y,
   Message message = stamped(what, context);
   (void)message.add_point("where", {x, y});
   (void)message.add_int32("buttons", buttons);
-  (void)message.add_int32("modifiers",
-                          static_cast<std::int32_t>(context.modifiers));
+  (void)add_modifiers(message, context.modifiers);
   return message;
 }
 
@@ -129,7 +128,7 @@ std::int32_t byte_offset(std::string_view text, std::int32_t characters) {
 
 }  // namespace
 
-std::uint32_t modifiers_of(SDL_Keymod modifiers) {
+ModifierFlags modifiers_of(SDL_Keymod modifiers) {
 #ifdef __APPLE__
   // Mac keyboards: Cmd (SDL's GUI) is Command and Option (SDL's Alt) is
   // Option, as in Haiku's keymaps for them; Ctrl is Control.
@@ -171,7 +170,7 @@ std::uint32_t modifiers_of(SDL_Keymod modifiers) {
   if ((modifiers & SDL_KMOD_SCROLL) != 0) {
     flags.set(Modifier::scroll_lock);
   }
-  return flags.raw();
+  return flags;
 }
 
 std::int32_t buttons_of(SDL_MouseButtonFlags buttons) {
@@ -242,8 +241,7 @@ Message key_message(std::span<const SDL_Event> events, std::size_t& i,
   const SDL_KeyboardEvent& key = events[i].key;
   Message message = stamped(key.down ? msg_key_down : msg_key_up, context);
   (void)message.add_int32("key", static_cast<std::int32_t>(key.scancode));
-  (void)message.add_int32("modifiers",
-                          static_cast<std::int32_t>(modifiers_of(key.mod)));
+  (void)add_modifiers(message, modifiers_of(key.mod));
   std::string_view bytes;
   if (key.down && i + 1 < events.size() &&
       events[i + 1].type == SDL_EVENT_TEXT_INPUT &&
@@ -306,8 +304,7 @@ Message text_input_message(const SDL_TextInputEvent& text,
   // composed character.
   Message message = stamped(msg_key_down, context);
   (void)message.add_int32("key", 0);
-  (void)message.add_int32("modifiers",
-                          static_cast<std::int32_t>(context.modifiers));
+  (void)add_modifiers(message, context.modifiers);
   (void)message.add_string("bytes", text.text != nullptr ? text.text : "");
   (void)message.add_int32("be:key_repeat", 0);
   return message;

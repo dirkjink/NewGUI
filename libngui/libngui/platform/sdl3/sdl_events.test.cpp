@@ -45,7 +45,7 @@ constexpr Modifier gui_modifier = Modifier::option;
 TranslationContext make_context() {
   TranslationContext context;
   context.when = Clock::Time(1234);
-  context.modifiers = ModifierFlags(Modifier::shift).raw();
+  context.modifiers = Modifier::shift;
   context.scale = [](SDL_WindowID) { return 2.0F; };
   return context;
 }
@@ -342,13 +342,11 @@ TEST(SdlEventsTest, WindowEventsAndModifiers) {
   EXPECT_EQ(messages[5].message.what, msg_quit_requested);
   EXPECT_TRUE(messages[5].message.get_bool(user_close_field, false));
 
-  EXPECT_EQ(modifiers_of(SDL_KMOD_RALT), ModifierFlags(alt_modifier).raw());
-  EXPECT_EQ(modifiers_of(SDL_KMOD_LCTRL),
-            ModifierFlags(Modifier::control).raw());
-  EXPECT_EQ(modifiers_of(SDL_KMOD_LGUI), ModifierFlags(gui_modifier).raw());
-  EXPECT_EQ(
-      modifiers_of(SDL_KMOD_CAPS | SDL_KMOD_NUM | SDL_KMOD_SCROLL),
-      (Modifier::caps_lock | Modifier::num_lock | Modifier::scroll_lock).raw());
+  EXPECT_EQ(modifiers_of(SDL_KMOD_RALT), ModifierFlags(alt_modifier));
+  EXPECT_EQ(modifiers_of(SDL_KMOD_LCTRL), ModifierFlags(Modifier::control));
+  EXPECT_EQ(modifiers_of(SDL_KMOD_LGUI), ModifierFlags(gui_modifier));
+  EXPECT_EQ(modifiers_of(SDL_KMOD_CAPS | SDL_KMOD_NUM | SDL_KMOD_SCROLL),
+            Modifier::caps_lock | Modifier::num_lock | Modifier::scroll_lock);
   EXPECT_EQ(buttons_of(SDL_BUTTON_LMASK | SDL_BUTTON_MMASK), 5);
 }
 
@@ -621,9 +619,9 @@ TEST(SdlEventsTest, CtrlCanBeTheCommandKey) {
   // When
   const std::vector<TranslatedEvent> messages =
       translate(events, make_context());
-  const std::uint32_t ctrl = modifiers_of(SDL_KMOD_RCTRL);
-  const std::uint32_t alt = modifiers_of(SDL_KMOD_LALT);
-  const std::uint32_t super = modifiers_of(SDL_KMOD_LGUI);
+  const ModifierFlags ctrl = modifiers_of(SDL_KMOD_RCTRL);
+  const ModifierFlags alt = modifiers_of(SDL_KMOD_LALT);
+  const ModifierFlags super = modifiers_of(SDL_KMOD_LGUI);
   Application::set_command_key(CommandKey::alt);
 
   // Then
@@ -639,9 +637,9 @@ TEST(SdlEventsTest, CtrlCanBeTheCommandKey) {
   EXPECT_EQ(modifiers_of(messages[0].message), ModifierFlags(from_ctrl));
   EXPECT_EQ(messages[1].message.get_string("bytes", "?"), "c");
   EXPECT_EQ(modifiers_of(messages[1].message), ModifierFlags(from_alt));
-  EXPECT_EQ(ctrl, ModifierFlags(from_ctrl).raw());
-  EXPECT_EQ(alt, ModifierFlags(from_alt).raw());
-  EXPECT_EQ(super, ModifierFlags(gui_modifier).raw());
+  EXPECT_EQ(ctrl, ModifierFlags(from_ctrl));
+  EXPECT_EQ(alt, ModifierFlags(from_alt));
+  EXPECT_EQ(super, ModifierFlags(gui_modifier));
 }
 
 TEST(SdlEventsTest, EveryKeyWithoutTextCarriesItsHaikuByte) {

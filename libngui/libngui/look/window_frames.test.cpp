@@ -181,13 +181,13 @@ class FramedApp {
   // A mouse event in the content's coordinates, with \a buttons and
   // \a modifiers, as the window system sends it (in the window).
   void mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons,
-             std::uint32_t modifiers = 0) {
+             ModifierFlags modifiers = {}) {
     HeadlessWindow* window = platform();
     const gfx::Point offset = window->frame_layout().content_offset;
     Message message(what);
     (void)message.add_point("where", {where.x + offset.x, where.y + offset.y});
     (void)message.add_int32("buttons", buttons);
-    (void)message.add_int32("modifiers", static_cast<std::int32_t>(modifiers));
+    (void)add_modifiers(message, modifiers);
     if (what == msg_mouse_down) {
       (void)message.add_int32("clicks", 1);
     }
@@ -387,12 +387,9 @@ TEST(WindowFramesTest, TheTabMovesTheWindow) {
   ASSERT_TRUE(app.drive().drag(window, {50, -15}, {90, 15}, 1).has_value());
   const gfx::Rect moved = app.frame();
   const float tab_before = app.platform()->frame_layout().shape.back().x0;
-  app.mouse(msg_mouse_down, {50, -15}, 1,
-            static_cast<std::uint32_t>(Modifier::shift));
-  app.mouse(msg_mouse_moved, {110, -15}, 1,
-            static_cast<std::uint32_t>(Modifier::shift));
-  app.mouse(msg_mouse_up, {110, -15}, 0,
-            static_cast<std::uint32_t>(Modifier::shift));
+  app.mouse(msg_mouse_down, {50, -15}, 1, Modifier::shift);
+  app.mouse(msg_mouse_moved, {110, -15}, 1, Modifier::shift);
+  app.mouse(msg_mouse_up, {110, -15}, 0, Modifier::shift);
   const gfx::Rect slid = app.frame();
   const float tab_after = app.platform()->frame_layout().shape.back().x0;
 

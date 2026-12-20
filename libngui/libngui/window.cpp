@@ -508,7 +508,7 @@ struct Window::FrameTracking {
   // the action of the primary button on a part of the frame
   static Action primary_action(const look::WindowDecorator& decorator,
                                look::WindowDecorator::Region region,
-                               std::uint32_t modifiers);
+                               ModifierFlags modifiers);
 
   // The name of \a action, for the trace (NGUI_TRACE_FRAME). A switch
   // without a default, so that the compiler reports an action that has no
@@ -4256,12 +4256,12 @@ std::optional<StandardCursor> frame_resize_cursor(
 // \a region of \a decorator.
 Window::FrameTracking::Action Window::FrameTracking::primary_action(
     const look::WindowDecorator& decorator,
-    look::WindowDecorator::Region region, std::uint32_t modifiers) {
+    look::WindowDecorator::Region region, ModifierFlags modifiers) {
   using Region = look::WindowDecorator::Region;
   switch (region) {
     case Region::title_bar:
       // tab sliding in any case if either shift key is held down
-      if ((modifiers & static_cast<std::uint32_t>(Modifier::shift)) != 0) {
+      if (modifiers.has(Modifier::shift)) {
         return Action::slide_tab;
       }
       break;
@@ -4432,8 +4432,7 @@ bool Window::frame_mouse_down(const Message& message, gfx::Point where,
   }
 
   // DefaultWindowBehaviour::MouseDown(): the region's action
-  const auto modifiers =
-      static_cast<std::uint32_t>(message.get_int32("modifiers", 0));
+  const ModifierFlags modifiers = modifiers_of(message);
   Action action = Action::drag;
   Region tracked_region = region;
   if (resizing.has_value()) {

@@ -11,6 +11,7 @@
 
 #include <libngui/clock.hpp>
 #include <libngui/gfx/size.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/message.hpp>
 
 #include <SDL3/SDL_events.h>
@@ -40,8 +41,8 @@ inline constexpr SDL_WindowID application_event = 0;
 // What the translation needs to know beyond the events.
 struct TranslationContext {
   Clock::Time when{};
-  std::uint32_t modifiers = 0;  // for mouse events, as Modifier bits
-  std::int32_t buttons = 0;     // the mouse buttons down, as "buttons"
+  ModifierFlags modifiers;   // for mouse events
+  std::int32_t buttons = 0;  // the mouse buttons down, as "buttons"
   std::function<float(SDL_WindowID)> scale;  // device pixels per logical pixel
   std::uint32_t drop_data = 0;               // the event type of a DropPayload,
                                              // 0 for none
@@ -50,7 +51,7 @@ struct TranslationContext {
   std::function<std::optional<gfx::Size>(SDL_WindowID)> rescaled;
 };
 
-std::uint32_t modifiers_of(SDL_Keymod modifiers);
+ModifierFlags modifiers_of(SDL_Keymod modifiers);
 std::int32_t buttons_of(SDL_MouseButtonFlags buttons);
 
 // The messages of \a events, in order. A key down followed by the text it
