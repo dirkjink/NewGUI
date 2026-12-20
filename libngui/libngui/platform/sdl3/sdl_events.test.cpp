@@ -347,7 +347,8 @@ TEST(SdlEventsTest, WindowEventsAndModifiers) {
   EXPECT_EQ(modifiers_of(SDL_KMOD_LGUI), ModifierFlags(gui_modifier));
   EXPECT_EQ(modifiers_of(SDL_KMOD_CAPS | SDL_KMOD_NUM | SDL_KMOD_SCROLL),
             Modifier::caps_lock | Modifier::num_lock | Modifier::scroll_lock);
-  EXPECT_EQ(buttons_of(SDL_BUTTON_LMASK | SDL_BUTTON_MMASK), 5);
+  EXPECT_EQ(buttons_of(SDL_BUTTON_LMASK | SDL_BUTTON_MMASK),
+            MouseButton::primary | MouseButton::tertiary);
 }
 
 TEST(SdlEventsTest, AChangeOfDensityAloneIsAResizeWithTheNewScale) {
@@ -734,7 +735,7 @@ TEST(SdlEventsTest, OnlyPrintableKeysWithAModifierCarryTheirCharacter) {
 TEST(SdlEventsTest, TheRightAndMiddleButtonsHaveTheirBits) {
   // What is tested: translate() of presses and releases of the right and
   // middle buttons and of a fourth button, while the left button is
-  // held (context.buttons 1).
+  // held (context.buttons MouseButton::primary).
   // Success criteria: "buttons" after the right press is 3, after the
   // middle press 5; after the right release 1; the X1 button adds no bit
   // and its release removes none. A release has no "clicks".
@@ -743,7 +744,7 @@ TEST(SdlEventsTest, TheRightAndMiddleButtonsHaveTheirBits) {
   //
   // Given
   TranslationContext context = make_context();
-  context.buttons = 1;
+  context.buttons = MouseButton::primary;
   const std::vector<SDL_Event> events = {
       button_event(true, SDL_BUTTON_RIGHT, 1, 2, 1),
       button_event(true, SDL_BUTTON_MIDDLE, 1, 2, 1),

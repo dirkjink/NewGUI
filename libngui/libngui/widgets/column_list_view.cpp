@@ -220,12 +220,12 @@ int Column::compare_fields(const Field* /* field1*/, const Field* /* field2*/) {
 
 void Column::mouse_moved(ColumnListView* /* parent*/, Row* /* row*/,
                          Field* /* field*/, gfx::Rect /* field_rect*/,
-                         gfx::Point /* point*/, std::int32_t /* buttons*/,
+                         gfx::Point /* point*/, MouseButtons /* buttons*/,
                          MouseTransit /* transit*/) {}
 
 void Column::mouse_down(ColumnListView* /* parent*/, Row* /* row*/,
                         Field* /* field*/, gfx::Rect /* field_rect*/,
-                        gfx::Point /* point*/, std::int32_t /* buttons*/) {}
+                        gfx::Point /* point*/, MouseButtons /* buttons*/) {}
 
 void Column::mouse_up(ColumnListView* /* parent*/, Row* /* row*/,
                       Field* /* field*/) {}

@@ -745,12 +745,12 @@ void TextView::mouse_down(gfx::Point where) {
   stop_mouse_tracking();
 
   const ModifierFlags modifiers = current_modifiers();
-  std::int32_t buttons = 0;
+  MouseButtons buttons;
   if (window() != nullptr && window()->current_message() != nullptr) {
-    buttons = window()->current_message()->get_int32("buttons", 0);
+    buttons = mouse_buttons_of(*window()->current_message());
   }
 
-  if (buttons == 2) {
+  if (buttons == MouseButton::secondary) {
     show_context_menu(where);
     return;
   }

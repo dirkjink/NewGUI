@@ -340,28 +340,26 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
   /// A press that closes the window (a button that acts on the press) is a
   /// success: its release goes nowhere, as on a window system.
   /// \param view The view to click.
-  /// \param buttons The pressed mouse buttons as a bit mask: 1 the primary, 2
-  /// the secondary, 4 the tertiary button.
+  /// \param buttons The pressed mouse buttons.
   /// \param clicks The click count: 2 for a double click.
   /// \return Nothing on success; ErrorCode::not_found if the view or its window
   /// is gone, the error of wait_for_idle(), or the error of sending an event.
-  [[nodiscard]] std::expected<void, Error> click(const ViewRef& view,
-                                                 std::int32_t buttons = 1,
-                                                 std::int32_t clicks = 1);
+  [[nodiscard]] std::expected<void, Error> click(
+      const ViewRef& view, MouseButtons buttons = MouseButton::primary,
+      std::int32_t clicks = 1);
   /// A click at \a where in \a window (a popup's own coordinates for a popup).
   /// A press that closes the window (a button that acts on the press) is a
   /// success: its release goes nowhere, as on a window system.
   /// \param window The window or popup to click in; a window that is no popup
   /// is activated first.
   /// \param where The mouse position, in the window's coordinates.
-  /// \param buttons The pressed mouse buttons as a bit mask: 1 the primary, 2
-  /// the secondary, 4 the tertiary button.
+  /// \param buttons The pressed mouse buttons.
   /// \param clicks The click count: 2 for a double click.
   /// \return Nothing on success; ErrorCode::not_found if the window is gone, or
   /// the error of sending an event.
   [[nodiscard]] static std::expected<void, Error> click_at(
-      const WindowRef& window, gfx::Point where, std::int32_t buttons = 1,
-      std::int32_t clicks = 1);
+      const WindowRef& window, gfx::Point where,
+      MouseButtons buttons = MouseButton::primary, std::int32_t clicks = 1);
   /// Presses at \a from, moves in \a steps to \a to, releases. A press that
   /// closes the window is a success: the moves and the release go nowhere.
   /// \param window The window or popup to drag in; a window that is no popup is
@@ -469,7 +467,7 @@ class LIBNGUI_TESTKIT_EXPORT Driver {
       std::uint64_t first_new_serial);
   [[nodiscard]] static std::expected<void, Error> mouse(
       const InputTarget& target, std::uint32_t what, gfx::Point where,
-      std::int32_t buttons, std::int32_t clicks);
+      MouseButtons buttons, std::int32_t clicks);
   [[nodiscard]] std::string report() const;
 
   Application& app_;

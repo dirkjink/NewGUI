@@ -7,7 +7,8 @@
 
 /// \file
 /// \brief Message codes of the application kit, such as msg_quit_requested, and
-/// the modifier keys of their events (modifiers_of()).
+/// the modifier keys and mouse buttons of their events (modifiers_of(),
+/// mouse_buttons_of()).
 
 #include <libngui/error.hpp>
 #include <libngui/interface_defs.hpp>
@@ -101,8 +102,8 @@ inline constexpr std::uint32_t msg_about_requested = four_char_code("_ABR");
 // event of the window system is msg_quit_requested with user_close_field.
 
 /// A mouse button went down (B_MOUSE_DOWN): "where" (Point), "buttons" (int32,
-/// the buttons now down: 1 primary, 2 secondary, 4 tertiary), "clicks" (int32,
-/// 2 for a double click), "modifiers" (int32).
+/// the buttons now down, as MouseButton's bits), "clicks" (int32, 2 for a
+/// double click), "modifiers" (int32).
 inline constexpr std::uint32_t msg_mouse_down = four_char_code("_MDN");
 
 /// A mouse button went up (B_MOUSE_UP): "where", "buttons", "modifiers".
@@ -149,6 +150,27 @@ inline constexpr std::uint32_t msg_key_up = four_char_code("_KYU");
     Message& event, ModifierFlags modifiers) {
   return event.add_int32("modifiers",
                          static_cast<std::int32_t>(modifiers.raw()));
+}
+
+/// NewGUI: the mouse buttons of a mouse event (msg_mouse_down, msg_mouse_up,
+/// msg_mouse_moved), read from its int32 "buttons".
+/// \param event The event.
+/// \param absent The buttons to take if \a event has no "buttons".
+/// \return The buttons held down; \a absent if \a event has no "buttons".
+[[nodiscard]] inline MouseButtons mouse_buttons_of(const Message& event,
+                                                   MouseButtons absent = {}) {
+  return MouseButtons::from_raw(static_cast<std::uint32_t>(
+      event.get_int32("buttons", static_cast<std::int32_t>(absent.raw()))));
+}
+
+/// NewGUI: adds the int32 "buttons" of a mouse event to \a event, as
+/// mouse_buttons_of() reads it.
+/// \param event The event to add to.
+/// \param buttons The mouse buttons held down.
+/// \return As Message::add_int32().
+[[nodiscard]] inline std::expected<void, Error> add_mouse_buttons(
+    Message& event, MouseButtons buttons) {
+  return event.add_int32("buttons", static_cast<std::int32_t>(buttons.raw()));
 }
 
 /// The content area changed its size or its scale (B_WINDOW_RESIZED): the

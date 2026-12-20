@@ -14,6 +14,7 @@
 #include <libngui/clock.hpp>
 #include <libngui/compat/private/rect.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/message_runner.hpp>
 #include <libngui/widgets/private/menu_private.hpp>
 
@@ -54,12 +55,12 @@ class MenuTracker : public MenuTracking {
   // keyboard starts).
   void start(std::int32_t menu_index, bool sticky,
              const gfx::Rect* special_rect, std::optional<gfx::Point> screen,
-             std::uint32_t buttons);
+             MouseButtons buttons);
   // Shows the stand-alone root in a popup of \a window and tracks
   // it (Haiku's BPopUpMenu::_StartTrack()); \a done gets the
   // chosen item or nullptr. False if it cannot be shown.
   bool start_pop_up(Window* window, bool sticky, const gfx::Rect* click_to_open,
-                    std::optional<gfx::Point> screen, std::uint32_t buttons,
+                    std::optional<gfx::Point> screen, MouseButtons buttons,
                     bool auto_invoke,
                     std::function<void(widgets::MenuItem*)> done);
   void tick() override;
@@ -72,7 +73,7 @@ class MenuTracker : public MenuTracking {
   void stop(widgets::MenuItem* chosen, bool ended_later = false);
 
   void track_mouse(std::uint32_t what, gfx::Point screen,
-                   std::uint32_t buttons) override;
+                   MouseButtons buttons) override;
   bool track_key(std::uint32_t what, std::string_view bytes) override;
   void cancel_tracking() override;
   bool choose(widgets::MenuItem* item) override;
@@ -125,7 +126,7 @@ class MenuTracker : public MenuTracking {
   void invalidate_field();
 
   void begin(Window* window, bool sticky, const gfx::Rect* special_rect,
-             std::optional<gfx::Point> screen, std::uint32_t buttons);
+             std::optional<gfx::Point> screen, MouseButtons buttons);
 
   widgets::Menu* root_;
   // the root if it is a menu bar
@@ -152,7 +153,7 @@ class MenuTracker : public MenuTracking {
   // the focus
   View* prev_focus_ = nullptr;
   bool focus_stolen_ = false;
-  std::uint32_t buttons_ = 0;
+  MouseButtons buttons_;
   std::optional<gfx::Rect> extra_rect_;
   std::map<const widgets::Menu*, Level> levels_;
   std::unique_ptr<MessageRunner> ticker_;

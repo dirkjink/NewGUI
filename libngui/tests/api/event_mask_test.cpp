@@ -15,6 +15,7 @@
 #include <libngui/gfx/dump.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/platform/headless_platform.hpp>
@@ -270,7 +271,7 @@ TEST(EventMaskTest, TheMouseStateAndALaterInvalidation) {
   //
   // Given
   EventApp app;
-  MouseState mouse{.location = {}, .buttons = 0};
+  MouseState mouse{.location = {}, .buttons = {}};
   int draws_before = 0;
   int draws_at50 = 0;
   int draws_at110 = 0;
@@ -296,7 +297,7 @@ TEST(EventMaskTest, TheMouseStateAndALaterInvalidation) {
 
   // Then
   EXPECT_EQ(mouse.location, (gfx::Point{250, 50}));
-  EXPECT_EQ(mouse.buttons, 1U);
+  EXPECT_EQ(mouse.buttons, MouseButton::primary);
   EXPECT_EQ(draws_at50, draws_before);
   EXPECT_EQ(draws_at110, draws_before + 1);
 }

@@ -19,6 +19,7 @@
 #include <libngui/error.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/locale/locale_roster.hpp>
 #include <libngui/look/look_registry.hpp>
 #include <libngui/message.hpp>
@@ -596,7 +597,7 @@ std::vector<WindowRef> Driver::windows() {
 }
 
 std::expected<void, Error> Driver::click(const ViewRef& view,
-                                         std::int32_t buttons,
+                                         MouseButtons buttons,
                                          std::int32_t clicks) {
   if (auto idle = wait_for_idle(); !idle.has_value()) {
     return idle;
@@ -613,7 +614,7 @@ std::expected<void, Error> Driver::click(const ViewRef& view,
                           (frame->y0 + frame->y1) / 2};
   window->activate();
   const InputTarget target = input_target(*window);
-  if (auto moved = mouse(target, msg_mouse_moved, middle, 0, 0);
+  if (auto moved = mouse(target, msg_mouse_moved, middle, {}, 0);
       !moved.has_value()) {
     return moved;
   }
@@ -621,12 +622,12 @@ std::expected<void, Error> Driver::click(const ViewRef& view,
       !down.has_value()) {
     return down;
   }
-  return after_press(mouse(target, msg_mouse_up, middle, 0, 0));
+  return after_press(mouse(target, msg_mouse_up, middle, {}, 0));
 }
 
 std::expected<void, Error> Driver::click_at(const WindowRef& window_ref,
                                             gfx::Point where,
-                                            std::int32_t buttons,
+                                            MouseButtons buttons,
                                             std::int32_t clicks) {
   platform::HeadlessWindow* window = window_ref.platform_window();
   if (window == nullptr) {
@@ -636,7 +637,7 @@ std::expected<void, Error> Driver::click_at(const WindowRef& window_ref,
     window->activate();
   }
   const InputTarget target = input_target(*window);
-  if (auto moved = mouse(target, msg_mouse_moved, where, 0, 0);
+  if (auto moved = mouse(target, msg_mouse_moved, where, {}, 0);
       !moved.has_value()) {
     return moved;
   }
@@ -644,7 +645,7 @@ std::expected<void, Error> Driver::click_at(const WindowRef& window_ref,
       !down.has_value()) {
     return down;
   }
-  return after_press(mouse(target, msg_mouse_up, where, 0, 0));
+  return after_press(mouse(target, msg_mouse_up, where, {}, 0));
 }
 
 std::expected<void, Error> Driver::drag(const WindowRef& window_ref,
@@ -658,11 +659,11 @@ std::expected<void, Error> Driver::drag(const WindowRef& window_ref,
     window->activate();
   }
   const InputTarget target = input_target(*window);
-  if (auto moved = mouse(target, msg_mouse_moved, from, 0, 0);
+  if (auto moved = mouse(target, msg_mouse_moved, from, {}, 0);
       !moved.has_value()) {
     return moved;
   }
-  if (auto down = mouse(target, msg_mouse_down, from, 1, 1);
+  if (auto down = mouse(target, msg_mouse_down, from, MouseButton::primary, 1);
       !down.has_value()) {
     return down;
   }
@@ -671,12 +672,13 @@ std::expected<void, Error> Driver::drag(const WindowRef& window_ref,
     const float t = static_cast<float>(i) / static_cast<float>(steps);
     const gfx::Point at{from.x + ((to.x - from.x) * t),
                         from.y + ((to.y - from.y) * t)};
-    if (auto moved = mouse(target, msg_mouse_moved, at, 1, 0);
+    if (auto moved =
+            mouse(target, msg_mouse_moved, at, MouseButton::primary, 0);
         !moved.has_value()) {
       return after_press(moved);
     }
   }
-  return after_press(mouse(target, msg_mouse_up, to, 0, 0));
+  return after_press(mouse(target, msg_mouse_up, to, {}, 0));
 }
 
 std::expected<void, Error> Driver::scroll(const ViewRef& view, float dx,
@@ -692,7 +694,7 @@ std::expected<void, Error> Driver::scroll(const ViewRef& view, float dx,
   const gfx::Point middle{(frame->x0 + frame->x1) / 2,
                           (frame->y0 + frame->y1) / 2};
   const InputTarget target = input_target(*window);
-  if (auto moved = mouse(target, msg_mouse_moved, middle, 0, 0);
+  if (auto moved = mouse(target, msg_mouse_moved, middle, {}, 0);
       !moved.has_value()) {
     return moved;
   }
@@ -876,14 +878,14 @@ std::expected<void, Error> Driver::send_event(const InputTarget& target,
 // A mouse message as the SDL platform's translate() makes it.
 std::expected<void, Error> Driver::mouse(const InputTarget& target,
                                          std::uint32_t what, gfx::Point where,
-                                         std::int32_t buttons,
+                                         MouseButtons buttons,
                                          std::int32_t clicks) {
   Message message(what);
   (void)message.add_int64("when", Clock::get_default().now().count());
   // in the window: with a frame NewGUI draws, the content lies inside it
   const gfx::Point offset = target.content_offset;
   (void)message.add_point("where", {where.x + offset.x, where.y + offset.y});
-  (void)message.add_int32("buttons", buttons);
+  (void)add_mouse_buttons(message, buttons);
   (void)message.add_int32("modifiers", 0);
   if (what == msg_mouse_down) {
     (void)message.add_int32("clicks", clicks);

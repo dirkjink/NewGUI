@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/app_defs.hpp>
 #include <libngui/clock.hpp>
 #include <libngui/cursor.hpp>
 #include <libngui/gfx/canvas.hpp>
@@ -49,9 +50,6 @@ namespace {
 constexpr float double_click_threshold = 6.0F;
 constexpr Clock::Time click_speed = 500ms;
 
-// B_SECONDARY_MOUSE_BUTTON
-constexpr std::int32_t secondary_mouse_button = 2;
-
 // How far the mouse moves before a pressed title is dragged.
 constexpr float drag_threshold = 4.0F;
 // How far the mouse moves before a pressed row is dragged (Haiku's
@@ -60,10 +58,10 @@ constexpr float row_drag_sensitivity = 5.0F;
 // How near the right edge of a title a press resizes the column.
 constexpr float edge_slop = 3.0F;
 
-std::int32_t buttons_of(const View& view) {
+MouseButtons buttons_of(const View& view) {
   const Message* current =
       view.window() != nullptr ? view.window()->current_message() : nullptr;
-  return current != nullptr ? current->get_int32("buttons", 0) : 0;
+  return current != nullptr ? mouse_buttons_of(*current) : MouseButtons{};
 }
 
 void fill_line(gfx::Canvas& canvas, const gfx::Rect& rect,
@@ -172,8 +170,7 @@ void details::ColumnTitleView::draw_heading(look::DrawContext& context,
 }
 
 void details::ColumnTitleView::mouse_down(gfx::Point where) {
-  const std::int32_t buttons = buttons_of(*this);
-  if ((buttons & secondary_mouse_button) != 0) {
+  if (buttons_of(*this).has(MouseButton::secondary)) {
     if (master_->column_flags_.has(ColumnFlag::pop_up)) {
       open_menu(where);
     }
@@ -683,7 +680,8 @@ void details::ColumnRowView::mouse_moved(gfx::Point where, MouseTransit transit,
 
   // a pressed row moved far enough: the list may drag it (Haiku's
   // DRAGGING_ROWS); once only per press
-  if (pressed_row_ != nullptr && !drag_tried_ && buttons_of(*this) != 0 &&
+  if (pressed_row_ != nullptr && !drag_tried_ &&
+      !buttons_of(*this).is_empty() &&
       (std::fabs(where.x - press_point_.x) > row_drag_sensitivity ||
        std::fabs(where.y - press_point_.y) > row_drag_sensitivity)) {
     drag_tried_ = true;

@@ -41,8 +41,8 @@ inline constexpr SDL_WindowID application_event = 0;
 // What the translation needs to know beyond the events.
 struct TranslationContext {
   Clock::Time when{};
-  ModifierFlags modifiers;   // for mouse events
-  std::int32_t buttons = 0;  // the mouse buttons down, as "buttons"
+  ModifierFlags modifiers;                   // for mouse events
+  MouseButtons buttons;                      // the mouse buttons down
   std::function<float(SDL_WindowID)> scale;  // device pixels per logical pixel
   std::uint32_t drop_data = 0;               // the event type of a DropPayload,
                                              // 0 for none
@@ -52,7 +52,7 @@ struct TranslationContext {
 };
 
 ModifierFlags modifiers_of(SDL_Keymod modifiers);
-std::int32_t buttons_of(SDL_MouseButtonFlags buttons);
+MouseButtons buttons_of(SDL_MouseButtonFlags buttons);
 
 // The messages of \a events, in order. A key down followed by the text it
 // typed becomes one msg_key_down with "bytes"; text on its own becomes a

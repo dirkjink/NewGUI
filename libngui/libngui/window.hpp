@@ -16,6 +16,7 @@
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/int_rect.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/standard_cursor.hpp>
 #include <libngui/view.hpp>
@@ -1013,12 +1014,12 @@ class LIBNGUI_EXPORT Window : public Looper {
   void set_mouse_capture(View* view);
   void update();
   void mouse_event(Message* message, View* root);
-  void mouse_to_menus(std::uint32_t what, std::optional<std::uint32_t> pressed,
+  void mouse_to_menus(std::uint32_t what, std::optional<MouseButtons> pressed,
                       gfx::Point screen, bool exited);
   [[nodiscard]] bool is_surface_root(const View* root) const;
-  void mouse_down_to_views(std::uint32_t buttons, View* under,
+  void mouse_down_to_views(MouseButtons buttons, View* under,
                            gfx::Point screen);
-  void mouse_up_to_views(std::uint32_t buttons, View* under, gfx::Point screen);
+  void mouse_up_to_views(MouseButtons buttons, View* under, gfx::Point screen);
   bool mouse_moved_to_capture(View* under, gfx::Point screen, bool exited);
   void mouse_moved_over(View* under, gfx::Point screen);
   void key_event(Message* message);
@@ -1121,7 +1122,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   View* focus_ = nullptr;
   View* mouse_view_ = nullptr;
   View* capture_ = nullptr;
-  std::uint32_t buttons_ = 0;
+  MouseButtons buttons_;
   // set_event_mask(): the views that get every mouse or key event
   std::vector<View*> pointer_listeners_;
   std::vector<View*> key_listeners_;

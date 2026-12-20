@@ -293,7 +293,8 @@ class CounterLabel : public widgets::Label {
 
   void mouse_down(gfx::Point where) override {
     const Message* current = window()->current_message();
-    if (current == nullptr || (current->get_int32("buttons", 0) & 2) == 0) {
+    if (current == nullptr ||
+        !mouse_buttons_of(*current).has(MouseButton::secondary)) {
       return;
     }
     auto menu = std::make_unique<widgets::PopUpMenu>("context", false, false);

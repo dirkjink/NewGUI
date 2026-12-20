@@ -9,6 +9,7 @@
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
@@ -84,7 +85,7 @@ class ControlWindow {
 
   // A click with \a buttons at \a where in the window; the window is idle
   // afterwards.
-  void click(gfx::Point where, std::int32_t buttons = 1) {
+  void click(gfx::Point where, MouseButtons buttons = MouseButton::primary) {
     EXPECT_TRUE(Driver::click_at(window(), where, buttons).has_value());
     (void)driver_->wait_for_idle();
   }

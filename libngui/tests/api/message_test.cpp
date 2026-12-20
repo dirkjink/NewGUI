@@ -1590,4 +1590,37 @@ TEST(MessageTest, TheModifiersOfAnEventComeBackAsAdded) {
   EXPECT_TRUE(modifiers_of(none).is_empty());
 }
 
+TEST(MessageTest, TheMouseButtonsOfAnEventComeBackAsAdded) {
+  // What is tested: add_mouse_buttons() and mouse_buttons_of(), the int32
+  // "buttons" of mouse events, with the primary and the tertiary button,
+  // with the back and forward buttons, and on a message without the field,
+  // read with and without a set to take then.
+  // Success criteria: The buttons come back as added; the field holds
+  // Haiku's bits (1 primary, 4 tertiary); a message without the field has
+  // the set it is read with, by default none.
+  // Why it matters: The window, the menus, the controls and the platforms
+  // read and write the field through this pair, and Haiku's bit values
+  // are what other senders of mouse events put there.
+  //
+  // Given
+  Message down(msg_mouse_down);
+  Message side(msg_mouse_down);
+  const Message none(msg_mouse_up);
+  const MouseButtons primary_tertiary =
+      MouseButton::primary | MouseButton::tertiary;
+
+  // When
+  ASSERT_TRUE(add_mouse_buttons(down, primary_tertiary).has_value());
+  ASSERT_TRUE(add_mouse_buttons(side, MouseButton::back | MouseButton::forward)
+                  .has_value());
+
+  // Then
+  EXPECT_EQ(mouse_buttons_of(down), primary_tertiary);
+  EXPECT_EQ(down.get_int32("buttons", 0), 5);
+  EXPECT_EQ(mouse_buttons_of(side), MouseButton::back | MouseButton::forward);
+  EXPECT_EQ(side.get_int32("buttons", 0), 24);
+  EXPECT_TRUE(mouse_buttons_of(none).is_empty());
+  EXPECT_EQ(mouse_buttons_of(none, MouseButton::primary), MouseButton::primary);
+}
+
 }  // namespace

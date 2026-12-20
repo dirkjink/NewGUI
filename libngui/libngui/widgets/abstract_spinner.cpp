@@ -264,11 +264,11 @@ class AbstractSpinner::Button : public View {
       case MouseTransit::inside: {
         // NewGUI: the buttons of the message being handled (Haiku:
         // mouse())
-        std::int32_t buttons = 0;
+        MouseButtons buttons;
         if (window() != nullptr && window()->current_message() != nullptr) {
-          buttons = window()->current_message()->get_int32("buttons", 0);
+          buttons = mouse_buttons_of(*window()->current_message());
         }
-        const bool over = bounds().contains(where) && buttons == 0;
+        const bool over = bounds().contains(where) && buttons.is_empty();
         if (over != is_mouse_over_) {
           is_mouse_over_ = over;
           invalidate();

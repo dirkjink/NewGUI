@@ -1465,7 +1465,7 @@ void View::set_event_mask(EventMaskFlags mask) {
 EventMaskFlags View::event_mask() const { return event_mask_; }
 
 MouseState View::mouse() const {
-  MouseState state{.location = {0, 0}, .buttons = 0};
+  MouseState state{.location = {0, 0}, .buttons = {}};
   if (window_ != nullptr) {
     if (window_->last_mouse_.has_value()) {
       state.location = convert_from_screen(*window_->last_mouse_);

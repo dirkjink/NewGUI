@@ -201,4 +201,18 @@ using IconFlags = Flags<IconFlag>;
 /// A set of Modifier keys.
 using ModifierFlags = Flags<Modifier>;
 
+/// The mouse buttons in the "buttons" field of mouse events (Haiku's
+/// B_PRIMARY_MOUSE_BUTTON ... and B_MOUSE_BUTTON(n), which are the same bits).
+enum class MouseButton : std::uint32_t {
+  primary = 1U << 0,    ///< B_PRIMARY_MOUSE_BUTTON: usually the left one.
+  secondary = 1U << 1,  ///< B_SECONDARY_MOUSE_BUTTON: usually the right one.
+  tertiary = 1U << 2,   ///< B_TERTIARY_MOUSE_BUTTON: usually the middle one.
+  back = 1U << 3,       ///< B_MOUSE_BUTTON(4): "back", as TabView takes it.
+  forward = 1U << 4     ///< B_MOUSE_BUTTON(5): "forward", as TabView takes it.
+};
+LIBNGUI_FLAG_ENUM(MouseButton)
+
+/// A set of MouseButton values: the buttons held down.
+using MouseButtons = Flags<MouseButton>;
+
 }  // namespace ngui

@@ -118,9 +118,6 @@ constexpr Clock::Time overlay_fade_step = 40ms;
 // NewGUI: the tick of the repeater.
 constexpr std::uint32_t msg_repeat = four_char_code("_SBR");
 
-// B_SECONDARY_MOUSE_BUTTON
-constexpr std::int32_t secondary_mouse_button = 2;
-
 std::mutex& scroll_bar_info_lock() {
   static std::mutex value;
   return value;
@@ -539,11 +536,12 @@ void ScrollBar::mouse_down(gfx::Point point) {
 
   const Message* current =
       window() != nullptr ? window()->current_message() : nullptr;
-  const std::int32_t buttons =
-      current != nullptr ? current->get_int32("buttons", 1) : 1;
+  const MouseButtons buttons =
+      current != nullptr ? mouse_buttons_of(*current, MouseButton::primary)
+                         : MouseButton::primary;
 
   const Point where = to_bpoint(point);
-  if ((buttons & secondary_mouse_button) != 0) {
+  if (buttons.has(MouseButton::secondary)) {
     // special absolute scrolling: move thumb to where we clicked
     scroll_to_click(point);
     return;

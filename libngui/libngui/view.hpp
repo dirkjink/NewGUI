@@ -21,6 +21,7 @@
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/handler.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
@@ -204,8 +205,8 @@ enum class ViewBitmapTiling : std::uint8_t {
 
 /// Where the mouse is and which buttons are down, as View::mouse() gives it.
 struct MouseState {
-  gfx::Point location;    ///< The position, in the view's coordinates.
-  std::uint32_t buttons;  ///< The buttons held down, a bit set of buttons.
+  gfx::Point location = {0, 0};  ///< The position, in the view's coordinates.
+  MouseButtons buttons;          ///< The buttons held down.
 
   /// Both equal.
   /// \param other The state to compare with.

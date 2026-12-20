@@ -88,24 +88,24 @@ Message stamped(std::uint32_t what, const TranslationContext& context) {
 }
 
 Message mouse_message(std::uint32_t what, float x, float y,
-                      std::int32_t buttons, const TranslationContext& context) {
+                      MouseButtons buttons, const TranslationContext& context) {
   Message message = stamped(what, context);
   (void)message.add_point("where", {x, y});
-  (void)message.add_int32("buttons", buttons);
+  (void)add_mouse_buttons(message, buttons);
   (void)add_modifiers(message, context.modifiers);
   return message;
 }
 
-std::int32_t button_bit(std::uint8_t button) {
+MouseButtons button_bit(std::uint8_t button) {
   switch (button) {
     case SDL_BUTTON_LEFT:
-      return 1;
+      return MouseButton::primary;
     case SDL_BUTTON_RIGHT:
-      return 2;
+      return MouseButton::secondary;
     case SDL_BUTTON_MIDDLE:
-      return 4;
+      return MouseButton::tertiary;
     default:
-      return 0;
+      return {};
   }
 }
 
@@ -173,18 +173,12 @@ ModifierFlags modifiers_of(SDL_Keymod modifiers) {
   return flags;
 }
 
-std::int32_t buttons_of(SDL_MouseButtonFlags buttons) {
-  std::int32_t bits = 0;
-  if ((buttons & SDL_BUTTON_LMASK) != 0) {
-    bits |= 1;
-  }
-  if ((buttons & SDL_BUTTON_RMASK) != 0) {
-    bits |= 2;
-  }
-  if ((buttons & SDL_BUTTON_MMASK) != 0) {
-    bits |= 4;
-  }
-  return bits;
+MouseButtons buttons_of(SDL_MouseButtonFlags buttons) {
+  MouseButtons down;
+  down.set(MouseButton::primary, (buttons & SDL_BUTTON_LMASK) != 0);
+  down.set(MouseButton::secondary, (buttons & SDL_BUTTON_RMASK) != 0);
+  down.set(MouseButton::tertiary, (buttons & SDL_BUTTON_MMASK) != 0);
+  return down;
 }
 
 namespace {
@@ -211,8 +205,8 @@ void append_drop_payload(const SDL_Event& event,
 Message mouse_button_message(const SDL_MouseButtonEvent& button,
                              const TranslationContext& context) {
   // "buttons" holds the buttons down after the event.
-  const std::int32_t bit = button_bit(button.button);
-  const std::int32_t buttons =
+  const MouseButtons bit = button_bit(button.button);
+  const MouseButtons buttons =
       button.down ? (context.buttons | bit) : (context.buttons & ~bit);
   Message message = mouse_message(button.down ? msg_mouse_down : msg_mouse_up,
                                   button.x, button.y, buttons, context);
@@ -465,7 +459,7 @@ std::vector<TranslatedEvent> translate(std::span<const SDL_Event> events,
         break;
       }
       case SDL_EVENT_WINDOW_MOUSE_LEAVE: {
-        Message message = mouse_message(msg_mouse_moved, -1, -1, 0, context);
+        Message message = mouse_message(msg_mouse_moved, -1, -1, {}, context);
         (void)message.add_bool("be:exited", true);
         translated.push_back({event.window.windowID, std::move(message)});
         break;
