@@ -66,11 +66,17 @@
 ///   no request came for that long. The next Client::send() fails then
 ///   (ErrorCode::not_found or ErrorCode::io_error); connect again.
 /// - **16 MiB a frame:** Client::send() refuses a message that is larger when
-///   flattened (ErrorCode::invalid_argument) before anything is sent, and a
-///   larger reply is ErrorCode::bad_data. The first request, remote_hello, may
-///   have 64 KiB.
-/// - **10 seconds for the application to answer** a request; after that the
-///   reply is msg_message_not_understood with the error of a timeout.
+///   flattened (ErrorCode::invalid_argument) before anything is sent. A reply
+///   that would be larger is not sent: the application closes the connection,
+///   and the client's send() ends ErrorCode::not_found. (ErrorCode::bad_data
+///   for a larger frame comes only from a peer that is not NewGUI's.) The
+///   first request, remote_hello, may have 64 KiB.
+/// - **10 seconds for the application to answer** a request, counted from when
+///   the application has read it; after that the reply is
+///   msg_message_not_understood with the error of a timeout. That reply comes
+///   after the 10 s a client waits by default, which have run since before the
+///   request was written: a client that wants it passes Client::send() a
+///   longer timeout.
 namespace ngui::remote {
 
 /// The directory of the sockets of the user's applications. On Windows
@@ -148,7 +154,8 @@ class LIBNGUI_EXPORT Client {
 
   /// Connects to the socket \a path and sends the token of its token_path();
   /// not_found if no application listens there or the token file is missing,
-  /// invalid_argument if the application refuses the token, timed_out if it
+  /// invalid_argument if the application closes the connection without an
+  /// answer (a wrong token, among others), timed_out if it
   /// takes no connection or does not answer within \a timeout (all of it within
   /// that). The application serves one connection at a time: while another
   /// client is connected, this one waits for it to go and is timed_out if it
@@ -160,8 +167,12 @@ class LIBNGUI_EXPORT Client {
   /// \return The connected client. Otherwise:
   /// - ErrorCode::not_found: the token file is missing, or no application
   ///   listens at \a path;
-  /// - ErrorCode::invalid_argument: the application refused the token, or
-  ///   \a path is empty or too long for a socket address (about 100 bytes);
+  /// - ErrorCode::invalid_argument: the application closed the connection
+  ///   without an answer, as it does for a wrong token, but also for a peer of
+  ///   another user, a hello that is not complete within 5 seconds and when it
+  ///   stops listening meanwhile; or \a path is too long for a socket address
+  ///   (about 100 bytes). An empty \a path is ErrorCode::not_found, since its
+  ///   token file is looked for first;
   /// - ErrorCode::timed_out: the application took no connection or did not
   ///   answer within \a timeout, as when it serves another client;
   /// - ErrorCode::bad_data: the token file does not hold exactly a token, or
@@ -176,19 +187,27 @@ class LIBNGUI_EXPORT Client {
   /// error the connection is closed, since a late reply could otherwise be
   /// taken for the next one's: each later send() is not_found, connect() again.
   /// \param message The scripting message to send; flattened, at most 16 MiB.
-  /// \param timeout The time to wait for the reply; ngui::infinite_timeout for
-  /// no limit. Not negative.
+  /// \param timeout The time to wait for the reply, from before the request is
+  /// written; ngui::infinite_timeout for no limit. Not negative. The reply
+  /// for an application that does not answer comes after its own 10 seconds,
+  /// so it needs more than the default; with the default the result is
+  /// ErrorCode::timed_out.
   /// \return The application's reply: for a request it did not take
   /// (no scripting message, no answer of the application within 10 seconds)
   /// that is msg_message_not_understood. Otherwise:
   /// - ErrorCode::timed_out: the request could not be sent or no reply came
   ///   within \a timeout;
   /// - ErrorCode::not_found: not connected (an earlier error closed the
-  ///   connection), or the application went away or closed the connection;
+  ///   connection), or the application went away or closed the connection,
+  ///   as it does for a reply larger than 16 MiB, which it cannot send;
   /// - ErrorCode::invalid_argument: \a message is larger than 16 MiB when
   ///   flattened; nothing was sent;
-  /// - ErrorCode::bad_data: the reply is larger than 16 MiB or no message;
-  /// - ErrorCode::io_error: the socket failed.
+  /// - ErrorCode::bad_data: the reply is no message, or a frame larger than
+  ///   16 MiB, which only a peer that is not NewGUI's sends;
+  /// - ErrorCode::io_error: the socket failed;
+  /// - the errors of Message::flatten() (ErrorCode::not_supported for a
+  ///   pointer or messenger field, ErrorCode::out_of_range beyond its counts);
+  ///   nothing was sent.
   /// Each of them closes the connection.
   [[nodiscard]] std::expected<Message, Error> send(
       const Message& message, Clock::Time timeout = std::chrono::seconds(10));

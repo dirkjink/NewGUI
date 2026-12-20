@@ -53,9 +53,12 @@ struct RecordedEvent {
   /// Whether it is a key or an input method's event that went to a password
   /// field or a view marked private (rule T5). The characters it typed are
   /// bullets then and its key code is 0, whatever modifier keys were held. A
-  /// key that types nothing is as it was, key code included: a key down with
-  /// Command (a shortcut, which no view gets), a key whose bytes are control
-  /// characters (Backspace, an arrow, Enter, a function key) and the Menu key.
+  /// key that types nothing on any layout is as it was, key code included: a
+  /// key down with Command (a shortcut, which no view gets), a key whose bytes
+  /// are control characters (Backspace, an arrow, Enter, a function key) and
+  /// the Menu key. Any other key without bytes (a modifier pressed alone, a
+  /// dead key), down or up, loses its key code as well, since it may be the
+  /// release of one that typed.
   bool masked = false;
   /// The event (msg_mouse_down, msg_key_down, msg_window_resized,
   /// msg_quit_requested, ...).
@@ -78,16 +81,20 @@ struct LIBNGUI_EXPORT Recording {
   RecordingStart start;  ///< The state at the start.
   /// The events, in the order they were dispatched. The windows dispatch on
   /// their own threads: events of several windows are in the order in which
-  /// the recording took them, which is the order of their times. A time is
-  /// never earlier than the one before it.
+  /// the recording took them. In what Application::start_recording() writes,
+  /// that is the order of their times, and a time is never earlier than the
+  /// one before it. read() and load() take the times as they are and check no
+  /// order: a file of another writer, or one that NewGUI 0.1.0 recorded with
+  /// several windows, may hold times that go back.
   std::vector<RecordedEvent> events;
 
   /// The recording in \a bytes: bad_data if it does not begin with a start
   /// frame or a whole frame is no part of a recording.
   /// \param bytes The frames of a recording, as write() gives them or a
   /// recording file holds; a frame cut off at the end ends the recording.
-  /// \return The recording; ErrorCode::bad_data if the start frame is missing
-  /// or of another format, or a whole frame is too large, damaged or no event.
+  /// \return The recording, the times of its events as they are in the frames
+  /// (see #events); ErrorCode::bad_data if the start frame is missing or of
+  /// another format, or a whole frame is too large, damaged or no event.
   [[nodiscard]] static std::expected<Recording, Error> read(
       std::span<const std::byte> bytes);
   /// read() of the file \a path; io_error if it cannot be read, is no

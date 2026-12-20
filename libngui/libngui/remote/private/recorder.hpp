@@ -61,13 +61,14 @@ void record_window_state(Window& window, const gfx::Rect& frame, float scale);
 
 // \a event with what it types masked (rule T5). A key: each character of
 // its "bytes" becomes a bullet and its key code 0, whatever modifiers are
-// held; a key up without bytes loses its key code as well. Two kinds of key
-// stay as they are, key code included, so that a replay performs the
-// shortcuts and the editing: a key down with Command, which the window keeps
-// for its shortcuts and gives to no view, and a key that types no character
-// (its bytes are control characters: Backspace, arrows, Enter, function
-// keys; or it is the Menu key). An input method's event: each character of
-// "be:string" a bullet, "be:selection" moved to the same characters.
+// held; a key without bytes, down or up, loses its key code as well,
+// unless it is of the two kinds that follow. Two kinds of key stay as they are,
+// key code included, so that a replay performs the shortcuts and the editing: a
+// key down with Command, which the window keeps for its shortcuts and gives to
+// no view, and a key that types no character (its bytes are control characters:
+// Backspace, arrows, Enter, function keys; or it is the Menu key). An input
+// method's event: each character of "be:string" a bullet, "be:selection" moved
+// to the same characters.
 Message mask_typing(const Message& event);
 // Whether \a what is an event that types (keys, input methods).
 bool is_typing(std::uint32_t what);

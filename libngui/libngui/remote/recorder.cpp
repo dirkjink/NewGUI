@@ -46,11 +46,16 @@ namespace {
 
 // The recorder of a running recording.
 //
-// Thread-safety: lock guards file, error and state_told, which the windows'
-// threads use through write() and claim_state() and stop_recorder() closes.
-// The other members are const: they are fixed when the recorder is made,
-// before another thread can reach it, and are read without the lock on
-// every thread.
+// Invariant: lock guards file, error and state_told, which the loopers'
+// threads (the windows' and the application's, whose events are window -1)
+// use through write() and claim_state(), and which stop_recorder() closes;
+// the destructor, which runs for the last owner, alone touches them without
+// it. The other members are const: they are fixed when the recorder is
+// made, before another thread can reach it, and are read without the lock
+// on every thread. recorder_lock() and a recorder's lock are never held
+// together: a recorder's lock is taken only after recorder_lock() was left
+// (current_recorder(), stop_recorder()). write() reads Clock::get_default()
+// with lock held, so a clock's now() must not record.
 struct Recorder {
   Recorder(std::FILE* opened, std::string name, Clock::Time start,
            std::vector<std::uint64_t> serials, std::uint64_t next_serial)
@@ -92,9 +97,11 @@ struct Recorder {
 };
 
 // The running recorder.
-// Workaround (libc++, Xcode's): a lock and a pointer, not
-// std::atomic<std::shared_ptr>, which it does not have; the flag keeps the
-// check of every event cheap.
+// Workaround (libc++ without __cpp_lib_atomic_shared_ptr, Xcode's): a lock
+// and a pointer, not std::atomic<std::shared_ptr>, which that libc++ does not
+// have; the flag keeps the check of every event cheap. The lock can go once
+// the oldest libc++ of the matrix (Xcode 16's) defines
+// __cpp_lib_atomic_shared_ptr, as at LookRegistry::current_lock_.
 std::mutex& recorder_lock() {
   static std::mutex value;
   return value;

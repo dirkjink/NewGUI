@@ -81,8 +81,10 @@ class Socket {
   [[nodiscard]] std::expected<std::optional<Socket>, Error> accept(
       std::chrono::milliseconds timeout) const;
   // Whether the other end runs as the same user (SO_PEERCRED,
-  // getpeereid()); true where the platform cannot tell (Windows: the
-  // socket's directory in the user's profile keeps others out).
+  // getpeereid()); true where the platform cannot tell (Windows and other
+  // systems): there the token keeps others out, as the namespace
+  // documentation of ngui::remote says, and the socket's directory only
+  // when it is default_directory().
   [[nodiscard]] bool peer_is_same_user() const;
 
   // Writes all of \a bytes; timed_out unless the other end took all of
