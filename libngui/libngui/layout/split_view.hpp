@@ -69,8 +69,8 @@ class LIBNGUI_EXPORT SplitView : public View {
   /// The insets (pixels or spacing constants).
   /// \param insets All four insets, in logical pixels or a spacing constant.
   void set_insets(float insets);
-  /// The insets, spacing constants resolved (NewGUI: returned, get_insets()
-  /// wrote them into four out-parameters before, API consistency finding 71).
+  /// The insets, spacing constants resolved (NewGUI: returned; Haiku's
+  /// GetInsets() writes them into four out-parameters).
   /// \return The insets, in logical pixels.
   [[nodiscard]] gfx::Insets insets() const;
 
@@ -153,8 +153,7 @@ class LIBNGUI_EXPORT SplitView : public View {
   void set_item_collapsed(std::int32_t index, bool collapsed);
 
   /// Adds \a child at the end with \a weight, as GroupLayout::add_view() does
-  /// (NewGUI: add_child() before, which View::add_child() hid and which
-  /// returned a View* there; API consistency finding 70).
+  /// (NewGUI: Haiku's AddChild(), which View::add_child() would hide here).
   /// \param child The view to add; this view takes ownership.
   /// \param weight Its share of the extra space.
   /// \return The new item, owned by the layout; nullptr if it was not added.

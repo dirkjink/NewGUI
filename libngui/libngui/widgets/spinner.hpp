@@ -100,8 +100,7 @@ class LIBNGUI_EXPORT Spinner : public AbstractSpinner {
   /// maximum below min_value() lowers the minimum to it.
   /// \param max The new upper limit, inclusive.
   virtual void set_max_value(std::int32_t max);
-  /// Both limits (NewGUI, ADR-141: two out-parameters before, API
-  /// consistency finding 78).
+  /// Both limits (ADR-141).
   /// \return min_value() and max_value().
   [[nodiscard]] Range<std::int32_t> range() const;
   /// Sets both limits, then clips the value once; a minimum above the maximum

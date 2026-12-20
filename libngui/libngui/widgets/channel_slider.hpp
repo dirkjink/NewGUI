@@ -39,11 +39,11 @@ namespace ngui::widgets {
 /// thumb_frame_for() are the hooks here); no backing bitmap; Space and Enter
 /// do not set the current channel to 0 or 1 (Control::key_down()); the
 /// constructors clamp the channels to 32, set_channel_count() accepts 32. It
-/// is navigable, and the keys work as on Slider (API consistency finding 82;
-/// Haiku took none): the arrows along the grooves step the current channel's
-/// value by 1 and invoke, Home and End take it to its limits, the arrows
-/// across the grooves choose the previous or next channel.
-/// Sizes are pixel counts, one more than Haiku's. No archiving.
+/// is navigable, and the keys work as on Slider (API consistency analysis
+/// 2026-12-16T15-02-14, finding 82; Haiku took none): the arrows along the
+/// grooves step the current channel's value by 1 and invoke, Home and End take
+/// it to its limits, the arrows across the grooves choose the previous or next
+/// channel. Sizes are pixel counts, one more than Haiku's. No archiving.
 class LIBNGUI_EXPORT ChannelSlider : public ChannelControl {
  public:
   /// Sliders at \a frame, vertical if it is higher than wide.

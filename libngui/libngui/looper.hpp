@@ -154,8 +154,7 @@ class LIBNGUI_EXPORT Looper : public Handler {
   [[nodiscard]] std::expected<void, Error> post_message(
       const Message& message, Handler* handler = nullptr,
       Handler* reply_to = nullptr);
-  /// As above; replies go to \a reply_to, a handler of any looper (NewGUI,
-  /// API consistency finding 62).
+  /// As above; replies go to \a reply_to, a handler of any looper (NewGUI).
   /// \param message The message to queue; a copy is queued.
   /// \param handler The handler to deliver it to, in this looper; nullptr for
   /// the preferred handler at the time of dispatch.

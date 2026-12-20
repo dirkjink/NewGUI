@@ -179,8 +179,7 @@ class LIBNGUI_EXPORT TextLayout {
   /// \return The caret's top, relative to the text rectangle.
   [[nodiscard]] gfx::Point point_at(std::size_t offset) const;
   /// The height of the caret at \a offset: its line's (line_height()), that
-  /// of an empty line at the end of the text or in an empty text (NewGUI: the
-  /// out-parameter of point_at() before, API consistency finding 71).
+  /// of an empty line at the end of the text or in an empty text.
   /// \param offset A byte offset into the text.
   /// \return The height, in logical pixels.
   [[nodiscard]] float caret_height(std::size_t offset) const;

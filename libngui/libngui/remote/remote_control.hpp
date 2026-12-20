@@ -162,8 +162,7 @@ class LIBNGUI_EXPORT Client {
   /// does not.
   /// \param path The application's socket, such as Endpoint::path.
   /// \param timeout The time for connecting and the welcome together;
-  /// ngui::infinite_timeout for no limit (NewGUI: milliseconds, negative for
-  /// no limit before; API consistency finding 61). Not negative.
+  /// ngui::infinite_timeout for no limit. Not negative.
   /// \return The connected client. Otherwise:
   /// - ErrorCode::not_found: the token file is missing, or no application
   ///   listens at \a path;

@@ -72,7 +72,7 @@ class LIBNGUI_EXPORT ImageRegistry {
   /// Adds a reference; not_found (and nothing changes) for an unknown handle.
   /// \param image The handle to add a reference to.
   /// \return Nothing if the reference was added; ErrorCode::not_found for an
-  /// unknown handle (NewGUI: false before, API consistency finding 57).
+  /// unknown handle.
   [[nodiscard]] std::expected<void, Error> retain(ImageHandle image);
   /// Gives a reference back; the last one frees the image. not_found (and
   /// nothing changes) for an unknown handle.

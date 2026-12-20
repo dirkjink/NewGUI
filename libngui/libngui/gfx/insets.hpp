@@ -12,7 +12,7 @@ namespace ngui::gfx {
 
 /// Distances from the four sides of a rectangle, in logical pixels: what the
 /// looks measure (look::Insets) and what the layouts and TextView give back
-/// (NewGUI: gfx, so that layouts need no look; API consistency finding 71).
+/// (in gfx, so that the layouts need no look).
 struct Insets {
   float left;    ///< From the left side.
   float top;     ///< From the top side.

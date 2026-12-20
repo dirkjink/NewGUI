@@ -186,8 +186,7 @@ struct LIBNGUI_EXPORT ShapedText {
   std::vector<std::uint32_t> glyphs;
   /// Baseline position of each glyph, relative to the origin.
   std::vector<gfx::Point> positions;
-  /// The shaped text, UTF-8 (NewGUI: std::string as all text the API takes,
-  /// std::u8string before; API consistency finding 83).
+  /// The shaped text, UTF-8 (std::string, as all text the API takes).
   std::string text;
   /// Per glyph the byte offset of its cluster in #text.
   std::vector<std::uint32_t> clusters;

@@ -188,9 +188,8 @@ struct AccessibleInfo {
   std::optional<double> step;     ///< What AccessibleAction::increment adds.
   AccessibleStates states;        ///< Its states.
   AccessibleActions actions;      ///< What it can be asked to do.
-  /// Its depth in an outline, from 1; std::nullopt if it is in none (NewGUI: 0
-  /// before; every "none" of the info is std::nullopt, API consistency finding
-  /// 58).
+  /// Its depth in an outline, from 1; std::nullopt if it is in none (every
+  /// "none" of the info is std::nullopt, ADR-139).
   std::optional<std::int32_t> level;
   /// A table's rows, its title row too.
   std::optional<std::int32_t> row_count;
@@ -232,7 +231,7 @@ struct AccessibleItem {
   AccessibleInfo info;  ///< What it is.
   gfx::Rect frame{};    ///< Where it is, in its view's coordinates.
   /// The index of the earlier item it lies in (a row for its cells);
-  /// std::nullopt: the view (NewGUI: -1 before, API consistency finding 58).
+  /// std::nullopt: the view.
   std::optional<std::int32_t> parent;
 
   /// Whether all of it is the same.

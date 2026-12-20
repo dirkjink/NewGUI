@@ -38,8 +38,7 @@ struct GlyphRun {
   /// Baseline position of each glyph, relative to the origin; as many as
   /// #glyphs.
   std::span<const Point> positions;
-  /// Optional source text, UTF-8 (NewGUI: std::string_view as all text the
-  /// API takes, std::u8string_view before; API consistency finding 83).
+  /// Optional source text, UTF-8 (std::string_view, as all text the API takes).
   std::string_view text;
   /// Optional: per glyph the byte offset of its cluster in
   /// #text; empty or as many as #glyphs.

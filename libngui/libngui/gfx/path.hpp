@@ -71,8 +71,7 @@ class LIBNGUI_EXPORT Path {
   /// How it is filled; non_zero by default.
   /// \param rule Which areas fill_path() covers; kept by clear().
   void set_fill_rule(FillRule rule);
-  /// How it is filled (NewGUI: rule() before, the pair of set_fill_rule();
-  /// API consistency finding 80).
+  /// How it is filled (named as the pair of set_fill_rule()).
   /// \return The fill rule; FillRule::non_zero unless set_fill_rule() changed
   /// it.
   [[nodiscard]] FillRule fill_rule() const;
@@ -102,8 +101,7 @@ class LIBNGUI_EXPORT Path {
   /// Outset them by the stroke before joining them with other areas.
   [[nodiscard]] Rect bounds() const;
 
-  /// Moves all points (NewGUI: translate() before, named as Rect's and
-  /// Region's; API consistency finding 80).
+  /// Moves all points (named as Rect's and Region's).
   /// \param dx Added to the x of every point.
   /// \param dy Added to the y of every point.
   void offset_by(float dx, float dy);

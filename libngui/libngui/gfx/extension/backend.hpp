@@ -191,8 +191,7 @@ class LIBNGUI_EXPORT Backend {
   /// Makes face \a face_index of \a font_file (0 unless it is a collection) the
   /// font of the glyph runs in \a font. The bytes are only borrowed for the
   /// call. A font \a font has already stays: remove_fonts() first for the
-  /// fonts of another text system (NewGUI: it was replaced silently, API
-  /// consistency finding 56). Thread-safe.
+  /// fonts of another text system (ADR-138). Thread-safe.
   /// \param font The id the glyph runs use for the font.
   /// \param font_file The bytes of the font file, borrowed for the call.
   /// \param face_index The face in a collection; 0 for a single font.

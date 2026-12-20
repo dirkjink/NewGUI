@@ -44,8 +44,8 @@ class LIBNGUI_EXPORT LocaleRoster {
  public:
   /// The roster of the process.
   /// \return The roster; never destroyed (NewGUI: a reference, as the
-  /// registries and TextSystem::get_default() give theirs; a pointer that was
-  /// never nullptr before, API consistency finding 69).
+  /// registries and TextSystem::get_default() give theirs; Haiku's Default()
+  /// returns a pointer).
   [[nodiscard]] static LocaleRoster& get_default();
 
   /// The user's languages, the most preferred first (see the class), or those
@@ -78,7 +78,7 @@ class LIBNGUI_EXPORT LocaleRoster {
   /// \param domain The catalog's name, the file name without ".mo".
   /// \param directories The directories to search, in order; empty for
   /// catalog_directories() (NewGUI: std::filesystem::path, as every path of
-  /// the toolkit; UTF-8 strings before, API consistency finding 69).
+  /// the toolkit).
   /// \return Nothing if a catalog was set (or none is needed for English);
   /// ErrorCode::not_found if no preferred language has a catalog, and then the
   /// catalog is unset.

@@ -128,8 +128,8 @@ enum class KnobStyle : std::uint8_t {
   lines  ///< B_KNOB_LINES
 };
 
-/// Distances from the four sides of a rectangle, in logical pixels (in gfx
-/// since API consistency finding 71, which the layouts give back too).
+/// Distances from the four sides of a rectangle, in logical pixels (in gfx,
+/// since the layouts give them back too).
 using Insets = gfx::Insets;
 
 /// The conformance a look needs from the backend (specification 21.4).

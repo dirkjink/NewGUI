@@ -111,8 +111,7 @@ class LIBNGUI_EXPORT Alert : public Window {
   /// icon without a VectorIconRenderer).
   /// \return The icon, owned by the alert; nullptr if there is none.
   [[nodiscard]] gfx::Bitmap* icon() const;
-  /// Its text (NewGUI: not const any more, it changes the alert; API
-  /// consistency finding 82).
+  /// Its text (NewGUI: not const, as Haiku's is: it changes the alert).
   /// \param text The text it shows.
   void set_text(std::string_view text);
   /// How its buttons are spaced (before go()).

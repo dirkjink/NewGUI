@@ -1447,7 +1447,7 @@ class LIBNGUI_EXPORT Message {
   [[nodiscard]] bool has_messenger(std::string_view name,
                                    std::int32_t index = 0) const;
   /// Replaces item 0 of field \a name, or adds it if there is no such field
-  /// (NewGUI: as the other types have it; API consistency finding 81).
+  /// (NewGUI: as the other types have it).
   /// \param name The field's name; not empty if the field is added.
   /// \param value The new messenger.
   /// \return Nothing on success; ErrorCode::invalid_argument if the field is
@@ -1473,7 +1473,7 @@ class LIBNGUI_EXPORT Message {
   [[nodiscard]] std::expected<std::vector<std::string>, Error> find_strings(
       std::string_view name) const;
   /// All strings of field \a name, or \a default_value (NewGUI: as the other
-  /// types have get_; API consistency finding 81).
+  /// types have get_).
   /// \param name The field's name.
   /// \param default_value Returned if there is no field \a name or it holds
   /// another type.
@@ -1483,7 +1483,7 @@ class LIBNGUI_EXPORT Message {
       std::span<const std::string> default_value = {}) const;
   /// Field \a name holds \a strings and nothing else; added if there is no
   /// such field, removed for no strings (NewGUI: as the other types have
-  /// set_; API consistency finding 81).
+  /// set_).
   /// \param name The field's name; not empty if the field is added.
   /// \param strings The strings, UTF-8; the message keeps copies.
   /// \return Nothing on success; ErrorCode::invalid_argument if the field is
@@ -1510,7 +1510,7 @@ class LIBNGUI_EXPORT Message {
   [[nodiscard]] std::expected<Message, Error> find_message(
       std::string_view name, std::int32_t index = 0) const;
   /// Item 0 of field \a name, or \a default_value (NewGUI: as the other
-  /// types have it; API consistency finding 81).
+  /// types have it).
   /// \param name The field's name.
   /// \param default_value Returned if field \a name has no message item 0.
   /// \return A copy of item 0 of field \a name, or of \a default_value.
@@ -1540,7 +1540,7 @@ class LIBNGUI_EXPORT Message {
   [[nodiscard]] bool has_message(std::string_view name,
                                  std::int32_t index = 0) const;
   /// Replaces item 0 of field \a name, or adds it if there is no such field
-  /// (NewGUI: as the other types have it; API consistency finding 81).
+  /// (NewGUI: as the other types have it).
   /// \param name The field's name; not empty if the field is added.
   /// \param value The new message; the message keeps a copy.
   /// \return Nothing on success; ErrorCode::invalid_argument if the field is

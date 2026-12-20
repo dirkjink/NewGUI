@@ -35,8 +35,8 @@ class LIBNGUI_EXPORT Polygon {
   /// give an empty polygon.
   explicit Polygon(std::span<const gfx::Point> points);
 
-  /// The smallest rectangle around the points (NewGUI: frame() before, named
-  /// as Path's and Shape's; API consistency finding 80).
+  /// The smallest rectangle around the points (NewGUI: Haiku's Frame(), named
+  /// as Path's and Shape's).
   /// \return The half-open rectangle from the smallest to the largest
   /// coordinates of the points; {0, 0, 0, 0} without points.
   /// These are geometric bounds, the extremes of the points: a line or a single

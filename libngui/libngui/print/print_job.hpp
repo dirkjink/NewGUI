@@ -285,8 +285,8 @@ class LIBNGUI_EXPORT PrintJob {
   /// \return The printable rectangle, in points from the paper's top left;
   /// never of negative size.
   [[nodiscard]] gfx::Rect printable_rect() const;
-  /// The printer's dots per inch (NewGUI: returned, get_resolution() wrote
-  /// them into two out-parameters before, API consistency finding 71).
+  /// The printer's dots per inch (NewGUI: returned; Haiku's GetResolution()
+  /// writes them into two out-parameters).
   /// \return The horizontal and vertical dots per inch; 300 each without a
   /// print service.
   [[nodiscard]] Resolution resolution() const;

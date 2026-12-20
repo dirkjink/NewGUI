@@ -53,8 +53,8 @@ class LIBNGUI_EXPORT TwoDimensionalLayout : public AbstractLayout {
   /// The same on all sides.
   /// \param insets The inset on every side, in pixels, or a spacing constant.
   void set_insets(float insets);
-  /// The insets, spacing constants resolved (NewGUI: returned, get_insets()
-  /// wrote them into four out-parameters before, API consistency finding 71).
+  /// The insets, spacing constants resolved (NewGUI: returned; Haiku's
+  /// GetInsets() writes them into four out-parameters).
   /// \return The insets, in logical pixels.
   [[nodiscard]] gfx::Insets insets() const;
 

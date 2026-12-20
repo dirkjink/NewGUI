@@ -45,7 +45,7 @@ namespace ngui::widgets {
 /// "MaxLimitLabel", "MinLimitLabel") are answered; Haiku only listed them. No
 /// archiving and no InvokeNotifyChannel() (no notices to watchers). The
 /// constructors make it navigable by default, as Slider (API consistency
-/// finding 82).
+/// analysis 2026-12-16T15-02-14, finding 82).
 class LIBNGUI_EXPORT ChannelControl : public Control {
  public:
   /// A control at \a frame with \a channel_count channels that sends \a
@@ -161,8 +161,8 @@ class LIBNGUI_EXPORT ChannelControl : public Control {
 
   /// The value of \a channel, if there is one.
   /// \param channel The channel's index, from 0.
-  /// \return The value; std::nullopt if there is no such channel (NewGUI: -1
-  /// before, which negative limits make a value; API consistency finding 58).
+  /// \return The value; std::nullopt if there is no such channel (NewGUI:
+  /// Haiku's ValueFor() gives -1, which negative limits make a value; ADR-139).
   [[nodiscard]] std::optional<std::int32_t> value_for(
       std::int32_t channel) const;
   /// The values from \a from_channel into \a values; how many.
@@ -175,7 +175,7 @@ class LIBNGUI_EXPORT ChannelControl : public Control {
                                                std::int32_t from_channel) const;
   /// Sets \a channel's value, clamped to its limits as set_value(std::int32_t)
   /// and set_all_value() do (NewGUI: Haiku's StuffValues() left a value
-  /// outside them out; API consistency finding 59).
+  /// outside them out; ADR-138).
   /// \param channel The channel's index, from 0.
   /// \param value The new value; clamped to the channel's limits.
   /// \return Nothing on success; ErrorCode::out_of_range if there is no such
@@ -204,8 +204,8 @@ class LIBNGUI_EXPORT ChannelControl : public Control {
   [[nodiscard]] std::expected<void, Error> set_range_for(std::int32_t channel,
                                                          std::int32_t minimum,
                                                          std::int32_t maximum);
-  /// \a channel's range (NewGUI, ADR-141: get_limits_for() with two
-  /// out-parameters before, API consistency finding 78).
+  /// \a channel's range (NewGUI, ADR-141: Haiku's GetLimitsFor() writes two
+  /// out-parameters).
   /// \param channel The channel's index, from 0.
   /// \return The channel's minimum and maximum; ErrorCode::out_of_range if
   /// there is no such channel.

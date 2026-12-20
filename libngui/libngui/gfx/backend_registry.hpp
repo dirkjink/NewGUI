@@ -58,7 +58,7 @@ class LIBNGUI_EXPORT BackendRegistry {
   /// cannot start.
   /// \return Nothing if the backend was added; ErrorCode::invalid_argument if
   /// \a name or \a factory is empty, ErrorCode::already_exists if \a name is
-  /// taken (NewGUI: false before, API consistency finding 56).
+  /// taken.
   [[nodiscard]] std::expected<void, Error> add(std::string name, int priority,
                                                Factory factory);
   /// The registered names, highest priority first.

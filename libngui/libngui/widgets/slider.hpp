@@ -164,8 +164,8 @@ class LIBNGUI_EXPORT Slider : public Control {
   /// The value from 0 to 1.
   /// \return The position of the value between the limits, from 0 to 1.
   [[nodiscard]] float position() const;
-  /// The range of the value (NewGUI, ADR-141: get_limits() before, API
-  /// consistency finding 78).
+  /// The range of the value (NewGUI, ADR-141: Haiku's GetLimits() writes two
+  /// out-parameters).
   /// \return The lower and the upper limit, both inclusive.
   [[nodiscard]] Range<std::int32_t> range() const;
   /// Sets the range; the value is clamped to it and the slider drawn anew,

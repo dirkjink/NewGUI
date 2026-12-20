@@ -129,8 +129,7 @@ class LIBNGUI_EXPORT IconUtils {
   /// (BNodeInfo::GetTrackerIcon()): the type's own (MimeType::get_icon()), else
   /// its supertype's; application/octet-stream so gets the generic file icon.
   /// not_found if neither has one; an icon that is there but cannot be drawn
-  /// gives its error (NewGUI: as get_system_icon(); every failure was
-  /// not_found before, API consistency finding 63).
+  /// gives its error (as get_system_icon() does).
   /// \param type The MIME type whose icon to draw.
   /// \param result The bitmap to draw into; its size sets the icon's size.
   /// \return Nothing on success; ErrorCode::not_found if neither the type nor
@@ -143,8 +142,7 @@ class LIBNGUI_EXPORT IconUtils {
   /// name (MimeType::guess_mime_type(), then get_type_icon()), a program's for
   /// a file of no known type that can be run (the owner may run it; on Windows
   /// .exe, .com, .bat, .cmd). not_found for a path that does not exist.
-  /// \param path The file's path (NewGUI: UTF-8 text before, a path as the
-  /// file functions take it; API consistency finding 69).
+  /// \param path The file's path (a path as the file functions take it).
   /// \param result The bitmap to draw into; its size sets the icon's size.
   /// \return Nothing on success; ErrorCode::not_found for a path that does not
   /// exist, else the errors of get_type_icon().

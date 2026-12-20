@@ -277,12 +277,11 @@ struct MouseState {
 ///   it out when its size changes and before each frame in which a layout
 ///   was invalidated; outside a window it is laid out only when layout() is
 ///   called.
-/// - Without a window, one rule per kind of call (API consistency finding
-///   60): a question answers as for a view that is not shown (is_focus(),
-///   is_printing() false); an action without a result does nothing
-///   (make_focus(), drag_message(), set_mouse_event_mask(),
-///   delayed_invalidate()); an action with a result fails with
-///   ErrorCode::invalid_argument (snapshot(), record()).
+/// - Without a window, one rule per kind of call (ADR-138): a question answers
+///   as for a view that is not shown (is_focus(), is_printing() false); an
+///   action without a result does nothing (make_focus(), drag_message(),
+///   set_mouse_event_mask(), delayed_invalidate()); an action with a result
+///   fails with ErrorCode::invalid_argument (snapshot(), record()).
 class LIBNGUI_EXPORT View : public Handler {
  public:
   /// A view at \a frame in its future parent.
@@ -469,7 +468,7 @@ class LIBNGUI_EXPORT View : public Handler {
   /// the popup's).
   [[nodiscard]] gfx::Rect convert_to_window(const gfx::Rect& rect) const;
   /// From the window's content area to its coordinates (NewGUI: as Window has
-  /// it; API consistency finding 70).
+  /// it).
   /// \param rect A rectangle in the coordinates of the window's content area
   /// (or the popup's); without a window, in those of its root view.
   /// \return The rectangle in its own coordinates.
@@ -484,8 +483,7 @@ class LIBNGUI_EXPORT View : public Handler {
   /// coordinates of its root view.
   /// \return The point in its own coordinates.
   [[nodiscard]] gfx::Point convert_from_screen(gfx::Point point) const;
-  /// From its coordinates to the desktop's (NewGUI: as Window has it; API
-  /// consistency finding 70).
+  /// From its coordinates to the desktop's (NewGUI: as Window has it).
   /// \param rect A rectangle in its own coordinates.
   /// \return The rectangle in screen coordinates; without a window, in the
   /// coordinates of its root view.
@@ -566,9 +564,8 @@ class LIBNGUI_EXPORT View : public Handler {
   virtual void set_font(const text::Font& font,
                         text::FontModeFlags mode = text::font_all);
   /// Its font: as set_font() set it, else the font of its role (font_role():
-  /// the plain one; the bold one for a box and a separator). NewGUI: returned,
-  /// get_font() wrote it into an out-parameter before (API consistency finding
-  /// 71).
+  /// the plain one; the bold one for a box and a separator). NewGUI: returned;
+  /// Haiku's GetFont() writes it into an out-parameter.
   /// \return The font, a copy.
   [[nodiscard]] text::Font font() const;
   /// set_font() of only the size.
@@ -749,8 +746,7 @@ class LIBNGUI_EXPORT View : public Handler {
   /// Where the mouse is, in its coordinates, and its buttons, as the window's
   /// events last told; (0, 0) and none outside a window. Haiku could also look
   /// into the message queue; here it is the state of the events handled so far
-  /// (NewGUI: returned, get_mouse() wrote it into two out-parameters before,
-  /// API consistency finding 71).
+  /// (NewGUI: returned; Haiku's GetMouse() writes it into two out-parameters).
   /// \return The mouse position, in its coordinates, and the buttons held
   /// down.
   [[nodiscard]] MouseState mouse() const;

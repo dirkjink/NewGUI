@@ -137,7 +137,7 @@ class LIBNGUI_EXPORT Messenger {
       std::uint32_t command, Handler* reply_to = nullptr) const;
   /// As above; replies go to \a reply_to, a handler of any looper (NewGUI:
   /// reply targets are messengers, the Handler* overloads stay for
-  /// convenience; API consistency finding 62).
+  /// convenience).
   /// \param command The `what` of the message to send.
   /// \param reply_to Where replies go; an invalid messenger for none.
   /// \return Nothing on success; ErrorCode::not_found if the looper is gone,

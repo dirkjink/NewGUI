@@ -206,8 +206,8 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// \return The what of the invocation message; 0 if there is none.
   [[nodiscard]] std::uint32_t invocation_command() const;
 
-  /// Single or multiple selection (NewGUI: set_list_type() before, named as
-  /// ColumnListView's; API consistency finding 79).
+  /// Single or multiple selection (NewGUI: Haiku's SetListType(), named as
+  /// ColumnListView's).
   /// \param mode The new mode; from multiple to single selection only the
   /// first selected item stays selected.
   virtual void set_selection_mode(ListViewType mode);
@@ -379,10 +379,9 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// deselects all. Items that selection_changed() selects when it is told
   /// so stay selected through the sort.
   /// \param compare Compares two items: less than 0 if the first comes first.
-  /// Equal items keep their order. Any callable (NewGUI: a function pointer
-  /// before, so no lambda with captures; API consistency finding 71). An
-  /// empty one is a programming error: it asserts and nothing happens
-  /// (ADR-138).
+  /// Equal items keep their order. Any callable (NewGUI: Haiku's SortItems()
+  /// takes a function pointer, so no lambda with captures). An empty one is a
+  /// programming error: it asserts and nothing happens (ADR-138).
   virtual void sort_items(const ListItemCompare& compare);
   /// Swaps two items; if one of them is selected and the other not, the
   /// selection changed and is notified (hook, then message).

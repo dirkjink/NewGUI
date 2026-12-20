@@ -285,8 +285,7 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// \param cursor The cursor to show; copied.
   /// \return Nothing on success; ErrorCode::invalid_argument for a cursor
   /// that is not valid (Cursor::init_check()), which changes nothing
-  /// (NewGUI: ignored silently before, as Notification::set_icon() does not;
-  /// API consistency finding 60).
+  /// (NewGUI: Haiku's SetCursor() ignores it; ADR-138).
   [[nodiscard]] static std::expected<void, Error> set_cursor(
       const Cursor& cursor);
   /// Undoes one hide_cursor().
@@ -302,8 +301,9 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// The interval of pulse(); 0 stops it.
   /// \param rate The interval between two pulse() calls; 0 stops the pulse. A
   /// negative one is a programming error: asserted, then ignored, as by
-  /// Window::set_pulse_rate() (NewGUI: it stopped the pulse before; API
-  /// consistency finding 61).
+  /// Window::set_pulse_rate() (NewGUI: Haiku's SetPulseRate() takes it as 0,
+  /// which stops the pulse; API consistency analysis 2026-12-16T15-02-14,
+  /// finding 61).
   void set_pulse_rate(Clock::Time rate);
   /// NewGUI: who draws the frames of the windows made from now on; System by
   /// default, Look with the environment variable NGUI_WINDOW_FRAMES=look. With

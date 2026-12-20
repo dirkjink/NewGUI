@@ -138,8 +138,7 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   [[nodiscard]] std::unique_ptr<ListItem> remove_item(
       std::int32_t full_list_index) override;
   /// Takes \a item out with its subitems and gives them all back, as
-  /// ColumnListView::remove_row() gives a row back with its subrows (NewGUI;
-  /// API consistency finding 50).
+  /// ColumnListView::remove_row() gives a row back with its subrows (NewGUI).
   /// \param item The item to take out, visible or hidden.
   /// \return The item and its subitems in the order of the full list, \a item
   /// first, at their outline levels and deselected, now owned by the caller;

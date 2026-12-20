@@ -120,8 +120,7 @@ class LIBNGUI_EXPORT Notification {
   /// \return The message, owned by this notification; nullptr for none.
   [[nodiscard]] const Message* on_click_message() const;
   /// NewGUI: a click on it sends a copy of \a message to the application
-  /// (app_messenger()); nullptr for none, as set_icon() takes its icon
-  /// (clear_on_click_message() did that before; API consistency finding 62).
+  /// (app_messenger()); nullptr for none, as set_icon() takes its icon.
   /// \param message The message to send on a click; copied, not taken over;
   /// nullptr for none.
   void set_on_click_message(const Message* message);
@@ -146,8 +145,8 @@ class LIBNGUI_EXPORT Notification {
   /// not_supported as well.
   /// \param timeout How long to show it (shown to the system in
   /// milliseconds); std::nullopt, the default, for as long as the system likes
-  /// (NewGUI: a negative one meant that before; now it is a programming error,
-  /// asserted and taken as 0, API consistency finding 61).
+  /// (NewGUI: Haiku takes a negative timeout for that; here a negative one is a
+  /// programming error, asserted and taken as 0).
   /// \return Nothing on success; ErrorCode::not_supported without a running
   /// application or a platform with notifications, else the platform's
   /// error.

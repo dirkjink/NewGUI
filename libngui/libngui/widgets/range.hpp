@@ -13,7 +13,7 @@ namespace ngui::widgets {
 /// The smallest and the largest value of a control, both inclusive: what
 /// range() of Slider, ChannelControl, Spinner, DecimalSpinner and ScrollBar
 /// returns (NewGUI, ADR-141: one name and one result for every control with a
-/// range; API consistency finding 78).
+/// range).
 /// \tparam T The type of the control's value.
 template <typename T>
 struct Range {

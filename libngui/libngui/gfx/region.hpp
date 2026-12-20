@@ -82,8 +82,8 @@ class LIBNGUI_EXPORT Region {
   /// does nothing.
   void move_from(Region& other);
 
-  /// The bounding rectangle; `{0, 0, 0, 0}` if empty (NewGUI: frame()
-  /// before, named as Path's and Shape's; API consistency finding 80).
+  /// The bounding rectangle; `{0, 0, 0, 0}` if empty (NewGUI: Haiku's Frame(),
+  /// named as Path's and Shape's).
   /// \return The smallest rectangle containing all pixels of the region; `{0,
   /// 0, 0, 0}` if empty.
   [[nodiscard]] IntRect bounds() const;
@@ -139,7 +139,7 @@ class LIBNGUI_EXPORT Region {
   void exclude(const Region& region);
 
   /// Intersection with \a rect (NewGUI: as include() and exclude() take one;
-  /// API consistency finding 81).
+  /// Haiku's IntersectWith() takes a region only).
   /// \param rect The rectangle to intersect with; what lies outside it is
   /// removed, all of it for an empty one.
   void intersect_with(const IntRect& rect);

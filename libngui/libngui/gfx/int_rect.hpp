@@ -60,8 +60,7 @@ struct LIBNGUI_EXPORT IntRect {
   /// \return The same edges as a Rect.
   [[nodiscard]] constexpr Rect to_rect() const;
 
-  /// `x0 <= x < x1` and `y0 <= y < y1` (NewGUI: as Rect's and Region's; API
-  /// consistency finding 81).
+  /// `x0 <= x < x1` and `y0 <= y < y1` (as Rect's and Region's).
   /// \param x The pixel's column.
   /// \param y The pixel's row.
   /// \return Whether the pixel lies inside; those on the right or bottom edge

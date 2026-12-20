@@ -162,15 +162,14 @@ class LIBNGUI_EXPORT Menu : public View {
   /// range or the menu lays out its items in a matrix.
   bool add_list(std::vector<std::unique_ptr<MenuItem>> items,
                 std::int32_t index);
-  /// Appends \a items, in order; all or none (NewGUI: as ListView's; API
-  /// consistency finding 79).
+  /// Appends \a items, in order; all or none (NewGUI: as ListView's).
   /// \param items The items; the menu takes ownership.
   /// \return true if all were added, also none of an empty \a items; false,
   /// adding none and destroying all, if one is nullptr or the menu lays out
   /// its items in a matrix.
   bool add_list(std::vector<std::unique_ptr<MenuItem>> items);
   /// Puts \a item in place of item \a index and gives that back (NewGUI: as
-  /// ListView::replace_item(); API consistency finding 79). In a matrix,
+  /// ListView::replace_item()). In a matrix,
   /// \a item takes the old item's frame.
   /// \param index The index of the item to replace, from 0.
   /// \param item The new item; the menu takes ownership.
@@ -197,8 +196,7 @@ class LIBNGUI_EXPORT Menu : public View {
   /// \return true if the items were removed, false if \a index is out of
   /// range or \a count is negative.
   bool remove_items(std::int32_t index, std::int32_t count);
-  /// Removes and destroys all items (NewGUI: as ListView::make_empty(); API
-  /// consistency finding 79).
+  /// Removes and destroys all items (NewGUI: as ListView::make_empty()).
   void make_empty();
   /// Takes the item of \a submenu out.
   /// \param submenu The submenu whose item to remove.
@@ -210,7 +208,7 @@ class LIBNGUI_EXPORT Menu : public View {
   /// \return The number of items, separators included.
   [[nodiscard]] std::int32_t count_items() const;
   /// Whether \a item is in this menu, not counting submenus (NewGUI: as
-  /// ListView's; API consistency finding 79).
+  /// ListView's).
   /// \param item The item to look for; may be nullptr.
   /// \return true if \a item is one of this menu's items, false otherwise.
   [[nodiscard]] bool has_item(const MenuItem* item) const;
@@ -369,8 +367,8 @@ class LIBNGUI_EXPORT Menu : public View {
 
   /// Sorts the items, keeping equal ones in order.
   /// \param compare Negative if the first item comes before the second, as
-  /// strcmp(); any callable (NewGUI: a function pointer before, API
-  /// consistency finding 71).
+  /// strcmp(); any callable (NewGUI: Haiku's SortItems() takes a function
+  /// pointer).
   void sort_items(const MenuItemCompare& compare);
   /// Swaps two items.
   /// \param index_a The index of one item, from 0.

@@ -401,8 +401,8 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// \param max_height The largest height, in logical pixels.
   void set_size_limits(float min_width, float max_width, float min_height,
                        float max_height);
-  /// The limits (NewGUI: returned, get_size_limits() wrote them into four
-  /// out-parameters before, API consistency finding 71).
+  /// The limits (NewGUI: returned; Haiku's GetSizeLimits() writes them into
+  /// four out-parameters).
   /// \return The smallest and largest width and height, in logical pixels.
   [[nodiscard]] SizeLimits size_limits() const;
   /// With auto_update_size_limits: the limits from the root view's minimum and
@@ -773,7 +773,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// \param key The character of the key, as given to add_shortcut().
   /// \param modifiers The modifier keys, as given to add_shortcut().
   /// \return Nothing if it was removed; ErrorCode::not_found if there is no
-  /// such shortcut (NewGUI: ignored before, API consistency finding 60).
+  /// such shortcut (NewGUI: Haiku's RemoveShortcut() says nothing).
   [[nodiscard]] std::expected<void, Error> remove_shortcut(
       std::uint32_t key, ModifierFlags modifiers);
   /// Whether there is such a shortcut.

@@ -84,7 +84,7 @@ class LIBNGUI_EXPORT ColorControl : public Control {
   /// \param message The message sent when the color changes, taken over;
   /// nullptr for none.
   /// \param resizing_mode How it follows its parent's size (NewGUI: as the
-  /// other controls take one; API consistency finding 82).
+  /// other controls take one).
   /// \param flags What it asks of its window.
   ColorControl(gfx::Point left_top, ColorControlLayout layout, float cell_size,
                std::string_view name,
@@ -93,7 +93,7 @@ class LIBNGUI_EXPORT ColorControl : public Control {
                ViewFlags flags = ViewFlag::will_draw | ViewFlag::navigable);
   /// A control for a layout, its cells \a cell_size pixels at the plain
   /// font's 12 points (at least 6); its preferred size is also its minimum
-  /// (NewGUI: Haiku has no layout constructor; API consistency finding 82).
+  /// (NewGUI: Haiku has no layout constructor).
   /// \param name Its name, as find_view() and scripting look it up.
   /// \param layout How many columns of cells it has.
   /// \param cell_size The size of a cell in logical pixels at 12 points; scaled
@@ -111,8 +111,8 @@ class LIBNGUI_EXPORT ColorControl : public Control {
   /// \param value The color packed as Haiku's: `0xRRGGBB00`; the low byte is
   /// cleared, as ColorWell does (NewGUI: Haiku stored it).
   void set_value(std::int32_t value) override;
-  /// \a color, its components rounded to 8 bits (NewGUI: set_value(Color)
-  /// before, now named as ColorWell's; API consistency finding 78).
+  /// \a color, its components rounded to 8 bits (NewGUI: Haiku's SetValue(),
+  /// named as ColorWell's).
   /// \param color The new color; its alpha is ignored.
   void set_color(const gfx::Color& color);
   /// The value as a color, opaque (NewGUI: value_as_color() before).

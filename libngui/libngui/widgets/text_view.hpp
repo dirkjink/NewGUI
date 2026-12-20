@@ -493,9 +493,8 @@ class LIBNGUI_EXPORT TextView : public View {
   /// \return The top of the caret, in the view's coordinates, rounded to whole
   /// pixels.
   [[nodiscard]] gfx::Point point_at(std::int32_t offset) const;
-  /// The height of the caret at \a offset, its line's (NewGUI: the
-  /// out-parameter of point_at() before, as Haiku's PointAt() has it; API
-  /// consistency finding 71).
+  /// The height of the caret at \a offset, its line's (NewGUI: Haiku's
+  /// PointAt() gives it through an out-parameter).
   /// \param offset The byte offset; clamped to the text.
   /// \return The height, in logical pixels.
   [[nodiscard]] float caret_height(std::int32_t offset) const;
@@ -568,8 +567,8 @@ class LIBNGUI_EXPORT TextView : public View {
   /// \param right The space right of the text, in logical pixels.
   /// \param bottom The space below the text, in logical pixels.
   void set_insets(float left, float top, float right, float bottom);
-  /// The space around the text (NewGUI: returned, get_insets() wrote it into
-  /// four out-parameters before, API consistency finding 71).
+  /// The space around the text (NewGUI: returned; Haiku's GetInsets() writes it
+  /// into four out-parameters).
   /// \return The insets, in logical pixels.
   [[nodiscard]] gfx::Insets insets() const;
 

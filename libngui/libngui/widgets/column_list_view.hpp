@@ -524,8 +524,8 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   void deselect_all();
   /// The first selected row after \a after (nullptr: the first), in the order
   /// of the rows; or nullptr (NewGUI: Haiku's CurrentSelection(), named
-  /// current_selection() before, which on ListView takes an index and returns
-  /// one; API consistency finding 74).
+  /// apart from ListView::current_selection(), which takes an index and returns
+  /// one).
   /// \param after The row to continue after; nullptr to start at the first
   /// row.
   /// \return The next selected row; nullptr if there is none, or if \a after
@@ -737,8 +737,8 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// out of range, a parent not in the list, or one row containing the other.
   bool swap_rows(std::int32_t index1, std::int32_t index2,
                  Row* parent1 = nullptr, Row* parent2 = nullptr);
-  /// Destroys all rows (NewGUI: clear() before; make_empty() as ListView,
-  /// Message and Region name it, API consistency finding 79).
+  /// Destroys all rows (NewGUI: Haiku's Clear(); make_empty() as ListView,
+  /// Message and Region name it).
   void make_empty();
   /// Redraws \a row.
   /// \param row A row of the list.
@@ -762,8 +762,8 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// \param mode Which parts of \a font to take; all by default.
   void set_font(ColumnListViewFont which, const text::Font& font,
                 text::FontModeFlags mode = text::font_all);
-  /// The font of the rows or of the titles (NewGUI: returned, get_font() wrote
-  /// it into an out-parameter before, API consistency finding 71).
+  /// The font of the rows or of the titles (NewGUI: returned; Haiku's GetFont()
+  /// writes it into an out-parameter).
   /// \param which The rows or the titles.
   /// \return The font.
   [[nodiscard]] text::Font font(ColumnListViewFont which) const;
