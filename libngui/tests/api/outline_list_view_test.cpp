@@ -792,6 +792,73 @@ TEST(OutlineListViewTest, MakeEmptyNotifiesWhileBothListsAgree) {
   EXPECT_EQ(list.count_items(), 0);
 }
 
+// An outline view that records the hook and the selection message.
+class NotifyingOutline : public widgets::OutlineListView {
+ public:
+  NotifyingOutline() : OutlineListView({0, 0, 150, 150}, "outline") {
+    set_selection_message(std::make_unique<Message>(1));
+  }
+
+  void selection_changed() override { events.emplace_back("hook"); }
+
+  std::expected<void, Error> invoke(const Message* message) override {
+    if (message != nullptr && message == selection_message()) {
+      events.emplace_back("message");
+    }
+    return {};
+  }
+
+  std::vector<std::string> events;
+};
+
+TEST(OutlineListViewTest, ASwapThatMovesTheSelectionNotifiesOnce) {
+  // What is tested: An outline of Kits with the subitem Interface, of Apps
+  //   and of Docs, Apps selected: swap_items() of Apps and Docs, which
+  //   moves the selected item; then, Docs selected, of Kits and Apps, a
+  //   block of two and one of one, which moves Docs between them; then of
+  //   Apps and Kits with nothing selected.
+  // Success criteria: The first two swaps notify once each, hook then
+  //   message, and the selected item is at its new index (3, then 1); the
+  //   third swap moves no selected item and notifies nothing.
+  // Why it matters: ListView::swap_items() promises a notification when the
+  //   selection changed (ADR-140). The outline view, which swaps an item with
+  //   its subitems, never notified, so a program that keeps the selected
+  //   index from the selection message acted on another item.
+  //
+  // Given
+  test::FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  NotifyingOutline list;
+  (void)list.add_list(items_of({"Kits", "Apps", "Docs"}));
+  (void)list.add_item(std::make_unique<widgets::StringItem>("Interface", 1), 1);
+  list.select(2);
+  list.events.clear();
+  const std::vector<std::string> once{"hook", "message"};
+
+  // When
+  (void)list.swap_items(2, 3);
+  const std::vector<std::string> moved = std::exchange(list.events, {});
+  const std::int32_t selected_after_first = list.current_selection();
+  list.select(2);
+  list.events.clear();
+  (void)list.swap_items(0, 3);
+  const std::vector<std::string> shifted = std::exchange(list.events, {});
+  const std::int32_t selected_after_second = list.current_selection();
+  list.deselect_all();
+  list.events.clear();
+  (void)list.swap_items(0, 2);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(moved, once);
+  EXPECT_EQ(selected_after_first, 3);
+  EXPECT_EQ(shifted, once);
+  EXPECT_EQ(selected_after_second, 1);
+  EXPECT_TRUE(list.events.empty());
+  EXPECT_EQ(visible(list),
+            (std::vector<std::string>{"Kits", "Interface", "Docs", "Apps"}));
+}
+
 // An outline view that records both counts whenever its selection changes
 // and selects its first item while nothing is selected.
 class ReselectingOutline : public widgets::OutlineListView {

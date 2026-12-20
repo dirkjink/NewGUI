@@ -819,12 +819,31 @@ bool OutlineListView::do_swap_items(std::int32_t first, std::int32_t second) {
   };
   const std::size_t first_end = visible_end(first_index);
   const std::size_t second_end = visible_end(second_index);
+  // NewGUI: the selection changed if a selected visible item gets another
+  // index: one in either block or, when the blocks differ in size, between
+  // them. It is notified last, hook and message, as ListView's swap does
+  // (ADR-140); Haiku did not notify.
+  const auto selected_indices = [this, first_index, second_end] {
+    std::vector<std::int32_t> indices;
+    for (std::int32_t i = first_index;
+         i < static_cast<std::int32_t>(second_end); i++) {
+      if (item_at(i)->is_selected()) {
+        indices.push_back(i);
+      }
+    }
+    return indices;
+  };
+  const std::vector<std::int32_t> selected_before = selected_indices();
   swap_blocks(list_, static_cast<std::size_t>(first_index), first_end,
               static_cast<std::size_t>(second_index), second_end);
+  const bool selection_changed = selected_indices() != selected_before;
 
   recalc_item_tops(first_index);
   update_selection_range();
   invalidate();
+  if (selection_changed) {
+    notify_selection();
+  }
   return true;
 }
 
