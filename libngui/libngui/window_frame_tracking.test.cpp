@@ -21,7 +21,6 @@
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
-#include <libngui/cursor.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
@@ -33,6 +32,7 @@
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/headless_platform.hpp>
+#include <libngui/standard_cursor.hpp>
 #include <libngui/test/driver.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
@@ -231,7 +231,7 @@ class RingApp {
 
   StandardCursor cursor() {
     (void)driver_->wait_for_idle();
-    return static_cast<StandardCursor>(driver_->platform().cursor().system);
+    return driver_->platform().cursor().system;
   }
 
   // A mouse event at \a where in the content's coordinates of the window

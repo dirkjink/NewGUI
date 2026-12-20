@@ -220,12 +220,12 @@ int Column::compare_fields(const Field* /* field1*/, const Field* /* field2*/) {
 
 void Column::mouse_moved(ColumnListView* /* parent*/, Row* /* row*/,
                          Field* /* field*/, gfx::Rect /* field_rect*/,
-                         gfx::Point /* point*/, std::int32_t /* buttons*/,
+                         gfx::Point /* point*/, MouseButtons /* buttons*/,
                          MouseTransit /* transit*/) {}
 
 void Column::mouse_down(ColumnListView* /* parent*/, Row* /* row*/,
                         Field* /* field*/, gfx::Rect /* field_rect*/,
-                        gfx::Point /* point*/, std::int32_t /* buttons*/) {}
+                        gfx::Point /* point*/, MouseButtons /* buttons*/) {}
 
 void Column::mouse_up(ColumnListView* /* parent*/, Row* /* row*/,
                       Field* /* field*/) {}
@@ -2235,8 +2235,7 @@ ModifierFlags ColumnListView::modifiers() const {
   // Haiku's modifiers(): those of the event being handled
   const Message* current =
       window() != nullptr ? window()->current_message() : nullptr;
-  return ModifierFlags::from_raw(static_cast<std::uint32_t>(
-      current != nullptr ? current->get_int32("modifiers", 0) : 0));
+  return current != nullptr ? modifiers_of(*current) : ModifierFlags{};
 }
 
 }  // namespace ngui::widgets

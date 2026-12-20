@@ -762,8 +762,7 @@ TEST(RecordingTest, TypingIsMaskedButNotItsKeys) {
                          std::uint32_t what = msg_key_down) {
     Message key(what);
     (void)key.add_int32("key", code);
-    (void)key.add_int32("modifiers",
-                        static_cast<std::int32_t>(modifiers.raw()));
+    (void)add_modifiers(key, modifiers);
     (void)key.add_string("bytes", bytes);
     return key;
   };
@@ -1069,8 +1068,7 @@ TEST(RecordingTest, OtherFramesAndEventsAreToldApart) {
   const auto key = [](std::uint32_t what, Modifier modifier,
                       std::string_view bytes) {
     Message event(what);
-    (void)event.add_int32(
-        "modifiers", static_cast<std::int32_t>(ModifierFlags(modifier).raw()));
+    (void)add_modifiers(event, ModifierFlags(modifier));
     (void)event.add_string("bytes", bytes);
     return event;
   };

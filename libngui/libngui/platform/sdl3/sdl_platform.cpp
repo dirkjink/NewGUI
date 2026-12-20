@@ -9,7 +9,6 @@
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
-#include <libngui/cursor.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/backend_registry.hpp>
 #include <libngui/gfx/color.hpp>
@@ -36,6 +35,7 @@
 #include <libngui/private/frame_trace.hpp>
 #include <libngui/private/function_symbol.hpp>
 #include <libngui/private/platform_event.hpp>
+#include <libngui/standard_cursor.hpp>
 #include <libngui/text/text_system.hpp>
 
 #include <SDL3/SDL.h>
@@ -630,9 +630,9 @@ class details::PlatformState {
   std::mutex lock;
   std::deque<std::function<void()>> work;
   std::map<SDL_WindowID, std::weak_ptr<WindowState>> windows;
-  // the cursors made so far (main thread only): system ones by Haiku's
+  // the cursors made so far (main thread only): system ones by
   // StandardCursor, the image cursor shown last
-  std::map<std::uint8_t, SDL_Cursor*> system_cursors;
+  std::map<StandardCursor, SDL_Cursor*> system_cursors;
   SDL_Cursor* image_cursor = nullptr;
   // Phase G: whether new windows render on the GPU (NGUI_RENDERER=gpu,
   // set_gpu_rendering()); the backend that renders them and the fonts it
@@ -824,15 +824,14 @@ class details::PlatformState {
     }
   }
 
-  // The SDL cursor of a StandardCursor value, made on first use; nullptr if SDL
-  // has none.
-  SDL_Cursor* system_cursor(std::uint8_t id) {
+  // The SDL cursor of \a id, made on first use; nullptr if SDL has none.
+  SDL_Cursor* system_cursor(StandardCursor id) {
     const auto found = system_cursors.find(id);
     if (found != system_cursors.end()) {
       return found->second;
     }
     SDL_Cursor* cursor = nullptr;
-    if (id == static_cast<std::uint8_t>(StandardCursor::no_cursor)) {
+    if (id == StandardCursor::no_cursor) {
       // a transparent pixel (SDL has no such system cursor; hiding it
       // would mix with hide_cursor())
       std::array<std::uint8_t, 4> clear = {0, 0, 0, 0};
@@ -854,8 +853,8 @@ class details::PlatformState {
   // The nearest SDL cursor of a StandardCursor value; the arrow for a value
   // that is none. Without a default, so that the compiler asks for a place
   // here when StandardCursor gets a new enumerator (-Wswitch).
-  static SDL_SystemCursor system_cursor_for(std::uint8_t id) {
-    switch (static_cast<StandardCursor>(id)) {
+  static SDL_SystemCursor system_cursor_for(StandardCursor id) {
+    switch (id) {
       case StandardCursor::i_beam:
       case StandardCursor::i_beam_horizontal:
         return SDL_SYSTEM_CURSOR_TEXT;

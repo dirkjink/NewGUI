@@ -182,8 +182,7 @@ void key_event(const Messenger& window, char byte,
                ModifierFlags modifiers = {}) {
   Message message(msg_key_down);
   (void)message.add_string("bytes", std::string(1, byte));
-  (void)message.add_int32("modifiers",
-                          static_cast<std::int32_t>(modifiers.raw()));
+  (void)add_modifiers(message, modifiers);
   EXPECT_TRUE(window.send_message(message).has_value());
 }
 

@@ -10,6 +10,7 @@
 #include <libngui/gfx/point.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/private/cursor_state.hpp>
+#include <libngui/standard_cursor.hpp>
 
 #include <gtest/gtest.h>
 

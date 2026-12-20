@@ -1562,4 +1562,65 @@ TEST(MessageTest, NoOperationLeavesAFieldWithoutItems) {
             (std::vector<FieldInfo>{{"kept", TypeCode::boolean, 1}}));
 }
 
+TEST(MessageTest, TheModifiersOfAnEventComeBackAsAdded) {
+  // What is tested: add_modifiers() and modifiers_of(), the int32
+  // "modifiers" of mouse and key events, with Shift and Command, with
+  // no_command (bit 30) and on a message without the field.
+  // Success criteria: The keys come back as added; the field holds the
+  // bits as an int32; a message without the field has no keys.
+  // Why it matters: Views, the window, the recorder and the platforms read
+  // and write the field only through this pair, so a wrong conversion
+  // would change every key and mouse event at once.
+  //
+  // Given
+  Message key(msg_key_down);
+  Message shortcut(msg_key_down);
+  const Message none(msg_key_down);
+  const ModifierFlags shift_command = Modifier::shift | Modifier::command;
+
+  // When
+  ASSERT_TRUE(add_modifiers(key, shift_command).has_value());
+  ASSERT_TRUE(add_modifiers(shortcut, Modifier::option | Modifier::no_command)
+                  .has_value());
+
+  // Then
+  EXPECT_EQ(modifiers_of(key), shift_command);
+  EXPECT_EQ(key.get_int32("modifiers", 0), 3);
+  EXPECT_EQ(modifiers_of(shortcut), Modifier::option | Modifier::no_command);
+  EXPECT_TRUE(modifiers_of(none).is_empty());
+}
+
+TEST(MessageTest, TheMouseButtonsOfAnEventComeBackAsAdded) {
+  // What is tested: add_mouse_buttons() and mouse_buttons_of(), the int32
+  // "buttons" of mouse events, with the primary and the tertiary button,
+  // with the back and forward buttons, and on a message without the field,
+  // read with and without a set to take then.
+  // Success criteria: The buttons come back as added; the field holds
+  // Haiku's bits (1 primary, 4 tertiary); a message without the field has
+  // the set it is read with, by default none.
+  // Why it matters: The window, the menus, the controls and the platforms
+  // read and write the field through this pair, and Haiku's bit values
+  // are what other senders of mouse events put there.
+  //
+  // Given
+  Message down(msg_mouse_down);
+  Message side(msg_mouse_down);
+  const Message none(msg_mouse_up);
+  const MouseButtons primary_tertiary =
+      MouseButton::primary | MouseButton::tertiary;
+
+  // When
+  ASSERT_TRUE(add_mouse_buttons(down, primary_tertiary).has_value());
+  ASSERT_TRUE(add_mouse_buttons(side, MouseButton::back | MouseButton::forward)
+                  .has_value());
+
+  // Then
+  EXPECT_EQ(mouse_buttons_of(down), primary_tertiary);
+  EXPECT_EQ(down.get_int32("buttons", 0), 5);
+  EXPECT_EQ(mouse_buttons_of(side), MouseButton::back | MouseButton::forward);
+  EXPECT_EQ(side.get_int32("buttons", 0), 24);
+  EXPECT_TRUE(mouse_buttons_of(none).is_empty());
+  EXPECT_EQ(mouse_buttons_of(none, MouseButton::primary), MouseButton::primary);
+}
+
 }  // namespace

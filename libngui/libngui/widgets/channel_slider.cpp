@@ -255,11 +255,11 @@ void ChannelSlider::mouse_down(gfx::Point where) {
     return;
   }
 
-  std::int32_t buttons = 0;
+  MouseButtons buttons;
   if (window() != nullptr && window()->current_message() != nullptr) {
-    buttons = window()->current_message()->get_int32("buttons", 0);
+    buttons = mouse_buttons_of(*window()->current_message());
   }
-  all_channels_ = (buttons & 2) == 0;
+  all_channels_ = !buttons.has(MouseButton::secondary);
   changing_ = true;
 
   // NewGUI: always asynchronous (Haiku polled the mouse without

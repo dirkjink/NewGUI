@@ -236,6 +236,8 @@ class LIBNGUI_EXPORT ColorControl : public Control {
   gfx::Rect palette_frame_ = {0, 0, 0, 0};
   std::int16_t selected_palette_color_index_ = -1;
   float cell_size_ = 0;
+  ColorControlLayout layout_ = ColorControlLayout::cells32x8;
+  // of the cells, from layout_
   std::int32_t rows_ = 0;
   std::int32_t columns_ = 0;
   bool palette_mode_ = false;

@@ -53,7 +53,7 @@
 
 namespace ngui::widgets {
 
-// Haiku's fFlags bits, kept as one word in flags_.
+// Haiku's fFlags bits, kept in flags_.
 enum class Button::Flag : std::uint32_t {
   is_default = 1U << 0,
   flat = 1U << 1,
@@ -470,21 +470,14 @@ gfx::Rect Button::pop_up_rect() const {
   return rect;
 }
 
-inline bool Button::has_flag(Flag flag) const {
-  return (flags_ & std::to_underlying(flag)) != 0;
-}
+inline bool Button::has_flag(Flag flag) const { return flags_.has(flag); }
 
 inline bool Button::set_flag(Flag flag, bool set) {
   if (has_flag(flag) == set) {
     return false;
   }
 
-  if (set) {
-    flags_ |= std::to_underlying(flag);
-  } else {
-    flags_ &= ~std::to_underlying(flag);
-  }
-
+  flags_.set(flag, set);
   return true;
 }
 

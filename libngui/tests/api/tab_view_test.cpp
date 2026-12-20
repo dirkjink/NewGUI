@@ -993,8 +993,8 @@ TEST(TabViewTest, ClicksAndTheBackAndForwardButtonsSelect) {
   const gfx::Point on_third{third.x0 + 5, third.y0 + 5};
   // on the tab view beside the tabs, above the container view
   const gfx::Point beside{295, 5};
-  constexpr std::int32_t back = 1 << 3;
-  constexpr std::int32_t forward = 1 << 4;
+  constexpr MouseButton back = MouseButton::back;
+  constexpr MouseButton forward = MouseButton::forward;
 
   // When
   window.click(on_third);
@@ -1042,8 +1042,8 @@ TEST(TabViewTest, TheUserCannotSelectADisabledTab) {
       });
   const gfx::Point on_second{second.x0 + 5, second.y0 + 5};
   const gfx::Point beside{295, 5};
-  constexpr std::int32_t back = 1 << 3;
-  constexpr std::int32_t forward = 1 << 4;
+  constexpr MouseButton back = MouseButton::back;
+  constexpr MouseButton forward = MouseButton::forward;
 
   // When
   window.click(on_second);

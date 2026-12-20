@@ -52,7 +52,10 @@ LIBNGUI_FLAG_ENUM(FontMode)
 using FontModeFlags = Flags<FontMode>;
 
 /// All of them (B_FONT_ALL).
-inline constexpr FontModeFlags font_all = FontModeFlags::from_raw(0x01ff);
+inline constexpr FontModeFlags font_all =
+    FontMode::family_and_style | FontMode::size | FontMode::shear |
+    FontMode::rotation | FontMode::spacing | FontMode::encoding |
+    FontMode::face | FontMode::flags | FontMode::false_bold_width;
 
 /// How far a character's glyph reaches beyond its escapement, in ems (Haiku's
 /// edge_info): left from the origin to the glyph's left edge, right from the

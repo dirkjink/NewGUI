@@ -8,6 +8,7 @@
 // Internal parts of the menus: the frame a shown menu sits in, and
 // the interface through which a window hands its events to menu tracking.
 
+#include <libngui/interface_defs.hpp>
 #include <libngui/message.hpp>
 #include <libngui/view.hpp>
 
@@ -102,7 +103,7 @@ class MenuTracking {
   MenuTracking& operator=(MenuTracking&&) = delete;
 
   virtual void track_mouse(std::uint32_t what, gfx::Point screen,
-                           std::uint32_t buttons) = 0;
+                           MouseButtons buttons) = 0;
   // True if the key was used.
   virtual bool track_key(std::uint32_t what, std::string_view bytes) = 0;
   // The window was deactivated or a popup closed by the window system.

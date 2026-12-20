@@ -263,11 +263,11 @@ class LIBNGUI_EXPORT Column {
   /// \param field The row's field of this column; nullptr if it has none.
   /// \param field_rect The field's place, in the coordinates of the rows.
   /// \param point The mouse position, in the coordinates of the rows.
-  /// \param buttons The pressed mouse buttons; 0 for none.
+  /// \param buttons The pressed mouse buttons; none while none is pressed.
   /// \param transit Whether the mouse entered, moved inside or left the rows.
   virtual void mouse_moved(ColumnListView* parent, Row* row, Field* field,
                            gfx::Rect field_rect, gfx::Point point,
-                           std::int32_t buttons, MouseTransit transit);
+                           MouseButtons buttons, MouseTransit transit);
   /// Hook for wants_events(): pressed on \a field.
   /// \param parent The list.
   /// \param row The row pressed on.
@@ -277,7 +277,7 @@ class LIBNGUI_EXPORT Column {
   /// \param buttons The pressed mouse buttons.
   virtual void mouse_down(ColumnListView* parent, Row* row, Field* field,
                           gfx::Rect field_rect, gfx::Point point,
-                          std::int32_t buttons);
+                          MouseButtons buttons);
   /// Hook for wants_events(): released after mouse_down().
   /// \param parent The list.
   /// \param row The row pressed on.

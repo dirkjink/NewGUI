@@ -11,7 +11,6 @@
 #include <libngui/app_defs.hpp>
 #include <libngui/autolock.hpp>
 #include <libngui/clipboard.hpp>
-#include <libngui/cursor.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/int_rect.hpp>
@@ -20,6 +19,7 @@
 #include <libngui/message.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/sdl_platform.hpp>
+#include <libngui/standard_cursor.hpp>
 #include <libngui/widgets/alert.hpp>
 #include <libngui/window.hpp>
 
@@ -1135,12 +1135,10 @@ TEST(SdlPlatformTest, CursorsAreSdls) {
   for (const StandardCursor cursor :
        {StandardCursor::system_default, StandardCursor::i_beam,
         StandardCursor::zoom_in, StandardCursor::no_cursor}) {
-    app.platform()->set_cursor(
-        {.system = static_cast<std::uint8_t>(cursor), .image = nullptr});
+    app.platform()->set_cursor({.system = cursor, .image = nullptr});
   }
   app.platform()->set_cursor(
-      {.system = static_cast<std::uint8_t>(StandardCursor::system_default),
-       .image = image});
+      {.system = StandardCursor::system_default, .image = image});
   app.platform()->set_cursor_visible(false);
   const bool hidden = !app.on_main([] { return SDL_CursorVisible(); });
   app.platform()->set_cursor_visible(true);

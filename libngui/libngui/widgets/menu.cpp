@@ -1147,7 +1147,7 @@ void Menu::compute_column_layout(std::int32_t /* index*/, bool /* best_fit*/,
     float height = 0.0F;
     item->get_content_size(&width, &height);
 
-    if (item->modifiers_.raw() != 0 && item->shortcut_ != 0) {
+    if (!item->modifiers_.is_empty() && item->shortcut_ != 0) {
       width += font_size;
       symbols.note(item->modifiers_);
     }

@@ -150,8 +150,7 @@ class Editing {
     Message message(what);
     (void)message.add_point("where", where);
     (void)message.add_int32("buttons", buttons);
-    (void)message.add_int32("modifiers",
-                            static_cast<std::int32_t>(modifiers.raw()));
+    (void)add_modifiers(message, modifiers);
     post(message);
   }
 

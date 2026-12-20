@@ -580,8 +580,7 @@ class RunningMenus {
   void key(char byte, ModifierFlags modifiers = {}) {
     Message message(msg_key_down);
     (void)message.add_string("bytes", std::string(1, byte));
-    (void)message.add_int32("modifiers",
-                            static_cast<std::int32_t>(modifiers.raw()));
+    (void)add_modifiers(message, modifiers);
     EXPECT_TRUE(window_.send_message(message).has_value());
   }
 
@@ -1375,8 +1374,7 @@ TEST(MenuBarTest, ItemsThatDoNotFitGoIntoTheOverflowMenu) {
   const auto key = [&window](char byte, ModifierFlags modifiers = {}) {
     Message message(msg_key_down);
     (void)message.add_string("bytes", std::string(1, byte));
-    (void)message.add_int32("modifiers",
-                            static_cast<std::int32_t>(modifiers.raw()));
+    (void)add_modifiers(message, modifiers);
     EXPECT_TRUE(window.send_message(message).has_value());
   };
   const auto mouse = [&window](std::uint32_t what, gfx::Point where,

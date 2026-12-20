@@ -99,10 +99,6 @@ look::Border side_border(TabSide side) {
   return look::Border::top;
 }
 
-// B_MOUSE_BUTTON(4) and B_MOUSE_BUTTON(5): back and forward.
-constexpr std::int32_t back_mouse_button = 1 << 3;
-constexpr std::int32_t forward_mouse_button = 1 << 4;
-
 // Takes the empty card of a tab without a view out of \a cards, if card
 // \a index is one.
 void remove_empty_card(layout::Layout& cards, std::int32_t index) {
@@ -526,24 +522,23 @@ void TabView::key_down(std::string_view bytes) {
 
 void TabView::mouse_down(gfx::Point where) {
   // Which button is pressed?
-  std::int32_t buttons = 0;
   const Message* current_message =
       window() != nullptr ? window()->current_message() : nullptr;
-  if (current_message != nullptr) {
-    buttons = current_message->get_int32("buttons", 0);
-  }
+  const MouseButtons buttons = current_message != nullptr
+                                   ? mouse_buttons_of(*current_message)
+                                   : MouseButtons{};
 
   // NewGUI: the user cannot select a disabled tab, as assistive technology
   // cannot: the back and forward buttons go past it, a click on it does
   // nothing (Haiku selected it)
-  if ((buttons & back_mouse_button) != 0) {
+  if (buttons.has(MouseButton::back)) {
     // The "back" mouse button moves to previous tab
     if (const std::int32_t previous =
             enabled_tab_beside(*this, selection(), -1);
         previous >= 0) {
       select(previous);
     }
-  } else if ((buttons & forward_mouse_button) != 0) {
+  } else if (buttons.has(MouseButton::forward)) {
     // The "forward" mouse button moves to next tab
     if (const std::int32_t next = enabled_tab_beside(*this, selection(), 1);
         next >= 0) {

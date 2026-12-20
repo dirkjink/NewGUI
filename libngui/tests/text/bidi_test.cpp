@@ -769,9 +769,7 @@ TEST(BidiTest, KeysGoByWordsAndLinesInRightToLeftText) {
   const auto press = [&window](char key) -> std::optional<State> {
     Message message(msg_key_down);
     (void)message.add_string("bytes", std::string(1, key));
-    (void)message.add_int32(
-        "modifiers",
-        static_cast<std::int32_t>(ModifierFlags(Modifier::option).raw()));
+    (void)add_modifiers(message, ModifierFlags(Modifier::option));
     Message reply;
     if (!window.send_message(message).has_value() ||
         !window.send_message(Message(msg_ask_text), &reply, 5s).has_value()) {
@@ -837,9 +835,7 @@ TEST(BidiTest, ShiftArrowsSelectVisuallyInRightToLeftText) {
   const auto press = [&window](char key) -> std::optional<State> {
     Message message(msg_key_down);
     (void)message.add_string("bytes", std::string(1, key));
-    (void)message.add_int32(
-        "modifiers",
-        static_cast<std::int32_t>(ModifierFlags(Modifier::shift).raw()));
+    (void)add_modifiers(message, ModifierFlags(Modifier::shift));
     Message reply;
     if (!window.send_message(message).has_value() ||
         !window.send_message(Message(msg_ask_text), &reply, 5s).has_value()) {

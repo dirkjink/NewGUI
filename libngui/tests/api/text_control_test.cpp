@@ -181,8 +181,7 @@ TEST(TextControlTest, EnterAndLeavingSendTheMessage) {
   const auto key = [&](std::string_view bytes, ModifierFlags modifiers = {}) {
     Message message(msg_key_down);
     (void)message.add_string("bytes", bytes);
-    (void)message.add_int32("modifiers",
-                            static_cast<std::int32_t>(modifiers.raw()));
+    (void)add_modifiers(message, modifiers);
     (void)window.send_message(message);
   };
   const auto ask = [&] {

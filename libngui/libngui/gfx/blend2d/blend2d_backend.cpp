@@ -510,8 +510,8 @@ void Blend2DBackend::Data::set_stroke(const PaintRecord& paint) {
     (void)context.setStrokeStyle(to_rgba32(paint.color));
   }
   (void)context.setStrokeWidth(paint.stroke_width);
-  (void)context.setStrokeCaps(to_cap(static_cast<Paint::Cap>(paint.cap)));
-  (void)context.setStrokeJoin(to_join(static_cast<Paint::Join>(paint.join)));
+  (void)context.setStrokeCaps(to_cap(paint.cap));
+  (void)context.setStrokeJoin(to_join(paint.join));
   (void)context.setStrokeMiterLimit(4);
 }
 
@@ -657,8 +657,7 @@ void Blend2DBackend::Data::draw_path(const Op& op, const Transform& transform) {
   under(transform);
   if (op.code() == OpCode::fill_path) {
     set_fill(record.paint);
-    (void)context.setFillRule(static_cast<FillRule>(record.fill_rule) ==
-                                      FillRule::even_odd
+    (void)context.setFillRule(record.fill_rule == FillRule::even_odd
                                   ? BL_FILL_RULE_EVEN_ODD
                                   : BL_FILL_RULE_NON_ZERO);
     (void)context.fillPath(path);
@@ -720,7 +719,7 @@ void Blend2DBackend::Data::stroke_rrect(const Op& op,
 void Blend2DBackend::Data::draw_lines(const Op& op,
                                       const Transform& transform) {
   const auto& record = op.as<LinesRecord>();
-  const auto cap = static_cast<Paint::Cap>(record.cap);
+  const auto cap = record.cap;
   for (const Line& line : op.lines()) {
     PaintRecord paint = PaintRecord::from({.color = line.color});
     if (const std::optional<Rect> rect =

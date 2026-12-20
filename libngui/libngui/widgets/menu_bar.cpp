@@ -17,6 +17,7 @@
 #include <libngui/widgets/menu_bar.hpp>
 
 #include <libngui/accessibility/accessibility.hpp>
+#include <libngui/app_defs.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/point.hpp>
@@ -149,8 +150,9 @@ void MenuBar::mouse_down(gfx::Point where) {
   // NewGUI: the position and the buttons of the event (Haiku: GetMouse())
   const Message* current =
       window() != nullptr ? window()->current_message() : nullptr;
-  const auto buttons = static_cast<std::uint32_t>(
-      current != nullptr ? current->get_int32("buttons", 1) : 1);
+  const MouseButtons buttons =
+      current != nullptr ? mouse_buttons_of(*current, MouseButton::primary)
+                         : MouseButton::primary;
   tracker_->start(-1, false, nullptr, convert_to_screen(where), buttons);
 }
 
@@ -341,8 +343,7 @@ void MenuBar::start_menu_bar(std::int32_t menu_index, bool sticky,
   }
   tracker_->start(
       menu_index, sticky, special_rect, screen,
-      static_cast<std::uint32_t>(
-          current != nullptr ? current->get_int32("buttons", 0) : 0));
+      current != nullptr ? mouse_buttons_of(*current) : MouseButtons{});
 }
 
 void MenuBar::init_data() {

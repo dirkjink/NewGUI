@@ -215,8 +215,7 @@ class RunningLongMenu {
     Message message(msg_mouse_wheel_changed);
     (void)message.add_float("be:wheel_delta_x", 0);
     (void)message.add_float("be:wheel_delta_y", delta_y);
-    (void)message.add_int32("modifiers",
-                            static_cast<std::int32_t>(modifiers.raw()));
+    (void)add_modifiers(message, modifiers);
     (void)window_.send_message(message);
   }
 

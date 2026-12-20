@@ -668,7 +668,7 @@ void Writer::write_stroke_arc(const Op& op) {
          point_text(on_ellipse(
              oval, record.start_deg + (step * static_cast<float>(i))));
   }
-  const auto cap = static_cast<Paint::Cap>(record.paint.cap);
+  const auto cap = record.paint.cap;
   write_element("<path d=\"" + d + "\"" +
                 stroke_attributes(record.paint, record.paint.stroke_width) +
                 " stroke-linecap=\"" + cap_name(cap) + "\"" +
@@ -711,7 +711,7 @@ void Writer::write_line(const Line& line, Paint::Cap cap, float width) {
 // The lines of a draw_lines operation, one element each.
 void Writer::write_lines(const Op& op) {
   const auto& record = op.as<LinesRecord>();
-  const auto cap = static_cast<Paint::Cap>(record.cap);
+  const auto cap = record.cap;
   for (const Line& line : op.lines()) {
     write_line(line, cap, record.width);
   }
@@ -778,9 +778,7 @@ void Writer::write_nested_list(const DisplayList& list, const Op& op,
 void Writer::write_fill_path(const Op& op) {
   const auto& record = op.as<PathRecord>();
   const char* rule =
-      static_cast<FillRule>(record.fill_rule) == FillRule::even_odd
-          ? " fill-rule=\"evenodd\""
-          : "";
+      record.fill_rule == FillRule::even_odd ? " fill-rule=\"evenodd\"" : "";
   write_element("<path d=\"" + path_data(op.path_verbs(), op.path_points()) +
                 "\"" + rule + fill_attributes(record.paint) +
                 crisp_attribute(record.paint) + "/>");
@@ -839,8 +837,8 @@ void Writer::write_op(const DisplayList& list, const Op& op, int depth) {
       break;
     case OpCode::stroke_polyline: {
       const auto& record = op.as<PointsRecord>();
-      const auto cap = static_cast<Paint::Cap>(record.paint.cap);
-      const auto join = static_cast<Paint::Join>(record.paint.join);
+      const auto cap = record.paint.cap;
+      const auto join = record.paint.join;
       write_element(std::string(record.closed != 0 ? "<polygon" : "<polyline") +
                     " points=\"" + points_text(op.points()) + "\"" +
                     stroke_attributes(record.paint, record.paint.stroke_width) +
@@ -869,8 +867,8 @@ void Writer::write_op(const DisplayList& list, const Op& op, int depth) {
       break;
     case OpCode::stroke_path: {
       const auto& record = op.as<PathRecord>();
-      const auto cap = static_cast<Paint::Cap>(record.paint.cap);
-      const auto join = static_cast<Paint::Join>(record.paint.join);
+      const auto cap = record.paint.cap;
+      const auto join = record.paint.join;
       write_element(
           "<path d=\"" + path_data(op.path_verbs(), op.path_points()) + "\"" +
           stroke_attributes(record.paint, record.paint.stroke_width) +

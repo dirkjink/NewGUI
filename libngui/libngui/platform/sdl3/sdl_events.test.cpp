@@ -45,7 +45,7 @@ constexpr Modifier gui_modifier = Modifier::option;
 TranslationContext make_context() {
   TranslationContext context;
   context.when = Clock::Time(1234);
-  context.modifiers = ModifierFlags(Modifier::shift).raw();
+  context.modifiers = Modifier::shift;
   context.scale = [](SDL_WindowID) { return 2.0F; };
   return context;
 }
@@ -250,14 +250,12 @@ TEST(SdlEventsTest, ShortcutKeysCarryTheirCharacter) {
   // Then
   ASSERT_EQ(messages.size(), 4U);
   EXPECT_EQ(messages[0].message.get_string("bytes", "?"), "n");
-  EXPECT_EQ(messages[0].message.get_int32("modifiers", 0),
-            static_cast<std::int32_t>(ModifierFlags(alt_modifier).raw()));
+  EXPECT_EQ(modifiers_of(messages[0].message), ModifierFlags(alt_modifier));
   EXPECT_EQ(messages[1].message.get_string("bytes", "?"), "w");
-  EXPECT_EQ(messages[1].message.get_int32("modifiers", 0),
-            static_cast<std::int32_t>(ModifierFlags(Modifier::control).raw()));
+  EXPECT_EQ(modifiers_of(messages[1].message),
+            ModifierFlags(Modifier::control));
   EXPECT_EQ(messages[2].message.get_string("bytes", "?"), "k");
-  EXPECT_EQ(messages[2].message.get_int32("modifiers", 0),
-            static_cast<std::int32_t>(ModifierFlags(gui_modifier).raw()));
+  EXPECT_EQ(modifiers_of(messages[2].message), ModifierFlags(gui_modifier));
   EXPECT_EQ(messages[3].message.get_string("bytes", "?"), "");
 }
 
@@ -344,14 +342,13 @@ TEST(SdlEventsTest, WindowEventsAndModifiers) {
   EXPECT_EQ(messages[5].message.what, msg_quit_requested);
   EXPECT_TRUE(messages[5].message.get_bool(user_close_field, false));
 
-  EXPECT_EQ(modifiers_of(SDL_KMOD_RALT), ModifierFlags(alt_modifier).raw());
-  EXPECT_EQ(modifiers_of(SDL_KMOD_LCTRL),
-            ModifierFlags(Modifier::control).raw());
-  EXPECT_EQ(modifiers_of(SDL_KMOD_LGUI), ModifierFlags(gui_modifier).raw());
-  EXPECT_EQ(
-      modifiers_of(SDL_KMOD_CAPS | SDL_KMOD_NUM | SDL_KMOD_SCROLL),
-      (Modifier::caps_lock | Modifier::num_lock | Modifier::scroll_lock).raw());
-  EXPECT_EQ(buttons_of(SDL_BUTTON_LMASK | SDL_BUTTON_MMASK), 5);
+  EXPECT_EQ(modifiers_of(SDL_KMOD_RALT), ModifierFlags(alt_modifier));
+  EXPECT_EQ(modifiers_of(SDL_KMOD_LCTRL), ModifierFlags(Modifier::control));
+  EXPECT_EQ(modifiers_of(SDL_KMOD_LGUI), ModifierFlags(gui_modifier));
+  EXPECT_EQ(modifiers_of(SDL_KMOD_CAPS | SDL_KMOD_NUM | SDL_KMOD_SCROLL),
+            Modifier::caps_lock | Modifier::num_lock | Modifier::scroll_lock);
+  EXPECT_EQ(buttons_of(SDL_BUTTON_LMASK | SDL_BUTTON_MMASK),
+            MouseButton::primary | MouseButton::tertiary);
 }
 
 TEST(SdlEventsTest, AChangeOfDensityAloneIsAResizeWithTheNewScale) {
@@ -623,9 +620,9 @@ TEST(SdlEventsTest, CtrlCanBeTheCommandKey) {
   // When
   const std::vector<TranslatedEvent> messages =
       translate(events, make_context());
-  const std::uint32_t ctrl = modifiers_of(SDL_KMOD_RCTRL);
-  const std::uint32_t alt = modifiers_of(SDL_KMOD_LALT);
-  const std::uint32_t super = modifiers_of(SDL_KMOD_LGUI);
+  const ModifierFlags ctrl = modifiers_of(SDL_KMOD_RCTRL);
+  const ModifierFlags alt = modifiers_of(SDL_KMOD_LALT);
+  const ModifierFlags super = modifiers_of(SDL_KMOD_LGUI);
   Application::set_command_key(CommandKey::alt);
 
   // Then
@@ -638,14 +635,12 @@ TEST(SdlEventsTest, CtrlCanBeTheCommandKey) {
 #endif
   ASSERT_EQ(messages.size(), 2U);
   EXPECT_EQ(messages[0].message.get_string("bytes", "?"), "c");
-  EXPECT_EQ(messages[0].message.get_int32("modifiers", 0),
-            static_cast<std::int32_t>(ModifierFlags(from_ctrl).raw()));
+  EXPECT_EQ(modifiers_of(messages[0].message), ModifierFlags(from_ctrl));
   EXPECT_EQ(messages[1].message.get_string("bytes", "?"), "c");
-  EXPECT_EQ(messages[1].message.get_int32("modifiers", 0),
-            static_cast<std::int32_t>(ModifierFlags(from_alt).raw()));
-  EXPECT_EQ(ctrl, ModifierFlags(from_ctrl).raw());
-  EXPECT_EQ(alt, ModifierFlags(from_alt).raw());
-  EXPECT_EQ(super, ModifierFlags(gui_modifier).raw());
+  EXPECT_EQ(modifiers_of(messages[1].message), ModifierFlags(from_alt));
+  EXPECT_EQ(ctrl, ModifierFlags(from_ctrl));
+  EXPECT_EQ(alt, ModifierFlags(from_alt));
+  EXPECT_EQ(super, ModifierFlags(gui_modifier));
 }
 
 TEST(SdlEventsTest, EveryKeyWithoutTextCarriesItsHaikuByte) {
@@ -740,7 +735,7 @@ TEST(SdlEventsTest, OnlyPrintableKeysWithAModifierCarryTheirCharacter) {
 TEST(SdlEventsTest, TheRightAndMiddleButtonsHaveTheirBits) {
   // What is tested: translate() of presses and releases of the right and
   // middle buttons and of a fourth button, while the left button is
-  // held (context.buttons 1).
+  // held (context.buttons MouseButton::primary).
   // Success criteria: "buttons" after the right press is 3, after the
   // middle press 5; after the right release 1; the X1 button adds no bit
   // and its release removes none. A release has no "clicks".
@@ -749,7 +744,7 @@ TEST(SdlEventsTest, TheRightAndMiddleButtonsHaveTheirBits) {
   //
   // Given
   TranslationContext context = make_context();
-  context.buttons = 1;
+  context.buttons = MouseButton::primary;
   const std::vector<SDL_Event> events = {
       button_event(true, SDL_BUTTON_RIGHT, 1, 2, 1),
       button_event(true, SDL_BUTTON_MIDDLE, 1, 2, 1),

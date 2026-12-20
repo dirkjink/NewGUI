@@ -151,7 +151,7 @@ std::weak_ptr<bool> MenuTracker::alive() const { return alive_; }
 void MenuTracker::start(std::int32_t menu_index, bool sticky,
                         const gfx::Rect* special_rect,
                         std::optional<gfx::Point> screen,
-                        std::uint32_t buttons) {
+                        MouseButtons buttons) {
   Window* window = bar_ != nullptr ? bar_->window() : nullptr;
   if (tracking_ || window == nullptr || window->menu_tracking_ != nullptr) {
     return;
@@ -204,7 +204,7 @@ void MenuTracker::start(std::int32_t menu_index, bool sticky,
 bool MenuTracker::start_pop_up(Window* window, bool sticky,
                                const gfx::Rect* click_to_open,
                                std::optional<gfx::Point> screen,
-                               std::uint32_t buttons, bool auto_invoke,
+                               MouseButtons buttons, bool auto_invoke,
                                std::function<void(widgets::MenuItem*)> done) {
   if (tracking_ || bar_ != nullptr || window == nullptr ||
       window->menu_tracking_ != nullptr) {
@@ -233,7 +233,7 @@ bool MenuTracker::start_pop_up(Window* window, bool sticky,
 void MenuTracker::begin(Window* window, bool sticky,
                         const gfx::Rect* special_rect,
                         std::optional<gfx::Point> screen,
-                        std::uint32_t buttons) {
+                        MouseButtons buttons) {
   tracking_ = true;
   window_ = window;
   // the bar is complete now (in the constructor it was a MenuBar only)
@@ -425,7 +425,7 @@ bool MenuTracker::choose(widgets::MenuItem* item) {
 }
 
 void MenuTracker::track_mouse(std::uint32_t /* what*/, gfx::Point screen,
-                              std::uint32_t buttons) {
+                              MouseButtons buttons) {
   if (!tracking_) {
     return;
   }
@@ -622,13 +622,13 @@ widgets::MenuItem* MenuTracker::hover_bar(widgets::Menu* deepest) {
 // outside a stand-alone root).
 void MenuTracker::update_state_close(widgets::Menu* level,
                                      widgets::MenuItem* item) {
-  if (buttons_ != 0 && sticky_) {
+  if (!buttons_.is_empty() && sticky_) {
     if (item == nullptr) {
       stop(nullptr);
       return;
     }
     set_sticky(false);
-  } else if (buttons_ == 0 && !sticky_) {
+  } else if (buttons_.is_empty() && !sticky_) {
     if (click_end_.has_value() && Clock::get_default().now() <= *click_end_) {
       // If it was a click, keep the menu open and tracking
       // (Haiku: BPopUpMenu::_StartTrack())
@@ -649,7 +649,7 @@ void MenuTracker::update_state_close(widgets::Menu* level,
 
 // Haiku's BMenuBar::_Track(): the buttons changed outside the open menus.
 void MenuTracker::update_bar_state_close(widgets::MenuItem* item) {
-  if (buttons_ != 0 && sticky_) {
+  if (!buttons_.is_empty() && sticky_) {
     if (item == nullptr ||
         (item->submenu() != nullptr && item->submenu()->is_shown())) {
       // clicked outside the menu bar or on item with already
@@ -658,7 +658,7 @@ void MenuTracker::update_bar_state_close(widgets::MenuItem* item) {
       return;
     }
     set_sticky(false);
-  } else if (buttons_ == 0 && !sticky_) {
+  } else if (buttons_.is_empty() && !sticky_) {
     widgets::MenuItem* selected = bar_->selected_;
     if ((selected != nullptr && selected->submenu() == nullptr) ||
         item == nullptr) {

@@ -584,8 +584,7 @@ class RunningList {
   void key(char byte, ModifierFlags modifiers = {}) {
     Message message(msg_key_down);
     (void)message.add_string("bytes", std::string(1, byte));
-    (void)message.add_int32("modifiers",
-                            static_cast<std::int32_t>(modifiers.raw()));
+    (void)add_modifiers(message, modifiers);
     EXPECT_TRUE(window_.send_message(message).has_value());
   }
 
@@ -594,8 +593,7 @@ class RunningList {
     Message message(what);
     (void)message.add_point("where", where);
     (void)message.add_int32("buttons", buttons);
-    (void)message.add_int32("modifiers",
-                            static_cast<std::int32_t>(modifiers.raw()));
+    (void)add_modifiers(message, modifiers);
     EXPECT_TRUE(window_.send_message(message).has_value());
   }
 
@@ -920,19 +918,19 @@ class EventColumn : public widgets::StringColumn {
 
   void mouse_down(widgets::ColumnListView* /*parent*/, widgets::Row* row,
                   widgets::Field* /*field*/, gfx::Rect field_rect,
-                  gfx::Point /*point*/, std::int32_t buttons) override {
+                  gfx::Point /*point*/, MouseButtons buttons) override {
     events_->push_back("down " + name_of(row) + " " +
                        std::to_string(field_rect.x0) + " " +
-                       std::to_string(buttons));
+                       std::to_string(buttons.raw()));
   }
 
   void mouse_moved(widgets::ColumnListView* /*parent*/, widgets::Row* row,
                    widgets::Field* /*field*/, gfx::Rect /*field_rect*/,
-                   gfx::Point point, std::int32_t buttons,
+                   gfx::Point point, MouseButtons buttons,
                    MouseTransit /*transit*/) override {
     events_->push_back("moved " + name_of(row) + " " +
                        std::to_string(static_cast<int>(point.x)) + " " +
-                       std::to_string(buttons));
+                       std::to_string(buttons.raw()));
   }
 
   void mouse_up(widgets::ColumnListView* /*parent*/, widgets::Row* row,
@@ -1047,7 +1045,7 @@ class RemovingColumn : public widgets::StringColumn {
 
   void mouse_down(widgets::ColumnListView* parent, widgets::Row* row,
                   widgets::Field* /*field*/, gfx::Rect /*field_rect*/,
-                  gfx::Point /*point*/, std::int32_t /*buttons*/) override {
+                  gfx::Point /*point*/, MouseButtons /*buttons*/) override {
     (void)parent->remove_row(row);
   }
 };
@@ -1107,9 +1105,7 @@ TEST(ColumnListViewTest, AColumnMayRemoveTheRowPressedOn) {
     Message message(what);
     (void)message.add_point("where", {where.x, titles_height + where.y});
     (void)message.add_int32("buttons", buttons);
-    (void)message.add_int32(
-        "modifiers",
-        static_cast<std::int32_t>(ModifierFlags(Modifier::command).raw()));
+    (void)add_modifiers(message, ModifierFlags(Modifier::command));
     EXPECT_TRUE(window.send_message(message).has_value());
   };
 
@@ -1757,9 +1753,10 @@ TEST(ColumnListViewTest, TheBaseColumnKeepsItsDocumentedDefaults) {
   const bool hidden = !column.is_visible();
   column.set_visible(true);
   column.mouse_down(&list, row, row->get_field(2), gfx::Rect{0, 0, 10, 10},
-                    gfx::Point{1, 1}, 1);
+                    gfx::Point{1, 1}, MouseButton::primary);
   column.mouse_moved(&list, row, row->get_field(2), gfx::Rect{0, 0, 10, 10},
-                     gfx::Point{2, 2}, 1, MouseTransit::inside);
+                     gfx::Point{2, 2}, MouseButton::primary,
+                     MouseTransit::inside);
   column.mouse_up(&list, row, row->get_field(2));
 
   // Then

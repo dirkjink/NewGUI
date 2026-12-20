@@ -46,6 +46,7 @@
 #include <libngui/private/window_list.hpp>
 #include <libngui/property_info.hpp>
 #include <libngui/remote/private/recorder.hpp>
+#include <libngui/standard_cursor.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/button.hpp>
@@ -507,7 +508,7 @@ struct Window::FrameTracking {
   // the action of the primary button on a part of the frame
   static Action primary_action(const look::WindowDecorator& decorator,
                                look::WindowDecorator::Region region,
-                               std::uint32_t modifiers);
+                               ModifierFlags modifiers);
 
   // The name of \a action, for the trace (NGUI_TRACE_FRAME). A switch
   // without a default, so that the compiler reports an action that has no
@@ -2685,7 +2686,7 @@ void Window::set_focus(View* view) {
 void Window::set_mouse_capture(View* view) {
   // Only while a button is down, as Haiku's SetMouseEventMask() in
   // mouse_down().
-  if (buttons_ != 0) {
+  if (!buttons_.is_empty()) {
     capture_ = view;
   }
 }
@@ -2693,7 +2694,7 @@ void Window::set_mouse_capture(View* view) {
 void Window::set_key_capture(View* view) {
   // the keys until the buttons are up
   // (set_mouse_event_mask(EventMask::keyboard))
-  if (buttons_ != 0) {
+  if (!buttons_.is_empty()) {
     key_capture_ = view;
   }
 }
@@ -2836,8 +2837,7 @@ gfx::DisplayListRef Window::with_tracking(gfx::DisplayListRef content) const {
 }
 
 void Window::wheel_to_menus(const Message* message) {
-  const auto modifiers = ModifierFlags::from_raw(
-      static_cast<std::uint32_t>(message->get_int32("modifiers", 0)));
+  const auto modifiers = modifiers_of(*message);
   menu_tracking_->track_wheel(message->get_float("be:wheel_delta_y", 0),
                               modifiers.has(Modifier::shift));
 }
@@ -3248,7 +3248,7 @@ void Window::view_cursor_changed(const View* view) {
 
 // While menus are open, their tracking gets every mouse event.
 void Window::mouse_to_menus(std::uint32_t what,
-                            std::optional<std::uint32_t> pressed,
+                            std::optional<MouseButtons> pressed,
                             gfx::Point screen, bool exited) {
   // but a leave: it says where the mouse is not. The window system
   // sends it as the mouse goes on from a surface (a menu's popup to its
@@ -3264,8 +3264,8 @@ void Window::mouse_to_menus(std::uint32_t what,
   if (what == msg_mouse_moved) {
     update_cursor(nullptr);
   }
-  const std::uint32_t buttons =
-      pressed.value_or(what == msg_mouse_up ? 0 : buttons_);
+  const MouseButtons buttons =
+      pressed.value_or(what == msg_mouse_up ? MouseButtons{} : buttons_);
   buttons_ = buttons;
   menu_tracking_->track_mouse(what, screen, buttons);
 }
@@ -3281,7 +3281,7 @@ bool Window::is_surface_root(const View* root) const {
 
 // The press to the view that captures the mouse or else the one under it,
 // and to the listeners.
-void Window::mouse_down_to_views(std::uint32_t buttons, View* under,
+void Window::mouse_down_to_views(MouseButtons buttons, View* under,
                                  gfx::Point screen) {
   buttons_ = buttons;
   View* target = capture_ != nullptr ? capture_ : under;
@@ -3296,11 +3296,11 @@ void Window::mouse_down_to_views(std::uint32_t buttons, View* under,
 
 // The release to the view that captures the mouse or else the one under
 // it, and to the listeners; the capture ends with the last button.
-void Window::mouse_up_to_views(std::uint32_t buttons, View* under,
+void Window::mouse_up_to_views(MouseButtons buttons, View* under,
                                gfx::Point screen) {
   buttons_ = buttons;
   View* target = capture_ != nullptr ? capture_ : under;
-  if (buttons_ == 0) {
+  if (buttons_.is_empty()) {
     capture_ = nullptr;
     key_capture_ = nullptr;
   }
@@ -3365,13 +3365,11 @@ void Window::mouse_moved_over(View* under, gfx::Point screen) {
 namespace {
 
 // The mouse buttons \a message names as held down; none if it names none.
-std::optional<std::uint32_t> buttons_of(const Message& message) {
-  const std::expected<std::int32_t, Error> buttons =
-      message.find_int32("buttons");
-  if (!buttons.has_value()) {
+std::optional<MouseButtons> buttons_of(const Message& message) {
+  if (!message.has_int32("buttons")) {
     return std::nullopt;
   }
-  return static_cast<std::uint32_t>(*buttons);
+  return mouse_buttons_of(message);
 }
 
 }  // namespace
@@ -3384,7 +3382,7 @@ void Window::mouse_event(Message* message, View* root) {
   const bool has_where = message->has_point("where");
   const gfx::Point where = message->get_point("where", {-1, -1});
   const bool exited = message->get_bool("be:exited", false);
-  const std::optional<std::uint32_t> buttons = buttons_of(*message);
+  const std::optional<MouseButtons> buttons = buttons_of(*message);
   // NewGUI: the position on the screen, so that a view of another surface
   // (the window, a popup) gets it in its own coordinates.
   const gfx::Point origin = surface_origin(root);
@@ -3440,10 +3438,11 @@ void Window::mouse_event(Message* message, View* root) {
 
   switch (what) {
     case msg_mouse_down:
-      mouse_down_to_views(buttons.value_or(1), under, screen);
+      mouse_down_to_views(buttons.value_or(MouseButton::primary), under,
+                          screen);
       break;
     case msg_mouse_up:
-      mouse_up_to_views(buttons.value_or(0), under, screen);
+      mouse_up_to_views(buttons.value_or(MouseButtons{}), under, screen);
       break;
     case msg_mouse_moved:
       check_tool_tip_owner(under);
@@ -3496,8 +3495,7 @@ void Window::key_event(Message* message) {
   // the key after the focus view.
   const std::uint32_t what = message->what;
   const std::string bytes(message->get_string("bytes", ""));
-  const auto modifiers = ModifierFlags::from_raw(
-      static_cast<std::uint32_t>(message->get_int32("modifiers", 0)));
+  const auto modifiers = modifiers_of(*message);
   const std::int32_t key_code = message->get_int32("key", 0);
   // A key hides a tooltip that is not sticky (Haiku's ToolTipView::KeyDown()).
   if (what == msg_key_down && tool_tip_ != nullptr) {
@@ -3575,8 +3573,7 @@ void Window::keyboard_navigation() {
   if (message == nullptr || message->get_string("bytes", "") != "\t") {
     return;
   }
-  const auto modifiers = ModifierFlags::from_raw(
-      static_cast<std::uint32_t>(message->get_int32("modifiers", 0)));
+  const auto modifiers = modifiers_of(*message);
   const ViewFlags jump_groups = modifiers.has(Modifier::option)
                                     ? ViewFlags(ViewFlag::navigable_jump)
                                     : ViewFlags(ViewFlag::navigable);
@@ -4239,17 +4236,15 @@ std::optional<look::WindowDecorator::Region> resize_area_at(
   return std::nullopt;
 }
 
-// The resize cursor (a StandardCursor) where \a decorator resizes, if it
-// does at \a where.
-std::optional<std::uint8_t> frame_resize_cursor(
+// The resize cursor where \a decorator resizes, if it does at \a where.
+std::optional<StandardCursor> frame_resize_cursor(
     const look::WindowDecorator& decorator, gfx::Point where) {
   if (const auto region = resize_area_at(decorator, where);
       region.has_value()) {
-    return static_cast<std::uint8_t>(resize_cursor(*region));
+    return resize_cursor(*region);
   }
   if (decorator.resize_rect().contains(where)) {
-    return static_cast<std::uint8_t>(
-        resize_cursor(look::WindowDecorator::Region::right_bottom_corner));
+    return resize_cursor(look::WindowDecorator::Region::right_bottom_corner);
   }
   return std::nullopt;
 }
@@ -4260,12 +4255,12 @@ std::optional<std::uint8_t> frame_resize_cursor(
 // \a region of \a decorator.
 Window::FrameTracking::Action Window::FrameTracking::primary_action(
     const look::WindowDecorator& decorator,
-    look::WindowDecorator::Region region, std::uint32_t modifiers) {
+    look::WindowDecorator::Region region, ModifierFlags modifiers) {
   using Region = look::WindowDecorator::Region;
   switch (region) {
     case Region::title_bar:
       // tab sliding in any case if either shift key is held down
-      if ((modifiers & static_cast<std::uint32_t>(Modifier::shift)) != 0) {
+      if (modifiers.has(Modifier::shift)) {
         return Action::slide_tab;
       }
       break;
@@ -4405,7 +4400,7 @@ void Window::frame_mouse_moved(const Message& message, gfx::Point where) {
   // NewGUI (18.9): the resize cursor where the frame resizes, also where
   // the window system does not show its own (SDL under macOS); the
   // cursor of the views elsewhere (update_cursor())
-  std::optional<std::uint8_t> cursor;
+  std::optional<StandardCursor> cursor;
   if (!exited && decorator_->is_resizable()) {
     cursor = frame_resize_cursor(*decorator_, where);
   }
@@ -4419,33 +4414,32 @@ bool Window::frame_mouse_down(const Message& message, gfx::Point where,
   using Region = look::WindowDecorator::Region;
   using Action = FrameTracking::Action;
   const Region region = decorator_->region_at(where);
-  const auto buttons = message.get_int32("buttons", 1);
+  const MouseButtons buttons = mouse_buttons_of(message, MouseButton::primary);
 
   // NewGUI (18.9): where the frame resizes by a border or corner with the
   // primary button, also beyond the parts region_at() names
   std::optional<Region> resizing;
-  if ((buttons & 1) != 0 && decorator_->is_resizable()) {
+  if (buttons.has(MouseButton::primary) && decorator_->is_resizable()) {
     resizing = resize_area_at(*decorator_, where);
   }
   if (region == Region::none && !resizing.has_value()) {
     // beside the tab, where the window is transparent
     details::frame_trace(
         std::format("press ({}, {}) buttons {}: no part of the frame", where.x,
-                    where.y, buttons));
+                    where.y, buttons.raw()));
     return !bounds().contains(where);
   }
 
   // DefaultWindowBehaviour::MouseDown(): the region's action
-  const auto modifiers =
-      static_cast<std::uint32_t>(message.get_int32("modifiers", 0));
+  const ModifierFlags modifiers = modifiers_of(message);
   Action action = Action::drag;
   Region tracked_region = region;
   if (resizing.has_value()) {
     action = Action::resize_border;
     tracked_region = *resizing;
-  } else if ((buttons & 1) != 0) {
+  } else if (buttons.has(MouseButton::primary)) {
     action = FrameTracking::primary_action(*decorator_, region, modifiers);
-  } else if ((buttons & 2) != 0) {
+  } else if (buttons.has(MouseButton::secondary)) {
     if (!decorator_->is_resizable()) {
       return true;
     }
@@ -4461,7 +4455,7 @@ bool Window::frame_mouse_down(const Message& message, gfx::Point where,
 
   if (details::frame_trace_on()) {
     details::frame_trace(std::format(
-        "press ({}, {}) buttons {}: {}, {}{}", where.x, where.y, buttons,
+        "press ({}, {}) buttons {}: {}, {}{}", where.x, where.y, buttons.raw(),
         frame_region_name(region), FrameTracking::action_name(action),
         resizing.has_value() ? std::format(" (resize area: {})",
                                            frame_region_name(tracked_region))
@@ -4497,7 +4491,7 @@ bool Window::frame_mouse(Message* message) {
       return true;
     }
     if (message->what == msg_mouse_up) {
-      if (message->get_int32("buttons", 0) != 0) {
+      if (!mouse_buttons_of(*message).is_empty()) {
         return true;
       }
       frame_tracking_released();

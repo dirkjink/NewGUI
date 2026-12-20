@@ -264,11 +264,11 @@ class AbstractSpinner::Button : public View {
       case MouseTransit::inside: {
         // NewGUI: the buttons of the message being handled (Haiku:
         // mouse())
-        std::int32_t buttons = 0;
+        MouseButtons buttons;
         if (window() != nullptr && window()->current_message() != nullptr) {
-          buttons = window()->current_message()->get_int32("buttons", 0);
+          buttons = mouse_buttons_of(*window()->current_message());
         }
-        const bool over = bounds().contains(where) && buttons == 0;
+        const bool over = bounds().contains(where) && buttons.is_empty();
         if (over != is_mouse_over_) {
           is_mouse_over_ = over;
           invalidate();
@@ -417,13 +417,11 @@ class AbstractSpinner::Field : public TextView {
 
     // NewGUI: the modifiers of the message being handled (Haiku:
     // modifiers())
-    std::int32_t modifiers = 0;
+    ModifierFlags modifiers;
     if (window() != nullptr && window()->current_message() != nullptr) {
-      modifiers = window()->current_message()->get_int32("modifiers", 0);
+      modifiers = modifiers_of(*window()->current_message());
     }
-    const bool control =
-        ModifierFlags::from_raw(static_cast<std::uint32_t>(modifiers))
-            .has(Modifier::control);
+    const bool control = modifiers.has(Modifier::control);
 
     // Every case ends with its call: a step or the text may change the
     // value, and the spinner's value_changed() may remove the spinner from
