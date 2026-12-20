@@ -235,6 +235,7 @@ target_sources(libngui
         libngui/widgets/menu_bar.cpp
         libngui/widgets/menu_field.cpp
         libngui/widgets/menu_field_bar.cpp
+        libngui/widgets/menu_frame.cpp
         libngui/widgets/menu_item.cpp
         libngui/widgets/menu_symbols.cpp
         libngui/widgets/menu_tracker.cpp
