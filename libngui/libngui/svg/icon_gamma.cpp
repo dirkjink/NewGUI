@@ -19,8 +19,9 @@ namespace ngui::svg::details {
 
 namespace {
 
-// AGG's uround()
-std::uint8_t round(double value) {
+// \a value rounded to a byte, clamped to 0..255 (AGG's uround() with the
+// clamp of its gamma table).
+std::uint8_t rounded_byte(double value) {
   // AGG's rounding, kept bit-identical.
   // NOLINTBEGIN(bugprone-incorrect-roundings)
   return static_cast<std::uint8_t>(
@@ -158,7 +159,8 @@ std::optional<std::string> linear_rgb(std::string_view value) {
     if (!number) {
       return std::nullopt;
     }
-    result += std::to_string(gamma.dir.at(round(std::min(*number, 255.0))));
+    result +=
+        std::to_string(gamma.dir.at(rounded_byte(std::min(*number, 255.0))));
     skip_spaces(inner);
     if (component < 2) {
       if (inner.empty() || inner.front() != ',') {
@@ -275,8 +277,8 @@ const IconGamma& IconGamma::haiku() {
     IconGamma made{};
     for (std::size_t i = 0; i < 256; i++) {
       const double value = static_cast<double>(i) / 255.0;
-      made.dir.at(i) = round(std::pow(value, 2.2) * 255.0);
-      made.inv.at(i) = round(std::pow(value, 1.0 / 2.2) * 255.0);
+      made.dir.at(i) = rounded_byte(std::pow(value, 2.2) * 255.0);
+      made.inv.at(i) = rounded_byte(std::pow(value, 1.0 / 2.2) * 255.0);
     }
     return made;
   }();
