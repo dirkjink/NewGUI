@@ -13,7 +13,6 @@
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/messenger.hpp>
-#include <libngui/private/byte_view.hpp>
 #include <libngui/private/looper_port.hpp>
 #include <libngui/private/message_fields.hpp>
 
@@ -25,15 +24,12 @@
 #include <cstdio>
 #include <cstring>
 #include <expected>
-#include <format>
-#include <limits>
 #include <memory>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
 #include <type_traits>
-#include <unordered_set>
 #include <utility>
 #include <variant>
 #include <vector>

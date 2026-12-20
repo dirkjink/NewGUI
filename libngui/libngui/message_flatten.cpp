@@ -18,7 +18,7 @@
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/private/byte_view.hpp>
-#include <libngui/private/looper_port.hpp>
+#include <libngui/private/looper_port.hpp>  // IWYU pragma: keep, destroys a Message
 #include <libngui/private/message_fields.hpp>
 
 #include <algorithm>
@@ -29,7 +29,6 @@
 #include <cstdio>
 #include <cstring>
 #include <expected>
-#include <format>
 #include <limits>
 #include <memory>
 #include <optional>

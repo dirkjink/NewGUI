@@ -8,7 +8,6 @@
 // values, print_to_stream() and to_string(). The other parts are in message.cpp
 // and the other message_*.cpp files.
 
-#include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
@@ -16,30 +15,17 @@
 #include <libngui/interface_defs.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
-#include <libngui/private/byte_view.hpp>
-#include <libngui/private/looper_port.hpp>
 #include <libngui/private/message_fields.hpp>
 
-#include <algorithm>
-#include <array>
-#include <bit>
-#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
-#include <expected>
 #include <format>
-#include <limits>
 #include <memory>
-#include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <type_traits>
-#include <unordered_set>
-#include <utility>
 #include <variant>
-#include <vector>
 
 namespace ngui {
 
