@@ -35,6 +35,7 @@
 #include <libngui/compat/private/region.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
+#include <libngui/look/flat/private/flat_control_look_constants.hpp>
 #include <libngui/look/haiku/private/haiku_control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/text/text_system.hpp>
@@ -45,13 +46,6 @@
 #include <limits>
 
 namespace ngui::compat {
-
-// NewGUI: kEdgeBevelLightTint, kEdgeBevelShadowTint (both 1.0) and
-// kHoverTintFactor (0.55) are left out; Haiku defines them but does not use
-// them here.
-constexpr float default_radius = 3.0F;
-
-constexpr float button_pop_up_indicator_width = 11;
 
 namespace {
 

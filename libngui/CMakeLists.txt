@@ -572,6 +572,7 @@ target_sources(libngui
         libngui/look/be/private/be_control_look.hpp
         libngui/look/be/private/be_decorator.hpp
         libngui/look/flat/private/flat_control_look.hpp
+        libngui/look/flat/private/flat_control_look_constants.hpp
         libngui/look/flat/private/flat_decorator.hpp
         libngui/look/haiku/private/haiku_control_look.hpp
         libngui/look/haiku/private/haiku_control_look_constants.hpp
