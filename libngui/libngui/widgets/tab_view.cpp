@@ -80,12 +80,9 @@ namespace ngui::widgets {
 using compat::from_rect;
 using compat::Point;
 using compat::Rect;
+using compat::to_rect;
 
 namespace {
-
-Rect to_brect(const gfx::Rect& rect) {
-  return {rect.x0, rect.y0, rect.x1 - 1, rect.y1 - 1};
-}
 
 // The tab side as the look's side.
 look::Border side_border(TabSide side) {
@@ -278,7 +275,7 @@ void Tab::draw_focus_mark(look::DrawContext& context, gfx::Rect half_open) {
     return;
   }
 
-  const Rect frame = to_brect(half_open);
+  const Rect frame = to_rect(half_open);
   const float width =
       ngui::details::ViewText::width(context.font, context.text, label());
 
@@ -667,7 +664,7 @@ void TabView::draw(look::DrawContext& context) {
 }
 
 gfx::Rect TabView::draw_tabs(look::DrawContext& context) {
-  const Rect bounds(to_brect(this->bounds()));
+  const Rect bounds(to_rect(this->bounds()));
   Rect tab_frame(bounds);
   const gfx::Color base =
       context.palette.get(look::ColorRole::panel_background);
@@ -711,7 +708,7 @@ gfx::Rect TabView::draw_tabs(look::DrawContext& context) {
 
 void TabView::draw_box(look::DrawContext& context,
                        gfx::Rect /* selected_tab_rect*/) {
-  Rect rect(to_brect(bounds()));
+  Rect rect(to_rect(bounds()));
   look::BorderFlags borders_to_draw = look::all_borders;
   // NewGUI: a look may run the box through the middle of the tabs, then it
   // is closed on every side (18.12)
@@ -769,7 +766,7 @@ gfx::Rect TabView::tab_frame(std::int32_t index) const {
   const text::TextSystem& text = text::TextSystem::get_default();
   const float padding = std::ceil(look().default_label_spacing(text) * 3.3F);
   const float height = tab_height();
-  const Rect bounds(to_brect(this->bounds()));
+  const Rect bounds(to_rect(this->bounds()));
 
   float width = padding * 5.0F;
   switch (tab_width_setting_) {
@@ -1102,7 +1099,7 @@ gfx::Size TabView::tabs_min_size() const {
   gfx::Size size{0.0F, tab_height()};
   const std::int32_t count = std::min(2, count_tabs());
   for (std::int32_t i = 0; i < count; i++) {
-    const Rect frame = to_brect(tab_frame(i));
+    const Rect frame = to_rect(tab_frame(i));
     size.w += frame.width();
   }
 
@@ -1179,7 +1176,7 @@ void TabView::layout_container_view(bool layouted) {
       }
     }
   } else {
-    Rect bounds = to_brect(this->bounds());
+    Rect bounds = to_rect(this->bounds());
     switch (tab_side_) {
       case TabSide::top:
         bounds.top += tab_height();

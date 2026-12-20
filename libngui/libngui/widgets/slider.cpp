@@ -62,13 +62,11 @@ namespace ngui::widgets {
 using compat::from_rect;
 using compat::Point;
 using compat::Rect;
+using compat::to_rect;
 
 namespace {
 
 // A half-open rectangle as Haiku's inclusive one on the same pixels.
-Rect to_brect(const gfx::Rect& rect) {
-  return {rect.x0, rect.y0, rect.x1 - 1, rect.y1 - 1};
-}
 
 // NewGUI: \a to - \a from without int32 overflow (Haiku subtracted the
 // limits in int32).
@@ -188,7 +186,7 @@ void Slider::attached_to_window() {
 void Slider::frame_resized(float w, float h) {
   Control::frame_resized(w, h);
 
-  const Rect bounds(to_brect(this->bounds()));
+  const Rect bounds(to_rect(this->bounds()));
 
   if (bounds.right <= 0.0F || bounds.bottom <= 0.0F) {
     return;
@@ -512,7 +510,7 @@ void Slider::draw_focus_mark(look::DrawContext& context) {
   }
 
   compat::CompatView view(context);
-  Rect frame = to_brect(thumb_frame());
+  Rect frame = to_rect(thumb_frame());
 
   view.push_state();
   view.set_high_color(view.ui_color(look::ColorRole::keyboard_navigation));
@@ -537,7 +535,7 @@ void Slider::draw_focus_mark(look::DrawContext& context) {
 }
 
 void Slider::draw_text(look::DrawContext& context) {
-  const Rect bounds(to_brect(this->bounds()));
+  const Rect bounds(to_rect(this->bounds()));
   const gfx::Color base = view_color().value_or(
       context.palette.get(look::ColorRole::panel_background));
   const gfx::Color text = context.palette.get(look::ColorRole::panel_text);
@@ -644,7 +642,7 @@ void Slider::update_text_changed() {
 }
 
 gfx::Rect Slider::bar_frame() const {
-  Rect frame(to_brect(bounds()));
+  Rect frame(to_rect(bounds()));
 
   const text::FontHeight font_height = font_height_of(*this);
 
@@ -704,7 +702,7 @@ gfx::Rect Slider::bar_frame() const {
 }
 
 gfx::Rect Slider::hash_marks_frame() const {
-  Rect frame(to_brect(bar_frame()));
+  Rect frame(to_rect(bar_frame()));
 
   if (orientation_ == layout::Orientation::horizontal) {
     frame.top -= 6.0F;
@@ -718,7 +716,7 @@ gfx::Rect Slider::hash_marks_frame() const {
 }
 
 gfx::Rect Slider::thumb_frame() const {
-  Rect frame(to_brect(bounds()));
+  Rect frame(to_rect(bounds()));
 
   const text::FontHeight font_height = font_height_of(*this);
 
@@ -730,7 +728,7 @@ gfx::Rect Slider::thumb_frame() const {
   // on the bar (18.14)
   if (const std::optional<gfx::Size> thumb =
           style_ == ThumbStyle::block ? look_thumb_size() : std::nullopt) {
-    const Rect bar(to_brect(bar_frame()));
+    const Rect bar(to_rect(bar_frame()));
     const float position =
         std::floor((this->position() * (max_position() - min_position())) +
                    min_position());
@@ -1066,7 +1064,7 @@ std::optional<gfx::Size> Slider::look_thumb_size() const {
 float Slider::min_position() const {
   // from the constructors' set_value(0) the slider's own function is meant
   // NOLINTNEXTLINE(clang-analyzer-optin.cplusplus.VirtualCall)
-  const Rect bar(to_brect(bar_frame()));
+  const Rect bar(to_rect(bar_frame()));
   if (orientation_ == layout::Orientation::horizontal) {
     return bar.left + 1.0F;
   }
@@ -1077,7 +1075,7 @@ float Slider::min_position() const {
 float Slider::max_position() const {
   // from the constructors' set_value(0) the slider's own function is meant
   // NOLINTNEXTLINE(clang-analyzer-optin.cplusplus.VirtualCall)
-  const Rect bar(to_brect(bar_frame()));
+  const Rect bar(to_rect(bar_frame()));
   if (orientation_ == layout::Orientation::horizontal) {
     return bar.right - 1.0F;
   }
