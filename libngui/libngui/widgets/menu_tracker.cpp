@@ -149,7 +149,7 @@ bool MenuTracker::is_tracking() const { return tracking_; }
 std::weak_ptr<bool> MenuTracker::alive() const { return alive_; }
 
 void MenuTracker::start(std::int32_t menu_index, bool sticky,
-                        bool /* show_menu*/, const gfx::Rect* special_rect,
+                        const gfx::Rect* special_rect,
                         std::optional<gfx::Point> screen,
                         std::uint32_t buttons) {
   Window* window = bar_ != nullptr ? bar_->window() : nullptr;

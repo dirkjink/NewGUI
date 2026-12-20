@@ -423,27 +423,20 @@ void ComplexLayouter::add_optimizer_constraint(const Constraint* constraint) {
   // bounds come from the constraints and the optimizer does not
   // know them, so it broke constraints it never got (elements of
   // -10.5 pixels, or -7 where exactly 48 were asked for).
-  // NOLINTNEXTLINE(misc-const-correctness): const, MSVC flags the if (C4127)
-  bool min_redundant = false;
+  // The minimum always goes in; the maximum unless it is unlimited.
   const bool max_redundant = constraint->effective_max >= unlimited_;
-
-  if (!min_redundant || !max_redundant) {
-    if (constraint->min == constraint->effective_max) {
-      // min and max equal -- add an equality constraint
-      optimizer_->add_constraint(constraint->start - 1, constraint->end,
-                                 constraint->min, true);
-    } else {
-      // min and max not equal -- add them individually,
-      // unless redundant
-      if (!min_redundant) {
-        optimizer_->add_constraint(constraint->start - 1, constraint->end,
-                                   constraint->min, false);
-      }
-      if (!max_redundant) {
-        optimizer_->add_constraint(constraint->end, constraint->start - 1,
-                                   -constraint->effective_max, false);
-      }
-    }
+  if (constraint->min == constraint->effective_max) {
+    // min and max equal -- add an equality constraint
+    optimizer_->add_constraint(constraint->start - 1, constraint->end,
+                               constraint->min, true);
+    return;
+  }
+  // min and max not equal -- add them individually
+  optimizer_->add_constraint(constraint->start - 1, constraint->end,
+                             constraint->min, false);
+  if (!max_redundant) {
+    optimizer_->add_constraint(constraint->end, constraint->start - 1,
+                               -constraint->effective_max, false);
   }
 }
 

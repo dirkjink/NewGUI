@@ -182,7 +182,6 @@ class LIBNGUI_EXPORT MenuBar : public Menu {
   bool restore_overflow_for_change();
   void sync_overflow();
   void start_menu_bar(std::int32_t menu_index, bool sticky = true,
-                      bool show_menu = false,
                       gfx::Rect* special_rect = nullptr);
 
   MenuBarBorder border_ = MenuBarBorder::frame;

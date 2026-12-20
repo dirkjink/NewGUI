@@ -5470,7 +5470,7 @@ bool Window::handle_key_down(std::string_view bytes, ModifierFlags modifiers) {
   // handle MenuBar key
   if (key == static_cast<std::uint32_t>(keys::escape) &&
       modifiers.has(Modifier::command) && key_menu_bar_ != nullptr) {
-    key_menu_bar_->start_menu_bar(0, true, false, nullptr);
+    key_menu_bar_->start_menu_bar(0, true, nullptr);
     return true;
   }
 
