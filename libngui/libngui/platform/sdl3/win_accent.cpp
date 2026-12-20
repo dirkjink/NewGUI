@@ -57,7 +57,7 @@ class WinAccent final : public SystemAccent {
   }
 
   [[nodiscard]] std::optional<gfx::Color> color() const override {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     return color_;
   }
 
@@ -89,7 +89,7 @@ class WinAccent final : public SystemAccent {
       arm();
       const std::optional<gfx::Color> color = read();
       {
-        std::scoped_lock lock(lock_);
+        const std::scoped_lock lock(lock_);
         if (color_ == color) {
           continue;
         }

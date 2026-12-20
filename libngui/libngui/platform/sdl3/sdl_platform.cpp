@@ -1154,7 +1154,7 @@ void show_menus_of(details::PlatformState& platform,
   std::vector<extension::SystemMenuItem> menus;
   Messenger target;
   {
-    std::scoped_lock lock(state->lock);
+    const std::scoped_lock lock(state->lock);
     if (state->window == nullptr || !state->cocoa) {
       return;
     }
@@ -1204,7 +1204,9 @@ class SdlWindow final : public extension::PlatformWindow {
       }
 #endif
 #ifdef __APPLE__
-      if (state->cocoa) details::forget_cocoa_drops(state->window);
+      if (state->cocoa) {
+        details::forget_cocoa_drops(state->window);
+      }
       // its menus leave the menu bar with it
       if (platform->menu_owner.lock() == state) {
         platform->menu_owner.reset();
@@ -1231,10 +1233,10 @@ class SdlWindow final : public extension::PlatformWindow {
 
   [[nodiscard]] bool can_drag_to_system() const override {
 #ifdef _WIN32
-    std::scoped_lock lock(state_->lock);
+    const std::scoped_lock lock(state_->lock);
     return state_->drop_target != nullptr;
 #elif defined(__APPLE__)
-    std::scoped_lock lock(state_->lock);
+    const std::scoped_lock lock(state_->lock);
     return state_->cocoa;
 #elif defined(LIBNGUI_WITH_X11_DND)
     const std::scoped_lock lock(state_->lock);
@@ -1261,7 +1263,7 @@ class SdlWindow final : public extension::PlatformWindow {
       Message up(msg_mouse_up);
       Messenger target;
       {
-        std::scoped_lock lock(state->lock);
+        const std::scoped_lock lock(state->lock);
         const float scale = state->scale > 0 ? state->scale : 1;
         (void)up.add_point("where", {x / scale - state->frame.x0,
                                      y / scale - state->frame.y0});
@@ -1283,7 +1285,7 @@ class SdlWindow final : public extension::PlatformWindow {
       SDL_Window* window = nullptr;
       Messenger target;
       {
-        std::scoped_lock lock(state->lock);
+        const std::scoped_lock lock(state->lock);
         window = state->window;
         target = state->target;
       }
@@ -1318,7 +1320,7 @@ class SdlWindow final : public extension::PlatformWindow {
 
   [[nodiscard]] bool has_system_menu_bar() const override {
 #ifdef __APPLE__
-    std::scoped_lock lock(state_->lock);
+    const std::scoped_lock lock(state_->lock);
     return state_->cocoa;
 #else
     return false;
@@ -1332,7 +1334,7 @@ class SdlWindow final : public extension::PlatformWindow {
     run_on_main([state = state_, areas] {
       SDL_Window* window = nullptr;
       {
-        std::scoped_lock lock(state->lock);
+        const std::scoped_lock lock(state->lock);
         window = state->window;
       }
       if (window == nullptr) {
@@ -1386,7 +1388,7 @@ class SdlWindow final : public extension::PlatformWindow {
       std::vector<extension::SystemMenuItem> menus) override {
 #ifdef __APPLE__
     {
-      std::scoped_lock lock(state_->lock);
+      const std::scoped_lock lock(state_->lock);
       state_->system_menus = std::move(menus);
     }
     run_on_main([state = state_, platform = platform_] {

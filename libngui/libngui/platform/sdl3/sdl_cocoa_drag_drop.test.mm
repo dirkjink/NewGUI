@@ -185,7 +185,7 @@ class DropWindow : public Window {
 
       void message_received(Message* message) override {
         if (message->what == msg_simple_data || message->what == msg_mime_data) {
-          std::scoped_lock guard(lock_);
+          const std::scoped_lock guard(lock_);
           dropped_ = *message;
           done_ = true;
           return;
@@ -289,7 +289,7 @@ TEST(SdlCocoaDragDropTest, AWindowTakesDropsWithAllTheirData) {
   ASSERT_TRUE(found);
   EXPECT_TRUE(taken);
   ASSERT_TRUE(done);
-  std::scoped_lock guard(lock);
+  const std::scoped_lock guard(lock);
   EXPECT_EQ(dropped.what, msg_simple_data);
   EXPECT_TRUE(dropped.was_dropped());
   EXPECT_EQ(dropped.get_string("paths", ""), "/tmp/a b.txt");

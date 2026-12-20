@@ -69,7 +69,7 @@ class FakePortal {
 
   // The user switches the system to \a scheme: SettingChanged.
   void switch_scheme(std::uint32_t scheme) {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     scheme_ = scheme;
     pending_.push_back(Change::scheme);
   }
@@ -77,7 +77,7 @@ class FakePortal {
   // The user chooses \a accent, or none (-1 for each component, outside 0
   // to 1 as the portal says it): SettingChanged.
   void set_accent(std::optional<Rgb> accent) {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     accent_ = accent;
     pending_.push_back(Change::accent);
   }
@@ -86,14 +86,14 @@ class FakePortal {
   // \a as_struct is false, else a struct of three strings
   // (SettingChanged).
   void send_malformed_accent(bool as_struct) {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     pending_.push_back(as_struct ? Change::struct_of_strings : Change::string);
   }
 
   // Leaves the next \a count Reads of the accent color unanswered, as a
   // portal that hangs would: the caller's call times out.
   void ignore_accent_reads(int count) {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     ignored_reads_ = count;
   }
 
@@ -116,7 +116,7 @@ class FakePortal {
       }
       std::deque<Change> pending;
       {
-        std::scoped_lock lock(lock_);
+        const std::scoped_lock lock(lock_);
         pending.swap(pending_);
       }
       for (const Change change : pending) {
@@ -127,7 +127,7 @@ class FakePortal {
 
   // A value of \a change in \a iter: u for the scheme, (ddd) for the accent.
   void append_value(DBusMessageIter* iter, Change change) {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     DBusMessageIter value;
     if (change == Change::scheme) {
       const dbus_uint32_t scheme = scheme_;
@@ -181,7 +181,7 @@ class FakePortal {
     const bool accent = read && std::strcmp(key, "accent-color") == 0;
     bool chosen = false;
     {
-      std::scoped_lock lock(lock_);
+      const std::scoped_lock lock(lock_);
       chosen = accent_.has_value();
       if (accent) {
         ++accent_reads_;

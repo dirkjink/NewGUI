@@ -191,7 +191,7 @@ struct WinNotifications::Impl {
   void show_next() {
     std::deque<extension::NotificationSpec> showing;
     {
-      std::scoped_lock guard(lock);
+      const std::scoped_lock guard(lock);
       showing.swap(queue);
     }
     for (const extension::NotificationSpec& spec : showing) {
@@ -355,7 +355,7 @@ WinNotifications::~WinNotifications() {
 
 void WinNotifications::show(const extension::NotificationSpec& spec) {
   {
-    std::scoped_lock guard(impl_->lock);
+    const std::scoped_lock guard(impl_->lock);
     impl_->queue.push_back(spec);
   }
   (void)PostMessageW(impl_->window, show_message, 0, 0);

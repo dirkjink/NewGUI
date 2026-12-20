@@ -51,7 +51,7 @@ class CocoaAccent final : public SystemAccent {
   ~CocoaAccent() override { [[NSNotificationCenter defaultCenter] removeObserver:observer_]; }
 
   [[nodiscard]] std::optional<gfx::Color> color() const override {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     return color_;
   }
 
@@ -59,7 +59,7 @@ class CocoaAccent final : public SystemAccent {
   void color_changed() {
     const std::optional<gfx::Color> color = read_accent();
     {
-      std::scoped_lock lock(lock_);
+      const std::scoped_lock lock(lock_);
       if (color_ == color) {
         return;
       }

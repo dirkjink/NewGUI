@@ -81,7 +81,7 @@ class Collector : public Looper {
 
   void message_received(Message* message) override {
     {
-      std::scoped_lock lock(received_->lock);
+      const std::scoped_lock lock(received_->lock);
       received_->messages.push_back(*message);
     }
     received_->changed.notify_all();

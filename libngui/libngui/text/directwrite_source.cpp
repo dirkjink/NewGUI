@@ -24,6 +24,7 @@
 #define NOMINMAX
 #endif
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <mutex>
 #include <set>
@@ -83,6 +84,15 @@ class Com {
 
   Com(Com&& other) noexcept
       : pointer_(std::exchange(other.pointer_, nullptr)) {}
+  Com& operator=(Com&& other) noexcept {
+    if (this != &other) {
+      if (pointer_ != nullptr) {
+        pointer_->Release();
+      }
+      pointer_ = std::exchange(other.pointer_, nullptr);
+    }
+    return *this;
+  }
 
  private:
   T* pointer_ = nullptr;
@@ -228,7 +238,7 @@ class CharacterSource final : public IDWriteTextAnalysisSource {
 
   HRESULT STDMETHODCALLTYPE GetLocaleName(UINT32 position, UINT32* length,
                                           const WCHAR** locale) override {
-    *locale = locale_;
+    *locale = locale_.data();
     *length = static_cast<UINT32>(text_.size()) -
               std::min(position, static_cast<UINT32>(text_.size()));
     return S_OK;
@@ -247,14 +257,14 @@ class CharacterSource final : public IDWriteTextAnalysisSource {
 
   // The user's locale: Han characters come in the fonts of its language.
   void use_user_locale() {
-    if (GetUserDefaultLocaleName(locale_, LOCALE_NAME_MAX_LENGTH) == 0) {
+    if (GetUserDefaultLocaleName(locale_.data(), LOCALE_NAME_MAX_LENGTH) == 0) {
       locale_[0] = L'\0';
     }
   }
 
  private:
   std::wstring text_;
-  WCHAR locale_[LOCALE_NAME_MAX_LENGTH] = {};
+  std::array<WCHAR, LOCALE_NAME_MAX_LENGTH> locale_{};
 };
 
 class DirectWriteSource final : public FontSource {
@@ -292,7 +302,7 @@ class DirectWriteSource final : public FontSource {
                                         : DWRITE_FONT_STYLE_NORMAL;
     const std::wstring family = to_wide(like.family);
 
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     UINT32 mapped = 0;
     Com<IDWriteFont> font;
     FLOAT scale = 1;
@@ -307,7 +317,7 @@ class DirectWriteSource final : public FontSource {
   }
 
   [[nodiscard]] std::vector<SourceFont> list() const override {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     std::vector<SourceFont> list;
     std::set<std::pair<std::string, std::string>> seen;
     const UINT32 families = fonts_->GetFontFamilyCount();
