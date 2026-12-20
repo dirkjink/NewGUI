@@ -8,6 +8,8 @@
 
 #include <libngui/accessibility/accessibility.hpp>
 
+#include <libngui/flags.hpp>
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -16,65 +18,50 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <type_traits>
 namespace ngui::accessibility {
 
 namespace {
 
+// The name of the flag \a flag of the flag enumeration \a E.
+template <typename E>
 struct Name {
-  std::uint32_t flag;
+  E flag;
   const char* name;
 };
 
-constexpr auto state_names = std::to_array<Name>(
-    {{.flag = static_cast<std::uint32_t>(AccessibleState::disabled),
-      .name = "disabled"},
-     {.flag = static_cast<std::uint32_t>(AccessibleState::focusable),
-      .name = "focusable"},
-     {.flag = static_cast<std::uint32_t>(AccessibleState::focused),
-      .name = "focused"},
-     {.flag = static_cast<std::uint32_t>(AccessibleState::checked),
-      .name = "checked"},
-     {.flag = static_cast<std::uint32_t>(AccessibleState::mixed),
-      .name = "mixed"},
-     {.flag = static_cast<std::uint32_t>(AccessibleState::selected),
-      .name = "selected"},
-     {.flag = static_cast<std::uint32_t>(AccessibleState::expanded),
-      .name = "expanded"},
-     {.flag = static_cast<std::uint32_t>(AccessibleState::collapsed),
-      .name = "collapsed"},
-     {.flag = static_cast<std::uint32_t>(AccessibleState::read_only),
-      .name = "readonly"},
-     {.flag = static_cast<std::uint32_t>(AccessibleState::is_default),
-      .name = "default"},
-     {.flag = static_cast<std::uint32_t>(AccessibleState::modal),
-      .name = "modal"}});
+constexpr auto state_names = std::to_array<Name<AccessibleState>>(
+    {{.flag = AccessibleState::disabled, .name = "disabled"},
+     {.flag = AccessibleState::focusable, .name = "focusable"},
+     {.flag = AccessibleState::focused, .name = "focused"},
+     {.flag = AccessibleState::checked, .name = "checked"},
+     {.flag = AccessibleState::mixed, .name = "mixed"},
+     {.flag = AccessibleState::selected, .name = "selected"},
+     {.flag = AccessibleState::expanded, .name = "expanded"},
+     {.flag = AccessibleState::collapsed, .name = "collapsed"},
+     {.flag = AccessibleState::read_only, .name = "readonly"},
+     {.flag = AccessibleState::is_default, .name = "default"},
+     {.flag = AccessibleState::modal, .name = "modal"}});
 
-constexpr auto action_names = std::to_array<Name>(
-    {{.flag = static_cast<std::uint32_t>(AccessibleAction::click),
-      .name = "click"},
-     {.flag = static_cast<std::uint32_t>(AccessibleAction::focus),
-      .name = "focus"},
-     {.flag = static_cast<std::uint32_t>(AccessibleAction::increment),
-      .name = "increment"},
-     {.flag = static_cast<std::uint32_t>(AccessibleAction::decrement),
-      .name = "decrement"},
-     {.flag = static_cast<std::uint32_t>(AccessibleAction::set_value),
-      .name = "setvalue"},
-     {.flag = static_cast<std::uint32_t>(AccessibleAction::expand),
-      .name = "expand"},
-     {.flag = static_cast<std::uint32_t>(AccessibleAction::collapse),
-      .name = "collapse"},
-     {.flag = static_cast<std::uint32_t>(AccessibleAction::set_text_selection),
-      .name = "settextselection"},
-     {.flag =
-          static_cast<std::uint32_t>(AccessibleAction::replace_selected_text),
+constexpr auto action_names = std::to_array<Name<AccessibleAction>>(
+    {{.flag = AccessibleAction::click, .name = "click"},
+     {.flag = AccessibleAction::focus, .name = "focus"},
+     {.flag = AccessibleAction::increment, .name = "increment"},
+     {.flag = AccessibleAction::decrement, .name = "decrement"},
+     {.flag = AccessibleAction::set_value, .name = "setvalue"},
+     {.flag = AccessibleAction::expand, .name = "expand"},
+     {.flag = AccessibleAction::collapse, .name = "collapse"},
+     {.flag = AccessibleAction::set_text_selection, .name = "settextselection"},
+     {.flag = AccessibleAction::replace_selected_text,
       .name = "replaceselectedtext"}});
 
-// The names of the flags \a bits, separated by ", ".
-std::string names(std::uint32_t bits, std::span<const Name> names) {
+// The names of the flags in \a flags, separated by ", ".
+template <typename E>
+std::string names(Flags<E> flags,
+                  std::type_identity_t<std::span<const Name<E>>> names) {
   std::string text;
-  for (const Name& name : names) {
-    if ((bits & name.flag) != 0) {
+  for (const Name<E>& name : names) {
+    if (flags.has(name.flag)) {
       text += (text.empty() ? "" : ", ") + std::string(name.name);
     }
   }
@@ -159,11 +146,11 @@ std::string node_line(const AccessibleNode& node) {
   if (!info.description.empty()) {
     line += " \"" + info.description + "\"";
   }
-  const std::string states = names(info.states.raw(), state_names);
+  const std::string states = names(info.states, state_names);
   if (!states.empty()) {
     line += " [" + states + "]";
   }
-  const std::string actions = names(info.actions.raw(), action_names);
+  const std::string actions = names(info.actions, action_names);
   if (!actions.empty()) {
     line += " {" + actions + "}";
   }
