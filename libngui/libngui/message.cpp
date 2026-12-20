@@ -15,6 +15,7 @@
 #include <libngui/messenger.hpp>
 #include <libngui/private/byte_view.hpp>
 #include <libngui/private/looper_port.hpp>
+#include <libngui/private/message_fields.hpp>
 
 #include <algorithm>
 #include <array>
@@ -40,12 +41,6 @@
 namespace ngui {
 
 namespace {
-
-// The fields of scripting (Haiku: B_SPECIFIER_ENTRY, B_PROPERTY_ENTRY,
-// B_PROPERTY_NAME_ENTRY).
-constexpr std::string_view specifier_field = "specifiers";
-constexpr std::string_view property_field = "property";
-constexpr std::string_view name_field = "name";
 
 // The type of the items a typed method stores.
 template <typename T>
@@ -174,16 +169,6 @@ bool same_item(const Item& a, const Item& b) {
         }
       },
       a);
-}
-
-std::string code_text(TypeCode type) {
-  const auto code = static_cast<std::uint32_t>(type);
-  std::string text = "'";
-  for (int shift = 24; shift >= 0; shift -= 8) {
-    const auto c = static_cast<char>((code >> shift) & 0xff);
-    text += c >= 0x20 && c < 0x7f ? c : '?';
-  }
-  return text + "'";
 }
 
 // Appends the text of the geometry value \a value (Point, Rect, Size or
@@ -467,7 +452,7 @@ class MessageFlattener {
     if (field.type == TypeCode::any || field.type == TypeCode::pointer ||
         field.type == TypeCode::messenger) {
       return failure(ErrorCode::bad_data,
-                     "a field of type " + code_text(field.type));
+                     "a field of type " + details::code_text(field.type));
     }
     if (item_count > reader.left() / minimum_item_size(field.type)) {
       return truncated();
@@ -1233,7 +1218,8 @@ std::expected<void, Error> Message::add_data(std::string_view name,
                                              TypeCode type,
                                              std::span<const std::byte> data) {
   if (type == TypeCode::any || is_typed(type)) {
-    return failure(ErrorCode::bad_type, code_text(type) + " has typed methods");
+    return failure(ErrorCode::bad_type,
+                   details::code_text(type) + " has typed methods");
   }
   return add(name, type, std::vector<std::byte>(data.begin(), data.end()));
 }
@@ -1252,7 +1238,8 @@ std::expected<void, Error> Message::replace_data(
     std::string_view name, TypeCode type, std::int32_t index,
     std::span<const std::byte> data) {
   if (type == TypeCode::any || is_typed(type)) {
-    return failure(ErrorCode::bad_type, code_text(type) + " has typed methods");
+    return failure(ErrorCode::bad_type,
+                   details::code_text(type) + " has typed methods");
   }
   return replace(name, type, index,
                  std::vector<std::byte>(data.begin(), data.end()));
@@ -1420,7 +1407,7 @@ std::expected<Message, Error> Message::from_flattened(
       details::MessageFlattener::read(data, 0);
   // a new scripting message: its last specifier is the current one
   if (message.has_value()) {
-    const Field* specifiers = message->find_field(specifier_field);
+    const Field* specifiers = message->find_field(details::specifier_field);
     if (specifiers != nullptr && specifiers->type == TypeCode::message) {
       message->current_specifier_ =
           static_cast<std::int32_t>(specifiers->items.size()) - 1;
@@ -1436,7 +1423,7 @@ std::expected<void, Error> Message::add_specifier(std::string_view property) {
     return failure(ErrorCode::invalid_argument, "a specifier needs a property");
   }
   Message message(direct_specifier);
-  (void)message.add_string(property_field, property);
+  (void)message.add_string(details::property_field, property);
   return add_specifier(message);
 }
 
@@ -1446,7 +1433,7 @@ std::expected<void, Error> Message::add_specifier(std::string_view property,
     return failure(ErrorCode::invalid_argument, "a specifier needs a property");
   }
   Message message(index_specifier);
-  (void)message.add_string(property_field, property);
+  (void)message.add_string(details::property_field, property);
   (void)message.add_int32("index", index);
   return add_specifier(message);
 }
@@ -1461,7 +1448,7 @@ std::expected<void, Error> Message::add_specifier(std::string_view property,
     return failure(ErrorCode::invalid_argument, "a specifier needs a property");
   }
   Message message(range_specifier);
-  (void)message.add_string(property_field, property);
+  (void)message.add_string(details::property_field, property);
   (void)message.add_int32("index", index);
   (void)message.add_int32("range", range);
   return add_specifier(message);
@@ -1473,14 +1460,14 @@ std::expected<void, Error> Message::add_specifier(std::string_view property,
     return failure(ErrorCode::invalid_argument, "a specifier needs a property");
   }
   Message message(name_specifier);
-  (void)message.add_string(property_field, property);
+  (void)message.add_string(details::property_field, property);
   // NOLINTNEXTLINE(readability-suspicious-call-argument): name is the value
-  (void)message.add_string(name_field, name);
+  (void)message.add_string(details::name_field, name);
   return add_specifier(message);
 }
 
 std::expected<void, Error> Message::add_specifier(const Message& specifier) {
-  if (auto added = add_message(specifier_field, specifier); !added) {
+  if (auto added = add_message(details::specifier_field, specifier); !added) {
     return added;
   }
   current_specifier_++;
@@ -1488,7 +1475,7 @@ std::expected<void, Error> Message::add_specifier(const Message& specifier) {
 }
 
 std::expected<void, Error> Message::set_current_specifier(std::int32_t index) {
-  const Field* specifiers = find_field(specifier_field);
+  const Field* specifiers = find_field(details::specifier_field);
   if (index < 0 || specifiers == nullptr ||
       std::cmp_greater_equal(index, specifiers->items.size())) {
     return failure(ErrorCode::out_of_range, "no such specifier");
@@ -1501,11 +1488,11 @@ std::expected<Specifier, Error> Message::get_current_specifier() const {
   if (current_specifier_ < 0 || !was_delivered()) {
     return failure(ErrorCode::bad_script_syntax, "no specifier to resolve");
   }
-  auto specifier = find_message(specifier_field, current_specifier_);
+  auto specifier = find_message(details::specifier_field, current_specifier_);
   if (!specifier.has_value()) {
     return failure(ErrorCode::bad_script_syntax, "no specifier to resolve");
   }
-  const auto property = specifier->find_string(property_field);
+  const auto property = specifier->find_string(details::property_field);
   if (!property.has_value()) {
     return failure(ErrorCode::bad_script_syntax,
                    "the specifier names no property");
@@ -1523,7 +1510,7 @@ std::int32_t Message::current_specifier_index() const {
 }
 
 bool Message::has_specifiers() const {
-  return find_field(specifier_field) != nullptr;
+  return find_field(details::specifier_field) != nullptr;
 }
 
 std::expected<void, Error> Message::pop_specifier() {
@@ -1538,9 +1525,9 @@ std::expected<void, Error> Message::pop_specifier() {
 
 std::string Message::to_string() const {
   std::string text =
-      "BMessage(" + code_text(static_cast<TypeCode>(what)) + ") {\n";
+      "BMessage(" + details::code_text(static_cast<TypeCode>(what)) + ") {\n";
   for (const Field& field : fields_) {
-    text += "  " + field.name + " " + code_text(field.type) + ":";
+    text += "  " + field.name + " " + details::code_text(field.type) + ":";
     for (const Item& item : field.items) {
       std::visit([&](const auto& value) { append_value_text(text, value); },
                  item);

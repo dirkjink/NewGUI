@@ -552,6 +552,7 @@ target_sources(libngui
         libngui/widgets/private/menu_private.hpp
         libngui/widgets/private/menu_symbols.hpp
         libngui/widgets/private/menu_tracker.hpp
+        libngui/private/message_fields.hpp
         libngui/private/mime_table.hpp
         libngui/private/platform_event.hpp
         libngui/print/private/print_panels.hpp
