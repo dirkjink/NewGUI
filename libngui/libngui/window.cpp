@@ -2313,25 +2313,18 @@ void Window::dispatch_message(Message* message, Handler* handler) {
 }
 
 void Window::add_dirty(const gfx::Rect& rect) {
-  const gfx::Rect bounds = this->bounds();
-  const gfx::Rect clipped = {
-      std::max(rect.x0, bounds.x0), std::max(rect.y0, bounds.y0),
-      std::min(rect.x1, bounds.x1), std::min(rect.y1, bounds.y1)};
-  if (clipped.x1 <= clipped.x0 || clipped.y1 <= clipped.y0) {
+  const gfx::Rect clipped = rect & bounds();
+  if (clipped.is_empty()) {
     return;
   }
-  // An area inside one already noted adds nothing; noted areas inside
-  // the new one are dropped, so that the presenter copies each pixel
-  // once.
-  const auto contains = [](const gfx::Rect& outer, const gfx::Rect& inner) {
-    return outer.x0 <= inner.x0 && outer.y0 <= inner.y0 &&
-           outer.x1 >= inner.x1 && outer.y1 >= inner.y1;
-  };
+  // An area inside one already noted adds nothing; noted areas (none is
+  // empty) inside the new one are dropped, so that the presenter copies each
+  // pixel once.
   const bool covered = std::ranges::any_of(
-      dirty_, [&](const gfx::Rect& noted) { return contains(noted, clipped); });
+      dirty_, [&](const gfx::Rect& noted) { return noted.contains(clipped); });
   if (!covered) {
     std::erase_if(dirty_, [&](const gfx::Rect& noted) {
-      return contains(clipped, noted);
+      return clipped.contains(noted);
     });
     dirty_.push_back(clipped);
   }
@@ -5421,16 +5414,8 @@ void Window::post_shortcut_message(const Shortcut& shortcut) {
   }
   Message message(*shortcut.message);
   const auto now = Clock::get_default().now().count();
-  if (message.has_int64("when")) {
-    (void)message.replace_int64("when", now);
-  } else {
-    (void)message.add_int64("when", now);
-  }
-  if (message.has_bool("shortcut")) {
-    (void)message.replace_bool("shortcut", true);
-  } else {
-    (void)message.add_bool("shortcut", true);
-  }
+  (void)message.set_int64("when", now);
+  (void)message.set_bool("shortcut", true);
   (void)post_message(message, target != nullptr ? target : this);
 }
 

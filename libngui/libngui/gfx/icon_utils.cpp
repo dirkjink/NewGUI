@@ -24,6 +24,7 @@
 #include <libngui/private/read_file.hpp>
 #include <libngui/private/utf8_path.hpp>
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <cstddef>
@@ -288,10 +289,10 @@ std::expected<void, Error> IconUtils::get_file_icon(
 }
 
 std::span<const std::byte> IconUtils::system_icon_data(std::string_view name) {
-  for (const SystemIcon& icon : system_icons) {
-    if (icon.name == name) {
-      return std::as_bytes(icon.bytes());
-    }
+  const auto* const icon =
+      std::ranges::find(system_icons, name, &SystemIcon::name);
+  if (icon != system_icons.end()) {
+    return std::as_bytes(icon->bytes());
   }
   return read_icon(name);
 }

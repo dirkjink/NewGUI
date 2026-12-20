@@ -170,11 +170,7 @@ class PageSetupPanel final : public PrintPanel {
       : PrintPanel("Page setup", settings, std::move(done)),
         papers_(Paper::standard()) {
     auto menu = std::make_unique<widgets::PopUpMenu>("paper");
-    bool known = false;
-    for (const Paper& paper : papers_) {
-      known = known || paper == settings_.paper;
-    }
-    if (!known) {
+    if (std::ranges::find(papers_, settings_.paper) == papers_.end()) {
       papers_.push_back(settings_.paper);
     }
     for (const Paper& paper : papers_) {

@@ -6,6 +6,7 @@
 
 #include <libngui/svg/media_queries.hpp>
 
+#include <algorithm>
 #include <cstddef>
 #include <optional>
 #include <string>
@@ -24,15 +25,7 @@ char lower(char c) {
 }
 
 bool equals_ignoring_case(std::string_view a, std::string_view b) {
-  if (a.size() != b.size()) {
-    return false;
-  }
-  for (std::size_t i = 0; i < a.size(); i++) {
-    if (lower(a[i]) != lower(b[i])) {
-      return false;
-    }
-  }
-  return true;
+  return std::ranges::equal(a, b, {}, lower, lower);
 }
 
 bool is_space(char c) {

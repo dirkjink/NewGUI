@@ -190,7 +190,7 @@ std::optional<std::string> linear_color(std::string_view value) {
 // Whether \a text at \a at starts the property \a name, not inside a
 // longer name ("fill" in "fill-opacity" or "data-fill").
 bool name_at(std::string_view text, std::size_t at, std::string_view name) {
-  if (at + name.size() > text.size() || text.substr(at, name.size()) != name) {
+  if (at > text.size() || !text.substr(at).starts_with(name)) {
     return false;
   }
   if (at > 0) {

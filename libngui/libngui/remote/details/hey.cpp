@@ -34,7 +34,7 @@ namespace ngui::remote::details {
 
 namespace {
 
-bool equals(std::string_view a, std::string_view b) {
+bool equals_ignoring_case(std::string_view a, std::string_view b) {
   return a.size() == b.size() &&
          std::equal(a.begin(), a.end(), b.begin(), [](char x, char y) {
            return std::tolower(static_cast<unsigned char>(x)) ==
@@ -42,9 +42,9 @@ bool equals(std::string_view a, std::string_view b) {
          });
 }
 
-bool starts_with(std::string_view text, std::string_view prefix) {
+bool starts_with_ignoring_case(std::string_view text, std::string_view prefix) {
   return text.size() >= prefix.size() &&
-         equals(text.substr(0, prefix.size()), prefix);
+         equals_ignoring_case(text.substr(0, prefix.size()), prefix);
 }
 
 Error syntax(std::string message) {
@@ -99,14 +99,15 @@ Integer inside(std::string_view text) {
 // word, or an error when none follows.
 std::expected<const std::string*, Error> skip_article(
     const std::string* property, Words& words) {
-  if (equals(*property, "of") || equals(*property, "the")) {
-    const bool of = equals(*property, "of");
+  if (equals_ignoring_case(*property, "of") ||
+      equals_ignoring_case(*property, "the")) {
+    const bool of = equals_ignoring_case(*property, "of");
     property = words.current();
     if (property == nullptr) {
       return std::unexpected(syntax(R"(a property after "of" or "the")"));
     }
     words.next();
-    if (of && equals(*property, "the")) {
+    if (of && equals_ignoring_case(*property, "the")) {
       property = words.current();
       if (property == nullptr) {
         return std::unexpected(syntax("a property after \"the\""));
@@ -144,7 +145,7 @@ std::expected<bool, Error> add_bracket_specifier(Message& message, Words& words,
   }
   words.next();
   const std::string* end = words.current();
-  if (!equals(*to, "to") || end == nullptr) {
+  if (!equals_ignoring_case(*to, "to") || end == nullptr) {
     return std::unexpected(syntax("a range is [<index> to <end>]"));
   }
   words.next();
@@ -195,10 +196,10 @@ std::expected<bool, Error> add_specifier(Message& message, Words& words) {
     return false;
   }
   words.next();
-  if (equals(*property, "to")) {
+  if (equals_ignoring_case(*property, "to")) {
     return false;
   }
-  if (equals(*property, "with")) {
+  if (equals_ignoring_case(*property, "with")) {
     words.back();
     return false;
   }
@@ -218,7 +219,7 @@ std::expected<bool, Error> add_specifier(Message& message, Words& words) {
     return false;
   }
   words.next();
-  if (equals(*specifier, "of")) {
+  if (equals_ignoring_case(*specifier, "of")) {
     // NewGUI: an "of" at the end is an error (hey ignores it)
     if (words.current() == nullptr) {
       return std::unexpected(syntax("a specifier after \"of\""));
@@ -226,9 +227,10 @@ std::expected<bool, Error> add_specifier(Message& message, Words& words) {
     (void)message.add_specifier(*property);
     return true;
   }
-  if (equals(*specifier, "to") || equals(*specifier, "with")) {
+  if (equals_ignoring_case(*specifier, "to") ||
+      equals_ignoring_case(*specifier, "with")) {
     (void)message.add_specifier(*property);
-    if (equals(*specifier, "with")) {
+    if (equals_ignoring_case(*specifier, "with")) {
       words.back();
     }
     return false;
@@ -270,7 +272,7 @@ std::vector<float> arguments(std::string_view text) {
 // hey's add_with(): "with name=value [and name=value]*".
 std::expected<void, Error> add_with(Message& message, Words& words) {
   const std::string* with = words.current();
-  if (with == nullptr || !equals(*with, "with")) {
+  if (with == nullptr || !equals_ignoring_case(*with, "with")) {
     return {};
   }
   words.next();
@@ -284,7 +286,7 @@ std::expected<void, Error> add_with(Message& message, Words& words) {
     }
     words.next();
     const std::string* and_word = words.current();
-    if (and_word == nullptr || !equals(*and_word, "and")) {
+    if (and_word == nullptr || !equals_ignoring_case(*and_word, "and")) {
       return {};
     }
     words.next();
@@ -319,37 +321,37 @@ std::expected<void, Error> add_typed_value(Message& message,
     return i < numbers.size() ? numbers[i] : 0.0F;
   };
   // integers as integers (hey: atol()), clamped to their type
-  if (starts_with(text, "int8(")) {
+  if (starts_with_ignoring_case(text, "int8(")) {
     return message.add_int8(name, inside<std::int8_t>(text));
   }
-  if (starts_with(text, "int16(")) {
+  if (starts_with_ignoring_case(text, "int16(")) {
     return message.add_int16(name, inside<std::int16_t>(text));
   }
-  if (starts_with(text, "int32(")) {
+  if (starts_with_ignoring_case(text, "int32(")) {
     return message.add_int32(name, inside<std::int32_t>(text));
   }
-  if (starts_with(text, "int64(")) {
+  if (starts_with_ignoring_case(text, "int64(")) {
     return message.add_int64(name, inside<std::int64_t>(text));
   }
-  if (starts_with(text, "bool(")) {
+  if (starts_with_ignoring_case(text, "bool(")) {
     const std::string_view truth = text.substr(5);
-    return message.add_bool(name,
-                            starts_with(truth, "true") ||
-                                (!starts_with(truth, "false") && at(0) != 0));
+    return message.add_bool(
+        name, starts_with_ignoring_case(truth, "true") ||
+                  (!starts_with_ignoring_case(truth, "false") && at(0) != 0));
   }
-  if (starts_with(text, "float(")) {
+  if (starts_with_ignoring_case(text, "float(")) {
     return message.add_float(name, at(0));
   }
-  if (starts_with(text, "double(")) {
+  if (starts_with_ignoring_case(text, "double(")) {
     return message.add_double(name, static_cast<double>(at(0)));
   }
-  if (starts_with(text, "BPoint")) {
+  if (starts_with_ignoring_case(text, "BPoint")) {
     return message.add_point(name, {at(0), at(1)});
   }
-  if (starts_with(text, "BRect")) {
+  if (starts_with_ignoring_case(text, "BRect")) {
     return message.add_rect(name, {at(0), at(1), at(2), at(3)});
   }
-  if (starts_with(text, "rgb_color")) {
+  if (starts_with_ignoring_case(text, "rgb_color")) {
     return message.add_color(name,
                              {at(0) / 255.0F, at(1) / 255.0F, at(2) / 255.0F,
                               numbers.size() > 3 ? at(3) / 255.0F : 1.0F});
@@ -381,8 +383,9 @@ std::expected<void, Error> add_hey_value(Message& message,
     }
     return message.add_int32("data", number(value));
   }
-  if (equals(value, "true") || equals(value, "false")) {
-    return message.add_bool("data", equals(value, "true"));
+  if (equals_ignoring_case(value, "true") ||
+      equals_ignoring_case(value, "false")) {
+    return message.add_bool("data", equals_ignoring_case(value, "true"));
   }
 
   // "<name>=" chooses the field
@@ -415,7 +418,7 @@ std::expected<Message, Error> parse_hey_command(
        {.word = "getsuites", .what = msg_get_supported_suites}});
   // NOLINTNEXTLINE(readability-qualified-auto): MSVC's iterator is a class
   const auto verb = std::ranges::find_if(verbs, [&](const Verb& candidate) {
-    return equals(candidate.word, words[0]);
+    return equals_ignoring_case(candidate.word, words[0]);
   });
   if (verb == std::end(verbs)) {
     return std::unexpected(syntax("bad verb \"" + words[0] + "\""));
@@ -438,7 +441,7 @@ std::expected<Message, Error> parse_hey_command(
     if (value == nullptr) {
       return std::unexpected(syntax("set needs \"to <value>\""));
     }
-    if (equals(*value, "to")) {
+    if (equals_ignoring_case(*value, "to")) {
       rest.next();
       value = rest.current();
       if (value == nullptr) {

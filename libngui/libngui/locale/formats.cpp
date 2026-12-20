@@ -223,11 +223,7 @@ struct SystemLocale {
     }
     std::string name(
         locale.substr(0, std::min(locale.find_first_of(".@"), locale.size())));
-    for (char& c : name) {
-      if (c == '-') {
-        c = '_';
-      }
-    }
+    std::ranges::replace(name, '-', '_');
     for (const char* suffix : {".UTF-8", ".utf8", ""}) {
       handle = newlocale(mask, (name + suffix).c_str(),
                          static_cast<locale_t>(nullptr));
